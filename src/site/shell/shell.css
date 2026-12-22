@@ -20,12 +20,7 @@
   color: var(--sx-notch-ink);
 }
 
-/* Over the other two, so the half of the S that crosses the bar goes behind the words (travel.ts). */
-.sx-shell-bar > .sx-places {
-  z-index: 2;
-}
-
-/* ---- The start of the bar: the S, the arrow, the page's name ----
+/* ---- The start of the bar: the S and the arrow ----
    Everything keeps its place in the row, and what is not there leaves its room, so between Home and a page the arrow and
    the ground only glide. The ground is wider than any window and its right edge is what is moved. */
 .sx-shell-start {
@@ -40,7 +35,7 @@
   height: var(--notch-high);
   margin-left: calc(-1 * var(--sx-shell-pad));
   padding-top: env(safe-area-inset-top, 0px);
-  padding-right: 20px;
+  padding-right: 8px;
   padding-left: calc(var(--sx-shell-pad) - 7px);
 }
 
@@ -74,7 +69,6 @@
   background: radial-gradient(circle at 100% 100%, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
 }
 
-/* The arrow belongs to the page's name, and stands clear of the S. */
 .sx-shell-start > .sx-back {
   margin-left: 6px;
 }
@@ -99,9 +93,36 @@
   transition: none;
 }
 
+/* A title and not the arrow's own words: it stands off it, behind a line cut like the S's stroke. */
 .sx-shell-place {
-  margin-left: 2px;
+  position: relative;
+  margin-left: 12px;
+  padding: 0 14px 0 16px;
   animation: sx-arrive 200ms ease-out 140ms backwards;
+}
+
+.sx-shell-place::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 3px;
+  height: 20px;
+  margin-top: -10px;
+  background: currentColor;
+  opacity: 0.22;
+}
+
+/* The marked place in the middle says it already. */
+.sx-shell-place[data-said] {
+  display: none;
+}
+
+/* Between the two ends and the row there is no room for it. */
+@media (max-width: 1139px) {
+  .sx-shell-place {
+    display: none;
+  }
 }
 
 .sx-shell[data-place='home'] .sx-shell-bar > .sx-shell-start {
@@ -178,22 +199,16 @@
 }
 
 /* The buttons stand on the notch itself, in its ink. */
-.sx-shell-tools .sx-icon-btn,
-.sx-shell-tools .sx-search-field-shell.is-desk::before {
+.sx-shell-tools .sx-icon-btn {
   background: none;
   box-shadow: none;
   color: inherit;
 }
 
 @media (hover: hover) {
-  .sx-shell-tools .sx-icon-btn:not(:disabled):hover,
-  .sx-shell-tools .sx-search-field-shell.is-desk:has(> .sx-search-desk-trigger:hover)::before {
+  .sx-shell-tools .sx-icon-btn:not(:disabled):hover {
     background-color: color-mix(in srgb, var(--sx-notch-full) 9%, transparent);
   }
-}
-
-.sx-shell .sx-shell-tools .sx-search-outline {
-  background: var(--sx-bg);
 }
 
 /* Only the two ends of the bar can be pressed over Home, which is one picture under it. */
@@ -224,10 +239,40 @@
   background: none;
 }
 
-/* In a hand only Home has the places, at the bottom. */
+/* In a hand the places are at the bottom (places.css). */
 @media (max-width: 899px) {
   .sx-shell-bar > .sx-places {
+    position: fixed;
+  }
+
+  /* Not in the Library, whose tools stand on the same ground. */
+  .sx-shell:not([data-place='library']) .sx-shell-bar .sx-notch-ground {
+    filter: var(--notch-line);
+  }
+
+  /* The row is not in sight, so the page's name stands alone in the middle. */
+  .sx-shell-place,
+  .sx-shell-place[data-said] {
+    position: absolute;
+    top: env(safe-area-inset-top, 0px);
+    left: 50vw;
+    display: grid;
+    align-items: center;
+    max-width: calc(100vw - 264px);
+    height: calc(var(--notch-high) - env(safe-area-inset-top, 0px));
+    margin: 0;
+    padding: 0;
+    text-align: center;
+    transform: translateX(-50%);
+  }
+
+  .sx-shell-place::before {
     display: none;
+  }
+
+  /* With the search beside the menu the middle of what is left is a little further back. */
+  .sx-shell-place:not([data-said]) {
+    left: calc(50vw - 16px);
   }
 }
 
@@ -260,23 +305,15 @@
   /* A name of two words may stand on two lines, and is never cut. */
   .sx-shell-place {
     overflow: visible;
-    font-size: 1.125rem;
+    font-size: 1.0625rem;
     line-height: 1.05;
     white-space: normal;
     text-wrap: balance;
   }
 
-  .sx-shell-tools > .sx-search-field-shell[data-away] {
-    display: none;
-  }
-
-  .sx-shell .sx-shell-tools .sx-search-field-shell.is-desk {
-    --open: min(260px, 100vw - 124px);
-  }
-
   .sx-shell[data-ground='page'] .sx-site-main {
     padding-top: var(--sx-space-6);
-    padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
   }
 }
 

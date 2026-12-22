@@ -1,14 +1,16 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { SiteAccount } from '../account'
-import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { ProfileMenu, type ProfileMenuModel } from '../frame/ProfileMenu'
 import type { RouteState } from '../frame/routeState'
 import { InitialPicture } from '../profile/InitialPicture'
 import { useShownPicture } from '../profile/profilePicture'
+import { Search } from '../search/Search'
+import type { Doing } from '../search/useDoings'
 import { Slot } from '../slots/Part'
 import { quietFocus } from '../ui/quietFocus'
 import { BackArrow } from './BackArrow'
-import { openHome, useHomeOpen } from './place'
+import { openHome, useHomeOpen, type NavigateOptions } from './place'
+import { PLACES } from './placeList'
 import { Places } from './Places'
 import { ShellMenu, type ShellMenuModel } from './ShellMenu'
 import { TheS } from './TheS'
@@ -20,15 +22,12 @@ export interface ShellBarProps {
   account: SiteAccount | null
   menu: ShellMenuModel
   profileMenu: ProfileMenuModel
-  searchRef: RefObject<HTMLInputElement | null>
-  searchValue: string
-  onSearchChange: (next: string) => void
-  searchContext?: SiteSearchContext
-  onNavigate: (path: string) => void
+  doings: readonly Doing[]
+  onNavigate: (path: string, options?: NavigateOptions) => void
   onBack: () => void
 }
 
-/** What a page is called beside the S.  */
+/** What a page is called in the bar. */
 function placeName(route: RouteState): string {
   if (route.settingsTab === 'courses') return 'Your Courses'
   if (route.settingsTab === 'community') return 'Community'
@@ -36,14 +35,17 @@ function placeName(route: RouteState): string {
 }
 
 /**
- * The S, the way back and the name of the page. An open Home has the arrow alone, which closes it: the halves of the S are
- * busy at the ends of its notch. It is the same arrow and the same ground on every page, so both only ever glide.
+ * The S, which leads to the very beginning, and the arrow, which leads to the page you were on before and says nothing
+ * else. An open Home has the arrow alone, which closes it: the halves of the S are busy at the ends of its row. It is the
+ * same arrow and the same ground on every page, so both only ever glide. A page's name is a title of its own, and is left
+ * out where a marked place already says it.
  */
 function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onNavigate' | 'onBack'>) {
   const start = useRef<HTMLDivElement>(null)
   const home = route.cleanPath === '/'
   const open = useHomeOpen()
   const name = placeName(route)
+  const said = PLACES.some(place => place.within.test(route.cleanPath))
   useLayoutEffect(() => {
     const el = start.current
     if (!el || typeof ResizeObserver === 'undefined') return
@@ -64,12 +66,12 @@ function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onN
         <a
           href="/"
           className="sx-shell-mark"
-          aria-label="Back to Home"
+          aria-label="Syntax"
           data-testid="shell-mark"
           onClick={event => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
             event.preventDefault()
-            onNavigate('/')
+            onNavigate('/', { open: false })
           }}
         >
           <TheS />
@@ -86,21 +88,18 @@ function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onN
             : onBack
         }
       />
-      {!home && <span key={name} className="sx-shell-place">{name}</span>}
+      {!home && <span key={name} className="sx-shell-place" data-said={said || undefined}>{name}</span>}
     </div>
   )
 }
 
-/** At one end the way Home and the way back, in the middle the places, at the other end search, the menu and you. */
+/** At one end the S and the way back, in the middle the row of places, at the other end search, the menu and you. */
 export function ShellBar({
   route,
   account,
   menu,
   profileMenu,
-  searchRef,
-  searchValue,
-  onSearchChange,
-  searchContext,
+  doings,
   menuOpen,
   onMenuOpen,
   onNavigate,
@@ -108,25 +107,12 @@ export function ShellBar({
 }: ShellBarProps) {
   const picture = useShownPicture(account)
   const home = route.cleanPath === '/'
-  const library = route.cleanPath === '/library'
   return (
     <header className="sx-shell-bar" data-testid="shell-bar">
       <Start route={route} onNavigate={onNavigate} onBack={onBack} />
       {!home && <Places path={route.cleanPath} onNavigate={onNavigate} />}
       <div className="sx-shell-tools sx-notch">
-        {!library && (
-          <SearchField
-            inputRef={searchRef}
-            value={searchValue}
-            onChange={onSearchChange}
-            mode={route.cleanPath === '/add' ? 'add' : 'global'}
-            showShortcutHint
-            inDeskBar
-            away={route.settingsTab === 'community'}
-            onNavigate={onNavigate}
-            searchContext={searchContext}
-          />
-        )}
+        <Search path={route.cleanPath} doings={doings} onNavigate={onNavigate} />
         <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
         <ShellMenu menu={menu} open={menuOpen} onOpen={onMenuOpen} onNavigate={onNavigate} />
         <ProfileMenu

@@ -1,5 +1,6 @@
 import type { SiteCourse, SiteExtensionRecord } from '../courses'
 import { isMadeWithAi } from './aiLessons'
+import { courseHas } from '../search/find'
 import { bundlesInLibrary } from '../community/bundles'
 import type { ChoiceGroup } from './choices'
 import { ORIGIN_LABELS, originOf, type LessonOrigin } from './lessonOrigin'
@@ -8,7 +9,6 @@ import {
   getAvailableSubjects,
   getCourseState,
   getVisibleStripStates,
-  matchesSearch,
   sortLibraryCourses,
   STRIP_STATE_LABELS,
   type LibraryCourse,
@@ -80,7 +80,7 @@ export function arrangeYours(input: {
   const bundle = bundles.find(item => item.id === filters.bundle) ?? null
   const filterCount = [filters.progress !== 'all', filters.subject, filters.origin, filters.bundle].filter(Boolean).length
 
-  const found = lessons.filter(lesson => matchesSearch(lesson.course, query))
+  const found = lessons.filter(lesson => courseHas(lesson.site, query))
   const countWith = (patch: Partial<LibraryFilters>, bundleIds = bundle?.courseIds ?? null) =>
     found.filter(lesson => passes(lesson, { ...filters, ...patch }, bundleIds)).length
 

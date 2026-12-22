@@ -46,34 +46,40 @@ function pieces(from: Box, to: Box, round: number) {
   }
 }
 
-const boxOf = (el: HTMLElement, inside?: HTMLElement): Box => ({
-  x: el.offsetLeft + (inside?.offsetLeft ?? 0),
-  y: el.offsetTop + (inside?.offsetTop ?? 0),
-  w: el.offsetWidth,
-  h: el.offsetHeight,
-})
+/** Where something stands on Home, whatever it is inside of. */
+function boxOf(el: HTMLElement, home: HTMLElement): Box {
+  const box = { x: 0, y: 0, w: el.offsetWidth, h: el.offsetHeight }
+  for (let at: HTMLElement | null = el; at && at !== home; at = at.offsetParent as HTMLElement | null) {
+    box.x += at.offsetLeft
+    box.y += at.offsetTop
+  }
+  return box
+}
 
-function place(home: HTMLElement, apart: boolean, foldOf: (mark: Box) => Box): void {
+function place(home: HTMLElement, apart: boolean): void {
   const find = (selector: string) => home.querySelector<HTMLElement>(selector)
   const mark = find('.sx-home-mark')
   const nav = find('.sx-places')
-  const notch = find('.sx-notch-ground')
   const ground = find('.sx-home-ground')
-  if (!mark || !nav || !notch) return
+  if (!mark || !nav) return
   const set = (name: string, value: string) => home.style.setProperty(name, value)
-  const at = boxOf(mark)
+  const at = boxOf(mark, home)
   for (const side of ['left', 'right'] as const) {
-    const slot = boxOf(find(`[data-slot="${side}"]`)!, nav)
+    const kept = [...nav.querySelectorAll<HTMLElement>(`[data-slot="${side}"]`)].find(slot => slot.offsetWidth > 0)
+    if (!kept) return
+    const slot = boxOf(kept, home)
     const open = (slot.h * BOX) / HOOK
     const x = slot.x + slot.w / 2 - (MIDDLE[side].x / BOX) * open
     const y = slot.y + slot.h / 2 - (MIDDLE[side].y / BOX) * open
     set(`--half-${side}`, `translate(${px(x - at.x)}, ${px(y - at.y)}) scale(${(at.w ? open / at.w : 1).toFixed(4)})`)
   }
-  const fold = foldOf(at)
-  const folded = pieces(boxOf(notch, nav), fold, parseFloat(getComputedStyle(nav).getPropertyValue('--notch-round')) || 22)
-  for (const [piece, move] of Object.entries(folded)) set(`--fold-${piece}`, move)
+  const fold = behindTheS(at)
+  for (const notch of nav.querySelectorAll<HTMLElement>('.sx-notch-ground')) {
+    const folded = pieces(boxOf(notch, home), fold, parseFloat(getComputedStyle(notch).getPropertyValue('--notch-round')) || 22)
+    for (const [piece, move] of Object.entries(folded)) notch.style.setProperty(`--fold-${piece}`, move)
+  }
   for (const word of nav.querySelectorAll<HTMLElement>('.sx-place')) {
-    const box = boxOf(word, nav)
+    const box = boxOf(word, home)
     word.style.setProperty('--fold', `translate(${px(fold.x + fold.w / 2 - box.x - box.w / 2)}, ${px(fold.y + fold.h / 2 - box.y - box.h / 2)}) scale(0.4)`)
   }
   const shell = home.closest<HTMLElement>('.sx-shell')
@@ -82,14 +88,14 @@ function place(home: HTMLElement, apart: boolean, foldOf: (mark: Box) => Box): v
 }
 
 /** Keeps every piece's two places right for whatever size the window, the words and the ground come out. */
-export function useFold(root: RefObject<HTMLElement | null>, apart: boolean, foldOf = behindTheS): void {
+export function useFold(root: RefObject<HTMLElement | null>, apart: boolean): void {
   useLayoutEffect(() => {
     const home = root.current
     if (!home) return
     // Measuring it the first time would otherwise start it moving from where it has never stood.
-    const first = !home.style.getPropertyValue('--fold-left')
+    const first = !home.style.getPropertyValue('--half-left')
     if (first) home.dataset.still = ''
-    place(home, apart, foldOf)
+    place(home, apart)
     if (first) {
       void home.offsetWidth
       delete home.dataset.still
@@ -105,7 +111,7 @@ export function useFold(root: RefObject<HTMLElement | null>, apart: boolean, fol
         window.clearTimeout(settle)
         settle = window.setTimeout(() => delete home.dataset.still, 120)
       }
-      place(home, apart, foldOf)
+      place(home, apart)
     })
     for (const part of [home, ...home.querySelectorAll('.sx-home-ground, .sx-places')]) watch.observe(part)
     return () => {
@@ -113,5 +119,5 @@ export function useFold(root: RefObject<HTMLElement | null>, apart: boolean, fol
       window.clearTimeout(settle)
       delete home.dataset.still
     }
-  }, [root, apart, foldOf])
+  }, [root, apart])
 }

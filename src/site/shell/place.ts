@@ -27,6 +27,10 @@ export type Mover = (to: string, show: () => void, back: boolean) => void
 
 export interface NavigateOptions {
   replace?: boolean
+  /** Of Home: closed is only the S. Everything but the S itself leads to an open one. */
+  open?: boolean
+  /** Nobody pressed anything: an address is only put right, so nothing moves. */
+  quiet?: boolean
 }
 
 const entry = (): Entry => (window.history.state as Entry | null) ?? {}
@@ -39,8 +43,6 @@ const read = (): Place => ({
 })
 
 let shown: Place = typeof window === 'undefined' ? { path: '/', search: '', steps: 0, open: false } : read()
-/** Home stays as it was left, so coming back to it never asks for the S to be opened again. */
-let homeOpen = shown.open
 /** Closing Home is on its way back through the history, which answers a moment later. */
 let closing = false
 let mover: Mover | null = null
@@ -55,7 +57,6 @@ function show(next: Place, back = false) {
   returned = back
   if (next.path !== '/') under = null
   shown = next
-  if (next.path === '/') homeOpen = next.open
   for (const watch of watchers) watch()
 }
 
@@ -66,14 +67,14 @@ const watch = (watcher: () => void) => {
 
 const isLesson = (path: string) => path.includes('/lesson/')
 
-function navigate(to: string, { replace = false }: NavigateOptions = {}): void {
+function navigate(to: string, { replace = false, open = true }: NavigateOptions = {}): void {
   const path = to.replace(/\?$/, '')
   // One lesson after another is one stay in the course, so the way back leads out of it.
   const stays = replace || (isLesson(shown.path) && isLesson(path))
   if (!stays) depths.set(shown.steps, window.scrollY)
   depths.delete(stays ? shown.steps : shown.steps + 1)
   const next: Entry = { steps: stays ? shown.steps : shown.steps + 1 }
-  if (path === '/' && homeOpen) next.open = true
+  if (path === '/' && open) next.open = true
   window.history[stays ? 'replaceState' : 'pushState'](next, '', path)
 }
 

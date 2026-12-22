@@ -1,3 +1,4 @@
+import type { NavigateOptions } from '../shell/place'
 import { saveCourseOnServer } from '../courses/serverCourses'
 import { useEffect, useMemo, useState } from 'react'
 import { LayoutGroup } from 'framer-motion'
@@ -22,7 +23,7 @@ import { LoadingBlock } from '../ui/loading'
 import './create.css'
 
 export interface CreateAppProps {
-  onNavigate: (path: string) => void
+  onNavigate: (path: string, options?: NavigateOptions) => void
   showSema?: boolean
   store?: DraftStore
 }
@@ -84,7 +85,7 @@ export function CreateApp({
     if (!toPopup) return
     logInfo('create', 'create.page_to_popup', 'Opened the Create pop-up from an old Create link.')
     openCreateAfterMove('address', 'make', '/')
-    onNavigate('/')
+    onNavigate('/', { quiet: true })
   }, [toPopup, onNavigate])
   const draft = screen.kind === 'course' ? store.get(screen.id) : undefined
 

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import type { NavigateOptions } from '../shell/place'
 import { recordCourseProgressOpened, type SiteCourse } from '../courses'
 import { addCourseToLibrary } from '../courses/installCourse'
 import '../course/coursePage.css'
@@ -24,7 +25,7 @@ export interface CourseRemakePageProps {
    * that leads with Add and Start; its lessons say it is not in the Library and offer to add it.
    */
   inLibrary?: boolean
-  onNavigate: (path: string, options?: { replace?: boolean }) => void
+  onNavigate: (path: string, options?: NavigateOptions) => void
   /** Out of the lesson, to wherever it was opened from. */
   onBack: () => void
   onNotice?: (message: string, action?: CourseNoticeAction) => void
@@ -61,7 +62,7 @@ export function CourseRemakePage({
   const bypassCoursePage = Boolean(course && !isLessonView && inLibrary)
   useEffect(() => {
     if (!bypassCoursePage) return
-    onNavigate(`/library?course=${encodeURIComponent(courseId)}`, { replace: true })
+    onNavigate(`/library?course=${encodeURIComponent(courseId)}`, { replace: true, quiet: true })
   }, [bypassCoursePage, courseId, onNavigate])
   useEffect(() => {
     if (lessonId) lessonArrived()

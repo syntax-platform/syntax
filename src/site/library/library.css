@@ -421,8 +421,10 @@ section + section > .sx-library-heading {
     top: auto;
     bottom: 0;
     order: 1;
-    margin: auto 10px 0;
-    padding: 9px 9px calc(9px + env(safe-area-inset-bottom, 0px));
+    margin: auto 0 0;
+    /* One ground with the way Home, which stands in its left corner (shell/places.css). */
+    gap: 6px;
+    padding: 9px 9px calc(9px + env(safe-area-inset-bottom, 0px)) var(--home-corner);
     border-radius: 24px 24px 0 0;
     background: var(--sx-notch);
     filter: var(--notch-line);
@@ -431,24 +433,7 @@ section + section > .sx-library-heading {
   }
 
   .sx-library-tools[data-keyboard] {
-    padding-bottom: 9px;
-  }
-
-  .sx-library-tools::before,
-  .sx-library-tools::after {
-    content: '';
-    position: absolute;
-    right: 100%;
-    bottom: 0;
-    width: var(--notch-ear);
-    height: var(--notch-ear);
-    background: radial-gradient(circle at 0 0, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
-  }
-
-  .sx-library-tools::after {
-    right: auto;
-    left: 100%;
-    background: radial-gradient(circle at 100% 0, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
+    padding: 9px;
   }
 
   .sx-library-tools :is(.sx-searchbox .sx-input, .sx-filter-trigger, .sx-library-browse, .sx-filter-menu.has-clear .sx-filter-trigger) {
@@ -466,6 +451,22 @@ section + section > .sx-library-heading {
 
   .sx-library-tools :is(.sx-filter-trigger-label, .sx-filter-chev) {
     display: none;
+  }
+
+  .sx-library-tools .sx-library-browse {
+    padding: 0 13px;
+  }
+
+  .sx-library-tools .sx-searchbox > svg {
+    left: 12px;
+  }
+
+  .sx-library-tools .sx-searchbox .sx-input {
+    padding-left: 36px;
+  }
+
+  .sx-library-tools .sx-searchbox .sx-input:placeholder-shown {
+    padding-right: 4px;
   }
 
   .sx-library-list {

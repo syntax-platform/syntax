@@ -14,7 +14,7 @@ export interface HomeMarkProps {
 export function HomeMark({ ref, apart, onTurn, onNavigate }: HomeMarkProps) {
   return (
     <>
-      <Places path="/" ends inert={!apart} onNavigate={onNavigate} />
+      <Places path="/" home inert={!apart} onNavigate={onNavigate} />
       <button
         ref={ref}
         type="button"
