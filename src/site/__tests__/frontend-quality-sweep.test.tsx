@@ -105,11 +105,11 @@ describe('frontend quality sweep regressions', () => {
       </MotionConfig>,
     )
 
-    const error = await screen.findByTestId('profile-made-error')
+    const error = await screen.findByRole('alert')
     expect(error.textContent).toContain('Could not reach the course server.')
     expect(screen.queryByTestId('profile-made-visitor-empty')).toBeNull()
 
-    fireEvent.click(screen.getByTestId('profile-made-retry'))
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
     await waitFor(() => {
       expect(screen.getByText('Calculus Basics')).toBeTruthy()
     })

@@ -32,7 +32,7 @@ import {
   ActivityLessonsOverTimePart,
   ActivityProvider,
   ActivitySessionsPart,
-} from '../ui/activity/ActivityTimeline'
+} from '../ui/activity/ActivityParts'
 import { LessonTile } from '../pixelCards/LessonTile'
 import { ConfirmDialog } from '../ui/dialog'
 import { Island, IslandHeader } from '../ui/island'

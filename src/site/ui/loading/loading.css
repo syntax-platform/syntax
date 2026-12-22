@@ -2,7 +2,7 @@
    whole. Only opacity and transform move, and with reduced motion only the opacity of coming and going. */
 .sx-wait {
   position: relative;
-  animation: sx-wait-in 260ms ease-out both;
+  animation: sx-wait-in 260ms ease-out 150ms both;
 }
 
 .sx-wait[data-leaving] {

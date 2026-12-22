@@ -6,6 +6,7 @@ import { PLACES } from '../shell/placeList'
 import { whenCalm } from '../core/whenCalm'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { Part, Slot } from '../slots/Part'
+import { Arrive } from '../ui/loading'
 import { quietFocus } from '../ui/quietFocus'
 import { siteCourseToHomeItem } from './homeData'
 import { HomeCourses } from './HomeCourses'
@@ -142,16 +143,14 @@ const HomeStage = memo(function HomeStage({ active, signedIn, firstName, onNavig
       <div className="sx-home-scroll" inert={!apart || undefined}>
         <div className="sx-home-first" onClick={(event: MouseEvent) => event.target === event.currentTarget && openHome(false)}>
           <Part id="home.lead@1" model={model}>
-            {home.waiting ? (
-              <div className="sx-home-lead is-waiting" role="status" aria-label="Loading Your Courses" data-testid="home-waiting" />
-            ) : lead ? (
+            <Arrive state={home.waiting ? 'coming' : 'here'} label="Loading Your Courses" testId="home-waiting" shape={<div className="sx-home-lead is-waiting" />}>{lead ? (
               <HomeLead lead={lead} eyebrow={first ? 'Start Here' : undefined} onOpen={() => openLesson(lead.course)} />
             ) : (
               <button type="button" className="sx-home-lead is-done" data-testid="home-all-finished" onClick={() => onNavigate('/community')}>
                 <strong>You Finished Everything</strong>
                 <span>Find your next course</span>
               </button>
-            )}
+            )}</Arrive>
           </Part>
           <Slot id="home.after-lead@1" model={{}} />
         </div>

@@ -29,7 +29,8 @@ async function walk(width, height, speed) {
   const page = await context.newPage()
   await page.addInitScript(() => {
     window.shift = 0
-    new PerformanceObserver(list => { for (const entry of list.getEntries()) window.shift += entry.value }).observe({ type: 'layout-shift', buffered: true })
+    window.moved = []
+    new PerformanceObserver(list => { for (const entry of list.getEntries()) { window.shift += entry.value; window.moved.push(...entry.sources.map(({ node }) => node?.className || node?.nodeName)) } }).observe({ type: 'layout-shift', buffered: true })
   })
   if (ms) await page.route(HELD, async route => {
     if (ms === Infinity) return
@@ -39,7 +40,7 @@ async function walk(width, height, speed) {
   await page.goto(`${options.at}/library`, { waitUntil: 'commit' })
   await page.waitForFunction(() => document.querySelector('#root > *') && !document.getElementById('boot'), null, { timeout: 30000 })
   for (const [name, address] of PLACES) {
-    await page.evaluate(to => { window.shift = 0; history.pushState({ steps: 1 }, '', to) }, address)
+    await page.evaluate(to => { window.shift = 0; window.moved = []; history.pushState({ steps: 1 }, '', to) }, address)
     let last = 0
     for (const at of looks) {
       await page.waitForTimeout(at - last)
@@ -48,7 +49,7 @@ async function walk(width, height, speed) {
       await page.screenshot({ path: file })
       shots.push(file)
     }
-    console.log(`${name.padEnd(10)} ${speed.padEnd(7)} ${width}  moved ${(await page.evaluate(() => window.shift)).toFixed(3)}`)
+    console.log(`${name.padEnd(10)} ${speed.padEnd(7)} ${width}  moved ${(await page.evaluate(() => window.shift)).toFixed(3)}  ${await page.evaluate(() => [...new Set(window.moved)].slice(0, 3).join(' | '))}`)
   }
   await context.close()
 }

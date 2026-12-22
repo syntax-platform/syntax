@@ -25,7 +25,7 @@ import { SettingsStateBlock } from './SettingsStates'
 import './settings.css'
 
 /** Whether the list of what can be added is here yet. */
-export type CatalogStatus = 'ready' | 'loading' | 'failed'
+export type CatalogStatus = 'ready' | 'failed'
 
 export interface AddPageProps {
   catalogStatus: CatalogStatus
@@ -94,9 +94,7 @@ export function AddPage({
   const effectiveStatus: CatalogStatus =
     previewMode === 'failed'
       ? 'failed'
-      : previewMode === 'loading'
-        ? 'loading'
-        : catalogStatus
+      : catalogStatus
 
   useEffect(() => {
     const key = effectiveOffline ? 'offline' : effectiveStatus
@@ -257,15 +255,12 @@ export function AddPage({
     })
   }
 
-  const isLoading = !effectiveOffline && effectiveStatus === 'loading'
   const isFailed = !effectiveOffline && effectiveStatus === 'failed'
-  const hideCount = effectiveOffline || isFailed || (!isLoading && allEntries.length === 0)
+  const hideCount = effectiveOffline || isFailed || allEntries.length === 0
 
-  const countText = isLoading
-    ? 'Loading Tools'
-    : hideCount
-      ? ''
-      : formatAddCount(filteredEntries.length, allEntries.length, isNarrowed, hasCourses, hasTools)
+  const countText = hideCount
+    ? ''
+    : formatAddCount(filteredEntries.length, allEntries.length, isNarrowed, hasCourses, hasTools)
 
   const trimmedSearch = searchValue.trim()
 
@@ -347,19 +342,6 @@ export function AddPage({
           testId="add-state-offline"
           role="status"
         />
-      ) : isLoading ? (
-        <ul
-          className="sx-add-grid"
-          aria-label="Loading Tools"
-          data-testid="add-state-loading"
-        >
-          {Array.from({ length: 5 }, (_, idx) => (
-            <li key={idx} className="sx-add-grid-item" aria-hidden="true">
-              <div className="sx-add-skel-cover" />
-              <div className="sx-add-skel-title" />
-            </li>
-          ))}
-        </ul>
       ) : isFailed ? (
         <SettingsStateBlock
           art="failed"
