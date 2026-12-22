@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
-import { Check, ChevronRight, Copy, ExternalLink } from 'lucide-react'
+import { ArrowLeft, Check, ChevronRight, Copy, ExternalLink } from 'lucide-react'
 import { copyText } from '../../core/copyText'
 import { logInfo, logWarn } from '../../core/log'
 import { useAccountState } from '../../account/accountState'
 import { keepArrivalRoute } from '../../welcome/returnPath'
 import { CONNECT_AIS, connectPath, type ConnectAi } from '../createPlace'
+import { goBack, type NavigateOptions } from '../../shell/place'
 import { quietFocus } from '../../ui/quietFocus'
 import { usePrefersReducedMotion } from '../../ui/useMedia'
 import { CONNECT_ROUTES, claudeCodeCommand, claudeConnectHref, mcpAddress } from './routes'
@@ -17,12 +18,27 @@ export const CONNECT_LEAD = 'Connect it once. Then ask it for any course.'
  * Choose an AI, then follow that AI's own steps to connect it to Syntax. Which AI is part of the address. Create's first
  * time and the Create space's Connect tab both show it, under their own title.
  */
-export function ConnectPanel({ ai, onNavigate }: { ai: ConnectAi | null; onNavigate: (path: string) => void }) {
+export function ConnectPanel({ ai, back = false, notice, onNavigate }: {
+  ai: ConnectAi | null
+  /** There is a step before the list of AIs. */
+  back?: boolean
+  /** Said under the way back, so that never moves. */
+  notice?: ReactNode
+  onNavigate: (path: string, options?: NavigateOptions) => void
+}) {
   const reduced = usePrefersReducedMotion()
+  const out = useRef<HTMLButtonElement>(null)
+  // Someone can come straight to one AI's steps, and then the step before is not the list.
+  const listed = useRef(false)
   // Going back puts the keyboard on the AI the person came from.
   const last = useRef<ConnectAi | null>(null)
   useEffect(() => {
-    if (ai) last.current = ai
+    if (!ai) {
+      listed.current = true
+      return
+    }
+    last.current = ai
+    quietFocus(out.current)
   }, [ai])
   const forward = ai !== null
   const slide = reduced
@@ -36,6 +52,33 @@ export function ConnectPanel({ ai, onNavigate }: { ai: ConnectAi | null; onNavig
 
   return (
     <div className="sx-connect" data-testid="create-start">
+      {(ai || back) && (
+        <div className="sx-connect-route-head">
+          <button
+            ref={out}
+            type="button"
+            className="sx-connect-back sx-pressable"
+            data-testid="create-back"
+            onClick={() => {
+              const stepOut = () => onNavigate(ai ? connectPath() : '/create', { replace: true })
+              if (ai && !listed.current) stepOut()
+              else goBack(stepOut)
+            }}
+          >
+            <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
+            {ai ? 'All AIs' : 'Back'}
+          </button>
+          {ai && (
+            <span className="sx-connect-route-name">
+              <span className="sx-connect-mark is-small">
+                <img src={CONNECT_ROUTES[ai].mark} alt="" width={18} height={18} />
+              </span>
+              {CONNECT_ROUTES[ai].label}
+            </span>
+          )}
+        </div>
+      )}
+      {notice}
       <AnimatePresence mode="wait" initial={false}>
         {ai === null ? (
           <m.ul key="choose" className="sx-connect-ais" aria-label="Choose your AI" layout="position" {...slide}>
@@ -80,18 +123,13 @@ export function ConnectPanel({ ai, onNavigate }: { ai: ConnectAi | null; onNavig
 
 function Route({ ai, onNavigate }: { ai: ConnectAi; onNavigate: (path: string) => void }) {
   const route = CONNECT_ROUTES[ai]
-  const { label, mark } = route
+  const { label } = route
   const { account, settled } = useAccountState()
   const isTerminal = ai === 'claude-code'
   const link = isTerminal ? claudeCodeCommand(mcpAddress()) : mcpAddress()
-  const name = useRef<HTMLHeadingElement>(null)
   const [copied, setCopied] = useState(false)
   const [opened, setOpened] = useState(false)
   const [held, setHeld] = useState(false)
-
-  useEffect(() => {
-    quietFocus(name.current)
-  }, [])
 
   function copy() {
     void copyText(link, 'create').then(result => {
@@ -106,19 +144,32 @@ function Route({ ai, onNavigate }: { ai: ConnectAi; onNavigate: (path: string) =
   const isClaude = ai === 'claude'
   const openHref = isClaude ? claudeConnectHref(link) : route.openHref
 
-  return (
-    <div className="sx-connect-route" data-testid={`create-route-${ai}`}>
-      <header className="sx-connect-route-head">
-        <h2 ref={name} tabIndex={-1} className="sx-connect-route-name">
-          <span className="sx-connect-mark">
-            <img src={mark} alt="" width={26} height={26} />
-          </span>
-          {label}
-        </h2>
-        <p className="sx-connect-rules">{route.rules}</p>
-      </header>
+  const rules = <p className="sx-connect-rules">{route.rules}</p>
+  const wait = settled && !account ? (
+    <span className="sx-connect-wait">
+      Sign in here too, and this page goes on by itself.
+      <button
+        type="button"
+        className="sx-connect-sign-in"
+        data-testid="create-sign-in"
+        onClick={() => {
+          keepArrivalRoute(connectPath(ai))
+          onNavigate('/')
+        }}
+      >
+        Sign In
+      </button>
+    </span>
+  ) : (
+    <span className="sx-connect-wait" data-testid="create-waiting-for-ai">
+      <i className="sx-connect-pulse" aria-hidden="true" />
+      Then this page goes on by itself.
+    </span>
+  )
 
-      <div className="sx-connect-route-steps">
+  return (
+    <div data-testid={`create-route-${ai}`}>
+      {route.first && rules}
       <ol className="sx-connect-steps">
         {isTerminal ? (
           <>
@@ -130,7 +181,7 @@ function Route({ ai, onNavigate }: { ai: ConnectAi; onNavigate: (path: string) =
             </Step>
             {held && <li className="sx-connect-held"><Held words={link} /></li>}
             <Step n={2} title="Sign in to Syntax" detail={route.signIn} />
-            <Step n={3} title="Ask for a course" detail={route.ask} />
+            <Step n={3} title="Ask for a course" detail={<>{route.ask}{wait}</>} />
           </>
         ) : isClaude ? (
           <>
@@ -156,7 +207,7 @@ function Route({ ai, onNavigate }: { ai: ConnectAi; onNavigate: (path: string) =
               </a>
             </Step>
             <Step n={2} title="Sign in to Syntax" detail={route.signIn} />
-            <Step n={3} title="Ask for a course" detail={route.ask} />
+            <Step n={3} title="Ask for a course" detail={<>{route.ask}{wait}</>} />
           </>
         ) : (
           <>
@@ -198,7 +249,7 @@ function Route({ ai, onNavigate }: { ai: ConnectAi; onNavigate: (path: string) =
               </a>
             </Step>
             <Step n={3} title="Sign in to Syntax" detail={route.signIn} />
-            <Step n={4} title="Ask for a course" detail={route.ask} />
+            <Step n={4} title="Ask for a course" detail={<>{route.ask}{wait}</>} />
           </>
         )}
       </ol>
@@ -220,29 +271,7 @@ function Route({ ai, onNavigate }: { ai: ConnectAi; onNavigate: (path: string) =
         </div>
       )}
 
-      {settled && !account ? (
-        <p className="sx-connect-wait">
-          <span>Sign in here too, and this page goes on by itself.</span>
-          <button
-            type="button"
-            className="sx-connect-action sx-pressable"
-            data-testid="create-sign-in"
-            onClick={() => {
-              keepArrivalRoute(connectPath(ai))
-              onNavigate('/')
-            }}
-          >
-            Sign In
-          </button>
-        </p>
-      ) : (
-        <p className="sx-connect-wait" data-testid="create-waiting-for-ai">
-          <span className="sx-connect-pulse" aria-hidden="true" />
-          <span>Waiting for {label}. This page goes on by itself.</span>
-        </p>
-      )}
-
-      </div>
+      {!route.first && rules}
     </div>
   )
 }

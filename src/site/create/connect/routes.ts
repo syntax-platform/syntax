@@ -17,6 +17,8 @@ export interface ConnectRoute {
   ask: string
   /** The same rule in full. */
   rules: string
+  /** The rule keeps some people out, so it is read before the steps and not after them. */
+  first?: boolean
 }
 
 export const CONNECT_ROUTES: Record<ConnectAi, ConnectRoute> = {
@@ -30,6 +32,7 @@ export const CONNECT_ROUTES: Record<ConnectAi, ConnectRoute> = {
     ask: 'In a new chat, type @ and choose Syntax. Then say what you want to learn.',
     rules:
       'Adding a server by address is documented only for Business, Enterprise, and Edu accounts on a computer. Personal ChatGPT accounts cannot add it yet.',
+    first: true,
   },
   gemini: {
     label: 'Gemini',
@@ -41,6 +44,7 @@ export const CONNECT_ROUTES: Record<ConnectAi, ConnectRoute> = {
     ask: 'In a chat, type @ and choose Syntax. Then say what you want to learn.',
     rules:
       "Set it up on a computer with a US personal Google account and History on. Gemini doesn't show course cards in chat yet, so open your courses in Syntax Create.",
+    first: true,
   },
   claude: {
     label: 'Claude',

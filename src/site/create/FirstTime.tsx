@@ -1,4 +1,4 @@
-// Create before anything is made: what it is for, then how to connect an AI. The pop-up's two pages, laid out for a window.
+// Create before anything is made: what it is for, then how to connect an AI. 
 import type { ReactNode } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { ArrowRight, Check } from 'lucide-react'
@@ -33,32 +33,35 @@ export function FirstTime({ connecting, ai, onNavigate, children }: {
   return (
     <AnimatePresence mode="wait" initial={false}>
       {connecting ? (
-        <m.div key="connect" className="sx-make" data-testid="create-connect" {...fade}>
-          <header className="sx-make-head">
-            <h1 className="sx-create-title">{CONNECT_TITLE}</h1>
-            <CreateMoreButton />
-          </header>
-          <Trouble />
-          <ConnectPanel ai={ai} onNavigate={onNavigate} />
+        <m.div key="connect" {...fade}>
+          <div className="sx-make" data-testid="create-connect">
+            <header className="sx-make-head">
+              <h1 className="sx-make-title">{CONNECT_TITLE}</h1>
+              <CreateMoreButton />
+            </header>
+            <ConnectPanel ai={ai} back notice={<Trouble />} onNavigate={onNavigate} />
+          </div>
         </m.div>
       ) : (
-        <m.div key="make" className="sx-make" data-testid="create-first-time" {...fade}>
-          <header className="sx-make-head">
-            <h1 className="sx-create-title">{MAKE_TITLE}</h1>
-          </header>
-          <MakingPicture />
-          <p className="sx-make-line">{MAKE_LINE}</p>
-          <Key
-            width="full"
-            data-testid="create-next"
-            onClick={() => {
-              logInfo('create', 'create.next', 'Moved to How to Connect Your AI.')
-              onNavigate(connectPath())
-            }}
-          >
-            Next
-            <ArrowRight size={18} strokeWidth={2.2} aria-hidden="true" />
-          </Key>
+        <m.div key="make" {...fade}>
+          <div className="sx-make" data-testid="create-first-time">
+            <header className="sx-make-head">
+              <h1 className="sx-make-title">{MAKE_TITLE}</h1>
+            </header>
+            <MakingPicture />
+            <p className="sx-make-line">{MAKE_LINE}</p>
+            <Key
+              width="full"
+              data-testid="create-next"
+              onClick={() => {
+                logInfo('create', 'create.next', 'Moved to How to Connect Your AI.')
+                onNavigate(connectPath())
+              }}
+            >
+              Next
+              <ArrowRight size={18} strokeWidth={2.2} aria-hidden="true" />
+            </Key>
+          </div>
           {children}
         </m.div>
       )}

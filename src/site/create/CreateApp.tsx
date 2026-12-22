@@ -164,7 +164,7 @@ export function CreateApp({
 function Finding() {
   return (
     <div className="sx-make sx-make-finding" role="status" aria-label="Opening Create" data-testid="create-finding">
-      <i /><i /><i />
+      <i /><i /><i /><i />
     </div>
   )
 }

@@ -1,22 +1,74 @@
-/* Create before anything is made. On a phone it is a column; from 900 px it fills the window. */
+/*
+ * Create before anything is made: one tight column, everything on the same two edges. The numbers are those of a column
+ * 392 px wide, and --grow makes all of it larger at once, so nothing is laid out again for a bigger window.
+ */
+.sx-create:has(.sx-make) {
+  --grow: 1;
+  width: 100%;
+  /* The first page stands a little above the middle; every other step starts at the same height. */
+  padding-top: max(var(--sx-space-2), calc((100dvh - 128px - 480px * var(--grow)) * 0.3));
+  padding-bottom: var(--sx-space-6);
+}
+
 .sx-make {
-  --u: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--sx-space-4);
-  width: 100%;
-  min-height: calc(100dvh - var(--sx-bar-height, 64px) - 96px);
+  gap: 16px;
+  width: 392px;
+  margin-inline: auto;
+  zoom: var(--grow);
+}
+
+@media (max-width: 639px) {
+  .sx-create:has(.sx-make) {
+    padding: 0;
+  }
+
+  .sx-make {
+    width: 100%;
+  }
+}
+
+@media (min-width: 640px) and (min-height: 660px) {
+  .sx-create:has(.sx-make) {
+    --grow: 1.12;
+  }
+}
+
+@media (min-width: 800px) and (min-height: 760px) {
+  .sx-create:has(.sx-make) {
+    --grow: 1.25;
+  }
+}
+
+@media (min-width: 1200px) and (min-height: 860px) {
+  .sx-create:has(.sx-make) {
+    --grow: 1.4;
+  }
+}
+
+@media (min-width: 1700px) and (min-height: 1000px) {
+  .sx-create:has(.sx-make) {
+    --grow: 1.6;
+  }
 }
 
 .sx-make-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sx-space-3);
+  gap: 12px;
+  /* As high with the button at its end as without it, so the steps start level. */
+  min-height: 44px;
+  margin-bottom: -6px;
 }
 
-.sx-make-head .sx-create-title {
-  max-width: none;
+.sx-make-title {
+  margin: 0;
+  font-size: var(--sx-text-title);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: var(--sx-leading-snug);
 }
 
 .sx-make-line {
@@ -28,199 +80,40 @@
   text-wrap: balance;
 }
 
+/* The same column while nobody knows yet what to show in it. */
 .sx-make-finding > i {
   border-radius: 20px;
   background: var(--sx-tint-1);
 }
 
-.sx-make-finding > i:first-child {
-  width: min(380px, 70%);
-  height: 48px;
+.sx-make-finding > i:nth-child(1) {
+  width: 210px;
+  height: 28px;
+  margin-block: 8px;
 }
 
 .sx-make-finding > i:nth-child(2) {
-  flex: 1;
+  height: 264px;
 }
 
-.sx-make-finding > i:last-child {
+.sx-make-finding > i:nth-child(3) {
   align-self: center;
-  width: min(420px, 100%);
-  height: 56px;
+  width: 250px;
+  height: 52px;
 }
 
-@media (max-width: 639px) {
-  .sx-create:has(.sx-make) {
-    padding-top: var(--sx-space-6);
-  }
-
-  /* Next stands clear of the row of places. */
-  .sx-make {
-    --u: 1.15;
-    min-height: calc(100dvh - 200px);
-  }
-
-  .sx-make-head .sx-create-title {
-    font-size: 1.5rem;
-  }
-}
-
-@media (min-width: 900px) {
-  .sx-create:has(.sx-make) {
-    width: min(1360px, 100%);
-    padding-top: var(--sx-space-8);
-    padding-bottom: var(--sx-space-8);
-  }
-
-  .sx-make {
-    --u: 1.6;
-    gap: var(--sx-space-6);
-  }
-
-  .sx-make-line {
-    font-size: 1.75rem;
-  }
-
-  .sx-make > .sx-key {
-    align-self: center;
-    width: min(420px, 100%);
-  }
-
-  /* Only the first page and its shape fill the window; choices and steps are as high as their words. */
-  .sx-make[data-testid='create-connect'] {
-    min-height: 0;
-  }
-
-  .sx-make .sx-connect-manual {
-    margin-top: var(--sx-space-4);
-  }
-
-  .sx-make .sx-connect-manual .sx-connect-back {
-    min-height: 44px;
-    padding-inline: 16px;
-    font-size: 1.0625rem;
-  }
-
-  .sx-make .sx-connect-ais {
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-  }
-
-  .sx-make .sx-connect-ai {
-    gap: 22px;
-    height: 100%;
-    padding: 28px 28px 28px 26px;
-  }
-
-  .sx-make .sx-connect-mark {
-    width: 72px;
-    height: 72px;
-  }
-
-  .sx-make .sx-connect-mark img {
-    width: 40px;
-    height: 40px;
-  }
-
-  .sx-make .sx-connect-ai-name {
-    font-size: 1.625rem;
-    font-weight: 600;
-  }
-
-  .sx-make .sx-connect-ai-who {
-    font-size: 1.125rem;
-  }
-
-  /* Whose steps these are and what to know before them on the left, the steps on the right. */
-  .sx-make .sx-connect-route {
-    grid-template-columns: minmax(240px, 1fr) minmax(0, 2.1fr);
-    gap: clamp(32px, 4vw, 64px);
-  }
-
-  .sx-make .sx-connect-route-head {
-    gap: 24px;
-    padding-top: 20px;
-  }
-
-  .sx-make .sx-connect-route-name {
-    gap: 18px;
-    font-size: 1.875rem;
-  }
-
-  .sx-make .sx-connect-rules {
-    padding: 18px 20px;
-    font-size: 1.0625rem;
-  }
-
-  .sx-make .sx-connect-steps {
-    padding: 4px 28px;
-    border: 1.5px solid var(--sx-border);
-    border-radius: 24px;
-  }
-
-  .sx-make .sx-connect-step {
-    grid-template-columns: 44px minmax(0, 1fr) auto;
-    column-gap: 20px;
-    padding: 24px 0;
-  }
-
-  .sx-make .sx-connect-num {
-    width: 44px;
-    height: 44px;
-    font-size: 1.25rem;
-  }
-
-  .sx-make .sx-connect-words {
-    gap: 6px;
-  }
-
-  .sx-make .sx-connect-step-title {
-    font-size: 1.375rem;
-    font-weight: 600;
-  }
-
-  .sx-make .sx-connect-step-detail,
-  .sx-make .sx-connect-wait {
-    font-size: 1.125rem;
-  }
-
-  .sx-make .sx-connect-code {
-    font-size: 1rem;
-  }
-
-  .sx-make .sx-connect-action {
-    min-height: 52px;
-    min-width: 116px;
-    padding: 0 22px;
-    font-size: 1.0625rem;
-  }
-
-  .sx-make .sx-connect-held {
-    padding: 0 0 24px 64px;
-  }
-}
-
-@media (min-width: 1280px) {
-  .sx-make {
-    --u: 1.75;
-  }
-}
-
-@media (min-width: 1600px) and (min-height: 900px) {
-  .sx-make {
-    --u: 2.3;
-  }
+.sx-make-finding > i:nth-child(4) {
+  height: 48px;
 }
 
 /* The picture: a lesson written, checked and published, with the three words in a row below it. */
 .sx-make-picture {
-  flex: 1;
-  justify-content: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: calc(18px * var(--u));
-  padding: calc(28px * var(--u)) calc(16px * var(--u)) calc(18px * var(--u));
-  border-radius: calc(20px * var(--u));
+  gap: 18px;
+  padding: 28px 16px 18px;
+  border-radius: 20px;
   background:
     radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--sx-accent) 14%, transparent), transparent 60%),
     color-mix(in srgb, var(--sx-accent) 6%, var(--sx-bg));
@@ -230,13 +123,13 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: calc(10px * var(--u));
-  width: calc(210px * var(--u));
-  padding: calc(14px * var(--u)) calc(16px * var(--u)) calc(16px * var(--u));
-  border: calc(2px * var(--u)) solid var(--sx-tile-line);
-  border-radius: calc(16px * var(--u));
+  gap: 10px;
+  width: 210px;
+  padding: 14px 16px 16px;
+  border: 2px solid var(--sx-tile-line);
+  border-radius: 16px;
   background: var(--sx-tile-face);
-  box-shadow: 0 calc(5px * var(--u)) 0 var(--sx-tile-side);
+  box-shadow: 0 5px 0 var(--sx-tile-side);
   /* The card goes down with Publish, in the same moment, and stays down with it (owner, 2026-12-21). */
   animation: sx-make-card-press 0.22s cubic-bezier(0.3, 0, 0.2, 1) 2.85s both;
 }
@@ -244,20 +137,20 @@
 .sx-make-sheet-top {
   display: flex;
   align-items: center;
-  gap: calc(8px * var(--u));
+  gap: 8px;
 }
 
 .sx-make-dot {
-  width: calc(22px * var(--u));
-  height: calc(22px * var(--u));
-  border-radius: calc(7px * var(--u));
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
   background: var(--sx-accent);
 }
 
 .sx-make-title-bar {
-  height: calc(10px * var(--u));
-  width: calc(96px * var(--u));
-  border-radius: calc(5px * var(--u));
+  height: 10px;
+  width: 96px;
+  border-radius: 5px;
   background: var(--sx-ink);
   opacity: 0.85;
 }
@@ -265,19 +158,19 @@
 .sx-make-row {
   display: flex;
   align-items: center;
-  gap: calc(8px * var(--u));
+  gap: 8px;
 }
 
 .sx-make-row-track {
   position: relative;
   flex: 1;
-  height: calc(8px * var(--u));
+  height: 8px;
 }
 
 .sx-make-row-line {
   position: absolute;
   inset: 0;
-  border-radius: calc(4px * var(--u));
+  border-radius: 4px;
   background: color-mix(in srgb, var(--sx-ink) 28%, transparent);
   transform-origin: left center;
   animation: sx-make-write 0.48s cubic-bezier(0.4, 0, 0.2, 1) both;
@@ -298,19 +191,19 @@
 .sx-make-tip::after {
   content: '';
   position: absolute;
-  right: calc(-2px * var(--u));
-  top: calc(-3px * var(--u));
-  width: calc(3px * var(--u));
-  height: calc(14px * var(--u));
-  border-radius: calc(2px * var(--u));
+  right: -2px;
+  top: -3px;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
   background: var(--sx-accent);
 }
 
 .sx-make-row-check {
   display: grid;
   place-items: center;
-  width: calc(18px * var(--u));
-  height: calc(18px * var(--u));
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--sx-success, #1f9d55);
   color: #fff;
@@ -326,18 +219,18 @@
  */
 .sx-make-publish {
   align-self: flex-end;
-  margin-top: calc(3px * var(--u));
-  border-radius: calc(10px * var(--u));
+  margin-top: 3px;
+  border-radius: 10px;
   background: color-mix(in srgb, var(--sx-accent) 62%, #000);
 }
 
 .sx-make-publish-face {
   display: block;
-  padding: calc(4px * var(--u)) calc(12px * var(--u));
-  border-radius: calc(10px * var(--u));
+  padding: 4px 12px;
+  border-radius: 10px;
   background: var(--sx-accent);
   color: #fff;
-  font-size: calc(12px * var(--u));
+  font-size: 12px;
   font-weight: 650;
   animation: sx-make-press 0.22s cubic-bezier(0.3, 0, 0.2, 1) 2.85s both;
 }
@@ -345,11 +238,11 @@
 .sx-make-beats {
   display: flex;
   justify-content: center;
-  gap: calc(28px * var(--u));
+  gap: 28px;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: calc(13px * var(--u));
+  font-size: 13px;
   font-weight: 650;
   color: var(--sx-ink-muted);
 }
@@ -373,13 +266,13 @@
 }
 
 @keyframes sx-make-press {
-  from { transform: translateY(calc(-4px * var(--u))); }
+  from { transform: translateY(-4px); }
   to { transform: translateY(0); }
 }
 
 @keyframes sx-make-card-press {
   from { transform: translateY(0); }
-  to { transform: translateY(calc(3px * var(--u))); }
+  to { transform: translateY(3px); }
 }
 
 @keyframes sx-make-tip {
