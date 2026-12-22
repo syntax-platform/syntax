@@ -13,7 +13,7 @@ import { usePrefersReducedMotion } from '../ui/useMedia'
 import { useOverlayPresence } from '../ui/overlayPresence'
 import { SignInArt } from '../welcome/SignInArt'
 import { dampContinuously } from '../library/player/physics'
-import { keyTowards, placeHomeKeys, type Direction, type KeyBox } from './homeKeys'
+import { homeFit, keyTowards, placeHomeKeys, type Direction, type KeyBox } from './homeKeys'
 import './shellHome.css'
 
 export interface ShellHomeProps {
@@ -132,7 +132,8 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
     () => plan.courses.filter(course => course.id !== lead?.id && !isCourseFinished(course)).slice(0, 4),
     [plan.courses, lead?.id],
   )
-  const at = placeHomeKeys(width, height, PLACES.length, others.length)
+  const fit = homeFit(width, height)
+  const at = placeHomeKeys(width / fit, height / fit, PLACES.length, others.length)
   const recent = others.slice(0, at.recent.length)
   const boxes = [at.library, ...at.places, at.lead, ...at.recent]
   const leadKey = PLACES.length + 1
@@ -211,7 +212,7 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
         </div>
       </div>
 
-      <nav className="sx-home-keys" aria-label="Syntax" inert={!dealt || undefined}>
+      <nav className="sx-home-keys" aria-label="Syntax" inert={!dealt || undefined} style={{ zoom: fit, '--fit': fit } as CSSProperties}>
         <a
           href={LIBRARY}
           className="sx-hk is-library"
@@ -330,11 +331,11 @@ function HomeStage({ active, signedIn, onNavigate }: { active: boolean; signedIn
         className="sx-home-logo"
         style={
           {
-            left: at.logo.x,
-            top: at.logo.y,
-            '--logo-size': `${at.logo.w}px`,
-            '--rest-x': `${at.logoRest.x}px`,
-            '--rest-y': `${at.logoRest.y}px`,
+            left: at.logo.x * fit,
+            top: at.logo.y * fit,
+            '--logo-size': `${at.logo.w * fit}px`,
+            '--rest-x': `${at.logoRest.x * fit}px`,
+            '--rest-y': `${at.logoRest.y * fit}px`,
             '--rest-scale': at.logoRest.scale,
           } as CSSProperties
         }

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { hasWindowToItself } from './Shell'
-import { keyTowards, placeHomeKeys } from './homeKeys'
+import { homeFit, keyTowards, placeHomeKeys } from './homeKeys'
 import { resetShellHomeForTest, ShellHome } from './ShellHome'
 
 afterEach(resetShellHomeForTest)
@@ -57,6 +57,10 @@ describe('where the keys go', () => {
       }
     },
   )
+
+  it.each([[390, 844, 1], [1440, 900, 1], [2880, 1800, 2], [2560, 900, 1]])('fits a %i by %i screen without going past its shorter side', (width, height, fit) => {
+    expect(homeFit(width, height)).toBe(fit)
+  })
 
   it('moves to the key the arrow points at', () => {
     const boxes = [0, 100, 200].map(x => ({ x, y: 0, w: 80, h: 80 }))

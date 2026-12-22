@@ -38,7 +38,7 @@ export const LABS = {
     id: 'newLibrary',
     title: 'New Library',
     description:
-      'A full-screen Syntax with no tabs: Home is one screen with the S and its keys, the Library is a course player, and lessons open with nothing around them. Turn it off here anytime to return to the classic layout.',
+      'A full-screen Syntax with no tabs: Home is one screen with the S and its keys, the Library shows one course at a time, and lessons open with nothing around them. Turn it off here anytime to return to the classic layout.',
     rollout: 'beta',
   },
   welcomeIntro: {

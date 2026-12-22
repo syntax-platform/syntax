@@ -202,7 +202,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
       <UnreadablePlayer onTryAgain={refresh} />
     )
 
-  // Labs: the Library as worlds to stand on (DECISIONS N181).
+  // Labs: the Library as worlds to stand on, until its next design is chosen (DECISIONS N181).
   if (player)
     return (
       <div className="sx-library-stage" data-testid="page-library">

@@ -1,7 +1,7 @@
 # osu! song select source files, copied unchanged
 
-These files are byte-for-byte copies of the osu! source files that Syntax's New Library (`src/site/library/carousel/`) is
-converted from. They are here so anyone can compare Syntax's TypeScript with the original, line by line. They are never
+These files are byte-for-byte copies of the osu! source files that Syntax's first New Library was converted from. Only
+`physics.ts` and `MedalOverlay.tsx` in `src/site/library/player/` still are; the rest are kept to study and compare how the original moves. They are never
 built, tested or shipped: the app build, `tsc`, tests and lint all leave `vendor/` alone.
 
 | Folder | Source | Commit | Licence |
