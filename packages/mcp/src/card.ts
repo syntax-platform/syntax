@@ -27,7 +27,7 @@ export function touchedPages(ops: unknown): Place[] {
       case 'page.add': return at(args.lessonId, args.page?.id)
       case 'page.set': return at(args.lessonId, args.pageId)
       case 'page.move': return at(args.toLessonId ?? args.lessonId, args.pageId)
-      case 'lesson.add': return at(args.id, args.firstPage?.id)
+      case 'lesson.add': return (args.pages ?? [args.firstPage]).flatMap?.((page: any) => at(args.id, page?.id)) ?? []
       default: return []
     }
   })
@@ -38,6 +38,9 @@ function pageOfProblem(at: string, course: CourseDoc | undefined): string | unde
   const match = /^lessons\[(\d+)\]\.pages\[(\d+)\]/.exec(at)
   return match ? course?.lessons[Number(match[1])]?.pages[Number(match[2])]?.id : undefined
 }
+
+/** Where the person opens a course they are making. */
+export const courseLink = (site: string, courseId: string) => `${site}/create?course=${encodeURIComponent(courseId)}`
 
 export async function cardFor(connection: Connection, call: {
   name: ActionName
@@ -95,7 +98,7 @@ export async function cardFor(connection: Connection, call: {
     ...(refused ? { problems: problems?.length ? problems : [{ message: refused.error }] } : {}),
     ...(id ? { urls: {
       publish: `${site}/create?publish=${id}`,
-      create: `${site}/create?course=${id}`,
+      create: courseLink(site, courseId!),
       ...(read?.status === 'published' ? { open: `${site}/course/${id}` } : {}),
     } } : {}),
   }

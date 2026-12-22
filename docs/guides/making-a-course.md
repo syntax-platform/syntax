@@ -11,14 +11,21 @@ Syntax's own courses live in the [official course repository](https://github.com
 
 The `syntax-course` command is on npm as `@syntax-platform/course`. Install it once with `npm install -g @syntax-platform/course`, or write `npx @syntax-platform/course` wherever this page writes `syntax-course`.
 
-To have an AI make the course, give it the skill that comes with the command, [make-a-course](https://github.com/syntax-platform/syntax/blob/next/packages/course/skills/make-a-course/SKILL.md). It is also in the installed package, in `skills/`.
+To have an AI make the course, connect it to Syntax, which gives it the skills itself, or give it the ones that come with the command, in [skills](https://github.com/syntax-platform/syntax/tree/main/packages/course/skills). Start it with `make-a-course`, which names the others: planning, writing a page, answering mistakes, teaching code and reviewing.
 
 ```sh
 syntax-course new my-course "My Course"
 syntax-course check my-course.syntax
 ```
 
-`new` writes a course with one lesson and one page. `check` answers `no problems` or lists every problem at once, each with where it is and what to write instead.
+`new` writes a course with one lesson and one page. `check` answers `no problems` or lists every problem at once, each with where it is and what to write instead. It also warns where a course would teach little:
+
+- two pages of reading in a row, a long or listed reading page, or a lesson that is mostly reading
+- a wrong choice with no `hint`, or a hint that says the answer
+- a question with no reason, about what the course said, or about something that is not on the page
+- a lesson of four or more questions that are all `choose-one`
+
+You may leave a warning. An AI connected to Syntax may not: its page is refused until it is fixed.
 
 ## The Page Kinds
 

@@ -4,6 +4,7 @@
 // job. Nothing waits for a question. Exit 0 done, 1 failed, 2 written wrong (plan/blueprints/command-line.md).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { checkCourse } from './check.js'
+import { craftProblems } from './craft.js'
 import { playInLines, type Saves } from './cli/play.js'
 import { count, reportInLines } from './cli/report.js'
 import { newCourse, type CourseDoc } from './doc.js'
@@ -102,6 +103,7 @@ function check(files: string[]) {
   for (const file of files) {
     const { input, notes } = upgradeCourse(readJson(file, 'course file'))
     const result = checkCourse(input, kinds)
+    if (result.ok) result.warnings.push(...craftProblems(result.course, kinds))
     ok &&= result.ok
     // The same shape as the server's check_course answer, so an AI reads one shape wherever it checks.
     if (asJson) json({ file, ok: result.ok, problems: result.problems, warnings: result.warnings, notes })

@@ -111,7 +111,7 @@ describe('applyOp', () => {
       { op: 'page.set', args: { lessonId: 'rise', pageId: 'try', input: { prompt: 'x', choices: [{ id: 'a', label: '1' }], answer: 'a' } } },
       kinds,
     )
-    expect(result).toEqual({ ok: false, fix: 'page.set would leave a problem at lessons[0].pages[1].input.choices: Give at least two choices.' })
+    expect(result).toMatchObject({ ok: false, fix: 'page.set would leave a problem at lessons[0].pages[1].input.choices: Give at least two choices.' })
   })
 
   it('names the lessons when one is not found, and the ops when an op is unknown', () => {

@@ -64,17 +64,17 @@ const WORK: Record<ActionName, Work> = {
     }
     return settle(courses.lessonOf(row.document, row.version, lessonId))
   },
-  // The guide rides on the tool the instructions say to call first, for hosts without skills.
   list_kinds: () => answer(courses.kindList()),
+  // The skills, for the AI apps that do not read skills. With no topic: the one that starts the work.
   guide: (_db, _caller, _actor, { topic }) => {
     const topics = GUIDE_TOPICS.map(({ topic, title }) => ({ topic, title }))
-    if (topic === undefined) return answer({ topics })
-    const found = GUIDE_TOPICS.find(entry => entry.topic === topic)
-    return found ? answer({ topics, text: found.text })
-      : { ok: false, status: 404, error: `No guide topic "${topic}". The topics are: ${topics.map(t => t.topic).join(', ')}.` }
+    const asked = topic === undefined ? [GUIDE_TOPICS[0]!.topic] : [...new Set(String(topic).split(',').map(part => part.trim()).filter(Boolean))]
+    const unknown = asked.filter(name => !topics.some(t => t.topic === name))
+    if (unknown.length || !asked.length) return { ok: false, status: 404, error: `No guide topic "${unknown.join(', ')}". The topics are: ${topics.map(t => t.topic).join(', ')}.` }
+    return answer({ topics, text: asked.map(name => GUIDE_TOPICS.find(entry => entry.topic === name)!.text).join('\n\n') })
   },
   read_kind: (_db, _caller, _actor, { kind }) => settle(courses.kindOf(kind)),
-  check_course: (_db, _caller, _actor, { course }) => answer(courses.checkWholeCourse(course)),
+  check_course: (_db, _caller, actor, { course }) => answer(courses.checkWholeCourse(course, actor)),
   create_course: async (db, _caller, actor, { course, asked, requestId }) => {
     const done = await courses.createCourse(db, actor, course, requestId)
     if (done.ok) await noteAsked(db, done.id, actor, done.version, asked)

@@ -96,7 +96,7 @@ export const chooseManyKind: KindDeclaration<ChooseManyInput, string[]> = {
     prompt: 'Which of these numbers are even?',
     choices: [
       { id: 'two', label: '2' },
-      { id: 'three', label: '3' },
+      { id: 'three', label: '3', hint: 'Try to share 3 between two people. One is left over.' },
       { id: 'four', label: '4' },
     ],
     answers: ['two', 'four'],
@@ -106,6 +106,7 @@ export const chooseManyKind: KindDeclaration<ChooseManyInput, string[]> = {
     'The learner is told "Choose all that apply".',
     'Mark every right choice in "answers", and leave at least one choice out.',
     'Every choice should be a real candidate, not a joke.',
+    'Give each wrong choice a "hint" about the mistake behind it.',
     'Say why in "why"; the learner sees it after answering.',
   ],
 }

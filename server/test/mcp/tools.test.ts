@@ -49,13 +49,13 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
   const mcpAnn = await connectMcp(annAi.tokens.access_token)
   const mcpBob = await connectMcp(bobAi.tokens.access_token)
   try {
-    assert.match(mcpAnn.client.getInstructions() ?? '', /list_kinds.*read_kind.*asked.*press Publish in the card.*publish_course/s)
+    assert.match(mcpAnn.client.getInstructions() ?? '', /call guide.*create_course.*asked.*press Publish.*publish_course/s)
     // 1. Tool list: unique names matching ACTIONS, under 6.8 KB (with _meta.ui), no publishing tools.
     const listed = await mcpAnn.client.listTools()
     const names = listed.tools.map(tool => tool.name)
     assert.equal(new Set(names).size, names.length, 'tool names must be unique')
     // A host that does not draw cards is never shown card-only or HTTP-only tools.
-    assert.deepEqual([...names].sort(), Object.keys(ACTIONS).filter(name => !('appOnly' in ACTIONS[name as keyof typeof ACTIONS]) && !('httpOnly' in ACTIONS[name as keyof typeof ACTIONS])).sort())
+    assert.deepEqual([...names].sort(), Object.keys(ACTIONS).filter(name => !('appOnly' in ACTIONS[name as keyof typeof ACTIONS]) && !('httpOnly' in ACTIONS[name as keyof typeof ACTIONS]) && !('quiet' in ACTIONS[name as keyof typeof ACTIONS])).sort())
     // publish_course works only on the person's permission from the card; the rest stay theirs alone.
     assert.equal(names.some(n => /^(remove|restore|member|link|unpublish)/.test(n)), false)
     const modelSize = JSON.stringify(listed.tools.map(({ _meta: _, ...rest }) => rest)).length
@@ -70,7 +70,7 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
 
     // Resources: ui://syntax/course-window-1.html is listed and readable with MCP App MIME type.
     const resources = await mcpAnn.client.listResources()
-    assert.equal(resources.resources.length, 2) // the card, and the make-a-course skill
+    assert.ok(resources.resources.length > 2) // the card, and the skills
     assert.equal(resources.resources[0]!.uri, MCP_APP_RESOURCE_URI)
     assert.equal(resources.resources[0]!.mimeType, MCP_APP_MIME_TYPE)
     const htmlRes = await mcpAnn.client.readResource({ uri: MCP_APP_RESOURCE_URI })

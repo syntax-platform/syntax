@@ -7,12 +7,12 @@ import {
 import { ACTIONS, MCP_APP_MIME_TYPE, MCP_APP_RESOURCE_URI, codeOf, inputJsonSchema, type ActionName } from '@syntax-platform/course/actions'
 import { INSTRUCTIONS } from '@syntax-platform/course/directions'
 import { z } from 'zod'
-import { cardFor } from './card.ts'
+import { cardFor, courseLink } from './card.ts'
 import type { Answered, Connection } from './connection.ts'
 import type { McpOptions } from './http.ts'
 import { runOf, type Session } from './session.ts'
 import { KEEP, SKILLS_EXTENSION, served, skillAt, skillNamed } from './skills.ts'
-import { answerText, refusalText } from './words.ts'
+import { answerData, answerText, refusalText } from './words.ts'
 
 /** The tools that draw a card under the answer. Only these, so a chat holds one card per piece of work. */
 const DRAWS_CARD = new Set<string>(['create_course', 'edit_course', 'publish_course'] satisfies ActionName[])
@@ -20,14 +20,16 @@ const DRAWS_CARD = new Set<string>(['create_course', 'edit_course', 'publish_cou
 const TELLS_CARD = new Set<string>([...DRAWS_CARD, 'person_edit', 'allow_publish', 'take_back', 'undo', 'redo'] satisfies (ActionName | string)[])
 
 const appOnly = (name: ActionName) => 'appOnly' in ACTIONS[name]
+/** The card reads the whole course itself, and a host lets it call only a tool that is listed. The model reads by lesson. */
+const FOR_THE_CARD = (name: ActionName) => appOnly(name) || name === 'read_course'
 const NAMES = (Object.keys(ACTIONS) as ActionName[]).filter(name => !('httpOnly' in ACTIONS[name]))
-const TOOLS = NAMES.map(name => ({
+const TOOLS = NAMES.filter(name => FOR_THE_CARD(name) || !('quiet' in ACTIONS[name])).map(name => ({
   name,
   description: ACTIONS[name].does,
   inputSchema: inputJsonSchema(name) as { type: 'object'; properties?: Record<string, object>; required?: string[] },
   ...(DRAWS_CARD.has(name) ? { _meta: { ui: { resourceUri: MCP_APP_RESOURCE_URI }, 'ui/resourceUri': MCP_APP_RESOURCE_URI } } : {}),
   // The host hides a card-only tool from the model.
-  ...(appOnly(name) ? { _meta: { ui: { visibility: ['app'] } } } : {}),
+  ...(FOR_THE_CARD(name) ? { _meta: { ui: { visibility: ['app'] } } } : {}),
 }))
 
 const SkillsList = z.object({ method: z.literal('skills/list'), params: z.object({ cursor: z.string().optional() }).passthrough().optional() })
@@ -44,7 +46,7 @@ export function toolServer(session: Session, connection: Connection, options: Mc
   })
 
   // A host that draws no cards could show a card-only tool to the model, so it is not told of them.
-  server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: session.drawsCards ? TOOLS : TOOLS.filter(tool => !appOnly(tool.name)) }))
+  server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: session.drawsCards ? TOOLS : TOOLS.filter(tool => !FOR_THE_CARD(tool.name)) }))
 
   server.setRequestHandler(ListResourcesRequestSchema, () => ({
     resources: [
@@ -83,9 +85,9 @@ export function toolServer(session: Session, connection: Connection, options: Mc
     if (!NAMES.includes(name)) {
       log('warn', 'mcp.tool_unknown', { tool: params.name.slice(0, 60), runId })
       const publish = /publish/i.test(params.name)
-        ? ' Only the person decides to publish: tell them to press Publish in the card, then call publish_course once they allow it.'
+        ? ' Only the person decides to publish: tell them to press Publish in the card and Allow, then call publish_course; or to publish it themselves in Syntax.'
         : ''
-      return says(`Unknown tool "${params.name}".${publish} The tools are: ${NAMES.filter(n => !appOnly(n)).join(', ')}.`, true)
+      return says(`Unknown tool "${params.name}".${publish} The tools are: ${TOOLS.map(tool => tool.name).filter(n => !FOR_THE_CARD(n)).join(', ')}.`, true)
     }
     if (appOnly(name) && !session.drawsCards) {
       log('warn', 'mcp.app_only_refused', { tool: name, runId })
@@ -115,9 +117,9 @@ export function toolServer(session: Session, connection: Connection, options: Mc
 
     let result: CallToolResult
     if (done.ok) {
-      result = says(answerText(name, done.answer, card ?? undefined))
+      result = says(answerText(name, name === 'read_outline' ? { open: courseLink(site, args.courseId), ...done.answer } : done.answer, card ?? undefined))
       if (name === 'undo_run') result.structuredContent = { runId, undone: done.answer.undone, kept: done.answer.kept }
-      else if (card?.courseId) result.structuredContent = { courseId: card.courseId, version: card.version, runId }
+      else if (card?.courseId) result.structuredContent = answerData(name, card, runId)
     } else {
       const own = name === 'undo_run' && done.status === 403 ? `\nYour current session runId is "${runId}".` : ''
       result = says(refusalText(done) + own, true)

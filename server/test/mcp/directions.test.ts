@@ -24,7 +24,7 @@ it('serves the directions every way a host can read them', async () => {
     assert.equal(client.getInstructions(), INSTRUCTIONS)
     // 2. The tool descriptions come from directions/tools.md.
     const listKinds = (await client.listTools()).tools.find(tool => tool.name === 'list_kinds')!
-    assert.match(listKinds.description ?? '', /Page kinds and edits/)
+    assert.match(listKinds.description ?? '', /kinds of page/)
     // 3. The skill as a resource.
     assert.ok((await client.listResources()).resources.some(r => r.uri === uri && r.mimeType === 'text/markdown'))
     const read = await client.readResource({ uri })
@@ -32,21 +32,29 @@ it('serves the directions every way a host can read them', async () => {
     // 4. The skills extension: declared, listed with a digest of the file, and got by its uri.
     assert.deepEqual((client.getServerCapabilities() as any).extensions, { 'io.modelcontextprotocol/skills': {} })
     const listed = await client.request({ method: 'skills/list', params: {} }, z.object({ skills: z.array(z.any()), ttlMs: z.number(), cacheScope: z.string() }).passthrough())
-    assert.equal(listed.skills.length, 1)
+    assert.deepEqual(listed.skills.map(s => s.frontmatter.name), SKILLS.map(s => s.name))
+    assert.equal(listed.skills[0].frontmatter.name, 'make-a-course')
     assert.deepEqual(listed.skills[0].frontmatter, { name: 'make-a-course', description: skill.description })
     const digest = 'sha256:' + createHash('sha256').update(skill.text).digest('hex')
     assert.deepEqual(listed.skills[0].resources, [{ uri, digest, size: Buffer.byteLength(skill.text) }])
     const got = await client.request({ method: 'skills/get', params: { uri } }, z.object({ skill: z.any() }).passthrough())
     assert.equal(got.skill.uri, uri)
     await assert.rejects(() => client.request({ method: 'skills/get', params: { uri: 'skill://nothing/SKILL.md' } }, z.any()), /No skill at/)
-    // 5. The guide tool, for hosts without skills: its topics, then one topic's words.
-    const guide = async (args: Record<string, unknown>) => JSON.parse((await client.callTool({ name: 'guide', arguments: args }) as any).content[0].text)
-    const { topics } = await guide({})
-    assert.deepEqual(topics.map((t: { topic: string }) => t.topic), ['plan-it-first', 'write-it-well', 'with-syntaxs-tools', 'with-the-syntax-course-command', 'publishing'])
-    for (const { topic } of topics.slice(0, -1)) assert.ok(skill.body.includes((await guide({ topic })).text))
-    assert.match((await guide({ topic: 'publishing' })).text, /publish_course/)
+    // 5. As prompts, which some apps list as commands.
+    assert.deepEqual((await client.listPrompts()).prompts.map(p => p.name), SKILLS.map(s => s.name))
+    assert.match(((await client.getPrompt({ name: 'teach-code' })).messages[0]!.content as { text: string }).text, /^# Teach code/)
+    // 6. The guide tool, for hosts with none of these: the main skill and the topics to open, then each topic.
+    const guide = async (args: Record<string, unknown>) => (await client.callTool({ name: 'guide', arguments: args }) as any).content[0].text as string
+    const start = await guide({})
+    assert.ok(start.startsWith(skill.body))
+    for (const { name, body } of SKILLS) {
+      assert.match(start, new RegExp(`^- ${name}: `, 'm'))
+      assert.ok((await guide({ topic: name })).startsWith(body))
+    }
+    const two = await guide({ topic: 'write-a-page, teach-code' })
+    assert.ok(two.includes('# Write a page to do') && two.includes('# Teach code'))
     const wrong = await client.callTool({ name: 'guide', arguments: { topic: 'nothing' } }) as any
-    assert.match(wrong.content[0].text, /No guide topic "nothing"\. The topics are: plan-it-first/)
+    assert.match(wrong.content[0].text, /No guide topic "nothing"\. The topics are: make-a-course, /)
   } finally {
     await transport.terminateSession().catch(() => undefined)
     await client.close()

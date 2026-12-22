@@ -15,11 +15,17 @@ it('describes every tool in directions/tools.md, and nothing that is not a tool'
   for (const [name, text] of Object.entries(sections)) expect(text, name).not.toBe('')
 })
 
-it('ships the make-a-course skill in the Agent Skills format', () => {
-  const skill = SKILLS.find(s => s.name === 'make-a-course')!
-  expect(skill.description.length).toBeLessThan(1024)
-  expect(skill.text.startsWith('---\nname: make-a-course\n')).toBe(true)
-  expect(skill.body).toMatch(/publish_course/)
-  expect(skill.body).toMatch(/syntax-course check/)
-  expect(skill.body).not.toMatch(/\u2014/)
+it('ships the skills in the Agent Skills format', () => {
+  const names = SKILLS.map(skill => skill.name)
+  expect(names[0]).toBe('make-a-course')
+  // The main skill opens the others, and never one that is not there.
+  const opened = [...SKILLS[0]!.body.matchAll(/`([a-z]+(?:-[a-z]+)+)`/g)].map(match => match[1]!).filter(name => !name.startsWith('choose'))
+  expect(names).toEqual(expect.arrayContaining(opened))
+  for (const { name, description, text, body } of SKILLS) {
+    expect(text.startsWith(`---\nname: ${name}\n`), name).toBe(true)
+    expect(description, name).toMatch(/Use /)
+    expect(description.length, name).toBeLessThan(1024)
+    expect(body.length, `${name} is short enough to read in the middle of a job`).toBeLessThan(3800)
+    expect(body, name).not.toMatch(/\u2014/)
+  }
 })

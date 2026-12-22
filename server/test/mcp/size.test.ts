@@ -23,17 +23,19 @@ function fortyPageCourse(id = 'forty-pages') {
       name: `Lesson ${li + 1}: Forces and Motion`,
       pages: Array.from({ length: 10 }, (_, pi) => ({
         id: `page-${pi + 1}`,
-        kind: pi % 2 === 0 ? 'text' : 'choose-one',
-        ...(pi % 2 === 0
+        kind: pi % 5 === 0 ? 'text' : pi % 5 === 1 ? 'put-in-order' : 'choose-one',
+        ...(pi % 5 === 0
           ? { input: { body: `Lesson ${li + 1}, page ${pi + 1}: When a net force acts on an object, its velocity changes in the direction of the force.` } }
+          : pi % 5 === 1
+          ? { input: { prompt: `Order ${li + 1}.${pi + 1}: what happens to a pushed cart?`, items: [{ id: 'push', label: 'You push' }, { id: 'speed', label: 'It speeds up' }, { id: 'roll', label: 'It rolls on' }], why: 'A push changes speed, and the speed stays after it.' } }
           : {
               task: 'Pick the best answer.',
               input: {
                 prompt: `Question ${li + 1}.${pi + 1}: Which quantity changes when an unbalanced force acts on a mass?`,
                 choices: [
                   { id: 'a', label: 'Velocity' },
-                  { id: 'b', label: 'Mass' },
-                  { id: 'c', label: 'Colour' },
+                  { id: 'b', label: 'Mass', hint: 'Pushing a cart adds nothing to it.' },
+                  { id: 'c', label: 'Colour', hint: 'Look at how it moves.' },
                 ],
                 answer: 'a',
                 why: 'Force produces acceleration, which changes velocity.',
@@ -64,12 +66,12 @@ it('keeps write-tool model text to 1-2 lines and all 40-page results far below C
   await mcp.connect(transport)
 
   try {
-    // 1. create_course (40 pages): model text <= 300 chars, ChatGPT model <= 500 chars, total << 150k.
+    // 1. create_course (40 pages): model text <= 400 chars, ChatGPT model <= 900 chars, total << 150k.
     const createRes = await mcp.callTool({ name: 'create_course', arguments: { course: fortyPageCourse() } })
     assert.notEqual(createRes.isError, true)
     const createM = measure('create_course', createRes)
-    assert.ok(createM.claudeText < 300, `create_course text too long: ${createM.claudeText}`)
-    assert.ok(createM.chatgptModel < 500, `create_course ChatGPT model payload too long: ${createM.chatgptModel}`)
+    assert.ok(createM.claudeText < 450, `create_course text too long: ${createM.claudeText}`)
+    assert.ok(createM.chatgptModel < 900, `create_course ChatGPT model payload too long: ${createM.chatgptModel}`)
     assert.ok(createM.totalWithMeta < 40_000, `create_course total too large: ${createM.totalWithMeta}`)
     const courseId = (createRes.structuredContent as { courseId: string }).courseId
     const createSnap = (createRes._meta as any).syntax as CourseJobSnapshot

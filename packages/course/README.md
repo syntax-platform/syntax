@@ -9,6 +9,7 @@ The course package has these parts.
 | **The player** (`LessonEngine`) | Read the current page and button, send an action and save a versioned snapshot. |
 | **The document** (`Course`) | Plain JSON: a course has lessons, a lesson has pages, a page is one component of a declared kind with its own input. Every part has a stable id. Levels are the lessons in groups of `levelSize` (4). A course may carry up to three facts, plain sentences for the back of its card. A page may carry a `task` line of at most 60 characters. |
 | **The checker** (`checkCourse`) | Returns every problem at once, each with where it is and what to write instead. It also returns warnings. A question page with no "why" still opens, and the checker warns to add one. |
+| **The craft check** (`craftProblems`, `src/craft.ts`) | What would teach little: too much reading, wrong choices with no reply, hints that give the answer away. The server refuses an AI's course for these. A person gets them as warnings from the CLI and is never refused. |
 | **The edits** (`applyOp`, `listOps`) | Every change is a named operation (`lesson.add`, `lesson.move`, `page.move`, `page.set`, `course.describe`, ...). Each checks its arguments, returns the call that undoes it, and is refused if it would add a problem. `course.describe` sets the description, the facts, or both. `course.set` changes colour, picture, subject, author or level size. Omit a field to keep it. Use null to clear any of the first four. |
 | **The store and views** (`CourseStore`, `ViewRegistry`) | One storage interface for every host, progress kept apart from the course, and a registry of views (course path, lesson player, outline) and page renderers. |
 
@@ -36,7 +37,7 @@ Use `[[rise|change in height]]` to define a word.
 
 ## The CLI
 
-On npm as `@syntax-platform/course`: `npm install -g @syntax-platform/course`, or `npx @syntax-platform/course` in place of `syntax-course`. An AI learns it from the skill in `skills/make-a-course/SKILL.md`, which ships in the package; Syntax's server serves the same skill to a connected AI.
+On npm as `@syntax-platform/course`: `npm install -g @syntax-platform/course`, or `npx @syntax-platform/course` in place of `syntax-course`. An AI learns it from the skills in `skills/`, starting with `make-a-course`. They ship in the package, and Syntax's server serves the same ones to a connected AI. After changing one, run `npm run directions`.
 
 ```sh
 syntax-course help                            # every command, and the order that works
