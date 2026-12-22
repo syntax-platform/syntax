@@ -44,13 +44,14 @@ function recommendedKeyForCourse(lesson: YourLesson): string {
   return targetLessonId ? `lesson:${lesson.course.id}:${targetLessonId}` : `course:${lesson.course.id}`
 }
 
-/** What to go on with comes first: the courses you are in the middle of, the last one played at their head. */
+/** What needs your eye first: Just Made AI courses stay at the top, followed by Continue with the last played course at its head. */
 function inOrder(groups: readonly CourseGroup[], lastPlayedId: string | null): readonly CourseGroup[] {
+  const justMade = groups.filter(group => group.state === 'just-made')
   const continuing = groups.find(group => group.state === 'in-progress')
   if (!continuing) return groups
   const isLast = (lesson: YourLesson) => lesson.course.id === lastPlayedId
   const lessons = [...continuing.lessons.filter(isLast), ...continuing.lessons.filter(lesson => !isLast(lesson))]
-  return [{ ...continuing, lessons }, ...groups.filter(group => group !== continuing)]
+  return [...justMade, { ...continuing, lessons }, ...groups.filter(group => group !== continuing && group.state !== 'just-made')]
 }
 
 function firstChoice(groups: readonly CourseGroup[]): string | null {
@@ -507,6 +508,7 @@ export function CoursePlayer({
             items={items}
             layoutHeight={layoutHeight}
             selectedKey={key}
+            lastPlayedId={lastPlayedId}
             unit={unit}
             phone={phone}
             reduced={reduced}
@@ -524,6 +526,7 @@ export function CoursePlayer({
         <PlayerRoom
           lesson={chosenCourse}
           lessonIndex={lessonIndex}
+          lastPlayed={chosenCourse.course.id === lastPlayedId}
           startLabel={startLabel}
           onStart={() => start(chosen)}
           onPickLesson={pickLesson}

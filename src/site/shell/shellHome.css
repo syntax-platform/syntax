@@ -521,7 +521,8 @@
   padding: 8px;
 }
 
-.sx-home-stage[data-phone] .sx-hk-place-words .sx-hk-line {
+.sx-home-stage[data-phone] .sx-hk-place-words .sx-hk-line,
+.sx-home-stage[data-phone] .sx-hk-press {
   display: none;
 }
 

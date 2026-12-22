@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import {
   countRecordsByLocalDay,
@@ -8,6 +8,7 @@ import {
   recordLessonFinish,
 } from '../courses'
 import * as homeData from '../home/homeData'
+import { useHomeLayout } from '../home/homeLayout'
 import { HomePage } from '../home/HomePage'
 import { SEMA_ON } from '../semaSwitch'
 import { SiteToaster } from '../notice/SiteToaster'
@@ -282,5 +283,28 @@ describe('Reduced motion, extension slot isolation, and local activity store', (
     const afterDelete = countRecordsByLocalDay(readLocalLessonActivityRecords())
     expect(afterDelete['2026-12-07']).toBe(1)
     expect(afterDelete['2026-12-08']).toBeUndefined()
+  })
+
+  it('accumulates sequential hide and resize updates without losing earlier changes', () => {
+    const { result } = renderHook(() => useHomeLayout())
+    act(() => {
+      result.current.setHidden('welcome', true)
+      result.current.setHidden('progress', true)
+      result.current.setHidden('lead', true)
+      result.current.setHidden('lessons', true)
+    })
+    expect(result.current.layout.hidden).toEqual(['welcome', 'progress', 'lead', 'lessons'])
+
+    act(() => {
+      result.current.resize('column', 0.4)
+      result.current.resize('row', 0.5)
+    })
+    expect(result.current.layout.sizes).toEqual({ column: 0.4, row: 0.5 })
+
+    act(() => {
+      result.current.reset()
+    })
+    expect(result.current.layout.hidden).toEqual([])
+    expect(result.current.layout.sizes).toEqual({})
   })
 })

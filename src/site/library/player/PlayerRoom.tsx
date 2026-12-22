@@ -9,11 +9,13 @@ import { sceneForLesson } from '../../pixelCards/courseSceneMap'
 import { PixelSceneCanvas } from '../../pixelCards/PixelSceneCanvas'
 import { getCourseState } from '../libraryModel'
 import type { YourLesson } from '../yours'
+import { courseStatus } from './listLayout'
 
 export interface PlayerRoomProps {
   lesson: YourLesson
   /** The lesson shown: the chosen one, or the one the course goes on with. */
   lessonIndex: number
+  lastPlayed?: boolean
   startLabel: string
   onStart: () => void
   onPickLesson: (index: number) => void
@@ -21,14 +23,21 @@ export interface PlayerRoomProps {
   onSeeCard?: () => void
 }
 
-const STANDING = { 'not-started': 'Not Started', 'in-progress': 'Continue', finished: 'Finished' } as const
+const STANDING = {
+  'just-made': 'Just Made',
+  'last-played': 'Last Played',
+  'not-started': 'Not Started',
+  'in-progress': 'Continue',
+  finished: 'Finished',
+} as const
 
 /**
  * The course player: the chosen course as a room in its own colour, its pixel picture standing on the floor, and one large
  * key to start the chosen lesson. The lessons themselves are in the list, and only there. The room is what grows over the screen when a lesson opens (LessonCover).
  */
-export function PlayerRoom({ lesson, lessonIndex, startLabel, onStart, onPickLesson, onDetails, onSeeCard }: PlayerRoomProps) {
+export function PlayerRoom({ lesson, lessonIndex, lastPlayed = false, startLabel, onStart, onPickLesson, onDetails, onSeeCard }: PlayerRoomProps) {
   const { course, site } = lesson
+  const status = courseStatus(lesson, lastPlayed ? course.id : null)
   const step = site.lessons[lessonIndex]
   const count = site.lessons.length
   const lockedBy = step ? lessonToFinishFirst(site, step.id) : null
@@ -67,7 +76,7 @@ export function PlayerRoom({ lesson, lessonIndex, startLabel, onStart, onPickLes
       <RoomScenes lesson={lesson} />
 
       <div className="sx-room-top" key={course.id}>
-        <span className="sx-room-kicker">{STANDING[getCourseState(course)]} · {lesson.madeWithAi ? 'Made With AI' : course.subject ?? site.author}</span>
+        <span className="sx-room-kicker">{STANDING[status]} · {lesson.madeWithAi ? 'Made With AI' : course.subject ?? site.author}</span>
         <h2 className="sx-room-title">{course.name}</h2>
         {site.quietLine && <p className="sx-room-about">{site.quietLine}</p>}
       </div>

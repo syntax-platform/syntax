@@ -1003,8 +1003,11 @@
 }
 
 /* The curve pushes a phone's panels past the edge a little, so what stands at their end keeps further in. */
-.sx-player[data-phone] .sx-cl-row[data-kind='group'] .sx-cl-row-count,
+.sx-player[data-phone] .sx-cl-row[data-kind='group'] .sx-cl-row-count {
+  margin-right: 68px;
+}
+
 .sx-player[data-phone] .sx-cl-row-next,
 .sx-player[data-phone] .sx-cl-row-more-meta {
-  margin-right: 68px;
+  margin-right: 42px;
 }
