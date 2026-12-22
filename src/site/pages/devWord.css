@@ -1,0 +1,81 @@
+.sx-dev-word {
+  display: grid;
+  gap: 56px;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 32px clamp(16px, 4vw, 40px) 96px;
+}
+
+.sx-dev-word h1 {
+  margin: 0;
+  font-size: 2.25rem;
+  letter-spacing: -0.03em;
+}
+
+.sx-dev-word section {
+  display: grid;
+  gap: 20px;
+}
+
+.sx-dev-word h2 {
+  margin: 0;
+  color: var(--sx-ink-muted);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.sx-dev-word-large {
+  --mark-size: clamp(56px, 11vw, 132px);
+  padding-bottom: calc(var(--mark-size) * 0.18);
+}
+
+.sx-dev-word-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+  align-items: center;
+}
+
+.sx-dev-word-bar {
+  --mark-size: 34px;
+  display: flex;
+  gap: 26px;
+  align-items: center;
+  height: 64px;
+  padding: 0 22px;
+  border-radius: 0 0 20px 20px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(17 19 24 / 0.1);
+  color: #0b0c10;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.sx-dev-word-bar[data-night] {
+  background: #0d0a26;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+
+.sx-dev-word-small {
+  --mark-size: 16px;
+}
+
+.sx-dev-word-blurred {
+  --mark-size: 34px;
+  filter: blur(1.6px);
+}
+
+@media (max-width: 639px) {
+  .sx-dev-word-bar {
+    gap: 14px;
+    width: 100%;
+    padding: 0 14px;
+    font-size: 1rem;
+  }
+
+  .sx-dev-word-bar > span:nth-of-type(n + 3) {
+    display: none;
+  }
+}

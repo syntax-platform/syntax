@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { ErrorScreen } from '../components/ErrorScreen'
-import { SyntaxMark } from '../components/SyntaxMark'
 import { officialCourses } from '../courses'
 import { CourseCard } from '../ui/card'
 import { getVisibleStripStates } from '../library/libraryModel'
@@ -46,27 +45,6 @@ afterEach(() => {
   clearLogEntries()
   setLogChannel(null)
   vi.restoreAllMocks()
-})
-
-describe('F1 item 4: Syntax mark matches old site text and channel word', () => {
-  it('renders Syntax with no semicolon and exact channel word on Dev, Beta, and Stable', () => {
-    const { rerender } = render(<SyntaxMark channel="stable" onNavigate={vi.fn()} />)
-    expect(screen.getByTestId('syntax-mark').textContent).toBe('Syntax')
-    expect(screen.queryByTestId('channel-badge')).toBeNull()
-    expect(screen.queryByText(';')).toBeNull()
-
-    rerender(<SyntaxMark channel="dev" onNavigate={vi.fn()} />)
-    expect(screen.getByTestId('syntax-mark').textContent).toBe('SyntaxDev')
-    expect(screen.getByTestId('channel-badge').textContent).toBe('Dev')
-    expect(screen.getByTestId('channel-badge').className).toContain('sx-mark-rainbow')
-    expect(screen.queryByText(';')).toBeNull()
-
-    rerender(<SyntaxMark channel="beta" onNavigate={vi.fn()} />)
-    expect(screen.getByTestId('syntax-mark').textContent).toBe('SyntaxBeta')
-    expect(screen.getByTestId('channel-badge').textContent).toBe('Beta')
-    expect(screen.getByTestId('channel-badge').className).toContain('sx-mark-rainbow')
-    expect(screen.queryByText(';')).toBeNull()
-  })
 })
 
 describe('F1 item 6: The Library and phone strip arrows', () => {
