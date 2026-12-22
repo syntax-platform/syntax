@@ -4,8 +4,8 @@
 // The curve is osu!'s too; the panels are Syntax's own.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
-import type { ListItem } from './listLayout'
-import { CourseRow, GroupRow, LessonRow, type RowElements } from './rows'
+import type { ListItem, MoreAction } from './listLayout'
+import { CourseRow, GroupRow, LessonRow, MoreRow, type RowElements } from './rows'
 import { clampScroll, dampContinuously, DECAY_JUMP, DECAY_REVEAL, DragTracker, offsetX, scrollTo, stepScroll, wheelTo, type ScrollState } from './physics'
 
 /** Carousel.Update: panels catch up with their Y at this half time (ms). */
@@ -21,7 +21,7 @@ const WINDOW_BUFFER_PX = 640
 /** Keep normal/long libraries (up to 120 items) fully mounted so scrolling never triggers React mount/unmount churn. */
 const WINDOW_THRESHOLD = 120
 
-export type Selectable = Exclude<ListItem, { kind: 'group' }>
+export type Selectable = Exclude<ListItem, { kind: 'group' | 'more' }>
 
 export interface CourseListProps {
   items: readonly ListItem[]
@@ -38,6 +38,8 @@ export interface CourseListProps {
   onActivate: (item: Selectable) => void
   /** BeatmapCarousel.HandleItemActivated for GroupDefinition: toggle a group folder. */
   onToggleGroup?: (state: string) => void
+  /** Expand or compact a long course's chunked lesson list. */
+  onMoreLessons?: (courseId: string, action: MoreAction) => void
 }
 
 interface Geometry {
@@ -86,6 +88,7 @@ export function CourseList({
   mirrored,
   onActivate,
   onToggleGroup,
+  onMoreLessons,
 }: CourseListProps) {
   const frame = useRef({
     scroll: { current: 0, target: 0, decay: DECAY_JUMP, dragging: false } as ScrollState,
@@ -322,7 +325,7 @@ export function CourseList({
     if (hasSize && !f.reduced && !f.pendingImmediate && f.items.length > 0) {
       const departing: ExitingEntry[] = []
       for (const prevItem of f.items) {
-        if (prevItem.kind === 'group' || nextKeys.has(prevItem.key)) continue
+        if (prevItem.kind === 'group' || prevItem.kind === 'more' || nextKeys.has(prevItem.key)) continue
         const lastY = known.get(prevItem.key)
         if (lastY === undefined) continue
         const wasSelected = prevItem.key === f.prevSelectedKey
@@ -347,13 +350,21 @@ export function CourseList({
     }
 
     // Spawn newly visible panels from the interpolated position of their parent course/group (Carousel.cs:1110-1127).
+    // When chunked lessons unfurl below existing ones, start them right from the previous lesson row for a smooth unfurl.
     let previous: number | null = null
+    let previousCourseId: string | null = null
     for (const item of items) {
       const targetY = hasSize ? layoutYOf(item, f) : item.y * f.unit
       if (!known.has(item.key)) {
         if (item.kind === 'lesson') {
-          const parentY = known.get(`course:${item.lesson.course.id}`)
-          known.set(item.key, parentY ?? previous ?? targetY)
+          const courseId = item.lesson.course.id
+          const parentY = known.get(`course:${courseId}`)
+          const anchorY = previousCourseId === courseId && previous !== null ? previous : parentY
+          known.set(item.key, anchorY ?? previous ?? targetY)
+        } else if (item.kind === 'more') {
+          const parentY = known.get(`course:${item.courseId}`)
+          const anchorY = previousCourseId === item.courseId && previous !== null ? previous : parentY
+          known.set(item.key, anchorY ?? previous ?? targetY)
         } else if (item.kind === 'course') {
           const groupY = known.get(`group:${item.group}`)
           known.set(item.key, f.pendingImmediate ? targetY : groupY ?? previous ?? targetY)
@@ -362,8 +373,27 @@ export function CourseList({
         }
       }
       previous = known.get(item.key)!
+      previousCourseId =
+        item.kind === 'course'
+          ? item.lesson.course.id
+          : item.kind === 'lesson'
+            ? item.lesson.course.id
+            : item.kind === 'more'
+              ? item.courseId
+              : null
     }
     for (const stale of [...known.keys()]) if (!nextKeys.has(stale)) known.delete(stale)
+
+    // Detect when chunked lessons grew downward so we keep the newly revealed rows / Show More row comfortably in view.
+    const prevLessonKeys = new Set(f.items.filter(item => item.kind === 'lesson').map(item => item.key))
+    const revealedMoreRow =
+      hasSize &&
+      !selectionChanged &&
+      !opened &&
+      items.some(item => item.kind === 'lesson' && !prevLessonKeys.has(item.key))
+        ? items.find(item => item.kind === 'more' && (item.action === 'after' || item.action === 'all' || item.action === 'fewer'))
+        : undefined
+    const addedLessonsCount = items.filter(item => item.kind === 'lesson' && !prevLessonKeys.has(item.key)).length
 
     prevLayout.clear()
     if (hasSize) {
@@ -371,7 +401,7 @@ export function CourseList({
     }
 
     f.items = items
-    const sel = items.find(entry => entry.key === selectedKey && entry.kind !== 'group')
+    const sel = items.find(entry => entry.key === selectedKey && entry.kind !== 'group' && entry.kind !== 'more')
     f.selectedY = sel?.y ?? 0
     f.prevSelectedKey = selectedKey
     f.prevExtent = newExtent
@@ -386,6 +416,13 @@ export function CourseList({
       const goal = layoutYOf(focusItem, f) + (focusItem.height * f.unit) / 2 - centreOf(f)
       scrollTo(f.scroll, goal, newExtent, DECAY_REVEAL, 0)
       if (f.reduced) f.scroll.current = f.scroll.target
+    } else if (hasSize && revealedMoreRow && addedLessonsCount > 0 && addedLessonsCount <= 4) {
+      // Gently bring the newly revealed chunk and its Show More row into view when they extend past the bottom edge.
+      const bottomEdge = layoutYOf(revealedMoreRow, f) + revealedMoreRow.height * f.unit + 20 * f.unit
+      if (bottomEdge - f.scroll.target > f.size.height) {
+        scrollTo(f.scroll, bottomEdge - f.size.height, newExtent, DECAY_REVEAL, 0)
+        if (f.reduced) f.scroll.current = f.scroll.target
+      }
     } else if (hasSize && f.scroll.target > newExtent) {
       scrollTo(f.scroll, newExtent, newExtent, DECAY_JUMP, 0)
     }
@@ -543,6 +580,8 @@ export function CourseList({
   onActivateRef.current = onActivate
   const onToggleGroupRef = useRef(onToggleGroup)
   onToggleGroupRef.current = onToggleGroup
+  const onMoreLessonsRef = useRef(onMoreLessons)
+  onMoreLessonsRef.current = onMoreLessons
   const itemByKey = useMemo(() => new Map(items.map(item => [item.key, item])), [items])
   const itemByKeyRef = useRef(itemByKey)
   itemByKeyRef.current = itemByKey
@@ -560,6 +599,7 @@ export function CourseList({
           const f = frame.current
           if (!f.reduced) f.panels.get(key)?.root.querySelector('.sx-cl-row-light')?.animate?.([{ opacity: 0.45 }, { opacity: 0 }], { duration: 800, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
           if (item.kind === 'group') onToggleGroupRef.current?.(item.state)
+          else if (item.kind === 'more') onMoreLessonsRef.current?.(item.courseId, item.action)
           else onActivateRef.current(item)
         }
         clickHandlers.set(key, handler)
@@ -586,7 +626,7 @@ export function CourseList({
       data-testid="library-carousel"
     >
       {exitingEntries.map(entry => {
-        if (entry.item.kind === 'group') return null
+        if (entry.item.kind === 'group' || entry.item.kind === 'more') return null
         const shared = { id: `list-${entry.key}`, register: registerFor(entry.key), chosen: entry.wasSelected, exiting: true }
         return entry.item.kind === 'course' ? (
           <CourseRow key={entry.key} {...shared} item={entry.item} />
@@ -598,6 +638,7 @@ export function CourseList({
         const shared = { id: `list-${item.key}`, register: registerFor(item.key), chosen: item.key === selectedKey, onClick: clickFor(item.key) }
         if (item.kind === 'group') return <GroupRow key={item.key} {...shared} item={item} />
         if (item.kind === 'course') return <CourseRow key={item.key} {...shared} item={item} />
+        if (item.kind === 'more') return <MoreRow key={item.key} {...shared} item={item} />
         return <LessonRow key={item.key} {...shared} item={item} />
       })}
     </div>

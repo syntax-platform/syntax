@@ -24,7 +24,7 @@ Beta and Stable ship the same commit, so a design still being tried is a Lab wit
 
 1. Open the newest Beta at `beta.syntax1.one` and check it.
 2. On GitHub, open **Actions, Release, Run workflow**, keep the branch `main`, choose `stable`, and leave the version empty (or type one, such as `0.2.0`).
-3. The run tests the site and the server, deploys the server, waits for it, deploys both websites, then publishes the release. What's New shows it from the next build.
+3. The run tests the site and the server, writes the release notes into the build (for both Beta and Stable), deploys the server, waits for it, deploys both websites, then publishes the release with those same notes. What's New includes each update in its own build, so returning learners see it right away.
 
 Starting Stable is the owner's decision. Agents never start it, push a `v` tag, or deploy production by hand without the owner's yes.
 

@@ -9,20 +9,45 @@ import './whatsNew.css'
 
 export const OPEN_AFTER_MS = 1200
 
+const INTRO_OVERLAY = '[role="dialog"][aria-label="Welcome to Syntax"]'
+
 /**
  * What's New: the latest update in a pop-up, with every update one press away on the What's New page. It opens by
- * itself once after an update (when `mayOpenNow`, so never over a lesson or the welcome).
+ * itself once after an update (when `mayOpenNow`, so never over a lesson, welcome, or the intro overlay).
  */
 export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
   const open = useWhatsNewOpen()
 
-  // It waits for Home to settle first, so it never lands on top of the page as it arrives.
+  // Wait for the screen (and any welcome intro overlay) to finish before opening.
   useEffect(() => {
     if (!mayOpenNow) return
-    const timer = window.setTimeout(() => {
-      if (whatsNewIsDue()) openWhatsNew('update')
-    }, OPEN_AFTER_MS)
-    return () => window.clearTimeout(timer)
+    let timer: number | undefined
+    let observer: MutationObserver | undefined
+
+    const schedule = () => {
+      if (timer !== undefined) return
+      timer = window.setTimeout(() => {
+        if (!document.querySelector(INTRO_OVERLAY) && whatsNewIsDue()) openWhatsNew('update')
+      }, OPEN_AFTER_MS)
+    }
+
+    if (!document.querySelector(INTRO_OVERLAY)) {
+      schedule()
+    } else if (typeof MutationObserver !== 'undefined') {
+      observer = new MutationObserver(() => {
+        if (!document.querySelector(INTRO_OVERLAY)) {
+          observer?.disconnect()
+          observer = undefined
+          schedule()
+        }
+      })
+      observer.observe(document.body, { childList: true })
+    }
+
+    return () => {
+      observer?.disconnect()
+      if (timer !== undefined) window.clearTimeout(timer)
+    }
   }, [mayOpenNow])
 
   const visible = changesForChannel(getChannel())

@@ -12,7 +12,7 @@ import {
 } from '../../core/channelPreference'
 import { copyText } from '../../core/copyText'
 import { Row, RowList } from '../../ui/page'
-import { CHANGES } from '../../whatsNew/changes'
+import { latestChangeForChannel } from '../../whatsNew/changes'
 import { Card as Section } from './Card'
 
 const CHANNEL_CHOICES: readonly { value: PreferredChannel; label: string }[] = [
@@ -79,7 +79,7 @@ export function AboutSection({ channel, onNavigate, onNotice, onSwitchNavigate }
   const shortCommit = commit ? commit.slice(0, 7) : ''
   const activeChannelChoice: PreferredChannel =
     channel === 'beta' ? 'beta' : channel === 'stable' ? 'stable' : readChannelPreference()
-  const latestUpdate = CHANGES[0]
+  const latestUpdate = latestChangeForChannel(channel)
   const whatsNewMeta = latestUpdate?.version
     ? `Latest: ${latestUpdate.version} and recent improvements`
     : 'Recent updates and improvements'

@@ -1,4 +1,4 @@
-import { CHANGES } from '../../../src/site/whatsNew/changes'
+import { changesForChannel } from '../../../src/site/whatsNew/changes'
 import { APP } from './site'
 
 interface ChangeDay {
@@ -16,7 +16,7 @@ const LABEL = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', 
  */
 export function changeDays(): ChangeDay[] {
   const days = new Map<string, ChangeDay>()
-  for (const change of CHANGES) {
+  for (const change of changesForChannel('stable')) {
     const day = days.get(change.date) ?? { date: change.date, label: LABEL.format(new Date(change.date)), points: [] }
     for (const part of change.parts) {
       for (const point of part.points) {

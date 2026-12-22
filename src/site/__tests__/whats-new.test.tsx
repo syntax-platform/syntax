@@ -66,6 +66,27 @@ describe("What's New", () => {
     expect(screen.getByTestId('whats-new')).toBeTruthy()
   })
 
+  it('waits until the Welcome Intro overlay finishes before opening', async () => {
+    localStorage.setItem(WHATS_NEW_SEEN_KEY, 'an-older-update')
+    const overlay = document.createElement('div')
+    overlay.setAttribute('role', 'dialog')
+    overlay.setAttribute('aria-label', 'Welcome to Syntax')
+    document.body.appendChild(overlay)
+
+    vi.useFakeTimers()
+    render(<WhatsNew mayOpenNow />)
+    act(() => vi.advanceTimersByTime(OPEN_AFTER_MS * 2))
+    expect(screen.queryByTestId('whats-new')).toBeNull()
+
+    await act(async () => {
+      overlay.remove()
+      await Promise.resolve()
+    })
+    act(() => vi.advanceTimersByTime(OPEN_AFTER_MS))
+    vi.useRealTimers()
+    expect(screen.getByTestId('whats-new')).toBeTruthy()
+  })
+
   it('shows every version on Beta, with Beta updates marked Beta', () => {
     render(<WhatsNewPage channel="beta" />)
     const versions = screen.getAllByTestId('whats-new-page-version').map(el => el.textContent)

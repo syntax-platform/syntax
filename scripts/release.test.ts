@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest'
 import { assertNewestBeta, compareTags, newest, nextVersion, parseTag, planRelease, serverRunsRelease } from './release.mjs'
+import { summarizeDeterministically } from './generate-release-notes.mjs'
+import { parseReleaseBody, releaseToChange, selectReleasesForWhatsNew } from './sync-whats-new.mjs'
 
 const published = (...tags: string[]) => tags.map(tag_name => ({ tag_name, draft: false }))
 const SHA = 'a'.repeat(40)
@@ -76,4 +78,76 @@ it('counts a server as released when it runs the commit, or for Beta a newer com
   expect(serverRunsRelease({ live: BETA_SHA, sha: SHA, channel: 'beta', liveIsNewer: false })).toBe(false)
   expect(serverRunsRelease({ live: BETA_SHA, sha: SHA, channel: 'stable', liveIsNewer: true })).toBe(false)
   expect(serverRunsRelease({ live: null, sha: SHA, channel: 'beta', liveIsNewer: false })).toBe(false)
+})
+
+it('parses release highlights, remaining fix counts, fix-only summaries, and GitHub generated notes', () => {
+  expect(
+    parseReleaseBody(`**v0.2.0** · 10 changes from 2 contributors
+
+- **Library Scroll.** Smooth elastic return on desktop and phone. (@ada, @lin)
+
+### Plus 4 more bug fixes.
+
+<details>
+<summary>Full changelog</summary>
+* chore: ignored inside details
+</details>`),
+  ).toEqual([
+    { lead: 'Library Scroll.', text: 'Smooth elastic return on desktop and phone.', authors: ['ada', 'lin'] },
+    { lead: 'And more.', text: 'Plus 4 more bug fixes.' },
+  ])
+
+  expect(parseReleaseBody('**v0.2.1** · 2 changes\n\n**2 bug fixes.**')).toEqual([
+    { lead: 'Fixes and polish.', text: '2 bug fixes.' },
+  ])
+
+  expect(
+    parseReleaseBody(`## What's Changed
+* perf(site): zero-alloc pixel engine by @jacubDev in https://github.com/syntax-platform/syntax/pull/497
+* fix(library): keep scroll smooth by @ada in https://github.com/syntax-platform/syntax/pull/496`),
+  ).toEqual([
+    { lead: 'Site.', text: 'Zero-alloc pixel engine.', authors: ['jacubDev'] },
+    { lead: 'Library.', text: 'Keep scroll smooth.', authors: ['ada'] },
+  ])
+})
+
+it('selects the in-flight release, all Stable releases, and only Betas newer than the latest Stable', () => {
+  const rel = (tag_name: string, body: string, published_at = '2026-12-21T12:00:00Z') => ({
+    tag_name,
+    draft: false,
+    published_at,
+    body,
+  })
+  const fetched = [
+    rel('old/v0.3.0-nightly.20261130.25', '- **Old.** Should be ignored.'),
+    rel('v0.1.0-beta.20261221.68', '- **Old Beta.** Already shipped in v0.1.0.'),
+    rel('v0.1.0', '- **Stable 0.1.** First stable release.'),
+    rel('v0.2.0-beta.20261221.72', '- **Scroll.** Better library scroll.'),
+  ]
+  const currentRelease = rel('v0.2.0-beta.20261221.74', '- **What\'s New.** Pop-up shows right away.')
+
+  const selected = selectReleasesForWhatsNew(fetched, { currentRelease })
+  expect(selected.map(item => ({ id: item.id, channel: item.channel, version: item.version }))).toEqual([
+    { id: 'release-v0.2.0-beta.20261221.74', channel: 'beta', version: 'v0.2.0-beta.20261221.74' },
+    { id: 'release-v0.2.0-beta.20261221.72', channel: 'beta', version: 'v0.2.0-beta.20261221.72' },
+    { id: 'release-v0.1.0', channel: undefined, version: 'v0.1.0' },
+  ])
+
+  // Promoting Stable v0.2.0 supersedes all v0.2.0-beta.* entries.
+  const promoted = selectReleasesForWhatsNew(fetched, {
+    currentRelease: rel('v0.2.0', '- **Stable 0.2.** New Home and Library.'),
+  })
+  expect(promoted.map(item => item.id)).toEqual(['release-v0.2.0', 'release-v0.1.0'])
+  expect(releaseToChange(rel('v0.2.0-beta.20261221.74', ''))).toBeNull()
+})
+
+it('includes fix and perf commits in deterministic Beta summaries so Beta pop-ups explain what changed', () => {
+  const commits = [
+    { subject: 'fix(whats-new): show pop-up right after Beta and Stable updates (#498)', authorName: 'ada' },
+    { subject: 'perf(site): zero-alloc pixel engine (#497)', authorName: 'ada' },
+  ]
+  expect(summarizeDeterministically(commits, 'beta')).toEqual([
+    { label: 'Whats New', detail: 'Show pop-up right after Beta and Stable updates.', commits: [1] },
+    { label: 'Site', detail: 'Zero-alloc pixel engine.', commits: [2] },
+  ])
 })

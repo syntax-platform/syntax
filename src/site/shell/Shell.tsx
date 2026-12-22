@@ -145,7 +145,7 @@ export function Shell({
 
       <ShellHome open={home} signedIn={Boolean(account)} onNavigate={onNavigate} />
       {!alone && <SiteToaster />}
-      {!alone && <WhatsNew mayOpenNow={home} />}
+      {!alone && <WhatsNew mayOpenNow={home || stage} />}
       <LessonCover />
     </div>
   )
