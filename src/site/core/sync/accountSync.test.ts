@@ -15,6 +15,8 @@ import {
   removeSiteExtension,
   resetSiteExtensionsForTest,
 } from '../../courses'
+import { syntaxCourse } from '../../courses/realCourses'
+import { startCourseSync } from '../../courses/serverCourses'
 import { mergeLibrary } from '../../courses/accountLibrary'
 import { readLayout } from '../../home/homeLayout'
 import { claimDevice, clearAllLocalAccountData } from '../auth/deviceOwner'
@@ -164,6 +166,36 @@ describe('saving with the account', () => {
     sync.stop()
   })
 
+  it('sends a lesson once more when what let it in came from another device', async () => {
+    vi.useFakeTimers()
+    const server = account({ progress: { c1: { completedLessonIds: ['l1'] } } })
+    server.hooks.locked = [{ courseId: 'c1', lessonId: 'l2', prerequisite: { id: 'l1', name: 'Tides', number: 1 } }]
+    markCourseLessonFinished('c1', 'l2', 3, '2026-12-19')
+    const sync = startAccountSync('ada', () => noClerk)
+    await sync.now()
+    server.hooks.locked = undefined
+    await vi.advanceTimersByTimeAsync(2_300)
+    expect(server.bodies.at(-1)!.progress!.c1!.completedLessonIds.sort()).toEqual(['l1', 'l2'])
+    expect(holdsUnsentWork()).toBe(false)
+    sync.stop()
+  })
+
+  it('takes what another device did when the person comes back to this one', async () => {
+    vi.useFakeTimers()
+    const server = account()
+    const sync = startAccountSync('ada', () => noClerk)
+    await sync.now()
+    server.row.progress.c1 = { completedLessonIds: ['l1'] }
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(100)
+    expect(readCourseProgress('c1').completedLessonIds).toEqual([])
+    await vi.advanceTimersByTimeAsync(31_000)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(100)
+    expect(readCourseProgress('c1').completedLessonIds).toEqual(['l1'])
+    sync.stop()
+  })
+
   it('one id the server would refuse does not keep everything else from being saved', async () => {
     const server = account()
     markCourseLessonFinished('c1', 'x'.repeat(65), 9)
@@ -261,11 +293,21 @@ describe('keeping at it', () => {
     sync.stop()
   })
 
+  it('deleting account data deletes the account on the server, made courses too, and not only its progress', async () => {
+    account()
+    const sync = startAccountSync('ada', () => noClerk)
+    await sync.now()
+    await sync.clear(() => {})
+    const [url, init] = vi.mocked(fetch).mock.calls.at(-1)!
+    expect([init!.method, url]).toEqual(['DELETE', 'https://courses.test/api/account'])
+    sync.stop()
+  })
+
   it('deleting account data that the account did not confirm says so and keeps what is here', async () => {
     account().hooks.down = true
     markCourseLessonFinished('c1', 'l1', 9)
     const sync = startAccountSync('ada', () => noClerk)
-    await expect(sync.clear()).rejects.toThrow()
+    await expect(sync.clear(() => {})).rejects.toThrow()
     expect(readCourseProgress('c1').completedLessonIds).toEqual(['l1'])
     sync.stop()
   })
@@ -302,12 +344,47 @@ describe('keeping at it', () => {
     await sync.now()
     expect(localStorage.getItem('syntax.account.confirmed.v1')).not.toBeNull()
     sync.stop()
-    await sync.clear()
+    await sync.clear(() => {})
     expect(localStorage.getItem('syntax.account.confirmed.v1')).toBeNull()
     const calls = server.bodies.length
     markCourseLessonFinished('c1', 'l2', 9)
     await vi.advanceTimersByTimeAsync(10_000)
     expect(server.bodies).toHaveLength(calls)
+  })
+})
+
+describe('deleting the account while a made course is being saved', () => {
+  it.each([true, false])('sends nothing after the deletion (a save on its way: %s)', async onItsWay => {
+    vi.useFakeTimers()
+    const asked: string[] = []
+    let arrive = () => {}
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      const what = `${init.method} ${new URL(url).pathname}`
+      asked.push(what)
+      if (what === 'POST /api/courses') {
+        if (onItsWay) await new Promise<void>(resolve => { arrive = resolve })
+        return new Response('{"error":"no"}', { status: 503 })
+      }
+      if (what === 'GET /api/courses') return new Response('{"courses":[]}')
+      return new Response('{"progress":{},"activity":[],"library":[],"preferences":null,"firstLessonDay":null,"updatedAt":1}')
+    }))
+    const courses = startCourseSync()
+    const sync = startAccountSync('ada', () => noClerk)
+    installSiteExtension({ id: 'made', name: 'Made', kind: 'course', doc: { ...syntaxCourse(first)!, id: 'made' } })
+    await vi.advanceTimersByTimeAsync(1_500)
+    expect(asked).toContain('POST /api/courses')
+
+    const deleting = sync.clear(clearAllLocalAccountData)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(asked.includes('DELETE /api/account')).toBe(!onItsWay)
+    arrive()
+    await deleting
+    window.dispatchEvent(new Event('online'))
+    await vi.advanceTimersByTimeAsync(600_000)
+    expect(asked.slice(asked.indexOf('DELETE /api/account') + 1).filter(what => what === 'POST /api/courses')).toEqual([])
+    expect(readInstalledExtensions()).toEqual([])
+    courses.stop()
+    sync.stop()
   })
 })
 

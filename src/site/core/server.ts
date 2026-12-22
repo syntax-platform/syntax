@@ -57,11 +57,36 @@ async function fetchWithToken(
 /** One id for one press: the server writes it beside everything the call does, down to a slow query. */
 const newRequestId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), byte => byte.toString(16).padStart(2, '0')).join('')
 
+/** Questions still waiting for their answer, so many parts of a screen asking the same one ask it once. */
+const asking = new Map<string, Promise<ServerReply<unknown>>>()
+
+export function callServer<T>(
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  body?: unknown,
+  options?: CallServerOptions,
+): Promise<ServerReply<T>> {
+  if (method !== 'GET') {
+    // An answer asked for before a change is done may not hold the change.
+    asking.clear()
+    return callOnce<T>(method, path, body, options).finally(() => asking.clear())
+  }
+  if (options?.server) return callOnce<T>(method, path, body, options)
+  const key = `${sessionGeneration()} ${options?.auth ?? ''} ${path}`
+  const waiting = asking.get(key)
+  if (waiting) return waiting as Promise<ServerReply<T>>
+  const call = callOnce<T>(method, path, body, options).finally(() => {
+    if (asking.get(key) === call) asking.delete(key)
+  })
+  asking.set(key, call)
+  return call
+}
+
 /**
  * One call to the course server. Signed-in routes use the default `auth: 'required'`, retrying once on 401
  * with a force-refreshed token before treating the person as signed out.
  */
-export async function callServer<T>(
+async function callOnce<T>(
   method: 'GET' | 'POST' | 'PUT' | 'DELETE',
   path: string,
   body?: unknown,
