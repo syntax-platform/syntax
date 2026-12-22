@@ -100,7 +100,6 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.mods.inflight.v1', group: 'device' },
   { key: 'syntax.mods.quarantine.v1', group: 'device' },
   { key: 'syntax.mods.safe-mode.v1', group: 'device' },
-  { key: 'syntax.problem.v1.', group: 'device', family: true },
 ]
 
 /** The group of a key, of the family it starts with, or of the key an `.unreadable` copy was made from. */

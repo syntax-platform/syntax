@@ -4,6 +4,7 @@
 import { ACTIONS, type ActionAnswer, type ActionInput, type ActionName, type ErrorCode } from '@syntax-platform/course/actions'
 import { inDevHome } from './dev/devHome'
 import { getSessionToken, sessionGeneration } from './auth/sessionToken'
+import { logDebug, logWarn } from './log'
 
 const TIMEOUT_MS = 10_000
 
@@ -39,9 +40,10 @@ async function fetchWithToken(
   method: 'GET' | 'POST' | 'PUT' | 'DELETE',
   path: string,
   token: string | null,
+  requestId: string,
   body?: unknown,
 ): Promise<Response> {
-  const headers: Record<string, string> = {}
+  const headers: Record<string, string> = { 'x-request-id': requestId }
   if (token) headers.Authorization = `Bearer ${token}`
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   return fetch(`${base}${path}`, {
@@ -51,6 +53,9 @@ async function fetchWithToken(
     signal: AbortSignal.timeout(TIMEOUT_MS),
   })
 }
+
+/** One id for one press: the server writes it beside everything the call does, down to a slow query. */
+const newRequestId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), byte => byte.toString(16).padStart(2, '0')).join('')
 
 /**
  * One call to the course server. Signed-in routes use the default `auth: 'required'`, retrying once on 401
@@ -69,21 +74,30 @@ export async function callServer<T>(
   const generation = sessionGeneration()
   const token = needsAuth ? await getSessionToken() : null
   if (needsAuth && (!token || generation !== sessionGeneration())) return refused('signed-out', 'Sign in, then try again.')
+  const requestId = newRequestId()
+  const started = performance.now()
+  const said = { method, path: path.split('?')[0], requestId }
+  const took = () => Math.round(performance.now() - started)
   try {
-    let response = await fetchWithToken(base, method, path, token, body)
+    let response = await fetchWithToken(base, method, path, token, requestId, body)
     if (needsAuth && response.status === 401 && generation === sessionGeneration()) {
       const freshToken = await getSessionToken({ skipCache: true })
       if (freshToken && freshToken !== token && generation === sessionGeneration()) {
-        response = await fetchWithToken(base, method, path, freshToken, body)
+        response = await fetchWithToken(base, method, path, freshToken, requestId, body)
       }
     }
     const answer = await response.json().catch(() => null)
     if (needsAuth && generation !== sessionGeneration()) return refused('signed-out', 'Sign in, then try again.')
-    if (response.ok && answer) return { ok: true, value: answer as T }
+    if (response.ok && answer) {
+      logDebug('server', 'server.answered', 'The course server answered.', { ...said, ms: took() })
+      return { ok: true, value: answer as T }
+    }
+    logWarn('server', 'server.refused', typeof answer?.error === 'string' ? answer.error : 'The course server gave no reason.', { ...said, ms: took(), status: response.status, code: answer?.code })
     if (needsAuth && response.status === 401) return refused('signed-out', 'Your sign-in ran out. Sign in again.', 401)
     const say = typeof answer?.error === 'string' ? answer.error : 'Syntax could not answer. Try again.'
     return refused('failed', say, response.status, answer?.code)
-  } catch {
+  } catch (error) {
+    logWarn('server', 'server.no_answer', 'The course server did not answer.', { ...said, ms: took(), reason: error instanceof Error ? error.name : 'unknown' })
     return refused('failed', 'Syntax did not answer. Check your connection, then try again.')
   }
 }
