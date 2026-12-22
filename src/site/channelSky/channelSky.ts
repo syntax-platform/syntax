@@ -3,24 +3,11 @@ import {
   CHANNEL_PREFERENCE_KEY,
   CHANNEL_REDIRECT_AT_KEY,
 } from '../core/storage/saved'
+import { channelOf } from '../core/channelRule'
 import { skyPictures, type Channel, type Scheme } from './skyArt'
 
-/**
- * The channel, worked out in the page before anything loads, by the rule in core/channel.ts; a test holds the two
- * together. Text for a script: the sky and Dev's own home (core/dev/devHomeScript.ts) both ask it.
- */
-export const channelRule = (setting: string): string => `(function () {
-  var host = location.hostname.toLowerCase()
-  var path = location.pathname.toLowerCase()
-  var channel = ${JSON.stringify(setting)}
-  if (/^(stable|beta|dev|local)$/.test(channel)) return channel
-  return /^(localhost|127\\.0\\.0\\.1|::1|\\[::1\\])$|\\.local$|^10(\\.\\d{1,3}){3}$|^172\\.(1[6-9]|2\\d|3[01])(\\.\\d{1,3}){2}$|^192\\.168(\\.\\d{1,3}){2}$|^100\\.(6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])(\\.\\d{1,3}){2}$/.test(host) ? 'local'
-    : /^dev\\.|-dev\\./.test(host) ? 'dev'
-    : /^beta\\.|-beta\\./.test(host) ? 'beta'
-    : /^\\/(syntax-)?dev(\\/|$)/.test(path) ? 'dev'
-    : /^\\/(syntax-)?beta(\\/|$)/.test(path) ? 'beta'
-    : 'stable'
-})()`
+/** The channel, worked out in the page before anything loads. Text for a script. */
+export const channelRule = (setting: string): string => `(${channelOf.toString()})(${JSON.stringify(setting)}, location.hostname)`
 
 /**
  * Names the channel on the page (<html data-channel>) before anything is drawn.

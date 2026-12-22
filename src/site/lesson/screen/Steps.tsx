@@ -3,6 +3,7 @@
 // places and the next one grows. Only transform and opacity move.
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { LessonReading, LessonStep } from '@syntax-platform/course'
+import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 
 type Look = 'todo' | 'now' | 'first' | 'miss' | 'shown'
 
@@ -17,8 +18,6 @@ const ONE_BAR = 24
 function lookOf(step: LessonStep): Look {
   return step.state === 'now' || step.outcome === 'none' ? (step.state === 'now' ? 'now' : 'todo') : step.outcome
 }
-
-const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** The piece fills: colour from the left, the sign lands, one hop, and a ring leaves it. */
 function fill(piece: HTMLElement, won: boolean) {
@@ -63,7 +62,7 @@ export function Steps({ reading }: { reading: LessonReading }) {
     const now = pieces.map((piece, i): Place => ({ look: looks[i]!, left: piece.offsetLeft, width: piece.offsetWidth, height: piece.offsetHeight }))
     before.current = now
     const changed = was.length === now.length && now.some((place, i) => place.look !== was[i]!.look)
-    if (!changed || still() || !pieces[0]?.animate) return
+    if (!changed || prefersReducedMotion() || !pieces[0]?.animate) return
     pieces.forEach((piece, i) => {
       const a = was[i]!
       const b = now[i]!

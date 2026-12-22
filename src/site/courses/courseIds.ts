@@ -2,7 +2,7 @@
 // two different courses must never share one. Ids come from a course's name or its file, so they can.
 import type { CourseDoc } from '@syntax-platform/course'
 import { findInstalledCourseById, readInstalledCourseIds } from './courseSelectors'
-import { readAllCourseProgress } from './deviceStore'
+import { readAllCourseProgress } from './courseStateStore'
 import { realCourses } from './realCourses'
 
 const MAX = 64

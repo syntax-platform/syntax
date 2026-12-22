@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { LessonReading } from '@syntax-platform/course'
+import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import { Sema, SEMA_ON } from '../../semaSwitch'
 
 export interface LessonEndProps {
@@ -10,8 +11,7 @@ export interface LessonEndProps {
 
 /** Counts from nothing to one over 600 ms, so the three facts arrive together. */
 function useCountUp(): number {
-  const [part, setPart] = useState(() =>
-    typeof matchMedia === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1)
+  const [part, setPart] = useState(() => prefersReducedMotion() ? 1 : 0)
   useEffect(() => {
     if (part === 1) return
     const from = performance.now()

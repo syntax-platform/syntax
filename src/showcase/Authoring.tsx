@@ -2,6 +2,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, Copy } from 'lucide-react'
 import type { KindDeclaration } from '@syntax-platform/course'
+import { copyText } from '../site/core/copyText'
 import { CapsuleControl } from '../site/ui/tabs'
 import { fieldsOf, tidyJson } from './exhibits'
 
@@ -28,13 +29,9 @@ export function Authoring({ page, declaration, name }: { page: unknown; declarat
   const text = open ? tidyJson(page) : ''
   const fields = open && declaration ? fieldsOf(declaration) : []
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1600)
-    } catch {
-      setCopied(false)
-    }
+    if ((await copyText(text, 'showcase')) === 'failed') return
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1600)
   }
   return (
     <div className="sx-show-author" data-open={open || undefined}>

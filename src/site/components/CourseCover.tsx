@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { Slot } from '../slots/Part'
 import type { CourseArtKind, CourseCoverHue, CourseProgressState } from '../library/libraryModel'
+import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { useShownTheme } from '../core/theme/colorMode'
 import { courseColorVars } from '../home/HomeDecor'
 import { sceneForLesson } from '../pixelCards/courseSceneMap'
@@ -79,11 +80,7 @@ export function CourseCover({
       setDisplayPercent(targetPercent)
       return
     }
-    const reduced =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduced) {
+    if (prefersReducedMotion()) {
       setDisplayPercent(targetPercent)
       return
     }

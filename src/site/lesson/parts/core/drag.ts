@@ -20,8 +20,6 @@ export interface DragHandlers {
  *  or move sideways. A mouse never has to. */
 export type TouchStart = 'now' | 'rest' | 'sideways'
 
-export const prefersStill = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
-
 function scrollerOf(element: Element): HTMLElement | null {
   for (let node = element.parentElement; node; node = node.parentElement) {
     if (node.scrollHeight > node.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(node).overflowY)) return node

@@ -12,7 +12,8 @@
 //                      move is said in a status line.
 import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isSettled } from '@syntax-platform/course/parts/core/contract'
-import { prefersStill, useDrag } from '../core/drag'
+import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
+import { useDrag } from '../core/drag'
 import { Cross, Tick } from '../core/Marks'
 import { Tex } from '../core/Rich'
 import { mathsInWords } from '@syntax-platform/course/parts/core/say-maths'
@@ -76,7 +77,7 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
   useLayoutEffect(() => {
     const list = flights.current
     flights.current = []
-    if (!list.length || prefersStill()) return
+    if (!list.length || prefersReducedMotion()) return
     for (const { to, from } of list) {
       const el = to.startsWith('space:') ? spaceEls.current[Number(to.slice(6))] : trayEls.current.get(to.slice(5))
       const tile = el?.querySelector<HTMLElement>('.sx-tile-face[data-live]')

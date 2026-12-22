@@ -1,3 +1,4 @@
+import { readText, writeText } from '../core/storage/device'
 import { useEffect, useState } from 'react'
 import { finishedLessonCount, useSiteCourses } from '../courses'
 
@@ -5,22 +6,11 @@ const SEEN_COUNT_KEY = 'syntax.v3.accolades.seenCount.v1'
 const SEEN_EVENT = 'syntax:accolades-seen'
 
 function readSeenCount(): number {
-  try {
-    const raw = localStorage.getItem(SEEN_COUNT_KEY)
-    if (raw === null) return 0
-    const parsed = Number.parseInt(raw, 10)
-    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
-  } catch {
-    return 0
-  }
+  return Math.max(0, Number.parseInt(readText(SEEN_COUNT_KEY) ?? '', 10) || 0)
 }
 
 export function markAccoladesSeen(earnedCount: number): void {
-  try {
-    localStorage.setItem(SEEN_COUNT_KEY, String(Math.max(0, Math.floor(earnedCount))))
-  } catch {
-    // Ignore storage errors.
-  }
+  writeText(SEEN_COUNT_KEY, String(Math.max(0, Math.floor(earnedCount))))
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(SEEN_EVENT))
   }

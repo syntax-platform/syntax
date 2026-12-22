@@ -1,3 +1,5 @@
+import { channelOf } from './channelRule'
+
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error'
 
 export interface LogExtensionContext {
@@ -111,36 +113,8 @@ export function formatLogEntriesForReport(entries: readonly LogEntry[] = getRece
 }
 
 function isVerboseConsoleChannel(): boolean {
-  if (activeChannelOverride) {
-    return activeChannelOverride !== 'stable'
-  }
-  const env = (import.meta.env?.VITE_SYNTAX_CHANNEL ?? '').trim().toLowerCase()
-  if (env === 'stable') return false
-  if (env === 'dev' || env === 'beta' || env === 'local') return true
-  if (typeof window !== 'undefined') {
-    const host = window.location.hostname.toLowerCase()
-    const path = window.location.pathname.toLowerCase()
-    if (
-      host === 'localhost' ||
-      host === '127.0.0.1' ||
-      host === '::1' ||
-      host.startsWith('dev.') ||
-      host.includes('-dev.') ||
-      host.startsWith('beta.') ||
-      host.includes('-beta.') ||
-      path === '/dev' ||
-      path.startsWith('/dev/') ||
-      path === '/syntax-dev' ||
-      path.startsWith('/syntax-dev/') ||
-      path === '/beta' ||
-      path.startsWith('/beta/') ||
-      path === '/syntax-beta' ||
-      path.startsWith('/syntax-beta/')
-    ) {
-      return true
-    }
-  }
-  return Boolean(import.meta.env?.DEV)
+  const host = typeof window === 'undefined' ? '' : window.location.hostname
+  return (activeChannelOverride ?? channelOf(import.meta.env?.VITE_SYNTAX_CHANNEL ?? '', host)) !== 'stable'
 }
 
 function dispatchLog(entry: LogEntry): void {

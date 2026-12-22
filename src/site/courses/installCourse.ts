@@ -57,7 +57,7 @@ export function addCourseToLibrary(course: SiteCourse): { ok: true } | { ok: fal
   return { ok: true }
 }
 
-/** Legacy starter courses used by Settings empty state. */
+/** What Settings offers when there are no courses. */
 export const STARTER_COURSE_IDS = [
   'sample-counting-arrangements',
   'sample-orbits-and-gravity',
@@ -85,27 +85,10 @@ export function getOnboardingStarterCourses(): SiteCourse[] {
   return out
 }
 
-/** Installs every starter course not already here. Returns how many were added. */
-export function installStarterCourses(): number {
+/** Adds the named starter courses that are not already here. Returns how many were added. */
+export function installStarterCourses(courseIds: readonly string[] = STARTER_COURSE_IDS): number {
   const here = readInstalledCourseIds()
-  let added = 0
-  for (const id of STARTER_COURSE_IDS) {
-    if (!here.has(id) && installOfficialCourseById(id)) added += 1
-  }
-  logInfo('courses', 'courses.starters_installed', `Added ${added} starter courses.`, { added })
-  return added
-}
-
-/** Installs chosen onboarding starter lessons by id. Returns how many were added. */
-export function installOnboardingStarters(courseIds: readonly string[]): number {
-  const here = readInstalledCourseIds()
-  let added = 0
-  for (const id of courseIds) {
-    if (!here.has(id) && installOfficialCourseById(id)) added += 1
-  }
-  logInfo('courses', 'courses.onboarding_starters_installed', `Added ${added} onboarding starter lessons.`, {
-    added,
-    courseIds,
-  })
+  const added = courseIds.filter(id => !here.has(id) && installOfficialCourseById(id)).length
+  logInfo('courses', 'courses.starters_installed', `Added ${added} starter courses.`, { added, courseIds })
   return added
 }

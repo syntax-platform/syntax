@@ -12,7 +12,7 @@ import {
 } from 'react'
 import { LayoutGroup, motion, useReducedMotion } from 'framer-motion'
 import { type CourseDoc, type OpCall, type PageDoc } from '@syntax-platform/course'
-import { readInstalledExtensions, SITE_COURSES_EVENT } from '../../courses/deviceStore'
+import { readInstalledExtensions, SITE_COURSES_EVENT } from '../../courses'
 import { logInfo, logWarn } from '../../core/log'
 import { EMPTY_ANSWER, canDrawPage, renderPage } from '../../course/pages'
 import type { PageContext } from '../../course/pageTypes'

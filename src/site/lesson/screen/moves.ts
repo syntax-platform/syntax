@@ -1,11 +1,10 @@
 // What moves when a page changes or is judged. Pages move by transform and opacity only.
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 
 const OUT = 'cubic-bezier(.2,.8,.2,1)'
 /** Room between the lowest answer and the shelf after a check. */
 const CLEAR = 16
-
-const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Leaves a picture of the old page fading out where it stood, so the new one can be there at once. */
 export function pageLeaves(stage: HTMLElement | null, column: HTMLElement | null): void {
@@ -34,8 +33,8 @@ export function pageLeaves(stage: HTMLElement | null, column: HTMLElement | null
 
 export function pageArrives(column: HTMLElement | null): void {
   column?.animate?.(
-    still() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateX(16px)' }, { opacity: 1, transform: 'none' }],
-    { duration: still() ? 120 : 240, easing: OUT },
+    prefersReducedMotion() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateX(16px)' }, { opacity: 1, transform: 'none' }],
+    { duration: prefersReducedMotion() ? 120 : 240, easing: OUT },
   )
 }
 
@@ -93,7 +92,7 @@ export function showAnswers(stage: HTMLElement | null, column: HTMLElement | nul
   const hidden = answers.getBoundingClientRect().bottom + CLEAR - stage.getBoundingClientRect().bottom
   if (hidden <= 0) return
   const from = stage.scrollTop
-  if (still()) {
+  if (prefersReducedMotion()) {
     stage.scrollTop = from + hidden
     return
   }

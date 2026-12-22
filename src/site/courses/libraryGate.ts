@@ -3,7 +3,7 @@
 // waits when there is no account to ask: signed out, offline, or sign-in that could not load.
 import { getSessionStatus, getSiteAccount, isClerkActiveHere } from '../account'
 import { logInfo } from '../core/log'
-import { SITE_COURSES_EVENT } from './deviceStore'
+import { SITE_COURSES_EVENT } from './courseStateStore'
 
 /* Whether the account has answered for this page load. */
 let confirmedFor: string | null = null
