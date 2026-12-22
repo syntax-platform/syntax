@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode, useState } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import type { SiteAccount } from '../account'
 import type { Doing } from '../search/useDoings'
 import type { SyntaxChannel } from '../core/channel'
@@ -62,7 +62,6 @@ export function Shell({
   onRetryError,
   children,
 }: ShellProps) {
-  const [menuOpen, setMenuOpen] = useState(false)
   useStillPage()
   const alone = hasWindowToItself(route)
   const home = route.cleanPath === '/'
@@ -95,7 +94,7 @@ export function Shell({
   }, [alone, home, library, onBack])
 
   return (
-    <div className="sx-site-root sx-shell" data-place={place} data-ground={ground} data-menu={menuOpen || undefined} data-testid="shell">
+    <div className="sx-site-root sx-shell" data-place={place} data-ground={ground} data-testid="shell">
       {!alone && (
         <a href="#site-main-content" className="sx-skip-link">
           Skip to content
@@ -110,8 +109,6 @@ export function Shell({
           menu={menu}
           profileMenu={profileMenu}
           doings={doings}
-          menuOpen={menuOpen}
-          onMenuOpen={setMenuOpen}
           onNavigate={onNavigate}
           onBack={onBack}
         />

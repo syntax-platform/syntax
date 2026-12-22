@@ -6,6 +6,7 @@ import type { ColorModePreference } from '../core/theme/colorMode'
 import { ThemeChoice } from '../core/theme/ThemeChoice'
 import { IconButton, Switch } from '../ui/action'
 import { Sheet } from '../ui/sheet'
+import { hideAtEnd, showAtEnd, useAtEnd } from './barEnd'
 import './shellMenu.css'
 
 const PLACES: ReadonlyArray<{ path: string; label: string; icon: LucideIcon }> = [
@@ -29,14 +30,14 @@ export interface ShellMenuModel {
  * The full-screen Syntax's one menu: the places nothing else on the screen leads to, and under them the settings changed
  * most, with the way to all of them. It slides out from the right and the screen behind moves over for it (shell.css).
  */
-export function ShellMenu({ menu, open, onOpen, onNavigate }: {
+export function ShellMenu({ menu, onNavigate }: {
   menu: ShellMenuModel
-  open: boolean
-  onOpen: (open: boolean) => void
   onNavigate: (path: string) => void
 }) {
+  const open = useAtEnd('menu')
+  const close = () => hideAtEnd('menu')
   const then = (act: () => void) => () => {
-    onOpen(false)
+    close()
     act()
   }
   return (
@@ -48,7 +49,7 @@ export function ShellMenu({ menu, open, onOpen, onNavigate }: {
         aria-expanded={open}
         data-open={open || undefined}
         data-testid="site-menu-trigger"
-        onClick={() => onOpen(!open)}
+        onClick={() => (open ? close() : showAtEnd('menu'))}
       >
         <span className="sx-pancake" aria-hidden="true">
           <span />
@@ -56,7 +57,7 @@ export function ShellMenu({ menu, open, onOpen, onNavigate }: {
           <span />
         </span>
       </IconButton>
-      <Sheet open={open} onClose={() => onOpen(false)} title="Menu" width="side" testId="shell-menu">
+      <Sheet open={open} onClose={close} title="Menu" width="side" testId="shell-menu">
         <div className="sx-sm">
           <nav className="sx-sm-part" aria-label="Menu">
             {PLACES.map(place => (

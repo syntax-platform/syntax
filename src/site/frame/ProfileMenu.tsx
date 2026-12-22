@@ -3,6 +3,7 @@ import { LogOut, Settings, User } from 'lucide-react'
 import type { SiteAccount } from '../account'
 import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
 import { logInfo } from '../core/log'
+import { hideAtEnd, showAtEnd, useAtEnd } from '../shell/barEnd'
 import { routePreloadProps } from './routePreload'
 
 /**
@@ -42,7 +43,7 @@ export function ProfileMenu({
   onSignOut,
   picture,
 }: ProfileMenuProps) {
-  const [open, setOpen] = useState(false)
+  const open = useAtEnd('profile')
   const openRef = useRef(open)
   openRef.current = open
   const [focusOnOpen, setFocusOnOpen] = useState<FocusOnOpen>('panel')
@@ -53,7 +54,7 @@ export function ProfileMenu({
   const close = useCallback(
     (reason: CloseReason, returnFocus: boolean) => {
       if (openRef.current) logInfo('frame', 'profile_menu.close', 'Closed the profile menu.', { reason })
-      setOpen(false)
+      hideAtEnd('profile')
       if (!returnFocus) return
       requestAnimationFrame(() => {
         const active = document.activeElement
@@ -68,7 +69,7 @@ export function ProfileMenu({
 
   const openMenu = (focus: FocusOnOpen) => {
     setFocusOnOpen(focus)
-    setOpen(true)
+    showAtEnd('profile')
     logInfo('frame', 'profile_menu.open', 'Opened the profile menu.', {
       focus,
     })

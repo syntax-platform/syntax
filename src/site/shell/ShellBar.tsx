@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { SiteAccount } from '../account'
 import { useAccountState } from '../account/accountState'
 import { ProfileMenu, type ProfileMenuModel } from '../frame/ProfileMenu'
@@ -12,6 +12,7 @@ import { Slot } from '../slots/Part'
 import { quietFocus } from '../ui/quietFocus'
 import { keepArrivalRoute } from '../welcome/returnPath'
 import { BackArrow } from './BackArrow'
+import { showAtEnd, useAtEnd } from './barEnd'
 import { openHome, useHomeOpen, type NavigateOptions } from './place'
 import { PLACES } from './placeList'
 import { Places } from './Places'
@@ -19,8 +20,6 @@ import { ShellMenu, type ShellMenuModel } from './ShellMenu'
 import { TheS } from './TheS'
 
 export interface ShellBarProps {
-  menuOpen: boolean
-  onMenuOpen: (open: boolean) => void
   route: RouteState
   account: SiteAccount | null
   menu: ShellMenuModel
@@ -115,14 +114,14 @@ export function ShellBar({
   menu,
   profileMenu,
   doings,
-  menuOpen,
-  onMenuOpen,
   onNavigate,
   onBack,
 }: ShellBarProps) {
   const picture = useShownPicture(account)
   const { settled } = useAccountState()
   const home = route.cleanPath === '/'
+  // Another page is another place: nothing stays open over it.
+  useEffect(() => () => showAtEnd(null), [route.cleanPath])
   return (
     <header className="sx-shell-bar" data-testid="shell-bar">
       <Start route={route} onNavigate={onNavigate} onBack={onBack} />
@@ -132,7 +131,7 @@ export function ShellBar({
           <>
             <Search path={route.cleanPath} doings={doings} onNavigate={onNavigate} />
             <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
-            <ShellMenu menu={menu} open={menuOpen} onOpen={onMenuOpen} onNavigate={onNavigate} />
+            <ShellMenu menu={menu} onNavigate={onNavigate} />
             <ProfileMenu
               {...profileMenu}
               account={account}

@@ -89,6 +89,7 @@ function sight(el: HTMLElement) {
 }
 
 const visibility = 'visible'
+const UNSEEN = { opacity: 0, transform: 'translateX(0)' }
 
 /** What stands in the corner and round the names, and only comes and goes: read before a move, played after it. */
 const CORNER = { arrow: '.sx-shell-start > .sx-back', word: '.sx-shell-word', letters: '.sx-shell-word [data-letter]', halves: '.sx-home-mark [data-half]' } as const
@@ -123,7 +124,7 @@ function corner(way: Way, was: ReturnType<typeof readCorner>, open: boolean): (A
       into ? { duration: 200, delay: open ? 130 : 280, easing: TRAVEL_EASE, fill: 'backwards' } : { duration: 60, easing: 'ease-out' },
     ),
     ...(!open ? [] : letters).map((letter, i) => {
-      const { opacity, transform } = was.letters[i]!
+      const { opacity, transform } = was.letters[i] ?? UNSEEN
       const inSight = opacity > 0
       const behind = { opacity: 0, visibility, transform: 'translateX(-9px)' }
       if (!into) return letter.animate([inSight ? { opacity, transform } : behind, { opacity: 1, transform: 'translateX(0)' }], { duration: 170, delay: inSight ? 0 : 60 + i * 22, easing: 'ease-out', fill: 'backwards' })
@@ -132,7 +133,7 @@ function corner(way: Way, was: ReturnType<typeof readCorner>, open: boolean): (A
     ...(!open ? [] : halves).flatMap((half, i) => {
       const own = getComputedStyle(half).transform
       const behind = { opacity: 0, visibility, transform: `translateX(${half.dataset.half === 'left' ? slot : -slot}px) ${own}` }
-      const { opacity, transform } = was.halves[i]!
+      const { opacity, transform } = was.halves[i] ?? UNSEEN
       if (into) return opacity > 0 ? half.animate([{ opacity, visibility, transform }, behind], { duration: 150, easing: 'ease-in' }) : undefined
       return [
         half.animate([{ opacity }, { opacity, offset: 0.08 }, { opacity: 1, offset: 0.3 }, { opacity: 1 }], TRAVEL_MS),
