@@ -7,7 +7,7 @@ import { FormShape } from './ClerkForm'
 
 /*
  * The first frame (index.html) knows only what this device remembers: which screen the address leads to and the colours.
- * It draws the S for a screen that starts with it, the empty bar for a page, and nothing for a page that stands alone.
+ * It draws the S for a screen that starts with it, the bar for a page, and the ground alone for a page without one.
  */
 
 const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8')
@@ -20,7 +20,7 @@ function boot(pathname: string, local: Stored = {}, dark = false) {
   const dataset: Record<string, string> = {}
   new Function('window', 'document', 'localStorage', bootScript)(
     { addEventListener: () => {}, location: { pathname }, matchMedia: () => ({ matches: dark }) },
-    { documentElement: { dataset, style: {} }, querySelector: () => null },
+    { documentElement: { dataset, style: {}, toggleAttribute: (name: string, on: boolean) => { dataset[name] = String(on) } }, querySelector: () => null },
     { getItem: (key: string) => local[key] ?? null },
   )
   return dataset
@@ -38,6 +38,12 @@ describe('the first frame', () => {
     expect(boot('/library', signedIn).boot).toBe('bar')
     expect(boot('/course/a/lesson/1', signedIn).boot).toBe('alone')
     expect(boot('/create/edit/a', signedIn).boot).toBe('alone')
+  })
+
+  it('has the arrow only on a page there is something to go back from, and Community also signed out', () => {
+    expect(boot('/community', signedIn)['data-boot-back']).toBe('false')
+    expect(boot('/settings', signedIn)['data-boot-back']).toBe('true')
+    expect(boot('/community')).toMatchObject({ boot: 'bar', 'data-boot-out': 'true' })
   })
 
   it('has the colours chosen in Settings, else the device’s', () => {
