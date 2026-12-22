@@ -1,12 +1,11 @@
-// Create before anything is made: what it is for, then how to connect an AI. 
-import type { ReactNode } from 'react'
-import { AnimatePresence, m } from 'framer-motion'
+// Create before anything is made: what it is for, then how to connect an AI.
+import { useRef, type ReactNode } from 'react'
 import { ArrowRight, Check } from 'lucide-react'
 import { refreshConnections, useAi } from '../ai/aiStore'
 import { logInfo } from '../core/log'
 import { Button } from '../ui/action'
 import { Key } from '../ui/key'
-import { usePrefersReducedMotion } from '../ui/useMedia'
+import { StepSwap } from '../ui/motion/StepSwap'
 import { ConnectPanel, CONNECT_TITLE } from './connect/ConnectPanel'
 import { CreateMoreButton } from './CreateMoreButton'
 import { connectPath, type ConnectAi } from './createPlace'
@@ -22,33 +21,28 @@ export function FirstTime({ connecting, ai, onNavigate, children }: {
   /** What stands under the first page: courses made here before an AI could. */
   children?: ReactNode
 }) {
-  const reduced = usePrefersReducedMotion()
-  const fade = reduced
-    ? { initial: false as const, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0 } }
-    : {
-        initial: { opacity: 0 },
-        animate: { opacity: 1, transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const } },
-        exit: { opacity: 0, transition: { duration: 0.12, ease: [0.4, 0, 1, 1] as const } },
-      }
+  // Returning from Connect keeps the card finished instead of blanking and replaying its intro.
+  const sawConnectRef = useRef(connecting)
+  if (connecting) sawConnectRef.current = true
+  const pictureSettled = !connecting && sawConnectRef.current
+
   return (
-    <AnimatePresence mode="wait" initial={false}>
+    <StepSwap stepKey={connecting ? 'connect' : 'make'} direction={connecting ? 1 : -1}>
       {connecting ? (
-        <m.div key="connect" {...fade}>
-          <div className="sx-make" data-testid="create-connect">
-            <header className="sx-make-head">
-              <h1 className="sx-make-title">{CONNECT_TITLE}</h1>
-              <CreateMoreButton />
-            </header>
-            <ConnectPanel ai={ai} back notice={<Trouble />} onNavigate={onNavigate} />
-          </div>
-        </m.div>
+        <div className="sx-make" data-testid="create-connect">
+          <header className="sx-make-head">
+            <h1 className="sx-make-title">{CONNECT_TITLE}</h1>
+            <CreateMoreButton />
+          </header>
+          <ConnectPanel ai={ai} back notice={<Trouble />} onNavigate={onNavigate} />
+        </div>
       ) : (
-        <m.div key="make" {...fade}>
+        <>
           <div className="sx-make" data-testid="create-first-time">
             <header className="sx-make-head">
               <h1 className="sx-make-title">{MAKE_TITLE}</h1>
             </header>
-            <MakingPicture />
+            <MakingPicture settled={pictureSettled} />
             <p className="sx-make-line">{MAKE_LINE}</p>
             <Key
               width="full"
@@ -63,9 +57,9 @@ export function FirstTime({ connecting, ai, onNavigate, children }: {
             </Key>
           </div>
           {children}
-        </m.div>
+        </>
       )}
-    </AnimatePresence>
+    </StepSwap>
   )
 }
 
@@ -84,9 +78,9 @@ function Trouble() {
  * A lesson being made. It plays forward once and rests on the finished lesson: three lines are written in, each gets a
  * check, then Publish is pressed in and stays in. Write, Check and Publish light up in turn below it and stay lit.
  */
-function MakingPicture() {
+function MakingPicture({ settled = false }: { settled?: boolean }) {
   return (
-    <div className="sx-make-picture" aria-hidden="true" data-testid="create-making-picture">
+    <div className="sx-make-picture" aria-hidden="true" data-settled={settled || undefined} data-testid="create-making-picture">
       <div className="sx-make-sheet">
         <div className="sx-make-sheet-top">
           <span className="sx-make-dot" />

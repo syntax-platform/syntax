@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { AnimatePresence, m } from 'framer-motion'
 import { logWarn } from '../core/log'
 import { usePageVisible } from '../frame/pageVisibility'
+import { StepSwap } from '../ui/motion/StepSwap'
 import { StateBlock } from '../ui/state'
 import type { CommunityChoice } from './community'
 import { CommunityBar } from './CommunityBar'
@@ -87,19 +87,12 @@ export function CommunityScreens({ screen }: { screen: CommunityScreen | null })
     <CommunityHostProvider value={{ ...host, go }}>
       <div className="cp" data-testid="community-browser">
         {ready && <CommunityBar screen={screen} query={here.query} onQuery={query => change({ query })} edge={edge} />}
-        <AnimatePresence mode="wait" initial={false}>
-          <m.div
-            key={key}
-            className="sx-community-screen"
-            initial={carried ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0, transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] } }}
-            exit={{ opacity: 0, transition: { duration: 0.09, ease: 'linear' } }}
-            data-carried={carried || undefined}
-          >
+        <StepSwap stepKey={key} direction={0} variant="lift" skip={carried}>
+          <div className="sx-community-screen" data-carried={carried || undefined}>
             <Standing scroll={() => keptFor(key).scroll} />
             <Screen screen={screen} kept={here} change={change} />
-          </m.div>
-        </AnimatePresence>
+          </div>
+        </StepSwap>
       </div>
     </CommunityHostProvider>
   )

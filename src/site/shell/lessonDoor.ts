@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import { logInfo } from '../core/log'
+import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import type { SiteCourse } from '../courses'
+import { pageFiles } from '../frame/routePreload'
+import { PAGE_WAIT_MS, setPageWaitImmediate } from '../ui/loading'
 import { setMover, type Mover, type NavigateOptions } from './place'
 import { travel } from './travel'
-import { prefersReducedMotion } from '../core/theme/reducedMotion'
-import { pageFiles } from '../frame/routePreload'
-import { PAGE_WAIT_MS } from '../ui/loading'
 
 /**
  * The way into a lesson and out of it. The colour of the course you pressed opens from where you pressed it until it fills
@@ -27,8 +27,23 @@ export interface LessonDoorRun {
 
 let run: LessonDoorRun | null = null
 let runs = 0
+let goingEl: HTMLElement | null = null
+let pendingPress = 0
 const watchers = new Set<() => void>()
 const arrivals = new Set<() => void>()
+
+function clearGoing(): void {
+  if (goingEl) {
+    goingEl.removeAttribute('data-going')
+    goingEl = null
+  }
+}
+
+function captureGoing(): HTMLElement | null {
+  const target = (typeof window !== 'undefined' && (window.event?.target as Element | null)) || document.activeElement
+  const el = target?.closest?.<HTMLElement>('a, button') ?? null
+  return el && el.isConnected ? el : null
+}
 
 function setRun(next: LessonDoorRun | null) {
   run = next
@@ -55,17 +70,23 @@ export function lessonArrived(): void {
   for (const arrive of [...arrivals]) arrive()
 }
 
-/** Settles when the next lesson arrives, or after `limit` ms, so a lesson that fails to load is never kept covered. */
-export function nextLessonArrival(limit: number): Promise<void> {
-  return new Promise(resolve => {
+/** Resolves when the next lesson arrives or after `limit` ms; returns a cancel function for unmount cleanup. */
+export function nextLessonArrival(limit: number): { promise: Promise<void>; cancel: () => void } {
+  let cancel = () => {}
+  const promise = new Promise<void>(resolve => {
+    let settled = false
     const done = () => {
+      if (settled) return
+      settled = true
       arrivals.delete(done)
       window.clearTimeout(timer)
       resolve()
     }
     const timer = window.setTimeout(done, limit)
     arrivals.add(done)
+    cancel = done
   })
+  return { promise, cancel }
 }
 
 export function lessonOfPath(path: string): { courseId: string; lessonId: string } | null {
@@ -85,6 +106,45 @@ export function placeOfCourse(courseId: string): DOMRect | null {
   return null
 }
 
+function waitAndGo(to: string, leave: () => void, withIndicator: boolean): void {
+  clearGoing()
+  const press = ++pendingPress
+  const files = lessonOfPath(to) ? null : pageFiles(to)
+  if (!files) {
+    setPageWaitImmediate(false)
+    leave()
+    return
+  }
+
+  if (withIndicator) {
+    goingEl = captureGoing()
+    goingEl?.setAttribute('data-going', '')
+  }
+
+  let fileReady = false
+  let proceeded = false
+  const proceed = (timedOut: boolean) => {
+    if (proceeded || press !== pendingPress) return
+    proceeded = true
+    window.clearTimeout(timer)
+    clearGoing()
+    setPageWaitImmediate(timedOut && !fileReady)
+    leave()
+  }
+
+  const timer = window.setTimeout(() => proceed(true), PAGE_WAIT_MS)
+  void Promise.resolve(files).then(
+    () => {
+      fileReady = true
+      proceed(false)
+    },
+    () => {
+      fileReady = true
+      proceed(false)
+    },
+  )
+}
+
 /**
  * The one way from page to page: by the lesson's door whenever a lesson is opened or left, and by `travel` everywhere
  * else. The browser's own Back and Forward come through here too.
@@ -92,8 +152,8 @@ export function placeOfCourse(courseId: string): DOMRect | null {
 export function useGo(navigate: (path: string, options?: NavigateOptions) => void, path: string, courses: readonly SiteCourse[]) {
   const latest = useRef({ navigate, path, courses })
   latest.current = { navigate, path, courses }
-  const presses = useRef(0)
-  const move = useCallback<Mover>((to, show, back) => {
+
+  const performMove = useCallback((to: string, show: () => void, back: boolean) => {
     const { path, courses } = latest.current
     const opening = lessonOfPath(to)
     const about = opening ?? lessonOfPath(path)
@@ -103,27 +163,30 @@ export function useGo(navigate: (path: string, options?: NavigateOptions) => voi
     const course = courses.find(item => item.id === about.courseId)
     const lesson = opening && course?.lessons.find(item => item.id === opening.lessonId)
     if (!course || (opening && !lesson) || prefersReducedMotion()) return show()
+    // Preload the lesson page chunk right away so it downloads behind the growing cover.
+    if (opening) void pageFiles(to)
     logInfo('navigation', 'navigation.lesson_door', opening ? 'Opening a lesson.' : 'Leaving a lesson.', { ...about, to })
     setRun({ id: ++runs, way: opening ? 'in' : 'out', course, lessonId: about.lessonId, path: to, from: opening ? placeOfCourse(about.courseId) : null, show })
   }, [])
+
+  // Popstate / browser Back & Forward also wait cleanly for cold lazy chunks instead of sliding in blank sheets.
+  const move = useCallback<Mover>((to, show, back) => {
+    waitAndGo(to, () => performMove(to, show, back), false)
+  }, [performMove])
+
   useEffect(() => {
     setMover(move)
-    return () => setMover(null)
+    return () => {
+      clearGoing()
+      pendingPress += 1
+      setMover(null)
+    }
   }, [move])
+
   return useCallback((to: string, options?: NavigateOptions) => {
     // One press at a time: a second one while the door is moving is the same press.
     if (run?.path === to) return
     if (options?.quiet) return latest.current.navigate(to, options)
-    const leave = () => move(to, () => latest.current.navigate(to, options), false)
-    const files = lessonOfPath(to) ? null : pageFiles(to)
-    const press = ++presses.current
-    if (!files) return leave()
-    // Until the next page is here you stay on this one, and what you pressed says that it was pressed.
-    const pressed = (window.event?.target as Element | null)?.closest?.<HTMLElement>('a, button')
-    pressed?.setAttribute('data-going', '')
-    void Promise.race([files, new Promise(resolve => window.setTimeout(resolve, PAGE_WAIT_MS))]).then(() => {
-      pressed?.removeAttribute('data-going')
-      if (press === presses.current) leave()
-    })
-  }, [move])
+    waitAndGo(to, () => performMove(to, () => latest.current.navigate(to, options), false), true)
+  }, [performMove])
 }

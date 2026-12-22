@@ -417,3 +417,10 @@ html:is([data-travel='home'], [data-travel='into']) .sx-shell .sx-site-main {
 html[data-travel='home'] .sx-home :is(.sx-home-first, .sx-home-ground) {
   transition: none;
 }
+
+/* Clear any closing bar menu immediately when a page swap starts so it never smears over the incoming page. */
+html:is([data-travel='home'], [data-travel='into'], [data-travel='across']) .sx-shell-bar .sx-menu-panel[data-state='closed'] {
+  opacity: 0 !important;
+  animation-duration: 1ms !important;
+  transition: none !important;
+}

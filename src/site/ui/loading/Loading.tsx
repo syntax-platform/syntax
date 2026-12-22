@@ -6,6 +6,13 @@ export const DEFAULT_SKELETON_DELAY_MS = 150
 /** How long a page may take before it says that it is loading. Until then you stay on the page you were on (lessonDoor.ts). */
 export const PAGE_WAIT_MS = 300
 
+let pageWaitImmediate = false
+
+/** Set when navigation already waited `PAGE_WAIT_MS`, so PageWait appears calmly instead of staying blank twice. */
+export function setPageWaitImmediate(immediate: boolean): void {
+  pageWaitImmediate = immediate
+}
+
 function useDelayedVisible(delayMs: number): boolean {
   const [visible, setVisible] = useState(() => delayMs <= 0)
 
@@ -85,6 +92,7 @@ export function LoadingBlock({
 }
 
 /** A page whose own file is still on its way: one quiet shape on the page's ground, and only for a wait that is felt. */
-export function PageWait({ label = 'Loading Page' }: { label?: string }) {
-  return <LoadingBlock className="sx-page-wait" height="min(44dvh, 400px)" delayMs={PAGE_WAIT_MS} label={label} testId="page-loading" />
+export function PageWait({ label = 'Loading Page', delayMs }: { label?: string; delayMs?: number }) {
+  const effectiveDelay = delayMs ?? (pageWaitImmediate ? 0 : PAGE_WAIT_MS)
+  return <LoadingBlock className="sx-page-wait" height="min(44dvh, 400px)" delayMs={effectiveDelay} label={label} testId="page-loading" />
 }

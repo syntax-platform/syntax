@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, m } from 'framer-motion'
 import { ArrowLeft, Check, ChevronRight, Copy, ExternalLink } from 'lucide-react'
 import { copyText } from '../../core/copyText'
 import { logInfo, logWarn } from '../../core/log'
@@ -7,8 +6,8 @@ import { useAccountState } from '../../account/accountState'
 import { keepArrivalRoute } from '../../welcome/returnPath'
 import { CONNECT_AIS, connectPath, type ConnectAi } from '../createPlace'
 import { goBack, type NavigateOptions } from '../../shell/place'
+import { StepSwap } from '../../ui/motion/StepSwap'
 import { quietFocus } from '../../ui/quietFocus'
-import { usePrefersReducedMotion } from '../../ui/useMedia'
 import { CONNECT_ROUTES, claudeCodeCommand, claudeConnectHref, mcpAddress } from './routes'
 
 export const CONNECT_TITLE = 'How to Connect Your AI'
@@ -26,12 +25,16 @@ export function ConnectPanel({ ai, back = false, notice, onNavigate }: {
   notice?: ReactNode
   onNavigate: (path: string, options?: NavigateOptions) => void
 }) {
-  const reduced = usePrefersReducedMotion()
   const out = useRef<HTMLButtonElement>(null)
   // Someone can come straight to one AI's steps, and then the step before is not the list.
   const listed = useRef(false)
   // Going back puts the keyboard on the AI the person came from.
   const last = useRef<ConnectAi | null>(null)
+  const rank = (value: ConnectAi | null) => (value === null ? -1 : CONNECT_AIS.indexOf(value))
+  const [[prevAi, curAi], setPair] = useState<[ConnectAi | null, ConnectAi | null]>([ai, ai])
+  if (curAi !== ai) setPair([curAi, ai])
+  const direction: 1 | -1 = rank(ai) >= rank(prevAi) ? 1 : -1
+
   useEffect(() => {
     if (!ai) {
       listed.current = true
@@ -40,15 +43,6 @@ export function ConnectPanel({ ai, back = false, notice, onNavigate }: {
     last.current = ai
     quietFocus(out.current)
   }, [ai])
-  const forward = ai !== null
-  const slide = reduced
-    ? { initial: false as const, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0 } }
-    : {
-        initial: { opacity: 0, x: forward ? 28 : -28 },
-        animate: { opacity: 1, x: 0 },
-        exit: { opacity: 0, x: forward ? -28 : 28 },
-        transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] as const },
-      }
 
   return (
     <div className="sx-connect" data-testid="create-start">
@@ -69,7 +63,7 @@ export function ConnectPanel({ ai, back = false, notice, onNavigate }: {
             {ai ? 'All AIs' : 'Back'}
           </button>
           {ai && (
-            <span className="sx-connect-route-name">
+            <span key={ai} className="sx-connect-route-name">
               <span className="sx-connect-mark is-small">
                 <img src={CONNECT_ROUTES[ai].mark} alt="" width={18} height={18} />
               </span>
@@ -79,9 +73,9 @@ export function ConnectPanel({ ai, back = false, notice, onNavigate }: {
         </div>
       )}
       {notice}
-      <AnimatePresence mode="wait" initial={false}>
+      <StepSwap stepKey={ai ?? 'choose'} direction={direction}>
         {ai === null ? (
-          <m.ul key="choose" className="sx-connect-ais" aria-label="Choose your AI" layout="position" {...slide}>
+          <ul className="sx-connect-ais" aria-label="Choose your AI">
             {CONNECT_AIS.map(id => {
               const { label, mark, who } = CONNECT_ROUTES[id]
               return (
@@ -110,13 +104,11 @@ export function ConnectPanel({ ai, back = false, notice, onNavigate }: {
                 </li>
               )
             })}
-          </m.ul>
+          </ul>
         ) : (
-          <m.div key={ai} layout="position" {...slide}>
-            <Route ai={ai} onNavigate={onNavigate} />
-          </m.div>
+          <Route ai={ai} onNavigate={onNavigate} />
         )}
-      </AnimatePresence>
+      </StepSwap>
     </div>
   )
 }

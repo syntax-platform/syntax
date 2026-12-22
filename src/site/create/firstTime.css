@@ -295,6 +295,32 @@
   to { opacity: 1; color: var(--sx-ink); }
 }
 
+/* Returning from step 2 shows the finished card immediately instead of replaying its intro. */
+.sx-make-picture[data-settled] :is(.sx-make-sheet, .sx-make-row-line, .sx-make-row-check, .sx-make-publish-face, .sx-make-beats li) {
+  animation-duration: 0.001ms;
+  animation-delay: 0ms;
+}
+
+.sx-make-picture[data-settled] .sx-make-tip {
+  display: none;
+}
+
+/* Smooth arrival for the AI logo badge beside Back/All AIs. */
+.sx-connect-route-name {
+  animation: sx-connect-badge-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sx-connect-badge-in {
+  from {
+    opacity: 0;
+    transform: translate3d(8px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 /* With reduced motion the lines, checks and words still appear in turn, but nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   .sx-make-tip {
@@ -302,7 +328,9 @@
   }
 
   .sx-make-sheet,
-  .sx-make-publish-face {
+  .sx-make-publish-face,
+  .sx-connect-route-name {
     animation-duration: 0.01s;
+    animation: none;
   }
 }

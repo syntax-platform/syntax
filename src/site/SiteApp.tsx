@@ -26,7 +26,7 @@ import { usePageDepth } from './frame/usePageDepth'
 import type { ProfileMenuModel } from './frame/ProfileMenu'
 import { hasWindowToItself, Shell } from './shell/Shell'
 import { useGo } from './shell/lessonDoor'
-import { goBack, parentOf, usePageUnder, useSitePlace, type NavigateOptions } from './shell/place'
+import { goBack, parentOf, useSitePlace, useUnderPlace, type NavigateOptions } from './shell/place'
 import { siteCourseToLibraryCourse } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
 import { DevSemaSizes, SEMA_ON } from './semaSwitch'
@@ -215,9 +215,11 @@ function SiteAppInner({
     setLocation(moved, { replace: true })
   }, [location, setLocation])
 
-  // What the page part of the shell shows: the address, or on the way Home the page that is being left.
-  const under = usePageUnder()
-  const page = under && route.cleanPath === '/' ? parseSiteRoute(under, resolveCourseName, isDevBuild) : route
+  // What the page part of the shell shows: the address, or on the way Home the departed page and query frozen in place.
+  const under = useUnderPlace()
+  const leavingToHome = Boolean(under && route.cleanPath === '/')
+  const page = leavingToHome ? parseSiteRoute(under!.path, resolveCourseName, isDevBuild) : route
+  const pageSearch = leavingToHome ? under!.search : searchString
 
   useRouteEffects({
     route,
@@ -398,7 +400,7 @@ function SiteAppInner({
           key={page.pageKey}
         >
           <Suspense fallback={<PageWait />}>
-            <Switch location={under && route.cleanPath === '/' ? under : undefined}>
+            <Switch location={leavingToHome ? under!.path : undefined}>
 
               <Route path={/^\/(settings(\/(general|labs|about|courses|extensions))?|add)$/}>
                 <SettingsPage
@@ -527,7 +529,7 @@ function SiteAppInner({
               </Route>
 
               <Route path={CREATE_ADDRESS}>
-                <CreateApp onNavigate={go} />
+                <CreateApp onNavigate={go} location={page.cleanPath} search={pageSearch} />
               </Route>
               <Route path="/create/edit/:id">
                 {params => <CreateWorkspace key={params.id} courseId={decodeURIComponent(params.id)} onNavigate={go} />}
