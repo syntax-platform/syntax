@@ -15,22 +15,6 @@ export type SyntaxHue =
 
 export type RGB = readonly [number, number, number]
 
-export const ALL_HUES: readonly SyntaxHue[] = [
-  'blue',
-  'sky',
-  'indigo',
-  'violet',
-  'plum',
-  'rose',
-  'coral',
-  'orange',
-  'amber',
-  'green',
-  'emerald',
-  'teal',
-  'neutral',
-] as const
-
 /** Base brand colour for each of Syntax's 13 hues (matching src/site/components/courseColors.ts). */
 export const HUE_BASE_HEX: Record<SyntaxHue, { light: string; dark: string }> = {
   blue:    { light: '#2656e8', dark: '#7fa6ff' },

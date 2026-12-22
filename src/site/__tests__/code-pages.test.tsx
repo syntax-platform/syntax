@@ -4,7 +4,7 @@ import type { PlacedNote } from '@syntax-platform/course/parts/core/code'
 import type { CodeRun, CodeTask } from '@syntax-platform/course/parts/code/run'
 import { siteCourseKinds } from '../course/kinds'
 import { siteCourseFromDoc } from '../courses/fromDoc'
-import { validateExtensionPayload } from '../courses'
+import { validateExtensionPayload } from '../courses/extensionFile'
 import { linesOf, marksShown, withChange } from '../lesson/parts/code/lines'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
@@ -25,7 +25,7 @@ function open(kind: string) {
   })
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
   const course = siteCourseFromDoc(parsed.draft.doc!, { author: '', quietLine: '', addedAt: 1 })
-  return render(<CourseRemakePage courseId="code" lessonId="l" course={course} onNavigate={vi.fn()} />)
+  return render(<CourseRemakePage onBack={() => {}} courseId="code" lessonId="l" course={course} onNavigate={vi.fn()} />)
 }
 
 describe('code in lines', () => {

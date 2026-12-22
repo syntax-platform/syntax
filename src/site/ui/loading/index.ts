@@ -1,9 +1,8 @@
 export {
   DEFAULT_SKELETON_DELAY_MS,
   LoadingBlock,
-  PAGE_SHAPES,
-  PageSkeleton,
+  PAGE_WAIT_MS,
+  PageWait,
+  setPageWaitImmediate,
   type LoadingBlockProps,
-  type PageShape,
-  type PageSkeletonProps,
 } from './Loading'

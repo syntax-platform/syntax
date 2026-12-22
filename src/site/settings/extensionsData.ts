@@ -71,14 +71,3 @@ export function repairExtensionRecord(item: ExtensionItemView): boolean {
   return repairSiteExtension(item.id)
 }
 
-export function readExtensionsPreviewMode(): 'empty' | 'broken' | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const mode = sessionStorage.getItem('syntax.settings.preview-mode')
-    if (mode === 'ext-empty') return 'empty'
-    if (mode === 'ext-broken') return 'broken'
-  } catch {
-    // Ignore storage errors.
-  }
-  return null
-}

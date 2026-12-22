@@ -1,7 +1,7 @@
 /* The sign-in screen: one column, the same place for everything in every state (WelcomeLayout.tsx).
    Nothing here starts hidden and waits for a script to show it. */
 
-/* In a short window the space round the form gives way, never its words (plan/blueprints/page-fit.md): in proportion
+/* In a short window the space round the form gives way, never its words: in proportion
    to the window's height, so Create Account fits a 390x844 phone and a 1280x800 desk. 60 above keeps Back to Landing
    clear of the name under it. */
 .sx-wel {
@@ -24,20 +24,13 @@
   margin-inline: auto;
 }
 
+/* The S leads the screen. The start-up screen's S lands on it (core/boot.ts). */
 .sx-wel-mark {
+  --mark-size: clamp(64px, 10dvh, 88px);
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sx-space-2);
-}
-
-/* The name leads the screen, as large as a page's title (index.html draws it the same). */
-.sx-wel-wordmark {
+  justify-content: center;
   margin: 0;
-  font-size: var(--sx-text-display);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.045em;
+  color: var(--sx-world-ink);
 }
 
 .sx-wel-title {

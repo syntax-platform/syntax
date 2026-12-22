@@ -30,7 +30,7 @@ describe('Sign-in gate', () => {
 
   it('is one calm column: the mark, one heading, no tagline, and readable without the motion library', () => {
     // No LazyMotion around it on purpose: when that file was slow or blocked, the old screen stayed empty.
-    render(<WelcomeGate signIn="not-configured" channelLabel="Dev" isClerkActive={false} />)
+    render(<WelcomeGate signIn="not-configured" isClerkActive={false} />)
     const screenEl = screen.getByTestId('welcome')
     expect(screenEl.querySelectorAll('h1')).toHaveLength(1)
     expect(screen.getByText('Syntax')).toBeTruthy()
@@ -54,7 +54,6 @@ describe('Sign-in gate', () => {
       wrap(
         <WelcomeGate
           signIn="not-configured"
-          channelLabel={null}
           isClerkActive={false}
         />,
       ),

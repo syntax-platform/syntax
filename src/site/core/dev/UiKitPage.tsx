@@ -16,7 +16,7 @@ import { Key } from '../../ui/key'
 import { Lane } from '../../ui/lane'
 import { MenuGroupLabel, MenuItem, MenuPanel, MenuRadioItem, MenuSeparator } from '../../ui/menu'
 import { Sheet } from '../../ui/sheet'
-import { LoadingBlock, PAGE_SHAPES, PageSkeleton } from '../../ui/loading'
+import { LoadingBlock, PageWait } from '../../ui/loading'
 import { StateBlock } from '../../ui/state'
 import './uiKit.css'
 
@@ -400,7 +400,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
           {KIT_COURSES.slice(0, 3).map(course => (
             <PressFace
               key={course.id}
-              href="#/dev/ui"
+              href="/dev/ui"
               className="sx-uikit-press"
               style={{ '--course-l': COURSE_HUE_LINE_COLORS[course.hue ?? 'blue'].light } as CSSProperties}
               onClick={event => event.preventDefault()}
@@ -412,7 +412,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
           ))}
           <PressFace
             feel="lean"
-            href="#/dev/ui"
+            href="/dev/ui"
             className="sx-uikit-press is-big"
             style={{ '--course-l': COURSE_HUE_LINE_COLORS.emerald.light } as CSSProperties}
             onClick={event => event.preventDefault()}
@@ -421,7 +421,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
               <PressName>A Big Card Leans</PressName>
             </span>
           </PressFace>
-          <PressFace href="#/dev/ui" className="sx-uikit-press is-quiet" onClick={event => event.preventDefault()}>
+          <PressFace href="/dev/ui" className="sx-uikit-press is-quiet" onClick={event => event.preventDefault()}>
             <span className="sx-uikit-press-words">
               <PressName>A Quiet Tile</PressName>
             </span>
@@ -452,9 +452,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
             <LoadingBlock height={88} delayMs={0} label="Loading course lead" testId="uikit-loading-block" />
             <LoadingBlock height={20} width="65%" delayMs={0} label="Loading title" />
             <LoadingBlock height={16} width="45%" delayMs={0} label="Loading subtitle" />
-            {PAGE_SHAPES.map(shape => (
-              <PageSkeleton key={shape} shape={shape} delayMs={0} label={`Loading ${shape} example`} />
-            ))}
+            <PageWait />
           </div>
         </Island>
       </div>

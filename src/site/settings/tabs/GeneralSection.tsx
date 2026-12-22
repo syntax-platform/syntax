@@ -1,31 +1,17 @@
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { CapsuleControl } from '../../ui/tabs/CapsuleControl'
 import { useLab } from '../../core/labs'
 import { logInfo, logWarn } from '../../core/log'
-import type { ColorModePreference } from '../../core/theme/colorMode'
-import { COURSE_LAYOUT_CHOICE_OPEN, COURSE_LAYOUTS } from '../../course/courseLayout'
+import { ThemeChoice } from '../../core/theme/ThemeChoice'
 import { Slot } from '../../slots/Part'
 import { Button, Switch } from '../../ui/action'
 import { ConfirmDialog } from '../../ui/dialog'
 import { Row, RowList } from '../../ui/page'
 import { Card as Section } from './Card'
-import { isAtDefaultSettings, type LogoClickTarget } from '../settingsModel'
-import { ChoiceMenu } from './RowControls'
+import { isAtDefaultSettings } from '../settingsModel'
 import { SemaSettingsSection } from '../../semaSwitch'
 import type { SettingsPageProps } from './SettingsPage'
 import { playIntroNow, readIntroOnOpen, writeIntroOnOpen } from '../../welcome/welcomeIntro'
-
-const COLOR_MODES: readonly { value: ColorModePreference; label: string; ariaLabel?: string }[] = [
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'system', label: 'Auto', ariaLabel: 'Auto, the same as your device' },
-]
-
-const LOGO_TARGETS: readonly { value: LogoClickTarget; label: string }[] = [
-  { value: 'home', label: 'Home' },
-  { value: 'library', label: 'Library' },
-]
 
 const openMark = <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
 
@@ -44,7 +30,7 @@ export function GeneralSection({
   const [askReset, setAskReset] = useState(false)
   const introLab = useLab('welcomeIntro')
   const [introOnOpen, setIntroOnOpen] = useState(readIntroOnOpen)
-  const atDefaults = isAtDefaultSettings({ colorMode, soundOn, prefs }) && introOnOpen
+  const atDefaults = isAtDefaultSettings({ colorMode, soundOn, prefs }) && !introOnOpen
 
   /** The control shows that a change was saved, so only a failure needs words. */
   const saved = (ok: boolean | void, what: string): boolean => {
@@ -63,13 +49,11 @@ export function GeneralSection({
       <Section title="Look and Sound">
         <RowList>
           <Row
-            title="Colours"
+            title="Theme"
             end={
-              <CapsuleControl
-                choices={COLOR_MODES}
+              <ThemeChoice
                 value={colorMode}
                 onChange={next => saved(onChangeColorMode(next), 'colour mode')}
-                ariaLabel="Colours"
                 size="small"
                 testId="settings-color-mode"
               />
@@ -89,10 +73,10 @@ export function GeneralSection({
           {introLab && (
             <>
               <Row
-                title="Play Intro When Syntax Opens"
+                title="Play Intro Every Time"
                 end={
                   <Switch
-                    ariaLabel="Play Intro When Syntax Opens"
+                    ariaLabel="Play Intro Every Time"
                     checked={introOnOpen}
                     data-testid="settings-intro-on-open"
                     onCheckedChange={next => {
@@ -109,27 +93,13 @@ export function GeneralSection({
                     variant="outline"
                     size="compact"
                     data-testid="settings-intro-play"
-                    onClick={() => playIntroNow(true)}
+                    onClick={() => void playIntroNow()}
                   >
                     Play
                   </Button>
                 }
               />
             </>
-          )}
-          {COURSE_LAYOUT_CHOICE_OPEN && (
-            <Row
-              title="Course Layout"
-              end={
-                <ChoiceMenu
-                  label="Course Layout"
-                  testId="settings-course-layout"
-                  choices={COURSE_LAYOUTS}
-                  value={prefs.courseLayout}
-                  onChoose={next => saved(onPatchPrefs({ courseLayout: next }), 'course layout')}
-                />
-              }
-            />
           )}
         </RowList>
       </Section>
@@ -138,19 +108,6 @@ export function GeneralSection({
 
       <Section title="More">
         <RowList>
-          <Row
-            title="Logo Opens"
-            end={
-              <CapsuleControl
-                choices={LOGO_TARGETS}
-                value={prefs.logoClickTarget}
-                onChange={next => saved(onPatchPrefs({ logoClickTarget: next }), 'where the Syntax logo goes')}
-                ariaLabel="Logo Opens"
-                size="small"
-                testId="settings-logo-target"
-              />
-            }
-          />
           <Row
             title="Your Account"
             meta="Name, picture, sign-in and backup"

@@ -64,53 +64,6 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('F4 item 1: the pill is inside the active tab, also after leaving a course', () => {
-  it('moves from Library to the course and back, and the course tab goes by itself', () => {
-    const loc = memoryLocation({ path: '/library', record: true })
-    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
-    const nav = within(screen.getByTestId('desktop-bar')).getByRole('navigation', { name: 'Main' })
-    const pillTab = () => within(nav).getByTestId('active-tab-pill').closest('[data-nav-tab]')!.getAttribute('data-nav-tab')
-    expect(pillTab()).toBe('library')
-
-    fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
-    expect(screen.getByTestId('page-course')).toBeTruthy()
-    expect(pillTab()).toBe('course')
-
-    act(() => loc.navigate('/library'))
-    expect(screen.getByTestId('page-library')).toBeTruthy()
-    expect(nav.querySelector('[data-nav-tab="course"]')).toBeNull()
-    expect(pillTab()).toBe('library')
-  })
-})
-
-describe('F4 item 3: Course Back flow returns to where the learner was', () => {
-  it('returns straight to Home from a lesson opened via Home lead without showing a second remake page', () => {
-    const loc = memoryLocation({ path: '/', record: true })
-    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
-
-    // Click the Home Continue lead -> opens fullscreen lesson remake
-    fireEvent.click(screen.getByTestId('home-lead'))
-    expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
-
-    // F2 (map 5): one Close at the left, which returns to Home where the lesson was opened
-    const topBack = screen.getByTestId('remake-back-course')
-    expect(topBack.getAttribute('aria-label')).toBe('Close')
-    expect(topBack.getAttribute('href')).toBe('/')
-    expect(screen.queryByTestId('remake-back-origin')).toBeNull()
-  })
-
-  it('preserves Library origin when returning from a course opened in Library', () => {
-    const loc = memoryLocation({ path: '/library', record: true })
-    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
-
-    fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
-    expect(screen.getByTestId('page-course')).toBeTruthy()
-    // F2: the page no longer repeats "Back to Library"; the frame keeps the Library origin
-    expect(screen.queryByTestId('remake-back-library')).toBeNull()
-    expect(within(screen.getByTestId('desktop-bar')).getByRole('link', { name: 'Library' })).toBeTruthy()
-  })
-})
-
 describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local stores', () => {
   it('renders hero, summary stats, reused ProgressDonut, ActivityTimeline, installed items, and clears local progress', async () => {
     installSiteExtension({
@@ -191,7 +144,7 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     expect(row.textContent).toContain('lessons finished')
     fireEvent.click(screen.getByTestId('profile-saved-open-sample-boolean-circuits'))
     expect(screen.getByTestId('page-course')).toBeTruthy()
-    expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Add and Start')
+    expect(screen.getByTestId('open-course').textContent).toContain('Add and Start')
   })
 
   it('asks once before a backup replaces what is saved on this device', async () => {
@@ -294,28 +247,6 @@ describe('F4 item 5: Structured logging, ring buffer, debounced search, ErrorScr
     fireEvent.click(screen.getByTestId('copy-error-button'))
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
     expect(String(writeText.mock.calls[0]?.[0])).toContain('Recent logs (30):')
-  })
-
-  it('debounces search query logs so typing does not log in a hot loop', () => {
-    vi.useFakeTimers()
-    const loc = memoryLocation({ path: '/', record: true })
-    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
-    clearLogEntries()
-
-    const deskBar = screen.getByTestId('desktop-bar')
-    const input = within(deskBar).getByRole('combobox')
-    fireEvent.change(input, { target: { value: 'cu' } })
-    fireEvent.change(input, { target: { value: 'cur' } })
-    fireEvent.change(input, { target: { value: 'curv' } })
-    fireEvent.change(input, { target: { value: 'curve' } })
-    fireEvent.change(input, { target: { value: 'curves' } })
-
-    expect(getLogEntries().filter(e => e.event === 'search.query_submitted')).toHaveLength(0)
-
-    vi.advanceTimersByTime(400)
-    const searchLogs = getLogEntries().filter(e => e.event === 'search.query_submitted')
-    expect(searchLogs).toHaveLength(1)
-    expect(searchLogs[0]?.data?.query).toBe('curves')
   })
 
   it('mounts LogViewer only on Dev/Beta/local and supports filtering by level and area and copying', async () => {

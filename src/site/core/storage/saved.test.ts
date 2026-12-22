@@ -54,7 +54,7 @@ describe('the one list of saved keys', () => {
     expect(groupOf('syntax-flow-added:abc')).toBe('learning')
     expect(groupOf('syntax.site.progress.v1.unreadable.2')).toBe('learning')
     expect(groupOf('syntax.nothing.v1')).toBeNull()
-    expect(keysOf('screen')).toEqual(['syntax.welcome.entry.v1', 'syntax.welcome.return.v1', 'syntax.create.return', 'syntax.report.words.v1'])
+    expect(keysOf('screen')).toEqual(['syntax.welcome.entry.v1', 'syntax.welcome.return.v1', 'syntax.report.words.v1', 'syntax.create.makes.v1'])
   })
 
   it('finds the stored members of a family', () => {

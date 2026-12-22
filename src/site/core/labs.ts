@@ -35,18 +35,11 @@ const LABS = {
       'Show pixel-art banner scenes across the top of Library, Settings, and What\'s New. Off by default for a tighter layout with more room for your courses.',
     rollout: 'opt-in',
   },
-  newLibrary: {
-    id: 'newLibrary',
-    title: 'New Library',
-    description:
-      'A full-screen Syntax with no tabs: Home is one screen with the S and its keys, the Library shows one course at a time, and lessons open with nothing around them. Turn it off here anytime to return to the classic layout.',
-    rollout: 'beta',
-  },
   welcomeIntro: {
     id: 'welcomeIntro',
     title: 'Welcome Intro',
     description:
-      'When Syntax opens, the S draws itself with music and lands on Home. Settings, General can turn it off or play it now.',
+      'The first time Syntax opens, the S opens and says welcome. Settings, General can play it now, or every time.',
     rollout: 'beta',
   },
 } as const satisfies Record<string, Omit<LabDefinition, 'id'> & { readonly id: string }>

@@ -59,9 +59,10 @@ export const SAVED: readonly Saved[] = [
 
   { key: 'syntax.welcome.entry.v1', group: 'screen' },
   { key: 'syntax.welcome.return.v1', group: 'screen' },
-  { key: 'syntax.create.return', group: 'screen' },
   // Words begun about a problem and not added yet (logReportSend.ts).
   { key: 'syntax.report.words.v1', group: 'screen' },
+  // Whether this person makes courses already, so Create opens on the right one of its two pages (useMakes.ts).
+  { key: 'syntax.create.makes.v1', group: 'screen' },
 
   { key: 'syntax.account.v3', group: 'device' },
   { key: 'syntax.account.age.v1', group: 'device' },
@@ -72,6 +73,9 @@ export const SAVED: readonly Saved[] = [
   // Whether the welcome after signing up was seen, as `onboardingDone` (welcomeDone.ts). Its other fields are the
   // schools and classes of before (DECISIONS N144), kept and never read.
   { key: 'syntax.v3.student.v1', group: 'device' },
+  // This tab only: the page as it was left, for the first frame of a refresh, and what was open on it.
+  { key: 'syntax.still.v1', group: 'device' },
+  { key: 'syntax.kept.v1', group: 'device' },
   { key: 'syntax.whats-new.seen.v1', group: 'device' },
   // Problem reports that could not be sent yet. They hold nothing personal.
   { key: 'syntax.report.waiting.v1', group: 'device' },

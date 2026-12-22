@@ -1,10 +1,10 @@
 // A lesson: the bar, the frame with the page in it, and the shelf at its foot with one button. What the
 // learner has done lives in LessonEngine. This file only shows what it reads and sends what is pressed.
+import { useEscape, usePageEscape } from '../../core/escape'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { DESIGNED_GRAPHS, LessonEngine, motionPage, type DesignedGraph, type LessonAction } from '@syntax-platform/course'
 import { logInfo, logWarn } from '../../core/log'
-import { useLab } from '../../core/labs'
-import { MedalOverlay } from '../../library/player/MedalOverlay'
+import { MedalOverlay } from '../../library/medal/MedalOverlay'
 import { siteCourseKinds } from '../../course/kinds'
 import { canDrawPage, pageContext, renderPage, taskLine } from '../../course/pages'
 import { recordCourseProgressOpened, type SiteCourse } from '../../courses'
@@ -28,7 +28,7 @@ export interface LessonScreenProps {
   onSoundChange?: (next: boolean) => void
   onNavigate: (path: string) => void
   onClose: () => void
-  /** Where Close leads: the course, or the page the lesson was opened from. */
+  /** Where Close leads in a new tab. */
   closePath?: string
   onNotice?: (message: string) => void
 }
@@ -41,13 +41,11 @@ const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal
 export function LessonScreen({
   course, lessonId, lessonName, soundOn = true, onSoundChange, onNavigate, onClose, onNotice, closePath,
 }: LessonScreenProps) {
-  const newLibrary = useLab('newLibrary')
   const [showMedal, setShowMedal] = useState(false)
   const lesson = course.lessons.find(item => item.id === lessonId)
   const lessonIndex = course.lessons.findIndex(item => item.id === lessonId)
   const nextLesson = lessonIndex >= 0 ? course.lessons[lessonIndex + 1] ?? null : null
   const coursePath = `/course/${encodeURIComponent(course.id)}`
-  const exitPath = newLibrary ? `/library?course=${encodeURIComponent(course.id)}&lesson=${encodeURIComponent(lessonId)}` : coursePath
 
   const [player] = useState(() => {
     const pages = lesson?.pages?.length ? lesson.pages :
@@ -162,7 +160,7 @@ export function LessonScreen({
   }, [verdict, reading.misses, hintOpen])
 
   const goNext = () => {
-    if (!nextLesson) return onNavigate(exitPath)
+    if (!nextLesson) return onClose()
     recordCourseProgressOpened(course.id, nextLesson.id)
     onNavigate(`${coursePath}/lesson/${encodeURIComponent(nextLesson.id)}`)
   }
@@ -215,22 +213,21 @@ export function LessonScreen({
     }
     playLessonSound('press', soundOn)
     if (now.button === 'Next Lesson') goNext()
-    else if (newLibrary && allFinished) setShowMedal(true)
-    else onNavigate(exitPath)
+    else if (allFinished) setShowMedal(true)
+    else onClose()
   }
+
+  useEscape(Boolean(hintOpen), () => {
+    openHint(null)
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('[data-testid="lesson-hint"]')?.focus({ preventScroll: true })
+    })
+  })
+  usePageEscape(onClose)
 
   const onKey = (event: KeyboardEvent) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || document.querySelector(OVER)) return
     const target = event.target instanceof Element ? event.target : null
-    if (event.key === 'Escape' && hintOpen) {
-      event.preventDefault()
-      event.stopPropagation()
-      openHint(null)
-      requestAnimationFrame(() => {
-        document.querySelector<HTMLElement>('[data-testid="lesson-hint"]')?.focus({ preventScroll: true })
-      })
-      return
-    }
     if (/^[1-9]$/.test(event.key) && !target?.closest('input, textarea, [contenteditable="true"]')) {
       const choice = column.current?.querySelectorAll<HTMLButtonElement>('.sx-page-choice')[Number(event.key) - 1]
       if (!choice || choice.disabled || choice.getAttribute('aria-disabled') === 'true') return
@@ -269,7 +266,7 @@ export function LessonScreen({
     course.progress.completedLessonIds.includes(item.id) || (item.id === lessonId && !retryFinish),
   ).length : 0
   const allFinished = finished >= course.lessons.length
-  const backLabel = newLibrary ? 'Back to Library' : 'Back to Course'
+  const backLabel = 'Done'
   const label = retryFinish ? 'Try Saving Again'
     : empty || (button === 'Finish Course' && !allFinished) ? backLabel : button
   const waiting = button === 'Check' && !reading.canCheck
@@ -323,7 +320,7 @@ export function LessonScreen({
           {words ? <div className="sx-lesson-band" key={saying} /> : null}
           {ended && label !== backLabel ? (
             <div className="sx-lesson-note">
-              <button type="button" className="sx-lesson-quiet" data-testid="lesson-back-course" onClick={() => onNavigate(exitPath)}>
+              <button type="button" className="sx-lesson-quiet" data-testid="lesson-back-course" onClick={() => onClose()}>
                 {backLabel}
               </button>
             </div>
@@ -348,19 +345,17 @@ export function LessonScreen({
           </Key>
         </div>
       </div>
-      {newLibrary && (
-        <MedalOverlay
-          course={course}
-          open={showMedal}
-          soundOn={soundOn}
-          celebrating
-          actionLabel="Back to Library"
-          onClose={() => {
-            setShowMedal(false)
-            onNavigate(`/library?course=${encodeURIComponent(course.id)}`)
-          }}
-        />
-      )}
+      <MedalOverlay
+        course={course}
+        open={showMedal}
+        soundOn={soundOn}
+        celebrating
+        actionLabel="Done"
+        onClose={() => {
+          setShowMedal(false)
+          onClose()
+        }}
+      />
     </section>
   )
 }

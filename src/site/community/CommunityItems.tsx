@@ -10,6 +10,7 @@ import { ARRIVED_ON, bundleMaker, countOf, dayOf, type CommunityCourse } from '.
 import { OfficialMark } from '../components/OfficialMark'
 import { BundleCards, BundlePics, CourseRows, SideCard } from './CommunityCards'
 import { useCommunity } from './communityHost'
+import { COMMUNITY } from './communityPath'
 import { CommunityMissing } from './CommunityStates'
 import { ItemPage } from './ItemPage'
 
@@ -27,7 +28,7 @@ const DOES: Record<string, string> = {
 }
 
 export function CommunityCoursePage({ id }: { id: string }) {
-  const { courses, mine, paths, go, addCourse, start } = useCommunity()
+  const { courses, mine, go, addCourse, start } = useCommunity()
   const item = courses.find(other => other.course.id === id)
   if (!item) return <CommunityMissing what="Course" />
 
@@ -40,12 +41,12 @@ export function CommunityCoursePage({ id }: { id: string }) {
   const bundles = COMMUNITY_BUNDLES.filter(bundle => bundle.courseIds.includes(id))
   const arrived = ARRIVED_ON.get(id)
   const more = alike(item, courses)
-  const maker = site.author ? { name: site.author, path: paths.maker(site.author) } : undefined
+  const maker = site.author ? { name: site.author, path: COMMUNITY.maker(site.author) } : undefined
 
   return (
     <ItemPage
       testId="community-course-page"
-      trail={{ label: 'Courses', path: paths.place('courses') }}
+      trail={{ label: 'Courses', path: COMMUNITY.place('courses') }}
       cover={item.course}
       name={site.name}
       badge={isOfficial(site) && <OfficialMark />}
@@ -86,7 +87,7 @@ export function CommunityCoursePage({ id }: { id: string }) {
             <SideCard title={bundles.length === 1 ? 'In This Bundle' : 'In These Bundles'}>
               <ul className="sx-community-side-links">
                 {bundles.map(bundle => {
-                  const path = paths.bundle(bundle.id)
+                  const path = COMMUNITY.bundle(bundle.id)
                   return (
                     <li key={bundle.id}>
                       <a href={path} onClick={event => pressLink(event, () => go(path))}>
@@ -130,7 +131,7 @@ function alike(item: CommunityCourse, courses: readonly CommunityCourse[]): Comm
 }
 
 export function CommunityBundlePage({ id }: { id: string }) {
-  const { courses, inLibrary, paths, addBundle, seeBundle } = useCommunity()
+  const { courses, inLibrary, addBundle, seeBundle } = useCommunity()
   const bundle = COMMUNITY_BUNDLES.find(item => item.id === id)
   if (!bundle) return <CommunityMissing what="Bundle" />
 
@@ -144,10 +145,10 @@ export function CommunityBundlePage({ id }: { id: string }) {
   return (
     <ItemPage
       testId="community-bundle-page"
-      trail={{ label: 'Bundles', path: paths.place('bundles') }}
+      trail={{ label: 'Bundles', path: COMMUNITY.place('bundles') }}
       picture={<BundlePics bundle={bundle} />}
       name={bundle.name}
-      maker={{ name: maker, path: paths.maker(maker) }}
+      maker={{ name: maker, path: COMMUNITY.maker(maker) }}
       about={bundle.description}
       facts={[countOf(total, 'Course')]}
       action={

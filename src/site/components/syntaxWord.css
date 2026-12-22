@@ -1,0 +1,30 @@
+/* The name, drawn (SyntaxWord.tsx). */
+.sx-word {
+  display: block;
+  flex: none;
+  width: calc(var(--mark-size, 32px) * var(--word-ratio));
+  height: var(--mark-size, 32px);
+  overflow: visible;
+}
+
+/* One narrow light across it, at the angle of its cuts. */
+.sx-word-glint {
+  fill: var(--sx-notch, #fff);
+  transform: translateX(210px);
+  animation: sx-word-glint 320ms ease-in-out 260ms backwards;
+}
+
+:root[data-theme='dark'] .sx-word-glint {
+  fill: var(--sx-accent);
+}
+
+@keyframes sx-word-glint {
+  from { transform: translateX(20px); }
+  to { transform: translateX(210px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-word-glint {
+    display: none;
+  }
+}

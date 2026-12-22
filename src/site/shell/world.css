@@ -1,0 +1,50 @@
+/* The landscape behind everything (World.tsx). --home-ridge is where its far hills stand in the window on
+   Home (foldNotch.ts); on any other page they fill the bar, so its words stand on the hills. */
+.sx-world {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: var(--sx-bg);
+  pointer-events: none;
+}
+
+.sx-world-land {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  max-width: none;
+  transform: translate3d(-50%, min(0px, var(--home-ridge, 62dvh) - var(--ridge-at)), 0);
+  transition: transform var(--sx-travel) var(--sx-ease-travel);
+}
+
+.sx-shell:not([data-place='home']) .sx-world-land {
+  transform: translate3d(-50%, calc(env(safe-area-inset-top, 0px) + 6px - var(--ridge-at)), 0);
+}
+
+/* Once a page has arrived the land is the bar's own ground, and what scrolls goes under it. */
+.sx-shell:not([data-place='home']) .sx-world {
+  z-index: calc(var(--sx-z-bar) - 1);
+  clip-path: inset(0 0 calc(100% - var(--sx-bar-room)));
+}
+
+/* It goes with the sheet, and stops with it (travel.ts). */
+html:is([data-travel='home'], [data-travel='into']) .sx-world-land {
+  transition-duration: 300ms;
+}
+
+/* While the sheet moves over or off Home the whole land is seen behind it; across swaps keep the bar ground clipped. */
+html:is([data-travel='home'], [data-travel='into']) .sx-shell:not([data-place='home']) .sx-world {
+  z-index: 0;
+  clip-path: none;
+}
+
+.sx-shell[data-place='alone'] .sx-world {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-world-land {
+    transition: none;
+  }
+}

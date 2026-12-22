@@ -12,33 +12,29 @@
   padding-top: 0;
 }
 
-/* Sema waits in the margin beside the column, never over the words box. */
-.sx-create-sema {
-  position: absolute;
-  top: var(--sx-space-8);
-  left: calc(100% + var(--sx-space-2));
-  pointer-events: none;
-}
-
-/* Narrower than the margin: Sema sits at the top right and the heading leaves it room. */
-@media (max-width: 1080px) {
-  .sx-create-sema {
-    left: auto;
-    right: var(--sx-gutter);
-    top: var(--sx-space-8);
-  }
-}
-
 .sx-create-screen {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--sx-space-4);
+  gap: var(--sx-space-6);
 }
 
-/* Any screen placed inside another (New inside an empty Your Courses) takes the full column. */
-.sx-create-screen > .sx-create-screen {
+.sx-create-screen > .sx-loading-block {
   width: 100%;
+}
+
+.sx-create-trouble {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px 10px 16px;
+  border-radius: var(--sx-radius-md);
+  background: var(--sx-tint-1);
+  font-size: var(--sx-text-meta);
+  line-height: 1.45;
 }
 
 /* The one large line on each screen, and the only text at 600. */
@@ -106,8 +102,50 @@
   cursor: default;
 }
 
+.sx-connect-wait {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 7px;
+  margin-top: 6px;
+}
+
+.sx-connect-sign-in {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sx-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sx-connect-pulse {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+  animation: sx-create-pulse 2.4s var(--sx-ease-out) infinite;
+}
+
+/* Claude Code is told in a terminal, so its line is shown whole in a quiet selectable pill. */
+.sx-connect-code {
+  display: block;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--sx-tint-1);
+  color: var(--sx-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 /*
- * How to connect an AI: a list of the three AIs, then one AI's own steps. Each step is a short title,
+ * How to connect an AI: a list of the AIs, then one AI's own steps. Each step is a short title,
  * one quiet line under it, and at most one button.
  */
 .sx-connect {
@@ -115,6 +153,16 @@
   display: flex;
   flex-direction: column;
   gap: var(--sx-space-4);
+}
+
+.sx-connect-stage {
+  display: grid;
+  overflow-x: clip;
+}
+
+.sx-connect-layer {
+  grid-area: 1 / 1;
+  min-width: 0;
 }
 
 .sx-connect-ais {
@@ -140,6 +188,7 @@
   color: var(--sx-ink);
   font: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -197,7 +246,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: var(--sx-space-2);
+  margin-bottom: calc(-1 * var(--sx-space-1));
 }
 
 .sx-connect-back {
@@ -323,6 +372,10 @@
   padding: 0 0 14px 42px;
 }
 
+.sx-connect-manual {
+  margin-top: 8px;
+}
+
 .sx-connect-rules {
   margin: var(--sx-space-2) 0 0;
   padding: 12px 14px;
@@ -336,6 +389,19 @@
 @media (max-width: 639px) {
   .sx-connect-ai {
     min-height: 68px;
+  }
+
+  .sx-connect-step:has(.sx-connect-code) {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  .sx-connect-step:has(.sx-connect-code) .sx-connect-action {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .sx-connect-code {
+    font-size: 12px;
   }
 
   .sx-connect-action,
@@ -363,8 +429,6 @@
   padding: 0 22px;
   font-size: 1.05rem;
 }
-
-/* Paste is the one thing to press on Waiting, so it is filled. */
 
 .sx-create-held {
   width: 100%;
@@ -496,307 +560,6 @@
   }
 }
 
-/*
- * The Create button. One size, always, so nothing in the bar ever moves for it. At rest it says "Create". Pointing at
- * it, or now and then by itself, a rainbow streak glints across and the three AIs it works with are there behind it;
- * pointing away, the streak comes back and "Create" is there behind it (owner, 2026-12-13). The streak hides the swap:
- * the word and the AIs each sit in a pane cut along the streak's slant, and the cut is always under the streak's solid
- * middle. openSweep.ts moves the panes and the streak (transform and opacity, N41); here is how each looks at rest.
- */
-.sx-create-open {
-  --wide: 84px;
-  position: relative;
-  flex: none;
-  width: var(--wide);
-  height: 40px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--sx-radius-pill);
-  background: transparent;
-  color: var(--sx-ink);
-  font: inherit;
-  cursor: pointer;
-  isolation: isolate;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.sx-create-open:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
-}
-
-/* From the back: the ring, the fill, the moving parts, the outline. The fill and the outline (the same quiet one as the
-   search button beside it) never move, and only the moving parts are clipped. So the streak runs under the outline to
-   the very edge, and the edge looks the same at rest and in motion. */
-.sx-create-open::before,
-.sx-create-open::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  border-radius: var(--sx-radius-pill);
-  pointer-events: none;
-}
-
-.sx-create-open::before {
-  background-color: var(--sx-tint-1);
-  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-.sx-create-open::after {
-  border: 1px solid var(--sx-border);
-}
-
-/* The moving parts are never under the pointer, so the pointer is always on the button itself and their moving never
-   reads as the pointer leaving and coming back. */
-.sx-create-open-inside {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  overflow: hidden;
-  border-radius: var(--sx-radius-pill);
-  pointer-events: none;
-}
-
-/* A pane is cut along a line slanted like the streak (transform-origin at its middle height, so the cut turns about
-   the middle of the button like the streak). It holds the word or the AIs in a box the size of the button, moved back
-   by as much as the pane moves, so they stand still while the cut passes. PANE in openSweep.ts says the same. At rest
-   nothing is moved at all: the pane that is not in view is see-through, so the word and the AIs are drawn with no
-   transform and look the same before and after every sweep. */
-.sx-create-open-pane {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 112px;
-  height: 100%;
-  overflow: hidden;
-  transform-origin: 0 50%;
-}
-
-.sx-create-open-pane > * {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: var(--wide);
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transform-origin: 0 50%;
-}
-
-.sx-create-open-pane.is-ais,
-.sx-create-open-inside[data-shown] > .sx-create-open-pane {
-  opacity: 0;
-}
-
-.sx-create-open-inside[data-shown] > .sx-create-open-pane.is-ais {
-  opacity: 1;
-}
-
-/* The AIs fill most of the button's height (owner, 2026-12-13: bigger), 32px of the 38px inside its outline. Overlapped
-   by 9px, the three are 78px wide, so the outer two sit 3px in, inside the round ends with their ring. */
-.sx-create-open-ais > img {
-  /* Stacked left to right. */
-  position: relative;
-  z-index: 0;
-  width: 32px;
-  height: 32px;
-  padding: 4px;
-  box-sizing: border-box;
-  /* A border, not an inset shadow: Firefox draws a round inset shadow as squares and crosses while it moves. */
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 1.5px var(--sx-tint-1);
-}
-
-.sx-create-open-ais > img + img {
-  margin-left: -9px;
-}
-
-.sx-create-open-word {
-  font-family: 'Bricolage Grotesque Variable', var(--sx-font-sans);
-  font-size: 1.1875rem;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-/* The streak: a slanted band of rainbow, centred on the cut, around a glint of light whose solid white middle the cut
-   never leaves. At rest it waits off whichever end it last left by, with the cut (FROM and TO in openSweep.ts). */
-.sx-create-open-streak {
-  position: absolute;
-  top: -12px;
-  bottom: -12px;
-  left: -13px;
-  width: 26px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(168, 85, 247, 0.65) 13%,
-    rgba(59, 130, 246, 0.9) 27%,
-    rgba(34, 197, 94, 0.95) 39%,
-    #fff 45%,
-    #fff 55%,
-    rgba(250, 204, 21, 0.95) 61%,
-    rgba(255, 140, 0, 0.9) 73%,
-    rgba(255, 59, 92, 0.65) 87%,
-    transparent
-  );
-  transform: translateX(-16px) skewX(-20deg);
-}
-
-.sx-create-open-inside[data-shown] > .sx-create-open-streak {
-  transform: translateX(100px) skewX(-20deg);
-}
-
-/* The glint: a bright, crisp core of light with a soft bloom, narrow enough that the rainbow stays clear either side,
-   so the streak reads as light passing over. */
-.sx-create-open-streak::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 50%;
-  width: 3px;
-  margin-left: -1.5px;
-  background: #fff;
-  box-shadow:
-    0 0 2px 1px rgba(255, 255, 255, 0.9),
-    0 0 5px rgba(255, 255, 255, 0.35);
-}
-
-/* A small four-point sparkle on the glint, near the top of the button. It twinkles once as the streak crosses
-   (openSweep.ts) and is never seen at rest. */
-.sx-create-open-spark {
-  position: absolute;
-  top: 17px;
-  left: 50%;
-  width: 11px;
-  height: 11px;
-  margin-left: -5.5px;
-  opacity: 0;
-}
-
-.sx-create-open-spark::before,
-.sx-create-open-spark::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-
-.sx-create-open-spark::before {
-  inset: -3px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0));
-}
-
-.sx-create-open-spark::after {
-  background: #fff;
-  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
-}
-
-@media (hover: hover) {
-  .sx-create-open:hover::before {
-    background-color: var(--sx-tint-2);
-  }
-}
-
-/* When it plays by itself, and on a tap, a soft rainbow ring ripples out once. It is laid out 5px outside the button, about where it is
-   brightest, so it is a true pill with an even line there. It starts on the button's edge and ends 7px out. */
-.sx-create-open-glow {
-  position: absolute;
-  inset: -5px;
-  padding: 2px;
-  border-radius: var(--sx-radius-pill);
-  background: conic-gradient(from 90deg, #ff3b5c, #ff8c00, #facc15, #22c55e, #3b82f6, #a855f7, #ff3b5c);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.sx-create-open:is([data-tease], [data-on]) .sx-create-open-glow {
-  animation: sx-create-ripple 1400ms cubic-bezier(0.2, 0.7, 0.3, 1);
-}
-
-@keyframes sx-create-ripple {
-  0% {
-    opacity: 0;
-    transform: scale(0.894, 0.8);
-  }
-
-  18% {
-    opacity: 0.6;
-  }
-
-  100% {
-    opacity: 0;
-    transform: scale(1.043, 1.08);
-  }
-}
-
-/* The narrowest desk windows: the same button, smaller. */
-@media (max-width: 760px) {
-  .sx-desk-bar .sx-create-open {
-    --wide: 56px;
-  }
-
-  /* As big as three fit in 56px with the same overlap as at full size: 49px wide, 3.5px in from each end. */
-  .sx-desk-bar .sx-create-open-ais > img {
-    width: 21px;
-    height: 21px;
-    padding: 2.5px;
-  }
-
-  .sx-desk-bar .sx-create-open-ais > img + img {
-    margin-left: -7px;
-  }
-
-  .sx-desk-bar .sx-create-open-word {
-    font-size: 0.875rem;
-  }
-}
-
-.sx-create-trail {
-  margin-left: 8px;
-  font-size: var(--sx-text-title);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.sx-create-trail.sx-mark-rainbow {
-  display: inline-block;
-  animation: sx-rainbow-flow 7s steps(70) infinite;
-}
-
-/* On a phone the two words are one name at one size, and the menu keeps to the far end as it does everywhere. */
-.sx-phone-top-title:has(.sx-create-trail) {
-  flex: 1;
-  font-size: var(--sx-text-title);
-  letter-spacing: -0.02em;
-}
-
-.sx-phone-top-title .sx-create-trail {
-  margin-left: 0;
-}
-
-/* A box outside Create that carries a student's words in (Home). */
-
-/* A phone keeps the arrow and gives the words the room. */
-
-.sx-sub-site-nav {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-@keyframes sx-create-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: none; }
-}
-
 @keyframes sx-create-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.35; }
@@ -814,24 +577,13 @@
   .sx-create-title.is-long {
     font-size: 1.375rem;
   }
-
-  .sx-create-sema {
-    top: var(--sx-space-6);
-  }
-
-  /* On a phone the answer comes back by switching apps, so Paste sits right under the title. */
-  [data-testid='create-waiting'] > .sx-create-say,
-  [data-testid='create-waiting'] > .sx-create-held,
-  [data-testid='create-waiting'] > [data-testid='create-copy-fix'] { order: 2; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sx-create-key,
-  .sx-create-open::before,
-  .sx-create-open-glow,
   .sx-create-course-dot,
-  .sx-connect-ai-go,
-  .sx-create-trail.sx-mark-rainbow {
+  .sx-connect-pulse,
+  .sx-connect-ai-go {
     animation: none;
     transition: none;
   }
@@ -841,11 +593,10 @@
   }
 }
 
-/* The ⋮ in a Create pop-up's head, beside its X and the same button. */
+/* The ⋮ beside a title. */
 .sx-create-more {
   position: relative;
   display: inline-flex;
-  margin: -2px calc(4px - var(--sx-space-3)) -2px 0;
 }
 
 /* It grows out of the button's corner. */

@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ListTree, Play, Redo2, Undo2 } from 'lucide-react'
 import type { CourseDoc, OpCall } from '@syntax-platform/course'
+import { useEscape, usePageEscape } from '../../core/escape'
 import { logInfo, logWarn } from '../../core/log'
 import { notify } from '../../notice/notify'
 import { Button, IconButton } from '../../ui/action'
@@ -183,8 +184,6 @@ function Open({
     } else if (mod && event.key.toLowerCase() === 'y') {
       event.preventDefault()
       take(redo(doc, history))
-    } else if (event.key === 'Escape' && selected) {
-      setSelected(null)
     } else if (event.shiftKey && !mod && event.code === 'Digit1') {
       fit(layout.bounds)
     } else if (event.shiftKey && !mod && event.code === 'Digit2') {
@@ -194,6 +193,12 @@ function Open({
       zoomBy(1 / (canvas.current?.camera().zoom ?? 1))
     }
   }
+  useEscape(Boolean(selected), () => setSelected(null))
+  usePageEscape(() => {
+    void save.now()
+    onBack()
+  })
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => keys.current(event)
     window.addEventListener('keydown', onKey)

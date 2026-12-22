@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type AnimationEvent } from 'react'
+import { prefersReducedMotion } from '../core/theme/reducedMotion'
 
 export interface OverlayPresence<T extends HTMLElement = HTMLElement> {
   present: boolean
@@ -11,12 +12,7 @@ const EXIT_FALLBACK_MS = 180
 
 function canAnimateExit(node: HTMLElement | null): boolean {
   if (!node || typeof window === 'undefined') return false
-  if (
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  ) {
-    return false
-  }
+  if (prefersReducedMotion()) return false
   if (typeof window.getComputedStyle !== 'function') return false
   const animName = window.getComputedStyle(node).animationName
   return Boolean(animName && animName !== 'none')

@@ -67,19 +67,6 @@
    Settings sections and rows (no wrapping boxes, calm hairline dividers)
    -------------------------------------------------------------------------- */
 
-.sx-set-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sx-space-6);
-  padding: var(--sx-space-4) 0;
-  border-top: 1px solid var(--sx-border);
-}
-
-.sx-set-row:last-child {
-  border-bottom: 1px solid var(--sx-border);
-}
-
 .sx-set-row-help {
   margin: 0;
   font-size: var(--sx-text-meta);
@@ -110,8 +97,6 @@
   cursor: default;
 }
 
-/* Sema customization area: live Sema beside the three pickers */
-
 .sx-settings-sema-stage {
   width: 204px;
   min-height: 244px;
@@ -123,8 +108,6 @@
   background-color: var(--sx-tint-1);
   padding: var(--sx-space-3) var(--sx-space-3) var(--sx-space-4);
 }
-
-/* Labelled select picker for long option lists (C45: Sema expression) */
 
 /* --------------------------------------------------------------------------
    Extensions and Add item lists
@@ -147,11 +130,6 @@
   opacity: 0.5;
 }
 
-/* Turned-off extension (C30, C38): greyscale + 55% opacity on icon (80% on hover/focus),
-   AA-safe neutral muted ink on text, explicit Off label, switch off. */
-
-/* Extension on/off switch (C38): 44px hit box, 3:1 off-track outline, compositor thumb */
-
 .sx-add-end-slot {
   display: flex;
   flex-direction: column;
@@ -165,8 +143,6 @@
   align-items: center;
   justify-content: flex-start;
 }
-
-/* Loading skeleton rows */
 /* Add as small cards (map 8 "Small card"): the Library's cover, the name, and
    "Added" once added. Five in a row on a desk, two on a phone, like the Library. */
 .sx-add-grid {
@@ -418,12 +394,6 @@
 
   .sx-set-title-actions > .sx-key {
     flex: 1 1 0;
-  }
-
-  .sx-set-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--sx-space-3);
   }
 
   .sx-settings-sema-stage {

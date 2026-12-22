@@ -1,0 +1,25 @@
+/* Overlapping step swaps (StepSwap.tsx). Only transform and opacity move, and the
+   leaving copy is an inert clone stacked over the exact same box so nothing blanks out. */
+.sx-step-swap {
+  position: relative;
+  min-width: 0;
+}
+
+.sx-step-current {
+  min-width: 0;
+}
+
+.sx-step-leaving {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-step-leaving {
+    display: none;
+  }
+}

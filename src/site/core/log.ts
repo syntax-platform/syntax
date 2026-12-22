@@ -50,15 +50,7 @@ export function setLogRoute(route: string | null): void {
 
 function resolveCurrentRoute(): string {
   if (activeRouteOverride) return activeRouteOverride
-  if (typeof window !== 'undefined') {
-    const hash = window.location.hash.replace(/^#/, '')
-    if (hash) {
-      const clean = hash.split('?')[0] || '/'
-      return clean.startsWith('/') ? clean : `/${clean}`
-    }
-    return window.location.pathname || '/'
-  }
-  return '/'
+  return typeof window === 'undefined' ? '/' : window.location.pathname || '/'
 }
 
 function notifyListeners(): void {

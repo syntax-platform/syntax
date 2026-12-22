@@ -1,4 +1,5 @@
 import { useLayoutEffect, type RefObject } from 'react'
+import { prefersReducedMotion } from '../core/theme/reducedMotion'
 
 /**
  * What a pressed link showed of a person (their picture, their name), and where it stood on the screen. The page it
@@ -19,7 +20,7 @@ export function useCarryIn(root: RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
     const from = carried
     carried = null
-    if (!from || !root.current || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    if (!from || !root.current || prefersReducedMotion()) return
     for (const part of root.current.querySelectorAll<HTMLElement>('[data-carry]')) {
       const was = from.get(part.dataset.carry!)
       if (!was || typeof part.animate !== 'function') continue

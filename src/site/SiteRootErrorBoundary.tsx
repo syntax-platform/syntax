@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { leaveBoot } from './core/boot'
 import { getChannel, type SyntaxChannel } from './core/channel'
 import { ErrorScreen } from './components/ErrorScreen'
 import { logError, logInfo } from './core/log'
@@ -26,6 +27,7 @@ export class SiteRootErrorBoundary extends Component<
   componentDidCatch(error: Error, info: ErrorInfo): void {
     const componentStack = info.componentStack?.trim() ?? null
     this.setState({ componentStack })
+    void leaveBoot()
     logError('app', 'app.unhandled_error', 'Syntax hit an unexpected error.', {
       error: error.message,
       stack: error.stack,

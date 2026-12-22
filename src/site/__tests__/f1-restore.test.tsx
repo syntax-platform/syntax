@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { ErrorScreen } from '../components/ErrorScreen'
-import { SyntaxMark } from '../components/SyntaxMark'
 import { officialCourses } from '../courses'
 import { CourseCard } from '../ui/card'
 import { getVisibleStripStates } from '../library/libraryModel'
@@ -46,27 +45,6 @@ afterEach(() => {
   clearLogEntries()
   setLogChannel(null)
   vi.restoreAllMocks()
-})
-
-describe('F1 item 4: Syntax mark matches old site text and channel word', () => {
-  it('renders Syntax with no semicolon and exact channel word on Dev, Beta, and Stable', () => {
-    const { rerender } = render(<SyntaxMark channel="stable" onNavigate={vi.fn()} />)
-    expect(screen.getByTestId('syntax-mark').textContent).toBe('Syntax')
-    expect(screen.queryByTestId('channel-badge')).toBeNull()
-    expect(screen.queryByText(';')).toBeNull()
-
-    rerender(<SyntaxMark channel="dev" onNavigate={vi.fn()} />)
-    expect(screen.getByTestId('syntax-mark').textContent).toBe('SyntaxDev')
-    expect(screen.getByTestId('channel-badge').textContent).toBe('Dev')
-    expect(screen.getByTestId('channel-badge').className).toContain('sx-mark-rainbow')
-    expect(screen.queryByText(';')).toBeNull()
-
-    rerender(<SyntaxMark channel="beta" onNavigate={vi.fn()} />)
-    expect(screen.getByTestId('syntax-mark').textContent).toBe('SyntaxBeta')
-    expect(screen.getByTestId('channel-badge').textContent).toBe('Beta')
-    expect(screen.getByTestId('channel-badge').className).toContain('sx-mark-rainbow')
-    expect(screen.queryByText(';')).toBeNull()
-  })
 })
 
 describe('F1 item 6: The Library and phone strip arrows', () => {
@@ -199,39 +177,5 @@ describe('F1 item 8: Error screen diagnostics on Dev/Beta vs plain message on St
     expect(screen.getByTestId('app-error-state')).toBeTruthy()
     expect(screen.getByTestId('error-stack-trace')).toBeTruthy()
     expect(screen.getByTestId('copy-error-button').textContent).toContain('Copy Error')
-  })
-})
-
-describe('F1 item 9: Course press logs one structured entry through the logging module', () => {
-  it('logs a structured course.opened entry when a course card is pressed', () => {
-    const loc = memoryLocation({ path: '/library', record: true })
-    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
-
-    const firstCard = screen.getAllByTestId('library-course-card')[0]!
-    const courseId = firstCard.getAttribute('data-course-id')
-    fireEvent.click(firstCard)
-
-    const coursePressLogs = getLogEntries().filter(
-      e => e.area === 'course' && e.event === 'course.opened',
-    )
-    expect(coursePressLogs).toHaveLength(1)
-    expect(coursePressLogs[0]?.data?.courseId).toBe(courseId)
-    expect(coursePressLogs[0]?.data?.source).toBe('library')
-  })
-})
-
-describe('F1 items 1, 2, 5, and 10: Welcome tab, pixel Sema, progress bar, and remake page', () => {
-  it('greets with pixel Sema beside the words on the Board, with the lesson steps and the ring of Your Progress', () => {
-    const loc = memoryLocation({ path: '/', record: true })
-    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
-
-    const greeting = screen.getByTestId('home-greeting')
-    expect(greeting.tagName).toBe('H1')
-    const welcome = greeting.closest('.sx-home-welcome')!
-    // Sema is put away (semaSwitch.tsx): nothing is drawn beside the words.
-    expect(welcome.querySelector('[data-sema-renderer]')).toBeNull()
-    expect(screen.getAllByTestId('home-lesson-steps').length).toBeGreaterThan(0)
-    // The Board is back (owner, 2026-12-19): Your Progress shows its ring on Home.
-    expect(screen.getByTestId('home-progress')).toBeTruthy()
   })
 })

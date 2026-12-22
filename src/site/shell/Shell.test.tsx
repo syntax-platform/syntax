@@ -1,77 +1,84 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { hasWindowToItself } from './Shell'
-import { homeFit, keyTowards, placeHomeKeys } from './homeKeys'
-import { resetShellHomeForTest, ShellHome } from './ShellHome'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { resetAccountStoreForTest } from '../account'
+import { SiteApp } from '../__tests__/site-app-warm'
+import { SiteWithCourses } from '../__tests__/testCourses'
+import { openHome, useSitePlace } from './place'
 
-afterEach(resetShellHomeForTest)
+/** The whole site on the browser's own address, as people have it. */
+function open(path: string, signedIn = true) {
+  window.history.replaceState(null, '', path)
+  window.dispatchEvent(new PopStateEvent('popstate'))
+  const App = signedIn ? SiteWithCourses : SiteApp
+  render(<App channelOverride="dev" routerHook={useSitePlace} preloadLibraryOnIdle={false} />)
+}
+const at = () => window.location.pathname
+const marked = () => within(screen.getByRole('navigation', { name: 'Places' })).getAllByRole('link').filter(link => link.getAttribute('aria-current')).map(link => link.textContent)
 
-describe('Home in the full-screen Syntax', () => {
-  it('deals the keys out from the S, which lead to their places, and Escape puts them back', () => {
-    const onNavigate = vi.fn()
-    render(<ShellHome open signedIn onNavigate={onNavigate} />)
-    const logo = screen.getByTestId('shell-home-logo')
-    expect(logo.getAttribute('aria-expanded')).toBe('false')
-    fireEvent.click(logo)
-    expect(logo.getAttribute('aria-expanded')).toBe('true')
-    fireEvent.click(screen.getByTestId('shell-home-create'))
-    expect(onNavigate).toHaveBeenLastCalledWith('/create')
-    // The S again puts the keys away, and is alone on the screen.
-    fireEvent.click(logo)
-    expect(onNavigate).toHaveBeenCalledTimes(1)
-    expect(logo.getAttribute('aria-expanded')).toBe('false')
-    fireEvent.click(logo)
+beforeEach(() => {
+  localStorage.clear()
+  sessionStorage.clear()
+  resetAccountStoreForTest()
+  window.scrollTo = vi.fn()
+})
+afterEach(() => {
+  openHome(false)
+  cleanup()
+})
+
+describe('The bar', () => {
+  it('has the S, the way back, Home and the places on a page, and marks where you are', async () => {
+    open('/library')
+    expect(marked()).toEqual(['Library'])
+    fireEvent.click(screen.getByTestId('place-community'))
+    expect(await screen.findByTestId('page-community')).toBeTruthy()
+    expect(marked()).toEqual(['Community'])
+    fireEvent.click(screen.getByTestId('shell-back'))
+    await waitFor(() => expect(at()).toBe('/library'))
+    expect(screen.getByTestId('place-home').getAttribute('aria-label')).toBe('Home')
+  })
+
+  it('the house leads to an open Home and the S to a closed one', async () => {
+    open('/library')
+    fireEvent.click(screen.getByTestId('place-home'))
+    await waitFor(() => expect(at()).toBe('/'))
+    expect(screen.getByTestId('home-stage').hasAttribute('data-apart')).toBe(true)
+    expect(screen.getByTestId('place-home').hasAttribute('inert')).toBe(true)
+    cleanup()
+    open('/library')
+    fireEvent.click(screen.getByTestId('shell-mark'))
+    await waitFor(() => expect(at()).toBe('/'))
+    expect(screen.getByTestId('home-stage').hasAttribute('data-apart')).toBe(false)
+  })
+
+  it('Escape leads out one step at a time: a page of the row to an open Home, and that to a closed one', async () => {
+    open('/library')
+    const taken = (event: Event) => event.preventDefault()
+    document.addEventListener('keydown', taken)
     fireEvent.keyDown(document.body, { key: 'Escape' })
-    expect(logo.getAttribute('aria-expanded')).toBe('false')
+    document.removeEventListener('keydown', taken)
+    expect(at()).toBe('/library')
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    await waitFor(() => expect(at()).toBe('/'))
+    expect(screen.getByTestId('home-stage').hasAttribute('data-apart')).toBe(true)
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    await waitFor(() => expect(screen.getByTestId('home-stage').hasAttribute('data-apart')).toBe(false))
   })
 
-  it('leaves for another place and comes back without breaking', () => {
-    const { rerender } = render(<ShellHome open signedIn onNavigate={vi.fn()} />)
-    rerender(<ShellHome open={false} signedIn onNavigate={vi.fn()} />)
-    rerender(<ShellHome open signedIn onNavigate={vi.fn()} />)
-    expect(screen.getByTestId('shell-home-logo')).toBeTruthy()
-  })
-})
-
-describe('where the keys go', () => {
-  it.each([[1440, 900], [1920, 1080], [1024, 700], [390, 844]])('keeps every key on a %i by %i screen', (width, height) => {
-    const { logo, library, lead, places, recent } = placeHomeKeys(width, height, 2, 3)
-    const boxes = [logo, library, lead, ...places, ...recent]
-    for (const box of boxes) {
-      expect(box.x).toBeGreaterThanOrEqual(0)
-      expect(box.y).toBeGreaterThanOrEqual(0)
-      expect(box.x + box.w).toBeLessThanOrEqual(width)
-      expect(box.y + box.h).toBeLessThanOrEqual(height)
-    }
+  it('is not there in a lesson, which has the window to itself', () => {
+    open('/course/sample-boolean-circuits/lesson/when-is-a-wire-on')
+    expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
+    expect(screen.queryByTestId('shell-bar')).toBeNull()
   })
 
-  it.each([[1440, 900], [1920, 1080], [1024, 700], [390, 844], [390, 660], [430, 932]])(
-    'puts the Library under the middle of a %i by %i screen, where the S was',
-    (width, height) => {
-      for (const courses of [0, 1, 3]) {
-        const { library } = placeHomeKeys(width, height, 2, courses)
-        expect(library.x).toBeLessThan(width / 2)
-        expect(library.x + library.w).toBeGreaterThan(width / 2)
-        expect(library.y).toBeLessThan(height / 2)
-        expect(library.y + library.h).toBeGreaterThan(height / 2)
-      }
-    },
-  )
-
-  it.each([[390, 844, 1], [1440, 900, 1], [2880, 1800, 2], [2560, 900, 1]])('fits a %i by %i screen without going past its shorter side', (width, height, fit) => {
-    expect(homeFit(width, height)).toBe(fit)
-  })
-
-  it('moves to the key the arrow points at', () => {
-    const boxes = [0, 100, 200].map(x => ({ x, y: 0, w: 80, h: 80 }))
-    expect(keyTowards(boxes, 0, 'right')).toBe(1)
-    expect(keyTowards(boxes, 2, 'left')).toBe(1)
-  })
-})
-
-describe('what has the window to itself', () => {
-  it('is a lesson, never the Library', () => {
-    expect(hasWindowToItself({ area: 'lesson', cleanPath: '/lesson/a/b' } as Parameters<typeof hasWindowToItself>[0])).toBe(true)
-    expect(hasWindowToItself({ area: 'main', cleanPath: '/library' } as Parameters<typeof hasWindowToItself>[0])).toBe(false)
+  it('signed out, Community is open to everyone with a way to sign in, and every other address is the sign-in screen', () => {
+    open('/community', false)
+    expect(screen.getByTestId('page-community')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('shell-sign-in'))
+    expect(screen.getByTestId('welcome')).toBeTruthy()
+    cleanup()
+    open('/library', false)
+    expect(screen.getByTestId('welcome')).toBeTruthy()
+    expect(screen.queryByTestId('shell-bar')).toBeNull()
   })
 })

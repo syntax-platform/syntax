@@ -1,3 +1,4 @@
+import { useEscape } from '../../core/escape'
 import {
   createContext,
   memo,
@@ -47,6 +48,7 @@ import {
   type ChartPeriod,
   type CourseCatalogHint,
 } from './activityModel'
+import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import './activity.css'
 
 interface SharedActivityContextValue {
@@ -291,20 +293,17 @@ function useAnchoredPopup(containerRef: MutableRefObject<HTMLDivElement | null>)
     setCoords({ x: Math.round(x), y: Math.round(y) })
   }, [popup, containerRef])
 
+  useEscape(popup !== null, hide)
+
   useEffect(() => {
     if (!popup) return
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') hide()
-    }
     const onPointerDown = (event: globalThis.PointerEvent) => {
       const target = event.target as Node | null
       if (containerRef.current?.contains(target)) return
       hide()
     }
-    document.addEventListener('keydown', onKeyDown)
     document.addEventListener('pointerdown', onPointerDown, true)
     return () => {
-      document.removeEventListener('keydown', onKeyDown)
       document.removeEventListener('pointerdown', onPointerDown, true)
     }
   }, [popup, hide, containerRef])
@@ -781,11 +780,7 @@ function useCountUp(target: number): number {
   useEffect(() => {
     const origin = shownRef.current
     if (origin === target) return
-    const reduce =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduce || typeof requestAnimationFrame !== 'function') {
+    if (prefersReducedMotion() || typeof requestAnimationFrame !== 'function') {
       shownRef.current = target
       setShown(target)
       return

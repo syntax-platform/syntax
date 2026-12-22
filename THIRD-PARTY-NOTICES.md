@@ -66,11 +66,11 @@ Nothing else was taken: none of Doop's server, database, design tools, names, pi
 
 ## osu! and osu!framework
 
-Sources: https://github.com/ppy/osu, commit `ffe52fc875102cbc92e6780de9e6081c26d204bc`, and https://github.com/ppy/osu-framework, commit `25ba9ae63adbaeca622dcb18f002337e08b088d8`. Licensed under the MIT Licence. osu!: Copyright (c) 2025 ppy Pty Ltd. osu!framework: Copyright (c) 2024 ppy Pty Ltd. The notices are in `src/site/library/player/LICENCE`.
+Sources: https://github.com/ppy/osu, commit `ffe52fc875102cbc92e6780de9e6081c26d204bc`, and https://github.com/ppy/osu-framework, commit `25ba9ae63adbaeca622dcb18f002337e08b088d8`. Licensed under the MIT Licence. osu!: Copyright (c) 2025 ppy Pty Ltd. osu!framework: Copyright (c) 2024 ppy Pty Ltd. The notices are in `src/site/library/medal/LICENCE`.
 
 The original files are not kept here: each converted file names the ones it came from, at the commits above.
 
-Two files in Syntax are still converted from them, both in `src/site/library/player/`, rewritten in TypeScript and CSS and naming their sources in their first lines. `physics.ts` is the easing that settles a movement the same way at any frame rate, from `osu.Framework/Utils/Interpolation.cs`. `MedalOverlay.tsx` (with `medalOverlay.css`) is the finished-course celebration, from `osu.Game/Overlays/MedalOverlay.cs`, `MedalAnimation.cs` and `MedalSplash/DrawableMedal.cs`; it shows Syntax's own card instead of a medal. Earlier versions of the Labs view "New Library" converted much more of song select; that code is gone (DECISIONS N178, N181).
+One file in Syntax is still converted from them, `src/site/library/medal/MedalOverlay.tsx` (with `medalOverlay.css`), rewritten in TypeScript and CSS and naming its sources in its first lines. It is the finished-course celebration, from `osu.Game/Overlays/MedalOverlay.cs`, `MedalAnimation.cs` and `MedalSplash/DrawableMedal.cs`; it shows Syntax's own card instead of a medal. Earlier versions of the Labs view "New Library" converted much more of song select; that code is gone (DECISIONS N178, N181).
 
 Nothing else was taken: no osu! textures, fonts, words, names or logos. The intro's two sounds come from osu-resources (CC BY-NC 4.0) and are listed in "osu!resources" below. Its Torus and Venera fonts need a commercial licence, so they are not used.
 

@@ -8,8 +8,7 @@ import {
   keepArrivalRoute,
   logKeptArrival,
   readFormAddress,
-  readReturnRoute,
-  routeOfHash,
+routeOfHash,
   type KeptArrival,
   type WelcomeForm,
 } from './returnPath'

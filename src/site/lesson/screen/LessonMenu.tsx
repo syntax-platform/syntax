@@ -1,13 +1,14 @@
 import { useId, useRef, useState } from 'react'
 import { Keyboard, MoreHorizontal, RotateCcw, Volume2, VolumeX } from 'lucide-react'
-import { ConfirmDialog, Dialog } from '../../ui/dialog'
+import { ConfirmDialog } from '../../ui/dialog'
 import { MenuItem, MenuPanel } from '../../ui/menu'
+import { Sheet } from '../../ui/sheet'
 
 const KEYS: readonly [string, string][] = [
   ['1 to 9', 'Pick an answer'],
   ['Arrow Keys', 'Move between the answers'],
   ['Enter', 'Check, or carry on'],
-  ['Escape', 'Close the menu or the hint'],
+  ['Escape', 'Close what is open, then leave the lesson'],
 ]
 
 export interface LessonMenuProps {
@@ -88,13 +89,13 @@ export function LessonMenu({ soundOn, onSoundChange, fresh, onStartOver }: Lesso
         onCancel={close}
         testId="lesson-restart"
       />
-      <Dialog open={open === 'keys'} title="Keyboard Shortcuts" onClose={close} testId="lesson-keys">
+      <Sheet open={open === 'keys'} title="Keyboard Shortcuts" onClose={close} testId="lesson-keys">
         <dl className="sx-lesson-keys">
           {KEYS.map(([name, does]) => (
             <div key={name}><dt>{name}</dt><dd>{does}</dd></div>
           ))}
         </dl>
-      </Dialog>
+      </Sheet>
     </div>
   )
 }

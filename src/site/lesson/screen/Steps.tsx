@@ -1,7 +1,7 @@
 // The top of a lesson: one piece for each page, and the two moments they move. When a page is won the
 // colour runs in, the sign lands and the piece hops once. On Continue the pieces slide to their new
 // places and the next one grows. Only transform and opacity move.
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { LessonReading, LessonStep } from '@syntax-platform/course'
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 
@@ -44,22 +44,36 @@ export function Steps({ reading }: { reading: LessonReading }) {
   const looks = steps.map(lookOf)
   const key = looks.join()
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const el = box.current
     if (!el) return
-    const measure = () => setWidth(el.clientWidth)
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const watch = new ResizeObserver(measure)
+    if (typeof ResizeObserver === 'undefined') {
+      setWidth(el.clientWidth)
+      return
+    }
+    const watch = new ResizeObserver(entries => {
+      const next = entries[0]?.contentRect.width ?? el.clientWidth
+      setWidth(old => (old === next ? old : next))
+    })
     watch.observe(el)
     return () => watch.disconnect()
   }, [])
 
   useLayoutEffect(() => {
-    const pieces = [...(box.current?.querySelectorAll<HTMLElement>('.sx-key-piece') ?? [])]
+    const el = box.current
+    if (!el) return
+    const record = () => {
+      const pieces = [...el.querySelectorAll<HTMLElement>('.sx-key-piece')]
+      // Offsets are the resting places, whatever is still moving.
+      return { pieces, now: pieces.map((piece, i): Place => ({ look: looks[i]!, left: piece.offsetLeft, width: piece.offsetWidth, height: piece.offsetHeight })) }
+    }
     const was = before.current
-    // Offsets are the resting places, whatever is still moving.
-    const now = pieces.map((piece, i): Place => ({ look: looks[i]!, left: piece.offsetLeft, width: piece.offsetWidth, height: piece.offsetHeight }))
+    // On first mount, wait for the browser's own layout pass instead of forcing one synchronously.
+    if (was.length === 0) {
+      const id = requestAnimationFrame(() => { before.current = record().now })
+      return () => cancelAnimationFrame(id)
+    }
+    const { pieces, now } = record()
     before.current = now
     const changed = was.length === now.length && now.some((place, i) => place.look !== was[i]!.look)
     if (!changed || prefersReducedMotion() || !pieces[0]?.animate) return

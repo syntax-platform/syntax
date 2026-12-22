@@ -1,4 +1,4 @@
-// `npm run dev` only: starts Syntax's course server beside Vite, with this checkout's own
+// `npm run dev`, and `vite preview` of a build made with VITE_SYNTAX_DEV_SERVER=1: starts Syntax's course server beside Vite, with this checkout's own
 // saved data, for Dev's own account. The server is the real one, unchanged: it checks the dev account's tokens the way
 // it checks Clerk's, with a key made fresh for each run, so there is no way past its sign-in check. The plugin only
 // exists while Vite serves (apply: 'serve'), so a build never holds any of it.
@@ -45,76 +45,80 @@ export function devCourseServer({ root }) {
   return {
     name: 'syntax-dev-course-server',
     apply: 'serve',
-    async config(config) {
+    async config(config, { isPreview }) {
       port = await freePort()
       // Read by the app through import.meta.env (core/server.ts and core/auth/devAccount.tsx).
       process.env.VITE_SYNTAX_DEV_SERVER = '1'
+      const proxy = {
+        '/api': { target: `http://127.0.0.1:${port}`, ws: true },
+        '/mcp': { target: `http://127.0.0.1:${port}` },
+        '/oauth': { target: `http://127.0.0.1:${port}` },
+        '/.well-known': { target: `http://127.0.0.1:${port}` },
+      }
+      if (isPreview) return { preview: { proxy } }
       return {
         server: {
           // --port wins. Otherwise each worktree has a port of its own, so several can run at once.
           port: config.server?.port ?? (await findDevPort(resolveGitWorktreePath(root))),
-          proxy: {
-            ...config.server?.proxy,
-            '/api': { target: `http://127.0.0.1:${port}`, ws: true },
-            '/mcp': { target: `http://127.0.0.1:${port}` },
-            '/oauth': { target: `http://127.0.0.1:${port}` },
-            '/.well-known': { target: `http://127.0.0.1:${port}` },
-          },
+          proxy: { ...config.server?.proxy, ...proxy },
         },
       }
     },
-    configureServer(vite) {
-      vite.middlewares.use(DEV_TOKEN_PATH, (req, res) => {
-        const user = new URL(req.url ?? '/', 'http://dev').searchParams.get('account') ?? ''
-        if (!DEV_USER.test(user)) {
-          res.statusCode = 400
-          return res.end("Only Dev's own account gets a token here.")
+    configureServer: beside,
+    configurePreviewServer: beside,
+  }
+
+  function beside(vite) {
+    vite.middlewares.use(DEV_TOKEN_PATH, (req, res) => {
+      const user = new URL(req.url ?? '/', 'http://dev').searchParams.get('account') ?? ''
+      if (!DEV_USER.test(user)) {
+        res.statusCode = 400
+        return res.end("Only Dev's own account gets a token here.")
+      }
+      res.setHeader('content-type', 'text/plain')
+      res.setHeader('cache-control', 'no-store')
+      res.end(mint(privateKey, origin, user))
+    })
+    vite.httpServer?.once('listening', async () => {
+      const address = vite.httpServer.address()
+      const listenPort = typeof address === 'object' && address ? address.port : vite.config.server.port
+      const host = typeof address === 'object' && address && address.address && address.address !== '::' && address.address !== '0.0.0.0'
+        ? address.address
+        : 'localhost'
+      origin = `http://${host}:${listenPort}`
+      const origins = host === 'localhost' ? origin : `${origin},http://localhost:${listenPort}`
+      if (!existsSync(path.join(serverDir, 'node_modules'))) {
+        vite.config.logger.info('Installing the course server for the first time (npm ci --prefix server)...')
+        const installed = spawnSync('npm', ['ci', '--prefix', serverDir, '--no-audit', '--no-fund'], { stdio: 'inherit' })
+        if (installed.status !== 0) {
+          vite.config.logger.error('The course server could not be installed, so making and saving courses will not work. Run: npm ci --prefix server')
+          return
         }
-        res.setHeader('content-type', 'text/plain')
-        res.setHeader('cache-control', 'no-store')
-        res.end(mint(privateKey, origin, user))
+      }
+      const stateDir = devHomeDir(root)
+      const busy = await lockDevHome(stateDir, `process ${process.pid}, ${origin}`)
+      if (busy) vite.config.logger.warn(`  Another Dev of this checkout has its saved data (${busy}). This one starts empty and keeps nothing.`)
+      child = spawn(process.execPath, [path.join(serverDir, 'src/main.ts')], {
+        cwd: serverDir,
+        stdio: ['ignore', 'ignore', 'inherit'],
+        env: {
+          ...process.env,
+          PORT: String(port),
+          HOST: '127.0.0.1',
+          DATABASE_URL: busy ? 'memory://' : path.join(stateDir, 'server'),
+          CLERK_JWT_KEY: publicKey.export({ type: 'spki', format: 'pem' }),
+          CLERK_SECRET_KEY: '',
+          SYNTAX_ORIGINS: origins,
+          SYNTAX_SITE_URL: origin,
+          SYNTAX_SERVER_URL: origin,
+        },
       })
-      vite.httpServer?.once('listening', async () => {
-        const address = vite.httpServer.address()
-        const listenPort = typeof address === 'object' && address ? address.port : vite.config.server.port
-        const host = typeof address === 'object' && address && address.address && address.address !== '::' && address.address !== '0.0.0.0'
-          ? address.address
-          : 'localhost'
-        origin = `http://${host}:${listenPort}`
-        const origins = host === 'localhost' ? origin : `${origin},http://localhost:${listenPort}`
-        if (!existsSync(path.join(serverDir, 'node_modules'))) {
-          vite.config.logger.info('Installing the course server for the first time (npm ci --prefix server)...')
-          const installed = spawnSync('npm', ['ci', '--prefix', serverDir, '--no-audit', '--no-fund'], { stdio: 'inherit' })
-          if (installed.status !== 0) {
-            vite.config.logger.error('The course server could not be installed, so making and saving courses will not work. Run: npm ci --prefix server')
-            return
-          }
-        }
-        const stateDir = devHomeDir(root)
-        const busy = await lockDevHome(stateDir, `process ${process.pid}, ${origin}`)
-        if (busy) vite.config.logger.warn(`  Another Dev of this checkout has its saved data (${busy}). This one starts empty and keeps nothing.`)
-        child = spawn(process.execPath, [path.join(serverDir, 'src/main.ts')], {
-          cwd: serverDir,
-          stdio: ['ignore', 'ignore', 'inherit'],
-          env: {
-            ...process.env,
-            PORT: String(port),
-            HOST: '127.0.0.1',
-            DATABASE_URL: busy ? 'memory://' : path.join(stateDir, 'server'),
-            CLERK_JWT_KEY: publicKey.export({ type: 'spki', format: 'pem' }),
-            CLERK_SECRET_KEY: '',
-            SYNTAX_ORIGINS: origins,
-            SYNTAX_SITE_URL: origin,
-            SYNTAX_SERVER_URL: origin,
-          },
-        })
-        child.once('exit', code => {
-          if (code) vite.config.logger.error(`The course server stopped (exit ${code}). Making and saving courses will not work until Dev starts again. If it stops every time, its saved data may be from another version: delete ${stateDir}.`)
-        })
-        vite.config.logger.info(`  Dev has its own account and saved data here: ${busy ? 'in memory' : stateDir}`)
+      child.once('exit', code => {
+        if (code) vite.config.logger.error(`The course server stopped (exit ${code}). Making and saving courses will not work until Dev starts again. If it stops every time, its saved data may be from another version: delete ${stateDir}.`)
       })
-      vite.httpServer?.once('close', () => child?.kill())
-      process.once('exit', () => child?.kill())
-    },
+      vite.config.logger.info(`  Dev has its own account and saved data here: ${busy ? 'in memory' : stateDir}`)
+    })
+    vite.httpServer?.once('close', () => child?.kill())
+    process.once('exit', () => child?.kill())
   }
 }

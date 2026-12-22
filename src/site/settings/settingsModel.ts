@@ -1,6 +1,5 @@
 import type { SemaExpressionName, SemaShapeName, SemaTailName } from '../sema/bloub'
 import type { ColorModePreference } from '../core/theme/colorMode'
-import { DEFAULT_COURSE_LAYOUT, readCourseLayout, type CourseLayout } from '../course/courseLayout'
 
 export type LogoClickTarget = 'home' | 'library'
 
@@ -11,8 +10,6 @@ export interface SitePrefs {
   semaShape: SemaShapeName
   semaTail: SemaTailName
   semaExpression: SemaExpressionName
-  /** How a course page lays out its lessons (DECISIONS N71). */
-  courseLayout: CourseLayout
 }
 
 export const PREFS_STORAGE_KEY = 'syntax.site.prefs.v1'
@@ -34,7 +31,6 @@ export const DEFAULT_SITE_PREFS: SitePrefs = {
   semaShape: DEFAULT_SEMA_SHAPE,
   semaTail: DEFAULT_SEMA_TAIL,
   semaExpression: DEFAULT_SEMA_EXPRESSION,
-  courseLayout: DEFAULT_COURSE_LAYOUT,
 }
 
 /** A Sema look saved as a name. Which names Sema knows is checked where Sema is drawn (semaDrawn.tsx). */
@@ -62,15 +58,12 @@ function normalizePrefs(raw: unknown): SitePrefs {
       ? (rec.semaExpression as SemaExpressionName)
       : DEFAULT_SEMA_EXPRESSION
 
-  const courseLayout = readCourseLayout(rec.courseLayout)
-
   return {
     logoClickTarget,
     showSema,
     semaShape,
     semaTail,
     semaExpression,
-    courseLayout,
   }
 }
 
@@ -122,21 +115,7 @@ export function isAtDefaultSettings(input: {
     input.prefs.showSema === DEFAULT_SHOW_SEMA &&
     input.prefs.semaShape === DEFAULT_SEMA_SHAPE &&
     input.prefs.semaTail === DEFAULT_SEMA_TAIL &&
-    input.prefs.semaExpression === DEFAULT_SEMA_EXPRESSION &&
-    input.prefs.courseLayout === DEFAULT_COURSE_LAYOUT
+    input.prefs.semaExpression === DEFAULT_SEMA_EXPRESSION
   )
 }
 
-export function formatCountWithUnit(
-  shown: number,
-  total: number,
-  isNarrowed: boolean,
-  singular: string,
-  plural: string,
-): string {
-  const unit = total === 1 ? singular : plural
-  if (isNarrowed) {
-    return `${shown} of ${total} ${unit}`
-  }
-  return `${total} ${unit}`
-}

@@ -102,7 +102,12 @@ export function FilterMenu({
     setOpen(false)
     setInitialFocusEdge('first')
     if (returnFocus) {
-      requestAnimationFrame(() => triggerRef.current?.focus())
+      requestAnimationFrame(() => {
+        const at = document.activeElement
+        if (!at || at === document.body || at === triggerRef.current || Boolean(at.closest?.('[role="menu"]'))) {
+          triggerRef.current?.focus()
+        }
+      })
     }
   }, [])
 
@@ -119,10 +124,6 @@ export function FilterMenu({
       event.preventDefault()
       setInitialFocusEdge('last')
       setOpen(true)
-    } else if (event.key === 'Escape' && open) {
-      event.preventDefault()
-      event.stopPropagation()
-      closeMenu(true)
     }
   }
 

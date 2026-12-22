@@ -1,0 +1,378 @@
+/*
+ * Create before anything is made: one tight column, everything on the same two edges. The numbers are those of a column
+ * 24.5rem wide, and --grow makes all of it larger at once, so nothing is laid out again for a bigger window.
+ */
+.sx-create:has(.sx-make) {
+  --grow: 1;
+  width: 100%;
+  /* The first page stands a little above the middle; every other step starts at the same height. */
+  padding-top: max(var(--sx-space-2), min(24px, calc((100dvh - 128px - 470px * var(--grow)) * 0.24)));
+  padding-bottom: 0;
+}
+
+.sx-make {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 24.5rem;
+  margin-inline: auto;
+  zoom: var(--grow);
+}
+
+/* Both steps share one grid cell while sliding so there is never a blank frame between them. */
+.sx-make-stage {
+  display: grid;
+  overflow-x: clip;
+}
+
+.sx-make-layer {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+@media (max-width: 639px) {
+  .sx-create:has(.sx-make) {
+    padding: 0;
+  }
+
+  .sx-make {
+    width: 100%;
+    gap: 14px;
+  }
+}
+
+@media (min-width: 640px) and (min-height: 660px) {
+  .sx-create:has(.sx-make) {
+    --grow: 1.02;
+  }
+}
+
+@media (min-width: 800px) and (min-height: 760px) {
+  .sx-create:has(.sx-make) {
+    --grow: 1.14;
+  }
+}
+
+@media (min-width: 1200px) and (min-height: 860px) {
+  .sx-create:has(.sx-make) {
+    --grow: 1.4;
+  }
+}
+
+@media (min-width: 1700px) and (min-height: 1000px) {
+  .sx-create:has(.sx-make) {
+    --grow: 1.45;
+  }
+
+  /* The words are larger here by themselves (tokens.css), so the column keeps their lines as they were. */
+  .sx-make {
+    width: 430px;
+  }
+}
+
+.sx-make-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  /* As high with the button at its end as without it, so the steps start level. */
+  min-height: 44px;
+  margin-bottom: -4px;
+}
+
+.sx-make-head .sx-create-more-btn {
+  margin-right: 0;
+}
+
+/* Tighter vertical rhythm inside the centered column so every AI step fits cleanly without scrolling. */
+.sx-make .sx-connect {
+  gap: 10px;
+}
+
+.sx-make .sx-connect-ais {
+  gap: 9px;
+}
+
+.sx-make .sx-connect-route-head {
+  margin-bottom: -2px;
+}
+
+.sx-make .sx-connect-step {
+  padding: 10px 0;
+}
+
+.sx-make .sx-connect-rules {
+  margin-top: 0;
+  padding: 9px 12px;
+}
+
+.sx-make .sx-connect-manual {
+  margin-top: 6px;
+}
+
+.sx-make-title {
+  margin: 0;
+  font-size: var(--sx-text-title);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: var(--sx-leading-snug);
+}
+
+.sx-make-line {
+  margin: 0;
+  text-align: center;
+  font-size: var(--sx-text-title);
+  font-weight: 600;
+  line-height: var(--sx-leading-snug);
+  text-wrap: balance;
+}
+
+/* The same column while nobody knows yet what to show in it. */
+.sx-make-finding > i {
+  border-radius: 20px;
+  background: var(--sx-tint-1);
+}
+
+.sx-make-finding > i:nth-child(1) {
+  width: 210px;
+  height: 28px;
+  margin-block: 8px;
+}
+
+.sx-make-finding > i:nth-child(2) {
+  height: 264px;
+}
+
+.sx-make-finding > i:nth-child(3) {
+  align-self: center;
+  width: 250px;
+  height: 52px;
+}
+
+.sx-make-finding > i:nth-child(4) {
+  height: 48px;
+}
+
+/* The picture: a lesson written, checked and published, with the three words in a row below it. */
+.sx-make-picture {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 28px 16px 18px;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--sx-accent) 14%, transparent), transparent 60%),
+    color-mix(in srgb, var(--sx-accent) 6%, var(--sx-bg));
+}
+
+.sx-make-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 210px;
+  padding: 14px 16px 16px;
+  border: 2px solid var(--sx-tile-line);
+  border-radius: 16px;
+  background: var(--sx-tile-face);
+  box-shadow: 0 5px 0 var(--sx-tile-side);
+  /* The card goes down with Publish, in the same moment, and stays down with it (owner, 2026-12-21). */
+  animation: sx-make-card-press 0.22s cubic-bezier(0.3, 0, 0.2, 1) 2.85s both;
+}
+
+.sx-make-sheet-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sx-make-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--sx-accent);
+}
+
+.sx-make-title-bar {
+  height: 10px;
+  width: 96px;
+  border-radius: 5px;
+  background: var(--sx-ink);
+  opacity: 0.85;
+}
+
+.sx-make-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sx-make-row-track {
+  position: relative;
+  flex: 1;
+  height: 8px;
+}
+
+.sx-make-row-line {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--sx-ink) 28%, transparent);
+  transform-origin: left center;
+  animation: sx-make-write 0.48s cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation-delay: calc(0.3s + var(--i) * 0.48s);
+}
+
+/* As wide as the line, and slid in with the line's own timing, so the blue mark on its right edge is always exactly at the line's end. */
+.sx-make-tip {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation:
+    sx-make-tip 0.48s cubic-bezier(0.4, 0, 0.2, 1) both,
+    sx-make-tip-show 0.6s linear;
+  animation-delay: calc(0.3s + var(--i) * 0.48s);
+}
+
+.sx-make-tip::after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  top: -3px;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--sx-accent);
+}
+
+.sx-make-row-check {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--sx-success, #1f9d55);
+  color: #fff;
+  transform: scale(0);
+  animation: sx-make-check 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  animation-delay: calc(1.7s + var(--i) * 0.35s);
+}
+
+/*
+ * A raised key: the darker side shows under the face until the press, when the face goes down onto it and stays.
+ * The press is the picture's last move. Nothing around the key moves after it: the card once lifted here, and that
+ * carried the pressed key back up past where it started, so it looked as if it popped out (owner, 2026-12-20).
+ */
+.sx-make-publish {
+  align-self: flex-end;
+  margin-top: 3px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--sx-accent) 62%, #000);
+}
+
+.sx-make-publish-face {
+  display: block;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: var(--sx-accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  animation: sx-make-press 0.22s cubic-bezier(0.3, 0, 0.2, 1) 2.85s both;
+}
+
+.sx-make-beats {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--sx-ink-muted);
+}
+
+.sx-make-beats li {
+  opacity: 0.4;
+  animation: sx-make-beat 0.35s ease-out 0.3s both;
+}
+
+.sx-make-beats li:nth-child(2) { animation-delay: 1.7s; }
+.sx-make-beats li:nth-child(3) { animation-delay: 2.85s; }
+
+@keyframes sx-make-write {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes sx-make-check {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+
+@keyframes sx-make-press {
+  from { transform: translateY(-4px); }
+  to { transform: translateY(0); }
+}
+
+@keyframes sx-make-card-press {
+  from { transform: translateY(0); }
+  to { transform: translateY(3px); }
+}
+
+@keyframes sx-make-tip {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes sx-make-tip-show {
+  0%, 80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes sx-make-beat {
+  from { opacity: 0.4; }
+  to { opacity: 1; color: var(--sx-ink); }
+}
+
+/* Returning from step 2 shows the finished card immediately instead of replaying its intro. */
+.sx-make-picture[data-settled] :is(.sx-make-sheet, .sx-make-row-line, .sx-make-row-check, .sx-make-publish-face, .sx-make-beats li) {
+  animation-duration: 0.001ms;
+  animation-delay: 0ms;
+}
+
+.sx-make-picture[data-settled] .sx-make-tip {
+  display: none;
+}
+
+/* Smooth arrival for the AI logo badge beside Back/All AIs. */
+.sx-connect-route-name {
+  animation: sx-connect-badge-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sx-connect-badge-in {
+  from {
+    opacity: 0;
+    transform: translate3d(8px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* With reduced motion the lines, checks and words still appear in turn, but nothing travels. */
+@media (prefers-reduced-motion: reduce) {
+  .sx-make-tip {
+    display: none;
+  }
+
+  .sx-make-sheet,
+  .sx-make-publish-face,
+  .sx-connect-route-name {
+    animation-duration: 0.01s;
+    animation: none;
+  }
+}

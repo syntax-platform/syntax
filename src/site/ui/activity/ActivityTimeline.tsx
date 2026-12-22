@@ -1,3 +1,4 @@
+import { useEscape } from '../../core/escape'
 import {
   memo,
   useCallback,
@@ -615,13 +616,11 @@ export function ActivityTimeline({
     setPopupCoords({ x, y })
   }, [popupTarget])
 
-  // Track keyboard vs pointer modality + global Escape and outside-click dismissal
+  useEscape(popupTarget !== null, hidePopup)
+  // Track keyboard vs pointer modality and outside-click dismissal
   useEffect(() => {
-    const onDocKeyDown = (event: globalThis.KeyboardEvent) => {
+    const onDocKeyDown = () => {
       lastInputWasKeyboardRef.current = true
-      if (event.key === 'Escape') {
-        hidePopup()
-      }
     }
     const onDocPointerDown = (event: globalThis.PointerEvent) => {
       lastInputWasKeyboardRef.current = false

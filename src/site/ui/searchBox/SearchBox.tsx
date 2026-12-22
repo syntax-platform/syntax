@@ -26,9 +26,6 @@ export function SearchBox({ value, onChange, label, testId, className }: SearchB
         aria-label={label}
         data-testid={testId}
         onChange={event => onChange(event.target.value)}
-        onKeyDown={event => {
-          if (event.key === 'Escape') onChange('')
-        }}
       />
       {value && (
         <button

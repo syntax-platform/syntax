@@ -2,14 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { newCourse } from '@syntax-platform/course'
-import { getSiteCourses, installSiteExtension, isOfficial, rememberMaker, resetSiteExtensionsForTest, siteCourseFromDoc, validateExtensionPayload } from '.'
+import { getSiteCourses, installSiteExtension, isOfficial, rememberMaker, resetSiteExtensionsForTest, siteCourseFromDoc } from '.'
+import { validateExtensionPayload } from './extensionFile'
 import { installOfficialCourseById } from './installCourse'
 import { realCourses } from './realCourses'
 import { originOf } from '../library/lessonOrigin'
 import { CommunityHostProvider, type CommunityHost } from '../community/communityHost'
 import { CourseRows } from '../community/CommunityCards'
 import { readMakers } from '../community/community'
-import { SETTINGS_COMMUNITY } from '../community/communityPath'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 
 beforeEach(() => {
@@ -39,7 +39,7 @@ describe('The official check', () => {
   it('is drawn on a tile by the account that made the course, not by the name on it', () => {
     const shown = (site: ReturnType<typeof siteCourseFromDoc>) => {
       const item = { site, course: siteCourseToLibraryCourse(site) }
-      const host = { inLibrary: new Set(), paths: SETTINGS_COMMUNITY, go: vi.fn() } as unknown as CommunityHost
+      const host = { inLibrary: new Set(), go: vi.fn() } as unknown as CommunityHost
       const { container } = render(<CommunityHostProvider value={host}><CourseRows courses={[item]} /></CommunityHostProvider>)
       const check = container.querySelector('.sx-official-check') !== null
       cleanup()

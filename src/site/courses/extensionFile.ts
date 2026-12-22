@@ -1,5 +1,5 @@
-import { checkCourse, upgradeCourse, type CourseDoc } from '@syntax-platform/course'
-import { siteCourseKinds } from '../course/kinds'
+import type { CourseDoc } from '@syntax-platform/course'
+import { checkSiteCourse } from './checkSiteCourse'
 import { sanitizeId } from './deviceStore'
 import { makerName } from './maker'
 import type { SiteCourseCover, SiteCourseLesson, SiteExtensionKind } from './types'
@@ -41,7 +41,7 @@ export function validateExtensionPayload(raw: unknown): ParseExtensionResult {
       draft: { id, kind: 'tool', name, subject: text(obj.subject), author: makerName(null, text(obj.author)), quietLine: text(obj.description) ?? 'Tool for Syntax.' },
     }
   }
-  const checked = checkCourse(upgradeCourse(obj).input, siteCourseKinds)
+  const checked = checkSiteCourse(obj)
   if (!checked.ok) {
     return { ok: false, errors: checked.problems.slice(0, 8).map(problem => `${problem.at}: ${problem.message}`) }
   }

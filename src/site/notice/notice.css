@@ -4,7 +4,7 @@
    ========================================================================== */
 
 [data-sonner-toaster].sx-toaster {
-  z-index: calc(var(--sx-z-popover) + 10);
+  z-index: var(--sx-z-notice);
   font-family: inherit;
   --border-radius: var(--sx-radius-md);
 }

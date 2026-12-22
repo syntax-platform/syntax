@@ -10,7 +10,7 @@ const PageArt = lazy(() => import('./PageArt').then(art => ({ default: art.PageA
 const HeadIcon = lazy(() => import('./PageArt').then(art => ({ default: art.HeadIcon })))
 
 /*
- * The one shape every screen of the website has (plan/blueprints/page-layout.md): a title, a wide main
+ * The one shape every screen of the website has: a title, a wide main
  * column, and beside it one quiet side column that helps you find things. Each screen fills the shape in;
  * none of them sets its own widths.
  */

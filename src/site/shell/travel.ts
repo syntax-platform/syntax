@@ -1,95 +1,207 @@
-import { useCallback, useRef } from 'react'
 import { flushSync } from 'react-dom'
+import { prefersReducedMotion } from '../core/theme/reducedMotion'
+import { startSynced } from '../ui/motion/clock'
+import { keepUnder, letGo, type Mover } from './place'
+import { PLACES } from './placeList'
 
 /**
- * Going from one place to another in the full-screen Syntax. Home's land sinks out of the picture and the next place comes
- * up to meet you, and going Home it is the other way round; every other place is pushed along by the next one. The S is one
- * thing the whole time: it flies from Home's key to the bar and back. Only transform and opacity move, in shell.css, and
- * worlds.css for the Library. Lessons have their own door.
+ * Going from one place to another. Home looks out over the land and stays there, whole; every other page is one solid
+ * sheet that rises over it and sinks back down. Between two top-level pages the solid ground stays and the incoming page
+ * glides in from its side on one shared clock (`html[data-travel]`). Sub-steps inside Create, Community, Profile, and
+ * Settings own their own transitions, so this never collides with them. Lessons use their own door (lessonDoor.ts).
  */
-type Place = 'home' | 'library' | 'community' | 'settings' | 'profile' | 'create' | 'course' | 'alone' | 'page'
+export type Way = 'home' | 'into' | 'across'
 
-export function placeOf(path: string): Place {
-  const clean = path.split(/[?#]/)[0]!.replace(/(.)\/$/, '$1')
-  if (clean === '/') return 'home'
-  if (clean === '/library') return 'library'
-  if (/^(\/settings)?\/community(\/|$)/.test(clean)) return 'community'
-  if (/^\/(settings|add)(\/|$)/.test(clean)) return 'settings'
-  if (/^\/profile(\/|$)/.test(clean)) return 'profile'
-  if (/^\/create\/edit\/|^\/connect$|^\/welcome$|\/lesson\//.test(clean)) return 'alone'
-  if (/^\/create(\/|$)/.test(clean)) return 'create'
-  if (/^\/course\//.test(clean)) return 'course'
-  return 'page'
+const pathOf = (address: string) => address.split(/[?#]/)[0]!.replace(/(.)\/$/, '$1') || '/'
+const standsAlone = (path: string) => /^\/create\/edit\/|^\/connect$|^\/welcome$|\/lesson\//.test(path)
+
+const CREATE_STEPS = /^\/create(\/(courses|ai|connect(\/[a-z-]+)?))?$/
+const SETTINGS_SECTIONS = /^\/settings(\/(general|labs|about))?$/
+const SETTINGS_COURSES = /^\/(settings\/(courses|extensions)|add)$/
+
+/** Two addresses that live inside the same page surface, whose own transition handles the swap. */
+function sameSurface(here: string, there: string): boolean {
+  if (here === there) return true
+  if (CREATE_STEPS.test(here) && CREATE_STEPS.test(there)) return true
+  if (/^\/community(\/|$)/.test(here) && /^\/community(\/|$)/.test(there)) return true
+  if (/^\/profile(\/|$)/.test(here) && /^\/profile(\/|$)/.test(there)) return true
+  if (SETTINGS_SECTIONS.test(here) && SETTINGS_SECTIONS.test(there)) return true
+  if (SETTINGS_COURSES.test(here) && SETTINGS_COURSES.test(there)) return true
+  return false
 }
 
-/** How far in a place is. A place further in comes from the right, and going back it leaves the same way. */
-const DEPTH: Record<Place, number> = { home: 0, library: 1, community: 2, create: 2, profile: 3, settings: 3, page: 3, course: 4, alone: 5 }
-
-export type Way = 'home' | 'into' | 'ahead' | 'back'
-
-/** Which way a move goes, or null when the page simply changes. */
+/** Which way a move goes, or null when nothing at the shell level moves. */
 export function wayBetween(from: string, to: string): Way | null {
-  const [here, there] = [placeOf(from), placeOf(to)]
-  if (here === there || here === 'alone' || there === 'alone') return null
-  if (there === 'home') return 'home'
-  if (here === 'home') return 'into'
-  return DEPTH[there] < DEPTH[here] ? 'back' : 'ahead'
+  const [here, there] = [pathOf(from), pathOf(to)]
+  if (standsAlone(here) || standsAlone(there) || sameSurface(here, there)) return null
+  if (there === '/') return 'home'
+  return here === '/' ? 'into' : 'across'
 }
 
-const FLIGHT_MS = 560
-/** The land of the place you leave, and of the one you come to, are both still by now. */
-const SETTLED_MS = 820
-const S = '.sx-shell-home:not([data-state="closed"]) .sx-home-logo .sx-logo, .sx-shell-mark .sx-logo'
+/** The side a page comes in from: its own side of the row, or right for deeper pages and left going back. */
+export function sideOf(from: string, to: string, back: boolean): 1 | -1 {
+  const placeOf = (address: string) => PLACES.findIndex(place => place.within.test(pathOf(address)))
+  const [here, there] = [placeOf(from), placeOf(to)]
+  if (here >= 0 && there >= 0 && here !== there) return there > here ? 1 : -1
+  return back ? -1 : 1
+}
 
-const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms))
-/** iPhone and iPad browsers draw two held pictures of a page out of place, so there the next page alone is moved. */
-const holdsPictures = () => typeof document.startViewTransition === 'function' && !window.CSS?.supports?.('-webkit-touch-callout', 'none')
+/** The land behind the sheet goes with it, on the same clock (world.css). */
+const TRAVEL_MS = 300
+export const TRAVEL_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
+const OWN = { duration: TRAVEL_MS, easing: TRAVEL_EASE, fill: 'both' } as const
+const ACROSS = { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' } as const
+const SIDE_DESK = 26
+const SIDE_PHONE = 18
 
-/** The S of the place you come to starts where the other one was, so there is only ever one. */
-function flyTheS(logo: Element, from: DOMRect) {
-  const to = logo.getBoundingClientRect()
-  if (!from.width || !to.width) return
-  logo.animate(
-    [{ transformOrigin: '0 0', transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})` }, { transformOrigin: '0 0', transform: 'none' }],
-    { duration: FLIGHT_MS, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
-  )
+const at = (selector: string) => document.querySelector<HTMLElement>(selector)
+
+/** The halves of a closed S, or of the S in the bar: the same S at two sizes. */
+const halves = () => [...document.querySelectorAll<HTMLElement>('.sx-dock[data-at="closed"] .sx-home-mark [data-half], .sx-shell-mark [data-half]')]
+
+/** The transform that stands a piece where another was, and its own. */
+function from(piece: HTMLElement, was: DOMRect): Keyframe[] {
+  const now = piece.getBoundingClientRect()
+  if (!now.width || !now.height) return []
+  return [
+    { transform: `translate(${was.left - now.left}px, ${was.top - now.top}px) scale(${was.width / now.width}, ${was.height / now.height})`, transformOrigin: '0 0' },
+    { transform: 'translate(0px, 0px) scale(1, 1)', transformOrigin: '0 0' },
+  ]
 }
 
 let travels = 0
+let activeKind: Way | null = null
+let running: Animation[] = []
+let cancelStart: (() => void) | null = null
+let activePage: HTMLElement | null = null
 
-/** Navigation that moves between places. Off, with less motion, or in a browser without it, this is `navigate`. */
-export function useTravel(on: boolean, navigate: (path: string) => void) {
-  const latest = useRef({ on, navigate })
-  latest.current = { on, navigate }
-  return useCallback((to: string) => {
-    const { on, navigate } = latest.current
-    const from = window.location.pathname
-    const way = on ? wayBetween(from, to) : null
-    const root = document.documentElement
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    if (!way || still || document.hidden || typeof root.animate !== 'function') return navigate(to)
+/** Stops any in-flight shell transition and clears clipPath; optionally preserves data-travel for seamless handoffs. */
+export function stopTravel(releaseUnder = true, clearAttr = true): void {
+  travels += 1
+  if (cancelStart) {
+    const stop = cancelStart
+    cancelStart = null
+    stop()
+  } else {
+    for (const animation of running) animation.cancel()
+  }
+  running = []
+  activeKind = null
+  if (activePage) {
+    activePage.style.clipPath = ''
+    activePage = null
+  }
+  if (releaseUnder) letGo()
+  if (clearAttr && typeof document !== 'undefined') delete document.documentElement.dataset.travel
+}
 
-    const id = ++travels
-    const arrive = () => {
-      if (id !== travels) return
-      // The page is here already: its own way of coming in must not play now that the move is over.
-      for (const page of document.querySelectorAll('.sx-shell-home, .sx-page-enter')) {
-        for (const motion of page.getAnimations()) motion.finish()
-      }
+/**
+ * Says that something is moving, so background work and pixel loops pause meanwhile (whenCalm.ts, pixelClock.ts).
+ * Never lets a secondary turn (Search or Home fold) overwrite an active page travel.
+ */
+export function moving(way: string, ms: number): void {
+  if (way === 'turn' && activeKind !== null) return
+  const id = ++travels
+  document.documentElement.dataset.travel = way
+  window.setTimeout(() => {
+    if (id === travels && activeKind === null) delete document.documentElement.dataset.travel
+  }, ms)
+}
+
+/** How far down the sheet currently sits when interrupting a sheet transition, else `otherwise`. */
+const depthOf = (page: HTMLElement, otherwise: number) =>
+  activeKind === 'home' || activeKind === 'into' ? new DOMMatrixReadOnly(getComputedStyle(page).transform).f : otherwise
+
+/**
+ * Moves between places. Everything is read once, the next place is put on the page, and animations start paused at
+ * frame 0 then play together on the next compositor-ready frame so even a throttled CPU plays the full curve smoothly.
+ */
+export const travel = (path: string): Mover => (to, show, back) => {
+  const root = document.documentElement
+  const way = wayBetween(path, to)
+  const page = at('#site-main-content')
+  if (!way || !page || prefersReducedMotion() || document.hidden || typeof page.animate !== 'function') {
+    if (activeKind !== null || running.length > 0) stopTravel(true)
+    return show()
+  }
+
+  if (way === 'across') {
+    stopTravel(true, false)
+    // Set before flushSync so layout effects triggered by show() (e.g. Search closing) cannot overwrite data-travel.
+    activeKind = 'across'
+    flushSync(() => {
+      show()
+      root.dataset.travel = 'across'
+    })
+    const motion = at('.sx-page-motion')
+    if (!motion) {
+      activeKind = null
       delete root.dataset.travel
-      delete root.dataset.travelFrom
-    }
-
-    root.dataset.travel = way
-    root.dataset.travelFrom = placeOf(from)
-    if ((way === 'ahead' || way === 'back') && holdsPictures()) {
-      document.startViewTransition(() => flushSync(() => navigate(to))).finished.catch(() => undefined).finally(arrive)
       return
     }
-    const start = document.querySelector(S)?.getBoundingClientRect()
-    flushSync(() => navigate(to))
-    const logo = document.querySelector(S)
-    if (way !== 'ahead' && way !== 'back' && start && logo) flyTheS(logo, start)
-    void wait(SETTLED_MS).then(arrive)
-  }, [])
+    const shift = sideOf(path, to, back) * (window.innerWidth < 640 ? SIDE_PHONE : SIDE_DESK)
+    const mine = [
+      motion.animate(
+        [
+          { transform: `translate3d(${shift}px, 0, 0)`, opacity: 0.2 },
+          { transform: 'translate3d(0, 0, 0)', opacity: 1 },
+        ],
+        ACROSS,
+      ),
+    ]
+    const id = ++travels
+    activeKind = 'across'
+    running = mine
+    cancelStart = startSynced(mine, () => running === mine && id === travels)
+    void Promise.allSettled(mine.map(animation => animation.finished)).then(() => {
+      if (running !== mine || id !== travels) return
+      stopTravel(false)
+    })
+    return
+  }
+
+  const into = way === 'into'
+  const under = at('.sx-shell-bar')?.offsetHeight ?? 0
+  const low = window.innerHeight - under
+  const depth = depthOf(page, into ? low : 0)
+  const flown = halves().map(half => half.getBoundingClientRect())
+
+  stopTravel(false, false)
+  // Set before flushSync so layout effects triggered by show() (Search closing, Home folding) never clobber data-travel.
+  activeKind = way
+  if (!into) keepUnder()
+  flushSync(() => {
+    show()
+    // After `show`: it reads scroll depth, which would force an extra layout pass once this attribute is set.
+    root.dataset.travel = way
+  })
+
+  // Old transforms were cancelled by stopTravel(false), so rect.top is the natural scrolled position.
+  const hidden = Math.max(0, under - page.getBoundingClientRect().top)
+  // Only to or from a closed Home does the S itself fly.
+  const pieces = at('.sx-home-stage[data-apart]') ? [] : halves()
+  const flights = pieces.length === flown.length ? pieces.map((piece, i) => (flown[i]!.width ? from(piece, flown[i]!) : [])) : []
+
+  activePage = page
+  page.style.clipPath = hidden ? `inset(${hidden}px 0 -100vh)` : ''
+  const mine = [
+    page.animate([{ transform: `translateY(${depth}px)` }, { transform: `translateY(${into ? 0 : low}px)` }], OWN),
+    ...flights.flatMap((frames, i) => (frames.length ? [pieces[i]!.animate(frames, OWN)] : [])),
+  ]
+
+  const id = ++travels
+  activeKind = way
+  running = mine
+  cancelStart = startSynced(mine, () => running === mine && id === travels)
+  void Promise.allSettled(mine.map(animation => animation.finished)).then(() => {
+    if (running !== mine || id !== travels) return
+    running = []
+    activeKind = null
+    cancelStart = null
+    page.style.clipPath = ''
+    activePage = null
+    flushSync(letGo)
+    if (id === travels) delete root.dataset.travel
+    for (const animation of mine) animation.cancel()
+  })
 }

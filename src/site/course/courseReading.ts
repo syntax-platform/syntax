@@ -158,14 +158,6 @@ export function readCourse(course: SiteCourse, options: { owned: boolean }): Cou
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
-/** "Science · 4 lessons · 36 pages", with "by Ms Rivera" when someone other than Syntax wrote it. */
-export function factsLine(reading: CourseReading): string {
-  const { subject, lessons, pages, author } = reading.facts
-  return [subject, count(lessons, 'lesson'), pages > 0 ? count(pages, 'page') : null, author ? `by ${author}` : null]
-    .filter(Boolean)
-    .join(' · ')
-}
-
 /** The progress line under the facts, one per standing (plan 3.1). */
 export function progressLine(reading: CourseReading): string {
   const n = reading.facts.lessons

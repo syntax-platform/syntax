@@ -6,7 +6,6 @@ import {
   readInstalledExtensions,
   resetSiteExtensionsForTest,
 } from '../courses'
-import { closeCreate } from '../create/createSheetState'
 import { SOUND_STORAGE_KEY } from '../settings/settingsModel'
 import { SiteApp } from './site-app-warm'
 import { SiteWithCourses } from './testCourses'
@@ -51,7 +50,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   // The Create pop-up's store outlives a render; one test opens it.
-  closeCreate()
   resetAccountStoreForTest()
   resetPartsRegistry()
   vi.restoreAllMocks()
@@ -73,37 +71,11 @@ const pressed = (control: string) =>
   within(screen.getByTestId(control)).getAllByRole('button').find(b => b.getAttribute('aria-pressed') === 'true')?.textContent
 
 describe('Settings, General (/settings)', () => {
-  it('has the centred switch (Settings, Courses, Community) with General, Labs, and About sub-tabs and no AI', async () => {
-    const loc = openSettings()
-    const nav = within(screen.getByTestId('settings-sections'))
-    expect(nav.getAllByRole('button').map(b => b.textContent)).toEqual(['Settings', 'Courses', 'Community'])
-    expect(nav.getByRole('button', { name: 'Settings' }).getAttribute('aria-pressed')).toBe('true')
-
-    const sub = within(screen.getByTestId('settings-subnav'))
-    expect(sub.getAllByRole('button').map(b => b.textContent)).toEqual(['General', 'Labs', 'About'])
-    expect(sub.getByRole('button', { name: 'General' }).getAttribute('aria-pressed')).toBe('true')
-
-    fireEvent.click(sub.getByRole('button', { name: 'Labs' }))
-    expect(loc.history?.at(-1)).toBe('/settings/labs')
+  it('is one page, from General to About', () => {
+    openSettings('/settings/labs')
     expect(screen.getByTestId('settings-labs-warning')).toBeTruthy()
-
-    fireEvent.click(sub.getByRole('button', { name: 'About' }))
-    expect(loc.history?.at(-1)).toBe('/settings/about')
     expect(screen.getByTestId('settings-about-section')).toBeTruthy()
-
-    fireEvent.click(nav.getByRole('button', { name: 'Courses' }))
-    expect(loc.history?.at(-1)).toBe('/settings/courses')
-    // AI lives in Create now: its old address opens Create on Your AI, over Home.
-    act(() => loc.navigate('/settings/ai'))
-    expect(loc.history?.at(-1)).toBe('/')
-    // No AI is connected here, so it shows how to connect one.
-    expect(await screen.findByTestId('create-page-connect')).toBeTruthy()
-  })
-
-  it('an old Create address, with no AI connected, opens the Create pop-up over Home', async () => {
-    const loc = openSettings('/create')
-    expect(await screen.findByTestId('create-page-make')).toBeTruthy()
-    expect(loc.history?.at(-1)).toBe('/')
+    expect(screen.getByTestId('settings-sound')).toBeTruthy()
   })
 
   it('tells the person when a change or a reset could not be saved', async () => {
@@ -123,7 +95,7 @@ describe('Settings, General (/settings)', () => {
 
   it('saves every change at once from the row, and keeps it after a reload', () => {
     openSettings()
-    expect(screen.getByTestId('page-settings').getAttribute('data-section')).toBe('general')
+    expect(screen.getByTestId('page-settings').getAttribute('data-section')).toBe('settings')
 
     pick('settings-color-mode', 'Dark')
     expect(document.documentElement.dataset.theme).toBe('dark')
@@ -132,21 +104,16 @@ describe('Settings, General (/settings)', () => {
     fireEvent.click(screen.getByTestId('settings-sound'))
     expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe('false')
 
-    pick('settings-logo-target', 'Library')
-
     cleanup()
     openSettings()
     expect(pressed('settings-color-mode')).toBe('Dark')
     expect(screen.getByTestId('settings-sound').getAttribute('aria-checked')).toBe('false')
-    expect(pressed('settings-logo-target')).toBe('Library')
     // Sema is put away (semaSwitch.tsx), so Settings has no Sema rows.
     expect(screen.queryByTestId('settings-sema-shape')).toBeNull()
   })
 
-  it('keeps Reset last in General, asks first, and restores defaults on confirm', () => {
+  it('asks before a reset, and restores defaults on confirm', () => {
     openSettings()
-    const rows = screen.getByTestId('settings-tab-general').querySelectorAll('.sx-row')
-    expect(rows[rows.length - 1]!.getAttribute('data-testid')).toBe('settings-reset-row')
     expect((screen.getByTestId('settings-reset-all') as HTMLButtonElement).disabled).toBe(true)
 
     pick('settings-color-mode', 'Dark')
@@ -170,12 +137,12 @@ describe('Settings, Courses (/settings/courses)', () => {
     const loc = openSettings('/settings/courses')
     expect(screen.getByTestId('extensions-state-empty')).toBeTruthy()
     fireEvent.click(screen.getByTestId('settings-browse-community'))
-    expect(loc.history?.at(-1)).toBe('/settings/community')
+    expect(loc.history?.at(-1)).toBe('/community')
     cleanup()
     const add = openSettings('/add')
     expect(screen.getByTestId('settings-add-course-panel')).toBeTruthy()
     expect(screen.getByTestId('page-add')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('settings-add-close'))
+    fireEvent.click(screen.getByTestId('shell-back'))
     expect(add.history?.at(-1)).toBe('/settings/courses')
   })
 
@@ -302,7 +269,7 @@ describe('Add screen (/add)', () => {
     expect(screen.queryByTestId('add-kind-filter')).toBeNull()
     expect(screen.queryByTestId('add-card-sample-charts-that-tell-truth')).toBeNull()
     fireEvent.click(screen.getByTestId('add-browse-community'))
-    expect(screen.getByTestId('settings-community')).toBeTruthy()
+    expect(screen.getByTestId('page-community')).toBeTruthy()
   })
 
   it('offers .syntax first and opens a course saved as .syntax (N58)', async () => {

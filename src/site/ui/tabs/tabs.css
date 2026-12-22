@@ -91,16 +91,6 @@
   }
 }
 
-/* Tabs that come and go (usePassingTabs) stand in a slot at the end of the row.
-   One on its way out has no place in the row any more: it stands at the slot's
-   start, where it was, under the one coming in if there is one. */
-.sx-tab-slot {
-  position: relative;
-  display: flex;
-  align-self: stretch;
-  align-items: center;
-}
-
 .sx-tab-window {
   position: relative;
   z-index: 1;

@@ -79,7 +79,7 @@ export function useSitePreferences(installedCourseCount: number) {
     const colorSaved = setColorMode(DEFAULT_COLOR_MODE)
     const soundSaved = updateSound(DEFAULT_SOUND_ON)
     const prefsSaved = patchPrefs({ ...DEFAULT_SITE_PREFS })
-    const introSaved = writeIntroOnOpen(true)
+    const introSaved = writeIntroOnOpen(false)
     return colorSaved && soundSaved && prefsSaved && introSaved
   }, [setColorMode, updateSound, patchPrefs])
 

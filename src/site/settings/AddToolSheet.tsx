@@ -20,6 +20,7 @@ export interface AddToolSheetProps {
 export function AddToolSheet({ open, entry, isAdded, onClose, onAdd, onSeeIt }: AddToolSheetProps) {
   return (
     <Sheet
+      stacks
       open={open && Boolean(entry)}
       onClose={onClose}
       title={entry?.name ?? 'Tool'}

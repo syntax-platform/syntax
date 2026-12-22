@@ -99,7 +99,7 @@ function ArtLayer({ scene, box, dark, bare, shown, live }: { scene: SignInScene;
       stage.blit(ctx, image)
     }
     paint(STILL_AT)
-    return live ? animatePixels(canvas, paint, true) : undefined
+    return live ? animatePixels(canvas, paint, true, STILL_AT) : undefined
   }, [scene.id, dark, live, w, h])
 
   return (

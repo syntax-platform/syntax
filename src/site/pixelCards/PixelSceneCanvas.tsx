@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import { usePageVisible } from '../frame/pageVisibility'
 import { usePrefersReducedMotion } from '../ui/useMedia'
 import { buildPixelPalette, type SyntaxHue } from './palette'
 import { animatePixels, setLooked } from './pixelClock'
@@ -8,6 +9,9 @@ import './pixels.css'
 
 /** The moment of its loop a picture stands still at: every scene is at its fullest here. */
 const STILL_AT = 1.2
+
+/** Every picture's first moment, drawn once however often it is shown. About 28 KB each. */
+const firstMoments = new Map<string, ImageData>()
 
 /** Where the light comes from, -1 to 1 each way, or null when nobody is moving it. */
 export type PixelLight = { x: number; y: number } | null
@@ -36,30 +40,43 @@ export function PixelSceneCanvas({ scene, hue, dark, portrait = false, foil = fa
   // Being looked at changes only how often it is drawn. Kept out of the drawing's setup, so pointing at a card never
   // sets its picture up again or shows its first frame for a moment.
   const paintRef = useRef<((sec: number) => void) | null>(null)
+  const paintedOnce = useRef(false)
   const priorityRef = useRef(priority)
+  const pageVisible = usePageVisible()
   const stillNow = usePrefersReducedMotion() || still
   const w = portrait ? PORTRAIT_W : STAGE_W
   const h = portrait ? PORTRAIT_H : STAGE_H
 
-  // Before the browser paints, so a card never shows an empty window first.
+  // Before the browser paints, so a card never shows an empty window first. Hidden kept pages paint once at mount
+  // (during a quiet moment) and defer theme repaints until shown again.
   useLayoutEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
-    const stage = new PixelStage(w, h)
-    stage.bare = bare
-    const image = ctx.createImageData(w, h)
-    const palette = buildPixelPalette(hue, dark)
+    if (paintedOnce.current && !pageVisible) return
+    let made: { stage: PixelStage; image: ImageData } | null = null
     const paint = (sec: number) => {
+      made ??= { stage: new PixelStage(w, h), image: ctx.createImageData(w, h) }
+      const { stage, image } = made
+      stage.bare = bare
       const at = light?.current
       stage.setLightOffset(at?.x ?? 0, at?.y ?? 0, Boolean(at))
-      renderPixelScene(stage, scene, palette, sec, { finished: foil, pointerX: at ? (at.x + 1) / 2 : null })
+      renderPixelScene(stage, scene, buildPixelPalette(hue, dark), sec, { finished: foil, pointerX: at ? (at.x + 1) / 2 : null })
       stage.blit(ctx, image)
+      return image
     }
-    paint(STILL_AT)
+    const key = [scene, hue, dark, w, h, foil, bare].join(' ')
+    const known = firstMoments.get(key)
+    if (known) ctx.putImageData(known, 0, 0)
+    else {
+      const first = ctx.createImageData(w, h)
+      first.data.set(paint(STILL_AT).data)
+      firstMoments.set(key, first)
+    }
+    paintedOnce.current = true
     paintRef.current = paint
-    return stillNow ? undefined : animatePixels(canvas, paint, priorityRef.current)
-  }, [scene, hue, dark, foil, stillNow, bare, light, w, h])
+    return stillNow ? undefined : animatePixels(canvas, paint, priorityRef.current, STILL_AT)
+  }, [scene, hue, dark, foil, stillNow, bare, light, w, h, pageVisible])
 
   useEffect(() => {
     priorityRef.current = priority

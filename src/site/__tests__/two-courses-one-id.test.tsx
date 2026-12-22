@@ -37,10 +37,10 @@ const draft = (id: string, doc: CourseDoc, more: Partial<Draft> = {}): Draft => 
   id, ask: { words: id, who: 'me', length: 'half-hour' }, ai: 'chatgpt', course: doc, marks: {}, past: [],
   createdAt: 1, changedAt: 1, ...more,
 })
-function add(store: DraftStore, id: string) {
+async function add(store: DraftStore, id: string) {
   route.path = `/create/course/${id}`
-  render(<CreateApp onNavigate={() => {}} store={store} showSema={false} />)
-  fireEvent.click(screen.getByTestId('flow-library'))
+  render(<CreateApp onNavigate={() => {}} store={store} />)
+  fireEvent.click(await screen.findByTestId('flow-library'))
   cleanup()
 }
 const lessons = () => getSiteCourses().courses.map(item => [item.id, item.lessons[0]!.name, item.progress.completedLessonIds])
@@ -51,16 +51,16 @@ afterEach(() => {
 })
 
 describe('two made courses with the same name', () => {
-  it('are two courses, and finishing one leaves the other alone', () => {
+  it('are two courses, and finishing one leaves the other alone', async () => {
     const store = storeOf(draft('first', course('Cells')), draft('second', course('Tides')))
-    add(store, 'first')
+    await add(store, 'first')
     markCourseLessonFinished('new-course', 'introduction', 1)
     const pages = course('Cells').lessons[0]!.pages
     const place = { ...deviceProgress('new-course', 'introduction', pages, 1).get('new-course').introduction, finished: true, pageId: 'p2' }
     deviceProgress('new-course', 'introduction', pages, 1).set('new-course', 'introduction', place)
     const saved = localStorage.getItem('syntax.course.state.v1')
 
-    add(store, 'second')
+    await add(store, 'second')
     expect(lessons()).toEqual([
       ['new-course', 'Cells Introduction', ['introduction']],
       ['new-course-2', 'Tides Introduction', []],
@@ -69,35 +69,35 @@ describe('two made courses with the same name', () => {
     expect(store.get('second')).toMatchObject({ libraryId: 'new-course-2', course: { id: 'new-course-2' } })
   })
 
-  it('updating a made course keeps its id and its progress', () => {
+  it('updating a made course keeps its id and its progress', async () => {
     const store = storeOf(draft('first', course('Cells')))
-    add(store, 'first')
+    await add(store, 'first')
     markCourseLessonFinished('new-course', 'introduction', 1)
     const current = store.get('first')!
     store.save({ ...current, course: { ...current.course!, name: 'All About Cells' } })
-    add(store, 'first')
+    await add(store, 'first')
     expect(lessons()).toEqual([['new-course', 'Cells Introduction', ['introduction']]])
     expect(readInstalledExtensions()[0]!.name).toBe('All About Cells')
   })
 
-  it('a new course does not start with the progress of one that was removed', () => {
+  it('a new course does not start with the progress of one that was removed', async () => {
     const store = storeOf(draft('first', course('Cells')), draft('second', course('Tides')))
-    add(store, 'first')
+    await add(store, 'first')
     markCourseLessonFinished('new-course', 'introduction', 1)
     removeSiteExtension('new-course')
-    add(store, 'second')
+    await add(store, 'second')
     expect(lessons()).toEqual([['new-course-2', 'Tides Introduction', []]])
     expect(readCourseProgress('new-course').completedLessonIds).toEqual(['introduction'])
   })
 
-  it('a course that was already replaced this way comes back as its own when it is added again', () => {
+  it('a course that was already replaced this way comes back as its own when it is added again', async () => {
     const store = storeOf(
       draft('first', course('Cells'), { libraryId: 'new-course' }),
       draft('second', course('Tides'), { libraryId: 'new-course' }),
     )
     installSiteExtension({ id: 'new-course', kind: 'course', name: 'New Course', doc: course('Tides') })
     markCourseLessonFinished('new-course', 'introduction', 1)
-    add(store, 'first')
+    await add(store, 'first')
     expect(lessons()).toEqual([
       ['new-course', 'Tides Introduction', ['introduction']],
       ['new-course-2', 'Cells Introduction', []],

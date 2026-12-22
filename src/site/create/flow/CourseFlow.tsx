@@ -13,6 +13,7 @@ import {
 import { LayoutGroup, motion, useReducedMotion } from 'framer-motion'
 import { type CourseDoc, type OpCall, type PageDoc } from '@syntax-platform/course'
 import { readInstalledExtensions, SITE_COURSES_EVENT } from '../../courses'
+import { useEscape } from '../../core/escape'
 import { logInfo, logWarn } from '../../core/log'
 import { EMPTY_ANSWER, canDrawPage, renderPage } from '../../course/pages'
 import type { PageContext } from '../../course/pageTypes'
@@ -438,6 +439,15 @@ export function CourseFlow({ draft, onChange, onAddToLibrary }: CourseFlowProps)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
+  useEscape(panel !== null && !openId, () => setPanel(null))
+  useEscape(openId !== null, () => closePage(false))
+  useEscape(drag !== null, () => {
+    dragRef.current = null
+    hintRef.current = null
+    setDrag(null)
+    setDropOn(null)
+  })
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
@@ -445,23 +455,6 @@ export function CourseFlow({ draft, onChange, onAddToLibrary }: CourseFlowProps)
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !event.shiftKey && !typing) {
         event.preventDefault()
         undo()
-        return
-      }
-      if (event.key === 'Escape' && dragRef.current) {
-        dragRef.current = null
-        hintRef.current = null
-        setDrag(null)
-        setDropOn(null)
-        return
-      }
-      if (event.key === 'Escape' && panel && !openId) {
-        event.preventDefault()
-        setPanel(null)
-        return
-      }
-      if (event.key === 'Escape' && openId && !typing) {
-        event.preventDefault()
-        closePage(false)
         return
       }
       if (!typing && openId && !event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
@@ -478,7 +471,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary }: CourseFlowProps)
     const onDown = (event: PointerEvent) => {
       const target = event.target as HTMLElement | null
       if (!target) return
-      if (target.closest('[data-flow-panel], [data-flow-panel-anchor], .sx-sheet-content, .sx-sheet-overlay')) return
+      if (target.closest('[data-flow-panel], [data-flow-panel-anchor], .sx-pile')) return
       setPanel(null)
     }
     document.addEventListener('pointerdown', onDown)

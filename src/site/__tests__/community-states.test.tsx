@@ -16,9 +16,9 @@ vi.mock('../community/community', async original => {
   }
 })
 
-import { COMMUNITY_PLACES, SETTINGS_COMMUNITY, communityPaths } from '../community/communityPath'
-import { CommunitySection } from '../settings/tabs/CommunitySection'
-import type { SettingsPageProps } from '../settings/tabs/SettingsPage'
+import { COMMUNITY, COMMUNITY_PLACES } from '../community/communityPath'
+import { CommunityPage } from '../community/CommunityPage'
+import { PageVisibilityProvider } from '../frame/pageVisibility'
 import { arrangeCommunity, readCommunityCourses } from '../community/community'
 import { CommunityHostProvider } from '../community/communityHost'
 import { CourseRows } from '../community/CommunityCards'
@@ -34,8 +34,8 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
-/** Community as it stands inside Syntax, in Settings, at one of its addresses. */
-const community = (onNavigate = vi.fn(), path = '/settings/community') => render(<CommunitySection {...({} as SettingsPageProps)} path={path} onNavigate={onNavigate} />)
+/** Community at one of its addresses, for someone with an account. */
+const community = (onNavigate = vi.fn(), path = '/community', signedIn = true) => render(<CommunityPage path={path} signedIn={signedIn} onNavigate={onNavigate} onNotice={vi.fn()} />)
 
 describe('Community states', () => {
   it('says when it cannot be read, and Try Again reads it again', () => {
@@ -59,9 +59,9 @@ describe('Community states', () => {
     const onNavigate = vi.fn()
     const { unmount } = community(onNavigate)
     fireEvent.click(screen.getByTestId('community-featured-sample-boolean-circuits'))
-    expect(onNavigate).toHaveBeenCalledWith('/settings/community/course/sample-boolean-circuits')
+    expect(onNavigate).toHaveBeenCalledWith('/community/course/sample-boolean-circuits')
     unmount()
-    community(onNavigate, '/settings/community/course/sample-boolean-circuits')
+    community(onNavigate, '/community/course/sample-boolean-circuits')
     const page = screen.getByTestId('community-course-page')
     expect(within(page).getByRole('heading', { level: 1 }).textContent).toContain('Circuits That Decide')
     fireEvent.click(within(page).getByTestId('community-add'))
@@ -72,26 +72,30 @@ describe('Community states', () => {
   it('a page for something that is not there says so, with the way back', () => {
     read.mode = 'real'
     const onNavigate = vi.fn()
-    community(onNavigate, '/settings/community/bundle/never-was')
+    community(onNavigate, '/community/bundle/never-was')
     fireEvent.click(within(screen.getByTestId('community-missing')).getByTestId('community-missing-back'))
-    expect(onNavigate).toHaveBeenCalledWith('/settings/community')
+    expect(onNavigate).toHaveBeenCalledWith('/community')
   })
 
-  it('every place, course, bundle and maker has one address, on the website and in Settings, and nothing else is Community', () => {
-    for (const base of ['', '/settings/community']) {
-      const paths = communityPaths(base)
-      for (const { view } of COMMUNITY_PLACES) expect(paths.parse(paths.place(view))).toEqual({ kind: 'place', view })
-      expect(paths.parse(paths.course('a b/c'))).toEqual({ kind: 'course', id: 'a b/c' })
-      expect(paths.parse(paths.bundle('x'))).toEqual({ kind: 'bundle', id: 'x' })
-      expect(paths.parse(paths.maker('Ada L'))).toEqual({ kind: 'maker', id: 'Ada L' })
-      expect(paths.parse(paths.subject('Math'))).toEqual({ kind: 'place', view: 'courses', subject: 'Math' })
-      // Links from before a course was called a course.
-      expect(paths.parse(`${base}/lessons`)).toEqual({ kind: 'place', view: 'courses' })
-      expect(paths.parse(`${base}/lesson/%E0%A4%A`)).toEqual({ kind: 'course', id: '%E0%A4%A' })
-      expect(paths.parse(`${base}/lesson`)).toBeNull()
-    }
-    expect(SETTINGS_COMMUNITY.parse('/settings/communityx')).toBeNull()
-    expect(SETTINGS_COMMUNITY.parse('/settings')).toBeNull()
+  it('every place, subject, course, bundle and maker has one address, and nothing else is Community', () => {
+    const { parse } = COMMUNITY
+    for (const { view } of COMMUNITY_PLACES) expect(parse(COMMUNITY.place(view))).toEqual({ kind: 'place', view })
+    expect(parse('/community/')).toEqual({ kind: 'place', view: 'discover' })
+    expect(parse('/community?from=mail')).toEqual({ kind: 'place', view: 'discover' })
+    expect(parse(COMMUNITY.course('a b/c'))).toEqual({ kind: 'course', id: 'a b/c' })
+    expect(parse(COMMUNITY.bundle('x'))).toEqual({ kind: 'bundle', id: 'x' })
+    expect(parse(COMMUNITY.maker('Ada L'))).toEqual({ kind: 'maker', id: 'Ada L' })
+    expect(parse(COMMUNITY.subject('Math'))).toEqual({ kind: 'place', view: 'courses', subject: 'Math' })
+    expect(parse('/community/course/%E0%A4%A')).toEqual({ kind: 'course', id: '%E0%A4%A' })
+    for (const other of ['/community/course', '/communityx', '/library', '/']) expect(parse(other)).toBeNull()
+  })
+
+  it('signed out, everything can be looked at, and adding asks for an account and then adds', () => {
+    read.mode = 'real'
+    const onNavigate = vi.fn()
+    community(onNavigate, '/community/course/sample-boolean-circuits', false)
+    fireEvent.click(within(screen.getByTestId('community-course-page')).getByTestId('community-add'))
+    expect(onNavigate).toHaveBeenCalledWith('/get/course/sample-boolean-circuits')
   })
 
   it('Newest First puts the latest arrivals at the top, and courses with no day after them', () => {
@@ -125,7 +129,7 @@ describe('What is already added', () => {
     expect(last(shown).map(item => item.course.id).sort()).toEqual([...added].sort())
     for (const shelf of shelves) expect(last(shelf.courses).every(item => added.has(item.course.id))).toBe(true)
     render(
-      <CommunityHostProvider value={{ courses, inLibrary: added, paths: SETTINGS_COMMUNITY, go: vi.fn() } as never}>
+      <CommunityHostProvider value={{ courses, inLibrary: added, go: vi.fn() } as never}>
         <CourseRows courses={shown} />
       </CommunityHostProvider>,
     )
@@ -147,7 +151,7 @@ describe('What is already added', () => {
     ])
     const Discover = COMMUNITY_TABS.discover
     const Bundles = COMMUNITY_TABS.bundles
-    const host = { courses, inLibrary: allIds, paths: SETTINGS_COMMUNITY, go: vi.fn(), addCourse: { label: 'Add to Library', run: vi.fn() } } as never
+    const host = { courses, inLibrary: allIds, go: vi.fn(), addCourse: { label: 'Add to Library', run: vi.fn() } } as never
 
     const { unmount } = render(
       <CommunityHostProvider value={host}>
@@ -175,7 +179,7 @@ describe('The top of Discover', () => {
   const discover = (inLibrary: ReadonlySet<string>, website = false) => {
     read.mode = 'real'
     const go = vi.fn()
-    const host = { courses: readCommunityCourses(), inLibrary, paths: SETTINGS_COMMUNITY, go, addCourse: { label: 'Add to Library', run: vi.fn() }, start: website ? undefined : vi.fn() } as never
+    const host = { courses: readCommunityCourses(), inLibrary, go, addCourse: { label: 'Add to Library', run: vi.fn() }, start: website ? undefined : vi.fn() } as never
     const Discover = COMMUNITY_TABS.discover
     render(
       <CommunityHostProvider value={host}>
@@ -211,41 +215,46 @@ describe('Moving around Community', () => {
     const onNavigate = vi.fn()
     const { unmount } = community(onNavigate)
     fireEvent.click(within(screen.getByTestId('community-featured-sample-boolean-circuits')).getByText('Syntax'))
-    expect(onNavigate).toHaveBeenCalledWith('/settings/community/by/Syntax')
+    expect(onNavigate).toHaveBeenCalledWith('/community/by/Syntax')
     unmount()
-    community(onNavigate, '/settings/community/by/Syntax')
+    community(onNavigate, '/community/by/Syntax')
     const page = screen.getByTestId('community-maker-page')
     expect(within(page).getByRole('heading', { level: 1 }).textContent).toContain('Syntax')
     expect(within(page).getByTestId('community-course-sample-boolean-circuits')).toBeTruthy()
   })
 
-  it('holds only its own tabs at the top while it is shown, and lets go when it is left', () => {
+  it('made ready behind another page, leaves the page in front where it is', () => {
     read.mode = 'real'
-    const { unmount } = community()
-    expect(document.documentElement.hasAttribute('data-community-bar')).toBe(true)
-    expect(screen.getByRole('group', { name: 'Community' }) ?? screen.getByLabelText('Community')).toBeTruthy()
-    unmount()
-    expect(document.documentElement.hasAttribute('data-community-bar')).toBe(false)
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    Object.assign(window, { scrollY: 300 })
+    render(
+      <PageVisibilityProvider visible={false}>
+        <CommunityPage path="/community" signedIn onNavigate={vi.fn()} onNotice={vi.fn()} />
+      </PageVisibilityProvider>,
+    )
+    expect(scrollTo).not.toHaveBeenCalled()
+    Object.assign(window, { scrollY: 0 })
+    scrollTo.mockRestore()
   })
 
   it('opens a course at its top, and comes back to the list where it was left, with its search', async () => {
     read.mode = 'real'
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(((to: ScrollToOptions) => Object.assign(window, { scrollY: to.top })) as never)
-    const at = (path: string, go = vi.fn()) => <CommunitySection {...({} as SettingsPageProps)} path={path} onNavigate={go} />
+    const at = (path: string, go = vi.fn()) => <CommunityPage path={path} signedIn onNavigate={go} onNotice={vi.fn()} />
     // The bar's marker stands 120 px down the page.
     const rect = Element.prototype.getBoundingClientRect
     const edge = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
       return this.classList.contains('cp-edge') ? ({ top: 120 - window.scrollY } as DOMRect) : rect.call(this)
     })
-    const { rerender } = render(at('/settings/community/courses'))
+    const { rerender } = render(at('/community/courses'))
     fireEvent.change(screen.getByTestId('community-search'), { target: { value: 'clock' } })
     Object.assign(window, { scrollY: 640 })
     fireEvent.click(screen.getByTestId('community-course-sample-modular-clocks'))
-    rerender(at('/settings/community/course/sample-modular-clocks'))
+    rerender(at('/community/course/sample-modular-clocks'))
     await screen.findByTestId('community-course-page')
     // Pressed, it opens at the top of its own content, with the bar still held at the top.
     expect(window.scrollY).toBe(120)
-    rerender(at('/settings/community/courses'))
+    rerender(at('/community/courses'))
     expect(((await screen.findByTestId('community-search')) as HTMLInputElement).value).toBe('clock')
     expect(window.scrollY).toBe(640)
     scrollTo.mockRestore()
@@ -303,7 +312,7 @@ describe('Postgres published courses in Community', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
 
-    community(vi.fn(), '/settings/community/courses')
+    community(vi.fn(), '/community/courses')
     expect(await screen.findByTestId('community-course-pub-harmonic-waves')).toBeTruthy()
     expect(screen.getByText('Harmonic Waves')).toBeTruthy()
     expect(screen.getAllByTestId('community-course-sample-boolean-circuits')).toHaveLength(1)
@@ -316,7 +325,7 @@ describe('Postgres published courses in Community', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')))
 
-    community(vi.fn(), '/settings/community/courses')
+    community(vi.fn(), '/community/courses')
     expect(screen.getByTestId('community-course-sample-boolean-circuits')).toBeTruthy()
     await vi.waitFor(() => {
       const messages = warn.mock.calls.map(call => String(call[0]))

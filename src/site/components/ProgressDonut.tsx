@@ -1,3 +1,4 @@
+import { useEscape } from '../core/escape'
 import {
   useCallback,
   useEffect,
@@ -170,27 +171,21 @@ export function ProgressDonut({
     if (focusedId && !sliceById.has(focusedId)) setFocusedId(null)
   }, [sliceById, pinnedId, hoveredId, focusedId])
 
-  // Clear pinned selection on Escape or click outside
+  useEscape(pinnedId !== null, () => {
+    setPinnedId(null)
+    setHoveredId(null)
+  })
+  // A press elsewhere lets go of it too.
   useEffect(() => {
     if (!pinnedId) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setPinnedId(null)
-        setHoveredId(null)
-      }
-    }
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target instanceof Node ? event.target : null
       if (wrapRef.current && target && !wrapRef.current.contains(target)) {
         setPinnedId(null)
       }
     }
-    document.addEventListener('keydown', onKeyDown)
     document.addEventListener('pointerdown', onPointerDown)
-    return () => {
-      document.removeEventListener('keydown', onKeyDown)
-      document.removeEventListener('pointerdown', onPointerDown)
-    }
+    return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [pinnedId])
 
   // A pointer or the keyboard resting on a slice only hints at it. Pressing it selects it: then the

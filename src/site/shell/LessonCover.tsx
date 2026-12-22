@@ -1,156 +1,135 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import { useShownTheme } from '../core/theme/colorMode'
-import { layOutStage } from '../library/player/stageLayout'
-import { ART_PX, footOf, groundWidth, paintGround, paintSky, seedOf } from '../library/player/worldArt'
-import { sceneForLesson } from '../pixelCards/courseSceneMap'
+import { onEscape } from '../core/escape'
+import { useLayoutEffect, useRef } from 'react'
+import { courseColorVars } from '../home/HomeDecor'
 import { LessonObject } from '../pixelCards/LessonTile'
-import { endLessonDoorRun, nextLessonArrival, useLessonDoorRun, type LessonDoorRun } from './lessonDoor'
+import { startSynced } from '../ui/motion/clock'
+import { endLessonDoorRun, nextLessonArrival, placeOfCourse, useLessonDoorRun, type LessonDoorRun } from './lessonDoor'
+import { TRAVEL_EASE } from './travel'
 import './lessonCover.css'
 
-const QUINT = 'cubic-bezier(0.22, 1, 0.36, 1)'
-const SHEET = 'cubic-bezier(0.32, 0.72, 0, 1)'
-/** Long enough to read the lesson's name, counted from the press. */
-const READ_MS = 820
+const OPEN_MS = 440
+const CLOSE_MS = 420
 
 const frames = (count: number) =>
   new Promise<void>(resolve => {
     const step = (left: number) => (left ? requestAnimationFrame(() => step(left - 1)) : resolve())
     step(count)
   })
-const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms))
 
-/** The course's own world over the whole screen while a lesson opens or closes underneath (lessonDoor.ts). */
+/** The colour of a course over the whole window while its lesson opens or closes underneath (lessonDoor.ts). */
 export function LessonCover() {
   const run = useLessonDoorRun()
   return run ? <Cover key={run.id} run={run} /> : null
 }
 
+/** The window's own box, squeezed into the box of what was pressed. */
+function squeezedInto(box: DOMRect | null): string {
+  const { innerWidth: width, innerHeight: height } = window
+  if (!box || !width || !height) return `translate(0, ${height}px)`
+  const top = Math.max(0, box.top)
+  const bottom = Math.min(height, box.bottom)
+  return `translate(${box.left}px, ${top}px) scale(${Math.max(0.02, box.width / width)}, ${Math.max(0.02, (bottom - top) / height)})`
+}
+
 function Cover({ run }: { run: LessonDoorRun }) {
   const { course } = run
-  const dark = useShownTheme() === 'dark'
-  // The same picture as in the Library, so from there the sky holds still and only the ground comes up.
-  const [at] = useState(() => layOutStage(window.innerWidth, window.innerHeight))
-  const cover = useRef<HTMLDivElement>(null)
-  const sky = useRef<HTMLCanvasElement>(null)
   const ground = useRef<HTMLDivElement>(null)
-  const land = useRef<HTMLCanvasElement>(null)
-  const object = useRef<HTMLDivElement>(null)
-  const words = useRef<HTMLDivElement>(null)
-
-  useLayoutEffect(() => {
-    const done = course.progress.completedLessonIds.length / Math.max(1, course.lessons.length)
-    if (sky.current) paintSky(sky.current, at, course.cover.hue, dark, seedOf(course.id))
-    if (land.current) paintGround(land.current, at, course.cover.hue, dark, done)
-  }, [at, course, dark])
+  const inside = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
     let gone = false
-    let left = false
-    const root = cover.current!
+    let underway = false
+    let cancelArrival: (() => void) | null = null
+    const stops: Array<() => void> = []
+    const animations: Animation[] = []
+    const track = (anim: Animation) => {
+      animations.push(anim)
+      return anim
+    }
     const sheet = ground.current!
+    const words = inside.current!
     // No animations here, such as in a unit test: change the page and be done.
-    if (typeof root.animate !== 'function') {
-      run.navigate(run.path)
+    if (typeof sheet.animate !== 'function') {
+      run.show()
       endLessonDoorRun(run.id)
       return
     }
 
     const open = async () => {
-      if (document.querySelector('[data-room-object]')?.checkVisibility?.()) {
-        // From the Library the picture is the same one, so only its keys and its card go, and the course's thing leaps.
-        root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' })
-        object.current!.animate(
-          [{ transform: 'none' }, { transform: 'scale(1.05, 0.9)', offset: 0.16 }, { transform: 'translateY(-52px) scale(0.98, 1.04)', offset: 0.5 }, { transform: 'scale(1.03, 0.96)', offset: 0.84 }, { transform: 'none' }],
-          { duration: 560, easing: 'cubic-bezier(0.3, 0, 0.3, 1)' },
-        )
-      } else {
-        sky.current!.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' })
-        sheet.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 460, easing: SHEET })
-        object.current!.animate([{ transform: 'translateY(90px) scale(0.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 560, delay: 120, easing: QUINT, fill: 'backwards' })
-      }
-      words.current!.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], {
-        duration: 360,
-        delay: 200,
-        easing: QUINT,
-        fill: 'backwards',
+      const grow = track(sheet.animate([{ transform: squeezedInto(run.from) }, { transform: 'none' }], { duration: OPEN_MS, easing: TRAVEL_EASE, fill: 'both' }))
+      const wordsIn = track(words.animate([{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 110, easing: TRAVEL_EASE, fill: 'both' }))
+      stops.push(startSynced([grow, wordsIn], () => !gone))
+      // Escape before the window is covered turns the same movement round.
+      const stay = onEscape(() => {
+        if (underway || gone) return
+        gone = true
+        wordsIn.cancel()
+        const wordsOut = track(words.animate([{ opacity: 0 }], { duration: 120, fill: 'forwards' }))
+        grow.play()
+        grow.reverse()
+        void Promise.allSettled([grow.finished, wordsOut.finished]).finally(() => endLessonDoorRun(run.id))
       })
-      await wait(READ_MS)
+      try {
+        await grow.finished
+      } finally {
+        stay()
+      }
       if (gone) return
-      left = true
-      const arrived = nextLessonArrival(8000)
-      run.navigate(run.path)
-      await arrived
-      await frames(3)
+      underway = true
+      const arrival = nextLessonArrival(8000)
+      cancelArrival = arrival.cancel
+      run.show()
+      await arrival.promise
+      await frames(2)
       if (gone) return
-      object.current?.animate([{ transform: 'none' }, { transform: 'scale(1.08)' }], { duration: 380, easing: QUINT, fill: 'forwards' })
-      await root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 340, easing: 'ease-out', fill: 'forwards' }).finished
+      const wordsOut = track(words.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-20px)' }], { duration: 160, easing: 'ease-out', fill: 'forwards' }))
+      const fadeOut = track(sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' }))
+      stops.push(startSynced([wordsOut, fadeOut], () => !gone))
+      await fadeOut.finished
       endLessonDoorRun(run.id)
     }
 
     const close = async () => {
-      left = true
-      await root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }).finished
+      words.style.opacity = '0'
+      // Keep opacity held at 1 while the underlying route swaps, so slow devices never flash back to transparent.
+      const fadeIn = track(sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, easing: 'ease-out', fill: 'forwards' }))
+      stops.push(startSynced([fadeIn], () => !gone))
+      await fadeIn.finished
       if (gone) return
-      run.navigate(run.path)
-      // The page behind has been kept, so it is there within a few frames; a page that has to load shows its own outline.
-      await wait(60)
-      await frames(3)
+      run.show()
+      await frames(2)
       if (gone) return
-      if (/^\/library/.test(run.path)) {
-        await root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-out', fill: 'forwards' }).finished
-      } else {
-        for (const part of [sky.current!, object.current!]) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-out', fill: 'forwards' })
-        await sheet.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 480, easing: SHEET, fill: 'forwards' }).finished
+      const home = placeOfCourse(course.id)
+      const shrink = track(sheet.animate([{ transform: 'none' }, { transform: squeezedInto(home) }], { duration: CLOSE_MS, easing: TRAVEL_EASE, fill: 'forwards' }))
+      const anims = [shrink]
+      if (home) {
+        anims.push(track(sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, delay: CLOSE_MS - 200, easing: 'ease-in', fill: 'forwards' })))
       }
-      if (gone) return
+      stops.push(startSynced(anims, () => !gone))
+      await shrink.finished
       endLessonDoorRun(run.id)
     }
 
-    const failed = () => {
+    void (run.way === 'in' ? open() : close()).catch(() => {
       if (!gone) endLessonDoorRun(run.id)
-    }
-    void (run.way === 'in' ? open() : close()).catch(failed)
-
-    // Until the page has changed, Escape turns back.
-    const onKeyDown = (event: KeyboardEvent) => {
-      event.stopPropagation()
-      if (event.key !== 'Escape' || left) return
-      event.preventDefault()
-      gone = true
-      root
-        .animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-out', fill: 'forwards' })
-        .finished.finally(() => endLessonDoorRun(run.id))
-    }
-    window.addEventListener('keydown', onKeyDown, true)
+    })
     return () => {
       gone = true
-      window.removeEventListener('keydown', onKeyDown, true)
+      cancelArrival?.()
+      for (const stop of stops) stop()
+      for (const anim of animations) anim.cancel()
     }
   }, [run])
 
   const lesson = course.lessons.find(item => item.id === run.lessonId)
-  const width = groundWidth(at)
-  const foot = footOf(sceneForLesson(course.id, course.cover.art), course.cover.hue)
   return (
-    <div ref={cover} className="sx-lesson-cover" data-way={run.way} role={run.way === 'in' ? 'status' : undefined} data-testid="lesson-cover">
-      <canvas
-        ref={sky}
-        className="sx-lesson-cover-sky sx-pixels"
-        style={{ width: Math.ceil(at.width / ART_PX) * ART_PX, height: Math.ceil(at.height / ART_PX) * ART_PX }}
-        aria-hidden="true"
-      />
-      <div ref={ground} className="sx-lesson-cover-ground" style={{ top: at.rim }}>
-        <canvas ref={land} className="sx-pixels" style={{ width, marginLeft: -width / 2 }} aria-hidden="true" />
-      </div>
-      <div ref={object} className="sx-lesson-cover-object" style={{ top: at.rim - 6 - at.object.height * foot, width: at.object.width, height: at.object.height, marginLeft: -at.object.width / 2 }}>
+    <div className="sx-door sx-course-colors" style={courseColorVars(course.cover.hue)} role={run.way === 'in' ? 'status' : undefined} data-testid="lesson-cover">
+      <div ref={ground} className="sx-door-ground" />
+      <div ref={inside} className="sx-door-words">
         <LessonObject lesson={{ id: course.id, hue: course.cover.hue, art: course.cover.art }} />
+        {run.way === 'in' && <strong>{lesson?.name}</strong>}
+        {run.way === 'in' && <span>{course.name}</span>}
       </div>
-      {run.way === 'in' && (
-        <div ref={words} className="sx-lesson-cover-words" style={{ top: at.rim + 44 }}>
-          <strong>{lesson?.name}</strong>
-          <span>{course.name}</span>
-        </div>
-      )}
     </div>
   )
 }

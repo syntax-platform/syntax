@@ -71,8 +71,6 @@
 .sx-community-featured-mark > svg{
   fill: currentColor;
 }
-
-/* An added card says Added first; its Featured mark keeps only its star, so the two never meet. */
 /* One thing on Community ----------------------------------------------------------------------------- */
 
 .sx-community-item{
@@ -447,56 +445,12 @@
 }
 
 /* ==========================================================================
-   One calm column, read from the top down: the place's name and its line centred, the search and the subjects
-   under them, then each section with its heading centred over its cards, and the quiet note last. The heading and
-   its line are the shared page title's (ui/page); here is only where they stand.
+   Community's own bar, held under the site's bar. On a desk the whole row is held; on a tablet and a phone only the tabs
+   are, and search scrolls away under them. It never changes height when it is held; a short fade under it appears.
    ========================================================================== */
-.sx-community-head{
-  margin-bottom: var(--sx-space-6);
-  text-align: center;
-}
-
-.sx-community-head .sx-page-lead{
-  max-width: 62ch;
-  margin: var(--sx-space-2) auto 0;
-}
-
-/* A phone: the tab right above already names the place, so its name is only read out and its line leads. */
-@media (max-width: 639px){
-  .sx-community-head {
-    margin-bottom: var(--sx-space-4);
-  }
-
-  .sx-community-head .sx-page-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .sx-community-head .sx-page-lead {
-    margin-top: 0;
-  }
-}
-
-/* ==========================================================================
-   Community's own bar (N158). Inside Syntax it is the one bar held at the top: the site's bar and Settings' head go
-   up with the page while it is here. On a desk the whole row is held; on a tablet and a phone only the tabs are, and
-   search scrolls away under them. It never changes height when it is held; a short fade under it appears instead.
-   ========================================================================== */
-html[data-community-bar] :is(.sx-desk-bar, .sx-phone-header-shell) {
-  position: relative;
-}
-
-html[data-community-bar] .sx-set-bar {
-  position: static;
-}
-
-html[data-community-bar] {
-  /* A heading jumped to, or a control reached by Tab, stands clear of the held bar. */
-  scroll-padding-top: 76px;
+/* A heading jumped to, or a control reached by Tab, stands clear of the held bar. */
+.cp :is(h1, h2, h3, a, button) {
+  scroll-margin-top: calc(var(--sx-bar-room) + 76px);
 }
 
 .cp {
@@ -507,6 +461,8 @@ html[data-community-bar] {
 
 .cp-edge {
   display: block;
+  /* Where the bar is held (CommunityBar). */
+  scroll-margin-top: var(--sx-bar-room);
   height: 0;
 }
 
@@ -537,9 +493,9 @@ html[data-community-bar] {
   justify-self: end;
 }
 
-.cp-bar[data-tabs] {
+.cp-bar {
   position: sticky;
-  top: 0;
+  top: var(--sx-bar-room);
   z-index: 5;
   margin-top: -8px;
   padding-block: 8px;
@@ -548,7 +504,7 @@ html[data-community-bar] {
   border-image: linear-gradient(var(--sx-bg), var(--sx-bg)) fill 0 / 0 / 0 100vmax;
 }
 
-.cp-bar[data-tabs]::after,
+.cp-bar::after,
 .cp-bar-tabs::after {
   content: '';
   position: absolute;
@@ -560,53 +516,23 @@ html[data-community-bar] {
   transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
 }
 
-.cp-bar[data-tabs][data-stuck]::after {
+.cp-bar[data-stuck]::after {
   opacity: 1;
-}
-
-/* The website holds the tabs in its own bar, so here there is only search, centred. */
-.cp-bar:not([data-tabs]) {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'look';
-  width: min(100%, 560px);
-  margin-inline: auto;
-}
-
-.cp-bar:not([data-tabs]) .cp-bar-look {
-  max-width: none;
-}
-
-.cp-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 44px;
-  color: var(--sx-ink-muted);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.cp-back:hover {
-  color: var(--sx-ink);
 }
 
 /* A tablet and a phone: the tabs alone are held, across the width; search and the way out sit under them. */
 @media (max-width: 959px) {
-  html[data-community-bar] {
-    scroll-padding-top: 72px;
-  }
-
-  .cp-bar[data-tabs] {
+  .cp-bar {
     display: contents;
   }
 
-  .cp-bar[data-tabs]::after {
+  .cp-bar::after {
     display: none;
   }
 
-  .cp-bar[data-tabs] .cp-bar-tabs {
+  .cp-bar .cp-bar-tabs {
     position: sticky;
-    top: 0;
+    top: var(--sx-bar-room);
     z-index: 5;
     display: flex;
     justify-content: center;
@@ -620,14 +546,14 @@ html[data-community-bar] {
     opacity: 1;
   }
 
-  .cp-bar[data-tabs] .cp-bar-row {
+  .cp-bar .cp-bar-row {
     display: flex;
     align-items: center;
     gap: 12px;
     margin: 8px 0 20px;
   }
 
-  .cp-bar[data-tabs] .cp-bar-look {
+  .cp-bar .cp-bar-look {
     flex: 1;
     max-width: none;
   }
@@ -1435,7 +1361,7 @@ html[data-community-bar] {
   .cp-bundle,
   .cp-subject,
   .cp-person,
-  .cp-bar[data-tabs]::after,
+  .cp-bar::after,
   .cp-bar-tabs::after {
     transition: none;
   }

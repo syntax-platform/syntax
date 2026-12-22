@@ -8,12 +8,20 @@ import { useEffect } from 'react'
 export function useStillPage(): void {
   useEffect(() => {
     const root = document.documentElement
-    const check = () => root.toggleAttribute('data-fits', root.scrollHeight <= root.clientHeight + 1)
+    let pending: number | null = null
+    const check = () => {
+      if (root.dataset.travel !== undefined) {
+        if (pending === null) pending = window.setTimeout(() => { pending = null; check() }, 350)
+        return
+      }
+      root.toggleAttribute('data-fits', root.scrollHeight <= root.clientHeight + 1)
+    }
     const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(check) : null
     sizes?.observe(document.body)
     window.addEventListener('resize', check)
     check()
     return () => {
+      if (pending !== null) window.clearTimeout(pending)
       sizes?.disconnect()
       window.removeEventListener('resize', check)
       root.removeAttribute('data-fits')

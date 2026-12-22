@@ -1,5 +1,6 @@
 // Code to read, with its notes inside it. Opening a note lights the part it is about, opens the note under that
 // line and lets the rest of the program step back. The box keeps room for its longest note, so nothing under it moves.
+import { useEscape } from '../../../core/escape'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { placeNotes, type CodeLanguage, type CodeNote } from '@syntax-platform/course/parts/core/code'
@@ -94,14 +95,13 @@ export function CodeView({ code, language, notes = [], opened = false, pageKeys 
     card.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
   }, [open])
 
+  // Notes that go with the page's own keys are a part of the page, and not something open on it.
+  useEscape(!pageKeys && open !== null, () => show(null))
   const onKey = (event: { key: string; altKey: boolean; ctrlKey: boolean; metaKey: boolean; preventDefault(): void }) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
       event.preventDefault()
       step(event.key === 'ArrowRight' ? 1 : -1)
-    } else if (event.key === 'Escape' && open !== null) {
-      event.preventDefault()
-      show(null)
     }
   }
   const onKeyNow = useRef(onKey)
@@ -110,7 +110,7 @@ export function CodeView({ code, language, notes = [], opened = false, pageKeys 
     if (!pageKeys) return
     const listen = (event: KeyboardEvent) => {
       const target = event.target instanceof Element ? event.target : null
-      if (event.defaultPrevented || event.key === 'Escape' || target?.closest('input, textarea, [contenteditable="true"], [role="menu"], [role="dialog"]')) return
+      if (event.defaultPrevented || target?.closest('input, textarea, [contenteditable="true"], [role="menu"], [role="dialog"]')) return
       onKeyNow.current(event)
     }
     window.addEventListener('keydown', listen)

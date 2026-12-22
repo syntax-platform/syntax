@@ -1,508 +1,566 @@
-/* The Library. The page's shape, its covers and its side column are the shared ones (ui/page). */
-
-/* The title's row: Library on the left; at its right end the tools on one soft plate, then Browse All. The head with
-   its picture is what the pointer finds (the tools rest out of sight on a desk until it does). */
-
-.sx-library .sx-page-main {
-  gap: var(--sx-space-6);
+/* The Library (LibraryPage.tsx): one list, and the open course under its row or beside the list. */
+.sx-library {
+  container: library / inline-size;
+  display: flex;
+  min-width: 0;
 }
 
-/* The plate, the profile menu's grey: inside it the search is a white field and the rest are quiet buttons that turn
-   one step darker under the pointer, at once. */
-.sx-library-tools {
-  display: flex;
-  align-items: center;
-  gap: 2px;
+.sx-library-side {
+  container: list / inline-size;
+  flex: 1;
+  width: 100%;
+  max-width: 880px;
   min-width: 0;
-  padding: 3px;
-  border-radius: var(--sx-radius-pill);
-  background-color: var(--sx-tint-1);
+  margin-inline: auto;
+}
+
+/* ---- Search, Filter and Browse ----
+   They lie over the top of the list, a little see-through, and come up clear when they are wanted. At rest their words
+   are the muted ink on nine tenths of the page: 5.6 to 1 or more over anything that scrolls under them. */
+.sx-library-tools {
+  position: sticky;
+  z-index: 3;
+  top: var(--sx-bar-room);
+  display: flex;
+  gap: 8px;
+  padding: 12px var(--row-pad) 8px;
+  pointer-events: none;
+}
+
+.sx-library-side,
+.sx-library-list {
+  --row-pad: 16px;
+}
+
+.sx-library-tools > * {
+  pointer-events: auto;
 }
 
 .sx-library-search {
-  flex: 0 1 236px;
-  margin-inline-end: 2px;
+  flex: 1;
+  min-width: 0;
 }
 
-.sx-library-tools .sx-searchbox .sx-input {
-  height: 38px;
-  background-color: var(--sx-bg);
+.sx-library-tools :is(.sx-searchbox .sx-input, .sx-filter-trigger, .sx-library-browse) {
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--sx-tint-1) 91%, transparent);
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
 }
 
-.sx-library-tools .sx-searchbox > svg {
-  left: 13px;
+.sx-library-tools .sx-searchbox .sx-input::placeholder {
+  color: var(--sx-ink-muted);
+  opacity: 1;
 }
 
-.sx-library-tools .sx-searchbox-clear {
-  width: 38px;
-  height: 38px;
-}
-
-.sx-library-tools .sx-tool-menu .sx-filter-trigger,
-.sx-library-tools .sx-tool-menu.sx-filter-menu.has-clear .sx-filter-trigger.is-filtered {
-  height: 38px;
-  padding-inline: 12px 10px;
-  border-color: transparent;
-  background-color: transparent;
-}
-
-.sx-library-tools .sx-tool-menu.sx-filter-menu.has-clear {
-  border-color: transparent;
-  background-color: var(--sx-tint-2);
-}
-
-.sx-library-tools .sx-tool-menu .sx-filter-trigger[aria-expanded='true'] {
-  background-color: var(--sx-tint-2);
-}
-
-/* Official Only: the check alone, filled in ink while only Syntax's courses show. */
-.sx-library-official {
-  display: grid;
+.sx-library-tools .sx-library-browse {
   flex: none;
-  width: 38px;
-  height: 38px;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: var(--sx-radius-pill);
+  padding: 0 16px;
+}
+
+.sx-library-tools .sx-filter-trigger {
+  max-width: 180px;
+  padding: 0 14px;
+}
+
+.sx-library-tools .sx-filter-menu.has-clear {
+  display: flex;
+  align-items: center;
+  border-radius: 14px;
+  background: var(--sx-tint-2);
+}
+
+.sx-library-tools .sx-filter-menu.has-clear .sx-filter-trigger {
+  height: 44px;
   background: none;
-  color: var(--sx-accent);
-  cursor: pointer;
+  color: var(--sx-ink);
 }
 
-.sx-library-official[aria-pressed='true'] {
-  background-color: var(--sx-ink);
-  color: var(--sx-bg);
+@media (hover: hover) {
+  .sx-library-tools :is(.sx-searchbox .sx-input, .sx-filter-trigger, .sx-library-browse):hover {
+    background: var(--sx-tint-2);
+    color: var(--sx-ink);
+  }
 }
 
-.sx-library-official:focus-visible,
-.sx-browse-all:focus-visible {
+.sx-library-tools .sx-filter-trigger[aria-expanded='true'] {
+  background: var(--sx-tint-2);
+  color: var(--sx-ink);
+}
+
+.sx-library-tools .sx-searchbox .sx-input:is(:focus, :not(:placeholder-shown)) {
+  border-color: var(--sx-control-border);
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+}
+
+.sx-library-tools .sx-library-browse:focus-visible {
   outline: 2px solid var(--sx-accent);
   outline-offset: 2px;
 }
 
-/* Browse All: flat, on the same grey. A compass, its name and a way-on arrow. */
-.sx-browse-all {
-  display: inline-flex;
-  flex: none;
+@container list (max-width: 400px) {
+  .sx-library-tools .sx-filter-trigger-label,
+  .sx-library-tools .sx-filter-chev {
+    display: none;
+  }
+
+  .sx-library-tools .sx-filter-trigger {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+}
+
+/* ---- The list ---- */
+.sx-library-list {
+  padding: 0 0 calc(40px + env(safe-area-inset-bottom, 0px));
+}
+
+.sx-library-list ul {
+  margin: 0;
+  padding: 0 8px;
+  list-style: none;
+}
+
+.sx-library-heading {
+  margin: 0;
+  padding: 14px var(--row-pad) 6px;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+section + section > .sx-library-heading {
+  padding-top: 26px;
+}
+
+.sx-crow {
+  position: relative;
+  border-radius: 20px;
+  background: var(--sx-bg);
+}
+
+.sx-crow-press {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding-inline: 15px 11px;
+  column-gap: 14px;
+  width: 100%;
+  min-height: 76px;
+  padding: 8px;
   border: 0;
-  border-radius: var(--sx-radius-pill);
-  background-color: var(--sx-tint-1);
+  border-radius: 20px;
+  background: none;
   color: var(--sx-ink);
   font: inherit;
-  font-size: var(--sx-text-body);
-  font-weight: 550;
-  white-space: nowrap;
-  cursor: pointer;
+  text-align: left;
 }
 
-.sx-browse-all-sign,
-.sx-browse-all-go {
-  flex: none;
-  transition: transform var(--sx-dur-base) var(--sx-ease-out);
+.sx-crow-picture {
+  display: block;
+  width: 60px;
+  height: 60px;
 }
 
-.sx-browse-all-sign {
-  color: var(--sx-accent);
+.sx-crow-picture .sx-lesson-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 14px;
 }
 
-.sx-browse-all-go {
-  margin-left: -2px;
-  color: var(--sx-ink-subtle);
+.sx-crow-picture .sx-pixels {
+  object-fit: cover;
 }
 
-@media (hover: hover) {
-  .sx-library-official[aria-pressed='false']:hover,
-  .sx-library-tools .sx-tool-menu .sx-filter-trigger:not(:disabled):hover,
-  .sx-browse-all:hover {
-    background-color: var(--sx-tint-2);
-    color: var(--sx-ink);
-  }
-
-  .sx-library-official[aria-pressed='false']:hover {
-    color: var(--sx-accent);
-  }
-
-  .sx-browse-all:hover .sx-browse-all-sign {
-    transform: rotate(45deg);
-  }
-
-  .sx-browse-all:hover .sx-browse-all-go {
-    transform: translateX(2px);
-  }
+.sx-crow-words {
+  display: block;
+  min-width: 0;
 }
 
-.sx-browse-all:active,
-.sx-library-official[aria-pressed='false']:active {
-  background-color: var(--sx-tint-3);
-}
-
-/* On a desk the tools rest out of sight, and Browse All alone marks the corner. They come in when the pointer reaches
-   the title's row, when the keyboard reaches them, while one of their menus is open, and while a search or a filter
-   is at work. They leave a moment after the pointer does, so passing by does not make them flicker. Touch screens
-   always show them, and so does a narrow window, where they have a line of their own. */
-@media (hover: hover) and (pointer: fine) and (min-width: 640px) {
-  .sx-library-tools {
-    opacity: 0;
-    transform: translate3d(8px, 0, 0);
-    transition:
-      opacity 180ms var(--sx-ease-out-quint) 260ms,
-      transform 220ms var(--sx-ease-out-quint) 260ms;
-  }
-
-  .sx-library .sx-page-head:hover .sx-library-tools,
-  .sx-library-tools:focus-within,
-  .sx-library-tools:has([aria-expanded='true']),
-  .sx-library-tools[data-in-use] {
-    opacity: 1;
-    transform: none;
-    transition-delay: 0ms;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-library-tools {
-    transform: none !important;
-    transition: none !important;
-  }
-
-  .sx-browse-all-sign,
-  .sx-browse-all-go {
-    transition: none;
-  }
-}
-
-/* New covers arrive together, quickly, so a press on a filter is seen to have worked. */
-.sx-library-shown {
+.sx-crow-name {
   display: flex;
-  flex-direction: column;
-  gap: inherit;
-}
-.sx-library-shown[data-filtered] {
-  animation: sx-library-in var(--sx-dur-page) var(--sx-ease-out-quint);
-}
-
-@keyframes sx-library-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--sx-text-item);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sx-library-shown[data-filtered] {
-    animation: none;
-  }
+.sx-crow-name > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* Read out, never seen: how many lessons a search or a filter left. */
+.sx-crow-official {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--sx-ink-muted);
+}
 
-.sx-library-slot:empty {
+.sx-crow-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-body);
+  line-height: 1.35;
+}
+
+.sx-crow-line svg {
+  width: 14px;
+  height: 14px;
+}
+
+.sx-crow-kind,
+.sx-crow-steps {
   display: none;
 }
 
-/* Each section's name is a quiet label, as the Profile names what it counts: the covers are what you look at. */
-.sx-library .sx-section {
-  gap: var(--sx-space-3);
+.sx-crow-steps .sx-lesson-steps {
+  --step: var(--sx-tint-3);
+  height: 7px;
 }
 
-.sx-library .sx-section-head {
-  min-height: 24px;
+.sx-crow:not([data-open]) .sx-lesson-steps.is-bar,
+.sx-crow:not([data-open]) .sx-lesson-step {
+  background-color: var(--sx-tint-3);
 }
 
-.sx-library .sx-section-title {
-  font-size: var(--sx-text-body);
-  font-weight: 600;
-  letter-spacing: 0;
+.sx-crow:not([data-open]) :is(.sx-lesson-step.is-done, .sx-lesson-step-fill) {
+  background-color: var(--sx-ink);
+}
+
+.sx-crow:not([data-open]) .sx-lesson-step.is-next {
+  background-image: linear-gradient(90deg, var(--sx-ink) 0 50%, transparent 50% 100%);
+}
+
+.sx-crow-turn {
+  width: 20px;
+  height: 20px;
+  margin-right: 8px;
   color: var(--sx-ink-muted);
+  transition: transform 260ms var(--sx-ease-travel);
 }
 
-/* Everything, on shelves: Just Made, Continue (Last Played marked), Not Started and Finished, in that order. Sections
-   that fit one row together share a shelf (packShelves in yours.ts).
+/* With room to spare a row says more: how far along, then what it is about. */
+@container list (min-width: 440px) {
+  .sx-crow-press {
+    grid-template-columns: auto minmax(0, 1fr) 96px auto;
+  }
 
-   The covers are sized so the whole Library fits the window, then it scrolls (plan/archive/blueprints/page-fit.md,
-   N173). Every cover has one width, --library-cover: as wide as the columns allow, and narrower when the window is too
-   short for the shelves, down to --library-least; past that they keep their full size and the page scrolls. The page
-   gives only counts; the sums are here, so no script reads the page. A cover is 0.75 of its width in picture plus
-   --library-floor under it. */
-.sx-library-groups {
-  --library-gap: 16px;
-  --library-row-gap: 16px;
-  --library-pad: 14px;
-  /* Panel padding, its title and the space under it. */
-  --library-head: 56px;
-  --library-floor: 100px;
-  /* The top bar, the page's own head and the margins around them. */
-  --library-above: 222px;
-  --library-least: 120px;
-  --library-by-width: calc((100cqi + var(--library-gap) - 2 * var(--library-pad) * var(--library-widest)) / var(--library-columns) - var(--library-gap));
-  --library-by-height: calc(
-    ((100dvh - var(--library-above) - var(--library-shelves) * var(--library-head) - (var(--library-shelves) - 1) * var(--library-gap) -
-      (var(--library-rows) - var(--library-shelves)) * var(--library-row-gap)) / var(--library-rows) - var(--library-floor)) / 0.75
-  );
-  /* Huge when even the least size would not fit: then shrinking gains nothing, so covers keep the width's size and
-     the page scrolls. */
-  --library-no-fit: clamp(0px, (var(--library-least) - var(--library-by-height)) * 10000, 10000px);
-  --library-cover: min(var(--library-by-width), max(var(--library-by-height), var(--library-least), var(--library-no-fit)));
-  display: flex;
-  flex-direction: column;
-  gap: var(--library-gap);
-  container-type: inline-size;
-}
-
-.sx-library-shelf {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--library-gap);
-}
-
-.sx-library-shelf > .sx-library-panel {
-  flex: var(--library-covers) 1 calc(var(--library-covers) * (var(--library-cover) + var(--library-gap)) - var(--library-gap) + 2 * var(--library-pad) + 1px);
-  min-width: 0;
-}
-
-.sx-library-groups .sx-library-grid {
-  grid-template-columns: repeat(auto-fill, var(--library-cover));
-  gap: var(--library-row-gap) var(--library-gap);
-}
-
-/* Lists that are not shelves (a search, a filter, a bundle) keep the columns of the width. */
-.sx-library-grid {
-  --library-columns: 6;
-  grid-template-columns: repeat(var(--library-columns), minmax(0, 1fr));
-}
-
-@media (max-width: 1099px) {
-  .sx-library-grid {
-    --library-columns: 4;
+  .sx-crow-steps {
+    display: block;
+    padding-right: 6px;
   }
 }
 
-@media (max-width: 639px) {
-  .sx-library-grid {
-    --library-columns: 2;
+@container list (min-width: 640px) {
+  .sx-crow-press {
+    grid-template-columns: auto minmax(0, 1fr) 128px 140px auto;
+    min-height: 84px;
   }
 
-  .sx-library-groups {
-    --library-gap: 12px;
-    --library-row-gap: 12px;
-    --library-pad: 12px;
-    --library-head: 52px;
-    /* The phone's head, and the tab bar's room at the bottom. */
-    --library-above: 393px;
-    --library-least: 136px;
+  .sx-crow-picture {
+    width: 68px;
+    height: 68px;
+  }
+
+  .sx-crow-kind {
+    display: block;
+    overflow: hidden;
+    color: var(--sx-ink-muted);
+    font-size: var(--sx-text-body);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
-/* A lesson and its menu, at the end of its quiet line on the floor. */
-.sx-library-item {
-  position: relative;
-  min-width: 0;
+@media (hover: hover) {
+  .sx-crow:not([data-open]) .sx-crow-press:hover {
+    background: var(--sx-tint-1);
+  }
 }
 
-.sx-library-last-played {
-  position: absolute;
-  z-index: 3;
-  top: 12px;
-  left: 12px;
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: var(--sx-radius-pill);
-  background: rgb(15 17 23 / 0.84);
+.sx-crow:not([data-open]) .sx-crow-press:active {
+  background: var(--sx-tint-2);
+}
+
+.sx-crow-press:focus-visible {
+  outline: 3px solid var(--sx-accent);
+  outline-offset: -3px;
+}
+
+.sx-crow[data-muted] .sx-crow-picture {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+/* The open one wears its course's colour. */
+.sx-crow[data-open] {
+  z-index: 1;
+  background: var(--ground-floor);
   color: #fff;
-  font-size: var(--sx-text-small);
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  line-height: 1;
-  pointer-events: none;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.24);
 }
 
-.sx-library-item :is(.sx-lesson-tile-line, .sx-lesson-tile-next) {
-  padding-right: 30px;
+.sx-crow[data-open] :is(.sx-crow-press, .sx-crow-turn) {
+  color: #fff;
 }
 
-.sx-library-item-more {
-  position: absolute;
-  right: 8px;
-  bottom: 12px;
+.sx-crow[data-open] :is(.sx-crow-official, .sx-crow-line, .sx-crow-kind) {
+  color: rgb(255 255 255 / 0.9);
 }
 
-.sx-library-dots {
+.sx-crow[data-open] .sx-crow-turn {
+  transform: rotate(180deg);
+}
+
+.sx-crow[data-open] .sx-crow-press:focus-visible {
+  outline-color: #fff;
+}
+
+/* With no room beside the list it unfolds here: its picture stands on the wall, and its lessons are on the floor below. */
+.sx-crow[data-unfolded] {
+  margin-block: 8px;
+  overflow: hidden;
+}
+
+.sx-crow[data-unfolded] .sx-crow-press {
+  --floor: 0%;
   position: relative;
-  display: grid;
-  width: 32px;
-  height: 28px;
-  place-items: center;
-  border: 0;
-  border-radius: var(--sx-radius-sm);
-  background: none;
-  color: rgb(255 255 255 / 0.8);
-  cursor: pointer;
+  display: block;
+  height: clamp(172px, 34cqw, 250px);
+  padding: 0;
+  overflow: hidden;
+  border-radius: 20px 20px 0 0;
 }
 
-/* The 44 box to press. */
-.sx-library-dots::after {
+.sx-crow[data-unfolded] .sx-crow-words {
   position: absolute;
-  inset: -8px -6px;
-  content: '';
+  bottom: 18px;
+  left: 18px;
+  width: 52%;
 }
 
-.sx-library-dots[aria-expanded='true'] {
-  background-color: rgb(255 255 255 / 0.18);
+.sx-crow[data-unfolded] .sx-crow-name {
+  align-items: flex-end;
+  font-size: clamp(1.5rem, 1rem + 2.4cqw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.sx-crow[data-unfolded] .sx-crow-name > span:first-child {
+  overflow: visible;
+  text-wrap: balance;
+  white-space: normal;
+}
+
+.sx-crow[data-unfolded] :is(.sx-crow-official, .sx-crow-kind, .sx-crow-steps) {
+  display: none;
+}
+
+.sx-crow[data-unfolded] .sx-crow-line {
+  margin-top: 8px;
+  font-size: var(--sx-text-item);
+  font-weight: 500;
+}
+
+.sx-crow-object.sx-pixels {
+  position: absolute;
+  right: 3%;
+  bottom: 0;
+  width: 44%;
+  height: 82%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+
+.sx-crow[data-unfolded] .sx-crow-turn {
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+
+.sx-library-elsewhere {
+  min-height: 48px;
+  margin: 12px var(--row-pad);
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--sx-tint-1);
+  color: var(--sx-ink);
+  font-weight: 600;
+}
+
+/* ---- In a hand ---- */
+@container library (max-width: 639px) {
+  .sx-library-tools {
+    gap: 8px;
+    padding: 12px 12px 8px;
+  }
+
+  .sx-library-tools :is(.sx-searchbox .sx-input, .sx-filter-trigger, .sx-library-browse, .sx-filter-menu.has-clear .sx-filter-trigger) {
+    background: var(--sx-tint-1);
+    font-size: 1.0625rem;
+  }
+
+  .sx-library-tools .sx-filter-trigger {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+
+  .sx-library-tools :is(.sx-filter-trigger-label, .sx-filter-chev) {
+    display: none;
+  }
+
+  .sx-library-list {
+    padding-top: 2px;
+  }
+
+  .sx-crow-press {
+    min-height: 80px;
+  }
+
+  .sx-crow-picture {
+    width: 64px;
+    height: 64px;
+  }
+
+  .sx-crow-name {
+    font-size: 1.0625rem;
+  }
+
+  .sx-crow-line {
+    font-size: 0.9375rem;
+  }
+
+  .sx-library-heading {
+    font-size: 1rem;
+  }
+}
+
+/* ---- The menu and the question on an open course ---- */
+.sx-course-menu {
+  position: relative;
+  flex: none;
+  color: var(--sx-ink);
+}
+
+.sx-course-menu-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
   color: #fff;
 }
 
 @media (hover: hover) {
-  .sx-library-dots:hover {
-    color: #fff;
+  .sx-course-menu-button:hover {
+    background: rgb(255 255 255 / 0.14);
   }
 }
 
-/* On a desk a card's menu button shows when the card is pointed at or reached with the keyboard, so a wall of covers
-   is not a wall of dots. Touch screens always show it. */
-@media (hover: hover) and (pointer: fine) {
-  .sx-library-dots {
-    opacity: 0;
-    transition: opacity 160ms var(--sx-ease-out);
-  }
-
-  .sx-library-item:hover .sx-library-dots,
-  .sx-library-item:focus-within .sx-library-dots,
-  .sx-library-dots[aria-expanded='true'] {
-    opacity: 1;
-  }
-}
-
-.sx-library-dots:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: -2px;
-}
-
-.sx-library-maker,
-.sx-library-note {
-  margin: 0;
-  font-size: var(--sx-text-meta);
-  color: var(--sx-ink-muted);
-}
-
-.sx-library-maker {
-  flex: none;
-}
-
-/* The end of a sheet: its one key, always in reach while the rest scrolls. */
-.sx-library-sheet-foot {
-  position: sticky;
-  z-index: 1;
-  bottom: 0;
+.sx-was-it-right {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sx-space-2);
-  padding-top: var(--sx-space-3);
-  background-color: var(--sx-bg);
+  gap: 10px;
+  color: #fff;
+  font-size: var(--sx-text-body);
 }
 
-.sx-library-sheet-foot > .sx-key {
+/* ---- Beside each other ---- */
+.sx-library[data-beside] {
+  height: calc(100dvh - var(--sx-bar-room));
+}
+
+.sx-library[data-beside] .sx-library-side {
+  flex: 0 0 clamp(380px, 33%, 620px);
+  margin: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sx-tint-3) transparent;
+}
+
+.sx-library[data-beside] .sx-library-tools {
+  top: 0;
+}
+
+.sx-library-beside {
   flex: 1;
+  min-width: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
 }
 
-@media (max-width: 639px) {
-  .sx-library .sx-page-main {
-    gap: var(--sx-space-4);
-  }
-
-  /* A phone: the picture, then Library and Browse All on one line, then the tools across the whole line under them. */
-  .sx-library .sx-page-head[data-scene] {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'art art' 'words browse' 'tools tools';
-  }
-
-  .sx-library .sx-browse-all {
-    grid-area: browse;
-    align-self: end;
-    margin-bottom: 4px;
-  }
-
-  .sx-library .sx-page-actions {
-    display: contents;
-  }
-
-  .sx-library-tools {
-    grid-area: tools;
-  }
-
-  .sx-library-search {
-    flex: 1;
-  }
-
-  .sx-library-tools .sx-tool-menu .sx-filter-trigger,
-  .sx-library-tools .sx-tool-menu.sx-filter-menu.has-clear .sx-filter-trigger.is-filtered {
-    width: 38px;
-    padding: 0;
-  }
-
-  .sx-library-tools .sx-tool-menu .sx-filter-trigger.is-filtered {
-    background-color: var(--sx-ink);
-    color: var(--sx-bg);
-  }
-
-  /* Browse All is its compass and the one word Browse, so it is plain what it does. Its whole name is read out. */
-  .sx-browse-all {
-    gap: 6px;
-    padding-inline: 13px 16px;
-  }
-
-  .sx-browse-all-more,
-  .sx-browse-all-go {
-    display: none;
-  }
+.sx-library-beside > .sx-open {
+  min-height: 100%;
 }
 
-/* Empty Library: the three small cards sit in the middle of a 144x100 art
-   slot, which left an empty band under the head. Trim the slot's blank top
-   and bottom so "No Courses Yet" and Browse All sit where the eye lands
-   (owner 2026-12-20, plan/design/page-heads.md). */
-.sx-library-empty {
-  padding-top: var(--sx-space-4);
+/* ---- Waiting for the account ---- */
+.sx-library-shape {
+  margin: 0;
+  padding: 8px 8px 0 !important;
+  list-style: none;
 }
 
-.sx-library-empty .sx-state-art {
-  margin-block: -28px -32px;
+.sx-library-shape li {
+  display: grid;
+  grid-template: 1fr 1fr / 60px 1fr;
+  gap: 6px 14px;
+  min-height: 76px;
+  padding: 8px;
 }
 
-/* Each section of the Library on its own soft panel, so Just Made, Continue, Not Started and Finished read apart. */
-.sx-library-panel {
-  --library-pad: 20px;
-  padding: 16px var(--library-pad) var(--library-pad);
-  border-radius: 24px;
+.sx-library-shape :is(i, b) {
+  border-radius: 8px;
   background: var(--sx-tint-1);
 }
 
-.sx-library-groups .sx-library-panel {
-  --library-pad: inherit;
-  gap: 8px;
-  padding: 12px var(--library-pad) 14px;
-  border-radius: 20px;
+.sx-library-shape i {
+  grid-row: 1 / 3;
+  border-radius: 14px;
 }
 
-.sx-library-groups .sx-section-head {
-  min-height: 20px;
+.sx-library-shape b {
+  align-self: end;
+  width: min(60%, 220px);
+  height: 15px;
 }
 
-.sx-library-groups .sx-section-title {
-  line-height: 20px;
+.sx-library-shape b:last-child {
+  align-self: start;
+  width: min(36%, 120px);
+  height: 12px;
 }
 
-@media (max-width: 639px) {
-  .sx-library-panel {
-    --library-pad: 12px;
-    padding-top: 12px;
-    border-radius: 20px;
+@media (prefers-reduced-motion: reduce) {
+  .sx-crow-turn,
+  .sx-library-tools * {
+    transition: none !important;
   }
 }

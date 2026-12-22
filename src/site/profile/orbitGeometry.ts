@@ -15,11 +15,6 @@ export const TAU = Math.PI * 2
 
 type Vec3 = readonly [number, number, number]
 
-function norm(v: Vec3): Vec3 {
-  const l = Math.hypot(v[0], v[1], v[2]) || 1
-  return [v[0] / l, v[1] / l, v[2] / l]
-}
-
 /** Rotates w about the unit axis a by angle (Rodrigues). */
 function rotate(w: Vec3, a: Vec3, angle: number): Vec3 {
   const c = Math.cos(angle)
@@ -156,32 +151,6 @@ export function projectRingPoint(
     depthScale: s,
   }
 }
-
-/**
- * Furthest a point of a ring of radius r (with the camera for outer radius R)
- * can land from the centre on screen, at any orientation, and the
- * perspective scale there. A tilted point with depth z sits at
- * sqrt(r^2 - z^2) * D / (D - z); the maximum is a little past r.
- */
-export function ringScreenReach(r: number, outerRadius: number, planetHalf = 0): { reach: number; scale: number } {
-  const cam = CAMERA_DISTANCE * outerRadius
-  let reach = 0
-  let scale = 1
-  for (let i = 0; i <= 600; i += 1) {
-    const zn = i / 600
-    const s = perspectiveScale(r * zn, cam)
-    const d = r * Math.sqrt(1 - zn * zn) * s + planetHalf * s
-    if (d > reach) {
-      reach = d
-      scale = s
-    }
-  }
-  // Sampling can miss the true peak by a hair; round up by a tenth of a pixel.
-  return { reach: reach + 0.1, scale }
-}
-
-/** Largest perspective scale a planet on the outer ring reaches (its nearest point). */
-export const MAX_DEPTH_SCALE = perspectiveScale(1, CAMERA_DISTANCE)
 
 export interface OrbitLayoutInput {
   /** Outer ring diameter in px. */

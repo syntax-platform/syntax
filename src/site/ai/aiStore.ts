@@ -71,11 +71,12 @@ function stop() {
   startedFor = null
 }
 
-export async function refreshConnections(): Promise<void> {
+/** `quiet` is a look nobody asked for: what is on screen stays until there is an answer. */
+export async function refreshConnections({ quiet = false } = {}): Promise<void> {
   const from = source
   if (!from) return
   const hadReady = state.connections.status === 'ready'
-  if (!hadReady) set({ connections: { status: 'loading' } })
+  if (!hadReady && !quiet) set({ connections: { status: 'loading' } })
   const answer = await from.connections()
   if (source !== from) return
   if (answer.ok) return set({ connections: { status: 'ready', list: answer.value } })

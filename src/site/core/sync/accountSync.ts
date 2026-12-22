@@ -11,7 +11,6 @@ import {
 } from '../../courses'
 import { AWAY_MS, holdCourseSaves } from '../../courses/serverCourses'
 import { matchAccountLibrary, mergeLibrary, officialLibraryIds } from '../../courses/accountLibrary'
-import { parseLayout, readLayout, writeLayout } from '../../home/homeLayout'
 import {
   loadSitePrefs,
   readSoundPreference,
@@ -82,7 +81,6 @@ function localPreferences() {
   return {
     theme: readColorModePreference(),
     soundOn: readSoundPreference(),
-    homeLayout: readLayout() as unknown as Record<string, unknown>,
     prefs: { logoClickTarget, showSema, semaShape, semaTail, semaExpression },
     updatedAt: readPreferencesUpdatedAt(),
   }
@@ -115,14 +113,12 @@ export function holdsUnsentWork(): boolean {
 }
 
 /** Takes the account's settings when they are newer than the ones here. */
-function applyPreferences(from: { theme?: unknown; soundOn?: unknown; prefs?: unknown; homeLayout?: unknown; updatedAt?: number | null }) {
+function applyPreferences(from: { theme?: unknown; soundOn?: unknown; prefs?: unknown; updatedAt?: number | null }) {
   if ((from.updatedAt ?? 0) <= readPreferencesUpdatedAt()) return
   const { theme, soundOn } = from
   if (from.prefs && typeof from.prefs === 'object') saveSitePrefs({ ...loadSitePrefs(), ...from.prefs })
   if (theme === 'system' || theme === 'light' || theme === 'dark') writeColorModePreference(theme)
   if (typeof soundOn === 'boolean') writeSoundPreference(soundOn)
-  const layout = from.homeLayout ? parseLayout(from.homeLayout) : null
-  if (layout) writeLayout(layout)
   setPreferencesUpdatedAt(from.updatedAt!)
   window.dispatchEvent(new CustomEvent(CLOUD_SYNC_APPLIED_EVENT))
 }

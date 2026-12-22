@@ -5,13 +5,13 @@ import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest } from '../account'
 import { SyntaxAuthProvider } from '../core/auth/clerkAuth'
 import DevStatePanel from '../core/dev/DevStatePanel'
-import { CREATE_POPUP_STATES, DEV_STATE_GROUPS, DEV_STATES, setDevStateReloadForTest, type CreatePopupState } from '../core/dev/devStates'
+import { CREATE_PARTS, DEV_STATE_GROUPS, DEV_STATES, setDevStateReloadForTest, type CreatePart } from '../core/dev/devStates'
 import { runDevPresses } from '../core/dev/devPresses'
 import { SIGNED_OUT_KEY } from '../core/dev/devHomeKeys'
 import type { StepId } from '../onboarding/flow'
 import type { HomePlan } from '../home/homePlan'
 import type { CourseStanding } from '../course/courseReading'
-import { parseCreateLocation } from '../create/CreateApp'
+import { parseCreateLocation } from '../create/createPlace'
 import type { DevCreatePreset } from '../core/dev/devCreatePresets'
 import { isDevStatesMenuOpen, resetDevStatesMenuForTest, setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
 import { resetWelcomeHoldForTest } from '../welcome/welcomeStore'
@@ -40,7 +40,7 @@ async function press(id: string): Promise<string> {
   await act(async () => {
     fireEvent.click(screen.getByTestId(`dev-state-${id}`))
   })
-  const route = window.location.hash.slice(1)
+  const route = `${window.location.pathname}${window.location.search}`
   cleanup()
   act(() => setDevStatesMenuOpen(false))
   // What a fresh Dev page does first.
@@ -105,7 +105,7 @@ describe('States', () => {
       fireEvent.click(screen.getByTestId('dev-state-library-full'))
     })
     expect(reloads).toBe(1)
-    const route = window.location.hash.slice(1)
+    const route = `${window.location.pathname}${window.location.search}`
     // The page load: what was in memory is gone, and the tab's own storage is what is left.
     cleanup()
     close()
@@ -179,11 +179,11 @@ describe('States', () => {
  */
 const SCREEN_STATES: Record<string, Record<string, true>> = {
   'sign-in': { 'sign-in': true, 'sign-up': true },
-  welcome: { welcome: true, starters: true, 'all-set': true } satisfies Record<StepId, true>,
+  welcome: { welcome: true, starters: true } satisfies Record<StepId, true>,
   home: { empty: true, ready: true, finished: true } satisfies Record<HomePlan['state'], true>,
   library: { empty: true, few: true, full: true },
   course: { 'not-added': true, 'not-started': true, 'part-way': true, finished: true, 'turned-off': true, 'no-lessons': true, lesson: true } satisfies Record<CourseStanding | 'lesson', true>,
-  // Create with no AI is its pop-up (create-popup below); with one, the Create space's own states.
+  // With an AI connected. The first time, and the parts of Create, are below.
   create: {
     connecting: true,
     'connected-empty': true,
@@ -198,8 +198,8 @@ const SCREEN_STATES: Record<string, Record<string, true>> = {
     course: true,
     'course-no-answer': true,
     missing: true,
-  } satisfies Record<Exclude<ReturnType<typeof parseCreateLocation>['kind'], 'new'> | Exclude<DevCreatePreset, 'none'> | 'course-no-answer', true>,
-  'create-popup': Object.fromEntries(CREATE_POPUP_STATES.map(state => [state, true])) as Record<CreatePopupState, true>,
+  } satisfies Record<Exclude<ReturnType<typeof parseCreateLocation>['kind'], 'home' | 'ai' | 'connect'> | Exclude<DevCreatePreset, 'none'> | 'course-no-answer', true>,
+  'create-part': Object.fromEntries(CREATE_PARTS.map(state => [state, true])) as Record<CreatePart, true>,
   community: { 'nothing-added': true, 'everything-added': true },
   problems: { offline: true, 'page-missing': true, 'course-missing': true },
 }
@@ -215,20 +215,19 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'sign-in:sign-up': () => findId('welcome-dev'),
   'welcome:welcome': () => findId('onboarding-welcome'),
   'welcome:starters': () => findId('onboarding-starters'),
-  'welcome:all-set': () => findId('onboarding-all-set'),
-  'home:empty': () => attr('page-home', 'data-state', 'empty'),
-  'home:ready': () => attr('page-home', 'data-state', 'ready'),
-  'home:finished': () => attr('page-home', 'data-state', 'finished'),
-  'library:empty': () => findId('library-empty'),
+  'home:empty': () => attr('home-stage', 'data-status', 'empty'),
+  'home:ready': () => attr('home-stage', 'data-status', 'ready'),
+  'home:finished': () => attr('home-stage', 'data-status', 'finished'),
+  'library:empty': () => findId('library-group-offered'),
   'library:few': async () => expect(await screen.findByTestId('library-group-just-made', {}, { timeout: 10_000 })).toBeTruthy(),
-  'library:full': async () => expect((await screen.findAllByTestId('library-course-card', {}, { timeout: 10_000 })).length).toBeGreaterThan(3),
-  'library:long': async () => expect((await screen.findAllByTestId('library-course-card', {}, { timeout: 10_000 })).length).toBeGreaterThan(20),
-  'course:not-added': () => attr('page-course', 'data-standing', 'not-added'),
-  'course:not-started': () => attr('page-course', 'data-standing', 'not-started'),
-  'course:part-way': () => attr('page-course', 'data-standing', 'part-way'),
-  'course:finished': () => attr('page-course', 'data-standing', 'finished'),
-  'course:turned-off': () => attr('page-course', 'data-standing', 'turned-off'),
-  'course:no-lessons': () => attr('page-course', 'data-standing', 'no-lessons'),
+  'library:full': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 })).length).toBeGreaterThan(3),
+  'library:long': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 })).length).toBeGreaterThan(20),
+  'course:not-added': () => attr('open-course', 'data-standing', 'not-added'),
+  'course:not-started': () => attr('open-course', 'data-standing', 'not-started'),
+  'course:part-way': () => attr('open-course', 'data-standing', 'part-way'),
+  'course:finished': () => attr('open-course', 'data-standing', 'finished'),
+  'course:turned-off': () => attr('open-course', 'data-standing', 'turned-off'),
+  'course:no-lessons': () => attr('open-course', 'data-standing', 'no-lessons'),
   'course:lesson': () => findId('page-lesson-remake'),
   'create:connecting': () => attr('create-space-body', 'data-state', 'connecting'),
   'create:connected-empty': () => attr('create-space-body', 'data-state', 'connected-empty'),
@@ -246,7 +245,7 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   },
   'create:course-no-answer': () => screen.findByText('This draft has no pages yet.', {}, { timeout: 10_000 }),
   'create:missing': () => screen.findByText("That course isn't on this device.", {}, { timeout: 10_000 }),
-  ...popupReached(),
+  ...partReached(),
   'community:nothing-added': async () => expect((await findId('community-discover')).querySelector('[data-added]')).toBeNull(),
   // The Library shows once the account has answered, so what is added settles a moment after the page.
   'community:everything-added': async () => {
@@ -258,16 +257,15 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'problems:course-missing': () => findId('page-not-here'),
 }
 
-/** A pop-up state presses through to its pop-up as the page would, then shows what it names. */
-function popupReached(): Record<`create-popup:${CreatePopupState}`, () => Promise<unknown>> {
-  const shows: Record<CreatePopupState, string> = {
-    make: 'create-page-make',
+/** A state of a part presses through to it as the page would, then shows what it names. */
+function partReached(): Record<`create-part:${CreatePart}`, () => Promise<unknown>> {
+  const shows: Record<CreatePart, string> = {
+    make: 'create-first-time',
     'choose-ai': 'create-ai-claude',
     claude: 'create-route-claude',
+    'claude-code': 'create-route-claude-code',
     chatgpt: 'create-route-chatgpt',
     gemini: 'create-route-gemini',
-    'copy-menu': 'create-copy-mcp-url',
-    space: 'space-your-courses',
     course: 'space-course-detail',
     'course-menu': 'space-course-rename',
     publish: 'space-publish-confirm',
@@ -283,13 +281,13 @@ function popupReached(): Record<`create-popup:${CreatePopupState}`, () => Promis
     'connect-tab': 'create-route-claude',
   }
   return Object.fromEntries(
-    CREATE_POPUP_STATES.map(state => [
-      `create-popup:${state}`,
+    CREATE_PARTS.map(state => [
+      `create-part:${state}`,
       async () => {
         // Not inside act: act holds every render back until it ends, and each press needs the screen the last one drew.
         expect(await runDevPresses()).toBe(true)
         return findId(shows[state])
       },
     ]),
-  ) as Record<`create-popup:${CreatePopupState}`, () => Promise<unknown>>
+  ) as Record<`create-part:${CreatePart}`, () => Promise<unknown>>
 }

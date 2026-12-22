@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
 import { useAccount } from '../../account'
 import { CourseCover } from '../../components/CourseCover'
 import { logInfo } from '../../core/log'
@@ -53,10 +52,6 @@ export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddO
   if (addOpen) {
     return (
       <div className="sx-set-add" data-testid="settings-add-course-panel">
-        <Button variant="quiet" className="sx-set-add-back" data-testid="settings-add-close" onClick={() => onAddOpen(false)}>
-          <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
-          Your Courses
-        </Button>
         {addSheet}
       </div>
     )
@@ -98,7 +93,7 @@ export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddO
           title="No Courses Yet"
           description="Start with a few that come with Syntax, or find your own."
           primaryAction={{ label: 'Get Starter Courses', onClick: getStarters, testId: 'settings-get-starters' }}
-          secondaryAction={{ label: 'Browse Community', onClick: () => onNavigate('/settings/community'), testId: 'settings-browse-community' }}
+          secondaryAction={{ label: 'Browse Community', onClick: () => onNavigate('/community'), testId: 'settings-browse-community' }}
           testId="extensions-state-empty"
         />
       ) : (

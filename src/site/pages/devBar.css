@@ -1,0 +1,225 @@
+.sx-dev-bar {
+  display: grid;
+  gap: 20px;
+}
+
+.sx-dev-bar h1 {
+  margin: 0;
+  font-size: 2.25rem;
+  letter-spacing: -0.03em;
+}
+
+/* It stands in for the window, so what is fixed there stands in here. */
+.sx-shell.sx-dev-bar-stage {
+  position: relative;
+  height: 300px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  transform: translateZ(0);
+}
+
+.sx-dev-bar-stage .sx-dock {
+  --mark-size: 180px;
+}
+
+.sx-dev-bar-stage .sx-home-mark {
+  top: calc(47% - var(--mark-size) / 2);
+}
+
+.sx-dev-bar-page {
+  position: absolute;
+  z-index: 1;
+  inset: var(--sx-bar-room) 0 0;
+  background: var(--sx-bg);
+}
+
+.sx-dev-bar-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 32px;
+  align-items: center;
+}
+
+.sx-dev-bar-tools label {
+  display: flex;
+  flex: 1 1 320px;
+  gap: 14px;
+  align-items: center;
+  font-weight: 600;
+}
+
+.sx-dev-bar-tools input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  accent-color: var(--sx-accent);
+}
+
+.sx-dev-bar-tools output {
+  width: 3em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-dev-bar-stage .sx-halves,
+.sx-dev-bar-stage .sx-dock {
+  position: absolute;
+}
+
+.sx-dev-bar-stage > .sx-shell-bar {
+  position: absolute;
+}
+
+.sx-dev-bar-stage .sx-shell-start {
+  --word-wide: calc(var(--place-size) * 3.55 + 2 * var(--sx-shell-pad));
+}
+
+.sx-dev-bar :is(h2, h3) {
+  margin: 20px 0 0;
+}
+
+.sx-dev-bar h3 {
+  margin: 0 0 10px;
+  color: var(--sx-ink-muted);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.sx-dev-back > .sx-shell {
+  position: relative;
+  height: 110px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  transform: translateZ(0);
+}
+
+.sx-dev-back-start.sx-shell-start,
+.sx-dev-back-row {
+  z-index: var(--sx-z-bar);
+}
+
+.sx-dev-back-start.sx-shell-start {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 0 12px 0 20px;
+  border-radius: 0 0 var(--notch-round);
+  background: var(--sx-notch);
+}
+
+.sx-dev-back-row {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  gap: 26px;
+  align-items: center;
+  height: var(--notch-high);
+  padding: 0 24px;
+  border-radius: 0 0 var(--notch-round) var(--notch-round);
+  background: var(--sx-notch);
+  color: var(--sx-notch-rest);
+  font-size: var(--place-size);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  transform: translateX(-50%);
+}
+
+.sx-dev-back-end,
+.sx-dev-turning {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sx-notch-full);
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.sx-dev-back-end {
+  height: 100%;
+  box-shadow: inset 0 -4px currentColor;
+}
+
+.sx-dev-back-end svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.6;
+}
+
+.sx-dev-turning {
+  height: 100%;
+  font-size: 1.1875rem;
+  font-weight: 650;
+}
+
+.sx-dev-turning svg {
+  width: 32px;
+  height: 32px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 8.5;
+}
+
+.sx-dev-turning path {
+  transition: stroke-dashoffset 220ms ease-out;
+}
+
+.sx-dev-turning-hook,
+.sx-dev-turning-line {
+  stroke-dasharray: 1 2;
+}
+
+.sx-dev-turning-line {
+  stroke-dashoffset: 1.02;
+  stroke-width: 6;
+}
+
+.sx-dev-turning[data-arrow] .sx-dev-turning-hook {
+  stroke-dashoffset: -1.02;
+}
+
+.sx-dev-turning[data-arrow] .sx-dev-turning-line {
+  stroke-dashoffset: 0;
+}
+
+/* Behind the name a light rises from the echo, with no edge to it. */
+.sx-dev-bar-stage[data-light-kind='light'] .sx-marks > .sx-echo::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: -22%;
+  width: 144%;
+  height: 46px;
+  background: radial-gradient(50% 100% at 50% 100%, color-mix(in srgb, currentColor 17%, transparent), color-mix(in srgb, currentColor 9%, transparent) 42%, color-mix(in srgb, currentColor 2.5%, transparent) 76%, transparent);
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+
+.sx-dev-bar-stage[data-light-kind='light'] .sx-marks[data-pointed] > .sx-echo::before {
+  opacity: 1;
+  transition-duration: 90ms;
+}
+
+/* The ground gives: under the name it comes out a little, and the echo lies on its rim. */
+.sx-dev-bar-stage[data-light-kind='ground'] .sx-echo::before {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  left: -14%;
+  width: 128px;
+  height: 8px;
+  background: var(--sx-notch);
+  clip-path: path('M0 0C10 0 10 8 22 8H106C118 8 118 0 128 0Z');
+}
+
+.sx-dev-bar-stage[data-light-kind='ground'] .sx-marks[data-pointed] > .sx-echo > i {
+  transform: translateY(6px);
+}

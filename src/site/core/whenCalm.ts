@@ -1,6 +1,7 @@
 /**
  * Runs background work only when the page is calm: the browser is idle and
- * the person has not scrolled, touched, clicked or typed for `quietMs`.
+ * the person has not scrolled, touched, clicked or typed for `quietMs`, and
+ * nothing is moving from one page to another.
  *
  * Work that cannot be split (mounting a hidden page, evaluating a chunk,
  * starting a dev overlay) used to run on a plain idle callback with a timeout,
@@ -12,6 +13,8 @@
 const INPUT_EVENTS = ['scroll', 'wheel', 'touchstart', 'touchmove', 'pointerdown', 'keydown'] as const
 
 let lastInputMs = -Infinity
+let bootSeen = false
+let bootClearedMs = -Infinity
 let listening = false
 
 function noteInput() {
@@ -57,7 +60,22 @@ export function whenCalm(run: () => void, options: WhenCalmOptions = {}): () => 
     const now = performance.now()
     // A clock that went backwards (tests with fake timers) counts as quiet.
     if (lastInputMs > now) lastInputMs = -Infinity
-    const quietFor = now - lastInputMs
+    if (bootClearedMs > now) bootClearedMs = -Infinity
+    // Never steal frames while #boot is on screen or while a page transition is in flight.
+    if (document.getElementById('boot') !== null) {
+      bootSeen = true
+      timer = window.setTimeout(waitIdle, quietMs)
+      return
+    }
+    if (bootSeen) {
+      bootSeen = false
+      bootClearedMs = now
+    }
+    if (document.documentElement.dataset.travel !== undefined) {
+      timer = window.setTimeout(waitIdle, quietMs)
+      return
+    }
+    const quietFor = now - Math.max(lastInputMs, bootClearedMs)
     if (quietFor >= quietMs || now - startMs >= maxWaitMs) {
       cancelled = true
       run()

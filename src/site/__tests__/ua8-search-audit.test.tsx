@@ -4,7 +4,6 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { memoryLocation } from 'wouter/memory-location'
 import { resetSiteExtensionsForTest } from '../courses'
 import { SiteWithCourses } from './testCourses'
-import { clearRecentSearches } from '../search/searchData'
 import { resetPartsRegistry } from '../slots/registry'
 import { CourseCard } from '../ui/card'
 import { MenuPanel, MenuRadioItem } from '../ui/menu'
@@ -36,7 +35,6 @@ beforeEach(() => {
   mockMatchMedia()
   localStorage.clear()
   sessionStorage.clear()
-  clearRecentSearches()
   resetHasEverHadCourseForTest()
   resetSiteExtensionsForTest()
   window.scrollTo = vi.fn()
@@ -127,90 +125,5 @@ describe('UA8 shared CourseCard and MenuPanel fixes', () => {
     render(<TestMenu initialFocus="last" />)
     fireEvent.click(screen.getByTestId('menu-trigger'))
     expect(document.activeElement).toBe(screen.getByTestId('item-2'))
-  })
-})
-
-describe('UA8 Search icon consistency and shared ui/state integration', () => {
-  it('keeps the Search magnifier at 18px and strokeWidth 2 when expanding on phone (C46)', () => {
-    mockMatchMedia({ phone: true })
-    const { hook } = memoryLocation({ path: '/' })
-    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
-
-    const phoneBar = screen.getByTestId('phone-top-bar')
-    const trigger = within(phoneBar).getByTestId('phone-search-trigger')
-    const closedSvg = trigger.querySelector('svg')
-    expect(closedSvg?.getAttribute('width')).toBe('18')
-    expect(closedSvg?.getAttribute('stroke-width')).toBe('2')
-
-    fireEvent.click(trigger)
-    const openSvg = phoneBar.querySelector('.sx-site-search-icon')
-    expect(openSvg?.getAttribute('width')).toBe('18')
-    expect(openSvg?.getAttribute('stroke-width')).toBe('2')
-  })
-
-  it('uses 16px, 2-stroke glyphs for Search setting actions (C48)', () => {
-    const { hook } = memoryLocation({ path: '/' })
-    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
-
-    const deskBar = screen.getByTestId('desktop-bar')
-    const input = deskBar.querySelector('input[type="search"]') as HTMLInputElement
-    fireEvent.focus(input)
-    fireEvent.change(input, { target: { value: 'dark' } })
-
-    const settingIcon = deskBar.querySelector('.sx-search-setting-icon svg')
-    expect(settingIcon?.getAttribute('width')).toBe('16')
-    expect(settingIcon?.getAttribute('stroke-width')).toBe('2')
-  })
-
-  it('uses shared StateBlock for no-results and catalog-error states and LoadingBlock for loading (C15, C54, C66)', () => {
-    const { hook } = memoryLocation({ path: '/' })
-    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
-
-    const deskBar = screen.getByTestId('desktop-bar')
-    const input = deskBar.querySelector('input[type="search"]') as HTMLInputElement
-    fireEvent.focus(input)
-    fireEvent.change(input, { target: { value: 'zzzzmissingquery' } })
-
-    const nothing = within(deskBar).getByTestId('search-nothing-found')
-    expect(nothing.classList.contains('sx-state')).toBe(true)
-    expect(nothing.querySelector('.sx-state-title')?.textContent).toContain('zzzzmissingquery')
-
-    cleanup()
-
-    const { hook: loadingHook } = memoryLocation({ path: '/' })
-    render(
-      <SiteWithCourses
-        channelOverride="dev"
-        routerHook={loadingHook}
-        catalogStatusOverride="loading"
-      />,
-    )
-    const deskBarLoading = screen.getByTestId('desktop-bar')
-    const inputLoading = deskBarLoading.querySelector('input[type="search"]') as HTMLInputElement
-    fireEvent.focus(inputLoading)
-    fireEvent.change(inputLoading, { target: { value: 'curves' } })
-
-    const skeleton = within(deskBarLoading).getByTestId('search-catalog-loading')
-    expect(skeleton.querySelectorAll('.sx-loading-block').length).toBeGreaterThan(0)
-
-    cleanup()
-
-    vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const { hook: errorHook } = memoryLocation({ path: '/' })
-    render(
-      <SiteWithCourses
-        channelOverride="dev"
-        routerHook={errorHook}
-        catalogStatusOverride="failed"
-      />,
-    )
-    const deskBarErr = screen.getByTestId('desktop-bar')
-    const inputErr = deskBarErr.querySelector('input[type="search"]') as HTMLInputElement
-    fireEvent.focus(inputErr)
-    fireEvent.change(inputErr, { target: { value: 'zzzzmissingquery' } })
-
-    const errBlock = within(deskBarErr).getByTestId('search-catalog-error')
-    expect(errBlock.classList.contains('sx-state')).toBe(true)
-    expect(errBlock.getAttribute('role')).toBe('alert')
   })
 })

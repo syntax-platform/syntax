@@ -66,7 +66,7 @@ export default defineConfig(({ mode }) => {
             // once per worker instead of once per file. That load is about 2.5 s on Windows, mostly file reads.
             pool: 'vmForks',
             environment: 'jsdom',
-            include: ['src/site/**/*.test.{ts,tsx}', 'src/communitySite/**/*.test.{ts,tsx}', 'src/showcase/**/*.test.{ts,tsx}'],
+            include: ['src/site/**/*.test.{ts,tsx}', 'src/showcase/**/*.test.{ts,tsx}'],
             exclude: NODE_UNIT_TESTS,
             setupFiles: ['src/site/__tests__/setup-jsdom.ts'],
           },

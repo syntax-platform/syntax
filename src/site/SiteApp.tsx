@@ -1,48 +1,38 @@
-import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Redirect, Route, Router, Switch, useLocation, useSearch, type BaseLocationHook } from 'wouter'
-import { migrateLegacyHashUrl } from './frame/legacyHash'
+import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Route, Router, Switch, useLocation, useSearch, type BaseLocationHook } from 'wouter'
 import { useAuthActions } from './core/auth/clerkAuth'
-import { useShownPicture } from './profile/profilePicture'
 import { useAccountState } from './account/accountState'
-import { getChannel, getChannelLabel, type SyntaxChannel } from './core/channel'
+import { leaveBoot } from './core/boot'
+import { getChannel, type SyntaxChannel } from './core/channel'
 import { hasDevHome } from './core/dev/devHome'
 import { LogViewer, shouldShowLogViewer } from './core/dev/LogViewer'
 import { logInfo } from './core/log'
 import { useAppEnvironment } from './core/useAppEnvironment'
-import { SyntaxQueryProvider } from './core/query/queryClient'
 import { useSitePreferences } from './core/useSitePreferences'
-import type { SiteSearchContext } from './components/SearchField'
 import { finishedLessonCount, useSiteCourses } from './courses'
 import {
   defaultResolveCourseName,
   movedAddress,
+  NOT_HERE,
   parseSiteRoute,
   profileTabOf,
-  type PhoneTab,
   type RouteState,
 } from './frame/routeState'
-import { registerRoutePreloaders } from './frame/routePreload'
+import { registerPageFiles } from './frame/routePreload'
 import { KeepAlivePane } from './frame/KeepAlivePane'
+import { useKeptPages, type KeptPage } from './frame/keptPages'
 import { useRouteEffects } from './frame/useRouteEffects'
-import { useTabScrollMemory } from './frame/useTabScrollMemory'
-import { SiteFrame } from './frame/SiteFrame'
+import { usePageDepth } from './frame/usePageDepth'
 import type { ProfileMenuModel } from './frame/ProfileMenu'
-import { useLab } from './core/labs'
-import { Shell } from './shell/Shell'
-import { useLessonDoor } from './shell/lessonDoor'
-import { useTravel } from './shell/travel'
-import { HomePage } from './home/HomePage'
+import { hasWindowToItself, Shell } from './shell/Shell'
+import { useGo } from './shell/lessonDoor'
+import { goBack, parentOf, useSitePlace, useUnderPlace, type NavigateOptions } from './shell/place'
 import { siteCourseToLibraryCourse } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
-import { CourseLoading } from './pages/CourseLoading'
 import { DevSemaSizes, SEMA_ON } from './semaSwitch'
 import { NotHerePage } from './pages/Placeholders'
-import {
-  recordRecentSearch,
-  useSearchIndex,
-} from './search/searchData'
-import { useSearchSettingAction } from './search/useSearchSettingAction'
-import type { SearchCatalogStatus } from './search/searchModel'
+import { useDoings } from './search/useDoings'
+import type { CatalogStatus } from './settings/AddPage'
 import { notify } from './notice/notify'
 import { WelcomeGate } from './welcome/WelcomeGate'
 import { applyEntryAfterLoad, useWelcomeHold } from './welcome/welcomeStore'
@@ -50,9 +40,11 @@ import { OnboardingFlow } from './onboarding/OnboardingFlow'
 import { stepOf } from './onboarding/flow'
 
 import { lazyPage, preloadWhenIdle } from './lazyPage'
-import { CreateSheetHost } from './create/CreateSheetHost'
-import { useCreateSheet } from './create/createSheetState'
-import { PageSkeleton, type PageShape } from './ui/loading'
+import { COMMUNITY } from './community/communityPath'
+import { CREATE_ADDRESS, OPEN_TO_ALL } from './create/createPlace'
+import { PageWait } from './ui/loading'
+import { whenCalm } from './core/whenCalm'
+import { keptMakes } from './create/makesKept'
 
 // Pages off the first screen load in their own chunks, so the first paint
 // carries only Home, Library and the frame. See lazyPage.ts. Every split page
@@ -69,103 +61,66 @@ const States = () =>
     </Suspense>
   ) : null
 
-const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage), 'profile')
-const MakerProfilePage = lazyPage('Profile', () => import('./profile/MakerProfilePage').then(mod => mod.MakerProfilePage), 'profile')
-const SettingsPage = lazyPage('Settings', () => import('./settings/tabs/SettingsPage').then(mod => mod.SettingsPage), 'settings')
-const WhatsNewPage = lazyPage("What's New", () => import('./whatsNew/WhatsNewPage').then(mod => mod.WhatsNewPage), 'whats-new')
-const GetPage = lazyPage('Adding', () => import('./library/GetPage').then(mod => mod.GetPage), 'course')
-const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage), 'search')
-const CourseRemakePage = lazyPage(
-  'Course',
-  () => import('./pages/CourseRemakePage').then(mod => mod.CourseRemakePage),
-  CourseLoading,
-)
+const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage))
+const MakerProfilePage = lazyPage('Profile', () => import('./profile/MakerProfilePage').then(mod => mod.MakerProfilePage))
+const SettingsPage = lazyPage('Settings', () => import('./settings/tabs/SettingsPage').then(mod => mod.SettingsPage))
+const WhatsNewPage = lazyPage("What's New", () => import('./whatsNew/WhatsNewPage').then(mod => mod.WhatsNewPage))
+const CommunityPage = lazyPage('Community', () => import('./community/CommunityPage').then(mod => mod.CommunityPage))
+const GetPage = lazyPage('Adding', () => import('./library/GetPage').then(mod => mod.GetPage))
+const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage))
+const CourseRemakePage = lazyPage('Course', () => import('./pages/CourseRemakePage').then(mod => mod.CourseRemakePage))
 const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
+const PopupsPage = lazyPage('Pop-ups', () => import('./core/dev/PopupsPage').then(mod => mod.PopupsPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
-const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp), 'create')
+const DevBarPage = lazyPage('The bar', () => import('./pages/DevBarPage').then(mod => mod.DevBarPage))
+const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
 // Syntax Create's workspace is under the AGPL-3.0 and is mounted only here, through its index (DECISIONS N169).
-const CreateWorkspace = lazyPage('Edit Course', () => import('./create/workspace').then(mod => mod.CreateWorkspace), 'create')
-const ConnectPage = lazyPage('Connect', () => import('./connect/ConnectPage').then(mod => mod.ConnectPage), 'page')
+const CreateWorkspace = lazyPage('Edit Course', () => import('./create/workspace').then(mod => mod.CreateWorkspace))
+const ConnectPage = lazyPage('Connect', () => import('./connect/ConnectPage').then(mod => mod.ConnectPage))
 const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 const AiWindowDevPage = lazyPage('AI Window', () => import('./create/aiWindow/AiWindowDevPage').then(mod => mod.AiWindowDevPage))
 const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').then(mod => mod.DevPartsPage))
-export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp] as const
+const AskMakes = lazy(() => import('./create/useMakes'))
+export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp, CommunityPage] as const
 
-const RESOLVED_PRELOAD = () => Promise.resolve()
-
-registerRoutePreloaders({
-  home: RESOLVED_PRELOAD,
-  library: RESOLVED_PRELOAD,
-  profile: () => ProfilePage.preload(),
-  maker: () => MakerProfilePage.preload(),
-  settings: () => SettingsPage.preload(),
-  community: () => SettingsPage.preload(),
-  add: () => Promise.all([SettingsPage.preload(), AddPage.preload()]).then(() => undefined),
-  search: () => AddPage.preload(),
-  'whats-new': () => WhatsNewPage.preload(),
-  course: () => CourseRemakePage.preload(),
-  create: () => CreateApp.preload(),
-  'create-edit': () => CreateWorkspace.preload(),
-  get: () => GetPage.preload(),
-  connect: () => ConnectPage.preload(),
+registerPageFiles({
+  profile: [ProfilePage],
+  maker: [MakerProfilePage],
+  settings: [SettingsPage],
+  community: [CommunityPage],
+  add: [SettingsPage, AddPage],
+  search: [AddPage],
+  'whats-new': [WhatsNewPage],
+  course: [CourseRemakePage],
+  create: [CreateApp],
+  'create-edit': [CreateWorkspace],
+  get: [GetPage],
+  connect: [ConnectPage],
 })
 
 /**
- * The pages fetched in the first quiet moment: the ones a person opens next. Create is not one of
- * them: its file holds the maths engine (about 1.8 MB compressed), so it loads when the Create
- * pop-up opens instead (plan/blueprints/performance.md).
+ * Only the primary sibling pages warm up calmly after boot; heavier secondary pages
+ * (Create, Settings, Add, Course) preload on pointer hover or keyboard focus via routePreloadProps.
  */
 function pagesToPreload() {
-  return [ProfilePage, CourseRemakePage, SettingsPage, AddPage]
+  return [CommunityPage, ProfilePage]
 }
 
-/**
- * The page a visit starts on, when it lives in a file of its own. main.tsx starts that file at once, beside the
- * site's own, instead of after the whole site has started. `hold` says the start-up screen may stay up until the file
- * is in, so the page replaces it directly rather than through a second outline; the lesson keeps its own wait.
- * plan/blueprints/performance.md
- */
-export function startPageFile(hash: string): { load: Promise<void>; hold: boolean } | null {
-  const path = hash.replace(/^#/, '').split('?')[0] || '/'
-  if (path === '/profile') return { load: ProfilePage.preload(), hold: true }
-  if (path === '/add' || path === '/settings' || path.startsWith('/settings/')) return { load: SettingsPage.preload(), hold: true }
-  if (path.startsWith('/course/')) return { load: CourseRemakePage.preload(), hold: false }
-  return null
-}
-
-const MemoHomePage = memo(HomePage)
 const MemoLibraryPage = memo(LibraryPage)
 const MemoProfilePage = memo(ProfilePage)
+const MemoCommunityPage = memo(CommunityPage)
 
 export interface SiteAppProps {
   channelOverride?: SyntaxChannel
   routerHook?: BaseLocationHook
   startedWithoutExtensions?: boolean
-  catalogStatusOverride?: SearchCatalogStatus
+  catalogStatusOverride?: CatalogStatus
   isOfflineOverride?: boolean
   preloadLibraryOnIdle?: boolean
 }
 
 function ErrorPreviewThrower(): null {
   throw new Error('Preview error: course manifest could not be parsed')
-}
-
-function routePageShape(route: RouteState): PageShape {
-  if (route.cleanPath === '/') return 'home'
-  if (route.cleanPath === '/library') return 'library'
-  if (route.area === 'lesson') return 'lesson'
-  if (route.area === 'course') return 'course'
-  if (route.settingsTab === 'community') return 'community'
-  if (route.cleanPath === '/add') return 'search'
-  if (route.area === 'settings') return 'settings'
-  if (route.area === 'create') return 'create'
-  if (route.pageKey === 'profile') return 'profile'
-  if (route.pageKey === 'whats-new') return 'whats-new'
-  return 'page'
-}
-
-function RouteLoadingFallback({ shape = 'page' }: { shape?: PageShape }) {
-  return <PageSkeleton shape={shape} />
 }
 
 const rawBase = (import.meta.env.BASE_URL ?? '/').replace(/\/+$/, '')
@@ -178,7 +133,6 @@ function SiteAppInner({
   isOfflineOverride,
   preloadLibraryOnIdle = import.meta.env.MODE !== 'test',
 }: Omit<SiteAppProps, 'routerHook'>) {
-  const shellOn = useLab('newLibrary')
   const [location, setLocation] = useLocation()
   const searchString = useSearch()
   const { account } = useAccountState()
@@ -208,33 +162,14 @@ function SiteAppInner({
   } = useSitePreferences(installedCourses.length)
 
   useEffect(() => preloadWhenIdle(pagesToPreload()), [])
-  // Create's file starts loading as its pop-up opens, so it is there by the time a choice is made.
-  const createRequest = useCreateSheet()
-  useEffect(() => {
-    if (createRequest) void CreateApp.preload()
-  }, [createRequest])
-  const [searchValue, setSearchValue] = useState('')
-  const [globalSearchSignal, setGlobalSearchSignal] = useState(0)
-  const [librarySearchAction, setLibrarySearchAction] = useState<{
-    kind: 'enter' | 'down'
-    seq: number
-  } | null>(null)
+  // Once on a device, in a quiet moment: which of its two pages Create opens on.
+  const [asking, setAsking] = useState(false)
+  const stopAsking = useCallback(() => setAsking(false), [])
+  const signedIn = Boolean(account)
+  useEffect(() => (signedIn && import.meta.env.MODE !== 'test' && keptMakes() === null ? whenCalm(() => setAsking(true)) : undefined), [signedIn])
 
   const channel = channelOverride ?? getChannel()
   const isOffline = useAppEnvironment(channel, isOfflineOverride)
-
-  // Migrate legacy #/... URLs (for example #/library?show=...) to clean History API paths.
-  useEffect(() => {
-    const checkHashRoutes = () => {
-      const migrated = migrateLegacyHashUrl()
-      if (migrated) {
-        setLocation(migrated, { replace: true })
-      }
-    }
-    checkHashRoutes()
-    window.addEventListener('hashchange', checkHashRoutes)
-    return () => window.removeEventListener('hashchange', checkHashRoutes)
-  }, [setLocation])
 
   const resolveCourseName = useCallback(
     (courseId: string) => {
@@ -260,25 +195,9 @@ function SiteAppInner({
     return allKnownCourses.find(item => item.id === parsedRoute.courseId) ?? null
   }, [allKnownCourses, parsedRoute.courseId])
 
-  const matchedRouteLesson = useMemo(() => {
-    if (!matchedRouteCourse || !parsedRoute.lessonId) return null
-    return matchedRouteCourse.lessons.find(item => item.id === parsedRoute.lessonId) ?? null
-  }, [matchedRouteCourse, parsedRoute.lessonId])
-
   const route = useMemo(() => {
     if (!libraryWaiting && (parsedRoute.area === 'course' || parsedRoute.area === 'lesson') && !matchedRouteCourse) {
-      return {
-        ...parsedRoute,
-        area: 'main' as const,
-        pageKey: 'not-here',
-        screenTitle: 'Not Here',
-        phoneTab: 'home' as const,
-        courseId: null,
-        courseName: null,
-        lessonId: null,
-        isNotHere: true,
-        showSearchInPhoneTop: false,
-      }
+      return { ...NOT_HERE, cleanPath: parsedRoute.cleanPath }
     }
     if (parsedRoute.area === 'lesson' && matchedRouteCourse && !matchedRouteCourse.enabled) {
       return {
@@ -289,16 +208,7 @@ function SiteAppInner({
     return parsedRoute
   }, [parsedRoute, matchedRouteCourse, libraryWaiting])
 
-  // Installed and Others were places of their own once. Their old links open the Library.
-  useEffect(() => {
-    const rawPath = (location.split('?')[0] ?? '').replace(/\/$/, '')
-    if (rawPath === '/installed' || rawPath === '/others') {
-      const q = searchString ? `?${searchString.replace(/^\?/, '')}` : ''
-      setLocation(`/library${q}`, { replace: true })
-    }
-  }, [location, searchString, setLocation])
-
-  // School and its links were taken out (DECISIONS N144): their addresses open the nearest page still here.
+  // The address of something taken out opens the nearest page still here.
   useLayoutEffect(() => {
     const moved = movedAddress(location)
     if (!moved) return
@@ -306,57 +216,38 @@ function SiteAppInner({
     setLocation(moved, { replace: true })
   }, [location, setLocation])
 
+  // What the page part of the shell shows: the address, or on the way Home the departed page and query frozen in place.
+  const under = useUnderPlace()
+  const leavingToHome = Boolean(under && route.cleanPath === '/')
+  const page = leavingToHome ? parseSiteRoute(under!.path, resolveCourseName, isDevBuild) : route
+  const pageSearch = leavingToHome ? under!.search : searchString
 
-  const searchIndex = useSearchIndex({
-    installedCourses,
-    catalogStatus: catalogStatusOverride ?? 'ready',
-    isOffline,
-    soundOn,
-    colorMode,
-    resolvedTheme,
-    isSignedIn: Boolean(account),
-  })
-
-  const clearSearch = useCallback(() => setSearchValue(''), [])
-  const {
-    settingsOrigin,
-    courseOrigin,
-    openedLessonFromCourse,
-    handleSettingsEntryWithoutTab,
-  } = useRouteEffects({
+  useRouteEffects({
     route,
-    searchString,
     channel,
     installedCourses,
-    searchLessons: searchIndex.lessons,
     matchedRouteCourse,
-    onClearSearch: clearSearch,
   })
 
   const locationRef = useRef(location)
   locationRef.current = location
 
   const navigate = useCallback(
-    (path: string) => {
-      const hasQuery = path.includes('?')
-      const target =
-        !hasQuery && typeof window !== 'undefined' && window.location.search
-          ? `${path}?`
-          : path
-      if (target !== locationRef.current || (typeof window !== 'undefined' && window.location.search && !hasQuery)) {
-        // Another tab press can arrive before the router renders this location.
-        locationRef.current = path.split('?')[0] || '/'
-        startTransition(() => {
-          setLocation(target)
-        })
-      }
+    (path: string, options?: NavigateOptions) => {
+      // The memory router of the tests keeps the old question mark part unless it is told there is none.
+      const target = path.includes('?') || !window.location.search ? path : `${path}?`
+      if (target === locationRef.current) return
+      // Another press can arrive before the router renders this location.
+      locationRef.current = path.split('?')[0] || '/'
+      setLocation(target, options)
     },
     [setLocation],
   )
 
-  // In the full-screen Syntax places dissolve into each other, and a lesson is opened and left behind its course's colour.
-  const travel = useTravel(shellOn, navigate)
-  const go = useLessonDoor(shellOn, navigate, route.cleanPath, allKnownCourses, travel)
+  const travelling = useGo(navigate, route.cleanPath, allKnownCourses)
+  // Signed out only Community is here; everywhere else is the sign-in screen, which nothing moves into.
+  const go = account ? travelling : navigate
+  const back = useCallback(() => goBack(() => go(parentOf(route.cleanPath), { replace: true })), [go, route.cleanPath])
 
   const pushNotice = useCallback((message: string, onUndo?: () => void, actionLabel?: string) => {
     notify(message, onUndo ? { action: { label: actionLabel ?? 'Undo', onPress: onUndo } } : {})
@@ -377,38 +268,7 @@ function SiteAppInner({
     })
   }, [auth, pushNotice])
 
-  const handleCourseBack = useCallback(() => {
-    go(courseOrigin.path)
-  }, [courseOrigin.path, go])
-
-  const handleSearchSettingAction = useSearchSettingAction({
-    soundOn,
-    colorMode,
-    updateSound,
-    setColorMode,
-    pushNotice,
-    navigate: go,
-    handleSignOut,
-  })
-
-  const searchContext = useMemo<SiteSearchContext>(
-    () => ({
-      routePath: route.cleanPath,
-      index: searchIndex,
-      soundOn,
-      onSettingAction: handleSearchSettingAction,
-      onRecordRecent: recordRecentSearch,
-    }),
-    [route.cleanPath, searchIndex, soundOn, handleSearchSettingAction],
-  )
-
-  const handleSearchAllOfSyntax = useCallback(() => {
-    setGlobalSearchSignal(s => s + 1)
-  }, [])
-
-  const handleLibrarySearchKey = useCallback((kind: 'enter' | 'down') => {
-    setLibrarySearchAction(prev => ({ kind, seq: (prev?.seq ?? 0) + 1 }))
-  }, [])
+  const doings = useDoings({ soundOn, colorMode, resolvedTheme, isSignedIn: Boolean(account), updateSound, setColorMode, onSignOut: handleSignOut })
 
   // The menus count what Profile counts: finished lessons of the courses that are on.
   const learned = useMemo(() => {
@@ -416,26 +276,16 @@ function SiteAppInner({
     return { lessons: onCourses.reduce((sum, course) => sum + finishedLessonCount(course), 0) }
   }, [siteCourses])
 
-  const shown = useShownPicture(account)
-  const photoUrl = shown.kind === 'photo' ? shown.url : null
   const siteMenu = useMemo(
     () => ({
       colorMode,
       onColorMode: setColorMode,
       soundOn,
       onSound: updateSound,
-      showSema,
-      onShowSema: (on: boolean) => patchPrefs({ showSema: on }),
       showLogs: shouldShowLogViewer(channel),
       showStates: hasDevHome(),
-      person: account ? {
-        name: account.displayName.trim() || 'Your Profile',
-        line: `${learned.lessons} ${learned.lessons === 1 ? 'Lesson' : 'Lessons'} Finished`,
-        avatarUrl: photoUrl,
-      } : null,
-      onSignOut: account ? handleSignOut : undefined,
     }),
-    [colorMode, setColorMode, soundOn, updateSound, showSema, patchPrefs, channel, account, photoUrl, learned.lessons, handleSignOut],
+    [colorMode, setColorMode, soundOn, updateSound, channel],
   )
 
   const profileMenu = useMemo<ProfileMenuModel>(() => {
@@ -448,7 +298,6 @@ function SiteAppInner({
   const firstName = account
     ? account.firstName || account.displayName.trim().split(/\s+/)[0] || null
     : null
-  const logoTargetPath = prefs.logoClickTarget === 'library' ? '/library' : '/'
 
   const [showErrorPreview, setShowErrorPreview] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
@@ -459,22 +308,17 @@ function SiteAppInner({
     setShowErrorPreview(false)
   }, [])
 
-  const activeKeepAliveTab: PhoneTab | null =
-    route.cleanPath === '/'
-      ? 'home'
-      : route.cleanPath === '/library'
-        ? 'library'
-        : profileTabOf(route.cleanPath)
-          ? 'profile'
-          : null
+  const inCommunity = COMMUNITY.parse(page.cleanPath) !== null
+  const kept: KeptPage | null = page.cleanPath === '/library' ? 'library' : inCommunity ? 'community' : profileTabOf(page.cleanPath) ? 'profile' : null
+  const mounted = useKeptPages(kept, preloadLibraryOnIdle && Boolean(account) && !hasWindowToItself(route))
+  usePageDepth(kept, page.cleanPath, page.pageKey)
 
-  const preloadProfile = useCallback(() => ProfilePage.preload(), [])
-  const { mountedTabs, handleTabScrollTop } = useTabScrollMemory({
-    activeKeepAliveTab,
-    routePageKey: route.pageKey,
-    preloadLibraryOnIdle,
-    preloadProfile,
-  })
+  // Community stands where it was left. Opened from elsewhere at another address it is built anew, so nobody sees the old one go.
+  const [community, setCommunity] = useState({ path: inCommunity ? page.cleanPath : COMMUNITY.place('discover'), open: inCommunity, visit: 0 })
+  if (community.open !== inCommunity || (inCommunity && community.path !== page.cleanPath)) {
+    const path = inCommunity ? page.cleanPath : community.path
+    setCommunity({ path, open: inCommunity, visit: community.visit + (!community.open && path !== community.path ? 1 : 0) })
+  }
 
   const handleProfileNotice = useCallback(
     (msg: string) => {
@@ -515,48 +359,28 @@ function SiteAppInner({
     )
   }
 
+
   const routedContent = (
     <>
       {showErrorPreview && <ErrorPreviewThrower />}
-      {!shellOn && mountedTabs.home && (
-        <KeepAlivePane
-          tab="home"
-          active={activeKeepAliveTab === 'home'}
-          shouldAnimate={true}
-        >
-          <MemoHomePage
-            firstName={firstName}
-            signedIn={Boolean(account)}
-            onNavigate={go}
-            showSema={showSema}
-          />
-        </KeepAlivePane>
-      )}
-
-      {mountedTabs.library && (
+      {mounted.library && (
         <KeepAlivePane
           tab="library"
-          active={activeKeepAliveTab === 'library'}
-          shouldAnimate={true}
+          active={kept === 'library'}
         >
           <MemoLibraryPage
-            searchValue={searchValue}
-            onSearchChange={setSearchValue}
             onNavigate={go}
-            onSearchAllOfSyntax={handleSearchAllOfSyntax}
-            searchActionSignal={librarySearchAction}
             onNotice={pushNotice}
           />
         </KeepAlivePane>
       )}
 
-      {mountedTabs.profile && (
+      {mounted.profile && (
         <KeepAlivePane
           tab="profile"
-          active={activeKeepAliveTab === 'profile'}
-          shouldAnimate={true}
+          active={kept === 'profile'}
         >
-          <Suspense fallback={<RouteLoadingFallback shape="profile" />}>
+          <Suspense fallback={<PageWait />}>
             <MemoProfilePage
               prefs={prefs}
               onNavigate={go}
@@ -566,28 +390,26 @@ function SiteAppInner({
         </KeepAlivePane>
       )}
 
-      {activeKeepAliveTab === null && (
-        <div
-          key={route.pageKey}
-          className={[
-            route.area === 'course' ? 'sx-page-enter-fade' : 'sx-page-enter',
-            route.courseId ? 'sx-course-load-host' : '',
-          ]
-            .filter(Boolean)
-            .join(' ') || undefined}
-        >
-          <Suspense fallback={<RouteLoadingFallback shape={routePageShape(route)} />}>
-            <Switch>
+      {mounted.community && (
+        <KeepAlivePane tab="community" active={kept === 'community'}>
+          <MemoCommunityPage key={community.visit} path={community.path} signedIn={Boolean(account)} onNavigate={go} onNotice={pushNotice} />
+        </KeepAlivePane>
+      )}
 
-              <Route path={/^\/(settings(\/(general|labs|about|courses|ai|extensions|community(\/.*)?))?|add)$/}>
+      {kept === null && page.cleanPath !== '/' && (
+        <div
+          key={page.pageKey}
+        >
+          <Suspense fallback={<PageWait />}>
+            <Switch location={leavingToHome ? under!.path : undefined}>
+
+              <Route path={/^\/(settings(\/(general|labs|about|courses|extensions))?|add)$/}>
                 <SettingsPage
                   section={
-                    route.settingsTab === 'courses' ||
-                    route.settingsTab === 'community' ||
-                    route.settingsTab === 'ai' ||
-                    route.settingsTab === 'labs' ||
-                    route.settingsTab === 'about'
-                      ? route.settingsTab
+                    page.settingsTab === 'courses' ||
+                    page.settingsTab === 'labs' ||
+                    page.settingsTab === 'about'
+                      ? page.settingsTab
                       : 'general'
                   }
                   channel={channel}
@@ -600,13 +422,10 @@ function SiteAppInner({
                   onResetAllSettings={resetAllSettings}
                   onNotice={pushNotice}
                   onNavigate={go}
-                  path={route.cleanPath}
-                  addOpen={route.cleanPath === '/add'}
+                  addOpen={page.cleanPath === '/add'}
                   onAddOpen={open => go(open ? '/add' : '/settings/courses')}
                   addSheet={
                     <AddPage
-                      searchValue={searchValue}
-                      onSearchChange={setSearchValue}
                       catalogStatus={catalogStatusOverride ?? 'ready'}
                       isOffline={isOffline}
                       onRetryCatalog={refreshCourses}
@@ -620,25 +439,22 @@ function SiteAppInner({
               <Route path="/course/:courseId/*?">
                 {() => {
                   // Until the account says what is in its Library, a course neither opens nor is called missing.
-                  if (libraryWaiting) return <RouteLoadingFallback shape={route.lessonId ? 'lesson' : 'course'} />
+                  if (libraryWaiting) return <PageWait />
                   // An unknown lesson inside a known course opens the course page's own
                   // "Back to course" recovery state, not the generic Not here page.
-                  if (!route.courseId || !matchedRouteCourse) {
-                    return <NotHerePage path={route.cleanPath} onNavigate={go} />
+                  if (!page.courseId || !matchedRouteCourse) {
+                    return <NotHerePage path={page.cleanPath} onNavigate={go} />
                   }
                   return (
                     <CourseRemakePage
-                      courseId={route.courseId}
-                      lessonId={route.lessonId}
+                      courseId={page.courseId}
+                      lessonId={page.lessonId}
                       course={matchedRouteCourse}
-                      origin={courseOrigin}
-                      openedLessonFromCourse={openedLessonFromCourse}
-                      onGoBack={handleCourseBack}
                       onNavigate={go}
+                      onBack={back}
                       onNotice={pushActionNotice}
-                      inLibrary={libraryCourseIds.has(route.courseId)}
+                      inLibrary={libraryCourseIds.has(page.courseId)}
                       showSema={showSema}
-                      courseLayout={prefs.courseLayout}
                       soundOn={soundOn}
                       onSoundChange={next => {
                         const prev = soundOn
@@ -665,9 +481,15 @@ function SiteAppInner({
                 </Route>
               )}
 
+              {isDevBuild && <Route path="/dev/popups"><PopupsPage /></Route>}
               {isDevBuild && (
                 <Route path="/dev/planets">
                   <DevPlanetsPage />
+                </Route>
+              )}
+              {isDevBuild && (
+                <Route path="/dev/bar">
+                  <DevBarPage />
                 </Route>
               )}
               {isDevBuild && (
@@ -703,19 +525,12 @@ function SiteAppInner({
                 )}
               </Route>
 
-              {/* Community is its own website now. Its old addresses here open the same page inside Settings. */}
               <Route path={/^\/community(\/.*)?$/}>
-                <Redirect to={`/settings${route.cleanPath}`} replace />
+                <CommunityPage path={page.cleanPath} signedIn={Boolean(account)} onNavigate={go} onNotice={pushNotice} />
               </Route>
 
-              <Route path="/create">
-                <CreateApp onNavigate={go} showSema={showSema} />
-              </Route>
-              <Route path="/create/courses">
-                <CreateApp onNavigate={go} showSema={showSema} />
-              </Route>
-              <Route path="/create/course/:id">
-                <CreateApp onNavigate={go} showSema={showSema} />
+              <Route path={CREATE_ADDRESS}>
+                <CreateApp onNavigate={go} location={page.cleanPath} search={pageSearch} />
               </Route>
               <Route path="/create/edit/:id">
                 {params => <CreateWorkspace key={params.id} courseId={decodeURIComponent(params.id)} onNavigate={go} />}
@@ -728,7 +543,7 @@ function SiteAppInner({
               </Route>
 
               <Route>
-                <NotHerePage path={route.cleanPath} onNavigate={go} />
+                <NotHerePage path={page.cleanPath} onNavigate={go} />
               </Route>
             </Switch>
           </Suspense>
@@ -737,58 +552,25 @@ function SiteAppInner({
     </>
   )
 
-  if (shellOn) {
-    return (
-      <Shell
-        route={route}
-        account={account}
-        channel={channel}
-        menu={siteMenu}
-        profileMenu={profileMenu}
-        searchValue={searchValue}
-        onSearchChange={setSearchValue}
-        searchSignal={globalSearchSignal}
-        searchContext={searchContext}
-        startedWithoutExtensions={startedWithoutExtensions}
-        onNavigate={go}
-        onRetryError={handleRetryError}
-      >
-        {routedContent}
-        <CreateSheetHost />
-        <States />
-        <LogViewer channel={channel} />
-      </Shell>
-    )
-  }
-
   return (
-    <SiteFrame
+    <Shell
       route={route}
-      settingsOrigin={settingsOrigin}
-      courseOrigin={courseOrigin}
-      onCourseBack={handleCourseBack}
-      isFullscreenLesson={false}
-      searchValue={searchValue}
-      onSearchChange={setSearchValue}
-      onNavigate={navigate}
-      onSettingsEntryWithoutTab={handleSettingsEntryWithoutTab}
-      onTabScrollTop={handleTabScrollTop}
       account={account}
+      firstName={firstName}
       channel={channel}
-      logoTargetPath={logoTargetPath}
-      startedWithoutExtensions={startedWithoutExtensions}
-      globalSearchSignal={globalSearchSignal}
-      onLibrarySearchKey={handleLibrarySearchKey}
-      searchContext={searchContext}
       menu={siteMenu}
       profileMenu={profileMenu}
+      doings={doings}
+      startedWithoutExtensions={startedWithoutExtensions}
+      onNavigate={go}
+      onBack={back}
       onRetryError={handleRetryError}
     >
       {routedContent}
-      <CreateSheetHost />
+      {asking && <Suspense fallback={null}><AskMakes onKnown={stopAsking} /></Suspense>}
       <States />
       <LogViewer channel={channel} />
-    </SiteFrame>
+    </Shell>
   )
 }
 
@@ -802,21 +584,20 @@ export function SiteApp({
 }: SiteAppProps) {
   const channel = channelOverride ?? getChannel()
   useState(() => {
-    // Migrate legacy #/... bookmarks and in-flight OAuth links before routing starts.
     if (!routerHook) {
-      migrateLegacyHashUrl()
       // After the sign-in screen's fresh load, move to where it was going (welcomeStore).
       const entered = applyEntryAfterLoad()
       if (entered) logInfo('welcome', 'welcome.entered_after_load', 'Entered the site after sign-in.', { target: entered })
     }
     return null
   })
+  // The first screen is drawn, under the start-up screen, which now goes.
+  useEffect(() => void leaveBoot(), [])
   const accountState = useAccountState()
   const auth = useAuthActions()
   const welcomeHeld = useWelcomeHold()
   return (
-    <SyntaxQueryProvider>
-      <Router hook={routerHook} base={routerHook ? undefined : ROUTER_BASE}>
+      <Router hook={routerHook ?? useSitePlace} base={routerHook ? undefined : ROUTER_BASE}>
         {(welcomeHeld || !accountState.account) && refusedConnect() ? (
           // A refused AI sign-in needs no account to read: never make someone sign up to be told to go back.
           <Suspense fallback={null}>
@@ -824,48 +605,47 @@ export function SiteApp({
               <ConnectPage />
             </main>
           </Suspense>
-        ) : welcomeHeld || !accountState.account ? (
-          <SignedOutGateWithDevTools
-            channel={channel}
-            signIn={accountState.signIn}
-            channelLabel={getChannelLabel(channel)}
-            isClerkActive={auth.isClerkActive}
-          />
         ) : (
-          <SiteAppInner
-            channelOverride={channelOverride}
-            startedWithoutExtensions={startedWithoutExtensions}
-            catalogStatusOverride={catalogStatusOverride}
-            isOfflineOverride={isOfflineOverride}
-            preloadLibraryOnIdle={preloadLibraryOnIdle}
-          />
+          <Entrance
+            open={!welcomeHeld && Boolean(accountState.account)}
+            gate={<SignedOutGateWithDevTools channel={channel} signIn={accountState.signIn} isClerkActive={auth.isClerkActive} />}
+          >
+            <SiteAppInner
+              channelOverride={channelOverride}
+              startedWithoutExtensions={startedWithoutExtensions}
+              catalogStatusOverride={catalogStatusOverride}
+              isOfflineOverride={isOfflineOverride}
+              preloadLibraryOnIdle={preloadLibraryOnIdle}
+            />
+          </Entrance>
         )}
       </Router>
-    </SyntaxQueryProvider>
   )
 }
 
+/** Syntax with an account. Without one, Community, which anyone can look around in, and what Create is and how it is connected. */
+function Entrance({ open, gate, children }: { open: boolean; gate: ReactNode; children: ReactNode }) {
+  const [location] = useLocation()
+  const search = useSearch()
+  return open || COMMUNITY.parse(location) || (OPEN_TO_ALL.test(location) && !/(course|publish)=/.test(search)) ? children : gate
+}
+
 /** The connect screen was opened to say the AI app's request was refused (server/src/oauth.ts). */
-const refusedConnect = () =>
-  (window.location.pathname === '/connect' && new URLSearchParams(window.location.search).has('problem')) ||
-  /^#\/connect\?(?:.*&)?problem=/.test(window.location.hash)
+const refusedConnect = () => window.location.pathname === '/connect' && new URLSearchParams(window.location.search).has('problem')
 
 function SignedOutGateWithDevTools({
   channel,
   signIn,
-  channelLabel,
   isClerkActive,
 }: {
   channel: SyntaxChannel
   signIn: ReturnType<typeof useAccountState>['signIn']
-  channelLabel: string | null
   isClerkActive: boolean
 }) {
   return (
     <>
       <WelcomeGate
         signIn={signIn}
-        channelLabel={channelLabel}
         isClerkActive={isClerkActive}
       />
       <States />

@@ -1,17 +1,15 @@
 import { useEffect } from 'react'
-import { useLab } from '../core/labs'
+import type { NavigateOptions } from '../shell/place'
 import { recordCourseProgressOpened, type SiteCourse } from '../courses'
 import { addCourseToLibrary } from '../courses/installCourse'
 import '../course/coursePage.css'
 import { CoursePage } from '../course/CoursePage'
 import { lessonToFinishFirst } from '../course/courseReading'
 import { LessonScreen } from '../lesson/screen/LessonScreen'
-import { DEFAULT_COURSE_ORIGIN, type CourseOrigin } from '../frame/routeState'
 import { logInfo, logWarn } from '../core/log'
 import { StateBlock } from '../ui/state'
 import { lessonArrived } from '../shell/lessonDoor'
 import { NotHerePage } from './Placeholders'
-import { DEFAULT_COURSE_LAYOUT, shownCourseLayout, type CourseLayout } from '../course/courseLayout'
 
 export interface CourseNoticeAction {
   label: string
@@ -22,43 +20,33 @@ export interface CourseRemakePageProps {
   courseId: string
   lessonId: string | null
   course: SiteCourse | null
-  origin?: CourseOrigin
-  openedLessonFromCourse?: boolean
   /**
    * Whether the course is in this Library. One that is not opens only as its course page, a preview
    * that leads with Add and Start; its lessons say it is not in the Library and offer to add it.
    */
   inLibrary?: boolean
-  onGoBack?: () => void
-  onNavigate: (path: string) => void
+  onNavigate: (path: string, options?: NavigateOptions) => void
+  /** Out of the lesson, to wherever it was opened from. */
+  onBack: () => void
   onNotice?: (message: string, action?: CourseNoticeAction) => void
   /** Read only by the route's loading screen. */
   showSema?: boolean
-  /** How the course page lays out its lessons, from Settings. */
-  courseLayout?: CourseLayout
   /** The lesson's top row can turn sounds off. Settings cannot be reached from inside a lesson. */
   soundOn?: boolean
   onSoundChange?: (next: boolean) => void
 }
 
-/** The course whose lesson was on screen last, so its course page knows the learner came back from it. */
-let lastLesson: { courseId: string; lessonId: string } | null = null
-
 export function CourseRemakePage({
   courseId,
   lessonId,
   course,
-  origin = DEFAULT_COURSE_ORIGIN,
-  openedLessonFromCourse = false,
   inLibrary = true,
-  courseLayout = DEFAULT_COURSE_LAYOUT,
-  onGoBack,
   onNavigate,
+  onBack,
   onNotice,
   soundOn = true,
   onSoundChange,
 }: CourseRemakePageProps) {
-  const newLibrary = useLab('newLibrary')
   const matchedLesson = lessonId
     ? course?.lessons.find(item => item.id === lessonId) ?? null
     : null
@@ -70,17 +58,17 @@ export function CourseRemakePage({
   const coursePath = `/course/${encodeURIComponent(courseId)}`
   const libraryCoursePath = `/library?course=${encodeURIComponent(courseId)}${lessonId ? `&lesson=${encodeURIComponent(lessonId)}` : ''}`
 
-  // When New Library lab is enabled, bypass CoursePage for courses in the Library and open New Library with it selected.
-  const bypassCoursePage = Boolean(newLibrary && course && !isLessonView && inLibrary)
+  // A course in the Library opens there, as the open one.
+  const bypassCoursePage = Boolean(course && !isLessonView && inLibrary)
   useEffect(() => {
     if (!bypassCoursePage) return
-    onNavigate(`/library?course=${encodeURIComponent(courseId)}`)
+    onNavigate(`/library?course=${encodeURIComponent(courseId)}`, { replace: true, quiet: true })
   }, [bypassCoursePage, courseId, onNavigate])
   useEffect(() => {
     if (lessonId) lessonArrived()
   }, [courseId, lessonId])
-  // The full-screen Syntax marks a lesson opened once it is on the page, so the Library's list never moves under the press.
-  const plays = Boolean(newLibrary && matchedLesson && inLibrary && course?.enabled && !finishFirst)
+  // A lesson is marked opened once it is on the page, so the Library's list never moves under the press.
+  const plays = Boolean(matchedLesson && inLibrary && course?.enabled && !finishFirst)
   useEffect(() => {
     if (plays && lessonId) recordCourseProgressOpened(courseId, lessonId)
   }, [plays, courseId, lessonId])
@@ -190,8 +178,8 @@ export function CourseRemakePage({
           title="This lesson isn't open yet."
           description={`Finish Lesson ${finishFirst.number}, ${finishFirst.name.replace(/[.!]$/, '')}, and it opens.`}
           primaryAction={{
-            label: newLibrary ? 'Back to Library' : 'Back to Course',
-            onClick: () => onNavigate(newLibrary ? `/library?course=${encodeURIComponent(courseId)}` : coursePath),
+            label: 'Back to Library',
+            onClick: () => onNavigate(`/library?course=${encodeURIComponent(courseId)}`),
             testId: 'lesson-locked-back',
           }}
           role="status"
@@ -206,36 +194,14 @@ export function CourseRemakePage({
   const lessonName = matchedLesson?.name ?? null
 
   const handleCloseLesson = () => {
-    if (newLibrary) {
-      logInfo('navigation', 'navigation.lesson_closed', `Closed lesson "${lessonName ?? lessonId}".`, {
-        courseId,
-        ...(lessonId ? { lessonId } : {}),
-        targetPath: libraryCoursePath,
-        usedHistory: false,
-      })
-      onNavigate(libraryCoursePath)
-      return
-    }
-    const target = openedLessonFromCourse ? coursePath : origin.path
     logInfo('navigation', 'navigation.lesson_closed', `Closed lesson "${lessonName ?? lessonId}".`, {
       courseId,
       ...(lessonId ? { lessonId } : {}),
-      targetPath: target,
-      usedHistory: !openedLessonFromCourse && origin.fromHistory,
     })
-    if (openedLessonFromCourse) {
-      onNavigate(coursePath)
-      return
-    }
-    if (onGoBack) {
-      onGoBack()
-      return
-    }
-    onNavigate(origin.path)
+    onBack()
   }
 
   if (isLessonView && lessonId) {
-    lastLesson = { courseId: course.id, lessonId }
     return (
       <LessonScreen
         key={lessonId}
@@ -246,24 +212,11 @@ export function CourseRemakePage({
         onSoundChange={onSoundChange}
         onNavigate={onNavigate}
         onClose={handleCloseLesson}
-        closePath={newLibrary ? libraryCoursePath : openedLessonFromCourse ? coursePath : origin.path}
+        closePath={libraryCoursePath}
         onNotice={message => onNotice?.(message)}
       />
     )
   }
 
-  return (
-    <CoursePage
-      course={course}
-      layout={shownCourseLayout(courseLayout)}
-      owned={inLibrary}
-      cameFromLesson={lastLesson?.courseId === course.id}
-      finishedLesson={lastLesson?.courseId === course.id && course.progress.completedLessonIds.includes(lastLesson.lessonId)}
-      onSeen={() => {
-        lastLesson = null
-      }}
-      onNavigate={onNavigate}
-      onNotice={onNotice}
-    />
-  )
+  return <CoursePage course={course} onNavigate={onNavigate} onNotice={onNotice} />
 }

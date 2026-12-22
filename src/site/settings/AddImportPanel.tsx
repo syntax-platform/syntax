@@ -4,7 +4,7 @@ import {
   parseExtensionFile,
   validateExtensionPayload,
   type ParsedExtensionDraft,
-} from '../courses'
+} from '../courses/extensionFile'
 import { CourseCover } from '../components/CourseCover'
 import { logWarn } from '../core/log'
 import { Sheet } from '../ui/sheet'
@@ -136,7 +136,6 @@ export function AddImportPanel({
           : 'Paste a link to a Syntax course or tool.'
       }
       testId={mode ? `add-panel-${mode}` : undefined}
-      backdropTestId={mode ? `add-panel-${mode}-backdrop` : undefined}
     >
       {activeMode === 'file' ? (
         <>

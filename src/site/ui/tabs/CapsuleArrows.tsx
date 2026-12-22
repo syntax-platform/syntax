@@ -3,14 +3,11 @@
 // more, and steps the row by most of its width. Edges are read on scroll in one animation frame.
 import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 
 const EDGE_SLACK_PX = 2
 /** Room the arrow and its fade take at an end, kept clear when stepping. */
 export const CAPSULE_ARROW_ROOM_PX = 44
-
-function reducedMotion(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
 
 export interface CapsuleOverflow {
   hasLeft: boolean
@@ -39,9 +36,9 @@ export function useCapsuleOverflow(scrollRef: RefObject<HTMLElement | null>, tra
       if (!scroller) return
       const max = Math.max(0, scroller.scrollWidth - scroller.clientWidth)
       const target = Math.max(0, Math.min(max, left))
-      if (typeof scroller.scrollTo === 'function') scroller.scrollTo({ left: target, behavior: reducedMotion() ? 'auto' : 'smooth' })
+      if (typeof scroller.scrollTo === 'function') scroller.scrollTo({ left: target, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
       else scroller.scrollLeft = target
-      if (reducedMotion()) sync()
+      if (prefersReducedMotion()) sync()
     },
     [scrollRef, sync],
   )

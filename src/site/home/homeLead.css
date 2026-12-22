@@ -10,8 +10,10 @@
   --press-lit: 0.4;
   --press-name-rest: rgb(255 255 255 / 0.93);
   --press-text-left: 32px;
-  /* Shorter in a low window, so the path still shows under it. */
-  min-height: clamp(240px, 100dvh - 540px, 340px);
+  --lead-text: clamp(1rem, 0.8rem + 0.32cqw, 1.3125rem);
+  --floor-high: clamp(104px, 6.4cqw, 132px);
+  --floor: var(--floor-high);
+  min-height: 300px;
   /* Its side is 6 pixels deep, drawn below the box. */
   margin-bottom: 6px;
   border-radius: 28px;
@@ -19,9 +21,9 @@
 }
 
 :root[data-theme='dark'] .sx-home-lead {
-  --ground: color-mix(in oklab, var(--course-l) 52%, #0c0e14);
-  --ground-lit: color-mix(in oklab, var(--course-l) 64%, #0c0e14);
-  --ground-floor: color-mix(in oklab, var(--course-l) 36%, #0a0c11);
+  --ground: color-mix(in oklab, var(--course-l) 60%, #0a0c12);
+  --ground-lit: color-mix(in oklab, var(--course-l) 72%, #0a0c12);
+  --ground-floor: color-mix(in oklab, var(--course-l) 42%, #080a0f);
   --press-side: color-mix(in oklab, var(--course-l) 34%, #050608);
 }
 
@@ -41,10 +43,10 @@
 
 .sx-home-lead-object.sx-pixels {
   position: absolute;
-  right: 3%;
-  bottom: 12%;
-  width: 50%;
-  height: 80%;
+  right: 2%;
+  bottom: calc(var(--floor-high) * 0.42);
+  width: 48%;
+  height: 76%;
   object-fit: contain;
   object-position: 50% 100%;
   user-select: none;
@@ -60,7 +62,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  width: min(48%, 420px);
+  justify-content: flex-end;
+  width: 48%;
   min-width: 0;
 }
 
@@ -69,7 +72,7 @@
   align-items: center;
   gap: var(--sx-space-3);
   min-height: 26px;
-  font-size: var(--sx-text-body);
+  font-size: var(--lead-text);
   font-weight: 600;
 }
 
@@ -83,42 +86,17 @@
 .sx-home-lead-title {
   position: relative;
   margin: 0;
-  font-size: calc(var(--sx-text-display) * 1.25);
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+  font-size: clamp(2rem, 1rem + 2.3cqw, 3.75rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
   text-wrap: balance;
   overflow-wrap: break-word;
 }
 
-.sx-home-lead-title.is-arriving {
-  animation: sx-home-lead-arrive var(--sx-dur-slow) var(--sx-ease-out) both;
-}
-
-.sx-home-lead-title.is-leaving {
-  position: absolute;
-  inset: 0 0 auto;
-  pointer-events: none;
-  animation: sx-home-lead-leave var(--sx-dur-slow) var(--sx-ease-out) both;
-}
-
-@keyframes sx-home-lead-arrive {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-}
-
-@keyframes sx-home-lead-leave {
-  to {
-    opacity: 0;
-    transform: translateY(-18px);
-  }
-}
-
 .sx-home-lead-course {
   margin-top: var(--sx-space-2);
-  font-size: var(--sx-text-body);
+  font-size: calc(var(--lead-text) * 1.06);
   font-weight: 500;
   line-height: var(--sx-leading-snug);
 }
@@ -127,24 +105,25 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: min(100%, 320px);
-  margin-top: auto;
-  padding-top: var(--sx-space-4);
+  justify-content: center;
+  width: min(100%, 420px);
+  height: calc(var(--floor-high) - 28px);
+  margin-top: 24px;
 }
 
 .sx-home-lead-place {
   display: flex;
   justify-content: space-between;
   gap: var(--sx-space-3);
-  font-size: var(--sx-text-body);
+  font-size: var(--lead-text);
   font-weight: 600;
   white-space: nowrap;
 }
 
 /* Phone: the picture above the words, the words on the floor, short enough that what is due shows under it. */
-@media (max-width: 639px) {
+@container home (max-width: 899px) {
   .sx-home-lead {
-    --floor: 0%;
+    --floor: 0px;
     --press-text-left: 18px;
     min-height: 0;
     border-radius: 22px;
@@ -166,7 +145,7 @@
     flex: 1 1 0;
     width: 100%;
     height: auto;
-    min-height: 56px;
+    min-height: 0;
     margin: 12px 0 4px;
   }
 
@@ -175,13 +154,12 @@
     flex: none;
     margin-top: auto;
     width: 100%;
-    padding: 12px 18px 16px;
+    padding: 16px 20px 22px;
     background: var(--ground-floor);
   }
 
   .sx-home-lead-top {
     min-height: 24px;
-    font-size: var(--sx-text-meta);
   }
 
   .sx-home-lead-stage {
@@ -189,22 +167,19 @@
   }
 
   .sx-home-lead-title {
-    font-size: var(--sx-text-title);
+    font-size: clamp(1.625rem, 1.1rem + 2.4cqw, 2.25rem);
   }
 
   .sx-home-lead-course {
-    margin-top: 2px;
-    font-size: var(--sx-text-meta);
+    margin-top: 4px;
   }
 
   .sx-home-lead-foot {
     width: 100%;
-    gap: var(--sx-space-2);
-    padding-top: var(--sx-space-3);
-  }
-
-  .sx-home-lead-place {
-    font-size: var(--sx-text-meta);
+    height: auto;
+    gap: 10px;
+    margin-top: 0;
+    padding-top: 16px;
   }
 
   .sx-lesson-steps {
@@ -213,7 +188,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-home-lead-title,
   .sx-lesson-step.is-animating {
     animation: none !important;
   }

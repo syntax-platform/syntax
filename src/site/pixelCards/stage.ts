@@ -30,10 +30,6 @@ function norm3(x: number, y: number, z: number): V3 {
   return [x / len, y / len, z / len]
 }
 
-function dot3(a: V3, b: V3): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-
 const backdropCache = new Map<string, Uint8ClampedArray>()
 
 const FOIL_GOLD: RGB = [255, 238, 178]
@@ -59,6 +55,8 @@ export class PixelStage {
    * so the picture can stand on a lesson tile's own coloured wall.
    */
   bare = false
+
+  private kept: { key: unknown; pixels: Uint8ClampedArray; depth: Float32Array; mask: Uint8Array; shade: Uint8Array } | null = null
 
   /** Scalar light components kept in sync with the V3 fields so inner loops do zero array reads. */
   private klx = 0
@@ -119,6 +117,27 @@ export class PixelStage {
     this.halfVec = norm3(this.keyLight[0] * 0.65, this.keyLight[1] * 0.65, this.keyLight[2] + 0.7)
     this.rimLight = norm3(-this.keyLight[0] * 0.9, -0.3, -0.22)
     this.syncLightScalars()
+  }
+
+  /**
+   * Lays down the part of this stage's picture that never moves. It is drawn the first time and copied back after that,
+   * until `key` changes, so a moment of a picture costs only what moves in it. Call it first: it replaces everything.
+   */
+  still(key: unknown, draw: () => void): void {
+    if (this.liveLight) {
+      this.kept = null
+      return draw()
+    }
+    if (this.kept && this.kept.key === key) {
+      this.pixels.set(this.kept.pixels)
+      this.depth.set(this.kept.depth)
+      this.mask.set(this.kept.mask)
+      this.shade.set(this.kept.shade)
+      return
+    }
+    this.clear()
+    draw()
+    this.kept = { key, pixels: this.pixels.slice(), depth: this.depth.slice(), mask: this.mask.slice(), shade: this.shade.slice() }
   }
 
   clear(): void {

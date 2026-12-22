@@ -11,8 +11,6 @@ import { bayer, clamp, PixelStage, type V3 } from '../../pixelCards/stage'
 export type HeadScene = 'library' | 'settings' | 'news'
 export type HeadVersion = 'a' | 'b' | 'c'
 
-export const HEAD_HUE: Record<HeadScene, SyntaxHue> = { library: 'violet', settings: 'blue', news: 'teal' }
-
 /** CSS pixels to one art pixel: 3 on a tall band, 2 on a short one, so every band is about 60 art pixels tall. */
 export function headPx(cssHeight: number): number {
   return cssHeight >= 150 ? 3 : 2
@@ -1016,7 +1014,6 @@ function newsStar(s: PixelStage, dark: boolean, f: HeadFrame) {
   const ang = Math.atan2(starY - jy, starX - jx)
   const ux = Math.cos(ang)
   const uy = Math.sin(ang)
-  const at = (d: number): [number, number] => [jx + ux * d, jy + uy * d]
   const body = P('violet', dark).ramp.slice(0, 5)
   // Lengths of tube with square ends, lit along the top.
   const tube = (a: number, b: number, r: number, ramp: readonly RGB[], z: number) => {

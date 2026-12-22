@@ -2,7 +2,9 @@
  * One clock for every moving pixel picture. The one being looked at gets 20 frames a second; the rest take turns, at
  * most one per frame, so a wall of cards costs the same as a single card. No picture is drawn more often than the one
  * being looked at, so one or two cards alone on screen (or a 120 Hz phone) do not paint at the screen's full rate.
- * Nothing is drawn off screen or while the page scrolls.
+ * Nothing is drawn off screen, while the page scrolls, while one page is moving to another or behind an open pop-up.
+ *
+ * Each picture has a time of its own that stands still while it is not drawn, so it always goes on from what it shows.
  */
 
 const PRIORITY_MS = 50
@@ -17,6 +19,8 @@ const turns: Paint[] = []
 /** The pictures being looked at, whether or not they are on screen right now. */
 const looked = new WeakSet<Paint>()
 const running = new Set<Paint>()
+/** Where each picture is in its loop, in seconds, and when that was last moved on. */
+const times = new WeakMap<Paint, { sec: number; at: number }>()
 let frame = 0
 let nap = 0
 let next = 0
@@ -28,6 +32,26 @@ let turnCredit = 0
 
 const onScroll = () => {
   lastScroll = performance.now()
+}
+
+/**
+ * Marks on `<html>`: `data-travel` while a movement plays (shell/travel.ts), when every frame belongs to the movement,
+ * and `data-covered` while a pop-up is open, when one picture drawn behind it would blur the whole window again.
+ */
+const held = () => {
+  const { travel, covered } = document.documentElement.dataset
+  return travel !== undefined || covered !== undefined
+}
+
+function draw(paint: Paint, now: number) {
+  const time = times.get(paint)!
+  time.sec += (now - time.at) / 1000
+  time.at = now
+  paint(time.sec)
+}
+
+function hold(paints: Iterable<Paint>, now: number) {
+  for (const paint of paints) times.get(paint)!.at = now
 }
 
 function wake() {
@@ -48,15 +72,21 @@ function tick(now: number) {
   frame = 0
   const elapsed = lastTick ? now - lastTick : 0
   lastTick = now
+  if (held()) {
+    hold(running, now)
+    nap = window.setTimeout(wake, PRIORITY_MS)
+    return
+  }
   if (now - lastLively >= PRIORITY_MS) {
     lastLively = now
-    for (const paint of lively) paint(now / 1000)
+    for (const paint of lively) draw(paint, now)
   }
   turnCredit = Math.min(1, turnCredit + (elapsed * turns.length) / PRIORITY_MS)
-  if (turns.length > 0 && turnCredit >= 1 && now - lastScroll > SCROLL_REST_MS) {
+  if (now - lastScroll <= SCROLL_REST_MS) hold(turns, now)
+  else if (turns.length > 0 && turnCredit >= 1) {
     turnCredit -= 1
     next = (next + 1) % turns.length
-    turns[next]!(now / 1000)
+    draw(turns[next]!, now)
   }
   if (lively.size + turns.length > 0) sleep(now)
 }
@@ -75,6 +105,7 @@ function place(paint: Paint) {
 
 function start(paint: Paint) {
   running.add(paint)
+  times.get(paint)!.at = performance.now()
   place(paint)
   if (frame || nap) return
   lastTick = 0
@@ -105,9 +136,13 @@ export function setLooked(paint: Paint, on: boolean): void {
   if (running.has(paint)) place(paint)
 }
 
-/** Keeps a picture moving for as long as its canvas can be seen. Returns the way to stop it. */
-export function animatePixels(canvas: HTMLCanvasElement, paint: Paint, priority: boolean): () => void {
+/**
+ * Keeps a picture moving for as long as its canvas can be seen, on from the moment `from` that it already shows. Returns
+ * the way to stop it; started again with the same `paint`, it goes on from where it was.
+ */
+export function animatePixels(canvas: HTMLCanvasElement, paint: Paint, priority: boolean, from: number): () => void {
   if (typeof IntersectionObserver === 'undefined') return () => {}
+  if (!times.has(paint)) times.set(paint, { sec: from, at: 0 })
   setLooked(paint, priority)
   const seen = new IntersectionObserver(([entry]) => {
     if (entry?.isIntersecting) start(paint)

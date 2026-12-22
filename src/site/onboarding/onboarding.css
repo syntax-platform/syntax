@@ -13,44 +13,39 @@
   color: var(--sx-ink);
 }
 
-/* --- Header: Back, the progress line, one quiet word --- */
+/* --- Header: the S and the way back, standing where the bar has them (shell.css), and the progress line --- */
 
 .sx-onb-header {
   position: sticky;
   top: 0;
   z-index: 2;
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) minmax(44px, auto);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 520px) minmax(0, 1fr);
+  flex: none;
   align-items: center;
   gap: var(--sx-space-4);
-  width: 100%;
-  max-width: 760px;
-  margin-inline: auto;
-  padding: max(var(--sx-space-3), env(safe-area-inset-top)) var(--sx-space-4) var(--sx-space-3);
+  height: var(--sx-bar-room);
+  padding: env(safe-area-inset-top, 0px) var(--sx-shell-pad) 8px;
   background: var(--sx-bg);
 }
 
-.sx-onb-back {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--sx-radius-pill);
-  background: none;
-  color: var(--sx-ink-muted);
-  cursor: pointer;
+.sx-onb-start {
+  position: relative;
+  height: 48px;
 }
 
-.sx-onb-back:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
+.sx-onb-start > .sx-back {
+  position: absolute;
+  top: 2px;
+  left: 47px;
 }
 
-@media (hover: hover) {
-  button.sx-onb-back:hover {
-    background: var(--sx-tint-1);
-    color: var(--sx-ink);
-  }
+.sx-onb-mark {
+  --mark-size: 34px;
+  position: absolute;
+  top: 7px;
+  left: 0;
+  color: var(--sx-world-ink);
 }
 
 .sx-onb-progress {
@@ -69,9 +64,19 @@
   transition: transform 240ms var(--sx-ease-out);
 }
 
-.sx-onb-corner {
-  display: flex;
-  justify-content: flex-end;
+@media (max-width: 639px) {
+  .sx-onb-header {
+    grid-template-columns: 84px minmax(0, 1fr);
+  }
+
+  .sx-onb-mark {
+    --mark-size: 30px;
+    top: 9px;
+  }
+
+  .sx-onb-start > .sx-back {
+    left: 43px;
+  }
 }
 
 /* --- One screen --- */

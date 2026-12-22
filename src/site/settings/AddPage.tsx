@@ -1,21 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FileUp, Link2 } from 'lucide-react'
-import {
-  installSiteExtension,
-  useSiteCourses,
-  type ParsedExtensionDraft,
-} from '../courses'
+import { installSiteExtension, useSiteCourses } from '../courses'
+import type { ParsedExtensionDraft } from '../courses/extensionFile'
 import { courseIdToAdd } from '../courses/courseIds'
 import { CapsuleControl, type CapsuleChoice } from '../ui/tabs/CapsuleControl'
-import { SearchField } from '../components/SearchField'
 import { truncateSearchQuote } from '../library/libraryModel'
 import { logInfo, logWarn } from '../core/log'
-import type { SearchCatalogStatus } from '../search/searchModel'
 import { Slot } from '../slots/Part'
 import { CourseCard } from '../ui/card'
 import { CountMark } from '../ui/countMark'
 import { Key } from '../ui/key'
-import { usePhone } from '../ui/useMedia'
 import { markHasHadCourse } from '../welcome/hadCourse'
 import {
   buildAddCatalogEntries,
@@ -26,13 +20,15 @@ import {
 } from './addData'
 import { AddImportPanel, type AddImportMode } from './AddImportPanel'
 import { AddToolSheet } from './AddToolSheet'
+import { SearchBox } from '../ui/searchBox'
 import { SettingsStateBlock } from './SettingsStates'
 import './settings.css'
 
+/** Whether the list of what can be added is here yet. */
+export type CatalogStatus = 'ready' | 'loading' | 'failed'
+
 export interface AddPageProps {
-  searchValue: string
-  onSearchChange: (next: string) => void
-  catalogStatus: SearchCatalogStatus
+  catalogStatus: CatalogStatus
   isOffline: boolean
   onRetryCatalog: () => void
   onNavigate: (path: string) => void
@@ -54,8 +50,6 @@ const KIND_FILTER_CHOICES: readonly CapsuleChoice<AddKindFilter>[] = [
 ]
 
 export function AddPage({
-  searchValue,
-  onSearchChange,
   catalogStatus,
   isOffline,
   onRetryCatalog,
@@ -85,8 +79,7 @@ export function AddPage({
     )
   }
 
-  const addSearchInputRef = useRef<HTMLInputElement>(null)
-  const searchInBar = usePhone()
+  const [searchValue, setSearchValue] = useState('')
   const [sessionAddedIds, setSessionAddedIds] = useState<Set<string>>(() => new Set())
   const [kindFilter, setKindFilter] = useState<AddKindFilter>('all')
   const [importMode, setImportMode] = useState<AddImportMode>(null)
@@ -98,7 +91,7 @@ export function AddPage({
   const previewMode = useMemo(() => readAddPreviewMode(), [])
 
   const effectiveOffline = previewMode === 'offline' ? true : isOffline
-  const effectiveStatus: SearchCatalogStatus =
+  const effectiveStatus: CatalogStatus =
     previewMode === 'failed'
       ? 'failed'
       : previewMode === 'loading'
@@ -278,18 +271,9 @@ export function AddPage({
 
   return (
     <section className="sx-set-page sx-add-page" data-testid="page-add">
-      {searchInBar ? null : (
-        <div className="sx-add-search-row" data-testid="add-search-row">
-          <SearchField
-            inputRef={addSearchInputRef}
-            value={searchValue}
-            onChange={onSearchChange}
-            mode="add"
-            showShortcutHint={false}
-            onNavigate={onNavigate}
-          />
-        </div>
-      )}
+      <div className="sx-add-search-row" data-testid="add-search-row">
+        <SearchBox value={searchValue} onChange={setSearchValue} label="Search Tools" testId="add-search" />
+      </div>
 
       <header className="sx-set-title-row">
         <h1 className="sx-set-title">Add Tools or Files</h1>
@@ -328,11 +312,11 @@ export function AddPage({
       <p className="sx-add-community-line" data-testid="add-community-line">
         Looking for lessons?{' '}
         <a
-          href="/settings/community"
+          href="/community"
           data-testid="add-browse-community"
           onClick={event => {
             event.preventDefault()
-            onNavigate('/settings/community')
+            onNavigate('/community')
           }}
         >
           Browse Community
@@ -418,18 +402,9 @@ export function AddPage({
           }
           primaryLabel={trimmedSearch ? 'Clear Search' : 'Show All'}
           onPrimary={() => {
-            onSearchChange('')
+            setSearchValue('')
             setKindFilter('all')
-            if (trimmedSearch) {
-              requestAnimationFrame(() => {
-                const field =
-                  addSearchInputRef.current ??
-                  document.querySelector<HTMLInputElement>(
-                    '[data-testid="phone-top-bar"] input[type="search"]',
-                  )
-                field?.focus()
-              })
-            }
+            if (trimmedSearch) document.querySelector<HTMLInputElement>('[data-testid="add-search"]')?.focus()
           }}
           testId="add-state-nothing-found"
         />

@@ -35,6 +35,15 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
   globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver
 }
 
+if (typeof globalThis.CSS === 'undefined') {
+  globalThis.CSS = { escape: (text: string) => text.replace(/[^\w-]/g, '\\$&') } as unknown as typeof CSS
+}
+
+// jsdom lays nothing out: its elements measure as nothing, and its ranges cannot be asked at all.
+if (typeof Range !== 'undefined' && !Range.prototype.getBoundingClientRect) {
+  Range.prototype.getBoundingClientRect = () => new DOMRect()
+}
+
 if (typeof HTMLCanvasElement !== 'undefined') {
   HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext
 }
