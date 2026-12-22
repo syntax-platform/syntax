@@ -5,10 +5,11 @@ import { useShownTheme } from '../core/theme/colorMode'
 import { TheS } from '../shell/TheS'
 import { useWideDesk } from '../ui/useMedia'
 import { SignInArt } from './SignInArt'
+import '../ui/loading/loading.css'
 import './welcome.css'
 
 /** The one calm column every sign-in state is drawn in, so nothing moves when the state changes. On a desk one picture stands beside it. */
-export function WelcomeLayout({ children }: { children: ReactNode }) {
+export function WelcomeLayout({ children, waiting = false }: { children: ReactNode; waiting?: boolean }) {
   const dark = useShownTheme() === 'dark'
   const wide = useWideDesk()
   return (
@@ -19,7 +20,7 @@ export function WelcomeLayout({ children }: { children: ReactNode }) {
       </a>
       <div className="sx-wel-column">
         <p className="sx-wel-mark" data-boot-lands>
-          <TheS />
+          <TheS className={waiting ? 'sx-breathing' : undefined} />
           <span className="sx-sr-only">Syntax</span>
         </p>
         {children}
@@ -50,18 +51,6 @@ export function WelcomeMessage({
       <h1 className="sx-wel-title">{title}</h1>
       <p className="sx-wel-body">{body}</p>
       {action}
-    </div>
-  )
-}
-
-/** The shape of the form while it loads. The heading is real words, so the screen is never only grey. */
-export function WelcomeLoading({ title, fields = 0 }: { title: string; fields?: number }) {
-  return (
-    <div className="sx-wel-loading" role="status" aria-busy="true" data-testid="welcome-form-loading">
-      <h1 className="sx-wel-title">{title}</h1>
-      {Array.from({ length: fields }, (_, i) => (
-        <span key={i} className="sx-wel-loading-field" aria-hidden="true" />
-      ))}
     </div>
   )
 }

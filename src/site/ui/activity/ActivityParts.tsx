@@ -24,7 +24,8 @@ import {
 } from '../../courses'
 import { CapsuleControl, type CapsuleChoice } from '../tabs'
 import { FilterMenu, type FilterMenuOption } from '../menu/FilterMenu'
-import type { ActivityCourseInput } from './ActivityTimeline'
+import type { CourseCoverHue } from '../../library/libraryModel'
+import './activity.css'
 import {
   buildActivityIndex,
   buildCalendarModel,
@@ -50,6 +51,12 @@ import {
 } from './activityModel'
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import './activity.css'
+
+export interface ActivityCourseInput {
+  id: string
+  name: string
+  hue?: CourseCoverHue
+}
 
 interface SharedActivityContextValue {
   locale: string | undefined

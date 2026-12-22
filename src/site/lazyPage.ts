@@ -1,17 +1,17 @@
-import { createElement, useEffect, useState, type ComponentType } from 'react'
+import { createElement, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { ErrorScreen } from './components/ErrorScreen'
 import { logError, logWarn } from './core/log'
-import { PageWait } from './ui/loading'
+import { Arrive } from './ui/loading'
 import { whenCalm } from './core/whenCalm'
 
 /**
- * A page that lives in its own chunk. Once its chunk has loaded it renders
+ * A page, or a big part of one, that lives in its own chunk; `shape` is what stands in its place until then. Once its chunk has loaded it renders
  * synchronously with no Suspense frame, so preloading it while the browser is
  * idle makes the first visit as instant as any other.
  *
  * When a chunk fails to load (for example offline), the failure is kept and
  * logged once, and the page renders a clear retry screen instead of looping.
- * Reconnecting online or clicking Try again retries once.
+ * Reconnecting online or pressing Try Again retries once.
  */
 /** Set while the site reloads itself for a new version, so it can never reload twice in a row. */
 export const RELOAD_FOR_NEW_VERSION_KEY = 'syntax.reload-for-new-version.v1'
@@ -51,7 +51,7 @@ export interface LazyPage<P> {
   retry: () => Promise<void>
 }
 
-export function lazyPage<P extends object>(name: string, load: () => Promise<ComponentType<P>>): LazyPage<P> {
+export function lazyPage<P extends object>(name: string, load: () => Promise<ComponentType<P>>, shape?: ReactNode): LazyPage<P> {
   let Loaded: ComponentType<P> | null = null
   let failure: Error | null = null
   let pending: Promise<void> | null = null
@@ -145,8 +145,13 @@ export function lazyPage<P extends object>(name: string, load: () => Promise<Com
       }
     }, [settledOnRender])
 
-    if (Loaded) return createElement(Loaded, props)
-    return failure ? renderError(failure) : createElement(PageWait, { label: `Loading ${name}` })
+    return createElement(Arrive, {
+      state: settledOnRender ? 'here' : 'coming',
+      label: `Loading ${name}`,
+      shape,
+      onTryAgain: () => pageReload.run(),
+      children: () => (Loaded ? createElement(Loaded, props) : renderError(failure!)),
+    })
   }
 
   function renderError(failure: Error) {
@@ -157,7 +162,7 @@ export function lazyPage<P extends object>(name: string, load: () => Promise<Com
         ? `You're offline. Reconnect and try again to open ${name}.`
         : `The rest of Syntax still works. Try loading ${name} again.`,
       error: failure,
-      primaryLabel: 'Try again',
+      primaryLabel: 'Try Again',
       onPrimary: () => {
         void retry()
       },

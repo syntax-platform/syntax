@@ -14,6 +14,7 @@ import { LessonTile } from '../pixelCards/LessonTile'
 import { Button } from '../ui/action'
 import { Island, IslandHeader } from '../ui/island'
 import { Lane } from '../ui/lane'
+import { Arrive } from '../ui/loading'
 
 export interface MadeCoursesIslandProps {
   /** 'me' for the signed-in owner's profile, or another maker's user id for a visitor view. */
@@ -92,7 +93,13 @@ export function MadeCoursesIsland({ userId, isOwner, makerName, onNavigate }: Ma
             : undefined
         }
       />
-      {courses.length > 0 ? (
+      <Arrive
+        state={courses.length > 0 ? 'here' : !loaded ? 'coming' : loadError ? 'failed' : 'here'}
+        label="Loading Courses"
+        shape={<i className="sx-shape" style={{ height: 120 }} />}
+        problem={{ title: 'These Courses Could Not Be Loaded', description: loadError ?? undefined }}
+        onTryAgain={() => void refresh()}
+      >{courses.length > 0 ? (
         <Lane
           ariaLabel={isOwner ? 'Courses You Made' : `Made by ${shownName}`}
           size="compact"
@@ -125,35 +132,20 @@ export function MadeCoursesIsland({ userId, isOwner, makerName, onNavigate }: Ma
             )
           })}
         </Lane>
-      ) : loaded && loadError ? (
-        <div
-          role="alert"
-          data-testid="profile-made-error"
-          style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}
-        >
+      ) : isOwner ? (
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <p className="sx-pt-none" style={{ margin: 0 }}>
-            {loadError}
+            Publish a course from Create and it stands here.
           </p>
-          <Button size="compact" variant="outline" onClick={() => void refresh()} data-testid="profile-made-retry">
-            Try Again
+          <Button size="compact" variant="outline" onClick={() => onNavigate('/create')} data-testid="profile-made-open-create">
+            Open Create
           </Button>
         </div>
-      ) : loaded ? (
-        isOwner ? (
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <p className="sx-pt-none" style={{ margin: 0 }}>
-              Publish a course from Create and it stands here.
-            </p>
-            <Button size="compact" variant="outline" onClick={() => onNavigate('/create')} data-testid="profile-made-open-create">
-              Open Create
-            </Button>
-          </div>
-        ) : (
-          <p className="sx-pt-none" data-testid="profile-made-visitor-empty">
-            {shownName} has not published any courses yet.
-          </p>
-        )
-      ) : null}
+      ) : (
+        <p className="sx-pt-none" data-testid="profile-made-visitor-empty">
+          {shownName} has not published any courses yet.
+        </p>
+      )}</Arrive>
     </Island>
   )
 }
