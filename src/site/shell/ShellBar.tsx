@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import type { SiteAccount } from '../account'
 import { useAccountState } from '../account/accountState'
 import { ProfileMenu, type ProfileMenuModel } from '../frame/ProfileMenu'
+import { SyntaxWord } from '../components/SyntaxWord'
 import type { RouteState } from '../frame/routeState'
 import { InitialPicture } from '../profile/InitialPicture'
 import { useShownPicture } from '../profile/profilePicture'
@@ -40,8 +41,8 @@ function placeName(route: RouteState): string {
 
 /**
  * The S, which leads to the very beginning, and the arrow, which leads to the page you were on before and says nothing
- * else. On an open Home the halves of the S are busy at the ends of its row, so the whole name stands in its corner and
- * closes it; in a hand that is the arrow. Which of the two is there is up to shell.css (`data-at`), so it is right before
+ * else. On an open Home the whole name stands there and closes it; in a hand that is the arrow. The S of the name is in
+ * the place of the S, so between Home and a page only the other letters come and go. Which of the two is there is up to shell.css (`data-at`), so it is right before
  * anything is measured. A page's name is a title of its own, and is left out where a marked place already says it.
  */
 function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onNavigate' | 'onBack'>) {
@@ -75,7 +76,8 @@ function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onN
     <div ref={start} className="sx-shell-start" data-at={startAt(route.cleanPath, open)} data-still="">
       <i className="sx-start-ground" aria-hidden="true" />
       <button ref={word} type="button" className="sx-shell-word" aria-label="Syntax, Close Home" data-testid="shell-word" onClick={close}>
-        <span>Syntax</span>
+        <TheS />
+        <SyntaxWord noS />
       </button>
       {home ? (
         <span className="sx-shell-mark" />

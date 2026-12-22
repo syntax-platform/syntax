@@ -1,0 +1,8 @@
+/* The name, drawn (SyntaxWord.tsx). */
+.sx-word {
+  display: block;
+  flex: none;
+  width: calc(var(--mark-size, 32px) * var(--word-ratio));
+  height: var(--mark-size, 32px);
+  overflow: visible;
+}

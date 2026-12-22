@@ -84,44 +84,63 @@
 }
 
 .sx-shell-word {
+  --mark-size: 34px;
   position: absolute;
   top: 0;
   bottom: 0;
   left: calc(var(--sx-shell-pad) - 12px);
-  display: grid;
+  display: flex;
   align-items: center;
   padding: env(safe-area-inset-top, 0px) 12px 0;
   border: 0;
   border-radius: 14px;
   background: none;
-  color: inherit;
-  font-size: var(--place-size);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.2;
+  color: var(--sx-world-ink);
   outline: none;
   visibility: hidden;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Leans the way it goes, as the arrow does. */
-.sx-shell-word > span {
-  transition: transform 180ms var(--sx-ease-travel);
+.sx-shell-word > .sx-word {
+  margin-left: calc(-1 * var(--mark-size));
+}
+
+/* Pointed at, the halves of the S start to come apart, as they do everywhere, and the letters make room for them, one
+   after the other. */
+.sx-shell-word :is(.sx-s-half, [data-letter]) {
+  transition: transform 220ms var(--sx-ease-travel);
+}
+
+.sx-shell-word [data-letter] {
+  transition-delay: calc(var(--i) * 14ms);
 }
 
 @media (hover: hover) {
-  .sx-shell-word:hover {
-    color: var(--sx-notch-full);
+  .sx-shell-word:hover .sx-s-half {
+    transform: translateX(-7%);
   }
 
-  .sx-shell-word:hover > span {
-    transform: translateX(-3px);
+  .sx-shell-word:hover .sx-s-half[data-half='right'] {
+    transform: translateX(7%);
+  }
+
+  .sx-shell-word:hover [data-letter] {
+    transform: translateX(2.7px);
   }
 }
 
-.sx-shell-word:active > span {
-  transform: translateX(-7px);
-  transition-duration: 70ms;
+.sx-shell-word:active .sx-s-half {
+  transform: translateX(-14%);
+  transition-duration: 80ms;
+}
+
+.sx-shell-word:active .sx-s-half[data-half='right'] {
+  transform: translateX(14%);
+}
+
+.sx-shell-word:active [data-letter] {
+  transform: translateX(5.4px);
+  transition-duration: 80ms;
 }
 
 .sx-shell-word:focus-visible::before {
@@ -135,7 +154,7 @@
 /* From where the row of places is at the top (places.css). */
 @media (min-width: 900px) {
   .sx-shell-start[data-at='open'] {
-    --start-edge: calc(var(--sx-shell-pad) + var(--word-wide, 120px) - 8px);
+    --start-edge: calc(var(--sx-shell-pad) + var(--word-wide, 192px) - 8px);
   }
 
   .sx-shell-start[data-at='open'] > .sx-shell-word {
@@ -143,7 +162,7 @@
   }
 
   .sx-shell-start[data-at='closed'] > .sx-shell-word {
-    transform: translateX(calc(-1 * var(--sx-shell-pad) - var(--word-wide, 120px) - 8px));
+    transform: translateX(calc(-1 * var(--sx-shell-pad) - var(--word-wide, 192px) - 8px));
   }
 
   .sx-shell-start[data-at='open'] > .sx-back {
@@ -215,7 +234,7 @@
   .sx-start-ground,
   .sx-shell-start > .sx-back,
   .sx-shell-start[data-at] > .sx-shell-word,
-  .sx-shell-word > span {
+  .sx-shell-word :is(.sx-s-half, [data-letter]) {
     transition: none;
   }
 
