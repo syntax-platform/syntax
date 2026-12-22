@@ -34,12 +34,19 @@ export function useSlide(root: RefObject<HTMLElement | null>, selector: string) 
     }
   })
 
-  /** Call as something is let go, before the change: takes the pieces' own transforms off, and slides on from there. */
-  return () => {
-    const base = root.current?.getBoundingClientRect()
-    if (!base) return
-    const seen = pieces().map(piece => ({ piece, box: piece.getBoundingClientRect() }))
-    carried.current = new Map(seen.map(({ piece, box }) => [piece, { x: box.left - base.left - piece.offsetLeft, y: box.top - base.top - piece.offsetTop }]))
-    for (const { piece } of seen) piece.style.transform = ''
+  return {
+    /** Call as something is let go, before the change: takes the pieces' own transforms off, and slides on from there. */
+    settle() {
+      const base = root.current?.getBoundingClientRect()
+      if (!base) return
+      const seen = pieces().map(piece => ({ piece, box: piece.getBoundingClientRect() }))
+      carried.current = new Map(seen.map(({ piece, box }) => [piece, { x: box.left - base.left - piece.offsetLeft, y: box.top - base.top - piece.offsetTop }]))
+      for (const { piece } of seen) piece.style.transform = ''
+    },
+    /** How much of its way home a piece has gone, 0 to 1 and a little past it, or null when it is home. */
+    progress(piece: HTMLElement): number | null {
+      const animation = running.current.get(piece)
+      return animation?.playState === 'running' || animation?.pending ? animation.effect?.getComputedTiming().progress ?? 0 : null
+    },
   }
 }

@@ -115,7 +115,15 @@ function watch(event: ReactPointerEvent<HTMLElement | SVGElement>, on: DragHandl
 /** `drag(event, handlers)` on pointer down. One thing is held at a time, and it is let go when the page goes away. */
 export function useDrag() {
   const stop = useRef<(() => void) | null>(null)
-  useEffect(() => () => stop.current?.(), [])
+  useEffect(() => {
+    // Safari only lets a page hold back a scroll if it was already listening when the finger came down.
+    const listen = () => {}
+    window.addEventListener('touchmove', listen, { passive: false })
+    return () => {
+      window.removeEventListener('touchmove', listen)
+      stop.current?.()
+    }
+  }, [])
   return (event: ReactPointerEvent<HTMLElement | SVGElement>, on: DragHandlers, touch: TouchStart = 'now') => {
     if (stop.current || !event.isPrimary || event.button > 0) return
     stop.current = watch(event, on, touch, () => { stop.current = null })
