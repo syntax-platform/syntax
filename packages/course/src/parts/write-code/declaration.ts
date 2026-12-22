@@ -1,0 +1,142 @@
+// Write real code and run it. The author gives a start, a solution and tests; `work` runs the solution against
+// the tests before anyone sees the page, so a test that cannot be passed never reaches a learner.
+import { z } from 'zod'
+import type { KindDeclaration } from '../../kinds.js'
+import { advice } from '../../problems.js'
+import { checkNotes, CodeNotes } from '../core/code.js'
+import { inOrder, shortHash } from '../core/signature.js'
+import { wholeCode, type CodeTest as Test } from '../code/run.js'
+
+export const RUN_LANGUAGES = ['javascript', 'typescript'] as const
+export const CODE_LIMIT = 6000
+
+export const writeCodeFixes = {
+  'code-test-empty': 'Give the test "gives", "prints" or both.',
+  'code-test-no-run': 'Add "run": the expression whose value "gives" is compared with.',
+  'code-not-run': 'Run syntax-course work on the course. It runs the solution and writes "worked".',
+  'code-solution-fails': 'Correct the solution, or the test it does not pass.',
+  'code-already-right': 'Take the part the learner should write out of "code".',
+}
+
+export const CodeTest = z.strictObject({
+  run: z.string().trim().min(1).max(200).optional()
+    .describe('An expression that uses the learner\'s code, such as "double(4)". Leave it out to test what the whole program prints.'),
+  gives: z.unknown().optional().describe('The exact value "run" should give, as JSON: 8, "Hi", [1, 2], true or null.'),
+  prints: z.string().max(1000).optional()
+    .describe('What should be printed, with "\\n" between lines. With "run", only what that call prints; without it, all the program prints.'),
+  hint: z.string().trim().min(1).max(200).optional().describe('What to tell a learner whose code does not pass this test. Name the likely mistake.'),
+}).superRefine((test, ctx) => {
+  if (!('gives' in test) && test.prints === undefined) {
+    ctx.addIssue({ code: 'custom', params: advice(writeCodeFixes, 'code-test-empty'), message: 'A test needs "gives" (the value) or "prints" (the text).' })
+  }
+  if ('gives' in test && !test.run) {
+    ctx.addIssue({ code: 'custom', params: advice(writeCodeFixes, 'code-test-no-run'), path: ['run'], message: '"gives" is the value of "run", and there is no "run". For printed text use "prints".' })
+  }
+})
+
+const shape = {
+  prompt: z.string().min(1, 'The question cannot be empty.').max(600)
+    .describe('What to write, in one to three short sentences. Name the function or variable in backticks.'),
+  language: z.enum(RUN_LANGUAGES, { message: 'write-code runs "javascript" and "typescript". For another language use read-code, which shows and explains it.' })
+    .describe('"javascript" or "typescript": the ones that run here. For another language use read-code, which shows and explains it.'),
+  above: z.string().max(2000).optional().describe('Code fixed above the learner\'s part. They see it and cannot change it.'),
+  code: z.string().max(CODE_LIMIT).describe('What the learner starts with and may change. Leave a comment where they should write.'),
+  below: z.string().max(2000).optional().describe('Code fixed below the learner\'s part.'),
+  solution: z.string().min(1, 'Write the solution: "code", finished.').max(CODE_LIMIT)
+    .describe('"code", finished: only the learner\'s part, without "above" and "below". It is run against the tests.'),
+  tests: z.array(CodeTest).min(1, 'Give at least one test.').max(8, 'Give at most 8 tests.').describe('Easy first. The learner sees them all.'),
+  notes: CodeNotes.optional(),
+  hints: z.array(z.string().trim().min(1).max(240)).max(4, 'Give at most 4 hints.').optional()
+    .describe('Hints given one at a time, from a nudge to nearly the answer.'),
+  why: z.string().max(400).optional(),
+}
+
+type Written = z.infer<z.ZodObject<typeof shape>>
+export type WriteCodeInput = Written & { worked: { ran: string } }
+
+/** The code as the learner first meets it, with what is fixed around it. Notes point into this. */
+export const startingCode = (input: Pick<Written, 'above' | 'code' | 'below'>) => wholeCode(input, input.code)
+
+const pointsRight = (input: Written, ctx: z.core.$RefinementCtx) => checkNotes(startingCode(input), input.notes, ctx)
+
+/** What the author writes. "worked" is not theirs. */
+export const writtenCode = z.strictObject(shape).superRefine(pointsRight)
+
+/** Everything a run depends on. When it changes, the solution has to be run again. */
+export function codeSignature({ language, above, code, below, solution, tests }: Written): string {
+  return shortHash(inOrder([language, above, code, below, solution, tests]))
+}
+
+const NOT_RUN = 'The solution has not been run against the tests as they are now. Run `syntax-course work <file>`; never write "worked" by hand.'
+
+export const writeCodeInput = z
+  .strictObject({ ...shape, worked: z.strictObject({ ran: z.string() }, { error: NOT_RUN }) })
+  .superRefine((input, ctx) => {
+    pointsRight(input, ctx)
+    if (input.worked.ran !== codeSignature(input)) {
+      ctx.addIssue({ code: 'custom', params: advice(writeCodeFixes, 'code-not-run'), path: ['worked'], message: NOT_RUN })
+    }
+  }) as unknown as z.ZodType<WriteCodeInput>
+
+/** The learner's code, and what its last run came to. `ran` is about exactly `ran.code`. */
+const answer = z.strictObject({
+  code: z.string().max(CODE_LIMIT, `Keep the code under ${CODE_LIMIT} characters.`),
+  ran: z.strictObject({ code: z.string(), right: z.boolean(), note: z.string() }).optional(),
+})
+export type WriteCodeAnswer = z.infer<typeof answer>
+
+export const NOT_RUN_YET = 'Run the code first, then check it.'
+
+const example: Written = {
+  prompt: 'Finish `double` so it gives back twice the number it is given.',
+  language: 'javascript',
+  code: 'function double(n) {\n  // Write one line here\n}',
+  below: '\nconsole.log(double(4))',
+  solution: 'function double(n) {\n  return n * 2\n}',
+  tests: [
+    { run: 'double(4)', gives: 8 },
+    { run: 'double(0)', gives: 0, hint: 'Twice 0 is 0. Multiply by 2 instead of adding 2.' },
+  ] satisfies Test[],
+  notes: [
+    { on: 'n', nth: 5, say: '`n` is the number `double` is given. In `double(4)` it is 4.' },
+    { on: 'console.log(double(4))', say: 'This prints what `double(4)` gives back, so you can see it when you run the code.' },
+  ],
+  hints: ['A function answers with `return`.', 'Twice a number is that number times 2, written `n * 2`.'],
+  why: '`return` hands back a value, and `n * 2` is twice `n`.',
+}
+
+export const writeCodeKind: KindDeclaration<WriteCodeInput, WriteCodeAnswer> = {
+  kind: 'write-code',
+  purpose: 'The learner writes real JavaScript or TypeScript in an editor and runs it. Tests say what works and what to fix.',
+  task: 'Write the code',
+  warnWithoutWhy: true,
+  input: writeCodeInput,
+  question: {
+    answer,
+    begin: q => ({ code: q.code }),
+    canCheck: (q, a) => a.code.trim() !== q.code.trim() && a.code.trim() !== '',
+    whyNoCheck: () => 'Write some code first.',
+    judge(q, a) {
+      if (a.ran?.code !== a.code) return { outcome: 'undecided', note: NOT_RUN_YET }
+      return a.ran.right ? { outcome: 'right' } : { outcome: 'wrong', note: a.ran.note }
+    },
+    patient: true,
+    reveal: q => ({ code: q.solution, ran: { code: q.solution, right: true, note: '' } }),
+    rightWords: () => '',
+    why: q => q.why ?? '',
+    offers: () => [{ action: 'write', purpose: 'Replace the learner\'s part of the code.', args: { code: { purpose: 'the whole of that part, with "\\n" between lines', oneOf: [], text: true } } }],
+    act: (_, a, call) => call.action === 'write' && typeof call.code === 'string'
+      ? { ok: true, value: { code: call.code } }
+      : { ok: false, fix: 'Send {"action":"write","code":"..."} with the code as text.' },
+  },
+  example: { ...example, worked: { ran: codeSignature(example) } },
+  advice: [
+    'Leave "worked" out. It is filled in by running "solution" against "tests"; a solution that does not pass is refused, with the reason.',
+    '"solution" is "code" finished. Put anything the learner should not change in "above" or "below".',
+    'Ask for one small thing, one to five lines. Show the shape first on a read-code page.',
+    'Write 2 to 4 tests: the plain case first, then the one people get wrong, with a "hint" about that mistake.',
+    'Test a function with "run" and "gives". Test printed output with "prints".',
+    'Point a "notes" entry at any name the learner has not met yet, so nothing in the code is unexplained.',
+    'The code runs top to bottom with nothing around it: no page, no network, no timers, no imports.',
+  ],
+}

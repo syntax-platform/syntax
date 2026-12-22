@@ -4,10 +4,22 @@ import { createInterface } from 'node:readline'
 import type { CourseDoc } from '../doc.js'
 import { taskOf, type KindRegistry } from '../kinds.js'
 import { LessonEngine } from '../lesson.js'
+import type { WriteCodeAnswer, WriteCodeInput } from '../parts/index.js'
 import { count } from './report.js'
 
 type Lesson = CourseDoc['lessons'][number]
 export interface Saves { read(lesson: Lesson): unknown; write(lesson: Lesson, save: unknown): void }
+
+/** A page of code is judged by what its run came to, so it is run first, as Check does on the page. */
+async function runBeforeCheck(engine: LessonEngine) {
+  const { page, phase, answer, canCheck } = engine.read()
+  if (page?.kind !== 'write-code' || phase !== 'ask' || !canCheck) return
+  const { runCode } = await import('../work/code.js')
+  const { code } = answer as WriteCodeAnswer
+  const run = runCode(page.input as WriteCodeInput, code)
+  for (const line of run.printed) process.stdout.write(`> ${line}\n`)
+  engine.send({ type: 'answer', value: { code, ran: { code, right: run.right, note: run.note } } satisfies WriteCodeAnswer })
+}
 
 const COMMANDS = ['check', 'try-again', 'show-answer', 'continue', 'restart'] as const
 
@@ -35,7 +47,7 @@ export async function playInLines(lesson: Lesson, kinds: KindRegistry, saves: Sa
     if (now.phase === 'done') return say(`\nFinished. ${now.firstRight.length} of ${now.graded.length} right first time.`)
     const page = now.page
     if (!page) return say('This lesson has no page that can be played.')
-    const { answer, answers, worked, why, whyRight, mistakes, sameAs, goal, ...question } = page.input as Record<string, unknown>
+    const { answer, answers, worked, why, whyRight, mistakes, sameAs, goal, solution, hints, ...question } = page.input as Record<string, unknown>
     // Hints come after a wrong answer, and a list to put in order is not shown in its right order.
     if (page.kind === 'put-in-order') question.items = [...question.items as { id: string }[]].sort((a, b) => a.id.localeCompare(b.id))
     const shown = JSON.stringify(question, (key, value) => (key === 'hint' ? undefined : value))
@@ -71,6 +83,7 @@ export async function playInLines(lesson: Lesson, kinds: KindRegistry, saves: Sa
     if (sent === 'quit') break
     const command = COMMANDS.find(name => name === sent)
     const before = state()
+    if (command === 'check') await runBeforeCheck(engine)
     if (command) engine.send({ type: command })
     else {
       try {

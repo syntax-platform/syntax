@@ -1,18 +1,22 @@
-// Working questions out: the one entry that carries the maths library. A course file's keypad and
-// tiles pages are written by an author without an answer; this fills in each page's "worked" part,
-// the answer a page plays from, or says what to change. The CLI's `work` command and Canvas use it.
+// Working questions out: the one entry that carries the maths library and the engine that runs code. A
+// course file's keypad and tiles pages are written by an author without an answer, and a write-code page's
+// solution has to be proved; this fills in each page's "worked" part, or says what to change. The CLI's
+// `work` command and the server use it.
 // A learner's page never imports it.
 import type { Problem } from '../check.js'
 import type { Checked } from '../parts/core/check-input.js'
+import { checkCode } from './code.js'
 import { checkKeypad } from './keypad.js'
 import { checkTiles } from './tiles.js'
 
+export { checkCode, runCode } from './code.js'
 export { checkKeypad } from './keypad.js'
 export { checkTiles } from './tiles.js'
 
 const WORKERS: Record<string, (raw: unknown) => Checked<unknown>> = {
   keypad: checkKeypad,
   'build-from-tiles': checkTiles,
+  'write-code': checkCode,
 }
 
 /** The page kinds whose questions are worked out here. */
@@ -33,14 +37,17 @@ export function workPage(kind: string, input: unknown): Worked {
 }
 
 export interface WorkedCourse {
-  /** The course with every keypad and tiles page worked out. Pages with problems are left as they were. */
+  /** The course with every such page worked out. Pages with problems are left as they were. */
   course: unknown
   /** How many pages were worked out. */
   worked: number
   problems: Problem[]
 }
 
-/** Work out every keypad and tiles page of a course document, read as plain data. */
+/** Longest a whole course may spend running code, so one course cannot hold a server up. */
+const COURSE_MS = 4000
+
+/** Work out every keypad, tiles and write-code page of a course document, read as plain data. */
 export function workCourse(input: unknown): WorkedCourse {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return { course: input, worked: 0, problems: [{ at: '(the course)', code: 'shape-invalid-type', fix: 'Send a course object with an id, a name and lessons, each lesson with pages.', message: 'A course is one JSON object.' }] }
@@ -48,6 +55,7 @@ export function workCourse(input: unknown): WorkedCourse {
   const course = structuredClone(input) as { lessons?: unknown }
   const problems: Problem[] = []
   let worked = 0
+  const began = Date.now()
   const lessons = Array.isArray(course.lessons) ? course.lessons : []
   lessons.forEach((lesson, li) => {
     const pages = lesson && typeof lesson === 'object' && Array.isArray((lesson as { pages?: unknown }).pages) ? (lesson as { pages: unknown[] }).pages : []
@@ -55,6 +63,10 @@ export function workCourse(input: unknown): WorkedCourse {
       if (!page || typeof page !== 'object') return
       const { kind, input: pageInput } = page as { kind?: unknown; input?: unknown }
       if (typeof kind !== 'string' || !WORKED_KINDS.includes(kind)) return
+      if (kind === 'write-code' && Date.now() - began > COURSE_MS) {
+        problems.push({ at: `lessons[${li}].pages[${pi}].input.solution`, code: 'code-solution-fails', fix: 'Make the solutions finish quickly, then send the course again.', message: 'The solutions before this one took too long to run, so it was not tried.' })
+        return
+      }
       const result = workPage(kind, pageInput)
       if (result.ok) {
         ;(page as { input: unknown }).input = result.input
