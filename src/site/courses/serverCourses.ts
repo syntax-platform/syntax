@@ -2,11 +2,9 @@
 // sign in on and an AI can later reach them. This device keeps a copy, so the Library works offline
 // and for people with no account. Nothing here blocks the screen: a save that fails is retried at the
 // next sign-in, and every failure is logged.
-import { checkCourse } from '@syntax-platform/course'
 import { sessionGeneration } from '../core/auth/sessionToken'
 import { logInfo, logWarn } from '../core/log'
 import { callAction, serverUrl, type ServerReply } from '../core/server'
-import { siteCourseKinds } from '../course/kinds'
 import {
   findInstalledCourseById,
   findInstalledCourseByServerId,
@@ -38,9 +36,9 @@ function copyIdFor(base: string, existingIds: ReadonlySet<string>): string {
 async function resolveConflict(record: SiteExtensionRecord): Promise<string | null> {
   const { serverId, doc } = record
   if (!serverId || !doc) return null
-  const latest = await callAction('read_course', { courseId: serverId })
+  const [latest, { checkSiteCourse }] = await Promise.all([callAction('read_course', { courseId: serverId }), import('./checkSiteCourse')])
   if (!latest.ok) return null
-  const checked = checkCourse(latest.value.course, siteCourseKinds)
+  const checked = checkSiteCourse(latest.value.course)
   if (!checked.ok) return null
 
   const existingIds = readInstalledCourseIds()
@@ -139,9 +137,9 @@ async function sync(generation: number) {
     rememberMaker(item.id, item.maker ?? null)
     const known = findInstalledCourseByServerId(item.id)
     if (known && (known.pendingSave || !Number.isSafeInteger(item.version) || item.version <= (known.serverVersion ?? 0))) continue
-    const read = await callAction('read_course', { courseId: item.id })
+    const [read, { checkSiteCourse }] = await Promise.all([callAction('read_course', { courseId: item.id }), import('./checkSiteCourse')])
     if (!read.ok || generation !== sessionGeneration()) continue
-    const checked = checkCourse(read.value.course, siteCourseKinds)
+    const checked = checkSiteCourse(read.value.course)
     if (!checked.ok) {
       logWarn('courses', 'courses.server_course_refused', 'This course could not be opened. Try updating Syntax.', { serverId: item.id })
       continue

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Measures how fast the built app is, on a slowed computer: `npx vite build && node scripts/measure.mjs`.
+// Measures how fast the built app is, on a slowed computer: `npx vite build && node scripts/measure.mjs`. That build has Dev's
+// tools in it; for the download a learner gets, build with VITE_SYNTAX_CHANNEL=stable and use `--only load` (it stops at sign-in).
 //   --runs 3          how many times; the middle value is reported
 //   --only movements  a part of it: load, movements, rest, memory
 //   --phone           390x844 instead of 1440x900
@@ -58,7 +59,7 @@ function watch() {
   }
   const frame = now => {
     seen.frames.push(now)
-    if (!seen.home && !document.querySelector("#boot, .sx-boot") && document.querySelector('.sx-home [data-testid="home-mark"]')) seen.home = now
+    if (!seen.home && document.querySelector('.sx-home [data-testid="home-mark"], [data-boot-lands]')) seen.home = now
     requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)
@@ -78,12 +79,12 @@ const MOVEMENTS = [
   ['course opens', `${shown('library-course-row')}:nth(3)`],
   ['Library to Community', shown('place-community')],
   ['Community to Library', shown('place-library')],
-  ['Library to Home', shown('shell-mark')],
+  ['Library to Home', shown('place-home')],
   ['menu opens', shown('site-menu-trigger')],
   ['menu closes', 'Escape'],
   ['you opens', shown('profile-button')],
   ['Home to Profile', '[role=menuitem]:has-text("Your Profile")'],
-  ['Profile to Home', shown('shell-mark')],
+  ['Profile to Home', shown('place-home')],
   ['Home to Library again', shown('place-library')],
   ['lesson opens', '[data-testid^="open-lesson-"]:not([inert] *)'],
   ['lesson closes', 'Back'],
@@ -122,15 +123,15 @@ async function run(browser, origin, trace) {
 
   const first = await open()
   if (parts.includes('load')) {
-    result['first visit: KB before Home'] = first.bytesAtHome / 1000
+    result['first visit: KB before the page'] = first.bytesAtHome / 1000
     result['first visit: KB in all'] = first.bytes() / 1000
-    result['first visit: Home shown'] = first.home
+    result['first visit: page there'] = first.home
     result['first visit: blocked'] = first.blocked
   }
   await first.page.close()
   const { page, cdp, home, blocked } = await open()
   if (parts.includes('load')) {
-    result['return: Home shown'] = home
+    result['return: page there'] = home
     result['return: blocked'] = blocked
   }
 
@@ -197,7 +198,7 @@ async function run(browser, origin, trace) {
     await wait(800)
     const changes = async count => {
       for (let i = 0; i < count; i += 1) {
-        await go(['place-library', 'place-community', 'shell-mark', 'profile-button', 'shell-mark'][i % 5])
+        await go(['place-library', 'place-community', 'place-home', 'profile-button', 'place-home'][i % 5])
         await wait(120)
       }
       await wait(1000)

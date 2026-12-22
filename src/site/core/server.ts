@@ -1,7 +1,8 @@
 // The website's one way to Syntax's course server. Actions are called by name, with the shapes the
 // server and the MCP use (packages/course/src/actions.ts). Every answer is a value or a refusal in
 // words the person can act on; an answer for someone who has since signed out is nobody's.
-import { ACTIONS, type ActionAnswer, type ActionInput, type ActionName, type ErrorCode } from '@syntax-platform/course/actions'
+import type { ActionAnswer, ActionInput, ActionName, ErrorCode } from '@syntax-platform/course/actions'
+import { ROUTES } from '@syntax-platform/course/routes'
 import { inDevHome } from './dev/devHome'
 import { getSessionToken, sessionGeneration } from './auth/sessionToken'
 
@@ -90,7 +91,7 @@ export async function callServer<T>(
 
 /** Calls one action by name. The path's words (`:courseId`) come from the input; the rest is the body, or a GET's query. */
 export function callAction<N extends ActionName>(name: N, input: ActionInput<N>): Promise<ServerReply<ActionAnswer<N>>> {
-  const { method, path } = ACTIONS[name]
+  const { method, path } = ROUTES[name]
   const rest: Record<string, unknown> = { ...input }
   const filled = path.replace(/:(\w+)/g, (_, word: string) => {
     const value = String(rest[word])

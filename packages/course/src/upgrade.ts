@@ -1,4 +1,6 @@
-import { SCHEMA_VERSION, type PageDoc } from './doc.js'
+import type { PageDoc } from './doc.js'
+
+export const SCHEMA_VERSION = 1
 
 export const DESIGNED_GRAPHS = {
   'cm-1': 'Distance over time: drag a point along the line',
