@@ -123,33 +123,6 @@ function goldStar(s: PixelStage, cx: number, cy: number, r: number, turn: number
    ------------------------------------------------------------------------------------------------------------------ */
 /** Reusable scratch buffer for SignInArt's outline pass (avoids 81,000 array allocations per frame). */
 let signInOutlineBuf = new Int32Array(16384)
-/** Everything in a picture that never moves, drawn once for each size and theme. */
-interface Still {
-  pixels: Uint8ClampedArray
-  depth: Float32Array
-  mask: Uint8Array
-  shade: Uint8Array
-}
-const stills = new Map<string, Still>()
-
-/** Lays down the still part of a picture, drawing it only the first time it is asked for. */
-function layStill(key: string, s: PixelStage, build: () => void): void {
-  const size = `${key}:${s.w}x${s.h}`
-  let still = stills.get(size)
-  if (!still) {
-    s.clear()
-    build()
-    still = { pixels: s.pixels.slice(), depth: s.depth.slice(), mask: s.mask.slice(), shade: s.shade.slice() }
-    if (stills.size > 12) stills.clear()
-    stills.set(size, still)
-    return
-  }
-  s.pixels.set(still.pixels)
-  s.depth.set(still.depth)
-  s.mask.set(still.mask)
-  s.shade.set(still.shade)
-}
-
 function drawThrow(s: PixelStage, t: number, dark: boolean): void {
   const pal = buildPixelPalette('violet', dark)
   const { w, h } = s
@@ -180,7 +153,7 @@ function drawThrow(s: PixelStage, t: number, dark: boolean): void {
 
   const farHill = [horizon - 4, 5, 0.05, 1.3] as const
   const moon = { x: w * 0.8, y: h * 0.15, r: w * 0.07 }
-  layStill(dark ? 'throw-d' : 'throw-l', s, () => {
+  s.still(dark ? 'throw-d' : 'throw-l', () => {
     sky(s, 0, horizon + 8, dark
       ? [[14, 12, 42], [26, 20, 72], [52, 32, 108], [112, 54, 126], [214, 98, 112]]
       : [[66, 116, 226], [98, 150, 242], [150, 188, 250], [218, 210, 240], [255, 204, 168]])
@@ -278,7 +251,7 @@ function drawOrbit(s: PixelStage, t: number, dark: boolean): void {
   const cx = w * 0.62
   const cy = h * 0.36
   const r = w * 0.17
-  layStill(dark ? 'orbit-d' : 'orbit-l', s, () => {
+  s.still(dark ? 'orbit-d' : 'orbit-l', () => {
     sky(s, 0, h, dark
       ? [[6, 6, 20], [12, 10, 34], [22, 14, 52], [30, 16, 62], [16, 10, 40]]
       : [[44, 54, 150], [68, 76, 186], [104, 98, 210], [150, 120, 220], [118, 100, 206]])
@@ -360,14 +333,14 @@ function drawWaves(s: PixelStage, t: number, dark: boolean): void {
     }
   }
   if (dark) {
-    layStill('waves-base-d', s, () => {
+    s.still('waves-base-d', () => {
       sky(s, 0, horizon, [[10, 14, 40], [20, 26, 70], [40, 40, 104], [80, 64, 130], [150, 96, 150]])
     })
     stars(s, t, 60, horizon - 12, [255, 248, 228])
     drawSun()
     drawSeaBase()
   } else {
-    layStill('waves-base-l', s, () => {
+    s.still('waves-base-l', () => {
       sky(s, 0, horizon, [[90, 120, 220], [150, 150, 230], [236, 170, 190], [255, 186, 150], [255, 220, 150]])
       drawSun()
       drawSeaBase()
