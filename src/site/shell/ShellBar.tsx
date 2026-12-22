@@ -82,7 +82,7 @@ function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onN
   const lines = useRef<HTMLSpanElement>(null)
   useMarks(start, lines, `${at} ${route.cleanPath}`)
   return (
-    <div ref={start} className="sx-shell-start" data-marks="" data-at={at} data-place={place || undefined} data-still="">
+    <div ref={start} className="sx-shell-start" data-marks="" data-at={at} data-from={was} data-place={place || undefined} data-still="">
       <i className="sx-start-ground" aria-hidden="true" />
       <button ref={word} type="button" className="sx-shell-word" data-mark-item="" aria-label="Syntax, Close Home" title="Close Home" data-testid="shell-word" inert={!named || undefined} onClick={close}>
         <span className="sx-word-window"><SyntaxWord glint={opened} /></span>

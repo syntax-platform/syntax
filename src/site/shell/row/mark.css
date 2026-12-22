@@ -159,6 +159,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sx-dock :is(.sx-home-mark, .sx-s-half, .sx-s-half > svg) {
-    transition: none;
+    transition: none !important;
   }
 }

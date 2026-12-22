@@ -210,7 +210,7 @@
 
 /* On phone, the corner S and open-Home back arrow cross-transition calmly in sync with the sheet. */
 @media (max-width: 899px) {
-  .sx-shell-mark > .sx-s {
+  .sx-shell-start .sx-shell-mark > .sx-s {
     opacity: 0;
     visibility: hidden;
     transform: scale(0.84);
@@ -220,24 +220,24 @@
       visibility 120ms;
   }
 
-  .sx-shell-mark[data-active] > .sx-s {
+  .sx-shell-start .sx-shell-mark[data-active] > .sx-s {
     opacity: 1;
     visibility: visible;
     transform: none;
     transition:
-      opacity 180ms ease-out 80ms,
-      transform 200ms var(--sx-ease-travel) 80ms;
+      opacity 180ms ease-out 30ms,
+      transform 200ms var(--sx-ease-travel) 30ms;
   }
 
   /* Direct closed <-> page flights own the whole S in travel.ts without any corner fade. */
-  .sx-shell-start[data-s-flight] .sx-shell-mark > .sx-s {
+  .sx-shell-start[data-s-flight] .sx-shell-mark:is(.sx-shell-mark, [data-active]) > .sx-s {
     transition: none;
   }
 
   .sx-shell-start[data-at='open'] > .sx-back-button {
     transition:
       transform 280ms var(--sx-ease-travel),
-      opacity 180ms ease-out 80ms;
+      opacity 180ms ease-out 30ms;
   }
 
   .sx-shell-start[data-at='page']:not([data-place]) > .sx-back-button {
@@ -245,6 +245,11 @@
       transform 280ms var(--sx-ease-travel),
       opacity 160ms ease-out 60ms;
   }
+}
+
+/* From a closed Home the great S comes past here on its way to the corner: the page's name shows in its place once it is by. */
+html[data-travel='into'] .sx-shell-start[data-at='page'][data-from='closed']:not([data-place]) > .sx-back-button {
+  transition: opacity 120ms ease-out 200ms;
 }
 
 /* Between the S and the row there is no room for the page's name. */
@@ -271,7 +276,7 @@
   .sx-shell-start[data-at] > .sx-back-button,
   .sx-shell-word,
   .sx-shell-mark > .sx-s {
-    transition: none;
+    transition: none !important;
   }
 }
 

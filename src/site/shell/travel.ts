@@ -50,7 +50,7 @@ export function sideOf(from: string, to: string, back: boolean): 1 | -1 {
 const TRAVEL_MS = 320
 export const TRAVEL_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 const OWN = { duration: TRAVEL_MS, easing: TRAVEL_EASE, fill: 'both' } as const
-const TAIL_OUT = { duration: 130, easing: 'ease-out', fill: 'both' } as const
+const TAIL_OUT = { duration: 90, easing: 'ease-out', fill: 'both' } as const
 const TAIL_IN = { duration: 190, delay: 90, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' } as const
 const ACROSS = { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' } as const
 const SIDE_DESK = 26
@@ -65,6 +65,13 @@ const visibleRect = (el: Element | null | undefined): DOMRect | null => {
   if (!el) return null
   const rect = el.getBoundingClientRect()
   return rect.width > 0 && rect.height > 0 ? rect : null
+}
+
+/** How much of a piece shows just now: a hidden one shows nothing, whatever its opacity. */
+const shownOf = (el: Element | null | undefined): number => {
+  if (!el) return 0
+  const style = getComputedStyle(el)
+  return style.visibility === 'hidden' ? 0 : Number(style.opacity)
 }
 
 /** The transform that stands a piece where another was, and its own. */
@@ -187,7 +194,7 @@ export const travel = (path: string): Mover => (to, show, back) => {
   const prevWordTail = corner?.querySelector<Element>('.sx-shell-word .sx-word-tail')
   const prevMarkS = corner?.querySelector<Element>('.sx-shell-mark[data-active] > .sx-s')
   const cornerFrom = into ? visibleRect(prevWordS) : visibleRect(prevMarkS)
-  const tailOpacity = prevWordTail ? Number(getComputedStyle(prevWordTail).opacity) : into ? 1 : 0
+  const tailOpacity = shownOf(prevWordTail)
 
   stopTravel(false, false)
   // Set before flushSync so layout effects triggered by show() (Search closing, Home folding) never clobber data-travel.
@@ -238,7 +245,7 @@ export const travel = (path: string): Mover => (to, show, back) => {
             wordTail.animate(
               [
                 { opacity: tailOpacity, transform: 'translateX(0px)' },
-                { opacity: 0, transform: 'translateX(-12px)' },
+                { opacity: 0, transform: 'translateX(8px)' },
               ],
               TAIL_OUT,
             ),
@@ -255,7 +262,7 @@ export const travel = (path: string): Mover => (to, show, back) => {
           mine.push(
             wordTail.animate(
               [
-                { opacity: Math.min(tailOpacity, 0.99), transform: 'translateX(-10px)' },
+                { opacity: tailOpacity, transform: 'translateX(8px)' },
                 { opacity: 1, transform: 'translateX(0px)' },
               ],
               TAIL_IN,

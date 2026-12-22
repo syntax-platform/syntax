@@ -43,6 +43,11 @@
   pointer-events: none;
 }
 
+/* The S goes out of the corner over the bar's own ground, not from under it. */
+html[data-travel='home'] .sx-dock[data-at='closed'] {
+  z-index: calc(var(--sx-z-bar) + 1);
+}
+
 .sx-places {
   position: absolute;
   z-index: 3;
@@ -387,6 +392,6 @@ html:is([data-travel='home'], [data-travel='into']) .sx-shell-start {
 
 @media (prefers-reduced-motion: reduce) {
   .sx-dock :is(.sx-places, .sx-dock-ground *, .sx-place, .sx-place-word, .sx-house) {
-    transition: none;
+    transition: none !important;
   }
 }
