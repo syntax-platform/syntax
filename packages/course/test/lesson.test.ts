@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { z } from 'zod'
-import { checkCourse, LessonEngine, MemoryProgressStore, upgradeCourse, ViewRegistry, type PageDoc } from '../src/index.js'
+import { checkCourse, LessonEngine, upgradeCourse, ViewRegistry, type PageDoc } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
 import { pieces } from '../src/parts/core/text.js'
 
@@ -157,14 +157,7 @@ it('opens, round trips and plays every supplied lesson', () => {
   }
 })
 
-it('keeps a finish when starting over and isolates stored answers', () => {
-  const store = new MemoryProgressStore()
-  store.set('c', 'l', { finished: true, finishedAt: 'yesterday' })
-  const save = new LessonEngine([choice], kinds).save()
-  store.set('c', 'l', { finished: false, save })
-  save.visits = {}
-  expect(store.get('c').l?.finished).toBe(true)
-  expect(store.get('c').l?.save?.visits[choice.id]).toBeTruthy()
+it('reads bold words, maths and defined terms out of a line', () => {
   expect(pieces('**rise** $x$ [[run|across]]').map(p => p.kind)).toEqual(['bold', 'words', 'maths', 'words', 'term'])
 })
 

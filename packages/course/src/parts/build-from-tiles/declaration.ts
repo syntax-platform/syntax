@@ -627,6 +627,3 @@ export const buildFromTiles: Kind<Q, TilesState, TilesValue, TilesInPlay> = {
     return notes
   },
 }
-
-/** The inputs as JSON Schema, for a catalogue, a prompt or a tool definition. */
-export const buildFromTilesJsonSchema = () => z.toJSONSchema(BuildFromTilesInput, { io: 'input' })

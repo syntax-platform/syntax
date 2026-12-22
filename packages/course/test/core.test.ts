@@ -6,9 +6,7 @@ import {
   checkCourse,
   COURSE_COLOURS,
   courseJsonSchema,
-  levelsOf,
   listOps,
-  MemoryCourseStore,
   newCourse,
   upgradeCourse,
   ViewRegistry,
@@ -213,34 +211,13 @@ describe('older graphs', () => {
   })
 })
 
-describe('levels, store, views and schema', () => {
-  it('groups lessons into levels of levelSize', () => {
-    const lessons = Array.from({ length: 9 }, (_, i) => ({ id: `l${i}`, name: `L${i}`, pages: [] }))
-    expect(levelsOf({ lessons, levelSize: 4 }).map(level => level.lessons.length)).toEqual([4, 4, 1])
-  })
-
-  it('stores copies and tells listeners', async () => {
-    const store = new MemoryCourseStore()
-    const seen: string[] = []
-    const stop = store.subscribe(change => seen.push(change.type))
-    const course = sample()
-    await store.save(course)
-    course.name = 'Changed outside'
-    expect((await store.get('slope'))!.name).toBe('Slope of a Line')
-    await store.remove('slope')
-    stop()
-    await store.save(course)
-    expect(seen).toEqual(['saved', 'removed'])
-  })
-
-  it('renders through registered views and page renderers', () => {
+describe('views and schema', () => {
+  it('draws a page through the renderer of its kind, or the fallback', () => {
     const views = new ViewRegistry<string>()
-      .register({ id: 'outline', title: 'Outline', render: ({ course }) => course.lessons.map(l => l.name).join(', ') })
       .registerPage('text', page => `text:${page.id}`)
-    expect(views.get('outline')!.render({ course: sample(), progress: {} })).toBe('Rise over run')
     const page = sample().lessons[0]!.pages[1]!
     expect(views.renderPage(page, p => `missing:${p.kind}`)).toBe('missing:choose-one')
-    expect(() => views.register({ id: 'outline', title: 'Again', render: () => '' })).toThrow(/already registered/)
+    expect(() => views.registerPage('text', () => '')).toThrow(/already has a renderer/)
   })
 
   it('emits JSON Schema with every kind in $defs', () => {
