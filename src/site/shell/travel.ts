@@ -1,12 +1,12 @@
 import { flushSync } from 'react-dom'
-import type { Mover } from './place'
+import { keepUnder, letGo, type Mover } from './place'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
 
 /**
  * Going from one place to another. Home looks out over the land and every other page is the ground below it, so going in
- * the ground comes up over the land, and going Home it sinks again to where Home's own ground stands. The S is one thing the whole time: its
- * two halves close and fly to the bar, or fly out of it and open. Between two pages the land holds still and only what
- * is on the ground changes. Lessons have their own door (lessonDoor.ts).
+ * the ground comes up over the land, and going Home it sinks to where Home's own ground stands. The ground is one plain
+ * element of the shell; a page's words stay in their place on it and only come and go. The S is one thing the whole
+ * time: its two halves close and fly to the bar, or fly out of it and open. Lessons have their own door (lessonDoor.ts).
  */
 export type Way = 'home' | 'into' | 'across'
 
@@ -48,30 +48,31 @@ function fly(from: Map<string, DOMRect>) {
   }
 }
 
-/** A still copy of the page being left, so it can go while the next one is already in its place. */
-function copyOf(page: HTMLElement): HTMLElement {
-  const copy = page.cloneNode(true) as HTMLElement
-  const drawn = page.querySelectorAll('canvas')
-  copy.querySelectorAll('canvas').forEach((canvas, i) => {
-    if (drawn[i]?.width) canvas.getContext('2d')?.drawImage(drawn[i], 0, 0)
-  })
-  copy.removeAttribute('id')
-  copy.style.padding = getComputedStyle(page).padding
-  copy.classList.add('sx-ground-left')
-  copy.inert = true
-  copy.setAttribute('aria-hidden', 'true')
-  return copy
-}
+const opacity = (el: HTMLElement | null) => (el ? Number(getComputedStyle(el).opacity) : 0)
+const top = (el: HTMLElement | null) => el?.getBoundingClientRect().top
 
-const height = (el: HTMLElement | null) => {
-  const moved = el ? getComputedStyle(el).transform : 'none'
-  return moved === 'none' ? 0 : new DOMMatrixReadOnly(moved).f
-}
+/** The words of what is left are gone before the words of what comes are seen, so two pages are never read at once. */
+const LEAVES = { duration: 130, easing: 'ease-out', fill: 'both' } as const
+const COMES = { duration: 220, delay: 170, easing: 'ease-out', fill: 'both' } as const
 
 let travels = 0
+let running: Animation[] = []
 
-/** Moves between places. With less motion, or in a browser without it, the next one is simply shown. */
-export const travel = (from: string): Mover => (to, show, back) => {
+/** Says that something is moving, so that nothing else is loaded, measured or drawn meanwhile (whenCalm.ts, pixelClock.ts). */
+export function moving(way: string, ms = TRAVEL_MS): void {
+  const id = ++travels
+  document.documentElement.dataset.travel = way
+  window.setTimeout(() => {
+    if (id === travels) delete document.documentElement.dataset.travel
+  }, ms)
+}
+
+/**
+ * Moves between places. Everything is read once, the next place is put on the page, and from then on only transforms and
+ * opacity change, on one clock. Asked for again on the way, it starts from where things are. With less motion, or in a
+ * browser without it, the next place is simply shown.
+ */
+export const travel = (from: string): Mover => (to, show) => {
   const root = document.documentElement
   const way = wayBetween(from, to)
   const page = at('#site-main-content')
@@ -79,35 +80,42 @@ export const travel = (from: string): Mover => (to, show, back) => {
 
   if (way === 'across') {
     flushSync(show)
-    for (const part of page.children) part.animate([{ opacity: 0, transform: `translateY(${back ? -14 : 14}px)` }, { opacity: 1, transform: 'none' }], { duration: 320, easing: TRAVEL_EASE })
+    page.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' })
     return
   }
 
-  const id = ++travels
   const pieces = new Map([...flying()].map(([name, piece]) => [name, piece.getBoundingClientRect()]))
   const bar = at('.sx-shell-bar')?.offsetHeight ?? 0
+  const travelling = running.length > 0
+  const seen = { page: travelling ? opacity(page) : 1, home: travelling ? opacity(at('.sx-home-scroll')) : 1 }
+  const closed = !at('.sx-home-stage[data-apart]')
+  const stands = travelling ? top(at('.sx-ground')) : way === 'home' ? bar : closed ? undefined : top(at('.sx-home-ground'))
+
+  for (const animation of running) animation.cancel()
+  if (way === 'home') keepUnder()
   root.dataset.travel = way
-  let moving: Animation
-  if (way === 'into') {
-    const rise = (at('.sx-home-ground')?.getBoundingClientRect().top ?? window.innerHeight) - bar
-    flushSync(show)
-    moving = page.animate([{ transform: `translateY(${Math.max(0, rise)}px)` }, { transform: 'none' }], OWN)
-  } else {
-    const from = height(page)
-    const scrolled = window.scrollY
-    const left = copyOf(page)
-    const scrolls = [...page.querySelectorAll<HTMLElement>('.sx-library-side, .sx-library-beside')].map(el => el.scrollTop)
-    flushSync(show)
-    page.parentElement!.append(left)
-    left.style.top = `${bar - scrolled}px`
-    left.querySelectorAll<HTMLElement>('.sx-library-side, .sx-library-beside').forEach((el, i) => { el.scrollTop = scrolls[i] ?? 0 })
-    const sink = (at('.sx-home-ground')?.offsetTop ?? window.innerHeight) - bar
-    moving = left.animate([{ transform: `translateY(${from}px)` }, { transform: `translateY(${sink + scrolled}px)` }], { ...OWN, fill: 'forwards' })
-    void moving.finished.catch(() => undefined).then(() => left.remove())
-    for (const part of left.children) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' })
-  }
+  flushSync(show)
+
+  const ground = at('.sx-ground')
+  const home = at('.sx-home-scroll')
+  const goes = way === 'into' ? bar : at('.sx-home-stage[data-apart]') ? at('.sx-home-ground')?.offsetTop : undefined
+  const place = (y = window.innerHeight) => ({ transform: `translateY(${Math.max(bar, y)}px)` })
+  const move = ground?.animate([place(stands), place(goes)], { ...OWN, fill: 'both' })
+  running = [
+    move,
+    page.animate([{ opacity: way === 'into' ? (travelling ? seen.page : 0) : seen.page }, { opacity: way === 'into' ? 1 : 0 }], way === 'into' ? COMES : LEAVES),
+    home?.animate([{ opacity: way === 'home' ? (travelling ? seen.home : 0) : seen.home }, { opacity: way === 'home' ? 1 : 0 }], way === 'home' ? COMES : LEAVES),
+    // Out of a closed S the notch is still small when the words are asked for.
+    ...(way === 'into' && closed ? [...document.querySelectorAll('.sx-shell-bar .sx-place')].map(word => word.animate([{ opacity: 0 }, { opacity: 1 }], COMES)) : []),
+  ].filter(animation => animation !== undefined)
   fly(pieces)
-  void moving.finished.catch(() => undefined).then(() => {
-    if (id === travels) delete root.dataset.travel
+  const id = ++travels
+  const mine = running
+  void Promise.allSettled(mine.map(animation => animation.finished)).then(() => {
+    if (id !== travels) return
+    flushSync(letGo)
+    delete root.dataset.travel
+    running = []
+    for (const animation of mine) animation.cancel()
   })
 }

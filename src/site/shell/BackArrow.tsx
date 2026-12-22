@@ -18,9 +18,9 @@ export function BackDrawing() {
   )
 }
 
-export function BackArrow({ onBack }: { onBack: () => void }) {
+export function BackArrow({ onBack, away = false }: { onBack: () => void; /** It has nowhere to lead just now, and is out of sight. */ away?: boolean }) {
   return (
-    <button type="button" className="sx-back sx-back-button" aria-label="Back" data-testid="shell-back" onClick={onBack}>
+    <button type="button" className="sx-back sx-back-button" aria-label="Back" data-testid="shell-back" inert={away || undefined} onClick={onBack}>
       <BackDrawing />
     </button>
   )

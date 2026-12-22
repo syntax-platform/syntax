@@ -9,8 +9,17 @@ import 'wouter/use-browser-location'
 interface Place {
   path: string
   search: string
-  /** How many pages of Syntax are behind this one. */
+  /** How many steps in Syntax are behind this one. */
   steps: number
+  /** Home is open: the S is apart and your courses stand between its halves. */
+  open: boolean
+}
+
+/** What each entry of the browser's history says about itself. `opened` is one that opening Home made, so closing it is Back. */
+interface Entry {
+  steps?: number
+  open?: boolean
+  opened?: boolean
 }
 
 /** Takes someone to `to`; `show` puts it on screen. */
@@ -20,22 +29,33 @@ export interface NavigateOptions {
   replace?: boolean
 }
 
+const entry = (): Entry => (window.history.state as Entry | null) ?? {}
+
 const read = (): Place => ({
   path: window.location.pathname,
   search: window.location.search,
-  steps: (window.history.state as { steps?: number } | null)?.steps ?? 0,
+  steps: entry().steps ?? 0,
+  open: window.location.pathname === '/' && Boolean(entry().open),
 })
 
-let shown: Place = typeof window === 'undefined' ? { path: '/', search: '', steps: 0 } : read()
+let shown: Place = typeof window === 'undefined' ? { path: '/', search: '', steps: 0, open: false } : read()
+/** Home stays as it was left, so coming back to it never asks for the S to be opened again. */
+let homeOpen = shown.open
+/** Closing Home is on its way back through the history, which answers a moment later. */
+let closing = false
 let mover: Mover | null = null
 /** The last move went through the history, so the page returns to how far down it was. */
 let returned = false
+/** The page that stays under Home while its ground goes down (travel.ts). */
+let under: string | null = null
 const depths = new Map<number, number>()
 const watchers = new Set<() => void>()
 
 function show(next: Place, back = false) {
   returned = back
+  if (next.path !== '/') under = null
   shown = next
+  if (next.path === '/') homeOpen = next.open
   for (const watch of watchers) watch()
 }
 
@@ -52,13 +72,39 @@ function navigate(to: string, { replace = false }: NavigateOptions = {}): void {
   const stays = replace || (isLesson(shown.path) && isLesson(path))
   if (!stays) depths.set(shown.steps, window.scrollY)
   depths.delete(stays ? shown.steps : shown.steps + 1)
-  window.history[stays ? 'replaceState' : 'pushState']({ steps: stays ? shown.steps : shown.steps + 1 }, '', path)
+  const next: Entry = { steps: stays ? shown.steps : shown.steps + 1 }
+  if (path === '/' && homeOpen) next.open = true
+  window.history[stays ? 'replaceState' : 'pushState'](next, '', path)
 }
+
+const pushOpenHome = () => window.history.pushState({ steps: entry().steps === undefined ? 1 : entry().steps! + 1, open: true, opened: true } satisfies Entry, '', window.location.href)
+
+/**
+ * Opens Home, or closes it, in the same frame. Opening is a step in the browser's history and closing takes that step
+ * back, so the browser's own Back closes it, Forward opens it, and doing it many times leaves one step and not many.
+ */
+export function openHome(open: boolean): void {
+  if (shown.path !== '/' || shown.open === open) return
+  show({ ...shown, open })
+  // Pressed again before the history has answered: it is put right when it does.
+  if (closing) return
+  if (open) pushOpenHome()
+  else if (entry().opened) {
+    closing = true
+    window.history.back()
+  } else window.history.replaceState({ steps: shown.steps } satisfies Entry, '', window.location.href)
+}
+
+export const useHomeOpen = (): boolean => useSyncExternalStore(watch, () => shown.open, () => false)
 
 function onAddress(event: Event) {
   const next = read()
+  if (closing && event.type === 'popstate') {
+    closing = false
+    if (shown.open && next.path === '/') return pushOpenHome()
+  }
   // Whatever else writes the address keeps count of the way back too.
-  if (event.type !== 'popstate' && window.history.state?.steps === undefined) next.steps = shown.steps + (event.type === 'pushState' ? 1 : 0)
+  if (event.type !== 'popstate' && entry().steps === undefined) next.steps = shown.steps + (event.type === 'pushState' ? 1 : 0)
   if (event.type !== 'popstate' || next.path === shown.path) return show(next)
   const back = next.steps < shown.steps
   depths.set(shown.steps, window.scrollY)
@@ -85,6 +131,19 @@ export const useSitePlace: BaseLocationHook & { searchHook: () => string } = Obj
 export function setMover(next: Mover | null): void {
   mover = next
 }
+
+/** Keeps the page that is being left as it is until `letGo`, so nothing is copied and nothing is taken down on the way. */
+export function keepUnder(): void {
+  under ??= shown.path === '/' ? null : shown.path
+}
+
+export function letGo(): void {
+  if (under === null) return
+  under = null
+  for (const watch of watchers) watch()
+}
+
+export const usePageUnder = (): string | null => useSyncExternalStore(watch, () => under, () => null)
 
 /** Back to the page of Syntax you came from, or `otherwise` when this is the first one. */
 export function goBack(otherwise: () => void): void {

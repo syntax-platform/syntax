@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { forgetStill } from '../core/refresh'
 
 /**
  * Whether the welcome is holding the screen. The site shows the welcome while nobody is signed in,
@@ -59,6 +60,7 @@ export function enterAfterLoad(target: string): boolean {
   } catch {
     return false
   }
+  forgetStill()
   window.location.reload()
   return true
 }

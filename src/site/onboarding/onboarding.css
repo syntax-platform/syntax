@@ -13,7 +13,7 @@
   color: var(--sx-ink);
 }
 
-/* --- Header: the way back and the S, standing where the bar has them (shell.css), and the progress line --- */
+/* --- Header: the S and the way back, standing where the bar has them (shell.css), and the progress line --- */
 
 .sx-onb-header {
   position: sticky;
@@ -37,14 +37,14 @@
 .sx-onb-start > .sx-back {
   position: absolute;
   top: 2px;
-  left: -7px;
+  left: 47px;
 }
 
 .sx-onb-mark {
   --mark-size: 34px;
   position: absolute;
   top: 7px;
-  left: 54px;
+  left: 0;
   color: var(--sx-world-ink);
 }
 
@@ -66,13 +66,16 @@
 
 @media (max-width: 639px) {
   .sx-onb-header {
-    grid-template-columns: 92px minmax(0, 1fr);
+    grid-template-columns: 84px minmax(0, 1fr);
   }
 
   .sx-onb-mark {
     --mark-size: 30px;
     top: 9px;
-    left: 48px;
+  }
+
+  .sx-onb-start > .sx-back {
+    left: 43px;
   }
 }
 

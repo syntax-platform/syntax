@@ -553,6 +553,11 @@ p {
   animation: sx-rainbow-flow 5.5s steps(55) infinite;
 }
 
+/* The keyboard was put back here, and nothing lights up until it is used to move (ui/quietFocus.ts). */
+[data-quiet] {
+  outline: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sx-mark-rainbow {
     animation: none !important;

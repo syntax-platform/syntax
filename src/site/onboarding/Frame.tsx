@@ -5,7 +5,7 @@ import { TheS } from '../shell/TheS'
 import { Key } from '../ui/key'
 
 /**
- * The top of every onboarding screen: the way back and the S, where they stand on every page, and the thin progress line.
+ * The top of every onboarding screen: the S and the way back, where they stand on every page, and the thin progress line.
  * It stays put while the screens change under it, so the line can move instead of jump.
  */
 export function OnboardingHeader({
@@ -18,10 +18,10 @@ export function OnboardingHeader({
   return (
     <header className="sx-onb-header">
       <span className="sx-onb-start">
-        {onBack && <BackArrow onBack={onBack} />}
         <span className="sx-onb-mark" data-boot-lands>
           <TheS />
         </span>
+        {onBack && <BackArrow onBack={onBack} />}
       </span>
       <div
         className="sx-onb-progress"

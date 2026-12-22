@@ -3,7 +3,7 @@
   padding-top: var(--sx-bar-room);
 }
 
-.sx-shell:is([data-place='home'], [data-place='alone']) {
+.sx-shell:is([data-ground='none'], [data-ground='alone']) {
   padding-top: 0;
 }
 
@@ -25,13 +25,102 @@
   z-index: 2;
 }
 
+/* ---- The start of the bar: the S, the arrow, the page's name ----
+   Everything keeps its place in the row, and what is not there leaves its room, so between Home and a page the arrow and
+   the ground only glide. The ground is wider than any window and its right edge is what is moved. */
 .sx-shell-start {
+  --room-of-s: 54px;
+  --start-edge: var(--start-wide, 0px);
+  position: relative;
   z-index: 1;
-  gap: 10px;
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
   min-width: 0;
+  height: var(--notch-high);
   margin-left: calc(-1 * var(--sx-shell-pad));
+  padding-top: env(safe-area-inset-top, 0px);
   padding-right: 20px;
   padding-left: calc(var(--sx-shell-pad) - 7px);
+}
+
+.sx-shell-start[data-at='open'] {
+  --start-edge: calc(var(--sx-shell-pad) + 48px);
+}
+
+.sx-shell-start[data-at='closed'] {
+  --start-edge: -16px;
+}
+
+.sx-start-ground {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 100%;
+  bottom: 0;
+  width: 120vw;
+  border-radius: 0 0 var(--notch-round) 0;
+  background: var(--sx-notch);
+  transform: translateX(var(--start-edge));
+}
+
+.sx-start-ground::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 100%;
+  width: var(--notch-ear);
+  height: var(--notch-ear);
+  background: radial-gradient(circle at 100% 100%, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
+}
+
+/* The arrow belongs to the page's name, and stands clear of the S. */
+.sx-shell-start > .sx-back {
+  margin-left: 6px;
+}
+
+.sx-shell-start[data-at='open'] > .sx-back {
+  transform: translateX(calc(-1 * var(--room-of-s)));
+}
+
+.sx-shell-start[data-at='closed'] > .sx-back {
+  visibility: hidden;
+  transform: translateX(calc(-1 * var(--room-of-s) - var(--sx-shell-pad) - 64px));
+}
+
+.sx-start-ground,
+.sx-shell-start > .sx-back {
+  transition:
+    transform var(--sx-travel) var(--sx-ease-travel),
+    visibility var(--sx-travel);
+}
+
+.sx-shell-start[data-still] > * {
+  transition: none;
+}
+
+.sx-shell-place {
+  margin-left: 2px;
+  animation: sx-arrive 200ms ease-out 140ms backwards;
+}
+
+.sx-shell[data-place='home'] .sx-shell-bar > .sx-shell-start {
+  pointer-events: none;
+}
+
+.sx-shell[data-place='home'] .sx-shell-start > .sx-back {
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-start-ground,
+  .sx-shell-start > .sx-back {
+    transition: none;
+  }
+
+  .sx-shell-place {
+    animation: none;
+  }
 }
 
 .sx-shell-mark {
@@ -125,11 +214,11 @@
   background: var(--sx-bg);
 }
 
-.sx-shell[data-place='library'] .sx-site-main {
+.sx-shell[data-ground='library'] .sx-site-main {
   padding: 0;
 }
 
-.sx-shell[data-place='home'] .sx-site-main {
+.sx-shell[data-ground='none'] .sx-site-main {
   flex: none;
   padding: 0;
   background: none;
@@ -154,16 +243,12 @@
   }
 
   /* So little of the land would show between the two ends that they are one, across the window. */
-  .sx-shell:not([data-place='home']) .sx-shell-bar::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    height: var(--notch-high);
-    background: var(--sx-notch);
+  .sx-shell-start[data-at='page'] {
+    --start-edge: 101vw;
   }
 
   .sx-shell-start {
-    gap: 4px;
+    --room-of-s: 50px;
     padding-right: 14px;
   }
 
@@ -189,55 +274,37 @@
     --open: min(260px, 100vw - 124px);
   }
 
-  .sx-shell:not([data-place='library'], [data-place='home']) .sx-site-main {
+  .sx-shell[data-ground='page'] .sx-site-main {
     padding-top: var(--sx-space-6);
     padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
   }
 }
 
-/* ---- Between places (travel.ts) ---- */
-/* Home is there at once, open; only its parts arrive. */
-html[data-travel='home'] .sx-home :is(.sx-s-half, .sx-notch-ground > i) {
-  transition: none;
+/* ---- Between places (travel.ts) ----
+   The plain ground is the one that moves; the page's own and Home's own are the same colour in the same place, so they
+   give way to it and take over again. */
+.sx-ground {
+  display: none;
+  position: fixed;
+  inset: 0;
+  height: calc(100% + 120px);
+  background: var(--sx-bg);
 }
 
-/* The S lands first, then what stands on either side of it. */
-html[data-travel='into'] .sx-shell-start > :not(.sx-shell-mark) {
-  animation: sx-arrive 200ms ease-out 220ms backwards;
+html[data-travel='home'] .sx-ground,
+html[data-travel='into'] .sx-ground {
+  display: block;
+}
+
+html:is([data-travel='home'], [data-travel='into']) :is(.sx-shell .sx-site-main, .sx-home-ground) {
+  background: none;
+}
+
+/* Home is there at once, open or closed as it was; the S and the notch are flown to their places. */
+html[data-travel='home'] .sx-home :is(.sx-s-half, .sx-notch-ground > i, .sx-home-first, .sx-home-ground) {
+  transition: none;
 }
 
 @keyframes sx-arrive {
   from { opacity: 0; }
-}
-
-/* The page that was left, still, going down with the ground. */
-.sx-shell > .sx-site-main.sx-ground-left {
-  background: var(--sx-bg);
-  position: absolute;
-  inset-inline: 0;
-  pointer-events: none;
-}
-
-html[data-travel='home'] .sx-home :is(.sx-home-first, .sx-home-ground-in) {
-  animation: sx-home-back var(--sx-travel) var(--sx-ease-travel) backwards;
-}
-
-html[data-travel='home'] .sx-home .sx-home-ground-in {
-  animation-name: sx-home-back-ground;
-}
-
-@keyframes sx-home-back {
-  from { opacity: 0; transform: translateY(-140px); }
-  30% { opacity: 0; }
-}
-
-@keyframes sx-home-back-ground {
-  from { opacity: 0; transform: translateY(-160px); }
-  40% { opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-shell-mark .sx-s-half {
-    transition: none;
-  }
 }

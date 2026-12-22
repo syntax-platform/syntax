@@ -1,3 +1,4 @@
+import { isWaiting, restoreDepths } from './refresh'
 import { prefersReducedMotion } from './theme/reducedMotion'
 
 /**
@@ -21,7 +22,38 @@ export function holdBoot(until: Promise<unknown>): void {
   held = until.catch(() => undefined)
 }
 
-const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve))
+/** The browser may stop drawing while it still shows the page before, so a frame is never waited for without an end. */
+const nextFrame = () =>
+  new Promise<void>(resolve => {
+    requestAnimationFrame(() => resolve())
+    window.setTimeout(resolve, 50)
+  })
+
+/** What the page would play as it arrives is over: on a refresh it never left. */
+function finishArrivals() {
+  for (const animation of document.getAnimations?.() ?? []) {
+    if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish()
+  }
+}
+
+/** How long a picture of the page may stand over the real one, which by then can speak for itself. */
+const STILL_MOST_MS = 6000
+
+/** Lets the page take over from its own picture, or from its empty bar, in one step and with everything in its place. */
+async function changeOver(boot: HTMLElement) {
+  const until = performance.now() + STILL_MOST_MS
+  while (performance.now() < until && (isWaiting() || !restoreDepths())) await nextFrame()
+  const waiting = boot.querySelector<HTMLElement>('.boot-page')
+  const opacity = waiting ? getComputedStyle(waiting).opacity : '1'
+  if (waiting && opacity !== '1') {
+    waiting.style.animation = 'none'
+    await waiting.animate([{ opacity }, { opacity: 1 }], { duration: 140, easing: 'ease-out' }).finished.catch(() => undefined)
+  }
+  restoreDepths()
+  finishArrivals()
+  boot.remove()
+  waiting?.remove()
+}
 
 /** Hands the S over to the page that is on screen now. */
 export async function leaveBoot(): Promise<void> {
@@ -32,6 +64,7 @@ export async function leaveBoot(): Promise<void> {
   await nextFrame()
   await nextFrame()
   if (!boot.isConnected) return
+  if (document.documentElement.dataset.boot !== 'middle') return changeOver(boot)
   const mark = boot.querySelector<HTMLElement>('.boot-s')
   const breath = boot.querySelector<HTMLElement>('.boot-breath')
   const ground = boot.querySelector<HTMLElement>('.boot-ground')
