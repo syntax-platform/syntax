@@ -109,17 +109,15 @@ describe('Pages in each state', () => {
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
     expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
     expect(screen.queryByTestId('page-home')).toBeNull()
-    expect(screen.queryByTestId('desktop-bar')).toBeNull()
+    expect(screen.queryByTestId('shell')).toBeNull()
   })
 
-  it('signed in with one lesson finished: Home shows Welcome Back and the lead', () => {
+  it('signed in with one lesson finished: Home leads with the next lesson', () => {
     addLocalCourse(1)
     syncClerkUser({ uid: 'u1', displayName: 'Ada Lovelace', firstName: 'Ada', provider: 'clerk' })
     const loc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
-    expect(screen.getByTestId('home-greeting').textContent).toContain('Welcome Back, Ada')
     expect(screen.getByTestId('home-lead')).toBeTruthy()
-    expect(screen.queryByTestId('home-days')).toBeNull()
   })
 
   it('signed out on Profile still shows the full-screen sign-in gate (no signed-out Profile page)', () => {

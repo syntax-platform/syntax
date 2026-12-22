@@ -104,20 +104,17 @@ describe("A new account shows each screen's empty state", () => {
     const homeLoc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="stable" routerHook={homeLoc.hook} />)
     expect(screen.getByTestId('page-home')).toBeTruthy()
-    expect(screen.queryByTestId('home-days')).toBeNull()
-    expect(screen.queryByTestId('stats-island')).toBeNull()
-    expect(document.body.textContent).not.toContain('Analytic Geometry')
-    expect(document.body.textContent).not.toContain('Thinking in Code')
+    expect(screen.getByTestId('home-stage').dataset.status).toBe('empty')
+    expect(screen.getByTestId('home-lead').textContent).toContain('Start Here')
     cleanup()
 
     // Library
     const libLoc = memoryLocation({ path: '/library' })
     render(<SiteApp channelOverride="stable" routerHook={libLoc.hook} />)
     expect(screen.getByTestId('page-library')).toBeTruthy()
-    // The designed empty state, with its one way forward (its words belong to the Library).
-    expect(screen.getByTestId('library-empty')).toBeTruthy()
-    expect(screen.getByTestId('library-browse-community')).toBeTruthy()
-    expect(screen.queryByTestId('library-course-card')).toBeNull()
+    // Syntax's own courses stand here to start with, and nothing says they are yours.
+    expect(within(screen.getByTestId('library-group-offered')).getAllByTestId('library-course-row').length).toBeGreaterThan(3)
+    expect(screen.queryByTestId('library-group-shown')).toBeNull()
     cleanup()
 
     // Add
@@ -133,38 +130,5 @@ describe("A new account shows each screen's empty state", () => {
     render(<SiteApp channelOverride="stable" routerHook={extLoc.hook} />)
     expect(screen.getByTestId('extensions-state-empty')).toBeTruthy()
     resetAccountStoreForTest()
-  })
-})
-
-describe('Courses and lessons open and close', () => {
-  it('opens the quiet remake page for courses and lessons with working links back', () => {
-    const loc = memoryLocation({ path: '/library', record: true })
-    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
-
-    const card = screen.getAllByTestId('library-course-card').find(c => c.dataset.courseId === 'sample-boolean-circuits')!
-    fireEvent.click(card)
-
-    expect(screen.getByTestId('page-course')).toBeTruthy()
-    // F2: Sema no longer stands beside the course cover (UI-FINAL SM1, 2026-12-08)
-    expect(screen.queryByTestId('remake-sema')).toBeNull()
-    // The course page shows the course, not the remake notice
-    expect(screen.queryByText(/lesson player is being remade/)).toBeNull()
-    expect(screen.getByTestId('course-progress-line').textContent).toMatch(/lesson/)
-
-    // Opening a lesson opens the quiet fullscreen lesson remake page with a single quiet back link
-    fireEvent.click(screen.getByTestId('course-primary-action'))
-    expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
-    expect(screen.getByTestId('lesson-page')).toBeTruthy()
-    expect(screen.queryByTestId('lesson-remake-notice')).toBeNull()
-    expect(screen.queryByTestId('lesson-ask')).toBeNull()
-    expect(screen.getByTestId('remake-back-course')).toBeTruthy()
-
-    // Close returns to the course; the frame's Library tab returns to Library cleanly
-    // (the page itself no longer repeats "Back to Library", F2)
-    fireEvent.click(screen.getByTestId('remake-back-course'))
-    expect(screen.getByTestId('page-course')).toBeTruthy()
-    expect(screen.queryByTestId('remake-back-library')).toBeNull()
-    fireEvent.click(within(screen.getByTestId('desktop-bar')).getByRole('link', { name: 'Library' }))
-    expect(screen.getByTestId('page-library')).toBeTruthy()
   })
 })

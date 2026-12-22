@@ -211,6 +211,11 @@
   }
 }
 
+/* Nothing of an extension is on it. */
+.sx-bar-end-slot:empty {
+  display: none;
+}
+
 /* Signed out this is all there is at the end of the bar: words on the ground, as the places are. */
 .sx-shell-sign-in {
   height: 44px;
@@ -376,6 +381,15 @@ html[data-travel='home'] .sx-home :is(.sx-s-half, .sx-notch-ground > i, .sx-home
   .sx-shell-place,
   .sx-shell-place[data-said] {
     left: calc(50vw - 23px);
+    max-width: calc(100vw - 254px);
     font-size: 1rem;
+  }
+}
+
+/* No name fits between the two ends here, and one cut short says less than none. */
+@media (max-width: 349px) {
+  .sx-shell-place,
+  .sx-shell-place[data-said] {
+    display: none;
   }
 }

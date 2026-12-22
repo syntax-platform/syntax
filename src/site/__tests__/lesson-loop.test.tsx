@@ -32,7 +32,7 @@ describe('lesson loop', () => {
   it('a page this version cannot draw is skipped, with a notice in the log', () => {
     clearLogEntries()
     render(
-      <CourseRemakePage
+      <CourseRemakePage onBack={() => {}}
         courseId="loop-course"
         lessonId="one"
         course={course([
@@ -54,12 +54,12 @@ describe('lesson loop', () => {
       { id: 'next', kind: 'text', input: { body: 'Second.' } },
     ]
     const { unmount } = render(
-      <CourseRemakePage courseId="loop-course" lessonId="one" course={course(pages)} onNavigate={onNavigate} />,
+      <CourseRemakePage onBack={() => {}} courseId="loop-course" lessonId="one" course={course(pages)} onNavigate={onNavigate} />,
     )
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByText('Second.')).toBeTruthy()
     unmount()
-    render(<CourseRemakePage courseId="loop-course" lessonId="one" course={course(pages)} onNavigate={onNavigate} />)
+    render(<CourseRemakePage onBack={() => {}} courseId="loop-course" lessonId="one" course={course(pages)} onNavigate={onNavigate} />)
     expect(screen.getByText('Second.')).toBeTruthy()
   })
 
@@ -70,14 +70,14 @@ describe('lesson loop', () => {
       input: { prompt: 'Pick', choices: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }], answer: 'a' },
     })
     const { unmount } = render(
-      <CourseRemakePage courseId="loop-course" lessonId="one" course={course([choose('q')])} onNavigate={vi.fn()} />,
+      <CourseRemakePage onBack={() => {}} courseId="loop-course" lessonId="one" course={course([choose('q')])} onNavigate={vi.fn()} />,
     )
     fireEvent.click(screen.getByTestId('page-choice-b'))
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByTestId('lesson-action').getAttribute('data-label')).toBe('Try Again')
     unmount()
     const edited = [{ id: 'intro', kind: 'text', input: { body: 'New first page.' } }, choose('q')]
-    render(<CourseRemakePage courseId="loop-course" lessonId="one" course={course(edited)} onNavigate={vi.fn()} />)
+    render(<CourseRemakePage onBack={() => {}} courseId="loop-course" lessonId="one" course={course(edited)} onNavigate={vi.fn()} />)
     expect(screen.getByText('New first page.')).toBeTruthy()
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByTestId('lesson-action').textContent).toBe('Try Again')
@@ -91,7 +91,7 @@ describe('lesson loop', () => {
     { id: 'next', kind: 'text', input: { body: 'Second.' } },
   ]
   const open = () => render(
-    <CourseRemakePage courseId="loop-course" lessonId="one" course={course(twoPages)} onNavigate={vi.fn()} />,
+    <CourseRemakePage onBack={() => {}} courseId="loop-course" lessonId="one" course={course(twoPages)} onNavigate={vi.fn()} />,
   )
 
   it('closing an older tab does not undo work done in a newer one', () => {
@@ -149,7 +149,7 @@ describe('lesson loop', () => {
   it('counts the current lessons already finished in the course when replaying', () => {
     const sample = course(twoPages)
     sample.progress.completedLessonIds = ['one', 'two']
-    render(<CourseRemakePage courseId="loop-course" lessonId="one" course={sample} onNavigate={vi.fn()} />)
+    render(<CourseRemakePage onBack={() => {}} courseId="loop-course" lessonId="one" course={sample} onNavigate={vi.fn()} />)
     fireEvent.click(screen.getByTestId('lesson-action'))
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByText('Course Finished')).toBeTruthy()
@@ -157,7 +157,7 @@ describe('lesson loop', () => {
 
   it('lets Enter activate Back to Course on the end screen instead of pressing Next Lesson', () => {
     const onNavigate = vi.fn()
-    render(<CourseRemakePage courseId="loop-course" lessonId="one" course={course(twoPages)} onNavigate={onNavigate} />)
+    render(<CourseRemakePage onBack={() => {}} courseId="loop-course" lessonId="one" course={course(twoPages)} onNavigate={onNavigate} />)
     fireEvent.click(screen.getByTestId('lesson-action'))
     fireEvent.click(screen.getByTestId('lesson-action'))
     const back = screen.getByTestId('lesson-back-course')
@@ -179,7 +179,7 @@ describe('lesson loop', () => {
         answer: 'a',
       },
     }
-    render(<CourseRemakePage courseId="loop-course" lessonId="one" course={course([withHint])} onNavigate={vi.fn()} />)
+    render(<CourseRemakePage onBack={() => {}} courseId="loop-course" lessonId="one" course={course([withHint])} onNavigate={vi.fn()} />)
     fireEvent.click(screen.getByTestId('page-choice-b'))
     fireEvent.click(screen.getByTestId('lesson-action'))
     fireEvent.click(screen.getByTestId('lesson-action'))

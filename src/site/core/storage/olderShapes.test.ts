@@ -16,7 +16,6 @@ import {
 } from '../../courses'
 import { deviceProgress } from '../../courses/progress'
 import { realCourses } from '../../courses/realCourses'
-import { readLayout } from '../../home/homeLayout'
 import { readSavedOrder } from '../../library/libraryModel'
 import { parseProfileCard } from '../../profile/profileCard'
 import { loadSitePrefs, readSoundPreference } from '../../settings/settingsModel'
@@ -78,7 +77,6 @@ describe('a browser last used with Stable v0.2.1', () => {
     expect(isLabEnabled('pixelBanners')).toBe(true)
     expect(readChannelPreference()).toBe('beta')
     expect(parseProfileCard(localStorage.getItem('syntax.profile.v1'))).toEqual({ bio: 'Learning.', banner: 'teal', picture: 'photo' })
-    expect(readLayout().hidden).toEqual(['welcome'])
     expect(readSavedOrder()).toBe('name')
     expect(readHasEverHadCourse()).toBe(true)
     expect(isWelcomeDone()).toBe(true)

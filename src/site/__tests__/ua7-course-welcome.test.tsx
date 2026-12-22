@@ -30,72 +30,32 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     vi.restoreAllMocks()
   })
 
-  it('C5 & C42: Course stage uses Island and primary action opens the next available lesson instead of leaving to Library', () => {
-    const course = firstCourse()
-    const onNavigate = vi.fn()
-    render(
-      <CourseRemakePage
-        courseId={course.id}
-        lessonId={null}
-        course={course}
-        origin={{ path: '/library', label: 'Library', fromHistory: false }}
-        onNavigate={onNavigate}
-      />,
-    )
-
-    // In-course PR 3: the panel holds the More menu and the one primary link
-    const page = screen.getByTestId('page-course')
-    const stage = page.querySelector('[data-testid="course-about"]')
-    expect(stage).toBeTruthy()
-
-    const primary = screen.getByTestId('course-primary-action')
-    expect(primary.tagName).toBe('A')
-    expect(primary.textContent?.trim()).toMatch(/^(Start|Continue|Review)$/)
-    expect(primary.querySelectorAll('button')).toHaveLength(0)
-    expect(stage!.querySelector('[data-testid="course-more"]')).toBeTruthy()
-    expect(primary.contains(stage!.querySelector('[data-testid="course-more"]'))).toBe(false)
-    expect(primary.getAttribute('href')).toContain(`/course/${encodeURIComponent(course.id)}/lesson/`)
-
-    fireEvent.click(primary)
-    expect(onNavigate).toHaveBeenCalledTimes(1)
-    expect(onNavigate.mock.calls[0]?.[0]).toMatch(
-      new RegExp(`^/course/${course.id}/lesson/`),
-    )
-
-    // F2: no "Back to Library" (the back arrow and the Library tab already do this)
-    expect(screen.queryByTestId('remake-back-library')).toBeNull()
-    expect(screen.queryByText('Back to Library')).toBeNull()
-  })
-
-  it('C42 and F2: a lesson has one Close at the left, and the stage is its first page', () => {
+  it('C42 and F2: a lesson has one way back at the left, and the stage is its first page', () => {
     const course = firstCourse()
     const firstLesson = course.lessons[0]!
-    const onNavigate = vi.fn()
+    const onBack = vi.fn()
     render(
-      <CourseRemakePage
+      <CourseRemakePage onBack={onBack}
         courseId={course.id}
         lessonId={firstLesson.id}
         course={course}
-        openedLessonFromCourse={true}
-        origin={{ path: '/library', label: 'Library', fromHistory: false }}
-        onNavigate={onNavigate}
+        onNavigate={vi.fn()}
       />,
     )
 
     const backLink = screen.getByTestId('remake-back-course')
-    expect(backLink.classList.contains('sx-key-tool')).toBe(true)
     expect(backLink.closest('.sx-lesson-bar')).toBeTruthy()
-    expect(backLink.getAttribute('aria-label')).toBe('Close')
+    expect(backLink.getAttribute('aria-label')).toBe('Back')
     expect(screen.queryByTestId('remake-sema')).toBeNull()
 
-    // Close stays in the top row. The stage is the lesson's first page, with no course cover.
+    // The arrow stays in the top row. The stage is the lesson's first page, with no course cover.
     const page = screen.getByTestId('page-lesson-remake')
     expect(page.textContent).toContain((firstLesson.pages![0]!.input as { prompt?: string; body?: string }).prompt ?? '')
     expect(page.querySelector('.sx-remake-cover')).toBeNull()
     expect(page.querySelectorAll('[data-testid="remake-back-course"]')).toHaveLength(1)
 
     fireEvent.click(backLink)
-    expect(onNavigate).toHaveBeenCalledWith(`/course/${encodeURIComponent(course.id)}`)
+    expect(onBack).toHaveBeenCalledOnce()
   })
 
   it('C51: Unknown course renders shared NotHerePage and unknown lesson renders Back to course recovery', () => {
@@ -104,7 +64,7 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
 
     // Unknown course
     const { rerender } = render(
-      <CourseRemakePage
+      <CourseRemakePage onBack={() => {}}
         courseId="missing-ua7"
         lessonId={null}
         course={null}
@@ -118,7 +78,7 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     // Unknown lesson in a known course
     const course = firstCourse()
     rerender(
-      <CourseRemakePage
+      <CourseRemakePage onBack={() => {}}
         courseId={course.id}
         lessonId="missing-lesson-ua7"
         course={course}

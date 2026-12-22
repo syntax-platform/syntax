@@ -1,12 +1,13 @@
-import { useLayoutEffect, useMemo, useState, type Context, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type Context, type ReactNode } from 'react'
 import { isClerkConfigured, syncClerkUser } from '../../account'
 import { confirmLibraryAfter, forgetLibraryConfirmation } from '../../courses/libraryGate'
-import { syncCoursesWithServer } from '../../courses/serverCourses'
+import { startCourseSync } from '../../courses/serverCourses'
 import { claimDevice, clearAllLocalAccountData } from './deviceOwner'
 import { chooseRealAccount, inDevHome } from '../dev/devHome'
 import { DEV_ACCOUNT, SIGNED_OUT_KEY } from '../dev/devHomeKeys'
 import { logInfo, logWarn } from '../log'
 import type { AuthActions } from './clerkAuth'
+import { startAccountSync, type AccountSync } from '../sync/accountSync'
 import { setSessionTokenGetter } from './sessionToken'
 
 /**
@@ -18,6 +19,8 @@ import { setSessionTokenGetter } from './sessionToken'
  */
 const TOKEN_PATH = '/__syntax-dev/session-token'
 const ACCOUNT_KEY = 'syntax.dev.account.v1'
+
+const NO_CLERK_COPY = { update: async () => undefined }
 
 /** Which dev account is here. Each state starts a new one, so the course server holds nothing of the last. */
 function devUid(): string {
@@ -66,6 +69,7 @@ async function devToken(): Promise<string | null> {
 
 export default function DevAccount({ context: AuthContext, children }: { context: Context<AuthActions>; children: ReactNode }) {
   const [signedIn, setSignedIn] = useState(readSignedIn)
+  const syncRef = useRef<AccountSync | null>(null)
 
   useLayoutEffect(() => {
     if (!signedIn) {
@@ -77,9 +81,17 @@ export default function DevAccount({ context: AuthContext, children }: { context
     const uid = devUid()
     claimDevice(uid)
     setSessionTokenGetter(devToken)
-    confirmLibraryAfter(uid, syncCoursesWithServer())
+    const courses = startCourseSync()
+    const sync = startAccountSync(uid, () => NO_CLERK_COPY)
+    syncRef.current = sync
+    confirmLibraryAfter(uid, Promise.all([sync.now(), courses.first]))
     syncClerkUser({ ...DEV_ACCOUNT, uid })
-    return () => setSessionTokenGetter(null)
+    return () => {
+      sync.stop()
+      courses.stop()
+      syncRef.current = null
+      setSessionTokenGetter(null)
+    }
   }, [signedIn])
 
   const actions = useMemo<AuthActions>(
@@ -109,10 +121,11 @@ export default function DevAccount({ context: AuthContext, children }: { context
             },
           }
         : {}),
-      syncNow: async () => {},
+      syncNow: async () => { await syncRef.current?.now() },
       deleteAccountData: async () => {
-        clearAllLocalAccountData()
-        logInfo('auth', 'auth.account_data_deleted', 'Cleared the dev account data on this device.', { scope: 'device' })
+        if (syncRef.current) await syncRef.current.clear(clearAllLocalAccountData)
+        else clearAllLocalAccountData()
+        logInfo('auth', 'auth.account_data_deleted', 'Cleared the dev account and its data on this device.')
       },
     }),
     [signedIn],

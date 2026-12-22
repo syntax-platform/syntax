@@ -4,7 +4,6 @@ import { LazyMotion, domAnimation } from 'framer-motion'
 import type { ReactNode } from 'react'
 import { ConnectPanel } from '../create/connect/ConnectPanel'
 import { CreateMoreButton } from '../create/CreateMoreButton'
-import { CreateOpenButton } from '../create/CreateOpenButton'
 import { closeCreate, useCreateSheet } from '../create/createSheetState'
 import { notify } from '../notice/notify'
 
@@ -154,63 +153,6 @@ describe("the ⋮ in the Create pop-up's head", () => {
     await vi.waitFor(() =>
       expect(notify).toHaveBeenCalledWith('The browser did not copy it. Try again, or use Add to Claude.', expect.objectContaining({ tone: 'error' })),
     )
-  })
-})
-
-describe('the Create button in the top bar', () => {
-  // jsdom has no Element.animate, which the button's sweep uses: a stand-in that counts the parts it animates.
-  let animated = 0
-  beforeEach(() => {
-    animated = 0
-    Object.defineProperty(HTMLElement.prototype, 'animate', {
-      configurable: true,
-      value: () => {
-        animated += 1
-        return { playbackRate: 1, currentTime: 0, playState: 'running', play() {}, cancel() {}, effect: { getTiming: () => ({ duration: 700 }) } }
-      },
-    })
-  })
-  afterEach(() => {
-    delete (HTMLElement.prototype as { animate?: unknown }).animate
-  })
-
-  it('opens the Create pop-up', () => {
-    wrap(
-      <>
-        <CreateOpenButton />
-        <Probe />
-      </>,
-    )
-    fireEvent.click(screen.getByTestId('create-open'))
-    expect(screen.getByTestId('probe').textContent).toBe('top-bar')
-  })
-
-  it('plays by itself once a visit, then stays still', async () => {
-    const { act } = await import('@testing-library/react')
-    sessionStorage.removeItem('syntax.create.teased.v1')
-    vi.useFakeTimers()
-    // jsdom lays nothing out, so it calls every button hidden.
-    const inSight = vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body)
-    try {
-      const first = wrap(<CreateOpenButton />)
-      const playing = () => screen.getByTestId('create-open').hasAttribute('data-tease')
-      expect(playing()).toBe(false)
-      act(() => vi.advanceTimersByTime(9_100))
-      expect(playing()).toBe(true)
-      // One movement: the two panes, what each holds, the streak and its sparkle.
-      expect(animated).toBe(6)
-      act(() => vi.advanceTimersByTime(3_000))
-      expect(playing()).toBe(false)
-      first.unmount()
-      wrap(<CreateOpenButton />)
-      for (let i = 0; i < 12; i += 1) {
-        act(() => vi.advanceTimersByTime(10_000))
-        expect(playing()).toBe(false)
-      }
-    } finally {
-      inSight.mockRestore()
-      vi.useRealTimers()
-    }
   })
 })
 

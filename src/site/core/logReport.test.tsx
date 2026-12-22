@@ -28,6 +28,15 @@ it('gives a call one id, sends it, and notes it when the server refuses or is si
   expect(silent!.data!.requestId).not.toBe(id)
 })
 
+it('asks the same question once while it waits, and again after a change', async () => {
+  answers.mockImplementation(async () => new Response('{}'))
+  const ask = () => callServer('GET', '/api/community', undefined, { auth: 'none' })
+  await Promise.all([ask(), ask()])
+  expect(answers).toHaveBeenCalledTimes(1)
+  await Promise.all([ask(), callServer('POST', '/api/x', {}, { auth: 'none' }), ask()])
+  expect(answers).toHaveBeenCalledTimes(4)
+})
+
 const bodies = () => answers.mock.calls.map(call => JSON.parse(call[1].body as string))
 const box = () => screen.getByLabelText(/What were you doing/) as HTMLTextAreaElement
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))

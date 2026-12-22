@@ -58,7 +58,7 @@ describe('course files read through the course core', () => {
     const withGraph = structuredClone(file) as any
     withGraph.lessons[0].pages.unshift({ id: 'peak', kind: 'graph', input: { graph: 'cm-4' } })
     const course = courseFrom(withGraph)
-    render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
     expect(screen.getByTestId('page-graph').textContent).toContain('The peak is at 4')
   })
 
@@ -76,7 +76,7 @@ describe('course files read through the course core', () => {
       name: 'Pencils',
       lessons: [{ id: 'count', name: 'Count', pages: [{ id: 'q1', kind: 'keypad', input: pencils }] }],
     })
-    render(<CourseRemakePage courseId={course.id} lessonId="count" course={course} onNavigate={vi.fn()} />)
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="count" course={course} onNavigate={vi.fn()} />)
     expect(screen.getByTestId('page-keypad')).toBeTruthy()
     // One main button: the part's own bar is hidden.
     expect(document.querySelector('.sx-bar')).toBeNull()
@@ -132,8 +132,8 @@ describe('course files read through the course core', () => {
   it('plays the pages: Continue, Check, the answer after the only wrong choice, the page again, then Finish', () => {
     vi.useFakeTimers()
     const course = courseFrom(file)
-    const onNavigate = vi.fn()
-    render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={onNavigate} />)
+    const onBack = vi.fn()
+    render(<CourseRemakePage onBack={onBack} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
 
     expect(screen.getByTestId('page-text').textContent).toContain('Slope is rise over run.')
     expect(screen.getByTestId('lesson-page-bar').getAttribute('aria-valuetext')).toBe('Page 1 of 2')
@@ -158,13 +158,15 @@ describe('course files read through the course core', () => {
     fireEvent.click(action())
     fireEvent.click(screen.getByTestId('lesson-finish'))
     expect(readCourseProgress('slope').completedLessonIds).toEqual(['rise'])
-    expect(onNavigate).toHaveBeenCalledWith('/course/slope')
+    // It was the last lesson, so the course's card comes first.
+    fireEvent.click(screen.getByTestId('medal-dismiss'))
+    expect(onBack).toHaveBeenCalled()
   })
 
   it('the lesson menu asks, then starts the lesson over', () => {
     const course = courseFrom(file)
-    const onNavigate = vi.fn()
-    render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={onNavigate} />)
+    const onBack = vi.fn()
+    render(<CourseRemakePage onBack={onBack} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
     fireEvent.click(screen.getByTestId('lesson-action'))
     fireEvent.click(screen.getByTestId('page-choice-two'))
     expect(screen.queryByTestId('page-text')).toBeNull()
@@ -180,6 +182,6 @@ describe('course files read through the course core', () => {
     expect(screen.getByTestId('lesson-page-bar').getAttribute('aria-valuetext')).toBe('Page 1 of 2')
 
     fireEvent.click(screen.getByTestId('remake-back-course'))
-    expect(onNavigate).toHaveBeenCalled()
+    expect(onBack).toHaveBeenCalled()
   })
 })

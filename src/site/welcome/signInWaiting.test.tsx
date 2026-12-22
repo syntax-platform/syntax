@@ -2,13 +2,12 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { clerkLocalization, FORM_TITLES } from '../core/auth/clerkTheme'
+import { FORM_TITLES } from '../core/auth/clerkTheme'
 import { FormShape } from './ClerkForm'
 
 /*
- * What a signed-out person sees before the form arrives. The start-up screen (index.html) and the form's
- * shape (FormShape) draw the sign-in screen with the form's own words, so nothing on it changes but the
- * boxes filling in (plan/design/sign-in.md).
+ * The first frame (index.html) knows only what this device remembers: which screen the address leads to and the colours.
+ * It draws the S for a screen that starts with it, the empty bar for a page, and nothing for a page that stands alone.
  */
 
 const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8')
@@ -16,62 +15,36 @@ const bootScript = /<script>([\s\S]*?)<\/script>/.exec(html)![1]!
 
 type Stored = Record<string, string>
 
-/** Runs index.html's start-up script against a browser holding these values, and says what it chose. */
-function boot({ local = {}, session = {}, hash = '', search = '' }: { local?: Stored; session?: Stored; hash?: string; search?: string }) {
-  const store = (values: Stored) => ({ getItem: (key: string) => (key in values ? values[key]! : null) })
+/** Runs index.html's first script against a browser holding these values, and says what it chose. */
+function boot(pathname: string, local: Stored = {}, dark = false) {
   const dataset: Record<string, string> = {}
-  const fakeWindow = {
-    location: { hash, search },
-    matchMedia: () => ({ matches: false }),
-  }
-  const fakeDocument = {
-    documentElement: { dataset, style: {} },
-    querySelector: () => null,
-  }
-  new Function('window', 'document', 'localStorage', 'sessionStorage', bootScript)(
-    fakeWindow,
-    fakeDocument,
-    store(local),
-    store(session),
+  new Function('window', 'document', 'localStorage', bootScript)(
+    { addEventListener: () => {}, location: { pathname }, matchMedia: () => ({ matches: dark }) },
+    { documentElement: { dataset, style: {} }, querySelector: () => null },
+    { getItem: (key: string) => local[key] ?? null },
   )
-  return { route: dataset.bootRoute, form: dataset.bootForm }
+  return dataset
 }
 
-describe('the start-up screen for someone signed out', () => {
-  it('draws the sign-in screen, never the inside of the app', () => {
-    expect(boot({})).toEqual({ route: 'sign-in', form: 'sign-up' })
-    expect(boot({ hash: '#/library' })).toEqual({ route: 'sign-in', form: 'sign-up' })
+const signedIn = { 'syntax.account.v3': '{"id":"a"}' }
+
+describe('the first frame', () => {
+  it('signed out is the S in the middle, never the inside of the app', () => {
+    for (const path of ['/', '/library', '/course/a/lesson/1']) expect(boot(path).boot).toBe('middle')
   })
 
-  it('opens the same form the sign-in screen will', () => {
-    expect(boot({ local: { 'syntax.device.owner.v1': 'user_1' } }).form).toBe('sign-in')
-    expect(boot({ session: { 'syntax.welcome.tab.v1': 'sign-in' } }).form).toBe('sign-in')
-    expect(boot({ local: { 'syntax.device.owner.v1': 'user_1' }, session: { 'syntax.welcome.tab.v1': 'sign-up' } }).form).toBe('sign-up')
-    expect(boot({ hash: '#/sign-in/factor-one' }).form).toBe('sign-in')
+  it('signed in is what the address leads to', () => {
+    expect(boot('/', signedIn).boot).toBe('middle')
+    expect(boot('/library', signedIn).boot).toBe('bar')
+    expect(boot('/course/a/lesson/1', signedIn).boot).toBe('alone')
+    expect(boot('/create/edit/a', signedIn).boot).toBe('alone')
   })
 
-  it('draws the app for someone signed in', () => {
-    const account = { 'syntax.account.v3': '{"id":"a"}', 'syntax.site.had-course.v1': '1' }
-    expect(boot({ local: account }).route).toBe('home')
-    expect(boot({ local: account, hash: '#/library' }).route).toBe('library')
-  })
-
-  it('carries the form’s own words', () => {
-    for (const words of [
-      FORM_TITLES['sign-up'],
-      FORM_TITLES['sign-in'],
-      clerkLocalization.signUp?.start?.subtitle,
-      clerkLocalization.signIn?.start?.subtitle,
-      clerkLocalization.formFieldLabel__username,
-      clerkLocalization.formFieldLabel__emailAddress,
-      clerkLocalization.formFieldLabel__password,
-      clerkLocalization.formFieldLabel__emailAddress_username,
-      'Have an account?',
-      'New to Syntax?',
-      'Back to Landing',
-    ]) {
-      expect(html).toContain(`>${words}<`)
-    }
+  it('has the colours chosen in Settings, else the device’s', () => {
+    expect(boot('/', { 'syntax.color-mode.v1': 'dark' }).theme).toBe('dark')
+    expect(boot('/', { 'syntax.color-mode.v1': 'light' }, true).theme).toBe('light')
+    expect(boot('/', { 'syntax.color-mode.v1': 'system' }, true).theme).toBe('dark')
+    expect(boot('/').theme).toBe('light')
   })
 })
 

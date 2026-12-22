@@ -6,7 +6,6 @@ import {
   projectRingPoint,
   RING_RATIO,
   ringBasis,
-  ringScreenReach,
   TAU,
 } from '../profile/orbitGeometry'
 import { PLANET_PX, profilePlanetSize } from '../profile/ProfileOrbit'
@@ -54,15 +53,12 @@ describe('round orbit hole', () => {
 
   it('projects every ring through one perspective camera: the near side larger, the far side smaller', () => {
     const outer = 100
-    const { reach } = ringScreenReach(outer, outer)
     for (const ring of [0, 1, 2] as const) {
       const r = outer * RING_RATIO[ring]
       for (let t = 0; t < 400; t += 3.7) {
         const basis = ringBasis(ring, t)
         for (let i = 0; i < 64; i += 1) {
           const p = projectRingPoint(basis, r, (i / 64) * TAU, outer)
-          // The whole scene stays inside one circle, so the hole can be round.
-          expect(Math.hypot(p.x, p.y)).toBeLessThanOrEqual(reach + 1e-9)
           expect(Math.abs(p.zNorm)).toBeLessThanOrEqual(1 + 1e-9)
           expect(p.depthScale).toBeCloseTo(perspectiveScale(r * p.zNorm, CAMERA_DISTANCE * outer), 9)
           // In front of the avatar plane: scaled up; behind: scaled down.

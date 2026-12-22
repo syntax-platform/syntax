@@ -10,7 +10,7 @@ const ALLOWED: Record<string, string> = {
   'ui/menu/Menu.tsx': 'the shared menu; a sheet on a phone',
   'ui/dialog/ConfirmDialog.tsx': 'the shared dialog; a sheet on a phone',
   'create/flow/FlowPanel.tsx': 'a panel on a desk only; a sheet on a phone',
-  'library/player/MedalOverlay.tsx': 'full-screen card unlock overlay on desk; a sheet on a phone',
+  'library/medal/MedalOverlay.tsx': 'full-screen card unlock overlay on desk; a sheet on a phone',
   'create/flow/Stage.tsx': 'the opened page of a course, the whole screen, with its own Back',
   'deprecated/canvas/CanvasLayer.tsx': 'the drawing space, the whole screen, with its own way out',
   'core/dev/LogViewer.tsx': 'a tool for builders, not on the released site',
