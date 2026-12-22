@@ -6,6 +6,13 @@ import { Course, PageContent, type CourseDoc, type LessonDoc, type PageDoc } fro
 import { DOES } from './directions.js'
 import { listOps, type OpCall } from './ops.js'
 
+/**
+ * The contract between a course server and whatever calls it: the website, the MCP. Beta's and Stable's may be of
+ * different ages, so an action keeps accepting what it accepted (scripts/mcp/compat.mjs proves it before a merge).
+ * One that no longer can raises this number, and `packages/mcp/src/remote.ts` then has to speak both.
+ */
+export const CONTRACT = 1
+
 export const ERROR_CODES = [
   'not_signed_in', 'not_allowed', 'lesson_locked', 'not_found', 'bad_input', 'conflict', 'stale_version', 'id_taken', 'refused', 'too_many', 'server_error',
 ] as const

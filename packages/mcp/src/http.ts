@@ -42,6 +42,7 @@ export function createMcp(options: McpOptions): (request: Request) => Promise<Re
     const signed = await signIn(/^Bearer\s+(\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1])
     if (!signed.ok) {
       log('warn', 'mcp.auth_refused', { reason: signed.reason })
+      if (signed.status === 503) return refuse(503, 'server_error', signed.reason, { 'retry-after': '5' })
       return refuse(401, 'not_signed_in', `Not signed in: ${signed.reason}.`, { 'www-authenticate': `Bearer resource_metadata="${signInAt}"` })
     }
     const { connection } = signed

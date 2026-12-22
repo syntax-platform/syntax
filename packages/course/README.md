@@ -1,6 +1,6 @@
 # Syntax Course
 
-The course core for [Syntax](https://github.com/syntax-platform/syntax): one shared understanding of what a course is. Syntax, Syntax Canvas, this CLI and the coming Syntax MCP all read and change courses through it, so a course looks and behaves the same everywhere.
+The course core for [Syntax](https://github.com/syntax-platform/syntax): one shared understanding of what a course is. Syntax, Syntax Canvas, this CLI and the Syntax MCP all read and change courses through it, so a course looks and behaves the same everywhere.
 
 The course package has these parts.
 
@@ -65,8 +65,8 @@ npm install
 npm run check   # types and tests
 ```
 
-Plan and reasons: `plan/design/course-core-and-canvas.md` and decisions N56 and N57 in the Syntax repository. This repository replaces `syntax-sdks`.
+The reasons are decisions N56 and N57 in the Syntax repository.
 
 ## Licence
 
-Not chosen yet. The Syntax owner picks one licence for the public repositories.
+Apache-2.0, in `LICENSE`.

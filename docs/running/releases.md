@@ -39,6 +39,17 @@ Starting Stable is the owner's decision. Agents never start it, push a `v` tag, 
 
 To stop the Beta that each merge makes, set the repository variable `PAUSE_BETA` to `true`. Betas started by hand still run.
 
+## The MCP's own repository
+
+[syntax-platform/syntax-mcp](https://github.com/syntax-platform/syntax-mcp) holds the MCP by itself, so anyone can run it. Nothing is edited there: `.github/workflows/mcp.yml` writes it.
+
+- A merge that changes the MCP updates its `main`. A Stable release updates its `stable`, with a tag of the same version.
+- Before sending, the run installs the published form, tests it, and has a real MCP client make a course through it, on this server and on Stable's. If any of that fails, nothing is sent and the run is red.
+- Each commit there ends with `Syntax-Commit`, the commit it came from.
+- **Actions, MCP, Run workflow** is a dry run. Type a version to try a Stable release.
+
+It pushes with a deploy key that can write to that repository only. To replace or remove it: delete the key under **syntax-mcp, Settings, Deploy keys**, and the secret `SYNTAX_MCP_DEPLOY_KEY` under **syntax, Settings, Secrets and variables, Actions**.
+
 ## Main is protected
 
 Changes reach `main` only by pull request, and only once the one check called **CI** passes (`.github/workflows/ci.yml`). No review is required yet, because the owner works alone with agents. When Stable has users, turn on **Require approvals** in the `main` branch rule.

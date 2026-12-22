@@ -2,7 +2,7 @@
   "name": "@syntax-platform/mcp",
   "version": "0.1.0",
   "private": true,
-  "description": "How an AI app reaches Syntax: the MCP tools, skills and course card. The course server mounts it; it holds no database, sign-in or course rules.",
+  "description": "Syntax's MCP: connect ChatGPT, Claude or another AI app to Syntax and it can make interactive courses for you.",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
@@ -12,6 +12,8 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "start": "node src/main.ts",
+    "stdio": "node src/stdio.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --test \"test/*.test.ts\""
   },
@@ -23,5 +25,8 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "typescript": "^7.0.2"
+  },
+  "syntax": {
+    "channel": "beta"
   }
 }
