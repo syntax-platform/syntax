@@ -391,6 +391,19 @@
     min-height: 68px;
   }
 
+  .sx-connect-step:has(.sx-connect-code) {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  .sx-connect-step:has(.sx-connect-code) .sx-connect-action {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .sx-connect-code {
+    font-size: 12px;
+  }
+
   .sx-connect-action,
   .sx-connect-back {
     min-height: 44px;
