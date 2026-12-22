@@ -23,9 +23,9 @@ import { arrangeYours, FEW_COURSES, readYourLessons } from './yours'
 import { openCreate } from '../create/createSheetState'
 import { BrowseAllButton } from './BrowseAllButton'
 import { YoursView } from './YoursView'
-import { CoursePlayer } from './player/CoursePlayer'
+import { CourseWorlds } from './player/CourseWorlds'
+import { EmptyPlayer, LoadingPlayer, UnreadablePlayer } from './player/EmptyPlayer'
 import { MedalOverlay } from './player/MedalOverlay'
-import type { PlayerSide } from '../settings/settingsModel'
 import { useLab } from '../core/labs'
 import './library.css'
 
@@ -35,8 +35,6 @@ export interface LibraryPageProps {
   onNavigate: (path: string) => void
   onSearchAllOfSyntax: () => void
   searchActionSignal?: { kind: 'enter' | 'down'; seq: number } | null
-  /** Labs, New Library: the side the course player is on. */
-  playerSide?: PlayerSide
   onNotice?: (message: string, onUndo?: () => void, actionLabel?: string) => void
 }
 
@@ -51,7 +49,7 @@ function smoothly(change: () => void) {
 }
 
 /** Every course on this device. More are found on Community, in Settings, through Browse All (DECISIONS N89). */
-export function LibraryPage({ searchValue, onSearchChange, onNavigate, playerSide, onNotice }: LibraryPageProps) {
+export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice }: LibraryPageProps) {
   const { courses, extensions, refresh, waiting } = useSiteCourses()
   const isOffline = useOffline()
   const player = useLab('newLibrary')
@@ -86,8 +84,9 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, playerSid
   const communityCourses = useMemo(readCommunityCourses, [])
 
   const yours = useMemo(
-    () => arrangeYours({ lessons, filters, query, order, now: Date.now(), onChoose: choose }),
-    [lessons, filters, query, order, choose],
+    // The worlds show every course and look through them themselves (AllCourses).
+    () => arrangeYours({ lessons, filters: player ? NO_FILTERS : filters, query: player ? '' : query, order: player ? 'active' : order, now: Date.now(), onChoose: choose }),
+    [player, lessons, filters, query, order, choose],
   )
   // The covers fade in when a filter changes them. The first ones arrive with the page instead: a fade kept for them
   // would play again as the page's arrival ends (plan/blueprints/performance.md).
@@ -156,7 +155,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, playerSid
   const inUse = query.trim() !== '' || yours.filterCount > 0
   const showTools = lessons.length > FEW_COURSES || (lessons.length > 0 && inUse)
   // The account has not said what is in its Library yet: show its shape, never a course it may not have.
-  if (waiting) return <PageSkeleton shape="library" label="Loading your Library" />
+  if (waiting) return player ? <LoadingPlayer /> : <PageSkeleton shape="library" label="Loading your Library" />
 
   const sheets = (
     <>
@@ -196,32 +195,34 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, playerSid
     />
   )
 
-  // Labs: the Library as a course player, the list on one side and the chosen course on the other (DECISIONS N178).
-  if (player && lessons.length > 0)
+  if (player && lessons.length === 0)
+    return canReadSavedLessons() ? (
+      <EmptyPlayer covers={communityCourses.map(item => item.course)} onBrowse={browseAll} onMake={() => openCreate('library')} />
+    ) : (
+      <UnreadablePlayer onTryAgain={refresh} />
+    )
+
+  // Labs: the Library as worlds to stand on, until its next design is chosen (DECISIONS N181).
+  if (player)
     return (
       <div className="sx-library-stage" data-testid="page-library">
         <h1 className="sx-sr-only">Library</h1>
-        <p className="sx-sr-only" role="status">
-          {query.trim() || yours.filterCount > 0 ? `${yours.shown.length} ${yours.shown.length === 1 ? 'Course' : 'Courses'}` : ''}
-        </p>
         <Part
           id="library.grid@1"
           className="sx-library-stage-part"
           model={{ count: yours.shown.length, total: lessons.length, activeState: yours.filters.progress, activeSubject: yours.filters.subject, searchValue: query }}
         >
-          <CoursePlayer
-            groups={nothingFound ? [] : groups}
+          <CourseWorlds
+            groups={yours.groups}
             lastPlayedId={yours.lastPlayedId}
             initialCourseId={initialSelection.courseId}
             initialLessonId={initialSelection.lessonId}
             query={query}
-            playerSide={playerSide}
             onQuery={changeQuery}
             onOpen={(lesson, lessonId) => (lessonId ? openLesson(lesson.site, lessonId) : actions.onOpen(lesson))}
             onDetails={actions.onDetails}
             onSeeCard={lesson => setMedalCourse(lesson.site)}
-            onBrowseAll={browseAll}
-            noResults={nothingFoundHere}
+            onFindMore={browseAll}
           />
         </Part>
         {medalCourse && (

@@ -10,7 +10,7 @@ import { Button, Switch } from '../../ui/action'
 import { ConfirmDialog } from '../../ui/dialog'
 import { Row, RowList } from '../../ui/page'
 import { Card as Section } from './Card'
-import { isAtDefaultSettings, type LogoClickTarget, type PlayerSide } from '../settingsModel'
+import { isAtDefaultSettings, type LogoClickTarget } from '../settingsModel'
 import { ChoiceMenu } from './RowControls'
 import { SemaSettingsSection } from '../../semaSwitch'
 import type { SettingsPageProps } from './SettingsPage'
@@ -25,11 +25,6 @@ const COLOR_MODES: readonly { value: ColorModePreference; label: string; ariaLab
 const LOGO_TARGETS: readonly { value: LogoClickTarget; label: string }[] = [
   { value: 'home', label: 'Home' },
   { value: 'library', label: 'Library' },
-]
-
-const PLAYER_SIDES: readonly { value: PlayerSide; label: string }[] = [
-  { value: 'left', label: 'Left' },
-  { value: 'right', label: 'Right' },
 ]
 
 const openMark = <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
@@ -47,7 +42,6 @@ export function GeneralSection({
   onNavigate,
 }: SettingsPageProps) {
   const [askReset, setAskReset] = useState(false)
-  const newLibrary = useLab('newLibrary')
   const introLab = useLab('welcomeIntro')
   const [introOnOpen, setIntroOnOpen] = useState(readIntroOnOpen)
   const atDefaults = isAtDefaultSettings({ colorMode, soundOn, prefs }) && introOnOpen
@@ -92,22 +86,6 @@ export function GeneralSection({
               />
             }
           />
-          {newLibrary && (
-            <Row
-              title="Player Side"
-              meta="Where the course player stands in your Library"
-              end={
-                <CapsuleControl
-                  choices={PLAYER_SIDES}
-                  value={prefs.playerSide}
-                  onChange={next => saved(onPatchPrefs({ playerSide: next }), 'player side')}
-                  ariaLabel="Player Side"
-                  size="small"
-                  testId="settings-player-side"
-                />
-              }
-            />
-          )}
           {introLab && (
             <>
               <Row

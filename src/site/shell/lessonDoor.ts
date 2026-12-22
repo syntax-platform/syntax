@@ -66,17 +66,18 @@ export function lessonOfPath(path: string): { courseId: string; lessonId: string
 
 const wantsLessMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
-/** Navigation that goes through the lesson's door whenever a lesson is opened or left. Off, it is `navigate` itself. */
-export function useLessonDoor(on: boolean, navigate: (path: string) => void, path: string, courses: readonly SiteCourse[]) {
-  const latest = useRef({ on, navigate, path, courses })
-  latest.current = { on, navigate, path, courses }
+/** Navigation that goes through the lesson's door whenever a lesson is opened or left, and by `travel` everywhere else. */
+export function useLessonDoor(on: boolean, navigate: (path: string) => void, path: string, courses: readonly SiteCourse[], travel = navigate) {
+  const latest = useRef({ on, navigate, path, courses, travel })
+  latest.current = { on, navigate, path, courses, travel }
   return useCallback((to: string) => {
-    const { on, navigate, path, courses } = latest.current
+    const { on, navigate, path, courses, travel } = latest.current
     const opening = lessonOfPath(to)
     const about = opening ?? lessonOfPath(path)
+    if (!about) return travel(to)
     const course = about && courses.find(item => item.id === about.courseId)
     const lesson = opening && course?.lessons.find(item => item.id === opening.lessonId)
-    if (!on || !about || !course || (opening && !lesson) || wantsLessMotion()) return navigate(to)
+    if (!on || !course || (opening && !lesson) || wantsLessMotion()) return navigate(to)
     // One press at a time: a second one while the door is moving is the same press.
     if (run?.path === to) return
     logInfo('navigation', 'navigation.lesson_door', opening ? 'Opening a lesson.' : 'Leaving a lesson.', { ...about, to })

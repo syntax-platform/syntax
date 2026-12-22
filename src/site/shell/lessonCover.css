@@ -1,10 +1,5 @@
-/* The course's colour over the whole screen as a lesson opens or closes (LessonCover.tsx). */
+/* The course's own world over the whole screen as a lesson opens or closes (LessonCover.tsx). */
 .sx-lesson-cover {
-  /* The same height as the player's own floor (coursePlayer.css), so the line holds still as the room grows. */
-  --floor: 27%;
-  --ground: color-mix(in oklab, var(--course-l) 92%, #000);
-  --ground-lit: color-mix(in oklab, var(--course-l) 90%, #fff);
-  --ground-floor: color-mix(in oklab, var(--ground) 82%, #000);
   position: fixed;
   inset: 0;
   z-index: var(--sx-z-dialog);
@@ -12,69 +7,57 @@
   color: #fff;
 }
 
-:root[data-theme='dark'] .sx-lesson-cover {
-  --ground: color-mix(in oklab, var(--course-l) 52%, #0c0e14);
-  --ground-lit: color-mix(in oklab, var(--course-l) 64%, #0c0e14);
-  --ground-floor: color-mix(in oklab, var(--course-l) 36%, #0a0c11);
+.sx-lesson-cover-sky {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
 }
 
 .sx-lesson-cover-ground {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
 }
 
-.sx-lesson-cover-middle {
+.sx-lesson-cover-ground > canvas {
   position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  top: -8px;
+  left: 50%;
+  max-width: none;
+  height: auto;
 }
 
-/* It stands on the floor, a little below the wall's foot. */
 .sx-lesson-cover-object {
   position: absolute;
-  bottom: calc(var(--floor) - 6%);
   left: 50%;
-  width: min(62vw, 56vh);
-  aspect-ratio: 4 / 3;
-  margin-left: calc(min(62vw, 56vh) / -2);
   transform-origin: 50% 100%;
 }
 
 .sx-lesson-cover-object .sx-pixels {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  object-position: 50% 100%;
 }
 
 .sx-lesson-cover-words {
   position: absolute;
-  top: calc(100% - var(--floor) + 6%);
+  left: 50%;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  max-width: min(720px, calc(100vw - 48px));
+  gap: 8px;
+  width: min(760px, calc(100vw - 48px));
+  margin-left: calc(min(760px, 100vw - 48px) / -2);
   text-align: center;
 }
 
 .sx-lesson-cover-words strong {
-  font-size: clamp(1.5rem, 3.2vw, 2.25rem);
-  font-weight: 650;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
+  font-size: clamp(1.875rem, 3.6vw, 2.75rem);
+  font-weight: 720;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
   text-wrap: balance;
 }
 
 .sx-lesson-cover-words span {
-  font-size: var(--sx-text-item);
-  font-weight: 500;
-}
-
-/* On a phone the player is the top 47% of the screen and its floor 44% of that. */
-@media (max-width: 719px) {
-  .sx-lesson-cover {
-    --floor: 21%;
-  }
+  font-size: 1.125rem;
+  font-weight: 550;
 }

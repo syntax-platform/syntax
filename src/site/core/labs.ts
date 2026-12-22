@@ -8,7 +8,7 @@ export const LABS_WARNING_KEY = 'syntax.labs.warning-accepted.v1'
 /**
  * One rollout stage per feature: the single source of truth for which channel gets it by default:
  * - 'opt-in':  Off by default everywhere (Dev, Beta, Stable). Learners opt in under Settings -> Labs.
- * - 'beta':    On by default on Beta (beta.syntax1.one), off by default on Stable (app.syntax1.one).
+ * - 'beta':    On by default on Beta (beta.syntax1.one) and in Dev, off by default on Stable (app.syntax1.one).
  *              Beta users can still turn it off in Labs; Stable users can still preview it early.
  * - 'default': On by default everywhere, kept briefly in Labs as a safe opt-out before removing the flag.
  */
@@ -38,7 +38,7 @@ export const LABS = {
     id: 'newLibrary',
     title: 'New Library',
     description:
-      'A full-screen Syntax with no tabs: Home is one screen with the S and its keys, the Library is a course player, and lessons open with nothing around them. Turn it off here anytime to return to the classic layout.',
+      'A full-screen Syntax with no tabs: Home is one screen with the S and its keys, the Library shows one course at a time, and lessons open with nothing around them. Turn it off here anytime to return to the classic layout.',
     rollout: 'beta',
   },
   welcomeIntro: {
@@ -64,6 +64,9 @@ export const LAB_LIST: readonly LabDefinition[] = Object.values(LABS)
 const LAB_IDS = Object.keys(LABS) as LabId[]
 const listeners = new Set<() => void>()
 
+/** Dev follows Beta, so what is opened locally is what ships next. The unit tests set it to Stable, whose layout most of them cover. */
+const DEV_FOLLOWS: SyntaxChannel = import.meta.env?.VITE_DEV_LABS === 'stable' ? 'stable' : 'beta'
+
 let cachedRaw: string | null | undefined = undefined
 let cachedChannel: SyntaxChannel | undefined = undefined
 let cachedOverrides: LabOverrides = {}
@@ -73,11 +76,11 @@ function rolloutOf(id: LabId): LabRollout {
   return LABS[id].rollout
 }
 
-/** Whether a lab starts turned on for the given channel (defaults to the current channel). */
+/** Whether a lab starts turned on for the given channel. */
 export function defaultLabEnabled(id: LabId, channel: SyntaxChannel = getChannel()): boolean {
   const rollout = rolloutOf(id)
   if (rollout === 'default') return true
-  if (rollout === 'beta') return channel === 'beta'
+  if (rollout === 'beta') return (channel === 'dev' || channel === 'local' ? DEV_FOLLOWS : channel) === 'beta'
   return false
 }
 

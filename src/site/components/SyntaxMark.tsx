@@ -62,7 +62,7 @@ export function SyntaxMark({
   const activeChannel = channel ?? getChannel()
   const channelLabel = label ?? getChannelLabel(activeChannel)
   const destinationName = targetPath === '/library' ? 'Library' : 'Home'
-  const commit = channelLabel && !label ? getBuildCommit() : ''
+  const commit = channelLabel === 'Beta' ? getBuildCommit() : ''
   const spokenLabel = channelLabel
     ? `Syntax ${channelLabel} ${destinationName}`
     : `Syntax ${destinationName}`

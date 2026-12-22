@@ -46,7 +46,7 @@
   }
 }
 
-.sx-shell[data-place='stage'] .sx-shell-mark {
+.sx-shell[data-place='stage'] :is(.sx-shell-mark, .sx-shell-place) {
   color: #fff;
 }
 
@@ -141,4 +141,116 @@
   .sx-shell-back {
     transition: none;
   }
+}
+
+/* ---- Between places (travel.ts) ---- */
+::view-transition {
+  background: var(--sx-bg);
+}
+
+html[data-travel] :is(.sx-page-enter, .sx-shell-home) {
+  animation: none;
+}
+
+/* Home goes: its land drops out of the picture with the keys, and the next place is behind it. The empty motion is what
+   keeps it on the page until its parts are gone (overlayPresence.ts). */
+html[data-travel] .sx-shell-home[data-state='closed'] {
+  background: none;
+  animation: sx-travel-hold 600ms both;
+}
+
+html[data-travel] .sx-shell-home[data-state='closed'] .sx-home-logo {
+  visibility: hidden;
+}
+
+html[data-travel] .sx-shell-home[data-state='closed'] .sx-home-art {
+  animation: sx-travel-sink 580ms cubic-bezier(0.5, 0, 0.4, 1) forwards;
+}
+
+html[data-travel] .sx-shell-home[data-state='closed'] .sx-home-keys {
+  animation: sx-travel-keys 260ms cubic-bezier(0.5, 0, 0.9, 0.5) forwards;
+}
+
+/* Home comes: its land rises over the place you leave, and its keys follow. */
+html[data-travel='home'] .sx-shell-home {
+  background: none;
+}
+
+html[data-travel='home'] .sx-shell-home .sx-home-art {
+  animation: sx-travel-sink 560ms cubic-bezier(0.6, 0, 0.5, 1) reverse backwards;
+}
+
+html[data-travel='home'] .sx-shell-home .sx-home-keys {
+  animation: sx-travel-keys-in 480ms cubic-bezier(0.2, 1.1, 0.32, 1) 180ms backwards;
+}
+
+html[data-travel='home'][data-travel-from='library'] .sx-keepalive-pane[data-keepalive-tab='library'][hidden] {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  content-visibility: visible;
+  visibility: visible;
+}
+
+@keyframes sx-travel-hold {
+  to { opacity: 1; }
+}
+
+@keyframes sx-travel-sink {
+  to { transform: translateY(104%); }
+}
+
+@keyframes sx-travel-keys {
+  to { opacity: 0; transform: translateY(90px); }
+}
+
+@keyframes sx-travel-keys-in {
+  from { opacity: 0; transform: translateY(110px); }
+}
+
+/* Any page but the Library, whose world has a way of its own to come up (worlds.css). */
+html[data-travel='into'] .sx-site-main:not(.sx-site-main-stage) {
+  animation: sx-travel-up 560ms var(--sx-ease-out-quint) both;
+}
+
+@keyframes sx-travel-up {
+  from { transform: translateY(34vh); }
+}
+
+/* Between two pages the next one pushes in, and where the browser can hold the one before, it gives way beneath. */
+html[data-travel='back'] {
+  --travel-side: -1;
+}
+
+html:is([data-travel='ahead'], [data-travel='back'])::view-transition-group(root) {
+  animation: none;
+}
+
+html:is([data-travel='ahead'], [data-travel='back'])::view-transition-old(root) {
+  z-index: 0;
+  mix-blend-mode: normal;
+  animation: sx-travel-give 440ms var(--sx-ease-out-quint) both;
+}
+
+html:is([data-travel='ahead'], [data-travel='back'])::view-transition-new(root) {
+  z-index: 1;
+  mix-blend-mode: normal;
+  box-shadow: 0 0 64px rgb(0 0 0 / 0.36);
+  animation: sx-travel-push 440ms var(--sx-ease-out-quint) both;
+}
+
+@supports (-webkit-touch-callout: none) {
+  html:is([data-travel='ahead'], [data-travel='back']) .sx-site-main {
+    animation: sx-travel-push 440ms var(--sx-ease-out-quint) both;
+  }
+}
+
+@keyframes sx-travel-push {
+  from { transform: translateX(calc(var(--travel-side, 1) * 100%)); }
+}
+
+@keyframes sx-travel-give {
+  to { transform: translateX(calc(var(--travel-side, 1) * -26%)); }
 }

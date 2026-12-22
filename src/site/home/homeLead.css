@@ -39,25 +39,6 @@
   padding: 28px 32px;
 }
 
-/* The course's colour as a wall, lit behind the picture, its pattern faint there, and a floor below. */
-.sx-course-ground {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(to top, var(--ground-floor) 0 var(--floor, 30%), transparent calc(var(--floor, 30%) + 0.3%)),
-    radial-gradient(62% 74% at 70% 42%, var(--ground-lit), var(--ground));
-}
-
-.sx-course-ground::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 var(--floor, 30%);
-  background: var(--pattern, none) center / cover;
-  opacity: 0.2;
-  -webkit-mask: linear-gradient(90deg, transparent 50%, #000 80%);
-  mask: linear-gradient(90deg, transparent 50%, #000 80%);
-}
-
 .sx-home-lead-object.sx-pixels {
   position: absolute;
   right: 3%;
@@ -174,7 +155,7 @@
     padding: 0;
   }
 
-  .sx-course-ground::before {
+  .sx-home-lead .sx-course-ground::before {
     -webkit-mask: none;
     mask: none;
   }

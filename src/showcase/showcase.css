@@ -1,0 +1,107 @@
+/* The Showcase: a plain wall, one piece after another, and a list down the side. */
+body { margin: 0; }
+.sx-show { display: grid; grid-template-columns: 264px minmax(0, 1fr); min-height: 100dvh; background: var(--sx-bg); color: var(--sx-ink); }
+.sx-show[data-inside] { display: block; }
+.sx-show :is(h1, h2, h3, p, ul, dl, dd) { margin: 0; }
+
+/* ---- The side ---- */
+.sx-show-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 16px; height: 100dvh; box-sizing: border-box; padding: 24px 16px 24px 24px; }
+.sx-show-mark { display: flex; align-items: center; justify-content: space-between; }
+.sx-show-mark a, .sx-show-bar a { display: grid; border-radius: 12px; }
+.sx-show-side .sx-capsule { align-self: flex-start; }
+.sx-show-index { display: flex; flex-direction: column; gap: 20px; }
+.sx-show-side .sx-show-index { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; margin: 0 -8px; padding: 0 8px; }
+.sx-show-index h2 { padding: 0 12px 4px; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--sx-ink-muted); }
+.sx-show-index ul { padding: 0; list-style: none; }
+.sx-show-index a { display: flex; align-items: center; height: 34px; padding: 0 12px; border-radius: 10px; color: var(--sx-ink); font-size: 15px; font-weight: 500; text-decoration: none; }
+.sx-show-index a[aria-current] { background: var(--sx-tint-2); font-weight: 650; }
+@media (hover: hover) { .sx-show-index a:not([aria-current]):hover { background: var(--sx-tint-1); } }
+.sx-show :is(a, button, input, pre):focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
+
+.sx-show-round { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--sx-tint-1); color: var(--sx-ink); cursor: pointer; }
+.sx-show-round:active { background: var(--sx-tint-3); }
+@media (hover: hover) { .sx-show-round:hover { background: var(--sx-tint-2); } }
+
+/* ---- The wall ---- */
+.sx-show-wall { min-width: 0; padding: 72px 32px 160px; }
+.sx-show-wall > * { max-width: 760px; margin-inline: auto; }
+.sx-show-title h1 { font-size: 56px; line-height: 60px; font-weight: 750; letter-spacing: -0.035em; }
+.sx-show-title p { margin-top: 12px; font-size: 20px; line-height: 30px; color: var(--sx-ink-muted); }
+.sx-show-shelf { padding-top: 96px; }
+.sx-show-shelf-head h2 { font-size: 34px; line-height: 40px; font-weight: 700; letter-spacing: -0.025em; }
+.sx-show-shelf-head p { margin-top: 4px; font-size: 17px; line-height: 26px; color: var(--sx-ink-muted); }
+.sx-show-piece { padding-top: 56px; content-visibility: auto; contain-intrinsic-size: auto 660px; }
+/* Room for a key's shadow and a focus ring, which "content-visibility" would cut. */
+.sx-show-piece { margin-inline: -16px; padding-inline: 16px; }
+.sx-show-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 0 0 16px; }
+.sx-show-head h3 { font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.02em; }
+.sx-show-head p { margin-top: 2px; font-size: 16px; line-height: 24px; color: var(--sx-ink-muted); text-wrap: pretty; }
+.sx-show-step { flex: none; display: flex; align-items: center; gap: 4px; color: var(--sx-ink-muted); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.sx-show-step span { min-width: 48px; text-align: center; }
+.sx-show-step button { display: grid; place-items: center; width: 44px; height: 44px; margin: -6px 0; padding: 0; border: 0; border-radius: 50%; background: var(--sx-tint-1); color: var(--sx-ink); cursor: pointer; }
+@media (hover: hover) { .sx-show-step button:hover { background: var(--sx-tint-2); } }
+
+/* The lesson's own frame, in the flow of a page instead of filling the window. */
+.sx-show-lesson.sx-lesson { height: auto; }
+.sx-show-lesson .sx-lesson-frame { flex: none; margin: 0; }
+.sx-show-lesson .sx-lesson-stage { min-height: 300px; padding-block: 36px; overflow: visible; }
+
+/* ---- How an AI writes it ---- */
+.sx-show-author { margin-top: 8px; }
+.sx-show-author-toggle { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--sx-ink-muted); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.sx-show-author-toggle svg { transition: transform 200ms var(--sx-ease-out); }
+.sx-show-author[data-open] .sx-show-author-toggle { color: var(--sx-ink); }
+.sx-show-author[data-open] .sx-show-author-toggle svg { transform: rotate(180deg); }
+@media (hover: hover) { .sx-show-author-toggle:hover { background: var(--sx-tint-1); color: var(--sx-ink); } }
+.sx-show-author-body { margin-top: 4px; border-radius: 22px; background: var(--sx-tint-1); overflow: hidden; animation: sx-show-open 220ms var(--sx-ease-out); }
+@keyframes sx-show-open { from { opacity: 0; transform: translateY(-6px); } }
+.sx-show-author-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 12px 12px 0 16px; }
+.sx-show-author-word { font-size: 14px; font-weight: 600; }
+.sx-show-copy { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--sx-ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+@media (hover: hover) { .sx-show-copy:hover { background: var(--sx-tint-2); } }
+.sx-show-json { max-height: 420px; margin: 0; padding: 12px 20px 20px; overflow: auto; outline-offset: -4px; font: 13.5px/22px var(--sx-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--sx-ink-muted); }
+.sx-show-json code { font: inherit; }
+.sx-show-json [data-ink='name'] { color: var(--sx-ink); font-weight: 600; }
+.sx-show-json [data-ink='text'] { color: var(--sx-right-text); }
+.sx-show-json [data-ink='number'] { color: var(--sx-accent); }
+.sx-show-fields { display: flex; flex-direction: column; padding: 12px 20px 20px; }
+.sx-show-fields > div { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 16px; padding: 10px 0; }
+.sx-show-fields > div + div { border-top: 1px solid var(--sx-border); }
+.sx-show-fields > div[data-inner] dt { padding-left: 16px; font-weight: 500; }
+.sx-show-fields dt { font: 600 14px/22px var(--sx-font-mono); }
+.sx-show-fields dt span { display: block; color: var(--sx-ink-muted); font: 500 13px/18px var(--sx-font-sans); }
+.sx-show-fields dd { font-size: 14px; line-height: 22px; color: var(--sx-ink-muted); text-wrap: pretty; }
+.sx-show-fields dd b { color: var(--sx-ink); font-weight: 600; }
+.sx-show-fields dd b:not(:last-child)::after { content: '.'; }
+.sx-show-advice { display: grid; gap: 10px; padding: 16px 20px 22px 38px; font-size: 15px; line-height: 23px; }
+.sx-show-advice li::marker { color: var(--sx-ink-muted); }
+
+/* ---- The phone ---- */
+.sx-show[data-frame='phone'] .sx-show-wall { display: grid; place-items: center; height: 100dvh; box-sizing: border-box; padding: 24px; }
+.sx-show-phone { width: 390px; height: min(844px, calc(100dvh - 72px)); padding: 10px; border-radius: 56px; background: #16181d; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14) inset, 0 24px 60px rgb(17 19 24 / 0.2); }
+.sx-show-phone iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 46px; background: var(--sx-bg); }
+
+@media (max-width: 639px) {
+  html { scroll-padding-top: 40px; }
+  .sx-show { display: block; }
+  .sx-show-bar { position: sticky; z-index: 5; top: 0; display: flex; align-items: center; gap: 8px; height: 60px; padding: env(safe-area-inset-top, 0px) 12px 0 16px; background: var(--sx-bg); }
+  .sx-show-bar b { flex: 1; padding-left: 4px; font-size: 17px; }
+  .sx-show-wall { padding: 24px 12px 96px; }
+  .sx-show-title h1 { font-size: 40px; line-height: 44px; }
+  .sx-show-title p { margin-top: 8px; font-size: 17px; line-height: 26px; }
+  .sx-show-shelf { padding-top: 64px; }
+  .sx-show-shelf-head h2 { font-size: 28px; line-height: 34px; }
+  .sx-show-piece { margin-inline: -12px; padding: 40px 12px 0; }
+  .sx-show-head { gap: 12px; }
+  .sx-show-head h3 { font-size: 21px; line-height: 27px; }
+  .sx-show-head p { font-size: 15px; line-height: 22px; }
+  .sx-show-lesson .sx-lesson-stage { min-height: 240px; padding-block: 24px; }
+  .sx-show-index a { height: 44px; font-size: 16px; }
+  .sx-show-fields > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+.sx-show[data-inside] .sx-show-wall { padding-top: 56px; }
+html:has(.sx-show[data-inside]) { scrollbar-width: none; scroll-padding-top: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .sx-show-author-toggle svg { transition: none; }
+  .sx-show-author-body { animation: none; }
+}

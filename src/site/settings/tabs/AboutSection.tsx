@@ -75,7 +75,8 @@ export function AboutSection({ channel, onNavigate, onNotice, onSwitchNavigate }
   const copyTimer = useRef<number | null>(null)
   const presentation = channelPresentation(channel)
   const version = getVersionLabel()
-  const commit = getBuildCommit()
+  // Dev is no build: its code is only where this checkout stood when the server started.
+  const commit = presentation.tone === 'dev' ? '' : getBuildCommit()
   const shortCommit = commit ? commit.slice(0, 7) : ''
   const activeChannelChoice: PreferredChannel =
     channel === 'beta' ? 'beta' : channel === 'stable' ? 'stable' : readChannelPreference()

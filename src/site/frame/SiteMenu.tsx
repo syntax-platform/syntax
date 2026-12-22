@@ -31,7 +31,6 @@ import { InitialPicture } from '../profile/InitialPicture'
 import { setHomeEditing } from '../home/homeEditing'
 import { COMMUNITY_TAB, COMMUNITY_URL, openSite } from '../core/addresses'
 import { routePreloadProps } from './routePreload'
-import type { PlayerSide } from '../settings/settingsModel'
 
 /**
  * The site menu that sits beside the profile button (plan/design/profile-menu.md). One plain list: every row is a sign
@@ -52,9 +51,6 @@ export interface SiteMenuModel {
   showLogs?: boolean
   /** Dev and local: a "States" row opens the States panel. */
   showStates?: boolean
-  /** The Library's course player: which side the player is on. Only the full-screen Syntax's menu has it (shell/). */
-  playerSide?: PlayerSide
-  onPlayerSide?: (side: PlayerSide) => void
   /** Sign Out: the last row on a phone, where this menu is also the profile menu. */
   onSignOut?: () => void
 }

@@ -147,7 +147,7 @@ describe('What is already added', () => {
     ])
     const Discover = COMMUNITY_TABS.discover
     const Bundles = COMMUNITY_TABS.bundles
-    const host = { courses, inLibrary: allIds, paths: SETTINGS_COMMUNITY, go: vi.fn() } as never
+    const host = { courses, inLibrary: allIds, paths: SETTINGS_COMMUNITY, go: vi.fn(), addCourse: { label: 'Add to Library', run: vi.fn() } } as never
 
     const { unmount } = render(
       <CommunityHostProvider value={host}>
@@ -168,6 +168,40 @@ describe('What is already added', () => {
     for (const bundle of COMMUNITY_BUNDLES) {
       expect(screen.getByText(bundle.name)).toBeTruthy()
     }
+  })
+})
+
+describe('The top of Discover', () => {
+  const discover = (inLibrary: ReadonlySet<string>, website = false) => {
+    read.mode = 'real'
+    const go = vi.fn()
+    const host = { courses: readCommunityCourses(), inLibrary, paths: SETTINGS_COMMUNITY, go, addCourse: { label: 'Add to Library', run: vi.fn() }, start: website ? undefined : vi.fn() } as never
+    const Discover = COMMUNITY_TABS.discover
+    render(
+      <CommunityHostProvider value={host}>
+        <Discover query="" onQuery={vi.fn()} choice={NO_CHOICE} onChoice={vi.fn()} />
+      </CommunityHostProvider>,
+    )
+    return go
+  }
+
+  it('puts forward Featured first, and what is not yours yet once those are added', () => {
+    discover(new Set())
+    expect(screen.getByTestId('library-community-featured')).toBeTruthy()
+    expect(screen.queryByTestId('community-discover-next')).toBeNull()
+    cleanup()
+    discover(new Set(FEATURED_IDS))
+    expect(screen.queryByTestId('library-community-featured')).toBeNull()
+    const next = within(screen.getByTestId('community-discover-next'))
+    expect(next.getAllByRole('button', { name: 'Add to Library' })).toHaveLength(2)
+    for (const id of FEATURED_IDS) expect(next.queryByTestId(`community-next-${id}`)).toBeNull()
+  })
+
+  it('says so when every course is yours, and leads on to the Library', () => {
+    const go = discover(new Set(readCommunityCourses().map(item => item.course.id)))
+    expect(screen.queryByTestId('community-discover-next')).toBeNull()
+    fireEvent.click(within(screen.getByTestId('community-complete')).getByTestId('community-complete-library'))
+    expect(go).toHaveBeenCalledWith('/library')
   })
 })
 

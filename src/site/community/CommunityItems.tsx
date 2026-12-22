@@ -3,7 +3,6 @@ import { Check } from 'lucide-react'
 import { getNextLessonForCourse, isOfficial } from '../courses'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { getCourseState } from '../library/libraryModel'
-import { LessonPicture } from '../pixelCards/LessonTile'
 import { Key } from '../ui/key'
 import { pressLink, Row, RowList, Section } from '../ui/page'
 import { COMMUNITY_BUNDLES, missingFrom } from './bundles'
@@ -47,7 +46,7 @@ export function CommunityCoursePage({ id }: { id: string }) {
     <ItemPage
       testId="community-course-page"
       trail={{ label: 'Courses', path: paths.place('courses') }}
-      picture={<LessonPicture lesson={item.course} size="large" />}
+      cover={item.course}
       name={site.name}
       badge={isOfficial(site) && <OfficialMark />}
       maker={maker}
