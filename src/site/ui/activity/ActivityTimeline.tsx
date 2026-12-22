@@ -616,8 +616,7 @@ export function ActivityTimeline({
     setPopupCoords({ x, y })
   }, [popupTarget])
 
-  // One that only follows the pointer is not open, so Escape is not for it.
-  useEscape(Boolean(popupTarget?.keyboard), hidePopup)
+  useEscape(popupTarget !== null, hidePopup)
   // Track keyboard vs pointer modality and outside-click dismissal
   useEffect(() => {
     const onDocKeyDown = () => {
