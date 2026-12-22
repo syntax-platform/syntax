@@ -11,23 +11,48 @@ const QUESTION_LINES = 6
 
 function fitPage(stage: HTMLElement, column: HTMLElement): void {
   const { style } = column
-  for (const question of column.querySelectorAll<HTMLElement>('.sx-page-prompt, .sx-prompt')) {
-    delete question.dataset.long
-    const line = parseFloat(getComputedStyle(question).lineHeight)
-    if (question.clientHeight > line * (QUESTION_LINES + 0.5)) question.dataset.long = ''
+  const questions = [...column.querySelectorAll<HTMLElement>('.sx-page-prompt, .sx-prompt')]
+  for (const question of questions) {
+    if (question.hasAttribute('data-long')) delete question.dataset.long
   }
+  const longFlags = questions.map(question => {
+    const line = parseFloat(getComputedStyle(question).lineHeight)
+    return question.clientHeight > line * (QUESTION_LINES + 0.5)
+  })
+  questions.forEach((question, i) => {
+    if (longFlags[i]) question.dataset.long = ''
+  })
   const pad = getComputedStyle(stage)
   const room = stage.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom)
   // A graph is worth more than an empty foot.
   const kept = column.querySelector('.sx-plot') ? 24 : VERDICT
   style.setProperty('--drop', '0px')
   style.alignSelf = 'flex-start'
+  const fitsAt = (s: number) => {
+    style.setProperty('--fit', String(s))
+    return room - column.offsetHeight
+  }
   let step = STEPS
-  let left = 0
-  for (; ; step--) {
+  let left = fitsAt(STEPS)
+  if (left < kept) {
+    let lo = 0
+    let hi = STEPS - 1
+    step = 0
+    left = 0
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1
+      const gap = fitsAt(mid)
+      if (mid === 0 || gap >= (kept * mid) / STEPS) {
+        step = mid
+        left = gap
+        if (mid === 0 && gap < 0) break
+        lo = mid + 1
+      } else {
+        hi = mid - 1
+      }
+    }
     style.setProperty('--fit', String(step))
     left = room - column.offsetHeight
-    if (step === 0 || left >= kept * step / STEPS) break
   }
   style.alignSelf = ''
   style.setProperty('--drop', `${Math.max(0, Math.round(left - (step > 0 ? kept * step / STEPS : 0)))}px`)
