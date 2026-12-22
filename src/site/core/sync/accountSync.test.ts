@@ -16,7 +16,6 @@ import {
   resetSiteExtensionsForTest,
 } from '../../courses'
 import { mergeLibrary } from '../../courses/accountLibrary'
-import { readLayout } from '../../home/homeLayout'
 import { claimDevice, clearAllLocalAccountData } from '../auth/deviceOwner'
 import { setSessionTokenGetter } from '../auth/sessionToken'
 import { clearLogEntries, getLogEntries } from '../log'
@@ -25,7 +24,7 @@ import { readColorModePreference, writeColorModePreference } from '../theme/colo
 import { holdsUnsentWork, startAccountSync, syncWithAccount } from './accountSync'
 import { markCloudSyncDirty, readPreferencesUpdatedAt } from './syncState'
 
-type Row = { progress: Record<string, { completedLessonIds: string[]; lastOpenedAt?: number | null; lastOpenedLessonId?: string | null }>; activity: unknown[]; library: string[]; preferences: { theme?: string; updatedAt?: number; homeLayout?: unknown }; firstLessonDay: string | null; updatedAt: number | null }
+type Row = { progress: Record<string, { completedLessonIds: string[]; lastOpenedAt?: number | null; lastOpenedLessonId?: string | null }>; activity: unknown[]; library: string[]; preferences: { theme?: string; updatedAt?: number }; firstLessonDay: string | null; updatedAt: number | null }
 
 /** The course server's own rules (server/src/progress.ts): progress is joined, the Library replaced, newer settings win. */
 function account(start: Partial<Row> = {}) {
@@ -81,11 +80,10 @@ afterEach(() => {
 
 describe('saving with the account', () => {
   it('sends what is here and takes what the account has', async () => {
-    const layout = { order: ['welcome', 'progress', 'lead', 'lessons'], column: 'right', row: 'bottom', hidden: ['progress'], sizes: {} }
     const server = account({
       progress: { c1: { completedLessonIds: ['l2'] } },
       activity: [{ courseId: 'c1', lessonId: 'l2', localDay: '2026-12-20' }],
-      preferences: { theme: 'dark', homeLayout: layout, updatedAt: 500 },
+      preferences: { theme: 'dark', updatedAt: 500 },
     })
     markCourseLessonFinished('c1', 'l1', 2, '2026-12-19')
     expect(holdsUnsentWork()).toBe(true)
@@ -95,7 +93,6 @@ describe('saving with the account', () => {
     expect(readLocalLessonActivityRecords()).toHaveLength(2)
     // This device never changed a setting, so its defaults do not replace the account's.
     expect(readColorModePreference()).toBe('dark')
-    expect(readLayout().hidden).toEqual(['progress'])
     expect(readPreferencesUpdatedAt()).toBe(500)
     expect(holdsUnsentWork()).toBe(false)
   })

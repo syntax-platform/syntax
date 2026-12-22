@@ -17,9 +17,6 @@ export function CourseLoading({
   courseId,
   lessonId,
   course,
-  origin,
-  openedLessonFromCourse,
-  onGoBack,
   onNavigate,
 }: CourseRemakePageProps & { pending: boolean }) {
   const [shown, setShown] = useState(false)
@@ -69,11 +66,7 @@ export function CourseLoading({
   const contextName = course?.name?.trim() || defaultResolveCourseName(courseId)
   const paused = !pending || offscreen
 
-  const handleBack = () => {
-    if (lessonId && openedLessonFromCourse) onNavigate(`/course/${encodeURIComponent(courseId)}`)
-    else if (onGoBack) onGoBack()
-    else onNavigate(origin?.path ?? '/library')
-  }
+  const handleBack = () => onNavigate(`/library?course=${encodeURIComponent(courseId)}`)
 
   return (
     <div

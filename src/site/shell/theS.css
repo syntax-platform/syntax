@@ -1,0 +1,22 @@
+/* The flat S (TheS.tsx): two halves in one square. */
+.sx-s {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--mark-size, 32px);
+  height: var(--mark-size, 32px);
+}
+
+.sx-s-half {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sx-s-half > path {
+  pointer-events: stroke;
+}

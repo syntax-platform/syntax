@@ -1,4 +1,4 @@
-import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { startTransition, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { whenCalm } from '../core/whenCalm'
 import type { PhoneTab } from './routeState'
 
@@ -101,21 +101,6 @@ export function useTabScrollMemory({
     }
   }, [activeKeepAliveTab, routePageKey])
 
-  const handleTabScrollTop = useCallback(() => {
-    if (activeKeepAliveTab) {
-      scrollByTabRef.current[activeKeepAliveTab] = 0
-    }
-    lastScrollYRef.current = 0
-    if (typeof window === 'undefined') return
-    const reduced =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
-  }, [activeKeepAliveTab])
-
-  return {
-    // The place being opened is there in the same render, never a frame later.
-    mountedTabs: activeKeepAliveTab && !mountedTabs[activeKeepAliveTab] ? { ...mountedTabs, [activeKeepAliveTab]: true } : mountedTabs,
-    handleTabScrollTop,
-  }
+  // The place being opened is there in the same render, never a frame later.
+  return activeKeepAliveTab && !mountedTabs[activeKeepAliveTab] ? { ...mountedTabs, [activeKeepAliveTab]: true } : mountedTabs
 }

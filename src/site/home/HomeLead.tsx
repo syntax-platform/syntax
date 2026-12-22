@@ -1,5 +1,4 @@
-import { useEffect, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { consumeRecentFinishTransition, type RecentFinishTransition } from '../courses'
+import type { KeyboardEvent, MouseEvent } from 'react'
 import { LessonObject } from '../pixelCards/LessonTile'
 import { PressFace, PressName } from '../ui/key'
 import { CourseGround, LessonSteps, courseColorVars } from './HomeDecor'
@@ -9,7 +8,7 @@ import { lessonPath } from './useOpenLesson'
 import './homeLead.css'
 
 /**
- * The lead of the Board: the one thing to do now, and the one raised thing on Home. The whole tile is the way in, so it has
+ * The lead of Home: the one thing to do now, and the one raised thing on Home. The whole tile is the way in, so it has
  * no button on it (owner, 2026-12-13).
  */
 export function HomeLead({ lead, eyebrow, onOpen }: {
@@ -20,12 +19,8 @@ export function HomeLead({ lead, eyebrow, onOpen }: {
 }) {
   const { course } = lead
   const verb = isCourseInProgress(course) ? 'Continue' : 'Start'
-  const finished = useFinishedLesson(course.id)
-  const rolling = finished !== null
 
   const label = `${verb} ${course.nextLessonTitle}. ${course.name}, lesson ${course.nextLessonNumber} of ${course.totalLessons}.`
-
-  const press = onOpen
 
   return (
     <PressFace
@@ -36,16 +31,17 @@ export function HomeLead({ lead, eyebrow, onOpen }: {
       aria-label={label}
       data-skip-target="true"
       data-testid="home-lead"
+      data-course-id={course.id}
       onClick={(event: MouseEvent) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         event.preventDefault()
-        press()
+        onOpen()
       }}
       onKeyDown={(event: KeyboardEvent) => {
         // It looks like a key, so Space presses it as Enter does.
         if (event.key !== ' ') return
         event.preventDefault()
-        press()
+        onOpen()
       }}
     >
       <CourseGround courseId={course.id} />
@@ -56,8 +52,7 @@ export function HomeLead({ lead, eyebrow, onOpen }: {
           <span data-testid="home-lead-verb">{eyebrow ?? verb}</span>
         </span>
         <span className="sx-home-lead-stage">
-          {rolling && <span className="sx-home-lead-title is-leaving" aria-hidden="true">{finished.prevLessonTitle}</span>}
-          <h2 className={rolling ? 'sx-home-lead-title is-arriving' : 'sx-home-lead-title'} data-testid="home-lead-title">
+          <h2 className="sx-home-lead-title" data-testid="home-lead-title">
             <PressName>{course.nextLessonTitle}</PressName>
           </h2>
         </span>
@@ -68,22 +63,9 @@ export function HomeLead({ lead, eyebrow, onOpen }: {
           <span className="sx-home-lead-place">
             <span data-testid="home-lead-pos">Lesson {course.nextLessonNumber} of {course.totalLessons}</span>
           </span>
-          <LessonSteps total={course.totalLessons} done={course.completedLessons} animate={rolling} />
+          <LessonSteps total={course.totalLessons} done={course.completedLessons} />
         </span>
       </span>
     </PressFace>
   )
-}
-
-/** The lesson you just finished, for the moment its name rolls away and the next one arrives. */
-function useFinishedLesson(courseId: string): RecentFinishTransition | null {
-  const [finished, setFinished] = useState<RecentFinishTransition | null>(null)
-  useEffect(() => {
-    const transition = consumeRecentFinishTransition(courseId)
-    if (!transition) return
-    setFinished(transition)
-    const timer = window.setTimeout(() => setFinished(null), 420)
-    return () => window.clearTimeout(timer)
-  }, [courseId])
-  return finished?.courseId === courseId ? finished : null
 }

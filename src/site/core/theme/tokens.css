@@ -42,6 +42,8 @@
   --sx-shell-pad: var(--sx-gutter);
   --sx-bar-height: 64px;
   --sx-phone-bar-height: 56px;
+  /* The bar and, on a phone, the status bar over it. */
+  --sx-bar-room: calc(var(--sx-bar-height) + env(safe-area-inset-top, 0px));
   --sx-control-height: 44px;
 
   /* Radii (4 distinct radii, RULES.md rule 4) */
@@ -68,6 +70,9 @@
   --sx-ease-in: cubic-bezier(0.4, 0, 1, 1);
   --sx-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --sx-ease-spring: cubic-bezier(0.22, 1.18, 0.36, 1);
+  /* Going from one place to another: everything that moves for it moves on this one curve, for this long. */
+  --sx-travel: 560ms;
+  --sx-ease-travel: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* Z-index layers: the one scale, lowest first. Numbers inside a component (1 to 4) only order its own parts. */
   --sx-z-mod: 150; /*        a mod's own floating parts */
@@ -105,6 +110,8 @@
   --sx-ink: #111318;
   --sx-ink-muted: #525866; /* 7.13:1 on #fff, 6.53:1 on #f4f5f7 */
   --sx-ink-subtle: #5a6170; /* 6.23:1 on #fff, 5.70:1 on #f4f5f7 */
+  /* Words and the S on the landscape (shell/World.tsx): 4.2:1 or more on every colour of its sky. */
+  --sx-world-ink: #0b0c10;
 
   --sx-border: rgba(17, 19, 24, 0.12);
   --sx-border-strong: rgba(17, 19, 24, 0.22);
@@ -234,6 +241,7 @@
   --sx-ink: #f4f5f7;
   --sx-ink-muted: #a0a7b5; /* 7.75:1 on #111215, 7.05:1 on #1a1c21 */
   --sx-ink-subtle: #939aa8; /* 6.62:1 on #111215, 6.03:1 on #1a1c21 */
+  --sx-world-ink: #ffffff;
 
   --sx-border: rgba(244, 245, 247, 0.13);
   --sx-border-strong: rgba(244, 245, 247, 0.24);
@@ -319,6 +327,7 @@
 @media (max-width: 639px) {
   :root {
     --sx-gutter: 16px;
+    --sx-bar-room: calc(var(--sx-phone-bar-height) + env(safe-area-inset-top, 0px));
   }
 
   /* At least 16px on phone inputs stops iOS Safari auto-zooming on focus

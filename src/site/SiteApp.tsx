@@ -2,7 +2,6 @@ import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useLayou
 import { Redirect, Route, Router, Switch, useLocation, useSearch, type BaseLocationHook } from 'wouter'
 import { migrateLegacyHashUrl } from './frame/legacyHash'
 import { useAuthActions } from './core/auth/clerkAuth'
-import { useShownPicture } from './profile/profilePicture'
 import { useAccountState } from './account/accountState'
 import { getChannel, getChannelLabel, type SyntaxChannel } from './core/channel'
 import { hasDevHome } from './core/dev/devHome'
@@ -25,13 +24,10 @@ import { registerRoutePreloaders } from './frame/routePreload'
 import { KeepAlivePane } from './frame/KeepAlivePane'
 import { useRouteEffects } from './frame/useRouteEffects'
 import { useTabScrollMemory } from './frame/useTabScrollMemory'
-import { SiteFrame } from './frame/SiteFrame'
 import type { ProfileMenuModel } from './frame/ProfileMenu'
-import { useLab } from './core/labs'
 import { Shell } from './shell/Shell'
 import { useLessonDoor } from './shell/lessonDoor'
 import { useTravel } from './shell/travel'
-import { HomePage } from './home/HomePage'
 import { siteCourseToLibraryCourse } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
 import { CourseLoading } from './pages/CourseLoading'
@@ -133,7 +129,6 @@ export function startPageFile(hash: string): { load: Promise<void>; hold: boolea
   return null
 }
 
-const MemoHomePage = memo(HomePage)
 const MemoLibraryPage = memo(LibraryPage)
 const MemoProfilePage = memo(ProfilePage)
 
@@ -178,7 +173,6 @@ function SiteAppInner({
   isOfflineOverride,
   preloadLibraryOnIdle = import.meta.env.MODE !== 'test',
 }: Omit<SiteAppProps, 'routerHook'>) {
-  const shellOn = useLab('newLibrary')
   const [location, setLocation] = useLocation()
   const searchString = useSearch()
   const { account } = useAccountState()
@@ -214,11 +208,6 @@ function SiteAppInner({
     if (createRequest) void CreateApp.preload()
   }, [createRequest])
   const [searchValue, setSearchValue] = useState('')
-  const [globalSearchSignal, setGlobalSearchSignal] = useState(0)
-  const [librarySearchAction, setLibrarySearchAction] = useState<{
-    kind: 'enter' | 'down'
-    seq: number
-  } | null>(null)
 
   const channel = channelOverride ?? getChannel()
   const isOffline = useAppEnvironment(channel, isOfflineOverride)
@@ -318,14 +307,8 @@ function SiteAppInner({
   })
 
   const clearSearch = useCallback(() => setSearchValue(''), [])
-  const {
-    settingsOrigin,
-    courseOrigin,
-    openedLessonFromCourse,
-    handleSettingsEntryWithoutTab,
-  } = useRouteEffects({
+  useRouteEffects({
     route,
-    searchString,
     channel,
     installedCourses,
     searchLessons: searchIndex.lessons,
@@ -354,9 +337,8 @@ function SiteAppInner({
     [setLocation],
   )
 
-  // In the full-screen Syntax places dissolve into each other, and a lesson is opened and left behind its course's colour.
-  const travel = useTravel(shellOn, navigate)
-  const go = useLessonDoor(shellOn, navigate, route.cleanPath, allKnownCourses, travel)
+  const travel = useTravel(navigate)
+  const go = useLessonDoor(navigate, route.cleanPath, allKnownCourses, travel)
 
   const pushNotice = useCallback((message: string, onUndo?: () => void, actionLabel?: string) => {
     notify(message, onUndo ? { action: { label: actionLabel ?? 'Undo', onPress: onUndo } } : {})
@@ -376,10 +358,6 @@ function SiteAppInner({
       if (!done) pushNotice('Could not sign you out. Check your connection, then try again.')
     })
   }, [auth, pushNotice])
-
-  const handleCourseBack = useCallback(() => {
-    go(courseOrigin.path)
-  }, [courseOrigin.path, go])
 
   const handleSearchSettingAction = useSearchSettingAction({
     soundOn,
@@ -402,40 +380,22 @@ function SiteAppInner({
     [route.cleanPath, searchIndex, soundOn, handleSearchSettingAction],
   )
 
-  const handleSearchAllOfSyntax = useCallback(() => {
-    setGlobalSearchSignal(s => s + 1)
-  }, [])
-
-  const handleLibrarySearchKey = useCallback((kind: 'enter' | 'down') => {
-    setLibrarySearchAction(prev => ({ kind, seq: (prev?.seq ?? 0) + 1 }))
-  }, [])
-
   // The menus count what Profile counts: finished lessons of the courses that are on.
   const learned = useMemo(() => {
     const onCourses = siteCourses.filter(course => course.enabled !== false)
     return { lessons: onCourses.reduce((sum, course) => sum + finishedLessonCount(course), 0) }
   }, [siteCourses])
 
-  const shown = useShownPicture(account)
-  const photoUrl = shown.kind === 'photo' ? shown.url : null
   const siteMenu = useMemo(
     () => ({
       colorMode,
       onColorMode: setColorMode,
       soundOn,
       onSound: updateSound,
-      showSema,
-      onShowSema: (on: boolean) => patchPrefs({ showSema: on }),
       showLogs: shouldShowLogViewer(channel),
       showStates: hasDevHome(),
-      person: account ? {
-        name: account.displayName.trim() || 'Your Profile',
-        line: `${learned.lessons} ${learned.lessons === 1 ? 'Lesson' : 'Lessons'} Finished`,
-        avatarUrl: photoUrl,
-      } : null,
-      onSignOut: account ? handleSignOut : undefined,
     }),
-    [colorMode, setColorMode, soundOn, updateSound, showSema, patchPrefs, channel, account, photoUrl, learned.lessons, handleSignOut],
+    [colorMode, setColorMode, soundOn, updateSound, channel],
   )
 
   const profileMenu = useMemo<ProfileMenuModel>(() => {
@@ -448,7 +408,6 @@ function SiteAppInner({
   const firstName = account
     ? account.firstName || account.displayName.trim().split(/\s+/)[0] || null
     : null
-  const logoTargetPath = prefs.logoClickTarget === 'library' ? '/library' : '/'
 
   const [showErrorPreview, setShowErrorPreview] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
@@ -469,7 +428,7 @@ function SiteAppInner({
           : null
 
   const preloadProfile = useCallback(() => ProfilePage.preload(), [])
-  const { mountedTabs, handleTabScrollTop } = useTabScrollMemory({
+  const mountedTabs = useTabScrollMemory({
     activeKeepAliveTab,
     routePageKey: route.pageKey,
     preloadLibraryOnIdle,
@@ -518,33 +477,15 @@ function SiteAppInner({
   const routedContent = (
     <>
       {showErrorPreview && <ErrorPreviewThrower />}
-      {!shellOn && mountedTabs.home && (
-        <KeepAlivePane
-          tab="home"
-          active={activeKeepAliveTab === 'home'}
-          shouldAnimate={true}
-        >
-          <MemoHomePage
-            firstName={firstName}
-            signedIn={Boolean(account)}
-            onNavigate={go}
-            showSema={showSema}
-          />
-        </KeepAlivePane>
-      )}
-
       {mountedTabs.library && (
         <KeepAlivePane
           tab="library"
           active={activeKeepAliveTab === 'library'}
-          shouldAnimate={true}
         >
           <MemoLibraryPage
             searchValue={searchValue}
             onSearchChange={setSearchValue}
             onNavigate={go}
-            onSearchAllOfSyntax={handleSearchAllOfSyntax}
-            searchActionSignal={librarySearchAction}
             onNotice={pushNotice}
           />
         </KeepAlivePane>
@@ -554,7 +495,6 @@ function SiteAppInner({
         <KeepAlivePane
           tab="profile"
           active={activeKeepAliveTab === 'profile'}
-          shouldAnimate={true}
         >
           <Suspense fallback={<RouteLoadingFallback shape="profile" />}>
             <MemoProfilePage
@@ -569,12 +509,6 @@ function SiteAppInner({
       {activeKeepAliveTab === null && (
         <div
           key={route.pageKey}
-          className={[
-            route.area === 'course' ? 'sx-page-enter-fade' : 'sx-page-enter',
-            route.courseId ? 'sx-course-load-host' : '',
-          ]
-            .filter(Boolean)
-            .join(' ') || undefined}
         >
           <Suspense fallback={<RouteLoadingFallback shape={routePageShape(route)} />}>
             <Switch>
@@ -631,14 +565,10 @@ function SiteAppInner({
                       courseId={route.courseId}
                       lessonId={route.lessonId}
                       course={matchedRouteCourse}
-                      origin={courseOrigin}
-                      openedLessonFromCourse={openedLessonFromCourse}
-                      onGoBack={handleCourseBack}
                       onNavigate={go}
                       onNotice={pushActionNotice}
                       inLibrary={libraryCourseIds.has(route.courseId)}
                       showSema={showSema}
-                      courseLayout={prefs.courseLayout}
                       soundOn={soundOn}
                       onSoundChange={next => {
                         const prev = soundOn
@@ -737,58 +667,26 @@ function SiteAppInner({
     </>
   )
 
-  if (shellOn) {
-    return (
-      <Shell
-        route={route}
-        account={account}
-        channel={channel}
-        menu={siteMenu}
-        profileMenu={profileMenu}
-        searchValue={searchValue}
-        onSearchChange={setSearchValue}
-        searchSignal={globalSearchSignal}
-        searchContext={searchContext}
-        startedWithoutExtensions={startedWithoutExtensions}
-        onNavigate={go}
-        onRetryError={handleRetryError}
-      >
-        {routedContent}
-        <CreateSheetHost />
-        <States />
-        <LogViewer channel={channel} />
-      </Shell>
-    )
-  }
-
   return (
-    <SiteFrame
+    <Shell
       route={route}
-      settingsOrigin={settingsOrigin}
-      courseOrigin={courseOrigin}
-      onCourseBack={handleCourseBack}
-      isFullscreenLesson={false}
-      searchValue={searchValue}
-      onSearchChange={setSearchValue}
-      onNavigate={navigate}
-      onSettingsEntryWithoutTab={handleSettingsEntryWithoutTab}
-      onTabScrollTop={handleTabScrollTop}
       account={account}
+      firstName={firstName}
       channel={channel}
-      logoTargetPath={logoTargetPath}
-      startedWithoutExtensions={startedWithoutExtensions}
-      globalSearchSignal={globalSearchSignal}
-      onLibrarySearchKey={handleLibrarySearchKey}
-      searchContext={searchContext}
       menu={siteMenu}
       profileMenu={profileMenu}
+      searchValue={searchValue}
+      onSearchChange={setSearchValue}
+      searchContext={searchContext}
+      startedWithoutExtensions={startedWithoutExtensions}
+      onNavigate={go}
       onRetryError={handleRetryError}
     >
       {routedContent}
       <CreateSheetHost />
       <States />
       <LogViewer channel={channel} />
-    </SiteFrame>
+    </Shell>
   )
 }
 

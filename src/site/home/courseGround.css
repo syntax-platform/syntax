@@ -1,9 +1,24 @@
+/* A course's colour on its wall and its floor, in both themes, for whatever stands in it. */
+.sx-course-colors {
+  --ground: color-mix(in oklab, var(--course-l) 92%, #000);
+  --ground-lit: color-mix(in oklab, var(--course-l) 90%, #fff);
+  --ground-floor: color-mix(in oklab, var(--ground) 76%, #000);
+  --ground-side: color-mix(in oklab, var(--course-l) 34%, #000);
+}
+
+:root[data-theme='dark'] .sx-course-colors {
+  --ground: color-mix(in oklab, var(--course-l) 60%, #0a0c12);
+  --ground-lit: color-mix(in oklab, var(--course-l) 72%, #0a0c12);
+  --ground-floor: color-mix(in oklab, var(--course-l) 40%, #080a0f);
+  --ground-side: color-mix(in oklab, var(--course-l) 16%, #000);
+}
+
 /* The course's colour as a wall, lit behind the picture, its pattern faint there, and a floor below. */
 .sx-course-ground {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(to top, var(--ground-floor) 0 var(--floor, 30%), transparent calc(var(--floor, 30%) + 0.3%)),
+    linear-gradient(to top, var(--ground-floor) 0 var(--floor, 30%), transparent calc(var(--floor, 30%) + 1px)),
     radial-gradient(62% 74% at 70% 42%, var(--ground-lit), var(--ground));
 }
 
