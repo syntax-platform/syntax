@@ -12,7 +12,7 @@
     "dev": "node --watch src/main.ts",
     "start": "node src/main.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --test --test-concurrency=1 \"test/*.test.ts\"",
+    "test": "node --test \"test/*.test.ts\"",
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {

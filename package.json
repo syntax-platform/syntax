@@ -10,7 +10,7 @@
     "dev": "vite",
     "dev:website": "node website/scripts/astro.mjs dev --root website",
     "dev:docs": "cd website/docs && blume dev --port 5196",
-    "build": "node scripts/clear-dist.mjs && tsc -b && npm run build:website && vite build && npm run build:mcp-app && node scripts/check-build.mjs",
+    "build": "node scripts/build-all.mjs",
     "build:mcp-app": "vite build --config vite.mcp-app.config.ts && mv dist/mcp-app/app.html dist/mcp-app/course-window-1.html",
     "build:website": "node website/scripts/astro.mjs build --root website",
     "build:docs": "cd website/docs && blume build && node ../scripts/copy-docs.mjs",

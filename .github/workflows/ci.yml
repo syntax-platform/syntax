@@ -61,6 +61,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
+          cache: npm
       - run: npm ci
       - run: npm run build
 
@@ -80,6 +81,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
+          cache: npm
       - run: npm ci
       - run: npm test -- --shard=${{ matrix.shard }}/3
 
@@ -97,6 +99,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
+          cache: npm
+          cache-dependency-path: packages/course/package-lock.json
       - run: node ../../scripts/courses.mjs
       - run: npm ci
       - run: npm run check
@@ -116,6 +120,11 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            packages/course/package-lock.json
+            server/package-lock.json
       # The server serves the built chat card (dist/mcp-app), and its end-to-end test checks the real one.
       - run: npm ci && npm run build:mcp-app
         working-directory: .
