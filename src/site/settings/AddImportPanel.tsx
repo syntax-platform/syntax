@@ -136,7 +136,6 @@ export function AddImportPanel({
           : 'Paste a link to a Syntax course or tool.'
       }
       testId={mode ? `add-panel-${mode}` : undefined}
-      backdropTestId={mode ? `add-panel-${mode}-backdrop` : undefined}
     >
       {activeMode === 'file' ? (
         <>

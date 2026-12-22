@@ -69,46 +69,44 @@ function createSpacePreset(preset: DevCreatePreset): string {
 
 const at = (finished: Place['finished']): Readonly<Record<string, Place>> => ({ [STATE_COURSE]: { finished, openedHoursAgo: 1 } })
 
-/** Home with no AI connected, where the Create pop-up opens. */
-function popupHome(): string {
+/** Create before anything is connected or made. */
+const beginning = (path = '/create') => (): string => {
   fresh()
   setDevCreatePreset('none')
-  return '/'
+  return path
 }
 
-/** Home with Claude connected, so Create opens as Syntax Create over it: a layer on a desk, a sheet on a phone. */
-function connectedHome(): string {
+/** Create with Claude connected. */
+const making = (path = '/create') => (): string => {
   createSpacePreset('connected-quiet')
-  return '/'
+  return path
 }
 
-/** Presses that reach a pop-up or a part of Syntax Create (devPresses.ts). */
-const TO_ROUTE = ['@create', 'create-next']
-const TO_AI_TAB = ['@create', '[data-testid="create-space-tabs"] [data-choice="ai"]']
+/** Presses that reach a part of Create (devPresses.ts). */
 /** The first course is published, the second is Only You (devCreatePresets.ts). */
-const TO_PUBLISHED = ['@create', '[data-testid="space-course-grid"] > li:nth-child(1) [data-testid^="space-course-card-"]']
-const TO_ONLY_YOU = ['@create', '[data-testid="space-course-grid"] > li:nth-child(2) [data-testid^="space-course-card-"]']
+const TO_PUBLISHED = ['[data-testid="space-course-grid"] > li:nth-child(1) [data-testid^="space-course-card-"]']
+const TO_ONLY_YOU = ['[data-testid="space-course-grid"] > li:nth-child(2) [data-testid^="space-course-card-"]']
 
 /**
- * The pop-ups and parts of Create that have no address of their own. Each is a state of its own, reached by pressing
+ * The parts of Create. Each is a state of its own, opened at its address and, where it has none, reached by pressing
  * through the real app (`dev-state-switcher.test.tsx` checks every one).
  *
  * Two are left out because pressing cannot reach them: the Connect steps after the browser refused to copy (the address
  * shown selected below, covered by `create-start.test.tsx`), and Publish while it is still on its way to the server
  * (it lasts as long as one call).
  */
-export const CREATE_POPUP_STATES = [
-  'make', 'choose-ai', 'claude', 'chatgpt', 'gemini', 'copy-menu',
-  'space', 'course', 'course-menu', 'publish', 'published', 'unpublish', 'rename', 'remove', 'removed', 'edit-words',
+export const CREATE_PARTS = [
+  'make', 'choose-ai', 'claude', 'claude-code', 'chatgpt', 'gemini',
+  'course', 'course-menu', 'publish', 'published', 'unpublish', 'rename', 'remove', 'removed', 'edit-words',
   'your-ai', 'disconnect', 'address', 'connect-tab',
 ] as const
-export type CreatePopupState = (typeof CREATE_POPUP_STATES)[number]
+export type CreatePart = (typeof CREATE_PARTS)[number]
 
-const popup = (id: CreatePopupState, label: string, open: () => string, presses: readonly DevPress[]): DevState => ({
+const part = (id: CreatePart, label: string, open: () => string, presses?: readonly DevPress[]): DevState => ({
   group: 'Create',
-  id: `create-popup-${id}`,
+  id: `create-part-${id}`,
   label,
-  shows: `create-popup:${id}`,
+  shows: `create-part:${id}`,
   open,
   presses,
 })
@@ -144,26 +142,25 @@ export const DEV_STATES: readonly DevState[] = [
   },
   { group: 'Course', id: 'lesson', label: 'In a Lesson', shows: 'course:lesson', open: () => (withCourses(at(1)), `/course/${STATE_COURSE}/lesson/${realCourses().get(STATE_COURSE)!.lessons[1]!.id}`) },
 
-  popup('make', 'Pop-Up: Make Your Own Course', popupHome, ['@create']),
-  popup('choose-ai', 'Pop-Up: Choose Your AI', popupHome, TO_ROUTE),
-  popup('claude', 'Pop-Up: Claude Steps', popupHome, [...TO_ROUTE, 'create-ai-claude']),
-  popup('chatgpt', 'Pop-Up: ChatGPT Steps', popupHome, [...TO_ROUTE, 'create-ai-chatgpt']),
-  popup('gemini', 'Pop-Up: Gemini Steps', popupHome, [...TO_ROUTE, 'create-ai-gemini']),
-  popup('copy-menu', 'Pop-Up: Copy MCP URL Menu', popupHome, [...TO_ROUTE, 'create-ai-claude', 'create-ai-more']),
-  popup('space', 'Create Opened Over Home', connectedHome, ['@create']),
-  popup('course', 'A Course of Yours', connectedHome, TO_ONLY_YOU),
-  popup('course-menu', 'Course: More Menu', connectedHome, [...TO_ONLY_YOU, 'space-course-more']),
-  popup('publish', 'Course: Publish', connectedHome, [...TO_ONLY_YOU, 'space-course-publish']),
-  popup('published', 'Course: Published', connectedHome, [...TO_ONLY_YOU, 'space-course-publish', 'space-publish-confirm']),
-  popup('unpublish', 'Course: Unpublish', connectedHome, [...TO_PUBLISHED, 'space-course-more', 'space-course-unpublish']),
-  popup('rename', 'Course: Rename', connectedHome, [...TO_ONLY_YOU, 'space-course-more', 'space-course-rename']),
-  popup('remove', 'Course: Remove', connectedHome, [...TO_ONLY_YOU, 'space-course-more', 'space-course-remove']),
-  popup('removed', 'Course: Removed, With Undo', connectedHome, [...TO_ONLY_YOU, 'space-course-more', 'space-course-remove', 'space-remove-dialog-confirm']),
-  popup('edit-words', 'Course: Edit Words', connectedHome, [...TO_ONLY_YOU, 'space-course-edit']),
-  popup('your-ai', 'Your AI', connectedHome, TO_AI_TAB),
-  popup('disconnect', 'Your AI: Disconnect', connectedHome, [...TO_AI_TAB, '[data-testid^="space-disconnect-"]']),
-  popup('address', 'Your AI: Show Address', connectedHome, [...TO_AI_TAB, 'space-show-address']),
-  popup('connect-tab', 'Connect Tab, Claude Chosen', connectedHome, ['@create', '[data-testid="create-space-tabs"] [data-choice="connect"]', 'create-ai-claude']),
+  part('make', 'First Time', beginning()),
+  part('choose-ai', 'Choose Your AI', beginning('/create/connect')),
+  part('claude', 'Claude Steps', beginning('/create/connect/claude')),
+  part('claude-code', 'Claude Code Steps', beginning('/create/connect/claude-code')),
+  part('chatgpt', 'ChatGPT Steps', beginning('/create/connect/chatgpt')),
+  part('gemini', 'Gemini Steps', beginning('/create/connect/gemini')),
+  part('course', 'A Course of Yours', making(), TO_ONLY_YOU),
+  part('course-menu', 'Course: More Menu', making(), [...TO_ONLY_YOU, 'space-course-more']),
+  part('publish', 'Course: Publish', making(), [...TO_ONLY_YOU, 'space-course-publish']),
+  part('published', 'Course: Published', making(), [...TO_ONLY_YOU, 'space-course-publish', 'space-publish-confirm']),
+  part('unpublish', 'Course: Unpublish', making(), [...TO_PUBLISHED, 'space-course-more', 'space-course-unpublish']),
+  part('rename', 'Course: Rename', making(), [...TO_ONLY_YOU, 'space-course-more', 'space-course-rename']),
+  part('remove', 'Course: Remove', making(), [...TO_ONLY_YOU, 'space-course-more', 'space-course-remove']),
+  part('removed', 'Course: Removed, With Undo', making(), [...TO_ONLY_YOU, 'space-course-more', 'space-course-remove', 'space-remove-dialog-confirm']),
+  part('edit-words', 'Course: Edit Words', making(), [...TO_ONLY_YOU, 'space-course-edit']),
+  part('your-ai', 'Your AI', making('/create/ai')),
+  part('disconnect', 'Your AI: Disconnect', making('/create/ai'), ['[data-testid^="space-disconnect-"]']),
+  part('address', 'Your AI: Show Address', making('/create/ai'), ['space-show-address']),
+  part('connect-tab', 'Connect Tab, Claude Chosen', making('/create/connect/claude')),
   { group: 'Create', id: 'create-connecting', label: 'Connecting AI', shows: 'create:connecting', open: () => createSpacePreset('connecting') },
   { group: 'Create', id: 'create-connected-empty', label: 'Connected, Nothing Made', shows: 'create:connected-empty', open: () => createSpacePreset('connected-empty') },
   { group: 'Create', id: 'create-connected-quiet', label: 'Connected and Quiet', shows: 'create:connected-quiet', open: () => createSpacePreset('connected-quiet') },

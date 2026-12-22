@@ -6,7 +6,6 @@ import { lessonToFinishFirst, readCourse } from '../course/courseReading'
 import { clearLeftLibrary, markLeftLibrary, setSiteExtensionEnabled, useSiteCourses, type SiteCourse } from '../courses'
 import { useKept } from '../core/kept'
 import { logInfo } from '../core/log'
-import { openCreate } from '../create/createSheetState'
 import { usePageVisible } from '../frame/pageVisibility'
 import { useOpenLesson } from '../home/useOpenLesson'
 import { siteCourseToHomeItem } from '../home/homeData'
@@ -133,7 +132,7 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
         reading={reading}
         inRow={!beside}
         line={kindOf(lesson)}
-        menu={isYours(site.id) && <CourseMenu name={site.name} mine={lesson.origin === 'you'} onChange={() => openCreate('library')} onRemove={() => remove(site)} />}
+        menu={isYours(site.id) && <CourseMenu name={site.name} mine={lesson.origin === 'you'} onChange={() => onNavigate(`/create?course=${encodeURIComponent(site.id)}`)} onRemove={() => remove(site)} />}
         after={
           reading.standing === 'finished' ? (
             <>

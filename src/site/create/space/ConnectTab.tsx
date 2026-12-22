@@ -1,6 +1,7 @@
 // Connect tab inside Syntax Create: ConnectPanel beside the Course Components overview.
 import type { ReactNode } from 'react'
 import { ConnectPanel } from '../connect/ConnectPanel'
+import type { ConnectAi } from '../createPlace'
 
 const A = 'var(--sx-accent)'
 const COMPONENTS: { name: string; does: string; draw: ReactNode }[] = [
@@ -14,7 +15,7 @@ const COMPONENTS: { name: string; does: string; draw: ReactNode }[] = [
   { name: 'Build From Tiles', does: 'Make it from tiles', draw: <><path d="M5 12h10M21 9l4 4m0-4l-4 4" /><rect x="31" y="4" width="14" height="13" rx="3" stroke={A} strokeDasharray="3 2.5" /><path d="M50 10h8M50 14h8" /><rect x="8" y="28" width="12" height="12" rx="3" /><rect x="26" y="28" width="12" height="12" rx="3" fill={A} opacity="0.3" /><rect x="44" y="28" width="12" height="12" rx="3" /></> },
 ]
 
-export function ConnectTab() {
+export function ConnectTab({ ai, onNavigate }: { ai: ConnectAi | null; onNavigate: (path: string) => void }) {
   return (
     <div className="sx-space-two" data-testid="space-connect-tab">
       <div>
@@ -22,7 +23,7 @@ export function ConnectTab() {
           <h1 className="sx-space-title">Connect</h1>
           <p className="sx-space-lead">Connect it once. Then ask it for any course.</p>
         </div>
-        <ConnectPanel />
+        <ConnectPanel ai={ai} onNavigate={onNavigate} />
       </div>
       <div>
         <h2 className="sx-space-label sx-space-label-top">Course Components</h2>

@@ -1,17 +1,121 @@
 /*
- * Create's pop-up. Its own prefix, sx-make: the course page owns sx-cp, and sharing it once gave this pop-up the
- * course page's grid and padding, which pushed everything off centre.
- * Every page fills the pop-up's width, so its edges line up with the title above it.
+ * Create before anything is made: one tight column, everything on the same two edges. The numbers are those of a column
+ * 24.5rem wide, and --grow makes all of it larger at once, so nothing is laid out again for a bigger window.
  */
-.sx-make {
+.sx-create:has(.sx-make) {
+  --grow: 1;
   width: 100%;
+  /* The first page stands a little above the middle; every other step starts at the same height. */
+  padding-top: max(var(--sx-space-2), min(24px, calc((100dvh - 128px - 470px * var(--grow)) * 0.24)));
+  padding-bottom: 0;
 }
 
-.sx-make-page {
+.sx-make {
   display: flex;
   flex-direction: column;
-  gap: var(--sx-space-4);
-  width: 100%;
+  gap: 12px;
+  width: 24.5rem;
+  margin-inline: auto;
+  zoom: var(--grow);
+}
+
+/* Both steps share one grid cell while sliding so there is never a blank frame between them. */
+.sx-make-stage {
+  display: grid;
+  overflow-x: clip;
+}
+
+.sx-make-layer {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+@media (max-width: 639px) {
+  .sx-create:has(.sx-make) {
+    padding: 0;
+  }
+
+  .sx-make {
+    width: 100%;
+    gap: 14px;
+  }
+}
+
+@media (min-width: 640px) and (min-height: 660px) {
+  .sx-create:has(.sx-make) {
+    --grow: 1.02;
+  }
+}
+
+@media (min-width: 800px) and (min-height: 760px) {
+  .sx-create:has(.sx-make) {
+    --grow: 1.14;
+  }
+}
+
+@media (min-width: 1200px) and (min-height: 860px) {
+  .sx-create:has(.sx-make) {
+    --grow: 1.4;
+  }
+}
+
+@media (min-width: 1700px) and (min-height: 1000px) {
+  .sx-create:has(.sx-make) {
+    --grow: 1.45;
+  }
+
+  /* The words are larger here by themselves (tokens.css), so the column keeps their lines as they were. */
+  .sx-make {
+    width: 430px;
+  }
+}
+
+.sx-make-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  /* As high with the button at its end as without it, so the steps start level. */
+  min-height: 44px;
+  margin-bottom: -4px;
+}
+
+.sx-make-head .sx-create-more-btn {
+  margin-right: 0;
+}
+
+/* Tighter vertical rhythm inside the centered column so every AI step fits cleanly without scrolling. */
+.sx-make .sx-connect {
+  gap: 10px;
+}
+
+.sx-make .sx-connect-ais {
+  gap: 9px;
+}
+
+.sx-make .sx-connect-route-head {
+  margin-bottom: -2px;
+}
+
+.sx-make .sx-connect-step {
+  padding: 10px 0;
+}
+
+.sx-make .sx-connect-rules {
+  margin-top: 0;
+  padding: 9px 12px;
+}
+
+.sx-make .sx-connect-manual {
+  margin-top: 6px;
+}
+
+.sx-make-title {
+  margin: 0;
+  font-size: var(--sx-text-title);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: var(--sx-leading-snug);
 }
 
 .sx-make-line {
@@ -23,7 +127,32 @@
   text-wrap: balance;
 }
 
-/* A quiet way from How to Connect Your AI to the AIs already connected. Only there when one is. */
+/* The same column while nobody knows yet what to show in it. */
+.sx-make-finding > i {
+  border-radius: 20px;
+  background: var(--sx-tint-1);
+}
+
+.sx-make-finding > i:nth-child(1) {
+  width: 210px;
+  height: 28px;
+  margin-block: 8px;
+}
+
+.sx-make-finding > i:nth-child(2) {
+  height: 264px;
+}
+
+.sx-make-finding > i:nth-child(3) {
+  align-self: center;
+  width: 250px;
+  height: 52px;
+}
+
+.sx-make-finding > i:nth-child(4) {
+  height: 48px;
+}
+
 /* The picture: a lesson written, checked and published, with the three words in a row below it. */
 .sx-make-picture {
   display: flex;

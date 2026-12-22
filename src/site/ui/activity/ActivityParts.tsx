@@ -1,3 +1,4 @@
+import { useEscape } from '../../core/escape'
 import {
   createContext,
   memo,
@@ -292,20 +293,17 @@ function useAnchoredPopup(containerRef: MutableRefObject<HTMLDivElement | null>)
     setCoords({ x: Math.round(x), y: Math.round(y) })
   }, [popup, containerRef])
 
+  useEscape(popup !== null, hide)
+
   useEffect(() => {
     if (!popup) return
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') hide()
-    }
     const onPointerDown = (event: globalThis.PointerEvent) => {
       const target = event.target as Node | null
       if (containerRef.current?.contains(target)) return
       hide()
     }
-    document.addEventListener('keydown', onKeyDown)
     document.addEventListener('pointerdown', onPointerDown, true)
     return () => {
-      document.removeEventListener('keydown', onKeyDown)
       document.removeEventListener('pointerdown', onPointerDown, true)
     }
   }, [popup, hide, containerRef])

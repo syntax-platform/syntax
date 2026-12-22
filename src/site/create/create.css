@@ -12,33 +12,29 @@
   padding-top: 0;
 }
 
-/* Sema waits in the margin beside the column, never over the words box. */
-.sx-create-sema {
-  position: absolute;
-  top: var(--sx-space-8);
-  left: calc(100% + var(--sx-space-2));
-  pointer-events: none;
-}
-
-/* Narrower than the margin: Sema sits at the top right and the heading leaves it room. */
-@media (max-width: 1080px) {
-  .sx-create-sema {
-    left: auto;
-    right: var(--sx-gutter);
-    top: var(--sx-space-8);
-  }
-}
-
 .sx-create-screen {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--sx-space-4);
+  gap: var(--sx-space-6);
 }
 
-/* Any screen placed inside another (New inside an empty Your Courses) takes the full column. */
-.sx-create-screen > .sx-create-screen {
+.sx-create-screen > .sx-loading-block {
   width: 100%;
+}
+
+.sx-create-trouble {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px 10px 16px;
+  border-radius: var(--sx-radius-md);
+  background: var(--sx-tint-1);
+  font-size: var(--sx-text-meta);
+  line-height: 1.45;
 }
 
 /* The one large line on each screen, and the only text at 600. */
@@ -106,8 +102,50 @@
   cursor: default;
 }
 
+.sx-connect-wait {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 7px;
+  margin-top: 6px;
+}
+
+.sx-connect-sign-in {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sx-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sx-connect-pulse {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+  animation: sx-create-pulse 2.4s var(--sx-ease-out) infinite;
+}
+
+/* Claude Code is told in a terminal, so its line is shown whole in a quiet selectable pill. */
+.sx-connect-code {
+  display: block;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--sx-tint-1);
+  color: var(--sx-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 /*
- * How to connect an AI: a list of the three AIs, then one AI's own steps. Each step is a short title,
+ * How to connect an AI: a list of the AIs, then one AI's own steps. Each step is a short title,
  * one quiet line under it, and at most one button.
  */
 .sx-connect {
@@ -115,6 +153,16 @@
   display: flex;
   flex-direction: column;
   gap: var(--sx-space-4);
+}
+
+.sx-connect-stage {
+  display: grid;
+  overflow-x: clip;
+}
+
+.sx-connect-layer {
+  grid-area: 1 / 1;
+  min-width: 0;
 }
 
 .sx-connect-ais {
@@ -140,6 +188,7 @@
   color: var(--sx-ink);
   font: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -197,7 +246,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: var(--sx-space-2);
+  margin-bottom: calc(-1 * var(--sx-space-1));
 }
 
 .sx-connect-back {
@@ -323,6 +372,10 @@
   padding: 0 0 14px 42px;
 }
 
+.sx-connect-manual {
+  margin-top: 8px;
+}
+
 .sx-connect-rules {
   margin: var(--sx-space-2) 0 0;
   padding: 12px 14px;
@@ -336,6 +389,19 @@
 @media (max-width: 639px) {
   .sx-connect-ai {
     min-height: 68px;
+  }
+
+  .sx-connect-step:has(.sx-connect-code) {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  .sx-connect-step:has(.sx-connect-code) .sx-connect-action {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .sx-connect-code {
+    font-size: 12px;
   }
 
   .sx-connect-action,
@@ -363,8 +429,6 @@
   padding: 0 22px;
   font-size: 1.05rem;
 }
-
-/* Paste is the one thing to press on Waiting, so it is filled. */
 
 .sx-create-held {
   width: 100%;
@@ -496,41 +560,6 @@
   }
 }
 
-.sx-create-trail {
-  margin-left: 8px;
-  font-size: var(--sx-text-title);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.sx-create-trail.sx-mark-rainbow {
-  display: inline-block;
-  animation: sx-rainbow-flow 7s steps(70) infinite;
-}
-
-/* On a phone the two words are one name at one size, and the menu keeps to the far end as it does everywhere. */
-.sx-phone-top-title:has(.sx-create-trail) {
-  flex: 1;
-  font-size: var(--sx-text-title);
-  letter-spacing: -0.02em;
-}
-
-.sx-phone-top-title .sx-create-trail {
-  margin-left: 0;
-}
-
-.sx-sub-site-nav {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-@keyframes sx-create-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: none; }
-}
-
 @keyframes sx-create-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.35; }
@@ -548,22 +577,13 @@
   .sx-create-title.is-long {
     font-size: 1.375rem;
   }
-
-  .sx-create-sema {
-    top: var(--sx-space-6);
-  }
-
-  /* On a phone the answer comes back by switching apps, so Paste sits right under the title. */
-  [data-testid='create-waiting'] > .sx-create-say,
-  [data-testid='create-waiting'] > .sx-create-held,
-  [data-testid='create-waiting'] > [data-testid='create-copy-fix'] { order: 2; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sx-create-key,
   .sx-create-course-dot,
-  .sx-connect-ai-go,
-  .sx-create-trail.sx-mark-rainbow {
+  .sx-connect-pulse,
+  .sx-connect-ai-go {
     animation: none;
     transition: none;
   }
@@ -573,11 +593,10 @@
   }
 }
 
-/* The ⋮ in a Create pop-up's head, beside its X and the same button. */
+/* The ⋮ beside a title. */
 .sx-create-more {
   position: relative;
   display: inline-flex;
-  margin: -2px calc(4px - var(--sx-space-3)) -2px 0;
 }
 
 /* It grows out of the button's corner. */

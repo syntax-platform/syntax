@@ -1,4 +1,4 @@
-// The ⋮ in the head of every Create pop-up, beside its X: one item, Copy MCP URL, for people who add Syntax to
+// The ⋮ beside the title wherever an AI is connected: one item, Copy MCP URL, for people who add Syntax to
 // an AI by hand (owner, 2026-12-21). The copy confirms in place, then the menu closes by itself.
 import { useEffect, useId, useRef, useState } from 'react'
 import { Check, Copy, MoreVertical } from 'lucide-react'
@@ -60,7 +60,14 @@ export function CreateMoreButton() {
         open={open}
         onClose={restoreFocus => {
           setOpen(false)
-          if (restoreFocus) requestAnimationFrame(() => button.current?.focus())
+          if (restoreFocus) {
+            requestAnimationFrame(() => {
+              const at = document.activeElement
+              if (!at || at === document.body || at === button.current || at.closest?.('[role="menu"]')) {
+                button.current?.focus()
+              }
+            })
+          }
         }}
         id={menuId}
         ariaLabel="More"

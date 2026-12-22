@@ -11,6 +11,7 @@ import {
   type RefObject,
 } from 'react'
 import { Check } from 'lucide-react'
+import { useEscape } from '../../core/escape'
 import { Part } from '../../slots/Part'
 import { useOverlayPresence } from '../overlayPresence'
 import { Sheet } from '../sheet'
@@ -128,6 +129,13 @@ function DeskMenu({
     target?.focus()
   }, [open, initialFocus])
 
+  useEscape(open, () => {
+    const at = document.activeElement
+    const shouldRestore = !at || at === document.body || Boolean(panelRef.current?.contains(at))
+    onCloseRef.current(shouldRestore)
+    if (shouldRestore) anchorRef?.current?.focus()
+  })
+
   useEffect(() => {
     if (!open) return
 
@@ -140,12 +148,7 @@ function DeskMenu({
     }
 
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        event.stopPropagation()
-        onCloseRef.current(true)
-        anchorRef?.current?.focus()
-      } else if (event.key === 'Tab') {
+      if (event.key === 'Tab') {
         // Tab stays in the open menu, from row to row and round again. Escape leaves it.
         const items = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR) ?? [])
         if (items.length === 0) return
@@ -185,7 +188,7 @@ function DeskMenu({
           presence.setNode(node)
         }}
         id={id}
-        role="menu"
+        role={open ? 'menu' : undefined}
         aria-label={ariaLabel}
         tabIndex={-1}
         className={classes}
