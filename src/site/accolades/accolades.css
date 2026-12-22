@@ -2,26 +2,23 @@
 
 /* The dialog is as tall as what it holds. Two rows of pockets and an open pocket need the same
    room (--acc-room), so opening one never resizes it and no empty band is left under the pockets. */
-.sx-sheet-dialog[data-testid='accolades-sheet'] {
+.sx-sheet[data-sheet-mode='desk'][data-testid='accolades-sheet'] {
   --acc-room: 664px;
-  width: min(1000px, calc(100vw - 48px));
-  max-height: calc(100dvh - 48px);
-  padding: var(--sx-space-6) var(--sx-space-8);
+  max-height: calc(100% - 48px);
 }
 
-.sx-sheet-dialog[data-testid='accolades-sheet'] .sx-sheet-body {
+.sx-sheet[data-sheet-mode='desk'][data-testid='accolades-sheet'] .sx-sheet-body {
   min-height: var(--acc-room);
 }
 
 /* On a phone the sheet is the whole screen, short of the status bar. */
-.sx-sheet-content[data-testid='accolades-sheet'] {
-  height: calc(100dvh - env(safe-area-inset-top, 0px) - 12px);
+.sx-sheet[data-sheet-mode='phone'][data-testid='accolades-sheet'] {
+  height: calc(100% - env(safe-area-inset-top, 0px) - 12px);
   max-height: none;
 }
 
-.sx-sheet-content[data-testid='accolades-sheet'] .sx-sheet-inner {
-  flex: 1;
-  min-height: 0;
+.sx-sheet[data-sheet-mode='phone'][data-testid='accolades-sheet'] .sx-sheet-scroll {
+  display: flex;
   padding-inline: var(--sx-gutter);
 }
 
@@ -453,7 +450,7 @@
     --card: 280px;
   }
 
-  .sx-sheet-dialog[data-testid='accolades-sheet'] {
+  .sx-sheet[data-sheet-mode='desk'][data-testid='accolades-sheet'] {
     --acc-room: 592px;
   }
 

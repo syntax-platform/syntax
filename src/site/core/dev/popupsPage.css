@@ -3,3 +3,4 @@
 .sx-popups p, .sx-sheet-body .sx-popups-row { margin: 0; }
 .sx-popups-keys { display: flex; flex-wrap: wrap; gap: 8px; }
 .sx-popups-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.sx-popups-menu { position: relative; justify-self: start; }

@@ -1,0 +1,143 @@
+// The one place on the page where pop-ups stand, and what holds for all of them: the page behind is covered and out of
+// reach, Escape, Back and a press outside close the front one, and focus follows.
+import { quietFocus } from '../quietFocus'
+import { bringToFront, readPile, watchPile, type Pile } from './pile'
+import { listenForDrags } from './pileDrag'
+import { mount } from './pileMotion'
+
+let host: HTMLElement | null = null
+/** What had the focus in each window when another came in front of it. */
+const focused = new Map<string, HTMLElement>()
+/** What had the focus on the page before the first one opened. */
+let outside: Element | null = null
+const NOT_COVERED = '[data-syntax-dev-layer], [data-over-popups]'
+
+const sheetOf = (id: string) => host?.querySelector<HTMLElement>(`[data-sheet-id="${CSS.escape(id)}"]`) ?? null
+
+export function pileHost(): HTMLElement {
+  if (host?.isConnected) return host
+  host = document.createElement('div')
+  host.className = 'sx-pile'
+  host.dataset.sxPortal = 'true'
+  host.innerHTML = '<div class="sx-pile-ground" data-testid="pile-ground"></div><div class="sx-pile-hush"></div>'
+  document.body.append(host)
+  mount(host)
+  listenForDrags(host)
+
+  // A menu open in the front window takes the press or the key first, and the window stays.
+  let menuWasOpen = false
+  host.addEventListener('pointerdown', () => { menuWasOpen = Boolean(host!.querySelector('[role="menu"][data-state="open"]')) }, true)
+  host.addEventListener('click', event => {
+    const pressed = event.target as Element
+    if (pressed.matches('.sx-pile-ground, .sx-pile-hush')) {
+      if (!menuWasOpen) readPile().at(-1)?.close()
+      return
+    }
+    // The button that opened a window which is still open behind: it comes to the front, and there is no second one.
+    const opener = pressed.closest('button, a')
+    const card = opener && readPile().slice(0, -1).find(item => item.opener === opener)
+    if (card) bringToFront(card.id)
+  })
+  return host
+}
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]'
+
+/** The front window first, then the edges of those behind it, and round again. */
+function onTab(event: KeyboardEvent) {
+  const pile = readPile()
+  const front = sheetOf(pile.at(-1)!.id)
+  if (!host || !front) return
+  const inside = [...front.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(el => !el.closest('[inert]') && el.checkVisibility?.() !== false)
+  const edges = pile.at(-1)!.question ? [] : pile.slice(0, -1).reverse().flatMap(card => sheetOf(card.id)?.querySelector<HTMLElement>('.sx-sheet-edge:not(:disabled)') ?? [])
+  const stops = [...inside, ...edges]
+  const at = stops.indexOf(document.activeElement as HTMLElement)
+  const next = event.shiftKey ? at - 1 : at + 1
+  // Between two stops of the same window the browser knows best.
+  if (at >= 0 && next >= 0 && next < inside.length) return
+  event.preventDefault()
+  const stop = stops[(next + stops.length) % stops.length] ?? front
+  stop.focus()
+}
+
+function onKeyDown(event: KeyboardEvent) {
+  if (event.defaultPrevented || !readPile().length) return
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    readPile().at(-1)!.close()
+  } else if (event.key === 'Tab') onTab(event)
+}
+
+/** What opened it. A row of a menu is gone by the time it closes, so there it is the menu's own button. */
+export function openerNow(): Element | null {
+  const at = document.activeElement
+  const menu = at?.closest('[role="menu"][id]')
+  return (menu && document.querySelector(`[aria-controls="${CSS.escape(menu.id)}"]`)) ?? at
+}
+
+let covered: HTMLElement[] = []
+function cover(on: boolean) {
+  if (on === covered.length > 0) return
+  const root = document.documentElement
+  if (on) {
+    covered = [...document.body.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el !== host && !el.inert && !el.matches(NOT_COVERED))
+    // A scroll bar that takes room keeps it, so the page does not jump sideways.
+    root.style.setProperty('--sx-scroll-bar', `${window.innerWidth - root.clientWidth}px`)
+  }
+  for (const el of covered) el.inert = on
+  if (!on) covered = []
+  root.toggleAttribute('data-covered', on)
+}
+
+/** Each open window is a step in the browser's history, so Back closes the front one. The entry keeps all it held before. */
+let going = false
+function countSteps() {
+  if (going) return
+  const have = (window.history.state as { popups?: number } | null)?.popups ?? 0
+  const want = readPile().length
+  if (have > want) {
+    going = true
+    window.history.go(want - have)
+  } else for (let step = have + 1; step <= want; step++) window.history.pushState({ ...window.history.state, popups: step }, '')
+}
+function onBack() {
+  const have = (window.history.state as { popups?: number } | null)?.popups ?? 0
+  if (going) going = false
+  else if (have < readPile().length) readPile().at(-1)!.close()
+  window.setTimeout(countSteps)
+}
+
+/** Focus follows the front window: into a new one, back to where it was in one that returns, and to the page at the end. */
+function followFocus(was: Pile, now: Pile) {
+  const front = now.at(-1)
+  if (front?.id === was.at(-1)?.id) return
+  if (!front) {
+    const back = outside instanceof HTMLElement && outside.isConnected && outside !== document.body ? outside : document.querySelector<HTMLElement>('main, h1')
+    outside = null
+    focused.clear()
+    if (back && !back.matches(FOCUSABLE)) back.tabIndex = -1
+    return quietFocus(back)
+  }
+  if (!was.some(card => card.id === front.id)) return
+  const kept = focused.get(front.id)
+  quietFocus(kept?.isConnected && !kept.closest('[inert]') ? kept : sheetOf(front.id))
+}
+
+let before: Pile = []
+watchPile(() => {
+  const was = before
+  const now = (before = readPile())
+  const active = document.activeElement
+  if (!was.length) {
+    // One pop-up made way for another in the same moment: the page's own place is still the older one.
+    if (!host?.contains(active)) outside = openerNow()
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('popstate', onBack)
+  }
+  for (const card of was) if (sheetOf(card.id)?.contains(active) && active instanceof HTMLElement) focused.set(card.id, active)
+  cover(now.length > 0)
+  // After React has made the front window the one within reach.
+  window.setTimeout(() => { if (before === now) followFocus(was, now) })
+  window.setTimeout(countSteps)
+  if (!now.length) window.removeEventListener('keydown', onKeyDown)
+})

@@ -1,110 +1,19 @@
-/* ==========================================================================
-   Shared Accessible Dialog (src/site/ui/dialog/)
-   Focus trap, inert background, Escape close, restore focus, iOS scroll lock.
-   ========================================================================== */
-
-.sx-dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--sx-z-dialog);
-  /* Frosted acrylic: a lighter scrim, with the page behind blurred. The page is scroll locked while it is open, so
-     nothing scrolls under the blur (owner, 2026-12-21). */
-  background-color: color-mix(in srgb, var(--sx-backdrop) 70%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--sx-gutter);
-  touch-action: none;
-  /* A sheet under it switches presses off for the whole page. */
-  pointer-events: auto;
-  overscroll-behavior: none;
-  -webkit-tap-highlight-color: transparent;
-  animation: sx-backdrop-in var(--sx-dur-fast) var(--sx-ease-out) both;
-}
-
-.sx-dialog-backdrop[data-state='closed'] {
-  pointer-events: none;
-  animation: sx-backdrop-out var(--sx-dur-exit) var(--sx-ease-in) both;
-}
-
-.sx-dialog {
-  position: relative;
-  z-index: calc(var(--sx-z-dialog) + 10);
-  width: 100%;
-  max-width: 440px;
-  max-height: calc(100dvh - var(--sx-gutter) * 2);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-bg);
-  color: var(--sx-ink);
-  box-shadow: var(--sx-shadow-overlay);
-  padding: var(--sx-space-6);
-  outline: none;
-  --sx-overlay-y: 6px;
-  --sx-overlay-scale: 0.985;
-  animation: sx-overlay-in var(--sx-dur-fast) var(--sx-ease-out) both;
-}
-
-.sx-dialog[data-state='closed'] {
-  pointer-events: none;
-  animation: sx-overlay-out var(--sx-dur-exit) var(--sx-ease-in) both;
-}
-
-.sx-dialog-inner {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-4);
-}
-
-.sx-dialog-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sx-space-3);
-}
-
-.sx-dialog-title {
-  margin: 0;
-  font-size: var(--sx-text-title);
-  font-weight: 400;
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink);
-}
-
-.sx-dialog-close {
-  margin: -2px -2px -2px 0;
-}
-
 .sx-dialog-body {
-  margin: 0;
+  color: var(--sx-ink-muted);
   font-size: var(--sx-text-body);
   line-height: var(--sx-leading-body);
-  color: var(--sx-ink-muted);
 }
 
 .sx-dialog-actions {
   display: flex;
-  align-items: center;
   justify-content: flex-end;
   gap: var(--sx-space-2);
-  margin-top: var(--sx-space-1);
 }
 
-/* On a phone the dialog is the shared sheet; its two answers share the width, under the thumb. */
+/* On a phone the two answers share the width, under the thumb. */
 @media (max-width: 639px) {
   .sx-dialog-actions > * {
     flex: 1;
     min-height: 48px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-dialog-backdrop,
-  .sx-dialog {
-    animation: none !important;
   }
 }

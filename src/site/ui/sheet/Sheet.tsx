@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import * as Dialog from '@radix-ui/react-dialog'
-import { LayoutGroup, m } from 'framer-motion'
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
-import { Drawer } from 'vaul'
 import { Part } from '../../slots/Part'
-import { usePhone, usePrefersReducedMotion } from '../useMedia'
+import { usePhone } from '../useMedia'
+import { bringToFront, closeCard, forgetCard, holds, openCard, usePile } from './pile'
+import { openerNow, pileHost } from './pileHost'
+import { attach } from './pileMotion'
 import './sheet.css'
 
 export interface SheetProps {
@@ -13,269 +14,125 @@ export interface SheetProps {
   title: string
   description?: string
   testId?: string
-  backdropTestId?: string
   /**
-   * On a desk: 'reading' for a sheet of words, 'wide' for a whole screen's worth, 'gallery' for wide collections like
-   * Accolades, and 'side' for one that slides out from the top right.
+   * On a desk, while it is open alone: 'reading' for a sheet of words, 'wide' for a whole screen's worth, 'gallery' for wide
+   * collections like Accolades, and 'side' for one that slides out from the top right. In a pile all are one size.
    */
   width?: 'normal' | 'reading' | 'wide' | 'gallery' | 'side'
   /** For a sheet whose choices show on the page behind it: it stands aside and the page stays bright. */
   aside?: boolean
+  /** A question to answer before anything else: small, straight, over the pile (ConfirmDialog). */
+  question?: boolean
+  /** The id of the words that say more than its title does. */
+  describedById?: string
   /** What has focus as it opens. Otherwise the sheet itself, so no button looks chosen. */
   initialFocusRef?: RefObject<HTMLElement | null>
   /** Its keys, the main one last. They stay in view at the foot while what is over them scrolls. */
   footer?: ReactNode
-  /**
-   * For a sheet whose inside changes size while it is open (a list that becomes steps): it eases to its new size
-   * instead of jumping. Only transforms move, so what is inside is never stretched. Its inside marks the moment with a
-   * `layout` motion element of its own (ConnectPanel does).
-   */
-  resizes?: boolean
   /** Buttons in the head, just before its X, drawn as the same round button. */
   headActions?: ReactNode
   children: ReactNode
 }
 
-/** How a resizing sheet eases to its new size: the pop-ups' own pace. */
-const RESIZE = { duration: 0.28, ease: [0.22, 1, 0.36, 1] as const }
-const RESIZE_CSS = 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)'
-
-/** Open sheets, oldest first. */
-const openSheets: object[] = []
-
-export function Sheet({
-  open,
-  onClose,
-  title,
-  description,
-  testId,
-  backdropTestId,
-  width = 'normal',
-  aside = false,
-  initialFocusRef,
-  footer,
-  resizes = false,
-  headActions,
-  children,
-}: SheetProps) {
-  const isPhone = usePhone()
-  // Held as state: the phone sheet is drawn a moment after the sheet opens, and the slide starts watching it then.
-  const [phoneSheet, setPhoneSheet] = useState<HTMLDivElement | null>(null)
-  useSlideToNewSize(isPhone && resizes && open ? phoneSheet : null)
-  const prevFocusRef = useRef<HTMLElement | null>(null)
-  const wasOpenRef = useRef(false)
-
-  useEffect(() => {
-    if (open && !wasOpenRef.current) {
-      prevFocusRef.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null
-    } else if (!open && wasOpenRef.current) {
-      const target = prevFocusRef.current
-      prevFocusRef.current = null
-      if (target && target.isConnected) {
-        requestAnimationFrame(() => {
-          if (target.isConnected && document.activeElement !== target) {
-            target.focus()
-          }
-        })
-      }
-    }
-    wasOpenRef.current = open
-  }, [open])
-
-  // Also listen on window for Escape so both document- and window-level Escape closes the sheet.
-  // Only the sheet opened last closes, so Escape in a sheet opened from another sheet leaves the
-  // first one open.
-  const closeRef = useRef(onClose)
-  closeRef.current = onClose
-  useEffect(() => {
-    if (!open) return
-    const token = {}
-    openSheets.push(token)
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && openSheets[openSheets.length - 1] === token) {
-        event.preventDefault()
-        closeRef.current()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      openSheets.splice(openSheets.indexOf(token), 1)
-    }
-  }, [open])
-
-  const focusFirst = (event: Event) => {
-    if (!initialFocusRef?.current) return
-    event.preventDefault()
-    // Still off screen as it slides in: without this the browser scrolls it into view and there is no slide.
-    initialFocusRef.current.focus({ preventScroll: true })
-  }
-
-  // The phone sheet does not move focus in by itself, so Tab could walk out of it onto the page behind. Focus goes to
-  // the chosen control, or to the sheet itself, and the sheet's focus trap then keeps Tab inside.
-  const focusIn = (event: Event) => {
-    event.preventDefault()
-    const target = initialFocusRef?.current ?? (event.currentTarget as HTMLElement | null)
-    target?.focus({ preventScroll: true })
-  }
-
-  if (isPhone) {
-    return (
-      <Drawer.Root
-        open={open}
-        onOpenChange={next => {
-          if (!next) onClose()
-        }}
-        direction="bottom"
-        dismissible={true}
-        closeThreshold={0.25}
-        modal={true}
-        repositionInputs={true}
-        shouldScaleBackground={false}
-      >
-        <Drawer.Portal>
-          <Drawer.Overlay className="sx-sheet-overlay" data-aside={aside || undefined} data-testid={backdropTestId} />
-          <Drawer.Content
-            ref={setPhoneSheet}
-            className="sx-sheet-content"
-            data-aside={aside || undefined}
-            data-testid={testId}
-            data-sheet-mode="phone"
-            onOpenAutoFocus={focusIn}
-            data-sx-portal="true"
-          >
-            <div className="sx-sheet-handle-row">
-              <Drawer.Handle className="sx-sheet-handle" data-testid="sheet-handle" />
-            </div>
-            <Part
-              id="ui.sheet@1"
-              model={{ open, title, isPhone: true }}
-              className="sx-part-token-scope sx-sheet-inner"
-            >
-              <div className="sx-sheet-head">
-                <Drawer.Title className="sx-sheet-title">{title}</Drawer.Title>
-                {headActions}
-                <button
-                  type="button"
-                  className="sx-icon-btn sx-sheet-close"
-                  aria-label="Close"
-                  onClick={onClose}
-                >
-                  <X size={16} strokeWidth={2} aria-hidden="true" />
-                </button>
-              </div>
-              <Drawer.Description className="sx-sheet-sr-only">
-                {description ?? title}
-              </Drawer.Description>
-              <div className="sx-sheet-body">{children}</div>
-              {footer && <div className="sx-sheet-foot">{footer}</div>}
-            </Part>
-          </Drawer.Content>
-        </Drawer.Portal>
-      </Drawer.Root>
-    )
-  }
-
-  return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={next => {
-        if (!next) onClose()
-      }}
-      modal={true}
-    >
-      <Dialog.Portal>
-        <Dialog.Overlay className="sx-sheet-overlay" data-aside={aside || undefined} data-testid={backdropTestId} />
-        {/* The wrap is what Radix waits for on closing, so it has an exit of its own (sheet.css). */}
-        <div className="sx-sheet-dialog-wrap" data-state={open ? 'open' : 'closed'} data-aside={aside || undefined} data-side={width === 'side' || undefined}>
-          {/* One layout group, so a change deep inside a resizing window measures the window too. */}
-          <LayoutGroup>
-            <Dialog.Content
-              asChild
-              data-width={width}
-              data-testid={testId}
-              data-sheet-mode="desk"
-              onOpenAutoFocus={focusFirst}
-              data-sx-portal="true"
-            >
-              {/* Resizing, the window is a layout box and its lining one too, so the lining's words keep their size. */}
-              <m.div className="sx-sheet-dialog" data-resizes={resizes || undefined} layout={resizes} transition={resizes ? { layout: RESIZE } : undefined}>
-                <Lining resizes={resizes}>
-                  <Part
-                    id="ui.sheet@1"
-                    model={{ open, title, isPhone: false }}
-                    className="sx-part-token-scope sx-sheet-body"
-                  >
-                    <div className="sx-sheet-head">
-                      <Dialog.Title className="sx-sheet-title">{title}</Dialog.Title>
-                      {headActions}
-                      <button
-                        type="button"
-                        className="sx-icon-btn sx-sheet-close"
-                        aria-label="Close"
-                        onClick={onClose}
-                      >
-                        <X size={16} strokeWidth={2} aria-hidden="true" />
-                      </button>
-                    </div>
-                    <Dialog.Description className="sx-sheet-sr-only">
-                      {description ?? title}
-                    </Dialog.Description>
-                    <div className="sx-sheet-body">{children}</div>
-                    {footer && <div className="sx-sheet-foot">{footer}</div>}
-                  </Part>
-                </Lining>
-              </m.div>
-            </Dialog.Content>
-          </LayoutGroup>
-        </div>
-      </Dialog.Portal>
-    </Dialog.Root>
-  )
-}
-
-/** Inside a resizing window: it only moves and is never scaled, so the words keep their true size while the window eases. */
-function Lining({ resizes, children }: { resizes: boolean; children: ReactNode }) {
-  if (!resizes) return <>{children}</>
-  return (
-    <m.div className="sx-sheet-lining" layout="position" transition={{ layout: RESIZE }}>
-      {children}
-    </m.div>
-  )
-}
+/** The window this one is written inside of. */
+const Inside = createContext<string | null>(null)
 
 /**
- * A phone sheet that changes size slides to its new top edge instead of jumping. It stands on the bottom of the screen
- * and draws its own colour below itself, so it is only moved, never stretched: the moment it changes size it is put
- * back where its top was, then slides there. Not while a finger drags it, and not with reduced motion.
+ * The one pop-up of Syntax. Opened from another it joins the pile: leaning windows on a computer, stacked swipe-down sheets
+ * on a phone. A place that opens one never has to know.
  */
-function useSlideToNewSize(sheet: HTMLDivElement | null) {
-  const still = usePrefersReducedMotion()
+export function Sheet(props: SheetProps) {
+  const id = useId()
+  const held = holds(usePile(), id)
+  const [here, setHere] = useState(props.open)
+  if (props.open && !here) setHere(true)
+  return here ? <Window {...props} id={id} held={held} gone={() => setHere(false)} /> : null
+}
+
+function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: boolean; gone: () => void }) {
+  const { open, onClose, width = 'normal', aside, question = false, testId, describedById, initialFocusRef } = props
+  // What it last showed stays on it while it leaves.
+  const last = useRef(props)
+  if (open || held) last.current = props
+  const { title, description, footer, headActions, children } = last.current
+
+  const parent = useContext(Inside)
+  const phone = usePhone()
+  const pile = usePile()
+  const behind = pile.some(card => card.id === id) && pile.at(-1)!.id !== id
+  // On a phone and under a question only the front one can be pressed.
+  const swaps = behind && !phone && !pile.at(-1)!.question
+  const el = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+  const [left, setLeft] = useState(false)
+  const opener = useRef<Element | null>(null)
+
+  const now = useRef({ onClose, gone })
+  now.current = { onClose, gone }
+  useLayoutEffect(() => attach(id, el.current!, () => setLeft(true)), [id])
+  useLayoutEffect(() => () => forgetCard(id), [id])
+  useLayoutEffect(() => {
+    if (!open) return
+    setLeft(false)
+    const from = openerNow()
+    if (!el.current!.contains(from)) opener.current = from
+    openCard({ id, title, question, parent, opener: opener.current, close: () => now.current.onClose() })
+    ;(initialFocusRef?.current ?? el.current!.querySelector<HTMLElement>('[data-autofocus]') ?? el.current!).focus({ preventScroll: true })
+    return () => closeCard(id)
+    // Only opening and closing move it in the pile.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, id])
   useEffect(() => {
-    if (still || !sheet || typeof ResizeObserver === 'undefined') return
-    let height = -1
-    let settle = 0
-    const watch = new ResizeObserver(([entry]) => {
-      const next = entry?.borderBoxSize?.[0]?.blockSize ?? sheet.offsetHeight
-      const grew = height < 0 ? 0 : next - height
-      height = next
-      if (Math.abs(grew) < 1 || sheet.classList.contains('vaul-dragging')) return
-      sheet.style.transition = 'none'
-      sheet.style.transform = `translate3d(0, ${grew}px, 0)`
-      // The browser takes the starting place before the slide is asked for.
-      void getComputedStyle(sheet).transform
-      sheet.style.transition = RESIZE_CSS
-      sheet.style.transform = 'translate3d(0, 0, 0)'
-      window.clearTimeout(settle)
-      settle = window.setTimeout(() => {
-        sheet.style.transition = ''
-      }, 320)
-    })
-    watch.observe(sheet)
-    return () => {
-      watch.disconnect()
-      window.clearTimeout(settle)
-    }
-  }, [still, sheet])
+    if (left && !open && !held) now.current.gone()
+  }, [left, open, held])
+
+  return createPortal(
+    <div
+      ref={el}
+      className="sx-sheet"
+      role={behind ? undefined : 'dialog'}
+      aria-modal={!behind || undefined}
+      aria-labelledby={behind ? undefined : titleId}
+      aria-describedby={behind ? undefined : describedById ?? (description ? `${titleId}-more` : undefined)}
+      tabIndex={-1}
+      hidden={left && !open}
+      data-sheet-id={id}
+      data-width={question ? undefined : width}
+      data-question={question || undefined}
+      data-side={width === 'side' || undefined}
+      data-aside={aside || undefined}
+      data-behind={behind || undefined}
+      data-sheet-mode={phone ? 'phone' : 'desk'}
+      data-testid={testId}
+    >
+      <div className="sx-sheet-box">
+        <div className="sx-sheet-inside" inert={behind}>
+          <div className="sx-sheet-handle" data-testid="sheet-handle" />
+          <Part id={question ? 'ui.dialog@1' : 'ui.sheet@1'} model={{ open, title, isPhone: phone }} className="sx-part-token-scope sx-sheet-part">
+            <div className="sx-sheet-head">
+              <h2 id={titleId} className="sx-sheet-title">{title}</h2>
+              {headActions}
+              <button type="button" className="sx-icon-btn sx-sheet-close" aria-label="Close" onClick={onClose}>
+                <X size={16} strokeWidth={2} aria-hidden="true" />
+              </button>
+            </div>
+            {description && <p id={`${titleId}-more`} className="sx-sr-only">{description}</p>}
+            <div className="sx-sheet-scroll">
+              <div className="sx-sheet-body">
+                <Inside value={id}>{children}</Inside>
+              </div>
+            </div>
+            {footer && <div className="sx-sheet-foot">{footer}</div>}
+          </Part>
+        </div>
+        {open && (
+          <button
+            type="button" className="sx-sheet-edge" disabled={!swaps} aria-hidden={!swaps || undefined}
+            aria-label={`Bring ${title} to the Front`} onClick={() => bringToFront(id)}
+          />
+        )}
+      </div>
+    </div>,
+    pileHost(),
+  )
 }

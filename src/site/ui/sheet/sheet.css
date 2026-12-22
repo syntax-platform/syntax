@@ -1,165 +1,192 @@
-/* ==========================================================================
-   Shared Sheet (src/site/ui/sheet/)
-   On phones (< 640px): bottom sheet powered by vaul with native iOS feel
-   (22px top radius, 36x5px grabber handle, velocity snap, rubber-band drag).
-   On desk (>= 640px): calm centred dialog with focus trap and Escape close.
-   ========================================================================== */
+/* Every pop-up of Syntax (Sheet.tsx). pileMotion.ts moves the windows; only transform and opacity ever change. */
 
-.sx-sheet-overlay {
+.sx-pile {
   position: fixed;
   inset: 0;
   z-index: var(--sx-z-sheet);
-  background-color: var(--sx-backdrop);
+  overflow: clip;
+  pointer-events: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-.sx-sheet-overlay:not([data-vaul-overlay])[data-state='open'] {
-  animation: sx-backdrop-in var(--sx-dur-fast) var(--sx-ease-out) both;
+/* The page behind is held still, so the browser blurs it once. */
+html[data-covered] {
+  overflow: hidden;
 }
 
-.sx-sheet-overlay:not([data-vaul-overlay])[data-state='closed'] {
-  pointer-events: none;
-  animation: sx-backdrop-out var(--sx-dur-exit) var(--sx-ease-in) both;
+html[data-covered] body {
+  padding-right: var(--sx-scroll-bar, 0px);
 }
 
-/* Phone bottom sheet (vaul) */
-.sx-sheet-content {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: calc(var(--sx-z-sheet) + 10);
-  display: flex;
-  flex-direction: column;
-  max-height: 92dvh;
-  border-radius: var(--sx-radius-lg) var(--sx-radius-lg) 0 0;
-  border-top: 1px solid var(--sx-border);
-  background-color: var(--sx-bg);
-  color: var(--sx-ink);
-  box-shadow: 0 -8px 32px rgba(17, 19, 24, 0.14);
-  outline: none;
-}
-
-:root[data-theme='dark'] .sx-sheet-content {
-  box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.48);
-}
-
-.sx-sheet-content[data-vaul-drawer] {
-  transition: transform var(--sx-dur-sheet) var(--sx-ease-sheet);
-  animation-duration: var(--sx-dur-sheet);
-  animation-timing-function: var(--sx-ease-sheet);
-}
-
-.sx-sheet-overlay[data-vaul-overlay] {
-  animation-duration: var(--sx-dur-slow);
-  animation-timing-function: var(--sx-ease-sheet);
-}
-
-.sx-sheet-handle-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 0 4px;
-  flex-shrink: 0;
-}
-
-.sx-sheet-handle[data-vaul-handle] {
-  width: 36px;
-  height: 5px;
-  border-radius: var(--sx-radius-pill);
-  background-color: var(--sx-border-strong);
-  opacity: 0.85;
-}
-
-.sx-sheet-inner {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-4);
-  padding: var(--sx-space-3) var(--sx-space-6) calc(var(--sx-space-6) + env(safe-area-inset-bottom, 0px));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-/* Desk centred dialog */
-.sx-sheet-dialog-wrap {
-  position: fixed;
+/* One acrylic ground under the whole pile. It is ready at full strength and only fades. */
+.sx-pile-ground,
+.sx-pile-hush {
+  position: absolute;
   inset: 0;
-  z-index: calc(var(--sx-z-sheet) + 10);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--sx-gutter);
-  pointer-events: none;
+  opacity: 0;
+  touch-action: none;
+  transition: opacity 260ms var(--sx-ease-out);
 }
 
-/* The window fades itself out; this keeps it there until it has. */
-.sx-sheet-dialog-wrap[data-state='closed'] {
-  animation: sx-backdrop-out var(--sx-dur-exit) var(--sx-ease-in) both;
+/* Room for the keyboard is taken from the pile, never from its ground. */
+.sx-pile-ground {
+  bottom: -100vh;
+  visibility: hidden;
+  background-color: var(--sx-acrylic-tint);
+  -webkit-backdrop-filter: var(--sx-acrylic);
+  backdrop-filter: var(--sx-acrylic);
+  transition: opacity 260ms var(--sx-ease-out), visibility 0s 400ms;
 }
 
-/* Beside what it changes (Edit Profile): at the right of the page's column on a desk, low on a phone. */
-.sx-sheet-dialog-wrap[data-aside] {
-  justify-content: flex-end;
-  padding-inline-end: max(var(--sx-gutter), calc((100vw - var(--sx-content-max)) / 2));
-}
-
-.sx-sheet-overlay[data-aside] {
-  background-color: color-mix(in srgb, var(--sx-backdrop) 25%, transparent);
-}
-
-.sx-sheet-content[data-aside] {
-  max-height: 62dvh;
-}
-
-.sx-sheet-dialog {
+html[data-covered] .sx-pile-ground {
+  visibility: visible;
   pointer-events: auto;
-  width: 100%;
-  max-width: 440px;
-  max-height: calc(100dvh - var(--sx-gutter) * 2);
-  overflow-y: auto;
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-bg);
-  color: var(--sx-ink);
-  box-shadow: var(--sx-shadow-overlay);
-  padding: var(--sx-space-6);
+  transition: opacity 260ms var(--sx-ease-out), visibility 0s;
+}
+
+/* A very fine grain, so a wide soft colour shows no bands. */
+.sx-pile-ground::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .sx-pile-ground {
+    background-color: var(--sx-acrylic-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sx-pile-ground {
+    background-color: var(--sx-acrylic-solid);
+  }
+}
+
+/* What it changes shows on the page behind (Edit Profile), so the page stays as it is. */
+.sx-pile[data-aside] .sx-pile-ground {
+  background-color: color-mix(in srgb, var(--sx-backdrop) 25%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Under a question the pile holds still and dims. */
+.sx-pile-hush {
+  z-index: var(--sx-ask-layer);
+  background-color: var(--sx-backdrop);
+}
+
+.sx-pile[data-asks] .sx-pile-hush {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sx-sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-4);
+  width: min(440px, calc(100vw - 48px));
+  max-height: calc(100% - 48px);
+  opacity: 0;
+  color: var(--sx-ink);
   outline: none;
-  --sx-overlay-y: 6px;
-  --sx-overlay-scale: 0.985;
-  animation: sx-overlay-in var(--sx-dur-fast) var(--sx-ease-out) both;
+  pointer-events: auto;
+  /* Pointed at, a window behind comes out a little, as if about to be picked. */
+  transition: translate 200ms var(--sx-ease-out);
 }
 
-.sx-sheet-dialog[data-state='closed'] {
-  pointer-events: none;
-  animation: sx-overlay-out var(--sx-dur-exit) var(--sx-ease-in) both;
+.sx-sheet.sx-sheet:focus-visible {
+  outline: none;
 }
 
+.sx-sheet[hidden] {
+  display: none;
+}
+
+.sx-sheet[data-width='reading'] { width: min(560px, calc(100vw - 48px)); }
+.sx-sheet[data-width='wide'] { width: min(640px, calc(100vw - 48px)); }
+.sx-sheet[data-width='side'] { width: 380px; max-height: calc(100% - 20px); }
+.sx-sheet[data-width='gallery'] { width: min(1040px, calc(100vw - 48px)); max-height: min(86%, 840px); }
+
+/* In a pile all are one size, so it reads as one thing. */
+.sx-pile[data-pile][data-form='desk'] .sx-sheet:not([data-question]) {
+  width: min(640px, calc(100vw - 180px));
+  height: min(580px, calc(100% - 176px));
+}
+
+.sx-sheet-box {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--sx-border);
+  border-radius: 20px;
+  background-color: var(--sx-bg);
+  box-shadow: 0 24px 60px rgba(17, 19, 24, 0.16), 0 4px 14px rgba(17, 19, 24, 0.08), inset 0 1px 0 var(--sx-acrylic-edge);
+}
+
+:root[data-theme='dark'] .sx-sheet-box {
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5), 0 4px 14px rgba(0, 0, 0, 0.3), inset 0 1px 0 var(--sx-acrylic-edge);
+}
+
+.sx-sheet-inside {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  transform-origin: 0 0;
+}
+
+.sx-sheet-part {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Its name stands high, where a pile leaves each window's edge in sight. */
 .sx-sheet-head {
   display: flex;
+  flex: none;
   align-items: center;
-  justify-content: space-between;
   gap: var(--sx-space-3);
+  padding: 14px 16px 6px 24px;
 }
 
 .sx-sheet-title {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: var(--sx-text-title);
   font-weight: 650;
   letter-spacing: -0.015em;
   line-height: var(--sx-leading-snug);
-  color: var(--sx-ink);
 }
 
-.sx-sheet-close {
-  margin: -2px -2px -2px 0;
+/* Behind another only its name shows, so nothing cut in half looks out at the sides. */
+.sx-sheet-close,
+.sx-sheet-scroll,
+.sx-sheet-foot {
+  transition: opacity 180ms;
 }
 
-/* Head buttons sit together at the end, beside the X. */
-.sx-sheet-head > .sx-sheet-title {
-  margin-right: auto;
+.sx-sheet[data-behind] :is(.sx-sheet-close, .sx-sheet-scroll, .sx-sheet-foot) {
+  opacity: 0;
+  transition-delay: 160ms;
+}
+
+.sx-sheet-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 24px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .sx-sheet-body {
@@ -168,116 +195,128 @@
   gap: var(--sx-space-4);
 }
 
-.sx-sheet-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* The keys stand on the sheet's own colour, over whatever scrolls under them. */
 .sx-sheet-foot {
-  position: sticky;
-  z-index: 1;
-  bottom: calc(var(--sx-space-6) * -1);
   display: flex;
+  flex: none;
   justify-content: flex-end;
   gap: var(--sx-space-2);
-  margin: 0 calc(var(--sx-space-6) * -1) calc(var(--sx-space-6) * -1);
-  padding: var(--sx-space-4) var(--sx-space-6);
+  padding: var(--sx-space-4) 24px;
   border-top: 1px solid var(--sx-border);
-  background-color: var(--sx-bg);
 }
 
 .sx-sheet-foot > :first-child:not(:last-child) {
   margin-right: auto;
 }
 
-.sx-sheet-content .sx-sheet-foot {
-  bottom: calc((var(--sx-space-6) + env(safe-area-inset-bottom, 0px)) * -1);
-  margin-bottom: calc((var(--sx-space-6) + env(safe-area-inset-bottom, 0px)) * -1);
-  padding-bottom: calc(var(--sx-space-4) + env(safe-area-inset-bottom, 0px));
+/* The whole of a window behind is one button. It also dims it a little. */
+.sx-sheet-edge {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background-color: var(--sx-ink);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms;
 }
 
-.sx-sheet-content .sx-sheet-foot > * {
-  flex: 1;
+.sx-sheet[data-behind] .sx-sheet-edge {
+  opacity: 0.06;
 }
 
-.sx-sheet-dialog[data-width='reading'] {
-  max-width: 560px;
+.sx-sheet-edge:not(:disabled) {
+  cursor: pointer;
+  pointer-events: auto;
 }
 
-/* Slides out from the right edge, at its top, as tall as what is in it (width 'side'). */
-.sx-sheet-dialog-wrap[data-side] {
-  align-items: flex-start;
-  justify-content: flex-end;
-  overflow: clip;
-  padding: 10px;
-}
+@media (hover: hover) {
+  .sx-sheet:has(> .sx-sheet-box > .sx-sheet-edge:not(:disabled):hover) {
+    translate: 0 -8px;
+  }
 
-.sx-sheet-dialog-wrap[data-side][data-state='closed'] {
-  animation: sx-sheet-hold 260ms linear both;
-}
-
-.sx-sheet-dialog[data-width='side'] {
-  max-width: 380px;
-  max-height: calc(100dvh - 20px);
-  padding: 14px;
-  border-radius: 26px;
-  overscroll-behavior: contain;
-  animation: sx-sheet-side-in 380ms var(--sx-ease-out-quint) both;
-}
-
-.sx-sheet-dialog[data-width='side'][data-state='closed'] {
-  animation: sx-sheet-side-out 260ms var(--sx-ease-exit) both;
-}
-
-@keyframes sx-sheet-side-in {
-  from { transform: translateX(calc(100% + 20px)); }
-}
-
-@keyframes sx-sheet-side-out {
-  to { transform: translateX(calc(100% + 20px)); }
-}
-
-@keyframes sx-sheet-hold {
-  to { opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-sheet-content[data-vaul-drawer],
-  .sx-sheet-overlay,
-  .sx-sheet-dialog-wrap,
-  .sx-sheet-dialog {
-    transition: none !important;
-    animation: none !important;
+  .sx-sheet .sx-sheet-edge:not(:disabled):hover {
+    opacity: 0.02;
   }
 }
 
-.sx-sheet-dialog[data-width='wide'] {
-  max-width: 640px;
+.sx-sheet .sx-sheet-edge.sx-sheet-edge:focus-visible {
+  background-color: transparent;
+  opacity: 1;
+  outline: 3px solid var(--sx-accent);
+  outline-offset: -4px;
 }
 
-.sx-sheet-dialog[data-width='gallery'] {
-  max-width: min(1040px, calc(100vw - 48px));
-  max-height: min(86dvh, 840px);
-  padding: 24px 28px;
+.sx-sheet-handle {
+  display: none;
 }
 
-/* A resizing window's lining (Sheet `resizes`): fills the window, so nothing in it moves at rest. */
-.sx-sheet-lining {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-4);
-  width: 100%;
+@media (max-width: 639px) {
+  .sx-sheet[data-sheet-id] {
+    width: 100%;
+    max-height: 92%;
+    transform-origin: 50% 0;
+    transition: none;
+  }
+
+  .sx-sheet[data-sheet-id][data-aside] {
+    max-height: 62%;
+  }
+
+  /* Its own colour goes on below it, for a pull past its place and while it grows. */
+  .sx-sheet::after {
+    content: '';
+    position: absolute;
+    inset: calc(100% - 1px) 0 auto;
+    height: 60vh;
+    background-color: var(--sx-bg);
+  }
+
+  .sx-sheet-box,
+  :root[data-theme='dark'] .sx-sheet-box {
+    border-width: 1px 0 0;
+    border-radius: var(--sx-radius-lg) var(--sx-radius-lg) 0 0;
+    box-shadow: 0 -8px 32px rgba(17, 19, 24, 0.14), inset 0 1px 0 var(--sx-acrylic-edge);
+  }
+
+  .sx-sheet-handle {
+    display: grid;
+    flex: none;
+    place-items: center;
+    height: 20px;
+    touch-action: none;
+  }
+
+  .sx-sheet-handle::before {
+    content: '';
+    width: 36px;
+    height: 5px;
+    border-radius: var(--sx-radius-pill);
+    background-color: var(--sx-border-strong);
+  }
+
+  .sx-sheet-head {
+    padding-top: 4px;
+    touch-action: none;
+  }
+
+  .sx-sheet-scroll {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sx-sheet-foot {
+    padding-bottom: calc(var(--sx-space-4) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sx-sheet-foot > * {
+    flex: 1;
+  }
 }
 
-/* Its opening keeps no transform once it has played, so the transform that eases its size is not overridden. */
-.sx-sheet-dialog[data-resizes]:not([data-state='closed']) {
-  animation-fill-mode: backwards;
+@media (prefers-reduced-motion: reduce) {
+  .sx-sheet,
+  .sx-pile-ground,
+  .sx-pile-hush {
+    transition: none;
+  }
 }

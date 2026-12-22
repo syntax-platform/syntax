@@ -1,7 +1,9 @@
 // The pop-ups to play with, at /dev/popups: windows opened from one another, a question on top, and one that scrolls.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { ConfirmDialog } from '../../ui/dialog'
 import { Key } from '../../ui/key'
+import { MenuItem, MenuPanel } from '../../ui/menu'
 import { Sheet } from '../../ui/sheet'
 import { Switch } from '../../ui/action'
 import { TextBox } from '../../ui/textBox'
@@ -43,6 +45,7 @@ export function PopupsPage() {
         <label className="sx-popups-row">Sounds <Switch checked={sounds} onCheckedChange={setSounds} ariaLabel="Sounds" /></label>
         <p>What you change here is still here when you come back.</p>
         <Key size="small" width="words" tone="quiet" onClick={() => setBackup(true)}>Backup</Key>
+        <Menu />
         {others('Settings')}
         <Sheet title="Backup" open={backup} onClose={() => setBackup(false)} testId="dev-popup-backup">
           <p>This one is part of Settings, and stays when Settings is closed.</p>
@@ -65,6 +68,21 @@ export function PopupsPage() {
         open={asking} title="Delete This?" body="The windows under it wait until you have answered." confirmLabel="Delete" confirmTone="danger"
         onConfirm={() => setAsking(false)} onCancel={() => setAsking(false)}
       />
+    </div>
+  )
+}
+
+/** A menu of a window's own: Escape and a press outside close it first, and the window stays. */
+function Menu() {
+  const [open, setOpen] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+  return (
+    <div className="sx-popups-menu">
+      <Key ref={button} size="small" width="words" tone="quiet" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>A Menu</Key>
+      <MenuPanel open={open} onClose={() => setOpen(false)} anchorRef={button} ariaLabel="A Menu" align="start">
+        <MenuItem onSelect={() => { setOpen(false); toast('A notice, over the window') }}>Show a Notice</MenuItem>
+        <MenuItem onSelect={() => setOpen(false)}>Nothing</MenuItem>
+      </MenuPanel>
     </div>
   )
 }

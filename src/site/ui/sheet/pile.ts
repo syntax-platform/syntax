@@ -3,8 +3,6 @@ import { useSyncExternalStore } from 'react'
 
 export interface Card {
   id: string
-  /** Two with the same key are the same window: opening the second brings the first to the front. */
-  key: string
   title: string
   /** A question must be answered before anything under it can be touched. */
   question: boolean
@@ -26,8 +24,7 @@ const LEANS = [2.4, -2.1, 2.8, -2.6]
 const settled = (pile: Pile): Pile => [...pile.filter(card => !card.question), ...pile.filter(card => card.question)]
 
 export function opened(pile: Pile, card: Omit<Card, 'lean'>): Pile {
-  const same = pile.find(item => item.key === card.key)
-  if (same) return same.id === card.id ? pile : fronted(pile, same.id)
+  if (pile.some(item => item.id === card.id)) return fronted(pile, card.id)
   // The lean nobody in the pile has, so two never lie on one another edge to edge.
   const lean = card.question ? 0 : LEANS.find(angle => !pile.some(item => item.lean === angle)) ?? LEANS[pile.length % LEANS.length]!
   return settled([...pile, { ...card, lean }])
@@ -41,21 +38,17 @@ export function fronted(pile: Pile, id: string): Pile {
 
 export const closed = (pile: Pile, id: string): Pile => (pile.some(item => item.id === id) ? pile.filter(item => item.id !== id) : pile)
 
-/** How many windows lie in front of it. A question is not one of them: the pile holds still under it. */
-export function depthOf(pile: Pile, id: string): number {
-  const windows = pile.filter(card => !card.question)
-  const at = windows.findIndex(card => card.id === id)
-  return at < 0 ? 0 : windows.length - 1 - at
-}
-
-/** Whether something opened inside it is still open. */
-export const holds = (pile: Pile, id: string): boolean => pile.some(card => card.parent === id || (card.parent !== null && card.parent !== id && holdsVia(pile, card.parent, id)))
-function holdsVia(pile: Pile, from: string, id: string): boolean {
-  const parent = parents.get(from) ?? pile.find(card => card.id === from)?.parent ?? null
-  return parent === id || (parent !== null && holdsVia(pile, parent, id))
-}
 /** Parents outlive their place in the pile: a closed window can still hold an open one. */
 const parents = new Map<string, string | null>()
+
+/** Whether something opened inside it is still open. */
+export function holds(pile: Pile, id: string): boolean {
+  return pile.some(card => {
+    let parent = parents.get(card.id)
+    while (parent && parent !== id) parent = parents.get(parent)
+    return parent === id
+  })
+}
 
 let pile: Pile = []
 const watchers = new Set<() => void>()
@@ -78,8 +71,7 @@ export function openCard(card: Omit<Card, 'lean'>): void {
 }
 export const bringToFront = (id: string): void => set(fronted(pile, id))
 export const closeCard = (id: string): void => set(closed(pile, id))
-export const forgetCard = (id: string): void => { closeCard(id); parents.delete(id) }
-export function updateCard(id: string, change: Pick<Card, 'title' | 'close'>): void {
-  const card = pile.find(item => item.id === id)
-  if (card) Object.assign(card, change)
+export function forgetCard(id: string): void {
+  closeCard(id)
+  parents.delete(id)
 }

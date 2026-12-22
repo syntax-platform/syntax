@@ -3,7 +3,7 @@
 .sx-medal-overlay {
   position: fixed;
   inset: 0;
-  z-index: var(--sx-z-dialog);
+  z-index: var(--sx-z-cover);
   display: grid;
   place-items: center;
   padding: 20px;
