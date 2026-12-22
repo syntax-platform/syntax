@@ -13,8 +13,11 @@ import { ModStatusBar } from '../slots/Part'
 import { WhatsNew } from '../whatsNew/WhatsNew'
 import { LessonCover } from './LessonCover'
 import { openHome, useHomeOpen, usePageUnder, type NavigateOptions } from './place'
+import { PLACES } from './placeList'
 import { ShellBar } from './ShellBar'
 import type { ShellMenuModel } from './ShellMenu'
+import { usePageEscape } from '../core/escape'
+import { quietFocus } from '../ui/quietFocus'
 import { Row } from './row/Row'
 import { World } from './World'
 import '../frame/frame.css'
@@ -73,6 +76,18 @@ export function Shell({
   const place = alone ? 'alone' : home ? 'home' : library ? 'library' : 'page'
   const ground = home ? (under === '/library' ? 'library' : under ? 'page' : 'none') : place
 
+  // A page further in goes where its arrow goes, the places of the row to Home, and Home closes to the S.
+  const row = PLACES.find(place => place.path === route.cleanPath)
+  usePageEscape(alone || (home && !homeOpen) ? null : () => {
+    if (home) {
+      openHome(false)
+      quietFocus(document.querySelector<HTMLElement>('.sx-home-mark'))
+    } else if (row) {
+      onNavigate('/', { open: true })
+      quietFocus(document.querySelector<HTMLElement>(`[data-testid="place-${row.id}"]`))
+    } else onBack()
+  })
+
   useEffect(() => {
     if (alone) return
     const onKeyDown = (event: KeyboardEvent) => {
@@ -83,17 +98,11 @@ export function Shell({
         const own = library && document.querySelector<HTMLInputElement>('[data-testid="library-search"]')
         if (own) own.focus()
         else document.querySelector<HTMLElement>('[data-testid="search-open"][aria-expanded="false"]')?.click()
-        return
       }
-      // Escape is the arrow in the bar on any page but Home, unless something open or being typed in takes it first.
-      if (event.key !== 'Escape' || home || isTyping(event.target)) return
-      if (document.querySelector('[role="dialog"], [role="menu"]')) return
-      event.preventDefault()
-      onBack()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [alone, home, library, onBack])
+  }, [alone, library])
 
   return (
     <div className="sx-site-root sx-shell" data-place={place} data-ground={ground} data-testid="shell">

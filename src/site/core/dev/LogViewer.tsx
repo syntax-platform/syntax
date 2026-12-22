@@ -1,3 +1,4 @@
+import { useEscape } from '../escape'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Check, Copy, Terminal, Trash2, X } from 'lucide-react'
 import type { SyntaxChannel } from '../channel'
@@ -40,16 +41,7 @@ export function LogViewer({ channel }: LogViewerProps) {
   // The drawer opens from the Menu's "Logs" row; nothing floats over the page.
   useEffect(() => subscribeLogViewerOpen(() => setOpen(true)), [])
 
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpen(false)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open])
+  useEscape(open, () => setOpen(false))
 
   const areas = useMemo(() => {
     const set = new Set<string>()

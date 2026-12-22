@@ -1,3 +1,4 @@
+import { useEscape } from '../core/escape'
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Download, PenLine, Trash2, UserRound } from 'lucide-react'
 import { useLocation } from 'wouter'
@@ -236,27 +237,17 @@ function ProfileAccountPage({
     setPinnedPlanetCategory(prev => (prev === categoryId ? null : categoryId))
   }, [])
 
-  // Dismiss a pinned planet highlight on Escape, or on a press anywhere that
-  // is not a planet.
+  // A planet stays lit until Escape, or a press anywhere that is not a planet.
+  useEscape(Boolean(pinnedPlanetCategory), () => setPinnedPlanetCategory(null))
   useEffect(() => {
     if (!pinnedPlanetCategory) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        setPinnedPlanetCategory(null)
-      }
-    }
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target
       if (target instanceof Element && target.closest('.sx-orbit-planet-btn')) return
       setPinnedPlanetCategory(null)
     }
-    document.addEventListener('keydown', onKeyDown)
     document.addEventListener('pointerdown', onPointerDown, true)
-    return () => {
-      document.removeEventListener('keydown', onKeyDown)
-      document.removeEventListener('pointerdown', onPointerDown, true)
-    }
+    return () => document.removeEventListener('pointerdown', onPointerDown, true)
   }, [pinnedPlanetCategory])
 
   const savedProgressRows = useMemo(() => {

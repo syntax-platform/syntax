@@ -3,6 +3,7 @@
 //   pointer or finger  drag from any tile to one on the other side. Drag a joined tile into the open to part it.
 //   press              press one, then its partner. Press a joined tile to part it and choose again.
 //   keyboard           the arrow keys go between tiles, Enter presses, Delete parts, Escape lets go of a choice.
+import { useEscape } from '../../../core/escape'
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { shuffled, type MatchPairsInput, type PageDoc } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
@@ -218,6 +219,8 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
     }, (event.target as Element).closest('.sx-match-port') ? 'now' : 'sideways')
   }
 
+  useEscape(Boolean(armed), () => { setArmed(null); setSaid('Let go.') })
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const tile = (event.target as HTMLElement).closest<HTMLElement>('[data-side]')
     if (!tile || event.altKey || event.ctrlKey || event.metaKey) return
@@ -231,7 +234,6 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
     else if (event.key === 'ArrowDown') go(end.side, row + 1)
     else if (event.key === 'ArrowLeft') go('left', row)
     else if (event.key === 'ArrowRight') go('right', row)
-    else if (event.key === 'Escape' && armed) { setArmed(null); setSaid('Let go.') }
     else if ((event.key === 'Delete' || event.key === 'Backspace') && !closed) {
       const partner = partnerOf(end)
       if (partner && !locked(leftOf(end))) { part(end); setSaid(`${say(end)} parted from ${say(partner)}.`) }

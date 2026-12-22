@@ -1,5 +1,6 @@
 // A lesson: the bar, the frame with the page in it, and the shelf at its foot with one button. What the
 // learner has done lives in LessonEngine. This file only shows what it reads and sends what is pressed.
+import { useEscape, usePageEscape } from '../../core/escape'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { DESIGNED_GRAPHS, LessonEngine, motionPage, type DesignedGraph, type LessonAction } from '@syntax-platform/course'
 import { logInfo, logWarn } from '../../core/log'
@@ -216,23 +217,17 @@ export function LessonScreen({
     else onClose()
   }
 
+  useEscape(Boolean(hintOpen), () => {
+    openHint(null)
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('[data-testid="lesson-hint"]')?.focus({ preventScroll: true })
+    })
+  })
+  usePageEscape(onClose)
+
   const onKey = (event: KeyboardEvent) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || document.querySelector(OVER)) return
     const target = event.target instanceof Element ? event.target : null
-    if (event.key === 'Escape' && hintOpen) {
-      event.preventDefault()
-      event.stopPropagation()
-      openHint(null)
-      requestAnimationFrame(() => {
-        document.querySelector<HTMLElement>('[data-testid="lesson-hint"]')?.focus({ preventScroll: true })
-      })
-      return
-    }
-    if (event.key === 'Escape' && !target?.closest('input, textarea, [contenteditable="true"]')) {
-      event.preventDefault()
-      onClose()
-      return
-    }
     if (/^[1-9]$/.test(event.key) && !target?.closest('input, textarea, [contenteditable="true"]')) {
       const choice = column.current?.querySelectorAll<HTMLButtonElement>('.sx-page-choice')[Number(event.key) - 1]
       if (!choice || choice.disabled || choice.getAttribute('aria-disabled') === 'true') return

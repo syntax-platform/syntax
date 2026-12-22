@@ -110,9 +110,6 @@ const HomeStage = memo(function HomeStage({ active, signedIn, firstName, onNavig
         const all = stops()
         const from = all.indexOf(document.activeElement as HTMLElement)
         all[from < 0 ? 0 : Math.max(0, Math.min(all.length - 1, from + step))]?.focus()
-      } else if (apart && event.key === 'Escape') {
-        openHome(false)
-        quietFocus(theMark())
       } else return
       event.preventDefault()
     }
