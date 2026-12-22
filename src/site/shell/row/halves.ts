@@ -80,28 +80,35 @@ export function makeHalves(row: HTMLElement, layer: HTMLElement): Halves {
     const besideNow = !toPage && Boolean(arrowNow && (held ? held.arrow.at > 20 : getComputedStyle(arrowNow).opacity !== '0'))
     const hurry = performance.now() - landedAt < AGAIN_MS
     clear()
-    const ground = corner.querySelector<HTMLElement>('.sx-start-ground')
-    const end = () => (ground ? new DOMMatrixReadOnly(getComputedStyle(ground).transform).e : 0)
-    // Where the corner's ground ends on the page and on an open Home: while they fly it has no movement of its own.
-    corner.dataset.at = toPage ? 'open' : 'page'
-    for (const el of [row, layer, corner]) el.dataset.flying = ''
-    const was = end()
-    corner.dataset.at = toPage ? 'page' : 'open'
-    const will = end()
-    const [open, page] = toPage ? [was, will] : [will, was]
 
+    // Read all layout and style values before writing `data-flying` so the press causes no extra style pass.
+    const ground = corner.querySelector<HTMLElement>('.sx-start-ground')
     const base = layer.getBoundingClientRect()
     const mark = corner.querySelector<HTMLElement>('.sx-shell-mark')!
+    const markStyle = getComputedStyle(mark)
     const s = middle(mark)
     const slot = (side: Side) => row.querySelector(`[data-slot="${side}"]`)!.getBoundingClientRect()
     const slots = { left: slot('left'), right: slot('right') }
     const unit = slots.left.height / HOOK.high
     const inRow = (side: Side) => slots[side].left + slots[side].width / 2 - base.left - (HOOK[side].x - BOX / 2) * unit
-    course = { left: inRow('left'), right: inRow('right'), unit, corner: s.x - base.left, small: parseFloat(getComputedStyle(mark).getPropertyValue('--mark-size')) / BOX }
+    course = { left: inRow('left'), right: inRow('right'), unit, corner: s.x - base.left, small: parseFloat(markStyle.getPropertyValue('--mark-size')) / BOX }
     const word = corner.querySelector<HTMLElement>('.sx-shell-word')
-    const letters = word?.offsetWidth ? word.querySelector('.sx-word')!.getBoundingClientRect() : null
+    const wordSvg = word?.offsetWidth ? word.querySelector('.sx-word') : null
+    const letters = wordSvg ? wordSvg.getBoundingClientRect() : null
     const hand = Math.abs(slots.left.top - s.y) > 100
-    if (hand) return inHand(toPage, corner, slots, base, s, held, besideNow)
+    const lockY = middle(row.querySelector('.sx-place')!).y - base.top
+    const placeWordBoxes = [...row.querySelectorAll('.sx-place-word')].map(el => ({ el, box: el.getBoundingClientRect() }))
+    const arrow = corner.querySelector<HTMLElement>('.sx-back-button')
+    const markWidth = mark.offsetWidth
+    const arrowMarginLeft = arrow ? parseFloat(getComputedStyle(arrow).marginLeft) || 0 : 0
+    const cornerStyle = getComputedStyle(corner)
+    const shellPad = parseFloat(cornerStyle.getPropertyValue('--sx-shell-pad')) || 24
+    const openEdge = hand ? 2 * shellPad + 34 : parseFloat(corner.style.getPropertyValue('--word-wide')) || 150
+    const pageEdge = corner.dataset.place !== undefined ? 2 * shellPad + 34 : parseFloat(corner.style.getPropertyValue('--start-wide')) || 0
+    const [open, page] = [openEdge, pageEdge]
+
+    for (const el of [row, layer, corner]) el.dataset.flying = ''
+    if (hand) return inHand(toPage, corner, slots, base, s, held, besideNow, arrow, markWidth + arrowMarginLeft)
 
     const from = body ?? atRest(course, !toPage)
     // It was turned round after it had been measured again: it goes on from the same place in the row.
@@ -117,7 +124,6 @@ export function makeHalves(row: HTMLElement, layer: HTMLElement): Halves {
     const lowY = slots.right.top + slots.right.height / 2 - base.top - (HOOK.right.y - BOX / 2) * unit
     const cornerY = s.y - base.top
     // The S stands in the middle of the bar. A half alone stands lower or higher in it, so as they near each other both give way.
-    const lockY = middle(row.querySelector('.sx-place')!).y - base.top
     const swing = slots.right.height * SWINGS
     // It drops out of its place and comes up into the other from below, like a latch.
     const apart = (b: Body) => (b.one ? 0 : clamp((b.right.at - b.left.at) / (c.right - c.left)))
@@ -138,8 +144,7 @@ export function makeHalves(row: HTMLElement, layer: HTMLElement): Halves {
       const left = b.one ? clamp((c.left - b.left.at - 60) / 150) : 0
       return { transform: `scale(${(0.5 + 0.5 * left).toFixed(3)})`, opacity: left }
     })
-    for (const name of row.querySelectorAll('.sx-place-word')) {
-      const box = name.getBoundingClientRect()
+    for (const { el: name, box } of placeWordBoxes) {
       const [x, wide] = [box.left + box.width / 2 - base.left, box.width / 2 + 22]
       play(name, b => {
         const by = b.one ? 0 : Math.max(0, 1 - ((b.right.at - x) / wide) ** 2)
@@ -147,12 +152,14 @@ export function makeHalves(row: HTMLElement, layer: HTMLElement): Halves {
       })
     }
     if (letters && word) {
-      // The name is there up to the first of the S, which hides where it ends.
+      // The name is there up to the first of the S, which hides where it ends. Its own S fades out before the landing S
+      // reaches it so the two never stand side by side.
       const nose = (b: Body) => b.left.at - 13.5 * b.unit.at
       const [first, last] = [letters.left - base.left, letters.right - base.left]
-      // Its own S is the last of it, and is gone before the large one stands there.
-      const cut = (b: Body) => Math.min(0, Math.max(first - 2, nose(b) - 24 * (1 - clamp((nose(b) - first) / 75))) - last)
-      play(word.querySelector('.sx-word-window'), b => ({ transform: `translateX(${px(cut(b))})` }))
+      // Letters tuck under the moving S, and Syntax's own S fades out before the big S sits next to it.
+      const cut = (b: Body) => Math.min(0, Math.max(first - 2, b.left.at) - last)
+      const shown = (b: Body) => clamp((nose(b) - (first + 26)) / 28)
+      play(word.querySelector('.sx-word-window'), b => ({ transform: `translateX(${px(cut(b))})`, opacity: shown(b) }))
       play(word.querySelector('.sx-word'), b => ({ transform: `translateX(${px(-cut(b))})` }))
       const still = 13.5 * c.small
       play(ground, b => ({
@@ -164,12 +171,20 @@ export function makeHalves(row: HTMLElement, layer: HTMLElement): Halves {
   }
 
   /** In a hand. The halves of the row go into its ends, and in the corner the arrow opens into two others that hit. */
-  const inHand = (toPage: boolean, corner: HTMLElement, slots: Record<Side, DOMRect>, base: DOMRect, s: { x: number; y: number }, from: Hand | null, besideNow: boolean): number => {
+  const inHand = (
+    toPage: boolean,
+    corner: HTMLElement,
+    slots: Record<Side, DOMRect>,
+    base: DOMRect,
+    s: { x: number; y: number },
+    from: Hand | null,
+    besideNow: boolean,
+    arrow: HTMLElement | null,
+    room: number,
+  ): number => {
     const c = course!
-    const arrow = corner.querySelector<HTMLElement>('.sx-back-button')
     // On a page of the row it is not there; on one further in it stands beside the S.
     const beside = Boolean(arrow && (toPage ? !corner.dataset.place : besideNow))
-    const room = arrow ? corner.querySelector<HTMLElement>('.sx-shell-mark')!.offsetWidth + parseFloat(getComputedStyle(arrow).marginLeft) : 0
     const film = (handFlight = flyInHand(from ?? handAtRest(!toPage, beside ? room : null), toPage, beside ? room : null))
     const long = film.at(-1)!.time * 1000
     const play = (el: Element | null | undefined, frame: (moment: Hand) => Keyframe) => {

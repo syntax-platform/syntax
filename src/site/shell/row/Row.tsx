@@ -49,7 +49,7 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
   const lines = useRef<HTMLSpanElement>(null)
   const house = useRef<HTMLAnchorElement>(null)
   const houseLines = useRef<HTMLSpanElement>(null)
-  const marks = useMarks(nav, lines, path)
+  const marks = useMarks(nav, lines, `${path} ${at}`)
   useMarks(house, houseLines, at)
 
   useLayoutEffect(() => {

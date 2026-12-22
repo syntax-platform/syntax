@@ -25,8 +25,33 @@ function watch(ground: HTMLElement, layer: HTMLElement): Marked & { stop: () => 
   let x: number | null = null
   let chosen: Span | null = null
   let pointed: HTMLElement | null = null
+  // Cached item spans keep presses off the layout path when the row has not changed size.
+  let cachedLeft: number | null = null
+  let spans = new WeakMap<HTMLElement, Span>()
 
-  const left = () => layer.getBoundingClientRect().left
+  const left = () => (cachedLeft ??= layer.getBoundingClientRect().left)
+  const itemOf = (target: EventTarget | null) => {
+    const el = target instanceof Element ? target : null
+    return el?.closest('[data-marks]') === ground ? el.closest<HTMLElement>('[data-mark-item]') : null
+  }
+  const measureAll = () => {
+    cachedLeft = layer.getBoundingClientRect().left
+    spans = new WeakMap()
+    for (const item of ground.querySelectorAll<HTMLElement>('[data-mark-item]')) {
+      if (itemOf(item) === item) spans.set(item, spanOf(item, cachedLeft))
+    }
+  }
+  const spanFor = (item: HTMLElement) => {
+    const hit = spans.get(item)
+    if (hit) return hit
+    const measured = spanOf(item, left())
+    spans.set(item, measured)
+    return measured
+  }
+  const clearCache = () => {
+    cachedLeft = null
+    spans = new WeakMap()
+  }
   const pointIn = (span: Span): Span => {
     const at = x === null ? (span.left + span.right) / 2 : Math.min(span.right, Math.max(span.left, x))
     return { left: at, right: at }
@@ -50,16 +75,12 @@ function watch(ground: HTMLElement, layer: HTMLElement): Marked & { stop: () => 
       pointed = item
       return tuckIn()
     }
-    const span = spanOf(item, left())
+    const span = spanFor(item)
     // Out of sight until now, so it begins under the pointer.
     if (!pointed && !chosen) echo.put(pointIn(span))
     pointed = item
     layer.dataset.pointed = ''
     echo.to(span)
-  }
-  const itemOf = (target: EventTarget | null) => {
-    const el = target instanceof Element ? target : null
-    return el?.closest('[data-marks]') === ground ? el.closest<HTMLElement>('[data-mark-item]') : null
   }
 
   let letGo = 0
@@ -97,12 +118,13 @@ function watch(ground: HTMLElement, layer: HTMLElement): Marked & { stop: () => 
     },
   }
   for (const [name, listener] of Object.entries(on)) ground.addEventListener(name, listener as EventListener)
+  window.addEventListener('resize', clearCache)
 
   return {
     choose: still => {
+      if (still) measureAll()
       const item = [...ground.querySelectorAll<HTMLElement>('[data-mark-item][aria-current="page"]')].find(el => itemOf(el) === el)
-      const from = left()
-      const next = item ? spanOf(item, from) : null
+      const next = item ? spanFor(item) : null
       if (still) {
         mark.put(next ?? { left: 0, right: 0 })
         if (!pointed) echo.put(next ?? { left: 0, right: 0 })
@@ -116,6 +138,7 @@ function watch(ground: HTMLElement, layer: HTMLElement): Marked & { stop: () => 
     },
     stop: () => {
       window.clearTimeout(letGo)
+      window.removeEventListener('resize', clearCache)
       for (const [name, listener] of Object.entries(on)) ground.removeEventListener(name, listener as EventListener)
     },
   }

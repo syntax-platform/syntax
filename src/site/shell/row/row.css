@@ -310,13 +310,13 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
   border-radius: 12px;
 }
 
-/* ---- In a hand it stands on the bottom edge, under the thumb, and the house in the corner of the window ---- */
+/* ---- In a hand it stands on the bottom edge, under the thumb, and the house beside it ---- */
 @media (max-width: 899px) {
   :root {
     /* The bar a phone has at its bottom edge is thinner than the room it asks for. */
     --bottom-safe: max(0px, env(safe-area-inset-bottom, 0px) - 12px);
     /* How much of the bottom of a page the row covers. */
-    --sx-row-room: calc(80px + var(--bottom-safe));
+    --sx-row-room: calc(74px + var(--bottom-safe));
   }
 
   .sx-places,
@@ -326,11 +326,17 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
 
   .sx-places {
     /* From side to side of the narrowest phone, both halves of the S with it, whatever the size of text is set to. */
-    --place-size: min(5.2vw, 1.75rem);
+    --place-size: min(5.35vw, 1.85rem);
     top: auto;
     bottom: 0;
     height: var(--sx-row-room);
-    padding: 0 10px var(--bottom-safe);
+    padding: 0 12px var(--bottom-safe);
+    transition: transform var(--sx-travel) var(--sx-ease-travel);
+  }
+
+  .sx-dock[data-at='page'] .sx-places {
+    /* Without the right slot the row shifts half a slot right, centering the house and names and giving Home breathing room. */
+    transform: translateX(calc(var(--slot, 0px) * 0.5));
   }
 
   .sx-place {
@@ -359,6 +365,10 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
     padding: 0 0 var(--bottom-safe);
   }
 
+  .sx-dock[data-at='page'] .sx-dock-house {
+    left: max(calc((100% - 100vw) / 2 - var(--slot, 0px) * 0.5), calc(var(--slot, 0px) - 80px));
+  }
+
   /* It can be pressed up to where the names begin. */
   .sx-dock-house::after {
     content: '';
@@ -367,12 +377,13 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
   }
 
   .sx-dock [data-slot] {
+    width: calc(var(--place-size) * 1.45);
     height: calc(var(--place-size) * 1.04);
   }
 
   .sx-house {
-    width: calc(var(--place-size) * 1.3);
-    height: calc(var(--place-size) * 1.3);
+    width: calc(var(--place-size) * 1.25);
+    height: calc(var(--place-size) * 1.25);
   }
 
   .sx-dock :is(.sx-place, .sx-dock-house):focus-visible::before {
@@ -381,7 +392,7 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
 
   /* Clear of the bar a phone has there itself. */
   .sx-places .sx-marks {
-    bottom: calc(var(--bottom-safe) + 15px);
+    bottom: calc(var(--bottom-safe) + 12px);
   }
 
   /* Only once it stands still, so nothing is drawn again while it moves. */
@@ -396,12 +407,12 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
   }
 }
 
-.sx-dock[data-still] :is(.sx-dock-ground *, .sx-place, .sx-house, .sx-dock-ground [data-piece='right']::before) {
+.sx-dock[data-still] :is(.sx-places, .sx-dock-ground *, .sx-place, .sx-house, .sx-dock-ground [data-piece='right']::before) {
   transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-dock :is(.sx-dock-ground *, .sx-place, .sx-place-word, .sx-house) {
+  .sx-dock :is(.sx-places, .sx-dock-ground *, .sx-place, .sx-place-word, .sx-house) {
     transition: none;
   }
 }
