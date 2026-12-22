@@ -1,160 +1,140 @@
-import { SYNTAX_S } from '../../components/SyntaxLogo'
-import { makeClock } from './clock'
+import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 
 /**
  * The two halves of the S between an open Home, where they hold the ends of the row, and a page, where they are the S in
- * the corner. Each is a hook: a foot, a bend and a tip. It opens into one stroke, the stroke runs to where the S stands,
- * the upper half as its top and the lower half as its foot, along the very edge of the bar and under every name, and there
- * both fold shut into each other. `q` is how far that is, 0 at the row and 1 locked, so it can turn round anywhere.
+ * the corner. They slide there in their own shape and weight. The left one goes over the name of Syntax, which is there up
+ * to where it is; the right one goes into the end of the row, out of sight behind it, and comes out after the left one, so
+ * neither is ever over a name. In a hand the row and the corner are at the two ends of the window, so nothing goes between
+ * them: the halves go into the ends of the row, and in the corner two others close.
+ *
+ * All of it is transforms in the browser's hands, on one clock, so it can be turned round at any moment.
  */
-export type Way = 'strokes' | 'flight' | 'drawn'
+export const HALVES_MS = 300
+const INTO = 'cubic-bezier(0.42, 0.1, 0.15, 1)'
+/** The same curve for a clock that runs back. */
+const HOME = 'cubic-bezier(0.85, 0, 0.58, 0.9)'
+/** The box a half is drawn in (row.css), and that box in the S's own units. */
+const DRAWN = 76
+const BOX = 38
+/** The middle of each hook in that box, and how tall it is. */
+const HOOK = { left: { x: 16.875, y: 11.75 }, right: { x: 21.125, y: 26.25 }, high: 23 } as const
+/** The left half has arrived here, and the right one closes on it. */
+const FIRST = 0.88
+/** The right half is all the way in the end of the row here. */
+const IN = 0.24
 
-const LOCKS_MS = 280
-/** A hook along its line, in the S's units: to the bend, round it, and the tip. */
-const FOOT = 20.75
-const BEND = 7.25 * Math.PI
-const TIP = 6.9
-/** The end of each foot from the middle of the S, and from the middle of its own hook as it stands in the row. */
-const FEET = { left: { s: [14, -14.5], hook: [16.125, -7.25] }, right: { s: [-14, 14.5], hook: [-16.125, 7.25] } } as const
-/** How heavy a running stroke is: the bar under the name you are on. */
-const RUNS = 4.5
-
-type Side = keyof typeof FEET
+type Side = 'left' | 'right'
+/** Where the S is that a half is a part of: its middle, and how large it is. */
 interface Stand { x: number; y: number; unit: number }
-interface Track { from: Stand; to: Stand; /** Down to the edge, where names are in the way. */ dip: number }
 
-const clamp = (at: number) => Math.min(1, Math.max(0, at))
-const part = (q: number, from: number, to: number) => clamp((q - from) / (to - from))
-const mix = (from: number, to: number, at: number) => from + (to - from) * at
-const smooth = (at: number) => at * at * (3 - 2 * at)
-const hump = (at: number) => Math.sin(Math.PI * clamp(at))
-const n = (value: number) => value.toFixed(2)
-
-/** The middle of an element's box in the window. */
+const stand = ({ x, y, unit }: Stand) => `translate(${x - (BOX / 2) * unit}px, ${y - (BOX / 2) * unit}px) scale(${(BOX * unit) / DRAWN})`
 const middle = (el: Element) => {
   const box = el.getBoundingClientRect()
-  return { x: box.left + box.width / 2, y: box.top + box.height / 2, high: box.height }
+  return { left: box.left, x: box.left + box.width / 2, y: box.top + box.height / 2, wide: box.width, high: box.height }
 }
-
-/** In a hand the row is at the bottom and the corner at the top, so they run this far from the left edge of the window. */
-const ALONG = 5
-
-/** Where a foot is at `q`, and which way its body lies from it. */
-function pose(side: Side, { from, to, dip }: Track, q: number, way: Way, go: number): [x: number, y: number, lies: number] {
-  const own = side === 'left' ? Math.PI : 0
-  if (way !== 'strokes') return [mix(from.x, to.x, go), mix(from.y, to.y, go), own]
-  const dips = dip * smooth(part(q, 0, 0.22)) * (1 - smooth(part(q, 0.55, 0.85)))
-  if (Math.abs(to.y - from.y) < 200) return [mix(from.x, to.x, go), mix(from.y, to.y, go) + dips, own]
-  // Feet first, up the edge of the window: the lower half along the foot of the row to it, and round the corner.
-  const settles = smooth(part(q, 0.6, 0.9))
-  const [across, up] = [side === 'right' ? from.x - ALONG : 0, from.y + dip - to.y]
-  const gone = go * (across + up)
-  const x = side === 'right' ? Math.max(ALONG, from.x - gone) : mix(from.x, ALONG, smooth(part(q, 0, 0.25)))
-  const y = from.y + dip * smooth(part(q, 0, 0.22)) - Math.max(0, gone - across) * (up - (1 - part(q, 0, 0.22)) * dip) / up
-  const turns = side === 'right' ? smooth(part(gone, across - 30, across + 60)) : smooth(part(q, 0, 0.25))
-  return [mix(x, to.x, settles), y, mix(mix(own, Math.PI / 2, turns), own, settles)]
-}
-
-/** One half at `q`. */
-function drawHalf(line: SVGPathElement, side: Side, track: Track, q: number, way: Way): void {
-  const runs = way === 'strokes'
-  const go = runs ? smooth(part(q, 0.05, 0.76)) : way === 'flight' ? smooth(q) : q < 0.5 ? 0 : 1
-  const unit = mix(track.from.unit, track.to.unit, go)
-  const fold = runs ? 1 - smooth(part(q, 0, 0.3)) + part(q, 0.6, 1) ** 2 : 1
-  const speed = runs ? hump(part(q, 0.05, 0.76)) : 0
-  const [x, y, lies] = pose(side, track, q, way, go)
-  const foot = FOOT * unit * (1 + speed * 2.6)
-  const turn = Math.PI * fold
-  const [cx, cy] = [x + foot * Math.cos(lies), y + foot * Math.sin(lies)]
-  const bend = BEND * unit
-  let path = `M${n(x)} ${n(y)}L${n(cx)} ${n(cy)}`
-  let [ex, ey] = [cx + bend * Math.cos(lies), cy + bend * Math.sin(lies)]
-  if (turn > 0.02) {
-    const round = bend / turn
-    const chord = 2 * round * Math.sin(turn / 2)
-    ;[ex, ey] = [cx + chord * Math.cos(lies - turn / 2), cy + chord * Math.sin(lies - turn / 2)]
-    path += `A${n(round)} ${n(round)} 0 0 0 ${n(ex)} ${n(ey)}`
-  }
-  path += `L${n(ex + TIP * unit * Math.cos(lies - turn))} ${n(ey + TIP * unit * Math.sin(lies - turn))}`
-  line.setAttribute('d', path)
-  const heavy = SYNTAX_S.stroke * unit
-  line.setAttribute('stroke-width', n(runs ? mix(heavy, RUNS, smooth(part(q, 0, 0.25)) * (1 - smooth(part(q, 0.6, 0.95)))) : heavy))
-  const seen = way === 'drawn' ? Math.abs(1 - 2 * q) : 1
-  line.setAttribute('stroke-dasharray', seen < 1 ? `${n(seen)} 2` : 'none')
-}
+const between = (from: Stand, to: Stand, at: number): Stand => ({ x: from.x + (to.x - from.x) * at, y: from.y + (to.y - from.y) * at, unit: from.unit + (to.unit - from.unit) * at })
 
 export interface Halves {
   to: (q: 0 | 1, at?: 'once') => void
   stop: () => void
 }
 
-/** `layer` is drawn on while they are on their way; before and after, the row's own S and the corner's are there. */
-export function makeHalves(row: HTMLElement, layer: SVGSVGElement, way: () => Way = () => 'strokes'): Halves {
-  const lines = { left: layer.querySelector<SVGPathElement>('[data-half="left"]')!, right: layer.querySelector<SVGPathElement>('[data-half="right"]')! }
-  const spark = layer.querySelector<SVGGElement>('[data-spark]')!
-  const corner = () => row.closest('.sx-shell')?.querySelector<HTMLElement>('.sx-shell-mark')
-  const clock = makeClock(row)
-  let q = 0
+/** `layer` holds the halves while they are on their way; before and after, the row's own S and the corner's are there. */
+export function makeHalves(row: HTMLElement, layer: HTMLElement): Halves {
+  const under = layer.previousElementSibling as HTMLElement
+  const part = (name: string) => layer.querySelector<HTMLElement>(`[data-part="${name}"]`)!
+  const start = () => row.closest('.sx-shell')?.querySelector<HTMLElement>('.sx-shell-start')
+  let moves: Animation[] = []
   let target = 0
 
   const land = () => {
-    delete row.dataset.flying
-    layer.style.visibility = ''
-    corner()?.removeAttribute('data-awaits')
+    for (const move of moves) move.cancel()
+    moves = []
+    for (const el of [row, under, layer, start()]) if (el) delete el.dataset.flying
   }
-  const tracks = (mark: HTMLElement): Record<Side, Track> => {
-    const s = middle(mark)
+
+  const leave = (to: 0 | 1, corner: HTMLElement) => {
+    const ground = corner.querySelector<HTMLElement>('.sx-start-ground')
+    const edge = () => (ground ? new DOMMatrixReadOnly(getComputedStyle(ground).transform).e : 0)
+    // Where the corner's ground ends before and after: while they fly it has no movement of its own (shell.css).
+    const was = edge()
+    for (const el of [row, under, layer, corner]) el.dataset.flying = ''
+    const will = edge()
+    const [open, page] = to ? [was, will] : [will, was]
+    // Everything else is read here, and written after.
     const base = layer.getBoundingClientRect()
-    const unit = parseFloat(getComputedStyle(mark).getPropertyValue('--mark-size')) / 38
-    // The line on which the bar under a name lies.
-    const under = row.querySelector('.sx-place-mark')!.getBoundingClientRect()
-    return Object.fromEntries((['left', 'right'] as const).map(side => {
-      const slot = middle(row.querySelector(`[data-slot="${side}"]`)!)
-      const { s: onS, hook } = FEET[side]
-      const big = slot.high / 23
-      const from = { x: slot.x + hook[0] * big - base.left, y: slot.y + hook[1] * big - base.top, unit: big }
-      const to = { x: s.x + onS[0] * unit - base.left, y: s.y + onS[1] * unit - base.top, unit }
-      return [side, { from, to, dip: side === 'right' ? under.top + under.height / 2 - base.top - from.y : 0 }]
-    })) as unknown as Record<Side, Track>
-  }
-  /** Where they touch, for a moment. */
-  const strike = ({ to }: Track) => {
-    spark.setAttribute('transform', `translate(${n(to.x + 14 * to.unit)} ${n(to.y - 14.5 * to.unit)})`)
-    for (const [i, bit] of [...spark.children].entries()) {
-      const [x, y] = [[-1, -1], [1, -1], [-1, 1], [1, 1]][i]!
-      bit.animate([{ opacity: 1, transform: `translate(${x! * 9}px, ${y! * 4}px)` }, { opacity: 1, offset: 0.6 }, { opacity: 0, transform: `translate(${x! * 21}px, ${y! * 13}px)` }], { duration: 230, easing: 'cubic-bezier(0.1, 0.7, 0.3, 1)' })
+    const mark = corner.querySelector<HTMLElement>('.sx-shell-mark')!
+    const s = middle(mark)
+    const small: Stand = { x: s.x - base.left, y: s.y - base.top, unit: parseFloat(getComputedStyle(mark).getPropertyValue('--mark-size')) / BOX }
+    const slots = Object.fromEntries((['left', 'right'] as const).map(side => [side, middle(row.querySelector(`[data-slot="${side}"]`)!)])) as Record<Side, ReturnType<typeof middle>>
+    const inRow = (side: Side): Stand => {
+      const slot = slots[side]
+      const unit = slot.high / HOOK.high
+      return { x: slot.x - base.left - (HOOK[side].x - BOX / 2) * unit, y: slot.y - base.top - (HOOK[side].y - BOX / 2) * unit, unit }
     }
+    const [left, right] = [inRow('left'), inRow('right')]
+    const hand = Math.abs(slots.left.y - s.y) > 100
+    const word = corner.querySelector<HTMLElement>('.sx-shell-word')
+    const letters = word?.offsetWidth ? middle(word.querySelector('.sx-word')!) : null
+    const house = middle(row.querySelector('.sx-dock-house')!)
+    const sWide = slots.left.wide
+
+    const play = (el: Element | null | undefined, frames: Keyframe[]) => {
+      if (el) moves.push(el.animate(frames, { duration: HALVES_MS, easing: to ? INTO : HOME, direction: to ? 'normal' : 'reverse', fill: 'both' }))
+    }
+    const gone = { visibility: 'hidden' } as const
+    const seen = { visibility: 'visible' } as const
+    const into = (side: Side, way: 1 | -1) => {
+      const from = side === 'left' ? left : right
+      play(part(`${side}-in`), [{ transform: stand(from), ...seen }, { transform: stand({ ...from, x: from.x + way * (sWide + 12) }), ...seen, offset: IN }, { transform: stand({ ...from, x: from.x + way * (sWide + 12) }), ...gone, offset: IN }, { transform: stand(from), ...gone }])
+    }
+    // The end of the row a half goes into is where its nearest name begins or ends.
+    part('left-in').parentElement!.style.width = `${slots.left.left + sWide - base.left}px`
+    part('right-in').parentElement!.style.left = `${slots.right.left - base.left}px`
+    part('right-in').style.left = `${base.left - slots.right.left}px`
+    into('right', -1)
+
+    if (hand) {
+      part('right').parentElement!.style.width = ''
+      into('left', 1)
+      for (const side of ['left', 'right'] as const) {
+        const apart = { ...small, x: small.x + (side === 'left' ? -1 : 1) * 9 }
+        play(part(side), [{ transform: stand(apart), opacity: 0, ...seen }, { transform: stand(apart), opacity: 0, offset: 0.45 }, { opacity: 1, offset: 0.66 }, { transform: stand(small), opacity: 1, ...seen }])
+      }
+    } else {
+      play(part('left'), [{ transform: stand(left), ...seen }, { transform: stand(small), offset: FIRST }, { transform: stand(small), ...seen }])
+      // It comes out from behind the ground of the house.
+      const behind = between(right, small, Math.min(1, (right.x - house.x + base.left) / (right.x - small.x)))
+      // Over the land it is behind the row, and in the corner over the ground there, so there are two of it.
+      part('right').parentElement!.style.width = `${(open + slots.left.left - base.left) / 2}px`
+      for (const one of [part('right'), under.firstElementChild!]) play(one, [{ transform: stand(behind), ...gone }, { transform: stand(behind), ...gone, offset: IN }, { transform: stand(behind), ...seen, offset: IN }, { transform: stand(small), ...seen }])
+      if (letters && word) {
+        // The name is there up to the bend of the left half, which hides where it ends.
+        const bend = ({ x, unit }: Stand) => x + (17.5 - 32) * unit
+        const ends = letters.left - base.left + letters.wide
+        const meets = Math.max(0, Math.min(FIRST - 0.01, FIRST * ((bend(left) - ends) / (bend(left) - bend(small)))))
+        const window = word.querySelector('.sx-word-window')
+        const [there, away] = [(by: number) => ({ transform: `translateX(${by}px)` }), -letters.wide - 2]
+        play(window, [there(0), { ...there(0), offset: meets }, { ...there(away), offset: FIRST }, there(away)])
+        play(word.querySelector('.sx-word'), [there(0), { ...there(0), offset: meets }, { ...there(-away), offset: FIRST }, there(-away)])
+        play(ground, page > open ? [there(open), there(page)] : [there(open), { ...there(open), offset: meets }, there(page)])
+      }
+    }
+    moves[0]!.onfinish = land
   }
 
   return {
     to: (to, at) => {
-      const mark = corner()
-      if (at === 'once' || !mark) {
-        clock.stop()
-        q = target = to
+      const corner = start()
+      if (at === 'once' || !corner || prefersReducedMotion() || document.hidden || typeof layer.animate !== 'function') {
+        target = to
         return land()
       }
       if (to === target) return
       target = to
-      const from = q
-      const track = tracks(mark)
-      const draw = () => {
-        for (const side of ['left', 'right'] as const) drawHalf(lines[side], side, track[side], q, way())
-      }
-      row.dataset.flying = ''
-      mark.dataset.awaits = ''
-      layer.style.visibility = 'visible'
-      draw()
-      clock.run(LOCKS_MS * Math.max(0.4, Math.abs(to - from)), t => {
-        q = mix(from, to, t)
-        if (t < 1) return draw()
-        land()
-        if (to === 1) strike(track.right)
-      })
+      if (moves.length) return moves.forEach(move => move.reverse())
+      leave(to, corner)
     },
-    stop: () => {
-      clock.stop()
-      land()
-    },
+    stop: land,
   }
 }

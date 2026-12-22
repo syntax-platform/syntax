@@ -1,18 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { BackArrow } from '../shell/BackArrow'
-import type { Way } from '../shell/row/halves'
 import { Row } from '../shell/row/Row'
 import { TheS } from '../shell/TheS'
+import { SyntaxWord } from '../components/SyntaxWord'
 import { World } from '../shell/World'
 import { Button } from '../ui/action'
 import { CapsuleControl } from '../ui/tabs/CapsuleControl'
 import './devBar.css'
 
-const WAYS = [
-  { value: 'strokes', label: 'Two Strokes, in Use' },
-  { value: 'flight', label: 'Straight There' },
-  { value: 'drawn', label: 'Drawn Again' },
-] as const satisfies readonly { value: Way; label: string }[]
 const LIGHTS = [
   { value: 'plate', label: 'Plate, in Use' },
   { value: 'lamp', label: 'Lamp' },
@@ -30,7 +25,6 @@ export function DevBarPage() {
   const [path, setPath] = useState('/')
   const [open, setOpen] = useState(true)
   const [held, setHeld] = useState<number>()
-  const [way, setWay] = useState<Way>('strokes')
   const [light, setLight] = useState<(typeof LIGHTS)[number]['value']>('plate')
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]['value']>('1')
   const home = path === '/'
@@ -57,13 +51,18 @@ export function DevBarPage() {
       <div ref={stage} className="sx-dev-bar-stage sx-shell" data-place={home ? 'home' : 'page'} data-ground="none" data-light-kind={light}>
         <World live={false} />
         {!home && <div className="sx-dev-bar-page" />}
-        <span className="sx-dev-bar-corner" data-out={home || undefined}><span className="sx-shell-mark">{!home && <TheS />}</span></span>
-        <Row path={path} open={open} held={held} way={way} onOpen={setOpen} onNavigate={go} />
+        <div className="sx-shell-bar">
+          <div className="sx-shell-start" data-at={home ? 'open' : 'page'} data-place="">
+            <i className="sx-start-ground" />
+            <span className="sx-shell-word"><span className="sx-word-window"><SyntaxWord /></span></span>
+            <span className="sx-shell-mark">{!home && <TheS />}</span>
+          </div>
+        </div>
+        <Row path={path} open={open} held={held} onOpen={setOpen} onNavigate={go} />
       </div>
       <div className="sx-dev-bar-tools">
         <Button variant="primary" onClick={() => go(home ? '/library' : '/')}>{home ? 'To the Library' : 'To Home'}</Button>
         <CapsuleControl ariaLabel="Speed" choices={SPEEDS} value={speed} onChange={setSpeed} />
-        <CapsuleControl ariaLabel="How the Halves Go" choices={WAYS} value={way} onChange={setWay} />
         <CapsuleControl ariaLabel="Light" choices={LIGHTS} value={light} onChange={setLight} />
         <label>
           <span>The House Divides</span>

@@ -66,22 +66,12 @@
   position: absolute;
 }
 
-.sx-dev-bar-corner {
+.sx-dev-bar-stage > .sx-shell-bar {
   position: absolute;
-  z-index: var(--sx-z-bar);
-  top: 0;
-  left: 0;
-  display: grid;
-  place-items: center;
-  width: 84px;
-  height: var(--notch-high);
-  border-radius: 0 0 var(--notch-round);
-  background: var(--sx-notch);
-  transition: transform 300ms var(--sx-ease-travel);
 }
 
-.sx-dev-bar-corner[data-out] {
-  transform: translateX(-100%);
+.sx-dev-bar-stage .sx-shell-start {
+  --word-wide: calc(var(--place-size) * 3.55 + 2 * var(--sx-shell-pad));
 }
 
 .sx-dev-bar :is(h2, h3) {

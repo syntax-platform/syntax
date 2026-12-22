@@ -2,10 +2,10 @@ import { useLayoutEffect, useRef, type MouseEvent } from 'react'
 import { routePreloadProps } from '../../frame/routePreload'
 import type { NavigateOptions } from '../place'
 import { PLACES } from '../placeList'
-import { TheS } from '../TheS'
+import { HalfS, TheS } from '../TheS'
 import { makeDivision, type Division, type Lean } from './division'
 import { measure } from './fold'
-import { makeHalves, type Halves, type Way } from './halves'
+import { makeHalves, type Halves } from './halves'
 import { House } from './House'
 import { lights } from './light'
 import './row.css'
@@ -40,8 +40,6 @@ export interface RowProps {
   onNavigate: (path: string, options?: NavigateOptions) => void
   /** For the workshop page: how far the house has divided, whatever is open. */
   held?: number
-  /** For the workshop page: another way for the halves of the S to go. */
-  way?: Way
 }
 
 /**
@@ -50,21 +48,20 @@ export interface RowProps {
  * halves have gone to the corner and are the S again (halves.ts), the row has drawn in, and a ground of its own has
  * divided from it for the house (cell.ts).
  */
-export function Row({ path, open, onOpen, onNavigate, held, way = 'strokes' }: RowProps) {
+export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
   const at: RowState = path !== '/' ? 'page' : open ? 'open' : 'closed'
   const root = useRef<HTMLDivElement>(null)
   const nav = useRef<HTMLElement>(null)
-  const layer = useRef<SVGSVGElement>(null)
+  const layer = useRef<HTMLDivElement>(null)
   const division = useRef<Division | null>(null)
   const halves = useRef<Halves | null>(null)
-  const goes = useRef(way)
   const was = useRef<RowState | null>(null)
   const marked = useRef(false)
 
   useLayoutEffect(() => {
     const el = root.current!
     const drawn = (division.current = makeDivision(el))
-    const flying = (halves.current = makeHalves(el, layer.current!, () => goes.current))
+    const flying = (halves.current = makeHalves(el, layer.current!))
     was.current = null
     const put = () => {
       const size = measure(el)
@@ -110,10 +107,6 @@ export function Row({ path, open, onOpen, onNavigate, held, way = 'strokes' }: R
   useLayoutEffect(() => {
     if (held !== undefined) division.current!.hold(held)
   }, [held])
-
-  useLayoutEffect(() => {
-    goes.current = way
-  }, [way])
 
   const press = (to: string) => (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -177,11 +170,13 @@ export function Row({ path, open, onOpen, onNavigate, held, way = 'strokes' }: R
         <TheS grows />
       </button>
     </div>
-    <svg ref={layer} className="sx-halves" aria-hidden="true" focusable="false">
-      <path data-half="left" />
-      <path data-half="right" />
-      <g data-spark="">{[0, 1, 2, 3].map(i => <rect key={i} x={-1.5} y={-1.5} width={3} height={3} />)}</g>
-    </svg>
+    <div className="sx-halves sx-halves-under" aria-hidden="true"><HalfS side="right" part="right-under" /></div>
+    <div ref={layer} className="sx-halves" aria-hidden="true">
+      <span className="sx-halves-end"><HalfS side="left" part="left-in" /></span>
+      <span className="sx-halves-end"><HalfS side="right" part="right-in" /></span>
+      <span className="sx-halves-end"><HalfS side="right" part="right" /></span>
+      <HalfS side="left" part="left" />
+    </div>
     </>
   )
 }

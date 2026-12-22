@@ -32,6 +32,24 @@ function Half({ side, reach, way }: { side: 'left' | 'right'; reach: number; way
   )
 }
 
+function Ink({ side }: { side: 'left' | 'right' }) {
+  return (
+    <svg viewBox="13 13 38 38" fill="none" focusable="false">
+      <path d={INK[side]} stroke="currentColor" strokeWidth={SYNTAX_S.stroke} />
+    </svg>
+  )
+}
+
+/** One half by itself, for where it goes alone (row/halves.ts). */
+export function HalfS({ side, part }: { side: 'left' | 'right'; part: string }) {
+  return (
+    <span className="sx-s" data-part={part}>
+      <span className="sx-s-half sx-s-edge"><Half side={side} reach={EDGE} /></span>
+      <span className="sx-s-half"><Ink side={side} /></span>
+    </span>
+  )
+}
+
 /**
  * The S on its own thin ground (places.css), which goes with it everywhere, so it reads on any part of the landscape. It
  * is two halves, so it can open: Home slides them apart and its places stand between them. `--mark-size` is its width.
@@ -51,9 +69,7 @@ export function TheS({ ref, className, grows = false }: { ref?: Ref<HTMLSpanElem
       ))}
       {HALVES.map(side => (
         <span key={side} className="sx-s-half" data-half={side}>
-          <svg viewBox="13 13 38 38" fill="none" focusable="false">
-            <path d={INK[side]} stroke="currentColor" strokeWidth={SYNTAX_S.stroke} />
-          </svg>
+          <Ink side={side} />
         </span>
       ))}
     </span>
