@@ -64,7 +64,7 @@ export async function setup() {
 }
 
 /** Starts a real HTTP + WebSocket server on an ephemeral local port, backed by PGlite. */
-export async function setupHttp(dbUrl?: string, mcpOptions?: McpOptions) {
+export async function setupHttp(dbUrl?: string, mcpOptions?: McpOptions | false) {
   const { db, close: closeDb } = await openDb(dbUrl)
   let base = ''
   const urls = { get server() { return base }, site: ORIGIN }

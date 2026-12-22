@@ -39,7 +39,7 @@ export function createApp(
   auth: AuthConfig,
   urls: OAuthUrls,
   admins: readonly string[] = [],
-  mcpOptions?: McpOptions,
+  mcpOptions?: McpOptions | false,
   rateLimitOptions?: RateLimitOptions,
 ) {
   const app = new Hono<Env>()
@@ -118,7 +118,13 @@ export function createApp(
   })
   app.route('/api/reports', reportRoutes(db))
   app.route('/', oauthRoutes(db, urls))
-  app.route('/mcp', mcpRoutes(db, auth, urls, mcpOptions))
+  const mcpEnabled =
+    mcpOptions !== false &&
+    process.env.SYNTAX_ENABLE_MCP !== 'false' &&
+    process.env.SYNTAX_ENABLE_MCP !== '0'
+  if (mcpEnabled) {
+    app.route('/mcp', mcpRoutes(db, auth, urls, mcpOptions))
+  }
   app.get('/api/reference', act('list_kinds'))
   app.get('/api/guide', act('guide'))
   app.get('/api/reference/:kind', act('read_kind'))

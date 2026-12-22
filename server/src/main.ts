@@ -27,12 +27,13 @@ const urls = { server: env.SYNTAX_SERVER_URL ?? `http://localhost:${port}`, site
 const admins = (env.SYNTAX_ADMIN_USER_IDS ?? '').split(',').map(id => id.trim()).filter(Boolean)
 const rateLimitMax = Number(env.SYNTAX_RATE_LIMIT_MAX ?? 240)
 const rateLimitWindowMs = Number(env.SYNTAX_RATE_LIMIT_WINDOW_MS ?? 60_000)
+const mcpEnabled = env.SYNTAX_ENABLE_MCP !== 'false' && env.SYNTAX_ENABLE_MCP !== '0'
 const app = createApp(
   db,
   auth,
   urls,
   admins,
-  undefined,
+  mcpEnabled ? undefined : false,
   Number.isFinite(rateLimitMax) && rateLimitMax > 0 ? { max: rateLimitMax, windowMs: rateLimitWindowMs } : undefined,
 )
 const purgeReports = () => void sweepReports(db).catch(() => log('error', 'reports.sweep_failed'))
