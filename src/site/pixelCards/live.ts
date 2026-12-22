@@ -1,0 +1,82 @@
+import type { ToPainter } from './painter.worker'
+import type { Picture, PixelLight } from './picture'
+
+/** A still picture that moves. All of it is asked for here and drawn by the painter (painter.worker.ts). */
+export interface Live {
+  play: (on: boolean) => void
+  /** Looked at, it is drawn at every beat; the others take turns. */
+  look: (on: boolean) => void
+  light: (light: PixelLight) => void
+  drop: () => void
+}
+
+let painter: Worker | null = null
+let ids = 0
+const ready = new Map<number, () => void>()
+const tell = (what: ToPainter, moved: Transferable[] = []) => painter?.postMessage(what, moved)
+
+const CAN = typeof Worker !== 'undefined' && typeof HTMLCanvasElement !== 'undefined' && 'transferControlToOffscreen' in HTMLCanvasElement.prototype
+
+function start(): void {
+  painter = new Worker(new URL('./painter.worker.ts', import.meta.url), { type: 'module', name: 'painter' })
+  painter.onmessage = ({ data }: MessageEvent<number>) => ready.get(data)?.()
+  // Behind an open pop-up (html[data-covered]) a moving picture would blur the whole window again at every beat.
+  const root = document.documentElement
+  const hold = () => tell({ say: 'hold', on: root.hasAttribute('data-covered') || document.hidden })
+  new MutationObserver(hold).observe(root, { attributes: true, attributeFilter: ['data-covered'] })
+  document.addEventListener('visibilitychange', hold)
+  hold()
+}
+
+/**
+ * Lays a moving picture over a still one, which must show the same moment, `from`. It is seen once it is drawn, so
+ * nothing changes on screen when it takes over; a browser that cannot do this keeps the still one. The still one stays
+ * under it, for the moment one moving picture is taken away and the next is not there yet: nothing see-through moves.
+ */
+export function live(still: HTMLCanvasElement, picture: Picture, from: number): Live | null {
+  if (!CAN) return null
+  if (!painter) start()
+  const id = ++ids
+  const canvas = document.createElement('canvas')
+  canvas.width = picture.w
+  canvas.height = picture.h
+  canvas.className = still.className
+  canvas.style.cssText = still.style.cssText
+  canvas.dataset.live = ''
+  canvas.setAttribute('aria-hidden', 'true')
+  ready.set(id, () => {
+    ready.delete(id)
+    still.after(canvas)
+  })
+  const offscreen = canvas.transferControlToOffscreen()
+  tell({ say: 'show', id, canvas: offscreen, picture, from }, [offscreen])
+
+  let wanted = false
+  let inSight = false
+  let plays = false
+  const update = () => {
+    if (plays === (wanted && inSight)) return
+    plays = !plays
+    tell({ say: 'play', id, on: plays })
+  }
+  // The still one keeps its place in the page, so it is what is watched.
+  const sight = new IntersectionObserver(entries => {
+    inSight = entries.at(-1)!.isIntersecting
+    update()
+  })
+  sight.observe(still)
+  return {
+    play: on => {
+      wanted = on
+      update()
+    },
+    look: on => tell({ say: 'look', id, on }),
+    light: light => tell({ say: 'light', id, light }),
+    drop: () => {
+      sight.disconnect()
+      ready.delete(id)
+      canvas.remove()
+      tell({ say: 'drop', id })
+    },
+  }
+}
