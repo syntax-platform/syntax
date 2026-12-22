@@ -1,16 +1,17 @@
 import { useMemo, useState } from 'react'
 import { ArrowUpDown, ChevronRight } from 'lucide-react'
 import { isOfficial } from '../courses'
-import { LessonObject } from '../pixelCards/LessonTile'
+import { courseColorVars } from '../home/HomeDecor'
 import { FilterMenu } from '../ui/menu/FilterMenu'
 import { LoadingBlock } from '../ui/loading'
 import { Section } from '../ui/page'
+import { StateBlock } from '../ui/state'
 import { COMMUNITY_BUNDLES, missingFrom } from './bundles'
 import {
   ARRIVED_ON, arrangeCommunity, COMMUNITY_ORDERS, countOf, readCommunityOrder, readMakers, saveCommunityOrder,
   type CommunityChoice, type CommunityCourse, type CommunityOrder,
 } from './community'
-import { BundleCards, CourseRows, Face, FeatureCard, Nothing, People, useLink } from './CommunityCards'
+import { BundleCards, Cover, CourseRows, Face, FeatureCard, Nothing, People, useLink } from './CommunityCards'
 import { useCommunity } from './communityHost'
 import { FEATURED_IDS } from './communityShelves'
 import type { CommunityPlace } from './communityPath'
@@ -43,7 +44,7 @@ export function useMakers() {
 
 /** The front: a little of everything, each with the way to all of it. Searching shows what matches, in kinds. */
 function Discover({ query, onQuery }: TabProps) {
-  const { paths, inLibrary, go, waiting } = useCommunity()
+  const { paths, inLibrary, go, waiting, start } = useCommunity()
   const link = useLink()
   const makers = useMakers()
   const arranged = useArranged(query, NO_CHOICE, 'newest')
@@ -64,15 +65,35 @@ function Discover({ query, onQuery }: TabProps) {
   // Discover adapts to what is already in the Library: hide already-added courses from Featured and New,
   // and omit bundles whose courses are all in the Library. The Courses and Bundles tabs still show everything.
   const featured = arranged.featured.filter(item => !inLibrary.has(item.course.id))
-  const fresh = arranged.shown.filter(item => !inLibrary.has(item.course.id) && (ARRIVED_ON.has(item.course.id) || !isOfficial(item.site)))
+  const missing = oncePerName(arranged.shown.filter(item => !inLibrary.has(item.course.id)))
+  // Once every Featured course is yours, the place at the top goes to what you could learn next.
+  const next = featured.length > 0 ? [] : missing.slice(0, 2)
+  const fresh = missing.filter(item => !next.includes(item) && (ARRIVED_ON.has(item.course.id) || !isOfficial(item.site)))
   const bundles = COMMUNITY_BUNDLES.filter(bundle => missingFrom(bundle, inLibrary).length > 0)
   const door = (view: CommunityPlace) => ({ href: paths.place(view), onOpen: () => go(paths.place(view)) })
   return (
     <div className="cp-page" data-testid="community-discover">
       {featured.length > 0 && (
         <Section title="Featured" testId="library-community-featured">
-          <ul className="cp-features">{featured.map(item => <FeatureCard key={item.course.id} item={item} />)}</ul>
+          <ul className="cp-features">{featured.map(item => <FeatureCard key={item.course.id} item={item} testId="community-featured" />)}</ul>
         </Section>
+      )}
+      {next.length > 0 && (
+        <Section title="Next for You" testId="community-discover-next">
+          <ul className="cp-features">{next.map(item => <FeatureCard key={item.course.id} item={item} testId="community-next" />)}</ul>
+        </Section>
+      )}
+      {missing.length === 0 && start && (
+        <StateBlock
+          className="cp-complete"
+          compact
+          art="empty"
+          title="You Have Every Course"
+          description="Everything on Community is in your Library. New courses show up here."
+          primaryAction={{ label: 'Open Library', onClick: () => go('/library'), testId: 'community-complete-library' }}
+          secondaryAction={{ label: 'Make a Course', onClick: () => go('/create'), testId: 'community-complete-create' }}
+          testId="community-complete"
+        />
       )}
       <Section title="Subjects">
         <ul className="cp-subjects">
@@ -80,19 +101,19 @@ function Discover({ query, onQuery }: TabProps) {
             const face = shelf.courses.find(item => isOfficial(item.site) && !FEATURED_IDS.includes(item.course.id)) ?? shelf.courses[0]!
             return (
               <li key={shelf.subject}>
-                <a className={`cp-subject sx-lib-hue-${face.course.hue}`} {...link(paths.subject(shelf.subject))} data-testid={`community-subject-${shelf.subject}`}>
+                <a className="cp-subject cp-colour" style={courseColorVars(face.course.hue)} {...link(paths.subject(shelf.subject))} data-testid={`community-subject-${shelf.subject}`}>
+                  <Cover course={face.course} />
                   <span className="cp-subject-words">
                     <span className="cp-subject-name">{shelf.subject}</span>
                     <span className="cp-subject-count">{countOf(shelf.courses.length, 'Course')}</span>
                   </span>
-                  <span className="cp-subject-art"><LessonObject lesson={face.course} /></span>
                 </a>
               </li>
             )
           })}
         </ul>
       </Section>
-      {fresh.length > 0 && <Section title="New" testId="community-discover-new" {...door('courses')}><CourseRows courses={oncePerName(fresh).slice(0, 6)} /></Section>}
+      {fresh.length > (next.length > 0 ? 1 : 0) && <Section title="New" testId="community-discover-new" {...door('courses')}><CourseRows courses={fresh.slice(0, 6)} /></Section>}
       {bundles.length > 0 && <Section title="Bundles" testId="community-discover-bundles" {...door('bundles')}><BundleCards bundles={bundles} /></Section>}
       <Section title="Makers" {...door('makers')}><People makers={makers.slice(0, 6)} /></Section>
     </div>
@@ -122,7 +143,7 @@ function Courses({ query, onQuery, choice, onChoice }: TabProps) {
               const on = all ? choice.subject === null : choice.subject === item.key
               return (
                 <button key={item.key} type="button" className="sx-community-chip" aria-pressed={on} data-testid={`community-chip-${item.key}`} onClick={() => choose({ subject: all || on ? null : item.key })}>
-                  {all ? 'All Subjects' : item.label}
+                  {all ? <>All<span className="cp-chip-more"> Subjects</span></> : item.label}
                   {!all && <span className="sx-community-chip-count">{item.count}</span>}
                 </button>
               )
