@@ -439,6 +439,23 @@ export function parseSiteRoute(
     }
   }
 
+  if (cleanPath.startsWith('/maker/') && cleanPath.length > '/maker/'.length) {
+    return {
+      cleanPath,
+      area: 'main',
+      pageKey: 'maker',
+      screenTitle: 'Maker',
+      mainTab: null,
+      phoneTab: 'home',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: false,
+    }
+  }
+
   return {
     cleanPath,
     area: 'main',

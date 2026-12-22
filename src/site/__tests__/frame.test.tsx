@@ -248,16 +248,34 @@ describe('SiteApp navigation, pill movement, search shortcut, and lesson frame h
     expect(history).toHaveLength(3)
   })
 
-  it('focuses the search field on Ctrl+K', () => {
+  it('opens and focuses the desktop search field on Ctrl+K and /', () => {
     const { hook } = memoryLocation({ path: '/' })
     render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
+    const searchTrigger = deskBar.querySelector('[data-testid="desk-search-trigger"]') as HTMLButtonElement
     expect(document.activeElement).not.toBe(searchInput)
+    expect(searchTrigger.getAttribute('aria-expanded')).toBe('false')
 
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    expect(searchTrigger.getAttribute('aria-expanded')).toBe('true')
     expect(document.activeElement).toBe(searchInput)
+
+    fireEvent.keyDown(searchInput, { key: 'Escape' })
+    expect(searchTrigger.getAttribute('aria-expanded')).toBe('false')
+
+    fireEvent.keyDown(window, { key: '/' })
+    expect(searchTrigger.getAttribute('aria-expanded')).toBe('true')
+    expect(document.activeElement).toBe(searchInput)
+  })
+
+  it('recognizes /maker/:id routes as Maker instead of Not Here', () => {
+    const { hook } = memoryLocation({ path: '/maker/dev' })
+    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
+
+    expect(screen.queryByTestId('page-not-here')).toBeNull()
+    expect(document.title).toContain('Maker')
   })
 
   it('focuses the phone search input after opening it with Ctrl+K', () => {
