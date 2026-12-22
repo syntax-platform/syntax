@@ -236,8 +236,6 @@
   --press-side: var(--sx-tab-line);
   --press-shade: 0.4;
   --press-lit: 0.5;
-  --press-name-rest: var(--sx-ink);
-  --press-name-glint: color-mix(in oklab, var(--sx-ink) 62%, var(--sx-bg));
   color: var(--sx-ink);
 }
 

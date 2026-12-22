@@ -68,24 +68,13 @@ html[data-fits] {
   border: 0;
   /* Not the browser's own padding, which squeezed the picture into an oval on a phone. */
   padding: 0;
-  transition:
-    background-color var(--sx-dur-base) ease,
-    transform var(--sx-spring-solid-dur) var(--sx-spring-solid);
-  color: var(--sx-ink);
-  overflow: hidden;
+  color: var(--sx-notch-ink);
   flex-shrink: 0;
 }
 
-@media (hover: hover) {
-  .sx-profile-btn:hover {
-    background-color: color-mix(in srgb, var(--sx-acrylic), var(--sx-ink) 5%);
-    transform: scale(1.04);
-  }
-}
-
-.sx-profile-btn:active {
-  transform: scale(0.92);
-  transition-duration: 80ms;
+.sx-profile-btn > * {
+  overflow: hidden;
+  border-radius: inherit;
 }
 
 /* The profile menu. The panel, rows, hover and

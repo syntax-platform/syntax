@@ -27,13 +27,13 @@ afterEach(() => {
 })
 
 describe('The bar', () => {
-  it('has the S, the way back, Home and the places on a page, and marks where you are', async () => {
+  it('has the S, Home and the places on a page, and marks where you are', async () => {
     open('/library')
     expect(marked()).toEqual(['Library'])
     fireEvent.click(screen.getByTestId('place-community'))
     expect(await screen.findByTestId('page-community')).toBeTruthy()
     expect(marked()).toEqual(['Community'])
-    fireEvent.click(screen.getByTestId('shell-back'))
+    window.history.back()
     await waitFor(() => expect(at()).toBe('/library'))
     expect(screen.getByTestId('place-home').getAttribute('aria-label')).toBe('Home')
   })
