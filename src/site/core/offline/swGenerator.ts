@@ -114,18 +114,21 @@ self.addEventListener('fetch', event => {
   if (/^(api|oauth|\\.well-known)(\\/|$)/.test(path)) return;
 
   if (request.mode === 'navigate') {
+    // The pages beside Syntax keep their own copy, so none of them is ever shown in Syntax's place.
+    const beside = /^(community|showcase)(\\.html)?$/.exec(path);
+    const page = beside ? './' + beside[1] + '.html' : './index.html';
     event.respondWith(
       fetch(request)
         .then(response => {
           if (response && response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy));
+            caches.open(CACHE_NAME).then(cache => cache.put(page, copy));
           }
           return response;
         })
         .catch(() =>
           caches.open(CACHE_NAME).then(cache =>
-            cache.match('./index.html').then(hit => {
+            cache.match(page).then(hit => hit || cache.match('./index.html')).then(hit => {
               if (hit) return hit;
               return cache.match('./').then(root => root || offlinePage());
             }),
