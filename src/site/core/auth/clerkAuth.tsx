@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { ClerkProvider, useAuth, useClerk, useUser } from '@clerk/react'
-import { syncCoursesWithServer } from '../../courses/serverCourses'
+import { startCourseSync, syncCoursesWithServer } from '../../courses/serverCourses'
 import { setSessionTokenGetter } from './sessionToken'
 import { claimDevice, clearAllLocalAccountData } from './deviceOwner'
 import { confirmLibraryAfter, forgetLibraryConfirmation } from '../../courses/libraryGate'
@@ -249,11 +249,9 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     // Before any course on this device is read or sent: another account's are never this one's.
     claimDevice(user.id)
     setSessionTokenGetter(options => getToken(options?.skipCache ? { skipCache: true } : undefined))
-    const sync = () => { void syncCoursesWithServer() }
-    sync()
-    window.addEventListener('online', sync)
+    const courses = startCourseSync()
     return () => {
-      window.removeEventListener('online', sync)
+      courses.stop()
       setSessionTokenGetter(null)
     }
   }, [isSignedIn, getToken, user?.id, userLoaded])
@@ -453,8 +451,8 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
         await syncRef.current?.now()
       },
       deleteAccountData: async () => {
-        await syncRef.current?.clear()
-        clearAllLocalAccountData()
+        if (syncRef.current) await syncRef.current.clear(clearAllLocalAccountData)
+        else clearAllLocalAccountData()
         logInfo('auth', 'auth.account_data_deleted', 'Cleared account and device data.', {
           scope: user ? 'cloud_and_device' : 'device',
         })

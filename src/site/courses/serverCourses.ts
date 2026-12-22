@@ -14,6 +14,7 @@ import {
   readInstalledCourseRecords,
   upsertInstalledCourse,
 } from './courseSelectors'
+import { SITE_COURSES_EVENT } from './courseStateStore'
 import { acknowledgeSave, forgetCourseCopy, readLeftLibrary, rememberMaker } from './deviceStore'
 import type { SiteExtensionRecord } from './types'
 
@@ -95,13 +96,23 @@ async function save(record: SiteExtensionRecord): Promise<string | null> {
   return null
 }
 
+/** While the account is being deleted nothing may be saved to it: one course sent late would make the account again. */
+let held = false
+
+/** Stops saving courses and waits for what is on its way. Returns the way to start again. */
+export async function holdCourseSaves(): Promise<() => void> {
+  held = true
+  await Promise.allSettled([active?.task, ...writing.values()])
+  return () => { held = false }
+}
+
 // Re-read after the preceding save so a second press sees the id assigned by the first.
 const writing = new Map<string, Promise<string | null>>()
 export function saveCourseOnServer(record: SiteExtensionRecord): Promise<string | null> {
   const generation = sessionGeneration()
   const key = generation + ':' + record.id
   const next = (writing.get(key) ?? Promise.resolve()).then(() => {
-    if (generation !== sessionGeneration()) return null
+    if (held || generation !== sessionGeneration()) return null
     const current = findInstalledCourseById(record.id)
     return current ? save(current) : null
   }).finally(() => {
@@ -112,11 +123,14 @@ export function saveCourseOnServer(record: SiteExtensionRecord): Promise<string 
 }
 
 async function sync(generation: number) {
+  const stopped = () => held || generation !== sessionGeneration()
   for (const record of readInstalledCourseRecords()) {
-    if (generation !== sessionGeneration()) return
+    if (stopped()) return
     if (needsSave(record)) await saveCourseOnServer(record)
   }
-  if (generation !== sessionGeneration()) return
+  if (stopped()) return
+  // Only a course saved before the list was asked for can be missing from it: one saved meanwhile is not on it yet.
+  const savedBefore = new Set(readInstalledCourseRecords().map(record => record.serverId))
   const listed = await callAction('list_courses', {})
   if (quiet(listed)) return
   if (!listed.ok || !Array.isArray(listed.value.courses)) {
@@ -127,20 +141,20 @@ async function sync(generation: number) {
   // device's Library, unless it holds an unsaved change of the person's own.
   const onAccount = new Set(listed.value.courses.map(item => item?.id))
   for (const record of readInstalledCourseRecords()) {
-    if (!record.serverId || onAccount.has(record.serverId) || record.pendingSave) continue
-    if (generation !== sessionGeneration()) return
+    if (!record.serverId || !savedBefore.has(record.serverId) || onAccount.has(record.serverId) || record.pendingSave) continue
+    if (stopped()) return
     if (forgetCourseCopy(record.id)) {
       logInfo('courses', 'courses.server_course_gone', 'A course is no longer on your account, so it left your Library.', { id: record.id, serverId: record.serverId })
     }
   }
   for (const item of listed.value.courses) {
-    if (generation !== sessionGeneration()) return
+    if (stopped()) return
     if (typeof item?.id !== 'string' || !item.id) continue
     rememberMaker(item.id, item.maker ?? null)
     const known = findInstalledCourseByServerId(item.id)
     if (known && (known.pendingSave || !Number.isSafeInteger(item.version) || item.version <= (known.serverVersion ?? 0))) continue
     const read = await callAction('read_course', { courseId: item.id })
-    if (!read.ok || generation !== sessionGeneration()) continue
+    if (!read.ok || stopped()) continue
     const checked = checkCourse(read.value.course, siteCourseKinds)
     if (!checked.ok) {
       logWarn('courses', 'courses.server_course_refused', 'This course could not be opened. Try updating Syntax.', { serverId: item.id })
@@ -158,11 +172,64 @@ async function sync(generation: number) {
 let active: { generation: number; task: Promise<void> } | undefined
 export function syncCoursesWithServer(): Promise<void> {
   const generation = sessionGeneration()
-  if (!serverUrl()) return Promise.resolve()
+  if (held || !serverUrl()) return Promise.resolve()
   if (active?.generation === generation) return active.task
   const task = sync(generation).finally(() => {
     if (active?.task === task) active = undefined
   })
   active = { generation, task }
   return task
+}
+
+const SOON_MS = 1_000
+const FIRST_RETRY_MS = 10_000
+const MOST_TRIES = 6
+/** Away longer than this, the account may hold something new from another device. */
+export const AWAY_MS = 30_000
+
+/**
+ * Keeps made courses on the account for as long as someone is signed in: at once, when the network or the person is back, and soon
+ * after one is added here by any way in (made, a file, a link). A save that fails is tried again, waiting longer each time.
+ */
+export function startCourseSync(): { first: Promise<void>; stop: () => void } {
+  let timer = 0
+  let tries = 0
+  let waiting = ''
+  const unsaved = () => readInstalledCourseRecords().filter(needsSave).map(record => `${record.id}:${record.installedAt}`).join()
+  const later = () => {
+    window.clearTimeout(timer)
+    const now = unsaved()
+    if (now !== waiting) tries = 0
+    waiting = now
+    if (!now || tries >= MOST_TRIES || !serverUrl()) return
+    timer = window.setTimeout(() => {
+      tries++
+      void syncCoursesWithServer().then(later)
+    }, tries ? FIRST_RETRY_MS * 2 ** (tries - 1) : SOON_MS)
+  }
+  let asked = Date.now()
+  const back = () => {
+    tries = 0
+    asked = Date.now()
+    void syncCoursesWithServer().then(later)
+  }
+  const seen = () => {
+    if (document.visibilityState === 'visible' && Date.now() - asked > AWAY_MS) back()
+  }
+  const first = syncCoursesWithServer()
+  let stopped = false
+  void first.then(() => { if (!stopped) later() })
+  window.addEventListener('online', back)
+  document.addEventListener('visibilitychange', seen)
+  window.addEventListener(SITE_COURSES_EVENT, later)
+  return {
+    first,
+    stop() {
+      stopped = true
+      window.clearTimeout(timer)
+      window.removeEventListener('online', back)
+      document.removeEventListener('visibilitychange', seen)
+      window.removeEventListener(SITE_COURSES_EVENT, later)
+    },
+  }
 }
