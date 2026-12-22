@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { logInfo, logWarn } from '../core/log'
 import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from '../core/sync/syncState'
 
@@ -228,13 +228,23 @@ export function swapOnPhone(layout: HomeLayout, a: HomeCard, b: HomeCard): HomeL
 /** The Board's layout, kept on this device. If it cannot be kept, it still holds until the page is left. */
 export function useHomeLayout() {
   const [layout, setLayout] = useState<HomeLayout>(() => readLayout())
+  const layoutRef = useRef(layout)
+  layoutRef.current = layout
 
   // Arranged in another tab or synced from the server, it changes here as well.
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key === KEY) setLayout(readLayout())
+      if (event.key === KEY) {
+        const next = readLayout()
+        layoutRef.current = next
+        setLayout(next)
+      }
     }
-    const onSync = () => setLayout(readLayout())
+    const onSync = () => {
+      const next = readLayout()
+      layoutRef.current = next
+      setLayout(next)
+    }
     window.addEventListener('storage', onStorage)
     window.addEventListener(HOME_LAYOUT_EVENT, onSync)
     window.addEventListener(CLOUD_SYNC_APPLIED_EVENT, onSync)
@@ -245,7 +255,9 @@ export function useHomeLayout() {
     }
   }, [])
 
-  const change = useCallback((next: HomeLayout, what: string) => {
+  const apply = useCallback((update: (prev: HomeLayout) => HomeLayout, what: string) => {
+    const next = update(layoutRef.current)
+    layoutRef.current = next
     setLayout(next)
     logInfo('home', 'home.layout_changed', what, { ...next })
     if (!writeLayout(next)) {
@@ -259,16 +271,17 @@ export function useHomeLayout() {
 
   return {
     layout,
-    arrange: (next: HomeLayout, card: HomeCard) => change(next, `Moved ${CARD_NAMES[card]}.`),
-    resize: (line: HomeLine, size: number | undefined) => {
-      const { [line]: _was, ...others } = layout.sizes
-      change({ ...layout, sizes: size === undefined ? others : { ...others, [line]: clampLine(line, size) } }, `Moved the ${line} line.`)
-    },
+    arrange: (next: HomeLayout, card: HomeCard) => apply(() => next, `Moved ${CARD_NAMES[card]}.`),
+    resize: (line: HomeLine, size: number | undefined) =>
+      apply(prev => {
+        const { [line]: _was, ...others } = prev.sizes
+        return { ...prev, sizes: size === undefined ? others : { ...others, [line]: clampLine(line, size) } }
+      }, `Moved the ${line} line.`),
     setHidden: (card: HomeCard, hide: boolean) =>
-      change(
-        { ...layout, hidden: hide ? [...new Set([...layout.hidden, card])] : layout.hidden.filter(other => other !== card) },
+      apply(
+        prev => ({ ...prev, hidden: hide ? [...new Set([...prev.hidden, card])] : prev.hidden.filter(other => other !== card) }),
         `${hide ? 'Put away' : 'Showed'} ${CARD_NAMES[card]}.`,
       ),
-    reset: () => change(DEFAULT_LAYOUT, 'Put Home back as it was.'),
+    reset: () => apply(() => DEFAULT_LAYOUT, 'Put Home back as it was.'),
   }
 }

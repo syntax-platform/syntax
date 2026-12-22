@@ -6,7 +6,7 @@ import { CourseGround, courseColorVars } from '../../home/HomeDecor'
 import { LessonObject } from '../../pixelCards/LessonTile'
 import { getCourseState } from '../libraryModel'
 import type { YourLesson } from '../yours'
-import type { ListItem, RowKind } from './listLayout'
+import { courseStatus, type ListItem, type RowKind } from './listLayout'
 
   /** What the list moves by hand on every frame. */
 export interface RowElements {
@@ -121,19 +121,25 @@ export const GroupRow = memo(function GroupRow({ item, ...row }: RowProps & { it
 const MOST_STEPS = 8
 
 /** The one thing worth knowing about a course before it is opened: what comes next in it, or how much there is. */
-function courseLine({ course, site, madeWithAi }: YourLesson, open: boolean): string {
+function courseLine(lesson: YourLesson, open: boolean, lastPlayed: boolean): string {
+  const { course, site, madeWithAi } = lesson
   const count = course.totalLessons === 1 ? '1 Lesson' : `${course.totalLessons} Lessons`
   const state = getCourseState(course)
+  const status = courseStatus(lesson, lastPlayed ? course.id : null)
   if (state === 'finished') return `All ${count} Done`
-  if (state === 'in-progress' && open) return `${course.completedLessons} of ${count} Done`
+  if (state === 'in-progress' && open) {
+    return `${status === 'last-played' ? 'Last Played · ' : ''}${course.completedLessons} of ${count} Done`
+  }
   if (state === 'in-progress') return `Next: ${getNextLessonForCourse(site).lessonTitle}`
+  if (status === 'just-made') return `Just Made · ${count}`
   return `${madeWithAi ? 'Made With AI' : course.subject ?? site.author} · ${count}`
 }
 
 export const CourseRow = memo(function CourseRow({
   item,
+  lastPlayed = false,
   ...row
-}: RowProps & { item: Extract<ListItem, { kind: 'course' }> }) {
+}: RowProps & { item: Extract<ListItem, { kind: 'course' }>; lastPlayed?: boolean }) {
   const { course } = item.lesson
   const done = Math.min(course.completedLessons, course.totalLessons)
   const state = getCourseState(course)
@@ -143,7 +149,7 @@ export const CourseRow = memo(function CourseRow({
       <LessonObject lesson={course} className="sx-cl-row-object" />
       <span className="sx-cl-row-words">
         <span className="sx-cl-row-name">{course.name}</span>
-        <span className="sx-cl-row-line">{courseLine(item.lesson, item.expanded)}</span>
+        <span className="sx-cl-row-line">{courseLine(item.lesson, item.expanded, lastPlayed)}</span>
         {state !== 'in-progress' ? null : course.totalLessons <= MOST_STEPS ? (
           <span className="sx-cl-row-steps" role="img" aria-label={`${done} of ${course.totalLessons} lessons finished`}>
             {Array.from({ length: course.totalLessons }, (_, index) => (
@@ -160,6 +166,7 @@ export const CourseRow = memo(function CourseRow({
   )
 }, (a, b) =>
   sameShared(a, b) &&
+  a.lastPlayed === b.lastPlayed &&
   a.item.expanded === b.item.expanded &&
   a.item.lesson === b.item.lesson,
 )
