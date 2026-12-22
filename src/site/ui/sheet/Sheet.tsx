@@ -129,7 +129,9 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
           <button
             type="button" className="sx-sheet-edge" disabled={!swaps} aria-hidden={!swaps || undefined}
             aria-label={`Bring ${title} to the Front`} onClick={() => bringToFront(id)}
-          />
+          >
+            {title}
+          </button>
         )}
       </div>
     </div>,

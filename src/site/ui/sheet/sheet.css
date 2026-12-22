@@ -96,6 +96,7 @@ html[data-covered] .sx-pile-ground {
   color: var(--sx-ink);
   outline: none;
   pointer-events: auto;
+  transform-origin: 50% 0;
   /* Pointed at, a window behind comes out a little, as if about to be picked. */
   transition: translate 200ms var(--sx-ease-out);
 }
@@ -116,7 +117,7 @@ html[data-covered] .sx-pile-ground {
 /* In a pile all are one size, so it reads as one thing. */
 .sx-pile[data-pile][data-form='desk'] .sx-sheet:not([data-question]) {
   width: min(640px, calc(100vw - 180px));
-  height: min(580px, calc(100% - 176px));
+  height: min(580px, calc(100% - 108px));
 }
 
 .sx-sheet-box {
@@ -169,16 +170,16 @@ html[data-covered] .sx-pile-ground {
   line-height: var(--sx-leading-snug);
 }
 
-/* Behind another only its name shows, so nothing cut in half looks out at the sides. */
-.sx-sheet-close,
+/* Behind another only its name shows. */
+.sx-sheet-head,
 .sx-sheet-scroll,
 .sx-sheet-foot {
-  transition: opacity 180ms;
+  transition: opacity 160ms 90ms;
 }
 
-.sx-sheet[data-behind] :is(.sx-sheet-close, .sx-sheet-scroll, .sx-sheet-foot) {
+.sx-sheet[data-behind] :is(.sx-sheet-head, .sx-sheet-scroll, .sx-sheet-foot) {
   opacity: 0;
-  transition-delay: 160ms;
+  transition: opacity 110ms;
 }
 
 .sx-sheet-scroll {
@@ -208,21 +209,37 @@ html[data-covered] .sx-pile-ground {
   margin-right: auto;
 }
 
-/* The whole of a window behind is one button. It also dims it a little. */
+/* The whole of a window behind is one button, with its name on the strip that shows. It also dims it a little. */
 .sx-sheet-edge {
   position: absolute;
   inset: 0;
-  padding: 0;
+  display: flex;
+  align-items: flex-start;
+  padding: 0 24px;
   border: 0;
   border-radius: inherit;
-  background-color: var(--sx-ink);
+  background: none;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
+  line-height: 36px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 220ms;
+  transition: opacity 80ms, color 180ms;
+}
+
+.sx-sheet-edge::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--sx-ink);
+  opacity: 0.05;
 }
 
 .sx-sheet[data-behind] .sx-sheet-edge {
-  opacity: 0.06;
+  opacity: 1;
+  transition: opacity 160ms 170ms, color 180ms;
 }
 
 .sx-sheet-edge:not(:disabled) {
@@ -232,17 +249,16 @@ html[data-covered] .sx-pile-ground {
 
 @media (hover: hover) {
   .sx-sheet:has(> .sx-sheet-box > .sx-sheet-edge:not(:disabled):hover) {
-    translate: 0 -8px;
+    translate: 0 -6px;
   }
 
-  .sx-sheet .sx-sheet-edge:not(:disabled):hover {
-    opacity: 0.02;
+  .sx-sheet-edge:not(:disabled):hover {
+    color: var(--sx-ink);
   }
 }
 
 .sx-sheet .sx-sheet-edge.sx-sheet-edge:focus-visible {
-  background-color: transparent;
-  opacity: 1;
+  color: var(--sx-ink);
   outline: 3px solid var(--sx-accent);
   outline-offset: -4px;
 }
@@ -255,7 +271,6 @@ html[data-covered] .sx-pile-ground {
   .sx-sheet[data-sheet-id] {
     width: 100%;
     max-height: 92%;
-    transform-origin: 50% 0;
     transition: none;
   }
 
@@ -277,6 +292,11 @@ html[data-covered] .sx-pile-ground {
     border-width: 1px 0 0;
     border-radius: var(--sx-radius-lg) var(--sx-radius-lg) 0 0;
     box-shadow: 0 -8px 32px rgba(17, 19, 24, 0.14), inset 0 1px 0 var(--sx-acrylic-edge);
+  }
+
+  /* The strip here is too thin for a name. */
+  .sx-sheet-edge {
+    font-size: 0;
   }
 
   .sx-sheet-handle {

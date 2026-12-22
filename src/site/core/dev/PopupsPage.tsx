@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../../ui/dialog'
 import { Key } from '../../ui/key'
 import { MenuItem, MenuPanel } from '../../ui/menu'
 import { Sheet } from '../../ui/sheet'
+import { chooseStep } from '../../ui/sheet/pileMotion'
 import { Switch } from '../../ui/action'
 import { TextBox } from '../../ui/textBox'
 import './popupsPage.css'
@@ -18,6 +19,8 @@ export function PopupsPage() {
   const [backup, setBackup] = useState(false)
   const [sounds, setSounds] = useState(true)
   const [words, setWords] = useState('')
+  const [diagonal, setDiagonal] = useState(false)
+  const choose = (on: boolean) => { setDiagonal(on); chooseStep(on ? 'diagonal' : 'back') }
   const show = (...names: Name[]) => setOpen(was => [...was, ...names.filter(name => !was.includes(name))])
   const close = (name: Name) => setOpen(was => was.filter(item => item !== name))
   const window = (name: Name) => ({ title: name, open: open.includes(name), onClose: () => close(name), testId: `dev-popup-${WINDOWS.indexOf(name)}` })
@@ -40,6 +43,8 @@ export function PopupsPage() {
         <Key size="small" width="words" tone="quiet" onClick={() => show('What Changed')}>A Long One</Key>
         <Key size="small" width="words" tone="quiet" onClick={() => setAsking(true)}>A Question</Key>
       </div>
+
+      <label className="sx-popups-row">Diagonal, Instead of Straight Back (on a computer) <Switch checked={diagonal} onCheckedChange={choose} ariaLabel="Diagonal" /></label>
 
       <Sheet {...window('Settings')}>
         <label className="sx-popups-row">Sounds <Switch checked={sounds} onCheckedChange={setSounds} ariaLabel="Sounds" /></label>
