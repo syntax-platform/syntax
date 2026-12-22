@@ -230,13 +230,15 @@ export function CardStop({
   )
 }
 
-/** Up and down arrows move between the stops of a layout ([data-stop]), as Tab does. */
+/** Arrow keys move between the stops of a layout ([data-stop]), as Tab does. */
 export function moveBetweenStops(event: KeyboardEvent<HTMLElement>) {
-  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+  const forward = event.key === 'ArrowDown' || event.key === 'ArrowRight'
+  const backward = event.key === 'ArrowUp' || event.key === 'ArrowLeft'
+  if (!forward && !backward) return
   const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-stop]')]
   const at = stops.indexOf(document.activeElement as HTMLElement)
   if (at < 0) return
-  const next = stops[at + (event.key === 'ArrowDown' ? 1 : -1)]
+  const next = stops[at + (forward ? 1 : -1)]
   if (!next) return
   event.preventDefault()
   next.focus()
