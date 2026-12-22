@@ -1,0 +1,81 @@
+/* What every page of the website shares. The colours, the type and the key are the app's (tokens.css). */
+:root { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  overflow-x: clip;
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  font-family: var(--sx-font-sans);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+img, svg { display: block; max-width: 100%; }
+ul, ol { list-style: none; }
+
+:focus-visible { outline: 3px solid var(--sx-accent); outline-offset: 3px; border-radius: 8px; }
+
+h1, h2 { font-weight: 800; letter-spacing: -0.06em; line-height: 0.92; }
+
+:root[data-theme='dark'] .when-light,
+:root:not([data-theme='dark']) .when-dark { display: none; }
+
+/* Syntax's raised key: a face on a darker side. Pressing moves only the face. */
+.key {
+  display: inline-grid;
+  padding-bottom: 5px;
+  border-radius: 20px;
+  background: var(--sx-key-side);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.key-face {
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  padding: 0 28px;
+  border-radius: inherit;
+  background: var(--sx-key-face);
+  color: var(--sx-key-ink);
+  font-size: 18px;
+  transition: transform 0.1s ease;
+}
+@media (hover: hover) { .key:hover .key-face { background: var(--sx-key-face-hover); } }
+.key:active .key-face { transform: translateY(4px); }
+.key-small { padding-bottom: 3px; border-radius: 12px; }
+.key-small .key-face { min-height: 34px; padding: 0 14px; font-size: 15px; }
+.key-small:active .key-face { transform: translateY(2px); }
+@media (min-width: 1040px) { .key-big .key-face { min-height: 60px; padding: 0 36px; font-size: 21px; } }
+
+/* The stars that fell out of the picture (lib/fall.ts). */
+.fallen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  width: 100%;
+  height: 0;
+  overflow-x: clip;
+  pointer-events: none;
+}
+.fallen .picture {
+  position: absolute;
+  top: 0;
+  left: 0;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: pan-y;
+  user-select: none;
+  will-change: transform;
+}
+.fallen .picture:active { cursor: grabbing; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .key-face { transition: none; }
+}

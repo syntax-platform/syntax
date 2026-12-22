@@ -30,7 +30,7 @@ const WHITE: RGB = [255, 255, 255]
    Shared pieces of the worlds.
    ------------------------------------------------------------------------------------------------------------------ */
 
-function hash(n: number): number {
+export function hash(n: number): number {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453
   return v - Math.floor(v)
 }
@@ -50,7 +50,7 @@ function noise(x: number, y: number): number {
 }
 
 /** A sky from top to bottom through its colour stops, stepped with ordered dither so no two tones blend. */
-function sky(s: PixelStage, y0: number, y1: number, stops: readonly RGB[]): void {
+export function sky(s: PixelStage, y0: number, y1: number, stops: readonly RGB[]): void {
   const span = Math.max(1, y1 - y0)
   for (let y = Math.max(0, y0); y < Math.min(s.h, y1); y++) {
     const at = ((y - y0) / span) * (stops.length - 1)
@@ -60,7 +60,7 @@ function sky(s: PixelStage, y0: number, y1: number, stops: readonly RGB[]): void
   }
 }
 
-function stars(s: PixelStage, t: number, count: number, maxY: number, color: RGB, shows?: (x: number, y: number) => boolean): void {
+export function stars(s: PixelStage, t: number, count: number, maxY: number, color: RGB, shows?: (x: number, y: number) => boolean): void {
   for (let i = 0; i < count; i++) {
     const x = Math.floor(hash(i + 1) * s.w)
     const y = Math.floor(hash(i + 101) * maxY)
@@ -92,7 +92,7 @@ const hillTop = (base: number, amp: number, freq: number, seed: number) => (x: n
   base + Math.sin(x * freq + seed) * amp + Math.sin(x * freq * 2.3 + seed * 2) * amp * 0.35
 
 /** Rolling ground across the picture, filled below with `fill` and a one pixel lit lip on top. */
-function hills(s: PixelStage, base: number, amp: number, freq: number, seed: number, fill: RGB, lip: RGB | null): void {
+export function hills(s: PixelStage, base: number, amp: number, freq: number, seed: number, fill: RGB, lip: RGB | null): void {
   const top = hillTop(base, amp, freq, seed)
   for (let x = 0; x < s.w; x++) {
     const y0 = Math.round(top(x))
@@ -102,7 +102,7 @@ function hills(s: PixelStage, base: number, amp: number, freq: number, seed: num
 }
 
 /** A pixel star of five points, turning. */
-function goldStar(s: PixelStage, cx: number, cy: number, r: number, turn: number, gold: readonly RGB[], z: number): void {
+export function goldStar(s: PixelStage, cx: number, cy: number, r: number, turn: number, gold: readonly RGB[], z: number): void {
   const wedge = (Math.PI * 2) / 5
   for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) {
     for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) {
@@ -428,7 +428,7 @@ const DRAW: Record<SignInSceneId, (s: PixelStage, t: number, dark: boolean) => v
 }
 
 /** The dark line round every object, or only those in `box` when nothing else has one. */
-function outline(s: PixelStage, dark: boolean, box = { x: 0, y: 0, w: s.w, h: s.h }): void {
+export function outline(s: PixelStage, dark: boolean, box = { x: 0, y: 0, w: s.w, h: s.h }): void {
   const pal = buildPixelPalette('indigo', dark)
   const { w, h, mask, shade } = s
   let buf = signInOutlineBuf

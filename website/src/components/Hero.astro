@@ -1,0 +1,126 @@
+---
+// The first screen is a lesson. The headline is also what answers you: it says what Syntax is until a star has landed,
+// and then what that throw taught. The line about Syntax and Start never move.
+import { nearColour, topColour } from '../lib/land'
+import Land from './Land.astro'
+import StartKey from './StartKey.astro'
+
+const colours = `--day-top:${topColour('day')};--night-top:${topColour('night')};--day-near:${nearColour('day')};--night-near:${nearColour('night')}`
+---
+
+<section class="hero" style={colours}>
+  <Land day="day" night="night" name="Throw the Star to the Flag" />
+  <div class="copy">
+    <div class="says">
+      <h1><span>Learn</span> <span>by Doing</span></h1>
+      <p class="verdict" aria-live="polite"></p>
+    </div>
+    <p class="what">Syntax is free lessons in math, science and code. You try, you get it wrong, and it shows you why.</p>
+    <StartKey class="key-big" />
+  </div>
+</section>
+
+<script>
+  import { throwing } from '../lib/throwing'
+  import { falling } from '../lib/later'
+
+  const hero = document.querySelector<HTMLElement>('.hero')!
+  const verdict = hero.querySelector<HTMLElement>('.verdict')!
+  const game = throwing(hero, {
+    onLanded(event) {
+      const title = document.createElement('strong')
+      const why = document.createElement('span')
+      title.textContent = event.title
+      why.textContent = event.why
+      verdict.replaceChildren(title, ' ', why)
+      hero.dataset.answered = ''
+      dispatchEvent(new CustomEvent('syntax:thrown', { detail: event }))
+    },
+  })
+  void game.show()
+  falling(hero, document.querySelector<HTMLElement>('.wrong h2')!)
+</script>
+
+<style>
+  .hero {
+    --big: clamp(60px, 20.4vw, 128px);
+    position: relative;
+    height: max(100svh, 740px);
+    overflow: clip;
+    background: var(--day-top);
+    color: var(--sx-world-ink);
+  }
+  :global(:root[data-theme='dark']) .hero { background: var(--night-top); }
+
+  /* The words stand in front of what flies, and let a hand through to it. */
+  .copy {
+    position: relative;
+    z-index: 2;
+    padding: 76px 20px 0;
+    pointer-events: none;
+  }
+  .copy :global(a) { pointer-events: auto; }
+
+  .says { display: grid; }
+  .says > * { grid-area: 1 / 1; }
+
+  h1,
+  .verdict :global(strong) {
+    font-weight: 800;
+    letter-spacing: -0.06em;
+    line-height: 0.92;
+  }
+  h1 { font-size: var(--big); }
+  h1 span { display: block; margin-left: -0.04em; }
+
+  .verdict { visibility: hidden; }
+  .verdict :global(strong) {
+    display: block;
+    margin-left: -0.04em;
+    font-size: calc(var(--big) * 0.88);
+    white-space: nowrap;
+  }
+  .verdict :global(span) {
+    display: block;
+    max-width: 24ch;
+    margin-top: 0.55em;
+    text-wrap: balance;
+    font-size: clamp(19px, 5.1vw, 25px);
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1.22;
+  }
+  .hero[data-answered] h1 { opacity: 0; }
+  .hero[data-answered] .verdict { visibility: visible; }
+
+  .what {
+    max-width: 33ch;
+    margin: 26px 0 20px;
+    font-size: 17px;
+    font-weight: 550;
+    letter-spacing: -0.012em;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+
+  @media (min-width: 701px) {
+    .copy { padding: 120px 40px 0; }
+    .what { font-size: 21px; }
+  }
+
+  @media (min-width: 1040px) {
+    .hero { --big: min(9.6vw, 17.2vh, 210px); height: max(100svh, 560px); }
+    .copy { width: min(1240px, 100vw - 96px); margin: 0 auto; padding: max(84px, 11.5vh) 0 0; }
+    .verdict :global(span) { max-width: 27ch; font-size: min(2vw, 3.5vh, 38px); }
+    .what { max-width: 40ch; margin: 4.4vh 0 2.8vh; font-size: clamp(17px, 2.3vh, 24px); }
+  }
+
+  /* An answer arrives with weight: the word drops on its line, the reason follows it. */
+  @media (prefers-reduced-motion: no-preference) {
+    .verdict :global(strong) { animation: drop 0.42s cubic-bezier(0.22, 1.18, 0.36, 1) both; }
+    .verdict :global(span) { animation: drop 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both; }
+  }
+  @keyframes drop {
+    from { opacity: 0; transform: translateY(-0.22em); }
+  }
+</style>

@@ -4,12 +4,10 @@ import { APP } from '../lib/site'
 
 interface Props {
   class?: string
+  /** "Start" alone, for the corner of the page. */
+  short?: boolean
 }
-const { class: cls } = Astro.props
+const { class: cls, short = false } = Astro.props
 ---
 
-<a class:list={['key', cls]} href={APP}>
-  <span class="key-face">
-    <span>Start Learning</span>
-  </span>
-</a>
+<a class:list={['key', cls]} href={APP}><span class="key-face">{short ? 'Start' : 'Start Learning'}</span></a>
