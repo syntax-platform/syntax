@@ -87,10 +87,11 @@ export const travel = (from: string): Mover => (to, show, back) => {
   const pieces = new Map([...flying()].map(([name, piece]) => [name, piece.getBoundingClientRect()]))
   const bar = at('.sx-shell-bar')?.offsetHeight ?? 0
   root.dataset.travel = way
+  let moving: Animation
   if (way === 'into') {
     const rise = (at('.sx-home-ground')?.getBoundingClientRect().top ?? window.innerHeight) - bar
     flushSync(show)
-    page.animate([{ transform: `translateY(${Math.max(0, rise)}px)` }, { transform: 'none' }], OWN)
+    moving = page.animate([{ transform: `translateY(${Math.max(0, rise)}px)` }, { transform: 'none' }], OWN)
   } else {
     const from = height(page)
     const scrolled = window.scrollY
@@ -101,13 +102,12 @@ export const travel = (from: string): Mover => (to, show, back) => {
     left.style.top = `${bar - scrolled}px`
     left.querySelectorAll<HTMLElement>('.sx-library-side, .sx-library-beside').forEach((el, i) => { el.scrollTop = scrolls[i] ?? 0 })
     const sink = (at('.sx-home-ground')?.offsetTop ?? window.innerHeight) - bar
-    left.animate([{ transform: `translateY(${from}px)` }, { transform: `translateY(${sink + scrolled}px)` }], { ...OWN, fill: 'forwards' }).finished
-      .catch(() => undefined)
-      .finally(() => left.remove())
+    moving = left.animate([{ transform: `translateY(${from}px)` }, { transform: `translateY(${sink + scrolled}px)` }], { ...OWN, fill: 'forwards' })
+    void moving.finished.catch(() => undefined).then(() => left.remove())
     for (const part of left.children) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' })
   }
   fly(pieces)
-  window.setTimeout(() => {
+  void moving.finished.catch(() => undefined).then(() => {
     if (id === travels) delete root.dataset.travel
-  }, TRAVEL_MS + 40)
+  })
 }

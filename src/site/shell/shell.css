@@ -20,8 +20,9 @@
   color: var(--sx-notch-ink);
 }
 
+/* Over the other two, so the half of the S that crosses the bar goes behind the words (travel.ts). */
 .sx-shell-bar > .sx-places {
-  z-index: 0;
+  z-index: 2;
 }
 
 .sx-shell-start {
@@ -166,6 +167,15 @@
 /* Home is there at once, open; only its parts arrive. */
 html[data-travel='home'] .sx-home :is(.sx-s-half, .sx-notch-ground > i) {
   transition: none;
+}
+
+/* The S lands first, then what stands on either side of it. */
+html[data-travel='into'] .sx-shell-start > :not(.sx-shell-mark) {
+  animation: sx-arrive 200ms ease-out 220ms backwards;
+}
+
+@keyframes sx-arrive {
+  from { opacity: 0; }
 }
 
 /* The page that was left, still, going down with the ground. */

@@ -257,10 +257,6 @@
   transition: opacity 180ms ease-out, transform var(--sx-travel) var(--sx-ease-travel);
 }
 
-.sx-home[data-state='closed'] .sx-home-mark {
-  visibility: hidden;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .sx-home[data-state='closed'] {
     animation: none;

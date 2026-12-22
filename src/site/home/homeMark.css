@@ -146,6 +146,34 @@
   }
 }
 
+/* ---- Leaving for a page and coming back (shell/travel.ts) ----
+   The page has the same notch in the same place, so this one gives way at once. In a hand it has none: it goes down. */
+.sx-home[data-state='closed'] :is(.sx-home-mark, .sx-places) {
+  visibility: hidden;
+}
+
+@media (max-width: 899px) {
+  /* Only once it stands still, so nothing is drawn again while it moves. */
+  .sx-home-stage[data-apart] .sx-notch-ground {
+    filter: var(--notch-line);
+    transition: filter 0s 600ms;
+  }
+
+  .sx-home[data-state='closed'] .sx-places {
+    visibility: visible;
+    transform: translateY(calc(100% + 30px));
+    transition: transform 340ms var(--sx-ease-travel);
+  }
+
+  html[data-travel='home'] .sx-home .sx-places {
+    animation: sx-notch-up var(--sx-travel) var(--sx-ease-travel) backwards;
+  }
+}
+
+@keyframes sx-notch-up {
+  from { transform: translateY(calc(100% + 30px)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sx-home :is(.sx-s-half, .sx-s-half > svg, .sx-place, .sx-notch-ground > i, .sx-notch-ground > i::before) {
     transition: none;

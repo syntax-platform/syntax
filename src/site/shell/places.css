@@ -4,6 +4,8 @@
   --notch-high: calc(var(--sx-bar-room) - 8px);
   --notch-round: 22px;
   --notch-ear: 14px;
+  /* A hair of an edge, where the notch stands over a page of its own colour. */
+  --notch-line: drop-shadow(0 0 0.8px color-mix(in srgb, var(--sx-notch-full) 55%, transparent));
 }
 
 .sx-places {

@@ -408,8 +408,7 @@ section + section > .sx-library-heading {
   font-weight: 600;
 }
 
-/* ---- In a hand: the tools stand under the thumb, over the list, and rise with the keyboard ----
-   Their ground ends as the landscape does around words, pixel by pixel (shell/clearing.ts). */
+/* ---- In a hand: the tools stand under the thumb on a notch of their own (shell/places.css), and rise with the keyboard ---- */
 @container library (max-width: 639px) {
   .sx-library-side {
     display: flex;
@@ -422,36 +421,40 @@ section + section > .sx-library-heading {
     top: auto;
     bottom: 0;
     order: 1;
-    margin-top: auto;
-    padding: 4px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-    background: var(--sx-bg);
+    margin: auto 10px 0;
+    padding: 9px 9px calc(9px + env(safe-area-inset-bottom, 0px));
+    border-radius: 24px 24px 0 0;
+    background: var(--sx-notch);
+    filter: var(--notch-line);
+    pointer-events: auto;
     transform: translateY(calc(-1 * var(--keyboard, 0px)));
   }
 
   .sx-library-tools[data-keyboard] {
-    padding-bottom: 10px;
+    padding-bottom: 9px;
   }
 
   .sx-library-tools::before,
   .sx-library-tools::after {
     content: '';
     position: absolute;
-    inset: auto 0 100%;
-    height: 12px;
-    background: conic-gradient(var(--sx-bg) 25%, transparent 0 50%, var(--sx-bg) 0 75%, transparent 0) 0 100% / 8px 8px;
-    pointer-events: none;
+    right: 100%;
+    bottom: 0;
+    width: var(--notch-ear);
+    height: var(--notch-ear);
+    background: radial-gradient(circle at 0 0, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
   }
 
   .sx-library-tools::after {
-    bottom: calc(100% + 12px);
-    height: 12px;
-    background: conic-gradient(from 270deg at 4px 4px, var(--sx-bg) 90deg, transparent 0) 0 100% / 8px 8px;
+    right: auto;
+    left: 100%;
+    background: radial-gradient(circle at 100% 0, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
   }
 
   .sx-library-tools :is(.sx-searchbox .sx-input, .sx-filter-trigger, .sx-library-browse, .sx-filter-menu.has-clear .sx-filter-trigger) {
     height: 50px;
     border-radius: 16px;
-    background: var(--sx-tint-2);
+    background: color-mix(in srgb, var(--sx-notch-full) 9%, var(--sx-notch));
     font-size: 1.0625rem;
   }
 
