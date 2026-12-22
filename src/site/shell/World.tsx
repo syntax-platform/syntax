@@ -44,11 +44,10 @@ export function World({ live }: { live: boolean }) {
     [cols, rows, dark],
   )
 
-  // Drawn at the moment the clock is at, so the star is already where its flight goes on from.
-  useLayoutEffect(() => paint(still ? STILL_AT : performance.now() / 1000), [paint, still])
+  useLayoutEffect(() => paint(STILL_AT), [paint])
 
   useEffect(() => {
-    if (canvasRef.current && live && !still) return animatePixels(canvasRef.current, paint, true)
+    if (canvasRef.current && live && !still) return animatePixels(canvasRef.current, paint, true, STILL_AT)
   }, [paint, live, still])
 
   const ridge = Math.round(rows * 0.6) * ART_PX

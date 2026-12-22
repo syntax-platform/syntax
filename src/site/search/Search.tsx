@@ -1,3 +1,4 @@
+import { useEscape } from '../core/escape'
 import { useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { Blocks, House, Library, Palette, Plus, Settings, UserRound, UsersRound, X, Zap, type LucideIcon } from 'lucide-react'
@@ -109,6 +110,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
     if (was.current !== open) moving('turn', OPENS_MS)
     was.current = open
   }, [open])
+  useEscape(open, () => close())
   const latest = useRef({ open, show, close })
   latest.current = { open, show, close }
 
@@ -152,8 +154,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
   }
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') close()
-    else if (event.key === 'ArrowDown' && finds.length) setActive((at + 1) % finds.length)
+    if (event.key === 'ArrowDown' && finds.length) setActive((at + 1) % finds.length)
     else if (event.key === 'ArrowUp' && finds.length) setActive((at - 1 + finds.length) % finds.length)
     else if (event.key === 'Enter' && finds[at]) choose(finds[at])
     else return

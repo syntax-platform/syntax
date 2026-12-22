@@ -4,7 +4,7 @@
 // Every part has a stable id, so an edit, a progress mark or a comment can point at it. Levels are not
 // stored: they are the lessons in groups of `levelSize`, so moving a lesson can never leave a level empty.
 import { z } from 'zod'
-import { DESIGNED_GRAPHS, type DesignedGraph } from './upgrade.js'
+import { DESIGNED_GRAPHS, SCHEMA_VERSION, type DesignedGraph } from './upgrade.js'
 import { Figure } from './parts/core/figure.js'
 import { SUBJECT_SHELVES } from './subjects.js'
 import { plotInput } from './kinds/plot.js'
@@ -17,8 +17,6 @@ export const PageContent = z.union([
   z.strictObject({ picture: z.string().url().regex(/^https:/), alt: z.string().trim().min(1) }),
 ])
 export type PageContent = z.infer<typeof PageContent>
-
-export const SCHEMA_VERSION = 1
 
 /** Lowercase words joined by hyphens: `rise-over-run`. Ids appear in links, so they stay plain. */
 export const Id = z

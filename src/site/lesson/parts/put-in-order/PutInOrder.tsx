@@ -3,6 +3,7 @@
 //   pointer or finger  drag a tile. On a phone, hold it for a moment first, or take it by its grip.
 //   press              press a tile, then press the place it should go.
 //   keyboard           on a tile, the up and down arrows move it.
+import { useEscape } from '../../../core/escape'
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { shuffled, type PageDoc, type PutInOrderInput } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
@@ -119,12 +120,13 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
     }, (event.target as Element).closest('.sx-order-grip') ? 'now' : 'rest')
   }
 
+  useEscape(Boolean(picked), () => setPicked(null))
+
   const onKeyDown = (event: KeyboardEvent, id: string) => {
     if (closed || event.altKey || event.ctrlKey || event.metaKey) return
     const at = order.indexOf(id)
     const to = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: order.length - 1 }[event.key]
-    if (event.key === 'Escape' && picked) setPicked(null)
-    else if (to !== undefined) {
+    if (to !== undefined) {
       refocus.current = id
       move(id, to)
     } else return

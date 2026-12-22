@@ -5,6 +5,7 @@
 // Adapted for Syntax: instead of an osu! medal sprite, presents Syntax's two-sided completion card (HoloCard)
 // with interactive 3D tilt and click-to-flip, honoring prefers-reduced-motion and sound off.
 
+import { useEscape } from '../../core/escape'
 import { RotateCw, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { isOfficial, type SiteCourse } from '../../courses'
@@ -57,17 +58,7 @@ export function MedalOverlay({
     if (celebrating && soundOn) playLessonSound('finish', true)
   }, [open, celebrating, soundOn])
 
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        onClose()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open, onClose])
+  useEscape(open, onClose)
 
   if (!open) return null
 

@@ -111,8 +111,7 @@
   transform-origin: 0 0;
 }
 
-.sx-dock-ground > svg,
-.sx-dock-right > svg {
+.sx-dock-ground > svg {
   position: absolute;
   top: 0;
   left: 0;
@@ -140,42 +139,13 @@
   transition: transform 90ms ease-in;
 }
 
-.sx-dock :is(.sx-dock-line, .sx-dock-right) {
-  fill: none;
-  stroke: currentColor;
-  stroke-linejoin: round;
-  visibility: hidden;
-}
-
-/* What is left of the S while the house stands apart: its left hook, which is the house, and its right one, which the end
-   of the ground covers as it draws in. */
-.sx-dock:is([data-divided], [data-at='page']) :is(.sx-dock-line, .sx-dock-right) {
-  visibility: visible;
-}
-
-.sx-dock-right {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: 0 0 var(--notch-round);
-}
-
-.sx-dock :is(.sx-dock-right, .sx-dock-right > svg) {
-  transition: transform var(--sx-travel) var(--sx-ease-travel);
-}
-
 /* On a page the row ends with its last name. */
 .sx-dock[data-at='page'] [data-piece='middle'] {
   transform: var(--page-middle);
 }
 
-.sx-dock[data-at='page'] :is([data-piece='right'], .sx-dock-right) {
+.sx-dock[data-at='page'] [data-piece='right'] {
   transform: translateX(calc(-1 * var(--slot)));
-}
-
-.sx-dock[data-at='page'] .sx-dock-right > svg {
-  /* A little further than the ground goes back, so none of it is left at the end. */
-  transform: translateX(calc(var(--slot) + 22px));
 }
 
 /* Closed, all of it is behind the S. */
@@ -191,6 +161,49 @@
   transform: var(--fold-right);
 }
 
+/* From Home to a page and back it is fast. */
+html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-start) {
+  --sx-travel: 300ms;
+}
+
+/* ---- The halves of the S on their way (halves.ts), over the bar ---- */
+.sx-halves {
+  position: fixed;
+  z-index: calc(var(--sx-z-bar) + 1);
+  inset: 0;
+  color: var(--sx-world-ink);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.sx-halves-under {
+  z-index: calc(var(--sx-z-bar) - 2);
+}
+
+.sx-halves[data-flying] {
+  visibility: visible;
+}
+
+/* The end of the row a half goes into, or comes out from behind. */
+.sx-halves-end {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.sx-halves .sx-s {
+  --mark-size: 76px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  transform-origin: 0 0;
+}
+
+.sx-shell-start[data-flying] .sx-shell-mark > .sx-s {
+  visibility: hidden;
+}
+
 /* ---- What is pressed ---- */
 .sx-dock-house {
   position: absolute;
@@ -198,7 +211,10 @@
   top: 0;
   right: calc(100% - var(--slot, 0px) + 8px);
   bottom: 0;
+  display: grid;
+  place-items: center;
   width: calc(var(--place-size) + 32px);
+  padding: env(safe-area-inset-top, 0px) 0 0;
   outline: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -292,6 +308,33 @@
 .sx-places[data-light-down] > .sx-dock-light {
   background: var(--light-down);
   transition-duration: 70ms;
+}
+
+/* The house is a house from the moment it is seen: it comes up as its ground lets go, and is gone before it is taken back. */
+.sx-house {
+  position: relative;
+  z-index: 1;
+  width: calc(var(--place-size) * 0.94);
+  height: calc(var(--place-size) * 0.94);
+  color: var(--sx-world-ink);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    transform 90ms ease-in,
+    opacity 70ms ease-in;
+}
+
+.sx-dock[data-at='page'] .sx-house {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 200ms var(--sx-ease-travel) 80ms,
+    opacity 80ms ease-out 80ms;
+}
+
+.sx-dock-house:active > .sx-house {
+  transform: scale(0.94);
+  transition: transform 70ms ease-out;
 }
 
 .sx-dock-house::after {
@@ -394,12 +437,9 @@
     transform-origin: 0 100%;
   }
 
-  .sx-dock-right {
-    border-radius: 0 var(--notch-round) 0 0;
-  }
-
   .sx-dock-house {
     width: 56px;
+    padding: 0 0 var(--bottom-safe);
   }
 
   .sx-dock :is(.sx-place, .sx-dock-house):focus-visible::before {
@@ -431,12 +471,12 @@
   }
 }
 
-.sx-dock[data-still] :is(.sx-dock-ground *, .sx-place, .sx-place-mark, .sx-dock-ground [data-piece='right']::before) {
+.sx-dock[data-still] :is(.sx-dock-ground *, .sx-place, .sx-place-mark, .sx-house, .sx-dock-ground [data-piece='right']::before) {
   transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-dock :is(.sx-dock-ground *, .sx-place, .sx-place-word, .sx-place-mark) {
+  .sx-dock :is(.sx-dock-ground *, .sx-place, .sx-place-word, .sx-place-mark, .sx-house) {
     transition: none;
   }
 

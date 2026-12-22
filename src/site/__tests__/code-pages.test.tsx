@@ -4,7 +4,7 @@ import type { PlacedNote } from '@syntax-platform/course/parts/core/code'
 import type { CodeRun, CodeTask } from '@syntax-platform/course/parts/code/run'
 import { siteCourseKinds } from '../course/kinds'
 import { siteCourseFromDoc } from '../courses/fromDoc'
-import { validateExtensionPayload } from '../courses'
+import { validateExtensionPayload } from '../courses/extensionFile'
 import { linesOf, marksShown, withChange } from '../lesson/parts/code/lines'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 

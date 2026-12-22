@@ -25,7 +25,6 @@ export * from './days'
 export * from './finishedLessons'
 export * from './courseSelectors'
 export * from './deviceStore'
-export * from './extensionFile'
 export * from './stats'
 export { siteCourseFromDoc } from './fromDoc'
 

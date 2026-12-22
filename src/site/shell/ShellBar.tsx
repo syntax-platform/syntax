@@ -48,10 +48,13 @@ function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onN
   const word = useRef<HTMLButtonElement>(null)
   const home = route.cleanPath === '/'
   const open = useHomeOpen()
-  const named = home && open
-  // Light crosses the name when it comes in, and not where the page starts with it.
-  const [away, setAway] = useState(false)
-  if (!named && !away) setAway(true)
+  const at = startAt(route.cleanPath, open)
+  const [[was, now], setWas] = useState([at, at])
+  if (now !== at) setWas([now, at])
+  const named = at === 'open'
+  // Light crosses the name when Home opens, and not where it is only come back to.
+  const [opened, setOpened] = useState(false)
+  if (opened !== (named && (opened || was === 'closed'))) setOpened(!opened)
   // The row says where you are and leads everywhere from here, so there is nothing to go back from.
   const place = PLACES.some(place => place.path === route.cleanPath)
   useLayoutEffect(() => {
@@ -75,10 +78,10 @@ function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onN
     quietFocus(document.querySelector<HTMLElement>('.sx-home-mark'))
   }
   return (
-    <div ref={start} className="sx-shell-start" data-at={startAt(route.cleanPath, open)} data-place={place || undefined} data-still="">
+    <div ref={start} className="sx-shell-start" data-at={at} data-place={place || undefined} data-still="">
       <i className="sx-start-ground" aria-hidden="true" />
       <button ref={word} type="button" className="sx-shell-word" aria-label="Syntax, Close Home" title="Close Home" data-testid="shell-word" inert={!named || undefined} onClick={close}>
-        <SyntaxWord out={!named} glint={named && away} />
+        <span className="sx-word-window"><SyntaxWord glint={opened} /></span>
       </button>
       {home ? (
         <span className="sx-shell-mark" />

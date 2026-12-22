@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
-import { ArrowLeft, Check, ChevronRight, Copy, ExternalLink } from 'lucide-react'
+import { Check, ChevronRight, Copy, ExternalLink } from 'lucide-react'
 import { copyText } from '../../core/copyText'
 import { logInfo, logWarn } from '../../core/log'
 import { useAccountState } from '../../account/accountState'
@@ -84,13 +84,13 @@ function Route({ ai, onNavigate }: { ai: ConnectAi; onNavigate: (path: string) =
   const { account, settled } = useAccountState()
   const isTerminal = ai === 'claude-code'
   const link = isTerminal ? claudeCodeCommand(mcpAddress()) : mcpAddress()
-  const back = useRef<HTMLButtonElement>(null)
+  const name = useRef<HTMLHeadingElement>(null)
   const [copied, setCopied] = useState(false)
   const [opened, setOpened] = useState(false)
   const [held, setHeld] = useState(false)
 
   useEffect(() => {
-    quietFocus(back.current)
+    quietFocus(name.current)
   }, [])
 
   function copy() {
@@ -107,20 +107,18 @@ function Route({ ai, onNavigate }: { ai: ConnectAi; onNavigate: (path: string) =
   const openHref = isClaude ? claudeConnectHref(link) : route.openHref
 
   return (
-    <div data-testid={`create-route-${ai}`}>
-      <div className="sx-connect-route-head">
-        <button ref={back} type="button" className="sx-connect-back sx-pressable" onClick={() => onNavigate(connectPath())}>
-          <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
-          All AIs
-        </button>
-        <span className="sx-connect-route-name">
-          <span className="sx-connect-mark is-small">
-            <img src={mark} alt="" width={18} height={18} />
+    <div className="sx-connect-route" data-testid={`create-route-${ai}`}>
+      <header className="sx-connect-route-head">
+        <h2 ref={name} tabIndex={-1} className="sx-connect-route-name">
+          <span className="sx-connect-mark">
+            <img src={mark} alt="" width={26} height={26} />
           </span>
           {label}
-        </span>
-      </div>
+        </h2>
+        <p className="sx-connect-rules">{route.rules}</p>
+      </header>
 
+      <div className="sx-connect-route-steps">
       <ol className="sx-connect-steps">
         {isTerminal ? (
           <>
@@ -244,7 +242,7 @@ function Route({ ai, onNavigate }: { ai: ConnectAi; onNavigate: (path: string) =
         </p>
       )}
 
-      <p className="sx-connect-rules">{route.rules}</p>
+      </div>
     </div>
   )
 }

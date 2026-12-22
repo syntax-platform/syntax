@@ -107,8 +107,8 @@
   color: var(--sx-accent);
 }
 
-/* On a page it is the house and the names: what is left of it is drawn by the row. */
-.sx-dock:is([data-at='page'], [data-divided]) .sx-home-mark {
+/* On a page it is the S in the corner, and on the way there it is drawn over the bar. */
+.sx-dock:is([data-at='page'], [data-flying]) .sx-home-mark {
   visibility: hidden;
 }
 

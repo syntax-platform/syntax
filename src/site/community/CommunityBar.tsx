@@ -19,14 +19,6 @@ export function CommunityBar({ screen, query, onQuery, edge }: {
   const view = placeOf(screen)
   const [stuck, setStuck] = useState(false)
 
-  useEffect(() => {
-    const root = document.documentElement
-    root.dataset.communityBar = ''
-    return () => {
-      delete root.dataset.communityBar
-    }
-  }, [])
-
   // Held under the site's bar, a short fade under it lets the page slide away softly. A marker just above it says when,
   // so nothing is measured while scrolling.
   useEffect(() => {

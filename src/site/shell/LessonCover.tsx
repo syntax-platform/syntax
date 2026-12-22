@@ -1,3 +1,4 @@
+import { onEscape } from '../core/escape'
 import { useLayoutEffect, useRef } from 'react'
 import { courseColorVars } from '../home/HomeDecor'
 import { LessonObject } from '../pixelCards/LessonTile'
@@ -50,20 +51,17 @@ function Cover({ run }: { run: LessonDoorRun }) {
       const grow = sheet.animate([{ transform: squeezedInto(run.from) }, { transform: 'none' }], { duration: OPEN_MS, easing: TRAVEL_EASE, fill: 'backwards' })
       words.animate([{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 110, easing: TRAVEL_EASE, fill: 'backwards' })
       // Escape before the window is covered turns the same movement round.
-      const onKeyDown = (event: KeyboardEvent) => {
-        if (event.key !== 'Escape' || underway) return
-        event.preventDefault()
-        event.stopPropagation()
+      const stay = onEscape(() => {
+        if (underway || gone) return
         gone = true
         words.animate([{ opacity: 0 }], { duration: 120, fill: 'forwards' })
         grow.reverse()
         void grow.finished.finally(() => endLessonDoorRun(run.id))
-      }
-      window.addEventListener('keydown', onKeyDown, true)
+      })
       try {
         await grow.finished
       } finally {
-        window.removeEventListener('keydown', onKeyDown, true)
+        stay()
       }
       if (gone) return
       underway = true

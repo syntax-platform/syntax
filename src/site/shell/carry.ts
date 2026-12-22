@@ -162,13 +162,15 @@ export function carry(way: 'home' | 'into', was: Carried | null, under: number, 
     sight(twins.home.wall, way === 'home' ? [{ opacity: 0 }, { opacity: 1, offset: 0.05 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 1, offset: 0.62 }, { opacity: 0, offset: 0.75 }, { opacity: 0 }]),
     sight(twins.page.wall, [{ opacity: from.page }, { opacity: to.page, offset: way === 'home' ? 0.4 : 0.6 }, { opacity: to.page }]),
   ]
+  const changes = way === 'home' ? 0.36 : 0.08
   for (const [side, at] of [['home', own], ['page', seen]] as const) {
     const twin = twins[side]
     const comes = to[side] === 1
     const half = parseFloat(getComputedStyle(twin.name).lineHeight) / 2 || at.name.size * 0.6
     moves.push(
       go(twin.name, [standLine(at.name, from.name), standLine(at.name, to.name)], `0 ${half}px`),
-      sight(twin.name, [{ opacity: from[side] }, { opacity: from[side], offset: 0.36 }, { opacity: to[side], offset: 0.42 }, { opacity: to[side] }]),
+      // The small name on Home is gone before it has grown.
+      sight(twin.name, [{ opacity: from[side] }, { opacity: from[side], offset: changes }, { opacity: to[side], offset: changes + 0.06 }, { opacity: to[side] }]),
       ...twin.words.flatMap(word => [
         go(word, [follow(at.wall, from.wall), follow(at.wall, to.wall)]),
         sight(word, comes ? [{ opacity: from[side] }, { opacity: from[side], offset: 0.38 }, { opacity: 1, offset: 0.72 }, { opacity: 1 }] : [{ opacity: from[side] }, { opacity: 0, offset: 0.16 }, { opacity: 0 }]),

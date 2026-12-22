@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { logWarn } from '../core/log'
+import { usePageVisible } from '../frame/pageVisibility'
 import { StateBlock } from '../ui/state'
 import type { CommunityChoice } from './community'
 import { CommunityBar } from './CommunityBar'
@@ -44,15 +45,6 @@ export function CommunityScreens({ screen }: { screen: CommunityScreen | null })
   useEffect(() => {
     if (screen === null) logWarn('community', 'community.page_missing', 'A Community address led nowhere.')
   }, [screen === null])
-
-  // The browser would put the old screen at the new one's place while it is still fading out.
-  useEffect(() => {
-    const before = history.scrollRestoration
-    history.scrollRestoration = 'manual'
-    return () => {
-      history.scrollRestoration = before
-    }
-  }, [])
 
   // A subject's address chooses that subject on Courses when it is pressed to or opened from a link. Back brings the
   // tab back as it was left, and the chips change it from there.
@@ -116,8 +108,10 @@ export function CommunityScreens({ screen }: { screen: CommunityScreen | null })
 /** Puts the page at its place before the screen it stands in is first painted. */
 function Standing({ scroll }: { scroll: () => number }) {
   const first = useRef(true)
+  // Made ready behind another page, it must not move the one in front; being shown, it is put at its place (usePageDepth.ts).
+  const visible = usePageVisible()
   useLayoutEffect(() => {
-    if (first.current && window.scrollY !== scroll()) window.scrollTo({ top: scroll(), behavior: 'instant' as ScrollBehavior })
+    if (first.current && visible && window.scrollY !== scroll()) window.scrollTo({ top: scroll(), behavior: 'instant' as ScrollBehavior })
     first.current = false
   }, [])
   return null

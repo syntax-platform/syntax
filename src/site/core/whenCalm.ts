@@ -1,6 +1,7 @@
 /**
  * Runs background work only when the page is calm: the browser is idle and
- * the person has not scrolled, touched, clicked or typed for `quietMs`.
+ * the person has not scrolled, touched, clicked or typed for `quietMs`, and
+ * nothing is moving from one page to another.
  *
  * Work that cannot be split (mounting a hidden page, evaluating a chunk,
  * starting a dev overlay) used to run on a plain idle callback with a timeout,
@@ -58,6 +59,11 @@ export function whenCalm(run: () => void, options: WhenCalmOptions = {}): () => 
     // A clock that went backwards (tests with fake timers) counts as quiet.
     if (lastInputMs > now) lastInputMs = -Infinity
     const quietFor = now - lastInputMs
+    // One page is moving to another (shell/travel.ts): every frame belongs to that, however long this has waited.
+    if (document.documentElement.dataset.travel !== undefined) {
+      timer = window.setTimeout(waitIdle, quietMs)
+      return
+    }
     if (quietFor >= quietMs || now - startMs >= maxWaitMs) {
       cancelled = true
       run()

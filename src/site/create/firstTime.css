@@ -85,114 +85,117 @@
     width: min(420px, 100%);
   }
 
-  /* The choice of AI, and one AI's steps side by side, each with its button at its foot. */
-  .sx-make .sx-connect,
-  .sx-make .sx-connect > div,
-  .sx-make .sx-connect > div > div {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-  }
-
-  .sx-make .sx-connect-ais {
-    flex: 1;
-    grid-auto-rows: minmax(150px, 1fr);
-    max-height: 620px;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-  }
-
-  .sx-make .sx-connect-ai {
-    gap: 24px;
-    height: 100%;
+  /* Only the first page and its shape fill the window; choices and steps are as high as their words. */
+  .sx-make[data-testid='create-connect'] {
     min-height: 0;
-    padding: 24px 32px;
-  }
-
-  .sx-make .sx-connect-mark:not(.is-small) {
-    width: 76px;
-    height: 76px;
-  }
-
-  .sx-make .sx-connect-mark:not(.is-small) img {
-    width: 42px;
-    height: 42px;
-  }
-
-  .sx-make .sx-connect-ai-name {
-    font-size: 1.5rem;
-  }
-
-  .sx-make .sx-connect-ai-who {
-    font-size: 1rem;
-  }
-
-  .sx-make .sx-connect-route-head {
-    margin-bottom: var(--sx-space-4);
-  }
-
-  .sx-make .sx-connect-route-name {
-    font-size: 1.25rem;
-  }
-
-  .sx-make .sx-connect-steps {
-    display: grid;
-    flex: 1;
-    max-height: 520px;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    border: 1.5px solid var(--sx-border);
-    border-radius: 24px;
-  }
-
-  .sx-make .sx-connect-step {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr 44px;
-    row-gap: 24px;
-    align-items: start;
-    justify-items: start;
-    min-height: 320px;
-    padding: 32px 28px;
-  }
-
-  .sx-make .sx-connect-step + .sx-connect-step {
-    border-top: 0;
-    border-left: 1px solid var(--sx-border);
-  }
-
-  .sx-make .sx-connect-num {
-    width: 44px;
-    height: 44px;
-    font-size: 1.125rem;
   }
 
   .sx-make .sx-connect-manual {
     margin-top: var(--sx-space-4);
   }
 
-  /* When the browser will not copy, the words stand under the row of steps. */
-  .sx-make .sx-connect-steps:has(.sx-connect-held) {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    max-height: none;
+  .sx-make .sx-connect-manual .sx-connect-back {
+    min-height: 44px;
+    padding-inline: 16px;
+    font-size: 1.0625rem;
   }
 
-  .sx-make .sx-connect-held {
-    grid-column: 1 / -1;
-    order: 1;
-    padding: 0 28px 24px;
+  .sx-make .sx-connect-ais {
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .sx-make .sx-connect-ai {
+    gap: 22px;
+    height: 100%;
+    padding: 28px 28px 28px 26px;
+  }
+
+  .sx-make .sx-connect-mark {
+    width: 72px;
+    height: 72px;
+  }
+
+  .sx-make .sx-connect-mark img {
+    width: 40px;
+    height: 40px;
+  }
+
+  .sx-make .sx-connect-ai-name {
+    font-size: 1.625rem;
+    font-weight: 600;
+  }
+
+  .sx-make .sx-connect-ai-who {
+    font-size: 1.125rem;
+  }
+
+  /* Whose steps these are and what to know before them on the left, the steps on the right. */
+  .sx-make .sx-connect-route {
+    grid-template-columns: minmax(240px, 1fr) minmax(0, 2.1fr);
+    gap: clamp(32px, 4vw, 64px);
+  }
+
+  .sx-make .sx-connect-route-head {
+    gap: 24px;
+    padding-top: 20px;
+  }
+
+  .sx-make .sx-connect-route-name {
+    gap: 18px;
+    font-size: 1.875rem;
+  }
+
+  .sx-make .sx-connect-rules {
+    padding: 18px 20px;
+    font-size: 1.0625rem;
+  }
+
+  .sx-make .sx-connect-steps {
+    padding: 4px 28px;
+    border: 1.5px solid var(--sx-border);
+    border-radius: 24px;
+  }
+
+  .sx-make .sx-connect-step {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    column-gap: 20px;
+    padding: 24px 0;
+  }
+
+  .sx-make .sx-connect-num {
+    width: 44px;
+    height: 44px;
+    font-size: 1.25rem;
   }
 
   .sx-make .sx-connect-words {
-    gap: 8px;
+    gap: 6px;
   }
 
   .sx-make .sx-connect-step-title {
     font-size: 1.375rem;
+    font-weight: 600;
   }
 
-  .sx-make .sx-connect-step-detail {
+  .sx-make .sx-connect-step-detail,
+  .sx-make .sx-connect-wait {
+    font-size: 1.125rem;
+  }
+
+  .sx-make .sx-connect-code {
+    font-size: 1rem;
+  }
+
+  .sx-make .sx-connect-action {
+    min-height: 52px;
+    min-width: 116px;
+    padding: 0 22px;
     font-size: 1.0625rem;
+  }
+
+  .sx-make .sx-connect-held {
+    padding: 0 0 24px 64px;
   }
 }
 

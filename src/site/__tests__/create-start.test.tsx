@@ -24,7 +24,12 @@ function mockMatchMedia() {
 function Panel() {
   const [path, go] = useState(connectPath())
   const place = parseCreateLocation(path)
-  return <LazyMotion features={domAnimation}><ConnectPanel ai={place.kind === 'connect' ? place.ai as ConnectAi : null} onNavigate={go} /></LazyMotion>
+  return (
+    <LazyMotion features={domAnimation}>
+      <button type="button" onClick={() => go(connectPath())}>The Arrow in the Bar</button>
+      <ConnectPanel ai={place.kind === 'connect' ? place.ai as ConnectAi : null} onNavigate={go} />
+    </LazyMotion>
+  )
 }
 
 /** Choosing an AI slides its steps in once the list has slid out. */
@@ -113,7 +118,7 @@ describe('how to connect your AI', () => {
   it('goes back to all the AIs, with the keyboard on the one it came from', async () => {
     render(<Panel />)
     await choose('claude')
-    fireEvent.click(screen.getByRole('button', { name: 'All AIs' }))
+    fireEvent.click(screen.getByRole('button', { name: 'The Arrow in the Bar' }))
     const claude = await screen.findByTestId('create-ai-claude')
     expect(document.activeElement).toBe(claude)
   })

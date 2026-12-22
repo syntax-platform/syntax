@@ -4,7 +4,7 @@ import {
   parseExtensionFile,
   validateExtensionPayload,
   type ParsedExtensionDraft,
-} from '../courses'
+} from '../courses/extensionFile'
 import { CourseCover } from '../components/CourseCover'
 import { logWarn } from '../core/log'
 import { Sheet } from '../ui/sheet'

@@ -19,6 +19,10 @@
   },
   "bugs": "https://github.com/syntax-platform/syntax/issues",
   "type": "module",
+  "sideEffects": [
+    "./dist/cli.js",
+    "./src/cli.ts"
+  ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -29,6 +33,10 @@
     "./actions": {
       "types": "./dist/actions.d.ts",
       "import": "./dist/actions.js"
+    },
+    "./routes": {
+      "types": "./dist/routes.d.ts",
+      "import": "./dist/routes.js"
     },
     "./parts": {
       "types": "./dist/parts/index.d.ts",

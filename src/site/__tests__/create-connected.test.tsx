@@ -113,7 +113,7 @@ describe('Create once connected', () => {
     const input = await screen.findByTestId('space-rename-input')
     fireEvent.change(input, { target: { value: 'Renamed Course Title' } })
     fireEvent.click(screen.getByTestId('space-rename-save'))
-    await vi.waitFor(() => expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Renamed Course Title'), { timeout: 10_000 })
+    await vi.waitFor(() => expect(within(screen.getByTestId('create-app')).getByRole('heading', { level: 1 }).textContent).toBe('Renamed Course Title'), { timeout: 10_000 })
 
     // Remove shows Undo and Undo puts it back (via the More options menu).
     fireEvent.click(screen.getByTestId('space-course-more'))

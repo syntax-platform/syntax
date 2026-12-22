@@ -19,11 +19,12 @@ import {
   type RouteState,
 } from './frame/routeState'
 import { registerPageFiles } from './frame/routePreload'
-import { KeepAlivePane, type KeptPage } from './frame/KeepAlivePane'
+import { KeepAlivePane } from './frame/KeepAlivePane'
+import { useKeptPages, type KeptPage } from './frame/keptPages'
 import { useRouteEffects } from './frame/useRouteEffects'
-import { useTabScrollMemory } from './frame/useTabScrollMemory'
+import { usePageDepth } from './frame/usePageDepth'
 import type { ProfileMenuModel } from './frame/ProfileMenu'
-import { Shell } from './shell/Shell'
+import { hasWindowToItself, Shell } from './shell/Shell'
 import { useGo } from './shell/lessonDoor'
 import { goBack, parentOf, usePageUnder, useSitePlace, type NavigateOptions } from './shell/place'
 import { siteCourseToLibraryCourse } from './library/libraryData'
@@ -71,7 +72,6 @@ const CourseRemakePage = lazyPage('Course', () => import('./pages/CourseRemakePa
 const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
 const PopupsPage = lazyPage('Pop-ups', () => import('./core/dev/PopupsPage').then(mod => mod.PopupsPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
-const DevWordPage = lazyPage('The name', () => import('./pages/DevWordPage').then(mod => mod.DevWordPage))
 const DevBarPage = lazyPage('The bar', () => import('./pages/DevBarPage').then(mod => mod.DevBarPage))
 const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
 // Syntax Create's workspace is under the AGPL-3.0 and is mounted only here, through its index (DECISIONS N169).
@@ -107,6 +107,7 @@ function pagesToPreload() {
 
 const MemoLibraryPage = memo(LibraryPage)
 const MemoProfilePage = memo(ProfilePage)
+const MemoCommunityPage = memo(CommunityPage)
 
 export interface SiteAppProps {
   channelOverride?: SyntaxChannel
@@ -304,22 +305,17 @@ function SiteAppInner({
     setShowErrorPreview(false)
   }, [])
 
-  const activeKeepAliveTab: KeptPage | null =
-    page.cleanPath === '/'
-      ? 'home'
-      : page.cleanPath === '/library'
-        ? 'library'
-        : profileTabOf(page.cleanPath)
-          ? 'profile'
-          : null
+  const inCommunity = COMMUNITY.parse(page.cleanPath) !== null
+  const kept: KeptPage | null = page.cleanPath === '/library' ? 'library' : inCommunity ? 'community' : profileTabOf(page.cleanPath) ? 'profile' : null
+  const mounted = useKeptPages(kept, preloadLibraryOnIdle && Boolean(account) && !hasWindowToItself(route))
+  usePageDepth(kept, page.cleanPath, page.pageKey)
 
-  const preloadProfile = useCallback(() => ProfilePage.preload(), [])
-  const mountedTabs = useTabScrollMemory({
-    activeKeepAliveTab,
-    routePageKey: page.pageKey,
-    preloadLibraryOnIdle,
-    preloadProfile,
-  })
+  // Community stands where it was left. Opened from elsewhere at another address it is built anew, so nobody sees the old one go.
+  const [community, setCommunity] = useState({ path: inCommunity ? page.cleanPath : COMMUNITY.place('discover'), open: inCommunity, visit: 0 })
+  if (community.open !== inCommunity || (inCommunity && community.path !== page.cleanPath)) {
+    const path = inCommunity ? page.cleanPath : community.path
+    setCommunity({ path, open: inCommunity, visit: community.visit + (!community.open && path !== community.path ? 1 : 0) })
+  }
 
   const handleProfileNotice = useCallback(
     (msg: string) => {
@@ -364,10 +360,10 @@ function SiteAppInner({
   const routedContent = (
     <>
       {showErrorPreview && <ErrorPreviewThrower />}
-      {mountedTabs.library && (
+      {mounted.library && (
         <KeepAlivePane
           tab="library"
-          active={activeKeepAliveTab === 'library'}
+          active={kept === 'library'}
         >
           <MemoLibraryPage
             onNavigate={go}
@@ -376,10 +372,10 @@ function SiteAppInner({
         </KeepAlivePane>
       )}
 
-      {mountedTabs.profile && (
+      {mounted.profile && (
         <KeepAlivePane
           tab="profile"
-          active={activeKeepAliveTab === 'profile'}
+          active={kept === 'profile'}
         >
           <Suspense fallback={<PageWait />}>
             <MemoProfilePage
@@ -391,7 +387,13 @@ function SiteAppInner({
         </KeepAlivePane>
       )}
 
-      {activeKeepAliveTab === null && (
+      {mounted.community && (
+        <KeepAlivePane tab="community" active={kept === 'community'}>
+          <MemoCommunityPage key={community.visit} path={community.path} signedIn={Boolean(account)} onNavigate={go} onNotice={pushNotice} />
+        </KeepAlivePane>
+      )}
+
+      {kept === null && page.cleanPath !== '/' && (
         <div
           key={page.pageKey}
         >
@@ -480,11 +482,6 @@ function SiteAppInner({
               {isDevBuild && (
                 <Route path="/dev/planets">
                   <DevPlanetsPage />
-                </Route>
-              )}
-              {isDevBuild && (
-                <Route path="/dev/word">
-                  <DevWordPage />
                 </Route>
               )}
               {isDevBuild && (

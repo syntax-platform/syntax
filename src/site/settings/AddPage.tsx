@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FileUp, Link2 } from 'lucide-react'
-import {
-  installSiteExtension,
-  useSiteCourses,
-  type ParsedExtensionDraft,
-} from '../courses'
+import { installSiteExtension, useSiteCourses } from '../courses'
+import type { ParsedExtensionDraft } from '../courses/extensionFile'
 import { courseIdToAdd } from '../courses/courseIds'
 import { CapsuleControl, type CapsuleChoice } from '../ui/tabs/CapsuleControl'
 import { truncateSearchQuote } from '../library/libraryModel'
