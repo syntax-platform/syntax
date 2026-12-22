@@ -12,12 +12,14 @@ const { values: options } = parseArgs({
   options: {
     at: { type: 'string', default: 'http://localhost:8792/' }, out: { type: 'string' }, only: { type: 'string' },
     phone: { type: 'boolean', default: false }, dark: { type: 'boolean', default: false }, slowed: { type: 'string', default: '1' },
+    'with-create': { type: 'boolean', default: false },
   },
 })
 const place = id => ({ press: `[data-testid="place-${id}"]:not([inert], [inert] *)` })
-const [home, library, community] = ['home', 'library', 'community'].map(place)
+const [home, library, community, create] = ['home', 'library', 'community', 'create'].map(place)
 const back = { back: true }
 const openProfile = { press: '[data-testid="profile-button"]', then: '[role=menuitem]:has-text("Your Profile")' }
+const withCreate = process.argv.includes('--with-create')
 /** Each: what it is called, what is pressed, and the address it ends at. */
 const WAYS = [
   ['S to Home', { press: '[data-testid="home-mark"]' }, '/'],
@@ -25,6 +27,18 @@ const WAYS = [
   ['Home to Community', community, '/community'], ['Community to Home', home, '/'],
   ['Home to Library 2', library, '/library'], ['Library to Community', community, '/community'], ['Community to Library', library, '/library'],
   ['Library to Community, Back', back, '/community'], ['Community to Home 2', home, '/'],
+  ...(withCreate ? [
+    ['Home to Create', create, '/create'],
+    ['Create Next', { press: '[data-testid="create-next"]' }, '/create/connect'],
+    ['Create Claude', { press: '[data-testid="create-ai-claude"]' }, '/create/connect/claude'],
+    ['Create All AIs', { press: '[data-testid="create-back"]' }, '/create/connect'],
+    ['Create Back', { press: '[data-testid="create-back"]' }, '/create'],
+    ['Create to Home', { press: '[data-testid="shell-mark"]' }, '/'],
+    ['Home to Library 3', library, '/library'],
+    ['Library to Create', create, '/create'],
+    ['Create to Library', library, '/library'],
+    ['Library to Home 3', home, '/'],
+  ] : []),
   ['Home to Profile', openProfile, '/profile'], ['Profile to Home', back, '/'],
 ]
 const WATCHED = 1500
@@ -71,17 +85,25 @@ try {
     await wait(1000)
   }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(options.slowed) })
-  for (const [name, how, ends] of WAYS) {
+  const ways = options.phone
+    ? WAYS.filter(([name]) => !['Library to Community', 'Community to Library', 'Library to Community, Back', 'Library to Create', 'Create to Library', 'Home to Library 3', 'Library to Home 3'].includes(name))
+    : WAYS
+  for (const [name, how, ends] of ways) {
     if (how.then) {
       await page.locator(how.press).first().click()
       await wait(700)
+    }
+    const sel = how.then ?? how.press
+    if (!how.back && sel && (await page.locator(sel).count()) === 0) {
+      console.log(`${name.padEnd(28)} skipped (missing ${sel})`)
+      continue
     }
     frames = []
     await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 70, everyNthFrame: 1 })
     await wait(150)
     const pressed = Date.now()
     if (how.back) await page.evaluate(() => history.back())
-    else await page.locator(how.then ?? how.press).first().click()
+    else await page.locator(sel).first().click()
     await wait(WATCHED * Math.max(1, Number(options.slowed) / 2))
     await cdp.send('Page.stopScreencast')
     const at = new URL(page.url()).pathname
@@ -98,7 +120,7 @@ try {
     })
     const lost = at !== ends
     if (returns.length || lost) faults += 1
-    console.log(`${name.padEnd(24)} ${String(seen.length).padStart(3)} pictures  landed ${String(landed).padStart(4)} ms  ${lost ? `ENDED AT ${at}` : returns.length ? `LEAVES THE END AGAIN at ${returns.join(' ')}` : 'steady'}`)
+    console.log(`${name.padEnd(28)} ${String(seen.length).padStart(3)} pictures  landed ${String(landed).padStart(4)} ms  ${lost ? `ENDED AT ${at}` : returns.length ? `LEAVES THE END AGAIN at ${returns.join(' ')}` : 'steady'}`)
     if (options.out && (!options.only || name.startsWith(options.only))) {
       mkdirSync(options.out, { recursive: true })
       const wide = options.phone ? 150 : 310

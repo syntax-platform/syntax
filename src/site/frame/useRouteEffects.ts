@@ -2,7 +2,6 @@
 import { useEffect, useRef } from 'react'
 import { getChannelLabel, type SyntaxChannel } from '../core/channel'
 import { logInfo, setLogRoute } from '../core/log'
-import { lessonToFinishFirst } from '../course/courseReading'
 import { recordCourseProgressOpened, type SiteCourse } from '../courses'
 import type { LibraryCourse } from '../library/libraryModel'
 import type { parseSiteRoute } from './routeState'
@@ -30,16 +29,10 @@ export function useRouteEffects({
     setLogRoute(route.cleanPath)
     if (lastRecordedRouteRef.current === route.cleanPath) return
     lastRecordedRouteRef.current = route.cleanPath
-    if ((route.area === 'course' || route.area === 'lesson') && route.courseId) {
+    if (route.area === 'course' && route.courseId) {
       const matchedCourse = installedCoursesRef.current.find(c => c.id === route.courseId)
       if (matchedCourse && !matchedCourse.disabled) {
-        if (route.area === 'lesson' && route.lessonId) {
-          // A locked lesson's address only says it is locked: opening it must not count as being in it.
-          const here = matchedRouteCourse?.lessons.some(lesson => lesson.id === route.lessonId)
-          if (matchedRouteCourse && here && !lessonToFinishFirst(matchedRouteCourse, route.lessonId)) recordCourseProgressOpened(route.courseId, route.lessonId)
-        } else if (route.area === 'course') {
-          recordCourseProgressOpened(route.courseId)
-        }
+        recordCourseProgressOpened(route.courseId)
       }
     }
   }, [route, matchedRouteCourse])

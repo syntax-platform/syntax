@@ -208,6 +208,10 @@ export function makerHue(name: string): CourseCoverHue {
   return MAKER_HUES[h % MAKER_HUES.length]!
 }
 
+const NAME_COLLATOR = typeof Intl !== 'undefined' ? new Intl.Collator() : null
+const compareNames = (a: string, b: string) => (NAME_COLLATOR ? NAME_COLLATOR.compare(a, b) : a.localeCompare(b))
+const compareDaysDesc = (a: string, b: string) => (b < a ? -1 : b > a ? 1 : 0)
+
 export interface CommunityChoice {
   subject: string | null
   maker: string | null
@@ -258,8 +262,8 @@ export function arrangeCommunity(input: {
   }
   const byOrder = (a: CommunityCourse, b: CommunityCourse) => {
     const size = a.course.totalLessons - b.course.totalLessons
-    const ranked = order === 'longest' ? -size : order === 'shortest' ? size : order === 'newest' ? day(b).localeCompare(day(a)) : 0
-    return ranked || a.course.name.localeCompare(b.course.name)
+    const ranked = order === 'longest' ? -size : order === 'shortest' ? size : order === 'newest' ? compareDaysDesc(day(a), day(b)) : 0
+    return ranked || compareNames(a.course.name, b.course.name)
   }
   // What is still to add comes first in every list and shelf; what is already in the Library waits at the end.
   const added = (item: CommunityCourse) => Number(inLibrary.has(item.course.id))
