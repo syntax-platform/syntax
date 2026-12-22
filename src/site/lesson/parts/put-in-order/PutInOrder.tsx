@@ -8,8 +8,8 @@ import { shuffled, type PageDoc, type PutInOrderInput } from '@syntax-platform/c
 import type { PageContext } from '../../../course/pageTypes'
 import type { TileLook } from '../core/AnswerTile'
 import { useDrag } from '../core/drag'
+import { Tick } from '../core/Marks'
 import { Rich } from '../core/Rich'
-import { Sign } from '../core/Sign'
 import { useSlide } from '../core/slide'
 import { spoken } from '../core/text'
 import { seedOf } from '../questions/seed'
@@ -31,12 +31,14 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
 
   const [picked, setPicked] = useState<string | null>(null)
   const [lifted, setLifted] = useState<string | null>(null)
+  /** The one that last changed place, so a move leaves a trace. */
+  const [moved, setMoved] = useState<string | null>(null)
   const [said, setSaid] = useState('')
   const list = useRef<HTMLOListElement>(null)
   const slot = useRef<HTMLDivElement>(null)
   const refocus = useRef<string | null>(null)
   const drag = useDrag()
-  const settle = useSlide(list, ':scope > li')
+  const { settle } = useSlide(list, ':scope > li')
 
   // Moving a tile in the list takes the keyboard off it, so it is given back.
   useLayoutEffect(() => {
@@ -52,6 +54,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
     const next = order.filter(other => other !== id)
     next.splice(to, 0, id)
     setAnswer({ value: next, evaluation: 'unsubmitted' })
+    setMoved(id)
     setSaid(`${name(id)} is now ${to + 1} of ${order.length}.`)
     context.cue?.('select')
   }
@@ -143,11 +146,18 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
       {closed ? null : <p className="sx-page-said">On an item, the up and down arrow keys move it.</p>}
       <div className="sx-order-bed" data-holding={lifted ? '' : undefined} data-placing={picked ? '' : undefined}>
         <div className="sx-order-slot" ref={slot} aria-hidden="true" />
+        {/* The places stay put while the tiles change over them. Once judged, a place says how it went. */}
+        <div className="sx-order-places" aria-hidden="true">
+          {order.map((id, index) => {
+            const look = evaluation === 'unsubmitted' ? undefined : lookOf(id, index)
+            return <span key={index} data-look={look}>{look === 'right' || look === 'shown' ? <Tick /> : index + 1}</span>
+          })}
+        </div>
         <ol className="sx-order-list" ref={list} data-order={order.join(' ')}>
           {order.map((id, index) => {
             const look = lookOf(id, index)
             return (
-              <li key={id} data-lifted={lifted === id || undefined}>
+              <li key={id} data-lifted={lifted === id || undefined} data-moved={(moved === id && evaluation === 'unsubmitted') || undefined}>
                 <button
                   type="button"
                   className="sx-order-item sx-key-tile"
@@ -165,7 +175,6 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
                     <svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.7" /><circle cx="9" cy="4" r="1.7" /><circle cx="3" cy="10" r="1.7" /><circle cx="9" cy="10" r="1.7" /><circle cx="3" cy="16" r="1.7" /><circle cx="9" cy="16" r="1.7" /></svg>
                   </span>
                   <span className="sx-order-label"><Rich text={labels.get(id) ?? id} /></span>
-                  {look === 'right' || look === 'shown' ? <Sign of="tick" /> : look === 'again' ? <Sign of="cross" /> : null}
                 </button>
               </li>
             )
