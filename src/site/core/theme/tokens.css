@@ -30,11 +30,19 @@
   --sx-space-8: 32px;
   --sx-space-12: 48px;
 
-  /* Layout measurements */
-  --sx-content-max: 1160px;
+  /* Display scaling and layout measurements (plan/blueprints/display-scaling.md).
+     Phone (<640px) and laptop (<=1440x900) stay at 1.0x; large displays step up
+     only when both width and height have room so short ultrawides stay balanced. */
+  --sx-scale: 1;
+  --sx-stage-max: 1160px;
+  --sx-content-max: var(--sx-stage-max);
+  --sx-read-max: 720px;
+  --sx-lesson-col-max: 540px;
   --sx-gutter: 24px;
+  --sx-shell-pad: var(--sx-gutter);
   --sx-bar-height: 64px;
   --sx-phone-bar-height: 56px;
+  --sx-control-height: 44px;
 
   /* Radii (4 distinct radii, RULES.md rule 4) */
   --sx-radius-sm: 10px;
@@ -317,6 +325,42 @@
   textarea,
   select {
     font-size: max(16px, 1rem);
+  }
+}
+
+/* Desktop (1920x1080 class): gentle step up when both width and height have room. */
+@media (min-width: 1600px) and (min-height: 860px) {
+  :root {
+    --sx-scale: 1.125;
+    --sx-stage-max: 1380px;
+    --sx-read-max: 780px;
+    --sx-lesson-col-max: 608px;
+    --sx-gutter: 32px;
+    --sx-bar-height: 70px;
+    --sx-control-height: 46px;
+    --sx-text-display: 2rem; /* 32px */
+    --sx-text-title: 1.5625rem; /* 25px */
+    --sx-text-item: 1.125rem; /* 18px */
+    --sx-text-body: 1.03125rem; /* 16.5px */
+    --sx-text-meta: 0.90625rem; /* 14.5px */
+  }
+}
+
+/* Large desktop / 27" iMac / 4K (2560x1440 class): comfortable scale, capped cleanly. */
+@media (min-width: 2200px) and (min-height: 1100px) {
+  :root {
+    --sx-scale: 1.25;
+    --sx-stage-max: 1600px;
+    --sx-read-max: 840px;
+    --sx-lesson-col-max: 675px;
+    --sx-gutter: 40px;
+    --sx-bar-height: 76px;
+    --sx-control-height: 48px;
+    --sx-text-display: 2.1875rem; /* 35px */
+    --sx-text-title: 1.71875rem; /* 27.5px */
+    --sx-text-item: 1.25rem; /* 20px */
+    --sx-text-body: 1.125rem; /* 18px */
+    --sx-text-meta: 0.96875rem; /* 15.5px */
   }
 }
 

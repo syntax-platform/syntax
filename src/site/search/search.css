@@ -23,7 +23,7 @@
    halfway turns the same movement round.
    -------------------------------------------------------------------------- */
 .sx-search-field-shell.is-desk {
-  --open: min(260px, 100vw - 420px);
+  --open: min(calc(260px * var(--sx-scale)), 100vw - 420px);
   --slide: calc(var(--open) - 40px);
   --sx-search-move-time: 320ms;
   --move: var(--sx-search-move-time) cubic-bezier(0.32, 0.72, 0, 1);

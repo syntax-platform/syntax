@@ -9,7 +9,7 @@
   gap: 16px;
   flex: none;
   height: var(--sx-bar-height);
-  padding-inline: 20px;
+  padding-inline: var(--sx-shell-pad);
   background: var(--sx-bg);
 }
 
