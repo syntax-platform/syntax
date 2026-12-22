@@ -538,7 +538,6 @@ section + section > .sx-library-heading {
 
 .sx-library-shape :is(i, b) {
   border-radius: 8px;
-  background: var(--sx-tint-1);
 }
 
 .sx-library-shape i {

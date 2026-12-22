@@ -12,6 +12,7 @@ import { siteCourseToHomeItem } from '../home/homeData'
 import { courseHas } from '../search/find'
 import { Part, Slot } from '../slots/Part'
 import { Key } from '../ui/key'
+import { Arrive } from '../ui/loading'
 import { useWidth } from '../ui/useWidth'
 import { CourseMenu } from './CourseMenu'
 import { CourseRow, kindOf } from './CourseRow'
@@ -174,10 +175,8 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
         <p className="sx-sr-only" role="status">{query.trim() || yours.filterCount > 0 ? `${listed.length} ${listed.length === 1 ? 'Course' : 'Courses'}` : ''}</p>
         <Slot id="library.before-grid@1" model={model} />
         <Part id="library.grid@1" model={model}>
-          <div ref={list} className="sx-library-list" onKeyDown={onListKey} data-testid="library-list" aria-busy={waiting || undefined}>
-            {waiting ? (
-              <ListShape />
-            ) : !canReadSavedLessons() ? (
+          <div ref={list} className="sx-library-list" onKeyDown={onListKey} data-testid="library-list" >
+            <Arrive state={waiting ? 'coming' : 'here'} label="Loading Your Library" testId="library-waiting" shape={LIST_SHAPE} onTryAgain={refresh}>{!canReadSavedLessons() ? (
               <UnreadableLibrary onTryAgain={refresh} />
             ) : listed.length === 0 ? (
               <NothingFound query={query} communityMatches={elsewhere} onSeeCommunity={() => onNavigate('/community')} onClear={clear} />
@@ -202,7 +201,7 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
                   </ul>
                 </section>
               ))
-            )}
+            )}</Arrive>
             {listed.length > 0 && elsewhere > 0 && (
               <button type="button" className="sx-library-elsewhere" data-testid="library-see-community" onClick={() => onNavigate('/community')}>
                 {elsewhere} More on Community
@@ -217,14 +216,8 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
   )
 }
 
-/** The Library before the account has said what is in it: its own rows, empty, at their real size. */
-export function ListShape() {
-  return (
-    <ul className="sx-library-shape" role="status" aria-label="Loading Your Library" data-testid="library-waiting">
-      {Array.from({ length: 7 }, (_, i) => <li key={i}><i /><b /><b /></li>)}
-    </ul>
-  )
-}
+/** The Library's own rows, empty, at their real size. */
+const LIST_SHAPE = <ul className="sx-library-shape">{Array.from({ length: 7 }, (_, i) => <li key={i}><i className="sx-shape" /><b className="sx-shape" /><b className="sx-shape" /></li>)}</ul>
 
 /** A link can name the course to open: ?course=id. It is read once, then taken out of the address. */
 function useAddressedCourse(open: (courseId: string) => void) {

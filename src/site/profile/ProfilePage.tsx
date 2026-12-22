@@ -38,6 +38,7 @@ import { ConfirmDialog } from '../ui/dialog'
 import { Island, IslandHeader } from '../ui/island'
 import { Key } from '../ui/key/Key'
 import { Lane } from '../ui/lane'
+import { useLasting } from '../ui/loading'
 import { normalizeCategoryKey, resolveCategory } from '../ui/planet'
 import {
   formatBytes,
@@ -318,13 +319,15 @@ function ProfileAccountPage({
       : 'Profile'
   const displayName = account?.displayName ?? progressTitle
 
+  // Every visit saves something, so the word is only there for a save that takes long.
+  const saving = useLasting(cloudSync.status === 'syncing')
   // Where this account stands, under the name and in Account.
   const identityStatus = useMemo((): { label: string; tone: 'ok' | 'note' | 'plain' } => {
     if (!account) return { label: 'On This Device', tone: 'plain' }
-    if (cloudSync.status === 'syncing') return { label: 'Saving', tone: 'ok' }
+    if (saving) return { label: 'Saving', tone: 'ok' }
     if (cloudSync.status === 'error') return { label: 'Not Saved Yet', tone: 'note' }
     return { label: 'Saved to Your Account', tone: 'ok' }
-  }, [account, cloudSync.status])
+  }, [account, cloudSync.status, saving])
 
   const statusLine = (
     <p className="sx-profile-id-status sx-pt-who" data-tone={identityStatus.tone} data-testid="profile-status">

@@ -114,26 +114,51 @@
         animation: none !important;
         transition: none !important;
       }
-      .boot-page {
-        animation: boot-wait 1.1s ease-in-out 700ms infinite alternate;
-      }
       .boot-page [data-going] {
         opacity: 0.5;
       }
-      @keyframes boot-wait {
+      /* Only a wait that is felt shows that it is one: the halves breathe apart, as in ui/loading/loading.css. */
+      .boot-s:not([data-open]) [data-half='left'] {
+        --breath: -7%;
+        animation: boot-breathe 1.5s ease-in-out 900ms infinite alternate;
+      }
+      .boot-s:not([data-open]) [data-half='right'] {
+        --breath: 7%;
+        animation: boot-breathe 1.5s ease-in-out 900ms infinite alternate;
+      }
+      @keyframes boot-breathe {
         to {
-          opacity: 0.72;
+          transform: translateX(var(--breath));
         }
       }
-      /* Only a wait that is felt shows that it is one. */
-      .boot-breath {
-        position: absolute;
-        inset: 0;
-        animation: boot-breath 1.6s ease-in-out 900ms infinite alternate;
+      /* What a long start says, in the page's own words and on its own ground (loading.css). */
+      .boot-slow {
+        position: fixed;
+        bottom: calc(14dvh - 23px);
+        left: 50%;
+        width: max-content;
+        max-width: calc(100% - 32px);
+        margin: 0;
+        padding: 12px 18px;
+        border-radius: 24px;
+        background: #fff;
+        color: #525866;
+        font: 500 14px/22px system-ui, sans-serif;
+        transform: translateX(-50%);
+        animation: boot-say 300ms ease-out 4s both;
       }
-      @keyframes boot-breath {
-        to {
-          transform: scale(1.045);
+      html[data-theme='dark'] .boot-slow {
+        background: #111215;
+        color: #a0a7b5;
+      }
+      .boot-slow a {
+        color: inherit;
+        font-weight: 700;
+      }
+      @keyframes boot-say {
+        from {
+          opacity: 0;
+          visibility: hidden;
         }
       }
       /* The intro (welcome/intro/intro.ts): the S opens as it does on Home, up and down where the window is narrow. */
@@ -163,27 +188,16 @@
         transform: translate(-50%, -54%);
         transition-delay: 0s, 160ms;
       }
-      .boot-problem {
+      .boot-slow .is-failed,
+      html[data-boot-failed] .boot-slow .is-slow {
         display: none;
-        position: absolute;
-        inset: auto 24px 14dvh;
-        color: #fff;
-        font: 500 17px/1.5 system-ui, sans-serif;
-        text-align: center;
       }
-      .boot-problem a {
-        color: inherit;
-        font-weight: 700;
+      html[data-boot-failed] .boot-slow .is-failed {
+        display: inline;
       }
-      html[data-boot='alone'] .boot-problem,
-      html[data-boot='bar'] .boot-problem {
-        color: inherit;
-      }
-      html[data-boot-failed] .boot-problem {
-        display: block;
-      }
-      html[data-boot-failed] .boot-breath {
-        animation: none;
+      html[data-boot-failed] .boot-slow,
+      html[data-boot-failed] .boot-s [data-half] {
+        animation: none !important;
       }
       @media (max-width: 899px) {
         #boot {
@@ -225,9 +239,8 @@
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .boot-breath,
-        .boot-page {
-          animation: none;
+        .boot-s [data-half] {
+          animation: none !important;
         }
       }
     </style>
@@ -267,18 +280,16 @@
     <div id="boot" role="status" aria-label="Loading Syntax" data-testid="boot">
       <div class="boot-ground"></div>
       <div class="boot-s" aria-hidden="true">
-        <div class="boot-breath">
           <span class="is-edge" data-half="left"><svg viewBox="13 13 38 38"><path d="M46 13.25H25.25a11.5 11.5 0 0 0 0 23H32.15V27.75H25.25a3 3 0 0 1 0-6H46z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round" /></svg></span>
           <span class="is-edge" data-half="right"><svg viewBox="13 13 38 38"><path d="M18 50.75H38.75a11.5 11.5 0 0 0 0-23H31.85V36.25H38.75a3 3 0 0 1 0 6H18z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round" /></svg></span>
           <span data-half="left"><svg viewBox="13 13 38 38" fill="none"><path d="M46 17.5H25.25a7.25 7.25 0 0 0 0 14.5H32.15" stroke="currentColor" stroke-width="8.5" /></svg></span>
           <span data-half="right"><svg viewBox="13 13 38 38" fill="none"><path d="M18 46.5H38.75a7.25 7.25 0 0 0 0-14.5H31.85" stroke="currentColor" stroke-width="8.5" /></svg></span>
-        </div>
       </div>
       <button type="button" class="boot-back sx-back" aria-label="Back">
         <svg viewBox="0 0 40 40"><path d="M7 15.75H39V24.25H7z" fill="currentColor" /></svg>
         <svg viewBox="0 0 40 40"><path d="M18.5 4L7.62 14.87a7.25 7.25 0 0 0 0 10.26L18.5 36" fill="none" stroke="currentColor" stroke-width="8.5" /></svg>
       </button>
-      <p class="boot-problem">Syntax could not load. Check your connection, then <a href="">try again</a>.</p>
+      <p class="boot-slow"><span class="is-slow">This is taking longer than usual.</span><span class="is-failed">Syntax could not load. Check your connection, then <a href="">try again</a>.</span></p>
     </div>
     <script>
       ;(function () {

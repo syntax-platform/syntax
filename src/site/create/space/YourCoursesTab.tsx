@@ -7,10 +7,13 @@ import type { AiConnection } from '../../ai/types'
 import { CourseCover } from '../../components/CourseCover'
 import { Button, TextInput } from '../../ui/action'
 import { Key } from '../../ui/key'
-import { LoadingBlock } from '../../ui/loading'
+import { Arrive } from '../../ui/loading'
 import { StateBlock } from '../../ui/state'
 import { coverOfMade, type MadeCourse } from './createClient'
 import { aiHrefForName, courseStatusOf, formatChanged, pageCountOf } from './spaceHelpers'
+
+/** Two rows of courses, empty, at their real size. */
+const GRID_SHAPE = <div className="sx-space-grid">{Array.from({ length: 4 }, (_, i) => <i key={i} className="sx-shape sx-space-shape-card" />)}</div>
 
 export function YourCoursesTab({
   courses,
@@ -112,22 +115,13 @@ export function YourCoursesTab({
         </div>
       </div>
 
-      {loading ? (
-        <LoadingBlock height={180} label="Loading your courses" />
-      ) : error && courses.length === 0 ? (
-        <StateBlock
-          art={isOffline ? 'offline' : 'failed'}
-          role="alert"
-          title={isOffline ? "You're Offline" : 'Your Courses Could Not Be Loaded'}
-          description={error}
-          primaryAction={{ label: 'Try Again', onClick: onRetry }}
-        />
-      ) : isConnecting && courses.length === 0 ? (
-        <div className="sx-space-empty-card" data-testid="space-connecting">
-          <LoadingBlock height={110} label="Connecting your AI" />
-          <p className="sx-space-empty-line">Waiting for your AI to finish connecting.</p>
-        </div>
-      ) : courses.length === 0 ? (
+      <Arrive
+        state={courses.length > 0 ? 'here' : loading ? 'coming' : error ? 'failed' : isConnecting ? 'coming' : 'here'}
+        label="Loading Your Courses"
+        shape={GRID_SHAPE}
+        problem={{ title: isOffline ? 'You Are Offline' : 'Your Courses Could Not Be Loaded', description: error ?? undefined }}
+        onTryAgain={onRetry}
+      >{courses.length === 0 ? (
         <div className="sx-space-empty-card" data-testid="space-empty-courses">
           <StateBlock
             title="Nothing Made Yet"
@@ -250,7 +244,7 @@ export function YourCoursesTab({
             )
           })}
         </ul>
-      )}
+      )}</Arrive>
     </div>
   )
 }

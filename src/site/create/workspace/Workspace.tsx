@@ -8,6 +8,7 @@ import { useEscape, usePageEscape } from '../../core/escape'
 import { logInfo, logWarn } from '../../core/log'
 import { notify } from '../../notice/notify'
 import { Button, IconButton } from '../../ui/action'
+import { Arrive } from '../../ui/loading'
 import { Sheet } from '../../ui/sheet'
 import { usePhone, usePrefersReducedMotion } from '../../ui/useMedia'
 import { ensureCourseOpenable, readMadeCourseById, readMadeCourseDoc, saveCourseWords, type MadeCourse } from '../space/createClient'
@@ -32,6 +33,7 @@ type Loaded =
 
 export function Workspace({ courseId, onNavigate }: { courseId: string; onNavigate: (path: string) => void }) {
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' })
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let live = true
@@ -51,7 +53,7 @@ export function Workspace({ courseId, onNavigate }: { courseId: string; onNaviga
     return () => {
       live = false
     }
-  }, [courseId])
+  }, [courseId, attempt])
 
   const back = () => onNavigate(`/create?course=${encodeURIComponent(courseId)}`)
 
@@ -59,16 +61,17 @@ export function Workspace({ courseId, onNavigate }: { courseId: string; onNaviga
     return (
       <div className="sx-ws" data-testid="create-workspace" data-state={loaded.state}>
         <Head onBack={back} name="" />
-        <div className="sx-ws-say" role={loaded.state === 'failed' ? 'alert' : 'status'}>
-          {loaded.state === 'loading' ? (
-            <p>Opening the course</p>
-          ) : (
-            <>
-              <p>{loaded.say}</p>
-              <Button variant="outline" onClick={back}>Back to Create</Button>
-            </>
-          )}
-        </div>
+        <Arrive
+          state={loaded.state === 'loading' ? 'coming' : 'failed'}
+          label="Loading the Course"
+          problem={loaded.state === 'failed' ? { title: 'This Course Could Not Be Opened', description: loaded.say } : undefined}
+          onTryAgain={() => {
+            setLoaded({ state: 'loading' })
+            setAttempt(n => n + 1)
+          }}
+        >
+          {null}
+        </Arrive>
       </div>
     )
   }

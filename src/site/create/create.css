@@ -19,10 +19,6 @@
   gap: var(--sx-space-6);
 }
 
-.sx-create-screen > .sx-loading-block {
-  width: 100%;
-}
-
 .sx-create-trouble {
   display: flex;
   align-items: center;

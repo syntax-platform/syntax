@@ -11,7 +11,7 @@ import { ConfirmDialog } from '../ui/dialog'
 import { Island, IslandHeader, NotchedIsland, buildNotchedIslandPath } from '../ui/island'
 import { Lane } from '../ui/lane'
 import { MenuGroupLabel, MenuItem, MenuPanel, MenuRadioItem, MenuSeparator } from '../ui/menu'
-import { LoadingBlock } from '../ui/loading'
+import { PageWait } from '../ui/loading'
 import { StateBlock } from '../ui/state'
 
 function mockMatchMedia() {
@@ -325,7 +325,7 @@ describe('UA1 shared parts (action, menu, card, state, lane, countMark, dialog)'
     expect(screen.getByText('3 of 8 lessons')).toBeTruthy()
   })
 
-  it('renders StateBlock and LoadingBlock with actions and roles', () => {
+  it('renders StateBlock and PageWait with actions and roles', () => {
     const onPrimary = vi.fn()
     render(
       <div>
@@ -337,7 +337,7 @@ describe('UA1 shared parts (action, menu, card, state, lane, countMark, dialog)'
           role="alert"
           testId="st-1"
         />
-        <LoadingBlock height={64} label="Loading courses" testId="lb-1" />
+        <PageWait label="Loading courses" testId="lb-1" />
       </div>,
     )
 

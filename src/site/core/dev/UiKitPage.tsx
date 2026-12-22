@@ -16,7 +16,7 @@ import { Key } from '../../ui/key'
 import { Lane } from '../../ui/lane'
 import { MenuGroupLabel, MenuItem, MenuPanel, MenuRadioItem, MenuSeparator } from '../../ui/menu'
 import { Sheet } from '../../ui/sheet'
-import { LoadingBlock, PageWait } from '../../ui/loading'
+import { Arrive, PageWait } from '../../ui/loading'
 import { StateBlock } from '../../ui/state'
 import './uiKit.css'
 
@@ -449,9 +449,8 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
             subtitle="Stays invisible for 150ms to prevent flash, then fades in with one soft sweep; pauses off screen and under reduced motion. Below, every page shape."
           />
           <div className="sx-uikit-loading-stack">
-            <LoadingBlock height={88} delayMs={0} label="Loading course lead" testId="uikit-loading-block" />
-            <LoadingBlock height={20} width="65%" delayMs={0} label="Loading title" />
-            <LoadingBlock height={16} width="45%" delayMs={0} label="Loading subtitle" />
+            <Arrive state="coming" label="Loading a Row" testId="uikit-arrive" shape={<i className="sx-shape" style={{ height: 88 }} />}>{null}</Arrive>
+            <Arrive state="failed" onTryAgain={() => {}}>{null}</Arrive>
             <PageWait />
           </div>
         </Island>

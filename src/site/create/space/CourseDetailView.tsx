@@ -11,7 +11,7 @@ import { ConfirmDialog } from '../../ui/dialog'
 import { Sheet } from '../../ui/sheet'
 import { Island } from '../../ui/island'
 import { Key } from '../../ui/key'
-import { LoadingBlock } from '../../ui/loading'
+import { Arrive } from '../../ui/loading'
 import { MenuItem, MenuPanel, MenuSeparator } from '../../ui/menu'
 import {
   coverOfMade,
@@ -24,9 +24,14 @@ import {
 import { CourseCanvas } from './CourseCanvas'
 import { courseStatusOf, formatChanged } from './spaceHelpers'
 
+/** A course's lessons and the one being played, before its words are here. */
+const COURSE_SHAPE = <i className="sx-shape sx-space-shape-play" />
+
 export function CourseDetailView({
   course,
   doc,
+  problem = null,
+  onTryAgain,
   startPublishOpen = false,
   onBack,
   onOpen,
@@ -37,6 +42,9 @@ export function CourseDetailView({
 }: {
   course: MadeCourse
   doc: CourseDoc | null
+  /** Why its words could not be read. */
+  problem?: string | null
+  onTryAgain?: () => void
   startPublishOpen?: boolean
   /** Left out when the top bar's Back already leads to Your Courses. */
   onBack?: () => void
@@ -285,11 +293,9 @@ export function CourseDetailView({
         </div>
       </Island>
 
-      {!doc ? (
-        <LoadingBlock height={420} label="Loading the course" />
-      ) : (
-        <CourseCanvas courseId={course.id} version={course.version} doc={doc} onOpen={onOpen} />
-      )}
+      <Arrive state={doc ? 'here' : problem ? 'failed' : 'coming'} label="Loading the Course" shape={COURSE_SHAPE} problem={{ title: 'This Course Could Not Be Loaded', description: problem ?? undefined }} onTryAgain={onTryAgain}>
+        {() => <CourseCanvas courseId={course.id} version={course.version} doc={doc!} onOpen={onOpen} />}
+      </Arrive>
 
       <Sheet
         open={publishOpen}
