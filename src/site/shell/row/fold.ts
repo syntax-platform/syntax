@@ -1,5 +1,5 @@
 import { EDGE } from '../TheS'
-import { HOOK_LINE, PAST, type CellSize } from './cell'
+import { PAST, type CellSize } from './cell'
 
 /**
  * Where the pieces of the S and of the row stand when Home is closed, when it is open and on a page, given to the style
@@ -52,7 +52,6 @@ export function measure(root: HTMLElement): CellSize | null {
   const words = [...root.querySelectorAll<HTMLElement>('.sx-place')].map(word => [word, boxOf(word, root)] as const)
   const style = getComputedStyle(ground)
   const round = parseFloat(style.getPropertyValue('--notch-round')) || 22
-  const drawing = parseFloat(style.fontSize)
   const foot = names.y > root.offsetHeight / 2
 
   const set = (el: HTMLElement, name: string, value: string) => el.style.setProperty(name, value)
@@ -78,11 +77,6 @@ export function measure(root: HTMLElement): CellSize | null {
   set(root, '--page-middle', `scaleX(${((wide - slots.right.w) / wide).toFixed(4)})`)
   for (const [word, box] of words) set(word, '--fold', shift(fold.x + fold.w / 2 - box.x - box.w / 2, fold.y + fold.h / 2 - box.y - box.h / 2, 0.4))
 
-  const hook = (side: 'left' | 'right') => ({ x: slots[side].x + slots[side].w / 2 - names.x, y: slots[side].y + slots[side].h / 2 - names.y, unit: slots[side].h / HOOK })
-  const other = hook('right')
-  const line = root.querySelector<SVGPathElement>('.sx-dock-right path')
-  line?.setAttribute('transform', `translate(${(other.x - 34.125 * other.unit).toFixed(2)} ${(other.y - 39.25 * other.unit).toFixed(2)}) scale(${other.unit.toFixed(4)})`)
-  line?.setAttribute('stroke-width', String(HOOK_LINE))
   for (const flipped of root.querySelectorAll<SVGGElement>('.sx-dock-left > g')) flipped.setAttribute('transform', foot ? `translate(0 ${names.h - PAST}) scale(1 -1)` : `translate(0 ${PAST})`)
 
   return {
@@ -91,7 +85,5 @@ export function measure(root: HTMLElement): CellSize | null {
     names: slots.left.w,
     isle: home.w + (foot ? BEYOND : 0),
     gap: GAP,
-    hook: hook('left'),
-    house: { x: home.x + home.w / 2 - names.x, y: hook('left').y, size: drawing },
   }
 }

@@ -32,7 +32,7 @@ export function sideOf(from: string, to: string, back: boolean): 1 | -1 {
   return back ? -1 : 1
 }
 
-export const TRAVEL_MS = 560
+const TRAVEL_MS = 340
 export const TRAVEL_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 const OWN = { duration: TRAVEL_MS, easing: TRAVEL_EASE } as const
 /** How far a page comes in from its side: far enough to say which, and it is there before you look for it. */
@@ -57,7 +57,7 @@ let travels = 0
 let running: Animation[] = []
 
 /** Says that something is moving, so that nothing else is loaded, measured or drawn meanwhile (whenCalm.ts, pixelClock.ts). */
-export function moving(way: string, ms = TRAVEL_MS): void {
+export function moving(way: string, ms: number): void {
   const id = ++travels
   document.documentElement.dataset.travel = way
   window.setTimeout(() => {
@@ -110,8 +110,6 @@ export const travel = (path: string): Mover => (to, show, back) => {
     ...moves,
     ...flights.flatMap((frames, i) => (frames ? [pieces[i]!.animate(frames, OWN)] : [])),
   ]
-  // In a hand the arrow stood where the S comes.
-  if (into && open && window.innerWidth < 900) running.push(at('.sx-shell-mark')!.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: 60, fill: 'backwards' }))
 
   const id = ++travels
   const mine = running
