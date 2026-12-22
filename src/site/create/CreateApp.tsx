@@ -14,7 +14,7 @@ import { draftStore as defaultStore } from './drafts'
 import { YourCoursesScreen } from './YourCoursesScreen'
 import { LoadingBlock } from '../ui/loading'
 import { parseCreateLocation } from './createPlace'
-import { ConnectFirst, FirstTime } from './FirstTime'
+import { FirstTime } from './FirstTime'
 import { useWaitForAi } from './connect/useWaitForAi'
 import { useMakes } from './useMakes'
 import './create.css'
@@ -122,15 +122,12 @@ export function CreateApp({
             <CreateSpace tab={tab} ai={connecting} courseId={courseId} publish={Boolean(publishId)} onNavigate={onNavigate} />
           </Suspense>
         ) : tab === 'courses' && makes === null ? (
-          <div className="sx-create-screen" aria-busy="true"><LoadingBlock height={320} label="Opening Create" /></div>
-        ) : tab === 'courses' ? (
-          <>
-            <FirstTime onNavigate={onNavigate} />
+          <div className="sx-create-screen" aria-busy="true"><LoadingBlock height={320} delayMs={0} label="Opening Create" /></div>
+        ) : (
+          <FirstTime connecting={tab !== 'courses'} ai={connecting} onNavigate={onNavigate}>
             {/* Courses made on this device by the old copy-and-paste way, until Your Courses takes them in (Step 4). */}
             <YourCoursesScreen drafts={drafts} store={store} onNavigate={onNavigate} />
-          </>
-        ) : (
-          <ConnectFirst ai={connecting} onNavigate={onNavigate} />
+          </FirstTime>
         ))}
         {screen.kind === 'course' && draft?.course && (
           <>

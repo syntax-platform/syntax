@@ -1,7 +1,7 @@
 // The addresses of Create. It is one page; each step and each tab of it has its own address, so all can be refreshed,
 // linked and gone back from.
 
-export const CONNECT_AIS = ['chatgpt', 'claude', 'claude-code', 'gemini'] as const
+export const CONNECT_AIS = ['chatgpt', 'gemini', 'claude', 'claude-code'] as const
 export type ConnectAi = (typeof CONNECT_AIS)[number]
 
 export type CreatePlace =

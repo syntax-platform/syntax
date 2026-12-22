@@ -2,24 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAccountState } from '../account/accountState'
 import { useAi } from '../ai/aiStore'
 import { listMadeCourses, readDevCreatePreset, subscribeMadeCourses } from './space/createClient'
-
-const KEY = 'syntax.create.makes.v1'
-
-function remembered(): boolean | null {
-  try {
-    const kept = localStorage.getItem(KEY)
-    return kept === null ? null : kept === '1'
-  } catch {
-    return null
-  }
-}
-function remember(makes: boolean): void {
-  try {
-    localStorage.setItem(KEY, makes ? '1' : '0')
-  } catch {
-    // Not kept: the next visit asks before it knows.
-  }
-}
+import { keepMakes, keptMakes } from './makesKept'
 
 /**
  * Whether this person makes courses already: an AI is connected, or there are courses they made. Then Create is their own
@@ -50,11 +33,20 @@ export function useMakes(): boolean | null {
 
   const known = connected ? true : none && made !== null ? made : null
   useEffect(() => {
-    if (known !== null) remember(known)
+    if (known !== null) keepMakes(known)
   }, [known])
 
   if (preset !== null) return preset !== 'none'
   if (known !== null) return known
   if (settled && !account) return false
-  return remembered() ?? (connections.status === 'problem' ? false : null)
+  return keptMakes() ?? (connections.status === 'problem' ? false : null)
+}
+
+/** Asks before Create is ever opened, so that its first visit starts on the right page too. Draws nothing. */
+export default function AskMakes({ onKnown }: { onKnown: () => void }) {
+  const makes = useMakes()
+  useEffect(() => {
+    if (makes !== null) onKnown()
+  }, [makes, onKnown])
+  return null
 }

@@ -1,21 +1,21 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { ArrowLeft, Check, ChevronRight, Copy, ExternalLink } from 'lucide-react'
-import { useAccountState } from '../../account/accountState'
 import { copyText } from '../../core/copyText'
 import { logInfo, logWarn } from '../../core/log'
+import { useAccountState } from '../../account/accountState'
 import { keepArrivalRoute } from '../../welcome/returnPath'
 import { CONNECT_AIS, connectPath, type ConnectAi } from '../createPlace'
 import { quietFocus } from '../../ui/quietFocus'
 import { usePrefersReducedMotion } from '../../ui/useMedia'
 import { CONNECT_ROUTES, claudeCodeCommand, claudeConnectHref, mcpAddress } from './routes'
 
-export const CONNECT_TITLE = 'Connect Your AI'
+export const CONNECT_TITLE = 'How to Connect Your AI'
 export const CONNECT_LEAD = 'Connect it once. Then ask it for any course.'
 
 /**
- * Choose an AI, then follow that AI's own steps to connect it to Syntax. Which AI is part of the address. Once it has
- * connected, Create goes on by itself (useWaitForAi.ts).
+ * Choose an AI, then follow that AI's own steps to connect it to Syntax. Which AI is part of the address. Create's first
+ * time and the Create space's Connect tab both show it, under their own title.
  */
 export function ConnectPanel({ ai, onNavigate }: { ai: ConnectAi | null; onNavigate: (path: string) => void }) {
   const reduced = usePrefersReducedMotion()
@@ -24,21 +24,21 @@ export function ConnectPanel({ ai, onNavigate }: { ai: ConnectAi | null; onNavig
   useEffect(() => {
     if (ai) last.current = ai
   }, [ai])
-  const side = ai ? 28 : -28
+  const forward = ai !== null
   const slide = reduced
     ? { initial: false as const, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0 } }
     : {
-        initial: { opacity: 0, x: side },
+        initial: { opacity: 0, x: forward ? 28 : -28 },
         animate: { opacity: 1, x: 0 },
-        exit: { opacity: 0, x: -side },
-        transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const },
+        exit: { opacity: 0, x: forward ? -28 : 28 },
+        transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] as const },
       }
 
   return (
     <div className="sx-connect" data-testid="create-start">
       <AnimatePresence mode="wait" initial={false}>
         {ai === null ? (
-          <m.ul key="choose" className="sx-connect-ais" aria-label="Choose your AI" {...slide}>
+          <m.ul key="choose" className="sx-connect-ais" aria-label="Choose your AI" layout="position" {...slide}>
             {CONNECT_AIS.map(id => {
               const { label, mark, who } = CONNECT_ROUTES[id]
               return (
@@ -55,7 +55,9 @@ export function ConnectPanel({ ai, onNavigate }: { ai: ConnectAi | null; onNavig
                       onNavigate(connectPath(id))
                     }}
                   >
-                    <span className="sx-connect-mark"><img src={mark} alt="" width={26} height={26} /></span>
+                    <span className="sx-connect-mark">
+                      <img src={mark} alt="" width={26} height={26} />
+                    </span>
                     <span className="sx-connect-ai-text">
                       <span className="sx-connect-ai-name">{label}</span>
                       <span className="sx-connect-ai-who">{who}</span>
@@ -67,7 +69,7 @@ export function ConnectPanel({ ai, onNavigate }: { ai: ConnectAi | null; onNavig
             })}
           </m.ul>
         ) : (
-          <m.div key={ai} {...slide}>
+          <m.div key={ai} layout="position" {...slide}>
             <Route ai={ai} onNavigate={onNavigate} />
           </m.div>
         )}
@@ -80,63 +82,29 @@ function Route({ ai, onNavigate }: { ai: ConnectAi; onNavigate: (path: string) =
   const route = CONNECT_ROUTES[ai]
   const { label, mark } = route
   const { account, settled } = useAccountState()
-  const signedOut = settled && !account
-  const link = mcpAddress()
-  const command = ai === 'claude-code'
+  const isTerminal = ai === 'claude-code'
+  const link = isTerminal ? claudeCodeCommand(mcpAddress()) : mcpAddress()
   const back = useRef<HTMLButtonElement>(null)
-  const [copied, setCopied] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
   const [opened, setOpened] = useState(false)
-  const [held, setHeld] = useState<string | null>(null)
+  const [held, setHeld] = useState(false)
 
   useEffect(() => {
     quietFocus(back.current)
   }, [])
 
-  function copy(words: string) {
-    void copyText(words, 'create').then(result => {
+  function copy() {
+    void copyText(link, 'create').then(result => {
       const ok = result === 'copied'
       if (ok) logInfo('create', 'create.link_copied', "Copied Syntax's link.", { ai })
       else logWarn('create', 'create.copy_refused', "The browser did not copy Syntax's link.", { ai })
-      setCopied(ok ? words : null)
-      setHeld(ok ? null : words)
+      setCopied(ok)
+      setHeld(!ok)
     })
   }
-  const copyKey = (words: string) => (
-    <button type="button" className="sx-connect-action sx-pressable" data-testid="create-copy-link" onClick={() => copy(words)}>
-      {copied === words ? <Check size={16} strokeWidth={2.4} aria-hidden="true" /> : <Copy size={16} strokeWidth={2} aria-hidden="true" />}
-      <span aria-live="polite">{copied === words ? 'Copied' : 'Copy'}</span>
-    </button>
-  )
-  const open = (words: string, href: string) => (
-    <a
-      className="sx-connect-action sx-pressable" href={href} target="_blank" rel="noreferrer" data-testid="create-open-ai"
-      onClick={() => {
-        setOpened(true)
-        logInfo('create', 'create.ai_opened', `Opened ${label}.`, { ai })
-      }}
-    >
-      {words}
-      <ExternalLink size={15} strokeWidth={2} aria-hidden="true" />
-    </a>
-  )
-  const steps: { title: string; detail: ReactNode; done?: boolean; act?: ReactNode }[] = command
-    ? [
-        { title: 'Add Syntax', detail: <><span>{route.add}</span><code className="sx-connect-code">{claudeCodeCommand(link)}</code></>, done: copied !== null, act: copyKey(claudeCodeCommand(link)) },
-        { title: 'Sign in to Syntax', detail: route.signIn },
-        { title: 'Ask for a course', detail: route.ask },
-      ]
-    : ai === 'claude'
-      ? [
-          { title: 'Add Syntax to Claude', detail: route.add, done: opened, act: open('Add to Claude', claudeConnectHref(link)) },
-          { title: 'Sign in to Syntax', detail: route.signIn },
-          { title: 'Ask for a course', detail: route.ask },
-        ]
-      : [
-          { title: "Copy Syntax's address", detail: <code className="sx-connect-code">{link}</code>, done: copied !== null, act: copyKey(link) },
-          { title: `Add it to ${label}`, detail: route.add, done: opened, act: open('Open', route.openHref!) },
-          { title: 'Sign in to Syntax', detail: route.signIn },
-          { title: 'Ask for a course', detail: route.ask },
-        ]
+
+  const isClaude = ai === 'claude'
+  const openHref = isClaude ? claudeConnectHref(link) : route.openHref
 
   return (
     <div data-testid={`create-route-${ai}`}>
@@ -146,36 +114,121 @@ function Route({ ai, onNavigate }: { ai: ConnectAi; onNavigate: (path: string) =
           All AIs
         </button>
         <span className="sx-connect-route-name">
-          <span className="sx-connect-mark is-small"><img src={mark} alt="" width={18} height={18} /></span>
+          <span className="sx-connect-mark is-small">
+            <img src={mark} alt="" width={18} height={18} />
+          </span>
           {label}
         </span>
       </div>
 
       <ol className="sx-connect-steps">
-        {steps.map((step, i) => (
-          <li key={step.title} className="sx-connect-step" data-done={step.done || undefined}>
-            <span className="sx-connect-num" aria-hidden="true">{step.done ? <Check size={14} strokeWidth={2.6} /> : i + 1}</span>
-            <span className="sx-connect-words">
-              <span className="sx-connect-step-title">{step.title}</span>
-              <span className="sx-connect-step-detail">{step.detail}</span>
-            </span>
-            {step.act}
-          </li>
-        ))}
+        {isTerminal ? (
+          <>
+            <Step n={1} done={copied} title="Add Syntax to Claude Code" detail={<>{route.add}<code className="sx-connect-code">{link}</code></>}>
+              <button type="button" className="sx-connect-action sx-pressable" data-testid="create-copy-link" onClick={copy}>
+                {copied ? <Check size={16} strokeWidth={2.4} aria-hidden="true" /> : <Copy size={16} strokeWidth={2} aria-hidden="true" />}
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </Step>
+            {held && <li className="sx-connect-held"><Held words={link} /></li>}
+            <Step n={2} title="Sign in to Syntax" detail={route.signIn} />
+            <Step n={3} title="Ask for a course" detail={route.ask} />
+          </>
+        ) : isClaude ? (
+          <>
+            <Step
+              n={1}
+              done={opened}
+              title="Add Syntax to Claude"
+              detail={route.add}
+            >
+              <a
+                className="sx-connect-action sx-pressable"
+                href={openHref}
+                target="_blank"
+                rel="noreferrer"
+                data-testid="create-open-ai"
+                onClick={() => {
+                  setOpened(true)
+                  logInfo('create', 'create.ai_opened', `Opened ${label}.`, { ai })
+                }}
+              >
+                Add to Claude
+                <ExternalLink size={15} strokeWidth={2} aria-hidden="true" />
+              </a>
+            </Step>
+            <Step n={2} title="Sign in to Syntax" detail={route.signIn} />
+            <Step n={3} title="Ask for a course" detail={route.ask} />
+          </>
+        ) : (
+          <>
+            <Step
+              n={1}
+              done={copied}
+              title="Copy Syntax's link"
+              detail={`It tells ${label} where Syntax is.`}
+            >
+              <button
+                type="button"
+                className="sx-connect-action sx-pressable"
+                data-testid="create-copy-link"
+                onClick={copy}
+              >
+                {copied ? <Check size={16} strokeWidth={2.4} aria-hidden="true" /> : <Copy size={16} strokeWidth={2} aria-hidden="true" />}
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </Step>
+            {held && (
+              <li className="sx-connect-held">
+                <Held words={link} />
+              </li>
+            )}
+            <Step n={2} done={opened} title={`Add it to ${label}`} detail={route.add}>
+              <a
+                className="sx-connect-action sx-pressable"
+                href={openHref}
+                target="_blank"
+                rel="noreferrer"
+                data-testid="create-open-ai"
+                onClick={() => {
+                  setOpened(true)
+                  logInfo('create', 'create.ai_opened', `Opened ${label}.`, { ai })
+                }}
+              >
+                Open
+                <ExternalLink size={15} strokeWidth={2} aria-hidden="true" />
+              </a>
+            </Step>
+            <Step n={3} title="Sign in to Syntax" detail={route.signIn} />
+            <Step n={4} title="Ask for a course" detail={route.ask} />
+          </>
+        )}
       </ol>
 
-      {held && (
-        <div className="sx-create-held" role="status">
-          <p>The browser did not copy it. Select it here and copy it yourself.</p>
-          <input type="text" readOnly value={held} aria-label="Syntax address to copy" onFocus={event => event.currentTarget.select()} />
+      {isClaude && (
+        <div className="sx-connect-manual">
+          <button
+            type="button"
+            className="sx-connect-back sx-pressable"
+            data-testid="create-copy-link"
+            onClick={copy}
+          >
+            {copied ? <Check size={15} strokeWidth={2.4} aria-hidden="true" /> : <Copy size={15} strokeWidth={2} aria-hidden="true" />}
+            {copied ? 'Copied' : 'Or copy the address manually'}
+          </button>
+          {held && (
+            <Held words={link} />
+          )}
         </div>
       )}
 
-      {signedOut ? (
+      {settled && !account ? (
         <p className="sx-connect-wait">
           <span>Sign in here too, and this page goes on by itself.</span>
           <button
-            type="button" className="sx-connect-action sx-pressable" data-testid="create-sign-in"
+            type="button"
+            className="sx-connect-action sx-pressable"
+            data-testid="create-sign-in"
             onClick={() => {
               keepArrivalRoute(connectPath(ai))
               onNavigate('/')
@@ -192,12 +245,42 @@ function Route({ ai, onNavigate }: { ai: ConnectAi; onNavigate: (path: string) =
       )}
 
       <p className="sx-connect-rules">{route.rules}</p>
-      {ai === 'claude' && (
-        <button type="button" className="sx-connect-by-hand" data-testid="create-copy-link" onClick={() => copy(link)}>
-          {copied === link ? <Check size={15} strokeWidth={2.4} aria-hidden="true" /> : <Copy size={15} strokeWidth={2} aria-hidden="true" />}
-          <span aria-live="polite">{copied === link ? 'Copied' : 'Copy the Address Instead'}</span>
-        </button>
-      )}
     </div>
+  )
+}
+
+function Held({ words }: { words: string }) {
+  return (
+    <div className="sx-create-held" role="status">
+      <p>The browser did not copy it, so it is selected below.</p>
+      <input type="text" readOnly value={words} aria-label="Syntax link to copy" onFocus={event => event.currentTarget.select()} />
+    </div>
+  )
+}
+
+function Step({
+  n,
+  title,
+  detail,
+  done = false,
+  children,
+}: {
+  n: number
+  title: string
+  detail: ReactNode
+  done?: boolean
+  children?: ReactNode
+}) {
+  return (
+    <li className="sx-connect-step" data-done={done || undefined}>
+      <span className="sx-connect-num" aria-hidden="true">
+        {done ? <Check size={14} strokeWidth={2.6} /> : n}
+      </span>
+      <span className="sx-connect-words">
+        <span className="sx-connect-step-title">{title}</span>
+        <span className="sx-connect-step-detail">{detail}</span>
+      </span>
+      {children}
+    </li>
   )
 }

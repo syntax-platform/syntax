@@ -42,6 +42,8 @@ import { lazyPage, preloadWhenIdle } from './lazyPage'
 import { COMMUNITY } from './community/communityPath'
 import { CREATE_ADDRESS, OPEN_TO_ALL } from './create/createPlace'
 import { PageWait } from './ui/loading'
+import { whenCalm } from './core/whenCalm'
+import { keptMakes } from './create/makesKept'
 
 // Pages off the first screen load in their own chunks, so the first paint
 // carries only Home, Library and the frame. See lazyPage.ts. Every split page
@@ -77,6 +79,7 @@ const ConnectPage = lazyPage('Connect', () => import('./connect/ConnectPage').th
 const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 const AiWindowDevPage = lazyPage('AI Window', () => import('./create/aiWindow/AiWindowDevPage').then(mod => mod.AiWindowDevPage))
 const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').then(mod => mod.DevPartsPage))
+const AskMakes = lazy(() => import('./create/useMakes'))
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp, CommunityPage] as const
 
 registerPageFiles({
@@ -156,6 +159,11 @@ function SiteAppInner({
   } = useSitePreferences(installedCourses.length)
 
   useEffect(() => preloadWhenIdle(pagesToPreload()), [])
+  // Once on a device, in a quiet moment: which of its two pages Create opens on.
+  const [asking, setAsking] = useState(false)
+  const stopAsking = useCallback(() => setAsking(false), [])
+  const signedIn = Boolean(account)
+  useEffect(() => (signedIn && import.meta.env.MODE !== 'test' && keptMakes() === null ? whenCalm(() => setAsking(true)) : undefined), [signedIn])
 
   const channel = channelOverride ?? getChannel()
   const isOffline = useAppEnvironment(channel, isOfflineOverride)
@@ -553,6 +561,7 @@ function SiteAppInner({
       onRetryError={handleRetryError}
     >
       {routedContent}
+      {asking && <Suspense fallback={null}><AskMakes onKnown={stopAsking} /></Suspense>}
       <States />
       <LogViewer channel={channel} />
     </Shell>

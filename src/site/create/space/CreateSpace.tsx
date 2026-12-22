@@ -14,6 +14,7 @@ import { usePrefersReducedMotion } from '../../ui/useMedia'
 import type { NavigateOptions } from '../../shell/place'
 import { keepArrivalRoute } from '../../welcome/returnPath'
 import type { ConnectAi } from '../createPlace'
+import { CreateMoreButton } from '../CreateMoreButton'
 import {
   ensureCourseOpenable,
   listMadeCourses,
@@ -247,9 +248,11 @@ export function CreateSpace({
       }
     >
       {!selectedCourse && (
-        <div className="sx-space-tabs-row">
-          {tabsControl}
-        </div>
+        <header className="sx-space-bar">
+          <span className="sx-space-brand">Syntax Create</span>
+          <div className="sx-space-bar-mid">{tabsControl}</div>
+          <div className="sx-space-bar-right">{tab === 'connect' && <CreateMoreButton />}</div>
+        </header>
       )}
 
       <div className="sx-space-body">

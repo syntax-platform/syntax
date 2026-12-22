@@ -97,7 +97,7 @@ describe('how to connect your AI', () => {
     render(<Panel />)
     await choose('chatgpt')
     fireEvent.click(screen.getByTestId('create-copy-link'))
-    await screen.findByText('The browser did not copy it. Select it here and copy it yourself.')
+    await screen.findByText('The browser did not copy it, so it is selected below.')
   })
 
   it("is never off: a build with no course server of its own gives this site's own /mcp", async () => {

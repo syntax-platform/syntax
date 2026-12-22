@@ -1,0 +1,387 @@
+/* Create before anything is made. On a phone it is a column; from 900 px it fills the window. */
+.sx-make {
+  --u: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-4);
+  width: 100%;
+  min-height: calc(100dvh - var(--sx-bar-height, 64px) - 96px);
+}
+
+.sx-make-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-3);
+}
+
+.sx-make-head .sx-create-title {
+  max-width: none;
+}
+
+.sx-make-line {
+  margin: 0;
+  text-align: center;
+  font-size: var(--sx-text-title);
+  font-weight: 600;
+  line-height: var(--sx-leading-snug);
+  text-wrap: balance;
+}
+
+@media (max-width: 639px) {
+  .sx-create:has(.sx-make) {
+    padding-top: var(--sx-space-6);
+  }
+
+  /* Next stands clear of the Home corner. */
+  .sx-make {
+    --u: 1.15;
+    min-height: calc(100dvh - 176px);
+  }
+
+  .sx-make-head .sx-create-title {
+    font-size: 1.5rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .sx-create:has(.sx-make) {
+    width: min(1360px, 100%);
+    padding-top: var(--sx-space-8);
+    padding-bottom: var(--sx-space-8);
+  }
+
+  .sx-make {
+    --u: 1.6;
+    gap: var(--sx-space-6);
+  }
+
+  .sx-make-line {
+    font-size: 1.75rem;
+  }
+
+  .sx-make > .sx-key {
+    align-self: center;
+    width: min(420px, 100%);
+  }
+
+  /* The choice of AI, and one AI's steps side by side, each with its button at its foot. */
+  .sx-make .sx-connect,
+  .sx-make .sx-connect > div,
+  .sx-make .sx-connect > div > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .sx-make .sx-connect-ais {
+    flex: 1;
+    grid-auto-rows: minmax(150px, 1fr);
+    max-height: 620px;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .sx-make .sx-connect-ai {
+    gap: 24px;
+    height: 100%;
+    min-height: 0;
+    padding: 24px 32px;
+  }
+
+  .sx-make .sx-connect-mark:not(.is-small) {
+    width: 76px;
+    height: 76px;
+  }
+
+  .sx-make .sx-connect-mark:not(.is-small) img {
+    width: 42px;
+    height: 42px;
+  }
+
+  .sx-make .sx-connect-ai-name {
+    font-size: 1.5rem;
+  }
+
+  .sx-make .sx-connect-ai-who {
+    font-size: 1rem;
+  }
+
+  .sx-make .sx-connect-route-head {
+    margin-bottom: var(--sx-space-4);
+  }
+
+  .sx-make .sx-connect-route-name {
+    font-size: 1.25rem;
+  }
+
+  .sx-make .sx-connect-steps {
+    display: grid;
+    flex: 1;
+    max-height: 520px;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    border: 1.5px solid var(--sx-border);
+    border-radius: 24px;
+  }
+
+  .sx-make .sx-connect-step {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr 44px;
+    row-gap: 24px;
+    align-items: start;
+    justify-items: start;
+    min-height: 320px;
+    padding: 32px 28px;
+  }
+
+  .sx-make .sx-connect-step + .sx-connect-step {
+    border-top: 0;
+    border-left: 1px solid var(--sx-border);
+  }
+
+  .sx-make .sx-connect-num {
+    width: 44px;
+    height: 44px;
+    font-size: 1.125rem;
+  }
+
+  .sx-make .sx-connect-manual {
+    margin-top: var(--sx-space-4);
+  }
+
+  /* When the browser will not copy, the words stand under the row of steps. */
+  .sx-make .sx-connect-steps:has(.sx-connect-held) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    max-height: none;
+  }
+
+  .sx-make .sx-connect-held {
+    grid-column: 1 / -1;
+    order: 1;
+    padding: 0 28px 24px;
+  }
+
+  .sx-make .sx-connect-words {
+    gap: 8px;
+  }
+
+  .sx-make .sx-connect-step-title {
+    font-size: 1.375rem;
+  }
+
+  .sx-make .sx-connect-step-detail {
+    font-size: 1.0625rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .sx-make {
+    --u: 1.75;
+  }
+}
+
+@media (min-width: 1600px) and (min-height: 900px) {
+  .sx-make {
+    --u: 2.3;
+  }
+}
+
+/* The picture: a lesson written, checked and published, with the three words in a row below it. */
+.sx-make-picture {
+  flex: 1;
+  justify-content: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(18px * var(--u));
+  padding: calc(28px * var(--u)) calc(16px * var(--u)) calc(18px * var(--u));
+  border-radius: calc(20px * var(--u));
+  background:
+    radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--sx-accent) 14%, transparent), transparent 60%),
+    color-mix(in srgb, var(--sx-accent) 6%, var(--sx-bg));
+}
+
+.sx-make-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: calc(10px * var(--u));
+  width: calc(210px * var(--u));
+  padding: calc(14px * var(--u)) calc(16px * var(--u)) calc(16px * var(--u));
+  border: calc(2px * var(--u)) solid var(--sx-tile-line);
+  border-radius: calc(16px * var(--u));
+  background: var(--sx-tile-face);
+  box-shadow: 0 calc(5px * var(--u)) 0 var(--sx-tile-side);
+  /* The card goes down with Publish, in the same moment, and stays down with it (owner, 2026-12-21). */
+  animation: sx-make-card-press 0.22s cubic-bezier(0.3, 0, 0.2, 1) 2.85s both;
+}
+
+.sx-make-sheet-top {
+  display: flex;
+  align-items: center;
+  gap: calc(8px * var(--u));
+}
+
+.sx-make-dot {
+  width: calc(22px * var(--u));
+  height: calc(22px * var(--u));
+  border-radius: calc(7px * var(--u));
+  background: var(--sx-accent);
+}
+
+.sx-make-title-bar {
+  height: calc(10px * var(--u));
+  width: calc(96px * var(--u));
+  border-radius: calc(5px * var(--u));
+  background: var(--sx-ink);
+  opacity: 0.85;
+}
+
+.sx-make-row {
+  display: flex;
+  align-items: center;
+  gap: calc(8px * var(--u));
+}
+
+.sx-make-row-track {
+  position: relative;
+  flex: 1;
+  height: calc(8px * var(--u));
+}
+
+.sx-make-row-line {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(4px * var(--u));
+  background: color-mix(in srgb, var(--sx-ink) 28%, transparent);
+  transform-origin: left center;
+  animation: sx-make-write 0.48s cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation-delay: calc(0.3s + var(--i) * 0.48s);
+}
+
+/* As wide as the line, and slid in with the line's own timing, so the blue mark on its right edge is always exactly at the line's end. */
+.sx-make-tip {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation:
+    sx-make-tip 0.48s cubic-bezier(0.4, 0, 0.2, 1) both,
+    sx-make-tip-show 0.6s linear;
+  animation-delay: calc(0.3s + var(--i) * 0.48s);
+}
+
+.sx-make-tip::after {
+  content: '';
+  position: absolute;
+  right: calc(-2px * var(--u));
+  top: calc(-3px * var(--u));
+  width: calc(3px * var(--u));
+  height: calc(14px * var(--u));
+  border-radius: calc(2px * var(--u));
+  background: var(--sx-accent);
+}
+
+.sx-make-row-check {
+  display: grid;
+  place-items: center;
+  width: calc(18px * var(--u));
+  height: calc(18px * var(--u));
+  border-radius: 50%;
+  background: var(--sx-success, #1f9d55);
+  color: #fff;
+  transform: scale(0);
+  animation: sx-make-check 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  animation-delay: calc(1.7s + var(--i) * 0.35s);
+}
+
+/*
+ * A raised key: the darker side shows under the face until the press, when the face goes down onto it and stays.
+ * The press is the picture's last move. Nothing around the key moves after it: the card once lifted here, and that
+ * carried the pressed key back up past where it started, so it looked as if it popped out (owner, 2026-12-20).
+ */
+.sx-make-publish {
+  align-self: flex-end;
+  margin-top: calc(3px * var(--u));
+  border-radius: calc(10px * var(--u));
+  background: color-mix(in srgb, var(--sx-accent) 62%, #000);
+}
+
+.sx-make-publish-face {
+  display: block;
+  padding: calc(4px * var(--u)) calc(12px * var(--u));
+  border-radius: calc(10px * var(--u));
+  background: var(--sx-accent);
+  color: #fff;
+  font-size: calc(12px * var(--u));
+  font-weight: 650;
+  animation: sx-make-press 0.22s cubic-bezier(0.3, 0, 0.2, 1) 2.85s both;
+}
+
+.sx-make-beats {
+  display: flex;
+  justify-content: center;
+  gap: calc(28px * var(--u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: calc(13px * var(--u));
+  font-weight: 650;
+  color: var(--sx-ink-muted);
+}
+
+.sx-make-beats li {
+  opacity: 0.4;
+  animation: sx-make-beat 0.35s ease-out 0.3s both;
+}
+
+.sx-make-beats li:nth-child(2) { animation-delay: 1.7s; }
+.sx-make-beats li:nth-child(3) { animation-delay: 2.85s; }
+
+@keyframes sx-make-write {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes sx-make-check {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+
+@keyframes sx-make-press {
+  from { transform: translateY(calc(-4px * var(--u))); }
+  to { transform: translateY(0); }
+}
+
+@keyframes sx-make-card-press {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(3px * var(--u))); }
+}
+
+@keyframes sx-make-tip {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes sx-make-tip-show {
+  0%, 80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes sx-make-beat {
+  from { opacity: 0.4; }
+  to { opacity: 1; color: var(--sx-ink); }
+}
+
+/* With reduced motion the lines, checks and words still appear in turn, but nothing travels. */
+@media (prefers-reduced-motion: reduce) {
+  .sx-make-tip {
+    display: none;
+  }
+
+  .sx-make-sheet,
+  .sx-make-publish-face {
+    animation-duration: 0.01s;
+  }
+}
