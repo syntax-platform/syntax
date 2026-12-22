@@ -156,6 +156,11 @@ async function run(browser, origin, trace) {
     const home = await page.evaluate(() => window.measured.home)
     const bytesAtHome = bytes
     await wait(settled)
+    // Shown once after an update, over everything: closed as a person would, or the presses land on it.
+    if (await page.locator('[data-testid="whats-new"]').count()) {
+      await page.keyboard.press('Escape')
+      await wait(1000)
+    }
     return { page, cdp, home, bytesAtHome, bytes: () => bytes, blocked: await page.evaluate(() => window.measured.blocked) }
   }
   const spent = async cdp => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(({ name, value }) => [name, value]))
@@ -179,6 +184,8 @@ async function run(browser, origin, trace) {
     if (what === 'Back') return page.evaluate(() => history.back())
     const target = what.includes(':nth(') ? page.locator(what.split(':nth(')[0]).nth(parseInt(what.split(':nth(')[1])) : page.locator(what).first()
     await target.waitFor({ timeout: 10_000 })
+    const over = await page.evaluate(() => document.querySelector('[data-testid="whats-new"]')?.textContent?.slice(0, 40))
+    if (over) throw new Error(`Something lies over the page, so a press measures nothing: ${over}`)
     const box = await target.boundingBox()
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     // A person points before pressing.
@@ -191,6 +198,7 @@ async function run(browser, origin, trace) {
   const tell = async (page, name) => {
     const { frames, commits, late } = await page.evaluate(() => window.measured)
     const gaps = frames.slice(1).map((now, i) => now - frames[i])
+    if (!commits) throw new Error(`"${name}" changed nothing on the page, so there is nothing to measure.`)
     result[`${name}: longest frame`] = Math.max(...gaps)
     result[`${name}: frames missed`] = gaps.reduce((sum, gap) => sum + Math.max(0, Math.round(gap / FRAME) - 1), 0)
     result[`${name}: late`] = late

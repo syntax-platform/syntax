@@ -18,6 +18,7 @@ vi.mock('../community/community', async original => {
 
 import { COMMUNITY, COMMUNITY_PLACES } from '../community/communityPath'
 import { CommunityPage } from '../community/CommunityPage'
+import { PageVisibilityProvider } from '../frame/pageVisibility'
 import { arrangeCommunity, readCommunityCourses } from '../community/community'
 import { CommunityHostProvider } from '../community/communityHost'
 import { CourseRows } from '../community/CommunityCards'
@@ -222,13 +223,18 @@ describe('Moving around Community', () => {
     expect(within(page).getByTestId('community-course-sample-boolean-circuits')).toBeTruthy()
   })
 
-  it('holds only its own tabs at the top while it is shown, and lets go when it is left', () => {
+  it('made ready behind another page, leaves the page in front where it is', () => {
     read.mode = 'real'
-    const { unmount } = community()
-    expect(document.documentElement.hasAttribute('data-community-bar')).toBe(true)
-    expect(screen.getByRole('group', { name: 'Community' }) ?? screen.getByLabelText('Community')).toBeTruthy()
-    unmount()
-    expect(document.documentElement.hasAttribute('data-community-bar')).toBe(false)
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    Object.assign(window, { scrollY: 300 })
+    render(
+      <PageVisibilityProvider visible={false}>
+        <CommunityPage path="/community" signedIn onNavigate={vi.fn()} onNotice={vi.fn()} />
+      </PageVisibilityProvider>,
+    )
+    expect(scrollTo).not.toHaveBeenCalled()
+    Object.assign(window, { scrollY: 0 })
+    scrollTo.mockRestore()
   })
 
   it('opens a course at its top, and comes back to the list where it was left, with its search', async () => {
