@@ -1,8 +1,7 @@
-import { createElement, Fragment, useEffect, useState, type ComponentType } from 'react'
+import { createElement, useEffect, useState, type ComponentType } from 'react'
 import { ErrorScreen } from './components/ErrorScreen'
 import { logError, logWarn } from './core/log'
-import { PageSkeleton, type PageShape } from './ui/loading'
-import { arrive } from './core/arrival'
+import { PageWait } from './ui/loading'
 import { whenCalm } from './core/whenCalm'
 
 /**
@@ -47,21 +46,12 @@ export function reloadForNewVersion(name: string, error: Error): boolean {
 export interface LazyPage<P> {
   (props: P): ReturnType<typeof createElement>
   preload: () => Promise<void>
+  /** Its file is in, or could not be had, which the page then says. */
+  isReady: () => boolean
   retry: () => Promise<void>
 }
 
-/**
- * How a page waits for its file: in the shape of the page (PageSkeleton), or, for a page with a
- * wait of its own, a component drawn beside it that is told whether the page is still pending.
- */
-export type PageWait<P> = PageShape | ComponentType<P & { pending: boolean }>
-
-export function lazyPage<P extends object>(
-  name: string,
-  load: () => Promise<ComponentType<P>>,
-  wait: PageWait<P> = 'page',
-): LazyPage<P> {
-  const Loading = typeof wait === 'string' ? null : wait
+export function lazyPage<P extends object>(name: string, load: () => Promise<ComponentType<P>>): LazyPage<P> {
   let Loaded: ComponentType<P> | null = null
   let failure: Error | null = null
   let pending: Promise<void> | null = null
@@ -110,8 +100,6 @@ export function lazyPage<P extends object>(
           // Storage unavailable: nothing to clear.
         }
         detachOnlineListener()
-        // Someone is looking at the outline: the page rises into its place instead of snapping.
-        if (listeners.size > 0) arrive()
         notify()
       },
       (error: unknown) => {
@@ -157,11 +145,8 @@ export function lazyPage<P extends object>(
       }
     }, [settledOnRender])
 
-    const page = Loaded ? createElement(Loaded, props) : failure ? renderError(failure) : null
-    if (Loading) {
-      return createElement(Fragment, null, page, createElement(Loading, { ...props, pending: page === null }))
-    }
-    return page ?? createElement(PageSkeleton, { shape: wait as PageShape, label: `Loading ${name}` })
+    if (Loaded) return createElement(Loaded, props)
+    return failure ? renderError(failure) : createElement(PageWait, { label: `Loading ${name}` })
   }
 
   function renderError(failure: Error) {
@@ -181,11 +166,11 @@ export function lazyPage<P extends object>(
   }
 
   function Page(props: P) {
-    if (Loaded && !Loading) return createElement(Loaded, props)
+    if (Loaded) return createElement(Loaded, props)
     return createElement(LazyPageLoader, props)
   }
 
-  return Object.assign(Page, { preload, retry })
+  return Object.assign(Page, { preload, retry, isReady: () => Loaded !== null || failure !== null })
 }
 
 /** Loads every page chunk once the browser has a quiet moment. */

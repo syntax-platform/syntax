@@ -3,12 +3,13 @@ import { createRoot } from 'react-dom/client'
 import { LazyMotion, MotionConfig } from 'framer-motion'
 import '@fontsource-variable/plus-jakarta-sans'
 import './site/core/theme/tokens.css'
-import { SiteApp, startPageFile } from './site/SiteApp'
+import { SiteApp } from './site/SiteApp'
 import { SiteRootErrorBoundary } from './site/SiteRootErrorBoundary'
 import { SyntaxAuthProvider } from './site/core/auth/clerkAuth'
 import { initPartsBootGuard } from './site/slots/registry'
 import { logWarn } from './site/core/log'
-import { settle } from './site/core/arrival'
+import { leaveBoot } from './site/core/boot'
+import { pageFiles } from './site/frame/routePreload'
 import { maybePlayIntro } from './site/welcome/welcomeIntro'
 
 // Read safe mode, quarantine stuck boot marks, and arm global error handlers before any mod loads.
@@ -47,8 +48,6 @@ const loadMotionFeatures = () =>
     )
 
 function SyntaxRoot() {
-  // The first page has replaced the start-up screen and is settling in.
-  React.useEffect(settle, [])
   return (
     <LazyMotion features={loadMotionFeatures} strict>
       <MotionConfig reducedMotion="user">
@@ -62,19 +61,14 @@ function SyntaxRoot() {
   )
 }
 
-// The first render runs as a transition so React builds the tree in short
-// slices and yields to the browser between them, instead of one long task
-// that blocks input while Home is built. The boot screen in index.html stays
-// up until the finished tree commits in one piece, so nothing half-built is
-// ever shown; the page then settles in (core/arrival.ts).
-/** The longest the start-up screen waits for the start page's own file before the site starts without it. */
-const START_PAGE_WAIT_MS = 2500
-
+// The first render runs as a transition so React builds the tree in short slices and yields to the browser between them,
+// instead of one long task that blocks input while Home is built. The start-up screen in index.html stands over it until
+// the finished tree is there, so nothing half-built is ever shown.
 const root = createRoot(document.getElementById('root')!)
 if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && location.pathname === '/dev/reports') {
   void import('./site/core/dev/reports/Reports').then(({ Reports }) => {
     root.render(<Reports />)
-    settle()
+    void leaveBoot()
   })
 } else {
   if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev') void import('./site/core/dev/reports/record').then(m => m.record())
@@ -86,15 +80,10 @@ if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && location.pathname === '/dev
         </React.StrictMode>,
       )
     })
-  // A visit that starts on a page with a file of its own (Profile, Settings, a lesson) fetches that file now. When the
-  // start-up screen already stands for the page, it waits for the file, at most START_PAGE_WAIT_MS, so the page takes
-  // its place in one step.
-  // Covers the start-up screen in black before Syntax shows, when the intro plays.
+  // Holds the start-up screen a little longer on the very first open.
   maybePlayIntro()
-  const startPage = startPageFile(location.pathname)
-  if (startPage?.hold) {
-    void Promise.race([startPage.load, new Promise(resolve => window.setTimeout(resolve, START_PAGE_WAIT_MS))]).then(start)
-  } else {
-    start()
-  }
+  // The start-up screen is the wait for the page a visit starts on, however long that takes.
+  const page = pageFiles(location.pathname)
+  if (page) void page.then(start)
+  else start()
 }

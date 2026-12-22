@@ -86,7 +86,14 @@ export function useFold(root: RefObject<HTMLElement | null>, apart: boolean, fol
   useLayoutEffect(() => {
     const home = root.current
     if (!home) return
+    // Measuring it the first time would otherwise start it moving from where it has never stood.
+    const first = !home.style.getPropertyValue('--fold-left')
+    if (first) home.dataset.still = ''
     place(home, apart, foldOf)
+    if (first) {
+      void home.offsetWidth
+      delete home.dataset.still
+    }
     if (typeof ResizeObserver === 'undefined') return
     let size = `${home.offsetWidth} ${home.offsetHeight}`
     let settle = 0

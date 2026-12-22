@@ -2,12 +2,13 @@ import type { ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { WEBSITE_URL } from '../core/addresses'
 import { useShownTheme } from '../core/theme/colorMode'
+import { TheS } from '../shell/TheS'
 import { useWideDesk } from '../ui/useMedia'
 import { SignInArt } from './SignInArt'
 import './welcome.css'
 
 /** The one calm column every sign-in state is drawn in, so nothing moves when the state changes. On a desk one picture stands beside it. */
-export function WelcomeLayout({ channelLabel, children }: { channelLabel: string | null; children: ReactNode }) {
+export function WelcomeLayout({ children }: { children: ReactNode }) {
   const dark = useShownTheme() === 'dark'
   const wide = useWideDesk()
   return (
@@ -17,11 +18,10 @@ export function WelcomeLayout({ channelLabel, children }: { channelLabel: string
         Back to Landing
       </a>
       <div className="sx-wel-column">
-        <div className="sx-wel-mark">
-          <p className="sx-wel-wordmark">
-            Syntax{channelLabel && <span className="sx-mark-channel sx-mark-rainbow">{channelLabel}</span>}
-          </p>
-        </div>
+        <p className="sx-wel-mark" data-boot-lands>
+          <TheS />
+          <span className="sx-sr-only">Syntax</span>
+        </p>
         {children}
       </div>
       {wide && (

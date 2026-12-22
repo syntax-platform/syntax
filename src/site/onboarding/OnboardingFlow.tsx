@@ -5,7 +5,6 @@ import { installStarterCourses } from '../courses/installCourse'
 import { markWelcomeDone } from '../welcome/welcomeDone'
 import { OnboardingHeader } from './Frame'
 import { STEPS, type StepId, type StepProps } from './flow'
-import { AllSetStep } from './steps/AllSetStep'
 import { StartersStep } from './steps/StartersStep'
 import { WelcomeStep } from './steps/WelcomeStep'
 import { useFlow } from './useFlow'
@@ -70,7 +69,5 @@ function screenOf(step: StepId, props: StepProps): ReactNode {
       return <WelcomeStep key={step} {...props} />
     case 'starters':
       return <StartersStep key={step} {...props} />
-    case 'all-set':
-      return <AllSetStep key={step} {...props} />
   }
 }

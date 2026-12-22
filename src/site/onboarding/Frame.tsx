@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowLeft } from 'lucide-react'
 import { Sema, type SemaState } from '../semaSwitch'
+import { BackArrow } from '../shell/BackArrow'
+import { TheS } from '../shell/TheS'
 import { Key } from '../ui/key'
 
 /**
- * The top of every onboarding screen: Back and the thin progress line.
+ * The top of every onboarding screen: the way back and the S, where they stand on every page, and the thin progress line.
  * It stays put while the screens change under it, so the line can move instead of jump.
  */
 export function OnboardingHeader({
@@ -16,13 +17,12 @@ export function OnboardingHeader({
 }) {
   return (
     <header className="sx-onb-header">
-      {onBack ? (
-        <button type="button" className="sx-onb-back" aria-label="Back" data-testid="onboarding-back" onClick={onBack}>
-          <ArrowLeft size={22} strokeWidth={2.2} aria-hidden="true" />
-        </button>
-      ) : (
-        <span className="sx-onb-back" aria-hidden="true" />
-      )}
+      <span className="sx-onb-start">
+        {onBack && <BackArrow onBack={onBack} />}
+        <span className="sx-onb-mark" data-boot-lands>
+          <TheS />
+        </span>
+      </span>
       <div
         className="sx-onb-progress"
         role="progressbar"
@@ -33,7 +33,6 @@ export function OnboardingHeader({
       >
         <span className="sx-onb-progress-fill" style={{ transform: `scaleX(${progress})` }} />
       </div>
-      <span className="sx-onb-corner" aria-hidden="true" />
     </header>
   )
 }

@@ -13,27 +13,26 @@ import { enterAfterLoad, holdWelcome, releaseWelcome } from './welcomeStore'
 
 export interface WelcomeGateProps {
   signIn: SignInAvailability
-  channelLabel: string | null
   isClerkActive: boolean
 }
 
 /** The sign-in screen. Syntax is for people with an account, so signed out this is all there is. */
-export function WelcomeGate({ signIn, channelLabel, isClerkActive }: WelcomeGateProps) {
-  if (!isClerkActive || signIn === 'not-configured') return <NoSignInHere channelLabel={channelLabel} />
-  return <SignInScreen signIn={signIn} channelLabel={channelLabel} />
+export function WelcomeGate({ signIn, isClerkActive }: WelcomeGateProps) {
+  if (!isClerkActive || signIn === 'not-configured') return <NoSignInHere />
+  return <SignInScreen signIn={signIn} />
 }
 
 /**
  * This copy of Syntax has no account service (a fork, a local build), so there is nothing to press. On Dev
  * the key signs back in as Dev's own account, and a real one is there for testing signing in.
  */
-function NoSignInHere({ channelLabel }: { channelLabel: string | null }) {
+function NoSignInHere() {
   const { signInAsDev, useRealAccount } = useAuthActions()
   useEffect(() => {
     logInfo('welcome', 'welcome.shown', 'Showed the sign-in screen (sign-in unavailable).', { mode: signInAsDev ? 'dev-account' : 'not-configured' })
   }, [signInAsDev])
   return (
-    <WelcomeLayout channelLabel={channelLabel}>
+    <WelcomeLayout>
       {signInAsDev ? (
         <WelcomeMessage
           title="Signed Out"
@@ -70,7 +69,7 @@ function leadsSomewhere(route: string): boolean {
   return /^\/(course|create|get|connect)(\/|\?|$)/.test(route)
 }
 
-function SignInScreen({ signIn, channelLabel }: { signIn: SignInAvailability; channelLabel: string | null }) {
+function SignInScreen({ signIn }: { signIn: SignInAvailability }) {
   const { user } = useUser()
   const { form, choose } = useSignInAddress()
   const { signInAsDev } = useAuthActions()
@@ -126,7 +125,7 @@ function SignInScreen({ signIn, channelLabel }: { signIn: SignInAvailability; ch
 
   if (entering || (user && !isSigningOut(user.id))) {
     return (
-      <WelcomeLayout channelLabel={channelLabel}>
+      <WelcomeLayout>
         <WelcomeLoading title="Opening Syntax" />
       </WelcomeLayout>
     )
@@ -134,7 +133,7 @@ function SignInScreen({ signIn, channelLabel }: { signIn: SignInAvailability; ch
 
   if (problem) {
     return (
-      <WelcomeLayout channelLabel={channelLabel}>
+      <WelcomeLayout>
         <WelcomeMessage
           {...problem}
           testId="welcome-problem"
@@ -150,7 +149,7 @@ function SignInScreen({ signIn, channelLabel }: { signIn: SignInAvailability; ch
 
   const signingUp = form === 'sign-up'
   return (
-    <WelcomeLayout channelLabel={channelLabel}>
+    <WelcomeLayout>
       <div className="sx-wel-form">
         {/* Its own form each time, so nothing typed or half done in one shows in the other. */}
         <ClerkForm key={form} form={form} onShown={() => setShown(true)} onFailed={() => setFailed(true)} />

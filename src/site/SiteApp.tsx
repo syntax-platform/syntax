@@ -2,7 +2,8 @@ import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo,
 import { Redirect, Route, Router, Switch, useLocation, useSearch, type BaseLocationHook } from 'wouter'
 import { useAuthActions } from './core/auth/clerkAuth'
 import { useAccountState } from './account/accountState'
-import { getChannel, getChannelLabel, type SyntaxChannel } from './core/channel'
+import { leaveBoot } from './core/boot'
+import { getChannel, type SyntaxChannel } from './core/channel'
 import { hasDevHome } from './core/dev/devHome'
 import { LogViewer, shouldShowLogViewer } from './core/dev/LogViewer'
 import { logInfo } from './core/log'
@@ -18,7 +19,7 @@ import {
   profileTabOf,
   type RouteState,
 } from './frame/routeState'
-import { registerRoutePreloaders } from './frame/routePreload'
+import { registerPageFiles } from './frame/routePreload'
 import { KeepAlivePane, type KeptPage } from './frame/KeepAlivePane'
 import { useRouteEffects } from './frame/useRouteEffects'
 import { useTabScrollMemory } from './frame/useTabScrollMemory'
@@ -28,7 +29,6 @@ import { useGo } from './shell/lessonDoor'
 import { goBack, parentOf, useSitePlace, type NavigateOptions } from './shell/place'
 import { siteCourseToLibraryCourse } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
-import { CourseLoading } from './pages/CourseLoading'
 import { DevSemaSizes, SEMA_ON } from './semaSwitch'
 import { NotHerePage } from './pages/Placeholders'
 import {
@@ -46,7 +46,7 @@ import { stepOf } from './onboarding/flow'
 import { lazyPage, preloadWhenIdle } from './lazyPage'
 import { CreateSheetHost } from './create/CreateSheetHost'
 import { useCreateSheet } from './create/createSheetState'
-import { PageSkeleton, type PageShape } from './ui/loading'
+import { PageWait } from './ui/loading'
 
 // Pages off the first screen load in their own chunks, so the first paint
 // carries only Home, Library and the frame. See lazyPage.ts. Every split page
@@ -63,46 +63,38 @@ const States = () =>
     </Suspense>
   ) : null
 
-const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage), 'profile')
-const MakerProfilePage = lazyPage('Profile', () => import('./profile/MakerProfilePage').then(mod => mod.MakerProfilePage), 'profile')
-const SettingsPage = lazyPage('Settings', () => import('./settings/tabs/SettingsPage').then(mod => mod.SettingsPage), 'settings')
-const WhatsNewPage = lazyPage("What's New", () => import('./whatsNew/WhatsNewPage').then(mod => mod.WhatsNewPage), 'whats-new')
-const GetPage = lazyPage('Adding', () => import('./library/GetPage').then(mod => mod.GetPage), 'course')
-const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage), 'search')
-const CourseRemakePage = lazyPage(
-  'Course',
-  () => import('./pages/CourseRemakePage').then(mod => mod.CourseRemakePage),
-  CourseLoading,
-)
+const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage))
+const MakerProfilePage = lazyPage('Profile', () => import('./profile/MakerProfilePage').then(mod => mod.MakerProfilePage))
+const SettingsPage = lazyPage('Settings', () => import('./settings/tabs/SettingsPage').then(mod => mod.SettingsPage))
+const WhatsNewPage = lazyPage("What's New", () => import('./whatsNew/WhatsNewPage').then(mod => mod.WhatsNewPage))
+const GetPage = lazyPage('Adding', () => import('./library/GetPage').then(mod => mod.GetPage))
+const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage))
+const CourseRemakePage = lazyPage('Course', () => import('./pages/CourseRemakePage').then(mod => mod.CourseRemakePage))
 const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
 const DevMarkPage = lazyPage('The S', () => import('./core/dev/DevMarkPage').then(mod => mod.DevMarkPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
-const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp), 'create')
+const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
 // Syntax Create's workspace is under the AGPL-3.0 and is mounted only here, through its index (DECISIONS N169).
-const CreateWorkspace = lazyPage('Edit Course', () => import('./create/workspace').then(mod => mod.CreateWorkspace), 'create')
-const ConnectPage = lazyPage('Connect', () => import('./connect/ConnectPage').then(mod => mod.ConnectPage), 'page')
+const CreateWorkspace = lazyPage('Edit Course', () => import('./create/workspace').then(mod => mod.CreateWorkspace))
+const ConnectPage = lazyPage('Connect', () => import('./connect/ConnectPage').then(mod => mod.ConnectPage))
 const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 const AiWindowDevPage = lazyPage('AI Window', () => import('./create/aiWindow/AiWindowDevPage').then(mod => mod.AiWindowDevPage))
 const DevPartsPage = lazyPage('Questions', () => import('./pages/DevPartsPage').then(mod => mod.DevPartsPage))
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp] as const
 
-const RESOLVED_PRELOAD = () => Promise.resolve()
-
-registerRoutePreloaders({
-  home: RESOLVED_PRELOAD,
-  library: RESOLVED_PRELOAD,
-  profile: () => ProfilePage.preload(),
-  maker: () => MakerProfilePage.preload(),
-  settings: () => SettingsPage.preload(),
-  community: () => SettingsPage.preload(),
-  add: () => Promise.all([SettingsPage.preload(), AddPage.preload()]).then(() => undefined),
-  search: () => AddPage.preload(),
-  'whats-new': () => WhatsNewPage.preload(),
-  course: () => CourseRemakePage.preload(),
-  create: () => CreateApp.preload(),
-  'create-edit': () => CreateWorkspace.preload(),
-  get: () => GetPage.preload(),
-  connect: () => ConnectPage.preload(),
+registerPageFiles({
+  profile: [ProfilePage],
+  maker: [MakerProfilePage],
+  settings: [SettingsPage],
+  community: [SettingsPage],
+  add: [SettingsPage, AddPage],
+  search: [AddPage],
+  'whats-new': [WhatsNewPage],
+  course: [CourseRemakePage],
+  create: [CreateApp],
+  'create-edit': [CreateWorkspace],
+  get: [GetPage],
+  connect: [ConnectPage],
 })
 
 /**
@@ -112,19 +104,6 @@ registerRoutePreloaders({
  */
 function pagesToPreload() {
   return [ProfilePage, CourseRemakePage, SettingsPage, AddPage]
-}
-
-/**
- * The page a visit starts on, when it lives in a file of its own. main.tsx starts that file at once, beside the
- * site's own, instead of after the whole site has started. `hold` says the start-up screen may stay up until the file
- * is in, so the page replaces it directly rather than through a second outline; the lesson keeps its own wait.
- */
-export function startPageFile(address: string): { load: Promise<void>; hold: boolean } | null {
-  const path = address.split('?')[0] || '/'
-  if (path === '/profile') return { load: ProfilePage.preload(), hold: true }
-  if (path === '/add' || path === '/settings' || path.startsWith('/settings/')) return { load: SettingsPage.preload(), hold: true }
-  if (path.startsWith('/course/')) return { load: CourseRemakePage.preload(), hold: false }
-  return null
 }
 
 const MemoLibraryPage = memo(LibraryPage)
@@ -141,24 +120,6 @@ export interface SiteAppProps {
 
 function ErrorPreviewThrower(): null {
   throw new Error('Preview error: course manifest could not be parsed')
-}
-
-function routePageShape(route: RouteState): PageShape {
-  if (route.cleanPath === '/') return 'home'
-  if (route.cleanPath === '/library') return 'library'
-  if (route.area === 'lesson') return 'lesson'
-  if (route.area === 'course') return 'course'
-  if (route.settingsTab === 'community') return 'community'
-  if (route.cleanPath === '/add') return 'search'
-  if (route.area === 'settings') return 'settings'
-  if (route.area === 'create') return 'create'
-  if (route.pageKey === 'profile') return 'profile'
-  if (route.pageKey === 'whats-new') return 'whats-new'
-  return 'page'
-}
-
-function RouteLoadingFallback({ shape = 'page' }: { shape?: PageShape }) {
-  return <PageSkeleton shape={shape} />
 }
 
 const rawBase = (import.meta.env.BASE_URL ?? '/').replace(/\/+$/, '')
@@ -451,7 +412,7 @@ function SiteAppInner({
           tab="profile"
           active={activeKeepAliveTab === 'profile'}
         >
-          <Suspense fallback={<RouteLoadingFallback shape="profile" />}>
+          <Suspense fallback={<PageWait />}>
             <MemoProfilePage
               prefs={prefs}
               onNavigate={go}
@@ -465,7 +426,7 @@ function SiteAppInner({
         <div
           key={route.pageKey}
         >
-          <Suspense fallback={<RouteLoadingFallback shape={routePageShape(route)} />}>
+          <Suspense fallback={<PageWait />}>
             <Switch>
 
               <Route path={/^\/(settings(\/(general|labs|about|courses|ai|extensions|community(\/.*)?))?|add)$/}>
@@ -509,7 +470,7 @@ function SiteAppInner({
               <Route path="/course/:courseId/*?">
                 {() => {
                   // Until the account says what is in its Library, a course neither opens nor is called missing.
-                  if (libraryWaiting) return <RouteLoadingFallback shape={route.lessonId ? 'lesson' : 'course'} />
+                  if (libraryWaiting) return <PageWait />
                   // An unknown lesson inside a known course opens the course page's own
                   // "Back to course" recovery state, not the generic Not here page.
                   if (!route.courseId || !matchedRouteCourse) {
@@ -664,6 +625,8 @@ export function SiteApp({
     }
     return null
   })
+  // The first screen is drawn, under the start-up screen, which now goes.
+  useEffect(() => void leaveBoot(), [])
   const accountState = useAccountState()
   const auth = useAuthActions()
   const welcomeHeld = useWelcomeHold()
@@ -680,7 +643,6 @@ export function SiteApp({
           <SignedOutGateWithDevTools
             channel={channel}
             signIn={accountState.signIn}
-            channelLabel={getChannelLabel(channel)}
             isClerkActive={auth.isClerkActive}
           />
         ) : (
@@ -702,19 +664,16 @@ const refusedConnect = () => window.location.pathname === '/connect' && new URLS
 function SignedOutGateWithDevTools({
   channel,
   signIn,
-  channelLabel,
   isClerkActive,
 }: {
   channel: SyntaxChannel
   signIn: ReturnType<typeof useAccountState>['signIn']
-  channelLabel: string | null
   isClerkActive: boolean
 }) {
   return (
     <>
       <WelcomeGate
         signIn={signIn}
-        channelLabel={channelLabel}
         isClerkActive={isClerkActive}
       />
       <States />
