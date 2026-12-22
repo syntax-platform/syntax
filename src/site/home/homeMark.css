@@ -70,15 +70,17 @@
   transition: transform 90ms ease-in;
 }
 
-/* The words come with the ground they stand on. */
+/* The words come with the ground they stand on. One that passes under the pointer on the way is not pointed at. */
 .sx-home-stage .sx-place {
   transition:
     transform var(--sx-travel) var(--sx-ease-travel),
-    opacity 220ms ease-out 90ms;
+    opacity 220ms ease-out 90ms,
+    pointer-events 0s 300ms allow-discrete;
 }
 
 .sx-home-stage:not([data-apart]) .sx-place {
   opacity: 0;
+  pointer-events: none;
   transform: var(--fold);
   transition:
     transform var(--sx-travel) var(--sx-ease-travel),
