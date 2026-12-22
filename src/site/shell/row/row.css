@@ -310,13 +310,13 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
   border-radius: 12px;
 }
 
-/* ---- In a hand it stands on the bottom edge, under the thumb, and Home is a true dome beside the names ---- */
+/* ---- In a hand it stands on the bottom edge, under the thumb, and the house beside it ---- */
 @media (max-width: 899px) {
   :root {
     /* The bar a phone has at its bottom edge is thinner than the room it asks for. */
     --bottom-safe: max(0px, env(safe-area-inset-bottom, 0px) - 12px);
     /* How much of the bottom of a page the row covers. */
-    --sx-row-room: calc(76px + var(--bottom-safe));
+    --sx-row-room: calc(74px + var(--bottom-safe));
   }
 
   .sx-places,
@@ -326,11 +326,17 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
 
   .sx-places {
     /* From side to side of the narrowest phone, both halves of the S with it, whatever the size of text is set to. */
-    --place-size: min(5.65vw, 1.85rem);
+    --place-size: min(5.35vw, 1.85rem);
     top: auto;
     bottom: 0;
     height: var(--sx-row-room);
-    padding: 0 4px var(--bottom-safe);
+    padding: 0 12px var(--bottom-safe);
+    transition: transform var(--sx-travel) var(--sx-ease-travel);
+  }
+
+  .sx-dock[data-at='page'] .sx-places {
+    /* Without the right slot the row shifts half a slot right, centering the house and names and giving Home breathing room. */
+    transform: translateX(calc(var(--slot, 0px) * 0.5));
   }
 
   .sx-place {
@@ -352,105 +358,45 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
     transform-origin: 0 100%;
   }
 
+  /* From the edge of the window to the names, or as wide as it is high where there is more room than that. */
+  .sx-dock-house {
+    left: max((100% - 100vw) / 2, var(--slot, 0px) - 80px);
+    width: auto;
+    padding: 0 0 var(--bottom-safe);
+  }
+
+  .sx-dock[data-at='page'] .sx-dock-house {
+    left: max(calc((100% - 100vw) / 2 - var(--slot, 0px) * 0.5), calc(var(--slot, 0px) - 80px));
+  }
+
+  /* It can be pressed up to where the names begin. */
+  .sx-dock-house::after {
+    content: '';
+    position: absolute;
+    inset: 0 -8px 0 0;
+  }
+
   .sx-dock [data-slot] {
     width: calc(var(--place-size) * 1.45);
     height: calc(var(--place-size) * 1.04);
   }
 
-  /* On a page, Home gets its own full dome (quarter-circle flush in the phone corner, semicircle on tablets)
-     instead of whatever sliver is left beside the names. */
-  .sx-dock[data-at='page'] .sx-dock-ground {
-    visibility: hidden;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .sx-dock[data-at='page'] .sx-places {
-    --home-w: clamp(64px, 19.5vw, 82px);
-    --bar-gap: 8px;
-    --bar-edge: 12px;
-    --place-size: clamp(1.0625rem, 5.1vw, 1.5625rem);
-    left: 0;
-    right: 0;
-    width: auto;
-    max-width: 620px;
-    margin-inline: auto;
-    padding: 0 calc(var(--bar-edge) + 12px) var(--bottom-safe) calc(var(--bar-edge) + var(--home-w) + var(--bar-gap) + 12px);
-    justify-content: space-between;
-  }
-
-  .sx-dock[data-at='page'] .sx-places::before {
-    content: '';
-    position: absolute;
-    z-index: 1;
-    top: 0;
-    right: var(--bar-edge);
-    bottom: 0;
-    left: calc(var(--bar-edge) + var(--home-w) + var(--bar-gap));
-    border-radius: 30px 30px 0 0;
-    background: var(--sx-notch);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--sx-notch-full) 12%, transparent);
-  }
-
-  .sx-dock[data-at='page'] [data-slot] {
-    position: absolute;
-    visibility: hidden;
-    pointer-events: none;
-  }
-
-  .sx-dock[data-at='page'] [data-slot='left'] {
-    left: 0;
-  }
-
-  .sx-dock[data-at='page'] [data-slot='right'] {
-    right: 0;
-  }
-
-  .sx-dock[data-at='page'] .sx-place {
-    flex: 1;
-    justify-content: center;
-    padding: 0 6px;
-  }
-
-  .sx-dock-house {
-    left: var(--bar-edge, 12px);
-    right: auto;
-    width: var(--home-w, 72px);
-    padding: 2px 0 var(--bottom-safe);
-  }
-
-  .sx-dock[data-at='page'] .sx-dock-house {
-    border-radius: 999px 999px 0 0;
-    background: var(--sx-notch);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--sx-notch-full) 12%, transparent);
-  }
-
   .sx-house {
-    width: clamp(26px, 7.6vw, 32px);
-    height: clamp(26px, 7.6vw, 32px);
+    width: calc(var(--place-size) * 1.25);
+    height: calc(var(--place-size) * 1.25);
   }
 
   .sx-dock :is(.sx-place, .sx-dock-house):focus-visible::before {
-    inset: 8px 4px calc(var(--bottom-safe) + 8px);
-  }
-
-  .sx-dock[data-at='page'] .sx-dock-house:focus-visible::before {
-    inset: 6px;
-    border-radius: 999px 999px 10px 10px;
+    inset: 8px 2px calc(var(--bottom-safe) + 8px);
   }
 
   /* Clear of the bar a phone has there itself. */
   .sx-places .sx-marks {
     bottom: calc(var(--bottom-safe) + 12px);
-    z-index: 3;
-  }
-
-  .sx-dock[data-at='page'] .sx-dock-house .sx-marks {
-    bottom: calc(var(--bottom-safe) + 10px);
   }
 
   /* Only once it stands still, so nothing is drawn again while it moves. */
-  .sx-dock[data-at='open'] .sx-dock-ground {
+  .sx-dock:not([data-at='closed']) .sx-dock-ground {
     filter: var(--notch-line);
     transition: filter 0s 620ms;
   }
@@ -458,28 +404,6 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
   html[data-travel] .sx-dock .sx-dock-ground {
     filter: none;
     transition: none;
-  }
-}
-
-/* On a phone the bar meets both edges cleanly: Home is a quarter-circle in the corner, and the names meet the right edge. */
-@media (max-width: 639px) {
-  .sx-dock[data-at='page'] .sx-places {
-    --bar-edge: 0px;
-    padding: 0 14px var(--bottom-safe) calc(var(--home-w) + var(--bar-gap) + 14px);
-  }
-
-  .sx-dock[data-at='page'] .sx-places::before {
-    border-radius: 30px 0 0 0;
-  }
-
-  .sx-dock[data-at='page'] .sx-dock-house {
-    border-radius: 0 min(var(--home-w), var(--sx-row-room)) 0 0;
-    padding: 10px 12px var(--bottom-safe) 0;
-  }
-
-  .sx-dock[data-at='page'] .sx-dock-house:focus-visible::before {
-    inset: 6px 8px calc(var(--bottom-safe) + 6px) 4px;
-    border-radius: 8px 999px 10px 8px;
   }
 }
 
