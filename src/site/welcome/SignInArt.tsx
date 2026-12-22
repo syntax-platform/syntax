@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { animatePixels } from '../pixelCards/pixelClock'
-import { PixelStage } from '../pixelCards/stage'
+import { live } from '../pixelCards/live'
+import { drawing, type Picture } from '../pixelCards/picture'
 import { usePrefersReducedMotion } from '../ui/useMedia'
 import './signInArt.css'
-import { ART_PX, renderSignInScene, SIGN_IN_SCENES, type SignInScene } from './signInScenes'
+import { ART_PX, SIGN_IN_SCENES, type SignInScene } from './signInScenes'
 
 /** How long each picture stays before the next fades in, and the moment a still picture stands at. */
 const STAY_MS = 8000
@@ -83,7 +83,7 @@ export function SignInArt({ dark, bare = false }: { dark: boolean; bare?: boolea
   )
 }
 
-function ArtLayer({ scene, box, dark, bare, shown, live }: { scene: SignInScene; box: Box; dark: boolean; bare: boolean; shown: boolean; live: boolean }) {
+function ArtLayer({ scene, box, dark, bare, shown, live: plays }: { scene: SignInScene; box: Box; dark: boolean; bare: boolean; shown: boolean; live: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const w = Math.ceil(box.w / ART_PX)
   const h = Math.ceil(box.h / ART_PX)
@@ -92,15 +92,13 @@ function ArtLayer({ scene, box, dark, bare, shown, live }: { scene: SignInScene;
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
-    const stage = new PixelStage(w, h)
-    const image = ctx.createImageData(w, h)
-    const paint = (sec: number) => {
-      renderSignInScene(stage, scene.id, sec, dark)
-      stage.blit(ctx, image)
-    }
-    paint(STILL_AT)
-    return live ? animatePixels(canvas, paint, true, STILL_AT) : undefined
-  }, [scene.id, dark, live, w, h])
+    const picture: Picture = { kind: 'land', scene: scene.id, w, h, dark }
+    ctx.putImageData(drawing(picture).at(STILL_AT), 0, 0)
+    const one = plays ? live(canvas, picture, STILL_AT) : null
+    one?.look(true)
+    one?.play(true)
+    return () => one?.drop()
+  }, [scene.id, dark, plays, w, h])
 
   return (
     <div className="sx-wel-art-layer" data-on={shown || undefined} aria-hidden={!shown || undefined}>

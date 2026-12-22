@@ -21,17 +21,19 @@ export function MakerProfilePage({
     let cancelled = false
     setMaker(null)
     void listMakerPublishedCourses(makerId).then(reply => {
-      if (!cancelled && reply.ok) setMaker(reply.value.maker)
+      if (cancelled) return
+      // The courses below say what went wrong; the name is only not known.
+      setMaker(reply.ok ? reply.value.maker : { id: makerId, name: 'Course Maker', official: false })
     })
     return () => {
       cancelled = true
     }
   }, [makerId])
 
-  const displayName = maker?.name || makerId
+  const displayName = maker?.name ?? ''
 
   return (
-    <section className="sx-profile-page" aria-label={`${displayName}'s Profile`} data-testid="page-maker-profile">
+    <section className="sx-profile-page" aria-label={displayName ? `${displayName}'s Profile` : 'Profile'} data-testid="page-maker-profile">
       <ProfileHead
         picture={
           <div className="sx-profile-avatar-shell">
@@ -51,7 +53,7 @@ export function MakerProfilePage({
         <div className="sx-profile-words">
           <div className="sx-profile-name-row">
             <h1 className="sx-profile-id-name" data-testid="maker-profile-name">
-              {displayName}
+              {displayName || <i className="sx-wait sx-shape" style={{ width: 180, height: '1em' }} role="status" aria-label="Loading Profile" />}
             </h1>
           </div>
           <p className="sx-profile-bio" data-quiet>
@@ -61,7 +63,7 @@ export function MakerProfilePage({
       </ProfileHead>
 
       <div className="sx-pt-stack" style={{ marginTop: 22 }}>
-        <MadeCoursesIsland userId={makerId} isOwner={false} makerName={displayName} onNavigate={onNavigate} />
+        <MadeCoursesIsland userId={makerId} isOwner={false} makerName={displayName || 'This Maker'} onNavigate={onNavigate} />
       </div>
     </section>
   )

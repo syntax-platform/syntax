@@ -7,7 +7,7 @@ import { isSigningOut, useAuthActions } from '../core/auth/clerkAuth'
 import { ClerkForm } from './ClerkForm'
 import { clearReturnRoute, readReturnRoute, routeOfHash } from './returnPath'
 import { setHash, useSignInAddress } from './useSignInAddress'
-import { WelcomeLayout, WelcomeLoading, WelcomeMessage } from './WelcomeLayout'
+import { WelcomeLayout, WelcomeMessage } from './WelcomeLayout'
 import { isWelcomeDone } from './welcomeDone'
 import { enterAfterLoad, holdWelcome, releaseWelcome } from './welcomeStore'
 
@@ -125,8 +125,8 @@ function SignInScreen({ signIn }: { signIn: SignInAvailability }) {
 
   if (entering || (user && !isSigningOut(user.id))) {
     return (
-      <WelcomeLayout>
-        <WelcomeLoading title="Opening Syntax" />
+      <WelcomeLayout waiting>
+        <h1 className="sx-wel-title" role="status" aria-busy="true">Opening Syntax</h1>
       </WelcomeLayout>
     )
   }

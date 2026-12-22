@@ -1,6 +1,6 @@
 import { m } from 'framer-motion'
 import { Check } from 'lucide-react'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { addBundle, COMMUNITY_BUNDLES, missingFrom } from '../community/bundles'
 import { countOf, readCommunityCourses, type CommunityCourse } from '../community/community'
 import { getNextLessonForCourse, useSiteCourses, type SiteCourse } from '../courses'
@@ -73,22 +73,22 @@ function takeOnce(kind: Kind, id: string, mine: ReadonlySet<string>, attempt: nu
  */
 export function GetPage({ kind, id, onNavigate }: { kind: Kind; id: string; onNavigate: (path: string) => void }) {
   const { courses } = useSiteCourses()
-  const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const taken = useRef(-1)
+  const [outcome, setOutcome] = useState<Outcome | null>(null)
+  const taken = useRef('')
 
-  useEffect(() => {
+  // Before the first picture, so there is nothing to wait for.
+  useLayoutEffect(() => {
     // Once for each try, though React runs an effect twice while developing.
-    if (taken.current === attempt) return
-    const first = taken.current === -1
-    taken.current = attempt
-    const result = takeOnce(kind, id, new Set(courses.map(course => course.id)), first ? 0 : Date.now())
-    setOutcome(result)
+    const now = `${kind}:${id}:${attempt}`
+    if (taken.current === now) return
+    taken.current = now
+    setOutcome(takeOnce(kind, id, new Set(courses.map(course => course.id)), attempt && Date.now()))
     // Only a new try takes again; the Library changing because of this one must not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt, kind, id])
 
-  if (!outcome) return <div className="sx-get" aria-busy="true" />
+  if (!outcome) return null
 
   if (outcome.kind === 'missing') {
     return (

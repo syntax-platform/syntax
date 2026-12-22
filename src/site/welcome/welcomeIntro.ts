@@ -115,6 +115,8 @@ export async function playIntroNow(): Promise<void> {
 /** Loads the intro's code and sound only now. Whatever fails leaves a log entry, and Syntax opens without it. */
 async function play(layer: HTMLElement, audioContext?: AudioContext): Promise<void> {
   playing = true
+  // Syntax is here already: nothing under the intro is being waited for.
+  layer.querySelector('.boot-slow')?.remove()
   const root = document.getElementById('root')
   root?.setAttribute('inert', '')
   const sound = readSoundPreference()

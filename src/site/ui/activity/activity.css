@@ -212,14 +212,6 @@
 
 .sx-activity-square,
 .sx-activity-bucket,
-.sx-activity-retry {
-  color: inherit;
-  font-family: inherit;
-  cursor: pointer;
-  border: 0;
-  background: transparent;
-}
-
 .sx-activity-square,
 .sx-activity-bucket {
   -webkit-tap-highlight-color: transparent;
@@ -729,21 +721,8 @@
 }
 
 /* --------------------------------------------------------------------------
-   Loading Placeholder, Empty Notice, Error & Retry
+   Empty Notice
    -------------------------------------------------------------------------- */
-.sx-activity-placeholder {
-  block-size: 120px;
-  border-radius: 8px;
-  background: var(--sx-tint-1);
-  animation: sx-activity-waiting 2s ease-in-out infinite;
-}
-
-@keyframes sx-activity-waiting {
-  50% {
-    opacity: 0.55;
-  }
-}
-
 .sx-activity-notice {
   display: flex;
   flex-wrap: wrap;
@@ -782,7 +761,6 @@
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .sx-activity-stat,
-  .sx-activity-placeholder,
   .sx-activity-stack {
     animation: none !important;
   }

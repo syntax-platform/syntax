@@ -154,7 +154,7 @@ describe('ConnectPage: Mobbin-quality MCP OAuth consent screen', () => {
     // Inline loading: card and account row stay intact, Cancel disabled, Continue busy.
     expect(card.getAttribute('data-phase')).toBe('approving')
     expect(screen.getByTestId('connect-account-row')).toBeTruthy()
-    expect(continueBtn.textContent).toContain('Connecting...')
+    expect(continueBtn.textContent).toContain('Connecting')
     expect(continueBtn.getAttribute('aria-busy')).toBe('true')
     expect(cancelBtn.disabled).toBe(true)
 

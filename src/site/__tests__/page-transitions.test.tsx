@@ -199,7 +199,7 @@ describe('Page transitions', () => {
   it('shows PageWait immediately after a navigation chunk timeout', () => {
     setPageWaitImmediate(true)
     render(<PageWait label="Loading Create" />)
-    expect(screen.getByTestId('page-loading').getAttribute('data-visible')).toBe('true')
+    expect(screen.getByTestId('page-loading').style.animationDelay).toBe('0ms')
   })
 
   it('cleans up nextLessonArrival when cancelled before the lesson arrives', async () => {
