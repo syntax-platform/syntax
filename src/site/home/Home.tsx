@@ -6,7 +6,6 @@ import { PLACES } from '../shell/placeList'
 import { whenCalm } from '../core/whenCalm'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { Part, Slot } from '../slots/Part'
-import { useOverlayPresence } from '../ui/overlayPresence'
 import { quietFocus } from '../ui/quietFocus'
 import { siteCourseToHomeItem } from './homeData'
 import { HomeCourses } from './HomeCourses'
@@ -50,7 +49,6 @@ export interface HomeProps {
  * ground rises with your courses on it. Pressed again, or with the arrow, Escape or the land, it goes back the way it came.
  */
 export function Home({ open, ...rest }: HomeProps) {
-  const presence = useOverlayPresence<HTMLDivElement>(open, 620)
   // There from the first quiet moment on any page but a lesson or Create's workspace, so the way Home never waits for it.
   const [there, setThere] = useState(open)
   if (open && !there) setThere(true)
@@ -60,12 +58,10 @@ export function Home({ open, ...rest }: HomeProps) {
   if (!there) return null
   return (
     <div
-      ref={presence.setNode}
       className="sx-home"
-      data-state={presence.present ? presence.state : 'away'}
+      data-state={open ? 'open' : 'away'}
       inert={!open || undefined}
       data-testid="page-home"
-      onAnimationEnd={presence.onAnimationEnd}
     >
       <HomeStage active={open} {...rest} />
     </div>

@@ -6,20 +6,16 @@
   container: home / size;
 }
 
-.sx-home[data-state='closed'] {
-  pointer-events: none;
-  animation: sx-home-hold var(--sx-travel) both;
-}
-
 /* Another page is open: Home keeps its place and its layout, and the browser passes over everything in it. */
 .sx-home[data-state='away'] {
   content-visibility: hidden;
   pointer-events: none;
 }
 
-/* Nothing moves in this one: it only keeps Home on the page until its parts have left (overlayPresence.ts). */
-@keyframes sx-home-hold {
-  to { opacity: 1; }
+/* While a page is laid over it, it is still seen. The same mark lifts that page over it (shell.css), so both end in one
+   picture. Never give Home a time of its own here: it would show again over the page that has landed. */
+html[data-travel='into'] .sx-home[data-state='away'] {
+  content-visibility: visible;
 }
 
 .sx-home-stage {
@@ -248,10 +244,6 @@
 
 /* Left for a page it stays whole where it is, and the page is laid over it (shell/travel.ts). */
 @media (prefers-reduced-motion: reduce) {
-  .sx-home[data-state='closed'] {
-    animation: none;
-  }
-
   .sx-home :is(.sx-home-first, .sx-home-ground) {
     transition: none !important;
   }

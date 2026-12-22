@@ -102,38 +102,21 @@
   margin-bottom: -0.3em;
 }
 
-/* The light of the row (row.css), under it. */
-.sx-shell-word::before,
-.sx-shell-start > .sx-back-button::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: calc(env(safe-area-inset-top, 0px) + 6px) 0 6px;
-  border-radius: 14px;
-  background: var(--light);
-  opacity: 0;
-  transition: opacity 200ms ease-out, background-color 180ms ease-out;
-}
-
-@media (hover: hover) {
-  .sx-shell-word:hover::before,
-  .sx-shell-start > .sx-back-button:hover::before {
-    opacity: 1;
-    transition-duration: 120ms;
-  }
-}
-
-.sx-shell-word:active::before,
-.sx-shell-start > .sx-back-button:active::before {
-  background: var(--light-down);
-  opacity: 1;
-  transition-duration: 70ms;
-}
-
 .sx-shell-word:focus-visible::before,
 .sx-shell-start > .sx-back-button:focus-visible::before {
-  box-shadow: 0 0 0 3px var(--sx-accent);
-  opacity: 1;
+  content: '';
+  position: absolute;
+  inset: calc(env(safe-area-inset-top, 0px) + 6px) 2px 9px;
+  border: 3px solid var(--sx-accent);
+  border-radius: 12px;
+}
+
+.sx-shell-word:focus-visible::before {
+  inset-inline: 12px;
+}
+
+.sx-shell-start > button:focus-visible {
+  outline: none;
 }
 
 /* ---- The arrow and the name of the page, one button, apart from the S ---- */
@@ -311,15 +294,13 @@
   transition: background-color 180ms ease-out;
 }
 
-@media (hover: hover) {
-  .sx-shell-tools .sx-icon-btn:not(:disabled):hover {
-    background-color: var(--light);
-  }
+.sx-shell-tools .sx-icon-btn:not(:disabled):is(:hover, :active) {
+  background: none;
 }
 
-.sx-shell-tools .sx-icon-btn:not(:disabled):active {
-  background-color: var(--light-down);
-  transition-duration: 70ms;
+/* What is open there goes past the edge the lines are on. */
+.sx-shell-tools:has([data-open]) > .sx-marks {
+  visibility: hidden;
 }
 
 /* Nothing of an extension is on it. */
@@ -339,16 +320,6 @@
   font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-}
-
-@media (hover: hover) {
-  .sx-shell-sign-in:hover {
-    background: color-mix(in srgb, var(--sx-notch-full) 9%, transparent);
-  }
-}
-
-.sx-shell-sign-in:active {
-  background: color-mix(in srgb, var(--sx-notch-full) 14%, transparent);
 }
 
 .sx-shell-sign-in:focus-visible {

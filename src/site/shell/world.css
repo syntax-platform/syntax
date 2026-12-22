@@ -28,6 +28,11 @@
   clip-path: inset(0 0 calc(100% - var(--sx-bar-room)));
 }
 
+/* It goes with the sheet, and stops with it (travel.ts). */
+html:is([data-travel='home'], [data-travel='into']) .sx-world-land {
+  transition-duration: 300ms;
+}
+
 /* While the ground is moving the whole land is seen, behind it. */
 html[data-travel] .sx-shell:not([data-place='home']) .sx-world {
   z-index: 0;

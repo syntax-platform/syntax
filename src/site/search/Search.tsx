@@ -235,6 +235,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
         ref={trigger}
         type="button"
         className="sx-icon-btn sx-find-open"
+        data-mark-item=""
         aria-label={open ? 'Close Search' : 'Search'}
         aria-expanded={open}
         title={open ? undefined : `Search (${/mac|iphone|ipad/i.test(navigator.userAgent) ? '⌘' : 'Ctrl'} K)`}
