@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { assertNewestBeta, buildsServer, commitOfPage, compareTags, newest, nextVersion, parseTag, planRelease, runsRelease, shouldSkipTests } from './release.mjs'
 import { summarizeDeterministically } from './generate-release-notes.mjs'
@@ -86,6 +87,13 @@ it('knows when Railway skips a commit, because nothing the server is built from 
   expect(buildsServer(['docs/index.md', 'server/src/app.ts'], toml)).toBe(true)
   expect(buildsServer(['Dockerfile'], toml)).toBe(true)
   expect(buildsServer(['docs/index.md'], '[build]\n')).toBe(true)
+})
+
+it('copies only what the repository has into the server, because one missing path stops every deploy', () => {
+  const copied = readFileSync('Dockerfile', 'utf8').split('\n').filter(line => line.startsWith('COPY ') && !line.includes('--from='))
+    .flatMap(line => line.split(' ').slice(1, -1).filter(word => !word.startsWith('--')))
+  expect(copied.length).toBeGreaterThan(5)
+  expect(copied.filter(path => !existsSync(path))).toEqual([])
 })
 
 it('parses release highlights, remaining fix counts, fix-only summaries, and GitHub generated notes', () => {

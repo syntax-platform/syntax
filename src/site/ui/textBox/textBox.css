@@ -1,0 +1,44 @@
+.sx-text-box { display: grid; gap: 10px; }
+.sx-text-box-label { color: var(--sx-ink); font-size: max(16px, var(--sx-text-item)); font-weight: 600; line-height: 1.4; }
+
+/* The field is one surface: the words, and its button standing in its own corner. */
+.sx-text-box-field {
+  border: 1px solid var(--sx-control-border);
+  border-radius: var(--sx-radius-lg);
+  background-color: var(--sx-tint-1);
+  cursor: text;
+  transition: border-color var(--sx-dur-fast) var(--sx-ease-out), background-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+.sx-text-box-field:focus-within {
+  border-color: var(--sx-accent);
+  background-color: var(--sx-bg);
+  box-shadow: 0 0 0 1px var(--sx-accent), 0 0 0 5px color-mix(in srgb, var(--sx-accent) 14%, transparent);
+}
+.sx-text-box textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 112px;
+  max-height: min(320px, 36dvh);
+  margin: 0;
+  padding: 16px 18px 4px;
+  border: 0;
+  background: none;
+  color: var(--sx-ink);
+  font: inherit;
+  /* Under 16 an iPhone zooms in on it. */
+  font-size: max(16px, var(--sx-text-body));
+  line-height: 1.55;
+  resize: none;
+  outline: none;
+  overscroll-behavior: contain;
+  field-sizing: content;
+}
+/* The whole field shows the focus. */
+.sx-text-box textarea:focus-visible { outline: none; box-shadow: none; }
+.sx-text-box textarea::placeholder { color: var(--sx-ink-subtle); opacity: 1; }
+.sx-text-box-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 4px 8px 8px 18px; }
+.sx-text-box-note { color: var(--sx-ink-muted); font-size: var(--sx-text-meta); font-variant-numeric: tabular-nums; }
+.sx-text-box-hint { margin: 0; color: var(--sx-ink-muted); font-size: var(--sx-text-meta); line-height: 1.5; }
+
+@media (prefers-reduced-motion: reduce) { .sx-text-box-field { transition: none; } }

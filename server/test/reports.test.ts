@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { it } from 'node:test'
-import { reportLine } from '@syntax-platform/course/reports'
+import { maskNote, reportLine } from '@syntax-platform/course/reports'
 import { openDb } from '../src/db/index.ts'
 import { timed } from '../src/db/timed.ts'
 import { problemReports } from '../src/db/schema.ts'
@@ -12,7 +12,7 @@ const origin = 'http://localhost:5189'
 const now = () => new Date().toISOString()
 const line = (data: object) => reportLine({ time: now(), level: 'warn', event: 'server.refused', route: '/library', data: data as Record<string, unknown> })
 const report = (more: object = {}) => ({
-  id: randomUUID(), time: now(), note: 'The page went white. My email is a@b.test', channel: 'beta', build: 'abc', route: '/library', browser: 'Safari 26', screen: '390x844',
+  id: randomUUID(), time: now(), note: '', channel: 'beta', build: 'abc', route: '/library', browser: 'Safari 26', screen: '390x844',
   lines: [line({ requestId: 'abcd1234', status: 500 })], ...more,
 })
 
@@ -28,15 +28,18 @@ it('takes a report from Syntax only, once, and gives it to the holder of the key
     assert.equal((await post({ ...one, lines: [{ ...one.lines[0], data: { displayName: 'Ann' } }] })).status, 400)
     assert.equal((await post({ ...one, more: 1 })).status, 400)
     assert.equal((await post({ note: 'x'.repeat(70_000) })).status, 413)
+    assert.equal((await post({ ...one, note: 'my email is a@b.test' })).status, 400)
+    assert.equal((await post({ ...one, id: randomUUID(), about: one.id, note: maskNote('The page froze. Ask a@b.test') })).status, 201)
     assert.equal((await post(one)).status, 201)
     assert.equal((await post(one)).status, 201)
     assert.equal((await app.request('/')).status, 401)
     assert.equal((await reportRoutes(db, [origin], '').request('/')).status, 404)
     const { reports } = await (await app.request('/', { headers: { authorization: `Bearer ${key}` } })).json() as { reports: { received: number }[] }
-    assert.equal(reports.length, 1)
+    assert.equal(reports.length, 2)
     assert.deepEqual({ ...reports[0], received: 0 }, { ...one, received: 0 })
+    assert.match(JSON.stringify(reports[1]), /"note":"the page \* \* \*"/)
     await sweepReports(db)
-    assert.equal((await db.select().from(problemReports)).length, 1)
+    assert.equal((await db.select().from(problemReports)).length, 2)
     await db.update(problemReports).set({ received: new Date(1) })
     await sweepReports(db)
     assert.equal((await db.select().from(problemReports)).length, 0)

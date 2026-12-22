@@ -60,6 +60,8 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.welcome.entry.v1', group: 'screen' },
   { key: 'syntax.welcome.return.v1', group: 'screen' },
   { key: 'syntax.create.return', group: 'screen' },
+  // Words begun about a problem and not added yet (logReportSend.ts).
+  { key: 'syntax.report.words.v1', group: 'screen' },
 
   { key: 'syntax.account.v3', group: 'device' },
   { key: 'syntax.account.age.v1', group: 'device' },
@@ -71,6 +73,8 @@ export const SAVED: readonly Saved[] = [
   // schools and classes of before (DECISIONS N144), kept and never read.
   { key: 'syntax.v3.student.v1', group: 'device' },
   { key: 'syntax.whats-new.seen.v1', group: 'device' },
+  // Problem reports that could not be sent yet. They hold nothing personal.
+  { key: 'syntax.report.waiting.v1', group: 'device' },
   { key: 'syntax.intro.welcome-seen.v1', group: 'device' },
   { key: 'syntax.intro.played-session.v1', group: 'device' },
   { key: CHANNEL_PREFERENCE_KEY, group: 'device' },

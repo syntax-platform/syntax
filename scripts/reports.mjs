@@ -32,16 +32,23 @@ async function read(name) {
   const answer = await fetch(`${place.server}/api/reports`, { headers: { Authorization: `Bearer ${key}` }, redirect: 'error' })
   const body = answer.ok ? await answer.json() : null
   if (!Array.isArray(body?.reports)) return { name, say: `this server does not have reports yet (${answer.status})` }
-  return { name, reports: body.reports }
+  return { name, reports: joined(body.reports) }
 }
 
-export const oneLine = report => `${report.id}  ${new Date(report.received).toISOString().slice(0, 16).replace('T', ' ')}  ${report.channel}  ${report.route}  ${report.note.replace(/\s+/g, ' ').slice(0, 80)}`
+/** Words come as a report of their own that names the first. Read together; without the first, they stand alone. */
+export function joined(reports) {
+  const wordsFor = id => reports.filter(report => report.about === id).sort((a, b) => a.received - b.received).map(report => report.note)
+  return reports.filter(report => !reports.some(first => first.id === report.about))
+    .map(report => ({ ...report, note: [report.note, ...wordsFor(report.id)].filter(Boolean).join('\n') }))
+}
+
+export const oneLine = report => `${report.id}  ${new Date(report.received).toISOString().slice(0, 16).replace('T', ' ')}  ${report.channel}  ${report.route}  ${report.note.replace(/\s+/g, ' ').slice(0, 80) || '(no words)'}`
 
 export function whole(report, serverLines = []) {
   const lines = report.lines.map(line => ({ time: line.time, words: `${line.level.padEnd(5)} ${line.event}  ${line.route}  ${JSON.stringify(line.data ?? {})}` }))
   const server = serverLines.map(({ time, level, event, requestId, ...rest }) => ({ time, words: `${level.padEnd(5)}   server: ${event}  ${JSON.stringify({ requestId, ...rest })}` }))
   return [
-    report.note, '', `${report.channel} ${report.build}  ${report.route}  ${report.screen}`, report.browser, `Sent ${new Date(report.received).toISOString()}`, '',
+    report.note || '(no words)', '', `${report.channel} ${report.build}  ${report.route}  ${report.screen}`, report.browser, `Sent ${new Date(report.received).toISOString()}`, '',
     ...[...lines, ...server].sort((a, b) => (a.time < b.time ? -1 : 1)).map(({ time, words }) => `${time.slice(11, 23)} ${words}`),
   ].join('\n')
 }

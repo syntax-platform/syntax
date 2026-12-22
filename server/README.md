@@ -102,7 +102,7 @@ A tab whose version is not `change.version - 1` reads `changes?after=` to catch 
 
 One JSON line per event on stdout (warnings and errors on stderr): `time`, `level`, `event`, `requestId` and fields. Every refusal is logged with its reason. The website sends the `requestId` with each call and writes it in its own log, so one id goes from a press to the query it caused. A failed query is logged without its values, because they are somebody's words.
 
-**Problem reports.** Report a Problem sends what the person wrote with the website's last 150 log lines, as `packages/course/src/reports.ts` allows: event names, ids, codes and times, nothing that could be a name or an answer. They are kept 30 days. `npm run reports` lists them, and `npm run reports -- <id>` shows one with the server's own lines beside it. It needs `railway login`.
+**Problem reports.** Report a Problem sends the website's log from a minute before the problem, at most 150 lines, as `packages/course/src/reports.ts` allows: event names, ids, codes and times, nothing that could be a name or an answer. Words the person adds come as a second report that names the first, with every word not on its short list made a star. They are kept 30 days. `npm run reports` lists them, each with its added words, and `npm run reports -- <id>` shows one with the server's own lines beside it. It needs `railway login`.
 
 ## Where the code came from
 

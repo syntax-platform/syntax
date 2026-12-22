@@ -30,6 +30,7 @@ export function useAppEnvironment(channel: SyntaxChannel, isOfflineOverride?: bo
         filename: event.filename,
         lineno: event.lineno,
         colno: event.colno,
+        ...(event.error instanceof Error ? { stack: event.error.stack } : {}),
       })
     }
     const onUnhandledRejection = (event: PromiseRejectionEvent) => {
@@ -39,7 +40,7 @@ export function useAppEnvironment(channel: SyntaxChannel, isOfflineOverride?: bo
           : typeof event.reason === 'string'
             ? event.reason
             : 'Unhandled promise rejection'
-      logError('app', 'app.unhandled_rejection', reason)
+      logError('app', 'app.unhandled_rejection', reason, event.reason instanceof Error ? { stack: event.reason.stack } : undefined)
     }
     window.addEventListener('error', onWindowError)
     window.addEventListener('unhandledrejection', onUnhandledRejection)

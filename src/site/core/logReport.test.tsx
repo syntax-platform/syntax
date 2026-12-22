@@ -1,13 +1,16 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { reportSchema } from '@syntax-platform/course/reports'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { clearLogEntries, getLogEntries, logInfo } from './log'
+import { clearLogEntries, getLogEntries, logError, logInfo } from './log'
+import { readDraft, sendWaiting, waitingReports } from './logReportSend'
 import { ReportSheet } from './logReportSheet'
 import { callServer } from './server'
 
 const answers = vi.fn<(url: string, init: RequestInit) => Promise<Response>>()
 beforeEach(() => {
   clearLogEntries()
+  localStorage.clear()
+  answers.mockReset()
   vi.stubGlobal('fetch', answers)
   vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'https://api.test')
 })
@@ -25,25 +28,54 @@ it('gives a call one id, sends it, and notes it when the server refuses or is si
   expect(silent!.data!.requestId).not.toBe(id)
 })
 
-it('sends what the person wrote with the recent log, and nothing personal from it', async () => {
+const bodies = () => answers.mock.calls.map(call => JSON.parse(call[1].body as string))
+const box = () => screen.getByLabelText(/What were you doing/) as HTMLTextAreaElement
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+it('sends on the first press, then takes the words as a second report that names the first', async () => {
   logInfo('auth', 'auth.sign_in', 'Signed in as Ann.', { displayName: 'Ann', uid: 'user_1', method: 'google' })
-  answers.mockResolvedValue(new Response('{"id":"x"}', { status: 201 }))
+  logError('app', 'app.page_load_failed', 'The Library page could not be loaded.', { stack: 'TypeError: Ann said no\n at x (https://a.test/assets/Library-ab1.js:1:204)' })
+  answers.mockImplementation(async () => new Response('{}', { status: 201 }))
   render(<ReportSheet onClosed={() => {}} />)
-  fireEvent.change(screen.getByLabelText(/What happened/), { target: { value: 'The page went white.' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
-  await screen.findByText(/^Sent\./)
-  const sent = JSON.parse(answers.mock.calls[0]![1].body as string)
-  expect(reportSchema.safeParse(sent).success).toBe(true)
-  expect(sent.note).toBe('The page went white.')
-  expect(sent.lines).toEqual([expect.objectContaining({ event: 'auth.sign_in', data: { method: 'google' } })])
-  expect(JSON.stringify(sent)).not.toContain('Ann')
+  expect(screen.getByText('The Library page could not be loaded.')).toBeTruthy()
+  expect(screen.queryByRole('textbox')).toBeNull()
+  press('Send')
+  await screen.findByText('Sent. Thank you.')
+  expect(bodies()).toHaveLength(1)
+  fireEvent.change(box(), { target: { value: 'The page went wrong when Ann pressed Next.' } })
+  fireEvent.keyDown(box(), { key: 'Enter', metaKey: true })
+  await screen.findByText('Added. Thank you.')
+  const [first, second] = bodies()
+  expect(first).toMatchObject({ note: '', lines: [{ event: 'auth.sign_in', data: { method: 'google' } }, { event: 'app.page_load_failed', data: { kind: 'TypeError', at: 'Library-ab1.js:1:204' } }] })
+  expect(second).toMatchObject({ about: first.id, note: 'the page * wrong when * * next', lines: [] })
+  for (const one of [first, second]) expect(reportSchema.safeParse(one).success).toBe(true)
+  expect(JSON.stringify(bodies())).not.toContain('Ann')
 })
 
-it('keeps the words, and offers to copy them, when it cannot be sent', async () => {
-  answers.mockRejectedValue(new TypeError('network'))
+it('keeps a report that could not go, and sends it by itself later', async () => {
+  answers.mockResolvedValue(new Response('{}', { status: 429 }))
   render(<ReportSheet onClosed={() => {}} />)
-  fireEvent.change(screen.getByLabelText(/What happened/), { target: { value: 'Stuck.' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy())
-  expect((screen.getByLabelText(/What happened/) as HTMLTextAreaElement).value).toBe('Stuck.')
+  expect(screen.getByText('Syntax noticed no error')).toBeTruthy()
+  press('Send')
+  await screen.findByText('Saved, not sent yet')
+  const [kept] = waitingReports()
+  answers.mockImplementation(async () => new Response('{}', { status: 201 }))
+  await sendWaiting()
+  expect(waitingReports()).toEqual([])
+  expect(bodies().at(-1).id).toBe(kept!.id)
+})
+
+it('gives back words that were closed by accident, for the report they belong to', async () => {
+  answers.mockImplementation(async () => new Response('{}', { status: 201 }))
+  const { unmount } = render(<ReportSheet onClosed={() => {}} />)
+  press('Send')
+  await screen.findByText('Sent. Thank you.')
+  fireEvent.change(box(), { target: { value: 'I pressed' } })
+  unmount()
+  render(<ReportSheet onClosed={() => {}} />)
+  expect(box().value).toBe('I pressed')
+  press('Add')
+  await screen.findByText('Added. Thank you.')
+  expect(bodies()[1].about).toBe(bodies()[0].id)
+  expect(readDraft()).toBeNull()
 })
