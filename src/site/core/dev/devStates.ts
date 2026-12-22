@@ -18,7 +18,7 @@ import { skipIntroOnNextLoad } from '../../welcome/welcomeIntro'
 /**
  * Every state a builder needs to see, each one real: it signs out, or empties this device and saves Syntax's own
  * courses at chosen places the way using the app would, then opens the screen on a fresh page. Nothing is pretend, so
- * what a state shows is what a person in that place sees (plan/blueprints/simpler-core.md, section 7).
+ * what a state shows is what a person in that place sees.
  *
  * They work on every Dev page, because Dev has an account and saved data of its own (devHomeScript.ts): a state starts
  * a new dev account and fills it. Asked for while a real account is in use, it goes back to Dev's own home first.

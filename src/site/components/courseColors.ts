@@ -199,7 +199,7 @@ export function resolveCourseChartColor(options: {
 const COURSE_PAGE_INK: ThemeColorPair = { light: '#ffffff', dark: '#111318' }
 
 /**
- * The course page's one hue (plan/design/in-course.md 3): the cover's line colour, moved
+ * The course page's one hue: the cover's line colour, moved
  * darker in light and lighter in dark only as far as its label needs 4.5 : 1.
  * Orange is 4.48 as a line colour, so its light value comes out as #b85707.
  */

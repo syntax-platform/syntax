@@ -1,4 +1,4 @@
-/* On Dev and Beta the top bar itself is a sky (plan/blueprints/channel-sky.md): by day a vivid sky whose
+/* On Dev and Beta the top bar itself is a sky: by day a vivid sky whose
    white clouds become the page, by night deep space; violet with stars on Beta, teal with a blueprint's lines on Dev.
    It is painted behind the bar, which keeps its size and everything in it, as T3 Code's is (MIT,
    THIRD-PARTY-NOTICES.md). channelSky.ts writes this into the page, so the bar is a sky from the first paint. */

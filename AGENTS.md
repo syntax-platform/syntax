@@ -24,7 +24,7 @@ Courses, tools, and extensions are real code with real power, and core Syntax ke
 
 We study great products to understand why they work, then build in our own code and style. Never bring in third-party proprietary code, fonts, artwork, sounds, stylesheets, or wording. Openly licensed material is allowed only with attribution recorded in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
-osu! code (MIT) may be ported with ppy's notice kept beside it, and osu! resources (CC BY-NC 4.0, non-commercial) only with attribution and a note of changes, both listed in THIRD-PARTY-NOTICES.md; never the osu! or ppy name or logo on screen. Unchanged copies of the osu! files Syntax converts from live in `vendor/osu/`, which is never built, tested or shipped.
+osu! code (MIT) may be ported with ppy's notice kept beside it, and osu! resources (CC BY-NC 4.0, non-commercial) only with attribution and a note of changes, both listed in THIRD-PARTY-NOTICES.md; never the osu! or ppy name or logo on screen. The commits converted from are named there.
 
 ## A note from the owner
 
@@ -78,7 +78,7 @@ Syntax uses three channels modeled on T3 Code, all released by `.github/workflow
 
 - **Dev (`dev` / `local`):** Local testing only (`npm run dev`, per-worktree `.syntax-dev/`). Includes Dev's local account and States menu; `scripts/check-build.mjs` proves these never leak into Beta or Stable.
 - **Beta (`beta`):** Hosted on Cloudflare Pages (`https://beta.syntax1.one/`, project `syntax-beta`). Shares the unified account and MCP server (`https://api.syntax1.one`) with Stable so learners keep the same AI connections, courses, and progress when switching channels. Railway's `beta` environment (`https://api-beta.syntax1.one`) is a staging server with its own database, where server and database changes run before Stable. A numbered Beta (`v0.1.1-beta.20261221.42`) is cut by itself from every merge to `main`.
-- **Stable (`stable`):** Production on Cloudflare Pages (`https://syntax1.one/` landing + docs via `syntax-web`, `https://app.syntax1.one/` app via `syntax-app`) backed by Railway `production` (`https://api.syntax1.one`, isolated Postgres + `syntax-server`). A numbered release (`v0.1.1`) that ships the commit the newest Beta shipped, started by hand only with the owner's yes.
+- **Stable (`stable`):** Production on Cloudflare Pages (`https://syntax1.one/` landing via `syntax-web`, `https://app.syntax1.one/` app via `syntax-app`) backed by Railway `production` (`https://api.syntax1.one`, isolated Postgres + `syntax-server`). A numbered release (`v0.1.1`) that ships the commit the newest Beta shipped, started by hand only with the owner's yes.
 
 Always read [deploy-syntax](.claude/skills/deploy-syntax/SKILL.md) before deploying or promoting a build.
 
@@ -87,7 +87,7 @@ Always read [deploy-syntax](.claude/skills/deploy-syntax/SKILL.md) before deploy
 - `npm ci` installs root dependencies and syncs built-in courses (`scripts/courses.mjs`). Run `cd server && npm ci` when working on `server/`.
 - `npm run dev` starts Vite and the local embedded-Postgres (`pglite`) course server together. The main checkout uses port `5189`; linked worktrees derive a stable port of their own (`scripts/dev-home.mjs`) with isolated state in gitignored `.syntax-dev/`.
 - Dev opens signed in as its own local account with isolated browser storage (`syntax-dev/`), kept completely apart from any real account. Use **States** in the menu (or `Ctrl + .`) to jump directly to any screen state with real courses.
-- `npm run dev:website` serves the Astro landing site; `npm run dev:docs` serves the Blume docs; `npm run preview` serves built `dist/`.
+- `npm run dev:website` serves the Astro landing site; `npm run preview` serves built `dist/`.
 - Start dev servers and builds in your own shell and stop only the PIDs you tracked.
 
 ## Verifying
@@ -110,7 +110,7 @@ Always read [deploy-syntax](.claude/skills/deploy-syntax/SKILL.md) before deploy
 
 Most code changes do not need a documentation update. Agents can read the code.
 
-- `docs/` is published by Blume (`website/docs/`) for learners, authors, and builders: keep it current, short, and useful. Never put internal scratch or archive files in `docs/`.
+- `docs/` is for learners, authors, and builders, read on GitHub: keep it current, short, and useful. Plans, research and records of finished work do not stay in the repository; git history keeps them.
 - Write down durable decisions and their reasons, cross-boundary constraints, and traps the code cannot show. Do not narrate control flow or maintain redundant file catalogs.
 - When a documented constraint changes, rewrite or remove the old text in place. The exception is [plan/DECISIONS.md](plan/DECISIONS.md), where the old entry stays and links to the new one.
 - Plain English everywhere. No em dashes anywhere: code comments, UI copy, docs, or commit messages.
@@ -123,9 +123,9 @@ Most code changes do not need a documentation update. Agents can read the code.
 - `server/` - Hono + Drizzle + Postgres course server, migrations (`server/drizzle/`), live WebSocket rooms and OAuth. It mounts the MCP at `/mcp` in one place, `server/src/mcp.ts`.
 - `packages/mcp/` - How an AI app reaches Syntax: the MCP tools, skills and course card answers. No database, sign-in or course rules.
 - `courses/` - Built-in official courses synced by `scripts/courses.mjs`.
-- `website/` - Astro landing site, changelog, and Blume docs build (reads `docs/`).
-- `docs/` - Public learner, author, and operations guides (`docs/running/`).
-- `plan/` - [plan/VISION.md](plan/VISION.md), [plan/DECISIONS.md](plan/DECISIONS.md), and historical records in `plan/archive/`.
+- `website/` - Astro landing site and changelog.
+- `docs/` - Learner, author, and operations guides (`docs/running/`).
+- `plan/` - [plan/VISION.md](plan/VISION.md) and [plan/DECISIONS.md](plan/DECISIONS.md) (what still binds, and why). `plan/archive/` holds only what the review service reads.
 - `.claude/skills/` (mirrored at `.agents/skills/`) - Project skills (`deploy-syntax`, `test-syntax`, `test-syntax-phone`, `review-a-change`, `council`, `record-feature-clip`, `launch-video`), Syntax-specific guides to our hosting (`clerk`, `railway`, `cloudflare-pages`), and the official vendor skills unchanged: Clerk (`clerk-cli`, `clerk-react-patterns`, `clerk-custom-ui`, `clerk-mcp-server`, `clerk-testing`), Railway (`use-railway`), and Cloudflare (`wrangler`, `frameworks-on-cloudflare`).
 
 ### Docs and entry points by area

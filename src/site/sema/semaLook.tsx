@@ -3,7 +3,7 @@ import type { SemaExpressionName, SemaShapeName, SemaTailName } from './bloub'
 
 /**
  * How the learner's Sema looks: the head shape, the tail and the resting face chosen in Settings. It is the one source
- * for every Sema of the learner's (plan/design/sema.md, "Whose Sema"): `Sema` fills each of the three it is not given
+ * for every Sema of the learner's: `Sema` fills each of the three it is not given
  * from here. A place that gives one keeps it, which is how a mood (curious, excited) shows for a moment.
  */
 export interface SemaLook {

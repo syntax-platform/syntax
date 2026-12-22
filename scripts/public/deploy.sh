@@ -4,7 +4,7 @@
 #   releases/<commit>/  the code and build that run, current -> the live one
 #   server.env          the server's settings (written once by hand, see docs/running/public-build.md)
 #   data/pg, backups/   the database and its daily copies; logs/syntax.log, the one log file
-# Build dist/ first: docs/running/public-build.md has the command. plan/blueprints/public-build.md says why.
+# Build dist/ first: docs/running/public-build.md has the command.
 set -euo pipefail
 HOME_DIR=${SYNTAX_PUBLIC_HOME:-$HOME/syntax-public}
 REPO=$(git rev-parse --show-toplevel)

@@ -32,7 +32,7 @@ Starting Stable is the owner's decision. Agents never start it, push a `v` tag, 
 
 - The site's tests and the server's tests pass on the release's commit first.
 - Railway builds the server from GitHub and tells it its commit. The run waits until `/health` reports the release's commit (on Beta, that commit or a newer one from `main`). `curl https://api.syntax1.one/health` shows what is live; `"commit": null` means the server was uploaded by hand.
-- The websites carry their commit in `<meta name="syntax-build">`, and **Settings, About** shows the release.
+- The websites carry their commit in `<meta name="syntax-build">`. The run waits until each one serves the release's commit. **Settings, About** shows the release.
 - A release is published only after its deploys succeed, so a published release is always live.
 - A Beta run that is re-run late never deploys over a newer Beta.
 - **Run workflow** with `preview` tests the whole workflow from any branch: it makes a draft release and deploys nothing. Delete the draft afterwards.

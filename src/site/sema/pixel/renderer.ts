@@ -653,7 +653,7 @@ export class LitRenderer {
       const R = rAt, d: V3 = [X / R, Y / R, z]
       // The light reads the big form first: the head's own surface leans toward the ball it is drawn on, so a star's
       // points shade as parts of one solid body instead of separate facets, and the one shine sits where a ball's would
-      // (plan/design/sema.md, "Light").
+      //.
       const ball = bendNormal(inv, d), own = bendNormal(inv, [slopeX * depth / 2, slopeY * depth / 2, z])
       const n = norm([own[0] + (ball[0] - own[0]) * FORM, own[1] + (ball[1] - own[1]) * FORM, own[2] + (ball[2] - own[2]) * FORM])
       const i = y * W + x
@@ -821,7 +821,7 @@ export class LitRenderer {
     const target = art, drawn: Art[] = []
     // The head turning makes the far eye narrower on the sphere. On a pixel grid that turns two matching eyes into two
     // different shapes, which reads as a squint or a broken eye, not as a turn. So both eyes take the nearer eye's width and height: each
-    // keeps the shape its expression gives it, and the turn shows in where they sit (plan/design/sema.md, "Eyes").
+    // keeps the shape its expression gives it, and the turn shows in where they sit.
     const shown = eyes.filter((_, i) => s.eyes[i]?.shown)
     const spans = shown.map(eye => { const [a, b, c, g] = numbers(eye.matrix); return [Math.hypot(a!, b!), Math.hypot(c!, g!)] })
     const shared = spans.length ? [Math.max(...spans.map(v => v[0]!)), Math.max(...spans.map(v => v[1]!))] : [1, 1]

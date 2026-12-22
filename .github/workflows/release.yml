@@ -267,6 +267,9 @@ jobs:
           persist-credentials: false
           sparse-checkout: scripts/release.mjs
           sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
       - name: Check no newer Beta is out
         run: node scripts/release.mjs newest "$TAG"
       - uses: actions/download-artifact@v4
@@ -278,6 +281,11 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist/app --project-name=syntax-beta --branch=main
+      - name: Wait until it serves this release
+        env:
+          SHA: ${{ needs.resolve.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs web https://beta.syntax1.one "$SHA" beta
 
   # Stable landing site and app deploy in parallel once the server is live.
   deploy_web_landing:
@@ -290,6 +298,15 @@ jobs:
       name: production
       url: https://syntax1.one/
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/release.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
       - uses: actions/download-artifact@v4
         with:
           name: site
@@ -304,6 +321,11 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy web --project-name=syntax-web --branch=main
+      - name: Wait until it serves this release
+        env:
+          SHA: ${{ needs.resolve.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs web https://syntax1.one "$SHA" stable
 
   deploy_web_app:
     name: Deploy Stable (app.syntax1.one)
@@ -315,6 +337,15 @@ jobs:
       name: production
       url: https://app.syntax1.one/
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/release.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
       - uses: actions/download-artifact@v4
         with:
           name: site
@@ -324,6 +355,11 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist/app --project-name=syntax-app --branch=main
+      - name: Wait until it serves this release
+        env:
+          SHA: ${{ needs.resolve.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs web https://app.syntax1.one "$SHA" stable
 
   release:
     name: Publish the GitHub release

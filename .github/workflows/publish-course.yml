@@ -1,5 +1,5 @@
 # Puts the syntax-course command on npm as @syntax-platform/course
-# (plan/archive/blueprints/publish-course.md). It runs on main and publishes only when
+#. It runs on main and publishes only when
 # packages/course/package.json names a version npm does not have yet, so a new
 # version is a pull request that raises the number. No token is kept anywhere:
 # npm trusts this file, in the npm environment, through GitHub's sign-in (OIDC).
@@ -53,6 +53,6 @@ jobs:
       - if: steps.version.outputs.new == 'true'
         run: |
           if ! npm publish; then
-            echo "::error::npm refused. npm must trust .github/workflows/publish-course.yml in the npm environment for @syntax-platform/course (plan/archive/blueprints/publish-course.md)." >&2
+            echo "::error::npm refused. npm must trust .github/workflows/publish-course.yml in the npm environment for @syntax-platform/course." >&2
             exit 1
           fi

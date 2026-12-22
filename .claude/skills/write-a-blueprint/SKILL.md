@@ -7,7 +7,7 @@ description: Write the blueprint for a part of Syntax, the reviewed plan its kep
 
 On this project every line is planned, reviewed and proved before it is kept. A blueprint is that plan for one small part. It stays in the repository afterwards as the reason the code is the way it is.
 
-What a blueprint must state, where the file goes, who reviews it, and what happens after are in `plan/PROCESS.md`, section 6. Read it there. It is kept in one place so it cannot drift.
+What a blueprint must state, where the file goes, who reviews it, and what happens after are in `plan/archive/PROCESS.md`, section 6. Read it there. It is kept in one place so it cannot drift.
 
 ## Before writing
 

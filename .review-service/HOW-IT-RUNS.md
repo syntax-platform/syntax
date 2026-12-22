@@ -1,6 +1,6 @@
 # How the review service runs
 
-For a person. The plan behind it is [plan/blueprints/review-service.md](../plan/blueprints/review-service.md).
+For a person. The plan behind it is [plan/archive/blueprints/review-service.md](../plan/archive/blueprints/review-service.md).
 
 ## Read this first: the trap
 
