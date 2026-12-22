@@ -18,10 +18,13 @@ const DRAWN = 76
 const BOX = 38
 /** The middle of each hook in that box, and how tall it is. */
 const HOOK = { left: { x: 16.875, y: 11.75 }, right: { x: 21.125, y: 26.25 }, high: 23 } as const
-/** The left half has arrived here, and the right one closes on it. */
-const FIRST = 0.88
-/** The right half is all the way in the end of the row here. */
+/** The left half has arrived here, and the right one is still half its way off: together they would be a second S. */
+const FIRST = 0.74
+/** The right half is all the way in the end of the row here, and out from behind the house from here on. */
 const IN = 0.24
+const OUT = 0.42
+/** In a hand the arrow gives its place to the S here, both on their way, so there is always one of them and never two. */
+const GIVES = 0.26
 
 type Side = 'left' | 'right'
 /** Where the S is that a half is a part of: its middle, and how large it is. */
@@ -77,6 +80,10 @@ export function makeHalves(row: HTMLElement, layer: HTMLElement): Halves {
     const word = corner.querySelector<HTMLElement>('.sx-shell-word')
     const letters = word?.offsetWidth ? middle(word.querySelector('.sx-word')!) : null
     const house = middle(row.querySelector('.sx-dock-house')!)
+    const arrow = corner.querySelector<HTMLElement>('.sx-back-button')
+    // On a page of the row the arrow is not there; on one further in it stands beside the S.
+    const beside = arrow && (to ? !corner.dataset.place : getComputedStyle(arrow).opacity !== '0')
+    const room = middle(mark).wide + (arrow ? parseFloat(getComputedStyle(arrow).marginLeft) : 0)
     const sWide = slots.left.wide
 
     const play = (el: Element | null | undefined, frames: Keyframe[]) => {
@@ -95,11 +102,14 @@ export function makeHalves(row: HTMLElement, layer: HTMLElement): Halves {
     into('right', -1)
 
     if (hand) {
+      const arrowAt = (x: number) => ({ transform: `translateX(${x - room}px)`, opacity: 1 })
+      const [comes, goes, stays] = beside ? [18, room - 6, room] : [-10, -10, -10]
+      play(arrow, [{ ...arrowAt(0), ...seen }, { ...arrowAt(comes), ...seen, offset: GIVES }, { ...arrowAt(goes), ...(beside ? seen : gone), offset: GIVES }, { ...arrowAt(stays), ...(beside ? seen : gone) }])
       part('right').parentElement!.style.width = ''
       into('left', 1)
       for (const side of ['left', 'right'] as const) {
-        const apart = { ...small, x: small.x + (side === 'left' ? -1 : 1) * 9 }
-        play(part(side), [{ transform: stand(apart), opacity: 0, ...seen }, { transform: stand(apart), opacity: 0, offset: 0.45 }, { opacity: 1, offset: 0.66 }, { transform: stand(small), opacity: 1, ...seen }])
+        const apart = { ...small, x: small.x + (side === 'left' ? -1 : 1) * 8 }
+play(part(side), [{ transform: stand(apart), ...gone }, { transform: stand(apart), ...gone, offset: GIVES }, { transform: stand(apart), ...seen, offset: GIVES }, { transform: stand(small), ...seen }])
       }
     } else {
       play(part('left'), [{ transform: stand(left), ...seen }, { transform: stand(small), offset: FIRST }, { transform: stand(small), ...seen }])
@@ -107,7 +117,7 @@ export function makeHalves(row: HTMLElement, layer: HTMLElement): Halves {
       const behind = between(right, small, Math.min(1, (right.x - house.x + base.left) / (right.x - small.x)))
       // Over the land it is behind the row, and in the corner over the ground there, so there are two of it.
       part('right').parentElement!.style.width = `${(open + slots.left.left - base.left) / 2}px`
-      for (const one of [part('right'), under.firstElementChild!]) play(one, [{ transform: stand(behind), ...gone }, { transform: stand(behind), ...gone, offset: IN }, { transform: stand(behind), ...seen, offset: IN }, { transform: stand(small), ...seen }])
+      for (const one of [part('right'), under.firstElementChild!]) play(one, [{ transform: stand(behind), ...gone }, { transform: stand(behind), ...gone, offset: OUT }, { transform: stand(behind), ...seen, offset: OUT }, { transform: stand(small), ...seen }])
       if (letters && word) {
         // The name is there up to the bend of the left half, which hides where it ends.
         const bend = ({ x, unit }: Stand) => x + (17.5 - 32) * unit

@@ -37,6 +37,9 @@ describe('The Library', () => {
     // Pressed again in a narrow window it shuts.
     fireEvent.click(row(NOT_STARTED))
     expect(opened()).toBeNull()
+    // It stays shut for the visit, which the next test is part of.
+    fireEvent.click(row(PART_WAY))
+    expect(opened()).toBe(PART_WAY)
   })
 
   it('leads with the next lesson, which opens on one press, and a locked one says what to finish first', async () => {

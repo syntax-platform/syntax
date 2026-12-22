@@ -43,7 +43,7 @@ describe('The bar', () => {
     fireEvent.click(screen.getByTestId('place-home'))
     await waitFor(() => expect(at()).toBe('/'))
     expect(screen.getByTestId('home-stage').hasAttribute('data-apart')).toBe(true)
-    expect(screen.queryByTestId('place-home')).toBeNull()
+    expect(screen.getByTestId('place-home').hasAttribute('inert')).toBe(true)
     cleanup()
     open('/library')
     fireEvent.click(screen.getByTestId('shell-mark'))
@@ -51,17 +51,18 @@ describe('The bar', () => {
     expect(screen.getByTestId('home-stage').hasAttribute('data-apart')).toBe(false)
   })
 
-  it('Escape is the arrow, unless something else on the page takes it', async () => {
+  it('Escape leads out one step at a time: a page of the row to an open Home, and that to a closed one', async () => {
     open('/library')
-    fireEvent.click(screen.getByTestId('place-community'))
-    await waitFor(() => expect(at()).toBe('/community'))
     const taken = (event: Event) => event.preventDefault()
     document.addEventListener('keydown', taken)
     fireEvent.keyDown(document.body, { key: 'Escape' })
     document.removeEventListener('keydown', taken)
-    expect(at()).toBe('/community')
+    expect(at()).toBe('/library')
     fireEvent.keyDown(document.body, { key: 'Escape' })
-    await waitFor(() => expect(at()).toBe('/library'))
+    await waitFor(() => expect(at()).toBe('/'))
+    expect(screen.getByTestId('home-stage').hasAttribute('data-apart')).toBe(true)
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    await waitFor(() => expect(screen.getByTestId('home-stage').hasAttribute('data-apart')).toBe(false))
   })
 
   it('is not there in a lesson, which has the window to itself', () => {
