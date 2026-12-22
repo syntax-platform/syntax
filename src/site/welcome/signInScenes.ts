@@ -60,10 +60,11 @@ function sky(s: PixelStage, y0: number, y1: number, stops: readonly RGB[]): void
   }
 }
 
-function stars(s: PixelStage, t: number, count: number, maxY: number, color: RGB): void {
+function stars(s: PixelStage, t: number, count: number, maxY: number, color: RGB, shows?: (x: number, y: number) => boolean): void {
   for (let i = 0; i < count; i++) {
     const x = Math.floor(hash(i + 1) * s.w)
     const y = Math.floor(hash(i + 101) * maxY)
+    if (shows && !shows(x, y)) continue
     const glow = 0.5 + 0.5 * Math.sin(t * (1 + hash(i + 7) * 2) + i)
     if (glow < 0.2) continue
     s.blendBgPixel(x, y, color, 0.35 + glow * 0.6)
@@ -86,15 +87,18 @@ function cloud(s: PixelStage, cx: number, cy: number, size: number, lit: RGB, sh
   }
 }
 
+/** The line the top of a hill follows. */
+const hillTop = (base: number, amp: number, freq: number, seed: number) => (x: number) =>
+  base + Math.sin(x * freq + seed) * amp + Math.sin(x * freq * 2.3 + seed * 2) * amp * 0.35
+
 /** Rolling ground across the picture, filled below with `fill` and a one pixel lit lip on top. */
-function hills(s: PixelStage, base: number, amp: number, freq: number, seed: number, fill: RGB, lip: RGB | null): (x: number) => number {
-  const top = (x: number) => base + Math.sin(x * freq + seed) * amp + Math.sin(x * freq * 2.3 + seed * 2) * amp * 0.35
+function hills(s: PixelStage, base: number, amp: number, freq: number, seed: number, fill: RGB, lip: RGB | null): void {
+  const top = hillTop(base, amp, freq, seed)
   for (let x = 0; x < s.w; x++) {
     const y0 = Math.round(top(x))
     for (let y = Math.max(0, y0); y < s.h; y++) s.setBgPixel(x, y, fill)
     if (lip) s.setBgPixel(x, y0, lip)
   }
-  return top
 }
 
 /** A pixel star of five points, turning. */
@@ -119,18 +123,31 @@ function goldStar(s: PixelStage, cx: number, cy: number, r: number, turn: number
    ------------------------------------------------------------------------------------------------------------------ */
 /** Reusable scratch buffer for SignInArt's outline pass (avoids 81,000 array allocations per frame). */
 let signInOutlineBuf = new Int32Array(16384)
-/** Static sky/ground caches keyed by scene id, dimensions, and theme. */
-const signInBaseCache = new Map<string, Uint8ClampedArray>()
+/** Everything in a picture that never moves, drawn once for each size and theme. */
+interface Still {
+  pixels: Uint8ClampedArray
+  depth: Float32Array
+  mask: Uint8Array
+  shade: Uint8Array
+}
+const stills = new Map<string, Still>()
 
-function cachedBase(key: string, s: PixelStage, build: () => void): void {
-  const cached = signInBaseCache.get(key)
-  if (cached) {
-    s.pixels.set(cached)
+/** Lays down the still part of a picture, drawing it only the first time it is asked for. */
+function layStill(key: string, s: PixelStage, build: () => void): void {
+  const size = `${key}:${s.w}x${s.h}`
+  let still = stills.get(size)
+  if (!still) {
+    s.clear()
+    build()
+    still = { pixels: s.pixels.slice(), depth: s.depth.slice(), mask: s.mask.slice(), shade: s.shade.slice() }
+    if (stills.size > 12) stills.clear()
+    stills.set(size, still)
     return
   }
-  build()
-  if (signInBaseCache.size > 12) signInBaseCache.clear()
-  signInBaseCache.set(key, new Uint8ClampedArray(s.pixels))
+  s.pixels.set(still.pixels)
+  s.depth.set(still.depth)
+  s.mask.set(still.mask)
+  s.shade.set(still.shade)
 }
 
 function drawThrow(s: PixelStage, t: number, dark: boolean): void {
@@ -141,43 +158,57 @@ function drawThrow(s: PixelStage, t: number, dark: boolean): void {
   const seat = Math.round(h * 0.69)
   const knoll = (x: number) => seat + Math.pow(Math.abs(x - kx) / (w * 0.3), 2) * 30
   const x1 = Math.round(w * 0.84)
-  const farTop = (x: number) => horizon + 8 + Math.sin(x * 0.06 + 4.2) * 5 + Math.sin(x * 0.06 * 2.3 + 4.2 * 2) * 5 * 0.35
-  const y1 = Math.round(farTop(x1)) - 1
+  const nearHill = [horizon + 8, 5, 0.06, 4.2] as const
+  const y1 = Math.round(hillTop(...nearHill)(x1)) - 1
   const x0 = kx
   const y0 = seat - 3
   const peak = h * 0.32
   const at = (u: number) => ({ x: x0 + (x1 - x0) * u, y: y0 + (y1 - y0) * u - 3 * peak * u * (1 - u) })
 
-  if (dark) {
-    cachedBase(`throw-base-d:${w}x${h}`, s, () => {
-      sky(s, 0, horizon + 8, [[14, 12, 42], [26, 20, 72], [52, 32, 108], [112, 54, 126], [214, 98, 112]])
-      const gridColor: RGB = [150, 140, 255]
-      for (let y = 4; y < horizon; y += 10) for (let x = 0; x < w; x += 2) s.blendBgPixel(x, y, gridColor, 0.08)
-      for (let x = 4; x < w; x += 10) for (let y = 0; y < horizon; y += 2) s.blendBgPixel(x, y, gridColor, 0.08)
-    })
-    stars(s, t, 80, horizon - 10, [255, 246, 220])
-    s.drawGlow(w * 0.8, h * 0.15, w * 0.2, [120, 110, 220], 0.5)
-    s.drawSphere3D(w * 0.8, h * 0.15, 0, w * 0.07, pal.ivory, { glossy: false, rimColor: WHITE })
-    hills(s, horizon - 4, 5, 0.05, 1.3, [58, 38, 104], null)
-    hills(s, horizon + 8, 5, 0.06, 4.2, [40, 28, 82], [84, 62, 150])
-  } else {
-    cachedBase(`throw-base-l:${w}x${h}`, s, () => {
-      sky(s, 0, horizon + 8, [[66, 116, 226], [98, 150, 242], [150, 188, 250], [218, 210, 240], [255, 204, 168]])
-      for (let y = 4; y < horizon; y += 10) for (let x = 0; x < w; x += 2) s.blendBgPixel(x, y, WHITE, 0.14)
-      for (let x = 4; x < w; x += 10) for (let y = 0; y < horizon; y += 2) s.blendBgPixel(x, y, WHITE, 0.14)
-      s.drawGlow(w * 0.8, h * 0.14, w * 0.26, [255, 236, 170], 0.7)
-      s.drawSphere3D(w * 0.8, h * 0.14, 0, w * 0.065, pal.gold, { glossy: false })
-    })
-    cloud(s, ((t * 1.6) % (w + 60)) - 30, h * 0.3, 6, WHITE, [222, 226, 250])
-    cloud(s, ((t + w * 0.6) % (w + 60)) - 30, h * 0.1, 4, WHITE, [222, 226, 250], 0.9)
-    hills(s, horizon - 4, 5, 0.05, 1.3, [150, 176, 226], null)
-    hills(s, horizon + 8, 5, 0.06, 4.2, [96, 164, 150], [150, 210, 170])
-  }
-
   // The knoll the star leaves from, nearest of all, rising on the left.
   const grass: RGB = dark ? [26, 20, 58] : [56, 124, 104]
+  const grassShade = mixRgb(grass, [0, 0, 0], 0.25)
   const lip: RGB = dark ? [110, 82, 190] : [168, 226, 160]
   const blade: RGB = dark ? [92, 70, 172] : [128, 200, 140]
+  const drawKnoll = (from: number, to: number) => {
+    for (let x = Math.max(0, Math.floor(from)); x < Math.min(w, to); x++) {
+      const top = Math.round(knoll(x))
+      for (let y = top; y < h; y++) s.plot3D(x, y, 60, y - top > 10 && (y - top) / 40 > bayer(x, y) ? grassShade : grass, 1, 8)
+      s.plot3D(x, top, 60, lip, 5, 8)
+    }
+  }
+
+  const farHill = [horizon - 4, 5, 0.05, 1.3] as const
+  const moon = { x: w * 0.8, y: h * 0.15, r: w * 0.07 }
+  layStill(dark ? 'throw-d' : 'throw-l', s, () => {
+    sky(s, 0, horizon + 8, dark
+      ? [[14, 12, 42], [26, 20, 72], [52, 32, 108], [112, 54, 126], [214, 98, 112]]
+      : [[66, 116, 226], [98, 150, 242], [150, 188, 250], [218, 210, 240], [255, 204, 168]])
+    const [grid, faint]: [RGB, number] = dark ? [[150, 140, 255], 0.08] : [WHITE, 0.14]
+    for (let y = 4; y < horizon; y += 10) for (let x = 0; x < w; x += 2) s.blendBgPixel(x, y, grid, faint)
+    for (let x = 4; x < w; x += 10) for (let y = 0; y < horizon; y += 2) s.blendBgPixel(x, y, grid, faint)
+    if (dark) {
+      s.drawGlow(moon.x, moon.y, w * 0.2, [120, 110, 220], 0.5)
+      s.drawSphere3D(moon.x, moon.y, 0, moon.r, pal.ivory, { glossy: false, rimColor: WHITE })
+      outline(s, dark)
+    } else {
+      s.drawGlow(w * 0.8, h * 0.14, w * 0.26, [255, 236, 170], 0.7)
+      s.drawSphere3D(w * 0.8, h * 0.14, 0, w * 0.065, pal.gold, { glossy: false })
+    }
+    // The sun and moon are the sky's: nothing passes behind them.
+    s.clear()
+    hills(s, ...farHill, dark ? [58, 38, 104] : [150, 176, 226], null)
+    hills(s, ...nearHill, dark ? [40, 28, 82] : [96, 164, 150], dark ? [84, 62, 150] : [150, 210, 170])
+    drawKnoll(0, w)
+  })
+
+  if (dark) {
+    const inSky = (x: number, y: number) => y < Math.round(hillTop(...farHill)(x)) && Math.hypot(x - moon.x, y - moon.y) > moon.r + 2
+    stars(s, t, 80, horizon - 10, [255, 246, 220], inSky)
+  } else {
+    cloud(s, ((t * 1.6) % (w + 60)) - 30, h * 0.3, 6, WHITE, [222, 226, 250])
+    cloud(s, ((t + w * 0.6) % (w + 60)) - 30, h * 0.1, 4, WHITE, [222, 226, 250], 0.9)
+  }
 
   for (let y = y1 - 13; y <= y1; y++) s.plot3D(x1, y, 10, pal.ivory[2], 4, 2)
   const flap = Math.round(Math.sin(t * 3))
@@ -202,6 +233,8 @@ function drawThrow(s: PixelStage, t: number, dark: boolean): void {
   const star = local < windUp ? { x: x0 - 4, y: y0 + 6 } : at(u)
   if (!landed || local < cycle - 0.4) {
     s.drawGlow(star.x, star.y, 9, pal.gold[3], 0.6)
+    // Leaving, the star is behind the knoll, and so is its light.
+    drawKnoll(star.x - 10, star.x + 11)
     goldStar(s, star.x, star.y, local < windUp ? 3 : 5, t * 3, pal.gold, 40)
   }
   if (landed) {
@@ -213,12 +246,7 @@ function drawThrow(s: PixelStage, t: number, dark: boolean): void {
     }
   }
 
-  // The knoll, with grass that sways.
-  for (let x = 0; x < w; x++) {
-    const top = Math.round(knoll(x))
-    for (let y = top; y < h; y++) s.plot3D(x, y, 60, y - top > 10 && (y - top) / 40 > bayer(x, y) ? mixRgb(grass, [0, 0, 0], 0.25) : grass, 1, 8)
-    s.plot3D(x, top, 60, lip, 5, 8)
-  }
+  // The knoll's grass sways.
   for (let i = 0; i < 40; i++) {
     const x = Math.floor(hash(i + 300) * w)
     const y = Math.round(knoll(x))
@@ -235,6 +263,9 @@ function drawThrow(s: PixelStage, t: number, dark: boolean): void {
     const on = Math.sin(t * 1.7 + i * 1.3)
     if (on > 0) s.blendBgPixel(fx, fy, dark ? [220, 255, 150] : WHITE, 0.5 + on * 0.5)
   }
+
+  outline(s, dark, { x: x1 - 2, y: y1 - 15, w: 12, h: 18 })
+  outline(s, dark, { x: star.x - 8, y: star.y - 8, w: 17, h: 17 })
 }
 
 /* --------------------------------------------------------------------------------------------------------------------
@@ -247,7 +278,7 @@ function drawOrbit(s: PixelStage, t: number, dark: boolean): void {
   const cx = w * 0.62
   const cy = h * 0.36
   const r = w * 0.17
-  cachedBase(`orbit:${w}x${h}:${dark ? 1 : 0}`, s, () => {
+  layStill(dark ? 'orbit-d' : 'orbit-l', s, () => {
     sky(s, 0, h, dark
       ? [[6, 6, 20], [12, 10, 34], [22, 14, 52], [30, 16, 62], [16, 10, 40]]
       : [[44, 54, 150], [68, 76, 186], [104, 98, 210], [150, 120, 220], [118, 100, 206]])
@@ -329,14 +360,14 @@ function drawWaves(s: PixelStage, t: number, dark: boolean): void {
     }
   }
   if (dark) {
-    cachedBase(`waves-base-d:${w}x${h}`, s, () => {
+    layStill('waves-base-d', s, () => {
       sky(s, 0, horizon, [[10, 14, 40], [20, 26, 70], [40, 40, 104], [80, 64, 130], [150, 96, 150]])
     })
     stars(s, t, 60, horizon - 12, [255, 248, 228])
     drawSun()
     drawSeaBase()
   } else {
-    cachedBase(`waves-base-l:${w}x${h}`, s, () => {
+    layStill('waves-base-l', s, () => {
       sky(s, 0, horizon, [[90, 120, 220], [150, 150, 230], [236, 170, 190], [255, 186, 150], [255, 220, 150]])
       drawSun()
       drawSeaBase()
@@ -419,18 +450,21 @@ function drawWaves(s: PixelStage, t: number, dark: boolean): void {
 
 const DRAW: Record<SignInSceneId, (s: PixelStage, t: number, dark: boolean) => void> = {
   throw: drawThrow,
-  orbit: drawOrbit,
-  waves: drawWaves,
+  orbit: (s, t, dark) => (drawOrbit(s, t, dark), outline(s, dark)),
+  waves: (s, t, dark) => (drawWaves(s, t, dark), outline(s, dark)),
 }
 
-function outline(s: PixelStage, dark: boolean): void {
+/** The dark line round every object, or only those in `box` when nothing else has one. */
+function outline(s: PixelStage, dark: boolean, box = { x: 0, y: 0, w: s.w, h: s.h }): void {
   const pal = buildPixelPalette('indigo', dark)
   const { w, h, mask, shade } = s
   let buf = signInOutlineBuf
   let count = 0
-  for (let y = 1; y < h - 1; y++) {
+  const [left, right] = [Math.max(1, Math.floor(box.x)), Math.min(w - 1, Math.ceil(box.x + box.w))]
+  const [top, bottom] = [Math.max(1, Math.floor(box.y)), Math.min(h - 1, Math.ceil(box.y + box.h))]
+  for (let y = top; y < bottom; y++) {
     const row = y * w
-    for (let x = 1; x < w - 1; x++) {
+    for (let x = left; x < right; x++) {
       const i = row + x
       if (mask[i] !== 0) continue
       let best = -1
@@ -467,8 +501,6 @@ function outline(s: PixelStage, dark: boolean): void {
 
 /** Draws one picture at one moment. */
 export function renderSignInScene(s: PixelStage, id: SignInSceneId, t: number, dark: boolean): void {
-  s.clear()
   s.oy = 0
   DRAW[id](s, t, dark)
-  outline(s, dark)
 }
