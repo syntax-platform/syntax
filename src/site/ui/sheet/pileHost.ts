@@ -81,18 +81,24 @@ export function openerNow(): Element | null {
   return (menu && document.querySelector(`[aria-controls="${CSS.escape(menu.id)}"]`)) ?? at
 }
 
+/** Stops the page behind from moving and drawing. A window does it before it is first measured. */
+export function holdPage(on: boolean) {
+  const root = document.documentElement
+  if (on === root.hasAttribute('data-covered')) return
+  // A scroll bar that takes room keeps it, so the page does not jump sideways.
+  if (on) root.style.setProperty('--sx-scroll-bar', `${window.innerWidth - root.clientWidth}px`)
+  root.toggleAttribute('data-covered', on)
+}
+
 let covered: HTMLElement[] = []
 function cover(on: boolean) {
   if (on === covered.length > 0) return
-  const root = document.documentElement
   if (on) {
     covered = [...document.body.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el !== host && !el.inert && !el.matches(NOT_COVERED))
-    // A scroll bar that takes room keeps it, so the page does not jump sideways.
-    root.style.setProperty('--sx-scroll-bar', `${window.innerWidth - root.clientWidth}px`)
   }
   for (const el of covered) el.inert = on
   if (!on) covered = []
-  root.toggleAttribute('data-covered', on)
+  holdPage(on)
 }
 
 /** Each open window is a step in the browser's history, so Back closes the front one. The entry keeps all it held before. */

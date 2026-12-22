@@ -1,4 +1,4 @@
-/** Every pop-up of Syntax, and whether it joins the stack (`stacks` on its Sheet). Shown at /dev/popups; popups-stack.test.ts holds it. */
+/** Every pop-up of Syntax, and whether it joins the stack (`stacks` on its Sheet). Shown at /dev/popups; popups-swipe.test.ts holds it. */
 export const POPUPS: readonly { name: string; from: string; stacks: boolean; files: readonly string[] }[] = [
   { name: 'Your Account', from: 'Profile', stacks: true, files: ['profile/AccountWindow.tsx'] },
   { name: 'Report a Problem', from: 'The profile menu, an error', stacks: true, files: ['core/logReportSheet.tsx'] },

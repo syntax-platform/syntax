@@ -4,8 +4,7 @@ import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import { readPile, stackOf, watchPile, type Card, type Pile } from './pile'
 
 interface Pose { x: number; y: number; s: number; o: number }
-/** `under` is how far along a window sinks below the one that comes forward: it thins out until there. */
-interface Move { from: Pose; under: number; player: Animation; layers: Animation; ms: number; ease: (step: number) => number }
+interface Move { from: Pose; player: Animation; ms: number; ease: (step: number) => number }
 interface Win {
   el: HTMLElement
   box: HTMLElement
@@ -69,19 +68,19 @@ const steps = Array.from({ length: FRAMES + 1 }, (_, i) => i / FRAMES)
 const mix = (a: number, b: number, p: number) => a + (b - a) * p
 
 /** Where a window is, `p` of the way along the straight line between two places. */
-const along = (from: Pose, to: Pose, under: number, p: number): Pose => ({
+const along = (from: Pose, to: Pose, p: number): Pose => ({
   x: mix(from.x, to.x, p),
   y: mix(from.y, to.y, p),
   s: mix(from.s, to.s, p),
-  o: mix(from.o, to.o, p) * (p < under ? 1 - p / under : 1),
+  o: mix(from.o, to.o, p),
 })
 const css = (at: Pose) => `translate(${at.x.toFixed(2)}px, ${at.y.toFixed(2)}px) scale(${at.s.toFixed(4)})`
 
 const progressOf = (player: Animation, ms: number) => Math.min(1, Math.max(0, Number(player.currentTime ?? ms) / ms))
 function poseOf(win: Win): Pose {
   if (!win.move) return win.to!
-  const { from, under, ease, player, ms } = win.move
-  return along(from, win.to!, under, ease(progressOf(player, ms)))
+  const { from, ease, player, ms } = win.move
+  return along(from, win.to!, ease(progressOf(player, ms)))
 }
 
 function stand(win: Win, at: Pose) {
@@ -89,22 +88,17 @@ function stand(win: Win, at: Pose) {
   win.el.style.opacity = String(at.o)
 }
 
-function go(win: Win, to: Pose, { under = 0, ease = slide, ms = SHEET_MS, from = win.to ? poseOf(win) : to, layer }: { under?: number; ease?: typeof slide; ms?: number; from?: Pose; layer: number }) {
-  // Above the one that comes forward until it sinks below it.
-  const was = 100 + (Number(win.el.style.zIndex) || layer)
+function go(win: Win, to: Pose, { ease = slide, ms = SHEET_MS, from = win.to ? poseOf(win) : to, layer }: { ease?: typeof slide; ms?: number; from?: Pose; layer: number }) {
   win.move?.player.cancel()
-  win.move?.layers.cancel()
   win.move = null
   win.to = to
   win.el.style.zIndex = String(layer)
   stand(win, to)
   const still = Math.abs(from.x - to.x) + Math.abs(from.y - to.y) < 0.1 && from.s === to.s && from.o === to.o
   if (still || prefersReducedMotion() || !win.el.animate) return arrived(win)
-  const frames = steps.map(step => along(from, to, under, ease(step))).map(at => ({ transform: css(at), opacity: at.o }))
+  const frames = steps.map(step => along(from, to, ease(step))).map(at => ({ transform: css(at), opacity: at.o }))
   const player = win.el.animate(frames, { duration: ms })
-  const turn = under ? steps.find(step => ease(step) >= under)! : 0
-  const layers = win.el.animate([{ zIndex: was, offset: 0 }, { zIndex: was, offset: turn }, { zIndex: layer, offset: turn }, { zIndex: layer, offset: 1 }], { duration: ms })
-  win.move = { from, under, player, layers, ms, ease }
+  win.move = { from, player, ms, ease }
   player.onfinish = () => {
     if (win.move?.player !== player) return
     win.move = null
@@ -173,9 +167,11 @@ function arrange({ still = false, releaseMs }: { still?: boolean; releaseMs?: nu
   const front = wins.get(cards.at(-1)?.id ?? '')
   const kept = pile.length === shown.length && ids(pile) !== ids(shown)
   const back = kept && swap?.before === ids(pile) && swap.after === ids(shown)
-  const came = kept ? pile.at(-1) : undefined
-  const wasAt = shown.findIndex(card => card.id === came?.id)
   if (kept) swap = { before: ids(shown), after: ids(pile) }
+
+  // On a computer a new one starts right on the one it was opened from, solid, and grows from there as that one steps back.
+  const last = phone || still ? undefined : wins.get(cards.at(-2)?.id ?? '')
+  const start = last?.to && !last.leaving ? { at: poseOf(last), size: sizeOf(last) } : null
 
   pile.forEach((card, at) => {
     const win = wins.get(card.id)
@@ -186,9 +182,15 @@ function arrange({ still = false, releaseMs }: { still?: boolean; releaseMs?: nu
     const to = restOf(card, win, depth, cards.length, front?.h ?? 0)
     const comes = win.leaving || !win.to
     win.leaving = false
+    if (start && !win.to && win === front) {
+      const { w, h } = win
+      Object.assign(win, start.size)
+      easeSize(win, w, h)
+      if (!prefersReducedMotion()) win.inside.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 140 })
+      return go(win, to, { layer, from: start.at })
+    }
     if (back && win.move) {
       win.move.player.reverse()
-      win.move.layers.reverse()
       stand(win, to)
       win.el.style.zIndex = String(layer)
       win.move.player.onfinish = () => {
@@ -199,11 +201,8 @@ function arrange({ still = false, releaseMs }: { still?: boolean; releaseMs?: nu
     }
     if (still) return go(win, to, { from: to, layer })
     if (win.move && !kept && same(win.to!, to)) return void (win.el.style.zIndex = String(layer))
-    // Each that was in front of the one that comes forward sinks below it at the point of the line where the two meet.
-    const past = shown.findIndex(item => item.id === card.id)
-    const from = shown.length - 1 - wasAt
-    const under = came && past > wasAt ? (from - (shown.length - 1 - past)) / (from + 1) : 0
-    go(win, to, { under, layer, ...(came ? { ease: pass } : {}), ms: releaseMs ?? (came ? SWAP_MS : SHEET_MS), ...(comes ? { from: win.to ? poseOf(win) : awayOf(win, to) } : {}) })
+    // In a swap the one that was pressed lies on top from the first moment. All stay solid, so no words show through others.
+    go(win, to, { layer, ...(kept ? { ease: pass } : {}), ms: releaseMs ?? (kept ? SWAP_MS : SHEET_MS), ...(comes ? { from: win.to ? poseOf(win) : awayOf(win, to) } : {}) })
   })
   for (const [id, win] of wins) {
     if (pile.some(card => card.id === id) || win.leaving || !win.to) continue
@@ -222,7 +221,9 @@ function leave(win: Win, ms = phone ? 380 : 220) {
   win.leaving = true
   const at = win.to!
   if (ms === 0) return win.gone()
-  go(win, awayOf(win, at), { ms, layer: Number(win.el.style.zIndex) })
+  // On a computer the next one comes over it, so here too no words show through others.
+  const under = !phone && win.el.dataset.stacks && stackOf(readPile()).length > 0
+  go(win, awayOf(win, at), { ms, layer: under ? readPile().length * 2 : Number(win.el.style.zIndex) })
 }
 
 function measure() {
@@ -239,7 +240,6 @@ function resize(win: Win) {
   if (win.to && win.w) {
     const now = poseOf(win)
     win.move?.player.cancel()
-    win.move?.layers.cancel()
     win.move = null
     // A phone's sheet stands on the floor and slides to its new top edge; a window on a desk grows from its middle.
     win.to = phone ? now : { ...now, x: now.x - (w - win.w) / 2, y: now.y - (h - win.h) / 2 }
@@ -282,7 +282,6 @@ export function grab(): { id: string; y: number; height: number } | null {
     if (item.leaving || !item.to) continue
     const now = poseOf(item)
     item.move?.player.cancel()
-    item.move?.layers.cancel()
     item.move = null
     item.to = now
     stand(item, now)
@@ -305,7 +304,7 @@ export function dragTo(y: number): void {
     if (!win) continue
     const depth = alone ? 0 : stack.length - 1 - stack.indexOf(card)
     if (!depth) win.to = { x: 0, y: room.h - win.h + y, s: 1, o: 1 }
-    else win.to = along(restOf(card, win, depth, stack.length, front.h), restOf(card, win, depth - 1, stack.length - 1, next!.h), 0, p)
+    else win.to = along(restOf(card, win, depth, stack.length, front.h), restOf(card, win, depth - 1, stack.length - 1, next!.h), p)
     stand(win, win.to)
   }
   const shade = pile.length === 1 ? ground : alone ? hush : null

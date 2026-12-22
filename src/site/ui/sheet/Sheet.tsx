@@ -4,7 +4,7 @@ import { X } from 'lucide-react'
 import { Part } from '../../slots/Part'
 import { usePhone } from '../useMedia'
 import { bringToFront, closeCard, forgetCard, holds, openCard, stackOf, usePile } from './pile'
-import { openerNow, pileHost } from './pileHost'
+import { holdPage, openerNow, pileHost } from './pileHost'
 import { attach } from './pileMotion'
 import './sheet.css'
 
@@ -74,6 +74,7 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
 
   const now = useRef({ onClose, gone })
   now.current = { onClose, gone }
+  useLayoutEffect(() => { if (open) holdPage(true) }, [open])
   useLayoutEffect(() => attach(id, el.current!, () => setLeft(true)), [id])
   useLayoutEffect(() => () => forgetCard(id), [id])
   useLayoutEffect(() => {

@@ -170,14 +170,18 @@ html[data-covered] .sx-pile-ground {
   line-height: var(--sx-leading-snug);
 }
 
-/* Behind another, its small name on the strip stands in for the rest, so two never read through each other in a swap. */
-.sx-sheet-part {
+/* Behind another, its small name on the strip takes the place of its head at once. The rest goes only once it is covered. */
+.sx-sheet-head {
   transition: opacity 80ms;
 }
 
-.sx-pile[data-form='desk'] .sx-sheet[data-behind] .sx-sheet-part {
+.sx-pile[data-form='desk'] .sx-sheet[data-behind] .sx-sheet-part > * {
   opacity: 0;
-  transition: opacity 110ms;
+  transition: opacity 100ms 300ms;
+}
+
+.sx-pile[data-form='desk'] .sx-sheet[data-behind] .sx-sheet-part > .sx-sheet-head {
+  transition: opacity 80ms;
 }
 
 .sx-sheet-scroll {
@@ -237,7 +241,7 @@ html[data-covered] .sx-pile-ground {
 
 .sx-sheet[data-behind] .sx-sheet-edge {
   opacity: 1;
-  transition: opacity 160ms 170ms, color 180ms;
+  transition: opacity 120ms 60ms, color 180ms;
 }
 
 .sx-sheet-edge:not(:disabled) {
