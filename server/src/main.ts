@@ -9,6 +9,7 @@ import { recoverRuns } from './courses.ts'
 import { openDb } from './db/index.ts'
 import { Live } from './live.ts'
 import { log } from './log.ts'
+import { mountMcp } from './mcp.ts'
 import { sweepTokens } from './oauth.ts'
 import { sweepReports } from './reports.ts'
 
@@ -32,9 +33,9 @@ const app = createApp(
   auth,
   urls,
   admins,
-  undefined,
   Number.isFinite(rateLimitMax) && rateLimitMax > 0 ? { max: rateLimitMax, windowMs: rateLimitWindowMs } : undefined,
 )
+mountMcp(app, db, auth, urls)
 const purgeReports = () => void sweepReports(db).catch(() => log('error', 'reports.sweep_failed'))
 purgeReports()
 setInterval(purgeReports, 60 * 60_000).unref()

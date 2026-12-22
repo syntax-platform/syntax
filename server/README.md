@@ -2,7 +2,7 @@
 
 Syntax's first server. It keeps each course as one checked document with an ordered change log, and it is the one way in for every writer: the website's course editor, the CLI, and AIs. Every change goes through the course core in `packages/course`, so it is checked the same way whoever sends it.
 
-The MCP endpoint is served at `/mcp` (`src/mcp.ts`) over Streamable HTTP using the official MCP TypeScript SDK. Each tool calls `runAction` in `src/door.ts` with the same OAuth 2.1 tokens, one MCP session per run, and tool results carry `_meta.syntax` progress (`runId`, `courseId`, `lessonId`, `pageId`, `status`, `version`). Publishing, unpublishing, removing and restoring stay person-only.
+AI apps reach Syntax at `/mcp`. That is `packages/mcp`, mounted in one place, `src/mcp.ts`; the server runs and passes its other tests without it. Each tool calls `runAction` in `src/door.ts` with the same OAuth 2.1 tokens. A session is one run and lives entirely in its id, so a deploy or restart never ends a conversation. `test/mcp/` tests the whole way, from a real AI client to the database. Publishing, unpublishing, removing and restoring stay person-only.
 
 ## Run it locally
 

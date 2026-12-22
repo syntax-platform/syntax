@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { sampleCourse, setupHttp } from './helpers.ts'
+import { sampleCourse, setupHttp } from './setup.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
 before(async () => (t = await setupHttp()))

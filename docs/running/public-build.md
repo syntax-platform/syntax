@@ -19,7 +19,7 @@ VITE_SYNTAX_CHANNEL=beta VITE_BASE=/ \
 scripts/public/deploy.sh
 ```
 
-The deploy refuses a `dist/` that holds Dev's account. It waits to restart until no AI has called `/mcp` for 10 minutes, since a restart ends every open MCP session; `SYNTAX_DEPLOY_NOW=1` skips the wait. It runs the server and the site as two launchd jobs (`net.syntax.public.server` and `net.syntax.public.site`), which start at login and again whenever they stop. A deploy keeps the last 5 releases; to go back, point `current` at an older one and run `launchctl kickstart -k gui/$(id -u)/net.syntax.public.server`.
+The deploy refuses a `dist/` that holds Dev's account. It waits to restart until no AI has called `/mcp` for 10 minutes; `SYNTAX_DEPLOY_NOW=1` skips the wait, which only fails a call made during the restart itself. It runs the server and the site as two launchd jobs (`net.syntax.public.server` and `net.syntax.public.site`), which start at login and again whenever they stop. A deploy keeps the last 5 releases; to go back, point `current` at an older one and run `launchctl kickstart -k gui/$(id -u)/net.syntax.public.server`.
 
 ## Settings Written Once
 

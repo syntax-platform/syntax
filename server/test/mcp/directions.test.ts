@@ -5,7 +5,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { INSTRUCTIONS, SKILLS } from '@syntax-platform/course/directions'
 import { z } from 'zod'
-import { setupHttp } from './helpers.ts'
+import { setupHttp } from './setup.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
 before(async () => (t = await setupHttp()))

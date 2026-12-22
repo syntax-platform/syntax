@@ -1,78 +1,64 @@
-// Which AI connections have an MCP session open right now, plus persisted last_ai_call_at so
-// activity survives server restarts without losing presence.
+// Whether each AI connection is there, and when it last called a tool. An AI app sends requests and never
+// says goodbye (claude.ai does not), so a connection counts as connected until it has been quiet a while.
+// The last call is also stored, so Create still knows it after a restart.
 import { eq } from 'drizzle-orm'
 import type { Db } from './db/index.ts'
 import { aiConnections } from './db/schema.ts'
 import { events } from './events.ts'
 import { log } from './log.ts'
 
-const open = new Map<string, { userId: string; sessions: Set<string>; since: number }>()
-const lastCalls = new Map<string, { at: number; written: number }>()
+/** After this long with no request, a connection no longer counts as connected. */
+const GONE_AFTER_MS = 30 * 60_000
 /** After this long with no call, Create shows the AI as Idle; the first call after it is pushed. */
-export const IDLE_AFTER_MS = 3 * 60_000
+const IDLE_AFTER_MS = 3 * 60_000
 /** The stored time is written at most this often; the time in memory is exact. */
 const WRITE_EVERY_MS = 30_000
 
-const tell = (userId: string, connectionId: string) => {
-  const since = connectedSince(connectionId)
-  events.emit('presence', {
-    userId,
-    connectionId,
-    connected: since !== null,
-    connectedSince: since,
-    lastCallAt: lastCallAt(connectionId),
-  })
+interface Here { userId: string; since: number; gone: NodeJS.Timeout; calledAt: number | null; writtenAt: number }
+const here = new Map<string, Here>()
+
+const tell = (connectionId: string, { userId, calledAt }: Here) => {
+  events.emit('presence', { userId, connectionId, connected: here.has(connectionId), connectedSince: connectedSince(connectionId), lastCallAt: calledAt })
 }
 
-export function sessionOpened(connectionId: string, userId: string, sessionId: string) {
-  const entry = open.get(connectionId)
-  if (entry) return void entry.sessions.add(sessionId)
-  const since = Date.now()
-  open.set(connectionId, { userId, sessions: new Set([sessionId]), since })
-  tell(userId, connectionId)
+/** Any request from this connection. */
+export function connectionSeen(connectionId: string, userId: string, goneAfterMs = GONE_AFTER_MS): void {
+  const known = here.get(connectionId)
+  if (known) return void known.gone.refresh()
+  const gone = setTimeout(() => connectionLeft(connectionId), goneAfterMs)
+  gone.unref()
+  const entry: Here = { userId, since: Date.now(), gone, calledAt: null, writtenAt: 0 }
+  here.set(connectionId, entry)
+  tell(connectionId, entry)
 }
 
-export function sessionClosed(connectionId: string, sessionId: string) {
-  const entry = open.get(connectionId)
-  if (!entry?.sessions.delete(sessionId) || entry.sessions.size) return
-  open.delete(connectionId)
-  tell(entry.userId, connectionId)
-}
-
-/** When this connection's open sessions began, or null when it has none. */
-export const connectedSince = (connectionId: string): number | null => open.get(connectionId)?.since ?? null
-
-/** When this connection's AI last called a tool: memory first, falling back to stored DB timestamp. */
-export function lastCallAt(connectionId: string, stored: number | null = null): number | null {
-  const seen = lastCalls.get(connectionId)?.at ?? null
-  return seen !== null && (stored === null || seen > stored) ? seen : stored
-}
-
-const MAX_LAST_CALLS = 500
-
-/** Drops idle, already-persisted entries so presence memory stays bounded. */
-export function pruneLastCalls(now = Date.now()): void {
-  const cutoff = now - IDLE_AFTER_MS * 2
-  for (const [connectionId, entry] of lastCalls) {
-    if (!open.has(connectionId) && entry.at < cutoff && entry.written === entry.at) {
-      lastCalls.delete(connectionId)
-    }
-  }
-}
-
-/** A tool call. Persists last_ai_call_at (throttled) and pushes on wake from Idle. */
-export function toolCalled(connectionId: string, userId: string, db?: Db) {
-  const before = lastCalls.get(connectionId)
+/** The AI called a tool. */
+export function connectionCalled(connectionId: string, userId: string, db: Db): void {
+  connectionSeen(connectionId, userId)
+  const entry = here.get(connectionId)!
   const now = Date.now()
-  if (lastCalls.size > MAX_LAST_CALLS) pruneLastCalls(now)
-  const written = !before || now - before.written >= WRITE_EVERY_MS ? now : before.written
-  lastCalls.set(connectionId, { at: now, written })
-  if (db && written === now) {
-    void db
-      .update(aiConnections)
-      .set({ lastAiCallAt: new Date(now) })
-      .where(eq(aiConnections.id, connectionId))
+  const wasIdle = entry.calledAt === null || now - entry.calledAt >= IDLE_AFTER_MS
+  entry.calledAt = now
+  if (now - entry.writtenAt >= WRITE_EVERY_MS) {
+    entry.writtenAt = now
+    void db.update(aiConnections).set({ lastAiCallAt: new Date(now) }).where(eq(aiConnections.id, connectionId))
       .catch(error => log('warn', 'presence.write_failed', { connectionId, error: String(error) }))
   }
-  if (!before || now - before.at >= IDLE_AFTER_MS) tell(userId, connectionId)
+  if (wasIdle) tell(connectionId, entry)
 }
+
+/** The app ended its session, the person disconnected it, or it has been quiet too long. */
+export function connectionLeft(connectionId: string): void {
+  const entry = here.get(connectionId)
+  if (!entry) return
+  clearTimeout(entry.gone)
+  here.delete(connectionId)
+  tell(connectionId, entry)
+}
+events.on('connection_revoked', connectionLeft)
+
+/** Since when this connection has been here, or null when it is not. */
+export const connectedSince = (connectionId: string): number | null => here.get(connectionId)?.since ?? null
+
+/** When this connection's AI last called a tool: memory first, then the stored time. */
+export const lastCallAt = (connectionId: string, stored: number | null = null): number | null => here.get(connectionId)?.calledAt ?? stored

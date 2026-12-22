@@ -7,7 +7,7 @@ import { after, before, it } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import type { CourseJobSnapshot } from '@syntax-platform/course/actions'
-import { setText, setupHttp } from './helpers.ts'
+import { setText, setupHttp } from './setup.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
 before(async () => (t = await setupHttp()))

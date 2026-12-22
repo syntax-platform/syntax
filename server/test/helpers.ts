@@ -7,10 +7,10 @@ import { serve } from '@hono/node-server'
 import { exportSPKI, generateKeyPair, SignJWT } from 'jose'
 import { WebSocketServer } from 'ws'
 import { createApp } from '../src/app.ts'
-import type { McpOptions } from '../src/mcp.ts'
-import { openDb } from '../src/db/index.ts'
+import { openDb, type Db } from '../src/db/index.ts'
 import { Live } from '../src/live.ts'
 import { setQuiet } from '../src/log.ts'
+import type { OAuthUrls } from '../src/oauth.ts'
 
 setQuiet(true)
 export const ORIGIN = 'http://localhost:5189'
@@ -64,11 +64,12 @@ export async function setup() {
 }
 
 /** Starts a real HTTP + WebSocket server on an ephemeral local port, backed by PGlite. */
-export async function setupHttp(dbUrl?: string, mcpOptions?: McpOptions) {
+export async function setupHttp(dbUrl?: string, more?: (app: ReturnType<typeof createApp>, db: Db, urls: OAuthUrls) => void) {
   const { db, close: closeDb } = await openDb(dbUrl)
   let base = ''
   const urls = { get server() { return base }, site: ORIGIN }
-  const app = createApp(db, auth, urls, [ADMIN], mcpOptions)
+  const app = createApp(db, auth, urls, [ADMIN])
+  more?.(app, db, urls)
   const live = new Live(db, auth)
   const server = await new Promise<Server>(resolve => {
     const s = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, () => resolve(s as Server)) as Server

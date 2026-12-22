@@ -1,6 +1,6 @@
 // Mock MCP App host for standalone prototype & dev testing (#/dev/ai-window).
 // Adapted from excalidraw-mcp/src/dev-mock.ts (MIT): emits the exact same `_meta.syntax`
-// `CourseJobSnapshot` shape that `server/src/mcp.ts` sends in production (Row A).
+// `CourseJobSnapshot` shape that `packages/mcp/src/card.ts` sends in production (Row A).
 import type { CourseJobSnapshot, CourseWindowPage } from '@syntax-platform/course/actions'
 import type { CardLocalPhase, DisplayMode, HostContext, McpAppBridge, RevealStage } from './mcpBridge'
 import { PROTOTYPE_COURSE_ID, PROTOTYPE_COURSE_NAME, PROTOTYPE_MAKER_NAME, PROTOTYPE_PAGES } from './prototypeCourse'

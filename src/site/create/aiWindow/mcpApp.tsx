@@ -1,5 +1,5 @@
 // Real MCP App entry point built into a single HTML file (dist/mcp-app/course-window-1.html)
-// and served by server/src/mcp.ts as ui://syntax/course-window-1.html (text/html;profile=mcp-app).
+// and served by packages/mcp as ui://syntax/course-window-1.html (text/html;profile=mcp-app).
 import { useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'

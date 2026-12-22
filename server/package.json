@@ -2,7 +2,7 @@
   "name": "@syntax-platform/server",
   "version": "0.2.0",
   "private": true,
-  "description": "Syntax's course server: course documents, the change log, live rooms and the MCP endpoint.",
+  "description": "Syntax's course server: course documents, the change log, live rooms, and Syntax's MCP mounted at /mcp.",
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -11,16 +11,17 @@
     "course": "npm --prefix ../packages/course ci && npm --prefix ../packages/course run build",
     "dev": "node --watch src/main.ts",
     "start": "node src/main.ts",
+    "postinstall": "npm --prefix ../packages/mcp ci",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --test \"test/*.test.ts\"",
+    "test": "node --test \"test/**/*.test.ts\"",
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
     "@clerk/backend": "^3.38.1",
     "@electric-sql/pglite": "^0.6.3",
     "@hono/node-server": "^2.1.11",
-    "@modelcontextprotocol/sdk": "^1.32.3",
     "@syntax-platform/course": "file:../packages/course",
+    "@syntax-platform/mcp": "file:../packages/mcp",
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.1",
     "pg": "^8.23.1",
@@ -28,6 +29,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/ws": "^8.18.2",
