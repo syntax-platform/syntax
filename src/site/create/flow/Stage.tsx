@@ -142,6 +142,7 @@ export function Stage({
               onKeyDown={event => {
                 if (event.key === 'Escape') {
                   event.preventDefault()
+                  event.stopPropagation()
                   setWords(null)
                 }
               }}

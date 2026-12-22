@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, Check, ChevronRight, Copy, ExternalLink } from 'lucide-react'
 import { copyText } from '../../core/copyText'
+import { usePageEscape } from '../../core/escape'
 import { logInfo, logWarn } from '../../core/log'
 import { useAccountState } from '../../account/accountState'
 import { keepArrivalRoute } from '../../welcome/returnPath'
@@ -44,6 +45,13 @@ export function ConnectPanel({ ai, back = false, notice, onNavigate }: {
     quietFocus(out.current)
   }, [ai])
 
+  const stepBack = () => {
+    const stepOut = () => onNavigate(ai ? connectPath() : '/create', { replace: true })
+    if (ai && !listed.current) stepOut()
+    else goBack(stepOut)
+  }
+  usePageEscape(ai ? stepBack : back ? stepBack : null)
+
   return (
     <div className="sx-connect" data-testid="create-start">
       {(ai || back) && (
@@ -53,11 +61,7 @@ export function ConnectPanel({ ai, back = false, notice, onNavigate }: {
             type="button"
             className="sx-connect-back sx-pressable"
             data-testid="create-back"
-            onClick={() => {
-              const stepOut = () => onNavigate(ai ? connectPath() : '/create', { replace: true })
-              if (ai && !listed.current) stepOut()
-              else goBack(stepOut)
-            }}
+            onClick={stepBack}
           >
             <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
             {ai ? 'All AIs' : 'Back'}

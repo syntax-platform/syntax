@@ -180,7 +180,14 @@ export function CourseDetailView({
                   open={moreOpen}
                   onClose={restoreFocus => {
                     setMoreOpen(false)
-                    if (restoreFocus) requestAnimationFrame(() => moreRef.current?.focus())
+                    if (restoreFocus) {
+                      requestAnimationFrame(() => {
+                        const at = document.activeElement
+                        if (!at || at === document.body || at === moreRef.current || at.closest?.('[role="menu"]')) {
+                          moreRef.current?.focus()
+                        }
+                      })
+                    }
                   }}
                   id={moreMenuId}
                   ariaLabel={`More options for ${course.name}`}

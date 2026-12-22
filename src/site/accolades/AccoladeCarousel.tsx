@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { ArrowLeft, ChevronLeft, ChevronRight, Lock, RotateCw } from 'lucide-react'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
+import { useEscape } from '../core/escape'
 import { logDebug } from '../core/log'
 import { isOfficial, type SiteCourse } from '../courses'
 import { Button } from '../ui/action'
@@ -64,14 +65,11 @@ export function AccoladeCarousel({
   // Opening a pocket takes the button that was pressed away, so the keyboard moves to this one's main button.
   useEffect(() => action.current?.focus({ preventScroll: true }), [])
 
+  useEscape(true, onBack)
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      // Before the sheet hears it, so Escape closes the pocket and not the sheet.
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        event.stopPropagation()
-        onBack()
-      } else if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && courses.length > 1) {
+      if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && courses.length > 1) {
         event.preventDefault()
         step(event.key === 'ArrowLeft' ? -1 : 1)
       } else if (event.key === 'Enter' && !(event.target instanceof Element && event.target.closest('button'))) {
@@ -82,7 +80,7 @@ export function AccoladeCarousel({
     }
     window.addEventListener('keydown', onKeyDown, true)
     return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [active, courses.length, earned, onBack, onOpenCourse, pressCard, step])
+  }, [active, courses.length, earned, onOpenCourse, pressCard, step])
 
   const endSwipe = (event: PointerEvent<HTMLDivElement>) => {
     const from = swipe.current

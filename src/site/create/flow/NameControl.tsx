@@ -76,6 +76,7 @@ export function NameControl({
       onKeyDown={event => {
         if (event.key === 'Enter') event.currentTarget.blur()
         if (event.key === 'Escape') {
+          event.stopPropagation()
           cancel.current = true
           setText(value)
           setEditing(false)

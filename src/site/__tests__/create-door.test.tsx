@@ -68,4 +68,11 @@ describe('Create is a page', () => {
     render(<SiteApp channelOverride="stable" routerHook={memoryLocation({ path: '/create/courses' }).hook} />)
     expect(screen.queryByTestId('create-app')).toBeNull()
   })
+
+  it('keeps drawing the current Create step instead of flashing missing while leaving for Home', async () => {
+    const loc = open('/create')
+    expect(await screen.findByTestId('create-first-time')).toBeTruthy()
+    act(() => loc.navigate('/'))
+    expect(screen.queryByTestId('create-missing')).toBeNull()
+  })
 })

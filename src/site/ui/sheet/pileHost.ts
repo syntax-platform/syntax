@@ -1,5 +1,6 @@
 // The one place on the page where pop-ups stand, and what holds for all of them: the page behind is covered and out of
 // reach, Escape, Back and a press outside close the front one, and focus follows.
+import { onEscape } from '../../core/escape'
 import { quietFocus } from '../quietFocus'
 import { bringToFront, readPile, watchPile, type Pile } from './pile'
 import { listenForDrags } from './pileDrag'
@@ -68,10 +69,7 @@ function onTab(event: KeyboardEvent) {
 
 function onKeyDown(event: KeyboardEvent) {
   if (event.defaultPrevented || !readPile().length) return
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    readPile().at(-1)!.close()
-  } else if (event.key === 'Tab') onTab(event)
+  if (event.key === 'Tab') onTab(event)
 }
 
 /** What opened it. A row of a menu is gone by the time it closes, so there it is the menu's own button. */
@@ -130,6 +128,9 @@ function followFocus(was: Pile, now: Pile) {
     const back = outside instanceof HTMLElement && outside.isConnected && outside !== document.body ? outside : document.querySelector<HTMLElement>('main, h1')
     outside = null
     focused.clear()
+    const at = document.activeElement
+    // Only return focus when it is still inside the closing window or nowhere, so Cmd+K Search keeps focus.
+    if (at && at !== document.body && !host?.contains(at)) return
     if (back && !back.matches(FOCUSABLE)) back.tabIndex = -1
     return quietFocus(back)
   }
@@ -139,6 +140,7 @@ function followFocus(was: Pile, now: Pile) {
 }
 
 let before: Pile = []
+let escapeOff: (() => void) | null = null
 watchPile(() => {
   const was = before
   const now = (before = readPile())
@@ -147,10 +149,15 @@ watchPile(() => {
     if (!host?.contains(document.activeElement)) outside = openerNow()
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('popstate', onBack)
+    escapeOff = onEscape(() => readPile().at(-1)?.close())
   }
   cover(now.length > 0)
   // After React has made the front window the one within reach.
   window.setTimeout(() => { if (before === now) followFocus(was, now) })
   window.setTimeout(countSteps)
-  if (!now.length) window.removeEventListener('keydown', onKeyDown)
+  if (!now.length) {
+    window.removeEventListener('keydown', onKeyDown)
+    escapeOff?.()
+    escapeOff = null
+  }
 })

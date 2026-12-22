@@ -60,7 +60,14 @@ export function CreateMoreButton() {
         open={open}
         onClose={restoreFocus => {
           setOpen(false)
-          if (restoreFocus) requestAnimationFrame(() => button.current?.focus())
+          if (restoreFocus) {
+            requestAnimationFrame(() => {
+              const at = document.activeElement
+              if (!at || at === document.body || at === button.current || at.closest?.('[role="menu"]')) {
+                button.current?.focus()
+              }
+            })
+          }
         }}
         id={menuId}
         ariaLabel="More"
