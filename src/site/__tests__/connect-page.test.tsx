@@ -14,6 +14,10 @@ const authMock = vi.hoisted(() => ({
   signOut: vi.fn(async () => true),
 }))
 
+const channelMock = vi.hoisted(() => ({ getChannel: vi.fn(() => 'stable') }))
+
+vi.mock('../core/channel', async original => ({ ...(await original<object>()), getChannel: channelMock.getChannel }))
+
 vi.mock('../core/server', () => ({
   callServer: serverMock.callServer,
 }))
@@ -106,6 +110,19 @@ describe('ConnectPage: Mobbin-quality MCP OAuth consent screen', () => {
     expect(screen.getByTestId('connect-allow').textContent).toBe('Continue')
     expect(screen.getByTestId('connect-decline').textContent).toBe('Cancel')
     expect(screen.getByTestId('connect-redirect-note').textContent).toContain('https://claude.ai/api/mcp/auth_callback')
+  })
+
+  it.each([
+    ['beta', 'https://api-beta.syntax1.one', 'https://api-beta.syntax1.one'],
+    ['beta', 'https://evil.test', undefined],
+    ['stable', 'https://api-beta.syntax1.one', undefined],
+  ])('on %s, asked from %s, sends the sign-in to %s', async (channel, asked, sentTo) => {
+    channelMock.getChannel.mockReturnValue(channel)
+    syncClerkUser({ uid: 'u-ada', displayName: 'Ada Lovelace', email: 'ada@syntax.org', provider: 'clerk' })
+    serverMock.callServer.mockResolvedValueOnce({ ok: true, value: { name: 'Claude' } })
+    openConnect(`${VALID_QUERY}&server=${encodeURIComponent(asked)}`)
+    await screen.findByTestId('connect-ask')
+    expect(serverMock.callServer.mock.calls[0]![3]).toEqual({ server: sentTo })
   })
 
   it('runs Continue inline loading, then Connected confirmation beat, then fade-out before redirecting', async () => {

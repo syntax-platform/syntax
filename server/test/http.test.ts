@@ -89,12 +89,13 @@ describe('auth', () => {
     // Never back to an address the app did not register: Syntax's own screen says what happened.
     assert.equal(elsewhere.status, 302)
     assert.equal(elsewhere.headers.get('location'), 'http://localhost:5189/connect?problem=invalid_request')
+    const meta = (await (await t.app.request('/.well-known/oauth-authorization-server')).json()) as any
     const ok = await t.app.request(`/oauth/authorize?${new URLSearchParams(params)}`)
     assert.equal(ok.status, 302)
     assert.match(ok.headers.get('location')!, /^http:\/\/localhost:5189\/connect\?/)
+    assert.equal(new URL(ok.headers.get('location')!).searchParams.get('server'), meta.issuer, 'the site is told which server asks')
     const declined = await t.call('POST', '/api/connect', 'user_ann', { ...params, allow: false })
     assert.equal(new URL(declined.body.redirect).searchParams.get('error'), 'access_denied')
-    const meta = (await (await t.app.request('/.well-known/oauth-authorization-server')).json()) as any
     assert.deepEqual(meta.code_challenge_methods_supported, ['S256'])
   })
 

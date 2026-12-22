@@ -30,6 +30,8 @@ const refused = (why: Unreached, say: string, status = 0, code?: ErrorCode): Ser
 export interface CallServerOptions {
   /** Use `none` for public server routes that work when signed out. */
   auth?: 'required' | 'none'
+  /** Another of Syntax's own servers. The person's sign-in goes with the call, so never an address from outside. */
+  server?: string
 }
 
 async function fetchWithToken(
@@ -60,7 +62,7 @@ export async function callServer<T>(
   body?: unknown,
   options?: CallServerOptions,
 ): Promise<ServerReply<T>> {
-  const base = serverUrl()
+  const base = options?.server ?? serverUrl()
   if (!base) return refused('not-set-up', 'This copy of Syntax has no course server yet.')
   if (navigator.onLine === false) return refused('offline', "You're offline. Reconnect, then try again.")
   const needsAuth = options?.auth !== 'none'

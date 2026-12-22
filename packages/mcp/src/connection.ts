@@ -1,5 +1,5 @@
-// All the MCP needs from a course server. The server that mounts it supplies this; a separate MCP
-// service would supply the same thing over HTTP.
+// All the MCP needs from a course server. The server that mounts it supplies this in process, and
+// remote.ts supplies it over HTTP.
 import type { ActionName, ErrorCode } from '@syntax-platform/course/actions'
 
 export type Refused = {
@@ -24,4 +24,5 @@ export interface Connection {
   /** Any request keeps the connection shown as connected; `left` ends that at once. */
   seen(what: 'here' | 'called' | 'left'): void
 }
-export type SignIn = { ok: true; connection: Connection } | { ok: false; reason: string }
+/** `status` 503: nobody could be asked, so the AI app must keep its sign-in and try again. */
+export type SignIn = { ok: true; connection: Connection } | { ok: false; reason: string; status?: 503 }

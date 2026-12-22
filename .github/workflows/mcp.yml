@@ -1,0 +1,125 @@
+name: MCP
+
+# syntax-platform/syntax-mcp is written here and nowhere else (scripts/mcp/publish.mjs).
+# - A pull request that touches the MCP proves the published form installs, passes its tests, and works with
+#   this server and Stable's.
+# - A merge to main does the same, then sends it to that repository's `main`, which is what Beta runs.
+# - A Stable release (release.yml calls this) sends it to `stable` with a version.
+# - By hand it is always a dry run: it does everything except push.
+# It pushes with a deploy key that can write to that one repository: the secret SYNTAX_MCP_DEPLOY_KEY.
+
+on:
+  pull_request:
+    branches: [main]
+    paths: &paths
+      - packages/mcp/**
+      - packages/course/**
+      - server/**
+      - src/site/create/aiWindow/**
+      - scripts/mcp/**
+      - vite.mcp-app.config.ts
+      - .github/workflows/mcp.yml
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_call:
+    inputs:
+      ref: { required: true, type: string }
+      version: { required: true, type: string }
+    secrets:
+      SYNTAX_MCP_DEPLOY_KEY: { required: true }
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Try a Stable version, such as 0.3.0, without sending it. Leave empty to try main."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-${{ inputs.version && 'stable' || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  mcp:
+    name: Prove and publish
+    if: github.repository == 'syntax-platform/syntax'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      BRANCH: ${{ inputs.version && 'stable' || 'main' }}
+      VERSION: ${{ inputs.version }}
+      # Only a merge to main, or a release that calls this, sends anything.
+      DRY_RUN: ${{ (github.event_name == 'push' || inputs.ref) && '' || 'yes' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: stable
+          path: .stable
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - run: npm ci && npm run build:mcp-app
+      - run: npm ci --prefix packages/course && npm ci --prefix server
+      - name: Install the server Stable runs
+        run: npm ci --prefix .stable/packages/course && npm ci --prefix .stable/server
+      - name: What Stable's callers send still works
+        run: node scripts/mcp/compat.mjs .stable .
+
+      - name: Fetch syntax-mcp
+        env:
+          # A pull request never holds the key: it tries the published form in an empty repository.
+          KEY: ${{ github.event_name != 'pull_request' && secrets.SYNTAX_MCP_DEPLOY_KEY || '' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ -z "$KEY" ]]; then
+            if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then echo "The secret SYNTAX_MCP_DEPLOY_KEY is missing."; exit 1; fi
+            git init -q -b main ../syntax-mcp
+            exit
+          fi
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$KEY" > "$RUNNER_TEMP/mcp_key")
+          gh api meta --jq '.ssh_keys[] | "github.com \(.)"' > ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/mcp_key -o IdentitiesOnly=yes"
+          git clone -q git@github.com:syntax-platform/syntax-mcp.git ../syntax-mcp
+          git -C ../syntax-mcp config core.sshCommand "$GIT_SSH_COMMAND"
+          # The first Stable release starts the branch from main.
+          if [[ "$BRANCH" == stable ]]; then
+            git -C ../syntax-mcp switch -q stable 2>/dev/null || git -C ../syntax-mcp switch -q -c stable
+          fi
+      - name: Write the published form
+        run: node scripts/mcp/publish.mjs pack ../syntax-mcp "$BRANCH" ${VERSION:+"$VERSION"}
+      - name: Install and test it as published
+        run: npm ci && npm run typecheck && npm test
+        working-directory: ../syntax-mcp
+      - name: A real MCP client makes a course through it, on this server
+        run: node scripts/mcp/prove.mjs ../syntax-mcp server
+      - name: And on the server Stable runs
+        run: node scripts/mcp/prove.mjs ../syntax-mcp .stable/server
+      - name: Stable's own MCP still works with this server
+        run: |
+          if [[ -f .stable/packages/mcp/src/main.ts ]]; then
+            npm ci --prefix .stable/packages/mcp
+            node scripts/mcp/prove.mjs .stable/packages/mcp server
+          else
+            echo "Stable's MCP is still inside its server, so only its actions were checked."
+          fi
+      - name: Send it
+        run: node scripts/mcp/publish.mjs send ../syntax-mcp "$BRANCH" ${VERSION:+"$VERSION"} ${DRY_RUN:+--dry-run} | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/mcp_key"

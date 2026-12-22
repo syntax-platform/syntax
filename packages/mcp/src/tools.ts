@@ -37,7 +37,7 @@ const SkillsGet = z.object({ method: z.literal('skills/get'), params: z.object({
 
 const says = (text: string, isError = false): CallToolResult => ({ content: [{ type: 'text', text }], ...(isError ? { isError } : {}) })
 
-export function toolServer(session: Session, connection: Connection, options: McpOptions): Server {
+export function toolServer(session: Session, connection: Connection, options: Pick<McpOptions, 'site' | 'log' | 'cardHtml'>): Server {
   const { site, log } = options
   const runId = runOf(session, connection.id)
   const server = new Server({ name: 'syntax', version: '1.0.0' }, {
