@@ -2,24 +2,27 @@ import type { CSSProperties } from 'react'
 import { SYNTAX_S } from './SyntaxLogo'
 import './syntaxWord.css'
 
-/** One letter: its shape, drawn from x = 0 and on the S's own height, and how far its ink reaches left and right of that. */
-export type Letter = readonly [shape: string, left: number, right: number]
+/** One letter: its shape, drawn from x = 0 on the S's own height, how far its ink reaches, and the room before it, by eye. */
+export interface Letter {
+  shape: string
+  left: number
+  right: number
+  room: number
+}
 export type Letters = Record<'y' | 'n' | 't' | 'a' | 'x', Letter>
 
 /**
- * The other five letters of the name, after the a the owner picked: upright strokes as heavy as the S, one round outer
- * shoulder of 11, straight cuts everywhere else. Lines across are a little lighter, so that the a stays open inside.
+ * The other five letters of the name. n, t and a are upright strokes as heavy as the S with one round outer shoulder and
+ * straight cuts (the owner picked the a). The y and the x are one drawing and its mirror image: one long stroke runs
+ * through in front, and the other is cut beside it by the same thin gap.
  */
 export const LETTERS: Letters = {
-  y: ['M0 17.5H8.5V33.3a3 3 0 0 0 3 3H16.5V17.5H25V46.6a11 11 0 0 1-11 11H3V49.9H13.5a3 3 0 0 0 3-3V44H11a11 11 0 0 1-11-11Z', 0, 25],
-  n: ['M0 17.5H14a11 11 0 0 1 11 11V50.75H16.5V28.2a3 3 0 0 0-3-3H8.5V50.75H0Z', 0, 25],
-  t: ['M0 12H8.5V17.5H15V25.2H8.5V40.05a3 3 0 0 0 3 3H15V50.75H11a11 11 0 0 1-11-11V25.2H-6V17.5H0Z', -6, 15],
-  a: ['M2 17.5H15.5a11 11 0 0 1 11 11V50.75H8.5a8.5 8.5 0 0 1-8.5-8.5V38.5a8 8 0 0 1 8-8H18V27.6a2.5 2.5 0 0 0-2.5-2.5H2ZM18 36.3H10.6a2.2 2.2 0 0 0-2.2 2.2V41.75a2.2 2.2 0 0 0 2.2 2.2H18Z', 0, 26.5],
-  x: ['M0 17.5H8.5V24.7L13.5 29.23L18.5 24.7V17.5H27V27.7L19.4 34.13L27 40.55V50.75H18.5V43.55L13.5 39.02L8.5 43.55V50.75H0V40.55L7.6 34.13L0 27.7Z', 0, 27],
+  y: { shape: 'M18.6 17.5L29 17.5L5.45 59.6L-4.95 59.6ZM0 17.5L10.4 17.5L12.7 21.61L7.5 30.91Z', left: -0.35, right: 29, room: 2 },
+  n: { shape: 'M0 17.5H14a11 11 0 0 1 11 11V50.75H16.5V28.2a3 3 0 0 0-3-3H8.5V50.75H0Z', left: 0, right: 25, room: 2.6 },
+  t: { shape: 'M0 12H8.5V17.5H15V25.2H8.5V40.05a3 3 0 0 0 3 3H15V50.75H11a11 11 0 0 1-11-11V25.2H-6V17.5H0Z', left: -6, right: 15, room: 4.2 },
+  a: { shape: 'M2 17.5H15.5a11 11 0 0 1 11 11V50.75H8.5a8.5 8.5 0 0 1-8.5-8.5V38.5a8 8 0 0 1 8-8H18V27.6a2.5 2.5 0 0 0-2.5-2.5H2ZM18 36.3H10.6a2.2 2.2 0 0 0-2.2 2.2V41.75a2.2 2.2 0 0 0 2.2 2.2H18Z', left: 0, right: 26.5, room: 3.2 },
+  x: { shape: 'M0 17.5L10.4 17.5L29 50.75L18.6 50.75ZM29 17.5L18.6 17.5L16.3 21.61L21.5 30.91ZM0 50.75L10.4 50.75L12.7 46.64L7.5 37.34Z', left: 0, right: 29, room: 2.2 },
 }
-
-/** The room before each letter, by eye: two straight sides stand further apart than two that open to each other. */
-const ROOM: Record<keyof Letters, number> = { y: 4.8, n: 5.4, t: 4.2, a: 3.2, x: 3.6 }
 
 /** The S's box starts here, and its ink ends there (SYNTAX_S). */
 const START = 13
@@ -38,8 +41,8 @@ export interface SyntaxWordProps {
 export function SyntaxWord({ className, noS = false, letters = LETTERS }: SyntaxWordProps) {
   let at = S_ENDS
   const placed = (['y', 'n', 't', 'a', 'x'] as const).map((name, i) => {
-    const [shape, left, right] = letters[name]
-    const x = at + ROOM[name] - left
+    const { shape, left, right, room } = letters[name]
+    const x = at + room - left
     at = x + right
     return { name, shape, x, i }
   })
