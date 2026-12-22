@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { taskOf, ViewRegistry, type PageDoc, type PageContent, type TextInput, type ChooseOneInput,
+import { taskOf, ViewRegistry, type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput,
   type LessonAction, type LessonReading } from '@syntax-platform/course'
 import { Rich } from '../lesson/parts/core/Rich'
 import { AnswerTile, type TileLook } from '../lesson/parts/core/AnswerTile'
@@ -15,6 +15,7 @@ import { ChooseManyPage } from '../lesson/parts/choose-many/ChooseMany'
 import { MatchPairsPage } from '../lesson/parts/match-pairs/MatchPairs'
 import { PutInOrderPage } from '../lesson/parts/put-in-order/PutInOrder'
 import { PlotPage } from '../lesson/parts/plot/PlotPage'
+import { ReadCodePage } from '../lesson/parts/code/ReadCode'
 import '../ui/key/key.css'
 import './pages.css'
 
@@ -114,7 +115,7 @@ export const sitePageViews = new ViewRegistry<PageRender>()
   .registerPage('match-pairs', page => context => <MatchPairsPage page={page} context={context} />)
   .registerPage('put-in-order', page => context => <PutInOrderPage page={page} context={context} />)
   .registerPage('plot', page => context => <PlotPage raw={page.input} context={context} />)
-
+  .registerPage('read-code', page => () => <PartTokens><ReadCodePage input={page.input as ReadCodeInput} /></PartTokens>)
   .registerPage('keypad', page => context => <PartPage page={page} context={context} part={keypadPart} />)
   .registerPage('build-from-tiles', page => context => <PartPage page={page} context={context} part={buildFromTilesPart} />)
 

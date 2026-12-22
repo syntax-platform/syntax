@@ -51,6 +51,8 @@
 .sx-lesson-column { width: 100%; max-width: 540px; margin: auto; }
 .sx-lesson-column :is(.sx-page-prompt, .sx-prompt, .sx-page-title, .sx-page-text, h1):focus { outline: none; }
 .sx-lesson-column:focus { outline: none; }
+/* Code needs longer lines than words do. */
+.sx-lesson-column:has(.sx-code-page) { max-width: 720px; }
 .sx-lesson-task { margin: 0 0 8px; color: var(--sx-ink-muted); font-size: 14px; line-height: 20px; }
 .sx-lesson-page { display: flex; flex-direction: column; gap: 24px; }
 .sx-lesson-ghost { position: absolute; inset: 0 0 auto; overflow: hidden; pointer-events: none; }

@@ -6,7 +6,7 @@ import { prefersStill } from './drag'
 /** A small overshoot, then still: the same curve a key comes back up with. */
 const SETTLE = 'cubic-bezier(.2, 1.25, .36, 1)'
 
-export function useSlide(root: RefObject<HTMLElement | null>, selector: string) {
+export function useSlide(root: RefObject<HTMLElement | null>, selector: string, easing = SETTLE) {
   const last = useRef(new Map<HTMLElement, { x: number; y: number }>())
   const carried = useRef<Map<HTMLElement, { x: number; y: number }> | null>(null)
   const running = useRef(new Map<HTMLElement, Animation>())
@@ -29,7 +29,7 @@ export function useSlide(root: RefObject<HTMLElement | null>, selector: string) 
       running.current.get(piece)?.cancel()
       running.current.set(piece, piece.animate(
         [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
-        { duration: 280, easing: SETTLE },
+        { duration: 280, easing },
       ))
     }
   })

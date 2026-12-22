@@ -1,13 +1,14 @@
 // Draws a figure. Colours come from the figure tokens, so a figure is the one coloured thing at rest.
 import type { Figure } from './figure'
 import { figureInWords } from './figure'
+import { CodeView } from '../code/CodeView'
 
 export function FigureView({ figure }: { figure: Figure }) {
   if (figure.type === 'code') {
     return (
-      <pre className="sx-figure sx-figure-code" aria-label="Program code">
-        <code>{figure.code}</code>
-      </pre>
+      <div className="sx-figure sx-figure-code">
+        <CodeView code={figure.code} language={figure.language} notes={figure.notes} />
+      </div>
     )
   }
   // Drawn with boxes and real text, not a scaled picture, so the words keep their size on a phone.

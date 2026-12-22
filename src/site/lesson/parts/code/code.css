@@ -1,0 +1,196 @@
+/* Code: read with its notes inside it, or written and run. One quiet panel holds the program; the part a note is
+   about is lit, and the note stands under it on the page's own white. */
+.sx-code-page { display: flex; flex-direction: column; gap: 20px; }
+.sx-code-panel,
+.sx-code-edit {
+  --code-line: 28px;
+  --code-gutter: calc(var(--digits, 2) * 1ch + 30px);
+  --code-band: color-mix(in srgb, var(--accent) 7%, transparent);
+  --tok-word: #7a2fc4;
+  --tok-text: #0f6b4a;
+  --tok-number: #a8480b;
+  --tok-name: #1a50d8;
+  --tok-quiet: #646b78;
+  --tok-sign: #5a6170;
+  --code-ground: var(--sx-tint-1);
+}
+:root[data-theme='dark'] :is(.sx-code-panel, .sx-code-edit) {
+  --tok-word: #c79bff;
+  --tok-text: #7fd6a8;
+  --tok-number: #f3a970;
+  --tok-name: #8fb1ff;
+  --tok-quiet: #949ba9;
+  --tok-sign: #a5acb9;
+  --code-band: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.sx-tok-word { color: var(--tok-word); }
+.sx-tok-text { color: var(--tok-text); }
+.sx-tok-number { color: var(--tok-number); }
+.sx-tok-name { color: var(--tok-name); }
+.sx-tok-quiet { color: var(--tok-quiet); font-style: italic; }
+.sx-tok-sign { color: var(--tok-sign); }
+
+.sx-code-panel { position: relative; border-radius: 16px; background: var(--code-ground); }
+.sx-code-body { position: relative; padding: 14px 0; font: 16px/var(--code-line) var(--mono); font-variant-ligatures: none; tab-size: 4; }
+/* A long line folds under itself, a little further in, so code never has to be scrolled sideways. */
+.sx-code-line {
+  position: relative;
+  padding: 0 calc(14px + var(--pins, 0) * 30px) 0 calc(var(--code-gutter) + (var(--indent) + 2) * 1ch);
+  text-indent: -2ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sx-code-line code { font: inherit; transition: opacity 220ms ease; }
+.sx-code-number {
+  position: absolute;
+  left: 0;
+  width: calc(var(--code-gutter) - 14px);
+  text-indent: 0;
+  text-align: right;
+  font-size: 13px;
+  color: var(--ink-3);
+  opacity: .7;
+  user-select: none;
+  transition: opacity 220ms ease;
+}
+.sx-code-panel[data-open] .sx-code-line:not([data-lit]) code { opacity: .42; }
+.sx-code-panel[data-open] .sx-code-line:not([data-lit]) .sx-code-number { opacity: .4; }
+.sx-code-line[data-lit] { background: var(--code-band); }
+.sx-code-line[data-lit] .sx-code-number { color: var(--accent); opacity: 1; font-weight: 650; }
+
+/* The part a note is about. */
+.sx-code-mark {
+  padding: 3px 1px;
+  margin: 0 -1px;
+  border-radius: 5px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  cursor: pointer;
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+@media (hover: hover) { .sx-code-mark:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); } }
+.sx-code-mark[data-open] { background: var(--tile); box-shadow: 0 0 0 2px var(--accent); }
+.sx-code-mark[data-changed] { animation: sx-code-changed 260ms var(--ease); }
+/* Several lines are held together by one bar down their side, not a box on each. */
+[data-many] .sx-code-mark[data-open] { background: none; box-shadow: none; }
+[data-many] .sx-code-line[data-lit]::before { content: ''; position: absolute; inset: 0 auto 0 calc(var(--code-gutter) - 6px); width: 3px; background: var(--accent); }
+.sx-code-mark:empty { display: inline-block; width: 12px; height: 18px; vertical-align: -3px; }
+
+/* The pins take no room in the line, so one never falls onto a line of its own. The line keeps the room for them. */
+.sx-code-pins { display: inline-flex; width: 0; padding-left: 6px; white-space: nowrap; vertical-align: 2px; }
+.sx-code-pin {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-indent: 0;
+  cursor: pointer;
+}
+.sx-code-pin::after { content: ''; position: absolute; inset: -4px -6px; }
+.sx-code-pin > span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--tile));
+  color: var(--accent);
+  font: 700 12px/1 var(--sx-font-sans);
+  transition: background-color 160ms ease, color 160ms ease, transform 220ms cubic-bezier(.2, 1.4, .36, 1);
+}
+.sx-code-pin[aria-expanded='true'] > span { background: var(--accent); color: var(--on-accent); transform: scale(1.1); }
+@media (hover: hover) { .sx-code-pin:hover > span { transform: scale(1.12); } }
+
+/* The note, joined to the part it is about by its point. */
+.sx-code-note {
+  position: relative;
+  margin: 12px 14px 14px;
+  scroll-margin: 48px 0 104px;
+  padding: 14px 18px 16px;
+  border: 2px solid var(--accent);
+  border-radius: 14px;
+  background: var(--tile);
+  color: var(--ink);
+  font: 17px/25px var(--sx-font-sans);
+  text-indent: 0;
+  animation: sx-code-open 240ms var(--ease) backwards;
+}
+.sx-code-note::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: var(--at, 40px);
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border: solid var(--accent);
+  border-width: 2px 0 0 2px;
+  border-top-left-radius: 4px;
+  background: var(--tile);
+  transform: rotate(45deg);
+}
+.sx-code-note p { margin: 0; text-wrap: pretty; }
+.sx-code-try { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 12px; }
+.sx-code-see { animation: sx-code-open 200ms var(--ease) backwards; }
+.sx-code-swap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+  font: 600 16px/22px var(--sx-font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.sx-code-swap svg { flex: none; width: 18px; height: 18px; }
+.sx-code-swap code { font: 500 15px/22px var(--mono); overflow-wrap: anywhere; }
+.sx-code-swap[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+@media (hover: hover) { .sx-code-swap:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); } }
+
+/* All the notes on top of each other, unseen: as tall as the longest. */
+.sx-code-sizer { position: absolute; inset: 0 0 auto; display: grid; visibility: hidden; pointer-events: none; }
+.sx-code-sizer > * { grid-area: 1 / 1; animation: none; }
+
+/* The steps stay in one place while the program is longer than the page, and the program passes behind them. */
+.sx-code-steps {
+  position: sticky;
+  bottom: -16px; /* the page's own foot */
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px 0 24px;
+  border-radius: 0 0 16px 16px;
+  background: var(--code-ground);
+}
+.sx-code-steps::before { content: ''; position: absolute; inset: -16px 0 auto; height: 16px; background: linear-gradient(transparent, var(--code-ground)); pointer-events: none; }
+.sx-code-count { min-width: 62px; text-align: center; color: var(--ink-2); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sx-code-steps .sx-key-tool:disabled { opacity: .38; cursor: default; }
+
+@keyframes sx-code-open { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes sx-code-changed { from { opacity: 0; transform: translateY(-4px); } }
+
+.sx-figure .sx-code-body,
+.sx-figure-code .sx-code-body { font-size: 15px; --code-line: 25px; }
+
+@media (max-width: 639px) {
+  .sx-code-body { font-size: 15px; --code-line: 27px; }
+  .sx-code-panel { --code-gutter: calc(var(--digits, 2) * 1ch + 20px); }
+  .sx-code-line { padding-right: calc(8px + var(--pins, 0) * 30px); }
+  .sx-code-note { margin: 10px 8px 12px; padding: 12px 14px 14px; }
+  .sx-code-number { width: calc(var(--code-gutter) - 10px); }
+}
