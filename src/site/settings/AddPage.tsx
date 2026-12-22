@@ -272,7 +272,7 @@ export function AddPage({
 
       <header className="sx-set-title-row">
         <h1 className="sx-set-title">Add Tools or Files</h1>
-        {countText && (isNarrowed || isLoading) && (
+        {countText && isNarrowed && (
           <CountMark
             aria-live="polite"
             data-testid="add-count"

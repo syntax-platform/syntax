@@ -32,6 +32,14 @@
   color: var(--sx-ink);
 }
 
+/* A page with the window to itself: in the middle of it, and what the page already has can be pressed through it. */
+.sx-shell[data-place='alone'] .sx-wait.is-page:not(.sx-connect-wait) {
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+  pointer-events: none;
+}
+
 .sx-wait .sx-s-edge {
   color: var(--sx-bg);
 }
@@ -111,6 +119,7 @@
   text-decoration: underline;
   text-underline-offset: 4px;
   cursor: pointer;
+  pointer-events: auto;
 }
 
 /* What was pressed, while the page it opens is still on its way (shell/lessonDoor.ts). */

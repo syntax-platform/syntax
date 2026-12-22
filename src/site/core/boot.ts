@@ -10,8 +10,10 @@ const CLEAR_MS = 260
 const MOVE_MS = 560
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 
-/** The S of whatever screen has arrived. Home's only while it is closed: opened, it is two halves in two places. */
+/** Home's S while it is closed (opened, it is two halves in two places), or the sign-in screen's. */
 const LANDS_ON = '.sx-dock[data-at="closed"] .sx-home-mark > .sx-s, .sx-shell-mark[data-active] > .sx-s, [data-boot-lands] > .sx-s'
+/** The longest a page that is there itself stays behind the S for what it still has to ask for. */
+const WHOLE_MOST_MS = 2500
 
 const layer = typeof document === 'undefined' ? null : document.getElementById('boot')
 let held: Promise<unknown> = Promise.resolve()
@@ -50,6 +52,16 @@ async function changeOver(boot: HTMLElement) {
   boot.querySelector('.boot-page')?.remove()
 }
 
+/** From the S to the page in one step, so it waits for what the page itself waits for, and not for ever. */
+async function clearTo(boot: HTMLElement) {
+  const until = performance.now() + WHOLE_MOST_MS
+  while (performance.now() < until && isWaiting()) await nextFrame()
+  finishArrivals()
+  boot.style.pointerEvents = 'none'
+  await boot.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: prefersReducedMotion() ? 0 : 240, easing: 'ease-out' }).finished.catch(() => undefined)
+  boot.remove()
+}
+
 /** Brief wait for web fonts so first-load typography settles before the S leaves, capped so a slow network never stalls boot. */
 const fontsSettled = () => {
   const ready = (document as Document & { fonts?: { ready: Promise<unknown> } }).fonts?.ready
@@ -67,7 +79,8 @@ export async function leaveBoot(): Promise<void> {
   await nextFrame()
   await nextFrame()
   if (!boot.isConnected) return
-  if (document.documentElement.dataset.boot !== 'middle') return changeOver(boot)
+  if (document.documentElement.dataset.boot === 'still') return changeOver(boot)
+  if (document.documentElement.dataset.boot !== 'middle') return clearTo(boot)
   const mark = boot.querySelector<HTMLElement>('.boot-s')
   const ground = boot.querySelector<HTMLElement>('.boot-ground')
   if (!mark || !ground || prefersReducedMotion() || document.hidden || typeof mark.animate !== 'function') return boot.remove()
