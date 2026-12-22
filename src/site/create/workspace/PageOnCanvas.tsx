@@ -7,6 +7,19 @@ import { CourseArtboard } from '../aiWindow/CourseArtboard'
 import type { PageDraftOverride } from '../aiWindow/cardHelpers'
 import type { PlacedPage } from './layout'
 
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (typeof a !== typeof b || a === null || b === null || typeof a !== 'object') return false
+  if (Array.isArray(a) !== Array.isArray(b)) return false
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((item, i) => sameValue(item, b[i]))
+  }
+  const left = a as Record<string, unknown>
+  const right = b as Record<string, unknown>
+  const keys = Object.keys(left)
+  return keys.length === Object.keys(right).length && keys.every(key => Object.hasOwn(right, key) && sameValue(left[key], right[key]))
+}
+
 export const PageOnCanvas = memo(function PageOnCanvas({
   place,
   lessonName,
@@ -31,6 +44,10 @@ export const PageOnCanvas = memo(function PageOnCanvas({
   const [solved, setSolved] = useState(false)
 
   useEffect(() => {
+    setSolved(false)
+  }, [page.input])
+
+  useEffect(() => {
     const el = ref.current
     if (!el || !drawn) return
     const observer = new ResizeObserver(() => onMeasure(page.id, el.offsetHeight))
@@ -40,7 +57,7 @@ export const PageOnCanvas = memo(function PageOnCanvas({
 
   const save = (next: PageDraftOverride) => {
     const calls: OpCall[] = []
-    if (next.input && JSON.stringify(next.input) !== JSON.stringify(page.input)) {
+    if (next.input && !sameValue(next.input, page.input)) {
       calls.push({ op: 'page.set', args: { lessonId: place.lessonId, pageId: page.id, input: next.input } })
     }
     const name = next.lessonName?.trim()

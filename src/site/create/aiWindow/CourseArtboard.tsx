@@ -72,13 +72,14 @@ export function CourseArtboard({
   const [draftLessonName, setDraftLessonName] = useState(effectiveLessonName)
 
   const pageId = item.page.id
+  const pageInputKey = JSON.stringify(effectivePage.input ?? null)
   useEffect(() => {
     setAnswer(question ? { value: question.begin(effectivePage.input), evaluation: 'unsubmitted' } : EMPTY_ANSWER)
     setTried([])
     setFeedback(null)
     setEditing(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pageId])
+  }, [pageId, pageInputKey])
 
   const context: PageContext = useMemo(
     () => ({
@@ -210,6 +211,7 @@ export function CourseArtboard({
         {editing ? (
           <div
             className="sx-paper-editor-host"
+            data-scrolls
             onClick={e => e.stopPropagation()}
             onKeyDown={e => {
               if (e.key === 'Escape') {

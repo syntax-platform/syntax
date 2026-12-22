@@ -50,4 +50,13 @@ describe('the camera', () => {
     expect(cam).toEqual(to)
     expect(frames).toBeLessThan(40)
   })
+
+  it('guards against zero-sized stages, invalid zoom, and non-finite wheel deltas', () => {
+    expect(fitBox({ x: 0, y: 0, width: 600, height: 500 }, { width: 0, height: 0 }, NONE)).toEqual({ x: 0, y: 0, zoom: 1 })
+    expect(zoomAtPoint({ x: 10, y: 20, zoom: 0 }, { x: 50, y: 50 }, 2).zoom).toBe(2)
+    expect(zoomAtPoint({ x: 10, y: 20, zoom: 1 }, { x: 50, y: 50 }, Number.NaN).zoom).toBe(1)
+    const plain = { ctrlKey: false, metaKey: false, shiftKey: false }
+    const turns = addWheel(NO_TURNS, { ...plain, deltaX: Number.NaN, deltaY: Number.POSITIVE_INFINITY }, { x: 0, y: 0 })
+    expect(applyWheel({ x: 0, y: 0, zoom: 1 }, turns)).toEqual({ x: 0, y: 0, zoom: 1 })
+  })
 })

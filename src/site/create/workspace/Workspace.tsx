@@ -94,6 +94,7 @@ function Open({
   const [selected, setSelected] = useState<string | null>(null)
   const [heights, setHeights] = useState<Record<string, number>>({})
   const [outlineOpen, setOutlineOpen] = useState(false)
+  const pendingSelect = useRef<string | null>(null)
   const layout = useMemo(() => layoutOf(doc, heights), [doc, heights])
   const save = useSaving(openedCourse)
 
@@ -103,7 +104,9 @@ function Open({
   const fit = useCallback((box: Box, how: 'glide' | 'jump' = 'glide') => {
     const handle = canvas.current
     if (!handle) return
-    const next = fitBox(box, handle.stage(), insets)
+    const stage = handle.stage()
+    if (stage.width <= 0 || stage.height <= 0) return
+    const next = fitBox(box, stage, insets)
     if (how === 'jump') handle.move(next)
     else handle.glideTo(next)
   }, [insets])
@@ -112,22 +115,47 @@ function Open({
   const opened = useRef(false)
   useEffect(() => {
     if (opened.current) return
+    const handle = canvas.current
+    if (!handle) return
+    const stage = handle.stage()
+    if (stage.width <= 0 || stage.height <= 0) {
+      const raf = requestAnimationFrame(() => {
+        if (opened.current) return
+        const nextStage = canvas.current?.stage()
+        if (!nextStage || nextStage.width <= 0 || nextStage.height <= 0) return
+        opened.current = true
+        const first = phone ? layout.pages[0] : layout.lessons[0]
+        fit(first ?? layout.bounds, 'jump')
+      })
+      return () => cancelAnimationFrame(raf)
+    }
     opened.current = true
     const first = phone ? layout.pages[0] : layout.lessons[0]
     fit(first ?? layout.bounds, 'jump')
   }, [fit, layout, phone])
 
-  const take = (step: Step | null) => {
-    if (!step) return
+  useEffect(() => {
+    const target = pendingSelect.current
+    if (!target) return
+    const box = boxOf(target)
+    if (!box) return
+    pendingSelect.current = null
+    setSelected(target)
+    fit(box)
+  }, [boxOf, fit, layout])
+
+  const take = (step: Step | null): boolean => {
+    if (!step) return false
     if (!step.ok) {
       notify(step.say, { tone: 'error', source: 'workspace' })
-      return
+      return false
     }
     setDoc(step.doc)
     setHistory(step.history)
     save.later(step.doc)
+    return true
   }
-  const edit = (call: OpCall) => take(change(doc, history, call))
+  const edit = (call: OpCall): boolean => take(change(doc, history, call))
 
   const select = useCallback((pageId: string | null, glideThere = false) => {
     setSelected(pageId)
@@ -177,7 +205,8 @@ function Open({
   }, [])
 
   const play = async () => {
-    await save.now()
+    const ok = await save.now()
+    if (!ok) return
     const ready = await ensureCourseOpenable(save.course())
     if (!ready.ok) return notify(ready.say, { tone: 'error', source: 'workspace' })
     onNavigate(`/course/${encodeURIComponent(ready.value)}`)
@@ -192,6 +221,13 @@ function Open({
         setOutlineOpen(false)
       }}
       onChange={edit}
+      onPageAdded={pageId => {
+        pendingSelect.current = pageId
+        setOutlineOpen(false)
+      }}
+      onPageRemoved={pageId => {
+        if (selected === pageId) setSelected(null)
+      }}
     />
   )
 
@@ -253,7 +289,13 @@ function Open({
               </>
             )}
           </Canvas>
-          <FloatingBar zoomLabel={zoomLabel} onZoomOut={() => zoomBy(1 / ZOOM_STEP)} onZoomIn={() => zoomBy(ZOOM_STEP)} onFit={() => fit(layout.bounds)} />
+          <FloatingBar
+            zoomLabel={zoomLabel}
+            onZoomOut={() => zoomBy(1 / ZOOM_STEP)}
+            onZoomIn={() => zoomBy(ZOOM_STEP)}
+            onResetZoom={() => zoomBy(1 / (canvas.current?.camera().zoom ?? 1))}
+            onFit={() => fit(layout.bounds)}
+          />
         </div>
       </div>
       {phone && (
@@ -267,8 +309,14 @@ function Open({
 
 function Head({ onBack, name, onRename, children }: { onBack: () => void; name: string; onRename?: (name: string) => void; children?: ReactNode }) {
   const [draft, setDraft] = useState<string | null>(null)
+  const finishing = useRef(false)
+  useEffect(() => {
+    if (draft === null) finishing.current = false
+  }, [draft])
   const done = (keep: boolean) => {
-    const next = draft?.trim()
+    if (finishing.current || draft === null) return
+    finishing.current = true
+    const next = draft.trim()
     setDraft(null)
     if (keep && next && next !== name) onRename?.(next)
   }
@@ -292,8 +340,14 @@ function Head({ onBack, name, onRename, children }: { onBack: () => void; name: 
           onChange={event => setDraft(event.target.value)}
           onBlur={() => done(true)}
           onKeyDown={event => {
-            if (event.key === 'Enter') done(true)
-            if (event.key === 'Escape') done(false)
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              done(true)
+            }
+            if (event.key === 'Escape') {
+              event.stopPropagation()
+              done(false)
+            }
           }}
         />
       )}
@@ -310,19 +364,19 @@ function useSaving(opened: MadeCourse) {
   const course = useRef(opened)
   const waiting = useRef<CourseDoc | null>(null)
   const timer = useRef(0)
-  const running = useRef<Promise<void> | null>(null)
+  const running = useRef<Promise<boolean> | null>(null)
 
-  const run = useCallback(async (): Promise<void> => {
+  const run = useCallback(async (): Promise<boolean> => {
     window.clearTimeout(timer.current)
     if (running.current) await running.current
     const doc = waiting.current
-    if (!doc) return
+    if (!doc) return true
     waiting.current = null
     running.current = (async () => {
       const saved = await saveCourseWords(course.current, doc)
       if (saved.ok) {
         course.current = { ...saved.value, name: doc.name }
-        return
+        return true
       }
       // Kept for the next try unless a newer change has taken its place.
       waiting.current ??= doc
@@ -333,14 +387,25 @@ function useSaving(opened: MadeCourse) {
         source: 'workspace',
         action: { label: 'Try Again', onPress: () => void run() },
       })
+      return false
     })()
-    await running.current
+    const ok = await running.current
     running.current = null
+    return ok && waiting.current === null
   }, [])
 
-  useEffect(() => () => {
-    // Leaving with a change not yet sent sends it now.
-    if (waiting.current) void run()
+  useEffect(() => {
+    const onUnload = (event: BeforeUnloadEvent) => {
+      if (!waiting.current) return
+      event.preventDefault()
+    }
+    window.addEventListener('beforeunload', onUnload)
+    return () => {
+      window.removeEventListener('beforeunload', onUnload)
+      window.clearTimeout(timer.current)
+      // Leaving with a change not yet sent sends it now.
+      if (waiting.current) void run()
+    }
   }, [run])
 
   return useMemo(() => ({
