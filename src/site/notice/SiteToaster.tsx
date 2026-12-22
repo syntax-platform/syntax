@@ -1,7 +1,7 @@
-import { memo } from 'react'
 import { Toaster } from 'sonner'
 import { useShownTheme } from '../core/theme/colorMode'
 import './notice.css'
+import { memo } from 'react'
 
 /**
  * Notices are Sonner's own toasts (owner, 2026-12-09: "I do like their design"): its card, icons, entry, stacking,
