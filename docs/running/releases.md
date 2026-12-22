@@ -18,7 +18,7 @@ Both websites sign in to `api.syntax1.one`, so a person's account, courses, prog
 
 Numbers started again from 0 on 2026-12-21. The first Stable is `v0.1.0`. After a Stable, the next Betas aim at one patch more (`0.1.1`). To aim higher, raise `version` in `package.json` in a pull request, or type a version when starting Stable. A new look, a new part of Syntax or a new database shape raises the middle number; fixes raise only the last.
 
-Beta and Stable ship the same commit, so a design still being tried is a Lab with `rollout: 'beta'` in `src/site/core/labs.ts`: on by default in Beta and off by default in Stable (learners on either channel can still toggle it in Settings -> Labs).
+Beta and Stable ship the same commit, so a design still being tried is a Lab with `rollout: 'beta'` in `src/site/core/labs.ts`: on by default in Beta and Dev, and off by default in Stable (learners on either channel can still toggle it in Settings -> Labs).
 
 ## Release Stable
 

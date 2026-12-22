@@ -49,16 +49,20 @@ export interface SiteCourseMeta {
   quietLine?: string
 }
 
+/** What older saves put where a course had no description. It says nothing, so it is not shown. */
+const NO_LINE = 'Interactive lessons.'
+
 /** The site's course for one course document. */
 export function siteCourseFromDoc(doc: CourseDoc, meta: SiteCourseMeta = {}): SiteCourse {
   const addedAt = meta.addedAt ?? 0
+  const line = doc.description?.trim() || meta.quietLine || ''
   return {
     id: doc.id,
     name: doc.name,
     subject: doc.subject?.trim() || null,
     author: makerName(meta.maker, doc.author || meta.author),
     maker: meta.maker ?? null,
-    quietLine: doc.description?.trim() || meta.quietLine || 'Interactive lessons.',
+    quietLine: line === NO_LINE ? '' : line,
     cover: coverOfDoc(doc),
     lessons: lessonsOfDoc(doc),
     progress: meta.progress ?? EMPTY_PROGRESS,

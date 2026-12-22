@@ -108,7 +108,52 @@
 }
 
 .sx-community-item-picture{
-  width: 168px;
+  width: calc(168px * var(--sx-scale));
+}
+
+/* A course's head is its cover, as large as its room in the Library. */
+.sx-community-item-head.cp-colour{
+  --floor: 24%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+  min-height: 320px;
+  padding: 32px 36px 34px;
+  border: 0;
+  border-radius: 32px;
+  cursor: default;
+}
+
+.sx-community-item-head.cp-colour .cp-cover-object.sx-pixels{
+  right: 4%;
+  bottom: 15%;
+  height: 74%;
+}
+
+.sx-community-item-head.cp-colour .sx-community-item-words{
+  width: 54%;
+}
+
+.sx-community-item-head.cp-colour h1{
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  letter-spacing: -0.035em;
+  line-height: 1.06;
+}
+
+.sx-community-item-head.cp-colour :is(.sx-community-item-about, .sx-community-item-facts, .sx-community-item-facts a){
+  color: #fff;
+}
+
+.sx-community-item-head.cp-colour .sx-community-item-actions{
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+.sx-community-item-head.cp-colour .sx-icon-btn{
+  border-color: transparent;
+  background: rgb(255 255 255 / 0.18);
+  color: #fff;
 }
 
 .sx-community-item-words{
@@ -135,7 +180,7 @@
   max-width: 62ch;
   margin: 10px 0 0;
   color: var(--sx-ink-muted);
-  font-size: 1rem;
+  font-size: var(--sx-text-item);
   line-height: 1.5;
   text-wrap: pretty;
 }
@@ -173,8 +218,8 @@
 
 .sx-community-item-body{
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 48px;
+  grid-template-columns: minmax(0, 1fr) calc(300px * var(--sx-scale));
+  gap: calc(48px * var(--sx-scale));
   align-items: start;
   padding-top: 28px;
 }
@@ -338,6 +383,32 @@
 
   .sx-community-item-picture{
     width: auto;
+  }
+
+  .sx-community-item-head.cp-colour{
+    gap: 16px;
+    min-height: 300px;
+    padding: 22px 20px 24px;
+    border-radius: 26px;
+  }
+
+  .sx-community-item-head.cp-colour .sx-community-item-words{
+    width: 100%;
+  }
+
+  /* However long the words are, the picture keeps a place of its own under them, beside the keys. */
+  .sx-community-item-head.cp-colour .cp-cover-object.sx-pixels{
+    right: 10px;
+    bottom: 22px;
+    height: 124px;
+  }
+
+  .sx-community-item-head.cp-colour .sx-community-item-actions{
+    margin-top: 72px;
+  }
+
+  .sx-community-item-head.cp-colour .sx-community-item-actions > .sx-key{
+    flex: none;
   }
 
     /* The words spread under the picture: the name beside it, the rest across the screen. */
@@ -653,11 +724,81 @@ html[data-community-bar] {
   border-radius: 50%;
 }
 
-/* A course in a list, in its own colour, its picture flush to the edge. */
+/* A course's own colour: the wall its picture stands before, and white words on the darkened side, the same as in the
+   Library. The card is a key in that colour, so it has a side (ui/key). */
+.cp-colour {
+  --ground: color-mix(in oklab, var(--course-l) 90%, #000);
+  --ground-lit: color-mix(in oklab, var(--course-l) 82%, #fff);
+  --ground-floor: color-mix(in oklab, var(--ground) 80%, #000);
+  --card-side: color-mix(in oklab, var(--course-l) 52%, #000);
+  --floor: 0%;
+  position: relative;
+  isolation: isolate;
+  background: var(--ground);
+  color: #fff;
+  box-shadow: 0 5px 0 var(--card-side);
+  cursor: pointer;
+}
+
+:root[data-theme='dark'] .cp-colour {
+  --ground: color-mix(in oklab, var(--course-l) 60%, #0c0e14);
+  --ground-lit: color-mix(in oklab, var(--course-l) 74%, #0c0e14);
+  --ground-floor: color-mix(in oklab, var(--course-l) 38%, #0a0c11);
+  --card-side: color-mix(in oklab, var(--course-l) 30%, #050608);
+}
+
+.cp-cover {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.cp-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, rgb(0 0 0 / 0.5) 40%, rgb(0 0 0 / 0.22) 60%, rgb(0 0 0 / 0) 78%);
+}
+
+.cp-cover-object.sx-pixels {
+  position: absolute;
+  z-index: 1;
+  right: 10px;
+  bottom: 4%;
+  width: auto;
+  height: 92%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+}
+
+.cp-colour :is(.cp-facts, .cp-by a, .cp-added, .cp-row-name a, h3 a) {
+  color: #fff;
+}
+
+.cp-colour .sx-official-check {
+  color: #fff;
+}
+
+/* Added: the colour leaves it, and it waits at the end. */
+.cp-colour[data-added] :is(.sx-course-ground, .cp-cover-object) {
+  filter: grayscale(0.9);
+}
+
+.cp-colour[data-added] .cp-cover {
+  opacity: 0.62;
+}
+
+.cp-colour[data-added] {
+  --card-side: color-mix(in oklab, var(--sx-ink) 26%, var(--sx-bg));
+  background: #23262d;
+}
+
 .cp-rows {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 17px 14px;
 }
 
 .cp-rows[data-about] {
@@ -665,40 +806,22 @@ html[data-community-bar] {
 }
 
 .cp-row {
-  display: grid;
-  grid-template-columns: 128px minmax(0, 1fr);
+  display: flex;
   align-items: center;
-  gap: 16px;
-  height: 96px;
-  padding-right: 16px;
-  overflow: hidden;
-  border-radius: var(--sx-radius-lg);
-  background: var(--sx-cov-bg);
-  cursor: pointer;
+  height: 112px;
+  padding: 0 0 0 20px;
+  border-radius: 22px;
 }
 
 .cp-row[data-about] {
-  grid-template-columns: 152px minmax(0, 1fr);
-  height: 114px;
-}
-
-.cp-row-pic {
-  display: flex;
-  align-self: stretch;
-  align-items: center;
-  overflow: hidden;
-}
-
-.cp-row-pic .sx-lesson-picture {
-  width: 100%;
-  border-radius: 0;
-  box-shadow: none;
+  height: 128px;
 }
 
 .cp-row-words {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
+  width: 60%;
   min-width: 0;
 }
 
@@ -707,16 +830,19 @@ html[data-community-bar] {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: var(--sx-text-item);
-  font-weight: 650;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .cp-row-name a {
+  display: -webkit-box;
   overflow: hidden;
-  color: var(--sx-ink);
+  padding-bottom: 0.1em;
   text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .cp-row-name .sx-community-featured-mark {
@@ -733,59 +859,63 @@ html[data-community-bar] {
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  color: var(--sx-ink-muted);
   font-size: var(--sx-text-meta);
+  font-weight: 500;
   line-height: 1.45;
 }
 
-/* Added: the colour leaves it, and it waits at the end. */
-[data-added]:is(.cp-row, .cp-feature, .cp-bundle) {
+.cp-bundle[data-added] {
   background: var(--sx-tint-1);
 }
 
-[data-added]:is(.cp-row, .cp-feature, .cp-bundle) .sx-lesson-picture {
+.cp-bundle[data-added] .sx-lesson-picture {
   filter: grayscale(1);
   opacity: 0.45;
 }
 
-[data-added]:is(.cp-row, .cp-feature, .cp-bundle) :is(.cp-row-name a, h3 a, .cp-bundle-name, .cp-by a) {
+.cp-bundle[data-added] :is(.cp-bundle-name, .cp-by a) {
   color: var(--sx-ink-muted);
 }
 
-/* Featured: big, in its own colour, with the key to add it. */
+/* Put forward: the cover at its largest, with a white key on it. */
 .cp-features {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 20px 16px;
 }
 
 .cp-feature {
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  align-items: start;
-  gap: 24px;
-  padding: 20px;
-  border-radius: 28px;
-  background: var(--sx-cov-bg);
-  cursor: pointer;
+  --floor: 26%;
+  display: flex;
+  min-height: 292px;
+  padding: 26px 28px 28px;
+  border-radius: 30px;
+}
+
+.cp-feature .cp-cover-object.sx-pixels {
+  right: 12px;
+  bottom: 16%;
+  height: 66%;
 }
 
 .cp-feature-words {
   display: flex;
   flex-direction: column;
-  align-self: stretch;
   align-items: flex-start;
   gap: 8px;
+  width: 54%;
   min-width: 0;
 }
 
 .cp-feature h3 {
-  font-size: var(--sx-text-title);
-  line-height: var(--sx-leading-tight);
+  font-size: 1.875rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  text-wrap: balance;
 }
 
 .cp-feature h3 a {
-  color: var(--sx-ink);
   text-decoration: none;
 }
 
@@ -794,7 +924,8 @@ html[data-community-bar] {
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-body);
+  font-weight: 500;
   line-height: 1.45;
 }
 
@@ -803,26 +934,35 @@ html[data-community-bar] {
   align-items: center;
   min-height: 44px;
   margin-top: auto;
-  padding-top: 4px;
+  padding-top: 10px;
 }
 
-/* Subjects: a word on its colour, with one thing from it standing there. */
+/* On a course's colour the key is white in both themes, like the one that starts a lesson. */
+.cp-colour .sx-key {
+  --key-face: #fff;
+  --key-hover: #fff;
+  --key-side: #b9bec9;
+  --key-ink: #0b0c10;
+}
+
+.cp-complete {
+  border-radius: 26px;
+  background: var(--sx-tint-1);
+}
+
+/* Subjects: a word on the colour and picture of one course from it. */
 .cp-subjects {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: 12px;
+  gap: 17px 14px;
 }
 
 .cp-subject {
-  position: relative;
   display: flex;
   align-items: center;
-  height: 104px;
-  padding-left: 24px;
-  overflow: hidden;
-  border-radius: var(--sx-radius-lg);
-  background: var(--sx-cov-md);
-  color: var(--sx-ink);
+  height: 112px;
+  padding-left: 22px;
+  border-radius: 22px;
   text-decoration: none;
 }
 
@@ -833,27 +973,15 @@ html[data-community-bar] {
 }
 
 .cp-subject-name {
-  font-size: var(--sx-text-title);
+  font-size: 1.5rem;
   font-weight: 700;
+  letter-spacing: -0.025em;
   line-height: 1.2;
 }
 
 .cp-subject-count {
   font-size: var(--sx-text-meta);
-  opacity: 0.72;
-}
-
-.cp-subject-art {
-  position: absolute;
-  right: 4px;
-  bottom: -10px;
-  width: 160px;
-  height: 120px;
-}
-
-.cp-subject-art canvas {
-  width: 100%;
-  height: 100%;
+  font-weight: 550;
 }
 
 /* Bundles: their first three pictures, each a little over the last. */
@@ -868,8 +996,9 @@ html[data-community-bar] {
   align-items: center;
   gap: 24px;
   padding: 16px 20px 16px 16px;
-  border: 2px solid var(--sx-border);
-  border-radius: var(--sx-radius-lg);
+  border-radius: 22px;
+  background: var(--sx-tile-face);
+  box-shadow: inset 0 0 0 1.5px var(--sx-tile-line), 0 5px 0 var(--sx-tile-side);
   cursor: pointer;
 }
 
@@ -927,9 +1056,10 @@ html[data-community-bar] {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 14px 16px;
-  border: 2px solid var(--sx-border);
-  border-radius: var(--sx-radius-lg);
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: var(--sx-tile-face);
+  box-shadow: inset 0 0 0 1.5px var(--sx-tile-line), 0 5px 0 var(--sx-tile-side);
   color: var(--sx-ink);
   text-decoration: none;
 }
@@ -961,7 +1091,7 @@ html[data-community-bar] {
   white-space: nowrap;
 }
 
-/* Under the pointer a card grows only as far as the gap beside it, and settles back faster than it rose. */
+/* Under the pointer a card lifts a little, and pressed it goes down toward its side. */
 .cp-row,
 .cp-bundle,
 .cp-subject,
@@ -974,8 +1104,8 @@ html[data-community-bar] {
   .cp-bundle:hover,
   .cp-subject:hover,
   .cp-person:hover {
-    transform: scale(1.015);
-    transition-duration: 280ms;
+    transform: translateY(-3px);
+    transition-duration: 220ms;
   }
 }
 
@@ -983,7 +1113,8 @@ html[data-community-bar] {
 .cp-bundle:active,
 .cp-subject:active,
 .cp-person:active {
-  transform: scale(0.985);
+  transform: translateY(3px);
+  transition-duration: 60ms;
 }
 
 /* The Courses tab: subjects and the order on one line, makers under them. */
@@ -1139,16 +1270,6 @@ html[data-community-bar] {
   }
 }
 
-@media (max-width: 1099px) {
-  .cp-feature {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .cp-feature-pic {
-    width: 180px;
-  }
-}
-
 /* A tablet and a phone: the profile's card is a short head over what they made. */
 @media (max-width: 959px) {
   .cp-profile {
@@ -1198,58 +1319,89 @@ html[data-community-bar] {
     gap: 32px;
   }
 
+  /* One under another the first is the one you see, so each can be nearly the screen's width and tall. */
   .cp-features {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    gap: 17px;
   }
 
   .cp-feature {
-    grid-template-columns: 104px minmax(0, 1fr);
-    gap: 4px 16px;
-    padding: 16px;
-    border-radius: 24px;
+    min-height: 250px;
+    padding: 20px 20px 22px;
+    border-radius: 26px;
   }
 
-  .cp-feature-pic {
-    width: auto;
+  .cp-feature-words {
+    width: 62%;
   }
 
-  .cp-feature .sx-lesson-picture {
-    border-radius: 14px;
+  .cp-feature .cp-cover-object.sx-pixels {
+    right: -6px;
+    bottom: 18%;
+    height: 48%;
   }
 
   .cp-feature h3 {
-    font-size: var(--sx-text-item);
+    font-size: 1.625rem;
   }
 
   .cp-feature-about {
-    -webkit-line-clamp: 2;
     font-size: var(--sx-text-meta);
   }
 
+  /* The subjects stay on one line beside the sort. */
+  .cp-chip-more,
+  .cp-filter .sx-community-chip-count {
+    display: none;
+  }
+
+  .cp-filter .sx-community-chip {
+    padding-inline: 12px;
+  }
+
+  .cp-filter .cp-chips {
+    gap: 6px;
+  }
+
+  .cp-subjects,
+  .cp-rows {
+    gap: 15px;
+  }
+
+  /* Two across, the picture in the corner under the word. */
   .cp-subjects {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .cp-subject {
-    height: 76px;
-    padding-left: 20px;
+    align-items: flex-start;
+    height: 124px;
+    padding: 16px 0 0 16px;
   }
 
-  .cp-subject-art {
-    right: 8px;
-    bottom: -8px;
-    width: 116px;
-    height: 87px;
+  .cp-subject .cp-cover-object.sx-pixels {
+    right: 4px;
+    bottom: 2%;
+    height: 50%;
+  }
+
+  .cp-subject-name {
+    font-size: 1.25rem;
+  }
+
+  /* An odd one out takes the whole row. */
+  .cp-subjects > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .cp-row,
   .cp-row[data-about] {
-    grid-template-columns: 116px minmax(0, 1fr);
-    gap: 12px;
-    height: 87px;
-    padding-right: 12px;
+    height: 100px;
+    padding-left: 16px;
+    border-radius: 20px;
+  }
+
+  .cp-row-name {
+    font-size: 1.0625rem;
   }
 
   .cp-row-about {

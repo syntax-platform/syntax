@@ -10,7 +10,7 @@ import { checkLessonUnlocked } from './locks.ts'
 import { log } from './log.ts'
 import { noteAsked, readSession } from './notes.ts'
 import { clearLearnerProgress, readLearnerProgress, syncLearnerProgress } from './progress.ts'
-import { allowPublish, publishAllowed, unpublishCourse } from './releases.ts'
+import { allowPublish, publishAllowed, publishCourse, unpublishCourse } from './releases.ts'
 import { deleteAccount } from './users.ts'
 import { GUIDE_TOPICS } from '@syntax-platform/course/directions'
 
@@ -57,8 +57,8 @@ const WORK: Record<ActionName, Work> = {
   read_lesson: async (db, caller, actor, { courseId, lessonId }, role) => {
     const row = await live(db, courseId)
     if (!row) return removed()
-    // Enforce server-side lesson locks for non-author browser viewers; owners/editors/commenters can inspect freely.
-    if (role === 'viewer' && caller?.via === 'clerk') {
+    // Enforce server-side lesson locks for viewers across browser and connection callers; owners/editors/commenters can inspect freely.
+    if (role === 'viewer') {
       const locked = await checkLessonUnlocked(db, row.id, lessonId, row.document, actor.id, false)
       if (locked) return locked
     }
@@ -135,6 +135,18 @@ const WORK: Record<ActionName, Work> = {
     }
     return answer(await deleteAccount(db, actor.id))
   },
+  publish_course_direct: async (db, _caller, actor, { courseId, note }) => settle(await publishCourse(db, courseId, actor.id, note)),
+  unpublish_course: async (db, _caller, actor, { courseId }) => settle(await unpublishCourse(db, courseId, actor.id)),
+  remove_course: async (db, _caller, actor, { courseId }) => settle(await courses.removeCourse(db, courseId, actor.id)),
+  restore_course: async (db, _caller, actor, { courseId }) => settle(await courses.restoreCourse(db, courseId, actor.id)),
+}
+
+/** What an AI or a connection is told when it tries something only the person may do, so it knows what to ask for. */
+const PERSON_ONLY: Partial<Record<ActionName, string>> = {
+  publish_course_direct: 'Only the person can publish. Ask them to press Publish in Syntax.',
+  unpublish_course: 'Only the person can unpublish. Ask them to do it in Syntax.',
+  remove_course: 'Only the person can remove a course. Ask them to do it in Syntax.',
+  restore_course: 'Ask the owner to put the course back from Removed.',
 }
 
 /**
@@ -153,9 +165,10 @@ export async function runAction(db: Db, caller: Caller | null, actor: Actor | nu
   }
   const fields = parsed.data as Record<string, unknown>
   if (action.gate !== 'anyone' && (!caller || !actor)) return { ok: false, status: 401, error: 'Sign in to do this.' }
-  if ('httpOnly' in action && caller?.via !== 'clerk') {
-    log('warn', 'door.http_only_refused', { action: name, via: caller?.via ?? 'none' })
-    return { ok: false, status: 403, error: 'Only the person signed in on Syntax can do this.' }
+  const personOnly = PERSON_ONLY[name]
+  if ('httpOnly' in action && (caller?.via !== 'clerk' || (personOnly && actor?.kind !== 'person'))) {
+    log('warn', 'door.http_only_refused', { action: name, via: caller?.via ?? 'none', kind: actor?.kind ?? 'none' })
+    return { ok: false, status: 403, error: personOnly ?? 'Only the person signed in on Syntax can do this.' }
   }
   let role: Role | null = null
   if ((ROLES as readonly string[]).includes(action.gate)) {

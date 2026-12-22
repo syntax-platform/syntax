@@ -1,0 +1,204 @@
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import { checkCourse } from '../src/check.js'
+import { LessonEngine } from '../src/lesson.js'
+import { courseKinds, placeNotes, startingCode, type WriteCodeAnswer, type WriteCodeInput } from '../src/parts/index.js'
+import { wholeCode, type CodeTask } from '../src/parts/code/run.js'
+import { runCode, workCourse, workPage } from '../src/work/index.js'
+
+const kinds = courseKinds()
+const example = kinds.get('write-code')!.example as WriteCodeInput
+const written = () => { const { worked, ...rest } = structuredClone(example); return rest }
+
+describe('notes inside code', () => {
+  const code = 'let total = 0\nfor (const n of list) {\n  total += n\n}\nreturn total'
+
+  it('finds quoted code, a repeated quote by number, and lines', () => {
+    const places = placeNotes(code, [
+      { on: 'total += n', say: 'a' },
+      { on: 'total', nth: 3, say: 'b' },
+      { on: 2, through: 4, say: 'c' },
+    ])
+    expect(places.map(p => [code.slice(p.from, p.to), p.firstLine, p.lastLine])).toEqual([
+      ['total += n', 3, 3], ['total', 5, 5], ['for (const n of list) {\n  total += n\n}', 2, 4],
+    ])
+  })
+
+  it('finds a whole word before the same letters inside another', () => {
+    const line = '// Write one line here\nreturn n'
+    const [place] = placeNotes(line, [{ on: 'n', say: 'a' }])
+    expect([place!.from, place!.firstLine]).toEqual([line.length - 1, 2])
+  })
+
+  it('forgives different spaces and line breaks in a quote', () => {
+    const [place] = placeNotes(code, [{ on: 'for (const n of list) { total += n', say: 'a' }])
+    expect([place!.firstLine, place!.lastLine]).toEqual([2, 3])
+  })
+
+  it('leaves out a note whose code the learner took away, and keeps the numbers of the others', () => {
+    expect(placeNotes('return total', [{ on: 'let total', say: 'a' }, { on: 'return total', say: 'b' }]).map(p => p.index)).toEqual([1])
+  })
+
+  it('points at line 1 for an empty first line and never outside the code', () => {
+    for (const on of [1, 2, 3]) {
+      const [place] = placeNotes('\n  \nx', [{ on, say: 'a' }])
+      expect(place!.from).toBeLessThanOrEqual(place!.to)
+      expect(place!.firstLine).toBe(on)
+    }
+  })
+
+  it('says how often a quote appears', () => {
+    const course = { schemaVersion: 1, kind: 'course', id: 'c', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [
+      { id: 'p', kind: 'text', before: [{ figure: { type: 'code', code, notes: [{ on: 'total', say: 'x' }] } }], input: { body: 'Read.' } },
+    ] }] }
+    expect(checkCourse(course, kinds).problems).toHaveLength(1)
+    const page = (on: string, nth?: number) => kinds.get('read-code')!.input.safeParse({ language: 'python', code, notes: [{ on, nth, say: 'x' }] })
+    expect(page('total').error!.issues[0]!.message).toContain('3 times')
+    expect(page('total', 2).success).toBe(true)
+    expect(page('total', 9).success).toBe(false)
+  })
+})
+
+describe('running code', () => {
+  const task: CodeTask = { language: 'javascript', tests: [{ run: 'f(2)', gives: 4 }] }
+  const note = (code: string, patch: Partial<CodeTask> = {}) => runCode({ ...task, ...patch }, code).note
+
+  it('passes right code however it is written', () => {
+    for (const code of ['function f(n) { return n * 2 }', 'const f = n => n + n', 'const f = async n => n * 2']) expect(runCode(task, code).right).toBe(true)
+    expect(runCode({ language: 'typescript', tests: task.tests }, 'type N = number\nfunction f(n: N): N {\n  return n * 2\n}').right).toBe(true)
+  })
+
+  it('compares values, not how they are held, and forgives the last digits of a decimal', () => {
+    const gives = (run: string, value: unknown) => runCode({ language: 'javascript', tests: [{ run, gives: value }] }, '').right
+    expect(gives('0.1 + 0.2', 0.3)).toBe(true)
+    expect(gives('({ b: [1, 2], a: null })', { a: null, b: [1, 2] })).toBe(true)
+    expect(gives('[1, 2]', { 0: 1, 1: 2 })).toBe(false)
+    expect(gives('"4"', 4)).toBe(false)
+    expect(gives('[1, 2, 3]', [1, 2])).toBe(false)
+  })
+
+  it('compares what is printed, without the spaces at the end of a line', () => {
+    const prints = (code: string, text: string) => runCode({ language: 'javascript', tests: [{ prints: text }] }, code)
+    expect(prints('console.log("a ")\nconsole.log(1, [2])', 'a\n1 [2]').right).toBe(true)
+    expect(prints('console.log("A")', 'a').note).toContain('capital letters')
+    expect(prints('', 'a').note).toContain('prints nothing yet')
+  })
+
+  it('gives each test the program fresh, and hears only what its own call prints', () => {
+    const run = runCode({ language: 'javascript', tests: [{ run: 'add()', gives: 1 }, { run: 'add()', gives: 1, prints: 'now 1' }] },
+      'let n = 0\nconsole.log("start")\nfunction add() { n += 1; console.log("now " + n); return n }')
+    expect(run.right).toBe(true)
+    expect(run.printed).toEqual(['start'])
+  })
+
+  it('names the line and says what to do in plain words', () => {
+    expect(note('const f = n => {\n  return n * m\n}')).toMatch(/There is no `m` on line 2\./)
+    expect(note('function f(n) {\n  return n * * 2\n}')).toMatch(/stops making sense on line 2/)
+    expect(note('function f(n) {\n  return n * 2')).toMatch(/opened and never closed/)
+    expect(note('function f(n) {\n  n * 2\n}')).toMatch(/gives nothing back\. A function answers with `return`/)
+    expect(note('const f = n => String(n * 2)')).toMatch(/is text\. It should be a number/)
+    expect(note('function f(n) {\n  return f(n)\n}')).toMatch(/keeps calling itself/)
+  })
+
+  it('stops a loop that never ends, and still runs the next program', () => {
+    expect(note('function f(n) {\n  while (true) {}\n}')).toMatch(/Does the loop on line 2 ever end/)
+    expect(runCode(task, 'const f = n => n * 2').right).toBe(true)
+  })
+
+  it('counts lines over the whole program when some of it is fixed', () => {
+    const fixed = { above: 'const RATE = 2\n', below: 'console.log(f(1))' }
+    expect(wholeCode(fixed, 'X')).toBe('const RATE = 2\n\nX\nconsole.log(f(1))')
+    expect(note('const f = n => n * rate', fixed)).toMatch(/line 3/)
+  })
+
+  it('has no way out: no files, no network, no timers', () => {
+    const names = ['process', 'require', 'fetch', 'setTimeout', 'XMLHttpRequest', 'document', 'self']
+    expect(runCode({ language: 'javascript', tests: [{ run: `[${names.map(name => `typeof ${name}`).join(', ')}]`, gives: names.map(() => 'undefined') }] }, '').right).toBe(true)
+  })
+})
+
+describe('the write-code page', () => {
+  it('refuses a solution that fails its own tests, with the test and the value', () => {
+    const result = workPage('write-code', { ...written(), solution: 'function double(n) {\n  return n + 2\n}' })
+    expect(result.ok ? '' : result.fixes[0]).toContain('tests[0]. `double(4)` gives `6`, and it should give `8`.')
+  })
+
+  it('refuses a page whose tests changed after the solution was run', () => {
+    const input = kinds.get('write-code')!.input
+    expect(input.safeParse(example).success).toBe(true)
+    expect(input.safeParse({ ...example, prompt: 'Other words.' }).success).toBe(true)
+    expect(input.safeParse({ ...example, tests: [{ run: 'double(1)', gives: 3 }] }).error!.issues[0]!.message).toMatch(/has not been run/)
+  })
+
+  it('points another language at read-code', () => {
+    const result = workPage('write-code', { ...written(), language: 'python' })
+    expect(result.ok ? '' : result.fixes[0]).toContain('read-code')
+  })
+
+  it('is worked out with the rest of a course', () => {
+    const course = { schemaVersion: 1, kind: 'course', id: 'c', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind: 'write-code', input: written() }] }] }
+    const worked = workCourse(course)
+    expect(worked.problems).toEqual([])
+    expect(checkCourse(worked.course, kinds).ok).toBe(true)
+  })
+
+  const engine = () => new LessonEngine([{ id: 'p', kind: 'write-code', input: example }], kinds)
+  const answered = (code: string): WriteCodeAnswer => {
+    const run = runCode(example, code)
+    return { code, ran: { code, right: run.right, note: run.note } }
+  }
+
+  it('is judged only by a run of the code as it stands', () => {
+    const player = engine()
+    expect(player.read().canCheck).toBe(false)
+    player.send({ type: 'answer', value: { code: example.solution } })
+    expect(player.read().canCheck).toBe(true)
+    expect(player.send({ type: 'check' }).phase).toBe('ask')
+    player.send({ type: 'answer', value: { ...answered(example.solution), code: 'something else' } })
+    expect(player.send({ type: 'check' }).phase).toBe('ask')
+    player.send({ type: 'answer', value: answered(example.solution) })
+    expect(player.send({ type: 'check' }).phase).toBe('right')
+    const again = new LessonEngine([{ id: 'p', kind: 'write-code', input: example }], kinds, { saved: player.save() })
+    expect(again.read().phase).toBe('right')
+  })
+
+  it('never takes the work away: the answer is offered after two misses and shown only when asked', () => {
+    const player = engine()
+    const wrong = answered('function double(n) { return n }')
+    for (let i = 0; i < 6; i++) {
+      player.send({ type: 'answer', value: wrong })
+      expect(player.send({ type: 'check' }).phase).toBe('hint')
+    }
+    expect(player.read()).toMatchObject({ misses: 2, canShowAnswer: true, answer: wrong })
+    expect(player.read().tried).toHaveLength(1)
+    expect(new LessonEngine([{ id: 'p', kind: 'write-code', input: example }], kinds, { saved: player.save() }).read().phase).toBe('hint')
+    const shown = player.send({ type: 'show-answer' })
+    expect(shown.phase).toBe('reveal')
+    expect((shown.answer as WriteCodeAnswer).code).toBe(example.solution)
+  })
+
+  it('gives its hints in order', () => {
+    expect(engine().read().hints).toEqual(example.hints)
+    expect(engine().read().hint).toBe(example.hints![0])
+    expect(startingCode(example)).toContain('console.log(double(4))')
+  })
+
+  it('is played from the command line, which runs the code before it checks', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'syntax-code-'))
+    const file = join(dir, 'c.syntax')
+    const cli = (args: string[], input = '') => spawnSync(process.execPath, [fileURLToPath(new URL('../dist/cli.js', import.meta.url)), ...args], { input, encoding: 'utf8' })
+    writeFileSync(file, JSON.stringify({ schemaVersion: 1, kind: 'course', id: 'c', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind: 'write-code', input: written() }] }] }))
+    expect(cli(['check', file]).stdout).toContain('syntax-course work')
+    expect(cli(['work', file]).stdout).toContain('Worked out 1 question')
+    const lines = [{ action: 'write', code: 'function double(n) {\n  return n + 2\n}' }].map(line => JSON.stringify(line))
+    const wrong = cli(['play', file], `${lines[0]}\ncheck\n`).stdout
+    expect(wrong).toContain('Not yet.')
+    expect(wrong).toContain('gives `6`')
+    expect(wrong).not.toContain('n * 2')
+    expect(cli(['play', file], `${JSON.stringify({ code: example.solution })}\ncheck\n`).stdout).toContain('> 8')
+  })
+})

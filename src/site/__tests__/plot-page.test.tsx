@@ -38,7 +38,7 @@ describe('the plot page', () => {
     const named = { ...line, x: { min: -5, max: 5, label: 'Time in seconds' }, y: { min: -5, max: 5, label: 'Height in metres' } }
     const course = lesson([{ id: 'p', kind: 'plot', input: named }])
     render(<CourseRemakePage courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
-    expect([...document.querySelectorAll('.sx-plot-axis')].map(el => el.textContent)).toEqual(['↑ Height in metres', 'Time in seconds →'])
+    expect([...document.querySelectorAll('.sx-plot-axis')].map(el => el.textContent)).toEqual(['Height in metres', 'Time in seconds'])
     expect(document.querySelector('.sx-plot-canvas')!.getAttribute('aria-label')).toContain('Across: Time in seconds. Up: Height in metres.')
   })
 

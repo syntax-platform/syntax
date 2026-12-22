@@ -1,16 +1,15 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { usePageVisible } from '../frame/pageVisibility'
 import { Sema, type SemaLookPoint } from '../semaSwitch'
+import { useInView } from '../ui/useInView'
+
+export { useInView }
 
 export interface HomeSemaProps {
   /** Home shows a choice or a message in the middle of the page instead of the lead. */
   lookingAtStateButton?: boolean
   size?: number
-}
-
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 function useReducedMotion(): boolean {
@@ -23,24 +22,6 @@ function useReducedMotion(): boolean {
     return () => mq.removeEventListener('change', onChange)
   }, [])
   return reducedMotion
-}
-
-export function useInView(ref: RefObject<HTMLElement | null>): boolean {
-  const [inView, setInView] = useState(true)
-  useEffect(() => {
-    const el = ref.current
-    if (!el || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver(
-      entries => {
-        const entry = entries[0]
-        if (entry) setInView(entry.isIntersecting)
-      },
-      { rootMargin: '64px' },
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [ref])
-  return inView
 }
 
 /** How long the pointer rests on Sema before Sema turns curious and follows it, and how long after it leaves Sema lets go. */

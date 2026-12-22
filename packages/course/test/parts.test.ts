@@ -20,7 +20,9 @@ describe('question parts as page kinds', () => {
       'match-pairs',
       'plot',
       'put-in-order',
+      'read-code',
       'text',
+      'write-code',
     ])
   })
 

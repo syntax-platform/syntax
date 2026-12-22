@@ -10,7 +10,7 @@
 
 .sx-shell-home[data-state='closed'] {
   pointer-events: none;
-  animation: sx-shell-home-out 380ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: sx-shell-home-out 340ms var(--sx-ease-exit) both;
 }
 
 @keyframes sx-shell-home-in {
@@ -22,8 +22,8 @@
 }
 
 .sx-home-stage {
-  --spring: cubic-bezier(0.22, 1.12, 0.36, 1);
-  --glide: cubic-bezier(0.32, 0.72, 0, 1);
+  --spring: var(--sx-ease-spring);
+  --glide: var(--sx-ease-sheet);
 }
 
 .sx-home-stage,
@@ -292,7 +292,7 @@
 }
 
 .sx-hk-label {
-  font-size: clamp(1.0625rem, 1.5vw, 1.625rem);
+  font-size: clamp(1.0625rem, calc(1.5vw / var(--fit, 1)), 1.625rem);
   font-weight: 650;
   letter-spacing: -0.015em;
   line-height: 1.2;
@@ -335,7 +335,7 @@
 }
 
 .sx-hk-library-words .sx-hk-label {
-  font-size: clamp(1.375rem, 2.6vw, 2.75rem);
+  font-size: clamp(1.375rem, calc(2.6vw / var(--fit, 1)), 2.75rem);
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.1;
@@ -343,7 +343,7 @@
 
 .sx-hk-library-words .sx-hk-line {
   margin-top: 4px;
-  font-size: clamp(0.875rem, 1.1vw, 1.125rem);
+  font-size: clamp(0.875rem, calc(1.1vw / var(--fit, 1)), 1.125rem);
 }
 
 .sx-hk-shelf {
@@ -441,8 +441,9 @@
 .sx-hk-title {
   display: -webkit-box;
   overflow: hidden;
-  margin: 4px 0 4px;
-  font-size: clamp(1.25rem, 1.9vw, 2rem);
+  margin: 4px 0 0;
+  padding-bottom: 4px;
+  font-size: clamp(1.25rem, calc(1.9vw / var(--fit, 1)), 2rem);
   font-weight: 650;
   letter-spacing: -0.025em;
   line-height: 1.14;
@@ -567,7 +568,6 @@
     animation: none;
   }
 
-  .sx-home-logo-pop,
   .sx-home-logo,
   .sx-hk,
   .sx-home-stage[data-dealt] .sx-hk,

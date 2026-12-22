@@ -68,28 +68,11 @@ Nothing else was taken: none of Doop's server, database, design tools, names, pi
 
 ## osu! and osu!framework
 
-Sources: https://github.com/ppy/osu, commit `ffe52fc875102cbc92e6780de9e6081c26d204bc`, and https://github.com/ppy/osu-framework, commit `25ba9ae63adbaeca622dcb18f002337e08b088d8`. Licensed under the MIT Licence. osu!: Copyright (c) 2025 ppy Pty Ltd. osu!framework: Copyright (c) 2024 ppy Pty Ltd. The notices are in `vendor/osu/osu/LICENCE`, `vendor/osu/osu-framework/LICENCE` and `src/site/library/carousel/LICENCE`.
+Sources: https://github.com/ppy/osu, commit `ffe52fc875102cbc92e6780de9e6081c26d204bc`, and https://github.com/ppy/osu-framework, commit `25ba9ae63adbaeca622dcb18f002337e08b088d8`. Licensed under the MIT Licence. osu!: Copyright (c) 2025 ppy Pty Ltd. osu!framework: Copyright (c) 2024 ppy Pty Ltd. The notices are in `vendor/osu/osu/LICENCE`, `vendor/osu/osu-framework/LICENCE` and `src/site/library/player/LICENCE`.
 
 `vendor/osu/` holds byte-for-byte copies of the song select source files, keeping their paths, so Syntax's version can be compared with the original line by line (`vendor/osu/SONG-SELECT.md`). They are never built, tested, type-checked or linted: the app's `tsconfig` and the test runner only read `src/`, and nothing imports from `vendor/`.
 
-The Labs view "New Library" (DECISIONS N174, N175) is converted from those files into TypeScript, React and CSS in `src/site/library/carousel/`, keeping their names, constants and order. Each file names the vendored files it came from in its first lines. What changed: courses, lessons and Library sections stand in for beatmap sets, beatmaps and groups; browser elements stand in for osu!framework drawables; the list sits on the left and the details on the right (N175); type is Plus Jakarta Sans.
-
-| Vendored file | Syntax file |
-|---|---|
-| `osu-framework/.../Utils/Interpolation.cs`, `.../Graphics/Containers/ScrollContainer.cs` | `physics.ts` |
-| `osu-framework/.../Graphics/Transforms/DefaultEasingFunction.cs` | `Easing.ts` |
-| `osu/.../Screens/Play/PlayerLoader.cs`, `BeatmapMetadataDisplay.cs`, `PlayerLoaderDisclaimer.cs`, `PlayerSettings/VisualSettings.cs`, `Graphics/UserInterface/LoadingSpinner.cs` | `PlayerLoader.tsx` |
-| `osu/.../Overlays/MedalOverlay.cs`, `.../Overlays/MedalAnimation.cs`, `.../Overlays/MedalSplash/DrawableMedal.cs` | `MedalOverlay.tsx` |
-| `osu/osu.Game/Graphics/OsuColour.cs`, `osu.Game/Overlays/OverlayColourProvider.cs` | `OsuColour.ts` |
-| `osu.Game/Graphics/Carousel/Carousel.cs`, `Carousel.ScrollContainer.cs`, `CarouselItem.cs` | `Carousel.tsx`, `BeatmapCarousel.ts` |
-| `osu.Game/Screens/Select/BeatmapCarousel.cs`, `BeatmapCarouselFilterGrouping.cs` | `BeatmapCarousel.ts` |
-| `osu.Game/Screens/Select/Panel.cs`, `PanelBeatmapSet.cs`, `PanelBeatmapSet.SpreadDisplay.cs`, `PanelSetBackground.cs`, `PanelBeatmap.cs`, `PanelGroup.cs` | `Panel.tsx`, `PanelBeatmapSet.tsx`, `PanelSetBackground.tsx`, `PanelBeatmap.tsx`, `PanelGroup.tsx` |
-| `osu.Game/Beatmaps/Drawables/BeatmapSetOnlineStatusPill.cs`, `StarRatingDisplay.cs` | `BeatmapSetOnlineStatusPill.tsx`, `StarRatingDisplay.tsx` |
-| `osu.Game/Screens/Select/BeatmapTitleWedge*.cs`, `WedgeBackground.cs` | `BeatmapTitleWedge.tsx`, `WedgeBackground.tsx` |
-| `osu.Game/Screens/Select/BeatmapDetailsArea*.cs`, `BeatmapMetadataWedge*.cs` | `BeatmapDetailsArea.tsx`, `BeatmapMetadataWedge.tsx` |
-| `osu.Game/Screens/Backgrounds/BackgroundScreenBeatmap.cs`, `osu.Game/Graphics/Containers/UserDimContainer.cs` | `BackgroundScreenBeatmap.tsx` |
-| `osu.Game/Screens/Select/SongSelect.cs`, `FilterControl.cs`, `SongSelectTouchInputDetector.cs`, `Screens/Footer/ScreenFooter.cs`, `osu.Game/OsuGame.cs` | `SongSelect.tsx`, `song-select.css` |
-| `osu.Game/Screens/Menu/MainMenu.cs`, `ButtonSystem.cs`, `ButtonArea.cs`, `FlowContainerWithOrigin.cs`, `MainMenuButton.cs`, `OsuLogo.cs`, `LogoVisualisation.cs`, `Graphics/Containers/ParallaxContainer.cs`, `Screens/OsuScreenStack.cs`, `Overlays/Toolbar/Toolbar*.cs`, `Overlays/SettingsPanel.cs`, `Overlays/SettingsOverlay.cs`, `Overlays/Settings/SettingsSidebar.cs` | `src/site/osuShell/` |
+Two files in Syntax are still converted from them, both in `src/site/library/player/`, rewritten in TypeScript and CSS and naming their sources in their first lines. `physics.ts` is the easing that settles a movement the same way at any frame rate, from `osu.Framework/Utils/Interpolation.cs`. `MedalOverlay.tsx` (with `medalOverlay.css`) is the finished-course celebration, from `osu.Game/Overlays/MedalOverlay.cs`, `MedalAnimation.cs` and `MedalSplash/DrawableMedal.cs`; it shows Syntax's own card instead of a medal. Earlier versions of the Labs view "New Library" converted much more of song select; that code is gone (DECISIONS N178, N181).
 
 Nothing else was taken: no osu! textures, sounds, fonts, words, names or logos. osu-resources (CC BY-NC 4.0) is not used, and its Torus and Venera fonts need a commercial licence, so they are not used either; if any osu-resources file ever is, it is listed in its own section here as non-commercial, with attribution and a note of what was changed.
 
@@ -211,6 +194,15 @@ Installed as published in `.claude/skills/` (mirrored at `.agents/skills/`), nex
 - **Clerk** (`clerk-cli`, `clerk-react-patterns`, `clerk-custom-ui`, `clerk-mcp-server`, `clerk-testing`): https://github.com/clerk/skills, commit `2daa3320d35ce7093159b0abbd7bef37fd2da871`, MIT License.
 - **Railway** (`use-railway`): https://github.com/railwayapp/railway-skills, commit `a4064f24f16d856f74d4183abacb876533776c82`, MIT License.
 - **Cloudflare** (`wrangler`, `frameworks-on-cloudflare`): https://github.com/cloudflare/skills, commit `632f781b4a1f889050af7dbf70e83375135ba1ad`, Apache License 2.0.
+
+## Code pages
+
+Writing, colouring and running code in a lesson uses these installed packages, unchanged. All are under the MIT License, and nothing of theirs is copied into this repository.
+
+- **CodeMirror 6** (`@codemirror/autocomplete`, `commands`, `lang-javascript`, `language`, `state`, `view`): https://github.com/codemirror. Copyright (C) 2018 by Marijn Haverbeke and others.
+- **Lezer** (`@lezer/common`, `css`, `highlight`, `html`, `java`, `javascript`, `json`, `python`): https://github.com/lezer-parser. Copyright (C) 2018 by Marijn Haverbeke and others.
+- **Sucrase**: https://github.com/alangpierce/sucrase. Copyright (c) 2012-2018 various contributors.
+- **quickjs-emscripten** (`quickjs-emscripten-core`, `@jitl/quickjs-wasmfile-release-sync`), which runs an author's solution when a course is made: https://github.com/justjake/quickjs-emscripten. Copyright (c) 2019-2024 Jake Teton-Landis. It holds QuickJS, Copyright (c) 2017-2021 Fabrice Bellard and Charlie Gordon.
 
 ## Tools the website is built with
 

@@ -23,6 +23,7 @@
 .sx-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 .sx-code { font-family: var(--mono); font-size: .92em; padding: 1px 5px; border-radius: 6px; background: var(--step-2); }
+.sx-code[data-short] { white-space: nowrap; }
 .sx-maths .katex { font-size: 1.2em; }
 
 /* Figures: the one coloured thing on a page at rest. */
@@ -36,8 +37,7 @@
 .sx-figure-names { margin-top: 6px; }
 .sx-figure-label { padding: 0 2px; text-align: center; font-size: 12px; line-height: 16px; color: var(--ink-2); overflow-wrap: anywhere; }
 .sx-figure-bars figcaption { margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--ink-2); }
-.sx-figure-code { padding: 14px 16px; overflow-x: auto; font: 14px/22px var(--mono); color: var(--ink); tab-size: 4; }
-.sx-figure-code code { font: inherit; }
+.sx-figure-code { background: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .sx *, .sx *::before, .sx *::after { animation: none !important; transition: none !important; }

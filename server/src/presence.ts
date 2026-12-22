@@ -48,10 +48,23 @@ export function lastCallAt(connectionId: string, stored: number | null = null): 
   return seen !== null && (stored === null || seen > stored) ? seen : stored
 }
 
+const MAX_LAST_CALLS = 500
+
+/** Drops idle, already-persisted entries so presence memory stays bounded. */
+export function pruneLastCalls(now = Date.now()): void {
+  const cutoff = now - IDLE_AFTER_MS * 2
+  for (const [connectionId, entry] of lastCalls) {
+    if (!open.has(connectionId) && entry.at < cutoff && entry.written === entry.at) {
+      lastCalls.delete(connectionId)
+    }
+  }
+}
+
 /** A tool call. Persists last_ai_call_at (throttled) and pushes on wake from Idle. */
 export function toolCalled(connectionId: string, userId: string, db?: Db) {
   const before = lastCalls.get(connectionId)
   const now = Date.now()
+  if (lastCalls.size > MAX_LAST_CALLS) pruneLastCalls(now)
   const written = !before || now - before.written >= WRITE_EVERY_MS ? now : before.written
   lastCalls.set(connectionId, { at: now, written })
   if (db && written === now) {

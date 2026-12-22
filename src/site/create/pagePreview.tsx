@@ -2,6 +2,8 @@
 
 export const KIND_NAMES: Record<string, string> = {
   text: 'Read',
+  'read-code': 'Read Code',
+  'write-code': 'Write Code',
   'choose-one': 'Choose One',
   'choose-many': 'Choose Many',
   keypad: 'Keypad',
@@ -12,7 +14,7 @@ export const KIND_NAMES: Record<string, string> = {
 }
 
 export function kindName(kind: string): string {
-  return KIND_NAMES[kind] ?? kind
+  return KIND_NAMES[kind] ?? kind.replace(/(^|-)(\w)/g, (_, gap: string, letter: string) => (gap ? ' ' : '') + letter.toUpperCase())
 }
 
 export function previewLine(input: Record<string, unknown>, fallback = ''): string {

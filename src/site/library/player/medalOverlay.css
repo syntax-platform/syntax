@@ -15,7 +15,7 @@
   position: fixed;
   inset: 0;
   background: rgb(11 13 19 / 0.72);
-  animation: sx-medal-fade-in 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: sx-medal-fade-in 260ms var(--sx-ease-out-quint) forwards;
 }
 
 .sx-medal-flash {
@@ -23,7 +23,7 @@
   inset: 0;
   background: rgb(255 255 255 / 0.18);
   pointer-events: none;
-  animation: sx-medal-flash 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: sx-medal-flash 420ms var(--sx-ease-out-quint) forwards;
 }
 
 @keyframes sx-medal-fade-in {
@@ -72,7 +72,7 @@
   gap: 4px;
   text-align: center;
   color: #fff;
-  animation: sx-medal-header-in 480ms cubic-bezier(0.22, 1, 0.36, 1) 140ms backwards;
+  animation: sx-medal-header-in 420ms var(--sx-ease-out-quint) 120ms backwards;
 }
 
 .sx-medal-kicker {
@@ -108,7 +108,7 @@
   aspect-ratio: 5 / 7;
   padding: 6px;
   overflow: visible;
-  animation: sx-medal-card-in 680ms cubic-bezier(0.22, 1, 0.36, 1) 100ms backwards;
+  animation: sx-medal-card-in 560ms var(--sx-ease-out-quint) 80ms backwards;
 }
 
 @keyframes sx-medal-card-in {
@@ -137,7 +137,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  animation: sx-medal-header-in 480ms cubic-bezier(0.22, 1, 0.36, 1) 260ms backwards;
+  animation: sx-medal-header-in 420ms var(--sx-ease-out-quint) 220ms backwards;
 }
 
 .sx-medal-flip {

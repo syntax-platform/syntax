@@ -28,7 +28,7 @@
 /* The scene's --sx-bg is the banner's own colour, so a planet far away fades into it. */
 .sx-profile-banner {
   position: relative;
-  height: 232px;
+  height: calc(232px * var(--sx-scale));
   overflow: hidden;
   border-radius: var(--sx-radius-lg);
   background-color: var(--sx-cov-bg);
@@ -139,7 +139,7 @@ button.sx-profile-badge:focus-visible {
   grid-column: 1 / -1;
   max-width: 64ch;
   margin: 18px 0 0;
-  font-size: 1rem;
+  font-size: var(--sx-text-item);
   line-height: 1.5;
   overflow-wrap: anywhere;
   text-wrap: pretty;

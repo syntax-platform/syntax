@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { usePrefersReducedMotion } from '../ui/useMedia'
 import { PageVisibilityProvider } from './pageVisibility'
 import type { PhoneTab } from './routeState'
 
@@ -42,12 +43,13 @@ export function KeepAlivePane({
   children,
 }: KeepAlivePaneProps) {
   const paneRef = useRef<HTMLDivElement>(null)
-  const [phase, setPhase] = useState<EnterPhase>(() => (active ? 'entering' : 'idle'))
+  const reducedMotion = usePrefersReducedMotion()
+  const [phase, setPhase] = useState<EnterPhase>(() => (active ? (reducedMotion ? 'shown' : 'entering') : 'idle'))
   const [enterDx, setEnterDx] = useState(() => (active ? enterSide(tab) : 0))
 
   if (active && phase === 'idle') {
     setEnterDx(enterSide(tab))
-    setPhase('entering')
+    setPhase(reducedMotion ? 'shown' : 'entering')
   } else if (!active && phase !== 'idle') {
     setPhase('idle')
   }
@@ -72,7 +74,7 @@ export function KeepAlivePane({
     }
   }, [active])
 
-  const animateNow = active && shouldAnimate && phase === 'entering'
+  const animateNow = active && shouldAnimate && !reducedMotion && phase === 'entering'
   const style = animateNow && enterDx !== 0
     ? ({ '--sx-page-dx': `${enterDx * 28}px`, '--sx-page-dy': '0px', '--sx-page-from': 0.5 } as CSSProperties)
     : undefined

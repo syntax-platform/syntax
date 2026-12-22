@@ -84,7 +84,7 @@ export function AddImportPanel({
 
     setChecking(true)
     try {
-      const response = await fetch(trimmed, { cache: 'no-cache' })
+      const response = await fetch(trimmed, { cache: 'no-cache', signal: AbortSignal.timeout(10_000) })
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`)
       }

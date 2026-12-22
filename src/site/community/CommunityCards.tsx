@@ -3,7 +3,8 @@ import { shelfOf } from '@syntax-platform/course'
 import { Check, Star } from 'lucide-react'
 import { isOfficial } from '../courses'
 import { OfficialMark } from '../components/OfficialMark'
-import { LessonPicture } from '../pixelCards/LessonTile'
+import { CourseGround, courseColorVars } from '../home/HomeDecor'
+import { LessonObject, LessonPicture } from '../pixelCards/LessonTile'
 import { InitialPicture } from '../profile/InitialPicture'
 import { Key } from '../ui/key'
 import { pressLink } from '../ui/page'
@@ -84,7 +85,17 @@ export function Added() {
   )
 }
 
-/** A course in a list, in its own colour: its picture to the edge, its name, who made it, its subject and size. */
+/** A course's colour, pattern and picture, filling the card it is on, the same as its row in the Library. */
+export function Cover({ course }: { course: CommunityCourse['course'] }) {
+  return (
+    <span className="cp-cover" aria-hidden="true">
+      <CourseGround courseId={course.id} />
+      <LessonObject lesson={course} className="cp-cover-object" />
+    </span>
+  )
+}
+
+/** A course in a list: its cover, and on its darker side the name, who made it, its subject and size. */
 function CourseRow({ item, about, byline }: { item: CommunityCourse; about: boolean; byline: boolean }) {
   const { paths, inLibrary } = useCommunity()
   const { course, site } = item
@@ -92,14 +103,14 @@ function CourseRow({ item, about, byline }: { item: CommunityCourse; about: bool
   const link = useLink()
   const added = inLibrary.has(course.id)
   return (
-    <li className={`cp-row sx-lib-hue-${course.hue}`} data-added={added || undefined} data-about={about || undefined} data-testid={`community-course-${course.id}`} onClick={useCard(path)}>
-      <span className="cp-row-pic"><LessonPicture lesson={course} /></span>
+    <li className="cp-row cp-colour" style={courseColorVars(course.hue)} data-added={added || undefined} data-about={about || undefined} data-testid={`community-course-${course.id}`} onClick={useCard(path)}>
+      <Cover course={course} />
       <span className="cp-row-words">
         <span className="cp-row-name">
           <a {...link(path)}>{course.name}</a>
           {FEATURED_IDS.includes(course.id) && <Featured />}
         </span>
-        {about && <span className="cp-row-about">{site.quietLine}</span>}
+        {about && site.quietLine && <span className="cp-row-about">{site.quietLine}</span>}
         {byline && course.author && <span className="cp-facts"><By name={course.author} official={isOfficial(site)} /></span>}
         {added ? <Added /> : (
           <span className="cp-facts">
@@ -121,19 +132,19 @@ export function CourseRows({ courses, about = false, byline = true }: { courses:
   )
 }
 
-/** A featured course: big, in its own colour, with the key to add it. */
-export function FeatureCard({ item }: { item: CommunityCourse }) {
+/** A course put forward: its cover at its largest, with the key to add it. */
+export function FeatureCard({ item, testId }: { item: CommunityCourse; testId: string }) {
   const { paths, inLibrary, addCourse } = useCommunity()
   const link = useLink()
   const { course, site } = item
   const path = paths.course(course.id)
   const added = inLibrary.has(course.id)
   return (
-    <li className={`cp-feature sx-lib-hue-${course.hue}`} data-added={added || undefined} onClick={useCard(path)} data-testid={`community-featured-${course.id}`}>
-      <span className="cp-feature-pic"><LessonPicture lesson={course} size="large" /></span>
+    <li className="cp-feature cp-colour" style={courseColorVars(course.hue)} data-added={added || undefined} onClick={useCard(path)} data-testid={`${testId}-${course.id}`}>
+      <Cover course={course} />
       <div className="cp-feature-words">
         <h3><a {...link(path)}>{course.name}</a></h3>
-        <p className="cp-feature-about">{site.quietLine}</p>
+        {site.quietLine && <p className="cp-feature-about">{site.quietLine}</p>}
         <p className="cp-facts">
           {course.author && <By name={course.author} official={isOfficial(site)} />}
           <span>{countOf(course.totalLessons, 'Lesson')}</span>

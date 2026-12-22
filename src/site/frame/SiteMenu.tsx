@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import { openLogViewer } from '../core/dev/logViewerControl'
 import { setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
-import { useSlidingPill } from '../components/capsule/useSlidingPill'
+import { Tab, Tabs } from '../ui/tabs'
 import type { ColorModePreference } from '../core/theme/colorMode'
 import { IconButton } from '../ui/action'
 import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
@@ -31,7 +31,6 @@ import { InitialPicture } from '../profile/InitialPicture'
 import { setHomeEditing } from '../home/homeEditing'
 import { COMMUNITY_TAB, COMMUNITY_URL, openSite } from '../core/addresses'
 import { routePreloadProps } from './routePreload'
-import type { PlayerSide } from '../settings/settingsModel'
 
 /**
  * The site menu that sits beside the profile button (plan/design/profile-menu.md). One plain list: every row is a sign
@@ -52,9 +51,6 @@ export interface SiteMenuModel {
   showLogs?: boolean
   /** Dev and local: a "States" row opens the States panel. */
   showStates?: boolean
-  /** The Library's course player: which side the player is on. Only the full-screen Syntax's menu has it (shell/). */
-  playerSide?: PlayerSide
-  onPlayerSide?: (side: PlayerSide) => void
   /** Sign Out: the last row on a phone, where this menu is also the profile menu. */
   onSignOut?: () => void
 }
@@ -102,36 +98,29 @@ function MenuChoiceRow<T extends string>({
   onChoose: (next: T) => void
   labelledBy: string
 }) {
-  const capsuleRef = useRef<HTMLDivElement>(null)
-  const trackRef = useRef<HTMLDivElement>(null)
-  const pill = useSlidingPill<T>(value, [capsuleRef, trackRef])
-
   return (
     <div
-      ref={capsuleRef}
       className="sx-capsule sx-site-menu-modes"
       data-menu-choices="mode"
       role="group"
       aria-labelledby={labelledBy}
-      data-ready={pill.ready ? 'true' : undefined}
     >
-      <div ref={trackRef} className="sx-capsule-track sx-site-menu-modes-track">
-        <span className="sx-capsule-pill" data-place="measured" aria-hidden="true" ref={pill.pillRef} style={pill.pillStyle} />
+      <Tabs active={value} className="sx-capsule-track sx-site-menu-modes-track">
         {choices.map(choice => (
-          <button
+          <Tab
             key={choice.id}
-            ref={pill.register(choice.id)}
-            type="button"
+            value={choice.id}
             role="menuitemradio"
             aria-checked={value === choice.id}
+            aria-pressed={undefined}
             data-menu-mode={choice.id}
             className="sx-capsule-item sx-site-menu-mode"
-            onClick={() => onChoose(choice.id)}
+            onPick={() => onChoose(choice.id)}
           >
             <span className="sx-capsule-label">{choice.label}</span>
-          </button>
+          </Tab>
         ))}
-      </div>
+      </Tabs>
     </div>
   )
 }
@@ -196,24 +185,11 @@ export function SiteMenu({
     }
   }
 
+  // The row of tabs moves the focus; an arrow also chooses the word it lands on, the same as a press.
   const onWrapKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!open) return
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      const current = document.activeElement as HTMLElement | null
-      const group = current?.closest<HTMLElement>('[data-menu-choices]')
-      if (!current || !group) return
-      const modes = Array.from(group.querySelectorAll<HTMLElement>('[role="menuitemradio"]'))
-      const index = modes.indexOf(current)
-      if (index === -1 || modes.length < 2) return
-      event.preventDefault()
-      const nextIndex =
-        event.key === 'ArrowRight' ? (index + 1) % modes.length : (index - 1 + modes.length) % modes.length
-      const next = modes[nextIndex]
-      next?.focus()
-      // Arrow keys choose the word, the same as a press. Focus alone left the
-      // old word selected and the pill behind.
-      next?.click()
-    }
+    if (!open || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+    const choice = document.activeElement as HTMLElement | null
+    if (choice?.closest('[data-menu-choices]')) choice.click()
   }
 
   const go = (to: string) => {

@@ -1,6 +1,6 @@
 .sx-create {
   position: relative;
-  width: min(720px, 100%);
+  width: min(var(--sx-read-max), 100%);
   margin: 0 auto;
   padding: var(--sx-space-12) var(--sx-gutter) calc(var(--sx-space-12) * 2);
 }

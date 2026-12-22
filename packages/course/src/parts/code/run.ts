@@ -1,0 +1,121 @@
+// What a run of a learner's program means: the job a host runs, and the words for what came back. The running
+// itself is the host's: a worker on the page, QuickJS when a course is worked out. No library is loaded here.
+
+export interface CodeTest { run?: string; gives?: unknown; prints?: string; hint?: string }
+
+/** The part of a write-code page that running it needs. */
+export interface CodeTask {
+  language: 'javascript' | 'typescript'
+  above?: string
+  below?: string
+  tests: readonly CodeTest[]
+}
+
+export interface Stopped { name: string; message: string; line: number | null; atEnd?: boolean }
+
+export interface RawTest {
+  ok: boolean
+  /** The value the call gave, written out, and its type. Null when nothing was called. */
+  got: string | null
+  type: string | null
+  wanted: string | null
+  printed: string | null
+  stopped: Stopped | null
+}
+
+/** What the harness answers. A program that was cut off has the tests it finished and `stopped.name` "TimeLimit". */
+export interface RawRun { printed: string[]; more: boolean; stopped: Stopped | null; tests: RawTest[] }
+
+export interface CodeRun extends RawRun {
+  /** The learner's part, exactly as it was when it ran. */
+  code: string
+  right: boolean
+  passed: number
+  /** One or two sentences: what to look at next. Empty when every test passed. */
+  note: string
+}
+
+/** The whole program: what is fixed above, the learner's part, and what is fixed below. */
+export function wholeCode(task: Pick<CodeTask, 'above' | 'below'>, code: string): string {
+  return [task.above, code, task.below].filter(part => part !== undefined && part !== '').join('\n')
+}
+
+const tick = (text: string) => (text.includes('`') ? text : `\`${text}\``)
+
+/** What went wrong while the program ran, in words a beginner can use. */
+export function stoppedInWords({ name, message, line, atEnd }: Stopped, source = ''): string {
+  const where = line ? ` on line ${line}` : ''
+  if (name === 'TimeLimit') {
+    const loops = source.split('\n').flatMap((text, i) => (/\b(while|for)\b/.test(text) ? [i + 1] : []))
+    return `The program was still running, so it was stopped. ${loops.length === 1 ? `Does the loop on line ${loops[0]} ever end?` : 'Look for a loop that never ends.'}`
+  }
+  if (name === 'NoRunner') return message
+  const missing = /^(?:Can't find variable: (\S+)|'?([\w$]+)'? is not defined)/.exec(message)
+  if (missing) return `There is no ${tick(missing[1] ?? missing[2]!)}${where}. Check its spelling, or make it first with \`let\` or \`const\`.`
+  if (/constant variable|readonly property|read-only|invalid assignment to const/i.test(message)) return `Something made with \`const\` is changed${where}. A \`const\` keeps its first value; use \`let\` for one that changes.`
+  const notCallable = /^(.+?) is not a function/.exec(message)
+  if (notCallable) return `${tick(notCallable[1]!)} is used like a function${where}, and it is not one.`
+  if (/not a function/.test(message)) return `Something is used like a function${where}, and it is not one.`
+  if (/(undefined|null)/.test(message) && name === 'TypeError') return `Something${where} is ${/null/.test(message) && !/undefined/.test(message) ? '`null`' : '`undefined`'}, so nothing can be read from it. Print it just before to see why.`
+  if (name === 'RangeError' && /call stack|recursion/i.test(message)) return `A function keeps calling itself${where} and never stops. Give it a case where it returns.`
+  if (/stack overflow|too much recursion|Maximum call/i.test(message)) return `A function keeps calling itself${where} and never stops. Give it a case where it returns.`
+  if (name === 'SyntaxError') {
+    if (atEnd) return 'The code ends before it is finished. Look for a bracket or a quote that is opened and never closed.'
+    if (/already been declared|redeclar|redefinition/i.test(message)) return `The same name is made twice${where}. Make it once, then change it without \`let\`.`
+    if (/import|export/i.test(message)) return 'This page runs one small program, so `import` and `export` are not used here.'
+    return `The code stops making sense${where || ' somewhere'}. Look there, and on the line before, for a missing bracket, quote or comma.`
+  }
+  if (/out of memory|allocation|array length/i.test(message)) return `The program kept more and more until there was no room${where}. Look for a list or text that never stops growing.`
+  return `The program stopped${where}: ${message}`
+}
+
+const nearly = (a: string, b: string) => a.toLowerCase().replace(/\s+/g, '') === b.toLowerCase().replace(/\s+/g, '')
+const printedText = (text: string) => text.split('\n').map(line => line.trimEnd()).join('\n').replace(/\n+$/, '')
+
+/** Why one test did not pass, in one or two sentences. */
+export function testInWords(test: CodeTest, result: RawTest, source = ''): string {
+  if (result.stopped) return stoppedInWords(result.stopped, source)
+  const call = test.run ? tick(test.run) : 'The program'
+  if (result.wanted !== null && result.got !== null && test.gives !== undefined && !result.ok && (result.printed === null || result.printed === printedText(test.prints ?? ''))) {
+    if (result.type === 'undefined') {
+      return `${call} gives nothing back. ${/\breturn\b/.test(source) ? 'Does it reach its `return`?' : 'A function answers with `return`.'}`
+    }
+    if (result.type === 'string' && typeof test.gives === 'number' || result.type === 'number' && typeof test.gives === 'string') {
+      return `${call} gives ${tick(result.got)}, which is ${result.type === 'string' ? 'text' : 'a number'}. It should be ${typeof test.gives === 'string' ? 'text' : 'a number'}: ${tick(result.wanted)}.`
+    }
+    return `${call} gives ${tick(result.got)}, and it should give ${tick(result.wanted)}.`
+  }
+  const heard = result.printed ?? ''
+  if (!heard) return `${call} prints nothing yet. Use \`console.log\` to print.`
+  if (nearly(heard, test.prints ?? '')) return 'Almost. Check the spaces and the capital letters in what is printed.'
+  return `${call} prints something else. Compare the two line by line.`
+}
+
+/** What a host was handed back, if it is a run. A program can meddle with the very things that report on it. */
+export function asRun(value: unknown): RawRun {
+  const run = value as Partial<RawRun> | null
+  if (run && Array.isArray(run.printed) && Array.isArray(run.tests)) return run as RawRun
+  return { printed: [], more: false, tests: [], stopped: { name: 'Error', message: 'it changed a part of JavaScript that running it needs.', line: null } }
+}
+
+/** The run with its verdict and what to tell the learner. */
+export function readRun(task: CodeTask, code: string, raw: RawRun): CodeRun {
+  const source = wholeCode(task, code)
+  const passed = raw.tests.filter(test => test.ok).length
+  const right = !raw.stopped && raw.tests.length === task.tests.length && passed === task.tests.length
+  let note = ''
+  if (raw.stopped) note = stoppedInWords(raw.stopped, source)
+  else if (!right) {
+    const at = raw.tests.findIndex(test => !test.ok)
+    const words = task.tests[at]?.hint ?? (raw.tests[at] ? testInWords(task.tests[at]!, raw.tests[at], source) : '')
+    note = `${passed ? `${passed} of ${task.tests.length} tests pass. ` : ''}${words}`
+  }
+  return { ...raw, code, right, passed, note }
+}
+
+/** The line to mark in the code, counted from 1 in the whole program. */
+export function lineToMark(run: RawRun): number | null {
+  return run.stopped?.line ?? run.tests.find(test => !test.ok)?.stopped?.line ?? null
+}
+
+export const TIME_LIMIT: Stopped = { name: 'TimeLimit', message: 'The program ran too long.', line: null }

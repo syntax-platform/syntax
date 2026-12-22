@@ -4,6 +4,9 @@
 .sx-parts-lead { margin: -32px 0 0; color: var(--sx-ink-muted); font-size: 15px; line-height: 22px; }
 .sx-parts-type { display: flex; flex-direction: column; gap: 12px; }
 .sx-parts-type h2 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; }
+.sx-parts-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+/* Code needs longer lines than words do. */
+.sx-parts-type:has(.sx-code-page) .sx-parts-row { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); }
 .sx-parts-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 16px; align-items: start; }
 .sx-parts-cell { display: flex; flex-direction: column; gap: 16px; min-width: 0; margin: 0; padding: 20px; border: 1px solid var(--sx-border); border-radius: 20px; }
 .sx-parts-cell figcaption { color: var(--sx-ink-muted); font-size: 13px; line-height: 18px; font-weight: 500; }

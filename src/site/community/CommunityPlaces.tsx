@@ -1,4 +1,4 @@
-import { CapsuleControl } from '../components/capsule/CapsuleControl'
+import { CapsuleControl } from '../ui/tabs/CapsuleControl'
 import { useCommunity } from './communityHost'
 import { COMMUNITY_PLACES, type CommunityPlace } from './communityPath'
 

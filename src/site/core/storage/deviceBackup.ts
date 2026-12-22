@@ -83,6 +83,38 @@ export function applySyntaxBackup(data: Record<string, string>): boolean {
   }
 }
 
+/** Downloads this device's Syntax keys as a version 1 JSON backup file. */
+export function downloadSyntaxBackup(): boolean {
+  try {
+    const data = readBackupKeys()
+    const payload = JSON.stringify(
+      {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data,
+      },
+      null,
+      2,
+    )
+    const blob = new Blob([payload], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    const dateStamp = new Date().toISOString().slice(0, 10)
+    link.href = url
+    link.download = `syntax-backup-${dateStamp}.json`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+    logInfo('search', 'search.backup_downloaded', 'Downloaded local Syntax backup.', {
+      keyCount: Object.keys(data).length,
+    })
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** Tells the open pages the device keys changed, then reloads so every screen reads them. */
 export function finishBackupRestore(keyCount: number): void {
   logInfo('profile', 'profile.backup_restored', 'Restored a backup onto this device.', { keyCount })

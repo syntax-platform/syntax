@@ -221,7 +221,7 @@
 }
 
 .sx-sheet-dialog-wrap[data-side][data-state='closed'] {
-  animation: sx-sheet-hold 300ms linear both;
+  animation: sx-sheet-hold 260ms linear both;
 }
 
 .sx-sheet-dialog[data-width='side'] {
@@ -230,11 +230,11 @@
   padding: 14px;
   border-radius: 26px;
   overscroll-behavior: contain;
-  animation: sx-sheet-side-in 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sx-sheet-side-in 380ms var(--sx-ease-out-quint) both;
 }
 
 .sx-sheet-dialog[data-width='side'][data-state='closed'] {
-  animation: sx-sheet-side-out 300ms cubic-bezier(0.4, 0, 0.6, 1) both;
+  animation: sx-sheet-side-out 260ms var(--sx-ease-exit) both;
 }
 
 @keyframes sx-sheet-side-in {

@@ -4,8 +4,6 @@ import { DEFAULT_COURSE_LAYOUT, readCourseLayout, type CourseLayout } from '../c
 
 export type LogoClickTarget = 'home' | 'library'
 
-/** The side of the Library the course player stands on; the list of courses has the other. */
-export type PlayerSide = 'left' | 'right'
 
 export interface SitePrefs {
   logoClickTarget: LogoClickTarget
@@ -15,7 +13,6 @@ export interface SitePrefs {
   semaExpression: SemaExpressionName
   /** How a course page lays out its lessons (DECISIONS N71). */
   courseLayout: CourseLayout
-  playerSide: PlayerSide
 }
 
 export const PREFS_STORAGE_KEY = 'syntax.site.prefs.v1'
@@ -30,7 +27,6 @@ export const DEFAULT_SEMA_SHAPE: SemaShapeName = 'jenson'
 export const DEFAULT_SEMA_TAIL: SemaTailName = 'jenson'
 export const DEFAULT_SEMA_EXPRESSION: SemaExpressionName = 'neutral'
 
-export const DEFAULT_PLAYER_SIDE: PlayerSide = 'right'
 
 export const DEFAULT_SITE_PREFS: SitePrefs = {
   logoClickTarget: DEFAULT_LOGO_TARGET,
@@ -39,7 +35,6 @@ export const DEFAULT_SITE_PREFS: SitePrefs = {
   semaTail: DEFAULT_SEMA_TAIL,
   semaExpression: DEFAULT_SEMA_EXPRESSION,
   courseLayout: DEFAULT_COURSE_LAYOUT,
-  playerSide: DEFAULT_PLAYER_SIDE,
 }
 
 /** A Sema look saved as a name. Which names Sema knows is checked where Sema is drawn (semaDrawn.tsx). */
@@ -76,7 +71,6 @@ function normalizePrefs(raw: unknown): SitePrefs {
     semaTail,
     semaExpression,
     courseLayout,
-    playerSide: rec.playerSide === 'left' ? 'left' : DEFAULT_PLAYER_SIDE,
   }
 }
 
@@ -129,8 +123,7 @@ export function isAtDefaultSettings(input: {
     input.prefs.semaShape === DEFAULT_SEMA_SHAPE &&
     input.prefs.semaTail === DEFAULT_SEMA_TAIL &&
     input.prefs.semaExpression === DEFAULT_SEMA_EXPRESSION &&
-    input.prefs.courseLayout === DEFAULT_COURSE_LAYOUT &&
-    input.prefs.playerSide === DEFAULT_PLAYER_SIDE
+    input.prefs.courseLayout === DEFAULT_COURSE_LAYOUT
   )
 }
 

@@ -76,6 +76,10 @@ describe('course page progress', () => {
     current.focus()
     fireEvent.keyDown(current, { key: 'ArrowDown' })
     expect(document.activeElement).toBe(screen.getByTestId('course-lesson-l3'))
+    fireEvent.keyDown(screen.getByTestId('course-lesson-l3'), { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(screen.getByTestId('course-lesson-l2'))
+    fireEvent.keyDown(screen.getByTestId('course-lesson-l2'), { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(screen.getByTestId('course-lesson-l3'))
     expect(onNavigate).not.toHaveBeenCalled()
   })
 

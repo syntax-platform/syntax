@@ -26,7 +26,12 @@ const between = (low: number, value: number, high: number) => Math.max(low, Math
 
 /** The S in the middle of the window while Home is shut. The welcome intro ends on the same size and place. */
 export function restingLogoSize(width: number, height: number): number {
-  return between(148, Math.min(width, height) * 0.24, 232)
+  return between(148, Math.min(width, height) * 0.24, 232 * homeFit(width, height))
+}
+
+/** How much larger than a 1440 by 900 desk Home is drawn, so it fills a big screen as it fills a laptop. */
+export function homeFit(width: number, height: number): number {
+  return between(1, Math.min(width / 1440, height / 900), 2.4)
 }
 
 /** A key's side shows this much of its height below its face. */

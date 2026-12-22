@@ -1,4 +1,3 @@
-import { readBackupKeys } from '../core/storage/backupKeys'
 import { useEffect, useMemo, useState } from 'react'
 import {
   SITE_COURSES_EVENT,
@@ -6,7 +5,6 @@ import {
   type SiteCourse,
 } from '../courses'
 import { lessonToFinishFirst } from '../course/courseReading'
-import { logInfo } from '../core/log'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import type { LibraryCourse } from '../library/libraryModel'
 import type { ColorModePreference, ResolvedColorMode } from '../core/theme/colorMode'
@@ -127,36 +125,7 @@ export function buildInstalledLessons(courses: readonly SiteCourse[]): SearchLes
   return lessons
 }
 
-export function downloadSyntaxBackup(): boolean {
-  try {
-    const data = readBackupKeys()
-    const payload = JSON.stringify(
-      {
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        data,
-      },
-      null,
-      2,
-    )
-    const blob = new Blob([payload], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    const dateStamp = new Date().toISOString().slice(0, 10)
-    link.href = url
-    link.download = `syntax-backup-${dateStamp}.json`
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(url)
-    logInfo('search', 'search.backup_downloaded', 'Downloaded local Syntax backup.', {
-      keyCount: Object.keys(data).length,
-    })
-    return true
-  } catch {
-    return false
-  }
-}
+export { downloadSyntaxBackup } from '../core/storage/deviceBackup'
 
 function readSearchPreviewMode(): string | null {
   if (typeof window === 'undefined') return null

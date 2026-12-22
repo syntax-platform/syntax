@@ -1,0 +1,229 @@
+// Write code and run it. Run is free and shows what the program prints and which tests pass. Check runs it once
+// more and judges it. The learner's part stands out from the code that is fixed around it.
+import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentType } from 'react'
+import { Play, RotateCcw, Undo2 } from 'lucide-react'
+import type { PageDoc } from '@syntax-platform/course'
+import type { WriteCodeAnswer, WriteCodeInput } from '@syntax-platform/course/parts/write-code/declaration'
+import { lineToMark, stoppedInWords, wholeCode, type CodeRun, type RawTest } from '@syntax-platform/course/parts/code/run'
+import type { PageContext } from '../../../course/pageTypes'
+import { Key } from '../../../ui/key'
+import { Rich } from '../core/Rich'
+import type { CodeEditorProps, EditorHandle } from './CodeEditor'
+import { CodeView } from './CodeView'
+import { Tests } from './Tests'
+
+type Editor = ComponentType<CodeEditorProps>
+let loaded: Editor | null = null
+
+/** The editor, once it is here. If it cannot be fetched, a plain box to write in takes its place, so the lesson goes on. */
+function useEditor(): Editor | null {
+  const [editor, setEditor] = useState<Editor | null>(() => loaded)
+  useEffect(() => {
+    let gone = false
+    if (!loaded) import('./CodeEditor').then(module => { loaded = module.default }, () => undefined).then(() => { if (!gone) setEditor(() => loaded ?? BasicEditor) })
+    return () => { gone = true }
+  }, [])
+  return editor
+}
+
+function BasicEditor({ ref, above, below, code, readOnly, language, labelledBy, onChange, onFocus }: CodeEditorProps) {
+  const [text, setText] = useState(code)
+  const box = useRef<HTMLTextAreaElement>(null)
+  const write = (next: string) => {
+    setText(next)
+    onChange(next)
+  }
+  useImperativeHandle(ref, (): EditorHandle => ({ focus: () => box.current?.focus(), replace: write, type: piece => write(text + piece), blur: () => box.current?.blur() }))
+  return (
+    <>
+      {above ? <CodeView code={above} language={language} /> : null}
+      <textarea ref={box} className="sx-code-basic" data-testid="code-input" aria-labelledby={labelledBy} value={text} readOnly={readOnly}
+        rows={text.split('\n').length + 1} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={event => write(event.target.value)}
+        onFocus={() => onFocus(true)} onBlur={() => onFocus(false)} />
+      {below ? <CodeView code={below} language={language} /> : null}
+    </>
+  )
+}
+
+/** Typing is written down this long after the last key, not on every one. */
+const SETTLE_MS = 250
+const SYMBOLS = ['(', ')', '{', '}', '=', '+', '-', '*', '/', '"', '[', ']', '<', '>', '.', ',', '!', '&', '|', '%']
+const WORDS = ['return ', 'let ', 'const ', 'if ', 'for ', 'console.log']
+const TAKEN = new Set('return let const var if else for while of in function new class extends true false null undefined console log typeof break continue number string boolean'.split(' '))
+
+/** The names a program already uses, so a thumb can press one instead of spelling it. */
+function namesIn(code: string): string[] {
+  const plain = code.replace(/\/\/.*|\/\*[^]*?\*\/|(["'`])(?:\\.|(?!\1).)*\1/g, ' ')
+  return [...new Set(plain.match(/[A-Za-z_$][\w$]*/g))].filter(name => !TAKEN.has(name)).slice(0, 6)
+}
+const keepsKeyboard = (event: { preventDefault(): void }) => event.preventDefault()
+
+export function WriteCodePage({ page, context }: { page: PageDoc; context: PageContext }) {
+  const input = page.input as WriteCodeInput
+  const answer = (context.answer.value ?? { code: input.code }) as WriteCodeAnswer
+  const { evaluation } = context.answer
+  const over = evaluation === 'correct' || evaluation === 'revealed'
+  const id = useId()
+  const CodeEditor = useEditor()
+  const editor = useRef<EditorHandle>(null)
+
+  const [code, setCode] = useState(answer.code)
+  const [run, setRun] = useState<CodeRun | null>(null)
+  const [live, setLive] = useState<{ printed: string[]; tests: RawTest[] } | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [typing, setTyping] = useState(false)
+  const output = useRef<HTMLDivElement>(null)
+  const [wasReset, setWasReset] = useState<string | null>(null)
+
+  // What the lesson has been told. When its answer differs from this, the lesson changed it: Show Answer, or Start Over.
+  const told = useRef(answer.code)
+  const typed = useRef(answer.code)
+  const clock = useRef(0)
+  const latest = useRef({ context, input })
+  latest.current = { context, input }
+  const tell = (ran?: WriteCodeAnswer['ran']) => {
+    window.clearTimeout(clock.current)
+    clock.current = 0
+    if (!ran && told.current === typed.current) return
+    told.current = typed.current
+    latest.current.context.setAnswer({ value: { code: typed.current, ...(ran ? { ran } : {}) }, evaluation: 'unsubmitted' })
+  }
+  const onCode = (next: string) => {
+    typed.current = next
+    setCode(next)
+    window.clearTimeout(clock.current)
+    clock.current = window.setTimeout(tell, SETTLE_MS)
+  }
+  useEffect(() => {
+    if (answer.code === told.current) return
+    window.clearTimeout(clock.current)
+    told.current = typed.current = answer.code
+    setCode(answer.code)
+    editor.current?.replace(answer.code)
+  }, [answer.code])
+  // Leaving the page writes down what was typed last.
+  const tellNow = useRef(tell)
+  tellNow.current = tell
+  useEffect(() => {
+    const leaving = () => { if (clock.current) tellNow.current() }
+    window.addEventListener('pagehide', leaving)
+    return () => {
+      window.removeEventListener('pagehide', leaving)
+      leaving()
+    }
+  }, [])
+
+  const here = useRef(true)
+  useEffect(() => {
+    here.current = true
+    import('./runner').then(all => { if (here.current) all.warmUp() }, () => undefined)
+    return () => { here.current = false }
+  }, [])
+  const going = useRef<Promise<void> | null>(null)
+  const runNow = (): Promise<void> => {
+    going.current ??= (async () => {
+      const heard = { printed: [] as string[], tests: [] as RawTest[] }
+      setLive({ ...heard })
+      setFailed(false)
+      try {
+        const { runCode } = await import('./runner')
+        const done = await runCode(latest.current.input, typed.current, step => {
+          if (step.line !== undefined) heard.printed.push(step.line)
+          if (step.test) heard.tests.push(step.test)
+          if (here.current) setLive({ printed: [...heard.printed], tests: [...heard.tests] })
+        })
+        if (!here.current) return
+        setRun(done)
+        tell({ code: done.code, right: done.right, note: done.note })
+      } catch {
+        if (here.current) setFailed(true)
+      } finally {
+        going.current = null
+        if (here.current) setLive(null)
+      }
+    })()
+    return going.current
+  }
+  const press = () => {
+    if (over) return
+    context.cue?.('select')
+    void runNow()
+  }
+
+  const runNowRef = useRef(runNow)
+  runNowRef.current = runNow
+  const { beforeCheck } = context
+  useEffect(() => {
+    beforeCheck?.(() => {
+      tellNow.current()
+      const { code: start } = latest.current.input
+      return typed.current.trim() && typed.current.trim() !== start.trim() ? runNowRef.current() : null
+    })
+    return () => beforeCheck?.(null)
+  }, [beforeCheck])
+
+  const names = useMemo(() => namesIn(wholeCode(input, code)), [code, input])
+  const source = useMemo(() => wholeCode(input, code), [code, input])
+  const stale = !!run && run.code !== code
+  const shown = live ?? (over && !(run?.right && !stale) ? { printed: [], tests: [] } : run)
+  const line = run && !stale && !live ? lineToMark(run) : null
+  const cause = run?.stopped ?? run?.tests.find(test => test.stopped)?.stopped ?? null
+  const why = cause ? stoppedInWords(cause, source) : ''
+  const stopped = useMemo(() => (line && !over ? { line, why } : null), [line, over, why])
+  const atStart = code === input.code
+
+  return (
+    <div className="sx-code-page sx-code-write" data-testid="page-write-code" data-typing={(typing && !over) || undefined}>
+      <div className="sx-page-prompt" id={id}><p><Rich text={input.prompt} /></p></div>
+      <div className="sx-code-edit" data-mark={evaluation === 'incorrect-retry' ? 'again' : evaluation === 'correct' ? 'right' : undefined}>
+        {CodeEditor ? (
+          <CodeEditor ref={editor} language={input.language} above={input.above} below={input.below} code={code} notes={input.notes ?? NONE}
+            readOnly={over} stopped={stopped} sayWhy={evaluation !== 'incorrect-retry'} labelledBy={id}
+            onChange={onCode} onRun={press} onFocus={setTyping} />
+        ) : <CodeView code={source} language={input.language} />}
+        <div className="sx-code-bar">
+          <Key size="small" width="words" tone="quiet" data-testid="code-run" aria-keyshortcuts="Meta+Enter Control+Enter" aria-disabled={over || undefined} onClick={press}>
+            <span className="sx-code-run"><Play aria-hidden="true" />Run</span>
+          </Key>
+          {over ? null : wasReset !== null && atStart ? (
+            <button type="button" className="sx-code-plain" data-testid="code-reset" onClick={() => { editor.current?.replace(wasReset); setWasReset(null) }}><Undo2 aria-hidden="true" />Undo Reset</button>
+          ) : (
+            <button type="button" className="sx-code-plain" data-testid="code-reset" disabled={atStart} onClick={() => { setWasReset(code); editor.current?.replace(input.code) }}><RotateCcw aria-hidden="true" />Reset</button>
+          )}
+        </div>
+        <div ref={output} className="sx-code-output" data-testid="code-output" data-stale={stale || undefined} role="log" aria-label="Output">
+          {failed && !live ? <p className="sx-code-end">The code could not be run. Check your connection, then press Run again.</p> : !shown || (over && !shown.printed.length && !run) ? <p className="sx-code-idle">{over ? 'Every test passes.' : 'Run it to see what it prints.'}</p> : (
+            <>
+              {shown.printed.length ? <pre>{shown.printed.join('\n')}</pre> : null}
+              {run && !live ? (
+                <>
+                  {run.more ? <p className="sx-code-idle">The rest is left out.</p> : null}
+                  {run.stopped ? <p className="sx-code-end">{line ? `It stopped on line ${line}.` : <Rich text={why} />}</p>
+                    : !run.printed.length ? <p className="sx-code-idle">It ran, and printed nothing.</p> : null}
+                </>
+              ) : null}
+            </>
+          )}
+        </div>
+      </div>
+      <Tests tests={input.tests} results={shown?.tests ?? []} allPass={over} stale={stale && !live && !over} />
+      {over ? null : (
+        <div className="sx-code-thumb">
+          <div className="sx-code-pieces" role="toolbar" aria-label="Pieces of Code">
+            {[...names, 'return ', ...SYMBOLS, ...WORDS.slice(1)].map(piece => (
+              <button key={piece} type="button" className="sx-key-tool" tabIndex={-1} onPointerDown={keepsKeyboard} onMouseDown={keepsKeyboard}
+                onClick={() => editor.current?.type(piece)}><span>{piece.trim()}</span></button>
+            ))}
+          </div>
+          <Key size="small" width="words" data-testid="code-run-typing" onClick={() => {
+            editor.current?.blur()
+            press()
+            requestAnimationFrame(() => output.current?.scrollIntoView?.({ block: 'nearest' }))
+          }}><span className="sx-code-run"><Play aria-hidden="true" />Run</span></Key>
+        </div>
+      )}
+    </div>
+  )
+}
+
+const NONE: [] = []

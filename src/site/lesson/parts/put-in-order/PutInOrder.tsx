@@ -1,158 +1,187 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { shuffled, type PageDoc } from '@syntax-platform/course'
+// Put things in order. While one is in the hand its neighbours make room by transform only, and the answer changes
+// once, when it is let go.
+//   pointer or finger  drag a tile. On a phone, hold it for a moment first, or take it by its grip.
+//   press              press a tile, then press the place it should go.
+//   keyboard           on a tile, the up and down arrows move it.
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { shuffled, type PageDoc, type PutInOrderInput } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
-import { seedOf } from '../questions/seed'
-import type { PutInOrderInput } from '@syntax-platform/course'
+import type { TileLook } from '../core/AnswerTile'
+import { useDrag } from '../core/drag'
+import { Tick } from '../core/Marks'
 import { Rich } from '../core/Rich'
+import { useSlide } from '../core/slide'
+import { spoken } from '../core/text'
+import { seedOf } from '../questions/seed'
 import './put-in-order.css'
 
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
+const SAID: Partial<Record<TileLook, string>> = { right: ', right place', shown: ', right place', again: ', not here' }
 
 export function PutInOrderPage({ page, context }: { page: PageDoc; context: PageContext }) {
   const input = page.input as PutInOrderInput
   const { answer, setAnswer } = context
-  const ids = input.items.map(item => item.id)
+  const { evaluation } = answer
+  const closed = evaluation === 'correct' || evaluation === 'revealed'
+  const rightOrder = input.items.map(item => item.id)
   const deal = useMemo(() => shuffled({ items: input.items }, seedOf(page.id)), [input, page.id])
-  const saved = (answer.value as string[] | undefined)?.length ? answer.value as string[] : null
-  const showing = answer.evaluation === 'correct' || answer.evaluation === 'incorrect-retry' || answer.evaluation === 'revealed'
-  const solved = answer.evaluation === 'revealed' || answer.evaluation === 'correct'
-  const shown = solved ? ids : saved ?? deal
-  const byId = useMemo(() => new Map(input.items.map(item => [item.id, item.label])), [input])
-  const [lift, setLift] = useState<string | null>(null)
-  const [offset, setOffset] = useState(0)
-  const listRef = useRef<HTMLOListElement>(null)
-  const tops = useRef(new Map<string, number>())
-  const held = useRef<Held | null>(null)
-  const latest = useRef(answer)
-  latest.current = answer
-  // A drag still going when the page goes away lets go of the window.
-  useEffect(() => () => held.current?.stop(), [])
+  const saved = answer.value as string[] | undefined
+  const order = closed ? rightOrder : saved?.length ? saved : deal
+  const labels = useMemo(() => new Map(input.items.map(item => [item.id, item.label])), [input])
+  const name = (id: string) => spoken(labels.get(id) ?? id)
 
+  const [picked, setPicked] = useState<string | null>(null)
+  const [lifted, setLifted] = useState<string | null>(null)
+  /** The one that last changed place, so a move leaves a trace. */
+  const [moved, setMoved] = useState<string | null>(null)
+  const [said, setSaid] = useState('')
+  const list = useRef<HTMLOListElement>(null)
+  const slot = useRef<HTMLDivElement>(null)
+  const refocus = useRef<string | null>(null)
+  const drag = useDrag()
+  const { settle } = useSlide(list, ':scope > li')
+
+  // Moving a tile in the list takes the keyboard off it, so it is given back.
   useLayoutEffect(() => {
-    const root = listRef.current
-    if (!root) return
-    const reduced = prefersReducedMotion()
-    const next = new Map<string, number>()
-    for (const row of root.querySelectorAll<HTMLElement>('[data-flip]')) {
-      const id = row.dataset.flip!
-      const top = row.getBoundingClientRect().top
-      const before = tops.current.get(id)
-      if (before !== undefined && id !== lift && !reduced) {
-        const dy = before - top
-        if (Math.abs(dy) > 1) {
-          row.style.transition = 'none'
-          row.style.transform = `translateY(${dy}px)`
-          requestAnimationFrame(() => {
-            row.style.transition = 'transform 200ms cubic-bezier(0.2, 0.7, 0.2, 1)'
-            row.style.transform = ''
-          })
-        }
-      }
-      next.set(id, top)
-    }
-    tops.current = next
-  }, [shown, lift])
+    if (!refocus.current) return
+    list.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(refocus.current)}"]`)?.focus({ preventScroll: true })
+    refocus.current = null
+  })
 
-  const commit = (order: string[]) => {
-    setAnswer({ ...latest.current, value: order, evaluation: 'unsubmitted' })
+  const move = (id: string, to: number) => {
+    const from = order.indexOf(id)
+    setPicked(null)
+    if (to === from || to < 0 || to >= order.length) return
+    const next = order.filter(other => other !== id)
+    next.splice(to, 0, id)
+    setAnswer({ value: next, evaluation: 'unsubmitted' })
+    setMoved(id)
+    setSaid(`${name(id)} is now ${to + 1} of ${order.length}.`)
+    context.cue?.('select')
   }
 
-  /**
-   * Picks a row up. It follows the pointer exactly, and passes a neighbour once its middle crosses the neighbour's
-   * middle, measured from the real rows, so a tall row moves as far as it looks. The window hears the pointer, because
-   * moving the row in the list would lose a pointer held by the row itself, and the row would stay lifted.
-   */
-  const pickUp = (event: ReactPointerEvent<HTMLLIElement>, id: string) => {
-    if (showing || held.current || (event.target as HTMLElement).closest('button')) return
-    const rows = [...(listRef.current?.querySelectorAll<HTMLElement>('[data-flip]') ?? [])].map(row => ({ id: row.dataset.flip!, box: row.getBoundingClientRect() }))
-    if (rows.length < 2) return
-    const heights = new Map(rows.map(row => [row.id, row.box.height]))
-    const gap = rows[1]!.box.top - rows[0]!.box.bottom
-    const firstTop = rows[0]!.box.top
-    const grab = event.clientY - event.currentTarget.getBoundingClientRect().top
-    const pointer = event.pointerId
-    let order = [...shown]
-    const topOf = (list: string[], at: number) => list.slice(0, at).reduce((top, other) => top + heights.get(other)! + gap, firstTop)
-    const onMove = (move: PointerEvent) => {
-      if (move.pointerId !== pointer) return
-      const top = move.clientY - grab
-      const middle = top + heights.get(id)! / 2
-      // It goes after every row whose middle, where that row is now, is above its own middle.
-      const rest = order.filter(other => other !== id)
-      const at = rest.filter(other => topOf(order, order.indexOf(other)) + heights.get(other)! / 2 < middle).length
-      const next = [...rest.slice(0, at), id, ...rest.slice(at)]
-      if (next.join() !== order.join()) {
-        order = next
-        commit(next)
-      }
-      setOffset(top - topOf(order, at))
+  const press = (id: string) => {
+    if (closed) return
+    if (picked && picked !== id) {
+      refocus.current = picked
+      return move(picked, order.indexOf(id))
     }
-    const onEnd = (end: PointerEvent) => {
-      if (end.pointerId === pointer) stop()
-    }
-    const stop = () => {
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onEnd)
-      window.removeEventListener('pointercancel', onEnd)
-      held.current = null
-      setLift(null)
-      setOffset(0)
-    }
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onEnd)
-    window.addEventListener('pointercancel', onEnd)
-    held.current = { stop }
-    setLift(id)
-    setOffset(0)
+    setPicked(picked === id ? null : id)
+    setSaid(picked === id ? 'Let go.' : `${name(id)} picked up. Press the place it should go.`)
+    context.cue?.('select')
   }
 
-  const move = (index: number, delta: number) => {
-    if (showing) return
-    const target = index + delta
-    if (target < 0 || target >= shown.length) return
-    const next = [...shown]
-    const [item] = next.splice(index, 1)
-    next.splice(target, 0, item!)
-    commit(next)
+  const start = (event: PointerEvent<HTMLButtonElement>, id: string) => {
+    if (closed) return
+    const root = list.current!
+    let rows: { row: HTMLElement; top: number; bottom: number }[] = []
+    let startY = 0
+    let scale = 1
+    let at = 0
+    let to = 0
+    const from = order.indexOf(id)
+    drag(event, {
+      lift(_, y) {
+        startY = y
+        scale = root.getBoundingClientRect().width / root.offsetWidth || 1
+        rows = [...root.querySelectorAll<HTMLElement>(':scope > li')].map(row => ({ row, top: row.offsetTop, bottom: row.offsetTop + row.offsetHeight }))
+        at = to = from
+        const { top, bottom } = rows[from]!
+        Object.assign(slot.current!.style, { height: `${bottom - top}px`, transform: `translateY(${top}px)` })
+        setPicked(null)
+        setLifted(id)
+        navigator.vibrate?.(8)
+      },
+      move(_, y, scrolled) {
+        const by = (y - startY + scrolled) / scale
+        const mine = rows[from]!
+        const height = mine.bottom - mine.top
+        const gap = rows[1]!.top - rows[0]!.bottom
+        mine.row.style.transform = `translate3d(0, ${by}px, 0)`
+        to = from
+        rows.forEach((other, index) => {
+          if (index === from) return
+          const middle = (other.top + other.bottom) / 2
+          const up = index > from && mine.bottom + by > middle
+          const down = index < from && mine.top + by < middle
+          if (up) to += 1
+          if (down) to -= 1
+          other.row.style.transform = up ? `translateY(${-height - gap}px)` : down ? `translateY(${height + gap}px)` : ''
+        })
+        if (to === at) return
+        at = to
+        slot.current!.style.transform = `translateY(${to > from ? rows[to]!.bottom - height : rows[to]!.top}px)`
+      },
+      end(dropped) {
+        settle()
+        setLifted(null)
+        if (dropped) move(id, to)
+      },
+    }, (event.target as Element).closest('.sx-order-grip') ? 'now' : 'rest')
+  }
+
+  const onKeyDown = (event: KeyboardEvent, id: string) => {
+    if (closed || event.altKey || event.ctrlKey || event.metaKey) return
+    const at = order.indexOf(id)
+    const to = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: order.length - 1 }[event.key]
+    if (event.key === 'Escape' && picked) setPicked(null)
+    else if (to !== undefined) {
+      refocus.current = id
+      move(id, to)
+    } else return
+    event.preventDefault()
+    event.stopPropagation()
+  }
+
+  const lookOf = (id: string, index: number): TileLook | undefined => {
+    if (evaluation === 'correct') return 'right'
+    if (evaluation === 'revealed') return 'shown'
+    if (picked === id || lifted === id) return 'picked'
+    if (evaluation === 'incorrect-retry') return rightOrder[index] === id ? 'right' : 'again'
+    return undefined
   }
 
   return (
-    <div className="sx-order" data-testid="page-put-in-order">
+    <div className="sx-order sx-part" data-testid="page-put-in-order">
       <p className="sx-page-prompt"><Rich text={input.prompt} /></p>
-      <ol className="sx-order-list" ref={listRef} data-order={shown.join(' ')}>
-        {shown.map((id, index) => {
-          const label = byId.get(id) ?? id
-          const mark = !showing ? undefined : solved || ids[index] === id ? 'right' : 'wrong'
-          return (
-            <li
-              key={id}
-              data-flip={id}
-              className={lift === id ? 'is-lifted' : undefined}
-              style={lift === id ? { transform: `translateY(${offset}px) scale(1.02)` } : undefined}
-              onPointerDown={event => pickUp(event, id)}
-            >
-              <div className="sx-order-row" data-mark={mark ?? 'open'} data-testid={`order-${id}`}>
-                <span className="sx-order-label">{label}</span>
-                {mark ? <span className="sx-order-word">{mark === 'right' ? 'Right' : 'Out of Place'}</span> : null}
-                <span className="sx-order-moves">
-                  <button type="button" aria-label={`Move ${label} up`} disabled={showing || index === 0} onClick={() => move(index, -1)}>
-                    Up
-                  </button>
-                  <button type="button" aria-label={`Move ${label} down`} disabled={showing || index === shown.length - 1} onClick={() => move(index, 1)}>
-                    Down
-                  </button>
-                </span>
-              </div>
-            </li>
-          )
-        })}
-      </ol>
+      {closed ? null : <p className="sx-page-said">On an item, the up and down arrow keys move it.</p>}
+      <div className="sx-order-bed" data-holding={lifted ? '' : undefined} data-placing={picked ? '' : undefined}>
+        <div className="sx-order-slot" ref={slot} aria-hidden="true" />
+        {/* The places stay put while the tiles change over them. Once judged, a place says how it went. */}
+        <div className="sx-order-places" aria-hidden="true">
+          {order.map((id, index) => {
+            const look = evaluation === 'unsubmitted' ? undefined : lookOf(id, index)
+            return <span key={index} data-look={look}>{look === 'right' || look === 'shown' ? <Tick /> : index + 1}</span>
+          })}
+        </div>
+        <ol className="sx-order-list" ref={list} data-order={order.join(' ')}>
+          {order.map((id, index) => {
+            const look = lookOf(id, index)
+            return (
+              <li key={id} data-lifted={lifted === id || undefined} data-moved={(moved === id && evaluation === 'unsubmitted') || undefined}>
+                <button
+                  type="button"
+                  className="sx-order-item sx-key-tile"
+                  data-id={id}
+                  data-look={look}
+                  data-testid={`order-${id}`}
+                  aria-pressed={picked === id}
+                  aria-disabled={closed || undefined}
+                  aria-label={`${name(id)}, ${index + 1} of ${order.length}${(look && SAID[look]) ?? ''}`}
+                  onClick={() => press(id)}
+                  onPointerDown={event => start(event, id)}
+                  onKeyDown={event => onKeyDown(event, id)}
+                >
+                  <span className="sx-order-grip" aria-hidden="true">
+                    <svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.7" /><circle cx="9" cy="4" r="1.7" /><circle cx="3" cy="10" r="1.7" /><circle cx="9" cy="10" r="1.7" /><circle cx="3" cy="16" r="1.7" /><circle cx="9" cy="16" r="1.7" /></svg>
+                  </span>
+                  <span className="sx-order-label"><Rich text={labels.get(id) ?? id} /></span>
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+      </div>
+      <p className="sx-page-said" role="status" aria-live="polite">{evaluation === 'unsubmitted' ? said : ''}</p>
     </div>
   )
-}
-
-interface Held {
-  stop: () => void
 }

@@ -3,6 +3,9 @@ import { ChevronRight, Link2 } from 'lucide-react'
 import { copyText } from '../core/copyText'
 import { IconButton } from '../ui/action'
 import { pressLink } from '../ui/page'
+import { courseColorVars } from '../home/HomeDecor'
+import type { CommunityCourse } from './community'
+import { Cover } from './CommunityCards'
 import { useCommunity } from './communityHost'
 
 /**
@@ -12,6 +15,7 @@ import { useCommunity } from './communityHost'
 export function ItemPage({
   trail,
   picture,
+  cover,
   round = false,
   name,
   badge,
@@ -25,7 +29,9 @@ export function ItemPage({
 }: {
   /** The list it belongs to. */
   trail: { label: string; path: string }
-  picture: ReactNode
+  picture?: ReactNode
+  /** A course: its head is its own cover. */
+  cover?: CommunityCourse['course']
   /** A person's picture is round; a course's is a cover. */
   round?: boolean
   name: string
@@ -51,14 +57,14 @@ export function ItemPage({
         <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
         <a href={trail.path} onClick={event => pressLink(event, () => go(trail.path))}>{trail.label}</a>
       </nav>
-      <header className="sx-community-item-head" data-round={round || undefined}>
-        <div className="sx-community-item-picture">{picture}</div>
+      <header className={cover ? 'sx-community-item-head cp-colour' : 'sx-community-item-head'} style={cover && courseColorVars(cover.hue)} data-round={round || undefined}>
+        {cover ? <Cover course={cover} /> : <div className="sx-community-item-picture">{picture}</div>}
         <div className="sx-community-item-words">
           <h1>
             {name}
             {badge}
           </h1>
-          <p className="sx-community-item-about">{about}</p>
+          {about && <p className="sx-community-item-about">{about}</p>}
           <p className="sx-community-item-facts">
             {maker && (
               <span>

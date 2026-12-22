@@ -1,7 +1,7 @@
-The files in this folder are converted from osu! (https://github.com/ppy/osu) and
-osu!framework (https://github.com/ppy/osu-framework), adapted to show Syntax
-courses instead of beatmaps. Each file names the source file it came from; the
-unchanged sources are in vendor/osu/.
+physics.ts and MedalOverlay.tsx in this folder are converted from osu!
+(https://github.com/ppy/osu) and osu!framework
+(https://github.com/ppy/osu-framework). Each names the source files it came from;
+the unchanged sources are in vendor/osu/. The other files here are Syntax's own.
 
 osu!:
 

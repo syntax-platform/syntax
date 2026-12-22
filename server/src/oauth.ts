@@ -185,7 +185,11 @@ export async function exchange(db: Db, form: Record<string, unknown>, options?: 
     if (!tokens) {
       // A parallel request won the delete race: serve the rotated pair from the grace cache if present.
       const raced = graceMs > 0 ? recentRefreshes.get(hash) : undefined
-      if (raced && raced.until > Date.now()) return { ok: true as const, tokens: raced.tokens }
+      if (raced && raced.until > Date.now()) {
+        if (form.client_id !== undefined && raced.clientId !== form.client_id)
+          return fail('invalid_grant', 'The refresh token was issued to another app. Connect the app again.')
+        return { ok: true as const, tokens: raced.tokens }
+      }
       return fail('invalid_grant', 'The refresh token is unknown, used, expired or revoked. Connect the app again.')
     }
     if (graceMs > 0) {
@@ -320,6 +324,7 @@ export function oauthRoutes(db: Db, urls: OAuthUrls) {
 
 /** Expired codes and tokens are removed now and then; a stale one is refused either way. */
 export async function sweepTokens(db: Db): Promise<void> {
+  pruneRecentRefreshes(Date.now())
   await db.delete(oauthTokens).where(lt(oauthTokens.expiresAt, new Date()))
 }
 

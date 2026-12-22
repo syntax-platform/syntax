@@ -1,8 +1,8 @@
 /* The one page shape (Page.tsx). Widths live here and nowhere else. */
 
 .sx-page {
-  --side-width: 232px;
-  --side-gap: 40px;
+  --side-width: calc(232px * var(--sx-scale));
+  --side-gap: calc(40px * var(--sx-scale));
   display: grid;
   /* minmax(0, 1fr): a long name or a wide row can never push the page sideways. */
   grid-template-columns: minmax(0, 1fr);
@@ -12,7 +12,7 @@
 }
 
 .sx-page[data-width='read'] {
-  max-width: 720px;
+  max-width: var(--sx-read-max);
   margin-inline: auto;
 }
 
@@ -56,7 +56,7 @@
 
 .sx-page-name {
   margin: 0;
-  font-size: 30px;
+  font-size: calc(30px * var(--sx-scale));
   font-weight: 720;
   line-height: var(--sx-leading-tight);
   letter-spacing: -0.03em;
@@ -278,7 +278,7 @@
   }
 
   .sx-page[data-side='right'] {
-    --side-width: 296px;
+    --side-width: calc(296px * var(--sx-scale));
     grid-template-columns: minmax(0, 1fr) var(--side-width);
     grid-template-areas: 'head head' 'main side';
     column-gap: var(--side-gap);
@@ -378,8 +378,8 @@
 
 .sx-cover-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(168px, calc(50% - 8px)), 1fr));
-  gap: 28px 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(calc(168px * var(--sx-scale)), calc(50% - 8px)), 1fr));
+  gap: calc(28px * var(--sx-scale)) calc(16px * var(--sx-scale));
 }
 
 /* Rows --------------------------------------------------------------------- */

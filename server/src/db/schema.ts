@@ -176,6 +176,7 @@ export interface StoredCourseProgress {
   lastOpenedAt?: number | null
   lastPlayedAt?: number | null
   finishedAt?: number | null
+  clearedAt?: number | null
 }
 
 export interface StoredActivityEntry {
@@ -245,6 +246,7 @@ export const courseProgress = pgTable(
     lastOpenedAt: timestamp('last_opened_at', { withTimezone: true, mode: 'date' }),
     lastPlayedAt: timestamp('last_played_at', { withTimezone: true, mode: 'date' }),
     finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'date' }),
+    clearedAt: timestamp('cleared_at', { withTimezone: true, mode: 'date' }),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   table => [primaryKey({ columns: [table.userId, table.courseId] })],

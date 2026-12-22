@@ -40,6 +40,8 @@ function fileFor(root, path) {
   const file = normalize(join(root, decodeURIComponent(path)))
   if (!file.startsWith(root)) return null
   if (existsSync(file) && statSync(file).isFile()) return file
+  // As Cloudflare Pages does: /showcase answers with showcase.html.
+  if (!path.endsWith('/') && existsSync(`${file}.html`)) return `${file}.html`
   const index = join(file, 'index.html')
   return existsSync(index) ? index : null
 }

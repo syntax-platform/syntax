@@ -132,6 +132,12 @@ it('allows authors, freeOrder courses, and sequential offline sync batches, and 
   assert.equal(viewerBlocked.status, 403)
   assert.equal(viewerBlocked.body.code, 'lesson_locked')
 
+  // Viewer cannot bypass locks via an AI connection token either.
+  const viewerAi = await t.connect(viewer)
+  const viewerAiBlocked = await t.call('GET', `/api/courses/${lockedCourseId}/lessons/steeper`, viewerAi.tokens.access_token)
+  assert.equal(viewerAiBlocked.status, 403)
+  assert.equal(viewerAiBlocked.body.code, 'lesson_locked')
+
   // freeOrder course lets any learner jump straight to Lesson 2.
   const freeRead = await t.call('GET', `/api/published/course/${freeCourseId}/lessons/steeper`, viewer)
   assert.equal(freeRead.status, 200)

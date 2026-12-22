@@ -10,12 +10,15 @@ import { plotFixes } from '../src/kinds/plot.js'
 import { courseKinds, workedFixes } from '../src/parts/index.js'
 import { keypadFixes, setWorker } from '../src/parts/keypad/declaration.js'
 import { tilesFixes, setSolver } from '../src/parts/build-from-tiles/declaration.js'
+import { codeNoteFixes } from '../src/parts/core/code.js'
+import { writeCodeFixes, writeCodeKind } from '../src/parts/write-code/declaration.js'
 import { workPage } from '../src/work/index.js'
 import { worker } from '../src/work/keypad.js'
 import { solver } from '../src/work/solve.js'
 
 const tables = [shapeFixes, courseFixes, chooseOneFixes, chooseManyFixes, matchPairsFixes,
-  putInOrderFixes, plotFixes, workedFixes, keypadFixes, tilesFixes]
+  putInOrderFixes, plotFixes, workedFixes, keypadFixes, tilesFixes,
+  codeNoteFixes, writeCodeFixes]
 const codes = tables.flatMap(table => Object.keys(table))
 const kinds = courseKinds()
 
@@ -75,6 +78,9 @@ it('returns a code and a fix for each broken example', () => {
   plot('point-y', { points: [{ name: 'A', x: 0, y: 4 }] })
   plot('empty', { curves: [] })
   const goal = (equals: number) => ({ say: 'Move.', all: [{ value: 'm', equals }] })
+  plot('on', { points: [{ name: 'A', x: 0, y: 0, on: 'g' }] })
+  plot('place', { points: [{ name: 'A', x: 0, y: 0 }], shapes: [{ shape: 'segment', of: ['A', 'B'] }] })
+  plot('corners', { points: [{ name: 'A', x: 0, y: 0 }], shapes: [{ shape: 'polygon', of: ['A', [1, 1]] }] })
   plot('fixed-goal', { sliders: [], goal: goal(1) })
   plot('goal-met', { goal: goal(0) })
   plot('unreachable-goal', { goal: goal(10) })
@@ -83,6 +89,23 @@ it('returns a code and a fix for each broken example', () => {
   for (const [code, formula] of Object.entries({
     formula: 'x+', 'unknown-name': 'q', 'missing-product': 'm(x)', 'unknown-function': 'unknown(x)',
   })) plot(code, { curves: [{ ...curve, formula }] })
+
+  const code = 'let a = 1\nlet b = a'
+  const note = (name: string, patch: object) => check('code-note-' + name, one('read-code', { language: 'javascript', code, notes: [{ say: 'Here.', ...patch }] }).problems)
+  note('not-found', { on: 'let c' })
+  note('repeats', { on: 'let' })
+  note('line', { on: 3 })
+  note('try', { on: 1, try: { put: 'x', see: 'It changes.' } })
+  const { worked: _, ...written } = writeCodeKind.example
+  const wrote = (name: string, patch: object) => {
+    const result = workPage('write-code', { ...written, ...patch })
+    check('code-' + name, result.ok ? [] : result.problems)
+  }
+  wrote('test-empty', { tests: [{ run: 'double(1)' }] })
+  wrote('test-no-run', { tests: [{ gives: 1 }] })
+  wrote('solution-fails', { solution: 'function double(n) {}' })
+  wrote('already-right', { code: written.solution, notes: undefined })
+  check('code-not-run', one('write-code', { ...written, worked: { ran: 'old' } }).problems)
 
   const keypad = { prompt, sameAs: '2' }
   check('answer-not-worked', one('keypad', { ...keypad, worked: {} }).problems)
