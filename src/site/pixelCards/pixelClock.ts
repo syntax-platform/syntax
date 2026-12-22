@@ -2,7 +2,7 @@
  * One clock for every moving pixel picture. The one being looked at gets 20 frames a second; the rest take turns, at
  * most one per frame, so a wall of cards costs the same as a single card. No picture is drawn more often than the one
  * being looked at, so one or two cards alone on screen (or a 120 Hz phone) do not paint at the screen's full rate.
- * Nothing is drawn off screen, while the page scrolls or while one page is moving to another.
+ * Nothing is drawn off screen, while the page scrolls, while one page is moving to another or behind an open pop-up.
  *
  * Each picture has a time of its own that stands still while it is not drawn, so it always goes on from what it shows.
  */
@@ -34,8 +34,14 @@ const onScroll = () => {
   lastScroll = performance.now()
 }
 
-/** Shell/travel.ts marks the page while a movement plays. Every frame then belongs to the movement. */
-const travelling = () => document.documentElement.dataset.travel !== undefined
+/**
+ * Marks on `<html>`: `data-travel` while a movement plays (shell/travel.ts), when every frame belongs to the movement,
+ * and `data-covered` while a pop-up is open, when one picture drawn behind it would blur the whole window again.
+ */
+const held = () => {
+  const { travel, covered } = document.documentElement.dataset
+  return travel !== undefined || covered !== undefined
+}
 
 function draw(paint: Paint, now: number) {
   const time = times.get(paint)!
@@ -66,9 +72,9 @@ function tick(now: number) {
   frame = 0
   const elapsed = lastTick ? now - lastTick : 0
   lastTick = now
-  if (travelling()) {
+  if (held()) {
     hold(running, now)
-    frame = requestAnimationFrame(tick)
+    nap = window.setTimeout(wake, PRIORITY_MS)
     return
   }
   if (now - lastLively >= PRIORITY_MS) {
