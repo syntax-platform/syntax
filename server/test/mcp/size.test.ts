@@ -77,7 +77,7 @@ it('keeps write-tool model text to 1-2 lines and all 40-page results far below C
     const createSnap = (createRes._meta as any).syntax as CourseJobSnapshot
     assert.equal(createSnap.pages?.length, 40)
 
-    // 2. edit_course (1 page on a 40-page course): model text <= 300 chars, _meta.syntax.pages holds ONLY the 1 touched page.
+    // 2. edit_course (1 page on a 40-page course): model text <= 300 chars, _meta.syntax.pages holds only the touched lesson.
     const editRes = await mcp.callTool({
       name: 'edit_course',
       arguments: {
@@ -93,7 +93,7 @@ it('keeps write-tool model text to 1-2 lines and all 40-page results far below C
     assert.ok(editM.chatgptModel < 500, `edit_course ChatGPT model payload too long: ${editM.chatgptModel}`)
     assert.ok(editM.totalWithMeta < 15_000, `edit_course total too large: ${editM.totalWithMeta}`)
     const editSnap = (editRes._meta as any).syntax as CourseJobSnapshot
-    assert.equal(editSnap.pages?.length, 1, 'edit_course on a 40-page course must send only touched pages')
+    assert.ok(editSnap.pages?.length === 10 && editSnap.pages.every(page => page.lessonId === 'lesson-1'), 'edit_course on a 40-page course must send only the touched lesson')
     assert.equal(editSnap.outline?.lessons.length, 4)
 
     // 3. read_outline (40 pages): no page inputs, compact.

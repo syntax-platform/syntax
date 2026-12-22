@@ -1,25 +1,4 @@
-/* Artboard frame, Paper corner handles, staged reveal, PageWordsEditor host, and playable feedback bar. */
-
-.sx-paper-world {
-  position: absolute;
-  top: 0;
-  left: 0;
-  transform-origin: 0 0;
-  will-change: transform;
-}
-
-.sx-paper-slot {
-  position: absolute;
-  top: 0;
-  left: 0;
-  flex: none;
-  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease;
-  will-change: transform;
-}
-
-.sx-paper-slot.is-hidden-neighbour {
-  pointer-events: none;
-}
+/* One page as a board on Create's canvas: its frame, its words editor and its answer bar. */
 
 .sx-paper-board-wrap {
   display: grid;
@@ -77,23 +56,6 @@
   color: #1f9d55;
 }
 
-.sx-paper-below-pill {
-  display: flex;
-  justify-content: center;
-  margin-top: 2px;
-  pointer-events: none;
-}
-
-.sx-paper-ai-pill {
-  padding: 2px 9px;
-  border-radius: 6px;
-  background: var(--sx-accent);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 16px;
-}
-
 .sx-paper-edit-btn {
   display: inline-flex;
   align-items: center;
@@ -135,7 +97,6 @@
   transition: border-color 220ms ease, box-shadow 220ms ease;
 }
 
-.sx-paper-board.is-building,
 .sx-paper-board.is-selected {
   border-color: var(--sx-accent);
 }
@@ -160,40 +121,6 @@
 .sx-paper-handle.is-tr { top: -4px; right: -4px; }
 .sx-paper-handle.is-bl { bottom: -4px; left: -4px; }
 .sx-paper-handle.is-br { bottom: -4px; right: -4px; }
-
-.sx-paper-board.is-problem {
-  border-color: #d93829;
-  box-shadow: 0 0 0 3px color-mix(in srgb, #d93829 16%, transparent);
-}
-
-.sx-paper-board.is-ghost,
-.sx-paper-board.is-planning {
-  display: grid;
-  gap: 12px;
-  align-content: start;
-  min-height: 220px;
-  border-style: dashed;
-  box-shadow: none;
-  background: color-mix(in srgb, var(--pc-surface) 60%, transparent);
-}
-
-.sx-paper-ghost-line {
-  display: block;
-  height: 14px;
-  border-radius: 7px;
-  background: var(--pc-line);
-  opacity: 0.5;
-}
-
-.sx-paper-ghost-line.is-short {
-  width: 56%;
-}
-
-.sx-paper-ghost-line.is-tall {
-  height: 92px;
-  border-radius: 12px;
-  opacity: 0.3;
-}
 
 /* Shared PageWordsEditor inside Paper artboards (self-contained for standalone MCP App bundle) */
 .sx-paper-editor-host {
@@ -295,34 +222,6 @@
 
 .sx-paper-live-page .sx-plot-sliders {
   gap: 6px;
-}
-
-.sx-paper-board[data-reveal='1'] .sx-paper-live-page .sx-page-figure,
-.sx-paper-board[data-reveal='1'] .sx-paper-live-page .sx-plot-stage,
-.sx-paper-board[data-reveal='1'] .sx-paper-live-page .sx-plot-sliders,
-.sx-paper-board[data-reveal='1'] .sx-paper-live-page .sx-page-choices,
-.sx-paper-board[data-reveal='1'] .sx-paper-live-page .sx-order-list,
-.sx-paper-board[data-reveal='1'] .sx-paper-live-page .sx-page-text p {
-  opacity: 0;
-  transform: translateY(8px);
-  pointer-events: none;
-}
-
-.sx-paper-board[data-reveal='2'] .sx-paper-live-page .sx-page-choices,
-.sx-paper-board[data-reveal='2'] .sx-paper-live-page .sx-order-list,
-.sx-paper-board[data-reveal='2'] .sx-paper-live-page .sx-plot-sliders {
-  opacity: 0;
-  transform: translateY(8px);
-  pointer-events: none;
-}
-
-.sx-paper-live-page .sx-page-figure,
-.sx-paper-live-page .sx-plot-stage,
-.sx-paper-live-page .sx-plot-sliders,
-.sx-paper-live-page .sx-page-choices,
-.sx-paper-live-page .sx-order-list,
-.sx-paper-live-page .sx-page-text p {
-  transition: opacity 340ms cubic-bezier(0.22, 1, 0.36, 1), transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sx-paper-play-bar {

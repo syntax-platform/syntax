@@ -2,7 +2,7 @@
 // Where every page of a course stands on the canvas: each lesson is one row of its pages, the rows one
 // under another. Pages are laid out, never placed by hand, so nothing here is saved.
 import type { CourseDoc } from '@syntax-platform/course'
-import { ARTBOARD_W } from '../aiWindow/cardHelpers'
+import { ARTBOARD_W } from '../CourseArtboard'
 import type { Box } from './camera'
 
 export const PAGE_W = ARTBOARD_W

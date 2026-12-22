@@ -73,7 +73,7 @@ it('Row E: disconnect cuts the AI off at once, a quiet AI stays connected, and o
   const connId1 = (await t.call('GET', '/api/connections', ann)).body.connections[0].id as string
   const mcp1 = await connectMcp(ai1.tokens.access_token)
   const create1 = await mcp1.client.callTool({ name: 'create_course', arguments: { course: sampleCourse('row-e-1') } })
-  const snap1 = snapshotFromPayload(create1).snapshot!
+  const snap1 = snapshotFromPayload(create1)!
   assert.equal(snap1.state, 'finished')
 
   // Create disconnects Claude.
@@ -90,7 +90,7 @@ it('Row E: disconnect cuts the AI off at once, a quiet AI stays connected, and o
   const ai2 = await t.connect(ann, 'ChatGPT')
   const mcp2 = await connectMcp(ai2.tokens.access_token)
   const create2 = await mcp2.client.callTool({ name: 'create_course', arguments: { course: sampleCourse('row-e-2') } })
-  const snap2 = snapshotFromPayload(create2).snapshot!
+  const snap2 = snapshotFromPayload(create2)!
   const courseWs = openWs(t.wsUrl)
   await courseWs.send({ type: 'hello', token: jwt, courseId: snap2.courseId!, since: 1 })
   await courseWs.next(m => m.type === 'ready', 'course ready')
