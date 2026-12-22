@@ -374,29 +374,8 @@
 }
 
 .sx-about-wordmark {
-  display: inline-flex;
-  align-items: baseline;
-  font-size: 24px;
-  font-weight: 760;
-  letter-spacing: -0.04em;
-  line-height: 1;
-}
-
-.sx-about-channel-word {
-  margin-left: 5px;
-  font-weight: 820;
-  letter-spacing: -0.025em;
-  background: linear-gradient(90deg, #f5d0fe 0%, #fbcfe8 48%, #ddd6fe 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.sx-about-banner[data-channel='dev'] .sx-about-channel-word {
-  background: linear-gradient(90deg, #99f6e4 0%, #bae6fd 52%, #ccfbf1 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  --mark-size: 28px;
+  display: flex;
 }
 
 .sx-about-pill {
@@ -475,10 +454,6 @@
   .sx-about-banner {
     padding: 16px;
     gap: var(--sx-space-3);
-  }
-
-  .sx-about-wordmark {
-    font-size: 22px;
   }
 }
 

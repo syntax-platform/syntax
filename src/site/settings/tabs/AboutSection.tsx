@@ -3,6 +3,7 @@ import { ArrowUpRight, Check, ChevronRight, Copy, FlaskConical, ShieldCheck, Wre
 import { CapsuleControl } from '../../ui/tabs/CapsuleControl'
 import { WEBSITE_URL } from '../../core/addresses'
 import { getBuildCommit } from '../../core/buildCommit'
+import { SyntaxWord } from '../../components/SyntaxWord'
 import { type SyntaxChannel } from '../../core/channel'
 import {
   getVersionLabel,
@@ -126,11 +127,8 @@ export function AboutSection({ channel, onNavigate, onNotice, onSwitchNavigate }
       <div className="sx-about-banner sx-about-hero" data-channel={presentation.tone} data-testid="about-channel-banner">
         <div className="sx-about-banner-main">
           <div className="sx-about-identity">
-            <span className="sx-about-wordmark">
-              Syntax
-              {presentation.tone !== 'stable' && (
-                <span className="sx-about-channel-word">{presentation.badge}</span>
-              )}
+            <span className="sx-about-wordmark" role="img" aria-label="Syntax">
+              <SyntaxWord />
             </span>
             <span className="sx-about-pill" data-testid="about-channel-pill">
               <BadgeIcon size={13} strokeWidth={2.3} aria-hidden="true" />
