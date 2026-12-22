@@ -148,10 +148,10 @@
 @media (hover: hover) and (pointer: fine) and (min-width: 640px) {
   .sx-library-tools {
     opacity: 0;
-    transform: translateX(8px);
+    transform: translate3d(8px, 0, 0);
     transition:
-      opacity 180ms var(--sx-ease-out) 400ms,
-      transform 220ms var(--sx-ease-out) 400ms;
+      opacity 180ms var(--sx-ease-out-quint) 260ms,
+      transform 220ms var(--sx-ease-out-quint) 260ms;
   }
 
   .sx-library .sx-page-head:hover .sx-library-tools,
@@ -183,7 +183,7 @@
   gap: inherit;
 }
 .sx-library-shown[data-filtered] {
-  animation: sx-library-in 180ms var(--sx-ease-out);
+  animation: sx-library-in var(--sx-dur-page) var(--sx-ease-out-quint);
 }
 
 @keyframes sx-library-in {

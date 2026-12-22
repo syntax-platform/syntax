@@ -570,7 +570,7 @@ function SiteAppInner({
         <div
           key={route.pageKey}
           className={[
-            'sx-page-enter',
+            route.area === 'course' ? 'sx-page-enter-fade' : 'sx-page-enter',
             route.courseId ? 'sx-course-load-host' : '',
           ]
             .filter(Boolean)

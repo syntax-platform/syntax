@@ -123,15 +123,16 @@
   }
 }
 
-/* The screen moves over for the menu, as osu!'s does for its settings. */
+/* The screen moves over for the menu, synced with the side sheet's open (380ms) and close (260ms) curves. */
 .sx-home-stage,
 .sx-shell .sx-player {
-  transition: transform 600ms var(--sx-ease-out-quint);
+  transition: transform 260ms var(--sx-ease-exit);
 }
 
 @media (min-width: 640px) {
   .sx-shell[data-menu] :is(.sx-home-stage, .sx-player) {
     transform: translateX(-28px);
+    transition: transform 380ms var(--sx-ease-out-quint);
   }
 }
 
