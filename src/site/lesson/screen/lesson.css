@@ -13,11 +13,11 @@
 .sx-lesson-bar {
   flex: none;
   display: grid;
-  grid-template-columns: 1fr minmax(0, 620px) 1fr;
+  grid-template-columns: 1fr minmax(0, calc(620px * var(--sx-scale))) 1fr;
   align-items: center;
   gap: 24px;
-  height: 72px;
-  padding: 0 32px;
+  height: calc(72px * var(--sx-scale));
+  padding: 0 var(--sx-shell-pad);
 }
 .sx-lesson-side { display: flex; align-items: center; gap: 8px; }
 .sx-lesson-side.is-end { justify-content: flex-end; }
@@ -48,7 +48,7 @@
   overflow: hidden auto;
   overscroll-behavior: contain;
 }
-.sx-lesson-column { width: 100%; max-width: 540px; margin: auto; }
+.sx-lesson-column { width: 100%; max-width: var(--sx-lesson-col-max); margin: auto; }
 .sx-lesson-column :is(.sx-page-prompt, .sx-prompt, .sx-page-title, .sx-page-text, h1):focus { outline: none; }
 .sx-lesson-column:focus { outline: none; }
 .sx-lesson-task { margin: 0 0 8px; color: var(--sx-ink-muted); font-size: 14px; line-height: 20px; }
@@ -94,7 +94,7 @@
   align-items: center;
   gap: 14px;
   width: 100%;
-  max-width: 540px;
+  max-width: var(--sx-lesson-col-max);
   min-height: 104px;
   padding: 14px 0 12px;
   color: var(--shelf-ink);

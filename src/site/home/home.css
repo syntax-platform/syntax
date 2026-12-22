@@ -723,7 +723,7 @@
    flatter. In rem, so larger words in the browser make a larger Board. */
 @media (min-width: 960px) {
   .sx-site-main.sx-site-main-home {
-    --u: clamp(0.04rem, calc((100dvh - var(--sx-bar-height) - var(--home-top) - var(--home-bottom)) / 792), 0.0625rem);
+    --u: clamp(0.04rem, calc((100dvh - var(--sx-bar-height) - var(--home-top) - var(--home-bottom)) / 792), calc(0.0625rem * var(--sx-scale)));
   }
 
   .sx-home-board:not(.is-alone) {

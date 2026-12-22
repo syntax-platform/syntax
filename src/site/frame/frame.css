@@ -83,9 +83,9 @@ html[data-fits] {
 
 .sx-desk-bar-inner {
   width: 100%;
-  max-width: calc(var(--sx-content-max) + var(--sx-gutter) * 2);
+  max-width: calc(var(--sx-stage-max) + var(--sx-shell-pad) * 2);
   margin-inline: auto;
-  padding-inline: var(--sx-gutter);
+  padding-inline: var(--sx-shell-pad);
   /* Two sides. The mark and the tabs keep their natural width and never
      shrink. Search rests as a round button, so only a long course name in the
      course tab may shorten. */
@@ -520,9 +520,9 @@ html[data-fits] {
 }
 
 .sx-status-strip-inner {
-  max-width: calc(var(--sx-content-max) + var(--sx-gutter) * 2);
+  max-width: calc(var(--sx-stage-max) + var(--sx-shell-pad) * 2);
   margin-inline: auto;
-  padding: var(--sx-space-2) var(--sx-gutter);
+  padding: var(--sx-space-2) var(--sx-shell-pad);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -822,9 +822,9 @@ html[data-fits] {
 .sx-site-main {
   flex: 1;
   width: 100%;
-  max-width: calc(var(--sx-content-max) + var(--sx-gutter) * 2);
+  max-width: calc(var(--sx-stage-max) + var(--sx-shell-pad) * 2);
   margin-inline: auto;
-  padding: var(--sx-space-8) var(--sx-gutter) var(--sx-space-12);
+  padding: var(--sx-space-8) var(--sx-shell-pad) var(--sx-space-12);
   outline: none;
 }
 
@@ -866,7 +866,7 @@ html[data-fits] {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--sx-space-6) max(var(--sx-gutter), (100% - var(--sx-content-max)) / 2);
+  padding: var(--sx-space-6) max(var(--sx-shell-pad), (100% - var(--sx-stage-max)) / 2);
 }
 
 /* A lesson is one screen under the bar. The page does not add its own padding. */
@@ -1032,7 +1032,7 @@ html[data-fits] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 44px;
+  height: var(--sx-control-height);
   padding: 0 var(--sx-space-6);
   border-radius: var(--sx-radius-md);
   background-color: var(--sx-accent);
@@ -1053,7 +1053,7 @@ html[data-fits] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 44px;
+  height: var(--sx-control-height);
   padding: 0 var(--sx-space-4);
   border-radius: var(--sx-radius-md);
   border: 1px solid var(--sx-control-border);
@@ -1074,7 +1074,7 @@ html[data-fits] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 44px;
+  height: var(--sx-control-height);
   padding: 0 var(--sx-space-4);
   border-radius: var(--sx-radius-md);
   background: transparent;

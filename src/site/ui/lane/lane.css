@@ -6,8 +6,8 @@
    ========================================================================== */
 
 .sx-lane {
-  --sx-lane-gap: 16px;
-  --sx-lane-item-width: 184px;
+  --sx-lane-gap: calc(16px * var(--sx-scale));
+  --sx-lane-item-width: calc(184px * var(--sx-scale));
   --sx-lane-safe-pad: 6px;
   display: flex;
   flex-direction: row;
@@ -31,8 +31,8 @@
 }
 
 .sx-lane.is-compact {
-  --sx-lane-gap: 12px;
-  --sx-lane-item-width: 148px;
+  --sx-lane-gap: calc(12px * var(--sx-scale));
+  --sx-lane-item-width: calc(148px * var(--sx-scale));
 }
 
 .sx-lane > * {

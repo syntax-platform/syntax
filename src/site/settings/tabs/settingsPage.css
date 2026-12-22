@@ -85,7 +85,7 @@
 }
 
 .sx-set-panel:is([data-tab='general'], [data-tab='labs'], [data-tab='about']) {
-  max-width: 720px;
+  max-width: var(--sx-read-max);
   margin-inline: auto;
 }
 
