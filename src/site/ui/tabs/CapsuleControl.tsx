@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { CapsuleArrows, useCapsuleOverflow } from './CapsuleArrows'
 import { Tab, Tabs } from './Tabs'
 
@@ -6,6 +6,8 @@ export interface CapsuleChoice<T extends string> {
   value: T
   label: string
   ariaLabel?: string
+  /** Stands before the word. */
+  picture?: ReactNode
   /** A small quiet number after the word: how many it leaves. */
   count?: number
 }
@@ -71,6 +73,7 @@ export function CapsuleControl<T extends string>({
                 if (choice.value !== value) onChange(choice.value)
               }}
             >
+              {choice.picture}
               <span className="sx-capsule-label" data-label={choice.label}>
                 {choice.label}
               </span>

@@ -1,7 +1,8 @@
 /* Search (Search.tsx) on the ground at the end of the bar (shell.css .sx-shell-tools).
    The ground is laid out at its full size, up in the corner of the window, and pushed out of it until only as much is seen
-   as the bar's own ground. Opening lets it come in; what is on it is pushed the other way by the same amount, so the words
-   stand still and are uncovered. Only transforms move, on one clock, and it can turn round at any moment. */
+   as the bar's own ground. Opening lets it come in, and the glass, the field and the rows ride on its left edge, so nothing
+   is ever cut there; downward they stand still and are uncovered. Only transforms move, on one clock, and it can turn round
+   at any moment. */
 .sx-find {
   --wide: min(480px, 100vw);
   --tall: min(640px, 100dvh - 24px);
@@ -89,14 +90,25 @@
   height: var(--seen);
   visibility: hidden;
   opacity: 0;
-  transform: translate(calc(-1 * var(--x)), calc(-1 * var(--y)));
+  transform: translateY(calc(-1 * var(--y)));
   transition: var(--move), opacity 100ms ease-out, visibility 0s 100ms;
 }
 
 .sx-find[data-open] .sx-find-inside {
   visibility: visible;
   opacity: 1;
-  transition: var(--move), opacity 140ms ease-out 40ms;
+  transition: var(--move), opacity 100ms ease-out 30ms;
+}
+
+/* The rows come once there is room for the whole of their words. */
+.sx-find-list {
+  opacity: 0;
+  transition: opacity 0s 100ms;
+}
+
+.sx-find[data-open] .sx-find-list {
+  opacity: 1;
+  transition: opacity 150ms ease-out 90ms;
 }
 
 .sx-find-row {
@@ -259,9 +271,24 @@
 }
 
 /* ---- The glass ----
-   Its button stays where it is and becomes the way to close; the glass itself goes to the start of the field. */
+   Its button stays where it is and becomes the way to close, which belongs to the field and so has no ground of its own;
+   the glass itself rides to the start of the field. */
 .sx-find-open {
   position: relative;
+}
+
+.sx-shell-tools .sx-find[data-open] > .sx-find-open:not(:disabled) {
+  background: none;
+}
+
+.sx-find-open > svg:last-child {
+  color: var(--sx-ink-muted);
+}
+
+@media (hover: hover) {
+  .sx-find[data-open] > .sx-find-open:hover > svg:last-child {
+    color: var(--sx-notch-ink);
+  }
 }
 
 .sx-find-open > svg {
@@ -271,13 +298,13 @@
 
 .sx-find-open > svg:last-child {
   opacity: 0;
-  transform: rotate(-45deg);
+  transform: translateX(-6px) scale(0.6);
 }
 
 .sx-find[data-open] > .sx-find-open > svg:last-child {
   opacity: 1;
-  transform: none;
-  transition: var(--move), opacity 160ms ease-out 140ms;
+  transform: translateX(-6px);
+  transition: transform 220ms var(--sx-ease-travel) 90ms, opacity 140ms ease-out 90ms;
 }
 
 .sx-find[data-open] > .sx-find-open > .sx-find-glass {

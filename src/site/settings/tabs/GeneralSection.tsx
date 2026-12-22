@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { CapsuleControl } from '../../ui/tabs/CapsuleControl'
 import { useLab } from '../../core/labs'
 import { logInfo, logWarn } from '../../core/log'
-import type { ColorModePreference } from '../../core/theme/colorMode'
+import { ThemeChoice } from '../../core/theme/ThemeChoice'
 import { Slot } from '../../slots/Part'
 import { Button, Switch } from '../../ui/action'
 import { ConfirmDialog } from '../../ui/dialog'
@@ -13,12 +12,6 @@ import { isAtDefaultSettings } from '../settingsModel'
 import { SemaSettingsSection } from '../../semaSwitch'
 import type { SettingsPageProps } from './SettingsPage'
 import { playIntroNow, readIntroOnOpen, writeIntroOnOpen } from '../../welcome/welcomeIntro'
-
-const COLOR_MODES: readonly { value: ColorModePreference; label: string; ariaLabel?: string }[] = [
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'system', label: 'Auto', ariaLabel: 'Auto, the same as your device' },
-]
 
 const openMark = <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
 
@@ -56,13 +49,11 @@ export function GeneralSection({
       <Section title="Look and Sound">
         <RowList>
           <Row
-            title="Colours"
+            title="Theme"
             end={
-              <CapsuleControl
-                choices={COLOR_MODES}
+              <ThemeChoice
                 value={colorMode}
                 onChange={next => saved(onChangeColorMode(next), 'colour mode')}
-                ariaLabel="Colours"
                 size="small"
                 testId="settings-color-mode"
               />
