@@ -216,7 +216,7 @@ html[data-travel='into'] .sx-home[data-state='away'] {
 @container home (max-width: 899px) {
   .sx-home-stage {
     --home-pad: max(16px, (100cqw - 640px) / 2);
-    --dock: calc(68px + env(safe-area-inset-bottom, 0px));
+    --dock: var(--sx-row-room);
   }
 
   .sx-home-first {

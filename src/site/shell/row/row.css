@@ -312,12 +312,11 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
 
 /* ---- In a hand it stands on the bottom edge, under the thumb, and the house in the corner of the window ---- */
 @media (max-width: 899px) {
-  .sx-shell {
-    --home-corner: 52px;
-  }
-
-  .sx-dock {
-    --bottom-safe: env(safe-area-inset-bottom, 0px);
+  :root {
+    /* The bar a phone has at its bottom edge is thinner than the room it asks for. */
+    --bottom-safe: max(0px, env(safe-area-inset-bottom, 0px) - 12px);
+    /* How much of the bottom of a page the row covers. */
+    --sx-row-room: calc(80px + var(--bottom-safe));
   }
 
   .sx-places,
@@ -326,15 +325,16 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
   }
 
   .sx-places {
-    --place-size: clamp(1rem, 4.6vw, 1.625rem);
+    /* From side to side of the narrowest phone, both halves of the S with it, whatever the size of text is set to. */
+    --place-size: min(5.2vw, 1.75rem);
     top: auto;
     bottom: 0;
-    height: calc(68px + var(--bottom-safe));
+    height: var(--sx-row-room);
     padding: 0 10px var(--bottom-safe);
   }
 
   .sx-place {
-    padding: 0 clamp(4px, 1.55vw, 16px);
+    padding: 0 min(1.4vw, 14px);
   }
 
   .sx-dock-ground {
@@ -352,9 +352,27 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
     transform-origin: 0 100%;
   }
 
+  /* From the edge of the window to the names, or as wide as it is high where there is more room than that. */
   .sx-dock-house {
-    width: 56px;
+    left: max((100% - 100vw) / 2, var(--slot, 0px) - 80px);
+    width: auto;
     padding: 0 0 var(--bottom-safe);
+  }
+
+  /* It can be pressed up to where the names begin. */
+  .sx-dock-house::after {
+    content: '';
+    position: absolute;
+    inset: 0 -8px 0 0;
+  }
+
+  .sx-dock [data-slot] {
+    height: calc(var(--place-size) * 1.04);
+  }
+
+  .sx-house {
+    width: calc(var(--place-size) * 1.3);
+    height: calc(var(--place-size) * 1.3);
   }
 
   .sx-dock :is(.sx-place, .sx-dock-house):focus-visible::before {
@@ -363,7 +381,7 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
 
   /* Clear of the bar a phone has there itself. */
   .sx-places .sx-marks {
-    bottom: calc(var(--bottom-safe) + 12px);
+    bottom: calc(var(--bottom-safe) + 15px);
   }
 
   /* Only once it stands still, so nothing is drawn again while it moves. */

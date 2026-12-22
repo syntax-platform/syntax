@@ -273,7 +273,6 @@ html[data-fits] {
 @media (max-width: 639px) {
   .sx-site-main {
     padding-top: var(--sx-space-6);
-    padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
   }
 }
 
