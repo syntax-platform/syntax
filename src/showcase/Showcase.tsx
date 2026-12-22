@@ -9,7 +9,6 @@ import { usePhone } from '../site/ui/useMedia'
 import { Authoring } from './Authoring'
 import { authored, coursePages, exhibits, figures, type Exhibit } from './exhibits'
 import { LivePage } from './LivePage'
-import { STUDIES, type Study } from './studies'
 import './showcase.css'
 
 type Frame = 'desk' | 'phone'
@@ -74,18 +73,7 @@ function KindPiece({ exhibit, more }: { exhibit: Exhibit; more: readonly PageDoc
   )
 }
 
-function StudyPiece({ study }: { study: Study }) {
-  const { View } = study
-  return (
-    <article id={study.id} className="sx-show-piece" aria-labelledby={`${study.id}-name`} data-testid={`showcase-${study.id}`}>
-      <PieceHead id={study.id} name={study.name} purpose={study.purpose} />
-      <div className="sx-show-study"><View /></div>
-      <Authoring page={study.page} name={study.name} />
-    </article>
-  )
-}
-
-interface Shelf { name: string; about: string; pieces: { id: string; name: string }[] }
+interface Shelf { name: string; about: string; pieces: Exhibit[] }
 
 function Index({ shelves, current, onPick }: { shelves: Shelf[]; current: string; onPick: (id: string) => void }) {
   const list = useRef<HTMLElement>(null)
@@ -154,15 +142,12 @@ export function Showcase() {
   const phonePage = useRef<Window | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
 
-  const { kinds, above, shelves, ids } = useMemo(() => {
-    const kinds = exhibits()
-    const above = figures()
+  const { shelves, ids } = useMemo(() => {
     const shelves: Shelf[] = [
-      { name: 'In Lessons', about: 'Every kind of page a lesson can use today.', pieces: kinds },
-      { name: 'Above a Page', about: 'What can stand over any of them.', pieces: above },
-      { name: 'Studies', about: 'Working ideas for what comes next. Not in lessons yet.', pieces: STUDIES },
+      { name: 'In Lessons', about: 'Every kind of page a lesson can use today.', pieces: exhibits() },
+      { name: 'Above a Page', about: 'What can stand over any of them.', pieces: figures() },
     ]
-    return { kinds, above, shelves, ids: shelves.flatMap(shelf => shelf.pieces.map(piece => piece.id)) }
+    return { shelves, ids: shelves.flatMap(shelf => shelf.pieces.map(piece => piece.id)) }
   }, [])
   const inPhone = frame === 'phone' && !phone
   const passing = useCurrentPiece(ids, !inPhone)
@@ -233,9 +218,7 @@ export function Showcase() {
             {shelves.map(shelf => (
               <section key={shelf.name} className="sx-show-shelf" aria-label={shelf.name}>
                 <div className="sx-show-shelf-head"><h2>{shelf.name}</h2><p>{shelf.about}</p></div>
-                {shelf.pieces === kinds || shelf.pieces === above
-                  ? (shelf.pieces as Exhibit[]).map(exhibit => <KindPiece key={exhibit.id} exhibit={exhibit} more={(exhibit.declaration && more.get(exhibit.id)) || NONE} />)
-                  : STUDIES.map(study => <StudyPiece key={study.id} study={study} />)}
+                {shelf.pieces.map(exhibit => <KindPiece key={exhibit.id} exhibit={exhibit} more={(exhibit.declaration && more.get(exhibit.id)) || NONE} />)}
               </section>
             ))}
           </>

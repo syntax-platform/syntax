@@ -16,7 +16,7 @@ body { margin: 0; }
 .sx-show-index a { display: flex; align-items: center; height: 34px; padding: 0 12px; border-radius: 10px; color: var(--sx-ink); font-size: 15px; font-weight: 500; text-decoration: none; }
 .sx-show-index a[aria-current] { background: var(--sx-tint-2); font-weight: 650; }
 @media (hover: hover) { .sx-show-index a:not([aria-current]):hover { background: var(--sx-tint-1); } }
-.sx-show :is(a, button, input, pre, .sx-study-handle):focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
+.sx-show :is(a, button, input, pre):focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
 
 .sx-show-round { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--sx-tint-1); color: var(--sx-ink); cursor: pointer; }
 .sx-show-round:active { background: var(--sx-tint-3); }
@@ -45,7 +45,6 @@ body { margin: 0; }
 .sx-show-lesson.sx-lesson { height: auto; }
 .sx-show-lesson .sx-lesson-frame { flex: none; margin: 0; }
 .sx-show-lesson .sx-lesson-stage { min-height: 300px; padding-block: 36px; overflow: visible; }
-.sx-show-study { border: 3px solid var(--sx-tint-3); border-radius: 26px; overflow: hidden; }
 
 /* ---- How an AI writes it ---- */
 .sx-show-author { margin-top: 8px; }
@@ -97,7 +96,6 @@ body { margin: 0; }
   .sx-show-head h3 { font-size: 21px; line-height: 27px; }
   .sx-show-head p { font-size: 15px; line-height: 22px; }
   .sx-show-lesson .sx-lesson-stage { min-height: 240px; padding-block: 24px; }
-  .sx-show-study { border-radius: 22px; }
   .sx-show-index a { height: 44px; font-size: 16px; }
   .sx-show-fields > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
