@@ -16,7 +16,7 @@ interface Face {
 const FACES = {
   home: { root: '.sx-home-lead[data-course-id]', wall: '.sx-press-face', picture: '.sx-home-lead-object', name: '.sx-home-lead-course', words: '.sx-home-lead-top, .sx-home-lead-stage, .sx-home-lead-foot' },
   open: { root: '.sx-site-main .sx-open-head', wall: '.sx-course-ground', picture: '.sx-open-object', name: '.sx-open-name', words: '.sx-open-line, .sx-open-blurb, .sx-open-far, .sx-open-menu' },
-  row: { root: '.sx-site-main .sx-crow[data-unfolded] .sx-crow-press', wall: '.sx-course-ground', picture: '.sx-crow-object', name: '.sx-crow-name', words: '.sx-crow-line, .sx-crow-turn' },
+  row: { root: '.sx-site-main .sx-crow[data-unfolded] .sx-crow-press', wall: '.sx-course-ground', picture: '.sx-crow-object', name: '.sx-crow-name', words: '.sx-crow-line' },
 } as const
 
 function face(kind: keyof typeof FACES): Face | null {
@@ -88,7 +88,8 @@ function copy<T extends HTMLElement>(el: T): T {
     // Sizes that are a part of the box around it would be another size here.
     if (one.textContent && one instanceof HTMLElement) own.style.fontSize = getComputedStyle(one).fontSize
   })
-  Object.assign(twin.style, { position: 'absolute', inset: 'auto', left: `${box.left}px`, top: `${box.top}px`, width: `${el.offsetWidth}px`, height: `${el.offsetHeight}px`, margin: '0', transform: 'none' })
+  Object.assign(twin.style, { position: 'absolute', inset: 'auto', left: `${box.left}px`, top: `${box.top}px`, // A name is a part of a pixel wider than it says, and would wrap.
+    width: `${el.offsetWidth + (el.textContent ? 1 : 0)}px`, height: `${el.offsetHeight}px`, margin: '0', transform: 'none' })
   return twin
 }
 
@@ -108,6 +109,16 @@ function twinOf(real: Face, layer: HTMLElement): Face {
   const root = around(real.root, layer)
   const wall = copy(real.wall.matches('.sx-course-ground') ? real.wall : real.wall.querySelector<HTMLElement>('.sx-course-ground')!)
   wall.classList.add('sx-carry-wall')
+  const round = [real.wall, real.root].map(el => getComputedStyle(el).borderRadius).find(radius => radius !== '0px')
+  if (round) wall.style.borderRadius = round
+  const floor = real.root.querySelector<HTMLElement>('.sx-home-lead-words')
+  if (floor) {
+    const twin = floor.cloneNode(false) as HTMLElement
+    twin.classList.add('sx-carry-floor')
+    twin.style.height = `${floor.offsetHeight}px`
+    wall.append(twin)
+    wall.classList.add('sx-carry-raised')
+  }
   const [picture, name, words] = [copy(real.picture), copy(real.name), real.words.map(copy)]
   root.append(wall, picture, name, ...words)
   return { root, wall, picture, name, words }

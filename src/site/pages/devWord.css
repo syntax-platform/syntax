@@ -37,7 +37,7 @@
 }
 
 .sx-dev-word-bar {
-  --mark-size: 34px;
+  --mark-size: 0.74em;
   display: flex;
   gap: 26px;
   align-items: center;
@@ -47,24 +47,15 @@
   background: #fff;
   box-shadow: 0 0 0 1px rgb(17 19 24 / 0.1);
   color: #0b0c10;
-  font-size: 1.1875rem;
+  font-size: 1.76rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.035em;
 }
 
-.sx-dev-word-bar[data-night] {
+.sx-dev-word-bar[data-theme='dark'] {
   background: #0d0a26;
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12);
   color: #fff;
-}
-
-.sx-dev-word-small {
-  --mark-size: 16px;
-}
-
-.sx-dev-word-blurred {
-  --mark-size: 34px;
-  filter: blur(1.6px);
 }
 
 @media (max-width: 639px) {
