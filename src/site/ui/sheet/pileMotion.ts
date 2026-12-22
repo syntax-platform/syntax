@@ -1,7 +1,7 @@
 // Draws the pile: where each window stands and how it gets there. A computer has a pile of windows, a phone stacked sheets;
 // only the numbers in `restOf` differ. Every window keeps its own element, so its words and its scroll stay with it.
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
-import { readPile, watchPile, type Card, type Pile } from './pile'
+import { readPile, stackOf, watchPile, type Card, type Pile } from './pile'
 
 interface Pose { x: number; y: number; s: number; o: number }
 /** `under` is how far along a window sinks below the one that comes forward: it thins out until there. */
@@ -38,6 +38,7 @@ export function chooseStep(which: keyof typeof STEPS): void {
 const wins = new Map<string, Win>()
 let host: HTMLElement | null = null
 let ground: HTMLElement | null = null
+let hush: HTMLElement | null = null
 let phone = false
 let room = { w: 0, h: 0 }
 let shown: Pile = []
@@ -141,7 +142,7 @@ function sizeOf(win: Win) {
 function restOf(card: Card, win: Win, depth: number, cards: number, frontHeight: number): Pose {
   if (phone) return { x: 0, y: room.h - (depth ? frontHeight + PHONE_STEP.y * depth : win.h), s: 1 - SMALLER * depth, o: depth > 2 ? 0 : 1 }
   const middle = { x: Math.round((room.w - win.w) / 2), y: Math.round((room.h - win.h) / 2) }
-  if (card.question || cards === 1) {
+  if (!card.stacks || cards === 1) {
     const { side, aside } = win.el.dataset
     if (side !== undefined) return { x: room.w - win.w - 10, y: 10, s: 1, o: 1 }
     if (aside !== undefined) return { ...middle, x: Math.round(room.w - win.w - Math.max(24, (room.w - 1140) / 2)), s: 1, o: 1 }
@@ -166,9 +167,9 @@ const ids = (pile: Pile) => pile.map(card => card.id).join(' ')
 
 /** Puts every window where the pile now wants it. */
 function arrange({ still = false, releaseMs }: { still?: boolean; releaseMs?: number } = {}) {
-  if (!host || !ground) return
+  if (!host || !ground || !hush) return
   const pile = readPile()
-  const cards = pile.filter(card => phone || !card.question)
+  const cards = stackOf(pile)
   const front = wins.get(cards.at(-1)?.id ?? '')
   const kept = pile.length === shown.length && ids(pile) !== ids(shown)
   const back = kept && swap?.before === ids(pile) && swap.after === ids(shown)
@@ -179,8 +180,9 @@ function arrange({ still = false, releaseMs }: { still?: boolean; releaseMs?: nu
   pile.forEach((card, at) => {
     const win = wins.get(card.id)
     if (!win) return
-    const layer = (at + 1) * 2 + (card.question ? 1 : 0)
-    const depth = card.question && !phone ? 0 : Math.max(0, cards.length - 1 - cards.indexOf(card))
+    // The even numbers are left for the shade under what does not stack.
+    const layer = (at + 1) * 2 + 1
+    const depth = card.stacks ? cards.length - 1 - cards.indexOf(card) : 0
     const to = restOf(card, win, depth, cards.length, front?.h ?? 0)
     const comes = win.leaving || !win.to
     win.leaving = false
@@ -207,10 +209,10 @@ function arrange({ still = false, releaseMs }: { still?: boolean; releaseMs?: nu
     if (pile.some(card => card.id === id) || win.leaving || !win.to) continue
     leave(win, still ? 0 : releaseMs)
   }
-  host.toggleAttribute('data-asks', !phone && Boolean(pile.at(-1)?.question) && cards.length > 0)
-  host.style.setProperty('--sx-ask-layer', String(pile.length * 2))
+  host.toggleAttribute('data-over', pile.length > 1 && !pile.at(-1)!.stacks)
+  host.style.setProperty('--sx-over-layer', String(pile.length * 2))
   host.toggleAttribute('data-aside', pile.length === 1 && wins.get(pile[0]!.id)?.el.dataset.aside !== undefined)
-  ground.style.transition = ''
+  ground.style.transition = hush.style.transition = hush.style.opacity = ''
   ground.style.opacity = pile.length ? '1' : '0'
   shown = pile
 }
@@ -295,18 +297,21 @@ export function dragTo(y: number): void {
   if (!drag || !front || !ground) return
   drag.y = y
   const p = Math.min(1, Math.max(0, y / front.h))
-  const next = wins.get(pile.at(-2)?.id ?? '')
-  pile.forEach((card, at) => {
+  const stack = stackOf(pile)
+  const alone = !pile.at(-1)!.stacks
+  const next = wins.get(stack.at(-2)?.id ?? '')
+  for (const card of alone ? pile.slice(-1) : stack) {
     const win = wins.get(card.id)
-    if (!win) return
-    const depth = pile.length - 1 - at
+    if (!win) continue
+    const depth = alone ? 0 : stack.length - 1 - stack.indexOf(card)
     if (!depth) win.to = { x: 0, y: room.h - win.h + y, s: 1, o: 1 }
-    else win.to = along(restOf(card, win, depth, pile.length, front.h), restOf(card, win, depth - 1, pile.length - 1, next!.h), 0, p)
+    else win.to = along(restOf(card, win, depth, stack.length, front.h), restOf(card, win, depth - 1, stack.length - 1, next!.h), 0, p)
     stand(win, win.to)
-  })
-  if (pile.length === 1) {
-    ground.style.transition = 'none'
-    ground.style.opacity = String(1 - p)
+  }
+  const shade = pile.length === 1 ? ground : alone ? hush : null
+  if (shade) {
+    shade.style.transition = 'none'
+    shade.style.opacity = String(1 - p)
   }
 }
 
@@ -337,6 +342,7 @@ let releasing: number | undefined
 export function mount(at: HTMLElement): void {
   host = at
   ground = at.firstElementChild as HTMLElement
+  hush = ground.nextElementSibling as HTMLElement
   measure()
   const resized = () => {
     if (!wins.size) return
@@ -358,7 +364,7 @@ export function mount(at: HTMLElement): void {
   watchPile(() => {
     if (!shown.length) measure()
     // With a second window all of them take the pile's size, and one left alone its own again.
-    host!.toggleAttribute('data-pile', readPile().filter(card => !card.question).length > 1)
+    host!.toggleAttribute('data-pile', stackOf(readPile()).length > 1)
     for (const win of wins.values()) resize(win)
     arrange({ releaseMs: releasing })
   })

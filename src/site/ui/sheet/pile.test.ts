@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { closeCard, closed, fronted, holds, openCard, opened, readPile, type Pile } from './pile'
 
-const card = (id: string, more: object = {}) => ({ id, title: id, question: false, parent: null, opener: null, close: () => {}, ...more })
+const card = (id: string, more: object = {}) => ({ id, title: id, stacks: true, question: false, parent: null, opener: null, close: () => {}, ...more })
 const pileOf = (...ids: string[]) => ids.reduce<Pile>((pile, id) => opened(pile, card(id)), [])
 const order = (pile: Pile) => pile.map(item => item.id).join('')
 
@@ -21,8 +21,8 @@ it('never makes a second copy: the one that is open comes to the front', () => {
   expect(order(opened(pileOf('a', 'b'), card('a')))).toBe('ba')
 })
 
-it('holds the pile still under a question until it is answered', () => {
-  const asked = opened(pileOf('a', 'b'), card('q', { question: true }))
+it('holds the stack still under what does not stack, until that closes', () => {
+  const asked = opened(pileOf('a', 'b'), card('q', { stacks: false, question: true }))
   expect(fronted(asked, 'a')).toBe(asked)
   expect(order(opened(asked, card('c')))).toBe('abcq')
   expect(order(closed(asked, 'q'))).toBe('ab')
@@ -35,4 +35,14 @@ it('knows that a closed window still holds what was opened inside it', () => {
   closeCard('a')
   closeCard('b')
   expect([holds(readPile(), 'a'), holds(readPile(), 'b'), holds(readPile(), 'c')]).toEqual([true, true, false])
+})
+
+it('lets a small pop-up make way for a window opened from it, and a question stay', () => {
+  const asked: string[] = []
+  for (const card of readPile()) closeCard(card.id)
+  openCard(card('menu', { stacks: false, close: () => asked.push('menu') }))
+  openCard(card('sure', { stacks: false, question: true, close: () => asked.push('sure') }))
+  openCard(card('account'))
+  expect(asked).toEqual(['menu'])
+  expect(readPile().map(item => item.id)).toEqual(['account', 'menu', 'sure'])
 })

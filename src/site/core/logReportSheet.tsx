@@ -72,7 +72,7 @@ export function ReportSheet({ onClosed }: { onClosed: () => void }) {
   const [title, line] = SAYS[going]
 
   return (
-    <Sheet open={open} onClose={close} title="Report a Problem" testId="report-sheet" initialFocusRef={head}>
+    <Sheet open={open} onClose={close} title="Report a Problem" testId="report-sheet" stacks initialFocusRef={head}>
       <div className="sx-report" key={step}>
         {step === 'send' && (
           <>

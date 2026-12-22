@@ -8,6 +8,7 @@ import { Sheet } from '../../ui/sheet'
 import { chooseStep } from '../../ui/sheet/pileMotion'
 import { Switch } from '../../ui/action'
 import { TextBox } from '../../ui/textBox'
+import { POPUPS } from './popups'
 import './popupsPage.css'
 
 const WINDOWS = ['Settings', 'Your Account', 'AI Connections', 'What Changed'] as const
@@ -16,14 +17,14 @@ type Name = (typeof WINDOWS)[number]
 export function PopupsPage() {
   const [open, setOpen] = useState<readonly Name[]>([])
   const [asking, setAsking] = useState(false)
-  const [backup, setBackup] = useState(false)
+  const [small, setSmall] = useState(false)
   const [sounds, setSounds] = useState(true)
   const [words, setWords] = useState('')
   const [diagonal, setDiagonal] = useState(false)
   const choose = (on: boolean) => { setDiagonal(on); chooseStep(on ? 'diagonal' : 'back') }
   const show = (...names: Name[]) => setOpen(was => [...was, ...names.filter(name => !was.includes(name))])
   const close = (name: Name) => setOpen(was => was.filter(item => item !== name))
-  const window = (name: Name) => ({ title: name, open: open.includes(name), onClose: () => close(name), testId: `dev-popup-${WINDOWS.indexOf(name)}` })
+  const window = (name: Name) => ({ title: name, open: open.includes(name), onClose: () => close(name), stacks: true, testId: `dev-popup-${WINDOWS.indexOf(name)}` })
   const others = (name: Name) => (
     <div className="sx-popups-keys">
       {WINDOWS.filter(item => item !== name).map(item => <Key key={item} size="small" width="words" tone="quiet" onClick={() => show(item)}>{item}</Key>)}
@@ -35,6 +36,10 @@ export function PopupsPage() {
     <div className="sx-popups">
       <h1>Pop-ups</h1>
       <p>Open one, then another from inside it. Press the edge of a window behind to bring it to the front.</p>
+      <table className="sx-popups-list">
+        <thead><tr><th>Pop-up</th><th>Opened from</th><th>Stacks</th></tr></thead>
+        <tbody>{POPUPS.map(item => <tr key={item.name}><td>{item.name}</td><td>{item.from}</td><td>{item.stacks ? 'Yes' : 'No'}</td></tr>)}</tbody>
+      </table>
       <div className="sx-popups-keys">
         <Key size="small" width="words" onClick={() => show('Settings')}>One</Key>
         <Key size="small" width="words" onClick={() => show('Settings', 'Your Account')}>Two</Key>
@@ -42,6 +47,7 @@ export function PopupsPage() {
         <Key size="small" width="words" onClick={() => show(...WINDOWS)}>Four</Key>
         <Key size="small" width="words" tone="quiet" onClick={() => show('What Changed')}>A Long One</Key>
         <Key size="small" width="words" tone="quiet" onClick={() => setAsking(true)}>A Question</Key>
+        <Key size="small" width="words" tone="quiet" onClick={() => setSmall(true)}>One That Does Not Stack</Key>
       </div>
 
       <label className="sx-popups-row">Diagonal, Instead of Straight Back (on a computer) <Switch checked={diagonal} onCheckedChange={choose} ariaLabel="Diagonal" /></label>
@@ -49,13 +55,13 @@ export function PopupsPage() {
       <Sheet {...window('Settings')}>
         <label className="sx-popups-row">Sounds <Switch checked={sounds} onCheckedChange={setSounds} ariaLabel="Sounds" /></label>
         <p>What you change here is still here when you come back.</p>
-        <Key size="small" width="words" tone="quiet" onClick={() => setBackup(true)}>Backup</Key>
+        <Key size="small" width="words" tone="quiet" onClick={() => setSmall(true)}>One That Does Not Stack</Key>
         <Menu />
         {others('Settings')}
-        <Sheet title="Backup" open={backup} onClose={() => setBackup(false)} testId="dev-popup-backup">
-          <p>This one is part of Settings, and stays when Settings is closed.</p>
-          <Key size="small" width="words" onClick={() => setBackup(false)}>Done</Key>
-        </Sheet>
+      </Sheet>
+      <Sheet title="A Small One" open={small} onClose={() => setSmall(false)} testId="dev-popup-small">
+        <p>It stands over what is open and closes back to it.</p>
+        <Key size="small" width="words" onClick={() => setSmall(false)}>Done</Key>
       </Sheet>
       <Sheet {...window('Your Account')}>
         <p>A short one.</p>

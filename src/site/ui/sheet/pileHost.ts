@@ -55,7 +55,7 @@ function onTab(event: KeyboardEvent) {
   const front = sheetOf(pile.at(-1)!.id)
   if (!host || !front) return
   const inside = [...front.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(el => !el.closest('[inert]') && el.checkVisibility?.() !== false)
-  const edges = pile.at(-1)!.question ? [] : pile.slice(0, -1).reverse().flatMap(card => sheetOf(card.id)?.querySelector<HTMLElement>('.sx-sheet-edge:not(:disabled)') ?? [])
+  const edges = !pile.at(-1)!.stacks ? [] : pile.slice(0, -1).reverse().flatMap(card => sheetOf(card.id)?.querySelector<HTMLElement>('.sx-sheet-edge:not(:disabled)') ?? [])
   const stops = [...inside, ...edges]
   const at = stops.indexOf(document.activeElement as HTMLElement)
   const next = event.shiftKey ? at - 1 : at + 1

@@ -61,7 +61,7 @@ export function AccountWindow({
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Your Account" testId="account-window" width="wide">
+    <Sheet open={open} onClose={onClose} title="Your Account" testId="account-window" stacks width="wide">
       <div className="sx-aw" data-closing={closing || undefined}>
         <div className="sx-aw-picture" data-testid="account-window-picture">
           {picture}

@@ -74,13 +74,13 @@ html[data-covered] .sx-pile-ground {
   backdrop-filter: none;
 }
 
-/* Under a question the pile holds still and dims. */
+/* Under what does not stack, what is open holds still and dims. */
 .sx-pile-hush {
-  z-index: var(--sx-ask-layer);
+  z-index: var(--sx-over-layer);
   background-color: var(--sx-backdrop);
 }
 
-.sx-pile[data-asks] .sx-pile-hush {
+.sx-pile[data-over] .sx-pile-hush {
   opacity: 1;
   pointer-events: auto;
 }
@@ -114,8 +114,8 @@ html[data-covered] .sx-pile-ground {
 .sx-sheet[data-width='side'] { width: 380px; max-height: calc(100% - 20px); }
 .sx-sheet[data-width='gallery'] { width: min(1040px, calc(100vw - 48px)); max-height: min(86%, 840px); }
 
-/* In a pile all are one size, so it reads as one thing. */
-.sx-pile[data-pile][data-form='desk'] .sx-sheet:not([data-question]) {
+/* In a stack all are one size, so it reads as one thing. */
+.sx-pile[data-pile][data-form='desk'] .sx-sheet[data-stacks] {
   width: min(640px, calc(100vw - 180px));
   height: min(580px, calc(100% - 108px));
 }
@@ -170,14 +170,12 @@ html[data-covered] .sx-pile-ground {
   line-height: var(--sx-leading-snug);
 }
 
-/* Behind another only its name shows. */
-.sx-sheet-head,
-.sx-sheet-scroll,
-.sx-sheet-foot {
-  transition: opacity 160ms 90ms;
+/* Behind another, its small name on the strip stands in for the rest, so two never read through each other in a swap. */
+.sx-sheet-part {
+  transition: opacity 80ms;
 }
 
-.sx-sheet[data-behind] :is(.sx-sheet-head, .sx-sheet-scroll, .sx-sheet-foot) {
+.sx-pile[data-form='desk'] .sx-sheet[data-behind] .sx-sheet-part {
   opacity: 0;
   transition: opacity 110ms;
 }

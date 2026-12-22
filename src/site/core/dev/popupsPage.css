@@ -4,3 +4,5 @@
 .sx-popups-keys { display: flex; flex-wrap: wrap; gap: 8px; }
 .sx-popups-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 .sx-popups-menu { position: relative; justify-self: start; }
+.sx-popups-list { border-collapse: collapse; font-size: var(--sx-text-meta); text-align: left; }
+.sx-popups-list :is(th, td) { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--sx-border); }

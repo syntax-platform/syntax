@@ -4,7 +4,9 @@ import { useSyncExternalStore } from 'react'
 export interface Card {
   id: string
   title: string
-  /** A question must be answered before anything under it can be touched. */
+  /** Whether it joins the stack. One that does not stands over what is open, and closes back to it. */
+  stacks: boolean
+  /** A question must be answered before anything else. */
   question: boolean
   /** The window this one was opened inside of, in the code: it must stay for as long as this one does. */
   parent: string | null
@@ -16,8 +18,9 @@ export interface Card {
 /** Back to front. */
 export type Pile = readonly Card[]
 
-/** Questions stand in front of every window, whatever is opened or swapped under them. */
-const settled = (pile: Pile): Pile => [...pile.filter(card => !card.question), ...pile.filter(card => card.question)]
+/** What does not stack stands in front of what does, whatever is opened or swapped under it. */
+const settled = (pile: Pile): Pile => [...pile.filter(card => card.stacks), ...pile.filter(card => !card.stacks)]
+export const stackOf = (pile: Pile): Pile => pile.filter(card => card.stacks)
 
 export function opened(pile: Pile, card: Card): Pile {
   if (pile.some(item => item.id === card.id)) return fronted(pile, card.id)
@@ -26,7 +29,7 @@ export function opened(pile: Pile, card: Card): Pile {
 
 export function fronted(pile: Pile, id: string): Pile {
   const card = pile.find(item => item.id === id)
-  if (!card || pile.at(-1)?.question || pile.at(-1) === card) return pile
+  if (!card || !pile.at(-1)!.stacks || pile.at(-1) === card) return pile
   return [...pile.filter(item => item !== card), card]
 }
 
@@ -61,6 +64,8 @@ export const usePile = (): Pile => useSyncExternalStore(watchPile, readPile, rea
 
 export function openCard(card: Card): void {
   parents.set(card.id, card.parent)
+  // A window opened from a menu or another small pop-up takes its place. A question stays until it is answered.
+  if (card.stacks) for (const item of pile) if (!item.stacks && !item.question) item.close()
   set(opened(pile, card))
 }
 export const bringToFront = (id: string): void => set(fronted(pile, id))

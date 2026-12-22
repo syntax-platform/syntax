@@ -70,6 +70,7 @@ export function CreateSpace({ request }: { request: CreateSheetRequest | null })
   if (phone) {
     return (
       <Sheet
+        stacks
         open={open}
         onClose={closeCreate}
         title="Syntax Create"

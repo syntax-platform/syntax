@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { Part } from '../../slots/Part'
 import { usePhone } from '../useMedia'
-import { bringToFront, closeCard, forgetCard, holds, openCard, usePile } from './pile'
+import { bringToFront, closeCard, forgetCard, holds, openCard, stackOf, usePile } from './pile'
 import { openerNow, pileHost } from './pileHost'
 import { attach } from './pileMotion'
 import './sheet.css'
@@ -21,7 +21,12 @@ export interface SheetProps {
   width?: 'normal' | 'reading' | 'wide' | 'gallery' | 'side'
   /** For a sheet whose choices show on the page behind it: it stands aside and the page stays bright. */
   aside?: boolean
-  /** A question to answer before anything else: small, straight, over the pile (ConfirmDialog). */
+  /**
+   * A full window with content of its own, that someone goes back and forth between: it joins the stack. Anything else stands
+   * over what is open and closes back to it. Which do is chosen in core/dev/popups.ts, and a test holds it.
+   */
+  stacks?: boolean
+  /** A question to answer before anything else (ConfirmDialog). */
   question?: boolean
   /** The id of the words that say more than its title does. */
   describedById?: string
@@ -38,8 +43,8 @@ export interface SheetProps {
 const Inside = createContext<string | null>(null)
 
 /**
- * The one pop-up of Syntax. Opened from another it joins the pile: windows on a computer, stacked swipe-down sheets
- * on a phone. A place that opens one never has to know.
+ * The one pop-up of Syntax: a window on a computer, a swipe-down sheet on a phone. Those that `stacks` stand one step behind
+ * one another when one is opened from the other. A place that opens one never has to know.
  */
 export function Sheet(props: SheetProps) {
   const id = useId()
@@ -50,7 +55,7 @@ export function Sheet(props: SheetProps) {
 }
 
 function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: boolean; gone: () => void }) {
-  const { open, onClose, width = 'normal', aside, question = false, testId, describedById, initialFocusRef } = props
+  const { open, onClose, width = 'normal', aside, stacks = false, question = false, testId, describedById, initialFocusRef } = props
   // What it last showed stays on it while it leaves.
   const last = useRef(props)
   if (open || held) last.current = props
@@ -60,8 +65,8 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
   const phone = usePhone()
   const pile = usePile()
   const behind = pile.some(card => card.id === id) && pile.at(-1)!.id !== id
-  // On a phone and under a question only the front one can be pressed.
-  const swaps = behind && !phone && !pile.at(-1)!.question
+  // On a phone, and under what does not stack, only the front one can be pressed.
+  const swaps = behind && stacks && !phone && pile.at(-1)!.stacks
   const el = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const [left, setLeft] = useState(false)
@@ -76,7 +81,7 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
     setLeft(false)
     const from = openerNow()
     if (!el.current!.contains(from)) opener.current = from
-    openCard({ id, title, question, parent, opener: opener.current, close: () => now.current.onClose() })
+    openCard({ id, title, stacks, question, parent, opener: opener.current, close: () => now.current.onClose() })
     ;(initialFocusRef?.current ?? el.current!.querySelector<HTMLElement>('[data-autofocus]') ?? el.current!).focus({ preventScroll: true })
     return () => closeCard(id)
     // Only opening and closing move it in the pile.
@@ -98,10 +103,10 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
       hidden={left && !open}
       data-sheet-id={id}
       data-width={question ? undefined : width}
-      data-question={question || undefined}
+      data-stacks={stacks || undefined}
       data-side={width === 'side' || undefined}
       data-aside={aside || undefined}
-      data-behind={(behind && pile.filter(card => !card.question).at(-1)?.id !== id) || undefined}
+      data-behind={(behind && stacks && stackOf(pile).at(-1)?.id !== id) || undefined}
       data-sheet-mode={phone ? 'phone' : 'desk'}
       data-testid={testId}
     >
