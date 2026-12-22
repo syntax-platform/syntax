@@ -4,6 +4,7 @@ import { MotionConfig } from 'framer-motion'
 import { MenuItem, MenuPanel } from '../ui/menu'
 import { FilterMenu } from '../ui/menu/FilterMenu'
 import { MadeCoursesIsland } from '../profile/MadeCoursesIsland'
+import { onEscape } from '../core/escape'
 import * as createClient from '../create/space/createClient'
 import type { MadeCourse, MakerInfo } from '../create/space/createClient'
 
@@ -38,10 +39,10 @@ function makeCourse(id: string, name: string): MadeCourse {
 }
 
 describe('frontend quality sweep regressions', () => {
-  it('stops Escape propagation from an open DeskMenu so parent overlays stay open', () => {
+  it('handles Escape via the single Escape owner so parent overlays stay open', () => {
     const onClose = vi.fn()
-    const onWindowEscape = vi.fn()
-    window.addEventListener('keydown', onWindowEscape)
+    const onParentEscape = vi.fn()
+    const offParent = onEscape(onParentEscape)
     try {
       render(
         <MenuPanel open onClose={onClose} ariaLabel="Course options" testId="test-menu">
@@ -51,15 +52,15 @@ describe('frontend quality sweep regressions', () => {
 
       fireEvent.keyDown(screen.getByTestId('test-menu'), { key: 'Escape' })
       expect(onClose).toHaveBeenCalledWith(true)
-      expect(onWindowEscape).not.toHaveBeenCalled()
+      expect(onParentEscape).not.toHaveBeenCalled()
     } finally {
-      window.removeEventListener('keydown', onWindowEscape)
+      offParent()
     }
   })
 
-  it('stops Escape propagation from an open FilterMenu trigger', () => {
-    const onWindowEscape = vi.fn()
-    window.addEventListener('keydown', onWindowEscape)
+  it('handles Escape from an open FilterMenu trigger so parent overlays stay open', () => {
+    const onParentEscape = vi.fn()
+    const offParent = onEscape(onParentEscape)
     try {
       render(
         <FilterMenu
@@ -80,9 +81,9 @@ describe('frontend quality sweep regressions', () => {
       const trigger = screen.getByTestId('test-filter-trigger')
       fireEvent.click(trigger)
       fireEvent.keyDown(trigger, { key: 'Escape' })
-      expect(onWindowEscape).not.toHaveBeenCalled()
+      expect(onParentEscape).not.toHaveBeenCalled()
     } finally {
-      window.removeEventListener('keydown', onWindowEscape)
+      offParent()
     }
   })
 

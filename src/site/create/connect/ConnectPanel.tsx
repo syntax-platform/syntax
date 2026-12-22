@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { ArrowLeft, Check, ChevronRight, Copy, ExternalLink } from 'lucide-react'
 import { copyText } from '../../core/copyText'
+import { usePageEscape } from '../../core/escape'
 import { logInfo, logWarn } from '../../core/log'
 import { useAccountState } from '../../account/accountState'
 import { keepArrivalRoute } from '../../welcome/returnPath'
@@ -44,11 +45,17 @@ export function ConnectPanel({ ai, back = false, notice, onNavigate }: {
   const slide = reduced
     ? { initial: false as const, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0 } }
     : {
-        initial: { opacity: 0, x: forward ? 28 : -28 },
-        animate: { opacity: 1, x: 0 },
-        exit: { opacity: 0, x: forward ? -28 : 28 },
-        transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] as const },
+        initial: { opacity: 0, x: forward ? 24 : -24 },
+        animate: { opacity: 1, x: 0, transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const } },
+        exit: { opacity: 0, x: forward ? -24 : 24, pointerEvents: 'none' as const, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] as const } },
       }
+
+  const stepBack = () => {
+    const stepOut = () => onNavigate(ai ? connectPath() : '/create', { replace: true })
+    if (ai && !listed.current) stepOut()
+    else goBack(stepOut)
+  }
+  usePageEscape(ai ? stepBack : back ? stepBack : null)
 
   return (
     <div className="sx-connect" data-testid="create-start">
@@ -59,11 +66,7 @@ export function ConnectPanel({ ai, back = false, notice, onNavigate }: {
             type="button"
             className="sx-connect-back sx-pressable"
             data-testid="create-back"
-            onClick={() => {
-              const stepOut = () => onNavigate(ai ? connectPath() : '/create', { replace: true })
-              if (ai && !listed.current) stepOut()
-              else goBack(stepOut)
-            }}
+            onClick={stepBack}
           >
             <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
             {ai ? 'All AIs' : 'Back'}
@@ -79,44 +82,46 @@ export function ConnectPanel({ ai, back = false, notice, onNavigate }: {
         </div>
       )}
       {notice}
-      <AnimatePresence mode="wait" initial={false}>
-        {ai === null ? (
-          <m.ul key="choose" className="sx-connect-ais" aria-label="Choose your AI" layout="position" {...slide}>
-            {CONNECT_AIS.map(id => {
-              const { label, mark, who } = CONNECT_ROUTES[id]
-              return (
-                <li key={id}>
-                  <a
-                    href={connectPath(id)}
-                    className="sx-connect-ai sx-pressable"
-                    data-testid={`create-ai-${id}`}
-                    ref={el => { if (el && last.current === id) quietFocus(el) }}
-                    onClick={event => {
-                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                      event.preventDefault()
-                      logInfo('create', 'create.route_opened', `Opened the ${label} steps.`, { ai: id })
-                      onNavigate(connectPath(id))
-                    }}
-                  >
-                    <span className="sx-connect-mark">
-                      <img src={mark} alt="" width={26} height={26} />
-                    </span>
-                    <span className="sx-connect-ai-text">
-                      <span className="sx-connect-ai-name">{label}</span>
-                      <span className="sx-connect-ai-who">{who}</span>
-                    </span>
-                    <ChevronRight className="sx-connect-ai-go" size={18} strokeWidth={2} aria-hidden="true" />
-                  </a>
-                </li>
-              )
-            })}
-          </m.ul>
-        ) : (
-          <m.div key={ai} layout="position" {...slide}>
-            <Route ai={ai} onNavigate={onNavigate} />
-          </m.div>
-        )}
-      </AnimatePresence>
+      <div className="sx-connect-stage">
+        <AnimatePresence initial={false}>
+          {ai === null ? (
+            <m.ul key="choose" className="sx-connect-ais sx-connect-layer" aria-label="Choose your AI" {...slide}>
+              {CONNECT_AIS.map(id => {
+                const { label, mark, who } = CONNECT_ROUTES[id]
+                return (
+                  <li key={id}>
+                    <a
+                      href={connectPath(id)}
+                      className="sx-connect-ai sx-pressable"
+                      data-testid={`create-ai-${id}`}
+                      ref={el => { if (el && last.current === id) quietFocus(el) }}
+                      onClick={event => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                        event.preventDefault()
+                        logInfo('create', 'create.route_opened', `Opened the ${label} steps.`, { ai: id })
+                        onNavigate(connectPath(id))
+                      }}
+                    >
+                      <span className="sx-connect-mark">
+                        <img src={mark} alt="" width={26} height={26} />
+                      </span>
+                      <span className="sx-connect-ai-text">
+                        <span className="sx-connect-ai-name">{label}</span>
+                        <span className="sx-connect-ai-who">{who}</span>
+                      </span>
+                      <ChevronRight className="sx-connect-ai-go" size={18} strokeWidth={2} aria-hidden="true" />
+                    </a>
+                  </li>
+                )
+              })}
+            </m.ul>
+          ) : (
+            <m.div key={ai} className="sx-connect-layer" {...slide}>
+              <Route ai={ai} onNavigate={onNavigate} />
+            </m.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   )
 }
