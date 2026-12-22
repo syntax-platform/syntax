@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { memo, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { openHome, useHomeOpen } from '../shell/place'
 import { PLACES } from '../shell/placeList'
 import { Part, Slot } from '../slots/Part'
@@ -27,12 +27,14 @@ export interface HomeProps {
  */
 export function Home({ open, ...rest }: HomeProps) {
   const presence = useOverlayPresence<HTMLDivElement>(open, 620)
-  if (!presence.present) return null
+  const [opened, setOpened] = useState(open)
+  if (open && !opened) setOpened(true)
+  if (!opened) return null
   return (
     <div
       ref={presence.setNode}
       className="sx-home"
-      data-state={presence.state}
+      data-state={presence.present ? presence.state : 'away'}
       inert={!open || undefined}
       data-testid="page-home"
       onAnimationEnd={presence.onAnimationEnd}
@@ -42,7 +44,7 @@ export function Home({ open, ...rest }: HomeProps) {
   )
 }
 
-function HomeStage({ active, signedIn, firstName, onNavigate }: Omit<HomeProps, 'open'> & { active: boolean }) {
+const HomeStage = memo(function HomeStage({ active, signedIn, firstName, onNavigate }: Omit<HomeProps, 'open'> & { active: boolean }) {
   const home = useHome(signedIn)
   const openLesson = useOpenLesson(onNavigate)
   const shownOpen = useHomeOpen()
@@ -68,7 +70,7 @@ function HomeStage({ active, signedIn, firstName, onNavigate }: Omit<HomeProps, 
       if (!el || !active || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
       const target = event.target as HTMLElement | null
       // Keys belong to Home only when nothing else, such as a menu or the search, holds the focus.
-      if (target && target !== document.body && !el.contains(target)) return
+      if (target && target !== document.body && !el.contains(target) && !target.closest('.sx-shell-start')) return
       if (document.querySelector('[role="dialog"], [role="menu"]')) return
       const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0
       const stops = () => [...el.querySelectorAll<HTMLElement>('.sx-place, .sx-home-lead, .sx-home-ground a, .sx-home-ground button')]
@@ -139,4 +141,4 @@ function HomeStage({ active, signedIn, firstName, onNavigate }: Omit<HomeProps, 
 
     </div>
   )
-}
+})

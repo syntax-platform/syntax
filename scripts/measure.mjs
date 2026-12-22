@@ -1,0 +1,239 @@
+#!/usr/bin/env node
+// Measures how fast the built app is, on a slowed computer: `npx vite build && node scripts/measure.mjs`.
+//   --runs 3          how many times; the middle value is reported
+//   --only movements  a part of it: load, movements, rest, memory
+//   --phone           390x844 instead of 1440x900
+//   --dark            at night
+//   --trace library   also saves a Chrome trace of that movement, to open in DevTools
+//   --pictures <dir> also saves how the page looks after each movement
+//   --json            the numbers alone
+// Times are milliseconds with the processor slowed 4 times. "late" is from the press to the first picture that answers it.
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { loadavg } from 'node:os'
+import path from 'node:path'
+import { parseArgs } from 'node:util'
+import { fileURLToPath } from 'node:url'
+import { brotliCompressSync, constants } from 'node:zlib'
+import { chromium } from 'playwright-core'
+
+const { values: options } = parseArgs({
+  options: {
+    runs: { type: 'string', default: '3' },
+    only: { type: 'string', default: 'load,movements,rest,memory' },
+    trace: { type: 'string' },
+    dist: { type: 'string', default: fileURLToPath(new URL('../dist/app', import.meta.url)) },
+    pictures: { type: 'string' },
+    phone: { type: 'boolean', default: false },
+    dark: { type: 'boolean', default: false },
+    json: { type: 'boolean', default: false },
+  },
+})
+const parts = options.only.split(',')
+const SLOWED = 4
+const FRAME = 1000 / 60
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
+
+/** The build as Cloudflare serves it: compressed, and kept for good when its content is in its name. */
+function serve(root) {
+  const packed = new Map()
+  const server = createServer((req, res) => {
+    const asked = path.join(root, path.normalize(decodeURIComponent(new URL(req.url, 'http://local').pathname)))
+    const file = existsSync(asked) && statSync(asked).isFile() ? asked : path.join(root, 'index.html')
+    const type = TYPES[path.extname(file)]
+    const head = { 'content-type': type ?? 'application/octet-stream', 'cache-control': file.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' }
+    if (!type || type.startsWith('font')) return createReadStream(file).pipe(res.writeHead(200, head))
+    if (!packed.has(file)) packed.set(file, brotliCompressSync(readFileSync(file), { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }))
+    res.writeHead(200, { ...head, 'content-encoding': 'br' }).end(packed.get(file))
+  })
+  return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server)))
+}
+
+/** Runs in the page before anything else: counts React's commits, the pictures shown and the long tasks. */
+function watch() {
+  const seen = (window.measured = { commits: 0, frames: [], blocked: 0, late: 0, home: 0 })
+  window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+    supportsFiber: true, renderers: new Map(), checkDCE() {}, inject: () => 1, onCommitFiberUnmount() {}, onPostCommitFiberRoot() {},
+    onCommitFiberRoot() { seen.commits += 1 },
+  }
+  const frame = now => {
+    seen.frames.push(now)
+    if (!seen.home && !document.querySelector("#boot, .sx-boot") && document.querySelector('.sx-home [data-testid="home-mark"]')) seen.home = now
+    requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+  new PerformanceObserver(list => {
+    for (const task of list.getEntries()) seen.blocked += task.duration - 50
+  }).observe({ type: 'longtask', buffered: true })
+  new PerformanceObserver(list => {
+    for (const event of list.getEntries()) if (event.interactionId) seen.late = Math.max(seen.late, event.duration)
+  }).observe({ type: 'event', durationThreshold: 16, buffered: true })
+}
+
+const shown = id => `[data-testid="${id}"]:not([inert] *)`
+/** Each movement: what is pressed, and how long it is watched for. They follow each other as a person would. */
+const MOVEMENTS = [
+  ['S opens', shown('home-mark')],
+  ['Home to Library', shown('place-library')],
+  ['course opens', `${shown('library-course-row')}:nth(3)`],
+  ['Library to Community', shown('place-community')],
+  ['Community to Library', shown('place-library')],
+  ['Library to Home', shown('shell-mark')],
+  ['menu opens', shown('site-menu-trigger')],
+  ['menu closes', 'Escape'],
+  ['you opens', shown('profile-button')],
+  ['Home to Profile', '[role=menuitem]:has-text("Your Profile")'],
+  ['Profile to Home', shown('shell-mark')],
+  ['Home to Library again', shown('place-library')],
+  ['lesson opens', '[data-testid^="open-lesson-"]:not([inert] *)'],
+  ['lesson closes', 'Back'],
+]
+const WATCHED = 1400
+
+const middle = list => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)]
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+async function run(browser, origin, trace) {
+  const result = {}
+  const context = await browser.newContext({
+    viewport: options.phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+    hasTouch: options.phone,
+    colorScheme: options.dark ? 'dark' : 'light',
+  })
+  await context.addInitScript(watch)
+
+  const open = async () => {
+    const page = await context.newPage()
+    const cdp = await context.newCDPSession(page)
+    let bytes = 0
+    cdp.on('Network.loadingFinished', event => { bytes += event.encodedDataLength })
+    await cdp.send('Network.enable')
+    await cdp.send('Performance.enable')
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOWED })
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 40, downloadThroughput: 1_250_000, uploadThroughput: 625_000 })
+    await page.goto(origin)
+    await page.waitForFunction(() => window.measured.home)
+    const home = await page.evaluate(() => window.measured.home)
+    const bytesAtHome = bytes
+    await wait(4000)
+    return { page, cdp, home, bytesAtHome, bytes: () => bytes, blocked: await page.evaluate(() => window.measured.blocked) }
+  }
+  const spent = async cdp => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(({ name, value }) => [name, value]))
+
+  const first = await open()
+  if (parts.includes('load')) {
+    result['first visit: KB before Home'] = first.bytesAtHome / 1000
+    result['first visit: KB in all'] = first.bytes() / 1000
+    result['first visit: Home shown'] = first.home
+    result['first visit: blocked'] = first.blocked
+  }
+  await first.page.close()
+  const { page, cdp, home, blocked } = await open()
+  if (parts.includes('load')) {
+    result['return: Home shown'] = home
+    result['return: blocked'] = blocked
+  }
+
+  const press = async what => {
+    if (what === 'Escape') return page.keyboard.press('Escape')
+    if (what === 'Back') return page.evaluate(() => history.back())
+    const target = what.includes(':nth(') ? page.locator(what.split(':nth(')[0]).nth(parseInt(what.split(':nth(')[1])) : page.locator(what).first()
+    await target.waitFor({ timeout: 10_000 })
+    const box = await target.boundingBox()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    // A person points before pressing.
+    await wait(150)
+    await page.evaluate(() => { Object.assign(window.measured, { commits: 0, frames: [], late: 0 }) })
+    await page.mouse.down()
+    await page.mouse.up()
+  }
+
+  const rest = async name => {
+    await wait(1500)
+    const before = await spent(cdp)
+    await page.evaluate(() => { window.measured.commits = 0 })
+    await wait(3000)
+    const after = await spent(cdp)
+    const seconds = after.Timestamp - before.Timestamp
+    result[`at rest, ${name}: busy ms a second`] = ((after.TaskDuration - before.TaskDuration) * 1000) / seconds
+    result[`at rest, ${name}: commits`] = await page.evaluate(() => window.measured.commits)
+  }
+
+  if (parts.includes('movements') || parts.includes('rest')) {
+    if (parts.includes('rest')) await rest('Home')
+    for (const [name, what] of MOVEMENTS) {
+      const traced = trace && name.includes(options.trace)
+      if (traced) await browser.startTracing(page, { path: `trace-${name.replaceAll(' ', '-')}.json`, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-v8.cpu_profiler', 'v8.execute', 'blink.user_timing'] })
+      await page.evaluate(() => { Object.assign(window.measured, { commits: 0, frames: [], late: 0 }) })
+      const before = await spent(cdp)
+      await press(what)
+      await wait(WATCHED)
+      const after = await spent(cdp)
+      if (options.pictures) await page.screenshot({ path: path.join(options.pictures, `${name.replaceAll(' ', '-')}.png`) })
+      if (traced) await browser.stopTracing()
+      const { frames, commits, late } = await page.evaluate(() => window.measured)
+      const gaps = frames.slice(1).map((now, i) => now - frames[i])
+      if (parts.includes('movements')) {
+        result[`${name}: longest frame`] = Math.max(...gaps)
+        result[`${name}: frames missed`] = gaps.reduce((sum, gap) => sum + Math.max(0, Math.round(gap / FRAME) - 1), 0)
+        result[`${name}: late`] = late
+        result[`${name}: commits`] = commits
+        result[`${name}: busy`] = (after.TaskDuration - before.TaskDuration) * 1000
+      }
+      if (parts.includes('rest') && (name === 'Home to Library' || name === 'lesson opens')) await rest(name === 'lesson opens' ? 'a lesson' : 'Library')
+    }
+  }
+
+  if (parts.includes('memory')) {
+    const kept = async () => {
+      await cdp.send('HeapProfiler.collectGarbage')
+      return spent(cdp)
+    }
+    const go = to => page.evaluate(id => document.querySelector(`[data-testid="${id}"]:not([inert] *)`)?.click(), to)
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+    await page.goto(origin)
+    await wait(2500)
+    await go('home-mark')
+    await wait(800)
+    const changes = async count => {
+      for (let i = 0; i < count; i += 1) {
+        await go(['place-library', 'place-community', 'shell-mark', 'profile-button', 'shell-mark'][i % 5])
+        await wait(120)
+      }
+      await wait(1000)
+    }
+    await changes(10)
+    const before = await kept()
+    await changes(100)
+    const after = await kept()
+    result['memory: MB after 100 pages'] = after.JSHeapUsedSize / 1e6
+    result['memory: MB grown'] = (after.JSHeapUsedSize - before.JSHeapUsedSize) / 1e6
+    result['memory: nodes grown'] = after.Nodes - before.Nodes
+    result['memory: listeners grown'] = after.JSEventListeners - before.JSEventListeners
+  }
+  await context.close()
+  return result
+}
+
+const server = await serve(options.dist)
+const browser = await chromium.launch({ channel: 'chrome' })
+const load = loadavg()[0]
+try {
+  const results = []
+  for (let i = 0; i < Number(options.runs); i += 1) results.push(await run(browser, `http://localhost:${server.address().port}/`, Boolean(options.trace) && i === 0))
+  const middles = Object.fromEntries(Object.keys(results[0]).map(name => [name, Math.round(middle(results.map(one => one[name])) * 10) / 10]))
+  if (options.json) console.log(JSON.stringify({ load, ...middles }, null, 1))
+  else {
+    console.log(`${options.runs} runs, the middle one of each. The computer's own load was ${load.toFixed(1)}.`)
+    let group = ''
+    for (const [name, value] of Object.entries(middles)) {
+      const [head, tail] = name.split(': ')
+      if (head !== group) process.stdout.write(`\n${(group = head).padEnd(24)}`)
+      process.stdout.write(`${tail} ${value}   `)
+    }
+    console.log()
+  }
+} finally {
+  await browser.close()
+  server.close()
+}

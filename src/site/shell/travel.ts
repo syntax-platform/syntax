@@ -28,7 +28,7 @@ const OWN = { duration: TRAVEL_MS, easing: TRAVEL_EASE } as const
 const at = (selector: string) => document.querySelector<HTMLElement>(selector)
 /** The halves of the S with their ground, and the pieces of the notch the places stand on, by what each one is. */
 function flying(): Map<string, HTMLElement> {
-  const shown = document.querySelectorAll<HTMLElement>('.sx-home:not([data-state="closed"]) :is([data-half], [data-piece]), .sx-shell-bar :is([data-half], [data-piece])')
+  const shown = document.querySelectorAll<HTMLElement>('.sx-home[data-state="open"] :is([data-half], [data-piece]), .sx-shell-bar :is([data-half], [data-piece])')
   return new Map([...shown].map(piece => [`${piece.className} ${piece.dataset.half ?? piece.dataset.piece}`, piece]))
 }
 

@@ -148,8 +148,6 @@ export function renderPixelScene(
    vivid teal cosine beam, glowing orange sine pillar, and LessonGraph handle bead!
    ========================================================================== */
 function drawUnitCircle(s: PixelStage, pal: PixelPalette, t: number) {
-  s.drawStudioBackdrop(pal, 59)
-
   const cx = 48
   const cy = 33
   const outerR = 23.2
@@ -185,41 +183,45 @@ function drawUnitCircle(s: PixelStage, pal: PixelPalette, t: number) {
     [255, 246, 204],
   ]
 
-  // Grounded studio cast shadow beneath the brass instrument & pedestal
-  s.drawCastShadow(cx + 1.5, 61.5, 25, 5.2, pal, 0.84)
+  s.still(pal, () => {
+    s.drawStudioBackdrop(pal, 59)
 
-  // Sculpted 3D tabletop pedestal stand cradling the instrument
-  s.drawBevelBox3D(29, 53, 38, 6, 3, -3, 8, brassRamp, { radius: 2, rimColor: [255, 250, 224] })
-  s.drawSphere3D(cx - 13, 53, 9, 2.8, brassRamp, { glossy: true })
-  s.drawSphere3D(cx + 13, 53, 9, 2.8, brassRamp, { glossy: true })
+    // Grounded studio cast shadow beneath the brass instrument & pedestal
+    s.drawCastShadow(cx + 1.5, 61.5, 25, 5.2, pal, 0.84)
 
-  // Thick 3D extruded cylindrical brass bezel (6 depth slices like Modular Clocks!)
-  for (let d = 5; d >= 0; d--) {
-    const ex = cx + d * 0.55
-    const ey = cy - d * 0.32
-    const zSlice = 14 - d * 0.65
-    for (let y = Math.floor(ey - outerR - 1); y <= Math.ceil(ey + outerR + 1); y++) {
-      for (let x = Math.floor(ex - outerR - 1); x <= Math.ceil(ex + outerR + 1); x++) {
-        const dx = x - ex
-        const dy = y - ey
-        const dist = Math.hypot(dx, dy)
-        if (dist > outerR) continue
-        if (d === 0 && dist < innerR) continue
-        const rimT = clamp((dist - innerR) / Math.max(0.1, outerR - innerR))
-        const nx = d === 0 ? (dx / outerR) * 0.74 : 0.78
-        const ny = d === 0 ? (dy / outerR) * 0.74 : -0.34
-        const nz = d === 0 ? Math.sqrt(Math.max(0.18, 1 - rimT * rimT * 0.6)) : 0.46
-        const { color, level } = s.shadeRamp(x, y, [nx, ny, nz], brassRamp, {
-          ao: d === 0 ? 0.04 : 0.3,
-          glossy: d === 0,
-          specColor: [255, 255, 245],
-          rimColor: [255, 244, 198],
-          dither: 0.18,
-        })
-        s.plot3D(x, y, zSlice + (d === 0 ? nz * 1.4 : 0), color, level, 1)
+    // Sculpted 3D tabletop pedestal stand cradling the instrument
+    s.drawBevelBox3D(29, 53, 38, 6, 3, -3, 8, brassRamp, { radius: 2, rimColor: [255, 250, 224] })
+    s.drawSphere3D(cx - 13, 53, 9, 2.8, brassRamp, { glossy: true })
+    s.drawSphere3D(cx + 13, 53, 9, 2.8, brassRamp, { glossy: true })
+
+    // Thick 3D extruded cylindrical brass bezel (6 depth slices like Modular Clocks!)
+    for (let d = 5; d >= 0; d--) {
+      const ex = cx + d * 0.55
+      const ey = cy - d * 0.32
+      const zSlice = 14 - d * 0.65
+      for (let y = Math.floor(ey - outerR - 1); y <= Math.ceil(ey + outerR + 1); y++) {
+        for (let x = Math.floor(ex - outerR - 1); x <= Math.ceil(ex + outerR + 1); x++) {
+          const dx = x - ex
+          const dy = y - ey
+          const dist = Math.hypot(dx, dy)
+          if (dist > outerR) continue
+          if (d === 0 && dist < innerR) continue
+          const rimT = clamp((dist - innerR) / Math.max(0.1, outerR - innerR))
+          const nx = d === 0 ? (dx / outerR) * 0.74 : 0.78
+          const ny = d === 0 ? (dy / outerR) * 0.74 : -0.34
+          const nz = d === 0 ? Math.sqrt(Math.max(0.18, 1 - rimT * rimT * 0.6)) : 0.46
+          const { color, level } = s.shadeRamp(x, y, [nx, ny, nz], brassRamp, {
+            ao: d === 0 ? 0.04 : 0.3,
+            glossy: d === 0,
+            specColor: [255, 255, 245],
+            rimColor: [255, 244, 198],
+            dither: 0.18,
+          })
+          s.plot3D(x, y, zSlice + (d === 0 ? nz * 1.4 : 0), color, level, 1)
+        }
       }
     }
-  }
+  })
 
   // Smoothly breathe around 30 deg (30..52 deg) so both sine and cosine legs read unmistakably
   const deg = 30 + 22 * (0.5 - 0.5 * Math.cos(t * 0.85))
@@ -326,54 +328,57 @@ function drawUnitCircle(s: PixelStage, pal: PixelPalette, t: number) {
    cast shadows, 3D jewel endpoints, and gliding glowing bead!
    ========================================================================== */
 function drawLinesAndSlope(s: PixelStage, pal: PixelPalette, t: number) {
-  s.drawStudioBackdrop(pal, 72, { grid: true })
 
-  // Exact harmonic 3:2 slope: (18, 56) -> (78, 16) (dx = 60, dy = -40)
-  const ax = 30
-  const ay = 48
-  const bx = 66
-  const by = 24
+  s.still(pal, () => {
+    s.drawStudioBackdrop(pal, 72, { grid: true })
 
-  // Hatched rise/run right-triangle fill (subtle translucent lit tint)
-  for (let x = ax; x <= bx; x++) {
-    const topY = ay + ((x - ax) / (bx - ax)) * (by - ay)
-    for (let y = Math.ceil(topY); y <= ay; y++) {
-      if ((x + y) % 2 === 0) {
-        s.blendBgPixel(x, y, pal.ramp[6], 0.28)
-      } else {
-        s.blendBgPixel(x, y, pal.ramp[4], 0.14)
+    // Exact harmonic 3:2 slope: (18, 56) -> (78, 16) (dx = 60, dy = -40)
+    const ax = 30
+    const ay = 48
+    const bx = 66
+    const by = 24
+
+    // Hatched rise/run right-triangle fill (subtle translucent lit tint)
+    for (let x = ax; x <= bx; x++) {
+      const topY = ay + ((x - ax) / (bx - ax)) * (by - ay)
+      for (let y = Math.ceil(topY); y <= ay; y++) {
+        if ((x + y) % 2 === 0) {
+          s.blendBgPixel(x, y, pal.ramp[6], 0.28)
+        } else {
+          s.blendBgPixel(x, y, pal.ramp[4], 0.14)
+        }
       }
     }
-  }
 
-  // Crisp dashed rise & run legs (horizontal & vertical = 100% straight!)
-  for (let x = ax; x <= bx; x++) {
-    if (((x - ax) >> 1) % 2 === 0) {
-      s.plot3D(x, ay, 4, pal.ivory[3], 5, 2)
+    // Crisp dashed rise & run legs (horizontal & vertical = 100% straight!)
+    for (let x = ax; x <= bx; x++) {
+      if (((x - ax) >> 1) % 2 === 0) {
+        s.plot3D(x, ay, 4, pal.ivory[3], 5, 2)
+      }
     }
-  }
-  for (let y = by; y <= ay; y++) {
-    if (((y - by) >> 1) % 2 === 0) {
-      s.plot3D(bx, y, 4, pal.ivory[3], 5, 2)
+    for (let y = by; y <= ay; y++) {
+      if (((y - by) >> 1) % 2 === 0) {
+        s.plot3D(bx, y, 4, pal.ivory[3], 5, 2)
+      }
     }
-  }
 
-  // Subtle right-angle square inside rise/run corner
-  for (let i = 0; i <= 5; i++) {
-    s.plot3D(bx - 5 + i, ay - 5, 4.5, pal.gold[3], 6, 2)
-    s.plot3D(bx - 5, ay - 5 + i, 4.5, pal.gold[3], 6, 2)
-  }
+    // Subtle right-angle square inside rise/run corner
+    for (let i = 0; i <= 5; i++) {
+      s.plot3D(bx - 5 + i, ay - 5, 4.5, pal.gold[3], 6, 2)
+      s.plot3D(bx - 5, ay - 5 + i, 4.5, pal.gold[3], 6, 2)
+    }
 
-  // Laser-straight 3D beveled main line rod with soft cast shadow
-  s.drawTubeLine(15, 58, 81, 14, 2.35, pal.ivory, 10, {
-    glossy: true,
-    shadowPal: pal,
-    shadowOffset: [2, 5],
+    // Laser-straight 3D beveled main line rod with soft cast shadow
+    s.drawTubeLine(15, 58, 81, 14, 2.35, pal.ivory, 10, {
+      glossy: true,
+      shadowPal: pal,
+      shadowOffset: [2, 5],
+    })
+
+    // Anchor 3D jewel spheres at the rise/run vertices
+    s.drawSphere3D(ax, ay, 14, 4.2, pal.ramp, { glossy: true, rimColor: pal.rim })
+    s.drawSphere3D(bx, by, 14, 4.2, pal.ramp, { glossy: true, rimColor: pal.rim })
   })
-
-  // Anchor 3D jewel spheres at the rise/run vertices
-  s.drawSphere3D(ax, ay, 14, 4.2, pal.ramp, { glossy: true, rimColor: pal.rim })
-  s.drawSphere3D(bx, by, 14, 4.2, pal.ramp, { glossy: true, rimColor: pal.rim })
 
   // Smooth gliding luminous golden bead along the exact slope line
   const u = 0.5 + 0.42 * Math.sin(t * 1.15)
@@ -584,23 +589,26 @@ function drawOrbitsAndGravity(s: PixelStage, pal: PixelPalette, t: number) {
    3D beveled acoustic speaker cabinet pumping in rhythm + glowing soundwave arcs!
    ========================================================================== */
 function drawPatternsInSound(s: PixelStage, pal: PixelPalette, t: number) {
-  s.drawStudioBackdrop(pal, 56)
-
   const beat = Math.pow(0.5 + 0.5 * Math.sin(t * 3.4), 2)
   const pump = beat * 1.4
 
-  // Cast shadow on studio floor under speaker
-  s.drawCastShadow(38, 59, 20, 5, pal, 0.78)
+  s.still(pal, () => {
+    s.drawStudioBackdrop(pal, 56)
 
-  // 3D Beveled Ivory Speaker Cabinet
-  s.drawBevelBox3D(20, 16, 28, 40, 7, -5, 16, pal.ivory, { radius: 4, rimColor: [255, 255, 255] })
+    // Cast shadow on studio floor under speaker
+    s.drawCastShadow(38, 59, 20, 5, pal, 0.78)
 
-  // Recessed tweeter (top)
-  s.drawSphere3D(34, 26, 17, 4.2, [pal.ramp[0], pal.ramp[1], pal.ramp[2]], { glossy: false })
-  s.drawSphere3D(34, 26, 18.5, 2.0, pal.gold, { glossy: true })
+    // 3D Beveled Ivory Speaker Cabinet
+    s.drawBevelBox3D(20, 16, 28, 40, 7, -5, 16, pal.ivory, { radius: 4, rimColor: [255, 255, 255] })
 
-  // Recessed woofer dish (bottom) + pumping glossy speaker dome!
-  s.drawSphere3D(34, 42, 17, 8.8, [pal.ramp[0], pal.ramp[1], pal.ramp[2], pal.ramp[3]], { glossy: false })
+    // Recessed tweeter (top)
+    s.drawSphere3D(34, 26, 17, 4.2, [pal.ramp[0], pal.ramp[1], pal.ramp[2]], { glossy: false })
+    s.drawSphere3D(34, 26, 18.5, 2.0, pal.gold, { glossy: true })
+
+    // Recessed woofer dish (bottom) + pumping glossy speaker dome!
+    s.drawSphere3D(34, 42, 17, 8.8, [pal.ramp[0], pal.ramp[1], pal.ramp[2], pal.ramp[3]], { glossy: false })
+  })
+
   s.drawSphere3D(34, 42, 19.5, 4.6 + pump * 0.6, pal.accent, { glossy: true, rimColor: pal.gold[4] })
 
   // Concentric glowing 3D pixel soundwave arcs expanding outward to the right!
@@ -635,19 +643,21 @@ function drawPatternsInSound(s: PixelStage, pal: PixelPalette, t: number) {
    racing luminous signal pulses lighting a glowing 3D pixel bulb!
    ========================================================================== */
 function drawBooleanCircuits(s: PixelStage, pal: PixelPalette, t: number) {
-  s.drawStudioBackdrop(pal, 57)
+  s.still(pal, () => {
+    s.drawStudioBackdrop(pal, 57)
 
-  // Cast shadow under circuit board
-  s.drawCastShadow(49, 59, 36, 5, pal, 0.75)
+    // Cast shadow under circuit board
+    s.drawCastShadow(49, 59, 36, 5, pal, 0.75)
 
-  // Raised 3D dark-enamel circuit slab
-  const boardRamp: RGB[] = [pal.ramp[0], pal.ramp[1], pal.ramp[2], mixRgb(pal.ramp[1], pal.ramp[2], 0.5)]
-  s.drawBevelBox3D(12, 18, 70, 38, 4, -4, 10, boardRamp, { radius: 4 })
+    // Raised 3D dark-enamel circuit slab
+    const boardRamp: RGB[] = [pal.ramp[0], pal.ramp[1], pal.ramp[2], mixRgb(pal.ramp[1], pal.ramp[2], 0.5)]
+    s.drawBevelBox3D(12, 18, 70, 38, 4, -4, 10, boardRamp, { radius: 4 })
 
-  // Orthogonal copper traces (100% straight horizontal/vertical!)
-  s.drawTubeLine(24, 29, 41, 29, 1.3, pal.gold, 12)
-  s.drawTubeLine(24, 44, 41, 44, 1.3, pal.gold, 12)
-  s.drawTubeLine(55, 36, 70, 36, 1.3, pal.gold, 12)
+    // Orthogonal copper traces (100% straight horizontal/vertical!)
+    s.drawTubeLine(24, 29, 41, 29, 1.3, pal.gold, 12)
+    s.drawTubeLine(24, 44, 41, 44, 1.3, pal.gold, 12)
+    s.drawTubeLine(55, 36, 70, 36, 1.3, pal.gold, 12)
+  })
 
   // Two 3D toggle switches on left
   const swA = Math.sin(t * 1.4) > -0.35
@@ -699,16 +709,18 @@ function drawBooleanCircuits(s: PixelStage, pal: PixelPalette, t: number) {
    casting a moving shadow across the studio floor!
    ========================================================================== */
 function drawSpringsAndPendulums(s: PixelStage, pal: PixelPalette, t: number) {
-  s.drawStudioBackdrop(pal, 57)
+  s.still(pal, () => {
+    s.drawStudioBackdrop(pal, 57)
 
-  // Left & right frame pillar shadows
-  s.drawCastShadow(19, 59, 7, 3, pal, 0.72)
-  s.drawCastShadow(77, 59, 7, 3, pal, 0.72)
+    // Left & right frame pillar shadows
+    s.drawCastShadow(19, 59, 7, 3, pal, 0.72)
+    s.drawCastShadow(77, 59, 7, 3, pal, 0.72)
 
-  // 3D studio gantry frame (pillars + top beam)
-  s.drawBevelBox3D(16, 12, 6, 46, 2, -2, 10, pal.ivory, { radius: 1 })
-  s.drawBevelBox3D(74, 12, 6, 46, 2, -2, 10, pal.ivory, { radius: 1 })
-  s.drawBevelBox3D(14, 10, 68, 5, 2, -2, 13, pal.ivory, { radius: 2 })
+    // 3D studio gantry frame (pillars + top beam)
+    s.drawBevelBox3D(16, 12, 6, 46, 2, -2, 10, pal.ivory, { radius: 1 })
+    s.drawBevelBox3D(74, 12, 6, 46, 2, -2, 10, pal.ivory, { radius: 1 })
+    s.drawBevelBox3D(14, 10, 68, 5, 2, -2, 13, pal.ivory, { radius: 2 })
+  })
 
   // Left: Oscillating 3D helical coil spring + weight block
   const stretch = Math.sin(t * 2.5) * 6.5
@@ -795,73 +807,75 @@ function drawCountingArrangements(s: PixelStage, pal: PixelPalette, t: number) {
    laser-straight ticking hands, and glowing modular step around the dial!
    ========================================================================== */
 function drawModularClocks(s: PixelStage, pal: PixelPalette, t: number) {
-  s.drawStudioBackdrop(pal, 57)
-
   const cx = 48
   const cy = 38
 
-  // Cast shadow on studio floor
-  s.drawCastShadow(cx + 1, 59, 19, 4.8, pal, 0.8)
+  s.still(pal, () => {
+    s.drawStudioBackdrop(pal, 57)
 
-  // Twin little clock feet
-  s.drawSphere3D(cx - 12, 55, 8, 3.2, pal.gold, { glossy: true })
-  s.drawSphere3D(cx + 12, 55, 8, 3.2, pal.gold, { glossy: true })
+    // Cast shadow on studio floor
+    s.drawCastShadow(cx + 1, 59, 19, 4.8, pal, 0.8)
 
-  // Twin gleaming 3D golden bells + top striker hammer!
-  s.drawTubeLine(cx - 14, 19, cx - 9, 25, 1.3, pal.gold, 9)
-  s.drawTubeLine(cx + 14, 19, cx + 9, 25, 1.3, pal.gold, 9)
-  s.drawSphere3D(cx - 14, 19, 10, 6.2, pal.gold, { glossy: true, rimColor: [255, 255, 255] })
-  s.drawSphere3D(cx + 14, 19, 10, 6.2, pal.gold, { glossy: true, rimColor: [255, 255, 255] })
-  s.drawSphere3D(cx, 16, 11, 2.3, pal.gold, { glossy: true })
+    // Twin little clock feet
+    s.drawSphere3D(cx - 12, 55, 8, 3.2, pal.gold, { glossy: true })
+    s.drawSphere3D(cx + 12, 55, 8, 3.2, pal.gold, { glossy: true })
 
-  // Extruded 3D cylindrical clock case (back rim + beveled front bezel, max Z = 15.5)
-  const outerR = 19.2
-  const innerR = 14.8
-  for (let d = 5; d >= 0; d--) {
-    const ex = cx + d * 0.55
-    const ey = cy - d * 0.35
-    const zSlice = 14 - d * 0.6
-    for (let y = Math.floor(ey - outerR - 1); y <= Math.ceil(ey + outerR + 1); y++) {
-      for (let x = Math.floor(ex - outerR - 1); x <= Math.ceil(ex + outerR + 1); x++) {
-        const dx = x - ex
-        const dy = y - ey
-        const dist = Math.hypot(dx, dy)
-        if (dist > outerR) continue
-        if (d === 0 && dist < innerR) continue
-        const rimT = clamp((dist - innerR) / Math.max(0.1, outerR - innerR))
-        const nx = d === 0 ? (dx / outerR) * 0.72 : 0.78
-        const ny = d === 0 ? (dy / outerR) * 0.72 : -0.35
-        const nz = d === 0 ? Math.sqrt(Math.max(0.15, 1 - rimT * rimT * 0.65)) : 0.45
-        const { color, level } = s.shadeRamp(x, y, [nx, ny, nz], pal.ramp, {
-          ao: d === 0 ? 0.04 : 0.28,
-          glossy: d === 0,
-          rimColor: pal.rim,
-          dither: 0.2,
-        })
-        s.plot3D(x, y, zSlice + (d === 0 ? nz * 1.4 : 0), color, level, 1)
+    // Twin gleaming 3D golden bells + top striker hammer!
+    s.drawTubeLine(cx - 14, 19, cx - 9, 25, 1.3, pal.gold, 9)
+    s.drawTubeLine(cx + 14, 19, cx + 9, 25, 1.3, pal.gold, 9)
+    s.drawSphere3D(cx - 14, 19, 10, 6.2, pal.gold, { glossy: true, rimColor: [255, 255, 255] })
+    s.drawSphere3D(cx + 14, 19, 10, 6.2, pal.gold, { glossy: true, rimColor: [255, 255, 255] })
+    s.drawSphere3D(cx, 16, 11, 2.3, pal.gold, { glossy: true })
+
+    // Extruded 3D cylindrical clock case (back rim + beveled front bezel, max Z = 15.5)
+    const outerR = 19.2
+    const innerR = 14.8
+    for (let d = 5; d >= 0; d--) {
+      const ex = cx + d * 0.55
+      const ey = cy - d * 0.35
+      const zSlice = 14 - d * 0.6
+      for (let y = Math.floor(ey - outerR - 1); y <= Math.ceil(ey + outerR + 1); y++) {
+        for (let x = Math.floor(ex - outerR - 1); x <= Math.ceil(ex + outerR + 1); x++) {
+          const dx = x - ex
+          const dy = y - ey
+          const dist = Math.hypot(dx, dy)
+          if (dist > outerR) continue
+          if (d === 0 && dist < innerR) continue
+          const rimT = clamp((dist - innerR) / Math.max(0.1, outerR - innerR))
+          const nx = d === 0 ? (dx / outerR) * 0.72 : 0.78
+          const ny = d === 0 ? (dy / outerR) * 0.72 : -0.35
+          const nz = d === 0 ? Math.sqrt(Math.max(0.15, 1 - rimT * rimT * 0.65)) : 0.45
+          const { color, level } = s.shadeRamp(x, y, [nx, ny, nz], pal.ramp, {
+            ao: d === 0 ? 0.04 : 0.28,
+            glossy: d === 0,
+            rimColor: pal.rim,
+            dither: 0.2,
+          })
+          s.plot3D(x, y, zSlice + (d === 0 ? nz * 1.4 : 0), color, level, 1)
+        }
       }
     }
-  }
 
-  // Recessed porcelain dial face with soft top inner-bezel shadow (Z = 16.5..17)
-  for (let y = Math.floor(cy - innerR); y <= Math.ceil(cy + innerR); y++) {
-    for (let x = Math.floor(cx - innerR); x <= Math.ceil(cx + innerR); x++) {
-      const dx = x - cx
-      const dy = y - cy
-      const dist = Math.hypot(dx, dy)
-      if (dist > innerR) continue
-      // Top-left recessed bevel shadow cast by the outer bezel onto the porcelain face!
-      const recessShadow = dist > innerR - 2.6 && dx * -0.5 + dy * -0.85 > 1.2 ? 0.42 : 0
-      const nx = (dx / innerR) * 0.14
-      const ny = (dy / innerR) * 0.14
-      const { color, level } = s.shadeRamp(x, y, [nx, ny, 0.98], pal.ivory, {
-        ao: recessShadow,
-        glossy: false,
-        dither: 0.16,
-      })
-      s.plot3D(x, y, 16.5, color, level, 2)
+    // Recessed porcelain dial face with soft top inner-bezel shadow (Z = 16.5..17)
+    for (let y = Math.floor(cy - innerR); y <= Math.ceil(cy + innerR); y++) {
+      for (let x = Math.floor(cx - innerR); x <= Math.ceil(cx + innerR); x++) {
+        const dx = x - cx
+        const dy = y - cy
+        const dist = Math.hypot(dx, dy)
+        if (dist > innerR) continue
+        // Top-left recessed bevel shadow cast by the outer bezel onto the porcelain face!
+        const recessShadow = dist > innerR - 2.6 && dx * -0.5 + dy * -0.85 > 1.2 ? 0.42 : 0
+        const nx = (dx / innerR) * 0.14
+        const ny = (dy / innerR) * 0.14
+        const { color, level } = s.shadeRamp(x, y, [nx, ny, 0.98], pal.ivory, {
+          ao: recessShadow,
+          glossy: false,
+          dither: 0.16,
+        })
+        s.plot3D(x, y, 16.5, color, level, 2)
+      }
     }
-  }
+  })
 
   // 12 crisp hour ticks + animated glowing modular step!
   const activeTick = Math.floor(t * 2.2) % 12
@@ -896,11 +910,13 @@ function drawModularClocks(s: PixelStage, pal: PixelPalette, t: number) {
    a luminous golden comparison arc!
    ========================================================================== */
 function drawSortingAndOrder(s: PixelStage, pal: PixelPalette, t: number) {
-  s.drawStudioBackdrop(pal, 57)
+  s.still(pal, () => {
+    s.drawStudioBackdrop(pal, 57)
 
-  // Cast shadow & 3D studio pedestal base
-  s.drawCastShadow(49, 60, 34, 4.5, pal, 0.78)
-  s.drawBevelBox3D(16, 52, 64, 6, 4, -3, 10, pal.ivory, { radius: 2 })
+    // Cast shadow & 3D studio pedestal base
+    s.drawCastShadow(49, 60, 34, 4.5, pal, 0.78)
+    s.drawBevelBox3D(16, 52, 64, 6, 4, -3, 10, pal.ivory, { radius: 2 })
+  })
 
   // Smooth periodic swap between columns 1 and 2
   const cycle = (t * 0.55) % 2
@@ -949,14 +965,10 @@ function drawSortingAndOrder(s: PixelStage, pal: PixelPalette, t: number) {
    Standing 3D extruded cylindrical pie disc on a lit floor with a breathing wedge!
    ========================================================================== */
 function drawChartsThatTellTruth(s: PixelStage, pal: PixelPalette, t: number) {
-  s.drawStudioBackdrop(pal, 57)
-
   const cx = 46
   const cy = 36
   const r = 18.5
   const pop = 3.2 + Math.sin(t * 1.8) * 1.8
-
-  s.drawCastShadow(48, 59, 22, 4.8, pal, 0.78)
 
   // Draw 3D extruded pie slices (depth slices from back to front!)
   const drawPie = (ox: number, oy: number, startA: number, endA: number, ramp: readonly RGB[], zBase: number) => {
@@ -969,7 +981,7 @@ function drawChartsThatTellTruth(s: PixelStage, pal: PixelPalette, t: number) {
         for (let x = Math.floor(ex - r - 1); x <= Math.ceil(ex + r + 1); x++) {
           const dx = x - ex
           const dy = y - ey
-          const dist = Math.hypot(dx, dy)
+          const dist = Math.sqrt(dx * dx + dy * dy)
           if (dist > r) continue
           let a = Math.atan2(dy, dx)
           if (a < -Math.PI / 2) a += Math.PI * 2
@@ -987,10 +999,14 @@ function drawChartsThatTellTruth(s: PixelStage, pal: PixelPalette, t: number) {
     }
   }
 
-  // Slice 1: Ivory (left/top half)
-  drawPie(cx, cy, Math.PI * 0.38, Math.PI * 1.5, pal.ivory, 14)
-  // Slice 2: Accent (bottom right)
-  drawPie(cx, cy, 0.05, Math.PI * 0.36, pal.accent, 15)
+  s.still(pal, () => {
+    s.drawStudioBackdrop(pal, 57)
+    s.drawCastShadow(48, 59, 22, 4.8, pal, 0.78)
+    // Slice 1: Ivory (left/top half)
+    drawPie(cx, cy, Math.PI * 0.38, Math.PI * 1.5, pal.ivory, 14)
+    // Slice 2: Accent (bottom right)
+    drawPie(cx, cy, 0.05, Math.PI * 0.36, pal.accent, 15)
+  })
   // Slice 3: Gleaming Gold wedge gently popping outward to top-right!
   drawPie(cx + pop * 0.85, cy - pop * 0.65, -Math.PI * 0.48, 0.02, pal.gold, 18)
 

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useShownTheme } from '../core/theme/colorMode'
 import { animatePixels } from '../pixelCards/pixelClock'
 import { PixelStage } from '../pixelCards/stage'
@@ -36,19 +36,20 @@ export function World({ live }: { live: boolean }) {
   const { cols, rows } = useArtSize()
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
-  useLayoutEffect(() => {
-    const canvas = canvasRef.current
-    const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx) return
-    renderInto(ctx, cols, rows, dark, STILL_AT)
-  }, [cols, rows, dark])
+  const paint = useCallback(
+    (sec: number) => {
+      const ctx = canvasRef.current?.getContext('2d')
+      if (ctx) renderInto(ctx, cols, rows, dark, sec)
+    },
+    [cols, rows, dark],
+  )
+
+  // Drawn at the moment the clock is at, so the star is already where its flight goes on from.
+  useLayoutEffect(() => paint(still ? STILL_AT : performance.now() / 1000), [paint, still])
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx || !live || still) return
-    return animatePixels(canvas, sec => renderInto(ctx, cols, rows, dark, sec), true)
-  }, [cols, rows, dark, live, still])
+    if (canvasRef.current && live && !still) return animatePixels(canvasRef.current, paint, true)
+  }, [paint, live, still])
 
   const ridge = Math.round(rows * 0.6) * ART_PX
   return (
