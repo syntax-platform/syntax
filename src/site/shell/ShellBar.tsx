@@ -1,10 +1,11 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { SiteAccount } from '../account'
-import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { ProfileMenu, type ProfileMenuModel } from '../frame/ProfileMenu'
 import type { RouteState } from '../frame/routeState'
 import { InitialPicture } from '../profile/InitialPicture'
 import { useShownPicture } from '../profile/profilePicture'
+import { Search } from '../search/Search'
+import type { Doing } from '../search/useDoings'
 import { Slot } from '../slots/Part'
 import { quietFocus } from '../ui/quietFocus'
 import { BackArrow } from './BackArrow'
@@ -21,10 +22,7 @@ export interface ShellBarProps {
   account: SiteAccount | null
   menu: ShellMenuModel
   profileMenu: ProfileMenuModel
-  searchRef: RefObject<HTMLInputElement | null>
-  searchValue: string
-  onSearchChange: (next: string) => void
-  searchContext?: SiteSearchContext
+  doings: readonly Doing[]
   onNavigate: (path: string, options?: NavigateOptions) => void
   onBack: () => void
 }
@@ -101,10 +99,7 @@ export function ShellBar({
   account,
   menu,
   profileMenu,
-  searchRef,
-  searchValue,
-  onSearchChange,
-  searchContext,
+  doings,
   menuOpen,
   onMenuOpen,
   onNavigate,
@@ -112,25 +107,12 @@ export function ShellBar({
 }: ShellBarProps) {
   const picture = useShownPicture(account)
   const home = route.cleanPath === '/'
-  const library = route.cleanPath === '/library'
   return (
     <header className="sx-shell-bar" data-testid="shell-bar">
       <Start route={route} onNavigate={onNavigate} onBack={onBack} />
       {!home && <Places path={route.cleanPath} onNavigate={onNavigate} />}
       <div className="sx-shell-tools sx-notch">
-        {!library && (
-          <SearchField
-            inputRef={searchRef}
-            value={searchValue}
-            onChange={onSearchChange}
-            mode={route.cleanPath === '/add' ? 'add' : 'global'}
-            showShortcutHint
-            inDeskBar
-            away={route.settingsTab === 'community'}
-            onNavigate={onNavigate}
-            searchContext={searchContext}
-          />
-        )}
+        <Search path={route.cleanPath} doings={doings} onNavigate={onNavigate} />
         <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
         <ShellMenu menu={menu} open={menuOpen} onOpen={onMenuOpen} onNavigate={onNavigate} />
         <ProfileMenu

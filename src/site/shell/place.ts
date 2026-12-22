@@ -29,6 +29,8 @@ export interface NavigateOptions {
   replace?: boolean
   /** Of Home: closed is only the S. Everything but the S itself leads to an open one. */
   open?: boolean
+  /** Nobody pressed anything: an address is only put right, so nothing moves. */
+  quiet?: boolean
 }
 
 const entry = (): Entry => (window.history.state as Entry | null) ?? {}

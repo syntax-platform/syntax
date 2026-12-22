@@ -199,22 +199,16 @@
 }
 
 /* The buttons stand on the notch itself, in its ink. */
-.sx-shell-tools .sx-icon-btn,
-.sx-shell-tools .sx-search-field-shell.is-desk::before {
+.sx-shell-tools .sx-icon-btn {
   background: none;
   box-shadow: none;
   color: inherit;
 }
 
 @media (hover: hover) {
-  .sx-shell-tools .sx-icon-btn:not(:disabled):hover,
-  .sx-shell-tools .sx-search-field-shell.is-desk:has(> .sx-search-desk-trigger:hover)::before {
+  .sx-shell-tools .sx-icon-btn:not(:disabled):hover {
     background-color: color-mix(in srgb, var(--sx-notch-full) 9%, transparent);
   }
-}
-
-.sx-shell .sx-shell-tools .sx-search-outline {
-  background: var(--sx-bg);
 }
 
 /* Only the two ends of the bar can be pressed over Home, which is one picture under it. */
@@ -315,14 +309,6 @@
     line-height: 1.05;
     white-space: normal;
     text-wrap: balance;
-  }
-
-  .sx-shell-tools > .sx-search-field-shell[data-away] {
-    display: none;
-  }
-
-  .sx-shell .sx-shell-tools .sx-search-field-shell.is-desk {
-    --open: min(260px, 100vw - 124px);
   }
 
   .sx-shell[data-ground='page'] .sx-site-main {
