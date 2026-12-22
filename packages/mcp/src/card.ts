@@ -27,7 +27,7 @@ export function touchedPages(ops: unknown): Place[] {
       case 'page.add': return at(args.lessonId, args.page?.id)
       case 'page.set': return at(args.lessonId, args.pageId)
       case 'page.move': return at(args.toLessonId ?? args.lessonId, args.pageId)
-      case 'lesson.add': return at(args.id, args.firstPage?.id)
+      case 'lesson.add': return (args.pages ?? [args.firstPage]).flatMap?.((page: any) => at(args.id, page?.id)) ?? []
       default: return []
     }
   })

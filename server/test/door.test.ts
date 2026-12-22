@@ -37,12 +37,12 @@ it('names each action once, in snake_case, with every word of its path in its in
 })
 
 it('shows an AI every tool in about 6 KB, with each edit by its arguments and a page by its fields', () => {
-  // App-only card tools and HTTP-only browser actions are never shown to a model.
-  const tools = Object.entries(ACTIONS).filter(([, action]) => !('appOnly' in action) && !('httpOnly' in action)).map(([name, action]) => ({ name, description: action.does, inputSchema: inputJsonSchema(name as ActionName) }))
+  // Card tools, browser actions and the quiet ones are never shown to a model.
+  const tools = Object.entries(ACTIONS).filter(([, action]) => !('appOnly' in action) && !('httpOnly' in action) && !('quiet' in action)).map(([name, action]) => ({ name, description: action.does, inputSchema: inputJsonSchema(name as ActionName) }))
   const size = JSON.stringify(tools).length
-  assert.ok(size < 6600, `the tool list is ${size} characters`)
+  assert.ok(size < 5600, `the tool list is ${size} characters`)
   const edit = inputJsonSchema('edit_course') as any
-  assert.deepEqual(edit.properties.ops.items.properties.op.enum, listOps().map(op => op.op))
+  assert.deepEqual(edit.properties.ops.items.properties.op.enum, listOps().map(op => op.op).filter(op => op !== 'course.replace' && op !== 'lesson.restore'))
   assert.match(edit.properties.ops.items.properties.args.description, /page\.move \{ lessonId, pageId, toLessonId\?, to \}/)
   assert.ok(edit.required.includes('ops') && edit.required.includes('courseId'))
   const page = (inputJsonSchema('create_course') as any).properties.course.properties.lessons.items.properties.pages.items

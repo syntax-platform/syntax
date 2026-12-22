@@ -23,15 +23,15 @@ One lesson whole, with every page.
 
 ## list_kinds
 
-Page kinds and edits, a line each. Call it first.
+The kinds of page there are, a line each.
 
 ## guide
 
-How to make a good course, by topic.
+How to make a good course. Call it first, with no topic; then open the topics it names.
 
 ## read_kind
 
-One page kind whole, with a passing example.
+What a kind of page takes, with an example. Name several at once, with commas.
 
 ## check_course
 
@@ -39,11 +39,11 @@ Check a whole course without saving.
 
 ## create_course
 
-Make a new course. It is checked first.
+Make a new course from its first lesson. Refused, with what to fix, if it would teach little.
 
 ## edit_course
 
-Change a course with checked edits.
+Add lessons and pages, or change them. All the edits are made, or none.
 
 ## person_edit
 

@@ -25,7 +25,7 @@ export function answerText(name: ActionName, answer: Record<string, any>, card: 
     case 'create_course': {
       const lessons = card?.outline?.lessons ?? []
       const pages = lessons.reduce((n, lesson) => n + lesson.pages.length, 0)
-      return `Created ${title} (${id}, version: ${answer.version}, ${count(lessons.length, 'lesson')}, ${count(pages, 'page')}).`
+      return `Created ${title} (${id}, version: ${answer.version}, ${count(lessons.length, 'lesson')}, ${count(pages, 'page')}). The person can see and play it now. Next: add each other lesson with edit_course, lesson.add and its pages.`
     }
     case 'edit_course': {
       const note = answer.change?.summary ? `: ${clip(answer.change.summary, 120)}` : ''
@@ -43,6 +43,10 @@ export function answerText(name: ActionName, answer: Record<string, any>, card: 
     case 'take_back': return `The person took ${title} back: it is no longer published.`
     case 'publish_course':
       return `Published ${title} as release ${answer.number}, shown under "${answer.shownName}". Learners find it at ${answer.url}. Tell the person it is live; they can take it back in the card or in Syntax Create.`
+    case 'guide': {
+      const topics = (answer.topics as { topic: string; title: string }[]).map(({ topic, title }) => `- ${topic}: ${title}`)
+      return `${answer.text}\n\nOpen a topic with guide and its name:\n${topics.join('\n')}`
+    }
     default: return JSON.stringify(answer)
   }
 }

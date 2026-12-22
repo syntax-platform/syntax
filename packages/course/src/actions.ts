@@ -158,10 +158,12 @@ interface Action {
   gate: Gate
   /** Only the course card calls it, never the model: the MCP marks it for the app alone. */
   appOnly?: true
+  /** It works, but the model is not told of it: another tool does its job, and fewer tools are easier to choose from. */
+  quiet?: true
   /** Web app HTTP only: never listed or callable over MCP, and requires a Clerk browser session. */
   httpOnly?: true
   input: z.ZodObject
-  answer: z.ZodObject
+  answer: z.ZodType
 }
 
 export const ACTIONS = {
@@ -185,7 +187,7 @@ export const ACTIONS = {
   },
   read_course: {
     does: DOES.read_course,
-    method: 'GET', path: '/api/courses/:courseId', gate: 'viewer',
+    method: 'GET', path: '/api/courses/:courseId', gate: 'viewer', quiet: true,
     input: z.object({ courseId: CourseId }),
     answer: z.object({
       id: z.string(), version: Version, course: CourseAnswer, role: z.enum(ROLES),
@@ -237,15 +239,15 @@ export const ACTIONS = {
   read_kind: {
     does: DOES.read_kind,
     method: 'GET', path: '/api/reference/:kind', gate: 'anyone',
-    input: z.object({ kind: z.string().min(1).describe('A kind from list_kinds, like "choose-one".') }),
+    input: z.object({ kind: z.string().min(1).describe('From list_kinds, like "choose-one, read-code".') }),
     answer: z.object({
       version: z.string(), kind: z.string(), purpose: z.string(), task: z.string(),
       input: z.unknown(), answer: z.unknown().optional(), example: z.unknown(), advice: z.unknown(),
-    }),
+    }).or(z.object({ version: z.string(), kinds: z.array(z.unknown()) })),
   },
   check_course: {
     does: DOES.check_course,
-    method: 'POST', path: '/api/check-course', gate: 'anyone',
+    method: 'POST', path: '/api/check-course', gate: 'anyone', quiet: true,
     input: z.object({ course: z.unknown().optional() }),
     answer: Checked,
   },
@@ -293,7 +295,7 @@ export const ACTIONS = {
   },
   redo: {
     does: DOES.redo,
-    method: 'POST', path: '/api/courses/:courseId/redo', gate: 'editor',
+    method: 'POST', path: '/api/courses/:courseId/redo', gate: 'editor', quiet: true,
     input: z.object({ courseId: CourseId, requestId: RequestId }),
     answer: Changed,
   },
@@ -333,7 +335,7 @@ export const ACTIONS = {
   },
   read_session: {
     does: DOES.read_session,
-    method: 'GET', path: '/api/courses/:courseId/session', gate: 'editor',
+    method: 'GET', path: '/api/courses/:courseId/session', gate: 'editor', quiet: true,
     input: z.object({
       courseId: CourseId,
       before: z.coerce.number().int().min(1).optional().describe('An earlierPosition.'),
@@ -424,13 +426,20 @@ export interface ActionRefusal {
   problems?: z.infer<typeof ProblemShape>[]
 }
 
+/** Undo and import write these. An AI that replaced a whole course would lose what the person changed. */
+const NOT_FOR_AN_AI = new Set(['course.replace', 'lesson.restore'])
+
 /** An edit and its arguments on one line, like "page.move { lessonId, pageId, toLessonId?, to }". */
 const editLine = ({ op, args }: ReturnType<typeof listOps>[number]): string => {
+  if (op === 'lesson.add') return 'lesson.add { id, name, pages, at? }'
   const { properties = {}, required = [] } = args as { properties?: object; required?: string[] }
   return `${op} { ${Object.keys(properties).map(name => (required.includes(name) ? name : `${name}?`)).join(', ')} }`
 }
 
-const FIGURE = '{ "figure": { "type": "code", "code" } or { "type": "bars", "title", "bars": [{ "label", "value" }] } }'
+/** What Syntax fills in, or the person decides. An AI is not asked for them. */
+const FILLED_IN = ['schemaVersion', 'kind', 'author', 'picture', 'levelSize', 'freeOrder']
+
+const FIGURE = '{ "figure": { "type": "code", "language", "code" } or { "type": "bars", "title", "bars": [{ "label", "value" }] } }'
 const BEFORE = `One thing shown above the question: { "text" }, { "picture", "alt" }, ${FIGURE}, or { "plot" } without a goal.`
 const INPUT = 'What read_kind says this kind takes.'
 
@@ -459,7 +468,7 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
   // requestId is for a caller that resends by itself. An AI does not, so it is one thing fewer to fill in.
   const { requestId: _, ...properties } = schema.properties ?? {}
   if (properties.ops) {
-    const edits = listOps()
+    const edits = listOps().filter(edit => !NOT_FOR_AN_AI.has(edit.op))
     properties.ops = {
       ...properties.ops, type: 'array', minItems: 1,
       items: {
@@ -469,13 +478,9 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
     }
   }
   if (name === 'create_course') {
-    const courseSchema = shown(Course)
-    if (courseSchema.properties && 'freeOrder' in courseSchema.properties) {
-      const { freeOrder: _free, ...courseProps } = courseSchema.properties
-      properties.course = { ...courseSchema, properties: courseProps }
-    } else {
-      properties.course = courseSchema
-    }
+    const course = shown(Course)
+    for (const field of FILLED_IN) delete course.properties![field]
+    properties.course = { ...course, required: ['id', 'name', 'lessons'] }
   }
   if (name === 'check_course') properties.course = { type: 'object', description: 'A whole course, as create_course takes it.' }
   // `ops` and `course` are optional to the door only so the course core can say what is missing.

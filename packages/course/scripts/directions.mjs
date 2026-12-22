@@ -24,14 +24,9 @@ export function readSkill(text) {
   return { name: field('name'), description: field('description'), body: match[2].trim() }
 }
 
-/** The guide's topics: each `## ` section of the make-a-course skill, named by its heading. */
-export function guideTopics(body) {
-  return body.split(/^## /m).slice(1).map(part => {
-    const [title, ...rest] = part.split('\n')
-    const topic = title.toLowerCase().replace(/\(.*\)|'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-    return { topic, title: title.trim(), text: rest.join('\n').trim() }
-  })
-}
+/** The guide's topics, for an AI app without skills: the skills themselves, the main one first. */
+const START = 'make-a-course'
+const topicOf = ({ name, description, body }) => ({ topic: name, title: description.split('. ')[0], text: body })
 
 export function renderDirections() {
   const skills = readdirSync(root + 'skills').sort().map(dir => {
@@ -40,6 +35,7 @@ export function renderDirections() {
     if (name !== dir) throw new Error(`The skill in ${dir}/ is named ${name}; the folder and the name must match.`)
     return { name, description, text, body }
   })
+  skills.sort((a, b) => Number(b.name === START) - Number(a.name === START))
   const json = value => JSON.stringify(value, null, 2)
   return [
     '// Written by scripts/directions.mjs from directions/ and skills/. Do not edit: change the words there and run `npm run directions`.',
@@ -47,8 +43,8 @@ export function renderDirections() {
     `/** The server's instructions, sent when an AI connects. */`,
     `export const INSTRUCTIONS = ${json(read('directions/instructions.md').trim())}`,
     '',
-    '/** The guide tool\'s topics: the sections of skills/make-a-course/SKILL.md, then directions/publishing.md. */',
-    `export const GUIDE_TOPICS: readonly { topic: string; title: string; text: string }[] = ${json([...guideTopics(skills.find(skill => skill.name === 'make-a-course').body), { topic: 'publishing', title: 'Publishing', text: read('directions/publishing.md').trim() }])}`,
+    '/** The guide tool\'s topics: the skills, the main one first. */',
+    `export const GUIDE_TOPICS: readonly { topic: string; title: string; text: string }[] = ${json(skills.map(topicOf))}`,
     '',
     '/** What an AI is handed when the person lets it publish, from directions/publishing.md. */',
     `export const PUBLISHING = ${json(read('directions/publishing.md').trim())}`,

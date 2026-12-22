@@ -21,7 +21,7 @@ const TELLS_CARD = new Set<string>([...DRAWS_CARD, 'person_edit', 'allow_publish
 
 const appOnly = (name: ActionName) => 'appOnly' in ACTIONS[name]
 const NAMES = (Object.keys(ACTIONS) as ActionName[]).filter(name => !('httpOnly' in ACTIONS[name]))
-const TOOLS = NAMES.map(name => ({
+const TOOLS = NAMES.filter(name => !('quiet' in ACTIONS[name])).map(name => ({
   name,
   description: ACTIONS[name].does,
   inputSchema: inputJsonSchema(name) as { type: 'object'; properties?: Record<string, object>; required?: string[] },
@@ -85,7 +85,7 @@ export function toolServer(session: Session, connection: Connection, options: Mc
       const publish = /publish/i.test(params.name)
         ? ' Only the person decides to publish: tell them to press Publish in the card, then call publish_course once they allow it.'
         : ''
-      return says(`Unknown tool "${params.name}".${publish} The tools are: ${NAMES.filter(n => !appOnly(n)).join(', ')}.`, true)
+      return says(`Unknown tool "${params.name}".${publish} The tools are: ${TOOLS.map(tool => tool.name).filter(n => !appOnly(n)).join(', ')}.`, true)
     }
     if (appOnly(name) && !session.drawsCards) {
       log('warn', 'mcp.app_only_refused', { tool: name, runId })

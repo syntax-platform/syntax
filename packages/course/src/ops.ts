@@ -12,7 +12,7 @@ export interface OpCall {
   args: Record<string, unknown>
 }
 
-export type OpResult = { ok: true; course: CourseDoc; undo: OpCall } | { ok: false; fix: string }
+export type OpResult = { ok: true; course: CourseDoc; undo: OpCall } | { ok: false; fix: string; problems?: Problem[] }
 
 interface OpDefinition<Args> {
   op: string
@@ -409,9 +409,22 @@ export function applyOp(course: CourseDoc, call: OpCall, kinds: KindRegistry): O
   if (!after.ok) {
     const known = new Set(before.ok ? [] : before.problems.map(problem => problemKey(problem, course)))
     const added = after.problems.filter(problem => !known.has(problemKey(problem, result.course)))
-    if (added.length) return refuse(`${call.op} would leave a problem at ${added[0]!.at}: ${added[0]!.message}`)
+    if (added.length) return { ok: false, fix: `${call.op} would leave a problem at ${added[0]!.at}: ${added[0]!.message}`, problems: added }
   }
   return result
+}
+
+/**
+ * A lesson sent whole, `lesson.add` with "pages", as the edits every reader knows: the lesson with its first
+ * page, then the others. Histories and older apps never meet the longer form.
+ */
+export function spellOut(calls: readonly OpCall[]): OpCall[] {
+  return calls.flatMap(call => {
+    const { pages, ...args } = (call?.args ?? {}) as { pages?: unknown; id?: unknown }
+    if (call?.op !== 'lesson.add' || !Array.isArray(pages) || !pages.length) return [call]
+    const [firstPage, ...rest] = pages
+    return [{ op: 'lesson.add', args: { ...args, firstPage } }, ...rest.map(page => ({ op: 'page.add', args: { lessonId: args.id, page } }))]
+  })
 }
 
 /** Apply several operations in order. Stops at the first refusal and says which step it was. */
@@ -420,7 +433,7 @@ export function applyOps(course: CourseDoc, calls: readonly OpCall[], kinds: Kin
   const undos: OpCall[] = []
   for (const [index, call] of calls.entries()) {
     const result = applyOp(current, call, kinds)
-    if (!result.ok) return { ok: false, fix: `Step ${index + 1} (${call.op}): ${result.fix}`, applied: index }
+    if (!result.ok) return { ok: false, fix: `Step ${index + 1} (${call.op}): ${result.fix}`, ...(result.problems ? { problems: result.problems } : {}), applied: index }
     current = result.course
     undos.unshift(result.undo)
   }

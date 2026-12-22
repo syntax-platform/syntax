@@ -23,17 +23,19 @@ function fortyPageCourse(id = 'forty-pages') {
       name: `Lesson ${li + 1}: Forces and Motion`,
       pages: Array.from({ length: 10 }, (_, pi) => ({
         id: `page-${pi + 1}`,
-        kind: pi % 2 === 0 ? 'text' : 'choose-one',
-        ...(pi % 2 === 0
+        kind: pi % 5 === 0 ? 'text' : pi % 5 === 1 ? 'put-in-order' : 'choose-one',
+        ...(pi % 5 === 0
           ? { input: { body: `Lesson ${li + 1}, page ${pi + 1}: When a net force acts on an object, its velocity changes in the direction of the force.` } }
+          : pi % 5 === 1
+          ? { input: { prompt: `Order ${li + 1}.${pi + 1}: what happens to a pushed cart?`, items: [{ id: 'push', label: 'You push' }, { id: 'speed', label: 'It speeds up' }, { id: 'roll', label: 'It rolls on' }], why: 'A push changes speed, and the speed stays after it.' } }
           : {
               task: 'Pick the best answer.',
               input: {
                 prompt: `Question ${li + 1}.${pi + 1}: Which quantity changes when an unbalanced force acts on a mass?`,
                 choices: [
                   { id: 'a', label: 'Velocity' },
-                  { id: 'b', label: 'Mass' },
-                  { id: 'c', label: 'Colour' },
+                  { id: 'b', label: 'Mass', hint: 'Pushing a cart adds nothing to it.' },
+                  { id: 'c', label: 'Colour', hint: 'Look at how it moves.' },
                 ],
                 answer: 'a',
                 why: 'Force produces acceleration, which changes velocity.',

@@ -8,7 +8,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, listKinds, listOps, readKind, taskOf, upgradeCourse, type CourseDoc, type OpCall } from '@syntax-platform/course'
+import { applyOps, checkCourse, craftProblems, craftProblemsAdded, listKinds, listOps, mixChoices, readKind, spellOut, taskOf, upgradeCourse, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
 import { courseKinds } from '@syntax-platform/course/parts'
 import { workCourse } from '@syntax-platform/course/work'
@@ -208,11 +208,11 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
     const previous = await firstCreation(db, actor, requestId)
     if (previous) return previous
   }
-  const checked = prepareCourse(input)
+  const checked = prepareCourse(input, actor)
   if (!checked.ok) {
     const first = checked.problems[0]!
-    log('warn', 'course.create_refused', { at: first.at, problem: first.message })
-    return { ...fail(422, `The course has a problem at ${first.at}: ${first.message}`), problems: checked.problems }
+    log('warn', 'course.create_refused', { at: first.at, code: first.code, problems: checked.problems.length })
+    return { ...fail(422, `The course has a problem at ${first.at}: ${first.message}`), problems: checked.problems, ...(actor.kind === 'person' ? {} : { next: 'Nothing was saved. Fix every line above and send it again. For a long course, send only its first lesson now and add the others one at a time.' }) }
   }
   const id = randomUUID()
   const now = new Date()
@@ -257,6 +257,8 @@ interface Plan {
   undoneVersions?: number[]
   reversing?: Row[]
   summary?: string
+  /** A last look at the course the ops make, before it is saved. */
+  review?: (after: CourseDoc) => Fail | null
   /** Said before the core's fix when the ops are refused. */
   refusal?: string
 }
@@ -305,8 +307,10 @@ async function commit(
     const result = planned.reversing ? reverse(row.document, planned.reversing) : applyOps(row.document, planned.ops, kinds)
     if (!result.ok) {
       log('warn', 'course.ops_refused', { courseId, kind: planned.kind, fix: result.fix, actor })
-      return fail(422, planned.refusal ? `${planned.refusal} ${result.fix}` : result.fix)
+      return { ...fail(422, planned.refusal ? `${planned.refusal} ${result.fix}` : result.fix), ...('problems' in result && result.problems ? { problems: result.problems } : {}) }
     }
+    const poor = planned.review?.(result.course)
+    if (poor) return poor
     const version = row.version + 1
     const now = new Date()
     let runAfter: RunSummary | null = null
@@ -374,12 +378,22 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
       return fail(409, `The course changed since you read it: it is at version ${current.version}, not ${baseVersion}. Read it again with read_outline, then send your edits with baseVersion ${current.version}.`, 'stale_version')
     }
     // Work only new edits. The inverse and replay operations in the log already have answers.
-    const prepared = workEdits(current.course, ops)
+    const prepared = workEdits(current.course, spellOut(ops))
     if (!prepared.ok) {
       log('warn', 'course.ops_refused', { courseId, fix: prepared.error, actor })
       return { ...fail(422, prepared.error), problems: prepared.problems }
     }
-    return { ops: prepared.ops, kind: 'edit', ...(summary ? { summary: summary.slice(0, 200) } : {}) }
+    const plan = { kind: 'edit' as const, ...(summary ? { summary: summary.slice(0, 200) } : {}) }
+    if (actor.kind === 'person') return { ops: prepared.ops, ...plan }
+    return {
+      ops: mixNewChoices(prepared.ops), ...plan,
+      review(after) {
+        const problems = craftProblemsAdded(current.course, after, kinds)
+        if (!problems.length) return null
+        log('warn', 'course.craft_refused', { courseId, codes: [...new Set(problems.map(p => p.code))], problems: problems.length })
+        return { ...fail(422, 'This would work, but the learner would not learn much from it.'), problems, next: 'Nothing was saved. Fix every line above and send the edit again.' }
+      },
+    }
   })
 }
 
@@ -560,17 +574,31 @@ export function lessonOf(course: CourseDoc, version: number, lessonId: string): 
   return { ok: true, version, lesson }
 }
 
-/** A course as a save reads it: upgraded, worked out, then checked by the core. */
-function prepareCourse(input: unknown) {
+/** The choices of every page these edits write, in a fair order. */
+const mixNewChoices = (ops: OpCall[]): OpCall[] => ops.map(call => {
+  const args = call.args as Record<string, any>
+  if (call.op === 'batch') return { op: 'batch', args: { calls: mixNewChoices(args.calls) } }
+  if (call.op === 'page.add') return { op: call.op, args: { ...args, page: mixChoices(args.page) } }
+  if (call.op === 'lesson.add') return { op: call.op, args: { ...args, firstPage: mixChoices(args.firstPage) } }
+  return call
+})
+
+/** A course as a save reads it: upgraded, worked out, then checked by the core. An AI's course must also teach. */
+function prepareCourse(input: unknown, actor?: Pick<Actor, 'kind'>) {
   const upgraded = upgradeCourse(input)
   const worked = workCourse(upgraded.input)
   const checked = worked.problems.length ? { ok: false as const, problems: worked.problems, warnings: [] } : checkCourse(worked.course, kinds)
+  if (checked.ok && actor && actor.kind !== 'person') {
+    const problems = craftProblems(checked.course, kinds)
+    if (problems.length) return { ok: false as const, problems, warnings: checked.warnings, notes: upgraded.notes }
+    checked.course.lessons = checked.course.lessons.map(lesson => ({ ...lesson, pages: lesson.pages.map(mixChoices) }))
+  }
   return { ...checked, notes: upgraded.notes }
 }
 
 /** The whole course as a save would see it. Writes nothing. */
-export function checkWholeCourse(input: unknown) {
-  const checked = prepareCourse(input)
+export function checkWholeCourse(input: unknown, actor?: Pick<Actor, 'kind'>) {
+  const checked = prepareCourse(input, actor)
   if (!checked.ok) log('info', 'course.check_found_problems', { problems: checked.problems.length, first: checked.problems[0]?.at })
   return { ok: checked.ok, problems: checked.ok ? [] : checked.problems, warnings: checked.warnings, notes: checked.notes }
 }
@@ -586,7 +614,14 @@ const referenceVersion = createHash('sha256')
 export const kindList = () => ({ version: referenceVersion, ...listKinds(kinds) })
 
 /** One kind whole, or a refusal that lists the kinds there are. */
+/** One kind whole, or several named with commas, so an AI looks up all a lesson needs in one call. */
 export function kindOf(name: string): Done<{ version: string }> {
+  const names = [...new Set(name.split(',').map(part => part.trim()).filter(Boolean))]
+  if (names.length > 1) {
+    const found = names.map(one => kindOf(one))
+    const missing = found.find(one => !one.ok)
+    return missing ?? { ok: true, version: referenceVersion, kinds: found.map(({ ok: _ok, version: _version, ...kind }: any) => kind) } as Done<{ version: string }>
+  }
   const kind = readKind(kinds, name)
   if (!kind) return fail(404, `There is no page kind "${name}". The kinds are: ${kinds.names().join(', ')}.`)
   return { ok: true, version: referenceVersion, ...kind }
