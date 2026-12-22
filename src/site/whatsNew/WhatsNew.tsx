@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { getChannel } from '../core/channel'
 import { Key } from '../ui/key'
 import { Sheet } from '../ui/sheet'
+import { readPile, watchPile } from '../ui/sheet/pile'
 import { changesForChannel, isBetaChange, type Change } from './changes'
 import { UpdateParts, updateDay } from './Update'
 import { closeWhatsNew, openWhatsNew, useWhatsNewOpen, whatsNewIsDue } from './whatsNewState'
@@ -23,12 +24,19 @@ export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
     if (!mayOpenNow) return
     let timer: number | undefined
     let observer: MutationObserver | undefined
+    let stopWaiting: (() => void) | undefined
+
+    // It opens by itself, so it waits until nothing else is open.
+    const openWhenClear = () => {
+      stopWaiting?.()
+      stopWaiting = undefined
+      if (readPile().length) stopWaiting = watchPile(() => { if (!readPile().length) openWhenClear() })
+      else if (!document.querySelector(INTRO_OVERLAY) && whatsNewIsDue()) openWhatsNew('update')
+    }
 
     const schedule = () => {
       if (timer !== undefined) return
-      timer = window.setTimeout(() => {
-        if (!document.querySelector(INTRO_OVERLAY) && whatsNewIsDue()) openWhatsNew('update')
-      }, OPEN_AFTER_MS)
+      timer = window.setTimeout(openWhenClear, OPEN_AFTER_MS)
     }
 
     if (!document.querySelector(INTRO_OVERLAY)) {
@@ -46,6 +54,7 @@ export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
 
     return () => {
       observer?.disconnect()
+      stopWaiting?.()
       if (timer !== undefined) window.clearTimeout(timer)
     }
   }, [mayOpenNow])

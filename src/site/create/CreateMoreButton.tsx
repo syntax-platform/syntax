@@ -1,4 +1,4 @@
-// The ⋮ in the head of every Create pop-up, beside its X: one item, Copy MCP URL, for people who add Syntax to
+// The ⋮ beside the title wherever an AI is connected: one item, Copy MCP URL, for people who add Syntax to
 // an AI by hand (owner, 2026-12-21). The copy confirms in place, then the menu closes by itself.
 import { useEffect, useId, useRef, useState } from 'react'
 import { Check, Copy, MoreVertical } from 'lucide-react'

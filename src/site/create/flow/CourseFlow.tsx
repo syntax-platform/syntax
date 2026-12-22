@@ -478,7 +478,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary }: CourseFlowProps)
     const onDown = (event: PointerEvent) => {
       const target = event.target as HTMLElement | null
       if (!target) return
-      if (target.closest('[data-flow-panel], [data-flow-panel-anchor], .sx-sheet-content, .sx-sheet-overlay')) return
+      if (target.closest('[data-flow-panel], [data-flow-panel-anchor], .sx-pile')) return
       setPanel(null)
     }
     document.addEventListener('pointerdown', onDown)

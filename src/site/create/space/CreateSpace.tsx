@@ -1,21 +1,20 @@
 // Syntax Create once an AI is connected (plan/blueprints/create-connected.md).
-// Thin shell + coordinator: renders the overlay layer on a desk or swipe-down Sheet on a phone,
-// holds course list / deep-link state, and delegates each view to its focused module.
+// Thin coordinator: holds the course list, and delegates each view to its focused module.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
-import { useLocation } from 'wouter'
-import { ArrowLeft, Undo2 } from 'lucide-react'
-import { CreateMoreButton } from '../CreateMoreButton'
+import { Undo2 } from 'lucide-react'
 import type { CourseDoc } from '@syntax-platform/course'
 import { refreshConnections, useAi } from '../../ai/aiStore'
 import { notify } from '../../notice/notify'
 import { Button } from '../../ui/action'
 import { LoadingBlock } from '../../ui/loading'
-import { Sheet } from '../../ui/sheet'
 import { StateBlock } from '../../ui/state'
 import { CapsuleControl } from '../../ui/tabs'
-import { usePhone, usePrefersReducedMotion } from '../../ui/useMedia'
-import { closeCreate, type CreateSheetRequest } from '../createSheetState'
+import { usePrefersReducedMotion } from '../../ui/useMedia'
+import type { NavigateOptions } from '../../shell/place'
+import { keepArrivalRoute } from '../../welcome/returnPath'
+import type { ConnectAi } from '../createPlace'
+import { CreateMoreButton } from '../CreateMoreButton'
 import {
   ensureCourseOpenable,
   listMadeCourses,
@@ -34,118 +33,41 @@ import './createSpace.css'
 
 export type SpaceTab = 'courses' | 'ai' | 'connect'
 
-const TABS: { value: SpaceTab; label: string }[] = [
-  { value: 'courses', label: 'Your Courses' },
-  { value: 'ai', label: 'Your AI' },
-  { value: 'connect', label: 'Connect' },
+const TABS: { value: SpaceTab; label: string; path: string }[] = [
+  { value: 'courses', label: 'Your Courses', path: '/create' },
+  { value: 'ai', label: 'Your AI', path: '/create/ai' },
+  { value: 'connect', label: 'Connect', path: '/create/connect' },
 ]
 
-export function CreateSpace({ request }: { request: CreateSheetRequest | null }) {
-  const phone = usePhone()
-  const reduced = usePrefersReducedMotion()
-  const open = request !== null
-  const backRef = useRef<HTMLButtonElement>(null)
-  const returnFocus = useRef<HTMLElement | null>(null)
-  const [phoneTab, setPhoneTab] = useState<SpaceTab>('courses')
-  const initialTab: SpaceTab =
-    request?.start === 'ai' ? 'ai' : request?.start === 'connect' ? 'connect' : 'courses'
-
-  useEffect(() => {
-    if (phone) return
-    if (open) {
-      returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-      requestAnimationFrame(() => backRef.current?.focus({ preventScroll: true }))
-      const onKey = (event: KeyboardEvent) => {
-        if (event.key !== 'Escape') return
-        if (document.querySelector('.sx-dialog, .sx-sheet-content, .sx-sheet-dialog, .sx-menu-panel')) return
-        closeCreate()
-      }
-      window.addEventListener('keydown', onKey)
-      return () => window.removeEventListener('keydown', onKey)
-    }
-    returnFocus.current?.focus()
-    returnFocus.current = null
-  }, [open, phone])
-
-  if (phone) {
-    return (
-      <Sheet
-        open={open}
-        onClose={closeCreate}
-        title="Syntax Create"
-        description="Your courses and connected AI"
-        testId="create-space"
-        headActions={phoneTab === 'connect' ? <CreateMoreButton /> : undefined}
-      >
-        {open && <CreateSpaceBody phone initialTab={initialTab} onClose={closeCreate} onTab={setPhoneTab} />}
-      </Sheet>
-    )
-  }
-
-  return (
-    <AnimatePresence>
-      {open && (
-        <m.section
-          key="create-space"
-          className="sx-space-layer"
-          aria-label="Syntax Create"
-          data-testid="create-space"
-          initial={reduced ? { opacity: 0 } : { opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reduced ? { opacity: 0 } : { opacity: 0, y: 18 }}
-          transition={{ duration: reduced ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <CreateSpaceBody phone={false} initialTab={initialTab} backRef={backRef} onClose={closeCreate} />
-        </m.section>
-      )}
-    </AnimatePresence>
-  )
-}
-
-export function CreateSpaceBody({
-  phone,
-  initialTab = 'courses',
-  embedded = false,
-  initialCourseId = null,
-  autoOpenPublish = false,
-  backRef,
-  onClose,
-  onTab,
+/** Which tab and which course is open are in the address. */
+export function CreateSpace({
+  tab,
+  ai,
+  courseId: selectedId,
+  publish: openPublish,
+  onNavigate: navigate,
 }: {
-  /** Hears which tab shows, so a phone's sheet head can carry the ⋮ only on Connect. */
-  onTab?: (tab: SpaceTab) => void
-  phone: boolean
-  initialTab?: SpaceTab
-  /** True when rendered directly inside the /create page rather than the overlay layer. */
-  embedded?: boolean
-  /** Deep-link course id (from #/create?course=<id> or #/create?publish=<id>). */
-  initialCourseId?: string | null
-  /** Open the Publish dialog immediately once the deep-linked course loads. */
-  autoOpenPublish?: boolean
-  backRef?: React.RefObject<HTMLButtonElement | null>
-  onClose?: () => void
+  tab: SpaceTab
+  /** Whose steps the Connect tab shows. */
+  ai: ConnectAi | null
+  courseId: string | null
+  /** Open the Publish question as soon as the course is there. */
+  publish: boolean
+  onNavigate: (path: string, options?: NavigateOptions) => void
 }) {
-  const [, navigate] = useLocation()
   const reduced = usePrefersReducedMotion()
   const aiState = useAi()
   const devOverride = readDevAiOverride()
 
-  const [tab, setTab] = useState<SpaceTab>(initialTab)
-  useEffect(() => onTab?.(tab), [tab, onTab])
   const [fromIdx, setFromIdx] = useState(0)
   const [courses, setCourses] = useState<MadeCourse[]>([])
   const [coursesLoading, setCoursesLoading] = useState(true)
   const [coursesError, setCoursesError] = useState<string | null>(null)
-  const [selectedId, setSelectedId] = useState<string | null>(initialCourseId)
-  const [openPublishForId, setOpenPublishForId] = useState<string | null>(
-    autoOpenPublish && initialCourseId ? initialCourseId : null,
-  )
   const [directCourse, setDirectCourse] = useState<MadeCourse | null>(null)
-  const [directLoading, setDirectLoading] = useState(Boolean(initialCourseId))
+  const [directLoading, setDirectLoading] = useState(Boolean(selectedId))
   const [directError, setDirectError] = useState<string | null>(null)
   const [selectedDoc, setSelectedDoc] = useState<CourseDoc | null>(null)
   const [removedUndo, setRemovedUndo] = useState<{ name: string; undo: () => Promise<unknown> } | null>(null)
-  const bodyRef = useRef<HTMLDivElement>(null)
 
   const loadCourses = useCallback(async () => {
     const reply = await listMadeCourses()
@@ -163,31 +85,14 @@ export function CreateSpaceBody({
     return subscribeMadeCourses(() => void loadCourses())
   }, [loadCourses])
 
-  useEffect(() => {
-    setTab(initialTab)
-  }, [initialTab])
-
-  useEffect(() => {
-    if (!initialCourseId) return
-    setTab('courses')
-    setSelectedId(initialCourseId)
-  }, [initialCourseId])
-
-  useEffect(() => {
-    if (bodyRef.current) bodyRef.current.scrollTop = 0
-  }, [tab, selectedId])
-
   const selectedFromList = useMemo(
     () => (selectedId ? courses.find(item => item.id === selectedId) ?? null : null),
     [courses, selectedId],
   )
   const selectedCourse = selectedFromList ?? (directCourse && directCourse.id === selectedId ? directCourse : null)
   const selectedCourseRef = useRef<MadeCourse | null>(null)
-  const showBar = !embedded && !phone
   const leaveCourse = () => {
-    setSelectedId(null)
-    setDirectCourse(null)
-    setOpenPublishForId(null)
+    navigate('/create')
   }
   selectedCourseRef.current = selectedCourse
   const loadedDocKeyRef = useRef<string | null>(null)
@@ -270,14 +175,11 @@ export function CreateSpaceBody({
 
   const pickTab = (next: SpaceTab) => {
     setFromIdx(atIdx)
-    setTab(next)
-    setSelectedId(null)
+    navigate(TABS.find(item => item.value === next)!.path)
   }
 
   const openCourseById = (id: string, openPublish = false) => {
-    setTab('courses')
-    setSelectedId(id)
-    setOpenPublishForId(openPublish ? id : null)
+    navigate(`/create?${openPublish ? 'publish' : 'course'}=${encodeURIComponent(id)}`)
   }
 
   const handleOpenInSyntax = async (course: MadeCourse) => {
@@ -286,7 +188,6 @@ export function CreateSpaceBody({
       notify(ready.say, { tone: 'error', source: 'create' })
       return
     }
-    onClose?.()
     navigate(`/course/${encodeURIComponent(ready.value)}`)
   }
 
@@ -296,9 +197,14 @@ export function CreateSpaceBody({
       notify(reply.say, { tone: 'error', source: 'create' })
       return
     }
-    setSelectedId(null)
+    navigate('/create', { replace: true })
     setRemovedUndo({ name: course.name, undo: reply.value.undo })
     void loadCourses()
+  }
+
+  const signIn = () => {
+    keepArrivalRoute(window.location.pathname + window.location.search)
+    navigate('/')
   }
 
   const slide = reduced
@@ -323,7 +229,7 @@ export function CreateSpaceBody({
 
   return (
     <div
-      className={embedded ? 'sx-space-shell is-embedded' : 'sx-space-shell'}
+      className="sx-space-shell"
       data-testid="create-space-body"
       data-state={
         isSignedOut
@@ -341,34 +247,15 @@ export function CreateSpaceBody({
                         : 'connected-empty'
       }
     >
-      {showBar && (
+      {!selectedCourse && (
         <header className="sx-space-bar">
-          <div className="sx-space-bar-left">
-            <Button
-              ref={backRef}
-              variant="quiet"
-              aria-label={selectedCourse ? 'Back to Your Courses' : 'Back to Syntax'}
-              data-testid="create-space-back"
-              onClick={selectedCourse ? leaveCourse : onClose}
-            >
-              <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
-              Back
-            </Button>
-            <span className="sx-space-bar-sep" aria-hidden="true" />
-            <span className="sx-space-brand">Syntax Create</span>
-          </div>
-          <div className="sx-space-bar-mid">{!selectedCourse && tabsControl}</div>
+          <span className="sx-space-brand">Syntax Create</span>
+          <div className="sx-space-bar-mid">{tabsControl}</div>
           <div className="sx-space-bar-right">{tab === 'connect' && <CreateMoreButton />}</div>
         </header>
       )}
 
-      {(phone || embedded) && !selectedCourse && (
-        <div className={phone ? 'sx-space-phone-tabs' : 'sx-space-embedded-tabs'}>
-          {tabsControl}
-        </div>
-      )}
-
-      <div ref={bodyRef} className="sx-space-body">
+      <div className="sx-space-body">
         {removedUndo && (
           <div className="sx-space-undo-bar" role="status" data-testid="create-remove-undo">
             <span>Removed "{removedUndo.name}".</span>
@@ -406,8 +293,8 @@ export function CreateSpaceBody({
                   primaryAction={{
                     label: 'Your Courses',
                     onClick: () => {
-                      setSelectedId(null)
                       setDirectError(null)
+                      navigate('/create', { replace: true })
                     },
                   }}
                 />
@@ -425,20 +312,14 @@ export function CreateSpaceBody({
                 isSignedOut={isSignedOut}
                 onOpenCourse={id => openCourseById(id, false)}
                 onPlayCourse={course => void handleOpenInSyntax(course)}
-                onEditCourse={course => {
-                  onClose?.()
-                  navigate(`/create/edit/${encodeURIComponent(course.id)}`)
-                }}
+                onEditCourse={course => navigate(`/create/edit/${encodeURIComponent(course.id)}`)}
                 onPublishCourse={course => openCourseById(course.id, true)}
                 onGoConnect={() => pickTab('connect')}
                 onRetry={() => {
                   void refreshConnections()
                   void loadCourses()
                 }}
-                onSignIn={() => {
-                  onClose?.()
-                  navigate('/profile')
-                }}
+                onSignIn={signIn}
               />
             )}
 
@@ -446,12 +327,11 @@ export function CreateSpaceBody({
               <CourseDetailView
                 course={selectedCourse}
                 doc={selectedDoc}
-                startPublishOpen={openPublishForId === selectedCourse.id}
-                onBack={showBar ? undefined : leaveCourse}
+                startPublishOpen={openPublish}
+                onBack={leaveCourse}
                 onOpen={() => void handleOpenInSyntax(selectedCourse)}
                 onEditWords={() => {
                   // The workspace is a page of its own (create/workspace, DECISIONS N169).
-                  onClose?.()
                   navigate(`/create/edit/${encodeURIComponent(selectedCourse.id)}`)
                 }}
                 onUpdated={next => {
@@ -459,10 +339,7 @@ export function CreateSpaceBody({
                   if (directCourse?.id === next.id) setDirectCourse(next)
                 }}
                 onRemove={() => void handleRemove(selectedCourse)}
-                onViewProfile={path => {
-                  onClose?.()
-                  navigate(path)
-                }}
+                onViewProfile={navigate}
               />
             )}
 
@@ -474,14 +351,11 @@ export function CreateSpaceBody({
                 isSignedOut={isSignedOut}
                 onConnect={() => pickTab('connect')}
                 onRetry={() => void refreshConnections()}
-                onSignIn={() => {
-                  onClose?.()
-                  navigate('/profile')
-                }}
+                onSignIn={signIn}
               />
             )}
 
-            {tab === 'connect' && <ConnectTab />}
+            {tab === 'connect' && <ConnectTab ai={ai} onNavigate={navigate} />}
           </m.div>
         </AnimatePresence>
       </div>

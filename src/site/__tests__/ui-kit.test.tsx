@@ -361,7 +361,7 @@ describe('UA1 shared parts (action, menu, card, state, lane, countMark, dialog)'
       />,
     )
 
-    expect(screen.getByTestId('cd-1-backdrop').getAttribute('data-sx-portal')).toBe('true')
+    expect(screen.getByTestId('cd-1').closest('[data-sx-portal]')).toBeTruthy()
     expect(screen.getByTestId('cd-1-confirm').className).toContain('is-danger-outline')
   })
 })

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { installSiteExtension, markCourseLessonFinished } from '../courses'
 import { SiteApp } from './site-app-warm'
@@ -328,7 +328,7 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
     expect(screen.getByTestId('profile-planet-astronomy').getAttribute('data-highlighted')).toBe('false')
   }, 15000)
 
-  it('keeps the destructive confirmation inside the account flow and supports cancelling', () => {
+  it('keeps the destructive confirmation inside the account flow and supports cancelling', async () => {
     const loc = memoryLocation({ path: '/profile/account', record: true })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} />)
 
@@ -342,7 +342,7 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
     const confirmation = screen.getByRole('dialog', { name: 'Delete account data?' })
     fireEvent.click(within(confirmation).getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog', { name: 'Delete account data?' })).toBeNull()
-    expect(document.activeElement).toBe(remove)
+    await waitFor(() => expect(document.activeElement).toBe(remove))
   })
 
   it('Saved Progress lists what each course has saved, and leads to Your Courses', () => {

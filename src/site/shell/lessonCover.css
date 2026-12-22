@@ -2,7 +2,7 @@
 .sx-door {
   position: fixed;
   inset: 0;
-  z-index: var(--sx-z-dialog);
+  z-index: var(--sx-z-cover);
   overflow: hidden;
   color: #fff;
 }

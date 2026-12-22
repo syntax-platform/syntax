@@ -7,7 +7,8 @@ import { useAccount } from '../../account'
 import { CourseCover } from '../../components/CourseCover'
 import { notify } from '../../notice/notify'
 import { Button, IconButton, TextInput } from '../../ui/action'
-import { ConfirmDialog, Dialog } from '../../ui/dialog'
+import { ConfirmDialog } from '../../ui/dialog'
+import { Sheet } from '../../ui/sheet'
 import { Island } from '../../ui/island'
 import { Key } from '../../ui/key'
 import { LoadingBlock } from '../../ui/loading'
@@ -283,7 +284,7 @@ export function CourseDetailView({
         <CourseCanvas courseId={course.id} version={course.version} doc={doc} onOpen={onOpen} />
       )}
 
-      <Dialog
+      <Sheet
         open={publishOpen}
         title={publishResult ? 'Published' : `Publish "${course.name}"?`}
         onClose={() => setPublishOpen(false)}
@@ -319,7 +320,7 @@ export function CourseDetailView({
             </div>
           </div>
         )}
-      </Dialog>
+      </Sheet>
 
       <ConfirmDialog
         open={unpublishOpen}
@@ -331,7 +332,7 @@ export function CourseDetailView({
         testId="space-unpublish-dialog"
       />
 
-      <Dialog
+      <Sheet
         open={renameOpen}
         title="Rename Course"
         onClose={() => setRenameOpen(false)}
@@ -363,7 +364,7 @@ export function CourseDetailView({
             </Key>
           </div>
         </form>
-      </Dialog>
+      </Sheet>
 
       <ConfirmDialog
         open={removeOpen}

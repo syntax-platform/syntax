@@ -1,37 +1,29 @@
+// Create before anything is made: what it is for, then how to connect an AI. 
+import type { ReactNode } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { ArrowRight, Check } from 'lucide-react'
+import { refreshConnections, useAi } from '../ai/aiStore'
 import { logInfo } from '../core/log'
+import { Button } from '../ui/action'
 import { Key } from '../ui/key'
-import { CONNECT_LEAD, CONNECT_TITLE, ConnectPanel } from './connect/ConnectPanel'
-import type { CreatePage } from './createSheetState'
 import { usePrefersReducedMotion } from '../ui/useMedia'
+import { ConnectPanel, CONNECT_TITLE } from './connect/ConnectPanel'
+import { CreateMoreButton } from './CreateMoreButton'
+import { connectPath, type ConnectAi } from './createPlace'
+import './firstTime.css'
 
 export const MAKE_TITLE = 'Make Your Own Course'
 export const MAKE_LINE = 'Make a course in minutes, right here in Syntax.'
 
-/** The pop-up's title and screen reader line for each page. The Connect page is the approved Connect pop-up, unchanged. */
-export const CREATE_PAGES: Record<CreatePage, { title: string; line: string; order: number }> = {
-  make: { title: MAKE_TITLE, line: MAKE_LINE, order: 0 },
-  connect: { title: CONNECT_TITLE, line: CONNECT_LEAD, order: 1 },
-}
-
-/**
- * Create's pop-up, one page at a time.
- * 1. Make Your Own Course: a picture of a course being made that plays once and rests, one line and Next. Nothing to fill in (owner, 2026-12-19).
- * 2. How to Connect Your AI: the approved Connect panel, exactly as it was before this pop-up had pages.
- * Once an AI is connected, Create opens the Create space instead, so the pop-up has nothing more to show.
- */
-export function CreatePopup({
-  page,
-  onPage,
-}: {
-  page: CreatePage
-  onPage: (next: CreatePage) => void
+export function FirstTime({ connecting, ai, onNavigate, children }: {
+  connecting: boolean
+  ai: ConnectAi | null
+  onNavigate: (path: string) => void
+  /** What stands under the first page: courses made here before an AI could. */
+  children?: ReactNode
 }) {
   const reduced = usePrefersReducedMotion()
-  // The window eases to each page's size on its own, so a page only fades: the old one leaves quickly, the window
-  // settles while it is clear, then the new one fades in. A sideways slide on top of the resize read as warped (owner, 2026-12-21).
-  const slide = reduced
+  const fade = reduced
     ? { initial: false as const, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0 } }
     : {
         initial: { opacity: 0 },
@@ -39,32 +31,52 @@ export function CreatePopup({
         exit: { opacity: 0, transition: { duration: 0.12, ease: [0.4, 0, 1, 1] as const } },
       }
   return (
-    <div className="sx-make" data-testid="create-popup" data-page={CREATE_PAGES[page].order + 1}>
-      <AnimatePresence mode="wait" initial={false}>
-        {page === 'make' && (
-          <m.div key="make" className="sx-make-page" data-testid="create-page-make" {...slide}>
+    <AnimatePresence mode="wait" initial={false}>
+      {connecting ? (
+        <m.div key="connect" {...fade}>
+          <div className="sx-make" data-testid="create-connect">
+            <header className="sx-make-head">
+              <h1 className="sx-make-title">{CONNECT_TITLE}</h1>
+              <CreateMoreButton />
+            </header>
+            <ConnectPanel ai={ai} back notice={<Trouble />} onNavigate={onNavigate} />
+          </div>
+        </m.div>
+      ) : (
+        <m.div key="make" {...fade}>
+          <div className="sx-make" data-testid="create-first-time">
+            <header className="sx-make-head">
+              <h1 className="sx-make-title">{MAKE_TITLE}</h1>
+            </header>
             <MakingPicture />
             <p className="sx-make-line">{MAKE_LINE}</p>
             <Key
               width="full"
               data-testid="create-next"
               onClick={() => {
-                logInfo('create', 'create.popup_next', 'Moved to How to Connect Your AI.')
-                onPage('connect')
+                logInfo('create', 'create.next', 'Moved to How to Connect Your AI.')
+                onNavigate(connectPath())
               }}
             >
               Next
               <ArrowRight size={18} strokeWidth={2.2} aria-hidden="true" />
             </Key>
-          </m.div>
-        )}
-        {page === 'connect' && (
-          <m.div key="connect" className="sx-make-page" data-testid="create-page-connect" {...slide}>
-            <ConnectPanel />
-          </m.div>
-        )}
-      </AnimatePresence>
-    </div>
+          </div>
+          {children}
+        </m.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
+function Trouble() {
+  const { connections } = useAi()
+  if (connections.status !== 'problem' || connections.why === 'signed-out') return null
+  return (
+    <p className="sx-create-trouble" role="status" data-testid="create-trouble">
+      <span>{connections.why === 'offline' ? "You're offline. Your AI can be connected once you're back." : 'Syntax cannot see your AI just now.'}</span>
+      <Button size="compact" variant="outline" onClick={() => void refreshConnections()}>Try Again</Button>
+    </p>
   )
 }
 

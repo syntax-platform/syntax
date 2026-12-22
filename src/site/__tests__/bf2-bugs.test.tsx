@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { SiteApp } from './site-app-warm'
 import { installSiteExtension } from '../courses'
 import { resetPartsRegistry } from '../slots/registry'
 import { TARGETS } from '../slots/targets'
-import { ConfirmDialog, lockBodyScroll } from '../ui/dialog'
+import { ConfirmDialog } from '../ui/dialog'
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
@@ -45,7 +45,7 @@ describe('BF2 B6: shared accessible ConfirmDialog (focus trap, inert, Escape, re
     expect(TARGETS['ui.dialog@1'].kind).toBe('part')
   })
 
-  it('traps Tab and Shift+Tab inside the dialog, sets background inert, and restores focus on Escape', () => {
+  it('traps Tab and Shift+Tab inside the dialog, sets background inert, and restores focus on Escape', async () => {
     const onConfirm = vi.fn()
     let isOpen = false
     const onCancel = vi.fn(() => {
@@ -105,9 +105,8 @@ describe('BF2 B6: shared accessible ConfirmDialog (focus trap, inert, Escape, re
     // Initial focus lands on Cancel
     expect(document.activeElement).toBe(cancelBtn)
 
-    // Background sibling container is marked inert and aria-hidden
+    // Background sibling container is marked inert
     expect(container.hasAttribute('inert')).toBe(true)
-    expect(container.getAttribute('aria-hidden')).toBe('true')
 
     // Forward Tab from last focusable (Confirm) wraps back to first focusable (Close)
     confirmBtn.focus()
@@ -143,39 +142,7 @@ describe('BF2 B6: shared accessible ConfirmDialog (focus trap, inert, Escape, re
     )
 
     expect(container.hasAttribute('inert')).toBe(false)
-    expect(container.getAttribute('aria-hidden')).toBeNull()
-    expect(document.activeElement).toBe(trigger)
-  })
-})
-
-describe('BF2 B14: iOS-safe body scroll lock', () => {
-  it('locks body with position:fixed, blocks single-touch backdrop scroll, and restores scroll position', () => {
-    Object.defineProperty(window, 'scrollY', { value: 640, configurable: true })
-    Object.defineProperty(window, 'scrollX', { value: 0, configurable: true })
-    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
-
-    const unlock = lockBodyScroll()
-    expect(document.body.style.position).toBe('fixed')
-    expect(document.body.style.top).toBe('-640px')
-    expect(document.body.style.overflow).toBe('hidden')
-    expect(document.documentElement.style.overflow).toBe('hidden')
-
-    const touchEvent = new Event('touchmove', { cancelable: true })
-    Object.defineProperty(touchEvent, 'touches', { value: [{ clientY: 120 }] })
-    document.dispatchEvent(touchEvent)
-    expect(touchEvent.defaultPrevented).toBe(true)
-
-    // Multi-touch pinch zoom stays allowed for accessibility
-    const pinchEvent = new Event('touchmove', { cancelable: true })
-    Object.defineProperty(pinchEvent, 'touches', { value: [{ clientY: 120 }, { clientY: 220 }] })
-    document.dispatchEvent(pinchEvent)
-    expect(pinchEvent.defaultPrevented).toBe(false)
-
-    unlock()
-    expect(document.body.style.position).toBe('')
-    expect(document.body.style.top).toBe('')
-    expect(document.documentElement.style.overflow).toBe('')
-    expect(scrollToSpy).toHaveBeenCalledWith(0, 640)
+    await waitFor(() => expect(document.activeElement).toBe(trigger))
   })
 })
 

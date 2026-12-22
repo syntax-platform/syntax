@@ -1,6 +1,5 @@
 // Published courses made by this account, shown in Profile's own existing Island + Lane + LessonTile style.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { openCreate } from '../create/createSheetState'
 import {
   coverOfMade,
   ensureCourseOpenable,
@@ -145,7 +144,7 @@ export function MadeCoursesIsland({ userId, isOwner, makerName, onNavigate }: Ma
             <p className="sx-pt-none" style={{ margin: 0 }}>
               Publish a course from Create and it stands here.
             </p>
-            <Button size="compact" variant="outline" onClick={() => openCreate('profile-made')} data-testid="profile-made-open-create">
+            <Button size="compact" variant="outline" onClick={() => onNavigate('/create')} data-testid="profile-made-open-create">
               Open Create
             </Button>
           </div>
