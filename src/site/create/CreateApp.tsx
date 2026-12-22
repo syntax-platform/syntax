@@ -18,6 +18,7 @@ import { FirstTime } from './FirstTime'
 import { useWaitForAi } from './connect/useWaitForAi'
 import { useMakes } from './useMakes'
 import './create.css'
+import './firstTime.css'
 
 // Both draw pages of lessons, and the maths they need is large: the page itself is here at once.
 const CreateSpace = lazy(() => import('./space/CreateSpace').then(mod => ({ default: mod.CreateSpace })))
@@ -122,7 +123,7 @@ export function CreateApp({
             <CreateSpace tab={tab} ai={connecting} courseId={courseId} publish={Boolean(publishId)} onNavigate={onNavigate} />
           </Suspense>
         ) : tab === 'courses' && makes === null ? (
-          <div className="sx-create-screen" aria-busy="true"><LoadingBlock height={320} delayMs={0} label="Opening Create" /></div>
+          <Finding />
         ) : (
           <FirstTime connecting={tab !== 'courses'} ai={connecting} onNavigate={onNavigate}>
             {/* Courses made on this device by the old copy-and-paste way, until Your Courses takes them in (Step 4). */}
@@ -155,6 +156,15 @@ export function CreateApp({
         )}
         {screen.kind === 'missing' && <Missing onNavigate={onNavigate} />}
       </LayoutGroup>
+    </div>
+  )
+}
+
+/** The page's own shape while nobody knows yet which of its two pages it is. Not marked busy: the opening cover waits for that. */
+function Finding() {
+  return (
+    <div className="sx-make sx-make-finding" role="status" aria-label="Opening Create" data-testid="create-finding">
+      <i /><i /><i />
     </div>
   )
 }

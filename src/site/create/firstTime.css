@@ -28,15 +28,35 @@
   text-wrap: balance;
 }
 
+.sx-make-finding > i {
+  border-radius: 20px;
+  background: var(--sx-tint-1);
+}
+
+.sx-make-finding > i:first-child {
+  width: min(380px, 70%);
+  height: 48px;
+}
+
+.sx-make-finding > i:nth-child(2) {
+  flex: 1;
+}
+
+.sx-make-finding > i:last-child {
+  align-self: center;
+  width: min(420px, 100%);
+  height: 56px;
+}
+
 @media (max-width: 639px) {
   .sx-create:has(.sx-make) {
     padding-top: var(--sx-space-6);
   }
 
-  /* Next stands clear of the Home corner. */
+  /* Next stands clear of the row of places. */
   .sx-make {
     --u: 1.15;
-    min-height: calc(100dvh - 176px);
+    min-height: calc(100dvh - 200px);
   }
 
   .sx-make-head .sx-create-title {

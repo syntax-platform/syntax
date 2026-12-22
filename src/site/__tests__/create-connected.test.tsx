@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { resetAccountStoreForTest } from '../account'
-import { memoryLocation } from 'wouter/memory-location'
 import { SiteApp } from './site-app-warm'
 import { courseStatusOf } from '../create/space/spaceHelpers'
 import { ensureCourseOpenable, type MadeCourse } from '../create/space/createClient'
@@ -36,7 +35,10 @@ const wrap = (node: React.ReactNode) => (
   </LazyMotion>
 )
 
-const openAt = (path: string, searchPath?: string) => render(<SiteApp channelOverride="dev" routerHook={memoryLocation({ path, searchPath }).hook} preloadLibraryOnIdle={false} />)
+const openAt = (path: string, search = '') => {
+  window.history.replaceState(null, '', search ? `${path}?${search}` : path)
+  return render(<SiteApp channelOverride="dev" preloadLibraryOnIdle={false} />)
+}
 
 let close: () => void = () => {}
 beforeEach(() => {
@@ -54,6 +56,7 @@ afterEach(() => {
   setDevCreatePreset(null)
   resetDevCreateMemory()
   close()
+  window.history.replaceState(null, '', '/')
   vi.restoreAllMocks()
 })
 
