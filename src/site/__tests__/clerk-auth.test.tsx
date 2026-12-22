@@ -79,7 +79,7 @@ import {
 } from '../courses'
 import { readReturnRoute } from '../welcome/returnPath'
 import { FORM_TIMEOUT_MS } from '../welcome/ClerkForm'
-import { clearLogEntries, getLogEntries, setLogChannel, setLogRoute, setLogSender } from '../core/log'
+import { clearLogEntries, getLogEntries, setLogChannel, setLogRoute } from '../core/log'
 import { SiteApp } from './site-app-warm'
 
 function mockMatchMedia() {
@@ -120,7 +120,6 @@ beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   clearLogEntries()
-  setLogSender(null)
   setLogChannel(null)
   setLogRoute(null)
   resetAccountStoreForTest()

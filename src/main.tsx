@@ -9,6 +9,7 @@ import { SiteRootErrorBoundary } from './site/SiteRootErrorBoundary'
 import { SyntaxAuthProvider } from './site/core/auth/clerkAuth'
 import { initPartsBootGuard } from './site/slots/registry'
 import { logWarn } from './site/core/log'
+import { listenForReports } from './site/core/logReport'
 import { settle } from './site/core/arrival'
 import { maybePlayIntro } from './site/welcome/welcomeIntro'
 
@@ -76,30 +77,23 @@ function SyntaxRoot() {
 const START_PAGE_WAIT_MS = 2500
 
 const root = createRoot(document.getElementById('root')!)
-if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && location.pathname === '/dev/reports') {
-  void import('./site/core/dev/reports/Reports').then(({ Reports }) => {
-    root.render(<Reports />)
-    settle()
+const start = () =>
+  startTransition(() => {
+    root.render(
+      <React.StrictMode>
+        <SyntaxRoot />
+      </React.StrictMode>,
+    )
   })
+listenForReports()
+// Covers the start-up screen in black before Syntax shows, when the intro plays.
+maybePlayIntro()
+// A visit that starts on a page with a file of its own (Profile, Settings, a lesson) fetches that file now. When the
+// start-up screen already stands for the page, it waits for the file, at most START_PAGE_WAIT_MS, so the page takes
+// its place in one step.
+const startPage = startPageFile(location.pathname || location.hash)
+if (startPage?.hold) {
+  void Promise.race([startPage.load, new Promise(resolve => window.setTimeout(resolve, START_PAGE_WAIT_MS))]).then(start)
 } else {
-  if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev') void import('./site/core/dev/reports/record').then(m => m.record())
-  const start = () =>
-    startTransition(() => {
-      root.render(
-        <React.StrictMode>
-          <SyntaxRoot />
-        </React.StrictMode>,
-      )
-    })
-  // A visit that starts on a page with a file of its own (Profile, Settings, a lesson) fetches that file now. When the
-  // start-up screen already stands for the page, it waits for the file, at most START_PAGE_WAIT_MS, so the page takes
-  // its place in one step.
-  // Covers the start-up screen in black before Syntax shows, when the intro plays.
-  maybePlayIntro()
-  const startPage = startPageFile(location.pathname || location.hash)
-  if (startPage?.hold) {
-    void Promise.race([startPage.load, new Promise(resolve => window.setTimeout(resolve, START_PAGE_WAIT_MS))]).then(start)
-  } else {
-    start()
-  }
+  start()
 }

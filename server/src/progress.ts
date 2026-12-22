@@ -454,6 +454,7 @@ export async function syncLearnerProgress(
     }
     await tx.insert(userPreferences).values({ userId, ...row }).onConflictDoUpdate({ target: userPreferences.userId, set: row })
 
+    if (courseRows.length || lessonRows.length || newDays.length) log('info', 'progress.saved', { userId, courses: courseRows.length, lessons: lessonRows.length, days: newDays.length })
     return {
       ok: true,
       progress: nextProgress,
