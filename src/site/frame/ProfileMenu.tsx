@@ -96,7 +96,7 @@ export function ProfileMenu({
   }
 
   const choose = (to: '/profile' | '/settings' | 'leave') => {
-    close('select', true)
+    close('select', false)
     if (to === 'leave') onSignOut?.()
     else onNavigate(to)
   }

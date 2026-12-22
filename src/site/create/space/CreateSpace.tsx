@@ -1,16 +1,15 @@
 // Syntax Create once an AI is connected (plan/blueprints/create-connected.md).
 // Thin coordinator: holds the course list, and delegates each view to its focused module.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, m } from 'framer-motion'
 import { Undo2 } from 'lucide-react'
 import type { CourseDoc } from '@syntax-platform/course'
 import { refreshConnections, useAi } from '../../ai/aiStore'
 import { notify } from '../../notice/notify'
 import { Button } from '../../ui/action'
 import { LoadingBlock } from '../../ui/loading'
+import { StepSwap } from '../../ui/motion/StepSwap'
 import { StateBlock } from '../../ui/state'
 import { CapsuleControl } from '../../ui/tabs'
-import { usePrefersReducedMotion } from '../../ui/useMedia'
 import type { NavigateOptions } from '../../shell/place'
 import { keepArrivalRoute } from '../../welcome/returnPath'
 import type { ConnectAi } from '../createPlace'
@@ -55,11 +54,9 @@ export function CreateSpace({
   publish: boolean
   onNavigate: (path: string, options?: NavigateOptions) => void
 }) {
-  const reduced = usePrefersReducedMotion()
   const aiState = useAi()
   const devOverride = readDevAiOverride()
 
-  const [fromIdx, setFromIdx] = useState(0)
   const [courses, setCourses] = useState<MadeCourse[]>([])
   const [coursesLoading, setCoursesLoading] = useState(true)
   const [coursesError, setCoursesError] = useState<string | null>(null)
@@ -170,11 +167,13 @@ export function CreateSpace({
   const isConnecting = Boolean(devOverride?.connecting) || aiState.connections.status === 'loading'
   const isDisconnected = Boolean(devOverride?.disconnected) || (aiState.connections.status === 'ready' && connectedList.length === 0)
 
-  const atIdx = TABS.findIndex(item => item.value === tab)
-  const ahead = atIdx >= fromIdx
+  const viewKey = selectedCourse ? `course-${selectedCourse.id}` : tab
+  const rankOf = (key: string) => (key.startsWith('course-') ? TABS.length : TABS.findIndex(item => item.value === key))
+  const [[prevViewKey, curViewKey], setViewPair] = useState<[string, string]>([viewKey, viewKey])
+  if (curViewKey !== viewKey) setViewPair([curViewKey, viewKey])
+  const direction: 1 | -1 = rankOf(viewKey) >= rankOf(prevViewKey) ? 1 : -1
 
   const pickTab = (next: SpaceTab) => {
-    setFromIdx(atIdx)
     navigate(TABS.find(item => item.value === next)!.path)
   }
 
@@ -206,14 +205,6 @@ export function CreateSpace({
     keepArrivalRoute(window.location.pathname + window.location.search)
     navigate('/')
   }
-
-  const slide = reduced
-    ? { initial: false as const, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0 } }
-    : {
-        initial: { opacity: 0, x: ahead ? 20 : -20 },
-        animate: { opacity: 1, x: 0, transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const } },
-        exit: { opacity: 0, x: ahead ? -20 : 20, pointerEvents: 'none' as const, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] as const } },
-      }
 
   const tabsControl = (
     <CapsuleControl
@@ -274,13 +265,8 @@ export function CreateSpace({
           </div>
         )}
 
-        <div className="sx-space-stage">
-          <AnimatePresence initial={false}>
-            <m.div
-              key={selectedCourse ? `course-${selectedCourse.id}` : tab}
-              className="sx-space-page sx-space-layer"
-              {...slide}
-            >
+        <StepSwap stepKey={viewKey} direction={direction}>
+          <div className="sx-space-page">
             {tab === 'courses' && !selectedCourse && selectedId && directLoading && (
               <LoadingBlock height={180} label="Opening course" />
             )}
@@ -356,9 +342,8 @@ export function CreateSpace({
             )}
 
             {tab === 'connect' && <ConnectTab ai={ai} onNavigate={navigate} />}
-            </m.div>
-          </AnimatePresence>
-        </div>
+          </div>
+        </StepSwap>
       </div>
     </div>
   )

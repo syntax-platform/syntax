@@ -1,12 +1,11 @@
-// Create before anything is made: what it is for, then how to connect an AI. 
-import type { ReactNode } from 'react'
-import { AnimatePresence, m } from 'framer-motion'
+// Create before anything is made: what it is for, then how to connect an AI.
+import { useRef, type ReactNode } from 'react'
 import { ArrowRight, Check } from 'lucide-react'
 import { refreshConnections, useAi } from '../ai/aiStore'
 import { logInfo } from '../core/log'
 import { Button } from '../ui/action'
 import { Key } from '../ui/key'
-import { usePrefersReducedMotion } from '../ui/useMedia'
+import { StepSwap } from '../ui/motion/StepSwap'
 import { ConnectPanel, CONNECT_TITLE } from './connect/ConnectPanel'
 import { CreateMoreButton } from './CreateMoreButton'
 import { connectPath, type ConnectAi } from './createPlace'
@@ -22,53 +21,45 @@ export function FirstTime({ connecting, ai, onNavigate, children }: {
   /** What stands under the first page: courses made here before an AI could. */
   children?: ReactNode
 }) {
-  const reduced = usePrefersReducedMotion()
-  const slide = (dir: 1 | -1) =>
-    reduced
-      ? { initial: false as const, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0 } }
-      : {
-          initial: { opacity: 0, x: dir * 18 },
-          animate: { opacity: 1, x: 0, transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const } },
-          exit: { opacity: 0, x: dir * -18, pointerEvents: 'none' as const, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] as const } },
-        }
+  // Returning from Connect keeps the card finished instead of blanking and replaying its intro.
+  const sawConnectRef = useRef(connecting)
+  if (connecting) sawConnectRef.current = true
+  const pictureSettled = !connecting && sawConnectRef.current
+
   return (
-    <div className="sx-make-stage">
-      <AnimatePresence initial={false}>
-        {connecting ? (
-          <m.div key="connect" className="sx-make-layer" {...slide(1)}>
-            <div className="sx-make" data-testid="create-connect">
-              <header className="sx-make-head">
-                <h1 className="sx-make-title">{CONNECT_TITLE}</h1>
-                <CreateMoreButton />
-              </header>
-              <ConnectPanel ai={ai} back notice={<Trouble />} onNavigate={onNavigate} />
-            </div>
-          </m.div>
-        ) : (
-          <m.div key="make" className="sx-make-layer" {...slide(-1)}>
-            <div className="sx-make" data-testid="create-first-time">
-              <header className="sx-make-head">
-                <h1 className="sx-make-title">{MAKE_TITLE}</h1>
-              </header>
-              <MakingPicture />
-              <p className="sx-make-line">{MAKE_LINE}</p>
-              <Key
-                width="full"
-                data-testid="create-next"
-                onClick={() => {
-                  logInfo('create', 'create.next', 'Moved to How to Connect Your AI.')
-                  onNavigate(connectPath())
-                }}
-              >
-                Next
-                <ArrowRight size={18} strokeWidth={2.2} aria-hidden="true" />
-              </Key>
-            </div>
-            {children}
-          </m.div>
-        )}
-      </AnimatePresence>
-    </div>
+    <StepSwap stepKey={connecting ? 'connect' : 'make'} direction={connecting ? 1 : -1}>
+      {connecting ? (
+        <div className="sx-make" data-testid="create-connect">
+          <header className="sx-make-head">
+            <h1 className="sx-make-title">{CONNECT_TITLE}</h1>
+            <CreateMoreButton />
+          </header>
+          <ConnectPanel ai={ai} back notice={<Trouble />} onNavigate={onNavigate} />
+        </div>
+      ) : (
+        <>
+          <div className="sx-make" data-testid="create-first-time">
+            <header className="sx-make-head">
+              <h1 className="sx-make-title">{MAKE_TITLE}</h1>
+            </header>
+            <MakingPicture settled={pictureSettled} />
+            <p className="sx-make-line">{MAKE_LINE}</p>
+            <Key
+              width="full"
+              data-testid="create-next"
+              onClick={() => {
+                logInfo('create', 'create.next', 'Moved to How to Connect Your AI.')
+                onNavigate(connectPath())
+              }}
+            >
+              Next
+              <ArrowRight size={18} strokeWidth={2.2} aria-hidden="true" />
+            </Key>
+          </div>
+          {children}
+        </>
+      )}
+    </StepSwap>
   )
 }
 
@@ -87,9 +78,9 @@ function Trouble() {
  * A lesson being made. It plays forward once and rests on the finished lesson: three lines are written in, each gets a
  * check, then Publish is pressed in and stays in. Write, Check and Publish light up in turn below it and stay lit.
  */
-function MakingPicture() {
+function MakingPicture({ settled = false }: { settled?: boolean }) {
   return (
-    <div className="sx-make-picture" aria-hidden="true" data-testid="create-making-picture">
+    <div className="sx-make-picture" aria-hidden="true" data-settled={settled || undefined} data-testid="create-making-picture">
       <div className="sx-make-sheet">
         <div className="sx-make-sheet-top">
           <span className="sx-make-dot" />

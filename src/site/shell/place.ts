@@ -15,6 +15,12 @@ interface Place {
   open: boolean
 }
 
+/** The departing page kept mounted while Home slides into view underneath it. */
+export interface UnderPlace {
+  path: string
+  search: string
+}
+
 /** What each entry of the browser's history says about itself. `opened` is one that opening Home made, so closing it is Back. */
 interface Entry {
   steps?: number
@@ -49,7 +55,7 @@ let mover: Mover | null = null
 /** The last move went through the history, so the page returns to how far down it was. */
 let returned = false
 /** The page that stays under Home while its ground goes down (travel.ts). */
-let under: string | null = null
+let under: UnderPlace | null = null
 const depths = new Map<number, number>()
 const watchers = new Set<() => void>()
 
@@ -133,9 +139,9 @@ export function setMover(next: Mover | null): void {
   mover = next
 }
 
-/** Keeps the page that is being left as it is until `letGo`, so nothing is copied and nothing is taken down on the way. */
+/** Keeps the page that is being left (path and query) frozen until `letGo`, so nothing flashes or unmounts on the way. */
 export function keepUnder(): void {
-  under ??= shown.path === '/' ? null : shown.path
+  under ??= shown.path === '/' ? null : { path: shown.path, search: shown.search }
 }
 
 export function letGo(): void {
@@ -144,7 +150,9 @@ export function letGo(): void {
   for (const watch of watchers) watch()
 }
 
-export const usePageUnder = (): string | null => useSyncExternalStore(watch, () => under, () => null)
+export const useUnderPlace = (): UnderPlace | null => useSyncExternalStore(watch, () => under, () => null)
+
+export const usePageUnder = (): string | null => useSyncExternalStore(watch, () => under?.path ?? null, () => null)
 
 /** Back to the page of Syntax you came from, or `otherwise` when this is the first one. */
 export function goBack(otherwise: () => void): void {

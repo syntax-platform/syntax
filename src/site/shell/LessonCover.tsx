@@ -2,6 +2,7 @@ import { onEscape } from '../core/escape'
 import { useLayoutEffect, useRef } from 'react'
 import { courseColorVars } from '../home/HomeDecor'
 import { LessonObject } from '../pixelCards/LessonTile'
+import { startSynced } from '../ui/motion/clock'
 import { endLessonDoorRun, nextLessonArrival, placeOfCourse, useLessonDoorRun, type LessonDoorRun } from './lessonDoor'
 import { TRAVEL_EASE } from './travel'
 import './lessonCover.css'
@@ -24,10 +25,10 @@ export function LessonCover() {
 /** The window's own box, squeezed into the box of what was pressed. */
 function squeezedInto(box: DOMRect | null): string {
   const { innerWidth: width, innerHeight: height } = window
-  if (!box) return `translate(0, ${height}px)`
+  if (!box || !width || !height) return `translate(0, ${height}px)`
   const top = Math.max(0, box.top)
   const bottom = Math.min(height, box.bottom)
-  return `translate(${box.left}px, ${top}px) scale(${box.width / width}, ${Math.max(0.02, (bottom - top) / height)})`
+  return `translate(${box.left}px, ${top}px) scale(${Math.max(0.02, box.width / width)}, ${Math.max(0.02, (bottom - top) / height)})`
 }
 
 function Cover({ run }: { run: LessonDoorRun }) {
@@ -38,6 +39,13 @@ function Cover({ run }: { run: LessonDoorRun }) {
   useLayoutEffect(() => {
     let gone = false
     let underway = false
+    let cancelArrival: (() => void) | null = null
+    const stops: Array<() => void> = []
+    const animations: Animation[] = []
+    const track = (anim: Animation) => {
+      animations.push(anim)
+      return anim
+    }
     const sheet = ground.current!
     const words = inside.current!
     // No animations here, such as in a unit test: change the page and be done.
@@ -48,15 +56,18 @@ function Cover({ run }: { run: LessonDoorRun }) {
     }
 
     const open = async () => {
-      const grow = sheet.animate([{ transform: squeezedInto(run.from) }, { transform: 'none' }], { duration: OPEN_MS, easing: TRAVEL_EASE, fill: 'backwards' })
-      words.animate([{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 110, easing: TRAVEL_EASE, fill: 'backwards' })
+      const grow = track(sheet.animate([{ transform: squeezedInto(run.from) }, { transform: 'none' }], { duration: OPEN_MS, easing: TRAVEL_EASE, fill: 'both' }))
+      const wordsIn = track(words.animate([{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 110, easing: TRAVEL_EASE, fill: 'both' }))
+      stops.push(startSynced([grow, wordsIn], () => !gone))
       // Escape before the window is covered turns the same movement round.
       const stay = onEscape(() => {
         if (underway || gone) return
         gone = true
-        words.animate([{ opacity: 0 }], { duration: 120, fill: 'forwards' })
+        wordsIn.cancel()
+        const wordsOut = track(words.animate([{ opacity: 0 }], { duration: 120, fill: 'forwards' }))
+        grow.play()
         grow.reverse()
-        void grow.finished.finally(() => endLessonDoorRun(run.id))
+        void Promise.allSettled([grow.finished, wordsOut.finished]).finally(() => endLessonDoorRun(run.id))
       })
       try {
         await grow.finished
@@ -65,26 +76,36 @@ function Cover({ run }: { run: LessonDoorRun }) {
       }
       if (gone) return
       underway = true
-      const arrived = nextLessonArrival(8000)
+      const arrival = nextLessonArrival(8000)
+      cancelArrival = arrival.cancel
       run.show()
-      await arrived
+      await arrival.promise
       await frames(2)
       if (gone) return
-      words.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-20px)' }], { duration: 160, easing: 'ease-out', fill: 'forwards' })
-      await sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' }).finished
+      const wordsOut = track(words.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-20px)' }], { duration: 160, easing: 'ease-out', fill: 'forwards' }))
+      const fadeOut = track(sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' }))
+      stops.push(startSynced([wordsOut, fadeOut], () => !gone))
+      await fadeOut.finished
       endLessonDoorRun(run.id)
     }
 
     const close = async () => {
       words.style.opacity = '0'
-      await sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, easing: 'ease-out' }).finished
+      // Keep opacity held at 1 while the underlying route swaps, so slow devices never flash back to transparent.
+      const fadeIn = track(sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, easing: 'ease-out', fill: 'forwards' }))
+      stops.push(startSynced([fadeIn], () => !gone))
+      await fadeIn.finished
       if (gone) return
       run.show()
       await frames(2)
       if (gone) return
       const home = placeOfCourse(course.id)
-      const shrink = sheet.animate([{ transform: 'none' }, { transform: squeezedInto(home) }], { duration: CLOSE_MS, easing: TRAVEL_EASE, fill: 'forwards' })
-      if (home) sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, delay: CLOSE_MS - 200, easing: 'ease-in', fill: 'forwards' })
+      const shrink = track(sheet.animate([{ transform: 'none' }, { transform: squeezedInto(home) }], { duration: CLOSE_MS, easing: TRAVEL_EASE, fill: 'forwards' }))
+      const anims = [shrink]
+      if (home) {
+        anims.push(track(sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, delay: CLOSE_MS - 200, easing: 'ease-in', fill: 'forwards' })))
+      }
+      stops.push(startSynced(anims, () => !gone))
       await shrink.finished
       endLessonDoorRun(run.id)
     }
@@ -94,6 +115,9 @@ function Cover({ run }: { run: LessonDoorRun }) {
     })
     return () => {
       gone = true
+      cancelArrival?.()
+      for (const stop of stops) stop()
+      for (const anim of animations) anim.cancel()
     }
   }, [run])
 

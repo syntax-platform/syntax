@@ -27,14 +27,21 @@ const CourseFlow = lazy(() => import('./flow').then(mod => ({ default: mod.Cours
 export interface CreateAppProps {
   onNavigate: (path: string, options?: NavigateOptions) => void
   store?: DraftStore
+  /** Frozen departing address passed while sliding back to Home so leaving frames never flash missing. */
+  location?: string
+  search?: string
 }
 
 export function CreateApp({
   onNavigate,
   store = defaultStore,
+  location: locationProp,
+  search: searchProp,
 }: CreateAppProps) {
-  const [location] = useLocation()
-  const search = useSearch()
+  const [routerLocation] = useLocation()
+  const routerSearch = useSearch()
+  const location = locationProp ?? routerLocation
+  const search = searchProp ?? routerSearch
   const [version, setVersion] = useState(0)
   const [libraryProblem, setLibraryProblem] = useState<string | null>(null)
   // While leaving Create for Home or another page, keep drawing the last Create step so it never flashes missing.

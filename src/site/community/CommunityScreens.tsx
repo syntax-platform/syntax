@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { AnimatePresence, m } from 'framer-motion'
 import { logWarn } from '../core/log'
 import { usePageVisible } from '../frame/pageVisibility'
+import { StepSwap } from '../ui/motion/StepSwap'
 import { StateBlock } from '../ui/state'
 import type { CommunityChoice } from './community'
 import { CommunityBar } from './CommunityBar'
@@ -56,8 +56,8 @@ export function CommunityScreens({ screen }: { screen: CommunityScreen | null })
     if (subject && fresh) keptFor('courses').choice = { subject, maker: null }
   }
 
-  // The address has changed and the old screen still stands, so this is how far down it was. Something pressed opens
-  // at the top of its own content: the bar's place when the bar is held, and where the page already is when it is not.
+  // Save where the outgoing screen stood, compute where the incoming screen should open, and jump before paint.
+  const visible = usePageVisible()
   const standing = useRef(key)
   useLayoutEffect(() => {
     if (standing.current === key) return
@@ -69,7 +69,9 @@ export function CommunityScreens({ screen }: { screen: CommunityScreen | null })
       keptFor(key).scroll = Math.max(0, Math.min(left, top))
     }
     pressed.current = false
-  }, [key])
+    const target = keptFor(key).scroll
+    if (visible && window.scrollY !== target) window.scrollTo({ top: target, behavior: 'instant' as ScrollBehavior })
+  }, [key, visible])
 
   const go = (path: string) => {
     pressed.current = true
@@ -87,34 +89,14 @@ export function CommunityScreens({ screen }: { screen: CommunityScreen | null })
     <CommunityHostProvider value={{ ...host, go }}>
       <div className="cp" data-testid="community-browser">
         {ready && <CommunityBar screen={screen} query={here.query} onQuery={query => change({ query })} edge={edge} />}
-        <AnimatePresence mode="wait" initial={false}>
-          <m.div
-            key={key}
-            className="sx-community-screen"
-            initial={carried ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0, transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] } }}
-            exit={{ opacity: 0, transition: { duration: 0.09, ease: 'linear' } }}
-            data-carried={carried || undefined}
-          >
-            <Standing scroll={() => keptFor(key).scroll} />
+        <StepSwap stepKey={key} direction={0} variant="lift" skip={carried}>
+          <div className="sx-community-screen" data-carried={carried || undefined}>
             <Screen screen={screen} kept={here} change={change} />
-          </m.div>
-        </AnimatePresence>
+          </div>
+        </StepSwap>
       </div>
     </CommunityHostProvider>
   )
-}
-
-/** Puts the page at its place before the screen it stands in is first painted. */
-function Standing({ scroll }: { scroll: () => number }) {
-  const first = useRef(true)
-  // Made ready behind another page, it must not move the one in front; being shown, it is put at its place (usePageDepth.ts).
-  const visible = usePageVisible()
-  useLayoutEffect(() => {
-    if (first.current && visible && window.scrollY !== scroll()) window.scrollTo({ top: scroll(), behavior: 'instant' as ScrollBehavior })
-    first.current = false
-  }, [])
-  return null
 }
 
 function Screen({ screen, kept, change }: { screen: CommunityScreen | null; kept: Kept; change: (patch: Partial<Kept>) => void }) {
