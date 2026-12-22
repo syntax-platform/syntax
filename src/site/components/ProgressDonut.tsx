@@ -107,6 +107,17 @@ function sliceAtPoint(
   return segments[segments.length - 1].id
 }
 
+const EmptyRing = () => (
+  <circle
+    className="sx-donut-empty-ring"
+    cx={DONUT_CENTER}
+    cy={DONUT_CENTER}
+    r={MASK_RADIUS}
+    fill="none"
+    strokeWidth={DONUT_OUTER_RADIUS - DONUT_INNER_RADIUS}
+  />
+)
+
 export function ProgressDonut({
   donut,
   state,
@@ -282,14 +293,7 @@ export function ProgressDonut({
             className="sx-donut-svg"
             viewBox={`0 0 ${DONUT_VIEWBOX_SIZE} ${DONUT_VIEWBOX_SIZE}`}
           >
-            <circle
-              className="sx-donut-empty-ring"
-              cx={DONUT_CENTER}
-              cy={DONUT_CENTER}
-              r={MASK_RADIUS}
-              fill="none"
-              strokeWidth={DONUT_OUTER_RADIUS - DONUT_INNER_RADIUS}
-            />
+            <EmptyRing />
           </svg>
         </div>
         <div className="sx-donut-state-copy">
@@ -323,14 +327,7 @@ export function ProgressDonut({
             role="img"
             aria-label="0 lessons finished"
           >
-            <circle
-              className="sx-donut-empty-ring"
-              cx={DONUT_CENTER}
-              cy={DONUT_CENTER}
-              r={MASK_RADIUS}
-              fill="none"
-              strokeWidth={DONUT_OUTER_RADIUS - DONUT_INNER_RADIUS}
-            />
+            <EmptyRing />
           </svg>
           <div className="sx-donut-center" aria-hidden="true">
             <span className="sx-donut-center-count" data-testid="donut-center-count">
