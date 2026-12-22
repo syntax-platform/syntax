@@ -31,22 +31,30 @@ function watch(ground: HTMLElement, layer: HTMLElement): Marked & { stop: () => 
     const at = x === null ? (span.left + span.right) / 2 : Math.min(span.right, Math.max(span.left, x))
     return { left: at, right: at }
   }
-  const home = () => {
-    pointed = null
+  /** In under the mark, a little short of it at either end, so nothing of it can be seen past it. */
+  const tuckIn = () => {
     layer.removeAttribute('data-pointed')
     layer.removeAttribute('data-held')
-    layer.removeAttribute('data-same')
-    echo.to(chosen ?? pointIn(echo.now()))
+    echo.to(chosen ? { left: chosen.left + 1, right: chosen.right - 1 } : pointIn(echo.now()))
+  }
+  const home = () => {
+    pointed = null
+    tuckIn()
   }
   const point = (item: HTMLElement, held: boolean) => {
-    layer.toggleAttribute('data-held', held)
+    const isChosen = item.getAttribute('aria-current') === 'page'
+    layer.toggleAttribute('data-held', held && !isChosen)
     if (item === pointed) return
+    // The mark never answers: over the one you are on there is only the mark, just as it is at rest.
+    if (isChosen) {
+      pointed = item
+      return tuckIn()
+    }
     const span = spanOf(item, left())
     // Out of sight until now, so it begins under the pointer.
     if (!pointed && !chosen) echo.put(pointIn(span))
     pointed = item
     layer.dataset.pointed = ''
-    layer.toggleAttribute('data-same', item.getAttribute('aria-current') === 'page')
     echo.to(span)
   }
   const itemOf = (target: EventTarget | null) => {
@@ -104,7 +112,7 @@ function watch(ground: HTMLElement, layer: HTMLElement): Marked & { stop: () => 
       } else if (chosen) mark.to(pointIn(chosen))
       chosen = next
       if (!still && (!pointed || !pointed.isConnected || pointed.closest('[inert]'))) home()
-      else layer.toggleAttribute('data-same', pointed !== null && pointed === item)
+      else if (pointed && pointed === item) tuckIn()
     },
     stop: () => {
       window.clearTimeout(letGo)
@@ -116,7 +124,8 @@ function watch(ground: HTMLElement, layer: HTMLElement): Marked & { stop: () => 
 /**
  * One mark and its echo, for a row of things on one ground. The mark lies under the one you are on. Point at another, reach
  * it with the keyboard or lay a finger on it, and a dim echo runs out of the mark and settles under it; press, and the mark
- * runs after it; go away, and the echo goes home. Where nothing is chosen it grows from the pointer and goes back into it.
+ * runs after it; go away, and the echo goes home. The echo runs under the mark: over the one you are on it is out of sight,
+ * and on the way past it goes in at one side and comes out at the other. Where nothing is chosen it grows from the pointer and goes back into it.
  *
  * The ground has `data-marks`, each thing on it `data-mark-item`, and the one you are on `aria-current="page"`. `chosen`
  * is anything that changes when that does. What it gives back puts both right after the row has changed size.
