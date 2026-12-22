@@ -21,9 +21,9 @@
 }
 
 /* ---- The start of the bar: the S and the arrow ----
-   Everything keeps its place in the row, and what is not there leaves its room, so between Home and a page the arrow and
-   the ground only glide. The ground is wider than any window and its right edge is what is moved. The name lies over the
-   row: its S begins where the drawn S does, and only one of the two is ever in sight. */
+   Everything keeps its place, and what is not there leaves its room. The ground is wider than any window and its right edge
+   is what is moved. The name lies over the rest: its S begins where the drawn S does, and only one of the two is ever in
+   sight, so to the eye the S stays and the other letters go behind it, as the arrow does. */
 .sx-shell-start {
   --room-of-s: 54px;
   --start-edge: var(--start-wide, 0px);
@@ -40,7 +40,7 @@
   padding-left: calc(var(--sx-shell-pad) - 7px);
 }
 
-.sx-shell-start[data-at='open'] {
+.sx-shell-start:is([data-at='open'], [data-place]) {
   --start-edge: calc(var(--sx-shell-pad) + 48px);
 }
 
@@ -74,12 +74,16 @@
   margin-left: 6px;
 }
 
-.sx-shell-start[data-at='open'] > .sx-back {
+.sx-shell-start:is([data-at='open'], [data-place]) > .sx-back {
   transform: translateX(calc(-1 * var(--room-of-s)));
 }
 
-.sx-shell-start[data-at='closed'] > .sx-back {
+.sx-shell-start:is([data-at='closed'], [data-place]) > .sx-back {
+  opacity: 0;
   visibility: hidden;
+}
+
+.sx-shell-start[data-at='closed'] > .sx-back {
   transform: translateX(calc(-1 * var(--room-of-s) - var(--sx-shell-pad) - 64px));
 }
 
@@ -151,39 +155,77 @@
   border-radius: 12px;
 }
 
-/* From where the row of places is at the top (places.css). */
+/* From where the row of places is at the top (row.css) an open Home has the name. */
 @media (min-width: 900px) {
   .sx-shell-start[data-at='open'] {
     --start-edge: calc(var(--sx-shell-pad) + var(--word-wide, 192px) - 8px);
   }
 
-  .sx-shell-start[data-at='open'] > .sx-shell-word {
+  .sx-shell-word {
     visibility: visible;
+    transition: transform var(--sx-travel) var(--sx-ease-travel);
   }
 
+  .sx-shell-word [data-letter] {
+    transition:
+      transform 220ms var(--sx-ease-travel),
+      opacity 150ms ease-out;
+    transition-delay: calc(var(--i) * 14ms), calc(60ms + var(--i) * 22ms);
+  }
+
+  /* On a page they are behind the S, the last one first, before their ground has drawn in. */
+  .sx-shell-start[data-at='page'] > .sx-shell-word {
+    pointer-events: none;
+    transition: transform 0s 150ms;
+  }
+
+  .sx-shell-start[data-at='page'] > .sx-shell-word > .sx-s {
+    visibility: hidden;
+  }
+
+  .sx-shell-start[data-at='page'] [data-letter] {
+    opacity: 0;
+    transform: translateX(-9px);
+    transition: transform 90ms ease-in, opacity 80ms ease-in;
+    transition-delay: calc((4 - var(--i)) * 9ms);
+  }
+
+  .sx-shell-start[data-at='page'] > .sx-start-ground {
+    transition-delay: 50ms;
+  }
+
+  /* It goes out with its ground. Left from a page it is not there, and is only put in its place once nobody sees it. */
   .sx-shell-start[data-at='closed'] > .sx-shell-word {
     transform: translateX(calc(-1 * var(--sx-shell-pad) - var(--word-wide, 192px) - 8px));
   }
 
-  .sx-shell-start[data-at='open'] > .sx-back {
-    visibility: hidden;
-    transform: none;
-    transition: none;
+  .sx-shell-start[data-at='closed'] :is(.sx-s, [data-letter]) {
+    transition: transform 0s var(--sx-travel), opacity 0s var(--sx-travel), visibility 0s var(--sx-travel);
   }
 
-  /* On a page it is gone at once, and travel.ts is what lets it fade: there is an S in its place. */
-  .sx-shell-start:is([data-at='open'], [data-at='closed']) > .sx-shell-word {
-    transition:
-      transform var(--sx-travel) var(--sx-ease-travel),
-      visibility var(--sx-travel);
+  .sx-shell-start[data-at='open'] > .sx-back {
+    opacity: 0;
+    visibility: hidden;
   }
 }
 
-.sx-start-ground,
+.sx-start-ground {
+  transition: transform var(--sx-travel) var(--sx-ease-travel);
+}
+
+/* It comes out from behind the S once there is ground for it, and goes back there at once. */
 .sx-shell-start > .sx-back {
   transition:
-    transform var(--sx-travel) var(--sx-ease-travel),
-    visibility var(--sx-travel);
+    transform 260ms var(--sx-ease-travel) 90ms,
+    opacity 140ms ease-out 110ms;
+}
+
+.sx-shell-start:is([data-at='closed'], [data-place]) > .sx-back,
+.sx-shell-start[data-at='open'] > .sx-back {
+  transition:
+    transform 200ms var(--sx-ease-travel),
+    opacity 100ms ease-out,
+    visibility 200ms;
 }
 
 .sx-shell-start[data-still] > * {
@@ -210,11 +252,6 @@
   opacity: 0.22;
 }
 
-/* The marked place in the middle says it already. */
-.sx-shell-place[data-said] {
-  display: none;
-}
-
 /* Between the two ends and the row there is no room for it. */
 @media (max-width: 1139px) {
   .sx-shell-place {
@@ -232,9 +269,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sx-start-ground,
-  .sx-shell-start > .sx-back,
+  .sx-shell-start[data-at] > .sx-back,
   .sx-shell-start[data-at] > .sx-shell-word,
-  .sx-shell-word :is(.sx-s-half, [data-letter]) {
+  .sx-shell-start[data-at] > .sx-shell-word :is(.sx-s, .sx-s-half, [data-letter]) {
     transition: none;
   }
 
@@ -307,16 +344,18 @@
   background: none;
   box-shadow: none;
   color: inherit;
+  transition: background-color 180ms ease-out;
 }
 
 @media (hover: hover) {
   .sx-shell-tools .sx-icon-btn:not(:disabled):hover {
-    background-color: color-mix(in srgb, var(--sx-notch-full) 9%, transparent);
+    background-color: var(--light);
   }
 }
 
 .sx-shell-tools .sx-icon-btn:not(:disabled):active {
-  background-color: color-mix(in srgb, var(--sx-notch-full) 15%, transparent);
+  background-color: var(--light-down);
+  transition-duration: 70ms;
 }
 
 /* Nothing of an extension is on it. */
@@ -353,12 +392,12 @@
   outline-offset: -2px;
 }
 
-/* Only the two ends of the bar can be pressed over Home, which is one picture under it. */
-.sx-shell[data-place='home'] .sx-shell-bar {
+/* Only its two ends can be pressed: the row of places and Home are under it. */
+.sx-shell-bar {
   pointer-events: none;
 }
 
-.sx-shell[data-place='home'] .sx-shell-bar > * {
+.sx-shell-bar > * {
   pointer-events: auto;
 }
 
@@ -381,20 +420,9 @@
   background: none;
 }
 
-/* In a hand the places are at the bottom (places.css). */
+/* In a hand the row is at the bottom (row.css), so a page's name stands alone in the middle. */
 @media (max-width: 899px) {
-  .sx-shell-bar > .sx-places {
-    position: fixed;
-  }
-
-  /* Not in the Library, whose tools stand on the same ground. */
-  .sx-shell:not([data-place='library']) .sx-shell-bar .sx-notch-ground {
-    filter: var(--notch-line);
-  }
-
-  /* The row is not in sight, so the page's name stands alone in the middle. */
-  .sx-shell-place,
-  .sx-shell-place[data-said] {
+  .sx-shell-place {
     position: absolute;
     top: env(safe-area-inset-top, 0px);
     /* The end of the bar holds more than its start, so the middle of what is left is a little further back. */
@@ -427,7 +455,7 @@
   }
 
   /* So little of the land would show between the two ends that they are one, across the window. */
-  .sx-shell-start[data-at='page'] {
+  .sx-shell-start[data-at='page']:not([data-place]) {
     --start-edge: 101vw;
   }
 
@@ -457,27 +485,15 @@
 }
 
 /* ---- Between places (travel.ts) ----
-   The plain ground is the one that moves; the page's own and Home's own are the same colour in the same place, so they
-   give way to it and take over again. */
-.sx-ground {
-  display: none;
-  position: fixed;
-  inset: 0;
-  height: calc(100% + 120px);
-  background: var(--sx-bg);
+   The page is one solid sheet that goes over Home and under the bar. */
+html:is([data-travel='home'], [data-travel='into']) .sx-shell .sx-site-main {
+  z-index: calc(var(--sx-z-bar) - 5);
+  /* Longer than it is, so none of Home is under it while it is on its way down. */
+  box-shadow: 0 100vh 0 var(--sx-bg);
 }
 
-html[data-travel='home'] .sx-ground,
-html[data-travel='into'] .sx-ground {
-  display: block;
-}
-
-html:is([data-travel='home'], [data-travel='into']) :is(.sx-shell .sx-site-main, .sx-home-ground) {
-  background: none;
-}
-
-/* Home is there at once, open or closed as it was; the S and the notch are flown to their places. */
-html[data-travel='home'] .sx-home :is(.sx-s-half, .sx-notch-ground > i, .sx-home-first, .sx-home-ground) {
+/* Home is there at once, open or closed as it was. */
+html[data-travel='home'] .sx-home :is(.sx-home-first, .sx-home-ground) {
   transition: none;
 }
 
@@ -486,8 +502,7 @@ html[data-travel='home'] .sx-home :is(.sx-s-half, .sx-notch-ground > i, .sx-home
 }
 
 @media (max-width: 374px) {
-  .sx-shell-place,
-  .sx-shell-place[data-said] {
+  .sx-shell-place {
     left: calc(50vw - 23px);
     max-width: calc(100vw - 254px);
     font-size: 1rem;
@@ -496,8 +511,7 @@ html[data-travel='home'] .sx-home :is(.sx-s-half, .sx-notch-ground > i, .sx-home
 
 /* No name fits between the two ends here, and one cut short says less than none. */
 @media (max-width: 349px) {
-  .sx-shell-place,
-  .sx-shell-place[data-said] {
+  .sx-shell-place {
     display: none;
   }
 }

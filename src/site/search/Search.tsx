@@ -7,6 +7,7 @@ import { getNextLessonForCourse, useSiteCourses } from '../courses'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { LessonPicture } from '../pixelCards/LessonTile'
 import { Slot } from '../slots/Part'
+import { hideAtEnd, showAtEnd, useAtEnd } from '../shell/barEnd'
 import { moving } from '../shell/travel'
 import { quietFocus } from '../ui/quietFocus'
 import { atHand, find, type Find, type FindGroup } from './find'
@@ -50,7 +51,7 @@ export interface SearchProps {
  */
 export function Search({ path, doings, onNavigate }: SearchProps) {
   const { courses, available: official, waiting } = useSiteCourses()
-  const [open, setOpen] = useState(false)
+  const open = useAtEnd('search')
   // What it found stays on it until its ground is back in the bar.
   const [here, setHere] = useState(false)
   const [query, setQuery] = useState('')
@@ -89,22 +90,25 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
     if (!tools) return
     // How big the ground is before it grows, which the style sheet starts from and goes back to.
     root.current!.style.setProperty('--from-wide', `${tools.offsetWidth}px`)
-    moving('turn', OPENS_MS)
     // A phone only brings its keyboard up for a field that is focused while the press is still going on.
     flushSync(() => {
       setQuery('')
       setActive(0)
-      setOpen(true)
+      showAtEnd('search')
       setHere(true)
     })
     input.current?.focus({ preventScroll: true })
   }
   const close = (keepFocus = false) => {
     if (!open) return
-    moving('turn', OPENS_MS)
-    setOpen(false)
+    hideAtEnd('search')
     if (!keepFocus) quietFocus(trigger.current)
   }
+  const was = useRef(open)
+  useLayoutEffect(() => {
+    if (was.current !== open) moving('turn', OPENS_MS)
+    was.current = open
+  }, [open])
   const latest = useRef({ open, show, close })
   latest.current = { open, show, close }
 

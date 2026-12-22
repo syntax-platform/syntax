@@ -63,7 +63,7 @@ function watch() {
   }
   const frame = now => {
     seen.frames.push(now)
-    if (!seen.home && document.querySelector('.sx-home [data-testid="home-mark"], [data-boot-lands]')) seen.home = now
+    if (!seen.home && document.querySelector('[data-testid="home-mark"], [data-boot-lands]')) seen.home = now
     // Asking for every frame is work of its own, so a page at rest is left alone.
     if (seen.resting) setTimeout(() => requestAnimationFrame(frame), 500)
     else requestAnimationFrame(frame)

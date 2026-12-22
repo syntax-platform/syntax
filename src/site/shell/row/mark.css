@@ -1,0 +1,134 @@
+/* The S of Home (Row.tsx). Every piece that moves here moves on one clock with the row that comes out of it. */
+.sx-dock {
+  --mark-size: clamp(200px, 32vmin, 380px);
+}
+
+.sx-home-mark {
+  position: absolute;
+  z-index: 4;
+  top: calc(47dvh - var(--mark-size) / 2);
+  left: calc(50% - var(--mark-size) / 2);
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--sx-world-ink);
+  -webkit-tap-highlight-color: transparent;
+  pointer-events: auto;
+}
+
+/* Its ground is pressed as part of the S. */
+.sx-home-mark::before {
+  content: '';
+  position: absolute;
+  inset: -20px;
+}
+
+.sx-dock[data-at='open'] .sx-home-mark {
+  pointer-events: none;
+}
+
+.sx-dock[data-at='open'] .sx-home-mark::before {
+  display: none;
+}
+
+.sx-dock .sx-s-half {
+  transition: transform var(--sx-travel) var(--sx-ease-travel);
+}
+
+.sx-dock:not([data-at='closed']) .sx-s-half {
+  transform: var(--half-left);
+}
+
+.sx-dock:not([data-at='closed']) .sx-s-half[data-half='right'] {
+  transform: var(--half-right);
+}
+
+.sx-dock[data-at='open'] .sx-s-half:not(.sx-s-edge) > svg > path {
+  pointer-events: all;
+  cursor: pointer;
+}
+
+/* ---- Pointed at, reached with the keyboard or held ----
+   It starts to come apart, and its ground comes out from under it, evenly, until the S stands on one whole shape. This is
+   inside the pieces that travel, so letting go on the way is one movement with the travelling. */
+.sx-home-mark {
+  --out: 0%;
+  --part: 0%;
+}
+
+.sx-home-mark .sx-s-half > svg {
+  transform: translate(calc(var(--part) * var(--side) + var(--out) * var(--x, 0)), calc(var(--out) * var(--y, 0)));
+  transition: transform 240ms var(--sx-ease-travel);
+}
+
+.sx-home-mark .sx-s-half {
+  --side: -1;
+}
+
+.sx-home-mark .sx-s-half[data-half='right'] {
+  --side: 1;
+}
+
+.sx-dock[data-at='closed'] .sx-home-mark:focus-visible:not([data-quiet]) {
+  --out: 4.8%;
+  --part: 1.6%;
+}
+
+@media (hover: hover) {
+  .sx-dock[data-at='closed'] .sx-home-mark:hover {
+    --out: 4.8%;
+    --part: 1.6%;
+  }
+}
+
+.sx-dock[data-at='closed'] .sx-home-mark:active {
+  --out: 4.8%;
+  --part: 4%;
+}
+
+.sx-home-mark:active .sx-s-half > svg {
+  transition-duration: 130ms;
+}
+
+.sx-home-mark:focus-visible {
+  outline: none;
+}
+
+.sx-dock[data-at='closed'] .sx-home-mark:focus-visible:not([data-quiet]) .sx-s-ring {
+  opacity: 1;
+}
+
+.sx-dock[data-at='open'] .sx-s-ring {
+  transition: none;
+}
+
+.sx-dock[data-at='open'] .sx-home-mark:focus-visible:not([data-quiet]) .sx-s-half:not(.sx-s-edge) {
+  color: var(--sx-accent);
+}
+
+/* On a page it is the house and the names: what is left of it is drawn by the row. */
+.sx-dock:is([data-at='page'], [data-divided]) .sx-home-mark {
+  visibility: hidden;
+}
+
+/* Coming from a page the S flies here out of the bar (travel.ts). */
+:is(.sx-dock[data-still], html[data-travel='home'] .sx-dock) .sx-s-half {
+  transition: none;
+}
+
+@media (max-width: 899px) {
+  .sx-dock {
+    --mark-size: clamp(190px, 54vw, 300px);
+  }
+
+  .sx-home-mark {
+    top: calc(46dvh - var(--mark-size) / 2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-dock :is(.sx-s-half, .sx-s-half > svg) {
+    transition: none;
+  }
+}

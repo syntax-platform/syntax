@@ -10,7 +10,7 @@ const MOVE_MS = 560
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 
 /** The S of whatever screen has arrived. Home's only while it is closed: opened, it is two halves in two places. */
-const LANDS_ON = '.sx-home-stage:not([data-apart]) .sx-home-mark > .sx-s, .sx-shell-mark > .sx-s, [data-boot-lands] > .sx-s'
+const LANDS_ON = '.sx-dock[data-at="closed"] .sx-home-mark > .sx-s, .sx-shell-mark > .sx-s, [data-boot-lands] > .sx-s'
 
 const layer = typeof document === 'undefined' ? null : document.getElementById('boot')
 let held: Promise<unknown> = Promise.resolve()

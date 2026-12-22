@@ -408,44 +408,21 @@ section + section > .sx-library-heading {
   font-weight: 600;
 }
 
-/* ---- In a hand: the tools stand under the thumb on a notch of their own (shell/places.css), and rise with the keyboard ---- */
+/* ---- In a hand ---- */
 @container library (max-width: 639px) {
-  .sx-library-side {
-    display: flex;
-    flex-direction: column;
-    min-height: calc(100dvh - var(--sx-bar-room));
-  }
-
   .sx-library-tools {
-    z-index: 4;
-    top: auto;
-    bottom: 0;
-    order: 1;
-    margin: auto 0 0;
-    /* One ground with the way Home, which stands in its left corner (shell/places.css). */
-    gap: 6px;
-    padding: 9px 9px calc(9px + env(safe-area-inset-bottom, 0px)) var(--home-corner);
-    border-radius: 24px 24px 0 0;
-    background: var(--sx-notch);
-    filter: var(--notch-line);
-    pointer-events: auto;
-    transform: translateY(calc(-1 * var(--keyboard, 0px)));
-  }
-
-  .sx-library-tools[data-keyboard] {
-    padding: 9px;
+    gap: 8px;
+    padding: 12px 12px 8px;
   }
 
   .sx-library-tools :is(.sx-searchbox .sx-input, .sx-filter-trigger, .sx-library-browse, .sx-filter-menu.has-clear .sx-filter-trigger) {
-    height: 50px;
-    border-radius: 16px;
-    background: color-mix(in srgb, var(--sx-notch-full) 9%, var(--sx-notch));
+    background: var(--sx-tint-1);
     font-size: 1.0625rem;
   }
 
   .sx-library-tools .sx-filter-trigger {
     justify-content: center;
-    width: 50px;
+    width: 44px;
     padding: 0;
   }
 
@@ -453,25 +430,9 @@ section + section > .sx-library-heading {
     display: none;
   }
 
-  .sx-library-tools .sx-library-browse {
-    padding: 0 13px;
-  }
-
-  .sx-library-tools .sx-searchbox > svg {
-    left: 12px;
-  }
-
-  .sx-library-tools .sx-searchbox .sx-input {
-    padding-left: 36px;
-  }
-
-  .sx-library-tools .sx-searchbox .sx-input:placeholder-shown {
-    padding-right: 4px;
-  }
-
   .sx-library-list {
     padding-top: 2px;
-    padding-bottom: 36px;
+    padding-bottom: 108px;
   }
 
   .sx-crow-press {
