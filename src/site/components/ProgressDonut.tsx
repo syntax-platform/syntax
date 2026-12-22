@@ -175,6 +175,7 @@ export function ProgressDonut({
     if (!pinnedId) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault()
         setPinnedId(null)
         setHoveredId(null)
       }

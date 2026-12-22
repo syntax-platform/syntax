@@ -1,0 +1,83 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { resetAccountStoreForTest } from '../account'
+import { SiteApp } from '../__tests__/site-app-warm'
+import { SiteWithCourses } from '../__tests__/testCourses'
+import { openHome, useSitePlace } from './place'
+
+/** The whole site on the browser's own address, as people have it. */
+function open(path: string, signedIn = true) {
+  window.history.replaceState(null, '', path)
+  window.dispatchEvent(new PopStateEvent('popstate'))
+  const App = signedIn ? SiteWithCourses : SiteApp
+  render(<App channelOverride="dev" routerHook={useSitePlace} preloadLibraryOnIdle={false} />)
+}
+const at = () => window.location.pathname
+const marked = () => within(screen.getByRole('navigation', { name: 'Places' })).getAllByRole('link').filter(link => link.getAttribute('aria-current')).map(link => link.textContent)
+
+beforeEach(() => {
+  localStorage.clear()
+  sessionStorage.clear()
+  resetAccountStoreForTest()
+  window.scrollTo = vi.fn()
+})
+afterEach(() => {
+  openHome(false)
+  cleanup()
+})
+
+describe('The bar', () => {
+  it('has the S, the way back, Home and the places on a page, and marks where you are', async () => {
+    open('/library')
+    expect(marked()).toEqual(['Library'])
+    fireEvent.click(screen.getByTestId('place-community'))
+    expect(await screen.findByTestId('page-community')).toBeTruthy()
+    expect(marked()).toEqual(['Community'])
+    fireEvent.click(screen.getByTestId('shell-back'))
+    await waitFor(() => expect(at()).toBe('/library'))
+    expect(screen.getByTestId('place-home').getAttribute('aria-label')).toBe('Home')
+  })
+
+  it('the house leads to an open Home and the S to a closed one', async () => {
+    open('/library')
+    fireEvent.click(screen.getByTestId('place-home'))
+    await waitFor(() => expect(at()).toBe('/'))
+    expect(screen.getByTestId('home-stage').hasAttribute('data-apart')).toBe(true)
+    expect(screen.queryByTestId('place-home')).toBeNull()
+    cleanup()
+    open('/library')
+    fireEvent.click(screen.getByTestId('shell-mark'))
+    await waitFor(() => expect(at()).toBe('/'))
+    expect(screen.getByTestId('home-stage').hasAttribute('data-apart')).toBe(false)
+  })
+
+  it('Escape is the arrow, unless something else on the page takes it', async () => {
+    open('/library')
+    fireEvent.click(screen.getByTestId('place-community'))
+    await waitFor(() => expect(at()).toBe('/community'))
+    const taken = (event: Event) => event.preventDefault()
+    document.addEventListener('keydown', taken)
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    document.removeEventListener('keydown', taken)
+    expect(at()).toBe('/community')
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    await waitFor(() => expect(at()).toBe('/library'))
+  })
+
+  it('is not there in a lesson, which has the window to itself', () => {
+    open('/course/sample-boolean-circuits/lesson/when-is-a-wire-on')
+    expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
+    expect(screen.queryByTestId('shell-bar')).toBeNull()
+  })
+
+  it('signed out, Community is open to everyone with a way to sign in, and every other address is the sign-in screen', () => {
+    open('/community', false)
+    expect(screen.getByTestId('page-community')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('shell-sign-in'))
+    expect(screen.getByTestId('welcome')).toBeTruthy()
+    cleanup()
+    open('/library', false)
+    expect(screen.getByTestId('welcome')).toBeTruthy()
+    expect(screen.queryByTestId('shell-bar')).toBeNull()
+  })
+})

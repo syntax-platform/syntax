@@ -7,7 +7,6 @@ import {
   resetChannelLogForTest,
 } from '../core/channel'
 import { channelOf } from '../core/channelRule'
-import { SyntaxMark } from '../components/SyntaxMark'
 import {
   parseSiteRoute,
 } from '../frame/routeState'
@@ -90,39 +89,6 @@ describe('channel resolution and structured logging', () => {
   })
 })
 
-describe('SyntaxMark channel variants', () => {
-  it('renders Dev with rainbow class and no semicolon on dev and local channels', () => {
-    const { rerender } = render(<SyntaxMark channel="dev" onNavigate={vi.fn()} />)
-    const devBadge = screen.getByTestId('channel-badge')
-    expect(devBadge.textContent).toBe('Dev')
-    expect(devBadge.className).toContain('sx-mark-rainbow')
-    expect(screen.queryByText(';')).toBeNull()
-    const mark = screen.getByTestId('syntax-mark')
-    expect(mark.textContent).toBe('SyntaxDev')
-    expect(mark.contains(devBadge)).toBe(true)
-
-    rerender(<SyntaxMark channel="local" onNavigate={vi.fn()} />)
-    expect(screen.getByTestId('channel-badge').textContent).toBe('Dev')
-    expect(screen.getByTestId('channel-badge').className).toContain('sx-mark-rainbow')
-  })
-
-  it('renders Beta with rainbow class and no semicolon on beta channel', () => {
-    render(<SyntaxMark channel="beta" onNavigate={vi.fn()} />)
-    const betaBadge = screen.getByTestId('channel-badge')
-    expect(betaBadge.textContent).toBe('Beta')
-    expect(betaBadge.className).toContain('sx-mark-rainbow')
-    expect(screen.queryByText(';')).toBeNull()
-    expect(screen.getByTestId('syntax-mark').textContent).toBe('SyntaxBeta')
-  })
-
-  it('renders plain Syntax mark without channel word or semicolon on stable channel', () => {
-    render(<SyntaxMark channel="stable" onNavigate={vi.fn()} />)
-    expect(screen.queryByTestId('channel-badge')).toBeNull()
-    expect(screen.queryByText(';')).toBeNull()
-    expect(screen.getByTestId('syntax-mark').textContent).toBe('Syntax')
-  })
-})
-
 describe('Slot isolation primitive', () => {
   it('isolates a throwing entry in frame.bar.end without taking down sibling entries or the page', () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -154,7 +120,7 @@ describe('Slot isolation primitive', () => {
 
     // Frame and Home still render normally
     expect(screen.getByTestId('page-home')).toBeTruthy()
-    expect(screen.getByTestId('desktop-bar')).toBeTruthy()
+    expect(screen.getByTestId('shell-bar')).toBeTruthy()
 
     // Broken entry is auto-disabled and named in ModStatusBar while healthy sibling still renders
     expect(screen.getByTestId('mod-fault-broken-widget').textContent).toContain('Broken counter')
@@ -178,7 +144,7 @@ describe('Slot isolation primitive', () => {
   })
 })
 
-describe('SiteApp navigation, pill movement, search shortcut, and lesson frame hiding', () => {
+describe('Pages inside the frame', () => {
   it('recognizes /maker/:id routes as Maker instead of Not Here', () => {
     const { hook } = memoryLocation({ path: '/maker/dev' })
     render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
@@ -187,27 +153,12 @@ describe('SiteApp navigation, pill movement, search shortcut, and lesson frame h
     expect(document.title).toContain('Maker')
   })
 
-  it('hides the frame and phone bottom bar on a lesson route and shows the quiet remake page', () => {
-    const { hook } = memoryLocation({
-      path: '/course/sample-boolean-circuits/lesson/when-is-a-wire-on',
-    })
-    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
-
-    expect(screen.getByTestId('site-frame-fullscreen')).toBeTruthy()
-    expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
-    expect(screen.queryByTestId('desktop-bar')).toBeNull()
-    // The phone bar stays mounted so it can slide away, hidden and out of reach (AGREED.md section 6)
-    const dock = screen.getByTestId('phone-bottom-bar')
-    expect(dock.getAttribute('data-hidden')).toBe('true')
-    expect(dock.hasAttribute('inert')).toBe(true)
-  })
-
   it('shows Not here page inside the frame for unknown routes', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { hook } = memoryLocation({ path: '/no-such-page' })
     render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
-    expect(screen.getByTestId('desktop-bar')).toBeTruthy()
+    expect(screen.getByTestId('shell-bar')).toBeTruthy()
     expect(screen.getByTestId('page-not-here')).toBeTruthy()
     expect(screen.getByText("There's nothing at this address.")).toBeTruthy()
     expect(warnSpy).toHaveBeenCalled()

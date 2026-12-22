@@ -620,6 +620,7 @@ export function ActivityTimeline({
     const onDocKeyDown = (event: globalThis.KeyboardEvent) => {
       lastInputWasKeyboardRef.current = true
       if (event.key === 'Escape') {
+        if (popupTarget?.keyboard) event.preventDefault()
         hidePopup()
       }
     }

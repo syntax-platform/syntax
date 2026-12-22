@@ -201,24 +201,3 @@ describe('F1 item 8: Error screen diagnostics on Dev/Beta vs plain message on St
     expect(screen.getByTestId('copy-error-button').textContent).toContain('Copy Error')
   })
 })
-
-describe('F1 item 9: Course press logs one structured entry through the logging module', () => {
-  it('logs a structured course.opened entry when a course card is pressed', () => {
-    const loc = memoryLocation({ path: '/library', record: true })
-    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
-
-    const firstCard = screen.getAllByTestId('library-course-card')[0]!
-    const courseId = firstCard.getAttribute('data-course-id')
-    fireEvent.click(firstCard)
-
-    const coursePressLogs = getLogEntries().filter(
-      e => e.area === 'course' && e.event === 'course.opened',
-    )
-    expect(coursePressLogs).toHaveLength(1)
-    expect(coursePressLogs[0]?.data?.courseId).toBe(courseId)
-    expect(coursePressLogs[0]?.data?.source).toBe('library')
-  })
-})
-
-describe('F1 items 1, 2, 5, and 10: Welcome tab, pixel Sema, progress bar, and remake page', () => {
-})

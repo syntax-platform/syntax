@@ -144,7 +144,7 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     expect(row.textContent).toContain('lessons finished')
     fireEvent.click(screen.getByTestId('profile-saved-open-sample-boolean-circuits'))
     expect(screen.getByTestId('page-course')).toBeTruthy()
-    expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Add and Start')
+    expect(screen.getByTestId('open-course').textContent).toContain('Add and Start')
   })
 
   it('asks once before a backup replaces what is saved on this device', async () => {

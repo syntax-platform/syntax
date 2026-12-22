@@ -242,6 +242,7 @@ function ProfileAccountPage({
     if (!pinnedPlanetCategory) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault()
         setPinnedPlanetCategory(null)
       }
     }

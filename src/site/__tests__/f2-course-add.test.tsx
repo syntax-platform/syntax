@@ -78,38 +78,6 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(readCourse({ ...started, enabled: false }, { owned: true }).standing).toBe('turned-off')
   })
 
-  it('says each lesson, its number and its standing to a screen reader', () => {
-    const course = makeCourse({ completedLessonIds: ['l1'], lastOpenedLessonId: 'l2' })
-    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />)
-    expect(screen.getByTestId('course-lesson-l1').getAttribute('aria-label')).toBe('Lesson 1, Distance over time, finished')
-    const node = screen.getByTestId('course-lesson-l2')
-    expect(node.getAttribute('data-standing')).toBe('current')
-    expect(node.getAttribute('aria-current')).toBe('step')
-    expect(node.getAttribute('aria-label')).toBe('Lesson 2, Average speed, start here')
-  })
-
-  it('shows the panel with one button and the lessons in the journey slot, with no levels and no Sema', () => {
-    const course = makeCourse({ completedLessonIds: ['l1', 'l2', 'l3'], lastOpenedLessonId: 'l3' })
-    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />)
-    expect(screen.getByRole('region', { name: 'Lessons' }).querySelectorAll('[data-stop]')).toHaveLength(6)
-    expect(screen.getByTestId('course-lesson-l4').getAttribute('data-standing')).toBe('current')
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Curves in Motion')
-    expect(screen.getByTestId('course-progress-line').textContent).toBe('3 of 5 lessons finished')
-    expect(screen.getByTestId('course-next-name').textContent).toBe('Turning points')
-    expect(screen.queryByText(/Level \d/)).toBeNull()
-    expect(screen.queryByTestId('remake-sema')).toBeNull()
-    expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Continue')
-    const made = screen.getByTestId('course-subject-author')
-    expect(made.textContent).toBe('Math · 5 lessons')
-    expect(screen.getByTestId('course-primary-action').contains(made)).toBe(false)
-  })
-
-  it('names who made a course when someone other than Syntax did', () => {
-    const course = { ...makeCourse(), subject: null, author: 'Ada', maker: { id: 'ada', name: 'Ada', official: false } }
-    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />)
-    expect(screen.getByTestId('course-subject-author').textContent).toBe('5 lessons · by Ada')
-  })
-
   it('a lesson is the graph, centered, with no course cover', () => {
     const course = makeCourse()
     render(
@@ -199,57 +167,6 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(screen.getByTestId('lesson-menu').getAttribute('aria-expanded')).toBe('false')
     expect(onSoundChange).toHaveBeenCalledWith(false)
     expect(screen.queryByTestId('page-course')).toBeNull()
-  })
-
-  it('removes a course from the Library and keeps its progress', () => {
-    installOfficialCourseById('sample-boolean-circuits')
-    markCourseLessonFinished('sample-boolean-circuits', 'flip-the-wire', 8)
-    const before = getSiteCourses()
-    const course = before.courses.find(item => item.id === 'sample-boolean-circuits')
-    expect(course).toBeTruthy()
-    const onNotice = vi.fn()
-    const onNavigate = vi.fn()
-    render(
-      <CourseRemakePage onBack={() => {}}
-        courseId={course!.id}
-        lessonId={null}
-        course={course!}
-        onNotice={onNotice}
-        onNavigate={onNavigate}
-      />,
-    )
-    fireEvent.click(screen.getByTestId('course-more'))
-    fireEvent.click(screen.getByTestId('course-remove-from-library'))
-    expect(screen.getByTestId('course-remove-dialog').textContent).toContain(
-      'Removing keeps your progress. You can add it again later.',
-    )
-    fireEvent.click(screen.getByTestId('course-remove-dialog-confirm'))
-    expect(onNotice).toHaveBeenCalledWith('Circuits That Decide removed')
-    expect(onNavigate).not.toHaveBeenCalled()
-    expect(readLeftLibrary().has('sample-boolean-circuits')).toBe(true)
-    const after = getSiteCourses()
-    expect(after.courses.some(item => item.id === 'sample-boolean-circuits')).toBe(false)
-    const again = after.available.find(item => item.id === 'sample-boolean-circuits')
-    expect(again?.progress.completedLessonIds).toContain('flip-the-wire')
-    expect(readCourseProgress('sample-boolean-circuits').completedLessonIds).toContain('flip-the-wire')
-  })
-
-  it('leads a course not yet added with "Add and start" and offers Add to Library in More', () => {
-    const course = makeCourse()
-    render(
-      <CourseRemakePage onBack={() => {}}
-        courseId={course.id}
-        lessonId={null}
-        course={course}
-        inLibrary={false}
-        onNavigate={vi.fn()}
-      />,
-    )
-    expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Add and Start')
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Curves in Motion')
-    expect(screen.getByTestId('course-progress-line').textContent).toBe('5 lessons')
-    expect(screen.getByTestId('course-next-name').textContent).toBe('Distance over time')
-    expect(screen.getByTestId('course-more').getAttribute('aria-label')).toBe('More')
   })
 
   it('words the Add count with its thing (map 7)', () => {

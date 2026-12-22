@@ -37,7 +37,7 @@ export async function runDevPresses(): Promise<boolean> {
   }
   if (!Array.isArray(presses) || presses.length === 0) return true
   // The frame is up before Create can open over it, or moving to the page would close it again.
-  if (!(await find('[data-testid="site-menu"], [data-testid="create-app"]'))) return missing('the page')
+  if (!(await find('[data-testid="site-menu-trigger"], [data-testid="create-app"]'))) return missing('the page')
   for (const press of presses) {
     if (press === '@create') {
       if (!(await openCreateAndWait())) return missing('Create')

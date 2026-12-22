@@ -83,7 +83,7 @@ describe('The welcome after signing up', () => {
     render(wrap(<OnboardingFlow initialStep={null} showSema={false} onFinished={vi.fn()} />))
     expect(screen.getByText('Pick a Few Lessons')).toBeTruthy()
     expect(screen.getByTestId('onboarding-starters-continue').textContent).toContain('Start Learning')
-    fireEvent.click(screen.getByTestId('onboarding-back'))
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     expect(await screen.findByTestId('onboarding-welcome')).toBeTruthy()
   })
 
