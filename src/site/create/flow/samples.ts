@@ -2,6 +2,7 @@
 // flow has to keep calm: a long name, an empty lesson, one page, and a page with no drawing.
 import { motionPage, newCourse, type CourseDoc, type PageDoc } from '@syntax-platform/course'
 import { WORKED_EXAMPLES } from '@syntax-platform/course/parts'
+import { siteCourseKinds } from '../../course/kinds'
 import type { Draft } from '../contract'
 
 /** 80 characters, the longest name the course core allows. */
@@ -41,6 +42,8 @@ export function everyKindCourse(): CourseDoc {
           motionPage('curve', 'cm-4'),
           { id: 'keys', kind: 'keypad', input: WORKED_EXAMPLES.keypad },
           { id: 'tiles', kind: 'build-from-tiles', input: WORKED_EXAMPLES['build-from-tiles'] },
+          { id: 'code', kind: 'read-code', input: siteCourseKinds.get('read-code')!.example },
+          { id: 'write', kind: 'write-code', input: siteCourseKinds.get('write-code')!.example },
         ],
       },
       {

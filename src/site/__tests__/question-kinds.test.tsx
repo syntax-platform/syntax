@@ -7,6 +7,9 @@ import { validateExtensionPayload, type SiteCourse } from '../courses'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 import { DevPartsPage } from '../pages/DevPartsPage'
 
+// Every browser has this; the one the tests run in does not.
+vi.stubGlobal('CSS', { escape: (value: string) => value })
+
 const many = {
   prompt: 'Which of these numbers are even?',
   choices: [
@@ -133,33 +136,58 @@ describe('the three new questions', () => {
   it('matches a pair by pressing both sides, and separates it again', () => {
     const course = lesson([{ id: 'q', kind: 'match-pairs', input: pairs }])
     render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
-    expect(screen.getByTestId('lesson-task').textContent).toBe('Match the pairs')
-    fireEvent.click(screen.getByTestId('match-left-half'))
+    const left = () => screen.getByTestId('match-left-half')
+    fireEvent.click(left())
+    expect(left().getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(screen.getByTestId('match-right-half'))
-    expect(screen.getByTestId('match-pair-half').textContent).toContain('Rise 2, run 4')
-    expect(screen.getByTestId('match-pair-half').textContent).toContain('1/2')
-    fireEvent.click(screen.getByTestId('match-pair-half'))
-    expect(screen.queryByTestId('match-pair-half')).toBeNull()
-    expect(screen.getByTestId('match-left-half')).toBeTruthy()
+    expect(left().getAttribute('aria-label')).toMatch(/Rise 2, run 4, joined to 1\/2/)
+    // Delete parts them, so nothing needs a pointer.
+    left().focus()
+    fireEvent.keyDown(left(), { key: 'Delete' })
+    expect(left().getAttribute('aria-label')).not.toContain('joined')
+  })
+
+  it('keeps the pairs that were right after a miss, and marks only the others', () => {
+    const course = lesson([{ id: 'q', kind: 'match-pairs', input: pairs }])
+    render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
+    const join = (left: string, right: string) => {
+      fireEvent.click(screen.getByTestId(`match-left-${left}`))
+      fireEvent.click(screen.getByTestId(`match-right-${right}`))
+    }
+    join('half', 'half')
+    join('one', 'two')
+    join('two', 'one')
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect(screen.getByTestId('match-left-half').getAttribute('data-look')).toBe('right')
+    expect(screen.getByTestId('match-left-one').getAttribute('data-look')).toBe('again')
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    join('one', 'one')
+    join('two', 'two')
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect(screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')).toBe('right')
   })
 
   it('never starts put-in-order solved, keeps that shuffle, and moves a row', () => {
     const course = lesson([{ id: 'steps', kind: 'put-in-order', input: order }])
     const { unmount } = render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
-    expect(screen.getByTestId('lesson-task').textContent).toBe('Put these in order')
     const first = document.querySelector('.sx-order-list')!.getAttribute('data-order')
     expect(first).not.toBe('rise run divide')
     unmount()
     render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
     expect(document.querySelector('.sx-order-list')!.getAttribute('data-order')).toBe(first)
-    fireEvent.click(screen.getAllByRole('button', { name: / down$/ })[0]!)
-    expect(document.querySelector('.sx-order-list')!.getAttribute('data-order')).not.toBe(first)
+    const [top, next, last] = first!.split(' ') as [string, string, string]
+    fireEvent.keyDown(screen.getByTestId(`order-${top}`), { key: 'ArrowDown' })
+    expect(document.querySelector('.sx-order-list')!.getAttribute('data-order')).toBe([next, top, last].join(' '))
+    // A press picks one up and a second press puts it down, so a drag is never the only way.
+    fireEvent.click(screen.getByTestId(`order-${next}`))
+    fireEvent.click(screen.getByTestId(`order-${last}`))
+    expect(document.querySelector('.sx-order-list')!.getAttribute('data-order')).toBe([top, last, next].join(' '))
   })
 
   it('draws every question in every state, beside the graph', () => {
     render(<DevPartsPage />)
     expect(screen.getByTestId('page-dev-parts')).toBeTruthy()
-    for (const type of ['graph', 'one', 'many', 'match', 'order', 'tiles', 'keypad']) {
+    for (const type of ['graph', 'one', 'many', 'match', 'order', 'tiles', 'keypad', 'write']) {
       for (const state of ['live', 'rest', 'chosen', 'right', 'wrong']) expect(screen.getByTestId(`parts-${type}-${state}`)).toBeTruthy()
     }
     expect(screen.getByTestId('parts-many-wrong').textContent).toContain('not this one')

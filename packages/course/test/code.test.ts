@@ -28,6 +28,12 @@ describe('notes inside code', () => {
     ])
   })
 
+  it('finds a whole word before the same letters inside another', () => {
+    const line = '// Write one line here\nreturn n'
+    const [place] = placeNotes(line, [{ on: 'n', say: 'a' }])
+    expect([place!.from, place!.firstLine]).toEqual([line.length - 1, 2])
+  })
+
   it('forgives different spaces and line breaks in a quote', () => {
     const [place] = placeNotes(code, [{ on: 'for (const n of list) { total += n', say: 'a' }])
     expect([place!.firstLine, place!.lastLine]).toEqual([2, 3])

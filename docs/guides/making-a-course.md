@@ -29,7 +29,7 @@ syntax-course check my-course.syntax
 | `choose-many` | Picks every answer that fits |
 | `match-pairs` | Matches each item with its partner |
 | `put-in-order` | Puts items in order |
-| `plot` | Moves a point or line on a graph |
+| `plot` | Moves points, lines, curves and shapes on a graph |
 | `keypad` | Types a number or an expression |
 | `build-from-tiles` | Fills the spaces in a line of maths with tiles |
 | `read-code` | Steps through code, with each note opening under the part it explains |

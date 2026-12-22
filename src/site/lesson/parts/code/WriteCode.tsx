@@ -116,7 +116,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
   const here = useRef(true)
   useEffect(() => {
     here.current = true
-    import('./runner').then(all => all.warmUp(), () => undefined)
+    import('./runner').then(all => { if (here.current) all.warmUp() }, () => undefined)
     return () => { here.current = false }
   }, [])
   const going = useRef<Promise<void> | null>(null)

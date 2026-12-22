@@ -1,18 +1,22 @@
 // Every kind of question in every state, beside the graph, so each can be judged against it. The
 // first frame of each row is the real thing with the lesson's own rules; the others are held still.
-import { useState } from 'react'
-import { LessonEngine, startValues, type PageDoc, type PlotInput } from '@syntax-platform/course'
+import { useRef, useState } from 'react'
+import { LessonEngine, newCourse, startValues, type PageDoc, type PlotInput } from '@syntax-platform/course'
 import { canDrawPage, pageContext, renderPage } from '../course/pages'
 import { EMPTY_ANSWER, type PageAnswer } from '../course/pageTypes'
 import { siteCourseKinds } from '../course/kinds'
+import type { PageContext } from '../course/pageTypes'
+import { installSiteExtension } from '../courses/deviceStore'
 import { noteFor } from '../lesson/screen/Note'
 import { buildFromTiles, tileId, type BuildFromTilesInput } from '../lesson/parts/build-from-tiles'
 import { keypadEntry, type KeypadInput } from '../lesson/parts/keypad'
+import type { WriteCodeInput } from '@syntax-platform/course/parts/write-code/declaration'
 import { Key } from '../ui/key'
 import './devParts.css'
 
 type State = 'chosen' | 'right' | 'wrong'
-interface Type { id: string; name: string; page: PageDoc; answers: Record<State, PageAnswer> }
+/** A page with nothing to answer has no states to hold still. */
+interface Type { id: string; name: string; page: PageDoc; answers?: Record<State, PageAnswer> }
 
 const example = (kind: string) => structuredClone(siteCourseKinds.get(kind)!.example)
 const page = (kind: string): PageDoc => ({ id: `parts-${kind}`, kind, input: example(kind) })
@@ -39,6 +43,9 @@ function types(): Type[] {
   const miss = Object.keys(tileInput.worked.table).find(key => tileInput.worked.table[key]!.is === 'wrong')!
   const pad = page('keypad')
   const padInput = pad.input as KeypadInput
+  const write = page('write-code')
+  const { solution } = write.input as WriteCodeInput
+  const slip = solution.replace('n * 2', 'n + 2')
   return [
     { id: 'graph', name: 'Graph', page: plot, answers: { chosen: held({ ...start, m: 0.5 }), right: right({ ...start, m: 1, b: 1 }), wrong: wrong({ ...start, m: 0.5 }) } },
     { id: 'one', name: 'Choose One', page: page('choose-one'), answers: { chosen: held('two'), right: right('half'), wrong: wrong('two') } },
@@ -47,6 +54,8 @@ function types(): Type[] {
     { id: 'order', name: 'Put in Order', page: page('put-in-order'), answers: { chosen: held(['run', 'rise', 'divide']), right: right(['rise', 'run', 'divide']), wrong: wrong(['run', 'rise', 'divide']) } },
     { id: 'tiles', name: 'Build From Tiles', page: tile, answers: { chosen: held(tiles(tileInput, tileInput.worked.right[0]!.split('.')[0]!)), right: right(tiles(tileInput, tileInput.worked.right[0]!)), wrong: wrong(tiles(tileInput, miss)) } },
     { id: 'keypad', name: 'Keypad', page: pad, answers: { chosen: held(typed(padInput, ['2', '1'])), right: right(typed(padInput, padInput.worked.shown as string[])), wrong: wrong(typed(padInput, ['3', '0'])) } },
+    { id: 'write', name: 'Write Code', page: write, answers: { chosen: held({ code: solution }), right: right({ code: solution, ran: { code: solution, right: true, note: '' } }), wrong: wrong({ code: slip, ran: { code: slip, right: false, note: '' } }) } },
+    { id: 'read', name: 'Notes in Code', page: page('read-code') },
   ]
 }
 
@@ -56,8 +65,14 @@ function Live({ doc }: { doc: PageDoc }) {
   const [reading, setReading] = useState(() => engine.read())
   const send = (action: Parameters<LessonEngine['send']>[0]) => setReading(engine.send(action))
   const words = noteFor(reading)
-  const press = () => {
-    if (reading.button === 'Check') send({ type: 'check' })
+  const work = useRef<(() => Promise<void> | null) | null>(null)
+  const [host] = useState<Pick<PageContext, 'beforeCheck'>>({ beforeCheck: next => { work.current = next } })
+  const press = async () => {
+    if (reading.button === 'Check') {
+      const doing = work.current?.()
+      if (doing) await doing
+      send({ type: 'check' })
+    }
     else if (reading.button === 'Try Again') send({ type: 'try-again' })
     else {
       const fresh = new LessonEngine([doc], siteCourseKinds, { drawable: canDrawPage })
@@ -68,11 +83,11 @@ function Live({ doc }: { doc: PageDoc }) {
   const label = reading.button === 'Check' || reading.button === 'Try Again' ? reading.button : 'Start Again'
   return (
     <>
-      <div className="sx-lesson-page" key={reading.visit}>{reading.page ? renderPage(reading.page, pageContext(reading, send)) : null}</div>
+      <div className="sx-lesson-page" key={reading.visit}>{reading.page ? renderPage(reading.page, pageContext(reading, send, host)) : null}</div>
       <div className="sx-parts-say" data-tone={words?.tone} role="status">
         {words ? <><b>{words.title}</b> {words.body}</> : null}
       </div>
-      <Key width="full" size="small" tone={reading.phase === 'right' ? 'right' : 'ink'} waiting={reading.button === 'Check' && !reading.canCheck} onClick={press}>{label}</Key>
+      <Key width="full" size="small" tone={reading.phase === 'right' ? 'right' : 'ink'} waiting={reading.button === 'Check' && !reading.canCheck} onClick={() => void press()}>{label}</Key>
     </>
   )
 }
@@ -81,27 +96,38 @@ const STATES: { id: 'rest' | State; name: string }[] = [
   { id: 'rest', name: 'At Rest' }, { id: 'chosen', name: 'Chosen' }, { id: 'right', name: 'Right' }, { id: 'wrong', name: 'Not Yet' },
 ]
 
+/** Puts every kind in one course, the one asked for first, and opens it as a learner meets it. */
+function openLesson(all: Type[], first: Type) {
+  const lessons = [first, ...all.filter(type => type !== first)].map(type => ({ id: type.id, name: type.name, pages: [type.page] }))
+  const doc = { ...newCourse('every-question', 'Every Question'), lessons }
+  const saved = installSiteExtension({ id: doc.id, kind: 'course', name: doc.name, doc })
+  if (saved.ok) window.location.assign(`/course/${doc.id}/lesson/${first.id}`)
+}
+
 export function DevPartsPage() {
   const [all] = useState(types)
   return (
     <main className="sx-parts" data-testid="page-dev-parts">
       <h1>Questions</h1>
-      <p className="sx-parts-lead">Every kind of question, beside the graph. The first frame of each row can be played.</p>
+      <p className="sx-parts-lead">Every kind of question, beside the graph. The first frame of each row can be played, and Open in a Lesson shows it as a learner meets it.</p>
       {all.map(type => (
         <section key={type.id} className="sx-parts-type" aria-labelledby={`parts-${type.id}`}>
-          <h2 id={`parts-${type.id}`}>{type.name}</h2>
+          <div className="sx-parts-head">
+            <h2 id={`parts-${type.id}`}>{type.name}</h2>
+            <Key size="small" width="words" tone="quiet" data-testid={`parts-${type.id}-open`} onClick={() => openLesson(all, type)}>Open in a Lesson</Key>
+          </div>
           <div className="sx-parts-row">
             <figure className="sx-parts-cell" data-testid={`parts-${type.id}-live`}>
               <figcaption>Try It</figcaption>
               <Live doc={type.page} />
             </figure>
-            {STATES.map(state => (
+            {type.answers && STATES.map(state => (
               <figure key={state.id} className="sx-parts-cell" data-testid={`parts-${type.id}-${state.id}`} inert>
                 <figcaption>{state.name}</figcaption>
                 <div className="sx-lesson-page">
                   {renderPage(type.page, {
-                    answer: state.id === 'rest' ? EMPTY_ANSWER : type.answers[state.id],
-                    tried: state.id === 'wrong' ? [type.answers.wrong.value] : [],
+                    answer: state.id === 'rest' ? EMPTY_ANSWER : type.answers![state.id],
+                    tried: state.id === 'wrong' ? [type.answers!.wrong.value] : [],
                     setAnswer: () => {},
                     act: () => {},
                   })}
