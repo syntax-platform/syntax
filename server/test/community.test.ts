@@ -95,7 +95,6 @@ it('enforces sliding-window rate limits while keeping /health exempt', async () 
       { origins: ['http://localhost:5189'] },
       { server: 'http://localhost:8787', site: 'http://localhost:5189' },
       [],
-      undefined,
       { max: 2, windowMs: 60_000 },
     )
     const headers = { 'x-forwarded-for': '203.0.113.42' }

@@ -1,14 +1,15 @@
-// "Connected" comes from the real MCP session: open from initialize, closed by DELETE, by an idle
-// close, or when the person disconnects the AI. A held GET stream keeps it open with no idle close.
+// "Connected" comes from the requests an AI app sends: from its first one until it ends its session, is
+// disconnected, or has been quiet for half an hour.
 import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { events } from '../src/events.ts'
-import { setupHttp } from './helpers.ts'
+import { events } from '../../src/events.ts'
+import { connectedSince, connectionLeft, connectionSeen } from '../../src/presence.ts'
+import { setupHttp } from './setup.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
-before(async () => (t = await setupHttp(undefined, { idleMs: 300 })))
+before(async () => (t = await setupHttp()))
 after(() => t.close())
 
 const HEADERS = (token: string, session?: string) => ({
@@ -19,10 +20,10 @@ const INIT = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', param
 const connection = async (userId: string) => (await t.call('GET', '/api/connections', userId)).body.connections[0]
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
-it('a host that sends POSTs only (as claude.ai does) is connected until the session idles out', async () => {
+it('an app is connected from its first request, and gone once it is quiet long enough', async () => {
   const ai = await t.connect('user_presence_a')
-  const pushed: unknown[] = []
-  const listen = (update: { userId: string }) => update.userId === 'user_presence_a' && pushed.push(update)
+  const pushed: boolean[] = []
+  const listen = (update: { userId: string; connected: boolean }) => update.userId === 'user_presence_a' && pushed.push(update.connected)
   events.on('presence', listen)
   assert.equal((await connection('user_presence_a')).connected, false)
   const res = await fetch(`${t.base}/mcp`, { method: 'POST', headers: HEADERS(ai.tokens.access_token), body: INIT })
@@ -30,18 +31,23 @@ it('a host that sends POSTs only (as claude.ai does) is connected until the sess
   const now = await connection('user_presence_a')
   assert.equal(now.connected, true)
   assert.equal(typeof now.connectedSince, 'number')
-  await sleep(500)
-  assert.equal((await connection('user_presence_a')).connected, false)
+  connectionLeft(now.id)
+  connectionSeen(now.id, 'user_presence_a', 60)
+  await sleep(40)
+  connectionSeen(now.id, 'user_presence_a')
+  await sleep(40)
+  assert.equal(connectedSince(now.id) !== null, true, 'a request starts the quiet time again')
+  await sleep(60)
+  assert.equal(connectedSince(now.id), null)
   events.off('presence', listen)
-  assert.deepEqual(pushed.map(p => (p as { connected: boolean }).connected), [true, false])
+  assert.deepEqual(pushed, [true, false, true, false])
 })
 
-it('a held GET stream stays connected past the idle time, and DELETE ends it at once', async () => {
+it('an app that ends its session is gone at once', async () => {
   const ai = await t.connect('user_presence_b')
   const transport = new StreamableHTTPClientTransport(new URL(`${t.base}/mcp`), { requestInit: { headers: { authorization: `Bearer ${ai.tokens.access_token}` } } })
   const client = new Client({ name: 'sdk-host', version: '1' })
   await client.connect(transport)
-  await sleep(700)
   assert.equal((await connection('user_presence_b')).connected, true)
   await transport.terminateSession()
   await client.close()
@@ -54,7 +60,7 @@ it('disconnecting the AI ends its presence', async () => {
   const { id } = await connection('user_presence_c')
   assert.equal((await t.call('DELETE', `/api/connections/${id}`, 'user_presence_c')).status, 200)
   assert.equal((await t.call('GET', '/api/connections', 'user_presence_c')).body.connections.length, 0)
-  assert.equal((await import('../src/presence.ts')).connectedSince(id), null)
+  assert.equal(connectedSince(id), null)
 })
 
 it('gives the time of the AI\'s last tool call, and pushes the first call after a quiet spell', async () => {

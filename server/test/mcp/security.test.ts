@@ -3,7 +3,7 @@
 // 2. Non-card MCP hosts with AI OAuth connections cannot invoke appOnly card tools (person_edit, allow_publish, take_back).
 // 3. Direct door calls with a connection caller + forged person actor are refused with 403.
 // 4. Clerk browser sessions still work for /api/progress and /api/account over HTTP.
-// 5. DEFAULT_APP_HTML_PATH resolves to dist/mcp-app/course-window-1.html and serves the built bundle when present.
+// 5. CARD_HTML resolves to dist/mcp-app/course-window-1.html and serves the built bundle when present.
 import assert from 'node:assert/strict'
 import { access } from 'node:fs/promises'
 import path from 'node:path'
@@ -12,9 +12,9 @@ import { after, before, it } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { MCP_APP_RESOURCE_URI } from '@syntax-platform/course/actions'
-import { runAction } from '../src/door.ts'
-import { DEFAULT_APP_HTML_PATH } from '../src/mcp.ts'
-import { sampleCourse, setText, setupHttp } from './helpers.ts'
+import { runAction } from '../../src/door.ts'
+import { CARD_HTML } from '../../src/mcp.ts'
+import { sampleCourse, setText, setupHttp } from './setup.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
 before(async () => (t = await setupHttp()))
@@ -118,9 +118,9 @@ it('blocks AI OAuth connections from listing or calling progress and account too
   }
 })
 
-it('resolves DEFAULT_APP_HTML_PATH to root dist/mcp-app/course-window-1.html and serves it when built', async () => {
-  const expectedPath = path.resolve(fileURLToPath(new URL('../../dist/mcp-app/course-window-1.html', import.meta.url)))
-  assert.equal(path.resolve(DEFAULT_APP_HTML_PATH), expectedPath)
+it('resolves CARD_HTML to root dist/mcp-app/course-window-1.html and serves it when built', async () => {
+  const expectedPath = path.resolve(fileURLToPath(new URL('../../../dist/mcp-app/course-window-1.html', import.meta.url)))
+  assert.equal(path.resolve(CARD_HTML), expectedPath)
 
   const built = await access(expectedPath).then(() => true, () => false)
   if (!built) return
@@ -131,7 +131,7 @@ it('resolves DEFAULT_APP_HTML_PATH to root dist/mcp-app/course-window-1.html and
     const res = await host.client.readResource({ uri: MCP_APP_RESOURCE_URI })
     const html = (res.contents[0] as { text: string }).text
     assert.ok(html.length > 5000, 'built MCP Course Window HTML should be a full single-file bundle')
-    assert.doesNotMatch(html, /bundle is not built yet/i)
+    assert.doesNotMatch(html, /did not load/i)
   } finally {
     await host.close()
   }

@@ -1,19 +1,18 @@
 // End-to-end Row E proof:
 // 1. Disconnect in Create -> live room hears `connection_revoked` + `run { status: 'stopped' }`,
 //    MCP session closes immediately, further AI calls fail with 401, and draft stays intact.
-// 2. AI stops partway / goes quiet -> server stops the run after idleMs with no polling and
-//    broadcasts `status: 'stopped'` on both course and account live rooms.
+// 2. A quiet AI stays connected and its run is settled.
 // 3. Offline and recover -> a dropped live socket catches up every missed change on reconnect.
 import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import WebSocket from 'ws'
-import { snapshotFromPayload } from '../../src/site/create/aiWindow/mcpBridge.ts'
-import { sampleCourse, setText, setupHttp, token } from './helpers.ts'
+import { snapshotFromPayload } from '../../../src/site/create/aiWindow/mcpBridge.ts'
+import { sampleCourse, setText, setupHttp, token } from './setup.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
-before(async () => (t = await setupHttp(undefined, { idleMs: 150 })))
+before(async () => (t = await setupHttp()))
 after(() => t.close())
 
 function openWs(url: string) {
@@ -61,7 +60,7 @@ async function connectMcp(accessToken: string) {
   return { client, transport }
 }
 
-it('Row E: disconnect cuts the AI off at once, a quiet AI with its stream open stays connected, and offline reconnect catches up', async () => {
+it('Row E: disconnect cuts the AI off at once, a quiet AI stays connected, and offline reconnect catches up', async () => {
   const ann = 'user_row_e_ann'
   await t.call('PUT', '/api/maker', ann, { displayName: 'Ann' })
   const jwt = await token(ann)
@@ -87,7 +86,7 @@ it('Row E: disconnect cuts the AI off at once, a quiet AI with its stream open s
   assert.equal((await t.call('GET', `/api/courses/${snap1.courseId}`, ann)).status, 200)
   await mcp1.client.close().catch(() => undefined)
 
-  // 2. AI goes quiet but keeps its listening stream open: it stays connected past idleMs, its run settled.
+  // 2. An AI that goes quiet stays connected, its run settled.
   const ai2 = await t.connect(ann, 'ChatGPT')
   const mcp2 = await connectMcp(ai2.tokens.access_token)
   const create2 = await mcp2.client.callTool({ name: 'create_course', arguments: { course: sampleCourse('row-e-2') } })
@@ -96,8 +95,6 @@ it('Row E: disconnect cuts the AI off at once, a quiet AI with its stream open s
   await courseWs.send({ type: 'hello', token: jwt, courseId: snap2.courseId!, since: 1 })
   await courseWs.next(m => m.type === 'ready', 'course ready')
 
-  // Wait past idleMs (150ms) without closing mcp2.
-  await new Promise(r => setTimeout(r, 300))
   assert.equal((await t.call('GET', '/api/connections', ann)).body.connections.find((c: { name: string }) => c.name === 'ChatGPT').connected, true)
   await mcp2.client.callTool({ name: 'list_courses', arguments: {} })
   assert.equal((await t.call('GET', `/api/courses/${snap2.courseId}/runs`, ann)).body.runs[0].status, 'finished')

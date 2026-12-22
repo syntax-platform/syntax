@@ -16,7 +16,6 @@ import type { Actor, Done, Role } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { log, withRequestId } from './log.ts'
 import { checkLessonUnlocked, readCourseLocks } from './locks.ts'
-import { mcpRoutes, type McpOptions } from './mcp.ts'
 import { rateLimit, securityHeaders, type RateLimitOptions } from './rateLimit.ts'
 import { readLatestReleaseWithOwner } from './releases.ts'
 import { reportRoutes } from './reports.ts'
@@ -24,11 +23,6 @@ import { approve, clientOf, listConnections, oauthRoutes, revokeConnection, type
 import { ensureUser } from './users.ts'
 
 type Env = { Variables: { caller: Caller; actor: Actor } }
-
-export interface AppOptions {
-  mcp?: McpOptions
-  rateLimit?: RateLimitOptions
-}
 
 /** A run is one AI's session of work: its changes share a run id so the steps panel can group them. */
 const RUN_ID = /^[A-Za-z0-9_-]{1,64}$/
@@ -39,7 +33,6 @@ export function createApp(
   auth: AuthConfig,
   urls: OAuthUrls,
   admins: readonly string[] = [],
-  mcpOptions?: McpOptions,
   rateLimitOptions?: RateLimitOptions,
 ) {
   const app = new Hono<Env>()
@@ -118,7 +111,6 @@ export function createApp(
   })
   app.route('/api/reports', reportRoutes(db))
   app.route('/', oauthRoutes(db, urls))
-  app.route('/mcp', mcpRoutes(db, auth, urls, mcpOptions))
   app.get('/api/reference', act('list_kinds'))
   app.get('/api/guide', act('guide'))
   app.get('/api/reference/:kind', act('read_kind'))

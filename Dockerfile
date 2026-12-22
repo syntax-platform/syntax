@@ -24,12 +24,14 @@ RUN --mount=type=cache,id=s/24528d73-12fe-4145-8e78-341619dc4712-/root/.npm,targ
 COPY src ./src
 RUN npm run build:mcp-app
 
-# Stage 3: install server production dependencies (isolated from src/ edits).
+# Stage 3: install the production dependencies of the server and the MCP it mounts (isolated from src/ edits).
 FROM base AS server-deps
 COPY server/package.json server/package-lock.json ./server/
 COPY packages/course/package.json ./packages/course/package.json
+COPY packages/mcp/package.json packages/mcp/package-lock.json ./packages/mcp/
 RUN --mount=type=cache,id=s/24528d73-12fe-4145-8e78-341619dc4712-/root/.npm,target=/root/.npm \
-  cd server && npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+  cd server && npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
+  && cd ../packages/mcp && npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
 FROM base AS runner
 ENV NODE_ENV=production
@@ -42,6 +44,9 @@ COPY --chown=node:node --from=course-builder /app/packages/course/node_modules .
 COPY --chown=node:node --from=mcp-app-builder /app/dist/mcp-app/course-window-1.html ./dist/mcp-app/course-window-1.html
 COPY --chown=node:node --from=server-deps /app/server/package.json ./server/package.json
 COPY --chown=node:node --from=server-deps /app/server/node_modules ./server/node_modules
+COPY --chown=node:node --from=server-deps /app/packages/mcp/package.json ./packages/mcp/package.json
+COPY --chown=node:node --from=server-deps /app/packages/mcp/node_modules ./packages/mcp/node_modules
+COPY --chown=node:node packages/mcp/src ./packages/mcp/src
 COPY --chown=node:node server/src ./server/src
 COPY --chown=node:node server/drizzle ./server/drizzle
 COPY --chown=node:node server/tsconfig.json ./server/tsconfig.json

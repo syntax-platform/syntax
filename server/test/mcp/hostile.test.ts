@@ -6,12 +6,12 @@ import { after, before, it } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { eq } from 'drizzle-orm'
-import { recoverRuns } from '../src/courses.ts'
-import { oauthTokens } from '../src/db/schema.ts'
-import { ORIGIN, sampleCourse, setText, setupHttp } from './helpers.ts'
+import { recoverRuns } from '../../src/courses.ts'
+import { oauthTokens } from '../../src/db/schema.ts'
+import { ORIGIN, sampleCourse, setText, setupHttp } from './setup.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
-before(async () => (t = await setupHttp(undefined, { maxSessionsPerUser: 4 })))
+before(async () => (t = await setupHttp()))
 after(() => t.close())
 
 const INIT_BODY = JSON.stringify({
@@ -52,108 +52,54 @@ async function connectMcp(base: string, accessToken: string) {
   }
 }
 
-it('1. hides a session id from another account (404) and refuses another connection (403)', async () => {
-  const ann = 'user_hostile_ann'
-  const bob = 'user_hostile_bob'
-  const annAi1 = await t.connect(ann, 'Claude')
-  const annAi2 = await t.connect(ann, 'ChatGPT')
-  const bobAi = await t.connect(bob, 'Gemini')
-
-  const sessionId = await initRawSession(t.base, annAi1.tokens.access_token)
-  const listBody = JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} })
-
-  // Another account gets 404 (does not leak that the session exists).
-  const bobTry = await fetch(`${t.base}/mcp`, {
+it('1. a session id is worth nothing to anyone else: another connection sending it gets a run of its own', async () => {
+  const ann = await t.connect('user_hostile_ann', 'Claude')
+  const annToo = await t.connect('user_hostile_ann', 'ChatGPT')
+  const bob = await t.connect('user_hostile_bob', 'Gemini')
+  const sessionId = await initRawSession(t.base, ann.tokens.access_token)
+  const runWith = async (token: string, id: string) => {
+    const res = await fetch(`${t.base}/mcp`, {
+      method: 'POST',
+      headers: MCP_HEADERS(token, { 'mcp-session-id': sessionId }),
+      body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'create_course', arguments: { course: sampleCourse(id) } } }),
+    })
+    assert.equal(res.status, 200)
+    return /"runId":"(mcp_[0-9a-f]{32})"/.exec(await res.text())![1]!
+  }
+  const annRun = await runWith(ann.tokens.access_token, 'session-ann')
+  assert.equal(await runWith(ann.tokens.access_token, 'session-ann-2'), annRun, 'one session is one run')
+  assert.notEqual(await runWith(annToo.tokens.access_token, 'session-ann-3'), annRun)
+  assert.notEqual(await runWith(bob.tokens.access_token, 'session-bob'), annRun)
+  // Naming Ann's run outright does not reach it either.
+  const res = await fetch(`${t.base}/mcp`, {
     method: 'POST',
-    headers: MCP_HEADERS(bobAi.tokens.access_token, { 'mcp-session-id': sessionId }),
-    body: listBody,
+    headers: MCP_HEADERS(bob.tokens.access_token, { 'mcp-session-id': sessionId }),
+    body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'undo_run', arguments: { runId: annRun } } }),
   })
-  assert.equal(bobTry.status, 404)
-  assert.equal(((await bobTry.json()) as any).code, 'not_found')
-
-  // Another connection of the same account gets 403.
-  const otherConn = await fetch(`${t.base}/mcp`, {
-    method: 'POST',
-    headers: MCP_HEADERS(annAi2.tokens.access_token, { 'mcp-session-id': sessionId }),
-    body: listBody,
-  })
-  assert.equal(otherConn.status, 403)
-  assert.equal(((await otherConn.json()) as any).code, 'not_allowed')
-
-  // Clean up session.
-  await fetch(`${t.base}/mcp`, { method: 'DELETE', headers: MCP_HEADERS(annAi1.tokens.access_token, { 'mcp-session-id': sessionId }) })
+  assert.match(await res.text(), /belongs to someone else/)
 })
 
-it('2. closes an abandoned session by itself (a host that never holds a stream or sends DELETE, as claude.ai)', async () => {
-  const shortIdle = await setupHttp(undefined, { idleMs: 120 })
-  try {
-    const ai = await shortIdle.connect('user_hostile_idle', 'Claude')
-    const sessionId = await initRawSession(shortIdle.base, ai.tokens.access_token)
-    await new Promise(r => setTimeout(r, 260))
-    const retry = await fetch(`${shortIdle.base}/mcp`, {
-      method: 'POST',
-      headers: MCP_HEADERS(ai.tokens.access_token, { 'mcp-session-id': sessionId }),
-      body: JSON.stringify({ jsonrpc: '2.0', id: 9, method: 'tools/list', params: {} }),
-    })
-    assert.equal(retry.status, 404)
-  } finally {
-    await shortIdle.close()
-  }
+it('2. refuses what is not a session: an unknown id (404), no id (400) and a broken message (400)', async () => {
+  const { tokens } = await t.connect('user_hostile_ids', 'Claude')
+  const post = (body: string, extra = {}) => fetch(`${t.base}/mcp`, { method: 'POST', headers: MCP_HEADERS(tokens.access_token, extra), body })
+  const list = JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} })
+  // An id from before sessions carried everything themselves: the host starts again, as the spec says.
+  assert.equal((await post(list, { 'mcp-session-id': '1b671a64-40d5-491e-99b0-da01ff1f3341' })).status, 404)
+  assert.equal((await post(list)).status, 400)
+  assert.equal((await post('{"jsonrpc":')).status, 400)
+  assert.equal((await fetch(`${t.base}/mcp`, { headers: MCP_HEADERS(tokens.access_token) })).status, 405)
 })
 
-it('3. evicts the least-recently-used MCP session when the per-account cap is reached instead of locking the account out', async () => {
-  const ann = 'user_hostile_flood'
-  const ai = await t.connect(ann, 'Claude')
-  const openIds: string[] = []
-  const listBody = JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} })
-  try {
-    for (let i = 0; i < 4; i++) {
-      openIds.push(await initRawSession(t.base, ai.tokens.access_token))
-      await new Promise(r => setTimeout(r, 5))
-    }
-
-    // Touch the first session so the second session becomes the least-recently-used.
-    const touch = await fetch(`${t.base}/mcp`, {
-      method: 'POST',
-      headers: MCP_HEADERS(ai.tokens.access_token, { 'mcp-session-id': openIds[0]! }),
-      body: listBody,
-    })
-    assert.equal(touch.status, 200)
-
-    // Opening a 5th session succeeds and evicts openIds[1] (LRU), while openIds[0] stays open.
-    const fifthId = await initRawSession(t.base, ai.tokens.access_token)
-    openIds.push(fifthId)
-
-    const evictedRes = await fetch(`${t.base}/mcp`, {
-      method: 'POST',
-      headers: MCP_HEADERS(ai.tokens.access_token, { 'mcp-session-id': openIds[1]! }),
-      body: listBody,
-    })
-    assert.equal(evictedRes.status, 404)
-
-    const keptRes = await fetch(`${t.base}/mcp`, {
-      method: 'POST',
-      headers: MCP_HEADERS(ai.tokens.access_token, { 'mcp-session-id': openIds[0]! }),
-      body: listBody,
-    })
-    assert.equal(keptRes.status, 200)
-
-    // Opening 50+ sequential sessions without DELETE never hits a session cap error.
-    for (let i = 0; i < 55; i++) {
-      const sid = await initRawSession(t.base, ai.tokens.access_token)
-      const list = await fetch(`${t.base}/mcp`, {
-        method: 'POST',
-        headers: MCP_HEADERS(ai.tokens.access_token, { 'mcp-session-id': sid }),
-        body: listBody,
-      })
-      assert.equal(list.status, 200)
-      openIds.push(sid)
-    }
-  } finally {
-    for (const id of openIds) {
-      await fetch(`${t.base}/mcp`, { method: 'DELETE', headers: MCP_HEADERS(ai.tokens.access_token, { 'mcp-session-id': id }) })
-    }
-  }
+it('3. never locks an account out, however many sessions its apps leave open', async () => {
+  const { tokens } = await t.connect('user_hostile_flood', 'Claude')
+  const first = await initRawSession(t.base, tokens.access_token)
+  for (let i = 0; i < 40; i++) await initRawSession(t.base, tokens.access_token)
+  const still = await fetch(`${t.base}/mcp`, {
+    method: 'POST',
+    headers: MCP_HEADERS(tokens.access_token, { 'mcp-session-id': first }),
+    body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }),
+  })
+  assert.equal(still.status, 200)
 })
 
 it('4. rejects a huge body on /mcp with 413 bad_input', async () => {
@@ -228,7 +174,7 @@ it('6. handles two AIs editing one course simultaneously over /mcp', async () =>
   }
 })
 
-it('7. tells the client to re-initialize (404) after a server restart, with nothing left working', async () => {
+it('7. a conversation carries on through a server restart, in the same run, with nothing left working', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'syntax-mcp-restart-'))
   try {
     const ann = 'user_hostile_restart'
@@ -236,7 +182,7 @@ it('7. tells the client to re-initialize (404) after a server restart, with noth
     const ai = await first.connect(ann, 'Claude')
     const mcp1 = await connectMcp(first.base, ai.tokens.access_token)
     const createRes = await mcp1.client.callTool({ name: 'create_course', arguments: { course: sampleCourse('mcp-restart') } })
-    const courseId = (createRes.structuredContent as { courseId: string }).courseId
+    const { courseId, runId } = createRes.structuredContent as { courseId: string; runId: string }
     const oldSessionId = mcp1.transport.sessionId!
     await mcp1.client.close().catch(() => undefined)
     await first.close()
@@ -245,17 +191,15 @@ it('7. tells the client to re-initialize (404) after a server restart, with noth
     const second = await setupHttp(dir)
     try {
       assert.equal(await recoverRuns(second.db), 0)
-      const oldCall = await fetch(`${second.base}/mcp`, {
+      const carriedOn = await fetch(`${second.base}/mcp`, {
         method: 'POST',
         headers: MCP_HEADERS(ai.tokens.access_token, { 'mcp-session-id': oldSessionId }),
-        body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/list', params: {} }),
+        body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'edit_course', arguments: { courseId, ops: [setText('steeper', 'compare', 'After the restart')] } } }),
       })
-      assert.equal(oldCall.status, 404)
-      const oldBody = (await oldCall.json()) as any
-      assert.equal(oldBody.code, 'not_found')
-      assert.match(oldBody.error, /start a new session/i)
+      assert.equal(carriedOn.status, 200)
+      assert.match(await carriedOn.text(), new RegExp(`"runId":"${runId}"`))
 
-      // The run had settled; the client can start a fresh session and read its course.
+      // The run settled with the call; a fresh session can read the course too.
       const runs = await second.call('GET', `/api/courses/${courseId}/runs`, ann)
       assert.equal(runs.body.runs[0].status, 'finished')
 

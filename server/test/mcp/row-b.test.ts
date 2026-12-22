@@ -8,8 +8,8 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import WebSocket from 'ws'
 import { MCP_APP_MIME_TYPE, MCP_APP_RESOURCE_URI } from '@syntax-platform/course/actions'
-import { mergeCardPages, snapshotFromPayload, type CardPage } from '../../src/site/create/aiWindow/mcpBridge.ts'
-import { sampleCourse, setText, setupHttp, token } from './helpers.ts'
+import { mergeCardPages, snapshotFromPayload, type CardPage } from '../../../src/site/create/aiWindow/mcpBridge.ts'
+import { sampleCourse, setText, setupHttp, token } from './setup.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
 before(async () => (t = await setupHttp()))
