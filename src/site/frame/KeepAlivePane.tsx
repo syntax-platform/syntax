@@ -44,7 +44,7 @@ export function KeepAlivePane({
 }: KeepAlivePaneProps) {
   const paneRef = useRef<HTMLDivElement>(null)
   const reducedMotion = usePrefersReducedMotion()
-  const [phase, setPhase] = useState<EnterPhase>(() => (active ? 'entering' : 'idle'))
+  const [phase, setPhase] = useState<EnterPhase>(() => (active ? (reducedMotion ? 'shown' : 'entering') : 'idle'))
   const [enterDx, setEnterDx] = useState(() => (active ? enterSide(tab) : 0))
 
   if (active && phase === 'idle') {
