@@ -1,6 +1,20 @@
 [build]
 builder = "DOCKERFILE"
 dockerfilePath = "Dockerfile"
+watchPatterns = [
+  "Dockerfile",
+  ".dockerignore",
+  "railway.toml",
+  "package.json",
+  "package-lock.json",
+  "tsconfig.json",
+  "vite.mcp-app.config.ts",
+  "address.ts",
+  "server/**",
+  "packages/course/**",
+  "courses/**",
+  "src/**",
+]
 
 [deploy]
 numReplicas = 1

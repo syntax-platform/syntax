@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { assertNewestBeta, compareTags, newest, nextVersion, parseTag, planRelease, serverRunsRelease } from './release.mjs'
+import { assertNewestBeta, compareTags, newest, nextVersion, parseTag, planRelease, serverRunsRelease, shouldSkipTests } from './release.mjs'
 
 const published = (...tags: string[]) => tags.map(tag_name => ({ tag_name, draft: false }))
 const SHA = 'a'.repeat(40)
@@ -76,4 +76,11 @@ it('counts a server as released when it runs the commit, or for Beta a newer com
   expect(serverRunsRelease({ live: BETA_SHA, sha: SHA, channel: 'beta', liveIsNewer: false })).toBe(false)
   expect(serverRunsRelease({ live: BETA_SHA, sha: SHA, channel: 'stable', liveIsNewer: true })).toBe(false)
   expect(serverRunsRelease({ live: null, sha: SHA, channel: 'beta', liveIsNewer: false })).toBe(false)
+})
+
+it('skips redundant tests only when Stable promotes a published Beta release', () => {
+  expect(shouldSkipTests({ channel: 'stable', fromBeta: 'v0.1.0-beta.20261221.9' })).toBe(true)
+  expect(shouldSkipTests({ channel: 'stable', fromBeta: '' })).toBe(false)
+  expect(shouldSkipTests({ channel: 'beta', fromBeta: 'v0.1.0-beta.20261221.9' })).toBe(false)
+  expect(shouldSkipTests({ channel: 'preview' })).toBe(false)
 })
