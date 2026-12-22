@@ -318,12 +318,12 @@ describe('New Library flows', () => {
     const children = [...listbox.children]
     expect(children.indexOf(justMadeGroup)).toBeLessThan(children.indexOf(continueGroup))
     expect(justMadeGroup.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByTestId('player-room').textContent).toContain('Just Made · Made With AI')
-    expect(screen.getByTestId('carousel-course-just-made-tides').textContent).toContain('Just Made · 2 Lessons')
+    expect(screen.getByTestId('player-room').textContent).toContain('Just MadeMade With AI')
+    expect(screen.getByTestId('carousel-course-just-made-tides').textContent).toContain('Made With AI · 2 Lessons')
 
     // Selecting the last-played active course marks it as Last Played in the room and expanded row.
     fireEvent.click(screen.getByTestId('carousel-course-active-circuits'))
-    expect(screen.getByTestId('player-room').textContent).toContain('Last Played · Science')
-    expect(screen.getByTestId('carousel-course-active-circuits').textContent).toContain('Last Played · 1 of 2 Lessons Done')
+    expect(screen.getByTestId('player-room').textContent).toContain('Last PlayedScience')
+    expect(screen.getByTestId('carousel-course-active-circuits').textContent).toMatch(/^Last Played.*1 of 2 Lessons Done$/)
   })
 })

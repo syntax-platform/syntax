@@ -3,7 +3,7 @@ import { Check, ChevronDown, ChevronUp, ChevronsDown, Lock } from 'lucide-react'
 import { lessonToFinishFirst } from '../../course/courseReading'
 import { getNextLessonForCourse } from '../../courses'
 import { CourseGround, courseColorVars } from '../../home/HomeDecor'
-import { LessonObject } from '../../pixelCards/LessonTile'
+import { LessonObject, LessonPicture } from '../../pixelCards/LessonTile'
 import { getCourseState } from '../libraryModel'
 import type { YourLesson } from '../yours'
 import { courseStatus, type ListItem, type RowKind } from './listLayout'
@@ -106,7 +106,17 @@ export const GroupRow = memo(function GroupRow({ item, ...row }: RowProps & { it
     >
       <ChevronDown className="sx-cl-row-fold" strokeWidth={2.5} aria-hidden="true" />
       <span className="sx-cl-row-section">{item.title}</span>
-      <span className="sx-cl-row-count">{item.count === 1 ? '1 Course' : `${item.count} Courses`}</span>
+      {!item.expanded && (
+        <span className="sx-cl-row-peek" aria-hidden="true">
+          {item.peek.map(lesson => (
+            <LessonPicture key={lesson.course.id} lesson={lesson.course} className="sx-cl-row-peek-one" />
+          ))}
+        </span>
+      )}
+      <span className="sx-cl-row-count">
+        {item.count}
+        <span>{item.count === 1 ? ' Course' : ' Courses'}</span>
+      </span>
     </Row>
   )
 }, (a, b) =>
@@ -114,6 +124,7 @@ export const GroupRow = memo(function GroupRow({ item, ...row }: RowProps & { it
   a.item.state === b.item.state &&
   a.item.title === b.item.title &&
   a.item.count === b.item.count &&
+  a.item.peek.every((lesson, index) => lesson === b.item.peek[index]) &&
   a.item.expanded === b.item.expanded,
 )
 
@@ -121,17 +132,12 @@ export const GroupRow = memo(function GroupRow({ item, ...row }: RowProps & { it
 const MOST_STEPS = 8
 
 /** The one thing worth knowing about a course before it is opened: what comes next in it, or how much there is. */
-function courseLine(lesson: YourLesson, open: boolean, lastPlayed: boolean): string {
-  const { course, site, madeWithAi } = lesson
+function courseLine({ course, site, madeWithAi }: YourLesson, open: boolean): string {
   const count = course.totalLessons === 1 ? '1 Lesson' : `${course.totalLessons} Lessons`
   const state = getCourseState(course)
-  const status = courseStatus(lesson, lastPlayed ? course.id : null)
   if (state === 'finished') return `All ${count} Done`
-  if (state === 'in-progress' && open) {
-    return `${status === 'last-played' ? 'Last Played · ' : ''}${course.completedLessons} of ${count} Done`
-  }
+  if (state === 'in-progress' && open) return `${course.completedLessons} of ${count} Done`
   if (state === 'in-progress') return `Next: ${getNextLessonForCourse(site).lessonTitle}`
-  if (status === 'just-made') return `Just Made · ${count}`
   return `${madeWithAi ? 'Made With AI' : course.subject ?? site.author} · ${count}`
 }
 
@@ -148,8 +154,9 @@ export const CourseRow = memo(function CourseRow({
       <CourseGround courseId={course.id} />
       <LessonObject lesson={course} className="sx-cl-row-object" />
       <span className="sx-cl-row-words">
+        {courseStatus(item.lesson, lastPlayed ? course.id : null) === 'last-played' && <b className="sx-player-tag">Last Played</b>}
         <span className="sx-cl-row-name">{course.name}</span>
-        <span className="sx-cl-row-line">{courseLine(item.lesson, item.expanded, lastPlayed)}</span>
+        <span className="sx-cl-row-line">{courseLine(item.lesson, item.expanded)}</span>
         {state !== 'in-progress' ? null : course.totalLessons <= MOST_STEPS ? (
           <span className="sx-cl-row-steps" role="img" aria-label={`${done} of ${course.totalLessons} lessons finished`}>
             {Array.from({ length: course.totalLessons }, (_, index) => (

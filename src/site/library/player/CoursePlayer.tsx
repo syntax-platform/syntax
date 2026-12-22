@@ -12,8 +12,10 @@ import { choosable, HEIGHTS, INITIAL_REVEAL, layOut, type CourseGroup, type Less
 import { PlayerRoom } from './PlayerRoom'
 import './coursePlayer.css'
 
-/** Below this width the player stands over the list instead of beside it. */
-const PHONE_WIDTH = 720
+/** On a phone, or a tablet held upright, the list has the screen and the room is a bar at the bottom with the key that starts the lesson. */
+const isUpright = (width: number, height: number) => width < 720 || (width < 1024 && height > width)
+/** What the bar at the top, the search and the bar at the bottom take of a phone's height. */
+const PHONE_FRAME = 254
 
 /** The course chosen last, kept while Syntax is open, so coming back to the Library finds it again. */
 let rememberedKey: string | null = null
@@ -67,7 +69,7 @@ function courseIdOf(key: string | null): string | null {
 function listViewportHeight(width: number, height: number): number {
   const w = width || (typeof window !== 'undefined' ? window.innerWidth : 1280)
   const h = height || (typeof window !== 'undefined' ? window.innerHeight : 800)
-  return w < PHONE_WIDTH ? Math.max(240, h * 0.53 - 62) : Math.max(320, h - 64)
+  return isUpright(w, h) ? Math.max(240, h - PHONE_FRAME) : Math.max(320, h - 64)
 }
 
 /**
@@ -127,8 +129,10 @@ export function CoursePlayer({
     observer.observe(stage)
     return () => observer.disconnect()
   }, [])
-  const phone = (size.width || 1280) < PHONE_WIDTH
-  const unit = phone ? 1 : Math.max(1, Math.min(1.5, (size.height || 800) / 760))
+  const phone = isUpright(size.width || 1280, size.height || 800)
+  const unit = phone
+    ? size.width < 600 ? 1 : 1.25
+    : Math.max(0.8, Math.min(1.5, (size.height || 800) / 760, (size.width || 1280) / 1080))
   const listHeight = listViewportHeight(size.width, size.height)
 
   const [collapsedState, setCollapsedState] = useState<ReadonlySet<string>>(() =>

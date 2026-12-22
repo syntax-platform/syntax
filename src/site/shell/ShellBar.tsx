@@ -26,7 +26,7 @@ export interface ShellBarProps {
   onNavigate: (path: string) => void
 }
 
-/** What a page is called beside the S. The Library and Home need no name: their own screen says it. */
+/** What a page is called beside the S. On a desk the Library has its search there instead (shell.css). */
 function placeName(route: RouteState): string {
   if (route.settingsTab === 'courses') return 'Your Courses'
   if (route.settingsTab === 'community') return 'Community'
@@ -70,7 +70,7 @@ export function ShellBar({
             <SyntaxLogo />
           </a>
         )}
-        {!home && !stage && <span className="sx-shell-place">{placeName(route)}</span>}
+        {!home && <span className="sx-shell-place">{placeName(route)}</span>}
       </div>
       <div className="sx-shell-tools">
         {!stage && (

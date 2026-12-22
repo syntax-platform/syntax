@@ -15,6 +15,8 @@ export const HEIGHTS: Record<RowKind, number> = { group: 48, course: 104, lesson
 export const NEXT_LESSON_HEIGHT = 74
 /** The open course is the largest thing in the list. */
 export const OPEN_COURSE_HEIGHT = 156
+/** How many of its courses a folded section shows. */
+const PEEK = 4
 
 /** At most this many lessons show at first so a long course never fills the whole screen. */
 export const INITIAL_LESSONS = 3
@@ -39,7 +41,7 @@ export interface CourseGroup {
 }
 
 export type ListItem =
-  | { kind: 'group'; key: string; state: string; title: string; count: number; expanded: boolean; y: number; height: number }
+  | { kind: 'group'; key: string; state: string; title: string; count: number; peek: readonly YourLesson[]; expanded: boolean; y: number; height: number }
   | { kind: 'course'; key: string; lesson: YourLesson; group: string; expanded: boolean; selected?: boolean; y: number; height: number }
   | { kind: 'lesson'; key: string; lesson: YourLesson; lessonId: string; lessonIndex: number; next: boolean; y: number; height: number }
   | {
@@ -117,6 +119,7 @@ export function layOut(
       state: group.state,
       title: group.title,
       count: group.lessons.length,
+      peek: group.lessons.slice(0, PEEK),
       expanded: groupExpanded,
     })
     if (!groupExpanded) continue

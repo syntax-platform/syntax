@@ -46,8 +46,13 @@
   }
 }
 
-.sx-shell[data-place='stage'] .sx-shell-mark {
+.sx-shell[data-place='stage'] :is(.sx-shell-mark, .sx-shell-place) {
   color: #fff;
+}
+
+/* On a desk the Library's search stands here. */
+.sx-shell[data-place='stage']:not(:has(.sx-player[data-phone])) .sx-shell-place {
+  display: none;
 }
 
 .sx-shell-place {

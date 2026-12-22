@@ -132,11 +132,10 @@ export function CourseList({
   const exitTimersRef = useRef<Set<number>>(new Set())
   const exitSeqRef = useRef(0)
 
-  // A list that fits stands in the middle, and gives a little when it is pulled. A longer one ends with its first or
-  // last panel just inside the screen, so there is never an empty stretch to scroll into.
-  const restOf = (f: typeof f0) => (f.size.height - f.layoutHeight * f.unit) / 2
-  const topPadOf = (f: typeof f0) => (f.phone ? 8 * f.unit : Math.max(12 * f.unit, restOf(f)))
-  const bottomPadOf = (f: typeof f0) => (f.phone ? 40 * f.unit : Math.max(28 * f.unit, restOf(f)))
+  // The list starts level with the words of the room beside it, and ends with its last panel just inside the screen,
+  // so there is never an empty stretch to scroll into.
+  const topPadOf = (f: typeof f0) => (f.phone ? 4 : 20) * f.unit
+  const bottomPadOf = (f: typeof f0) => (f.phone ? 28 : 32) * f.unit
   const centreOf = (f: typeof f0) => f.size.height / 2
   const halfHeightOf = (f: typeof f0) => Math.max(1, f.size.height / 2)
   const extentOf = (f: typeof f0) => Math.max(0, f.layoutHeight * f.unit + topPadOf(f) + bottomPadOf(f) - f.size.height)
@@ -166,7 +165,7 @@ export function CourseList({
     listRef.current?.toggleAttribute('data-moving', fastScroll)
     // Carousel.offsetX: the panels in the middle stand out and the ones above and below fall back, as on a wheel.
     const middle = f.size.height / 2
-    const bend = (f.mirrored ? -1 : 1) * (f.phone ? 0.35 : 0.6)
+    const bend = f.phone ? 0 : (f.mirrored ? -1 : 1) * 0.6
     const curveOf = (centre: number) => (middle > 0 ? bend * offsetX(Math.min(0.92, Math.abs(centre - middle) / middle), middle) : 0)
     // Carousel.cs:992-993 ChangeChildDepth: groups above courses above lessons, closer to the selected Y in front.
     const selectedY = f.selectedY

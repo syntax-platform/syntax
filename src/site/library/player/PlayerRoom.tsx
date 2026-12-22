@@ -75,18 +75,22 @@ export function PlayerRoom({ lesson, lessonIndex, lastPlayed = false, startLabel
     >
       <RoomScenes lesson={lesson} />
 
-      <div className="sx-room-top" key={course.id}>
-        <span className="sx-room-kicker">{STANDING[status]} · {lesson.madeWithAi ? 'Made With AI' : course.subject ?? site.author}</span>
+      <div className="sx-room-top sx-room-wedge" key={course.id}>
+        <span className="sx-room-kicker">
+          <b className="sx-player-tag">{STANDING[status]}</b>
+          {lesson.madeWithAi ? 'Made With AI' : course.subject ?? site.author}
+        </span>
         <h2 className="sx-room-title">{course.name}</h2>
         {site.quietLine && <p className="sx-room-about">{site.quietLine}</p>}
       </div>
 
-      <div className="sx-room-floor">
+      <div className="sx-room-floor sx-room-wedge">
         <div className="sx-room-now">
           <span className="sx-room-place">
+            <span className="sx-room-course">{course.name} · </span>
             Lesson {lessonIndex + 1} of {count}
             {pages > 0 && ` · ${pages === 1 ? '1 Page' : `${pages} Pages`}`}
-            {stepTag && ` · ${stepTag}`}
+            {stepTag && <span className="sx-room-tag"> · {stepTag}</span>}
           </span>
           <span className="sx-room-lesson" data-testid="player-lesson-name">{step?.name ?? course.name}</span>
         </div>

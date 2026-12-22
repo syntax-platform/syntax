@@ -20,7 +20,7 @@ const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(reso
 function towardsRoom(): string {
   const room = document.querySelector('[data-lesson-room]')?.getBoundingClientRect()
   if (!room || room.width === 0) return 'translateY(100%)'
-  if (room.width > window.innerWidth * 0.9) return `translateY(${room.bottom - window.innerHeight}px)`
+  if (room.width > window.innerWidth * 0.9) return `translateY(${room.top}px)`
   return room.left > 1 ? `translateX(${room.left}px)` : `translateX(${room.right - window.innerWidth}px)`
 }
 
@@ -51,7 +51,11 @@ function Cover({ run }: { run: LessonDoorRun }) {
     const open = async () => {
       const start = towardsRoom()
       sheet.animate([{ transform: start }, { transform: 'none' }], { duration: 460, easing: SHEET })
-      const from = document.querySelector('[data-room-object]')?.getBoundingClientRect()
+      // The room's picture, or on a phone, where the room has none, the open course's in the list.
+      const from = [...document.querySelectorAll('[data-room-object], .sx-cl-row[data-expanded] .sx-cl-row-object')]
+        .map(picture => picture.getBoundingClientRect())
+        .reverse()
+        .find(box => box.width > 0)
       const to = object.current!.getBoundingClientRect()
       const placed = from && from.width > 0 && to.width > 0
       object.current!.animate(
