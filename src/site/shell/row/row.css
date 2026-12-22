@@ -4,9 +4,6 @@
   --notch-high: calc(var(--sx-bar-room) - 8px);
   --notch-round: 22px;
   --notch-ear: 14px;
-  /* What answers a pointer anywhere on this ground, and what answers a press. */
-  --light: color-mix(in srgb, var(--sx-notch-full) 8%, transparent);
-  --light-down: color-mix(in srgb, var(--sx-notch-full) 15%, transparent);
   /* Never so large, whatever the size of text is set to, that the row would reach the ends of the bar. */
   --place-size: min(clamp(1.5rem, 0.95rem + 0.9vw, 2.125rem), 2.72vw);
   /* A hair of an edge, where the ground stands over a page of its own colour. */
@@ -237,7 +234,7 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
   transition:
     transform var(--sx-travel) var(--sx-ease-travel),
     opacity 220ms ease-out 90ms,
-    color 160ms ease-out;
+    color 90ms ease-out;
 }
 
 /* The names come with the ground they stand on. */
@@ -279,41 +276,8 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
   transition-duration: 70ms;
 }
 
-/* ---- The light (light.ts) ----
-   One soft plate on the ground. It is as wide as the row and only a window in it is seen, so its corners keep their shape
-   as it glides from a short name to a long one. */
-.sx-dock-light {
-  position: absolute;
-  z-index: 1;
-  inset: calc(env(safe-area-inset-top, 0px) + 6px) 0 6px;
-  background: var(--light);
-  clip-path: inset(0 calc(100% - var(--light-at, 0px) - var(--light-wide, 0) * 1px) 0 var(--light-at, 0px) round 14px);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    clip-path 180ms var(--sx-ease-travel),
-    background-color 180ms ease-out,
-    opacity 200ms ease-out;
-}
-
-.sx-places[data-light='names'] > .sx-dock-light {
-  opacity: 1;
-  transition-duration: 180ms, 180ms, 120ms;
-}
-
-.sx-places[data-light-new] > .sx-dock-light {
-  transition: none;
-}
-
-.sx-places[data-light-down] > .sx-dock-light {
-  background: var(--light-down);
-  transition-duration: 70ms;
-}
-
 /* The house is a house from the moment it is seen: it comes up as its ground lets go, and is gone before it is taken back. */
 .sx-house {
-  position: relative;
-  z-index: 1;
   width: calc(var(--place-size) * 0.94);
   height: calc(var(--place-size) * 0.94);
   color: var(--sx-world-ink);
@@ -332,55 +296,9 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
     opacity 80ms ease-out 80ms;
 }
 
-.sx-dock-house:active > .sx-house {
+.sx-dock[data-at='page'] .sx-dock-house:active > .sx-house {
   transform: scale(0.94);
   transition: transform 70ms ease-out;
-}
-
-.sx-dock-house::after {
-  content: '';
-  position: absolute;
-  inset: calc(env(safe-area-inset-top, 0px) + 6px) 6px 6px;
-  border-radius: 14px;
-  background: var(--light);
-  opacity: 0;
-  transition: opacity 200ms ease-out, background-color 180ms ease-out;
-}
-
-.sx-places[data-light='house'] > .sx-dock-house::after {
-  opacity: 1;
-  transition-duration: 120ms;
-}
-
-.sx-places[data-light='house'][data-light-down] > .sx-dock-house::after {
-  background: var(--light-down);
-  transition-duration: 70ms;
-}
-
-/* Where you are: a bar the weight and the cut of the S's own stroke, one for all of them, which glides (placeMark). */
-.sx-place-mark {
-  position: absolute;
-  z-index: 2;
-  bottom: 0;
-  left: 0;
-  width: 100px;
-  height: 4px;
-  background: currentColor;
-  opacity: 0;
-  pointer-events: none;
-  transform: var(--mark);
-  transform-origin: 0 0;
-  transition:
-    transform 340ms var(--sx-ease-travel),
-    opacity 160ms ease-out;
-}
-
-.sx-places[data-marked] > .sx-place-mark {
-  opacity: 1;
-}
-
-.sx-places[data-first-mark] > .sx-place-mark {
-  transition: opacity 200ms ease-out 160ms;
 }
 
 .sx-dock .sx-places > :is(.sx-place, .sx-dock-house):focus-visible {
@@ -446,16 +364,8 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
     inset: 8px 2px calc(var(--bottom-safe) + 8px);
   }
 
-  .sx-dock-light,
-  .sx-dock-house::after {
-    inset: 8px 0 calc(var(--bottom-safe) + 8px);
-  }
-
-  .sx-dock-house::after {
-    inset-inline: 4px;
-  }
-
-  .sx-place-mark {
+  /* Clear of the bar a phone has there itself. */
+  .sx-places .sx-marks {
     bottom: calc(var(--bottom-safe) + 12px);
   }
 
@@ -471,16 +381,12 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
   }
 }
 
-.sx-dock[data-still] :is(.sx-dock-ground *, .sx-place, .sx-place-mark, .sx-house, .sx-dock-ground [data-piece='right']::before) {
+.sx-dock[data-still] :is(.sx-dock-ground *, .sx-place, .sx-house, .sx-dock-ground [data-piece='right']::before) {
   transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-dock :is(.sx-dock-ground *, .sx-place, .sx-place-word, .sx-place-mark, .sx-house) {
+  .sx-dock :is(.sx-dock-ground *, .sx-place, .sx-place-word, .sx-house) {
     transition: none;
-  }
-
-  .sx-dock .sx-dock-light {
-    transition-property: opacity;
   }
 }

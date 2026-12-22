@@ -1,0 +1,53 @@
+/* One mark and its echo (Marks.tsx): lines the weight and the cut of the S's own stroke, on the edge of their ground.
+   They are moved and stretched by line.ts. */
+.sx-marks {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  pointer-events: none;
+}
+
+.sx-mark,
+.sx-echo {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: 0 0;
+}
+
+.sx-mark > i,
+.sx-echo > i {
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  transform-origin: 50% 100%;
+  transition:
+    transform 140ms var(--sx-ease-travel),
+    opacity 140ms ease-out;
+}
+
+.sx-echo > i {
+  opacity: 0.34;
+}
+
+.sx-marks[data-held] > .sx-echo > i {
+  opacity: 0.6;
+  transition-duration: 60ms;
+}
+
+/* The one you are on answers too: its line is a little stronger. */
+.sx-marks[data-same] > .sx-mark > i {
+  transform: scaleY(1.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-mark > i,
+  .sx-echo > i {
+    transition: none;
+  }
+}

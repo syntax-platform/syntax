@@ -9,6 +9,7 @@ import { useShownPicture } from '../profile/profilePicture'
 import { Search } from '../search/Search'
 import type { Doing } from '../search/useDoings'
 import { Slot } from '../slots/Part'
+import { Marks, useMarks } from '../ui/mark/Marks'
 import { quietFocus } from '../ui/quietFocus'
 import { keepArrivalRoute } from '../welcome/returnPath'
 import { BackArrow } from './BackArrow'
@@ -77,10 +78,12 @@ function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onN
     openHome(false)
     quietFocus(document.querySelector<HTMLElement>('.sx-home-mark'))
   }
+  const lines = useRef<HTMLSpanElement>(null)
+  useMarks(start, lines, `${at} ${route.cleanPath}`)
   return (
-    <div ref={start} className="sx-shell-start" data-at={at} data-place={place || undefined} data-still="">
+    <div ref={start} className="sx-shell-start" data-marks="" data-at={at} data-place={place || undefined} data-still="">
       <i className="sx-start-ground" aria-hidden="true" />
-      <button ref={word} type="button" className="sx-shell-word" aria-label="Syntax, Close Home" title="Close Home" data-testid="shell-word" inert={!named || undefined} onClick={close}>
+      <button ref={word} type="button" className="sx-shell-word" data-mark-item="" aria-label="Syntax, Close Home" title="Close Home" data-testid="shell-word" inert={!named || undefined} onClick={close}>
         <span className="sx-word-window"><SyntaxWord glint={opened} /></span>
       </button>
       {home ? (
@@ -89,6 +92,7 @@ function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onN
         <a
           href="/"
           className="sx-shell-mark"
+          data-mark-item=""
           aria-label="Syntax"
           title="Start"
           data-testid="shell-mark"
@@ -102,6 +106,7 @@ function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onN
         </a>
       )}
       <BackArrow away={place || (home && !open)} name={home || place ? undefined : placeName(route)} onBack={home ? close : onBack} />
+      <Marks ref={lines} />
     </div>
   )
 }
@@ -125,12 +130,16 @@ export function ShellBar({
   const picture = useShownPicture(account)
   const { settled } = useAccountState()
   const home = route.cleanPath === '/'
+  const tools = useRef<HTMLDivElement>(null)
+  const lines = useRef<HTMLSpanElement>(null)
+  useMarks(tools, lines, route.cleanPath)
   // Another page is another place: nothing stays open over it.
   useEffect(() => () => showAtEnd(null), [route.cleanPath])
   return (
     <header className="sx-shell-bar" data-testid="shell-bar">
       <Start route={route} onNavigate={onNavigate} onBack={onBack} />
-      <div className="sx-shell-tools sx-notch">
+      <div ref={tools} className="sx-shell-tools sx-notch" data-marks="">
+        <Marks ref={lines} />
         {account ? (
           <>
             <Search path={route.cleanPath} doings={doings} onNavigate={onNavigate} />
@@ -153,7 +162,7 @@ export function ShellBar({
           </>
         ) : (
           settled && (
-            <button type="button" className="sx-shell-sign-in" data-testid="shell-sign-in" onClick={() => signInFrom(route.cleanPath, onNavigate)}>
+            <button type="button" className="sx-shell-sign-in" data-mark-item="" data-testid="shell-sign-in" onClick={() => signInFrom(route.cleanPath, onNavigate)}>
               Sign In
             </button>
           )

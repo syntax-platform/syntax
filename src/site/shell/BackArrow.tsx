@@ -28,7 +28,7 @@ interface BackArrowProps {
 
 export function BackArrow({ onBack, name, away = false }: BackArrowProps) {
   return (
-    <button type="button" className="sx-back sx-back-button" aria-label={name ? `Back from ${name}` : 'Back'} title="Back" data-testid="shell-back" inert={away || undefined} onClick={onBack}>
+    <button type="button" className="sx-back sx-back-button" data-mark-item="" aria-label={name ? `Back from ${name}` : 'Back'} title="Back" data-testid="shell-back" inert={away || undefined} onClick={onBack}>
       <BackDrawing />
       {name && <span className="sx-back-name">{name}</span>}
     </button>

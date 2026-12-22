@@ -190,39 +190,36 @@
   stroke-dashoffset: 0;
 }
 
-/* Lamp: no edge at all, light falling on the name from the edge of the window. */
-[data-light-kind='lamp'] .sx-dock-light {
-  right: auto;
-  width: 100px;
-  background: radial-gradient(50% 100% at 50% 0, color-mix(in srgb, var(--sx-notch-full) 17%, transparent), transparent);
-  clip-path: none;
-  transform: translateX(var(--light-at)) scaleX(calc(var(--light-wide) / 100));
-  transform-origin: 0 0;
-  transition:
-    transform 180ms var(--sx-ease-travel),
-    opacity 200ms ease-out;
+/* Behind the name a light rises from the echo, with no edge to it. */
+.sx-dev-bar-stage[data-light-kind='light'] .sx-marks > .sx-echo::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: -22%;
+  width: 144%;
+  height: 46px;
+  background: radial-gradient(50% 100% at 50% 100%, color-mix(in srgb, currentColor 17%, transparent), color-mix(in srgb, currentColor 9%, transparent) 42%, color-mix(in srgb, currentColor 2.5%, transparent) 76%, transparent);
+  opacity: 0;
+  transition: opacity 180ms ease-out;
 }
 
-/* Swell: the ground itself comes out a little under the name. */
-[data-light-kind='swell'] .sx-dock-light {
-  top: calc(100% - 1px);
-  right: auto;
-  bottom: auto;
-  width: 100px;
-  height: 7px;
+.sx-dev-bar-stage[data-light-kind='light'] .sx-marks[data-pointed] > .sx-echo::before {
+  opacity: 1;
+  transition-duration: 90ms;
+}
+
+/* The ground gives: under the name it comes out a little, and the echo lies on its rim. */
+.sx-dev-bar-stage[data-light-kind='ground'] .sx-echo::before {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  left: -14%;
+  width: 128px;
+  height: 8px;
   background: var(--sx-notch);
-  clip-path: path('M0 0C14 0 13 7 28 7H72C87 7 86 0 100 0Z');
-  transform: translateX(var(--light-at)) scale(calc(var(--light-wide) / 100), 0);
-  transform-origin: 0 0;
-  transition: transform 200ms var(--sx-ease-travel), opacity 0s 200ms;
+  clip-path: path('M0 0C10 0 10 8 22 8H106C118 8 118 0 128 0Z');
 }
 
-[data-light-kind='swell'] [data-light='names'] > .sx-dock-light {
-  transform: translateX(var(--light-at)) scale(calc(var(--light-wide) / 100), 1);
-  transition: transform 200ms var(--sx-ease-travel);
-}
-
-[data-light-kind='swell'] [data-light-new] > .sx-dock-light {
-  transform: translateX(var(--light-at)) scale(calc(var(--light-wide) / 100), 0);
-  transition: none;
+.sx-dev-bar-stage[data-light-kind='ground'] .sx-marks[data-pointed]:not([data-same]) > .sx-echo > i {
+  transform: translateY(6px);
 }

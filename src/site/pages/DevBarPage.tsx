@@ -9,9 +9,9 @@ import { CapsuleControl } from '../ui/tabs/CapsuleControl'
 import './devBar.css'
 
 const LIGHTS = [
-  { value: 'plate', label: 'Plate, in Use' },
-  { value: 'lamp', label: 'Lamp' },
-  { value: 'swell', label: 'Swell' },
+  { value: 'line', label: 'Line Only, in Use' },
+  { value: 'light', label: 'Line and Light' },
+  { value: 'ground', label: 'The Ground Gives' },
 ] as const
 const SPEEDS = [
   { value: '1', label: 'Full Speed' },
@@ -25,7 +25,7 @@ export function DevBarPage() {
   const [path, setPath] = useState('/')
   const [open, setOpen] = useState(true)
   const [held, setHeld] = useState<number>()
-  const [light, setLight] = useState<(typeof LIGHTS)[number]['value']>('plate')
+  const [light, setLight] = useState<(typeof LIGHTS)[number]['value']>('line')
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]['value']>('1')
   const home = path === '/'
   const go = (to: string) => {
@@ -63,7 +63,7 @@ export function DevBarPage() {
       <div className="sx-dev-bar-tools">
         <Button variant="primary" onClick={() => go(home ? '/library' : '/')}>{home ? 'To the Library' : 'To Home'}</Button>
         <CapsuleControl ariaLabel="Speed" choices={SPEEDS} value={speed} onChange={setSpeed} />
-        <CapsuleControl ariaLabel="Light" choices={LIGHTS} value={light} onChange={setLight} />
+        <CapsuleControl ariaLabel="Pointing" choices={LIGHTS} value={light} onChange={setLight} />
         <label>
           <span>The House Divides</span>
           <input type="range" min={0} max={1.06} step={0.005} value={held ?? (home ? 0 : 1)} onChange={event => { if (home) setPath('/library'); setHeld(Number(event.target.value)) }} />

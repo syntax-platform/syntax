@@ -3,26 +3,16 @@ import { routePreloadProps } from '../../frame/routePreload'
 import type { NavigateOptions } from '../place'
 import { PLACES } from '../placeList'
 import { HalfS, TheS } from '../TheS'
+import { Marks, useMarks } from '../../ui/mark/Marks'
 import { makeDivision, type Division, type Lean } from './division'
 import { measure } from './fold'
 import { makeHalves, type Halves } from './halves'
 import { House } from './House'
-import { lights } from './light'
 import './row.css'
 import './mark.css'
 
 /** Home closed is only the S; open, the row between its halves; on a page, the row with the house beside it. */
 export type RowState = 'closed' | 'open' | 'page'
-
-/** Puts the bar that marks where you are under the one you are on. It glides there, except when the window changes. */
-function placeMark(nav: HTMLElement): void {
-  const here = nav.querySelector<HTMLElement>('[aria-current] > .sx-place-word')
-  let left = 0
-  for (let at = here; at && at !== nav; at = at.offsetParent as HTMLElement | null) left += at.offsetLeft
-  const wide = here?.offsetWidth ?? 0
-  if (here) nav.style.setProperty('--mark', `translateX(${left}px) scaleX(${wide / 100})`)
-  nav.toggleAttribute('data-marked', Boolean(here))
-}
 
 /** Stands everything in its place at once, whatever was moving. */
 function still(root: HTMLElement, put: () => void): void {
@@ -56,7 +46,11 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
   const division = useRef<Division | null>(null)
   const halves = useRef<Halves | null>(null)
   const was = useRef<RowState | null>(null)
-  const marked = useRef(false)
+  const lines = useRef<HTMLSpanElement>(null)
+  const house = useRef<HTMLAnchorElement>(null)
+  const houseLines = useRef<HTMLSpanElement>(null)
+  const marks = useMarks(nav, lines, path)
+  useMarks(house, houseLines, at)
 
   useLayoutEffect(() => {
     const el = root.current!
@@ -66,7 +60,7 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
     const put = () => {
       const size = measure(el)
       if (size) drawn.size(size)
-      placeMark(nav.current!)
+      marks.current?.choose(true)
     }
     still(el, put)
     if (typeof ResizeObserver === 'undefined') return () => {
@@ -87,10 +81,10 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
       drawn.stop()
       flying.stop()
     }
-  }, [])
+  }, [marks])
 
   useLayoutEffect(() => {
-    const [from, el] = [was.current, nav.current!]
+    const from = was.current
     was.current = at
     // Behind the S nobody sees it change.
     if (from !== at) {
@@ -98,11 +92,7 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
       // The S that is closed on Home and the one in the corner are one whole S, which travels as one (travel.ts).
       halves.current!.to(at === 'page' ? 1 : 0, from === null || from === 'closed' || at === 'closed' ? 'once' : undefined)
     }
-    // Under nothing before, it does not glide: it is there, and only comes into sight.
-    el.toggleAttribute('data-first-mark', !marked.current)
-    placeMark(el)
-    marked.current = el.hasAttribute('data-marked')
-  }, [at, path])
+  }, [at])
 
   useLayoutEffect(() => {
     if (held !== undefined) division.current!.hold(held)
@@ -118,15 +108,19 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
   return (
     <>
     <div ref={root} className="sx-dock" data-at={at} data-testid="row">
-      <nav ref={nav} className="sx-places" aria-label="Places" inert={at === 'closed' || undefined} {...lights}>
+      <nav ref={nav} className="sx-places" aria-label="Places" inert={at === 'closed' || undefined} data-marks="">
         <span className="sx-dock-ground" aria-hidden="true">
           <i data-piece="middle" />
           <i data-piece="right" />
           <svg className="sx-dock-left"><g><path /><g><path className="sx-dock-ear" d="M0.5 -1V14A14 14 0 0 0 -14 0V-1Z" /></g></g></svg>
         </span>
         <a
+          ref={house}
           href="/"
           className="sx-dock-house"
+          data-marks=""
+          data-mark-item=""
+          data-mark-inset="4"
           aria-label="Home"
           title="Home"
           data-testid="place-home"
@@ -139,14 +133,15 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
           onPointerCancel={lean('none')}
         >
           <House />
+          <Marks ref={houseLines} />
         </a>
-        <i className="sx-dock-light" aria-hidden="true" />
         <i data-slot="left" />
         {PLACES.map(place => (
           <a
             key={place.id}
             href={place.path}
             className="sx-place"
+            data-mark-item=""
             aria-current={place.within.test(path) ? 'page' : undefined}
             data-testid={`place-${place.id}`}
             {...routePreloadProps(place.path)}
@@ -156,7 +151,7 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
           </a>
         ))}
         <i data-slot="right" />
-        <i className="sx-place-mark" aria-hidden="true" />
+        <Marks ref={lines} />
       </nav>
       <button
         type="button"

@@ -44,6 +44,7 @@ export function ShellMenu({ menu, onNavigate }: {
     <>
       <IconButton
         className="sx-site-menu-trigger"
+        data-mark-item=""
         aria-label="Menu"
         aria-haspopup="dialog"
         aria-expanded={open}
