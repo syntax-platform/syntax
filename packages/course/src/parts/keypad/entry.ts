@@ -202,24 +202,6 @@ export function backspace(t: Typed): Typed {
   return { entry: t.entry, cursor: { path: p.path, at: p.index } }
 }
 
-/** Delete forward (the Delete key of a physical keyboard): the same rule, looking after the cursor. */
-export function deleteAhead(t: Typed): Typed {
-  const { path, at } = t.cursor
-  const row = rowAt(t.entry, path)
-  if (at < row.length) {
-    const next = row[at]!
-    if (isBox(next) && !hollow(next)) return right(t)
-    return { entry: withRow(t.entry, path, [...row.slice(0, at), ...row.slice(at + 1)]), cursor: { path, at } }
-  }
-  if (!path.length) return t
-  const p = parentOf(t.cursor)
-  const outer = rowAt(t.entry, p.path)
-  const box = outer[p.index] as Box
-  if (p.row < box.rows.length - 1) return right(t)
-  if (hollow(box)) return { entry: withRow(t.entry, p.path, [...outer.slice(0, p.index), ...outer.slice(p.index + 1)]), cursor: { path: p.path, at: p.index } }
-  return { entry: t.entry, cursor: { path: p.path, at: p.index + 1 } }
-}
-
 /** A cursor place written as text: the path and the count, joined by points ("3" in the main row, "1.0.2" inside a box). */
 export const placeName = (c: Cursor): string => [...c.path, c.at].join('.')
 export function placeOf(name: string): Cursor | null {

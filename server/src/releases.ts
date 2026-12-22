@@ -1,7 +1,6 @@
 // Numbered course releases, publish checks, publishing (by the person, or by an AI they allowed) and unpublishing.
 import { and, desc, eq, gte, isNull } from 'drizzle-orm'
-import { checkCourse, publicCheck, type Problem } from '@syntax-platform/course'
-import type { Maker } from '@syntax-platform/course/actions'
+import { checkCourse, publicCheck } from '@syntax-platform/course'
 import { courseKinds } from '@syntax-platform/course/parts'
 import type { Db } from './db/index.ts'
 import { courses, releases, users } from './db/schema.ts'

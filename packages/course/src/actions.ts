@@ -420,11 +420,6 @@ export const ACTIONS = {
 export type ActionName = keyof typeof ACTIONS
 export type ActionInput<N extends ActionName> = z.infer<(typeof ACTIONS)[N]['input']>
 export type ActionAnswer<N extends ActionName> = z.infer<(typeof ACTIONS)[N]['answer']>
-export interface ActionRefusal {
-  code: ErrorCode
-  error: string
-  problems?: z.infer<typeof ProblemShape>[]
-}
 
 /** Undo and import write these. An AI that replaced a whole course would lose what the person changed. */
 const NOT_FOR_AN_AI = new Set(['course.replace', 'lesson.restore'])

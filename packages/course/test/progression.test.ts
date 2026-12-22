@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   findLockedLessons,
   getCourseLessonLocks,
-  isLessonUnlocked,
   lessonPrerequisite,
   type ProgressionCourse,
 } from '../src/progression.js'
@@ -18,30 +17,25 @@ const sampleCourse: ProgressionCourse = {
 
 describe('shared lesson progression and locking rules', () => {
   it('unlocks lesson 1 by default and locks later lessons until the prior non-empty lesson is finished', () => {
-    expect(isLessonUnlocked(sampleCourse, 'l1', [])).toBe(true)
-    expect(isLessonUnlocked(sampleCourse, 'l2', [])).toBe(false)
+    expect(lessonPrerequisite(sampleCourse, 'l1', [])).toBeNull()
     expect(lessonPrerequisite(sampleCourse, 'l2', [])).toEqual({ id: 'l1', name: 'First Steps', number: 1 })
-    expect(isLessonUnlocked(sampleCourse, 'l4', [])).toBe(false)
     expect(lessonPrerequisite(sampleCourse, 'l4', [])).toEqual({ id: 'l2', name: 'Second Idea', number: 2 })
 
     // Finishing l1 unlocks l2, while l4 still waits for l2 (skipping empty l3).
-    expect(isLessonUnlocked(sampleCourse, 'l2', ['l1'])).toBe(true)
-    expect(isLessonUnlocked(sampleCourse, 'l4', ['l1'])).toBe(false)
+    expect(lessonPrerequisite(sampleCourse, 'l2', ['l1'])).toBeNull()
     expect(lessonPrerequisite(sampleCourse, 'l4', ['l1'])).toEqual({ id: 'l2', name: 'Second Idea', number: 2 })
 
     // Finishing l2 unlocks l4 even though l3 has no pages.
-    expect(isLessonUnlocked(sampleCourse, 'l4', ['l1', 'l2'])).toBe(true)
     expect(lessonPrerequisite(sampleCourse, 'l4', ['l1', 'l2'])).toBeNull()
   })
 
   it('respects freeOrder courses, author preview, and historically completed lessons', () => {
     const freeCourse: ProgressionCourse = { ...sampleCourse, freeOrder: true }
-    expect(isLessonUnlocked(freeCourse, 'l4', [])).toBe(true)
+    expect(lessonPrerequisite(freeCourse, 'l4', [])).toBeNull()
 
-    expect(isLessonUnlocked(sampleCourse, 'l4', [], { isAuthor: true })).toBe(true)
-    expect(isLessonUnlocked(sampleCourse, 'l4', ['l4'])).toBe(true)
-    expect(isLessonUnlocked(sampleCourse, 'l4', [], { alreadyUnlockedIds: ['l4'] })).toBe(true)
-    expect(isLessonUnlocked(sampleCourse, 'does-not-exist', [])).toBe(false)
+    expect(lessonPrerequisite(sampleCourse, 'l4', [], { isAuthor: true })).toBeNull()
+    expect(lessonPrerequisite(sampleCourse, 'l4', ['l4'])).toBeNull()
+    expect(lessonPrerequisite(sampleCourse, 'l4', [], { alreadyUnlockedIds: ['l4'] })).toBeNull()
   })
 
   it('returns complete lock state for every lesson in order', () => {

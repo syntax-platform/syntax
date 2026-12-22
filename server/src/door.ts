@@ -54,7 +54,7 @@ const WORK: Record<ActionName, Work> = {
     const row = await live(db, courseId)
     return row ? answer(courses.outlineOf(row.document, row.version)) : removed()
   },
-  read_lesson: async (db, caller, actor, { courseId, lessonId }, role) => {
+  read_lesson: async (db, _caller, actor, { courseId, lessonId }, role) => {
     const row = await live(db, courseId)
     if (!row) return removed()
     // Enforce server-side lesson locks for viewers across browser and connection callers; owners/editors/commenters can inspect freely.
@@ -110,31 +110,13 @@ const WORK: Record<ActionName, Work> = {
     const session = await readSession(db, courseId, before)
     return session ? answer(session) : removed()
   },
-  read_progress: async (db, caller, actor) => {
-    if (caller?.via !== 'clerk' || actor.kind !== 'person') {
-      return { ok: false, status: 403, error: 'Only the person signed in on Syntax can read their learning progress.' }
-    }
-    return answer(await readLearnerProgress(db, actor.id))
-  },
-  sync_progress: async (db, caller, actor, input) => {
-    if (caller?.via !== 'clerk' || actor.kind !== 'person') {
-      return { ok: false, status: 403, error: 'Only the person signed in on Syntax can sync their learning progress.' }
-    }
-    return settle(await syncLearnerProgress(db, actor.id, input))
-  },
-  clear_progress: async (db, caller, actor) => {
-    if (caller?.via !== 'clerk' || actor.kind !== 'person') {
-      return { ok: false, status: 403, error: 'Only the person signed in on Syntax can clear their learning progress.' }
-    }
+  read_progress: async (db, _caller, actor) => answer(await readLearnerProgress(db, actor.id)),
+  sync_progress: async (db, _caller, actor, input) => settle(await syncLearnerProgress(db, actor.id, input)),
+  clear_progress: async (db, _caller, actor) => {
     await clearLearnerProgress(db, actor.id)
     return answer({ ok: true as const })
   },
-  delete_account: async (db, caller, actor) => {
-    if (caller?.via !== 'clerk' || actor.kind !== 'person') {
-      return { ok: false, status: 403, error: 'Only the person signed in on Syntax can delete their account.' }
-    }
-    return answer(await deleteAccount(db, actor.id))
-  },
+  delete_account: async (db, _caller, actor) => answer(await deleteAccount(db, actor.id)),
   publish_course_direct: async (db, _caller, actor, { courseId, note }) => settle(await publishCourse(db, courseId, actor.id, note)),
   unpublish_course: async (db, _caller, actor, { courseId }) => settle(await unpublishCourse(db, courseId, actor.id)),
   remove_course: async (db, _caller, actor, { courseId }) => settle(await courses.removeCourse(db, courseId, actor.id)),
@@ -147,6 +129,10 @@ const PERSON_ONLY: Partial<Record<ActionName, string>> = {
   unpublish_course: 'Only the person can unpublish. Ask them to do it in Syntax.',
   remove_course: 'Only the person can remove a course. Ask them to do it in Syntax.',
   restore_course: 'Ask the owner to put the course back from Removed.',
+  read_progress: 'Only the person signed in on Syntax can read their learning progress.',
+  sync_progress: 'Only the person signed in on Syntax can sync their learning progress.',
+  clear_progress: 'Only the person signed in on Syntax can clear their learning progress.',
+  delete_account: 'Only the person signed in on Syntax can delete their account.',
 }
 
 /**

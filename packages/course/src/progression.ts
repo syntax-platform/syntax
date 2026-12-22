@@ -79,17 +79,6 @@ export function lessonPrerequisite(
   return { id: prev.id, name: prev.name, number: before + 1 }
 }
 
-/** True when `lessonId` exists in `course` and its prerequisites are satisfied. */
-export function isLessonUnlocked(
-  course: ProgressionCourse,
-  lessonId: string,
-  completedLessonIds: Iterable<string>,
-  options: LessonUnlockOptions = {},
-): boolean {
-  if (!course.lessons.some(item => item.id === lessonId)) return false
-  return lessonPrerequisite(course, lessonId, completedLessonIds, options) === null
-}
-
 /** Full per-lesson lock status for a course, in lesson order. */
 export function getCourseLessonLocks(
   course: ProgressionCourse,

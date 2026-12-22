@@ -638,6 +638,3 @@ export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
     return out
   },
 }
-
-/** The inputs as JSON Schema, for a catalogue, a prompt or a tool definition. */
-export const keypadJsonSchema = () => z.toJSONSchema(KeypadInput, { io: 'input' })

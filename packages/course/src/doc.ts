@@ -97,18 +97,6 @@ export type PageDoc = z.infer<typeof Page>
 export type LessonDoc = z.infer<typeof Lesson>
 export type CourseDoc = z.infer<typeof Course>
 
-/** The levels of a course, worked out from its lessons. */
-export function levelsOf(course: Pick<CourseDoc, 'lessons' | 'levelSize'>): { number: number; lessons: LessonDoc[] }[] {
-  const size = course.levelSize || 4
-  const levels: { number: number; lessons: LessonDoc[] }[] = []
-  course.lessons.forEach((lesson, index) => {
-    const number = Math.floor(index / size) + 1
-    if (!levels[number - 1]) levels[number - 1] = { number, lessons: [] }
-    levels[number - 1]!.lessons.push(lesson)
-  })
-  return levels
-}
-
 /** A new, empty course. */
 export function newCourse(id: string, name: string): CourseDoc {
   return { schemaVersion: SCHEMA_VERSION, kind: 'course', id, name, levelSize: 4, lessons: [] }

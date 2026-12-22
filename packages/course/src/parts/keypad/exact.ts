@@ -186,19 +186,5 @@ export function decimalOfExact(a: Exact): number {
   return sum
 }
 
-/** The value written as LaTeX: "\frac{3}{2}", "-2\sqrt{2}", "1 + \sqrt{3}". */
-export function exactLatex(a: Exact): string {
-  if (isNought(a)) return '0'
-  const terms = [...a].sort(([m1], [m2]) => (m1 < m2 ? -1 : 1)).map(([m, r], i) => {
-    const sign = r.n < 0n ? '-' : i ? '+' : ''
-    const n = abs(r.n)
-    const root = m === 1n ? '' : `\\sqrt{${m}}`
-    if (!root) return `${sign}${r.d === 1n ? n : `\\frac{${n}}{${r.d}}`}`
-    if (r.d === 1n) return `${sign}${n === 1n ? '' : n}${root}`
-    return `${sign}\\frac{${n === 1n ? '' : n}${root}}{${r.d}}`
-  })
-  return terms.join(' ').replace(/ ([+-])/g, ' $1 ')
-}
-
 /** A fraction written as LaTeX, as a whole number where it is one. */
 export const ratioLatex = (r: Ratio): string => (r.d === 1n ? String(r.n) : `${r.n < 0n ? '-' : ''}\\frac{${abs(r.n)}}{${r.d}}`)

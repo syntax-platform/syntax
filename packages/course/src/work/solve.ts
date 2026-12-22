@@ -178,13 +178,3 @@ export function solve(line: string, equalTo: string | null, tiles: readonly stri
 
 /** The solver the declaration is handed where questions are checked. */
 export const solver: Solver = { trouble: troubleWith, solve }
-
-/** For the test that checks the quick look against the library: every placing, and what each says. */
-export function* quickLookAgainstLibrary(line: string, equalTo: string | null, tiles: readonly string[], anyCopies: boolean): Generator<{ fill: string[]; quick: boolean; reads: boolean }> {
-  const shape = shapeOf(line, equalTo)
-  const beside = around(shape)
-  const apart = cannotTouch(tiles)
-  for (const fill of placings(tiles, shape.spaces, anyCopies)) {
-    yield { fill: [...fill], quick: couldRead(shape, beside, fill, apart), reads: sidesOf(shape, fill, false).left !== null }
-  }
-}
