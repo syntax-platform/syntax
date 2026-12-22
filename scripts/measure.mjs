@@ -32,6 +32,7 @@ const { values: options } = parseArgs({
     at: { type: 'string' },
     dark: { type: 'boolean', default: false },
     json: { type: 'boolean', default: false },
+    'with-create': { type: 'boolean', default: false },
   },
 })
 const parts = options.only.split(',')
@@ -92,6 +93,27 @@ const POP_UPS = [
   ['lesson closes', 'Back'],
   ['Library to closed Home', shown('shell-mark')],
 ]
+const CREATE_DESK = [
+  ['closed Home to open Home', shown('home-mark')],
+  ['Home to Create', shown('place-create')],
+  ['Create Next', shown('create-next')],
+  ['Create Claude', shown('create-ai-claude')],
+  ['Create All AIs', shown('create-back')],
+  ['Create Back', shown('create-back')],
+  ['Create to Library', shown('place-library')],
+  ['Library to Create', shown('place-create')],
+  ['Create to Home', shown('place-home')],
+  ['Home to closed Home', shown('shell-word')],
+]
+const CREATE_PHONE = [
+  ['closed Home to open Home', shown('home-mark')],
+  ['Home to Create', shown('place-create')],
+  ['Create Next', shown('create-next')],
+  ['Create Claude', shown('create-ai-claude')],
+  ['Create All AIs', shown('create-back')],
+  ['Create Back', shown('create-back')],
+  ['Create to Home', shown('shell-mark')],
+]
 const ON_A_DESK = [
   ['S opens', shown('home-mark')],
   ['Home to Library', shown('place-library')],
@@ -113,7 +135,10 @@ const IN_A_HAND = [
   ['back to Home', 'Back'],
   ...POP_UPS,
 ]
-const MOVEMENTS = options.phone ? IN_A_HAND : ON_A_DESK
+const MOVEMENTS = [
+  ...(options.phone ? IN_A_HAND : ON_A_DESK),
+  ...(options['with-create'] ? (options.phone ? CREATE_PHONE : CREATE_DESK) : []),
+]
 /** Each on a page of its own that was loaded there: the first press a person makes. */
 const FIRST = [
   ['Home opens', '/', 'home-mark'],
@@ -221,6 +246,13 @@ async function run(browser, origin, trace) {
   if (parts.includes('movements') || parts.includes('rest')) {
     if (parts.includes('rest')) await rest('Home')
     for (const [name, what] of MOVEMENTS) {
+      if (what.includes(':nth(')) {
+        const [sel, idx] = what.split(':nth(')
+        if ((await page.locator(sel).count()) <= parseInt(idx)) {
+          console.error(`skip "${name}" (only ${await page.locator(sel).count()} match ${sel})`)
+          continue
+        }
+      }
       const traced = trace && name.includes(options.trace)
       if (traced) await browser.startTracing(page, TRACED(name))
       await page.evaluate(() => { Object.assign(window.measured, { commits: 0, frames: [], late: 0 }) })

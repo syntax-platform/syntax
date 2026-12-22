@@ -8,17 +8,27 @@ type TickListener = (phaseSec: number, dtSec: number) => void
 
 const activeListeners = new Set<TickListener>()
 let rafId: number | null = null
+let holdTimerId: number | null = null
 let elapsedSec = 0
 let lastNowMs: number | null = null
 let visibilityWired = false
+
+const HOLD_POLL_MS = 50
 
 function isDocumentHidden(): boolean {
   return typeof document !== 'undefined' && document.visibilityState === 'hidden'
 }
 
+function isHeld(): boolean {
+  if (typeof document === 'undefined') return false
+  const { travel, covered } = document.documentElement.dataset
+  return travel !== undefined || covered !== undefined
+}
+
 function scheduleNext(): void {
   if (
     rafId === null &&
+    holdTimerId === null &&
     activeListeners.size > 0 &&
     !isDocumentHidden() &&
     typeof window !== 'undefined' &&
@@ -32,6 +42,10 @@ function cancelLoop(): void {
   if (rafId !== null && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
     window.cancelAnimationFrame(rafId)
     rafId = null
+  }
+  if (holdTimerId !== null && typeof window !== 'undefined') {
+    window.clearTimeout(holdTimerId)
+    holdTimerId = null
   }
   lastNowMs = null
 }
@@ -55,10 +69,14 @@ function loop(nowMs: number): void {
     return
   }
 
-  // Every frame belongs to the movement while one page goes to another (shell/travel.ts). Then the planets go on from here.
-  if (document.documentElement.dataset.travel !== undefined) {
+  // Every frame belongs to the movement while one page goes to another (shell/travel.ts), and nothing animates
+  // behind an open pop-up (html[data-covered]). Sleep briefly instead of polling rAF every frame.
+  if (isHeld()) {
     lastNowMs = null
-    scheduleNext()
+    holdTimerId = window.setTimeout(() => {
+      holdTimerId = null
+      scheduleNext()
+    }, HOLD_POLL_MS)
     return
   }
 

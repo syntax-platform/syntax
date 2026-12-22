@@ -64,14 +64,15 @@ export function World({ live }: { live: boolean }) {
   )
 }
 
-let stage: PixelStage | null = null
-let image: ImageData | null = null
+// Keep one stage per theme so toggling light/dark reuses the cached still landscape instead of redrawing it.
+const worlds = new Map<boolean, { stage: PixelStage; image: ImageData }>()
 
 function renderInto(ctx: CanvasRenderingContext2D, cols: number, rows: number, dark: boolean, sec: number) {
-  if (!stage || !image || stage.w !== cols || stage.h !== rows) {
-    stage = new PixelStage(cols, rows)
-    image = ctx.createImageData(cols, rows)
+  let entry = worlds.get(dark)
+  if (!entry || entry.stage.w !== cols || entry.stage.h !== rows) {
+    entry = { stage: new PixelStage(cols, rows), image: ctx.createImageData(cols, rows) }
+    worlds.set(dark, entry)
   }
-  renderSignInScene(stage, 'throw', sec, dark)
-  stage.blit(ctx, image)
+  renderSignInScene(entry.stage, 'throw', sec, dark)
+  entry.stage.blit(ctx, entry.image)
 }

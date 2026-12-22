@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import { usePageVisible } from '../frame/pageVisibility'
 import { usePrefersReducedMotion } from '../ui/useMedia'
 import { buildPixelPalette, type SyntaxHue } from './palette'
 import { animatePixels, setLooked } from './pixelClock'
@@ -39,16 +40,20 @@ export function PixelSceneCanvas({ scene, hue, dark, portrait = false, foil = fa
   // Being looked at changes only how often it is drawn. Kept out of the drawing's setup, so pointing at a card never
   // sets its picture up again or shows its first frame for a moment.
   const paintRef = useRef<((sec: number) => void) | null>(null)
+  const paintedOnce = useRef(false)
   const priorityRef = useRef(priority)
+  const pageVisible = usePageVisible()
   const stillNow = usePrefersReducedMotion() || still
   const w = portrait ? PORTRAIT_W : STAGE_W
   const h = portrait ? PORTRAIT_H : STAGE_H
 
-  // Before the browser paints, so a card never shows an empty window first.
+  // Before the browser paints, so a card never shows an empty window first. Hidden kept pages paint once at mount
+  // (during a quiet moment) and defer theme repaints until shown again.
   useLayoutEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
+    if (paintedOnce.current && !pageVisible) return
     let made: { stage: PixelStage; image: ImageData } | null = null
     const paint = (sec: number) => {
       made ??= { stage: new PixelStage(w, h), image: ctx.createImageData(w, h) }
@@ -68,9 +73,10 @@ export function PixelSceneCanvas({ scene, hue, dark, portrait = false, foil = fa
       first.data.set(paint(STILL_AT).data)
       firstMoments.set(key, first)
     }
+    paintedOnce.current = true
     paintRef.current = paint
     return stillNow ? undefined : animatePixels(canvas, paint, priorityRef.current, STILL_AT)
-  }, [scene, hue, dark, foil, stillNow, bare, light, w, h])
+  }, [scene, hue, dark, foil, stillNow, bare, light, w, h, pageVisible])
 
   useEffect(() => {
     priorityRef.current = priority
