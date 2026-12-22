@@ -142,6 +142,7 @@ function DeskMenu({
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
+        event.stopPropagation()
         onCloseRef.current(true)
         anchorRef?.current?.focus()
       } else if (event.key === 'Tab') {
