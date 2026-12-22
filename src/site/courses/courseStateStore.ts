@@ -1,6 +1,7 @@
 // The one saved record of what a learner did: progress, when each course was last played, the diary of finishes, and
 // the place inside each lesson. It lives in `syntax.course.state.v1` and nowhere else.
 import { logWarn } from '../core/log'
+import { writeText } from '../core/storage/device'
 import { setAside } from '../core/storage/setAside'
 import { DAY_KEY_RE, toLocalDayKey } from './days'
 import { syntaxCourse } from './realCourses'
@@ -551,11 +552,7 @@ export function consumeRecentFinishTransition(courseId: string): RecentFinishTra
 
 /** Removes everything a learner did from this device. */
 export function clearUnifiedCourseState(): void {
-  try {
-    localStorage.removeItem(COURSE_STATE_STORAGE_KEY)
-  } catch {
-    // Site data is blocked: there is nothing saved to remove.
-  }
+  writeText(COURSE_STATE_STORAGE_KEY, null)
   lastRead = null
   saidUnreadable = false
   emitEvents({ courses: true, activity: true, recency: true })

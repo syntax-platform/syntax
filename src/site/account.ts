@@ -1,3 +1,4 @@
+import { readJson, writeText } from './core/storage/device'
 import { useSyncExternalStore } from 'react'
 
 export interface SiteAccount {
@@ -58,39 +59,23 @@ export function sanitizeHandle(raw: string): string {
 
 function readCachedAccount(): SiteAccount | null {
   if (!isClerkConfigured()) return null
-  try {
-    const raw = localStorage.getItem(ACCOUNT_STORAGE_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as unknown
-    if (!parsed || typeof parsed !== 'object') return null
-    const candidate = parsed as Record<string, unknown>
-    if (typeof candidate.displayName !== 'string' || !candidate.displayName.trim()) return null
-    if (candidate.provider !== 'clerk') return null
-    return {
-      uid: typeof candidate.uid === 'string' ? candidate.uid : undefined,
-      handle: typeof candidate.handle === 'string' ? candidate.handle : undefined,
-      displayName: candidate.displayName.trim(),
-      firstName: typeof candidate.firstName === 'string' ? candidate.firstName : undefined,
-      email: typeof candidate.email === 'string' ? candidate.email : undefined,
-      avatarUrl: typeof candidate.avatarUrl === 'string' ? candidate.avatarUrl : undefined,
-      provider: 'clerk',
-      createdAt: typeof candidate.createdAt === 'string' ? candidate.createdAt : undefined,
-    }
-  } catch {
-    return null
+  const saved = readJson(ACCOUNT_STORAGE_KEY) as Record<string, unknown> | null
+  if (typeof saved?.displayName !== 'string' || !saved.displayName.trim() || saved.provider !== 'clerk') return null
+  const text = (value: unknown) => (typeof value === 'string' ? value : undefined)
+  return {
+    uid: text(saved.uid),
+    handle: text(saved.handle),
+    displayName: saved.displayName.trim(),
+    firstName: text(saved.firstName),
+    email: text(saved.email),
+    avatarUrl: text(saved.avatarUrl),
+    provider: 'clerk',
+    createdAt: text(saved.createdAt),
   }
 }
 
 function writeCachedAccount(account: SiteAccount | null): void {
-  try {
-    if (!account) {
-      localStorage.removeItem(ACCOUNT_STORAGE_KEY)
-    } else {
-      localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(account))
-    }
-  } catch {
-    // Ignore storage errors.
-  }
+  writeText(ACCOUNT_STORAGE_KEY, account && JSON.stringify(account))
 }
 
 let state: AccountSnapshot = {

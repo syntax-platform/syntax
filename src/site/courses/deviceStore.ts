@@ -1,4 +1,5 @@
 import { logWarn } from '../core/log'
+import { readJson, writeText } from '../core/storage/device'
 import { setAside } from '../core/storage/setAside'
 import type { CourseDoc } from '@syntax-platform/course'
 import { docFromLegacy } from './fromDoc'
@@ -292,21 +293,12 @@ export function forgetCourseCopy(id: string): boolean {
 }
 
 function readIds(key: string): string[] {
-  try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
-    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string' && id.length > 0) : []
-  } catch {
-    return []
-  }
+  const saved = readJson(key)
+  return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string' && id.length > 0) : []
 }
 
 function writeIds(key: string, ids: Iterable<string>): void {
-  try {
-    localStorage.setItem(key, JSON.stringify([...new Set(ids)]))
-    emitSiteCoursesChanged()
-  } catch {
-    // Site data is blocked or full: the list stays as it was.
-  }
+  if (writeText(key, JSON.stringify([...new Set(ids)]))) emitSiteCoursesChanged()
 }
 
 /** Course ids the person took out of the Library. Progress stays. A sample can be added again. */
@@ -350,22 +342,13 @@ export function reorderInstalledCourseTo(currentIds: readonly string[], fromId: 
 }
 
 export function resetSiteExtensionsForTest(): void {
-  try {
-    localStorage.removeItem(SITE_EXTENSIONS_STORAGE_KEY)
-    localStorage.removeItem(SITE_LIBRARY_LEFT_KEY)
-    localStorage.removeItem(SITE_INSTALLED_ORDER_KEY)
-    clearUnifiedCourseState()
-  } catch {
-    // Ignore storage errors.
-  }
+  writeText(SITE_LIBRARY_LEFT_KEY, null)
+  writeText(SITE_INSTALLED_ORDER_KEY, null)
+  clearAllDeviceCoursesAndProgress()
 }
 
 /** Takes every course and all progress off this device. */
 export function clearAllDeviceCoursesAndProgress(): void {
-  try {
-    localStorage.removeItem(SITE_EXTENSIONS_STORAGE_KEY)
-  } catch {
-    // Site data is blocked: there is nothing saved to remove.
-  }
+  writeText(SITE_EXTENSIONS_STORAGE_KEY, null)
   clearUnifiedCourseState()
 }

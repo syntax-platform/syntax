@@ -1,3 +1,4 @@
+import { readText, writeText } from './storage/device'
 import { useSyncExternalStore } from 'react'
 import { getChannel, type SyntaxChannel } from './channel'
 import { logInfo } from './log'
@@ -124,12 +125,7 @@ function resolveState(overrides: LabOverrides, channel: SyntaxChannel): LabState
 
 function readSnapshot(): LabState {
   const channel = getChannel()
-  let raw: string | null = null
-  try {
-    raw = typeof localStorage !== 'undefined' ? localStorage.getItem(LABS_STORAGE_KEY) : null
-  } catch {
-    raw = null
-  }
+  const raw = readText(LABS_STORAGE_KEY)
   if (raw === cachedRaw && channel === cachedChannel) return cachedState
   cachedRaw = raw
   cachedChannel = channel
@@ -183,18 +179,9 @@ export function setLabEnabled(id: LabId, enabled: boolean): boolean {
   } else {
     nextOverrides[id] = enabled
   }
-  try {
-    if (typeof localStorage !== 'undefined') {
-      if (Object.keys(nextOverrides).length === 0) {
-        localStorage.removeItem(LABS_STORAGE_KEY)
-      } else {
-        const payload: StoredLabsV2 = { _v: 2, overrides: nextOverrides }
-        localStorage.setItem(LABS_STORAGE_KEY, JSON.stringify(payload))
-      }
-    }
-  } catch {
-    return false
-  }
+  const payload: StoredLabsV2 = { _v: 2, overrides: nextOverrides }
+  const saved = Object.keys(nextOverrides).length === 0 ? null : JSON.stringify(payload)
+  if (!writeText(LABS_STORAGE_KEY, saved)) return false
   notify()
   logInfo('settings', 'labs.toggled', `${enabled ? 'Enabled' : 'Disabled'} lab "${id}".`, {
     lab: id,
@@ -211,13 +198,7 @@ export function hasCustomLabs(state: LabState = readSnapshot()): boolean {
 
 /** Resets every Labs flag back to this channel's defaults. */
 export function resetAllLabs(): boolean {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.removeItem(LABS_STORAGE_KEY)
-    }
-  } catch {
-    return false
-  }
+  if (!writeText(LABS_STORAGE_KEY, null)) return false
   notify()
   logInfo('settings', 'labs.reset', 'Reset all Labs features back to defaults.')
   return true
@@ -225,22 +206,12 @@ export function resetAllLabs(): boolean {
 
 /** Whether the learner has acknowledged the one-time Labs warning on this device. */
 export function hasAcceptedLabsWarning(): boolean {
-  try {
-    return typeof localStorage !== 'undefined' && localStorage.getItem(LABS_WARNING_KEY) === '1'
-  } catch {
-    return false
-  }
+  return readText(LABS_WARNING_KEY) === '1'
 }
 
 /** Marks the one-time Labs warning as accepted on this device. */
 export function acceptLabsWarning(): boolean {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(LABS_WARNING_KEY, '1')
-    }
-  } catch {
-    return false
-  }
+  if (!writeText(LABS_WARNING_KEY, '1')) return false
   notify()
   logInfo('settings', 'labs.warning_accepted', 'Accepted the Labs warning on this device.')
   return true

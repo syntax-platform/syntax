@@ -1,4 +1,5 @@
 import { logInfo } from './log'
+import { readText, writeText } from './storage/device'
 import { CHANNEL_PREFERENCE_KEY } from './storage/saved'
 
 export type PreferredChannel = 'stable' | 'beta'
@@ -34,12 +35,8 @@ function readCookiePreference(): PreferredChannel | null {
 
 /** Reads the learner's saved release channel preference (`beta` or `stable`). */
 export function readChannelPreference(): PreferredChannel {
-  try {
-    const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(CHANNEL_PREFERENCE_KEY) : null
-    if (stored === 'beta' || stored === 'stable') return stored
-  } catch {
-    // Storage blocked: fall back to the shared subdomain cookie.
-  }
+  const stored = readText(CHANNEL_PREFERENCE_KEY)
+  if (stored === 'beta' || stored === 'stable') return stored
   return readCookiePreference() ?? 'stable'
 }
 
@@ -48,14 +45,8 @@ export function writeChannelPreference(
   next: PreferredChannel,
   locationLike?: { hostname: string; protocol: string },
 ): void {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(CHANNEL_PREFERENCE_KEY, next)
-    }
-  } catch {
-    // Storage blocked: cookie + query handoff still carry the switch.
-  }
-
+  // When storage is blocked the cookie and the address still carry the switch.
+  writeText(CHANNEL_PREFERENCE_KEY, next)
   if (typeof document === 'undefined') return
   try {
     const loc = locationLike ?? (typeof window !== 'undefined' ? window.location : null)
