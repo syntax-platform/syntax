@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { useShownTheme } from '../core/theme/colorMode'
 import { animatePixels } from '../pixelCards/pixelClock'
 import { PixelStage } from '../pixelCards/stage'
@@ -11,6 +11,9 @@ const STILL_AT = 1.4
 /** The land is drawn in steps of this many art pixels, so dragging the window's edge moves it and rarely draws it again. */
 const STEP = 32
 const upTo = (px: number) => Math.ceil(px / ART_PX / STEP) * STEP
+/** The strip behind the bar of a page: this many rows of the land above its ridge, and in all. */
+const ABOVE = 20
+const STRIP = 44
 
 function useArtSize() {
   const read = () => ({ cols: upTo(window.innerWidth), rows: upTo(window.innerHeight) })
@@ -27,40 +30,44 @@ function useArtSize() {
 }
 
 /**
- * The one landscape every page of Syntax stands in. Home looks out over it; every other page is the ground below it, so
- * the land moves up until only its ridge shows behind the bar (world.css). `live` plays the star over the hills.
+ * The one landscape every page of Syntax stands in. Home looks out over it; every other page has a strip of its hills
+ * behind the bar, which belongs to the page and comes and goes with it (sheet.css). `live` plays the star over the hills.
  */
 export function World({ live }: { live: boolean }) {
   const dark = useShownTheme() === 'dark'
   const still = usePrefersReducedMotion()
   const { cols, rows } = useArtSize()
-  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const land = useRef<HTMLCanvasElement>(null)
+  const strip = useRef<HTMLCanvasElement>(null)
+  const ridge = Math.round(rows * 0.6)
 
   const paint = useCallback(
     (sec: number) => {
-      const ctx = canvasRef.current?.getContext('2d')
+      const ctx = land.current?.getContext('2d')
       if (ctx) renderInto(ctx, cols, rows, dark, sec)
     },
     [cols, rows, dark],
   )
 
-  useLayoutEffect(() => paint(STILL_AT), [paint])
+  useLayoutEffect(() => {
+    paint(STILL_AT)
+    if (land.current) strip.current?.getContext('2d')?.drawImage(land.current, 0, ABOVE - ridge)
+  }, [paint, ridge])
 
   useEffect(() => {
-    if (canvasRef.current && live && !still) return animatePixels(canvasRef.current, paint, true, STILL_AT)
+    if (land.current && live && !still) return animatePixels(land.current, paint, true, STILL_AT)
   }, [paint, live, still])
 
-  const ridge = Math.round(rows * 0.6) * ART_PX
+  const size = (high: number) => ({ width: cols * ART_PX, height: high * ART_PX })
   return (
-    <div className="sx-world" aria-hidden="true">
-      <canvas
-        ref={canvasRef}
-        width={cols}
-        height={rows}
-        className="sx-pixels sx-world-land"
-        style={{ width: cols * ART_PX, height: rows * ART_PX, '--ridge-at': `${ridge}px` } as React.CSSProperties}
-      />
-    </div>
+    <>
+      <div className="sx-world" aria-hidden="true">
+        <canvas ref={land} width={cols} height={rows} className="sx-pixels sx-world-land" style={{ ...size(rows), '--ridge-at': `${ridge * ART_PX}px` } as CSSProperties} />
+      </div>
+      <div className="sx-world sx-world-strip" aria-hidden="true">
+        <canvas ref={strip} width={cols} height={STRIP} className="sx-pixels" style={{ ...size(STRIP), '--above': `${ABOVE * ART_PX}px` } as CSSProperties} />
+      </div>
+    </>
   )
 }
 

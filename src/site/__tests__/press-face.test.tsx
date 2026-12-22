@@ -32,10 +32,9 @@ describe('PressFace: a link that is a raised key', () => {
     expect(face().style.transform).toBe('none')
   })
 
-  it('says its name once: the copy that glints is only for the eye', () => {
+  it('says its name once', () => {
     show(<PressFace href="#/course/one"><PressName>Orbits</PressName></PressFace>)
     expect(screen.getByRole('link', { name: 'Orbits' }).textContent).toBe('Orbits')
-    expect(screen.getByRole('link').querySelector('.sx-press-name-copy')?.getAttribute('data-words')).toBe('Orbits')
   })
 
   it('does not move when it cannot be used, and still passes its events on', async () => {

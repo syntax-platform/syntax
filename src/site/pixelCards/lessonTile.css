@@ -9,8 +9,6 @@
   --press-face: var(--ground-floor);
   --press-side: color-mix(in oklab, var(--course-l) 46%, #000);
   --press-lit: 0.5;
-  --press-name-rest: rgb(255 255 255 / 0.96);
-  --press-text-left: 14px;
   --tile-ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* Every tile in a row is as tall as the tallest. The side is 6 pixels deep, drawn below the box. */
   height: calc(100% - 6px);
@@ -85,8 +83,8 @@
   letter-spacing: -0.01em;
 }
 
-/* A long name takes a second line, and so does its glinting copy. */
-.sx-lesson-tile-name :is(.sx-press-name-words, .sx-press-name-copy) {
+/* A long name takes a second line. */
+.sx-lesson-tile-name > .sx-press-name {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
@@ -134,7 +132,7 @@
 }
 
 /* Under the pointer, or reached with the keyboard: the picture comes forward and plays, and the floor's line rolls
-   over to what comes next. The key lifts and the name glints by themselves (PressFace). Held is the pointer on the
+   over to what comes next. The key lifts by itself (PressFace). Held is the pointer on the
    card, its menu button included, so moving onto that button changes nothing. */
 @media (hover: hover) {
   .sx-lesson-tile:not([data-muted]):is(:hover, [data-held]) .sx-lesson-tile-scene {
@@ -151,9 +149,8 @@
     transform: translateY(-110%);
   }
 
-  .sx-lesson-tile[data-held] .sx-press-name-words {
-    color: var(--press-name-rest);
-    text-decoration-color: currentColor;
+  .sx-lesson-tile[data-held] [data-line='words'] {
+    background-size: 100% 2px;
   }
 }
 

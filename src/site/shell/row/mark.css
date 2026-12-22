@@ -1,84 +1,66 @@
-/* The S of Home (Row.tsx). Every piece that moves here moves on one clock with the row that comes out of it. */
+/* The S of Home (Row.tsx): whole and large in the middle of a closed Home, on an open one its halves at either end of the
+   row. fold.ts says how far that is. */
 .sx-dock {
   --mark-size: clamp(200px, 32vmin, 380px);
+  --mark-at: 47dvh;
 }
 
 .sx-home-mark {
-  position: absolute;
-  z-index: 4;
-  top: calc(47dvh - var(--mark-size) / 2);
+  --out: 0%;
+  --part: 0%;
+  position: fixed;
+  /* On the land and under a page that comes over it; at the row over the row, until it has left it. */
+  z-index: 2;
+  top: calc(var(--mark-at) - var(--mark-size) / 2);
   left: calc(50% - var(--mark-size) / 2);
   padding: 0;
   border: 0;
-  outline: none;
   background: none;
   color: var(--sx-world-ink);
+  transition: z-index 0s var(--sx-travel);
   -webkit-tap-highlight-color: transparent;
-  pointer-events: auto;
 }
 
-/* Its ground is pressed as part of the S. */
-.sx-home-mark::before {
+.sx-dock[data-home='open'] .sx-home-mark {
+  z-index: calc(var(--sx-z-bar) - 1);
+  pointer-events: none;
+  transition: none;
+}
+
+/* The ground round it is pressed as part of it. */
+.sx-dock[data-at='closed'] .sx-home-mark::before {
   content: '';
   position: absolute;
   inset: -20px;
 }
 
-.sx-dock[data-at='open'] .sx-home-mark {
-  pointer-events: none;
-}
-
-.sx-dock[data-at='open'] .sx-home-mark::before {
-  display: none;
-}
-
 .sx-dock .sx-s-half {
-  transition: transform 320ms var(--sx-ease-travel);
+  --side: -1;
+  transition: transform var(--sx-travel) var(--sx-ease-place);
 }
 
-.sx-dock[data-at='open'] .sx-s-half {
-  transition: transform var(--sx-travel) var(--sx-ease-travel);
+.sx-dock .sx-s-half[data-half='right'] {
+  --side: 1;
 }
 
-.sx-dock:not([data-at='closed']) .sx-s-half {
+.sx-dock[data-home='open'] .sx-s-half {
   transform: var(--half-left);
 }
 
-.sx-dock:not([data-at='closed']) .sx-s-half[data-half='right'] {
+.sx-dock[data-home='open'] .sx-s-half[data-half='right'] {
   transform: var(--half-right);
 }
 
 .sx-dock[data-at='open'] .sx-s-half:not(.sx-s-edge) > svg > path {
-  pointer-events: all;
   cursor: pointer;
+  pointer-events: all;
 }
 
-/* ---- Pointed at, reached with the keyboard or held ----
-   It starts to come apart, and its ground comes out from under it, evenly, until the S stands on one whole shape. This is
-   inside the pieces that travel, so letting go on the way is one movement with the travelling. */
-.sx-home-mark {
-  --out: 0%;
-  --part: 0%;
-  transition:
-    opacity 180ms ease-out 100ms,
-    transform 300ms var(--sx-ease-travel);
-}
-
+/* Pointed at, reached with the keyboard or held, it starts to come apart: that is what pressing it does. Its ground comes
+   out from under it, evenly, until it stands on one whole shape. */
 .sx-home-mark .sx-s-half > svg {
   transform: translate(calc(var(--part) * var(--side) + var(--out) * var(--x, 0)), calc(var(--out) * var(--y, 0)));
-  transition: transform 200ms var(--sx-ease-travel) 100ms;
-}
-
-.sx-dock[data-at='closed'] .sx-home-mark .sx-s-half > svg {
-  transition: transform 240ms var(--sx-ease-travel);
-}
-
-.sx-home-mark .sx-s-half {
-  --side: -1;
-}
-
-.sx-home-mark .sx-s-half[data-half='right'] {
-  --side: 1;
+  transition: transform 200ms var(--sx-ease-travel);
 }
 
 .sx-dock[data-at='closed'] .sx-home-mark:focus-visible:not([data-quiet]) {
@@ -98,11 +80,6 @@
   --part: 4%;
 }
 
-.sx-home-mark:active .sx-s-half > svg {
-  transition-duration: 130ms;
-  transition-delay: 0s;
-}
-
 .sx-home-mark:focus-visible {
   outline: none;
 }
@@ -119,46 +96,20 @@
   color: var(--sx-accent);
 }
 
-/* Between open Home and a page, the row halves tuck gently away and emerge cleanly on return in sync with the sheet. */
-.sx-dock[data-at='page'] .sx-home-mark {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition:
-    opacity 130ms ease-out,
-    visibility 130ms,
-    transform 300ms var(--sx-ease-travel);
-}
-
-.sx-dock[data-at='page'] .sx-home-mark .sx-s-half > svg {
-  transform: translateX(calc(var(--side) * -20%)) scale(0.84);
-  transition: transform 150ms var(--sx-ease-travel);
-}
-
-/* Direct closed <-> page jumps hand the whole S to travel.ts immediately with no fade or tuck. */
-:is(.sx-dock[data-still], .sx-dock[data-direct], html[data-travel='home'] .sx-dock[data-at='closed']) .sx-home-mark,
-:is(.sx-dock[data-still], .sx-dock[data-direct], html[data-travel='home'] .sx-dock[data-at='closed']) .sx-s-half,
-:is(.sx-dock[data-still], .sx-dock[data-direct], html[data-travel='home'] .sx-dock[data-at='closed']) .sx-s-half > svg {
+/* The window has another size: everything is in its new place at once. */
+.sx-dock[data-still] * {
   transition: none;
 }
 
 @media (max-width: 899px) {
   .sx-dock {
     --mark-size: clamp(190px, 54vw, 300px);
-  }
-
-  .sx-home-mark {
-    top: calc(46dvh - var(--mark-size) / 2);
-  }
-
-  /* Keep the fading halves aligned with the bottom dock's centering glide. */
-  .sx-dock[data-at='page'] .sx-home-mark {
-    transform: translateX(calc(var(--slot, 0px) * 0.5));
+    --mark-at: 46dvh;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sx-dock :is(.sx-home-mark, .sx-s-half, .sx-s-half > svg) {
-    transition: none !important;
+    transition: none;
   }
 }

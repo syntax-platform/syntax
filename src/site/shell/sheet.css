@@ -1,0 +1,39 @@
+/* Between Home and a page (travel.ts). The page and its strip of hills are one sheet over Home: on a page it lies over all
+   of it, on Home it is below the window. It is the one thing that moves, and nothing else may move with it. */
+.sx-shell .sx-site-main {
+  z-index: 3;
+}
+
+.sx-world-strip {
+  z-index: 4;
+}
+
+.sx-shell[data-place='home'] :is(.sx-site-main, .sx-world-strip) {
+  visibility: hidden;
+  transform: translateY(100dvh);
+}
+
+/* What a page lies over is not drawn. */
+.sx-shell:not([data-place='home']) :is(.sx-home, .sx-world-land),
+.sx-dock[data-at='page'] .sx-home-mark {
+  visibility: hidden;
+}
+
+html[data-travel='sheet'] .sx-shell :is(.sx-site-main, .sx-world-strip) {
+  visibility: visible;
+  transition: transform var(--sx-travel) var(--sx-ease-place);
+}
+
+html[data-travel='sheet'] .sx-shell :is(.sx-home, .sx-world-land),
+html[data-travel='sheet'] .sx-dock[data-home='closed'] .sx-home-mark {
+  visibility: visible;
+}
+
+html[data-travel='sheet'] .sx-shell :is(.sx-shell-start, .sx-world-land, .sx-home *, .sx-dock *) {
+  transition: none;
+}
+
+/* A menu that was open goes at once when its page does. */
+html:is([data-travel='sheet'], [data-travel='across']) .sx-shell-bar .sx-menu-panel[data-state='closed'] {
+  display: none;
+}

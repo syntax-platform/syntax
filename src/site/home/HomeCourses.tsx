@@ -30,7 +30,7 @@ export function HomeCourses({ courses, mine, onOpen, onNavigate }: {
     <section className="sx-home-courses" aria-labelledby="home-courses-title" data-testid="home-courses">
       <header className="sx-home-head">
         <h2 id="home-courses-title">{mine ? 'Your Courses' : 'Courses to Try'}</h2>
-        <button type="button" data-testid="home-see-all" onClick={() => onNavigate(more)}>See All</button>
+        <button type="button" data-testid="home-see-all" onClick={() => onNavigate(more)}><span data-line="words">See All</span></button>
       </header>
       <ul ref={row} role="list" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
         {shown.map(course => (
@@ -53,7 +53,7 @@ export function HomeCourses({ courses, mine, onOpen, onNavigate }: {
         {browse && (
           <li>
             <button type="button" className="sx-home-browse" data-testid="home-add-course" onClick={() => onNavigate('/community')}>
-              Browse All
+              <span data-line="words">Browse All</span>
             </button>
           </li>
         )}

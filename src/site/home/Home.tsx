@@ -88,7 +88,7 @@ const HomeStage = memo(function HomeStage({ active, signedIn, firstName, onNavig
 
   const was = useRef(apart)
   useLayoutEffect(() => {
-    if (active && was.current !== apart && !prefersReducedMotion()) moving('turn', 380)
+    if (active && was.current !== apart && !prefersReducedMotion()) moving(380)
     was.current = apart
   }, [active, apart])
 
@@ -147,7 +147,7 @@ const HomeStage = memo(function HomeStage({ active, signedIn, firstName, onNavig
               <HomeLead lead={lead} eyebrow={first ? 'Start Here' : undefined} onOpen={() => openLesson(lead.course)} />
             ) : (
               <button type="button" className="sx-home-lead is-done" data-testid="home-all-finished" onClick={() => onNavigate('/community')}>
-                <strong>You Finished Everything</strong>
+                <strong><span data-line="words">You Finished Everything</span></strong>
                 <span>Find your next course</span>
               </button>
             )}</Arrive>

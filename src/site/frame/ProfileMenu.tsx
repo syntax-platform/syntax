@@ -110,7 +110,7 @@ export function ProfileMenu({
         ref={buttonRef}
         href="/profile"
         className="sx-profile-btn"
-        data-mark-item=""
+        data-line=""
         aria-label={ariaLabel}
         aria-haspopup="menu"
         aria-expanded={open}

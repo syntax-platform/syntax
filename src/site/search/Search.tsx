@@ -107,7 +107,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
   }
   const was = useRef(open)
   useLayoutEffect(() => {
-    if (was.current !== open) moving('turn', OPENS_MS)
+    if (was.current !== open) moving(OPENS_MS)
     was.current = open
   }, [open])
   useEscape(open, () => close())
@@ -235,7 +235,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
         ref={trigger}
         type="button"
         className="sx-icon-btn sx-find-open"
-        data-mark-item=""
+        data-line=""
         aria-label={open ? 'Close Search' : 'Search'}
         aria-expanded={open}
         title={open ? undefined : `Search (${/mac|iphone|ipad/i.test(navigator.userAgent) ? '⌘' : 'Ctrl'} K)`}
