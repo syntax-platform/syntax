@@ -4,6 +4,7 @@ import { readCommunityCourses } from '../community/community'
 import { OpenCourse } from '../course/OpenCourse'
 import { lessonToFinishFirst, readCourse } from '../course/courseReading'
 import { clearLeftLibrary, markLeftLibrary, setSiteExtensionEnabled, useSiteCourses, type SiteCourse } from '../courses'
+import { useKept } from '../core/kept'
 import { logInfo } from '../core/log'
 import { openCreate } from '../create/createSheetState'
 import { usePageVisible } from '../frame/pageVisibility'
@@ -52,7 +53,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
   const communityCourses = useMemo(readCommunityCourses, [])
 
   // The search in the bar of another page waits here, and is taken up as the Library shows.
-  const [query, setQuery] = useState(searchValue)
+  const [query, setQuery] = useKept('library.query', searchValue)
   const [taken, setTaken] = useState(searchValue)
   if (visible && taken !== searchValue) {
     setTaken(searchValue)
@@ -79,8 +80,8 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
   const listed = groups.flatMap(group => group.lessons)
 
   // Which course is open: the one last pressed, else the one last played. In a narrow window it can also be shut.
-  const [pressed, setPressed] = useState<string | null>(null)
-  const [shut, setShut] = useState(false)
+  const [pressed, setPressed] = useKept<string | null>('library.course', null)
+  const [shut, setShut] = useKept('library.shut', false)
   useAddressedCourse(id => {
     setPressed(id)
     setShut(false)

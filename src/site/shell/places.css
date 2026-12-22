@@ -72,8 +72,7 @@
   transform-origin: 100% 0;
 }
 
-.sx-notch-ground > [data-piece='right']::before,
-.sx-notch.is-start::before {
+.sx-notch-ground > [data-piece='right']::before {
   right: auto;
   left: 100%;
   background: radial-gradient(circle at 100% 100%, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
@@ -156,10 +155,6 @@
   border-radius: 0 0 0 var(--notch-round);
   background: var(--sx-notch);
   color: var(--sx-notch-ink);
-}
-
-.sx-notch.is-start {
-  border-radius: 0 0 var(--notch-round) 0;
 }
 
 /* ---- In a hand Home's places stand on the bottom edge, under the thumb ---- */

@@ -108,7 +108,7 @@
   --side: 1;
 }
 
-.sx-home-stage:not([data-apart]) .sx-home-mark:focus-visible {
+.sx-home-stage:not([data-apart]) .sx-home-mark:focus-visible:not([data-quiet]) {
   --out: 4.8%;
   --part: 1.6%;
 }
@@ -133,7 +133,7 @@
   outline: none;
 }
 
-.sx-home-stage:not([data-apart]) .sx-home-mark:focus-visible .sx-s-ring {
+.sx-home-stage:not([data-apart]) .sx-home-mark:focus-visible:not([data-quiet]) .sx-s-ring {
   opacity: 1;
 }
 
