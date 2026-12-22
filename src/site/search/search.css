@@ -271,24 +271,26 @@
 }
 
 /* ---- The glass ----
-   Its button stays where it is and becomes the way to close, which belongs to the field and so has no ground of its own;
-   the glass itself rides to the start of the field. */
-.sx-find-open {
-  position: relative;
+   Its button stays where it is and becomes the way to close; the glass itself rides to the start of the field. Both stand
+   in the very middle of it, and the circle under the pointer is only there round one that has arrived. */
+.sx-shell-tools .sx-find-open {
+  display: grid;
+  place-items: center;
 }
 
-.sx-shell-tools .sx-find[data-open] > .sx-find-open:not(:disabled) {
+.sx-shell-tools .sx-find[data-open] > .sx-find-open {
   background: none;
 }
 
-.sx-find-open > svg:last-child {
-  color: var(--sx-ink-muted);
+@media (hover: hover) {
+  .sx-shell-tools .sx-find[data-open] > .sx-find-open:hover {
+    background: color-mix(in srgb, var(--sx-notch-full) 9%, transparent);
+  }
 }
 
-@media (hover: hover) {
-  .sx-find[data-open] > .sx-find-open:hover > svg:last-child {
-    color: var(--sx-notch-ink);
-  }
+html[data-travel='turn'] .sx-shell-tools .sx-find > .sx-find-open:not(:disabled) {
+  background: none;
+  transition: none;
 }
 
 .sx-find-open > svg {
@@ -298,12 +300,12 @@
 
 .sx-find-open > svg:last-child {
   opacity: 0;
-  transform: translateX(-6px) scale(0.6);
+  transform: scale(0.6);
 }
 
 .sx-find[data-open] > .sx-find-open > svg:last-child {
   opacity: 1;
-  transform: translateX(-6px);
+  transform: none;
   transition: transform 220ms var(--sx-ease-travel) 90ms, opacity 140ms ease-out 90ms;
 }
 

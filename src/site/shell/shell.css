@@ -22,7 +22,8 @@
 
 /* ---- The start of the bar: the S and the arrow ----
    Everything keeps its place in the row, and what is not there leaves its room, so between Home and a page the arrow and
-   the ground only glide. The ground is wider than any window and its right edge is what is moved. */
+   the ground only glide. The ground is wider than any window and its right edge is what is moved. The name lies over the
+   row: its S begins where the drawn S does, and only one of the two is ever in sight. */
 .sx-shell-start {
   --room-of-s: 54px;
   --start-edge: var(--start-wide, 0px);
@@ -82,6 +83,102 @@
   transform: translateX(calc(-1 * var(--room-of-s) - var(--sx-shell-pad) - 64px));
 }
 
+.sx-shell-word {
+  --mark-size: 34px;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--sx-shell-pad) - 12px);
+  display: flex;
+  align-items: center;
+  padding: env(safe-area-inset-top, 0px) 12px 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--sx-world-ink);
+  outline: none;
+  visibility: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sx-shell-word > .sx-word {
+  margin-left: calc(-1 * var(--mark-size));
+}
+
+/* Pointed at, the halves of the S start to come apart, as they do everywhere, and the letters make room for them, one
+   after the other. */
+.sx-shell-word :is(.sx-s-half, [data-letter]) {
+  transition: transform 220ms var(--sx-ease-travel);
+}
+
+.sx-shell-word [data-letter] {
+  transition-delay: calc(var(--i) * 14ms);
+}
+
+@media (hover: hover) {
+  .sx-shell-word:hover .sx-s-half {
+    transform: translateX(-7%);
+  }
+
+  .sx-shell-word:hover .sx-s-half[data-half='right'] {
+    transform: translateX(7%);
+  }
+
+  .sx-shell-word:hover [data-letter] {
+    transform: translateX(2.7px);
+  }
+}
+
+.sx-shell-word:active .sx-s-half {
+  transform: translateX(-14%);
+  transition-duration: 80ms;
+}
+
+.sx-shell-word:active .sx-s-half[data-half='right'] {
+  transform: translateX(14%);
+}
+
+.sx-shell-word:active [data-letter] {
+  transform: translateX(5.4px);
+  transition-duration: 80ms;
+}
+
+.sx-shell-word:focus-visible::before {
+  content: '';
+  position: absolute;
+  inset: calc(env(safe-area-inset-top, 0px) + 6px) 2px 8px;
+  border: 3px solid var(--sx-accent);
+  border-radius: 12px;
+}
+
+/* From where the row of places is at the top (places.css). */
+@media (min-width: 900px) {
+  .sx-shell-start[data-at='open'] {
+    --start-edge: calc(var(--sx-shell-pad) + var(--word-wide, 192px) - 8px);
+  }
+
+  .sx-shell-start[data-at='open'] > .sx-shell-word {
+    visibility: visible;
+  }
+
+  .sx-shell-start[data-at='closed'] > .sx-shell-word {
+    transform: translateX(calc(-1 * var(--sx-shell-pad) - var(--word-wide, 192px) - 8px));
+  }
+
+  .sx-shell-start[data-at='open'] > .sx-back {
+    visibility: hidden;
+    transform: none;
+    transition: none;
+  }
+
+  /* On a page it is gone at once, and travel.ts is what lets it fade: there is an S in its place. */
+  .sx-shell-start:is([data-at='open'], [data-at='closed']) > .sx-shell-word {
+    transition:
+      transform var(--sx-travel) var(--sx-ease-travel),
+      visibility var(--sx-travel);
+  }
+}
+
 .sx-start-ground,
 .sx-shell-start > .sx-back {
   transition:
@@ -90,7 +187,7 @@
 }
 
 .sx-shell-start[data-still] > * {
-  transition: none;
+  transition: none !important;
 }
 
 /* A title and not the arrow's own words: it stands off it, behind a line cut like the S's stroke. */
@@ -135,7 +232,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sx-start-ground,
-  .sx-shell-start > .sx-back {
+  .sx-shell-start > .sx-back,
+  .sx-shell-start[data-at] > .sx-shell-word,
+  .sx-shell-word :is(.sx-s-half, [data-letter]) {
     transition: none;
   }
 
@@ -198,6 +297,11 @@
   padding-left: 14px;
 }
 
+/* Your picture fills its button and the two before it do not, so by eye the menu stands in the middle of them. */
+.sx-shell-tools > .sx-site-menu-trigger {
+  margin: 2px 8px 2px -4px;
+}
+
 /* The buttons stand on the notch itself, in its ink. */
 .sx-shell-tools .sx-icon-btn {
   background: none;
@@ -209,6 +313,10 @@
   .sx-shell-tools .sx-icon-btn:not(:disabled):hover {
     background-color: color-mix(in srgb, var(--sx-notch-full) 9%, transparent);
   }
+}
+
+.sx-shell-tools .sx-icon-btn:not(:disabled):active {
+  background-color: color-mix(in srgb, var(--sx-notch-full) 15%, transparent);
 }
 
 /* Nothing of an extension is on it. */
