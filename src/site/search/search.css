@@ -298,19 +298,37 @@ html[data-travel='turn'] .sx-shell-tools .sx-find > .sx-find-open:not(:disabled)
   transition: var(--move), opacity 140ms ease-out;
 }
 
+.sx-find-open > .sx-find-glass {
+  transition:
+    transform var(--sx-spring-light-dur) var(--sx-spring-light),
+    opacity 140ms ease-out;
+}
+
+@media (hover: hover) {
+  .sx-find:not([data-open]) > .sx-find-open:hover > .sx-find-glass {
+    transform: rotate(-12deg) scale(1.06);
+  }
+}
+
+.sx-find:not([data-open]) > .sx-find-open:active > .sx-find-glass {
+  transform: rotate(-6deg) scale(0.92);
+  transition-duration: 80ms;
+}
+
 .sx-find-open > svg:last-child {
   opacity: 0;
-  transform: scale(0.6);
+  transform: scale(0.6) rotate(-45deg);
 }
 
 .sx-find[data-open] > .sx-find-open > svg:last-child {
   opacity: 1;
   transform: none;
-  transition: transform 220ms var(--sx-ease-travel) 90ms, opacity 140ms ease-out 90ms;
+  transition: transform var(--sx-spring-light-dur) var(--sx-spring-light) 70ms, opacity 140ms ease-out 70ms;
 }
 
 .sx-find[data-open] > .sx-find-open > .sx-find-glass {
-  transform: translateX(calc(var(--from-wide) - var(--wide) - 4px));
+  transform: translateX(calc(var(--from-wide) - var(--wide) - 4px)) rotate(-8deg);
+  transition: var(--move), opacity 140ms ease-out;
 }
 
 @media (max-width: 639px) {

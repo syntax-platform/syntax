@@ -70,6 +70,13 @@
   --sx-ease-in: cubic-bezier(0.4, 0, 1, 1);
   --sx-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --sx-ease-spring: cubic-bezier(0.22, 1.18, 0.36, 1);
+  /* The three sampled springs matching src/site/ui/motion/springs.ts (light, solid, heavy). */
+  --sx-spring-light-dur: 360ms;
+  --sx-spring-light: linear(0.000, 0.141, 0.402, 0.662, 0.865, 0.993, 1.057, 1.075, 1.067, 1.048, 1.028, 1.012, 1.002, 0.996, 0.994, 0.995, 0.996, 0.998, 0.999, 1.000, 1.000, 1.000, 1.000, 1.000, 1);
+  --sx-spring-solid-dur: 440ms;
+  --sx-spring-solid: linear(0.000, 0.114, 0.332, 0.559, 0.749, 0.887, 0.973, 1.019, 1.038, 1.040, 1.033, 1.024, 1.015, 1.008, 1.003, 1.000, 0.999, 0.998, 0.998, 0.999, 0.999, 0.999, 1.000, 1.000, 1);
+  --sx-spring-heavy-dur: 560ms;
+  --sx-spring-heavy: linear(0.000, 0.090, 0.265, 0.452, 0.617, 0.747, 0.843, 0.910, 0.953, 0.979, 0.994, 1.002, 1.005, 1.006, 1.005, 1.004, 1.003, 1.002, 1.001, 1.001, 1.001, 1.000, 1.000, 1.000, 1);
   /* Going from one place to another: everything that moves for it moves on this one curve, for this long. */
   --sx-travel: 560ms;
   --sx-ease-travel: cubic-bezier(0.32, 0.72, 0, 1);

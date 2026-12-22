@@ -248,11 +248,15 @@
   text-decoration: none;
 }
 
-.sx-shell-mark .sx-s-half {
-  transition: transform 220ms var(--sx-ease-travel);
+.sx-shell-mark .sx-s {
+  transition: transform var(--sx-spring-solid-dur) var(--sx-spring-solid);
 }
 
-/* The same movement as on Home: the S starts to come apart under the pointer. */
+.sx-shell-mark .sx-s-half {
+  transition: transform var(--sx-spring-light-dur) var(--sx-spring-light);
+}
+
+/* Hover parts the halves slightly; pressing squeezes the S together and lets it spring back. */
 @media (hover: hover) {
   .sx-shell-mark:hover .sx-s-half {
     transform: translateX(-7%);
@@ -263,13 +267,39 @@
   }
 }
 
-.sx-shell-mark:active .sx-s-half {
-  transform: translateX(-14%);
+.sx-shell-mark:active .sx-s {
+  transform: scale(0.92);
+  transition-duration: 90ms;
+}
+
+.sx-shell-mark:active .sx-s-half,
+.sx-shell-mark:active .sx-s-half[data-half='right'] {
+  transform: translateX(0);
+  transition-duration: 90ms;
+}
+
+/* House roof lifts on hover and sits down on press (MOTION.md). */
+.sx-house-roof {
+  transition: transform var(--sx-spring-light-dur) var(--sx-spring-light);
+}
+
+@media (hover: hover) {
+  .sx-dock-house:hover .sx-house-roof {
+    transform: translateY(-1.2px);
+  }
+}
+
+.sx-dock-house:active .sx-house-roof {
+  transform: translateY(0.9px);
   transition-duration: 80ms;
 }
 
-.sx-shell-mark:active .sx-s-half[data-half='right'] {
-  transform: translateX(14%);
+@media (prefers-reduced-motion: reduce) {
+  .sx-shell-mark .sx-s,
+  .sx-shell-mark .sx-s-half,
+  .sx-house-roof {
+    transition: none;
+  }
 }
 
 .sx-shell-tools {
