@@ -3,7 +3,7 @@ import { SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
 import { setSessionTokenGetter } from '../core/auth/sessionToken'
 import { markCourseLessonFinished, readCourseProgress } from './courseStateStore'
 import { installSiteExtension, readInstalledExtensions, removeSiteExtension, resetSiteExtensionsForTest } from './deviceStore'
-import { saveCourseOnServer, syncCoursesWithServer } from './serverCourses'
+import { saveCourseOnServer, startCourseSync, syncCoursesWithServer } from './serverCourses'
 
 const doc = (id: string, name: string): CourseDoc => ({
   schemaVersion: SCHEMA_VERSION,
@@ -63,6 +63,35 @@ describe('made courses on the course server', () => {
     expect(server.calls).toEqual([])
   })
 
+  it('keeps a course saved while the account was being asked for its list', async () => {
+    const server = fakeServer()
+    let answerList: (() => void) | null = null
+    vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+      if (init.method !== 'GET' || !url.endsWith('/api/courses')) return server.fetcher(url, init)
+      const early = new Response('{"courses":[]}')
+      return new Promise<Response>(resolve => { answerList = () => resolve(early) })
+    })
+    setSessionTokenGetter(async () => 'token')
+    const syncing = syncCoursesWithServer()
+    await vi.waitFor(() => expect(answerList).not.toBeNull())
+    const made = installSiteExtension({ id: 'tides', kind: 'course', name: 'Tides', doc: doc('tides', 'Tides') })
+    expect(await saveCourseOnServer(made.ok ? made.record : (null as never))).toBe('srv-1')
+    answerList!()
+    await syncing
+    expect(readInstalledExtensions().map(record => record.id)).toEqual(['tides'])
+  })
+
+  it.each([401, 403, 429, 500, 503])('keeps every course when the list is refused with %i', async status => {
+    const server = fakeServer()
+    setSessionTokenGetter(async () => 'token')
+    vi.stubGlobal('fetch', server.fetcher)
+    const made = installSiteExtension({ id: 'tides', kind: 'course', name: 'Tides', doc: doc('tides', 'Tides') })
+    await saveCourseOnServer(made.ok ? made.record : (null as never))
+    vi.stubGlobal('fetch', async () => new Response('{"error":"no"}', { status }))
+    await syncCoursesWithServer()
+    expect(readInstalledExtensions().map(record => record.id)).toEqual(['tides'])
+  })
+
   it('saves a made course once, then replaces the server copy when it is made again', async () => {
     const server = fakeServer()
     vi.stubGlobal('fetch', server.fetcher)
@@ -112,6 +141,27 @@ describe('made courses on the course server', () => {
     if (!saved.ok) throw Error(saved.error)
     return saved.record
   }
+
+  it('saves a course added while signed in, and tries again when the server was away', async () => {
+    vi.useFakeTimers()
+    const server = fakeServer()
+    let down = false
+    vi.stubGlobal('fetch', vi.fn((url: string, init: RequestInit) => (down ? Promise.reject(new Error('down')) : server.fetcher(url, init))))
+    setSessionTokenGetter(async () => 'token')
+    const sync = startCourseSync()
+    await sync.first
+    installSiteExtension({ id: 'tides', kind: 'course', name: 'Tides', doc: doc('tides', 'Tides') })
+    await vi.advanceTimersByTimeAsync(1_100)
+    expect([...server.stored.values()].map(course => course.id)).toEqual(['tides'])
+    down = true
+    installSiteExtension({ id: 'winds', kind: 'course', name: 'Winds', doc: doc('winds', 'Winds') })
+    await vi.advanceTimersByTimeAsync(1_100)
+    down = false
+    await vi.advanceTimersByTimeAsync(10_100)
+    expect([...server.stored.values()].map(course => course.id)).toEqual(['tides', 'winds'])
+    sync.stop()
+    vi.useRealTimers()
+  })
 
   it('serialises two quick saves and keeps the newer document', async () => {
     const server = fakeServer()

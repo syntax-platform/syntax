@@ -107,10 +107,10 @@ function accountServer(library: string[] = []) {
     const path = new URL(url, 'https://courses.test').pathname
     calls.push(`${init?.method ?? 'GET'} ${path}`)
     if (path === '/api/courses') return new Response(JSON.stringify({ courses: [] }))
-    if (path !== '/api/progress') return new Response('{}', { status: 404 })
+    if (path !== '/api/progress' && path !== '/api/account') return new Response('{}', { status: 404 })
     if (init?.method === 'DELETE') Object.assign(account, { progress: {}, activity: [], library: [], updatedAt: null })
     else Object.assign(account, JSON.parse(String(init?.body ?? '{}')), { updatedAt: 2 })
-    return new Response(JSON.stringify(init?.method === 'DELETE' ? { ok: true } : account))
+    return new Response(JSON.stringify(init?.method === 'DELETE' ? { deleted: true } : account))
   }))
   return { account, calls }
 }
@@ -430,6 +430,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     fireEvent.click(screen.getByTestId('profile-delete-account-data'))
     const dialog = screen.getByTestId('delete-account-data-dialog')
     expect(dialog.textContent).toContain('Delete account data?')
+    for (const said of ['every course you made, published ones too', 'Your AI apps are disconnected', 'keep their copy', 'cannot be undone']) expect(dialog.textContent).toContain(said)
     expect(readCourseProgress('wipe-test-course').completedLessonIds).toEqual(['l-1'])
 
     // Cancel keeps data intact.
@@ -448,7 +449,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
         unsafeMetadata: expect.objectContaining({ syntaxCloudV1: null }),
       })
     })
-    expect(server.calls[0]).toBe('DELETE /api/progress')
+    expect(server.calls[0]).toBe('DELETE /api/account')
     await waitFor(() => expect(readInstalledExtensions()).toEqual([]))
     expect(readCourseProgress('wipe-test-course').completedLessonIds).toEqual([])
   })
