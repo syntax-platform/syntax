@@ -78,7 +78,7 @@
   --sx-spring-heavy-dur: 560ms;
   --sx-spring-heavy: linear(0.000, 0.090, 0.265, 0.452, 0.617, 0.747, 0.843, 0.910, 0.953, 0.979, 0.994, 1.002, 1.005, 1.006, 1.005, 1.004, 1.003, 1.002, 1.001, 1.001, 1.001, 1.000, 1.000, 1.000, 1);
   /* Going from one place to another: everything that moves for it moves on this one curve, for this long. */
-  --sx-travel: 560ms;
+  --sx-travel: 380ms;
   --sx-ease-travel: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* Z-index layers: the one scale, lowest first. Numbers inside a component (1 to 4) only order its own parts. */

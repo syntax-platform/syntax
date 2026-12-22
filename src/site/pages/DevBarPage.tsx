@@ -55,7 +55,7 @@ export function DevBarPage() {
           <div className="sx-shell-start" data-at={home ? 'open' : 'page'} data-place="">
             <i className="sx-start-ground" />
             <span className="sx-shell-word"><span className="sx-word-window"><SyntaxWord /></span></span>
-            <span className="sx-shell-mark">{!home && <TheS />}</span>
+            <span className="sx-shell-mark" data-active={!home || undefined}><TheS /></span>
           </div>
         </div>
         <Row path={path} open={open} held={held} onOpen={setOpen} onNavigate={go} />

@@ -82,30 +82,29 @@ function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onN
   const lines = useRef<HTMLSpanElement>(null)
   useMarks(start, lines, `${at} ${route.cleanPath}`)
   return (
-    <div ref={start} className="sx-shell-start" data-marks="" data-at={at} data-place={place || undefined} data-still="">
+    <div ref={start} className="sx-shell-start" data-marks="" data-at={at} data-from={was} data-place={place || undefined} data-still="">
       <i className="sx-start-ground" aria-hidden="true" />
       <button ref={word} type="button" className="sx-shell-word" data-mark-item="" aria-label="Syntax, Close Home" title="Close Home" data-testid="shell-word" inert={!named || undefined} onClick={close}>
         <span className="sx-word-window"><SyntaxWord glint={opened} /></span>
       </button>
-      {home ? (
-        <span className="sx-shell-mark" />
-      ) : (
-        <a
-          href="/"
-          className="sx-shell-mark"
-          data-mark-item=""
-          aria-label="Syntax"
-          title="Start"
-          data-testid="shell-mark"
-          onClick={event => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-            event.preventDefault()
-            onNavigate('/', { open: false })
-          }}
-        >
-          <TheS />
-        </a>
-      )}
+      <a
+        href="/"
+        className="sx-shell-mark"
+        data-active={!home || undefined}
+        data-mark-item={!home ? '' : undefined}
+        aria-label="Syntax"
+        title="Start"
+        data-testid={home ? undefined : 'shell-mark'}
+        aria-hidden={home || undefined}
+        inert={home || undefined}
+        onClick={event => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          event.preventDefault()
+          onNavigate('/', { open: false })
+        }}
+      >
+        <TheS />
+      </a>
       <BackArrow away={place || (home && !open)} name={home || place ? undefined : placeName(route)} onBack={home ? close : onBack} />
       <Marks ref={lines} />
     </div>

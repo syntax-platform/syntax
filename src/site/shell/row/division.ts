@@ -1,13 +1,10 @@
 import { groundPath, leftEdge, type CellSize } from './cell'
 import { makeClock } from './clock'
 
-const DIVIDES_MS = 340
+const DIVIDES_MS = 300
 const FUSES_MS = 280
 const LEANS_MS = 150
 
-/** Dividing it gathers, pulls, lets go a little too far and settles. */
-const divides = (t: number) => (t < 0.76 ? 1.06 * smooth(t / 0.76) : 1.06 - 0.06 * smooth((t - 0.76) / 0.24))
-const smooth = (t: number) => t * t * (3 - 2 * t)
 const eases = (t: number) => 1 - (1 - t) ** 3
 
 export type Lean = 'none' | 'over' | 'down'
@@ -17,8 +14,7 @@ const LEANS: Record<Lean, number> = { none: 1, over: 0.93, down: 0.785 }
 export interface Division {
   /** It was measured again: drawn as it is just now, for its new size. */
   size: (size: CellSize) => void
-  /** `after` this many milliseconds, when what stands there has gone. */
-  to: (p: 0 | 1, at: 'once' | { after: number }) => void
+  to: (p: 0 | 1, at?: 'once') => void
   lean: (lean: Lean) => void
   stop: () => void
   /** For the workshop page: stands it at any value. */
@@ -44,14 +40,14 @@ export function makeDivision(root: HTMLElement): Division {
     target = p = to
     draw()
   }
-  const run = (to: number, ms: number, ease: (t: number) => number, after = 0) => {
+  const run = (to: number, ms: number) => {
     target = to
     const from = p
     if (from === to) return clock.stop()
     // Part of the way takes part of the time, but never so little that it jumps.
-    const all = after + ms * Math.max(0.45, Math.min(1, Math.abs(to - from)))
+    const all = ms * Math.max(0.45, Math.min(1, Math.abs(to - from)))
     clock.run(all, t => {
-      p = t >= 1 ? to : from + (to - from) * ease(Math.max(0, (t * all - after) / (all - after)))
+      p = t >= 1 ? to : from + (to - from) * eases(t)
       draw()
     })
   }
@@ -63,12 +59,12 @@ export function makeDivision(root: HTMLElement): Division {
     },
     to: (to, at) => {
       if (at === 'once') hold(to)
-      else if (target !== to) run(to, to ? DIVIDES_MS : FUSES_MS, to ? divides : smooth, at.after)
+      else if (target !== to) run(to, to ? DIVIDES_MS : FUSES_MS)
     },
     lean: lean => {
       // Only what stands apart can lean; one that is still on its way goes on.
       if (Math.round(target) !== 1 || (target === 1 && p !== 1)) return
-      run(LEANS[lean], LEANS_MS, eases)
+      run(LEANS[lean], LEANS_MS)
     },
     stop: clock.stop,
     hold,

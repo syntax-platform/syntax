@@ -2,11 +2,10 @@ import { useLayoutEffect, useRef, type MouseEvent } from 'react'
 import { routePreloadProps } from '../../frame/routePreload'
 import type { NavigateOptions } from '../place'
 import { PLACES } from '../placeList'
-import { EDGE, Half, HALVES, Ink, LooseHalves, TheS } from '../TheS'
+import { TheS } from '../TheS'
 import { Marks, useMarks } from '../../ui/mark/Marks'
 import { makeDivision, type Division, type Lean } from './division'
 import { measure } from './fold'
-import { makeHalves, type Halves } from './halves'
 import { House } from './House'
 import './row.css'
 import './mark.css'
@@ -34,17 +33,14 @@ export interface RowProps {
 
 /**
  * The S and the row of places: one thing over every page, which is never replaced and only changes. Library, Community and
- * Create never move. Closed, the row is folded behind the S; opened, the S stands apart at either end of it; on a page its
- * halves have gone to the corner and are the S again (halves.ts), the row has drawn in, and a ground of its own has
- * divided from it for the house (cell.ts).
+ * Create never move. Closed, the row is tucked at the edge behind the giant S; opened, the S stands apart at either end of
+ * it; on a page its halves tuck calmly away, the row trims in, and a ground of its own divides from it for the house (cell.ts).
  */
 export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
   const at: RowState = path !== '/' ? 'page' : open ? 'open' : 'closed'
   const root = useRef<HTMLDivElement>(null)
   const nav = useRef<HTMLElement>(null)
-  const layer = useRef<HTMLDivElement>(null)
   const division = useRef<Division | null>(null)
-  const halves = useRef<Halves | null>(null)
   const was = useRef<RowState | null>(null)
   const lines = useRef<HTMLSpanElement>(null)
   const house = useRef<HTMLAnchorElement>(null)
@@ -55,18 +51,15 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
   useLayoutEffect(() => {
     const el = root.current!
     const drawn = (division.current = makeDivision(el))
-    const flying = (halves.current = makeHalves(el, layer.current!))
     was.current = null
     const put = () => {
       const size = measure(el)
       if (size) drawn.size(size)
-      flying.measure()
       marks.current?.choose(true)
     }
     still(el, put)
     if (typeof ResizeObserver === 'undefined') return () => {
       drawn.stop()
-      flying.stop()
     }
     const navEl = nav.current!
     let size = `${el.offsetWidth} ${el.offsetHeight} ${navEl.offsetWidth}`
@@ -78,30 +71,23 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
     })
     watch.observe(el)
     watch.observe(navEl)
-    // Cache resting geometry once the dock settles after opening Home, so the next page press avoids forced layout.
-    const onSettled = (event: TransitionEvent) => {
-      if (event.target === navEl && event.propertyName === 'transform' && el.dataset.at === 'open') {
-        flying.measure()
-      }
-    }
-    navEl.addEventListener('transitionend', onSettled)
     return () => {
-      navEl.removeEventListener('transitionend', onSettled)
       watch.disconnect()
       drawn.stop()
-      flying.stop()
     }
   }, [marks])
 
   useLayoutEffect(() => {
     const from = was.current
     was.current = at
-    // Behind the S nobody sees it change.
     if (from !== at) {
-      // The S that is closed on Home and the one in the corner are one whole S, which travels as one (travel.ts).
-      const leaves = halves.current!.to(at === 'page' ? 1 : 0, from === null || from === 'closed' || at === 'closed' ? 'once' : undefined)
-      // Its place in the row divides into the house's, once it has left.
-      division.current!.to(at === 'page' ? 1 : 0, from === null || from === 'closed' ? 'once' : { after: at === 'page' ? leaves : 0 })
+      const el = root.current
+      if (el) {
+        // Direct closed <-> page jumps hand the whole S to travel.ts instead of fading the row halves.
+        if ((from === 'closed' && at === 'page') || (from === 'page' && at === 'closed')) el.dataset.direct = ''
+        else delete el.dataset.direct
+      }
+      division.current!.to(at === 'page' ? 1 : 0, from === null || from === 'closed' ? 'once' : undefined)
     }
   }, [at])
 
@@ -117,7 +103,6 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
   const lean = (lean: Lean) => () => division.current?.lean(lean)
 
   return (
-    <>
     <div ref={root} className="sx-dock" data-at={at} data-testid="row">
       <nav ref={nav} className="sx-places" aria-label="Places" inert={at === 'closed' || undefined} data-marks="">
         <span className="sx-dock-ground" aria-hidden="true">
@@ -176,14 +161,5 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
         <TheS grows />
       </button>
     </div>
-    <div ref={layer} className="sx-halves" aria-hidden="true">
-      {HALVES.map(side => (
-        <span key={side} className="sx-halves-end" data-end={side}>
-          <span className="sx-s"><span className="sx-s-edge"><Half side={side} reach={EDGE} /></span><Ink side={side} /></span>
-        </span>
-      ))}
-      <LooseHalves />
-    </div>
-    </>
   )
 }

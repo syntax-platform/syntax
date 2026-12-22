@@ -47,9 +47,11 @@ export function sideOf(from: string, to: string, back: boolean): 1 | -1 {
 }
 
 /** The land behind the sheet goes with it, on the same clock (world.css). */
-const TRAVEL_MS = 300
+const TRAVEL_MS = 320
 export const TRAVEL_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 const OWN = { duration: TRAVEL_MS, easing: TRAVEL_EASE, fill: 'both' } as const
+const TAIL_OUT = { duration: 90, easing: 'ease-out', fill: 'both' } as const
+const TAIL_IN = { duration: 190, delay: 90, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' } as const
 const ACROSS = { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' } as const
 const SIDE_DESK = 26
 const SIDE_PHONE = 18
@@ -57,10 +59,23 @@ const SIDE_PHONE = 18
 const at = (selector: string) => document.querySelector<HTMLElement>(selector)
 
 /** The halves of a closed S, or of the S in the bar: the same S at two sizes. */
-const halves = () => [...document.querySelectorAll<HTMLElement>('.sx-dock[data-at="closed"] .sx-home-mark [data-half], .sx-shell-mark [data-half]')]
+const halves = () => [...document.querySelectorAll<HTMLElement>('.sx-dock[data-at="closed"] .sx-home-mark [data-half], .sx-shell-mark[data-active] [data-half]')]
+
+const visibleRect = (el: Element | null | undefined): DOMRect | null => {
+  if (!el) return null
+  const rect = el.getBoundingClientRect()
+  return rect.width > 0 && rect.height > 0 ? rect : null
+}
+
+/** How much of a piece shows just now: a hidden one shows nothing, whatever its opacity. */
+const shownOf = (el: Element | null | undefined): number => {
+  if (!el) return 0
+  const style = getComputedStyle(el)
+  return style.visibility === 'hidden' ? 0 : Number(style.opacity)
+}
 
 /** The transform that stands a piece where another was, and its own. */
-function from(piece: HTMLElement, was: DOMRect): Keyframe[] {
+function from(piece: Element, was: DOMRect): Keyframe[] {
   const now = piece.getBoundingClientRect()
   if (!now.width || !now.height) return []
   return [
@@ -74,6 +89,14 @@ let activeKind: Way | null = null
 let running: Animation[] = []
 let cancelStart: (() => void) | null = null
 let activePage: HTMLElement | null = null
+let activeCorner: HTMLElement | null = null
+
+const clearCorner = () => {
+  if (!activeCorner) return
+  delete activeCorner.dataset.wordOut
+  delete activeCorner.dataset.sFlight
+  activeCorner = null
+}
 
 /** Stops any in-flight shell transition and clears clipPath; optionally preserves data-travel for seamless handoffs. */
 export function stopTravel(releaseUnder = true, clearAttr = true): void {
@@ -91,6 +114,7 @@ export function stopTravel(releaseUnder = true, clearAttr = true): void {
     activePage.style.clipPath = ''
     activePage = null
   }
+  clearCorner()
   if (releaseUnder) letGo()
   if (clearAttr && typeof document !== 'undefined') delete document.documentElement.dataset.travel
 }
@@ -164,7 +188,13 @@ export const travel = (path: string): Mover => (to, show, back) => {
   const under = at('.sx-shell-bar')?.offsetHeight ?? 0
   const low = window.innerHeight - under
   const depth = depthOf(page, into ? low : 0)
+  const corner = at('.sx-shell-start')
   const flown = halves().map(half => half.getBoundingClientRect())
+  const prevWordS = corner?.querySelector<Element>('.sx-shell-word .sx-word-s')
+  const prevWordTail = corner?.querySelector<Element>('.sx-shell-word .sx-word-tail')
+  const prevMarkS = corner?.querySelector<Element>('.sx-shell-mark[data-active] > .sx-s')
+  const cornerFrom = into ? visibleRect(prevWordS) : visibleRect(prevMarkS)
+  const tailOpacity = shownOf(prevWordTail)
 
   stopTravel(false, false)
   // Set before flushSync so layout effects triggered by show() (Search closing, Home folding) never clobber data-travel.
@@ -178,16 +208,70 @@ export const travel = (path: string): Mover => (to, show, back) => {
 
   // Old transforms were cancelled by stopTravel(false), so rect.top is the natural scrolled position.
   const hidden = Math.max(0, under - page.getBoundingClientRect().top)
-  // Only to or from a closed Home does the S itself fly.
-  const pieces = at('.sx-home-stage[data-apart]') ? [] : halves()
-  const flights = pieces.length === flown.length ? pieces.map((piece, i) => (flown[i]!.width ? from(piece, flown[i]!) : [])) : []
+  const apart = Boolean(at('.sx-home-stage[data-apart]'))
 
   activePage = page
   page.style.clipPath = hidden ? `inset(${hidden}px 0 -100vh)` : ''
-  const mine = [
+  const mine: Animation[] = [
     page.animate([{ transform: `translateY(${depth}px)` }, { transform: `translateY(${into ? 0 : low}px)` }], OWN),
-    ...flights.flatMap((frames, i) => (frames.length ? [pieces[i]!.animate(frames, OWN)] : [])),
   ]
+
+  if (!apart) {
+    // Between a closed Home and a page, the giant S itself glides cleanly to or from the corner S.
+    if (corner) {
+      corner.dataset.sFlight = ''
+      activeCorner = corner
+    }
+    const pieces = halves()
+    if (pieces.length === flown.length) {
+      pieces.forEach((piece, i) => {
+        const frames = flown[i]!.width ? from(piece, flown[i]!) : []
+        if (frames.length) mine.push(piece.animate(frames, OWN))
+      })
+    }
+  } else if (corner && cornerFrom) {
+    // Between an open Home and a page on desktop, Syntax's own S morphs smoothly into the corner S (and back) on the same clock.
+    const wordS = corner.querySelector<Element>('.sx-shell-word .sx-word-s')
+    const wordTail = corner.querySelector<Element>('.sx-shell-word .sx-word-tail')
+    const markS = corner.querySelector<Element>('.sx-shell-mark[data-active] > .sx-s')
+    if (into && markS) {
+      const sFrames = from(markS, cornerFrom)
+      if (sFrames.length) {
+        corner.dataset.wordOut = ''
+        activeCorner = corner
+        mine.push(markS.animate(sFrames, OWN))
+        if (wordTail && tailOpacity > 0.01) {
+          mine.push(
+            wordTail.animate(
+              [
+                { opacity: tailOpacity, transform: 'translateX(0px)' },
+                { opacity: 0, transform: 'translateX(8px)' },
+              ],
+              TAIL_OUT,
+            ),
+          )
+        }
+      }
+    } else if (!into && wordS) {
+      const sFrames = from(wordS, cornerFrom)
+      if (sFrames.length) {
+        corner.dataset.sFlight = ''
+        activeCorner = corner
+        mine.push(wordS.animate(sFrames, OWN))
+        if (wordTail) {
+          mine.push(
+            wordTail.animate(
+              [
+                { opacity: tailOpacity, transform: 'translateX(8px)' },
+                { opacity: 1, transform: 'translateX(0px)' },
+              ],
+              TAIL_IN,
+            ),
+          )
+        }
+      }
+    }
+  }
 
   const id = ++travels
   activeKind = way
@@ -200,6 +284,7 @@ export const travel = (path: string): Mover => (to, show, back) => {
     cancelStart = null
     page.style.clipPath = ''
     activePage = null
+    clearCorner()
     flushSync(letGo)
     if (id === travels) delete root.dataset.travel
     for (const animation of mine) animation.cancel()
