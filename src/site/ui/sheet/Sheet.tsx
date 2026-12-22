@@ -66,7 +66,7 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
   const pile = usePile()
   const behind = pile.some(card => card.id === id) && pile.at(-1)!.id !== id
   // On a phone, and under what does not stack, only the front one can be pressed.
-  const swaps = behind && stacks && !phone && pile.at(-1)!.stacks
+  const swaps = behind && !phone && pile.at(-1)!.stacks
   const el = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const [left, setLeft] = useState(false)
@@ -131,7 +131,7 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
             {footer && <div className="sx-sheet-foot">{footer}</div>}
           </Part>
         </div>
-        {open && (
+        {open && stacks && (
           <button
             type="button" className="sx-sheet-edge" disabled={!swaps} aria-hidden={!swaps || undefined}
             aria-label={`Bring ${title} to the Front`} onClick={() => bringToFront(id)}

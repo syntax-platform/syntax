@@ -94,19 +94,22 @@ let covered: HTMLElement[] = []
 function cover(on: boolean) {
   if (on === covered.length > 0) return
   if (on) {
-    covered = [...document.body.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el !== host && !el.inert && !el.matches(NOT_COVERED))
+    covered = [...document.body.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el !== host && !el.hasAttribute('inert') && !el.matches(NOT_COVERED))
   }
-  for (const el of covered) el.inert = on
+  for (const el of covered) el.toggleAttribute('inert', on)
   if (!on) covered = []
   holdPage(on)
 }
 
 /** Each open window is a step in the browser's history, so Back closes the front one. The entry keeps all it held before. */
 let going = false
+/** Open windows that have their step. A page that goes back by itself just as one opens must not close it. */
+let counted = 0
 function countSteps() {
   if (going) return
   const have = (window.history.state as { popups?: number } | null)?.popups ?? 0
   const want = readPile().length
+  counted = want
   if (have > want) {
     going = true
     window.history.go(want - have)
@@ -115,7 +118,7 @@ function countSteps() {
 function onBack() {
   const have = (window.history.state as { popups?: number } | null)?.popups ?? 0
   if (going) going = false
-  else if (have < readPile().length) readPile().at(-1)!.close()
+  else if (have < counted) readPile().at(-1)?.close()
   window.setTimeout(countSteps)
 }
 
