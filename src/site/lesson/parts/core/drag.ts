@@ -1,5 +1,6 @@
 // One way to drag, for every lesson part. A press becomes a drag once it has travelled; until then it is a press,
 // and the click does the work. The part moves its own pieces by transform; this only says where the finger is.
+import { onEscape } from '../../../core/escape'
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react'
 
 const TRAVEL = 5
@@ -36,6 +37,7 @@ function watch(event: ReactPointerEvent<HTMLElement | SVGElement>, on: DragHandl
   let y = startY
   let lifted = false
   let over = false
+  let letsGo: (() => void) | null = null
   let frame = 0
   let scroller: HTMLElement | null = null
   let box: DOMRect | null = null
@@ -61,6 +63,7 @@ function watch(event: ReactPointerEvent<HTMLElement | SVGElement>, on: DragHandl
     box = scroller?.getBoundingClientRect() ?? null
     scrollFrom = scroller?.scrollTop ?? 0
     try { held.setPointerCapture(pointerId) } catch { /* A pointer that is already gone cannot be held. */ }
+    letsGo = onEscape(() => finish(false))
     on.lift(startX, startY)
   }
   const timer = waits ? window.setTimeout(() => { if (!over) lift() }, REST) : 0
@@ -71,6 +74,7 @@ function watch(event: ReactPointerEvent<HTMLElement | SVGElement>, on: DragHandl
     over = true
     cancelAnimationFrame(frame)
     window.clearTimeout(timer)
+    letsGo?.()
     for (const [name, listener] of listeners) window.removeEventListener(name, listener as EventListener, true)
     done()
     if (!lifted) return
@@ -98,12 +102,6 @@ function watch(event: ReactPointerEvent<HTMLElement | SVGElement>, on: DragHandl
     // Once something is in the hand the page must not scroll with it, nor open the browser's own menu.
     ['touchmove', (touch: TouchEvent) => { if (lifted && touch.cancelable) touch.preventDefault() }],
     ['contextmenu', (menu: Event) => { if (finger) menu.preventDefault() }],
-    ['keydown', (key: KeyboardEvent) => {
-      if (key.key !== 'Escape' || !lifted) return
-      key.preventDefault()
-      key.stopPropagation()
-      finish(false)
-    }],
     ['blur', (blur: Event) => { if (blur.target === window) finish(false) }],
   ]
   for (const [name, listener] of listeners) window.addEventListener(name, listener as EventListener, { capture: true, passive: false })
