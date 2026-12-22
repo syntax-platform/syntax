@@ -54,8 +54,6 @@ describe('the start-up screen for someone signed out', () => {
     const account = { 'syntax.account.v3': '{"id":"a"}', 'syntax.site.had-course.v1': '1' }
     expect(boot({ local: account }).route).toBe('home')
     expect(boot({ local: account, hash: '#/library' }).route).toBe('library')
-    // The demo and the sample Home are gone (DECISIONS N143): neither keeps the sign-in screen away.
-    expect(boot({ local: { 'syntax.demo.active.v1': '1', 'syntax.site.had-course.v1': '1' } }).route).toBe('sign-in')
   })
 
   it('carries the form’s own words', () => {

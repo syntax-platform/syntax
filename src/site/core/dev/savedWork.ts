@@ -1,14 +1,14 @@
-// Saved work, for States, tests and checks: Syntax's own courses, at chosen places, written to this browser's storage
+// Saved work, for States and tests: Syntax's own courses, at chosen places, written to this browser's storage
 // exactly as using the app would write it. So what they show is what a person would see, and the app needs no pretend
-// mode. The checks in scripts/ load this file into the page from the dev server.
+// mode.
 import {
-  LESSON_ACTIVITY_STORAGE_KEY,
-  SITE_PROGRESS_STORAGE_KEY,
+  COURSE_STATE_STORAGE_KEY,
   SITE_EXTENSIONS_STORAGE_KEY,
   finishedLessonRecords,
   formatUtcDayKey,
   installSiteExtension,
   parseLocalDayKey,
+  readUnifiedCourseState,
   siteCourseFromDoc,
   toLocalDayKey,
   type LessonFinishRecord,
@@ -79,6 +79,12 @@ export function finishLog(courses: readonly SiteCourse[], todayKey = toLocalDayK
   }))
 }
 
+/** Puts places, and finishes when given, into the one saved record. */
+export function saveProgress(progress: Record<string, unknown>, activity?: LessonFinishRecord[]): void {
+  const state = readUnifiedCourseState()
+  localStorage.setItem(COURSE_STATE_STORAGE_KEY, JSON.stringify({ ...state, progress, activity: activity ?? state.activity }))
+}
+
 /** Adds each course and saves its place and its finishes. */
 export function saveCourses(places: Readonly<Record<string, Place>> = FULL_LIBRARY): SiteCourse[] {
   const courses = placedCourses(places)
@@ -86,8 +92,7 @@ export function saveCourses(places: Readonly<Record<string, Place>> = FULL_LIBRA
   const records = JSON.parse(localStorage.getItem(SITE_EXTENSIONS_STORAGE_KEY)!) as { id: string; installedAt: number }[]
   for (const course of courses) records.find(record => record.id === course.id)!.installedAt = course.addedAt
   localStorage.setItem(SITE_EXTENSIONS_STORAGE_KEY, JSON.stringify(records))
-  localStorage.setItem(SITE_PROGRESS_STORAGE_KEY, JSON.stringify(Object.fromEntries(courses.map(course => [course.id, course.progress]))))
-  localStorage.setItem(LESSON_ACTIVITY_STORAGE_KEY, JSON.stringify({ version: 1, records: finishLog(courses) }))
+  saveProgress(Object.fromEntries(courses.map(course => [course.id, course.progress])), finishLog(courses))
   return courses
 }
 
@@ -96,9 +101,9 @@ export function saveOwnCourse(id: string, name: string, at: { finished?: number;
   const names = at.lessonNames ?? Array.from({ length: at.lessons ?? 4 }, (_, index) => `Lesson ${index + 1}`)
   const lessons = names.map((lesson, index) => ({ id: `${id}-${index + 1}`, name: lesson }))
   installSiteExtension({ id, kind: 'course', name, subject: 'Math', author: 'You', lessons, cover: { hue: 'blue', art: 'slope', description: name }, source: 'device' })
-  const progress = JSON.parse(localStorage.getItem(SITE_PROGRESS_STORAGE_KEY) ?? '{}') as Record<string, unknown>
+  const progress: Record<string, unknown> = { ...readUnifiedCourseState().progress }
   progress[id] = { completedLessonIds: lessons.slice(0, at.finished ?? 0).map(lesson => lesson.id), lastOpenedLessonId: null, lastOpenedAt: at.openedAt ?? null, finishedAt: null }
-  localStorage.setItem(SITE_PROGRESS_STORAGE_KEY, JSON.stringify(progress))
+  saveProgress(progress)
 }
 
 /** A course an AI made a moment ago and nobody has opened yet: what the Library shows first, in Just Made. */
@@ -148,7 +153,7 @@ const LONG_LIBRARY_EXTRAS: readonly { id: string; name: string; subject: string;
 export function saveLongLibrary(): void {
   saveCourses(FULL_LIBRARY)
   saveJustMadeCourse()
-  const progress = JSON.parse(localStorage.getItem(SITE_PROGRESS_STORAGE_KEY) ?? '{}') as Record<string, unknown>
+  const progress: Record<string, unknown> = { ...readUnifiedCourseState().progress }
   for (const item of LONG_LIBRARY_EXTRAS) {
     const lessons = Array.from({ length: item.lessons }, (_, index) => ({
       id: `${item.id}-${index + 1}`,
@@ -173,5 +178,5 @@ export function saveLongLibrary(): void {
       finishedAt: finishedAll ? openedAt : null,
     }
   }
-  localStorage.setItem(SITE_PROGRESS_STORAGE_KEY, JSON.stringify(progress))
+  saveProgress(progress)
 }

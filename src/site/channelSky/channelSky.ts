@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs'
 import {
   CHANNEL_PREFERENCE_KEY,
   CHANNEL_REDIRECT_AT_KEY,
-  OLDER_CHANNEL_PREFERENCE_KEY,
 } from '../core/storage/saved'
 import { skyPictures, type Channel, type Scheme } from './skyArt'
 
@@ -67,7 +66,6 @@ export function channelScript(setting: string): string {
       if (!pref) {
         try {
           pref = localStorage.getItem(${JSON.stringify(CHANNEL_PREFERENCE_KEY)})
-          if (!pref && localStorage.getItem(${JSON.stringify(OLDER_CHANNEL_PREFERENCE_KEY)}) === 'beta') pref = 'beta'
         } catch (e) {}
       }
       if (!pref && typeof document.cookie === 'string') {

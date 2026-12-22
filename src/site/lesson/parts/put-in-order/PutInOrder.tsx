@@ -11,7 +11,7 @@ import { useDrag } from '../core/drag'
 import { Tick } from '../core/Marks'
 import { Rich } from '../core/Rich'
 import { useSlide } from '../core/slide'
-import { spoken } from '../core/text'
+import { spoken } from '@syntax-platform/course/parts/core/text'
 import { seedOf } from '../questions/seed'
 import './put-in-order.css'
 

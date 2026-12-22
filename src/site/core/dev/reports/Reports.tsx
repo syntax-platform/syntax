@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Report } from './reportFormat'
+import type { Report } from '@syntax-platform/course/reports'
 import { endpoint } from './transport'
 
 type Summary = Pick<Report, 'id' | 'kind'> & { received: number }

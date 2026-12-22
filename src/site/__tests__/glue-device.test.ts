@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { getSiteCourses, installSiteExtension, markCourseLessonFinished, readCourseProgress, SITE_EXTENSIONS_STORAGE_KEY, SITE_PROGRESS_STORAGE_KEY } from '../courses'
+import { getSiteCourses, installSiteExtension, markCourseLessonFinished, readCourseProgress, SITE_EXTENSIONS_STORAGE_KEY, COURSE_STATE_STORAGE_KEY } from '../courses'
 
 afterEach(() => { vi.restoreAllMocks(); localStorage.clear() })
 
@@ -26,9 +26,9 @@ it('leaves an unreadable list where it is when there is no room to keep a copy',
 })
 
 it('keeps unreadable progress aside and saves the finish', () => {
-  localStorage.setItem(SITE_PROGRESS_STORAGE_KEY, '{')
+  localStorage.setItem(COURSE_STATE_STORAGE_KEY, '{')
   markCourseLessonFinished('rain', 'start', 1)
-  expect(localStorage.getItem(SITE_PROGRESS_STORAGE_KEY + '.unreadable')).toBe('{')
+  expect(localStorage.getItem(COURSE_STATE_STORAGE_KEY + '.unreadable')).toBe('{')
   expect(readCourseProgress('rain').completedLessonIds).toEqual(['start'])
 })
 

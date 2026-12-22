@@ -43,6 +43,6 @@ Always check local or CI `wrangler --help` and `wrangler pages deploy --help` if
 ## Addressing and build rules
 
 1. **One address setting.** `ADDRESS` in `address.ts` controls the website, docs, and app URLs (see `docs/running/addresses.md`). Override for a one-off build with `SYNTAX_ADDRESS=https://syntax1.one/ npm run build`.
-2. **Never break saved progress.** Changing origins (`syntax-platform.github.io` vs `app.syntax1.one`) isolates browser storage. Follow the carry-page plan in `docs/running/addresses.md` before changing the live domain.
+2. **Never break saved progress.** A browser keeps saved data apart for every host, so moving the app to another host would leave signed-out learners' progress behind. See `docs/running/addresses.md` before changing the live domain.
 3. **Never deploy by hand.** Every deploy is a release (`docs/running/releases.md`). Do not run `wrangler pages deploy`, start a `channel=stable` release without the owner's yes, or push `v*` tags.
 4. **Verify after deploy.** Check `<meta name="syntax-build">` on the deployed page to confirm the expected commit SHA is live, and confirm `SYNTAX_ORIGINS` on Railway includes the deployed origin.

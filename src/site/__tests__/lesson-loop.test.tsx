@@ -113,15 +113,15 @@ describe('lesson loop', () => {
   })
 
   it('a damaged list of places is put aside and the lesson saves again', () => {
-    localStorage.setItem('syntax.lesson.loop.v1.unreadable', 'earlier')
-    localStorage.setItem('syntax.lesson.loop.v1', '{broken')
+    localStorage.setItem('syntax.course.state.v1.unreadable', 'earlier')
+    localStorage.setItem('syntax.course.state.v1', '{broken')
     const view = open()
     fireEvent.click(screen.getByTestId('lesson-action'))
     view.unmount()
     open()
     expect(screen.getByText('Second.')).toBeTruthy()
-    expect(localStorage.getItem('syntax.lesson.loop.v1.unreadable')).toBe('earlier')
-    expect(localStorage.getItem('syntax.lesson.loop.v1.unreadable.2')).toBe('{broken')
+    expect(localStorage.getItem('syntax.course.state.v1.unreadable')).toBe('earlier')
+    expect(localStorage.getItem('syntax.course.state.v1.unreadable.2')).toBe('{broken')
   })
 
   it('keeps the last page until a failed finish is saved again', () => {

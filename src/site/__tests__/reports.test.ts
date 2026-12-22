@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { maskNote, routeContext } from '../core/dev/reports/context'
-import { isReport } from '../core/dev/reports/reportFormat'
+import { isReport } from '@syntax-platform/course/reports'
 
 it('retains problem words and replaces names, emails and addresses', () => {
   expect(maskNote('Alex Smith page jumps alex@example.invalid https://example.invalid/?private')).toBe('* * page jumps * *')

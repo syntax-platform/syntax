@@ -3,7 +3,6 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { channelScript } from '../channelSky/channelSky'
 import {
   CHANNEL_PREFERENCE_KEY,
-  OLDER_CHANNEL_PREFERENCE_KEY,
   channelTargetUrl,
   readChannelPreference,
   switchChannel,
@@ -45,13 +44,6 @@ describe('channelPreference', () => {
     expect(
       channelTargetUrl('stable', { currentHref: 'http://localhost:5189/settings' }),
     ).toBe('https://app.syntax1.one/settings?channel=stable')
-  })
-
-  it('still reads a Beta choice an earlier build saved under its older key', () => {
-    localStorage.setItem(OLDER_CHANNEL_PREFERENCE_KEY, 'beta')
-    expect(readChannelPreference()).toBe('beta')
-    writeChannelPreference('stable')
-    expect(readChannelPreference()).toBe('stable')
   })
 
   it('persists preference and navigates cleanly on switchChannel', () => {

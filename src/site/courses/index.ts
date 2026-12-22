@@ -24,6 +24,8 @@ export * from './activityStore'
 export {
   COURSE_STATE_STORAGE_KEY,
   deriveCourseOrigin,
+  finishedLessonCount,
+  finishedLessonRecords,
   mergeAccountState,
   readUnifiedCourseState,
   recordCourseViewed,
@@ -32,7 +34,6 @@ export {
 export * from './courseSelectors'
 export * from './deviceStore'
 export * from './stats'
-export * from './finishedLessons'
 export { siteCourseFromDoc } from './fromDoc'
 
 function currentProgress(

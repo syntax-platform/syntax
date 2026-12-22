@@ -32,8 +32,8 @@ Set these variables per environment on the `syntax-server` service:
 | `DATABASE_URL` | Reference that environment's Postgres service (`${{Postgres.DATABASE_URL}}`) |
 | `CLERK_JWT_KEY` | Clerk instance JWKS public key in PEM format |
 | `SYNTAX_SERVER_URL` | Public server URL for this environment (`https://syntax-server-beta.up.railway.app` or `https://syntax-server-production.up.railway.app`, or the custom domain once bound) |
-| `SYNTAX_SITE_URL` | Public web app URL for this environment (for example `https://syntax-platform.github.io/syntax-beta` for `beta`, or `https://syntax-platform.github.io/syntax` for `production`) |
-| `SYNTAX_ORIGINS` | Comma-separated allowed browser origins (no trailing slash), such as `https://tjninjas-imac.javanese-mercat.ts.net,https://syntax-platform.github.io,https://i-am-drunk.github.io,http://localhost:5189` |
+| `SYNTAX_SITE_URL` | The app for this environment: `https://beta.syntax1.one` for `beta`, `https://app.syntax1.one` for `production` |
+| `SYNTAX_ORIGINS` | Comma-separated browser origins the server answers, with no trailing slash, such as `https://app.syntax1.one,https://beta.syntax1.one` |
 | `SYNTAX_ADMIN_USER_IDS` | Optional comma-separated Clerk user ids allowed to grant Official maker checks |
 | `SYNTAX_RATE_LIMIT_MAX` | Optional requests per IP per minute (default `240`, `0` disables) |
 

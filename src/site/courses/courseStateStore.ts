@@ -1,18 +1,11 @@
 // The one saved record of what a learner did: progress, when each course was last played, the diary of finishes, and
 // the place inside each lesson. It lives in `syntax.course.state.v1` and nowhere else.
-// Four older keys are still read, forever, and removed once what they held is saved here. The builds on Beta and
-// Stable already read this key first, so going back to one of them loses nothing (olderShapes.test.ts).
 import { logWarn } from '../core/log'
 import { setAside } from '../core/storage/setAside'
 import { syntaxCourse } from './realCourses'
 import type { CourseOrigin, SiteCourse, SiteCourseProgress, SiteExtensionRecord } from './types'
 
 export const COURSE_STATE_STORAGE_KEY = 'syntax.course.state.v1'
-const LEGACY_PROGRESS_STORAGE_KEY = 'syntax.site.progress.v1'
-export const LEGACY_ACTIVITY_STORAGE_KEY = 'syntax.lesson-activity.v1'
-export const LEGACY_RECENCY_STORAGE_KEY = 'syntax.home.recency.v1'
-const LEGACY_LESSON_DRAFTS_KEY = 'syntax.lesson.loop.v1'
-
 const SITE_COURSES_CHANGED_EVENT = 'syntax:site-courses-changed'
 export const LESSON_ACTIVITY_CHANGED_EVENT = 'syntax:lesson-activity-changed'
 export const HOME_RECENCY_CHANGED_EVENT = 'syntax:home-recency-changed'
@@ -51,14 +44,6 @@ const DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/
 
 /** A day of room for clocks and time zones. A time further ahead than this came from a device whose clock is wrong. */
 const CLOCK_ROOM_MS = 24 * 60 * 60 * 1000
-
-const OLD_KEYS = [
-  LEGACY_PROGRESS_STORAGE_KEY,
-  LEGACY_LESSON_DRAFTS_KEY,
-  LEGACY_RECENCY_STORAGE_KEY,
-  LEGACY_ACTIVITY_STORAGE_KEY,
-] as const
-const ALL_KEYS = [COURSE_STATE_STORAGE_KEY, ...OLD_KEYS] as const
 
 export function toLocalDayKey(date: Date = new Date()): string {
   const year = date.getFullYear()
@@ -183,7 +168,7 @@ function parseProgressEntry(val: unknown): SiteCourseProgress | null {
   } else if (typeof rec.lastPlayedAt === 'number' && Number.isFinite(rec.lastPlayedAt)) {
     lastPlayedAt = rec.lastPlayedAt
   } else if (lastOpenedLessonId !== null || completedLessonIds.length > 0) {
-    // Migrate older saves that recorded lesson play through lastOpenedAt or finishedAt.
+    // An account's copy may hold an entry with no lastPlayedAt.
     lastPlayedAt = lastOpenedAt ?? finishedAt ?? null
   } else {
     lastPlayedAt = null
@@ -288,39 +273,8 @@ function mergeProgressEntries(
   }
 }
 
-/** Folds what the four older keys hold into the state. */
-function mergeOlder(state: UnifiedCourseState, older: Record<(typeof OLD_KEYS)[number], Fields | null>): void {
-  const mergeEntry = (courseId: string, entry: SiteCourseProgress) => {
-    state.progress[courseId] = mergeProgressEntries(state.progress[courseId], entry)
-  }
-  for (const [courseId, entry] of Object.entries(parseProgressMap(older[LEGACY_PROGRESS_STORAGE_KEY]))) {
-    mergeEntry(courseId, entry)
-  }
-  // An older key is only there when an older build wrote it after this one last saved, so its place is the newer one.
-  Object.assign(state.lessonDrafts, older[LEGACY_LESSON_DRAFTS_KEY])
-
-  const recency = older[LEGACY_RECENCY_STORAGE_KEY]
-  const firstDay = parseFirstLessonDay(recency?.firstLessonDay)
-  if (firstDay && (!state.firstLessonDay || firstDay < state.firstLessonDay)) state.firstLessonDay = firstDay
-  state.lastFinished ??= parseLastFinished(recency?.lastFinished)
-  for (const [courseId, item] of Object.entries(fieldsOf(recency?.lastOpenedByCourse) ?? {})) {
-    const opened = fieldsOf(item)
-    if (!courseId || typeof opened?.at !== 'number' || !Number.isFinite(opened.at)) continue
-    const lessonId = typeof opened.lessonId === 'string' && opened.lessonId ? opened.lessonId : null
-    mergeEntry(courseId, {
-      completedLessonIds: [],
-      lastOpenedLessonId: lessonId,
-      lastOpenedAt: opened.at,
-      lastPlayedAt: lessonId ? opened.at : null,
-      finishedAt: null,
-    })
-  }
-  const diary = parseActivity(older[LEGACY_ACTIVITY_STORAGE_KEY]?.records)
-  if (diary.length > 0) state.activity = deduplicateActivity([...state.activity, ...diary])
-}
-
 /** The last read, good for as long as the saved text is the same. Never changed in place: writers start from a copy. */
-let lastRead: { raws: readonly (string | null)[]; state: UnifiedCourseState } | null = null
+let lastRead: { raw: string | null; state: UnifiedCourseState } | null = null
 let saidUnreadable = false
 
 function unreadable(): null {
@@ -333,35 +287,29 @@ function unreadable(): null {
 
 /** The saved state, or null when this browser will not let it be read. Text that is not ours is set aside. */
 function readState(): UnifiedCourseState | null {
-  let raws: (string | null)[]
+  let raw: string | null
   try {
-    raws = ALL_KEYS.map(key => localStorage.getItem(key))
+    raw = localStorage.getItem(COURSE_STATE_STORAGE_KEY)
   } catch {
     return unreadable()
   }
-  if (lastRead && raws.every((raw, i) => raw === lastRead!.raws[i])) return lastRead.state
+  if (lastRead?.raw === raw) return lastRead.state
 
-  const saved = {} as Record<(typeof ALL_KEYS)[number], Fields | null>
-  for (const [i, key] of ALL_KEYS.entries()) {
-    const raw = raws[i]!
-    saved[key] = null
-    if (raw === null) continue
-    try {
-      saved[key] = fieldsOf(JSON.parse(raw))
-    } catch {
-      // Not JSON: handled with a value of the wrong shape.
-    }
-    if (saved[key] && (key !== COURSE_STATE_STORAGE_KEY || saved[key].version === 1)) continue
-    saved[key] = null
-    if (!setAside(key)) return unreadable()
-    raws[i] = null
+  let saved: Fields | null = null
+  try {
+    saved = raw === null ? {} : fieldsOf(JSON.parse(raw))
+  } catch {
+    // Not JSON: handled with a value of the wrong shape.
+  }
+  if (raw !== null && saved?.version !== 1) {
+    if (!setAside(COURSE_STATE_STORAGE_KEY)) return unreadable()
+    raw = null
+    saved = {}
   }
 
-  const state = parseState(saved[COURSE_STATE_STORAGE_KEY] ?? {})
-  mergeOlder(state, saved)
   saidUnreadable = false
-  lastRead = { raws, state }
-  return state
+  lastRead = { raw, state: parseState(saved ?? {}) }
+  return lastRead.state
 }
 
 interface Changes {
@@ -379,22 +327,8 @@ function emitEvents(events: Changes): void {
 
 function saveState(state: UnifiedCourseState): void {
   const raw = JSON.stringify(state)
-  try {
-    localStorage.setItem(COURSE_STATE_STORAGE_KEY, raw)
-  } catch (error) {
-    // No room. The older copies are already part of `state`, so their space can hold it.
-    const older = OLD_KEYS.map(key => [key, localStorage.getItem(key)] as const).filter(([, value]) => value !== null)
-    if (older.length === 0) throw error
-    for (const [key] of older) localStorage.removeItem(key)
-    try {
-      localStorage.setItem(COURSE_STATE_STORAGE_KEY, raw)
-    } catch (stillFull) {
-      for (const [key, value] of older) localStorage.setItem(key, value!)
-      throw stillFull
-    }
-  }
-  for (const key of OLD_KEYS) localStorage.removeItem(key)
-  lastRead = { raws: [raw, ...OLD_KEYS.map(() => null)], state }
+  localStorage.setItem(COURSE_STATE_STORAGE_KEY, raw)
+  lastRead = { raw, state }
 }
 
 /**
@@ -655,7 +589,7 @@ export function consumeRecentFinishTransitionInState(courseId: string): RecentFi
 /** Removes everything a learner did from this device. */
 export function clearUnifiedCourseState(): void {
   try {
-    for (const key of ALL_KEYS) localStorage.removeItem(key)
+    localStorage.removeItem(COURSE_STATE_STORAGE_KEY)
   } catch {
     // Site data is blocked: there is nothing saved to remove.
   }

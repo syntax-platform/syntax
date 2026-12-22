@@ -1,5 +1,3 @@
-// First: anything below may read what is saved on this device.
-import './site/core/storage/endOldDemo'
 import React, { startTransition } from 'react'
 import { createRoot } from 'react-dom/client'
 import { LazyMotion, MotionConfig } from 'framer-motion'
@@ -78,7 +76,7 @@ function SyntaxRoot() {
 const START_PAGE_WAIT_MS = 2500
 
 const root = createRoot(document.getElementById('root')!)
-if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && (location.pathname === '/dev/reports' || location.hash === '#/dev/reports')) {
+if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && location.pathname === '/dev/reports') {
   void import('./site/core/dev/reports/Reports').then(({ Reports }) => {
     root.render(<Reports />)
     settle()

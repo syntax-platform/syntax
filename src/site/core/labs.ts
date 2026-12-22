@@ -92,13 +92,7 @@ function defaultLabState(channel: SyntaxChannel = getChannel()): LabState {
   return out
 }
 
-/**
- * Parses explicit user overrides from browser storage.
- * - v2 format (`{ _v: 2, overrides }`): stores only flags the user explicitly changed away from channel defaults.
- * - Legacy v1 format (`{ [id]: boolean }`): older builds wrote every lab on any toggle when all defaults were `false`.
- *   Preserve explicit `true` opt-ins, and preserve `false` only when it differs from a `'default'` flag so Beta users
- *   who previously toggled another lab are not stuck with Beta defaults frozen off.
- */
+/** Only what the person changed away from this channel's defaults is saved. */
 function parseLabOverrides(raw: string | null, channel: SyntaxChannel): LabOverrides {
   if (!raw) return {}
   try {
@@ -113,13 +107,6 @@ function parseLabOverrides(raw: string | null, channel: SyntaxChannel): LabOverr
           out[id] = ov[id]
         }
       }
-      return out
-    }
-    for (const id of LAB_IDS) {
-      if (typeof rec[id] !== 'boolean') continue
-      const val = rec[id]
-      if (val === true && !defaultLabEnabled(id, channel)) out[id] = true
-      else if (val === false && rolloutOf(id) === 'default') out[id] = false
     }
     return out
   } catch {

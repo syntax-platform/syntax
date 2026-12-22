@@ -4,7 +4,7 @@ import { Fragment } from 'react'
 import { Eye, Info, Lightbulb, RotateCw, Check } from 'lucide-react'
 import type { LessonReading } from '@syntax-platform/course'
 import { Rich } from '../parts/core/Rich'
-import { plain } from '../parts/core/text'
+import { plain } from '@syntax-platform/course/parts/core/text'
 
 type NoteTone = 'right' | 'wrong' | 'shown' | 'quiet'
 export interface NoteWords { tone: NoteTone; title: string; body: string; icon: 'tick' | 'turn' | 'eye' | 'lamp' | 'info' }

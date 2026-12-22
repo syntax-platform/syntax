@@ -9,7 +9,7 @@ import {
   toLocalDayKey,
   type LessonFinishRecord,
 } from './activityStore'
-import { finishedLessonCount } from './finishedLessons'
+import { finishedLessonCount } from './courseStateStore'
 import type { SiteCourse } from './types'
 
 export interface LearningCourseStatInput {

@@ -34,11 +34,6 @@ const courses = [
 ---
 
 <Layout onBlue>
-  <script is:inline define:vars={{ app: APP }}>
-    // Old links such as /syntax/#/library still open the app.
-    if (location.hash.indexOf('#/') === 0) location.replace(app + location.hash)
-  </script>
-
   <section class="hero" data-tilt-area>
     <div class="blue"><Sky plane /></div>
     <div class="container hero-inner">

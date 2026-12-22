@@ -1,6 +1,6 @@
 // Draws a figure. Colours come from the figure tokens, so a figure is the one coloured thing at rest.
-import type { Figure } from './figure'
-import { figureInWords } from './figure'
+import type { Figure } from '@syntax-platform/course/parts/core/figure'
+import { figureInWords } from '@syntax-platform/course/parts/core/figure'
 import { CodeView } from '../code/CodeView'
 
 export function FigureView({ figure }: { figure: Figure }) {

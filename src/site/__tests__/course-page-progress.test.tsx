@@ -6,6 +6,7 @@ import { readCourse } from '../course/courseReading'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 import { buildInstalledLessons } from '../search/searchData'
 import { buildSearchGroups } from '../search/searchModel'
+import { writeLessonDraftInState } from '../courses/courseStateStore'
 
 function course(): SiteCourse {
   return withDoc({
@@ -103,9 +104,7 @@ describe('course page progress', () => {
     it('never shuts a lesson that was finished, opened last or saved part way', () => {
       expect(standings(withPages({ completedLessonIds: ['l4'], lastOpenedLessonId: null }))[3]).toBe('finished')
       expect(standings(withPages({ completedLessonIds: [], lastOpenedLessonId: 'l3' }))[2]).toBe('current')
-      localStorage.setItem('syntax.lesson.loop.v1', JSON.stringify({
-        'progress-course/l4': { version: 2, visits: { p1: { phase: 'passed', repeat: 0 }, p2: { phase: 'read', repeat: 0 } } },
-      }))
+      writeLessonDraftInState('progress-course', 'l4', { version: 2, visits: { p1: { phase: 'passed', repeat: 0 }, p2: { phase: 'read', repeat: 0 } } })
       expect(standings(withPages())[3]).toBe('opened')
       localStorage.clear()
     })

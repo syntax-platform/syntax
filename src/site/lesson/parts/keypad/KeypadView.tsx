@@ -12,14 +12,14 @@
 //                      press and cursor move is said in a status line.
 import katex from 'katex'
 import { useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react'
-import { isSettled } from '../core/contract'
+import { isSettled } from '@syntax-platform/course/parts/core/contract'
 import { Cross, Tick } from '../core/Marks'
 import { Tex } from '../core/Rich'
 import type { ViewProps } from '../core/view'
-import { KEY_WORDS, entryOf, padRows, pressKey } from './declaration'
-import type { KeypadInput, KeypadState } from './declaration'
-import { cursorWords, entryLatex, entryWords, isBox, placeName, rowAt } from './entry'
-import type { Box, Cursor } from './entry'
+import { KEY_WORDS, entryOf, padRows, pressKey } from '@syntax-platform/course/parts/keypad/declaration'
+import type { KeypadInput, KeypadState } from '@syntax-platform/course/parts/keypad/declaration'
+import { cursorWords, entryLatex, entryWords, isBox, placeName, rowAt } from '@syntax-platform/course/parts/keypad/entry'
+import type { Box, Cursor } from '@syntax-platform/course/parts/keypad/entry'
 
 type Q = KeypadInput
 

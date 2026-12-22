@@ -3,7 +3,7 @@
 // raised tile of ui/key (`sx-key-tile`); this file only says which state it is in, in words too.
 import type { ReactNode } from 'react'
 import { Sign } from './Sign'
-import { plain } from './text'
+import { plain } from '@syntax-platform/course/parts/core/text'
 
 /** picked: chosen, not yet checked. again: checked and not right. tried: not right on an earlier go.
  *  right: checked and right. shown: the answer, shown after the tries. quiet: left over once it is settled. */
