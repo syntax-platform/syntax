@@ -3,6 +3,7 @@
 // raised tile of ui/key (`sx-key-tile`); this file only says which state it is in, in words too.
 import type { ReactNode } from 'react'
 import { Sign } from './Sign'
+import { plain } from './text'
 
 /** picked: chosen, not yet checked. again: checked and not right. tried: not right on an earlier go.
  *  right: checked and right. shown: the answer, shown after the tries. quiet: left over once it is settled. */
@@ -17,6 +18,11 @@ const SAID: Partial<Record<TileLook, string>> = {
 }
 
 const SIGN: Partial<Record<TileLook, 'tick' | 'cross'>> = { right: 'tick', shown: 'tick', again: 'cross', tried: 'cross' }
+
+/** Two or four short answers stand side by side. More, or longer ones, make a list. */
+export function standInPairs(choices: readonly { label: string }[]): boolean {
+  return (choices.length === 2 || choices.length === 4) && choices.every(choice => plain(choice.label).length <= 14)
+}
 
 export interface AnswerTileProps {
   look: TileLook | undefined

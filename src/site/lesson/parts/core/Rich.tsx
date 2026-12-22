@@ -26,7 +26,7 @@ export function Rich({ text }: { text: string }) {
         }
         if (piece.kind === 'bold') return <strong key={i}>{keepUnits(piece.body)}</strong>
         if (piece.kind === 'term') return <dfn key={i} title={piece.definition} aria-label={`${piece.body}. ${piece.definition}`}>{piece.body}</dfn>
-        if (piece.kind === 'code') return <code key={i} className="sx-code">{piece.body}</code>
+        if (piece.kind === 'code') return <code key={i} className="sx-code" data-short={piece.body.length <= 24 || undefined}>{piece.body}</code>
         return <span key={i}>{keepUnits(piece.body)}</span>
       })}
     </>

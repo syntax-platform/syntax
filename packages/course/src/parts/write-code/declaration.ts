@@ -98,7 +98,7 @@ const example: Written = {
     { run: 'double(0)', gives: 0, hint: 'Twice 0 is 0. Multiply by 2 instead of adding 2.' },
   ] satisfies Test[],
   notes: [
-    { on: 'n', nth: 5, say: '`n` is the number `double` is given. In `double(4)` it is 4.' },
+    { on: 'n', say: '`n` is the number `double` is given. In `double(4)` it is 4.' },
     { on: 'console.log(double(4))', say: 'This prints what `double(4)` gives back, so you can see it when you run the code.' },
   ],
   hints: ['A function answers with `return`.', 'Twice a number is that number times 2, written `n * 2`.'],

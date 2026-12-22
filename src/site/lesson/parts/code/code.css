@@ -194,3 +194,125 @@
   .sx-code-note { margin: 10px 8px 12px; padding: 12px 14px 14px; }
   .sx-code-number { width: calc(var(--code-gutter) - 10px); }
 }
+
+/* ---- Write code ---- */
+.sx-code-edit { position: relative; border: 2px solid var(--sx-tile-line); border-radius: 18px; background: var(--code-ground); overflow: clip; transition: border-color 200ms ease; }
+.sx-code-edit:has(.cm-focused) { border-color: var(--sx-control-border); }
+.sx-code-edit[data-mark='right'] { border-color: var(--sx-right-line); }
+.sx-code-edit[data-mark='again'] { border-color: var(--sx-again-fill); }
+.sx-code-edit > .sx-code-panel { border-radius: 0; }
+.sx-code-edit > .sx-code-panel .sx-code-body { padding: 10px 0; }
+.sx-code-basic { display: block; width: 100%; min-height: 160px; padding: 12px 16px; border: 0; background: var(--tile); color: var(--ink); font: 16px/var(--code-line) var(--mono); resize: vertical; }
+.sx-code-edit .cm-editor { background: none; outline: none; color: var(--ink); }
+.sx-code-edit .cm-scroller { font: 16px/var(--code-line) var(--mono); font-variant-ligatures: none; overflow: visible; }
+.sx-code-edit .cm-content { padding: 10px 0; caret-color: var(--ink); }
+.sx-code-edit .cm-content:focus-visible { outline: none; }
+.sx-code-edit .cm-gutters { border: 0; background: none; color: var(--ink-3); padding: 0; }
+.sx-code-edit .cm-lineNumbers .cm-gutterElement { min-width: calc(var(--digits, 2) * 1ch + 24px); padding: 0 10px 0 6px; font-size: 13px; }
+.sx-code-edit .cm-line {
+  position: relative;
+  padding: 0 calc(14px + var(--pins, 0) * 30px) 0 calc(8px + (var(--indent, 0) + 2) * 1ch);
+  text-indent: calc((var(--indent, 0) + 2) * -1ch);
+  overflow-wrap: anywhere;
+}
+.sx-code-edit .cm-line > span { text-indent: 0; }
+.sx-code-edit .cm-activeLine,
+.sx-code-edit .cm-activeLineGutter { background: none; }
+.sx-code-edit .cm-content ::selection,
+.sx-code-edit .cm-content::selection { background: color-mix(in srgb, var(--accent) 26%, transparent); }
+.sx-code-edit .cm-matchingBracket.cm-matchingBracket { background: var(--step-3); border-radius: 4px; outline: none; }
+.sx-code-edit .cm-editor:not(.cm-focused) .cm-matchingBracket,
+.sx-code-edit .cm-nonmatchingBracket { background: none; }
+/* The learner's part is the page's own white, lifted out of the code that is fixed around it. */
+.sx-code-edit .sx-code-mine { background: var(--tile); }
+.sx-code-editor:has(.cm-line.sx-code-mine:first-child) { background: linear-gradient(var(--tile) 0 0) top / 100% 24px no-repeat; }
+.sx-code-editor:has(.cm-line.sx-code-mine:last-child) { background: linear-gradient(var(--tile) 0 0) bottom / 100% 24px no-repeat; }
+.sx-code-editor:has(.cm-line.sx-code-mine:first-child):has(.cm-line.sx-code-mine:last-child) { background: var(--tile); }
+.sx-code-edit .cm-focused .cm-activeLine.sx-code-mine { background: color-mix(in srgb, var(--accent) 5%, var(--tile)); }
+.sx-code-edit .sx-code-mine.is-lit,
+.sx-code-edit .is-lit { background: color-mix(in srgb, var(--accent) 9%, var(--tile)); }
+.sx-code-edit .cm-gutterElement.is-lit { color: var(--accent); font-weight: 650; }
+.sx-code-edit .cm-line,
+.sx-code-edit .cm-gutterElement { transition: opacity 220ms ease; }
+.sx-code-editor[data-open] .cm-editor:not(.cm-focused) .cm-line:not(.is-lit) { opacity: .45; }
+.sx-code-edit .cm-editor .is-stopped { background: var(--sx-again-tint); }
+.sx-code-edit .cm-gutterElement.is-stopped { color: var(--sx-again-text); font-weight: 650; }
+.sx-code-host { text-indent: 0; white-space: normal; padding: 1px 0; user-select: text; }
+.sx-code-edit .sx-code-note { margin-left: 8px; }
+.sx-code-why {
+  margin: 0;
+  padding: 10px 16px 12px 24px;
+  background: var(--sx-again-tint);
+  color: var(--sx-again-text);
+  font: 500 16px/23px var(--sx-font-sans);
+  text-wrap: pretty;
+  animation: sx-code-open 220ms var(--ease) backwards;
+}
+.sx-code-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0 -4px; }
+.sx-code-walk { display: flex; align-items: center; margin-left: auto; margin-right: -8px; }
+.sx-code-tool { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; }
+.sx-code-tool svg { width: 20px; height: 20px; }
+.sx-code-tool:disabled { opacity: .35; cursor: default; }
+@media (hover: hover) { .sx-code-tool:not(:disabled):hover { background: var(--step-1); } }
+
+.sx-code-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--hair); }
+.sx-code-run { display: inline-flex; align-items: center; gap: 8px; }
+.sx-code-run svg { width: 17px; height: 17px; fill: currentColor; }
+.sx-code-plain { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--ink-2); font: 600 16px/22px var(--sx-font-sans); cursor: pointer; }
+.sx-code-plain svg { width: 18px; height: 18px; }
+.sx-code-plain:disabled { opacity: .45; cursor: default; }
+@media (hover: hover) { .sx-code-plain:not(:disabled):hover { background: var(--step-1); color: var(--ink); } }
+
+.sx-code-output { min-height: 76px; padding: 4px 18px 18px; font: 15px/24px var(--mono); transition: opacity 200ms ease; }
+.sx-code-output[data-stale] { opacity: .5; }
+.sx-code-output pre { max-height: 288px; margin: 0; overflow: auto; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sx-code-output p { margin: 0; font-family: var(--sx-font-sans); }
+.sx-code-idle { color: var(--ink-2); }
+.sx-code-end { color: var(--sx-again-text); font-weight: 500; }
+
+.sx-code-tests h3 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; font-size: 16px; line-height: 22px; font-weight: 650; }
+.sx-code-tests h3 span { color: var(--ink-2); font-weight: 500; font-variant-numeric: tabular-nums; }
+.sx-code-tests ol { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.sx-code-tests li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; font-size: 16px; line-height: 24px; }
+.sx-code-tests p { margin: 0; overflow-wrap: anywhere; }
+.sx-code-tests code { font: 500 15px/24px var(--mono); }
+.sx-code-tests pre { margin: 6px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--step-1); font: 14px/21px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.sx-code-sign { display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--sx-tile-line); border-radius: 12px; transition: background-color 160ms ease, border-color 160ms ease; }
+.sx-code-sign svg { width: 15px; height: 15px; stroke-width: 3; animation: sx-code-pop 260ms cubic-bezier(.2, 1.4, .36, 1) backwards; }
+[data-look='pass'] > .sx-code-sign { border-color: var(--sx-right-face); background: var(--sx-right-face); color: var(--sx-right-ink); }
+[data-look='not-yet'] > .sx-code-sign { border-color: var(--sx-again-fill); background: var(--sx-again-fill); color: #2a1e00; }
+.sx-code-got { color: var(--sx-again-text); font-weight: 500; }
+.sx-code-tests ol { transition: opacity 200ms ease; }
+.sx-code-tests[data-stale] ol { opacity: .55; }
+
+.sx-code-thumb { display: none; }
+/* Writing with a thumb. While the keyboard is up, the page's button steps aside for a row of pieces to press: the
+   names in this program first, then the signs a phone's keyboard hides. */
+@media (max-width: 639px) and (pointer: coarse) {
+  .sx-lesson:has(.sx-code-write[data-typing]) .sx-lesson-shelf { display: none; }
+  .sx-code-write[data-typing] .sx-code-thumb {
+    position: sticky;
+    bottom: -20px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: auto calc(var(--side, 20px) * -1) -20px;
+    padding: 8px 12px 8px 0;
+    border-top: 1px solid var(--hair);
+    background: var(--sx-bg);
+  }
+  .sx-code-pieces { display: flex; flex: 1; gap: 4px; min-width: 0; padding-left: 12px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent); }
+  .sx-code-pieces::-webkit-scrollbar { display: none; }
+  .sx-code-pieces .sx-key-tool { touch-action: manipulation; }
+  .sx-code-pieces .sx-key-tool > span { font-family: var(--mono); font-weight: 500; }
+}
+@keyframes sx-code-pop { from { transform: scale(.4); opacity: 0; } }
+
+/* On a wide screen the question and its tests stand beside the code. */
+@media (min-width: 1000px) {
+  .sx-code-write { display: grid; grid-template: 'say code' auto 'tests code' 1fr / minmax(0, 340px) minmax(0, 1fr); gap: 28px 40px; align-items: start; }
+  .sx-code-write > .sx-page-prompt { grid-area: say; }
+  .sx-code-write > .sx-code-edit { grid-area: code; }
+  .sx-code-write > .sx-code-tests { grid-area: tests; }
+}

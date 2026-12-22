@@ -2,20 +2,20 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'rea
 import { taskOf, ViewRegistry, type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput,
   type LessonAction, type LessonReading } from '@syntax-platform/course'
 import { Rich } from '../lesson/parts/core/Rich'
-import { AnswerTile, type TileLook } from '../lesson/parts/core/AnswerTile'
+import { AnswerTile, standInPairs, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { FigureView } from '../lesson/parts/core/FigureView'
 import { keypadPart } from '../lesson/parts/keypad'
 import { buildFromTilesPart } from '../lesson/parts/build-from-tiles'
 import { DesignedGraph } from '../lesson/DesignedGraph'
 import type { PageAnswer, PageContext } from './pageTypes'
 import { siteCourseKinds } from './kinds'
-import { plain } from '../lesson/parts/core/text'
 import { PartPage, PartTokens } from './partPages'
 import { ChooseManyPage } from '../lesson/parts/choose-many/ChooseMany'
 import { MatchPairsPage } from '../lesson/parts/match-pairs/MatchPairs'
 import { PutInOrderPage } from '../lesson/parts/put-in-order/PutInOrder'
 import { PlotPage } from '../lesson/parts/plot/PlotPage'
 import { ReadCodePage } from '../lesson/parts/code/ReadCode'
+import { WriteCodePage } from '../lesson/parts/code/WriteCode'
 import '../ui/key/key.css'
 import './pages.css'
 
@@ -56,7 +56,7 @@ function ChooseOnePage({ input, before, context }: { input: ChooseOneInput; befo
   const closed = looks.map(look => look !== undefined && look !== 'picked')
   // One stop for Tab: the picked answer, else the first that can still be picked.
   const stop = Math.max(0, looks.includes('picked') ? looks.indexOf('picked') : closed.indexOf(false))
-  const pair = (input.choices.length === 2 || input.choices.length === 4) && input.choices.every(choice => plain(choice.label).length <= 14)
+  const pair = standInPairs(input.choices)
   const pick = (index: number) => {
     if (!closed[index]) context.setAnswer({ value: input.choices[index]!.id, evaluation: 'unsubmitted' })
   }
@@ -116,11 +116,12 @@ export const sitePageViews = new ViewRegistry<PageRender>()
   .registerPage('put-in-order', page => context => <PutInOrderPage page={page} context={context} />)
   .registerPage('plot', page => context => <PlotPage raw={page.input} context={context} />)
   .registerPage('read-code', page => () => <PartTokens><ReadCodePage input={page.input as ReadCodeInput} /></PartTokens>)
+  .registerPage('write-code', page => context => <PartTokens><WriteCodePage page={page} context={context} /></PartTokens>)
   .registerPage('keypad', page => context => <PartPage page={page} context={context} part={keypadPart} />)
   .registerPage('build-from-tiles', page => context => <PartPage page={page} context={context} part={buildFromTilesPart} />)
 
 /** Kinds whose control does not show how to answer. The others need no task line. */
-const SAYS_HOW = new Set(['choose-many', 'match-pairs', 'put-in-order'])
+const SAYS_HOW = new Set(['choose-many'])
 
 /** One short line above the question, only where it is needed. */
 export function taskLine(page: PageDoc): string | null {
@@ -136,8 +137,9 @@ export function canDrawPage(kind: string): boolean {
   return sitePageViews.hasPage(kind)
 }
 
-export function pageContext(state: LessonReading, send: (action: LessonAction) => void): PageContext {
+export function pageContext(state: LessonReading, send: (action: LessonAction) => void, host: Pick<PageContext, 'cue' | 'beforeCheck'> = {}): PageContext {
   return {
+    ...host,
     answer: {
       value: state.answer,
       evaluation: state.phase === 'right' ? 'correct' : state.phase === 'hint' ? 'incorrect-retry' :
