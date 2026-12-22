@@ -3,6 +3,7 @@ import { AlertCircle, Check, Copy } from 'lucide-react'
 import { getChannel, type SyntaxChannel } from '../core/channel'
 import { readChannelPreference, switchChannel } from '../core/channelPreference'
 import { copyText } from '../core/copyText'
+import { openReport } from '../core/logReport'
 import { Button } from '../ui/action'
 import {
   formatLogEntriesForReport,
@@ -161,6 +162,7 @@ export function ErrorScreen({
               {secondaryLabel}
             </Button>
           )}
+          <Button variant="outline" onClick={openReport}>Report a Problem</Button>
           {showSwitchToStable && (
             <Button
               variant="outline"

@@ -52,11 +52,14 @@ export function createApp(
   }
 
   app.use(async (c, next) => {
-    const requestId = c.req.header('x-request-id')?.slice(0, 64) || randomUUID()
+    const sent = c.req.header('x-request-id')
+    const requestId = sent && RUN_ID.test(sent) ? sent : randomUUID()
     c.header('x-request-id', requestId)
     const started = performance.now()
     await withRequestId(requestId, async () => {
       await next()
+      // Railway asks for /health every few seconds.
+      if (c.req.path === '/health' && c.res.ok) return
       log(c.res.status >= 500 ? 'error' : 'info', 'http.request', {
         method: c.req.method, path: c.req.path, status: c.res.status, ms: Math.round(performance.now() - started),
       })
@@ -109,7 +112,7 @@ export function createApp(
     const offset = rawOffset !== undefined && /^\d+$/.test(rawOffset) ? Number(rawOffset) : undefined
     return c.json(await listCommunityCourses(db, { subject, q, limit, offset }))
   })
-  app.route('/api/reports', reportRoutes(db))
+  app.route('/api/reports', reportRoutes(db, auth.origins))
   app.route('/', oauthRoutes(db, urls))
   app.get('/api/reference', act('list_kinds'))
   app.get('/api/guide', act('guide'))

@@ -1,65 +1,46 @@
-// Real MCP App entry point built into a single HTML file (dist/mcp-app/course-window-1.html)
-// and served by packages/mcp as ui://syntax/course-window-1.html (text/html;profile=mcp-app).
+// The chat card's page: one HTML file (dist/mcp-app), served by packages/mcp as an MCP App.
 import { useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { App } from '@modelcontextprotocol/ext-apps'
 import '@fontsource-variable/plus-jakarta-sans'
 import '../../core/theme/tokens.css'
-import { SyntaxCourseAppCore } from './AiWindow'
-import type { McpAppBridge } from './mcpBridge'
+import { Key } from '../../ui/key'
+import { CourseCard } from './CourseCard'
+import type { HostContext, McpAppBridge } from './mcpBridge'
 
-const mcpApp = new App(
-  { name: 'Syntax Course', version: '1.0.0' },
-  { availableDisplayModes: ['inline', 'fullscreen'] },
-  { autoResize: true },
-)
+const host = new App({ name: 'Syntax Course', version: '2.0.0' }, { availableDisplayModes: ['inline', 'fullscreen'] }, { autoResize: true })
+const app = host as unknown as McpAppBridge
 
-function LiveMcpApp() {
-  const [connectError, setConnectError] = useState<string | null>(null)
-
-  const connect = useCallback(() => {
-    setConnectError(null)
-    void mcpApp
-      .connect()
-      .then(() => {
-        const ctx = mcpApp.getHostContext()
-        if (!ctx) return
-        if (ctx.theme) {
-          document.documentElement.dataset.theme = ctx.theme
-          document.documentElement.style.colorScheme = ctx.theme
-        }
-        mcpApp.onhostcontextchanged?.(ctx as Parameters<NonNullable<typeof mcpApp.onhostcontextchanged>>[0])
-      })
-      .catch(err => {
-        setConnectError(err instanceof Error ? err.message : 'Could not connect to the host.')
-      })
-  }, [])
-
-  // React runs child useEffects (SyntaxCourseAppCore attaching ontoolinput/ontoolresult)
-  // BEFORE parent useEffects, so calling connect() here never drops the initial tool payload.
-  useEffect(() => {
-    connect()
-  }, [connect])
-
-  if (connectError) {
-    return (
-      <div className="sx-paper-boot" role="alert">
-        <p>Could not connect to Syntax ({connectError}).</p>
-        <button type="button" className="sx-paper-card-btn is-primary" onClick={connect}>
-          Try Again
-        </button>
-      </div>
-    )
+function follow(ctx: HostContext | undefined) {
+  const root = document.documentElement
+  if (ctx?.theme) {
+    root.dataset.theme = ctx.theme
+    root.style.colorScheme = ctx.theme
   }
+}
 
-  return <SyntaxCourseAppCore app={mcpApp as unknown as McpAppBridge} />
+function LiveCard() {
+  const [failed, setFailed] = useState(false)
+  const connect = useCallback(() => {
+    setFailed(false)
+    app.onhostcontextchanged = follow
+    void host.connect().then(() => follow(app.getHostContext()), () => setFailed(true))
+  }, [])
+  // The card sets its listeners in an effect of its own, which React runs before this one, so nothing said is missed.
+  useEffect(connect, [connect])
+  return (
+    <>
+      {failed ? <p role="alert">The chat did not answer the course card. <Key size="small" width="words" onClick={connect}>Try Again</Key></p> : null}
+      <CourseCard app={app} />
+    </>
+  )
 }
 
 createRoot(document.getElementById('root')!).render(
   <LazyMotion features={domAnimation}>
     <MotionConfig reducedMotion="user">
-      <LiveMcpApp />
+      <LiveCard />
     </MotionConfig>
   </LazyMotion>,
 )

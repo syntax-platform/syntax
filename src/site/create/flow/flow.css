@@ -542,14 +542,6 @@
   padding: 0 var(--sx-space-4);
 }
 
-.sx-flow-dev-note {
-  margin: 0;
-  padding: 0 var(--sx-space-4);
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-meta);
-  font-weight: 400;
-}
-
 @media (max-width: 700px) {
   .sx-flow {
     padding-inline: var(--sx-space-3);

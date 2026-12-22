@@ -1,4 +1,4 @@
-// One shared words editor for any Syntax PageDoc, used by the chat card's artboard and so by Create's workspace.
+// One shared words editor for any Syntax PageDoc, used by the boards on Create's canvas.
 import type { PageDoc } from '@syntax-platform/course'
 import { Button, TextInput } from '../ui/action'
 import { Key } from '../ui/key'
@@ -31,7 +31,7 @@ export interface PageWordsEditorProps {
   /** Optional lesson name field (shown only when provided with onLessonNameChange). */
   lessonName?: string
   onLessonNameChange?: (nextLessonName: string) => void
-  /** Compact spacing for inside the chat card's artboard. */
+  /** Compact spacing for inside a board. */
   compact?: boolean
   /** Optional Save / Cancel footer for compact artboard editing. */
   onSave?: () => void

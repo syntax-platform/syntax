@@ -1,0 +1,19 @@
+.sx-report { display: grid; gap: 16px; animation: sx-report-in 200ms var(--sx-ease-out) both; }
+@keyframes sx-report-in { from { opacity: 0; } }
+.sx-report p { margin: 0; color: var(--sx-ink-muted); font-size: var(--sx-text-body); line-height: 1.5; text-wrap: pretty; }
+.sx-report-says { display: grid; gap: 4px; }
+.sx-report-says h3 { margin: 0; color: var(--sx-ink); font-size: var(--sx-text-item); font-weight: 600; line-height: 1.4; text-wrap: balance; outline: none; overflow-wrap: anywhere; }
+/* It takes the focus so it is read out; it is not a control. */
+.sx-report h3:focus-visible { outline: none; }
+.sx-report summary { display: flex; align-items: center; gap: 6px; list-style: none; border-radius: var(--sx-radius-sm); width: fit-content; min-height: 44px; margin: -8px 0; color: var(--sx-ink-muted); font-size: var(--sx-text-body); line-height: 44px; cursor: pointer; }
+.sx-report summary::-webkit-details-marker { display: none; }
+.sx-report summary svg { transition: transform var(--sx-dur-fast) var(--sx-ease-out); }
+.sx-report details[open] summary svg { transform: rotate(180deg); }
+.sx-report details > :not(summary) { margin-top: 8px; }
+.sx-report .sx-report-small { font-size: var(--sx-text-meta); }
+.sx-report .sx-report-raw { color: var(--sx-ink); font-family: var(--sx-font-mono); font-size: 13px; overflow-wrap: anywhere; }
+.sx-report pre {
+  max-height: 200px; margin: 0; padding: 12px 14px; border-radius: var(--sx-radius-md); overflow: auto; overscroll-behavior: contain;
+  background: var(--sx-tint-1); color: var(--sx-ink-muted); font-family: var(--sx-font-mono); font-size: 12px; line-height: 18px; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) { .sx-report { animation: none; } .sx-report summary svg { transition: none; } }

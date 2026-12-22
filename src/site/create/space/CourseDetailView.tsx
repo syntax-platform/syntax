@@ -267,10 +267,10 @@ export function CourseDetailView({
                 </Key>
               )}
               {doc && (
-                <Button variant="outline" onClick={onEditWords} data-testid="space-course-edit">
+                <Key tone="quiet" size="small" width="words" onClick={onEditWords} data-testid="space-course-edit">
                   <Pencil size={15} strokeWidth={2} aria-hidden="true" />
                   Edit
-                </Button>
+                </Key>
               )}
             </div>
           </div>
@@ -280,12 +280,7 @@ export function CourseDetailView({
       {!doc ? (
         <LoadingBlock height={420} label="Loading the course" />
       ) : (
-        <CourseCanvas
-          course={course}
-          doc={doc}
-          aiName={course.aiName ?? 'Your AI'}
-          onVersionUpdated={version => onUpdated({ ...course, version, updatedAt: Date.now() })}
-        />
+        <CourseCanvas courseId={course.id} version={course.version} doc={doc} onOpen={onOpen} />
       )}
 
       <Dialog

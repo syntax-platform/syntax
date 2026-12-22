@@ -14,10 +14,10 @@ const serverThat = (act: () => Promise<Answered>) => createMcp({
   cardHtml: async () => '<html></html>', log: (_level, event) => logged.push(event),
 })
 
-async function talk(mcp: ReturnType<typeof createMcp>, messages: object[]) {
+async function talk(mcp: ReturnType<typeof createMcp>, messages: object[], start: object = {}) {
   const headers: Record<string, string> = { authorization: 'Bearer good', 'content-type': 'application/json', accept: 'application/json, text/event-stream' }
   const send = (message: object) => mcp(new Request('https://api.test/mcp', { method: 'POST', headers, body: JSON.stringify({ jsonrpc: '2.0', id: 1, ...message }) }))
-  const started = await send({ method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'x', version: '1' } } })
+  const started = await send({ method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'x', version: '1' }, ...start } })
   headers['mcp-session-id'] = started.headers.get('mcp-session-id')!
   const answers = []
   for (const message of messages) answers.push(JSON.parse((/^data: (.*)$/m.exec(await (await send(message)).text()))![1]!))
@@ -49,4 +49,28 @@ it('finds the pages an edit wrote, inside batches and moves too, and ignores non
     { op: 'batch', args: { calls: [{ op: 'page.set', args: { lessonId: 'a', pageId: '1' } }, { op: 'page.move', args: { lessonId: 'a', toLessonId: 'b', pageId: '2' } }] } },
     { op: 'lesson.add', args: { id: 'c', firstPage: { id: '3' } } }, null, 'x', { op: 'page.add' }, { op: 'course.rename', args: { name: 'n' } },
   ]).map(p => `${p.lessonId}/${p.pageId}`), ['a/1', 'b/2', 'c/3'])
+})
+
+it('serves the card at the address old chats kept, and tells it how a changed page was before', async () => {
+  const page = (prompt: string) => ({ id: 'one', kind: 'text', input: { body: prompt } })
+  const read = (body: string, version: number) => ({ version, status: 'draft', publishedVersion: null, maker: null, course: { id: 'bees', name: 'Bees', colour: 'blue', lessons: [{ id: 'a', name: 'First', pages: [page(body), { ...page('Same'), id: 'two' }] }] } })
+  let edited = false
+  const mcp = createMcp({
+    signIn: async () => ({ ok: true, connection: { id: 'c1', aiName: 'Claude', seen() {}, act: async name => {
+      if (name === 'edit_course') { edited = true; return { ok: true, answer: { version: 2 } } }
+      return { ok: true, answer: read(edited ? 'After' : 'Before', edited ? 2 : 1) }
+    } } }),
+    site: 'https://app.test', signInAt: '', origins: [], cardHtml: async () => '<html>card</html>', log() {},
+  })
+  const cards = { capabilities: { extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } } } }
+  const [old, edit] = await talk(mcp, [
+    { method: 'resources/read', params: { uri: 'ui://syntax/course-window-1.html' } },
+    { method: 'tools/call', params: { name: 'edit_course', arguments: { courseId: 'x', baseVersion: 1, ops: [{ op: 'page.set', args: { lessonId: 'a', pageId: 'one', input: { body: 'After' } } }] } } },
+  ], cards)
+  assert.equal(old.result.contents[0].text, '<html>card</html>')
+  const { was, look, pages } = edit.result._meta.syntax
+  assert.deepEqual(Object.keys(was), ['a/one'])
+  assert.equal(was['a/one'].input.body, 'Before')
+  assert.equal(pages[0].page.input.body, 'After')
+  assert.deepEqual(look, { id: 'bees', colour: 'blue' })
 })

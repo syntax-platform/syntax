@@ -130,7 +130,7 @@ it('resolves CARD_HTML to root dist/mcp-app/course-window-1.html and serves it w
   try {
     const res = await host.client.readResource({ uri: MCP_APP_RESOURCE_URI })
     const html = (res.contents[0] as { text: string }).text
-    assert.ok(html.length > 5000, 'built MCP Course Window HTML should be a full single-file bundle')
+    assert.ok(html.length > 5000, 'built card HTML should be a full single-file bundle')
     assert.doesNotMatch(html, /did not load/i)
   } finally {
     await host.close()

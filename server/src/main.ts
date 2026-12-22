@@ -36,7 +36,7 @@ const app = createApp(
   Number.isFinite(rateLimitMax) && rateLimitMax > 0 ? { max: rateLimitMax, windowMs: rateLimitWindowMs } : undefined,
 )
 mountMcp(app, db, auth, urls)
-const purgeReports = () => void sweepReports(db).catch(() => log('error', 'reports.sweep_failed'))
+const purgeReports = () => void sweepReports(db).catch(error => log('error', 'reports.sweep_failed', { error: String(error) }))
 purgeReports()
 setInterval(purgeReports, 60 * 60_000).unref()
 setInterval(() => void sweepTokens(db).catch(error => log('error', 'oauth.sweep_failed', { error: String(error) })), 60 * 60_000).unref()

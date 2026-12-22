@@ -2,6 +2,7 @@
 // Decides each Syntax release: its channel, commit, number, tag and title (docs/running/releases.md).
 // .github/workflows/release.yml runs its commands: resolve, newest and server.
 // Everything that decides is a plain function, tested in release.test.ts; GitHub is only read at the edges.
+import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
@@ -112,6 +113,25 @@ export function runsRelease({ live, sha, channel, liveIsNewer }) {
   return channel === 'beta' && Boolean(live) && liveIsNewer
 }
 
+/** Whether Railway builds the server for these changed files. It skips a commit that touches none of railway.toml's watchPatterns. */
+export function buildsServer(files, railwayToml) {
+  const list = /^watchPatterns\s*=\s*\[([^\]]*)\]/m.exec(railwayToml)?.[1]
+  if (!list) return true
+  const patterns = [...list.matchAll(/"([^"]+)"/g)].map(match => match[1])
+  return files.some(file => patterns.some(pattern => (pattern.endsWith('/**') ? file.startsWith(pattern.slice(0, -2)) : file === pattern)))
+}
+
+/** Whether the older commit `live` serves the same server as `sha`, so no deploy is coming. */
+function sameServer(live, sha) {
+  const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+  try {
+    git('merge-base', '--is-ancestor', live, sha)
+    return !buildsServer(git('diff', '--name-only', live, sha).split('\n').filter(Boolean), git('show', `${sha}:railway.toml`))
+  } catch {
+    return false
+  }
+}
+
 async function github(path, { allow404 = false } = {}) {
   const response = await fetch(`https://api.github.com${path}`, {
     headers: {
@@ -202,6 +222,7 @@ async function waitUntilLive(kind, url, sha, channel) {
       ? (await github(`/repos/${repo}/compare/${sha}...${live}`, { allow404: true }))?.status === 'ahead'
       : false
     if (runsRelease({ live, sha, channel, liveIsNewer })) return console.log(`${url} runs ${live}.`)
+    if (kind === 'server' && live && sameServer(live, sha)) return console.log(`${url} runs ${live}, and nothing the server is built from has changed since.`)
     await new Promise(resolve => setTimeout(resolve, 10_000))
   }
   throw new Error(`${url} still reports ${live ?? 'no commit'}, not ${sha}, after 15 minutes. Look at the deploy in ${kind === 'server' ? 'Railway' : 'Cloudflare Pages'}.`)

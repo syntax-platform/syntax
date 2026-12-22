@@ -190,37 +190,7 @@
   color: var(--sx-ink-muted);
 }
 
-.sx-space-status-link {
-  border: 0;
-  padding: 0;
-  background: none;
-  color: var(--sx-accent);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.sx-space-status-link:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
 /* Section headers */
-.sx-space-head-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px 24px;
-  margin-bottom: 24px;
-}
-
-.sx-space-head-words {
-  min-width: 0;
-}
 
 .sx-space-head-actions {
   display: flex;
@@ -390,10 +360,6 @@
   overflow: hidden;
 }
 
-.sx-space-card-cover .sx-course-cover {
-  border-radius: 0;
-}
-
 .sx-space-card-words {
   display: flex;
   flex-direction: column;
@@ -506,10 +472,6 @@
   border: 1px solid var(--sx-border);
 }
 
-.sx-space-art-big .sx-course-cover {
-  border-radius: 0;
-}
-
 .sx-space-course-words {
   min-width: 0;
   flex: 1;
@@ -543,203 +505,12 @@
   margin-top: 18px;
 }
 
-.sx-space-lessons-island {
-  padding: 24px;
-}
-
 /* Real page previews inside Course detail */
-.sx-space-lessons-wrap {
-  display: grid;
-  gap: 22px;
-}
-
-.sx-space-lesson-group {
-  display: grid;
-  gap: 12px;
-}
-
-.sx-space-lesson-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.sx-space-lessonnum {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--sx-tint-2);
-  color: var(--sx-ink);
-  font-size: 12px;
-  font-weight: 600;
-  flex: none;
-}
-
-.sx-space-lesson-title {
-  margin: 0;
-  font-size: var(--sx-text-item);
-  font-weight: 600;
-  color: var(--sx-ink);
-}
-
-.sx-space-pages-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 12px;
-}
-
-.sx-space-page-preview {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--sx-border);
-  border-radius: var(--sx-radius-md);
-  background: var(--sx-surface, var(--sx-bg));
-  color: var(--sx-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: transform var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-.sx-space-page-preview:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
-}
-
-@media (hover: hover) {
-  .sx-space-page-preview:hover {
-    transform: translateY(-2px);
-  }
-}
-
-.sx-space-page-preview-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.sx-space-page-num {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--sx-ink-muted);
-}
-
-.sx-space-page-kind {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: var(--sx-radius-pill);
-  background: var(--sx-tint-1);
-  color: var(--sx-ink-muted);
-}
-
-.sx-space-mini {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.sx-space-mini-text {
-  font-size: var(--sx-text-meta);
-  line-height: 1.4;
-  color: var(--sx-ink);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.sx-space-mini-choices {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.sx-space-mini-chip {
-  padding: 4px 8px;
-  border-radius: 7px;
-  border: 1px solid var(--sx-border);
-  background: var(--sx-tint-1);
-  font-size: 11px;
-  color: var(--sx-ink-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sx-space-mini-tiles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.sx-space-mini-tile {
-  padding: 3px 7px;
-  border-radius: 6px;
-  border: 1px solid var(--sx-border);
-  background: var(--sx-tint-1);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--sx-ink);
-}
-
-.sx-space-mini-plot {
-  width: 100%;
-  height: 36px;
-}
 
 /* Your AI: centred column */
 .sx-space-narrow {
   width: min(640px, 100%);
   margin: 0 auto;
-}
-
-.sx-space-ai-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 12px;
-}
-
-.sx-space-device {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 18px;
-  border-radius: var(--sx-radius-lg);
-  border: 1px solid var(--sx-border);
-  background: var(--sx-tint-1);
-}
-
-.sx-space-device-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1 1 180px;
-  min-width: 0;
-}
-
-.sx-space-device-name {
-  font-size: var(--sx-text-item);
-  font-weight: 600;
-  color: var(--sx-ink);
-}
-
-.sx-space-device-meta {
-  font-size: var(--sx-text-meta);
-  color: var(--sx-ink-muted);
 }
 
 .sx-space-device-actions {
@@ -757,10 +528,6 @@
   height: 1px;
   margin: 4px 0;
   background: var(--sx-border);
-}
-
-.sx-space-empty-left {
-  text-align: left;
 }
 
 .sx-space-plus-icon {
@@ -807,64 +574,6 @@
 }
 
 /* What AI Did */
-.sx-space-jobs {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--sx-border);
-}
-
-.sx-space-job-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--sx-border);
-}
-
-.sx-space-job-row[data-undone='true'] {
-  opacity: 0.6;
-}
-
-.sx-space-job-open {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.sx-space-job-open:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-
-@media (hover: hover) {
-  .sx-space-job-open:hover .sx-space-job-title {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-}
-
-.sx-space-job-title {
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  color: var(--sx-ink);
-}
-
-.sx-space-job-meta {
-  font-size: var(--sx-text-meta);
-  color: var(--sx-ink-muted);
-}
 
 /* Connect tab: two columns on desk */
 .sx-space-two {
@@ -1062,8 +771,7 @@
     margin-bottom: 12px;
   }
 
-  .sx-space-course-hero,
-  .sx-space-lessons-island {
+  .sx-space-course-hero {
     padding: 16px;
   }
 
@@ -1091,30 +799,25 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-space-card,
-  .sx-space-page-preview {
+  .sx-space-card {
     transition: none;
   }
 }
 
-/* The course drawn as the chat card draws it. It keeps to the column, whatever width the card would like. */
-.sx-space-canvas {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  border-radius: 22px;
+/* The course, playable, with its lessons beside it. */
+.sx-space-play { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; border: 1px solid var(--sx-border); border-radius: 22px; }
+.sx-space-play-lessons { max-height: 560px; margin: 0; padding: 10px; overflow-y: auto; list-style: none; }
+.sx-space-play-lessons button {
+  display: flex; gap: 10px; width: 100%; min-height: 44px; align-items: center; padding: 8px 12px;
+  border: 0; border-radius: 12px; background: none; color: var(--sx-ink); font: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer;
 }
+.sx-space-play-lessons button > span { flex: none; width: 20px; color: var(--sx-ink-muted); font-variant-numeric: tabular-nums; text-align: center; }
+.sx-space-play-lessons button[aria-current] { background: var(--sx-tint-1); font-weight: 650; }
+@media (hover: hover) { .sx-space-play-lessons button:not([aria-current]):hover { background: var(--sx-tint-1); } }
+.sx-space-play-lessons button:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: -2px; }
+@media (min-width: 900px) {
+  .sx-space-play:has(.sx-space-play-lessons) { grid-template-columns: 260px minmax(0, 1fr); }
+  .sx-space-play-lessons { border-right: 1px solid var(--sx-border); }
+}
+@media (max-width: 899px) { .sx-space-play-lessons { max-height: 180px; border-bottom: 1px solid var(--sx-border); } }
 
-.sx-space-canvas .sx-paper-inline-identity {
-  display: none;
-}
-
-/* The course header above names the course; the canvas keeps only its full-screen button, in its corner. */
-.sx-space-canvas .sx-paper-inline-bar {
-  position: absolute;
-  top: 0;
-  right: 0;
-  background: transparent;
-  border-bottom: 0;
-}
