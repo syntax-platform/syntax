@@ -1,15 +1,14 @@
 import { flushSync } from 'react-dom'
-import { carriedNow, carry, putDown } from './carry'
 import { keepUnder, letGo, type Mover } from './place'
 import { PLACES } from './placeList'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
 
 /**
  * Going from one place to another. Home looks out over the land and stays there, whole; every other page is one solid
- * sheet that is laid over it, from below, and goes down again. Nothing is ever seen through. The course that is open on
- * both sides goes along as one thing (carry.ts), and the row of places over them changes by itself (row/Row.tsx). Between
- * two pages the ground stays and the next one comes in from its side of the row. Lessons have their own door
- * (lessonDoor.ts).
+ * sheet that is laid over it, from below, and goes down again. That is the whole movement: nothing on either of them
+ * moves, fades or changes by itself, and nothing is seen through. The row of places over them changes by itself
+ * (row/Row.tsx). Between two pages the ground stays and the next one comes in from its side of the row. Lessons have
+ * their own door (lessonDoor.ts).
  */
 export type Way = 'home' | 'into' | 'across'
 
@@ -32,7 +31,8 @@ export function sideOf(from: string, to: string, back: boolean): 1 | -1 {
   return back ? -1 : 1
 }
 
-const TRAVEL_MS = 340
+/** The land behind the sheet goes with it, on the same clock (world.css). */
+const TRAVEL_MS = 300
 export const TRAVEL_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 const OWN = { duration: TRAVEL_MS, easing: TRAVEL_EASE } as const
 /** How far a page comes in from its side: far enough to say which, and it is there before you look for it. */
@@ -69,8 +69,8 @@ export function moving(way: string, ms: number): void {
 const depthOf = (page: HTMLElement, otherwise: number) => (running.length ? new DOMMatrixReadOnly(getComputedStyle(page).transform).f : otherwise)
 
 /**
- * Moves between places. Everything is read once, the next place is put on the page, and from then on only transforms and
- * the opacity of a few words change, on one clock. Asked for again on the way, it starts from where things are. With less
+ * Moves between places. Everything is read once, the next place is put on the page, and from then on only transforms
+ * change, on one clock. Asked for again on the way, it starts from where things are. With less
  * motion, or in a browser without it, the next place is simply shown.
  */
 export const travel = (path: string): Mover => (to, show, back) => {
@@ -89,7 +89,6 @@ export const travel = (path: string): Mover => (to, show, back) => {
   const under = at('.sx-shell-bar')?.offsetHeight ?? 0
   const low = window.innerHeight - under
   const depth = depthOf(page, into ? low : 0)
-  const carried = carriedNow()
   const flown = halves().map(half => half.getBoundingClientRect())
 
   for (const animation of running) animation.cancel()
@@ -99,15 +98,13 @@ export const travel = (path: string): Mover => (to, show, back) => {
 
   // The part of a page that is scrolled under the bar stays unseen as it goes down.
   const hidden = Math.max(0, under - page.getBoundingClientRect().top)
-  const open = Boolean(at('.sx-home-stage[data-apart]'))
-  const moves = open ? carry(into ? 'into' : 'home', carried, under, OWN) : (putDown(), [])
-  const pieces = open ? [] : halves()
+  // Only to or from a closed Home does the S itself fly.
+  const pieces = at('.sx-home-stage[data-apart]') ? [] : halves()
   const flights = pieces.length === flown.length ? pieces.map((piece, i) => (flown[i]!.width ? from(piece, flown[i]!) : null)) : []
 
   if (hidden) page.style.clipPath = `inset(${hidden}px 0 -100vh)`
   running = [
     page.animate([{ transform: `translateY(${depth}px)` }, { transform: `translateY(${into ? 0 : low}px)` }], { ...OWN, fill: 'both' }),
-    ...moves,
     ...flights.flatMap((frames, i) => (frames ? [pieces[i]!.animate(frames, OWN)] : [])),
   ]
 
@@ -121,6 +118,5 @@ export const travel = (path: string): Mover => (to, show, back) => {
     flushSync(letGo)
     if (id === travels) delete root.dataset.travel
     for (const animation of mine) animation.cancel()
-    putDown()
   })
 }
