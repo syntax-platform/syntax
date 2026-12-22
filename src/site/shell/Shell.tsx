@@ -12,7 +12,7 @@ import { SiteToaster } from '../notice/SiteToaster'
 import { ModStatusBar } from '../slots/Part'
 import { WhatsNew } from '../whatsNew/WhatsNew'
 import { LessonCover } from './LessonCover'
-import { usePageUnder } from './place'
+import { usePageUnder, type NavigateOptions } from './place'
 import { ShellBar } from './ShellBar'
 import type { ShellMenuModel } from './ShellMenu'
 import { World } from './World'
@@ -30,7 +30,7 @@ export interface ShellProps {
   onSearchChange: (next: string) => void
   searchContext?: SiteSearchContext
   startedWithoutExtensions?: boolean
-  onNavigate: (path: string) => void
+  onNavigate: (path: string, options?: NavigateOptions) => void
   /** To where you came from, or to the page above this one. */
   onBack: () => void
   onRetryError?: () => void

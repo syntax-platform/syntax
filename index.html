@@ -297,10 +297,12 @@
           event.preventDefault()
           pressed.setAttribute('data-going', '')
           var here = history.state || {}
-          if (!pressed.classList.contains('sx-back')) history.pushState({ steps: steps + 1 }, '', pressed.getAttribute('href'))
-          else if (here.open && !here.opened) history.replaceState({ steps: steps }, '', '/')
+          var to = pressed.getAttribute('href')
+          if (!pressed.classList.contains('sx-back')) {
+            if (to !== location.pathname) history.pushState({ steps: steps + 1, open: 'open' in pressed.dataset }, '', to)
+          } else if (here.open && !here.opened) history.replaceState({ steps: steps }, '', '/')
           else if (steps > 0) history.back()
-          else history.replaceState({ steps: 0 }, '', (still && still.up) || '/')
+          else history.replaceState({ steps: 0, open: true }, '', (still && still.up) || '/')
         })
         if (!still || still.at !== location.pathname + location.search || still.width !== innerWidth || still.theme !== root.dataset.theme) return
         root.dataset.boot = 'still'

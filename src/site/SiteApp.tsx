@@ -71,7 +71,6 @@ const GetPage = lazyPage('Adding', () => import('./library/GetPage').then(mod =>
 const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage))
 const CourseRemakePage = lazyPage('Course', () => import('./pages/CourseRemakePage').then(mod => mod.CourseRemakePage))
 const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
-const DevMarkPage = lazyPage('The S', () => import('./core/dev/DevMarkPage').then(mod => mod.DevMarkPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
 const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
 // Syntax Create's workspace is under the AGPL-3.0 and is mounted only here, through its index (DECISIONS N169).
@@ -392,7 +391,6 @@ function SiteAppInner({
     )
   }
 
-  if (isDevBuild && route.cleanPath === '/dev/s') return <DevMarkPage />
 
   const routedContent = (
     <>
