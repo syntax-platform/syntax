@@ -1,7 +1,8 @@
 // The wire in the hand. It is drawn straight onto the page once a frame, never through React, so it keeps up with
 // the finger. Near a place it can go, its end is drawn in and holds there until the finger is clearly away.
+import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { useEffect, useRef, type RefObject } from 'react'
-import { prefersStill } from '../core/drag'
+
 
 export interface Point { x: number; y: number }
 
@@ -22,7 +23,7 @@ export function useHeldWire(group: RefObject<SVGGElement | null>) {
     const wire = held.current
     if (!wire || !group.current) return
     const gap = wire.to - wire.pull
-    wire.pull = Math.abs(gap) < 0.01 || prefersStill() ? wire.to : wire.pull + gap * 0.34
+    wire.pull = Math.abs(gap) < 0.01 || prefersReducedMotion() ? wire.to : wire.pull + gap * 0.34
     const end = { x: wire.at.x + (wire.port.x - wire.at.x) * wire.pull, y: wire.at.y + (wire.port.y - wire.at.y) * wire.pull }
     const path = wirePath(wire.from, end, wire.toRight, wire.pull)
     for (const line of group.current.querySelectorAll('path')) line.setAttribute('d', path)

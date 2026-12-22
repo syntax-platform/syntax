@@ -3,8 +3,8 @@ import { setAside } from '../core/storage/setAside'
 import type { CourseDoc } from '@syntax-platform/course'
 import { docFromLegacy } from './fromDoc'
 import type { Maker } from './maker'
-import { resolveSharedCourseCoverStyle } from '../components/courseColors'
-import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
+import { COURSE_HUE_LINE_COLORS, resolveSharedCourseCoverStyle } from '../components/courseColors'
+import type { CourseArtKind } from '../library/libraryModel'
 import { SITE_COURSES_EVENT, clearUnifiedCourseState, deriveCourseOrigin } from './courseStateStore'
 import type {
   CourseOrigin,
@@ -17,22 +17,6 @@ import type {
 export const SITE_EXTENSIONS_STORAGE_KEY = 'syntax.site.extensions.v1'
 const SITE_LIBRARY_LEFT_KEY = 'syntax.site.library-left.v1'
 const SITE_INSTALLED_ORDER_KEY = 'syntax.installed.order.v1'
-
-const VALID_HUES = new Set<CourseCoverHue>([
-  'blue',
-  'violet',
-  'amber',
-  'rose',
-  'green',
-  'teal',
-  'indigo',
-  'emerald',
-  'sky',
-  'orange',
-  'coral',
-  'plum',
-  'neutral',
-])
 
 const VALID_ARTS = new Set<CourseArtKind>([
   'slope',
@@ -70,10 +54,9 @@ export function sanitizeId(raw: string): string {
 function normalizeCover(
   courseId: string,
   candidate?: Partial<SiteCourseCover>,
-  accentColor?: string,
 ): SiteCourseCover {
-  const fallback = resolveSharedCourseCoverStyle(courseId, accentColor, true)
-  const hue = candidate?.hue && VALID_HUES.has(candidate.hue) ? candidate.hue : fallback.hue
+  const fallback = resolveSharedCourseCoverStyle(courseId)
+  const hue = candidate?.hue && candidate.hue in COURSE_HUE_LINE_COLORS ? candidate.hue : fallback.hue
   const art = candidate?.art && VALID_ARTS.has(candidate.art) ? candidate.art : fallback.art
   const description =
     typeof candidate?.description === 'string' && candidate.description.trim()

@@ -90,29 +90,21 @@ function contrastRatio(hexA: string, hexB: string): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
 }
 
-function ensureThemeContrast(
-  color: string | null | undefined,
-  fallback: string,
-  theme: 'light' | 'dark',
-): string {
-  if (!color || !/^#[0-9a-f]{6}$/i.test(color)) return fallback
-  const surfaces = THEME_SURFACES[theme]
-  const passes = (candidate: string) => surfaces.every(surface => contrastRatio(candidate, surface) >= 3)
-  if (passes(color)) return color
+function mixToward(hex: string, target: number, amount: number): string {
+  return (
+    '#' +
+    parseHexChannels(hex)
+      .map(byte => Math.round(byte + (target - byte) * amount).toString(16).padStart(2, '0'))
+      .join('')
+  )
+}
 
+/** The colour, moved toward black in light or white in dark only as far as both surfaces need. */
+function readable(color: string, fallback: string, theme: 'light' | 'dark'): string {
   const target = theme === 'light' ? 0 : 255
-  const source = parseHexChannels(color)
-  for (let step = 1; step <= 20; step += 1) {
-    const adjusted =
-      '#' +
-      source
-        .map(byte =>
-          Math.round(byte + ((target - byte) * step) / 20)
-            .toString(16)
-            .padStart(2, '0'),
-        )
-        .join('')
-    if (passes(adjusted)) return adjusted
+  for (let step = 0; step <= 20; step += 1) {
+    const candidate = step === 0 ? color : mixToward(color, target, step / 20)
+    if (THEME_SURFACES[theme].every(surface => contrastRatio(candidate, surface) >= 3)) return candidate
   }
   return fallback
 }
@@ -147,32 +139,34 @@ export function hexToCoverHue(hex?: string | null): CourseCoverHue {
   return 'rose'
 }
 
+/** A course whose id names its topic gets that topic's picture and colour. The first match wins. */
+const KNOWN_STYLES: readonly (readonly [readonly string[], { hue: CourseCoverHue; art: CourseArtKind }])[] = [
+  [['probab', 'dice', 'game'], { hue: 'amber', art: 'dice' }],
+  [['stat', 'data', 'regression'], { hue: 'orange', art: 'bars' }],
+  [['circuit', 'logic'], { hue: 'indigo', art: 'gate' }],
+  [['calc', 'trig', 'wave', 'curve'], { hue: 'rose', art: 'wave' }],
+  [['geom', 'angle', 'vector'], { hue: 'emerald', art: 'angle' }],
+  [['linear', 'algebra', 'equation'], { hue: 'sky', art: 'slope' }],
+]
+
+const knownStyle = (courseId: string) => {
+  const id = courseId.toLowerCase()
+  return KNOWN_STYLES.find(([words]) => words.some(word => id.includes(word)))?.[1]
+}
+
 export function resolveSharedCourseCoverStyle(
   courseId: string,
   accentColor?: string | null,
   hasArtwork = true,
 ): { hue: CourseCoverHue; art: CourseArtKind } {
-  const id = courseId.toLowerCase()
   if (!hasArtwork) {
     return {
       hue: accentColor ? hexToCoverHue(accentColor) : 'neutral',
       art: 'letter',
     }
   }
-  if (id.includes('probab') || id.includes('dice') || id.includes('game')) return { hue: 'amber', art: 'dice' }
-  if (id.includes('stat') || id.includes('data') || id.includes('regression')) {
-    return { hue: 'orange', art: 'bars' }
-  }
-  if (id.includes('circuit') || id.includes('logic')) return { hue: 'indigo', art: 'gate' }
-  if (id.includes('calc') || id.includes('trig') || id.includes('wave') || id.includes('curve')) {
-    return { hue: 'rose', art: 'wave' }
-  }
-  if (id.includes('geom') || id.includes('angle') || id.includes('vector')) {
-    return { hue: 'emerald', art: 'angle' }
-  }
-  if (id.includes('linear') || id.includes('algebra') || id.includes('equation')) {
-    return { hue: 'sky', art: 'slope' }
-  }
+  const known = knownStyle(courseId)
+  if (known) return known
   const hue = accentColor ? hexToCoverHue(accentColor) : 'blue'
   const art = ART_CYCLE[hashCourseId(courseId) % ART_CYCLE.length] ?? 'letter'
   return { hue, art }
@@ -194,70 +188,15 @@ export function resolveCourseChartColor(options: {
       (options.fallbackIndex ?? hashCourseId(options.courseId)) % ACTIVITY_FALLBACK_PALETTE.length
     ]!
 
-  if (options.hue && options.hue !== 'neutral') {
-    const coverPair = COURSE_HUE_LINE_COLORS[options.hue]
-    return {
-      light: ensureThemeContrast(coverPair.light, fallbackSlot.light, 'light'),
-      dark: ensureThemeContrast(coverPair.dark, fallbackSlot.dark, 'dark'),
-    }
-  }
-
-  // Check well-known built-in and keyword-mapped courses before falling back.
-  const id = options.courseId.toLowerCase()
-  const hasKnownCoverRule =
-    id.includes('probab') ||
-    id.includes('dice') ||
-    id.includes('game') ||
-    id.includes('stat') ||
-    id.includes('data') ||
-    id.includes('regression') ||
-    id.includes('circuit') ||
-    id.includes('logic') ||
-    id.includes('calc') ||
-    id.includes('trig') ||
-    id.includes('wave') ||
-    id.includes('curve') ||
-    id.includes('geom') ||
-    id.includes('angle') ||
-    id.includes('vector') ||
-    id.includes('linear') ||
-    id.includes('algebra') ||
-    id.includes('equation')
-
-  if (hasKnownCoverRule) {
-    const style = resolveSharedCourseCoverStyle(options.courseId, options.accentColor, true)
-    const coverPair = COURSE_HUE_LINE_COLORS[style.hue]
-    return {
-      light: ensureThemeContrast(coverPair.light, fallbackSlot.light, 'light'),
-      dark: ensureThemeContrast(coverPair.dark, fallbackSlot.dark, 'dark'),
-    }
-  }
-
-  if (options.accentColor && /^#[0-9a-f]{6}$/i.test(options.accentColor)) {
-    const derivedHue = hexToCoverHue(options.accentColor)
-    if (derivedHue !== 'neutral') {
-      const coverPair = COURSE_HUE_LINE_COLORS[derivedHue]
-      return {
-        light: ensureThemeContrast(coverPair.light, fallbackSlot.light, 'light'),
-        dark: ensureThemeContrast(coverPair.dark, fallbackSlot.dark, 'dark'),
-      }
-    }
-  }
-
-  return fallbackSlot
+  const given = options.hue && options.hue !== 'neutral' ? options.hue : knownStyle(options.courseId)?.hue
+  const hue = given ?? hexToCoverHue(options.accentColor)
+  if (hue === 'neutral') return fallbackSlot
+  const line = COURSE_HUE_LINE_COLORS[hue]
+  return { light: readable(line.light, fallbackSlot.light, 'light'), dark: readable(line.dark, fallbackSlot.dark, 'dark') }
 }
 
 /** The ink a course page puts on its own colour: white in light, near black in dark. */
 const COURSE_PAGE_INK: ThemeColorPair = { light: '#ffffff', dark: '#111318' }
-
-function mixToward(hex: string, target: number, amount: number): string {
-  return (
-    '#' +
-    parseHexChannels(hex)
-      .map(byte => Math.round(byte + (target - byte) * amount).toString(16).padStart(2, '0'))
-      .join('')
-  )
-}
 
 /**
  * The course page's one hue (plan/design/in-course.md 3): the cover's line colour, moved

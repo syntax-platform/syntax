@@ -1,7 +1,8 @@
 // Everything that moves on the plot is on one set of springs, so a line and the handle on it are never apart. Only
 // the drawing lags: the answer, the words and the check always use the real numbers.
+import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { useEffect, useRef, useState } from 'react'
-import { prefersStill } from '../core/drag'
+
 
 /** Stiffness and damping. A move is crisp; a press swells past its size and comes back; two handles meeting are slow. */
 const MOVE = [540, 44] as const
@@ -22,7 +23,7 @@ export function useSprings(target: Numbers, meeting: (at: Numbers) => boolean): 
     const goal = JSON.parse(aim) as Numbers
     const settle = () => { now.current = goal; speed.current = {}; setDrawn(goal) }
     if (JSON.stringify(now.current) === aim) return
-    if (prefersStill()) return settle()
+    if (prefersReducedMotion()) return settle()
     let last = performance.now()
     let frame = requestAnimationFrame(function step(time) {
       let left = clampTime(time - last)

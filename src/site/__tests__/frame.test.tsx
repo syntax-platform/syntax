@@ -5,8 +5,8 @@ import {
   getChannelLabel,
   logChannelStartup,
   resetChannelLogForTest,
-  resolveChannel,
 } from '../core/channel'
+import { channelOf } from '../core/channelRule'
 import { SyntaxMark } from '../components/SyntaxMark'
 import {
   DEFAULT_SETTINGS_ORIGIN,
@@ -55,15 +55,15 @@ afterEach(() => {
 
 describe('channel resolution and structured logging', () => {
   it('resolves env channel values and hostname fallbacks accurately', () => {
-    expect(resolveChannel({ envChannel: 'dev', hostname: 'syntax.org' }).channel).toBe('dev')
-    expect(resolveChannel({ envChannel: 'beta', hostname: 'syntax.org' }).channel).toBe('beta')
-    expect(resolveChannel({ envChannel: 'stable', hostname: 'localhost' }).channel).toBe('stable')
-    expect(resolveChannel({ envChannel: 'local', hostname: 'syntax.org' }).channel).toBe('local')
+    expect(channelOf('dev', 'syntax.org')).toBe('dev')
+    expect(channelOf('beta', 'syntax.org')).toBe('beta')
+    expect(channelOf('stable', 'localhost')).toBe('stable')
+    expect(channelOf('local', 'syntax.org')).toBe('local')
 
-    expect(resolveChannel({ envChannel: '', hostname: 'localhost' }).channel).toBe('local')
-    expect(resolveChannel({ envChannel: '', hostname: 'dev.syntax.org' }).channel).toBe('dev')
-    expect(resolveChannel({ envChannel: '', hostname: 'beta.syntax.org' }).channel).toBe('beta')
-    expect(resolveChannel({ envChannel: '', hostname: 'syntax.org' }).channel).toBe('stable')
+    expect(channelOf('', 'localhost')).toBe('local')
+    expect(channelOf('', 'dev.syntax.org')).toBe('dev')
+    expect(channelOf('', 'beta.syntax.org')).toBe('beta')
+    expect(channelOf('', 'syntax.org')).toBe('stable')
 
     expect(getChannelLabel('dev')).toBe('Dev')
     expect(getChannelLabel('local')).toBe('Dev')
@@ -71,14 +71,14 @@ describe('channel resolution and structured logging', () => {
     expect(getChannelLabel('stable')).toBeNull()
   })
 
-  it('logs a structured JSON warning when VITE_SYNTAX_CHANNEL is unknown', () => {
+  it('says so when the build names an unknown channel, and tells the channel from the host', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const res = resolveChannel({ envChannel: 'nightly', hostname: 'syntax.org' })
-    expect(res.channel).toBe('stable')
-    expect(warnSpy).toHaveBeenCalledTimes(1)
-    const parsed = JSON.parse(String(warnSpy.mock.calls[0]?.[0]))
-    expect(parsed.area).toBe('channel')
-    expect(parsed.event).toBe('channel.unknown_env')
+    vi.spyOn(console, 'info').mockImplementation(() => {})
+    vi.stubEnv('VITE_SYNTAX_CHANNEL', 'nightly')
+    expect(channelOf('nightly', 'syntax.org')).toBe('stable')
+    logChannelStartup()
+    vi.unstubAllEnvs()
+    expect(JSON.parse(String(warnSpy.mock.calls[0]?.[0]))).toMatchObject({ area: 'channel', event: 'channel.unknown_env' })
   })
 
   it('logs startup channel once as a structured JSON line', () => {
