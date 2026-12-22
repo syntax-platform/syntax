@@ -115,6 +115,11 @@ function startAccountRoomIfNeeded() {
   })
 }
 
+export function notifyMadeCourseUpdated(): void {
+  void syncCoursesWithServer()
+  emit()
+}
+
 export function subscribeMadeCourses(listener: () => void): () => void {
   listeners.add(listener)
   if (listeners.size === 1) startAccountRoomIfNeeded()
@@ -346,6 +351,7 @@ export async function publishMadeCourse(course: MadeCourse): Promise<Result<Publ
     logWarn('create', 'create.publish_failed', reply.say, { id: course.id })
     return { ok: false, why: reply.why, say: reply.say }
   }
+  const publishedVersion = reply.value.publishedVersion ?? course.version
   void syncCoursesWithServer()
   emit()
   logInfo('create', 'create.course_published', `Published "${course.name}" on ${makerName}'s profile.`, { id: course.id })
@@ -354,7 +360,7 @@ export async function publishMadeCourse(course: MadeCourse): Promise<Result<Publ
     value: {
       courseId: course.id,
       listed: true,
-      publishedVersion: reply.value.number,
+      publishedVersion,
       makerName,
       profilePath: '/profile',
     },
@@ -428,19 +434,24 @@ export async function removeMadeCourse(course: MadeCourse): Promise<Result<{ und
   return { ok: false, why: 'failed', say: 'This course could not be removed.' }
 }
 
-/** Ensures a made course is installed on this device so pressing Open launches it immediately in Syntax. */
+/** Ensures a made course is installed and up to date on this device so pressing Open launches the latest version. */
 export async function ensureCourseOpenable(course: MadeCourse): Promise<Result<string>> {
   const existing = readInstalledExtensions().find(
     ext => ext.id === course.id || (course.serverId && ext.serverId === course.serverId),
   )
-  if (existing) return { ok: true, value: existing.id }
+  const needsUpdate =
+    !existing ||
+    (course.version > (existing.serverVersion ?? 0)) ||
+    (course.doc !== undefined && JSON.stringify(existing.doc) !== JSON.stringify({ ...course.doc, name: course.name }))
+
+  if (existing && !needsUpdate) return { ok: true, value: existing.id }
 
   const loaded = await readMadeCourseDoc(course)
-  if (!loaded.ok) return loaded
+  if (!loaded.ok) return existing ? { ok: true, value: existing.id } : loaded
   const doc = loaded.value
   const cover = coverOfMade({ ...course, doc })
   const saved = installSiteExtension({
-    id: doc.id,
+    id: existing?.id ?? doc.id,
     kind: 'course',
     name: course.name,
     subject: doc.subject ?? null,

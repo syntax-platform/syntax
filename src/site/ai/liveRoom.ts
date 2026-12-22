@@ -93,13 +93,13 @@ export function openLiveRoom(
   }
 }
 
-async function joinCourse(courseId: string, room: SharedCourseRoom) {
+async function joinCourse(courseId: string, room: SharedCourseRoom, forceFreshToken = false) {
   if (room.joining || room.socket || room.listeners.size === 0) return
   window.clearTimeout(room.retry)
   room.joining = true
   try {
     const url = liveRoomUrl()
-    const token = url ? await getSessionToken() : null
+    const token = url ? await getSessionToken(forceFreshToken ? { skipCache: true } : undefined) : null
     if (sharedCourseRooms.get(courseId) !== room || room.listeners.size === 0 || room.socket) return
     if (!url || !token) {
       retryCourse(courseId, room)
@@ -134,19 +134,19 @@ async function joinCourse(courseId: string, room: SharedCourseRoom) {
         return
       }
       for (const listener of room.listeners) listener.live(false)
-      retryCourse(courseId, room)
+      retryCourse(courseId, room, event.code === 4001)
     }
   } finally {
     room.joining = false
   }
 }
 
-function retryCourse(courseId: string, room: SharedCourseRoom) {
+function retryCourse(courseId: string, room: SharedCourseRoom, forceFreshToken = false) {
   if (sharedCourseRooms.get(courseId) !== room || room.listeners.size === 0) return
   const wait = Math.min(LONGEST_WAIT_MS, FIRST_WAIT_MS * 2 ** room.tries) * (0.75 + Math.random() / 2)
   room.tries += 1
   if (room.tries === 3) logWarn('ai', 'ai.room_retrying', 'The live link is down. Trying again.', { courseId })
-  room.retry = window.setTimeout(() => void joinCourse(courseId, room), wait)
+  room.retry = window.setTimeout(() => void joinCourse(courseId, room, forceFreshToken), wait)
 }
 
 type AccountRoomListener = {
@@ -184,13 +184,13 @@ function stopSharedAccountRoom() {
   sharedAccountTries = 0
 }
 
-async function joinSharedAccountRoom() {
+async function joinSharedAccountRoom(forceFreshToken = false) {
   if (sharedAccountJoining || sharedAccountSocket || sharedAccountListeners.size === 0) return
   window.clearTimeout(sharedAccountRetry)
   sharedAccountJoining = true
   try {
     const url = liveRoomUrl()
-    const token = url ? await getSessionToken() : null
+    const token = url ? await getSessionToken(forceFreshToken ? { skipCache: true } : undefined) : null
     if (sharedAccountListeners.size === 0 || sharedAccountSocket) return
     if (!url || !token) {
       retrySharedAccountRoom()
@@ -217,18 +217,18 @@ async function joinSharedAccountRoom() {
       if (sharedAccountListeners.size === 0) return
       if (NO_ACCESS.has(event.code)) return
       notifyAccountLive(false)
-      retrySharedAccountRoom()
+      retrySharedAccountRoom(event.code === 4001)
     }
   } finally {
     sharedAccountJoining = false
   }
 }
 
-function retrySharedAccountRoom() {
+function retrySharedAccountRoom(forceFreshToken = false) {
   if (sharedAccountListeners.size === 0) return
   const wait = Math.min(LONGEST_WAIT_MS, FIRST_WAIT_MS * 2 ** sharedAccountTries) * (0.75 + Math.random() / 2)
   sharedAccountTries += 1
-  sharedAccountRetry = window.setTimeout(() => void joinSharedAccountRoom(), wait)
+  sharedAccountRetry = window.setTimeout(() => void joinSharedAccountRoom(forceFreshToken), wait)
 }
 
 /**
@@ -266,7 +266,8 @@ function parseAccount(raw: unknown): AccountRoomMessage | null {
 }
 
 async function sendFreshToken(socket: WebSocket) {
-  const token = await getSessionToken()
+  // Bypass Clerk's short-lived token cache so reauth always sends a newly minted JWT before expiry.
+  const token = await getSessionToken({ skipCache: true })
   if (token && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'reauth', token }))
 }
 

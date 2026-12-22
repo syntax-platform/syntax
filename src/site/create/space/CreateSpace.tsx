@@ -242,6 +242,7 @@ export function CreateSpaceBody({
       return
     }
     if (loadedDocKeyRef.current === key) return
+    setSelectedDoc(null)
     let cancelled = false
     void readMadeCourseDoc(course).then(reply => {
       if (cancelled) return
@@ -256,9 +257,10 @@ export function CreateSpaceBody({
   }, [selectedCourseId, selectedCourseVersion])
 
   const connectedList = aiState.connections.status === 'ready' ? aiState.connections.list : []
-  const isOffline =
+  const isNetworkOffline =
     (aiState.connections.status === 'problem' && aiState.connections.why === 'offline') ||
-    (!devOverride && !aiState.activity.live)
+    (typeof navigator !== 'undefined' && navigator.onLine === false)
+  const isOffline = isNetworkOffline || (!devOverride && !aiState.activity.live)
   const isSignedOut = aiState.connections.status === 'problem' && aiState.connections.why === 'signed-out'
   const isConnecting = Boolean(devOverride?.connecting) || aiState.connections.status === 'loading'
   const isDisconnected = Boolean(devOverride?.disconnected) || (aiState.connections.status === 'ready' && connectedList.length === 0)
@@ -468,7 +470,7 @@ export function CreateSpaceBody({
               <YourAiTab
                 connections={connectedList}
                 isConnecting={isConnecting}
-                isOffline={isOffline}
+                isOffline={isNetworkOffline}
                 isSignedOut={isSignedOut}
                 onConnect={() => pickTab('connect')}
                 onRetry={() => void refreshConnections()}

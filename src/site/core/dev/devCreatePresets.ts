@@ -316,7 +316,7 @@ const bridge: CreateDevBridge = {
   rename(course: MadeCourse, name: string): Result<MadeCourse> {
     const updated = getDevCourses().map(item =>
       item.id === course.id
-        ? { ...item, name, updatedAt: Date.now(), doc: item.doc ? { ...item.doc, name } : undefined }
+        ? { ...item, name, version: item.version + 1, updatedAt: Date.now(), doc: item.doc ? { ...item.doc, name } : undefined }
         : item,
     )
     writeDevCourses(updated)
@@ -326,7 +326,7 @@ const bridge: CreateDevBridge = {
   },
   saveWords(course: MadeCourse, nextDoc: CourseDoc): Result<MadeCourse> {
     const updated = getDevCourses().map(item =>
-      item.id === course.id ? { ...item, name: nextDoc.name, updatedAt: Date.now(), doc: nextDoc } : item,
+      item.id === course.id ? { ...item, name: nextDoc.name, version: item.version + 1, updatedAt: Date.now(), doc: nextDoc } : item,
     )
     writeDevCourses(updated)
     return { ok: true, value: updated.find(item => item.id === course.id)! }
@@ -335,7 +335,7 @@ const bridge: CreateDevBridge = {
     const account = getSiteAccount()
     if (!account) return { ok: false, why: 'signed-out', say: 'Sign in to publish a course.' }
     const makerName = account.displayName || 'Your Profile'
-    const nextVersion = (course.publishedVersion ?? 0) + 1
+    const nextVersion = course.version
     const updated: MadeCourse[] = getDevCourses().map(item =>
       item.id === course.id
         ? {

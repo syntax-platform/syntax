@@ -4,7 +4,8 @@ import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { resetAccountStoreForTest } from '../account'
 import { CreateSpace, CreateSpaceBody } from '../create/space/CreateSpace'
 import { courseStatusOf } from '../create/space/spaceHelpers'
-import type { MadeCourse } from '../create/space/createClient'
+import { ensureCourseOpenable, type MadeCourse } from '../create/space/createClient'
+import { readInstalledExtensions } from '../courses/deviceStore'
 import { PageWordsEditor } from '../create/PageWordsEditor'
 import { resetDevCreateMemory, setDevCreatePreset } from '../core/dev/devCreatePresets'
 import { MadeCoursesIsland } from '../profile/MadeCoursesIsland'
@@ -84,14 +85,14 @@ describe('Create once connected', () => {
     await screen.findByTestId('space-course-detail')
     expect(screen.getByTestId('space-course-state').textContent).toContain('Only You')
 
-    // Publish names the account profile and changes state to Published.
+    // Publish names the account profile and changes state cleanly to Published (not Changes Not Published).
     fireEvent.click(screen.getByTestId('space-course-publish'))
     const publishDialog = await screen.findByTestId('space-publish-dialog')
     expect(publishDialog.textContent).toContain("Ada's profile")
     fireEvent.click(screen.getByTestId('space-publish-confirm'))
     await screen.findByTestId('space-publish-view-profile')
     fireEvent.click(within(publishDialog).getByRole('button', { name: 'Done' }))
-    expect(screen.getByTestId('space-course-state').textContent).toContain('Published')
+    expect(screen.getByTestId('space-course-state').textContent?.trim()).toBe('Published')
 
     // Unpublish returns it to Only You (via the More options menu).
     fireEvent.click(screen.getByTestId('space-course-more'))
@@ -197,5 +198,45 @@ describe('Create once connected', () => {
     expect(courseStatusOf(base)).toEqual({ kind: 'private', label: 'Only You' })
     expect(courseStatusOf({ ...base, listed: true, publishedVersion: 2 })).toEqual({ kind: 'published', label: 'Published' })
     expect(courseStatusOf({ ...base, listed: true, publishedVersion: 1 })).toEqual({ kind: 'changed', label: 'Changes Not Published' })
+  })
+
+  it('ensureCourseOpenable refreshes a stale installed course copy when a newer version is opened', async () => {
+    const v1Doc = {
+      schemaVersion: 1 as const,
+      kind: 'course' as const,
+      levelSize: 4,
+      id: 'fresh-course-test',
+      name: 'Original Title',
+      lessons: [{ id: 'l1', name: 'Intro', pages: [{ id: 'p1', kind: 'text', input: { body: 'Version 1 body' } }] }],
+    }
+    const v2Doc = {
+      ...v1Doc,
+      name: 'Updated Title',
+      lessons: [{ id: 'l1', name: 'Intro', pages: [{ id: 'p1', kind: 'text', input: { body: 'Version 2 body' } }] }],
+    }
+    const v1: MadeCourse = {
+      id: v1Doc.id,
+      serverId: v1Doc.id,
+      name: v1Doc.name,
+      description: null,
+      subject: null,
+      lessons: 1,
+      version: 1,
+      updatedAt: 1000,
+      listed: false,
+      publishedVersion: null,
+      maker: null,
+      doc: v1Doc,
+    }
+    const first = await ensureCourseOpenable(v1)
+    expect(first.ok).toBe(true)
+    expect(readInstalledExtensions().find(ext => ext.id === v1Doc.id)?.name).toBe('Original Title')
+
+    const second = await ensureCourseOpenable({ ...v1, name: v2Doc.name, version: 2, doc: v2Doc })
+    expect(second.ok).toBe(true)
+    const installed = readInstalledExtensions().find(ext => ext.id === v1Doc.id)
+    expect(installed?.name).toBe('Updated Title')
+    expect(installed?.serverVersion).toBe(2)
+    expect((installed?.doc?.lessons[0]?.pages[0]?.input as { body: string })?.body).toBe('Version 2 body')
   })
 })

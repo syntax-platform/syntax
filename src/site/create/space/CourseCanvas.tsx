@@ -8,10 +8,25 @@ import { logError, logWarn } from '../../core/log'
 import { StateBlock } from '../../ui/state'
 import { SyntaxCourseAppCore } from '../aiWindow/AiWindow'
 import type { DisplayMode, McpAppBridge, ToolResultPayload } from '../aiWindow/mcpBridge'
-import type { MadeCourse } from './createClient'
+import { notifyMadeCourseUpdated, type MadeCourse } from './createClient'
 
-export function CourseCanvas({ course, doc, aiName }: { course: MadeCourse; doc: CourseDoc; aiName: string }) {
-  const bridge = useMemo(() => localBridge(course.serverId ?? null), [course.serverId])
+export function CourseCanvas({
+  course,
+  doc,
+  aiName,
+  onVersionUpdated,
+}: {
+  course: MadeCourse
+  doc: CourseDoc
+  aiName: string
+  onVersionUpdated?: (version: number) => void
+}) {
+  const onVersionRef = useRef(onVersionUpdated)
+  onVersionRef.current = onVersionUpdated
+  const bridge = useMemo(
+    () => localBridge(course.serverId ?? null, version => onVersionRef.current?.(version)),
+    [course.serverId],
+  )
   const snapshot = useMemo(() => snapshotOf(course, doc, aiName), [course, doc, aiName])
   const sent = useRef<CourseJobSnapshot | null>(null)
 
@@ -84,7 +99,7 @@ function withDefaults(page: PageDoc): PageDoc {
 }
 
 /** The host side of the card, inside Syntax: the person's edits go to the server as theirs; nothing else leaves. */
-function localBridge(serverId: string | null): McpAppBridge {
+function localBridge(serverId: string | null, onVersionUpdated?: (version: number) => void): McpAppBridge {
   let mode: DisplayMode = 'inline'
   const bridge: McpAppBridge = {
     ontoolinputpartial: null,
@@ -109,6 +124,8 @@ function localBridge(serverId: string | null): McpAppBridge {
         return { content: [{ type: 'text', text: answer.say }], isError: true }
       }
       const { version } = answer.value
+      onVersionUpdated?.(version)
+      notifyMadeCourseUpdated()
       return { content: [], _meta: { syntax: { version } } } as ToolResultPayload
     },
     getHostContext: () => ({ displayMode: mode }),

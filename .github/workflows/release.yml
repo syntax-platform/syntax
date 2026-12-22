@@ -180,6 +180,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.resolve.outputs.sha }}
+          fetch-depth: 0
+          filter: blob:none
           sparse-checkout: scripts/release.mjs
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v7
@@ -190,7 +192,9 @@ jobs:
         run: node scripts/release.mjs newest "$TAG"
       - name: Move the branch stable to this release, which Railway production follows
         if: env.CHANNEL == 'stable'
-        run: git push origin "$SHA:refs/heads/stable"
+        run: |
+          git fetch origin stable || true
+          git push origin "$SHA:refs/heads/stable"
       - name: Wait until the server runs this release
         run: |
           node scripts/release.mjs server "$URL" "$SHA" "$CHANNEL"

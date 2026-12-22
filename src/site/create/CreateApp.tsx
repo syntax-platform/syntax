@@ -18,6 +18,7 @@ import { YourCoursesScreen } from './YourCoursesScreen'
 import { readDevCreatePreset } from './space/createClient'
 import { CreateSpaceBody } from './space/CreateSpace'
 import { usePhone, usePrefersReducedMotion } from '../ui/useMedia'
+import { LoadingBlock } from '../ui/loading'
 import './create.css'
 
 export interface CreateAppProps {
@@ -66,6 +67,7 @@ export function CreateApp({
   const publishId = params.get('publish')?.trim() || null
   const courseId = publishId || params.get('course')?.trim() || null
   const preset = readDevCreatePreset()
+  const waitingForConnections = !courseId && (preset === null || preset === 'none') && connections.status === 'loading'
   const showConnectedSpace =
     Boolean(courseId) ||
     (connections.status === 'ready' && connections.list.length > 0) ||
@@ -76,7 +78,8 @@ export function CreateApp({
   const drafts = useMemo(() => store.list(), [store, version])
 
   // With no AI connected, Create is its pop-up over Home: there is no Create page to show. Old links land there.
-  const toPopup = !showConnectedSpace && (screen.kind === 'new' || (screen.kind === 'courses' && drafts.length === 0))
+  // Wait for connections to settle first so reloading /create while signed in never kicks the user back to Home.
+  const toPopup = !waitingForConnections && !showConnectedSpace && (screen.kind === 'new' || (screen.kind === 'courses' && drafts.length === 0))
   useEffect(() => {
     if (!toPopup) return
     logInfo('create', 'create.page_to_popup', 'Opened the Create pop-up from an old Create link.')
@@ -162,7 +165,11 @@ export function CreateApp({
       )}
       <LayoutGroup id="create">
         {(screen.kind === 'new' || screen.kind === 'courses') &&
-          (showConnectedSpace ? (
+          (waitingForConnections ? (
+            <div className="sx-create-screen">
+              <LoadingBlock height={200} label="Opening Syntax Create" />
+            </div>
+          ) : showConnectedSpace ? (
             <CreateSpaceBody
               phone={phone}
               embedded
