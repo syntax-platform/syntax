@@ -52,7 +52,7 @@
 .sx-order-bed[data-holding], .sx-order-bed[data-holding] * { cursor: grabbing; }
 .sx-order-bed[data-holding] li { transition: transform 240ms cubic-bezier(0.2, 1.2, 0.36, 1); }
 .sx-order-bed li[data-lifted] { z-index: 3; transition: none; }
-.sx-order-bed li[data-lifted] > .sx-order-item { min-height: 63px; margin-top: 0; border-bottom-width: 5px; transform: scale(1.035) rotate(-0.8deg); box-shadow: 0 18px 32px -6px rgba(17, 19, 24, 0.28); }
+.sx-order-bed li[data-lifted] > .sx-order-item { min-height: var(--tile-h, 63px); margin-top: 0; border-bottom-width: 5px; transform: scale(1.035) rotate(-0.8deg); box-shadow: 0 18px 32px -6px rgba(17, 19, 24, 0.28); }
 :root[data-theme='dark'] .sx-order-bed li[data-lifted] > .sx-order-item { box-shadow: 0 18px 32px -4px rgba(0, 0, 0, 0.7); }
 .sx-order-slot {
   position: absolute;
@@ -67,6 +67,12 @@
 /* One is picked up by a press: every other place can be pressed to put it there. */
 .sx-order-bed[data-placing] .sx-order-item:not([data-look]) { --tile-line: var(--sx-accent); border-top-style: dashed; border-inline-style: dashed; }
 
+@media (min-width: 1600px) and (min-height: 900px) {
+  .sx-order-bed { --number: 46px; }
+  .sx-order-list, .sx-order-places { gap: 12px; }
+  .sx-order-places > span { width: 32px; height: 32px; font-size: 15px; }
+  .sx-order-item { font-size: 18px; }
+}
 @media (max-width: 639px) {
   .sx-order { gap: calc(18px + var(--fit, 4) * 2px); }
   .sx-order-bed { --number: 34px; }

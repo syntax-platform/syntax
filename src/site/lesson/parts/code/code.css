@@ -60,9 +60,9 @@
 
 /* The part a note is about. */
 .sx-code-mark {
-  padding: 3px 1px;
+  padding: 2px 1px;
   margin: 0 -1px;
-  border-radius: 5px;
+  border-radius: 4px;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
   background: color-mix(in srgb, var(--accent) 10%, transparent);
@@ -70,7 +70,8 @@
   transition: background-color 160ms ease, box-shadow 160ms ease;
 }
 @media (hover: hover) { .sx-code-mark:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); } }
-.sx-code-mark[data-open] { background: var(--tile); box-shadow: 0 0 0 2px var(--accent); }
+.sx-code-mark[data-open] { background: var(--tile); box-shadow: 0 0 0 1.5px var(--accent); }
+.sx-code-edit .sx-code-mark[data-open] { padding: 1px 0; margin: 0; border-radius: 3px; }
 .sx-code-mark[data-changed] { animation: sx-code-changed 260ms var(--ease); }
 /* Several lines are held together by one bar down their side, not a box on each. */
 [data-many] .sx-code-mark[data-open] { background: none; box-shadow: none; }
@@ -309,10 +310,27 @@
 }
 @keyframes sx-code-pop { from { transform: scale(.4); opacity: 0; } }
 
-/* On a wide screen the question and its tests stand beside the code. */
-@media (min-width: 1000px) {
+/* On a wide container the question and its tests stand beside the code. */
+@container (min-width: 860px) {
   .sx-code-write { display: grid; grid-template: 'say code' auto 'tests code' 1fr / minmax(0, 340px) minmax(0, 1fr); gap: 28px 40px; align-items: start; }
   .sx-code-write > .sx-page-prompt { grid-area: say; }
   .sx-code-write > .sx-code-edit { grid-area: code; }
   .sx-code-write > .sx-code-tests { grid-area: tests; }
+}
+@container (min-width: 1120px) {
+  .sx-code-write { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 32px 48px; }
+}
+@media (min-width: 1200px) and (min-height: 760px) {
+  .sx-code-panel,
+  .sx-code-edit { --code-line: 29px; }
+  .sx-code-edit .cm-scroller,
+  .sx-code-panel .sx-code-body { font-size: 16.5px; }
+  .sx-code-output { min-height: 92px; }
+}
+@media (min-width: 1600px) and (min-height: 900px) {
+  .sx-code-panel,
+  .sx-code-edit { --code-line: 31px; }
+  .sx-code-edit .cm-scroller,
+  .sx-code-panel .sx-code-body { font-size: 17.5px; }
+  .sx-code-output { min-height: 108px; font-size: 16px; }
 }

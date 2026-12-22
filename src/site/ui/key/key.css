@@ -143,13 +143,14 @@
   --sx-again-piece: color-mix(in srgb, var(--sx-again-fill) 74%, var(--sx-again-side));
 }
 .sx-key-tile {
+  --tile-h: 63px;
   --tile-line: var(--sx-piece-line);
   --tile-side: var(--sx-piece-side);
   --tile-face: var(--sx-tile-face);
   --tile-ink: var(--sx-ink);
   position: relative;
   min-width: 0;
-  min-height: 63px;
+  min-height: var(--tile-h);
   margin: 0;
   padding: 14px 16px;
   border: 2px solid var(--tile-line);
@@ -170,7 +171,7 @@
 }
 /* The face goes down 3; what it loses at the foot it takes as room on top, so nothing beside it moves. */
 .sx-key-tile:not([aria-disabled='true']):active {
-  min-height: 60px;
+  min-height: calc(var(--tile-h) - 3px);
   margin-top: 3px;
   border-bottom-width: 2px;
 }

@@ -38,10 +38,21 @@ p.sx-page-prompt { display: block; }
 
 /* The question parts bring their own type. Here they use the page's. */
 .sx-page-part.sx { --font: var(--sx-font-sans); }
-.sx-page-part .sx-problem { container-type: inline-size; max-width: 540px; margin: 0 auto; }
+.sx-page-part .sx-problem { container-type: inline-size; max-width: var(--lesson-w, 540px); margin: 0 auto; }
 .sx-page-part .sx-prompt { margin-bottom: 20px; }
 
 .sx-page-note { margin: 0; padding: 12px 16px; border-radius: 14px; background: var(--sx-tint-1); color: var(--sx-ink); font-size: 17px; line-height: 24px; }
+
+@media (min-width: 1200px) and (min-height: 760px) {
+  .sx-lesson-page :is(.sx-page-text, .sx-page-prompt),
+  .sx-lesson-page .sx-page-part .sx-prompt { font-size: 22px; line-height: 32px; }
+  .sx-lesson-page .sx-page-title { font-size: 28px; line-height: 35px; }
+}
+@media (min-width: 1600px) and (min-height: 900px) {
+  .sx-lesson-page :is(.sx-page-text, .sx-page-prompt),
+  .sx-lesson-page .sx-page-part .sx-prompt { font-size: 24px; line-height: 35px; }
+  .sx-lesson-page .sx-page-title { font-size: 30px; line-height: 38px; }
+}
 
 /* A phone. --fit is the step of size the page has room for (lesson/screen/fit.ts). */
 @media (max-width: 639px) {

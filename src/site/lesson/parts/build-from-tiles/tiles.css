@@ -76,6 +76,11 @@
   .sx-tiles-clear:hover:not([aria-disabled="true"]) { background: var(--step-2); }
 }
 
+@media (min-width: 1600px) and (min-height: 900px) {
+  .sx-tiles-line { font-size: 20px; line-height: 32px; }
+  .sx-tile-face { min-width: 56px; height: 56px; padding: 0 14px; font-size: 20px; }
+  .sx-tile:active:not(:disabled):not([data-away]) > .sx-tile-face, .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { height: 53px; }
+}
 /* At desk width the tray sits on a faint band, so the line and the tray read as two things. */
 @container (min-width: 500px) {
   .sx-tiles-tray { padding: 16px; border-radius: 16px; background: var(--step-1); }

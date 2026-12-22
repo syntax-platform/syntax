@@ -29,7 +29,7 @@
 .sx-match-side:not([aria-disabled='true']) { cursor: grab; }
 .sx-match-grid[data-holding], .sx-match-grid[data-holding] * { cursor: grabbing; }
 /* The tile a wire is drawn from stands up again, so its port stays where the wire begins. */
-.sx-match-grid[data-holding] .sx-match-side.sx-key-tile:active { min-height: 63px; margin-top: 0; border-bottom-width: 5px; }
+.sx-match-grid[data-holding] .sx-match-side.sx-key-tile:active { min-height: var(--tile-h, 63px); margin-top: 0; border-bottom-width: 5px; }
 
 .sx-match-port {
   position: absolute;
@@ -81,6 +81,10 @@
 .sx-match-sign { position: absolute; z-index: 3; }
 .sx-match-sign > .sx-key-mark { left: -13px; top: -13px; right: auto; }
 
+@media (min-width: 1600px) and (min-height: 900px) {
+  .sx-match-grid { gap: 18px 116px; }
+  .sx-match-side { min-width: 140px; padding-inline: 28px; font-size: 18px; }
+}
 @media (max-width: 639px) {
   .sx-match { gap: calc(18px + var(--fit, 4) * 2px); }
   .sx-match-grid { gap: 12px 44px; }

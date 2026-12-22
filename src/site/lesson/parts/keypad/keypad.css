@@ -56,6 +56,11 @@
 /* Finished: nothing can be pressed, and it looks that way. */
 .sx-pad-key:disabled { border-color: var(--edge-closed); background: none; color: var(--ink-2); opacity: var(--closed-fade); cursor: default; }
 
+@media (min-width: 1600px) and (min-height: 900px) {
+  .sx-keypad-slot { max-width: 420px; height: 80px; }
+  .sx-pad { max-width: calc(var(--sx-pad-columns) * 84px + 12px); gap: 10px; }
+  .sx-pad-key { height: 62px; font-size: 22px; }
+}
 @container (max-width: 480px) {
   .sx-keypad { gap: 14px; }
   .sx-pad { gap: 10px; max-width: none; }

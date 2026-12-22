@@ -140,6 +140,16 @@
 .sx-plot-slider input:disabled { cursor: default; opacity: 0.5; }
 .sx-plot[data-mark] .sx-plot-slider input:disabled { --plot-blue: var(--sx-ink-muted); }
 
+@media (min-width: 1200px) and (min-height: 760px) {
+  .sx-plot-figure { width: min(100%, 540px, calc(clamp(280px, calc(100dvh - 450px), 540px) * var(--shape))); }
+  .sx-plot-sliders { max-width: 540px; }
+}
+@media (min-width: 1600px) and (min-height: 900px) {
+  .sx-plot-figure { width: min(100%, 600px, calc(clamp(320px, calc(100dvh - 460px), 600px) * var(--shape))); }
+  .sx-plot-sliders { max-width: 600px; }
+  .sx-plot-slider-name { font-size: 16px; line-height: 22px; }
+  .sx-plot-slider-value { font-size: 17px; line-height: 22px; }
+}
 @media (max-width: 480px) {
   /* The plane is drawn a little under size here, so its numbers are set larger to read the same. */
   .sx-plot-numbers text { font-size: 13.5px; }
