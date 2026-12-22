@@ -11,6 +11,12 @@
   animation: sx-home-hold var(--sx-travel) both;
 }
 
+/* Another page is open: Home keeps its place and its layout, and the browser passes over everything in it. */
+.sx-home[data-state='away'] {
+  content-visibility: hidden;
+  pointer-events: none;
+}
+
 /* Nothing moves in this one: it only keeps Home on the page until its parts have left (overlayPresence.ts). */
 @keyframes sx-home-hold {
   to { opacity: 1; }

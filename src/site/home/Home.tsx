@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { memo, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { PLACES } from '../shell/placeList'
 import { Part, Slot } from '../slots/Part'
 import { useOverlayPresence } from '../ui/overlayPresence'
@@ -28,12 +28,14 @@ let openedBefore = false
  */
 export function Home({ open, ...rest }: HomeProps) {
   const presence = useOverlayPresence<HTMLDivElement>(open, 620)
-  if (!presence.present) return null
+  const [opened, setOpened] = useState(open)
+  if (open && !opened) setOpened(true)
+  if (!opened) return null
   return (
     <div
       ref={presence.setNode}
       className="sx-home"
-      data-state={presence.state}
+      data-state={presence.present ? presence.state : 'away'}
       inert={!open || undefined}
       data-testid="page-home"
       onAnimationEnd={presence.onAnimationEnd}
@@ -43,7 +45,7 @@ export function Home({ open, ...rest }: HomeProps) {
   )
 }
 
-function HomeStage({ active, signedIn, firstName, onNavigate }: Omit<HomeProps, 'open'> & { active: boolean }) {
+const HomeStage = memo(function HomeStage({ active, signedIn, firstName, onNavigate }: Omit<HomeProps, 'open'> & { active: boolean }) {
   const home = useHome(signedIn)
   const openLesson = useOpenLesson(onNavigate)
   const [apart, setApart] = useState(openedBefore)
@@ -136,4 +138,4 @@ function HomeStage({ active, signedIn, firstName, onNavigate }: Omit<HomeProps, 
 
     </div>
   )
-}
+})
