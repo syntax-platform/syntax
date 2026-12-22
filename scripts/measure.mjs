@@ -4,11 +4,13 @@
 //   --runs 3          how many times; the middle value is reported
 //   --only movements  a part of it: load, movements, rest, memory
 //   --phone           390x844 instead of 1440x900
+//   --slowed 1        how many times slower the processor is made: 4, or 1 for none
+//   --at <address>    a running Syntax (Dev, or the built one that follows a branch) instead of dist/app
 //   --dark            at night
 //   --trace library   also saves a Chrome trace of that movement, to open in DevTools
 //   --pictures <dir> also saves how the page looks after each movement
 //   --json            the numbers alone
-// Times are milliseconds with the processor slowed 4 times. "late" is from the press to the first picture that answers it.
+// Times are milliseconds. "late" is from the press to the first picture that answers it.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { loadavg } from 'node:os'
@@ -26,12 +28,14 @@ const { values: options } = parseArgs({
     dist: { type: 'string', default: fileURLToPath(new URL('../dist/app', import.meta.url)) },
     pictures: { type: 'string' },
     phone: { type: 'boolean', default: false },
+    slowed: { type: 'string', default: '4' },
+    at: { type: 'string' },
     dark: { type: 'boolean', default: false },
     json: { type: 'boolean', default: false },
   },
 })
 const parts = options.only.split(',')
-const SLOWED = 4
+const SLOWED = Number(options.slowed)
 const FRAME = 1000 / 60
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
 
@@ -74,23 +78,42 @@ function watch() {
 }
 
 const shown = id => `[data-testid="${id}"]:not([inert] *)`
-/** Each movement: what is pressed, and how long it is watched for. They follow each other as a person would. */
-const MOVEMENTS = [
-  ['S opens', shown('home-mark')],
-  ['Home to Library', shown('place-library')],
-  ['course opens', `${shown('library-course-row')}:nth(3)`],
-  ['Library to Community', shown('place-community')],
-  ['Community to Library', shown('place-library')],
-  ['Library to Home', shown('place-home')],
+/** Each movement: what is pressed. They follow each other as a person would. */
+const POP_UPS = [
   ['menu opens', shown('site-menu-trigger')],
   ['menu closes', 'Escape'],
+  ['search opens', shown('search-open')],
+  ['search closes', 'Escape'],
   ['you opens', shown('profile-button')],
   ['Home to Profile', '[role=menuitem]:has-text("Your Profile")'],
   ['Profile to Home', shown('place-home')],
   ['Home to Library again', shown('place-library')],
   ['lesson opens', '[data-testid^="open-lesson-"]:not([inert] *)'],
   ['lesson closes', 'Back'],
+  ['Library to closed Home', shown('shell-mark')],
 ]
+const ON_A_DESK = [
+  ['S opens', shown('home-mark')],
+  ['Home to Library', shown('place-library')],
+  ['course opens', `${shown('library-course-row')}:nth(3)`],
+  ['Library to Community', shown('place-community')],
+  ['Community to Library', shown('place-library')],
+  ['Library to Home', shown('place-home')],
+  ['Home to Community', shown('place-community')],
+  ['back to Home', 'Back'],
+  ...POP_UPS,
+]
+/** In a hand only Home has the names of the places, and every page leads back to it. */
+const IN_A_HAND = [
+  ['S opens', shown('home-mark')],
+  ['Home to Library', shown('place-library')],
+  ['course opens', `${shown('library-course-row')}:nth(1)`],
+  ['Library to Home', shown('place-home')],
+  ['Home to Community', shown('place-community')],
+  ['back to Home', 'Back'],
+  ...POP_UPS,
+]
+const MOVEMENTS = options.phone ? IN_A_HAND : ON_A_DESK
 const WATCHED = 1400
 
 const middle = list => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)]
@@ -101,6 +124,7 @@ async function run(browser, origin, trace) {
   const context = await browser.newContext({
     viewport: options.phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
     hasTouch: options.phone,
+    deviceScaleFactor: 2,
     colorScheme: options.dark ? 'dark' : 'light',
   })
   await context.addInitScript(watch)
@@ -220,12 +244,13 @@ async function run(browser, origin, trace) {
   return result
 }
 
-const server = await serve(options.dist)
+const server = options.at ? null : await serve(options.dist)
+const origin = options.at ?? `http://localhost:${server.address().port}/`
 const browser = await chromium.launch({ channel: 'chrome' })
 const load = loadavg()[0]
 try {
   const results = []
-  for (let i = 0; i < Number(options.runs); i += 1) results.push(await run(browser, `http://localhost:${server.address().port}/`, Boolean(options.trace) && i === 0))
+  for (let i = 0; i < Number(options.runs); i += 1) results.push(await run(browser, origin, Boolean(options.trace) && i === 0))
   const middles = Object.fromEntries(Object.keys(results[0]).map(name => [name, Math.round(middle(results.map(one => one[name])) * 10) / 10]))
   if (options.json) console.log(JSON.stringify({ load, ...middles }, null, 1))
   else {
@@ -240,5 +265,5 @@ try {
   }
 } finally {
   await browser.close()
-  server.close()
+  server?.close()
 }
