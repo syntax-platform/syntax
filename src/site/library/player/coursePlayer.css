@@ -228,7 +228,7 @@
   /* Out toward you by --by; the far end is longer than the list by as much, so no gap opens there. */
   margin-right: calc(-24 * var(--u));
   transform: translateX(calc(var(--out) * var(--by, 0) * var(--u)));
-  transition: transform 420ms cubic-bezier(0.22, 1.25, 0.36, 1);
+  transition: transform 360ms var(--sx-ease-spring);
 }
 
 .sx-player[data-side='right']:not([data-phone]) .sx-cl-row-face {
@@ -273,7 +273,7 @@
   background: #fff;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 320ms ease-out;
+  transition: opacity 280ms var(--sx-ease-out);
 }
 
 @media (hover: hover) {
@@ -290,7 +290,7 @@
 
 /* Opened, a course's picture grows into the room it now has. */
 .sx-cl-row[data-kind='course'][data-expanded] .sx-cl-row-object {
-  animation: sx-cl-object-open 520ms cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
+  animation: sx-cl-object-open 440ms var(--sx-ease-spring) backwards;
 }
 
 @keyframes sx-cl-object-open {
@@ -408,11 +408,11 @@
 
 .sx-cl-row[data-exiting] {
   pointer-events: none;
-  animation: sx-cl-row-leave 170ms var(--sx-ease-out-quint) both;
+  animation: sx-cl-row-leave 190ms var(--sx-ease-exit) both;
 }
 
 .sx-cl-row[data-exiting] .sx-cl-row-face {
-  animation: sx-cl-row-slide-out 200ms ease-out both;
+  animation: sx-cl-row-slide-out 200ms var(--sx-ease-exit) both;
 }
 
 @keyframes sx-cl-row-leave {
@@ -449,7 +449,7 @@
   height: calc(17 * var(--u));
   margin-left: calc(-2 * var(--u));
   transform: rotate(-90deg);
-  transition: transform 280ms var(--sx-ease-out-quint);
+  transition: transform 260ms var(--sx-ease-out-quint);
 }
 
 .sx-cl-row[data-expanded] .sx-cl-row-fold {
@@ -654,7 +654,7 @@
   position: absolute;
   z-index: -1;
   inset: 0 0 0 calc(-1 * var(--list-w));
-  animation: sx-room-scene-in 380ms ease-out both;
+  animation: sx-room-scene-in 340ms var(--sx-ease-out) both;
 }
 
 .sx-player[data-side='left'] .sx-room-scene {
@@ -690,7 +690,7 @@
 }
 
 .sx-room-scene:not([data-first]) .sx-room-object {
-  animation: sx-room-object-in 460ms var(--sx-ease-out-quint) both;
+  animation: sx-room-object-in 420ms var(--sx-ease-out-quint) both;
 }
 
 @keyframes sx-room-object-in {
@@ -700,7 +700,7 @@
 .sx-room-top {
   max-width: min(560px, 74%);
   padding: 92px 0 0 clamp(28px, 4vw, 56px);
-  animation: sx-room-words-in 320ms var(--sx-ease-out-quint) both;
+  animation: sx-room-words-in 280ms var(--sx-ease-out-quint) both;
 }
 
 @keyframes sx-room-words-in {
@@ -801,7 +801,7 @@
   font-weight: 700;
   letter-spacing: -0.015em;
   white-space: nowrap;
-  transition: transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1);
+  transition: transform 220ms var(--sx-ease-spring);
 }
 
 .sx-room-start-face svg {
@@ -817,7 +817,8 @@
 
 .sx-room-start:not(:disabled):active .sx-room-start-face {
   transform: translateY(5px);
-  transition-duration: 50ms;
+  transition-duration: 60ms;
+  transition-timing-function: var(--sx-ease-out);
 }
 
 .sx-room-start:disabled {

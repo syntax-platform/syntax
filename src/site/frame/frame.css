@@ -766,14 +766,14 @@ html[data-fits] {
   .sx-phone-tab-icon {
     display: inline-grid;
     place-items: center;
-    transition: transform 320ms cubic-bezier(0.3, 1.8, 0.5, 1);
+    transition: transform 280ms var(--sx-ease-spring);
   }
 
   .sx-phone-tab-icon > * {
     grid-area: 1 / 1;
     transition:
-      opacity 140ms linear,
-      transform 320ms cubic-bezier(0.3, 1.8, 0.5, 1);
+      opacity 140ms var(--sx-ease-out),
+      transform 280ms var(--sx-ease-spring);
   }
 
   .sx-phone-tab-icon > * + *,
@@ -930,6 +930,12 @@ html[data-fits] {
    position: fixed children would be placed against the pane. */
 .sx-page-enter {
   animation: sx-page-fade-in var(--sx-dur-page) var(--sx-ease-out-quint) backwards;
+}
+
+/* Opacity-only entrance for pages with position: fixed docks on mobile (e.g.
+   course map dock), so no transform creates a containing block mid-transition. */
+.sx-page-enter-fade {
+  animation: sx-backdrop-in var(--sx-dur-page) var(--sx-ease-out-quint) backwards;
 }
 
 /* Shared page title row */
@@ -1150,8 +1156,8 @@ html[data-fits] {
   border-radius: 2px;
   background-color: currentColor;
   transition:
-    transform 340ms cubic-bezier(0.4, 0, 0.2, 1),
-    opacity 220ms ease;
+    transform 280ms var(--sx-ease-exit),
+    opacity 180ms var(--sx-ease-out);
 }
 
 .sx-pancake > span:nth-child(1) { top: 0; }
@@ -1427,7 +1433,8 @@ button.sx-site-menu-switch-row .sx-switch::before {
     transform: none;
   }
 
-  .sx-page-enter {
+  .sx-page-enter,
+  .sx-page-enter-fade {
     animation: none !important;
   }
 }
@@ -1456,8 +1463,8 @@ button.sx-site-menu-switch-row .sx-switch::before {
   /* Slides away in the lesson player and while the keyboard is up. */
   .sx-phone-bottom-dock {
     transition:
-      transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      opacity 200ms linear;
+      transform 280ms var(--sx-ease-out),
+      opacity 180ms var(--sx-ease-out);
   }
 
   .sx-phone-bottom-dock[data-hidden] {
@@ -1528,7 +1535,7 @@ button.sx-site-menu-switch-row .sx-switch::before {
 }
 
 .sx-phone-settings-btn svg {
-  transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 340ms var(--sx-ease-spring);
 }
 
 /* Under the thumb the gear starts to turn, so the press is felt before the page changes. */
@@ -1537,19 +1544,19 @@ button.sx-site-menu-switch-row .sx-switch::before {
 }
 
 .sx-phone-settings-btn[data-turn='in'] svg {
-  animation: sx-gear-in 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: sx-gear-in 460ms var(--sx-ease-spring) both;
 }
 
 .sx-phone-settings-btn[data-turn='in']::before {
-  animation: sx-gear-plate-in 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sx-gear-plate-in 300ms var(--sx-ease-out-quint) both;
 }
 
 .sx-phone-settings-btn[data-turn='out'] svg {
-  animation: sx-gear-out 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: sx-gear-out 420ms var(--sx-ease-spring) both;
 }
 
 .sx-phone-settings-btn[data-turn='out']::before {
-  animation: sx-gear-plate-out 280ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: sx-gear-plate-out 220ms var(--sx-ease-in) both;
 }
 
 @keyframes sx-gear-in {
@@ -1608,7 +1615,7 @@ button.sx-site-menu-switch-row .sx-switch::before {
 .sx-phone-top-bar > .sx-phone-top-title {
   transform-origin: left center;
   transition:
-    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms var(--sx-ease-out-quint),
     opacity 160ms var(--sx-ease-out);
 }
 

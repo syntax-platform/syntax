@@ -14,8 +14,8 @@ const PANEL_HALF_TIME = 50
 const CLICK_DRAG_DISTANCE = 10
 /** BeatmapCarousel.DistanceOffscreenToPreload, in pixels. */
 const DISTANCE_OFFSCREEN_TO_PRELOAD = 160
-/** Carousel.expirePanel: departing panels fade out (150 ms) and slide out (200 ms) behind live panels. */
-const EXPIRE_DURATION_MS = 210
+/** Carousel.expirePanel: departing panels fade out and slide out behind live panels. */
+const EXPIRE_DURATION_MS = 220
 /** Extra vertical margin (px) for DOM windowing on very large libraries. */
 const WINDOW_BUFFER_PX = 640
 /** Keep normal/long libraries (up to 120 items) fully mounted so scrolling never triggers React mount/unmount churn. */
@@ -207,7 +207,7 @@ export function CourseList({
         panel.root.style.transform = `translate3d(${curveOf(top + height / 2).toFixed(2)}px, ${top.toFixed(2)}px, 0)`
       }
     }
-    // Keep departing (expiring) panels tracking scroll smoothly as they fade and slide away (Carousel.cs:1132).
+    // Keep departing (expiring) panels visible and tracking scroll smoothly as they fade and slide away (Carousel.cs:1132).
     for (const entry of f.exiting) {
       const panel = f.panels.get(entry.key)
       if (!panel) continue
@@ -216,9 +216,15 @@ export function CourseList({
         panel.root.style.zIndex = '1'
       }
       const top = entry.drawY - f.scroll.current
-      if (!Number.isFinite(panel.lastY) || Math.abs(top - panel.lastY) >= 0.05) {
+      const height = entry.item.height * f.unit
+      const shown = top < f.size.height + DISTANCE_OFFSCREEN_TO_PRELOAD && top + height > -DISTANCE_OFFSCREEN_TO_PRELOAD
+      if (panel.visible !== shown) {
+        panel.visible = shown
+        panel.root.style.visibility = shown ? 'visible' : 'hidden'
+      }
+      if (shown && (!Number.isFinite(panel.lastY) || Math.abs(top - panel.lastY) >= 0.05)) {
         panel.lastY = top
-        panel.root.style.transform = `translate3d(${curveOf(top + (entry.item.height * f.unit) / 2).toFixed(2)}px, ${top.toFixed(2)}px, 0)`
+        panel.root.style.transform = `translate3d(${curveOf(top + height / 2).toFixed(2)}px, ${top.toFixed(2)}px, 0)`
       }
     }
     const nextWin = computeWindow(f.items, f.scroll.current, half, f.size.height, f.unit)

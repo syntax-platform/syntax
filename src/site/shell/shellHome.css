@@ -10,7 +10,7 @@
 
 .sx-shell-home[data-state='closed'] {
   pointer-events: none;
-  animation: sx-shell-home-out 380ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: sx-shell-home-out 340ms var(--sx-ease-exit) both;
 }
 
 @keyframes sx-shell-home-in {
@@ -22,8 +22,8 @@
 }
 
 .sx-home-stage {
-  --spring: cubic-bezier(0.22, 1.12, 0.36, 1);
-  --glide: cubic-bezier(0.32, 0.72, 0, 1);
+  --spring: var(--sx-ease-spring);
+  --glide: var(--sx-ease-sheet);
 }
 
 .sx-home-stage,
@@ -567,7 +567,6 @@
     animation: none;
   }
 
-  .sx-home-logo-pop,
   .sx-home-logo,
   .sx-hk,
   .sx-home-stage[data-dealt] .sx-hk,
