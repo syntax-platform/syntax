@@ -81,7 +81,7 @@
   left: 0;
   display: none;
   align-items: center;
-  padding: env(safe-area-inset-top, 0px) var(--sx-shell-pad) 0;
+  padding: env(safe-area-inset-top, 0px) calc(var(--sx-shell-pad) + var(--notch-round)) 0 var(--sx-shell-pad);
   border: 0;
   background: none;
   color: var(--sx-world-ink);
@@ -112,7 +112,7 @@
 }
 
 .sx-shell-word:focus-visible::before {
-  inset-inline: 12px;
+  inset-inline: 12px calc(12px + var(--notch-round));
 }
 
 .sx-shell-start > button:focus-visible {
