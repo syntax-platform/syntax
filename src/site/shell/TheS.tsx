@@ -17,14 +17,14 @@ const SHAPE = {
 } as const
 
 /** How far the S's own ground stands off it, in the S's units: its box is 38 of them. */
-export const EDGE = 1.5
+const EDGE = 1.5
 /** The line round the S when the keyboard is on it, past all the ground it can have. */
 const RING = 4.6
 
 /** Ground that can grow is eight of the same shape in one place; moved apart, one each way, they stand off the S evenly. */
 const WAYS = Array.from({ length: 8 }, (_, i) => ({ '--x': Math.cos((i * Math.PI) / 4).toFixed(3), '--y': Math.sin((i * Math.PI) / 4).toFixed(3) }) as CSSProperties)
 
-export function Half({ side, reach, way }: { side: 'left' | 'right'; reach: number; way?: CSSProperties }) {
+function Half({ side, reach, way }: { side: 'left' | 'right'; reach: number; way?: CSSProperties }) {
   return (
     <svg viewBox="13 13 38 38" focusable="false" style={way}>
       <path d={SHAPE[side]} fill="currentColor" stroke="currentColor" strokeWidth={reach * 2} strokeLinejoin="round" />
@@ -32,22 +32,11 @@ export function Half({ side, reach, way }: { side: 'left' | 'right'; reach: numb
   )
 }
 
-export function Ink({ side }: { side: 'left' | 'right' }) {
+function Ink({ side }: { side: 'left' | 'right' }) {
   return (
     <svg viewBox="13 13 38 38" fill="none" focusable="false">
       <path d={INK[side]} stroke="currentColor" strokeWidth={SYNTAX_S.stroke} />
     </svg>
-  )
-}
-
-/** The two halves apart from each other, for where they go alone (row/halves.ts): both grounds, and both lines over them. */
-export function LooseHalves() {
-  return (['edge', 'ink'] as const).flatMap(what =>
-    HALVES.map(side => (
-      <span key={what + side} className={what === 'edge' ? 'sx-s sx-s-edge' : 'sx-s'} data-side={side}>
-        {what === 'edge' ? <Half side={side} reach={EDGE} /> : <Ink side={side} />}
-      </span>
-    )),
   )
 }
 

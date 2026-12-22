@@ -91,15 +91,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The name is there up to where its window is (row/halves.ts); its y goes down past its line. */
+/* Aligns the wordmark baseline with the place names; stays unclipped so its S can morph smoothly to the corner S. */
 .sx-word-window {
   position: relative;
   /* From the middle of a line of text to its baseline. */
   top: 0.055em;
   display: block;
-  overflow: hidden;
-  padding-bottom: 0.3em;
-  margin-bottom: -0.3em;
 }
 
 .sx-shell-word:focus-visible::before,
@@ -135,8 +132,8 @@
   outline: none;
   color: var(--sx-notch-ink);
   transition:
-    transform 260ms var(--sx-ease-travel) 60ms,
-    opacity 140ms ease-out 80ms;
+    transform 200ms var(--sx-ease-travel) 100ms,
+    opacity 160ms ease-out 110ms;
 }
 
 .sx-shell-start:is([data-at='open'], [data-place]) > .sx-back-button {
@@ -152,11 +149,11 @@
   transform: translateX(calc(-1 * var(--room-of-s) - var(--sx-shell-pad) - 64px));
 }
 
-.sx-shell-start:is([data-at='closed'], [data-place], [data-at='open']) > .sx-back-button {
+.sx-shell-start:is([data-at='closed'], [data-place]) > .sx-back-button {
   transition:
-    transform 200ms var(--sx-ease-travel),
-    opacity 100ms ease-out,
-    visibility 200ms;
+    transform 120ms var(--sx-ease-travel),
+    opacity 70ms ease-out,
+    visibility 70ms;
 }
 
 .sx-back-name {
@@ -174,7 +171,7 @@
     --start-edge: var(--word-wide, 150px);
   }
 
-  /* It rides on its ground when Home is opened and closed, and on a page it is there only while it is being uncovered. */
+  /* It rides on its ground when Home opens or closes; on a page it stays visible only during the brief tail tuck (travel.ts). */
   .sx-shell-word {
     display: flex;
     transition: transform var(--sx-travel) var(--sx-ease-travel);
@@ -184,28 +181,69 @@
     transform: translateX(calc(-100% - 16px));
   }
 
-  .sx-shell-start[data-at='page']:not([data-flying]) > .sx-shell-word {
+  .sx-shell-start[data-at='page']:not([data-word-out]) > .sx-shell-word {
     visibility: hidden;
     transition: none;
   }
 
-  /* The halves of the S take the ground with them (row/halves.ts). */
-  .sx-shell-start[data-flying] > .sx-start-ground {
-    transition: none;
+  .sx-shell-start[data-word-out] .sx-word-s {
+    visibility: hidden;
   }
 
-  .sx-shell-start[data-at='open'] > .sx-back-button {
+  .sx-shell-start:not([data-at='page']) .sx-shell-mark > .sx-s {
     opacity: 0;
     visibility: hidden;
+    transition: none;
+  }
+
+  /* On desktop, leaving a secondary page fades the back button calmly in place without crossing Syntax or S. */
+  .sx-shell-start:is([data-at='open'], [data-place], [data-at='closed']) > .sx-back-button {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-10px);
+    transition:
+      transform 120ms var(--sx-ease-travel),
+      opacity 70ms ease-out,
+      visibility 70ms;
   }
 }
 
-/* In a hand the S opens and goes before the arrow is there (row/halves.ts). */
+/* On phone, the corner S and open-Home back arrow cross-transition calmly in sync with the sheet. */
 @media (max-width: 899px) {
+  .sx-shell-mark > .sx-s {
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.84);
+    transition:
+      opacity 100ms ease-out,
+      transform 120ms var(--sx-ease-travel),
+      visibility 120ms;
+  }
+
+  .sx-shell-mark[data-active] > .sx-s {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity 180ms ease-out 80ms,
+      transform 200ms var(--sx-ease-travel) 80ms;
+  }
+
+  /* Direct closed <-> page flights own the whole S in travel.ts without any corner fade. */
+  .sx-shell-start[data-s-flight] .sx-shell-mark > .sx-s {
+    transition: none;
+  }
+
   .sx-shell-start[data-at='open'] > .sx-back-button {
     transition:
-      transform 0s,
-      opacity 110ms ease-out 130ms;
+      transform 280ms var(--sx-ease-travel),
+      opacity 180ms ease-out 80ms;
+  }
+
+  .sx-shell-start[data-at='page']:not([data-place]) > .sx-back-button {
+    transition:
+      transform 280ms var(--sx-ease-travel),
+      opacity 160ms ease-out 60ms;
   }
 }
 
@@ -231,7 +269,8 @@
 @media (prefers-reduced-motion: reduce) {
   .sx-start-ground,
   .sx-shell-start[data-at] > .sx-back-button,
-  .sx-shell-word {
+  .sx-shell-word,
+  .sx-shell-mark > .sx-s {
     transition: none;
   }
 }
@@ -246,6 +285,10 @@
   border-radius: 14px;
   color: var(--sx-world-ink);
   text-decoration: none;
+}
+
+.sx-shell-mark:not([data-active]) {
+  pointer-events: none;
 }
 
 .sx-shell-mark .sx-s {

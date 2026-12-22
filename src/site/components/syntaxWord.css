@@ -1,10 +1,26 @@
 /* The name, drawn (SyntaxWord.tsx). */
 .sx-word {
-  display: block;
+  display: inline-flex;
   flex: none;
+  align-items: center;
   width: calc(var(--mark-size, 32px) * var(--word-ratio));
   height: var(--mark-size, 32px);
+}
+
+.sx-word-s,
+.sx-word-tail {
+  display: block;
+  flex: none;
+  height: 100%;
   overflow: visible;
+}
+
+.sx-word-s {
+  width: var(--mark-size, 32px);
+}
+
+.sx-word-tail {
+  width: calc(var(--mark-size, 32px) * var(--tail-ratio));
 }
 
 /* One narrow light across it, at the angle of its cuts. */

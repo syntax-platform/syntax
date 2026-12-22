@@ -33,11 +33,11 @@
 }
 
 .sx-dock .sx-s-half {
-  transition: transform 360ms var(--sx-ease-travel);
+  transition: transform 320ms var(--sx-ease-travel);
 }
 
 .sx-dock[data-at='open'] .sx-s-half {
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--sx-travel) var(--sx-ease-travel);
 }
 
 .sx-dock:not([data-at='closed']) .sx-s-half {
@@ -59,10 +59,17 @@
 .sx-home-mark {
   --out: 0%;
   --part: 0%;
+  transition:
+    opacity 180ms ease-out 100ms,
+    transform 300ms var(--sx-ease-travel);
 }
 
 .sx-home-mark .sx-s-half > svg {
   transform: translate(calc(var(--part) * var(--side) + var(--out) * var(--x, 0)), calc(var(--out) * var(--y, 0)));
+  transition: transform 200ms var(--sx-ease-travel) 100ms;
+}
+
+.sx-dock[data-at='closed'] .sx-home-mark .sx-s-half > svg {
   transition: transform 240ms var(--sx-ease-travel);
 }
 
@@ -93,6 +100,7 @@
 
 .sx-home-mark:active .sx-s-half > svg {
   transition-duration: 130ms;
+  transition-delay: 0s;
 }
 
 .sx-home-mark:focus-visible {
@@ -111,13 +119,26 @@
   color: var(--sx-accent);
 }
 
-/* On a page it is the S in the corner, and on the way there it is drawn over the bar. */
-.sx-dock:is([data-at='page'], [data-flying]) .sx-home-mark {
+/* Between open Home and a page, the row halves tuck gently away and emerge cleanly on return in sync with the sheet. */
+.sx-dock[data-at='page'] .sx-home-mark {
+  opacity: 0;
   visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 130ms ease-out,
+    visibility 130ms,
+    transform 300ms var(--sx-ease-travel);
 }
 
-/* Coming from a page the S flies here out of the bar (travel.ts). */
-:is(.sx-dock[data-still], html[data-travel='home'] .sx-dock) .sx-s-half {
+.sx-dock[data-at='page'] .sx-home-mark .sx-s-half > svg {
+  transform: translateX(calc(var(--side) * -20%)) scale(0.84);
+  transition: transform 150ms var(--sx-ease-travel);
+}
+
+/* Direct closed <-> page jumps hand the whole S to travel.ts immediately with no fade or tuck. */
+:is(.sx-dock[data-still], .sx-dock[data-direct], html[data-travel='home'] .sx-dock[data-at='closed']) .sx-home-mark,
+:is(.sx-dock[data-still], .sx-dock[data-direct], html[data-travel='home'] .sx-dock[data-at='closed']) .sx-s-half,
+:is(.sx-dock[data-still], .sx-dock[data-direct], html[data-travel='home'] .sx-dock[data-at='closed']) .sx-s-half > svg {
   transition: none;
 }
 
@@ -129,10 +150,15 @@
   .sx-home-mark {
     top: calc(46dvh - var(--mark-size) / 2);
   }
+
+  /* Keep the fading halves aligned with the bottom dock's centering glide. */
+  .sx-dock[data-at='page'] .sx-home-mark {
+    transform: translateX(calc(var(--slot, 0px) * 0.5));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-dock :is(.sx-s-half, .sx-s-half > svg) {
+  .sx-dock :is(.sx-home-mark, .sx-s-half, .sx-s-half > svg) {
     transition: none;
   }
 }
