@@ -17,7 +17,7 @@ export function StartersStep({ draft, choose, next, showSema }: StepProps) {
       testId="onboarding-starters"
       title="Pick a Few Lessons"
       showSema={showSema}
-      action={{ label: draft.starterIds.length ? 'Continue' : 'Skip for Now', testId: 'onboarding-starters-continue', onPress: () => next() }}
+      action={{ label: draft.starterIds.length ? 'Start Learning' : 'Skip for Now', testId: 'onboarding-starters-continue', onPress: () => next() }}
     >
       <Choices label="Starter Lessons" multiple>
         {courses.map(course => {

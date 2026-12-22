@@ -12,6 +12,7 @@ import { logInfo, logWarn } from '../core/log'
 import { getChannel } from '../core/channel'
 import { callServer } from '../core/server'
 import { Key } from '../ui/key'
+import { TheS } from '../shell/TheS'
 import { LoadingBlock } from '../ui/loading'
 import { StateBlock } from '../ui/state'
 import { usePrefersReducedMotion } from '../ui/useMedia'
@@ -54,15 +55,6 @@ function formatRedirectDisplay(raw: string | null): string | null {
   } catch {
     return raw
   }
-}
-
-/** Syntax's own mark, the S from its app icon (public/favicon.svg), drawn in the badge's colour. */
-function SyntaxMark() {
-  return (
-    <svg width="40" height="40" viewBox="12.5 15 40 40" fill="none" aria-hidden="true">
-      <path d="M43 19H27a9 9 0 0 0 0 18h10a4 4 0 0 1 0 8H20v6h17a10 10 0 0 0 0-20H27a3 3 0 0 1 0-6h16z" fill="currentColor" />
-    </svg>
-  )
 }
 
 /**
@@ -250,8 +242,8 @@ export function ConnectPage({
       <div className="sx-connect-canvas">
         <section className="sx-connect-card" aria-label="Sign in to connect" data-testid="connect-signed-out">
           <div className="sx-connect-head">
-            <div className="sx-connect-badge" aria-hidden="true">
-              <SyntaxMark />
+            <div className="sx-connect-badge" data-boot-lands>
+              <TheS />
             </div>
             <div className="sx-connect-copy">
               <h1 className="sx-connect-title">Sign In to Connect</h1>
@@ -288,8 +280,8 @@ export function ConnectPage({
       <div className="sx-connect-canvas">
         <section className="sx-connect-card" aria-label="Reading connection request" data-testid="connect-waiting">
           <div className="sx-connect-loading">
-            <div className="sx-connect-badge" aria-hidden="true">
-              <SyntaxMark />
+            <div className="sx-connect-badge" data-boot-lands>
+              <TheS />
             </div>
             <LoadingBlock height={190} label="Reading the request" />
           </div>
@@ -314,8 +306,8 @@ export function ConnectPage({
         data-phase={phase}
       >
         <div className="sx-connect-head">
-          <div className="sx-connect-badge" aria-hidden="true">
-            <SyntaxMark />
+          <div className="sx-connect-badge" data-boot-lands>
+            <TheS />
           </div>
           <div className="sx-connect-copy">
             <h1 id="connect-heading" ref={headingRef} tabIndex={-1} className="sx-connect-title">

@@ -37,7 +37,7 @@ export function GeneralSection({
   const [askReset, setAskReset] = useState(false)
   const introLab = useLab('welcomeIntro')
   const [introOnOpen, setIntroOnOpen] = useState(readIntroOnOpen)
-  const atDefaults = isAtDefaultSettings({ colorMode, soundOn, prefs }) && introOnOpen
+  const atDefaults = isAtDefaultSettings({ colorMode, soundOn, prefs }) && !introOnOpen
 
   /** The control shows that a change was saved, so only a failure needs words. */
   const saved = (ok: boolean | void, what: string): boolean => {
@@ -82,10 +82,10 @@ export function GeneralSection({
           {introLab && (
             <>
               <Row
-                title="Play Intro When Syntax Opens"
+                title="Play Intro Every Time"
                 end={
                   <Switch
-                    ariaLabel="Play Intro When Syntax Opens"
+                    ariaLabel="Play Intro Every Time"
                     checked={introOnOpen}
                     data-testid="settings-intro-on-open"
                     onCheckedChange={next => {
@@ -102,7 +102,7 @@ export function GeneralSection({
                     variant="outline"
                     size="compact"
                     data-testid="settings-intro-play"
-                    onClick={() => playIntroNow(true)}
+                    onClick={() => void playIntroNow()}
                   >
                     Play
                   </Button>

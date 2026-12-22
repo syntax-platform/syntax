@@ -24,20 +24,13 @@
   margin-inline: auto;
 }
 
+/* The S leads the screen. The start-up screen's S lands on it (core/boot.ts). */
 .sx-wel-mark {
+  --mark-size: clamp(64px, 10dvh, 88px);
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sx-space-2);
-}
-
-/* The name leads the screen, as large as a page's title (index.html draws it the same). */
-.sx-wel-wordmark {
+  justify-content: center;
   margin: 0;
-  font-size: var(--sx-text-display);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.045em;
+  color: var(--sx-world-ink);
 }
 
 .sx-wel-title {

@@ -16,7 +16,7 @@ import { Key } from '../../ui/key'
 import { Lane } from '../../ui/lane'
 import { MenuGroupLabel, MenuItem, MenuPanel, MenuRadioItem, MenuSeparator } from '../../ui/menu'
 import { Sheet } from '../../ui/sheet'
-import { LoadingBlock, PAGE_SHAPES, PageSkeleton } from '../../ui/loading'
+import { LoadingBlock, PageWait } from '../../ui/loading'
 import { StateBlock } from '../../ui/state'
 import './uiKit.css'
 
@@ -452,9 +452,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
             <LoadingBlock height={88} delayMs={0} label="Loading course lead" testId="uikit-loading-block" />
             <LoadingBlock height={20} width="65%" delayMs={0} label="Loading title" />
             <LoadingBlock height={16} width="45%" delayMs={0} label="Loading subtitle" />
-            {PAGE_SHAPES.map(shape => (
-              <PageSkeleton key={shape} shape={shape} delayMs={0} label={`Loading ${shape} example`} />
-            ))}
+            <PageWait />
           </div>
         </Island>
       </div>

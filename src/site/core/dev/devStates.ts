@@ -119,7 +119,6 @@ export const DEV_STATES: readonly DevState[] = [
 
   { group: 'Welcome', id: 'welcome', label: 'Welcome', shows: 'welcome:welcome', open: () => '/welcome?step=welcome' },
   { group: 'Welcome', id: 'starters', label: 'Pick a Few Lessons', shows: 'welcome:starters', open: () => '/welcome?step=starters' },
-  { group: 'Welcome', id: 'all-set', label: "You're All Set", shows: 'welcome:all-set', open: () => '/welcome?step=all-set' },
 
   { group: 'Home', id: 'home-new', label: 'New Learner', shows: 'home:empty', open: () => (fresh(), '/') },
   { group: 'Home', id: 'home-returning', label: 'Returning Learner', shows: 'home:ready', open: () => (withCourses(), '/') },

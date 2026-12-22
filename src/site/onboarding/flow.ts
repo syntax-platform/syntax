@@ -1,9 +1,9 @@
 /**
- * The screens after signing up, in order: say hello, pick a few lessons, and done. The screens are in steps/, the
+ * The screens after signing up, in order: say hello and pick a few lessons. The screens are in steps/, the
  * place in useFlow.ts.
  */
 
-export const STEPS = ['welcome', 'starters', 'all-set'] as const
+export const STEPS = ['welcome', 'starters'] as const
 
 export type StepId = (typeof STEPS)[number]
 

@@ -4,6 +4,8 @@ import type { SiteCourse } from '../courses'
 import { setMover, type Mover, type NavigateOptions } from './place'
 import { travel } from './travel'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
+import { pageFiles } from '../frame/routePreload'
+import { PAGE_WAIT_MS } from '../ui/loading'
 
 /**
  * The way into a lesson and out of it. The colour of the course you pressed opens from where you pressed it until it fills
@@ -90,6 +92,7 @@ export function placeOfCourse(courseId: string): DOMRect | null {
 export function useGo(navigate: (path: string, options?: NavigateOptions) => void, path: string, courses: readonly SiteCourse[]) {
   const latest = useRef({ navigate, path, courses })
   latest.current = { navigate, path, courses }
+  const presses = useRef(0)
   const move = useCallback<Mover>((to, show, back) => {
     const { path, courses } = latest.current
     const opening = lessonOfPath(to)
@@ -110,6 +113,16 @@ export function useGo(navigate: (path: string, options?: NavigateOptions) => voi
   return useCallback((to: string, options?: NavigateOptions) => {
     // One press at a time: a second one while the door is moving is the same press.
     if (run?.path === to) return
-    move(to, () => latest.current.navigate(to, options), false)
+    const leave = () => move(to, () => latest.current.navigate(to, options), false)
+    const files = lessonOfPath(to) ? null : pageFiles(to)
+    const press = ++presses.current
+    if (!files) return leave()
+    // Until the next page is here you stay on this one, and what you pressed says that it was pressed.
+    const pressed = (window.event?.target as Element | null)?.closest?.<HTMLElement>('a, button')
+    pressed?.setAttribute('data-going', '')
+    void Promise.race([files, new Promise(resolve => window.setTimeout(resolve, PAGE_WAIT_MS))]).then(() => {
+      pressed?.removeAttribute('data-going')
+      if (press === presses.current) leave()
+    })
   }, [move])
 }
