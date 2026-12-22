@@ -232,12 +232,16 @@ const Slider = z
   })
   .strict()
 
+const Color = z.enum(['blue', 'teal', 'orange', 'violet', 'gray'])
+
 const Point = z
   .object({
     name: Name,
     label: Short(40).optional(),
     x: z.number().finite(),
     y: z.number().finite(),
+    /** A curve's name: the point rides that curve, so the learner moves it across and its y is worked out. */
+    on: Name.optional(),
     /** Which way the learner can drag it. Left out, both ways. */
     drag: z.enum(['both', 'x', 'y', 'none']).default('both'),
     /** Dragged points snap to this grid. */
@@ -251,6 +255,24 @@ const Curve = z
     name: Name.default('f'),
     formula: Short(120),
     label: Short(40).optional(),
+    color: Color.optional(),
+  })
+  .strict()
+
+/** A place on the plot: a point's name, or [x, y] where each is a number or a formula of the sliders and points. */
+const Place = z.union([Name, z.tuple([z.union([z.number().finite(), Short(60)]), z.union([z.number().finite(), Short(60)])])])
+const SHAPES = { segment: 2, line: 2, rise: 2, circle: 2, angle: 3, polygon: 3 } as const
+const Shape = z
+  .object({
+    /** segment and line join two places. rise is the steps up and across between two. circle is [centre, a place on
+     *  its edge]. angle is [arm, corner, arm]. polygon is its corners in order. */
+    shape: z.enum(['segment', 'line', 'polygon', 'circle', 'angle', 'rise']),
+    of: z.array(Place).min(2).max(8),
+    label: Short(40).optional(),
+    color: Color.optional(),
+    dashed: z.boolean().optional(),
+    /** Show its length, radius or degrees, kept up to date as it moves. */
+    measure: z.boolean().optional(),
   })
   .strict()
 
@@ -271,7 +293,13 @@ export const plotInputShape = z
     y: Range.default({ min: -5, max: 5 }),
     curves: z.array(Curve).max(3, 'Draw at most 3 curves.').default([]),
     sliders: z.array(Slider).max(3, 'Give at most 3 sliders.').default([]),
-    points: z.array(Point).max(3, 'Give at most 3 points.').default([]),
+    points: z.array(Point).max(6, 'Give at most 6 points.').default([]),
+    /** Drawn from the points and sliders, so they follow the learner's hand. */
+    shapes: z.array(Shape).max(8, 'Draw at most 8 shapes.').optional(),
+    /** False leaves only the axes, for a picture that is about its shape. */
+    grid: z.boolean().optional(),
+    /** One line under the plot. A formula in braces is worked out live: "Area {B.x * C.y / 2}". */
+    caption: Short(120).optional(),
     /** Left out, the page is to explore: the learner plays, then continues. */
     goal: z
       .object({
@@ -298,7 +326,36 @@ export function startValues(input: PlotInput): Record<string, number> {
     values[`${point.name}.x`] = point.x
     values[`${point.name}.y`] = point.y
   }
-  return values
+  return settled(input, values)
+}
+
+/** The same values with every point that rides a curve standing on it. */
+export function settled(input: PlotInput, values: Record<string, number>): Record<string, number> {
+  if (!input.points.some(point => point.on)) return values
+  const next = { ...values }
+  for (const point of input.points) {
+    const y = point.on ? curvesAt(input, next)[point.on]?.(next[`${point.name}.x`]!) : undefined
+    if (y !== undefined && Number.isFinite(y)) next[`${point.name}.y`] = Math.round(y * 1e9) / 1e9
+  }
+  return next
+}
+
+/** Which ways the learner can move a point. */
+export const movesOf = (point: PlotInput['points'][number]) => ({
+  x: point.drag === 'both' || point.drag === 'x' || (!!point.on && point.drag === 'y'),
+  y: !point.on && (point.drag === 'both' || point.drag === 'y'),
+})
+
+/** A curve is drawn again for every move of a slider, so its formula is read once. */
+const read = new Map<string, Node>()
+function formulaOf(text: string): Node {
+  let node = read.get(text)
+  if (!node) {
+    node = parseFormula(text)
+    if (read.size > 200) read.clear()
+    read.set(text, node)
+  }
+  return node
 }
 
 /** The curves as functions of x for the given values. A curve can use the curves before it. */
@@ -307,7 +364,7 @@ export function curvesAt(input: PlotInput, values: Record<string, number>): Curv
   for (const curve of input.curves) {
     let node: Node
     try {
-      node = parseFormula(curve.formula)
+      node = formulaOf(curve.formula)
     } catch {
       continue
     }
@@ -315,6 +372,35 @@ export function curvesAt(input: PlotInput, values: Record<string, number>): Curv
     curves[curve.name] = (x: number) => evaluate(node, { ...values, x }, before)
   }
   return curves
+}
+
+export interface PlacedShape { shape: z.infer<typeof Shape>['shape']; at: [number, number][]; label?: string; color?: z.infer<typeof Color>; dashed?: boolean; measure?: boolean }
+
+const workOut = (text: string, values: Record<string, number>, curves: Curves): number => {
+  try { return evaluate(formulaOf(text), values, curves) } catch { return NaN }
+}
+
+/** The shapes where they stand for these values. One with a corner that cannot be worked out is left out. */
+export function shapesAt(input: PlotInput, values: Record<string, number>): PlacedShape[] {
+  const curves = curvesAt(input, values)
+  const number = (value: number | string) => (typeof value === 'number' ? value : workOut(value, values, curves))
+  return (input.shapes ?? []).map(shape => ({
+    ...shape,
+    at: shape.of.map((place): [number, number] => typeof place === 'string'
+      ? [values[`${place}.x`] ?? NaN, values[`${place}.y`] ?? NaN]
+      : [number(place[0]), number(place[1])]),
+  })).filter(shape => shape.at.flat().every(Number.isFinite))
+}
+
+const BRACES = /\{([^{}]+)\}/g
+
+/** The caption with its formulas worked out. */
+export function captionAt(input: PlotInput, values: Record<string, number>): string {
+  const curves = curvesAt(input, values)
+  return (input.caption ?? '').replace(BRACES, (_, formula: string) => {
+    const value = workOut(formula, values, curves)
+    return Number.isFinite(value) ? String(Math.round(value * 100) / 100).replace('-', '\u2212') : '?'
+  })
 }
 
 function conditionMet(condition: z.infer<typeof Condition>, values: Record<string, number>, curves: Curves): boolean {
@@ -325,6 +411,7 @@ function conditionMet(condition: z.infer<typeof Condition>, values: Record<strin
 /** Whether the learner's values meet the goal, and how many of its parts they meet. */
 export function judgePlot(input: PlotInput, values: Record<string, number>): { right: boolean; met: number; of: number; rightAnswer: string } {
   const all = input.goal?.all ?? []
+  values = settled(input, values)
   const curves = curvesAt(input, values)
   let met = 0
   for (const condition of all) {
@@ -351,8 +438,9 @@ function choicesOf(input: PlotInput): { key: string; options: number[] }[] {
   }
   for (const slider of input.sliders) out.push({ key: slider.name, options: grid(slider.min, slider.max, slider.step) })
   for (const point of input.points) {
-    if (point.drag === 'both' || point.drag === 'x') out.push({ key: `${point.name}.x`, options: grid(Math.ceil(input.x.min / point.step) * point.step, input.x.max, point.step) })
-    if (point.drag === 'both' || point.drag === 'y') out.push({ key: `${point.name}.y`, options: grid(Math.ceil(input.y.min / point.step) * point.step, input.y.max, point.step) })
+    const moves = movesOf(point)
+    if (moves.x) out.push({ key: `${point.name}.x`, options: grid(Math.ceil(input.x.min / point.step) * point.step, input.x.max, point.step) })
+    if (moves.y) out.push({ key: `${point.name}.y`, options: grid(Math.ceil(input.y.min / point.step) * point.step, input.y.max, point.step) })
   }
   return out
 }
@@ -374,7 +462,7 @@ export function solvePlot(input: PlotInput): { values: Record<string, number> | 
     for (let n = 0; n < total; n += 1) {
       const values = { ...base }
       choices.forEach((choice, i) => (values[choice.key] = choice.options[index[i]!]!))
-      if (tryValues(values)) return { values, complete: true }
+      if (tryValues(values)) return { values: settled(input, values), complete: true }
       for (let i = 0; i < index.length; i += 1) {
         index[i]! += 1
         if (index[i]! < choices[i]!.options.length) break
@@ -388,7 +476,7 @@ export function solvePlot(input: PlotInput): { values: Record<string, number> | 
   for (let n = 0; n < SEARCH_LIMIT; n += 1) {
     const values = { ...base }
     for (const choice of choices) values[choice.key] = choice.options[Math.floor(random() * choice.options.length)]!
-    if (tryValues(values)) return { values, complete: false }
+    if (tryValues(values)) return { values: settled(input, values), complete: false }
   }
   return { values: null, complete: false }
 }
@@ -402,6 +490,9 @@ export const plotFixes = {
   'plot-point-x': 'Move the point inside the horizontal range.',
   'plot-point-y': 'Move the point inside the vertical range.',
   'plot-empty': 'Add a curve or a point.',
+  'plot-on': 'Name a curve on this plot that does not use the point.',
+  'plot-place': 'Use the name of a point on this plot, or [x, y].',
+  'plot-corners': 'Give the shape as many places as it needs.',
   'plot-fixed-goal': 'Add a slider or a draggable point.',
   'plot-formula': 'Write a formula such as x + 1 with matching brackets.',
   'plot-unknown-name': 'Use a declared slider, point coordinate or constant.',
@@ -431,9 +522,9 @@ export const plotInput = plotInputShape.superRefine((input, ctx) => {
   input.points.forEach((point, i) => {
     claim(point.name, 'a point', ['points', i, 'name'])
     if (point.x < input.x.min || point.x > input.x.max) say('plot-point-x', ['points', i, 'x'], `"x" must be inside the plot, from ${input.x.min} to ${input.x.max}.`)
-    if (point.y < input.y.min || point.y > input.y.max) say('plot-point-y', ['points', i, 'y'], `"y" must be inside the plot, from ${input.y.min} to ${input.y.max}.`)
+    if (!point.on && (point.y < input.y.min || point.y > input.y.max)) say('plot-point-y', ['points', i, 'y'], `"y" must be inside the plot, from ${input.y.min} to ${input.y.max}.`)
   })
-  if (input.curves.length === 0 && input.points.length === 0) say('plot-empty', ['curves'], 'Give at least one curve or one point, so there is something on the plot.')
+  if (input.curves.length === 0 && input.points.length === 0 && !input.shapes?.length) say('plot-empty', ['curves'], 'Give at least one curve or one point, so there is something on the plot.')
   if (input.goal && input.sliders.length === 0 && input.points.every(point => point.drag === 'none')) {
     say('plot-fixed-goal', ['goal'], 'A goal needs something the learner can change: add a slider or a point they can drag.')
   }
@@ -473,6 +564,24 @@ export const plotInput = plotInputShape.superRefine((input, ctx) => {
     checkFormula(curve.formula, ['curves', i, 'formula'], true)
     curveNames.push(curve.name)
   })
+  input.points.forEach((point, i) => {
+    if (!point.on) return
+    const curve = input.curves.find(item => item.name === point.on)
+    if (!curve) say('plot-on', ['points', i, 'on'], `"${point.on}" is not a curve on this plot.`)
+    else if (curve.formula.includes(`${point.name}.`)) say('plot-on', ['points', i, 'on'], `The curve "${point.on}" uses ${point.name}, so ${point.name} cannot ride it.`)
+  })
+  input.shapes?.forEach((shape, i) => {
+    const need = SHAPES[shape.shape]
+    if (shape.shape === 'polygon' ? shape.of.length < need : shape.of.length !== need) {
+      say('plot-corners', ['shapes', i, 'of'], `A ${shape.shape} needs ${shape.shape === 'polygon' ? 'at least ' : ''}${need} places, and this one has ${shape.of.length}.`)
+    }
+    shape.of.forEach((place, j) => {
+      if (typeof place === 'string') {
+        if (!input.points.some(point => point.name === place)) say('plot-place', ['shapes', i, 'of', j], `"${place}" is not a point on this plot.`)
+      } else place.forEach((value, k) => { if (typeof value === 'string') checkFormula(value, ['shapes', i, 'of', j, k], false) })
+    })
+  })
+  for (const [, formula] of input.caption?.matchAll(BRACES) ?? []) checkFormula(formula!, ['caption'], false)
   if (!input.goal) return
   const readable = input.goal.all.every((condition, i) => checkFormula(condition.value, ['goal', 'all', i, 'value'], false))
   if (!readable) return
@@ -503,7 +612,8 @@ export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
         q.sliders.every(s => a[s.name]! >= s.min && a[s.name]! <= s.max) &&
         q.points.every(p => (['x', 'y'] as const).every(axis => {
           const value = a[`${p.name}.${axis}`]!
-          return p.drag === 'both' || p.drag === axis ? value >= q[axis].min && value <= q[axis].max : value === p[axis]
+          if (p.on && axis === 'y') return true
+          return movesOf(p)[axis] ? value >= q[axis].min && value <= q[axis].max : value === p[axis]
         }))
     },
     canCheck: (q, a) => Object.entries(startValues(q)).some(([key, value]) => a[key] !== value),
@@ -517,7 +627,7 @@ export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
     why: q => q.why ?? '',
   },
   example: {
-    prompt: 'Move the sliders so the line passes through the point (2, 3).',
+    prompt: 'Make the line pass through the point (2, 3).',
     x: { min: -5, max: 5, label: 'x' },
     y: { min: -5, max: 5, label: 'y' },
     curves: [{ name: 'f', formula: 'm*x + b', label: 'y = mx + b' }],
@@ -535,6 +645,9 @@ export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
     'A formula uses x, the slider names and points as A.x and A.y: "m*x + b", "a*(x - h)^2 + k", "sin(x)". Write 2x or 2*x.',
     'Each part of a goal is a formula that must equal a number: "f(2)" equals 3 means the curve f passes through (2, 3).',
     'When the axes measure something, name it on the axis with its unit, "x": {"min": 0, "max": 7, "label": "Stretch in cm"}, and keep the prompt to what to do.',
+    'A slider also puts a handle on the curve, so the learner can pull the curve itself. Ask for what the curve should do, not for which slider to move.',
+    'Draw shapes from points and they follow the learner: {"shape": "polygon", "of": ["A", "B", "C"]}, {"shape": "segment", "of": [[0, 0], "A"]}, {"shape": "circle", "of": ["O", "A"]}, {"shape": "angle", "of": ["A", "B", "C"], "measure": true} at corner B, and {"shape": "rise", "of": ["A", "B"]} for rise and run.',
+    'A point with "on": "f" rides the curve f. A caption works out formulas as things move: "Area {B.x * C.y / 2}".',
     'Start the sliders away from the goal. The checker refuses a goal already met at the start, or one no setting can reach.',
     'Without a goal the page is for exploring: say in the prompt what to notice.',
   ],

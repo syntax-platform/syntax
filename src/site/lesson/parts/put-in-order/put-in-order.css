@@ -1,46 +1,85 @@
-/* Rows you can drag. Neighbours slide with transform only. Up and Down stay for the keyboard. */
+/* Numbered places on the left, and over them a stack of tiles that can be lifted, carried and set down. */
 
-.sx-order { display: flex; flex-direction: column; gap: 16px; font-weight: 400; }
-.sx-order-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.sx-order-list li { touch-action: none; }
-.sx-order-list li.is-lifted { position: relative; z-index: 2; }
+.sx-order { display: flex; flex-direction: column; gap: 28px; }
+.sx-order-bed { position: relative; isolation: isolate; --number: 40px; }
+.sx-order-list { position: relative; display: grid; grid-auto-rows: 1fr; gap: 10px; margin: 0 0 0 var(--number); padding: 0; list-style: none; }
+.sx-order-list > li { position: relative; z-index: 1; display: flex; }
 
-.sx-order-row {
+.sx-order-places { position: absolute; inset: 0 auto 0 0; display: grid; grid-auto-rows: 1fr; gap: 10px; }
+.sx-order-places > span {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--sx-tint-1);
+  color: var(--sx-ink-muted);
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.sx-order-places > [data-look='right'] { background: var(--sx-right-face); color: var(--sx-right-ink); }
+.sx-order-places > [data-look='again'] { background: var(--sx-again-fill); color: #2a1e00; }
+.sx-order-places > [data-look='shown'] { background: var(--sx-ink); color: var(--sx-bg); }
+
+.sx-order-item {
+  flex: 1;
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 62px;
-  padding: 8px 8px 8px 16px;
-  border: 2px solid var(--sx-border-strong);
-  border-radius: 12px;
-  background: var(--sx-bg);
-  color: var(--sx-ink);
-  cursor: grab;
+  gap: 2px;
+  padding: 12px 16px 12px 2px;
+  font-size: 17px;
+  text-align: left;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  transition: transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1);
 }
-.sx-order-list li.is-lifted .sx-order-row { cursor: grabbing; box-shadow: 0 8px 20px rgba(17, 19, 24, 0.12); }
-.sx-order-row[data-mark='right'] { border-color: var(--sx-right-line); background: var(--sx-right-tint); }
-.sx-order-row[data-mark='wrong'] { border-color: var(--sx-danger-line); background: var(--sx-danger-tint); }
-.sx-order-label { flex: 1; min-width: 0; line-height: 22px; font-weight: 400; overflow-wrap: anywhere; }
-.sx-order-word { flex: none; font-size: 14px; line-height: 18px; font-weight: 500; }
-.sx-order-moves { display: flex; gap: 4px; flex: none; }
-.sx-order-moves button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--sx-tint-1);
-  color: var(--sx-ink);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
+.sx-order-item:not([aria-disabled='true']) { cursor: grab; }
+.sx-order-label { flex: 1; min-width: 0; text-wrap: pretty; }
+.sx-order-grip { flex: none; display: grid; place-items: center; align-self: stretch; width: 40px; margin-block: -12px; color: var(--sx-control-border); touch-action: none; }
+.sx-order-grip svg { width: 12px; height: 20px; fill: currentColor; }
+.sx-order-item[aria-disabled='true'] > .sx-order-grip { visibility: hidden; }
+.sx-order-list > li[data-moved] > .sx-order-item:not([data-look]) { --tile-line: var(--sx-accent); --tile-side: var(--sx-pick-side); }
+
+/* Out of place is said once, by the number. The tile itself stays calm. */
+.sx-order-item[data-look='again'] { --tile-line: var(--sx-piece-line); --tile-side: var(--sx-piece-side); --tile-face: var(--sx-tile-face); }
+
+/* In the hand: it stands up off the page, and the place it will land is marked under it. */
+.sx-order-bed[data-holding], .sx-order-bed[data-holding] * { cursor: grabbing; }
+.sx-order-bed[data-holding] li { transition: transform 240ms cubic-bezier(0.2, 1.2, 0.36, 1); }
+.sx-order-bed li[data-lifted] { z-index: 3; transition: none; }
+.sx-order-bed li[data-lifted] > .sx-order-item { min-height: var(--tile-h, 63px); margin-top: 0; border-bottom-width: 5px; transform: scale(1.035) rotate(-0.8deg); box-shadow: 0 18px 32px -6px rgba(17, 19, 24, 0.28); }
+:root[data-theme='dark'] .sx-order-bed li[data-lifted] > .sx-order-item { box-shadow: 0 18px 32px -4px rgba(0, 0, 0, 0.7); }
+.sx-order-slot {
+  position: absolute;
+  z-index: 0;
+  inset: 0 0 auto var(--number);
+  border-radius: 14px;
+  background: var(--sx-tint-2);
+  visibility: hidden;
 }
-.sx-order-moves button:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
-.sx-order-moves button:disabled { opacity: 0.4; cursor: default; }
+.sx-order-bed[data-holding] > .sx-order-slot { visibility: visible; transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 
-:root[data-theme='dark'] .sx-order-row[data-mark='wrong'] { background: color-mix(in srgb, var(--sx-danger-line) 16%, var(--sx-bg)); }
-:root[data-theme='dark'] .sx-order-list li.is-lifted .sx-order-row { box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4); }
+/* One is picked up by a press: every other place can be pressed to put it there. */
+.sx-order-bed[data-placing] .sx-order-item:not([data-look]) { --tile-line: var(--sx-accent); border-top-style: dashed; border-inline-style: dashed; }
 
+@media (min-width: 1600px) and (min-height: 900px) {
+  .sx-order-bed { --number: 46px; }
+  .sx-order-list, .sx-order-places { gap: 12px; }
+  .sx-order-places > span { width: 32px; height: 32px; font-size: 15px; }
+  .sx-order-item { font-size: 18px; }
+}
+@media (max-width: 639px) {
+  .sx-order { gap: calc(18px + var(--fit, 4) * 2px); }
+  .sx-order-bed { --number: 34px; }
+  .sx-order-list, .sx-order-places { gap: 10px; }
+  .sx-order-places > span { width: 24px; height: 24px; font-size: 13px; }
+  .sx-order-bed li[data-lifted] > .sx-order-item { min-height: var(--tall); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .sx-order-list li { transition: none; }
+  .sx-order-item, .sx-order-bed[data-holding] li, .sx-order-bed[data-holding] > .sx-order-slot { transition: none; }
 }

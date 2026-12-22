@@ -212,6 +212,15 @@ Installed as published in `.claude/skills/` (mirrored at `.agents/skills/`), nex
 - **Railway** (`use-railway`): https://github.com/railwayapp/railway-skills, commit `a4064f24f16d856f74d4183abacb876533776c82`, MIT License.
 - **Cloudflare** (`wrangler`, `frameworks-on-cloudflare`): https://github.com/cloudflare/skills, commit `632f781b4a1f889050af7dbf70e83375135ba1ad`, Apache License 2.0.
 
+## Code pages
+
+Writing, colouring and running code in a lesson uses these installed packages, unchanged. All are under the MIT License, and nothing of theirs is copied into this repository.
+
+- **CodeMirror 6** (`@codemirror/autocomplete`, `commands`, `lang-javascript`, `language`, `state`, `view`): https://github.com/codemirror. Copyright (C) 2018 by Marijn Haverbeke and others.
+- **Lezer** (`@lezer/common`, `css`, `highlight`, `html`, `java`, `javascript`, `json`, `python`): https://github.com/lezer-parser. Copyright (C) 2018 by Marijn Haverbeke and others.
+- **Sucrase**: https://github.com/alangpierce/sucrase. Copyright (c) 2012-2018 various contributors.
+- **quickjs-emscripten** (`quickjs-emscripten-core`, `@jitl/quickjs-wasmfile-release-sync`), which runs an author's solution when a course is made: https://github.com/justjake/quickjs-emscripten. Copyright (c) 2019-2024 Jake Teton-Landis. It holds QuickJS, Copyright (c) 2017-2021 Fabrice Bellard and Charlie Gordon.
+
 ## Tools the website is built with
 
 Astro (MIT) builds the website and blume (MIT, copyright Hayden Bleasel) builds the docs. They are used as installed packages and are not copied into this repository.

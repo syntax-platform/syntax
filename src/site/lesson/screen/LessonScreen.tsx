@@ -14,7 +14,8 @@ import { LessonBar } from './LessonBar'
 import { LessonEnd } from './LessonEnd'
 import { LessonMenu } from './LessonMenu'
 import { Note, noteFor, type NoteWords } from './Note'
-import { pageLeaves, pageArrives, showAnswers, useHeldPlace } from './moves'
+import { useFittedPage } from './fit'
+import { pageLeaves, pageArrives, showAnswers, useHeldPlace, useKeyboardRoom } from './moves'
 import { SiteToaster } from '../../notice/SiteToaster'
 import { playLessonSound } from './sound'
 import './lesson.css'
@@ -58,9 +59,13 @@ export function LessonScreen({
   })
   const { engine, progress: store } = player
   const [reading, setReading] = useState(() => engine.read())
-  const [hintOpen, setHintOpen] = useState(false)
+  /** Which of the page's hints is open, or null. */
+  const [hintAt, setHintAt] = useState<number | null>(null)
+  const [lastHint, setLastHint] = useState(0)
   const [retryFinish, setRetryFinish] = useState(false)
+  const lessonRoot = useRef<HTMLElement>(null)
   const stage = useRef<HTMLDivElement>(null)
+  useKeyboardRoom(lessonRoot)
   const column = useRef<HTMLDivElement>(null)
   const key = useRef<HTMLElement>(null)
 
@@ -69,6 +74,11 @@ export function LessonScreen({
   const ended = phase === 'done'
   const empty = phase === 'empty'
   const pageKey = `${page?.id ?? phase}-${reading.visit}`
+  const hintOpen = hintAt !== null
+  const openHint = (at: number | null) => {
+    setHintAt(at)
+    if (at !== null) setLastHint(at)
+  }
 
   const save = (finished = false) => {
     const saved = store.set(course.id, lessonId, { save: engine.save(), pageId: engine.read().page?.id, finished })
@@ -81,7 +91,9 @@ export function LessonScreen({
     if (action.type === 'continue') pageLeaves(stage.current, column.current)
     const next = engine.send(action)
     setReading(next)
-    setHintOpen(false)
+    // Writing code goes on under an open hint. A pick closes it.
+    if (action.type !== 'answer' || next.page?.kind !== 'write-code') setHintAt(null)
+    if (action.type === 'continue' || action.type === 'restart') setLastHint(0)
     save(next.phase === 'done' && action.type === 'continue')
     return next
   }
@@ -124,6 +136,8 @@ export function LessonScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine])
 
+  useFittedPage(stage, column, pageKey)
+
   // A new page starts at its top, comes in from the right and takes the focus from the button.
   const shown = useRef(pageKey)
   useLayoutEffect(() => {
@@ -150,11 +164,34 @@ export function LessonScreen({
     onNavigate(`${coursePath}/lesson/${encodeURIComponent(nextLesson.id)}`)
   }
 
+  // Some pages do their own work before they are judged: written code is run. The press waits for it.
+  const beforeCheck = useRef<(() => Promise<void> | null) | null>(null)
+  const [host] = useState(() => ({
+    cue: () => playCue.current(),
+    beforeCheck: (work: (() => Promise<void> | null) | null) => { beforeCheck.current = work },
+  }))
+  const playCue = useRef(() => {})
+  playCue.current = () => playLessonSound('select', soundOn)
+  const [working, setWorking] = useState(false)
+
   const press = () => {
+    if (working) return
     if (retryFinish) {
       save(true)
       return
     }
+    const work = engine.read().button === 'Check' ? beforeCheck.current?.() : null
+    if (!work) return act()
+    const asked = engine.read()
+    setWorking(true)
+    void work.catch(error => logWarn('lesson', 'lesson.work_failed', String(error), { lessonId, pageId: asked.page?.id })).then(() => {
+      setWorking(false)
+      const now = engine.read()
+      if (now.page?.id === asked.page?.id && now.visit === asked.visit && now.button === 'Check') act()
+    })
+  }
+
+  const act = () => {
     const now = engine.read()
     if (now.button === 'Check') {
       const next = send({ type: 'check' })
@@ -185,7 +222,7 @@ export function LessonScreen({
     if (event.key === 'Escape' && hintOpen) {
       event.preventDefault()
       event.stopPropagation()
-      setHintOpen(false)
+      openHint(null)
       return
     }
     if (/^[1-9]$/.test(event.key) && !target?.closest('input, textarea, [contenteditable="true"]')) {
@@ -216,10 +253,12 @@ export function LessonScreen({
   }
 
   const fresh = reading.steps.every(step => step.outcome === 'none') && !reading.misses && !reading.note && !reading.canCheck
-  const words: NoteWords | null = hintOpen && reading.hint
-    ? { tone: 'quiet', icon: 'lamp', title: 'Hint', body: reading.hint }
+  const { hints } = reading
+  const hint = hintAt === null ? undefined : hints[hintAt]
+  const words: NoteWords | null = hint
+    ? { tone: 'quiet', icon: 'lamp', title: hints.length > 1 ? `Hint ${hintAt! + 1} of ${hints.length}` : 'Hint', body: hint }
     : noteFor(reading)
-  const saying = words ? `${words.icon}-${pageKey}-${reading.misses}` : ''
+  const saying = words ? `${words.icon}-${pageKey}-${reading.misses}-${hintAt ?? ''}` : ''
   const finished = ended ? course.lessons.filter(item =>
     course.progress.completedLessonIds.includes(item.id) || (item.id === lessonId && !retryFinish),
   ).length : 0
@@ -228,10 +267,11 @@ export function LessonScreen({
   const label = retryFinish ? 'Try Saving Again'
     : empty || (button === 'Finish Course' && !allFinished) ? backLabel : button
   const waiting = button === 'Check' && !reading.canCheck
-  const canHint = !!reading.hint && (phase === 'ask' || phase === 'hint')
+  const canHint = hints.length > 0 && (phase === 'ask' || phase === 'hint')
 
   return (
     <section
+      ref={lessonRoot}
       className="sx-lesson"
       data-testid="page-lesson-remake"
       data-phase={phase}
@@ -246,7 +286,7 @@ export function LessonScreen({
         reading={reading}
         closeHref={closePath ?? coursePath}
         onClose={onClose}
-        hint={canHint ? { open: hintOpen, onToggle: () => setHintOpen(open => !open) } : null}
+        hint={canHint ? { open: hintOpen, onToggle: () => openHint(hintOpen ? null : lastHint) } : null}
         menu={<LessonMenu soundOn={soundOn} onSoundChange={onSoundChange} fresh={fresh} onStartOver={startOver} />}
       />
       <SiteToaster lesson />
@@ -266,7 +306,7 @@ export function LessonScreen({
                   <p className="sx-lesson-task" data-testid="lesson-task">{reading.repeat ? 'One more go at this' : taskLine(page)}</p>
                 ) : null}
                 <div className="sx-lesson-page" key={pageKey} data-testid="lesson-page" data-kind={page.kind}>
-                  {renderPage(page, pageContext(reading, send))}
+                  {renderPage(page, pageContext(reading, send, host))}
                 </div>
               </>
             ) : null}
@@ -282,15 +322,18 @@ export function LessonScreen({
               </button>
             </div>
           ) : (
-            <Note words={words} saying={saying} showAnswer={words?.tone === 'wrong' && reading.canShowAnswer ? () => {
-              send({ type: 'show-answer' })
-              key.current?.focus({ preventScroll: true })
-            } : null} />
+            <Note words={words} saying={saying} link={hint
+              ? hintAt! + 1 < hints.length ? { label: 'Next Hint', press: () => openHint(hintAt! + 1) } : null
+              : words?.tone === 'wrong' && reading.canShowAnswer ? { label: 'Show Answer', press: () => {
+                send({ type: 'show-answer' })
+                key.current?.focus({ preventScroll: true })
+              } } : null} />
           )}
           <Key
             ref={key as React.Ref<HTMLButtonElement>}
             tone={phase === 'right' ? 'right' : 'ink'}
             waiting={waiting}
+            aria-busy={working || undefined}
             data-testid={button === 'Finish Course' ? 'lesson-finish' : 'lesson-action'}
             data-label={label}
             onClick={press}

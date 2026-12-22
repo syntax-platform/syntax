@@ -4,7 +4,7 @@
 .sx-lesson {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  height: calc(100dvh - var(--keyboard, 0px));
   background: var(--sx-bg);
   color: var(--sx-ink);
 }
@@ -48,11 +48,16 @@
   overflow: hidden auto;
   overscroll-behavior: contain;
 }
-.sx-lesson-column { width: 100%; max-width: 540px; margin: auto; }
+.sx-lesson-column { width: 100%; max-width: var(--lesson-w, 540px); margin: auto; }
 .sx-lesson-column :is(.sx-page-prompt, .sx-prompt, .sx-page-title, .sx-page-text, h1):focus { outline: none; }
 .sx-lesson-column:focus { outline: none; }
+/* Code needs longer lines than words do. */
+.sx-lesson-column:has(.sx-code-page) { max-width: 720px; }
+/* It grows as it is written, so it hangs from the top instead of moving about the middle. */
+.sx-lesson-column:has(.sx-code-write) { max-width: 1080px; margin-top: 0; }
+@media (min-width: 1000px) { .sx-lesson-column:has(.sx-code-write) { margin-top: clamp(20px, 6vh, 64px); } }
 .sx-lesson-task { margin: 0 0 8px; color: var(--sx-ink-muted); font-size: 14px; line-height: 20px; }
-.sx-lesson-page { display: flex; flex-direction: column; gap: 24px; }
+.sx-lesson-page { container-type: inline-size; display: flex; flex-direction: column; gap: 24px; }
 .sx-lesson-ghost { position: absolute; inset: 0 0 auto; overflow: hidden; pointer-events: none; }
 .sx-lesson-ghost > * { max-width: none; }
 
@@ -94,7 +99,7 @@
   align-items: center;
   gap: 14px;
   width: 100%;
-  max-width: 540px;
+  max-width: var(--lesson-w, 540px);
   min-height: 104px;
   padding: 14px 0 12px;
   color: var(--shelf-ink);
@@ -167,6 +172,25 @@
 .sx-lesson-keys dt { font-weight: 600; }
 .sx-lesson-keys dd { margin: 0; color: var(--sx-ink-muted); text-align: right; }
 
+/* Roomier desktops scale the stage up so lessons keep presence without stretching line lengths. */
+@media (min-width: 1200px) and (min-height: 760px) {
+  .sx-lesson { --lesson-w: 620px; }
+  .sx-lesson-bar { grid-template-columns: 1fr minmax(0, 680px) 1fr; }
+  .sx-lesson-page { gap: 28px; }
+  .sx-lesson-page .sx-key-tile { --tile-h: 68px; font-size: 17px; line-height: 25px; }
+  .sx-lesson-column:has(.sx-code-page) { max-width: 780px; }
+  .sx-lesson-column:has(.sx-code-write) { max-width: 1180px; }
+}
+@media (min-width: 1600px) and (min-height: 900px) {
+  .sx-lesson { --lesson-w: 680px; }
+  .sx-lesson-bar { grid-template-columns: 1fr minmax(0, 760px) 1fr; }
+  .sx-lesson-page { gap: 32px; }
+  .sx-lesson-page .sx-key-tile { --tile-h: 74px; font-size: 18px; line-height: 26px; }
+  .sx-lesson-column:has(.sx-code-page) { max-width: 840px; }
+  .sx-lesson-column:has(.sx-code-write) { max-width: 1280px; }
+  .sx-lesson-shelf > .sx-key:not([data-size='small']) { width: 380px; }
+}
+
 /* A short, wide window puts the figure beside the question, so nothing has to scroll. */
 @media (min-width: 900px) and (max-height: 759px) {
   .sx-lesson-frame { margin-bottom: 20px; }
@@ -176,28 +200,63 @@
   .sx-lesson-note { min-height: 88px; padding: 10px 0 8px; }
 }
 
+/* ---- A phone ----
+   One sheet from edge to edge with 20 at its sides. The words have three sizes, taken from the phone and never from the
+   page: the question (--say), the answers (--words) and reading (--read). The question starts in one place, and what is
+   pressed stands right under it. Only tiles, keys and drawings grow into the room a page has (--fit, 0 to 8, found by
+   fit.ts). The room left over is at the foot, where a verdict rises, so the page above it stays still. */
 @media (max-width: 639px) {
-  .sx-lesson-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; height: 60px; padding: 0 8px; }
+  .sx-lesson {
+    --side: 20px;
+    --say: clamp(22px, min(6.9vw, 3.4svh), 30px);
+    --words: clamp(17px, min(4.9vw, 2.5svh), 21px);
+    --read: clamp(18px, min(5vw, 2.6svh), 21px);
+  }
+  .sx-lesson-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; height: 64px; padding: 0 12px; }
   .sx-lesson-side { gap: 2px; }
   .sx-lesson-word { display: none; }
-  .sx-lesson-frame { margin: 0 8px calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: 22px; }
-  .sx-lesson-stage { padding: 20px 16px 16px; }
-  .sx-lesson-page { gap: 16px; }
-  .sx-lesson-shelf { padding: 0 16px 12px; }
-  .sx-lesson-note { grid-template-columns: 36px minmax(0, 1fr); gap: 12px; }
-  .sx-lesson-sign { width: 36px; height: 36px; border-radius: 18px; }
+  .sx-lesson-frame { margin: 0; border-width: 3px 0 0; border-radius: 24px 24px 0 0; }
+  .sx-lesson-stage { padding: 24px var(--side) 20px; }
+  .sx-lesson-column {
+    --fit: 3;
+    --tall: calc(56px + var(--fit) * 4.5px);
+    display: flex;
+    flex-direction: column;
+    max-width: none;
+    margin: 0;
+    padding-top: min(var(--drop, 0px), 5svh);
+  }
+  .sx-lesson-column:has(.sx-lesson-end) { justify-content: center; padding: 0; }
+  .sx-lesson-task { margin-bottom: 8px; font-size: 16px; line-height: 22px; font-weight: 600; }
+  .sx-lesson-page { flex: 1 0 auto; gap: calc(18px + var(--fit) * 2px); }
+  .sx-lesson-page > :last-child { flex: 1 0 auto; width: 100%; }
+  .sx-lesson-page :is(.sx-page-prompt, .sx-prompt) { font-size: var(--say); line-height: 1.28; letter-spacing: -0.012em; word-spacing: 0.05em; text-wrap: balance; }
+  .sx-lesson-page :is(.sx-page-text, .sx-prompt[data-long], .sx-page-prompt[data-long]) { font-size: var(--read); line-height: 1.5; letter-spacing: normal; text-wrap: pretty; }
+  .sx-lesson-page .sx-page-title { font-size: calc(var(--say) + 2px); line-height: 1.2; }
+  .sx-lesson-page .sx-key-tile { min-height: var(--tall); font-size: var(--words); line-height: 1.36; }
+  .sx-lesson-page .sx-key-tile:not([aria-disabled='true']):active { min-height: calc(var(--tall) - 3px); }
+  .sx-lesson-shelf { padding: 0 var(--side) calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .sx-lesson-note { grid-template-columns: 40px minmax(0, 1fr); gap: 12px; min-height: 0; padding: 16px 0; }
+  .sx-lesson-note[data-empty] { padding: 0; }
+  .sx-lesson-sign { width: 40px; height: 40px; border-radius: 20px; }
   .sx-lesson-end-sema { zoom: 0.8; }
 }
-/* A short phone keeps no empty room for the note. The page gets shorter when it opens. */
-@media (max-width: 639px) and (max-height: 739px) {
-  .sx-lesson-note { min-height: 0; padding: 12px 0; }
-  .sx-lesson-note[data-empty] { padding: 0; }
+/* A phone on its side: the page on the left, and the button with what it says on the right, under the thumb. */
+@media (min-width: 640px) and (max-height: 500px) {
+  .sx-lesson-bar { height: 52px; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
+  .sx-lesson-frame { flex-direction: row; margin: 0; border-width: 3px 0 0; border-radius: 24px 24px 0 0; }
+  .sx-lesson-stage { padding: 20px 24px 20px max(24px, env(safe-area-inset-left, 0px)); }
+  .sx-lesson-shelf { width: 268px; justify-content: flex-end; padding: 16px max(20px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) 20px; overflow-y: auto; }
+  .sx-lesson-shelf:not([data-tone])::after { display: none; }
+  .sx-lesson-band { border-top: 0; border-left: 3px solid var(--shelf-line); }
+  .sx-lesson-note { grid-template-columns: minmax(0, 1fr); gap: 8px; min-height: 0; margin-block: auto; padding: 0 0 12px; }
+  .sx-lesson-said[data-link] .sx-lesson-said-title { padding: 0; }
+  .sx-lesson-link { position: static; }
 }
 @media (max-width: 359px) {
+  .sx-lesson { --side: 14px; }
   .sx-lesson-bar { gap: 6px; padding: 0 6px; }
   .sx-lesson-side { gap: 0; }
-  .sx-lesson-stage { padding: 16px 12px 12px; }
-  .sx-lesson-shelf { padding: 0 12px 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

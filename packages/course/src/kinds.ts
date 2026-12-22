@@ -8,11 +8,12 @@ import { chooseManyKind } from './kinds/choose-many.js'
 import { matchPairsKind } from './kinds/match-pairs.js'
 import { putInOrderKind } from './kinds/put-in-order.js'
 import { plotKind } from './kinds/plot.js'
+import { readCodeKind } from './kinds/read-code.js'
 
 export { judge as judgeChooseMany } from './kinds/choose-many.js'
 export { judge as judgeMatchPairs } from './kinds/match-pairs.js'
 export { judge as judgePutInOrder, shuffled } from './kinds/put-in-order.js'
-export { curvesAt, judgePlot, parseFormula, solvePlot, startValues, plotInput, type PlotInput } from './kinds/plot.js'
+export { captionAt, curvesAt, judgePlot, movesOf, parseFormula, settled, shapesAt, solvePlot, startValues, plotInput, type PlacedShape, type PlotInput } from './kinds/plot.js'
 
 import type { Verdict, ActionCall, ActionOffer, Outcome } from './parts/core/contract.js'
 
@@ -28,6 +29,8 @@ export interface Question<I, A> {
   reveal?(input: I, answer: A): A
   /** Every wrong answer has been tried. Nobody is asked to press the only one left. */
   spent?(input: I, tried: readonly unknown[]): boolean
+  /** The learner may check as often as they like, as when writing code. The answer is shown only when they ask. */
+  patient?: true
   rightWords(input: I): string
   why(input: I): string
   act?(input: I, answer: A, call: ActionCall): Outcome<A>
@@ -187,10 +190,12 @@ export function builtInKinds(): KindRegistry {
     .register(matchPairsKind)
     .register(putInOrderKind)
     .register(plotKind)
+    .register(readCodeKind)
 }
 
 export type { ChooseManyInput } from './kinds/choose-many.js'
 export type { MatchPairsInput } from './kinds/match-pairs.js'
 export type { PutInOrderInput } from './kinds/put-in-order.js'
+export type { ReadCodeInput } from './kinds/read-code.js'
 export type ChooseOneInput = z.infer<typeof chooseOneKind.input>
 export type TextInput = z.infer<typeof textKind.input>

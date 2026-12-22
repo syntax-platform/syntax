@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { PageDoc } from './doc.js'
 import type { KindRegistry, Question } from './kinds.js'
 import type { ActionCall } from './parts/core/contract.js'
+import { inOrder, shortHash } from './parts/core/signature.js'
 
 const Visit = z.object({
   signature: z.string(),
@@ -52,18 +53,8 @@ interface Page {
   visit: Visit
 }
 
-/** A server may hand an object back with its fields in another order. That is not an edit. */
-function ordered(_: string, value: unknown): unknown {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return value
-  return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
-}
-
 export function pageSignature(page: Pick<PageDoc, 'kind' | 'input' | 'before' | 'task'>): string {
-  const text = page.kind + ':' + JSON.stringify(page.input ?? null, ordered) +
-    (page.before ? JSON.stringify(page.before, ordered) : '') + (page.task ?? '')
-  let hash = 2166136261
-  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619)
-  return (hash >>> 0).toString(36)
+  return shortHash(page.kind + ':' + inOrder(page.input) + (page.before ? inOrder(page.before) : '') + (page.task ?? ''))
 }
 
 function fresh(doc: PageDoc, rules: Page['rules'], graded: boolean, repeat = 0): Visit {
@@ -94,10 +85,10 @@ function spent({ rules, doc }: Page, tried: readonly unknown[]): boolean {
   return rules?.spent?.(doc.input, tried) ?? false
 }
 
-/** The page's own hint. Some kinds have none. */
-function hintOf({ doc }: Page): string | null {
-  const hint = (doc.input as { hint?: unknown } | null)?.hint
-  return typeof hint === 'string' && hint.trim() ? hint : null
+/** The page's own hints, in the order to give them. Most kinds have one or none. */
+function hintsOf({ doc }: Page): string[] {
+  const { hint, hints } = (doc.input ?? {}) as { hint?: unknown; hints?: unknown }
+  return (Array.isArray(hints) ? hints : [hint]).filter((text): text is string => typeof text === 'string' && !!text.trim())
 }
 
 function outcomeOf({ visit: v }: Page): PageOutcome {
@@ -220,11 +211,12 @@ export class LessonEngine {
         offers: phase === 'ask' ? q?.offers?.(input, v?.answer) ?? [] : [],
         rightWords: over ? q?.rightWords(input) ?? '' : '',
         why: over ? q?.why(input) ?? '' : '',
-        hint: page ? hintOf(page) : null,
+        hints: page ? hintsOf(page) : [],
+        hint: (page && hintsOf(page)[0]) ?? null,
         shownAnswer: over ? structuredClone(q?.reveal ? q.reveal(input, v!.answer) : v!.answer) : null,
       }
     } catch {
-      return { ...status, canCheck: false, offers: [], rightWords: '', why: '', hint: null, shownAnswer: null, note: 'This question stopped working. Start over or open another lesson.' }
+      return { ...status, canCheck: false, offers: [], rightWords: '', why: '', hints: [], hint: null, shownAnswer: null, note: 'This question stopped working. Start over or open another lesson.' }
     }
   }
 
@@ -293,8 +285,9 @@ export class LessonEngine {
     v.note = verdict.note ?? ''
     if (verdict.outcome === 'right') v.phase = 'right'
     else {
-      v.misses++
-      v.tried = [...v.tried, structuredClone(v.answer)]
+      // Work that takes many tries is never taken away: the answer is offered, and only shown when asked for.
+      v.misses = q.patient ? Math.min(v.misses + 1, 2) : v.misses + 1
+      v.tried = [...(q.patient ? [] : v.tried), structuredClone(v.answer)]
       if (v.misses >= 3 || spent(page, v.tried)) this.show(page)
       else v.phase = 'hint'
     }

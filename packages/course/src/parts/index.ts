@@ -1,4 +1,4 @@
-// The question parts as course page kinds: keypad and build-from-tiles, framework-free. Each part is
+// The question parts as course page kinds: keypad, build-from-tiles and write-code, framework-free. Each part is
 // declared once (its declaration file); this entry reads that declaration into the course core's
 // shape, so the checker, the JSON Schema and the kind reference all come from the same place.
 // It carries no maths library: a page plays a question that `work` already worked out.
@@ -20,6 +20,9 @@ export type { BuildFromTilesInput, TilesState } from './build-from-tiles/declara
 export { keypadEntry } from './keypad/declaration.js'
 export type { KeypadInput, KeypadState } from './keypad/declaration.js'
 export { WORKED_EXAMPLES } from './worked-examples.js'
+export { CODE_LANGUAGES, placeNotes, type CodeLanguage, type CodeNote, type PlacedNote } from './core/code.js'
+export { startingCode, writeCodeKind, type WriteCodeAnswer, type WriteCodeInput } from './write-code/declaration.js'
+import { writeCodeKind } from './write-code/declaration.js'
 
 import { cursorFits, type Item } from './keypad/entry.js'
 import { says } from './build-from-tiles/declaration.js'
@@ -106,5 +109,6 @@ export function partKindDeclarations(): KindDeclaration[] {
 export function courseKinds(): KindRegistry {
   const kinds = builtInKinds()
   for (const declaration of partKindDeclarations()) kinds.register(declaration)
+  kinds.register(writeCodeKind)
   return kinds
 }

@@ -2,6 +2,8 @@
 // chosen, right, not yet or shown answer looks the same in every question. The material is the
 // raised tile of ui/key (`sx-key-tile`); this file only says which state it is in, in words too.
 import type { ReactNode } from 'react'
+import { Sign } from './Sign'
+import { plain } from './text'
 
 /** picked: chosen, not yet checked. again: checked and not right. tried: not right on an earlier go.
  *  right: checked and right. shown: the answer, shown after the tries. quiet: left over once it is settled. */
@@ -15,9 +17,12 @@ const SAID: Partial<Record<TileLook, string>> = {
   shown: ', right answer',
 }
 
-const TICK = 'M3 8.5l3.2 3.2L13 5'
-const CROSS = 'M4 4l8 8M12 4l-8 8'
-const SIGN: Partial<Record<TileLook, string>> = { right: TICK, shown: TICK, again: CROSS, tried: CROSS }
+const SIGN: Partial<Record<TileLook, 'tick' | 'cross'>> = { right: 'tick', shown: 'tick', again: 'cross', tried: 'cross' }
+
+/** Two or four short answers stand side by side. More, or longer ones, make a list. */
+export function standInPairs(choices: readonly { label: string }[]): boolean {
+  return (choices.length === 2 || choices.length === 4) && choices.every(choice => plain(choice.label).length <= 14)
+}
 
 export interface AnswerTileProps {
   look: TileLook | undefined
@@ -53,7 +58,7 @@ export function AnswerTile({ look, closed, role, checked, tabIndex, said, lead, 
       {lead}
       <span className="sx-page-choice-words">{children}</span>
       {words ? <span className="sx-page-said">{words}</span> : null}
-      {sign ? <span className="sx-key-mark" aria-hidden="true"><svg viewBox="0 0 16 16"><path d={sign} pathLength={1} /></svg></span> : null}
+      {sign ? <Sign of={sign} /> : null}
     </button>
   )
 }

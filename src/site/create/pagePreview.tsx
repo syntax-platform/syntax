@@ -2,6 +2,8 @@
 
 export const KIND_NAMES: Record<string, string> = {
   text: 'Read',
+  'read-code': 'Read Code',
+  'write-code': 'Write Code',
   'choose-one': 'Choose One',
   'choose-many': 'Choose Many',
   keypad: 'Keypad',

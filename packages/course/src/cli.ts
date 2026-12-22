@@ -20,7 +20,7 @@ const COMMANDS: Record<string, { takes: string; does: string; action?: string; r
   new: { takes: '<id> "<Name>"', does: 'Make <id>.syntax, a course with one lesson', run: makeNew },
   check: { takes: '<file...>', does: 'List every problem and what to write instead', action: 'check_course', run: check },
   play: { takes: '<file> [lesson-id] [save-file]', does: 'Play a lesson a line at a time, as a learner', run: play },
-  work: { takes: '<file>', does: 'Work out every keypad and tiles answer, into the file', run: work },
+  work: { takes: '<file>', does: 'Work out every keypad and tiles answer, and run every code solution, into the file', run: work },
   apply: { takes: '<file> <edits.json>', does: 'Make a list of edits, and print how to undo them', action: 'edit_course', run: apply },
   kinds: { takes: '[kind]', does: 'List the page kinds and edits, or show one kind whole', action: 'list_kinds, read_kind', run: showKinds },
   ops: { takes: '', does: "Print every edit's arguments as JSON Schema", run: () => json(listOps()) },
@@ -44,7 +44,7 @@ function usage(): string {
   const column = Math.max(...rows.map(([left]) => left.length))
   return ['syntax-course: make, check and play Syntax courses.', '', ...rows.map(([left, does]) => `  ${left.padEnd(column)}  ${does}`), '',
     '  A course is one <id>.syntax file. The order that works: kinds, then kinds <kind> for each kind you use,',
-    '  new, write the lessons, work (for keypad and tiles pages), check until it has no problems, then play it.',
+    '  new, write the lessons, work (for keypad, tiles and write-code pages), check until it has no problems, then play it.',
     '  --json prints what the named server action answers, so check --json gives { ok, problems, warnings, notes }.',
     '  Exit 0 means done, 1 means the course has problems or the work failed, 2 means the command was written wrong.',
     '  Nothing asks a question. play reads one line at a time from a pipe, and keeps the place in a save file',
@@ -138,7 +138,7 @@ async function play([given, lessonId, saveFile]: string[]) {
 async function work([given]: string[]) {
   const file = needs('work', given)
   const { input } = upgradeCourse(readJson(file, 'course file'))
-  // The maths library loads only for this command.
+  // The maths library and the code runner load only for this command.
   const { workCourse } = await import('./work/index.js')
   const worked = workCourse(input)
   const checked = worked.problems.length ? null : checkCourse(worked.course, kinds)

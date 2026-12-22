@@ -17,6 +17,7 @@ const FIRST: Record<string, string> = {
   'build-from-tiles': 'Fill the Space First',
   keypad: 'Type an Answer First',
   plot: 'Move It First',
+  'write-code': 'Write Some Code First',
 }
 const NO_HINT = "That's not it. Read the question once more."
 const COMES_BACK = "You'll see this one again at the end."
@@ -45,16 +46,17 @@ export interface NoteProps {
   words: NoteWords | null
   /** Changes with each thing said, so the words arrive again. The spoken region itself stays. */
   saying: string
-  showAnswer: (() => void) | null
+  /** One thing to press beside the title: Show Answer, or Next Hint. */
+  link: { label: string; press: () => void } | null
 }
 
-export function Note({ words, saying, showAnswer }: NoteProps) {
+export function Note({ words, saying, link }: NoteProps) {
   const Icon = words ? ICONS[words.icon] : null
   return (
     <div className="sx-lesson-note" data-empty={words ? undefined : ''}>
       {Icon ? <span key={saying} className="sx-lesson-sign" aria-hidden="true"><Icon strokeWidth={2.6} /></span> : null}
       <div className="sx-lesson-say">
-        <div className="sx-lesson-said" role="status" data-testid="lesson-note" data-link={showAnswer ? '' : undefined}>
+        <div className="sx-lesson-said" role="status" data-testid="lesson-note" data-link={link ? '' : undefined}>
           {words ? (
             <Fragment key={saying}>
               <p className="sx-lesson-said-title"><Rich text={words.title} /></p>
@@ -64,8 +66,8 @@ export function Note({ words, saying, showAnswer }: NoteProps) {
             </Fragment>
           ) : null}
         </div>
-        {showAnswer ? (
-          <button type="button" className="sx-lesson-link" data-testid="lesson-show-answer" onClick={showAnswer}>Show Answer</button>
+        {link ? (
+          <button type="button" className="sx-lesson-link" data-testid={link.label === 'Show Answer' ? 'lesson-show-answer' : 'lesson-next-hint'} onClick={link.press}>{link.label}</button>
         ) : null}
       </div>
     </div>

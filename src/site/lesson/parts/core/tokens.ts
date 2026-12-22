@@ -24,9 +24,9 @@ export const light: Record<string, string> = {
   'on-ink': '#fff', //                    a mark drawn on ink
   'accent-wash': 'color-mix(in srgb, var(--sx-accent) 8%, transparent)', // behind the chosen option
   'good-wash': 'color-mix(in srgb, var(--sx-right-line) 10%, transparent)', //  behind a right answer
-  wrong: '#c7361b', //                    a wrong answer: a warm red, not an alarm
-  'on-wrong': '#fff',
-  'wrong-wash': 'rgb(199 54 27 / .09)',
+  wrong: 'var(--sx-again-line)', //       not right yet: the lesson's own amber. Nothing in a lesson is red
+  'on-wrong': 'var(--sx-again-badge-ink)',
+  'wrong-wash': 'var(--sx-again-tint)',
   'fig-bg': '#e4ebfe', //                 a figure's ground, fill and line
   'fig-fill': '#9db4fb',
   'fig-line': '#2f62ee',
@@ -54,9 +54,9 @@ export const dark: Record<string, string> = {
   'on-ink': '#131316',
   'accent-wash': 'color-mix(in srgb, var(--sx-accent) 14%, transparent)',
   'good-wash': 'color-mix(in srgb, var(--sx-right-line) 14%, transparent)',
-  wrong: '#ff8a70',
-  'on-wrong': '#2c0d05',
-  'wrong-wash': 'rgb(255 138 112 / .15)',
+  wrong: 'var(--sx-again-line)',
+  'on-wrong': 'var(--sx-again-badge-ink)',
+  'wrong-wash': 'var(--sx-again-tint)',
   'fig-bg': '#151f38',
   'fig-fill': '#3d5fc4',
   'fig-line': '#86a8ff',

@@ -29,9 +29,11 @@ syntax-course check my-course.syntax
 | `choose-many` | Picks every answer that fits |
 | `match-pairs` | Matches each item with its partner |
 | `put-in-order` | Puts items in order |
-| `plot` | Moves a point or line on a graph |
+| `plot` | Moves points, lines, curves and shapes on a graph |
 | `keypad` | Types a number or an expression |
 | `build-from-tiles` | Fills the spaces in a line of maths with tiles |
+| `read-code` | Steps through code, with each note opening under the part it explains |
+| `write-code` | Writes real JavaScript or TypeScript, runs it and passes tests |
 
 `syntax-course kinds` lists the kinds, and `syntax-course kinds plot` shows one whole, with an example and advice. `syntax-course schema` prints the JSON Schema for a whole course.
 
@@ -64,13 +66,42 @@ syntax-course work my-course.syntax
 
 `work` works out every such page and stores the result in it. A page that was never worked out is refused by `check`, which names the command to run.
 
+## Code Pages
+
+A note on code quotes the piece it explains, and opens under it. You never count characters. If the quote appears more than once, add `"nth": 2` or quote a longer piece. A line number works too.
+
+```json
+{ "on": "total += n", "say": "This adds `n` to what is already there." }
+```
+
+Give a note a `try` and the learner can switch a change on and off: `"try": { "put": "total = n", "see": "Now each number replaces the total." }`. The same notes work on a `read-code` page, on a code figure above any question, and inside a `write-code` page.
+
+A `write-code` page has the starting `code`, the finished `solution` and `tests`:
+
+```json
+{
+  "prompt": "Finish `double` so it gives back twice the number it is given.",
+  "language": "javascript",
+  "code": "function double(n) {\n  // Write one line here\n}",
+  "solution": "function double(n) {\n  return n * 2\n}",
+  "tests": [
+    { "run": "double(4)", "gives": 8 },
+    { "run": "double(0)", "gives": 0, "hint": "Multiply by 2 instead of adding 2." }
+  ],
+  "hints": ["A function answers with `return`."],
+  "why": "`return` hands back a value, and `n * 2` is twice `n`."
+}
+```
+
+Use `prints` instead of `gives` to test what is printed. Put code the learner should not change in `above` or `below`. `syntax-course work` runs the solution against the tests, and refuses a page whose own answer does not pass. Learners may run and check as often as they like; the answer is shown only when they ask for it. JavaScript and TypeScript run today. Use `read-code` to show any other language.
+
 ## Try It as a Learner
 
 ```sh
 syntax-course play my-course.syntax
 ```
 
-`play` runs a lesson the way a learner meets it, one line at a time, so you or your AI can check what each answer gets back. Send an answer as JSON (a choice's id, such as `"five"`), then `check`, `try-again`, `show-answer`, `continue`, `restart` or `quit`. A keypad, plot or tiles page lists the actions that answer it as ready JSON lines. Add a lesson id and a file name (`play my-course.syntax first-lesson progress.json`) to keep your place between runs. Every command takes `--json` for an answer a program can read, in the same shape the course server's actions give. To see the course as a learner does, open it in Syntax with **Add from a file**.
+`play` runs a lesson the way a learner meets it, one line at a time, so you or your AI can check what each answer gets back. Send an answer as JSON (a choice's id, such as `"five"`), then `check`, `try-again`, `show-answer`, `continue`, `restart` or `quit`. A keypad, plot, tiles or write-code page lists the actions that answer it as ready JSON lines. Add a lesson id and a file name (`play my-course.syntax first-lesson progress.json`) to keep your place between runs. Every command takes `--json` for an answer a program can read, in the same shape the course server's actions give. To see the course as a learner does, open it in Syntax with **Add from a file**.
 
 ## Edit with Named Steps
 

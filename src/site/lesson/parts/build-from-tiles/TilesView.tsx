@@ -10,8 +10,9 @@
 //                      sends a tile straight to that space.
 //   screen reader      each button says what it holds and where the next tile will go, and each
 //                      move is said in a status line.
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isSettled } from '../core/contract'
+import { prefersStill, useDrag } from '../core/drag'
 import { Cross, Tick } from '../core/Marks'
 import { Tex } from '../core/Rich'
 import { mathsInWords } from '../core/say-maths'
@@ -23,8 +24,18 @@ import { wrapGroups } from './line-breaks'
 type Q = BuildFromTilesInput
 /** Where a tile is picked up from: the tray, or a space by its index. */
 type From = number | 'tray'
-interface Carry { id: string; from: From; x: number; y: number; w: number; h: number; over: number | null }
-interface Drag { id: string; from: From; pointer: number; x0: number; y0: number; dx: number; dy: number; w: number; h: number; moving: boolean }
+interface Carry { id: string; from: From; w: number; h: number }
+
+/** How far outside a space its pull is still felt. */
+const REACH = 26
+
+/** Setting maths is slow, so a face is only set again when it says something else. */
+const Fixed = memo(function Fixed({ latex }: { latex: string }) {
+  return <span className="sx-tiles-fixed"><Tex latex={latex} /></span>
+})
+const Face = memo(function Face({ latex, live }: { latex: string; live?: boolean }) {
+  return <span className="sx-tile-face" data-live={live ? '' : undefined}><Tex latex={latex} /></span>
+})
 
 const MARK_WORDS: Record<string, string> = { none: '', tried: ', already checked and not right', wrong: ', not right', right: ', right', answer: ', the answer' }
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
@@ -42,14 +53,15 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
 
   const [chosen, setChosen] = useState<number | null>(null)
   const [said, setSaid] = useState({ text: '', turn: 0 })
-  const [carry, setCarryState] = useState<Carry | null>(null)
-  const carryNow = useRef<Carry | null>(null)
-  const setCarry = (c: Carry | null) => { carryNow.current = c; setCarryState(c) }
+  const [carry, setCarry] = useState<Carry | null>(null)
+  const [over, setOver] = useState<number | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const spaceEls = useRef<(HTMLButtonElement | null)[]>([])
   const trayEls = useRef(new Map<string, HTMLButtonElement>())
-  const drag = useRef<Drag | null>(null)
-  const droppedAt = useRef(-1)
+  const carried = useRef<HTMLSpanElement>(null)
+  /** Where the tile in the hand is, for the first drawing of it. */
+  const hand = useRef('')
+  const drag = useDrag()
   /** Tiles that should be seen to travel after the next drawing: where to, and where from. */
   const flights = useRef<{ to: string; from: DOMRect }[]>([])
 
@@ -64,7 +76,7 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
   useLayoutEffect(() => {
     const list = flights.current
     flights.current = []
-    if (!list.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!list.length || prefersStill()) return
     for (const { to, from } of list) {
       const el = to.startsWith('space:') ? spaceEls.current[Number(to.slice(6))] : trayEls.current.get(to.slice(5))
       const tile = el?.querySelector<HTMLElement>('.sx-tile-face[data-live]')
@@ -132,55 +144,54 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
   // ---- Dragging ------------------------------------------------------------------------------
 
   const start = (e: React.PointerEvent<HTMLElement>, id: string, from: From) => {
-    if (locked || (e.pointerType === 'mouse' && e.button !== 0)) return
-    const r = e.currentTarget.getBoundingClientRect()
-    drag.current = { id, from, pointer: e.pointerId, x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, h: r.height, moving: false }
-    try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* A pointer that is already gone cannot be held. */ }
-  }
-  /** The space a tile is over, by the tile's middle, with a little room around each space. */
-  const spaceUnder = (x: number, y: number): number | null => {
-    let best: number | null = null
-    let nearest = Infinity
-    spaceEls.current.forEach((el, i) => {
-      if (!el) return
-      const r = el.getBoundingClientRect()
-      if (x < r.left - 14 || x > r.right + 14 || y < r.top - 14 || y > r.bottom + 14) return
-      const far = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2))
-      if (far < nearest) { nearest = far; best = i }
+    if (locked) return
+    const pressed = e.currentTarget
+    let box = new DOMRect()
+    let home = new DOMRect()
+    let grab = { x: 0, y: 0 }
+    let spaces: (DOMRect | undefined)[] = []
+    let now = new DOMRect()
+    let target: number | null = null
+    drag(e, {
+      lift(x, y) {
+        box = root.current!.getBoundingClientRect()
+        home = (pressed.querySelector('.sx-tile-face[data-live]') ?? pressed).getBoundingClientRect()
+        grab = { x: x - home.left, y: y - home.top }
+        now = home
+        spaces = spaceEls.current.map(el => el?.getBoundingClientRect())
+        hand.current = `translate3d(${home.left - box.left}px, ${home.top - box.top}px, 0)`
+        setCarry({ id, from, w: home.width, h: home.height })
+        navigator.vibrate?.(8)
+      },
+      move(x, y, scrolled) {
+        const left = x - grab.x
+        const top = y - grab.y + scrolled
+        const middle = { x: left + home.width / 2, y: top + home.height / 2 }
+        let next: number | null = null
+        let nearest = Infinity
+        spaces.forEach((r, i) => {
+          // The space it is already drawn to holds on a little longer, so it does not flicker between two.
+          const reach = REACH + (i === target ? 8 : 0)
+          if (!r || middle.x < r.left - reach || middle.x > r.right + reach || middle.y < r.top - reach || middle.y > r.bottom + reach) return
+          const far = Math.hypot(middle.x - (r.left + r.width / 2), middle.y - (r.top + r.height / 2))
+          if (far < nearest) { nearest = far; next = i }
+        })
+        now = new DOMRect(left, top - scrolled, home.width, home.height)
+        hand.current = `translate3d(${left - box.left}px, ${top - box.top}px, 0)`
+        if (carried.current) carried.current.style.transform = hand.current
+        if (next !== target) setOver(target = next)
+      },
+      end(dropped) {
+        setCarry(null)
+        setOver(null)
+        if (dropped && target !== null) {
+          if (from === 'tray') place(id, target, now)
+          else move(from, target, now)
+        } else if (dropped && from !== 'tray') takeOut(from, now)
+        else fly(from === 'tray' ? `tray:${id}` : `space:${from}`, now) // Let go over nothing: the tile goes home.
+      },
     })
-    return best
   }
-  const onMove = (e: React.PointerEvent) => {
-    const d = drag.current
-    if (!d || e.pointerId !== d.pointer) return
-    if (!d.moving) {
-      if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 6) return
-      d.moving = true
-    }
-    const box = root.current!.getBoundingClientRect()
-    const left = e.clientX - d.dx
-    const top = e.clientY - d.dy
-    setCarry({ id: d.id, from: d.from, x: left - box.left, y: top - box.top, w: d.w, h: d.h, over: spaceUnder(left + d.w / 2, top + d.h / 2) })
-  }
-  const onUp = (e: React.PointerEvent) => {
-    const d = drag.current
-    if (!d || e.pointerId !== d.pointer) return
-    drag.current = null
-    const c = carryNow.current
-    if (!d.moving || !c) return // A press with no travel is a press: the click does the work.
-    droppedAt.current = e.timeStamp
-    setCarry(null)
-    const box = root.current!.getBoundingClientRect()
-    const from = new DOMRect(box.left + c.x, box.top + c.y, c.w, c.h)
-    if (c.over !== null) {
-      if (d.from === 'tray') place(d.id, c.over, from)
-      else move(d.from, c.over, from)
-    } else if (d.from !== 'tray') takeOut(d.from, from)
-    else fly(`tray:${d.id}`, from) // Let go over nothing: the tile goes home.
-  }
-  const onCancel = () => { drag.current = null; setCarry(null) }
-  /** The click that follows a drop belongs to the drop. */
-  const afterDrop = (e: React.MouseEvent) => e.timeStamp - droppedAt.current < 80
 
   // ---- Keys ----------------------------------------------------------------------------------
 
@@ -218,7 +229,7 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
   const anyPlaced = state.spaces.some(Boolean)
 
   return (
-    <div ref={root} className="sx-tiles" role="group" aria-label="Build the line from the tiles" data-mark={mark} data-carrying={carry ? '' : undefined} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}>
+    <div ref={root} className="sx-tiles" role="group" aria-label="Build the line from the tiles" data-mark={mark} data-carrying={carry ? '' : undefined}>
       <p className="sx-sr">
         The line{MARK_WORDS[mark]}: {lineInWords}. {locked ? '' : 'Press a tile to put it in the next empty space. Press a space to choose it, or to take its tile out. On a tile in the line, the arrow keys move it.'}
       </p>
@@ -230,7 +241,7 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
         {groups.map((group, g) => (
           <span className="sx-tiles-step" key={g}>
             {group.map((item, k) => {
-              if (item.kind === 'maths') return <span className="sx-tiles-fixed" key={k}><Tex latex={item.latex} /></span>
+              if (item.kind === 'maths') return <Fixed key={k} latex={item.latex} />
               const i = item.index
               const held = state.spaces[i] ?? null
               // A tile being carried has left its space for now.
@@ -244,18 +255,18 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
                   data-space={i + 1}
                   data-holds={id ? '' : undefined}
                   data-next={i === next && !carry ? '' : undefined}
-                  data-over={carry?.over === i ? '' : undefined}
+                  data-over={over === i ? '' : undefined}
                   disabled={locked}
                   aria-label={`Space ${i + 1} of ${n}, ${held ? word(held) : 'empty'}${i === next ? ', the next tile goes here' : ''}`}
-                  onClick={e => { if (!afterDrop(e)) pressSpace(i) }}
+                  onClick={() => pressSpace(i)}
                   onKeyDown={e => onSpaceKey(e, i)}
                   onPointerDown={e => { if (held) start(e, held, i) }}
                 >
                   {/* Every tile, unseen, in the same cell: a space is as wide as the widest tile, so the line never shifts. */}
                   <span className="sx-space-room" aria-hidden="true">
-                    {sorts.map(text => <span className="sx-tile-face" key={text}><Tex latex={text} /></span>)}
+                    {sorts.map(text => <Face key={text} latex={text} />)}
                   </span>
-                  {id && <span className="sx-tile-face" data-live=""><Tex latex={says(q, id) ?? ''} /></span>}
+                  {id && <Face latex={says(q, id) ?? ''} live />}
                 </button>
               )
             })}
@@ -278,15 +289,14 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
               data-away={away ? '' : undefined}
               disabled={locked}
               aria-label={where >= 0 ? `${word(id)}, in space ${where + 1}. Press to take it back.` : word(id)}
-              onClick={e => {
-                if (afterDrop(e)) return
+              onClick={() => {
                 if (where >= 0) takeOut(where)
                 else if (free.includes(id)) place(id, next)
               }}
               onKeyDown={e => { if (where < 0) onTileKey(e, id) }}
               onPointerDown={e => { if (where < 0) start(e, id, 'tray') }}
             >
-              <span className="sx-tile-face" data-live=""><Tex latex={text} /></span>
+              <Face latex={text} live />
             </button>
           )
         })}
@@ -300,8 +310,8 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
       </div>
 
       {carry && (
-        <span className="sx-tile sx-tile-carried" aria-hidden="true" style={{ transform: `translate(${carry.x}px, ${carry.y}px)`, width: carry.w, height: carry.h }}>
-          <span className="sx-tile-face"><Tex latex={says(q, carry.id) ?? ''} /></span>
+        <span ref={carried} className="sx-tile sx-tile-carried" aria-hidden="true" style={{ transform: hand.current, width: carry.w, height: carry.h }}>
+          <Face latex={says(q, carry.id) ?? ''} live />
         </span>
       )}
 
