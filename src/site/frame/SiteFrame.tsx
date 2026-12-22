@@ -232,6 +232,7 @@ export function SiteFrame({
 
   const [keyboardOpen, setKeyboardOpen] = useState(false)
   const [phoneFocusSignal, setPhoneFocusSignal] = useState(0)
+  const [deskFocusSignal, setDeskFocusSignal] = useState(0)
   useStillPage()
   useCompactBar()
 
@@ -243,28 +244,34 @@ export function SiteFrame({
     route.cleanPath === '/connect'
   const lesson = useLessonTab(route)
 
-  // Global Ctrl+K / Cmd+K focuses search outside lessons
+  // Global Ctrl+K / Cmd+K and / focus search outside lessons
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (hideFrame) return
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
-      if (event.key.toLowerCase() !== 'k') return
+      if (hideFrame || event.defaultPrevented) return
+      const isCmdK = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k'
+      const isSlash = !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && event.key === '/'
+      if (!isCmdK && !isSlash) return
       if (isEditableLessonTarget(event.target)) return
+      if (event.target instanceof Element && event.target.closest('[role="dialog"], [role="menu"]')) return
 
       event.preventDefault()
+      if (route.settingsTab === 'community') {
+        const communitySearch = document.querySelector<HTMLInputElement>('[data-testid="community-search"]')
+        if (communitySearch) {
+          communitySearch.focus()
+          communitySearch.select()
+          return
+        }
+      }
       if (isPhoneViewport()) {
         setPhoneFocusSignal(s => s + 1)
         return
       }
-      const target = deskSearchRef.current ?? phoneSearchRef.current
-      if (target) {
-        target.focus()
-        target.select()
-      }
+      setDeskFocusSignal(s => s + 1)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [hideFrame])
+  }, [hideFrame, route.settingsTab])
 
   // Hide phone bottom bar when the virtual keyboard is open
   useEffect(() => {
@@ -394,6 +401,7 @@ export function SiteFrame({
         channel={channel}
         logoTargetPath={logoTargetPath}
         globalSearchSignal={globalSearchSignal}
+        focusSignal={deskFocusSignal}
         onLibrarySearchKey={onLibrarySearchKey}
         searchContext={searchContext}
         menu={menu}
