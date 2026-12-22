@@ -210,14 +210,13 @@ export default defineConfig(({ command }) => {
       // `npm run dev` only: the course server beside the app (scripts/dev-server.mjs). Never in a build.
       ...(serving ? [devCourseServer({ root })] : []),
     ],
-    // Three pages from one build: Syntax, Syntax Community beside it (DECISIONS N99) and the Component Showcase.
+    // Two pages from one build: Syntax and the Component Showcase.
     // The website (website/) builds into dist/ first; the app goes in dist/app/ beside it.
     build: {
       outDir: 'dist/app',
       rollupOptions: {
         input: {
           main: path.resolve(root, 'index.html'),
-          community: path.resolve(root, 'community.html'),
           showcase: path.resolve(root, 'showcase.html'),
         },
       },

@@ -9,25 +9,23 @@ import {
   readCommunityCourses,
   type CommunityCourse,
 } from './community'
-import type { CommunityPaths } from './communityPath'
 
-/** What Community's screens need from the place they stand in: the Community website, or Settings inside Syntax. */
+/** What Community's screens need to know and do: what is on it, and with an account what is in the Library. */
 export interface CommunityHost {
   courses: readonly CommunityCourse[]
   failed: boolean
-  /** The Library is still being read, so what is already in it is not known yet. The website never waits. */
+  /** The Library is still being read, so what is already in it is not known yet. */
   waiting?: boolean
   tryAgain: () => void
-  /** The courses in the Library, with the learner's place in each. The website cannot see them, so there it is empty. */
+  /** The courses in the Library, with the learner's place in each. Signed out there are none. */
   mine: ReadonlyMap<string, SiteCourse>
   inLibrary: ReadonlySet<string>
-  paths: CommunityPaths
   go: (path: string) => void
   notice: (message: string) => void
   /** The main key of a course that is not in the Library yet: what it says, and what it does. */
   addCourse: { label: string; run: (course: SiteCourse) => void }
   addBundle: { label: (missing: number, total: number) => string; run: (bundle: Bundle) => void }
-  /** Only where the Library can be seen. */
+  /** Only with an account. */
   start?: (course: SiteCourse, stepId: string) => void
   seeBundle?: (bundle: Bundle) => void
 }

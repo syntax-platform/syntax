@@ -12,6 +12,7 @@ import { StateBlock } from '../ui/state'
 import { missingFrom, type Bundle } from './bundles'
 import { countOf, makerHue, subjectsOf, type CommunityCourse, type CommunityMaker } from './community'
 import { useCommunity } from './communityHost'
+import { COMMUNITY } from './communityPath'
 import { FEATURED_IDS } from './communityShelves'
 import { rememberCarry } from './carry'
 import '../components/courseCover.css'
@@ -34,10 +35,9 @@ function useCard(path: string) {
 
 /** A link to someone's profile. What it shows of them (picture, name) carries into the page it opens. */
 function useMakerLink() {
-  const { paths } = useCommunity()
   const link = useLink()
   return (name: string) => {
-    const to = link(paths.maker(name))
+    const to = link(COMMUNITY.maker(name))
     return {
       ...to,
       onClick: (event: MouseEvent<HTMLAnchorElement>) => {
@@ -97,9 +97,9 @@ export function Cover({ course }: { course: CommunityCourse['course'] }) {
 
 /** A course in a list: its cover, and on its darker side the name, who made it, its subject and size. */
 function CourseRow({ item, about, byline }: { item: CommunityCourse; about: boolean; byline: boolean }) {
-  const { paths, inLibrary } = useCommunity()
+  const { inLibrary } = useCommunity()
   const { course, site } = item
-  const path = paths.course(course.id)
+  const path = COMMUNITY.course(course.id)
   const link = useLink()
   const added = inLibrary.has(course.id)
   return (
@@ -134,10 +134,10 @@ export function CourseRows({ courses, about = false, byline = true }: { courses:
 
 /** A course put forward: its cover at its largest, with the key to add it. */
 export function FeatureCard({ item, testId }: { item: CommunityCourse; testId: string }) {
-  const { paths, inLibrary, addCourse } = useCommunity()
+  const { inLibrary, addCourse } = useCommunity()
   const link = useLink()
   const { course, site } = item
-  const path = paths.course(course.id)
+  const path = COMMUNITY.course(course.id)
   const added = inLibrary.has(course.id)
   return (
     <li className="cp-feature cp-colour" style={courseColorVars(course.hue)} data-added={added || undefined} onClick={useCard(path)} data-testid={`${testId}-${course.id}`}>
@@ -173,9 +173,9 @@ export function BundleCards({ bundles, byline = true }: { bundles: readonly Bund
 }
 
 function BundleCard({ bundle, byline }: { bundle: Bundle; byline: boolean }) {
-  const { paths, inLibrary } = useCommunity()
+  const { inLibrary } = useCommunity()
   const link = useLink()
-  const path = paths.bundle(bundle.id)
+  const path = COMMUNITY.bundle(bundle.id)
   const added = missingFrom(bundle, inLibrary).length === 0
   return (
     <li className="cp-bundle" data-added={added || undefined} onClick={useCard(path)} data-testid={`community-bundle-${bundle.id}`}>

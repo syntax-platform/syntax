@@ -7,12 +7,12 @@
   --notch-round: 22px;
   --notch-ear: 14px;
   --places-gap: 8px;
+  --place-size: clamp(1.5rem, 0.95rem + 0.9vw, 2.125rem);
   /* A hair of an edge, where the notch stands over a page of its own colour. */
   --notch-line: drop-shadow(0 0 0.8px color-mix(in srgb, var(--sx-notch-full) 55%, transparent));
 }
 
 .sx-places {
-  --place-size: clamp(1.5rem, 0.95rem + 0.9vw, 2.125rem);
   /* The ground goes on past the edge of the window, so none of it is missing there while it moves. */
   --past: 26px;
   position: absolute;

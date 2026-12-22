@@ -13,6 +13,7 @@ import {
 } from './community'
 import { BundleCards, Cover, CourseRows, Face, FeatureCard, Nothing, People, useLink } from './CommunityCards'
 import { useCommunity } from './communityHost'
+import { COMMUNITY } from './communityPath'
 import { FEATURED_IDS } from './communityShelves'
 import type { CommunityPlace } from './communityPath'
 
@@ -44,7 +45,7 @@ export function useMakers() {
 
 /** The front: a little of everything, each with the way to all of it. Searching shows what matches, in kinds. */
 function Discover({ query, onQuery }: TabProps) {
-  const { paths, inLibrary, go, waiting, start } = useCommunity()
+  const { inLibrary, go, waiting, start } = useCommunity()
   const link = useLink()
   const makers = useMakers()
   const arranged = useArranged(query, NO_CHOICE, 'newest')
@@ -70,7 +71,7 @@ function Discover({ query, onQuery }: TabProps) {
   const next = featured.length > 0 ? [] : missing.slice(0, 2)
   const fresh = missing.filter(item => !next.includes(item) && (ARRIVED_ON.has(item.course.id) || !isOfficial(item.site)))
   const bundles = COMMUNITY_BUNDLES.filter(bundle => missingFrom(bundle, inLibrary).length > 0)
-  const door = (view: CommunityPlace) => ({ href: paths.place(view), onOpen: () => go(paths.place(view)) })
+  const door = (view: CommunityPlace) => ({ href: COMMUNITY.place(view), onOpen: () => go(COMMUNITY.place(view)) })
   return (
     <div className="cp-page" data-testid="community-discover">
       {featured.length > 0 && (
@@ -101,7 +102,7 @@ function Discover({ query, onQuery }: TabProps) {
             const face = shelf.courses.find(item => isOfficial(item.site) && !FEATURED_IDS.includes(item.course.id)) ?? shelf.courses[0]!
             return (
               <li key={shelf.subject}>
-                <a className="cp-subject cp-colour" style={courseColorVars(face.course.hue)} {...link(paths.subject(shelf.subject))} data-testid={`community-subject-${shelf.subject}`}>
+                <a className="cp-subject cp-colour" style={courseColorVars(face.course.hue)} {...link(COMMUNITY.subject(shelf.subject))} data-testid={`community-subject-${shelf.subject}`}>
                   <Cover course={face.course} />
                   <span className="cp-subject-words">
                     <span className="cp-subject-name">{shelf.subject}</span>
@@ -125,7 +126,6 @@ const FEW_MAKERS = 5
 
 /** Every course, narrowed by subject and maker, in the order chosen. */
 function Courses({ query, onQuery, choice, onChoice }: TabProps) {
-  const { paths } = useCommunity()
   const link = useLink()
   const makers = useMakers()
   const [order, setOrder] = useState<CommunityOrder>(readCommunityOrder)
@@ -181,7 +181,7 @@ function Courses({ query, onQuery, choice, onChoice }: TabProps) {
               )
             })}
             {makers.length > shown.length && (
-              <a className="cp-more" {...link(paths.place('makers'))} data-testid="community-all-makers">
+              <a className="cp-more" {...link(COMMUNITY.place('makers'))} data-testid="community-all-makers">
                 All {makers.length} Makers
                 <ChevronRight size={15} strokeWidth={2.4} aria-hidden="true" />
               </a>

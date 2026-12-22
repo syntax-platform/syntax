@@ -805,7 +805,7 @@ describe('DOM isolation ([data-extension])', () => {
     render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     expect(screen.getByTestId('page-home')).toBeTruthy()
-    expect(screen.getByTestId('home-greeting')).toBeTruthy()
+    expect(screen.getByTestId('home-lead')).toBeTruthy()
     expect(screen.getByTestId('test-island')).toBeTruthy()
     const modRoot = screen.getByTestId('test-island').closest('[data-extension]')
     expect(modRoot?.getAttribute('data-extension')).toBe('test.island')

@@ -103,7 +103,7 @@ describe('the three new questions', () => {
       { id: 'read', kind: 'text', input: { body: 'Even numbers split into twos.' } },
       { id: 'q', kind: 'choose-many', input: many },
     ])
-    const first = render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
+    const first = render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByTestId('lesson-task').textContent).toBe('Choose all that apply')
     const action = () => screen.getByTestId('lesson-action') as HTMLButtonElement
@@ -113,7 +113,7 @@ describe('the three new questions', () => {
     expect(action().getAttribute('aria-disabled')).toBe(null)
     // Leaving and coming back keeps the ticks.
     first.unmount()
-    render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
     expect(screen.getByTestId('many-two').getAttribute('aria-checked')).toBe('true')
     expect(screen.getByTestId('many-four').getAttribute('aria-checked')).toBe('true')
 
@@ -135,7 +135,7 @@ describe('the three new questions', () => {
 
   it('matches a pair by pressing both sides, and separates it again', () => {
     const course = lesson([{ id: 'q', kind: 'match-pairs', input: pairs }])
-    render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
     const left = () => screen.getByTestId('match-left-half')
     fireEvent.click(left())
     expect(left().getAttribute('aria-pressed')).toBe('true')
@@ -149,7 +149,7 @@ describe('the three new questions', () => {
 
   it('keeps the pairs that were right after a miss, and marks only the others', () => {
     const course = lesson([{ id: 'q', kind: 'match-pairs', input: pairs }])
-    render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
     const join = (left: string, right: string) => {
       fireEvent.click(screen.getByTestId(`match-left-${left}`))
       fireEvent.click(screen.getByTestId(`match-right-${right}`))
@@ -169,11 +169,11 @@ describe('the three new questions', () => {
 
   it('never starts put-in-order solved, keeps that shuffle, and moves a row', () => {
     const course = lesson([{ id: 'steps', kind: 'put-in-order', input: order }])
-    const { unmount } = render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
+    const { unmount } = render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
     const first = document.querySelector('.sx-order-list')!.getAttribute('data-order')
     expect(first).not.toBe('rise run divide')
     unmount()
-    render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
     expect(document.querySelector('.sx-order-list')!.getAttribute('data-order')).toBe(first)
     const [top, next, last] = first!.split(' ') as [string, string, string]
     fireEvent.keyDown(screen.getByTestId(`order-${top}`), { key: 'ArrowDown' })

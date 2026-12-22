@@ -4,8 +4,6 @@ import type { SiteCourse } from '../courses'
 import { withDoc } from '../courses/fromDoc'
 import { readCourse } from '../course/courseReading'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
-import { buildInstalledLessons } from '../search/searchData'
-import { buildSearchGroups } from '../search/searchModel'
 import { writeLessonDraftInState } from '../courses/courseStateStore'
 
 function course(): SiteCourse {
@@ -36,53 +34,6 @@ function course(): SiteCourse {
 
 describe('course page progress', () => {
   afterEach(() => cleanup())
-
-  it('marks a return from a finished lesson once and keeps the next lesson a real link', () => {
-    const props = { courseId: 'progress-course', course: course(), onNavigate: vi.fn() }
-    const { rerender, unmount } = render(<CourseRemakePage {...props} lessonId="l1" />)
-    rerender(<CourseRemakePage {...props} lessonId={null} />)
-    expect(screen.getByTestId('page-course').hasAttribute('data-arriving')).toBe(true)
-    expect(screen.getByTestId('course-primary-action').getAttribute('href')).toBe('/course/progress-course/lesson/l2')
-    unmount()
-    render(<CourseRemakePage {...props} lessonId={null} />)
-    expect(screen.getByTestId('page-course').hasAttribute('data-arriving')).toBe(false)
-  })
-
-  it('has one button, no rings and no levels', () => {
-    render(<CourseRemakePage courseId="progress-course" lessonId={null} course={course()} onNavigate={vi.fn()} />)
-    expect(screen.getAllByTestId('course-primary-action')).toHaveLength(1)
-    expect(screen.queryByTestId('course-progress-rings')).toBeNull()
-    expect(screen.queryByText(/Level \d/)).toBeNull()
-    expect(screen.queryByText(/Lessons \d+ to/)).toBeNull()
-    expect(screen.getByTestId('course-progress-line').textContent).toBe('1 of 4 lessons finished')
-    expect(screen.getByTestId('course-next-name').textContent).toBe('Average speed')
-    expect(screen.getByTestId('course-primary-action').textContent).toBe('Continue')
-  })
-
-  it('shows what the course lets you do, and opens a lesson on the first press', () => {
-    const onNavigate = vi.fn()
-    render(<CourseRemakePage courseId="progress-course" lessonId={null} course={course()} onNavigate={onNavigate} />)
-    expect(screen.getByText('Motion as curves.')).toBeTruthy()
-    expect(screen.queryByText('An arc')).toBeNull()
-    expect(screen.getByRole('region', { name: 'Lessons' })).toBeTruthy()
-
-    fireEvent.click(screen.getByTestId('course-lesson-l2'))
-    expect(onNavigate).toHaveBeenCalledWith('/course/progress-course/lesson/l2')
-  })
-
-  it('moves between lessons with the arrow keys without opening one', () => {
-    const onNavigate = vi.fn()
-    render(<CourseRemakePage courseId="progress-course" lessonId={null} course={course()} onNavigate={onNavigate} />)
-    const current = screen.getByTestId('course-lesson-l2')
-    current.focus()
-    fireEvent.keyDown(current, { key: 'ArrowDown' })
-    expect(document.activeElement).toBe(screen.getByTestId('course-lesson-l3'))
-    fireEvent.keyDown(screen.getByTestId('course-lesson-l3'), { key: 'ArrowLeft' })
-    expect(document.activeElement).toBe(screen.getByTestId('course-lesson-l2'))
-    fireEvent.keyDown(screen.getByTestId('course-lesson-l2'), { key: 'ArrowRight' })
-    expect(document.activeElement).toBe(screen.getByTestId('course-lesson-l3'))
-    expect(onNavigate).not.toHaveBeenCalled()
-  })
 
   describe('lessons locked until the one before is finished (N76)', () => {
     const withPages = (progress: Partial<SiteCourse['progress']> = {}): SiteCourse => {
@@ -115,68 +66,22 @@ describe('course page progress', () => {
       expect(standings(value)).toEqual(['finished', 'current', 'new', 'locked'])
     })
 
-    it('says what opens a locked lesson when it is pressed, and opens nothing', () => {
-      const onNavigate = vi.fn()
-      const onNotice = vi.fn()
-      render(<CourseRemakePage courseId="progress-course" lessonId={null} course={withPages()} onNavigate={onNavigate} onNotice={onNotice} />)
-      const locked = screen.getByTestId('course-lesson-l3')
-      expect(locked.tagName).toBe('BUTTON')
-      expect(locked.getAttribute('href')).toBeNull()
-      expect(locked.getAttribute('aria-disabled')).toBe('true')
-
-      // Cmd+Click, Ctrl+Click, and middle-click cannot bypass the lock.
-      fireEvent.click(locked, { metaKey: true })
-      fireEvent.click(locked, { ctrlKey: true })
-      fireEvent.mouseDown(locked, { button: 1 })
-      expect(onNavigate).not.toHaveBeenCalled()
-
-      fireEvent.click(locked)
-      expect(onNotice).toHaveBeenCalledWith('Finish Lesson 2 and this one opens')
-      expect(onNavigate).not.toHaveBeenCalled()
-    })
-
     it('refuses the address of a locked lesson with a way back', () => {
       const onNavigate = vi.fn()
-      render(<CourseRemakePage courseId="progress-course" lessonId="l4" course={withPages()} onNavigate={onNavigate} />)
+      render(<CourseRemakePage onBack={() => {}} courseId="progress-course" lessonId="l4" course={withPages()} onNavigate={onNavigate} />)
       expect(screen.getByTestId('page-lesson-locked').textContent).toContain('Finish Lesson 3')
       fireEvent.click(screen.getByTestId('lesson-locked-back'))
-      expect(onNavigate).toHaveBeenCalledWith('/course/progress-course')
+      expect(onNavigate).toHaveBeenCalledWith('/library?course=progress-course')
     })
 
     it('guards direct lesson URLs when the course is turned off', () => {
       const onNavigate = vi.fn()
       const disabledCourse = { ...withPages(), enabled: false }
-      render(<CourseRemakePage courseId="progress-course" lessonId="l1" course={disabledCourse} onNavigate={onNavigate} />)
+      render(<CourseRemakePage onBack={() => {}} courseId="progress-course" lessonId="l1" course={disabledCourse} onNavigate={onNavigate} />)
       expect(screen.getByTestId('page-lesson-course-disabled').textContent).toContain('This course is turned off.')
       fireEvent.click(screen.getByTestId('lesson-disabled-back'))
       expect(onNavigate).toHaveBeenCalledWith('/course/progress-course')
     })
 
-    it('marks locked lessons in search results and routes them to the course overview', () => {
-      const lessons = buildInstalledLessons([withPages()])
-      const l2 = lessons.find(item => item.id === 'l2')!
-      const l3 = lessons.find(item => item.id === 'l3')!
-      expect(l2.status).toBe('in-progress')
-      expect(l2.path).toBe('/course/progress-course/lesson/l2')
-      expect(l3.status).toBe('locked')
-      expect(l3.lockedBy).toEqual({ number: 2, name: 'Average speed' })
-      expect(l3.path).toBe('/course/progress-course')
-
-      const { groups } = buildSearchGroups({
-        query: 'Steeper curves',
-        installedCourses: [],
-        lessons,
-        catalogCourses: [],
-        settings: [],
-        isOffline: false,
-        catalogStatus: 'ready',
-      })
-      const lessonRow = groups[0]?.rows[0]
-      expect(lessonRow?.kind).toBe('lesson')
-      if (lessonRow?.kind === 'lesson') {
-        expect(lessonRow.meta).toContain('Locked, finish Lesson 2 first')
-        expect(lessonRow.path).toBe('/course/progress-course')
-      }
-    })
   })
 })

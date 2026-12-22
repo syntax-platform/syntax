@@ -18,7 +18,8 @@ export interface FindGroup {
   finds: Find[]
 }
 
-const wordsOf = (query: string) => normalizeSearchText(query).split(/\s+/).filter(Boolean)
+/** The words typed, without the commas and quotes around them. */
+const wordsOf = (query: string) => normalizeSearchText(query).split(/\s+/).map(word => word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')).filter(Boolean)
 
 /** Everything a lesson says: any text of more than one word in it, so no id or setting of a component is found. */
 const said = new WeakMap<SiteCourseLesson, string>()
@@ -41,7 +42,12 @@ function wordsIn(lesson: SiteCourseLesson): string {
 const aboutCourse = (course: SiteCourse) => normalizeSearchText([course.subject, course.author, course.quietLine, course.cover.description].filter(Boolean).join(' '))
 
 /** Whether a word starts with it. In the middle of a word it only counts in a name, where it is what someone half remembers. */
-const starts = (text: string, word: string) => text.startsWith(word) || text.includes(` ${word}`) || new RegExp(`[^\\p{L}\\p{N}]${word.replace(/[^\p{L}\p{N}]/gu, '\\$&')}`, 'u').test(text)
+function starts(text: string, word: string): boolean {
+  for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1)) {
+    if (at === 0 || !/[\p{L}\p{N}]/u.test(text[at - 1]!)) return true
+  }
+  return false
+}
 
 /** How far off it is: 0 is its name, and null is not at all. */
 function distance(words: readonly string[], name: string, about: () => string, inside: () => string): number | null {
@@ -83,7 +89,7 @@ function courseFind(course: SiteCourse, added: boolean): Extract<Find, { kind: '
     id: `course:${course.id}`,
     title: course.name,
     line: `${course.lessons.length} ${course.lessons.length === 1 ? 'Lesson' : 'Lessons'}${course.subject ? `, ${course.subject}` : ''}`,
-    path: added ? `/library?course=${id}` : `/course/${id}`,
+    path: added ? `/library?course=${id}` : `/community/course/${id}`,
     course,
     added,
   }

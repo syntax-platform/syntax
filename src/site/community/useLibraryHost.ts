@@ -1,19 +1,24 @@
 import { useMemo } from 'react'
-import { useSiteCourses } from '../courses'
+import { useSiteCourses, type SiteCourse } from '../courses'
 import { addCourseToLibrary, installOfficialCourseById } from '../courses/installCourse'
 import { logInfo, logWarn } from '../core/log'
 import { addBundle, missingFrom } from './bundles'
 import { countOf } from './community'
 import { useCommunityCourses, type CommunityHost } from './communityHost'
-import { SETTINGS_COMMUNITY } from './communityPath'
 
-/** Community inside Syntax, where the Library is: it says what is added, and adds and opens courses by itself. */
-export function useLibraryHost({ onNavigate, onNotice }: {
+const NONE: ReadonlyMap<string, SiteCourse> = new Map()
+
+/**
+ * With an account it says what is added, and adds and opens courses by itself. Signed out it never does: adding leads to
+ * the address that adds (GetPage), which asks for an account first and then goes on.
+ */
+export function useLibraryHost({ signedIn, onNavigate, onNotice }: {
+  signedIn: boolean
   onNavigate: (path: string) => void
   onNotice?: (message: string) => void
 }): CommunityHost {
   const { courses, waiting } = useSiteCourses()
-  const mine = useMemo(() => new Map(courses.map(course => [course.id, course])), [courses])
+  const mine = useMemo(() => (signedIn ? new Map(courses.map(course => [course.id, course])) : NONE), [courses, signedIn])
   const inLibrary = useMemo(() => new Set(mine.keys()), [mine])
   const notice = (message: string) => onNotice?.(message)
   const couldNotAdd = (name: string, id: string) => {
@@ -21,12 +26,25 @@ export function useLibraryHost({ onNavigate, onNotice }: {
     notice(`${name} could not be added. This device may be full.`)
   }
 
+  const read = useCommunityCourses()
+  if (!signedIn) {
+    const get = (kind: 'course' | 'bundle', id: string) => onNavigate(`/get/${kind}/${encodeURIComponent(id)}`)
+    return {
+      ...read,
+      mine,
+      inLibrary,
+      go: onNavigate,
+      notice,
+      addCourse: { label: 'Add to Library', run: course => get('course', course.id) },
+      addBundle: { label: (_missing, total) => `Add ${countOf(total, 'Course')}`, run: bundle => get('bundle', bundle.id) },
+    }
+  }
+
   return {
-    ...useCommunityCourses(),
+    ...read,
     waiting,
     mine,
     inLibrary,
-    paths: SETTINGS_COMMUNITY,
     go: onNavigate,
     notice,
     addCourse: {

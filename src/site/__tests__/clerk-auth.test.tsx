@@ -272,20 +272,15 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     const barProfileBtn = screen.getByTestId('profile-button')
     const barImg = within(barProfileBtn).getByRole('presentation') as HTMLImageElement
     expect(barImg.src).toBe('https://img.clerk.com/ada.png')
-    // Signed in, the centre of the top bar stays empty (no Sign in there).
-    expect(screen.queryByTestId('bar-sign-in')).toBeNull()
-    expect(screen.queryByTestId('phone-bar-sign-in')).toBeNull()
+    expect(screen.queryByTestId('shell-sign-in')).toBeNull()
 
-    // The profile dropdown shows the user's name and Sign Out; the pancake menu holds no account rows.
-    const deskBar = screen.getByTestId('desktop-bar')
-    fireEvent.click(within(deskBar).getByTestId('site-menu-trigger'))
-    expect(within(deskBar).queryByTestId('site-menu-account')).toBeNull()
-    fireEvent.click(within(deskBar).getByTestId('site-menu-trigger'))
+    // The profile dropdown shows the user's name and Sign Out.
+    const bar = screen.getByTestId('shell-bar')
     act(() => {
       fireEvent.click(barProfileBtn)
     })
-    expect(within(deskBar).getByTestId('profile-panel-name').textContent).toBe('Ada Lovelace')
-    expect(within(deskBar).getByTestId('profile-menu-sign-out').textContent).toContain('Sign Out')
+    expect(within(bar).getByTestId('profile-panel-name').textContent).toBe('Ada Lovelace')
+    expect(within(bar).getByTestId('profile-menu-sign-out').textContent).toContain('Sign Out')
     act(() => {
       fireEvent.keyDown(document, { key: 'Escape' })
     })
@@ -635,7 +630,7 @@ describe('Account states with Clerk: edge cases', () => {
     )
     const { rerender } = render(app())
     // While the account loads, the Library shows its shape and no course from this device.
-    expect(screen.getByTestId('page-loading')).toBeTruthy()
+    expect(screen.getByTestId('library-waiting')).toBeTruthy()
     expect(document.body.textContent).not.toContain(course.name)
 
     clerkMock.isLoaded = true

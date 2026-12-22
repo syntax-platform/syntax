@@ -487,31 +487,3 @@
     transition: none;
   }
 }
-
-/* Community: what it is, and the way to its own site. */
-.sx-set-community {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-width: 0;
-}
-/* On a phone the way to the Community website is its sign alone, round like the two buttons beside it. */
-@media (max-width: 639px) {
-  .sx-open-community-words {
-    display: none;
-  }
-
-  .sx-open-community[data-size] {
-    flex: none;
-    width: 44px;
-  }
-
-  .sx-open-community .sx-key-face.sx-key-face {
-    padding: 0;
-  }
-
-  .sx-open-community[data-size],
-  .sx-open-community .sx-key-face.sx-key-face {
-    border-radius: var(--sx-radius-pill);
-  }
-}

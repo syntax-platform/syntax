@@ -25,7 +25,7 @@ function open(kind: string) {
   })
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
   const course = siteCourseFromDoc(parsed.draft.doc!, { author: '', quietLine: '', addedAt: 1 })
-  return render(<CourseRemakePage courseId="code" lessonId="l" course={course} onNavigate={vi.fn()} />)
+  return render(<CourseRemakePage onBack={() => {}} courseId="code" lessonId="l" course={course} onNavigate={vi.fn()} />)
 }
 
 describe('code in lines', () => {

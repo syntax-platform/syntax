@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   preloadRoute,
-  registerRoutePreloaders,
+  registerPageFiles,
   resetRoutePreloaders,
   routeKeyForPath,
   routePreloadProps,
@@ -10,8 +10,6 @@ import {
 import {
   DEFAULT_SKELETON_DELAY_MS,
   LoadingBlock,
-  PAGE_SHAPES,
-  PageSkeleton,
 } from '../ui/loading'
 
 describe('route preloading', () => {
@@ -31,9 +29,8 @@ describe('route preloading', () => {
     expect(routeKeyForPath('/profile/statistics')).toBe('profile')
     expect(routeKeyForPath('/settings')).toBe('settings')
     expect(routeKeyForPath('/settings/general')).toBe('settings')
-    expect(routeKeyForPath('/settings/community')).toBe('community')
-    expect(routeKeyForPath('/settings/community/discover')).toBe('community')
     expect(routeKeyForPath('/community')).toBe('community')
+    expect(routeKeyForPath('/community/course/curves')).toBe('community')
     expect(routeKeyForPath('/create')).toBe('create')
     expect(routeKeyForPath('/create/edit/abc')).toBe('create-edit')
     expect(routeKeyForPath('/course/curves')).toBe('course')
@@ -45,7 +42,7 @@ describe('route preloading', () => {
 
   it('triggers preloading on non-touch pointer hover and keyboard focus, and skips while offline', () => {
     const settingsPreload = vi.fn(() => Promise.resolve())
-    registerRoutePreloaders({ settings: settingsPreload })
+    registerPageFiles({ settings: [{ preload: settingsPreload, isReady: () => false }] })
 
     function TestNavLink() {
       return (
@@ -75,7 +72,7 @@ describe('route preloading', () => {
   })
 })
 
-describe('PageSkeleton and LoadingBlock', () => {
+describe('LoadingBlock', () => {
   beforeEach(() => {
     vi.useFakeTimers()
   })
@@ -86,7 +83,7 @@ describe('PageSkeleton and LoadingBlock', () => {
   })
 
   it('waits 150ms before becoming visible to avoid sub-150ms flashes, and supports delayMs=0', () => {
-    const { rerender } = render(<PageSkeleton shape="library" />)
+    const { rerender } = render(<LoadingBlock height={64} testId="page-loading" />)
     const skel = screen.getByTestId('page-loading')
     expect(skel.dataset.visible).toBe('false')
 
@@ -100,39 +97,8 @@ describe('PageSkeleton and LoadingBlock', () => {
     })
     expect(skel.dataset.visible).toBe('true')
 
-    rerender(<PageSkeleton shape="library" exiting />)
-    expect(screen.getByTestId('page-loading').dataset.exiting).toBe('true')
-
     rerender(<LoadingBlock height={64} delayMs={0} testId="instant-block" />)
     expect(screen.getByTestId('instant-block').dataset.visible).toBe('true')
-  })
-
-  it('renders all 11 screen shapes with accessible status roles', () => {
-    expect(PAGE_SHAPES).toEqual([
-      'home',
-      'library',
-      'course',
-      'lesson',
-      'community',
-      'create',
-      'settings',
-      'profile',
-      'search',
-      'whats-new',
-      'page',
-    ])
-
-    for (const shape of PAGE_SHAPES) {
-      const { unmount } = render(
-        <PageSkeleton shape={shape} delayMs={0} label={`Loading ${shape}`} testId={`skel-${shape}`} />,
-      )
-      const el = screen.getByTestId(`skel-${shape}`)
-      expect(el.getAttribute('role')).toBe('status')
-      expect(el.getAttribute('aria-busy')).toBe('true')
-      expect(el.dataset.shape).toBe(shape)
-      expect(el.dataset.visible).toBe('true')
-      unmount()
-    }
   })
 
   it('pauses animation via IntersectionObserver when scrolled off screen', () => {
@@ -151,7 +117,7 @@ describe('PageSkeleton and LoadingBlock', () => {
     }
     vi.stubGlobal('IntersectionObserver', MockIntersectionObserver)
 
-    render(<PageSkeleton shape="home" delayMs={0} />)
+    render(<LoadingBlock height={64} delayMs={0} testId="page-loading" />)
     const skel = screen.getByTestId('page-loading')
     expect(skel.dataset.offscreen).toBeUndefined()
 

@@ -1,12 +1,11 @@
-import { useId, type ReactNode } from 'react'
 import { BookOpen, Bug, ChevronRight, Layers, Newspaper, Plus, Settings, Terminal, type LucideIcon } from 'lucide-react'
 import { setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
 import { openLogViewer } from '../core/dev/logViewerControl'
 import { routePreloadProps } from '../frame/routePreload'
 import type { ColorModePreference } from '../core/theme/colorMode'
+import { ThemeChoice } from '../core/theme/ThemeChoice'
 import { IconButton, Switch } from '../ui/action'
 import { Sheet } from '../ui/sheet'
-import { Tab, Tabs } from '../ui/tabs'
 import './shellMenu.css'
 
 const PLACES: ReadonlyArray<{ path: string; label: string; icon: LucideIcon }> = [
@@ -14,11 +13,6 @@ const PLACES: ReadonlyArray<{ path: string; label: string; icon: LucideIcon }> =
   { path: '/settings/courses', label: 'Your Courses', icon: BookOpen },
   { path: '/add', label: 'Add Tools or Files', icon: Plus },
 ]
-const THEMES = [
-  { id: 'light', label: 'Light' },
-  { id: 'dark', label: 'Dark' },
-  { id: 'system', label: 'Auto' },
-] as const
 
 export interface ShellMenuModel {
   colorMode: ColorModePreference
@@ -29,41 +23,6 @@ export interface ShellMenuModel {
   showLogs?: boolean
   /** Dev: the States panel. */
   showStates?: boolean
-}
-
-/** One segmented choice row using Syntax's gliding pill tabs, with each option's custom picture beside its name. */
-function PictureTabs<T extends string>({ title, name, choices, value, onChoose, draw }: {
-  title: string
-  name: string
-  choices: ReadonlyArray<{ id: T; label: string }>
-  value: T
-  onChoose: (next: T) => void
-  draw: (id: T) => ReactNode
-}) {
-  const headingId = useId()
-  return (
-    <div className="sx-sm-choice">
-      <span id={headingId} className="sx-sm-label">{title}</span>
-      <Tabs active={value} className="sx-capsule sx-sm-tabs" role="group" aria-labelledby={headingId}>
-        <div className="sx-capsule-track sx-sm-tabs-track">
-          {choices.map(choice => (
-            <Tab
-              key={choice.id}
-              value={choice.id}
-              onPick={() => onChoose(choice.id)}
-              className="sx-capsule-item sx-sm-tab"
-              data-testid={`quick-${name}-${choice.id}`}
-            >
-              <span className="sx-capsule-label sx-sm-tab-face">
-                {draw(choice.id)}
-                <span>{choice.label}</span>
-              </span>
-            </Tab>
-          ))}
-        </div>
-      </Tabs>
-    </div>
-  )
 }
 
 /**
@@ -117,14 +76,10 @@ export function ShellMenu({ menu, open, onOpen, onNavigate }: {
 
           <section className="sx-sm-part" aria-label="Quick Settings">
             <h3 className="sx-sm-title">Quick Settings</h3>
-            <PictureTabs
-              title="Theme"
-              name="theme"
-              choices={THEMES}
-              value={menu.colorMode}
-              onChoose={menu.onColorMode}
-              draw={id => <span className="sx-sm-sky" data-sky={id} aria-hidden="true"><i /></span>}
-            />
+            <div className="sx-sm-choice">
+              <span className="sx-sm-label">Theme</span>
+              <ThemeChoice wide value={menu.colorMode} onChange={menu.onColorMode} testId="quick-theme" />
+            </div>
             <div className="sx-sm-row">
               <span>Sounds</span>
               <Switch checked={menu.soundOn} onCheckedChange={menu.onSound} ariaLabel="Sounds" data-testid="quick-sound" />

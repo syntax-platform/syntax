@@ -820,4 +820,3 @@
   .sx-space-play-lessons { border-right: 1px solid var(--sx-border); }
 }
 @media (max-width: 899px) { .sx-space-play-lessons { max-height: 180px; border-bottom: 1px solid var(--sx-border); } }
-

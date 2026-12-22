@@ -1,5 +1,6 @@
 import { StateBlock } from '../ui/state'
 import { useCommunity } from './communityHost'
+import { COMMUNITY } from './communityPath'
 
 export function CommunityFailed() {
   const { tryAgain } = useCommunity()
@@ -16,13 +17,13 @@ export function CommunityFailed() {
 }
 
 export function CommunityMissing({ what }: { what: string }) {
-  const { go, paths } = useCommunity()
+  const { go } = useCommunity()
   return (
     <StateBlock
       art="not-found"
       title={`This ${what} Is Not on Community`}
       description="It may have been taken down, or the link may be wrong."
-      primaryAction={{ label: 'See Community', onClick: () => go(paths.place('discover')), testId: 'community-missing-back' }}
+      primaryAction={{ label: 'See Community', onClick: () => go(COMMUNITY.place('discover')), testId: 'community-missing-back' }}
       testId="community-missing"
     />
   )

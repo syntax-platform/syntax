@@ -1,0 +1,89 @@
+/* The sky by day, by night, and half of each. */
+.sx-sky {
+  --day: linear-gradient(180deg, #7cc4ff 0 64%, #57b36a 64%);
+  --night: linear-gradient(180deg, #1b1650 0 64%, #4b3390 64%);
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 22px;
+  margin-right: 8px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--day);
+}
+
+.sx-sky[data-sky='dark'] {
+  background: var(--night);
+}
+
+.sx-sky[data-sky='system'] {
+  background: var(--day) 0 0 / 50% 100% no-repeat, var(--night) 100% 0 / 50% 100% no-repeat;
+}
+
+.sx-sky > i {
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: #ffd95a;
+}
+
+.sx-sky[data-sky='dark'] > i {
+  background: #eef0ff;
+}
+
+.sx-sky[data-sky='system'] > i {
+  background: linear-gradient(90deg, #ffd95a 50%, #eef0ff 50%);
+}
+
+[data-size='small'] .sx-sky {
+  width: 22px;
+  height: 18px;
+  margin-right: 7px;
+  border-radius: 6px;
+}
+
+[data-size='small'] .sx-sky > i {
+  top: 3px;
+  left: 7px;
+  width: 8px;
+  height: 8px;
+}
+
+.sx-theme-choice.is-wide,
+.sx-theme-choice.is-wide > .sx-capsule-scroll {
+  width: 100%;
+}
+
+.sx-theme-choice.is-wide .sx-capsule-track {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  min-inline-size: 0;
+}
+
+.sx-theme-choice.is-wide .sx-capsule-item {
+  padding: 0 4px;
+}
+
+/* In a hand the row in Settings has no room beside its name, so there it stands under it. */
+@media (max-width: 479px) {
+  .sx-row:has(.sx-theme-choice) {
+    flex-wrap: wrap;
+    padding-block: var(--sx-space-3);
+  }
+
+  .sx-row:has(.sx-theme-choice) > :is(.sx-row-words, .sx-row-end),
+  .sx-row .sx-theme-choice,
+  .sx-row .sx-theme-choice > .sx-capsule-scroll {
+    flex: 1 0 100%;
+    width: 100%;
+  }
+
+  .sx-row .sx-theme-choice .sx-capsule-track {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    min-inline-size: 0;
+  }
+}

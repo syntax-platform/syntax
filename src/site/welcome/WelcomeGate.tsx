@@ -66,7 +66,7 @@ const FRESH_ACCOUNT_MS = 5 * 60 * 1000
 /** A link to one thing (a course, a lesson to make or get), not just a tab of the site. It opens before any question. */
 // An AI waiting for its approval (connect) is somewhere to go: the welcome questions can wait until after.
 function leadsSomewhere(route: string): boolean {
-  return /^\/(course|create|get|connect)(\/|\?|$)/.test(route)
+  return /^\/(course|community|create|get|connect)(\/|\?|$)/.test(route)
 }
 
 function SignInScreen({ signIn }: { signIn: SignInAvailability }) {
