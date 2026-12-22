@@ -1,5 +1,5 @@
 // Runs only the tests a change can reach through its imports, or every test when it cannot tell.
-// Blueprint: plan/blueprints/test-speed.md. Extra arguments are passed on to Vitest.
+// Extra arguments are passed on to Vitest.
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 

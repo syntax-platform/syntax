@@ -1,4 +1,4 @@
-// Presses for States, on a Dev page only (plan/blueprints/dev-home.md): a pop-up has no address, so a state that shows
+// Presses for States, on a Dev page only: a pop-up has no address, so a state that shows
 // one opens its screen and then presses through to it, as a person would. Loaded only when VITE_SYNTAX_DEV_HOME is '1'.
 import { openCreate } from '../../create/createSheetState'
 import { logInfo, logWarn } from '../log'

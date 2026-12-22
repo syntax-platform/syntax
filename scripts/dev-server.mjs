@@ -1,4 +1,4 @@
-// `npm run dev` only (plan/blueprints/dev-home.md): starts Syntax's course server beside Vite, with this checkout's own
+// `npm run dev` only: starts Syntax's course server beside Vite, with this checkout's own
 // saved data, for Dev's own account. The server is the real one, unchanged: it checks the dev account's tokens the way
 // it checks Clerk's, with a key made fresh for each run, so there is no way past its sign-in check. The plugin only
 // exists while Vite serves (apply: 'serve'), so a build never holds any of it.

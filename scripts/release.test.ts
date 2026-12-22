@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { assertNewestBeta, compareTags, newest, nextVersion, parseTag, planRelease, serverRunsRelease, shouldSkipTests } from './release.mjs'
+import { assertNewestBeta, commitOfPage, compareTags, newest, nextVersion, parseTag, planRelease, runsRelease, shouldSkipTests } from './release.mjs'
 import { summarizeDeterministically } from './generate-release-notes.mjs'
 import { parseReleaseBody, releaseToChange, selectReleasesForWhatsNew } from './sync-whats-new.mjs'
 
@@ -73,11 +73,11 @@ it('never lets an old Beta run deploy over a newer one', () => {
 })
 
 it('counts a server as released when it runs the commit, or for Beta a newer commit on main', () => {
-  expect(serverRunsRelease({ live: SHA, sha: SHA, channel: 'stable', liveIsNewer: false })).toBe(true)
-  expect(serverRunsRelease({ live: BETA_SHA, sha: SHA, channel: 'beta', liveIsNewer: true })).toBe(true)
-  expect(serverRunsRelease({ live: BETA_SHA, sha: SHA, channel: 'beta', liveIsNewer: false })).toBe(false)
-  expect(serverRunsRelease({ live: BETA_SHA, sha: SHA, channel: 'stable', liveIsNewer: true })).toBe(false)
-  expect(serverRunsRelease({ live: null, sha: SHA, channel: 'beta', liveIsNewer: false })).toBe(false)
+  expect(runsRelease({ live: SHA, sha: SHA, channel: 'stable', liveIsNewer: false })).toBe(true)
+  expect(runsRelease({ live: BETA_SHA, sha: SHA, channel: 'beta', liveIsNewer: true })).toBe(true)
+  expect(runsRelease({ live: BETA_SHA, sha: SHA, channel: 'beta', liveIsNewer: false })).toBe(false)
+  expect(runsRelease({ live: BETA_SHA, sha: SHA, channel: 'stable', liveIsNewer: true })).toBe(false)
+  expect(runsRelease({ live: null, sha: SHA, channel: 'beta', liveIsNewer: false })).toBe(false)
 })
 
 it('parses release highlights, remaining fix counts, fix-only summaries, and GitHub generated notes', () => {
@@ -157,4 +157,9 @@ it('skips redundant tests only when Stable promotes a published Beta release', (
   expect(shouldSkipTests({ channel: 'stable', fromBeta: '' })).toBe(false)
   expect(shouldSkipTests({ channel: 'beta', fromBeta: 'v0.1.0-beta.20261221.9' })).toBe(false)
   expect(shouldSkipTests({ channel: 'preview' })).toBe(false)
+})
+
+it('reads the commit a built page is from', () => {
+  expect(commitOfPage(`<head><meta name="syntax-build" content="${SHA}" /></head>`)).toBe(SHA)
+  expect(commitOfPage('<head><meta name="description" content="Syntax"></head>')).toBeNull()
 })

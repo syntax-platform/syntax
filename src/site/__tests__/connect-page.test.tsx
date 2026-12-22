@@ -1,4 +1,4 @@
-// Full state and motion-handoff tests for the MCP OAuth Connect screen (plan/blueprints/connect-screen.md).
+// Full state and motion-handoff tests for the MCP OAuth Connect screen.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Router } from 'wouter'

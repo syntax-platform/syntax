@@ -2,7 +2,7 @@
  * How a page arrives after a wait. While `data-arriving` is on the page, a page's parts rise
  * into place one after another and the phone's tab bar slides up (loading.css), so the page
  * settles in instead of snapping. index.html turns it on for the first page; a page that
- * loaded its own file turns it on as it replaces its outline. plan/blueprints/loading.md
+ * loaded its own file turns it on as it replaces its outline.
  */
 const SETTLED_AFTER_MS = 900
 

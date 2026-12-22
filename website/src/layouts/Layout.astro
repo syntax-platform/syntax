@@ -23,7 +23,7 @@ const {
   current,
 } = Astro.props
 
-// On Dev the website reads what Dev's own account saved, as the app does (plan/blueprints/dev-home.md): first in the
+// On Dev the website reads what Dev's own account saved, as the app does: first in the
 // head, before the colour is asked for. A build for Beta or the public site has none of it.
 const devHome = holdsDevHome(process.env) ? devHomeScript((process.env.VITE_SYNTAX_CHANNEL ?? '').trim().toLowerCase()) : null
 ---

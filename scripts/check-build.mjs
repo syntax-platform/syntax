@@ -4,7 +4,7 @@
 //   `--public` checks as if for Beta or the public site, whatever the channel.
 // - The way `npm run dev` gives out tokens for it (scripts/dev-server.mjs): never in any build.
 // - Sema while its switch is off (src/site/semaSwitch.tsx).
-// It reads every built script and fails, naming the file, if one holds a marker. Plan: plan/blueprints/simpler-core.md.
+// It reads every built script and fails, naming the file, if one holds a marker.
 // It also fails when what every visitor downloads before the first page shows grows past FIRST_LOAD_KB.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
@@ -46,7 +46,7 @@ if (found.length > 0) {
 }
 
 // Compressed KB (1000 bytes) of the app's own scripts and styles before the first page. When one is passed, load the
-// new part when it is needed (lazyPage.ts). Raise a number only on purpose (plan/blueprints/performance.md).
+// new part when it is needed (lazyPage.ts). Raise a number only on purpose.
 const FIRST_LOAD_KB = { js: 450, css: 60 }
 const page = path.join(APP, 'app/index.html')
 let firstLoad = ''

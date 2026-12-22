@@ -4,7 +4,7 @@ import { ProgressDonut } from '../components/ProgressDonut'
 import { computeLearningStats } from '../courses/stats'
 import { finishLog, placedCourses, threeItems, THREE_COURSES, TODAY } from './testCourses'
 
-// The ring's rules, from the owner on 2026-12-13 (plan/design/profile.md section 6): the percent
+// The ring's rules, from the owner on 2026-12-13: the percent
 // lives in the middle and the lessons in the list, and a selection holds until it is cleared.
 const stats = computeLearningStats({
   courses: threeItems(),

@@ -16,8 +16,6 @@ What was adapted, and into which Syntax file:
 | `apps/marketing/src/lib/homeMotion.ts` | `website/src/lib/pageMotion.ts` | Leaning toward the pointer, and looping only while on screen |
 | `apps/marketing/scripts/copy-docs.mjs` | `website/scripts/copy-docs.mjs` | Copying the built docs beside the website |
 | `apps/web/src/components/SidebarStageBackdrop.tsx`, its styles in `apps/web/src/index.css` | `src/site/channelSky/` | How the top bar on Dev and Beta is painted: a sky or blueprint behind the bar, built from a ground with pools of light, tiny stars, blurred clouds, squared paper, a ruler and measuring lines, melting into the page at its foot, with white words and borderless controls on it |
-| `apps/docs/blume.config.ts` | `website/docs/blume.config.ts` | Building the docs sidebar from a list in the docs' front page |
-| `apps/docs/theme.css` | `website/docs/theme.css` | The docs frame, sidebar and type scale |
 | `packages/shared/src/devHome.ts` | `scripts/dev-home.mjs`, and the idea in `src/site/core/dev/devHomeScript.ts` | Telling a worktree from the main checkout, and giving Dev a home of its own that outranks the live one |
 | `scripts/dev-runner.ts`, `scripts/lib/dev-runner-lock.ts` | `scripts/dev-home.mjs` | A worktree's own port, the next free one, and one Dev per folder of saved data |
 | `scripts/whats-new-clip.ts` | `scripts/feature-clip.mjs` | The whole of it, in plain Node |
@@ -195,4 +193,4 @@ Writing, colouring and running code in a lesson uses these installed packages, u
 
 ## Tools the website is built with
 
-Astro (MIT) builds the website and blume (MIT, copyright Hayden Bleasel) builds the docs. They are used as installed packages and are not copied into this repository.
+Astro (MIT) builds the website. It is used as an installed package and is not copied into this repository.

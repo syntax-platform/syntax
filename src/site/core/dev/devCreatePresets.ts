@@ -1,4 +1,4 @@
-// Pretend Create presets for States in Dev only (plan/blueprints/dev-home.md).
+// Pretend Create presets for States in Dev only.
 // Loaded only when VITE_SYNTAX_DEV_HOME === '1', so Beta and public builds hold none of it
 // (verified by scripts/check-build.mjs).
 import type { CourseDoc } from '@syntax-platform/course'

@@ -6,7 +6,7 @@ name: Preview
 # comment. This repository's own Pages serves the live site, so a preview
 # cannot live here. A merged pull request keeps its preview, so a link already
 # sent still opens; one closed without merging loses it. Only the newest 30
-# previews are kept. See plan/archive/blueprints/pr-preview.md.
+# previews are kept.
 
 on:
   pull_request:
@@ -39,6 +39,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
+          cache: npm
       - name: Work out the preview's address
         id: base
         env:
@@ -170,6 +171,7 @@ jobs:
       - name: Take the preview off the Infra site
         env:
           DEPLOY_KEY: ${{ secrets.SYNTAX_INFRA_DEPLOY_KEY }}
+          GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail

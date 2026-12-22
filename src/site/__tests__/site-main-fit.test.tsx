@@ -3,7 +3,7 @@ import { cleanup, render } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { SiteWithCourses } from './testCourses'
 
-// The pages made to fit the window are named by the frame from the route, once (plan/blueprints/page-fit.md).
+// The pages made to fit the window are named by the frame from the route, once.
 
 beforeEach(() => {
   Object.defineProperty(window, 'matchMedia', {

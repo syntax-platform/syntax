@@ -607,7 +607,7 @@ export function PixelSema({
       let extraScaleY = 1
       // Breathing: a whole Sema at rest rises a little and settles every few seconds, the tail following a beat later on
       // its spring. Calm enough to sit beside a lesson; a face in its round frame keeps still, and nothing breathes when the
-      // person asks for less motion (plan/design/sema.md, "Motion").
+      // person asks for less motion.
       if (breatheRef.current && variantRef.current === 'full' && !beh.bobAmp && !p.dragging) {
         if (Math.sin(clock * Math.PI * 2 / BREATH_SEC) > 0) extraY -= geomRef.current.artPx / geomRef.current.scale
       }

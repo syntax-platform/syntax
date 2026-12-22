@@ -19,7 +19,7 @@
   <a href="https://github.com/syntax-platform/syntax/issues"><img alt="Issues" src="https://img.shields.io/badge/Issues-141414?style=for-the-badge&logo=github&logoColor=white" /></a>
 </p>
 
-Syntax is a free learning site. Each lesson is a short run of pages you work through: you pick an answer, drag a point on a graph, put steps in order or type a number, and when you get one wrong the page tells you why. There are eight courses in Math, Computing, Data and Science, open to everyone with no account. Progress is saved on your device, and signing in syncs it across devices. Sema, a pixel semicolon, keeps you company.
+Syntax is a free learning site. Each lesson is a short run of pages you work through: you pick an answer, drag a point on a graph, put steps in order or type a number, and when you get one wrong the page tells you why. There are eight courses in Math, Computing, Data and Science, open to everyone with no account. Progress is saved on your device, and signing in syncs it across devices.
 
 Courses are plain `.syntax` files. Anyone can write one, and Create helps you connect your own AI to write one for you.
 
@@ -29,11 +29,11 @@ Work reaches `main` by pull request. Every merge becomes a numbered Beta at [bet
 
 | Folder | What it holds |
 | :--- | :--- |
-| [`src/site/`](src/site) | The website: Home, Library, Profile, Search, Settings, the lesson player, Create and Sema. |
+| [`src/site/`](src/site) | The website: Home, Library, Profile, Search, Settings, the lesson player and Create. |
 | [`courses/`](courses) | Syntax's own courses, one `.syntax` file each. |
 | [`packages/course/`](packages/course) | The course core: the course format, its checker, checked edits with exact undo, and the `syntax-course` CLI. |
 | [`server/`](server) | The course server, which keeps signed-in people's courses with a change log. |
-| [`plan/`](plan) | Where things stand ([`STATE.md`](plan/STATE.md)) and every decision with its reason ([`DECISIONS.md`](plan/DECISIONS.md)). |
+| [`plan/`](plan) | The vision ([`VISION.md`](plan/VISION.md)) and the decisions with their reasons ([`DECISIONS.md`](plan/DECISIONS.md)). |
 
 ## Run It
 
