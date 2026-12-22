@@ -2,7 +2,7 @@ import type { CSSProperties, Ref } from 'react'
 import { SYNTAX_S } from '../components/SyntaxLogo'
 import './theS.css'
 
-const HALVES = ['left', 'right'] as const
+export const HALVES = ['left', 'right'] as const
 
 /** SYNTAX_S cut through its middle: two hooks, each the other one turned half round. */
 const INK = {
@@ -24,7 +24,7 @@ const RING = 4.6
 /** Ground that can grow is eight of the same shape in one place; moved apart, one each way, they stand off the S evenly. */
 const WAYS = Array.from({ length: 8 }, (_, i) => ({ '--x': Math.cos((i * Math.PI) / 4).toFixed(3), '--y': Math.sin((i * Math.PI) / 4).toFixed(3) }) as CSSProperties)
 
-function Half({ side, reach, way }: { side: 'left' | 'right'; reach: number; way?: CSSProperties }) {
+export function Half({ side, reach, way }: { side: 'left' | 'right'; reach: number; way?: CSSProperties }) {
   return (
     <svg viewBox="13 13 38 38" focusable="false" style={way}>
       <path d={SHAPE[side]} fill="currentColor" stroke="currentColor" strokeWidth={reach * 2} strokeLinejoin="round" />
@@ -32,7 +32,7 @@ function Half({ side, reach, way }: { side: 'left' | 'right'; reach: number; way
   )
 }
 
-function Ink({ side }: { side: 'left' | 'right' }) {
+export function Ink({ side }: { side: 'left' | 'right' }) {
   return (
     <svg viewBox="13 13 38 38" fill="none" focusable="false">
       <path d={INK[side]} stroke="currentColor" strokeWidth={SYNTAX_S.stroke} />
@@ -40,13 +40,14 @@ function Ink({ side }: { side: 'left' | 'right' }) {
   )
 }
 
-/** One half by itself, for where it goes alone (row/halves.ts). */
-export function HalfS({ side, part }: { side: 'left' | 'right'; part: string }) {
-  return (
-    <span className="sx-s" data-part={part}>
-      <span className="sx-s-half sx-s-edge"><Half side={side} reach={EDGE} /></span>
-      <span className="sx-s-half"><Ink side={side} /></span>
-    </span>
+/** The two halves apart from each other, for where they go alone (row/halves.ts): both grounds, and both lines over them. */
+export function LooseHalves() {
+  return (['edge', 'ink'] as const).flatMap(what =>
+    HALVES.map(side => (
+      <span key={what + side} className={what === 'edge' ? 'sx-s sx-s-edge' : 'sx-s'} data-side={side}>
+        {what === 'edge' ? <Half side={side} reach={EDGE} /> : <Ink side={side} />}
+      </span>
+    )),
   )
 }
 

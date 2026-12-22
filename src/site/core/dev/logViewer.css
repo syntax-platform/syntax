@@ -247,7 +247,7 @@
 @media (max-width: 639px) {
   .sx-log-viewer-root {
     left: 12px;
-    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--sx-row-room, 0px) + 16px);
   }
 
   .sx-log-panel {

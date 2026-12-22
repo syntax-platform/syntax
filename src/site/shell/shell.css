@@ -81,7 +81,7 @@
   left: 0;
   display: none;
   align-items: center;
-  padding: env(safe-area-inset-top, 0px) var(--sx-shell-pad) 0;
+  padding: env(safe-area-inset-top, 0px) calc(var(--sx-shell-pad) + var(--notch-round)) 0 var(--sx-shell-pad);
   border: 0;
   background: none;
   color: var(--sx-world-ink);
@@ -112,7 +112,7 @@
 }
 
 .sx-shell-word:focus-visible::before {
-  inset-inline: 12px;
+  inset-inline: 12px calc(12px + var(--notch-round));
 }
 
 .sx-shell-start > button:focus-visible {
@@ -391,7 +391,17 @@
 
   .sx-shell[data-ground='page'] .sx-site-main {
     padding-top: var(--sx-space-6);
-    padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* The end of every page comes clear of the row at the bottom (row.css). */
+@media (max-width: 899px) {
+  .sx-shell[data-ground='page'] .sx-site-main {
+    padding-bottom: calc(var(--sx-row-room) + 32px);
+  }
+
+  .sx-shell .sx-library-list {
+    padding-bottom: calc(var(--sx-row-room) + 28px);
   }
 }
 

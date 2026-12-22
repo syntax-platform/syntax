@@ -82,7 +82,8 @@ export function measure(root: HTMLElement): CellSize | null {
     high: names.h - PAST,
     round,
     names: slots.left.w,
-    isle: home.w + (foot ? BEYOND : 0),
+    // At the edge of the window its ground goes on past it.
+    isle: home.w + (home.x <= 1 ? BEYOND : 0),
     gap: GAP,
   }
 }

@@ -232,7 +232,7 @@
 @media (max-width: 639px) {
   .sx-dev-states-panel {
     right: 12px;
-    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--sx-row-room, 0px) + 16px);
     left: 12px;
     width: auto;
     max-height: 46dvh;
