@@ -8,8 +8,6 @@
   --press-side: color-mix(in oklab, var(--course-l) 58%, #000);
   /* Its words stand on the wall, the lightest part of a card, so the light on it is softer. */
   --press-lit: 0.4;
-  --press-name-rest: rgb(255 255 255 / 0.93);
-  --press-text-left: 32px;
   --lead-text: clamp(1rem, 0.8rem + 0.32cqw, 1.3125rem);
   --floor-high: clamp(104px, 6.4cqw, 132px);
   --floor: var(--floor-high);
@@ -95,7 +93,7 @@
 }
 
 .sx-home-lead-course {
-  margin-top: var(--sx-space-2);
+  margin-top: 14px;
   font-size: calc(var(--lead-text) * 1.06);
   font-weight: 500;
   line-height: var(--sx-leading-snug);
@@ -124,7 +122,6 @@
 @container home (max-width: 899px) {
   .sx-home-lead {
     --floor: 0px;
-    --press-text-left: 18px;
     min-height: 0;
     border-radius: 22px;
   }
@@ -171,7 +168,7 @@
   }
 
   .sx-home-lead-course {
-    margin-top: 4px;
+    margin-top: 8px;
   }
 
   .sx-home-lead-foot {

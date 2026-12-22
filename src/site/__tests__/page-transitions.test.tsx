@@ -6,7 +6,7 @@ import { CreateApp } from '../create/CreateApp'
 import type { DraftStore } from '../create/contract'
 import { keepUnder, letGo, useUnderPlace } from '../shell/place'
 import { lessonArrived, nextLessonArrival } from '../shell/lessonDoor'
-import { moving, stopTravel, travel, wayBetween } from '../shell/travel'
+import { moving, travel, wayBetween } from '../shell/travel'
 import { PageWait, setPageWaitImmediate } from '../ui/loading'
 import { StepSwap } from '../ui/motion/StepSwap'
 
@@ -54,12 +54,12 @@ function makeFakeAnimation(): FakeAnimation {
 
 describe('Page transitions', () => {
   beforeEach(() => {
-    stopTravel(true)
+    travel('/library')('/library', () => {}, false)
     setPageWaitImmediate(false)
   })
 
   afterEach(() => {
-    stopTravel(true)
+    travel('/library')('/library', () => {}, false)
     setPageWaitImmediate(false)
     document.body.innerHTML = ''
     vi.restoreAllMocks()
@@ -78,43 +78,46 @@ describe('Page transitions', () => {
     expect(wayBetween('/settings', '/settings/courses')).toBe('across')
     expect(wayBetween('/library', '/create')).toBe('across')
     expect(wayBetween('/create', '/library')).toBe('across')
-    expect(wayBetween('/create', '/')).toBe('home')
-    expect(wayBetween('/', '/create')).toBe('into')
+    expect(wayBetween('/create', '/')).toBe('sheet')
+    expect(wayBetween('/', '/create')).toBe('sheet')
   })
 
-  it('tracks across animations, blocks turn overwrites, and cleans up on null way', async () => {
+  /** A page whose one movement ends when it is told to, as the browser's own does. */
+  function pageThatMoves() {
     const main = document.createElement('main')
     main.id = 'site-main-content'
-    const motion = document.createElement('div')
-    motion.className = 'sx-page-motion'
-    main.appendChild(motion)
+    const moves: FakeAnimation[] = []
+    main.getAnimations = () => {
+      moves.push(makeFakeAnimation())
+      return [moves.at(-1)] as unknown as Animation[]
+    }
     document.body.appendChild(main)
+    return { main, moves }
+  }
+  const way = () => document.documentElement.dataset.travel
 
-    const mainAnim = makeFakeAnimation()
-    const motionAnim = makeFakeAnimation()
-    main.animate = vi.fn(() => mainAnim as unknown as Animation)
-    motion.animate = vi.fn(() => motionAnim as unknown as Animation)
+  it('is on its way until the movement itself has ended, however slow, and turned round it follows the last one', async () => {
+    const { moves } = pageThatMoves()
+    travel('/')('/library', () => {}, false)
+    travel('/library')('/', () => {}, false)
+    moves[0]!.finish()
+    await Promise.resolve()
+    expect(way()).toBe('sheet')
+    moves[1]!.finish()
+    await vi.waitFor(() => expect(way()).toBeUndefined())
+  })
 
-    const rafQueue: FrameRequestCallback[] = []
-    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(cb => {
-      rafQueue.push(cb)
-      return rafQueue.length
-    })
-    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {})
+  it('is not cut short by something smaller that moves, such as Search closing', () => {
+    pageThatMoves()
+    travel('/')('/settings', () => moving(1), false)
+    expect(way()).toBe('sheet')
+  })
 
-    travel('/library')('/community', () => {}, false)
-    expect(document.documentElement.dataset.travel).toBe('across')
-    expect(motionAnim.pause).toHaveBeenCalledTimes(1)
-
-    moving('turn', 380)
-    expect(document.documentElement.dataset.travel).toBe('across')
-
-    while (rafQueue.length) rafQueue.shift()!(16)
-    expect(motionAnim.play).toHaveBeenCalledTimes(1)
-
-    travel('/community')('/community/courses', () => {}, false)
-    expect(motionAnim.cancel).toHaveBeenCalled()
-    expect(document.documentElement.dataset.travel).toBeUndefined()
+  it('keeps what was scrolled away above the page out of sight', () => {
+    const { main } = pageThatMoves()
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(240)
+    travel('/library')('/', () => {}, false)
+    expect(main.style.clipPath).toBe('inset(240px 0 0)')
   })
 
   it('freezes Create on its departing location when SiteApp renders it under Home', () => {
@@ -204,38 +207,5 @@ describe('Page transitions', () => {
     arrival.cancel()
     lessonArrived()
     await expect(arrival.promise).resolves.toBeUndefined()
-  })
-
-  it('never clips an incoming sheet rising up from Home', () => {
-    const bar = document.createElement('header')
-    bar.className = 'sx-shell-bar'
-    Object.defineProperty(bar, 'offsetHeight', { value: 64 })
-    const main = document.createElement('main')
-    main.id = 'site-main-content'
-    main.getBoundingClientRect = () => ({ top: 64, left: 0, right: 1440, bottom: 900, width: 1440, height: 836, x: 0, y: 64, toJSON: () => {} })
-    main.animate = vi.fn(() => makeFakeAnimation() as unknown as Animation)
-    document.body.append(bar, main)
-
-    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1)
-    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {})
-
-    travel('/')('/create', () => {}, false)
-    expect(main.style.clipPath).toBe('')
-    expect(document.documentElement.dataset.travel).toBe('into')
-  })
-
-  it('prevents moving("turn") inside show() from overwriting an active into travel', () => {
-    const main = document.createElement('main')
-    main.id = 'site-main-content'
-    main.animate = vi.fn(() => makeFakeAnimation() as unknown as Animation)
-    document.body.appendChild(main)
-    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1)
-    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {})
-
-    travel('/')('/settings', () => {
-      // Mirrors Search closing in useLayoutEffect during flushSync(show).
-      moving('turn', 380)
-    }, false)
-    expect(document.documentElement.dataset.travel).toBe('into')
   })
 })

@@ -1,5 +1,10 @@
 /* The bar and the ground every page but Home stands on (Shell.tsx). Behind both is the landscape (world.css). */
 .sx-shell {
+  --notch-high: calc(var(--sx-bar-room) - 8px);
+  --notch-round: 22px;
+  --notch-ear: 14px;
+  /* Never so large, whatever the size of text is set to, that the row would reach the ends of the bar. */
+  --place-size: min(clamp(1.5rem, 0.95rem + 0.9vw, 2.125rem), 2.72vw);
   padding-top: var(--sx-bar-room);
 }
 
@@ -7,153 +12,120 @@
   padding-top: 0;
 }
 
+/* ---- The ground of everything in the bar: flat, joined to the edge of the window, its sides curving into it ---- */
+.sx-notch {
+  border-radius: 0 0 var(--notch-round) var(--notch-round);
+  background: var(--sx-notch);
+  color: var(--sx-notch-ink);
+}
+
+.sx-notch::before,
+.sx-notch::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 100%;
+  width: var(--notch-ear);
+  height: var(--notch-ear);
+  background: radial-gradient(circle at 0 100%, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
+}
+
+.sx-notch::after {
+  right: auto;
+  left: 100%;
+  transform: scaleX(-1);
+}
+
+/* ---- The bar ---- */
 .sx-shell-bar {
   position: fixed;
   inset: 0 0 auto;
   z-index: var(--sx-z-bar);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
   height: var(--sx-bar-room);
-  padding: env(safe-area-inset-top, 0px) var(--sx-shell-pad) 0;
-  color: var(--sx-notch-ink);
+  pointer-events: none;
 }
 
-/* ---- The start of the bar ----
-   Everything keeps its place, and what is not there leaves its room. The ground is wider than any window and its right edge
-   is what is moved. */
-.sx-shell-start {
-  --room-of-s: 54px;
-  --start-edge: var(--start-wide, 0px);
+.sx-shell-start,
+.sx-shell-tools {
   position: relative;
   z-index: 1;
   display: flex;
   align-items: center;
-  align-self: flex-start;
   min-width: 0;
   height: var(--notch-high);
-  margin-left: calc(-1 * var(--sx-shell-pad));
   padding-top: env(safe-area-inset-top, 0px);
-  /* As much room after what stands there as before it. */
-  padding-right: calc(var(--sx-shell-pad) - 10px);
-  padding-left: calc(var(--sx-shell-pad) - 7px);
+  pointer-events: auto;
 }
 
-.sx-shell-start:is([data-at='open'], [data-place]) {
-  --start-edge: calc(2 * var(--sx-shell-pad) + 34px);
+/* ---- Its start: the name of Syntax on an open Home, the S on a page, and further in the way back with the page's name ---- */
+.sx-shell-start {
+  gap: 6px;
+  padding-inline: calc(var(--sx-shell-pad) - 7px);
+  border-bottom-left-radius: 0;
+  transition: transform var(--sx-travel) var(--sx-ease-place);
 }
 
-.sx-shell-start[data-at='closed'] {
-  --start-edge: -16px;
-}
-
-.sx-start-ground {
-  position: absolute;
-  z-index: -1;
-  top: 0;
-  right: 100%;
-  bottom: 0;
-  width: 120vw;
-  border-radius: 0 0 var(--notch-round) 0;
-  background: var(--sx-notch);
-  transform: translateX(var(--start-edge));
-  transition: transform var(--sx-travel) var(--sx-ease-travel);
-}
-
-.sx-start-ground::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 100%;
-  width: var(--notch-ear);
-  height: var(--notch-ear);
-  background: radial-gradient(circle at 100% 100%, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
-}
-
-/* The name is a name beside the names of the row: their size, their line, its S as high as their capitals. */
-.sx-shell-word {
-  --mark-size: 0.74em;
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  bottom: 0;
-  left: 0;
+.sx-shell-start::before,
+.sx-shell-tools::after {
   display: none;
-  align-items: center;
-  padding: env(safe-area-inset-top, 0px) calc(var(--sx-shell-pad) + var(--notch-round)) 0 calc(var(--sx-shell-pad) + 12px);
-  border: 0;
-  background: none;
-  color: var(--sx-world-ink);
-  font-size: var(--place-size);
-  line-height: 1.2;
-  outline: none;
-  -webkit-tap-highlight-color: transparent;
 }
 
-/* Aligns the wordmark baseline with the place names; stays unclipped so its S can morph smoothly to the corner S. */
-.sx-word-window {
-  position: relative;
-  /* From the middle of a line of text to its baseline. */
-  top: 0.055em;
-  display: block;
+/* Home is closed: it goes out by the side it stands on. */
+.sx-shell-start[data-at='closed'] {
+  transform: translateX(calc(-100% - var(--notch-ear)));
 }
 
-.sx-shell-word:focus-visible::before,
-.sx-shell-start > .sx-back-button:focus-visible::before {
-  content: '';
-  position: absolute;
-  inset: calc(env(safe-area-inset-top, 0px) + 6px) 2px 9px;
-  border: 3px solid var(--sx-accent);
-  border-radius: 12px;
-}
-
-.sx-shell-word:focus-visible::before {
-  inset-inline: 24px calc(12px + var(--notch-round));
-}
-
-.sx-shell-start > button:focus-visible {
-  outline: none;
-}
-
-/* ---- The arrow and the name of the page, one button, apart from the S ---- */
-.sx-shell-start > .sx-back-button {
-  position: relative;
-  z-index: 0;
+.sx-shell-start > :is(a, button) {
   display: flex;
+  flex: none;
   gap: 9px;
   align-items: center;
   align-self: stretch;
   width: auto;
-  min-width: 44px;
   height: auto;
-  margin-left: 6px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--sx-world-ink);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sx-shell-start > :is(a, button):focus-visible,
+.sx-dock :is(.sx-place, .sx-dock-house):focus-visible {
+  outline: 3px solid var(--sx-accent);
+  outline-offset: -7px;
+}
+
+.sx-shell-mark {
+  --mark-size: 34px;
+  --line-in: 7px;
+}
+
+/* A name beside the names of the row: their size, their line, its S as high as their capitals. */
+.sx-shell-word {
+  --mark-size: 0.74em;
+  --line-in: 9px;
+  font-size: var(--place-size);
+  line-height: 1.2;
+}
+
+.sx-shell-word > .sx-word {
+  position: relative;
+  /* From the middle of a line of text to its baseline. */
+  top: 0.055em;
+  margin-inline: 2px;
+}
+
+.sx-shell-start > .sx-back-button {
+  --line-in: 10px;
+  min-width: 44px;
   padding: 0 10px;
-  outline: none;
-  color: var(--sx-notch-ink);
-  transition:
-    transform 200ms var(--sx-ease-travel) 100ms,
-    opacity 160ms ease-out 110ms;
-}
-
-.sx-shell-start:is([data-at='open'], [data-place]) > .sx-back-button {
-  transform: translateX(calc(-1 * var(--room-of-s)));
-}
-
-.sx-shell-start:is([data-at='closed'], [data-place]) > .sx-back-button {
-  opacity: 0;
-  visibility: hidden;
-}
-
-.sx-shell-start[data-at='closed'] > .sx-back-button {
-  transform: translateX(calc(-1 * var(--room-of-s) - var(--sx-shell-pad) - 64px));
-}
-
-.sx-shell-start:is([data-at='closed'], [data-place]) > .sx-back-button {
-  transition:
-    transform 120ms var(--sx-ease-travel),
-    opacity 70ms ease-out,
-    visibility 70ms;
 }
 
 .sx-back-name {
@@ -165,91 +137,17 @@
   white-space: nowrap;
 }
 
-/* From where the row of places is at the top (row.css) an open Home has the name. */
+/* On an open Home a computer has the name, which closes it, and a phone the arrow. */
 @media (min-width: 900px) {
-  .sx-shell-start[data-at='open'] {
-    --start-edge: var(--word-wide, 150px);
-  }
-
-  /* It rides on its ground when Home opens or closes; on a page it stays visible only during the brief tail tuck (travel.ts). */
-  .sx-shell-word {
-    display: flex;
-    transition: transform var(--sx-travel) var(--sx-ease-travel);
-  }
-
-  .sx-shell-start[data-at='closed'] > .sx-shell-word {
-    transform: translateX(calc(-100% - 16px));
-  }
-
-  .sx-shell-start[data-at='page']:not([data-word-out]) > .sx-shell-word {
-    visibility: hidden;
-    transition: none;
-  }
-
-  .sx-shell-start[data-word-out] .sx-word-s {
-    visibility: hidden;
-  }
-
-  .sx-shell-start:not([data-at='page']) .sx-shell-mark > .sx-s {
-    opacity: 0;
-    visibility: hidden;
-    transition: none;
-  }
-
-  /* On desktop, leaving a secondary page fades the back button calmly in place without crossing Syntax or S. */
-  .sx-shell-start:is([data-at='open'], [data-place], [data-at='closed']) > .sx-back-button {
-    opacity: 0;
-    visibility: hidden;
-    transform: translateX(-10px);
-    transition:
-      transform 120ms var(--sx-ease-travel),
-      opacity 70ms ease-out,
-      visibility 70ms;
+  .sx-shell-start:is([data-at='open'], [data-at='closed']) > .sx-back-button {
+    display: none;
   }
 }
 
-/* On phone, the corner S and open-Home back arrow cross-transition calmly in sync with the sheet. */
 @media (max-width: 899px) {
-  .sx-shell-start .sx-shell-mark > .sx-s {
-    opacity: 0;
-    visibility: hidden;
-    transform: scale(0.84);
-    transition:
-      opacity 100ms ease-out,
-      transform 120ms var(--sx-ease-travel),
-      visibility 120ms;
+  .sx-shell-start > .sx-shell-word {
+    display: none;
   }
-
-  .sx-shell-start .sx-shell-mark[data-active] > .sx-s {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    transition:
-      opacity 180ms ease-out 30ms,
-      transform 200ms var(--sx-ease-travel) 30ms;
-  }
-
-  /* Direct closed <-> page flights own the whole S in travel.ts without any corner fade. */
-  .sx-shell-start[data-s-flight] .sx-shell-mark:is(.sx-shell-mark, [data-active]) > .sx-s {
-    transition: none;
-  }
-
-  .sx-shell-start[data-at='open'] > .sx-back-button {
-    transition:
-      transform 280ms var(--sx-ease-travel),
-      opacity 180ms ease-out 30ms;
-  }
-
-  .sx-shell-start[data-at='page']:not([data-place]) > .sx-back-button {
-    transition:
-      transform 280ms var(--sx-ease-travel),
-      opacity 160ms ease-out 60ms;
-  }
-}
-
-/* From a closed Home the great S comes past here on its way to the corner: the page's name shows in its place once it is by. */
-html[data-travel='into'] .sx-shell-start[data-at='page'][data-from='closed']:not([data-place]) > .sx-back-button {
-  transition: opacity 120ms ease-out 200ms;
 }
 
 /* Between the S and the row there is no room for the page's name. */
@@ -259,104 +157,15 @@ html[data-travel='into'] .sx-shell-start[data-at='page'][data-from='closed']:not
   }
 }
 
-.sx-shell-start[data-still] :is(*, *::before) {
-  transition: none !important;
-}
-
-.sx-shell[data-place='home'] .sx-shell-bar > .sx-shell-start {
-  pointer-events: none;
-}
-
-.sx-shell[data-place='home'] .sx-shell-start > :is(.sx-back, .sx-shell-word) {
-  pointer-events: auto;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-start-ground,
-  .sx-shell-start[data-at] > .sx-back-button,
-  .sx-shell-word,
-  .sx-shell-mark > .sx-s {
-    transition: none !important;
-  }
-}
-
-.sx-shell-mark {
-  --mark-size: 34px;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  color: var(--sx-world-ink);
-  text-decoration: none;
-}
-
-.sx-shell-mark:not([data-active]) {
-  pointer-events: none;
-}
-
-.sx-shell-mark .sx-s {
-  transition: transform var(--sx-spring-solid-dur) var(--sx-spring-solid);
-}
-
-.sx-shell-mark .sx-s-half {
-  transition: transform var(--sx-spring-light-dur) var(--sx-spring-light);
-}
-
-/* Hover parts the halves slightly; pressing squeezes the S together and lets it spring back. */
-@media (hover: hover) {
-  .sx-shell-mark:hover .sx-s-half {
-    transform: translateX(-7%);
-  }
-
-  .sx-shell-mark:hover .sx-s-half[data-half='right'] {
-    transform: translateX(7%);
-  }
-}
-
-.sx-shell-mark:active .sx-s {
-  transform: scale(0.92);
-  transition-duration: 90ms;
-}
-
-.sx-shell-mark:active .sx-s-half,
-.sx-shell-mark:active .sx-s-half[data-half='right'] {
-  transform: translateX(0);
-  transition-duration: 90ms;
-}
-
-/* House roof lifts on hover and sits down on press (MOTION.md). */
-.sx-house-roof {
-  transition: transform var(--sx-spring-light-dur) var(--sx-spring-light);
-}
-
-@media (hover: hover) {
-  .sx-dock-house:hover .sx-house-roof {
-    transform: translateY(-1.2px);
-  }
-}
-
-.sx-dock-house:active .sx-house-roof {
-  transform: translateY(0.9px);
-  transition-duration: 80ms;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-shell-mark .sx-s,
-  .sx-shell-mark .sx-s-half,
-  .sx-house-roof {
-    transition: none;
-  }
-}
-
+/* ---- Its end: search, the menu and you ---- */
 .sx-shell-tools {
-  z-index: 1;
+  /* From a button of 40 to the edge of the bar. */
+  --line-up: calc((40px + env(safe-area-inset-top, 0px) - var(--notch-high)) / 2);
   gap: 4px;
-  margin-right: calc(-1 * var(--sx-shell-pad));
   margin-left: auto;
   padding-right: var(--sx-shell-pad);
   padding-left: 14px;
+  border-bottom-right-radius: 0;
 }
 
 /* Your picture fills its button and the two before it do not, so by eye the menu stands in the middle of them. */
@@ -364,21 +173,11 @@ html[data-travel='into'] .sx-shell-start[data-at='page'][data-from='closed']:not
   margin: 2px 8px 2px -4px;
 }
 
-/* The buttons stand on the notch itself, in its ink. */
-.sx-shell-tools .sx-icon-btn {
+.sx-shell-tools .sx-icon-btn:not(:disabled):is(*, :hover, :active, [aria-expanded]) {
+  --line-in: 10px;
   background: none;
   box-shadow: none;
   color: inherit;
-  transition: background-color 180ms ease-out;
-}
-
-.sx-shell-tools .sx-icon-btn:not(:disabled):is(:hover, :active) {
-  background: none;
-}
-
-/* What is open there goes past the edge the lines are on. */
-.sx-shell-tools:has([data-open]) > .sx-marks {
-  visibility: hidden;
 }
 
 /* Nothing of an extension is on it. */
@@ -388,7 +187,9 @@ html[data-travel='into'] .sx-shell-start[data-at='page'][data-from='closed']:not
 
 /* Signed out this is all there is at the end of the bar: words on the ground, as the places are. */
 .sx-shell-sign-in {
-  height: 44px;
+  --line-in: 12px;
+  --line-up: 0px;
+  align-self: stretch;
   margin-right: -8px;
   padding: 0 12px;
   border: 0;
@@ -405,19 +206,9 @@ html[data-travel='into'] .sx-shell-start[data-at='page'][data-from='closed']:not
   outline-offset: -2px;
 }
 
-/* Only its two ends can be pressed: the row of places and Home are under it. */
-.sx-shell-bar {
-  pointer-events: none;
-}
-
-.sx-shell-bar > * {
-  pointer-events: auto;
-}
-
 /* ---- The ground ---- */
 .sx-shell .sx-site-main {
   position: relative;
-  z-index: 1;
   max-width: none;
   padding: var(--sx-space-8) max(var(--sx-shell-pad), (100% - var(--sx-stage-max)) / 2) var(--sx-space-12);
   background: var(--sx-bg);
@@ -430,27 +221,15 @@ html[data-travel='into'] .sx-shell-start[data-at='page'][data-from='closed']:not
 .sx-shell[data-ground='none'] .sx-site-main {
   flex: none;
   padding: 0;
-  background: none;
 }
 
 @media (max-width: 639px) {
-  .sx-shell-start:is([data-at='open'], [data-place]) {
-    --start-edge: calc(2 * var(--sx-shell-pad) + 30px);
-  }
-
-  .sx-shell-mark {
-    --mark-size: 30px;
-    width: 44px;
-    height: 44px;
-  }
-
   .sx-shell-bar {
     gap: 8px;
   }
 
-  .sx-shell-start {
-    --room-of-s: 50px;
-    padding-right: 14px;
+  .sx-shell-mark {
+    --mark-size: 30px;
   }
 
   .sx-shell-tools {
@@ -459,8 +238,12 @@ html[data-travel='into'] .sx-shell-start[data-at='page'][data-from='closed']:not
   }
 
   /* So little of the land would show between the two ends that they are one, across the window. */
-  .sx-shell-start[data-at='page']:not([data-place]) {
-    --start-edge: 101vw;
+  .sx-shell-bar:has(> .sx-shell-start[data-at='page']) {
+    background: linear-gradient(var(--sx-notch) var(--notch-high), transparent 0);
+  }
+
+  .sx-shell-bar:has(> .sx-shell-start[data-at='page']) > .sx-notch {
+    border-radius: 0;
   }
 
   .sx-back-name {
@@ -483,22 +266,8 @@ html[data-travel='into'] .sx-shell-start[data-at='page'][data-from='closed']:not
   }
 }
 
-/* ---- Between places (travel.ts) ----
-   The page is one solid sheet that goes over Home and under the bar. */
-html:is([data-travel='home'], [data-travel='into']) .sx-shell .sx-site-main {
-  z-index: calc(var(--sx-z-bar) - 5);
-  /* Longer than it is, so none of Home is under it while it is on its way down. */
-  box-shadow: 0 100vh 0 var(--sx-bg);
-}
-
-/* Home is there at once, open or closed as it was. */
-html[data-travel='home'] .sx-home :is(.sx-home-first, .sx-home-ground) {
-  transition: none;
-}
-
-/* Clear any closing bar menu immediately when a page swap starts so it never smears over the incoming page. */
-html:is([data-travel='home'], [data-travel='into'], [data-travel='across']) .sx-shell-bar .sx-menu-panel[data-state='closed'] {
-  opacity: 0 !important;
-  animation-duration: 1ms !important;
-  transition: none !important;
+@media (prefers-reduced-motion: reduce) {
+  .sx-shell-start {
+    transition: none;
+  }
 }

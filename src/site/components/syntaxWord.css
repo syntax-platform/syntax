@@ -1,46 +1,8 @@
 /* The name, drawn (SyntaxWord.tsx). */
 .sx-word {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  width: calc(var(--mark-size, 32px) * var(--word-ratio));
-  height: var(--mark-size, 32px);
-}
-
-.sx-word-s,
-.sx-word-tail {
   display: block;
   flex: none;
-  height: 100%;
+  width: calc(var(--mark-size, 32px) * var(--word-ratio));
+  height: var(--mark-size, 32px);
   overflow: visible;
-}
-
-.sx-word-s {
-  width: var(--mark-size, 32px);
-}
-
-.sx-word-tail {
-  width: calc(var(--mark-size, 32px) * var(--tail-ratio));
-}
-
-/* One narrow light across it, at the angle of its cuts. */
-.sx-word-glint {
-  fill: var(--sx-notch, #fff);
-  transform: translateX(210px);
-  animation: sx-word-glint 320ms ease-in-out 260ms backwards;
-}
-
-:root[data-theme='dark'] .sx-word-glint {
-  fill: var(--sx-accent);
-}
-
-@keyframes sx-word-glint {
-  from { transform: translateX(20px); }
-  to { transform: translateX(210px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-word-glint {
-    display: none;
-  }
 }

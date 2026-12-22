@@ -77,8 +77,11 @@
   --sx-spring-solid: linear(0.000, 0.114, 0.332, 0.559, 0.749, 0.887, 0.973, 1.019, 1.038, 1.040, 1.033, 1.024, 1.015, 1.008, 1.003, 1.000, 0.999, 0.998, 0.998, 0.999, 0.999, 0.999, 1.000, 1.000, 1);
   --sx-spring-heavy-dur: 560ms;
   --sx-spring-heavy: linear(0.000, 0.090, 0.265, 0.452, 0.617, 0.747, 0.843, 0.910, 0.953, 0.979, 0.994, 1.002, 1.005, 1.006, 1.005, 1.004, 1.003, 1.002, 1.001, 1.001, 1.001, 1.000, 1.000, 1.000, 1);
-  /* Going from one place to another: everything that moves for it moves on this one curve, for this long. */
-  --sx-travel: 380ms;
+  /* Going from one place to another: everything that moves for it moves on this one curve, for this long. It sets off
+     and stops gently, since what moves is as large as the window. */
+  --sx-travel: 360ms;
+  --sx-ease-place: cubic-bezier(0.36, 0, 0.14, 1);
+  /* Small things: at once, and then to rest. */
   --sx-ease-travel: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* Z-index layers: the one scale, lowest first. Numbers inside a component (1 to 4) only order its own parts. */

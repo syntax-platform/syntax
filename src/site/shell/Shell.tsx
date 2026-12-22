@@ -22,6 +22,7 @@ import { Row } from './row/Row'
 import { World } from './World'
 import '../frame/frame.css'
 import './shell.css'
+import './sheet.css'
 
 export interface ShellProps {
   route: RouteState

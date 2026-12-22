@@ -1,4 +1,4 @@
-import { useId, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import { SYNTAX_S } from './SyntaxLogo'
 import './syntaxWord.css'
 
@@ -39,35 +39,12 @@ const placed = (() => {
 })()
 const WIDE = placed.at(-1)!.x + LETTERS.x.right - START
 
-export interface SyntaxWordProps {
-  className?: string
-  /** Light crosses it once. */
-  glint?: boolean
-}
-
-/** Syntax, drawn as the S and its trailing letters so the corner S can morph cleanly into the wordmark. */
-export function SyntaxWord({ className, glint = false }: SyntaxWordProps) {
-  const id = useId()
-  const letters = placed.map(({ name, shape, x }) => <path key={name} d={shape} transform={`translate(${x.toFixed(2)} 0)`} />)
+/** Syntax, drawn: the S and the letters after it. */
+export function SyntaxWord() {
   return (
-    <span
-      className={className ? `sx-word ${className}` : 'sx-word'}
-      style={{ '--word-ratio': WIDE / BOX, '--tail-ratio': (WIDE - BOX) / BOX } as CSSProperties}
-      data-glint={glint || undefined}
-      aria-hidden="true"
-    >
-      <svg className="sx-word-s" viewBox={`${START} ${START} ${BOX} ${BOX}`} fill="none" focusable="false">
-        <path d={SYNTAX_S.path} stroke="currentColor" strokeWidth={SYNTAX_S.stroke} />
-      </svg>
-      <svg className="sx-word-tail" viewBox={`${START + BOX} ${START} ${WIDE - BOX} ${BOX}`} fill="currentColor" focusable="false">
-        {letters}
-        {glint && (
-          <>
-            <clipPath id={id}>{letters}</clipPath>
-            <g clipPath={`url(#${id})`}><path className="sx-word-glint" d="M19 0h9L-12 70h-9Z" /></g>
-          </>
-        )}
-      </svg>
-    </span>
+    <svg className="sx-word" viewBox={`${START} ${START} ${WIDE} ${BOX}`} style={{ '--word-ratio': WIDE / BOX } as CSSProperties} fill="currentColor" focusable="false" aria-hidden="true">
+      <path d={SYNTAX_S.path} fill="none" stroke="currentColor" strokeWidth={SYNTAX_S.stroke} />
+      {placed.map(({ name, shape, x }) => <path key={name} d={shape} transform={`translate(${x.toFixed(2)} 0)`} />)}
+    </svg>
   )
 }
