@@ -12,9 +12,10 @@ import { SiteToaster } from '../notice/SiteToaster'
 import { ModStatusBar } from '../slots/Part'
 import { WhatsNew } from '../whatsNew/WhatsNew'
 import { LessonCover } from './LessonCover'
-import { usePageUnder, type NavigateOptions } from './place'
+import { openHome, useHomeOpen, usePageUnder, type NavigateOptions } from './place'
 import { ShellBar } from './ShellBar'
 import type { ShellMenuModel } from './ShellMenu'
+import { Row } from './row/Row'
 import { World } from './World'
 import '../frame/frame.css'
 import './shell.css'
@@ -68,6 +69,7 @@ export function Shell({
   const library = route.cleanPath === '/library'
   // The page under Home, while its ground is still on its way down.
   const under = usePageUnder()
+  const homeOpen = useHomeOpen()
   const place = alone ? 'alone' : home ? 'home' : library ? 'library' : 'page'
   const ground = home ? (under === '/library' ? 'library' : under ? 'page' : 'none') : place
 
@@ -101,7 +103,6 @@ export function Shell({
         </a>
       )}
       <World live={home} />
-      <div className="sx-ground" aria-hidden="true" />
       {!alone && (
         <ShellBar
           route={route}
@@ -135,6 +136,7 @@ export function Shell({
       </main>
 
       <Home open={home} signedIn={Boolean(account)} firstName={firstName} onNavigate={onNavigate} />
+      {!alone && <Row path={route.cleanPath} open={homeOpen} onOpen={openHome} onNavigate={onNavigate} />}
       {!alone && <SiteToaster />}
       {!alone && <WhatsNew mayOpenNow={home || library} />}
       <LessonCover />

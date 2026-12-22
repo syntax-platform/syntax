@@ -1,0 +1,99 @@
+.sx-dev-bar {
+  display: grid;
+  gap: 20px;
+}
+
+.sx-dev-bar h1 {
+  margin: 0;
+  font-size: 2.25rem;
+  letter-spacing: -0.03em;
+}
+
+/* It stands in for the window, so what is fixed there stands in here. */
+.sx-shell.sx-dev-bar-stage {
+  position: relative;
+  height: 460px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  transform: translateZ(0);
+}
+
+.sx-dev-bar-stage .sx-dock {
+  --mark-size: 180px;
+}
+
+.sx-dev-bar-stage .sx-home-mark {
+  top: calc(47% - var(--mark-size) / 2);
+}
+
+.sx-dev-bar-page {
+  position: absolute;
+  z-index: 1;
+  inset: var(--sx-bar-room) 0 0;
+  background: var(--sx-bg);
+}
+
+.sx-dev-bar-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 32px;
+  align-items: center;
+}
+
+.sx-dev-bar-tools label {
+  display: flex;
+  flex: 1 1 320px;
+  gap: 14px;
+  align-items: center;
+  font-weight: 600;
+}
+
+.sx-dev-bar-tools input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  accent-color: var(--sx-accent);
+}
+
+.sx-dev-bar-tools output {
+  width: 3em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lamp: no edge at all, light falling on the name from the edge of the window. */
+[data-light-kind='lamp'] .sx-dock-light {
+  right: auto;
+  width: 100px;
+  background: radial-gradient(50% 100% at 50% 0, color-mix(in srgb, var(--sx-notch-full) 17%, transparent), transparent);
+  clip-path: none;
+  transform: translateX(var(--light-at)) scaleX(calc(var(--light-wide) / 100));
+  transform-origin: 0 0;
+  transition:
+    transform 180ms var(--sx-ease-travel),
+    opacity 200ms ease-out;
+}
+
+/* Swell: the ground itself comes out a little under the name. */
+[data-light-kind='swell'] .sx-dock-light {
+  top: calc(100% - 1px);
+  right: auto;
+  bottom: auto;
+  width: 100px;
+  height: 7px;
+  background: var(--sx-notch);
+  clip-path: path('M0 0C14 0 13 7 28 7H72C87 7 86 0 100 0Z');
+  transform: translateX(var(--light-at)) scale(calc(var(--light-wide) / 100), 0);
+  transform-origin: 0 0;
+  transition: transform 200ms var(--sx-ease-travel), opacity 0s 200ms;
+}
+
+[data-light-kind='swell'] [data-light='names'] > .sx-dock-light {
+  transform: translateX(var(--light-at)) scale(calc(var(--light-wide) / 100), 1);
+  transition: transform 200ms var(--sx-ease-travel);
+}
+
+[data-light-kind='swell'] [data-light-new] > .sx-dock-light {
+  transform: translateX(var(--light-at)) scale(calc(var(--light-wide) / 100), 0);
+  transition: none;
+}

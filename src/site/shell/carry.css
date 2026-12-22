@@ -1,0 +1,47 @@
+/* A course on its way between Home and the page it is open on (carry.ts). The same window Home is measured in, so its
+   sizes come out as they are there. */
+.sx-carry {
+  position: fixed;
+  z-index: calc(var(--sx-z-bar) - 4);
+  inset: 0;
+  overflow: clip;
+  container: home / size;
+  color: #fff;
+  pointer-events: none;
+}
+
+.sx-carry-around.sx-carry-around {
+  display: contents;
+}
+
+.sx-carry-around.sx-carry-around::before {
+  display: none;
+}
+
+/* Home's wall, the page's over it, then the one picture, then the words of both. */
+.sx-carry * {
+  z-index: 3;
+}
+
+.sx-carry .sx-press-face > .sx-carry-wall {
+  z-index: 0;
+  border-radius: 28px;
+  box-shadow: 0 6px 0 var(--press-side);
+}
+
+.sx-carry .sx-carry-wall {
+  z-index: 1;
+}
+
+.sx-carry .sx-pixels.sx-pixels {
+  z-index: 2;
+}
+
+/* It is on its way: what it left, and where it is going, wait for it. */
+.sx-home-lead[data-carried] {
+  visibility: hidden;
+}
+
+:is(.sx-open-head, .sx-crow-press)[data-carried] > :not(.sx-course-ground) {
+  visibility: hidden;
+}
