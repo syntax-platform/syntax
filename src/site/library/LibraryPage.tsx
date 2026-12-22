@@ -181,7 +181,7 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
             ) : !canReadSavedLessons() ? (
               <UnreadableLibrary onTryAgain={refresh} />
             ) : listed.length === 0 ? (
-              <NothingFound query={query} communityMatches={elsewhere} onSeeCommunity={() => onNavigate('/settings/community')} onClear={clear} />
+              <NothingFound query={query} communityMatches={elsewhere} onSeeCommunity={() => onNavigate('/community')} onClear={clear} />
             ) : (
               groups.map(group => (
                 <section key={group.state} aria-labelledby={`library-group-${group.state}`} data-testid={`library-group-${group.state}`}>
@@ -205,7 +205,7 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
               ))
             )}
             {listed.length > 0 && elsewhere > 0 && (
-              <button type="button" className="sx-library-elsewhere" data-testid="library-see-community" onClick={() => onNavigate('/settings/community')}>
+              <button type="button" className="sx-library-elsewhere" data-testid="library-see-community" onClick={() => onNavigate('/community')}>
                 {elsewhere} More on Community
               </button>
             )}

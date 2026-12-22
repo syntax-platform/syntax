@@ -1,7 +1,7 @@
-import { SETTINGS_COMMUNITY } from '../community/communityPath'
+import { COMMUNITY } from '../community/communityPath'
 
 type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create'
-type SettingsTab = 'general' | 'labs' | 'about' | 'courses' | 'community' | 'ai'
+type SettingsTab = 'general' | 'labs' | 'about' | 'courses' | 'ai'
 
 /** Profile's tabs, each at its own address. `account` opens Overview with the account window over it. */
 export const PROFILE_TABS = ['overview', 'statistics', 'account'] as const
@@ -59,7 +59,6 @@ const PAGES: Record<string, Named> = {
   '/settings/about': { area: 'settings', pageKey: 'settings', screenTitle: 'Settings', settingsTab: 'about' },
   '/settings/courses': { area: 'settings', pageKey: 'settings', screenTitle: 'Settings', settingsTab: 'courses' },
   '/settings/extensions': { area: 'settings', pageKey: 'settings', screenTitle: 'Settings', settingsTab: 'courses' },
-  '/settings/community': { area: 'settings', pageKey: 'settings', screenTitle: 'Settings', settingsTab: 'community' },
   '/settings/ai': { area: 'settings', pageKey: 'settings-ai', screenTitle: 'AI', settingsTab: 'ai' },
   '/add': { area: 'settings', pageKey: 'add', screenTitle: 'Add Lessons', settingsTab: 'courses' },
   '/create': { area: 'create', pageKey: 'create:/create', screenTitle: 'Create' },
@@ -98,8 +97,8 @@ function namedPage(path: string, courseName: (id: string) => string, dev: boolea
   const known = PAGES[path] ?? (dev ? DEV_PAGES[path] : undefined)
   if (known) return known
   if (profileTabOf(path)) return { pageKey: 'profile', screenTitle: 'Profile' }
-  // Community inside Settings has a page for each of its places and for every course, bundle and maker on it.
-  if (SETTINGS_COMMUNITY.parse(path)) return PAGES['/settings/community']!
+  // Community has a page for each of its places and for every course, bundle and maker on it.
+  if (COMMUNITY.parse(path)) return { pageKey: 'community', screenTitle: 'Community' }
 
   const [, first, second, third, fourth, more] = path.split('/')
   if (!second || more !== undefined) return null
@@ -115,7 +114,7 @@ function namedPage(path: string, courseName: (id: string) => string, dev: boolea
     const screenTitle = { waiting: 'Paste the Answer', course: 'Your Course', edit: 'Edit Course' }[second]
     return screenTitle ? { area: 'create', pageKey: `create:${path}`, screenTitle } : null
   }
-  // Something handed over by the Community website, being added to the Library (GetPage.tsx).
+  // Something from Community, for someone who was signed out, being added to the Library (GetPage.tsx).
   if (first === 'get' && third && (second === 'course' || second === 'bundle')) return { pageKey: `get:${path}`, screenTitle: 'Your Library' }
   if (first === 'maker' && !third) return { pageKey: 'maker', screenTitle: 'Maker' }
   return null

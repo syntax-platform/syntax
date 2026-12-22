@@ -129,7 +129,7 @@ const HomeStage = memo(function HomeStage({ active, signedIn, firstName, onNavig
             ) : lead ? (
               <HomeLead lead={lead} eyebrow={first ? 'Start Here' : undefined} onOpen={() => openLesson(lead.course)} />
             ) : (
-              <button type="button" className="sx-home-lead is-done" data-testid="home-all-finished" onClick={() => onNavigate('/settings/community')}>
+              <button type="button" className="sx-home-lead is-done" data-testid="home-all-finished" onClick={() => onNavigate('/community')}>
                 <strong>You Finished Everything</strong>
                 <span>Find your next course</span>
               </button>

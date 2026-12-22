@@ -178,10 +178,10 @@ export const DEV_STATES: readonly DevState[] = [
   { group: 'Create', id: 'create-no-answer', label: 'Empty Draft', shows: 'create:course-no-answer', open: () => (setDevCreatePreset('none'), `/create/course/${draft(false)}`) },
   { group: 'Create', id: 'create-missing', label: 'Course Not on This Device', shows: 'create:missing', open: () => (fresh(), setDevCreatePreset('none'), '/create/course/no-such-course') },
 
-  { group: 'Community', id: 'community-nothing', label: 'Nothing Added', shows: 'community:nothing-added', open: () => (fresh(), '/settings/community') },
+  { group: 'Community', id: 'community-nothing', label: 'Nothing Added', shows: 'community:nothing-added', open: () => (fresh(), '/community') },
   {
     group: 'Community', id: 'community-everything', label: 'Everything Added', shows: 'community:everything-added',
-    open: () => (withCourses(Object.fromEntries([...realCourses().keys()].map(id => [id, { finished: 0 }]))), installOfficialCourseById(UNIT_CIRCLE_STARTER_DOC.id), '/settings/community'),
+    open: () => (withCourses(Object.fromEntries([...realCourses().keys()].map(id => [id, { finished: 0 }]))), installOfficialCourseById(UNIT_CIRCLE_STARTER_DOC.id), '/community'),
   },
 
   { group: 'Problems', id: 'offline', label: 'Offline', shows: 'problems:offline', open: () => (withCourses(), sessionStorage.setItem(OFFLINE_KEY, '1'), '/') },

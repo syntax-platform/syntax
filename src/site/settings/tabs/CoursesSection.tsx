@@ -93,7 +93,7 @@ export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddO
           title="No Courses Yet"
           description="Start with a few that come with Syntax, or find your own."
           primaryAction={{ label: 'Get Starter Courses', onClick: getStarters, testId: 'settings-get-starters' }}
-          secondaryAction={{ label: 'Browse Community', onClick: () => onNavigate('/settings/community'), testId: 'settings-browse-community' }}
+          secondaryAction={{ label: 'Browse Community', onClick: () => onNavigate('/community'), testId: 'settings-browse-community' }}
           testId="extensions-state-empty"
         />
       ) : (

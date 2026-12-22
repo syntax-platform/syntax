@@ -73,7 +73,7 @@ export function useLibraryVisit() {
     // Community left the Library for Settings (N89); an old link to it still arrives there.
     if (words.get('view') === 'community') {
       logInfo('library', 'library.old_community_link', 'An old Community link opened Community in Settings.')
-      setLocation('/settings/community', { replace: true })
+      setLocation('/community', { replace: true })
       return
     }
     setVisit(current => followAddress(current, search))

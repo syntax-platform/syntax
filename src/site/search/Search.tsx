@@ -15,7 +15,7 @@ import './search.css'
 const PLACES: ReadonlyArray<{ id: string; title: string; path: string; also: string; icon: LucideIcon }> = [
   { id: 'home', title: 'Home', path: '/', also: 'start', icon: House },
   { id: 'library', title: 'Library', path: '/library', also: 'my courses lessons', icon: Library },
-  { id: 'community', title: 'Community', path: '/settings/community', also: 'browse discover find more courses bundles makers', icon: UsersRound },
+  { id: 'community', title: 'Community', path: '/community', also: 'browse discover find more courses bundles makers', icon: UsersRound },
   { id: 'create', title: 'Create', path: '/create', also: 'make build ai chatgpt claude connect', icon: Palette },
   { id: 'profile', title: 'Profile', path: '/profile', also: 'progress statistics accolades streak account name picture', icon: UserRound },
   { id: 'settings', title: 'Settings', path: '/settings', also: 'preferences options sound colours', icon: Settings },
@@ -196,7 +196,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
             {finds.length === 0 && !waiting && (
               <div className="sx-find-none" data-testid="search-nothing">
                 <p role="status">Nothing in Syntax matches <strong>{words.trim()}</strong>.</p>
-                <button type="button" onClick={() => choose({ kind: 'place', id: 'community', title: 'Community', path: '/settings/community' })}>Look on Community</button>
+                <button type="button" onClick={() => choose({ kind: 'place', id: 'community', title: 'Community', path: '/community' })}>Look on Community</button>
               </div>
             )}
             <Slot id="search.results.end@1" model={{ query: words.trim() }} className="sx-find-slot" />

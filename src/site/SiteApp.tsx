@@ -1,5 +1,5 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Redirect, Route, Router, Switch, useLocation, useSearch, type BaseLocationHook } from 'wouter'
+import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Route, Router, Switch, useLocation, useSearch, type BaseLocationHook } from 'wouter'
 import { useAuthActions } from './core/auth/clerkAuth'
 import { useAccountState } from './account/accountState'
 import { leaveBoot } from './core/boot'
@@ -39,6 +39,7 @@ import { OnboardingFlow } from './onboarding/OnboardingFlow'
 import { stepOf } from './onboarding/flow'
 
 import { lazyPage, preloadWhenIdle } from './lazyPage'
+import { COMMUNITY } from './community/communityPath'
 import { CreateSheetHost } from './create/CreateSheetHost'
 import { useCreateSheet } from './create/createSheetState'
 import { PageWait } from './ui/loading'
@@ -62,6 +63,7 @@ const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').th
 const MakerProfilePage = lazyPage('Profile', () => import('./profile/MakerProfilePage').then(mod => mod.MakerProfilePage))
 const SettingsPage = lazyPage('Settings', () => import('./settings/tabs/SettingsPage').then(mod => mod.SettingsPage))
 const WhatsNewPage = lazyPage("What's New", () => import('./whatsNew/WhatsNewPage').then(mod => mod.WhatsNewPage))
+const CommunityPage = lazyPage('Community', () => import('./community/CommunityPage').then(mod => mod.CommunityPage))
 const GetPage = lazyPage('Adding', () => import('./library/GetPage').then(mod => mod.GetPage))
 const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage))
 const CourseRemakePage = lazyPage('Course', () => import('./pages/CourseRemakePage').then(mod => mod.CourseRemakePage))
@@ -80,7 +82,7 @@ registerPageFiles({
   profile: [ProfilePage],
   maker: [MakerProfilePage],
   settings: [SettingsPage],
-  community: [SettingsPage],
+  community: [CommunityPage],
   add: [SettingsPage, AddPage],
   search: [AddPage],
   'whats-new': [WhatsNewPage],
@@ -97,7 +99,7 @@ registerPageFiles({
  * pop-up opens instead.
  */
 function pagesToPreload() {
-  return [ProfilePage, CourseRemakePage, SettingsPage, AddPage]
+  return [CommunityPage, ProfilePage, CourseRemakePage, SettingsPage, AddPage]
 }
 
 const MemoLibraryPage = memo(LibraryPage)
@@ -235,7 +237,9 @@ function SiteAppInner({
     [setLocation],
   )
 
-  const go = useGo(navigate, route.cleanPath, allKnownCourses)
+  const travelling = useGo(navigate, route.cleanPath, allKnownCourses)
+  // Signed out only Community is here; everywhere else is the sign-in screen, which nothing moves into.
+  const go = account ? travelling : navigate
   const back = useCallback(() => goBack(() => go(parentOf(route.cleanPath), { replace: true })), [go, route.cleanPath])
 
   const pushNotice = useCallback((message: string, onUndo?: () => void, actionLabel?: string) => {
@@ -391,11 +395,10 @@ function SiteAppInner({
           <Suspense fallback={<PageWait />}>
             <Switch location={under && route.cleanPath === '/' ? under : undefined}>
 
-              <Route path={/^\/(settings(\/(general|labs|about|courses|ai|extensions|community(\/.*)?))?|add)$/}>
+              <Route path={/^\/(settings(\/(general|labs|about|courses|ai|extensions))?|add)$/}>
                 <SettingsPage
                   section={
                     page.settingsTab === 'courses' ||
-                    page.settingsTab === 'community' ||
                     page.settingsTab === 'ai' ||
                     page.settingsTab === 'labs' ||
                     page.settingsTab === 'about'
@@ -412,7 +415,6 @@ function SiteAppInner({
                   onResetAllSettings={resetAllSettings}
                   onNotice={pushNotice}
                   onNavigate={go}
-                  path={page.cleanPath}
                   addOpen={page.cleanPath === '/add'}
                   onAddOpen={open => go(open ? '/add' : '/settings/courses')}
                   addSheet={
@@ -510,9 +512,8 @@ function SiteAppInner({
                 )}
               </Route>
 
-              {/* Community is its own website now. Its old addresses here open the same page inside Settings. */}
               <Route path={/^\/community(\/.*)?$/}>
-                <Redirect to={`/settings${page.cleanPath}`} replace />
+                <CommunityPage path={page.cleanPath} signedIn={Boolean(account)} onNavigate={go} onNotice={pushNotice} />
               </Route>
 
               <Route path="/create">
@@ -597,23 +598,28 @@ export function SiteApp({
               <ConnectPage />
             </main>
           </Suspense>
-        ) : welcomeHeld || !accountState.account ? (
-          <SignedOutGateWithDevTools
-            channel={channel}
-            signIn={accountState.signIn}
-            isClerkActive={auth.isClerkActive}
-          />
         ) : (
-          <SiteAppInner
-            channelOverride={channelOverride}
-            startedWithoutExtensions={startedWithoutExtensions}
-            catalogStatusOverride={catalogStatusOverride}
-            isOfflineOverride={isOfflineOverride}
-            preloadLibraryOnIdle={preloadLibraryOnIdle}
-          />
+          <Entrance
+            open={!welcomeHeld && Boolean(accountState.account)}
+            gate={<SignedOutGateWithDevTools channel={channel} signIn={accountState.signIn} isClerkActive={auth.isClerkActive} />}
+          >
+            <SiteAppInner
+              channelOverride={channelOverride}
+              startedWithoutExtensions={startedWithoutExtensions}
+              catalogStatusOverride={catalogStatusOverride}
+              isOfflineOverride={isOfflineOverride}
+              preloadLibraryOnIdle={preloadLibraryOnIdle}
+            />
+          </Entrance>
         )}
       </Router>
   )
+}
+
+/** Syntax with an account, and without one only Community, which anyone can look around in and be sent a link to. */
+function Entrance({ open, gate, children }: { open: boolean; gate: ReactNode; children: ReactNode }) {
+  const [location] = useLocation()
+  return open || COMMUNITY.parse(location) ? children : gate
 }
 
 /** The connect screen was opened to say the AI app's request was refused (server/src/oauth.ts). */
