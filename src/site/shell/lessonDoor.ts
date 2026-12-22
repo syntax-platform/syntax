@@ -113,6 +113,7 @@ export function useGo(navigate: (path: string, options?: NavigateOptions) => voi
   return useCallback((to: string, options?: NavigateOptions) => {
     // One press at a time: a second one while the door is moving is the same press.
     if (run?.path === to) return
+    if (options?.quiet) return latest.current.navigate(to, options)
     const leave = () => move(to, () => latest.current.navigate(to, options), false)
     const files = lessonOfPath(to) ? null : pageFiles(to)
     const press = ++presses.current

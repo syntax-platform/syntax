@@ -27,8 +27,12 @@
   display: none;
 }
 
-.sx-home-stage .sx-places {
+.sx-home-stage .sx-notch-ground {
   z-index: 3;
+}
+
+.sx-home-stage .sx-place {
+  z-index: 5;
 }
 
 .sx-home-stage :is(.sx-s-half, .sx-notch-ground > i) {
@@ -157,7 +161,8 @@
 }
 
 /* ---- Leaving for a page and coming back (shell/travel.ts) ----
-   The page has the same notch in the same place, so this one gives way at once. In a hand it has none: it goes down. */
+   The page has the same row in the same place, so this one gives way at once. In a hand its ground draws
+   together into the corner, and the names go. */
 .sx-home[data-state='closed'] :is(.sx-home-mark, .sx-places) {
   visibility: hidden;
 }
@@ -169,19 +174,14 @@
     transition: filter 0s 600ms;
   }
 
-  .sx-home[data-state='closed'] .sx-home-stage[data-apart] .sx-places {
+  /* The one ground that moves is the way Home's (places.css); the names stand on it until it has gone. */
+  html[data-travel='home'] .sx-home [data-ground='names'] > .sx-notch-ground {
+    opacity: 0;
+  }
+
+  html[data-travel='into'] .sx-home-stage[data-apart] [data-ground='names'] > .sx-place {
     visibility: visible;
-    transform: translateY(calc(100% + 30px));
-    transition: transform 340ms var(--sx-ease-travel);
   }
-
-  html[data-travel='home'] .sx-home-stage[data-apart] .sx-places {
-    animation: sx-notch-up var(--sx-travel) var(--sx-ease-travel) backwards;
-  }
-}
-
-@keyframes sx-notch-up {
-  from { transform: translateY(calc(100% + 30px)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,0 +1,261 @@
+import { useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { flushSync } from 'react-dom'
+import { Blocks, House, Library, Palette, Plus, Settings, UserRound, UsersRound, X, Zap, type LucideIcon } from 'lucide-react'
+import { logInfo } from '../core/log'
+import { getNextLessonForCourse, useSiteCourses } from '../courses'
+import { siteCourseToLibraryCourse } from '../library/libraryData'
+import { LessonPicture } from '../pixelCards/LessonTile'
+import { Slot } from '../slots/Part'
+import { moving } from '../shell/travel'
+import { quietFocus } from '../ui/quietFocus'
+import { atHand, find, type Find, type FindGroup } from './find'
+import type { Doing } from './useDoings'
+import './search.css'
+
+const PLACES: ReadonlyArray<{ id: string; title: string; path: string; also: string; icon: LucideIcon }> = [
+  { id: 'home', title: 'Home', path: '/', also: 'start', icon: House },
+  { id: 'library', title: 'Library', path: '/library', also: 'my courses lessons', icon: Library },
+  { id: 'community', title: 'Community', path: '/settings/community', also: 'browse discover find more courses bundles makers', icon: UsersRound },
+  { id: 'create', title: 'Create', path: '/create', also: 'make build ai chatgpt claude connect', icon: Palette },
+  { id: 'profile', title: 'Profile', path: '/profile', also: 'progress statistics accolades streak account name picture', icon: UserRound },
+  { id: 'settings', title: 'Settings', path: '/settings', also: 'preferences options sound colours', icon: Settings },
+  { id: 'courses', title: 'Your Courses', path: '/settings/courses', also: 'manage turn off remove tools extensions', icon: Blocks },
+  { id: 'add', title: 'Add Tools or Files', path: '/add', also: 'course file link install import upload', icon: Plus },
+]
+const ICONS = new Map(PLACES.map(place => [place.id, place.icon]))
+
+/** How long its ground takes to come out and go back. */
+const OPENS_MS = 380
+
+export interface SearchProps {
+  path: string
+  doings: readonly Doing[]
+  onNavigate: (path: string) => void
+}
+
+/**
+ * Search, on the ground at the end of the bar: pressed, that ground grows until the field and what it finds stand on it,
+ * and closed it goes back the way it came. Before anything is typed it offers what is most often wanted next.
+ */
+export function Search({ path, doings, onNavigate }: SearchProps) {
+  const { courses, available, waiting } = useSiteCourses()
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [active, setActive] = useState(0)
+  const root = useRef<HTMLDivElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const id = useId()
+
+  const others = useMemo(
+    () => [...PLACES.map(place => ({ kind: 'place' as const, ...place })), ...doings.map(doing => ({ kind: 'do' as const, id: doing.id, title: doing.title, also: doing.also }))],
+    [doings],
+  )
+  const words = useDeferredValue(query)
+  const groups = useMemo<Array<Omit<FindGroup, 'id'> & { id: string }>>(() => {
+    if (!open) return []
+    if (words.trim()) return find(words, { courses, available, others })
+    const { goOn, recent } = atHand(courses, getNextLessonForCourse)
+    return [
+      { id: 'go-on', title: 'Continue', finds: goOn ? [goOn] : [] },
+      { id: 'recent', title: 'Your Courses', finds: recent },
+      { id: 'go', title: 'Places', finds: others.filter(other => other.kind === 'place' && other.path !== path).slice(0, 5) },
+    ].filter(group => group.finds.length > 0)
+  }, [open, words, courses, available, others, path])
+  const finds = groups.flatMap(group => group.finds)
+  const at = Math.min(active, finds.length - 1)
+  const optionId = (index: number) => `${id}-${index}`
+
+  const show = () => {
+    const tools = root.current?.parentElement
+    if (!tools) return
+    // How big the ground is before it grows, which the style sheet starts from and goes back to.
+    root.current!.style.setProperty('--from-wide', `${tools.offsetWidth}px`)
+    moving('turn', OPENS_MS)
+    // A phone only brings its keyboard up for a field that is focused while the press is still going on.
+    flushSync(() => {
+      setQuery('')
+      setActive(0)
+      setOpen(true)
+    })
+    input.current?.focus({ preventScroll: true })
+  }
+  const close = (keepFocus = false) => {
+    if (!open) return
+    moving('turn', OPENS_MS)
+    setOpen(false)
+    if (!keepFocus) quietFocus(trigger.current)
+  }
+  const latest = useRef({ open, show, close })
+  latest.current = { open, show, close }
+
+  useEffect(() => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      const command = (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k'
+      if (!command || event.defaultPrevented) return
+      event.preventDefault()
+      const { open, show, close } = latest.current
+      if (open) close()
+      else show()
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      const { open, close } = latest.current
+      if (open && !root.current?.parentElement?.contains(event.target as Node)) close(true)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+    }
+  }, [])
+
+  // The ground is as tall as what stands on it.
+  useLayoutEffect(() => {
+    if (open && list.current && root.current) root.current.style.setProperty('--results', `${list.current.scrollHeight}px`)
+  }, [open, groups])
+  useLayoutEffect(() => {
+    if (open) list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' })
+  }, [open, at])
+
+  const choose = (item: Find) => {
+    logInfo('search', 'search.result_selected', `Chose "${item.title}" in Search.`, { kind: item.kind, id: item.id, query: query.trim() })
+    close(item.kind !== 'do')
+    if (item.kind === 'do') doings.find(doing => doing.id === item.id)?.run()
+    else onNavigate(item.path)
+  }
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') close()
+    else if (event.key === 'ArrowDown' && finds.length) setActive((at + 1) % finds.length)
+    else if (event.key === 'ArrowUp' && finds.length) setActive((at - 1 + finds.length) % finds.length)
+    else if (event.key === 'Enter' && finds[at]) choose(finds[at])
+    else return
+    event.preventDefault()
+    event.stopPropagation()
+  }
+
+  // On a phone it fills the window, and like every pop-up there a swipe down closes it.
+  const pulledFrom = useRef<number | null>(null)
+
+  let index = -1
+  return (
+    <div ref={root} className="sx-find" data-open={open || undefined} data-testid="search">
+      <div className="sx-find-ground" aria-hidden="true"><i /></div>
+      <div className="sx-find-window">
+        <div className="sx-find-inside" inert={!open || undefined}>
+          <div className="sx-find-row">
+            <input
+              ref={input}
+              type="search"
+              className="sx-find-field"
+              role="combobox"
+              aria-label="Search"
+              aria-expanded={open}
+              aria-controls={`${id}-list`}
+              aria-activedescendant={open && at >= 0 ? optionId(at) : undefined}
+              aria-autocomplete="list"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="go"
+              placeholder="Search"
+              data-testid="search-field"
+              value={query}
+              onChange={event => {
+                setQuery(event.target.value)
+                setActive(0)
+              }}
+              onKeyDown={onKeyDown}
+            />
+          </div>
+          <div
+            ref={list}
+            id={`${id}-list`}
+            className="sx-find-list"
+            role="listbox"
+            aria-label="Found"
+            data-testid="search-results"
+            onTouchStart={event => { pulledFrom.current = event.currentTarget.scrollTop <= 0 ? event.touches[0]!.clientY : null }}
+            onTouchEnd={event => { if (pulledFrom.current !== null && event.changedTouches[0]!.clientY - pulledFrom.current > 80) close() }}
+          >
+            {waiting && <p className="sx-find-note" role="status">Your courses are still loading. This is what is here so far.</p>}
+            {groups.map(group => (
+              <div key={group.id} role="group" aria-label={group.title} data-testid={`search-${group.id}`}>
+                <h2 className="sx-find-title" aria-hidden="true">{group.title}</h2>
+                {group.finds.map(item => {
+                  index += 1
+                  const own = index
+                  return (
+                    <Row key={item.id} id={optionId(own)} item={item} active={own === at} onPoint={() => setActive(own)} onChoose={() => choose(item)} />
+                  )
+                })}
+              </div>
+            ))}
+            {finds.length === 0 && !waiting && (
+              <div className="sx-find-none" data-testid="search-nothing">
+                <p role="status">Nothing in Syntax matches <strong>{words.trim()}</strong>.</p>
+                <button type="button" onClick={() => choose({ kind: 'place', id: 'community', title: 'Community', path: '/settings/community' })}>Look on Community</button>
+              </div>
+            )}
+            <Slot id="search.results.end@1" model={{ query: words.trim() }} className="sx-find-slot" />
+          </div>
+        </div>
+      </div>
+      <button
+        ref={trigger}
+        type="button"
+        className="sx-icon-btn sx-find-open"
+        aria-label={open ? 'Close Search' : 'Search'}
+        aria-expanded={open}
+        title={open ? undefined : `Search (${/mac|iphone|ipad/i.test(navigator.userAgent) ? '⌘' : 'Ctrl'} K)`}
+        data-testid="search-open"
+        onClick={() => (open ? close() : show())}
+      >
+        <Glass />
+        <X size={20} strokeWidth={2.4} aria-hidden="true" />
+      </button>
+    </div>
+  )
+}
+
+function Row({ id, item, active, onPoint, onChoose }: { id: string; item: Find; active: boolean; onPoint: () => void; onChoose: () => void }) {
+  const Icon = item.kind === 'place' ? (ICONS.get(item.id) ?? Zap) : Zap
+  return (
+    <button
+      type="button"
+      id={id}
+      role="option"
+      tabIndex={-1}
+      aria-selected={active}
+      className="sx-find-item"
+      data-kind={item.kind}
+      data-testid="search-result"
+      onPointerMove={active ? undefined : onPoint}
+      onMouseDown={event => event.preventDefault()}
+      onClick={onChoose}
+    >
+      {'course' in item ? (
+        <span className="sx-find-picture"><LessonPicture lesson={siteCourseToLibraryCourse(item.course)} /></span>
+      ) : (
+        <span className="sx-find-icon"><Icon size={19} strokeWidth={2.2} aria-hidden="true" /></span>
+      )}
+      <span className="sx-find-words">
+        <span>{item.title}</span>
+        {'line' in item && <span>{item.line}</span>}
+      </span>
+      {'added' in item && !item.added && item.kind === 'lesson' && <span className="sx-find-mark">Not Added</span>}
+    </button>
+  )
+}
+
+/** The glass, drawn in the stroke of the menu beside it. */
+function Glass() {
+  return (
+    <svg className="sx-find-glass" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true" focusable="false">
+      <circle cx="10.6" cy="10.6" r="6.9" />
+      <path d="m15.6 15.6 5.1 5.1" strokeLinecap="round" />
+    </svg>
+  )
+}

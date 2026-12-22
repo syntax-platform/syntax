@@ -9,7 +9,6 @@ import { LogViewer, shouldShowLogViewer } from './core/dev/LogViewer'
 import { logInfo } from './core/log'
 import { useAppEnvironment } from './core/useAppEnvironment'
 import { useSitePreferences } from './core/useSitePreferences'
-import type { SiteSearchContext } from './components/SearchField'
 import { finishedLessonCount, useSiteCourses } from './courses'
 import {
   defaultResolveCourseName,
@@ -31,12 +30,8 @@ import { siteCourseToLibraryCourse } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
 import { DevSemaSizes, SEMA_ON } from './semaSwitch'
 import { NotHerePage } from './pages/Placeholders'
-import {
-  recordRecentSearch,
-  useSearchIndex,
-} from './search/searchData'
-import { useSearchSettingAction } from './search/useSearchSettingAction'
-import type { SearchCatalogStatus } from './search/searchModel'
+import { useDoings } from './search/useDoings'
+import type { CatalogStatus } from './settings/AddPage'
 import { notify } from './notice/notify'
 import { WelcomeGate } from './welcome/WelcomeGate'
 import { applyEntryAfterLoad, useWelcomeHold } from './welcome/welcomeStore'
@@ -72,7 +67,6 @@ const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => m
 const CourseRemakePage = lazyPage('Course', () => import('./pages/CourseRemakePage').then(mod => mod.CourseRemakePage))
 const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
 const PopupsPage = lazyPage('Pop-ups', () => import('./core/dev/PopupsPage').then(mod => mod.PopupsPage))
-const DevMarkPage = lazyPage('The S', () => import('./core/dev/DevMarkPage').then(mod => mod.DevMarkPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
 const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
 // Syntax Create's workspace is under the AGPL-3.0 and is mounted only here, through its index (DECISIONS N169).
@@ -114,7 +108,7 @@ export interface SiteAppProps {
   channelOverride?: SyntaxChannel
   routerHook?: BaseLocationHook
   startedWithoutExtensions?: boolean
-  catalogStatusOverride?: SearchCatalogStatus
+  catalogStatusOverride?: CatalogStatus
   isOfflineOverride?: boolean
   preloadLibraryOnIdle?: boolean
 }
@@ -167,7 +161,6 @@ function SiteAppInner({
   useEffect(() => {
     if (createRequest) void CreateApp.preload()
   }, [createRequest])
-  const [searchValue, setSearchValue] = useState('')
 
   const channel = channelOverride ?? getChannel()
   const isOffline = useAppEnvironment(channel, isOfflineOverride)
@@ -221,24 +214,11 @@ function SiteAppInner({
   const under = usePageUnder()
   const page = under && route.cleanPath === '/' ? parseSiteRoute(under, resolveCourseName, isDevBuild) : route
 
-  const searchIndex = useSearchIndex({
-    installedCourses,
-    catalogStatus: catalogStatusOverride ?? 'ready',
-    isOffline,
-    soundOn,
-    colorMode,
-    resolvedTheme,
-    isSignedIn: Boolean(account),
-  })
-
-  const clearSearch = useCallback(() => setSearchValue(''), [])
   useRouteEffects({
     route,
     channel,
     installedCourses,
-    searchLessons: searchIndex.lessons,
     matchedRouteCourse,
-    onClearSearch: clearSearch,
   })
 
   const locationRef = useRef(location)
@@ -278,26 +258,7 @@ function SiteAppInner({
     })
   }, [auth, pushNotice])
 
-  const handleSearchSettingAction = useSearchSettingAction({
-    soundOn,
-    colorMode,
-    updateSound,
-    setColorMode,
-    pushNotice,
-    navigate: go,
-    handleSignOut,
-  })
-
-  const searchContext = useMemo<SiteSearchContext>(
-    () => ({
-      routePath: route.cleanPath,
-      index: searchIndex,
-      soundOn,
-      onSettingAction: handleSearchSettingAction,
-      onRecordRecent: recordRecentSearch,
-    }),
-    [route.cleanPath, searchIndex, soundOn, handleSearchSettingAction],
-  )
+  const doings = useDoings({ soundOn, colorMode, resolvedTheme, isSignedIn: Boolean(account), updateSound, setColorMode, onSignOut: handleSignOut })
 
   // The menus count what Profile counts: finished lessons of the courses that are on.
   const learned = useMemo(() => {
@@ -393,7 +354,6 @@ function SiteAppInner({
     )
   }
 
-  if (isDevBuild && route.cleanPath === '/dev/s') return <DevMarkPage />
 
   const routedContent = (
     <>
@@ -404,8 +364,6 @@ function SiteAppInner({
           active={activeKeepAliveTab === 'library'}
         >
           <MemoLibraryPage
-            searchValue={searchValue}
-            onSearchChange={setSearchValue}
             onNavigate={go}
             onNotice={pushNotice}
           />
@@ -460,8 +418,6 @@ function SiteAppInner({
                   onAddOpen={open => go(open ? '/add' : '/settings/courses')}
                   addSheet={
                     <AddPage
-                      searchValue={searchValue}
-                      onSearchChange={setSearchValue}
                       catalogStatus={catalogStatusOverride ?? 'ready'}
                       isOffline={isOffline}
                       onRetryCatalog={refreshCourses}
@@ -598,9 +554,7 @@ function SiteAppInner({
       channel={channel}
       menu={siteMenu}
       profileMenu={profileMenu}
-      searchValue={searchValue}
-      onSearchChange={setSearchValue}
-      searchContext={searchContext}
+      doings={doings}
       startedWithoutExtensions={startedWithoutExtensions}
       onNavigate={go}
       onBack={back}

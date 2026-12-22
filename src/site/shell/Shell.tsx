@@ -1,6 +1,6 @@
-import { useEffect, useRef, type ReactNode, useState } from 'react'
+import { useEffect, type ReactNode, useState } from 'react'
 import type { SiteAccount } from '../account'
-import type { SiteSearchContext } from '../components/SearchField'
+import type { Doing } from '../search/useDoings'
 import type { SyntaxChannel } from '../core/channel'
 import type { ProfileMenuModel } from '../frame/ProfileMenu'
 import type { RouteState } from '../frame/routeState'
@@ -12,7 +12,7 @@ import { SiteToaster } from '../notice/SiteToaster'
 import { ModStatusBar } from '../slots/Part'
 import { WhatsNew } from '../whatsNew/WhatsNew'
 import { LessonCover } from './LessonCover'
-import { usePageUnder } from './place'
+import { usePageUnder, type NavigateOptions } from './place'
 import { ShellBar } from './ShellBar'
 import type { ShellMenuModel } from './ShellMenu'
 import { World } from './World'
@@ -26,11 +26,9 @@ export interface ShellProps {
   channel: SyntaxChannel
   menu: ShellMenuModel
   profileMenu: ProfileMenuModel
-  searchValue: string
-  onSearchChange: (next: string) => void
-  searchContext?: SiteSearchContext
+  doings: readonly Doing[]
   startedWithoutExtensions?: boolean
-  onNavigate: (path: string) => void
+  onNavigate: (path: string, options?: NavigateOptions) => void
   /** To where you came from, or to the page above this one. */
   onBack: () => void
   onRetryError?: () => void
@@ -57,16 +55,13 @@ export function Shell({
   channel,
   menu,
   profileMenu,
-  searchValue,
-  onSearchChange,
-  searchContext,
+  doings,
   startedWithoutExtensions = false,
   onNavigate,
   onBack,
   onRetryError,
   children,
 }: ShellProps) {
-  const searchRef = useRef<HTMLInputElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   useStillPage()
   const alone = hasWindowToItself(route)
@@ -81,14 +76,12 @@ export function Shell({
     if (alone) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return
-      const command = (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k'
-      if (command || (event.key === '/' && !isTyping(event.target))) {
-        const field = document.querySelector<HTMLInputElement>('[data-testid="library-search"]')
-        const target = library ? field : searchRef.current
-        if (!target) return
+      if (event.key === '/' && !isTyping(event.target) && !event.metaKey && !event.ctrlKey) {
         event.preventDefault()
-        target.focus()
-        target.select()
+        // The Library has its own; everywhere else it is the one in the bar.
+        const own = library && document.querySelector<HTMLInputElement>('[data-testid="library-search"]')
+        if (own) own.focus()
+        else document.querySelector<HTMLElement>('[data-testid="search-open"][aria-expanded="false"]')?.click()
         return
       }
       // Escape is the arrow in the bar on any page but Home, unless something open or being typed in takes it first.
@@ -116,10 +109,7 @@ export function Shell({
           account={account}
           menu={menu}
           profileMenu={profileMenu}
-          searchRef={searchRef}
-          searchValue={searchValue}
-          onSearchChange={onSearchChange}
-          searchContext={searchContext}
+          doings={doings}
           menuOpen={menuOpen}
           onMenuOpen={setMenuOpen}
           onNavigate={onNavigate}

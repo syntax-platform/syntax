@@ -10,6 +10,7 @@ import { openCreate } from '../create/createSheetState'
 import { usePageVisible } from '../frame/pageVisibility'
 import { useOpenLesson } from '../home/useOpenLesson'
 import { siteCourseToHomeItem } from '../home/homeData'
+import { courseHas } from '../search/find'
 import { Part, Slot } from '../slots/Part'
 import { Key } from '../ui/key'
 import { useWidth } from '../ui/useWidth'
@@ -27,8 +28,6 @@ import { arrangeYours, readYourLessons, type YourLesson } from './yours'
 import './library.css'
 
 export interface LibraryPageProps {
-  searchValue: string
-  onSearchChange: (next: string) => void
   onNavigate: (path: string) => void
   onNotice?: (message: string, onUndo?: () => void, actionLabel?: string) => void
 }
@@ -40,7 +39,7 @@ const BESIDE = 900
  * Every course you have, in one list. Pressing a course opens it: under its own row where there is only room for the list,
  * beside the list where there is more. One press on its next lesson starts it.
  */
-export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice }: LibraryPageProps) {
+export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
   const { courses, available, extensions, refresh, waiting } = useSiteCourses()
   const isOffline = useOffline()
   const visible = usePageVisible()
@@ -52,17 +51,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
   const startLesson = useOpenLesson(onNavigate)
   const communityCourses = useMemo(readCommunityCourses, [])
 
-  // The search in the bar of another page waits here, and is taken up as the Library shows.
-  const [query, setQuery] = useKept('library.query', searchValue)
-  const [taken, setTaken] = useState(searchValue)
-  if (visible && taken !== searchValue) {
-    setTaken(searchValue)
-    setQuery(searchValue)
-  }
-  const changeQuery = (next: string) => {
-    setQuery(next)
-    onSearchChange(next)
-  }
+  const [query, setQuery] = useKept('library.query', '')
 
   const lessons = useMemo(() => readYourLessons(courses, extensions), [courses, extensions])
   const yours = useMemo(
@@ -70,13 +59,18 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
     [lessons, filters, query, order, choose],
   )
   const firstTime = !waiting && lessons.length === 0 && canReadSavedLessons()
-  // Nothing added yet: Syntax's own courses stand here instead, and starting one adds it.
-  const offered = useMemo(() => (firstTime ? readYourLessons(available, []) : []), [firstTime, available])
-  const groups = firstTime
-    ? [{ state: 'offered', title: 'Start With One of These', lessons: offered }]
-    : yours.groups.length > 0
-      ? yours.groups
-      : [{ state: 'shown', title: yours.bundle?.name ?? (query.trim() ? 'Found' : 'Your Courses'), lessons: yours.shown }]
+  const addable = useMemo(() => readYourLessons(available.filter(course => !lessons.some(mine => mine.course.id === course.id)), []), [available, lessons])
+  const searching = query.trim() !== ''
+  // Nothing added yet: Syntax's own courses stand here instead, and starting one adds it. A search looks through them too.
+  const offered = useMemo(
+    () => (firstTime || (searching && yours.filterCount === 0) ? addable.filter(lesson => courseHas(lesson.site, query)) : []),
+    [firstTime, searching, yours.filterCount, addable, query],
+  )
+  const own = yours.groups.length > 0 ? yours.groups : [{ state: 'shown', title: yours.bundle?.name ?? (searching ? 'Found' : 'Your Courses'), lessons: yours.shown }]
+  const groups = [
+    ...own,
+    { state: 'offered', title: !searching ? 'Start With One of These' : firstTime ? 'Found' : 'Not in Your Library Yet', lessons: offered },
+  ].filter(group => group.lessons.length > 0)
   const listed = groups.flatMap(group => group.lessons)
 
   // Which course is open: the one last pressed, else the one last played. In a narrow window it can also be shut.
@@ -98,6 +92,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
   }, [])
 
   const list = useRef<HTMLDivElement>(null)
+  const isYours = (id: string) => lessons.some(lesson => lesson.course.id === id)
   const rows = () => [...(list.current?.querySelectorAll<HTMLElement>('.sx-crow-press') ?? [])]
   const onListKey = (event: KeyboardEvent) => {
     const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
@@ -124,12 +119,12 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
     const first = lessonToFinishFirst(course, lessonId)
     if (first) return onNotice?.(`Finish Lesson ${first.number} and this one opens`)
     const lesson = course.lessons.find(item => item.id === lessonId)
-    if (lesson) startLesson(siteCourseToHomeItem(course, !firstTime), { id: lesson.id, name: lesson.name })
+    if (lesson) startLesson(siteCourseToHomeItem(course, isYours(course.id)), { id: lesson.id, name: lesson.name })
   }
 
   const opened = (lesson: YourLesson) => {
     const { site } = lesson
-    const reading = readCourse(site, { owned: !firstTime })
+    const reading = readCourse(site, { owned: isYours(site.id) })
     return (
       <OpenCourse
         key={site.id}
@@ -138,7 +133,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
         reading={reading}
         inRow={!beside}
         line={kindOf(lesson)}
-        menu={!firstTime && <CourseMenu name={site.name} mine={lesson.origin === 'you'} onChange={() => openCreate('library')} onRemove={() => remove(site)} />}
+        menu={isYours(site.id) && <CourseMenu name={site.name} mine={lesson.origin === 'you'} onChange={() => openCreate('library')} onRemove={() => remove(site)} />}
         after={
           reading.standing === 'finished' ? (
             <>
@@ -155,10 +150,10 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
   }
 
   const model = { count: listed.length, total: lessons.length, activeState: yours.filters.progress, activeSubject: yours.filters.subject, searchValue: query }
-  const elsewhere = query.trim() ? communityCourses.filter(item => !lessons.some(mine => mine.course.id === item.course.id) && matchesSearch(item.course, query)).length : 0
+  const elsewhere = searching ? communityCourses.filter(item => matchesSearch(item.course, query) && !listed.some(shown => shown.course.id === item.course.id) && !isYours(item.course.id)).length : 0
   const clear = () => {
     choose(NO_FILTERS)
-    changeQuery('')
+    setQuery('')
   }
 
   return (
@@ -168,7 +163,7 @@ export function LibraryPage({ searchValue, onSearchChange, onNavigate, onNotice 
         <Part id="library.strip@1" model={{ states: yours.states, subjects: yours.subjects, activeState: yours.filters.progress, activeSubject: yours.filters.subject, onSelect: progress => choose({ progress }) }}>
           <LibraryTools
             query={query}
-            onQuery={changeQuery}
+            onQuery={setQuery}
             onSearchKey={onSearchKey}
             narrowings={yours.narrowings}
             onClear={() => choose(NO_FILTERS)}
