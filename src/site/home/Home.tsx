@@ -84,7 +84,7 @@ const HomeStage = memo(function HomeStage({ active, signedIn, firstName, onNavig
 
   const was = useRef(apart)
   useLayoutEffect(() => {
-    if (active && was.current !== apart && !prefersReducedMotion()) moving('turn')
+    if (active && was.current !== apart && !prefersReducedMotion()) moving('turn', 560)
     was.current = apart
   }, [active, apart])
 

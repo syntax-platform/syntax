@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { SyntaxWord, type Made } from '../components/SyntaxWord'
+import { Button } from '../ui/action'
 import { CapsuleControl } from '../ui/tabs/CapsuleControl'
 import './devWord.css'
 
@@ -40,7 +41,7 @@ export function DevWordPage() {
     <div className="sx-dev-word" style={{ '--slow': 1 / Number(speed) } as CSSProperties}>
       <h1>The Name</h1>
       <div className="sx-dev-word-row">
-        <button type="button" className="sx-btn sx-btn-primary" onClick={play}>Play</button>
+        <Button variant="primary" onClick={play}>Play</Button>
         <CapsuleControl ariaLabel="Speed" choices={SPEEDS} value={speed} onChange={setSpeed} />
       </div>
       {WAYS.map(({ made, name }, i) => {

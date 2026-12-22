@@ -5,6 +5,8 @@ import { PLACES } from '../placeList'
 import { TheS } from '../TheS'
 import { makeDivision, type Division, type Lean } from './division'
 import { measure } from './fold'
+import { makeHalves, type Halves, type Way } from './halves'
+import { House } from './House'
 import { lights } from './light'
 import './row.css'
 import './mark.css'
@@ -38,24 +40,31 @@ export interface RowProps {
   onNavigate: (path: string, options?: NavigateOptions) => void
   /** For the workshop page: how far the house has divided, whatever is open. */
   held?: number
+  /** For the workshop page: another way for the halves of the S to go. */
+  way?: Way
 }
 
 /**
  * The S and the row of places: one thing over every page, which is never replaced and only changes. Library, Community and
  * Create never move. Closed, the row is folded behind the S; opened, the S stands apart at either end of it; on a page its
- * left half has become the house, on a ground that has divided from the names (cell.ts), and its right half is drawn in.
+ * halves have gone to the corner and are the S again (halves.ts), the row has drawn in, and a ground of its own has
+ * divided from it for the house (cell.ts).
  */
-export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
+export function Row({ path, open, onOpen, onNavigate, held, way = 'strokes' }: RowProps) {
   const at: RowState = path !== '/' ? 'page' : open ? 'open' : 'closed'
   const root = useRef<HTMLDivElement>(null)
   const nav = useRef<HTMLElement>(null)
+  const layer = useRef<SVGSVGElement>(null)
   const division = useRef<Division | null>(null)
+  const halves = useRef<Halves | null>(null)
+  const goes = useRef(way)
   const was = useRef<RowState | null>(null)
   const marked = useRef(false)
 
   useLayoutEffect(() => {
     const el = root.current!
     const drawn = (division.current = makeDivision(el))
+    const flying = (halves.current = makeHalves(el, layer.current!, () => goes.current))
     was.current = null
     const put = () => {
       const size = measure(el)
@@ -63,7 +72,10 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
       placeMark(nav.current!)
     }
     still(el, put)
-    if (typeof ResizeObserver === 'undefined') return () => drawn.stop()
+    if (typeof ResizeObserver === 'undefined') return () => {
+      drawn.stop()
+      flying.stop()
+    }
     let size = `${el.offsetWidth} ${el.offsetHeight} ${nav.current!.offsetWidth}`
     const watch = new ResizeObserver(() => {
       const now = `${el.offsetWidth} ${el.offsetHeight} ${nav.current!.offsetWidth}`
@@ -76,6 +88,7 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
     return () => {
       watch.disconnect()
       drawn.stop()
+      flying.stop()
     }
   }, [])
 
@@ -83,7 +96,11 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
     const [from, el] = [was.current, nav.current!]
     was.current = at
     // Behind the S nobody sees it change.
-    if (from !== at) division.current!.to(at === 'page' ? 1 : 0, from === null || from === 'closed' ? 'once' : undefined)
+    if (from !== at) {
+      division.current!.to(at === 'page' ? 1 : 0, from === null || from === 'closed' ? 'once' : undefined)
+      // The S that is closed on Home and the one in the corner are one whole S, which travels as one (travel.ts).
+      halves.current!.to(at === 'page' ? 1 : 0, from === null || from === 'closed' || at === 'closed' ? 'once' : undefined)
+    }
     // Under nothing before, it does not glide: it is there, and only comes into sight.
     el.toggleAttribute('data-first-mark', !marked.current)
     placeMark(el)
@@ -94,6 +111,10 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
     if (held !== undefined) division.current!.hold(held)
   }, [held])
 
+  useLayoutEffect(() => {
+    goes.current = way
+  }, [way])
+
   const press = (to: string) => (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
@@ -102,14 +123,13 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
   const lean = (lean: Lean) => () => division.current?.lean(lean)
 
   return (
+    <>
     <div ref={root} className="sx-dock" data-at={at} data-testid="row">
       <nav ref={nav} className="sx-places" aria-label="Places" inert={at === 'closed' || undefined} {...lights}>
         <span className="sx-dock-ground" aria-hidden="true">
           <i data-piece="middle" />
           <i data-piece="right" />
           <svg className="sx-dock-left"><g><path /><g><path className="sx-dock-ear" d="M0.5 -1V14A14 14 0 0 0 -14 0V-1Z" /></g></g></svg>
-          <svg className="sx-dock-line"><path /></svg>
-          <span className="sx-dock-right"><svg><path d="M18 46.5H38.75a7.25 7.25 0 0 0 0-14.5H31.85" /></svg></span>
         </span>
         <a
           href="/"
@@ -124,7 +144,9 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
           onPointerDown={lean('down')}
           onPointerUp={lean('none')}
           onPointerCancel={lean('none')}
-        />
+        >
+          <House />
+        </a>
         <i className="sx-dock-light" aria-hidden="true" />
         <i data-slot="left" />
         {PLACES.map(place => (
@@ -155,5 +177,11 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
         <TheS grows />
       </button>
     </div>
+    <svg ref={layer} className="sx-halves" aria-hidden="true" focusable="false">
+      <path data-half="left" />
+      <path data-half="right" />
+      <g data-spark="">{[0, 1, 2, 3].map(i => <rect key={i} x={-1.5} y={-1.5} width={3} height={3} />)}</g>
+    </svg>
+    </>
   )
 }

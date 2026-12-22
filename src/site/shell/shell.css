@@ -73,7 +73,7 @@
 /* The name is a name beside the names of the row: their size, their line, its S as high as their capitals. */
 .sx-shell-word {
   --mark-size: 0.74em;
-  --word-wait: 90ms;
+  --word-wait: 110ms;
   position: absolute;
   z-index: 1;
   top: 0;
@@ -114,7 +114,7 @@
   transition: translate 180ms var(--sx-ease-travel);
 }
 
-.sx-shell-word [data-part='S'] > .sx-word-ink {
+.sx-shell-word > .sx-word:not([data-out]) > [data-part='S'] > .sx-word-ink {
   transition-property: transform, opacity, translate;
   transition-duration: 230ms, 230ms, 180ms;
   transition-delay: var(--word-wait), var(--word-wait), 0s;
@@ -209,6 +209,11 @@
 
 /* From where the row of places is at the top (row.css) an open Home has the name. */
 @media (min-width: 900px) {
+  /* The name is gone before its ground is. */
+  html[data-travel='into'] .sx-shell-start > .sx-start-ground {
+    transition-delay: 70ms;
+  }
+
   .sx-shell-start[data-at='open'] {
     --start-edge: calc(var(--sx-shell-pad) + var(--word-wide, 124px) - 13px);
   }
@@ -246,7 +251,7 @@
   .sx-start-ground,
   .sx-shell-start[data-at] > .sx-back-button,
   .sx-shell-word .sx-word-part,
-  .sx-shell-word [data-part='S'] > .sx-word-ink,
+  .sx-shell-word > .sx-word:not([data-out]) > [data-part='S'] > .sx-word-ink,
   .sx-shell-word > .sx-word {
     transition: none;
   }
