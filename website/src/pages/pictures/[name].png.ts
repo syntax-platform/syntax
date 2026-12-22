@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro'
 import type { SyntaxHue } from '../../../../src/site/pixelCards/palette'
 import type { PixelStage } from '../../../../src/site/pixelCards/stage'
 import { shippedCourses } from '../../lib/courses'
-import { drawLand, drawThing, type Look, type Thing } from '../../lib/land'
+import { drawLand, drawMelt, drawThing, type Look, type Thing } from '../../lib/land'
 import { courseStage, png } from '../../lib/pixels'
 import type { Shape } from '../../lib/world'
 
@@ -17,6 +17,7 @@ export function getStaticPaths() {
       (['wide', 'narrow'] satisfies Shape[]).map(shape => picture(`${look}-${shape}`, () => drawLand(look, shape))),
     ),
     ...(['star', 'ball', 'anvil'] satisfies Thing[]).map(thing => picture(thing, () => drawThing(thing))),
+    picture('melt', drawMelt),
   ]
 }
 

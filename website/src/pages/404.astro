@@ -1,37 +1,30 @@
 ---
+import Land from '../components/Land.astro'
 import Layout from '../layouts/Layout.astro'
 import { APP, page } from '../lib/site'
 ---
 
 <Layout title="Page Not Found | Syntax" description="This page does not exist.">
-  <section class="not-found container">
-    <h1 class="display">Nothing Here</h1>
-    <p>The link is old or mistyped.</p>
-    <div class="actions">
-      <a class="key key-blue" href={APP}><span class="key-face">Open Syntax</span></a>
-      <a class="key key-ghost" href={page()}><span class="key-face">Home</span></a>
+  <section class="stage lost">
+    <Land day="moon" night="moon" name="Throw the Star to the Flag" />
+    <div class="copy">
+      <h1><span>Nothing</span> <span>Out Here</span></h1>
+      <p>The link is old or mistyped.</p>
+      <a class="key key-big" href={page()}><span class="key-face">Back to the Start</span></a>
+      <a class="open" href={APP}>Open Syntax</a>
     </div>
   </section>
 </Layout>
 
+<script>
+  import { throwing } from '../lib/throwing'
+
+  throwing(document.querySelector<HTMLElement>('.lost')!, { world: 'moon' })
+</script>
+
 <style>
-  .not-found {
-    padding-top: 18vh;
-    padding-bottom: 18vh;
-    max-width: 720px;
-  }
-  h1 {
-    margin-bottom: 18px;
-    font-size: clamp(52px, 8vw, 104px);
-  }
-  p {
-    color: var(--sx-ink-muted);
-    font-size: 1.1rem;
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 32px;
-  }
+  .lost { background: rgb(5 6 14); color: #fff; }
+  p { margin: 26px 0 20px; font-size: 20px; font-weight: 550; }
+  .key { --sx-key-face: #fff; --sx-key-face-hover: #fff; --sx-key-ink: #111318; --sx-key-side: #8b92a0; }
+  .open { display: inline-block; margin-left: 14px; padding: 12px; font-weight: 700; }
 </style>

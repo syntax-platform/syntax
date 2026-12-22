@@ -27,7 +27,7 @@ const devHome = holdsDevHome(process.env) ? devHomeScript((process.env.VITE_SYNT
 const word = renderToStaticMarkup(createElement(SyntaxWord))
 ---
 
-<html lang="en" style={`--day-near:${nearColour('day')};--night-near:${nearColour('night')}`}>
+<html lang="en" style={`--day-near:${nearColour('day')};--night-near:${nearColour('night')};--melt:url(${page('pictures/melt.png')})`}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />

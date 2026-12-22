@@ -8,6 +8,8 @@ const COURSES = fileURLToPath(new URL('../../../courses', import.meta.url))
 
 interface ShippedCourse {
   id: string
+  name: string
+  subject: string
   hue: CourseCoverHue
   scene: SceneId
 }
@@ -19,6 +21,6 @@ export function shippedCourses(): ShippedCourse[] {
     .sort()
     .map(file => {
       const doc = JSON.parse(readFileSync(`${COURSES}/${file}`, 'utf8'))
-      return { id: doc.id, hue: doc.colour ?? 'blue', scene: sceneForLesson(doc.id, doc.picture as CourseArtKind) }
+      return { id: doc.id, name: doc.name, subject: doc.subject, hue: doc.colour ?? 'blue', scene: sceneForLesson(doc.id, doc.picture as CourseArtKind) }
     })
 }

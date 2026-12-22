@@ -13,6 +13,7 @@ const DROPS = { from: 0.5, every: 0.09, takes: 0.32 }
 const DROP_COUNT = 7
 
 interface Done {
+  world: WorldId
   thrown: Throw
   end: Landing
   hit: boolean
@@ -57,7 +58,7 @@ export function throwing(stage: HTMLElement, options: Options = {}) {
   let pulled = { x: 0, up: 0 }
   let hold: 'rest' | 'hand' | 'keys' | 'show' | 'spring' | 'gone' = 'rest'
   let aim: Throw | null = null
-  let flight: { thrown: Throw; end: Landing; el: HTMLElement; from: number; spin: number; landed: boolean } | null = null
+  let flight: { thrown: Throw; end: Landing; el: HTMLElement; from: number; spin: number; turn: number; landed: boolean } | null = null
   let done: Done | null = null
   let before: Done | null = null
   let doneAt = 0
@@ -101,11 +102,11 @@ export function throwing(stage: HTMLElement, options: Options = {}) {
     }
   }
 
-  function path(thrown: Throw, until: number, every: number) {
+  function path(thrown: Throw, until: number, every: number, where = world) {
     let last = start(land)
     let gone = 0
     for (let t = 0; t <= until; t += 1 / 240) {
-      const p = at(land, world, thrown, t)
+      const p = at(land, where, thrown, t)
       gone += Math.hypot(p.x - last.x, p.up - last.up)
       last = p
       if (gone < every) continue
@@ -162,11 +163,11 @@ export function throwing(stage: HTMLElement, options: Options = {}) {
     const since = (now - doneAt) / 1000
     if (before) {
       ctx.fillStyle = 'rgb(255 255 255 / 0.4)'
-      path(before.thrown, before.end.t, 5)
+      path(before.thrown, before.end.t, 5, before.world)
     }
     if (done) {
       ctx.fillStyle = '#ffd34d'
-      path(done.thrown, done.end.t, 3)
+      path(done.thrown, done.end.t, 3, done.world)
       lesson(still.matches ? 9 : since)
       sparkles(since)
     }
@@ -203,12 +204,12 @@ export function throwing(stage: HTMLElement, options: Options = {}) {
 
     if (flight) {
       const t = (now - flight.from) / 1000
-      const { thrown, end, el, spin } = flight
+      const { thrown, end, el, spin, turn } = flight
       if (t < end.t) place(el, at(land, world, thrown, t), t * spin)
       else {
         if (!flight.landed) land_(flight, now)
         // It comes down, hops twice and lies still.
-        const rest = settle(end, thrown, t - end.t, spin)
+        const rest = settle(end, thrown, t - end.t, spin, turn)
         place(el, rest, rest.turn)
         if (rest.still) {
           if (end.gone) el.remove()
@@ -222,10 +223,8 @@ export function throwing(stage: HTMLElement, options: Options = {}) {
     if (moving || hold === 'hand' || hold === 'show') frame = requestAnimationFrame(tick)
   }
 
-  function settle(end: Landing, thrown: Throw, t: number, spin: number) {
-    // Five points: it comes to rest on two of them.
-    const fifth = (Math.PI * 2) / 5
-    const flat = Math.round((end.t * spin) / fifth) * fifth
+  function settle(end: Landing, thrown: Throw, t: number, spin: number, turn: number) {
+    const flat = end.t * spin
     const side = Math.sign(Math.cos(thrown.angle)) || 1
     if (still.matches) return { x: end.x, up: end.up, turn: flat, still: true }
     const hops = [{ takes: 0.34, up: 9, on: 4 }, { takes: 0.2, up: 3, on: 2 }]
@@ -235,7 +234,7 @@ export function throwing(stage: HTMLElement, options: Options = {}) {
       const k = (t - from) / hop.takes
       if (k < 1) {
         const on = x + side * hop.on * Math.max(0, k)
-        return { x: on, up: groundUp(land, on) + REST + hop.up * 4 * k * (1 - k), turn: flat + fifth * side * k, still: false }
+        return { x: on, up: groundUp(land, on) + REST + hop.up * 4 * k * (1 - k), turn: flat + turn * side * k, still: false }
       }
       x += side * hop.on
       from += hop.takes
@@ -252,7 +251,7 @@ export function throwing(stage: HTMLElement, options: Options = {}) {
     count++
     const verdict = judge(land, world, flown.thrown, flown.end, count === 1)
     if (!verdict.hit) misses++
-    done = { thrown: flown.thrown, end: flown.end, hit: verdict.hit }
+    done = { world, thrown: flown.thrown, end: flown.end, hit: verdict.hit }
     doneAt = now
     stage.dataset.is = verdict.hit ? 'right' : 'wrong'
     options.onLanded?.({ ...verdict, thrown: flown.thrown, count, misses })
@@ -284,8 +283,11 @@ export function throwing(stage: HTMLElement, options: Options = {}) {
     aim = null
     thing.style.visibility = 'hidden'
     const end = landing(land, world, thrown, edge)
-    const spin = Math.cos(thrown.angle) >= 0 ? 7 : -7
-    flight = { thrown, end, el, spin, landed: false, from: performance.now() - (still.matches ? end.t * 1000 : 0) }
+    // It comes down the right way up: a star on two of its five points, an anvil on its foot.
+    const turn = (Math.PI * 2) / Number(thing.dataset.points)
+    const side = Math.cos(thrown.angle) >= 0 ? 1 : -1
+    const spin = (side * Math.max(1, Math.round((7 * Math.min(end.t, 2)) / turn)) * turn) / end.t
+    flight = { thrown, end, el, spin, turn: turn > 6 ? 0 : turn, landed: false, from: performance.now() - (still.matches ? end.t * 1000 : 0) }
     options.onThrow?.()
     wake()
   }

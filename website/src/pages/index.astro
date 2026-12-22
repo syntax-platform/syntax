@@ -1,8 +1,11 @@
 ---
-// The page is one lesson: throw the star, miss, see why, and take what you learned down the page. The shape of it (things
-// that live in the page, fall down it and come to rest on the words) is adapted from T3 Code's marketing home page (MIT,
-// see THIRD-PARTY-NOTICES.md). The worlds, the lesson, every picture and every word are Syntax's.
+// The page is one lesson: throw the star, miss, see why, take what you threw down the page, and change the lesson. The
+// shape of it (things that live in the page, fall down it and come to rest on the words) is adapted from T3 Code's
+// marketing home page (MIT, see THIRD-PARTY-NOTICES.md). The worlds, the lesson, every picture and every word are Syntax's.
+import Courses from '../components/Courses.astro'
+import End from '../components/End.astro'
 import Hero from '../components/Hero.astro'
+import Make from '../components/Make.astro'
 import Wrong from '../components/Wrong.astro'
 import Layout from '../layouts/Layout.astro'
 ---
@@ -10,4 +13,7 @@ import Layout from '../layouts/Layout.astro'
 <Layout>
   <Hero />
   <Wrong />
+  <Make />
+  <Courses />
+  <End />
 </Layout>

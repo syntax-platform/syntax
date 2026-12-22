@@ -182,6 +182,13 @@ function slingshot(s: PixelStage, x: number, foot: number, day: boolean): void {
     }
 }
 
+/** The order the pictures shade in, as a strip that goes from solid to nothing: each pixel four of the screen's. */
+export function drawMelt(): PixelStage {
+  const s = new PixelStage(16, 192)
+  for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) if (y / s.h < bayer(x >> 2, y >> 2)) s.setBgPixel(x, y, WHITE)
+  return s
+}
+
 const ANVIL = [
   '................',
   '.44444444444433.',

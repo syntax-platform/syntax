@@ -1,0 +1,220 @@
+---
+// The same lesson as a sentence with words to change: that is how a course is made. Another world changes how the throw
+// flies. Another thing does not, and that is the surprise.
+import { nearColour, topColour, type Look } from '../lib/land'
+import { APP, page } from '../lib/site'
+import Land from './Land.astro'
+
+const PLACES = [
+  { id: 'moon', word: 'the Moon', day: 'moon', night: 'moon', dark: true },
+  { id: 'mars', word: 'Mars', day: 'mars', night: 'mars', dark: true },
+  { id: 'earth', word: 'the Earth', day: 'day', night: 'night', dark: false },
+] satisfies { id: string; word: string; day: Look; night: Look; dark: boolean }[]
+const THINGS = [
+  { id: 'star', word: 'a star', points: 5 },
+  { id: 'ball', word: 'a basketball', points: 1 },
+  { id: 'anvil', word: 'an anvil', points: 1 },
+]
+const url = (name: string) => page(`pictures/${name}.png`)
+const places = PLACES.map(({ day, night, ...place }) => ({
+  ...place,
+  vars: Object.fromEntries(([['day', day], ['night', night]] as const).flatMap(([time, look]) => [
+    [`--${time}-wide`, `url(${url(`${look}-wide`)})`],
+    [`--${time}-narrow`, `url(${url(`${look}-narrow`)})`],
+    [`--${time}-top`, topColour(look)],
+    [`--${time}-foot`, nearColour(look)],
+  ])),
+}))
+const things = THINGS.map(thing => ({ ...thing, picture: url(thing.id) }))
+---
+
+<section class="make" data-place="moon" data-dark style={places[0]!.vars}>
+  <div class="stage">
+    <Land day="moon" night="moon" name="Throw It to the Flag" />
+    <i class="melt" aria-hidden="true"></i>
+    <div class="copy">
+      <h2><span>Change</span> <span>One Word</span></h2>
+      <p class="ask">
+        Throw <button type="button" class="word" data-word="thing"><span>{THINGS[0]!.word}</span></button>
+        <span class="on">on <button type="button" class="word" data-word="place"><span>{PLACES[0]!.word}</span></button></span>
+      </p>
+      <p class="verdict" aria-live="polite"></p>
+    </div>
+  </div>
+  <div class="foot">
+    <h2><span>Now It's</span> <span>Your Lesson</span></h2>
+    <p>
+      That is how a course is made. Say what you want to ChatGPT, Claude or Gemini, or build it by hand. Either way it is a
+      lesson people do, and either way you can change every word.
+      <a class="key" href={`${APP}create`}><span class="key-face">Make a Course</span></a>
+    </p>
+  </div>
+</section>
+<script type="application/json" id="make-words" set:html={JSON.stringify({ places, things })} />
+
+<script>
+  import { answer } from '../lib/answer'
+  import { throwing, type ThrowEvent } from '../lib/throwing'
+  import { dissolve, picture } from '../lib/veil'
+  import type { Throw, WorldId } from '../lib/world'
+
+  interface Words {
+    places: { id: WorldId; word: string; dark: boolean; vars: Record<string, string> }[]
+    things: { id: string; word: string; points: number; picture: string }[]
+  }
+  const { places, things }: Words = JSON.parse(document.getElementById('make-words')!.textContent!)
+  const make = document.querySelector<HTMLElement>('.make')!
+  const stage = make.querySelector<HTMLElement>('.stage')!
+  const land = make.querySelector<HTMLElement>('.land')!
+  const held = make.querySelector<HTMLElement>('.held')!
+  const verdict = make.querySelector<HTMLElement>('.verdict')!
+  const words = {
+    thing: make.querySelector<HTMLButtonElement>('[data-word="thing"]')!,
+    place: make.querySelector<HTMLButtonElement>('[data-word="place"]')!,
+  }
+  const calm = matchMedia('(prefers-reduced-motion: reduce)')
+
+  /** What the pull of each world does to one and the same throw. */
+  const PULL: Record<WorldId, string> = {
+    moon: 'The Moon pulls six times less than the Earth, so the same throw goes about six times as far.',
+    mars: 'Mars pulls a little more than a third as hard as the Earth, so the same throw goes further.',
+    earth: 'The Earth pulls the hardest of the three, so the same throw comes down the soonest.',
+  }
+  /** The last throw anyone made, here or at the top: the one that is thrown again. */
+  let mine: Throw | null = null
+  let again: 'place' | 'thing' | null = null
+  let place = 0
+  let thing = 0
+
+  const game = throwing(stage, {
+    world: 'moon',
+    onLanded(event) {
+      mine = event.thrown
+      if (again === 'thing') answer(verdict, 'The Same Path.', 'Heavy or light changes nothing. Where no air is in the way, everything falls alike.')
+      else if (again === 'place') answer(verdict, event.hit ? 'Right!' : event.title, PULL[places[place]!.id])
+      else answer(verdict, event.title, event.why)
+      again = null
+    },
+  })
+  addEventListener('syntax:thrown', event => {
+    mine = (event as CustomEvent<ThrowEvent>).detail.thrown
+  })
+
+  /** The same throw once more, to see what the word changed. A good one for the Earth if nobody has thrown yet. */
+  function repeat(why: 'place' | 'thing') {
+    again = why
+    game.go(mine ?? { angle: 0.9, power: 0.82 })
+  }
+
+  function turn(button: HTMLButtonElement, word: string) {
+    const old = button.firstElementChild!
+    const next = document.createElement('span')
+    next.textContent = word
+    old.replaceWith(next)
+    if (!calm.matches) next.animate([{ transform: 'translateY(0.7em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(0.22, 1.18, 0.36, 1)' })
+  }
+
+  const shown = () => /url\("?(.*?)"?\)/.exec(getComputedStyle(land).backgroundImage)![1]!
+
+  words.place.addEventListener('click', async () => {
+    if (game.busy()) return
+    const old = await picture(shown())
+    place = (place + 1) % places.length
+    const next = places[place]!
+    turn(words.place, next.word)
+    for (const el of [make, land]) for (const [name, value] of Object.entries(next.vars)) el.style.setProperty(name, value)
+    make.dataset.place = next.id
+    make.toggleAttribute('data-dark', next.dark)
+    game.change({ world: next.id })
+    await picture(shown())
+    if (!calm.matches) await dissolve(land, old)
+    if (places[place] === next) repeat('place')
+  })
+  words.thing.addEventListener('click', () => {
+    if (game.busy()) return
+    thing = (thing + 1) % things.length
+    const next = things[thing]!
+    turn(words.thing, next.word)
+    held.dataset.points = String(next.points)
+    held.querySelector('img')!.src = next.picture
+    repeat('thing')
+  })
+
+  // The other worlds are fetched when this one comes near, and your last throw flies here as you arrive.
+  new IntersectionObserver((entries, near) => {
+    if (!entries.some(entry => entry.isIntersecting)) return
+    near.disconnect()
+    const side = matchMedia('(min-width: 1040px)').matches ? 'wide' : 'narrow'
+    const time = document.documentElement.dataset.theme === 'dark' ? 'night' : 'day'
+    for (const { vars } of places) void picture(/url\((.*)\)/.exec(vars[`--${time}-${side}`]!)![1]!)
+    for (const next of things) void picture(next.picture)
+  }, { rootMargin: '600px' }).observe(stage)
+  new IntersectionObserver((entries, seen) => {
+    if (!entries.some(entry => entry.isIntersecting)) return
+    seen.disconnect()
+    if (mine) setTimeout(() => !game.busy() && repeat('place'), 500)
+    else void game.show()
+  }, { threshold: 0.7 }).observe(stage)
+</script>
+
+<style>
+  .stage { background: var(--day-top); color: var(--sx-world-ink); }
+  .foot { background: var(--day-foot); }
+  :global(:root[data-theme='dark']) .stage { background: var(--night-top); }
+  :global(:root[data-theme='dark']) .foot { background: var(--night-foot); }
+  .make[data-dark] .stage { color: #fff; }
+
+  /* The ground above comes apart into the sky below it, in the picture's own pixels. */
+  .melt {
+    --colour: var(--near);
+    top: 0;
+  }
+
+  .ask {
+    margin-top: 24px;
+    font-size: 27px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.75;
+  }
+  .on { white-space: nowrap; }
+  .word {
+    padding-bottom: 4px;
+    border-radius: 13px;
+    background: #b9bfcc;
+    color: #111318;
+    letter-spacing: inherit;
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
+  .word :global(span) {
+    display: inline-block;
+  }
+  .word {
+    box-shadow: inset 0 0 0 0 transparent;
+    background: linear-gradient(#fff, #fff) 0 0 / 100% calc(100% - 4px) no-repeat, #aab1c0;
+    padding: 0 13px 4px;
+    line-height: 1.45;
+    transition: transform 0.1s ease;
+  }
+  @media (hover: hover) { .word:hover { transform: translateY(-2px); } }
+  .word:active { transform: translateY(2px); }
+
+  .verdict { --answer: 0.42; min-height: 92px; margin-top: 12px; }
+
+  .foot { padding: 72px 20px 110px; color: #fff; }
+  .foot h2 { font-size: clamp(56px, 16.6vw, 170px); }
+  .foot h2 span { display: block; margin-left: -0.04em; }
+  .foot p { max-width: 34ch; margin-top: 32px; font-size: 19px; font-weight: 500; letter-spacing: -0.015em; line-height: 1.45; text-wrap: pretty; }
+  .foot .key { --sx-key-face: #fff; --sx-key-face-hover: #fff; --sx-key-ink: #111318; --sx-key-side: rgb(0 0 0 / 0.45); display: grid; width: max-content; margin-top: 28px; }
+
+  @media (min-width: 1040px) {
+    .ask { margin-top: 3.4vh; font-size: min(3.1vw, 5vh, 52px); }
+    .word { border-radius: 18px; padding: 0 20px 6px; background-size: 100% calc(100% - 6px); }
+    .verdict { margin-top: 2.6vh; }
+    .foot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 80px; align-items: end; padding: 100px max(48px, (100vw - 1240px) / 2) 170px; }
+    .foot h2 { font-size: min(9.4vw, 150px); }
+    .foot h2 span + span { margin-left: 0.4em; }
+    .foot p { margin: 0; font-size: 22px; }
+  }
+</style>

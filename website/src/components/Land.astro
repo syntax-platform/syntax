@@ -1,25 +1,23 @@
 ---
 // A place to throw in (lib/throwing.ts): the picture, the pixels drawn over it, and the thing in the slingshot. Without
 // script it is the picture with a good throw dotted in.
-import { nearColour, THING_SIZE, topColour, type Look, type Thing } from '../lib/land'
+import { THING_SIZE, type Look } from '../lib/land'
 import { page } from '../lib/site'
 import { at, HOLD, landing, LANDS, SEAT_UP, judge, type Shape, type Throw } from '../lib/world'
 
 interface Props {
   day: Look
   night: Look
-  thing?: Thing
-  name: string
+  /** What to call the thing in the slingshot. Without it nothing can be thrown here. */
+  name?: string
 }
-const { day, night, thing = 'star', name } = Astro.props
+const { day, night, name } = Astro.props
 
 const url = (picture: string) => `url(${page(`pictures/${picture}.png`)})`
 const style = Object.fromEntries([
   ...([['day', day], ['night', night]] as const).flatMap(([time, look]) => [
     [`--${time}-wide`, url(`${look}-wide`)],
     [`--${time}-narrow`, url(`${look}-narrow`)],
-    [`--${time}-top`, topColour(look)],
-    [`--${time}-near`, nearColour(look)],
   ]),
   ...Object.entries(LANDS).flatMap(([shape, l]) => [[`--${shape}-w`, l.w], [`--${shape}-seat`, l.w / 2 + l.seat]]),
   ['--h', LANDS.wide.h],
@@ -43,15 +41,15 @@ function guess(shape: Shape): string {
 ---
 
 <div class="land" style={style}>
-  <noscript>
+  {name && <noscript>
     {(['wide', 'narrow'] as const).map(shape => (
       <svg class={`guess guess-${shape}`} viewBox={`0 0 ${LANDS[shape].w} ${LANDS[shape].h}`} aria-hidden="true"><path d={guess(shape)}></path></svg>
     ))}
-  </noscript>
-  <canvas aria-hidden="true"></canvas>
-  <button class="thing held" type="button" disabled aria-label={name} aria-description="Enter throws it. The arrow keys aim: up and down for the angle, left and right for the pull.">
-    <span class="picture"><img src={page(`pictures/${thing}.png`)} width={THING_SIZE} height={THING_SIZE} alt="" draggable="false" /></span>
-  </button>
+  </noscript>}
+  {name && <canvas aria-hidden="true"></canvas>}
+  {name && <button class="thing held" type="button" disabled data-points="5" aria-label={name} aria-description="Enter throws it. The arrow keys aim: up and down for the angle, left and right for the pull.">
+    <span class="picture"><img src={page(`pictures/star.png`)} width={THING_SIZE} height={THING_SIZE} alt="" draggable="false" /></span>
+  </button>}
 </div>
 
 <style is:global>
@@ -75,7 +73,7 @@ function guess(shape: Shape): string {
   }
   :root[data-theme='dark'] .land { background-image: var(--night-narrow); }
 
-  .land :is(canvas, .guess) {
+  .land > :is(canvas, .guess) {
     position: absolute;
     inset: 0;
     width: 100%;

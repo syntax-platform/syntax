@@ -1,0 +1,96 @@
+---
+// The S of the app's Home, very large. As the page is scrolled it holds still and opens into its two halves, and what
+// stands between them is the way in. The holding still is T3 Code's (see THIRD-PARTY-NOTICES.md); the S is Syntax's.
+import { changeDays } from '../lib/changelog'
+import { GITHUB, page } from '../lib/site'
+import StartKey from './StartKey.astro'
+
+const [newest] = changeDays()
+const latest = newest?.points[0]
+/** SYNTAX_S cut through its middle, as in src/site/shell/TheS.tsx. */
+const HALVES = { top: 'M46 17.5H25.25a7.25 7.25 0 0 0 0 14.5H32.15', foot: 'M18 46.5H38.75a7.25 7.25 0 0 0 0-14.5H31.85' }
+---
+
+<section class="end">
+  <div class="holds">
+    {Object.entries(HALVES).map(([side, d]) => (
+      <svg class={`half half-${side}`} viewBox="13 13 38 38" fill="none" aria-hidden="true"><path d={d} stroke="currentColor" stroke-width="8.5"></path></svg>
+    ))}
+    <div class="between">
+      <h2>Your Turn</h2>
+      <StartKey class="key-big" />
+    </div>
+  </div>
+</section>
+
+<section class="more">
+  <a href={page('changelog/')}>
+    <strong>Changelog</strong>
+    {newest && latest && <span><b>{newest.label}.</b> {latest.lead} {latest.text}</span>}
+  </a>
+  <a href={GITHUB}>
+    <strong>GitHub</strong>
+    <span>Syntax is open. Read the code, change it, send it back.</span>
+  </a>
+</section>
+
+<style>
+  .end { padding: 60px 0; }
+  .holds {
+    --size: min(86vw, 50svh);
+    --away: calc(var(--size) * 0.44);
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: calc(var(--size) * 1.9);
+    overflow: clip;
+  }
+  .half {
+    grid-area: 1 / 1;
+    width: var(--size);
+    height: var(--size);
+    overflow: visible;
+    transform: translateY(calc(var(--away) * var(--to)));
+  }
+  .half-top { --to: -1; }
+  .half-foot { --to: 1; }
+  .between { grid-area: 1 / 1; display: grid; justify-items: center; gap: 22px; }
+  .between h2 { font-size: min(15vw, 9svh); }
+
+  @media (min-width: 1040px) {
+    .holds { --size: min(40vw, 62vh); --away: min(31vw, 460px); height: 100vh; }
+    .half { transform: translateX(calc(var(--away) * var(--to))); }
+    .between { gap: 34px; }
+    .between h2 { font-size: min(8.4vw, 15vh, 140px); }
+  }
+
+  /* Where scrolling can drive it, the S is whole when it arrives and opens while the page holds still. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .end { height: 230svh; padding: 0; view-timeline: --end block; }
+      .holds { position: sticky; top: 0; height: 100svh; }
+      .half, .between { animation: open linear both; animation-timeline: --end; animation-range: contain 6% contain 62%; }
+      .between { animation-name: appear; animation-range: contain 30% contain 60%; }
+    }
+  }
+  @keyframes open { from { transform: none; } }
+  @keyframes appear { from { opacity: 0; transform: scale(0.8); } }
+
+  .more a {
+    display: grid;
+    gap: 10px;
+    padding: 34px 20px 38px;
+    border-top: 2px solid var(--sx-border);
+    transition: background-color 0.16s ease;
+  }
+  .more a:last-child { border-bottom: 2px solid var(--sx-border); }
+  @media (hover: hover) { .more a:hover { background: var(--sx-tint-1); } }
+  .more strong { font-size: clamp(46px, 13vw, 120px); font-weight: 800; letter-spacing: -0.06em; line-height: 1; }
+  .more span { max-width: 38ch; color: var(--sx-ink-muted); font-size: 18px; font-weight: 500; line-height: 1.4; text-wrap: pretty; }
+  .more b { color: var(--sx-ink); font-weight: 700; }
+  @media (min-width: 1040px) {
+    .more a { grid-template-columns: 1fr minmax(0, 420px); align-items: center; padding: 44px max(48px, (100vw - 1240px) / 2) 52px; }
+    .more strong { font-size: min(9vw, 132px); }
+    .more span { font-size: 21px; }
+  }
+</style>
