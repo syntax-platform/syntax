@@ -173,10 +173,6 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
   visibility: hidden;
 }
 
-.sx-halves-under {
-  z-index: calc(var(--sx-z-bar) - 2);
-}
-
 .sx-halves[data-flying] {
   visibility: visible;
 }
@@ -184,8 +180,10 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
 /* The end of the row a half goes into, or comes out from behind. */
 .sx-halves-end {
   position: absolute;
-  inset: 0;
+  top: 0;
+  bottom: 0;
   overflow: hidden;
+  visibility: hidden;
 }
 
 .sx-halves .sx-s {
@@ -193,7 +191,6 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
   position: absolute;
   top: 0;
   left: 0;
-  visibility: hidden;
   transform-origin: 0 0;
 }
 
@@ -292,7 +289,7 @@ html:is([data-travel='home'], [data-travel='into']) :is(.sx-dock, .sx-shell-star
   opacity: 1;
   transform: none;
   transition:
-    transform 200ms var(--sx-ease-travel) 80ms,
+    transform 220ms var(--sx-ease-travel) 80ms,
     opacity 80ms ease-out 80ms;
 }
 
