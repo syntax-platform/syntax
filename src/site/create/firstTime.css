@@ -1,20 +1,20 @@
 /*
  * Create before anything is made: one tight column, everything on the same two edges. The numbers are those of a column
- * 392 px wide, and --grow makes all of it larger at once, so nothing is laid out again for a bigger window.
+ * 24.5rem wide, and --grow makes all of it larger at once, so nothing is laid out again for a bigger window.
  */
 .sx-create:has(.sx-make) {
   --grow: 1;
   width: 100%;
   /* The first page stands a little above the middle; every other step starts at the same height. */
   padding-top: max(var(--sx-space-2), calc((100dvh - 128px - 480px * var(--grow)) * 0.3));
-  padding-bottom: var(--sx-space-6);
+  padding-bottom: 0;
 }
 
 .sx-make {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  width: 392px;
+  width: 24.5rem;
   margin-inline: auto;
   zoom: var(--grow);
 }
@@ -49,7 +49,12 @@
 
 @media (min-width: 1700px) and (min-height: 1000px) {
   .sx-create:has(.sx-make) {
-    --grow: 1.6;
+    --grow: 1.45;
+  }
+
+  /* The words are larger here by themselves (tokens.css), so the column keeps their lines as they were. */
+  .sx-make {
+    width: 430px;
   }
 }
 
