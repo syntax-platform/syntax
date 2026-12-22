@@ -24,10 +24,11 @@ const HILLS = 30
 function useRidge(root: RefObject<HTMLElement | null>, apart: boolean): void {
   useLayoutEffect(() => {
     const ground = root.current?.querySelector<HTMLElement>('.sx-home-ground')
-    const shell = root.current?.closest<HTMLElement>('.sx-shell')
-    if (!ground || !shell) return
-    if (!apart) return void shell.style.removeProperty('--home-ridge')
-    const place = () => shell.style.setProperty('--home-ridge', `${ground.offsetTop - HILLS}px`)
+    // On the land itself and nowhere above it: whatever is written there, everything below it has its styles worked out again.
+    const land = root.current?.closest('.sx-shell')?.querySelector<HTMLElement>('.sx-world-land')
+    if (!ground || !land) return
+    if (!apart) return void land.style.removeProperty('--home-ridge')
+    const place = () => land.style.setProperty('--home-ridge', `${ground.offsetTop - HILLS}px`)
     place()
     if (typeof ResizeObserver === 'undefined') return
     const watch = new ResizeObserver(place)

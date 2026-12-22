@@ -93,8 +93,11 @@ export const travel = (path: string): Mover => (to, show, back) => {
 
   for (const animation of running) animation.cancel()
   if (!into) keepUnder()
-  root.dataset.travel = way
-  flushSync(show)
+  flushSync(() => {
+    show()
+    // After it: `show` reads how far down this page is, which asks for the whole page again once this mark is on it.
+    root.dataset.travel = way
+  })
 
   // The part of a page that is scrolled under the bar stays unseen as it goes down.
   const hidden = Math.max(0, under - page.getBoundingClientRect().top)
