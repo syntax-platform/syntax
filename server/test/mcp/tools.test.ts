@@ -68,7 +68,7 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
       .sort()
     assert.deepEqual(cardTools, ['create_course', 'edit_course', 'publish_course'])
 
-    // Resources: ui://syntax/course-window-1.html is listed and readable with MCP App MIME type.
+    // Resources: the card is listed and readable with MCP App MIME type.
     const resources = await mcpAnn.client.listResources()
     assert.ok(resources.resources.length > 2) // the card, and the skills
     assert.equal(resources.resources[0]!.uri, MCP_APP_RESOURCE_URI)

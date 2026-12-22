@@ -1,0 +1,38 @@
+/* A lesson at the height it needs, inside something else: the lesson screen's own looks (lesson.css), unfixed from the window. */
+.sx-lesson.sx-player {
+  --side: clamp(16px, 5vw, 32px);
+  --lesson-w: 620px;
+  /* The lesson screen takes these from the phone's height as well. */
+  --say: clamp(20px, 6vw, 24px);
+  --words: clamp(16px, 4.7vw, 18px);
+  --read: clamp(17px, 4.8vw, 19px);
+  container: player / inline-size;
+  height: auto;
+  background: none;
+}
+/* A chat makes its frame as short as the card, which the lesson screen would take for a phone on its side. Nothing here
+   may follow the window's height. */
+.sx-player .sx-lesson-frame { flex-direction: column; margin: 0; border: 0; border-radius: 0; overflow: visible; }
+.sx-player .sx-lesson-stage { display: block; min-height: calc(var(--held, 0px) + 36px); padding: 20px var(--side) 16px; overflow: visible; }
+.sx-player .sx-lesson-column, .sx-player .sx-lesson-column:has([data-figure]) { max-width: var(--lesson-w); margin: 0 auto; padding: 0; }
+.sx-player .sx-lesson-page > :last-child { flex: none; }
+.sx-player .sx-lesson-shelf { width: auto; justify-content: flex-start; padding: 0 var(--side) 20px; overflow: visible; }
+.sx-player .sx-lesson-shelf::after { display: none; }
+.sx-player .sx-lesson-band { border-top: 3px solid var(--shelf-line); border-left: 0; }
+.sx-player .sx-lesson-note { grid-template-columns: 40px minmax(0, 1fr); gap: 12px; min-height: 0; margin-block: 0; padding: 16px 0; }
+.sx-player .sx-lesson-sign { width: 40px; height: 40px; }
+.sx-player .sx-lesson-said[data-link] .sx-lesson-said-title { padding-right: 112px; }
+.sx-player .sx-lesson-link { position: absolute; }
+.sx-player .sx-lesson-note[data-empty] { padding: 0; }
+.sx-player .sx-lesson-shelf > .sx-lesson-quiet { margin-top: 4px; }
+
+.sx-player-steps { position: relative; width: 100%; max-width: 684px; margin: 0 auto; padding: 16px var(--side) 0; }
+/* The pieces are drawn by the lesson; over each lies a button, so any page can be opened. */
+.sx-player-jumps { position: absolute; inset: 6px var(--side) -8px; display: flex; }
+.sx-player-jumps button { flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; }
+.sx-player-jumps button:focus-visible { outline: 2px solid var(--sx-accent); }
+
+.sx-player-changed { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -6px 0 8px; color: var(--sx-ink-muted); font-size: 14px; line-height: 20px; }
+.sx-player-changed .sx-lesson-quiet { flex: none; margin-right: -12px; padding: 0 12px; font-size: 14px; }
+.sx-player-end-note { margin: 16px auto 0; max-width: 420px; color: var(--sx-ink-muted); font-size: 14px; line-height: 20px; text-align: center; text-wrap: balance; }
+::highlight(sx-changed) { background: color-mix(in srgb, var(--course-l, var(--sx-accent)) 26%, transparent); }

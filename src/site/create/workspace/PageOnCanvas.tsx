@@ -3,8 +3,7 @@
 // chosen, its words changed in place. Far from the view it keeps only its frame.
 import { memo, useEffect, useRef, useState } from 'react'
 import type { OpCall, PageDoc } from '@syntax-platform/course'
-import { CourseArtboard } from '../aiWindow/CourseArtboard'
-import type { PageDraftOverride } from '../aiWindow/cardHelpers'
+import { CourseArtboard, type PageDraftOverride } from '../CourseArtboard'
 import type { PlacedPage } from './layout'
 
 function sameValue(a: unknown, b: unknown): boolean {
@@ -78,13 +77,8 @@ export const PageOnCanvas = memo(function PageOnCanvas({
         <CourseArtboard
           item={{ lessonId: place.lessonId, lessonName, page }}
           pageNumber={place.number}
-          isBuilding={false}
           isSelected={selected}
-          isProblem={false}
           isSolved={solved}
-          aiLabel="your AI"
-          editMode={false}
-          panMode={false}
           onSaveOverride={save}
           onSolved={() => setSolved(true)}
           onFocusBoard={() => onSelect(page.id)}

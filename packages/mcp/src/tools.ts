@@ -4,10 +4,10 @@ import {
   CallToolRequestSchema, ErrorCode, GetPromptRequestSchema, ListPromptsRequestSchema, ListResourcesRequestSchema,
   ListToolsRequestSchema, McpError, ReadResourceRequestSchema, type CallToolResult,
 } from '@modelcontextprotocol/sdk/types.js'
-import { ACTIONS, MCP_APP_MIME_TYPE, MCP_APP_RESOURCE_URI, codeOf, inputJsonSchema, type ActionName } from '@syntax-platform/course/actions'
+import { ACTIONS, MCP_APP_MIME_TYPE, MCP_APP_OLDER_URIS, MCP_APP_RESOURCE_URI, codeOf, inputJsonSchema, type ActionName } from '@syntax-platform/course/actions'
 import { INSTRUCTIONS } from '@syntax-platform/course/directions'
 import { z } from 'zod'
-import { cardFor, courseLink } from './card.ts'
+import { cardFor, courseLink, type Read } from './card.ts'
 import type { Answered, Connection } from './connection.ts'
 import type { McpOptions } from './http.ts'
 import { runOf, type Session } from './session.ts'
@@ -57,7 +57,7 @@ export function toolServer(session: Session, connection: Connection, options: Pi
   server.setRequestHandler(ReadResourceRequestSchema, async ({ params: { uri } }) => {
     const skill = skillAt(uri)
     if (skill) return { contents: [{ uri, mimeType: 'text/markdown', text: skill.text }] }
-    if (uri !== MCP_APP_RESOURCE_URI) throw new McpError(ErrorCode.InvalidParams, `There is nothing at ${uri}. resources/list gives what there is.`)
+    if (uri !== MCP_APP_RESOURCE_URI && !MCP_APP_OLDER_URIS.includes(uri)) throw new McpError(ErrorCode.InvalidParams, `There is nothing at ${uri}. resources/list gives what there is.`)
     return {
       contents: [{
         uri, mimeType: MCP_APP_MIME_TYPE, text: await options.cardHtml(),
@@ -102,7 +102,9 @@ export function toolServer(session: Session, connection: Connection, options: Pi
     if (name === 'person_edit') args.summary ||= `Edited in the card in ${connection.aiName}`
 
     let done: Answered
+    let before: Answered | undefined
     try {
+      if (name === 'edit_course' && session.drawsCards) before = await connection.act('read_course', { courseId: args.courseId }, 'ai', runId)
       done = await connection.act(name, args, by, runId)
     } catch (error) {
       log('error', 'mcp.tool_failed', { tool: name, runId, error: error instanceof Error ? error.stack : String(error) })
@@ -111,7 +113,7 @@ export function toolServer(session: Session, connection: Connection, options: Pi
 
     const tellsCard = TELLS_CARD.has(name) || (name === 'read_course' && session.drawsCards)
     const card = tellsCard
-      ? await cardFor(connection, { name, args, answer: done.ok ? done.answer : null, ...(done.ok ? {} : { refused: done }), runId, site, startedAt })
+      ? await cardFor(connection, { name, args, answer: done.ok ? done.answer : null, ...(done.ok ? {} : { refused: done }), ...(before?.ok ? { before: (before.answer as unknown as Read).course } : {}), runId, site, startedAt })
         .catch(error => void log('error', 'mcp.card_failed', { tool: name, runId, error: String(error) }))
       : undefined
 
