@@ -1,2 +1,2 @@
-export { playSound, resetSoundForTests, scheduleSound, soundRenderSeconds, LESSON_SOUNDS } from './playSound'
-export type { LessonSound, SoundOptions } from './playSound'
+export { playSound, resetSoundForTests } from './playSound'
+export type { LessonSound } from './playSound'

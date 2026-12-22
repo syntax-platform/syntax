@@ -65,7 +65,7 @@ export const STARTER_COURSE_IDS = [
 ] as const
 
 /** On My Own onboarding starters (AGREED.md R13): three lessons, Unit Circle first, no circuits. */
-export const ONBOARDING_STARTER_IDS = [
+const ONBOARDING_STARTER_IDS = [
   'sample-unit-circle',
   'sample-orbits-and-gravity',
   'sample-counting-arrangements',

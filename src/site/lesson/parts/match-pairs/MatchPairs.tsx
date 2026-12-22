@@ -23,7 +23,6 @@ interface Place extends End { port: Point; left: number; right: number; top: num
 
 /** How near the end of a wire must come to a port before it is drawn in. */
 const REACH = 40
-const other = (side: Side): Side => (side === 'left' ? 'right' : 'left')
 const portOf = (tile: HTMLElement): Point => ({ x: tile.offsetLeft + (tile.dataset.side === 'left' ? tile.offsetWidth : 0), y: tile.offsetTop + tile.offsetHeight / 2 })
 const same = (a: End | null, b: End | null) => a?.side === b?.side && a?.id === b?.id
 

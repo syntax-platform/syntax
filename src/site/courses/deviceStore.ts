@@ -28,8 +28,8 @@ import type {
 export const SITE_EXTENSIONS_STORAGE_KEY = 'syntax.site.extensions.v1'
 export const LESSON_DRAFTS = 'syntax.lesson.loop.v1'
 export const SITE_PROGRESS_STORAGE_KEY = 'syntax.site.progress.v1'
-export const SITE_LIBRARY_LEFT_KEY = 'syntax.site.library-left.v1'
-export const SITE_INSTALLED_ORDER_KEY = 'syntax.installed.order.v1'
+const SITE_LIBRARY_LEFT_KEY = 'syntax.site.library-left.v1'
+const SITE_INSTALLED_ORDER_KEY = 'syntax.installed.order.v1'
 export const SITE_COURSES_EVENT = 'syntax:site-courses-changed'
 
 const VALID_HUES = new Set<CourseCoverHue>([
@@ -381,7 +381,7 @@ export function readInstalledOrder(): string[] {
   }
 }
 
-export function writeInstalledOrder(ids: readonly string[]): boolean {
+function writeInstalledOrder(ids: readonly string[]): boolean {
   try {
     const unique = Array.from(new Set(ids.filter(id => typeof id === 'string' && id.length > 0)))
     localStorage.setItem(SITE_INSTALLED_ORDER_KEY, JSON.stringify(unique))

@@ -9,18 +9,6 @@
   display: inline-block;
 }
 
-/* Host portal keeps data-extension for scoped styles while staying below the host top bar. */
-.sx-mod-portal[data-extension] {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: var(--sx-z-mod);
-}
-
-.sx-mod-portal[data-extension] > * {
-  pointer-events: auto;
-}
-
 .sx-mod-status-stack {
   position: relative;
   z-index: 10;

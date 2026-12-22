@@ -20,7 +20,7 @@ import {
  *   unavailable     Clerk did not load in time (blocked script, outage). Sign in says so, with Try again.
  *   offline         The browser is offline and Clerk is not loaded.
  */
-export type AccountMode = 'signed-out' | 'signed-in'
+type AccountMode = 'signed-out' | 'signed-in'
 export type SignInAvailability = 'ready' | 'loading' | 'not-configured' | 'unavailable' | 'offline'
 
 export interface AccountState {

@@ -12,7 +12,7 @@ export const LABS_WARNING_KEY = 'syntax.labs.warning-accepted.v1'
  *              Beta users can still turn it off in Labs; Stable users can still preview it early.
  * - 'default': On by default everywhere, kept briefly in Labs as a safe opt-out before removing the flag.
  */
-export type LabRollout = 'opt-in' | 'beta' | 'default'
+type LabRollout = 'opt-in' | 'beta' | 'default'
 
 export interface LabDefinition {
   readonly id: LabId
@@ -26,7 +26,7 @@ export interface LabDefinition {
  * Gate call sites through `useLab('<id>')` or `isLabEnabled('<id>')` so unfinished experiments stay
  * cleanly sectioned off from core screens and can move `'opt-in' -> 'beta' -> 'default'` in one line.
  */
-export const LABS = {
+const LABS = {
   pixelBanners: {
     id: 'pixelBanners',
     title: 'Pixel Page Banners',
@@ -174,11 +174,6 @@ function subscribe(listener: () => void): () => void {
 /** Reads whether a single Labs feature is enabled right now. */
 export function isLabEnabled(id: LabId): boolean {
   return readSnapshot()[id]
-}
-
-/** Reads all Labs flags synchronously. */
-export function readAllLabs(): LabState {
-  return readSnapshot()
 }
 
 /** React hook that re-renders whenever the given Labs flag changes. */

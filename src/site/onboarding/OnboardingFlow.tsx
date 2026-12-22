@@ -4,7 +4,7 @@ import { logInfo } from '../core/log'
 import { installOnboardingStarters } from '../courses/installCourse'
 import { markWelcomeDone } from '../welcome/welcomeDone'
 import { OnboardingHeader } from './Frame'
-import { STEPS, type Draft, type StepId, type StepProps } from './flow'
+import { STEPS, type StepId, type StepProps } from './flow'
 import { AllSetStep } from './steps/AllSetStep'
 import { StartersStep } from './steps/StartersStep'
 import { WelcomeStep } from './steps/WelcomeStep'
@@ -74,5 +74,3 @@ function screenOf(step: StepId, props: StepProps): ReactNode {
       return <AllSetStep key={step} {...props} />
   }
 }
-
-export type { Draft }

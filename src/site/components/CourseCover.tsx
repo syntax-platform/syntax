@@ -2,28 +2,13 @@ import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { Slot } from '../slots/Part'
 import type { CourseArtKind, CourseCoverHue, CourseProgressState } from '../library/libraryModel'
-import {
-  COURSE_HUE_LINE_COLORS,
-  ACTIVITY_FALLBACK_PALETTE,
-  hexToCoverHue,
-  resolveCourseChartColor,
-  resolveSharedCourseCoverStyle,
-  type ThemeColorPair,
-} from './courseColors'
 import { useShownTheme } from '../core/theme/colorMode'
 import { courseColorVars } from '../home/HomeDecor'
 import { sceneForLesson } from '../pixelCards/courseSceneMap'
 import { PixelSceneCanvas } from '../pixelCards/PixelSceneCanvas'
 import './courseCover.css'
 
-export type { CourseArtKind, CourseCoverHue, ThemeColorPair }
-export {
-  COURSE_HUE_LINE_COLORS,
-  ACTIVITY_FALLBACK_PALETTE,
-  hexToCoverHue,
-  resolveCourseChartColor,
-  resolveSharedCourseCoverStyle,
-}
+export type { CourseArtKind, CourseCoverHue }
 
 export interface CourseCoverCourse {
   id: string

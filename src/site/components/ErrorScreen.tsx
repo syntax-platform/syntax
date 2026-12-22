@@ -28,11 +28,11 @@ export interface ErrorScreenProps {
   fullPage?: boolean
 }
 
-export function shouldShowErrorDiagnostics(channel: SyntaxChannel): boolean {
+function shouldShowErrorDiagnostics(channel: SyntaxChannel): boolean {
   return channel === 'dev' || channel === 'beta' || channel === 'local'
 }
 
-export function getBuildLabel(): string {
+function getBuildLabel(): string {
   const explicit = (import.meta.env?.VITE_SYNTAX_BUILD ?? '').trim()
   if (explicit) return explicit
   const commit = (import.meta.env?.VITE_SYNTAX_COMMIT ?? '').trim()

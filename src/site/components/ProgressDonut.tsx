@@ -18,7 +18,7 @@ import {
 } from './donutGeometry'
 import './progressDonut.css'
 
-export type ProgressStatsState = 'ready' | 'empty' | 'loading' | 'error'
+type ProgressStatsState = 'ready' | 'empty' | 'loading' | 'error'
 
 export interface ProgressDonutProps {
   donut: LearningDonutData

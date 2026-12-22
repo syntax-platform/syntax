@@ -29,7 +29,7 @@ export function coverOfDoc(doc: Pick<CourseDoc, 'id' | 'name' | 'colour' | 'pict
 }
 
 /** The lessons as the site plays them: each with its pages, straight from the document. */
-export function lessonsOfDoc(doc: Pick<CourseDoc, 'lessons'>): SiteCourseLesson[] {
+function lessonsOfDoc(doc: Pick<CourseDoc, 'lessons'>): SiteCourseLesson[] {
   return (upgradeCourse(doc).input as CourseDoc).lessons
 
 }

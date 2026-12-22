@@ -4,7 +4,7 @@ import { openCreate } from '../../create/createSheetState'
 import { logInfo, logWarn } from '../log'
 import { notify } from '../../notice/notify'
 
-export const DEV_PRESSES_KEY = 'syntax.dev.open-presses.v1'
+const DEV_PRESSES_KEY = 'syntax.dev.open-presses.v1'
 
 /**
  * One press. `@create` opens Create the way its button does (a phone has no button, and the menu's row does the same).

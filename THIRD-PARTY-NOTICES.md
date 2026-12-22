@@ -68,13 +68,13 @@ Nothing else was taken: none of Doop's server, database, design tools, names, pi
 
 ## osu! and osu!framework
 
-Sources: https://github.com/ppy/osu, commit `ffe52fc875102cbc92e6780de9e6081c26d204bc`, and https://github.com/ppy/osu-framework, commit `25ba9ae63adbaeca622dcb18f002337e08b088d8`. Licensed under the MIT Licence. osu!: Copyright (c) 2025 ppy Pty Ltd. osu!framework: Copyright (c) 2024 ppy Pty Ltd. The notices are in `vendor/osu/osu/LICENCE`, `vendor/osu/osu-framework/LICENCE` and `src/site/library/player/LICENCE`.
+Sources: https://github.com/ppy/osu, commit `ffe52fc875102cbc92e6780de9e6081c26d204bc`, and https://github.com/ppy/osu-framework, commit `25ba9ae63adbaeca622dcb18f002337e08b088d8`. Licensed under the MIT Licence. osu!: Copyright (c) 2025 ppy Pty Ltd. osu!framework: Copyright (c) 2024 ppy Pty Ltd. The notices are in `src/site/library/player/LICENCE`.
 
-`vendor/osu/` holds byte-for-byte copies of the song select source files, keeping their paths, so Syntax's version can be compared with the original line by line (`vendor/osu/SONG-SELECT.md`). They are never built, tested, type-checked or linted: the app's `tsconfig` and the test runner only read `src/`, and nothing imports from `vendor/`.
+The original files are not kept here: each converted file names the ones it came from, at the commits above.
 
 Two files in Syntax are still converted from them, both in `src/site/library/player/`, rewritten in TypeScript and CSS and naming their sources in their first lines. `physics.ts` is the easing that settles a movement the same way at any frame rate, from `osu.Framework/Utils/Interpolation.cs`. `MedalOverlay.tsx` (with `medalOverlay.css`) is the finished-course celebration, from `osu.Game/Overlays/MedalOverlay.cs`, `MedalAnimation.cs` and `MedalSplash/DrawableMedal.cs`; it shows Syntax's own card instead of a medal. Earlier versions of the Labs view "New Library" converted much more of song select; that code is gone (DECISIONS N178, N181).
 
-Nothing else was taken: no osu! textures, sounds, fonts, words, names or logos. osu-resources (CC BY-NC 4.0) is not used, and its Torus and Venera fonts need a commercial licence, so they are not used either; if any osu-resources file ever is, it is listed in its own section here as non-commercial, with attribution and a note of what was changed.
+Nothing else was taken: no osu! textures, fonts, words, names or logos. The intro's two sounds come from osu-resources (CC BY-NC 4.0) and are listed in "osu!resources" below. Its Torus and Venera fonts need a commercial licence, so they are not used.
 
 ## Excalidraw MCP
 
@@ -142,18 +142,7 @@ Source: https://github.com/cloudflare/skills, commit `632f781b4a1f889050af7dbf70
 
 Source: https://github.com/ppy/osu, commit `ffe52fc875102cbc92e6780de9e6081c26d204bc`, and https://github.com/ppy/osu-framework, commit `25ba9ae63adbaeca622dcb18f002337e08b088d8`. Licensed under the MIT Licence. Copyright (c) ppy Pty Ltd.
 
-Syntax's opening intro (Labs, Welcome Intro) is osu!'s welcome intro followed by its triangles intro, converted line by line from osu!'s own code. The original files are kept unchanged in `vendor/osu/` (with ppy's licences and a README naming the commits) so anyone can compare; `vendor/` is never built, tested or shipped. The converted code sits in `src/site/welcome/intro/` with ppy's licence in its `LICENCE` file, and each file's header names the files it was converted from.
-
-| osu! file | Syntax file |
-|---|---|
-| `osu.Game/Screens/Menu/IntroWelcome.cs` | `src/site/welcome/intro/IntroWelcome.ts` |
-| `osu.Game/Screens/Menu/IntroTriangles.cs`, osu-framework `Graphics/Shapes/Triangle.cs`, `Utils/RNG.cs` | `src/site/welcome/intro/IntroTriangles.ts` |
-| `osu.Game/Screens/Menu/IntroScreen.cs`, `MainMenu.cs`, `osu.Game/Graphics/Containers/ScalingContainer.cs` | `src/site/welcome/intro/IntroScreen.ts` |
-| `osu.Game/Screens/Menu/LogoVisualisation.cs` | `src/site/welcome/intro/LogoVisualisation.ts` |
-| `osu.Game/Graphics/Sprites/LogoAnimation.cs` | `src/site/welcome/intro/LogoAnimation.ts` |
-| osu-framework `Graphics/Transforms/DefaultEasingFunction.cs`, `Graphics/TransformableExtensions.cs` | `src/site/welcome/intro/Transforms.ts` |
-
-Two things are changed on screen: the word "osu!" reads "Syntax" (with Syntax's monochrome "SEE IT ; LEARN IT" banner replacing osu!'s four game-mode icons), and osu!'s logo is Syntax's S mark, drawn as outlines in the same way. osu!'s name and logo are trademarks of ppy Pty Ltd and are not used. osu!'s font, Torus, needs a commercial licence, so the words use Plus Jakarta Sans, which Syntax already ships.
+The first version of Syntax's opening intro was converted from osu!'s welcome and triangles intros. That code is gone: the intro in `src/site/welcome/intro/` is Syntax's own, and only its sounds come from osu!resources (below). osu!'s name and logo are trademarks of ppy Pty Ltd and are not used. The notice is kept for the code named in "osu! and osu!framework" above.
 
 ```
 Copyright (c) 2025 ppy Pty Ltd <contact@ppy.sh>.

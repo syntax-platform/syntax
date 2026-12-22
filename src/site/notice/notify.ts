@@ -6,7 +6,7 @@ import { logInfo } from '../core/log'
  * one action ("Undo", "Start", "Try Again"), closing by itself. Built on
  * Sonner; the look lives in notice.css and the host in SiteToaster.
  */
-export interface NoticeAction {
+interface NoticeAction {
   label: string
   onPress: () => void
 }
@@ -24,11 +24,11 @@ export interface NoticeOptions {
 }
 
 /** The mark before the line: none for a plain note, a check when something is done, a warning when it went wrong. */
-export type NoticeTone = 'info' | 'success' | 'error'
+type NoticeTone = 'info' | 'success' | 'error'
 
 /** A notice with an action stays longer, so there is time to press it. */
-export const NOTICE_MS = 4000
-export const NOTICE_WITH_ACTION_MS = 6000
+const NOTICE_MS = 4000
+const NOTICE_WITH_ACTION_MS = 6000
 
 export function notify(message: string, options: NoticeOptions = {}): string | number {
   const { action, id, source, testId = 'site-notice', tone = 'info' } = options

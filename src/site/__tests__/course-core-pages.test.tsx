@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readCourseProgress, resetSiteExtensionsForTest, validateExtensionPayload, type SiteCourse } from '../courses'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 import { siteCourseKinds } from '../course/kinds'
-import { workedKeypad } from '../lesson/parts/worked/keypad'
+import { workedKeypad } from './workedKeypad'
 
 const file = {
   schemaVersion: 1,

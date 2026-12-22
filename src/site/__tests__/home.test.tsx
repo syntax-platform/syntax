@@ -2,8 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import {
-  countRecordsByLocalDay,
-  deleteCourseLessonActivity,
   readLocalLessonActivityRecords,
   recordLessonFinish,
 } from '../courses'
@@ -238,7 +236,7 @@ describe('Reduced motion, extension slot isolation, and local activity store', (
     expect(errSpy).toHaveBeenCalled()
   })
 
-  it('deduplicates local lesson finishes by (courseId, lessonId, localDay) and supports per-course delete', () => {
+  it('deduplicates local lesson finishes by (courseId, lessonId, localDay)', () => {
     expect(
       recordLessonFinish({
         courseId: 'sample-boolean-circuits',
@@ -275,14 +273,8 @@ describe('Reduced motion, extension slot isolation, and local activity store', (
       }),
     ).toBe(true)
 
-    const counts = countRecordsByLocalDay(readLocalLessonActivityRecords())
-    expect(counts['2026-12-07']).toBe(3)
-    expect(counts['2026-12-08']).toBe(1)
-
-    deleteCourseLessonActivity('sample-boolean-circuits')
-    const afterDelete = countRecordsByLocalDay(readLocalLessonActivityRecords())
-    expect(afterDelete['2026-12-07']).toBe(1)
-    expect(afterDelete['2026-12-08']).toBeUndefined()
+    const days = readLocalLessonActivityRecords().map(record => record.localDay).sort()
+    expect(days).toEqual(['2026-12-07', '2026-12-07', '2026-12-07', '2026-12-08'])
   })
 
   it('accumulates sequential hide and resize updates without losing earlier changes', () => {

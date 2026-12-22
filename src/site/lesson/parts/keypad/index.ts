@@ -6,6 +6,6 @@ import type { KeypadInput, KeypadState } from './declaration'
 import { KeypadView } from './KeypadView'
 
 export const keypadPart: Part<KeypadInput, KeypadState> = { kind: keypadEntry, View: KeypadView }
-export { keypadEntry, keypadJsonSchema, KeypadInput, keysOf, padRows } from './declaration'
-export type { KeypadInPlay, KeypadState, KeypadValue, Worked } from './declaration'
-export { examples } from './examples'
+export { keypadEntry, KeypadInput } from './declaration'
+export type { KeypadState } from './declaration'
+

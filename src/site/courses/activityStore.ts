@@ -5,15 +5,12 @@ import {
   LESSON_ACTIVITY_CHANGED_EVENT,
   consumeRecentFinishTransitionInState,
   deduplicateActivity,
-  deleteCourseActivityFromState,
   formatUtcDayKey,
-  lessonActivityRecordKey,
   parseLocalDayKey,
   readUnifiedCourseState,
   readUnifiedCourseStateOrThrow,
   readUnifiedHomeRecency,
   recordActivityFinishOnly,
-  recordRecentFinishTransitionInState,
   toLocalDayKey,
   type HomeRecencyState,
   type LessonFinishRecord,
@@ -21,7 +18,7 @@ import {
 } from './courseStateStore'
 
 export type { HomeRecencyState, LessonFinishRecord, RecentFinishTransition }
-export { formatUtcDayKey, lessonActivityRecordKey, parseLocalDayKey, toLocalDayKey }
+export { formatUtcDayKey, parseLocalDayKey, toLocalDayKey }
 
 export interface LessonActivityReadResult {
   records: LessonFinishRecord[]
@@ -61,14 +58,6 @@ export function recordLessonFinish(input: {
   return recordActivityFinishOnly(input)
 }
 
-/**
- * Removes all saved activity records for a course when the learner deletes
- * that course's saved learning data.
- */
-export function deleteCourseLessonActivity(courseId: string): void {
-  deleteCourseActivityFromState(courseId)
-}
-
 export interface ReadLessonActivityOptions {
   /** When true, storage read failures throw instead of silently returning empty. */
   throwOnStorageError?: boolean
@@ -87,23 +76,8 @@ export async function readLessonActivity(
   }
 }
 
-export function countRecordsByLocalDay(
-  records: readonly LessonFinishRecord[],
-): Record<string, number> {
-  const unique = deduplicateActivity(records)
-  const counts: Record<string, number> = {}
-  for (const rec of unique) {
-    counts[rec.localDay] = (counts[rec.localDay] ?? 0) + 1
-  }
-  return counts
-}
-
 export function readHomeRecency(): HomeRecencyState {
   return readUnifiedHomeRecency()
-}
-
-export function recordRecentFinishTransition(info: RecentFinishTransition): void {
-  recordRecentFinishTransitionInState(info)
 }
 
 export function consumeRecentFinishTransition(courseId: string): RecentFinishTransition | null {

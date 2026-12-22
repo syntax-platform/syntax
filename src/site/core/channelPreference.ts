@@ -4,7 +4,7 @@ import { CHANNEL_PREFERENCE_KEY, OLDER_CHANNEL_PREFERENCE_KEY } from './storage/
 export type PreferredChannel = 'stable' | 'beta'
 
 export { CHANNEL_PREFERENCE_KEY, OLDER_CHANNEL_PREFERENCE_KEY }
-export const CHANNEL_COOKIE_NAME = 'syntax_channel'
+const CHANNEL_COOKIE_NAME = 'syntax_channel'
 
 const DEFAULT_STABLE_ORIGIN = 'https://app.syntax1.one'
 const DEFAULT_BETA_ORIGIN = 'https://beta.syntax1.one'

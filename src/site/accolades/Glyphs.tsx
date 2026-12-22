@@ -10,7 +10,7 @@ interface GlyphProps extends SVGProps<SVGSVGElement> {
  * instead of generic stock icons or AI clichés.
  */
 
-export function EverythingGlyph({ size = 18, ...rest }: GlyphProps) {
+function EverythingGlyph({ size = 18, ...rest }: GlyphProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true" {...rest}>
       <rect x="2.75" y="2.75" width="6" height="6" rx="1.8" stroke="currentColor" strokeWidth="1.8" fill="currentColor" fillOpacity="0.14" />

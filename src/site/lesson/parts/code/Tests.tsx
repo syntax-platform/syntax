@@ -4,7 +4,7 @@ import { Check, RotateCw } from 'lucide-react'
 import type { CodeTest, RawTest } from '@syntax-platform/course/parts/code/run'
 
 /** A value the way it is written in code. */
-export function literal(value: unknown): string {
+function literal(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(literal).join(', ')}]`
   if (value && typeof value === 'object') {
     const fields = Object.entries(value).map(([key, item]) => `${/^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key)}: ${literal(item)}`)

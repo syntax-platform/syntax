@@ -59,7 +59,7 @@ const ART_CYCLE: readonly CourseArtKind[] = [
   'sort',
 ]
 
-export function hashCourseId(input: string): number {
+function hashCourseId(input: string): number {
   let hash = 0
   for (let i = 0; i < input.length; i += 1) {
     hash = (hash * 31 + input.charCodeAt(i)) | 0
@@ -75,7 +75,7 @@ function parseHexChannels(hex: string): [number, number, number] {
   ]
 }
 
-export function relativeLuminance(hex: string): number {
+function relativeLuminance(hex: string): number {
   const weights = [0.2126, 0.7152, 0.0722]
   return parseHexChannels(hex).reduce((sum, byte, idx) => {
     const channel = byte / 255
@@ -84,13 +84,13 @@ export function relativeLuminance(hex: string): number {
   }, 0)
 }
 
-export function contrastRatio(hexA: string, hexB: string): number {
+function contrastRatio(hexA: string, hexB: string): number {
   const a = relativeLuminance(hexA)
   const b = relativeLuminance(hexB)
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
 }
 
-export function ensureThemeContrast(
+function ensureThemeContrast(
   color: string | null | undefined,
   fallback: string,
   theme: 'light' | 'dark',
@@ -248,7 +248,7 @@ export function resolveCourseChartColor(options: {
 }
 
 /** The ink a course page puts on its own colour: white in light, near black in dark. */
-export const COURSE_PAGE_INK: ThemeColorPair = { light: '#ffffff', dark: '#111318' }
+const COURSE_PAGE_INK: ThemeColorPair = { light: '#ffffff', dark: '#111318' }
 
 function mixToward(hex: string, target: number, amount: number): string {
   return (

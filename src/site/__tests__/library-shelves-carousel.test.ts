@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { packShelves, type LibraryGroup, type YourLesson } from '../library/yours'
+import { packShelves, type LibraryGroup } from '../library/yours'
 import { layOutStage } from '../library/player/stageLayout'
 import { dampContinuously } from '../library/player/physics'
 

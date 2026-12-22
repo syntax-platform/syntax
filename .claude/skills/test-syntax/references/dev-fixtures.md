@@ -14,7 +14,7 @@ Open the panel with `Ctrl + .` or **States** in the site menu. If a screen state
 
 ## Seeding custom course libraries
 
-- In the browser: load `src/site/core/dev/savedWork.ts` from the dev server (see `scripts/fill.mjs` for an example) to save specific courses at chosen lesson progress points.
+- In the browser: load `src/site/core/dev/savedWork.ts` from the dev server to save specific courses at chosen lesson progress points.
 - In Vitest tests: use `src/site/__tests__/savedCourses.ts` to seed real courses without duplicating fixtures.
 - For sample progress previews: add `?homePreview=forty-samples` when testing high-count Home and Profile layouts.
 
