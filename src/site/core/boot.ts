@@ -10,8 +10,10 @@ const CLEAR_MS = 260
 const MOVE_MS = 560
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 
-/** The S of whatever screen has arrived. Home's only while it is closed: opened, it is two halves in two places. */
+/** Home's S while it is closed (opened, it is two halves in two places), or the sign-in screen's. */
 const LANDS_ON = '.sx-dock[data-at="closed"] .sx-home-mark > .sx-s, .sx-shell-mark > .sx-s, [data-boot-lands] > .sx-s'
+/** The longest a page that is there itself stays behind the S for what it still has to ask for. */
+const WHOLE_MOST_MS = 2500
 
 const layer = typeof document === 'undefined' ? null : document.getElementById('boot')
 let held: Promise<unknown> = Promise.resolve()
@@ -44,16 +46,20 @@ const STILL_MOST_MS = 6000
 async function changeOver(boot: HTMLElement) {
   const until = performance.now() + STILL_MOST_MS
   while (performance.now() < until && (isWaiting() || !restoreDepths())) await nextFrame()
-  const waiting = boot.querySelector<HTMLElement>('.boot-page')
-  const opacity = waiting ? getComputedStyle(waiting).opacity : '1'
-  if (waiting && opacity !== '1') {
-    waiting.style.animation = 'none'
-    await waiting.animate([{ opacity }, { opacity: 1 }], { duration: 140, easing: 'ease-out' }).finished.catch(() => undefined)
-  }
   restoreDepths()
   finishArrivals()
   boot.remove()
-  waiting?.remove()
+  boot.querySelector('.boot-page')?.remove()
+}
+
+/** From the S to the page in one step, so it waits for what the page itself waits for, and not for ever. */
+async function clearTo(boot: HTMLElement) {
+  const until = performance.now() + WHOLE_MOST_MS
+  while (performance.now() < until && isWaiting()) await nextFrame()
+  finishArrivals()
+  boot.style.pointerEvents = 'none'
+  await boot.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: prefersReducedMotion() ? 0 : 240, easing: 'ease-out' }).finished.catch(() => undefined)
+  boot.remove()
 }
 
 /** Brief wait for web fonts so first-load typography settles before the S leaves, capped so a slow network never stalls boot. */
@@ -73,11 +79,11 @@ export async function leaveBoot(): Promise<void> {
   await nextFrame()
   await nextFrame()
   if (!boot.isConnected) return
-  if (document.documentElement.dataset.boot !== 'middle') return changeOver(boot)
+  if (document.documentElement.dataset.boot === 'still') return changeOver(boot)
+  if (document.documentElement.dataset.boot !== 'middle') return clearTo(boot)
   const mark = boot.querySelector<HTMLElement>('.boot-s')
-  const breath = boot.querySelector<HTMLElement>('.boot-breath')
   const ground = boot.querySelector<HTMLElement>('.boot-ground')
-  if (!mark || !breath || !ground || prefersReducedMotion() || document.hidden || typeof mark.animate !== 'function') return boot.remove()
+  if (!mark || !ground || prefersReducedMotion() || document.hidden || typeof mark.animate !== 'function') return boot.remove()
 
   const root = document.documentElement
   const ownedTravel = root.dataset.travel === undefined
@@ -85,13 +91,13 @@ export async function leaveBoot(): Promise<void> {
   boot.style.pointerEvents = 'none'
   boot.removeAttribute('role')
   const own = [...document.querySelectorAll<HTMLElement>(LANDS_ON)].find(s => s.getBoundingClientRect().width > 0)
-  const now = getComputedStyle(breath).transform
-  breath.style.animation = 'none'
-  const settle = breath.animate([{ transform: now }, { transform: 'none' }], { duration: MOVE_MS, easing: EASE, fill: 'both' })
   const clear = ground.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLEAR_MS, easing: 'ease-out', fill: 'both' })
   const moves = [clear]
-  if (now !== 'none') moves.push(settle)
-  else settle.cancel()
+  // The two halves close from wherever their breath has them.
+  for (const half of mark.querySelectorAll<HTMLElement>('[data-half]')) {
+    const now = getComputedStyle(half).transform
+    if (now !== 'none') moves.push(half.animate([{ transform: now }, { transform: 'none' }], { duration: MOVE_MS, easing: EASE, fill: 'both' }))
+  }
   if (own) {
     const from = mark.getBoundingClientRect()
     const to = own.getBoundingClientRect()
@@ -112,7 +118,6 @@ export async function leaveBoot(): Promise<void> {
     if (own) own.style.visibility = ''
     boot.remove()
     for (const move of moves) move.cancel()
-    breath.style.animation = ''
     boot.style.pointerEvents = ''
     if (ownedTravel && root.dataset.travel === 'boot') delete root.dataset.travel
   }

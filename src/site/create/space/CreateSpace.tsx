@@ -6,7 +6,7 @@ import type { CourseDoc } from '@syntax-platform/course'
 import { refreshConnections, useAi } from '../../ai/aiStore'
 import { notify } from '../../notice/notify'
 import { Button } from '../../ui/action'
-import { LoadingBlock } from '../../ui/loading'
+import { PageWait } from '../../ui/loading'
 import { StepSwap } from '../../ui/motion/StepSwap'
 import { StateBlock } from '../../ui/state'
 import { CapsuleControl } from '../../ui/tabs'
@@ -16,6 +16,7 @@ import type { ConnectAi } from '../createPlace'
 import { CreateMoreButton } from '../CreateMoreButton'
 import {
   ensureCourseOpenable,
+  lastMadeCourses,
   listMadeCourses,
   readDevAiOverride,
   readMadeCourseById,
@@ -57,13 +58,15 @@ export function CreateSpace({
   const aiState = useAi()
   const devOverride = readDevAiOverride()
 
-  const [courses, setCourses] = useState<MadeCourse[]>([])
-  const [coursesLoading, setCoursesLoading] = useState(true)
+  const [courses, setCourses] = useState<MadeCourse[]>(() => lastMadeCourses() ?? [])
+  const [coursesLoading, setCoursesLoading] = useState(() => lastMadeCourses() === null)
   const [coursesError, setCoursesError] = useState<string | null>(null)
   const [directCourse, setDirectCourse] = useState<MadeCourse | null>(null)
   const [directLoading, setDirectLoading] = useState(Boolean(selectedId))
   const [directError, setDirectError] = useState<string | null>(null)
   const [selectedDoc, setSelectedDoc] = useState<CourseDoc | null>(null)
+  const [docProblem, setDocProblem] = useState<string | null>(null)
+  const [docTry, setDocTry] = useState(0)
   const [removedUndo, setRemovedUndo] = useState<{ name: string; undo: () => Promise<unknown> } | null>(null)
 
   const loadCourses = useCallback(async () => {
@@ -145,18 +148,19 @@ export function CreateSpace({
     }
     if (loadedDocKeyRef.current === key) return
     setSelectedDoc(null)
+    setDocProblem(null)
     let cancelled = false
     void readMadeCourseDoc(course).then(reply => {
       if (cancelled) return
       if (reply.ok) {
         loadedDocKeyRef.current = key
         setSelectedDoc(reply.value)
-      }
+      } else setDocProblem(reply.say)
     })
     return () => {
       cancelled = true
     }
-  }, [selectedCourseId, selectedCourseVersion])
+  }, [selectedCourseId, selectedCourseVersion, docTry])
 
   const connectedList = aiState.connections.status === 'ready' ? aiState.connections.list : []
   const isNetworkOffline =
@@ -268,7 +272,7 @@ export function CreateSpace({
         <StepSwap stepKey={viewKey} direction={direction}>
           <div className="sx-space-page">
             {tab === 'courses' && !selectedCourse && selectedId && directLoading && (
-              <LoadingBlock height={180} label="Opening course" />
+              <PageWait label="Loading the Course" />
             )}
 
             {tab === 'courses' && !selectedCourse && selectedId && !directLoading && directError && (
@@ -313,6 +317,8 @@ export function CreateSpace({
               <CourseDetailView
                 course={selectedCourse}
                 doc={selectedDoc}
+                problem={docProblem}
+                onTryAgain={() => setDocTry(n => n + 1)}
                 startPublishOpen={openPublish}
                 onBack={leaveCourse}
                 onOpen={() => void handleOpenInSyntax(selectedCourse)}

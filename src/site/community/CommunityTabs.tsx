@@ -3,7 +3,7 @@ import { ArrowUpDown, ChevronRight } from 'lucide-react'
 import { isOfficial } from '../courses'
 import { courseColorVars } from '../home/HomeDecor'
 import { FilterMenu } from '../ui/menu/FilterMenu'
-import { LoadingBlock } from '../ui/loading'
+import { Arrive } from '../ui/loading'
 import { Section } from '../ui/page'
 import { StateBlock } from '../ui/state'
 import { COMMUNITY_BUNDLES, missingFrom } from './bundles'
@@ -45,8 +45,7 @@ export function useMakers() {
 
 /** The front: a little of everything, each with the way to all of it. Searching shows what matches, in kinds. */
 function Discover({ query, onQuery }: TabProps) {
-  const { inLibrary, go, waiting, start } = useCommunity()
-  const link = useLink()
+  const { waiting } = useCommunity()
   const makers = useMakers()
   const arranged = useArranged(query, NO_CHOICE, 'newest')
   if (query.trim()) {
@@ -62,7 +61,25 @@ function Discover({ query, onQuery }: TabProps) {
     )
   }
   // Which shelves stand here depends on the Library, so none is drawn and then taken away under the reader.
-  if (waiting) return <LoadingBlock height="100vh" label="Loading Community" testId="community-waiting" />
+  return <Arrive state={waiting ? 'coming' : 'here'} label="Loading Community" testId="community-waiting" shape={DISCOVER_SHAPE}><Shelves /></Arrive>
+}
+
+/** Featured and Subjects, empty, at their real size. */
+const DISCOVER_SHAPE = (
+  <div className="cp-page cp-shape">
+    <i className="sx-shape" />
+    <div className="cp-features"><i className="sx-shape" /><i className="sx-shape" /></div>
+    <i className="sx-shape" />
+    <div className="cp-subjects">{Array.from({ length: 6 }, (_, i) => <i key={i} className="sx-shape" />)}</div>
+  </div>
+)
+
+/** What Discover shows before anything is searched for. */
+function Shelves() {
+  const { inLibrary, go, start } = useCommunity()
+  const link = useLink()
+  const makers = useMakers()
+  const arranged = useArranged('', NO_CHOICE, 'newest')
   // Discover adapts to what is already in the Library: hide already-added courses from Featured and New,
   // and omit bundles whose courses are all in the Library. The Courses and Bundles tabs still show everything.
   const featured = arranged.featured.filter(item => !inLibrary.has(item.course.id))

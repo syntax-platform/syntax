@@ -13,7 +13,7 @@ import { getChannel } from '../core/channel'
 import { callServer } from '../core/server'
 import { Key } from '../ui/key'
 import { TheS } from '../shell/TheS'
-import { LoadingBlock } from '../ui/loading'
+import { PageWait } from '../ui/loading'
 import { StateBlock } from '../ui/state'
 import { usePrefersReducedMotion } from '../ui/useMedia'
 import { keepArrivalRoute } from '../welcome/returnPath'
@@ -279,12 +279,7 @@ export function ConnectPage({
     return (
       <div className="sx-connect-canvas">
         <section className="sx-connect-card" aria-label="Reading connection request" data-testid="connect-waiting">
-          <div className="sx-connect-loading">
-            <div className="sx-connect-badge" data-boot-lands>
-              <TheS />
-            </div>
-            <LoadingBlock height={190} label="Reading the request" />
-          </div>
+          <PageWait className="sx-connect-wait" label="Reading the Request" onTryAgain={() => setAttempt(n => n + 1)} />
         </section>
       </div>
     )
@@ -381,10 +376,7 @@ export function ConnectPage({
               onClick={() => void answer(true)}
             >
               {phase === 'approving' ? (
-                <>
-                  <span className="sx-connect-spinner" aria-hidden="true" />
-                  Connecting...
-                </>
+                'Connecting'
               ) : confirmed ? (
                 <>
                   <Check size={18} strokeWidth={2.6} aria-hidden="true" />
@@ -404,10 +396,7 @@ export function ConnectPage({
               onClick={() => void answer(false)}
             >
               {phase === 'declining' ? (
-                <>
-                  <span className="sx-connect-spinner" aria-hidden="true" />
-                  Cancelling...
-                </>
+                'Cancelling'
               ) : (
                 'Cancel'
               )}

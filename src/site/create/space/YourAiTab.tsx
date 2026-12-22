@@ -13,7 +13,7 @@ import { Button } from '../../ui/action'
 import { ConfirmDialog } from '../../ui/dialog'
 import { Island } from '../../ui/island'
 import { Key } from '../../ui/key'
-import { LoadingBlock } from '../../ui/loading'
+import { Arrive } from '../../ui/loading'
 import { Row, RowList } from '../../ui/page'
 import { StateBlock } from '../../ui/state'
 import { aiChoice } from '../ai'
@@ -108,9 +108,7 @@ export function YourAiTab({
       </div>
 
       <Island as="section" className="sx-space-island" aria-label="Connected AIs">
-        {isConnecting ? (
-          <LoadingBlock height={120} label="Finding your connected AI" />
-        ) : connections.length === 0 ? (
+        <Arrive state={isConnecting ? 'coming' : 'here'} label="Finding Your Connected AI" shape={<i className="sx-shape" style={{ height: 56 }} />} onTryAgain={onRetry}>{connections.length === 0 ? (
           <StateBlock
             compact
             title="No AI Connected"
@@ -155,7 +153,7 @@ export function YourAiTab({
               )
             })}
           </RowList>
-        )}
+        )}</Arrive>
 
         <div className="sx-space-island-divider" />
 

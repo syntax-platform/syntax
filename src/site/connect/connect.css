@@ -271,22 +271,6 @@
   pointer-events: none;
 }
 
-.sx-connect-spinner {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: sx-connect-spin 700ms linear infinite;
-}
-
-@keyframes sx-connect-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .sx-connect-redirect {
   margin: 0;
   font-size: 12px;
@@ -304,13 +288,11 @@
   word-break: break-all;
 }
 
-/* Loading skeleton inside the same card frame */
-.sx-connect-loading {
+/* As high as the question that takes its place. */
+.sx-connect-wait.is-page {
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
+  min-height: 400px;
+  color: var(--sx-world-ink);
 }
 
 /* Phone */
@@ -336,10 +318,6 @@
   .sx-connect-card[data-phase='leaving'],
   .sx-connect-card[data-phase='leaving-cancel'] {
     transform: none;
-  }
-
-  .sx-connect-spinner {
-    animation: none;
   }
 }
 
