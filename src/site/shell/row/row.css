@@ -7,7 +7,8 @@
   /* What answers a pointer anywhere on this ground, and what answers a press. */
   --light: color-mix(in srgb, var(--sx-notch-full) 8%, transparent);
   --light-down: color-mix(in srgb, var(--sx-notch-full) 15%, transparent);
-  --place-size: clamp(1.5rem, 0.95rem + 0.9vw, 2.125rem);
+  /* Never so large, whatever the size of text is set to, that the row would reach the ends of the bar. */
+  --place-size: min(clamp(1.5rem, 0.95rem + 0.9vw, 2.125rem), 2.72vw);
   /* A hair of an edge, where the ground stands over a page of its own colour. */
   --notch-line: drop-shadow(0 0 0.8px color-mix(in srgb, var(--sx-notch-full) 55%, transparent));
 }
