@@ -20,14 +20,16 @@ const DRAWS_CARD = new Set<string>(['create_course', 'edit_course', 'publish_cou
 const TELLS_CARD = new Set<string>([...DRAWS_CARD, 'person_edit', 'allow_publish', 'take_back', 'undo', 'redo'] satisfies (ActionName | string)[])
 
 const appOnly = (name: ActionName) => 'appOnly' in ACTIONS[name]
+/** The card reads the whole course itself, and a host lets it call only a tool that is listed. The model reads by lesson. */
+const FOR_THE_CARD = (name: ActionName) => appOnly(name) || name === 'read_course'
 const NAMES = (Object.keys(ACTIONS) as ActionName[]).filter(name => !('httpOnly' in ACTIONS[name]))
-const TOOLS = NAMES.filter(name => !('quiet' in ACTIONS[name])).map(name => ({
+const TOOLS = NAMES.filter(name => FOR_THE_CARD(name) || !('quiet' in ACTIONS[name])).map(name => ({
   name,
   description: ACTIONS[name].does,
   inputSchema: inputJsonSchema(name) as { type: 'object'; properties?: Record<string, object>; required?: string[] },
   ...(DRAWS_CARD.has(name) ? { _meta: { ui: { resourceUri: MCP_APP_RESOURCE_URI }, 'ui/resourceUri': MCP_APP_RESOURCE_URI } } : {}),
   // The host hides a card-only tool from the model.
-  ...(appOnly(name) ? { _meta: { ui: { visibility: ['app'] } } } : {}),
+  ...(FOR_THE_CARD(name) ? { _meta: { ui: { visibility: ['app'] } } } : {}),
 }))
 
 const SkillsList = z.object({ method: z.literal('skills/list'), params: z.object({ cursor: z.string().optional() }).passthrough().optional() })
@@ -44,7 +46,7 @@ export function toolServer(session: Session, connection: Connection, options: Mc
   })
 
   // A host that draws no cards could show a card-only tool to the model, so it is not told of them.
-  server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: session.drawsCards ? TOOLS : TOOLS.filter(tool => !appOnly(tool.name)) }))
+  server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: session.drawsCards ? TOOLS : TOOLS.filter(tool => !FOR_THE_CARD(tool.name)) }))
 
   server.setRequestHandler(ListResourcesRequestSchema, () => ({
     resources: [
@@ -85,7 +87,7 @@ export function toolServer(session: Session, connection: Connection, options: Mc
       const publish = /publish/i.test(params.name)
         ? ' Only the person decides to publish: tell them to press Publish in the card and Allow, then call publish_course; or to publish it themselves in Syntax.'
         : ''
-      return says(`Unknown tool "${params.name}".${publish} The tools are: ${TOOLS.map(tool => tool.name).filter(n => !appOnly(n)).join(', ')}.`, true)
+      return says(`Unknown tool "${params.name}".${publish} The tools are: ${TOOLS.map(tool => tool.name).filter(n => !FOR_THE_CARD(n)).join(', ')}.`, true)
     }
     if (appOnly(name) && !session.drawsCards) {
       log('warn', 'mcp.app_only_refused', { tool: name, runId })
