@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
 import { useAccount } from '../../account'
 import { CourseCover } from '../../components/CourseCover'
 import { logInfo } from '../../core/log'

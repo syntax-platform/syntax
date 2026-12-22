@@ -47,6 +47,7 @@ import {
   type ChartPeriod,
   type CourseCatalogHint,
 } from './activityModel'
+import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import './activity.css'
 
 interface SharedActivityContextValue {
@@ -781,11 +782,7 @@ function useCountUp(target: number): number {
   useEffect(() => {
     const origin = shownRef.current
     if (origin === target) return
-    const reduce =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduce || typeof requestAnimationFrame !== 'function') {
+    if (prefersReducedMotion() || typeof requestAnimationFrame !== 'function') {
       shownRef.current = target
       setShown(target)
       return

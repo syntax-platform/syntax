@@ -26,7 +26,7 @@ export function geometry(report: Emit) {
     }
     const boxes: Box[] = []
     const visible: { node: Element, rect: DOMRect, id: string }[] = []
-    const bar = document.querySelector('.sx-desk-bar,.sx-phone-top-bar,body > header')
+    const bar = document.querySelector('.sx-shell-bar, body > header')
     const bottom = bar?.getBoundingClientRect().bottom ?? 0
     const nodes = document.querySelectorAll<HTMLElement>(selector)
     for (let i = 0; i < Math.min(nodes.length, 500) && boxes.length < 80; i++) {

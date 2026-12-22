@@ -200,8 +200,7 @@ export function setDevStateReloadForTest(next: (() => void) | null): void {
 }
 
 function go(route: string): void {
-  // Also drops a query outside the hash, or a welcome step in it would follow into the next state.
-  window.history.replaceState(window.history.state, '', `${window.location.pathname}#${route}`)
+  window.history.replaceState(null, '', route)
   skipIntroOnNextLoad()
   // A fresh page, so no sheet or half-finished screen from the old state is left over.
   loadPage()

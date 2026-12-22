@@ -67,20 +67,14 @@ html[data-channel='beta'][data-theme='dark'] {
 }
 
 /* The bars. A pseudo-element cannot stand inside :is(), so each rule names them one by one. */
-html[data-channel] .sx-desk-bar,
-html[data-channel] .sx-phone-header-shell,
 html[data-channel] .sx-website-bar,
 html[data-channel] .sx-lesson-bar { background: none; box-shadow: none; }
 html[data-channel] .sx-lesson-bar { position: relative; z-index: 1; }
 html[data-channel] .sx-boot,
 html[data-channel] .sx-boot-bar { position: relative; }
-html[data-channel] .sx-desk-bar::before,
-html[data-channel] .sx-phone-header-shell::before,
 html[data-channel] .sx-website-bar::before,
 html[data-channel] .sx-lesson-bar::before,
 html[data-channel] .sx-boot::before,
-html[data-channel] .sx-desk-bar::after,
-html[data-channel] .sx-phone-header-shell::after,
 html[data-channel] .sx-website-bar::after,
 html[data-channel] .sx-lesson-bar::after {
   --melt: 20px; /* how much of its foot softens into the page, all within the bar */
@@ -102,7 +96,7 @@ html[data-channel] .sx-lesson-bar::after {
   pointer-events: none;
 }
 /* Here controls stand on the brightest of the sky, so by day their glass is deeper. */
-html[data-channel] :is(.sx-website-bar, .sx-phone-header-shell) { --sky-fill: var(--sky-fill-deep); }
+html[data-channel] .sx-website-bar { --sky-fill: var(--sky-fill-deep); }
 /* The loading screen's bar (index.html) is narrower than the screen, so its sky hangs on the screen. */
 html[data-channel] .sx-boot::before { z-index: 0; bottom: auto; height: 64px; }
 
@@ -110,8 +104,6 @@ html[data-channel] .sx-boot::before { z-index: 0; bottom: auto; height: 64px; }
    light. Only its opacity moves (N41), so it costs no painting. It rests with reduced motion and while the page is
    hidden (channelSky.ts). The course page's own fade under its bar, which used this layer, would grey the page below
    the sky's foot, so it is replaced here (hence the !important). */
-html[data-channel] .sx-desk-bar::after,
-html[data-channel] .sx-phone-header-shell::after,
 html[data-channel] .sx-website-bar::after,
 html[data-channel] .sx-lesson-bar::after {
   inset: 0 !important;
@@ -127,12 +119,10 @@ html[data-channel] .sx-lesson-bar::after {
   62% { opacity: 0.45; }
   100% { opacity: 1; }
 }
-html[data-channel][data-sky-rest] :is(.sx-desk-bar, .sx-phone-header-shell, .sx-website-bar, .sx-lesson-bar)::after {
+html[data-channel][data-sky-rest] :is(.sx-website-bar, .sx-lesson-bar)::after {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
-  html[data-channel] .sx-desk-bar::after,
-  html[data-channel] .sx-phone-header-shell::after,
   html[data-channel] .sx-website-bar::after,
   html[data-channel] .sx-lesson-bar::after { animation: none; opacity: 0.5; }
 }
@@ -140,29 +130,19 @@ html[data-channel][data-sky-rest] :is(.sx-desk-bar, .sx-phone-header-shell, .sx-
 @media (max-width: 639px) {
   html[data-channel] .sx-boot::before { height: 56px; }
   /* The name stands on the deep of the sky, and Beta's constellation between it and the buttons. */
-  html[data-channel] .sx-phone-header-shell::before,
   html[data-channel] .sx-website-bar::before,
   html[data-channel] .sx-boot::before { --sky-at: -60px; --sky-art-at: -60px; }
-  html[data-channel='beta'] .sx-phone-header-shell::before,
   html[data-channel='beta'] .sx-website-bar::before,
   html[data-channel='beta'] .sx-boot::before { --sky-art-at: -254px; }
-  html[data-channel] .sx-phone-header-shell::after,
   html[data-channel] .sx-website-bar::after { --sky-at: -60px; }
-  /* The phone's bar holds 44 pixel buttons in 56, so its foot softens in less. */
-  html[data-channel] .sx-phone-header-shell::before,
-  html[data-channel] .sx-phone-header-shell::after { --melt: 12px; }
 }
 
 /* Words straight on the sky are the sky's ink. Every control is set apart by a soft fill with a little light at its top
    and a little shade under it, never a line, as T3 Code's sit on its art. The colours are changed on the bar's own
    controls, never on the bar, and never inside a menu or a panel that opens from it: those keep their own look in
    either scheme. An open search field is where one types, so it keeps its own look. */
-html[data-channel] .sx-desk-bar .sx-mark,
-html[data-channel] .sx-phone-header-shell :is(.sx-mark, .sx-phone-top-title),
 html[data-channel] .sx-website-bar .sx-mark,
 html[data-channel] .sx-boot-mark { color: var(--sky-ink); }
-html[data-channel] :is(.sx-desk-bar, .sx-phone-header-shell, .sx-website-bar)
-  :is(.sx-capsule, .sx-icon-btn, .sx-profile-btn, .sx-back-bubble, .sx-create-open, .sx-search-field-shell:not(:has(.is-open)), .sx-website-app):not(.sx-menu-panel *),
 html[data-channel] .sx-lesson-bar .sx-key-tool {
   --sx-tint-1: var(--sky-fill);
   --sx-acrylic: var(--sky-fill);
@@ -179,27 +159,16 @@ html[data-channel] .sx-lesson-bar .sx-key-tool {
   --sx-tile-side: transparent;
   --sx-tile-line: transparent;
 }
-html[data-channel] :is(.sx-desk-bar, .sx-phone-header-shell, .sx-website-bar)
-  :is(.sx-capsule, .sx-icon-btn, .sx-profile-btn):not(.sx-menu-panel *),
-html[data-channel] :is(.sx-desk-bar, .sx-website-bar) .sx-create-open::before,
-html[data-channel] .sx-desk-bar .sx-search-field-shell.is-desk:not(:has(.is-open))::before {
+html[data-channel] .sx-website-bar
+  :is(.sx-capsule, .sx-icon-btn, .sx-profile-btn):not(.sx-menu-panel *) {
   box-shadow: var(--sky-shade);
 }
-/* The way back from Create is words, so it has the same fill and shade drawn behind it. */
-html[data-channel] .sx-desk-bar .sx-back-bubble { background-color: var(--sky-fill); box-shadow: var(--sky-shade); }
 /* The tab group has the round buttons' light, drawn from its very edge: from inside its unseen border it would repeat
    there as a line. */
-html[data-channel] :is(.sx-desk-bar, .sx-phone-header-shell, .sx-website-bar) .sx-capsule:not(.sx-menu-panel *) {
+html[data-channel] .sx-website-bar .sx-capsule:not(.sx-menu-panel *) {
   background-image: radial-gradient(ellipse 130% 110% at 25% -10%, var(--sky-sheen), transparent 90%);
   background-origin: border-box;
 }
-/* Create's hover is the same step lighter as the round buttons', and the AIs that pass through it are set apart by shade. */
-@media (hover: hover) {
-  html[data-channel] :is(.sx-desk-bar, .sx-website-bar) .sx-create-open:hover::before { background-color: color-mix(in srgb, var(--sky-fill), #fff 8%); }
-}
-html[data-channel] .sx-desk-bar .sx-create-open-ais > img { border-color: transparent; box-shadow: 0 1px 4px rgb(0 0 0 / 28%); }
-/* The gear while Settings is open stands on a light plate: its icon takes the sky's own dark. */
-html[data-channel] .sx-phone-settings-btn[data-open] { color: var(--sky-status); }
 /* A lesson's pages still to come, which are drawn in the page's faint grey. */
 html[data-channel] .sx-lesson-bar .sx-key-pieces { --sx-tint-3: rgb(255 255 255 / 30%); }
 html[data-channel] .sx-boot .sx-boot-btn { background: var(--sky-fill); box-shadow: var(--sky-shade); color: var(--sky-ink); }
@@ -207,8 +176,7 @@ html[data-channel] .sx-boot .sx-boot-nav { --boot-bg: var(--sky-pill); backgroun
 
 /* The mark's second word: the rainbow exactly (seven stops, 240% wide, 5.5s there and back, tokens.css), with six
    distinct shades of the channel's colour in place of its six hues, never white. */
-html[data-channel] .sx-phone-header-shell .sx-create-trail.sx-mark-rainbow,
-html[data-channel] :is(.sx-desk-bar, .sx-phone-header-shell, .sx-website-bar) .sx-mark .sx-mark-channel.sx-mark-rainbow,
+html[data-channel] .sx-website-bar .sx-mark .sx-mark-channel.sx-mark-rainbow,
 html[data-channel] .sx-boot .sx-boot-channel {
   background-image: var(--sky-word);
 }

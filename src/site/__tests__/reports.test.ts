@@ -4,11 +4,11 @@ import { isReport } from '@syntax-platform/course/reports'
 
 it('retains problem words and replaces names, emails and addresses', () => {
   expect(maskNote('Alex Smith page jumps alex@example.invalid https://example.invalid/?private')).toBe('* * page jumps * *')
-  expect(routeContext('#/private?token=secret')).toEqual({ page: 'other', course: 0, lesson: 0 })
-  const a = routeContext('#/course/private/lesson/first?token=secret')
-  expect(a).toEqual(routeContext('#/course/private/lesson/first'))
+  expect(routeContext('/private?token=secret')).toEqual({ page: 'other', course: 0, lesson: 0 })
+  const a = routeContext('/course/private/lesson/first?token=secret')
+  expect(a).toEqual(routeContext('/course/private/lesson/first'))
   expect(a.page).toBe('lesson')
-  expect(a.lesson).not.toBe(routeContext('#/course/private/lesson/second').lesson)
+  expect(a.lesson).not.toBe(routeContext('/course/private/lesson/second').lesson)
   expect(JSON.stringify(a)).not.toMatch(/private|first|secret/)
 })
 

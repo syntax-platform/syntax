@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from '../../core/theme/reducedMotion'
+
 /*
  * The one way anything in a tab bar moves. A shape is already where it belongs when its move starts, so a move only
  * plays it in from where it is seen at that moment. Moves are transforms the browser runs by itself: they stay smooth
@@ -31,8 +33,7 @@ export interface Opening {
 }
 
 function canMove(el: Element): boolean {
-  if (typeof el.animate !== 'function') return false
-  return typeof window.matchMedia !== 'function' || !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  return typeof el.animate === 'function' && !prefersReducedMotion()
 }
 
 function ours(el: Element): Animation[] {

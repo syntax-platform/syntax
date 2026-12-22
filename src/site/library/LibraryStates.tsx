@@ -3,20 +3,6 @@ import { truncateSearchQuote } from './libraryModel'
 
 /** Each state says what happened and gives one way forward. */
 
-export function EmptyLibrary({ onBrowse }: { onBrowse: () => void }) {
-  return (
-    <StateBlock
-      art="empty"
-      compact
-      className="sx-library-empty"
-      title="No Courses Yet"
-      description="Every course you add is kept here, with your place in it."
-      primaryAction={{ label: 'Browse All', onClick: onBrowse, testId: 'library-browse-community' }}
-      testId="library-empty"
-    />
-  )
-}
-
 export function UnreadableLibrary({ onTryAgain }: { onTryAgain: () => void }) {
   return (
     <StateBlock

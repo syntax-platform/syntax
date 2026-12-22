@@ -79,11 +79,6 @@ export function subscribePlanetClock(listener: TickListener): () => void {
   }
 }
 
-/** Current count of active animated planets (exposed for diagnostics and tests). */
-export function getActivePlanetClockCount(): number {
-  return activeListeners.size
-}
-
 /** Subscribe to prefers-reduced-motion media query changes. */
 export function subscribeReducedMotion(onChange: (reduced: boolean) => void): () => void {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {

@@ -1,5 +1,5 @@
-import { mixRgb, type PixelPalette, type RGB, type SyntaxHue } from './palette'
-import { bayer, clamp, PixelStage } from './stage'
+import { mixRgb, type PixelPalette, type RGB } from './palette'
+import { clamp, PixelStage } from './stage'
 
 export type SceneId =
   | 'unit-circle'

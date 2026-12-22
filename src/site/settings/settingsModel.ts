@@ -119,16 +119,3 @@ export function isAtDefaultSettings(input: {
   )
 }
 
-export function formatCountWithUnit(
-  shown: number,
-  total: number,
-  isNarrowed: boolean,
-  singular: string,
-  plural: string,
-): string {
-  const unit = total === 1 ? singular : plural
-  if (isNarrowed) {
-    return `${shown} of ${total} ${unit}`
-  }
-  return `${total} ${unit}`
-}

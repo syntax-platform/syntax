@@ -79,11 +79,9 @@ describe('Syntax Labs', () => {
   })
 
   it('turns rollout:beta features on by default in Beta and keeps them off on Stable', () => {
-    expect(defaultLabEnabled('newLibrary', 'beta')).toBe(true)
     expect(defaultLabEnabled('welcomeIntro', 'beta')).toBe(true)
     expect(defaultLabEnabled('pixelBanners', 'beta')).toBe(false)
 
-    expect(defaultLabEnabled('newLibrary', 'stable')).toBe(false)
     expect(defaultLabEnabled('welcomeIntro', 'stable')).toBe(false)
     expect(defaultLabEnabled('pixelBanners', 'stable')).toBe(false)
   })
@@ -94,22 +92,22 @@ describe('Syntax Labs', () => {
 
     setLabEnabled('pixelBanners', true)
     // Explicit opt-out on Beta writes an override and stays off.
-    setLabEnabled('newLibrary', false)
-    expect(isLabEnabled('newLibrary')).toBe(false)
+    setLabEnabled('welcomeIntro', false)
+    expect(isLabEnabled('welcomeIntro')).toBe(false)
     expect(hasCustomLabs()).toBe(true)
     expect(JSON.parse(localStorage.getItem(LABS_STORAGE_KEY)!)).toEqual({
       _v: 2,
-      overrides: { pixelBanners: true, newLibrary: false },
+      overrides: { pixelBanners: true, welcomeIntro: false },
     })
 
     // Switching back to Beta default removes that override; resetting restores all Beta defaults.
-    setLabEnabled('newLibrary', true)
+    setLabEnabled('welcomeIntro', true)
     expect(JSON.parse(localStorage.getItem(LABS_STORAGE_KEY)!)).toEqual({
       _v: 2,
       overrides: { pixelBanners: true },
     })
     resetAllLabs()
-    expect(isLabEnabled('newLibrary')).toBe(true)
+    expect(isLabEnabled('welcomeIntro')).toBe(true)
     expect(isLabEnabled('pixelBanners')).toBe(false)
     expect(hasCustomLabs()).toBe(false)
   })

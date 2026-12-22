@@ -1,6 +1,6 @@
-// Converted from (MIT, Copyright (c) ppy Pty Ltd; see ./LICENCE):
-//   vendor/osu/osu/osu.Game/Overlays/MedalOverlay.cs (focused overlay, click/Esc dismiss, queue semantics)
-//   vendor/osu/osu/osu.Game/Overlays/MedalAnimation.cs (backdrop flash, expanding horizontal strips,
+// Converted from (MIT, Copyright (c) ppy Pty Ltd; see ./LICENCE; the commits are in THIRD-PARTY-NOTICES.md):
+//   osu.Game/Overlays/MedalOverlay.cs (focused overlay, click/Esc dismiss, queue semantics)
+//   osu.Game/Overlays/MedalAnimation.cs (backdrop flash, expanding horizontal strips,
 //   rotating glow disc, elastic/OutQuint pop-in choreography)
 // Adapted for Syntax: instead of an osu! medal sprite, presents Syntax's two-sided completion card (HoloCard)
 // with interactive 3D tilt and click-to-flip, honoring prefers-reduced-motion and sound off.

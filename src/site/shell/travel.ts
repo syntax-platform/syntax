@@ -1,5 +1,6 @@
 import { flushSync } from 'react-dom'
 import type { Mover } from './place'
+import { prefersReducedMotion } from '../core/theme/reducedMotion'
 
 /**
  * Going from one place to another. Home looks out over the land and every other page is the ground below it, so going in
@@ -73,9 +74,8 @@ let travels = 0
 export const travel = (from: string): Mover => (to, show, back) => {
   const root = document.documentElement
   const way = wayBetween(from, to)
-  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const page = at('#site-main-content')
-  if (!way || !page || still || document.hidden || typeof page.animate !== 'function') return show()
+  if (!way || !page || prefersReducedMotion() || document.hidden || typeof page.animate !== 'function') return show()
 
   if (way === 'across') {
     flushSync(show)

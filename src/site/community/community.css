@@ -71,8 +71,6 @@
 .sx-community-featured-mark > svg{
   fill: currentColor;
 }
-
-/* An added card says Added first; its Featured mark keeps only its star, so the two never meet. */
 /* One thing on Community ----------------------------------------------------------------------------- */
 
 .sx-community-item{
@@ -486,14 +484,6 @@
    up with the page while it is here. On a desk the whole row is held; on a tablet and a phone only the tabs are, and
    search scrolls away under them. It never changes height when it is held; a short fade under it appears instead.
    ========================================================================== */
-html[data-community-bar] :is(.sx-desk-bar, .sx-phone-header-shell) {
-  position: relative;
-}
-
-html[data-community-bar] .sx-set-bar {
-  position: static;
-}
-
 html[data-community-bar] {
   /* A heading jumped to, or a control reached by Tab, stands clear of the held bar. */
   scroll-padding-top: 76px;

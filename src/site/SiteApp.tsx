@@ -1,6 +1,5 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Redirect, Route, Router, Switch, useLocation, useSearch, type BaseLocationHook } from 'wouter'
-import { migrateLegacyHashUrl } from './frame/legacyHash'
 import { useAuthActions } from './core/auth/clerkAuth'
 import { useAccountState } from './account/accountState'
 import { getChannel, getChannelLabel, type SyntaxChannel } from './core/channel'
@@ -8,20 +7,19 @@ import { hasDevHome } from './core/dev/devHome'
 import { LogViewer, shouldShowLogViewer } from './core/dev/LogViewer'
 import { logInfo } from './core/log'
 import { useAppEnvironment } from './core/useAppEnvironment'
-import { SyntaxQueryProvider } from './core/query/queryClient'
 import { useSitePreferences } from './core/useSitePreferences'
 import type { SiteSearchContext } from './components/SearchField'
 import { finishedLessonCount, useSiteCourses } from './courses'
 import {
   defaultResolveCourseName,
   movedAddress,
+  NOT_HERE,
   parseSiteRoute,
   profileTabOf,
-  type PhoneTab,
   type RouteState,
 } from './frame/routeState'
 import { registerRoutePreloaders } from './frame/routePreload'
-import { KeepAlivePane } from './frame/KeepAlivePane'
+import { KeepAlivePane, type KeptPage } from './frame/KeepAlivePane'
 import { useRouteEffects } from './frame/useRouteEffects'
 import { useTabScrollMemory } from './frame/useTabScrollMemory'
 import type { ProfileMenuModel } from './frame/ProfileMenu'
@@ -110,7 +108,7 @@ registerRoutePreloaders({
 /**
  * The pages fetched in the first quiet moment: the ones a person opens next. Create is not one of
  * them: its file holds the maths engine (about 1.8 MB compressed), so it loads when the Create
- * pop-up opens instead (plan/blueprints/performance.md).
+ * pop-up opens instead.
  */
 function pagesToPreload() {
   return [ProfilePage, CourseRemakePage, SettingsPage, AddPage]
@@ -120,10 +118,9 @@ function pagesToPreload() {
  * The page a visit starts on, when it lives in a file of its own. main.tsx starts that file at once, beside the
  * site's own, instead of after the whole site has started. `hold` says the start-up screen may stay up until the file
  * is in, so the page replaces it directly rather than through a second outline; the lesson keeps its own wait.
- * plan/blueprints/performance.md
  */
-export function startPageFile(hash: string): { load: Promise<void>; hold: boolean } | null {
-  const path = hash.replace(/^#/, '').split('?')[0] || '/'
+export function startPageFile(address: string): { load: Promise<void>; hold: boolean } | null {
+  const path = address.split('?')[0] || '/'
   if (path === '/profile') return { load: ProfilePage.preload(), hold: true }
   if (path === '/add' || path === '/settings' || path.startsWith('/settings/')) return { load: SettingsPage.preload(), hold: true }
   if (path.startsWith('/course/')) return { load: CourseRemakePage.preload(), hold: false }
@@ -213,19 +210,6 @@ function SiteAppInner({
   const channel = channelOverride ?? getChannel()
   const isOffline = useAppEnvironment(channel, isOfflineOverride)
 
-  // Migrate legacy #/... URLs (for example #/library?show=...) to clean History API paths.
-  useEffect(() => {
-    const checkHashRoutes = () => {
-      const migrated = migrateLegacyHashUrl()
-      if (migrated) {
-        setLocation(migrated, { replace: true })
-      }
-    }
-    checkHashRoutes()
-    window.addEventListener('hashchange', checkHashRoutes)
-    return () => window.removeEventListener('hashchange', checkHashRoutes)
-  }, [setLocation])
-
   const resolveCourseName = useCallback(
     (courseId: string) => {
       const matched = allKnownCourses.find(item => item.id === courseId)
@@ -250,25 +234,9 @@ function SiteAppInner({
     return allKnownCourses.find(item => item.id === parsedRoute.courseId) ?? null
   }, [allKnownCourses, parsedRoute.courseId])
 
-  const matchedRouteLesson = useMemo(() => {
-    if (!matchedRouteCourse || !parsedRoute.lessonId) return null
-    return matchedRouteCourse.lessons.find(item => item.id === parsedRoute.lessonId) ?? null
-  }, [matchedRouteCourse, parsedRoute.lessonId])
-
   const route = useMemo(() => {
     if (!libraryWaiting && (parsedRoute.area === 'course' || parsedRoute.area === 'lesson') && !matchedRouteCourse) {
-      return {
-        ...parsedRoute,
-        area: 'main' as const,
-        pageKey: 'not-here',
-        screenTitle: 'Not Here',
-        phoneTab: 'home' as const,
-        courseId: null,
-        courseName: null,
-        lessonId: null,
-        isNotHere: true,
-        showSearchInPhoneTop: false,
-      }
+      return { ...NOT_HERE, cleanPath: parsedRoute.cleanPath }
     }
     if (parsedRoute.area === 'lesson' && matchedRouteCourse && !matchedRouteCourse.enabled) {
       return {
@@ -279,23 +247,13 @@ function SiteAppInner({
     return parsedRoute
   }, [parsedRoute, matchedRouteCourse, libraryWaiting])
 
-  // Installed and Others were places of their own once. Their old links open the Library.
-  useEffect(() => {
-    const rawPath = (location.split('?')[0] ?? '').replace(/\/$/, '')
-    if (rawPath === '/installed' || rawPath === '/others') {
-      const q = searchString ? `?${searchString.replace(/^\?/, '')}` : ''
-      setLocation(`/library${q}`, { replace: true })
-    }
-  }, [location, searchString, setLocation])
-
-  // School and its links were taken out (DECISIONS N144): their addresses open the nearest page still here.
+  // The address of something taken out opens the nearest page still here.
   useLayoutEffect(() => {
     const moved = movedAddress(location)
     if (!moved) return
     logInfo('app', 'app.address_moved', 'Opened an address of something taken out of Syntax.', { from: location, to: moved })
     setLocation(moved, { replace: true })
   }, [location, setLocation])
-
 
   const searchIndex = useSearchIndex({
     installedCourses,
@@ -413,7 +371,7 @@ function SiteAppInner({
     setShowErrorPreview(false)
   }, [])
 
-  const activeKeepAliveTab: PhoneTab | null =
+  const activeKeepAliveTab: KeptPage | null =
     route.cleanPath === '/'
       ? 'home'
       : route.cleanPath === '/library'
@@ -699,9 +657,7 @@ export function SiteApp({
 }: SiteAppProps) {
   const channel = channelOverride ?? getChannel()
   useState(() => {
-    // Migrate legacy #/... bookmarks and in-flight OAuth links before routing starts.
     if (!routerHook) {
-      migrateLegacyHashUrl()
       // After the sign-in screen's fresh load, move to where it was going (welcomeStore).
       const entered = applyEntryAfterLoad()
       if (entered) logInfo('welcome', 'welcome.entered_after_load', 'Entered the site after sign-in.', { target: entered })
@@ -712,7 +668,6 @@ export function SiteApp({
   const auth = useAuthActions()
   const welcomeHeld = useWelcomeHold()
   return (
-    <SyntaxQueryProvider>
       <Router hook={routerHook ?? useSitePlace} base={routerHook ? undefined : ROUTER_BASE}>
         {(welcomeHeld || !accountState.account) && refusedConnect() ? (
           // A refused AI sign-in needs no account to read: never make someone sign up to be told to go back.
@@ -738,14 +693,11 @@ export function SiteApp({
           />
         )}
       </Router>
-    </SyntaxQueryProvider>
   )
 }
 
 /** The connect screen was opened to say the AI app's request was refused (server/src/oauth.ts). */
-const refusedConnect = () =>
-  (window.location.pathname === '/connect' && new URLSearchParams(window.location.search).has('problem')) ||
-  /^#\/connect\?(?:.*&)?problem=/.test(window.location.hash)
+const refusedConnect = () => window.location.pathname === '/connect' && new URLSearchParams(window.location.search).has('problem')
 
 function SignedOutGateWithDevTools({
   channel,

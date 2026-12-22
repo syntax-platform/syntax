@@ -1,10 +1,10 @@
 import { startTransition, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { whenCalm } from '../core/whenCalm'
 import { returnedDepth } from '../shell/place'
-import type { PhoneTab } from './routeState'
+import type { KeptPage } from './KeepAlivePane'
 
 export interface UseTabScrollMemoryOptions {
-  activeKeepAliveTab: PhoneTab | null
+  activeKeepAliveTab: KeptPage | null
   routePageKey: string
   preloadLibraryOnIdle: boolean
   preloadProfile: () => Promise<void>
@@ -38,7 +38,7 @@ export function useTabScrollMemory({
   preloadLibraryOnIdle,
   preloadProfile,
 }: UseTabScrollMemoryOptions) {
-  const [mountedTabs, setMountedTabs] = useState<Readonly<Record<PhoneTab, boolean>>>(() => ({
+  const [mountedTabs, setMountedTabs] = useState<Readonly<Record<KeptPage, boolean>>>(() => ({
     home: activeKeepAliveTab === 'home',
     library: activeKeepAliveTab === 'library',
     profile: activeKeepAliveTab === 'profile',
@@ -51,7 +51,7 @@ export function useTabScrollMemory({
     )
   }, [activeKeepAliveTab])
 
-  const nextTabToPremount: PhoneTab | null = !mountedTabs.library
+  const nextTabToPremount: KeptPage | null = !mountedTabs.library
     ? 'library'
     : !mountedTabs.profile
       ? 'profile'
@@ -78,15 +78,15 @@ export function useTabScrollMemory({
     }
   }, [preloadLibraryOnIdle, activeKeepAliveTab, nextTabToPremount, preloadProfile])
 
-  const scrollByTabRef = useRef<Record<PhoneTab, number>>({
+  const scrollByTabRef = useRef<Record<KeptPage, number>>({
     home: 0,
     library: 0,
     profile: 0,
   })
   const lastScrollYRef = useRef<number>(0)
-  const activeKeepAliveTabRef = useRef<PhoneTab | null>(activeKeepAliveTab)
+  const activeKeepAliveTabRef = useRef<KeptPage | null>(activeKeepAliveTab)
   activeKeepAliveTabRef.current = activeKeepAliveTab
-  const prevKeepAliveTabRef = useRef<PhoneTab | null>(activeKeepAliveTab)
+  const prevKeepAliveTabRef = useRef<KeptPage | null>(activeKeepAliveTab)
   const prevRoutePageKeyRef = useRef<string>(routePageKey)
 
   useEffect(() => {

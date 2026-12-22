@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Loading (src/site/ui/loading/), plan/blueprints/loading-and-transitions.md
+   Loading (src/site/ui/loading/)
    A wait stays invisible for its first 150ms (anti-flash), then fades in and
    sweeps one soft light across the incoming shape. Only transform and opacity
    move (N41); off-screen skeletons pause; reduced motion drops all movement.
@@ -770,41 +770,30 @@
 /* Arrival (core/arrival.ts): the page that replaces an outline rises into place part by part,
    and on starting Syntax the phone's tab bar slides up, instead of everything snapping in. */
 :root[data-arriving]
-  :is(.sx-home-board > *, .sx-page > .sx-page-head, .sx-page-main > *, .sx-profile-page > *) {
+  :is(.sx-page > .sx-page-head, .sx-page-main > *, .sx-profile-page > *) {
   animation: sx-arrive 440ms var(--sx-ease-out-quint) backwards;
 }
 
-:root[data-arriving] :is(.sx-home-board, .sx-page-main, .sx-profile-page) > :nth-child(2) {
+:root[data-arriving] :is(.sx-page-main, .sx-profile-page) > :nth-child(2) {
   animation-delay: 50ms;
 }
 
-:root[data-arriving] :is(.sx-home-board, .sx-page-main, .sx-profile-page) > :nth-child(3) {
+:root[data-arriving] :is(.sx-page-main, .sx-profile-page) > :nth-child(3) {
   animation-delay: 100ms;
 }
 
-:root[data-arriving] :is(.sx-home-board, .sx-page-main, .sx-profile-page) > :nth-child(4) {
+:root[data-arriving] :is(.sx-page-main, .sx-profile-page) > :nth-child(4) {
   animation-delay: 150ms;
 }
 
-:root[data-arriving] :is(.sx-home-board, .sx-page-main, .sx-profile-page) > :nth-child(n + 5) {
+:root[data-arriving] :is(.sx-page-main, .sx-profile-page) > :nth-child(n + 5) {
   animation-delay: 200ms;
-}
-
-:root[data-arriving='start'] .sx-phone-bottom-bar {
-  animation: sx-arrive-dock 520ms var(--sx-ease-out-quint) 160ms backwards;
 }
 
 @keyframes sx-arrive {
   from {
     opacity: 0;
     transform: translateY(10px);
-  }
-}
-
-@keyframes sx-arrive-dock {
-  from {
-    opacity: 0;
-    transform: translateY(28px);
   }
 }
 
@@ -825,8 +814,7 @@
     transform: none;
   }
 
-  :root[data-arriving] :is(.sx-home-board > *, .sx-page > .sx-page-head, .sx-page-main > *, .sx-profile-page > *),
-  :root[data-arriving='start'] .sx-phone-bottom-bar {
+  :root[data-arriving] :is(.sx-page > .sx-page-head, .sx-page-main > *, .sx-profile-page > *) {
     animation: none;
   }
 

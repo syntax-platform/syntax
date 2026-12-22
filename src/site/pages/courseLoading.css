@@ -4,10 +4,6 @@
    fade-out, off-screen pause, and full prefers-reduced-motion support.
    ========================================================================== */
 
-.sx-course-load-host {
-  position: relative;
-}
-
 .sx-course-loading {
   position: relative;
   display: grid;

@@ -30,10 +30,6 @@ function norm3(x: number, y: number, z: number): V3 {
   return [x / len, y / len, z / len]
 }
 
-function dot3(a: V3, b: V3): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-
 const backdropCache = new Map<string, Uint8ClampedArray>()
 
 const FOIL_GOLD: RGB = [255, 238, 178]

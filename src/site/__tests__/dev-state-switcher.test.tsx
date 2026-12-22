@@ -40,7 +40,7 @@ async function press(id: string): Promise<string> {
   await act(async () => {
     fireEvent.click(screen.getByTestId(`dev-state-${id}`))
   })
-  const route = window.location.hash.slice(1)
+  const route = `${window.location.pathname}${window.location.search}`
   cleanup()
   act(() => setDevStatesMenuOpen(false))
   // What a fresh Dev page does first.
@@ -105,7 +105,7 @@ describe('States', () => {
       fireEvent.click(screen.getByTestId('dev-state-library-full'))
     })
     expect(reloads).toBe(1)
-    const route = window.location.hash.slice(1)
+    const route = `${window.location.pathname}${window.location.search}`
     // The page load: what was in memory is gone, and the tab's own storage is what is left.
     cleanup()
     close()

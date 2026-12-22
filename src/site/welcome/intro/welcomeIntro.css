@@ -1,11 +1,19 @@
 /*
- * The intro (IntroScreen.tsx). It wears the S key's own two colours: --face is the key and --letter is the S on it.
+ * The intro (IntroScreen.tsx). --letter is the S, --room is what it is drawn on and --face is the sky that comes over it.
  * The big S is laid out in units of --u, 64 to its box, from the same numbers as SYNTAX_S in SyntaxLogo.tsx.
  */
 .sx-intro {
+  --letter: var(--sx-world-ink);
+  --room: #fff;
+  --face: #5c8ff2;
   position: absolute;
   inset: 0;
   overflow: hidden;
+}
+
+html[data-theme='dark'] .sx-intro {
+  --room: #0b0c10;
+  --face: #33216e;
 }
 
 .sx-intro i {
@@ -16,8 +24,8 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: var(--letter);
-  color: var(--face);
+  background: var(--room);
+  color: var(--letter);
 }
 
 .sx-intro-face {
@@ -35,7 +43,6 @@
 .sx-intro-s {
   position: absolute;
   left: calc(50% - var(--u) * 32);
-
   top: calc(50% - var(--u) * 32);
   width: calc(var(--u) * 64);
   height: calc(var(--u) * 64);
@@ -142,7 +149,7 @@
   transform-origin: left;
 }
 
-/* Three slabs, cut between the S's three strokes, each carrying its slice of the S in the other colour. */
+/* Three slabs, cut between the S's three strokes, each carrying its slice of the S and of the sky. */
 .sx-intro-slab {
   position: absolute;
   inset: 0;
@@ -198,4 +205,5 @@
 
 .sx-intro-key {
   position: absolute;
+  color: var(--letter);
 }

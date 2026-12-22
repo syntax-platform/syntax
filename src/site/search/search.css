@@ -557,11 +557,6 @@
 }
 
 @media (max-width: 639px) {
-  /* The open search takes the bar's room. */
-  .sx-phone-top-bar:has(.sx-phone-search-slot :is(.sx-search-wrap.is-open, .sx-search-field-shell.is-phone-expanded))
-    > :is(.sx-mark, .sx-site-menu, .sx-phone-back-btn, .sx-phone-top-title, .sx-bar-end-slot) {
-    display: none;
-  }
 
   .sx-search-field-shell > .sx-search-wrap {
     flex: 1;

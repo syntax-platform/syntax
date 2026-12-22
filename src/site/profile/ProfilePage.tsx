@@ -334,16 +334,6 @@ function ProfileAccountPage({
     return { label: 'Saved to Your Account', tone: 'ok' }
   }, [account, cloudSync.status])
 
-  const identityLine = useMemo(() => {
-    if (!account) return 'Saved on this device. Sign in to keep it on every device.'
-    if (cloudSync.status === 'error') {
-      return account.email
-        ? `${account.email}. Your work is still on this device. Save to Your Account when you are online.`
-        : 'Your work is still on this device. Save to Your Account when you are online.'
-    }
-    return account.email ?? 'Your progress follows you to every device.'
-  }, [account, cloudSync.status])
-
   const statusLine = (
     <p className="sx-profile-id-status sx-pt-who" data-tone={identityStatus.tone} data-testid="profile-status">
       <span className="sx-profile-id-dot" aria-hidden="true" />

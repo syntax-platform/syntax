@@ -71,22 +71,6 @@ export function readInstalledHomeCourses(courses: readonly SiteCourse[]): HomeCo
     .map(course => siteCourseToHomeItem(course, true))
 }
 
-export function buildTryNextCandidates(
-  installedCourseIds: ReadonlySet<string>,
-  availableCourses: readonly SiteCourse[],
-): HomeCourseItem[] {
-  const items: HomeCourseItem[] = []
-  const seen = new Set<string>(installedCourseIds)
-
-  for (const course of availableCourses) {
-    if (seen.has(course.id)) continue
-    seen.add(course.id)
-    items.push(siteCourseToHomeItem(course, false))
-  }
-
-  return items
-}
-
 export function isCourseFinished(course: HomeCourseItem): boolean {
   return course.totalLessons > 0 && course.completedLessons >= course.totalLessons
 }

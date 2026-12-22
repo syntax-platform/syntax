@@ -53,7 +53,7 @@ const CURATED_CHANGES: readonly Change[] = [
         points: [
           { lead: 'Pages fit your screen.', text: 'The Library and Sign In fit the window when they can, and scroll only when they cannot.' },
           { lead: 'AI stays connected.', text: 'ChatGPT and Claude stay connected across Stable and Beta, and no longer lose their way in after an hour.' },
-          { lead: 'Cleaner addresses.', text: 'Page addresses no longer have #/ in them. Old links still work.' },
+          { lead: 'Cleaner addresses.', text: 'Page addresses no longer have #/ in them.' },
         ],
       },
     ],

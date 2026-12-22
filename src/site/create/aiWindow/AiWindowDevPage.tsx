@@ -182,7 +182,7 @@ function PretendChat({ initialScenario = 'live', initialTheme, onChangeTheme }: 
         send({ type: 'mode-set', mode: message.mode })
       }
       if (message.type === 'say') setSaid(list => [...list.slice(-2), message.text])
-      if (message.type === 'open' && message.url.startsWith('#/')) window.open(`${window.location.pathname}${message.url}`, '_blank', 'noopener')
+      if (message.type === 'open' && message.url.startsWith('/')) window.open(message.url, '_blank', 'noopener')
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)

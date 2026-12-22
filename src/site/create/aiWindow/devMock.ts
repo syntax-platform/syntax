@@ -86,9 +86,9 @@ export function createMockCourseApp(options?: {
       pages,
       problems: undefined,
       urls: {
-        publish: `#/create?publish=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
-        create: `#/create?course=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
-        open: `#/course/${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
+        publish: `/create?publish=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
+        create: `/create?course=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
+        open: `/course/${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
       },
       ...overrides,
     }
@@ -449,9 +449,9 @@ export function createThreeCallsSnapshots(aiName = 'Claude'): readonly CourseJob
     publishedVersion: null,
     maker: { id: 'dev-account', name: PROTOTYPE_MAKER_NAME, official: false },
     urls: {
-      publish: `#/create?publish=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
-      create: `#/create?course=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
-      open: `#/course/${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
+      publish: `/create?publish=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
+      create: `/create?course=${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
+      open: `/course/${encodeURIComponent(PROTOTYPE_COURSE_ID)}`,
     },
   }
   return [

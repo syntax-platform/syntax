@@ -1,6 +1,7 @@
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
-import { SyntaxLogo, SyntaxS } from '../../components/SyntaxLogo'
+import { SyntaxS } from '../../components/SyntaxLogo'
+import { TheS } from '../../shell/TheS'
 import { prepareSound } from './introSound'
 import './welcomeIntro.css'
 
@@ -39,12 +40,11 @@ const SLAM = 'cubic-bezier(0.16, 1, 0.3, 1)'
 const JUMP = 'steps(1, end)'
 /** The S's box against the shorter side of the window; the S itself is a little over half its box. */
 const BIG = 1.5
-/** The key's face, blown up until its round corners are outside any window. */
+/** The sky, larger than any window until it falls into the middle of the S. */
 const COVER = 1.3
-
-/** How far down a landed key is pressed, as a share of its depth, and its depth as a share of its width. */
-const PRESSED = 0.85
-const DEPTH = 0.075
+const FOLDED = 0.12
+/** The big S is drawn in a box of 64, Home's in the 38 of them that its ink stands in. */
+const S_BOX = 64 / 38
 
 interface Spot {
   size: number
@@ -52,27 +52,18 @@ interface Spot {
   top: number
 }
 
-/** The S key in the middle of Home, when Home is what is behind the intro. */
-function homeKey(): HTMLElement | null {
-  for (const key of document.querySelectorAll<HTMLElement>('.sx-logo')) {
-    if (key.closest('.sx-intro')) continue
-    const box = key.getBoundingClientRect()
-    const x = box.left + box.width / 2 - window.innerWidth / 2
-    const y = box.top + box.height / 2 - window.innerHeight / 2
-    if (box.width >= 100 && Math.hypot(x, y) < box.width / 2) return key
-  }
-  return null
-}
+/** The S of Home, closed, when Home is what is behind the intro. */
+const homeS = () => document.querySelector<HTMLElement>('.sx-home-stage:not([data-apart]) .sx-home-mark .sx-s')
 
-function spotOf(key: HTMLElement): Spot {
-  const { left, top, width } = key.getBoundingClientRect()
+function spotOf(mark: HTMLElement): Spot {
+  const { left, top, width } = mark.getBoundingClientRect()
   return { size: width, left, top }
 }
 
-/** Home's own rule for its key, for when Home is not there to measure. */
+/** About where Home has it, for when Home is not there to measure. */
 function middleSpot(): Spot {
-  const size = Math.min(232, Math.max(148, Math.min(window.innerWidth, window.innerHeight) * 0.24))
-  return { size, left: (window.innerWidth - size) / 2, top: (window.innerHeight - size * (1 + DEPTH)) / 2 }
+  const size = Math.min(380, Math.max(200, Math.min(window.innerWidth, window.innerHeight) * 0.32))
+  return { size, left: (window.innerWidth - size) / 2, top: window.innerHeight * 0.47 - size / 2 }
 }
 
 const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms))
@@ -113,7 +104,7 @@ function Stage({ mode }: { mode: IntroMode }) {
           <div key={at} className="sx-intro-slab" data-part="slab"><SyntaxS className="sx-intro-big" /></div>
         ))}
       </div>
-      <div className="sx-intro-key" data-part="key"><SyntaxLogo /></div>
+      <div className="sx-intro-key" data-part="key"><TheS /></div>
     </div>
   )
 }
@@ -137,8 +128,8 @@ function lineParts(tail: number): { name: string; length: number; from: string; 
  * Plays the intro and resolves once Syntax can be used. Everything is scheduled at the start as transform and opacity
  * animations, so it stays smooth while Home is being built behind it.
  *
- * The room is drawn in the key's letter colour and the S in its face colour. Three slabs swap the two, which leaves the
- * whole window as the key's face; the face then falls away into the key, uncovering Syntax around it.
+ * The S is in its own ink all the way. Three slabs turn the room into the sky; the sky then falls into the middle of the
+ * S as the S falls to its place on Home, uncovering the land around it.
  */
 export async function playIntro({ overlay, sound, mode, audioContext }: IntroOptions): Promise<void> {
   const cleanups: (() => void)[] = []
@@ -196,10 +187,6 @@ export async function playIntro({ overlay, sound, mode, audioContext }: IntroOpt
     const cover = Math.max(width, height) * COVER
     const unit = box / 64
     const tail = Math.max(1, (width / 2) / unit - 14)
-    // The key's own colours, so the last frame of the fall and the key are one colour in either theme.
-    const colours = getComputedStyle(key.firstElementChild!)
-    stage.style.setProperty('--face', colours.getPropertyValue('--logo-face'))
-    stage.style.setProperty('--letter', colours.getPropertyValue('--logo-ink'))
     stage.style.setProperty('--u', `${unit}px`)
     stage.style.setProperty('--tail', `${tail}`)
     stage.style.setProperty('--cover', `${cover}px`)
@@ -255,31 +242,27 @@ export async function playIntro({ overlay, sound, mode, audioContext }: IntroOpt
 
     await until(opening + FALL.at - AIM_EARLY)
     if (skipped) return
-    // The face lands on Home's own key and presses that, so there is nothing to swap afterwards. Anywhere else the
-    // intro lands on a key of its own.
-    const home = homeKey()
+    // It lands on Home's own S, so there is nothing to swap afterwards. Anywhere else the intro lands on one of its own.
+    const home = homeS()
     const spot = home ? spotOf(home) : middleSpot()
-    if (!home) {
-      key.style.cssText = `left: ${spot.left}px; top: ${spot.top}px; --logo-size: ${spot.size}px`
-    }
+    if (!home) key.style.cssText = `left: ${spot.left}px; top: ${spot.top}px; --mark-size: ${spot.size}px`
     const landing = home ?? (key.firstElementChild as HTMLElement)
-    const depth = spot.size * DEPTH
     const dx = spot.left + spot.size / 2 - width / 2
-    const dy = spot.top + spot.size / 2 + depth * PRESSED - height / 2
+    const dy = spot.top + spot.size / 2 - height / 2
     // Shrinking by equal ratios looks like one steady fall, whatever the size it starts from.
-    const fall = (from: number) =>
+    const fall = (from: number, to: number) =>
       Array.from({ length: 41 }, (_, i) => {
         const done = (i / 40) ** 3.4
-        return { transform: `translate(${dx * done}px, ${dy * done}px) scale(${(spot.size / from) ** done})` }
+        return { transform: `translate(${dx * done}px, ${dy * done}px) scale(${(to / from) ** done})` }
       })
-    play(face, opening + FALL.at, FALL.duration, fall(cover))
-    play(bigS, opening + FALL.at, FALL.duration, fall(box))
+    play(face, opening + FALL.at, FALL.duration, fall(cover, spot.size * FOLDED))
+    play(bigS, opening + FALL.at, FALL.duration, fall(box, spot.size * S_BOX))
     const onLanding = [
       play(landing, opening + LAND, 1, [{ opacity: 0 }, { opacity: 1 }], JUMP),
-      play(landing.querySelector('.sx-logo-face')!, opening + LAND, SPRING, [
-        { transform: `translateY(${depth * PRESSED}px)`, easing: 'cubic-bezier(0.3, 0, 0.3, 1)' },
-        { transform: `translateY(${depth * -0.35}px)`, offset: 0.5, easing: 'cubic-bezier(0.4, 0, 0.4, 1)' },
-        { transform: 'translateY(0)' },
+      play(landing, opening + LAND, SPRING, [
+        { transform: 'scale(0.965)', easing: 'cubic-bezier(0.3, 0, 0.3, 1)' },
+        { transform: 'scale(1.015)', offset: 0.5, easing: 'cubic-bezier(0.4, 0, 0.4, 1)' },
+        { transform: 'none' },
       ]),
     ]
     freeKey = () => onLanding.forEach(animation => animation.cancel())

@@ -1,7 +1,7 @@
 /* The sign-in screen: one column, the same place for everything in every state (WelcomeLayout.tsx).
    Nothing here starts hidden and waits for a script to show it. */
 
-/* In a short window the space round the form gives way, never its words (plan/blueprints/page-fit.md): in proportion
+/* In a short window the space round the form gives way, never its words: in proportion
    to the window's height, so Create Account fits a 390x844 phone and a 1280x800 desk. 60 above keeps Back to Landing
    clear of the name under it. */
 .sx-wel {

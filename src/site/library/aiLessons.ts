@@ -1,6 +1,5 @@
-/** What the Library remembers about lessons made with AI: which were looked at first, and whether they were right. */
+/** Whether a course made with AI was right, as its learner said. */
 
-const PREVIEWED_KEY = 'syntax.v3.aiPreviewed.v1'
 const FEEDBACK_KEY = 'syntax.v3.aiFeedback.v1'
 
 export type AiFeedback = 'yes' | 'no'
@@ -21,19 +20,8 @@ function write(key: string, value: unknown): void {
   try {
     localStorage.setItem(key, JSON.stringify(value))
   } catch {
-    // With no room to save, the lesson is only shown its preview once more.
+    // With no room to save, the question is only asked once more.
   }
-}
-
-export function hasPreviewedAiLesson(courseId: string): boolean {
-  const list = read(PREVIEWED_KEY)
-  return Array.isArray(list) && list.includes(courseId)
-}
-
-export function markAiLessonPreviewed(courseId: string): void {
-  const list = read(PREVIEWED_KEY)
-  const known = Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string') : []
-  if (!known.includes(courseId)) write(PREVIEWED_KEY, [...known, courseId])
 }
 
 export function readAiFeedback(courseId: string): AiFeedback | null {

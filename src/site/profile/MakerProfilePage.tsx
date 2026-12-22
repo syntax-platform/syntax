@@ -1,8 +1,6 @@
 // Visitor view of another maker's profile (/maker/:id), using Profile's exact existing head and Island style.
 import { useEffect, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
 import { listMakerPublishedCourses, type MakerInfo } from '../create/space/createClient'
-import { Button } from '../ui/action'
 import { usePhone } from '../ui/useMedia'
 import { InitialPicture } from './InitialPicture'
 import { MadeCoursesIsland } from './MadeCoursesIsland'

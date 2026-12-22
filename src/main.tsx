@@ -4,17 +4,12 @@ import { LazyMotion, MotionConfig } from 'framer-motion'
 import '@fontsource-variable/plus-jakarta-sans'
 import './site/core/theme/tokens.css'
 import { SiteApp, startPageFile } from './site/SiteApp'
-import { migrateLegacyHashUrl } from './site/frame/legacyHash'
 import { SiteRootErrorBoundary } from './site/SiteRootErrorBoundary'
 import { SyntaxAuthProvider } from './site/core/auth/clerkAuth'
 import { initPartsBootGuard } from './site/slots/registry'
 import { logWarn } from './site/core/log'
 import { settle } from './site/core/arrival'
 import { maybePlayIntro } from './site/welcome/welcomeIntro'
-
-// Migrate legacy #/... URLs to clean History API paths before routing starts. The move to Beta, when the learner
-// chose it, already happened in the page's first script (channelSky/channelSky.ts).
-migrateLegacyHashUrl()
 
 // Read safe mode, quarantine stuck boot marks, and arm global error handlers before any mod loads.
 initPartsBootGuard()
@@ -96,7 +91,7 @@ if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && location.pathname === '/dev
   // its place in one step.
   // Covers the start-up screen in black before Syntax shows, when the intro plays.
   maybePlayIntro()
-  const startPage = startPageFile(location.pathname || location.hash)
+  const startPage = startPageFile(location.pathname)
   if (startPage?.hold) {
     void Promise.race([startPage.load, new Promise(resolve => window.setTimeout(resolve, START_PAGE_WAIT_MS))]).then(start)
   } else {

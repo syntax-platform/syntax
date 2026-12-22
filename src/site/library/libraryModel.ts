@@ -210,10 +210,6 @@ export function saveOrder(order: LibraryOrder): void {
   }
 }
 
-export function getOrderLabel(order: LibraryOrder): string {
-  return ORDER_OPTIONS.find(option => option.id === order)?.label ?? 'In Progress First'
-}
-
 export function formatLessonProgressLine(completed: number, total: number): string {
   const unit = total === 1 ? 'lesson' : 'lessons'
   return `${completed} of ${total} ${unit}`

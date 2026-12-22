@@ -3,6 +3,7 @@ import { logInfo } from '../core/log'
 import type { SiteCourse } from '../courses'
 import { setMover, type Mover, type NavigateOptions } from './place'
 import { travel } from './travel'
+import { prefersReducedMotion } from '../core/theme/reducedMotion'
 
 /**
  * The way into a lesson and out of it. The colour of the course you pressed opens from where you pressed it until it fills
@@ -82,8 +83,6 @@ export function placeOfCourse(courseId: string): DOMRect | null {
   return null
 }
 
-const wantsLessMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-
 /**
  * The one way from page to page: by the lesson's door whenever a lesson is opened or left, and by `travel` everywhere
  * else. The browser's own Back and Forward come through here too.
@@ -100,7 +99,7 @@ export function useGo(navigate: (path: string, options?: NavigateOptions) => voi
     if (!about) return travel(path)(to, show, back)
     const course = courses.find(item => item.id === about.courseId)
     const lesson = opening && course?.lessons.find(item => item.id === opening.lessonId)
-    if (!course || (opening && !lesson) || wantsLessMotion()) return show()
+    if (!course || (opening && !lesson) || prefersReducedMotion()) return show()
     logInfo('navigation', 'navigation.lesson_door', opening ? 'Opening a lesson.' : 'Leaving a lesson.', { ...about, to })
     setRun({ id: ++runs, way: opening ? 'in' : 'out', course, lessonId: about.lessonId, path: to, from: opening ? placeOfCourse(about.courseId) : null, show })
   }, [])

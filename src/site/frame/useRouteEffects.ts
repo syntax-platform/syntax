@@ -1,6 +1,5 @@
 // Route-level side effects extracted from SiteApp: back-origin memory, opened progress & recent
-// search recording, search-box clearing on navigation, Create return memory, and document title.
-// Plan: plan/blueprints/siteapp-and-legacy-prune.md.
+// search recording, search-box clearing on navigation, and document title.
 import { useEffect, useRef } from 'react'
 import { getChannelLabel, type SyntaxChannel } from '../core/channel'
 import { logInfo, setLogRoute } from '../core/log'
@@ -9,7 +8,6 @@ import { recordCourseProgressOpened, type SiteCourse } from '../courses'
 import type { LibraryCourse } from '../library/libraryModel'
 import { recordRecentSearch } from '../search/searchData'
 import type { SearchLessonItem } from '../search/searchModel'
-import { rememberReturn } from './returnPath'
 import type { parseSiteRoute } from './routeState'
 
 type ParsedSiteRoute = ReturnType<typeof parseSiteRoute>
@@ -100,10 +98,6 @@ export function useRouteEffects({
     }
   }, [route.cleanPath, route.area, route.screenTitle, onClearSearch])
 
-  useEffect(() => {
-    rememberReturn('create', route.cleanPath, route.screenTitle)
-  }, [route.cleanPath, route.screenTitle])
-
   // Sync document title with current screen and channel.
   useEffect(() => {
     const channelBadge = getChannelLabel(channel)
@@ -113,5 +107,4 @@ export function useRouteEffects({
         : `${route.screenTitle} · Syntax`
     document.title = channelBadge ? `${baseTitle} (${channelBadge})` : baseTitle
   }, [route, channel])
-
 }

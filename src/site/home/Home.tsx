@@ -22,10 +22,6 @@ export interface HomeProps {
 /** The S stays open once it has been opened, so coming back Home never asks for it again. */
 let openedBefore = false
 
-export function resetHomeForTest(): void {
-  openedBefore = false
-}
-
 /**
  * Home: the landscape and the S. Pressed, the S comes apart, its two halves stand either side of the places, and the
  * ground rises with your courses on it. Pressed again, or with Escape, it all goes back the way it came.

@@ -1,7 +1,7 @@
 MedalOverlay.tsx in this folder is converted from osu!
 (https://github.com/ppy/osu) and osu!framework
 (https://github.com/ppy/osu-framework). It names the source files it came from;
-the unchanged sources are in vendor/osu/. The other files here are Syntax's own.
+the unchanged sources are at the commits in THIRD-PARTY-NOTICES.md.
 
 osu!:
 

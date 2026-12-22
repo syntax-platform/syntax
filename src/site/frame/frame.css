@@ -1,10 +1,4 @@
-/* ==========================================================================
-   Syntax Site Frame Styles (Slice 1)
-   Desk sticky bar (no hairline, no shadow), outlined capsule with raised
-   sliding pill, settings back bubble, search field + stub results,
-   floating gutter-to-gutter phone bottom bar with top fade scrim.
-   ========================================================================== */
-
+/* The page under everything, the picture button and its menu, the search field, and what every page shares. */
 .sx-site-root {
   min-height: 100dvh;
   background-color: var(--sx-bg);
@@ -20,10 +14,6 @@
 /* A page that fits does not move under a finger; a long one keeps its pull to refresh (useStillPage.ts). */
 html[data-fits] {
   overscroll-behavior-y: none;
-}
-
-.sx-site-fullscreen {
-  min-height: 100dvh;
 }
 
 /* Skip to content link (first keyboard stop) */
@@ -68,202 +58,12 @@ html[data-fits] {
   opacity: 0.64;
 }
 
-/* --------------------------------------------------------------------------
-   Desktop Bar (sticky, page background, zero hairline, zero shadow)
-   -------------------------------------------------------------------------- */
-.sx-desk-bar {
-  position: sticky;
-  top: 0;
-  z-index: var(--sx-z-bar);
-  background-color: var(--sx-bg);
-  height: var(--sx-bar-height);
-  display: flex;
-  align-items: center;
-}
-
-.sx-desk-bar-inner {
-  width: 100%;
-  max-width: calc(var(--sx-stage-max) + var(--sx-shell-pad) * 2);
-  margin-inline: auto;
-  padding-inline: var(--sx-shell-pad);
-  /* Two sides. The mark and the tabs keep their natural width and never
-     shrink. Search rests as a round button, so only a long course name in the
-     course tab may shorten. */
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sx-space-6);
-}
-
-.sx-desk-bar-left {
-  display: flex;
-  align-items: center;
-  gap: var(--sx-space-6);
-  flex: 0 1 auto;
-  min-width: 0;
-}
-
-.sx-desk-bar-left > *,
-.sx-desk-nav-stage > .sx-capsule {
-  flex-shrink: 0;
-}
-
-/* Short of room, the mark gives it up. */
-.sx-desk-bar-left > .sx-mark {
-  flex-shrink: 1;
-}
-
-.sx-desk-nav-stage {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-/* With little room (useSearchCovers in DesktopBar.tsx) an open search lies over
-   the tabs, so they fade out while it opens and back while it closes. They
-   keep their place, so nothing in the bar moves. */
-.sx-desk-nav-stage {
-  transition:
-    opacity var(--sx-dur-base) var(--sx-ease-out),
-    visibility 0s;
-}
-
-.sx-desk-bar[data-search-covers]:has(.sx-search-wrap.is-open) .sx-desk-nav-stage {
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity var(--sx-dur-fast) var(--sx-ease-out),
-    visibility 0s var(--sx-dur-fast);
-}
-
-/* Narrower windows say things shorter. Only the window's width decides, never
-   what is in the bar, so opening or leaving a course changes nothing else. */
-@media (max-width: 830px) {
-  .sx-desk-bar :is(.sx-desk-bar-inner, .sx-desk-bar-left) {
-    gap: var(--sx-space-3);
-  }
-
-  .sx-desk-bar .sx-desk-bar-right {
-    gap: var(--sx-space-2);
-  }
-
-  .sx-desk-bar .sx-capsule-item {
-    padding-inline: 10px;
-  }
-
-  .sx-desk-bar .sx-tab-label-course {
-    max-width: 14ch;
-  }
-}
-
-@media (max-width: 700px) {
-  .sx-desk-bar-inner {
-    padding-inline: var(--sx-space-4);
-  }
-
-  .sx-desk-bar .sx-capsule-item {
-    padding-inline: var(--sx-space-2);
-  }
-
-  .sx-desk-bar .sx-tab-label-course {
-    max-width: 10ch;
-  }
-}
-
-.sx-desk-bar-right {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--sx-space-3);
-  flex: none;
-}
-
-.sx-desk-bar-right > * {
-  flex-shrink: 0;
-}
-
-/* The tabs are ui/tabs. Its outline is a plate too, so it can follow the lesson
-   tab as that comes and goes. */
-.sx-desk-main-nav-group {
-  display: inline-flex;
-  align-items: center;
-}
-
-.sx-capsule.sx-main-capsule {
-  padding: 4px;
-  border: 0;
-  background: transparent;
-}
-
-.sx-main-capsule-outline {
-  --plate-bg: var(--sx-tint-1);
-  --plate-line: 1px solid var(--sx-border);
-}
-
-/* The words carry the tab's padding, so the window they are seen through is the whole tab. */
-.sx-desk-bar .sx-capsule-item.sx-tab-item-course {
-  padding: 0;
-}
-
-.sx-tab-course-words {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  block-size: 100%;
-  padding-inline: 12px;
-}
-
-.sx-tab-course-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex: none;
-  background: var(--dot-l, var(--sx-accent));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dot-l, var(--sx-accent)) 20%, transparent);
-}
-
-:root[data-theme='dark'] .sx-tab-course-dot {
-  background: var(--dot-d, var(--sx-accent));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dot-d, var(--sx-accent)) 24%, transparent);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-desk-nav-stage {
-    transition: none !important;
-  }
-}
-
-.sx-tab-label-course {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 19ch;
-}
-
-
-.sx-profile-control {
-  position: relative;
-  display: flex;
-}
-
-.sx-profile-farewell {
-  position: absolute;
-  inset: -2px;
-  width: 44px;
-  height: 44px;
-  transform: rotate(-90deg);
-  color: var(--sx-accent);
-  pointer-events: none;
-}
-
 .sx-profile-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 40px;
   height: 40px;
-  padding: 0; /* On a phone it is a <button>, whose default padding squeezed the round picture into an oval. */
   border-radius: var(--sx-radius-pill);
   border: 0;
   /* Not the browser's own padding, which squeezed the picture into an oval on a phone. */
@@ -274,63 +74,13 @@ html[data-fits] {
   flex-shrink: 0;
 }
 
-/* Owner, 2026-12-09: no lasting white ring while on Profile. */
-
-.sx-profile-btn:has(.sx-profile-sign-in-dot) {
-  position: relative;
-  overflow: visible;
-  color: var(--sx-ink-muted);
-}
-
-.sx-profile-sign-in-dot {
-  position: absolute;
-  top: 1px;
-  right: 1px;
-  width: 9px;
-  height: 9px;
-  border-radius: var(--sx-radius-pill);
-  background-color: var(--sx-accent);
-  box-shadow: 0 0 0 2px var(--sx-bg);
-}
-
 @media (hover: hover) {
   .sx-profile-btn:hover {
     background-color: color-mix(in srgb, var(--sx-acrylic), var(--sx-ink) 5%);
   }
 }
 
-.sx-profile-sema {
-  /* The whole pixel Sema sits centred in the round button with an even margin.
-     Its head edge is drawn smooth (PixelSema edge="smooth"), so the button needs
-     no clipping and no ring of its own around Sema. */
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  line-height: 0;
-  pointer-events: none;
-  user-select: none;
-}
-
-.sx-profile-sema > * {
-  flex: none;
-  pointer-events: none;
-}
-
-:is(.sx-profile-sema, .sx-site-menu-face) .sx-pixel-sema-face {
-  background: transparent;
-}
-
-.sx-site-menu-face .sx-pixel-sema-face {
-  overflow: visible;
-}
-
-:is(.sx-profile-sema, .sx-site-menu-face) .sx-pixel-sema-face::after {
-  display: none;
-}
-
-/* The profile menu (plan/design/profile-menu.md). The panel, rows, hover and
+/* The profile menu. The panel, rows, hover and
    motion are the shared menu's (ui/menu); only the width and the header are its own. */
 .sx-profile-menu {
   position: relative;
@@ -401,12 +151,6 @@ html[data-fits] {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.sx-profile-initial {
-  font-size: var(--sx-text-body);
-  font-weight: 600;
-  line-height: 1;
 }
 
 /* --------------------------------------------------------------------------
@@ -488,29 +232,6 @@ html[data-fits] {
   gap: var(--sx-space-2);
 }
 
-.sx-slot-error {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sx-space-2);
-  padding: 4px 10px;
-  border-radius: var(--sx-radius-pill);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-tint-1);
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-meta);
-  white-space: nowrap;
-}
-
-.sx-slot-retry {
-  background: transparent;
-  color: var(--sx-ink);
-  font-size: var(--sx-text-meta);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  padding: 0;
-}
-
 /* --------------------------------------------------------------------------
    Status Strips (offline, safe mode)
    -------------------------------------------------------------------------- */
@@ -538,285 +259,6 @@ html[data-fits] {
 }
 
 /* --------------------------------------------------------------------------
-   Phone Top Bar & Floating Bottom Bar (< 640px)
-   -------------------------------------------------------------------------- */
-.sx-phone-header-shell {
-  display: none;
-}
-
-.sx-phone-bottom-dock {
-  display: none;
-}
-
-@media (max-width: 639px) {
-  .sx-desk-bar {
-    display: none;
-  }
-
-  .sx-phone-header-shell {
-    display: block;
-    position: sticky;
-    top: 0;
-    z-index: var(--sx-z-bar);
-    background-color: var(--sx-bg);
-  }
-
-  .sx-phone-top-bar {
-    position: relative;
-    height: var(--sx-phone-bar-height);
-    padding-inline: var(--sx-gutter);
-    display: flex;
-    align-items: center;
-    gap: var(--sx-space-3);
-  }
-
-  /* Search gives up its spare room first, never its button, and the mark only after it. */
-  .sx-phone-search-slot {
-    flex: 1;
-    min-width: 44px;
-  }
-
-  /* Beside a page's name the folded search is only its button, so the name keeps the room. */
-  .sx-phone-top-title ~ .sx-phone-search-slot {
-    flex: none;
-  }
-
-  .sx-phone-search-slot .sx-search-wrap {
-    width: 100%;
-    height: 44px;
-  }
-
-  .sx-phone-search-slot .sx-search-input {
-    font-size: max(16px, 1rem);
-    height: 100%;
-    min-height: 44px;
-  }
-
-  /* 44x44 tap target for Clear search without enlarging the 24px visual disc */
-  .sx-phone-search-slot .sx-site-search-clear {
-    position: relative;
-    width: 44px;
-    height: 44px;
-    margin-right: -10px;
-    background: transparent;
-  }
-
-  .sx-phone-search-slot .sx-site-search-clear::before {
-    content: '';
-    position: absolute;
-    width: 24px;
-    height: 24px;
-    border-radius: var(--sx-radius-pill);
-    background: var(--sx-tint-2);
-    z-index: 0;
-  }
-
-  .sx-phone-search-slot .sx-site-search-clear > svg {
-    position: relative;
-    z-index: 1;
-  }
-
-  .sx-phone-top-action {
-    display: inline-flex;
-    align-items: center;
-    height: 44px;
-    padding-inline: var(--sx-space-2);
-    font-size: var(--sx-text-body);
-    font-weight: 500;
-    color: var(--sx-ink);
-    flex-shrink: 0;
-  }
-
-  .sx-phone-back-btn {
-    margin-left: -4px;
-  }
-
-  /* The bar names the page, so it is the size of a page's name and cannot be missed. */
-  .sx-phone-top-title {
-    flex: 1;
-    min-width: 0;
-    font-size: var(--sx-text-title);
-    font-weight: 650;
-    letter-spacing: -0.02em;
-    color: var(--sx-ink);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    transition: opacity 160ms var(--sx-ease-out);
-  }
-
-  .sx-phone-top-title[data-waiting] {
-    opacity: 0;
-  }
-
-  .sx-phone-bottom-dock {
-    display: block;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: var(--sx-z-phone-nav);
-    pointer-events: none;
-  }
-
-  .sx-phone-bottom-fade {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: calc(108px + env(safe-area-inset-bottom, 0px));
-    background: linear-gradient(
-      to top,
-      var(--sx-bg) 0%,
-      color-mix(in srgb, var(--sx-bg) 88%, transparent) 52%,
-      transparent 100%
-    );
-    pointer-events: none;
-  }
-
-  .sx-phone-bottom-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 var(--sx-gutter) calc(12px + env(safe-area-inset-bottom, 0px));
-    pointer-events: none;
-  }
-
-  .sx-phone-bottom-bar {
-    position: relative;
-    isolation: isolate;
-    flex: 1;
-    min-width: 0;
-    padding: 4px;
-    display: grid;
-    grid-template-columns: repeat(var(--sx-tab-count, 2), minmax(0, 1fr));
-    border-radius: var(--sx-radius-lg);
-    border: 1px solid var(--sx-float-border);
-    /* Solid: at 92% the page's words showed through the tab names. No
-       backdrop blur either (N41): the phone would re-blur on every frame. */
-    background-color: var(--sx-bg);
-    box-shadow: var(--sx-shadow-float);
-    pointer-events: auto;
-    /* A finger that lands here is choosing a tab, and may slide from one to the next (usePressedTab.ts). */
-    touch-action: none;
-  }
-
-  /* What an extension puts beside the tabs: it takes the room it needs, up to two fifths of the row, and the tabs
-     share the rest. One that draws nothing, or has stopped working, leaves no gap. */
-  .sx-slot.sx-phone-beside {
-    flex: none;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    max-width: 40%;
-    max-height: 64px;
-    overflow-x: clip;
-    pointer-events: auto;
-  }
-
-  .sx-slot.sx-phone-beside:not(:has(.sx-mod-root > *)) {
-    display: none;
-  }
-
-  .sx-phone-tab {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 54px;
-    border-radius: calc(var(--sx-radius-lg) - 4px);
-    color: var(--sx-ink-muted);
-    user-select: none;
-    -webkit-user-select: none;
-    /* Holding a tab is not asking for its address. */
-    -webkit-touch-callout: none;
-    touch-action: none;
-    -webkit-tap-highlight-color: transparent;
-    transition: color var(--sx-dur-fast) var(--sx-ease-out);
-  }
-
-  .sx-phone-tab[data-active='true'] {
-    color: var(--sx-ink);
-  }
-
-  .sx-phone-tab > .sx-tab-pill {
-    --plate-bg: var(--sx-tint-1);
-    --plate-radius: calc(var(--sx-radius-lg) - 4px);
-  }
-
-  :root[data-theme='dark'] .sx-phone-tab > .sx-tab-pill {
-    --plate-bg: var(--sx-pill-bg);
-  }
-
-  .sx-phone-tab-content {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    max-width: 100%;
-    min-width: 0;
-    padding-inline: 4px;
-  }
-
-  /* The outline and the solid picture lie on each other: one melts into the other, and the solid one lands with a
-     small spring. These are transitions, not entrances, so nothing plays when the page arrives. */
-  .sx-phone-tab-icon {
-    display: inline-grid;
-    place-items: center;
-    transition: transform 280ms var(--sx-ease-spring);
-  }
-
-  .sx-phone-tab-icon > * {
-    grid-area: 1 / 1;
-    transition:
-      opacity 140ms var(--sx-ease-out),
-      transform 280ms var(--sx-ease-spring);
-  }
-
-  .sx-phone-tab-icon > * + *,
-  .sx-phone-tab[data-active='true'] .sx-phone-tab-icon > :first-child:not(:last-child) {
-    opacity: 0;
-  }
-
-  .sx-phone-tab-icon > * + * {
-    transform: scale(0.72);
-  }
-
-  .sx-phone-tab[data-active='true'] .sx-phone-tab-icon > * + * {
-    opacity: 1;
-    transform: none;
-  }
-
-  .sx-phone-tab:active .sx-phone-tab-icon {
-    transform: scale(0.88);
-    transition: transform var(--sx-dur-press) var(--sx-ease-out);
-  }
-
-  .sx-phone-tab-label {
-    font-size: 11.5px;
-    font-weight: 400;
-    line-height: 1.15;
-    max-width: 100%;
-    text-align: center;
-    /* A school's whole name may take two lines; nothing is cut short. */
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    overflow-wrap: anywhere;
-  }
-
-  /* "Its word is stronger" (map 5), but not bold: semibold is for titles (rule 5). */
-  .sx-phone-tab[data-active='true'] .sx-phone-tab-label {
-    font-weight: 500;
-    color: var(--sx-ink);
-  }
-}
-
-/* --------------------------------------------------------------------------
    Main Content Area & Placeholder / State Screens
    -------------------------------------------------------------------------- */
 .sx-site-main {
@@ -828,81 +270,10 @@ html[data-fits] {
   outline: none;
 }
 
-.sx-site-main-course {
-  max-width: none;
-  padding: 0;
-}
-
-/* A page made to fit the window has Home's margins on a desk, so what it shows has the most room
-   (plan/blueprints/page-fit.md). On a phone the frame's own stay: the bottom one is the tab bar's room. */
-@media (min-width: 640px) {
-  .sx-site-main-fit {
-    padding-block: var(--sx-space-6);
-  }
-}
-
-/* The Library's course player (Labs: New Library) fills the window, edge to edge. */
-.sx-site-main-stage {
-  display: flex;
-  flex-direction: column;
-  max-width: none;
-  height: calc(100dvh - var(--sx-bar-height));
-  padding: 0;
-  overflow: hidden;
-}
-
-.sx-site-main-stage > .sx-page-motion,
-.sx-site-main-stage .sx-keepalive-pane:not([hidden]),
-.sx-library-stage,
-.sx-library-stage-part {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-/* Any other page kept inside the stage scrolls within the screen. */
-.sx-site-main-stage .sx-keepalive-pane:not([hidden]) > :not(.sx-library-stage) {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: var(--sx-space-6) max(var(--sx-shell-pad), (100% - var(--sx-stage-max)) / 2);
-}
-
-/* A lesson is one screen under the bar. The page does not add its own padding. */
-.sx-site-main-lesson {
-  display: flex;
-  flex-direction: column;
-  max-width: none;
-  height: calc(100dvh - var(--sx-bar-height));
-  padding: 0;
-  overflow: hidden;
-}
-
-.sx-site-main-lesson > .sx-page-motion,
-.sx-site-main-lesson .sx-page-enter,
-.sx-site-main-lesson .sx-course-load-host {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
 @media (max-width: 639px) {
   .sx-site-main {
     padding-top: var(--sx-space-6);
     padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .sx-site-main-course {
-    padding-top: 0;
-    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .sx-site-main-lesson,
-  .sx-site-main-stage {
-    height: calc(100dvh - var(--sx-phone-bar-height));
-    padding: 0;
   }
 }
 
@@ -926,93 +297,12 @@ html[data-fits] {
   pointer-events: none;
 }
 
-/* backwards, not both: the transform must not stay after the entrance, or
-   position: fixed children would be placed against the pane. */
-.sx-page-enter {
-  animation: sx-page-fade-in var(--sx-dur-page) var(--sx-ease-out-quint) backwards;
-}
-
-/* A picture that fills the screen is there at once: a fade would show the empty page through it. */
-.sx-site-main-stage .sx-page-enter {
-  animation: none;
-}
-
-/* Opacity-only entrance for pages with position: fixed docks on mobile (e.g.
-   course map dock), so no transform creates a containing block mid-transition. */
-.sx-page-enter-fade {
-  animation: sx-backdrop-in var(--sx-dur-page) var(--sx-ease-out-quint) backwards;
-}
-
-/* Shared page title row */
-.sx-page-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sx-space-4);
-  margin-bottom: var(--sx-space-6);
-}
-
 .sx-page-title {
   font-size: var(--sx-text-display);
   font-weight: 600;
   line-height: var(--sx-leading-tight);
   letter-spacing: -0.025em;
   color: var(--sx-ink);
-}
-
-.sx-page-action-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 var(--sx-space-3);
-  border-radius: var(--sx-radius-pill);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  color: var(--sx-ink);
-}
-
-@media (hover: hover) {
-  .sx-page-action-link:hover {
-    background-color: var(--sx-tint-1);
-  }
-}
-
-@media (max-width: 639px) {
-  .sx-desk-only-action {
-    display: none;
-  }
-}
-
-/* Placeholder & State Blocks (no boxes, generous space, calm hierarchy) */
-.sx-placeholder-stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-6);
-  width: 100%;
-}
-
-.sx-placeholder-lead {
-  font-size: var(--sx-text-title);
-  font-weight: 400;
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink);
-}
-
-.sx-placeholder-copy {
-  font-size: var(--sx-text-body);
-  color: var(--sx-ink-muted);
-  max-width: 48ch;
-}
-
-.sx-state-block {
-  min-height: 48vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: var(--sx-space-3);
-  padding: var(--sx-space-8) 0;
 }
 
 .sx-error-screen .sx-state-title,
@@ -1101,46 +391,6 @@ html[data-fits] {
   }
 }
 
-/* Quick course links on slice 1 placeholders */
-.sx-course-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sx-space-3);
-}
-
-/* Color mode selector on Settings */
-.sx-setting-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-3);
-  padding-top: var(--sx-space-2);
-}
-
-.sx-setting-label {
-  font-size: var(--sx-text-item);
-  font-weight: 600;
-  color: var(--sx-ink);
-}
-
-.sx-setting-help {
-  font-size: var(--sx-text-meta);
-  color: var(--sx-ink-muted);
-}
-
-.sx-setting-capsule {
-  width: fit-content;
-}
-
-/* --------------------------------------------------------------------------
-   Site menu (SiteMenu.tsx). Built on ui/menu (MenuPanel, MenuItem,
-   MenuGroupLabel, MenuSeparator), ui/action (IconButton, Switch), and the
-   shared Switch row (components/capsule).
-   -------------------------------------------------------------------------- */
-.sx-site-menu {
-  position: relative;
-  flex-shrink: 0;
-}
-
 /* Three lines that fold into a cross while the menu is open. */
 .sx-site-menu-trigger.sx-icon-btn {
   transition: background-color 300ms ease;
@@ -1173,40 +423,32 @@ html[data-fits] {
 .sx-site-menu-trigger[data-open] .sx-pancake > span:nth-child(2) { opacity: 0; transform: scaleX(0); }
 .sx-site-menu-trigger[data-open] .sx-pancake > span:nth-child(3) { transform: translateY(-5px) rotate(-45deg); }
 
-.sx-menu-panel.sx-site-dropdown {
-  width: 300px;
-  padding: 8px;
-}
-
-/* The menu your picture opens and the one beside it are one plain list (plan/design/profile-menu.md): no tiles and no
+/* The menu your picture opens is one plain list: no tiles and no
    cards, one line down the signs, one down the words, and each group on a rounded plate. */
-:is(.sx-site-dropdown, .sx-profile-panel) .sx-menu-item .sx-menu-item-icon,
-.sx-site-dropdown .sx-site-menu-switch-row .sx-menu-item-icon,
-.sx-menu-sheet.sx-site-dropdown .sx-menu-item .sx-menu-item-icon {
+.sx-profile-panel .sx-menu-item .sx-menu-item-icon {
   width: 20px;
   height: 20px;
   color: var(--sx-ink-muted);
 }
 
-:is(.sx-site-dropdown, .sx-profile-panel) .sx-menu-item {
+.sx-profile-panel .sx-menu-item {
   gap: 12px;
 }
 
 /* Each group sits on its own rounded plate, and the plates nest: the menu's corner is the plate's plus the gap, the
    plate's is the row's plus its inset, so every curve runs parallel to the one around it. Air, not a line, parts them. */
-.sx-menu-panel:is(.sx-site-dropdown, .sx-profile-panel) {
+.sx-menu-panel.sx-profile-panel {
   padding: 6px;
   border-radius: 20px;
 }
 
-:is(.sx-site-dropdown, .sx-profile-panel) .sx-menu-separator {
+.sx-profile-panel .sx-menu-separator {
   height: 6px;
   margin: 0;
   background: none;
 }
 
-.sx-site-menu-group,
-.sx-site-menu-prefs {
+.sx-site-menu-group {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1215,206 +457,27 @@ html[data-fits] {
   background-color: var(--sx-tint-1);
 }
 
-:is(.sx-site-dropdown, .sx-profile-panel) :is(.sx-site-menu-group, .sx-site-menu-prefs) .sx-menu-item {
+.sx-profile-panel .sx-site-menu-group .sx-menu-item {
   border-radius: 10px;
 }
 
 @media (hover: hover) {
-  :is(.sx-site-dropdown, .sx-profile-panel) :is(.sx-site-menu-group, .sx-site-menu-prefs) .sx-menu-item:not(:disabled):hover {
+  .sx-profile-panel .sx-site-menu-group .sx-menu-item:not(:disabled):hover {
     background-color: var(--sx-tint-2);
   }
 }
 
-:is(.sx-site-dropdown, .sx-profile-panel) :is(.sx-site-menu-group, .sx-site-menu-prefs) .sx-menu-item:focus-visible {
+.sx-profile-panel .sx-site-menu-group .sx-menu-item:focus-visible {
   background-color: var(--sx-tint-2);
 }
 
-:is(.sx-site-dropdown, .sx-profile-panel) :is(.sx-site-menu-group, .sx-site-menu-prefs) .sx-menu-item:not(:disabled):active {
+.sx-profile-panel .sx-site-menu-group .sx-menu-item:not(:disabled):active {
   background-color: var(--sx-tint-3);
-}
-
-.sx-site-menu-prefs .sx-capsule-item {
-  block-size: 30px;
-  padding: 0 10px;
-  font-size: 0.875rem;
 }
 
 /* A builder's own tools, side by side and quiet, so they never stand among a learner's rows. */
 .sx-site-menu-group.is-tools {
   flex-direction: row;
-}
-
-.sx-site-dropdown .is-tools .sx-menu-item {
-  flex: 1;
-  width: auto;
-  min-height: 36px;
-  gap: 8px;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-meta);
-  white-space: nowrap;
-}
-
-.sx-site-dropdown .is-tools .sx-menu-item .sx-menu-item-icon,
-.sx-site-dropdown .is-tools .sx-menu-item .sx-menu-item-icon svg {
-  width: 16px;
-  height: 16px;
-}
-
-/* On a phone: the same list, larger. You are its first line, with the way out beside you, so it needs no title. */
-.sx-menu-sheet.sx-site-dropdown {
-  gap: 0;
-}
-
-.sx-sheet-inner:has(.sx-site-menu-person) {
-  padding-top: var(--sx-space-1);
-}
-
-.sx-sheet-inner:has(.sx-site-menu-person) > .sx-sheet-head {
-  position: absolute;
-  z-index: 1;
-  top: 34px;
-  right: 18px;
-}
-
-.sx-sheet-inner:has(.sx-site-menu-person) .sx-sheet-title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-.sx-menu-sheet.sx-site-dropdown .sx-menu-item {
-  min-height: 48px;
-  gap: 16px;
-}
-
-.sx-menu-sheet.sx-site-dropdown .sx-menu-item-icon svg {
-  width: 20px;
-  height: 20px;
-}
-
-.sx-menu-sheet.sx-site-dropdown .sx-menu-separator {
-  height: 10px;
-}
-
-.sx-menu-sheet.sx-site-dropdown :is(.sx-site-menu-group, .sx-site-menu-prefs) {
-  border-radius: 20px;
-}
-
-.sx-menu-sheet.sx-site-dropdown :is(.sx-site-menu-group, .sx-site-menu-prefs) .sx-menu-item {
-  border-radius: 16px;
-}
-
-.sx-menu-sheet.sx-site-dropdown .sx-menu-item.sx-site-menu-person {
-  padding-right: 64px;
-  gap: 14px;
-}
-
-.sx-menu-sheet.sx-site-dropdown .sx-site-menu-switch-row {
-  min-height: 48px;
-  padding: 0 12px;
-  gap: 16px;
-  font-size: 1rem;
-}
-
-.sx-site-dropdown .sx-menu-item-hint {
-  display: flex;
-}
-
-/* Sema stands on the plate whole, never cut by its round edge. */
-.sx-site-menu-person .sx-site-menu-face:not(:has(img)) {
-  overflow: visible;
-}
-
-/* Create's row ends with the AIs it works with. */
-.sx-site-menu-ais {
-  display: flex;
-  gap: 4px;
-}
-
-.sx-site-menu-ais > img {
-  width: 22px;
-  height: 22px;
-  padding: 2px;
-  box-sizing: border-box;
-  border-radius: 50%;
-  background: #fff;
-}
-
-.sx-site-menu-person b,
-.sx-site-menu-person small {
-  display: block;
-}
-
-.sx-site-menu-person b {
-  font-size: 1.0625rem;
-  font-weight: 650;
-}
-
-.sx-site-menu-person small {
-  margin-top: 2px;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-meta);
-  font-weight: 400;
-}
-
-.sx-site-menu-face {
-  display: grid;
-  width: 52px;
-  height: 52px;
-  flex: none;
-  place-items: center;
-  overflow: hidden;
-  border-radius: 50%;
-  background-color: var(--sx-tint-1);
-}
-
-.sx-site-menu-face img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* Shared 44px Switch row for Appearance inside the menu (C14, C40) */
-.sx-site-menu-modes {
-  flex-shrink: 0;
-}
-
-.sx-site-menu-mode[aria-checked='true'] {
-  color: var(--sx-ink);
-  font-weight: 500;
-}
-
-/* Theme, Sounds and Show Sema rows: the name on the left, its control on the right. */
-.sx-site-menu-switch-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 40px;
-  padding: 2px 10px;
-  font-weight: 500;
-  font-size: var(--sx-text-body);
-  color: var(--sx-ink);
-}
-
-/* A switch row is one button: the switch inside it only shows the state. */
-button.sx-site-menu-switch-row .sx-switch {
-  pointer-events: none;
-}
-
-button.sx-site-menu-switch-row .sx-switch::before {
-  content: none;
-}
-
-.sx-site-menu-foot {
-  margin: 4px 10px 2px;
-  padding-top: 8px;
-  border-top: 1px solid var(--sx-border);
-  font-size: var(--sx-text-meta);
-  font-weight: 400;
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink-subtle);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1423,24 +486,11 @@ button.sx-site-menu-switch-row .sx-switch::before {
   .sx-pressable,
   .sx-site-menu-trigger,
   .sx-pancake > span,
-  .sx-phone-tab,
-  .sx-phone-tab-icon,
-  .sx-phone-tab-icon > *,
-  .sx-back-bubble,
   .sx-profile-btn,
   .sx-site-btn-primary,
   .sx-btn-outline,
   .sx-btn-quiet {
     transition: none !important;
-  }
-
-  .sx-phone-tab:active .sx-phone-tab-icon {
-    transform: none;
-  }
-
-  .sx-page-enter,
-  .sx-page-enter-fade {
-    animation: none !important;
   }
 }
 
@@ -1453,183 +503,4 @@ button.sx-site-menu-switch-row .sx-switch::before {
 
 .sx-search-field-shell[data-away] {
   opacity: 0;
-}
-
-/* ==========================================================================
-   v3 tab bar (AGREED.md section 6, R2 and R10)
-   ========================================================================== */
-
-/* The tab a lesson belongs to stays lit while you are in it. */
-.sx-capsule-item[data-parent]:not([data-active]) {
-  color: var(--sx-ink);
-}
-
-@media (max-width: 639px) {
-  /* Slides away in the lesson player and while the keyboard is up. */
-  .sx-phone-bottom-dock {
-    transition:
-      transform 280ms var(--sx-ease-out),
-      opacity 180ms var(--sx-ease-out);
-  }
-
-  .sx-phone-bottom-dock[data-hidden] {
-    transform: translateY(calc(100% + 16px));
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .sx-phone-bottom-dock[data-hidden] * {
-    pointer-events: none !important;
-  }
-
-  /* 44, the least a finger can be sure of hitting. */
-  .sx-phone-profile-btn {
-    flex: none;
-    width: 44px;
-    height: 44px;
-  }
-
-  .sx-phone-profile-btn[data-active] {
-    box-shadow: 0 0 0 2px var(--sx-ink);
-  }
-}
-
-@media (max-width: 639px) and (prefers-reduced-motion: reduce) {
-  .sx-phone-bottom-dock {
-    transition: opacity 120ms linear;
-  }
-
-  .sx-phone-bottom-dock[data-hidden] {
-    transform: none;
-  }
-}
-
-.sx-menu-sheet .sx-site-menu-foot {
-  margin: 0 16px;
-  padding-top: 0;
-  border-top: 0;
-}
-
-/* Settings' gear in the phone's bar (PhoneSettingsButton.tsx). Open, it sits on a plate of ink. Crossing between the
-   two, the gear turns a third of a circle into place and the plate grows in or falls away. Only transform and
-   opacity move. */
-.sx-phone-settings-btn {
-  position: relative;
-  flex: none;
-  isolation: isolate;
-}
-
-.sx-phone-settings-btn::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: 50%;
-  background-color: var(--sx-ink);
-  opacity: 0;
-  transform: scale(0.5);
-}
-
-.sx-phone-settings-btn[data-open] {
-  color: var(--sx-bg);
-}
-
-.sx-phone-settings-btn[data-open]::before {
-  opacity: 1;
-  transform: none;
-}
-
-.sx-phone-settings-btn svg {
-  transition: transform 340ms var(--sx-ease-spring);
-}
-
-/* Under the thumb the gear starts to turn, so the press is felt before the page changes. */
-.sx-phone-settings-btn:active svg {
-  transform: rotate(30deg) scale(0.9);
-}
-
-.sx-phone-settings-btn[data-turn='in'] svg {
-  animation: sx-gear-in 460ms var(--sx-ease-spring) both;
-}
-
-.sx-phone-settings-btn[data-turn='in']::before {
-  animation: sx-gear-plate-in 300ms var(--sx-ease-out-quint) both;
-}
-
-.sx-phone-settings-btn[data-turn='out'] svg {
-  animation: sx-gear-out 420ms var(--sx-ease-spring) both;
-}
-
-.sx-phone-settings-btn[data-turn='out']::before {
-  animation: sx-gear-plate-out 220ms var(--sx-ease-in) both;
-}
-
-@keyframes sx-gear-in {
-  from { transform: rotate(-120deg) scale(0.8); }
-  to { transform: none; }
-}
-
-@keyframes sx-gear-out {
-  from { transform: rotate(120deg) scale(0.8); }
-  to { transform: none; }
-}
-
-@keyframes sx-gear-plate-in {
-  from { opacity: 0; transform: scale(0.5); }
-  to { opacity: 1; transform: none; }
-}
-
-@keyframes sx-gear-plate-out {
-  from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: scale(0.5); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-phone-settings-btn svg,
-  .sx-phone-settings-btn::before {
-    transition: none;
-    animation: none !important;
-  }
-}
-
-/* Whatever arrives in the phone's top bar on a new page (a back button, a name, the search) fades in instead
-   of appearing at once. What stays from page to page is left alone. */
-@media (max-width: 639px) {
-  .sx-phone-top-bar > * {
-    animation: sx-phone-bar-item-in 180ms var(--sx-ease-out);
-  }
-}
-
-@keyframes sx-phone-bar-item-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-phone-top-bar > * {
-    animation: none;
-  }
-}
-
-/* ==========================================================================
-   Scrolled down (useCompactBar.ts), a page's name in the phone's bar grows smaller. The bar keeps its height: its
-   buttons stay full size and clear of where it fades into the page. What sits under it (Settings' tabs) rises into
-   its spare room instead. Only transform moves; nothing in the page shifts.
-   ========================================================================== */
-.sx-phone-top-bar > .sx-phone-top-title {
-  transform-origin: left center;
-  transition:
-    transform 280ms var(--sx-ease-out-quint),
-    opacity 160ms var(--sx-ease-out);
-}
-
-html[data-bar-compact] .sx-phone-top-bar > .sx-phone-top-title {
-  transform: scale(0.88);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-phone-top-bar > .sx-phone-top-title {
-    transition: opacity 160ms var(--sx-ease-out);
-  }
 }

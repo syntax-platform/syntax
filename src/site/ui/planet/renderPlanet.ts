@@ -1,4 +1,4 @@
-import { Art, RIMTONE, SPEC, addOutline, clamp, cleanup, rimBand, toneColor, type V3 } from './pixelShade'
+import { Art, SPEC, addOutline, clamp, cleanup, rimBand, toneColor, type V3 } from './pixelShade'
 import type { PlanetShadePalette } from './palette'
 import { stampInitials } from './pixelFont'
 
