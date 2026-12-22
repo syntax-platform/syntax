@@ -104,7 +104,6 @@ export function LogViewer({ channel }: LogViewerProps) {
             </div>
 
             <div className="sx-log-panel-actions">
-              {import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && <a className="sx-log-tool-btn" href="/dev/reports" target="_blank" rel="noreferrer">Reports</a>}
               <button
                 type="button"
                 className="sx-log-tool-btn sx-pressable"

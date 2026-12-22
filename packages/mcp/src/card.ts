@@ -1,5 +1,5 @@
 // What the course card is sent beside a tool's answer (`_meta.syntax`): the course as it is now, with
-// only the pages the call touched once it is long, so a 200-page course stays light.
+// only the lessons the call touched once it is long, so a 200-page course stays light.
 import type { CourseDoc, OpCall } from '@syntax-platform/course'
 import type { ActionName, CourseJobSnapshot, CourseWindowPage, JobPlace, Maker } from '@syntax-platform/course/actions'
 import { taskOf } from '@syntax-platform/course'
@@ -12,7 +12,7 @@ const kinds = courseKinds()
 const WHOLE_COURSE_PAGES = 12
 
 type Place = { lessonId: string; pageId: string }
-type Read = { version: number; course: CourseDoc; status: 'draft' | 'published'; publishedVersion: number | null; maker: Maker | null }
+export type Read = { version: number; course: CourseDoc; status: 'draft' | 'published'; publishedVersion: number | null; maker: Maker | null }
 
 /** The pages a list of edits wrote, in order. */
 export function touchedPages(ops: unknown): Place[] {
@@ -47,11 +47,13 @@ export async function cardFor(connection: Connection, call: {
   args: Record<string, any>
   answer: Record<string, any> | null
   refused?: { error: string; problems?: readonly { at: string; message: string; fix?: string }[] }
+  /** The course before an edit, so the card can show what changed. */
+  before?: CourseDoc
   runId: string
   site: string
   startedAt: number
 }): Promise<CourseJobSnapshot> {
-  const { name, args, answer, refused, runId, site, startedAt } = call
+  const { name, args, answer, refused, before, runId, site, startedAt } = call
   const whole = name === 'create_course' || name === 'read_course'
   const courseId: string | null = typeof args.courseId === 'string' ? args.courseId : name === 'create_course' && answer ? answer.id : null
   let read: Read | null = null
@@ -66,7 +68,11 @@ export async function cardFor(connection: Connection, call: {
   const last = touched.at(-1)
   const pages = whole || all.length <= WHOLE_COURSE_PAGES
     ? all
-    : all.filter(p => touched.some(t => t.lessonId === p.lessonId && t.pageId === p.page.id))
+    : all.filter(p => touched.some(t => t.lessonId === p.lessonId))
+  const was = Object.fromEntries(touched.flatMap(({ lessonId, pageId }) => {
+    const page = answer && before?.lessons.find(l => l.id === lessonId)?.pages.find(p => p.id === pageId)
+    return page ? [[`${lessonId}/${pageId}`, page]] : []
+  }))
 
   let active: JobPlace | null = null
   if (course && courseId) {
@@ -94,7 +100,8 @@ export async function cardFor(connection: Connection, call: {
     outline: course
       ? { lessons: course.lessons.map(l => ({ id: l.id, name: l.name, pages: l.pages.map(p => ({ id: p.id, kind: p.kind, task: taskOf(p, kinds) })) })) }
       : null,
-    ...(course ? { pages } : {}),
+    ...(course ? { pages, look: { id: course.id, ...(course.colour ? { colour: course.colour } : {}), ...(course.picture ? { picture: course.picture } : {}) } } : {}),
+    ...(Object.keys(was).length ? { was } : {}),
     ...(refused ? { problems: problems?.length ? problems : [{ message: refused.error }] } : {}),
     ...(id ? { urls: {
       publish: `${site}/create?publish=${id}`,

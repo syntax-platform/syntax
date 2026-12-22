@@ -1,6 +1,5 @@
 // End-to-end Row B proof: a real MCP SDK client creates and edits a course on the real server,
-// CARD's real snapshotFromPayload + mergeCardPages draw it from _meta.syntax alone (with the real
-// built ui://syntax/course-window-1.html bundle), while CREATE's real /api/live account room and
+// the card's own snapshotFromPayload reads it from _meta.syntax alone (with the real built card), while CREATE's real /api/live account room and
 // buildJobs show the exact same course and status.
 import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
@@ -8,7 +7,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import WebSocket from 'ws'
 import { MCP_APP_MIME_TYPE, MCP_APP_RESOURCE_URI } from '@syntax-platform/course/actions'
-import { mergeCardPages, snapshotFromPayload, type CardPage } from '../../../src/site/create/aiWindow/mcpBridge.ts'
+import { snapshotFromPayload } from '../../../src/site/create/aiWindow/mcpBridge.ts'
 import { sampleCourse, setText, setupHttp, token } from './setup.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
@@ -82,7 +81,7 @@ it('Row B: real MCP client, real card parser + bundle, and real Create live feed
       name: 'create_course',
       arguments: { course: sampleCourse('row-b-slopes') },
     })
-    const { snapshot: snap1 } = snapshotFromPayload(createResult)
+    const snap1 = snapshotFromPayload(createResult)
     assert.ok(snap1, 'CARD snapshotFromPayload must parse create_course _meta.syntax')
     assert.equal(snap1.aiName, 'Claude')
     // The run settles when its call settles: Working only while a write is being made.
@@ -92,10 +91,8 @@ it('Row B: real MCP client, real card parser + bundle, and real Create live feed
     assert.equal(snap1.courseStatus, 'draft')
     assert.match(snap1.urls?.publish ?? '', new RegExp(`/create\\?publish=${snap1.courseId}$`))
 
-    let cardPages: CardPage[] = mergeCardPages([], snap1)
-    assert.equal(cardPages.length, 2)
-    assert.equal(cardPages[0]!.page.id, 'intro')
-    assert.equal(cardPages[1]!.page.id, 'compare')
+    assert.deepEqual(snap1.pages?.map(({ page }) => page.id), ['intro', 'compare'])
+    assert.equal(snap1.look?.id, 'row-b-slopes')
 
     const working1 = await accountWs.next(m => m.type === 'run' && m.run.id === snap1.runId, 'live run working')
     assert.equal(working1.run.status, 'working')
@@ -103,7 +100,7 @@ it('Row B: real MCP client, real card parser + bundle, and real Create live feed
     assert.equal(liveRun1.run.aiName, 'Claude')
     assert.equal(liveRun1.run.courseId, snap1.courseId)
 
-    // 3. MCP client edits a page -> CARD merges the updated page in place, CREATE sees version 2.
+    // 3. MCP client edits a page -> the card gets the new page, CREATE sees version 2.
     const editResult = await mcp.callTool({
       name: 'edit_course',
       arguments: {
@@ -113,13 +110,12 @@ it('Row B: real MCP client, real card parser + bundle, and real Create live feed
         ops: [setText('steeper', 'compare', 'Steeper lines rise faster.')],
       },
     })
-    const { snapshot: snap2 } = snapshotFromPayload(editResult)
+    const snap2 = snapshotFromPayload(editResult)
     assert.ok(snap2)
     assert.equal(snap2.version, 2)
     assert.equal(snap2.active?.lessonId, 'steeper')
     assert.equal(snap2.active?.pageId, 'compare')
-    cardPages = mergeCardPages(cardPages, snap2)
-    assert.equal((cardPages[1]!.page.input as { body: string }).body, 'Steeper lines rise faster.')
+    assert.equal((snap2.pages?.[1]?.page.input as { body: string }).body, 'Steeper lines rise faster.')
 
     const liveCourse = await accountWs.next(m => m.type === 'course' && m.version === 2, 'live course v2')
     assert.equal(liveCourse.courseId, snap1.courseId)

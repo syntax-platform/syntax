@@ -27,10 +27,6 @@
     right: var(--sx-gutter);
     top: var(--sx-space-8);
   }
-
-  .sx-create-head {
-    padding-right: 116px;
-  }
 }
 
 .sx-create-screen {
@@ -43,14 +39,6 @@
 /* Any screen placed inside another (New inside an empty Your Courses) takes the full column. */
 .sx-create-screen > .sx-create-screen {
   width: 100%;
-}
-
-.sx-create-head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-2);
-  width: 100%;
-  margin-bottom: var(--sx-space-4);
 }
 
 /* The one large line on each screen, and the only text at 600. */
@@ -72,7 +60,6 @@
   line-height: 1.2;
 }
 
-.sx-create-lead,
 .sx-create-say {
   margin: 0;
   max-width: 48ch;
@@ -80,14 +67,6 @@
   font-weight: 400;
   line-height: var(--sx-leading-body);
   color: var(--sx-ink-muted);
-}
-
-.sx-create-lead a {
-  color: var(--sx-ink);
-  font-weight: 500;
-  text-decoration: underline;
-  text-decoration-color: var(--sx-border-strong);
-  text-underline-offset: 3px;
 }
 
 .sx-create-say {
@@ -104,32 +83,6 @@
   font-size: var(--sx-text-title);
   font-weight: 500;
   letter-spacing: -0.02em;
-}
-
-.sx-create-chip {
-  border: 1px solid var(--sx-border);
-  border-radius: var(--sx-radius-pill);
-  background: var(--sx-bg);
-  color: var(--sx-ink);
-  padding: 8px 16px;
-  min-height: 44px;
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--sx-text-body);
-  font-weight: 400;
-}
-
-.sx-create-chip[aria-pressed='true'] {
-  background: var(--sx-ink);
-  color: var(--sx-bg);
-  border-color: var(--sx-ink);
-  font-weight: 500;
-}
-
-@media (hover: hover) {
-  .sx-create-chip:hover {
-    border-color: var(--sx-control-border);
-  }
 }
 
 .sx-create-key {
@@ -412,211 +365,6 @@
 }
 
 /* Paste is the one thing to press on Waiting, so it is filled. */
-.sx-create-paste {
-  flex: none;
-  min-height: 48px;
-  min-width: 120px;
-  padding: 0 24px;
-  border-color: transparent;
-  background: var(--sx-accent);
-  color: var(--sx-accent-ink);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--sx-accent) 55%, var(--sx-ink));
-  font-size: 1.05rem;
-}
-
-.sx-create-wait {
-  display: grid;
-  grid-template-columns: 1fr 1.05fr;
-  gap: var(--sx-space-6);
-  width: 100%;
-  margin-top: var(--sx-space-4);
-}
-
-.sx-create-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-2);
-}
-
-.sx-create-steps li {
-  display: flex;
-  gap: 12px;
-  padding: 8px 0;
-  opacity: 0.45;
-}
-
-.sx-create-steps li.is-on,
-.sx-create-steps li.is-done {
-  opacity: 1;
-}
-
-.sx-create-steps strong {
-  display: block;
-  font-weight: 500;
-}
-
-.sx-create-steps li span span {
-  display: block;
-  color: var(--sx-ink-muted);
-  font-weight: 400;
-}
-
-.sx-create-step-num {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--sx-tint-2);
-  font-size: var(--sx-text-meta);
-  font-weight: 500;
-}
-
-.sx-create-steps li.is-on .sx-create-step-num {
-  background: var(--sx-ink);
-  color: var(--sx-bg);
-}
-
-.sx-create-steps li.is-done .sx-create-step-num {
-  background: var(--sx-accent);
-  color: var(--sx-accent-ink);
-}
-
-.sx-create-chat {
-  border: 1px solid var(--sx-border);
-  border-radius: 18px;
-  background: var(--sx-tint-1);
-  padding: 14px;
-  min-height: 200px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  overflow: hidden;
-}
-
-.sx-create-chat header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-meta);
-  font-weight: 500;
-}
-
-.sx-create-chat header img {
-  background: #fff;
-  border-radius: 50%;
-  padding: 2px;
-}
-
-.sx-create-chat-msg {
-  align-self: flex-start;
-  max-width: 88%;
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: var(--sx-bg);
-  font-size: var(--sx-text-meta);
-  font-weight: 400;
-  animation: sx-create-in 0.45s var(--sx-ease-out) both;
-}
-
-.sx-create-chat-msg:nth-child(2) { animation-delay: 1.1s; }
-.sx-create-chat-msg:nth-child(3) { animation-delay: 2.2s; }
-
-.sx-create-chat-msg.is-you {
-  align-self: flex-end;
-  background: var(--sx-tint-2);
-}
-
-.sx-create-chat.is-still .sx-create-chat-msg,
-.sx-create-chat .is-still .sx-create-chat-msg {
-  animation: none;
-}
-
-.sx-create-chat-file {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--sx-border);
-  border-radius: 10px;
-  font-weight: 500;
-}
-
-.sx-create-chat-copy {
-  color: var(--sx-accent);
-  animation: sx-create-pulse 1.6s var(--sx-ease-out) 2.6s both;
-}
-
-.sx-create-drop {
-  width: 100%;
-  margin-top: var(--sx-space-4);
-  border: 1.5px dashed var(--sx-border-strong);
-  border-radius: 20px;
-  padding: 20px 20px 20px 24px;
-  transition:
-    border-color 0.3s var(--sx-ease-out),
-    background-color 0.3s var(--sx-ease-out);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.sx-create-drop.is-live,
-.sx-create-drop[data-step='now'] {
-  border-style: solid;
-  border-color: var(--sx-accent);
-  background: color-mix(in srgb, var(--sx-accent) 6%, var(--sx-bg));
-}
-
-.sx-create-drop h2 {
-  margin: 0;
-  font-size: var(--sx-text-title);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-
-.sx-create-drop p {
-  margin: 4px 0 0;
-  color: var(--sx-ink-muted);
-  font-weight: 400;
-}
-
-.sx-create-paste-box {
-  width: 100%;
-  min-height: 120px;
-  padding: 14px 16px;
-  border: 1.5px solid var(--sx-accent);
-  border-radius: var(--sx-radius-md);
-  background: var(--sx-bg);
-  color: var(--sx-ink);
-  font: inherit;
-  font-size: max(16px, 1rem);
-  resize: vertical;
-}
-
-.sx-create-paste-sink {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-.sx-create-again {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sx-space-2);
-  margin-top: var(--sx-space-2);
-}
 
 .sx-create-held {
   width: 100%;
@@ -793,14 +541,6 @@
     padding-top: var(--sx-space-8);
   }
 
-  .sx-create-wait {
-    grid-template-columns: 1fr;
-  }
-
-  .sx-create-head {
-    padding-right: 72px;
-  }
-
   .sx-create-title {
     font-size: clamp(1.75rem, 8vw, 2.125rem);
   }
@@ -809,34 +549,18 @@
     font-size: 1.375rem;
   }
 
-  .sx-create-chat {
-    min-height: 0;
-  }
-
-  .sx-create-drop {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
   .sx-create-sema {
     top: var(--sx-space-6);
   }
 
   /* On a phone the answer comes back by switching apps, so Paste sits right under the title. */
-  [data-testid='create-waiting'] > .sx-create-head { order: 0; }
-  [data-testid='create-waiting'] > .sx-create-drop { order: 1; margin-top: 0; }
-  [data-testid='create-waiting'] > .sx-create-paste-box,
   [data-testid='create-waiting'] > .sx-create-say,
   [data-testid='create-waiting'] > .sx-create-held,
   [data-testid='create-waiting'] > [data-testid='create-copy-fix'] { order: 2; }
-  [data-testid='create-waiting'] > .sx-create-wait { order: 3; }
-  [data-testid='create-waiting'] > .sx-create-again { order: 4; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sx-create-key,
-  .sx-create-chat-msg,
-  .sx-create-chat-copy,
   .sx-create-course-dot,
   .sx-connect-ai-go,
   .sx-create-trail.sx-mark-rainbow {

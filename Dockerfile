@@ -50,7 +50,6 @@ COPY --chown=node:node packages/mcp/src ./packages/mcp/src
 COPY --chown=node:node server/src ./server/src
 COPY --chown=node:node server/drizzle ./server/drizzle
 COPY --chown=node:node server/tsconfig.json ./server/tsconfig.json
-COPY --chown=node:node src/site/core/dev/reports ./src/site/core/dev/reports
 COPY --chown=node:node courses ./courses
 
 USER node

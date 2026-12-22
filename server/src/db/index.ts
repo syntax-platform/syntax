@@ -6,6 +6,7 @@ import { readMigrationFiles } from 'drizzle-orm/migrator'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 import * as schema from './schema.ts'
 import { log } from '../log.ts'
+import { timed } from './timed.ts'
 
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>
 export interface OpenDb {
@@ -47,9 +48,16 @@ export async function openDb(url?: string): Promise<OpenDb> {
     once.on('error', lostConnection)
     try {
       const setup = drizzle(once)
-      await migrate(setup, { migrationsFolder })
-      const { rows } = await setup.execute<{ created_at: string }>(sql`select created_at from drizzle.__drizzle_migrations`)
+      const applied = async () => (await setup.execute<{ created_at: string }>(sql`select created_at from drizzle.__drizzle_migrations`)).rows
+      const had = await applied().then(rows => rows.length, () => 0)
+      const started = performance.now()
+      await migrate(setup, { migrationsFolder }).catch(error => {
+        log('error', 'db.migration_failed', { had, error: String(error), code: error?.cause?.code })
+        throw error
+      })
+      const rows = await applied()
       refuseSkipped(rows.map(row => Number(row.created_at)))
+      if (rows.length > had) log('info', 'db.migrated', { from: had, to: rows.length, ms: Math.round(performance.now() - started) })
     } finally {
       await once.end()
     }
@@ -64,7 +72,7 @@ export async function openDb(url?: string): Promise<OpenDb> {
       query_timeout: 30_000,
     })
     pool.on('error', lostConnection)
-    const db = drizzle(pool, { schema })
+    const db = drizzle(timed(pool), { schema })
     log('info', 'db.open', { engine: 'postgres' })
     return { db: db as unknown as Db, close: () => pool.end() }
   }

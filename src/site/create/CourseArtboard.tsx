@@ -1,25 +1,26 @@
-// One playable and editable Paper-style course artboard inside the MCP App card.
+// One page as a board on Create's canvas: playable, and its words changed in place.
 import { useEffect, useMemo, useState } from 'react'
-import { AnimatePresence, m } from 'framer-motion'
 import { Check, Pencil, RotateCcw } from 'lucide-react'
-import { EMPTY_ANSWER, renderPage, type PageAnswer, type PageContext } from '../../course/pages'
-import { siteCourseKinds } from '../../course/kinds'
-import { PageWordsEditor, type PageInputMap } from '../PageWordsEditor'
-import { kindName } from '../pagePreview'
-import { Key } from '../../ui/key'
-import type { PageDraftOverride } from './cardHelpers'
-import type { CardPage } from './mcpBridge'
+import type { CourseWindowPage } from '@syntax-platform/course/actions'
+import { EMPTY_ANSWER, renderPage, type PageAnswer, type PageContext } from '../course/pages'
+import { siteCourseKinds } from '../course/kinds'
+import { PageWordsEditor, type PageInputMap } from './PageWordsEditor'
+import { kindName } from './pagePreview'
+import { Key } from '../ui/key'
+
+export const ARTBOARD_W = 460
+
+/** What a person changed on a page, not saved yet. */
+export interface PageDraftOverride {
+  lessonName?: string
+  input?: PageInputMap
+}
 
 export interface CourseArtboardProps {
-  item: CardPage
+  item: CourseWindowPage
   pageNumber: number
-  isBuilding: boolean
   isSelected: boolean
-  isProblem: boolean
   isSolved: boolean
-  aiLabel: string
-  editMode: boolean
-  panMode: boolean
   override?: PageDraftOverride
   onSaveOverride: (next: PageDraftOverride) => void
   onSolved: () => void
@@ -38,13 +39,8 @@ function ownsPointer(target: Element, board: Element): boolean {
 export function CourseArtboard({
   item,
   pageNumber,
-  isBuilding,
   isSelected,
-  isProblem,
   isSolved,
-  aiLabel,
-  editMode,
-  panMode,
   override,
   onSaveOverride,
   onSolved,
@@ -148,20 +144,15 @@ export function CourseArtboard({
     })
   }
 
-  const stage = item.revealStage ?? 3
-
   return (
     <div
-      className={`sx-paper-board-wrap${editMode ? ' is-edit-mode' : ''}`}
+      className="sx-paper-board-wrap"
       onPointerDown={e => {
         // The page's own controls (buttons, fields, sliders, tiles to drag) keep the pointer;
         // anywhere else on the page a drag pans the canvas, and a tap still selects the page.
-        if (!panMode && ownsPointer(e.target as Element, e.currentTarget)) e.stopPropagation()
+        if (ownsPointer(e.target as Element, e.currentTarget)) e.stopPropagation()
       }}
-      onClick={() => {
-        onFocusBoard()
-        if (editMode && stage >= 1 && !editing) beginEdit()
-      }}
+      onClick={onFocusBoard}
       data-testid={`aiw-page-${item.page.id}`}
     >
       <div className="sx-paper-board-meta">
@@ -175,7 +166,7 @@ export function CourseArtboard({
             </span>
           )}
         </span>
-        {stage >= 1 && !editing && (
+        {!editing && (
           <div className="sx-paper-board-meta-right">
             <button
               type="button"
@@ -195,11 +186,10 @@ export function CourseArtboard({
       </div>
 
       <div
-        className={`sx-paper-board${isBuilding ? ' is-building' : ''}${isSelected && !isBuilding ? ' is-selected' : ''}${isProblem ? ' is-problem' : ''}${editMode && !editing ? ' is-edit-ready' : ''}`}
-        data-reveal={stage}
+        className={`sx-paper-board${isSelected ? ' is-selected' : ''}`}
         data-page-kind={effectivePage.kind}
       >
-        {(isSelected || isBuilding) && !editing && (
+        {isSelected && !editing && (
           <>
             <span className="sx-paper-handle is-tl" aria-hidden="true" />
             <span className="sx-paper-handle is-tr" aria-hidden="true" />
@@ -237,11 +227,11 @@ export function CourseArtboard({
               {readable ? (
                 renderPage(effectivePage, context)
               ) : (
-                <p className="sx-paper-unreadable">This page cannot be shown. Ask {aiLabel} to fix it, or press Edit.</p>
+                <p className="sx-paper-unreadable">This page cannot be shown. Ask your AI to fix it, or press Edit.</p>
               )}
             </div>
 
-            {isGraded && stage >= 3 && (
+            {isGraded && (
               <div className="sx-paper-play-bar">
                 {feedback ? (
                   <div className={`sx-paper-feedback is-${feedback.outcome}`} role="status">
@@ -280,22 +270,6 @@ export function CourseArtboard({
           </>
         )}
       </div>
-
-      <AnimatePresence>
-        {isBuilding && (
-          <m.div
-            key="ai-pill"
-            className="sx-paper-below-pill"
-            aria-hidden="true"
-            initial={{ opacity: 0, y: -4, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.94 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <span className="sx-paper-ai-pill">{aiLabel}</span>
-          </m.div>
-        )}
-      </AnimatePresence>
     </div>
   )
 }

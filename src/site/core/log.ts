@@ -19,13 +19,11 @@ export interface LogEntry {
   extension?: LogExtensionContext
 }
 
-export type LogSender = (entry: LogEntry) => void
 export type LogListener = () => void
 
 const MAX_BUFFER = 250
 let buffer: LogEntry[] = []
 let snapshot: readonly LogEntry[] = []
-let customSender: LogSender | null = null
 let activeChannelOverride: 'stable' | 'beta' | 'dev' | 'local' | null = null
 let activeRouteOverride: string | null = null
 const listeners = new Set<LogListener>()
@@ -40,10 +38,6 @@ const SESSION_ID = createSessionId()
 
 export function getLogSessionId(): string {
   return SESSION_ID
-}
-
-export function setLogSender(sender: LogSender | null): void {
-  customSender = sender
 }
 
 export function setLogChannel(channel: 'stable' | 'beta' | 'dev' | 'local' | null): void {
@@ -115,14 +109,6 @@ function dispatchLog(entry: LogEntry): void {
     buffer.splice(0, buffer.length - MAX_BUFFER)
   }
   notifyListeners()
-
-  if (customSender) {
-    try {
-      customSender(entry)
-    } catch {
-      // Never let a downstream log sender break the UI.
-    }
-  }
 
   const verbose = isVerboseConsoleChannel()
   if (entry.level === 'debug') {
