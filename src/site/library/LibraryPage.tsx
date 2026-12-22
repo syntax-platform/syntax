@@ -17,7 +17,7 @@ import { useWidth } from '../ui/useWidth'
 import { CourseMenu } from './CourseMenu'
 import { CourseRow, kindOf } from './CourseRow'
 import { canReadSavedLessons } from './libraryData'
-import { matchesSearch, ORDER_OPTIONS, readSavedOrder, saveOrder, type LibraryOrder } from './libraryModel'
+import { ORDER_OPTIONS, readSavedOrder, saveOrder, type LibraryOrder } from './libraryModel'
 import { NothingFound, UnreadableLibrary } from './LibraryStates'
 import { LibraryTools } from './LibraryTools'
 import { MedalOverlay } from './medal/MedalOverlay'
@@ -150,7 +150,7 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
   }
 
   const model = { count: listed.length, total: lessons.length, activeState: yours.filters.progress, activeSubject: yours.filters.subject, searchValue: query }
-  const elsewhere = searching ? communityCourses.filter(item => matchesSearch(item.course, query) && !listed.some(shown => shown.course.id === item.course.id) && !isYours(item.course.id)).length : 0
+  const elsewhere = searching ? communityCourses.filter(item => courseHas(item.site, query) && !listed.some(shown => shown.course.id === item.course.id) && !isYours(item.course.id)).length : 0
   const clear = () => {
     choose(NO_FILTERS)
     setQuery('')

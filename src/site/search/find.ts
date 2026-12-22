@@ -83,7 +83,7 @@ function courseFind(course: SiteCourse, added: boolean): Extract<Find, { kind: '
     id: `course:${course.id}`,
     title: course.name,
     line: `${course.lessons.length} ${course.lessons.length === 1 ? 'Lesson' : 'Lessons'}${course.subject ? `, ${course.subject}` : ''}`,
-    path: added ? `/library?course=${id}` : `/course/${id}`,
+    path: added ? `/library?course=${id}` : `/community/course/${id}`,
     course,
     added,
   }

@@ -75,7 +75,7 @@
 }
 
 .sx-find-window {
-  overflow: hidden;
+  overflow: clip;
   pointer-events: none;
 }
 
@@ -96,7 +96,7 @@
 .sx-find[data-open] .sx-find-inside {
   visibility: visible;
   opacity: 1;
-  transition: var(--move), opacity 160ms ease-out 90ms;
+  transition: var(--move), opacity 140ms ease-out 40ms;
 }
 
 .sx-find-row {
@@ -138,6 +138,9 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+.sx-find-found {
   padding: 0 10px calc(12px + env(safe-area-inset-bottom, 0px));
 }
 
