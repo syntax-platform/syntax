@@ -99,10 +99,11 @@ registerPageFiles({
 })
 
 /**
- * The pages fetched in the first quiet moment: the ones a person opens next.
+ * Only the primary sibling pages warm up calmly after boot; heavier secondary pages
+ * (Create, Settings, Add, Course) preload on pointer hover or keyboard focus via routePreloadProps.
  */
 function pagesToPreload() {
-  return [CommunityPage, CreateApp, ProfilePage, CourseRemakePage, SettingsPage, AddPage]
+  return [CommunityPage, ProfilePage]
 }
 
 const MemoLibraryPage = memo(LibraryPage)

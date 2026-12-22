@@ -1,3 +1,4 @@
+import { startSynced } from '../ui/motion/clock'
 import { isWaiting, restoreDepths } from './refresh'
 import { prefersReducedMotion } from './theme/reducedMotion'
 
@@ -55,11 +56,19 @@ async function changeOver(boot: HTMLElement) {
   waiting?.remove()
 }
 
+/** Brief wait for web fonts so first-load typography settles before the S leaves, capped so a slow network never stalls boot. */
+const fontsSettled = () => {
+  const ready = (document as Document & { fonts?: { ready: Promise<unknown> } }).fonts?.ready
+  if (!ready) return Promise.resolve()
+  return Promise.race([ready.catch(() => undefined), new Promise<void>(resolve => window.setTimeout(resolve, 220))])
+}
+
 /** Hands the S over to the page that is on screen now. */
 export async function leaveBoot(): Promise<void> {
   const boot = bootLayer()
   if (!boot) return
   await held
+  await fontsSettled()
   // The page's first picture is the heavy one, so the S moves after it.
   await nextFrame()
   await nextFrame()
@@ -70,32 +79,43 @@ export async function leaveBoot(): Promise<void> {
   const ground = boot.querySelector<HTMLElement>('.boot-ground')
   if (!mark || !breath || !ground || prefersReducedMotion() || document.hidden || typeof mark.animate !== 'function') return boot.remove()
 
+  const root = document.documentElement
+  const ownedTravel = root.dataset.travel === undefined
+  if (ownedTravel) root.dataset.travel = 'boot'
   boot.style.pointerEvents = 'none'
   boot.removeAttribute('role')
   const own = [...document.querySelectorAll<HTMLElement>(LANDS_ON)].find(s => s.getBoundingClientRect().width > 0)
   const now = getComputedStyle(breath).transform
   breath.style.animation = 'none'
-  const settle = breath.animate([{ transform: now }, { transform: 'none' }], { duration: MOVE_MS, easing: EASE })
-  const clear = ground.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLEAR_MS, easing: 'ease-out', fill: 'forwards' })
-  const moves = [settle, clear]
+  const settle = breath.animate([{ transform: now }, { transform: 'none' }], { duration: MOVE_MS, easing: EASE, fill: 'both' })
+  const clear = ground.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLEAR_MS, easing: 'ease-out', fill: 'both' })
+  const moves = [clear]
+  if (now !== 'none') moves.push(settle)
+  else settle.cancel()
   if (own) {
     const from = mark.getBoundingClientRect()
     const to = own.getBoundingClientRect()
     if (Math.abs(from.left - to.left) + Math.abs(from.top - to.top) + Math.abs(from.width - to.width) > 1) {
       own.style.visibility = 'hidden'
       const move = `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width})`
-      moves.push(mark.animate([{ transform: 'none' }, { transform: move }], { duration: MOVE_MS, easing: EASE, fill: 'forwards' }))
+      moves.push(mark.animate([{ transform: 'none' }, { transform: move }], { duration: MOVE_MS, easing: EASE, fill: 'both' }))
     }
   } else {
-    moves.push(mark.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLEAR_MS, easing: 'ease-out', fill: 'forwards' }))
+    moves.push(mark.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLEAR_MS, easing: 'ease-out', fill: 'both' }))
   }
   mark.style.transformOrigin = '0 0'
-  await Promise.allSettled(moves.filter(move => move !== settle || now !== 'none').map(move => move.finished))
-  if (own) own.style.visibility = ''
-  boot.remove()
-  for (const move of moves) move.cancel()
-  breath.style.animation = ''
-  boot.style.pointerEvents = ''
+  // Hold at frame 0 until the next compositor-ready frame so a heavy first paint never eats the opening curve.
+  startSynced(moves, () => boot.isConnected)
+  try {
+    await Promise.allSettled(moves.map(move => move.finished))
+  } finally {
+    if (own) own.style.visibility = ''
+    boot.remove()
+    for (const move of moves) move.cancel()
+    breath.style.animation = ''
+    boot.style.pointerEvents = ''
+    if (ownedTravel && root.dataset.travel === 'boot') delete root.dataset.travel
+  }
 }
 
 /** Puts the S and its colours back over the page, for the intro played from Settings. */

@@ -173,16 +173,32 @@ export function lazyPage<P extends object>(name: string, load: () => Promise<Com
   return Object.assign(Page, { preload, retry, isReady: () => Loaded !== null || failure !== null })
 }
 
-/** Loads every page chunk once the browser has a quiet moment. */
+/** Loads page chunks one at a time in separate calm moments so initial load never bursts the network or main thread. */
 export function preloadWhenIdle(
   pages: ReadonlyArray<{ preload: () => Promise<void> }>,
 ): () => void {
-  if (typeof window === 'undefined') return () => {}
-  const run = () => {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) return
-    for (const page of pages) void page.preload()
+  if (typeof window === 'undefined' || pages.length === 0) return () => {}
+  let cancelled = false
+  let cancelWait: (() => void) | null = null
+  let index = 0
+
+  const scheduleNext = () => {
+    if (cancelled || index >= pages.length) return
+    cancelWait = whenCalm(() => {
+      cancelWait = null
+      if (cancelled) return
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return
+      const page = pages[index++]!
+      void page.preload().finally(() => {
+        if (!cancelled && index < pages.length) scheduleNext()
+      })
+    })
   }
-  // Evaluating a chunk is one task that cannot be split: wait for a calm
-  // moment so it does not interrupt the first scroll.
-  return whenCalm(run)
+
+  scheduleNext()
+  return () => {
+    cancelled = true
+    cancelWait?.()
+    cancelWait = null
+  }
 }

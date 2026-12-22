@@ -13,6 +13,8 @@
 const INPUT_EVENTS = ['scroll', 'wheel', 'touchstart', 'touchmove', 'pointerdown', 'keydown'] as const
 
 let lastInputMs = -Infinity
+let bootSeen = false
+let bootClearedMs = -Infinity
 let listening = false
 
 function noteInput() {
@@ -58,12 +60,22 @@ export function whenCalm(run: () => void, options: WhenCalmOptions = {}): () => 
     const now = performance.now()
     // A clock that went backwards (tests with fake timers) counts as quiet.
     if (lastInputMs > now) lastInputMs = -Infinity
-    const quietFor = now - lastInputMs
-    // One page is moving to another (shell/travel.ts): every frame belongs to that, however long this has waited.
+    if (bootClearedMs > now) bootClearedMs = -Infinity
+    // Never steal frames while #boot is on screen or while a page transition is in flight.
+    if (document.getElementById('boot') !== null) {
+      bootSeen = true
+      timer = window.setTimeout(waitIdle, quietMs)
+      return
+    }
+    if (bootSeen) {
+      bootSeen = false
+      bootClearedMs = now
+    }
     if (document.documentElement.dataset.travel !== undefined) {
       timer = window.setTimeout(waitIdle, quietMs)
       return
     }
+    const quietFor = now - Math.max(lastInputMs, bootClearedMs)
     if (quietFor >= quietMs || now - startMs >= maxWaitMs) {
       cancelled = true
       run()

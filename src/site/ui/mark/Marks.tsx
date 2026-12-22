@@ -21,10 +21,12 @@ function spanOf(item: HTMLElement, from: number): Span {
 function watch(ground: HTMLElement, layer: HTMLElement): Marked & { stop: () => void } {
   const mark = makeLine(layer.querySelector<HTMLElement>('.sx-mark')!)
   const echo = makeLine(layer.querySelector<HTMLElement>('.sx-echo')!)
-  /** Where the pointer last was: a line that comes from nowhere grows from there, and goes back into there. */
+  /** Where the pointer last was: a fresh hover sweeps open from the entry side or pointer position. */
   let x: number | null = null
   let chosen: Span | null = null
   let pointed: HTMLElement | null = null
+  /** Where the dim hover echo is currently visible (null when hidden or over the chosen item). */
+  let echoSpan: Span | null = null
   // Cached item spans keep presses off the layout path when the row has not changed size.
   let cachedLeft: number | null = null
   let spans = new WeakMap<HTMLElement, Span>()
@@ -51,34 +53,70 @@ function watch(ground: HTMLElement, layer: HTMLElement): Marked & { stop: () => 
   const clearCache = () => {
     cachedLeft = null
     spans = new WeakMap()
+    if (!pointed) echoSpan = null
   }
+  const centerOf = (span: Span) => (span.left + span.right) / 2
   const pointIn = (span: Span): Span => {
-    const at = x === null ? (span.left + span.right) / 2 : Math.min(span.right, Math.max(span.left, x))
+    const at = x === null ? centerOf(span) : Math.min(span.right, Math.max(span.left, x))
     return { left: at, right: at }
   }
-  /** In under the mark, a little short of it at either end, so nothing of it can be seen past it. */
-  const tuckIn = () => {
+  /** True when the chosen active mark stands between two unselected spans, so the hover echo skips instead of crossing it. */
+  const crossesChosen = (from: Span, to: Span): boolean => {
+    if (!chosen) return false
+    const mid = centerOf(chosen)
+    const a = centerOf(from)
+    const b = centerOf(to)
+    return (a < mid && b > mid) || (a > mid && b < mid)
+  }
+  /**
+   * Swipes the hover echo away right where it stood, never sliding into or underneath the active mark.
+   * When moving onto the chosen item, it sweeps out toward the side the cursor exited toward.
+   */
+  const swipeAway = (toward?: Span | null) => {
     layer.removeAttribute('data-pointed')
     layer.removeAttribute('data-held')
-    echo.to(chosen ? { left: chosen.left + 1, right: chosen.right - 1 } : pointIn(echo.now()))
+    if (!echoSpan) return
+    const current = echoSpan
+    echoSpan = null
+    if (toward) {
+      const exitEdge = centerOf(toward) >= centerOf(current) ? current.right : current.left
+      echo.to({ left: exitEdge, right: exitEdge })
+    } else {
+      echo.to(pointIn(current))
+    }
   }
   const home = () => {
     pointed = null
-    tuckIn()
+    swipeAway(null)
   }
   const point = (item: HTMLElement, held: boolean) => {
     const isChosen = item.getAttribute('aria-current') === 'page'
     layer.toggleAttribute('data-held', held && !isChosen)
     if (item === pointed) return
-    // The mark never answers: over the one you are on there is only the mark, just as it is at rest.
+    // Over the chosen item: keep its active mark completely untouched and swipe any previous hover echo away in place.
     if (isChosen) {
       pointed = item
-      return tuckIn()
+      return swipeAway(chosen)
     }
     const span = spanFor(item)
-    // Out of sight until now, so it begins under the pointer.
-    if (!pointed && !chosen) echo.put(pointIn(span))
+    const previous = echoSpan
+    const skip = previous !== null && crossesChosen(previous, span)
+    if (!previous || skip) {
+      // Fresh arrival or skipping across the selected tab: sweep open locally from the entry edge, never out of the active mark.
+      let seed: Span
+      if (skip) {
+        const entryEdge = centerOf(span) >= centerOf(previous) ? span.left : span.right
+        seed = { left: entryEdge, right: entryEdge }
+      } else if (pointed && chosen && pointed.getAttribute('aria-current') === 'page') {
+        const entryEdge = centerOf(span) >= centerOf(chosen) ? span.left : span.right
+        seed = { left: entryEdge, right: entryEdge }
+      } else {
+        seed = pointIn(span)
+      }
+      echo.put(seed)
+    }
     pointed = item
+    echoSpan = span
     layer.dataset.pointed = ''
     echo.to(span)
   }
@@ -127,14 +165,20 @@ function watch(ground: HTMLElement, layer: HTMLElement): Marked & { stop: () => 
       const next = item ? spanFor(item) : null
       if (still) {
         mark.put(next ?? { left: 0, right: 0 })
-        if (!pointed) echo.put(next ?? { left: 0, right: 0 })
+        if (!echoSpan) echo.put({ left: 0, right: 0 })
       } else if (next) {
         if (!chosen) mark.put(pointIn(next))
         mark.to(next)
       } else if (chosen) mark.to(pointIn(chosen))
       chosen = next
-      if (!still && (!pointed || !pointed.isConnected || pointed.closest('[inert]'))) home()
-      else if (pointed && pointed === item) tuckIn()
+      if (!still && (!pointed || !pointed.isConnected || pointed.closest('[inert]'))) {
+        home()
+      } else if (pointed && pointed === item) {
+        // The clicked tab is now chosen: clear the dim echo cleanly without colliding with the incoming mark.
+        layer.removeAttribute('data-pointed')
+        layer.removeAttribute('data-held')
+        echoSpan = null
+      }
     },
     stop: () => {
       window.clearTimeout(letGo)
@@ -145,13 +189,12 @@ function watch(ground: HTMLElement, layer: HTMLElement): Marked & { stop: () => 
 }
 
 /**
- * One mark and its echo, for a row of things on one ground. The mark lies under the one you are on. Point at another, reach
- * it with the keyboard or lay a finger on it, and a dim echo runs out of the mark and settles under it; press, and the mark
- * runs after it; go away, and the echo goes home. The echo runs under the mark: over the one you are on it is out of sight,
- * and on the way past it goes in at one side and comes out at the other. Where nothing is chosen it grows from the pointer and goes back into it.
+ * One active mark and an independent hover echo for a row of controls. The solid mark stays anchored under the current
+ * item and glides only when the active item changes. The dim echo sweeps open locally on unselected items, glides smoothly
+ * between adjacent unselected items, swipes away in place when moving onto the active item or leaving the row, and skips
+ * cleanly across the active item to the far side without ever sliding into or underneath it.
  *
- * The ground has `data-marks`, each thing on it `data-mark-item`, and the one you are on `aria-current="page"`. `chosen`
- * is anything that changes when that does. What it gives back puts both right after the row has changed size.
+ * The ground has `data-marks`, each thing on it `data-mark-item`, and the active one `aria-current="page"`.
  */
 export function useMarks(ground: RefObject<HTMLElement | null>, layer: RefObject<HTMLElement | null>, chosen: string): RefObject<Marked | null> {
   const marks = useRef<Marked | null>(null)
