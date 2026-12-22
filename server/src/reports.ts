@@ -5,7 +5,7 @@ import { and, desc, eq, gt, lte } from 'drizzle-orm'
 import type { Db } from './db/index.ts'
 import { problemReports as rows } from './db/schema.ts'
 import { toMs } from './db/time.ts'
-import { isReport } from '../../src/site/core/dev/reports/reportFormat.ts'
+import { isReport } from '@syntax-platform/course/reports'
 
 const lifetime = 7 * 86400_000
 export const sweepReports = (db: Db) => db.delete(rows).where(lte(rows.received, new Date(Date.now() - lifetime)))

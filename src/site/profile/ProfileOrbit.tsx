@@ -22,7 +22,7 @@ import {
   subscribePlanetClock,
   subscribeReducedMotion,
 } from '../ui/planet/scheduler'
-import { useInView } from '../home/HomeSema'
+import { useInView } from '../ui/useInView'
 import type { CourseCoverHue } from '../library/libraryModel'
 import {
   CAMERA_DISTANCE,

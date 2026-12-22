@@ -58,7 +58,11 @@ export const DOES = {
   "read_progress": "Web app only: read the signed-in learner's saved progress, activity and library.",
   "sync_progress": "Web app only: merge the signed-in learner's progress, activity and library on the server.",
   "clear_progress": "Web app only: delete the signed-in learner's saved progress, activity and preferences from the server.",
-  "delete_account": "Web app only: permanently delete the signed-in account and its server data."
+  "delete_account": "Web app only: permanently delete the signed-in account and its server data.",
+  "publish_course_direct": "Web app only: publish the owner's course directly from Syntax.",
+  "unpublish_course": "Web app only: unpublish the owner's course back to draft.",
+  "remove_course": "Web app only: move the owner's course to Removed.",
+  "restore_course": "Web app only: put the owner's course back from Removed."
 } as const
 
 /** The skills, from skills/<name>/SKILL.md: `text` is the file, `body` the words after its front matter. */

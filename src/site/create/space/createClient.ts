@@ -505,40 +505,36 @@ export async function listMakerPublishedCourses(userId: string): Promise<Result<
     return { ok: true, value: { maker, courses: mine.value.filter(item => item.listed) } }
   }
 
-  const base = serverUrl()
-  if (!base) return { ok: false, why: 'not-set-up', say: 'Maker profiles are not switched on yet.' }
+  if (!serverUrl()) return { ok: false, why: 'not-set-up', say: 'Maker profiles are not switched on yet.' }
 
-  try {
-    const response = await fetch(`${base}/api/makers/${encodeURIComponent(userId)}`, {
-      signal: AbortSignal.timeout(10_000),
-    })
-    const data = (await response.json().catch(() => null)) as PublicMakerReply | { error?: string } | null
-    if (response.ok && data && 'maker' in data) {
-      return {
-        ok: true,
-        value: {
-          maker: data.maker,
-          courses: data.courses.map(item => ({
-            id: item.id,
-            serverId: item.id,
-            name: item.name,
-            description: item.description,
-            subject: item.subject,
-            colour: item.colour ?? null,
-            picture: item.picture ?? null,
-            lessons: item.lessons,
-            version: item.number,
-            updatedAt: item.publishedAt,
-            listed: true,
-            publishedVersion: item.number,
-            maker: data.maker,
-          })),
-        },
-      }
+  const reply = await callServer<PublicMakerReply>('GET', `/api/makers/${encodeURIComponent(userId)}`, undefined, { auth: 'none' })
+  if (!reply.ok) {
+    return {
+      ok: false,
+      why: reply.why,
+      say: reply.why === 'failed' ? (reply.say || 'That maker profile could not be found.') : reply.say,
     }
-    const say = data && 'error' in data && typeof data.error === 'string' ? data.error : 'That maker profile could not be found.'
-    return { ok: false, why: 'failed', say }
-  } catch {
-    return { ok: false, why: 'offline', say: 'Could not reach Syntax. Check your connection and try again.' }
+  }
+  const data = reply.value
+  return {
+    ok: true,
+    value: {
+      maker: data.maker,
+      courses: data.courses.map(item => ({
+        id: item.id,
+        serverId: item.id,
+        name: item.name,
+        description: item.description,
+        subject: item.subject,
+        colour: item.colour ?? null,
+        picture: item.picture ?? null,
+        lessons: item.lessons,
+        version: item.number,
+        updatedAt: item.publishedAt,
+        listed: true,
+        publishedVersion: item.number,
+        maker: data.maker,
+      })),
+    },
   }
 }

@@ -39,6 +39,7 @@ import {
   type ChartPeriod,
   type CourseCatalogHint,
 } from './activityModel'
+import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import { CapsuleControl, type CapsuleChoice } from '../tabs'
 import { FilterMenu, type FilterMenuOption } from '../menu/FilterMenu'
 import './activity.css'
@@ -69,11 +70,6 @@ interface PopupTarget {
   breakdown: readonly ActivityCourseBreakdown[]
   keyboard: boolean
   element: HTMLElement
-}
-
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 function readInitialQueryParams(): {

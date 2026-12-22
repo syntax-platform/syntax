@@ -226,10 +226,7 @@ export function createApp(
 
   app.post('/api/runs/:id/undo', act('undo_run'))
 
-  app.post('/api/courses/:id/restore', async c => {
-    const refused = personOnly(c, 'Ask the owner to put the course back from Removed.')
-    return refused ?? reply(c, await courses.restoreCourse(db, c.req.param('id'), c.get('caller').userId))
-  })
+  app.post('/api/courses/:id/restore', act('restore_course'))
 
   app.post('/api/courses', act('create_course', 201))
 
@@ -253,31 +250,9 @@ export function createApp(
   app.post('/api/courses/:id/undo', act('undo'))
   app.post('/api/courses/:id/redo', act('redo'))
 
-  app.post('/api/courses/:id/publish', async c => {
-    const refused = await gate(c, 'owner')
-    if (refused) return refused
-    const courseId = c.req.param('id')
-    const signInRequired = personOnly(c, 'Only the person can publish. Ask them to press Publish in Syntax.')
-    if (signInRequired) {
-      log('warn', 'course.publish_refused', { courseId, kind: c.get('actor').kind })
-      return signInRequired
-    }
-    return reply(c, await courses.publishCourse(db, courseId, c.get('caller').userId, (await json(c)).note))
-  })
-
-  app.post('/api/courses/:id/unpublish', async c => {
-    const refused = await gate(c, 'owner')
-    if (refused) return refused
-    const signInRequired = personOnly(c, 'Only the person can unpublish. Ask them to do it in Syntax.')
-    return signInRequired ?? reply(c, await courses.unpublishCourse(db, c.req.param('id'), c.get('caller').userId))
-  })
-
-  app.delete('/api/courses/:id', async c => {
-    const refused = await gate(c, 'owner')
-    if (refused) return refused
-    const signInRequired = personOnly(c, 'Only the person can remove a course. Ask them to do it in Syntax.')
-    return signInRequired ?? reply(c, await courses.removeCourse(db, c.req.param('id'), c.get('caller').userId))
-  })
+  app.post('/api/courses/:id/publish', act('publish_course_direct'))
+  app.post('/api/courses/:id/unpublish', act('unpublish_course'))
+  app.delete('/api/courses/:id', act('remove_course'))
 
   app.get('/api/courses/:id/members', async c => {
     const refused = await gate(c, 'viewer')

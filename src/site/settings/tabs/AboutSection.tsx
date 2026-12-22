@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Check, ChevronRight, Copy, FlaskConical, ShieldCheck, Wrench } from 'lucide-react'
-import { CapsuleControl } from '../../components/capsule/CapsuleControl'
+import { CapsuleControl } from '../../ui/tabs/CapsuleControl'
 import { getBuildCommit } from '../../components/SyntaxMark'
 import { WEBSITE_URL } from '../../core/addresses'
 import { type SyntaxChannel } from '../../core/channel'

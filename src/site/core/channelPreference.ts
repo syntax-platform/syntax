@@ -1,11 +1,10 @@
 import { logInfo } from './log'
+import { CHANNEL_PREFERENCE_KEY, OLDER_CHANNEL_PREFERENCE_KEY } from './storage/saved'
 
 export type PreferredChannel = 'stable' | 'beta'
 
-export const CHANNEL_PREFERENCE_KEY = 'syntax.channel-preference.v1'
+export { CHANNEL_PREFERENCE_KEY, OLDER_CHANNEL_PREFERENCE_KEY }
 export const CHANNEL_COOKIE_NAME = 'syntax_channel'
-/** An earlier build saved the Beta choice here, only ever as 'beta'. Still read, never written. */
-export const OLDER_CHANNEL_PREFERENCE_KEY = 'syntax.channel.preferred.v1'
 
 const DEFAULT_STABLE_ORIGIN = 'https://app.syntax1.one'
 const DEFAULT_BETA_ORIGIN = 'https://beta.syntax1.one'

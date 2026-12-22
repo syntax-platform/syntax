@@ -27,45 +27,58 @@ const refused = (why: Unreached, say: string, status = 0, code?: ErrorCode): Ser
   ok: false, why, say, status, ...(code ? { code } : {}),
 })
 
+export interface CallServerOptions {
+  /** Use `none` for public server routes that work when signed out. */
+  auth?: 'required' | 'none'
+}
+
 async function fetchWithToken(
   base: string,
   method: 'GET' | 'POST' | 'PUT' | 'DELETE',
   path: string,
-  token: string,
+  token: string | null,
   body?: unknown,
 ): Promise<Response> {
+  const headers: Record<string, string> = {}
+  if (token) headers.Authorization = `Bearer ${token}`
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
   return fetch(`${base}${path}`, {
     method,
-    headers: { Authorization: `Bearer ${token}`, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+    headers,
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   })
 }
 
 /**
- * One call as the signed-in person. Routes that are not actions (runs, changes, connections) use this directly.
- * If the server returns 401 (for example, a cached Clerk JWT expired right as the tab woke up), it retries once
+ * One call to the course server. Signed-in routes use the default `auth: 'required'`, retrying once on 401
  * with a force-refreshed token before treating the person as signed out.
  */
-export async function callServer<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<ServerReply<T>> {
+export async function callServer<T>(
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  body?: unknown,
+  options?: CallServerOptions,
+): Promise<ServerReply<T>> {
   const base = serverUrl()
   if (!base) return refused('not-set-up', 'This copy of Syntax has no course server yet.')
   if (navigator.onLine === false) return refused('offline', "You're offline. Reconnect, then try again.")
+  const needsAuth = options?.auth !== 'none'
   const generation = sessionGeneration()
-  const token = await getSessionToken()
-  if (!token || generation !== sessionGeneration()) return refused('signed-out', 'Sign in, then try again.')
+  const token = needsAuth ? await getSessionToken() : null
+  if (needsAuth && (!token || generation !== sessionGeneration())) return refused('signed-out', 'Sign in, then try again.')
   try {
     let response = await fetchWithToken(base, method, path, token, body)
-    if (response.status === 401 && generation === sessionGeneration()) {
+    if (needsAuth && response.status === 401 && generation === sessionGeneration()) {
       const freshToken = await getSessionToken({ skipCache: true })
       if (freshToken && freshToken !== token && generation === sessionGeneration()) {
         response = await fetchWithToken(base, method, path, freshToken, body)
       }
     }
     const answer = await response.json().catch(() => null)
-    if (generation !== sessionGeneration()) return refused('signed-out', 'Sign in, then try again.')
+    if (needsAuth && generation !== sessionGeneration()) return refused('signed-out', 'Sign in, then try again.')
     if (response.ok && answer) return { ok: true, value: answer as T }
-    if (response.status === 401) return refused('signed-out', 'Your sign-in ran out. Sign in again.', 401)
+    if (needsAuth && response.status === 401) return refused('signed-out', 'Your sign-in ran out. Sign in again.', 401)
     const say = typeof answer?.error === 'string' ? answer.error : 'Syntax could not answer. Try again.'
     return refused('failed', say, response.status, answer?.code)
   } catch {

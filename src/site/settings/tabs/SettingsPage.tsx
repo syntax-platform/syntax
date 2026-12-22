@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Settings as SettingsIcon } from 'lucide-react'
-import { CapsuleControl } from '../../components/capsule/CapsuleControl'
+import { CapsuleControl } from '../../ui/tabs/CapsuleControl'
 import { getChannel, type SyntaxChannel } from '../../core/channel'
 import { useLab } from '../../core/labs'
 import type { ColorModePreference } from '../../core/theme/colorMode'
