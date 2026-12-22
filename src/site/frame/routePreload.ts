@@ -103,6 +103,12 @@ export function preloadRoute(pathOrKey: string): void {
   for (const file of registry.get(key) ?? []) void file.preload()
 }
 
+/** The same for something pointed at, which a row on the move does by coming to the pointer: then it waits until it is there. */
+function preloadPointedAt(path: string): void {
+  if (document.documentElement.dataset.travel === undefined) preloadRoute(path)
+  else window.setTimeout(preloadPointedAt, 100, path)
+}
+
 /**
  * Returns hover and focus handlers that warm a route chunk ahead of activation.
  * Ignores touch pointerenter events so mobile taps do not fire redundant work.
@@ -114,7 +120,7 @@ export function routePreloadProps(pathOrKey: string): {
   return {
     onPointerEnter(event) {
       if (event.pointerType === 'touch') return
-      preloadRoute(pathOrKey)
+      preloadPointedAt(pathOrKey)
     },
     onFocus() {
       preloadRoute(pathOrKey)

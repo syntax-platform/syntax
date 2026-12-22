@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Toaster } from 'sonner'
 import { useShownTheme } from '../core/theme/colorMode'
 import './notice.css'
@@ -7,7 +8,7 @@ import './notice.css'
  * swipe to close and pause on hover, themed with the site's font, colours and light or dark mode (notice.css).
  * Top right under the bar, lined up with the content's right edge; on a phone, across the top under the bar.
  */
-export function SiteToaster({ lesson = false }: { lesson?: boolean }) {
+export const SiteToaster = memo(function SiteToaster({ lesson = false }: { lesson?: boolean }) {
   const theme = useShownTheme()
   return (
     <Toaster
@@ -21,9 +22,11 @@ export function SiteToaster({ lesson = false }: { lesson?: boolean }) {
       gap={10}
       visibleToasts={lesson ? 1 : 3}
       closeButton
+      // Left out, it asks the page for its direction at every render, which has the whole page's styles worked out.
+      dir="ltr"
       containerAriaLabel="Notices"
       className={lesson ? 'sx-toaster sx-lesson-toaster' : 'sx-toaster'}
       toastOptions={{ closeButtonAriaLabel: 'Close', className: 'sx-toast' }}
     />
   )
-}
+})

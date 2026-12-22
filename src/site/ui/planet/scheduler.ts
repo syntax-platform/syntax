@@ -55,6 +55,13 @@ function loop(nowMs: number): void {
     return
   }
 
+  // Every frame belongs to the movement while one page goes to another (shell/travel.ts). Then the planets go on from here.
+  if (document.documentElement.dataset.travel !== undefined) {
+    lastNowMs = null
+    scheduleNext()
+    return
+  }
+
   const dtSec = lastNowMs === null ? 0 : Math.min(0.1, Math.max(0, (nowMs - lastNowMs) / 1000))
   lastNowMs = nowMs
   elapsedSec += dtSec
