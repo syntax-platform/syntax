@@ -220,6 +220,6 @@
   clip-path: path('M0 0C10 0 10 8 22 8H106C118 8 118 0 128 0Z');
 }
 
-.sx-dev-bar-stage[data-light-kind='ground'] .sx-marks[data-pointed]:not([data-same]) > .sx-echo > i {
+.sx-dev-bar-stage[data-light-kind='ground'] .sx-marks[data-pointed] > .sx-echo > i {
   transform: translateY(6px);
 }
