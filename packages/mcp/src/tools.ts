@@ -83,7 +83,7 @@ export function toolServer(session: Session, connection: Connection, options: Mc
     if (!NAMES.includes(name)) {
       log('warn', 'mcp.tool_unknown', { tool: params.name.slice(0, 60), runId })
       const publish = /publish/i.test(params.name)
-        ? ' Only the person decides to publish: tell them to press Publish, in the card or in Syntax, then call publish_course once they allow it.'
+        ? ' Only the person decides to publish: tell them to press Publish in the card and Allow, then call publish_course; or to publish it themselves in Syntax.'
         : ''
       return says(`Unknown tool "${params.name}".${publish} The tools are: ${TOOLS.map(tool => tool.name).filter(n => !appOnly(n)).join(', ')}.`, true)
     }

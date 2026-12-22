@@ -28,7 +28,7 @@ it('publishes only after the person allows it in the card, keeps their name, and
   // Not allowed yet: refused with the way forward.
   const early = await host.client.callTool({ name: 'publish_course', arguments: { courseId, shownName: 'Ann' } })
   assert.equal(early.isError, true)
-  assert.match(text(early), /not allowed you to publish.*press Publish, in the card/is)
+  assert.match(text(early), /not allowed you to publish.*press Publish in the card/is)
 
   // The person, in the card, allows it: the answer is the publishing guide.
   const allowed = await host.client.callTool({ name: 'allow_publish', arguments: { courseId } })

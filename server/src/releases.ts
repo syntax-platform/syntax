@@ -80,7 +80,7 @@ export async function publishAllowed(db: Db, courseId: string, actor: Actor, sho
   const grant = allowed.get(courseId)
   if (actor.kind !== 'ai' || !grant || grant.until <= Date.now() || grant.connectionId !== actor.connectionId) {
     log('warn', 'course.publish_not_allowed', { courseId, connectionId: actor.connectionId })
-    return { ...fail(403, 'The person has not allowed you to publish this course.'), next: 'Tell them to press Publish, in the card under your answer or in Syntax, then Allow.' }
+    return { ...fail(403, 'The person has not allowed you to publish this course.'), next: 'Tell them to press Publish in the card under your answer, then Allow, or to publish it themselves in Syntax.' }
   }
   let maker = await makerForOwner(db, grant.ownerId)
   if (!maker) {

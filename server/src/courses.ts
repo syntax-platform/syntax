@@ -613,7 +613,6 @@ const referenceVersion = createHash('sha256')
 /** Every kind and every edit, a line each. */
 export const kindList = () => ({ version: referenceVersion, ...listKinds(kinds) })
 
-/** One kind whole, or a refusal that lists the kinds there are. */
 /** One kind whole, or several named with commas, so an AI looks up all a lesson needs in one call. */
 export function kindOf(name: string): Done<{ version: string }> {
   const names = [...new Set(name.split(',').map(part => part.trim()).filter(Boolean))]
