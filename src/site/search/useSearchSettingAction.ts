@@ -1,6 +1,6 @@
 // Handles search-bar quick actions (sound, theme, backup, navigation, sign-out) with undo notices.
 import { useCallback } from 'react'
-import { logInfo } from '../core/log'
+import { logInfo, logWarn } from '../core/log'
 import type { ColorModePreference } from '../core/theme/colorMode'
 import { notify } from '../notice/notify'
 import { downloadSyntaxBackup } from './searchData'
@@ -69,8 +69,14 @@ export function useSearchSettingAction({
         handleSignOut()
         return
       }
-      if (action === 'download-backup' && downloadSyntaxBackup()) {
-        notify('Backup downloaded', { tone: 'success' })
+      if (action === 'download-backup') {
+        if (downloadSyntaxBackup()) {
+          notify('Backup downloaded', { tone: 'success' })
+        } else {
+          const message = 'Could not make a backup. Check your browser settings and try again.'
+          logWarn('search', 'search.backup_failed', message)
+          notify(message, { tone: 'error', source: 'search' })
+        }
       }
     },
     [soundOn, colorMode, updateSound, setColorMode, pushNotice, navigate, handleSignOut],

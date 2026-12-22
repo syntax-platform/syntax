@@ -1,5 +1,5 @@
 // Published courses made by this account, shown in Profile's own existing Island + Lane + LessonTile style.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { openCreate } from '../create/createSheetState'
 import {
   coverOfMade,
@@ -29,19 +29,35 @@ export function MadeCoursesIsland({ userId, isOwner, makerName, onNavigate }: Ma
   const [courses, setCourses] = useState<MadeCourse[]>([])
   const [maker, setMaker] = useState<MakerInfo | null>(null)
   const [loaded, setLoaded] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const requestSeq = useRef(0)
 
   const refresh = useCallback(async () => {
+    const seq = requestSeq.current + 1
+    requestSeq.current = seq
     const reply = await listMakerPublishedCourses(userId)
+    if (seq !== requestSeq.current) return
     if (reply.ok) {
       setMaker(reply.value.maker)
       setCourses(reply.value.courses)
+      setLoadError(null)
+    } else {
+      setLoadError(reply.say || 'Could not load published courses right now.')
     }
     setLoaded(true)
   }, [userId])
 
   useEffect(() => {
+    setCourses([])
+    setMaker(null)
+    setLoaded(false)
+    setLoadError(null)
     void refresh()
-    return subscribeMadeCourses(() => void refresh())
+    const unsubscribe = subscribeMadeCourses(() => void refresh())
+    return () => {
+      requestSeq.current += 1
+      unsubscribe()
+    }
   }, [refresh])
 
   const shownName = maker?.name || makerName
@@ -110,6 +126,19 @@ export function MadeCoursesIsland({ userId, isOwner, makerName, onNavigate }: Ma
             )
           })}
         </Lane>
+      ) : loaded && loadError ? (
+        <div
+          role="alert"
+          data-testid="profile-made-error"
+          style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}
+        >
+          <p className="sx-pt-none" style={{ margin: 0 }}>
+            {loadError}
+          </p>
+          <Button size="compact" variant="outline" onClick={() => void refresh()} data-testid="profile-made-retry">
+            Try Again
+          </Button>
+        </div>
       ) : loaded ? (
         isOwner ? (
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>

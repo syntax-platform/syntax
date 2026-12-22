@@ -21,6 +21,7 @@ export function MakerProfilePage({
 
   useEffect(() => {
     let cancelled = false
+    setMaker(null)
     void listMakerPublishedCourses(makerId).then(reply => {
       if (!cancelled && reply.ok) setMaker(reply.value.maker)
     })

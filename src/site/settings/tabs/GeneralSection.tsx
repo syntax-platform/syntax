@@ -222,8 +222,10 @@ export function GeneralSection({
         onCancel={() => setAskReset(false)}
         onConfirm={() => {
           setAskReset(false)
-          setIntroOnOpen(true)
-          if (saved(onResetAllSettings(), 'every setting back to the start')) onNotice?.('Settings reset')
+          if (saved(onResetAllSettings(), 'every setting back to the start')) {
+            setIntroOnOpen(readIntroOnOpen())
+            onNotice?.('Settings reset')
+          }
         }}
       />
     </>

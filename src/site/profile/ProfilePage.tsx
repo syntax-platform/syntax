@@ -358,6 +358,7 @@ function ProfileAccountPage({
   }
 
   const handleConfirmDeleteAccountData = async () => {
+    if (deletingAccountData) return
     setDeletingAccountData(true)
     try {
       await auth.deleteAccountData()

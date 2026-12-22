@@ -57,7 +57,7 @@ export function CreateSpace({ request }: { request: CreateSheetRequest | null })
       requestAnimationFrame(() => backRef.current?.focus({ preventScroll: true }))
       const onKey = (event: KeyboardEvent) => {
         if (event.key !== 'Escape') return
-        if (document.querySelector('.sx-dialog, .sx-sheet-content')) return
+        if (document.querySelector('.sx-dialog, .sx-sheet-content, .sx-sheet-dialog, .sx-menu-panel')) return
         closeCreate()
       }
       window.addEventListener('keydown', onKey)
