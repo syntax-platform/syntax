@@ -34,7 +34,7 @@ export interface LessonScreenProps {
 }
 
 /** Where Enter belongs to the thing it is on, not to the main button. */
-const OWN_ENTER = 'a[href], .sx-key-tool, .sx-lesson-link, .sx-part button, input, textarea, [contenteditable="true"]'
+const OWN_ENTER = 'a[href], .sx-key-tool, .sx-lesson-link, .sx-lesson-quiet, .sx-part button, input, textarea, [contenteditable="true"]'
 const OVER = '[role="menu"], [role="dialog"]'
 const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal: 'shown' }
 
@@ -139,12 +139,15 @@ export function LessonScreen({
   useFittedPage(stage, column, pageKey)
 
   // A new page starts at its top, comes in from the right and takes the focus from the button.
-  const shown = useRef(pageKey)
+  const shown = useRef<string | null>(null)
   useLayoutEffect(() => {
     if (shown.current === pageKey) return
+    const changing = shown.current !== null
     shown.current = pageKey
-    if (stage.current) stage.current.scrollTop = 0
-    pageArrives(column.current)
+    if (changing) {
+      if (stage.current) stage.current.scrollTop = 0
+      pageArrives(column.current)
+    }
     const keypadSlot = column.current?.querySelector<HTMLElement>('.sx-keypad-slot:not([aria-readonly="true"])')
     const target = keypadSlot
       ?? column.current?.querySelector<HTMLElement>('.sx-page-prompt, .sx-prompt, .sx-page-title, .sx-page-text, h1')
@@ -155,8 +158,8 @@ export function LessonScreen({
 
   useHeldPlace(column, !verdict && !hintOpen && !reading.note, pageKey)
   useLayoutEffect(() => {
-    if (verdict) return showAnswers(stage.current, column.current)
-  }, [verdict, reading.misses])
+    if (verdict || hintOpen) return showAnswers(stage.current, column.current)
+  }, [verdict, reading.misses, hintOpen])
 
   const goNext = () => {
     if (!nextLesson) return onNavigate(exitPath)
@@ -223,11 +226,14 @@ export function LessonScreen({
       event.preventDefault()
       event.stopPropagation()
       openHint(null)
+      requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>('[data-testid="lesson-hint"]')?.focus({ preventScroll: true })
+      })
       return
     }
     if (/^[1-9]$/.test(event.key) && !target?.closest('input, textarea, [contenteditable="true"]')) {
       const choice = column.current?.querySelectorAll<HTMLButtonElement>('.sx-page-choice')[Number(event.key) - 1]
-      if (!choice || choice.disabled) return
+      if (!choice || choice.disabled || choice.getAttribute('aria-disabled') === 'true') return
       event.preventDefault()
       choice.click()
       return

@@ -4,7 +4,7 @@ import { ConfirmDialog, Dialog } from '../../ui/dialog'
 import { MenuItem, MenuPanel } from '../../ui/menu'
 
 const KEYS: readonly [string, string][] = [
-  ['1 to 5', 'Pick an answer'],
+  ['1 to 9', 'Pick an answer'],
   ['Arrow Keys', 'Move between the answers'],
   ['Enter', 'Check, or carry on'],
   ['Escape', 'Close the menu or the hint'],

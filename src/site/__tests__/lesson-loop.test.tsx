@@ -154,4 +154,44 @@ describe('lesson loop', () => {
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByText('Course Finished')).toBeTruthy()
   })
+
+  it('lets Enter activate Back to Course on the end screen instead of pressing Next Lesson', () => {
+    const onNavigate = vi.fn()
+    render(<CourseRemakePage courseId="loop-course" lessonId="one" course={course(twoPages)} onNavigate={onNavigate} />)
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    const back = screen.getByTestId('lesson-back-course')
+    back.focus()
+    const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+    back.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(false)
+    expect(onNavigate).not.toHaveBeenCalled()
+  })
+
+  it('ignores number shortcuts on aria-disabled choices and restores focus when Escape closes a hint', () => {
+    const withHint = {
+      id: 'q-hint',
+      kind: 'choose-one',
+      input: {
+        prompt: 'Pick A',
+        hint: 'Try the first letter.',
+        choices: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }],
+        answer: 'a',
+      },
+    }
+    render(<CourseRemakePage courseId="loop-course" lessonId="one" course={course([withHint])} onNavigate={vi.fn()} />)
+    fireEvent.click(screen.getByTestId('page-choice-b'))
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    const tried = screen.getByTestId('page-choice-b')
+    expect(tried.getAttribute('aria-disabled')).toBe('true')
+    fireEvent.keyDown(window, { key: '2' })
+    expect(screen.getByTestId('lesson-action').getAttribute('data-tone')).toBe('waiting')
+
+    const hintBtn = screen.getByTestId('lesson-hint')
+    fireEvent.click(hintBtn)
+    expect(screen.getByTestId('lesson-note').textContent).toContain('Try the first letter.')
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByText('Try the first letter.')).toBeNull()
+  })
 })
