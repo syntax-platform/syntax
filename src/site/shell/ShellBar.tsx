@@ -29,6 +29,9 @@ export interface ShellBarProps {
   onBack: () => void
 }
 
+/** What stands at the start of the bar: nothing, the name (in a hand the arrow), or the S and the arrow. */
+export const startAt = (path: string, open: boolean) => (path !== '/' ? 'page' : open ? 'open' : 'closed')
+
 /** What a page is called in the bar. */
 function placeName(route: RouteState): string {
   if (route.settingsTab === 'courses') return 'Your Courses'
@@ -37,30 +40,43 @@ function placeName(route: RouteState): string {
 
 /**
  * The S, which leads to the very beginning, and the arrow, which leads to the page you were on before and says nothing
- * else. An open Home has the arrow alone, which closes it: the halves of the S are busy at the ends of its row. It is the
- * same arrow and the same ground on every page, so both only ever glide. A page's name is a title of its own, and is left
- * out where a marked place already says it.
+ * else. On an open Home the halves of the S are busy at the ends of its row, so the whole name stands in its corner and
+ * closes it; in a hand that is the arrow. Which of the two is there is up to shell.css (`data-at`), so it is right before
+ * anything is measured. A page's name is a title of its own, and is left out where a marked place already says it.
  */
 function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onNavigate' | 'onBack'>) {
   const start = useRef<HTMLDivElement>(null)
+  const word = useRef<HTMLButtonElement>(null)
   const home = route.cleanPath === '/'
   const open = useHomeOpen()
   const name = placeName(route)
   const said = PLACES.some(place => place.within.test(route.cleanPath))
   useLayoutEffect(() => {
-    const el = start.current
-    if (!el || typeof ResizeObserver === 'undefined') return
-    const measure = () => el.style.setProperty('--start-wide', `${el.offsetWidth}px`)
+    const [el, name] = [start.current, word.current]
+    if (!el || !name || typeof ResizeObserver === 'undefined') return
+    const measure = () => {
+      const [wide, wordWide] = [el.offsetWidth, name.offsetWidth]
+      el.style.setProperty('--start-wide', `${wide}px`)
+      el.style.setProperty('--word-wide', `${wordWide}px`)
+    }
     const watch = new ResizeObserver(measure)
     measure()
     watch.observe(el)
+    watch.observe(name)
     void el.offsetWidth
     delete el.dataset.still
     return () => watch.disconnect()
   }, [])
+  const close = () => {
+    openHome(false)
+    quietFocus(document.querySelector<HTMLElement>('.sx-home-mark'))
+  }
   return (
-    <div ref={start} className="sx-shell-start" data-at={home ? (open ? 'open' : 'closed') : 'page'} data-still="">
+    <div ref={start} className="sx-shell-start" data-at={startAt(route.cleanPath, open)} data-still="">
       <i className="sx-start-ground" aria-hidden="true" />
+      <button ref={word} type="button" className="sx-shell-word" aria-label="Syntax, Close Home" data-testid="shell-word" onClick={close}>
+        <span>Syntax</span>
+      </button>
       {home ? (
         <span className="sx-shell-mark" />
       ) : (
@@ -78,17 +94,7 @@ function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onN
           <TheS />
         </a>
       )}
-      <BackArrow
-        away={home && !open}
-        onBack={
-          home
-            ? () => {
-                openHome(false)
-                quietFocus(document.querySelector<HTMLElement>('.sx-home-mark'))
-              }
-            : onBack
-        }
-      />
+      <BackArrow away={home && !open} onBack={home ? close : onBack} />
       {!home && <span key={name} className="sx-shell-place" data-said={said || undefined}>{name}</span>}
     </div>
   )
