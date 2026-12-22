@@ -31,6 +31,7 @@ export interface DesktopBarProps {
   channel: SyntaxChannel
   logoTargetPath: string
   globalSearchSignal?: number
+  focusSignal?: number
   onLibrarySearchKey?: (action: 'enter' | 'down') => void
   searchContext?: SiteSearchContext
   menu?: SiteMenuModel
@@ -82,6 +83,7 @@ export const DesktopBar = memo(function DesktopBar({
   channel,
   logoTargetPath,
   globalSearchSignal,
+  focusSignal,
   onLibrarySearchKey,
   searchContext,
   menu,
@@ -180,6 +182,7 @@ export const DesktopBar = memo(function DesktopBar({
             away={route.settingsTab === 'community'}
             onNavigate={onNavigate}
             globalOpenSignal={globalSearchSignal}
+            focusSignal={focusSignal}
             onLibraryKeyAction={onLibrarySearchKey}
             searchContext={searchContext}
           />

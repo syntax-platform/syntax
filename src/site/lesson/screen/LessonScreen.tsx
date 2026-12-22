@@ -131,7 +131,9 @@ export function LessonScreen({
     shown.current = pageKey
     if (stage.current) stage.current.scrollTop = 0
     pageArrives(column.current)
-    const target = column.current?.querySelector<HTMLElement>('.sx-page-prompt, .sx-prompt, .sx-page-title, .sx-page-text, h1')
+    const keypadSlot = column.current?.querySelector<HTMLElement>('.sx-keypad-slot:not([aria-readonly="true"])')
+    const target = keypadSlot
+      ?? column.current?.querySelector<HTMLElement>('.sx-page-prompt, .sx-prompt, .sx-page-title, .sx-page-text, h1')
       ?? column.current
     if (target && !target.hasAttribute('tabindex')) target.tabIndex = -1
     target?.focus({ preventScroll: true })

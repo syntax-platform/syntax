@@ -126,8 +126,8 @@ export function SearchField({
 
   useLayoutEffect(() => {
     if (focusSignal <= lastFocusSignalRef.current) return
-    if (collapsibleOnPhone && !phoneExpanded) {
-      // The collapsed search renders a button. Focus after the input mounts.
+    if ((collapsibleOnPhone || inDeskBar) && !phoneExpanded) {
+      // The collapsed search renders a button or hides the input. Expand before focusing.
       setPhoneExpanded(true)
       return
     }
@@ -138,7 +138,7 @@ export function SearchField({
     setActiveIndex(0)
     inputRef.current?.focus({ preventScroll: true })
     inputRef.current?.select()
-  }, [focusSignal, collapsibleOnPhone, phoneExpanded, isInPlaceMode, inputRef])
+  }, [focusSignal, collapsibleOnPhone, inDeskBar, phoneExpanded, isInPlaceMode, inputRef])
 
   useEffect(() => {
     if (!isInPlaceMode) {
