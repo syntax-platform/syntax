@@ -57,7 +57,8 @@ function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onN
   const [opened, setOpened] = useState(false)
   if (opened !== (named && (opened || was === 'closed'))) setOpened(!opened)
   // The row says where you are and leads everywhere from here, so there is nothing to go back from.
-  const place = PLACES.some(place => place.path === route.cleanPath)
+  // Create's steps have their own way back inside the page.
+  const place = PLACES.some(place => place.path === route.cleanPath) || route.cleanPath.startsWith('/create/connect')
   useLayoutEffect(() => {
     const [el, name] = [start.current, word.current]
     if (!el || !name || typeof ResizeObserver === 'undefined') return
