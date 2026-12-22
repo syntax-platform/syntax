@@ -417,7 +417,19 @@
     gap: var(--sx-space-4);
   }
 
-  /* A phone: the picture, then Library and Browse All on one line, then the tools across the whole line under them. */
+  /* A phone: Library and Browse All share the top line, then the tools span the full line under them. */
+  .sx-library .sx-page-head:not([data-scene]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'words browse' 'tools tools';
+    align-items: center;
+    row-gap: var(--sx-space-3);
+  }
+
+  .sx-library .sx-page-head:not([data-scene]) .sx-page-head-words {
+    grid-area: words;
+  }
+
   .sx-library .sx-page-head[data-scene] {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'art art' 'words browse' 'tools tools';
@@ -427,6 +439,11 @@
     grid-area: browse;
     align-self: end;
     margin-bottom: 4px;
+  }
+
+  .sx-library .sx-page-head:not([data-scene]) .sx-browse-all {
+    align-self: center;
+    margin-bottom: 0;
   }
 
   .sx-library .sx-page-actions {

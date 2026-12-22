@@ -289,4 +289,27 @@ describe('New Library flows', () => {
     expect(screen.queryByTestId('carousel-lesson-big-course-4')).toBeNull()
     expect(screen.getByTestId('carousel-more-big-course-after')).toBeTruthy()
   })
+
+  it('keeps Just Made above Continue so newly AI-created courses stay visible at the top', () => {
+    const justMade = makeYourLesson('ai-new', 'Why the Tides Turn', true, false, 3)
+    const active = makeYourLesson('active-1', 'Circuits That Decide', false, true, 4)
+    render(
+      <CoursePlayer
+        groups={[
+          { state: 'just-made', title: 'Just Made', lessons: [justMade] },
+          { state: 'in-progress', title: 'Continue', lessons: [active] },
+        ]}
+        lastPlayedId={active.course.id}
+        query=""
+        onQuery={vi.fn()}
+        onOpen={vi.fn()}
+        onDetails={vi.fn()}
+        onBrowseAll={vi.fn()}
+      />,
+    )
+
+    const justMadeGroup = screen.getByTestId('carousel-group-just-made')
+    const continueGroup = screen.getByTestId('carousel-group-in-progress')
+    expect(justMadeGroup.compareDocumentPosition(continueGroup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
 })

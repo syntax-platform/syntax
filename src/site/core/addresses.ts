@@ -3,7 +3,11 @@
  * finds the other beside itself. A build that puts them apart names them with VITE_SYNTAX_APP_URL and
  * VITE_SYNTAX_COMMUNITY_URL, and each only knows the other by that address.
  */
-const beside = (file: string) => (typeof location === 'undefined' ? file : new URL(file, location.href).href.split('#')[0]!)
+const appRoot = () => {
+  const base = import.meta.env.BASE_URL || '/'
+  return new URL(base.endsWith('/') ? base : `${base}/`, location.origin)
+}
+const beside = (file: string) => (typeof location === 'undefined' ? file : new URL(file, appRoot()).href.split('#')[0]!)
 
 export const APP_URL: string = import.meta.env.VITE_SYNTAX_APP_URL || beside('./')
 export const COMMUNITY_URL: string = import.meta.env.VITE_SYNTAX_COMMUNITY_URL || beside('./community.html')

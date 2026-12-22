@@ -759,6 +759,14 @@ html[data-community-bar] {
   gap: 16px;
 }
 
+.cp-features:has(> li:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cp-features:has(> li:only-child) .cp-feature-about {
+  max-width: 60ch;
+}
+
 .cp-feature {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);

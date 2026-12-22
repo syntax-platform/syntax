@@ -44,13 +44,24 @@ function recommendedKeyForCourse(lesson: YourLesson): string {
   return targetLessonId ? `lesson:${lesson.course.id}:${targetLessonId}` : `course:${lesson.course.id}`
 }
 
-/** What to go on with comes first: the courses you are in the middle of, the last one played at their head. */
+/** What to go on with comes first: newly AI-created Just Made courses, then in-progress with the last played at their head. */
 function inOrder(groups: readonly CourseGroup[], lastPlayedId: string | null): readonly CourseGroup[] {
+  const justMade = groups.find(group => group.state === 'just-made')
   const continuing = groups.find(group => group.state === 'in-progress')
-  if (!continuing) return groups
-  const isLast = (lesson: YourLesson) => lesson.course.id === lastPlayedId
-  const lessons = [...continuing.lessons.filter(isLast), ...continuing.lessons.filter(lesson => !isLast(lesson))]
-  return [{ ...continuing, lessons }, ...groups.filter(group => group !== continuing)]
+  const orderedContinuing = continuing
+    ? {
+        ...continuing,
+        lessons: [
+          ...continuing.lessons.filter(lesson => lesson.course.id === lastPlayedId),
+          ...continuing.lessons.filter(lesson => lesson.course.id !== lastPlayedId),
+        ],
+      }
+    : null
+  return [
+    ...(justMade ? [justMade] : []),
+    ...(orderedContinuing ? [orderedContinuing] : []),
+    ...groups.filter(group => group !== justMade && group !== continuing),
+  ]
 }
 
 function firstChoice(groups: readonly CourseGroup[]): string | null {

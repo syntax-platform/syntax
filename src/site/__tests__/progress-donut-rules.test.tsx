@@ -74,4 +74,24 @@ describe('ProgressDonut rules', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.getByTestId('progress-donut').getAttribute('data-active-slice')).toBe('')
   })
+
+  it('assigns distinct color families when Science (teal) and Computing (emerald) are both present', () => {
+    const mixed = computeLearningStats({
+      courses: [
+        { id: 'math', name: 'Math', subject: 'Math', hue: 'rose', completedLessons: 8, totalLessons: 8, hasOpenedLesson: true },
+        { id: 'sci', name: 'Science', subject: 'Science', hue: 'teal', completedLessons: 3, totalLessons: 8, hasOpenedLesson: true },
+        { id: 'comp', name: 'Computing', subject: 'Computing', hue: 'emerald', completedLessons: 2, totalLessons: 4, hasOpenedLesson: true },
+      ],
+      activityRecords: [],
+      todayKey: TODAY,
+      groupBy: 'subject',
+    })
+    const colors = new Map(mixed.subjects.map(s => [s.label, s.color.light]))
+    // Science keeps teal (#0c7e7a); Computing must avoid green/emerald (#117c5b / #177f46) so the ring reads clearly.
+    expect(colors.get('Science')).toBe('#0c7e7a')
+    expect(colors.get('Computing')).not.toBe('#117c5b')
+    expect(colors.get('Computing')).not.toBe('#177f46')
+    expect(colors.get('Computing')).not.toBe('#0c7e7a')
+    expect(new Set(colors.values()).size).toBe(3)
+  })
 })

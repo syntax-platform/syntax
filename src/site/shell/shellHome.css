@@ -315,7 +315,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .sx-hk-press {
+  .sx-home-stage:not([data-phone]) .sx-hk-press {
     display: grid;
   }
 }

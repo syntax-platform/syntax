@@ -154,26 +154,51 @@ export function computeIntegerPercentages(counts: readonly number[]): number[] {
   return result
 }
 
+const HUE_FAMILY: Record<CourseCoverHue, string> = {
+  blue: 'cool-blue',
+  sky: 'cool-blue',
+  indigo: 'cool-blue',
+  violet: 'purple',
+  plum: 'purple',
+  teal: 'green-teal',
+  emerald: 'green-teal',
+  green: 'green-teal',
+  rose: 'red-pink',
+  coral: 'red-pink',
+  amber: 'warm-amber',
+  orange: 'warm-amber',
+  neutral: 'neutral',
+}
+
 function pickSubjectColor(
   hueWeights: ReadonlyMap<CourseCoverHue, number>,
   usedHues: Set<CourseCoverHue>,
+  usedFamilies: Set<string>,
 ): ThemeColorPair {
   const candidates = Array.from(hueWeights.entries())
     .filter(([hue]) => hue !== 'neutral')
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
 
+  const take = (hue: CourseCoverHue): ThemeColorPair => {
+    usedHues.add(hue)
+    usedFamilies.add(HUE_FAMILY[hue])
+    return COURSE_HUE_LINE_COLORS[hue]
+  }
+
   for (const [hue] of candidates) {
-    if (!usedHues.has(hue)) {
-      usedHues.add(hue)
-      return COURSE_HUE_LINE_COLORS[hue]
-    }
+    if (!usedHues.has(hue) && !usedFamilies.has(HUE_FAMILY[hue])) return take(hue)
   }
 
   for (const hue of SUBJECT_HUE_ORDER) {
-    if (!usedHues.has(hue)) {
-      usedHues.add(hue)
-      return COURSE_HUE_LINE_COLORS[hue]
-    }
+    if (!usedHues.has(hue) && !usedFamilies.has(HUE_FAMILY[hue])) return take(hue)
+  }
+
+  for (const [hue] of candidates) {
+    if (!usedHues.has(hue)) return take(hue)
+  }
+
+  for (const hue of SUBJECT_HUE_ORDER) {
+    if (!usedHues.has(hue)) return take(hue)
   }
 
   const primaryHue = candidates[0]?.[0] ?? 'blue'
@@ -212,12 +237,13 @@ function groupBySubject(courses: readonly LearningCourseStatInput[]): SubjectPro
       a.label.localeCompare(b.label),
   )
   const usedHues = new Set<CourseCoverHue>()
+  const usedFamilies = new Set<string>()
   const groups = sorted.map(item => ({
     id: `subject:${item.label.toLowerCase()}`,
     label: item.label,
     done: item.done,
     total: item.total,
-    color: pickSubjectColor(item.hueWeights, usedHues),
+    color: pickSubjectColor(item.hueWeights, usedHues, usedFamilies),
   }))
   if (groups.length <= MAX_SUBJECT_SLICES) return groups
   const rest = groups.slice(MAX_SUBJECT_SLICES - 1)

@@ -130,11 +130,14 @@ export function CourseList({
   const exitTimersRef = useRef<Set<number>>(new Set())
   const exitSeqRef = useRef(0)
 
-  // A list that fits stands in the middle, and gives a little when it is pulled. A longer one ends with its first or
-  // last panel just inside the screen, so there is never an empty stretch to scroll into.
-  const restOf = (f: typeof f0) => (f.size.height - f.layoutHeight * f.unit) / 2
-  const topPadOf = (f: typeof f0) => (f.phone ? 8 * f.unit : Math.max(12 * f.unit, restOf(f)))
-  const bottomPadOf = (f: typeof f0) => (f.phone ? 40 * f.unit : Math.max(28 * f.unit, restOf(f)))
+  // A list that fits stands in the middle below the top tools bar; a longer one starts just inside it so nothing hides behind the bar.
+  const deskToolsClear = 68
+  const restOf = (f: typeof f0) => {
+    const clearTop = f.phone ? 0 : deskToolsClear
+    return clearTop + (f.size.height - clearTop - f.layoutHeight * f.unit) / 2
+  }
+  const topPadOf = (f: typeof f0) => (f.phone ? 8 * f.unit : Math.max(deskToolsClear, restOf(f)))
+  const bottomPadOf = (f: typeof f0) => (f.phone ? 40 * f.unit : Math.max(28 * f.unit, (f.size.height - deskToolsClear - f.layoutHeight * f.unit) / 2))
   const centreOf = (f: typeof f0) => f.size.height / 2
   const halfHeightOf = (f: typeof f0) => Math.max(1, f.size.height / 2)
   const extentOf = (f: typeof f0) => Math.max(0, f.layoutHeight * f.unit + topPadOf(f) + bottomPadOf(f) - f.size.height)
