@@ -3,6 +3,7 @@ import {
   installOfficialCourseById,
 } from '../../courses/installCourse'
 import {
+  deleteCourseProgress,
   installSiteExtension,
   markCourseLessonFinished,
   officialCourses,
@@ -37,7 +38,14 @@ function account(start: Partial<Row> = {}) {
     const body = JSON.parse(String(init.body ?? '{}')) as Partial<Row>
     bodies.push(body)
     for (const [id, entry] of Object.entries(body.progress ?? {})) {
-      row.progress[id] = { ...entry, completedLessonIds: [...new Set([...(row.progress[id]?.completedLessonIds ?? []), ...entry.completedLessonIds])] }
+      const prev = row.progress[id] as { completedLessonIds: string[]; clearedAt?: number | null } | undefined
+      const inc = entry as { completedLessonIds: string[]; lastOpenedAt?: number | null; lastOpenedLessonId?: string | null; clearedAt?: number | null }
+      const clearedAt = Math.max(prev?.clearedAt ?? 0, inc.clearedAt ?? 0) || null
+      if (clearedAt && clearedAt >= (inc.lastOpenedAt ?? 0)) {
+        row.progress[id] = { completedLessonIds: [], lastOpenedLessonId: null, lastOpenedAt: null, clearedAt } as never
+      } else {
+        row.progress[id] = { ...entry, completedLessonIds: [...new Set([...(prev?.completedLessonIds ?? []), ...inc.completedLessonIds])] }
+      }
     }
     row.activity = [...row.activity, ...(body.activity ?? [])]
     if (body.library) row.library = body.library
@@ -260,6 +268,46 @@ describe('keeping at it', () => {
     await expect(sync.clear()).rejects.toThrow()
     expect(readCourseProgress('c1').completedLessonIds).toEqual(['l1'])
     sync.stop()
+  })
+
+  it('deleting a course progress sends clearedAt and a remote clearedAt clears stale local progress', async () => {
+    const server = account()
+    markCourseLessonFinished('c1', 'l1', 9)
+    await syncWithAccount('ada')
+    expect(deleteCourseProgress('c1')).toBe(true)
+    expect(holdsUnsentWork()).toBe(true)
+    await syncWithAccount('ada')
+    const sentEntry = server.bodies.at(-1)?.progress?.c1 as { completedLessonIds: string[]; clearedAt?: number } | undefined
+    expect(sentEntry?.completedLessonIds).toEqual([])
+    expect(typeof sentEntry?.clearedAt).toBe('number')
+
+    // Simulate a remote reset newer than local progress.
+    markCourseLessonFinished('c2', 'l1', 9)
+    const futureReset = Date.now() + 5000
+    server.row.progress.c2 = {
+      completedLessonIds: [],
+      lastOpenedLessonId: null,
+      lastOpenedAt: null,
+      clearedAt: futureReset,
+    } as never
+    await syncWithAccount('ada')
+    expect(readAllCourseProgress().c2).toBeUndefined()
+  })
+
+  it('clear() removes confirmed state and does not resurrect a stopped sync instance', async () => {
+    vi.useFakeTimers()
+    const server = account()
+    markCourseLessonFinished('c1', 'l1', 9)
+    const sync = startAccountSync('ada', () => noClerk)
+    await sync.now()
+    expect(localStorage.getItem('syntax.account.confirmed.v1')).not.toBeNull()
+    sync.stop()
+    await sync.clear()
+    expect(localStorage.getItem('syntax.account.confirmed.v1')).toBeNull()
+    const calls = server.bodies.length
+    markCourseLessonFinished('c1', 'l2', 9)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(server.bodies).toHaveLength(calls)
   })
 })
 

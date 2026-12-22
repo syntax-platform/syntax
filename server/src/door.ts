@@ -57,8 +57,8 @@ const WORK: Record<ActionName, Work> = {
   read_lesson: async (db, caller, actor, { courseId, lessonId }, role) => {
     const row = await live(db, courseId)
     if (!row) return removed()
-    // Enforce server-side lesson locks for non-author browser viewers; owners/editors/commenters can inspect freely.
-    if (role === 'viewer' && caller?.via === 'clerk') {
+    // Enforce server-side lesson locks for viewers across browser and connection callers; owners/editors/commenters can inspect freely.
+    if (role === 'viewer') {
       const locked = await checkLessonUnlocked(db, row.id, lessonId, row.document, actor.id, false)
       if (locked) return locked
     }

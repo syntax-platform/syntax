@@ -42,15 +42,35 @@ const LONGEST_ID = 64
 const fits = (id: string) => id.length <= LONGEST_ID
 
 function localWork() {
-  const { progress, activity, firstLessonDay } = readUnifiedCourseState()
+  const { progress, activity, firstLessonDay, clearedCourses } = readUnifiedCourseState()
+  const outProgress: Record<string, {
+    completedLessonIds: string[]
+    lastOpenedLessonId: string | null
+    lastOpenedAt?: number | null
+    lastPlayedAt?: number | null
+    finishedAt?: number | null
+    clearedAt?: number | null
+  }> = Object.fromEntries(
+    Object.entries(progress).filter(([id]) => fits(id)).map(([id, entry]) => [id, {
+      ...entry,
+      completedLessonIds: entry.completedLessonIds.filter(fits),
+      lastOpenedLessonId: entry.lastOpenedLessonId && fits(entry.lastOpenedLessonId) ? entry.lastOpenedLessonId : null,
+      ...(clearedCourses?.[id] ? { clearedAt: clearedCourses[id] } : {}),
+    }]),
+  )
+  for (const [id, clearedAt] of Object.entries(clearedCourses ?? {})) {
+    if (!fits(id) || id in outProgress) continue
+    outProgress[id] = {
+      completedLessonIds: [],
+      lastOpenedLessonId: null,
+      lastOpenedAt: null,
+      lastPlayedAt: null,
+      finishedAt: null,
+      clearedAt,
+    }
+  }
   return {
-    progress: Object.fromEntries(
-      Object.entries(progress).filter(([id]) => fits(id)).map(([id, entry]) => [id, {
-        ...entry,
-        completedLessonIds: entry.completedLessonIds.filter(fits),
-        lastOpenedLessonId: entry.lastOpenedLessonId && fits(entry.lastOpenedLessonId) ? entry.lastOpenedLessonId : null,
-      }]),
-    ),
+    progress: outProgress,
     activity: activity.filter(record => fits(record.courseId) && fits(record.lessonId)),
     firstLessonDay,
   }
@@ -147,12 +167,14 @@ export async function syncWithAccount(uid: string, user?: ClerkUser): Promise<Sy
   // Lessons left out are only on this device, so signing out must still keep them.
   const work = unchanged && locked.length === 0 ? markOf(localWork()) : ''
   const settled = unchanged ? markOfAll() : ''
+  let updatedAt = account.updatedAt
   if ([...library].sort().join() !== [...account.library].sort().join()) {
     // `since` keeps what another device added or removed between that answer and this list.
     const list = { library, since: account.updatedAt }
     const kept = await callAction('sync_progress', list)
     if (!kept.ok) return kept
     if (!stillOurs()) return gone
+    updatedAt = kept.value.updatedAt
   }
 
   // A course there was no room for is left out of the agreed list, or its absence would read as the person removing it.
@@ -174,7 +196,7 @@ export async function syncWithAccount(uid: string, user?: ClerkUser): Promise<Sy
       logWarn('sync', 'sync.old_copy_kept', 'An old copy of your progress could not be tidied away. Syntax tries again next time.', { reason: String(error) })
     })
   }
-  return { ok: true, updatedAt: account.updatedAt, settled }
+  return { ok: true, updatedAt, settled }
 }
 
 export interface AccountSync {
@@ -193,19 +215,20 @@ export function startAccountSync(uid: string, user: () => ClerkUser): AccountSyn
   let timer = 0
   let tries = 0
   let settled = ''
-  let stopped = false
+  let disposed = false
+  let clearing = false
   let running: Promise<void> | null = null
 
   const later = (wait: number) => {
     window.clearTimeout(timer)
-    if (!stopped) timer = window.setTimeout(() => { if (markOfAll() !== settled) void now() }, wait)
+    if (!disposed && !clearing) timer = window.setTimeout(() => { if (markOfAll() !== settled) void now() }, wait)
   }
 
   async function run() {
     setCloudSyncState({ status: 'syncing', lastError: null })
     logInfo('sync', 'sync.start', 'Saving to your account.')
     const result = await syncWithAccount(uid, user())
-    if (stopped) return
+    if (disposed || clearing) return
     if (result.ok) {
       tries = 0
       settled = result.settled
@@ -223,7 +246,7 @@ export function startAccountSync(uid: string, user: () => ClerkUser): AccountSyn
 
   function now(): Promise<void> {
     window.clearTimeout(timer)
-    if (stopped || !serverUrl()) return Promise.resolve()
+    if (disposed || clearing || !serverUrl()) return Promise.resolve()
     if (!running) running = run().finally(() => { running = null })
     else later(SOON_MS)
     return running
@@ -245,7 +268,7 @@ export function startAccountSync(uid: string, user: () => ClerkUser): AccountSyn
   }
 
   function stop() {
-    stopped = true
+    disposed = true
     window.clearTimeout(timer)
     for (const name of changes) window.removeEventListener(name, changed)
     window.removeEventListener('online', back)
@@ -257,13 +280,19 @@ export function startAccountSync(uid: string, user: () => ClerkUser): AccountSyn
     now,
     async clear() {
       // Nothing may be sent again behind the deletion.
-      stopped = true
+      clearing = true
       window.clearTimeout(timer)
       try {
         await running
         const reply = serverUrl() ? await callAction('clear_progress', {}) : null
         if (reply && !reply.ok) throw new Error(reply.say)
         await removeClerkCopy(user())
+        try {
+          localStorage.removeItem(CONFIRMED_KEY)
+        } catch {
+          // Site data is blocked.
+        }
+        settled = ''
         setCloudSyncState({ status: 'idle', lastSyncedAt: null, lastError: null })
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error)
@@ -271,7 +300,7 @@ export function startAccountSync(uid: string, user: () => ClerkUser): AccountSyn
         setCloudSyncState({ status: 'error', lastError: reason })
         throw error
       } finally {
-        stopped = false
+        clearing = false
       }
     },
     stop,

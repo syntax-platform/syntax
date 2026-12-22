@@ -118,6 +118,7 @@ const ProgressEntryShape = z.object({
   lastOpenedAt: z.number().finite().nullable().optional(),
   lastPlayedAt: z.number().finite().nullable().optional(),
   finishedAt: z.number().finite().nullable().optional(),
+  clearedAt: z.number().finite().nullable().optional(),
 })
 const ActivityEntryShape = z.object({
   courseId: z.string().min(1).max(64),

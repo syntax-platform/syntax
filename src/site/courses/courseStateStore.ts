@@ -44,6 +44,7 @@ export interface UnifiedCourseState {
   lessonDrafts: Record<string, unknown>
   firstLessonDay: string | null
   lastFinished: RecentFinishTransition | null
+  clearedCourses?: Record<string, number>
 }
 
 const DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -233,7 +234,16 @@ function parseLastFinished(value: unknown): RecentFinishTransition | null {
     : null
 }
 
+function parseClearedCourses(value: unknown): Record<string, number> {
+  const out: Record<string, number> = Object.create(null)
+  for (const [courseId, ts] of Object.entries(fieldsOf(value) ?? {})) {
+    if (courseId && typeof ts === 'number' && Number.isFinite(ts) && ts > 0) out[courseId] = Math.floor(ts)
+  }
+  return out
+}
+
 function parseState(from: Fields): UnifiedCourseState {
+  const clearedCourses = parseClearedCourses(from.clearedCourses)
   return {
     version: 1,
     progress: parseProgressMap(from.progress),
@@ -241,6 +251,7 @@ function parseState(from: Fields): UnifiedCourseState {
     lessonDrafts: plainMap(fieldsOf(from.lessonDrafts) ?? {}),
     firstLessonDay: parseFirstLessonDay(from.firstLessonDay),
     lastFinished: parseLastFinished(from.lastFinished),
+    ...(Object.keys(clearedCourses).length > 0 ? { clearedCourses } : {}),
   }
 }
 
@@ -539,11 +550,17 @@ export function writeLessonDraftInState(courseId: string, lessonId: string, save
 
 export function deleteCourseProgressFromState(courseId: string): boolean {
   return change(state => {
+    const prev = state.progress[courseId]
+    const prevActivity = Math.max(prev?.lastOpenedAt ?? 0, prev?.lastPlayedAt ?? 0, prev?.finishedAt ?? 0)
+    const when = Math.max(nowAfter(prev?.lastOpenedAt ?? null), prevActivity + 1)
     delete state.progress[courseId]
     const prefix = courseId + '/'
     for (const key of Object.keys(state.lessonDrafts)) {
       if (key.startsWith(prefix)) delete state.lessonDrafts[key]
     }
+    const cleared = plainMap(state.clearedCourses ?? {})
+    cleared[courseId] = Math.max(cleared[courseId] ?? 0, when)
+    state.clearedCourses = cleared
     return { courses: true }
   })
 }
@@ -557,7 +574,12 @@ export function deleteCourseActivityFromState(courseId: string): boolean {
   })
 }
 
-/** What the account knows, joined with what is here. Nothing finished on either side is ever dropped. */
+function latestProgressTime(entry: SiteCourseProgress | undefined): number {
+  if (!entry) return 0
+  return Math.max(entry.lastOpenedAt ?? 0, entry.lastPlayedAt ?? 0, entry.finishedAt ?? 0)
+}
+
+/** What the account knows, joined with what is here. Nothing finished on either side is ever dropped unless reset more recently. */
 export function mergeAccountState(account: {
   progress?: Record<string, unknown>
   activity?: readonly LessonFinishRecord[]
@@ -565,13 +587,37 @@ export function mergeAccountState(account: {
 }): boolean {
   return change(state => {
     let courses = false
+    const rawProgress = fieldsOf(account.progress) ?? {}
+    const cleared = plainMap(state.clearedCourses ?? {})
+    let clearedChanged = false
     for (const [courseId, incoming] of Object.entries(parseProgressMap(account.progress))) {
+      const rawEntry = fieldsOf(rawProgress[courseId])
+      const incCleared =
+        typeof rawEntry?.clearedAt === 'number' && Number.isFinite(rawEntry.clearedAt) && rawEntry.clearedAt > 0
+          ? Math.floor(rawEntry.clearedAt)
+          : null
+      const localCleared = cleared[courseId] ?? null
       const prev = state.progress[courseId]
+      const prevAt = latestProgressTime(prev)
+      const incAt = latestProgressTime(incoming)
+
+      if (incCleared !== null && incCleared > (localCleared ?? 0)) {
+        cleared[courseId] = incCleared
+        clearedChanged = true
+        if (incCleared >= prevAt && prev) {
+          delete state.progress[courseId]
+          courses = true
+        }
+      }
+      const effectiveCleared = cleared[courseId] ?? null
+      if (effectiveCleared !== null && effectiveCleared >= incAt) continue
+
       const next = mergeProgressEntries(prev, incoming)
       if (prev && sameProgress(prev, next)) continue
       state.progress[courseId] = next
       courses = true
     }
+    if (clearedChanged) state.clearedCourses = cleared
     const diary = deduplicateActivity([...state.activity, ...(account.activity ?? [])])
     const activity = diary.length > state.activity.length
     if (activity) state.activity = diary
@@ -623,6 +669,8 @@ export function clearUnifiedCourseState(): void {
   } catch {
     // Site data is blocked: there is nothing saved to remove.
   }
+  lastRead = null
+  saidUnreadable = false
   emitEvents({ courses: true, activity: true, recency: true })
 }
 

@@ -28,7 +28,17 @@ export function rateLimit({ max, windowMs }: RateLimitOptions): MiddlewareHandle
     }
   }
   const buckets = new Map<string, number[]>()
+  const MAX_BUCKETS = 10_000
   let lastSweep = Date.now()
+
+  const sweep = (now: number, cutoff: number) => {
+    lastSweep = now
+    for (const [key, stamps] of buckets) {
+      const fresh = stamps.filter(t => t > cutoff)
+      if (fresh.length === 0) buckets.delete(key)
+      else buckets.set(key, fresh)
+    }
+  }
 
   return async (c, next) => {
     if (c.req.path === '/health') {
@@ -37,17 +47,16 @@ export function rateLimit({ max, windowMs }: RateLimitOptions): MiddlewareHandle
     }
     const now = Date.now()
     const cutoff = now - windowMs
-    if (now - lastSweep > windowMs) {
-      lastSweep = now
-      for (const [key, stamps] of buckets) {
-        const fresh = stamps.filter(t => t > cutoff)
-        if (fresh.length === 0) buckets.delete(key)
-        else buckets.set(key, fresh)
-      }
+    if (now - lastSweep > windowMs || buckets.size >= MAX_BUCKETS) {
+      sweep(now, cutoff)
     }
 
     const key = clientKey(name => c.req.header(name))
     const recent = (buckets.get(key) ?? []).filter(t => t > cutoff)
+    if (!buckets.has(key) && buckets.size >= MAX_BUCKETS) {
+      const oldestKey = buckets.keys().next().value
+      if (oldestKey !== undefined) buckets.delete(oldestKey)
+    }
     if (recent.length >= max) {
       const oldest = recent[0] ?? now
       const retryAfterSec = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000))

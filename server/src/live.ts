@@ -97,7 +97,13 @@ export class Live {
     let joining = false
     // Set when the socket closes, including during hello, before `client` is assigned.
     const gone = { left: false }
-    const send = (data: object) => socket.send(JSON.stringify(data))
+    const send = (data: object) => {
+      try {
+        socket.send(JSON.stringify(data))
+      } catch (error) {
+        log('warn', 'live.send_failed', { error: String(error) })
+      }
+    }
     return {
       message: async data => {
         let parsed: z.infer<typeof Message>
@@ -133,6 +139,7 @@ export class Live {
           this.broadcast(client.courseId, { type: 'people', moved: client.person })
         } else {
           const checked = await verifyClerkToken(parsed.token, this.auth)
+          if (gone.left) return
           const expectedUserId = client ? client.person.userId : accountClient!.userId
           if (!checked.ok || checked.caller.userId !== expectedUserId) {
             log('warn', 'live.reauth_refused', { courseId: client?.courseId, reason: checked.ok ? 'another person' : checked.reason })

@@ -60,17 +60,62 @@ function preferencesFromRow(row: typeof userPreferences.$inferSelect | undefined
   return out
 }
 
+function latestActivityAt(entry: StoredCourseProgress | undefined): number {
+  if (!entry) return 0
+  return Math.max(entry.lastOpenedAt ?? 0, entry.lastPlayedAt ?? 0, entry.finishedAt ?? 0)
+}
+
 function mergeProgressEntry(
   base: StoredCourseProgress | undefined,
   incoming: StoredCourseProgress,
 ): StoredCourseProgress {
-  if (!base) {
+  const baseCleared = base?.clearedAt ?? null
+  const incCleared = incoming.clearedAt ?? null
+  const clearedAt =
+    baseCleared !== null && incCleared !== null
+      ? Math.max(baseCleared, incCleared)
+      : (baseCleared ?? incCleared)
+
+  // If incoming cleared this course more recently than base's latest activity, discard base's old progress.
+  const baseWiped = incCleared !== null && incCleared > (baseCleared ?? 0) && incCleared >= latestActivityAt(base)
+  // If base cleared this course more recently than incoming's latest activity, discard incoming's old progress.
+  const incWiped = baseCleared !== null && baseCleared > (incCleared ?? 0) && baseCleared >= latestActivityAt(incoming)
+
+  if (!base || baseWiped) {
+    if (clearedAt !== null && clearedAt >= latestActivityAt(incoming)) {
+      return {
+        completedLessonIds: [],
+        lastOpenedLessonId: null,
+        lastOpenedAt: null,
+        lastPlayedAt: null,
+        finishedAt: null,
+        clearedAt,
+      }
+    }
     return {
       completedLessonIds: Array.from(new Set(incoming.completedLessonIds)),
       lastOpenedLessonId: incoming.lastOpenedLessonId ?? null,
       lastOpenedAt: incoming.lastOpenedAt ?? null,
       lastPlayedAt: incoming.lastPlayedAt ?? null,
       finishedAt: incoming.finishedAt ?? null,
+      ...(clearedAt !== null ? { clearedAt } : {}),
+    }
+  }
+
+  if (incWiped) {
+    if (clearedAt !== null && clearedAt >= latestActivityAt(base)) {
+      return {
+        completedLessonIds: [],
+        lastOpenedLessonId: null,
+        lastOpenedAt: null,
+        lastPlayedAt: null,
+        finishedAt: null,
+        clearedAt,
+      }
+    }
+    return {
+      ...base,
+      ...(clearedAt !== null ? { clearedAt } : {}),
     }
   }
 
@@ -105,6 +150,7 @@ function mergeProgressEntry(
     lastOpenedAt,
     lastPlayedAt,
     finishedAt,
+    ...(clearedAt !== null ? { clearedAt } : {}),
   }
 }
 
@@ -118,6 +164,15 @@ function mergePreferences(
   const baseTs = typeof cur.updatedAt === 'number' ? cur.updatedAt : 0
   const incTs = typeof incoming.updatedAt === 'number' ? incoming.updatedAt : 0
   if (incTs < baseTs) return cur
+  // When both sides lack a timestamp, keep existing account values instead of letting a fresh device overwrite them.
+  if (incTs === 0 && baseTs === 0) {
+    return {
+      ...incoming,
+      ...cur,
+      prefs: cur.prefs || incoming.prefs ? { ...(incoming.prefs ?? {}), ...(cur.prefs ?? {}) } : undefined,
+      updatedAt: null,
+    }
+  }
   return {
     ...cur,
     ...incoming,
@@ -173,12 +228,14 @@ async function readSnapshotFrom(
   const courseRowMap = new Map(courseRows.map(r => [r.courseId, r]))
   for (const courseId of courseIds) {
     const cRow = courseRowMap.get(courseId)
+    const clearedAt = toMsOrNull(cRow?.clearedAt)
     progress[courseId] = {
       completedLessonIds: completedByCourse.get(courseId) ?? [],
       lastOpenedLessonId: cRow?.lastOpenedLessonId ?? null,
       lastOpenedAt: toMsOrNull(cRow?.lastOpenedAt),
       lastPlayedAt: toMsOrNull(cRow?.lastPlayedAt),
       finishedAt: toMsOrNull(cRow?.finishedAt),
+      ...(clearedAt !== null ? { clearedAt } : {}),
     }
     if (cRow?.lastOpenedLessonId) {
       const set = unlocked.get(courseId) ?? new Set<string>()
@@ -282,34 +339,46 @@ export async function syncLearnerProgress(
     const nextProgress: Record<string, StoredCourseProgress> = { ...current.progress }
     const courseRows: (typeof courseProgress.$inferInsert)[] = []
     const lessonRows: (typeof lessonProgress.$inferInsert)[] = []
+    const clearedCourseIds: string[] = []
     for (const [courseId, sent] of Object.entries(patch.progress ?? {})) {
       const base = current.progress[courseId]
       const completed = sent.completedLessonIds.filter(id => !isLocked(courseId, id))
       const openedLocked = sent.lastOpenedLessonId ? isLocked(courseId, sent.lastOpenedLessonId) : false
+      const sentClearedAt = time(sent.clearedAt)
       const merged = mergeProgressEntry(base, {
         completedLessonIds: completed,
         lastOpenedLessonId: openedLocked ? null : sent.lastOpenedLessonId,
         lastOpenedAt: openedLocked ? null : time(sent.lastOpenedAt),
         lastPlayedAt: time(sent.lastPlayedAt),
         finishedAt: completed.length === sent.completedLessonIds.length ? time(sent.finishedAt) : null,
+        clearedAt: sentClearedAt,
       })
+      const wasCleared =
+        sentClearedAt !== null &&
+        sentClearedAt > (base?.clearedAt ?? 0) &&
+        sentClearedAt >= latestActivityAt(base)
+      if (wasCleared) clearedCourseIds.push(courseId)
       nextProgress[courseId] = merged
       const lastOpenedAt = fromMsOrNull(merged.lastOpenedAt)
       const lastPlayedAt = fromMsOrNull(merged.lastPlayedAt)
       const openedChanged = !base || base.lastOpenedLessonId !== merged.lastOpenedLessonId || base.lastOpenedAt !== merged.lastOpenedAt
-      if (openedChanged || base.lastPlayedAt !== merged.lastPlayedAt || base.finishedAt !== merged.finishedAt) {
+      const clearedChanged = (base?.clearedAt ?? null) !== (merged.clearedAt ?? null)
+      if (wasCleared || openedChanged || clearedChanged || base.lastPlayedAt !== merged.lastPlayedAt || base.finishedAt !== merged.finishedAt) {
         courseRows.push({
           userId, courseId, lastOpenedLessonId: merged.lastOpenedLessonId, lastOpenedAt, lastPlayedAt,
-          finishedAt: fromMsOrNull(merged.finishedAt), updatedAt: now,
+          finishedAt: fromMsOrNull(merged.finishedAt), clearedAt: fromMsOrNull(merged.clearedAt), updatedAt: now,
         })
       }
-      const done = new Set(base?.completedLessonIds)
+      const done = wasCleared ? new Set<string>() : new Set(base?.completedLessonIds)
       for (const lessonId of merged.completedLessonIds) {
         if (!done.has(lessonId)) lessonRows.push({ userId, courseId, lessonId, status: 'completed', completedAt: lastPlayedAt ?? now, updatedAt: now })
       }
       const opened = merged.lastOpenedLessonId
-      if (opened && openedChanged && !merged.completedLessonIds.includes(opened))
+      if (opened && (wasCleared || openedChanged) && !merged.completedLessonIds.includes(opened))
         lessonRows.push({ userId, courseId, lessonId: opened, status: 'in_progress', lastOpenedAt, lastPlayedAt, updatedAt: now })
+    }
+    if (clearedCourseIds.length > 0) {
+      await tx.delete(lessonProgress).where(and(eq(lessonProgress.userId, userId), inArray(lessonProgress.courseId, clearedCourseIds)))
     }
     await inBatches(courseRows, batch => tx.insert(courseProgress).values(batch).onConflictDoUpdate({
       target: [courseProgress.userId, courseProgress.courseId],
@@ -318,6 +387,7 @@ export async function syncLearnerProgress(
         lastOpenedAt: sql`excluded.last_opened_at`,
         lastPlayedAt: sql`excluded.last_played_at`,
         finishedAt: sql`excluded.finished_at`,
+        clearedAt: sql`excluded.cleared_at`,
         updatedAt: now,
       },
     }))
@@ -325,7 +395,7 @@ export async function syncLearnerProgress(
       target: [lessonProgress.userId, lessonProgress.courseId, lessonProgress.lessonId],
       set: {
         status: sql`excluded.status`,
-        completedAt: sql`excluded.completed_at`,
+        completedAt: sql`coalesce(excluded.completed_at, ${lessonProgress.completedAt})`,
         lastOpenedAt: sql`coalesce(excluded.last_opened_at, ${lessonProgress.lastOpenedAt})`,
         lastPlayedAt: sql`coalesce(excluded.last_played_at, ${lessonProgress.lastPlayedAt})`,
         updatedAt: now,
