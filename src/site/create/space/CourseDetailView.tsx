@@ -280,7 +280,12 @@ export function CourseDetailView({
       {!doc ? (
         <LoadingBlock height={420} label="Loading the course" />
       ) : (
-        <CourseCanvas course={course} doc={doc} aiName={course.aiName ?? 'Your AI'} />
+        <CourseCanvas
+          course={course}
+          doc={doc}
+          aiName={course.aiName ?? 'Your AI'}
+          onVersionUpdated={version => onUpdated({ ...course, version, updatedAt: Date.now() })}
+        />
       )}
 
       <Dialog

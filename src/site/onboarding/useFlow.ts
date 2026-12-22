@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { logInfo } from '../core/log'
 import type { Draft, StepId } from './flow'
 
@@ -34,16 +34,24 @@ function writePlace(place: Place, how: 'push' | 'replace'): void {
  * browser's Back and Forward move between screens, and a reload opens the same screen.
  */
 export function useFlow(arrival: string, first: () => { step: StepId; draft: Draft }) {
+  const resumedStepRef = useRef<StepId | null>(null)
   const [place, setPlace] = useState<Place>(() => {
     const saved = readPlace(arrival)
     if (saved) {
-      logInfo('welcome', 'onboarding.resumed', 'Opened onboarding where it was left.', { step: saved.step })
+      resumedStepRef.current = saved.step
       return saved
     }
     const fresh = { arrival, depth: 0, ...first() }
     writePlace(fresh, 'replace')
     return fresh
   })
+
+  useEffect(() => {
+    if (!resumedStepRef.current) return
+    const step = resumedStepRef.current
+    resumedStepRef.current = null
+    logInfo('welcome', 'onboarding.resumed', 'Opened onboarding where it was left.', { step })
+  }, [])
 
   useEffect(() => {
     const onPop = () => {
