@@ -177,7 +177,7 @@
 }
 
 @media (max-width: 639px) {
-  .sx-lesson-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; height: 60px; padding: 0 8px; }
+  .sx-lesson-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; height: 64px; padding: 0 8px; }
   .sx-lesson-side { gap: 2px; }
   .sx-lesson-word { display: none; }
   .sx-lesson-frame { margin: 0 8px calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: 22px; }

@@ -16,7 +16,7 @@
 .sx-many-box[data-on] { border-color: var(--sx-accent); background: var(--sx-accent); color: var(--sx-accent-ink); }
 .sx-many-box[data-on] svg { transform: none; opacity: 1; }
 /* Once judged the tile and its sign say it; the box steps back to the tile's own line. */
-[data-look='again'] > .sx-many-box[data-on] { border-color: var(--sx-again-line); background: var(--sx-again-line); color: var(--sx-again-badge-ink); }
+[data-look='again'] > .sx-many-box[data-on] { border-color: var(--sx-again-fill); background: var(--sx-again-fill); color: #2a1e00; }
 [data-look='right'] > .sx-many-box[data-on] { border-color: var(--sx-right-line); background: var(--sx-right-line); color: var(--sx-right-ink); }
 :is([data-look='tried'], [data-look='quiet'], [data-look='shown']) > .sx-many-box { border-color: var(--sx-border); }
 :is([data-look='tried'], [data-look='quiet'], [data-look='shown']) > .sx-many-box[data-on] { background: var(--sx-tint-3); color: var(--sx-ink-muted); }
