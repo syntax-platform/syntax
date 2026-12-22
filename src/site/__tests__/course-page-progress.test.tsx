@@ -39,17 +39,17 @@ describe('course page progress', () => {
 
   it('marks a return from a finished lesson once and keeps the next lesson a real link', () => {
     const props = { courseId: 'progress-course', course: course(), onNavigate: vi.fn() }
-    const { rerender, unmount } = render(<CourseRemakePage {...props} lessonId="l1" />)
-    rerender(<CourseRemakePage {...props} lessonId={null} />)
+    const { rerender, unmount } = render(<CourseRemakePage onBack={() => {}} {...props} lessonId="l1" />)
+    rerender(<CourseRemakePage onBack={() => {}} {...props} lessonId={null} />)
     expect(screen.getByTestId('page-course').hasAttribute('data-arriving')).toBe(true)
     expect(screen.getByTestId('course-primary-action').getAttribute('href')).toBe('/course/progress-course/lesson/l2')
     unmount()
-    render(<CourseRemakePage {...props} lessonId={null} />)
+    render(<CourseRemakePage onBack={() => {}} {...props} lessonId={null} />)
     expect(screen.getByTestId('page-course').hasAttribute('data-arriving')).toBe(false)
   })
 
   it('has one button, no rings and no levels', () => {
-    render(<CourseRemakePage courseId="progress-course" lessonId={null} course={course()} onNavigate={vi.fn()} />)
+    render(<CourseRemakePage onBack={() => {}} courseId="progress-course" lessonId={null} course={course()} onNavigate={vi.fn()} />)
     expect(screen.getAllByTestId('course-primary-action')).toHaveLength(1)
     expect(screen.queryByTestId('course-progress-rings')).toBeNull()
     expect(screen.queryByText(/Level \d/)).toBeNull()
@@ -61,7 +61,7 @@ describe('course page progress', () => {
 
   it('shows what the course lets you do, and opens a lesson on the first press', () => {
     const onNavigate = vi.fn()
-    render(<CourseRemakePage courseId="progress-course" lessonId={null} course={course()} onNavigate={onNavigate} />)
+    render(<CourseRemakePage onBack={() => {}} courseId="progress-course" lessonId={null} course={course()} onNavigate={onNavigate} />)
     expect(screen.getByText('Motion as curves.')).toBeTruthy()
     expect(screen.queryByText('An arc')).toBeNull()
     expect(screen.getByRole('region', { name: 'Lessons' })).toBeTruthy()
@@ -72,7 +72,7 @@ describe('course page progress', () => {
 
   it('moves between lessons with the arrow keys without opening one', () => {
     const onNavigate = vi.fn()
-    render(<CourseRemakePage courseId="progress-course" lessonId={null} course={course()} onNavigate={onNavigate} />)
+    render(<CourseRemakePage onBack={() => {}} courseId="progress-course" lessonId={null} course={course()} onNavigate={onNavigate} />)
     const current = screen.getByTestId('course-lesson-l2')
     current.focus()
     fireEvent.keyDown(current, { key: 'ArrowDown' })
@@ -118,7 +118,7 @@ describe('course page progress', () => {
     it('says what opens a locked lesson when it is pressed, and opens nothing', () => {
       const onNavigate = vi.fn()
       const onNotice = vi.fn()
-      render(<CourseRemakePage courseId="progress-course" lessonId={null} course={withPages()} onNavigate={onNavigate} onNotice={onNotice} />)
+      render(<CourseRemakePage onBack={() => {}} courseId="progress-course" lessonId={null} course={withPages()} onNavigate={onNavigate} onNotice={onNotice} />)
       const locked = screen.getByTestId('course-lesson-l3')
       expect(locked.tagName).toBe('BUTTON')
       expect(locked.getAttribute('href')).toBeNull()
@@ -137,7 +137,7 @@ describe('course page progress', () => {
 
     it('refuses the address of a locked lesson with a way back', () => {
       const onNavigate = vi.fn()
-      render(<CourseRemakePage courseId="progress-course" lessonId="l4" course={withPages()} onNavigate={onNavigate} />)
+      render(<CourseRemakePage onBack={() => {}} courseId="progress-course" lessonId="l4" course={withPages()} onNavigate={onNavigate} />)
       expect(screen.getByTestId('page-lesson-locked').textContent).toContain('Finish Lesson 3')
       fireEvent.click(screen.getByTestId('lesson-locked-back'))
       expect(onNavigate).toHaveBeenCalledWith('/course/progress-course')
@@ -146,7 +146,7 @@ describe('course page progress', () => {
     it('guards direct lesson URLs when the course is turned off', () => {
       const onNavigate = vi.fn()
       const disabledCourse = { ...withPages(), enabled: false }
-      render(<CourseRemakePage courseId="progress-course" lessonId="l1" course={disabledCourse} onNavigate={onNavigate} />)
+      render(<CourseRemakePage onBack={() => {}} courseId="progress-course" lessonId="l1" course={disabledCourse} onNavigate={onNavigate} />)
       expect(screen.getByTestId('page-lesson-course-disabled').textContent).toContain('This course is turned off.')
       fireEvent.click(screen.getByTestId('lesson-disabled-back'))
       expect(onNavigate).toHaveBeenCalledWith('/course/progress-course')

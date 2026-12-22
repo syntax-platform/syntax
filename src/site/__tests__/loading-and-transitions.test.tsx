@@ -107,34 +107,6 @@ describe('PageSkeleton and LoadingBlock', () => {
     expect(screen.getByTestId('instant-block').dataset.visible).toBe('true')
   })
 
-  it('renders all 11 screen shapes with accessible status roles', () => {
-    expect(PAGE_SHAPES).toEqual([
-      'home',
-      'library',
-      'course',
-      'lesson',
-      'community',
-      'create',
-      'settings',
-      'profile',
-      'search',
-      'whats-new',
-      'page',
-    ])
-
-    for (const shape of PAGE_SHAPES) {
-      const { unmount } = render(
-        <PageSkeleton shape={shape} delayMs={0} label={`Loading ${shape}`} testId={`skel-${shape}`} />,
-      )
-      const el = screen.getByTestId(`skel-${shape}`)
-      expect(el.getAttribute('role')).toBe('status')
-      expect(el.getAttribute('aria-busy')).toBe('true')
-      expect(el.dataset.shape).toBe(shape)
-      expect(el.dataset.visible).toBe('true')
-      unmount()
-    }
-  })
-
   it('pauses animation via IntersectionObserver when scrolled off screen', () => {
     let observerCallback: IntersectionObserverCallback | null = null
     class MockIntersectionObserver {

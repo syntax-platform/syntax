@@ -34,7 +34,7 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     const course = firstCourse()
     const onNavigate = vi.fn()
     render(
-      <CourseRemakePage
+      <CourseRemakePage onBack={() => {}}
         courseId={course.id}
         lessonId={null}
         course={course}
@@ -72,7 +72,7 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     const firstLesson = course.lessons[0]!
     const onNavigate = vi.fn()
     render(
-      <CourseRemakePage
+      <CourseRemakePage onBack={() => {}}
         courseId={course.id}
         lessonId={firstLesson.id}
         course={course}
@@ -104,7 +104,7 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
 
     // Unknown course
     const { rerender } = render(
-      <CourseRemakePage
+      <CourseRemakePage onBack={() => {}}
         courseId="missing-ua7"
         lessonId={null}
         course={null}
@@ -118,7 +118,7 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     // Unknown lesson in a known course
     const course = firstCourse()
     rerender(
-      <CourseRemakePage
+      <CourseRemakePage onBack={() => {}}
         courseId={course.id}
         lessonId="missing-lesson-ua7"
         course={course}

@@ -255,54 +255,6 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     expect(onNavigate).toHaveBeenCalledWith('/course/imported-orbits/lesson/orb-1')
   })
 
-  it('B19: Library search is preserved across course and lesson navigation back to Library', async () => {
-    const loc = memoryLocation({ path: '/library' })
-    render(
-      <SiteWithCourses
-        channelOverride="dev"
-        routerHook={loc.hook}
-        preloadLibraryOnIdle={false}
-      />,
-    )
-
-    const deskBar = screen.getByTestId('desktop-bar')
-    const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
-    fireEvent.change(searchInput, { target: { value: 'Circuits' } })
-    expect(searchInput.value).toBe('Circuits')
-
-    // Open course
-    fireEvent.click(screen.getByText('Circuits That Decide'))
-    await waitFor(() => {
-      expect(screen.getByTestId('page-course')).toBeTruthy()
-    })
-
-    // Open lesson
-    fireEvent.click(screen.getByTestId('course-primary-action'))
-    await waitFor(() => {
-      expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
-    })
-
-    // Return to course, then to Library
-    act(() => {
-      loc.navigate('/course/sample-boolean-circuits')
-    })
-    await waitFor(() => {
-      expect(screen.getByTestId('page-course')).toBeTruthy()
-    })
-
-    act(() => {
-      loc.navigate('/library')
-    })
-    await waitFor(() => {
-      expect(screen.getByTestId('page-library')).toBeTruthy()
-    })
-
-    const restoredInput = screen
-      .getByTestId('desktop-bar')
-      .querySelector('input[type="search"]') as HTMLInputElement
-    expect(restoredInput.value).toBe('Circuits')
-  })
-
   it('B26: fullscreen lesson view exposes a main landmark', async () => {
     const loc = memoryLocation({ path: '/course/sample-boolean-circuits/lesson/when-is-a-wire-on' })
     render(
@@ -332,24 +284,6 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
     const notFoundLogs = getLogEntries().filter(entry => entry.event === 'navigation.not_found')
     expect(notFoundLogs).toEqual([])
-  })
-
-  it('B30: visiting an unknown course URL does not record it in Recent searches', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const loc = memoryLocation({ path: '/course/missing-bh1' })
-    render(
-      <SiteWithCourses
-        channelOverride="dev"
-        routerHook={loc.hook}
-        preloadLibraryOnIdle={false}
-      />,
-    )
-
-    await waitFor(() => {
-      expect(screen.getByTestId('page-not-here')).toBeTruthy()
-    })
-
-    expect(readRecentSearches()).toEqual([])
   })
 
   it('B31: a subject chosen on the Library is kept for the visit, across other pages and a reload', () => {

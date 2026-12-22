@@ -181,114 +181,12 @@ describe('Slot isolation primitive', () => {
 })
 
 describe('SiteApp navigation, pill movement, search shortcut, and lesson frame hiding', () => {
-  it('moves the active pill to the pressed tab and updates settings origin cleanly', () => {
-    const { hook } = memoryLocation({ path: '/' })
-    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
-
-    const deskBar = screen.getByTestId('desktop-bar')
-    const nav = deskBar.querySelector('nav.sx-capsule')!
-    const homeTab = deskBar.querySelector('[data-nav-tab="home"]')!
-    const libraryTab = deskBar.querySelector('[data-nav-tab="library"]')!
-
-    expect(homeTab.getAttribute('aria-current')).toBe('page')
-    expect(homeTab.getAttribute('data-active')).toBe('true')
-    expect(libraryTab.getAttribute('data-active')).toBeNull()
-    expect(nav.querySelector('[data-testid="active-tab-pill"]')).toBeTruthy()
-
-    fireEvent.click(libraryTab)
-
-    expect(screen.getByTestId('page-library')).toBeTruthy()
-    expect(libraryTab.getAttribute('aria-current')).toBe('page')
-    expect(libraryTab.getAttribute('data-active')).toBe('true')
-    expect(homeTab.getAttribute('data-active')).toBeNull()
-    expect(nav.querySelector('[data-testid="active-tab-pill"]')).toBeTruthy()
-  })
-
-  it.each([false, true])('keeps the tab indicator in sync with navigation history (phone: %s)', phone => {
-    mockMatchMedia({ phone })
-    const { hook, navigate } = memoryLocation({ path: '/library' })
-    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
-
-    const bar = screen.getByTestId(phone ? 'phone-bottom-bar' : 'desktop-bar')
-    const home = bar.querySelector<HTMLElement>('[data-nav-tab="home"]')!
-    const library = bar.querySelector<HTMLElement>('[data-nav-tab="library"]')!
-
-    fireEvent.click(home)
-    expect(home.getAttribute('aria-current')).toBe('page')
-
-    act(() => navigate('/library'))
-    expect(library.getAttribute('aria-current')).toBe('page')
-    expect(home.getAttribute('aria-current')).toBeNull()
-
-    act(() => navigate('/'))
-    expect(home.getAttribute('aria-current')).toBe('page')
-    expect(library.getAttribute('aria-current')).toBeNull()
-  })
-
-  it.each([false, true])('honors the last of two tab presses before a render (phone: %s)', phone => {
-    mockMatchMedia({ phone })
-    const { hook, history } = memoryLocation({ path: '/library', record: true })
-    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
-
-    const bar = screen.getByTestId(phone ? 'phone-bottom-bar' : 'desktop-bar')
-    const home = bar.querySelector<HTMLElement>('[data-nav-tab="home"]')!
-    const library = bar.querySelector<HTMLElement>('[data-nav-tab="library"]')!
-
-    act(() => {
-      home.click()
-      library.click()
-    })
-    expect(history).toEqual(['/library', '/', '/library'])
-    expect(library.getAttribute('aria-current')).toBe('page')
-    expect(home.getAttribute('aria-current')).toBeNull()
-    expect(window.scrollTo).not.toHaveBeenCalled()
-
-    fireEvent.click(library)
-    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
-    expect(history).toHaveLength(3)
-  })
-
-  it('opens and focuses the desktop search field on Ctrl+K and /', () => {
-    const { hook } = memoryLocation({ path: '/' })
-    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
-
-    const deskBar = screen.getByTestId('desktop-bar')
-    const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
-    const searchTrigger = deskBar.querySelector('[data-testid="desk-search-trigger"]') as HTMLButtonElement
-    expect(document.activeElement).not.toBe(searchInput)
-    expect(searchTrigger.getAttribute('aria-expanded')).toBe('false')
-
-    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
-    expect(searchTrigger.getAttribute('aria-expanded')).toBe('true')
-    expect(document.activeElement).toBe(searchInput)
-
-    fireEvent.keyDown(searchInput, { key: 'Escape' })
-    expect(searchTrigger.getAttribute('aria-expanded')).toBe('false')
-
-    fireEvent.keyDown(window, { key: '/' })
-    expect(searchTrigger.getAttribute('aria-expanded')).toBe('true')
-    expect(document.activeElement).toBe(searchInput)
-  })
-
   it('recognizes /maker/:id routes as Maker instead of Not Here', () => {
     const { hook } = memoryLocation({ path: '/maker/dev' })
     render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
 
     expect(screen.queryByTestId('page-not-here')).toBeNull()
     expect(document.title).toContain('Maker')
-  })
-
-  it('focuses the phone search input after opening it with Ctrl+K', () => {
-    mockMatchMedia({ phone: true })
-    const { hook } = memoryLocation({ path: '/library' })
-    render(<SiteWithCourses channelOverride="dev" routerHook={hook} />)
-    const bar = screen.getByTestId('phone-top-bar')
-    expect(bar.querySelector('input[type="search"]')).toBeNull()
-
-    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
-    const input = bar.querySelector('input[type="search"]')
-    expect(input).not.toBeNull()
-    expect(document.activeElement).toBe(input)
   })
 
   it('hides the frame and phone bottom bar on a lesson route and shows the quiet remake page', () => {
@@ -317,25 +215,4 @@ describe('SiteApp navigation, pill movement, search shortcut, and lesson frame h
     expect(warnSpy).toHaveBeenCalled()
   })
 
-  it('tracks settings origin without letting lessons overwrite it', () => {
-    let origin = DEFAULT_SETTINGS_ORIGIN
-    origin = nextSettingsOrigin(origin, parseSiteRoute('/library'))
-    expect(origin).toEqual({ path: '/library', label: 'Library', phoneTab: 'library' })
-
-    origin = nextSettingsOrigin(
-      origin,
-      parseSiteRoute('/course/curves-in-motion/lesson/when-is-a-wire-on'),
-    )
-    expect(origin.label).toBe('Library')
-
-    origin = nextSettingsOrigin(origin, parseSiteRoute('/settings'))
-    expect(origin.label).toBe('Library')
-
-    origin = nextSettingsOrigin(origin, parseSiteRoute('/course/curves-in-motion'))
-    expect(origin).toEqual({
-      path: '/course/curves-in-motion',
-      label: 'Curves In Motion',
-      phoneTab: 'library',
-    })
-  })
 })

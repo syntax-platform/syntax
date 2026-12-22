@@ -80,7 +80,7 @@ describe('F2: Course page and Add (J2 findings)', () => {
 
   it('says each lesson, its number and its standing to a screen reader', () => {
     const course = makeCourse({ completedLessonIds: ['l1'], lastOpenedLessonId: 'l2' })
-    render(<CourseRemakePage courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />)
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />)
     expect(screen.getByTestId('course-lesson-l1').getAttribute('aria-label')).toBe('Lesson 1, Distance over time, finished')
     const node = screen.getByTestId('course-lesson-l2')
     expect(node.getAttribute('data-standing')).toBe('current')
@@ -90,7 +90,7 @@ describe('F2: Course page and Add (J2 findings)', () => {
 
   it('shows the panel with one button and the lessons in the journey slot, with no levels and no Sema', () => {
     const course = makeCourse({ completedLessonIds: ['l1', 'l2', 'l3'], lastOpenedLessonId: 'l3' })
-    render(<CourseRemakePage courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />)
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />)
     expect(screen.getByRole('region', { name: 'Lessons' }).querySelectorAll('[data-stop]')).toHaveLength(6)
     expect(screen.getByTestId('course-lesson-l4').getAttribute('data-standing')).toBe('current')
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Curves in Motion')
@@ -106,14 +106,14 @@ describe('F2: Course page and Add (J2 findings)', () => {
 
   it('names who made a course when someone other than Syntax did', () => {
     const course = { ...makeCourse(), subject: null, author: 'Ada', maker: { id: 'ada', name: 'Ada', official: false } }
-    render(<CourseRemakePage courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />)
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />)
     expect(screen.getByTestId('course-subject-author').textContent).toBe('5 lessons · by Ada')
   })
 
   it('a lesson is the graph, centered, with no course cover', () => {
     const course = makeCourse()
     render(
-      <CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={vi.fn()} />,
+      <CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="l1" course={course} onNavigate={vi.fn()} />,
     )
     const page = screen.getByTestId('page-lesson-remake')
     expect(screen.queryByTestId('lesson-remake-notice')).toBeNull()
@@ -133,12 +133,12 @@ describe('F2: Course page and Add (J2 findings)', () => {
       { id: 'cm-2', name: 'Average speed' },
     ]
     const { rerender } = render(
-      <CourseRemakePage courseId={course.id} lessonId="cm-1" course={course} onNavigate={vi.fn()} />,
+      <CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="cm-1" course={course} onNavigate={vi.fn()} />,
     )
     expect(screen.getByTestId('page-graph').textContent).toContain('4 along the line')
 
     rerender(
-      <CourseRemakePage courseId={course.id} lessonId="cm-2" course={course} onNavigate={vi.fn()} />,
+      <CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="cm-2" course={course} onNavigate={vi.fn()} />,
     )
     expect(screen.getByTestId('page-graph').textContent).toContain('10 in 2, average speed 5')
   })
@@ -146,7 +146,7 @@ describe('F2: Course page and Add (J2 findings)', () => {
   it('the lesson bar stays empty until the lesson is already finished', () => {
     const course = makeCourse()
     render(
-      <CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={vi.fn()} />,
+      <CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="l1" course={course} onNavigate={vi.fn()} />,
     )
     const bar = screen.getByTestId('lesson-page-bar')
     expect(bar.getAttribute('aria-valuetext')).toBe('Page 1 of 1')
@@ -156,7 +156,7 @@ describe('F2: Course page and Add (J2 findings)', () => {
   it('a finished lesson played again grows its bar again, and still counts as finished', () => {
     const course = makeCourse({ completedLessonIds: ['l1'] })
     render(
-      <CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={vi.fn()} />,
+      <CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="l1" course={course} onNavigate={vi.fn()} />,
     )
     expect(screen.getByTestId('lesson-page-bar').getAttribute('aria-valuenow')).toBe('0')
     fireEvent.click(screen.getByTestId('lesson-action'))
@@ -167,7 +167,7 @@ describe('F2: Course page and Add (J2 findings)', () => {
   it('Continue fills the bar, then Next Lesson marks it finished', () => {
     const course = makeCourse()
     const onNavigate = vi.fn()
-    render(<CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={onNavigate} />)
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="l1" course={course} onNavigate={onNavigate} />)
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByTestId('lesson-page-bar').getAttribute('aria-valuenow')).toBe('1')
     expect(screen.getByTestId('lesson-action').getAttribute('data-label')).toBe('Next Lesson')
@@ -179,7 +179,7 @@ describe('F2: Course page and Add (J2 findings)', () => {
   it('a lesson can turn sounds off without leaving', () => {
     const onSoundChange = vi.fn()
     render(
-      <CourseRemakePage
+      <CourseRemakePage onBack={() => {}}
         courseId="f2-course"
         lessonId="l1"
         course={makeCourse()}
@@ -210,7 +210,7 @@ describe('F2: Course page and Add (J2 findings)', () => {
     const onNotice = vi.fn()
     const onNavigate = vi.fn()
     render(
-      <CourseRemakePage
+      <CourseRemakePage onBack={() => {}}
         courseId={course!.id}
         lessonId={null}
         course={course!}
@@ -237,7 +237,7 @@ describe('F2: Course page and Add (J2 findings)', () => {
   it('leads a course not yet added with "Add and start" and offers Add to Library in More', () => {
     const course = makeCourse()
     render(
-      <CourseRemakePage
+      <CourseRemakePage onBack={() => {}}
         courseId={course.id}
         lessonId={null}
         course={course}

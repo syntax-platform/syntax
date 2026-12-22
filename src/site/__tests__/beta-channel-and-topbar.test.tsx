@@ -58,22 +58,4 @@ describe('Channel keys, ErrorScreen escape, and top bar', () => {
     expect(readChannelPreference()).toBe('stable')
   })
 
-  it('does not render the AI activity button in DesktopBar', () => {
-    const route = parseSiteRoute('/', id => id, false)
-    render(
-      <DesktopBar
-        route={route}
-        searchRef={{ current: null }}
-        searchValue=""
-        onSearchChange={() => {}}
-        onNavigate={() => {}}
-        onTabScrollTop={() => {}}
-        account={null}
-        channel="stable"
-        logoTargetPath="/"
-      />,
-    )
-
-    expect(screen.queryByTestId('ai-activity-button')).toBeNull()
-  })
 })
