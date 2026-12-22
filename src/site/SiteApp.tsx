@@ -26,7 +26,7 @@ import { useTabScrollMemory } from './frame/useTabScrollMemory'
 import type { ProfileMenuModel } from './frame/ProfileMenu'
 import { Shell } from './shell/Shell'
 import { useGo } from './shell/lessonDoor'
-import { goBack, parentOf, useSitePlace, type NavigateOptions } from './shell/place'
+import { goBack, parentOf, usePageUnder, useSitePlace, type NavigateOptions } from './shell/place'
 import { siteCourseToLibraryCourse } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
 import { DevSemaSizes, SEMA_ON } from './semaSwitch'
@@ -216,6 +216,10 @@ function SiteAppInner({
     setLocation(moved, { replace: true })
   }, [location, setLocation])
 
+  // What the page part of the shell shows: the address, or on the way Home the page that is being left.
+  const under = usePageUnder()
+  const page = under && route.cleanPath === '/' ? parseSiteRoute(under, resolveCourseName, isDevBuild) : route
+
   const searchIndex = useSearchIndex({
     installedCourses,
     catalogStatus: catalogStatusOverride ?? 'ready',
@@ -333,18 +337,18 @@ function SiteAppInner({
   }, [])
 
   const activeKeepAliveTab: KeptPage | null =
-    route.cleanPath === '/'
+    page.cleanPath === '/'
       ? 'home'
-      : route.cleanPath === '/library'
+      : page.cleanPath === '/library'
         ? 'library'
-        : profileTabOf(route.cleanPath)
+        : profileTabOf(page.cleanPath)
           ? 'profile'
           : null
 
   const preloadProfile = useCallback(() => ProfilePage.preload(), [])
   const mountedTabs = useTabScrollMemory({
     activeKeepAliveTab,
-    routePageKey: route.pageKey,
+    routePageKey: page.pageKey,
     preloadLibraryOnIdle,
     preloadProfile,
   })
@@ -424,20 +428,20 @@ function SiteAppInner({
 
       {activeKeepAliveTab === null && (
         <div
-          key={route.pageKey}
+          key={page.pageKey}
         >
           <Suspense fallback={<PageWait />}>
-            <Switch>
+            <Switch location={under && route.cleanPath === '/' ? under : undefined}>
 
               <Route path={/^\/(settings(\/(general|labs|about|courses|ai|extensions|community(\/.*)?))?|add)$/}>
                 <SettingsPage
                   section={
-                    route.settingsTab === 'courses' ||
-                    route.settingsTab === 'community' ||
-                    route.settingsTab === 'ai' ||
-                    route.settingsTab === 'labs' ||
-                    route.settingsTab === 'about'
-                      ? route.settingsTab
+                    page.settingsTab === 'courses' ||
+                    page.settingsTab === 'community' ||
+                    page.settingsTab === 'ai' ||
+                    page.settingsTab === 'labs' ||
+                    page.settingsTab === 'about'
+                      ? page.settingsTab
                       : 'general'
                   }
                   channel={channel}
@@ -450,8 +454,8 @@ function SiteAppInner({
                   onResetAllSettings={resetAllSettings}
                   onNotice={pushNotice}
                   onNavigate={go}
-                  path={route.cleanPath}
-                  addOpen={route.cleanPath === '/add'}
+                  path={page.cleanPath}
+                  addOpen={page.cleanPath === '/add'}
                   onAddOpen={open => go(open ? '/add' : '/settings/courses')}
                   addSheet={
                     <AddPage
@@ -473,18 +477,18 @@ function SiteAppInner({
                   if (libraryWaiting) return <PageWait />
                   // An unknown lesson inside a known course opens the course page's own
                   // "Back to course" recovery state, not the generic Not here page.
-                  if (!route.courseId || !matchedRouteCourse) {
-                    return <NotHerePage path={route.cleanPath} onNavigate={go} />
+                  if (!page.courseId || !matchedRouteCourse) {
+                    return <NotHerePage path={page.cleanPath} onNavigate={go} />
                   }
                   return (
                     <CourseRemakePage
-                      courseId={route.courseId}
-                      lessonId={route.lessonId}
+                      courseId={page.courseId}
+                      lessonId={page.lessonId}
                       course={matchedRouteCourse}
                       onNavigate={go}
                       onBack={back}
                       onNotice={pushActionNotice}
-                      inLibrary={libraryCourseIds.has(route.courseId)}
+                      inLibrary={libraryCourseIds.has(page.courseId)}
                       showSema={showSema}
                       soundOn={soundOn}
                       onSoundChange={next => {
@@ -552,7 +556,7 @@ function SiteAppInner({
 
               {/* Community is its own website now. Its old addresses here open the same page inside Settings. */}
               <Route path={/^\/community(\/.*)?$/}>
-                <Redirect to={`/settings${route.cleanPath}`} replace />
+                <Redirect to={`/settings${page.cleanPath}`} replace />
               </Route>
 
               <Route path="/create">
@@ -575,7 +579,7 @@ function SiteAppInner({
               </Route>
 
               <Route>
-                <NotHerePage path={route.cleanPath} onNavigate={go} />
+                <NotHerePage path={page.cleanPath} onNavigate={go} />
               </Route>
             </Switch>
           </Suspense>

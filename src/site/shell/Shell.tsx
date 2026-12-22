@@ -12,6 +12,7 @@ import { SiteToaster } from '../notice/SiteToaster'
 import { ModStatusBar } from '../slots/Part'
 import { WhatsNew } from '../whatsNew/WhatsNew'
 import { LessonCover } from './LessonCover'
+import { usePageUnder } from './place'
 import { ShellBar } from './ShellBar'
 import type { ShellMenuModel } from './ShellMenu'
 import { World } from './World'
@@ -71,7 +72,10 @@ export function Shell({
   const alone = hasWindowToItself(route)
   const home = route.cleanPath === '/'
   const library = route.cleanPath === '/library'
+  // The page under Home, while its ground is still on its way down.
+  const under = usePageUnder()
   const place = alone ? 'alone' : home ? 'home' : library ? 'library' : 'page'
+  const ground = home ? (under === '/library' ? 'library' : under ? 'page' : 'none') : place
 
   useEffect(() => {
     if (alone) return
@@ -98,13 +102,14 @@ export function Shell({
   }, [alone, home, library, onBack])
 
   return (
-    <div className="sx-site-root sx-shell" data-place={place} data-menu={menuOpen || undefined} data-testid="shell">
+    <div className="sx-site-root sx-shell" data-place={place} data-ground={ground} data-menu={menuOpen || undefined} data-testid="shell">
       {!alone && (
         <a href="#site-main-content" className="sx-skip-link">
           Skip to content
         </a>
       )}
       <World live={home} />
+      <div className="sx-ground" aria-hidden="true" />
       {!alone && (
         <ShellBar
           route={route}
@@ -126,6 +131,7 @@ export function Shell({
       <main
         id="site-main-content"
         tabIndex={-1}
+        inert={home || undefined}
         className={alone ? 'sx-site-main-fullscreen' : 'sx-site-main'}
       >
         {!alone && <ModStatusBar hideSafeModeNotice={startedWithoutExtensions} />}

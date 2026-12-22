@@ -3,7 +3,7 @@
   padding-top: var(--sx-bar-room);
 }
 
-.sx-shell:is([data-place='home'], [data-place='alone']) {
+.sx-shell:is([data-ground='none'], [data-ground='alone']) {
   padding-top: 0;
 }
 
@@ -214,11 +214,11 @@
   background: var(--sx-bg);
 }
 
-.sx-shell[data-place='library'] .sx-site-main {
+.sx-shell[data-ground='library'] .sx-site-main {
   padding: 0;
 }
 
-.sx-shell[data-place='home'] .sx-site-main {
+.sx-shell[data-ground='none'] .sx-site-main {
   flex: none;
   padding: 0;
   background: none;
@@ -274,50 +274,37 @@
     --open: min(260px, 100vw - 124px);
   }
 
-  .sx-shell:not([data-place='library'], [data-place='home']) .sx-site-main {
+  .sx-shell[data-ground='page'] .sx-site-main {
     padding-top: var(--sx-space-6);
     padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
   }
 }
 
-/* ---- Between places (travel.ts) ---- */
-/* Home is there at once, open; only its parts arrive. */
-html[data-travel='home'] .sx-home :is(.sx-s-half, .sx-notch-ground > i) {
+/* ---- Between places (travel.ts) ----
+   The plain ground is the one that moves; the page's own and Home's own are the same colour in the same place, so they
+   give way to it and take over again. */
+.sx-ground {
+  display: none;
+  position: fixed;
+  inset: 0;
+  height: calc(100% + 120px);
+  background: var(--sx-bg);
+}
+
+html[data-travel='home'] .sx-ground,
+html[data-travel='into'] .sx-ground {
+  display: block;
+}
+
+html:is([data-travel='home'], [data-travel='into']) :is(.sx-shell .sx-site-main, .sx-home-ground) {
+  background: none;
+}
+
+/* Home is there at once, open or closed as it was; the S and the notch are flown to their places. */
+html[data-travel='home'] .sx-home :is(.sx-s-half, .sx-notch-ground > i, .sx-home-first, .sx-home-ground) {
   transition: none;
 }
 
 @keyframes sx-arrive {
   from { opacity: 0; }
-}
-
-/* The page that was left, still, going down with the ground. */
-.sx-shell > .sx-site-main.sx-ground-left {
-  background: var(--sx-bg);
-  position: absolute;
-  inset-inline: 0;
-  pointer-events: none;
-}
-
-html[data-travel='home'] .sx-home :is(.sx-home-first, .sx-home-ground-in) {
-  animation: sx-home-back var(--sx-travel) var(--sx-ease-travel) backwards;
-}
-
-html[data-travel='home'] .sx-home .sx-home-ground-in {
-  animation-name: sx-home-back-ground;
-}
-
-@keyframes sx-home-back {
-  from { opacity: 0; transform: translateY(-140px); }
-  30% { opacity: 0; }
-}
-
-@keyframes sx-home-back-ground {
-  from { opacity: 0; transform: translateY(-160px); }
-  40% { opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-shell-mark .sx-s-half {
-    transition: none;
-  }
 }

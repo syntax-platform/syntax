@@ -46,11 +46,14 @@ let closing = false
 let mover: Mover | null = null
 /** The last move went through the history, so the page returns to how far down it was. */
 let returned = false
+/** The page that stays under Home while its ground goes down (travel.ts). */
+let under: string | null = null
 const depths = new Map<number, number>()
 const watchers = new Set<() => void>()
 
 function show(next: Place, back = false) {
   returned = back
+  if (next.path !== '/') under = null
   shown = next
   if (next.path === '/') homeOpen = next.open
   for (const watch of watchers) watch()
@@ -128,6 +131,19 @@ export const useSitePlace: BaseLocationHook & { searchHook: () => string } = Obj
 export function setMover(next: Mover | null): void {
   mover = next
 }
+
+/** Keeps the page that is being left as it is until `letGo`, so nothing is copied and nothing is taken down on the way. */
+export function keepUnder(): void {
+  under ??= shown.path === '/' ? null : shown.path
+}
+
+export function letGo(): void {
+  if (under === null) return
+  under = null
+  for (const watch of watchers) watch()
+}
+
+export const usePageUnder = (): string | null => useSyncExternalStore(watch, () => under, () => null)
 
 /** Back to the page of Syntax you came from, or `otherwise` when this is the first one. */
 export function goBack(otherwise: () => void): void {

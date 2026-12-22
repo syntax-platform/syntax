@@ -1,6 +1,8 @@
-import { memo, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { openHome, useHomeOpen } from '../shell/place'
+import { moving } from '../shell/travel'
 import { PLACES } from '../shell/placeList'
+import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { Part, Slot } from '../slots/Part'
 import { useOverlayPresence } from '../ui/overlayPresence'
 import { quietFocus } from '../ui/quietFocus'
@@ -60,6 +62,12 @@ const HomeStage = memo(function HomeStage({ active, signedIn, firstName, onNavig
   }, [active, apart])
 
   useFold(root, apart)
+
+  const was = useRef(apart)
+  useLayoutEffect(() => {
+    if (active && was.current !== apart && !prefersReducedMotion()) moving('turn')
+    was.current = apart
+  }, [active, apart])
 
   const latest = useRef({ apart, active, onNavigate })
   latest.current = { apart, active, onNavigate }
