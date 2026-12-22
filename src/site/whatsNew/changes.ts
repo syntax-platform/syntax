@@ -9,7 +9,7 @@ import type { SyntaxChannel } from '../core/channel'
  * What's New once to everyone who was here before on that channel. An
  * update marked `channel: 'beta'` is on Beta and not yet on Stable.
  */
-export interface ChangePoint {
+interface ChangePoint {
   /** The thing that changed, in a word or three. It reads as the start of the line. */
   lead: string
   /** One plain sentence on what the learner can do now. */

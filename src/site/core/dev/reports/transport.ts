@@ -20,7 +20,7 @@ function forget(id: string) {
   try { localStorage.removeItem(prefix + id) } catch { /* Storage disabled. */ }
 }
 
-export async function flush() {
+async function flush() {
   if (busy) return
   busy = true
   let manual = false

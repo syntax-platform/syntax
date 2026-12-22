@@ -3,7 +3,6 @@ import { readSoundPreference } from '../../settings/settingsModel'
 import { scheduleSound, type LessonSound, type SoundOptions } from './voices'
 
 export type { LessonSound, SoundOptions } from './voices'
-export { LESSON_SOUNDS, scheduleSound, soundRenderSeconds } from './voices'
 
 const STALE_SOUND_MS = 250
 const UNLOCK_EVENTS = ['pointerdown', 'keydown'] as const

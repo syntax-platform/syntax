@@ -28,7 +28,7 @@ const LETTERS = 3
 const words = (label?: string) => (label && label.length > LETTERS ? label : null)
 
 /** The page's input, or null when it is not a plot the core accepts. */
-export function readPlot(raw: unknown): PlotInput | null {
+function readPlot(raw: unknown): PlotInput | null {
   const parsed = plotInput.safeParse(raw)
   return parsed.success ? parsed.data : null
 }

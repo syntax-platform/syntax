@@ -9,7 +9,7 @@ const VERDICT = 120
 /** More lines than this are a passage to read, so they are set as reading text is. */
 const QUESTION_LINES = 6
 
-export function fitPage(stage: HTMLElement, column: HTMLElement): void {
+function fitPage(stage: HTMLElement, column: HTMLElement): void {
   const { style } = column
   for (const question of column.querySelectorAll<HTMLElement>('.sx-page-prompt, .sx-prompt')) {
     delete question.dataset.long

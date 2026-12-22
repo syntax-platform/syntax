@@ -39,7 +39,7 @@ export const DEV_STATE_GROUPS = ['Sign In', 'Welcome', 'Home', 'Library', 'Cours
 export type DevStateGroup = (typeof DEV_STATE_GROUPS)[number]
 
 /** Course the course states open: Syntax's own, so it is always there. */
-export const STATE_COURSE = 'sample-modular-clocks'
+const STATE_COURSE = 'sample-modular-clocks'
 
 /** A new dev account with nothing in it, and the welcome seen, as a real new account would be. */
 function fresh(): void {

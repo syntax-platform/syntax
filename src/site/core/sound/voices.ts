@@ -7,18 +7,8 @@ export interface SoundOptions {
   step?: number
 }
 
-export const LESSON_SOUNDS: readonly LessonSound[] = [
-  'select',
-  'correct',
-  'wrong',
-  'progress',
-  'finish',
-  'flip',
-  'press',
-]
-
 /** Musical length before the shared reverb tail, in seconds. */
-export const SOUND_LENGTH: Record<LessonSound, number> = {
+const SOUND_LENGTH: Record<LessonSound, number> = {
   select: 0.08,
   correct: 0.36,
   wrong: 0.34,
@@ -30,7 +20,7 @@ export const SOUND_LENGTH: Record<LessonSound, number> = {
 
 const TAIL = 0.22
 
-export function soundRenderSeconds(name: LessonSound): number {
+function soundRenderSeconds(name: LessonSound): number {
   return SOUND_LENGTH[name] + TAIL
 }
 

@@ -4,8 +4,8 @@ import type { PlacedNote } from '@syntax-platform/course/parts/core/code'
 export type Tone = 'word' | 'text' | 'number' | 'name' | 'plain' | 'quiet' | 'sign'
 export interface Piece { from: number; to: number; tone: Tone }
 /** Text of one tone. A mark is the part a note points at, and holds the text of one or more tones. */
-export interface Bit { text: string; tone?: Tone }
-export interface Run { mark?: number; bits: Bit[] }
+interface Bit { text: string; tone?: Tone }
+interface Run { mark?: number; bits: Bit[] }
 export interface CodeLine { number: number; indent: number; runs: Run[]; empty: boolean }
 
 const lineOf = (code: string, at: number) => code.slice(0, at).split('\n').length

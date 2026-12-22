@@ -13,7 +13,7 @@ const Drawn = SEMA_ON ? lazy(() => import('./semaDrawn')) : null
 const Settings = SEMA_ON ? lazy(() => import('./settings/tabs/SemaSettings').then(module => ({ default: module.SemaSettings }))) : null
 const DevPage = SEMA_ON ? lazy(() => import('./pages/DevSemaPage').then(module => ({ default: module.DevSemaPage }))) : null
 
-export type { SemaExpressionName, SemaLookPoint, SemaState } from './sema/Sema'
+export type { SemaLookPoint, SemaState } from './sema/Sema'
 
 export function Sema(props: ComponentProps<typeof SemaDrawing>) {
   if (!Drawn) return null

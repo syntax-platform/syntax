@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
-import { resetAccountStoreForTest, setClerkActive, setSessionStatus, syncClerkUser } from '../account'
+import { resetAccountStoreForTest, setSessionStatus, syncClerkUser } from '../account'
 import {
   deriveAccountState,
   deriveSignIn,

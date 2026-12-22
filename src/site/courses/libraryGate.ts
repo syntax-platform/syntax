@@ -25,7 +25,7 @@ export function libraryWaiting(): boolean {
 }
 
 /** The account has answered (or took too long); its Library shows. */
-export function confirmLibrary(uid: string, why: 'answered' | 'slow' = 'answered'): void {
+function confirmLibrary(uid: string, why: 'answered' | 'slow' = 'answered'): void {
   if (confirmedFor === uid) return
   confirmedFor = uid
   if (why === 'slow') logInfo('courses', 'courses.library_slow', 'Your account took a while to answer, so this device\'s copy of your Library shows.', { uid })

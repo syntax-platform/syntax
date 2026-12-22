@@ -3,8 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useRef } from 'react'
 import { Plate, Tab, Tabs, usePassingTabs } from '../ui/tabs'
 
-// jsdom has no layout and no animations, so this file gives every tab a place and records the moves. How it looks in
-// a browser, frame by frame, is scripts/check-tabs.mjs.
+// jsdom has no layout and no animations, so this file gives every tab a place and records the moves.
 interface Move {
   el: Element
   frames: Keyframe[]

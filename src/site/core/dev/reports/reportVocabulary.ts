@@ -1,1 +1,1 @@
-export { words, pages, kinds, events } from '@syntax-platform/course/reports'
+export { words, pages, events } from '@syntax-platform/course/reports'

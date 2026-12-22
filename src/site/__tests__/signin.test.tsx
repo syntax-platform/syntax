@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { LazyMotion, domAnimation } from 'framer-motion'
 import { syncClerkUser, resetAccountStoreForTest } from '../account'
 import { resetWelcomeHoldForTest } from '../welcome/welcomeStore'

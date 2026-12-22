@@ -8,12 +8,12 @@ import { syntaxCourse } from './realCourses'
 import type { CourseOrigin, SiteCourse, SiteCourseProgress, SiteExtensionRecord } from './types'
 
 export const COURSE_STATE_STORAGE_KEY = 'syntax.course.state.v1'
-export const LEGACY_PROGRESS_STORAGE_KEY = 'syntax.site.progress.v1'
+const LEGACY_PROGRESS_STORAGE_KEY = 'syntax.site.progress.v1'
 export const LEGACY_ACTIVITY_STORAGE_KEY = 'syntax.lesson-activity.v1'
 export const LEGACY_RECENCY_STORAGE_KEY = 'syntax.home.recency.v1'
-export const LEGACY_LESSON_DRAFTS_KEY = 'syntax.lesson.loop.v1'
+const LEGACY_LESSON_DRAFTS_KEY = 'syntax.lesson.loop.v1'
 
-export const SITE_COURSES_CHANGED_EVENT = 'syntax:site-courses-changed'
+const SITE_COURSES_CHANGED_EVENT = 'syntax:site-courses-changed'
 export const LESSON_ACTIVITY_CHANGED_EVENT = 'syntax:lesson-activity-changed'
 export const HOME_RECENCY_CHANGED_EVENT = 'syntax:home-recency-changed'
 
@@ -48,7 +48,6 @@ export interface UnifiedCourseState {
 }
 
 const DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/
-const FRESH_AI_COURSE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 
 /** A day of room for clocks and time zones. A time further ahead than this came from a device whose clock is wrong. */
 const CLOCK_ROOM_MS = 24 * 60 * 60 * 1000
@@ -131,7 +130,7 @@ function plainMap<T>(from: Record<string, T>): Record<string, T> {
   return Object.assign(Object.create(null) as Record<string, T>, from)
 }
 
-export function isValidActivityRecord(value: unknown): value is LessonFinishRecord {
+function isValidActivityRecord(value: unknown): value is LessonFinishRecord {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const rec = value as Record<string, unknown>
   return (
@@ -565,15 +564,6 @@ export function deleteCourseProgressFromState(courseId: string): boolean {
   })
 }
 
-export function deleteCourseActivityFromState(courseId: string): boolean {
-  return change(state => {
-    const kept = state.activity.filter(rec => rec.courseId !== courseId)
-    if (kept.length === state.activity.length) return null
-    state.activity = kept
-    return { activity: true }
-  })
-}
-
 function latestProgressTime(entry: SiteCourseProgress | undefined): number {
   if (!entry) return 0
   return Math.max(entry.lastOpenedAt ?? 0, entry.lastPlayedAt ?? 0, entry.finishedAt ?? 0)
@@ -756,84 +746,4 @@ export function deriveCourseOrigin(
   if (record.source === 'link') return 'community'
   if (record.serverId) return 'madeWithAi'
   return 'imported'
-}
-
-/** Exact timestamp when the learner last played a lesson in this course, or null if never played. */
-export function getCourseLastPlayedAt(course: Pick<SiteCourse, 'progress'>): number | null {
-  if (course.progress.lastPlayedAt !== undefined) {
-    return course.progress.lastPlayedAt
-  }
-  if (
-    course.progress.lastOpenedLessonId !== null ||
-    course.progress.completedLessonIds.length > 0
-  ) {
-    return course.progress.lastOpenedAt ?? course.progress.finishedAt ?? null
-  }
-  return null
-}
-
-/** Exact creation timestamp of a course, falling back to addedAt when createdAt is absent. */
-export function getCourseCreatedAt(course: Pick<SiteCourse, 'createdAt' | 'addedAt'>): number {
-  return course.createdAt ?? course.addedAt
-}
-
-/** Origin of a course (`madeWithAi`, `community`, `builtin`, or `imported`). */
-export function getCourseOrigin(course: Pick<SiteCourse, 'origin' | 'isSample'>): CourseOrigin {
-  if (course.origin) return course.origin
-  return course.isSample ? 'builtin' : 'imported'
-}
-
-/**
- * Sorts Library courses so a newly created AI course surfaces first, followed by recently played
- * courses, then recently added courses.
- */
-export function selectLibraryCoursesByPriority(
-  courses: readonly SiteCourse[],
-  now: number = Date.now(),
-): SiteCourse[] {
-  return [...courses].sort((a, b) => {
-    const aOrigin = getCourseOrigin(a)
-    const bOrigin = getCourseOrigin(b)
-    const aPlayed = getCourseLastPlayedAt(a)
-    const bPlayed = getCourseLastPlayedAt(b)
-    const aFreshAi =
-      aOrigin === 'madeWithAi' &&
-      aPlayed === null &&
-      now - getCourseCreatedAt(a) < FRESH_AI_COURSE_WINDOW_MS
-    const bFreshAi =
-      bOrigin === 'madeWithAi' &&
-      bPlayed === null &&
-      now - getCourseCreatedAt(b) < FRESH_AI_COURSE_WINDOW_MS
-    if (aFreshAi !== bFreshAi) return aFreshAi ? -1 : 1
-    if (aFreshAi && bFreshAi) {
-      const diff = getCourseCreatedAt(b) - getCourseCreatedAt(a)
-      if (diff !== 0) return diff
-    }
-    if ((aPlayed ?? 0) !== (bPlayed ?? 0)) {
-      return (bPlayed ?? 0) - (aPlayed ?? 0)
-    }
-    if (b.addedAt !== a.addedAt) return b.addedAt - a.addedAt
-    return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
-  })
-}
-
-/** Picks the best course to resume on Home, preferring most recently played in-progress courses. */
-export function selectHomeResumeCourse(courses: readonly SiteCourse[]): SiteCourse | null {
-  const candidates = courses.filter(course => course.enabled !== false && course.lessons.length > 0)
-  if (candidates.length === 0) return null
-
-  const inProgress = candidates.filter(course => {
-    const done = new Set(course.progress.completedLessonIds)
-    const finishedCount = course.lessons.filter(lesson => done.has(lesson.id)).length
-    return finishedCount < course.lessons.length && (getCourseLastPlayedAt(course) !== null || finishedCount > 0)
-  })
-  if (inProgress.length > 0) {
-    return [...inProgress].sort(
-      (a, b) =>
-        (getCourseLastPlayedAt(b) ?? 0) - (getCourseLastPlayedAt(a) ?? 0) ||
-        b.addedAt - a.addedAt,
-    )[0]!
-  }
-
-  return selectLibraryCoursesByPriority(candidates)[0] ?? null
 }

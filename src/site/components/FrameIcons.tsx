@@ -53,27 +53,3 @@ export function LibraryTabIcon({ filled = false }: TabIconProps) {
   )
 }
 
-export function ProfileTabIcon({ filled = false }: TabIconProps) {
-  if (filled) {
-    return (
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="8" r="4.2" fill="currentColor" />
-        <path
-          d="M4.5 19.6c0-3.3 3.4-5.4 7.5-5.4s7.5 2.1 7.5 5.4c0 .8-.6 1.4-1.4 1.4H5.9c-.8 0-1.4-.6-1.4-1.4Z"
-          fill="currentColor"
-        />
-      </svg>
-    )
-  }
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="8" r="3.8" stroke="currentColor" strokeWidth="1.8" />
-      <path
-        d="M5 19.5c.6-3.1 3.3-5 7-5s6.4 1.9 7 5"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-    </svg>
-  )
-}

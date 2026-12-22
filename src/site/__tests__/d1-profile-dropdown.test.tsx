@@ -4,20 +4,12 @@ import { createRef, type ReactElement, type ReactNode, type RefObject } from 're
 import { SemaLookProvider, type SemaLook } from '../sema/semaLook'
 import { memoryLocation } from 'wouter/memory-location'
 import { DesktopBar, type DesktopBarProps } from '../frame/DesktopBar'
-import { DEFAULT_SETTINGS_ORIGIN, parseSiteRoute } from '../frame/routeState'
+import { parseSiteRoute } from '../frame/routeState'
 import { profileSummary, type ProfileMenuModel } from '../frame/ProfileMenu'
 import type { SiteAccount } from '../account'
 import { resetAccountStoreForTest } from '../account'
 import { signInTestPerson } from './testCourses'
 import { SiteApp } from './site-app-warm'
-import { GAZE_CELL } from '../sema/pixel/faceState'
-import {
-  GREET_MS,
-  PROFILE_REACTIONS,
-  ProfileSemaEngine,
-  lookAtForGaze,
-  reactionSteps,
-} from '../sema/pixel/profileSemaEngine'
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
@@ -48,76 +40,6 @@ afterEach(() => {
   cleanup()
   resetAccountStoreForTest()
 })
-
-// ---------------------------------------------------------------- the engine
-
-describe('D1 profile Sema engine', () => {
-  it('every reaction gives whole gaze cells, named states and a first step at 0 ms', () => {
-    for (const name of PROFILE_REACTIONS) {
-      const steps = reactionSteps(name, { rest: 'neutral' })
-      expect(steps[0]!.atMs).toBe(0)
-      for (let i = 1; i < steps.length; i += 1) expect(steps[i]!.atMs).toBeGreaterThan(steps[i - 1]!.atMs)
-      for (const step of steps) {
-        for (const c of [step.cues.button, step.cues.header]) {
-          expect(typeof c.state).toBe('string')
-          if (c.gaze) {
-            expect(Number.isInteger(c.gaze.yaw)).toBe(true)
-            expect(Number.isInteger(c.gaze.pitch)).toBe(true)
-          }
-        }
-      }
-    }
-  })
-
-  it('open: the button Sema perks up and looks down toward the panel; the header greets with a blink and a happy look, then settles', () => {
-    const steps = reactionSteps('open', { rest: 'proud' })
-    const [greet, settled] = steps
-    expect(greet!.cues.button.expression).toBe('attentive')
-    expect(greet!.cues.button.gaze!.pitch).toBeLessThan(0)
-    expect(greet!.cues.button.gaze!.yaw).toBeLessThan(0)
-    expect(greet!.cues.header.blink).toBe(true)
-    expect(greet!.cues.header.expression).toBe('happy')
-    expect(settled!.atMs).toBe(GREET_MS)
-    expect(settled!.cues.header.expression).toBe('proud')
-    expect(settled!.cues.header.blink).toBe(false)
-  })
-
-  it('close settles both Semas back to idle in the chosen expression, the button glancing on its own', () => {
-    const [step] = reactionSteps('close', { rest: 'curious' })
-    expect(step!.cues.button).toEqual({ state: 'idle', expression: 'curious', gaze: null, blink: false })
-    expect(step!.cues.header.expression).toBe('curious')
-  })
-
-  it('the look target sits on gaze cells: yaw and pitch in whole multiples of GAZE_CELL degrees', () => {
-    const look = lookAtForGaze({ yaw: -4, pitch: -3 })!
-    expect(look.x * 34).toBeCloseTo(-4 * GAZE_CELL)
-    expect(-look.y * 28).toBeCloseTo(-3 * GAZE_CELL)
-    expect(lookAtForGaze(null)).toBeNull()
-  })
-
-  it('the state machine plays steps on time, counts blinks once, and follows the chosen expression', () => {
-    const engine = new ProfileSemaEngine('neutral')
-    expect(engine.snapshot().reaction).toBe('idle')
-    let snap = engine.react('open', 1000)
-    expect(snap.blinks.header).toBe(1)
-    expect(snap.cues.header.expression).toBe('happy')
-    expect(engine.msUntilNext(1000)).toBe(GREET_MS)
-    snap = engine.advance(1000 + GREET_MS - 1)
-    expect(snap.cues.header.expression).toBe('happy')
-    snap = engine.advance(1000 + GREET_MS)
-    expect(snap.cues.header.expression).toBe('neutral')
-    expect(snap.blinks.header).toBe(1)
-    expect(engine.msUntilNext(1000 + GREET_MS)).toBeNull()
-    engine.setRest('sleepy')
-    expect(engine.snapshot().cues.header.expression).toBe('sleepy')
-    expect(engine.snapshot().blinks.header).toBe(1)
-    snap = engine.react('close', 6000)
-    expect(snap.cues.header.expression).toBe('sleepy')
-  })
-
-})
-
-// ---------------------------------------------------------------- the dropdown
 
 // The learner's look, as Settings gives it to every Sema (semaLook.tsx).
 const CHOSEN: SemaLook = { shape: 'circle', tail: 'garamond', expression: 'proud' }

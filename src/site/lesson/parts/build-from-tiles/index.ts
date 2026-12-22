@@ -6,6 +6,6 @@ import type { BuildFromTilesInput, TilesState } from './declaration'
 import { TilesView } from './TilesView'
 
 export const buildFromTilesPart: Part<BuildFromTilesInput, TilesState> = { kind: buildFromTiles, View: TilesView }
-export { buildFromTiles, buildFromTilesJsonSchema, BuildFromTilesInput, fillOfKey, keyOf, tileId } from './declaration'
-export type { Marked, TilesInPlay, TilesState, TilesValue, Worked } from './declaration'
-export { examples } from './examples'
+export { buildFromTiles, BuildFromTilesInput, tileId } from './declaration'
+export type { TilesState } from './declaration'
+

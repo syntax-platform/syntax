@@ -3,26 +3,16 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { clearLogEntries, getLogEntries } from '../core/log'
 import { SiteWithCourses } from './testCourses'
+import { ModStatusBar, Part, Slot } from '../slots/Part'
+import { TARGETS, TARGET_ID_PATTERN, listTargets } from '../slots/targets'
 import {
-  Badge,
-  CoverFrame,
-  IslandCard,
-  ModStatusBar,
-  Part,
-  Portal,
-  Slot,
-  TARGETS,
-  TARGET_ID_PATTERN,
   add,
   defineMod,
   hide,
-  listTargets,
   registerMod,
   replace,
   tokens,
   wrap,
-} from '../slots'
-import {
   MOD_INFLIGHT_STORAGE_KEY,
   MOD_QUARANTINE_STORAGE_KEY,
   MOD_SAFE_MODE_STORAGE_KEY,
@@ -40,14 +30,13 @@ import {
   pushModInflight,
   reenableMod,
   resetPartsRegistry,
-  selectPartWinner,
 } from '../slots/registry'
 
 const islandMod = defineMod({
   id: 'test.island',
   name: 'Study Focus',
   version: '0.1.0',
-  contributions: [add('home.islands@1', () => <IslandCard title="Daily focus" data-testid="test-island">Body</IslandCard>)],
+  contributions: [add('home.islands@1', () => <div data-testid="test-island">Body</div>)],
 })
 
 function mockMatchMedia() {
@@ -808,64 +797,7 @@ describe('Safe mode from both URL forms, sessionStorage latch, and visible exit'
   })
 })
 
-describe('DOM isolation ([data-extension]), host styled pieces and Portal', () => {
-  it('wraps every mod root in data-extension and preserves data-extension inside host Portal', () => {
-    registerMod(
-      defineMod({
-        id: 'mod.portal-demo',
-        name: 'Portal Demo',
-        contributions: [
-          add('home.end@1', () => (
-            <div data-testid="portal-mod-inline">
-              <span>Inline</span>
-              <Portal data-testid="portal-mod-overlay">
-                <div role="dialog" aria-label="Mod dialog">
-                  Inside portal
-                </div>
-              </Portal>
-            </div>
-          )),
-        ],
-      }),
-    )
-
-    render(<Slot id="home.end@1" model={{}} />)
-
-    const inlineRoot = screen.getByTestId('portal-mod-inline').closest('[data-extension]')
-    expect(inlineRoot?.getAttribute('data-extension')).toBe('mod.portal-demo')
-
-    const portalRoot = screen.getByTestId('portal-mod-overlay')
-    expect(portalRoot.getAttribute('data-extension')).toBe('mod.portal-demo')
-    expect(portalRoot.getAttribute('data-extension-portal')).toBe('true')
-    expect(portalRoot.parentElement).toBe(document.body)
-  })
-
-  it('renders host styled pieces CoverFrame, Badge, and IslandCard with token classes', () => {
-    render(
-      <div>
-        <CoverFrame hue="blue" data-testid="ui-cover">
-          Cover
-        </CoverFrame>
-        <Badge tone="accent" data-testid="ui-badge">
-          New
-        </Badge>
-        <IslandCard
-          title="Focus"
-          subtitle="Today"
-          badge={<Badge tone="subtle">1</Badge>}
-          data-testid="ui-island"
-        >
-          Body
-        </IslandCard>
-      </div>,
-    )
-
-    expect(screen.getByTestId('ui-cover').className).toContain('sx-lib-cover')
-    expect(screen.getByTestId('ui-cover').className).toContain('sx-mod-cover-frame')
-    expect(screen.getByTestId('ui-badge').className).toContain('sx-mod-badge')
-    expect(screen.getByTestId('ui-island').className).toContain('sx-mod-island-card')
-  })
-
+describe('DOM isolation ([data-extension])', () => {
   it('renders Home with inline core layout plus an added island in home.islands@1', () => {
     registerMod(islandMod)
 

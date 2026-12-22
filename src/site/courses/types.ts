@@ -2,7 +2,7 @@ import type { CourseDoc, PageDoc } from '@syntax-platform/course'
 import type { Maker } from './maker'
 import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
 
-export type SiteCoursePage = PageDoc
+type SiteCoursePage = PageDoc
 
 export interface SiteCourseLesson {
   id: string

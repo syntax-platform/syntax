@@ -6,7 +6,7 @@ import type { LessonReading } from '@syntax-platform/course'
 import { Rich } from '../parts/core/Rich'
 import { plain } from '../parts/core/text'
 
-export type NoteTone = 'right' | 'wrong' | 'shown' | 'quiet'
+type NoteTone = 'right' | 'wrong' | 'shown' | 'quiet'
 export interface NoteWords { tone: NoteTone; title: string; body: string; icon: 'tick' | 'turn' | 'eye' | 'lamp' | 'info' }
 
 const FIRST: Record<string, string> = {

@@ -4,15 +4,14 @@ import {
   findInstalledCourseByServerId,
   readInstalledCourseIds,
   readInstalledCourseRecords,
-  readInstalledToolRecords,
   readOfficialInstalledCourseRecords,
   recordToSiteCourse,
   removeInstalledCourse,
   resetSiteExtensionsForTest,
   resolveCourseDocument,
-  setInstalledCourseEnabled,
+  setSiteExtensionEnabled,
   upsertInstalledCourse,
-  upsertInstalledTool,
+  installSiteExtension,
 } from './index'
 import { realCourses } from './realCourses'
 
@@ -29,7 +28,8 @@ describe('course and extension storage boundary selectors', () => {
       serverId: 'srv-42',
       lessons: [{ id: 'l1', name: 'Intro' }],
     })
-    const toolRes = upsertInstalledTool({
+    const toolRes = installSiteExtension({
+      kind: 'tool',
       id: 'my-tool',
       name: 'My Tool',
     })
@@ -37,7 +37,6 @@ describe('course and extension storage boundary selectors', () => {
     expect(toolRes.ok).toBe(true)
 
     expect(readInstalledCourseRecords().map(r => r.id)).toEqual(['my-course'])
-    expect(readInstalledToolRecords().map(r => r.id)).toEqual(['my-tool'])
     expect(readInstalledCourseIds()).toEqual(new Set(['my-course']))
     expect(findInstalledCourseById('my-course')?.name).toBe('My Course')
     expect(findInstalledCourseById('my-tool')).toBeUndefined()
@@ -77,7 +76,7 @@ describe('course and extension storage boundary selectors', () => {
     })
     expect(readOfficialInstalledCourseRecords().map(r => r.id)).toEqual([official.id])
 
-    expect(setInstalledCourseEnabled(official.id, false)).toBe(true)
+    expect(setSiteExtensionEnabled(official.id, false)).toBe(true)
     expect(findInstalledCourseById(official.id)?.enabled).toBe(false)
 
     expect(removeInstalledCourse(official.id)).toBe(true)

@@ -8,7 +8,6 @@ import {
 } from '../courses'
 import { DEFAULT_SETTINGS_ORIGIN } from '../frame/routeState'
 import { lazyPage } from '../lazyPage'
-import { LibraryPage } from '../library/LibraryPage'
 import { clearLogEntries, getLogEntries } from '../core/log'
 import { registerOfflineShell } from '../core/offline/registerSw'
 import { generateServiceWorkerSource, SW_CACHE_PREFIX } from '../core/offline/swGenerator'

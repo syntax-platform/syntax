@@ -8,9 +8,6 @@ import {
   deleteCourseProgress,
   deriveCourseOrigin,
   finishedLessonRecords,
-  getCourseCreatedAt,
-  getCourseLastPlayedAt,
-  getCourseOrigin,
   getSiteCourses,
   installSiteExtension,
   markCourseLessonFinished,
@@ -22,8 +19,6 @@ import {
   recordCourseViewed,
   recordLessonPlayed,
   resetSiteExtensionsForTest,
-  selectHomeResumeCourse,
-  selectLibraryCoursesByPriority,
 } from './index'
 import {
   readCourseLessonDraftsFromState,
@@ -114,26 +109,26 @@ describe('unified course state and activity store', () => {
 
     // Adding a course does not set lastPlayedAt.
     let course = getSiteCourses().courses.find(c => c.id === 'ai-calculus')!
-    expect(getCourseLastPlayedAt(course)).toBeNull()
-    expect(getCourseOrigin(course)).toBe('madeWithAi')
-    expect(getCourseCreatedAt(course)).toBe(5000)
+    expect(course.progress.lastPlayedAt).toBeNull()
+    expect(course.origin).toBe('madeWithAi')
+    expect(course.createdAt).toBe(5000)
 
     // Viewing the course page updates lastOpenedAt, not lastPlayedAt.
     recordCourseViewed('ai-calculus', 6000)
     course = getSiteCourses().courses.find(c => c.id === 'ai-calculus')!
     expect(course.progress.lastOpenedAt).toBe(6000)
-    expect(getCourseLastPlayedAt(course)).toBeNull()
+    expect(course.progress.lastPlayedAt).toBeNull()
 
     // Playing a lesson updates both lastOpenedAt and lastPlayedAt.
     recordLessonPlayed('ai-calculus', 'l1', 7000)
     course = getSiteCourses().courses.find(c => c.id === 'ai-calculus')!
     expect(course.progress.lastOpenedAt).toBe(7000)
-    expect(getCourseLastPlayedAt(course)).toBe(7000)
+    expect(course.progress.lastPlayedAt).toBe(7000)
 
     // Backwards-compatible recordCourseProgressOpened without lessonId preserves lastPlayedAt.
     recordCourseProgressOpened('ai-calculus')
     course = getSiteCourses().courses.find(c => c.id === 'ai-calculus')!
-    expect(getCourseLastPlayedAt(course)).toBe(7000)
+    expect(course.progress.lastPlayedAt).toBe(7000)
   })
 
   it('records lesson finishes in both progress and activity in one authoritative write', () => {
@@ -150,7 +145,7 @@ describe('unified course state and activity store', () => {
     expect(readAllCourseProgress()['c1']).toBeUndefined()
   })
 
-  it('derives course origin and prioritizes freshly AI-created courses in Library and Home', () => {
+  it('derives course origin', () => {
     expect(
       deriveCourseOrigin({ id: 'x', isSample: true, source: 'sample' }),
     ).toBe('builtin')
@@ -163,56 +158,6 @@ describe('unified course state and activity store', () => {
     expect(
       deriveCourseOrigin({ id: 'x', isSample: false, source: 'file' }),
     ).toBe('imported')
-
-    const now = 1_000_000_000
-    const builtinPlayed = withDoc({
-      id: 'builtin-1',
-      name: 'Builtin',
-      subject: 'Math',
-      author: 'Syntax',
-      quietLine: '',
-      cover: { hue: 'blue', art: 'slope', description: '' },
-      lessons: [{ id: 'l1', name: 'L1' }, { id: 'l2', name: 'L2' }],
-      progress: {
-        completedLessonIds: ['l1'],
-        lastOpenedLessonId: 'l1',
-        lastOpenedAt: now - 5000,
-        lastPlayedAt: now - 5000,
-        finishedAt: null,
-      },
-      addedAt: now - 10_000,
-      createdAt: now - 10_000,
-      origin: 'builtin',
-      enabled: true,
-      isSample: true,
-    })
-    const freshAi = withDoc({
-      id: 'ai-new',
-      name: 'Fresh AI Course',
-      subject: 'Science',
-      author: 'You',
-      quietLine: '',
-      cover: { hue: 'teal', art: 'orbit', description: '' },
-      lessons: [{ id: 'l1', name: 'L1' }],
-      progress: {
-        completedLessonIds: [],
-        lastOpenedLessonId: null,
-        lastOpenedAt: null,
-        lastPlayedAt: null,
-        finishedAt: null,
-      },
-      addedAt: now - 1000,
-      createdAt: now - 1000,
-      origin: 'madeWithAi',
-      enabled: true,
-      isSample: false,
-    })
-
-    const prioritized = selectLibraryCoursesByPriority([builtinPlayed, freshAi], now)
-    expect(prioritized.map(c => c.id)).toEqual(['ai-new', 'builtin-1'])
-
-    const resume = selectHomeResumeCourse([builtinPlayed, freshAi])
-    expect(resume?.id).toBe('builtin-1')
   })
 
   it('recovers cleanly when the unified key is corrupted while legacy keys remain intact', () => {

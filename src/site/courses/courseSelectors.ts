@@ -9,7 +9,6 @@ import {
   readInstalledExtensions,
   readLeftLibrary,
   removeSiteExtension,
-  setSiteExtensionEnabled,
   type InstallSiteExtensionInput,
 } from './deviceStore'
 import { docFromLegacy, siteCourseFromDoc } from './fromDoc'
@@ -96,11 +95,6 @@ export function readInstalledCourseRecords(): SiteExtensionRecord[] {
   return readInstalledExtensions().filter(record => record.kind === 'course')
 }
 
-/** All installed tool extension records on this device (courses filtered out). */
-export function readInstalledToolRecords(): SiteExtensionRecord[] {
-  return readInstalledExtensions().filter(record => record.kind === 'tool')
-}
-
 /** Finds an installed course record by its local id. */
 export function findInstalledCourseById(id: string): SiteExtensionRecord | undefined {
   return readInstalledCourseRecords().find(record => record.id === id)
@@ -131,19 +125,7 @@ export function upsertInstalledCourse(
   return installSiteExtension({ ...input, kind: 'course' })
 }
 
-/** Single-writer mutation for installing or updating a tool extension record. */
-export function upsertInstalledTool(
-  input: Omit<InstallSiteExtensionInput, 'kind' | 'doc' | 'lessons' | 'cover'>,
-): { ok: true; record: SiteExtensionRecord } | { ok: false; error: string } {
-  return installSiteExtension({ ...input, kind: 'tool' })
-}
-
 /** Single-writer mutation for removing a course from the Library while preserving progress. */
 export function removeInstalledCourse(id: string): boolean {
   return removeSiteExtension(id)
-}
-
-/** Single-writer mutation for enabling or disabling an installed course. */
-export function setInstalledCourseEnabled(id: string, enabled: boolean): boolean {
-  return setSiteExtensionEnabled(id, enabled)
 }

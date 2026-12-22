@@ -11,14 +11,14 @@ const TIMES = new Set(['times', 'div', 'cdot'])
 const LEADS = /^(?:[=<>+-]|\\(?:le|leq|ge|geq|ne|neq|approx|lt|gt)(?![a-zA-Z]))/
 
 /** Does this cut piece begin with a sign? The line prefers to wrap just before such a piece. */
-export const leadsWithSign = (chunk: string): boolean => LEADS.test(chunk)
+const leadsWithSign = (chunk: string): boolean => LEADS.test(chunk)
 
 /**
  * One fixed piece of the line, cut before each top-level sign. Nothing inside brackets, braces or
  * bars is cut, and a minus that only makes a number negative stays with its number.
  * `opensLine` is true for the piece that starts the line: a sign at its very start has nothing before it.
  */
-export function cutBeforeSigns(piece: string, opensLine: boolean): string[] {
+function cutBeforeSigns(piece: string, opensLine: boolean): string[] {
   const cuts: number[] = []
   let depth = 0
   let inBars = false

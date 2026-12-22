@@ -24,22 +24,17 @@ export * from './activityStore'
 export {
   COURSE_STATE_STORAGE_KEY,
   deriveCourseOrigin,
-  getCourseCreatedAt,
-  getCourseLastPlayedAt,
-  getCourseOrigin,
   mergeAccountState,
   readUnifiedCourseState,
   recordCourseViewed,
   recordLessonPlayed,
-  selectHomeResumeCourse,
-  selectLibraryCoursesByPriority,
-  type UnifiedCourseState,
 } from './courseStateStore'
 export * from './courseSelectors'
 export * from './deviceStore'
 export * from './stats'
 export * from './finishedLessons'
-export { coverOfDoc, docFromLegacy, lessonsOfDoc, siteCourseFromDoc } from './fromDoc'
+export { siteCourseFromDoc } from './fromDoc'
+
 function currentProgress(
   lessons: readonly { id: string }[],
   ids: readonly string[],
