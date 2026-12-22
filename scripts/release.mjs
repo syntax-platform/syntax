@@ -97,6 +97,11 @@ export function assertNewestBeta(releases, tag) {
   }
 }
 
+/** Whether tests can be skipped because this Stable promotes a published Beta commit that already passed them. */
+export function shouldSkipTests(plan) {
+  return plan.channel === 'stable' && Boolean(plan.fromBeta)
+}
+
 /**
  * Whether a server is running a release: its own commit, or for Beta a newer commit on main
  * (Railway `beta` follows main, so a later merge may already have replaced this one).
@@ -162,7 +167,16 @@ async function resolve() {
     if (status !== 'ahead' && status !== 'identical') throw new Error(`${plan.sha} is not on main (${status}).`)
   }
   if (plan.fromBeta) console.log(`Stable ${plan.version} ships ${plan.sha}, the commit of ${plan.fromBeta}.`)
-  writeOutputs({ channel: plan.channel, sha: plan.sha, version: plan.version, tag: plan.tag, name: plan.name, previous_tag: plan.previousTag })
+  const skipTests = shouldSkipTests(plan)
+  writeOutputs({
+    channel: plan.channel,
+    sha: plan.sha,
+    version: plan.version,
+    tag: plan.tag,
+    name: plan.name,
+    previous_tag: plan.previousTag,
+    skip_tests: String(skipTests),
+  })
 }
 
 /** Waits until the server at `url` reports the release's commit on /health, for at most 15 minutes. */

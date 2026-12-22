@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { assertNewestBeta, compareTags, newest, nextVersion, parseTag, planRelease, serverRunsRelease } from './release.mjs'
+import { assertNewestBeta, compareTags, newest, nextVersion, parseTag, planRelease, serverRunsRelease, shouldSkipTests } from './release.mjs'
 import { summarizeDeterministically } from './generate-release-notes.mjs'
 import { parseReleaseBody, releaseToChange, selectReleasesForWhatsNew } from './sync-whats-new.mjs'
 
@@ -150,4 +150,11 @@ it('includes fix and perf commits in deterministic Beta summaries so Beta pop-up
     { label: 'Whats New', detail: 'Show pop-up right after Beta and Stable updates.', commits: [1] },
     { label: 'Site', detail: 'Zero-alloc pixel engine.', commits: [2] },
   ])
+})
+
+it('skips redundant tests only when Stable promotes a published Beta release', () => {
+  expect(shouldSkipTests({ channel: 'stable', fromBeta: 'v0.1.0-beta.20261221.9' })).toBe(true)
+  expect(shouldSkipTests({ channel: 'stable', fromBeta: '' })).toBe(false)
+  expect(shouldSkipTests({ channel: 'beta', fromBeta: 'v0.1.0-beta.20261221.9' })).toBe(false)
+  expect(shouldSkipTests({ channel: 'preview' })).toBe(false)
 })

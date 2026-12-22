@@ -50,6 +50,7 @@ jobs:
       tag: ${{ steps.plan.outputs.tag }}
       name: ${{ steps.plan.outputs.name }}
       previous_tag: ${{ steps.plan.outputs.previous_tag }}
+      skip_tests: ${{ steps.plan.outputs.skip_tests }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -71,13 +72,24 @@ jobs:
         env:
           NAME: ${{ steps.plan.outputs.name }}
           SHA: ${{ steps.plan.outputs.sha }}
-        run: echo "Releasing **${NAME}** from \`${SHA}\`." >> "$GITHUB_STEP_SUMMARY"
+          SKIP_TESTS: ${{ steps.plan.outputs.skip_tests }}
+        run: |
+          echo "Releasing **${NAME}** from \`${SHA}\`." >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$SKIP_TESTS" == "true" ]]; then
+            echo "Skipping redundant tests because this exact commit already passed in a published Beta release." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
+  # Split across three runners like CI. Skipped on Stable promotion when the exact Beta SHA already passed.
   test:
-    name: Test the site
+    name: Test the site (${{ matrix.shard }}/3)
     needs: resolve
+    if: needs.resolve.outputs.skip_tests != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -88,11 +100,12 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: npm test -- --shard=${{ matrix.shard }}/3
 
   test_server:
     name: Test the course server
     needs: resolve
+    if: needs.resolve.outputs.skip_tests != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -107,6 +120,10 @@ jobs:
         with:
           node-version: 26
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            packages/course/package-lock.json
+            server/package-lock.json
       # As in CI: the server's tests read the site's code and the built chat card (dist/mcp-app).
       - run: npm ci && npm run build:mcp-app
         working-directory: .
@@ -186,7 +203,12 @@ jobs:
   deploy_server:
     name: Deploy the course server
     needs: [resolve, test, test_server, build]
-    if: needs.resolve.outputs.channel != 'preview'
+    if: >-
+      !cancelled() &&
+      needs.resolve.outputs.channel != 'preview' &&
+      needs.build.result == 'success' &&
+      ((needs.test.result == 'success' && needs.test_server.result == 'success') ||
+       (needs.resolve.outputs.skip_tests == 'true' && needs.test.result == 'skipped' && needs.test_server.result == 'skipped'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     # Railway builds from GitHub by itself: `beta` follows main, `production` follows the branch `stable`,
@@ -226,55 +248,77 @@ jobs:
           node scripts/release.mjs server "$URL" "$SHA" "$CHANNEL"
           echo "$URL runs the commit of $TAG." >> "$GITHUB_STEP_SUMMARY"
 
-  deploy_web:
-    name: Deploy the site
+  deploy_web_beta:
+    name: Deploy Beta (beta.syntax1.one)
     needs: [resolve, build, deploy_server]
-    if: needs.resolve.outputs.channel != 'preview'
+    if: needs.resolve.outputs.channel == 'beta'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
-      name: ${{ needs.resolve.outputs.channel == 'stable' && 'production' || 'syntax-beta' }}
-      url: ${{ needs.resolve.outputs.channel == 'stable' && 'https://app.syntax1.one/' || vars.SYNTAX_BETA_ORIGIN }}
+      name: syntax-beta
+      url: ${{ vars.SYNTAX_BETA_ORIGIN }}
     env:
-      CHANNEL: ${{ needs.resolve.outputs.channel }}
       TAG: ${{ needs.resolve.outputs.tag }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
-        if: env.CHANNEL == 'beta'
         with:
           ref: ${{ needs.resolve.outputs.sha }}
           persist-credentials: false
           sparse-checkout: scripts/release.mjs
           sparse-checkout-cone-mode: false
       - name: Check no newer Beta is out
-        if: env.CHANNEL == 'beta'
         run: node scripts/release.mjs newest "$TAG"
       - uses: actions/download-artifact@v4
         with:
           name: site
       - name: Deploy Beta (beta.syntax1.one)
-        if: env.CHANNEL == 'beta'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist/app --project-name=syntax-beta --branch=main
+
+  # Stable landing site and app deploy in parallel once the server is live.
+  deploy_web_landing:
+    name: Deploy landing site (syntax1.one)
+    needs: [resolve, build, deploy_server]
+    if: needs.resolve.outputs.channel == 'stable'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://syntax1.one/
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
       - name: Put the landing site apart from the app
-        if: env.CHANNEL == 'stable'
         run: |
           mkdir web
           cp -R dist/. web/
           rm -rf web/app web/mcp-app
       - name: Deploy the landing site (syntax1.one)
-        if: env.CHANNEL == 'stable'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy web --project-name=syntax-web --branch=main
+
+  deploy_web_app:
+    name: Deploy Stable (app.syntax1.one)
+    needs: [resolve, build, deploy_server]
+    if: needs.resolve.outputs.channel == 'stable'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://app.syntax1.one/
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
       - name: Deploy Stable (app.syntax1.one)
-        if: env.CHANNEL == 'stable'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -283,11 +327,16 @@ jobs:
 
   release:
     name: Publish the GitHub release
-    needs: [resolve, test, test_server, build, deploy_server, deploy_web]
+    needs: [resolve, test, test_server, build, deploy_server, deploy_web_beta, deploy_web_landing, deploy_web_app]
     # A preview deploys nothing; every other release is published only once it is live.
     if: >-
-      !cancelled() && needs.test.result == 'success' && needs.test_server.result == 'success' && needs.build.result == 'success' &&
-      (needs.resolve.outputs.channel == 'preview' || (needs.deploy_server.result == 'success' && needs.deploy_web.result == 'success'))
+      !cancelled() &&
+      needs.build.result == 'success' &&
+      ((needs.test.result == 'success' && needs.test_server.result == 'success') ||
+       (needs.resolve.outputs.skip_tests == 'true' && needs.test.result == 'skipped' && needs.test_server.result == 'skipped')) &&
+      (needs.resolve.outputs.channel == 'preview' ||
+       (needs.resolve.outputs.channel == 'beta' && needs.deploy_server.result == 'success' && needs.deploy_web_beta.result == 'success') ||
+       (needs.resolve.outputs.channel == 'stable' && needs.deploy_server.result == 'success' && needs.deploy_web_landing.result == 'success' && needs.deploy_web_app.result == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
