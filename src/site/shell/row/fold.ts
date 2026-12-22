@@ -43,6 +43,8 @@ export function measure(root: HTMLElement): CellSize | null {
   const find = (selector: string) => root.querySelector<HTMLElement>(selector)
   const [mark, ground, house, left, right] = ['.sx-home-mark', '.sx-dock-ground', '.sx-dock-house', '[data-slot="left"]', '[data-slot="right"]'].map(find)
   if (!mark?.offsetWidth || !ground || !house || !left || !right) return null
+  // The house stands by this (row.css), so it is known before the house is read.
+  root.style.setProperty('--slot', px(right.offsetWidth))
   const at = boxOf(mark, root)
   const names = boxOf(ground, root)
   const home = boxOf(house, root)
@@ -74,7 +76,6 @@ export function measure(root: HTMLElement): CellSize | null {
   set(root, '--fold-right', shift(fold.x + fold.w - names.x - names.w, y, scale))
   set(root, '--middle-from', px(inset.left))
   set(root, '--page-middle', `scaleX(${((wide - slots.right.w) / wide).toFixed(4)})`)
-  set(root, '--slot', px(slots.right.w))
   for (const [word, box] of words) set(word, '--fold', shift(fold.x + fold.w / 2 - box.x - box.w / 2, fold.y + fold.h / 2 - box.y - box.h / 2, 0.4))
 
   const hook = (side: 'left' | 'right') => ({ x: slots[side].x + slots[side].w / 2 - names.x, y: slots[side].y + slots[side].h / 2 - names.y, unit: slots[side].h / HOOK })
