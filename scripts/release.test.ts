@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { assertNewestBeta, commitOfPage, compareTags, newest, nextVersion, parseTag, planRelease, runsRelease, shouldSkipTests } from './release.mjs'
+import { assertNewestBeta, buildsServer, commitOfPage, compareTags, newest, nextVersion, parseTag, planRelease, runsRelease, shouldSkipTests } from './release.mjs'
 import { summarizeDeterministically } from './generate-release-notes.mjs'
 import { parseReleaseBody, releaseToChange, selectReleasesForWhatsNew } from './sync-whats-new.mjs'
 
@@ -78,6 +78,14 @@ it('counts a server as released when it runs the commit, or for Beta a newer com
   expect(runsRelease({ live: BETA_SHA, sha: SHA, channel: 'beta', liveIsNewer: false })).toBe(false)
   expect(runsRelease({ live: BETA_SHA, sha: SHA, channel: 'stable', liveIsNewer: true })).toBe(false)
   expect(runsRelease({ live: null, sha: SHA, channel: 'beta', liveIsNewer: false })).toBe(false)
+})
+
+it('knows when Railway skips a commit, because nothing the server is built from changed', () => {
+  const toml = '[build]\nwatchPatterns = [\n  "Dockerfile",\n  "server/**",\n]\n'
+  expect(buildsServer(['.github/workflows/mcp.yml', 'docs/server/index.md'], toml)).toBe(false)
+  expect(buildsServer(['docs/index.md', 'server/src/app.ts'], toml)).toBe(true)
+  expect(buildsServer(['Dockerfile'], toml)).toBe(true)
+  expect(buildsServer(['docs/index.md'], '[build]\n')).toBe(true)
 })
 
 it('parses release highlights, remaining fix counts, fix-only summaries, and GitHub generated notes', () => {
