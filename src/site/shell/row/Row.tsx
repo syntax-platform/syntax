@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type MouseEvent } from 'react'
 import { routePreloadProps } from '../../frame/routePreload'
 import type { NavigateOptions } from '../place'
 import { PLACES } from '../placeList'
-import { HalfS, TheS } from '../TheS'
+import { EDGE, Half, HALVES, Ink, LooseHalves, TheS } from '../TheS'
 import { Marks, useMarks } from '../../ui/mark/Marks'
 import { makeDivision, type Division, type Lean } from './division'
 import { measure } from './fold'
@@ -88,9 +88,10 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
     was.current = at
     // Behind the S nobody sees it change.
     if (from !== at) {
-      division.current!.to(at === 'page' ? 1 : 0, from === null || from === 'closed' ? 'once' : undefined)
       // The S that is closed on Home and the one in the corner are one whole S, which travels as one (travel.ts).
-      halves.current!.to(at === 'page' ? 1 : 0, from === null || from === 'closed' || at === 'closed' ? 'once' : undefined)
+      const leaves = halves.current!.to(at === 'page' ? 1 : 0, from === null || from === 'closed' || at === 'closed' ? 'once' : undefined)
+      // Its place in the row divides into the house's, once it has left.
+      division.current!.to(at === 'page' ? 1 : 0, from === null || from === 'closed' ? 'once' : { after: at === 'page' ? leaves : 0 })
     }
   }, [at])
 
@@ -165,12 +166,13 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
         <TheS grows />
       </button>
     </div>
-    <div className="sx-halves sx-halves-under" aria-hidden="true"><HalfS side="right" part="right-under" /></div>
     <div ref={layer} className="sx-halves" aria-hidden="true">
-      <span className="sx-halves-end"><HalfS side="left" part="left-in" /></span>
-      <span className="sx-halves-end"><HalfS side="right" part="right-in" /></span>
-      <span className="sx-halves-end"><HalfS side="right" part="right" /></span>
-      <HalfS side="left" part="left" />
+      {HALVES.map(side => (
+        <span key={side} className="sx-halves-end" data-end={side}>
+          <span className="sx-s"><span className="sx-s-edge"><Half side={side} reach={EDGE} /></span><Ink side={side} /></span>
+        </span>
+      ))}
+      <LooseHalves />
     </div>
     </>
   )

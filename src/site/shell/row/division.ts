@@ -17,7 +17,8 @@ const LEANS: Record<Lean, number> = { none: 1, over: 0.93, down: 0.785 }
 export interface Division {
   /** It was measured again: drawn as it is just now, for its new size. */
   size: (size: CellSize) => void
-  to: (p: 0 | 1, at?: 'once') => void
+  /** `after` this many milliseconds, when what stands there has gone. */
+  to: (p: 0 | 1, at: 'once' | { after: number }) => void
   lean: (lean: Lean) => void
   stop: () => void
   /** For the workshop page: stands it at any value. */
@@ -43,13 +44,14 @@ export function makeDivision(root: HTMLElement): Division {
     target = p = to
     draw()
   }
-  const run = (to: number, ms: number, ease: (t: number) => number) => {
+  const run = (to: number, ms: number, ease: (t: number) => number, after = 0) => {
     target = to
     const from = p
     if (from === to) return clock.stop()
     // Part of the way takes part of the time, but never so little that it jumps.
-    clock.run(ms * Math.max(0.45, Math.min(1, Math.abs(to - from))), t => {
-      p = t >= 1 ? to : from + (to - from) * ease(t)
+    const all = after + ms * Math.max(0.45, Math.min(1, Math.abs(to - from)))
+    clock.run(all, t => {
+      p = t >= 1 ? to : from + (to - from) * ease(Math.max(0, (t * all - after) / (all - after)))
       draw()
     })
   }
@@ -61,7 +63,7 @@ export function makeDivision(root: HTMLElement): Division {
     },
     to: (to, at) => {
       if (at === 'once') hold(to)
-      else if (target !== to) run(to, to ? DIVIDES_MS : FUSES_MS, to ? divides : smooth)
+      else if (target !== to) run(to, to ? DIVIDES_MS : FUSES_MS, to ? divides : smooth, at.after)
     },
     lean: lean => {
       // Only what stands apart can lean; one that is still on its way goes on.
