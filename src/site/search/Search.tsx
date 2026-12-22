@@ -273,12 +273,12 @@ function Row({ id, item, active, onPoint, onChoose }: { id: string; item: Find; 
   )
 }
 
-/** The glass, drawn in the stroke of the menu beside it. */
+/** The glass, as wide as the menu's lines beside it and as heavy, and its middle is the middle of its button. */
 function Glass() {
   return (
     <svg className="sx-find-glass" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true" focusable="false">
-      <circle cx="10.6" cy="10.6" r="6.9" />
-      <path d="m15.6 15.6 5.1 5.1" strokeLinecap="round" />
+      <circle cx="10.4" cy="10.4" r="6.8" />
+      <path d="m15.3 15.3 5.1 5.1" strokeLinecap="round" />
     </svg>
   )
 }

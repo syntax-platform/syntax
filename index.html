@@ -292,13 +292,13 @@
         var steps = (history.state && history.state.steps) || 0
         // The S, the arrow and the places work before Syntax has loaded: it opens on whatever the address says by then.
         boot.addEventListener('click', function (event) {
-          var pressed = event.target.closest('a[href], .sx-back')
+          var pressed = event.target.closest('a[href], .sx-back, .sx-shell-word')
           if (!pressed || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
           event.preventDefault()
           pressed.setAttribute('data-going', '')
           var here = history.state || {}
           var to = pressed.getAttribute('href')
-          if (!pressed.classList.contains('sx-back')) {
+          if (to) {
             if (to !== location.pathname) history.pushState({ steps: steps + 1, open: 'open' in pressed.dataset }, '', to)
           } else if (here.open && !here.opened) history.replaceState({ steps: steps }, '', '/')
           else if (steps > 0) history.back()
