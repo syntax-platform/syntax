@@ -56,8 +56,8 @@ export function CommunityScreens({ screen }: { screen: CommunityScreen | null })
     if (subject && fresh) keptFor('courses').choice = { subject, maker: null }
   }
 
-  // The address has changed and the old screen still stands, so this is how far down it was. Something pressed opens
-  // at the top of its own content: the bar's place when the bar is held, and where the page already is when it is not.
+  // Save where the outgoing screen stood, compute where the incoming screen should open, and jump before paint.
+  const visible = usePageVisible()
   const standing = useRef(key)
   useLayoutEffect(() => {
     if (standing.current === key) return
@@ -69,7 +69,9 @@ export function CommunityScreens({ screen }: { screen: CommunityScreen | null })
       keptFor(key).scroll = Math.max(0, Math.min(left, top))
     }
     pressed.current = false
-  }, [key])
+    const target = keptFor(key).scroll
+    if (visible && window.scrollY !== target) window.scrollTo({ top: target, behavior: 'instant' as ScrollBehavior })
+  }, [key, visible])
 
   const go = (path: string) => {
     pressed.current = true
@@ -89,25 +91,12 @@ export function CommunityScreens({ screen }: { screen: CommunityScreen | null })
         {ready && <CommunityBar screen={screen} query={here.query} onQuery={query => change({ query })} edge={edge} />}
         <StepSwap stepKey={key} direction={0} variant="lift" skip={carried}>
           <div className="sx-community-screen" data-carried={carried || undefined}>
-            <Standing scroll={() => keptFor(key).scroll} />
             <Screen screen={screen} kept={here} change={change} />
           </div>
         </StepSwap>
       </div>
     </CommunityHostProvider>
   )
-}
-
-/** Puts the page at its place before the screen it stands in is first painted. */
-function Standing({ scroll }: { scroll: () => number }) {
-  const first = useRef(true)
-  // Made ready behind another page, it must not move the one in front; being shown, it is put at its place (usePageDepth.ts).
-  const visible = usePageVisible()
-  useLayoutEffect(() => {
-    if (first.current && visible && window.scrollY !== scroll()) window.scrollTo({ top: scroll(), behavior: 'instant' as ScrollBehavior })
-    first.current = false
-  }, [])
-  return null
 }
 
 function Screen({ screen, kept, change }: { screen: CommunityScreen | null; kept: Kept; change: (patch: Partial<Kept>) => void }) {
