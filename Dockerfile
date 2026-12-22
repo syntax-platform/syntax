@@ -16,7 +16,8 @@ RUN cd packages/course && npm run build && npm prune --omit=dev --ignore-scripts
 # Served at ui://syntax/course-window-1.html.
 FROM base AS mcp-app-builder
 COPY package.json package-lock.json vite.mcp-app.config.ts tsconfig.json address.ts ./
-COPY packages/course/package.json ./packages/course/package.json
+# The card imports the built course package (its exports point at dist/), so take it from stage 1.
+COPY --from=course-builder /app/packages/course ./packages/course
 RUN --mount=type=cache,target=/root/.npm \
   npm ci --ignore-scripts --no-audit --no-fund
 COPY src ./src
