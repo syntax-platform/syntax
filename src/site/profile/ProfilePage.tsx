@@ -921,7 +921,7 @@ function ProfileAccountPage({
         title="Delete account data?"
         body={
           account
-            ? 'This clears your saved courses, progress, activity, and settings from your account and this device. This cannot be undone.'
+            ? 'This deletes every course you made, published ones too, and your progress, activity and settings, from your account and this device. Your AI apps are disconnected. People who added a course you published keep their copy, but nobody else can add it. This cannot be undone.'
             : 'This clears your saved courses, progress, activity, and settings from this device. This cannot be undone.'
         }
         confirmLabel={deletingAccountData ? 'Deleting...' : 'Delete Account Data'}

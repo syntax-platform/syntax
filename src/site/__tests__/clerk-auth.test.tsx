@@ -430,6 +430,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     fireEvent.click(screen.getByTestId('profile-delete-account-data'))
     const dialog = screen.getByTestId('delete-account-data-dialog')
     expect(dialog.textContent).toContain('Delete account data?')
+    for (const said of ['every course you made, published ones too', 'Your AI apps are disconnected', 'keep their copy', 'cannot be undone']) expect(dialog.textContent).toContain(said)
     expect(readCourseProgress('wipe-test-course').completedLessonIds).toEqual(['l-1'])
 
     // Cancel keeps data intact.

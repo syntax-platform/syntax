@@ -15,6 +15,8 @@ import {
   removeSiteExtension,
   resetSiteExtensionsForTest,
 } from '../../courses'
+import { syntaxCourse } from '../../courses/realCourses'
+import { startCourseSync } from '../../courses/serverCourses'
 import { mergeLibrary } from '../../courses/accountLibrary'
 import { readLayout } from '../../home/homeLayout'
 import { claimDevice, clearAllLocalAccountData } from '../auth/deviceOwner'
@@ -295,7 +297,7 @@ describe('keeping at it', () => {
     account()
     const sync = startAccountSync('ada', () => noClerk)
     await sync.now()
-    await sync.clear()
+    await sync.clear(() => {})
     const [url, init] = vi.mocked(fetch).mock.calls.at(-1)!
     expect([init!.method, url]).toEqual(['DELETE', 'https://courses.test/api/account'])
     sync.stop()
@@ -305,7 +307,7 @@ describe('keeping at it', () => {
     account().hooks.down = true
     markCourseLessonFinished('c1', 'l1', 9)
     const sync = startAccountSync('ada', () => noClerk)
-    await expect(sync.clear()).rejects.toThrow()
+    await expect(sync.clear(() => {})).rejects.toThrow()
     expect(readCourseProgress('c1').completedLessonIds).toEqual(['l1'])
     sync.stop()
   })
@@ -342,12 +344,47 @@ describe('keeping at it', () => {
     await sync.now()
     expect(localStorage.getItem('syntax.account.confirmed.v1')).not.toBeNull()
     sync.stop()
-    await sync.clear()
+    await sync.clear(() => {})
     expect(localStorage.getItem('syntax.account.confirmed.v1')).toBeNull()
     const calls = server.bodies.length
     markCourseLessonFinished('c1', 'l2', 9)
     await vi.advanceTimersByTimeAsync(10_000)
     expect(server.bodies).toHaveLength(calls)
+  })
+})
+
+describe('deleting the account while a made course is being saved', () => {
+  it.each([true, false])('sends nothing after the deletion (a save on its way: %s)', async onItsWay => {
+    vi.useFakeTimers()
+    const asked: string[] = []
+    let arrive = () => {}
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      const what = `${init.method} ${new URL(url).pathname}`
+      asked.push(what)
+      if (what === 'POST /api/courses') {
+        if (onItsWay) await new Promise<void>(resolve => { arrive = resolve })
+        return new Response('{"error":"no"}', { status: 503 })
+      }
+      if (what === 'GET /api/courses') return new Response('{"courses":[]}')
+      return new Response('{"progress":{},"activity":[],"library":[],"preferences":null,"firstLessonDay":null,"updatedAt":1}')
+    }))
+    const courses = startCourseSync()
+    const sync = startAccountSync('ada', () => noClerk)
+    installSiteExtension({ id: 'made', name: 'Made', kind: 'course', doc: { ...syntaxCourse(first)!, id: 'made' } })
+    await vi.advanceTimersByTimeAsync(1_500)
+    expect(asked).toContain('POST /api/courses')
+
+    const deleting = sync.clear(clearAllLocalAccountData)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(asked.includes('DELETE /api/account')).toBe(!onItsWay)
+    arrive()
+    await deleting
+    window.dispatchEvent(new Event('online'))
+    await vi.advanceTimersByTimeAsync(600_000)
+    expect(asked.slice(asked.indexOf('DELETE /api/account') + 1).filter(what => what === 'POST /api/courses')).toEqual([])
+    expect(readInstalledExtensions()).toEqual([])
+    courses.stop()
+    sync.stop()
   })
 })
 

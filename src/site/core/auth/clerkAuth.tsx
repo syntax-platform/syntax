@@ -451,8 +451,8 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
         await syncRef.current?.now()
       },
       deleteAccountData: async () => {
-        await syncRef.current?.clear()
-        clearAllLocalAccountData()
+        if (syncRef.current) await syncRef.current.clear(clearAllLocalAccountData)
+        else clearAllLocalAccountData()
         logInfo('auth', 'auth.account_data_deleted', 'Cleared account and device data.', {
           scope: user ? 'cloud_and_device' : 'device',
         })

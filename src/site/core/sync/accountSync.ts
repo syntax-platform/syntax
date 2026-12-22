@@ -9,7 +9,7 @@ import {
   readInstalledCourseRecords,
   readUnifiedCourseState,
 } from '../../courses'
-import { AWAY_MS } from '../../courses/serverCourses'
+import { AWAY_MS, holdCourseSaves } from '../../courses/serverCourses'
 import { matchAccountLibrary, mergeLibrary, officialLibraryIds } from '../../courses/accountLibrary'
 import { parseLayout, readLayout, writeLayout } from '../../home/homeLayout'
 import {
@@ -206,8 +206,9 @@ export async function syncWithAccount(uid: string, user?: ClerkUser): Promise<Sy
 export interface AccountSync {
   /** Sends and takes now. Settles once the account has answered or could not be reached. */
   now(): Promise<void>
-  /** Deletes all the account holds: progress, made and published courses, AI connections. Throws when it did not say so. */
-  clear(): Promise<void>
+  /** Deletes all the account holds: progress, made and published courses, AI connections. Throws when it did not say so.
+   * `forgetHere` then clears this device, while nothing can be sent. */
+  clear(forgetHere: () => void): Promise<void>
   stop(): void
 }
 
@@ -284,10 +285,11 @@ export function startAccountSync(uid: string, user: () => ClerkUser): AccountSyn
 
   return {
     now,
-    async clear() {
+    async clear(forgetHere) {
       // Nothing may be sent again behind the deletion.
       clearing = true
       window.clearTimeout(timer)
+      const release = await holdCourseSaves()
       try {
         await running
         const reply = serverUrl() ? await callAction('delete_account', {}) : null
@@ -298,6 +300,7 @@ export function startAccountSync(uid: string, user: () => ClerkUser): AccountSyn
         } catch {
           // Site data is blocked.
         }
+        forgetHere()
         settled = ''
         setCloudSyncState({ status: 'idle', lastSyncedAt: null, lastError: null })
       } catch (error) {
@@ -307,6 +310,7 @@ export function startAccountSync(uid: string, user: () => ClerkUser): AccountSyn
         throw error
       } finally {
         clearing = false
+        release()
       }
     },
     stop,

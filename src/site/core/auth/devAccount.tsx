@@ -123,8 +123,8 @@ export default function DevAccount({ context: AuthContext, children }: { context
         : {}),
       syncNow: async () => { await syncRef.current?.now() },
       deleteAccountData: async () => {
-        await syncRef.current?.clear()
-        clearAllLocalAccountData()
+        if (syncRef.current) await syncRef.current.clear(clearAllLocalAccountData)
+        else clearAllLocalAccountData()
         logInfo('auth', 'auth.account_data_deleted', 'Cleared the dev account and its data on this device.')
       },
     }),

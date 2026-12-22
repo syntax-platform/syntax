@@ -63,6 +63,35 @@ describe('made courses on the course server', () => {
     expect(server.calls).toEqual([])
   })
 
+  it('keeps a course saved while the account was being asked for its list', async () => {
+    const server = fakeServer()
+    let answerList: (() => void) | null = null
+    vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+      if (init.method !== 'GET' || !url.endsWith('/api/courses')) return server.fetcher(url, init)
+      const early = new Response('{"courses":[]}')
+      return new Promise<Response>(resolve => { answerList = () => resolve(early) })
+    })
+    setSessionTokenGetter(async () => 'token')
+    const syncing = syncCoursesWithServer()
+    await vi.waitFor(() => expect(answerList).not.toBeNull())
+    const made = installSiteExtension({ id: 'tides', kind: 'course', name: 'Tides', doc: doc('tides', 'Tides') })
+    expect(await saveCourseOnServer(made.ok ? made.record : (null as never))).toBe('srv-1')
+    answerList!()
+    await syncing
+    expect(readInstalledExtensions().map(record => record.id)).toEqual(['tides'])
+  })
+
+  it.each([401, 403, 429, 500, 503])('keeps every course when the list is refused with %i', async status => {
+    const server = fakeServer()
+    setSessionTokenGetter(async () => 'token')
+    vi.stubGlobal('fetch', server.fetcher)
+    const made = installSiteExtension({ id: 'tides', kind: 'course', name: 'Tides', doc: doc('tides', 'Tides') })
+    await saveCourseOnServer(made.ok ? made.record : (null as never))
+    vi.stubGlobal('fetch', async () => new Response('{"error":"no"}', { status }))
+    await syncCoursesWithServer()
+    expect(readInstalledExtensions().map(record => record.id)).toEqual(['tides'])
+  })
+
   it('saves a made course once, then replaces the server copy when it is made again', async () => {
     const server = fakeServer()
     vi.stubGlobal('fetch', server.fetcher)
