@@ -176,9 +176,15 @@ jobs:
           TAG: ${{ needs.resolve.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
         run: node scripts/sync-whats-new.mjs --current-tag "$TAG" --current-notes notes.md
+      # The design before this one, built once and frozen (scripts/classic.mjs, which refuses any other file).
+      - name: Fetch Classic
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download classic-0.2.1 --pattern syntax-classic-0.2.1.tar.gz --dir "$RUNNER_TEMP"
       - run: npm run build
         env:
           SYNTAX_ADDRESS: https://syntax1.one/
+          SYNTAX_CLASSIC: ${{ runner.temp }}/syntax-classic-0.2.1.tar.gz
           # A preview is built as Beta would be. The channel also keeps Dev's account out (scripts/check-build.mjs).
           VITE_SYNTAX_CHANNEL: ${{ needs.resolve.outputs.channel == 'stable' && 'stable' || 'beta' }}
           VITE_RELEASE_TAG: ${{ needs.resolve.outputs.tag }}

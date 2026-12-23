@@ -28,6 +28,14 @@ Beta and Stable ship the same commit, so a design still being tried is a Lab wit
 
 Starting Stable is the owner's decision. Agents never start it, push a `v` tag, or deploy production by hand without the owner's yes.
 
+## Classic, the design before this one
+
+Settings, General, **Design** opens Classic: Stable 0.2.1 (commit `0cecb74a`), built once and served beside Syntax at `/classic/` on the same address, so the account and everything saved in the browser are the same. Its source is not on `main`. `scripts/classic.mjs` holds how it was made and what is written into its page while it is put in place.
+
+- The build is `syntax-classic-0.2.1.tar.gz` on the GitHub prerelease `classic-0.2.1`. Without that file a release stops. To carry no Classic any more, take **Fetch Classic** and `SYNTAX_CLASSIC` out of `release.yml`: whoever had chosen it is back in today's Syntax.
+- As long as Classic is served, the course server keeps answering what Stable 0.2.1 asks it, and `syntax.course.state.v1` and `syntax.site.extensions.v1` keep their shape: a field may be added, never renamed.
+- To try it: `SYNTAX_CLASSIC=<the file> npm run build`, then `npm run preview`. Dev and pull request previews do not carry it, so the row is not in their Settings.
+
 ## Every release checks itself
 
 - The site's tests and the server's tests pass on the release's commit first.

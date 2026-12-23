@@ -56,6 +56,8 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.prefs.updated-at.v1', group: 'settings' },
   { key: 'syntax.labs.v1', group: 'settings' },
   { key: 'syntax.intro.on-open.v1', group: 'settings' },
+  // Classic, or absent for the new design (core/design).
+  { key: 'syntax.design.v1', group: 'settings' },
 
   { key: 'syntax.welcome.entry.v1', group: 'screen' },
   { key: 'syntax.welcome.return.v1', group: 'screen' },

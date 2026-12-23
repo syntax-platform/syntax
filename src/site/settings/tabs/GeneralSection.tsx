@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
+import { HAS_CLASSIC, openClassic } from '../../core/design'
 import { useLab } from '../../core/labs'
 import { logInfo, logWarn } from '../../core/log'
 import { ThemeChoice } from '../../core/theme/ThemeChoice'
@@ -7,12 +8,14 @@ import { Slot } from '../../slots/Part'
 import { Button, Switch } from '../../ui/action'
 import { ConfirmDialog } from '../../ui/dialog'
 import { Row, RowList } from '../../ui/page'
+import { CapsuleControl } from '../../ui/tabs/CapsuleControl'
 import { Card as Section } from './Card'
 import { isAtDefaultSettings } from '../settingsModel'
 import { SemaSettingsSection } from '../../semaSwitch'
 import type { SettingsPageProps } from './SettingsPage'
 import { playIntroNow, readIntroOnOpen, writeIntroOnOpen } from '../../welcome/welcomeIntro'
 
+const DESIGNS = [{ value: 'new', label: 'New' }, { value: 'classic', label: 'Classic' }] as const
 const openMark = <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
 
 /** How you learn, how Syntax looks and sounds, Sema, and what is left over. Every change saves at once. */
@@ -59,6 +62,22 @@ export function GeneralSection({
               />
             }
           />
+          {HAS_CLASSIC && (
+            <Row
+              title="Design"
+              meta="Classic is the look from before, with the same lessons and progress."
+              end={
+                <CapsuleControl
+                  choices={DESIGNS}
+                  value="new"
+                  onChange={next => { if (next === 'classic') saved(openClassic(), 'the design') }}
+                  ariaLabel="Design"
+                  size="small"
+                  testId="settings-design"
+                />
+              }
+            />
+          )}
           <Row
             title="Sounds"
             end={

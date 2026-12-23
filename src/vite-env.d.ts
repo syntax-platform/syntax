@@ -13,6 +13,8 @@ interface ImportMetaEnv {
   readonly VITE_SYNTAX_COMMIT?: string
   /** The landing page, set by vite.config.ts from ADDRESS in address.ts. */
   readonly VITE_SYNTAX_WEBSITE_URL?: string
+  /** '1' when the build carries Classic (scripts/classic.mjs), set by vite.config.ts from SYNTAX_CLASSIC. */
+  readonly VITE_SYNTAX_CLASSIC?: string
   readonly VITE_CLERK_PUBLISHABLE_KEY?: string
   /** '1' in a Dev build and from the dev server: it has Dev's own account and data (scripts/dev-home.mjs). */
   readonly VITE_SYNTAX_DEV_HOME?: string

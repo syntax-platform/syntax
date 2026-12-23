@@ -1,3 +1,4 @@
+import { readJson } from '../core/storage/device'
 import type { SemaExpressionName, SemaShapeName, SemaTailName } from '../sema/bloub'
 import type { ColorModePreference } from '../core/theme/colorMode'
 
@@ -79,7 +80,8 @@ export function loadSitePrefs(): SitePrefs {
 
 export function saveSitePrefs(prefs: SitePrefs): boolean {
   try {
-    localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs))
+    // Classic keeps choices of its own in the same record.
+    localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ ...(readJson(PREFS_STORAGE_KEY) as object | null), ...prefs }))
     return true
   } catch {
     return false

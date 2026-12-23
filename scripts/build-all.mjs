@@ -2,7 +2,8 @@
 // 1. Clears dist/
 // 2. Runs tsc -b, build:website (into a temp staging dir), vite build (dist/app), and build:mcp-app (dist/mcp-app) in parallel
 // 3. Moves staged website files into dist/ without touching dist/app or dist/mcp-app
-// 4. Runs scripts/check-build.mjs
+// 4. Puts Classic beside the app when SYNTAX_CLASSIC names its file (scripts/classic.mjs)
+// 5. Runs scripts/check-build.mjs
 import { spawn } from 'node:child_process'
 import { cpSync, existsSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import path from 'node:path'
@@ -73,6 +74,8 @@ async function main() {
       }
     }
 
+    const classic = process.env.SYNTAX_CLASSIC
+    if (classic) await run('classic', process.execPath, ['scripts/classic.mjs', 'place', classic, path.join(distDir, 'app')])
     await run('check-build', process.execPath, ['scripts/check-build.mjs'])
     console.log(`build-all: done in ${((performance.now() - totalStart) / 1000).toFixed(2)}s`)
   } finally {

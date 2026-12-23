@@ -70,7 +70,7 @@ createServer((req, res) => {
   const asked = normalize(join(root, decodeURIComponent(path)))
   if (!path.endsWith('/') && existsSync(asked) && statSync(asked).isDirectory()) return redirect(`${url.pathname}/`)
 
-  const file = fileFor(root, path) ?? (root === DIST ? fileFor(DIST, '/404.html') : fileFor(root, '/index.html'))
+  const file = fileFor(root, path) ?? (path.startsWith('/classic/') ? fileFor(root, '/classic/index.html') : null) ?? (root === DIST ? fileFor(DIST, '/404.html') : fileFor(root, '/index.html'))
   if (!file) {
     res.writeHead(404)
     return res.end('Not found')

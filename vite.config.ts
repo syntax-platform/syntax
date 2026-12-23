@@ -11,6 +11,7 @@ import { buildAddresses } from './address'
 import { writeChannelSky } from './src/site/channelSky/channelSky'
 import { devCourseServer } from './scripts/dev-server.mjs'
 import { holdsDevHome } from './scripts/dev-home.mjs'
+import { HEAD_START, newHead } from './src/site/core/design/head'
 import { writeDevHome } from './src/site/core/dev/devHomeScript'
 
 // Syntax's own courses come from the official course repository; `npm ci` puts them in courses/. Without
@@ -192,6 +193,11 @@ function devHome(serving: boolean): Plugin {
   }
 }
 
+/** Opens Classic for those who chose it, before anything else of the page (core/design/head.ts). */
+function chosenDesign(hasClassic: boolean): Plugin {
+  return { name: 'syntax-chosen-design', transformIndexHtml: (html, page) => (page.path === '/index.html' ? html.replace(HEAD_START, () => `${HEAD_START}\n${newHead(hasClassic)}`) : html) }
+}
+
 const root = path.dirname(fileURLToPath(import.meta.url))
 const courseSrc = path.resolve(root, 'packages/course/src').replace(/\\/g, '/')
 
@@ -216,6 +222,7 @@ export default defineConfig(({ command }) => {
     ? stableAppUrl.replace('://app.', '://beta.')
     : 'https://beta.syntax1.one/'
   const serving = command === 'serve'
+  const hasClassic = !serving && Boolean(process.env.SYNTAX_CLASSIC)
   const withDevHome = serving || holdsDevHome(process.env)
   return {
     base,
@@ -226,6 +233,7 @@ export default defineConfig(({ command }) => {
       'import.meta.env.VITE_SYNTAX_APP_ORIGIN': JSON.stringify(stableAppUrl.replace(/\/+$/, '')),
       'import.meta.env.VITE_SYNTAX_BETA_ORIGIN': JSON.stringify(betaAppUrl.replace(/\/+$/, '')),
       'import.meta.env.VITE_SYNTAX_DEV_HOME': JSON.stringify(withDevHome ? '1' : ''),
+      'import.meta.env.VITE_SYNTAX_CLASSIC': JSON.stringify(hasClassic ? '1' : ''),
       'import.meta.env.VITE_SYNTAX_WEBSITE_URL': JSON.stringify(websiteFromApp),
     },
     plugins: [
@@ -237,6 +245,7 @@ export default defineConfig(({ command }) => {
       generateOfflineServiceWorker(),
       buildCommitMeta(commit),
       channelSky(),
+      chosenDesign(hasClassic),
       ...(withDevHome ? [devHome(serving)] : []),
       // `npm run dev` only: the course server beside the app (scripts/dev-server.mjs). Never in a build.
       ...(serving ? [devCourseServer({ root })] : []),

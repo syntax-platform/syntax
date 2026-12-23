@@ -111,7 +111,8 @@ self.addEventListener('fetch', event => {
   // A private reply must never become another person's offline page.
   if (request.headers?.has('authorization')) return;
   const path = url.pathname.slice(scopeUrl.pathname.length);
-  if (/^(api|oauth|\\.well-known)(\\/|$)/.test(path)) return;
+  // Classic has a worker of its own (core/design).
+  if (/^(api|oauth|\\.well-known|classic)(\\/|$)/.test(path)) return;
 
   if (request.mode === 'navigate') {
     // The pages beside Syntax keep their own copy, so none of them is ever shown in Syntax's place.
