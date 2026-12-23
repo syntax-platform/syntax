@@ -54,14 +54,15 @@ export function setAccountAnswer(next: typeof answer): void {
 export const askAccountAgain = (): void => answer?.ask()
 
 /**
- * Whether what is saved on this device may be shown to `uid`. It is theirs, and here, once their account has answered or
- * had confirmed it before: then nothing waits for the network. A device that has never held this account waits for it.
+ * Whether what is saved on this device may be shown to `uid`. It is `theirs` only when it carries their name: not another
+ * account's, and not work without a name either, which joins them the moment they sign in (claimDevice). It is here once
+ * their account has answered or had confirmed it before, and then nothing waits for the network.
  */
-export function deviceCopyOf(uid: string | undefined): Arrival {
-  const said = answer && answer.uid === uid ? answer.state : null
-  if (said === 'here') return 'here'
-  if (uid && readDeviceOwner() === uid && hasConfirmed()) return 'here'
-  return said ?? 'coming'
+export function deviceCopyOf(uid: string | undefined): { state: Arrival; theirs: boolean } {
+  const said = answer && answer.uid === uid ? answer.state : 'coming'
+  const theirs = Boolean(uid) && readDeviceOwner() === uid
+  if (!theirs) return { state: said === 'failed' ? 'failed' : 'coming', theirs }
+  return { state: hasConfirmed() ? 'here' : said, theirs }
 }
 
 export const isAccountAsked = (uid: string | undefined): boolean => answer !== null && answer.uid === uid

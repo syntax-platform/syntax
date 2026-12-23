@@ -287,6 +287,8 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
         user.username || (email ? email.split('@')[0] : '') || user.firstName || 'learner'
       const handle = sanitizeHandle(rawHandle) || 'learner'
       const displayName = user.fullName || user.firstName || user.username || handle
+      // Before any screen sees them signed in: what another account left here is put away first.
+      claimDevice(user.id)
       syncClerkUser({
         uid: user.id,
         handle,
@@ -337,8 +339,6 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
   useEffect(() => {
     const user = userRef.current
     if (!uid || !user) return
-    // Before any course on this device is read or sent: another account's are never this one's.
-    claimDevice(uid)
     setSessionTokenGetter(options => getTokenRef.current(options?.skipCache ? { skipCache: true } : undefined))
 
     // The age answer lives on the account; this device learns it at sign in.

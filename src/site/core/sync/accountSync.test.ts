@@ -25,7 +25,7 @@ import { readBackupKeys } from '../storage/backupKeys'
 import { readColorModePreference, writeColorModePreference } from '../theme/colorMode'
 import { holdsUnsentWork, startAccountSync, syncWithAccount } from './accountSync'
 import { markCloudSyncDirty, readPreferencesUpdatedAt, setAccountAnswer } from './syncState'
-import { resetAccountStoreForTest, syncClerkUser } from '../../account'
+import { resetAccountStoreForTest, setSessionStatus, syncClerkUser } from '../../account'
 
 type Row = { progress: Record<string, { completedLessonIds: string[]; lastOpenedAt?: number | null; lastOpenedLessonId?: string | null }>; activity: unknown[]; library: string[]; preferences: { theme?: string; updatedAt?: number }; firstLessonDay: string | null; updatedAt: number | null }
 
@@ -465,6 +465,26 @@ describe('what is on this device, before the account answers (N192)', () => {
     expect(getSiteCourses().state).toBe('here')
     signIn('grace')
     expect(getSiteCourses()).toMatchObject({ courses: [], available: [], state: 'coming' })
+  })
+
+  it.each(['offline', 'unavailable'] as const)("is never shown to somebody else, not even when nobody can be asked (%s), nor is work without a name", why => {
+    installOfficialCourseById(first)
+    markCourseLessonFinished(first, officialCourses()[0]!.lessons[0]!.id, 4)
+    localStorage.setItem('syntax.account.confirmed.v1', '{"library":[],"work":""}')
+    signIn('grace')
+    if (why === 'offline') vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    else setSessionStatus('unavailable')
+    const nothing = { courses: [], available: [], allKnown: [], extensions: [], state: 'failed' }
+    expect(getSiteCourses()).toEqual(nothing)
+    // Made before any account: it joins the one that signs in, and shows once it carries that name.
+    localStorage.removeItem('syntax.device.owner.v1')
+    expect(getSiteCourses()).toEqual(nothing)
+    claimDevice('grace')
+    expect(names()).toEqual([first])
+    // Its own person sees it, whatever cannot be reached.
+    localStorage.setItem('syntax.device.owner.v1', 'ada')
+    signIn('ada')
+    expect(getSiteCourses().courses[0]!.progress.completedLessonIds).toHaveLength(1)
   })
 
   it("the account's answer brings it up to date and loses nothing that is not saved yet", async () => {

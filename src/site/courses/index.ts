@@ -56,18 +56,21 @@ function workedOut(source: object, progress: SiteCourseProgress | undefined, mak
 }
 
 const NOTHING: SiteCourseSourceSnapshot = { courses: [], available: [], allKnown: [], extensions: [], state: 'coming' }
+const FAILED: SiteCourseSourceSnapshot = { ...NOTHING, state: 'failed' }
 let nobodys: SiteCourseSourceSnapshot | null = null
 let lastSnapshot: { from: unknown[]; value: SiteCourseSourceSnapshot } | null = null
 
-/** What is saved here is shown only to the person it belongs to: 'nobody' is signed out. */
-function whose(): Arrival | 'nobody' {
+/** Whether this device may be read for whoever is signed in, and what to say when it may not. */
+function whose(): { state: Arrival; read: boolean } {
   const account = getSiteAccount()
   // A copy of Syntax with no sign-in has no accounts, so what is on the device is there.
-  if (!isClerkActiveHere() && !isAccountAsked(account?.uid)) return 'here'
-  if (!account) return 'nobody'
-  const state = deviceCopyOf(account.uid)
+  if (!isClerkActiveHere() && !isAccountAsked(account?.uid)) return { state: 'here', read: true }
+  // Signed out there is only what Syntax offers everyone.
+  if (!account) return { state: 'here', read: false }
+  const { state, theirs } = deviceCopyOf(account.uid)
   const unreachable = navigator.onLine === false || getSessionStatus() === 'unavailable'
-  return state === 'coming' && unreachable ? 'failed' : state
+  const said = state === 'coming' && unreachable ? 'failed' : state
+  return { state: said, read: theirs && said !== 'coming' }
 }
 
 /**
@@ -77,9 +80,9 @@ function whose(): Arrival | 'nobody' {
  * back until something it is made from changes.
  */
 export function getSiteCourses(): SiteCourseSourceSnapshot {
-  const state = whose()
-  if (state === 'coming') return NOTHING
-  if (state === 'nobody') {
+  const { state, read } = whose()
+  if (state !== 'here' && !read) return state === 'coming' ? NOTHING : FAILED
+  if (!read) {
     if (nobodys?.available.length !== realCourses().size) nobodys = { ...NOTHING, available: officialCourses(), allKnown: officialCourses(), state: 'here' }
     return nobodys!
   }

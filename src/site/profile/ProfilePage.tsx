@@ -15,7 +15,6 @@ import {
   finishedLessonRecords,
   readAllCourseProgress,
   readLeftLibrary,
-  readLocalLessonActivityRecords,
   siteCoursesToStatInputs,
   toLocalDayKey,
   isOfficial,
@@ -227,6 +226,8 @@ function ProfileAccountPage({
   }, [pinnedPlanetCategory])
 
   const savedProgressRows = useMemo(() => {
+    // Nothing on this device is this person's yet, so nothing of it is listed either.
+    if (allKnown.length === 0) return []
     const map = readAllCourseProgress()
     const left = readLeftLibrary()
     const inLibrary = new Set(courses.map(course => course.id))
