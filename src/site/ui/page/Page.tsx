@@ -1,28 +1,6 @@
 import { useId, type ComponentPropsWithoutRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
-import type { CourseCoverHue } from '../../library/libraryModel'
 import './page.css'
-
-export interface PageProps {
-  /** The page's name, its one h1, on a plate in one of the course covers' colours. */
-  title: ReactNode
-  hue?: CourseCoverHue
-  className?: string
-  testId?: string
-  children: ReactNode
-}
-
-/** A page of text: its name on its plate, and one calm column under it. */
-export function Page({ title, hue = 'blue', className, testId, children }: PageProps) {
-  return (
-    <div className={className ? `sx-page ${className}` : 'sx-page'} data-testid={testId}>
-      <header className={`sx-page-head sx-lib-hue-${hue}`}>
-        <h1 className="sx-page-name">{title}</h1>
-      </header>
-      <div className="sx-page-main">{children}</div>
-    </div>
-  )
-}
 
 /** A plain press is ours; one with a modifier key is the browser's, such as open in a new tab. */
 export function pressLink(event: MouseEvent, onPress: (() => void) | undefined) {
