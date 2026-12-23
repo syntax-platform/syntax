@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
-import { ADMIN, sampleCourse, setText, setupHttp } from './helpers.ts'
+import { sampleCourse, setText, setupHttp } from './helpers.ts'
+import { sql } from 'drizzle-orm'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
 before(async () => (t = await setupHttp()))
@@ -65,8 +66,7 @@ it('derives course owner, maker, status and lastAi from the account and exposes 
   // Only an official account (set by admin) gets the check mark and may use the name Syntax.
   const syntaxUser = 'user_syntax_official'
   await t.call('PUT', '/api/maker', syntaxUser, { displayName: 'Syntax Team' })
-  const grant = await t.call('PUT', `/api/makers/${syntaxUser}/official`, ADMIN, { official: true })
-  assert.equal(grant.status, 200)
+  await t.db.execute(sql`update users set official = true where id = ${syntaxUser}`)
   const renamed = await t.call('PUT', '/api/maker', syntaxUser, { displayName: 'Syntax' })
   assert.equal(renamed.status, 200)
   assert.equal(renamed.body.official, true)

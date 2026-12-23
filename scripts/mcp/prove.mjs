@@ -40,10 +40,10 @@ async function start(cwd, file, env, health) {
 }
 
 /** The command form: it asks the person in their browser once, then keeps the sign-in. */
-async function proveCommand(courseId, base, site, person, post) {
+async function proveCommand(command, courseId, base, site, person, post) {
   const env = { PATH: '', HOME: data, XDG_CONFIG_HOME: data, SYNTAX_SERVER: base, SYNTAX_SITE: site } // no PATH: no browser opens
   const run = async () => {
-    const transport = new StdioClientTransport({ command: process.execPath, args: ['src/stdio.ts'], cwd: mcpDir, env, stderr: 'pipe' })
+    const transport = new StdioClientTransport({ command: process.execPath, args: [command], cwd: mcpDir, env, stderr: 'pipe' })
     const client = new Client({ name: 'prove', version: '1.0.0' })
     let said = ''
     const asked = new Promise(resolve => transport.stderr.on('data', part => {
@@ -76,8 +76,8 @@ try {
     PORT: String(serverPort), HOST: '127.0.0.1', DATABASE_URL: path.join(data, 'pg'), SYNTAX_SERVER_URL: base, SYNTAX_SITE_URL: site,
     SYNTAX_ORIGINS: site, CLERK_JWT_KEY: publicKey.export({ type: 'spki', format: 'pem' }), CLERK_SECRET_KEY: '',
   }, `${base}/health`)
-  const main = existsSync(path.join(mcpDir, 'src/main.ts'))
-  if (main) await start(mcpDir, 'src/main.ts', { PORT: String(mcpPort), SYNTAX_SERVER: base, SYNTAX_SITE: site }, `http://127.0.0.1:${mcpPort}/health`)
+  const main = ['src/main.ts', 'dist/main.js'].find(file => existsSync(path.join(mcpDir, file)))
+  if (main) await start(mcpDir, main, { PORT: String(mcpPort), SYNTAX_SERVER: base, SYNTAX_SITE: site }, `http://127.0.0.1:${mcpPort}/health`)
   const mcpUrl = main ? `http://localhost:${mcpPort}/mcp` : `${base}/mcp`
 
   // Refused until signed in, and told where: the way every AI app finds the sign-in.
@@ -131,7 +131,7 @@ try {
   await use('undo', { courseId: made.courseId })
   assert.equal(JSON.parse((await use('read_outline', { courseId: made.courseId })).content[0].text).lessons.length, 1)
   await client.close()
-  if (main) await proveCommand(made.courseId, base, site, person, post)
+  if (main) await proveCommand(main.replace('main', 'stdio'), made.courseId, base, site, person, post)
   console.log(`Proven: ${tools.length} tools; a course made, read, changed, refused and undone through ${main ? 'the MCP by itself, and read through its command' : "the course server's own MCP"}.`)
 } catch (error) {
   console.error(serverLog())

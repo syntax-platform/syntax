@@ -6,6 +6,7 @@ import type { AddressInfo } from 'node:net'
 import { serve } from '@hono/node-server'
 import { exportSPKI, generateKeyPair, SignJWT } from 'jose'
 import { WebSocketServer } from 'ws'
+import { adminOf, type Admin, type AdminSystem } from '../src/admin.ts'
 import { createApp } from '../src/app.ts'
 import { openDb, type Db } from '../src/db/index.ts'
 import { Live } from '../src/live.ts'
@@ -32,9 +33,11 @@ export async function token(sub: string, options: { azp?: string; expiresIn?: nu
     .sign(keys.privateKey)
 }
 
-export async function setup() {
+/** `system`: the admin system to run beside it. Its own repository tests the real one with these helpers. */
+export async function setup(system?: (db: Db) => Promise<AdminSystem>) {
   const { db, close } = await openDb()
-  const app = createApp(db, auth, URLS, [ADMIN])
+  const admin = adminOf(db, [ADMIN], (await system?.(db)) ?? null)
+  const app = createApp(db, auth, URLS, admin)
   /** Calls the app in-process. `as` is a user id (a Clerk token is made) or a raw bearer value. */
   const call = async (method: string, path: string, as?: string, body?: unknown, headers: Record<string, string> = {}) => {
     const bearer = as === undefined ? undefined : as.startsWith('sat_') || as.split('.').length === 3 ? as : await token(as)
@@ -46,7 +49,7 @@ export async function setup() {
     return { status: res.status, body: (await res.json()) as any }
   }
   /** Connects an AI app for `userId` the way an MCP client does: register, approve, exchange. */
-  const connect = async (userId: string, name = 'Claude') => {
+  const connect = async (userId: string, name = 'Claude', more: Record<string, unknown> = {}) => {
     const redirect = 'http://localhost:3999/callback'
     const registered = await (await app.request('/oauth/register', { method: 'POST', body: JSON.stringify({ client_name: name, redirect_uris: [redirect] }) })).json() as any
     const verifier = randomBytes(32).toString('base64url')
@@ -54,7 +57,7 @@ export async function setup() {
       client_id: registered.client_id, redirect_uri: redirect, response_type: 'code', state: 'xyz',
       code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256',
     }
-    const approved = await call('POST', '/api/connect', userId, { ...params, allow: true })
+    const approved = await call('POST', '/api/connect', userId, { ...params, allow: true, ...more })
     const back = new URL(approved.body.redirect)
     const form = new URLSearchParams({ grant_type: 'authorization_code', code: back.searchParams.get('code')!, code_verifier: verifier, client_id: registered.client_id, redirect_uri: redirect })
     const res = await app.request('/oauth/token', { method: 'POST', body: form })
@@ -64,12 +67,13 @@ export async function setup() {
 }
 
 /** Starts a real HTTP + WebSocket server on an ephemeral local port, backed by PGlite. */
-export async function setupHttp(dbUrl?: string, more?: (app: ReturnType<typeof createApp>, db: Db, urls: OAuthUrls) => void) {
+export async function setupHttp(dbUrl?: string, more?: (app: ReturnType<typeof createApp>, db: Db, urls: OAuthUrls, admin: Admin) => void, system?: (db: Db) => Promise<AdminSystem>) {
   const { db, close: closeDb } = await openDb(dbUrl)
   let base = ''
   const urls = { get server() { return base }, site: ORIGIN }
-  const app = createApp(db, auth, urls, [ADMIN])
-  more?.(app, db, urls)
+  const admin = adminOf(db, [ADMIN], (await system?.(db)) ?? null)
+  const app = createApp(db, auth, urls, admin)
+  more?.(app, db, urls, admin)
   const live = new Live(db, auth)
   const server = await new Promise<Server>(resolve => {
     const s = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, () => resolve(s as Server)) as Server
@@ -92,7 +96,7 @@ export async function setupHttp(dbUrl?: string, more?: (app: ReturnType<typeof c
     })
     return { status: res.status, body: (await res.json()) as any }
   }
-  const connect = async (userId: string, name = 'Claude') => {
+  const connect = async (userId: string, name = 'Claude', more: Record<string, unknown> = {}) => {
     const redirect = 'http://localhost:3999/callback'
     const regRes = await fetch(base + '/oauth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: name, redirect_uris: [redirect] }) })
     const registered = (await regRes.json()) as any
@@ -101,7 +105,7 @@ export async function setupHttp(dbUrl?: string, more?: (app: ReturnType<typeof c
       client_id: registered.client_id, redirect_uri: redirect, response_type: 'code', state: 'xyz',
       code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256',
     }
-    const approved = await call('POST', '/api/connect', userId, { ...params, allow: true })
+    const approved = await call('POST', '/api/connect', userId, { ...params, allow: true, ...more })
     const back = new URL(approved.body.redirect)
     const form = new URLSearchParams({ grant_type: 'authorization_code', code: back.searchParams.get('code')!, code_verifier: verifier, client_id: registered.client_id, redirect_uri: redirect })
     const res = await fetch(base + '/oauth/token', { method: 'POST', body: form })

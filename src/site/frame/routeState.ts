@@ -4,11 +4,14 @@ import { CREATE_ADDRESS } from '../create/createPlace'
 type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create'
 type SettingsTab = 'general' | 'labs' | 'about' | 'courses'
 
-/** Profile's tabs, each at its own address. `account` opens Overview with the account window over it. */
-export const PROFILE_TABS = ['overview', 'statistics', 'account'] as const
+/** Profile's tabs, each at its own address. `admin` is only there for who runs Syntax; `account` opens Overview with the account window over it. */
+export const PROFILE_TABS = ['overview', 'statistics', 'admin', 'account'] as const
 export type ProfileTab = (typeof PROFILE_TABS)[number]
 
 const plain = (path: string) => (path.split('?')[0] ?? '').replace(/\/$/, '')
+
+/** Whether an address belongs to the admin portal. Which places it has inside, only the portal knows. */
+export const inAdmin = (path: string) => /^\/admin(\/|$)/.test(plain(path))
 
 /** The Profile tab an address opens, or null when it is not a Profile address. */
 export function profileTabOf(path: string): ProfileTab | null {
@@ -96,6 +99,8 @@ function namedPage(path: string, courseName: (id: string) => string, dev: boolea
   const known = PAGES[path] ?? (dev ? DEV_PAGES[path] : undefined)
   if (known) return known
   if (profileTabOf(path)) return { pageKey: 'profile', screenTitle: 'Profile' }
+  // Going between the portal's places builds nothing again. What it says to whom is AdminPage's work.
+  if (inAdmin(path)) return { pageKey: 'admin', screenTitle: 'Admin' }
   // Community has a page for each of its places and for every course, bundle and maker on it.
   if (COMMUNITY.parse(path)) return { pageKey: 'community', screenTitle: 'Community' }
 

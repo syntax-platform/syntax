@@ -68,17 +68,17 @@ export const CONNECT_ROUTES: Record<ConnectAi, ConnectRoute> = {
 }
 
 /** Claude's add-a-connector page with Syntax's name and MCP address filled in. */
-export function claudeConnectHref(link: string): string {
+export function claudeConnectHref(link: string, name = 'Syntax'): string {
   const base = CONNECT_ROUTES.claude.openHref!
   const params = new URLSearchParams({
     modal: 'add-custom-connector',
-    connectorName: 'Syntax',
+    connectorName: name,
     connectorUrl: link,
   })
   return `${base}?${params.toString()}`
 }
 
-export const claudeCodeCommand = (link: string) => `claude mcp add --transport http --scope user syntax ${link}`
+export const claudeCodeCommand = (link: string, name = 'syntax') => `claude mcp add --transport http --scope user ${name} ${link}`
 
 /**
  * Syntax's MCP address, the one link a person adds in their AI. It is always the course server's `/mcp`: the server

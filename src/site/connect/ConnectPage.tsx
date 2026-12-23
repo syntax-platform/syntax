@@ -22,7 +22,8 @@ import './connect.css'
 type Ask =
   | { status: 'reading' }
   | { status: 'signed-out'; app: string | null }
-  | { status: 'ready'; app: string }
+  /** `admin`: it asks for the admin MCP, which works on all of Syntax. */
+  | { status: 'ready'; app: string; admin: boolean }
   /** `retry`: trying again here could work (a dropped connection). Otherwise only the AI app can start again. */
   | { status: 'failed'; say: string; retry: boolean }
 
@@ -123,10 +124,13 @@ export function ConnectPage({
     }
 
     setAsk({ status: 'reading' })
-    void callServer<{ name: string }>('GET', `/api/connect/app?client_id=${encodeURIComponent(clientId)}`, undefined, { server }).then(reply => {
+    const asked = new URLSearchParams({ client_id: clientId })
+    // What it asks to do is in these two; the server says which it is.
+    for (const field of ['scope', 'resource']) if (params.has(field)) asked.set(field, params.get(field)!)
+    void callServer<{ name: string; admin?: boolean }>('GET', `/api/connect/app?${asked}`, undefined, { server }).then(reply => {
       if (!alive) return
       if (reply.ok) {
-        setAsk({ status: 'ready', app: reply.value.name })
+        setAsk({ status: 'ready', app: reply.value.name, admin: reply.value.admin === true })
       } else {
         logWarn('connect', 'connect.app_unknown', 'The AI app asking to connect could not be read.', {
           why: reply.why,
@@ -181,7 +185,12 @@ export function ConnectPage({
     if (phase !== 'idle') return
     setInlineError(null)
     setPhase(allow ? 'approving' : 'declining')
-    const body: Record<string, unknown> = { allow }
+    const body: Record<string, unknown> = {
+      allow,
+      // Which of the MCP's releases answers this AI: Beta's own people get Beta's.
+      channel: getChannel() === 'beta' ? 'beta' : 'stable',
+      ...(ask.status === 'ready' && ask.admin ? { shownAsAdmin: true } : {}),
+    }
     for (const field of OAUTH_FIELDS) if (params.has(field)) body[field] = params.get(field)
 
     const reply = await callServer<{ redirect: string }>('POST', '/api/connect', body, { server })
@@ -306,10 +315,18 @@ export function ConnectPage({
           </div>
           <div className="sx-connect-copy">
             <h1 id="connect-heading" ref={headingRef} tabIndex={-1} className="sx-connect-title">
-              Connect {appName} to Syntax
+              {ask.admin ? `Let ${appName} Run Syntax` : `Connect ${appName} to Syntax`}
             </h1>
             <p className="sx-connect-scope">
-              <strong>{appName}</strong> will be able to create and edit courses in your Syntax account. Only you can publish a course.
+              {ask.admin ? (
+                <>
+                  <strong>{appName}</strong> will act as an admin on everyone's courses and accounts. Long bans, official checks and deletions still wait for you.
+                </>
+              ) : (
+                <>
+                  <strong>{appName}</strong> will be able to create and edit courses in your Syntax account. Only you can publish a course.
+                </>
+              )}
             </p>
           </div>
         </div>
@@ -360,7 +377,7 @@ export function ConnectPage({
             </p>
           ) : (
             <p className="sx-connect-caption" data-testid="connect-caption">
-              You can disconnect {appName} anytime in Create.
+              {ask.admin ? 'Everything it does is written down in the record.' : `You can disconnect ${appName} anytime in Create.`}
             </p>
           )}
         </div>
@@ -383,7 +400,7 @@ export function ConnectPage({
                   Connected
                 </>
               ) : (
-                'Continue'
+                ask.admin ? 'Allow as Admin' : 'Continue'
               )}
             </Key>
 

@@ -51,6 +51,8 @@ import { shownPicture } from './profilePicture'
 import { ProfileHead } from './ProfileHead'
 import { MadeCoursesIsland } from './MadeCoursesIsland'
 import { useAccount } from '../account'
+import { AdminTab } from '../admin/AdminTab'
+import { useAdminPower } from '../admin/adminPower'
 import { ProfileBar, ProfilePanel, useProfileTab } from './ProfileTabs'
 import { AccountWindow } from './AccountWindow'
 import { AccoladesSheet } from '../accolades/AccoladesSheet'
@@ -380,7 +382,8 @@ function ProfileAccountPage({
     </div>
   )
 
-  const profileTab = useProfileTab(onNavigate)
+  const runsSyntax = Boolean(useAdminPower(account?.uid ?? null, true))
+  const profileTab = useProfileTab(onNavigate, runsSyntax)
 
   const head = (
     <ProfileHead
@@ -753,6 +756,7 @@ function ProfileAccountPage({
         {head}
         <ProfileBar
           tab={profileTab.tab}
+          admin={runsSyntax}
           onPick={profileTab.pick}
           keys={
             <>
@@ -768,7 +772,7 @@ function ProfileAccountPage({
           }
         />
         <ProfilePanel tab={profileTab.tab} from={profileTab.from}>
-          {profileTab.tab === 'statistics' ? (
+          {profileTab.tab === 'admin' ? <AdminTab onNavigate={onNavigate} /> : profileTab.tab === 'statistics' ? (
               <div className="sx-pt-stack">
                 {activityIsland}
                 {chartPair}

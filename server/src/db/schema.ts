@@ -1,12 +1,21 @@
 // Database v2 normalized per-user Postgres schema.
 // Every user-scoped table references users(id) with explicit delete behavior, learner state is
 // normalized into per-user tables ready for row-level sync, and all timestamps use timestamptz.
-import { boolean, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
+import { boolean, check, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { CourseDoc, OpCall } from '@syntax-platform/course'
 
 export type UserRole = 'learner' | 'admin'
 export type LibrarySource = 'official' | 'community' | 'authored' | 'file'
 export type LessonProgressStatus = 'completed' | 'in_progress'
+export type ConnectionScope = 'courses' | 'admin'
+export type McpChannel = 'stable' | 'beta'
+
+/** A column that may only hold these words. Rows from before migration 0015 are left as they are. */
+const oneOf = (name: string, column: AnyPgColumn, words: readonly string[]) =>
+  check(name, sql`${column} in (${sql.raw(words.map(word => `'${word}'`).join(', '))})`)
+/** A word out of a stored course, kept by Postgres in a column of its own so that no list has to open the whole course. */
+const fromCourse = (field: string) => sql.raw(`"document" ->> '${field}'`)
 
 export const users = pgTable(
   'users',
@@ -16,13 +25,34 @@ export const users = pgTable(
     displayName: text('display_name'),
     /** Opaque public profile id so the Clerk user id is never exposed publicly. */
     publicId: text('public_id'),
+    /** An admin, made by an owner in the portal. Owners are named in SYNTAX_ADMIN_USER_IDS and nowhere here (admin/power.ts). */
     role: text('role').$type<UserRole>().notNull().default('learner'),
-    /** Gives everything this account makes the official check. Only an admin writes it (setOfficial). */
+    /** Gives everything this account makes the official check. Only an admin writes it (admin/changes.ts). */
     official: boolean('official').notNull().default(false),
+    /** While this is in the future the account is banned. A ban with no end is FOREVER (users.ts). */
+    bannedUntil: timestamp('banned_until', { withTimezone: true, mode: 'date' }),
+    banReason: text('ban_reason'),
+    /** Written at most every few minutes (users.ts). */
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true, mode: 'date' }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
-  table => [uniqueIndex('users_public_id').on(table.publicId)],
+  table => [
+    uniqueIndex('users_public_id').on(table.publicId),
+    index('users_created').on(table.createdAt),
+    index('users_last_seen').on(table.lastSeenAt),
+    oneOf('users_role_known', table.role, ['learner', 'admin']),
+  ],
+)
+
+/** The days, in UTC, each account was here. How many people use Syntax is counted from this. */
+export const userDays = pgTable(
+  'user_days',
+  {
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    day: date('day', { mode: 'string' }).notNull(),
+  },
+  table => [primaryKey({ columns: [table.userId, table.day] }), index('user_days_day').on(table.day)],
 )
 
 export const courses = pgTable(
@@ -32,12 +62,16 @@ export const courses = pgTable(
     ownerId: text('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     requestId: text('request_id'),
     document: jsonb('document').$type<CourseDoc>().notNull(),
+    name: text('name').generatedAlwaysAs(fromCourse('name')),
     version: integer('version').notNull(),
     /** Who else may open it with the link: none, viewer, commenter or editor. */
     linkAccess: text('link_access').notNull().default('none'),
     removedAt: timestamp('removed_at', { withTimezone: true, mode: 'date' }),
     listed: boolean('listed').notNull().default(false),
     publishedVersion: integer('published_version'),
+    /** An admin took it out of Community. Its owner still has it, and cannot publish it until an admin puts it back. */
+    takenDownAt: timestamp('taken_down_at', { withTimezone: true, mode: 'date' }),
+    takenDownReason: text('taken_down_reason'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull(),
   },
@@ -45,6 +79,9 @@ export const courses = pgTable(
     index('courses_owner').on(table.ownerId),
     index('courses_owner_listed').on(table.ownerId, table.listed, table.removedAt),
     uniqueIndex('courses_request').on(table.ownerId, table.requestId),
+    index('courses_created').on(table.createdAt),
+    index('courses_updated').on(table.updatedAt),
+    oneOf('courses_link_access_known', table.linkAccess, ['none', 'viewer', 'commenter', 'editor']),
   ],
 )
 
@@ -52,17 +89,28 @@ export const releases = pgTable(
   'releases',
   {
     docType: text('doc_type').notNull(),
-    docId: text('doc_id').notNull(),
+    docId: text('doc_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
     number: integer('number').notNull(),
     version: integer('version').notNull(),
     document: jsonb('document').$type<CourseDoc>().notNull(),
+    name: text('name').generatedAlwaysAs(fromCourse('name')),
+    description: text('description').generatedAlwaysAs(fromCourse('description')),
+    subject: text('subject').generatedAlwaysAs(sql.raw(`nullif(btrim("document" ->> 'subject'), '')`)),
+    colour: text('colour').generatedAlwaysAs(fromCourse('colour')),
+    picture: text('picture').generatedAlwaysAs(fromCourse('picture')),
+    lessons: integer('lessons').generatedAlwaysAs(sql.raw(`jsonb_array_length(jsonb_path_query_array("document", '$.lessons[*]'))`)),
+    pages: integer('pages').generatedAlwaysAs(sql.raw(`jsonb_array_length(jsonb_path_query_array("document", '$.lessons[*].pages[*]'))`)),
     note: text('note'),
     publishedAt: timestamp('published_at', { withTimezone: true, mode: 'date' }).notNull(),
     publishedBy: text('published_by').references(() => users.id, { onDelete: 'set null' }),
+    /** An admin looked at this release and left it up. */
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true, mode: 'date' }),
   },
   table => [
     primaryKey({ columns: [table.docType, table.docId, table.number] }),
     index('releases_by_maker').on(table.publishedBy, table.publishedAt),
+    index('releases_course').on(table.docId, table.number),
+    index('releases_published').on(table.publishedAt),
   ],
 )
 
@@ -91,6 +139,8 @@ export const courseChanges = pgTable(
     primaryKey({ columns: [table.courseId, table.version] }),
     index('changes_run').on(table.runId),
     uniqueIndex('changes_request').on(table.courseId, table.requestId),
+    oneOf('changes_kind_known', table.kind, ['create', 'edit', 'undo', 'redo', 'remove']),
+    oneOf('changes_actor_known', table.actorKind, ['person', 'ai', 'cli']),
   ],
 )
 
@@ -116,6 +166,8 @@ export const runs = pgTable(
     index('runs_connection_status').on(table.connectionId, table.status),
     index('runs_user_started').on(table.userId, table.startedAt),
     index('runs_course_started').on(table.courseId, table.startedAt),
+    index('runs_started').on(table.startedAt),
+    oneOf('runs_status_known', table.status, ['working', 'finished', 'stopped']),
   ],
 )
 
@@ -127,7 +179,7 @@ export const courseMembers = pgTable(
     role: text('role').notNull(),
     addedAt: timestamp('added_at', { withTimezone: true, mode: 'date' }).notNull(),
   },
-  table => [primaryKey({ columns: [table.courseId, table.userId] }), index('course_members_user').on(table.userId)],
+  table => [primaryKey({ columns: [table.courseId, table.userId] }), index('course_members_user').on(table.userId), oneOf('course_members_role_known', table.role, ['viewer', 'commenter', 'editor'])],
 )
 
 /** AI apps (MCP clients, the CLI) that registered themselves (OAuth dynamic client registration). */
@@ -150,8 +202,17 @@ export const aiConnections = pgTable(
     /** The last call the AI itself made: survives server restarts for presence. */
     lastAiCallAt: timestamp('last_ai_call_at', { withTimezone: true, mode: 'date' }),
     revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'date' }),
+    /** What the person agreed to: their own courses, or running Syntax as an admin. */
+    scope: text('scope').$type<ConnectionScope>().notNull().default('courses'),
+    /** Which MCP answers it: the website it was connected from, Beta or Stable, decides. */
+    channel: text('channel').$type<McpChannel>().notNull().default('stable'),
   },
-  table => [index('ai_connections_user').on(table.userId)],
+  table => [
+    index('ai_connections_user').on(table.userId),
+    index('ai_connections_client').on(table.clientId),
+    oneOf('ai_connections_scope_known', table.scope, ['courses', 'admin']),
+    oneOf('ai_connections_channel_known', table.channel, ['stable', 'beta']),
+  ],
 )
 
 /** Codes, access tokens and refresh tokens of a connection, stored only as a SHA-256 hash. */
@@ -167,7 +228,11 @@ export const oauthTokens = pgTable(
     codeChallenge: text('code_challenge'),
     redirectUri: text('redirect_uri'),
   },
-  table => [index('oauth_tokens_connection').on(table.connectionId)],
+  table => [
+    index('oauth_tokens_connection').on(table.connectionId),
+    index('oauth_tokens_expires').on(table.expiresAt),
+    oneOf('oauth_tokens_kind_known', table.kind, ['code', 'access', 'refresh']),
+  ],
 )
 
 export interface StoredCourseProgress {
@@ -233,7 +298,11 @@ export const userLibrary = pgTable(
     removedAt: timestamp('removed_at', { withTimezone: true, mode: 'date' }),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
-  table => [primaryKey({ columns: [table.userId, table.courseId] })],
+  table => [
+    primaryKey({ columns: [table.userId, table.courseId] }),
+    index('user_library_course').on(table.courseId),
+    oneOf('user_library_source_known', table.source, ['official', 'community', 'authored', 'file']),
+  ],
 )
 
 /** Per-user course-level recency and finish timestamps (kept even before opening a lesson). */
@@ -266,7 +335,10 @@ export const lessonProgress = pgTable(
     draft: jsonb('draft'),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
-  table => [primaryKey({ columns: [table.userId, table.courseId, table.lessonId] })],
+  table => [
+    primaryKey({ columns: [table.userId, table.courseId, table.lessonId] }),
+    oneOf('lesson_progress_status_known', table.status, ['completed', 'in_progress']),
+  ],
 )
 
 /** Per-user daily lesson finish diary for streaks and activity history. */
@@ -279,7 +351,11 @@ export const lessonActivity = pgTable(
     localDay: date('local_day', { mode: 'string' }).notNull(),
     finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
-  table => [primaryKey({ columns: [table.userId, table.courseId, table.lessonId, table.localDay] })],
+  table => [
+    primaryKey({ columns: [table.userId, table.courseId, table.lessonId, table.localDay] }),
+    index('lesson_activity_finished').on(table.finishedAt),
+    index('lesson_activity_course').on(table.courseId, table.finishedAt),
+  ],
 )
 
 export const problemReports = pgTable('problem_reports', {
@@ -287,6 +363,8 @@ export const problemReports = pgTable('problem_reports', {
   received: timestamp('received', { withTimezone: true, mode: 'date' }).notNull(),
   kind: text('kind').notNull(),
   body: jsonb('body').notNull(),
+  /** An admin dealt with it. */
+  doneAt: timestamp('done_at', { withTimezone: true, mode: 'date' }),
 }, table => [index('problem_reports_received').on(table.received)])
 
 /**

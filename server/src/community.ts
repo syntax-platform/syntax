@@ -1,10 +1,11 @@
-// Public Community catalogue backed by Postgres: returns listed, non-removed courses joined with
-// their latest numbered release and maker profile, with optional subject/search filtering.
-import { and, desc, eq, isNull } from 'drizzle-orm'
+// The Community catalogue: each published course at its latest release, with its maker. Postgres does the searching and
+// the paging from columns it keeps beside each release, so no course is opened to list it.
+import { and, count, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { Db } from './db/index.ts'
 import { courses, releases, users } from './db/schema.ts'
 import { toMs } from './db/time.ts'
 import { makerOf } from './makers.ts'
+import { ownerNotBanned } from './users.ts'
 
 export interface CommunityQuery {
   subject?: string
@@ -13,105 +14,49 @@ export interface CommunityQuery {
   offset?: number
 }
 
-export interface CommunityCourseSummary {
-  id: string
-  name: string
-  subject: string | null
-  description: string | null
-  colour: string | null
-  picture: string | null
-  lessons: number
-  pages: number
-  releaseNumber: number
-  version: number
-  publishedAt: number
-  maker: { id: string; name: string; official: boolean } | null
-}
+/** What a person typed, looked for as it stands: % and _ mean themselves. */
+export const containing = (words: string) => `%${words.replace(/[\\%_]/g, '\\$&')}%`
 
-export interface CommunityCatalogResponse {
-  courses: CommunityCourseSummary[]
-  subjects: string[]
-  total: number
-}
-
-export async function listCommunityCourses(
-  db: Db,
-  query: CommunityQuery = {},
-): Promise<CommunityCatalogResponse> {
-  const rows = await db
+export async function listCommunityCourses(db: Db, query: CommunityQuery = {}) {
+  const latest = db
     .selectDistinctOn([releases.docId], {
-      id: courses.id,
-      releaseNumber: releases.number,
-      version: releases.version,
-      publishedAt: releases.publishedAt,
-      document: releases.document,
-      user: users,
+      id: releases.docId, name: releases.name, subject: releases.subject, description: releases.description,
+      colour: releases.colour, picture: releases.picture, lessons: releases.lessons, pages: releases.pages,
+      number: releases.number, version: releases.version, publishedAt: releases.publishedAt, publishedBy: releases.publishedBy,
     })
     .from(releases)
     .innerJoin(courses, eq(courses.id, releases.docId))
-    .leftJoin(users, eq(users.id, releases.publishedBy))
-    .where(and(eq(releases.docType, 'course'), eq(courses.listed, true), isNull(courses.removedAt)))
+    .where(and(eq(courses.listed, true), isNull(courses.removedAt), ownerNotBanned))
     .orderBy(releases.docId, desc(releases.number))
+    .as('latest')
 
-  const mapped: CommunityCourseSummary[] = rows
-    .map(row => {
-      const doc = row.document as unknown as {
-        name?: string
-        subject?: string
-        description?: string
-        colour?: string
-        picture?: string
-        lessons?: Array<{ pages?: unknown[] }>
-      }
-      const lessons = Array.isArray(doc?.lessons) ? doc.lessons : []
-      const pages = lessons.reduce(
-        (sum, lesson) => sum + (Array.isArray(lesson?.pages) ? lesson.pages.length : 0),
-        0,
-      )
-      return {
-        id: row.id,
-        name: typeof doc?.name === 'string' && doc.name.trim() ? doc.name : row.id,
-        subject: typeof doc?.subject === 'string' && doc.subject.trim() ? doc.subject.trim() : null,
-        description:
-          typeof doc?.description === 'string' && doc.description.trim()
-            ? doc.description.trim()
-            : null,
-        colour: typeof doc?.colour === 'string' ? doc.colour : null,
-        picture: typeof doc?.picture === 'string' ? doc.picture : null,
-        lessons: lessons.length,
-        pages,
-        releaseNumber: row.releaseNumber,
-        version: row.version,
-        publishedAt: toMs(row.publishedAt),
-        maker: row.user ? makerOf(row.user) : null,
-      }
-    })
-    .sort((a, b) => b.publishedAt - a.publishedAt)
-
-  const subjects = Array.from(
-    new Set(mapped.map(item => item.subject).filter((s): s is string => Boolean(s))),
-  ).sort((a, b) => a.localeCompare(b))
-
-  const subjectFilter = query.subject?.trim().toLowerCase() ?? ''
-  const textFilter = query.q?.trim().toLowerCase() ?? ''
-
-  const filtered = mapped.filter(item => {
-    if (subjectFilter && (item.subject?.toLowerCase() ?? '') !== subjectFilter) return false
-    if (textFilter) {
-      const hay = [item.name, item.subject ?? '', item.description ?? '', item.maker?.name ?? '']
-        .join(' ')
-        .toLowerCase()
-      if (!hay.includes(textFilter)) return false
-    }
-    return true
-  })
-
-  const limit = Math.min(100, Math.max(1, Math.floor(query.limit ?? 48)))
-  const offset = Math.max(0, Math.floor(query.offset ?? 0))
-
+  const subject = query.subject?.trim().toLowerCase()
+  const words = query.q?.trim()
+  const asked = and(
+    subject ? eq(sql`lower(${latest.subject})`, subject) : undefined,
+    words ? sql`concat_ws(' ', ${latest.name}, ${latest.subject}, btrim(${latest.description}), ${users.displayName}) ilike ${containing(words)}` : undefined,
+  )
+  const [rows, [found], subjects] = await Promise.all([
+    db.select({
+      id: latest.id, name: latest.name, subject: latest.subject, description: latest.description, colour: latest.colour,
+      picture: latest.picture, lessons: latest.lessons, pages: latest.pages, releaseNumber: latest.number,
+      version: latest.version, publishedAt: latest.publishedAt, user: users,
+    }).from(latest).leftJoin(users, eq(users.id, latest.publishedBy)).where(asked)
+      .orderBy(desc(latest.publishedAt), latest.id)
+      .limit(Math.min(100, Math.max(1, Math.floor(query.limit ?? 48))))
+      .offset(Math.max(0, Math.floor(query.offset ?? 0))),
+    db.select({ total: count() }).from(latest).leftJoin(users, eq(users.id, latest.publishedBy)).where(asked),
+    db.selectDistinct({ subject: latest.subject }).from(latest).where(isNotNull(latest.subject)),
+  ])
   return {
-    courses: filtered.slice(offset, offset + limit),
-    subjects,
-    total: filtered.length,
+    courses: rows.map(({ publishedAt, user, ...course }) => ({
+      ...course,
+      name: course.name?.trim() ? course.name : course.id,
+      description: course.description?.trim() || null,
+      publishedAt: toMs(publishedAt),
+      maker: user ? makerOf(user) : null,
+    })),
+    subjects: subjects.map(row => row.subject!).sort((a, b) => a.localeCompare(b)),
+    total: found!.total,
   }
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { LogOut, Settings, User } from 'lucide-react'
+import { LogOut, Settings, ShieldCheck, User } from 'lucide-react'
 import type { SiteAccount } from '../account'
+import { useAdminPower } from '../admin/adminPower'
 import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
 import { logInfo } from '../core/log'
 import { hideAtEnd, showAtEnd, useAtEnd } from '../shell/barEnd'
@@ -50,6 +51,9 @@ export function ProfileMenu({
   const wrapRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLAnchorElement>(null)
   const menuId = useId()
+  // Asked for as the pointer comes near, so the menu does not grow a line once it is open.
+  const [near, setNear] = useState(false)
+  const power = useAdminPower(account?.uid ?? null, open || near)
 
   const close = useCallback(
     (reason: CloseReason, returnFocus: boolean) => {
@@ -95,7 +99,7 @@ export function ProfileMenu({
     }
   }
 
-  const choose = (to: '/profile' | '/settings' | 'leave') => {
+  const choose = (to: '/profile' | '/settings' | '/admin' | 'leave') => {
     close('select', false)
     if (to === 'leave') onSignOut?.()
     else onNavigate(to)
@@ -125,6 +129,8 @@ export function ProfileMenu({
           if (open) close('toggle', true)
           else openMenu('panel')
         }}
+        onPointerEnter={() => setNear(true)}
+        onFocus={() => setNear(true)}
         onKeyDown={onButtonKeyDown}
       >
         {picture}
@@ -179,6 +185,11 @@ export function ProfileMenu({
           >
             Settings
           </MenuItem>
+          {power && !path.startsWith('/admin') && (
+            <MenuItem icon={<ShieldCheck {...ICON} />} testId="profile-menu-admin" onSelect={() => choose('/admin')} {...routePreloadProps('/admin')}>
+              Admin
+            </MenuItem>
+          )}
         </div>
         {onSignOut && (
           <>

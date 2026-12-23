@@ -1,4 +1,4 @@
-// The chat card as one HTML file. packages/mcp serves it.
+// The chat card as one HTML file. It goes to the MCP's repository with the course rules (scripts/mcp/send-rules.mjs).
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
