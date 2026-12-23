@@ -74,7 +74,8 @@ describe('a browser last used with Stable v0.2.1', () => {
     expect(loadSitePrefs()).toMatchObject({ showSema: false })
     expect(readSoundPreference()).toBe(true)
     expect(readColorModePreference()).toBe('dark')
-    expect(isLabEnabled('pixelBanners')).toBe(true)
+    // The one Labs feature that was on (pixelBanners) is gone; what was saved about it does no harm.
+    expect(isLabEnabled('welcomeIntro')).toBe(false)
     expect(readChannelPreference()).toBe('beta')
     expect(parseProfileCard(localStorage.getItem('syntax.profile.v1'))).toEqual({ bio: 'Learning.', banner: 'teal', picture: 'photo' })
     expect(readSavedOrder()).toBe('name')

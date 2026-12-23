@@ -28,13 +28,6 @@ export interface LabDefinition {
  * cleanly sectioned off from core screens and can move `'opt-in' -> 'beta' -> 'default'` in one line.
  */
 const LABS = {
-  pixelBanners: {
-    id: 'pixelBanners',
-    title: 'Pixel Page Banners',
-    description:
-      'Show pixel-art banner scenes across the top of Library, Settings, and What\'s New. Off by default for a tighter layout with more room for your courses.',
-    rollout: 'opt-in',
-  },
   welcomeIntro: {
     id: 'welcomeIntro',
     title: 'Welcome Intro',
