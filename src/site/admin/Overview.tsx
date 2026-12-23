@@ -1,9 +1,8 @@
-import { useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronRight } from 'lucide-react'
 import type { Compared, OverviewAnswer } from './contract'
 import { pressLink, Section } from '../ui/page'
 import { CapsuleControl } from '../ui/tabs/CapsuleControl'
-import { useRead } from './adminData'
+import { useRead, useView } from './adminData'
 import { useAdmin } from './AdminHost'
 import { Told } from './adminParts'
 import { count, counted, lasting, moved, size } from './adminWords'
@@ -36,9 +35,9 @@ function Moved({ of, days }: { of: Compared; days: string }) {
 }
 
 export function Overview() {
-  const [span, setSpan] = useState<Span>('30')
-  const [figure, setFigure] = useState<FigureKey>('active')
-  const answer = useRead('overview', { days: Number(span) })
+  const [span, setSpan] = useView<Span>('span', '30')
+  const [figure, setFigure] = useView<FigureKey>('figure', 'active')
+  const answer = useRead('overview', { days: Number(span) }, true)
   const shown = FIGURES.find(({ key }) => key === figure)!
   return (
     <Told answer={answer} shape={<><span className="sx-shape adm-shape-head" /><span className="sx-shape adm-shape-chart" /></>}>

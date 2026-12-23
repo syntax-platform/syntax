@@ -1,7 +1,6 @@
-import { useState } from 'react'
 import { SearchBox } from '../ui/searchBox'
 import { CapsuleControl } from '../ui/tabs/CapsuleControl'
-import { useList } from './adminData'
+import { useList, useView } from './adminData'
 import { LongList, PersonLine, Rows, useSettled } from './adminParts'
 import { counted } from './adminWords'
 
@@ -14,8 +13,8 @@ const SHOWS = [
 type Show = (typeof SHOWS)[number]['value']
 
 export function People() {
-  const [show, setShow] = useState<Show>('everyone')
-  const [words, setWords] = useState('')
+  const [show, setShow] = useView<Show>('People show', 'everyone')
+  const [words, setWords] = useView('People words', '')
   const q = useSettled(words)
   const list = useList('find_people', { show, ...(q ? { q } : {}) }, person => person.personId)
   return (

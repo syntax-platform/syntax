@@ -125,6 +125,19 @@ describe('the admin portal', () => {
     expect(within(screen.getByTestId('admin-ask')).getByLabelText('Why')).toBeTruthy()
   })
 
+  it('keeps what was looked for, and how far the list was opened, on the way back', async () => {
+    const people = Array.from({ length: 25 }, (_, at) => ({ ...maker.person, personId: `p_${at}`, name: `Ada ${at}` }))
+    server.answers.find_people = { total: 60, items: people }
+    open('/admin/people')
+    fireEvent.click(await screen.findByText('Makers'))
+    fireEvent.click(await screen.findByText('Show More'))
+    await waitFor(() => expect(server.calls).toContainEqual(['find_people', { show: 'makers', limit: 25, offset: 25 }]))
+    cleanup()
+    server.calls = []
+    open('/admin/people')
+    await waitFor(() => expect(server.calls).toContainEqual(['find_people', { show: 'makers', limit: 25, offset: 25 }]))
+  })
+
   it('agrees to what an AI asked for', async () => {
     Object.assign(server.answers, {
       list_requests: { total: 1, items: [{ requestId: 'r1', askedAt: Date.now(), expiresAt: Date.now() + 1000, aiName: 'Claude', action: 'ban_person', targetName: 'Ada', input: { personId: 'p_maker', reason: 'Adverts' } }] },

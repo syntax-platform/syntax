@@ -1,7 +1,6 @@
-import { useState } from 'react'
 import { SearchBox } from '../ui/searchBox'
 import { CapsuleControl } from '../ui/tabs/CapsuleControl'
-import { useList } from './adminData'
+import { useList, useView } from './adminData'
 import { CourseLine, LongList, Rows, useSettled } from './adminParts'
 import { counted } from './adminWords'
 
@@ -15,8 +14,8 @@ type Show = (typeof SHOWS)[number]['value']
 const NONE: Record<Show, string> = { published: 'Nothing Is Published Yet', waiting: 'Every Release Is Looked At', taken_down: 'Nothing Is Taken Down', drafts: 'No Drafts' }
 
 export function Courses() {
-  const [show, setShow] = useState<Show>('published')
-  const [words, setWords] = useState('')
+  const [show, setShow] = useView<Show>('Courses show', 'published')
+  const [words, setWords] = useView('Courses words', '')
   const q = useSettled(words)
   const list = useList('find_courses', { show, ...(q ? { q } : {}) }, course => course.courseId)
   return (

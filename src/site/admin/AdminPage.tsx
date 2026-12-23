@@ -1,11 +1,13 @@
 // Where Syntax is run. The server refuses everyone who does not run it on every single call; to them this page says what
 // any wrong address says. How it is run: docs/running/admin.md.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeName, Power } from './contract'
 import { useAccountState } from '../account/accountState'
 import { logWarn } from '../core/log'
+import { holdDepth } from '../frame/usePageDepth'
 import { notify } from '../notice/notify'
 import { NotHerePage } from '../pages/Placeholders'
+import { returnedDepth } from '../shell/place'
 import { PageWait } from '../ui/loading'
 import { CapsuleControl } from '../ui/tabs/CapsuleControl'
 import { changeAdmin, refreshAdmin, useMissed, useRead } from './adminData'
@@ -30,14 +32,24 @@ export function AdminPage({ place, path, onNavigate }: { place: AdminPlace; path
   const power = useAdminPower(uid, true)
   if (power === null) return <NotHerePage path={path} onNavigate={onNavigate} />
   if (power === undefined) return <PageWait onTryAgain={() => uid && askAgain(uid)} />
-  return <Portal place={place} power={power} onNavigate={onNavigate} />
+  return <Portal place={place} path={path} power={power} onNavigate={onNavigate} />
 }
 
-function Portal({ place, power, onNavigate }: { place: AdminPlace; power: Power; onNavigate: (path: string) => void }) {
+function Portal({ place, path, power, onNavigate }: { place: AdminPlace; path: string; power: Power; onNavigate: (path: string) => void }) {
   const [asked, setAsked] = useState<Ask | null>(null)
   const missed = useMissed()
   const { value: overview } = useRead('overview', { days: 30 })
   const waiting = overview ? overview.waiting.courses + overview.waiting.reports + overview.waiting.requests : 0
+
+  // Its places are one page to the frame, so each opens at its own top here, and on the way back where it was left.
+  const shown = useRef(path)
+  useLayoutEffect(() => {
+    if (shown.current === path) return
+    shown.current = path
+    const top = returnedDepth() ?? 0
+    window.scrollTo({ top })
+    return holdDepth(top)
+  }, [path])
 
   // It is left open on a second screen: what it says stays true, and nothing is asked for while nobody looks.
   useEffect(() => {

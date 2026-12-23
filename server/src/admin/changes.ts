@@ -29,7 +29,7 @@ const DAY_MS = 86_400_000
 /** The account a change is about. Owners are out of reach, an admin is reached only by an owner, and nobody acts on themselves. */
 async function personOf(tx: Db, admin: Admin, site: Site, personId: string, allowSelf = false) {
   const [row] = await tx.select().from(users).where(eq(users.publicId, personId)).for('update')
-  if (!row) return fail(404, 'There is no account with that personId.')
+  if (!row) return fail(404, 'There is no such account.')
   if (row.id === admin.id) return allowSelf ? { row } : fail(403, 'You cannot do this to your own account.')
   const power = powerOf(row, site)
   if (power === 'owner') return fail(403, 'This is an owner of Syntax. Only the hosting settings change an owner.')
@@ -40,7 +40,7 @@ const targetOf = (row: typeof users.$inferSelect): Changed['target'] => ({ kind:
 
 async function courseOf(tx: Db, courseId: string) {
   const [row] = await tx.select().from(courses).where(and(eq(courses.id, courseId), isNull(courses.removedAt))).for('update')
-  return row ? { row, target: { kind: 'course' as const, id: row.id, name: row.name } } : fail(404, 'There is no course with that courseId.')
+  return row ? { row, target: { kind: 'course' as const, id: row.id, name: row.name } } : fail(404, 'There is no such course.')
 }
 
 /** Everyone looking at the course, and its maker's own list, hear that it is or is not in Community. */

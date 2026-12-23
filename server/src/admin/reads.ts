@@ -120,7 +120,7 @@ async function actionsWhere(db: Db, asking: Asking, where: SQL | undefined, limi
 
 async function readPerson(db: Db, asking: Asking, personId: string): Promise<PersonAnswer | Fail> {
   const [found] = (await people(db, asking, sql`u.public_id = ${personId}`, 1, 0)).items
-  if (!found) return fail(404, 'There is no account with that personId. Find it with find_people.')
+  if (!found) return { ...fail(404, 'There is no such account. It may have been deleted.'), next: 'Look for it with find_people.' }
   const mine = asking.byAi ? sql`c.listed` : sql`true`
   const [courses, connections, actions, days] = await Promise.all([
     coursesWhere(db, sql`u.public_id = ${personId} and ${mine}`, 50, 0),
@@ -142,7 +142,7 @@ async function readPerson(db: Db, asking: Asking, personId: string): Promise<Per
 
 async function inspect(db: Db, asking: Asking, courseId: string): Promise<InspectAnswer | Fail> {
   const [course] = (await coursesWhere(db, sql`c.id = ${courseId}`, 1, 0)).items
-  if (!course || (asking.byAi && course.status === 'draft')) return fail(404, 'There is no course with that courseId. Find it with find_courses.')
+  if (!course || (asking.byAi && course.status === 'draft')) return { ...fail(404, 'There is no such course. Its maker may have deleted it.'), next: 'Look for it with find_courses.' }
   const [release] = await db.select({ number: releases.number, note: releases.note, document: releases.document })
     .from(releases).where(eq(releases.docId, courseId)).orderBy(desc(releases.number)).limit(1)
   return { course, release: (release as InspectAnswer['release'] | undefined) ?? null }
