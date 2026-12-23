@@ -46,7 +46,7 @@ jobs:
           shared=(packages/course/ courses/ scripts/courses.mjs .github/workflows/ci.yml)
           website=$(changed "${shared[@]}" src/ public/ scripts/ website/ address.ts index.html package.json package-lock.json tsconfig.json vite.config.ts vitest.config.ts .env.example)
           course=$(changed "${shared[@]}")
-          server=$(changed "${shared[@]}" server/ packages/mcp/ src/site/create/aiWindow/ vite.mcp-app.config.ts)
+          server=$(changed "${shared[@]}" server/ src/site/create/aiWindow/ vite.mcp-app.config.ts)
           printf 'website=%s\ncourse=%s\nserver=%s\n' "$website" "$course" "$server" >> "$GITHUB_OUTPUT"
 
   # The website's build and its tests run as two jobs side by side: neither needs the other's output.
@@ -128,16 +128,14 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             packages/course/package-lock.json
-            packages/mcp/package-lock.json
             server/package-lock.json
-      # The server serves the built chat card (dist/mcp-app), and its end-to-end test checks the real one.
-      - run: npm ci && npm run build:mcp-app
+      # The server's end-to-end tests read the site's code.
+      - run: npm ci
         working-directory: .
       - run: npm run course
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-        working-directory: packages/mcp
 
   # The one check main requires before a pull request merges. A job skipped because its files did not change counts
   # as passing; a failed or cancelled one does not.

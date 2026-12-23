@@ -1,4 +1,4 @@
-// The chat card's page: one HTML file (dist/mcp-app), served by packages/mcp as an MCP App.
+// The chat card's page: one HTML file (dist/mcp-app), served by the MCP as an MCP App.
 import { useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'

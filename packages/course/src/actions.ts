@@ -10,7 +10,7 @@ import { ROUTES } from './routes.js'
 /**
  * The contract between a course server and whatever calls it: the website, the MCP. Beta's and Stable's may be of
  * different ages, so an action keeps accepting what it accepted (scripts/mcp/compat.mjs proves it before a merge).
- * One that no longer can raises this number, and `packages/mcp/src/remote.ts` then has to speak both.
+ * One that no longer can raises this number, and `src/remote.ts` in the MCP's repository then has to speak both.
  */
 export const CONTRACT = 1
 

@@ -5,16 +5,9 @@ watchPatterns = [
   "Dockerfile",
   ".dockerignore",
   "railway.toml",
-  "package.json",
-  "package-lock.json",
-  "tsconfig.json",
-  "vite.mcp-app.config.ts",
-  "address.ts",
   "server/**",
   "packages/course/**",
-  "packages/mcp/**",
   "courses/**",
-  "src/**",
 ]
 
 [deploy]

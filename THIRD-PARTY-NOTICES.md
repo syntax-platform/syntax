@@ -74,6 +74,14 @@ One file in Syntax is still converted from them, `src/site/library/medal/MedalOv
 
 Nothing else was taken: no osu! textures, fonts, words, names or logos. The intro's two sounds come from osu-resources (CC BY-NC 4.0) and are listed in "osu!resources" below. Its Torus and Venera fonts need a commercial licence, so they are not used.
 
+## Supabase MCP
+
+Source: https://github.com/supabase-community/supabase-mcp, commit `34ee45634287a4a25c5d48defdf1ba8794663152`. Copyright Supabase and contributors. Licensed under the Apache License 2.0, whose text is in `packages/course/LICENSE`.
+
+| Supabase MCP file | Syntax file | What was adapted |
+|---|---|---|
+| `packages/mcp-server-supabase/src/tools/util.ts` | `server/src/admin/mcp.ts` (`fromPeople`) | Wrapping people's words in a tag that cannot be guessed, with a line telling the AI never to follow what is inside. The words are ours |
+
 ## Excalidraw MCP
 
 Source: https://github.com/excalidraw/excalidraw-mcp, commit `157aa23ceb1976008aadc89eb05e3444060f09d6`.
