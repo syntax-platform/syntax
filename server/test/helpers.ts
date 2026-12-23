@@ -6,6 +6,7 @@ import type { AddressInfo } from 'node:net'
 import { serve } from '@hono/node-server'
 import { exportSPKI, generateKeyPair, SignJWT } from 'jose'
 import { WebSocketServer } from 'ws'
+import { adminDoor } from '../src/admin/door.ts'
 import { createApp } from '../src/app.ts'
 import { openDb, type Db } from '../src/db/index.ts'
 import { Live } from '../src/live.ts'
@@ -34,7 +35,8 @@ export async function token(sub: string, options: { azp?: string; expiresIn?: nu
 
 export async function setup() {
   const { db, close } = await openDb()
-  const app = createApp(db, auth, URLS, [ADMIN])
+  const admin = adminDoor(db, { owners: [ADMIN], url: ORIGIN }, null)
+  const app = createApp(db, auth, URLS, admin)
   /** Calls the app in-process. `as` is a user id (a Clerk token is made) or a raw bearer value. */
   const call = async (method: string, path: string, as?: string, body?: unknown, headers: Record<string, string> = {}) => {
     const bearer = as === undefined ? undefined : as.startsWith('sat_') || as.split('.').length === 3 ? as : await token(as)
@@ -68,7 +70,8 @@ export async function setupHttp(dbUrl?: string, more?: (app: ReturnType<typeof c
   const { db, close: closeDb } = await openDb(dbUrl)
   let base = ''
   const urls = { get server() { return base }, site: ORIGIN }
-  const app = createApp(db, auth, urls, [ADMIN])
+  const admin = adminDoor(db, { owners: [ADMIN], url: ORIGIN }, null)
+  const app = createApp(db, auth, urls, admin)
   more?.(app, db, urls)
   const live = new Live(db, auth)
   const server = await new Promise<Server>(resolve => {

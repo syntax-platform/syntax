@@ -13,7 +13,7 @@ import { runAction } from './door.ts'
 import { log } from './log.ts'
 import type { OAuthUrls } from './oauth.ts'
 import { connectionCalled, connectionLeft, connectionSeen } from './presence.ts'
-import { ensureUser } from './users.ts'
+import { arrive, bannedWords, isBanned } from './users.ts'
 
 export const CARD_HTML = path.join(
   process.env.SYNTAX_MCP_APP_DIR ?? fileURLToPath(new URL('../../dist/mcp-app/', import.meta.url)), 'course-window-1.html')
@@ -38,7 +38,8 @@ export function mountMcp(app: Pick<Hono<any>, 'all'>, db: Db, auth: AuthConfig, 
       const { caller } = checked
       if (caller.via !== 'connection') return { ok: false, reason: 'an AI app connects with its own access token' }
       const { userId, connectionId, app: aiName } = caller
-      await ensureUser(db, userId)
+      const account = await arrive(db, userId)
+      if (isBanned(account)) return { ok: false, reason: bannedWords(account) }
       return {
         ok: true,
         connection: {

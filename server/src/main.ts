@@ -4,6 +4,8 @@ import { WebSocketServer } from 'ws'
 import type { Server } from 'node:http'
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { clerkDirectory } from './admin/directory.ts'
+import { adminDoor } from './admin/door.ts'
 import { createApp } from './app.ts'
 import { recoverRuns } from './courses.ts'
 import { openDb } from './db/index.ts'
@@ -25,14 +27,15 @@ const { db, close, dump } = await openDb(env.DATABASE_URL || './data/pg')
 await recoverRuns(db)
 const port = Number(env.PORT ?? 8787)
 const urls = { server: env.SYNTAX_SERVER_URL ?? `http://localhost:${port}`, site: env.SYNTAX_SITE_URL ?? 'http://localhost:5189' }
-const admins = (env.SYNTAX_ADMIN_USER_IDS ?? '').split(',').map(id => id.trim()).filter(Boolean)
+const owners = (env.SYNTAX_ADMIN_USER_IDS ?? '').split(',').map(id => id.trim()).filter(Boolean)
+const admin = adminDoor(db, { owners, url: urls.site }, auth.secretKey ? clerkDirectory(auth.secretKey) : null)
 const rateLimitMax = Number(env.SYNTAX_RATE_LIMIT_MAX ?? 240)
 const rateLimitWindowMs = Number(env.SYNTAX_RATE_LIMIT_WINDOW_MS ?? 60_000)
 const app = createApp(
   db,
   auth,
   urls,
-  admins,
+  admin,
   Number.isFinite(rateLimitMax) && rateLimitMax > 0 ? { max: rateLimitMax, windowMs: rateLimitWindowMs } : undefined,
 )
 mountMcp(app, db, auth, urls)

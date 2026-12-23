@@ -19,20 +19,21 @@ import { checkLessonUnlocked, readCourseLocks } from './locks.ts'
 import { rateLimit, securityHeaders, type RateLimitOptions } from './rateLimit.ts'
 import { readLatestReleaseWithOwner } from './releases.ts'
 import { reportRoutes } from './reports.ts'
-import { approve, clientOf, listConnections, oauthRoutes, revokeConnection, type OAuthUrls } from './oauth.ts'
-import { ensureUser } from './users.ts'
+import { approve, asksForAdmin, clientOf, listConnections, oauthRoutes, revokeConnection, type OAuthUrls } from './oauth.ts'
+import { adminRoutes } from './admin/routes.ts'
+import type { AdminDoor } from './admin/door.ts'
+import { arrive, bannedWords, isBanned } from './users.ts'
 
 type Env = { Variables: { caller: Caller; actor: Actor } }
 
 /** A run is one AI's session of work: its changes share a run id so the steps panel can group them. */
 const RUN_ID = /^[A-Za-z0-9_-]{1,64}$/
 
-/** `admins` are the accounts that may make another account official (SYNTAX_ADMIN_USER_IDS). */
 export function createApp(
   db: Db,
   auth: AuthConfig,
   urls: OAuthUrls,
-  admins: readonly string[] = [],
+  admin: AdminDoor,
   rateLimitOptions?: RateLimitOptions,
 ) {
   const app = new Hono<Env>()
@@ -153,7 +154,12 @@ export function createApp(
       return c.json({ code: 'not_signed_in', error: `Not signed in: ${checked.reason}.` }, 401)
     }
     const { caller } = checked
-    await ensureUser(db, caller.userId, { role: admins.includes(caller.userId) ? 'admin' : 'learner' })
+    const account = await arrive(db, caller.userId)
+    if (isBanned(account)) {
+      // A banned person still learns, still sees what is theirs, and can still leave.
+      const still = c.req.method === 'GET' || c.req.path === '/api/progress' || (c.req.method === 'DELETE' && c.req.path === '/api/account')
+      if (caller.via !== 'clerk' || !still) return refuse(c, 403, bannedWords(account))
+    }
     /* A person is a person. A connection is an AI, with an optional run id, unless it says it is the CLI. */
     let actor: Actor = { kind: 'person', id: caller.userId }
     if (caller.via === 'connection') {
@@ -188,16 +194,7 @@ export function createApp(
     return refused ?? reply(c, await courses.setMakerName(db, c.get('caller').userId, (await json(c)).displayName))
   })
 
-  app.put('/api/makers/:userId/official', async c => {
-    const refused = personOnly(c)
-    if (refused) return refused
-    const adminId = c.get('caller').userId
-    if (!admins.includes(adminId)) {
-      log('warn', 'maker.official_refused', { userId: adminId })
-      return refuse(c, 403, 'Only an admin of Syntax can make an account official.')
-    }
-    return reply(c, await courses.setOfficial(db, adminId, c.req.param('userId'), (await json(c)).official))
-  })
+  app.route('/api/admin', adminRoutes(admin, json, (c, result) => (result.ok ? c.json(result.answer) : reply(c, result))))
 
   app.get('/api/progress', act('read_progress'))
   app.post('/api/progress', act('sync_progress'))
@@ -288,13 +285,20 @@ export function createApp(
      never a connection, may allow or remove connections. */
   app.get('/api/connect/app', async c => {
     const client = await clientOf(db, c.req.query('client_id'))
-    return client ? c.json({ name: client.name }) : refuse(c, 404, 'This AI app is not registered with Syntax.')
+    return client ? c.json({ name: client.name, admin: asksForAdmin(c.req.query(), urls) }) : refuse(c, 404, 'This AI app is not registered with Syntax.')
   })
   app.post('/api/connect', async c => {
     const refused = personOnly(c)
     if (refused) return refused
     const body = await json(c)
-    const done = await approve(db, c.get('caller').userId, body, body.allow === true)
+    const { userId } = c.get('caller')
+    const forAdmin = asksForAdmin(body, urls)
+    if (forAdmin && body.allow === true) {
+      if (!await admin.admin(userId)) return refuse(c, 403, `This address is for the people who run Syntax. To make courses, connect ${urls.server}/mcp instead.`)
+      // The screen says it showed what an admin's AI can do. One from before that never agrees to it by accident.
+      if (body.shownAsAdmin !== true) return refuse(c, 400, 'Open this again in the newest Syntax to connect an AI as an admin.')
+    }
+    const done = await approve(db, userId, body, body.allow === true, { scope: forAdmin ? 'admin' : 'courses', channel: body.channel === 'beta' ? 'beta' : 'stable' })
     return done.ok ? c.json({ redirect: done.redirect }) : refuse(c, done.status, done.description)
   })
   app.get('/api/connections', async c => personOnly(c) ?? c.json({ connections: await listConnections(db, c.get('caller').userId) }))

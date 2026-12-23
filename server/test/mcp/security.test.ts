@@ -98,7 +98,7 @@ it('blocks AI OAuth connections from listing or calling progress and account too
     }
 
     // Defense in depth: even calling runAction directly with a connection caller and forged person actor is refused.
-    const forgedCaller = { userId: user, via: 'connection' as const, connectionId: 'conn-1', app: 'Claude' }
+    const forgedCaller = { userId: user, via: 'connection' as const, connectionId: 'conn-1', app: 'Claude', scope: 'courses' as const, channel: 'stable' as const }
     const forgedActor = { kind: 'person' as const, id: user }
     for (const action of ['read_progress', 'sync_progress', 'clear_progress', 'delete_account'] as const) {
       const direct = await runAction(t.db, forgedCaller, forgedActor, action, {})

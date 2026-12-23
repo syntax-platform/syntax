@@ -6,6 +6,7 @@
 // 113ec4a5), now on @clerk/backend's verifyToken instead of a hand-made JWKS check.
 import { verifyToken } from '@clerk/backend'
 import type { Db } from './db/index.ts'
+import type { ConnectionScope, McpChannel } from './db/schema.ts'
 import { ACCESS_PREFIX, checkAccessToken } from './oauth.ts'
 
 export interface AuthConfig {
@@ -19,7 +20,7 @@ export interface AuthConfig {
 
 export type Caller =
   | { userId: string; via: 'clerk'; expiresAt: number }
-  | { userId: string; via: 'connection'; connectionId: string; app: string }
+  | { userId: string; via: 'connection'; connectionId: string; app: string; scope: ConnectionScope; channel: McpChannel }
 export type AuthResult = { ok: true; caller: Caller } | { ok: false; reason: string }
 
 /** How far a token's expiry may disagree with this computer's clock. The live room uses the same allowance. */

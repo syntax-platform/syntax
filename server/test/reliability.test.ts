@@ -7,6 +7,7 @@ import { after, before, it } from 'node:test'
 import { eq } from 'drizzle-orm'
 import { WebSocket } from 'ws'
 import * as schema from '../src/db/schema.ts'
+import { adminDoor } from '../src/admin/door.ts'
 import { createApp } from '../src/app.ts'
 import { auth, sampleCourse, setup, URLS } from './helpers.ts'
 
@@ -107,7 +108,7 @@ it('deleting an account deletes what it published, and nothing of anyone else', 
 })
 
 it('counts requests by the address the host saw, not one the caller wrote', async () => {
-  const app = createApp(t.db, auth, URLS, [], { max: 2, windowMs: 60_000 })
+  const app = createApp(t.db, auth, URLS, adminDoor(t.db, { owners: [], url: '' }, null), { max: 2, windowMs: 60_000 })
   const hit = (forged: string) => app.request('/api/community', { headers: { 'x-real-ip': '203.0.113.9', 'x-forwarded-for': forged } })
   assert.deepEqual([(await hit('1.1.1.1')).status, (await hit('2.2.2.2')).status, (await hit('3.3.3.3')).status], [200, 200, 429])
 })
