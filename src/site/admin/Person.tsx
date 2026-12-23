@@ -2,65 +2,61 @@ import { useRef, useState } from 'react'
 import type { PersonAnswer, PersonRow } from './contract'
 import { Key } from '../ui/key'
 import { MenuItem, MenuPanel } from '../ui/menu'
-import { Row, Section } from '../ui/page'
+import { Row, RowList, Section } from '../ui/page'
 import { useRead } from './adminData'
 import { useAdmin } from './AdminHost'
 import type { Ask } from './AskSheet'
-import { ActionLine, CourseLine, Face, Mark, Named, Out, PersonMarks, RowShapes, Rows, Told } from './adminParts'
+import { ActionLine, CourseLine, Face, Mark, Named, PersonMarks, RowShapes, Rows, Told } from './adminParts'
 import { calendarDay, counted, nameOf, onDay, since } from './adminWords'
 
 const WEEKS = 13
 
-export function Person({ personId }: { personId: string }) {
+/** `still`: only to look at, under what is being decided about them. */
+export function Person({ personId, still }: { personId: string; still?: boolean }) {
   const answer = useRead('read_person', { personId })
   const { go } = useAdmin()
   return (
-    <>
-      <Out to="/admin/people" label="People" />
-      <Told answer={answer} shape={<><span className="sx-shape adm-shape-head" /><RowShapes rows={4} /></>} wayOut={{ label: 'Go to People', onClick: () => go('/admin/people') }}>
-        {found => <Found {...found} />}
-      </Told>
-    </>
+    <Told answer={answer} shape={<><span className="sx-shape adm-shape-head" /><RowShapes rows={4} /></>} wayOut={{ label: 'Go to People', onClick: () => go('/admin/people') }}>
+      {found => <Found {...found} still={still} />}
+    </Told>
   )
 }
 
-function Found({ person, courses, connections, actions, days }: PersonAnswer) {
+function Found({ person, courses, connections, actions, days, still }: PersonAnswer & { still?: boolean }) {
   const email = person.account?.email
   return (
-    <>
+    <article className="adm-one">
       <header className="adm-who">
         <Face person={person} large />
         <div className="adm-who-words">
-          <h2><Named name={nameOf(person)} official={person.official} /></h2>
+          <h2><Named name={nameOf(person)} official={person.official} /><PersonMarks person={person} /></h2>
           <p className="adm-quiet">{[email, `Joined ${onDay(person.joinedAt)}`, person.lastSeenAt && `here ${since(person.lastSeenAt)}`].filter(Boolean).join(' · ')}</p>
-          <p className="adm-marks"><PersonMarks person={person} /></p>
         </div>
+        {!still && <Doings person={person} connected={connections.length > 0} />}
       </header>
       {person.bannedUntil !== null && (
         <p className="adm-notice" role="note"><b>{person.bannedForever ? 'Banned with no end.' : `Banned until ${onDay(person.bannedUntil)}.`}</b> {person.banReason}</p>
       )}
-      <Doings person={person} connected={connections.length > 0} />
-
       <div className="adm-pair">
-        <Section title="Days Here">
+        <Section title="Days Here" size="small">
           <Days days={days} />
           <p className="adm-quiet">{days.length ? `${counted(days.length, 'day')} of the last 90` : 'Not here in the last 90 days'}{person.lessonsFinished > 0 && `, ${counted(person.lessonsFinished, 'lesson')} finished in all`}</p>
         </Section>
-        <Section title="AI Apps">
+        <Section title="AI Apps" size="small">
           {connections.length === 0 ? <p className="adm-quiet">None connected.</p> : (
-            <Rows>
+            <RowList>
               {connections.map(({ name, scope, channel, since: from, lastUsedAt }) => (
                 <Row key={`${name} ${from}`} title={name} meta={lastUsedAt ? `Used ${since(lastUsedAt)}` : `Connected ${since(from)}`} end={<>{scope === 'admin' && <Mark>Admin</Mark>}{channel === 'beta' && <Mark>Beta</Mark>}</>} />
               ))}
-            </Rows>
+            </RowList>
           )}
         </Section>
       </div>
-      <Section title="Courses">
+      <Section title="Courses" size="small">
         {courses.length === 0 ? <p className="adm-quiet">None made yet.</p> : <Rows>{courses.map(course => <CourseLine key={course.courseId} course={course} hideMaker />)}</Rows>}
       </Section>
-      {actions.length > 0 && <Section title="Record"><ul className="adm-acts">{actions.map(action => <ActionLine key={action.actionId} action={action} onThis />)}</ul></Section>}
-    </>
+      {actions.length > 0 && <Section title="Record" size="small"><ul className="adm-acts">{actions.map(action => <ActionLine key={action.actionId} action={action} onThis />)}</ul></Section>}
+    </article>
   )
 }
 

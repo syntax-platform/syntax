@@ -10,7 +10,7 @@ export type AdminTab = (typeof ADMIN_TABS)[number]['value']
 
 export interface AdminPlace {
   tab: AdminTab
-  /** One person or one course. */
+  /** One person, one course, or one thing that waits. */
   id: string | null
 }
 
@@ -19,7 +19,7 @@ export function adminPlace(path: string): AdminPlace | null {
   if (first !== 'admin' || more !== undefined) return null
   if (!second) return { tab: 'overview', id: null }
   const tab = ADMIN_TABS.find(tab => tab.value === second && tab.value !== 'overview')?.value
-  if (!tab || (id && tab !== 'people' && tab !== 'courses')) return null
+  if (!tab || (id && tab === 'record')) return null
   try {
     return { tab, id: id ? decodeURIComponent(id) : null }
   } catch {
@@ -29,3 +29,4 @@ export function adminPlace(path: string): AdminPlace | null {
 
 export const personPath = (personId: string) => `/admin/people/${encodeURIComponent(personId)}`
 export const coursePath = (courseId: string) => `/admin/courses/${encodeURIComponent(courseId)}`
+export const waitPath = (waitId: string) => `/admin/inbox/${encodeURIComponent(waitId)}`

@@ -1,12 +1,17 @@
-import { ArrowDown, ArrowUp, ChevronRight } from 'lucide-react'
+import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { Compared, OverviewAnswer } from './contract'
 import { pressLink, Section } from '../ui/page'
 import { CapsuleControl } from '../ui/tabs/CapsuleControl'
-import { useRead, useView } from './adminData'
+import { useList, useRead, useView } from './adminData'
 import { useAdmin } from './AdminHost'
-import { Told } from './adminParts'
+import { ActionLine, LongList, Rows, Told } from './adminParts'
 import { count, counted, lasting, moved, size } from './adminWords'
 import { DayChart } from './DayChart'
+import { WaitLine } from './Inbox'
+import { useWaiting } from './waiting'
+
+const WAITS = 5
+const ACTIONS = 4
 
 const SPANS = [
   { value: '7', label: '7 Days' },
@@ -34,90 +39,104 @@ function Moved({ of, days }: { of: Compared; days: string }) {
   )
 }
 
+/** How Syntax is doing, on one screen: the days, what needs an admin, and what was just done. */
 export function Overview() {
   const [span, setSpan] = useView<Span>('span', '30')
   const [figure, setFigure] = useView<FigureKey>('figure', 'active')
   const answer = useRead('overview', { days: Number(span) }, true)
   const shown = FIGURES.find(({ key }) => key === figure)!
   return (
-    <Told answer={answer} shape={<><span className="sx-shape adm-shape-head" /><span className="sx-shape adm-shape-chart" /></>}>
-      {overview => (
-        <>
-          <p className="adm-today"><strong>{count(overview.people.today)}</strong> {overview.people.today === 1 ? 'person' : 'people'} here today</p>
-          <Waiting waiting={overview.waiting} />
-          <div className="adm-story">
-            <div className="adm-figures" role="group" aria-label="What the Chart Shows">
-              {FIGURES.map(({ key, label, of }) => (
-                <button key={key} type="button" className="adm-figure" aria-pressed={key === figure} onClick={() => setFigure(key)} data-testid={`admin-figure-${key}`}>
-                  <span className="adm-figure-label">{label}</span>
-                  <span className="adm-figure-number">{count(of(overview).now)}</span>
-                  <Moved of={of(overview)} days={span} />
-                </button>
-              ))}
-            </div>
-            <DayChart
-              label={shown.label}
-              days={overview.days.map(day => ({ day: day.day, value: day[figure] }))}
-              say={value => counted(value, shown.one, shown.many)}
-              control={<CapsuleControl size="small" choices={SPANS} value={span} onChange={setSpan} ariaLabel="How Far Back" testId="admin-span" />}
-            />
-          </div>
-          <div className="adm-pair">
-            <Section title="Most Learned">
-              <Ranked
-                items={overview.top.map(({ courseId, name, people }) => ({ key: courseId, name, value: people }))}
-                say={value => counted(value, 'person', 'people')}
-                none="Nobody has finished a lesson yet."
-              />
-            </Section>
-            <Section title="AI Apps">
-              <Ranked
-                items={overview.ai.apps.map(({ name, people }) => ({ key: name, name, value: people }))}
-                say={value => counted(value, 'person', 'people')}
-                none="Nobody has connected an AI app yet."
-              />
-            </Section>
-          </div>
-          <Section title="All of Syntax">
-            <dl className="adm-facts">
-              <Fact name="Accounts" value={count(overview.people.total)} />
-              <Fact name="Makers" value={count(overview.people.makers)} />
-              <Fact name="Published" value={count(overview.courses.published)} />
-              <Fact name="Drafts" value={count(overview.courses.drafts)} />
-              <Fact name="AI Connections" value={count(overview.ai.connected)} />
-              <Fact name="Banned" value={count(overview.people.banned)} />
-            </dl>
-          </Section>
-          <Section title="Server">
-            <dl className="adm-facts">
-              <Fact name="Running for" value={lasting(overview.server.upSeconds)} />
-              <Fact name="Database" value={size(overview.server.databaseBytes)} />
-              <Fact name="Memory" value={size(overview.server.memoryBytes)} />
-              {overview.server.commit && <Fact name="Version" value={overview.server.commit.slice(0, 7)} />}
-            </dl>
-          </Section>
-        </>
-      )}
-    </Told>
+    <div className="adm-over">
+      <div className="adm-main">
+        <Told answer={answer} shape={<><span className="sx-shape adm-shape-head" /><span className="sx-shape adm-shape-chart" /></>}>
+          {overview => (
+            <>
+              <section className="adm-stage" aria-label="Day by Day">
+                <header>
+                  <p className="adm-today"><strong>{count(overview.people.today)}</strong> {overview.people.today === 1 ? 'person' : 'people'} here today</p>
+                  <CapsuleControl size="small" choices={SPANS} value={span} onChange={setSpan} ariaLabel="How Far Back" testId="admin-span" />
+                </header>
+                <div className="adm-figures" role="group" aria-label="What the Chart Shows">
+                  {FIGURES.map(({ key, label, of }) => (
+                    <button key={key} type="button" className="adm-figure" aria-pressed={key === figure} onClick={() => setFigure(key)} data-testid={`admin-figure-${key}`}>
+                      <span className="adm-figure-label">{label}</span>
+                      <span className="adm-figure-number">{count(of(overview).now)}</span>
+                      <Moved of={of(overview)} days={span} />
+                    </button>
+                  ))}
+                </div>
+                <DayChart label={shown.label} days={overview.days.map(day => ({ day: day.day, value: day[figure] }))} say={value => counted(value, shown.one, shown.many)} />
+              </section>
+              <div className="adm-halves">
+                <Section title="Most Learned" size="small">
+                  <Ranked
+                    items={overview.top.map(({ courseId, name, people }) => ({ key: courseId, name, value: people }))}
+                    say={value => counted(value, 'person', 'people')}
+                    none="Nobody has finished a lesson yet."
+                  />
+                </Section>
+                <Section title="AI Apps" size="small">
+                  <Ranked
+                    items={overview.ai.apps.map(({ name, people }) => ({ key: name, name, value: people }))}
+                    say={value => counted(value, 'person', 'people')}
+                    none="Nobody has connected an AI app yet."
+                  />
+                </Section>
+              </div>
+              <dl className="adm-facts">
+                <Fact name="Accounts" value={count(overview.people.total)} />
+                <Fact name="Makers" value={count(overview.people.makers)} />
+                <Fact name="Published" value={count(overview.courses.published)} />
+                <Fact name="Drafts" value={count(overview.courses.drafts)} />
+                <Fact name="Banned" value={count(overview.people.banned)} />
+                <Fact name="Server Up" value={lasting(overview.server.upSeconds)} />
+                <Fact name="Database" value={size(overview.server.databaseBytes)} />
+                <Fact name="Memory" value={size(overview.server.memoryBytes)} />
+              </dl>
+            </>
+          )}
+        </Told>
+      </div>
+      <aside className="adm-rail">
+        <Waiting />
+        <Done />
+      </aside>
+    </div>
   )
 }
 
 const Fact = ({ name, value }: { name: string; value: string }) => <div><dt>{name}</dt><dd>{value}</dd></div>
 
-/** What needs an admin, on the first screen, and nothing at all when nothing does. */
-function Waiting({ waiting }: { waiting: OverviewAnswer['waiting'] }) {
+/** What needs an admin, ready to open. */
+function Waiting() {
   const { go } = useAdmin()
-  const parts = [
-    waiting.requests && counted(waiting.requests, 'request from an AI', 'requests from AIs'),
-    waiting.courses && counted(waiting.courses, 'new release'),
-    waiting.reports && counted(waiting.reports, 'problem'),
-  ].filter(Boolean)
-  if (!parts.length) return null
+  const waiting = useWaiting()
   return (
-    <a className="adm-waiting" href="/admin/inbox" onClick={event => pressLink(event, () => go('/admin/inbox'))} data-testid="admin-waiting">
-      <span><b>Waiting for You</b> {parts.join(', ')}</span>
-      <ChevronRight size={20} strokeWidth={2} aria-hidden="true" />
-    </a>
+    <section className="adm-side" aria-label="Waiting for You" data-testid="admin-waiting">
+      <h2>Waiting for You {waiting.total > 0 && <span>{count(waiting.total)}</span>}</h2>
+      {waiting.state === 'here' && waiting.total === 0 ? <p className="adm-quiet">Nothing. All is looked at.</p> : (
+        <LongList list={{ ...waiting, more: undefined }} empty={{ title: 'Nothing Is Waiting' }}>
+          {items => <Rows>{items.slice(0, WAITS).map(wait => <WaitLine key={wait.id} wait={wait} />)}</Rows>}
+        </LongList>
+      )}
+      {waiting.total > WAITS && <a className="adm-all" href="/admin/inbox" onClick={event => pressLink(event, () => go('/admin/inbox'))}>See All</a>}
+    </section>
+  )
+}
+
+/** The end of the record. */
+function Done() {
+  const { go } = useAdmin()
+  const list = useList('list_actions', {}, action => action.actionId)
+  if (list.state === 'here' && !list.total) return null
+  return (
+    <section className="adm-side" aria-label="Just Done">
+      <h2>Just Done</h2>
+      <LongList list={{ ...list, more: undefined }} empty={{ title: 'Nothing Yet' }}>
+        {items => <ul className="adm-acts" data-brief="">{items.slice(0, ACTIONS).map(action => <ActionLine key={action.actionId} action={action} brief />)}</ul>}
+      </LongList>
+      <a className="adm-all" href="/admin/record" onClick={event => pressLink(event, () => go('/admin/record'))}>See the Record</a>
+    </section>
   )
 }
 

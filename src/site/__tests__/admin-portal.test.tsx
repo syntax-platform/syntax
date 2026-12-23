@@ -39,33 +39,77 @@ const maker: PersonAnswer = {
   courses: [], connections: [], actions: [], days: [],
 }
 
+let wide = true
+const onLeave = vi.fn()
 const open = (path: string, onNavigate = vi.fn()) => {
-  render(<AdminPage place={adminPlace(path)!} path={path} onNavigate={onNavigate} />)
+  render(<AdminPage place={adminPlace(path)!} path={path} profileMenu={{}} onNavigate={onNavigate} onLeave={onLeave} notHere={<p data-testid="learners-app" />} />)
   return onNavigate
 }
+const nothing = { total: 0, items: [] }
 
 beforeEach(() => {
   uid += 1
   server.calls = []
-  server.answers = { who: { power: 'owner' }, overview }
+  server.answers = { who: { power: 'owner' }, overview, list_requests: nothing, find_courses: nothing, list_reports: nothing, list_actions: nothing }
+  wide = true
+  onLeave.mockReset()
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(min-width: 900px)' && wide, addEventListener() {}, removeEventListener() {} }))
   said.notify.mockReset()
 })
-afterEach(cleanup)
+afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+
+const request = { requestId: 'r1', askedAt: Date.now(), expiresAt: Date.now() + 1000, aiName: 'Claude', action: 'ban_person', targetName: 'Ada', input: { personId: 'p_maker', reason: 'Adverts' } }
 
 describe('the admin portal', () => {
+  it('is a place of its own, with a way out and no way in to itself', async () => {
+    open('/admin')
+    fireEvent.click(await screen.findByTestId('admin-leave'))
+    expect(onLeave).toHaveBeenCalledOnce()
+    fireEvent.click(screen.getByTestId('profile-button'))
+    expect(screen.getByTestId('profile-menu-profile')).toBeTruthy()
+    expect(screen.queryByTestId('profile-menu-admin')).toBeNull()
+  })
+
+  it('opens the first of a list beside it, and only the list where there is no room', async () => {
+    server.answers.find_people = { total: 1, items: [maker.person] }
+    server.answers.read_person = maker
+    open('/admin/people')
+    expect(await screen.findByTestId('admin-ban')).toBeTruthy()
+    expect(screen.getByTestId('admin-person').getAttribute('aria-current')).toBe('true')
+    cleanup()
+    wide = false
+    open('/admin/people')
+    expect(await screen.findByTestId('admin-person')).toBeTruthy()
+    expect(screen.queryByTestId('admin-open')).toBeNull()
+    cleanup()
+    const go = open('/admin/people/p_maker')
+    expect(await screen.findByTestId('admin-ban')).toBeTruthy()
+    expect(screen.queryByTestId('admin-person')).toBeNull()
+    fireEvent.click(screen.getByTestId('admin-leave'))
+    expect(go).toHaveBeenCalledWith('/admin/people')
+    expect(onLeave).not.toHaveBeenCalled()
+  })
+
+  it('leads from what is no longer waiting to what is', async () => {
+    server.answers.list_requests = { total: 1, items: [request] }
+    const go = open('/admin/inbox/course-gone')
+    await waitFor(() => expect(go).toHaveBeenCalledWith('/admin/inbox/request-r1', { replace: true }))
+  })
+
   it('is not there for somebody who does not run Syntax, and asks nothing more', async () => {
     server.answers = { who: { power: null } }
     open('/admin/people')
-    expect(await screen.findByTestId('page-not-here')).toBeTruthy()
+    expect(await screen.findByTestId('learners-app')).toBeTruthy()
     expect(server.calls.map(([name]) => name)).toEqual(['who'])
   })
 
   it('says how Syntax is doing and what waits', async () => {
+    server.answers.list_requests = { total: 1, items: [request] }
     const go = open('/admin')
-    expect((await screen.findByTestId('admin-waiting')).textContent).toContain('2 requests from AIs, 1 new release')
-    fireEvent.click(screen.getByTestId('admin-waiting'))
-    expect(go).toHaveBeenCalledWith('/admin/inbox')
-    const chart = screen.getByTestId('admin-chart')
+    fireEvent.click(await screen.findByTestId('admin-wait'))
+    expect(go).toHaveBeenCalledWith('/admin/inbox/request-r1', { replace: false })
+    expect(screen.getByTestId('admin-place-inbox').textContent).toContain('3 waiting')
+    const chart = await screen.findByTestId('admin-chart')
     expect(chart.getAttribute('aria-valuetext')).toBe('Today so far, 3 people')
     fireEvent.keyDown(chart, { key: 'ArrowLeft' })
     expect(chart.getAttribute('aria-valuetext')).toContain('4 people')
@@ -140,8 +184,7 @@ describe('the admin portal', () => {
 
   it('agrees to what an AI asked for', async () => {
     Object.assign(server.answers, {
-      list_requests: { total: 1, items: [{ requestId: 'r1', askedAt: Date.now(), expiresAt: Date.now() + 1000, aiName: 'Claude', action: 'ban_person', targetName: 'Ada', input: { personId: 'p_maker', reason: 'Adverts' } }] },
-      find_courses: { total: 0, items: [] }, list_reports: { total: 0, items: [] }, decide: { done: true, actionId: 'a1', canUndo: true },
+      list_requests: { total: 1, items: [request] }, read_person: maker, decide: { done: true, actionId: 'a1', canUndo: true },
     })
     open('/admin/inbox')
     expect((await screen.findByTestId('admin-request')).textContent).toContain('Ban Ada with no end')
@@ -154,7 +197,7 @@ describe('its addresses and words', () => {
   it('knows its own addresses and no others', () => {
     expect(adminPlace('/admin')).toEqual({ tab: 'overview', id: null })
     expect(adminPlace('/admin/people/a%20b')).toEqual({ tab: 'people', id: 'a b' })
-    for (const path of ['/admin/overview', '/admin/nope', '/admin/record/1', '/admin/people/a/b', '/administrator', '/admin/people/%E0%A4%A']) expect(adminPlace(path)).toBeNull()
+    for (const path of ['/admin/overview', '/admin/inbox/a/b', '/admin/nope', '/admin/record/1', '/admin/people/a/b', '/administrator', '/admin/people/%E0%A4%A']) expect(adminPlace(path)).toBeNull()
   })
 
   it('says things the way a person would', () => {

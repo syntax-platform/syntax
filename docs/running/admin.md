@@ -2,6 +2,8 @@
 
 The admin portal is at `/admin` on Syntax. To anyone who does not run Syntax, that page is not there.
 
+It has the whole window to itself: **Leave** at the top left goes back to the page you came from, and your account is at the top right. A list stays beside what you open from it, and the up and down arrow keys go through it.
+
 ## Who can
 
 - An **owner** is named in the course server's setting `SYNTAX_ADMIN_USER_IDS` on Railway: one or more Clerk user ids with commas between them. Nothing on the website, in the database or in an AI can make an owner.

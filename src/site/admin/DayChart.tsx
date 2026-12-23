@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { calendarDay, count } from './adminWords'
 
 /** The next round number over the tallest day, so the line at the top has a number people can read. */
@@ -12,12 +12,10 @@ export function ceilingOf(most: number): number {
  * One number, day by day. The day under the pointer, the finger or the arrow keys is said in one place above the bars, so
  * nothing ever covers them. Today is lighter, because it is not over.
  */
-export function DayChart({ label, days, say, control }: {
+export function DayChart({ label, days, say }: {
   label: string
   days: readonly { day: string; value: number }[]
   say: (value: number) => string
-  /** How far back it goes. */
-  control: ReactNode
 }) {
   const [at, setAt] = useState<number | null>(null)
   const plot = useRef<{ left: number; width: number } | null>(null)
@@ -44,7 +42,7 @@ export function DayChart({ label, days, say, control }: {
 
   return (
     <figure className="adm-chart">
-      <figcaption><span><b>{say(day.value)}</b> {named}</span>{control}</figcaption>
+      <figcaption><span><b>{say(day.value)}</b> {named}</span></figcaption>
       <div className="adm-chart-body">
         <span className="adm-chart-top" aria-hidden="true">{count(top)}</span>
         <div

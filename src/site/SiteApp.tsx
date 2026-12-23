@@ -21,7 +21,8 @@ import { useRouteEffects } from './frame/useRouteEffects'
 import { notify } from './notice/notify'
 import { stepOf } from './onboarding/flow'
 import { OnboardingFlow } from './onboarding/OnboardingFlow'
-import { AiWindowDevPage, ConnectPage, NEXT_PAGES, SitePage } from './pages/sitePages'
+import { adminPlace } from './admin/adminPath'
+import { AdminPage, AiWindowDevPage, ConnectPage, NEXT_PAGES, SitePage } from './pages/sitePages'
 import { useDoings } from './search/useDoings'
 import type { CatalogStatus } from './settings/AddPage'
 import { useGo } from './shell/lessonDoor'
@@ -122,6 +123,12 @@ function SiteAppInner({ channelOverride, startedWithoutExtensions = false, catal
   const go = account ? travelling : navigate
   const back = useCallback(() => goBack(() => go(parentOf(locationRef.current), { replace: true })), [go])
 
+  // Its lists answer at once, with no page to slide in. Leaving it leads to the page it was opened from.
+  const goInAdmin = useCallback((path: string, options?: NavigateOptions) => (path.startsWith('/admin') ? navigate : go)(path, options), [navigate, go])
+  const beforeAdmin = useRef('/')
+  if (!adminPlace(route.cleanPath)) beforeAdmin.current = route.cleanPath
+  const leaveAdmin = useCallback(() => go(beforeAdmin.current), [go])
+
   const signOut = useCallback(() => {
     void auth.signOut().then(done => {
       if (!done) pushNotice('Could not sign you out. Check your connection, then try again.')
@@ -180,7 +187,7 @@ function SiteAppInner({ channelOverride, startedWithoutExtensions = false, catal
   }
   if (dev && route.cleanPath === '/dev/ai-window') return <AiWindowDevPage initialTheme={colorMode === 'dark' ? 'dark' : 'light'} onChangeTheme={setColorMode} />
 
-  return (
+  const shell = (
     <Shell
       route={route}
       account={account}
@@ -200,6 +207,14 @@ function SiteAppInner({ channelOverride, startedWithoutExtensions = false, catal
       <States />
       <LogViewer channel={channel} />
     </Shell>
+  )
+  const admin = adminPlace(route.cleanPath)
+  if (!admin) return shell
+  return (
+    <AdminPage place={admin} path={route.cleanPath} profileMenu={profileMenu} onNavigate={goInAdmin} onLeave={leaveAdmin} notHere={shell}>
+      <States />
+      <LogViewer channel={channel} />
+    </AdminPage>
   )
 }
 

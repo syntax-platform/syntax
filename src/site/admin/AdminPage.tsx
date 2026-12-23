@@ -1,41 +1,58 @@
-// Where Syntax is run. The server refuses everyone who does not run it on every single call; to them this page says what
+// Where Syntax is run: a place of its own, outside the learner's app, with the whole window. The server refuses everyone who does not run it on every single call; to them this page says what
 // any wrong address says. How it is run: docs/running/admin.md.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { ChangeName, Power } from './contract'
 import { useAccountState } from '../account/accountState'
+import { getChannel } from '../core/channel'
+import { usePageEscape } from '../core/escape'
 import { logWarn } from '../core/log'
+import { SitePageErrorBoundary } from '../frame/PageError'
+import type { ProfileMenuModel } from '../frame/ProfileMenu'
 import { holdDepth } from '../frame/usePageDepth'
 import { notify } from '../notice/notify'
-import { NotHerePage } from '../pages/Placeholders'
-import { returnedDepth } from '../shell/place'
+import { SiteToaster } from '../notice/SiteToaster'
+import { returnedDepth, type NavigateOptions } from '../shell/place'
 import { PageWait } from '../ui/loading'
-import { CapsuleControl } from '../ui/tabs/CapsuleControl'
+import { useMedia } from '../ui/useMedia'
 import { changeAdmin, refreshAdmin, useMissed, useRead } from './adminData'
+import { AdminBar, AdminPlaces } from './AdminBar'
 import { AdminHostProvider } from './AdminHost'
-import { ADMIN_TABS, type AdminPlace } from './adminPath'
+import type { AdminPlace } from './adminPath'
 import { askAgain, useAdminPower } from './adminPower'
 import { AskSheet, type Ask } from './AskSheet'
-import { Course } from './Course'
 import { Courses } from './Courses'
 import { Inbox } from './Inbox'
 import { Overview } from './Overview'
 import { People } from './People'
-import { Person } from './Person'
 import { Record } from './Record'
 import './admin.css'
 
 const FRESH_MS = 60_000
 
-export function AdminPage({ place, path, onNavigate }: { place: AdminPlace; path: string; onNavigate: (path: string) => void }) {
+interface AdminPageProps {
+  place: AdminPlace
+  path: string
+  profileMenu: ProfileMenuModel
+  onNavigate: (path: string, options?: NavigateOptions) => void
+  onLeave: () => void
+  /** What everyone else finds at this address. */
+  notHere: ReactNode
+  /** The builder's own windows. */
+  children?: ReactNode
+}
+
+export function AdminPage({ notHere, ...props }: AdminPageProps) {
   const { account } = useAccountState()
   const uid = account?.uid ?? null
   const power = useAdminPower(uid, true)
-  if (power === null) return <NotHerePage path={path} onNavigate={onNavigate} />
-  if (power === undefined) return <PageWait onTryAgain={() => uid && askAgain(uid)} />
-  return <Portal place={place} path={path} power={power} onNavigate={onNavigate} />
+  if (power === null) return notHere
+  if (power === undefined) return <main className="adm-asking"><PageWait onTryAgain={() => uid && askAgain(uid)} /></main>
+  return <Portal {...props} power={power} />
 }
 
-function Portal({ place, path, power, onNavigate }: { place: AdminPlace; path: string; power: Power; onNavigate: (path: string) => void }) {
+function Portal({ place, path, power, profileMenu, onNavigate, onLeave, children }: Omit<AdminPageProps, 'notHere'> & { power: Power }) {
+  const wide = useMedia('(min-width: 900px)')
+  const channel = getChannel()
   const [asked, setAsked] = useState<Ask | null>(null)
   const missed = useMissed()
   const { value: overview } = useRead('overview', { days: 30 })
@@ -76,29 +93,32 @@ function Portal({ place, path, power, onNavigate }: { place: AdminPlace; path: s
     })
     return true
   }, [])
-  const host = useMemo(() => ({ power, go: onNavigate, act, ask: setAsked }), [power, onNavigate, act])
+  const host = useMemo(() => ({ power, path, wide, go: onNavigate, act, ask: setAsked }), [power, path, wide, onNavigate, act])
+  usePageEscape(place.id !== null && !wide ? () => onNavigate(`/admin/${place.tab}`) : onLeave)
 
   return (
     <AdminHostProvider value={host}>
-      <section className="adm" aria-label="Admin" data-testid="page-admin">
-        <h1 className="sx-sr-only">Admin</h1>
-        <CapsuleControl
-          className="adm-tabs"
-          ariaLabel="Admin"
-          choices={ADMIN_TABS.map(({ value, label }) => ({ value, label, ...(value === 'inbox' && waiting ? { count: waiting } : {}) }))}
-          value={place.tab}
-          onChange={next => onNavigate(ADMIN_TABS.find(tab => tab.value === next)!.path)}
-        />
-        {missed && <p className="adm-missed" role="status">No answer just now. This is from before. <button type="button" onClick={refreshAdmin}>Try Again</button></p>}
-        <div className="adm-place" key={`${place.tab} ${place.id ?? ''}`}>
-          {place.tab === 'overview' && <Overview />}
-          {place.tab === 'inbox' && <Inbox />}
-          {place.tab === 'people' && (place.id ? <Person personId={place.id} /> : <People />)}
-          {place.tab === 'courses' && (place.id ? <Course courseId={place.id} /> : <Courses />)}
-          {place.tab === 'record' && <Record />}
-        </div>
+      <div className="adm" data-testid="page-admin">
+        <a href="#admin-content" className="sx-skip-link">Skip to content</a>
+        <AdminBar place={place} profileMenu={profileMenu} onLeave={onLeave} />
+        <AdminPlaces place={place} waiting={waiting} />
+        <main id="admin-content" className="adm-sheet" tabIndex={-1}>
+          <h1 className="sx-sr-only">Admin</h1>
+          {missed && <p className="adm-missed" role="status">No answer just now. This is from before. <button type="button" onClick={refreshAdmin}>Try Again</button></p>}
+          <SitePageErrorBoundary resetKey={path} channel={channel} isHome={false} onGoHome={onLeave} onOpenLibrary={() => onNavigate('/library')}>
+            <div className="adm-place" key={place.tab}>
+              {place.tab === 'overview' && <Overview />}
+              {place.tab === 'inbox' && <Inbox id={place.id} />}
+              {place.tab === 'people' && <People id={place.id} />}
+              {place.tab === 'courses' && <Courses id={place.id} />}
+              {place.tab === 'record' && <Record />}
+            </div>
+          </SitePageErrorBoundary>
+        </main>
+        <SiteToaster foot="calc(72px + env(safe-area-inset-bottom, 0px))" />
+        {children}
         <AskSheet ask={asked} onClose={() => setAsked(null)} act={act} />
-      </section>
+      </div>
     </AdminHostProvider>
   )
 }

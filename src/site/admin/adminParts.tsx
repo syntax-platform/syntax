@@ -1,6 +1,5 @@
 // The portal's own small parts.
 import { useEffect, useState, type ReactNode } from 'react'
-import { ChevronLeft } from 'lucide-react'
 import type { ActionRow, CourseRow, PersonRow } from './contract'
 import { InitialPicture } from '../profile/InitialPicture'
 import { OfficialMark } from '../components/OfficialMark'
@@ -8,11 +7,12 @@ import { HUE_BASE_HEX } from '../pixelCards/palette'
 import type { CourseCoverHue } from '../library/libraryModel'
 import { Button } from '../ui/action'
 import { Arrive } from '../ui/loading'
-import { pressLink, Row, RowList } from '../ui/page'
+import { pressLink } from '../ui/page'
 import { StateBlock } from '../ui/state'
 import { refreshAdmin, type Answer } from './adminData'
 import { useAdmin } from './AdminHost'
 import { coursePath, personPath } from './adminPath'
+import { Line } from './Panes'
 import { atTime, counted, didWhat, nameOf, since } from './adminWords'
 
 const HUES = Object.keys(HUE_BASE_HEX) as CourseCoverHue[]
@@ -56,38 +56,33 @@ export const Named = ({ name, official }: { name: string; official?: boolean }) 
 )
 
 export function PersonLine({ person }: { person: PersonRow }) {
-  const { go } = useAdmin()
-  const email = person.account?.email
   return (
-    <Row
+    <Line
+      to={personPath(person.personId)}
       icon={<Face person={person} />}
       title={<Named name={nameOf(person)} official={person.official} />}
-      meta={[email && email !== nameOf(person) ? email : null, person.lastSeenAt ? `Here ${since(person.lastSeenAt)}` : 'Not here yet'].filter(Boolean).join(' · ')}
-      end={<><PersonMarks person={person} />{person.lessonsFinished > 0 && <span className="adm-far">{counted(person.lessonsFinished, 'lesson')}</span>}</>}
-      href={personPath(person.personId)}
-      onPress={() => go(personPath(person.personId))}
+      meta={person.lastSeenAt ? `Here ${since(person.lastSeenAt)}` : 'Not here yet'}
+      end={<PersonMarks person={person} />}
       testId="admin-person"
     />
   )
 }
 
 export function CourseLine({ course, hideMaker }: { course: CourseRow; hideMaker?: boolean }) {
-  const { go } = useAdmin()
   const by = course.maker.name ?? 'a maker with no name'
   return (
-    <Row
+    <Line
+      to={coursePath(course.courseId)}
       title={<Named name={course.name} official={course.maker.official} />}
-      meta={[hideMaker ? null : `By ${by}`, course.lessons ? counted(course.lessons, 'lesson') : null, since(course.publishedAt ?? course.updatedAt)].filter(Boolean).join(' · ')}
-      end={<><CourseMarks course={course} />{course.learners > 0 && <span className="adm-far">{counted(course.learners, 'learner')}</span>}</>}
-      href={coursePath(course.courseId)}
-      onPress={() => go(coursePath(course.courseId))}
+      meta={[hideMaker ? null : by, course.learners > 0 ? counted(course.learners, 'learner') : null, since(course.publishedAt ?? course.updatedAt)].filter(Boolean).join(' · ')}
+      end={<CourseMarks course={course} />}
       testId="admin-course"
     />
   )
 }
 
 /** One line of the record. */
-export function ActionLine({ action, onThis }: { action: ActionRow; onThis?: boolean }) {
+export function ActionLine({ action, onThis, brief }: { action: ActionRow; onThis?: boolean; brief?: boolean }) {
   const { act, go } = useAdmin()
   const { before, name, after } = didWhat(action)
   const to = action.target.kind === 'person' && action.action !== 'erase_person' ? personPath(action.target.id) : action.target.kind === 'course' ? coursePath(action.target.id) : null
@@ -98,13 +93,14 @@ export function ActionLine({ action, onThis }: { action: ActionRow; onThis?: boo
         <p>
           <b>{who}</b> {before} {to && !onThis ? <a href={to} onClick={event => pressLink(event, () => go(to))}>{name}</a> : <b>{name}</b>}{after && ` ${after}`}
         </p>
-        <p className="adm-quiet">
-          {[atTime(action.at), action.byHand ? action.aiName && `${action.aiName} asked` : `for ${action.mine ? 'you' : action.admin}`, action.undone && 'undone'].filter(Boolean).join(' · ')}
-          {onThis && ` · ${since(action.at)}`}
-        </p>
-        {action.reason && <p className="adm-act-why">{action.reason}</p>}
+        {brief ? <p className="adm-quiet">{since(action.at)}</p> : (
+          <p className="adm-quiet">
+            {[onThis ? since(action.at) : atTime(action.at), action.byHand ? action.aiName && `${action.aiName} asked` : `for ${action.mine ? 'you' : action.admin}`, action.undone && 'undone'].filter(Boolean).join(' · ')}
+          </p>
+        )}
+        {action.reason && !brief && <p className="adm-act-why">{action.reason}</p>}
       </div>
-      {action.canUndo && <Button variant="quiet" size="compact" onClick={() => void act('undo_action', { actionId: action.actionId }, 'Undone')}>Undo</Button>}
+      {action.canUndo && !brief && <Button variant="quiet" size="compact" onClick={() => void act('undo_action', { actionId: action.actionId }, 'Undone')}>Undo</Button>}
     </li>
   )
 }
@@ -140,17 +136,7 @@ export function LongList<T>({ list, empty, children }: { list: ListOf<T>; empty:
   )
 }
 
-export const Rows = ({ children }: { children: ReactNode }) => <RowList className="adm-rows">{children}</RowList>
-
-/** Out of one person or course, to the list it is in. */
-export function Out({ to, label }: { to: string; label: string }) {
-  const { go } = useAdmin()
-  return (
-    <a className="adm-out" href={to} onClick={event => pressLink(event, () => go(to))}>
-      <ChevronLeft size={18} strokeWidth={2} aria-hidden="true" />{label}
-    </a>
-  )
-}
+export const Rows = ({ children }: { children: ReactNode }) => <div className="adm-lines">{children}</div>
 
 /** Words being looked for, once the person has stopped typing for a moment. */
 export function useSettled(words: string): string {

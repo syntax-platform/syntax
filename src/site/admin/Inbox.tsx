@@ -1,60 +1,75 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { BookOpen, MessageSquareWarning, Sparkles } from 'lucide-react'
 import type { ReportRow, RequestRow } from './contract'
 import { notify } from '../notice/notify'
 import { Key } from '../ui/key'
-import { pressLink, Section } from '../ui/page'
 import { StateBlock } from '../ui/state'
-import { Button } from '../ui/action'
-import { decideAdmin, useList, useRead } from './adminData'
+import { decideAdmin } from './adminData'
 import { useAdmin } from './AdminHost'
-import { CourseLine, LongList, Rows, Told } from './adminParts'
-import { personPath } from './adminPath'
+import { LongList, Rows } from './adminParts'
+import { waitPath } from './adminPath'
 import { asksTo, since } from './adminWords'
+import { Course } from './Course'
+import { Line, Panes } from './Panes'
+import { Person } from './Person'
+import { useWaiting, type Wait } from './waiting'
 
-/** Everything that waits for an admin, the most pressing first. */
-export function Inbox() {
-  const requests = useRead('list_requests')
-  const courses = useList('find_courses', { show: 'waiting' }, course => course.courseId)
-  const reports = useList('list_reports', { show: 'open' }, report => report.reportId)
-  const states = [requests.state, courses.state, reports.state]
-  const state = states.includes('failed') ? 'failed' : states.includes('coming') ? 'coming' : 'here'
-  const { go } = useAdmin()
+const ICON = { size: 19, strokeWidth: 2, 'aria-hidden': true } as const
 
+export function WaitLine({ wait }: { wait: Wait }) {
+  const to = waitPath(wait.id)
+  if (wait.kind === 'request') {
+    const { request } = wait
+    return <Line to={to} testId="admin-wait" icon={<span className="adm-kind" data-kind="request"><Sparkles {...ICON} /></span>} title={asksTo(request)} meta={`${request.aiName} asks · ${since(request.askedAt)}`} />
+  }
+  if (wait.kind === 'course') {
+    const { course } = wait
+    return <Line to={to} testId="admin-wait" icon={<span className="adm-kind"><BookOpen {...ICON} /></span>} title={course.name} meta={`New release · ${since(course.publishedAt ?? course.updatedAt)}`} />
+  }
+  const { report } = wait
+  return <Line to={to} testId="admin-wait" icon={<span className="adm-kind"><MessageSquareWarning {...ICON} /></span>} title={report.words ?? 'Sent without words'} meta={`Problem · ${since(report.receivedAt)}`} />
+}
+
+/** One thing after another: what is decided leaves the list, and the next one is there. */
+export function Inbox({ id }: { id: string | null }) {
+  const { go, wide } = useAdmin()
+  const waiting = useWaiting()
+  const { items, state, total } = waiting
+  const chosen = items.find(item => item.id === id) ?? null
+  const shown = chosen ?? (wide && !id ? items[0] ?? null : null)
+
+  const place = useRef(0)
+  if (shown) place.current = items.indexOf(shown)
+  const gone = id !== null && state === 'here' && !chosen
+  const next = gone && wide ? items[Math.min(place.current, items.length - 1)] : undefined
+  const nextPath = next ? waitPath(next.id) : '/admin/inbox'
+  useEffect(() => {
+    if (gone) go(nextPath, { replace: true })
+  }, [gone, nextPath, go])
+
+  if (state === 'here' && !total) {
+    return <div className="adm-alone"><StateBlock title="Nothing Is Waiting" description="New releases, problems and what your AI asks for come here." secondaryAction={{ label: 'See the Record', onClick: () => go('/admin/record') }} testId="admin-inbox-empty" /></div>
+  }
   return (
-    <Told answer={{ value: state === 'here' ? true : undefined, state, say: requests.say ?? courses.say ?? reports.say }}>
-      {() => {
-        if (!requests.value?.total && !courses.total && !reports.total) {
-          return <StateBlock title="Nothing Is Waiting" description="New releases, problems and what your AI asks for come here." secondaryAction={{ label: 'See the Record', onClick: () => go('/admin/record') }} testId="admin-inbox-empty" />
-        }
-        return (
-          <>
-            {requests.value!.total > 0 && (
-              <Section title="Your AI Asks">
-                <ul className="adm-cards">{requests.value!.items.map(request => <Request key={request.requestId} request={request} />)}</ul>
-              </Section>
-            )}
-            {courses.total > 0 && (
-              <Section title="New Releases">
-                <LongList list={courses} empty={{ title: 'No New Releases' }}>{items => <Rows>{items.map(course => <CourseLine key={course.courseId} course={{ ...course, waiting: false }} />)}</Rows>}</LongList>
-              </Section>
-            )}
-            {reports.total > 0 && (
-              <Section title="Problems">
-                <LongList list={reports} empty={{ title: 'No Problems' }}>{items => <ul className="adm-cards">{items.map(report => <Report key={report.reportId} report={report} />)}</ul>}</LongList>
-              </Section>
-            )}
-          </>
-        )
-      }}
-    </Told>
+    <Panes
+      name="Inbox"
+      open={shown ? waitPath(shown.id) : null}
+      list={<LongList list={waiting} empty={{ title: 'Nothing Is Waiting' }}>{items => <Rows>{items.map(wait => <WaitLine key={wait.id} wait={wait} />)}</Rows>}</LongList>}
+    >
+      {shown?.kind === 'request' && <Request request={shown.request} />}
+      {shown?.kind === 'course' && <Course courseId={shown.course.courseId} />}
+      {shown?.kind === 'report' && <Report report={shown.report} />}
+    </Panes>
   )
 }
 
+/** What an AI may not do by itself, with the account or course it is about under it. */
 function Request({ request }: { request: RequestRow }) {
-  const { go } = useAdmin()
   const [busy, setBusy] = useState(false)
-  const reason = typeof request.input.reason === 'string' ? request.input.reason : null
-  const personId = typeof request.input.personId === 'string' ? request.input.personId : null
+  const word = (key: string) => (typeof request.input[key] === 'string' ? (request.input[key] as string) : null)
+  const reason = word('reason')
+  const personId = word('personId')
+  const courseId = word('courseId')
   const answer = async (agree: boolean) => {
     if (busy) return
     setBusy(true)
@@ -64,40 +79,32 @@ function Request({ request }: { request: RequestRow }) {
     else notify(agree ? 'Done' : 'It will not happen', { tone: 'success' })
   }
   return (
-    <li className="adm-card" data-testid="admin-request">
-      <div>
-        <h3>{asksTo(request)}</h3>
-        {reason && <p>{reason}</p>}
-        <p className="adm-quiet">
-          {request.aiName}, {since(request.askedAt)}
-          {personId && <> · <a href={personPath(personId)} onClick={event => pressLink(event, () => go(personPath(personId)))}>See the Account</a></>}
-        </p>
-      </div>
-      <div className="adm-card-keys">
-        <Key size="small" width="words" tone="quiet" disabled={busy} onClick={() => void answer(false)}>Refuse</Key>
-        <Key size="small" width="words" tone={request.action === 'erase_person' ? 'danger' : 'ink'} disabled={busy} onClick={() => void answer(true)}>Allow</Key>
-      </div>
-    </li>
+    <>
+      <article className="adm-asked" data-testid="admin-request">
+        <p className="adm-quiet">{request.aiName} asks · {since(request.askedAt)}</p>
+        <h2>{asksTo(request)}</h2>
+        {reason && <blockquote>{reason}</blockquote>}
+        <div className="adm-doings">
+          <Key size="small" width="words" tone={request.action === 'erase_person' ? 'danger' : 'ink'} disabled={busy} onClick={() => void answer(true)}>Allow</Key>
+          <Key size="small" width="words" tone="quiet" disabled={busy} onClick={() => void answer(false)}>Refuse</Key>
+        </div>
+      </article>
+      {personId && <Person personId={personId} still />}
+      {courseId && <Course courseId={courseId} still />}
+    </>
   )
 }
 
 function Report({ report }: { report: ReportRow }) {
   const { act } = useAdmin()
   return (
-    <li className="adm-card" data-testid="admin-report">
-      <div>
-        <h3 data-none={report.words === null || undefined}>{report.words ?? 'Sent without words'}</h3>
-        <p className="adm-quiet">{[since(report.receivedAt), report.page && `on ${report.page}`, report.version].filter(Boolean).join(' · ')}</p>
-        {report.lines.length > 0 && (
-          <details>
-            <summary>What Happened</summary>
-            <pre tabIndex={0}>{report.lines.join('\n')}</pre>
-          </details>
-        )}
+    <article className="adm-asked" data-testid="admin-report">
+      <p className="adm-quiet">{['Problem', since(report.receivedAt), report.page && `on ${report.page}`, report.version].filter(Boolean).join(' · ')}</p>
+      <h2 data-none={report.words === null || undefined}>{report.words ?? 'Sent without words'}</h2>
+      <div className="adm-doings">
+        <Key size="small" width="words" onClick={() => void act('finish_report', { reportId: report.reportId }, 'Finished')}>Done</Key>
       </div>
-      <div className="adm-card-keys">
-        <Button size="compact" onClick={() => void act('finish_report', { reportId: report.reportId }, 'Finished')}>Done</Button>
-      </div>
-    </li>
+      {report.lines.length > 0 && <pre tabIndex={0} aria-label="What Happened">{report.lines.join('\n')}</pre>}
+    </article>
   )
 }

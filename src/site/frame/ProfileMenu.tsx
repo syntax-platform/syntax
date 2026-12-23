@@ -185,7 +185,7 @@ export function ProfileMenu({
           >
             Settings
           </MenuItem>
-          {power && (
+          {power && !path.startsWith('/admin') && (
             <MenuItem icon={<ShieldCheck {...ICON} />} testId="profile-menu-admin" onSelect={() => choose('/admin')} {...routePreloadProps('/admin')}>
               Admin
             </MenuItem>
