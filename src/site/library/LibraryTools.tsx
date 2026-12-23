@@ -16,7 +16,6 @@ export interface LibraryToolsProps {
   onClear: () => void
   sort: { value: string; options: ReadonlyArray<{ id: string; label: string }>; onPick: (id: string) => void }
   onNavigate: (path: string) => void
-  /** The Library is on screen, so typing anywhere on it starts a search. */
 }
 
 /** A key that writes something, pressed while nothing else is taking what is typed. */
