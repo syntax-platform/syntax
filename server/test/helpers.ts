@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net'
 import { serve } from '@hono/node-server'
 import { exportSPKI, generateKeyPair, SignJWT } from 'jose'
 import { WebSocketServer } from 'ws'
-import { adminDoor } from '../src/admin/door.ts'
+import { adminDoor, type AdminDoor } from '../src/admin/door.ts'
 import { createApp } from '../src/app.ts'
 import { openDb, type Db } from '../src/db/index.ts'
 import { Live } from '../src/live.ts'
@@ -48,7 +48,7 @@ export async function setup() {
     return { status: res.status, body: (await res.json()) as any }
   }
   /** Connects an AI app for `userId` the way an MCP client does: register, approve, exchange. */
-  const connect = async (userId: string, name = 'Claude') => {
+  const connect = async (userId: string, name = 'Claude', more: Record<string, unknown> = {}) => {
     const redirect = 'http://localhost:3999/callback'
     const registered = await (await app.request('/oauth/register', { method: 'POST', body: JSON.stringify({ client_name: name, redirect_uris: [redirect] }) })).json() as any
     const verifier = randomBytes(32).toString('base64url')
@@ -56,7 +56,7 @@ export async function setup() {
       client_id: registered.client_id, redirect_uri: redirect, response_type: 'code', state: 'xyz',
       code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256',
     }
-    const approved = await call('POST', '/api/connect', userId, { ...params, allow: true })
+    const approved = await call('POST', '/api/connect', userId, { ...params, allow: true, ...more })
     const back = new URL(approved.body.redirect)
     const form = new URLSearchParams({ grant_type: 'authorization_code', code: back.searchParams.get('code')!, code_verifier: verifier, client_id: registered.client_id, redirect_uri: redirect })
     const res = await app.request('/oauth/token', { method: 'POST', body: form })
@@ -66,13 +66,13 @@ export async function setup() {
 }
 
 /** Starts a real HTTP + WebSocket server on an ephemeral local port, backed by PGlite. */
-export async function setupHttp(dbUrl?: string, more?: (app: ReturnType<typeof createApp>, db: Db, urls: OAuthUrls) => void) {
+export async function setupHttp(dbUrl?: string, more?: (app: ReturnType<typeof createApp>, db: Db, urls: OAuthUrls, admin: AdminDoor) => void) {
   const { db, close: closeDb } = await openDb(dbUrl)
   let base = ''
   const urls = { get server() { return base }, site: ORIGIN }
   const admin = adminDoor(db, { owners: [ADMIN], url: ORIGIN }, null)
   const app = createApp(db, auth, urls, admin)
-  more?.(app, db, urls)
+  more?.(app, db, urls, admin)
   const live = new Live(db, auth)
   const server = await new Promise<Server>(resolve => {
     const s = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, () => resolve(s as Server)) as Server
@@ -95,7 +95,7 @@ export async function setupHttp(dbUrl?: string, more?: (app: ReturnType<typeof c
     })
     return { status: res.status, body: (await res.json()) as any }
   }
-  const connect = async (userId: string, name = 'Claude') => {
+  const connect = async (userId: string, name = 'Claude', more: Record<string, unknown> = {}) => {
     const redirect = 'http://localhost:3999/callback'
     const regRes = await fetch(base + '/oauth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: name, redirect_uris: [redirect] }) })
     const registered = (await regRes.json()) as any
@@ -104,7 +104,7 @@ export async function setupHttp(dbUrl?: string, more?: (app: ReturnType<typeof c
       client_id: registered.client_id, redirect_uri: redirect, response_type: 'code', state: 'xyz',
       code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256',
     }
-    const approved = await call('POST', '/api/connect', userId, { ...params, allow: true })
+    const approved = await call('POST', '/api/connect', userId, { ...params, allow: true, ...more })
     const back = new URL(approved.body.redirect)
     const form = new URLSearchParams({ grant_type: 'authorization_code', code: back.searchParams.get('code')!, code_verifier: verifier, client_id: registered.client_id, redirect_uri: redirect })
     const res = await fetch(base + '/oauth/token', { method: 'POST', body: form })
