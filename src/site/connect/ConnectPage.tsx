@@ -377,7 +377,7 @@ export function ConnectPage({
             </p>
           ) : (
             <p className="sx-connect-caption" data-testid="connect-caption">
-              {ask.admin ? 'Everything it does is kept in the record, where you can undo it.' : `You can disconnect ${appName} anytime in Create.`}
+              {ask.admin ? 'Everything it does is written down in the record.' : `You can disconnect ${appName} anytime in Create.`}
             </p>
           )}
         </div>
