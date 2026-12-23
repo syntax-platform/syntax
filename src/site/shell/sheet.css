@@ -1,36 +1,123 @@
-/* Between Home and a page (travel.ts). The page and its strip of hills are one sheet over Home: on a page it lies over all
-   of it, on Home it is below the window. It is the one thing that moves, and nothing else may move with it. */
+/* Between Home and a page (travel.ts). Three things, one clock, one curve:
+   1. The page is a sheet over Home: on a page it lies over all of it, on Home it is below the window.
+   2. Home gives way: it stands a little higher and darker while a page is over it, and comes forward as the page leaves.
+   3. What the bar has at one end of the way fades into what it has at the other.
+   They must share the clock: Home is only ever uncovered where the sheet has not come yet, or has already left. */
+.sx-shell {
+  --away: 100dvh;
+  --behind: -7dvh;
+  --sheet: 440ms cubic-bezier(0.36, 0.06, 0.12, 1);
+}
+
 .sx-shell .sx-site-main {
   z-index: 3;
 }
 
+/* The hills stand still behind the bar: they go up in the sheet as far as it comes down, so it only covers and bares them. */
 .sx-world-strip {
   z-index: 4;
+  border-radius: 22px 22px 0 0;
 }
 
 .sx-shell[data-place='home'] :is(.sx-site-main, .sx-world-strip) {
   visibility: hidden;
-  transform: translateY(100dvh);
+  transform: translateY(var(--away));
+}
+
+.sx-shell[data-place='home'] .sx-world-strip > canvas {
+  translate: 0 calc(-1 * var(--away));
+}
+
+/* The shade between them. */
+.sx-shell::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: #08061c;
+  opacity: 0.34;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.sx-shell[data-place='home']::after {
+  opacity: 0;
 }
 
 /* What a page lies over is not drawn. */
 .sx-shell:not([data-place='home']) :is(.sx-home, .sx-world-land),
+.sx-dock[data-at='page'][data-home='closed'] .sx-home-mark {
+  visibility: hidden;
+  translate: 0 var(--behind);
+}
+
 .sx-dock[data-at='page'] .sx-home-mark {
   visibility: hidden;
+  opacity: 0;
 }
 
-html[data-travel='sheet'] .sx-shell :is(.sx-site-main, .sx-world-strip) {
-  visibility: visible;
-  transition: transform var(--sx-travel) var(--sx-ease-place);
+/* Its halves stay at the ends of the row, which in a hand stands a little aside on a page. */
+.sx-dock[data-at='page'][data-home='open'] .sx-home-mark {
+  translate: var(--row-aside, 0px);
 }
 
-html[data-travel='sheet'] .sx-shell :is(.sx-home, .sx-world-land),
-html[data-travel='sheet'] .sx-dock[data-home='closed'] .sx-home-mark {
-  visibility: visible;
-}
-
+/* ---- On the way ---- */
 html[data-travel='sheet'] .sx-shell :is(.sx-shell-start, .sx-world-land, .sx-home *, .sx-dock *) {
   transition: none;
+}
+
+html[data-travel='sheet'] .sx-shell :is(.sx-site-main, .sx-world-strip),
+html[data-travel='sheet'] .sx-shell .sx-dock :is(.sx-places, .sx-dock-house) {
+  visibility: visible;
+  transition: transform var(--sheet);
+}
+
+html[data-travel='sheet'] .sx-shell :is(.sx-home, .sx-world-land, .sx-world-strip > canvas),
+html[data-travel='sheet'] .sx-shell .sx-dock[data-home='closed'] .sx-home-mark {
+  visibility: visible;
+  opacity: 1;
+  transition: translate var(--sheet);
+}
+
+html[data-travel='sheet'] .sx-shell::after,
+html[data-travel='sheet'] .sx-shell .sx-shell-start:not([data-at='closed']),
+html[data-travel='sheet'] .sx-shell .sx-places .sx-dock-wide {
+  visibility: visible;
+  transition: opacity var(--sheet);
+}
+
+html[data-travel='sheet'] .sx-shell .sx-dock[data-home='open'] .sx-home-mark {
+  visibility: visible;
+  transition: opacity var(--sheet), translate var(--sheet);
+}
+
+/* The S alone is never wider than what fades over it, so its ground stays whole. */
+.sx-shell[data-place='home'] .sx-shell-start[data-at='page'] {
+  opacity: 0;
+}
+
+/* To a closed Home, whose corner is empty, it goes out by its side, as the name does. */
+html[data-travel='sheet'] .sx-shell .sx-shell-start:is([data-at='place'], [data-at='page']) {
+  transition: opacity var(--sheet), transform var(--sheet);
+}
+
+.sx-shell[data-place='home'] .sx-shell-start:has(+ [data-at='closed']) {
+  transform: translateX(calc(-100% - var(--notch-ear)));
+}
+
+@starting-style {
+  html[data-travel='sheet'] .sx-shell-start[data-at='page'] {
+    opacity: 0;
+  }
+
+  html[data-travel='sheet'] .sx-shell:has(.sx-dock[data-home='closed']) .sx-shell-start:is([data-at='place'], [data-at='page']) {
+    transform: translateX(calc(-100% - var(--notch-ear)));
+  }
+}
+
+/* Its shadow, and a pixel over the page, or a thread of Home shows between the two while they stand between pixels. */
+html[data-travel='sheet'] .sx-world-strip {
+  box-shadow: 0 1px 0 var(--sx-bg), 0 -18px 32px -14px rgb(8 6 28 / 0.4);
 }
 
 /* A menu that was open goes at once when its page does. */

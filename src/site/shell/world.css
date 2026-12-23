@@ -27,7 +27,10 @@
 }
 
 .sx-world-strip > canvas {
-  transform: translate(-50%, calc(env(safe-area-inset-top, 0px) + 6px - var(--above)));
+  --up: calc(env(safe-area-inset-top, 0px) + 6px - var(--above));
+  transform: translate(-50%, var(--up));
+  /* Nothing of it below the bar, which would show while the page comes. */
+  clip-path: inset(0 0 calc(100% + var(--up) - var(--sx-bar-room)));
 }
 
 .sx-shell[data-place='alone'] .sx-world {

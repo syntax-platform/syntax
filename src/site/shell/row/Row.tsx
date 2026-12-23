@@ -54,11 +54,12 @@ export function Row({ path, open, onOpen, onNavigate }: RowProps) {
   return (
     <div ref={root} className="sx-dock" data-at={at} data-home={home} data-testid="row">
       <nav ref={row} className="sx-places" aria-label="Places" inert={at === 'closed' || undefined}>
-        <span className="sx-dock-ground sx-notch" aria-hidden="true" />
         <a href="/" className="sx-dock-house" data-line="" aria-label="Home" title="Home" data-testid="place-home" inert={at !== 'page' || undefined} onClick={press('/')}>
           <span className="sx-dock-ground sx-notch" aria-hidden="true" />
           <House />
         </a>
+        <span className="sx-dock-ground sx-notch" aria-hidden="true" />
+        <span className="sx-dock-ground sx-dock-wide sx-notch" aria-hidden="true" />
         <i data-slot="left" />
         {PLACES.map(place => (
           <a

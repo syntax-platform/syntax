@@ -66,7 +66,17 @@
   gap: 6px;
   padding-inline: calc(var(--sx-shell-pad) - 7px);
   border-bottom-left-radius: 0;
+}
+
+.sx-shell-start:is([data-at='open'], [data-at='closed'], [data-at='away']) {
+  position: absolute;
+  left: 0;
   transition: transform var(--sx-travel) var(--sx-ease-place);
+}
+
+.sx-shell-start[data-at='away'] {
+  visibility: hidden;
+  opacity: 0;
 }
 
 .sx-shell-start::before,
@@ -76,7 +86,9 @@
 
 /* Home is closed: it goes out by the side it stands on. */
 .sx-shell-start[data-at='closed'] {
+  opacity: 0;
   transform: translateX(calc(-100% - var(--notch-ear)));
+  transition: transform var(--sx-travel) var(--sx-ease-place), opacity 0s var(--sx-travel);
 }
 
 .sx-shell-start > :is(a, button) {
@@ -139,7 +151,7 @@
 
 /* On an open Home a computer has the name, which closes it, and a phone the arrow. */
 @media (min-width: 900px) {
-  .sx-shell-start:is([data-at='open'], [data-at='closed']) > .sx-back-button {
+  .sx-shell-start:not([data-at='place'], [data-at='page']) > .sx-back-button {
     display: none;
   }
 }
@@ -238,12 +250,14 @@
   }
 
   /* So little of the land would show between the two ends that they are one, across the window. */
-  .sx-shell-bar:has(> .sx-shell-start[data-at='page']) {
-    background: linear-gradient(var(--sx-notch) var(--notch-high), transparent 0);
-  }
-
-  .sx-shell-bar:has(> .sx-shell-start[data-at='page']) > .sx-notch {
-    border-radius: 0;
+  .sx-shell-start[data-at='page']::before {
+    position: fixed;
+    z-index: -1;
+    inset: 0 0 auto;
+    display: block;
+    width: auto;
+    height: var(--notch-high);
+    background: var(--sx-notch);
   }
 
   .sx-back-name {
@@ -267,7 +281,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-shell-start {
+  .sx-shell-start[data-at] {
     transition: none;
   }
 }
