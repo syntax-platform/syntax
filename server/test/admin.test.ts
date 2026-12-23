@@ -214,3 +214,15 @@ it('keeps a report until an admin is done with it', async () => {
   assert.equal((await ask('list_reports')).body.total, 0)
   assert.equal((await ask('list_reports', { show: 'done' })).body.total, 1)
 })
+
+it('says which changes are your own, and keeps a course its maker took back out of an AI\'s sight', async () => {
+  const dee = await person('user_dee')
+  await ask('set_admin', { personId: dee, admin: true })
+  const mine = async (as?: string) => (await ask('list_actions', {}, as)).body.items[0]
+  assert.deepEqual([(await mine()).mine, (await mine()).on, (await mine('user_dee')).mine], [true, true, false])
+
+  const courseId = await published('user_eva')
+  assert.equal((await door.read(ai, 'inspect_course', { courseId })).ok, true)
+  assert.equal((await t.call('POST', `/api/courses/${courseId}/unpublish`, 'user_eva', {})).status, 200)
+  assert.equal((await door.read(ai, 'inspect_course', { courseId })).ok, false)
+})

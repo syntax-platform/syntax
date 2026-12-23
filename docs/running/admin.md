@@ -22,7 +22,7 @@ The admin MCP is a second MCP, at `https://api.syntax1.one/mcp/admin`. Add it to
 | Disconnect someone's AI apps | Delete an account (an owner agrees) | |
 | Finish reports, undo | | |
 
-One AI connection can make 30 changes an hour. What waits for an admin is under Requests, for 3 days.
+One AI connection can make 30 changes an hour. What waits for an admin is in the portal's Inbox, for 3 days.
 
 ## The record
 

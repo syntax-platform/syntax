@@ -169,6 +169,7 @@ export function returnedDepth(): number | null {
 export function parentOf(path: string): string {
   const [, first, second, third] = path.split('/')
   if (first === 'course') return third === 'lesson' ? `/library?course=${second}` : '/library'
+  if (first === 'admin' && second) return third ? `/admin/${second}` : '/admin'
   if (first === 'community' && second) return '/community'
   if (first === 'maker') return '/community'
   if (first === 'create' && second) return '/create'

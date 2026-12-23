@@ -102,11 +102,15 @@ export interface ActionRow {
   actionId: string
   at: number
   admin: string
+  /** It was the admin who is asking, or their AI. */
+  mine: boolean
   /** The AI that did it, or that asked for it. */
   aiName: string | null
   /** An admin agreed to it in the portal, or did it there. */
   byHand: boolean
   action: string
+  /** For what can be given or taken, that it was given; for a report, that it was finished. */
+  on: boolean | null
   target: { kind: 'person' | 'course' | 'report'; id: string; name: string | null }
   reason: string | null
   /** It can still be undone. */

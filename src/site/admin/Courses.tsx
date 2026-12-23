@@ -1,0 +1,36 @@
+import { useState } from 'react'
+import { SearchBox } from '../ui/searchBox'
+import { CapsuleControl } from '../ui/tabs/CapsuleControl'
+import { useList } from './adminData'
+import { CourseLine, LongList, Rows, useSettled } from './adminParts'
+import { counted } from './adminWords'
+
+const SHOWS = [
+  { value: 'published', label: 'Published' },
+  { value: 'waiting', label: 'New' },
+  { value: 'taken_down', label: 'Taken Down' },
+  { value: 'drafts', label: 'Drafts' },
+] as const
+type Show = (typeof SHOWS)[number]['value']
+const NONE: Record<Show, string> = { published: 'Nothing Is Published Yet', waiting: 'Every Release Is Looked At', taken_down: 'Nothing Is Taken Down', drafts: 'No Drafts' }
+
+export function Courses() {
+  const [show, setShow] = useState<Show>('published')
+  const [words, setWords] = useState('')
+  const q = useSettled(words)
+  const list = useList('find_courses', { show, ...(q ? { q } : {}) }, course => course.courseId)
+  return (
+    <>
+      <div className="adm-look">
+        <SearchBox value={words} onChange={setWords} label="Search Courses" testId="admin-search-courses" />
+        <CapsuleControl choices={SHOWS} value={show} onChange={setShow} ariaLabel="Which Courses" />
+      </div>
+      <div>
+        {list.state === 'here' && list.total > 0 && <p className="adm-quiet" role="status">{counted(list.total, 'course')}</p>}
+        <LongList list={list} empty={q ? { title: 'No Course Found', description: 'Look for its name or its maker.', art: 'search' } : { title: NONE[show] }}>
+          {items => <Rows>{items.map(course => <CourseLine key={course.courseId} course={course} />)}</Rows>}
+        </LongList>
+      </div>
+    </>
+  )
+}

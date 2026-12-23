@@ -12,6 +12,8 @@ import type { Directory } from './directory.ts'
 import { powerOf, type Owners } from './power.ts'
 
 export interface Asking extends Owners {
+  /** Who is asking, or whose AI is. */
+  adminId: string
   directory: Directory | null
   /** An AI is asking: it is not given anybody's address, or a course its maker has not published. */
   byAi: boolean
@@ -94,7 +96,7 @@ async function coursesWhere(db: Db, where: SQL, limit: number, offset: number): 
   }
 }
 
-async function actionsWhere(db: Db, where: SQL | undefined, limit: number, offset: number): Promise<Paged<ActionRow>> {
+async function actionsWhere(db: Db, asking: Asking, where: SQL | undefined, limit: number, offset: number): Promise<Paged<ActionRow>> {
   const [found, total] = await Promise.all([
     db.select({
       row: adminActions, admin: users.displayName,
@@ -103,10 +105,13 @@ async function actionsWhere(db: Db, where: SQL | undefined, limit: number, offse
       .where(where).orderBy(desc(adminActions.at), desc(adminActions.id)).limit(limit).offset(offset),
     db.$count(adminActions, where),
   ])
+  // An admin who never chose a maker name is shown to the others as they signed in.
+  const nameless = found.flatMap(({ row, admin }) => (admin === null && row.adminId ? [row.adminId] : []))
+  const details = nameless.length && asking.directory && !asking.byAi ? await asking.directory.of([...new Set(nameless)]) : null
   return {
     total,
     items: found.map(({ row, admin, undone }) => ({
-      actionId: row.id, at: toMs(row.at), admin: admin ?? 'An admin', aiName: row.aiName, byHand: row.connectionId === null, action: row.action,
+      actionId: row.id, at: toMs(row.at), admin: admin ?? details?.get(row.adminId ?? '')?.name ?? 'An admin', mine: row.adminId === asking.adminId, aiName: row.aiName, byHand: row.connectionId === null, action: row.action, on: wentOn(row.back),
       target: { kind: row.targetKind as ActionRow['target']['kind'], id: row.targetId, name: row.targetName },
       reason: row.reason, canUndo: row.back !== null && !undone, undone,
     })),
@@ -122,7 +127,7 @@ async function readPerson(db: Db, asking: Asking, personId: string): Promise<Per
     db.select({ name: oauthClients.name, connection: aiConnections }).from(aiConnections)
       .innerJoin(oauthClients, eq(oauthClients.id, aiConnections.clientId)).innerJoin(users, eq(users.id, aiConnections.userId))
       .where(and(eq(users.publicId, personId), sql`${aiConnections.revokedAt} is null`)).orderBy(desc(aiConnections.createdAt)).limit(50),
-    actionsWhere(db, and(eq(adminActions.targetKind, 'person'), eq(adminActions.targetId, personId)), 20, 0),
+    actionsWhere(db, asking, and(eq(adminActions.targetKind, 'person'), eq(adminActions.targetId, personId)), 20, 0),
     rowsOf<{ day: string }>(db, sql`
       select to_char(d.day, 'YYYY-MM-DD') as day from user_days d join users u on u.id = d.user_id
       where u.public_id = ${personId} and d.day > (now() at time zone 'utc')::date - ${PORTAL_DAYS}::int order by d.day`),
@@ -137,7 +142,7 @@ async function readPerson(db: Db, asking: Asking, personId: string): Promise<Per
 
 async function inspect(db: Db, asking: Asking, courseId: string): Promise<InspectAnswer | Fail> {
   const [course] = (await coursesWhere(db, sql`c.id = ${courseId}`, 1, 0)).items
-  if (!course || (asking.byAi && course.release === null)) return fail(404, 'There is no course with that courseId. Find it with find_courses.')
+  if (!course || (asking.byAi && course.status === 'draft')) return fail(404, 'There is no course with that courseId. Find it with find_courses.')
   const [release] = await db.select({ number: releases.number, note: releases.note, document: releases.document })
     .from(releases).where(eq(releases.docId, courseId)).orderBy(desc(releases.number)).limit(1)
   return { course, release: (release as InspectAnswer['release'] | undefined) ?? null }
@@ -165,6 +170,12 @@ async function reports(db: Db, show: 'open' | 'done', limit: number, offset: num
   }
 }
 
+/** What puts a change back says which way it went. */
+function wentOn(back: { input: Record<string, unknown> } | null): boolean | null {
+  const was = back?.input.official ?? back?.input.admin ?? back?.input.done
+  return typeof was === 'boolean' ? !was : null
+}
+
 const waitingRequests = and(sql`${adminRequests.decidedAt} is null`, sql`${adminRequests.expiresAt} > now()`)
 
 async function overview(db: Db, span: number): Promise<OverviewAnswer> {
@@ -182,7 +193,7 @@ async function overview(db: Db, span: number): Promise<OverviewAnswer> {
         (select count(*) from users where banned_until > now())::int as banned,
         (select count(*) from user_days where day = ${today})::int as today,
         (select count(*) from courses where listed and removed_at is null)::int as published,
-        (select count(*) from courses where not listed and removed_at is null)::int as drafts,
+        (select count(*) from courses where not listed and taken_down_at is null and removed_at is null)::int as drafts,
         (select count(*) from ai_connections where revoked_at is null)::int as connected,
         pg_database_size(current_database()) as bytes`),
     one<Pair>(pair(sql`users`, sql`created_at`, sql`count(*)`)),
@@ -252,7 +263,7 @@ const READ: { [N in ReadName]: (db: Db, asking: Asking, input: Input) => Promise
   },
   inspect_course: (db, asking, { courseId }) => inspect(db, asking, courseId),
   list_reports: (db, _asking, { show, limit, offset }) => reports(db, show, limit, offset),
-  list_actions: (db, _asking, { limit, offset }) => actionsWhere(db, undefined, limit, offset),
+  list_actions: (db, asking, { limit, offset }) => actionsWhere(db, asking, undefined, limit, offset),
   async list_requests(db) {
     const found = await db.select().from(adminRequests).where(waitingRequests).orderBy(desc(adminRequests.askedAt)).limit(100)
     return {

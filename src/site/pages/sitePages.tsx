@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { adminPlace } from '../admin/adminPath'
 import { COMMUNITY } from '../community/communityPath'
 import type { SyntaxChannel } from '../core/channel'
 import { logInfo } from '../core/log'
@@ -26,6 +27,7 @@ const CourseRemakePage = lazyPage('Course', () => import('./CourseRemakePage').t
 const CreateApp = lazyPage('Create', () => import('../create/CreateApp').then(mod => mod.CreateApp))
 // Syntax Create's workspace is under the AGPL-3.0 and is mounted only here, through its index (DECISIONS N169).
 const CreateWorkspace = lazyPage('Edit Course', () => import('../create/workspace').then(mod => mod.CreateWorkspace))
+const AdminPage = lazyPage('Admin', () => import('../admin/AdminPage').then(mod => mod.AdminPage))
 export const ConnectPage = lazyPage('Connect', () => import('../connect/ConnectPage').then(mod => mod.ConnectPage))
 const UiKitPage = lazyPage('UI kit', () => import('../core/dev/UiKitPage').then(mod => mod.UiKitPage))
 const PopupsPage = lazyPage('Pop-ups', () => import('../core/dev/PopupsPage').then(mod => mod.PopupsPage))
@@ -71,6 +73,7 @@ const PAGES: readonly Page[] = [
   [/^\/course\/./, [CourseRemakePage], p => <Course {...p} />],
   [/^\/get\/(course|bundle)\/([^/]+)$/, [GetPage], (p, [kind, id]) => <GetPage kind={kind as 'course' | 'bundle'} id={id!} onNavigate={p.onNavigate} />],
   [/^\/whats-new$/, [WhatsNewPage], p => <WhatsNewPage channel={p.channel} />],
+  [/^\/admin(\/.*)?$/, [AdminPage], p => <AdminPage place={adminPlace(p.route.cleanPath)!} path={p.route.cleanPath} onNavigate={p.onNavigate} />],
   [/^\/connect$/, [ConnectPage], () => <ConnectPage />],
 ]
 

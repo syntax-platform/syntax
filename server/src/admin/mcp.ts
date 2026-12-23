@@ -81,7 +81,7 @@ export function adminTools(
       }
       const done = await door.change(admin, name as ChangeName, input)
       if (!done.ok) return refusal(done)
-      if (!done.answer.done) return { text: `Not done yet. The admin has to agree first: ${site}/admin/requests (it waits for 3 days). Give them this link, then carry on with something else.` }
+      if (!done.answer.done) return { text: `Not done yet. The admin has to agree first: ${site}/admin/inbox (it waits for 3 days). Give them this link, then carry on with something else.` }
       return { text: done.answer.canUndo ? `Done. To take it back: undo_action with actionId "${done.answer.actionId}".` : 'Done. This cannot be undone.' }
     },
   }

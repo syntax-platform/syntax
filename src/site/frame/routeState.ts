@@ -1,3 +1,4 @@
+import { adminPlace } from '../admin/adminPath'
 import { COMMUNITY } from '../community/communityPath'
 import { CREATE_ADDRESS } from '../create/createPlace'
 
@@ -96,6 +97,8 @@ function namedPage(path: string, courseName: (id: string) => string, dev: boolea
   const known = PAGES[path] ?? (dev ? DEV_PAGES[path] : undefined)
   if (known) return known
   if (profileTabOf(path)) return { pageKey: 'profile', screenTitle: 'Profile' }
+  // Going between the portal's places builds nothing again. What it says to whom is AdminPage's work.
+  if (adminPlace(path)) return { pageKey: 'admin', screenTitle: 'Admin' }
   // Community has a page for each of its places and for every course, bundle and maker on it.
   if (COMMUNITY.parse(path)) return { pageKey: 'community', screenTitle: 'Community' }
 

@@ -108,6 +108,8 @@ export function devCourseServer({ root }) {
           DATABASE_URL: busy ? 'memory://' : path.join(stateDir, 'server'),
           CLERK_JWT_KEY: publicKey.export({ type: 'spki', format: 'pem' }),
           CLERK_SECRET_KEY: '',
+          // Dev's own account runs Dev's own Syntax, so the admin portal can be opened here.
+          SYNTAX_ADMIN_USER_IDS: 'dev-account',
           SYNTAX_ORIGINS: origins,
           SYNTAX_SITE_URL: origin,
           SYNTAX_SERVER_URL: origin,

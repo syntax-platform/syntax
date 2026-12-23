@@ -74,7 +74,7 @@ it('runs Syntax: looks, acts, asks, publishes, and stops the moment the admin is
   assert.equal((await use('take_down_course', { courseId })).refused, true)
 
   const personId = publicMakerId(maker)
-  assert.match((await use('ban_person', { personId, reason: 'Tricks.' })).text, /admin has to agree first: \S+\/admin\/requests/)
+  assert.match((await use('ban_person', { personId, reason: 'Tricks.' })).text, /admin has to agree first: \S+\/admin\/inbox/)
   // An admin who is not an owner cannot have their AI ask for what only an owner may do.
   assert.equal((await use('erase_person', { personId, reason: 'Tricks.' })).refused, true)
 

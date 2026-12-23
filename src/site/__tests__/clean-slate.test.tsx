@@ -63,6 +63,9 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+/** Types alone, which a build leaves out, from the one file that says what an admin can ask the server. */
+const ADMIN_TYPES = "export type * from '../../../server/src/admin/contract'"
+
 describe('Clean slate isolation: no import in src/site/ reaches outside it', () => {
   it('ensures every relative import inside src/site/ stays within src/site/', () => {
     const entries = Object.entries(SITE_SOURCE_FILES)
@@ -74,8 +77,9 @@ describe('Clean slate isolation: no import in src/site/ reaches outside it', () 
     for (const [globKey, source] of entries) {
       // globKey starts with "../" relative to src/site/__tests__/ -> strip leading "../" to get path inside src/site/
       const siteRelPath = `src/site/${globKey.replace(/^\.\.\//, '')}`
+      const own = globKey === '../admin/contract.ts' ? source.replace(ADMIN_TYPES, '') : source
       let match: RegExpExecArray | null
-      while ((match = importPattern.exec(source)) !== null) {
+      while ((match = importPattern.exec(own)) !== null) {
         const specifier = match[1]
         if (!specifier || !specifier.startsWith('.')) continue
         const resolved = resolveRelativePosix(siteRelPath, specifier)

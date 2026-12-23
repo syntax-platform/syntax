@@ -253,3 +253,18 @@ describe('ConnectPage: Mobbin-quality MCP OAuth consent screen', () => {
     expect(readReturnRoute()).toBe(`/connect?${VALID_QUERY}`)
   })
 })
+
+describe('an AI that asks to run Syntax', () => {
+  it('says so, and is agreed to only as shown', async () => {
+    syncClerkUser({ id: 'user_owner', fullName: 'Sam', primaryEmailAddress: { emailAddress: 'sam@example.com' } } as never)
+    serverMock.callServer.mockImplementation(async (method: string) => method === 'GET'
+      ? { ok: true, value: { name: 'Claude', admin: true } }
+      : { ok: true, value: { redirect: 'https://claude.ai/done' } })
+    openConnect(`${VALID_QUERY}&scope=admin`)
+    expect(await screen.findByText('Let Claude Run Syntax')).toBeTruthy()
+    expect(serverMock.callServer.mock.calls[0]![1]).toContain('scope=admin')
+    await act(async () => { fireEvent.click(screen.getByText('Allow as Admin')) })
+    const sent = serverMock.callServer.mock.calls.find(([method]) => method === 'POST')!
+    expect(sent[2]).toMatchObject({ allow: true, shownAsAdmin: true, channel: 'stable', scope: 'admin' })
+  })
+})

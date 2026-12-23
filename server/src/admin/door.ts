@@ -114,7 +114,7 @@ export function adminDoor(db: Db, site: Site, directory: Directory | null): Admi
     async read(admin, name, raw) {
       const parsed = parse(READS[name], raw)
       if (!parsed.ok) return parsed
-      const found = await read(db, { owners: site.owners, directory, byAi: Boolean(admin.ai) }, name, parsed.input)
+      const found = await read(db, { adminId: admin.id, owners: site.owners, directory, byAi: Boolean(admin.ai) }, name, parsed.input)
       return 'ok' in found ? found : { ok: true, answer: found }
     },
 
