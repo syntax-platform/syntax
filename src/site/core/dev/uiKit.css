@@ -240,7 +240,6 @@
 }
 
 .sx-uikit-press-words {
-  --press-text-left: 16px;
   position: absolute;
   z-index: 2;
   inset: auto 16px 15px;

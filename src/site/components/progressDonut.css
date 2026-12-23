@@ -392,11 +392,4 @@
   .sx-donut-legend-row:active {
     transform: none;
   }
-
-  .sx-donut-skeleton-ring,
-  .sx-donut-skeleton-dot,
-  .sx-donut-skeleton-label,
-  .sx-donut-skeleton-pct {
-    animation: none;
-  }
 }

@@ -488,11 +488,6 @@
   max-width: 320px;
 }
 
-.cp-bar-end {
-  grid-area: end;
-  justify-self: end;
-}
-
 .cp-bar {
   position: sticky;
   top: var(--sx-bar-room);

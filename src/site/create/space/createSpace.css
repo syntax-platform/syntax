@@ -61,16 +61,6 @@
   overflow-x: clip;
 }
 
-.sx-space-stage {
-  display: grid;
-  overflow-x: clip;
-}
-
-.sx-space-layer {
-  grid-area: 1 / 1;
-  min-width: 0;
-}
-
 .sx-space-page {
   width: min(1040px, 100% - 48px);
   margin: 0 auto;
