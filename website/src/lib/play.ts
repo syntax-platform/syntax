@@ -1,6 +1,7 @@
-// The loop that rests, the letters as things to hit, and picking things up with the mouse are adapted from T3 Code's
-// marketing home physics, lib/logoPhysics.ts (MIT, see THIRD-PARTY-NOTICES.md). What happens here is Syntax's.
+// The loop that rests, letters as things to hit and picking things up are adapted from T3 Code's marketing home physics,
+// lib/logoPhysics.ts (MIT, see THIRD-PARTY-NOTICES.md). What happens here is Syntax's.
 import Matter from 'matter-js'
+import { stone, type Stone } from './stone'
 import { aimAt, aimed, at, FASTEST, frontUp, PULL, SCENES, start, type Point, type Shape, type Throw } from './world'
 
 const { Bodies, Body, Composite, Constraint, Engine, Events } = Matter
@@ -12,19 +13,20 @@ const FRONT = 0b0100
 const TITLE = 0b1000
 /** ING. Until READ is down a star flies past in front of it, so it is never in the way. */
 const STAYS = 0b10000
-/** The most stars that stay lying about. The oldest goes first. */
-const LYING = 9
 /** How far the star is pulled back for the fastest throw, in art pixels. */
-const REACH = { wide: 36, narrow: 28 } satisfies Record<Shape, number>
+const REACH = { wide: 40, narrow: 30 } satisfies Record<Shape, number>
+/** How many pieces of READ stay on the ground. The rest go to dust where they land. */
+const KEPT = { wide: 11, narrow: 5 } satisfies Record<Shape, number>
+/** The world holds its breath at each hit, longer each time: seconds. */
+const BREATH = [0.06, 0.11, 0.3] as const
+/** From READ breaking to DO coming down, in seconds. */
+const EMPTY = 0.72
 
-/** The fall of READ, in seconds after the hit. */
-const HOLD_STILL = 0.09
-const RECOIL = 0.16
-const TEETER = 0.62
-/** From letting go of the hill to DO coming down. */
-const CLEARED = 0.62
+const STONE = ['#707290', '#aaaec6', '#3a3854', '#8b8eaa']
+const GOLD = ['#ffe27a', '#ffffff', '#ffd34d']
+const DUST = ['#ffffff', '#e8e6f8', '#c9c6e2']
 
-type Part = 'learn' | 'read' | 'ing' | 'do'
+type Part = 'learn' | 'by' | 'read' | 'ing' | 'do'
 
 /** A letter of the title. It rocks about its foot, or its rope about the top of the screen, and always comes back. */
 interface Piece {
@@ -40,18 +42,16 @@ interface Piece {
   speed: number
   lift: number
   rise: number
+  stone?: Stone
 }
 
-/** Something loose, that lies where it fell. */
+/** Something loose: a star that was thrown, or a piece of READ. */
 interface Loose {
   el: HTMLElement
   body: Matter.Body
-  w: number
-  h: number
-  /** Where its element is without a transform. */
-  left: number
-  top: number
-  hard: number
+  star: boolean
+  /** Seconds since it first touched the ground. */
+  down: number
 }
 
 interface Bit {
@@ -69,12 +69,14 @@ interface Bit {
 const clamp = (v: number, low = 0, high = 1) => Math.min(high, Math.max(low, v))
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 const between = (a: number, b: number) => a + Math.random() * (b - a)
+const pick = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]!
 
 export function play(world: HTMLElement) {
-  const land = world.querySelector<HTMLElement>('.land')!
-  const sign = world.querySelector<HTMLElement>('.sign')!
-  const canvas = world.querySelector('canvas')!
+  const front = world.querySelector<HTMLElement>('.front')!
+  const moving = world.querySelectorAll<HTMLElement>('.land, .sign')
+  const canvas = world.querySelector<HTMLCanvasElement>('.ink')!
   const held = world.querySelector<HTMLButtonElement>('.held')!
+  const star = held.firstElementChild as HTMLElement
   const again = world.querySelector<HTMLButtonElement>('.again')!
   const ctx = canvas.getContext('2d')!
 
@@ -86,26 +88,29 @@ export function play(world: HTMLElement) {
   let foot = 0
   let seen = 0
 
-  /** Keeps what fell clear of the slingshot. */
-  let beside: Matter.Body
-  const engine = Engine.create({ positionIterations: 10, velocityIterations: 8 })
+  const engine = Engine.create({ positionIterations: 8, velocityIterations: 6 })
   let pieces: Piece[] = []
   let loose: Loose[] = []
   let bits: Bit[] = []
 
-  let state: 'set' | 'going' | 'done' = 'set'
-  /** Seconds since the hit; negative before one. */
-  let since = -1
-  let struck = 0
-  let push = 1
+  let state: 'set' | 'breaking' | 'broken' | 'done' = 'set'
+  let hits = 0
+  /** What is left of the held breath, and how fast time goes after it. */
+  let breath = 0
+  let pace = 1
+  let struck: Point = { x: 0, up: 0 }
   let coming: { piece: Piece; at: number; landed: boolean }[] = []
 
   let pulled: Point = { x: 0, up: 0 }
-  let hold: 'rest' | 'hand' | 'keys' | 'show' | 'spring' | 'gone' = 'rest'
+  let tug: Point = { x: 0, up: 0 }
+  let hold: 'rest' | 'hand' | 'keys' | 'show' | 'spring' | 'enter' | 'gone' = 'gone'
+  let entering = 0
+  let first = true
   let aim: Throw | null = null
-  let flight: { star: Loose; thrown: Throw; from: Point; time: number; touched: boolean; down: boolean } | null = null
+  let flight: { item: Loose; thrown: Throw; from: Point; time: number; touched: boolean; down: boolean } | null = null
   let miss: { thrown: Throw; from: Point; time: number; age: number } | null = null
   let grip: Matter.Constraint | null = null
+  let dangling: { piece: Piece; to: number; tug: number } | null = null
   let touched = false
   let frame = 0
   let last = 0
@@ -115,163 +120,176 @@ export function play(world: HTMLElement) {
   const toX = (x: number) => west + (scene.w / 2 + x) * p
   const toY = (up: number) => foot - up * p
   const toArt = (x: number, y: number): Point => ({ x: (x - west) / p - scene.w / 2, up: (foot - y) / p })
+  const of = (...parts: Part[]) => pieces.filter(piece => parts.includes(piece.part))
+  const hangs = (piece: Piece) => piece.part === 'learn' || piece.part === 'by'
 
   // ---- Setting it up ----
 
-  function measure() {
+  function setUp() {
     const style = getComputedStyle(world)
     shape = style.getPropertyValue('--shape').trim() as Shape
     scene = SCENES[shape]
     p = Number(style.getPropertyValue('--p'))
-    const [box, picture] = [world.getBoundingClientRect(), land.getBoundingClientRect()]
+    const [box, picture] = [world.getBoundingClientRect(), front.getBoundingClientRect()]
     west = picture.left - box.left
     foot = picture.bottom - box.top
     seen = box.width
     canvas.width = scene.w
     canvas.height = scene.h
-  }
 
-  function setUp() {
-    measure()
     Composite.clear(engine.world, false)
     engine.gravity.y = (PULL * p) / 1000
-    for (const { el } of loose) if (el.classList.contains('thrown')) el.remove()
+    for (const { el } of loose) el.remove()
+    for (const piece of pieces) piece.stone?.whole()
     loose = []
     bits = []
     coming = []
-    flight = miss = grip = null
-    since = -1
-    const box = world.getBoundingClientRect()
+    flight = miss = grip = dangling = null
+    hits = breath = 0
+    pace = 1
     pieces = [...world.querySelectorAll<HTMLElement>('.letter')].map(el => {
       el.style.transform = 'none'
+      el.style.filter = ''
       const rect = el.getBoundingClientRect()
-      const lean = getComputedStyle(el).getPropertyValue('--lean')
       const part = el.dataset.part as Part
       const [x, y] = [rect.left - box.left + rect.width / 2, rect.top - box.top + rect.height / 2]
       const body = Bodies.rectangle(x, y, rect.width, rect.height, { isStatic: true, restitution: 0.3, collisionFilter: { category: part === 'ing' ? STAYS : TITLE, mask: STAR } })
-      return { el, part, body, x, y, w: rect.width, h: rect.height, rest: (Number.parseFloat(lean) * Math.PI) / 180, lean: 0, speed: 0, lift: 0, rise: 0 }
+      const lean = Number.parseFloat(getComputedStyle(el).getPropertyValue('--lean'))
+      return { el, part, body, x, y, w: rect.width, h: rect.height, rest: (lean * Math.PI) / 180, lean: 0, speed: 0, lift: 0, rise: 0 }
     })
     // The ground in front, in short straight pieces, and a wall at each side of the screen.
+    const solid = { isStatic: true, friction: 0.9, restitution: 0.3, collisionFilter: { category: FRONT, mask: STAR | RUBBLE } }
     const ground: Matter.Body[] = []
     const step = scene.w / 60
     for (let x = -scene.w / 2; x < scene.w / 2; x += step) {
       const [a, b] = [frontUp(scene, x), frontUp(scene, x + step)]
-      ground.push(Bodies.rectangle(toX(x + step / 2), toY((a + b) / 2) + 150, step * p + 4, 300, { isStatic: true, angle: -Math.atan2(b - a, step), friction: 0.9, collisionFilter: { category: FRONT, mask: STAR | RUBBLE } }))
+      ground.push(Bodies.rectangle(toX(x + step / 2), toY((a + b) / 2) + 150, step * p + 4, 300, { ...solid, angle: -Math.atan2(b - a, step) }))
     }
-    const wall = (x: number, mask = STAR | RUBBLE) => Bodies.rectangle(x, 0, 200, 9000, { isStatic: true, restitution: 0.3, collisionFilter: { category: FRONT, mask } })
-    beside = wall(toX(scene.seat + 17) - 100, RUBBLE)
-    Composite.add(engine.world, [...ground, wall(p * 2 - 100), wall(seen + 100 - p * 6), ...pieces.filter(piece => piece.part !== 'do').map(piece => piece.body)])
+    const wall = (x: number) => Bodies.rectangle(x, 0, 200, 9000, solid)
+    Composite.add(engine.world, [...ground, wall(p - 100), wall(seen + 100 - p), ...pieces.filter(piece => piece.part !== 'do').map(piece => piece.body)])
     for (const piece of pieces) {
       piece.el.style.visibility = piece.part === 'do' ? 'hidden' : 'visible'
-      if (piece.part === 'read') crack(piece, false)
       show(piece)
     }
     state = 'set'
     again.hidden = true
-    hold = 'rest'
-    pulled = { x: 0, up: 0 }
-    held.style.visibility = ''
-    wake()
-  }
-
-  const of = (part: Part) => pieces.filter(piece => piece.part === part)
-
-  function crack({ el }: Piece, broken: boolean) {
-    for (const [selector, attribute] of [['source', 'srcset'], ['img', 'src']] as const) {
-      const image = el.querySelector<HTMLElement>(selector)!
-      const other = image.dataset.cracked!
-      if (broken === ('whole' in image.dataset)) continue
-      if (broken) {
-        image.dataset.whole = image.getAttribute(attribute)!
-        image.setAttribute(attribute, other)
-      } else {
-        image.setAttribute(attribute, image.dataset.whole!)
-        delete image.dataset.whole
-      }
-    }
   }
 
   function show(piece: Piece) {
-    const { el, part, x, y, h, rest, lean, lift } = piece
+    const { el, x, y, h, w, rest, lean, lift } = piece
     const angle = rest + lean
     // The sign turns about the top of the screen, the others about the edge they are leaning over.
-    const arm = part === 'learn' ? -y : h / 2
-    const side = part === 'learn' ? 0 : Math.sign(angle) * piece.w * 0.5
-    const [dx, dy] = [-side, -arm]
+    const arm = hangs(piece) ? -y : h / 2
+    const side = hangs(piece) ? 0 : Math.sign(angle) * w * 0.5
     const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
-    const cx = side + dx * cos - dy * sin
-    const cy = arm + dx * sin + dy * cos - lift
+    const cx = side - side * cos + arm * sin
+    const cy = arm - side * sin - arm * cos - lift
     el.style.transform = `translate(${cx}px, ${cy}px) rotate(${angle}rad)`
     Body.setPosition(piece.body, { x: x + cx, y: y + cy })
     Body.setAngle(piece.body, angle)
   }
 
-  // ---- The hit ----
+  // ---- READ ----
 
-  function knock(piece: Piece, star: Matter.Body) {
-    state = 'going'
-    since = 0
-    miss = null
-    const read = of('read')
-    struck = read.indexOf(piece)
-    push = Math.sign(star.velocity.x) || 1
-    crack(piece, true)
-    const hit = toArt(star.position.x, star.position.y)
-    burst(hit, 16, ['#707290', '#aaaec6', '#3a3854'], 150, true)
-    burst(hit, 8, ['#ffffff', '#ffe27a'], 210, false)
-    shake(5)
-    Body.setVelocity(star, { x: star.velocity.x * -0.35, y: -Math.abs(star.velocity.y) * 0.3 - 3 })
-    for (const { body } of read) Composite.remove(engine.world, body)
+  /** A point of the world, in a letter's own picture. */
+  function onStone({ body, w, h, stone: skin }: Piece, point: Point) {
+    const dx = toX(point.x) - body.position.x
+    const dy = toY(point.up) - body.position.y
+    const deep = skin!.h - h / p - 2
+    return { x: clamp((dx + w / 2) / p + 1, 3, skin!.w - deep - 3), y: clamp((dy + h / 2) / p + deep + 1, deep + 3, skin!.h - 3) }
+  }
+  /** And back. */
+  function offStone({ body, w, h, stone: skin }: Piece, x: number, y: number): Point {
+    const deep = skin!.h - h / p - 2
+    return toArt(body.position.x - w / 2 + (x - 1) * p, body.position.y - h / 2 + (y - deep - 1) * p)
   }
 
-  /** Back from the blow against ING, then the other way, slower and slower to the point where it might stay, and over. */
-  function topple(dt: number) {
-    since += dt
-    const t = since - HOLD_STILL
-    if (t < 0) return
+  /** Three hits, each heavier than the last. */
+  function hit(piece: Piece, body: Matter.Body) {
+    hits++
+    miss = null
+    struck = toArt(body.position.x, body.position.y)
+    const push = Math.sign(body.velocity.x) || 1
     const read = of('read')
-    const [first] = read
-    if (first && t >= RECOIL && t - dt < RECOIL) for (const piece of of('ing')) piece.speed += push * 0.5
-    let over = true
-    for (const [i, piece] of read.entries()) {
-      const mine = t - Math.abs(i - struck) * 0.05
-      const far = 1 - Math.abs(i - struck) * 0.12
-      if (mine < 0) {
-        over = false
-        continue
+    const middle = read.indexOf(piece)
+    for (const each of read) each.stone ??= stone(each.el)
+    breath = BREATH[hits - 1] ?? 0
+    const far = (each: Piece) => Math.abs(read.indexOf(each) - middle)
+    const spot = onStone(piece, struck)
+    Body.setVelocity(body, { x: body.velocity.x * -0.4, y: -Math.abs(body.velocity.y) * 0.25 - p })
+
+    if (hits === 1) {
+      // It rocks, and it has cracked.
+      piece.stone!.crack(spot.x, spot.y, 6, piece.stone!.h, false)
+      for (const each of read) if (far(each) === 1) each.stone!.crack(each.stone!.w * between(0.3, 0.6), each.stone!.h * between(0.6, 0.85), 3, each.stone!.h * 0.6, false)
+      for (const each of read) each.speed += push * (1.5 - far(each) * 0.32)
+      burst(struck, 14, STONE, 130, true)
+      burst(struck, 7, GOLD, 190, false)
+      shake(4)
+    } else if (hits === 2) {
+      // It is loose: light comes through, and pieces come off it.
+      for (const each of read) {
+        const { x, y } = each === piece ? spot : { x: each.stone!.w * between(0.3, 0.6), y: each.stone!.h * between(0.35, 0.7) }
+        each.stone!.crack(x, y, each === piece ? 6 : 4, each.stone!.h * 0.75, true)
+        each.speed += push * (2.9 - far(each) * 0.4)
+        each.rest *= 2.1
+        each.rise = p * between(30, 55)
+        for (const bite of each.stone!.chip(each === piece ? 4 : 2, shape === 'wide' ? 5.5 : 3.5)) burst(offStone(each, bite.x, bite.y), 6, STONE, 90, true, 5)
       }
-      if (mine < RECOIL) piece.lean = push * 0.11 * far * Math.sin((mine / RECOIL) * Math.PI * 0.5)
-      else {
-        const k = clamp((mine - RECOIL) / TEETER)
-        // It swings back past upright, hangs at the edge with a shiver, and only then goes.
-        const swing = 1 - (1 - k) ** 2.6
-        piece.lean = push * far * (0.11 - swing * 0.36) + Math.sin(k * 26) * 0.012 * (1 - k)
-        if (Math.random() < 0.05) burst({ ...toArt(piece.x - push * piece.w * 0.4, piece.y + piece.h / 2) }, 1, ['#707290', '#aaaec6'], 20, true)
-        if (k < 1) over = false
+      for (const each of of('ing')) each.speed += push * 0.7
+      burst(struck, 26, STONE, 190, true)
+      burst(struck, 12, GOLD, 240, false)
+      shake(8)
+    } else {
+      // The breath before it goes: the light in it takes over.
+      state = 'breaking'
+      for (const each of read) {
+        for (let i = 0; i < 3; i++) each.stone!.crack(each.stone!.w * between(0.2, 0.7), each.stone!.h * between(0.25, 0.85), 5, each.stone!.h, true)
+        each.el.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.7) sepia(0.5)' }, { filter: 'brightness(5)' }], { duration: BREATH[2] * 1000, easing: 'cubic-bezier(0.7, 0, 1, 1)', fill: 'forwards', id: 'glow' })
+        Composite.remove(engine.world, each.body)
       }
-      show(piece)
+      shake(5)
     }
-    if (!over) return
-    for (const [i, piece] of read.entries()) {
-      crack(piece, true)
-      const { body, w, h, el } = piece
-      const free = Bodies.rectangle(body.position.x, body.position.y, w, h, {
-        angle: body.angle, restitution: 0.18, friction: 0.7, density: 0.006, frictionAir: 0.002, chamfer: { radius: 3 },
-        collisionFilter: { category: RUBBLE, mask: RUBBLE | FRONT | STAR },
-      })
-      // Each one towards its own piece of ground, in the time it takes to get there.
-      const [here, to] = [toArt(body.position.x, body.position.y), scene.falls[i]!]
-      const takes = Math.sqrt((2 * (here.up - frontUp(scene, to))) / PULL)
-      Body.setVelocity(free, { x: (((to - here.x) / takes) * p) / 60, y: -p * between(0.2, 0.6) })
-      Body.setAngularVelocity(free, -push * between(0.02, 0.045))
-      Composite.add(engine.world, free)
-      loose.push({ el, body: free, w, h, left: piece.x - w / 2, top: piece.y - h / 2, hard: 0 })
-      grabbable(el, free)
+  }
+
+  function breakApart() {
+    state = 'broken'
+    pace = 0.22
+    const read = of('read')
+    const count = shape === 'wide' ? 9 : 6
+    for (const piece of read) {
+      for (const { canvas: el, x, y } of piece.stone!.shatter(count)) {
+        const from = offStone(piece, x, y)
+        el.className = 'chunk'
+        el.style.width = `${el.width * p}px`
+        el.style.height = `${el.height * p}px`
+        const body = Bodies.rectangle(toX(from.x), toY(from.up), el.width * p * 0.78, el.height * p * 0.78, {
+          chamfer: { radius: Math.min(el.width, el.height) * p * 0.2 }, restitution: 0.35, friction: 0.5, frictionAir: 0.004, density: 0.004,
+          // Out of each other's way until they are apart.
+          collisionFilter: { category: RUBBLE, mask: FRONT },
+        })
+        const [dx, dup] = [from.x - struck.x, from.up - struck.up + 14]
+        const far = Math.hypot(dx, dup) || 1
+        const speed = (between(110, 230) * p) / 60
+        Body.setVelocity(body, { x: (dx / far) * speed, y: -(dup / far) * speed * 0.8 - (between(50, 130) * p) / 60 })
+        Body.setAngularVelocity(body, between(-0.22, 0.22))
+        Composite.add(engine.world, body)
+        front.insertBefore(el, held)
+        const item = { el, body, star: false, down: 0 }
+        loose.push(item)
+        grabbable(el, body)
+      }
+      burst(toArt(piece.body.position.x, piece.body.position.y), 22, STONE, 230, true, 4)
+      burst(toArt(piece.body.position.x, piece.body.position.y), 12, GOLD, 330, false)
+      piece.el.getAnimations().forEach(animation => animation.id === 'glow' && animation.cancel())
+      piece.el.style.visibility = 'hidden'
+      piece.stone!.whole()
+      piece.stone = undefined
     }
     pieces = pieces.filter(piece => piece.part !== 'read')
-    since = -1
-    Composite.add(engine.world, beside)
-    coming = of('do').map((piece, i) => ({ piece, at: -CLEARED - i * 0.24, landed: false }))
+    for (const piece of pieces) piece.speed += hangs(piece) ? between(-0.9, 0.9) : 1.1
+    shake(13)
+    coming = of('do').map((piece, i) => ({ piece, at: -EMPTY - i * 0.2, landed: false }))
   }
 
   /** DO comes down out of the sky, a letter at a time, and everything feels it. */
@@ -279,82 +297,81 @@ export function play(world: HTMLElement) {
     for (const drop of coming) {
       if (drop.landed) continue
       drop.at += dt
+      if (drop.at < 0) continue
       const { piece } = drop
       const high = piece.y + piece.h
-      const takes = Math.sqrt((2 * high) / (PULL * p * 2.6))
-      if (drop.at < 0) continue
+      const k = drop.at / Math.sqrt((2 * high) / (PULL * p * 2.8))
       piece.el.style.visibility = 'visible'
-      const k = drop.at / takes
       piece.lift = Math.max(0, high * (1 - k * k))
       show(piece)
       if (k < 1) continue
       drop.landed = true
       slam(piece)
     }
-    if (!coming.length || coming.some(drop => !drop.landed)) return
+    if (coming.some(drop => !drop.landed)) return
     coming = []
     state = 'done'
-    dispatchEvent(new Event('syntax:done'))
     setTimeout(() => {
       if (state === 'done') again.hidden = false
-    }, 1400)
+    }, 1200)
   }
 
   function slam(piece: Piece) {
     Composite.add(engine.world, piece.body)
     const under = toArt(piece.x, piece.y + piece.h / 2)
     for (const side of [-1, 1])
-      for (let i = 0; i < 13; i++)
-        bits.push({ x: under.x + side * between(0, piece.w / p / 2), up: under.up + between(0, 3), vx: side * between(30, 130), vup: between(10, 70), size: Math.random() < 0.4 ? 3 : 2, life: between(0.35, 0.8), born: 0, colour: ['#ffffff', '#e8e6f8', '#c9c6e2'][i % 3]!, heavy: false })
-    burst({ x: under.x, up: under.up + piece.h / p / 2 }, 9, ['#ffe27a', '#ffffff'], 190, false)
-    shake(9)
+      for (let i = 0; i < 16; i++)
+        bits.push({ x: under.x + side * between(0, piece.w / p / 2), up: under.up + between(0, 3), vx: side * between(30, 150), vup: between(10, 80), size: Math.random() < 0.4 ? 3 : 2, life: between(0.35, 0.85), born: 0, colour: pick(DUST), heavy: false })
+    burst({ x: under.x, up: under.up + piece.h / p / 2 }, 14, GOLD, 250, false)
+    piece.el.animate([{ filter: 'brightness(2.2)' }, { filter: 'brightness(1)' }], { duration: 320 })
+    shake(10)
     for (const other of pieces) {
-      if (other === piece) continue
-      if (other.part === 'learn') other.speed += between(-0.55, 0.55)
+      if (other === piece || coming.some(drop => drop.piece === other && !drop.landed)) continue
+      if (hangs(other)) other.speed += between(-0.6, 0.6)
       else {
-        other.rise = p * between(34, 46)
-        other.speed += Math.sign(other.x - piece.x) * between(0.7, 1.3)
+        other.rise = p * between(34, 48)
+        other.speed += Math.sign(other.x - piece.x) * between(0.8, 1.4)
       }
     }
-    for (const { body, hard } of loose) if (hard > 0.3 || body.speed < 1) Body.setVelocity(body, { x: body.velocity.x + between(-1, 1), y: -p * between(0.9, 1.7) })
+    for (const { body } of loose) Body.setVelocity(body, { x: body.velocity.x + between(-1, 1) * p * 0.3, y: body.velocity.y - p * between(0.6, 1.3) })
   }
 
   function shake(px: number) {
-    const beat = [0, px, -px * 0.6, px * 0.35, -px * 0.15, 0].map(y => ({ transform: `translateY(${Math.round(y)}px)` }))
-    for (const el of [land, sign]) el.animate(beat, { duration: 240, easing: 'steps(6)' })
+    const beat = [0, px, -px * 0.7, px * 0.45, -px * 0.25, px * 0.1, 0].map((y, i) => ({ transform: `translate(${Math.round(i % 2 ? y * 0.4 : -y * 0.4)}px, ${Math.round(y)}px)` }))
+    for (const el of moving) el.animate(beat, { duration: 170 + px * 14 })
   }
 
-  function burst(from: Point, count: number, colours: string[], speed: number, heavy: boolean) {
+  function burst(from: Point, count: number, colours: readonly string[], speed: number, heavy: boolean, size = 3) {
     for (let i = 0; i < count; i++) {
       const a = between(0, Math.PI * 2)
       const fast = between(0.3, 1) * speed
-      bits.push({ ...from, vx: Math.cos(a) * fast, vup: Math.sin(a) * fast + (heavy ? speed * 0.3 : 0), size: heavy ? Math.ceil(between(1, 4)) : 2, life: between(0.3, heavy ? 1.1 : 0.6), born: 0, colour: colours[i % colours.length]!, heavy })
+      bits.push({ ...from, vx: Math.cos(a) * fast, vup: Math.sin(a) * fast + (heavy ? speed * 0.35 : 0), size: heavy ? Math.ceil(between(0.5, size)) : 2, life: between(0.3, heavy ? 1.2 : 0.6), born: 0, colour: pick(colours), heavy })
     }
+  }
+
+  /** Something small is gone, in a puff where it was. */
+  function puff(item: Loose, colours: readonly string[]) {
+    burst(toArt(item.body.position.x, item.body.position.y), item.star ? 12 : 9, colours, item.star ? 110 : 60, !item.star)
+    Composite.remove(engine.world, item.body)
+    item.el.remove()
+    loose = loose.filter(other => other !== item)
   }
 
   Events.on(engine, 'collisionStart', ({ pairs }) => {
     for (const { bodyA, bodyB } of pairs) {
-      const star = [bodyA, bodyB].find(body => body.collisionFilter.category === STAR)
-      const other = star === bodyA ? bodyB : bodyA
-      if (star && flight?.star.body === star) flight.touched ||= (other.collisionFilter.category & (TITLE | STAYS)) > 0 || !flight.down
-      const piece = star && pieces.find(({ body }) => body === other)
-      if (piece && star) {
-        if (piece.part === 'read' && state === 'set') knock(piece, star)
-        else if (star.speed > 1) {
-          const above = (piece.y - star.position.y) / piece.h
-          piece.speed += (star.velocity.x / p) * (piece.part === 'learn' ? 0.05 : 0.09 * (0.6 + above))
-          burst(toArt(star.position.x, star.position.y), 5, ['#ffffff', '#ffe27a'], 90, false)
-        }
-      }
-      for (const body of [bodyA, bodyB]) {
-        const fallen = loose.find(item => item.body === body && item.el.classList.contains('letter'))
-        if (!fallen || body.speed < p * 1.1) continue
-        // Stone comes down on the ground.
-        const under = toArt(body.position.x, body.bounds.max.y)
-        if (fallen.hard < 2) {
-          fallen.hard++
-          shake(fallen.hard === 1 ? 4 : 2)
-          for (let i = 0; i < 9; i++) bits.push({ x: under.x + between(-10, 10), up: under.up + 1, vx: between(-70, 70), vup: between(8, 46), size: i % 3 ? 2 : 3, life: between(0.3, 0.6), born: 0, colour: ['#e8e6f8', '#c9c6e2', '#aaaec6'][i % 3]!, heavy: false })
+      for (const [body, other] of [[bodyA, bodyB], [bodyB, bodyA]] as const) {
+        const item = loose.find(each => each.body === body)
+        if (!item) continue
+        if (other.collisionFilter.category === FRONT && Math.abs(body.position.y - toY(frontUp(scene, toArt(body.position.x, 0).x))) < 26 * p) item.down ||= 0.001
+        if (!item.star) continue
+        const piece = pieces.find(each => each.body === other)
+        if (!piece) continue
+        if (flight?.item === item) flight.touched = true
+        if (piece.part === 'read' && state === 'set') hit(piece, body)
+        else if (body.speed > 1) {
+          const above = (piece.y - body.position.y) / piece.h
+          piece.speed += (body.velocity.x / p) * (hangs(piece) ? 0.09 : 0.09 * (0.6 + above))
+          burst(toArt(body.position.x, body.position.y), 6, GOLD, 90, false)
         }
       }
     }
@@ -362,12 +379,12 @@ export function play(world: HTMLElement) {
 
   // ---- Throwing ----
 
-  /** What the star may touch of READ, in art pixels. */
+  /** Whether a throw touches READ. */
   function reaches(thrown: Throw, from: Point): boolean {
     const read = of('read').map(({ x, y, w, h }) => ({ ...toArt(x, y), w: w / p / 2, h: h / p / 2 }))
     for (let t = 0; t < 2.5; t += 1 / 120) {
       const s = at(from, thrown, t)
-      if (pieces.some(({ part, x, y, w, h }) => part === 'learn' && Math.abs(toX(s.x) - x) < w / 2 && Math.abs(toY(s.up) - y) < h / 2)) return false
+      if (of('learn', 'by').some(({ x, y, w, h }) => Math.abs(toX(s.x) - x) < w / 2 && Math.abs(toY(s.up) - y) < h / 2)) return false
       if (read.some(r => Math.abs(s.x - r.x) < r.w + 5 && Math.abs(s.up - r.up) < r.h + 4)) return true
       if (s.up < 0) return false
     }
@@ -377,7 +394,7 @@ export function play(world: HTMLElement) {
   /** Any fair throw finds READ: the nearest one that does, if it is not far from the one that was made. */
   function helped(thrown: Throw, from: Point): Throw {
     if (state !== 'set' || reaches(thrown, from)) return thrown
-    for (let off = 1; off <= 24; off++)
+    for (let off = 1; off <= 26; off++)
       for (const side of [1, -1])
         for (const more of [1, 1.12, 0.88]) {
           const near = { angle: thrown.angle + (side * off * Math.PI) / 180, speed: Math.min(FASTEST, thrown.speed * more) }
@@ -386,59 +403,79 @@ export function play(world: HTMLElement) {
     return thrown
   }
 
-  /** Straight at READ: what a tap does, and what the star does when it is left alone. */
+  /** Straight at READ, another letter of it each time: what a tap does, and what the star does when it is left alone. */
   function straight(): Throw {
     const read = of('read')
-    const target = read[1] ?? of('do')[0] ?? of('ing')[0]!
-    return aimAt(start(scene), { ...toArt(target.x, target.y + target.h * 0.12) }, FASTEST * 0.86)
+    const target = read[[1, 2, 1][hits] ?? 1] ?? of('do')[0]!
+    return aimAt(start(scene), toArt(target.x, target.y + target.h * 0.1), FASTEST * (0.84 + hits * 0.06))
   }
 
   function go(made: Throw) {
-    if (hold === 'gone') return
+    if (hold === 'gone' || hold === 'enter') return
     const from = start(scene)
     const thrown = helped(made, from)
     const el = document.createElement('span')
     el.className = 'thrown'
-    el.append(held.firstElementChild!.cloneNode(true))
+    el.append(star.cloneNode(true))
     held.before(el)
-    const size = held.firstElementChild!.clientWidth
     // Five points: what meets the ground is a pentagon.
-    const body = Bodies.polygon(toX(from.x), toY(from.up), 5, size * 0.42, { restitution: 0.45, friction: 0.6, frictionAir: 0, density: 0.004, collisionFilter: { category: STAR, mask: STAR | RUBBLE | FRONT | TITLE | (state === 'set' ? 0 : STAYS) } })
+    const body = Bodies.polygon(toX(from.x), toY(from.up), 5, star.clientWidth * 0.4, { restitution: 0.45, friction: 0.4, frictionAir: 0, density: 0.004, collisionFilter: { category: STAR, mask: FRONT | TITLE | (state === 'set' ? 0 : STAYS) } })
     const speed = (thrown.speed * p) / 60
     Body.setVelocity(body, { x: Math.cos(thrown.angle) * speed, y: -Math.sin(thrown.angle) * speed })
     Body.setAngularVelocity(body, 0.16 * (Math.sign(Math.cos(thrown.angle)) || 1))
     Composite.add(engine.world, body)
-    const star = { el, body, w: 0, h: 0, left: west, top: foot - scene.h * p, hard: 0 }
-    loose.push(star)
-    grabbable(el, body)
-    flight = { star, thrown, from, time: 0, touched: false, down: false }
+    const item = { el, body, star: true, down: 0 }
+    loose.push(item)
+    flight = { item, thrown, from, time: 0, touched: false, down: false }
     miss = null
     aim = null
     hold = 'gone'
     held.style.visibility = 'hidden'
-    const stars = loose.filter(item => item.el.classList.contains('thrown'))
-    for (const old of stars.slice(0, Math.max(0, stars.length - LYING))) {
-      Composite.remove(engine.world, old.body)
-      old.el.remove()
-      loose = loose.filter(item => item !== old)
-    }
-    void next()
+    void next(state === 'set' && hits < 2 ? 330 : 900)
     wake()
   }
 
-  /** The next star drops into the slingshot. */
-  async function next() {
-    await wait(700)
+  /** The next star hops out of the grass into the slingshot. The very first one drops from the sky. */
+  async function next(ms: number) {
+    await wait(ms)
     if (hold !== 'gone') return
-    pulled = { x: 0, up: 0 }
-    hold = 'rest'
+    hold = 'enter'
+    entering = first ? 0 : 0.46
+    first = false
     held.style.visibility = ''
-    held.firstElementChild!.animate([{ transform: 'translateY(-60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(0.22, 1.18, 0.36, 1)' })
     wake()
+  }
+
+  function enter(dt: number) {
+    const before = entering
+    entering += dt
+    const seat = start(scene)
+    const beside = shape === 'wide' ? 46 : 34
+    const floor = frontUp(scene, scene.seat + beside) + 12
+    if (entering < 0.46) {
+      const k = entering / 0.46
+      pulled = { x: beside, up: floor - seat.up + 230 * (1 - k * k) }
+    } else if (entering < 0.88) {
+      if (before < 0.46) {
+        // It lands: that is what turns the eye.
+        const under = { x: scene.seat + beside, up: floor - 11 }
+        for (const side of [-1, 1]) for (let i = 0; i < 9; i++) bits.push({ ...under, vx: side * between(20, 110), vup: between(10, 60), size: 2, life: between(0.3, 0.6), born: 0, colour: pick(DUST), heavy: false })
+        if (before > 0) shake(5)
+      }
+      const k = (entering - 0.46) / 0.42
+      pulled = { x: beside * (1 - k), up: (floor - seat.up) * (1 - k) + 34 * 4 * k * (1 - k) }
+      star.style.transform = `rotate(${-k * 2 * Math.PI}rad)`
+    } else {
+      star.style.transform = ''
+      pulled = { x: 0, up: 0 }
+      tug = { x: 0, up: -230 }
+      hold = 'spring'
+      burst(seat, 8, GOLD, 120, false)
+    }
   }
 
   held.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || hold === 'gone') return
+    if (event.button !== 0 || hold === 'gone' || hold === 'enter') return
     event.preventDefault()
     held.setPointerCapture(event.pointerId)
     touched = true
@@ -467,9 +504,9 @@ export function play(world: HTMLElement) {
       if (hold !== 'hand') return
       const pull = aim
       aim = null
-      const first = trail[0]!
-      const time = Math.max(8, end.timeStamp - first.at)
-      const flick = { x: (end.clientX - first.x) / time, up: (first.y - end.clientY) / time }
+      const from = trail[0]!
+      const time = Math.max(8, end.timeStamp - from.at)
+      const flick = { x: (end.clientX - from.x) / time, up: (from.y - end.clientY) / time }
       const fast = Math.hypot(flick.x, flick.up)
       if (end.type === 'pointercancel') hold = 'spring'
       else if (!moved) go(straight())
@@ -486,15 +523,15 @@ export function play(world: HTMLElement) {
   })
 
   let keyed: Throw | null = null
-  function pullTo(thrown: Throw | null) {
+  function pullTo(thrown: Throw) {
     aim = thrown
-    const far = thrown ? (thrown.speed / FASTEST) * REACH[shape] * 0.8 : 0
-    pulled = thrown ? { x: -Math.cos(thrown.angle) * far, up: -Math.sin(thrown.angle) * far } : { x: 0, up: 0 }
+    const far = (thrown.speed / FASTEST) * REACH[shape] * 0.8
+    pulled = { x: -Math.cos(thrown.angle) * far, up: -Math.sin(thrown.angle) * far }
   }
   held.addEventListener('keydown', event => {
     const turn = { ArrowUp: 3, ArrowDown: -3 }[event.key] ?? 0
     const more = { ArrowLeft: 0.05, ArrowRight: -0.05 }[event.key] ?? 0
-    if ((!turn && !more) || hold === 'gone') return
+    if ((!turn && !more) || hold === 'gone' || hold === 'enter') return
     event.preventDefault()
     touched = true
     keyed ??= straight()
@@ -521,11 +558,15 @@ export function play(world: HTMLElement) {
   again.addEventListener('click', () => {
     touched = true
     setUp()
-    for (const piece of of('read')) piece.el.animate([{ translate: '0 -40px', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(0.22, 1.18, 0.36, 1)' })
+    for (const [i, { el }] of of('read').entries()) el.animate([{ translate: '0 -60px', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 380, delay: i * 60, fill: 'backwards', easing: 'cubic-bezier(0.22, 1.18, 0.36, 1)' })
+    if (hold === 'gone') void next(200)
     held.focus({ preventScroll: true })
+    wake()
   })
 
-  /** With the mouse anything loose can be picked up and thrown. A finger stays free for scrolling. */
+  // ---- Things in the hand ----
+
+  /** With the mouse a loose piece can be picked up and thrown. A finger stays free for scrolling. */
   function grabbable(el: HTMLElement, body: Matter.Body) {
     el.style.pointerEvents = 'auto'
     el.style.cursor = 'grab'
@@ -545,20 +586,45 @@ export function play(world: HTMLElement) {
       }
       el.onlostpointercapture = () => {
         if (grip) Composite.remove(engine.world, grip)
-        grip = null
-        el.onpointermove = null
+        grip = el.onpointermove = null
         wake()
       }
       wake()
     }
   }
 
+  /** The letters on the ropes can be taken, by mouse or finger, and dangled. */
+  for (const el of world.querySelectorAll<HTMLElement>('.sign .letter')) {
+    el.addEventListener('pointerdown', event => {
+      const piece = pieces.find(each => each.el === el)
+      if (event.button !== 0 || !piece) return
+      event.preventDefault()
+      touched = true
+      el.setPointerCapture(event.pointerId)
+      const [x, y, lean] = [event.clientX, event.clientY, piece.lean]
+      dangling = { piece, to: lean, tug: 0 }
+      const move = (to: PointerEvent) => {
+        if (dangling?.piece !== piece) return
+        dangling.to = clamp(lean + (x - to.clientX) / Math.max(160, piece.y), -0.55, 0.55)
+        dangling.tug = clamp((y - to.clientY) * 0.18, -p * 5, p * 7)
+        wake()
+      }
+      el.addEventListener('pointermove', move)
+      el.addEventListener('lostpointercapture', () => {
+        el.removeEventListener('pointermove', move)
+        if (dangling?.piece === piece) dangling = null
+        wake()
+      }, { once: true })
+      wake()
+    })
+  }
+
   // ---- Drawing, in the picture's own pixels ----
 
   const dot = (x: number, up: number, size = 1) => ctx.fillRect(Math.round(scene.w / 2 + x), Math.round(scene.h - up), size, size)
-  function line(a: Point, b: Point, dash = 1, gap = 0) {
+  function line(a: Point, b: Point, dash = 1, gap = 0, size = 1) {
     const far = Math.hypot(b.x - a.x, b.up - a.up)
-    for (let d = 0; d <= far; d++) if (d % (dash + gap) < dash) dot(a.x + ((b.x - a.x) * d) / (far || 1), a.up + ((b.up - a.up) * d) / (far || 1))
+    for (let d = 0; d <= far; d++) if (d % (dash + gap) < dash) dot(a.x + ((b.x - a.x) * d) / (far || 1), a.up + ((b.up - a.up) * d) / (far || 1), size)
   }
 
   function draw() {
@@ -583,16 +649,19 @@ export function play(world: HTMLElement) {
     }
     if (flight && !flight.touched && !flight.down) {
       ctx.fillStyle = '#ffd34d'
-      for (let t = 0; t < flight.time; t += 0.02) dot(at(flight.from, flight.thrown, t).x, at(flight.from, flight.thrown, t).up)
+      for (let t = 0; t < flight.time; t += 0.02) dot(at(flight.from, flight.thrown, t).x, at(flight.from, flight.thrown, t).up, 2)
     }
-    if (hold !== 'gone') {
-      const seat = start(scene)
-      ctx.fillStyle = '#3a1420'
-      for (const side of [-8, 9]) for (const thick of [0, 1]) line({ x: seat.x + side, up: seat.up - thick }, { x: seat.x + pulled.x, up: seat.up + pulled.up - thick })
-      if (aim) {
-        ctx.fillStyle = '#ffffff'
-        for (let i = 3; i <= 4 + (aim.speed / FASTEST) * 6; i++) dot(seat.x + Math.cos(aim.angle) * i * 5, seat.up + Math.sin(aim.angle) * i * 5, i < 7 ? 2 : 1)
-      }
+    // The band: slack between the arms when nothing is in it.
+    const seat = start(scene)
+    const inIt = hold !== 'gone' && hold !== 'enter'
+    const middle = inIt ? { x: seat.x + pulled.x, up: seat.up + pulled.up } : { x: seat.x, up: seat.up - 7 }
+    for (const [colour, down] of [['#3a1420', 0], ['#7a2c34', 1]] as const) {
+      ctx.fillStyle = colour
+      for (const side of [-13, 14]) line({ x: seat.x + side, up: seat.up - down * 2 }, { x: middle.x, up: middle.up - down * 2 }, 1, 0, 2)
+    }
+    if (aim && inIt) {
+      ctx.fillStyle = '#ffffff'
+      for (let i = 4; i <= 5 + (aim.speed / FASTEST) * 6; i++) dot(seat.x + Math.cos(aim.angle) * i * 6, seat.up + Math.sin(aim.angle) * i * 6, i < 8 ? 3 : 2)
     }
     for (const bit of bits) {
       ctx.fillStyle = bit.colour
@@ -602,56 +671,127 @@ export function play(world: HTMLElement) {
 
   // ---- Moving ----
 
-  function step(dt: number) {
-    if (since >= 0) topple(dt)
-    if (coming.length) comeDown(dt)
-    // The world holds its breath for a moment at the hit.
-    if (since >= 0 && since < HOLD_STILL) return
-    for (const piece of pieces) {
-      if ((piece.part === 'read' && since >= 0) || (piece.part === 'do' && coming.length && !coming.some(drop => drop.piece === piece && drop.landed))) continue
-      if (!piece.lean && !piece.speed && !piece.lift && !piece.rise) continue
-      const [stiff, slow, most] = piece.part === 'learn' ? [38, 1.7, 0.09] : [190, 9, 0.13]
-      piece.speed += (-piece.lean * stiff - piece.speed * slow) * dt
-      piece.lean = clamp(piece.lean + piece.speed * dt, -most, most)
+  function swing(piece: Piece, dt: number) {
+    if (dangling?.piece === piece) {
+      piece.speed = (dangling.to - piece.lean) * 16
+      piece.lift += (dangling.tug - piece.lift) * 0.2
+      piece.lean += piece.speed * dt
+      return show(piece)
+    }
+    if (!piece.lean && !piece.speed && !piece.lift && !piece.rise) return
+    const [stiff, slow, most] = hangs(piece) ? [34, 1.5, 0.55] : [170, piece.part === 'read' ? 5 : 9, 0.16]
+    piece.speed += (-piece.lean * stiff - piece.speed * slow) * dt
+    piece.lean = clamp(piece.lean + piece.speed * dt, -most, most)
+    if (hangs(piece)) {
+      // A rope is not stiff the other way either.
+      piece.rise += (-piece.lift * 260 - piece.rise * 9) * dt
+      piece.lift += piece.rise * dt
+      if (Math.abs(piece.lift) < 0.2 && Math.abs(piece.rise) < 2) piece.lift = piece.rise = 0
+    } else {
       piece.rise -= PULL * p * dt * 1.4
       piece.lift = Math.max(0, piece.lift + piece.rise * dt)
       if (!piece.lift) piece.rise = 0
-      if (Math.abs(piece.lean) < 0.0006 && Math.abs(piece.speed) < 0.006) piece.lean = piece.speed = 0
-      show(piece)
     }
+    if (Math.abs(piece.lean) < 0.0008 && Math.abs(piece.speed) < 0.008) piece.lean = piece.speed = 0
+    show(piece)
+  }
+
+  /** Letters on one rope row push each other along instead of going through one another. */
+  function knockOn(row: Piece[]) {
+    for (let i = 0; i + 1 < row.length; i++) {
+      const [a, b] = [row[i]!, row[i + 1]!]
+      // Between N and B there is a space to swing through first.
+      const room = b.x - b.w / 2 - (a.x + a.w / 2) - p
+      const over = (b.lean - a.lean) * a.y - room
+      if (over <= 0) continue
+      const back = over / a.y
+      if (dangling?.piece === a) b.lean -= back
+      else if (dangling?.piece === b) a.lean += back
+      else {
+        a.lean += back / 2
+        b.lean -= back / 2
+      }
+      ;[a.speed, b.speed] = [b.speed * 0.9, a.speed * 0.9]
+      show(a)
+      show(b)
+    }
+  }
+
+  function step(dt: number) {
+    for (const piece of pieces) if (piece.stone && breath <= BREATH[2]) piece.stone.run(state === 'breaking' ? 3 : 2)
+    if (breath > 0) {
+      breath -= dt
+      if (breath <= 0 && state === 'breaking') breakApart()
+      return
+    }
+    // After it breaks, time comes back slowly.
+    pace = Math.min(1, pace + dt * 1.5)
+    if (coming.length) comeDown(dt)
+    for (const piece of pieces) if (piece.part !== 'do' || !coming.some(drop => drop.piece === piece && !drop.landed)) swing(piece, dt)
+    if (shape === 'wide') knockOn([...of('learn'), ...of('by')])
+    else for (const part of ['learn', 'by'] as const) knockOn(of(part))
+
+    const slow = dt * pace
     if (flight && !flight.down) {
-      flight.time += dt
-      const { body } = flight.star
-      const here = toArt(body.position.x, body.position.y)
-      if (flight.time > 0.1 && here.up - 8 <= frontUp(scene, here.x)) {
+      flight.time += slow
+      if (flight.item.down) {
         flight.down = true
         if (!flight.touched) miss = { thrown: flight.thrown, from: flight.from, time: flight.time, age: 0 }
       }
     }
-    if (miss) miss.age += dt
+    if (miss) {
+      miss.age += dt
+      if (miss.age > 6) miss = null
+    }
+    let stones = 0
+    for (const item of [...loose]) {
+      const { body } = item
+      if (item.down) item.down += slow
+      if (item.star) {
+        // A star that has been thrown rolls a little, and is gone.
+        if (item.down > 1.1) puff(item, GOLD)
+        continue
+      }
+      if (item.down > 0.02 && body.collisionFilter.mask === FRONT) {
+        if (++stones && Math.random() < 0.4 && loose.length > KEPT[shape]) puff(item, STONE)
+        else body.collisionFilter.mask = FRONT | RUBBLE
+        continue
+      }
+      // Nothing lies in the way of the slingshot.
+      const away = (body.position.x - toX(scene.seat)) / p
+      if (item.down && Math.abs(away) < 27 && grip?.bodyB !== body) Body.setVelocity(body, { x: body.velocity.x + p * 0.05 * (away < -20 ? -1 : 1), y: body.velocity.y })
+      if (item.down > 2.2 && loose.filter(each => !each.star).length > KEPT[shape]) puff(item, STONE)
+    }
     for (const bit of bits) {
-      bit.born += dt
-      bit.x += bit.vx * dt
-      bit.up += bit.vup * dt
-      if (bit.heavy) bit.vup -= PULL * dt
-      else [bit.vx, bit.vup] = [bit.vx * 0.95, bit.vup * 0.95]
+      bit.born += slow
+      bit.x += bit.vx * slow
+      bit.up += bit.vup * slow
+      if (bit.heavy) bit.vup -= PULL * slow
+      else [bit.vx, bit.vup] = [bit.vx * 0.955, bit.vup * 0.955]
     }
     bits = bits.filter(bit => bit.born < bit.life && bit.up > 0)
-    Engine.update(engine, STEP)
+    Engine.update(engine, STEP * pace)
   }
 
   function tick(now: number) {
     frame = 0
-    for (let spent = Math.min(now - last, 34); spent > 0; spent -= STEP) step(STEP / 1000)
-    last = now
-    if (hold === 'spring') {
-      pulled = { x: pulled.x * 0.7, up: pulled.up * 0.7 }
-      if (Math.hypot(pulled.x, pulled.up) < 0.3) {
-        pulled = { x: 0, up: 0 }
-        hold = 'rest'
+    for (let spent = Math.min(now - last, 34); spent > 0; spent -= STEP) {
+      const dt = STEP / 1000
+      if (hold === 'enter') enter(dt)
+      else if (hold === 'spring') {
+        tug = { x: tug.x + (-pulled.x * 900 - tug.x * 13) * dt, up: tug.up + (-pulled.up * 900 - tug.up * 13) * dt }
+        pulled = { x: pulled.x + tug.x * dt, up: pulled.up + tug.up * dt }
+        if (Math.hypot(pulled.x, pulled.up) < 0.25 && Math.hypot(tug.x, tug.up) < 8) {
+          pulled = { x: 0, up: 0 }
+          tug = { x: 0, up: 0 }
+          hold = 'rest'
+        }
       }
+      step(dt)
     }
-    for (const { el, body, w, h, left, top } of loose) el.style.transform = `translate(${body.position.x - left - w / 2}px, ${body.position.y - top - h / 2}px)${w ? '' : ' translate(-50%, -50%)'} rotate(${body.angle}rad)`
+    last = now
+    const [left, top] = [west, foot - scene.h * p]
+    for (const { el, body } of loose) el.style.transform = `translate(${body.position.x - left}px, ${body.position.y - top}px) translate(-50%, -50%) rotate(${body.angle}rad)`
     const seat = start(scene)
     held.style.transform = `translate(${(scene.w / 2 + seat.x + pulled.x) * p}px, ${(scene.h - seat.up - pulled.up) * p}px) translate(-50%, -50%)`
     draw()
@@ -660,7 +800,7 @@ export function play(world: HTMLElement) {
     const places = loose.flatMap(({ body }) => [body.position.x, body.position.y, body.angle * 40])
     const moved = places.length !== was.length || places.some((v, i) => Math.abs(v - was[i]!) > 1)
     if (moved) was = places
-    const busy = moved || grip || bits.length || coming.length || since >= 0 || hold === 'spring' || hold === 'show' || hold === 'hand' || (miss && miss.age < 1.6) || pieces.some(({ lean, speed, lift }) => lean || speed || lift)
+    const busy = moved || grip || dangling || breath > 0 || bits.length || coming.length || loose.some(item => item.star) || !['rest', 'gone', 'keys'].includes(hold) || miss || pieces.some(({ lean, speed, lift }) => lean || speed || lift)
     if (busy) calm = now
     if (now - calm < 500) frame = requestAnimationFrame(tick)
   }
@@ -675,7 +815,7 @@ export function play(world: HTMLElement) {
   // ---- Left alone ----
 
   async function pullSlowly(to: Throw, ms: number, keep: number): Promise<boolean> {
-    if (touched || hold !== 'rest') return false
+    if (touched || (hold !== 'rest' && hold !== 'spring')) return false
     hold = 'show'
     const from = performance.now()
     wake()
@@ -684,7 +824,9 @@ export function play(world: HTMLElement) {
         if (hold !== 'show') return resolve(false)
         const k = clamp((now - from) / ms)
         const ease = k * k * (3 - 2 * k)
-        pullTo({ angle: to.angle, speed: Math.max(1, to.speed * ease) })
+        // At the end of the band it strains.
+        const strain = k === 1 ? Math.sin(now / 18) * 0.02 : 0
+        pullTo({ angle: to.angle + strain, speed: Math.max(1, to.speed * ease) })
         if (now - from < ms + keep) requestAnimationFrame(pull)
         else resolve(true)
       }
@@ -692,47 +834,69 @@ export function play(world: HTMLElement) {
     })
   }
 
-  /** It shows that it can be pulled, twice. If still nobody has touched or scrolled anything, it does it itself, slowly. */
+  const wriggle = () => star.animate(
+    [0, -16, 15, -13, 11, -5, 0].map((turn, i) => ({ transform: `translateY(${i % 2 ? -7 : 0}px) rotate(${turn}deg) scale(${i % 2 ? 1.1 : 1}, ${i % 2 ? 0.94 : 1.05})` })),
+    { duration: 640, easing: 'ease-in-out' },
+  ).finished
+
+  const idle = () => !touched && scrollY < 8 && !document.hidden && state === 'set' && (hold === 'rest' || hold === 'spring')
+  async function ready() {
+    for (let i = 0; i < 60 && hold !== 'rest' && hold !== 'spring'; i++) await wait(50)
+  }
+
+  /** It wants to be pulled: it wriggles, strains at the band and snaps back. If nobody does, it does all three itself. */
   async function alone() {
-    const idle = () => !touched && scrollY < 8 && !document.hidden && state === 'set'
-    for (const pause of [1100, 2300]) {
-      await wait(pause)
+    await wait(1300)
+    for (const pause of [500, 900]) {
+      await ready()
       if (!idle()) return
-      if (!(await pullSlowly({ ...straight(), speed: FASTEST * 0.5 }, 520, 160))) return
+      await wriggle()
+      if (!idle()) return
+      if (!(await pullSlowly({ ...straight(), speed: FASTEST * 0.75 }, 380, 260))) return
       aim = null
       hold = 'spring'
+      burst(start(scene), 6, GOLD, 110, false)
       wake()
+      await wait(pause)
     }
-    await wait(3600)
-    if (!idle()) return
-    const thrown = straight()
-    if (await pullSlowly(thrown, 1300, 420)) {
+    for (const [pull, keep] of [[560, 180], [260, 60], [320, 160]] as const) {
+      await ready()
+      if (!idle()) return
+      const thrown = straight()
+      if (!(await pullSlowly(thrown, pull, keep))) return
       hold = 'rest'
       go(thrown)
+      await wait(450)
     }
   }
 
   setUp()
-  let builtFor = `${innerWidth}`
+  held.style.visibility = 'hidden'
+  void next(250)
+  wake()
+  let builtFor = innerWidth
   addEventListener('resize', () => {
     // A phone's bars come and go; only another width is another picture.
-    if (builtFor === `${innerWidth}` && matchMedia('(hover: none)').matches) return
-    builtFor = `${innerWidth}`
+    if (builtFor === innerWidth && matchMedia('(hover: none)').matches) return
+    builtFor = innerWidth
     const over = state !== 'set'
     setUp()
     if (over) finish()
+    wake()
   })
 
   /** As it is afterwards, at once. */
   function finish() {
-    for (const piece of of('read')) {
-      piece.el.style.visibility = 'hidden'
-      Composite.remove(engine.world, piece.body)
+    for (const piece of pieces) {
+      if (piece.part === 'read') {
+        piece.el.style.visibility = 'hidden'
+        Composite.remove(engine.world, piece.body)
+      } else if (piece.part === 'do') {
+        piece.el.style.visibility = 'visible'
+        Composite.add(engine.world, piece.body)
+      }
     }
-    for (const piece of of('do')) {
-      piece.el.style.visibility = 'visible'
-      Composite.add(engine.world, piece.body)
-    }
+    pieces = pieces.filter(piece => piece.part !== 'read')
     state = 'done'
     again.hidden = false
   }

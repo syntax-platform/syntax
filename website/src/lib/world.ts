@@ -12,19 +12,18 @@ export interface Scene {
   crest: number
   /** Where the slingshot stands, on the ground in front. */
   seat: number
-  /** How large the letters are, against their drawing (letters.ts). */
-  letters: number
-  /** Where R, E, A and D come down, clear of the slingshot. */
-  falls: readonly number[]
+  /** How large the letters on ropes and the ones on the hill are, against their drawing (letters.ts). */
+  hung: number
+  stood: number
 }
 
 export const SCENES: Record<Shape, Scene> = {
-  wide: { w: 760, h: 340, crest: 66, seat: -146, letters: 1.45, falls: [-92, -36, 26, 94] },
-  narrow: { w: 240, h: 340, crest: 70, seat: -36, letters: 0.78, falls: [-8, 14, 34, 52] },
+  wide: { w: 760, h: 340, crest: 68, seat: -140, hung: 1.45, stood: 1.45 },
+  narrow: { w: 240, h: 340, crest: 66, seat: -30, hung: 0.78, stood: 0.89 },
 }
 
 /** The middle of a star in the slingshot, above the ground it stands on. */
-export const HOLD = 15
+export const HOLD = 25
 
 /** The ground in front, where everything that falls comes to lie. */
 export const frontUp = (scene: Scene, x: number) => 14 + 10 * Math.exp(-(((x - scene.seat) / (scene.w / 9)) ** 2)) + Math.sin(x * 0.05) * 1.6

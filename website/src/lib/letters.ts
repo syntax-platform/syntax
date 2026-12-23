@@ -25,6 +25,8 @@ const GLYPHS: Record<string, { wide: number; d: string; fill?: string }> = {
   O: { wide: 30, d: 'M15 4.5a10.5 10.5 0 0 1 10.5 10.5V19a10.5 10.5 0 0 1 -21 0V15a10.5 10.5 0 0 1 10.5 -10.5Z' },
 }
 const GAP = 3
+/** Where a rope can hold a letter: only where there is letter, as shares of its width. */
+const ROPES: Record<string, number[]> = { L: [0.18], E: [0.45, 0.85], A: [0.36, 0.64], R: [0.2, 0.55], N: [0.16, 0.84], B: [0.2, 0.55], Y: [0.15, 0.84] }
 
 export type Stuff = 'chalk' | 'stone' | 'gold'
 /** Dark line, side, top, and the face from its foot to its head. */
@@ -37,8 +39,7 @@ const COLOURS: Record<Stuff, { line: RGB; side: RGB; top: RGB; face: readonly [R
 export interface Letter {
   letter: string
   picture: string
-  /** The same letter with a crack through it. */
-  cracked?: string
+  ropes: number[]
   /** The face, which is what stands and is hit, in art pixels. */
   w: number
   h: number
@@ -60,14 +61,14 @@ export async function word(text: string, stuff: Stuff, size: number): Promise<Le
     const w = Math.round(GLYPHS[letter]!.wide * size)
     const h = Math.round(HIGH * size)
     const deep = Math.max(3, Math.round(4.4 * size))
-    const picture = async (crack: boolean) => `data:image/png;base64,${Buffer.from(await png(await draw(letter, stuff, w, h, deep, crack))).toString('base64')}`
-    letters.push({ letter, picture: await picture(false), cracked: stuff === 'stone' ? await picture(true) : undefined, w, h, deep, x })
+    const picture = `data:image/png;base64,${Buffer.from(await png(await draw(letter, stuff, w, h, deep))).toString('base64')}`
+    letters.push({ letter, picture, ropes: ROPES[letter] ?? [], w, h, deep, x })
     x += w + Math.round(GAP * size) + 1
   }
   return letters
 }
 
-async function draw(letter: string, stuff: Stuff, w: number, h: number, deep: number, crack: boolean): Promise<PixelStage> {
+async function draw(letter: string, stuff: Stuff, w: number, h: number, deep: number): Promise<PixelStage> {
   const { wide, d, fill } = GLYPHS[letter]!
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${wide} ${HIGH}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="#fff" stroke-width="${STROKE}"/>${fill ? `<path d="${fill}" fill="#fff"/>` : ''}</svg>`
   const { data, info } = await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
@@ -87,17 +88,6 @@ async function draw(letter: string, stuff: Stuff, w: number, h: number, deep: nu
       const rough = stuff === 'stone' && hash(x * 3.1 + y * 17.7 + letter.charCodeAt(0)) > 0.93
       put(x, y, rough ? c.side : lit ? c.lit : c.face[tone]!)
     }
-  if (crack) {
-    // From the top to the foot, jagged, with a branch.
-    let x = w * 0.62
-    for (let y = 0; y < h; y++) {
-      x += (hash(y * 7.3 + letter.charCodeAt(0)) - 0.55) * 3.4
-      const at = Math.round(x)
-      for (const [dx, colour] of [[0, c.line], [1, c.line], [2, c.lit]] as const) if (solid(at + dx, y)) put(at + dx, y, colour)
-      const branch = Math.round(w * 0.62 - (y - h * 0.4) * 1.4)
-      if (y > h * 0.4 && solid(branch, y)) put(branch, y, c.line)
-    }
-  }
   // One dark line round the whole of it.
   const filled = s.pixels.slice()
   const has = (x: number, y: number) => x >= 0 && y >= 0 && x < s.w && y < s.h && filled[(y * s.w + x) * 4 + 3]! > 0

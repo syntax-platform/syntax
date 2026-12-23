@@ -79,7 +79,7 @@ export function drawLand(look: Look, shape: Shape): PixelStage {
   for (let up = SKY_FOOT; up < h; up += 10) for (let x = 0; x < w; x += 2) s.blendBgPixel(x, y(up), grid, faint)
   for (let x = mid % 10; x < w; x += 10) for (let row = 0; row < y(SKY_FOOT); row += 2) s.blendBgPixel(x, row, grid, faint)
 
-  const orb = wide ? { x: mid + 120, y: y(131), r: 17 } : { x: mid + 36, y: y(140), r: 11 }
+  const orb = wide ? { x: mid + 120, y: y(131), r: 17 } : { x: mid + 30, y: y(155), r: 13 }
   if (look === 'day') {
     s.drawGlow(orb.x, orb.y, orb.r * 4, [255, 236, 170], 0.7)
     s.drawSphere3D(orb.x, orb.y, 0, orb.r, pal.gold, { glossy: false })
@@ -165,21 +165,28 @@ function grass(s: PixelStage, w: number, top: (x: number) => number, dark: boole
 
 /** Its two arms reach up to either side of the star, `HOLD` above the ground. */
 function slingshot(s: PixelStage, x: number, foot: number, day: boolean): void {
-  const wood: RGB[] = day ? [[104, 58, 34], [156, 92, 50], [206, 136, 78]] : [[92, 52, 60], [142, 84, 82], [198, 132, 112]]
-  for (let up = -2; up <= 5; up++) for (let dx = -1; dx <= 1; dx++) s.plot3D(x + dx, foot - up, 20, wood[1 - dx]!, 3, 2)
+  const wood: RGB[] = day ? [[104, 58, 34], [156, 92, 50], [206, 136, 78], [238, 178, 112]] : [[92, 52, 60], [142, 84, 82], [198, 132, 112], [232, 176, 146]]
+  for (let up = -3; up <= 9; up++) for (let dx = -2; dx <= 2; dx++) s.plot3D(x + dx, foot - up, 20, wood[[3, 2, 1, 1, 0][dx + 2]!]!, 3, 2)
   for (const side of [-1, 1])
-    for (let i = 0; i <= 10; i++) {
-      const out = Math.round(Math.min(8, 1 + i * 1.5))
-      for (const dx of [0, 1]) s.plot3D(x + side * out + dx, foot - 5 - i, 20, wood[side < 0 ? 2 - dx : 1 - dx]!, 3, 2)
+    for (let i = 0; i <= 17; i++) {
+      const out = Math.round(Math.min(13, 1 + i * 1.5))
+      for (const dx of [-1, 0, 1, 2]) s.plot3D(x + side * out + dx, foot - 9 - i, 20, wood[Math.max(0, (side < 0 ? 3 : 2) - Math.max(0, dx))]!, 3, 2)
     }
 }
 
-export const STAR = 18
+export const STAR = 28
 
 /** The star alone, in a square a little bigger than itself. */
 export function drawStar(): PixelStage {
   const s = new PixelStage(STAR, STAR)
-  goldStar(s, (STAR - 1) / 2, (STAR - 1) / 2, 8, Math.PI * 0.3, buildPixelPalette('violet', false).gold, 0)
+  goldStar(s, (STAR - 1) / 2, (STAR - 1) / 2, 13, Math.PI * 0.3, buildPixelPalette('violet', false).gold, 0)
+  // It looks where it wants to go.
+  for (const x of [10, 16])
+    for (let dy = 0; dy < 5; dy++)
+      for (let dx = 0; dx < 5; dx++) {
+        if (dx % 4 === 0 && dy % 4 === 0) continue
+        s.plot3D(x + dx, 11 + dy, 9, dx > 1 && dx < 4 && dy > 0 && dy < 3 ? [44, 22, 66] : [255, 255, 255], 5, 2)
+      }
   outline(s, true)
   return s
 }
