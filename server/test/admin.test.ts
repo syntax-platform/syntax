@@ -226,3 +226,12 @@ it('says which changes are your own, and keeps a course its maker took back out 
   assert.equal((await t.call('POST', `/api/courses/${courseId}/unpublish`, 'user_eva', {})).status, 200)
   assert.equal((await door.read(ai, 'inspect_course', { courseId })).ok, false)
 })
+
+it('forgets a person\'s name in the record once their account is gone', async () => {
+  const fay = await person('user_fay', 'Fay')
+  await ask('ban_person', { personId: fay, reason: 'Adverts.' })
+  const about = async () => (await ask('list_actions')).body.items.find((action: any) => action.target.id === fay && action.action === 'ban_person')
+  assert.equal((await about()).target.name, 'Fay')
+  assert.equal((await t.call('DELETE', '/api/account', 'user_fay')).status, 200)
+  assert.equal((await about()).target.name, null)
+})

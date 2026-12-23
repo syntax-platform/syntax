@@ -20,9 +20,9 @@ async function ask(account: string) {
   const reply = await callServer<{ power: Power | null }>('POST', '/api/admin/who', {})
   if (asking !== account) return
   asking = null
-  // A server from before the portal has no such address: that is a no. A dropped connection is not an answer.
+  // A server from before the portal has no such address, and a banned account is refused: both are a no. A dropped connection is not an answer.
   if (reply.ok) known = { account, power: reply.value.power }
-  else if (reply.status === 404) known = { account, power: null }
+  else if (reply.status === 404 || reply.status === 403) known = { account, power: null }
   else return
   for (const watcher of watchers) watcher()
 }

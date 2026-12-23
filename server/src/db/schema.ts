@@ -435,7 +435,6 @@ export const adminRequests = pgTable(
     aiName: text('ai_name').notNull(),
     action: text('action').notNull(),
     input: jsonb('input').$type<Record<string, unknown>>().notNull(),
-    targetName: text('target_name'),
     decidedAt: timestamp('decided_at', { withTimezone: true, mode: 'date' }),
     agreed: boolean('agreed'),
   },

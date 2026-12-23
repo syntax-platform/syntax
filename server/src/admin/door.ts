@@ -4,7 +4,7 @@
 import { randomUUID } from 'node:crypto'
 import { and, eq, gt, isNull, sql } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
-import { adminActions, adminRequests, courses, users } from '../db/schema.ts'
+import { adminActions, adminRequests } from '../db/schema.ts'
 import { fail, type Fail } from '../events.ts'
 import { log } from '../log.ts'
 import { arrive } from '../users.ts'
@@ -49,12 +49,6 @@ export function adminDoor(db: Db, site: Site, directory: Directory | null): Admi
     return typeof ai === 'function' ? ai(input) : ai
   }
 
-  async function nameOf(input: Record<string, unknown>): Promise<string | null> {
-    if (typeof input.personId === 'string') return (await db.select({ name: users.displayName }).from(users).where(eq(users.publicId, input.personId)))[0]?.name ?? null
-    if (typeof input.courseId === 'string') return (await db.select({ name: courses.name }).from(courses).where(eq(courses.id, input.courseId)))[0]?.name ?? null
-    return null
-  }
-
   /** One change and its line in the record, both or neither. `asked` is the request it came from. */
   async function make(admin: Admin, name: ChangeName, input: Record<string, unknown>, asked?: { id: string; aiName: string }): Promise<AdminResult<ChangeAnswer>> {
     try {
@@ -79,7 +73,8 @@ export function adminDoor(db: Db, site: Site, directory: Directory | null): Admi
         await tx.insert(adminActions).values({
           id: actionId, at: new Date(), adminId: admin.id,
           connectionId: admin.ai?.connectionId, aiName: admin.ai?.name ?? asked?.aiName,
-          action, targetKind: changed.target.kind, targetId: changed.target.id, targetName: changed.target.name,
+          // A person's name is looked up when the record is read, so nobody's outlives their account here.
+          action, targetKind: changed.target.kind, targetId: changed.target.id, targetName: changed.target.kind === 'person' ? null : changed.target.name,
           reason: typeof given.reason === 'string' ? given.reason : null, back: changed.back, undoes: undoing ? String(input.actionId) : null,
         })
         return { changed, actionId }
@@ -144,7 +139,7 @@ export function adminDoor(db: Db, site: Site, directory: Directory | null): Admi
       const now = Date.now()
       await db.insert(adminRequests).values({
         id: requestId, askedAt: new Date(now), expiresAt: new Date(now + REQUEST_KEPT_MS), adminId: admin.id,
-        connectionId: admin.ai.connectionId, aiName: admin.ai.name, action: name, input, targetName: await nameOf(input),
+        connectionId: admin.ai.connectionId, aiName: admin.ai.name, action: name, input,
       })
       log('info', 'admin.asked', { action: name, requestId, adminId: admin.id })
       return { ok: true, answer: { done: false, requestId } }

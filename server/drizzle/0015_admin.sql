@@ -67,7 +67,6 @@ CREATE TABLE "admin_requests" (
 	"ai_name" text NOT NULL,
 	"action" text NOT NULL,
 	"input" jsonb NOT NULL,
-	"target_name" text,
 	"decided_at" timestamp with time zone,
 	"agreed" boolean
 );

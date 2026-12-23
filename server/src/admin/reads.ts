@@ -99,7 +99,7 @@ async function coursesWhere(db: Db, where: SQL, limit: number, offset: number): 
 async function actionsWhere(db: Db, asking: Asking, where: SQL | undefined, limit: number, offset: number): Promise<Paged<ActionRow>> {
   const [found, total] = await Promise.all([
     db.select({
-      row: adminActions, admin: users.displayName,
+      row: adminActions, admin: users.displayName, person: sql<string | null>`(select about.display_name from users about where about.public_id = "admin_actions"."target_id" and "admin_actions"."target_kind" = 'person')`,
       undone: sql<boolean>`exists (select 1 from ${adminActions} as later where later.undoes = ${adminActions.id})`,
     }).from(adminActions).leftJoin(users, eq(users.id, adminActions.adminId))
       .where(where).orderBy(desc(adminActions.at), desc(adminActions.id)).limit(limit).offset(offset),
@@ -110,9 +110,9 @@ async function actionsWhere(db: Db, asking: Asking, where: SQL | undefined, limi
   const details = nameless.length && asking.directory && !asking.byAi ? await asking.directory.of([...new Set(nameless)]) : null
   return {
     total,
-    items: found.map(({ row, admin, undone }) => ({
+    items: found.map(({ row, admin, person, undone }) => ({
       actionId: row.id, at: toMs(row.at), admin: admin ?? details?.get(row.adminId ?? '')?.name ?? 'An admin', mine: row.adminId === asking.adminId, aiName: row.aiName, byHand: row.connectionId === null, action: row.action, on: wentOn(row.back),
-      target: { kind: row.targetKind as ActionRow['target']['kind'], id: row.targetId, name: row.targetName },
+      target: { kind: row.targetKind as ActionRow['target']['kind'], id: row.targetId, name: row.targetName ?? person },
       reason: row.reason, canUndo: row.back !== null && !undone, undone,
     })),
   }
@@ -265,12 +265,12 @@ const READ: { [N in ReadName]: (db: Db, asking: Asking, input: Input) => Promise
   list_reports: (db, _asking, { show, limit, offset }) => reports(db, show, limit, offset),
   list_actions: (db, asking, { limit, offset }) => actionsWhere(db, asking, undefined, limit, offset),
   async list_requests(db) {
-    const found = await db.select().from(adminRequests).where(waitingRequests).orderBy(desc(adminRequests.askedAt)).limit(100)
+    const found = await db.select({ row: adminRequests, person: sql<string | null>`(select about.display_name from users about where about.public_id = "admin_requests"."input" ->> 'personId')` }).from(adminRequests).where(waitingRequests).orderBy(desc(adminRequests.askedAt)).limit(100)
     return {
       total: found.length,
-      items: found.map(row => ({
+      items: found.map(({ row, person }) => ({
         requestId: row.id, askedAt: toMs(row.askedAt), expiresAt: toMs(row.expiresAt), aiName: row.aiName,
-        action: row.action as ChangeName, targetName: row.targetName, input: row.input,
+        action: row.action as ChangeName, targetName: person, input: row.input,
       })),
     }
   },

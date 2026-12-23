@@ -86,7 +86,7 @@ await db.insert(t.problemReports).values([
   { id: 'sample-report-2', received: ago(1.4), kind: 'log', body: { route: '/library', build: '0.4.2', lines: [{ time: '2026-12-22T18:40:41Z', level: 'error', event: 'server.no_answer', route: '/library' }] } },
 ]).onConflictDoNothing()
 
-const person = at => ({ targetKind: 'person', targetId: people[at].publicId, targetName: people[at].displayName })
+const person = at => ({ targetKind: 'person', targetId: people[at].publicId, targetName: null })
 const course = (at, name) => ({ targetKind: 'course', targetId: `sample-made-${at}`, targetName: name })
 await db.insert(t.adminActions).values([
   { id: randomUUID(), at: ago(0.05), adminId: people[1].id, action: 'approve_course', ...course(2, 'How Orbits Work'), back: null },
@@ -95,7 +95,7 @@ await db.insert(t.adminActions).values([
   { id: randomUUID(), at: ago(2), adminId: people[1].id, connectionId: 'sample-link-1', aiName: 'Claude', action: 'take_down_course', ...course(5, 'Why Songs Repeat'), reason: 'Copied from a paid book.', back: { action: 'put_back_course', input: { courseId: 'sample-made-5' } } },
 ])
 await db.insert(t.adminRequests).values([
-  { id: randomUUID(), askedAt: ago(0.02), expiresAt: new Date(now + 2.9 * DAY), adminId: people[1].id, connectionId: 'sample-link-1', aiName: 'Claude', action: 'ban_person', input: { personId: people[16].publicId, reason: 'Three courses taken down in one week for the same copied text.' }, targetName: people[16].displayName },
+  { id: randomUUID(), askedAt: ago(0.02), expiresAt: new Date(now + 2.9 * DAY), adminId: people[1].id, connectionId: 'sample-link-1', aiName: 'Claude', action: 'ban_person', input: { personId: people[16].publicId, reason: 'Three courses taken down in one week for the same copied text.' } },
 ])
 await close()
 console.log(`Done: ${people.length} people, ${days.length} days, ${finished.length} lessons. Start Dev and open /admin.`)
