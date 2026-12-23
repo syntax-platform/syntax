@@ -7,7 +7,7 @@ import {
   getSiteCourses,
   markCourseLessonFinished,
   mergeAccountState,
-  readHomeRecency,
+  readFirstLessonDay,
   readInstalledOrder,
   readLeftLibrary,
   readLocalLessonActivityRecords,
@@ -56,7 +56,7 @@ describe('a browser last used with Stable v0.2.1', () => {
     expect(made.lessons.map(lesson => lesson.id)).toEqual(['l1', 'l2'])
     expect(made.progress).toMatchObject({ completedLessonIds: ['l1'], lastOpenedLessonId: 'l2', finishedAt: null })
     expect(readLocalLessonActivityRecords()).toEqual([{ courseId: 'made-course', lessonId: 'l1', localDay: '2026-12-21' }])
-    expect(readHomeRecency().firstLessonDay).toBe('2026-12-22')
+    expect(readFirstLessonDay()).toBe('2026-12-22')
     expect(placeOf('made-course', 'l2')?.visits.p1).toMatchObject({ phase: 'passed', answer: 'a' })
     expect([...readLeftLibrary()]).toEqual(['gone-course'])
     expect(readInstalledOrder()).toEqual(['other-course', 'made-course'])

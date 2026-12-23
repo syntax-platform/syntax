@@ -2,7 +2,6 @@ import { createElement, useEffect, useState, type ComponentType, type ReactNode 
 import { ErrorScreen } from './components/ErrorScreen'
 import { logError, logWarn } from './core/log'
 import { Arrive } from './ui/loading'
-import { whenCalm } from './core/whenCalm'
 
 /**
  * A page, or a big part of one, that lives in its own chunk; `shape` is what stands in its place until then. Once its chunk has loaded it renders
@@ -176,34 +175,4 @@ export function lazyPage<P extends object>(name: string, load: () => Promise<Com
   }
 
   return Object.assign(Page, { preload, retry, isReady: () => Loaded !== null || failure !== null })
-}
-
-/** Loads page chunks one at a time in separate calm moments so initial load never bursts the network or main thread. */
-export function preloadWhenIdle(
-  pages: ReadonlyArray<{ preload: () => Promise<void> }>,
-): () => void {
-  if (typeof window === 'undefined' || pages.length === 0) return () => {}
-  let cancelled = false
-  let cancelWait: (() => void) | null = null
-  let index = 0
-
-  const scheduleNext = () => {
-    if (cancelled || index >= pages.length) return
-    cancelWait = whenCalm(() => {
-      cancelWait = null
-      if (cancelled) return
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) return
-      const page = pages[index++]!
-      void page.preload().finally(() => {
-        if (!cancelled && index < pages.length) scheduleNext()
-      })
-    })
-  }
-
-  scheduleNext()
-  return () => {
-    cancelled = true
-    cancelWait?.()
-    cancelWait = null
-  }
 }

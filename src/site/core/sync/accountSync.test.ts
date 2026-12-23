@@ -4,6 +4,7 @@ import {
 } from '../../courses/installCourse'
 import {
   deleteCourseProgress,
+  getSiteCourses,
   installSiteExtension,
   markCourseLessonFinished,
   officialCourses,
@@ -16,7 +17,6 @@ import {
   resetSiteExtensionsForTest,
 } from '../../courses'
 import { syntaxCourse } from '../../courses/realCourses'
-import { startCourseSync } from '../../courses/serverCourses'
 import { mergeLibrary } from '../../courses/accountLibrary'
 import { claimDevice, clearAllLocalAccountData } from '../auth/deviceOwner'
 import { setSessionTokenGetter } from '../auth/sessionToken'
@@ -24,7 +24,8 @@ import { clearLogEntries, getLogEntries } from '../log'
 import { readBackupKeys } from '../storage/backupKeys'
 import { readColorModePreference, writeColorModePreference } from '../theme/colorMode'
 import { holdsUnsentWork, startAccountSync, syncWithAccount } from './accountSync'
-import { markCloudSyncDirty, readPreferencesUpdatedAt } from './syncState'
+import { markCloudSyncDirty, readPreferencesUpdatedAt, setAccountAnswer } from './syncState'
+import { resetAccountStoreForTest, syncClerkUser } from '../../account'
 
 type Row = { progress: Record<string, { completedLessonIds: string[]; lastOpenedAt?: number | null; lastOpenedLessonId?: string | null }>; activity: unknown[]; library: string[]; preferences: { theme?: string; updatedAt?: number }; firstLessonDay: string | null; updatedAt: number | null }
 
@@ -34,8 +35,16 @@ function account(start: Partial<Row> = {}) {
   const hooks = { down: false, locked: undefined as unknown[] | undefined, whileAnswering: () => {} }
   const bodies: Partial<Row>[] = []
   const answers: Row[] = []
+  const made: { id: string }[] = []
+  const courseServer = (url: string, init: RequestInit) => {
+    if (init.method === 'GET') return new Response(JSON.stringify({ courses: made.map(({ id }) => ({ id: `srv-${id}`, version: 1 })) }))
+    const { course } = JSON.parse(String(init.body)) as { course: { id: string } }
+    made.push(course)
+    return new Response(JSON.stringify({ id: `srv-${course.id}`, version: 1, url }), { status: 201 })
+  }
   vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
     if (hooks.down) throw new Error('down')
+    if (_url.includes('/api/courses')) return courseServer(_url, init)
     const body = JSON.parse(String(init.body ?? '{}')) as Partial<Row>
     bodies.push(body)
     for (const [id, entry] of Object.entries(body.progress ?? {})) {
@@ -57,7 +66,7 @@ function account(start: Partial<Row> = {}) {
     hooks.whileAnswering()
     return new Response(answer)
   }))
-  return { row, hooks, bodies, answers }
+  return { row, hooks, bodies, answers, made }
 }
 
 const noClerk = { update: async () => {} }
@@ -290,6 +299,24 @@ describe('keeping at it', () => {
     sync.stop()
   })
 
+  it('saves a course made here while signed in, and tries again when the server was away', async () => {
+    vi.useFakeTimers()
+    const server = account()
+    const sync = startAccountSync('ada', () => noClerk)
+    await sync.now()
+    const make = (id: string) => installSiteExtension({ id, name: id, kind: 'course', doc: { ...syntaxCourse(first)!, id } })
+    make('tides')
+    await vi.advanceTimersByTimeAsync(1_100)
+    expect(server.made.map(course => course.id)).toEqual(['tides'])
+    server.hooks.down = true
+    make('winds')
+    await vi.advanceTimersByTimeAsync(1_100)
+    server.hooks.down = false
+    await vi.advanceTimersByTimeAsync(10_100)
+    expect(server.made.map(course => course.id)).toEqual(['tides', 'winds'])
+    sync.stop()
+  })
+
   it('deleting account data deletes the account on the server, made courses too, and not only its progress', async () => {
     account()
     const sync = startAccountSync('ada', () => noClerk)
@@ -365,7 +392,6 @@ describe('deleting the account while a made course is being saved', () => {
       if (what === 'GET /api/courses') return new Response('{"courses":[]}')
       return new Response('{"progress":{},"activity":[],"library":[],"preferences":null,"firstLessonDay":null,"updatedAt":1}')
     }))
-    const courses = startCourseSync()
     const sync = startAccountSync('ada', () => noClerk)
     installSiteExtension({ id: 'made', name: 'Made', kind: 'course', doc: { ...syntaxCourse(first)!, id: 'made' } })
     await vi.advanceTimersByTimeAsync(1_500)
@@ -380,7 +406,6 @@ describe('deleting the account while a made course is being saved', () => {
     await vi.advanceTimersByTimeAsync(600_000)
     expect(asked.slice(asked.indexOf('DELETE /api/account') + 1).filter(what => what === 'POST /api/courses')).toEqual([])
     expect(readInstalledExtensions()).toEqual([])
-    courses.stop()
     sync.stop()
   })
 })
@@ -415,5 +440,57 @@ describe('someone else on this device', () => {
     expect(Object.keys(localStorage).filter(key => /unsent|unreadable/.test(key))).toEqual([])
     // Else the defaults here would look newer than the next person's own settings.
     expect(readPreferencesUpdatedAt()).toBe(0)
+  })
+})
+
+describe('what is on this device, before the account answers (N192)', () => {
+  const names = () => getSiteCourses().courses.map(course => course.id)
+  const signIn = (uid: string) => syncClerkUser({ uid, displayName: uid, provider: 'clerk' })
+  beforeEach(() => {
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_x')
+    signIn('ada')
+  })
+  afterEach(() => {
+    setAccountAnswer(null)
+    resetAccountStoreForTest()
+  })
+
+  it('shows at once to the person it belongs to, and to nobody else, not even while their account answers', async () => {
+    account()
+    installOfficialCourseById(first)
+    // Their account never had this device's copy: nothing of it until it answers.
+    expect(getSiteCourses()).toMatchObject({ courses: [], state: 'coming' })
+    await syncWithAccount('ada')
+    expect(names()).toEqual([first])
+    expect(getSiteCourses().state).toBe('here')
+    signIn('grace')
+    expect(getSiteCourses()).toMatchObject({ courses: [], available: [], state: 'coming' })
+  })
+
+  it("the account's answer brings it up to date and loses nothing that is not saved yet", async () => {
+    const server = account({ library: [first] })
+    await syncWithAccount('ada')
+    markCourseLessonFinished(first, officialCourses()[0]!.lessons[0]!.id, 4)
+    server.row.library = [first, second]
+    server.hooks.whileAnswering = () => { installSiteExtension({ id: 'made', name: 'Made', kind: 'course', lessons: [{ id: 'l1', name: 'One' }] }) }
+    const before = getSiteCourses()
+    expect(before.state).toBe('here')
+    await syncWithAccount('ada')
+    expect(names().sort()).toEqual([first, second, 'made'].sort())
+    expect(getSiteCourses().courses[0]).toBe(before.courses[0])
+    expect(getSiteCourses().courses[0]!.progress.completedLessonIds).toHaveLength(1)
+  })
+
+  it('goes from the screen with the person: signed out nothing of it shows, and the next person starts with nothing', async () => {
+    account()
+    installOfficialCourseById(first)
+    await syncWithAccount('ada')
+    syncClerkUser(null)
+    expect(names()).toEqual([])
+    expect(getSiteCourses().allKnown.every(course => course.progress.completedLessonIds.length === 0)).toBe(true)
+    claimDevice('grace')
+    signIn('grace')
+    expect(names()).toEqual([])
+    expect(getSiteCourses().state).toBe('coming')
   })
 })

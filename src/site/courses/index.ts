@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react'
-import { LESSON_ACTIVITY_EVENT, SITE_COURSES_EVENT, readUnifiedCourseState } from './courseStateStore'
+import { askAccountAgain, deviceCopyOf, isAccountAsked, type Arrival } from '../core/sync/syncState'
+import { SITE_COURSES_EVENT, readUnifiedCourseState } from './courseStateStore'
 import {
   readInstalledExtensions,
   readInstalledOrder,
@@ -14,12 +15,10 @@ import {
 import { siteCourseFromDoc } from './fromDoc'
 import { SYNTAX_MAKER } from './maker'
 import { realCourses } from './realCourses'
-import { libraryWaiting } from './libraryGate'
-import { subscribeAccount } from '../account'
+import { getSessionStatus, getSiteAccount, isClerkActiveHere, subscribeAccount } from '../account'
 
 export * from './types'
 export * from './maker'
-export * from './activityStore'
 export * from './courseStateStore'
 export * from './days'
 export * from './finishedLessons'
@@ -56,23 +55,40 @@ function workedOut(source: object, progress: SiteCourseProgress | undefined, mak
   return course
 }
 
-const WAITING: SiteCourseSourceSnapshot = { courses: [], available: [], allKnown: [], extensions: [], waiting: true }
+const NOTHING: SiteCourseSourceSnapshot = { courses: [], available: [], allKnown: [], extensions: [], state: 'coming' }
+let nobodys: SiteCourseSourceSnapshot | null = null
 let lastSnapshot: { from: unknown[]; value: SiteCourseSourceSnapshot } | null = null
 
+/** What is saved here is shown only to the person it belongs to: 'nobody' is signed out. */
+function whose(): Arrival | 'nobody' {
+  const account = getSiteAccount()
+  // A copy of Syntax with no sign-in has no accounts, so what is on the device is there.
+  if (!isClerkActiveHere() && !isAccountAsked(account?.uid)) return 'here'
+  if (!account) return 'nobody'
+  const state = deviceCopyOf(account.uid)
+  const unreachable = navigator.onLine === false || getSessionStatus() === 'unavailable'
+  return state === 'coming' && unreachable ? 'failed' : state
+}
+
 /**
- * Single course source function called by every screen in the new site.
- * It returns only courses and extensions saved on this device, with Syntax's own courses waiting in `available` to be added.
- * The same object comes back until something it is made from changes.
+ * Everything this person has: their courses with their progress, and Syntax's own courses still to add. It is read from
+ * this device, at once, and the account brings it up to date behind it (core/sync/accountSync.ts). `state` says whether it
+ * is here, still coming (only on a device that has never held this account) or could not be had. The same object comes
+ * back until something it is made from changes.
  */
 export function getSiteCourses(): SiteCourseSourceSnapshot {
+  const state = whose()
+  if (state === 'coming') return NOTHING
+  if (state === 'nobody') {
+    if (nobodys?.available.length !== realCourses().size) nobodys = { ...NOTHING, available: officialCourses(), allKnown: officialCourses(), state: 'here' }
+    return nobodys!
+  }
   const extensions = readInstalledExtensions()
-  // Until the account says what is in its Library, nothing from this device's copy shows.
-  if (libraryWaiting()) return WAITING
   const { progress, activity } = readUnifiedCourseState()
   const left = readLeftLibrary()
   const order = readInstalledOrder()
   // The diary is not in here, but screens that count its days read it when these courses change.
-  const from = [extensions, progress, activity, realCourses(), [...left].join('\n'), order.join('\n')]
+  const from = [extensions, progress, activity, realCourses(), [...left].join('\n'), order.join('\n'), state]
   if (lastSnapshot && from.every((part, i) => part === lastSnapshot!.from[i])) return lastSnapshot.value
 
   const coursesById = new Map<string, SiteCourse>()
@@ -89,7 +105,8 @@ export function getSiteCourses(): SiteCourseSourceSnapshot {
     .filter(course => !coursesById.has(course.id))
     .map(course => workedOut(course, progress[course.id], () => ({ ...course, progress: progressIn(course.lessons, progress[course.id]) })))
 
-  const value = { courses, available, allKnown: [...courses, ...available], extensions, waiting: false }
+  // What this device has of an account that did not answer is still theirs, and here.
+  const value = { courses, available, allKnown: [...courses, ...available], extensions, state: courses.length > 0 ? 'here' : state } satisfies SiteCourseSourceSnapshot
   lastSnapshot = { from, value }
   return value
 }
@@ -119,7 +136,7 @@ export function getNextLessonForCourse(course: SiteCourse): {
 }
 
 // Every screen reads one snapshot. It is worked out again once for each change, not once for each screen that shows it.
-const CHANGES = [SITE_COURSES_EVENT, LESSON_ACTIVITY_EVENT, 'storage', 'online', 'offline']
+const CHANGES = [SITE_COURSES_EVENT, 'storage', 'online', 'offline']
 const watchers = new Set<() => void>()
 let current: SiteCourseSourceSnapshot | null = null
 let offAccount = () => {}
@@ -150,7 +167,13 @@ function watch(watcher: () => void): () => void {
 
 const snapshotNow = () => current ?? getSiteCourses()
 
+const again = () => {
+  look()
+  askAccountAgain()
+}
+
+/** `refresh` asks once more for what did not come. */
 export function useSiteCourses(): SiteCourseSourceSnapshot & { refresh: () => void } {
   const snapshot = useSyncExternalStore(watch, snapshotNow, snapshotNow)
-  return useMemo(() => ({ ...snapshot, refresh: look }), [snapshot])
+  return useMemo(() => ({ ...snapshot, refresh: again }), [snapshot])
 }

@@ -17,7 +17,7 @@ import {
   type ReactNode,
 } from 'react'
 import {
-  LESSON_ACTIVITY_EVENT,
+  SITE_COURSES_EVENT,
   readLocalLessonActivityRecords,
   toLocalDayKey,
   type LessonFinishRecord,
@@ -132,8 +132,8 @@ export function ActivityProvider({
       if (!todayKeyOverride) setLiveTodayKey(toLocalDayKey())
       setLocalRev(r => r + 1)
     }
-    window.addEventListener(LESSON_ACTIVITY_EVENT, onChanged)
-    return () => window.removeEventListener(LESSON_ACTIVITY_EVENT, onChanged)
+    window.addEventListener(SITE_COURSES_EVENT, onChanged)
+    return () => window.removeEventListener(SITE_COURSES_EVENT, onChanged)
   }, [fixtureRecords, todayKeyOverride])
 
   const records = useMemo<LessonFinishRecord[]>(() => {

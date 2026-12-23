@@ -1,7 +1,8 @@
 // The real feed: connections and jobs from Syntax's course server, and its live rooms.
 import { getSiteAccount } from '../account'
 import { logInfo, logWarn } from '../core/log'
-import { findInstalledCourseByServerId, removeInstalledCourse } from '../courses/courseSelectors'
+import { findInstalledCourseByServerId } from '../courses/courseSelectors'
+import { removeSiteExtension } from '../courses/deviceStore'
 import { syncCoursesWithServer } from '../courses/serverCourses'
 import { buildJobs, RECENT_MS, type CourseLog } from './jobs'
 import { openAccountLiveRoom } from './liveRoom'
@@ -190,6 +191,6 @@ function takeAwayMadeCourses(job: AiJob, back: readonly string[]) {
   for (const serverId of back) {
     if (!made.has(serverId)) continue
     const copy = findInstalledCourseByServerId(serverId)
-    if (copy) removeInstalledCourse(copy.id)
+    if (copy) removeSiteExtension(copy.id)
   }
 }

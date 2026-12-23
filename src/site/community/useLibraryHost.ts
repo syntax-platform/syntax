@@ -17,7 +17,7 @@ export function useLibraryHost({ signedIn, onNavigate, onNotice }: {
   onNavigate: (path: string) => void
   onNotice?: (message: string) => void
 }): CommunityHost {
-  const { courses, waiting } = useSiteCourses()
+  const { courses, state } = useSiteCourses()
   const mine = useMemo(() => (signedIn ? new Map(courses.map(course => [course.id, course])) : NONE), [courses, signedIn])
   const inLibrary = useMemo(() => new Set(mine.keys()), [mine])
   const notice = (message: string) => onNotice?.(message)
@@ -42,7 +42,7 @@ export function useLibraryHost({ signedIn, onNavigate, onNotice }: {
 
   return {
     ...read,
-    waiting,
+    waiting: state === 'coming',
     mine,
     inLibrary,
     go: onNavigate,

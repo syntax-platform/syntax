@@ -1,4 +1,4 @@
-import type { LessonFinishRecord } from './courseStateStore'
+import { deduplicateActivity, readUnifiedCourseState, type LessonFinishRecord } from './courseStateStore'
 import { parseLocalDayKey, toLocalDayKey } from './days'
 import type { SiteCourse } from './types'
 
@@ -73,4 +73,20 @@ export function finishedLessonCount(course: Pick<SiteCourse, 'lessons' | 'progre
   let count = 0
   for (const lesson of course.lessons) if (done.has(lesson.id)) count += 1
   return count
+}
+
+/**
+ * Deduplicates lesson finish records by (courseId, lessonId, localDay) and
+ * excludes records dated after todayKey until that local date arrives.
+ */
+export function filterActivityRecordsUpToToday(
+  records: readonly LessonFinishRecord[],
+  todayKey: string = toLocalDayKey(),
+): LessonFinishRecord[] {
+  const unique = deduplicateActivity(records)
+  return unique.filter(rec => rec.localDay <= todayKey)
+}
+
+export function readLocalLessonActivityRecords(): LessonFinishRecord[] {
+  return readUnifiedCourseState().activity
 }

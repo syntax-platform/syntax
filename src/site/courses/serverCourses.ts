@@ -12,7 +12,6 @@ import {
   readInstalledCourseRecords,
   upsertInstalledCourse,
 } from './courseSelectors'
-import { SITE_COURSES_EVENT } from './courseStateStore'
 import { acknowledgeSave, forgetCourseCopy, readLeftLibrary, rememberMaker } from './deviceStore'
 import type { SiteExtensionRecord } from './types'
 
@@ -22,6 +21,9 @@ const quiet = (reply: ServerReply<unknown>) => !reply.ok && (reply.why === 'not-
 function needsSave(record: SiteExtensionRecord) {
   return record.kind === 'course' && !record.isSample && record.doc && (!record.serverId || record.pendingSave)
 }
+
+/** Whether a course made here is not on the account yet. */
+export const hasUnsavedCourses = (): boolean => readInstalledCourseRecords().some(needsSave)
 
 function copyIdFor(base: string, existingIds: ReadonlySet<string>): string {
   const clean = base.replace(/-copy(-\d+)?$/, '')
@@ -120,114 +122,67 @@ export function saveCourseOnServer(record: SiteExtensionRecord): Promise<string 
   return next
 }
 
-async function sync(generation: number) {
+/** Whether the server could be asked, and there was nobody to stop for. */
+async function sync(generation: number): Promise<boolean> {
   const stopped = () => held || generation !== sessionGeneration()
   for (const record of readInstalledCourseRecords()) {
-    if (stopped()) return
+    if (stopped()) return true
     if (needsSave(record)) await saveCourseOnServer(record)
   }
-  if (stopped()) return
+  if (stopped()) return true
   // Only a course saved before the list was asked for can be missing from it: one saved meanwhile is not on it yet.
   const savedBefore = new Set(readInstalledCourseRecords().map(record => record.serverId))
   const listed = await callAction('list_courses', {})
-  if (quiet(listed)) return
+  if (quiet(listed)) return true
   if (!listed.ok || !Array.isArray(listed.value.courses)) {
-    logWarn('courses', 'courses.server_list_failed', 'Your courses could not be loaded. Try signing in again.', { status: listed.ok ? 200 : listed.status })
-    return
+    logWarn('courses', 'courses.server_list_failed', 'Your courses could not be loaded. Syntax tries again.', { status: listed.ok ? 200 : listed.status })
+    return false
   }
   // The account's list is the whole truth: a copy of a server course it no longer has leaves this
   // device's Library, unless it holds an unsaved change of the person's own.
   const onAccount = new Set(listed.value.courses.map(item => item?.id))
   for (const record of readInstalledCourseRecords()) {
     if (!record.serverId || !savedBefore.has(record.serverId) || onAccount.has(record.serverId) || record.pendingSave) continue
-    if (stopped()) return
+    if (stopped()) return true
     if (forgetCourseCopy(record.id)) {
       logInfo('courses', 'courses.server_course_gone', 'A course is no longer on your account, so it left your Library.', { id: record.id, serverId: record.serverId })
     }
   }
-  for (const item of listed.value.courses) {
-    if (stopped()) return
-    if (typeof item?.id !== 'string' || !item.id) continue
+  const changed = listed.value.courses.filter(item => {
+    if (stopped() || typeof item?.id !== 'string' || !item.id) return false
     rememberMaker(item.id, item.maker ?? null)
     const known = findInstalledCourseByServerId(item.id)
-    if (known && (known.pendingSave || !Number.isSafeInteger(item.version) || item.version <= (known.serverVersion ?? 0))) continue
-    const [read, { checkSiteCourse }] = await Promise.all([callAction('read_course', { courseId: item.id }), import('./checkSiteCourse')])
-    if (!read.ok || stopped()) continue
+    return !known || !(known.pendingSave || !Number.isSafeInteger(item.version) || item.version <= (known.serverVersion ?? 0))
+  })
+  if (changed.length === 0) return true
+  const { checkSiteCourse } = await import('./checkSiteCourse')
+  await Promise.all(changed.map(async item => {
+    const read = await callAction('read_course', { courseId: item.id })
+    if (!read.ok || stopped()) return
     const checked = checkSiteCourse(read.value.course)
     if (!checked.ok) {
       logWarn('courses', 'courses.server_course_refused', 'This course could not be opened. Try updating Syntax.', { serverId: item.id })
-      continue
+      return
     }
     const doc = checked.course
     const existing = findInstalledCourseById(doc.id)
-    if (readLeftLibrary().has(doc.id) || existing?.pendingSave || (existing && existing.serverId !== item.id)) continue
+    if (readLeftLibrary().has(doc.id) || existing?.pendingSave || (existing && existing.serverId !== item.id)) return
     const version = read.value.version
-    if (existing && (!Number.isSafeInteger(version) || version <= (existing.serverVersion ?? 0))) continue
+    if (existing && (!Number.isSafeInteger(version) || version <= (existing.serverVersion ?? 0))) return
     upsertInstalledCourse({ id: doc.id, name: doc.name, doc, source: 'device', serverId: item.id, serverVersion: version, maker: item.maker ?? null })
-  }
+  }))
+  return true
 }
 
-let active: { generation: number; task: Promise<void> } | undefined
-export function syncCoursesWithServer(): Promise<void> {
+let active: { generation: number; task: Promise<boolean> } | undefined
+/** Saves the courses made here and takes the account's. False when the server did not answer. accountSync.ts says when. */
+export function syncCoursesWithServer(): Promise<boolean> {
   const generation = sessionGeneration()
-  if (held || !serverUrl()) return Promise.resolve()
+  if (held || !serverUrl()) return Promise.resolve(true)
   if (active?.generation === generation) return active.task
   const task = sync(generation).finally(() => {
     if (active?.task === task) active = undefined
   })
   active = { generation, task }
   return task
-}
-
-const SOON_MS = 1_000
-const FIRST_RETRY_MS = 10_000
-const MOST_TRIES = 6
-/** Away longer than this, the account may hold something new from another device. */
-export const AWAY_MS = 30_000
-
-/**
- * Keeps made courses on the account for as long as someone is signed in: at once, when the network or the person is back, and soon
- * after one is added here by any way in (made, a file, a link). A save that fails is tried again, waiting longer each time.
- */
-export function startCourseSync(): { first: Promise<void>; stop: () => void } {
-  let timer = 0
-  let tries = 0
-  let waiting = ''
-  const unsaved = () => readInstalledCourseRecords().filter(needsSave).map(record => `${record.id}:${record.installedAt}`).join()
-  const later = () => {
-    window.clearTimeout(timer)
-    const now = unsaved()
-    if (now !== waiting) tries = 0
-    waiting = now
-    if (!now || tries >= MOST_TRIES || !serverUrl()) return
-    timer = window.setTimeout(() => {
-      tries++
-      void syncCoursesWithServer().then(later)
-    }, tries ? FIRST_RETRY_MS * 2 ** (tries - 1) : SOON_MS)
-  }
-  let asked = Date.now()
-  const back = () => {
-    tries = 0
-    asked = Date.now()
-    void syncCoursesWithServer().then(later)
-  }
-  const seen = () => {
-    if (document.visibilityState === 'visible' && Date.now() - asked > AWAY_MS) back()
-  }
-  const first = syncCoursesWithServer()
-  let stopped = false
-  void first.then(() => { if (!stopped) later() })
-  window.addEventListener('online', back)
-  document.addEventListener('visibilitychange', seen)
-  window.addEventListener(SITE_COURSES_EVENT, later)
-  return {
-    first,
-    stop() {
-      stopped = true
-      window.clearTimeout(timer)
-      window.removeEventListener('online', back)
-      document.removeEventListener('visibilitychange', seen)
-      window.removeEventListener(SITE_COURSES_EVENT, later)
-    },
-  }
 }

@@ -106,7 +106,7 @@ describe('The account state: two values', () => {
 describe('Pages in each state', () => {
   it('signed out: always shows the full-screen sign-in gate with no app behind it', () => {
     const loc = memoryLocation({ path: '/', record: true })
-    render(<SiteApp channelOverride="stable" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
+    render(<SiteApp channelOverride="stable" routerHook={loc.hook} />)
     expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
     expect(screen.queryByTestId('page-home')).toBeNull()
     expect(screen.queryByTestId('shell')).toBeNull()
@@ -116,14 +116,14 @@ describe('Pages in each state', () => {
     addLocalCourse(1)
     syncClerkUser({ uid: 'u1', displayName: 'Ada Lovelace', firstName: 'Ada', provider: 'clerk' })
     const loc = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="stable" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
+    render(<SiteApp channelOverride="stable" routerHook={loc.hook} />)
     expect(screen.getByTestId('home-lead')).toBeTruthy()
   })
 
   it('signed out on Profile still shows the full-screen sign-in gate (no signed-out Profile page)', () => {
     addLocalCourse(2)
     const loc = memoryLocation({ path: '/profile' })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
     expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
     expect(screen.queryByTestId('page-profile')).toBeNull()
   })
