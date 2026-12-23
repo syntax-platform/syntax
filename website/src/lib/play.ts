@@ -16,7 +16,7 @@ const STAYS = 0b10000
 /** How far the star is pulled back for the fastest throw, in art pixels. */
 const REACH = { wide: 40, narrow: 30 } satisfies Record<Shape, number>
 /** How many pieces of READ stay on the ground. The rest go to dust where they land. */
-const KEPT = { wide: 11, narrow: 5 } satisfies Record<Shape, number>
+const KEPT = { wide: 6, narrow: 4 } satisfies Record<Shape, number>
 /** The world holds its breath at each hit, longer each time: seconds. */
 const BREATH = [0.06, 0.11, 0.3] as const
 /** From READ breaking to DO coming down, in seconds. */
@@ -50,6 +50,8 @@ interface Loose {
   el: HTMLElement
   body: Matter.Body
   star: boolean
+  /** It has hit READ. One star is one hit, however often it bounces. */
+  spent?: boolean
   /** Seconds since it first touched the ground. */
   down: number
 }
@@ -367,8 +369,10 @@ export function play(world: HTMLElement) {
         const piece = pieces.find(each => each.body === other)
         if (!piece) continue
         if (flight?.item === item) flight.touched = true
-        if (piece.part === 'read' && state === 'set') hit(piece, body)
-        else if (body.speed > 1) {
+        if (piece.part === 'read' && state === 'set' && !item.spent) {
+          item.spent = true
+          hit(piece, body)
+        } else if (body.speed > 1) {
           const above = (piece.y - body.position.y) / piece.h
           piece.speed += (body.velocity.x / p) * (hangs(piece) ? 0.09 : 0.09 * (0.6 + above))
           burst(toArt(body.position.x, body.position.y), 6, GOLD, 90, false)
@@ -760,7 +764,12 @@ export function play(world: HTMLElement) {
       // Nothing lies in the way of the slingshot.
       const away = (body.position.x - toX(scene.seat)) / p
       if (item.down && Math.abs(away) < 27 && grip?.bodyB !== body) Body.setVelocity(body, { x: body.velocity.x + p * 0.05 * (away < -20 ? -1 : 1), y: body.velocity.y })
-      if (item.down > 2.2 && loose.filter(each => !each.star).length > KEPT[shape]) puff(item, STONE)
+      if (item.down < 1.8 || grip?.bodyB === body) continue
+      // What stays lies on the grass by itself, all of it in sight.
+      const cut = Math.min(body.position.x, seen - body.position.x) < 16 * p
+      const heaped = toArt(0, body.bounds.max.y).up - frontUp(scene, toArt(body.position.x, 0).x) > 4
+      const near = loose.some(each => each !== item && !each.star && Math.abs(each.body.position.x - body.position.x) < 15 * p)
+      if (item.down < 2.6 && (cut || heaped || near || loose.filter(each => !each.star).length > KEPT[shape])) puff(item, STONE)
     }
     for (const bit of bits) {
       bit.born += slow
