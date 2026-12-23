@@ -1,5 +1,6 @@
 import { flushSync } from 'react-dom'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
+import { whenIdle } from '../core/whenIdle'
 import { keepUnder, letGo, type Mover } from './place'
 import { PLACES } from './placeList'
 
@@ -45,14 +46,16 @@ function end(page = document.getElementById('site-main-content')): void {
   moves += 1
   delete document.documentElement.dataset.travel
   if (page) page.style.clipPath = ''
-  letGo()
+  // The page that left is out of sight; taking it apart can wait until nothing is seen to stand still for it.
+  const mine = moves
+  whenIdle(() => mine === moves && letGo())
 }
 
 /** Marks that something moves until `done`: the planets wait for it (ui/planet/scheduler.ts). */
 function mark(way: string): (done: Promise<unknown>) => void {
   const mine = ++moves
   document.documentElement.dataset.travel = way
-  const over = () => void (mine === moves && flushSync(() => end()))
+  const over = () => void (mine === moves && end())
   return done => void done.then(over, over)
 }
 

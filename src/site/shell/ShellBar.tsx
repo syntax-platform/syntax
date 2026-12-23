@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import type { SiteAccount } from '../account'
 import { useAccountState } from '../account/accountState'
 import { ProfileMenu, type ProfileMenuModel } from '../frame/ProfileMenu'
@@ -13,7 +13,7 @@ import { quietFocus } from '../ui/quietFocus'
 import { keepArrivalRoute } from '../welcome/returnPath'
 import { BackArrow } from './BackArrow'
 import { showAtEnd } from './barEnd'
-import { openHome, useHomeOpen, type NavigateOptions } from './place'
+import { openHome, useHomeOpen, usePageUnder, type NavigateOptions } from './place'
 import { PLACES } from './placeList'
 import { ShellMenu, type ShellMenuModel } from './ShellMenu'
 import { TheS } from './TheS'
@@ -25,7 +25,6 @@ export interface ShellBarProps {
   profileMenu: ProfileMenuModel
   doings: readonly Doing[]
   onNavigate: (path: string, options?: NavigateOptions) => void
-  onBack: () => void
 }
 
 /** What a page is called in the bar. */
@@ -37,41 +36,50 @@ function placeName(route: RouteState): string {
 /**
  * On an open Home the name of Syntax, which closes it (in a hand the arrow does); on a page the S, which leads to the very
  * beginning. The places of the row have the S alone: the marked name says where you are and leads everywhere, and Create's
- * steps have their own way back. Every page further in has the arrow and its own name as one button.
+ * steps have their own way back. Every page further in has its own name beside the S, which only says where you are. They are two grounds
+ * in one corner, so one can fade into the other on the way (sheet.css); a page's stays until its page has gone.
  */
-function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onNavigate' | 'onBack'>) {
+function Start({ route, onNavigate }: Pick<ShellBarProps, 'route' | 'onNavigate'>) {
   const open = useHomeOpen()
   const home = route.cleanPath === '/'
-  const place = PLACES.some(place => place.path === route.cleanPath) || route.cleanPath.startsWith('/create/connect')
+  const under = usePageUnder()
+  const last = useRef(route)
+  if (!home) last.current = route
+  const page = last.current
+  const place = PLACES.some(place => place.path === page.cleanPath) || page.cleanPath.startsWith('/create/connect')
   const close = () => {
     openHome(false)
     quietFocus(document.querySelector<HTMLElement>('.sx-home-mark'))
   }
   return (
-    <div className="sx-shell-start sx-notch" data-at={home ? (open ? 'open' : 'closed') : place ? 'place' : 'page'} inert={(home && !open) || undefined}>
-      {home ? (
+    <>
+      {(!home || under) && (
+        <div className="sx-shell-start sx-notch" data-at={place ? 'place' : 'page'} inert={home || undefined}>
+          <a
+            href="/"
+            className="sx-shell-mark"
+            data-line=""
+            aria-label="Syntax"
+            title="Start"
+            data-testid="shell-mark"
+            onClick={event => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+              event.preventDefault()
+              onNavigate('/', { open: false })
+            }}
+          >
+            <TheS />
+          </a>
+          {!place && <span className="sx-shell-name">{placeName(page)}</span>}
+        </div>
+      )}
+      <div className="sx-shell-start sx-notch" data-at={home ? (open ? 'open' : 'closed') : 'away'} inert={!(home && open) || undefined} aria-hidden={!home || undefined}>
         <button type="button" className="sx-shell-word" data-line="" aria-label="Syntax, Close Home" title="Close Home" data-testid="shell-word" onClick={close}>
           <SyntaxWord />
         </button>
-      ) : (
-        <a
-          href="/"
-          className="sx-shell-mark"
-          data-line=""
-          aria-label="Syntax"
-          title="Start"
-          data-testid="shell-mark"
-          onClick={event => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-            event.preventDefault()
-            onNavigate('/', { open: false })
-          }}
-        >
-          <TheS />
-        </a>
-      )}
-      {!place && <BackArrow name={home ? undefined : placeName(route)} onBack={home ? close : onBack} />}
-    </div>
+        <BackArrow onBack={close} testId={home ? 'shell-back' : 'home-back'} />
+      </div>
+    </>
   )
 }
 
@@ -89,7 +97,6 @@ export function ShellBar({
   profileMenu,
   doings,
   onNavigate,
-  onBack,
 }: ShellBarProps) {
   const picture = useShownPicture(account)
   const { settled } = useAccountState()
@@ -97,7 +104,7 @@ export function ShellBar({
   useEffect(() => () => showAtEnd(null), [route.cleanPath])
   return (
     <header className="sx-shell-bar" data-testid="shell-bar">
-      <Start route={route} onNavigate={onNavigate} onBack={onBack} />
+      <Start route={route} onNavigate={onNavigate} />
       <div className="sx-shell-tools sx-notch">
         {account ? (
           <>

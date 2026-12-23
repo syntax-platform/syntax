@@ -121,7 +121,6 @@ export function Shell({
           profileMenu={profileMenu}
           doings={doings}
           onNavigate={onNavigate}
-          onBack={onBack}
         />
       )}
       {!alone && <SiteStatusStrips startedWithoutExtensions={startedWithoutExtensions} onNavigate={onNavigate} />}

@@ -1,6 +1,6 @@
 /* The row of places (Row.tsx), on one ground at the top edge of the window or, held in a hand, at the bottom one. On Home
-   the halves of the S stand at either end of the names; on a page the ground is only as wide as the names, and the house
-   has one of its own beside it. The names stay where they are. */
+   the halves of the S stand at either end of the names, on a wider ground; on a page the ground is only as wide as the
+   names, and the house has one of its own, which comes out from under them. The names stay where they are (sheet.css). */
 .sx-places {
   --slot: calc(var(--place-size) * 1.6);
   position: fixed;
@@ -33,11 +33,14 @@
 
 .sx-dock-ground {
   position: absolute;
-  z-index: -1;
   inset: 0;
 }
 
-.sx-dock[data-at='page'] .sx-places > .sx-dock-ground {
+.sx-dock-house > .sx-dock-ground {
+  z-index: -1;
+}
+
+.sx-places > .sx-dock-ground:not(.sx-dock-wide) {
   inset-inline: var(--slot);
 }
 
@@ -82,6 +85,7 @@
 .sx-dock .sx-dock-house {
   --line-in: 16px;
   position: absolute;
+  z-index: -1;
   top: 0;
   right: calc(100% - var(--slot) + 8px);
   bottom: 0;
@@ -93,8 +97,15 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* As far in as it and its ear stand out from under the wider ground. */
 .sx-dock:not([data-at='page']) .sx-dock-house {
-  display: none;
+  visibility: hidden;
+  transform: translateX(calc(54px + var(--place-size) - var(--slot)));
+}
+
+.sx-dock[data-at='page'] .sx-dock-wide {
+  visibility: hidden;
+  opacity: 0;
 }
 
 .sx-dock-house > .sx-house {
@@ -111,9 +122,14 @@
     --sx-row-room: calc(74px + var(--bottom-safe));
   }
 
-  .sx-places {
+  .sx-dock {
     /* From side to side of the narrowest phone, both halves of the S with it, whatever the size of text is set to. */
     --place-size: min(5.35vw, 1.85rem);
+    /* On a page the house and the names together stand in the middle. */
+    --row-aside: calc((var(--place-size) + 38px) / 2);
+  }
+
+  .sx-places {
     --notch-round: 24px;
     --slot: calc(var(--place-size) * 1.45);
     --line-up: calc(var(--bottom-safe) + 12px);
@@ -129,9 +145,8 @@
     transform: translateY(100%);
   }
 
-  /* The house and the names together stand in the middle. */
   .sx-dock[data-at='page'] .sx-places {
-    transform: translateX(calc((var(--place-size) + 38px) / 2));
+    transform: translateX(var(--row-aside));
   }
 
   .sx-dock .sx-notch {
