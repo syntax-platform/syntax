@@ -1,135 +1,63 @@
-import { useLayoutEffect, useRef, type MouseEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { routePreloadProps } from '../../frame/routePreload'
 import type { NavigateOptions } from '../place'
 import { PLACES } from '../placeList'
 import { TheS } from '../TheS'
-import { Marks, useMarks } from '../../ui/mark/Marks'
-import { makeDivision, type Division, type Lean } from './division'
-import { measure } from './fold'
+import { placeHalves } from './fold'
 import { House } from './House'
+import '../../ui/line/line.css'
 import './row.css'
 import './mark.css'
 
-/** Home closed is only the S; open, the row between its halves; on a page, the row with the house beside it. */
-export type RowState = 'closed' | 'open' | 'page'
-
-/** Stands everything in its place at once, whatever was moving. */
-function still(root: HTMLElement, put: () => void): void {
-  root.dataset.still = ''
-  put()
-  void root.offsetWidth
-  delete root.dataset.still
-}
-
 export interface RowProps {
   path: string
-  /** Home is open, or left open under the page. */
   open: boolean
   onOpen: (open: boolean) => void
   onNavigate: (path: string, options?: NavigateOptions) => void
-  /** For the workshop page: how far the house has divided, whatever is open. */
-  held?: number
 }
 
 /**
- * The S and the row of places: one thing over every page, which is never replaced and only changes. Library, Community and
- * Create never move. Closed, the row is tucked at the edge behind the giant S; opened, the S stands apart at either end of
- * it; on a page its halves tuck calmly away, the row trims in, and a ground of its own divides from it for the house (cell.ts).
+ * The S and the row of places, over every page. Home closed is only the S; open, the row between its halves; on a page,
+ * the row with the house beside it. `data-home` is how Home is, or how it was left under the page.
  */
-export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
-  const at: RowState = path !== '/' ? 'page' : open ? 'open' : 'closed'
+export function Row({ path, open, onOpen, onNavigate }: RowProps) {
+  const at = path !== '/' ? 'page' : open ? 'open' : 'closed'
+  const [home, setHome] = useState(at === 'closed' ? 'closed' : 'open')
+  if (at !== 'page' && home !== at) setHome(at)
   const root = useRef<HTMLDivElement>(null)
-  const nav = useRef<HTMLElement>(null)
-  const division = useRef<Division | null>(null)
-  const was = useRef<RowState | null>(null)
-  const lines = useRef<HTMLSpanElement>(null)
-  const house = useRef<HTMLAnchorElement>(null)
-  const houseLines = useRef<HTMLSpanElement>(null)
-  const marks = useMarks(nav, lines, `${path} ${at}`)
-  useMarks(house, houseLines, at)
+  const row = useRef<HTMLElement>(null)
 
   useLayoutEffect(() => {
     const el = root.current!
-    const drawn = (division.current = makeDivision(el))
-    was.current = null
     const put = () => {
-      const size = measure(el)
-      if (size) drawn.size(size)
-      marks.current?.choose(true)
+      el.dataset.still = ''
+      placeHalves(el)
+      void el.offsetWidth
+      delete el.dataset.still
     }
-    still(el, put)
-    if (typeof ResizeObserver === 'undefined') return () => {
-      drawn.stop()
-    }
-    const navEl = nav.current!
-    let size = `${el.offsetWidth} ${el.offsetHeight} ${navEl.offsetWidth}`
-    const watch = new ResizeObserver(() => {
-      const now = `${el.offsetWidth} ${el.offsetHeight} ${navEl.offsetWidth}`
-      if (now === size) return
-      size = now
-      still(el, put)
-    })
-    watch.observe(el)
-    watch.observe(navEl)
+    put()
+    window.addEventListener('resize', put)
+    const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(put)
+    sizes?.observe(row.current!)
     return () => {
-      watch.disconnect()
-      drawn.stop()
+      window.removeEventListener('resize', put)
+      sizes?.disconnect()
     }
-  }, [marks])
-
-  useLayoutEffect(() => {
-    const from = was.current
-    was.current = at
-    if (from !== at) {
-      const el = root.current
-      if (el) {
-        // Direct closed <-> page jumps hand the whole S to travel.ts instead of fading the row halves.
-        if ((from === 'closed' && at === 'page') || (from === 'page' && at === 'closed')) el.dataset.direct = ''
-        else delete el.dataset.direct
-      }
-      division.current!.to(at === 'page' ? 1 : 0, from === null || from === 'closed' ? 'once' : undefined)
-    }
-  }, [at])
-
-  useLayoutEffect(() => {
-    if (held !== undefined) division.current!.hold(held)
-  }, [held])
+  }, [])
 
   const press = (to: string) => (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     onNavigate(to, { open: true })
   }
-  const lean = (lean: Lean) => () => division.current?.lean(lean)
 
   return (
-    <div ref={root} className="sx-dock" data-at={at} data-testid="row">
-      <nav ref={nav} className="sx-places" aria-label="Places" inert={at === 'closed' || undefined} data-marks="">
-        <span className="sx-dock-ground" aria-hidden="true">
-          <i data-piece="middle" />
-          <i data-piece="right" />
-          <svg className="sx-dock-left"><g><path /><g><path className="sx-dock-ear" d="M0.5 -1V14A14 14 0 0 0 -14 0V-1Z" /></g></g></svg>
-        </span>
-        <a
-          ref={house}
-          href="/"
-          className="sx-dock-house"
-          data-marks=""
-          data-mark-item=""
-          data-mark-inset="4"
-          aria-label="Home"
-          title="Home"
-          data-testid="place-home"
-          inert={at !== 'page' || undefined}
-          onClick={press('/')}
-          onPointerEnter={event => event.pointerType === 'mouse' && lean('over')()}
-          onPointerLeave={lean('none')}
-          onPointerDown={lean('down')}
-          onPointerUp={lean('none')}
-          onPointerCancel={lean('none')}
-        >
+    <div ref={root} className="sx-dock" data-at={at} data-home={home} data-testid="row">
+      <nav ref={row} className="sx-places" aria-label="Places" inert={at === 'closed' || undefined}>
+        <span className="sx-dock-ground sx-notch" aria-hidden="true" />
+        <a href="/" className="sx-dock-house" data-line="" aria-label="Home" title="Home" data-testid="place-home" inert={at !== 'page' || undefined} onClick={press('/')}>
+          <span className="sx-dock-ground sx-notch" aria-hidden="true" />
           <House />
-          <Marks ref={houseLines} />
         </a>
         <i data-slot="left" />
         {PLACES.map(place => (
@@ -137,17 +65,16 @@ export function Row({ path, open, onOpen, onNavigate, held }: RowProps) {
             key={place.id}
             href={place.path}
             className="sx-place"
-            data-mark-item=""
+            data-line=""
             aria-current={place.within.test(path) ? 'page' : undefined}
             data-testid={`place-${place.id}`}
             {...routePreloadProps(place.path)}
             onClick={press(place.path)}
           >
-            <span className="sx-place-word">{place.label}</span>
+            {place.label}
           </a>
         ))}
         <i data-slot="right" />
-        <Marks ref={lines} />
       </nav>
       <button
         type="button"

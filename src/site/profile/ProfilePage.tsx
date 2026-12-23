@@ -5,6 +5,7 @@ import { useLocation } from 'wouter'
 import { profileTabOf } from '../frame/routeState'
 import { useAuthActions } from '../core/auth/clerkAuth'
 import { useCloudSync } from '../core/sync/syncState'
+import { useLearned } from '../courses/learned'
 import { resolveCourseChartColor } from '../components/courseColors'
 import { ProgressDonut } from '../components/ProgressDonut'
 import {
@@ -14,7 +15,6 @@ import {
   finishedLessonRecords,
   readAllCourseProgress,
   readLeftLibrary,
-  readLocalLessonActivityRecords,
   siteCoursesToStatInputs,
   toLocalDayKey,
   isOfficial,
@@ -32,12 +32,13 @@ import {
   ActivityLessonsOverTimePart,
   ActivityProvider,
   ActivitySessionsPart,
-} from '../ui/activity/ActivityTimeline'
+} from '../ui/activity/ActivityParts'
 import { LessonTile } from '../pixelCards/LessonTile'
 import { ConfirmDialog } from '../ui/dialog'
 import { Island, IslandHeader } from '../ui/island'
 import { Key } from '../ui/key/Key'
 import { Lane } from '../ui/lane'
+import { useLasting } from '../ui/loading'
 import { normalizeCategoryKey, resolveCategory } from '../ui/planet'
 import {
   formatBytes,
@@ -98,7 +99,6 @@ function ProfileAccountPage({
   const [deleteProgressCourseId, setDeleteProgressCourseId] = useState<string | null>(null)
   const [confirmDeleteAccountOpen, setConfirmDeleteAccountOpen] = useState(false)
   const [deletingAccountData, setDeletingAccountData] = useState(false)
-  const [progressRev, setProgressRev] = useState(0)
   const [accoladesOpen, setAccoladesOpen] = useState(false)
   const [profileLocation] = useLocation()
   const accountOpen = profileTabOf(profileLocation) === 'account'
@@ -109,32 +109,7 @@ function ProfileAccountPage({
   const [pinnedPlanetCategory, setPinnedPlanetCategory] = useState<string | null>(null)
   const [activeDonutSliceId, setActiveDonutSliceId] = useState<string | null>(null)
 
-  const todayKey = useMemo(() => toLocalDayKey(), [])
-
-  // Every number on Profile is built from these records: one per finished
-  // lesson of an enabled course, dated from the activity log (see
-  // finishedLessonRecords), so the progress donut, the summary, the timeline
-  // and the charts always count the same lessons.
-  const activityRecords = useMemo(() => {
-    void progressRev
-    return finishedLessonRecords({ courses, records: readLocalLessonActivityRecords(), todayKey })
-  }, [courses, todayKey, progressRev])
-
-  const stats = useMemo(
-    () =>
-      computeLearningStats({
-        courses: siteCoursesToStatInputs(courses),
-        activityRecords,
-        todayKey,
-        groupBy: 'subject',
-      }),
-    [courses, activityRecords, todayKey],
-  )
-
-  const streaks = useMemo(
-    () => computeStreakStats(activityRecords, todayKey),
-    [activityRecords, todayKey],
-  )
+  const { todayKey, records: activityRecords, stats, streaks } = useLearned()
 
   // The last seven days, today last (the same seven days as Home's days in a
   // row tile), each with the name of its day.
@@ -251,7 +226,8 @@ function ProfileAccountPage({
   }, [pinnedPlanetCategory])
 
   const savedProgressRows = useMemo(() => {
-    void progressRev
+    // Nothing on this device is this person's yet, so nothing of it is listed either.
+    if (allKnown.length === 0) return []
     const map = readAllCourseProgress()
     const left = readLeftLibrary()
     const inLibrary = new Set(courses.map(course => course.id))
@@ -298,12 +274,11 @@ function ProfileAccountPage({
       })
     }
     return rows
-  }, [allKnown, courses, progressRev])
+  }, [allKnown, courses])
 
   const storageBytes = useMemo(() => {
-    void progressRev
     return measureLocalStorageBytes()
-  }, [progressRev])
+  }, [courses])
 
   const deleteProgressRow =
     savedProgressRows.find(row => row.courseId === deleteProgressCourseId) ?? null
@@ -318,13 +293,15 @@ function ProfileAccountPage({
       : 'Profile'
   const displayName = account?.displayName ?? progressTitle
 
+  // Every visit saves something, so the word is only there for a save that takes long.
+  const saving = useLasting(cloudSync.status === 'syncing')
   // Where this account stands, under the name and in Account.
   const identityStatus = useMemo((): { label: string; tone: 'ok' | 'note' | 'plain' } => {
     if (!account) return { label: 'On This Device', tone: 'plain' }
-    if (cloudSync.status === 'syncing') return { label: 'Saving', tone: 'ok' }
+    if (saving) return { label: 'Saving', tone: 'ok' }
     if (cloudSync.status === 'error') return { label: 'Not Saved Yet', tone: 'note' }
     return { label: 'Saved to Your Account', tone: 'ok' }
-  }, [account, cloudSync.status])
+  }, [account, cloudSync.status, saving])
 
   const statusLine = (
     <p className="sx-profile-id-status sx-pt-who" data-tone={identityStatus.tone} data-testid="profile-status">
@@ -345,7 +322,6 @@ function ProfileAccountPage({
     try {
       await auth.deleteAccountData()
       setConfirmDeleteAccountOpen(false)
-      setProgressRev(r => r + 1)
       onNotice?.(account ? 'Account and device data deleted' : 'Saved data deleted')
     } catch {
       onNotice?.('Could not clear cloud data right now. Try again when online.')
@@ -772,7 +748,7 @@ function ProfileAccountPage({
       <ActivityProvider
         courses={timelineCourses}
         todayKey={todayKey}
-        fixtureRecords={activityRecords}
+        records={activityRecords}
       >
         {head}
         <ProfileBar
@@ -885,8 +861,7 @@ function ProfileAccountPage({
             onNotice?.(message)
             return
           }
-          setProgressRev(r => r + 1)
-          logInfo(
+              logInfo(
             'course',
             'course.progress_cleared',
             `Deleted saved progress for "${row.name}".`,

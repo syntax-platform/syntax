@@ -6,12 +6,3 @@ export const SYNTAX_S = {
   path: 'M46 17.5H25.25a7.25 7.25 0 0 0 0 14.5H38.75a7.25 7.25 0 0 1 0 14.5H18',
   stroke: 8.5,
 } as const
-
-/** The S alone, in the colour of the words around it. */
-export function SyntaxS({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">
-      <path d={SYNTAX_S.path} stroke="currentColor" strokeWidth={SYNTAX_S.stroke} />
-    </svg>
-  )
-}

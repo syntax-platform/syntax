@@ -104,14 +104,6 @@ export interface ActivityChartModel {
   periodTotal: number
 }
 
-export interface ActivitySummaryModel {
-  lessonsFinished: number
-  coursesStudied: number
-  daysWithFinish: number
-  longestRunDays: number
-  byCourse: ActivityCourseBreakdown[]
-}
-
 export function weekdayOfUtc(utcMs: number): number {
   return new Date(utcMs).getUTCDay()
 }
@@ -345,66 +337,6 @@ export function computeIntensityLevels(amounts: readonly number[]): Array<0 | 1 
     }
     return level as 1 | 2 | 3 | 4
   })
-}
-
-export function buildSummaryModel(
-  index: ActivityIndex,
-  installedCourseHints: readonly CourseCatalogHint[] = [],
-): ActivitySummaryModel {
-  const countsByCourse = new Map<string, number>()
-  for (const dayMap of index.countsByDayUtc.values()) {
-    for (const [courseId, count] of dayMap) {
-      countsByCourse.set(courseId, (countsByCourse.get(courseId) ?? 0) + count)
-    }
-  }
-
-  // Longest consecutive local-day streak across all recorded days up to today.
-  const activeDayUtcs = Array.from(index.countsByDayUtc.keys()).sort((a, b) => a - b)
-  let longestRunDays = 0
-  let currentRun = 0
-  let prevUtc: number | null = null
-  for (const utcMs of activeDayUtcs) {
-    if (prevUtc !== null && utcMs - prevUtc === DAY_MS) {
-      currentRun += 1
-    } else {
-      currentRun = 1
-    }
-    if (currentRun > longestRunDays) longestRunDays = currentRun
-    prevUtc = utcMs
-  }
-
-  let byCourse: ActivityCourseBreakdown[] = index.courses
-    .map(course => ({
-      courseId: course.id,
-      name: course.name,
-      count: countsByCourse.get(course.id) ?? 0,
-      color: course.color,
-    }))
-    .filter(item => item.count > 0)
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
-    .slice(0, 6)
-
-  if (byCourse.length === 0 && installedCourseHints.length > 0) {
-    byCourse = installedCourseHints.slice(0, 3).map((hint, idx) => ({
-      courseId: hint.id,
-      name: hint.name,
-      count: 0,
-      color: resolveCourseChartColor({
-        courseId: hint.id,
-        hue: hint.hue,
-        accentColor: hint.accentColor,
-        fallbackIndex: idx,
-      }),
-    }))
-  }
-
-  return {
-    lessonsFinished: index.totalRecords,
-    coursesStudied: Array.from(countsByCourse.values()).filter(count => count > 0).length,
-    daysWithFinish: index.activeDaysCount,
-    longestRunDays,
-    byCourse,
-  }
 }
 
 /** Fewest weeks a month label needs before the next one (or the edge). */

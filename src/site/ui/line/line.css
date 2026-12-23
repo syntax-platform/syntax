@@ -1,0 +1,75 @@
+/* How the bar and Home answer whoever points at them. One rule, for a mouse, the keyboard and a finger, day and night:
+   1. What is pointed at gets a line under its own name or picture. Nothing else about it changes.
+   2. The line grows there and goes again there. It never leaves its name.
+   3. Pointed at it is lighter, held down it is full.
+   4. What is chosen (aria-current="page") has the full line, and pointing at it changes nothing.
+   `data-line` on what is pressed draws it on the edge of the bar; `data-line="words"` on the words inside, under them. */
+[data-line=''] {
+  position: relative;
+}
+
+[data-line='']::before {
+  content: '';
+  position: absolute;
+  right: var(--line-in, 0px);
+  bottom: var(--line-up, 0px);
+  left: var(--line-in, 0px);
+  height: 4px;
+  background: currentColor;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: 0 0;
+  transition:
+    transform 180ms var(--sx-ease-travel),
+    opacity 120ms ease-out;
+  pointer-events: none;
+}
+
+[data-line='words'] {
+  padding-bottom: 0.1em;
+  --line-ink: color-mix(in srgb, currentColor 60%, transparent);
+  background: linear-gradient(var(--line-ink), var(--line-ink)) 0 100% / 0 max(2px, 0.095em) no-repeat;
+  transition: background-size 180ms var(--sx-ease-travel);
+}
+
+[data-line='']:is(:focus-visible:not([data-quiet]), :active)::before {
+  opacity: 0.6;
+  transform: none;
+}
+
+:is(a, button):not([aria-disabled='true']):is(:focus-visible:not([data-quiet]), :active) [data-line='words'] {
+  background-size: 100% max(2px, 0.095em);
+}
+
+:is(a, button):active [data-line='words'] {
+  --line-ink: currentColor;
+}
+
+@media (hover: hover) {
+  [data-line='']:hover::before {
+    opacity: 0.6;
+    transform: none;
+  }
+
+  :is(a, button):not([aria-disabled='true']):hover [data-line='words'] {
+    background-size: 100% max(2px, 0.095em);
+  }
+}
+
+[data-line='']:is([aria-current='page'], :active)::before {
+  opacity: 1;
+  transform: none;
+}
+
+/* What it opened stands where the line would be. */
+[data-line=''][aria-expanded='true']::before {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-line=''],
+  [data-line='']::before,
+  [data-line='words'] {
+    transition: none;
+  }
+}

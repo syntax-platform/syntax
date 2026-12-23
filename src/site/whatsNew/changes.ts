@@ -45,7 +45,7 @@ const CURATED_CHANGES: readonly Change[] = [
           { lead: 'Three tabs.', text: 'General, Labs and About each have a page of their own.', to: '/settings' },
           { lead: 'About.', text: 'See which version you are on, and move between Stable and Beta.', to: '/settings/about' },
           { lead: 'Labs.', text: 'Try experiments before they are finished, and turn them off again.', to: '/settings/labs' },
-          { lead: 'Pictures above pages.', text: 'The pixel pictures at the top of each page are now an experiment, off unless you turn them on.', to: '/settings/labs', labs: true },
+          { lead: 'Pictures above pages.', text: 'The pixel pictures left the top of each page, so what you came for has the room.' },
         ],
       },
       {

@@ -1,6 +1,6 @@
 import type { NavigateOptions } from '../shell/place'
 import { saveCourseOnServer } from '../courses/serverCourses'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { LayoutGroup } from 'framer-motion'
 import { useLocation, useSearch } from 'wouter'
 import { newCourseId, sharesLesson } from '../courses/courseIds'
@@ -12,17 +12,21 @@ import { markHasHadCourse } from '../welcome/hadCourse'
 import type { Draft, DraftStore } from './contract'
 import { draftStore as defaultStore } from './drafts'
 import { YourCoursesScreen } from './YourCoursesScreen'
-import { LoadingBlock } from '../ui/loading'
+import { lazyPage } from '../lazyPage'
+import { PageWait } from '../ui/loading'
 import { parseCreateLocation } from './createPlace'
 import { FirstTime } from './FirstTime'
 import { useWaitForAi } from './connect/useWaitForAi'
+import { keptMakes } from './makesKept'
 import { useMakes } from './useMakes'
 import './create.css'
 import './firstTime.css'
 
 // Both draw pages of lessons, and the maths they need is large: the page itself is here at once.
-const CreateSpace = lazy(() => import('./space/CreateSpace').then(mod => ({ default: mod.CreateSpace })))
-const CourseFlow = lazy(() => import('./flow').then(mod => ({ default: mod.CourseFlow })))
+const CreateSpace = lazyPage('Create', () => import('./space/CreateSpace').then(mod => mod.CreateSpace))
+const CourseFlow = lazyPage('Your Course', () => import('./flow').then(mod => mod.CourseFlow))
+// Somebody who makes courses opens on their own place, so its file comes along with this one.
+if (import.meta.env.MODE !== 'test' && keptMakes()) void CreateSpace.preload()
 
 export interface CreateAppProps {
   onNavigate: (path: string, options?: NavigateOptions) => void
@@ -132,11 +136,10 @@ export function CreateApp({
     <div className="sx-create" data-testid="create-app" data-screen={screen.kind} data-space={(tab && makes) || undefined}>
       <LayoutGroup id="create">
         {tab && (makes ? (
-          <Suspense fallback={<div className="sx-create-screen"><LoadingBlock height={200} label="Opening Create" /></div>}>
-            <CreateSpace tab={tab} ai={connecting} courseId={courseId} publish={Boolean(publishId)} onNavigate={onNavigate} />
-          </Suspense>
+          <CreateSpace tab={tab} ai={connecting} courseId={courseId} publish={Boolean(publishId)} onNavigate={onNavigate} />
         ) : tab === 'courses' && makes === null ? (
-          <Finding />
+          // Nobody knows yet which of its two pages it is.
+          <PageWait label="Loading Create" />
         ) : (
           <FirstTime connecting={tab !== 'courses'} ai={connecting} onNavigate={onNavigate}>
             {/* Courses made on this device by the old copy-and-paste way, until Your Courses takes them in (Step 4). */}
@@ -146,14 +149,14 @@ export function CreateApp({
         {screen.kind === 'course' && draft?.course && (
           <>
             {libraryProblem && <p className="sx-create-say" role="alert">{libraryProblem}</p>}
-            <Suspense fallback={<LoadingBlock height={200} label="Opening your course" />}><CourseFlow
+            <CourseFlow
               draft={draft}
               onChange={next => {
                 const saved = store.save(next)
                 if (!saved.ok) setLibraryProblem(saved.say)
               }}
               onAddToLibrary={() => addToLibrary(draft)}
-            /></Suspense>
+            />
           </>
         )}
         {screen.kind === 'course' && !draft && (
@@ -169,15 +172,6 @@ export function CreateApp({
         )}
         {screen.kind === 'missing' && <Missing onNavigate={onNavigate} />}
       </LayoutGroup>
-    </div>
-  )
-}
-
-/** The page's own shape while nobody knows yet which of its two pages it is. Not marked busy: the opening cover waits for that. */
-function Finding() {
-  return (
-    <div className="sx-make sx-make-finding" role="status" aria-label="Opening Create" data-testid="create-finding">
-      <i /><i /><i /><i />
     </div>
   )
 }

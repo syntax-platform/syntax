@@ -9,10 +9,8 @@ import {
   type ReactNode,
 } from 'react'
 import { ClerkProvider, useAuth, useClerk, useUser } from '@clerk/react'
-import { startCourseSync, syncCoursesWithServer } from '../../courses/serverCourses'
 import { setSessionTokenGetter } from './sessionToken'
 import { claimDevice, clearAllLocalAccountData } from './deviceOwner'
-import { confirmLibraryAfter, forgetLibraryConfirmation } from '../../courses/libraryGate'
 import {
   getClerkPublishableKey,
   getSiteAccount,
@@ -107,39 +105,6 @@ const LAST_SAVE_MS = 4_000
 
 /** How long Clerk may take to load before Sign in says it isn't loading. */
 export const CLERK_LOAD_TIMEOUT_MS = 10_000
-
-/**
- * Fired once when someone signs in (not on a reload) while this device had
- * saved progress of its own: that progress now belongs to the account.
- * `detail.lessons` is the number of finished lessons it held.
- */
-export const ACCOUNT_LOCAL_JOINED_EVENT = 'syntax:account-local-joined'
-
-let localJoinedPending = false
-
-/**
- * Whether progress from this device just joined the account and nobody has said so yet. Reading it
- * clears it, so the welcome's You're In or the site's notice says it once.
- */
-export function takeLocalJoined(): boolean {
-  const was = localJoinedPending
-  localJoinedPending = false
-  return was
-}
-
-/** Set at sign out, so the welcome that follows can say so. In the tab, so it survives the reload. */
-const SIGNED_OUT_NOTE_KEY = 'syntax.auth.signed-out.v1'
-
-/** Whether this tab just signed out. Reading it clears it. */
-export function takeSignedOutNote(): boolean {
-  try {
-    const was = sessionStorage.getItem(SIGNED_OUT_NOTE_KEY) !== null
-    sessionStorage.removeItem(SIGNED_OUT_NOTE_KEY)
-    return was
-  } catch {
-    return false
-  }
-}
 
 function countLocalProgress(): { courses: number; lessons: number } {
   const progress = readAllCourseProgress()
@@ -239,23 +204,8 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
   const { isLoaded: authLoaded, isSignedIn, getToken } = useAuth()
   const clerk = useClerk()
 
-  // Calls to the course server carry the session token. Once signed in, made courses are saved to the
-  // account and the account's courses are brought onto this device.
-  useEffect(() => {
-    if (!isSignedIn || !user?.id || !userLoaded) {
-      setSessionTokenGetter(null)
-      return
-    }
-    // Before any course on this device is read or sent: another account's are never this one's.
-    claimDevice(user.id)
-    setSessionTokenGetter(options => getToken(options?.skipCache ? { skipCache: true } : undefined))
-    const courses = startCourseSync()
-    return () => {
-      courses.stop()
-      setSessionTokenGetter(null)
-    }
-  }, [isSignedIn, getToken, user?.id, userLoaded])
-
+  const getTokenRef = useRef(getToken)
+  getTokenRef.current = getToken
   const signOutTimerRef = useRef<number>(0)
   const syncRef = useRef<AccountSync | null>(null)
   const userRef = useRef(user)
@@ -304,6 +254,8 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
         user.username || (email ? email.split('@')[0] : '') || user.firstName || 'learner'
       const handle = sanitizeHandle(rawHandle) || 'learner'
       const displayName = user.fullName || user.firstName || user.username || handle
+      // Before any screen sees them signed in: what another account left here is put away first.
+      claimDevice(user.id)
       syncClerkUser({
         uid: user.id,
         handle,
@@ -326,7 +278,6 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     signedInUserIdRef.current = null
     // Clerk has let go of the person who signed out, so signing in again counts from here.
     signingOutUserId = null
-    forgetLibraryConfirmation()
 
     if (explicitSignOutRef.current) {
       syncClerkUser(null)
@@ -349,13 +300,13 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(signOutTimerRef.current)
   }, [user, isLoaded, isSignedIn, clerk])
 
-  // 2. The first save with the account, and every one after it for as long as this person is signed in.
+  // 2. For as long as this person is signed in: what is on this device is theirs, calls to the course server carry their
+  // token, and their account is kept the same in the background.
   const uid = isLoaded ? user?.id : undefined
   useEffect(() => {
     const user = userRef.current
     if (!uid || !user) return
-    // Already claimed when the session started (above); claimed here too in case that has not run.
-    claimDevice(uid)
+    setSessionTokenGetter(options => getTokenRef.current(options?.skipCache ? { skipCache: true } : undefined))
 
     // The age answer lives on the account; this device learns it at sign in.
     const age = (user.unsafeMetadata as Record<string, unknown> | undefined)?.[AGE_METADATA_KEY]
@@ -368,18 +319,13 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
           courses: local.courses,
           lessons: local.lessons,
         })
-        localJoinedPending = true
-        window.dispatchEvent(
-          new CustomEvent(ACCOUNT_LOCAL_JOINED_EVENT, { detail: { lessons: local.lessons } }),
-        )
       }
     }
     startupUidRef.current = uid
 
     const sync = startAccountSync(uid, () => userRef.current ?? user)
     syncRef.current = sync
-    // The Library shows once both have said what is in it.
-    confirmLibraryAfter(uid, Promise.all([sync.now(), syncCoursesWithServer()]))
+    void sync.now()
 
     // Another tab signed in as someone else: what is saved here is theirs now, so this page starts again as them.
     const onOwner = (event: StorageEvent) => {
@@ -390,6 +336,7 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
       window.removeEventListener('storage', onOwner)
       sync.stop()
       syncRef.current = null
+      setSessionTokenGetter(null)
     }
   }, [uid])
 
@@ -430,11 +377,6 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
           return failed(err instanceof Error ? err.message : String(err))
         }
         setSessionTokenGetter(null)
-        try {
-          sessionStorage.setItem(SIGNED_OUT_NOTE_KEY, '1')
-        } catch {
-          // The welcome says Welcome Back instead.
-        }
         syncClerkUser(null)
         logInfo('auth', 'auth.sign_out', 'Signed out of Syntax account.')
         return true

@@ -1,4 +1,3 @@
-import { Sparkles } from 'lucide-react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { getChannel, type SyntaxChannel } from '../core/channel'
@@ -41,7 +40,7 @@ export function WhatsNewPage({ channel, onTryBeta }: WhatsNewPageProps) {
   const tryBeta = onStable ? () => switchChannel('beta', { source: 'settings', navigate: onTryBeta }) : undefined
 
   return (
-    <Page title="What's New" icon={Sparkles} hue="amber" scene="news" width="read" className="sx-news-page" testId="page-whats-new">
+    <Page title="What's New" hue="amber" className="sx-news-page" testId="page-whats-new">
       {onStable && betaChanges.length > 0 && (
         <p className="sx-news-beta-note sx-news-beta-intro">
           {betaChanges.length === 1 ? 'One update is on Beta and not on Stable yet.' : `${betaChanges.length} updates are on Beta and not on Stable yet.`}{' '}

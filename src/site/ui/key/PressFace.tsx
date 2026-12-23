@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useRef, type AnchorHTMLAttributes, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
-import { m, useReducedMotion, useSpring, useTransform, type MotionValue } from 'framer-motion'
+import { useEffect, useRef, type AnchorHTMLAttributes, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
+import { m, useReducedMotion, useSpring, useTransform } from 'framer-motion'
+import '../line/line.css'
 import './pressFace.css'
 
 /**
@@ -40,13 +41,6 @@ const FOLLOW = { stiffness: 420, damping: 38, mass: 1 }
 const PRESS = { stiffness: 1500, damping: 78, mass: 1 }
 /** Lighter and back again, slower than the pointer is followed, so the depth never jumps. */
 const EASE = { stiffness: 260, damping: 34, mass: 1 }
-
-/** The glint's middle, in hundredths of the face's width from its left, and how much of it shows. */
-interface Light {
-  across: MotionValue<number>
-  shown: MotionValue<number>
-}
-const LightContext = createContext<Light | null>(null)
 
 export interface PressFaceProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
   ref?: Ref<HTMLAnchorElement>
@@ -126,7 +120,6 @@ export function PressFace({ feel = 'ready', children, className, onPointerEnter,
   // The face tips toward the pointer, so the glint slides the other way.
   const across = useTransform(() => 50 - pose().at[0] * 90)
   const shown = useTransform(() => resting.get() * (1 - pressed.get()))
-  const light = useRef<Light>({ across, shown })
   const glint = useTransform(() => `translateX(${(across.get() - 50).toFixed(3)}%)`)
 
   const place = (event: PointerEvent<HTMLElement>) => {
@@ -236,7 +229,7 @@ export function PressFace({ feel = 'ready', children, className, onPointerEnter,
       }}
     >
       <m.span className="sx-press-face" style={{ transform }}>
-        <LightContext value={light.current}>{children}</LightContext>
+        {children}
         <m.span className="sx-press-shade" aria-hidden="true" style={{ x: shadeX, y: shadeY, opacity: shade }} />
         <m.span className="sx-press-glint" aria-hidden="true" style={{ transform: glint, opacity: shown }} />
       </m.span>
@@ -247,30 +240,7 @@ export function PressFace({ feel = 'ready', children, className, onPointerEnter,
 /** The shade is this many times as wide and as high as the face (pressFace.css: inset -110% on every side). */
 const SHADE_SIZE = 3.2
 
-/**
- * The name on a PressFace. Under the pointer it is underlined and rests a shade softer, and where the glint passes, its
- * letters and the line under them are fully bright. The bright words are a copy seen through a window: the window slides
- * one way and the copy the other, so only transforms move. `--press-text-left` is how far the name starts from the
- * face's left edge.
- */
-export function PressName({ children }: { children: string }) {
-  const light = useContext(LightContext)
-  return (
-    <span className="sx-press-name">
-      <span className="sx-press-name-words">{children}</span>
-      {light && <Glinting words={children} light={light} />}
-    </span>
-  )
-}
-
-function Glinting({ words, light }: { words: string; light: Light }) {
-  // From the middle of the name to the middle of the glint: cqw is a hundredth of the face's width.
-  const away = (way: 1 | -1) => () => `translateX(calc(${way} * (${light.across.get().toFixed(3)}cqw - var(--press-text-left, 0px) - 50%)))`
-  const pane = useTransform(away(1))
-  const copy = useTransform(away(-1))
-  return (
-    <m.span className="sx-press-name-window" aria-hidden="true" style={{ transform: pane, opacity: light.shown }}>
-      <m.span className="sx-press-name-copy" data-words={words} style={{ transform: copy }} />
-    </m.span>
-  )
-}
+/** The name on a PressFace. The line under it is the one everything is answered with (ui/line). */
+export const PressName = ({ children }: { children: string }) => (
+  <span className="sx-press-name"><span data-line="words">{children}</span></span>
+)

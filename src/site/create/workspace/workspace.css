@@ -439,22 +439,6 @@
   background: var(--ws-line);
 }
 
-/* Opening, or a course that cannot be read */
-.sx-ws-say {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: var(--sx-space-3);
-  background: var(--ws-ground);
-  color: var(--sx-ink-muted);
-  text-align: center;
-  padding: var(--sx-space-4);
-}
-
-.sx-ws-say p {
-  margin: 0;
-}
-
 /* A phone: the canvas fills the screen; the outline is a sheet. */
 @media (max-width: 639px) {
   .sx-ws-body {

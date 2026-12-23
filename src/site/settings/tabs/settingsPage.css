@@ -3,7 +3,6 @@
    changes size while the page scrolls. */
 
 .sx-settings {
-  --set-top: var(--sx-bar-height);
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -162,7 +161,6 @@
 
 @media (max-width: 639px) {
   .sx-settings {
-    --set-top: var(--sx-phone-bar-height);
     gap: 16px;
     padding-bottom: 0;
   }

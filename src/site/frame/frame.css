@@ -53,10 +53,6 @@ html[data-fits] {
 /* A press used to scale the mark while "Dev" sat on its own layer (the
    rainbow's paint box). The two words moved apart. Dim the whole mark
    instead, so Syntax and Dev stay one word. */
-.sx-mark.sx-pressable:active {
-  transform: none;
-  opacity: 0.64;
-}
 
 .sx-profile-btn {
   display: inline-flex;
@@ -68,24 +64,13 @@ html[data-fits] {
   border: 0;
   /* Not the browser's own padding, which squeezed the picture into an oval on a phone. */
   padding: 0;
-  transition:
-    background-color var(--sx-dur-base) ease,
-    transform var(--sx-spring-solid-dur) var(--sx-spring-solid);
-  color: var(--sx-ink);
-  overflow: hidden;
+  color: var(--sx-notch-ink);
   flex-shrink: 0;
 }
 
-@media (hover: hover) {
-  .sx-profile-btn:hover {
-    background-color: color-mix(in srgb, var(--sx-acrylic), var(--sx-ink) 5%);
-    transform: scale(1.04);
-  }
-}
-
-.sx-profile-btn:active {
-  transform: scale(0.92);
-  transition-duration: 80ms;
+.sx-profile-btn > * {
+  overflow: hidden;
+  border-radius: inherit;
 }
 
 /* The profile menu. The panel, rows, hover and
@@ -165,72 +150,6 @@ html[data-fits] {
 /* --------------------------------------------------------------------------
    Search Field + Stub Results
    -------------------------------------------------------------------------- */
-.sx-search-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 248px;
-  height: 40px;
-  border-radius: var(--sx-radius-pill);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-tint-1);
-  padding-inline: var(--sx-space-3);
-  gap: var(--sx-space-2);
-  transition:
-    border-color var(--sx-dur-fast) var(--sx-ease-out),
-    background-color var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-@media (hover: hover) {
-  .sx-search-wrap:hover {
-    background-color: var(--sx-tint-2);
-  }
-}
-
-.sx-search-wrap:focus-within {
-  background-color: var(--sx-bg);
-  border-color: var(--sx-accent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sx-accent) 18%, transparent);
-}
-
-.sx-site-search-icon {
-  position: static;
-  color: var(--sx-ink-muted);
-  flex-shrink: 0;
-  pointer-events: none;
-}
-
-.sx-search-input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--sx-ink);
-  font-size: var(--sx-text-body);
-  outline: none;
-}
-
-.sx-search-input::placeholder {
-  color: var(--sx-ink-subtle);
-}
-
-.sx-search-input::-webkit-search-cancel-button {
-  -webkit-appearance: none;
-  appearance: none;
-}
-
-.sx-site-search-clear {
-  position: static;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--sx-radius-pill);
-  background: var(--sx-tint-2);
-  color: var(--sx-ink);
-  flex-shrink: 0;
-}
 
 /* --------------------------------------------------------------------------
    Slots
@@ -287,22 +206,6 @@ html[data-fits] {
 
 .sx-page-motion {
   min-width: 0;
-}
-
-.sx-keepalive-pane {
-  min-width: 0;
-}
-
-.sx-keepalive-pane[hidden] {
-  display: block;
-  content-visibility: hidden;
-  contain-intrinsic-size: auto 0px;
-  height: 0;
-  overflow: hidden;
-  margin: 0;
-  padding: 0;
-  visibility: hidden;
-  pointer-events: none;
 }
 
 .sx-page-title {
@@ -496,7 +399,6 @@ html[data-fits] {
 
 @media (prefers-reduced-motion: reduce) {
   .sx-skip-link,
-  .sx-search-wrap,
   .sx-pressable,
   .sx-site-menu-trigger,
   .sx-pancake,
@@ -507,15 +409,4 @@ html[data-fits] {
   .sx-btn-quiet {
     transition: none !important;
   }
-}
-
-/* Where the page has its own search (Community in Settings), the bar's search fades out, and back in on leaving.
-   Opacity alone: its round glass and its words each change visibility in their own time, so hiding it that way
-   brought the icon back first and its circle a third of a second later. */
-.sx-search-field-shell {
-  transition: opacity 140ms var(--sx-ease-out);
-}
-
-.sx-search-field-shell[data-away] {
-  opacity: 0;
 }

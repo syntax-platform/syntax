@@ -116,7 +116,6 @@
 /* A broad reflection across the whole circle, with a single hairline at the rim.
    The bar already softens the content behind it. Keep the tint translucent on press. */
 .sx-icon-btn,
-.sx-search-field-shell.is-desk::before,
 .sx-profile-btn {
   background-color: var(--sx-acrylic);
   background-image: radial-gradient(ellipse 130% 110% at 25% -10%, var(--sx-room-light), transparent 90%);

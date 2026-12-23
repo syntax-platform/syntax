@@ -146,13 +146,12 @@ export function formatAddCount(
   return `${total} ${unit(total)}`
 }
 
-export function readAddPreviewMode(): 'offline' | 'failed' | 'loading' | null {
+export function readAddPreviewMode(): 'offline' | 'failed' | null {
   if (typeof window === 'undefined') return null
   try {
     const mode = sessionStorage.getItem('syntax.settings.preview-mode')
     if (mode === 'add-offline') return 'offline'
     if (mode === 'add-failed') return 'failed'
-    if (mode === 'add-loading') return 'loading'
   } catch {
     // Ignore storage errors.
   }

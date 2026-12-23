@@ -1,3 +1,4 @@
+import type { Arrival } from '../core/sync/syncState'
 import type { CourseDoc, PageDoc } from '@syntax-platform/course'
 import type { Maker } from './maker'
 import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
@@ -89,5 +90,6 @@ export interface SiteCourseSourceSnapshot {
   /** Extensions installed through the new system on this device. */
   extensions: SiteExtensionRecord[]
   /** The signed-in account has not yet said what is in its Library: screens show they are loading. */
-  waiting: boolean
+  /** Whether all of this is here (index.ts). */
+  state: Arrival
 }

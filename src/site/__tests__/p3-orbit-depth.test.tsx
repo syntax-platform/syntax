@@ -184,7 +184,7 @@ describe('the identity piece and its main button', () => {
   it('signed in: the name and where this is kept, with the buttons on the Account tab', async () => {
     signInTestPerson()
     const loc = memoryLocation({ path: '/profile' })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
     // Overview: the name, then where this is kept. No buttons and no numbers under it.
     const name = await screen.findByTestId('profile-display-name')
     const status = screen.getByTestId('profile-status')

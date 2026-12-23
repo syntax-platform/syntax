@@ -34,7 +34,7 @@ describe('the workspace boundary', () => {
     expect(unmarked).toEqual([])
   })
 
-  it('is reached from outside only through its index, and only by SiteApp', () => {
+  it('is reached from outside only through its index, and only by the list of pages', () => {
     const into = /from\s+['"]([^'"]*create\/workspace[^'"]*)['"]|import\(\s*['"]([^'"]*create\/workspace[^'"]*)['"]\s*\)/g
     const found: string[] = []
     for (const path of filesIn(join(ROOT, 'src'))) {
@@ -43,8 +43,8 @@ describe('the workspace boundary', () => {
         found.push(`${relative(ROOT, path)} -> ${match[1] ?? match[2]}`)
       }
     }
-    const allowed = found.filter(line => /^src\/site\/SiteApp\.tsx -> \.\/create\/workspace$/.test(line) || /^src\/site\/__tests__\/[^/]+ -> \.\.\/create\/workspace$/.test(line))
+    const allowed = found.filter(line => /^src\/site\/pages\/sitePages\.tsx -> \.\.\/create\/workspace$/.test(line) || /^src\/site\/__tests__\/[^/]+ -> \.\.\/create\/workspace$/.test(line))
     expect(found.filter(line => !allowed.includes(line))).toEqual([])
-    expect(found.some(line => line.startsWith('src/site/SiteApp.tsx'))).toBe(true)
+    expect(found.some(line => line.startsWith('src/site/pages/sitePages.tsx'))).toBe(true)
   })
 })

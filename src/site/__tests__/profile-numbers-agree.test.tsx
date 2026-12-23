@@ -7,7 +7,7 @@ import {
   type SiteCourse,
 } from '../courses'
 import { finishLog, placedCourses, TODAY } from './testCourses'
-import { buildActivityIndex, buildChartModel, buildSummaryModel } from '../ui/activity/activityModel'
+import { buildActivityIndex, buildChartModel } from '../ui/activity/activityModel'
 import { siteCourseToHomeItem } from '../home/homeData'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 
@@ -22,21 +22,18 @@ function profileNumbers(courses: SiteCourse[], log = finishLog(courses, TODAY)) 
   const stats = computeLearningStats({ courses: siteCoursesToStatInputs(courses), activityRecords: records, todayKey })
   const hints = courses.map(c => ({ id: c.id, name: c.name, hue: c.cover.hue }))
   const index = buildActivityIndex({ records, courseHints: hints, todayKey })
-  const summary = buildSummaryModel(index)
   const chart = buildChartModel({ index, period: 'year' })
   const chartTotal = chart.buckets.reduce((sum, b) => sum + b.total, 0)
-  return { records, stats, index, summary, chartTotal }
+  return { records, stats, index, chartTotal }
 }
 
 describe('Profile numbers come from one source', () => {
   const courses = placedCourses()
 
-  it('Your progress, Learning summary, Lessons over time and Finishes by course agree', () => {
-    const { stats, summary, chartTotal, index } = profileNumbers(courses)
+  it('Your progress, Lessons over time and Finishes by course agree', () => {
+    const { stats, chartTotal, index } = profileNumbers(courses)
     expect(stats.lessonsFinished).toBeGreaterThan(0)
-    expect(summary.lessonsFinished).toBe(stats.lessonsFinished)
     expect(chartTotal).toBe(stats.lessonsFinished)
-    expect(summary.coursesStudied).toBe(stats.coursesStudied)
     expect(stats.donut.slices.reduce((sum, s) => sum + s.count, 0)).toBe(stats.lessonsFinished)
     expect(stats.daysActive).toBe(index.activeDaysCount)
   })

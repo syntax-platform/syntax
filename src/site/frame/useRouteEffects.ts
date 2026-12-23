@@ -3,7 +3,6 @@ import { useEffect, useRef } from 'react'
 import { getChannelLabel, type SyntaxChannel } from '../core/channel'
 import { logInfo, setLogRoute } from '../core/log'
 import { recordCourseProgressOpened, type SiteCourse } from '../courses'
-import type { LibraryCourse } from '../library/libraryModel'
 import type { parseSiteRoute } from './routeState'
 
 type ParsedSiteRoute = ReturnType<typeof parseSiteRoute>
@@ -11,18 +10,16 @@ type ParsedSiteRoute = ReturnType<typeof parseSiteRoute>
 export interface UseRouteEffectsOptions {
   route: ParsedSiteRoute
   channel: SyntaxChannel
-  installedCourses: readonly LibraryCourse[]
-  matchedRouteCourse: SiteCourse | null
+  courses: readonly SiteCourse[]
 }
 
 export function useRouteEffects({
   route,
   channel,
-  installedCourses,
-  matchedRouteCourse,
+  courses,
 }: UseRouteEffectsOptions): void {
-  const installedCoursesRef = useRef(installedCourses)
-  installedCoursesRef.current = installedCourses
+  const coursesRef = useRef(courses)
+  coursesRef.current = courses
   const lastRecordedRouteRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -30,12 +27,12 @@ export function useRouteEffects({
     if (lastRecordedRouteRef.current === route.cleanPath) return
     lastRecordedRouteRef.current = route.cleanPath
     if (route.area === 'course' && route.courseId) {
-      const matchedCourse = installedCoursesRef.current.find(c => c.id === route.courseId)
-      if (matchedCourse && !matchedCourse.disabled) {
+      const matchedCourse = coursesRef.current.find(course => course.id === route.courseId)
+      if (matchedCourse && matchedCourse.enabled) {
         recordCourseProgressOpened(route.courseId)
       }
     }
-  }, [route, matchedRouteCourse])
+  }, [route, courses])
 
   const prevCleanPathRef = useRef(route.cleanPath)
   useEffect(() => {

@@ -2,14 +2,12 @@
 // (Postgres, `sync_progress` in server/src/door.ts). Work is saved here first and sent after, so nothing waits on the
 // network, and whatever could not be sent is sent later.
 import {
-  HOME_RECENCY_EVENT,
-  LESSON_ACTIVITY_EVENT,
   SITE_COURSES_EVENT,
   mergeAccountState,
   readInstalledCourseRecords,
   readUnifiedCourseState,
 } from '../../courses'
-import { AWAY_MS, holdCourseSaves } from '../../courses/serverCourses'
+import { hasUnsavedCourses, holdCourseSaves, syncCoursesWithServer } from '../../courses/serverCourses'
 import { matchAccountLibrary, mergeLibrary, officialLibraryIds } from '../../courses/accountLibrary'
 import {
   loadSitePrefs,
@@ -24,16 +22,20 @@ import { readClerkCopy, removeClerkCopy, type ClerkUser } from './clerkCopy'
 import {
   CLOUD_SYNC_APPLIED_EVENT,
   CLOUD_SYNC_DIRTY_EVENT,
+  CONFIRMED_KEY,
   readDeviceOwner,
   readPreferencesUpdatedAt,
   resetCloudSyncState,
+  setAccountAnswer,
   setCloudSyncState,
   setPreferencesUpdatedAt,
 } from './syncState'
 
-/** What the account last confirmed: its Library, and a mark of the work it holds. Goes with the learning it describes. */
-const CONFIRMED_KEY = 'syntax.account.confirmed.v1'
-const SOON_MS = 2_200
+const SOON_MS = 1_000
+/** Away longer than this, the account may hold something new from another device. */
+const AWAY_MS = 30_000
+/** So often a course the server refuses is sent again by itself. */
+const MOST_TRIES = 6
 const FIRST_RETRY_MS = 5_000
 const LONGEST_RETRY_MS = 5 * 60_000
 /** The longest id the server takes. One longer would have it refuse everything else as well. */
@@ -210,7 +212,8 @@ export interface AccountSync {
 
 /**
  * Keeps this device and the account the same for as long as someone is signed in: at once, soon after each change, when
- * the network or the person comes back, and again after a failure, waiting longer each time.
+ * the network or the person comes back, and again after a failure, waiting longer each time. This is the only place that
+ * decides when the server is asked; no screen waits for it (`deviceCopyOf`).
  */
 export function startAccountSync(uid: string, user: () => ClerkUser): AccountSync {
   let timer = 0
@@ -220,34 +223,42 @@ export function startAccountSync(uid: string, user: () => ClerkUser): AccountSyn
   let disposed = false
   let clearing = false
   let running: Promise<void> | null = null
+  /** Somebody made or changed a course elsewhere, perhaps: the whole list is asked for, and not only what is unsaved here sent. */
+  let everything = true
 
   const later = (wait: number) => {
     window.clearTimeout(timer)
-    if (!disposed && !clearing) timer = window.setTimeout(() => { if (markOfAll() !== settled) void now() }, wait)
+    if (!disposed && !clearing) timer = window.setTimeout(() => { if (hasUnsavedCourses() || markOfAll() !== settled) void ask() }, wait)
   }
 
   async function run() {
     asked = Date.now()
     setCloudSyncState({ status: 'syncing', lastError: null })
     logInfo('sync', 'sync.start', 'Saving to your account.')
-    const result = await syncWithAccount(uid, user())
+    const withCourses = everything || hasUnsavedCourses()
+    everything = false
+    const [result, reached] = await Promise.all([syncWithAccount(uid, user()), withCourses ? syncCoursesWithServer() : true])
     if (disposed || clearing) return
-    if (result.ok) {
-      tries = 0
-      settled = result.settled
+    setAccountAnswer({ uid, state: result.ok && reached ? 'here' : 'failed', ask: back })
+    settled = result.ok ? result.settled : ''
+    const again = () => later(Math.min(LONGEST_RETRY_MS, FIRST_RETRY_MS * 2 ** tries++))
+    if (result.ok && reached) {
       setCloudSyncState({ status: 'synced', lastSyncedAt: new Date(result.updatedAt ?? Date.now()).toISOString(), lastError: null })
       logInfo('sync', 'sync.done', 'Saved to your account.')
+      if (hasUnsavedCourses() && tries < MOST_TRIES) return again()
+      tries = 0
       if (!settled) later(SOON_MS)
       return
     }
-    settled = ''
-    setCloudSyncState({ status: 'error', lastError: result.say })
-    logWarn('sync', 'sync.failed', 'Your progress is saved on this device and not yet on your account. Syntax keeps trying.', { why: result.why, reason: result.say })
+    everything ||= !reached
+    const { why, say } = result.ok ? { why: 'failed' as const, say: 'Your courses could not be asked for.' } : result
+    setCloudSyncState({ status: 'error', lastError: say })
+    logWarn('sync', 'sync.failed', 'Your progress is saved on this device and not yet on your account. Syntax keeps trying.', { why, reason: say })
     // Coming back online tries at once; until then there is nobody to ask.
-    if (result.why !== 'offline') later(Math.min(LONGEST_RETRY_MS, FIRST_RETRY_MS * 2 ** tries++))
+    if (why !== 'offline') again()
   }
 
-  function now(): Promise<void> {
+  function ask(): Promise<void> {
     window.clearTimeout(timer)
     if (disposed || clearing || !serverUrl()) return Promise.resolve()
     if (!running) running = run().finally(() => { running = null })
@@ -256,19 +267,21 @@ export function startAccountSync(uid: string, user: () => ClerkUser): AccountSyn
   }
 
   const changed = () => later(SOON_MS)
-  const back = () => {
+  function back() {
     tries = 0
-    void now()
+    everything = true
+    void ask()
   }
   const seen = () => {
     if (document.visibilityState === 'visible' && (tries > 0 || Date.now() - asked > AWAY_MS)) back()
   }
-  const changes = [CLOUD_SYNC_DIRTY_EVENT, SITE_COURSES_EVENT, LESSON_ACTIVITY_EVENT, HOME_RECENCY_EVENT]
+  const changes = [CLOUD_SYNC_DIRTY_EVENT, SITE_COURSES_EVENT]
   if (serverUrl()) {
     for (const name of changes) window.addEventListener(name, changed)
     window.addEventListener('online', back)
     document.addEventListener('visibilitychange', seen)
   }
+  setAccountAnswer({ uid, state: serverUrl() ? 'coming' : 'here', ask: back })
 
   function stop() {
     disposed = true
@@ -277,10 +290,11 @@ export function startAccountSync(uid: string, user: () => ClerkUser): AccountSyn
     window.removeEventListener('online', back)
     document.removeEventListener('visibilitychange', seen)
     resetCloudSyncState()
+    setAccountAnswer(null)
   }
 
   return {
-    now,
+    now: ask,
     async clear(forgetHere) {
       // Nothing may be sent again behind the deletion.
       clearing = true

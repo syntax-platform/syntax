@@ -66,9 +66,3 @@ export function stepPlace(change: WireChange, course: { id: string; name: string
     ...(at >= 0 ? { pageId, pageNumber: at + 1 } : {}),
   }
 }
-
-/** "Page 3 in Powers of Two", or the widest thing known. */
-export function placeWords(place: Place): string {
-  if (place.pageNumber && place.lessonName) return `Page ${place.pageNumber} in ${place.lessonName}`
-  return place.lessonName ?? place.courseName
-}

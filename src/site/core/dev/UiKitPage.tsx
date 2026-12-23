@@ -11,12 +11,12 @@ import { CourseCard } from '../../ui/card'
 import { CountMark } from '../../ui/countMark'
 import { PressFace, PressName } from '../../ui/key'
 import { ConfirmDialog } from '../../ui/dialog'
-import { Island, IslandHeader, NotchedIsland } from '../../ui/island'
+import { Island, IslandHeader } from '../../ui/island'
 import { Key } from '../../ui/key'
 import { Lane } from '../../ui/lane'
 import { MenuGroupLabel, MenuItem, MenuPanel, MenuRadioItem, MenuSeparator } from '../../ui/menu'
 import { Sheet } from '../../ui/sheet'
-import { LoadingBlock, PageWait } from '../../ui/loading'
+import { Arrive, PageWait } from '../../ui/loading'
 import { StateBlock } from '../../ui/state'
 import './uiKit.css'
 
@@ -129,61 +129,6 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
             </div>
           </div>
         </Island>
-      </div>
-
-      <h2 className="sx-uikit-section-label">Notch (NotchedIsland)</h2>
-      <div className="sx-uikit-grid-2">
-        <NotchedIsland
-          notchSize={144}
-          notchGap={10}
-          notchAlign="center"
-          data-testid="uikit-notched-center-144"
-          notch={<div className="sx-uikit-avatar">144</div>}
-        >
-          <div className="sx-uikit-notch-copy is-center">
-            <h3 className="sx-uikit-notch-title">Centre notch, 144px</h3>
-            <p className="sx-uikit-notch-sub">Profile desktop avatar size, 10px gap, 10px joins.</p>
-          </div>
-        </NotchedIsland>
-
-        <NotchedIsland
-          notchSize={120}
-          notchGap={10}
-          notchAlign="center"
-          data-testid="uikit-notched-center-120"
-          notch={<div className="sx-uikit-avatar">120</div>}
-        >
-          <div className="sx-uikit-notch-copy is-center">
-            <h3 className="sx-uikit-notch-title">Centre notch, 120px</h3>
-            <p className="sx-uikit-notch-sub">Profile phone avatar size, 10px gap, 10px joins.</p>
-          </div>
-        </NotchedIsland>
-
-        <NotchedIsland
-          notchSize={96}
-          notchGap={10}
-          notchAlign="start"
-          data-testid="uikit-notched-start-96"
-          notch={<div className="sx-uikit-avatar is-sm">96</div>}
-        >
-          <div className="sx-uikit-notch-copy">
-            <h3 className="sx-uikit-notch-title">Start notch, 96px</h3>
-            <p className="sx-uikit-notch-sub">Left-aligned cutout, 10px gap.</p>
-          </div>
-        </NotchedIsland>
-
-        <NotchedIsland
-          notchSize={72}
-          notchGap={8}
-          notchAlign="start"
-          data-testid="uikit-notched-start-72"
-          notch={<div className="sx-uikit-avatar is-sm">72</div>}
-        >
-          <div className="sx-uikit-notch-copy">
-            <h3 className="sx-uikit-notch-title">Start notch, 72px</h3>
-            <p className="sx-uikit-notch-sub">Compact left-aligned cutout, 8px gap.</p>
-          </div>
-        </NotchedIsland>
       </div>
 
       <h2 className="sx-uikit-section-label">Count mark</h2>
@@ -449,9 +394,8 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
             subtitle="Stays invisible for 150ms to prevent flash, then fades in with one soft sweep; pauses off screen and under reduced motion. Below, every page shape."
           />
           <div className="sx-uikit-loading-stack">
-            <LoadingBlock height={88} delayMs={0} label="Loading course lead" testId="uikit-loading-block" />
-            <LoadingBlock height={20} width="65%" delayMs={0} label="Loading title" />
-            <LoadingBlock height={16} width="45%" delayMs={0} label="Loading subtitle" />
+            <Arrive state="coming" label="Loading a Row" testId="uikit-arrive" shape={<i className="sx-shape" style={{ height: 88 }} />}>{null}</Arrive>
+            <Arrive state="failed" onTryAgain={() => {}}>{null}</Arrive>
             <PageWait />
           </div>
         </Island>
