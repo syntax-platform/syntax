@@ -88,7 +88,7 @@ async function checkRequest(db: Db, params: Record<string, unknown>) {
 
 /** Where the admin MCP is, under a course server's address. */
 export const ADMIN_MCP = '/mcp/admin'
-/** The app asks to run Syntax as an admin (admin/mcp.ts), not only to make courses. */
+/** The app asks to run Syntax as an admin (admin.ts), not only to make courses. */
 export const asksForAdmin = (params: Record<string, unknown>, urls: OAuthUrls) =>
   params.resource === urls.server + ADMIN_MCP || (typeof params.scope === 'string' && params.scope.split(' ').includes('admin'))
 

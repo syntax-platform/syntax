@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net'
 import { serve } from '@hono/node-server'
 import { exportSPKI, generateKeyPair, SignJWT } from 'jose'
 import { WebSocketServer } from 'ws'
-import { adminDoor, type AdminDoor } from '../src/admin/door.ts'
+import { adminOf, type Admin, type AdminSystem } from '../src/admin.ts'
 import { createApp } from '../src/app.ts'
 import { openDb, type Db } from '../src/db/index.ts'
 import { Live } from '../src/live.ts'
@@ -33,9 +33,10 @@ export async function token(sub: string, options: { azp?: string; expiresIn?: nu
     .sign(keys.privateKey)
 }
 
-export async function setup() {
+/** `system`: the admin system to run beside it. Its own repository tests the real one with these helpers. */
+export async function setup(system?: (db: Db) => Promise<AdminSystem>) {
   const { db, close } = await openDb()
-  const admin = adminDoor(db, { owners: [ADMIN], url: ORIGIN }, null)
+  const admin = adminOf(db, [ADMIN], (await system?.(db)) ?? null)
   const app = createApp(db, auth, URLS, admin)
   /** Calls the app in-process. `as` is a user id (a Clerk token is made) or a raw bearer value. */
   const call = async (method: string, path: string, as?: string, body?: unknown, headers: Record<string, string> = {}) => {
@@ -66,11 +67,11 @@ export async function setup() {
 }
 
 /** Starts a real HTTP + WebSocket server on an ephemeral local port, backed by PGlite. */
-export async function setupHttp(dbUrl?: string, more?: (app: ReturnType<typeof createApp>, db: Db, urls: OAuthUrls, admin: AdminDoor) => void) {
+export async function setupHttp(dbUrl?: string, more?: (app: ReturnType<typeof createApp>, db: Db, urls: OAuthUrls, admin: Admin) => void, system?: (db: Db) => Promise<AdminSystem>) {
   const { db, close: closeDb } = await openDb(dbUrl)
   let base = ''
   const urls = { get server() { return base }, site: ORIGIN }
-  const admin = adminDoor(db, { owners: [ADMIN], url: ORIGIN }, null)
+  const admin = adminOf(db, [ADMIN], (await system?.(db)) ?? null)
   const app = createApp(db, auth, urls, admin)
   more?.(app, db, urls, admin)
   const live = new Live(db, auth)

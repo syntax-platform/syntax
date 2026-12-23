@@ -59,7 +59,7 @@ export const isBanned = (account: Pick<Account, 'bannedUntil'>) => account.banne
 /** What a banned person is told, by every door. */
 export function bannedWords({ bannedUntil, banReason }: Account): string {
   const until = bannedUntil!.getTime() === FOREVER.getTime() ? '' : ` until ${bannedUntil!.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}`
-  return `This account is banned from making and sharing on Syntax${until}.${banReason ? ` The reason: ${banReason}` : ''} You can still learn.`
+  return `This account is banned from making and sharing on Syntax${until}.${banReason ? ` The reason: ${/[.!?]$/.test(banReason) ? banReason : `${banReason}.`}` : ''} You can still learn.`
 }
 
 /** For a query over `courses`: the owner is not banned, so what they published may be shown. */

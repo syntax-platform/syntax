@@ -4,20 +4,19 @@ import { CapsuleControl } from '../ui/tabs'
 import { PROFILE_TABS, profilePath, profileTabOf, type ProfileTab } from '../frame/routeState'
 import './profileTabs.css'
 
-const LABEL: Record<ProfileTab, string> = { overview: 'Overview', statistics: 'Statistics', account: 'Account' }
-/** The tabs on the switch. Account opens as a window over Overview. */
-function switchTabs(): ProfileTab[] {
-  return PROFILE_TABS.filter(t => t !== 'account')
-}
+const LABEL: Record<ProfileTab, string> = { overview: 'Overview', statistics: 'Statistics', admin: 'Admin', account: 'Account' }
+/** The tabs on the switch. Account opens as a window over Overview, and Admin is only for who runs Syntax. */
+const switchTabs = (admin: boolean) => PROFILE_TABS.filter(tab => tab !== 'account' && (admin || tab !== 'admin'))
 
 /**
  * Profile's tab (plan/design/profile.md section 3), and the one before it so the new one slides in from its side.
  * Each tab is its own address, so a link opens it, a reload keeps it and the browser's Back steps through them.
  * Profile stays mounted while another page shows, and keeps its tab until the address is a Profile one again.
  */
-export function useProfileTab(onNavigate: (path: string) => void) {
+export function useProfileTab(onNavigate: (path: string) => void, admin: boolean) {
   const [location] = useLocation()
-  const asked = profileTabOf(location)
+  const named = profileTabOf(location)
+  const asked = named === 'admin' && !admin ? 'overview' : named
   const [shown, setShown] = useState<{ tab: ProfileTab; from: ProfileTab }>(() => ({ tab: asked ?? 'overview', from: asked ?? 'overview' }))
   if (asked && asked !== shown.tab) setShown({ tab: asked, from: shown.tab })
   const tab = asked ?? shown.tab
@@ -31,11 +30,11 @@ export function useProfileTab(onNavigate: (path: string) => void) {
 }
 
 /**
- * One row under Profile's head: the switch between Overview and Statistics on the left, the learner's own keys
+ * One row under Profile's head: the switch between its tabs on the left, the learner's own keys
  * (Edit Profile, Account) on the right. It stays under the site bar while the page scrolls; once held there, a line
  * under it says so. A marker just above it tells when, so nothing is measured while scrolling.
  */
-export function ProfileBar({ tab, onPick, keys }: { tab: ProfileTab; onPick: (next: ProfileTab) => void; keys: ReactNode }) {
+export function ProfileBar({ tab, admin, onPick, keys }: { tab: ProfileTab; admin: boolean; onPick: (next: ProfileTab) => void; keys: ReactNode }) {
   const edge = useRef<HTMLSpanElement>(null)
   const [stuck, setStuck] = useState(false)
   useEffect(() => {
@@ -56,7 +55,7 @@ export function ProfileBar({ tab, onPick, keys }: { tab: ProfileTab; onPick: (ne
       <div className="sx-pt-bar" data-stuck={stuck || undefined}>
         <CapsuleControl
           className="sx-pt-switch"
-          choices={switchTabs().map(value => ({ value, label: LABEL[value] }))}
+          choices={switchTabs(admin).map(value => ({ value, label: LABEL[value] }))}
           value={tab === 'account' ? 'overview' : tab}
           onChange={next => {
             onPick(next)

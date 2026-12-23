@@ -156,7 +156,7 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
   }, 15000)
 
   it('each tab has one address, and only those addresses are Profile', () => {
-    expect(PROFILE_TABS.map(profilePath)).toEqual(['/profile', '/profile/statistics', '/profile/account'])
+    expect(PROFILE_TABS.map(profilePath)).toEqual(['/profile', '/profile/statistics', '/profile/admin', '/profile/account'])
     expect(profileTabOf('/profile')).toBe('overview')
     expect(profileTabOf('/profile/')).toBe('overview')
     expect(profileTabOf('/profile/account?x=1')).toBe('account')

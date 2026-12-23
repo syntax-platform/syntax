@@ -1,9 +1,6 @@
--- The way back from 0015_admin.sql. It drops the record of admin actions and every ban, so copy them first if they
--- matter: \copy admin_actions to 'admin_actions.csv' csv header
+-- The way back from 0015_admin.sql. It drops every ban, take-down and review. The admin system stops first: it reads
+-- these columns. Its own record stays, in the schema "admin".
 BEGIN;
-DROP TABLE "admin_requests";
-DROP TABLE "admin_actions";
-DROP FUNCTION "admin_actions_are_kept"();
 DROP TABLE "user_days";
 DROP INDEX "users_created", "users_last_seen", "courses_created", "courses_updated", "releases_course", "releases_published", "runs_started", "ai_connections_client", "oauth_tokens_expires", "user_library_course", "lesson_activity_finished", "lesson_activity_course";
 ALTER TABLE "users" DROP CONSTRAINT "users_role_known", DROP COLUMN "banned_until", DROP COLUMN "ban_reason", DROP COLUMN "last_seen_at";

@@ -1,4 +1,5 @@
--- Running Syntax: bans, admins, take-downs, reviews and a record of who did what, and a database that checks itself.
+-- What running Syntax needs of its own database: bans, admins, take-downs, reviews, the days people were here, and rules
+-- the database checks itself. The record of what admins did belongs to the admin system (syntax-platform/syntax-admin).
 -- Everything is added, so the server before this one keeps working while the new one starts. The way back is
 -- drizzle/down/0015_admin.sql.
 
@@ -36,41 +37,6 @@ ALTER TABLE "problem_reports" ADD COLUMN "done_at" timestamp with time zone;
 --> statement-breakpoint
 ALTER TABLE "ai_connections" ADD COLUMN "scope" text DEFAULT 'courses' NOT NULL, ADD COLUMN "channel" text DEFAULT 'stable' NOT NULL;
 --> statement-breakpoint
-CREATE TABLE "admin_actions" (
-	"id" text PRIMARY KEY NOT NULL,
-	"at" timestamp with time zone NOT NULL,
-	"admin_id" text NOT NULL,
-	"connection_id" text,
-	"ai_name" text,
-	"action" text NOT NULL,
-	"target_kind" text NOT NULL,
-	"target_id" text NOT NULL,
-	"target_name" text,
-	"reason" text,
-	"back" jsonb,
-	"undoes" text REFERENCES "admin_actions"("id")
-);
---> statement-breakpoint
-CREATE FUNCTION "admin_actions_are_kept"() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-	RAISE EXCEPTION 'The record of admin actions is only ever added to.';
-END $$;
---> statement-breakpoint
-CREATE TRIGGER "admin_actions_kept" BEFORE UPDATE OR DELETE OR TRUNCATE ON "admin_actions" FOR EACH STATEMENT EXECUTE FUNCTION "admin_actions_are_kept"();
---> statement-breakpoint
-CREATE TABLE "admin_requests" (
-	"id" text PRIMARY KEY NOT NULL,
-	"asked_at" timestamp with time zone NOT NULL,
-	"expires_at" timestamp with time zone NOT NULL,
-	"admin_id" text NOT NULL REFERENCES "users"("id") ON DELETE cascade,
-	"connection_id" text NOT NULL,
-	"ai_name" text NOT NULL,
-	"action" text NOT NULL,
-	"input" jsonb NOT NULL,
-	"decided_at" timestamp with time zone,
-	"agreed" boolean
-);
---> statement-breakpoint
 -- NOT VALID: new rows are checked, and one odd old row never stops the server from starting.
 ALTER TABLE "users" ADD CONSTRAINT "users_role_known" CHECK ("role" in ('learner', 'admin')) NOT VALID;
 --> statement-breakpoint
@@ -91,8 +57,6 @@ ALTER TABLE "oauth_tokens" ADD CONSTRAINT "oauth_tokens_kind_known" CHECK ("kind
 ALTER TABLE "user_library" ADD CONSTRAINT "user_library_source_known" CHECK ("source" in ('official', 'community', 'authored', 'file')) NOT VALID;
 --> statement-breakpoint
 ALTER TABLE "lesson_progress" ADD CONSTRAINT "lesson_progress_status_known" CHECK ("status" in ('completed', 'in_progress')) NOT VALID;
---> statement-breakpoint
-ALTER TABLE "admin_actions" ADD CONSTRAINT "admin_actions_target_known" CHECK ("target_kind" in ('person', 'course', 'report'));
 --> statement-breakpoint
 CREATE INDEX "users_created" ON "users" ("created_at");
 --> statement-breakpoint
@@ -119,13 +83,3 @@ CREATE INDEX "user_library_course" ON "user_library" ("course_id");
 CREATE INDEX "lesson_activity_finished" ON "lesson_activity" ("finished_at");
 --> statement-breakpoint
 CREATE INDEX "lesson_activity_course" ON "lesson_activity" ("course_id","finished_at");
---> statement-breakpoint
-CREATE INDEX "admin_actions_at" ON "admin_actions" ("at");
---> statement-breakpoint
-CREATE INDEX "admin_actions_target" ON "admin_actions" ("target_kind","target_id","at");
---> statement-breakpoint
-CREATE INDEX "admin_actions_connection" ON "admin_actions" ("connection_id","at");
---> statement-breakpoint
-CREATE UNIQUE INDEX "admin_actions_undoes" ON "admin_actions" ("undoes");
---> statement-breakpoint
-CREATE INDEX "admin_requests_waiting" ON "admin_requests" ("decided_at","expires_at");

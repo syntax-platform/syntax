@@ -3,6 +3,7 @@
 import { fileURLToPath } from 'node:url'
 import { sql } from 'drizzle-orm'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
+import type { ClientConfig } from 'pg'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 import * as schema from './schema.ts'
 import { log } from '../log.ts'
@@ -12,6 +13,8 @@ export type Db = PgDatabase<PgQueryResultHKT, typeof schema>
 export interface OpenDb {
   db: Db
   close(): Promise<void>
+  /** Hears what another process says on a channel, until the function it gives is called. Only on Postgres. */
+  listen?(channel: string, heard: (message: string) => void): Promise<() => Promise<void>>
   /** A whole, consistent copy of a PGlite database as a gzipped tar file. Postgres is copied by its own tools. */
   dump?(): Promise<Blob>
 }
@@ -25,6 +28,35 @@ const lostConnection = (error: Error) => log('warn', 'db.connection_lost', { err
 function refuseSkipped(applied: number[]) {
   const missing = readMigrationFiles({ migrationsFolder }).filter(file => !applied.includes(file.folderMillis))
   if (missing.length) throw new Error(`${missing.length} database migration(s) never ran. Give each a "when" above every older one in drizzle/meta/_journal.json.`)
+}
+
+/** A connection of its own that only listens. Lost, it is opened again; what was said meanwhile is not needed twice, since
+ *  everything said here is also saved. */
+async function listenOn(connection: ClientConfig, channel: string, heard: (message: string) => void) {
+  const { Client } = await import('pg')
+  let stopped = false
+  let client: InstanceType<typeof Client> | undefined
+  let again: NodeJS.Timeout | undefined
+  const open = async () => {
+    const mine = client = new Client(connection)
+    const lost = (error?: Error) => {
+      if (stopped || client !== mine) return
+      client = undefined
+      log('warn', 'db.listening_lost', { error: error?.message })
+      void mine.end().catch(() => {})
+      again = setTimeout(() => void open(), 5_000).unref()
+    }
+    mine.on('error', lost)
+    mine.on('end', () => lost())
+    mine.on('notification', ({ payload }) => payload && heard(payload))
+    await mine.connect().then(() => mine.query(`listen ${channel}`)).catch(lost)
+  }
+  await open()
+  return async () => {
+    stopped = true
+    clearTimeout(again)
+    await client?.end().catch(() => {})
+  }
 }
 
 /** `postgres://...` opens Postgres; anything else is a PGlite directory, and no value is in memory. */
@@ -74,7 +106,7 @@ export async function openDb(url?: string): Promise<OpenDb> {
     pool.on('error', lostConnection)
     const db = drizzle(timed(pool), { schema })
     log('info', 'db.open', { engine: 'postgres' })
-    return { db: db as unknown as Db, close: () => pool.end() }
+    return { db: db as unknown as Db, close: () => pool.end(), listen: (channel, heard) => listenOn(connection, channel, heard) }
   }
   const { PGlite } = await import('@electric-sql/pglite')
   const { drizzle } = await import('drizzle-orm/pglite')

@@ -4,6 +4,7 @@
 import { sql } from 'drizzle-orm'
 import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
+import { compress } from 'hono/compress'
 import { cors } from 'hono/cors'
 import { randomUUID } from 'node:crypto'
 import { Hono, type Context } from 'hono'
@@ -20,8 +21,7 @@ import { rateLimit, securityHeaders, type RateLimitOptions } from './rateLimit.t
 import { readLatestReleaseWithOwner } from './releases.ts'
 import { reportRoutes } from './reports.ts'
 import { approve, asksForAdmin, clientOf, listConnections, oauthRoutes, revokeConnection, type OAuthUrls } from './oauth.ts'
-import { adminRoutes } from './admin/routes.ts'
-import type { AdminDoor } from './admin/door.ts'
+import type { Admin } from './admin.ts'
 import { arrive, bannedWords, isBanned } from './users.ts'
 
 type Env = { Variables: { caller: Caller; actor: Actor } }
@@ -33,7 +33,7 @@ export function createApp(
   db: Db,
   auth: AuthConfig,
   urls: OAuthUrls,
-  admin: AdminDoor,
+  admin: Admin,
   rateLimitOptions?: RateLimitOptions,
 ) {
   const app = new Hono<Env>()
@@ -194,7 +194,18 @@ export function createApp(
     return refused ?? reply(c, await courses.setMakerName(db, c.get('caller').userId, (await json(c)).displayName))
   })
 
-  app.route('/api/admin', adminRoutes(admin, json, (c, result) => (result.ok ? c.json(result.answer) : reply(c, result))))
+  /* How Syntax is run is a system of its own (admin.ts). Only a person signed in on Syntax's website comes this way; an AI
+     uses /mcp/admin. To everyone who does not run Syntax there is nothing here. */
+  app.use('/api/admin/portal.js', compress())
+  app.on(['GET', 'POST'], '/api/admin/:action', async c => {
+    const caller = c.get('caller')
+    const power = caller.via === 'clerk' ? await admin.powerOf(caller.userId) : null
+    // Whoever is signed in may ask this one: the website shows the way in by it.
+    if (c.req.param('action') === 'who') return c.json({ power })
+    if (!power) return refuse(c, 404, 'There is nothing here.')
+    const { method } = c.req
+    return admin.send(method, c.req.path.replace('/api/admin', '/portal'), c.req.raw.headers, method === 'POST' ? await c.req.text() : undefined)
+  })
 
   app.get('/api/progress', act('read_progress'))
   app.post('/api/progress', act('sync_progress'))
@@ -294,7 +305,7 @@ export function createApp(
     const { userId } = c.get('caller')
     const forAdmin = asksForAdmin(body, urls)
     if (forAdmin && body.allow === true) {
-      if (!await admin.admin(userId)) return refuse(c, 403, `This address is for the people who run Syntax. To make courses, connect ${urls.server}/mcp instead.`)
+      if (!await admin.powerOf(userId)) return refuse(c, 403, `This address is for the people who run Syntax. To make courses, connect ${urls.server}/mcp instead.`)
       // The screen says it showed what an admin's AI can do. One from before that never agrees to it by accident.
       if (body.shownAsAdmin !== true) return refuse(c, 400, 'Open this again in the newest Syntax to connect an AI as an admin.')
     }

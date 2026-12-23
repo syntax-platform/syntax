@@ -1,8 +1,9 @@
 // Whether this account runs Syntax. The server decides that on every call; the website only asks so it can show the way
 // to the portal, and says nothing about it to anyone else.
 import { useEffect, useSyncExternalStore } from 'react'
-import type { Power } from './contract'
 import { callServer } from '../core/server'
+
+type Power = 'owner' | 'admin'
 
 type Known = { account: string; power: Power | null } | null
 

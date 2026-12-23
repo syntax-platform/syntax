@@ -1,40 +1,25 @@
-// Where Syntax is run: a place of its own, outside the learner's app, with the whole window. The server refuses everyone who does not run it on every single call; to them this page says what
-// any wrong address says. How it is run: docs/running/admin.md.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { ChangeName, Power } from './contract'
+// The way into the admin portal (portal.ts). To everyone who does not run Syntax, this page says what any wrong address
+// says; the server refuses them by itself on every call. How Syntax is run: docs/running/admin.md.
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import type { PageDoc } from '@syntax-platform/course'
 import { useAccountState } from '../account/accountState'
-import { getChannel } from '../core/channel'
-import { usePageEscape } from '../core/escape'
-import { logWarn } from '../core/log'
-import { SitePageErrorBoundary } from '../frame/PageError'
-import type { ProfileMenuModel } from '../frame/ProfileMenu'
-import { holdDepth } from '../frame/usePageDepth'
-import { notify } from '../notice/notify'
-import { SiteToaster } from '../notice/SiteToaster'
-import { returnedDepth, type NavigateOptions } from '../shell/place'
+import { log, logWarn } from '../core/log'
+import { callServer } from '../core/server'
+import { LessonPlayer } from '../create/aiWindow/LessonPlayer'
+import { useShownPicture } from '../profile/profilePicture'
+import { StateBlock } from '../ui/state'
 import { PageWait } from '../ui/loading'
-import { useMedia } from '../ui/useMedia'
-import { changeAdmin, refreshAdmin, useMissed, useRead } from './adminData'
-import { AdminBar, AdminPlaces } from './AdminBar'
-import { AdminHostProvider } from './AdminHost'
-import type { AdminPlace } from './adminPath'
+import type { NavigateOptions } from '../shell/place'
 import { askAgain, useAdminPower } from './adminPower'
-import { AskSheet, type Ask } from './AskSheet'
-import { Courses } from './Courses'
-import { Inbox } from './Inbox'
-import { Overview } from './Overview'
-import { People } from './People'
-import { Record } from './Record'
-import './admin.css'
-
-const FRESH_MS = 60_000
+import { adminMcpUrl } from './adminMcp'
+import { fetchPortal, type Portal, type PortalHost, type PortalLesson } from './portal'
 
 interface AdminPageProps {
-  place: AdminPlace
   path: string
-  profileMenu: ProfileMenuModel
   onNavigate: (path: string, options?: NavigateOptions) => void
-  onLeave: () => void
+  /** Out of the portal: to where they were before it, or to a page. */
+  onLeave: (to?: string) => void
   /** What everyone else finds at this address. */
   notHere: ReactNode
   /** The builder's own windows. */
@@ -46,79 +31,75 @@ export function AdminPage({ notHere, ...props }: AdminPageProps) {
   const uid = account?.uid ?? null
   const power = useAdminPower(uid, true)
   if (power === null) return notHere
-  if (power === undefined) return <main className="adm-asking"><PageWait onTryAgain={() => uid && askAgain(uid)} /></main>
-  return <Portal {...props} power={power} />
+  if (power === undefined) return <Full><PageWait onTryAgain={() => uid && askAgain(uid)} /></Full>
+  return <Window {...props} key={uid} power={power} name={account!.displayName} />
 }
 
-function Portal({ place, path, power, profileMenu, onNavigate, onLeave, children }: Omit<AdminPageProps, 'notHere'> & { power: Power }) {
-  const wide = useMedia('(min-width: 900px)')
-  const channel = getChannel()
-  const [asked, setAsked] = useState<Ask | null>(null)
-  const missed = useMissed()
-  const { value: overview } = useRead('overview', { days: 30 })
-  const waiting = overview ? overview.waiting.courses + overview.waiting.reports + overview.waiting.requests : 0
+const Full = ({ children }: { children: ReactNode }) => <main style={{ display: 'grid', placeItems: 'center', minHeight: '100dvh' }}>{children}</main>
 
-  // Its places are one page to the frame, so each opens at its own top here, and on the way back where it was left.
-  const shown = useRef(path)
-  useLayoutEffect(() => {
-    if (shown.current === path) return
-    shown.current = path
-    const top = returnedDepth() ?? 0
-    window.scrollTo({ top })
-    return holdDepth(top)
-  }, [path])
+function Window({ path, onNavigate, onLeave, power, name, children }: Omit<AdminPageProps, 'notHere'> & { power: PortalHost['power']; name: string }) {
+  const { account } = useAccountState()
+  const picture = useShownPicture(account)
+  const place = useRef<HTMLDivElement>(null)
+  const portal = useRef<Portal | null>(null)
+  const [state, setState] = useState<'coming' | 'here' | 'failed'>('coming')
+  const [tries, setTries] = useState(0)
+  // The portal is opened once and lives by itself, so it always reaches what Syntax would do now.
+  const now = useRef({ path, onNavigate, onLeave })
+  now.current = { path, onNavigate, onLeave }
+  const photo = picture.kind === 'photo' ? picture.url : null
 
-  // It is left open on a second screen: what it says stays true, and nothing is asked for while nobody looks.
   useEffect(() => {
-    const fresh = () => document.visibilityState === 'visible' && refreshAdmin()
-    const timer = window.setInterval(fresh, FRESH_MS)
-    document.addEventListener('visibilitychange', fresh)
-    return () => {
-      window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', fresh)
-    }
-  }, [])
-
-  const act = useCallback(async (name: ChangeName, input: object, said: string): Promise<boolean> => {
-    const reply = await changeAdmin(name, input)
-    if (!reply.ok) {
-      logWarn('admin', 'admin.refused', reply.say, { action: name, status: reply.status })
-      notify(reply.say, { tone: 'error' })
-      return false
-    }
-    const { value } = reply
-    notify(said, {
-      tone: 'success',
-      ...(value.done && value.canUndo ? { action: { label: 'Undo', onPress: () => void act('undo_action', { actionId: value.actionId }, 'Undone') } } : {}),
+    let gone = false
+    setState('coming')
+    fetchPortal().then(file => {
+      if (gone || !place.current) return
+      portal.current = file.open(place.current, {
+        power, path: now.current.path, mcpUrl: adminMcpUrl(),
+        person: { name, picture: photo },
+        call: async (action, input) => {
+          const reply = await callServer('POST', `/api/admin/${action}`, input)
+          return reply.ok ? reply : { ok: false, status: reply.status, say: reply.say }
+        },
+        go: (to, options) => now.current.onNavigate(to, options),
+        leave: to => now.current.onLeave(to),
+        drawLesson,
+        log: (level, event, message, data) => log(level, 'admin', event, message, data),
+      })
+      setState('here')
+    }).catch(error => {
+      if (gone) return
+      logWarn('admin', 'admin.portal_failed', 'The admin portal did not open.', { reason: String(error) })
+      setState('failed')
     })
-    return true
-  }, [])
-  const host = useMemo(() => ({ power, path, wide, go: onNavigate, act, ask: setAsked }), [power, path, wide, onNavigate, act])
-  usePageEscape(place.id !== null && !wide ? () => onNavigate(`/admin/${place.tab}`) : onLeave)
+    return () => {
+      gone = true
+      portal.current?.close()
+      portal.current = null
+    }
+    // A new name or picture shows the next time it is opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tries, power])
+  useLayoutEffect(() => portal.current?.show(path), [path])
 
   return (
-    <AdminHostProvider value={host}>
-      <div className="adm" data-testid="page-admin">
-        <a href="#admin-content" className="sx-skip-link">Skip to content</a>
-        <AdminBar place={place} profileMenu={profileMenu} onLeave={onLeave} />
-        <AdminPlaces place={place} waiting={waiting} />
-        <main id="admin-content" className="adm-sheet" tabIndex={-1}>
-          <h1 className="sx-sr-only">Admin</h1>
-          {missed && <p className="adm-missed" role="status">No answer just now. This is from before. <button type="button" onClick={refreshAdmin}>Try Again</button></p>}
-          <SitePageErrorBoundary resetKey={path} channel={channel} isHome={false} onGoHome={onLeave} onOpenLibrary={() => onNavigate('/library')}>
-            <div className="adm-place" key={place.tab}>
-              {place.tab === 'overview' && <Overview />}
-              {place.tab === 'inbox' && <Inbox id={place.id} />}
-              {place.tab === 'people' && <People id={place.id} />}
-              {place.tab === 'courses' && <Courses id={place.id} />}
-              {place.tab === 'record' && <Record />}
-            </div>
-          </SitePageErrorBoundary>
-        </main>
-        <SiteToaster foot="calc(72px + env(safe-area-inset-bottom, 0px))" />
-        {children}
-        <AskSheet ask={asked} onClose={() => setAsked(null)} act={act} />
-      </div>
-    </AdminHostProvider>
+    <>
+      {state !== 'here' && (
+        <Full>
+          {state === 'coming' ? <PageWait /> : (
+            <StateBlock title="Admin Did Not Open" description="Check your connection, then try again." primaryAction={{ label: 'Try Again', onClick: () => setTries(tries + 1) }} secondaryAction={{ label: 'Leave', onClick: () => onLeave() }} testId="admin-failed" />
+          )}
+        </Full>
+      )}
+      <div ref={place} />
+      {children}
+    </>
   )
+}
+
+function drawLesson(into: HTMLElement, { name, pages, number, of, onNext }: PortalLesson): () => void {
+  const root = createRoot(into)
+  root.render(<LessonPlayer lessonId={String(number)} lessonName={name} pages={pages as PageDoc[]} lessonNumber={number} lessons={of} onNextLesson={onNext} />)
+  // Not in the middle of the portal's own drawing.
+  return () => void setTimeout(() => root.unmount())
 }

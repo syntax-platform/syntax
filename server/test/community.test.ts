@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
-import { adminDoor } from '../src/admin/door.ts'
+import { adminOf } from '../src/admin.ts'
 import { createApp } from '../src/app.ts'
 import { openDb } from '../src/db/index.ts'
 import { setup } from './helpers.ts'
@@ -95,7 +95,7 @@ it('enforces sliding-window rate limits while keeping /health exempt', async () 
       opened.db,
       { origins: ['http://localhost:5189'] },
       { server: 'http://localhost:8787', site: 'http://localhost:5189' },
-      adminDoor(opened.db, { owners: [], url: '' }, null),
+      adminOf(opened.db, [], null),
       { max: 2, windowMs: 60_000 },
     )
     const headers = { 'x-forwarded-for': '203.0.113.42' }

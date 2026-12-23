@@ -5,8 +5,8 @@
 import type { Context, Hono } from 'hono'
 import { createMcp as stable, type Connection, type SignIn } from 'mcp-stable'
 import { createMcp as beta } from 'mcp-beta'
-import type { AdminDoor } from './admin/door.ts'
-import { adminTools } from './admin/mcp.ts'
+import { z } from 'zod'
+import { adminTools, type Admin } from './admin.ts'
 import type { Db } from './db/index.ts'
 import type { McpChannel } from './db/schema.ts'
 import { authenticate, type AuthConfig, type Caller } from './auth.ts'
@@ -22,9 +22,20 @@ const MCP: Record<McpChannel, typeof stable> = { stable, beta }
 const WRITES = new Set(['create_course', 'edit_course', 'undo', 'redo'])
 
 type AiCaller = Extract<Caller, { via: 'connection' }>
+/** On an admin's connection this takes the place of the course tool that waits for the person. */
+const PUBLISH = z.object({
+  courseId: z.string().min(1).max(100).describe('One of the admin\'s own courses, from list_courses.'),
+  note: z.string().max(500).optional().describe('What changed, for the people who have the course.'),
+})
+const PUBLISH_TOOL = {
+  name: 'publish_course', title: 'Publish Course', inputSchema: z.toJSONSchema(PUBLISH, { io: 'input' }) as { type: 'object' },
+  description: 'Publish one of the admin\'s own courses, or its newest version, to Community at once. Only when the admin asked for it.',
+  annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+}
+
 const no = (reason: string) => ({ ok: false as const, reason })
 
-export function mountMcp(app: Pick<Hono<any>, 'all'>, db: Db, auth: AuthConfig, urls: OAuthUrls, admin: AdminDoor): void {
+export function mountMcp(app: Pick<Hono<any>, 'all'>, db: Db, auth: AuthConfig, urls: OAuthUrls, admin: Admin): void {
   async function callerOf(c: Context): Promise<{ ok: true; caller: AiCaller } | { ok: false; reason: string }> {
     const checked = await authenticate(db, auth, /^Bearer\s+(\S+)$/i.exec(c.req.header('authorization') ?? '')?.[1])
     if (!checked.ok) return checked
@@ -79,15 +90,26 @@ export function mountMcp(app: Pick<Hono<any>, 'all'>, db: Db, auth: AuthConfig, 
     const who = await callerOf(c)
     if (!who.ok) return answer(c, ADMIN_MCP, 'stable', who)
     const { caller } = who
-    const power = caller.scope === 'admin' ? await admin.admin(caller.userId) : null
+    const power = caller.scope === 'admin' ? await admin.powerOf(caller.userId) : null
     if (!power) {
       log('warn', 'admin.mcp_refused', { userId: caller.userId, connectionId: caller.connectionId, scope: caller.scope })
       return answer(c, ADMIN_MCP, 'stable', no('this address is for an admin of Syntax who connected their AI here'))
     }
-    const asked = { ...power, ai: { connectionId: caller.connectionId, name: caller.app } }
+    const theirs = await adminTools(admin, c.req.raw.headers)
+    if ('ok' in theirs) return answer(c, ADMIN_MCP, caller.channel, { ok: false, reason: theirs.error, status: 503 })
     return answer(c, ADMIN_MCP, caller.channel, { ok: true, connection: connectionOf(caller) }, {
       name: 'syntax-admin',
-      more: adminTools(admin, asked, urls.site, (courseId, note) => publishCourse(db, courseId, caller.userId, note)),
+      more: {
+        ...theirs,
+        tools: [...theirs.tools, PUBLISH_TOOL],
+        async call(name, input) {
+          if (name !== 'publish_course') return theirs.call(name, input)
+          const checked = PUBLISH.safeParse(input)
+          if (!checked.success) return { text: `${checked.error.issues[0]!.path.join('.')}: ${checked.error.issues[0]!.message}`, refused: true }
+          const done = await publishCourse(db, checked.data.courseId, caller.userId, checked.data.note)
+          return done.ok ? { text: `Published as release ${done.number}. It is in Community now.` } : { text: [done.error, done.next].filter(Boolean).join('\n'), refused: true }
+        },
+      },
     })
   })
 }
