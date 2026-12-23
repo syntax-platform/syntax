@@ -37,15 +37,6 @@
   color: var(--sx-ink);
 }
 
-.sx-activity-section-heading {
-  margin: 0;
-  font-size: var(--sx-text-title);
-  line-height: 28px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  color: var(--sx-ink);
-}
-
 .sx-activity-minor {
   color: var(--sx-ink-muted);
   font-size: 12px;
@@ -81,112 +72,6 @@
   color: var(--sx-ink-muted);
 }
 
-/* --------------------------------------------------------------------------
-   Summary Row (3 equal columns wide, 86% snap carousel below 672px)
-   -------------------------------------------------------------------------- */
-.sx-activity-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-  margin-block: 14px 20px;
-  padding-block: 0 20px;
-  border-block-end: 1px solid var(--sx-border);
-}
-
-.sx-activity-stat {
-  min-inline-size: 0;
-  padding-inline: 0;
-  border-inline-start: 0;
-}
-
-.sx-activity-stat h3 {
-  margin: 0 0 8px;
-  font-size: var(--sx-text-meta);
-  line-height: 18px;
-  font-weight: 500;
-  color: var(--sx-ink-muted);
-}
-
-/* Each figure reads as a number with its label under it, like the summary
-   tiles above, instead of a small two column table. */
-.sx-activity-stat dl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 22px;
-  margin: 0;
-}
-
-.sx-activity-stat dl div {
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: flex-start;
-  gap: 2px;
-  min-inline-size: 0;
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.sx-activity-stat dd {
-  font-size: var(--sx-text-title);
-  line-height: 26px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-
-.sx-activity-stat dt {
-  color: var(--sx-ink-muted);
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sx-activity-stat dd {
-  margin: 0;
-  flex-shrink: 0;
-  color: var(--sx-ink);
-}
-
-@container sx-activity (width < 520px) {
-  .sx-activity-stats {
-    display: flex;
-    gap: 16px;
-    margin-inline: -18px;
-    padding-inline: 18px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-  }
-
-  .sx-activity-stat {
-    flex: 0 0 86%;
-    scroll-snap-align: center;
-  }
-
-  @supports (animation-timeline: view()) {
-    .sx-activity-stat {
-      animation: sx-activity-slide-emphasis linear both;
-      animation-timeline: view(inline);
-      animation-range: cover;
-    }
-  }
-}
-
-@keyframes sx-activity-slide-emphasis {
-  0%,
-  100% {
-    transform: scale(0.9);
-    opacity: 0.8;
-  }
-  50% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-.sx-activity-stats::-webkit-scrollbar,
 .sx-activity-scroll-window::-webkit-scrollbar {
   display: none;
 }
@@ -216,16 +101,6 @@
 .sx-activity-bucket {
   -webkit-tap-highlight-color: transparent;
   user-select: none;
-}
-
-@media (hover: hover) {
-  .sx-activity-retry:hover {
-    background: var(--sx-tint-2);
-  }
-}
-
-.sx-activity-retry:active {
-  background: var(--sx-tint-2);
 }
 
 .sx-activity :is(button, .sx-activity-stats):focus-visible {
@@ -735,17 +610,6 @@
   color: var(--sx-ink-muted);
 }
 
-.sx-activity-retry {
-  min-block-size: 42px;
-  padding-inline: 8px;
-  border-radius: var(--sx-radius-sm);
-  color: var(--sx-ink);
-  font-size: var(--sx-text-meta);
-  font-weight: 400;
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-}
-
 .sx-activity-part {
   max-inline-size: none;
 }
@@ -760,7 +624,6 @@
    Reduced Motion: stop all motion while keeping panning, keyboard & popups
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .sx-activity-stat,
   .sx-activity-stack {
     animation: none !important;
   }

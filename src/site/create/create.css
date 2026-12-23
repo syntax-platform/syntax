@@ -151,16 +151,6 @@
   gap: var(--sx-space-4);
 }
 
-.sx-connect-stage {
-  display: grid;
-  overflow-x: clip;
-}
-
-.sx-connect-layer {
-  grid-area: 1 / 1;
-  min-width: 0;
-}
-
 .sx-connect-ais {
   list-style: none;
   margin: 0;

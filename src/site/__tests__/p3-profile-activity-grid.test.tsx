@@ -20,7 +20,7 @@ const RECORDS: LessonFinishRecord[] = [
 
 function renderGrid() {
   render(
-    <ActivityProvider courses={COURSES} todayKey={TODAY} fixtureRecords={RECORDS}>
+    <ActivityProvider courses={COURSES} todayKey={TODAY} records={RECORDS}>
       <ActivityDailyPart />
     </ActivityProvider>,
   )

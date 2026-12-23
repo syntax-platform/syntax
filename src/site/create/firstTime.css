@@ -20,15 +20,6 @@
 }
 
 /* Both steps share one grid cell while sliding so there is never a blank frame between them. */
-.sx-make-stage {
-  display: grid;
-  overflow-x: clip;
-}
-
-.sx-make-layer {
-  grid-area: 1 / 1;
-  min-width: 0;
-}
 
 @media (max-width: 639px) {
   .sx-create:has(.sx-make) {

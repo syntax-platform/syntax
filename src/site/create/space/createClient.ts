@@ -115,11 +115,6 @@ function startAccountRoomIfNeeded() {
   })
 }
 
-export function notifyMadeCourseUpdated(): void {
-  void syncCoursesWithServer()
-  emit()
-}
-
 export function subscribeMadeCourses(listener: () => void): () => void {
   listeners.add(listener)
   if (listeners.size === 1) startAccountRoomIfNeeded()

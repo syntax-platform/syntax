@@ -5,7 +5,7 @@ import { logInfo } from '../core/log'
 import type { useSitePreferences } from '../core/useSitePreferences'
 import type { SiteCourse } from '../courses'
 import { CREATE_ADDRESS } from '../create/createPlace'
-import { registerPageFiles } from '../frame/routePreload'
+import { filesOfPages, type PageFile } from '../frame/routePreload'
 import type { RouteState } from '../frame/routeState'
 import { lazyPage } from '../lazyPage'
 import { LibraryPage } from '../library/LibraryPage'
@@ -29,7 +29,6 @@ const CreateWorkspace = lazyPage('Edit Course', () => import('../create/workspac
 export const ConnectPage = lazyPage('Connect', () => import('../connect/ConnectPage').then(mod => mod.ConnectPage))
 const UiKitPage = lazyPage('UI kit', () => import('../core/dev/UiKitPage').then(mod => mod.UiKitPage))
 const PopupsPage = lazyPage('Pop-ups', () => import('../core/dev/PopupsPage').then(mod => mod.PopupsPage))
-const DevPlanetsPage = lazyPage('Planets', () => import('./DevPlanetsPage').then(mod => mod.DevPlanetsPage))
 const FlowDevPage = lazyPage('Every page', () => import('../create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 export const AiWindowDevPage = lazyPage('AI Window', () => import('../create/aiWindow/AiWindowDevPage').then(mod => mod.AiWindowDevPage))
 const DevPartsPage = lazyPage('Questions', () => import('./DevPartsPage').then(mod => mod.DevPartsPage))
@@ -37,21 +36,6 @@ const DevPartsPage = lazyPage('Questions', () => import('./DevPartsPage').then(m
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp, CommunityPage] as const
 /** What the bar leads to is fetched once the first page is there, so pressing it never waits. */
 export const NEXT_PAGES = [CommunityPage, CreateApp, ProfilePage]
-
-registerPageFiles({
-  profile: [ProfilePage],
-  maker: [MakerProfilePage],
-  settings: [SettingsPage],
-  community: [CommunityPage],
-  add: [SettingsPage, AddPage],
-  search: [AddPage],
-  'whats-new': [WhatsNewPage],
-  course: [CourseRemakePage],
-  create: [CreateApp],
-  'create-edit': [CreateWorkspace],
-  get: [GetPage],
-  connect: [ConnectPage],
-})
 
 export interface PageProps {
   /** The address, already put right: what is in it is in `route`. */
@@ -73,36 +57,37 @@ export interface PageProps {
   onActionNotice: (message: string, action?: { label: string; onPress: () => void }) => void
 }
 
-type Page = readonly [at: RegExp, page: (props: PageProps, words: string[]) => ReactNode]
+type Page = readonly [at: RegExp, files: readonly PageFile[], page: (props: PageProps, words: string[]) => ReactNode]
 
-/** Every page of Syntax but Home, by its address. The words in brackets are handed to it, decoded. */
+/** Every page of Syntax but Home: its address, the files it is made of, and the page. The words in brackets are handed to it, decoded. */
 const PAGES: readonly Page[] = [
-  [/^\/library$/, p => <LibraryPage onNavigate={p.onNavigate} onNotice={p.onNotice} />],
-  [/^\/community(\/.*)?$/, p => (COMMUNITY.parse(p.route.cleanPath) ? <CommunityPage path={p.route.cleanPath} signedIn={p.signedIn} onNavigate={p.onNavigate} onNotice={p.onNotice} /> : null)],
-  [CREATE_ADDRESS, p => <CreateApp onNavigate={p.onNavigate} location={p.route.cleanPath} search={p.search} />],
-  [/^\/create\/edit\/([^/]+)$/, (p, [id]) => <CreateWorkspace key={id} courseId={id!} onNavigate={p.onNavigate} />],
-  [/^\/profile(\/(statistics|account))?$/, p => <ProfilePage prefs={p.settings.prefs} onNavigate={p.onNavigate} onNotice={message => p.onNotice(message)} />],
-  [/^\/maker\/([^/]+)$/, (p, [id]) => <MakerProfilePage makerId={id!} onNavigate={p.onNavigate} />],
-  [/^\/(settings(\/(general|labs|about|courses|extensions))?|add)$/, p => <Settings {...p} />],
-  [/^\/course\/./, p => <Course {...p} />],
-  [/^\/get\/(course|bundle)\/([^/]+)$/, (p, [kind, id]) => <GetPage kind={kind as 'course' | 'bundle'} id={id!} onNavigate={p.onNavigate} />],
-  [/^\/whats-new$/, p => <WhatsNewPage channel={p.channel} />],
-  [/^\/connect$/, () => <ConnectPage />],
+  [/^\/library$/, [], p => <LibraryPage onNavigate={p.onNavigate} onNotice={p.onNotice} />],
+  [/^\/community(\/.*)?$/, [CommunityPage], p => (COMMUNITY.parse(p.route.cleanPath) ? <CommunityPage path={p.route.cleanPath} signedIn={p.signedIn} onNavigate={p.onNavigate} onNotice={p.onNotice} /> : null)],
+  [CREATE_ADDRESS, [CreateApp], p => <CreateApp onNavigate={p.onNavigate} location={p.route.cleanPath} search={p.search} />],
+  [/^\/create\/edit\/([^/]+)$/, [CreateWorkspace], (p, [id]) => <CreateWorkspace key={id} courseId={id!} onNavigate={p.onNavigate} />],
+  [/^\/profile(\/(statistics|account))?$/, [ProfilePage], p => <ProfilePage prefs={p.settings.prefs} onNavigate={p.onNavigate} onNotice={message => p.onNotice(message)} />],
+  [/^\/maker\/([^/]+)$/, [MakerProfilePage], (p, [id]) => <MakerProfilePage makerId={id!} onNavigate={p.onNavigate} />],
+  [/^\/(settings(\/(general|labs|about|courses|extensions))?|add)$/, [SettingsPage, AddPage], p => <Settings {...p} />],
+  [/^\/course\/./, [CourseRemakePage], p => <Course {...p} />],
+  [/^\/get\/(course|bundle)\/([^/]+)$/, [GetPage], (p, [kind, id]) => <GetPage kind={kind as 'course' | 'bundle'} id={id!} onNavigate={p.onNavigate} />],
+  [/^\/whats-new$/, [WhatsNewPage], p => <WhatsNewPage channel={p.channel} />],
+  [/^\/connect$/, [ConnectPage], () => <ConnectPage />],
 ]
 
 const DEV_PAGES: readonly Page[] = [
-  ...(SEMA_ON ? [[/^\/dev\/sema$/, p => <DevSemaSizes colorMode={p.settings.colorMode} onChangeColorMode={p.settings.setColorMode} />] as Page] : []),
-  [/^\/dev\/ui$/, p => <UiKitPage colorMode={p.settings.colorMode} onChangeColorMode={p.settings.setColorMode} />],
-  [/^\/dev\/popups$/, () => <PopupsPage />],
-  [/^\/dev\/planets$/, () => <DevPlanetsPage />],
-  [/^\/dev\/parts$/, () => <DevPartsPage />],
-  [/^\/dev\/flow$/, () => <FlowDevPage />],
+  ...(SEMA_ON ? [[/^\/dev\/sema$/, [], p => <DevSemaSizes colorMode={p.settings.colorMode} onChangeColorMode={p.settings.setColorMode} />] as Page] : []),
+  [/^\/dev\/ui$/, [], p => <UiKitPage colorMode={p.settings.colorMode} onChangeColorMode={p.settings.setColorMode} />],
+  [/^\/dev\/popups$/, [], () => <PopupsPage />],
+  [/^\/dev\/parts$/, [], () => <DevPartsPage />],
+  [/^\/dev\/flow$/, [], () => <FlowDevPage />],
 ]
+
+filesOfPages(path => PAGES.find(([at]) => at.test(path))?.[1] ?? [])
 
 export function SitePage({ dev, ...props }: PageProps & { dev: boolean }) {
   const { cleanPath } = props.route
   if (!props.route.isNotHere) {
-    for (const [at, page] of dev ? [...PAGES, ...DEV_PAGES] : PAGES) {
+    for (const [at, , page] of dev ? [...PAGES, ...DEV_PAGES] : PAGES) {
       const found = at.exec(cleanPath)
       const drawn = found && page(props, found.slice(1).map(word => (word ? decodeURIComponent(word) : '')))
       if (drawn) return drawn

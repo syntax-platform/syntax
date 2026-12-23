@@ -16,22 +16,15 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react'
-import {
-  SITE_COURSES_EVENT,
-  readLocalLessonActivityRecords,
-  toLocalDayKey,
-  type LessonFinishRecord,
-} from '../../courses'
+import type { LessonFinishRecord } from '../../courses'
 import { CapsuleControl, type CapsuleChoice } from '../tabs'
 import { FilterMenu, type FilterMenuOption } from '../menu/FilterMenu'
 import type { CourseCoverHue } from '../../library/libraryModel'
-import './activity.css'
 import {
   buildActivityIndex,
   buildCalendarModel,
   buildChartModel,
   buildSessionsModel,
-  buildSummaryModel,
   createActivityFormatters,
   formatCount,
   formatCountUnit,
@@ -44,10 +37,8 @@ import {
   type ActivityCourseBreakdown,
   type ActivityIndex,
   type ActivitySessionsModel,
-  type ActivitySummaryModel,
   type CalendarYearChoice,
   type ChartPeriod,
-  type CourseCatalogHint,
 } from './activityModel'
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import './activity.css'
@@ -58,25 +49,6 @@ export interface ActivityCourseInput {
   hue?: CourseCoverHue
 }
 
-interface SharedActivityContextValue {
-  locale: string | undefined
-  formatters: ReturnType<typeof createActivityFormatters>
-  index: ActivityIndex
-  summary: ActivitySummaryModel
-  calendar: ActivityCalendarModel
-  chart: ActivityChartModel
-  sessions: ActivitySessionsModel
-  selectedYear: CalendarYearChoice
-  selectedCourseId: string | null
-  period: ChartPeriod
-  setSelectedYear: (next: CalendarYearChoice) => void
-  setSelectedCourseId: (next: string | null) => void
-  setPeriod: (next: ChartPeriod) => void
-  yearChoices: CapsuleChoice<string>[]
-  courseOptions: FilterMenuOption<string>[]
-  periodChoices: CapsuleChoice<ChartPeriod>[]
-}
-
 const ALL_COURSES = 'all'
 
 const PERIOD_SUBLINE: Record<ChartPeriod, string> = {
@@ -85,9 +57,9 @@ const PERIOD_SUBLINE: Record<ChartPeriod, string> = {
   year: 'Last 12 months',
 }
 
-const SharedActivityContext = createContext<SharedActivityContextValue | null>(null)
+const SharedActivityContext = createContext<ReturnType<typeof useActivity> | null>(null)
 
-function useSharedActivity(): SharedActivityContextValue {
+function useSharedActivity() {
   const ctx = useContext(SharedActivityContext)
   if (!ctx) {
     throw new Error('Activity parts must be rendered inside <ActivityProvider>.')
@@ -102,159 +74,49 @@ function colorVars(color: { light: string; dark: string }): CSSProperties {
   } as CSSProperties
 }
 
+const PERIODS: CapsuleChoice<ChartPeriod>[] = [
+  { value: 'week', label: 'Week', ariaLabel: 'Last 7 days' },
+  { value: 'month', label: 'Month', ariaLabel: 'Last 30 days' },
+  { value: 'year', label: 'Year', ariaLabel: 'Last 12 months' },
+]
+
 export interface ActivityProviderProps {
   courses: readonly ActivityCourseInput[]
-  todayKey?: string
-  fixtureRecords?: readonly LessonFinishRecord[]
+  todayKey: string
+  /** One for each lesson that was finished (courses/learned.ts). */
+  records: readonly LessonFinishRecord[]
   children: ReactNode
 }
 
-/**
- * Shared data provider for the split Profile activity Thick tabs:
- * computes the activity index, summary, calendar, trend, and sessions models once.
- */
-export function ActivityProvider({
-  courses,
-  todayKey: todayKeyOverride,
-  fixtureRecords,
-  children,
-}: ActivityProviderProps) {
-  const locale = useMemo(() => getLocale(), [])
-  const formatters = useMemo(() => createActivityFormatters(locale), [locale])
-  const [liveTodayKey, setLiveTodayKey] = useState<string>(() => todayKeyOverride ?? toLocalDayKey())
-  const effectiveTodayKey = todayKeyOverride ?? liveTodayKey
-
-  const [localRev, setLocalRev] = useState(0)
-
-  useEffect(() => {
-    if (fixtureRecords !== undefined) return
-    const onChanged = () => {
-      if (!todayKeyOverride) setLiveTodayKey(toLocalDayKey())
-      setLocalRev(r => r + 1)
-    }
-    window.addEventListener(SITE_COURSES_EVENT, onChanged)
-    return () => window.removeEventListener(SITE_COURSES_EVENT, onChanged)
-  }, [fixtureRecords, todayKeyOverride])
-
-  const records = useMemo<LessonFinishRecord[]>(() => {
-    void localRev
-    if (fixtureRecords !== undefined) return [...fixtureRecords]
-    try {
-      return readLocalLessonActivityRecords()
-    } catch {
-      return []
-    }
-  }, [fixtureRecords, localRev])
-
-  const courseHints = useMemo<CourseCatalogHint[]>(
-    () => courses.map(c => ({ id: c.id, name: c.name, hue: c.hue })),
-    [courses],
-  )
-
-  const index = useMemo(
-    () => buildActivityIndex({ records, courseHints, todayKey: effectiveTodayKey }),
-    [records, courseHints, effectiveTodayKey],
-  )
-
-  const [selectedYearRaw, setSelectedYearRaw] = useState<CalendarYearChoice>('rolling')
-  const [selectedCourseRaw, setSelectedCourseRaw] = useState<string | null>(null)
+function useActivity({ courses, todayKey, records }: Omit<ActivityProviderProps, 'children'>) {
+  const locale = useMemo(getLocale, [])
+  const index = useMemo(() => buildActivityIndex({ records, courseHints: courses, todayKey }), [records, courses, todayKey])
+  const [year, setSelectedYear] = useState<CalendarYearChoice>('rolling')
+  const [course, setSelectedCourseId] = useState<string | null>(null)
   const [period, setPeriod] = useState<ChartPeriod>('year')
-
-  const selectedYear = useMemo<CalendarYearChoice>(() => {
-    if (selectedYearRaw === 'rolling') return 'rolling'
-    return index.availableYears.includes(selectedYearRaw) ? selectedYearRaw : 'rolling'
-  }, [index.availableYears, selectedYearRaw])
-
-  const selectedCourseId = useMemo<string | null>(() => {
-    if (!selectedCourseRaw) return null
-    return index.courseById.has(selectedCourseRaw) ? selectedCourseRaw : null
-  }, [index.courseById, selectedCourseRaw])
-
-  const summary = useMemo(() => buildSummaryModel(index), [index])
+  const selectedYear = index.availableYears.includes(year) ? year : 'rolling'
+  const selectedCourseId = course !== null && index.courseById.has(course) ? course : null
   const calendar = useMemo(
-    () =>
-      buildCalendarModel({
-        index,
-        yearChoice: selectedYear,
-        courseFilterId: selectedCourseId,
-        locale,
-      }),
+    () => buildCalendarModel({ index, yearChoice: selectedYear, courseFilterId: selectedCourseId, locale }),
     [index, selectedYear, selectedCourseId, locale],
   )
-  const chart = useMemo(
-    () => buildChartModel({ index, period, locale }),
-    [index, period, locale],
-  )
-  const sessions = useMemo(
-    () => buildSessionsModel({ index, locale }),
-    [index, locale],
-  )
-
-  const yearChoices = useMemo<CapsuleChoice<string>[]>(
-    () =>
-      index.availableYears.map(choice => ({
-        value: choice === 'rolling' ? 'rolling' : String(choice),
-        label: choice === 'rolling' ? 'Past Year' : String(choice),
-      })),
+  const chart = useMemo(() => buildChartModel({ index, period, locale }), [index, period, locale])
+  const sessions = useMemo(() => buildSessionsModel({ index, locale }), [index, locale])
+  const yearChoices = useMemo(
+    () => index.availableYears.map(choice => ({ value: String(choice), label: choice === 'rolling' ? 'Past Year' : String(choice) })),
     [index.availableYears],
   )
-
-  // The course filter lists "All Courses", then each course with a finish,
-  // like the Library's subject list (one menu, never a row of every name).
+  // The course filter lists "All Courses", then each course with a finish, like the Library's subject list.
   const courseOptions = useMemo<FilterMenuOption<string>[]>(
-    () => [
-      { value: ALL_COURSES, label: 'All Courses' },
-      ...index.courses.map(course => ({ value: course.id, label: course.name })),
-    ],
+    () => [{ value: ALL_COURSES, label: 'All Courses' }, ...index.courses.map(course => ({ value: course.id, label: course.name }))],
     [index.courses],
   )
+  return { locale, formatters: createActivityFormatters(locale), index, calendar, chart, sessions, selectedYear, setSelectedYear, selectedCourseId, setSelectedCourseId, period, setPeriod, yearChoices, courseOptions }
+}
 
-  const periodChoices = useMemo<CapsuleChoice<ChartPeriod>[]>(
-    () => [
-      { value: 'week', label: 'Week', ariaLabel: 'Last 7 days' },
-      { value: 'month', label: 'Month', ariaLabel: 'Last 30 days' },
-      { value: 'year', label: 'Year', ariaLabel: 'Last 12 months' },
-    ],
-    [],
-  )
-
-  const value = useMemo<SharedActivityContextValue>(
-    () => ({
-      locale,
-      formatters,
-      index,
-      summary,
-      calendar,
-      chart,
-      sessions,
-      selectedYear,
-      selectedCourseId,
-      period,
-      setSelectedYear: setSelectedYearRaw,
-      setSelectedCourseId: setSelectedCourseRaw,
-      setPeriod,
-      yearChoices,
-      courseOptions,
-      periodChoices,
-    }),
-    [
-      locale,
-      formatters,
-      index,
-      summary,
-      calendar,
-      chart,
-      sessions,
-      selectedYear,
-      selectedCourseId,
-      period,
-      yearChoices,
-      courseOptions,
-      periodChoices,
-    ],
-  )
-
-  return <SharedActivityContext.Provider value={value}>{children}</SharedActivityContext.Provider>
+/** What Statistics' charts share: what is counted, and which year, course and period is chosen. */
+export function ActivityProvider({ children, ...from }: ActivityProviderProps) {
+  return <SharedActivityContext.Provider value={useActivity(from)}>{children}</SharedActivityContext.Provider>
 }
 
 interface PopupState {
@@ -988,7 +850,7 @@ function ActivityBars({
  * Part 3: "Lessons Over Time" Thick tab with the Week / Month / Year bar chart.
  */
 export function ActivityLessonsOverTimePart() {
-  const { locale, index, chart, period, setPeriod, periodChoices } = useSharedActivity()
+  const { locale, index, chart, period, setPeriod } = useSharedActivity()
   const shownTotal = useCountUp(chart.periodTotal)
   const popupTitle = useCallback((bucket: BarBucket) => bucket.fullLabel, [])
 
@@ -1006,7 +868,7 @@ export function ActivityLessonsOverTimePart() {
             </h2>
             <CapsuleControl
               size="small"
-              choices={periodChoices}
+              choices={PERIODS}
               value={period}
               onChange={next => setPeriod(next)}
               ariaLabel="Chart date range"

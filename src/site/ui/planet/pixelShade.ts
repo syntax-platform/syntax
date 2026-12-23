@@ -174,32 +174,6 @@ export const toneColor = (palette: ShadePalette, t: number) =>
         ? palette.rim
         : palette.ramp[t]!
 
-const RIM_SCREEN = (() => {
-  const l = Math.hypot(RIM[0], RIM[1])
-  return [RIM[0] / l, RIM[1] / l] as const
-})()
-
-export function rimBand(tones: Int16Array, W: number, H: number) {
-  const inside = (x: number, y: number) =>
-    x >= 0 && y >= 0 && x < W && y < H && tones[y * W + x]! >= 0
-  const marks: number[] = []
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const t = tones[y * W + x]!
-      if (t < 0 || t > 3) continue
-      let ox = 0,
-        oy = 0
-      if (!inside(x - 1, y)) ox -= 1
-      if (!inside(x + 1, y)) ox += 1
-      if (!inside(x, y - 1)) oy -= 1
-      if (!inside(x, y + 1)) oy += 1
-      if (ox === 0 && oy === 0) continue
-      const l = Math.hypot(ox, oy)
-      if ((ox * RIM_SCREEN[0] + oy * RIM_SCREEN[1]) / l > 0.55) marks.push(y * W + x)
-    }
-  for (const i of marks) tones[i] = RIMTONE
-}
-
 export function addOutline(
   art: Art,
   tones: Int16Array,

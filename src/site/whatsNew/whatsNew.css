@@ -204,20 +204,9 @@
   }
 }
 
-/* On a phone the bar above already says What's New, so the page's name is only read out: under the picture when
-   pixel banners are on, and with no plate at all when they are off. */
+/* On a phone the bar above already says What's New, so the page's name is only read out. */
 @media (max-width: 639px) {
-  .sx-news-page .sx-page-head:not([data-scene]) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .sx-news-page .sx-page-head-words {
+  .sx-news-page .sx-page-head {
     position: absolute;
     width: 1px;
     height: 1px;

@@ -366,17 +366,6 @@ export function markCourseLessonFinished(
   })
 }
 
-export function recordLessonFinish(input: {
-  courseId: string
-  lessonId: string
-  localDay?: string
-}): boolean {
-  const courseId = input.courseId.trim()
-  const lessonId = input.lessonId.trim()
-  if (!courseId || !lessonId) return false
-  return change(state => addFinish(state, courseId, lessonId, input.localDay))
-}
-
 /** Every saved place in a course's lessons, by lesson id. Null when this browser will not let them be read. */
 export function readCourseLessonDraftsFromState(courseId: string): Record<string, unknown> | null {
   const state = readState()

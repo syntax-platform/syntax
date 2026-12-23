@@ -5,115 +5,30 @@ import './state.css'
 
 export type StateArtKind = 'empty' | 'search' | 'offline' | 'failed' | 'not-found'
 
-export function StateArt({ kind }: { kind: StateArtKind }) {
-  if (kind === 'empty') {
-    return (
-      <svg
-        className="sx-state-art"
-        viewBox="0 0 144 100"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <rect x="10" y="34" width="36" height="27" rx="6" opacity="0.48" />
-        <rect x="54" y="34" width="36" height="27" rx="6" strokeDasharray="4 4" />
-        <rect x="98" y="34" width="36" height="27" rx="6" opacity="0.48" />
-        <path className="sx-state-art-accent" d="M72 41v13M65.5 47.5h13" strokeWidth="2.2" />
-      </svg>
-    )
-  }
+/** Three cards in a row, and what is wrong with them. */
+const cards = (y: number, middle: ReactNode) => (
+  <>
+    <rect x="10" y={y} width="36" height="27" rx="6" opacity="0.48" />
+    {middle}
+    <rect x="98" y={y} width="36" height="27" rx="6" opacity="0.48" />
+  </>
+)
+const missing = (y: number) => cards(y, <rect x="54" y={y} width="36" height="27" rx="6" strokeDasharray="4 4" />)
+const accent = { className: 'sx-state-art-accent', strokeWidth: 2.2 }
 
-  if (kind === 'offline') {
-    return (
-      <svg
-        className="sx-state-art"
-        viewBox="0 0 144 100"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M26 24h32" className="sx-state-art-accent" strokeWidth="2.2" />
-        <path d="M86 24h32" className="sx-state-art-accent" strokeWidth="2.2" />
-        <path d="M64 19 80 29" opacity="0.55" />
-        <rect x="10" y="42" width="36" height="27" rx="6" opacity="0.48" />
-        <rect x="54" y="42" width="36" height="27" rx="6" />
-        <rect x="98" y="42" width="36" height="27" rx="6" opacity="0.48" />
-      </svg>
-    )
-  }
-
-  if (kind === 'failed') {
-    return (
-      <svg
-        className="sx-state-art"
-        viewBox="0 0 144 100"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <rect x="10" y="38" width="36" height="27" rx="6" opacity="0.48" />
-        <g transform="rotate(14 72 52)">
-          <rect
-            x="54"
-            y="38"
-            width="36"
-            height="27"
-            rx="6"
-            className="sx-state-art-accent"
-            strokeWidth="2.2"
-          />
-        </g>
-        <rect x="98" y="38" width="36" height="27" rx="6" opacity="0.48" />
-      </svg>
-    )
-  }
-
-  if (kind === 'not-found') {
-    return (
-      <svg
-        className="sx-state-art"
-        viewBox="0 0 144 100"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <rect x="24" y="24" width="96" height="52" rx="10" strokeDasharray="5 5" opacity="0.65" />
-        <path className="sx-state-art-accent" d="M62 40l20 20M82 40 62 60" strokeWidth="2.2" />
-      </svg>
-    )
-  }
-
-  return (
-    <svg
-      className="sx-state-art"
-      viewBox="0 0 144 100"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="10" y="28" width="36" height="27" rx="6" opacity="0.48" />
-      <rect x="54" y="28" width="36" height="27" rx="6" strokeDasharray="4 4" />
-      <rect x="98" y="28" width="36" height="27" rx="6" opacity="0.48" />
-      <circle className="sx-state-art-accent" cx="72" cy="42" r="19" strokeWidth="2.2" />
-      <path className="sx-state-art-accent" d="m86 56 12 12" strokeWidth="2.2" />
-    </svg>
-  )
+const ART: Record<StateArtKind, ReactNode> = {
+  empty: <>{missing(34)}<path {...accent} d="M72 41v13M65.5 47.5h13" /></>,
+  search: <>{missing(28)}<circle {...accent} cx="72" cy="42" r="19" /><path {...accent} d="m86 56 12 12" /></>,
+  offline: <><path {...accent} d="M26 24h32M86 24h32" /><path d="M64 19 80 29" opacity="0.55" />{cards(42, <rect x="54" y="42" width="36" height="27" rx="6" />)}</>,
+  failed: cards(38, <rect {...accent} x="54" y="38" width="36" height="27" rx="6" transform="rotate(14 72 52)" />),
+  'not-found': <><rect x="24" y="24" width="96" height="52" rx="10" strokeDasharray="5 5" opacity="0.65" /><path {...accent} d="M62 40l20 20M82 40 62 60" /></>,
 }
+
+export const StateArt = ({ kind }: { kind: StateArtKind }) => (
+  <svg className="sx-state-art" viewBox="0 0 144 100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {ART[kind]}
+  </svg>
+)
 
 export interface StateAction {
   label: string

@@ -1,141 +1,26 @@
-import { lazy, Suspense, useId, useState, type ComponentPropsWithoutRef, type MouseEvent, type ReactNode, type CSSProperties } from 'react'
-import { useLab } from '../../core/labs'
-import type { HeadScene } from './headScenes'
-import { ChevronRight, type LucideIcon } from 'lucide-react'
+import { useId, type ComponentPropsWithoutRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { ChevronRight } from 'lucide-react'
 import type { CourseCoverHue } from '../../library/libraryModel'
 import './page.css'
 
-// The drawn pictures belong to the `pixelBanners` Labs feature, so nobody else downloads them.
-const PageArt = lazy(() => import('./PageArt').then(art => ({ default: art.PageArt })))
-const HeadIcon = lazy(() => import('./PageArt').then(art => ({ default: art.HeadIcon })))
-
-/*
- * The one shape every screen of the website has: a title, a wide main
- * column, and beside it one quiet side column that helps you find things. Each screen fills the shape in;
- * none of them sets its own widths.
- */
-
 export interface PageProps {
-  /** The page's name, its one h1. */
+  /** The page's name, its one h1, on a plate in one of the course covers' colours. */
   title: ReactNode
-  /** One short line under the title. */
-  lead?: ReactNode
-  /** The page's one or two actions, at the right end of the title's row. */
-  actions?: ReactNode
-  /** The page's own icon, on a raised tile at the start of its title. */
-  icon?: LucideIcon
-  /** The pixel picture across the top of the page (PageTitle). */
-  scene?: HeadScene
-  /** The title plate's colour, one of the course covers' (Profile's banner is one too). */
   hue?: CourseCoverHue
-  /** The side column. It stays in view while the main column scrolls. */
-  side?: ReactNode
-  /** What the side column is, for a screen reader: "Filters", "Your Classes". */
-  sideLabel?: string
-  sideAt?: 'left' | 'right'
-  /** Where the side column goes when there is no room beside the main one. */
-  sideWhenNarrow?: 'above' | 'below' | 'hidden'
-  /** 'read' is one calm column for text and forms. */
-  width?: 'full' | 'read'
   className?: string
   testId?: string
   children: ReactNode
 }
 
-export function Page({
-  title,
-  lead,
-  actions,
-  icon,
-  hue,
-  scene,
-  side,
-  sideLabel,
-  sideAt = 'left',
-  sideWhenNarrow = 'below',
-  width = 'full',
-  className,
-  testId,
-  children,
-}: PageProps) {
+/** A page of text: its name on its plate, and one calm column under it. */
+export function Page({ title, hue = 'blue', className, testId, children }: PageProps) {
   return (
-    <div
-      className={className ? `sx-page ${className}` : 'sx-page'}
-      data-width={width}
-      data-side={side ? sideAt : undefined}
-      data-side-narrow={side ? sideWhenNarrow : undefined}
-      data-testid={testId}
-    >
-      <PageTitle title={title} lead={lead} actions={actions} icon={icon} hue={hue} scene={scene} />
-      {side && (
-        <aside className="sx-page-side" aria-label={sideLabel}>
-          {side}
-        </aside>
-      )}
+    <div className={className ? `sx-page ${className}` : 'sx-page'} data-testid={testId}>
+      <header className={`sx-page-head sx-lib-hue-${hue}`}>
+        <h1 className="sx-page-name">{title}</h1>
+      </header>
       <div className="sx-page-main">{children}</div>
     </div>
-  )
-}
-
-export interface PageTitleProps {
-  title: ReactNode
-  lead?: ReactNode
-  actions?: ReactNode
-  icon?: LucideIcon
-  hue?: CourseCoverHue
-  className?: string
-  /** The pixel picture across the top. Without one the name stands on its plain plate. */
-  scene?: HeadScene
-  /** The tile and the name in the middle under the picture, instead of the tile standing over its left foot. */
-  centred?: boolean
-}
-
-/** Each visit to a page shows the next of its pictures, starting from a random one. */
-const nextVisit = new Map<HeadScene, number>()
-function useVisit(scene: HeadScene | undefined): number {
-  const [visit] = useState(() => {
-    if (!scene) return 0
-    const n = nextVisit.get(scene) ?? Math.floor(Math.random() * 60)
-    nextVisit.set(scene, n + 1)
-    return n
-  })
-  return visit
-}
-
-/**
- * A page's name. With a scene and the `pixelBanners` Labs feature on: its pixel picture across the top, the page's
- * icon as a small picture on a raised tile standing over the picture's foot, the name beside it and the actions at the
- * end of that row. Otherwise a compact header with no icon: the pixel icons belong to the pictures, and a drawn icon
- * on a page with no picture looked generated (owner, 2026-12-21).
- */
-export function PageTitle({ title, lead, actions, icon: Icon, hue = 'blue', className, scene, centred = false }: PageTitleProps) {
-  const showPixelBanners = useLab('pixelBanners')
-  const activeScene = showPixelBanners ? scene : undefined
-  const visit = useVisit(activeScene)
-  return (
-    <header
-      className={`sx-page-head sx-lib-hue-${hue}${className ? ` ${className}` : ''}`}
-      data-scene={activeScene}
-      data-centred={centred || undefined}
-    >
-      {activeScene && (
-        <Suspense fallback={<div className="sx-ph-art" aria-hidden="true" />}>
-          <PageArt scene={activeScene} visit={visit} hue={hue} />
-        </Suspense>
-      )}
-      <div className="sx-page-head-words">
-        {Icon && activeScene && (
-          <Suspense fallback={<span className="sx-page-icon" aria-hidden="true" data-pixel="" />}>
-            <HeadIcon scene={activeScene} visit={visit} hue={hue} />
-          </Suspense>
-        )}
-        <div className="sx-page-head-text">
-          <h1 className="sx-page-name">{title}</h1>
-          {lead && <p className="sx-page-lead">{lead}</p>}
-        </div>
-      </div>
-      {actions && <div className="sx-page-actions">{actions}</div>}
-    </header>
   )
 }
 
@@ -192,11 +77,6 @@ export function Section({ title, hideTitle = false, href, onOpen, control, size 
   )
 }
 
-/** Covers in even columns: as many as fit, never fewer than two. Its children are `CourseCard`s. */
-export function CoverGrid({ className, ...rest }: ComponentPropsWithoutRef<'div'>) {
-  return <div className={className ? `sx-cover-grid ${className}` : 'sx-cover-grid'} {...rest} />
-}
-
 /** Flat rows with a hairline between them. Its children are `Row`s. */
 export function RowList({ className, ...rest }: ComponentPropsWithoutRef<'ul'>) {
   return <ul className={className ? `sx-rows ${className}` : 'sx-rows'} {...rest} />
@@ -240,59 +120,5 @@ export function Row({ icon, title, meta, end, href, onPress, current, testId }: 
       )}
       {end && <span className="sx-row-end">{end}</span>}
     </li>
-  )
-}
-
-export interface SideItem {
-  key: string
-  label: string
-  icon?: ReactNode
-  /** A small number at the right end. */
-  count?: number
-  /** With an address the item is a link to a page; without one it is a choice on this page. */
-  href?: string
-}
-
-export interface SideNavProps {
-  label: string
-  /** Shown above the items when the side column holds more than one group. */
-  heading?: string
-  items: readonly SideItem[]
-  active: string | null
-  onPick: (key: string) => void
-  testId?: string
-}
-
-/** Places or choices down the side column. With no room for a column they become one row you can swipe. */
-export function SideNav({ label, heading, items, active, onPick, testId }: SideNavProps) {
-  return (
-    <nav className="sx-side-nav" aria-label={label} data-testid={testId}>
-      {heading && <p className="sx-side-heading">{heading}</p>}
-      <ul className="sx-side-items">
-        {items.map(item => {
-          const on = item.key === active
-          const inside = (
-            <>
-              {item.icon && <span className="sx-side-icon" aria-hidden="true">{item.icon}</span>}
-              <span className="sx-side-label">{item.label}</span>
-              {item.count !== undefined && <span className="sx-side-count">{item.count}</span>}
-            </>
-          )
-          return (
-            <li key={item.key}>
-              {item.href ? (
-                <a className="sx-side-item" href={item.href} aria-current={on ? 'page' : undefined} onClick={event => pressLink(event, () => onPick(item.key))}>
-                  {inside}
-                </a>
-              ) : (
-                <button type="button" className="sx-side-item" aria-pressed={on} onClick={() => onPick(item.key)}>
-                  {inside}
-                </button>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-    </nav>
   )
 }

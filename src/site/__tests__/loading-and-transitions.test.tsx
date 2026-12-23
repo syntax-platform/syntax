@@ -1,71 +1,23 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  preloadRoute,
-  registerPageFiles,
-  resetRoutePreloaders,
-  routeKeyForPath,
-  routePreloadProps,
-} from '../frame/routePreload'
+import { filesOfPages, routePreloadProps } from '../frame/routePreload'
 import { Arrive } from '../ui/loading'
 
 describe('route preloading', () => {
-  beforeEach(() => {
-    resetRoutePreloaders()
-  })
-
-  afterEach(() => {
-    resetRoutePreloaders()
-    vi.restoreAllMocks()
-  })
-
-  it('maps every app path to its route preload key', () => {
-    expect(routeKeyForPath('/')).toBe('home')
-    expect(routeKeyForPath('/library')).toBe('library')
-    expect(routeKeyForPath('/profile')).toBe('profile')
-    expect(routeKeyForPath('/profile/statistics')).toBe('profile')
-    expect(routeKeyForPath('/settings')).toBe('settings')
-    expect(routeKeyForPath('/settings/general')).toBe('settings')
-    expect(routeKeyForPath('/community')).toBe('community')
-    expect(routeKeyForPath('/community/course/curves')).toBe('community')
-    expect(routeKeyForPath('/create')).toBe('create')
-    expect(routeKeyForPath('/create/edit/abc')).toBe('create-edit')
-    expect(routeKeyForPath('/course/curves')).toBe('course')
-    expect(routeKeyForPath('/course/curves/lesson/intro')).toBe('course')
-    expect(routeKeyForPath('/add')).toBe('add')
-    expect(routeKeyForPath('/whats-new')).toBe('whats-new')
-    expect(routeKeyForPath('/search')).toBe('search')
-  })
-
-  it('triggers preloading on non-touch pointer hover and keyboard focus, and skips while offline', () => {
-    const settingsPreload = vi.fn(() => Promise.resolve())
-    registerPageFiles({ settings: [{ preload: settingsPreload, isReady: () => false }] })
-
-    function TestNavLink() {
-      return (
-        <a href="/settings" {...routePreloadProps('/settings')}>
-          Settings
-        </a>
-      )
-    }
-
-    render(<TestNavLink />)
+  it('fetches the files of the page a link leads to when it is pointed at or focused, not by a touch, and not offline', () => {
+    const preload = vi.fn(() => Promise.resolve())
+    filesOfPages(path => (path === '/settings' ? [{ preload, isReady: () => false }] : []))
+    render(<a href="/settings" {...routePreloadProps('/settings/?tab=1')}>Settings</a>)
     const link = screen.getByRole('link', { name: 'Settings' })
-
-    // Touch pointerenter is ignored so mobile taps do not fire extra work.
     fireEvent.pointerEnter(link, { pointerType: 'touch' })
-    expect(settingsPreload).not.toHaveBeenCalled()
-
+    expect(preload).not.toHaveBeenCalled()
     fireEvent.pointerEnter(link, { pointerType: 'mouse' })
-    expect(settingsPreload).toHaveBeenCalledTimes(1)
-
     fireEvent.focus(link)
-    expect(settingsPreload).toHaveBeenCalledTimes(2)
-
-    const onlineSpy = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
-    preloadRoute('/settings')
-    expect(settingsPreload).toHaveBeenCalledTimes(2)
-    onlineSpy.mockRestore()
+    expect(preload).toHaveBeenCalledTimes(2)
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    fireEvent.focus(link)
+    expect(preload).toHaveBeenCalledTimes(2)
+    online.mockRestore()
   })
 })
 
