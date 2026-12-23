@@ -13,5 +13,11 @@ export function getStaticPaths() {
   ]
 }
 
-export const GET: APIRoute = async ({ props }) =>
-  new Response(await png((props as { draw: () => PixelStage }).draw()), { headers: { 'Content-Type': 'image/png' } })
+/** On Dev the pictures are asked for again and again. */
+const drawn = new Map<string, Promise<Uint8Array<ArrayBuffer>>>()
+
+export const GET: APIRoute = async ({ params, props }) => {
+  const name = params.name!
+  if (!drawn.has(name)) drawn.set(name, png((props as { draw: () => PixelStage }).draw()))
+  return new Response(await drawn.get(name), { headers: { 'Content-Type': 'image/png' } })
+}

@@ -10,10 +10,8 @@ What was adapted, and into which Syntax file:
 
 | T3 Code file | Syntax file | What was kept |
 |---|---|---|
-| `apps/marketing/src/layouts/Layout.astro` | `website/src/layouts/Layout.astro` | The page frame: the bar that gains a line on scroll, the container, the rise-in on load, the footer's shape |
-| `apps/marketing/src/pages/[...locale]/index.astro` | `website/src/pages/index.astro` | The top of the home page: a centred title over a large framed picture of the app, in a box of its own so rising in and tilting do not fight |
-| `apps/marketing/src/pages/404.astro` | `website/src/pages/404.astro` | The layout of the page |
-| `apps/marketing/src/lib/homeMotion.ts` | `website/src/lib/pageMotion.ts` | Leaning toward the pointer, and looping only while on screen |
+| `apps/marketing/src/layouts/Layout.astro` | `website/src/layouts/Layout.astro` | The document head and the page frame |
+| `apps/marketing/src/lib/logoPhysics.ts` (commit `8d3a6af`) | `website/src/lib/play.ts` | Things on the page as bodies that can be hit, picked up with the mouse and thrown, and a loop that stops when they rest |
 | `apps/marketing/scripts/copy-docs.mjs` | `website/scripts/copy-docs.mjs` | Copying the built docs beside the website |
 | `apps/web/src/components/SidebarStageBackdrop.tsx`, its styles in `apps/web/src/index.css` | `src/site/channelSky/` | How the top bar on Dev and Beta is painted: a sky or blueprint behind the bar, built from a ground with pools of light, tiny stars, blurred clouds, squared paper, a ruler and measuring lines, melting into the page at its foot, with white words and borderless controls on it |
 | `packages/shared/src/devHome.ts` | `scripts/dev-home.mjs`, and the idea in `src/site/core/dev/devHomeScript.ts` | Telling a worktree from the main checkout, and giving Dev a home of its own that outranks the live one |

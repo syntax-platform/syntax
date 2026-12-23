@@ -44,6 +44,18 @@ const word = renderToStaticMarkup(createElement(SyntaxWord))
       }
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('plays')
     </script>
+    {home && (
+      <script is:inline define:vars={{ pictures: page('pictures/') }}>
+        // The landscape is part of the first picture, so it is asked for before anything else.
+        const wide = matchMedia('(min-width: 1040px), (min-width: 640px) and (max-height: 560px)').matches
+        const link = document.createElement('link')
+        link.rel = 'preload'
+        link.as = 'image'
+        link.fetchPriority = 'high'
+        link.href = `${pictures}${document.documentElement.dataset.theme === 'dark' ? 'night' : 'day'}-${wide ? 'wide' : 'narrow'}.png`
+        document.head.append(link)
+      </script>
+    )}
     <meta name="syntax-build" content={COMMIT} />
     <meta name="description" content={description} />
     <meta property="og:type" content="website" />
