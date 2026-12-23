@@ -197,7 +197,7 @@ export function drawSoil(look: 'day' | 'night'): PixelStage {
     for (let dy = -6; dy <= 6; dy++)
       for (let dx = -7; dx <= 7; dx++) {
         const d = Math.hypot(dx / (r * 1.35), dy / r)
-        if (d < 1) s.setBgPixel(cx + dx, cy + dy, mixRgb(PAINT[look].near, dy < 1 ? PAINT[look].nearLip : low, d > 0.62 && dy < 0 ? 0.4 : dy < 1 ? 0.2 : 0.55))
+        if (d < 1) s.setBgPixel(cx + dx, cy + dy, mixRgb(PAINT[look].near, PAINT[look].nearLip, d > 0.62 && dy < 0 ? 0.42 : dy > r * 0.3 ? 0.1 : 0.22))
       }
   }
   return s
