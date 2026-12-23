@@ -25,7 +25,6 @@ export interface ShellBarProps {
   profileMenu: ProfileMenuModel
   doings: readonly Doing[]
   onNavigate: (path: string, options?: NavigateOptions) => void
-  onBack: () => void
 }
 
 /** What a page is called in the bar. */
@@ -37,10 +36,10 @@ function placeName(route: RouteState): string {
 /**
  * On an open Home the name of Syntax, which closes it (in a hand the arrow does); on a page the S, which leads to the very
  * beginning. The places of the row have the S alone: the marked name says where you are and leads everywhere, and Create's
- * steps have their own way back. Every page further in has the arrow and its own name as one button. They are two grounds
+ * steps have their own way back. Every page further in has its own name beside the S, which only says where you are. They are two grounds
  * in one corner, so one can fade into the other on the way (sheet.css); a page's stays until its page has gone.
  */
-function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onNavigate' | 'onBack'>) {
+function Start({ route, onNavigate }: Pick<ShellBarProps, 'route' | 'onNavigate'>) {
   const open = useHomeOpen()
   const home = route.cleanPath === '/'
   const under = usePageUnder()
@@ -71,7 +70,7 @@ function Start({ route, onNavigate, onBack }: Pick<ShellBarProps, 'route' | 'onN
           >
             <TheS />
           </a>
-          {!place && <BackArrow name={placeName(page)} onBack={onBack} />}
+          {!place && <span className="sx-shell-name">{placeName(page)}</span>}
         </div>
       )}
       <div className="sx-shell-start sx-notch" data-at={home ? (open ? 'open' : 'closed') : 'away'} inert={!(home && open) || undefined} aria-hidden={!home || undefined}>
@@ -98,7 +97,6 @@ export function ShellBar({
   profileMenu,
   doings,
   onNavigate,
-  onBack,
 }: ShellBarProps) {
   const picture = useShownPicture(account)
   const { settled } = useAccountState()
@@ -106,7 +104,7 @@ export function ShellBar({
   useEffect(() => () => showAtEnd(null), [route.cleanPath])
   return (
     <header className="sx-shell-bar" data-testid="shell-bar">
-      <Start route={route} onNavigate={onNavigate} onBack={onBack} />
+      <Start route={route} onNavigate={onNavigate} />
       <div className="sx-shell-tools sx-notch">
         {account ? (
           <>

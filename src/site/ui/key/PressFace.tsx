@@ -154,7 +154,7 @@ export function PressFace({ feel = 'ready', children, className, onPointerEnter,
         if (off) return
         const at = event.currentTarget.getBoundingClientRect()
         box.current = { left: at.left + window.scrollX, top: at.top + window.scrollY, width: at.width || 1, height: at.height || 1 }
-        if (still || event.pointerType !== 'mouse') return
+        if (still || event.pointerType !== 'mouse' || document.documentElement.dataset.travel === 'sheet') return
         // The finger lands where it lands: the shade starts there and does not slide in from the last place.
         const [px, py] = place(event)
         x.jump(px)
@@ -182,6 +182,8 @@ export function PressFace({ feel = 'ready', children, className, onPointerEnter,
         const leave = () => {
           onPointerLeave?.(event)
           window.clearTimeout(speed.current.settle)
+          // Its page is leaving: nobody sees it let go, and the movement needs every picture.
+          if (document.documentElement.dataset.travel === 'sheet') return void (resting.jump(0), pressed.jump(0))
           resting.set(0)
           press(0)
         }

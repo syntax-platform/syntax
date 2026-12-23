@@ -140,7 +140,9 @@
   padding: 0 10px;
 }
 
-.sx-back-name {
+.sx-shell-name {
+  align-self: center;
+  padding: 0 10px 0 7px;
   overflow: hidden;
   font-size: 1.1875rem;
   font-weight: 650;
@@ -164,7 +166,7 @@
 
 /* Between the S and the row there is no room for the page's name. */
 @media (min-width: 900px) and (max-width: 1079px) {
-  .sx-back-name {
+  .sx-shell-name {
     display: none;
   }
 }
@@ -260,7 +262,7 @@
     background: var(--sx-notch);
   }
 
-  .sx-back-name {
+  .sx-shell-name {
     font-size: 1.0625rem;
   }
 

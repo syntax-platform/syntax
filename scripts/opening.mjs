@@ -18,7 +18,7 @@ const HELD = /\/api\/(?!live)|(Community|Profile|Settings)Page[^/]*\.(tsx|js)/
 const SAME = {
   names: ['.boot-names a', '.sx-place'], house: ['.boot-house svg', '.sx-house'], namesGround: ['.boot-names', '.sx-places > .sx-dock-ground:not(.sx-dock-house)'], houseGround: ['.boot-house', '.sx-dock-house'], start: ['.boot-start', '.sx-shell-start'], toolsGround: ['.boot-tools', '.sx-shell-tools:has(.sx-profile-btn)'],
   mark: ['.boot-start > a > svg', '.sx-shell-mark .sx-s'],
-  tools: ['.boot-tools > *', '.sx-shell-tools :is(.sx-find-glass, .sx-pancake, .sx-profile-btn)'], back: ['.boot-back > *', '.sx-shell-start:is([data-at=page]) :is(.sx-back-drawing, .sx-back-name)'],
+  tools: ['.boot-tools > *', '.sx-shell-tools :is(.sx-find-glass, .sx-pancake, .sx-profile-btn)'], back: ['.boot-back > *', '.sx-shell-start[data-at=page] .sx-shell-name'],
 }
 const browser = await chromium.launch({ channel: 'chrome', args: ['--host-resolver-rules=MAP app.syntax1.one 127.0.0.1'] })
 const rows = []
