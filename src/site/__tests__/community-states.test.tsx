@@ -19,7 +19,7 @@ vi.mock('../community/community', async original => {
 import { COMMUNITY, COMMUNITY_PLACES } from '../community/communityPath'
 import { CommunityPage } from '../community/CommunityPage'
 import { arrangeCommunity, readCommunityCourses } from '../community/community'
-import { CommunityHostProvider } from '../community/communityHost'
+import { CommunityHostProvider, resetCommunityCoursesForTest } from '../community/communityHost'
 import { CourseRows } from '../community/CommunityCards'
 import { COMMUNITY_BUNDLES } from '../community/bundles'
 import { FEATURED_IDS, NEW_ARRIVALS } from '../community/communityShelves'
@@ -29,6 +29,7 @@ beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   resetSiteExtensionsForTest()
+  resetCommunityCoursesForTest()
 })
 
 afterEach(cleanup)

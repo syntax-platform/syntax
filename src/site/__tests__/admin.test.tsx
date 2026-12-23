@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
-const server = vi.hoisted(() => ({ power: 'owner' as string | null, calls: [] as string[] }))
+const server = vi.hoisted(() => ({ power: 'owner' as string | null | 'fail', calls: [] as string[] }))
 const portal = vi.hoisted(() => ({ fetch: vi.fn(), open: vi.fn(), show: vi.fn(), close: vi.fn() }))
 let uid = 0
 
@@ -10,7 +10,9 @@ vi.mock('../core/server', () => ({
   serverUrl: () => 'https://api.example',
   callServer: async (_method: string, path: string) => {
     server.calls.push(path)
-    return path === '/api/admin/who' ? { ok: true, value: { power: server.power } } : { ok: false, why: 'failed', status: 409, say: 'No.' }
+    if (path !== '/api/admin/who') return { ok: false, why: 'failed', status: 409, say: 'No.' }
+    if (server.power === 'fail') return { ok: false, why: 'failed', status: 503, say: 'No.' }
+    return { ok: true, value: { power: server.power } }
   },
 }))
 vi.mock('../account/accountState', () => ({ useAccountState: () => ({ settled: true, account: { uid: `user_${uid}`, displayName: 'Sam' } }) }))
@@ -19,7 +21,7 @@ vi.mock('../admin/portal', () => ({ fetchPortal: portal.fetch }))
 import { AdminPage } from '../admin/AdminPage'
 import type { PortalHost } from '../admin/portal'
 import { AdminTab } from '../admin/AdminTab'
-import { inAdmin, profileTabOf } from '../frame/routeState'
+import { inAdmin, parseSiteRoute, profileTabOf } from '../frame/routeState'
 
 const page = (path: string, on: { onNavigate?: () => void; onLeave?: () => void } = {}) =>
   <AdminPage path={path} onNavigate={on.onNavigate ?? vi.fn()} onLeave={on.onLeave ?? vi.fn()} notHere={<p data-testid="learners-app" />} />
@@ -40,6 +42,17 @@ describe('the way to the admin portal', () => {
     render(page('/admin'))
     expect(await screen.findByTestId('learners-app')).toBeTruthy()
     expect(portal.fetch).not.toHaveBeenCalled()
+  })
+
+  it('says there is nothing here when the ask fails, and asks again the next time', async () => {
+    server.power = 'fail'
+    render(page('/admin'))
+    expect(await screen.findByTestId('learners-app', undefined, { timeout: 3000 })).toBeTruthy()
+    expect(portal.fetch).not.toHaveBeenCalled()
+    cleanup()
+    server.power = 'owner'
+    render(page('/admin'))
+    await waitFor(() => expect(portal.fetch).toHaveBeenCalled())
   })
 
   it('opens it once, tells it where it is, and closes it', async () => {
@@ -77,5 +90,10 @@ describe('the way to the admin portal', () => {
   it('knows its own addresses', () => {
     expect(['/admin', '/admin/', '/admin/people/x', '/admin?x=1'].every(inAdmin)).toBe(true)
     expect(['/administrator', '/', '/create/admin'].some(inAdmin)).toBe(false)
+  })
+
+  it('looks like any other wrong address, including the name in the bar', () => {
+    expect(parseSiteRoute('/admin')).toMatchObject({ isNotHere: true, screenTitle: 'Not Here', pageKey: 'not-here' })
+    expect(parseSiteRoute('/admin/people')).toMatchObject({ isNotHere: true, screenTitle: 'Not Here' })
   })
 })

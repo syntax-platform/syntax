@@ -5,7 +5,8 @@ import { callServer } from '../core/server'
 
 type Power = 'owner' | 'admin'
 
-type Known = { account: string; power: Power | null } | null
+/** What the server said of an account. `sure` is false when it could not be asked, so it is asked again the next time it matters. */
+type Known = { account: string; power: Power | null; sure: boolean } | null
 
 let known: Known = null
 let asking: string | null = null
@@ -15,16 +16,21 @@ const watch = (watcher: () => void) => {
   return () => void watchers.delete(watcher)
 }
 
+const who = () => callServer<{ power: Power | null }>('POST', '/api/admin/who', {})
+
 async function ask(account: string) {
   if (asking === account) return
   asking = account
-  const reply = await callServer<{ power: Power | null }>('POST', '/api/admin/who', {})
+  let reply = await who()
+  // A server from before the portal has no such address, and a banned account is refused: both are a no.
+  const answered = () => reply.ok || reply.status === 404 || reply.status === 403
+  if (!answered()) {
+    await new Promise(resolve => window.setTimeout(resolve, 800))
+    if (asking === account) reply = await who()
+  }
   if (asking !== account) return
   asking = null
-  // A server from before the portal has no such address, and a banned account is refused: both are a no. A dropped connection is not an answer.
-  if (reply.ok) known = { account, power: reply.value.power }
-  else if (reply.status === 404 || reply.status === 403) known = { account, power: null }
-  else return
+  known = { account, power: reply.ok ? reply.value.power : null, sure: answered() }
   for (const watcher of watchers) watcher()
 }
 
@@ -32,10 +38,9 @@ async function ask(account: string) {
 export function useAdminPower(account: string | null, wanted: boolean): Power | null | undefined {
   const now = useSyncExternalStore(watch, () => known, () => known)
   const mine = now !== null && now.account === account
+  const sure = mine && now.sure
   useEffect(() => {
-    if (wanted && account && !mine) void ask(account)
-  }, [wanted, account, mine])
+    if (wanted && account && !sure) void ask(account)
+  }, [wanted, account, sure])
   return mine ? now.power : undefined
 }
-
-export const askAgain = (account: string) => void ask(account)

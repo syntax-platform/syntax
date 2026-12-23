@@ -21,6 +21,7 @@ import { useRouteEffects } from './frame/useRouteEffects'
 import { notify } from './notice/notify'
 import { stepOf } from './onboarding/flow'
 import { OnboardingFlow } from './onboarding/OnboardingFlow'
+import { KeptPages } from './pages/keptPages'
 import { AdminPage, AiWindowDevPage, ConnectPage, NEXT_PAGES, SitePage } from './pages/sitePages'
 import { useDoings } from './search/useDoings'
 import type { CatalogStatus } from './settings/AddPage'
@@ -148,30 +149,34 @@ function SiteAppInner({ channelOverride, startedWithoutExtensions = false, catal
   const left = route.cleanPath === '/' ? under : null
   const page = useMemo(() => (left ? routeOf(left.path) : { route, course }), [left, routeOf, route, course])
   usePageDepth(page.route.cleanPath, page.route.pageKey)
+  const showingPage = page.route.cleanPath !== '/'
   const drawn = useMemo(
-    () =>
-      page.route.cleanPath !== '/' && (
-        <SitePage
-          key={page.route.pageKey}
-          dev={dev}
-          route={page.route}
-          search={left ? left.search : search}
-          signedIn={signedIn}
-          channel={channel}
-          isOffline={isOffline}
-          settings={settings}
-          course={page.course}
-          inLibrary={courses.some(item => item.id === page.course?.id)}
-          coursesComing={coursesComing}
-          catalogStatus={catalogStatusOverride ?? 'ready'}
-          onRefreshCourses={refreshCourses}
-          onNavigate={go}
-          onBack={back}
-          onNotice={pushNotice}
-          onActionNotice={pushActionNotice}
-        />
-      ),
-    [page, dev, left, search, signedIn, channel, isOffline, settings, courses, coursesComing, catalogStatusOverride, refreshCourses, go, back],
+    () => (
+      <KeptPages pageKey={page.route.pageKey} showing={showingPage}>
+        {showingPage ? (
+          <SitePage
+            key={page.route.pageKey}
+            dev={dev}
+            route={page.route}
+            search={left ? left.search : search}
+            signedIn={signedIn}
+            channel={channel}
+            isOffline={isOffline}
+            settings={settings}
+            course={page.course}
+            inLibrary={courses.some(item => item.id === page.course?.id)}
+            coursesComing={coursesComing}
+            catalogStatus={catalogStatusOverride ?? 'ready'}
+            onRefreshCourses={refreshCourses}
+            onNavigate={go}
+            onBack={back}
+            onNotice={pushNotice}
+            onActionNotice={pushActionNotice}
+          />
+        ) : null}
+      </KeptPages>
+    ),
+    [page, showingPage, dev, left, search, signedIn, channel, isOffline, settings, courses, coursesComing, catalogStatusOverride, refreshCourses, go, back],
   )
 
   if (route.cleanPath === '/welcome') {

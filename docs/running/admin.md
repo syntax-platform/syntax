@@ -1,6 +1,6 @@
 # Running Syntax as an admin
 
-The admin portal is at `/admin` on Syntax. To anyone who does not run Syntax, that page is not there.
+The admin portal is at `/admin` on Syntax. To anyone who does not run Syntax, that page is not there: it says what any wrong address says. When the website cannot find out whether this account runs Syntax, it says the same.
 
 It has the whole window to itself. **Leave** at the top left asks first, then goes back to the page you came from. Your account is at the top right, and beside it the search that finds any person or course (also Command or Control and K). A list stays beside what you open from it, and the up and down arrow keys go through it.
 

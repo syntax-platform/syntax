@@ -11,7 +11,7 @@ import { useShownPicture } from '../profile/profilePicture'
 import { StateBlock } from '../ui/state'
 import { PageWait } from '../ui/loading'
 import type { NavigateOptions } from '../shell/place'
-import { askAgain, useAdminPower } from './adminPower'
+import { useAdminPower } from './adminPower'
 import { adminMcpUrl } from './adminMcp'
 import { fetchPortal, type Portal, type PortalHost, type PortalLesson } from './portal'
 
@@ -30,12 +30,13 @@ export function AdminPage({ notHere, ...props }: AdminPageProps) {
   const { account } = useAccountState()
   const uid = account?.uid ?? null
   const power = useAdminPower(uid, true)
-  if (power === null) return notHere
-  if (power === undefined) return <Full><PageWait onTryAgain={() => uid && askAgain(uid)} /></Full>
+  // A wrong address to everyone the server does not say runs Syntax, and when it cannot be asked.
+  if (uid && power === undefined) return <Full><PageWait /></Full>
+  if (!power) return notHere
   return <Window {...props} key={uid} power={power} name={account!.displayName} />
 }
 
-const Full = ({ children }: { children: ReactNode }) => <main style={{ display: 'grid', placeItems: 'center', minHeight: '100dvh' }}>{children}</main>
+const Full = ({ children }: { children: ReactNode }) => <main style={{ display: 'grid', placeItems: 'center', width: '100%', minHeight: '100dvh' }}>{children}</main>
 
 function Window({ path, onNavigate, onLeave, power, name, children }: Omit<AdminPageProps, 'notHere'> & { power: PortalHost['power']; name: string }) {
   const { account } = useAccountState()
@@ -87,7 +88,7 @@ function Window({ path, onNavigate, onLeave, power, name, children }: Omit<Admin
       {state !== 'here' && (
         <Full>
           {state === 'coming' ? <PageWait /> : (
-            <StateBlock title="Admin Did Not Open" description="Check your connection, then try again." primaryAction={{ label: 'Try Again', onClick: () => setTries(tries + 1) }} secondaryAction={{ label: 'Leave', onClick: () => onLeave() }} testId="admin-failed" />
+            <StateBlock art="failed" title="Admin Did Not Open" description="Check your connection, then try again." primaryAction={{ label: 'Try Again', onClick: () => setTries(tries + 1) }} secondaryAction={{ label: 'Leave', onClick: () => onLeave() }} testId="admin-failed" />
           )}
         </Full>
       )}

@@ -36,6 +36,12 @@ describe('The bar', () => {
     window.history.back()
     await waitFor(() => expect(at()).toBe('/library'))
     expect(screen.getByTestId('place-home').getAttribute('aria-label')).toBe('Home')
+    expect(screen.getByTestId('page-library')).toBeTruthy()
+    // Community stays, out of sight, so coming back does not build its pictures again.
+    expect(screen.getByTestId('page-community').closest('[hidden]')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('place-community'))
+    expect(await screen.findByTestId('page-community')).toBeTruthy()
+    expect(screen.getByTestId('page-community').closest('[hidden]')).toBeNull()
   })
 
   it('the house leads to an open Home and the S to a closed one', async () => {

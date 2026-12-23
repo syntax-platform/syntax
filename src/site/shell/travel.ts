@@ -76,9 +76,14 @@ export const travel = (path: string): Mover => (to, show, back) => {
   const until = mark(way)
   flushSync(show)
   if (way === 'across') {
+    // The page that arrived is already in place; the glide is only a transform, so it can run on the compositor.
     const shift = sideOf(path, to, back) * (window.innerWidth < 640 ? 18 : 26)
-    const content = page.querySelector('.sx-page-motion')
-    return until(Promise.resolve(content?.animate([{ transform: `translateX(${shift}px)` }, {}], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }).finished))
+    const content = page.querySelector<HTMLElement>('.sx-page-motion')
+    if (content) content.style.willChange = 'transform'
+    const done = Promise.resolve(content?.animate([{ transform: `translateX(${shift}px)` }, {}], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }).finished)
+    return until(done.finally(() => {
+      if (content) content.style.willChange = ''
+    }))
   }
   // What was scrolled away above the page stays out of sight while the page is on its way.
   page.style.clipPath = window.scrollY > 0 ? `inset(${window.scrollY}px 0 0)` : ''

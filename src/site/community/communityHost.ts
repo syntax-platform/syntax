@@ -39,10 +39,32 @@ export function useCommunity(): CommunityHost {
   return host
 }
 
+/** Published courses already fetched, so opening Community again does not wait or rebuild the shelves. */
+let remoteKept: readonly CommunityCourse[] | null = null
+let remoteAsk: Promise<readonly CommunityCourse[]> | null = null
+
+/** Tests start with no published courses kept from an earlier one. */
+export function resetCommunityCoursesForTest(): void {
+  remoteKept = null
+  remoteAsk = null
+}
+
+function askRemote(): Promise<readonly CommunityCourse[]> {
+  remoteAsk ??= fetchCommunityCourses(new AbortController().signal).then(published => {
+    remoteKept = published
+    remoteAsk = null
+    return published
+  }, error => {
+    remoteAsk = null
+    throw error
+  })
+  return remoteAsk
+}
+
 /** Built-in courses load immediately, and published server courses from Postgres merge in without duplicates. */
 export function useCommunityCourses() {
   const [attempt, setAttempt] = useState(0)
-  const [remote, setRemote] = useState<readonly CommunityCourse[]>([])
+  const [remote, setRemote] = useState<readonly CommunityCourse[]>(() => remoteKept ?? [])
   const read = useMemo(() => {
     try {
       return { courses: readCommunityCourses(), failed: false }
@@ -54,14 +76,12 @@ export function useCommunityCourses() {
 
   useEffect(() => {
     if (read.failed || !communityApiUrl()) return
-    const controller = new AbortController()
     let active = true
-    void fetchCommunityCourses(controller.signal).then(published => {
+    void askRemote().then(published => {
       if (active) setRemote(published)
     })
     return () => {
       active = false
-      controller.abort()
     }
   }, [attempt, read.failed])
 
@@ -70,5 +90,13 @@ export function useCommunityCourses() {
     [read.courses, read.failed, remote],
   )
 
-  return { courses, failed: read.failed, tryAgain: () => setAttempt(n => n + 1) }
+  return {
+    courses,
+    failed: read.failed,
+    tryAgain: () => {
+      remoteKept = null
+      remoteAsk = null
+      setAttempt(n => n + 1)
+    },
+  }
 }
