@@ -88,6 +88,9 @@ const style = [
       <span class="star"><img src={page('pictures/star.png')} width={STAR} height={STAR} alt="" draggable="false" /></span>
     </button>
   </div>
+  <a class="down" href="#dig-in" aria-label="Go On Down">
+    <svg viewBox="0 0 13 13" aria-hidden="true"><path d="M5 1h3v6h3v2H9v1H8v1H7v1H6v-1H5v-1H4V9H2V7h3z" /></svg>
+  </a>
   <button class="again" type="button" aria-label="Set It Up Again" hidden>
     <svg viewBox="0 0 13 13" aria-hidden="true"><path d="M4 1h5v1h1v1h1v2h-2V4H8V3H5v1H4v1H3v3h1v1h1v1h3V9h1V8h2v2h-1v1H9v1H4v-1H3v-1H2V9H1V4h1V3h1V2h1zM9 0h1v1h1v1h1v3H8V4h1z" /></svg>
   </button>
@@ -209,7 +212,15 @@ const style = [
     padding: 12px;
     color: #fff;
   }
-  .again svg { width: 24px; height: 24px; fill: currentColor; }
+  .down {
+    position: absolute;
+    bottom: env(safe-area-inset-bottom, 0px);
+    left: 50%;
+    padding: 12px;
+    color: #fff;
+    transform: translateX(-50%);
+  }
+  :is(.again, .down) svg { width: 24px; height: 24px; fill: currentColor; }
 
   @media (max-width: 371px) { .world { --p: 2.7; } }
   @media (min-width: 500px) and (min-height: 880px) { .world { --p: 4; --lift: 0px; } }

@@ -16,11 +16,13 @@ interface Props {
   title?: string
   description?: string
   current?: 'changelog'
-  /** The home page is only its world. */
+  /** The home page begins in its world and ends deep under it. */
   home?: boolean
+  /** What the links at the foot stand on: the page, the ground of the landscape, or the dark far under it. */
+  foot?: 'page' | 'ground-foot' | 'deep'
 }
 
-const { title = 'Syntax', description = 'Learn math, science and code by doing. Free.', current, home = false } = Astro.props
+const { title = 'Syntax', description = 'Learn math, science and code by doing. Free.', current, home = false, foot = 'page' } = Astro.props
 
 // On Dev the website reads what Dev's own account saved, as the app does: first in the
 // head, before the colour is asked for. A build for Beta or the public site has none of it.
@@ -78,12 +80,12 @@ const word = renderToStaticMarkup(createElement(SyntaxWord))
 
     <main id="main"><slot /></main>
 
-    {!home && <footer>
+    <footer class={foot}>
       <a href={APP}>Open Syntax</a>
       <a href={page('changelog/')}>Changelog</a>
       <a href={GITHUB}>GitHub</a>
       <button type="button" data-theme-switch><span class="when-light">Night</span><span class="when-dark">Day</span></button>
-    </footer>}
+    </footer>
 
     <script>
       document.querySelector('[data-theme-switch]')?.addEventListener('click', () => {
@@ -173,6 +175,10 @@ const word = renderToStaticMarkup(createElement(SyntaxWord))
   }
   footer :is(a, button) { padding: 6px 0; color: var(--sx-ink-muted); }
   footer :is(a, button):hover { color: var(--sx-ink); }
+  .ground-foot { background: var(--near); }
+  .deep { background: var(--deep); }
+  :is(.ground-foot, .deep) :is(a, button) { color: rgb(255 255 255 / 0.72); }
+  :is(.ground-foot, .deep) :is(a, button):hover { color: #fff; }
   footer button { margin-left: auto; font: inherit; }
 
   @media (min-width: 701px) {

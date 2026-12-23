@@ -1,15 +1,15 @@
 ---
 // Every change to Syntax, a day at a time, on a sheet over the landscape, as every page in the app is.
+import Ridge from '../components/Ridge.astro'
 import Layout from '../layouts/Layout.astro'
 import { changeDays } from '../lib/changelog'
-import { page } from '../lib/site'
 
 const days = changeDays()
 ---
 
 <Layout title="Changelog | Syntax" description="What is new in Syntax." current="changelog">
   <header>
-    {['day', 'night'].map(time => <img class={`ridge ${time}`} src={page(`pictures/${time}-wide.png`)} width="760" height="340" alt="" />)}
+    <Ridge />
     <h1>Changelog</h1>
   </header>
   <ol>
@@ -34,7 +34,9 @@ const days = changeDays()
 </Layout>
 
 <style>
+  /* Only the ridge of the land shows. */
   header {
+    --ridge: -230px;
     position: relative;
     display: grid;
     align-items: end;
@@ -43,9 +45,6 @@ const days = changeDays()
     overflow: clip;
     color: var(--sx-world-ink);
   }
-  /* Only the ridge of the land shows, as behind the app's own pages. */
-  .ridge { position: absolute; left: 50%; bottom: -230px; width: 3040px; max-width: none; height: auto; margin-left: -1520px; image-rendering: pixelated; }
-  :global(:root:not([data-theme='dark'])) .night, :global(:root[data-theme='dark']) .day { display: none; }
   h1 { position: relative; margin-left: -0.04em; font-size: min(17.6vw, 180px); }
 
   ol {

@@ -18,6 +18,9 @@ interface Paint {
 
 const WHITE: RGB = [255, 255, 255]
 
+/** What the ground turns into further down. The page under the landscape uses the same two colours (Under.astro). */
+const DEEP: Record<'day' | 'night', RGB> = { day: [16, 46, 50], night: [9, 7, 24] }
+
 const PAINT: Record<Look, Paint> = {
   day: {
     sky: [[66, 116, 226], [98, 150, 242], [150, 188, 250], [218, 210, 240], [255, 204, 168]],
@@ -172,6 +175,32 @@ function slingshot(s: PixelStage, x: number, foot: number, day: boolean): void {
       const out = Math.round(Math.min(13, 1 + i * 1.5))
       for (const dx of [-1, 0, 1, 2]) s.plot3D(x + side * out + dx, foot - 9 - i, 20, wood[Math.max(0, (side < 0 ? 3 : 2) - Math.max(0, dx))]!, 3, 2)
     }
+}
+
+/** The ground under the landscape, from its foot down to the dark, with a few stones in it. It repeats sideways. */
+export function drawSoil(look: 'day' | 'night'): PixelStage {
+  const [w, h] = [240, 120]
+  const s = new PixelStage(w, h)
+  const [top, low] = [PAINT[look].near, DEEP[look]]
+  const mids = [0, 0.34, 0.67, 1].map(t => mixRgb(top, low, t))
+  const wave = (x: number, turns: number, turn: number) => Math.sin((x / w) * Math.PI * 2 * turns + turn)
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const deep = y / (h / 3.8) + wave(x, 1, 0.6) * 0.16 + wave(x, 3, 2) * 0.06 - 0.35
+      const step = Math.max(0, Math.min(2.99, deep))
+      const [band, past] = [Math.floor(step), step % 1]
+      s.setBgPixel(x, y, mids[band + (past > 0.72 && (past - 0.72) / 0.28 > bayer(x, y) ? 1 : 0)]!)
+    }
+  for (let y = h - 3; y < h; y++) for (let x = 0; x < w; x++) s.setBgPixel(x, y, low)
+  for (let i = 0; i < 11; i++) {
+    const [cx, cy, r] = [8 + Math.floor(hash(i + 7) * (w - 16)), 14 + Math.floor(hash(i + 77) * 44), 2.4 + hash(i + 177) * 3]
+    for (let dy = -6; dy <= 6; dy++)
+      for (let dx = -7; dx <= 7; dx++) {
+        const d = Math.hypot(dx / (r * 1.35), dy / r)
+        if (d < 1) s.setBgPixel(cx + dx, cy + dy, mixRgb(PAINT[look].near, dy < 1 ? PAINT[look].nearLip : low, d > 0.62 && dy < 0 ? 0.4 : dy < 1 ? 0.2 : 0.55))
+      }
+  }
+  return s
 }
 
 export const STAR = 28

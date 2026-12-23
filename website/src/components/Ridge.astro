@@ -1,0 +1,11 @@
+---
+// The ridge of the landscape, as behind the app's own pages. It hangs from the foot of whatever holds it.
+import { page } from '../lib/site'
+---
+
+{['day', 'night'].map(time => <img class={`ridge ${time}`} src={page(`pictures/${time}-wide.png`)} width="760" height="340" alt="" />)}
+
+<style>
+  .ridge { position: absolute; left: 50%; bottom: var(--ridge, 0px); width: 3040px; max-width: none; height: auto; margin-left: -1520px; image-rendering: pixelated; }
+  :global(:root:not([data-theme='dark'])) .night, :global(:root[data-theme='dark']) .day { display: none; }
+</style>

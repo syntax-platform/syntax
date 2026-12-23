@@ -1,6 +1,6 @@
 /* What every page of the website shares. The colours, the type and the key are the app's (tokens.css). */
-:root { color-scheme: light; }
-:root[data-theme='dark'] { color-scheme: dark; }
+:root { color-scheme: light; --near: rgb(38 98 82); --deep: rgb(16 46 50); }
+:root[data-theme='dark'] { color-scheme: dark; --near: rgb(22 17 48); --deep: rgb(9 7 24); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
@@ -47,6 +47,8 @@ h1, h2 { font-weight: 800; letter-spacing: -0.06em; line-height: 0.92; }
 }
 @media (hover: hover) { .key:hover .key-face { background: var(--sx-key-face-hover); } }
 .key:active .key-face { transform: translateY(4px); }
+/* On the dark ground a key is white. */
+.key-white { --sx-key-face: #fff; --sx-key-face-hover: #fff; --sx-key-ink: #111318; --sx-key-side: rgb(255 255 255 / 0.45); }
 .key-small { padding-bottom: 3px; border-radius: 12px; }
 .key-small .key-face { min-height: 34px; padding: 0 14px; font-size: 15px; }
 .key-small:active .key-face { transform: translateY(2px); }
