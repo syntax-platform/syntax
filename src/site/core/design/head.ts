@@ -104,7 +104,8 @@ export function liveBesideNew(key: string, leave: typeof leaveFor): void {
 const WAY_BACK_LOOK = `
 #new-design{position:fixed;z-index:60;right:20px;bottom:20px;height:32px;padding:0 14px;border:0;border-radius:16px;background:#eef0f3;color:#3d424d;font:600 13px/1 'Plus Jakarta Sans Variable',system-ui,sans-serif;cursor:pointer}
 /* On a phone the last thing on the page, in the room Classic keeps free above its bottom bar. */
-@media (max-width:639px){#new-design{position:relative;right:auto;bottom:auto;display:block;height:44px;border-radius:22px;padding:0 20px;margin:calc(-92px - env(safe-area-inset-bottom,0px)) auto calc(108px + env(safe-area-inset-bottom,0px))}}
+@media (max-width:639px){#new-design{position:relative;right:auto;bottom:auto;display:block;height:44px;border-radius:22px;padding:0 20px;margin:0 auto 24px}
+body:has(.sx-phone-bottom-dock) #new-design{margin:calc(-92px - env(safe-area-inset-bottom,0px)) auto calc(108px + env(safe-area-inset-bottom,0px))}}
 #new-design[hidden]{display:none}
 #new-design:focus-visible{outline:2px solid #1d55ee;outline-offset:2px}
 html[data-theme='dark'] #new-design{background:#2a2d35;color:#d5d8df}`
