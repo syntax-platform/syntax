@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { buildNotchedIslandPath } from '../ui/island'
 import {
   CAMERA_DISTANCE,
   perspectiveScale,
@@ -10,47 +9,7 @@ import {
 } from '../profile/orbitGeometry'
 import { PLANET_PX, profilePlanetSize } from '../profile/ProfileOrbit'
 
-describe('round orbit hole', () => {
-  it('keeps the circular notch unchanged when no vertical offset is given', () => {
-    const plain = buildNotchedIslandPath({ width: 520, height: 400, notchSize: 144, notchGap: 12 })
-    const zero = buildNotchedIslandPath({
-      width: 520,
-      height: 400,
-      notchSize: 144,
-      notchGap: 12,
-      notchOffsetY: 0,
-      notchSquash: 1,
-    })
-    expect(zero.path).toBe(plain.path)
-    expect(zero.notchDepth).toBe(zero.notchRadius)
-  })
-
-  it('lifts the notch centre above the edge by notchOffsetY', () => {
-    const geo = buildNotchedIslandPath({
-      width: 520,
-      height: 400,
-      notchSize: 300,
-      notchGap: 20,
-      notchOffsetY: 12,
-    })
-    expect(geo.hasNotch).toBe(true)
-    expect(geo.notchRadius).toBe(170)
-    expect(geo.notchDepth).toBe(158)
-    expect(geo.cy).toBe(-11)
-  })
-
-  it('still squashes the notch and fillet arcs vertically', () => {
-    const geo = buildNotchedIslandPath({
-      width: 520,
-      height: 400,
-      notchSize: 300,
-      notchGap: 20,
-      notchSquash: 0.6,
-    })
-    expect(geo.path).toContain('A 170 102 0 0 0')
-    expect(geo.path).toContain('A 10 6 0 0 1')
-  })
-
+describe('the orbit', () => {
   it('projects every ring through one perspective camera: the near side larger, the far side smaller', () => {
     const outer = 100
     for (const ring of [0, 1, 2] as const) {

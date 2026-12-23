@@ -10,11 +10,11 @@ Each shared UI part lives in its own folder with its own stylesheet and is regis
 - `card/`: Shared course card wrapping `CourseCover` with 14px corners, hover underline, and 2px focus ring (`CourseCard`, part target `ui.card@1`).
 - `countMark/`: Small outline count mark beside headings and nav items with numeric `value`, accessible `label`, and crisp 1.5px SVG stroke (`CountMark`, part target `ui.count-mark@1`).
 - `dialog/`: Accessible modal dialog and confirm dialog with focus trap, inert background, Escape close, focus restoration, and iOS-safe scroll lock (`Dialog`, `ConfirmDialog`, part target `ui.dialog@1`).
-- `island/`: Thick tab outline container (`Island`, `IslandHeader`) and SVG-notched variant (`NotchedIsland`, part target `ui.island@1`).
+- `island/`: Thick tab outline container (`Island`, `IslandHeader`) (part target `ui.island@1`).
 - `lane/`: Sideways-scrolling row of course covers with mandatory x-snapping, gutter-aligned scroll padding, and clipping-safe outline room (`Lane`, part target `ui.lane@1`).
 - `menu/`: Viewport-bounded dropdown menu shell with keyboard navigation, 44px phone rows, and radio/action items (`MenuPanel`, `MenuItem`, `MenuRadioItem`, `MenuGroupLabel`, `MenuSeparator`, part target `ui.menu@1`).
 - `page/`: `Page` is a page of text: its name on a plate in a cover colour and one calm column (What's New). `Section` is a heading (a link with a chevron when it has a full list) over its content; `RowList` and `Row` are flat rows with a hairline.
-- `planet/`: Category registry (`categories.ts`), square-root sizing (`sizing.ts`) and the pixel-art category sphere (`Planet.tsx`, part target `ui.planet@1`).
+- `planet/`: The subjects' registry (`categories.ts`), their pixel palettes and the clock the profile's planets turn by.
 - `sheet/`: Bottom sheet on phones (`vaul`, swipe-down with velocity snap, grabber handle) and centred dialog on desk, sharing overlay and 44px close geometry with `dialog/` (part target `ui.sheet@1`). `aside` makes it a panel at the right on desk over a light backdrop, and a shorter sheet on a phone, for an editor that shows its changes live on the page behind (Edit Profile). Focus moves in on open and Tab stays inside on both.
 - `state/`: Centered message state block (`StateBlock`, `StateArt`) (part target `ui.state@1`).
 - `loading/`: The one way something that is not there yet gets on the screen. `Arrive` takes `here`, `coming` or `failed`: nothing for 150ms, then the shape of what comes (elements with the class `sx-shape`, at their real size) or the breathing S for a whole page, words after 4 seconds, Try Again after 12, and what happened when it failed. index.html draws the same picture before Syntax has loaded; `scripts/opening.mjs` compares the two.

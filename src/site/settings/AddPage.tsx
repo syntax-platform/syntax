@@ -21,7 +21,7 @@ import {
 import { AddImportPanel, type AddImportMode } from './AddImportPanel'
 import { AddToolSheet } from './AddToolSheet'
 import { SearchBox } from '../ui/searchBox'
-import { SettingsStateBlock } from './SettingsStates'
+import { StateBlock } from '../ui/state'
 import './settings.css'
 
 /** Whether the list of what can be added is here yet. */
@@ -331,42 +331,36 @@ export function AddPage({
       )}
 
       {effectiveOffline ? (
-        <SettingsStateBlock
+        <StateBlock
           art="offline"
           title="You're offline"
-          subtitle="Finding courses and tools needs a connection. You can still add one from a file."
-          primaryLabel="From a File"
-          onPrimary={() => setImportMode('file')}
-          secondaryLabel="Try Again"
-          onSecondary={onRetryCatalog}
+          description="Finding courses and tools needs a connection. You can still add one from a file."
+          primaryAction={{ label: 'From a File', onClick: () => setImportMode('file') }}
+          secondaryAction={{ label: 'Try Again', onClick: onRetryCatalog }}
           testId="add-state-offline"
           role="status"
         />
       ) : isFailed ? (
-        <SettingsStateBlock
+        <StateBlock
           art="failed"
           title="Can't reach the list right now"
-          subtitle="Your Courses and tools still work. You can still add one from a file."
-          primaryLabel="Try Again"
-          onPrimary={onRetryCatalog}
-          secondaryLabel="From a File"
-          onSecondary={() => setImportMode('file')}
+          description="Your Courses and tools still work. You can still add one from a file."
+          primaryAction={{ label: 'Try Again', onClick: onRetryCatalog }}
+          secondaryAction={{ label: 'From a File', onClick: () => setImportMode('file') }}
           testId="add-state-failed"
           role="alert"
         />
       ) : allEntries.length === 0 ? (
-        <SettingsStateBlock
+        <StateBlock
             art="empty"
             title="Nothing in the List Yet"
-            subtitle="You can still add a course or tool from a file or a link."
-            primaryLabel="From a File"
-            onPrimary={() => setImportMode('file')}
-            secondaryLabel="From a Link"
-            onSecondary={() => setImportMode('link')}
+            description="You can still add a course or tool from a file or a link."
+            primaryAction={{ label: 'From a File', onClick: () => setImportMode('file') }}
+            secondaryAction={{ label: 'From a Link', onClick: () => setImportMode('link') }}
             testId="add-state-empty"
           />
       ) : filteredEntries.length === 0 ? (
-        <SettingsStateBlock
+        <StateBlock
           art="search"
           title={
             trimmedSearch
@@ -377,17 +371,16 @@ export function AddPage({
                   ? 'No courses in the list'
                   : 'No matches'
           }
-          subtitle={
+          description={
             trimmedSearch
               ? 'Check the spelling, or add a course or tool from a file or a link.'
               : 'You can still add a course or tool from a file or a link.'
           }
-          primaryLabel={trimmedSearch ? 'Clear Search' : 'Show All'}
-          onPrimary={() => {
+          primaryAction={{ label: trimmedSearch ? 'Clear Search' : 'Show All', onClick: () => {
             setSearchValue('')
             setKindFilter('all')
             if (trimmedSearch) document.querySelector<HTMLInputElement>('[data-testid="add-search"]')?.focus()
-          }}
+          } }}
           testId="add-state-nothing-found"
         />
       ) : (

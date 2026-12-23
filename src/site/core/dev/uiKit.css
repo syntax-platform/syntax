@@ -98,30 +98,6 @@
   font-size: 20px;
 }
 
-.sx-uikit-notch-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.sx-uikit-notch-copy.is-center {
-  align-items: center;
-  text-align: center;
-}
-
-.sx-uikit-notch-title {
-  margin: 0;
-  font-size: var(--sx-text-title);
-  font-weight: 600;
-  color: var(--sx-ink);
-}
-
-.sx-uikit-notch-sub {
-  margin: 0;
-  font-size: var(--sx-text-meta);
-  color: var(--sx-ink-muted);
-}
-
 .sx-uikit-counts {
   margin-top: 16px;
   display: flex;

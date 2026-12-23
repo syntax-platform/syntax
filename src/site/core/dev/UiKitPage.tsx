@@ -11,7 +11,7 @@ import { CourseCard } from '../../ui/card'
 import { CountMark } from '../../ui/countMark'
 import { PressFace, PressName } from '../../ui/key'
 import { ConfirmDialog } from '../../ui/dialog'
-import { Island, IslandHeader, NotchedIsland } from '../../ui/island'
+import { Island, IslandHeader } from '../../ui/island'
 import { Key } from '../../ui/key'
 import { Lane } from '../../ui/lane'
 import { MenuGroupLabel, MenuItem, MenuPanel, MenuRadioItem, MenuSeparator } from '../../ui/menu'
@@ -129,61 +129,6 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
             </div>
           </div>
         </Island>
-      </div>
-
-      <h2 className="sx-uikit-section-label">Notch (NotchedIsland)</h2>
-      <div className="sx-uikit-grid-2">
-        <NotchedIsland
-          notchSize={144}
-          notchGap={10}
-          notchAlign="center"
-          data-testid="uikit-notched-center-144"
-          notch={<div className="sx-uikit-avatar">144</div>}
-        >
-          <div className="sx-uikit-notch-copy is-center">
-            <h3 className="sx-uikit-notch-title">Centre notch, 144px</h3>
-            <p className="sx-uikit-notch-sub">Profile desktop avatar size, 10px gap, 10px joins.</p>
-          </div>
-        </NotchedIsland>
-
-        <NotchedIsland
-          notchSize={120}
-          notchGap={10}
-          notchAlign="center"
-          data-testid="uikit-notched-center-120"
-          notch={<div className="sx-uikit-avatar">120</div>}
-        >
-          <div className="sx-uikit-notch-copy is-center">
-            <h3 className="sx-uikit-notch-title">Centre notch, 120px</h3>
-            <p className="sx-uikit-notch-sub">Profile phone avatar size, 10px gap, 10px joins.</p>
-          </div>
-        </NotchedIsland>
-
-        <NotchedIsland
-          notchSize={96}
-          notchGap={10}
-          notchAlign="start"
-          data-testid="uikit-notched-start-96"
-          notch={<div className="sx-uikit-avatar is-sm">96</div>}
-        >
-          <div className="sx-uikit-notch-copy">
-            <h3 className="sx-uikit-notch-title">Start notch, 96px</h3>
-            <p className="sx-uikit-notch-sub">Left-aligned cutout, 10px gap.</p>
-          </div>
-        </NotchedIsland>
-
-        <NotchedIsland
-          notchSize={72}
-          notchGap={8}
-          notchAlign="start"
-          data-testid="uikit-notched-start-72"
-          notch={<div className="sx-uikit-avatar is-sm">72</div>}
-        >
-          <div className="sx-uikit-notch-copy">
-            <h3 className="sx-uikit-notch-title">Start notch, 72px</h3>
-            <p className="sx-uikit-notch-sub">Compact left-aligned cutout, 8px gap.</p>
-          </div>
-        </NotchedIsland>
       </div>
 
       <h2 className="sx-uikit-section-label">Count mark</h2>

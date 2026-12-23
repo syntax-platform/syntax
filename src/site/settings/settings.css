@@ -184,57 +184,6 @@
   color: var(--sx-ink-muted);
 }
 
-/* --------------------------------------------------------------------------
-   Centred Message States (empty, offline, failed, nothing found)
-   -------------------------------------------------------------------------- */
-.sx-set-state {
-  min-height: 44vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: var(--sx-space-3);
-  padding: var(--sx-space-8) 0;
-}
-
-.sx-set-state-art {
-  width: 144px;
-  height: 100px;
-  color: var(--sx-ink-muted);
-  margin-bottom: var(--sx-space-1);
-}
-
-.sx-set-state-accent {
-  stroke: var(--sx-accent);
-}
-
-.sx-set-state-title {
-  margin: 0;
-  font-size: var(--sx-text-title);
-  font-weight: 400;
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink);
-  max-width: 32ch;
-}
-
-.sx-set-state-sub {
-  margin: 0;
-  font-size: var(--sx-text-body);
-  line-height: var(--sx-leading-body);
-  color: var(--sx-ink-muted);
-  max-width: 40ch;
-}
-
-.sx-set-state-actions {
-  margin-top: var(--sx-space-2);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sx-space-2);
-}
-
 /* Import panels: file drop / link field / look-before-adding */
 .sx-import-file-input {
   position: absolute;
