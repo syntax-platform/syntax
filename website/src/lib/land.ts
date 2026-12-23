@@ -1,11 +1,10 @@
 import { buildPixelPalette, mixRgb, type RGB } from '../../../src/site/pixelCards/palette'
 import { bayer, PixelStage } from '../../../src/site/pixelCards/stage'
 import { goldStar, hash, outline, sky, stars } from '../../../src/site/welcome/signInScenes'
-import { groundUp, hillUp, knollUp, LANDS, SEAT_UP, type Shape } from './world'
+import { frontUp, hillUp, SCENES, type Shape } from './world'
 
-/** The app's landscape by day and by night, and two others with the same ground, so only what pulls is different. */
+/** The app's landscape by day and by night, and two other worlds. */
 export type Look = 'day' | 'night' | 'moon' | 'mars'
-export type Thing = 'star' | 'ball' | 'anvil'
 
 interface Paint {
   sky: readonly RGB[]
@@ -58,16 +57,15 @@ const PAINT: Record<Look, Paint> = {
   },
 }
 
-export const nearColour = (look: Look) => `rgb(${PAINT[look].near.join(' ')})`
 export const topColour = (look: Look) => `rgb(${PAINT[look].sky[0]!.join(' ')})`
 
 /** The top of the sky's colours; above it the first colour goes on, so the picture can stand in a window of any height. */
-const SKY_TOP = 226
-const SKY_FOOT = 80
+const SKY_TOP = 240
+const SKY_FOOT = 78
 
 export function drawLand(look: Look, shape: Shape): PixelStage {
-  const land = LANDS[shape]
-  const { w, h } = land
+  const scene = SCENES[shape]
+  const { w, h } = scene
   const mid = w / 2
   const s = new PixelStage(w, h)
   const paint = PAINT[look]
@@ -81,7 +79,7 @@ export function drawLand(look: Look, shape: Shape): PixelStage {
   for (let up = SKY_FOOT; up < h; up += 10) for (let x = 0; x < w; x += 2) s.blendBgPixel(x, y(up), grid, faint)
   for (let x = mid % 10; x < w; x += 10) for (let row = 0; row < y(SKY_FOOT); row += 2) s.blendBgPixel(x, row, grid, faint)
 
-  const orb = wide ? { x: mid + 132, y: y(184), r: 16 } : { x: mid + 6, y: y(92), r: 10 }
+  const orb = wide ? { x: mid + 120, y: y(131), r: 17 } : { x: mid + 36, y: y(140), r: 11 }
   if (look === 'day') {
     s.drawGlow(orb.x, orb.y, orb.r * 4, [255, 236, 170], 0.7)
     s.drawSphere3D(orb.x, orb.y, 0, orb.r, pal.gold, { glossy: false })
@@ -127,16 +125,15 @@ export function drawLand(look: Look, shape: Shape): PixelStage {
       if (lip) s.setBgPixel(x, from, lip)
     }
   }
-  fill(x => 87 + Math.sin(x * 0.05 + 1.3) * 5 + Math.sin(x * 0.115 + 2.6) * 2, paint.far, null)
-  fill(x => hillUp(land, x), paint.hill, paint.hillLip, mixRgb(paint.hill, paint.near, 0.35))
-  if (look === 'moon' || look === 'mars') craters(s, wide, y, x => hillUp(land, x - mid), mixRgb(paint.hill, paint.near, 0.5), paint.hillLip)
-  fill(x => knollUp(land, x), mixRgb(paint.near, paint.nearLip, 0.1), paint.nearLip, paint.near)
+  fill(x => 92 + Math.sin(x * 0.05 + 1.3) * 5 + Math.sin(x * 0.115 + 2.6) * 2, paint.far, null)
+  fill(x => hillUp(scene, x), paint.hill, paint.hillLip, mixRgb(paint.hill, paint.near, 0.35))
+  if (look === 'moon' || look === 'mars') craters(s, wide, y, x => hillUp(scene, x - mid), mixRgb(paint.hill, paint.near, 0.5), paint.hillLip)
+  fill(x => frontUp(scene, x), mixRgb(paint.near, paint.nearLip, 0.1), paint.nearLip, paint.near)
   // The foot is one flat colour, which the next part of the page goes on from.
   for (let row = h - 4; row < h; row++) for (let x = 0; x < w; x++) s.setBgPixel(x, row, paint.near)
-  if (look === 'day' || look === 'night') grass(s, w, x => y(knollUp(land, x - mid)), look === 'night')
+  if (look === 'day' || look === 'night') grass(s, w, x => y(frontUp(scene, x - mid)), look === 'night')
 
-  flag(s, mid + land.flag, y(groundUp(land, land.flag)), pal)
-  slingshot(s, mid + land.seat, y(SEAT_UP), look === 'day')
+  slingshot(s, mid + scene.seat, y(frontUp(scene, scene.seat)), look === 'day')
   outline(s, look !== 'day')
   return s
 }
@@ -166,11 +163,6 @@ function grass(s: PixelStage, w: number, top: (x: number) => number, dark: boole
   }
 }
 
-function flag(s: PixelStage, x: number, foot: number, pal: ReturnType<typeof buildPixelPalette>): void {
-  for (let up = 0; up <= 19; up++) for (const dx of [0, 1]) s.plot3D(x + dx, foot - up, 10, pal.ivory[dx ? 1 : 3], 4, 2)
-  for (let i = 0; i < 8; i++) for (let dx = 2; dx <= 11 - Math.abs(i - 3.5); dx++) s.plot3D(x + dx, foot - 19 + i, 10, pal.accent[i < 4 ? 3 : 2], 5, 2)
-}
-
 /** Its two arms reach up to either side of the star, `HOLD` above the ground. */
 function slingshot(s: PixelStage, x: number, foot: number, day: boolean): void {
   const wood: RGB[] = day ? [[104, 58, 34], [156, 92, 50], [206, 136, 78]] : [[92, 52, 60], [142, 84, 82], [198, 132, 112]]
@@ -182,48 +174,12 @@ function slingshot(s: PixelStage, x: number, foot: number, day: boolean): void {
     }
 }
 
-/** The order the pictures shade in, as a strip that goes from solid to nothing: each pixel four of the screen's. */
-export function drawMelt(): PixelStage {
-  const s = new PixelStage(16, 192)
-  for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) if (y / s.h < bayer(x >> 2, y >> 2)) s.setBgPixel(x, y, WHITE)
-  return s
-}
+export const STAR = 18
 
-const ANVIL = [
-  '................',
-  '.44444444444433.',
-  '3333333333333332',
-  '.222222222222221',
-  '...22222222221..',
-  '.....222221.....',
-  '.....222221.....',
-  '....22222221....',
-  '..333333333332..',
-  '..222222222221..',
-]
-
-export const THING_SIZE = 18
-
-/** A thing to throw, alone on see-through ground, in a square a little bigger than itself. */
-export function drawThing(thing: Thing): PixelStage {
-  const s = new PixelStage(THING_SIZE, THING_SIZE)
-  const pal = buildPixelPalette('violet', false)
-  const c = (THING_SIZE - 1) / 2
-  if (thing === 'star') goldStar(s, c, c, 8, Math.PI * 0.3, pal.gold, 0)
-  else if (thing === 'ball') {
-    const skin: RGB[] = [[126, 48, 22], [184, 78, 30], [230, 118, 46], [250, 160, 84], [255, 208, 150]]
-    s.drawSphere3D(c, c, 0, 7, skin, { glossy: true })
-    for (let y = 0; y < THING_SIZE; y++)
-      for (let x = 0; x < THING_SIZE; x++) {
-        const [dx, dy] = [x - c, y - c]
-        if (Math.hypot(dx, dy) > 6.6) continue
-        const seam = Math.abs(dx) < 0.6 || Math.abs(dy) < 0.6 || Math.abs(Math.hypot(Math.abs(dx) - 8.6, dy) - 5) < 0.55
-        if (seam) s.plot3D(x, y, 50, [74, 30, 24], 2, 1)
-      }
-  } else {
-    const iron: RGB[] = [[30, 32, 44], [54, 58, 76], [86, 92, 114], [128, 136, 160], [196, 204, 222]]
-    ANVIL.forEach((row, y) => [...row].forEach((tone, x) => tone !== '.' && s.plot3D(x + 1, y + 4, 0, iron[Number(tone)]!, 3, 1)))
-  }
+/** The star alone, in a square a little bigger than itself. */
+export function drawStar(): PixelStage {
+  const s = new PixelStage(STAR, STAR)
+  goldStar(s, (STAR - 1) / 2, (STAR - 1) / 2, 8, Math.PI * 0.3, buildPixelPalette('violet', false).gold, 0)
   outline(s, true)
   return s
 }
