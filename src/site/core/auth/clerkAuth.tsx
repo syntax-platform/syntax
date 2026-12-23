@@ -106,39 +106,6 @@ const LAST_SAVE_MS = 4_000
 /** How long Clerk may take to load before Sign in says it isn't loading. */
 export const CLERK_LOAD_TIMEOUT_MS = 10_000
 
-/**
- * Fired once when someone signs in (not on a reload) while this device had
- * saved progress of its own: that progress now belongs to the account.
- * `detail.lessons` is the number of finished lessons it held.
- */
-export const ACCOUNT_LOCAL_JOINED_EVENT = 'syntax:account-local-joined'
-
-let localJoinedPending = false
-
-/**
- * Whether progress from this device just joined the account and nobody has said so yet. Reading it
- * clears it, so the welcome's You're In or the site's notice says it once.
- */
-export function takeLocalJoined(): boolean {
-  const was = localJoinedPending
-  localJoinedPending = false
-  return was
-}
-
-/** Set at sign out, so the welcome that follows can say so. In the tab, so it survives the reload. */
-const SIGNED_OUT_NOTE_KEY = 'syntax.auth.signed-out.v1'
-
-/** Whether this tab just signed out. Reading it clears it. */
-export function takeSignedOutNote(): boolean {
-  try {
-    const was = sessionStorage.getItem(SIGNED_OUT_NOTE_KEY) !== null
-    sessionStorage.removeItem(SIGNED_OUT_NOTE_KEY)
-    return was
-  } catch {
-    return false
-  }
-}
-
 function countLocalProgress(): { courses: number; lessons: number } {
   const progress = readAllCourseProgress()
   const courses = Object.values(progress).filter(
@@ -352,10 +319,6 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
           courses: local.courses,
           lessons: local.lessons,
         })
-        localJoinedPending = true
-        window.dispatchEvent(
-          new CustomEvent(ACCOUNT_LOCAL_JOINED_EVENT, { detail: { lessons: local.lessons } }),
-        )
       }
     }
     startupUidRef.current = uid
@@ -414,11 +377,6 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
           return failed(err instanceof Error ? err.message : String(err))
         }
         setSessionTokenGetter(null)
-        try {
-          sessionStorage.setItem(SIGNED_OUT_NOTE_KEY, '1')
-        } catch {
-          // The welcome says Welcome Back instead.
-        }
         syncClerkUser(null)
         logInfo('auth', 'auth.sign_out', 'Signed out of Syntax account.')
         return true

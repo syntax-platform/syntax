@@ -4,7 +4,7 @@ import {
   filterActivityRecordsUpToToday,
   formatUtcDayKey,
   parseLocalDayKey,
-  recordLessonFinish,
+  markCourseLessonFinished,
   readLocalLessonActivityRecords,
   type LessonFinishRecord,
 } from '../courses'
@@ -171,10 +171,10 @@ describe('Activity calendar math and deduplication', () => {
   })
 
   it('counts a finish only once per lesson per local day and allows retakes on a later day', () => {
-    recordLessonFinish({ courseId: 'sample-boolean-circuits', lessonId: 'when-is-a-wire-on', localDay: '2026-12-07' })
-    recordLessonFinish({ courseId: 'sample-boolean-circuits', lessonId: 'when-is-a-wire-on', localDay: '2026-12-07' })
-    recordLessonFinish({ courseId: 'sample-boolean-circuits', lessonId: 'both-have-to-be-on', localDay: '2026-12-07' })
-    recordLessonFinish({ courseId: 'sample-boolean-circuits', lessonId: 'when-is-a-wire-on', localDay: '2026-12-08' })
+    markCourseLessonFinished('sample-boolean-circuits', 'when-is-a-wire-on', 4, '2026-12-07')
+    markCourseLessonFinished('sample-boolean-circuits', 'when-is-a-wire-on', 4, '2026-12-07')
+    markCourseLessonFinished('sample-boolean-circuits', 'both-have-to-be-on', 4, '2026-12-07')
+    markCourseLessonFinished('sample-boolean-circuits', 'when-is-a-wire-on', 4, '2026-12-08')
 
     const saved = readLocalLessonActivityRecords()
     expect(saved.length).toBe(3)

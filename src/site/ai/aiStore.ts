@@ -6,7 +6,7 @@ import { logWarn } from '../core/log'
 import { serverUrl } from '../core/server'
 import { readDevAiOverride, readDevCreatePreset, subscribeMadeCourses } from '../create/space/createClient'
 import { createServerSource } from './serverSource'
-import type { Activity, AiConnection, AiJob, AiSource, ProblemKind, Result, UndoOutcome } from './types'
+import type { Activity, AiConnection, AiSource, ProblemKind, Result } from './types'
 
 export type Connections =
   | { status: 'loading' }
@@ -97,22 +97,6 @@ export async function disconnectAi(id: string): Promise<Result<null>> {
     set({ connections: { status: 'ready', list: state.connections.list.filter(item => item.id !== id) } })
   }
   if (!answer.ok) logWarn('ai', 'ai.disconnect_failed', answer.say, { why: answer.why })
-  return answer
-}
-
-export async function undoJob(job: AiJob): Promise<Result<UndoOutcome>> {
-  if (readDevCreatePreset()) {
-    set({
-      activity: {
-        ...state.activity,
-        jobs: state.activity.jobs.map(item => (item.id === job.id ? { ...item, undone: true, canUndo: false } : item)),
-      },
-    })
-    return { ok: true, value: { undone: 1, kept: [] } }
-  }
-  if (!source) return { ok: false, why: 'failed', say: 'Try again in a moment.' }
-  const answer = await source.undo(job)
-  if (!answer.ok) logWarn('ai', 'ai.undo_failed', answer.say, { runId: job.id, why: answer.why })
   return answer
 }
 

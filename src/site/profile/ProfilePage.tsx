@@ -748,7 +748,7 @@ function ProfileAccountPage({
       <ActivityProvider
         courses={timelineCourses}
         todayKey={todayKey}
-        fixtureRecords={activityRecords}
+        records={activityRecords}
       >
         {head}
         <ProfileBar
