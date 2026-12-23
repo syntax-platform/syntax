@@ -66,9 +66,8 @@ import {
   resetSigningOutForTest,
   SyntaxAuthProvider,
 } from '../core/auth/clerkAuth'
-import { resetCloudSyncState } from '../core/sync/syncState'
+import { resetCloudSyncState, setAccountAnswer } from '../core/sync/syncState'
 import { installOfficialCourseById } from '../courses/installCourse'
-import { forgetLibraryConfirmation } from '../courses/libraryGate'
 import {
   installSiteExtension,
   markCourseLessonFinished,
@@ -124,7 +123,7 @@ beforeEach(() => {
   setLogRoute(null)
   resetAccountStoreForTest()
   resetCloudSyncState()
-  forgetLibraryConfirmation()
+  setAccountAnswer(null)
   resetMissingClerkKeyWarningForTest()
   resetSigningOutForTest()
   clerkMock.user = null

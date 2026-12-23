@@ -16,8 +16,6 @@ export interface LibraryToolsProps {
   onClear: () => void
   sort: { value: string; options: ReadonlyArray<{ id: string; label: string }>; onPick: (id: string) => void }
   onNavigate: (path: string) => void
-  /** The Library is on screen, so typing anywhere on it starts a search. */
-  listening: boolean
 }
 
 /** A key that writes something, pressed while nothing else is taking what is typed. */
@@ -53,17 +51,16 @@ function useRisesWithKeyboard(root: RefObject<HTMLElement | null>) {
 }
 
 /** Search, Filter and Browse over the top of the list: quiet until they are wanted (library.css). */
-export function LibraryTools({ query, onQuery, onSearchKey, narrowings, onClear, sort, onNavigate, listening }: LibraryToolsProps) {
+export function LibraryTools({ query, onQuery, onSearchKey, narrowings, onClear, sort, onNavigate }: LibraryToolsProps) {
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (!listening) return
     // Focused as the key goes down, the field gets the letter itself.
     const onKeyDown = (event: KeyboardEvent) => {
       if (startsSearch(event)) root.current?.querySelector('input')?.focus({ preventScroll: true })
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [listening])
+  }, [])
 
   useRisesWithKeyboard(root)
 

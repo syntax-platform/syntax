@@ -10,7 +10,7 @@ function open(path: string, signedIn = true) {
   window.history.replaceState(null, '', path)
   window.dispatchEvent(new PopStateEvent('popstate'))
   const App = signedIn ? SiteWithCourses : SiteApp
-  render(<App channelOverride="dev" routerHook={useSitePlace} preloadLibraryOnIdle={false} />)
+  render(<App channelOverride="dev" routerHook={useSitePlace} />)
 }
 const at = () => window.location.pathname
 const marked = () => within(screen.getByRole('navigation', { name: 'Places' })).getAllByRole('link').filter(link => link.getAttribute('aria-current')).map(link => link.textContent)

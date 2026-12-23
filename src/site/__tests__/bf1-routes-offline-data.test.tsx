@@ -101,7 +101,6 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       <SiteWithCourses
         channelOverride="dev"
         routerHook={locCourse.hook}
-        preloadLibraryOnIdle={false}
       />,
     )
 
@@ -118,7 +117,6 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       <SiteWithCourses
         channelOverride="dev"
         routerHook={locLesson.hook}
-        preloadLibraryOnIdle={false}
       />,
     )
 
@@ -174,7 +172,6 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       <SiteWithCourses
         channelOverride="dev"
         routerHook={loc.hook}
-        preloadLibraryOnIdle={false}
       />,
     )
 
@@ -187,7 +184,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
   it('B28: a link with a question mark part does not log a spurious navigation.not_found warning', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const loc = memoryLocation({ path: '/welcome', searchPath: 'from=settings' })
-    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
     await waitFor(() => {
       expect(screen.getByTestId('onboarding')).toBeTruthy()
@@ -206,7 +203,6 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       <SiteWithCourses
         channelOverride="dev"
         routerHook={loc.hook}
-        preloadLibraryOnIdle={false}
       />,
     )
 

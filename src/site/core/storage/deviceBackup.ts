@@ -1,6 +1,6 @@
 import { isSyntaxKey, readBackupKeys } from './backupKeys'
 import { CLOUD_SYNC_APPLIED_EVENT } from '../sync/syncState'
-import { HOME_RECENCY_EVENT, LESSON_ACTIVITY_EVENT, SITE_COURSES_EVENT } from '../../courses'
+import { SITE_COURSES_EVENT } from '../../courses'
 import { logInfo, logWarn } from '../log'
 import { applyColorMode, readColorModePreference } from '../theme/colorMode'
 
@@ -120,7 +120,7 @@ export function finishBackupRestore(keyCount: number): void {
   logInfo('profile', 'profile.backup_restored', 'Restored a backup onto this device.', { keyCount })
   applyColorMode(readColorModePreference())
   if (typeof window === 'undefined') return
-  for (const name of [CLOUD_SYNC_APPLIED_EVENT, SITE_COURSES_EVENT, LESSON_ACTIVITY_EVENT, HOME_RECENCY_EVENT]) {
+  for (const name of [CLOUD_SYNC_APPLIED_EVENT, SITE_COURSES_EVENT]) {
     window.dispatchEvent(new CustomEvent(name))
   }
   try {

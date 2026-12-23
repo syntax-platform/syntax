@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
-import { usePageVisible } from '../frame/pageVisibility'
 import { usePrefersReducedMotion } from '../ui/useMedia'
 import { live, type Live } from './live'
 import type { SyntaxHue } from './palette'
@@ -36,7 +35,6 @@ export interface PixelSceneCanvasProps {
 export function PixelSceneCanvas({ scene, hue, dark, portrait = false, foil = false, still = false, priority = false, bare = false, light, className }: PixelSceneCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const moving = useRef<Live | null>(null)
-  const pageVisible = usePageVisible()
   const moves = !(usePrefersReducedMotion() || still)
   const w = portrait ? PORTRAIT_W : STAGE_W
   const h = portrait ? PORTRAIT_H : STAGE_H
@@ -61,7 +59,7 @@ export function PixelSceneCanvas({ scene, hue, dark, portrait = false, foil = fa
     }
   }, [scene, hue, dark, foil, moves, bare, light, w, h])
 
-  useEffect(() => moving.current?.play(pageVisible), [pageVisible, scene, hue, dark, foil, moves, bare, light, w, h])
+  useEffect(() => moving.current?.play(true), [scene, hue, dark, foil, moves, bare, light, w, h])
   useEffect(() => moving.current?.look(priority), [priority, scene, hue, dark, foil, moves, bare, light, w, h])
 
   return <canvas ref={canvasRef} width={w} height={h} aria-hidden="true" className={className ? `sx-pixels ${className}` : 'sx-pixels'} />

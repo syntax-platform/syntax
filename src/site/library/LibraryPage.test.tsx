@@ -10,7 +10,7 @@ const NOT_STARTED = 'sample-orbits-and-gravity'
 
 function open(path = '/library', searchPath?: string) {
   const loc = memoryLocation({ path, searchPath, record: true })
-  render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
+  render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
   return loc
 }
 const rows = () => screen.queryAllByTestId('library-course-row').map(row => row.dataset.courseId!)
@@ -127,7 +127,7 @@ describe('The Library', () => {
   it('with nothing added offers Syntax’s own courses, narrowed by a search, and starting one adds it', async () => {
     signInTestPerson()
     const loc = memoryLocation({ path: '/library', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
     const all = rows().length
     expect(all).toBeGreaterThan(3)
     typed('orbit')

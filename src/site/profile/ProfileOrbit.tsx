@@ -7,7 +7,6 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react'
-import { usePageVisible } from '../frame/pageVisibility'
 import {
   getCategoriesVersion,
   hashCategoryKey,
@@ -624,7 +623,6 @@ export function ProfileOrbitStage({
   const orbitSpeedRef = useRef(slowed ? ORBIT_SLOW_SPEED : 1)
   const frameRef = useRef<() => void>(() => {})
 
-  const pageVisible = usePageVisible()
   // Scrolled out of sight, the orbit stops (DECISIONS N41): it is drawn again the moment it returns.
   const onScreen = useInView(stageRef)
   const [reducedMotion, setReducedMotion] = useState<boolean>(prefersReducedMotion)
@@ -814,8 +812,6 @@ export function ProfileOrbitStage({
     palettes.current.clear()
     const draw = () => renderFrame((ink ??= resolveRingColor(stageRef.current)))
     frameRef.current = draw
-    // A page waiting hidden draws nothing; it draws as it is shown (pageVisible is a dependency).
-    if (!pageVisible) return
     draw()
 
     if (paused || !onScreen) return
@@ -834,7 +830,7 @@ export function ProfileOrbitStage({
       draw()
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ringsSize, placed, paused, reducedMotion, pageVisible, onScreen, themeRev, grid, grey, hitMin, isPhone])
+  }, [ringsSize, placed, paused, reducedMotion, onScreen, themeRev, grid, grey, hitMin, isPhone])
 
   // Keep highlights drawn even while paused.
   useEffect(() => {

@@ -6,7 +6,7 @@ import {
   readInstalledCourseRecords,
   readOfficialInstalledCourseRecords,
   recordToSiteCourse,
-  removeInstalledCourse,
+  removeSiteExtension,
   resetSiteExtensionsForTest,
   resolveCourseDocument,
   setSiteExtensionEnabled,
@@ -79,7 +79,7 @@ describe('course and extension storage boundary selectors', () => {
     expect(setSiteExtensionEnabled(official.id, false)).toBe(true)
     expect(findInstalledCourseById(official.id)?.enabled).toBe(false)
 
-    expect(removeInstalledCourse(official.id)).toBe(true)
+    expect(removeSiteExtension(official.id)).toBe(true)
     expect(findInstalledCourseById(official.id)).toBeUndefined()
     expect(readOfficialInstalledCourseRecords()).toEqual([])
   })

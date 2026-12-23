@@ -8,9 +8,8 @@ import { syntaxCourse } from './realCourses'
 import type { CourseOrigin, SiteCourseProgress, SiteExtensionRecord } from './types'
 
 export const COURSE_STATE_STORAGE_KEY = 'syntax.course.state.v1'
+/** Something this person has or did changed on this device. Every screen reads again from here (index.ts). */
 export const SITE_COURSES_EVENT = 'syntax:site-courses-changed'
-export const LESSON_ACTIVITY_EVENT = 'syntax:lesson-activity-changed'
-export const HOME_RECENCY_EVENT = 'syntax:home-recency-changed'
 
 export interface LessonFinishRecord {
   courseId: string
@@ -19,26 +18,12 @@ export interface LessonFinishRecord {
   localDay: string
 }
 
-export interface RecentFinishTransition {
-  courseId: string
-  lessonId: string
-  prevLessonTitle: string
-  prevCompletedCount: number
-  at: number
-}
-
-export interface HomeRecencyState {
-  firstLessonDay: string | null
-  lastFinished: RecentFinishTransition | null
-}
-
 export interface UnifiedCourseState {
   version: 1
   progress: Record<string, SiteCourseProgress>
   activity: LessonFinishRecord[]
   lessonDrafts: Record<string, unknown>
   firstLessonDay: string | null
-  lastFinished: RecentFinishTransition | null
   clearedCourses?: Record<string, number>
 }
 
@@ -66,7 +51,6 @@ function emptyState(): UnifiedCourseState {
     activity: [],
     lessonDrafts: Object.create(null),
     firstLessonDay: null,
-    lastFinished: null,
   }
 }
 
@@ -166,24 +150,6 @@ function parseFirstLessonDay(value: unknown): string | null {
   return typeof value === 'string' && DAY_KEY_RE.test(value) ? value : null
 }
 
-function parseLastFinished(value: unknown): RecentFinishTransition | null {
-  const lf = fieldsOf(value)
-  return lf &&
-    typeof lf.courseId === 'string' &&
-    typeof lf.lessonId === 'string' &&
-    typeof lf.prevLessonTitle === 'string' &&
-    typeof lf.prevCompletedCount === 'number' &&
-    typeof lf.at === 'number'
-    ? {
-        courseId: lf.courseId,
-        lessonId: lf.lessonId,
-        prevLessonTitle: lf.prevLessonTitle,
-        prevCompletedCount: lf.prevCompletedCount,
-        at: lf.at,
-      }
-    : null
-}
-
 function parseClearedCourses(value: unknown): Record<string, number> {
   const out: Record<string, number> = Object.create(null)
   for (const [courseId, ts] of Object.entries(fieldsOf(value) ?? {})) {
@@ -200,7 +166,6 @@ function parseState(from: Fields): UnifiedCourseState {
     activity: parseActivity(from.activity),
     lessonDrafts: plainMap(fieldsOf(from.lessonDrafts) ?? {}),
     firstLessonDay: parseFirstLessonDay(from.firstLessonDay),
-    lastFinished: parseLastFinished(from.lastFinished),
     ...(Object.keys(clearedCourses).length > 0 ? { clearedCourses } : {}),
   }
 }
@@ -278,17 +243,8 @@ function readState(): UnifiedCourseState | null {
   return lastRead.state
 }
 
-interface Changes {
-  courses?: boolean
-  activity?: boolean
-  recency?: boolean
-}
-
-function emitEvents(events: Changes): void {
-  if (typeof window === 'undefined') return
-  if (events.courses) window.dispatchEvent(new CustomEvent(SITE_COURSES_EVENT))
-  if (events.activity) window.dispatchEvent(new CustomEvent(LESSON_ACTIVITY_EVENT))
-  if (events.recency) window.dispatchEvent(new CustomEvent(HOME_RECENCY_EVENT))
+export function tellCoursesChanged(): void {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(SITE_COURSES_EVENT))
 }
 
 function saveState(state: UnifiedCourseState): void {
@@ -298,15 +254,15 @@ function saveState(state: UnifiedCourseState): void {
 }
 
 /**
- * The one way the state changes: `edit` works on a copy, and answers what changed for the open screens, or null for
- * nothing. False when nothing was saved; what was saved before is then still there.
+ * The one way the state changes: `edit` works on a copy, and answers whether it changed anything ('quietly' when no
+ * screen shows it). False when nothing was saved; what was saved before is then still there.
  */
-function change(edit: (state: UnifiedCourseState) => Changes | null): boolean {
+function change(edit: (state: UnifiedCourseState) => boolean | 'quietly'): boolean {
   const saved = readState()
   if (!saved) return false
   const state = { ...saved, progress: plainMap(saved.progress), lessonDrafts: plainMap(saved.lessonDrafts) }
-  const changes = edit(state)
-  if (!changes) return false
+  const changed = edit(state)
+  if (!changed) return false
   try {
     saveState(state)
   } catch {
@@ -317,20 +273,13 @@ function change(edit: (state: UnifiedCourseState) => Changes | null): boolean {
     )
     return false
   }
-  emitEvents(changes)
+  if (changed !== 'quietly') tellCoursesChanged()
   return true
 }
 
 /** The saved state, or an empty one when it cannot be read. Shared between callers: never change it in place. */
 export function readUnifiedCourseState(): UnifiedCourseState {
   return readState() ?? emptyState()
-}
-
-/** The saved state, for a screen that has its own way of saying it could not be read. */
-export function readUnifiedCourseStateOrThrow(): UnifiedCourseState {
-  const state = readState()
-  if (!state) throw new Error('Your progress could not be read.')
-  return state
 }
 
 export function readAllCourseProgress(): Record<string, SiteCourseProgress> {
@@ -359,9 +308,8 @@ function recordOpened(courseId: string, lessonId: string | null, at?: number): b
       lastOpenedAt: when,
       ...(lessonId ? { lastOpenedLessonId: lessonId, lastPlayedAt: when } : {}),
     }
-    const recency = state.firstLessonDay === null
     state.firstLessonDay ??= toLocalDayKey(new Date(when))
-    return { courses: true, recency }
+    return true
   })
 }
 
@@ -413,7 +361,8 @@ export function markCourseLessonFinished(
       lastPlayedAt: at,
       finishedAt: isFinished ? (prev.finishedAt ?? at) : prev.finishedAt,
     }
-    return { courses: true, activity: addFinish(state, course, lesson, localDay) }
+    addFinish(state, course, lesson, localDay)
+    return true
   })
 }
 
@@ -425,7 +374,7 @@ export function recordLessonFinish(input: {
   const courseId = input.courseId.trim()
   const lessonId = input.lessonId.trim()
   if (!courseId || !lessonId) return false
-  return change(state => (addFinish(state, courseId, lessonId, input.localDay) ? { activity: true } : null))
+  return change(state => addFinish(state, courseId, lessonId, input.localDay))
 }
 
 /** Every saved place in a course's lessons, by lesson id. Null when this browser will not let them be read. */
@@ -449,7 +398,7 @@ export function readLessonDraftFromState(courseId: string, lessonId: string): un
 export function writeLessonDraftInState(courseId: string, lessonId: string, save: unknown): boolean {
   return change(state => {
     state.lessonDrafts[`${courseId}/${lessonId}`] = save
-    return {}
+    return 'quietly'
   })
 }
 
@@ -466,7 +415,7 @@ export function deleteCourseProgress(courseId: string): boolean {
     const cleared = plainMap(state.clearedCourses ?? {})
     cleared[courseId] = Math.max(cleared[courseId] ?? 0, when)
     state.clearedCourses = cleared
-    return { courses: true }
+    return true
   })
 }
 
@@ -482,7 +431,7 @@ export function mergeAccountState(account: {
   firstLessonDay?: string | null
 }): boolean {
   return change(state => {
-    let courses = false
+    let changed = false
     const rawProgress = fieldsOf(account.progress) ?? {}
     const cleared = plainMap(state.clearedCourses ?? {})
     let clearedChanged = false
@@ -502,7 +451,7 @@ export function mergeAccountState(account: {
         clearedChanged = true
         if (incCleared >= prevAt && prev) {
           delete state.progress[courseId]
-          courses = true
+          changed = true
         }
       }
       const effectiveCleared = cleared[courseId] ?? null
@@ -511,16 +460,20 @@ export function mergeAccountState(account: {
       const next = mergeProgressEntries(prev, incoming)
       if (prev && sameProgress(prev, next)) continue
       state.progress[courseId] = next
-      courses = true
+      changed = true
     }
     if (clearedChanged) state.clearedCourses = cleared
     const diary = deduplicateActivity([...state.activity, ...(account.activity ?? [])])
-    const activity = diary.length > state.activity.length
-    if (activity) state.activity = diary
+    if (diary.length > state.activity.length) {
+      state.activity = diary
+      changed = true
+    }
     const day = parseFirstLessonDay(account.firstLessonDay)
-    const recency = day !== null && (state.firstLessonDay === null || day < state.firstLessonDay)
-    if (recency) state.firstLessonDay = day
-    return courses || activity || recency ? { courses, activity, recency } : null
+    if (day !== null && (state.firstLessonDay === null || day < state.firstLessonDay)) {
+      state.firstLessonDay = day
+      changed = true
+    }
+    return changed
   })
 }
 
@@ -535,27 +488,15 @@ function sameProgress(a: SiteCourseProgress, b: SiteCourseProgress): boolean {
   )
 }
 
-export function readHomeRecency(): HomeRecencyState {
-  const { firstLessonDay, lastFinished } = readUnifiedCourseState()
-  return { firstLessonDay, lastFinished }
-}
-
-export function consumeRecentFinishTransition(courseId: string): RecentFinishTransition | null {
-  const matched = readUnifiedCourseState().lastFinished
-  if (matched?.courseId !== courseId) return null
-  change(state => {
-    state.lastFinished = null
-    return { recency: true }
-  })
-  return Date.now() - matched.at < 10 * 60 * 1000 ? matched : null
-}
+/** The day of the first lesson ever opened. */
+export const readFirstLessonDay = (): string | null => readUnifiedCourseState().firstLessonDay
 
 /** Removes everything a learner did from this device. */
 export function clearUnifiedCourseState(): void {
   writeText(COURSE_STATE_STORAGE_KEY, null)
   lastRead = null
   saidUnreadable = false
-  emitEvents({ courses: true, activity: true, recency: true })
+  tellCoursesChanged()
 }
 
 /** Derives a course's origin from its extension record so Library and Home can prioritize cleanly. */

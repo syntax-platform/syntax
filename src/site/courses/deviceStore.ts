@@ -6,7 +6,7 @@ import { docFromLegacy } from './fromDoc'
 import type { Maker } from './maker'
 import { COURSE_HUE_LINE_COLORS, resolveSharedCourseCoverStyle } from '../components/courseColors'
 import type { CourseArtKind } from '../library/libraryModel'
-import { SITE_COURSES_EVENT, clearUnifiedCourseState, deriveCourseOrigin } from './courseStateStore'
+import { clearUnifiedCourseState, deriveCourseOrigin, tellCoursesChanged } from './courseStateStore'
 import type {
   CourseOrigin,
   SiteCourseCover,
@@ -36,12 +36,6 @@ const VALID_ARTS = new Set<CourseArtKind>([
   'formula',
   'letter',
 ])
-
-function emitSiteCoursesChanged(): void {
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(SITE_COURSES_EVENT))
-  }
-}
 
 export function sanitizeId(raw: string): string {
   return raw
@@ -132,7 +126,7 @@ function writeInstalledExtensions(records: SiteExtensionRecord[], skipped: unkno
     const raw = JSON.stringify([...records, ...skipped])
     localStorage.setItem(SITE_EXTENSIONS_STORAGE_KEY, raw)
     lastInstalled = { raw, records, skipped }
-    emitSiteCoursesChanged()
+    tellCoursesChanged()
     return true
   } catch {
     return false
@@ -298,7 +292,7 @@ function readIds(key: string): string[] {
 }
 
 function writeIds(key: string, ids: Iterable<string>): void {
-  if (writeText(key, JSON.stringify([...new Set(ids)]))) emitSiteCoursesChanged()
+  if (writeText(key, JSON.stringify([...new Set(ids)]))) tellCoursesChanged()
 }
 
 /** Course ids the person took out of the Library. Progress stays. A sample can be added again. */

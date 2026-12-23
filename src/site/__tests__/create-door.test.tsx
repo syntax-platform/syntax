@@ -8,7 +8,7 @@ import { SiteWithCourses } from './testCourses'
 
 function open(path: string) {
   const loc = memoryLocation({ path, record: true })
-  render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
+  render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
   return loc
 }
 

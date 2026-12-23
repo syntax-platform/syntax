@@ -278,22 +278,6 @@ html[data-fits] {
   min-width: 0;
 }
 
-.sx-keepalive-pane {
-  min-width: 0;
-}
-
-.sx-keepalive-pane[hidden] {
-  display: block;
-  content-visibility: hidden;
-  contain-intrinsic-size: auto 0px;
-  height: 0;
-  overflow: hidden;
-  margin: 0;
-  padding: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
 .sx-page-title {
   font-size: var(--sx-text-display);
   font-weight: 600;

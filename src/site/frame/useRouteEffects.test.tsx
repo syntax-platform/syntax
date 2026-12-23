@@ -15,8 +15,7 @@ describe('useRouteEffects', () => {
         useRouteEffects({
           route: parseSiteRoute(path),
           channel,
-          installedCourses: [],
-          matchedRouteCourse: null,
+          courses: [],
         }),
       { initialProps: { path: '/', channel: 'stable' as 'stable' | 'beta' | 'dev' } },
     )

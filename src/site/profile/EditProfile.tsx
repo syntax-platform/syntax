@@ -1,6 +1,5 @@
 import { useEffect, useId, useState } from 'react'
 import { Check, User } from 'lucide-react'
-import { usePageVisible } from '../frame/pageVisibility'
 import { InitialPicture } from './InitialPicture'
 import { Key } from '../ui/key'
 import { Sheet } from '../ui/sheet'
@@ -31,7 +30,6 @@ export function EditProfile({
   const card = useProfileCard()
   const [failed, setFailed] = useState(false)
   const bioId = useId()
-  const pageShown = usePageVisible()
   const change = (part: Partial<ProfileCard>) => tryOnProfileCard({ ...card, ...part })
 
   // However it closes, what was not saved is taken off again.
@@ -40,11 +38,6 @@ export function EditProfile({
     setFailed(false)
     return () => tryOnProfileCard(null)
   }, [open])
-
-  // Going to another page leaves it too: the profile it changes is no longer behind it.
-  useEffect(() => {
-    if (open && !pageShown) onClose()
-  }, [open, pageShown, onClose])
 
   const save = () => {
     if (!saveProfileCard(card)) {

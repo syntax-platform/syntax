@@ -1,9 +1,7 @@
-import { memo, startTransition, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from 'react'
-import { useLocation } from 'wouter'
+import { memo, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from 'react'
 import { openHome, useHomeOpen } from '../shell/place'
 import { moving } from '../shell/travel'
 import { PLACES } from '../shell/placeList'
-import { whenCalm } from '../core/whenCalm'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { Part, Slot } from '../slots/Part'
 import { Arrive } from '../ui/loading'
@@ -51,12 +49,9 @@ export interface HomeProps {
  * ground rises with your courses on it. Pressed again, or with the arrow, Escape or the land, it goes back the way it came.
  */
 export function Home({ open, ...rest }: HomeProps) {
-  // There from the first quiet moment on any page but a lesson or Create's workspace, so the way Home never waits for it.
+  // Made the first time it is opened, and there from then on.
   const [there, setThere] = useState(open)
   if (open && !there) setThere(true)
-  const [path] = useLocation()
-  const ahead = !there && rest.signedIn && !/\/lesson\/|^\/create\/edit\//.test(path)
-  useEffect(() => (ahead ? whenCalm(() => startTransition(() => setThere(true))) : undefined), [ahead])
   if (!there) return null
   return (
     <div
@@ -133,17 +128,17 @@ const HomeStage = memo(function HomeStage({ active, signedIn, firstName, onNavig
     signedIn,
     firstName,
     offline: home.offline,
-    isLoading: home.waiting,
+    isLoading: home.state === 'coming',
     onNavigate,
   }
 
   return (
-    <div ref={root} className="sx-home-stage" data-apart={apart || undefined} data-status={home.waiting ? 'waiting' : status} data-testid="home-stage">
+    <div ref={root} className="sx-home-stage" data-apart={apart || undefined} data-status={home.state === 'here' ? status : home.state} data-testid="home-stage">
       <h1 className="sx-sr-only">Home</h1>
       <div className="sx-home-scroll" inert={!apart || undefined}>
         <div className="sx-home-first" onClick={(event: MouseEvent) => event.target === event.currentTarget && openHome(false)}>
           <Part id="home.lead@1" model={model}>
-            <Arrive state={home.waiting ? 'coming' : 'here'} label="Loading Your Courses" testId="home-waiting" shape={<div className="sx-home-lead is-waiting" />}>{lead ? (
+            <Arrive state={home.state} onTryAgain={home.refresh} label="Loading Your Courses" testId="home-waiting" shape={<div className="sx-home-lead is-waiting" />}>{lead ? (
               <HomeLead lead={lead} eyebrow={first ? 'Start Here' : undefined} onOpen={() => openLesson(lead.course)} />
             ) : (
               <button type="button" className="sx-home-lead is-done" data-testid="home-all-finished" onClick={() => onNavigate('/community')}>
@@ -156,7 +151,7 @@ const HomeStage = memo(function HomeStage({ active, signedIn, firstName, onNavig
         </div>
         <div className="sx-home-ground">
           <div className="sx-home-ground-in">
-            {!home.waiting && <HomeCourses courses={others} mine={status !== 'empty'} onOpen={openLesson} onNavigate={onNavigate} />}
+            {home.state === 'here' && <HomeCourses courses={others} mine={status !== 'empty'} onOpen={openLesson} onNavigate={onNavigate} />}
             <HomeProgress onOpenProfile={() => onNavigate('/profile')} />
             <Slot id="home.islands@1" model={model} />
             <Slot id="home.end@1" model={{}} />
