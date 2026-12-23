@@ -1,2 +1,2 @@
-export { Page, pressLink, Row, RowList, Section } from './Page'
-export type { PageProps, RowProps, SectionProps } from './Page'
+export { pressLink, Row, RowList, Section } from './Page'
+export type { RowProps, SectionProps } from './Page'
