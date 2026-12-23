@@ -64,7 +64,7 @@ export function Workspace({ courseId, onNavigate }: { courseId: string; onNaviga
         <Arrive
           state={loaded.state === 'loading' ? 'coming' : 'failed'}
           label="Loading the Course"
-          problem={loaded.state === 'failed' ? { title: 'This Course Could Not Be Opened', description: loaded.say } : undefined}
+          problem={loaded.state === 'failed' ? { title: 'This Course Could Not Be Opened', description: loaded.say, wayOut: { label: 'Back to Create', onClick: back } } : undefined}
           onTryAgain={() => {
             setLoaded({ state: 'loading' })
             setAttempt(n => n + 1)

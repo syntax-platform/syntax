@@ -48,7 +48,7 @@ function end(page = document.getElementById('site-main-content')): void {
   letGo()
 }
 
-/** Marks that something moves until `done`: moving pictures wait for it (pixelClock.ts). */
+/** Marks that something moves until `done`: the planets wait for it (ui/planet/scheduler.ts). */
 function mark(way: string): (done: Promise<unknown>) => void {
   const mine = ++moves
   document.documentElement.dataset.travel = way

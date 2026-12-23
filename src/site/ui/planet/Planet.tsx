@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { usePageVisible } from '../../frame/pageVisibility'
 import { Part } from '../../slots/Part'
 import {
   getCategoriesVersion,
@@ -96,7 +95,6 @@ function PlanetCanvas({
 }: PlanetCanvasProps) {
   const hostRef = useRef<HTMLSpanElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const pageVisible = usePageVisible()
   const [dark, setDark] = useState<boolean>(isDarkThemeActive)
   const [reducedMotion, setReducedMotion] = useState<boolean>(prefersReducedMotion)
   const [visible, setVisible] = useState<boolean>(true)
@@ -182,7 +180,7 @@ function PlanetCanvas({
       drawPlanetToCanvas(canvas, art)
     }
 
-    const shouldAnimate = !paused && !reducedMotion && pageVisible
+    const shouldAnimate = !paused && !reducedMotion
     paint(phaseRef.current)
 
     if (!shouldAnimate) return
@@ -200,7 +198,6 @@ function PlanetCanvas({
     })
   }, [
     visible,
-    pageVisible,
     resolved.colors,
     resolved.hue,
     resolved.initials,

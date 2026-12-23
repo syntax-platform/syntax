@@ -90,12 +90,14 @@
         --name: min(clamp(1.5rem, 0.95rem + 0.9vw, 2.125rem), 2.72vw);
         --gap: clamp(8px, 1vw, 16px);
         --notch: #fff;
+        --full: #000;
         --ink: #1b1d24;
         --rest: #575b67;
         --sky: linear-gradient(#98b1e6 60%, #60a496 60%);
       }
       html[data-theme='dark'] #boot {
         --notch: #0d0a26;
+        --full: #fff;
         --ink: #dedde8;
         --rest: #aeabc2;
         --sky: linear-gradient(#34206c 60%, #281c52 60%);
@@ -135,6 +137,23 @@
         padding-right: var(--pad);
         border-radius: 0 0 22px;
       }
+      :is(.boot-start, .boot-names, .boot-house)::after,
+      :is(.boot-tools, .boot-names, .boot-house)::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        width: 14px;
+        height: 14px;
+        background: radial-gradient(circle at var(--side) var(--foot, 100%), transparent 13.5px, var(--notch) 14px);
+      }
+      :is(.boot-start, .boot-names, .boot-house)::after {
+        --side: 100%;
+        left: 100%;
+      }
+      :is(.boot-tools, .boot-names, .boot-house)::before {
+        --side: 0;
+        right: 100%;
+      }
       .boot-start > a > svg {
         display: block;
         width: var(--mark);
@@ -152,7 +171,7 @@
         display: none;
         align-items: center;
         gap: 9px;
-        margin: 0 -10px 0 23px;
+        margin: 0 3px 0 23px;
         padding: 0;
         border: 0;
         background: none;
@@ -221,7 +240,7 @@
         width: 5.384em;
       }
       .boot-names > a[aria-current] {
-        color: var(--ink);
+        color: var(--full);
       }
       .boot-names > a[aria-current]::after {
         content: '';
@@ -383,28 +402,27 @@
           padding: 0 0 var(--safe);
         }
         .boot-row > .boot-names {
-          left: calc(50% + 0.725em);
+          left: calc(50% + 0.5em + 19px);
           padding-inline: 12px;
           border-radius: 24px 24px 0 0;
         }
         .boot-row > .boot-house {
-          right: calc(50% + 5.104em + 3 * var(--gap) + 20px);
-          width: 72px;
+          right: calc(50% + 5.329em + 3 * var(--gap) + 1px);
+          width: calc(1em + 30px);
           border-radius: 24px 24px 0 0;
+        }
+        .boot-row > :is(*, *)::before,
+        .boot-row > :is(*, *)::after {
+          --foot: 0;
+          top: auto;
+          bottom: 0;
         }
         .boot-house > svg {
           width: 1.25em;
           height: 1.25em;
         }
         .boot-row > * {
-          filter: drop-shadow(0 0 0.8px color-mix(in srgb, var(--on) 55%, transparent));
-        }
-      }
-      @media (max-width: 497px) {
-        .boot-row > .boot-house {
-          left: 0;
-          width: auto;
-          border-radius: 0 24px 0 0;
+          filter: drop-shadow(0 0 0.8px color-mix(in srgb, var(--full) 55%, transparent));
         }
       }
       @media (min-width: 900px) and (max-width: 1079px) {
@@ -424,15 +442,20 @@
         .boot-back {
           font-size: 1.0625rem;
         }
-        html[data-boot-back] .boot-start {
-          width: 100%;
-          border-radius: 0;
+        .boot-tools {
+          width: calc(142px + var(--pad));
         }
         .boot-tools > svg:first-child {
           right: calc(var(--pad) + 100px);
         }
         .boot-tools > svg:nth-child(2) {
           right: calc(var(--pad) + 62px);
+        }
+        html[data-boot-back] .boot-bar {
+          background: linear-gradient(var(--notch) var(--high), transparent 0), var(--sky);
+        }
+        html[data-boot-back] :is(.boot-start, .boot-tools) {
+          border-radius: 0;
         }
       }
       @media (min-width: 1600px) and (min-height: 860px) {

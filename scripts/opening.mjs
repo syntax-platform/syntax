@@ -16,8 +16,9 @@ const held = Number(options.held)
 mkdirSync(out, { recursive: true })
 const HELD = /\/api\/(?!live)|(Community|Profile|Settings)Page[^/]*\.(tsx|js)/
 const SAME = {
-  names: ['.boot-names a', '.sx-place'], house: ['.boot-house svg', '.sx-house'], mark: ['.boot-start > a > svg', '.sx-shell-mark .sx-s'],
-  tools: ['.boot-tools > *', '.sx-shell-tools :is(.sx-find-glass, .sx-pancake, .sx-profile-btn)'], back: ['.boot-back > *', '.sx-shell-start:not([data-place]) :is(.sx-back-drawing, .sx-back-name)'],
+  names: ['.boot-names a', '.sx-place'], house: ['.boot-house svg', '.sx-house'], namesGround: ['.boot-names', '.sx-places > .sx-dock-ground:not(.sx-dock-house)'], houseGround: ['.boot-house', '.sx-dock-house'], start: ['.boot-start', '.sx-shell-start'], toolsGround: ['.boot-tools', '.sx-shell-tools:has(.sx-profile-btn)'],
+  mark: ['.boot-start > a > svg', '.sx-shell-mark .sx-s'],
+  tools: ['.boot-tools > *', '.sx-shell-tools :is(.sx-find-glass, .sx-pancake, .sx-profile-btn)'], back: ['.boot-back > *', '.sx-shell-start:is([data-at=page]) :is(.sx-back-drawing, .sx-back-name)'],
 }
 const browser = await chromium.launch({ channel: 'chrome', args: ['--host-resolver-rules=MAP app.syntax1.one 127.0.0.1'] })
 const rows = []
@@ -29,11 +30,12 @@ await Promise.all([[1440, 900], [390, 844]].flatMap(([width, height]) => ['light
     new PerformanceObserver(list => list.getEntries().forEach(entry => window.moved.push(`${entry.value.toFixed(3)} ${entry.sources.map(({ node }) => node?.className || node?.nodeName).join(', ')}`))).observe({ type: 'layout-shift', buffered: true })
     const boxes = where => [...document.querySelectorAll(where)].map(el => el.getBoundingClientRect()).filter(box => box.width)
     const look = () => {
-      const ready = document.querySelector('.sx-place')
+      const ready = document.querySelector('.sx-profile-btn, .sx-shell-sign-in')
       if (!ready || !document.getElementById('boot')) return void requestAnimationFrame(look)
       for (const [name, [drawn, real]] of Object.entries(same)) {
         const [a, b] = [boxes(drawn), boxes(real)]
-        if (a.length && a.length === b.length) window.apart[name] = Math.round(Math.max(...a.map((box, i) => Math.max(Math.abs(box.left - b[i].left), Math.abs(box.top - b[i].top), Math.abs(box.right - b[i].right)))))
+        if (a.length && a.length === b.length) window.apart[name] = Math.round(Math.max(...a.flatMap((box, i) => ['left', 'top', 'right', 'bottom'].map(side => Math.abs(box[side] - b[i][side])))))
+        else if (a.length && b.length) window.apart[name] = `${a.length} drawn, ${b.length} real`
       }
     }
     requestAnimationFrame(look)

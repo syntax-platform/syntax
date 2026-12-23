@@ -478,14 +478,11 @@ p {
   transform: translateY(1px) scale(0.98);
 }
 
-/* Shared page entrance, played on every tab switch (compositor-only).
-   --sx-page-dx is set by KeepAlivePane: +28px when the new tab sits to the
-   right of the old one, -28px to the left, with no rise; unset on a first load.
-   From one tab to another it starts half seen, so no empty page flashes between. */
+/* The sign-in screen's own way in. */
 @keyframes sx-page-fade-in {
   from {
-    opacity: var(--sx-page-from, 0);
-    transform: translate3d(var(--sx-page-dx, 0px), var(--sx-page-dy, 6px), 0);
+    opacity: 0;
+    transform: translateY(6px);
   }
   to {
     opacity: 1;

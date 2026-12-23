@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { usePageVisible } from '../frame/pageVisibility'
 import type { CourseCoverHue } from '../library/libraryModel'
 import { orbitLayout } from './orbitGeometry'
 import { PLANET_PX, ProfileOrbitStage, type StudiedCategoryPlanet } from './ProfileOrbit'
@@ -46,7 +45,7 @@ export function ProfileHead({
 }: ProfileHeadProps) {
   const headRef = useRef<HTMLElement | null>(null)
   const [inView, setInView] = useState(true)
-  const visible = usePageVisible() && inView
+  const visible = inView
 
   useEffect(() => {
     const head = headRef.current

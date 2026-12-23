@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { logWarn } from '../core/log'
-import { usePageVisible } from '../frame/pageVisibility'
 import { StepSwap } from '../ui/motion/StepSwap'
 import { StateBlock } from '../ui/state'
 import type { CommunityChoice } from './community'
@@ -57,7 +56,6 @@ export function CommunityScreens({ screen }: { screen: CommunityScreen | null })
   }
 
   // Save where the outgoing screen stood, compute where the incoming screen should open, and jump before paint.
-  const visible = usePageVisible()
   const standing = useRef(key)
   useLayoutEffect(() => {
     if (standing.current === key) return
@@ -70,8 +68,8 @@ export function CommunityScreens({ screen }: { screen: CommunityScreen | null })
     }
     pressed.current = false
     const target = keptFor(key).scroll
-    if (visible && window.scrollY !== target) window.scrollTo({ top: target, behavior: 'instant' as ScrollBehavior })
-  }, [key, visible])
+    if (window.scrollY !== target) window.scrollTo({ top: target, behavior: 'instant' as ScrollBehavior })
+  }, [key])
 
   const go = (path: string) => {
     pressed.current = true

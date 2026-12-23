@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { TheS } from '../../shell/TheS'
-import { StateBlock } from '../state'
+import { StateBlock, type StateAction } from '../state'
 import './loading.css'
 
 /** A wait shorter than this is never seen. */
@@ -76,7 +76,7 @@ export interface ArriveProps extends Omit<PageWaitProps, 'children' | 'leaving' 
   /** The shapes of what is coming, at its real size, so nothing moves when it takes their place. */
   shape?: ReactNode
   /** What happened, in plain words, when it failed. */
-  problem?: { title: string; description?: string }
+  problem?: { title: string; description?: string; wayOut?: StateAction }
   /** What is shown once it is here. A function is only called then. */
   children: ReactNode | (() => ReactNode)
 }
@@ -128,6 +128,7 @@ export function Arrive({ state, shape, problem, children, ...wait }: ArriveProps
         title={problem?.title ?? 'This Could Not Be Loaded'}
         description={problem?.description ?? (navigator.onLine === false ? 'You are offline. Reconnect, then try again.' : 'Check your connection, then try again.')}
         primaryAction={wait.onTryAgain && { label: 'Try Again', onClick: wait.onTryAgain }}
+        secondaryAction={problem?.wayOut}
       />
     )
   }

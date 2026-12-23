@@ -6,7 +6,6 @@ import { lessonToFinishFirst, readCourse } from '../course/courseReading'
 import { clearLeftLibrary, markLeftLibrary, setSiteExtensionEnabled, useSiteCourses, type SiteCourse } from '../courses'
 import { useKept } from '../core/kept'
 import { logInfo } from '../core/log'
-import { usePageVisible } from '../frame/pageVisibility'
 import { useOpenLesson } from '../home/useOpenLesson'
 import { siteCourseToHomeItem } from '../home/homeData'
 import { courseHas } from '../search/find'
@@ -42,7 +41,6 @@ const BESIDE = 900
 export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
   const { courses, available, extensions, refresh, state } = useSiteCourses()
   const isOffline = useOffline()
-  const visible = usePageVisible()
   const [page, width] = useWidth<HTMLDivElement>()
   const beside = width >= BESIDE
   const { filters, justAddedId, choose } = useLibraryVisit()
@@ -169,7 +167,6 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
             onClear={() => choose(NO_FILTERS)}
             sort={{ value: order, options: ORDER_OPTIONS, onPick: id => { setOrder(id as LibraryOrder); saveOrder(id as LibraryOrder) } }}
             onNavigate={onNavigate}
-            listening={visible}
           />
         </Part>
         <p className="sx-sr-only" role="status">{query.trim() || yours.filterCount > 0 ? `${listed.length} ${listed.length === 1 ? 'Course' : 'Courses'}` : ''}</p>
