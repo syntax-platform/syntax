@@ -99,8 +99,8 @@ function namedPage(path: string, courseName: (id: string) => string, dev: boolea
   const known = PAGES[path] ?? (dev ? DEV_PAGES[path] : undefined)
   if (known) return known
   if (profileTabOf(path)) return { pageKey: 'profile', screenTitle: 'Profile' }
-  // Going between the portal's places builds nothing again. What it says to whom is AdminPage's work.
-  if (inAdmin(path)) return { pageKey: 'admin', screenTitle: 'Admin' }
+  // To anyone who does not run Syntax, /admin is a wrong address, bar and all. The portal is AdminPage's work.
+  if (inAdmin(path)) return null
   // Community has a page for each of its places and for every course, bundle and maker on it.
   if (COMMUNITY.parse(path)) return { pageKey: 'community', screenTitle: 'Community' }
 

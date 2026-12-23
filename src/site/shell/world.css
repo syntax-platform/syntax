@@ -8,7 +8,8 @@
   pointer-events: none;
 }
 
-.sx-world > canvas {
+/* A refresh draws the land as a picture of the canvas, so the picture stands where the canvas stood. */
+.sx-world > :is(canvas, img) {
   position: absolute;
   top: 0;
   left: 50%;
@@ -26,7 +27,7 @@
   height: var(--sx-bar-room);
 }
 
-.sx-world-strip > canvas {
+.sx-world-strip > :is(canvas, img) {
   --up: calc(env(safe-area-inset-top, 0px) + 6px - var(--above));
   transform: translate(-50%, var(--up));
   /* Nothing of it below the bar, which would show while the page comes. */

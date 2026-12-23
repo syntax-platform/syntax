@@ -31,7 +31,9 @@ export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
       stopWaiting?.()
       stopWaiting = undefined
       if (readPile().length) stopWaiting = watchPile(() => { if (!readPile().length) openWhenClear() })
-      else if (!document.querySelector(INTRO_OVERLAY) && whatsNewIsDue()) openWhatsNew('update')
+      else if (document.documentElement.dataset.travel !== undefined) {
+        timer = window.setTimeout(openWhenClear, 80)
+      } else if (!document.querySelector(INTRO_OVERLAY) && whatsNewIsDue()) openWhatsNew('update')
     }
 
     const schedule = () => {

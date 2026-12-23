@@ -208,6 +208,11 @@ html[data-fits] {
   min-width: 0;
 }
 
+/* A page already opened stays here, out of sight, so coming back does not build it again. */
+.sx-kept-page[hidden] {
+  display: none !important;
+}
+
 .sx-page-title {
   font-size: var(--sx-text-display);
   font-weight: 600;
