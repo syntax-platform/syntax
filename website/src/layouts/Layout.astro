@@ -1,37 +1,39 @@
 ---
-// Adapted from T3 Code's marketing layout (MIT, see THIRD-PARTY-NOTICES.md): the bar that gains a line once the page
-// scrolls, the rise-in on load, the container and the footer. The words, colours, type and links are Syntax's.
+// Adapted from T3 Code's marketing layout (MIT, see THIRD-PARTY-NOTICES.md): the head and the frame of the page. The bar
+// is Syntax's own: solid grounds that grow from the top edge, as in the app.
+import { renderToStaticMarkup } from 'react-dom/server'
+import { createElement } from 'react'
 import '@fontsource-variable/plus-jakarta-sans'
 import '../../../src/site/core/theme/tokens.css'
-import StartKey from '../components/StartKey.astro'
-import { APP, COMMIT, GITHUB, page } from '../lib/site'
+import '../styles/site.css'
+import { SyntaxWord } from '../../../src/site/components/SyntaxWord'
 import { devHomeScript } from '../../../src/site/core/dev/devHomeScript'
 import { holdsDevHome } from '../../../scripts/dev-home.mjs'
+import StartKey from '../components/StartKey.astro'
+import { APP, COMMIT, GITHUB, page } from '../lib/site'
 
 interface Props {
   title?: string
   description?: string
-  /** The home page: the bar sits on the blue hero. */
-  onBlue?: boolean
-  current?: 'changelog'
+  current?: 'changelog' | 'make'
+  /** The home page has its own first picture and its own end. */
+  home?: boolean
+  /** Nothing under it. */
+  bare?: boolean
 }
 
-const {
-  title = 'Syntax',
-  description = 'Learn math, science and code by doing. Free.',
-  onBlue = false,
-  current,
-} = Astro.props
+const { title = 'Syntax', description = 'Learn math, science and code by doing. Free.', current, home = false, bare = false } = Astro.props
 
 // On Dev the website reads what Dev's own account saved, as the app does: first in the
 // head, before the colour is asked for. A build for Beta or the public site has none of it.
 const devHome = holdsDevHome(process.env) ? devHomeScript((process.env.VITE_SYNTAX_CHANNEL ?? '').trim().toLowerCase()) : null
+const word = renderToStaticMarkup(createElement(SyntaxWord))
 ---
 
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     {devHome && <script is:inline set:html={devHome} />}
     <script is:inline>
       // The app's own colour setting, so the website and the app always match.
@@ -42,7 +44,9 @@ const devHome = holdsDevHome(process.env) ? devHomeScript((process.env.VITE_SYNT
       } catch (e) {
         document.documentElement.dataset.theme = 'light'
       }
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('plays')
     </script>
+    {home && <link rel="preload" as="image" fetchpriority="high" href={page('art/jupiter-gold.png')} />}
     <meta name="syntax-build" content={COMMIT} />
     <meta name="description" content={description} />
     <meta property="og:type" content="website" />
@@ -53,49 +57,27 @@ const devHome = holdsDevHome(process.env) ? devHomeScript((process.env.VITE_SYNT
     <title>{title}</title>
   </head>
   <body>
-    <div class:list={['page', { 'page-on-blue': onBlue }]}>
-      <a class="skip" href="#main">Skip to the Page</a>
-      <nav class="nav" aria-label="Syntax">
-        <div class="nav-inner">
-          <a href={page()} class="nav-brand">Syntax</a>
-          <div class="nav-right">
-            <a class="nav-link" href={page('changelog/')} aria-current={current === 'changelog' ? 'page' : undefined}>Changelog</a>
-            <a class="nav-icon" href={GITHUB} aria-label="Syntax on GitHub">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 007.86 10.93c.58.1.79-.25.79-.56v-2c-3.2.69-3.88-1.37-3.88-1.37-.52-1.33-1.27-1.69-1.27-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.68 1.25 3.33.96.1-.75.4-1.25.72-1.54-2.55-.29-5.24-1.27-5.24-5.67 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.45.11-3.02 0 0 .96-.31 3.15 1.18a10.96 10.96 0 015.74 0c2.19-1.49 3.15-1.18 3.15-1.18.62 1.57.23 2.73.11 3.02.74.8 1.18 1.83 1.18 3.08 0 4.41-2.7 5.38-5.27 5.66.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0023.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
-            </a>
-            <button class="nav-icon" type="button" data-theme-switch aria-label="Switch Light and Dark">
-              <svg class="when-light" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 019.5 3.5a8.5 8.5 0 1011 11z"/></svg>
-              <svg class="when-dark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-            </button>
-            <StartKey class="key-small nav-start" />
-          </div>
-        </div>
+    <a class="skip" href="#main">Skip to the Page</a>
+    <header class="bar">
+      <a class="ground ground-start" href={page()} aria-label="Syntax" set:html={word} />
+      <nav class="ground ground-end" aria-label="Syntax">
+        <a href={page('changelog/')} aria-current={current === 'changelog' ? 'page' : undefined}>Changelog</a>
+        <a href={GITHUB}>GitHub</a>
+        <StartKey short class="key-small" />
       </nav>
+    </header>
 
-      <main class="main" id="main">
-        <slot />
-      </main>
+    <main id="main"><slot /></main>
 
-      <footer class="footer">
-        <div class="footer-inner">
-          <div class="footer-brand">
-            <span class="footer-name">Syntax</span>
-          </div>
-          <div class="footer-links">
-            <a href={APP}>Open Syntax</a>
-            <a href={page('changelog/')}>Changelog</a>
-            <a href={GITHUB}>GitHub</a>
-          </div>
-        </div>
-      </footer>
-    </div>
+    {!home && !bare && <footer>
+      <a href={APP}>Open Syntax</a>
+      <a href={page('make/')}>Make a Course</a>
+      <a href={page('changelog/')}>Changelog</a>
+      <a href={GITHUB}>GitHub</a>
+      <button type="button" data-theme-switch><span class="when-light">Night</span><span class="when-dark">Day</span></button>
+    </footer>}
 
     <script>
-      const nav = document.querySelector('.nav')
-      const onScroll = () => nav?.classList.toggle('is-scrolled', window.scrollY > 12)
-      window.addEventListener('scroll', onScroll, { passive: true })
-      onScroll()
-
       document.querySelector('[data-theme-switch]')?.addEventListener('click', () => {
         const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
         document.documentElement.dataset.theme = next
@@ -109,363 +91,89 @@ const devHome = holdsDevHome(process.env) ? devHomeScript((process.env.VITE_SYNT
   </body>
 </html>
 
-<style is:global>
-  :root {
-    --blue: #1d55ee;
-    --blue-deep: #1442c4;
-    --radius: 16px;
-    color-scheme: light;
-  }
-  :root[data-theme='dark'] {
-    --blue: #1a3fae;
-    --blue-deep: #0f2a7a;
-    color-scheme: dark;
-  }
-
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
-
-  html {
-    scroll-behavior: smooth;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
-  }
-
-  body {
-    background: var(--sx-bg);
-    color: var(--sx-ink);
-    font-family: var(--sx-font-sans);
-    -webkit-font-smoothing: antialiased;
-    min-height: 100vh;
-    overflow-x: hidden;
-    line-height: 1.5;
-  }
-
-  a {
-    color: inherit;
-    text-decoration: none;
-  }
-
-  button {
-    font: inherit;
-    cursor: pointer;
-    border: 0;
-    background: none;
-    color: inherit;
-  }
-
-  img,
-  svg {
-    display: block;
-    max-width: 100%;
-  }
-
-  :focus-visible {
-    outline: 2px solid var(--sx-accent);
-    outline-offset: 3px;
-    border-radius: 6px;
-  }
-
-  .container {
-    width: 100%;
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 0 32px;
-  }
-
-  .display {
-    font-weight: 700;
-    letter-spacing: -0.035em;
-    line-height: 1.04;
-  }
-
-  /* Syntax's raised key: a face on a 4px side. Pressing moves only the face. */
-  .key {
-    --key-face: var(--sx-key-face);
-    --key-ink: var(--sx-key-ink);
-    --key-side: var(--sx-key-side);
-    display: inline-grid;
-    border-radius: 999px;
-    background: var(--key-side);
-    padding-bottom: 4px;
-    font-weight: 650;
-    white-space: nowrap;
-  }
-  .key-face {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 52px;
-    padding: 0 28px;
-    border-radius: inherit;
-    background: var(--key-face);
-    color: var(--key-ink);
-    font-size: 16px;
-    transition: transform 0.12s ease;
-  }
-  .key:hover .key-face {
-    transform: translateY(-1px);
-  }
-  .key:active .key-face {
-    transform: translateY(3px);
-  }
-  .key-small .key-face {
-    min-height: 38px;
-    padding: 0 18px;
-    font-size: 14px;
-  }
-  .key-big {
-    padding-bottom: 6px;
-  }
-  .key-big .key-face {
-    min-height: 72px;
-    padding: 0 44px;
-    font-size: 23px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-  .key-blue {
-    --key-face: var(--sx-accent);
-    --key-ink: #fff;
-    --key-side: color-mix(in oklab, var(--sx-accent) 62%, #000);
-  }
-  .key-white {
-    --key-face: #fff;
-    --key-ink: #1442c4;
-    --key-side: #b9c8f5;
-  }
-  .key-ghost {
-    --key-face: var(--sx-bg);
-    --key-ink: var(--sx-ink);
-    --key-side: var(--sx-tile-side);
-    box-shadow: inset 0 0 0 2px var(--sx-border-strong);
-  }
-  .key-ghost .key-face {
-    box-shadow: inset 0 0 0 2px var(--sx-border-strong);
-  }
-
-  /* Page-load sequence from T3's layout: [data-rise] plays once with delay --d. */
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(16px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  [data-rise] {
-    animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    animation-delay: var(--d, 0ms);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    [data-rise] {
-      animation: none;
-    }
-    .key-face {
-      transition: none;
-    }
-  }
-
-  :root[data-theme='dark'] .when-light,
-  :root:not([data-theme='dark']) .when-dark {
-    display: none;
-  }
-</style>
-
 <style>
-  .page {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    overflow-x: clip;
-  }
-
   .skip {
-    position: absolute;
-    left: 12px;
+    position: fixed;
     top: -60px;
+    left: 12px;
     z-index: 60;
     padding: 10px 16px;
     border-radius: 999px;
-    background: var(--sx-bg);
-    color: var(--sx-ink);
+    background: var(--sx-notch);
+    color: var(--sx-notch-ink);
   }
-  .skip:focus {
-    top: 12px;
-  }
+  .skip:focus { top: 12px; }
 
-  .nav {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    background: var(--sx-bg);
-    border-bottom: 1px solid transparent;
-    transition: border-color 0.3s ease;
-  }
-  .nav.is-scrolled {
-    border-bottom-color: var(--sx-border);
-  }
-
-  /* On the home page the bar is part of the blue hero and scrolls away with it. */
-  .page-on-blue .nav {
-    position: absolute;
+  /* Two solid grounds hang from the top edge, each with a hollow where it meets it. */
+  .bar {
+    position: fixed;
     inset: 0 0 auto;
-    background: transparent;
-    border-bottom: 0;
-    color: #fff;
+    z-index: 50;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
   }
-  .page-on-blue .nav-link,
-  .page-on-blue .nav-icon {
-    color: rgb(255 255 255 / 0.86);
-  }
-  .page-on-blue .nav-link:hover,
-  .page-on-blue .nav-icon:hover {
-    color: #fff;
-  }
-  .page-on-blue .nav-right :global(.nav-start) {
-    --key-face: #fff;
-    --key-ink: #1442c4;
-    --key-side: #b9c8f5;
-  }
-
-  .nav-inner {
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 14px 32px;
+  /* What is under it is a night scene, by day as well. */
+  .bar { --sx-notch: #0d0b24; --sx-notch-ink: #fff; --sx-notch-rest: rgb(255 255 255 / 0.72); --sx-notch-full: #fff; --sx-world-ink: #fff; --sx-key-face: #f4f5f7; --sx-key-face-hover: #fff; --sx-key-side: #969dab; --sx-key-ink: #111318; }
+  .ground {
+    --ear: 14px;
+    position: relative;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 24px;
+    height: 54px;
+    background: var(--sx-notch);
+    color: var(--sx-notch-ink);
+    pointer-events: auto;
   }
-
-  .nav-brand {
-    font-size: 24px;
-    font-weight: 800;
-    letter-spacing: -0.04em;
+  .ground::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: var(--ear);
+    height: var(--ear);
+    background: radial-gradient(circle at var(--at) 100%, transparent calc(var(--ear) - 0.5px), var(--sx-notch) var(--ear));
   }
-
-  .nav-right {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+  .ground-start {
+    --mark-size: 21px;
+    --at: 100%;
+    padding: 0 14px 0 18px;
+    border-radius: 0 0 20px 0;
+    color: var(--sx-world-ink);
   }
+  .ground-start::after { left: 100%; }
+  .ground-end {
+    --at: 0%;
+    padding: 0 10px 0 8px;
+    border-radius: 0 0 0 20px;
+  }
+  .ground-end::after { right: 100%; }
+  nav a:not(.key) {
+    padding: 8px 7px;
+    color: var(--sx-notch-rest);
+    font-size: 14px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    transition: color 0.16s ease;
+  }
+  nav a:not(.key):is(:hover, [aria-current]) { color: var(--sx-notch-full); }
 
-  .nav-link {
-    padding: 8px 12px;
-    color: var(--sx-ink-muted);
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 26px;
+    padding: 28px 20px calc(28px + env(safe-area-inset-bottom, 0px));
     font-size: 15px;
-    font-weight: 550;
-    white-space: nowrap;
-    transition: color 0.18s ease;
+    font-weight: 600;
   }
-  .nav-link:hover,
-  .nav-link[aria-current='page'] {
-    color: var(--sx-ink);
-  }
+  footer :is(a, button) { padding: 6px 0; color: var(--sx-ink-muted); }
+  footer :is(a, button):hover { color: var(--sx-ink); }
+  footer button { margin-left: auto; font: inherit; }
 
-  .nav-icon {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 999px;
-    color: var(--sx-ink-muted);
-    transition: color 0.18s ease;
-  }
-  .nav-icon:hover {
-    color: var(--sx-ink);
-  }
-
-  .nav-right :global(.nav-start) {
-    --key-face: var(--sx-accent);
-    --key-ink: #fff;
-    --key-side: color-mix(in oklab, var(--sx-accent) 62%, #000);
-    margin-left: 8px;
-  }
-
-  .main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .footer {
-    margin-top: auto;
-    border-top: 1px solid var(--sx-border);
-    padding: 40px 0 32px;
-  }
-  .footer-inner {
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 0 32px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 24px;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .footer-brand {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 14px;
-    color: var(--sx-ink-muted);
-  }
-  .footer-name {
-    font-size: 20px;
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    color: var(--sx-ink);
-  }
-  .footer-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 22px;
-  }
-  .footer-links a {
-    font-size: 14px;
-    color: var(--sx-ink-muted);
-    transition: color 0.2s ease;
-  }
-  .footer-links a:hover {
-    color: var(--sx-ink);
-  }
-
-  @media (max-width: 820px) {
-    .nav-inner,
-    .footer-inner {
-      padding-left: 20px;
-      padding-right: 20px;
-    }
-    .nav-inner {
-      gap: 8px;
-    }
-    .nav-brand {
-      font-size: 22px;
-    }
-    .nav-link {
-      padding: 8px 7px;
-      font-size: 14px;
-    }
-    .footer-inner {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-  }
-
-  @media (max-width: 560px) {
-    .nav-right :global(.nav-start),
-    .nav-icon[href] {
-      display: none;
-    }
+  @media (min-width: 701px) {
+    .ground { height: 60px; }
+    .ground-start { --mark-size: 27px; padding: 0 28px 0 32px; }
+    .ground-end { gap: 10px; padding: 0 20px 0 22px; }
+    nav a:not(.key) { padding: 8px 10px; font-size: 16px; }
+    footer { padding-inline: max(32px, (100vw - 1240px) / 2); }
   }
 </style>

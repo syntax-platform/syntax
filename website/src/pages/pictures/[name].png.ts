@@ -1,16 +1,36 @@
 import type { APIRoute } from 'astro'
-import type { SyntaxHue } from '../../../../src/site/pixelCards/palette'
+import { buildPixelPalette } from '../../../../src/site/pixelCards/palette'
+import { renderPixelScene } from '../../../../src/site/pixelCards/scenes'
+import { PixelStage } from '../../../../src/site/pixelCards/stage'
 import { shippedCourses } from '../../lib/courses'
-import { scenePng } from '../../lib/pixels'
+import { png } from '../../lib/pixels'
+import { drawSlingshot, drawStar } from '../../lib/things'
 
-/** Each course's pixel picture, light and dark, drawn when the website is built by the code the Library draws it with. */
+
+/** The moment of a course's moving picture that stands on its tile. */
+const STILL_AT = 1.2
+
+/** Every picture on the website that is ours, drawn when it is built. */
 export function getStaticPaths() {
-  return shippedCourses().flatMap(course =>
-    [false, true].map(dark => ({ params: { name: dark ? `${course.id}-dark` : course.id }, props: { course, dark } })),
-  )
+  const drawn = (name: string, draw: () => PixelStage | Promise<PixelStage>) => ({ params: { name }, props: { draw } })
+  return [
+    ...shippedCourses().map(({ id, scene, hue }) =>
+      drawn(id, () => {
+        const stage = new PixelStage()
+        renderPixelScene(stage, scene, buildPixelPalette(hue, true), STILL_AT)
+        return stage
+      }),
+    ),
+    drawn('star', drawStar),
+    drawn('slingshot', drawSlingshot),
+  ]
 }
 
-export const GET: APIRoute = ({ props }) => {
-  const { course, dark } = props as { course: ReturnType<typeof shippedCourses>[number]; dark: boolean }
-  return new Response(new Uint8Array(scenePng(course.scene, course.hue as SyntaxHue, dark)), { headers: { 'Content-Type': 'image/png' } })
+/** On Dev the pictures are asked for again and again. */
+const kept = new Map<string, Promise<Uint8Array<ArrayBuffer>>>()
+
+export const GET: APIRoute = async ({ params, props }) => {
+  const name = params.name!
+  if (!kept.has(name)) kept.set(name, Promise.resolve((props as { draw: () => PixelStage | Promise<PixelStage> }).draw()).then(png))
+  return new Response(await kept.get(name), { headers: { 'Content-Type': 'image/png' } })
 }

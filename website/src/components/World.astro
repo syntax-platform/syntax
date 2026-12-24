@@ -1,0 +1,254 @@
+---
+// The page is this place, and its title stands in it wrong: LEARN BY READING. Three hits break READ and DO takes its
+// place (lib/play.ts). Without script, or with less motion asked for, it has already happened.
+import { SLINGSHOT, STAR } from '../lib/things'
+import { word, type Letter } from '../lib/letters'
+import { GITHUB, page } from '../lib/site'
+import StartKey from './StartKey.astro'
+import { frontUp, HOLD, SCENES, type Shape } from '../lib/world'
+
+type Part = 'learn' | 'by' | 'read' | 'ing' | 'do'
+interface Placed extends Letter {
+  left: number
+  up: number
+}
+
+/** READ never stood quite straight. */
+const LEANS = [-3, 2, -2.5, 4]
+const PARTS = [['learn', 'LEARN', 'chalk'], ['by', 'BY', 'chalk'], ['read', 'READ', 'stone'], ['do', 'DO', 'gold'], ['ing', 'ING', 'chalk']] as const
+
+async function lay(shape: Shape): Promise<Record<Part, Placed[]>> {
+  const scene = SCENES[shape]
+  const [learn, by, read, done, ing] = await Promise.all(PARTS.map(([part, text, stuff]) => word(text, stuff, part === 'learn' || part === 'by' ? scene.hung : scene.stood)))
+  const wide = (letters: Letter[]) => letters.at(-1)!.x + letters.at(-1)!.w
+  const { h: high, deep } = read![0]!
+  const top = learn![0]!.h
+  // The depth goes to the right, so the faces stand a little to the left of the middle.
+  const put = (letters: Letter[], left: number, up: number): Placed[] => letters.map(letter => ({ ...letter, left: Math.round(scene.w / 2 + left - deep / 2) + letter.x, up }))
+  if (shape === 'narrow') {
+    // One block of four rows with one left edge.
+    const left = -wide(learn!) / 2
+    const row = scene.crest + high
+    const by_ = row + high + deep + 7
+    return {
+      learn: put(learn!, left, by_ + top + 7), by: put(by!, left, by_),
+      read: put(read!, left, row), do: put(done!, left, row), ing: put(ing!, left, scene.crest),
+    }
+  }
+  const gap = Math.round(3 * scene.stood) + 1
+  const space = Math.round(14 * scene.hung)
+  const sign = wide(learn!) + space + wide(by!)
+  const row = wide(read!) + gap + wide(ing!)
+  return {
+    learn: put(learn!, -sign / 2, 0), by: put(by!, -sign / 2 + wide(learn!) + space, 0),
+    read: put(read!, -row / 2, scene.crest), do: put(done!, row / 2 - wide(ing!) - gap - wide(done!), scene.crest), ing: put(ing!, row / 2 - wide(ing!), scene.crest),
+  }
+}
+
+const shapes = { wide: await lay('wide'), narrow: await lay('narrow') }
+
+/** A letter knows its place in both pictures; the screen picks one. */
+const letters = (part: Part) => shapes.wide[part].map((wide, i) => {
+  const narrow = shapes.narrow[part][i]!
+  const vars = ([['w', wide], ['n', narrow]] as const).map(([k, l]) => `--${k}x:${l.left};--${k}u:${l.up};--${k}w:${l.w};--${k}h:${l.h};--${k}d:${l.deep}`)
+  return { wide, narrow, style: `${vars.join(';')};--lean:${part === 'read' ? LEANS[i] : 0}deg` }
+})
+
+const WIDE = '(min-width: 1040px), (min-width: 640px) and (max-height: 560px)'
+const url = (name: string) => `url(${page(`art/${name}.png`)})`
+const style = [
+  ...(['wide', 'narrow'] as const).flatMap(shape => {
+    const scene = SCENES[shape]
+    return [`--${shape}-w:${scene.w}`, `--${shape}-seat:${scene.w / 2 + scene.seat}`, `--${shape}-hold:${frontUp(scene, scene.seat) + HOLD}`]
+  }),
+  `--hand-open:${url('hand-open')}`, `--hand-shut:${url('hand-shut')}`,
+  `--h:${SCENES.wide.h}`, `--star:${STAR}`, `--sky:${url('desert-sky')}`, `--saturn:${url('ringed')}`, `--sand:${url('desert')}`,
+].join(';')
+---
+
+<section class="world" id="start" style={style}>
+  <h2 class="said">Learn by Doing</h2>
+  <div class="scene" aria-hidden="true"></div>
+  <div class="land">
+    <img class="slingshot" src={page('pictures/slingshot.png')} width={SLINGSHOT.w} height={SLINGSHOT.h} alt="" />
+    <canvas class="ink" aria-hidden="true"></canvas>
+    <div class="stars" aria-hidden="true"></div>
+    {(['read', 'do', 'ing'] as const).map(part => letters(part).map(l => (
+      <span class="letter" data-part={part} style={l.style} aria-hidden="true">
+        <picture><source srcset={l.wide.picture} media={WIDE} /><img src={l.narrow.picture} alt="" draggable="false" /></picture>
+      </span>
+    )))}
+  </div>
+  <div class="sign" aria-hidden="true">
+    {(['by', 'learn'] as const).map(part => letters(part).map(l => (
+      <span class="letter" data-part={part} style={l.style}>
+        <picture><source srcset={l.wide.picture} media={WIDE} /><img src={l.narrow.picture} alt="" draggable="false" /></picture>
+        {l.wide.ropes.map((at, i) => <i class="rope" style={`--at:${at}`}></i>)}
+      </span>
+    )))}
+  </div>
+  <div class="land front">
+    <button class="held" type="button" aria-label="Throw the Star" aria-description="Enter throws it. The arrow keys aim.">
+      <span class="star"><img src={page('pictures/star.png')} width={STAR} height={STAR} alt="" draggable="false" /></span>
+      <span class="hand" aria-hidden="true" hidden></span>
+    </button>
+  </div>
+  <button class="again" type="button" aria-label="Set It Up Again" hidden>
+    <svg viewBox="0 0 13 13" aria-hidden="true"><path d="M4 1h5v1h1v1h1v2h-2V4H8V3H5v1H4v1H3v3h1v1h1v1h3V9h1V8h2v2h-1v1H9v1H4v-1H3v-1H2V9H1V4h1V3h1V2h1zM9 0h1v1h1v1h1v3H8V4h1z" /></svg>
+  </button>
+  <div class="pitch">
+    <StartKey class="key-big" />
+    <nav aria-label="More">
+      <a href={page('make/')}>Make a Course</a>
+      <a href={page('changelog/')}>Changelog</a>
+      <a href={GITHUB}>GitHub</a>
+    </nav>
+  </div>
+</section>
+
+<script>
+  import '../lib/begin'
+</script>
+
+<style is:global>
+  /* One unit is one pixel of the pictures. Two pictures: the title in two long rows on a computer, four on a phone. */
+  .world {
+    --shape: narrow;
+    --w: var(--narrow-w);
+    --seat: var(--narrow-seat);
+    --hold: var(--narrow-hold);
+    /* What a tall phone has to spare goes above and below, so the title stays in the middle. */
+    --band: 148px;
+    --tall: max(100svh - var(--band), 600px);
+    --lift: calc((var(--tall) - 600px) * 0.3 + var(--band));
+    /* Above it all the sky goes on into space, where the page comes from. */
+    --above: calc(100 * var(--p) * 1px);
+    --near: rgb(255 98 0);
+    --sx-key-face: #f4f5f7; --sx-key-face-hover: #fff; --sx-key-side: #969dab; --sx-key-ink: #111318;
+    position: relative;
+    height: calc(var(--tall) + var(--band) + var(--above));
+    overflow: clip;
+    background: linear-gradient(to top, var(--near) var(--lift), #000 0);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .world img { display: block; max-width: none; image-rendering: pixelated; -webkit-user-drag: none; }
+
+  /* The desert's own layers, so far down that the letters stand on its sand: the horizon is 121 up. */
+  .world .scene {
+    background-image: var(--sand), var(--saturn), var(--sky);
+    background-repeat: repeat-x, no-repeat, repeat-x;
+    background-size: calc(410 * var(--p) * 1px) auto, calc(210 * var(--p) * 1px) auto, calc(410 * var(--p) * 1px) auto;
+    background-position: calc(50% + var(--side) * var(--p) * 1px) calc(100% + 90 * var(--p) * 1px), calc(50% + var(--far) * var(--p) * 1px) calc(100% - 92 * var(--p) * 1px), 50% calc(100% - 90 * var(--p) * 1px);
+    --side: -40;
+    --far: 24;
+    bottom: var(--lift);
+  }
+
+  .land, .sign {
+    position: absolute;
+    bottom: var(--lift);
+    left: 50%;
+    width: calc(var(--w) * var(--p) * 1px);
+    height: calc(var(--h) * var(--p) * 1px);
+    margin-left: calc(var(--w) * var(--p) * -0.5px);
+  }
+  .front, .sign, .again { z-index: 1; }
+  .slingshot { position: absolute; bottom: calc((var(--hold) - 31) * var(--p) * 1px); left: calc((var(--seat) - 22) * var(--p) * 1px); width: calc(44 * var(--p) * 1px); height: auto; }
+  .sign { z-index: 1; }
+  .sign, .front { pointer-events: none; }
+  .ink { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+
+  /* What stands on something is in front of its depth; what stands beside something is behind its face. */
+  .letter:is([data-part='read'], [data-part='do']) { z-index: 1; }
+  .sign .letter { pointer-events: auto; cursor: grab; touch-action: pan-y; }
+  .sign .letter:active { cursor: grabbing; }
+
+  /* A rope is tied to the middle of a letter's top, and has a knot there. */
+  .rope {
+    position: absolute;
+    bottom: calc(100% + var(--d) * var(--p) * 0.4px);
+    left: calc(var(--at) * 100% + var(--d) * var(--p) * 0.4px);
+    width: calc(var(--p) * 2px);
+    height: 120vh;
+    margin-left: calc(var(--p) * -1px);
+    background: linear-gradient(90deg, #2a1c3e 50%, #d9a066 0);
+    pointer-events: none;
+  }
+  .rope::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: calc(var(--p) * -1px);
+    width: calc(var(--p) * 4px);
+    height: calc(var(--p) * 2px);
+    background: #d9a066;
+    box-shadow: 0 calc(var(--p) * 1px) 0 #2a1c3e;
+  }
+  /* On a phone BY hangs on LEARN. */
+  .letter[data-part='by'] .rope { height: calc((13 - var(--d) * 0.4) * var(--p) * 1px); }
+
+  /* Without script it has already happened. A page that plays starts before that. */
+  html:not(.plays) .letter[data-part='read'] { display: none; }
+  .plays .letter[data-part='read'] { transform: rotate(var(--lean)); }
+  .plays .letter[data-part='do'] { visibility: hidden; }
+
+  .star { display: block; width: calc(var(--star) * var(--p) * 1px); height: calc(var(--star) * var(--p) * 1px); }
+  .star img { width: 100%; height: 100%; }
+  .held, .thrown {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform: translate(calc(var(--seat) * var(--p) * 1px), calc((var(--h) - var(--hold)) * var(--p) * 1px)) translate(-50%, -50%);
+  }
+  .thrown { pointer-events: none; }
+  /* Kenney's hand, one of its pixels to one and a half of ours. */
+  .hand {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: calc(16 * var(--p) * 1.5px);
+    height: calc(16 * var(--p) * 1.5px);
+    margin: calc(var(--p) * -4px) 0 0 calc(var(--p) * -6px);
+    background: var(--hand-open) 0 0 / 100% 100%;
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+  .hand[data-shut] { background-image: var(--hand-shut); }
+  .hand[hidden] { display: none; }
+  .chunk { position: absolute; top: 0; left: 0; image-rendering: pixelated; }
+  /* A thumb is wide, and the star may be pulled back when it is reached for. */
+  .held { padding: 18px; border-radius: 50%; cursor: grab; touch-action: none; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+  .held:active { cursor: grabbing; }
+  html:not(.plays) .held { pointer-events: none; }
+  .held:focus-visible { outline: 4px solid #fff; outline-offset: -14px; }
+
+  .again {
+    position: absolute;
+    right: max(4px, env(safe-area-inset-right, 0px));
+    bottom: env(safe-area-inset-bottom, 0px);
+    padding: 12px;
+    color: #fff;
+  }
+  .again svg { width: 24px; height: 24px; fill: currentColor; }
+
+  /* The way in and the rest, on the sand under it all. */
+  .pitch { position: absolute; right: 0; bottom: 0; left: 0; z-index: 2; display: grid; align-content: center; justify-items: center; gap: 16px; height: var(--band); background: var(--near); color: #2a0d05; }
+  .pitch nav { display: flex; gap: 20px; font-size: 15px; font-weight: 700; letter-spacing: -0.015em; }
+  .pitch nav > * { padding: 6px 0; }
+  @media (hover: hover) { .pitch nav > :hover { color: #fff; } }
+
+  @media (min-width: 500px) and (min-height: 880px) { .world { --lift: var(--band); } }
+
+  @media (min-width: 1040px), (min-width: 640px) and (max-height: 560px) {
+    .world { --shape: wide; --w: var(--wide-w); --seat: var(--wide-seat); --hold: var(--wide-hold); --lift: 0px; height: calc(max(100svh, 400px) + var(--above)); }
+    .pitch { position: static; display: block; height: auto; background: none; }
+    .pitch .key { position: absolute; right: calc(50% - 146 * var(--p) * 1px); bottom: calc(var(--p) * 22px); z-index: 2; }
+    .pitch nav { position: absolute; right: calc(50% - 146 * var(--p) * 1px); bottom: calc(var(--p) * 5px); z-index: 2; gap: calc(var(--p) * 7px); font-size: clamp(15px, calc(var(--p) * 4.4px), 24px); }
+    .world .scene { --side: 0; --far: 60; }
+    .sign { top: calc(var(--above) + 50px + var(--p) * 8px); bottom: auto; height: calc(49 * var(--p) * 1px); }
+    .letter[data-part='ing'] { z-index: 2; }
+    .letter[data-part='by'] .rope { height: 120vh; }
+  }
+</style>

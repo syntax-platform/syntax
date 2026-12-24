@@ -1,37 +1,20 @@
 ---
+// The wrong address leads to an empty planet.
+import Letters from '../components/Letters.astro'
 import Layout from '../layouts/Layout.astro'
-import { APP, page } from '../lib/site'
+import { page } from '../lib/site'
 ---
 
-<Layout title="Page Not Found | Syntax" description="This page does not exist.">
-  <section class="not-found container">
-    <h1 class="display">Nothing Here</h1>
-    <p>The link is old or mistyped.</p>
-    <div class="actions">
-      <a class="key key-blue" href={APP}><span class="key-face">Open Syntax</span></a>
-      <a class="key key-ghost" href={page()}><span class="key-face">Home</span></a>
-    </div>
+<Layout title="Page Not Found | Syntax" description="This page does not exist." bare>
+  <section class="space lost">
+    <div class="scene" style={`background-image:url(${page('art/jupiter.png')})`}></div>
+    <div class="words-of"><Letters as="h1" wide={['NOTHING', 'HERE']} narrow={['NOTHING', 'HERE']} size={[1.1, 0.56]} way="float" /></div>
+    <a class="key key-big" href={page()}><span class="key-face">Back to Syntax</span></a>
   </section>
 </Layout>
 
 <style>
-  .not-found {
-    padding-top: 18vh;
-    padding-bottom: 18vh;
-    max-width: 720px;
-  }
-  h1 {
-    margin-bottom: 18px;
-    font-size: clamp(52px, 8vw, 104px);
-  }
-  p {
-    color: var(--sx-ink-muted);
-    font-size: 1.1rem;
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 32px;
-  }
+  .lost { display: flex; flex-direction: column; align-items: center; justify-content: end; gap: 34px; min-height: 100svh; padding: 90px 16px calc(24 * var(--p) * 1px); }
+  .lost .scene { background-position: 50% 0; background-size: calc(384 * var(--p) * 1px) auto; }
+  .words-of, .key { position: relative; }
 </style>

@@ -2,7 +2,7 @@
  * Where Syntax lives on the web. This one line decides every address: the website is on the domain and the app is on
  * `app.` in front of it. See docs/running/addresses.md.
  */
-const ADDRESS = 'https://syntax1.one/'
+export const ADDRESS = 'https://syntax1.one/'
 
 interface Addresses {
   /** The website: the landing page and the docs. */
