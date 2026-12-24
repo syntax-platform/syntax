@@ -1,6 +1,7 @@
 import { startSynced } from '../ui/motion/clock'
 import { isWaiting, restoreDepths } from './refresh'
 import { prefersReducedMotion } from './theme/reducedMotion'
+import { sceneArrived } from '../shell/space/scenes'
 
 /**
  * The S from the first frame to the page. index.html draws it on the landscape's colours before anything has loaded;
@@ -17,6 +18,7 @@ const WHOLE_MOST_MS = 2500
 
 const layer = typeof document === 'undefined' ? null : document.getElementById('boot')
 let held: Promise<unknown> = Promise.resolve()
+const scene = layer ? sceneArrived() : undefined
 
 export const bootLayer = (): HTMLElement | null => (layer?.isConnected ? layer : null)
 
@@ -62,19 +64,23 @@ async function clearTo(boot: HTMLElement) {
   boot.remove()
 }
 
-/** Brief wait for web fonts so first-load typography settles before the S leaves, capped so a slow network never stalls boot. */
-const fontsSettled = () => {
-  const ready = (document as Document & { fonts?: { ready: Promise<unknown> } }).fonts?.ready
-  if (!ready) return Promise.resolve()
-  return Promise.race([ready.catch(() => undefined), new Promise<void>(resolve => window.setTimeout(resolve, 220))])
-}
+/** Never longer than `most`, so that a slow network does not hold the page back. */
+const within = (most: number, wait: Promise<unknown> | undefined) =>
+  Promise.race([Promise.resolve(wait).catch(() => undefined), new Promise<void>(resolve => window.setTimeout(resolve, most))])
+
+const FONTS_MOST_MS = 220
+/** Without its picture Home is an empty colour, so it is waited for longer than letters are. */
+const SCENE_MOST_MS = 1500
 
 /** Hands the S over to the page that is on screen now. */
 export async function leaveBoot(): Promise<void> {
   const boot = bootLayer()
   if (!boot) return
   await held
-  await fontsSettled()
+  await Promise.all([
+    within(FONTS_MOST_MS, (document as Document & { fonts?: FontFaceSet }).fonts?.ready),
+    document.documentElement.dataset.boot === 'middle' && within(SCENE_MOST_MS, scene),
+  ])
   // The page's first picture is the heavy one, so the S moves after it.
   await nextFrame()
   await nextFrame()
