@@ -24,9 +24,20 @@ Beta and Stable ship the same commit, so a design still being tried is a Lab wit
 
 1. Open the newest Beta at `beta.syntax1.one` and check it.
 2. On GitHub, open **Actions, Release, Run workflow**, keep the branch `main`, choose `stable`, and leave the version empty (or type one, such as `0.2.0`).
-3. The run tests the site and the server, writes the release notes into the build (for both Beta and Stable), deploys the server, waits for it, deploys both websites, then publishes the release with those same notes. What's New includes each update in its own build, so returning learners see it right away.
+3. The version needs its What's New first (below), or the run stops.
+4. The run tests the site and the server, writes the release notes into the build (for both Beta and Stable), deploys the server, waits for it, deploys both websites, then publishes the release with those same notes. What's New includes each update in its own build, so returning learners see it right away.
 
 Starting Stable is the owner's decision. Agents never start it, push a `v` tag, or deploy production by hand without the owner's yes.
+
+## Write what is new
+
+What's New has one entry for each version, in `src/site/whatsNew/updates.json`, newest first: the version, a name of up to 6 words, one sentence, 1 to 8 points of up to 20 words, and a picture of the real app by day and by night.
+
+1. Add the entry for the next version (the number in the newest Beta, such as `v0.2.4`) with the change it is about, and add to it as more comes. Until that version is on Stable it is marked Beta by itself.
+2. With Dev open, take both pictures: `npm run whats-new -- picture v0.2.4 /library`. `--press <selector>` presses something first, and `--at <address>` is for a Dev on another port. Look at them: nothing private, nothing half loaded, and the change is what the eye goes to.
+3. `npm run whats-new -- check v0.2.4` says what is missing. A Stable release runs the same check.
+
+An update with nothing to see gets `"small": true` instead of a picture. It is on the page, and never opens by itself. A version nobody wrote about shows the lines of its release notes.
 
 ## Every release checks itself
 

@@ -3,8 +3,8 @@ import { getChannel } from '../core/channel'
 import { Key } from '../ui/key'
 import { Sheet } from '../ui/sheet'
 import { readPile, watchPile } from '../ui/sheet/pile'
-import { changesForChannel, isBetaChange, type Change } from './changes'
-import { UpdateParts, updateDay } from './Update'
+import { changesForChannel, latestStoryForChannel, type Change } from './changes'
+import { UpdateDate, UpdateParts, UpdatePicture } from './Update'
 import { closeWhatsNew, openWhatsNew, useWhatsNewOpen, whatsNewIsDue } from './whatsNewState'
 import './whatsNew.css'
 
@@ -13,7 +13,7 @@ export const OPEN_AFTER_MS = 1200
 const INTRO_OVERLAY = '[role="dialog"][aria-label="Welcome to Syntax"]'
 
 /**
- * What's New: the latest update in a pop-up, with every update one press away on the What's New page. It opens by
+ * What's New: the latest update with something to show, in a pop-up, with every update one press away on the What's New page. It opens by
  * itself once after an update (when `mayOpenNow`, so never over a lesson, welcome, or the intro overlay).
  */
 export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
@@ -62,6 +62,7 @@ export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
   }, [mayOpenNow])
 
   const visible = changesForChannel(getChannel())
+  const latest = latestStoryForChannel(getChannel()) ?? visible[0]
   return (
     <Sheet
       open={open}
@@ -83,9 +84,7 @@ export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
       }
     >
       <div className="sx-whats-new" data-testid="whats-new-list">
-        {visible.slice(0, 1).map(change => (
-          <Update key={change.id} change={change} />
-        ))}
+        {latest && <Update change={latest} />}
       </div>
     </Sheet>
   )
@@ -94,11 +93,12 @@ export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
 function Update({ change }: { change: Change }) {
   return (
     <article className="sx-whats-new-update" data-testid="whats-new-update">
-      <p className="sx-whats-new-date">
-        <time dateTime={change.date}>{updateDay(change)}</time>
-        {change.version && <span data-testid="whats-new-version">{change.version}</span>}
-        {isBetaChange(change) && <span data-testid="whats-new-beta">Beta</span>}
-      </p>
+      <UpdatePicture change={change} />
+      <div className="sx-whats-new-words">
+        <UpdateDate change={change} />
+        {change.name && <h2>{change.name}</h2>}
+        {change.intro && <p>{change.intro}</p>}
+      </div>
       <UpdateParts change={change} onGo={closeWhatsNew} />
     </article>
   )

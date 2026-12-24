@@ -80,7 +80,7 @@ Plans, blueprints and research named below (`plan/blueprints/`, `plan/design/`, 
 - **N86. One page shape:** every screen uses `Page` from `src/site/ui/page` (`plan/blueprints/page-layout.md`). One raised key per screen.
 - **N87, N108. School and classes were put away**, then taken out (N144). Onboarding is three screens.
 - **N89, N92, N94, N99, N102. Community** is a website of its own (`community.html`) that adds courses to Syntax through an arrival screen (`#/get/course/<id>`), and a tab of Settings inside Syntax. It is the one way to add a course. Every course shows once, marked Added when it is in the Library.
-- **N90, N97. What's New** opens once on Home after each update, one update at a time; its list is `src/site/whatsNew/changes.ts`.
+- **N90, N97. What's New** opens once on Home after each update, one update at a time; its list is `src/site/whatsNew/updates.json` (see N199).
 - **N91. Folders are named for what they hold**, and code nothing uses is deleted.
 - **N93. Every pop-up closes with a swipe down on a phone**: use `Sheet`, `MenuPanel`, `Dialog` or `ConfirmDialog`. `popups-swipe.test.ts` fails otherwise.
 - **N96. Profile** has a head on every tab (banner with the orbit, picture, name, badges), Edit Profile kept on the device (`syntax.profile.v1`), and no figure said twice.
@@ -176,6 +176,7 @@ Plans, blueprints and research named below (`plan/blueprints/`, `plan/design/`, 
 
 - **N197. The command for an AI with a terminal is its own repository, and has no rules of its own** (owner, 2026-12-24: "making the CLI like a separate repo"; syntax-platform/syntax-cli). `syntax` runs the MCP's own tools in its process, by the same names, so there is one set of words to improve. `syntax-course` stays here for a course that is a file, without an account.
 
+- **N199. What's New has one entry for each version, written by hand, with a picture of the real app by day and by night** (owner, 2026-12-24: "requirements for screenshots"; adds to N90, N97; `scripts/whats-new.mjs`, [how to write one](../docs/running/releases.md#write-what-is-new)). A Stable release is refused until its entry passes the check, so the picture is never forgotten. Only an update with a picture opens by itself. Rejected: an entry for each Beta made from commit titles (every merge opened a pop-up that said little).
 - **N198. One picture by a real pixel artist stands behind everything, another one each day** (owner, 2026-12-24: "just get art online", "going on home stretches it weirdly"; replaces the hills of the shell in N178 and N181; `src/site/shell/space/scenes.ts`, `src/site/shell/World.tsx`). Home and the bar of every page look out on the same picture in the same place, so nothing behind the bar changes on the way between them. It is shown in the artist's own layers, moved slowly, at whole screen pixels, and is never stretched. Only art whose licence lets a public repository hold it goes in, with its credit: Wallpaper Engine's files and packs that forbid passing them on do not. Rejected: skies painted by our own script (the owner saw them and did not want them), painting live in the browser, and a picture for each page (the bar would change on every move).
 
 ## Replaced or finished
