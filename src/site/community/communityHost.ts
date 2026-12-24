@@ -78,7 +78,8 @@ export function useCommunityCourses() {
     if (read.failed || !communityApiUrl()) return
     let active = true
     void askRemote().then(published => {
-      if (active) setRemote(published)
+      // The same courses again are nothing new, so nothing is drawn again for them.
+      if (active) setRemote(was => (JSON.stringify(was) === JSON.stringify(published) ? was : published))
     })
     return () => {
       active = false
@@ -90,7 +91,7 @@ export function useCommunityCourses() {
     [read.courses, read.failed, remote],
   )
 
-  return {
+  return useMemo(() => ({
     courses,
     failed: read.failed,
     tryAgain: () => {
@@ -98,5 +99,5 @@ export function useCommunityCourses() {
       remoteAsk = null
       setAttempt(n => n + 1)
     },
-  }
+  }), [courses, read.failed])
 }

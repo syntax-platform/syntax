@@ -20,57 +20,60 @@ export function useLibraryHost({ signedIn, onNavigate, onNotice }: {
   const { courses, state } = useSiteCourses()
   const mine = useMemo(() => (signedIn ? new Map(courses.map(course => [course.id, course])) : NONE), [courses, signedIn])
   const inLibrary = useMemo(() => new Set(mine.keys()), [mine])
-  const notice = (message: string) => onNotice?.(message)
-  const couldNotAdd = (name: string, id: string) => {
-    logWarn('library', 'library.community_add_failed', `Could not add ${name}.`, { id })
-    notice(`${name} could not be added. This device may be full.`)
-  }
-
   const read = useCommunityCourses()
-  if (!signedIn) {
-    const get = (kind: 'course' | 'bundle', id: string) => onNavigate(`/get/${kind}/${encodeURIComponent(id)}`)
+  const waiting = state === 'coming'
+  // One value for as long as nothing in it changes, or every card on Community would be drawn again at each move.
+  return useMemo<CommunityHost>(() => {
+    const notice = (message: string) => onNotice?.(message)
+    const couldNotAdd = (name: string, id: string) => {
+      logWarn('library', 'library.community_add_failed', `Could not add ${name}.`, { id })
+      notice(`${name} could not be added. This device may be full.`)
+    }
+    if (!signedIn) {
+      const get = (kind: 'course' | 'bundle', id: string) => onNavigate(`/get/${kind}/${encodeURIComponent(id)}`)
+      return {
+        ...read,
+        mine,
+        inLibrary,
+        go: onNavigate,
+        notice,
+        addCourse: { label: 'Add to Library', run: course => get('course', course.id) },
+        addBundle: { label: (_missing, total) => `Add ${countOf(total, 'Course')}`, run: bundle => get('bundle', bundle.id) },
+      }
+    }
+
     return {
       ...read,
+      waiting,
       mine,
       inLibrary,
       go: onNavigate,
       notice,
-      addCourse: { label: 'Add to Library', run: course => get('course', course.id) },
-      addBundle: { label: (_missing, total) => `Add ${countOf(total, 'Course')}`, run: bundle => get('bundle', bundle.id) },
+      addCourse: {
+        label: 'Add to Library',
+        run(course) {
+          const installed = installOfficialCourseById(course.id) || addCourseToLibrary(course).ok
+          if (!installed) return couldNotAdd(course.name, course.id)
+          logInfo('library', 'library.community_course_added', `Added "${course.name}" to the Library.`, { courseId: course.id })
+          notice(`${course.name} added to your Library`)
+        },
+      },
+      addBundle: {
+        label: (missing, total) => (missing === total ? `Add ${countOf(total, 'Course')}` : `Add ${missing} More`),
+        run(bundle) {
+          const adding = missingFrom(bundle, inLibrary).length
+          const refused = addBundle(bundle, inLibrary)
+          if (refused > 0) couldNotAdd(countOf(refused, 'Course'), bundle.id)
+          const added = adding - refused
+          logInfo('library', 'library.community_bundle_added', `Added ${added} courses from "${bundle.name}".`, { bundleId: bundle.id })
+          if (added > 0) notice(`${countOf(added, 'Course')} From ${bundle.name} Added`)
+        },
+      },
+      start(course, stepId) {
+        logInfo('course', 'course.opened', `Opened "${course.name}" from Community.`, { courseId: course.id, source: 'community' })
+        onNavigate(`/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(stepId)}`)
+      },
+      seeBundle: bundle => onNavigate(`/library?bundle=${encodeURIComponent(bundle.id)}`),
     }
-  }
-
-  return {
-    ...read,
-    waiting: state === 'coming',
-    mine,
-    inLibrary,
-    go: onNavigate,
-    notice,
-    addCourse: {
-      label: 'Add to Library',
-      run(course) {
-        const installed = installOfficialCourseById(course.id) || addCourseToLibrary(course).ok
-        if (!installed) return couldNotAdd(course.name, course.id)
-        logInfo('library', 'library.community_course_added', `Added "${course.name}" to the Library.`, { courseId: course.id })
-        notice(`${course.name} added to your Library`)
-      },
-    },
-    addBundle: {
-      label: (missing, total) => (missing === total ? `Add ${countOf(total, 'Course')}` : `Add ${missing} More`),
-      run(bundle) {
-        const adding = missingFrom(bundle, inLibrary).length
-        const refused = addBundle(bundle, inLibrary)
-        if (refused > 0) couldNotAdd(countOf(refused, 'Course'), bundle.id)
-        const added = adding - refused
-        logInfo('library', 'library.community_bundle_added', `Added ${added} courses from "${bundle.name}".`, { bundleId: bundle.id })
-        if (added > 0) notice(`${countOf(added, 'Course')} From ${bundle.name} Added`)
-      },
-    },
-    start(course, stepId) {
-      logInfo('course', 'course.opened', `Opened "${course.name}" from Community.`, { courseId: course.id, source: 'community' })
-      onNavigate(`/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(stepId)}`)
-    },
-    seeBundle: bundle => onNavigate(`/library?bundle=${encodeURIComponent(bundle.id)}`),
-  }
+  }, [read, waiting, mine, inLibrary, signedIn, onNavigate, onNotice])
 }
