@@ -24,7 +24,8 @@ export async function ensureUser(db: Pick<Db, 'insert'>, userId: string): Promis
       createdAt: now,
       updatedAt: now,
     })
-    .onConflictDoNothing({ target: users.id })
+    // On any key: someone new sends several requests at once, and the public id is as taken as the id then.
+    .onConflictDoNothing()
 }
 
 /** The end of a ban that has none. */

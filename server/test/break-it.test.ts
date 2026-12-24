@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, it } from 'node:test'
 import WebSocket from 'ws'
-import { recoverRuns } from '../src/courses.ts'
+import { createCourse, recoverRuns } from '../src/courses.ts'
+import type { Db } from '../src/db/index.ts'
+import { ensureUser } from '../src/users.ts'
 import { sampleCourse, setText, setupHttp, token } from './helpers.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
@@ -131,6 +133,45 @@ it('3. deduplicates the same request sent twice concurrently and sequentially', 
   assert.equal(e2.status, 200)
   assert.deepEqual(e1.body, e2.body)
   assert.equal((await t.call('GET', `/api/courses/${id}`, ann)).body.version, 2)
+})
+
+it('3b. a doubled request that waited for the first gets its course, and not a name already in use', async () => {
+  // PGlite runs one thing at a time, so what Postgres does with two at once is put in order here: the first one is saved
+  // after the second has looked for it and before the second's own transaction.
+  const ann = { kind: 'person' as const, id: 'user_break_twice' }
+  const course = sampleCourse('twice')
+  let first: Awaited<ReturnType<typeof createCourse>> | undefined
+  const late = new Proxy(t.db, {
+    get(db, name) {
+      if (name !== 'transaction') return Reflect.get(db, name, db)
+      return async (...work: Parameters<Db['transaction']>) => {
+        first = await createCourse(t.db, ann, course, 'req-twice')
+        return db.transaction(...work)
+      }
+    },
+  })
+  const second = await createCourse(late, ann, course, 'req-twice')
+  assert.ok(first?.ok)
+  assert.deepEqual(second, first)
+  const other = await createCourse(t.db, ann, course, 'req-another')
+  assert.ok(!other.ok && other.code === 'id_taken')
+})
+
+it('3c. makes a new person once, however many of their requests arrive together', async () => {
+  for (let i = 0; i < 40; i++) await Promise.all(Array.from({ length: 8 }, () => ensureUser(t.db, `user_break_new_${i}`)))
+})
+
+it('3d. keeps an AI app connected when it refreshes several times at once', async () => {
+  let { tokens } = await t.connect('user_break_refresh')
+  for (let turn = 0; turn < 60; turn++) {
+    const answers = await Promise.all([1, 2, 3].map(async () => {
+      const answer = await t.app.request('/oauth/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: tokens.refresh_token }) })
+      return await answer.json() as typeof tokens
+    }))
+    assert.deepEqual(answers, [answers[0], answers[0], answers[0]])
+    tokens = answers[0]!
+    assert.match(tokens.access_token, /^sat_/)
+  }
 })
 
 it('4. catches up a browser tab that drops halfway through a run and reconnects', async () => {

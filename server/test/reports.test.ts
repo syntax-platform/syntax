@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { it } from 'node:test'
 import { maskNote, reportLine } from '@syntax-platform/course/reports'
-import { openDb } from '../src/db/index.ts'
 import { timed } from '../src/db/timed.ts'
 import { problemReports } from '../src/db/schema.ts'
 import { log, setQuiet, withRequestId } from '../src/log.ts'
 import { reportRoutes, sweepReports } from '../src/reports.ts'
+import { openTestDb } from './helpers.ts'
 
 const origin = 'http://localhost:5189'
 const now = () => new Date().toISOString()
@@ -17,7 +17,7 @@ const report = (more: object = {}) => ({
 })
 
 it('takes a report from Syntax only, once, and gives it to the holder of the key only', async () => {
-  const { db, close } = await openDb()
+  const { db, close } = await openTestDb()
   try {
     const key = randomUUID()
     const app = reportRoutes(db, [origin], key)

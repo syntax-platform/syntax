@@ -220,6 +220,8 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
   const refused = await db.transaction(async tx => {
     await ensureUser(tx, actor.id)
     if (actor.connectionId && !await connectionActive(tx, actor.connectionId)) return connectionRevoked()
+    const clash = await shortIdTaken(tx, actor.id, course.id)
+    if (clash) return clash
     if (actor.runId) {
       const firstLesson = course.lessons[0]
       const claimed = await claimRun(tx, actor, actor.runId, {
@@ -230,8 +232,6 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
       if (!claimed) return wrongRun()
       runAfter = claimed
     }
-    const clash = await shortIdTaken(tx, actor.id, course.id)
-    if (clash) return clash
     const [created] = await tx.insert(courses)
       .values({ id, ownerId: actor.id, requestId, document: course, version: 1, createdAt: now, updatedAt: now })
       .onConflictDoNothing({ target: [courses.ownerId, courses.requestId] }).returning({ id: courses.id })
@@ -241,7 +241,12 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
       ops: [{ op: 'course.create', args: { course } }], inverseOps: [], createdAt: now,
     })
   }).catch(lostRace)
-  if (refused === null && requestId) return (await firstCreation(db, actor, requestId)) ?? taken()
+  // The same request sent twice at once: the second waited its turn, and what holds its id or requestId is the first.
+  if (requestId && (refused === null || refused?.code === 'id_taken')) {
+    const first = await firstCreation(db, actor, requestId)
+    if (first) return first
+  }
+  if (refused === null) return taken()
   if (refused) return refused
   log('info', 'course.created', { courseId: id, slug: course.id, lessons: course.lessons.length, actor })
   if (runAfter) events.emit('run', runAfter)

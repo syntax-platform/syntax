@@ -1,10 +1,11 @@
-// Test helpers: an in-memory PGlite database, the app, and Clerk-shaped tokens signed by a key
+// Test helpers: a database, the app, and Clerk-shaped tokens signed by a key
 // made for the test run, so the real token check runs with no network.
 import { createHash, randomBytes } from 'node:crypto'
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { serve } from '@hono/node-server'
 import { exportSPKI, generateKeyPair, SignJWT } from 'jose'
+import { Client } from 'pg'
 import { WebSocketServer } from 'ws'
 import { adminOf, type Admin, type AdminSystem } from '../src/admin.ts'
 import { createApp } from '../src/app.ts'
@@ -33,9 +34,22 @@ export async function token(sub: string, options: { azp?: string; expiresIn?: nu
     .sign(keys.privateKey)
 }
 
+/** A database of its own: in memory with PGlite, which does one thing at a time, or a new one on the Postgres that
+ *  TEST_POSTGRES names (postgres://...), where two requests really do run at once, as they do on the released server. */
+export async function openTestDb() {
+  const server = process.env.TEST_POSTGRES
+  if (!server) return openDb()
+  const url = new URL(server)
+  url.pathname = `/test_${randomBytes(8).toString('hex')}`
+  const client = new Client({ connectionString: server })
+  await client.connect()
+  await client.query(`create database ${url.pathname.slice(1)}`).finally(() => client.end())
+  return openDb(url.href)
+}
+
 /** `system`: the admin system to run beside it. Its own repository tests the real one with these helpers. */
 export async function setup(system?: (db: Db) => Promise<AdminSystem>) {
-  const { db, close } = await openDb()
+  const { db, close } = await openTestDb()
   const admin = adminOf(db, [ADMIN], (await system?.(db)) ?? null)
   const app = createApp(db, auth, URLS, admin)
   /** Calls the app in-process. `as` is a user id (a Clerk token is made) or a raw bearer value. */
@@ -68,7 +82,7 @@ export async function setup(system?: (db: Db) => Promise<AdminSystem>) {
 
 /** Starts a real HTTP + WebSocket server on an ephemeral local port, backed by PGlite. */
 export async function setupHttp(dbUrl?: string, more?: (app: ReturnType<typeof createApp>, db: Db, urls: OAuthUrls, admin: Admin) => void, system?: (db: Db) => Promise<AdminSystem>) {
-  const { db, close: closeDb } = await openDb(dbUrl)
+  const { db, close: closeDb } = await (dbUrl ? openDb(dbUrl) : openTestDb())
   let base = ''
   const urls = { get server() { return base }, site: ORIGIN }
   const admin = adminOf(db, [ADMIN], (await system?.(db)) ?? null)
