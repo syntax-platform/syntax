@@ -148,10 +148,6 @@ html[data-fits] {
 }
 
 /* --------------------------------------------------------------------------
-   Search Field + Stub Results
-   -------------------------------------------------------------------------- */
-
-/* --------------------------------------------------------------------------
    Slots
    -------------------------------------------------------------------------- */
 .sx-slot {
@@ -287,26 +283,6 @@ html[data-fits] {
   }
 }
 
-.sx-btn-quiet {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: var(--sx-control-height);
-  padding: 0 var(--sx-space-4);
-  border-radius: var(--sx-radius-md);
-  background: transparent;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-}
-
-@media (hover: hover) {
-  .sx-btn-quiet:hover {
-    background-color: var(--sx-tint-1);
-    color: var(--sx-ink);
-  }
-}
-
 /* Three lines that fold into a cross while the menu is open. */
 .sx-site-menu-trigger.sx-icon-btn {
   transition: background-color 300ms ease;
@@ -397,11 +373,6 @@ html[data-fits] {
   background-color: var(--sx-tint-3);
 }
 
-/* A builder's own tools, side by side and quiet, so they never stand among a learner's rows. */
-.sx-site-menu-group.is-tools {
-  flex-direction: row;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .sx-skip-link,
   .sx-pressable,
@@ -410,8 +381,7 @@ html[data-fits] {
   .sx-pancake > span,
   .sx-profile-btn,
   .sx-site-btn-primary,
-  .sx-btn-outline,
-  .sx-btn-quiet {
+  .sx-btn-outline {
     transition: none !important;
   }
 }

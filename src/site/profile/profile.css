@@ -880,7 +880,6 @@ a.sx-profile-row-copy:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .sx-profile-avatar-img,
   .sx-orbit-planet-btn,
-  .sx-orbit-planet-btn .sx-planet,
   .sx-profile-progress-island .sx-donut-segment {
     transition: none !important;
   }
