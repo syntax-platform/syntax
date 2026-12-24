@@ -3,8 +3,8 @@
 // website it was made on, at the same address. This tells the MCP who is calling, and runs its actions through the
 // same door as everything else (door.ts). Without this file and its line in main.ts, the server runs as before.
 import type { Context, Hono } from 'hono'
-import { createMcp as stable, type Connection, type SignIn } from 'mcp-stable'
-import { createMcp as beta } from 'mcp-beta'
+import { createMcp as stable, VERSION as stableVersion, type Connection, type SignIn } from 'mcp-stable'
+import { createMcp as beta, VERSION as betaVersion } from 'mcp-beta'
 import { z } from 'zod'
 import { adminTools, type Admin } from './admin.ts'
 import type { Db } from './db/index.ts'
@@ -35,7 +35,9 @@ const PUBLISH_TOOL = {
 
 const no = (reason: string) => ({ ok: false as const, reason })
 
-export function mountMcp(app: Pick<Hono<any>, 'all'>, db: Db, auth: AuthConfig, urls: OAuthUrls, admin: Admin): void {
+export function mountMcp(app: Pick<Hono<any>, 'all' | 'get'>, db: Db, auth: AuthConfig, urls: OAuthUrls, admin: Admin): void {
+  // Which releases of the MCP this server answers with, for a release to check and a person to read.
+  app.get('/mcp/versions', c => c.json({ stable: stableVersion, beta: betaVersion }))
   async function callerOf(c: Context): Promise<{ ok: true; caller: AiCaller } | { ok: false; reason: string }> {
     const checked = await authenticate(db, auth, /^Bearer\s+(\S+)$/i.exec(c.req.header('authorization') ?? '')?.[1])
     if (!checked.ok) return checked
