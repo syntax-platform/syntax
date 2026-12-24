@@ -10,7 +10,7 @@ function open(path: string, signedIn = true) {
   window.history.replaceState(null, '', path)
   window.dispatchEvent(new PopStateEvent('popstate'))
   const App = signedIn ? SiteWithCourses : SiteApp
-  render(<App channelOverride="dev" routerHook={useSitePlace} preloadLibraryOnIdle={false} />)
+  render(<App channelOverride="dev" routerHook={useSitePlace} />)
 }
 const at = () => window.location.pathname
 const marked = () => within(screen.getByRole('navigation', { name: 'Places' })).getAllByRole('link').filter(link => link.getAttribute('aria-current')).map(link => link.textContent)
@@ -27,15 +27,21 @@ afterEach(() => {
 })
 
 describe('The bar', () => {
-  it('has the S, the way back, Home and the places on a page, and marks where you are', async () => {
+  it('has the S, Home and the places on a page, and marks where you are', async () => {
     open('/library')
     expect(marked()).toEqual(['Library'])
     fireEvent.click(screen.getByTestId('place-community'))
     expect(await screen.findByTestId('page-community')).toBeTruthy()
     expect(marked()).toEqual(['Community'])
-    fireEvent.click(screen.getByTestId('shell-back'))
+    window.history.back()
     await waitFor(() => expect(at()).toBe('/library'))
     expect(screen.getByTestId('place-home').getAttribute('aria-label')).toBe('Home')
+    expect(screen.getByTestId('page-library')).toBeTruthy()
+    // Community stays, out of sight, so coming back does not build its pictures again.
+    expect(screen.getByTestId('page-community').closest('[hidden]')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('place-community'))
+    expect(await screen.findByTestId('page-community')).toBeTruthy()
+    expect(screen.getByTestId('page-community').closest('[hidden]')).toBeNull()
   })
 
   it('the house leads to an open Home and the S to a closed one', async () => {

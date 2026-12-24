@@ -20,15 +20,6 @@
 }
 
 /* Both steps share one grid cell while sliding so there is never a blank frame between them. */
-.sx-make-stage {
-  display: grid;
-  overflow-x: clip;
-}
-
-.sx-make-layer {
-  grid-area: 1 / 1;
-  min-width: 0;
-}
 
 @media (max-width: 639px) {
   .sx-create:has(.sx-make) {
@@ -125,32 +116,6 @@
   font-weight: 600;
   line-height: var(--sx-leading-snug);
   text-wrap: balance;
-}
-
-/* The same column while nobody knows yet what to show in it. */
-.sx-make-finding > i {
-  border-radius: 20px;
-  background: var(--sx-tint-1);
-}
-
-.sx-make-finding > i:nth-child(1) {
-  width: 210px;
-  height: 28px;
-  margin-block: 8px;
-}
-
-.sx-make-finding > i:nth-child(2) {
-  height: 264px;
-}
-
-.sx-make-finding > i:nth-child(3) {
-  align-self: center;
-  width: 250px;
-  height: 52px;
-}
-
-.sx-make-finding > i:nth-child(4) {
-  height: 48px;
 }
 
 /* The picture: a lesson written, checked and published, with the three words in a row below it. */

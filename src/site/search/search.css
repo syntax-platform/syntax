@@ -278,41 +278,15 @@
   place-items: center;
 }
 
-.sx-shell-tools .sx-find[data-open] > .sx-find-open {
-  background: none;
-}
-
 @media (hover: hover) {
   .sx-shell-tools .sx-find[data-open] > .sx-find-open:hover {
     background: color-mix(in srgb, var(--sx-notch-full) 9%, transparent);
   }
 }
 
-html[data-travel='turn'] .sx-shell-tools .sx-find > .sx-find-open:not(:disabled) {
-  background: none;
-  transition: none;
-}
-
 .sx-find-open > svg {
   grid-area: 1 / 1;
   transition: var(--move), opacity 140ms ease-out;
-}
-
-.sx-find-open > .sx-find-glass {
-  transition:
-    transform var(--sx-spring-light-dur) var(--sx-spring-light),
-    opacity 140ms ease-out;
-}
-
-@media (hover: hover) {
-  .sx-find:not([data-open]) > .sx-find-open:hover > .sx-find-glass {
-    transform: rotate(-12deg) scale(1.06);
-  }
-}
-
-.sx-find:not([data-open]) > .sx-find-open:active > .sx-find-glass {
-  transform: rotate(-6deg) scale(0.92);
-  transition-duration: 80ms;
 }
 
 .sx-find-open > svg:last-child {

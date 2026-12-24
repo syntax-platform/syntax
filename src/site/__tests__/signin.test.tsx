@@ -68,7 +68,7 @@ describe('Sign-in gate', () => {
   })
 
   it('gates SiteApp when signed out even without Clerk, and opens it once signed in', () => {
-    render(wrap(<SiteApp channelOverride="dev" preloadLibraryOnIdle={false} />))
+    render(wrap(<SiteApp channelOverride="dev" />))
 
     expect(screen.getByTestId('welcome-not-available')).toBeTruthy()
     act(() => syncClerkUser({ uid: 'u1', displayName: 'Ada', provider: 'clerk' }))

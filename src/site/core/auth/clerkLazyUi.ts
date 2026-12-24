@@ -1,7 +1,7 @@
 import { loadClerkUIScript } from '@clerk/shared/loadClerkJsScript'
 import type { ClerkUIConstructor, ClerkUIInstance, ComponentControls } from '@clerk/shared/ui'
 import { logError, logInfo } from '../log'
-import { whenCalm } from '../whenCalm'
+import { whenIdle } from '../whenIdle'
 
 /**
  * Clerk ships in two scripts: clerk-js (session, user, sign-in state) and the
@@ -160,11 +160,11 @@ export function lazyClerkUi(publishableKey: string): { ClerkUI: ClerkUIConstruct
     calmScheduled = true
     // Load and mount the real UI at the first calm moment, so a later click
     // opens its modal as fast as before.
-    whenCalm(() => {
+    whenIdle(() => {
       void loadRealClerkUi('calm')
         .then(() => Promise.all([...instances].map(ui => ui.mountReal())))
         .catch(() => {})
-    }, { quietMs: 1200 })
+    })
   }
   return { ClerkUI: LazyClerkUi as unknown as ClerkUIConstructor }
 }

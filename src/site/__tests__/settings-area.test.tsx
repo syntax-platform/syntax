@@ -142,7 +142,7 @@ describe('Settings, Courses (/settings/courses)', () => {
     const add = openSettings('/add')
     expect(screen.getByTestId('settings-add-course-panel')).toBeTruthy()
     expect(screen.getByTestId('page-add')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('shell-back'))
+    fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(add.history?.at(-1)).toBe('/settings/courses')
   })
 

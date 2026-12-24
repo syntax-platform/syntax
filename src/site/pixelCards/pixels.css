@@ -5,3 +5,9 @@
   height: 100%;
   image-rendering: pixelated;
 }
+
+/* The moving picture over its still one (live.ts). */
+:where(.sx-pixels[data-live]) {
+  position: absolute;
+  inset: 0;
+}

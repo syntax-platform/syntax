@@ -6,12 +6,12 @@ import { lessonToFinishFirst, readCourse } from '../course/courseReading'
 import { clearLeftLibrary, markLeftLibrary, setSiteExtensionEnabled, useSiteCourses, type SiteCourse } from '../courses'
 import { useKept } from '../core/kept'
 import { logInfo } from '../core/log'
-import { usePageVisible } from '../frame/pageVisibility'
 import { useOpenLesson } from '../home/useOpenLesson'
 import { siteCourseToHomeItem } from '../home/homeData'
 import { courseHas } from '../search/find'
 import { Part, Slot } from '../slots/Part'
 import { Key } from '../ui/key'
+import { Arrive } from '../ui/loading'
 import { useWidth } from '../ui/useWidth'
 import { CourseMenu } from './CourseMenu'
 import { CourseRow, kindOf } from './CourseRow'
@@ -39,9 +39,8 @@ const BESIDE = 900
  * beside the list where there is more. One press on its next lesson starts it.
  */
 export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
-  const { courses, available, extensions, refresh, waiting } = useSiteCourses()
+  const { courses, available, extensions, refresh, state } = useSiteCourses()
   const isOffline = useOffline()
-  const visible = usePageVisible()
   const [page, width] = useWidth<HTMLDivElement>()
   const beside = width >= BESIDE
   const { filters, justAddedId, choose } = useLibraryVisit()
@@ -57,7 +56,7 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
     () => arrangeYours({ lessons, filters, query, order, now: Date.now(), onChoose: choose }),
     [lessons, filters, query, order, choose],
   )
-  const firstTime = !waiting && lessons.length === 0 && canReadSavedLessons()
+  const firstTime = state === 'here' && lessons.length === 0 && canReadSavedLessons()
   const addable = useMemo(() => readYourLessons(available.filter(course => !lessons.some(mine => mine.course.id === course.id)), []), [available, lessons])
   const searching = query.trim() !== ''
   // Nothing added yet: Syntax's own courses stand here instead, and starting one adds it. A search looks through them too.
@@ -168,16 +167,13 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
             onClear={() => choose(NO_FILTERS)}
             sort={{ value: order, options: ORDER_OPTIONS, onPick: id => { setOrder(id as LibraryOrder); saveOrder(id as LibraryOrder) } }}
             onNavigate={onNavigate}
-            listening={visible}
           />
         </Part>
         <p className="sx-sr-only" role="status">{query.trim() || yours.filterCount > 0 ? `${listed.length} ${listed.length === 1 ? 'Course' : 'Courses'}` : ''}</p>
         <Slot id="library.before-grid@1" model={model} />
         <Part id="library.grid@1" model={model}>
-          <div ref={list} className="sx-library-list" onKeyDown={onListKey} data-testid="library-list" aria-busy={waiting || undefined}>
-            {waiting ? (
-              <ListShape />
-            ) : !canReadSavedLessons() ? (
+          <div ref={list} className="sx-library-list" onKeyDown={onListKey} data-testid="library-list" >
+            <Arrive state={state} label="Loading Your Library" testId="library-waiting" shape={LIST_SHAPE} onTryAgain={refresh}>{!canReadSavedLessons() ? (
               <UnreadableLibrary onTryAgain={refresh} />
             ) : listed.length === 0 ? (
               <NothingFound query={query} communityMatches={elsewhere} onSeeCommunity={() => onNavigate('/community')} onClear={clear} />
@@ -202,7 +198,7 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
                   </ul>
                 </section>
               ))
-            )}
+            )}</Arrive>
             {listed.length > 0 && elsewhere > 0 && (
               <button type="button" className="sx-library-elsewhere" data-testid="library-see-community" onClick={() => onNavigate('/community')}>
                 {elsewhere} More on Community
@@ -211,20 +207,14 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
           </div>
         </Part>
       </div>
-      {beside && <div className="sx-library-beside">{openLesson && !waiting && opened(openLesson)}</div>}
+      {beside && <div className="sx-library-beside">{openLesson && state === 'here' && opened(openLesson)}</div>}
       {card && <MedalOverlay course={card} open celebrating={false} actionLabel="Done" onClose={() => setCard(null)} />}
     </div>
   )
 }
 
-/** The Library before the account has said what is in it: its own rows, empty, at their real size. */
-export function ListShape() {
-  return (
-    <ul className="sx-library-shape" role="status" aria-label="Loading Your Library" data-testid="library-waiting">
-      {Array.from({ length: 7 }, (_, i) => <li key={i}><i /><b /><b /></li>)}
-    </ul>
-  )
-}
+/** The Library's own rows, empty, at their real size. */
+const LIST_SHAPE = <ul className="sx-library-shape">{Array.from({ length: 7 }, (_, i) => <li key={i}><i className="sx-shape" /><b className="sx-shape" /><b className="sx-shape" /></li>)}</ul>
 
 /** A link can name the course to open: ?course=id. It is read once, then taken out of the address. */
 function useAddressedCourse(open: (courseId: string) => void) {

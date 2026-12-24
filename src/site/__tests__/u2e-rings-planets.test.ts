@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createRingCells, rasterRings } from '../profile/ProfileOrbit'
 import { ringBasis } from '../profile/orbitGeometry'
-import { buildPlanetPalette } from '../ui/planet/palette'
-import { renderPlanetArt, resolvePlanetMetrics } from '../ui/planet/renderPlanet'
 
 const GRID = 160
 const OUTER = 60
@@ -81,76 +79,5 @@ describe('orbit rings (U2e)', () => {
         }
       expect(neighbours).toBeGreaterThanOrEqual(1)
     }
-  })
-})
-
-describe('planet look (U2e)', () => {
-  const palette = buildPlanetPalette(
-    { light: '#cfe0ff', mid: '#7aa2ff', dark: '#1d55ee', rim: '#9fc0ff' },
-    'blue',
-    false,
-    false,
-    null,
-  )
-
-  it('lights the sphere with a day side and a night side', () => {
-    const metrics = resolvePlanetMetrics(48, false)
-    const art = renderPlanetArt({ initials: '', palette, metrics, phaseSec: 0, seed: 7, highlighted: false, ring: false, dark: false })
-    const colors = new Set(art.cells.filter(Boolean))
-    // Shadow, terminator, mid tones, light, highlight: a real ramp, not a flat disc.
-    expect(colors.size).toBeGreaterThanOrEqual(5)
-    // Upper left (lit) and lower right (night) differ.
-    const at = (fx: number, fy: number) => art.cells[Math.round(fy * art.h) * art.w + Math.round(fx * art.w)]
-    expect(at(0.32, 0.32)).not.toBe(at(0.7, 0.7))
-  })
-
-  it('draws no initials unless asked', () => {
-    const metrics = resolvePlanetMetrics(48, false)
-    const plain = renderPlanetArt({ initials: '', palette, metrics, phaseSec: 0, seed: 7, highlighted: false, ring: false, dark: false })
-    const withText = renderPlanetArt({ initials: 'MA', palette, metrics, phaseSec: 0, seed: 7, highlighted: false, ring: false, dark: false })
-    expect(plain.cells.filter(c => c === palette.letter).length).toBe(0)
-    expect(withText.cells.filter(c => c === palette.letter).length).toBeGreaterThan(10)
-  })
-
-  it('gives a ringed planet one whole ring, behind and in front, that turns over time', () => {
-    const metrics = resolvePlanetMetrics(40, true)
-    const ringColors = new Set([palette.ringLit, palette.ringDark, palette.ramp[3]])
-    const frames: string[] = []
-    for (const t of [0, 2, 4, 6, 8]) {
-      const art = renderPlanetArt({ initials: '', palette, metrics, phaseSec: t, seed: 3, highlighted: false, ring: true, dark: false })
-      // Every column from the ring's left tip to its right tip has a ring or sphere cell: no breaks.
-      let first = -1
-      let last = -1
-      for (let x = 0; x < art.w; x += 1) {
-        let any = false
-        for (let y = 0; y < art.h; y += 1) if (art.cells[y * art.w + x]) any = true
-        if (any) {
-          if (first < 0) first = x
-          last = x
-        }
-      }
-      for (let x = first; x <= last; x += 1) {
-        let any = false
-        for (let y = 0; y < art.h; y += 1) if (art.cells[y * art.w + x]) any = true
-        expect(any).toBe(true)
-      }
-      // The ring spans past the sphere on both sides.
-      const sphereW = metrics.gridH
-      expect(last - first + 1).toBeGreaterThan(sphereW + 4)
-      // Ring pixels exist above the centre line (back, behind) and below it (front).
-      let above = 0
-      let below = 0
-      art.cells.forEach((c, i) => {
-        if (!c || !ringColors.has(c)) return
-        const y = Math.floor(i / art.w)
-        if (y < art.h / 2) above += 1
-        else below += 1
-      })
-      expect(above).toBeGreaterThan(0)
-      expect(below).toBeGreaterThan(0)
-      frames.push(art.cells.join(','))
-    }
-    // The ring's tilt changes over time.
-    expect(new Set(frames).size).toBeGreaterThan(1)
   })
 })

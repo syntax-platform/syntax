@@ -19,12 +19,11 @@ import {
 } from './donutGeometry'
 import './progressDonut.css'
 
-type ProgressStatsState = 'ready' | 'empty' | 'loading' | 'error'
+type ProgressStatsState = 'ready' | 'empty'
 
 export interface ProgressDonutProps {
   donut: LearningDonutData
   state?: ProgressStatsState
-  onRetry?: () => void
   /** Optional externally highlighted slice id (e.g. from a hovered Profile Planet). */
   highlightedSliceId?: string | null
   /** Optional callback whenever the donut's active slice changes via hover, focus, or pin. */
@@ -122,7 +121,6 @@ const EmptyRing = () => (
 export function ProgressDonut({
   donut,
   state,
-  onRetry,
   highlightedSliceId = null,
   onActiveSliceChange,
   everything,
@@ -254,59 +252,6 @@ export function ProgressDonut({
       }}
     />
   ) : null
-
-  if (resolvedState === 'loading') {
-    return (
-      <div className="sx-donut-wrap" data-testid="donut-loading" data-donut-state="loading">
-        <span className="sx-sr-only" role="status" aria-live="polite">
-          Loading your progress
-        </span>
-        <div ref={stageRef} className="sx-donut-stage sx-donut-skeleton-ring" aria-hidden="true" />
-        <div className="sx-donut-legend" aria-hidden="true">
-          {[0, 1, 2, 3].map(idx => (
-            <div key={idx} className="sx-donut-skeleton-row">
-              <span className="sx-donut-skeleton-dot" />
-              <span className="sx-donut-skeleton-label" />
-              <span className="sx-donut-skeleton-pct" />
-            </div>
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  if (resolvedState === 'error') {
-    return (
-      <div
-        className="sx-donut-wrap sx-donut-wrap-state"
-        role="alert"
-        data-testid="donut-error"
-        data-donut-state="error"
-      >
-        <div className="sx-donut-stage" aria-hidden="true">
-          <svg
-            className="sx-donut-svg"
-            viewBox={`0 0 ${DONUT_VIEWBOX_SIZE} ${DONUT_VIEWBOX_SIZE}`}
-          >
-            <EmptyRing />
-          </svg>
-        </div>
-        <div className="sx-donut-state-copy">
-          <p className="sx-donut-state-line">Progress couldn&apos;t be loaded.</p>
-          {onRetry && (
-            <button
-              type="button"
-              className="sx-btn-outline sx-pressable sx-donut-retry-btn"
-              data-testid="donut-retry-button"
-              onClick={onRetry}
-            >
-              Try Again
-            </button>
-          )}
-        </div>
-      </div>
-    )
-  }
 
   if (resolvedState === 'empty') {
     return (

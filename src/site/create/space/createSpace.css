@@ -61,16 +61,6 @@
   overflow-x: clip;
 }
 
-.sx-space-stage {
-  display: grid;
-  overflow-x: clip;
-}
-
-.sx-space-layer {
-  grid-area: 1 / 1;
-  min-width: 0;
-}
-
 .sx-space-page {
   width: min(1040px, 100% - 48px);
   margin: 0 auto;
@@ -241,11 +231,15 @@
   background: var(--sx-tint-1);
 }
 
-.sx-space-empty-line {
-  margin: 8px 0 0;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-meta);
-  text-align: center;
+/* What is coming, in its own size. */
+.sx-space-shape-card {
+  height: 252px;
+  border-radius: 18px;
+}
+
+.sx-space-shape-play {
+  height: min(70dvh, 620px);
+  border-radius: var(--sx-radius-lg);
 }
 
 /* Course cards: tactile Syntax raised-card finish matching Home & Library */

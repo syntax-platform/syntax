@@ -121,14 +121,10 @@ jobs:
           node-version: 26
           cache: npm
           cache-dependency-path: |
-            package-lock.json
             packages/course/package-lock.json
             server/package-lock.json
-      # As in CI: the server's tests read the site's code and the built chat card (dist/mcp-app).
-      - run: npm ci && npm run build:mcp-app
-        working-directory: .
-      - run: npm run course
-      - run: npm ci
+      # As in CI: only the course package and the server, installed together.
+      - run: node ../scripts/install-server.mjs
       - run: npm run typecheck
       - run: npm test
 
@@ -251,7 +247,8 @@ jobs:
   deploy_web_beta:
     name: Deploy Beta (beta.syntax1.one)
     needs: [resolve, build, deploy_server]
-    if: needs.resolve.outputs.channel == 'beta'
+    # Tests a Beta already passed are skipped, and without !cancelled() GitHub would skip this too.
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.deploy_server.result == 'success' && needs.resolve.outputs.channel == 'beta' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
@@ -291,7 +288,8 @@ jobs:
   deploy_web_landing:
     name: Deploy landing site (syntax1.one)
     needs: [resolve, build, deploy_server]
-    if: needs.resolve.outputs.channel == 'stable'
+    # Tests a Beta already passed are skipped, and without !cancelled() GitHub would skip this too.
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.deploy_server.result == 'success' && needs.resolve.outputs.channel == 'stable' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
@@ -330,7 +328,8 @@ jobs:
   deploy_web_app:
     name: Deploy Stable (app.syntax1.one)
     needs: [resolve, build, deploy_server]
-    if: needs.resolve.outputs.channel == 'stable'
+    # Tests a Beta already passed are skipped, and without !cancelled() GitHub would skip this too.
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.deploy_server.result == 'success' && needs.resolve.outputs.channel == 'stable' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
@@ -414,15 +413,3 @@ jobs:
           fi
           gh release create "$TAG" site/syntax-site-*.tar.gz --repo "$GITHUB_REPOSITORY" "${args[@]}"
           echo "Published [${NAME}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG})." >> "$GITHUB_STEP_SUMMARY"
-
-  # The MCP's own repository gets this release's MCP on its branch `stable`, with the same version.
-  mcp:
-    name: Publish the MCP
-    needs: [resolve, release]
-    if: needs.resolve.outputs.channel == 'stable' && needs.release.result == 'success'
-    uses: ./.github/workflows/mcp.yml
-    with:
-      ref: ${{ needs.resolve.outputs.sha }}
-      version: ${{ needs.resolve.outputs.version }}
-    secrets:
-      SYNTAX_MCP_DEPLOY_KEY: ${{ secrets.SYNTAX_MCP_DEPLOY_KEY }}

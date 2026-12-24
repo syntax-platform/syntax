@@ -37,7 +37,7 @@ const wrap = (node: React.ReactNode) => (
 
 const openAt = (path: string, search = '') => {
   window.history.replaceState(null, '', search ? `${path}?${search}` : path)
-  return render(<SiteApp channelOverride="dev" preloadLibraryOnIdle={false} />)
+  return render(<SiteApp channelOverride="dev" />)
 }
 
 let close: () => void = () => {}

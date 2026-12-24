@@ -115,11 +115,6 @@ function startAccountRoomIfNeeded() {
   })
 }
 
-export function notifyMadeCourseUpdated(): void {
-  void syncCoursesWithServer()
-  emit()
-}
-
 export function subscribeMadeCourses(listener: () => void): () => void {
   listeners.add(listener)
   if (listeners.size === 1) startAccountRoomIfNeeded()
@@ -131,6 +126,11 @@ export function subscribeMadeCourses(listener: () => void): () => void {
     }
   }
 }
+
+let listed: { account: string; courses: MadeCourse[] } | null = null
+
+/** The list as it last was in this visit, to stand there while it is asked for again. */
+export const lastMadeCourses = (): MadeCourse[] | null => (listed && !devBridge?.active() && listed.account === getSiteAccount()?.uid ? listed.courses : null)
 
 /** Lists courses the signed-in person made (server courses + any local drafts kept on this device). */
 export async function listMadeCourses(): Promise<Result<MadeCourse[]>> {
@@ -152,7 +152,8 @@ export async function listMadeCourses(): Promise<Result<MadeCourse[]>> {
     aiName: draft.ai === 'claude' ? 'Claude' : draft.ai === 'gemini' ? 'Gemini' : 'ChatGPT',
   }))
 
-  if (!serverUrl() || !getSiteAccount()) {
+  const asker = getSiteAccount()?.uid
+  if (!serverUrl() || !asker) {
     return { ok: true, value: drafts }
   }
 
@@ -187,6 +188,7 @@ export async function listMadeCourses(): Promise<Result<MadeCourse[]>> {
   const seen = new Set(serverItems.map(item => item.id))
   const merged = [...serverItems, ...drafts.filter(d => !seen.has(d.id))]
   merged.sort((a, b) => b.updatedAt - a.updatedAt)
+  listed = { account: asker, courses: merged }
   return { ok: true, value: merged }
 }
 

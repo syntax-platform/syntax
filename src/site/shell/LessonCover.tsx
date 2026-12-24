@@ -4,11 +4,11 @@ import { courseColorVars } from '../home/HomeDecor'
 import { LessonObject } from '../pixelCards/LessonTile'
 import { startSynced } from '../ui/motion/clock'
 import { endLessonDoorRun, nextLessonArrival, placeOfCourse, useLessonDoorRun, type LessonDoorRun } from './lessonDoor'
-import { TRAVEL_EASE } from './travel'
 import './lessonCover.css'
 
 const OPEN_MS = 440
 const CLOSE_MS = 420
+const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 
 const frames = (count: number) =>
   new Promise<void>(resolve => {
@@ -56,8 +56,8 @@ function Cover({ run }: { run: LessonDoorRun }) {
     }
 
     const open = async () => {
-      const grow = track(sheet.animate([{ transform: squeezedInto(run.from) }, { transform: 'none' }], { duration: OPEN_MS, easing: TRAVEL_EASE, fill: 'both' }))
-      const wordsIn = track(words.animate([{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 110, easing: TRAVEL_EASE, fill: 'both' }))
+      const grow = track(sheet.animate([{ transform: squeezedInto(run.from) }, { transform: 'none' }], { duration: OPEN_MS, easing: EASE, fill: 'both' }))
+      const wordsIn = track(words.animate([{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 110, easing: EASE, fill: 'both' }))
       stops.push(startSynced([grow, wordsIn], () => !gone))
       // Escape before the window is covered turns the same movement round.
       const stay = onEscape(() => {
@@ -100,7 +100,7 @@ function Cover({ run }: { run: LessonDoorRun }) {
       await frames(2)
       if (gone) return
       const home = placeOfCourse(course.id)
-      const shrink = track(sheet.animate([{ transform: 'none' }, { transform: squeezedInto(home) }], { duration: CLOSE_MS, easing: TRAVEL_EASE, fill: 'forwards' }))
+      const shrink = track(sheet.animate([{ transform: 'none' }, { transform: squeezedInto(home) }], { duration: CLOSE_MS, easing: EASE, fill: 'forwards' }))
       const anims = [shrink]
       if (home) {
         anims.push(track(sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, delay: CLOSE_MS - 200, easing: 'ease-in', fill: 'forwards' })))

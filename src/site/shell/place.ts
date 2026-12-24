@@ -141,7 +141,7 @@ export function setMover(next: Mover | null): void {
 
 /** Keeps the page that is being left (path and query) frozen until `letGo`, so nothing flashes or unmounts on the way. */
 export function keepUnder(): void {
-  under ??= shown.path === '/' ? null : { path: shown.path, search: shown.search }
+  if (shown.path !== '/') under = { path: shown.path, search: shown.search }
 }
 
 export function letGo(): void {
@@ -169,6 +169,7 @@ export function returnedDepth(): number | null {
 export function parentOf(path: string): string {
   const [, first, second, third] = path.split('/')
   if (first === 'course') return third === 'lesson' ? `/library?course=${second}` : '/library'
+  if (first === 'admin' && second) return third ? `/admin/${second}` : '/admin'
   if (first === 'community' && second) return '/community'
   if (first === 'maker') return '/community'
   if (first === 'create' && second) return '/create'

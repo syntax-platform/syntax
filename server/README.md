@@ -2,7 +2,7 @@
 
 Syntax's first server. It keeps each course as one checked document with an ordered change log, and it is the one way in for every writer: the website's course editor, the CLI, and AIs. Every change goes through the course core in `packages/course`, so it is checked the same way whoever sends it.
 
-AI apps reach Syntax at `/mcp`. That is `packages/mcp`, mounted in one place, `src/mcp.ts`; the server runs and passes its other tests without it. Each tool calls `runAction` in `src/door.ts` with the same OAuth 2.1 tokens. A session is one run and lives entirely in its id, so a deploy or restart never ends a conversation. `test/mcp/` tests the whole way, from a real AI client to the database. Publishing, unpublishing, removing and restoring stay person-only.
+AI apps reach Syntax at `/mcp`. That is the MCP from its own repository, `syntax-platform/syntax-mcp`, mounted in one place, `src/mcp.ts`. Two released versions are here, `mcp/stable.tgz` and `mcp/beta.tgz`, and a connection gets the one of the website it was made on. Admins have more tools at `/mcp/admin` from the admin system, a service of its own that `src/admin.ts` hands calls on to (`docs/running/admin.md`); the server runs without it. Each tool calls `runAction` in `src/door.ts` with the same OAuth 2.1 tokens. A session is one run and lives entirely in its id, so a deploy or restart never ends a conversation. `test/mcp/` tests the whole way, from a real AI client to the database. Publishing, unpublishing, removing and restoring stay person-only.
 
 ## Run it locally
 
@@ -24,11 +24,12 @@ Environment (names only; never commit values):
 | `PORT` | Port, default 8787. |
 | `DATABASE_URL` | A `postgres://` URL for Postgres, or a folder for PGlite. Default `./data/pg`. |
 | `CLERK_JWT_KEY` | Clerk's PEM public key, for checking session tokens with no network call. |
-| `CLERK_SECRET_KEY` | Used instead to fetch Clerk's keys when `CLERK_JWT_KEY` is not set. |
+| `CLERK_SECRET_KEY` | Used to fetch Clerk's keys when `CLERK_JWT_KEY` is not set. |
 | `SYNTAX_SERVER_URL` | This server's public address, used in the OAuth metadata. Default `http://localhost:<PORT>`. |
 | `SYNTAX_SITE_URL` | The website, which shows the approval screen at `/connect`. Default `http://localhost:5189`. |
 | `SYNTAX_ORIGINS` | Comma-separated website origins a token may be made for (`azp`). Default `http://localhost:5189`. |
-| `SYNTAX_ADMIN_USER_IDS` | Comma-separated Clerk user ids that may make an account official (`PUT /api/makers/<user id>/official`). Left out, nobody can. |
+| `SYNTAX_ADMIN_USER_IDS` | Comma-separated Clerk user ids of the owners of Syntax. They see `/admin` and may make other admins there. Left out, there are none. |
+| `SYNTAX_ADMIN_URL` | Where the admin system is: an address, or a `file:` URL to run it inside this process, as Dev does. Left out, there is no portal for anybody. |
 | `SYNTAX_LOG_QUIET` | `1` hides info logs. |
 | `SYNTAX_SLOW_QUERY_MS` | A query slower than this is logged, without its values. Default 300. |
 | `SYNTAX_REPORT_READ_KEY` | Lets `npm run reports` read the problems people report. At least 32 characters. Without it nobody can read them. |

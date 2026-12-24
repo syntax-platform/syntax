@@ -68,8 +68,8 @@ describe('The way back', () => {
 
 describe('Which way a move goes', () => {
   it('rises out of Home, sinks into it and turns between pages', () => {
-    expect(wayBetween('/', '/library')).toBe('into')
-    expect(wayBetween('/library?course=a', '/')).toBe('home')
+    expect(wayBetween('/', '/library')).toBe('sheet')
+    expect(wayBetween('/library?course=a', '/')).toBe('sheet')
     expect(wayBetween('/library', '/community')).toBe('across')
   })
 

@@ -7,7 +7,6 @@ import {
   installSiteExtension,
   readInstalledExtensions,
   readLeftLibrary,
-  removeSiteExtension,
   type InstallSiteExtensionInput,
 } from './deviceStore'
 import { docFromLegacy, siteCourseFromDoc } from './fromDoc'
@@ -112,9 +111,4 @@ export function upsertInstalledCourse(
   input: Omit<InstallSiteExtensionInput, 'kind'>,
 ): { ok: true; record: SiteExtensionRecord } | { ok: false; error: string } {
   return installSiteExtension({ ...input, kind: 'course' })
-}
-
-/** Single-writer mutation for removing a course from the Library while preserving progress. */
-export function removeInstalledCourse(id: string): boolean {
-  return removeSiteExtension(id)
 }

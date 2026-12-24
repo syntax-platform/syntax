@@ -3,17 +3,13 @@
 // 2. Non-card MCP hosts with AI OAuth connections cannot invoke appOnly card tools (person_edit, allow_publish, take_back).
 // 3. Direct door calls with a connection caller + forged person actor are refused with 403.
 // 4. Clerk browser sessions still work for /api/progress and /api/account over HTTP.
-// 5. CARD_HTML resolves to dist/mcp-app/course-window-1.html and serves the built bundle when present.
+// 5. The card the MCP came with is served whole.
 import assert from 'node:assert/strict'
-import { access } from 'node:fs/promises'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { after, before, it } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { MCP_APP_RESOURCE_URI } from '@syntax-platform/course/actions'
 import { runAction } from '../../src/door.ts'
-import { CARD_HTML } from '../../src/mcp.ts'
 import { sampleCourse, setText, setupHttp } from './setup.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
@@ -98,7 +94,7 @@ it('blocks AI OAuth connections from listing or calling progress and account too
     }
 
     // Defense in depth: even calling runAction directly with a connection caller and forged person actor is refused.
-    const forgedCaller = { userId: user, via: 'connection' as const, connectionId: 'conn-1', app: 'Claude' }
+    const forgedCaller = { userId: user, via: 'connection' as const, connectionId: 'conn-1', app: 'Claude', scope: 'courses' as const, channel: 'stable' as const }
     const forgedActor = { kind: 'person' as const, id: user }
     for (const action of ['read_progress', 'sync_progress', 'clear_progress', 'delete_account'] as const) {
       const direct = await runAction(t.db, forgedCaller, forgedActor, action, {})
@@ -118,13 +114,7 @@ it('blocks AI OAuth connections from listing or calling progress and account too
   }
 })
 
-it('resolves CARD_HTML to root dist/mcp-app/course-window-1.html and serves it when built', async () => {
-  const expectedPath = path.resolve(fileURLToPath(new URL('../../../dist/mcp-app/course-window-1.html', import.meta.url)))
-  assert.equal(path.resolve(CARD_HTML), expectedPath)
-
-  const built = await access(expectedPath).then(() => true, () => false)
-  if (!built) return
-
+it('serves the whole card that came with the MCP', async () => {
   const ai = await t.connect('user_mcp_ui_bundle', 'Claude')
   const host = await connectMcp(ai.tokens.access_token, true)
   try {

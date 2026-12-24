@@ -1,0 +1,147 @@
+import type { ReactNode } from 'react'
+import { COMMUNITY } from '../community/communityPath'
+import type { SyntaxChannel } from '../core/channel'
+import { logInfo } from '../core/log'
+import type { useSitePreferences } from '../core/useSitePreferences'
+import type { SiteCourse } from '../courses'
+import { CREATE_ADDRESS } from '../create/createPlace'
+import { filesOfPages, type PageFile } from '../frame/routePreload'
+import type { RouteState } from '../frame/routeState'
+import { lazyPage } from '../lazyPage'
+import { LibraryPage } from '../library/LibraryPage'
+import { DevSemaSizes, SEMA_ON } from '../semaSwitch'
+import type { CatalogStatus } from '../settings/AddPage'
+import { PageWait } from '../ui/loading'
+import { NotHerePage } from './Placeholders'
+
+// Every page but the Library is a file of its own, so opening Syntax loads only the first screen.
+const ProfilePage = lazyPage('Profile', () => import('../profile/ProfilePage').then(mod => mod.ProfilePage))
+const MakerProfilePage = lazyPage('Profile', () => import('../profile/MakerProfilePage').then(mod => mod.MakerProfilePage))
+const SettingsPage = lazyPage('Settings', () => import('../settings/tabs/SettingsPage').then(mod => mod.SettingsPage))
+const WhatsNewPage = lazyPage("What's New", () => import('../whatsNew/WhatsNewPage').then(mod => mod.WhatsNewPage))
+const CommunityPage = lazyPage('Community', () => import('../community/CommunityPage').then(mod => mod.CommunityPage))
+const GetPage = lazyPage('Adding', () => import('../library/GetPage').then(mod => mod.GetPage))
+const AddPage = lazyPage('Add', () => import('../settings/AddPage').then(mod => mod.AddPage))
+const CourseRemakePage = lazyPage('Course', () => import('./CourseRemakePage').then(mod => mod.CourseRemakePage))
+const CreateApp = lazyPage('Create', () => import('../create/CreateApp').then(mod => mod.CreateApp))
+// Syntax Create's workspace is under the AGPL-3.0 and is mounted only here, through its index (DECISIONS N169).
+const CreateWorkspace = lazyPage('Edit Course', () => import('../create/workspace').then(mod => mod.CreateWorkspace))
+export const AdminPage = lazyPage('Admin', () => import('../admin/AdminPage').then(mod => mod.AdminPage))
+export const ConnectPage = lazyPage('Connect', () => import('../connect/ConnectPage').then(mod => mod.ConnectPage))
+const UiKitPage = lazyPage('UI kit', () => import('../core/dev/UiKitPage').then(mod => mod.UiKitPage))
+const PopupsPage = lazyPage('Pop-ups', () => import('../core/dev/PopupsPage').then(mod => mod.PopupsPage))
+const FlowDevPage = lazyPage('Every page', () => import('../create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
+export const AiWindowDevPage = lazyPage('AI Window', () => import('../create/aiWindow/AiWindowDevPage').then(mod => mod.AiWindowDevPage))
+const DevPartsPage = lazyPage('Questions', () => import('./DevPartsPage').then(mod => mod.DevPartsPage))
+
+export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp, CommunityPage] as const
+/** What the bar and the menu lead to is fetched once the first page is there, so pressing it never waits. */
+export const NEXT_PAGES = [CommunityPage, CreateApp, ProfilePage, SettingsPage, AddPage, WhatsNewPage, MakerProfilePage]
+
+export interface PageProps {
+  /** The address, already put right: what is in it is in `route`. */
+  route: RouteState
+  search: string
+  signedIn: boolean
+  channel: SyntaxChannel
+  isOffline: boolean
+  settings: ReturnType<typeof useSitePreferences>
+  /** The course this address names, and whether it is in this person's Library. */
+  course: SiteCourse | null
+  inLibrary: boolean
+  coursesComing: boolean
+  catalogStatus: CatalogStatus
+  onRefreshCourses: () => void
+  onNavigate: (path: string) => void
+  onBack: () => void
+  onNotice: (message: string, onUndo?: () => void, actionLabel?: string) => void
+  onActionNotice: (message: string, action?: { label: string; onPress: () => void }) => void
+}
+
+type Page = readonly [at: RegExp, files: readonly PageFile[], page: (props: PageProps, words: string[]) => ReactNode]
+
+/** Every page of Syntax but Home: its address, the files it is made of, and the page. The words in brackets are handed to it, decoded. */
+const PAGES: readonly Page[] = [
+  [/^\/library$/, [], p => <LibraryPage onNavigate={p.onNavigate} onNotice={p.onNotice} />],
+  [/^\/community(\/.*)?$/, [CommunityPage], p => (COMMUNITY.parse(p.route.cleanPath) ? <CommunityPage path={p.route.cleanPath} signedIn={p.signedIn} onNavigate={p.onNavigate} onNotice={p.onNotice} /> : null)],
+  [CREATE_ADDRESS, [CreateApp], p => <CreateApp onNavigate={p.onNavigate} location={p.route.cleanPath} search={p.search} />],
+  [/^\/create\/edit\/([^/]+)$/, [CreateWorkspace], (p, [id]) => <CreateWorkspace key={id} courseId={id!} onNavigate={p.onNavigate} />],
+  [/^\/profile(\/(statistics|admin|account))?$/, [ProfilePage], p => <ProfilePage prefs={p.settings.prefs} onNavigate={p.onNavigate} onNotice={message => p.onNotice(message)} />],
+  [/^\/maker\/([^/]+)$/, [MakerProfilePage], (p, [id]) => <MakerProfilePage makerId={id!} onNavigate={p.onNavigate} />],
+  [/^\/(settings(\/(general|labs|about|courses|extensions))?|add)$/, [SettingsPage, AddPage], p => <Settings {...p} />],
+  [/^\/course\/./, [CourseRemakePage], p => <Course {...p} />],
+  [/^\/get\/(course|bundle)\/([^/]+)$/, [GetPage], (p, [kind, id]) => <GetPage kind={kind as 'course' | 'bundle'} id={id!} onNavigate={p.onNavigate} />],
+  [/^\/whats-new$/, [WhatsNewPage], p => <WhatsNewPage channel={p.channel} />],
+  // Admins never get here: theirs is a place of its own, outside this frame (SiteApp).
+  [/^\/admin(\/.*)?$/, [AdminPage], p => <NotHerePage path={p.route.cleanPath} onNavigate={p.onNavigate} />],
+  [/^\/connect$/, [ConnectPage], () => <ConnectPage />],
+]
+
+const DEV_PAGES: readonly Page[] = [
+  ...(SEMA_ON ? [[/^\/dev\/sema$/, [], p => <DevSemaSizes colorMode={p.settings.colorMode} onChangeColorMode={p.settings.setColorMode} />] as Page] : []),
+  [/^\/dev\/ui$/, [], p => <UiKitPage colorMode={p.settings.colorMode} onChangeColorMode={p.settings.setColorMode} />],
+  [/^\/dev\/popups$/, [], () => <PopupsPage />],
+  [/^\/dev\/parts$/, [], () => <DevPartsPage />],
+  [/^\/dev\/flow$/, [], () => <FlowDevPage />],
+]
+
+filesOfPages(path => PAGES.find(([at]) => at.test(path))?.[1] ?? [])
+
+export function SitePage({ dev, ...props }: PageProps & { dev: boolean }) {
+  const { cleanPath } = props.route
+  if (!props.route.isNotHere) {
+    for (const [at, , page] of dev ? [...PAGES, ...DEV_PAGES] : PAGES) {
+      const found = at.exec(cleanPath)
+      const drawn = found && page(props, found.slice(1).map(word => (word ? decodeURIComponent(word) : '')))
+      if (drawn) return drawn
+    }
+  }
+  return <NotHerePage path={cleanPath} onNavigate={props.onNavigate} />
+}
+
+function Settings({ route, channel, isOffline, settings, catalogStatus, onRefreshCourses, onNavigate, onNotice, onActionNotice }: PageProps) {
+  return (
+    <SettingsPage
+      section={route.settingsTab ?? 'general'}
+      channel={channel}
+      colorMode={settings.colorMode}
+      onChangeColorMode={settings.setColorMode}
+      soundOn={settings.soundOn}
+      onChangeSound={settings.updateSound}
+      prefs={settings.prefs}
+      onPatchPrefs={settings.patchPrefs}
+      onResetAllSettings={settings.resetAllSettings}
+      onNotice={onNotice}
+      onNavigate={onNavigate}
+      addOpen={route.cleanPath === '/add'}
+      onAddOpen={open => onNavigate(open ? '/add' : '/settings/courses')}
+      addSheet={<AddPage catalogStatus={catalogStatus} isOffline={isOffline} onRetryCatalog={onRefreshCourses} onNavigate={onNavigate} onNotice={onActionNotice} />}
+    />
+  )
+}
+
+function Course({ route, course, inLibrary, coursesComing, settings, onNavigate, onBack, onNotice, onActionNotice }: PageProps) {
+  // Until the account says what is in its Library, a course neither opens nor is called missing.
+  if (coursesComing) return <PageWait />
+  // An unknown lesson inside a known course opens the course page's own way back, not the page that says nothing is here.
+  if (!route.courseId || !course) return <NotHerePage path={route.cleanPath} onNavigate={onNavigate} />
+  const { soundOn, updateSound, showSema } = settings
+  return (
+    <CourseRemakePage
+      courseId={route.courseId}
+      lessonId={route.lessonId}
+      course={course}
+      onNavigate={onNavigate}
+      onBack={onBack}
+      onNotice={onActionNotice}
+      inLibrary={inLibrary}
+      showSema={showSema}
+      soundOn={soundOn}
+      onSoundChange={next => {
+        updateSound(next)
+        logInfo('settings', 'settings.sound_changed', `Sounds turned ${next ? 'on' : 'off'}.`, { soundOn: next, source: 'lesson' })
+        onNotice(next ? 'Sounds are on' : 'Sounds are off', () => updateSound(soundOn))
+      }}
+    />
+  )
+}

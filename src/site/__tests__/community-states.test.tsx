@@ -18,9 +18,8 @@ vi.mock('../community/community', async original => {
 
 import { COMMUNITY, COMMUNITY_PLACES } from '../community/communityPath'
 import { CommunityPage } from '../community/CommunityPage'
-import { PageVisibilityProvider } from '../frame/pageVisibility'
 import { arrangeCommunity, readCommunityCourses } from '../community/community'
-import { CommunityHostProvider } from '../community/communityHost'
+import { CommunityHostProvider, resetCommunityCoursesForTest } from '../community/communityHost'
 import { CourseRows } from '../community/CommunityCards'
 import { COMMUNITY_BUNDLES } from '../community/bundles'
 import { FEATURED_IDS, NEW_ARRIVALS } from '../community/communityShelves'
@@ -30,6 +29,7 @@ beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   resetSiteExtensionsForTest()
+  resetCommunityCoursesForTest()
 })
 
 afterEach(cleanup)
@@ -221,20 +221,6 @@ describe('Moving around Community', () => {
     const page = screen.getByTestId('community-maker-page')
     expect(within(page).getByRole('heading', { level: 1 }).textContent).toContain('Syntax')
     expect(within(page).getByTestId('community-course-sample-boolean-circuits')).toBeTruthy()
-  })
-
-  it('made ready behind another page, leaves the page in front where it is', () => {
-    read.mode = 'real'
-    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
-    Object.assign(window, { scrollY: 300 })
-    render(
-      <PageVisibilityProvider visible={false}>
-        <CommunityPage path="/community" signedIn onNavigate={vi.fn()} onNotice={vi.fn()} />
-      </PageVisibilityProvider>,
-    )
-    expect(scrollTo).not.toHaveBeenCalled()
-    Object.assign(window, { scrollY: 0 })
-    scrollTo.mockRestore()
   })
 
   it('opens a course at its top, and comes back to the list where it was left, with its search', async () => {

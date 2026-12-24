@@ -22,6 +22,7 @@ import { Row } from './row/Row'
 import { World } from './World'
 import '../frame/frame.css'
 import './shell.css'
+import './sheet.css'
 
 export interface ShellProps {
   route: RouteState
@@ -120,7 +121,6 @@ export function Shell({
           profileMenu={profileMenu}
           doings={doings}
           onNavigate={onNavigate}
-          onBack={onBack}
         />
       )}
       {!alone && <SiteStatusStrips startedWithoutExtensions={startedWithoutExtensions} onNavigate={onNavigate} />}

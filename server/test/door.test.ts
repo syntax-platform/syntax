@@ -104,7 +104,7 @@ it('gives every refusal a code from the one list', async () => {
     [() => t.call('PUT', url + '/members', ann, {}), 'bad_input'],
     [() => t.call('PUT', url + '/runs/a%20b', ann, {}), 'bad_input'],
     [() => t.call('GET', '/api/published/course/nowhere'), 'not_found'],
-    [() => t.call('PUT', '/api/makers/someone/official', ann, { official: true }), 'not_allowed'],
+    [() => t.call('POST', '/api/admin/set_official', ann, { personId: 'x', official: true }), 'not_found'],
     [() => t.call('DELETE', '/api/connections/nowhere', ann), 'not_found'],
   ]
   for (const [send, code] of written) {

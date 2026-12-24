@@ -154,7 +154,7 @@ describe('ConnectPage: Mobbin-quality MCP OAuth consent screen', () => {
     // Inline loading: card and account row stay intact, Cancel disabled, Continue busy.
     expect(card.getAttribute('data-phase')).toBe('approving')
     expect(screen.getByTestId('connect-account-row')).toBeTruthy()
-    expect(continueBtn.textContent).toContain('Connecting...')
+    expect(continueBtn.textContent).toContain('Connecting')
     expect(continueBtn.getAttribute('aria-busy')).toBe('true')
     expect(cancelBtn.disabled).toBe(true)
 
@@ -251,5 +251,20 @@ describe('ConnectPage: Mobbin-quality MCP OAuth consent screen', () => {
 
     await vi.waitFor(() => expect(authMock.signOut).toHaveBeenCalledOnce())
     expect(readReturnRoute()).toBe(`/connect?${VALID_QUERY}`)
+  })
+})
+
+describe('an AI that asks to run Syntax', () => {
+  it('says so, and is agreed to only as shown', async () => {
+    syncClerkUser({ id: 'user_owner', fullName: 'Sam', primaryEmailAddress: { emailAddress: 'sam@example.com' } } as never)
+    serverMock.callServer.mockImplementation(async (method: string) => method === 'GET'
+      ? { ok: true, value: { name: 'Claude', admin: true } }
+      : { ok: true, value: { redirect: 'https://claude.ai/done' } })
+    openConnect(`${VALID_QUERY}&scope=admin`)
+    expect(await screen.findByText('Let Claude Run Syntax')).toBeTruthy()
+    expect(serverMock.callServer.mock.calls[0]![1]).toContain('scope=admin')
+    await act(async () => { fireEvent.click(screen.getByText('Allow as Admin')) })
+    const sent = serverMock.callServer.mock.calls.find(([method]) => method === 'POST')!
+    expect(sent[2]).toMatchObject({ allow: true, shownAsAdmin: true, channel: 'stable', scope: 'admin' })
   })
 })

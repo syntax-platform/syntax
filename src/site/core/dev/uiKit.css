@@ -98,30 +98,6 @@
   font-size: 20px;
 }
 
-.sx-uikit-notch-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.sx-uikit-notch-copy.is-center {
-  align-items: center;
-  text-align: center;
-}
-
-.sx-uikit-notch-title {
-  margin: 0;
-  font-size: var(--sx-text-title);
-  font-weight: 600;
-  color: var(--sx-ink);
-}
-
-.sx-uikit-notch-sub {
-  margin: 0;
-  font-size: var(--sx-text-meta);
-  color: var(--sx-ink-muted);
-}
-
 .sx-uikit-counts {
   margin-top: 16px;
   display: flex;
@@ -236,13 +212,10 @@
   --press-side: var(--sx-tab-line);
   --press-shade: 0.4;
   --press-lit: 0.5;
-  --press-name-rest: var(--sx-ink);
-  --press-name-glint: color-mix(in oklab, var(--sx-ink) 62%, var(--sx-bg));
   color: var(--sx-ink);
 }
 
 .sx-uikit-press-words {
-  --press-text-left: 16px;
   position: absolute;
   z-index: 2;
   inset: auto 16px 15px;

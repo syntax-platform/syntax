@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { returnedDepth } from '../shell/place'
-import type { KeptPage } from './keptPages'
+import { PLACES } from '../shell/placeList'
 
 /** A page still filling up is too short to be as far down as it was. It is put there as it grows, until it is touched. */
-function holdDepth(top: number): (() => void) | undefined {
+export function holdDepth(top: number): (() => void) | undefined {
   if (top === 0 || window.scrollY >= top - 1 || typeof ResizeObserver === 'undefined') return
   const grown = new ResizeObserver(() => {
     window.scrollTo({ top })
@@ -20,11 +20,11 @@ function holdDepth(top: number): (() => void) | undefined {
   return stop
 }
 
-/** Every kept page opens as far down as it was left; Back and Forward do the same for the others. Nothing is measured on the way. */
-export function usePageDepth(kept: KeptPage | null, address: string, pageKey: string): void {
-  const left = useRef(new Map<KeptPage, { address: string; top: number }>())
+/** Back and Forward open a page as far down as it was, and so does the row of places; everything else opens at its top. */
+export function usePageDepth(address: string, pageKey: string): void {
+  const left = useRef(new Map<string, number>())
   const depth = useRef(0)
-  const shown = useRef({ kept, address, pageKey })
+  const shown = useRef({ address, pageKey })
 
   useEffect(() => {
     const onScroll = () => {
@@ -36,17 +36,15 @@ export function usePageDepth(kept: KeptPage | null, address: string, pageKey: st
 
   useLayoutEffect(() => {
     const before = shown.current
-    shown.current = { kept, address, pageKey }
+    shown.current = { address, pageKey }
     if (before.pageKey === pageKey) return
-    if (before.kept) left.current.set(before.kept, { address: before.address, top: depth.current })
-    const was = kept ? left.current.get(kept) : undefined
-    // Another address of a kept page is a new page, and opens at its top.
-    const top = returnedDepth() ?? (was && was.address === address ? was.top : 0)
+    left.current.set(before.address, depth.current)
+    const top = returnedDepth() ?? (PLACES.some(place => place.path === address) ? left.current.get(address) : 0) ?? 0
     if (depth.current !== top) {
       depth.current = top
       window.scrollTo({ top })
     }
     return holdDepth(top)
     // The address alone changes inside one page, which sees to its own places.
-  }, [kept, address, pageKey])
+  }, [address, pageKey])
 }

@@ -51,7 +51,7 @@ export interface SearchProps {
  * and closed it goes back the way it came. Before anything is typed it offers what is most often wanted next.
  */
 export function Search({ path, doings, onNavigate }: SearchProps) {
-  const { courses, available: official, waiting } = useSiteCourses()
+  const { courses, available: official, state } = useSiteCourses()
   const open = useAtEnd('search')
   // What it found stays on it until its ground is back in the bar.
   const [here, setHere] = useState(false)
@@ -107,7 +107,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
   }
   const was = useRef(open)
   useLayoutEffect(() => {
-    if (was.current !== open) moving('turn', OPENS_MS)
+    if (was.current !== open) moving(OPENS_MS)
     was.current = open
   }, [open])
   useEscape(open, () => close())
@@ -207,7 +207,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
             onTouchEnd={event => { if (pulledFrom.current !== null && event.changedTouches[0]!.clientY - pulledFrom.current > 80) close() }}
           >
             <div className="sx-find-found">
-            {waiting && <p className="sx-find-note" role="status">Your courses are still loading. This is what is here so far.</p>}
+            {state === 'coming' && <p className="sx-find-note" role="status">Your courses are still loading. This is what is here so far.</p>}
             {groups.map(group => (
               <div key={group.id} role="group" aria-label={group.title} data-testid={`search-${group.id}`}>
                 <h2 className="sx-find-title" aria-hidden="true">{group.title}</h2>
@@ -220,7 +220,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
                 })}
               </div>
             ))}
-            {here && finds.length === 0 && !waiting && (
+            {here && finds.length === 0 && state !== 'coming' && (
               <div className="sx-find-none" data-testid="search-nothing">
                 <p role="status">Nothing in Syntax matches <strong>{words.trim()}</strong>.</p>
                 <button type="button" onClick={() => choose({ kind: 'place', id: 'community', title: 'Community', path: '/community' })}>Look on Community</button>
@@ -235,7 +235,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
         ref={trigger}
         type="button"
         className="sx-icon-btn sx-find-open"
-        data-mark-item=""
+        data-line=""
         aria-label={open ? 'Close Search' : 'Search'}
         aria-expanded={open}
         title={open ? undefined : `Search (${/mac|iphone|ipad/i.test(navigator.userAgent) ? '⌘' : 'Ctrl'} K)`}

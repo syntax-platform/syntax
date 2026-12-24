@@ -10,6 +10,7 @@ import { log } from './log.ts'
 import { PUBLISHING } from '@syntax-platform/course/directions'
 import { makerForOwner, makerOf, publicRefusal, setMakerName } from './makers.ts'
 import { addNote } from './notes.ts'
+import { ownerNotBanned } from './users.ts'
 
 const kinds = courseKinds()
 const courseReleases = (id: string) => and(eq(releases.docType, 'course'), eq(releases.docId, id))
@@ -22,7 +23,7 @@ export async function readRelease(db: Db, id: string, number?: number) {
   }).from(releases)
     .innerJoin(courses, eq(courses.id, releases.docId))
     .leftJoin(users, eq(users.id, releases.publishedBy))
-    .where(and(courseReleases(id), eq(courses.listed, true), number === undefined ? undefined : eq(releases.number, number)))
+    .where(and(courseReleases(id), eq(courses.listed, true), ownerNotBanned, number === undefined ? undefined : eq(releases.number, number)))
     .orderBy(desc(releases.number)).limit(1)
   if (!release) return undefined
   return {
@@ -43,7 +44,7 @@ export async function readLatestReleaseWithOwner(db: Db, id: string) {
     ownerId: courses.ownerId,
   }).from(releases)
     .innerJoin(courses, eq(courses.id, releases.docId))
-    .where(and(courseReleases(id), eq(courses.listed, true), isNull(courses.removedAt)))
+    .where(and(courseReleases(id), eq(courses.listed, true), isNull(courses.removedAt), ownerNotBanned))
     .orderBy(desc(releases.number))
     .limit(1)
   return release ?? null
@@ -107,6 +108,7 @@ export function publishCourse(db: Db, courseId: string, userId: string, note?: u
       const [row] = await tx.select().from(courses)
         .where(and(eq(courses.id, courseId), eq(courses.ownerId, userId), isNull(courses.removedAt))).for('update')
       if (!row) return fail(404, 'This course is unavailable. Check your courses in Removed.')
+      if (row.takenDownAt) return fail(403, `Syntax took this course out of Community${row.takenDownReason ? `: ${row.takenDownReason}` : '.'} It is still yours. Ask for it back with Report a Problem.`)
       const now = new Date()
       const dayMs = new Date(now.getTime()).setUTCHours(0, 0, 0, 0)
       const total = await tx.$count(releases, and(eq(releases.publishedBy, userId), gte(releases.publishedAt, new Date(dayMs))))

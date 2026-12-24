@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { LessonFinishRecord } from '../courses/courseStateStore'
-import { ActivityDailyPart, ActivityProvider } from '../ui/activity/ActivityTimeline'
+import { ActivityDailyPart, ActivityProvider } from '../ui/activity/ActivityParts'
 import { calendarMonthLabels, createActivityFormatters, DAY_MS } from '../ui/activity/activityModel'
 
 afterEach(() => cleanup())
@@ -20,7 +20,7 @@ const RECORDS: LessonFinishRecord[] = [
 
 function renderGrid() {
   render(
-    <ActivityProvider courses={COURSES} todayKey={TODAY} fixtureRecords={RECORDS}>
+    <ActivityProvider courses={COURSES} todayKey={TODAY} records={RECORDS}>
       <ActivityDailyPart />
     </ActivityProvider>,
   )

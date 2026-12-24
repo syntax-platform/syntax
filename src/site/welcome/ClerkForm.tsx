@@ -98,8 +98,8 @@ export function FormShape({ form }: { form: WelcomeForm }) {
       <h1 className="sx-ck-title">{FORM_TITLES[form]}</h1>
       <p className="sx-ck-subtitle">{SUBTITLES[form]}</p>
       <span className="sx-wel-shape-social" aria-hidden="true">
-        <i className="sx-wel-shape-box is-capsule" />
-        <i className="sx-wel-shape-box is-capsule" />
+        <i className="sx-shape sx-wel-shape-box is-capsule" />
+        <i className="sx-shape sx-wel-shape-box is-capsule" />
       </span>
       <span className="sx-wel-shape-or sx-ck-divider-text" aria-hidden="true">
         {clerkLocalization.dividerText}
@@ -107,10 +107,10 @@ export function FormShape({ form }: { form: WelcomeForm }) {
       {FIELDS[form].map(label => (
         <span key={label} className="sx-wel-shape-field" aria-hidden="true">
           <span className="sx-ck-label">{label}</span>
-          <i className="sx-wel-shape-box is-input" />
+          <i className="sx-shape sx-wel-shape-box is-input" />
         </span>
       ))}
-      <i className="sx-wel-shape-box is-key" aria-hidden="true" />
+      <i className="sx-shape sx-wel-shape-box is-key" aria-hidden="true" />
       <span className="sx-wel-shape-foot" aria-hidden="true" />
     </div>
   )

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { readHomeRecency, toLocalDayKey, useSiteCourses, type SiteCourse } from '../courses'
+import { readFirstLessonDay, toLocalDayKey, useSiteCourses, type SiteCourse } from '../courses'
+import type { Arrival } from '../core/sync/syncState'
 import { readInstalledHomeCourses, type HomeCourseItem } from './homeData'
 import { planHome, type HomePlan } from './homePlan'
 
@@ -12,12 +13,12 @@ export interface HomeView {
   lessonsToAdd: SiteCourse[]
   /** A short line under the greeting, when there is something to say. */
   note: string | null
-  /** The account has not yet said what is in its Library. */
-  waiting: boolean
+  state: Arrival
+  refresh: () => void
 }
 
 export function useHome(signedIn: boolean): HomeView {
-  const { courses, available, waiting } = useSiteCourses()
+  const { courses, available, state, refresh } = useSiteCourses()
   const offline = !useOnline()
 
   const installed = useMemo(() => readInstalledHomeCourses(courses), [courses])
@@ -31,7 +32,8 @@ export function useHome(signedIn: boolean): HomeView {
 
   return {
     status: plan.state,
-    waiting,
+    state,
+    refresh,
     plan,
     offline,
     installed,
@@ -41,7 +43,7 @@ export function useHome(signedIn: boolean): HomeView {
 }
 
 function readNote(signedIn: boolean): string | null {
-  const startedToday = !signedIn && readHomeRecency().firstLessonDay === toLocalDayKey()
+  const startedToday = !signedIn && readFirstLessonDay() === toLocalDayKey()
   return startedToday ? 'Your progress is saved on this device.' : null
 }
 

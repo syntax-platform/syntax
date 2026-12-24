@@ -163,14 +163,6 @@
   color: var(--sx-ink-muted);
 }
 
-.sx-onb-invite {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sx-space-4);
-  padding-block: var(--sx-space-4);
-}
-
 /* --- The key, in one place on every screen --- */
 
 .sx-onb-footer {

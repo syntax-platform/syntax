@@ -12,7 +12,6 @@ import { quietFocus } from '../../ui/quietFocus'
 import { CONNECT_ROUTES, claudeCodeCommand, claudeConnectHref, mcpAddress } from './routes'
 
 export const CONNECT_TITLE = 'How to Connect Your AI'
-export const CONNECT_LEAD = 'Connect it once. Then ask it for any course.'
 
 /**
  * Choose an AI, then follow that AI's own steps to connect it to Syntax. Which AI is part of the address. Create's first

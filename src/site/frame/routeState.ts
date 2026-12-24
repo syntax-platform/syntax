@@ -4,11 +4,14 @@ import { CREATE_ADDRESS } from '../create/createPlace'
 type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create'
 type SettingsTab = 'general' | 'labs' | 'about' | 'courses'
 
-/** Profile's tabs, each at its own address. `account` opens Overview with the account window over it. */
-export const PROFILE_TABS = ['overview', 'statistics', 'account'] as const
+/** Profile's tabs, each at its own address. `admin` is only there for who runs Syntax; `account` opens Overview with the account window over it. */
+export const PROFILE_TABS = ['overview', 'statistics', 'admin', 'account'] as const
 export type ProfileTab = (typeof PROFILE_TABS)[number]
 
 const plain = (path: string) => (path.split('?')[0] ?? '').replace(/\/$/, '')
+
+/** Whether an address belongs to the admin portal. Which places it has inside, only the portal knows. */
+export const inAdmin = (path: string) => /^\/admin(\/|$)/.test(plain(path))
 
 /** The Profile tab an address opens, or null when it is not a Profile address. */
 export function profileTabOf(path: string): ProfileTab | null {
@@ -70,8 +73,6 @@ const DEV_PAGES: Record<string, Named> = {
   '/dev/sema': { pageKey: 'dev-sema', screenTitle: 'Sema sizes' },
   '/dev/ui': { pageKey: 'dev-ui', screenTitle: 'UI kit' },
   '/dev/popups': { pageKey: 'dev-popups', screenTitle: 'Pop-ups' },
-  '/dev/planets': { pageKey: 'dev-planets', screenTitle: 'Planets' },
-  '/dev/bar': { pageKey: 'dev-bar', screenTitle: 'The Bar' },
   '/dev/flow': { pageKey: 'dev-flow', screenTitle: 'Every Page' },
   '/dev/ai-window': { pageKey: 'dev-ai-window', screenTitle: 'AI Window' },
 }
@@ -98,6 +99,8 @@ function namedPage(path: string, courseName: (id: string) => string, dev: boolea
   const known = PAGES[path] ?? (dev ? DEV_PAGES[path] : undefined)
   if (known) return known
   if (profileTabOf(path)) return { pageKey: 'profile', screenTitle: 'Profile' }
+  // To anyone who does not run Syntax, /admin is a wrong address, bar and all. The portal is AdminPage's work.
+  if (inAdmin(path)) return null
   // Community has a page for each of its places and for every course, bundle and maker on it.
   if (COMMUNITY.parse(path)) return { pageKey: 'community', screenTitle: 'Community' }
 

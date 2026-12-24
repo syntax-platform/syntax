@@ -2,7 +2,6 @@ import type { CourseCoverCourse } from '../components/CourseCover'
 import type { SiteExtensionRecord } from '../courses'
 import type { RouteState } from '../frame/routeState'
 import type { LibraryCourse, LibraryStripState } from '../library/libraryModel'
-import type { PlanetCategory } from '../ui/planet/categories'
 
 export interface HomeIslandModel {
   courseCount: number
@@ -70,19 +69,11 @@ export interface OtherScreenTargetModels {
 
 export interface UiTargetModels {
   'ui.island@1': {
-    variant: 'plain' | 'notched'
+    variant: 'plain'
     interactive: boolean
   }
   'ui.count-mark@1': {
     value: string | number
-  }
-  'ui.planet@1': {
-    category: PlanetCategory
-    size: number
-    lessons?: number
-    highlighted: boolean
-    ring: boolean
-    paused: boolean
   }
   'ui.action@1': {
     kind: 'button' | 'icon-button' | 'switch' | 'input'
@@ -165,7 +156,6 @@ const TARGET_DEFS = {
   'ui.count-mark@1': { screen: 'ui', kind: 'part', label: 'Count mark', allowTokens: true },
   'ui.sheet@1': { screen: 'ui', kind: 'part', label: 'Bottom sheet', allowTokens: true },
   'ui.dialog@1': { screen: 'ui', kind: 'part', label: 'Confirm dialog', allowTokens: true },
-  'ui.planet@1': { screen: 'ui', kind: 'part', label: 'Category planet sphere', allowTokens: true },
   'ui.action@1': { screen: 'ui', kind: 'part', label: 'Action buttons, switch, and input', allowTokens: true },
   'ui.menu@1': { screen: 'ui', kind: 'part', label: 'Dropdown menu shell', allowTokens: true },
   'ui.card@1': { screen: 'ui', kind: 'part', label: 'Course card', allowTokens: true },

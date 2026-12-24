@@ -41,14 +41,15 @@ To stop the Beta that each merge makes, set the repository variable `PAUSE_BETA`
 
 ## The MCP's own repository
 
-[syntax-platform/syntax-mcp](https://github.com/syntax-platform/syntax-mcp) holds the MCP by itself, so anyone can run it. Nothing is edited there: `.github/workflows/mcp.yml` writes it.
+[syntax-platform/syntax-mcp](https://github.com/syntax-platform/syntax-mcp) is where the MCP is written, tested and released. The course server runs two of its releases at once, kept in `server/mcp/`: Stable's and Beta's. Both answer at the same address, `/mcp`, and an AI app gets the one of the website it was connected from.
 
-- A merge that changes the MCP updates its `main`. A Stable release updates its `stable`, with a tag of the same version.
-- Before sending, the run installs the published form, tests it, and has a real MCP client make a course through it, on this server and on Stable's. If any of that fails, nothing is sent and the run is red.
-- Each commit there ends with `Syntax-Commit`, the commit it came from.
-- **Actions, MCP, Run workflow** is a dry run. Type a version to try a Stable release.
+- **A new Beta MCP.** Make the release there (`v1.3.0-beta.1`), then here run `node scripts/mcp/take.mjs beta v1.3.0-beta.1` and open a pull request.
+- **A new Stable MCP.** The same with a version without a dash: `node scripts/mcp/take.mjs stable v1.3.0`.
+- **Going back.** Take the version before it.
 
-It pushes with a deploy key that can write to that repository only. To replace or remove it: delete the key under **syntax-mcp, Settings, Deploy keys**, and the secret `SYNTAX_MCP_DEPLOY_KEY` under **syntax, Settings, Secrets and variables, Actions**.
+People get it when the server is deployed. Beta's website uses Stable's server, so a new Beta MCP reaches the people on Beta with the next Stable release of the server.
+
+The rules a course is checked by and the card are made here. A merge that changes them sends them to `main` there (`.github/workflows/mcp.yml`), after the MCP passes its tests with them. That uses a deploy key that can write to that repository only. To replace or remove it: delete the key under **syntax-mcp, Settings, Deploy keys**, and the secret `SYNTAX_MCP_DEPLOY_KEY` under **syntax, Settings, Secrets and variables, Actions**.
 
 ## Main is protected
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './sync/syncState'
 import { readColorModePreference, useColorMode } from './theme/colorMode'
 import { SEMA_ON } from '../semaSwitch'
@@ -83,16 +83,8 @@ export function useSitePreferences(installedCourseCount: number) {
     return colorSaved && soundSaved && prefsSaved && introSaved
   }, [setColorMode, updateSound, patchPrefs])
 
-  return {
-    colorMode,
-    resolvedTheme,
-    setColorMode,
-    prefs,
-    showSema,
-    patchPrefs,
-    soundOn,
-    updateSound,
-    hasEverHadCourse,
-    resetAllSettings,
-  }
+  return useMemo(
+    () => ({ colorMode, resolvedTheme, setColorMode, prefs, showSema, patchPrefs, soundOn, updateSound, hasEverHadCourse, resetAllSettings }),
+    [colorMode, resolvedTheme, setColorMode, prefs, showSema, patchPrefs, soundOn, updateSound, hasEverHadCourse, resetAllSettings],
+  )
 }

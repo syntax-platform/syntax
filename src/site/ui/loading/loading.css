@@ -1,94 +1,136 @@
-/* ==========================================================================
-   Loading (src/site/ui/loading/)
-   A wait stays invisible for its first 150ms (anti-flash), then fades in and
-   sweeps one soft light across the incoming shape. Only transform and opacity
-   move (N41); one that is off screen pauses; reduced motion drops all movement.
-   ========================================================================== */
-
-:root {
-  --sx-shine: rgba(255, 255, 255, 0.72);
-}
-
-:root[data-theme='dark'] {
-  --sx-shine: rgba(255, 255, 255, 0.05);
-}
-
-/* One block: a tinted shape with its own sweep. */
-.sx-loading-block {
+/* Something on its way (Arrive.tsx). Nothing is seen at first; then it comes in as a whole, breathes slowly, and goes as a
+   whole. Only opacity and transform move, and with reduced motion only the opacity of coming and going. */
+.sx-wait {
   position: relative;
-  display: block;
+  animation: sx-wait-in 260ms ease-out 150ms both;
+}
+
+.sx-wait[data-leaving] {
+  opacity: 0;
+  animation: none;
+  transition: opacity 120ms ease-in;
+}
+
+@starting-style {
+  .sx-wait[data-leaving] {
+    opacity: 1;
+  }
+}
+
+@keyframes sx-wait-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A whole page: the S on the page's own ground, where the eye already is. */
+.sx-wait.is-page {
+  display: grid;
+  place-items: center;
   width: 100%;
-  overflow: hidden;
-  border-radius: var(--sx-radius-md);
-  background-color: var(--sx-tint-1);
-  contain: layout paint style;
-  opacity: 0;
-  transform: translate3d(0, 4px, 0);
-  pointer-events: none;
-  transition:
-    opacity 180ms var(--sx-ease-out-quint),
-    transform 180ms var(--sx-ease-out-quint);
+  min-height: calc(100dvh - var(--sx-bar-room, 64px) - 140px);
+  --mark-size: 72px;
+  color: var(--sx-ink);
 }
 
-.sx-loading-block[data-visible='true'] {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-  pointer-events: auto;
-}
-
-.sx-loading-block[data-exiting='true'] {
-  opacity: 0;
-  transform: translate3d(0, -2px, 0);
-  pointer-events: none;
-}
-
-.sx-loading-block::after {
-  content: '';
-  position: absolute;
+/* A page with the window to itself: in the middle of it, and what the page already has can be pressed through it. */
+.sx-shell[data-place='alone'] .sx-wait.is-page:not(.sx-connect-wait) {
+  position: fixed;
   inset: 0;
-  background: linear-gradient(105deg, transparent 30%, var(--sx-shine) 50%, transparent 70%);
-  transform: translateX(-100%);
-  animation: sx-loading-sweep 1.6s cubic-bezier(0.45, 0, 0.25, 1) 180ms infinite;
-  animation-play-state: paused;
+  min-height: 0;
   pointer-events: none;
 }
 
-.sx-loading-block[data-visible='true']:not([data-offscreen='true']):not([data-exiting='true'])::after {
-  animation-play-state: running;
+.sx-wait .sx-s-edge {
+  color: var(--sx-bg);
 }
 
-.sx-page-wait {
-  border-radius: var(--sx-radius-lg);
+.sx-breathing .sx-s-half {
+  animation: sx-breathe 1.5s ease-in-out infinite alternate;
+}
+
+.sx-breathing .sx-s-half[data-half='left'] {
+  --apart: -11%;
+}
+
+.sx-breathing .sx-s-half[data-half='right'] {
+  --apart: 11%;
+}
+
+@keyframes sx-breathe {
+  to {
+    transform: translateX(var(--apart));
+  }
+}
+
+/* One thing that is coming, in its own size and roundness. */
+.sx-shape {
+  display: block;
+  border-radius: var(--sx-radius-md);
+  background: var(--sx-tint-2);
+}
+
+.sx-wait:not(.is-page) > :not(.sx-wait-word) {
+  animation: sx-shape-rest 1.5s ease-in-out 600ms infinite alternate;
+}
+
+@keyframes sx-shape-rest {
+  to {
+    opacity: 0.55;
+  }
+}
+
+/* What a long wait says. It stands over the shapes, so saying it moves nothing. */
+.sx-wait-word {
+  position: absolute;
+  z-index: 1;
+  top: min(50%, 34dvh);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  padding: 0 18px;
+  border-radius: 24px;
+  background: var(--sx-bg);
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-body);
+  transform: translate(-50%, -50%);
+  animation: sx-wait-in 300ms ease-out;
+}
+
+.sx-wait.is-page > .sx-wait-word {
+  top: calc(50% + 84px);
+}
+
+.sx-wait-word > p {
+  margin: 0;
+  padding: 12px 0;
+}
+
+.sx-wait-word > button {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--sx-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  pointer-events: auto;
 }
 
 /* What was pressed, while the page it opens is still on its way (shell/lessonDoor.ts). */
 [data-going] {
-  animation: sx-going 480ms ease-in-out infinite alternate;
-}
-
-@keyframes sx-going {
-  to {
-    opacity: 0.5;
-  }
-}
-
-@keyframes sx-loading-sweep {
-  0% {
-    transform: translateX(-100%);
-  }
-  70%,
-  100% {
-    transform: translateX(100%);
-  }
+  animation: sx-shape-rest 480ms ease-in-out infinite alternate;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-loading-block {
-    transition: none;
-    transform: none;
-  }
-
-  .sx-loading-block::after {
-    display: none;
+  .sx-breathing .sx-s-half,
+  .sx-wait:not(.is-page) > :not(.sx-wait-word) {
+    animation: none;
   }
 }

@@ -86,55 +86,6 @@
   );
 }
 
-/* A name on the face (PressName). The line under it stays inside its row of text: a name that is cut after two rows
-   would cut a lower line off with it, and then the line comes and goes as the face tips. */
 .sx-press-name {
-  position: relative;
   display: block;
-}
-
-.sx-press-name-words,
-.sx-press-name-copy::after {
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-decoration-thickness: max(2px, 0.085em);
-  text-underline-offset: 0.15em;
-  /* One whole line: no gaps where a letter's tail crosses it. */
-  text-decoration-skip-ink: none;
-}
-
-.sx-press-name-window,
-.sx-press-name-copy {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.sx-press-name-window {
-  -webkit-mask: linear-gradient(105deg, transparent 18%, #000 44%, #000 56%, transparent 82%);
-  mask: linear-gradient(105deg, transparent 18%, #000 44%, #000 56%, transparent 82%);
-}
-
-.sx-press-name-copy::after {
-  content: attr(data-words);
-  color: var(--press-name-glint, #fff);
-  text-decoration-color: currentColor;
-}
-
-@media (hover: hover) {
-  .sx-press:not([aria-disabled='true']):hover .sx-press-name-words {
-    color: var(--press-name-rest, rgb(255 255 255 / 0.88));
-    text-decoration-color: currentColor;
-  }
-}
-
-.sx-press:focus-visible .sx-press-name-words {
-  text-decoration-color: currentColor;
-}
-
-/* With reduced motion the light does not follow the pointer, so the name stays as bright as it was. */
-@media (prefers-reduced-motion: reduce) {
-  .sx-press:not([aria-disabled='true']):hover .sx-press-name-words {
-    color: inherit;
-  }
 }

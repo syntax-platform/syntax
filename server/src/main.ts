@@ -4,6 +4,7 @@ import { WebSocketServer } from 'ws'
 import type { Server } from 'node:http'
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { ADMIN_CHANNEL, adminOf, hearAdmin, openAdminSystem } from './admin.ts'
 import { createApp } from './app.ts'
 import { recoverRuns } from './courses.ts'
 import { openDb } from './db/index.ts'
@@ -21,21 +22,23 @@ const auth = {
 }
 if (!auth.jwtKey && !auth.secretKey) log('warn', 'boot.no_clerk_key', { hint: 'Set CLERK_JWT_KEY or CLERK_SECRET_KEY; every signed-in call is refused until then.' })
 
-const { db, close, dump } = await openDb(env.DATABASE_URL || './data/pg')
+const { db, close, dump, listen } = await openDb(env.DATABASE_URL || './data/pg')
 await recoverRuns(db)
 const port = Number(env.PORT ?? 8787)
 const urls = { server: env.SYNTAX_SERVER_URL ?? `http://localhost:${port}`, site: env.SYNTAX_SITE_URL ?? 'http://localhost:5189' }
-const admins = (env.SYNTAX_ADMIN_USER_IDS ?? '').split(',').map(id => id.trim()).filter(Boolean)
+const owners = (env.SYNTAX_ADMIN_USER_IDS ?? '').split(',').map(id => id.trim()).filter(Boolean)
+const admin = adminOf(db, owners, await openAdminSystem(env.SYNTAX_ADMIN_URL, db, auth, owners, urls.site))
+const stopHearing = await listen?.(ADMIN_CHANNEL, hearAdmin)
 const rateLimitMax = Number(env.SYNTAX_RATE_LIMIT_MAX ?? 240)
 const rateLimitWindowMs = Number(env.SYNTAX_RATE_LIMIT_WINDOW_MS ?? 60_000)
 const app = createApp(
   db,
   auth,
   urls,
-  admins,
+  admin,
   Number.isFinite(rateLimitMax) && rateLimitMax > 0 ? { max: rateLimitMax, windowMs: rateLimitWindowMs } : undefined,
 )
-mountMcp(app, db, auth, urls)
+mountMcp(app, db, auth, urls, admin)
 const purgeReports = () => void sweepReports(db).catch(error => log('error', 'reports.sweep_failed', { error: String(error) }))
 purgeReports()
 setInterval(purgeReports, 60 * 60_000).unref()
@@ -96,5 +99,6 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const)
     live.close()
     sockets.close()
     server.closeIdleConnections?.()
+    void stopHearing?.()
     server.close(() => void close().then(() => process.exit(0)))
   })

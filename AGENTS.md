@@ -120,8 +120,8 @@ Most code changes do not need a documentation update. Agents can read the code.
 - `src/site/` - React/Vite web app: screens (`home/`, `library/`, `community/`, `profile/`, `search/`, `settings/`, `welcome/`, `create/`, `whatsNew/`, `pages/`), frame (`frame/`), shared controls (`ui/`, catalog at `/dev/ui`), core services (`core/`), courses, auth, and extension slots (`slots/`).
 - `src/showcase/` - The live page of every lesson component (`/showcase`).
 - `packages/course/` - Shared course rulebook: document schema, checker, checked edits, interactive page kinds, server action contracts, and `syntax-course` CLI.
-- `server/` - Hono + Drizzle + Postgres course server, migrations (`server/drizzle/`), live WebSocket rooms and OAuth. It mounts the MCP at `/mcp` in one place, `server/src/mcp.ts`.
-- `packages/mcp/` - How an AI app reaches Syntax: the MCP tools, skills and course card answers. No database, sign-in or course rules.
+- `server/` - Hono + Drizzle + Postgres course server, migrations (`server/drizzle/`), live WebSocket rooms and OAuth. `server/src/admin/` runs Syntax: one door for the portal (`/admin`) and the admin MCP (`/mcp/admin`).
+- `server/mcp/` - The two released versions of the MCP the server runs at `/mcp`, Stable's and Beta's. The MCP's code is in its own repository, [syntax-platform/syntax-mcp](https://github.com/syntax-platform/syntax-mcp). Take a release with `scripts/mcp/take.mjs`; never edit it here.
 - `courses/` - Built-in official courses synced by `scripts/courses.mjs`.
 - `website/` - Astro landing site and changelog.
 - `docs/` - Learner, author, and operations guides (`docs/running/`).
@@ -135,7 +135,8 @@ Read the matching file before making non-trivial changes in that area:
 | Area | Read first |
 | --- | --- |
 | Course schema, page kinds, actions & CLI | [packages/course/README.md](packages/course/README.md), [packages/course/src/actions.ts](packages/course/src/actions.ts) |
-| Course server, MCP, OAuth & WebSockets | [server/README.md](server/README.md), [server/src/door.ts](server/src/door.ts), [packages/mcp/src/connection.ts](packages/mcp/src/connection.ts) |
+| Course server, MCP, OAuth & WebSockets | [server/README.md](server/README.md), [server/src/door.ts](server/src/door.ts), [server/src/mcp.ts](server/src/mcp.ts) |
+| Admins, bans, reviews & the admin MCP | [docs/running/admin.md](docs/running/admin.md), [server/src/admin/contract.ts](server/src/admin/contract.ts) |
 | Web UI primitives, sheets & swipe pop-ups | [src/site/ui/README.md](src/site/ui/README.md) |
 | Browser storage keys & backups | [src/site/core/storage/saved.ts](src/site/core/storage/saved.ts) |
 | Experimental features (Labs) | [src/site/core/labs.ts](src/site/core/labs.ts) |

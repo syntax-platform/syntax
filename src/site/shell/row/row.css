@@ -1,56 +1,10 @@
-/* The row of places (Row.tsx) and the ends of the bar, cut from the same ground: flat, joined to the edge of the window,
-   their sides curving into it. The dock always stays physically attached to its screen edge (top on desk, bottom on phone),
-   even while opening and closing Home, so it never breaks off and floats mid-air. */
-.sx-shell {
-  --notch-high: calc(var(--sx-bar-room) - 8px);
-  --notch-round: 22px;
-  --notch-ear: 14px;
-  /* Never so large, whatever the size of text is set to, that the row would reach the ends of the bar. */
-  --place-size: min(clamp(1.5rem, 0.95rem + 0.9vw, 2.125rem), 2.72vw);
-  /* A hair of an edge, where the ground stands over a page of its own colour. */
-  --notch-line: drop-shadow(0 0 0.8px color-mix(in srgb, var(--sx-notch-full) 55%, transparent));
-}
-
-.sx-notch {
-  position: relative;
-  display: flex;
-  align-items: center;
-  align-self: flex-start;
-  height: var(--notch-high);
-  padding-top: env(safe-area-inset-top, 0px);
-  border-radius: 0 0 0 var(--notch-round);
-  background: var(--sx-notch);
-  color: var(--sx-notch-ink);
-}
-
-/* Where a side meets the edge of the window it curves into it. */
-.sx-notch::before,
-.sx-dock-ground > [data-piece='right']::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 100%;
-  width: var(--notch-ear);
-  height: var(--notch-ear);
-  background: radial-gradient(circle at 0 100%, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
-}
-
-/* ---- The row ---- */
-.sx-dock {
+/* The row of places (Row.tsx), on one ground at the top edge of the window or, held in a hand, at the bottom one. On Home
+   the halves of the S stand at either end of the names, on a wider ground; on a page the ground is only as wide as the
+   names, and the house has one of its own, which comes out from under them. The names stay where they are (sheet.css). */
+.sx-places {
+  --slot: calc(var(--place-size) * 1.6);
   position: fixed;
   z-index: calc(var(--sx-z-bar) - 1);
-  inset: 0;
-  pointer-events: none;
-}
-
-/* The S goes out of the corner over the bar's own ground, not from under it. */
-html[data-travel='home'] .sx-dock[data-at='closed'] {
-  z-index: calc(var(--sx-z-bar) + 1);
-}
-
-.sx-places {
-  position: absolute;
-  z-index: 3;
   top: 0;
   right: 0;
   left: 0;
@@ -61,134 +15,49 @@ html[data-travel='home'] .sx-dock[data-at='closed'] {
   margin-inline: auto;
   padding: env(safe-area-inset-top, 0px) 14px 0;
   color: var(--sx-notch-ink);
-  pointer-events: auto;
-  transition: transform var(--sx-travel) var(--sx-ease-travel);
+  transition: transform var(--sx-travel) var(--sx-ease-place);
 }
 
-.sx-dock:not([data-at='open']) .sx-places {
-  pointer-events: none;
-}
-
-/* Closed: tucked cleanly into the top bezel (always attached, never floating mid-screen). */
+/* Closed: out by the edge it hangs from. */
 .sx-dock[data-at='closed'] .sx-places {
-  transform: translateY(calc(-100% - 14px));
-  transition: transform 320ms var(--sx-ease-travel);
+  transform: translateY(-100%);
 }
 
-/* On Page -> closed Home, tuck the attached row briskly into its edge. */
-html[data-travel='home'] .sx-dock[data-at='closed'] .sx-places {
-  transition: transform 220ms cubic-bezier(0.4, 0, 1, 1);
+.sx-dock[data-at='page'] .sx-places {
+  pointer-events: none;
 }
 
 .sx-dock[data-at='page'] .sx-places > a {
   pointer-events: auto;
 }
 
-/* The ground goes on past the edge of the window, so none of it is missing there while it moves. */
 .sx-dock-ground {
-  --past: 26px;
   position: absolute;
-  inset: calc(-1 * var(--past)) 0 0;
-  color: var(--sx-world-ink);
-  font-size: var(--place-size);
-  pointer-events: none;
+  inset: 0;
 }
 
-.sx-dock-ground > :is(i, .sx-dock-left) {
-  transition: transform 300ms var(--sx-ease-travel);
+.sx-dock-house > .sx-dock-ground {
+  z-index: -1;
 }
 
-.sx-dock-ground > i {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  background: var(--sx-notch);
+.sx-places > .sx-dock-ground:not(.sx-dock-wide) {
+  inset-inline: var(--slot);
 }
 
-.sx-dock-ground > [data-piece='middle'] {
-  right: var(--notch-round);
-  left: var(--middle-from);
-  transform-origin: 0 0;
-}
-
-.sx-dock-ground > [data-piece='right'] {
-  right: 0;
-  width: calc(var(--notch-round) + 6px);
-  border-radius: 0 0 var(--notch-round);
-  transform-origin: 100% 0;
-}
-
-.sx-dock-ground > [data-piece='right']::before {
-  top: var(--past);
-  right: auto;
-  left: 100%;
-  background: radial-gradient(circle at 100% 100%, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
-  transform-origin: 0 0;
-}
-
-.sx-dock-ground > svg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 1px;
-  height: 1px;
-  overflow: visible;
-}
-
-.sx-dock-left {
-  fill: var(--sx-notch);
-  transform-origin: 0 0;
-}
-
-.sx-dock-ear {
-  transform-origin: 0 0;
-}
-
-/* On a page the row ends with its last name. */
-.sx-dock[data-at='page'] [data-piece='middle'] {
-  transform: var(--page-middle);
-}
-
-.sx-dock[data-at='page'] [data-piece='right'] {
-  transform: translateX(calc(-1 * var(--slot)));
-}
-
-/* Keep Home <-> Page corner ground on the same 320ms clock as the sheet. */
-html:is([data-travel='home'], [data-travel='into']) .sx-shell-start {
-  --sx-travel: 320ms;
-}
-
-/* Keep Syntax hidden when jumping straight between a page and closed Home. */
-@media (min-width: 900px) {
-  html:is([data-travel='home'], [data-travel='into']) .sx-shell-start[data-at='closed'] > .sx-shell-word {
-    visibility: hidden;
-    transition: none;
-  }
-}
-
-/* ---- What is pressed ---- */
-.sx-dock-house {
-  position: absolute;
-  z-index: 2;
-  top: 0;
-  right: calc(100% - var(--slot, 0px) + 8px);
-  bottom: 0;
-  display: grid;
-  place-items: center;
-  width: calc(var(--place-size) + 32px);
-  padding: env(safe-area-inset-top, 0px) 0 0;
-  outline: none;
-  -webkit-tap-highlight-color: transparent;
+[data-slot] {
+  flex: none;
+  width: var(--slot);
+  height: calc(var(--place-size) * 1.15);
 }
 
 .sx-place {
-  position: relative;
-  z-index: 2;
+  --line-in: var(--place-room);
+  --place-room: clamp(8px, 1vw, 16px);
   display: flex;
   align-items: center;
   align-self: stretch;
-  padding: 0 clamp(8px, 1vw, 16px);
-  outline: none;
+  padding: 0 var(--place-room);
+  border-radius: 14px;
   color: inherit;
   font-size: var(--place-size);
   font-weight: 700;
@@ -196,25 +65,6 @@ html:is([data-travel='home'], [data-travel='into']) .sx-shell-start {
   line-height: 1.2;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    transform var(--sx-travel) var(--sx-ease-travel),
-    opacity 200ms ease-out 40ms,
-    color 90ms ease-out;
-}
-
-/* Names glide subtly inside the attached dock instead of shrinking into the center S. */
-.sx-dock[data-at='closed'] .sx-place {
-  opacity: 0;
-  transform: translateY(-8px);
-  transition:
-    transform 180ms ease-in,
-    opacity 120ms ease-out;
-}
-
-[data-slot] {
-  flex: none;
-  width: calc(var(--place-size) * 1.6);
-  height: calc(var(--place-size) * 1.15);
 }
 
 /* On a page the names that are not here stand one step quieter: they are ways to somewhere else. */
@@ -222,7 +72,7 @@ html:is([data-travel='home'], [data-travel='into']) .sx-shell-start {
   color: var(--sx-notch-rest);
 }
 
-.sx-dock .sx-places > .sx-place:is(:focus-visible, :active) {
+.sx-dock .sx-places > .sx-place:is([aria-current], :focus-visible, :active) {
   color: var(--sx-notch-full);
 }
 
@@ -232,53 +82,38 @@ html:is([data-travel='home'], [data-travel='into']) .sx-shell-start {
   }
 }
 
-.sx-place-word {
-  transition: transform 180ms var(--sx-ease-travel);
+.sx-dock .sx-dock-house {
+  --line-in: 16px;
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: calc(100% - var(--slot) + 8px);
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: calc(var(--place-size) + 32px);
+  padding-top: env(safe-area-inset-top, 0px);
+  color: var(--sx-world-ink);
+  -webkit-tap-highlight-color: transparent;
 }
 
-.sx-place:active > .sx-place-word {
-  transform: scale(0.975);
-  transition-duration: 70ms;
+/* As far in as it and its ear stand out from under the wider ground. */
+.sx-dock:not([data-at='page']) .sx-dock-house {
+  visibility: hidden;
+  transform: translateX(calc(54px + var(--place-size) - var(--slot)));
 }
 
-/* The house emerges cleanly inside its divided notch and tucks away promptly on return to Home. */
-.sx-house {
+.sx-dock[data-at='page'] .sx-dock-wide {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.sx-dock-house > .sx-house {
   width: calc(var(--place-size) * 0.94);
   height: calc(var(--place-size) * 0.94);
-  color: var(--sx-world-ink);
-  opacity: 0;
-  transform: scale(0.72);
-  transition:
-    transform 100ms ease-out,
-    opacity 90ms ease-out;
 }
 
-.sx-dock[data-at='page'] .sx-house {
-  opacity: 1;
-  transform: none;
-  transition:
-    transform 200ms var(--sx-ease-travel) 90ms,
-    opacity 140ms ease-out 90ms;
-}
-
-.sx-dock[data-at='page'] .sx-dock-house:active > .sx-house {
-  transform: scale(0.94);
-  transition: transform 70ms ease-out;
-}
-
-.sx-dock .sx-places > :is(.sx-place, .sx-dock-house):focus-visible {
-  outline: none;
-}
-
-.sx-dock :is(.sx-place, .sx-dock-house):focus-visible::before {
-  content: '';
-  position: absolute;
-  inset: calc(env(safe-area-inset-top, 0px) + 6px) 2px 8px;
-  border: 3px solid var(--sx-accent);
-  border-radius: 12px;
-}
-
-/* ---- In a hand it stands on the bottom edge, under the thumb, and the house beside it ---- */
+/* ---- In a hand it stands on the bottom edge, under the thumb ---- */
 @media (max-width: 899px) {
   :root {
     /* The bar a phone has at its bottom edge is thinner than the room it asks for. */
@@ -287,111 +122,66 @@ html:is([data-travel='home'], [data-travel='into']) .sx-shell-start {
     --sx-row-room: calc(74px + var(--bottom-safe));
   }
 
-  .sx-places,
-  .sx-dock-ground {
-    --notch-round: 24px;
+  .sx-dock {
+    /* From side to side of the narrowest phone, both halves of the S with it, whatever the size of text is set to. */
+    --place-size: min(5.35vw, 1.85rem);
+    /* On a page the house and the names together stand in the middle. */
+    --row-aside: calc((var(--place-size) + 38px) / 2);
   }
 
   .sx-places {
-    /* From side to side of the narrowest phone, both halves of the S with it, whatever the size of text is set to. */
-    --place-size: min(5.35vw, 1.85rem);
+    --notch-round: 24px;
+    --slot: calc(var(--place-size) * 1.45);
+    --line-up: calc(var(--bottom-safe) + 12px);
     top: auto;
     bottom: 0;
     height: var(--sx-row-room);
     padding: 0 12px var(--bottom-safe);
-    transition: transform var(--sx-travel) var(--sx-ease-travel);
+    /* A hair of an edge, where the ground stands over a page of its own colour. */
+    filter: drop-shadow(0 0 0.8px color-mix(in srgb, var(--sx-notch-full) 55%, transparent));
   }
 
-  /* Closed: tucked straight down past the bottom bezel so the dock stays attached at all times. */
   .sx-dock[data-at='closed'] .sx-places {
-    transform: translateY(calc(100% + 14px));
-    transition: transform 320ms var(--sx-ease-travel);
-  }
-
-  .sx-dock[data-at='closed'] .sx-place {
-    transform: translateY(8px);
+    transform: translateY(100%);
   }
 
   .sx-dock[data-at='page'] .sx-places {
-    /* Without the right slot the row shifts half a slot right, centering the house and names and giving Home breathing room. */
-    transform: translateX(calc(var(--slot, 0px) * 0.5));
-    transition: transform 300ms var(--sx-ease-travel);
+    transform: translateX(var(--row-aside));
   }
 
-  .sx-place {
-    padding: 0 min(1.4vw, 14px);
+  .sx-dock .sx-notch {
+    border-radius: var(--notch-round) var(--notch-round) 0 0;
   }
 
-  .sx-dock-ground {
-    inset: 0 0 calc(-1 * var(--past));
-  }
-
-  .sx-dock-ground > [data-piece='right'] {
-    border-radius: 0 var(--notch-round) 0 0;
-  }
-
-  .sx-dock-ground > [data-piece='right']::before {
+  .sx-dock .sx-notch::before,
+  .sx-dock .sx-notch::after {
     top: auto;
-    bottom: var(--past);
-    background: radial-gradient(circle at 100% 0, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
-    transform-origin: 0 100%;
+    bottom: 0;
+    background: radial-gradient(circle at 0 0, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
   }
 
-  /* From the edge of the window to the names, or as wide as it is high where there is more room than that. */
-  .sx-dock-house {
-    left: max((100% - 100vw) / 2, var(--slot, 0px) - 80px);
-    width: auto;
-    padding: 0 0 var(--bottom-safe);
-  }
-
-  .sx-dock[data-at='page'] .sx-dock-house {
-    left: max(calc((100% - 100vw) / 2 - var(--slot, 0px) * 0.5), calc(var(--slot, 0px) - 80px));
-  }
-
-  /* It can be pressed up to where the names begin. */
-  .sx-dock-house::after {
-    content: '';
-    position: absolute;
-    inset: 0 -8px 0 0;
-  }
-
-  .sx-dock [data-slot] {
-    width: calc(var(--place-size) * 1.45);
+  [data-slot] {
     height: calc(var(--place-size) * 1.04);
   }
 
-  .sx-house {
+  .sx-place {
+    --place-room: min(1.4vw, 14px);
+  }
+
+  .sx-dock .sx-dock-house {
+    --line-in: 14px;
+    width: calc(var(--place-size) + 30px);
+    padding: 0 0 var(--bottom-safe);
+  }
+
+  .sx-dock-house > .sx-house {
     width: calc(var(--place-size) * 1.25);
     height: calc(var(--place-size) * 1.25);
   }
-
-  .sx-dock :is(.sx-place, .sx-dock-house):focus-visible::before {
-    inset: 8px 2px calc(var(--bottom-safe) + 8px);
-  }
-
-  /* Clear of the bar a phone has there itself. */
-  .sx-places .sx-marks {
-    bottom: calc(var(--bottom-safe) + 12px);
-  }
-
-  /* Only once it stands still, so nothing is drawn again while it moves. */
-  .sx-dock:not([data-at='closed']) .sx-dock-ground {
-    filter: var(--notch-line);
-    transition: filter 0s 440ms;
-  }
-
-  html[data-travel] .sx-dock .sx-dock-ground {
-    filter: none;
-    transition: none;
-  }
-}
-
-.sx-dock[data-still] :is(.sx-places, .sx-dock-ground *, .sx-place, .sx-house, .sx-dock-ground [data-piece='right']::before) {
-  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-dock :is(.sx-places, .sx-dock-ground *, .sx-place, .sx-place-word, .sx-house) {
-    transition: none !important;
+  .sx-places {
+    transition: none;
   }
 }

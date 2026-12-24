@@ -20,17 +20,13 @@ export function BackDrawing() {
 
 interface BackArrowProps {
   onBack: () => void
-  /** The page it leads away from, which says where you are and never where the arrow goes. */
-  name?: string
-  /** It has nowhere to lead just now, and is out of sight. */
-  away?: boolean
+  testId?: string
 }
 
-export function BackArrow({ onBack, name, away = false }: BackArrowProps) {
+export function BackArrow({ onBack, testId = 'shell-back' }: BackArrowProps) {
   return (
-    <button type="button" className="sx-back sx-back-button" data-mark-item="" aria-label={name ? `Back from ${name}` : 'Back'} title="Back" data-testid="shell-back" inert={away || undefined} onClick={onBack}>
+    <button type="button" className="sx-back sx-back-button" data-line="" aria-label="Back" title="Back" data-testid={testId} onClick={onBack}>
       <BackDrawing />
-      {name && <span className="sx-back-name">{name}</span>}
     </button>
   )
 }

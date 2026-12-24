@@ -3,7 +3,7 @@ import { SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
 import { setSessionTokenGetter } from '../core/auth/sessionToken'
 import { markCourseLessonFinished, readCourseProgress } from './courseStateStore'
 import { installSiteExtension, readInstalledExtensions, removeSiteExtension, resetSiteExtensionsForTest } from './deviceStore'
-import { saveCourseOnServer, startCourseSync, syncCoursesWithServer } from './serverCourses'
+import { saveCourseOnServer, syncCoursesWithServer } from './serverCourses'
 
 const doc = (id: string, name: string): CourseDoc => ({
   schemaVersion: SCHEMA_VERSION,
@@ -142,27 +142,6 @@ describe('made courses on the course server', () => {
     return saved.record
   }
 
-  it('saves a course added while signed in, and tries again when the server was away', async () => {
-    vi.useFakeTimers()
-    const server = fakeServer()
-    let down = false
-    vi.stubGlobal('fetch', vi.fn((url: string, init: RequestInit) => (down ? Promise.reject(new Error('down')) : server.fetcher(url, init))))
-    setSessionTokenGetter(async () => 'token')
-    const sync = startCourseSync()
-    await sync.first
-    installSiteExtension({ id: 'tides', kind: 'course', name: 'Tides', doc: doc('tides', 'Tides') })
-    await vi.advanceTimersByTimeAsync(1_100)
-    expect([...server.stored.values()].map(course => course.id)).toEqual(['tides'])
-    down = true
-    installSiteExtension({ id: 'winds', kind: 'course', name: 'Winds', doc: doc('winds', 'Winds') })
-    await vi.advanceTimersByTimeAsync(1_100)
-    down = false
-    await vi.advanceTimersByTimeAsync(10_100)
-    expect([...server.stored.values()].map(course => course.id)).toEqual(['tides', 'winds'])
-    sync.stop()
-    vi.useRealTimers()
-  })
-
   it('serialises two quick saves and keeps the newer document', async () => {
     const server = fakeServer()
     vi.stubGlobal('fetch', server.fetcher)
@@ -245,7 +224,7 @@ describe('made courses on the course server', () => {
   it('survives an unreadable list', async () => {
     vi.stubGlobal('fetch', async () => new Response('{"courses":{}}'))
     setSessionTokenGetter(async () => 'token')
-    await expect(syncCoursesWithServer()).resolves.toBeUndefined()
+    await expect(syncCoursesWithServer()).resolves.toBe(false)
   })
 
   it('keeps the local version as a copy and updates the original when a save hits 409', async () => {

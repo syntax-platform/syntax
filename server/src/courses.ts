@@ -24,7 +24,7 @@ import { lastRunByCourse } from './notes.ts'
 import { ensureUser } from './users.ts'
 
 export { events, type Actor, type Change, type CourseEvent, type Done, type Fail, type RunStatus, type RunSummary } from './events.ts'
-export { makerForOwner, makerInfo, publicMakerId, readPublicProfile, setMakerName, setOfficial } from './makers.ts'
+export { makerForOwner, makerInfo, publicMakerId, readPublicProfile, setMakerName } from './makers.ts'
 export { listAccountRuns, listRuns, readRun, recoverRuns, setRun, stopRunsForConnection } from './runs.ts'
 export { allowPublish, mayPublish, publishAllowed, publishCourse, readRelease, unpublishCourse } from './releases.ts'
 

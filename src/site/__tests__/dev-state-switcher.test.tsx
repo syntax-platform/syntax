@@ -26,7 +26,7 @@ const wrap = (node: React.ReactNode) => (
 
 /** The whole app as a Dev page has it: its own account, signed in by itself. */
 const openSite = (path: string) =>
-  render(wrap(<SyntaxAuthProvider><SiteApp channelOverride="dev" routerHook={memoryLocation({ path }).hook} preloadLibraryOnIdle={false} /></SyntaxAuthProvider>))
+  render(wrap(<SyntaxAuthProvider><SiteApp channelOverride="dev" routerHook={memoryLocation({ path }).hook} /></SyntaxAuthProvider>))
 
 const openPanel = () => {
   act(() => setDevStatesMenuOpen(true))

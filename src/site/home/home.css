@@ -2,25 +2,8 @@
 .sx-home {
   position: fixed;
   inset: 0;
-  z-index: calc(var(--sx-z-bar) - 10);
+  z-index: 1;
   container: home / size;
-}
-
-/* Another page is open: Home keeps its place and its layout, drops behind the page so it can never intercept clicks in
-   any browser, and the browser passes over everything in it. */
-.sx-home[data-state='away'] {
-  z-index: -1;
-  visibility: hidden;
-  content-visibility: hidden;
-  pointer-events: none;
-}
-
-/* While a page is laid over it, it is still seen. The same mark lifts that page over it (shell.css), so both end in one
-   picture. Never give Home a time of its own here: it would show again over the page that has landed. */
-html[data-travel='into'] .sx-home[data-state='away'] {
-  z-index: calc(var(--sx-z-bar) - 10);
-  visibility: visible;
-  content-visibility: visible;
 }
 
 .sx-home-stage {
@@ -38,10 +21,13 @@ html[data-travel='into'] .sx-home[data-state='away'] {
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
+  transition: transform var(--sx-travel) var(--sx-ease-place);
 }
 
+/* Closed, all of it is below the window. */
 .sx-home-stage:not([data-apart]) .sx-home-scroll {
   overflow: hidden;
+  transform: translateY(100%);
 }
 
 /* ---- The lesson to go on with: it stands on the ground, with the hills behind it ---- */
@@ -51,19 +37,6 @@ html[data-travel='into'] .sx-home[data-state='away'] {
   flex-direction: column;
   justify-content: flex-end;
   padding: calc(var(--sx-bar-room) + 34px) var(--home-pad) 0;
-  opacity: 0;
-  transform: translateY(40px) scale(0.94);
-  transition:
-    transform var(--sx-travel) var(--sx-ease-travel),
-    opacity 160ms ease-out;
-}
-
-.sx-home-stage[data-apart] .sx-home-first {
-  opacity: 1;
-  transform: none;
-  transition:
-    transform var(--sx-travel) var(--sx-ease-travel),
-    opacity 220ms ease-out 60ms;
 }
 
 .sx-home-first > .sx-home-lead {
@@ -103,17 +76,11 @@ html[data-travel='into'] .sx-home[data-state='away'] {
   margin-top: -30px;
   padding-top: 30px;
   background: var(--sx-bg);
-  transform: translateY(102%);
-  transition: transform var(--sx-travel) var(--sx-ease-travel);
 }
 
 .sx-home-first {
   position: relative;
   z-index: 1;
-}
-
-.sx-home-stage[data-apart] .sx-home-ground {
-  transform: none;
 }
 
 .sx-home-ground-in {
@@ -161,12 +128,6 @@ html[data-travel='into'] .sx-home[data-state='away'] {
   font-weight: 600;
 }
 
-@media (hover: hover) {
-  .sx-home-head button:hover {
-    color: var(--sx-ink);
-  }
-}
-
 .sx-home-courses > ul {
   display: grid;
   gap: 20px;
@@ -188,13 +149,6 @@ html[data-travel='into'] .sx-home[data-state='away'] {
   background: var(--sx-tint-1);
   color: var(--sx-ink-muted);
   font-weight: 600;
-}
-
-@media (hover: hover) {
-  .sx-home-browse:hover {
-    background: var(--sx-tint-2);
-    color: var(--sx-ink);
-  }
 }
 
 .sx-home-progress .sx-donut-stage {
@@ -247,9 +201,8 @@ html[data-travel='into'] .sx-home[data-state='away'] {
   }
 }
 
-/* Left for a page it stays whole where it is, and the page is laid over it (shell/travel.ts). */
 @media (prefers-reduced-motion: reduce) {
-  .sx-home :is(.sx-home-first, .sx-home-ground) {
-    transition: none !important;
+  .sx-home-scroll {
+    transition: none;
   }
 }

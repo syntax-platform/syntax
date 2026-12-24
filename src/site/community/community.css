@@ -488,11 +488,6 @@
   max-width: 320px;
 }
 
-.cp-bar-end {
-  grid-area: end;
-  justify-self: end;
-}
-
 .cp-bar {
   position: sticky;
   top: var(--sx-bar-room);
@@ -581,6 +576,23 @@
   flex-direction: column;
   gap: 36px;
   min-width: 0;
+}
+
+/* Discover while it is on its way: a heading, two courses, a heading, the subjects. */
+.cp-shape > .sx-shape {
+  width: 150px;
+  height: 28px;
+  margin-bottom: -20px;
+}
+
+.cp-shape .cp-features > .sx-shape {
+  height: 292px;
+  border-radius: 30px;
+}
+
+.cp-shape .cp-subjects > .sx-shape {
+  height: 112px;
+  border-radius: 22px;
 }
 
 .cp-page :is(ul, p, h3),

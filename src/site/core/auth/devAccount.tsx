@@ -1,7 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type Context, type ReactNode } from 'react'
 import { isClerkConfigured, syncClerkUser } from '../../account'
-import { confirmLibraryAfter, forgetLibraryConfirmation } from '../../courses/libraryGate'
-import { startCourseSync } from '../../courses/serverCourses'
 import { claimDevice, clearAllLocalAccountData } from './deviceOwner'
 import { chooseRealAccount, inDevHome } from '../dev/devHome'
 import { DEV_ACCOUNT, SIGNED_OUT_KEY } from '../dev/devHomeKeys'
@@ -73,22 +71,19 @@ export default function DevAccount({ context: AuthContext, children }: { context
 
   useLayoutEffect(() => {
     if (!signedIn) {
-      forgetLibraryConfirmation()
       syncClerkUser(null)
       return
     }
-    // The same path as a real sign-in: the device is the dev account's, and its Library waits for the course server.
+    // The same path as a real sign-in: the device is the dev account's, and its account is kept the same behind it.
     const uid = devUid()
     claimDevice(uid)
     setSessionTokenGetter(devToken)
-    const courses = startCourseSync()
     const sync = startAccountSync(uid, () => NO_CLERK_COPY)
     syncRef.current = sync
-    confirmLibraryAfter(uid, Promise.all([sync.now(), courses.first]))
+    void sync.now()
     syncClerkUser({ ...DEV_ACCOUNT, uid })
     return () => {
       sync.stop()
-      courses.stop()
       syncRef.current = null
       setSessionTokenGetter(null)
     }

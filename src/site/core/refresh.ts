@@ -53,6 +53,8 @@ function picture(root: HTMLElement): string {
   copy.querySelectorAll('canvas').forEach((canvas, i) => {
     const image = document.createElement('img')
     for (const { name, value } of canvas.attributes) image.setAttribute(name, value)
+    image.width = canvas.width
+    image.height = canvas.height
     image.decoding = 'sync'
     try {
       if (drawn[i]!.offsetParent !== null || drawn[i]!.closest('.sx-world')) image.src = drawn[i]!.toDataURL()

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
 import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
-import { ADMIN, sampleCourse, setText, setup } from './helpers.ts'
+import { sampleCourse, setText, setup } from './helpers.ts'
+import { sql } from 'drizzle-orm'
 
 let t: Awaited<ReturnType<typeof setup>>
 before(async () => (t = await setup()))
@@ -59,19 +60,13 @@ it('gives the official check to an account an admin chose, and to nothing a cour
   await name(user)
   assert.equal((await maker()).official, false)
 
-  const grant = (as: string, official: unknown = true) => t.call('PUT', `/api/makers/${user}/official`, as, { official })
-  assert.equal((await grant(user)).status, 403)
-  assert.equal((await grant((await t.connect(ADMIN)).tokens.access_token)).status, 403)
-  assert.equal((await grant(ADMIN, 'yes')).status, 400)
-  assert.equal((await t.call('PUT', '/api/makers/user_nobody/official', ADMIN, { official: true })).status, 404)
-  assert.equal((await maker()).official, false)
-
-  assert.equal((await grant(ADMIN)).body.maker.official, true)
+  const grant = (official: boolean) => t.db.execute(sql`update users set official = ${official} where id = ${user}`)
+  await grant(true)
   assert.equal((await maker()).official, true)
   assert.equal((await t.call('PUT', '/api/maker', user, { displayName: 'Syntax' })).status, 200)
   await t.call('POST', path + '/publish', user, {})
   assert.deepEqual((await t.call('GET', '/api/published/course/' + made.body.id)).body.maker, await maker())
-  assert.equal((await grant(ADMIN, false)).body.maker.official, false)
+  await grant(false)
   assert.equal((await maker()).official, false)
 })
 
