@@ -2,7 +2,9 @@
    are whole pixels of the screen: pixel art shows stripes at any size between. */
 .sx-world {
   --whole: 1px;
-  --px: round(up, max(100vw / var(--across), 100lvh / var(--down)), var(--whole));
+  --room-w: 100vw;
+  --room-h: 100lvh;
+  --px: round(up, max(var(--room-w) / var(--across), var(--room-h) / var(--down)), var(--whole));
   position: fixed;
   inset: 0;
   z-index: 0;
@@ -18,8 +20,8 @@
 
 .sx-world-scene {
   position: absolute;
-  top: clamp(100lvh - var(--down) * var(--px), 50lvh - var(--y) * var(--px), 0px);
-  left: clamp(100vw - var(--across) * var(--px), 50vw - var(--x) * var(--px), 0px);
+  top: clamp(var(--room-h) - var(--down) * var(--px), var(--room-h) / 2 - var(--y) * var(--px), 0px);
+  left: clamp(var(--room-w) - var(--across) * var(--px), var(--room-w) / 2 - var(--x) * var(--px), 0px);
   width: calc(var(--across) * var(--px));
   height: calc(var(--down) * var(--px));
 }
@@ -88,6 +90,15 @@
   to {
     transform: translateY(calc(-7 * var(--px)));
   }
+}
+
+/* In a tall frame, which must be a size container, it fills the frame instead of the window. */
+.sx-world-framed {
+  --room-w: 100cqw;
+  --room-h: 100cqh;
+  --x: var(--hand-x) !important;
+  --y: var(--hand-y) !important;
+  position: absolute;
 }
 
 /* The top of every page: what scrolls goes under it, and the bar stands on it. */

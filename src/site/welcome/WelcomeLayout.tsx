@@ -1,16 +1,14 @@
 import type { ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { WEBSITE_URL } from '../core/addresses'
-import { useShownTheme } from '../core/theme/colorMode'
 import { TheS } from '../shell/TheS'
+import { FramedWorld } from '../shell/World'
 import { useWideDesk } from '../ui/useMedia'
-import { SignInArt } from './SignInArt'
 import '../ui/loading/loading.css'
 import './welcome.css'
 
 /** The one calm column every sign-in state is drawn in, so nothing moves when the state changes. On a desk one picture stands beside it. */
 export function WelcomeLayout({ children, waiting = false }: { children: ReactNode; waiting?: boolean }) {
-  const dark = useShownTheme() === 'dark'
   const wide = useWideDesk()
   return (
     <main className="sx-wel" data-testid="welcome">
@@ -27,7 +25,11 @@ export function WelcomeLayout({ children, waiting = false }: { children: ReactNo
       </div>
       {wide && (
         <aside className="sx-wel-side" aria-label="What Syntax Is">
-          <SignInArt dark={dark} />
+          <FramedWorld />
+          <p className="sx-wel-words">
+            <strong>Learn by Doing</strong>
+            Get it wrong, and the lesson shows you exactly why.
+          </p>
         </aside>
       )}
     </main>
