@@ -79,7 +79,6 @@
 
   /* Z-index layers: the one scale, lowest first. Numbers inside a component (1 to 4) only order its own parts. */ /*        a mod's own floating parts */
   /* Z-index layers: the one scale, lowest first. Numbers inside a component (1 to 4) only order its own parts. */
-  --sx-z-mod: 150; /*        a mod's own floating parts */
   --sx-z-bar: 200;
   --sx-z-popover: 260;
   --sx-z-sheet: 300; /*      every pop-up, in one place (ui/sheet) */
