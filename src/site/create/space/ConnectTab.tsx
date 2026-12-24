@@ -1,6 +1,7 @@
 // Connect tab inside Syntax Create: ConnectPanel beside the Course Components overview.
 import type { ReactNode } from 'react'
 import { ConnectPanel } from '../connect/ConnectPanel'
+import { CreateMoreButton } from '../CreateMoreButton'
 import type { ConnectAi } from '../createPlace'
 
 const A = 'var(--sx-accent)'
@@ -20,8 +21,11 @@ export function ConnectTab({ ai, onNavigate }: { ai: ConnectAi | null; onNavigat
     <div className="sx-space-two" data-testid="space-connect-tab">
       <div>
         <div className="sx-space-intro">
-          <h1 className="sx-space-title">Connect</h1>
-          <p className="sx-space-lead">Connect it once. Then ask it for any course.</p>
+          <div>
+            <h1 className="sx-space-title">Connect</h1>
+            <p className="sx-space-lead">Connect it once. Then ask it for any course.</p>
+          </div>
+          <CreateMoreButton />
         </div>
         <ConnectPanel ai={ai} onNavigate={onNavigate} />
       </div>

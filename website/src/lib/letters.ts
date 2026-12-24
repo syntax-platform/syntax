@@ -1,8 +1,12 @@
 import sharp from 'sharp'
 import { bayer, PixelStage } from '../../../src/site/pixelCards/stage'
-import { hash } from './draw'
 import type { RGB } from '../../../src/site/pixelCards/palette'
 import { png } from './pixels'
+
+function hash(n: number): number {
+  const v = Math.sin(n * 127.1 + 311.7) * 43758.5453
+  return v - Math.floor(v)
+}
 
 /**
  * The letters of the title, drawn for it in the hand of the Syntax S (src/site/components/SyntaxLogo.tsx): one heavy
@@ -30,12 +34,11 @@ const GLYPHS: Record<string, { wide: number; d: string; fill?: string }> = {
   S: { wide: 28, d: `M26.5 4.5H11a6.3 6.3 0 0 0 0 12.500H17a6.3 6.3 0 0 1 0 12.500H1.5` },
   T: { wide: 28, d: 'M0 4.5H28M14 4.5V34' },
   U: { wide: 29, d: `M4.5 0V22a${C} ${C} 0 0 0 ${C} ${C}H17a${C} ${C} 0 0 0 ${C} -${C}V0` },
+  X: { wide: 30, d: 'M5.6 0L24.4 34M24.4 0L5.6 34' },
   W: { wide: 38, d: `M4.5 0V22a${C} ${C} 0 0 0 ${C} ${C}H26a${C} ${C} 0 0 0 ${C} -${C}V0M19 8V29.5` },
   O: { wide: 30, d: 'M15 4.5a10.5 10.5 0 0 1 10.5 10.5V19a10.5 10.5 0 0 1 -21 0V15a10.5 10.5 0 0 1 10.5 -10.5Z' },
 }
 const GAP = 3
-/** Where a rope can hold a letter: only where there is letter, as shares of its width. */
-const ROPES: Record<string, number[]> = { L: [0.18], E: [0.45, 0.85], A: [0.36, 0.64], R: [0.2, 0.55], N: [0.16, 0.84], B: [0.2, 0.55], Y: [0.15, 0.88] }
 
 export type Stuff = 'chalk' | 'stone' | 'gold'
 /** Dark line, side, top, and the face from its foot to its head. */
@@ -48,7 +51,6 @@ const COLOURS: Record<Stuff, { line: RGB; side: RGB; top: RGB; face: readonly [R
 export interface Letter {
   letter: string
   picture: string
-  ropes: number[]
   /** The face, which is what stands and is hit, in art pixels. */
   w: number
   h: number
@@ -71,7 +73,7 @@ export async function word(text: string, stuff: Stuff, size: number): Promise<Le
     const h = Math.round(HIGH * size)
     const deep = Math.max(3, Math.round(4.4 * size))
     const picture = `data:image/png;base64,${Buffer.from(await png(await draw(letter, stuff, w, h, deep))).toString('base64')}`
-    letters.push({ letter, picture, ropes: ROPES[letter] ?? [], w, h, deep, x })
+    letters.push({ letter, picture, w, h, deep, x })
     x += w + Math.round(GAP * size) + 1
   }
   return letters
@@ -116,16 +118,15 @@ export interface Block {
   h: number
 }
 
-/** Rows of words as one block with one left edge, or as stairs that go down to the right over `stairs`. */
-export async function block(rows: readonly string[], stuff: Stuff, size: number, stairs?: number): Promise<Block> {
+/** Rows of words as one block with one left edge. */
+export async function block(rows: readonly string[], stuff: Stuff, size: number): Promise<Block> {
   const drawn = await Promise.all(rows.map(row => word(row, stuff, size)))
   const { h, deep } = drawn[0]![0]!
   const step = h + deep + Math.max(2, Math.round(3 * size))
   const long = drawn.map(row => row.at(-1)!.x + row.at(-1)!.w + deep)
-  const from = (i: number) => (stairs ? Math.round(((stairs - long[i]!) * i) / (rows.length - 1)) : 0)
   return {
-    letters: drawn.flatMap((row, i) => row.map(letter => ({ ...letter, left: from(i) + letter.x, up: (rows.length - 1 - i) * step }))),
-    w: stairs ?? Math.max(...long),
+    letters: drawn.flatMap((row, i) => row.map(letter => ({ ...letter, left: letter.x, up: (rows.length - 1 - i) * step }))),
+    w: Math.max(...long),
     h: (rows.length - 1) * step + h + deep,
   }
 }

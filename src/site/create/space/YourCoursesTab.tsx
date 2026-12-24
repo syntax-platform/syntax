@@ -1,146 +1,107 @@
-// Your Courses tab inside Syntax Create: calm status line, search when > 6 courses, and the course grid.
-import { memo, useMemo, useState } from 'react'
-import { Clock, ExternalLink, Globe, Lock, Pencil, Play, Search } from 'lucide-react'
+// Your Courses inside Syntax Create: the courses as cards, and what stands beside the tabs while they show.
+import { memo, useMemo } from 'react'
+import { Clock, ExternalLink, Globe, Lock } from 'lucide-react'
 import { AiMark } from '../../ai/AiMark'
 import { isIdle, useIdleClock } from '../../ai/presence'
 import type { AiConnection } from '../../ai/types'
 import { CourseCover } from '../../components/CourseCover'
-import { Button, TextInput } from '../../ui/action'
 import { Key } from '../../ui/key'
 import { Arrive } from '../../ui/loading'
+import { SearchBox } from '../../ui/searchBox'
 import { StateBlock } from '../../ui/state'
 import { coverOfMade, type MadeCourse } from './createClient'
-import { aiHrefForName, courseStatusOf, formatChanged, pageCountOf } from './spaceHelpers'
+import { aiHrefForName, courseStatusOf, formatChanged } from './spaceHelpers'
 
 /** Two rows of courses, empty, at their real size. */
 const GRID_SHAPE = <div className="sx-space-grid">{Array.from({ length: 4 }, (_, i) => <i key={i} className="sx-shape sx-space-shape-card" />)}</div>
 
-/** What the presses on a course do. Made once, so a card is drawn again only when its own course changes. */
-export interface CourseDoings {
-  open: (course: MadeCourse) => void
-  play: (course: MadeCourse) => void
-  edit: (course: MadeCourse) => void
-  publish: (course: MadeCourse) => void
-}
-
-const CourseCard = memo(function CourseCard({ course, doings }: { course: MadeCourse; doings: CourseDoings }) {
+const CourseCard = memo(function CourseCard({ course, onOpen }: { course: MadeCourse; onOpen: (course: MadeCourse) => void }) {
   const cover = coverOfMade(course)
   const status = courseStatusOf(course)
-  const pages = pageCountOf(course)
   return (
     <li>
-      <article className="sx-space-card-shell">
-        <button
-          type="button"
-          className="sx-space-card"
-          data-testid={`space-course-card-${course.id}`}
-          onClick={() => doings.open(course)}
-        >
-          <div className="sx-space-card-cover">
-            <CourseCover
-              course={{
-                id: course.id,
-                name: course.name,
-                completedLessons: 0,
-                totalLessons: Math.max(course.lessons, 1),
-                hasOpenedLesson: false,
-                hue: cover.hue,
-                art: cover.art,
-              }}
-              showBadgeSlot={false}
-              showProgressLine={false}
-            />
-          </div>
-          <span className="sx-space-card-words">
-            <span className="sx-space-card-name" title={course.name}>
-              {course.name}
-            </span>
-            <span className="sx-space-card-meta">
-              {course.lessons} {course.lessons === 1 ? 'lesson' : 'lessons'}
-              {pages > 0 ? ` · ${pages} ${pages === 1 ? 'page' : 'pages'}` : ''}
-              {` · ${formatChanged(course.updatedAt)}`}
-            </span>
-            <span
-              className="sx-space-who"
-              data-status={status.kind}
-              data-published={status.kind === 'published' || undefined}
-            >
-              {status.kind === 'published' ? (
-                <Globe size={13} strokeWidth={2} aria-hidden="true" />
-              ) : status.kind === 'changed' ? (
-                <Clock size={13} strokeWidth={2} aria-hidden="true" />
-              ) : (
-                <Lock size={13} strokeWidth={2} aria-hidden="true" />
-              )}
-              {status.label}
-            </span>
-          </span>
-        </button>
-        <div className="sx-space-card-actions">
-          <Button
-            size="compact"
-            variant="quiet"
-            onClick={() => doings.play(course)}
-            data-testid={`space-card-open-${course.id}`}
-          >
-            <Play size={13} strokeWidth={2.2} aria-hidden="true" />
-            Open
-          </Button>
-          <Button
-            size="compact"
-            variant="quiet"
-            onClick={() => doings.edit(course)}
-            data-testid={`space-card-edit-${course.id}`}
-          >
-            <Pencil size={13} strokeWidth={2} aria-hidden="true" />
-            Edit
-          </Button>
-          {status.kind !== 'published' && (
-            <Button
-              size="compact"
-              variant="quiet"
-              onClick={() => doings.publish(course)}
-              data-testid={`space-card-publish-${course.id}`}
-            >
-              <Globe size={13} strokeWidth={2} aria-hidden="true" />
-              Publish
-            </Button>
-          )}
+      <button
+        type="button"
+        className="sx-space-card"
+        data-testid={`space-course-card-${course.id}`}
+        onClick={() => onOpen(course)}
+      >
+        <div className="sx-space-card-cover">
+          <CourseCover
+            course={{
+              id: course.id,
+              name: course.name,
+              completedLessons: 0,
+              totalLessons: Math.max(course.lessons, 1),
+              hasOpenedLesson: false,
+              hue: cover.hue,
+              art: cover.art,
+            }}
+            showBadgeSlot={false}
+            showProgressLine={false}
+          />
         </div>
-      </article>
+        <span className="sx-space-card-words">
+          <span className="sx-space-card-name" title={course.name}>
+            {course.name}
+          </span>
+          <span className="sx-space-card-meta">
+            {course.lessons} {course.lessons === 1 ? 'lesson' : 'lessons'}
+            {` · ${formatChanged(course.updatedAt)}`}
+          </span>
+          <span
+            className="sx-space-who"
+            data-status={status.kind}
+            data-published={status.kind === 'published' || undefined}
+          >
+            {status.kind === 'published' ? (
+              <Globe size={13} strokeWidth={2} aria-hidden="true" />
+            ) : status.kind === 'changed' ? (
+              <Clock size={13} strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <Lock size={13} strokeWidth={2} aria-hidden="true" />
+            )}
+            {status.label}
+          </span>
+        </span>
+      </button>
     </li>
   )
 })
 
 export function YourCoursesTab({
   courses,
+  query,
+  onQuery,
   loading,
   error,
   connected,
   isConnecting,
   isOffline,
   isSignedOut,
-  doings,
+  onOpen,
   onGoConnect,
   onRetry,
   onSignIn,
 }: {
   courses: MadeCourse[]
+  /** What is typed in the search beside the tabs. */
+  query: string
+  onQuery: (next: string) => void
   loading: boolean
   error: string | null
   connected: AiConnection[]
   isConnecting: boolean
   isOffline: boolean
   isSignedOut: boolean
-  doings: CourseDoings
+  /** The same function every time, so a card is drawn again only when its own course changes. */
+  onOpen: (course: MadeCourse) => void
   onGoConnect: () => void
   onRetry: () => void
   onSignIn: () => void
 }) {
-  const [query, setQuery] = useState('')
   const primaryAi = connected[0] ?? null
   const primaryName = primaryAi?.name ?? 'Claude'
-  const showSearch = courses.length > 6
 
   const filtered = useMemo(() => {
     const clean = query.trim().toLowerCase()
@@ -166,46 +127,7 @@ export function YourCoursesTab({
 
   return (
     <div className="sx-space-courses" data-testid="space-your-courses">
-      <div className="sx-space-plate">
-        <div className="sx-space-plate-main">
-          <div className="sx-space-plate-top">
-            <h1 className="sx-space-title">Your Courses</h1>
-            <StatusLine connected={connected} isOffline={isOffline} />
-          </div>
-        </div>
-
-        <div className="sx-space-head-actions">
-          {showSearch && (
-            <div className="sx-space-search-wrap">
-              <Search className="sx-space-search-icon" size={15} strokeWidth={2} aria-hidden="true" />
-              <TextInput
-                type="search"
-                className="sx-space-search-input"
-                placeholder="Find a course"
-                aria-label="Find a course"
-                value={query}
-                onChange={event => setQuery(event.target.value)}
-                data-testid="space-course-search"
-              />
-            </div>
-          )}
-          {primaryAi && (
-            <Key
-              tone="quiet"
-              size="small"
-              width="words"
-              href={aiHrefForName(primaryAi.name)}
-              target="_blank"
-              rel="noreferrer"
-              data-testid="space-open-primary-ai"
-            >
-              Open {primaryAi.name}
-              <ExternalLink size={15} strokeWidth={2} aria-hidden="true" />
-            </Key>
-          )}
-        </div>
-      </div>
-
+      <h1 className="sx-sr-only">Your Courses</h1>
       <Arrive
         state={courses.length > 0 ? 'here' : loading ? 'coming' : error ? 'failed' : isConnecting ? 'coming' : 'here'}
         label="Loading Your Courses"
@@ -236,26 +158,51 @@ export function YourCoursesTab({
           compact
           title="No Matching Courses"
           description={`Nothing in your courses matched "${query.trim()}".`}
-          primaryAction={{ label: 'Clear Search', onClick: () => setQuery('') }}
+          primaryAction={{ label: 'Clear Search', onClick: () => onQuery('') }}
         />
       ) : (
         <ul className="sx-space-grid" data-testid="space-course-grid">
-          {filtered.map(course => <CourseCard key={course.id} course={course} doings={doings} />)}
+          {filtered.map(course => <CourseCard key={course.id} course={course} onOpen={onOpen} />)}
         </ul>
       )}</Arrive>
     </div>
   )
 }
 
+/** With fewer courses than this they are all in sight, and a search would only be in the way. */
+const SEARCH_FROM = 7
+
+/** Beside the tabs while Your Courses shows: the search once there are many, and the way to the AI that makes them. */
+export function CoursesTools({ courses, connected, query, onQuery }: {
+  courses: readonly MadeCourse[]
+  connected: readonly AiConnection[]
+  query: string
+  onQuery: (next: string) => void
+}) {
+  // With nothing made yet, the empty page itself leads to the AI.
+  const ai = courses.length > 0 ? connected[0] : null
+  return (
+    <>
+      {courses.length >= SEARCH_FROM && <SearchBox className="sx-space-search" value={query} onChange={onQuery} label="Find a Course" testId="space-course-search" />}
+      {ai && (
+        <Key tone="quiet" size="small" width="words" href={aiHrefForName(ai.name)} target="_blank" rel="noreferrer" data-testid="space-open-primary-ai">
+          Open {ai.name}
+          <ExternalLink size={15} strokeWidth={2} aria-hidden="true" />
+        </Key>
+      )}
+    </>
+  )
+}
+
 /**
- * One quiet line at the top of Your Courses: whether an AI is with Syntax right now, and nothing else. It never says
+ * One quiet line beside Create's tabs: whether an AI is with Syntax right now, and nothing else. It never says
  * an AI is working or stopped (owner, 2026-12-21): the pages it changes light up softly instead (CourseDetailView).
  */
-function StatusLine({
+export function StatusLine({
   connected,
   isOffline,
 }: {
-  connected: AiConnection[]
+  connected: readonly AiConnection[]
   isOffline: boolean
 }) {
   const here = connected.filter(item => item.connected)

@@ -50,6 +50,15 @@ describe('the plot page', () => {
     expect(document.getElementById(id!)?.querySelector('rect')).toBeTruthy()
   })
 
+  it('draws half a circle all the way down to where it ends', () => {
+    const half = { ...line, x: { min: -5, max: 5 }, y: { min: -5, max: 5 }, points: [], goal: undefined, curves: [{ name: 'top', formula: 'm*sqrt(1 - x^2/9.7)' }, { name: 'under', formula: '-top(x)' }], sliders: [{ name: 'm', label: 'Height', min: 1, max: 4, step: 1, start: 3 }] }
+    const course = lesson([{ id: 'p', kind: 'plot', input: half }])
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
+    const ends = [...document.querySelectorAll('.sx-plot-curve')].map(el => (el.getAttribute('d')!.match(/-?[\d.]+/g) ?? []).map(Number)).map(at => [at.slice(0, 2), at.slice(-2)])
+    expect(ends).toHaveLength(2)
+    for (const end of [0, 1]) for (const way of [0, 1]) expect(ends[0]![end]![way]).toBeCloseTo(ends[1]![end]![way]!, 0)
+  })
+
   it('a wrong setting gets a hint, and the right one is right', () => {
     const course = lesson([{ id: 'p', kind: 'plot', input: line }])
     render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)

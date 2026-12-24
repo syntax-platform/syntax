@@ -58,6 +58,20 @@ function fitPage(stage: HTMLElement, column: HTMLElement): void {
   style.setProperty('--drop', `${Math.max(0, Math.round(left - (step > 0 ? kept * step / STEPS : 0)))}px`)
 }
 
+/** On a computer only a graph is fitted: its plane takes the height that the rest of the page leaves. */
+function fitPlane(stage: HTMLElement, column: HTMLElement): void {
+  const plane = column.querySelector<SVGSVGElement>('.sx-plot-canvas')
+  if (!plane) return
+  const pad = getComputedStyle(stage)
+  // Beside its question only what is written round the plane counts, and under it the whole page does.
+  const figure = plane.closest<HTMLElement>('.sx-plot-figure')!
+  const page = plane.closest<HTMLElement>('.sx-plot-page')
+  const beside = page !== null && getComputedStyle(page).display === 'grid'
+  const rest = (beside ? column.offsetHeight - page.offsetHeight + figure.offsetHeight : column.offsetHeight) - plane.getBoundingClientRect().height
+  const room = stage.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom)
+  column.style.setProperty('--plane', `${Math.max(200, Math.floor(room - rest))}px`)
+}
+
 export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefObject<HTMLElement | null>, pageKey: string): void {
   useLayoutEffect(() => {
     const page = column.current
@@ -70,6 +84,7 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
       if (phone.matches) return fitPage(frame, page)
       page.style.removeProperty('--fit')
       page.style.removeProperty('--drop')
+      fitPlane(frame, page)
     }
     fit()
     // Fonts, figures and code arrive late. Once the page is touched it keeps its sizes.

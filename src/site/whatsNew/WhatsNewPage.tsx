@@ -15,7 +15,7 @@ export interface WhatsNewPageProps {
 
 /**
  * Every version of Syntax, newest first: its picture and what it is about, with the newest one open and the others one
- * press away. Opening the page counts as having seen them. On Stable, what is only on Beta says so and leads there.
+ * press away, on a sheet over the picture that Syntax stands in, as on the website. Opening the page counts as having seen them. On Stable, what is only on Beta says so and leads there.
  */
 export function WhatsNewPage({ channel, onTryBeta }: WhatsNewPageProps) {
   const activeChannel = channel ?? getChannel()
@@ -25,9 +25,11 @@ export function WhatsNewPage({ channel, onTryBeta }: WhatsNewPageProps) {
   return (
     <div className="sx-news-page" data-testid="page-whats-new">
       <h1>What's New</h1>
-      <ol className="sx-news" aria-label="Updates">
-        {CHANGES.map((change, i) => <UpdateRow key={change.id} change={change} open={i === 0} onTryBeta={tryBeta} />)}
-      </ol>
+      <div className="sx-news-sheet">
+        <ol className="sx-news" aria-label="Updates">
+          {CHANGES.map((change, i) => <UpdateRow key={change.id} change={change} open={i === 0} onTryBeta={tryBeta} />)}
+        </ol>
+      </div>
     </div>
   )
 }

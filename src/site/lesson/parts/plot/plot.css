@@ -20,8 +20,8 @@
   --plot-disc: var(--sx-tint-3);
 }
 
-/* One screen: the plane shrinks with the window, so its sliders are never below the fold. */
-.sx-plot-figure { width: min(100%, 460px, calc(clamp(250px, calc(100dvh - 462px), 460px) * var(--shape))); align-self: center; }
+/* One screen: the plane takes the height the rest of the page leaves (fit.ts), so its sliders are never below the fold. */
+.sx-plot-figure { width: min(100%, 540px, calc(var(--plane, clamp(250px, 100dvh - 462px, 460px)) * var(--shape))); align-self: center; }
 .sx-plot-canvas { display: block; width: 100%; height: auto; overflow: visible; user-select: none; -webkit-user-select: none; }
 .sx-plot-canvas[data-held] { cursor: grabbing; }
 
@@ -36,8 +36,8 @@
 .sx-plot-axes .sx-plot-arrow { fill: var(--sx-ink); stroke-width: 1; stroke-linejoin: round; }
 .sx-plot-axis-name { fill: var(--sx-ink); font-size: 14px; font-weight: 700; }
 
+.sx-plot-numbers text { font-family: var(--sx-font-mono); }
 .sx-plot-numbers text, .sx-plot-labels text {
-  font-family: var(--sx-font-mono);
   font-variant-numeric: tabular-nums;
   paint-order: stroke;
   stroke: var(--sx-bg);
@@ -96,7 +96,7 @@
 @keyframes sx-plot-ring { from { opacity: 0.9; transform: scale(0.5); } to { opacity: 0; transform: scale(3.4); } }
 
 /* The sliders carry the same handle as the plane. */
-.sx-plot-sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 4px 36px; width: 100%; max-width: 460px; align-self: center; }
+.sx-plot-sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 4px 36px; width: 100%; max-width: 540px; align-self: center; }
 .sx-plot-slider { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; }
 .sx-plot-slider-name { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--sx-ink-muted); }
 .sx-plot-slider-value { font-family: var(--sx-font-mono); font-size: 16px; line-height: 20px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--sx-ink); transition: color 160ms ease; }
@@ -140,15 +140,21 @@
 .sx-plot-slider input:disabled { cursor: default; opacity: 0.5; }
 .sx-plot[data-mark] .sx-plot-slider input:disabled { --plot-blue: var(--sx-ink-muted); }
 
-@media (min-width: 1200px) and (min-height: 760px) {
-  .sx-plot-figure { width: min(100%, 540px, calc(clamp(280px, calc(100dvh - 450px), 540px) * var(--shape))); }
-  .sx-plot-sliders { max-width: 540px; }
-}
 @media (min-width: 1600px) and (min-height: 900px) {
-  .sx-plot-figure { width: min(100%, 600px, calc(clamp(320px, calc(100dvh - 460px), 600px) * var(--shape))); }
-  .sx-plot-sliders { max-width: 600px; }
+  .sx-plot-figure { width: min(100%, 620px, calc(var(--plane, clamp(320px, 100dvh - 460px, 600px)) * var(--shape))); }
+  .sx-plot-sliders { max-width: 620px; }
   .sx-plot-slider-name { font-size: 16px; line-height: 22px; }
   .sx-plot-slider-value { font-size: 17px; line-height: 22px; }
+}
+/* With room for it the plane stands beside its question, as large as the window lets it. */
+@container (min-width: 860px) {
+  .sx-plot-page { display: grid; grid-template: 'say plane' 1fr 'sliders plane' 1fr / minmax(0, 1fr) minmax(0, 1.45fr); gap: 28px 64px; }
+  .sx-plot-page:not(:has(.sx-plot-sliders)) { grid-template: 'say plane' auto / minmax(0, 1fr) minmax(0, 1.45fr); }
+  .sx-plot-page > .sx-plot { display: contents; }
+  .sx-plot-page > .sx-page-prompt { grid-area: say; align-self: end; text-wrap: pretty; }
+  .sx-plot-page:not(:has(.sx-plot-sliders)) > .sx-page-prompt { align-self: center; }
+  .sx-plot-page .sx-plot-figure { grid-area: plane; justify-self: center; width: min(100%, calc(var(--plane, 440px) * var(--shape))); }
+  .sx-plot-page .sx-plot-sliders { grid-area: sliders; grid-template-columns: 1fr; align-content: start; gap: 12px; max-width: none; }
 }
 @media (max-width: 480px) {
   /* The plane is drawn a little under size here, so its numbers are set larger to read the same. */

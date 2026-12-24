@@ -231,6 +231,11 @@
   padding: 0;
 }
 
+.sx-shell[data-ground='sky'] .sx-site-main {
+  padding: 0;
+  background: none;
+}
+
 .sx-shell[data-ground='none'] .sx-site-main {
   flex: none;
   padding: 0;

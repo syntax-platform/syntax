@@ -19,6 +19,13 @@ type Values = Record<string, number>
 type PlotContext = Pick<PageContext, 'answer' | 'setAnswer' | 'cue'>
 
 const COLORS = ['blue', 'orange', 'teal'] as const
+
+/** A curve's colour. The other half of a circle, written as "-top(x)" and without a name of its own, is drawn as one with it. */
+function colorOf(curves: readonly { name: string; formula: string; label?: string; color?: string }[], i: number): string {
+  const curve = curves[i]!
+  const half = curve.label ? -1 : curves.findIndex(other => other !== curve && curve.formula.replace(/\s/g, '') === `-${other.name}(x)`)
+  return curve.color ?? (half >= 0 ? curves[half]!.color ?? COLORS[half]! : COLORS[i]!)
+}
 /** How far a held handle leans towards the finger between two stops. */
 const LEAN = 0.22
 const MOST_LEAN = 6
@@ -31,6 +38,19 @@ const words = (label?: string) => (label && label.length > LETTERS ? label : nul
 function readPlot(raw: unknown): PlotInput | null {
   const parsed = plotInput.safeParse(raw)
   return parsed.success ? parsed.data : null
+}
+
+/** The last stretch of a curve that stops between two samples (half a circle), out to where it stops, in the order it is drawn. */
+function endOf(drawn: (x: number) => boolean, inside: number, outside: number): number[] {
+  let on = inside, off = outside
+  for (let i = 0; i < 40; i += 1) {
+    const middle = (on + off) / 2
+    if (drawn(middle)) on = middle
+    else off = middle
+  }
+  // A curve can stop very steeply, so the samples crowd towards the end.
+  const steps = [0.64, 0.36, 0.16, 0.04, 0].map(part => on + (inside - on) * part)
+  return outside < inside ? steps.reverse() : steps
 }
 
 export function PlotPage({ raw, context }: { raw: unknown; context: PageContext }) {
@@ -190,15 +210,20 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
     const fn = curves[curve.name] ?? (() => NaN)
     const span = input.y.max - input.y.min
     const runs: [number, number][][] = []
+    // A jump bigger than the plane (1/x near 0) lifts the pen instead of drawing a wall.
+    const breaks = (y: number) => !Number.isFinite(y) || Math.abs(y) > span * 50
     let last = NaN
+    const draw = (x: number, y = fn(x)) => {
+      const here = !breaks(y)
+      if (here && (!runs.length || !Number.isFinite(last) || Math.abs(y - last) > span * 2)) runs.push([])
+      if (here) runs.at(-1)!.push([sx(x), sy(y)])
+      last = here ? y : NaN
+    }
+    const at = (i: number) => input.x.min + ((input.x.max - input.x.min) * i) / 220
     for (let i = 0; i <= 220; i += 1) {
-      const x = input.x.min + ((input.x.max - input.x.min) * i) / 220
-      const y = fn(x)
-      // A jump bigger than the plane (1/x near 0) lifts the pen instead of drawing a wall.
-      const breaks = !Number.isFinite(y) || Math.abs(y) > span * 50
-      if (!breaks && (!runs.length || !Number.isFinite(last) || Math.abs(y - last) > span * 2)) runs.push([])
-      if (!breaks) runs.at(-1)!.push([sx(x), sy(y)])
-      last = breaks ? NaN : y
+      const x = at(i), y = fn(x), here = !breaks(y)
+      if (i > 0 && here !== Number.isFinite(last)) endOf(value => !breaks(fn(value)), here ? x : at(i - 1), here ? at(i - 1) : x).forEach(value => draw(value))
+      draw(x, y)
     }
     return runs
   })
@@ -257,7 +282,11 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
         id: `c ${curve.name}`,
         text: curve.label,
         size: 14,
-        spots: [0.9, 0.1, 0.8, 0.2, 0.7, 0.3, 0.6, 0.4].flatMap((part, order) => {
+        // Best at the end of its line, set against the plane's own edge, then along it, then a little further off.
+        spots: [...[1, -1].flatMap(side => {
+          const [[ex, ey], [fx, fy]] = [run.at(-1)!, run.at(-Math.min(run.length, 60))!]
+          return Math.abs(ey - fy) < (ex - fx) * 0.5 ? [{ x: Math.min(ex, view.right) - 4, y: (side > 0 ? Math.min(ey, fy) : Math.max(ey, fy)) - 15 * side, anchor: 'end' as const, cost: -2 }] : []
+        }), ...[15, 27].flatMap((off, further) => [0.9, 0.1, 0.8, 0.2, 0.7, 0.3, 0.6, 0.4, 0.5].flatMap((part, order) => {
           const at = Math.round(part * (run.length - 5)) + 2
           const [x, y] = run[at]!
           const [ax, ay] = run[at - 2]!
@@ -266,9 +295,9 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
           return [1, -1].map(side => {
             const nx = ((by - ay) / far) * side
             const ny = (-(bx - ax) / far) * side
-            return { x: x + nx * 15, y: y + ny * 15, anchor: Math.abs(nx) < 0.4 ? 'middle' as const : nx > 0 ? 'start' as const : 'end' as const, cost: order * 1.5 }
+            return { x: x + nx * off, y: y + ny * off, anchor: Math.abs(nx) < 0.4 ? 'middle' as const : nx > 0 ? 'start' as const : 'end' as const, cost: order * 1.5 + further * 5 }
           })
-        }),
+        }))],
       }]
     }),
   ]
@@ -281,11 +310,11 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
     ...fixed.map(({ x, y }) => ({ x, y, r: 6, weight: 6 })),
     ...[...blotsAlong([view.left, axisY], [view.right, axisY]), ...blotsAlong([axisX, view.top], [axisX, view.bottom])].map(blot => ({ ...blot, weight: 0.8 })),
   ]
-  const spots = placeLabels(labels, blots, { x1: 4, x2: WIDTH - 4, y1: 6, y2: view.height - 4 }, kept.current)
+  const spots = placeLabels(labels, blots, { x1: 4, x2: view.right, y1: 6, y2: view.bottom - 4 }, kept.current)
   /** What a label names says its colour, and whether it steps back for the line under the mouse. */
   const lineOf = (label: string) => {
     const curve = input.curves.findIndex(item => label === `c ${item.name}`)
-    if (curve >= 0) return { key: `c${curve}`, color: input.curves[curve]!.color ?? COLORS[curve]!, moves: moves(input.curves[curve]!.formula) }
+    if (curve >= 0) return { key: `c${curve}`, color: colorOf(input.curves, curve), moves: moves(input.curves[curve]!.formula) }
     const shape = shapes.find(item => label === item.key || label.startsWith(`${item.key} `))
     return shape ? { key: shape.key, color: shape.color, moves: shape.key !== 'step' } : null
   }
@@ -359,7 +388,7 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
             {input.curves.map((curve, i) => {
               const d = samples[i]!.map(run => run.map(([x, y], n) => `${n ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`).join('')).join('')
               return (
-                <g key={curve.name} className="sx-plot-line" data-color={curve.color ?? COLORS[i]} data-back={back(`c${i}`)} data-moves={moves(curve.formula) || undefined} {...hover(`c${i}`)}>
+                <g key={curve.name} className="sx-plot-line" data-color={colorOf(input.curves, i)} data-back={back(`c${i}`)} data-moves={moves(curve.formula) || undefined} {...hover(`c${i}`)}>
                   {several ? <path className="sx-plot-near" d={d} /> : null}
                   <path className="sx-plot-curve" d={d} />
                 </g>

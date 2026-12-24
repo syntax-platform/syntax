@@ -139,19 +139,33 @@
   }
 }
 
-/* The What's New page: one column to read down, each version with its picture. */
-.sx-news-page {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 56px 0 120px;
+/* The What's New page: its name stands still in the picture behind everything, and the versions slide up over it on a
+   sheet with round shoulders. */
+.sx-news-page h1 {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: end;
+  height: clamp(220px, 44dvh, 420px);
+  margin: 0;
+  padding: 0 var(--sx-shell-pad) 56px;
+  justify-content: center;
+  color: #fff;
+  -webkit-text-stroke: 0.07em #0b0c10;
+  paint-order: stroke fill;
+  font-size: min(16.6vw, 170px);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
 }
 
-.sx-news-page h1 {
-  margin: 0 0 56px -0.04em;
-  font-size: clamp(3rem, 9vw, 5.5rem);
-  font-weight: 800;
-  line-height: 0.95;
-  letter-spacing: -0.055em;
+.sx-news-sheet {
+  position: relative;
+  min-height: 60dvh;
+  padding: 80px max(var(--sx-shell-pad), (100% - 760px) / 2) 140px;
+  border-radius: 44px 44px 0 0;
+  background: var(--sx-bg);
 }
 
 .sx-news {
@@ -242,12 +256,15 @@
 }
 
 @media (max-width: 639px) {
-  .sx-news-page {
-    padding: 32px 0 calc(var(--sx-row-room) + 40px);
+  .sx-news-page h1 {
+    height: 220px;
+    padding-bottom: 36px;
   }
 
-  .sx-news-page h1 {
-    margin-bottom: 40px;
+  .sx-news-sheet {
+    padding-top: 40px;
+    padding-bottom: calc(var(--sx-row-room) + 40px);
+    border-radius: 28px 28px 0 0;
   }
 
   .sx-news {

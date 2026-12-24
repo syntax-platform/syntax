@@ -12,12 +12,10 @@ interface Props {
   /** How large, against their drawing. */
   size: [wide: number, narrow: number]
   stuff?: Stuff
-  way: 'float' | 'stand' | 'still'
-  /** How far the rows go down to the right, if they are stairs. */
-  stairs?: [wide: number, narrow: number]
+  way: 'float' | 'stand'
 }
-const { as: Tag = 'h2', wide, narrow, size, stuff = 'chalk', way, stairs, say = wide.join(' ') } = Astro.props
-const [w, n] = [await block(wide, stuff, size[0], stairs?.[0]), await block(narrow, stuff, size[1], stairs?.[1])]
+const { as: Tag = 'h2', wide, narrow, size, stuff = 'chalk', way, say = wide.join(' ') } = Astro.props
+const [w, n] = [await block(wide, stuff, size[0]), await block(narrow, stuff, size[1])]
 const WIDE = '(min-width: 1040px), (min-width: 640px) and (max-height: 560px)'
 ---
 
@@ -37,5 +35,5 @@ const WIDE = '(min-width: 1040px), (min-width: 640px) and (max-height: 560px)'
 <script>
   import { nudge } from '../lib/nudge'
 
-  for (const el of document.querySelectorAll<HTMLElement>('.letters:not([data-way="still"])')) nudge(el)
+  for (const el of document.querySelectorAll<HTMLElement>('.letters')) nudge(el)
 </script>

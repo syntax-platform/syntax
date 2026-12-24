@@ -4,11 +4,11 @@ export interface Spot { x: number; y: number; anchor: 'start' | 'middle' | 'end'
 export interface Label { id: string; text: string; size: number; spots: Spot[] }
 interface Box { x1: number; y1: number; x2: number; y2: number }
 
-/** The names are set in one width, so their size is known without measuring. */
-const LETTER = 0.61
+/** How wide a letter of the names' type is, near enough that nothing has to be measured on the page. */
+const wideOf = (letter: string) => (/[ijlI.,'’():;|!]/.test(letter) ? 0.3 : /[ frt\-1]/.test(letter) ? 0.4 : /[mwMW]/.test(letter) ? 0.9 : /[A-Z0-9=+−]/.test(letter) ? 0.68 : 0.6)
 
 function boxOf(label: Label, spot: Spot): Box {
-  const wide = label.text.length * label.size * LETTER
+  const wide = [...label.text].reduce((sum, letter) => sum + wideOf(letter), 0) * label.size
   const x1 = spot.anchor === 'start' ? spot.x : spot.anchor === 'end' ? spot.x - wide : spot.x - wide / 2
   return { x1, x2: x1 + wide, y1: spot.y - label.size * 0.52, y2: spot.y + label.size * 0.52 }
 }

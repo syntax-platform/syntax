@@ -1,0 +1,31 @@
+---
+// The app itself, by day or by night as the page is (public/screens), in the frame of a window or of a phone.
+import { page } from '../lib/site'
+
+interface Props {
+  of: string
+  alt: string
+  phone?: boolean
+  /** The first one on the page is asked for at once. */
+  first?: boolean
+}
+const { of, alt, phone = false, first = false } = Astro.props
+const [width, height] = phone ? [640, 1385] : first ? [1920, 1200] : [1560, 1050]
+---
+
+<span class:list={['screen', phone ? 'phone' : 'desk']}>
+  {['light', 'dark'].map(theme => <img class={`when-${theme}`} src={page(`screens/${of}-${theme}.webp`)} width={width} height={height} alt={alt} loading={first ? 'eager' : 'lazy'} decoding="async" />)}
+</span>
+
+<style is:global>
+  /* The frame is solid, so a picture ends cleanly on a scene, on a colour and on the page. */
+  .screen { --rim: 8px; --frame: #15142a; position: relative; display: block; overflow: hidden; border: var(--rim) solid var(--frame); background: var(--frame); box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.16), 0 26px 60px -18px rgb(0 0 20 / 0.5); }
+  .screen img { width: 100%; height: auto; border-radius: inherit; }
+  .screen.desk { --round: clamp(9px, 1.1vw, 16px); border-radius: calc(var(--round) + var(--rim)); }
+  .screen.desk img { border-radius: var(--round); }
+  /* A phone's corners go with its size: a seventh of its width, and as much down its side. */
+  .screen.phone { border-radius: 14.5% / 6.9%; }
+  .screen.phone img { border-radius: 12% / 5.55%; }
+  .screen.phone::after { content: ''; position: absolute; top: 1.35%; left: 50%; width: 27%; aspect-ratio: 3.7; border-radius: 99px; background: #000; transform: translateX(-50%); }
+  @media (min-width: 1040px) { .screen.desk { --rim: 10px; } }
+</style>

@@ -1,0 +1,40 @@
+---
+// Where the page ends and Syntax begins. The page has gone by, the place it lay on is there again, and where its title
+// stood there is the way in, in gold. The letters come down when they are seen (lib/end.ts) and hop when they are touched.
+import Letters from './Letters.astro'
+import { APP, GITHUB, page } from '../lib/site'
+---
+
+<div class="end">
+  <a class="go" href={APP}><Letters as="span" wide={['START']} narrow={['START']} size={[1.86, 0.74]} stuff="gold" way="stand" /></a>
+  <nav aria-label="More">
+    <a href={page('make/')}>Make a Course</a>
+    <a href={page('changelog/')}>Changelog</a>
+    <a href={GITHUB}>GitHub</a>
+    <button type="button" data-theme-switch><span class="when-light">Night</span><span class="when-dark">Day</span></button>
+  </nav>
+</div>
+
+<script>
+  import { end } from '../lib/end'
+
+  end(document.querySelector<HTMLElement>('.end')!)
+</script>
+
+<style is:global>
+  .end { position: absolute; inset: 0; z-index: 6; visibility: hidden; color: #fff; }
+  .place[data-end] .end { visibility: visible; }
+  .place[data-end] > .title { visibility: hidden; }
+  .go { position: absolute; bottom: calc(var(--lift) + 66 * var(--p) * 1px); left: 50%; translate: -50% 0; }
+  .go:focus-visible { outline-color: #fff; outline-offset: 14px; }
+  .plays .end:not([data-seen]) .go .letter { visibility: hidden; }
+  .go:active .letter img { translate: 0 calc(var(--p) * 1px); }
+  .dust { position: absolute; width: calc(var(--p) * 2px); height: calc(var(--p) * 2px); pointer-events: none; }
+  .end nav { position: absolute; right: 0; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); left: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; }
+  .end nav > * { padding: 10px; color: rgb(255 255 255 / 0.8); font-size: 15px; font-weight: 650; letter-spacing: -0.015em; }
+  @media (hover: hover) { .end nav > :hover { color: #fff; } }
+  @media (min-width: 1040px), (min-width: 640px) and (max-height: 560px) {
+    .end nav { gap: 4px 20px; }
+    .end nav > * { font-size: 17px; }
+  }
+</style>
