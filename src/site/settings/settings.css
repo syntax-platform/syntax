@@ -58,20 +58,10 @@
   color: var(--sx-ink-muted);
 }
 
-.sx-set-page .sx-btn-outline {
-  height: 44px;
-  min-height: 44px;
-  padding: 0 var(--sx-space-4);
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-control-border);
-}
-
-.sx-set-page .sx-btn-outline:disabled {
-  color: var(--sx-ink-subtle);
-  border-color: var(--sx-border);
-  background-color: var(--sx-tint-1);
-  opacity: 0.65;
-  cursor: default;
+.sx-set-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sx-space-3);
 }
 
 .sx-settings-sema-stage {

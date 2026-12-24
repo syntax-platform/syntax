@@ -1,4 +1,5 @@
 import { CourseCover } from '../components/CourseCover'
+import { Key } from '../ui/key'
 import { Sheet } from '../ui/sheet'
 import type { AddCatalogEntry } from './addData'
 
@@ -39,23 +40,21 @@ export function AddToolSheet({ open, entry, isAdded, onClose, onAdd, onSeeIt }: 
           {entry.appearsIn && <p className="sx-add-tool-look-desc">{entry.appearsIn}</p>}
           <div className="sx-set-dialog-actions">
             {isAdded ? (
-              <button
-                type="button"
-                className="sx-btn-outline sx-pressable"
+              <Key
+                tone="quiet" size="small" width="words"
                 data-testid="add-tool-see-it"
                 onClick={onSeeIt}
               >
-                See it
-              </button>
+                See It
+              </Key>
             ) : (
-              <button
-                type="button"
-                className="sx-site-btn-primary sx-pressable"
+              <Key
+                size="small" width="words"
                 data-testid="add-tool-add"
                 onClick={() => onAdd(entry)}
               >
                 Add
-              </button>
+              </Key>
             )}
           </div>
         </div>

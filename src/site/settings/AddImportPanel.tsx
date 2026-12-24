@@ -7,6 +7,7 @@ import {
 } from '../courses/extensionFile'
 import { CourseCover } from '../components/CourseCover'
 import { logWarn } from '../core/log'
+import { Key } from '../ui/key'
 import { Sheet } from '../ui/sheet'
 import {
   buildCoverCourseForExtension,
@@ -129,7 +130,7 @@ export function AddImportPanel({
     <Sheet
       open={Boolean(mode)}
       onClose={onClose}
-      title={activeMode === 'file' ? 'Add from a file' : 'Add from a link'}
+      title={activeMode === 'file' ? 'Add from a File' : 'Add from a Link'}
       description={
         activeMode === 'file'
           ? 'Choose a Syntax course or tool file saved on this device.'
@@ -157,14 +158,13 @@ export function AddImportPanel({
                 event.target.value = ''
               }}
             />
-            <button
-              type="button"
-              className="sx-btn-outline sx-pressable"
+            <Key
+              tone="quiet" size="small" width="words"
               data-testid="add-choose-file-btn"
               onClick={() => fileInputRef.current?.click()}
             >
-              Choose a file
-            </button>
+              Choose a File
+            </Key>
           </div>
         </>
       ) : (
@@ -189,14 +189,14 @@ export function AddImportPanel({
             </p>
           ) : (
             <div>
-              <button
+              <Key
                 type="submit"
-                className="sx-btn-outline sx-pressable"
+                tone="quiet" size="small" width="words"
                 disabled={checking || !linkUrl.trim()}
                 data-testid="add-check-link-btn"
               >
-                {checking ? 'Checking' : 'Check link'}
-              </button>
+                {checking ? 'Checking' : 'Check Link'}
+              </Key>
             </div>
           )}
         </form>
@@ -238,32 +238,29 @@ export function AddImportPanel({
           <div className="sx-set-dialog-actions">
             {previewIsCourse ? (
               <>
-                <button
-                  type="button"
-                  className="sx-btn-outline sx-pressable"
+                <Key
+                  tone="quiet" size="small" width="words"
                   data-testid="add-import-add-only"
                   onClick={() => handleConfirmAdd(false)}
                 >
                   Add
-                </button>
-                <button
-                  type="button"
-                  className="sx-site-btn-primary sx-pressable"
+                </Key>
+                <Key
+                  size="small" width="words"
                   data-testid="add-import-add-start"
                   onClick={() => handleConfirmAdd(true)}
                 >
-                  Add and start
-                </button>
+                  Add and Start
+                </Key>
               </>
             ) : (
-              <button
-                type="button"
-                className="sx-site-btn-primary sx-pressable"
+              <Key
+                size="small" width="words"
                 data-testid="add-import-add-only"
                 onClick={() => handleConfirmAdd(false)}
               >
                 Add
-              </button>
+              </Key>
             )}
           </div>
         </div>

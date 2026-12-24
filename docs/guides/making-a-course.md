@@ -111,7 +111,7 @@ Use `prints` instead of `gives` to test what is printed. Put code the learner sh
 syntax-course play my-course.syntax
 ```
 
-`play` runs a lesson the way a learner meets it, one line at a time, so you or your AI can check what each answer gets back. Send an answer as JSON (a choice's id, such as `"five"`), then `check`, `try-again`, `show-answer`, `continue`, `restart` or `quit`. A keypad, plot, tiles or write-code page lists the actions that answer it as ready JSON lines. Add a lesson id and a file name (`play my-course.syntax first-lesson progress.json`) to keep your place between runs. Every command takes `--json` for an answer a program can read, in the same shape the course server's actions give. To see the course as a learner does, open it in Syntax with **Add from a file**.
+`play` runs a lesson the way a learner meets it, one line at a time, so you or your AI can check what each answer gets back. Send an answer as JSON (a choice's id, such as `"five"`), then `check`, `try-again`, `show-answer`, `continue`, `restart` or `quit`. A keypad, plot, tiles or write-code page lists the actions that answer it as ready JSON lines. Add a lesson id and a file name (`play my-course.syntax first-lesson progress.json`) to keep your place between runs. Every command takes `--json` for an answer a program can read, in the same shape the course server's actions give. To see the course as a learner does, open it in Syntax with **Add from a File**.
 
 ## Edit with Named Steps
 
@@ -125,4 +125,4 @@ Each edit is checked, and an edit that would add a problem is refused. This is h
 
 ## Share It
 
-Send the `.syntax` file. The learner adds it with **Add from a file** (see [Learning With Syntax](../guides/learning.md)).
+Send the `.syntax` file. The learner adds it with **Add from a File** (see [Learning With Syntax](../guides/learning.md)).

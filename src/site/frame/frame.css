@@ -240,49 +240,6 @@ html[data-fits] {
   gap: var(--sx-space-3);
 }
 
-/* Buttons (calm neutral + single accent primary, 14px radius per C34) */
-.sx-site-btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: var(--sx-control-height);
-  padding: 0 var(--sx-space-6);
-  border-radius: var(--sx-radius-md);
-  background-color: var(--sx-accent);
-  color: var(--sx-accent-ink);
-  font-size: var(--sx-text-body);
-  font-weight: 600;
-  border: 0;
-  box-shadow: none;
-}
-
-@media (hover: hover) {
-  .sx-site-btn-primary:hover {
-    background-color: var(--sx-accent-hover);
-  }
-}
-
-.sx-btn-outline {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: var(--sx-control-height);
-  padding: 0 var(--sx-space-4);
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-control-border);
-  background-color: transparent;
-  color: var(--sx-ink);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-}
-
-@media (hover: hover) {
-  .sx-btn-outline:hover {
-    background-color: var(--sx-tint-1);
-    border-color: var(--sx-control-border-hover);
-  }
-}
-
 /* Three lines that fold into a cross while the menu is open. */
 .sx-site-menu-trigger.sx-icon-btn {
   transition: background-color 300ms ease;
@@ -379,9 +336,7 @@ html[data-fits] {
   .sx-site-menu-trigger,
   .sx-pancake,
   .sx-pancake > span,
-  .sx-profile-btn,
-  .sx-site-btn-primary,
-  .sx-btn-outline {
+  .sx-profile-btn {
     transition: none !important;
   }
 }
