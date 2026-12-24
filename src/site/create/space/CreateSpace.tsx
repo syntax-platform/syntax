@@ -28,7 +28,7 @@ import {
 import { ConnectTab } from './ConnectTab'
 import { CourseDetailView } from './CourseDetailView'
 import { YourAiTab } from './YourAiTab'
-import { YourCoursesTab } from './YourCoursesTab'
+import { YourCoursesTab, type CourseDoings } from './YourCoursesTab'
 import './createSpace.css'
 
 export type SpaceTab = 'courses' | 'ai' | 'connect'
@@ -73,7 +73,8 @@ export function CreateSpace({
     const reply = await listMadeCourses()
     setCoursesLoading(false)
     if (reply.ok) {
-      setCourses(reply.value)
+      // The same list again is nothing new, so nothing is drawn again for it.
+      setCourses(was => (JSON.stringify(was) === JSON.stringify(reply.value) ? was : reply.value))
       setCoursesError(null)
     } else {
       setCoursesError(reply.say)
@@ -91,9 +92,6 @@ export function CreateSpace({
   )
   const selectedCourse = selectedFromList ?? (directCourse && directCourse.id === selectedId ? directCourse : null)
   const selectedCourseRef = useRef<MadeCourse | null>(null)
-  const leaveCourse = () => {
-    navigate('/create')
-  }
   selectedCourseRef.current = selectedCourse
   const loadedDocKeyRef = useRef<string | null>(null)
 
@@ -171,28 +169,25 @@ export function CreateSpace({
   const isConnecting = Boolean(devOverride?.connecting) || aiState.connections.status === 'loading'
   const isDisconnected = Boolean(devOverride?.disconnected) || (aiState.connections.status === 'ready' && connectedList.length === 0)
 
-  const viewKey = selectedCourse ? `course-${selectedCourse.id}` : tab
-  const rankOf = (key: string) => (key.startsWith('course-') ? TABS.length : TABS.findIndex(item => item.value === key))
-  const [[prevViewKey, curViewKey], setViewPair] = useState<[string, string]>([viewKey, viewKey])
-  if (curViewKey !== viewKey) setViewPair([curViewKey, viewKey])
-  const direction: 1 | -1 = rankOf(viewKey) >= rankOf(prevViewKey) ? 1 : -1
+  const [[was, now], setTurn] = useState<[SpaceTab, SpaceTab]>([tab, tab])
+  if (now !== tab) setTurn([now, tab])
+  const rankOf = (value: SpaceTab) => TABS.findIndex(item => item.value === value)
+  const direction = rankOf(tab) >= rankOf(was) ? 1 : -1
 
   const pickTab = (next: SpaceTab) => {
     navigate(TABS.find(item => item.value === next)!.path)
   }
 
-  const openCourseById = (id: string, openPublish = false) => {
-    navigate(`/create?${openPublish ? 'publish' : 'course'}=${encodeURIComponent(id)}`)
-  }
-
-  const handleOpenInSyntax = async (course: MadeCourse) => {
-    const ready = await ensureCourseOpenable(course)
-    if (!ready.ok) {
-      notify(ready.say, { tone: 'error', source: 'create' })
-      return
-    }
-    navigate(`/course/${encodeURIComponent(ready.value)}`)
-  }
+  const doings = useMemo<CourseDoings>(() => ({
+    open: course => navigate(`/create?course=${encodeURIComponent(course.id)}`),
+    publish: course => navigate(`/create?publish=${encodeURIComponent(course.id)}`),
+    edit: course => navigate(`/create/edit/${encodeURIComponent(course.id)}`),
+    play: async course => {
+      const ready = await ensureCourseOpenable(course)
+      if (ready.ok) navigate(`/course/${encodeURIComponent(ready.value)}`)
+      else notify(ready.say, { tone: 'error', source: 'create' })
+    },
+  }), [navigate])
 
   const handleRemove = async (course: MadeCourse) => {
     const reply = await removeMadeCourse(course)
@@ -241,15 +236,15 @@ export function CreateSpace({
                         : 'connected-empty'
       }
     >
-      {!selectedCourse && (
-        <header className="sx-space-bar">
-          <span className="sx-space-brand">Syntax Create</span>
-          <div className="sx-space-bar-mid">{tabsControl}</div>
-          <div className="sx-space-bar-right">{tab === 'connect' && <CreateMoreButton />}</div>
-        </header>
-      )}
+      <StepSwap stepKey={selectedCourse?.id ?? 'tabs'} direction={selectedCourse ? 1 : -1}>
+        {!selectedCourse && (
+          <header className="sx-space-bar">
+            <span className="sx-space-brand">Syntax Create</span>
+            <div className="sx-space-bar-mid">{tabsControl}</div>
+            <div className="sx-space-bar-right">{tab === 'connect' && <CreateMoreButton />}</div>
+          </header>
+        )}
 
-      <div className="sx-space-body">
         {removedUndo && (
           <div className="sx-space-undo-bar" role="status" data-testid="create-remove-undo">
             <span>Removed "{removedUndo.name}".</span>
@@ -269,7 +264,7 @@ export function CreateSpace({
           </div>
         )}
 
-        <StepSwap stepKey={viewKey} direction={direction}>
+        <StepSwap stepKey={tab} direction={direction}>
           <div className="sx-space-page">
             {tab === 'courses' && !selectedCourse && selectedId && directLoading && (
               <PageWait label="Loading the Course" />
@@ -300,10 +295,7 @@ export function CreateSpace({
                 isConnecting={isConnecting}
                 isOffline={isOffline}
                 isSignedOut={isSignedOut}
-                onOpenCourse={id => openCourseById(id, false)}
-                onPlayCourse={course => void handleOpenInSyntax(course)}
-                onEditCourse={course => navigate(`/create/edit/${encodeURIComponent(course.id)}`)}
-                onPublishCourse={course => openCourseById(course.id, true)}
+                doings={doings}
                 onGoConnect={() => pickTab('connect')}
                 onRetry={() => {
                   void refreshConnections()
@@ -320,12 +312,9 @@ export function CreateSpace({
                 problem={docProblem}
                 onTryAgain={() => setDocTry(n => n + 1)}
                 startPublishOpen={openPublish}
-                onBack={leaveCourse}
-                onOpen={() => void handleOpenInSyntax(selectedCourse)}
-                onEditWords={() => {
-                  // The workspace is a page of its own (create/workspace, DECISIONS N169).
-                  navigate(`/create/edit/${encodeURIComponent(selectedCourse.id)}`)
-                }}
+                onBack={() => navigate('/create')}
+                onOpen={() => doings.play(selectedCourse)}
+                onEditWords={() => doings.edit(selectedCourse)}
                 onUpdated={next => {
                   setCourses(all => all.map(item => (item.id === next.id ? next : item)))
                   if (directCourse?.id === next.id) setDirectCourse(next)
@@ -350,7 +339,7 @@ export function CreateSpace({
             {tab === 'connect' && <ConnectTab ai={ai} onNavigate={navigate} />}
           </div>
         </StepSwap>
-      </div>
+      </StepSwap>
     </div>
   )
 }
