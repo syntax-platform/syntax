@@ -253,7 +253,7 @@ export const ACTIONS = {
   read_kind: {
     does: DOES.read_kind,
     ...ROUTES.read_kind, gate: 'anyone',
-    input: z.object({ kind: z.string().min(1).describe('From list_kinds, like "choose-one, read-code".') }),
+    input: z.object({ kind: z.string().min(1).describe('One or more, like "choose-one, read-code".') }),
     answer: z.object({
       version: z.string(), kind: z.string(), purpose: z.string(), task: z.string(),
       input: z.unknown(), answer: z.unknown().optional(), example: z.unknown(), advice: z.unknown(),
