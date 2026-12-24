@@ -38,7 +38,3 @@ export function courseStatusOf(course: MadeCourse): { kind: CourseStatusKind; la
   }
   return { kind: 'published', label: 'Published' }
 }
-
-export function pageCountOf(course: MadeCourse): number {
-  return course.doc?.lessons.reduce((sum, lesson) => sum + lesson.pages.length, 0) ?? 0
-}

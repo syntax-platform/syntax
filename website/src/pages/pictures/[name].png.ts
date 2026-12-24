@@ -4,7 +4,6 @@ import { renderPixelScene } from '../../../../src/site/pixelCards/scenes'
 import { PixelStage } from '../../../../src/site/pixelCards/stage'
 import { shippedCourses } from '../../lib/courses'
 import { png } from '../../lib/pixels'
-import { drawSlingshot, drawStar } from '../../lib/things'
 
 /** The moment of a course's moving picture that stands on its tile. */
 const STILL_AT = 1.2
@@ -20,15 +19,7 @@ export function getStaticPaths() {
         return stage
       }),
     ),
-    // The object alone, and the room it stands in, for the large pictures.
-    ...shippedCourses().map(({ id, scene, hue }) =>
-      drawn(`${id}-bare`, () => {
-        const stage = new PixelStage()
-        stage.bare = true
-        renderPixelScene(stage, scene, buildPixelPalette(hue, true), STILL_AT)
-        return stage
-      }),
-    ),
+    // The room it stands in, for the large pictures.
     ...shippedCourses().map(({ id, hue }) =>
       drawn(`${id}-room`, () => {
         const stage = new PixelStage(330, 200)
@@ -37,8 +28,6 @@ export function getStaticPaths() {
         return stage
       }),
     ),
-    drawn('star', drawStar),
-    drawn('slingshot', drawSlingshot),
   ]
 }
 

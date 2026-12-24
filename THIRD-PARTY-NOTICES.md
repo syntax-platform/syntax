@@ -11,7 +11,6 @@ What was adapted, and into which Syntax file:
 | T3 Code file | Syntax file | What was kept |
 |---|---|---|
 | `apps/marketing/src/layouts/Layout.astro` | `website/src/layouts/Layout.astro` | The document head and the page frame |
-| `apps/marketing/src/lib/logoPhysics.ts` (commit `8d3a6af`) | `website/src/lib/play.ts` | Things on the page as bodies that can be hit, picked up with the mouse and thrown, and a loop that stops when they rest |
 | `apps/marketing/scripts/copy-docs.mjs` | `website/scripts/copy-docs.mjs` | Copying the built docs beside the website |
 | `apps/web/src/components/SidebarStageBackdrop.tsx`, its styles in `apps/web/src/index.css` | `src/site/channelSky/` | How the top bar on Dev and Beta is painted: a sky or blueprint behind the bar, built from a ground with pools of light, tiny stars, blurred clouds, squared paper, a ruler and measuring lines, melting into the page at its foot, with white words and borderless controls on it |
 | `packages/shared/src/devHome.ts` | `scripts/dev-home.mjs`, and the idea in `src/site/core/dev/devHomeScript.ts` | Telling a worktree from the main checkout, and giving Dev a home of its own that outranks the live one |
@@ -191,7 +190,7 @@ Writing, colouring and running code in a lesson uses these installed packages, u
 
 ## Pictures on the website
 
-The scenes on the website are finished pixel art by these artists, kept in `website/public/art/`. All were fetched from OpenGameArt and saved again with fewer colours. The block letters, the slingshot, the star and the course tiles are Syntax's own.
+The scenes on the website are finished pixel art by these artists, kept in `website/public/art/`. All were fetched from OpenGameArt and saved again with fewer colours. The block letters and the course tiles are Syntax's own.
 
 | Our file | Work and artist | Licence | What was changed |
 |---|---|---|---|
@@ -199,7 +198,6 @@ The scenes on the website are finished pixel art by these artists, kept in `webs
 | `night-moon.png` | [Cethiel's Desert Redux as a 16-bit space background](https://opengameart.org/content/cethiels-desert-redux-as-a-16-bit-space-background) by Emcee Flesher, after Cethiel's Desert Background Redux by Cethiel. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Its ground alone, cropped, in night colours |
 | `moon-and-sea.png` | [Moon and Sea Pixel Art Background](https://opengameart.org/content/moon-and-sea-pixel-art-background) by CraftPix.net | [OGA-BY 3.0](https://static.opengameart.org/OGA-BY-3.0.txt) | The layers are joined |
 | `blue-star.png`, `blue-planet.png` | [Warped Space Shooter](https://opengameart.org/content/warped-space-shooter) by Luis Zuno (Ansimuz) | CC0 | The sky's two layers are joined |
-| `hand-open.png`, `hand-shut.png` | [Cursor Pixel Pack](https://opengameart.org/content/cursor-pixel-pack) by Kenney | CC0 | None |
 
 ## Tools the website is built with
 

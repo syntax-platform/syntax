@@ -103,9 +103,7 @@ export function YourAiTab({
 
   return (
     <div className="sx-space-narrow" data-testid="space-your-ai">
-      <div className="sx-space-intro">
-        <h1 className="sx-space-title">Your AI</h1>
-      </div>
+      <h1 className="sx-sr-only">Your AI</h1>
 
       <Island as="section" className="sx-space-island" aria-label="Connected AIs">
         <Arrive state={isConnecting ? 'coming' : 'here'} label="Finding Your Connected AI" shape={<i className="sx-shape" style={{ height: 56 }} />} onTryAgain={onRetry}>{connections.length === 0 ? (

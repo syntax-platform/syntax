@@ -1,0 +1,116 @@
+---
+// What Syntax is, in pictures of the app itself: the first over the edge of the page, then what a lesson asks, what it
+// says when you miss, where courses are kept and found, and how to make one.
+import Screen from './Screen.astro'
+import { shippedCourses } from '../lib/courses'
+import { APP, page } from '../lib/site'
+
+const courses = shippedCourses()
+const PAGES = [['graph', 'Move the Graph'], ['match', 'Match the Pairs'], ['tiles', 'Build the Sum'], ['order', 'Put It in Order'], ['sound', 'Tune the Sound']]
+const room = (id: string) => `--wall:url(${page(`pictures/sample-${id}-room.png`)})`
+---
+
+<section class="show" aria-label="Syntax">
+  <Screen of="library" alt="The Library in Syntax: your courses on the left, and the lessons of the open one." first />
+  <Screen of="phone-home" alt="Home in Syntax on a phone: the lesson to go on with." phone first />
+</section>
+
+<section class="pages" aria-labelledby="pages">
+  <h2 id="pages">Something to Do on&nbsp;Every&nbsp;Page</h2>
+  <ul tabindex="0" aria-label="Lesson pages">
+    {PAGES.map(([of, name]) => <li><Screen of={`phone-${of}`} alt="" phone /><b>{name}</b></li>)}
+  </ul>
+</section>
+
+<section class="room why" style={room('modular-clocks')} aria-labelledby="why">
+  <div>
+    <h2 id="why">Miss, and It Tells You&nbsp;Why</h2>
+    <p>A wrong answer never ends the lesson. You see what went wrong, and you try again.</p>
+  </div>
+  <Screen of="lesson" alt="A lesson after a wrong answer. It says: Not yet. Half the speed is further in than you might think. Try between 2 and 6." />
+  <Screen of="phone-why" alt="" phone />
+</section>
+
+<div class="pair">
+  <section class="room" style={room('patterns-in-sound')} aria-labelledby="home">
+    <h2 id="home">Pick Up Where You&nbsp;Left&nbsp;Off</h2>
+    <Screen of="home" alt="Home in Syntax: the next lesson, your courses and your progress." />
+  </section>
+  <section class="room" style={room('sorting-and-order')} aria-labelledby="community">
+    <h2 id="community">Courses from&nbsp;Everyone</h2>
+    <Screen of="community" alt="Community in Syntax: courses to add, by subject." />
+  </section>
+</div>
+
+<section class="room make" style={room('springs-and-pendulums')} aria-labelledby="make">
+  <div>
+    <h2 id="make">Make Your&nbsp;Own</h2>
+    <p>Ask ChatGPT, Claude or Gemini for a course on anything. It builds it in Syntax, and you play it.</p>
+    <a class="key key-big" href={page('make/')}><span class="key-face">See How</span></a>
+  </div>
+  <Screen of="create" alt="A course being made in Syntax, with its lessons and pages." />
+</section>
+
+<section class="first" aria-labelledby="first">
+  <h2 id="first">Start with One of&nbsp;These</h2>
+  <ul>
+    {courses.map(({ id, name, lessons }) => (
+      <li><a href={`${APP}course/${id}`}>
+        <img src={page(`pictures/${id}.png`)} width="96" height="72" alt="" loading="lazy" /><b>{name}</b><span>{lessons} Lessons</span>
+      </a></li>
+    ))}
+  </ul>
+</section>
+
+<style is:global>
+  /* The first picture lies half on the place and half on the page. */
+  .show { position: relative; margin-top: calc(var(--show) - 100lvh + var(--peek)); }
+  .show .screen { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 30px 80px -20px rgb(0 0 20 / 0.6); }
+  .show .desk { display: none; }
+  .show .phone { width: min(74vw, 340px); margin: 0 auto; }
+
+  .pages ul { --wide: min(66vw, 280px); display: flex; gap: 18px; margin: clamp(30px, 4vw, 64px) calc(50% - 50vw) 0; padding: 4px calc(50vw - var(--wide) / 2) 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .pages ul::-webkit-scrollbar { display: none; }
+  .pages li { flex: none; width: var(--wide); scroll-snap-align: center; }
+  .pages .screen { border: 3px solid var(--sx-border-strong); }
+  .pages b { display: block; padding-top: 16px; font-size: clamp(18px, 1.5vw, 21px); font-weight: 750; letter-spacing: -0.03em; }
+
+  /* A room in a course's colour: the app stands in it and goes out by its foot or its side. */
+  .room { position: relative; overflow: clip; border-radius: 30px; padding: 44px 22px 0; color: #fff; text-align: left; }
+  .room::before { content: ''; position: absolute; inset: 0; background: var(--wall) 50% 100% / auto max(100%, 200 * var(--dot)) no-repeat; image-rendering: pixelated; --dot: 4px; }
+  .room > * { position: relative; }
+  .room p { max-width: 24em; margin-top: 18px; color: rgb(255 255 255 / 0.86); font-size: clamp(18px, 1.6vw, 22px); font-weight: 550; line-height: 1.4; letter-spacing: -0.015em; text-wrap: pretty; }
+  .room .key { margin-top: 26px; --sx-key-face: #fff; --sx-key-face-hover: #f1f2f6; --sx-key-side: rgb(0 0 0 / 0.36); --sx-key-ink: #111318; }
+  .room .screen.desk { width: 175%; margin-top: 34px; border-radius: 14px 14px 0 0; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2), 0 -10px 60px rgb(0 0 0 / 0.25); }
+  .why .desk { display: none; }
+  .room .screen.phone { width: 100%; margin: 30px 0 22px; border-radius: 26px; }
+  .pair { display: grid; gap: 16px; }
+  .page .pair h2 { font-size: clamp(34px, 4vw, 58px); }
+
+  .first ul { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 14px; margin-top: clamp(32px, 4vw, 60px); }
+  .first a { display: block; -webkit-tap-highlight-color: transparent; }
+  .first img { width: 100%; height: auto; border-radius: 18px; box-shadow: 0 5px 0 rgb(0 0 0 / 0.3); image-rendering: pixelated; transition: transform 0.14s ease; }
+  .first a:active img { transform: translateY(3px); }
+  @media (hover: hover) { .first a:hover img { transform: translateY(-4px); } }
+  .first b, .first span { display: block; }
+  .first b { padding-top: 16px; font-size: clamp(16px, 1.4vw, 19px); font-weight: 750; line-height: 1.2; letter-spacing: -0.025em; }
+  .first span { margin-top: 2px; color: var(--sx-ink-muted); font-size: 15px; font-weight: 550; }
+
+  @media (min-width: 700px) {
+    .show .desk { display: block; width: 92%; }
+    .show .phone { position: absolute; right: 0; bottom: -7%; width: 21%; margin: 0; }
+    .pages ul { --wide: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 270px)); justify-content: center; gap: clamp(16px, 2vw, 32px); padding: 0 32px; overflow: visible; }
+    .room { border-radius: 44px; padding: clamp(48px, 5.4vw, 88px) clamp(40px, 5vw, 80px) 0; }
+    .room::before { --dot: 6px; }
+    :is(.why, .make) { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(36px, 4.6vw, 76px); align-items: center; padding-right: 0; padding-bottom: clamp(48px, 5.4vw, 88px); }
+    .why .desk { display: block; }
+    .why .phone { display: none; }
+    :is(.why, .make) .screen.desk { width: calc(100% + 13vw); margin: 0; border-radius: 20px 0 0 20px; }
+    .page :is(.why, .make) h2 { font-size: clamp(42px, 5vw, 76px); }
+    .pair { grid-template-columns: 1fr 1fr; gap: 20px; }
+    .pair .room { padding-right: 0; }
+    .pair h2 { padding-right: 20px; }
+    .pair .screen.desk { width: 128%; margin-top: 44px; border-radius: 18px 0 0 0; aspect-ratio: 1.5; }
+    .first ul { grid-template-columns: repeat(4, 1fr); gap: 44px 28px; }
+  }
+</style>

@@ -23,9 +23,8 @@ import { APP, GITHUB, page } from '../lib/site'
 
 <style is:global>
   .end { position: absolute; inset: 0; z-index: 6; visibility: hidden; color: #fff; }
-  .world[data-end] .end { visibility: visible; }
-  .world[data-end] > :is(.land, .sign, .pitch, .again) { visibility: hidden !important; }
-  .world[data-end] > :is(.land, .sign) * { visibility: hidden !important; }
+  .place[data-end] .end { visibility: visible; }
+  .place[data-end] > .title { visibility: hidden; }
   .go { position: absolute; bottom: calc(var(--lift) + 66 * var(--p) * 1px); left: 50%; translate: -50% 0; }
   .go:focus-visible { outline-color: #fff; outline-offset: 14px; }
   .plays .end:not([data-seen]) .go .letter { visibility: hidden; }

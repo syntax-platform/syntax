@@ -6,6 +6,7 @@ import chatgpt from '../../../src/site/create/brand/chatgpt.svg?raw'
 import gemini from '../../../src/site/create/brand/gemini.svg?raw'
 import { claudeCodeCommand, claudeConnectHref, CONNECT_ROUTES } from '../../../src/site/create/connect/routes'
 import Head from '../components/Head.astro'
+import Screen from '../components/Screen.astro'
 import Layout from '../layouts/Layout.astro'
 import { APP, MCP, page } from '../lib/site'
 
@@ -51,8 +52,8 @@ const ASKS = ['Make me a course about volcanoes. I am 12.', 'Turn my notes on ce
       <div>
         <p>It opens in Syntax as real pages: things to sort, match, slide and work out, each with a reason why.</p>
         <div class="pages">
-          {['patterns-in-sound', 'boolean-circuits', 'counting-arrangements'].map(id => (
-            <picture><source media="(prefers-color-scheme: dark)" srcset={page(`screens/${id}-phone-dark.webp`)} /><img src={page(`screens/${id}-phone-light.webp`)} width="640" height="1385" alt="A page of a course in Syntax" loading="lazy" /></picture>
+          {['sound', 'match', 'tiles'].map(of => (
+            <Screen of={`phone-${of}`} alt="A page of a course in Syntax" phone />
           ))}
         </div>
       </div>
@@ -103,14 +104,16 @@ const ASKS = ['Make me a course about volcanoes. I am 12.', 'Turn my notes on ce
   details .rules { margin: 0 0 20px 44px; color: var(--sx-ink-muted); font-size: 15px; }
   details > .key { margin: 0 0 26px 44px; }
   .bubble { width: fit-content; max-width: 100%; margin-bottom: 14px; padding: 16px 22px; border-radius: 24px 24px 24px 6px; background: var(--sx-ink); color: var(--sx-bg); font-size: 20px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.25; }
+  section > ul { margin-top: 20px; }
   .pages { display: flex; gap: 14px; margin: 0 -20px; padding: 0 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-  .pages img { flex: none; width: 240px; height: auto; border: 3px solid #434853; border-radius: 32px; scroll-snap-align: center; }
+  .pages :global(.screen) { flex: none; width: 240px; border: 3px solid var(--sx-border-strong); scroll-snap-align: center; }
 
   @media (min-width: 1040px) {
+    section > ul { margin-top: 0; }
     section p { margin-top: 6px; font-size: 21px; }
     code { font-size: 18px; }
     .bubble { font-size: 27px; padding: 20px 28px; }
     .pages { justify-content: space-between; margin: 0; padding: 0; }
-    .pages img { width: calc((100% - 48px) / 3); }
+    .pages :global(.screen) { width: calc((100% - 48px) / 3); }
   }
 </style>

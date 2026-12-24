@@ -13,7 +13,6 @@ import { CapsuleControl } from '../../ui/tabs'
 import type { NavigateOptions } from '../../shell/place'
 import { keepArrivalRoute } from '../../welcome/returnPath'
 import type { ConnectAi } from '../createPlace'
-import { CreateMoreButton } from '../CreateMoreButton'
 import {
   ensureCourseOpenable,
   lastMadeCourses,
@@ -28,7 +27,7 @@ import {
 import { ConnectTab } from './ConnectTab'
 import { CourseDetailView } from './CourseDetailView'
 import { YourAiTab } from './YourAiTab'
-import { YourCoursesTab, type CourseDoings } from './YourCoursesTab'
+import { CoursesTools, StatusLine, YourCoursesTab } from './YourCoursesTab'
 import './createSpace.css'
 
 export type SpaceTab = 'courses' | 'ai' | 'connect'
@@ -178,16 +177,13 @@ export function CreateSpace({
     navigate(TABS.find(item => item.value === next)!.path)
   }
 
-  const doings = useMemo<CourseDoings>(() => ({
-    open: course => navigate(`/create?course=${encodeURIComponent(course.id)}`),
-    publish: course => navigate(`/create?publish=${encodeURIComponent(course.id)}`),
-    edit: course => navigate(`/create/edit/${encodeURIComponent(course.id)}`),
-    play: async course => {
-      const ready = await ensureCourseOpenable(course)
-      if (ready.ok) navigate(`/course/${encodeURIComponent(ready.value)}`)
-      else notify(ready.say, { tone: 'error', source: 'create' })
-    },
-  }), [navigate])
+  const [query, setQuery] = useState('')
+  const openCourse = useCallback((course: MadeCourse) => navigate(`/create?course=${encodeURIComponent(course.id)}`), [navigate])
+  const playCourse = async (course: MadeCourse) => {
+    const ready = await ensureCourseOpenable(course)
+    if (ready.ok) navigate(`/course/${encodeURIComponent(ready.value)}`)
+    else notify(ready.say, { tone: 'error', source: 'create' })
+  }
 
   const handleRemove = async (course: MadeCourse) => {
     const reply = await removeMadeCourse(course)
@@ -239,9 +235,11 @@ export function CreateSpace({
       <StepSwap stepKey={selectedCourse?.id ?? 'tabs'} direction={selectedCourse ? 1 : -1}>
         {!selectedCourse && (
           <header className="sx-space-bar">
-            <span className="sx-space-brand">Syntax Create</span>
             <div className="sx-space-bar-mid">{tabsControl}</div>
-            <div className="sx-space-bar-right">{tab === 'connect' && <CreateMoreButton />}</div>
+            <div className="sx-space-bar-left">{tab === 'courses' && !isSignedOut && <StatusLine connected={connectedList} isOffline={isOffline} />}</div>
+            <div className="sx-space-bar-right">
+              {tab === 'courses' && !isSignedOut && !selectedId && <CoursesTools courses={courses} connected={connectedList} query={query} onQuery={setQuery} />}
+            </div>
           </header>
         )}
 
@@ -289,13 +287,15 @@ export function CreateSpace({
             {tab === 'courses' && !selectedCourse && !selectedId && (
               <YourCoursesTab
                 courses={courses}
+                query={query}
+                onQuery={setQuery}
                 loading={coursesLoading}
                 error={coursesError}
                 connected={connectedList}
                 isConnecting={isConnecting}
                 isOffline={isOffline}
                 isSignedOut={isSignedOut}
-                doings={doings}
+                onOpen={openCourse}
                 onGoConnect={() => pickTab('connect')}
                 onRetry={() => {
                   void refreshConnections()
@@ -313,8 +313,8 @@ export function CreateSpace({
                 onTryAgain={() => setDocTry(n => n + 1)}
                 startPublishOpen={openPublish}
                 onBack={() => navigate('/create')}
-                onOpen={() => doings.play(selectedCourse)}
-                onEditWords={() => doings.edit(selectedCourse)}
+                onOpen={() => void playCourse(selectedCourse)}
+                onEditWords={() => navigate(`/create/edit/${encodeURIComponent(selectedCourse.id)}`)}
                 onUpdated={next => {
                   setCourses(all => all.map(item => (item.id === next.id ? next : item)))
                   if (directCourse?.id === next.id) setDirectCourse(next)

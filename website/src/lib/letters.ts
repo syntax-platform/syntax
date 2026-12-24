@@ -1,8 +1,12 @@
 import sharp from 'sharp'
 import { bayer, PixelStage } from '../../../src/site/pixelCards/stage'
-import { hash } from './draw'
 import type { RGB } from '../../../src/site/pixelCards/palette'
 import { png } from './pixels'
+
+function hash(n: number): number {
+  const v = Math.sin(n * 127.1 + 311.7) * 43758.5453
+  return v - Math.floor(v)
+}
 
 /**
  * The letters of the title, drawn for it in the hand of the Syntax S (src/site/components/SyntaxLogo.tsx): one heavy
@@ -30,6 +34,7 @@ const GLYPHS: Record<string, { wide: number; d: string; fill?: string }> = {
   S: { wide: 28, d: `M26.5 4.5H11a6.3 6.3 0 0 0 0 12.500H17a6.3 6.3 0 0 1 0 12.500H1.5` },
   T: { wide: 28, d: 'M0 4.5H28M14 4.5V34' },
   U: { wide: 29, d: `M4.5 0V22a${C} ${C} 0 0 0 ${C} ${C}H17a${C} ${C} 0 0 0 ${C} -${C}V0` },
+  X: { wide: 30, d: 'M5.6 0L24.4 34M24.4 0L5.6 34' },
   W: { wide: 38, d: `M4.5 0V22a${C} ${C} 0 0 0 ${C} ${C}H26a${C} ${C} 0 0 0 ${C} -${C}V0M19 8V29.5` },
   O: { wide: 30, d: 'M15 4.5a10.5 10.5 0 0 1 10.5 10.5V19a10.5 10.5 0 0 1 -21 0V15a10.5 10.5 0 0 1 10.5 -10.5Z' },
 }

@@ -1,0 +1,25 @@
+---
+// The app itself, by day or by night as the page is (public/screens).
+import { page } from '../lib/site'
+
+interface Props {
+  of: string
+  alt: string
+  phone?: boolean
+  /** The first one on the page is asked for at once. */
+  first?: boolean
+}
+const { of, alt, phone = false, first = false } = Astro.props
+const [width, height] = phone ? [640, 1385] : [1920, 1200]
+---
+
+<span class:list={['screen', phone ? 'phone' : 'desk']}>
+  {['light', 'dark'].map(theme => <img class={`when-${theme}`} src={page(`screens/${of}-${theme}.webp`)} width={width} height={height} alt={alt} loading={first ? 'eager' : 'lazy'} decoding="async" />)}
+</span>
+
+<style is:global>
+  .screen { display: block; overflow: hidden; background: var(--sx-bg); }
+  .screen img { width: 100%; height: auto; }
+  .screen.desk { border-radius: clamp(12px, 1.5vw, 22px); }
+  .screen.phone { border-radius: clamp(26px, 2.6vw, 38px); }
+</style>

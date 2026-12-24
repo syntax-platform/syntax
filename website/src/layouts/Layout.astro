@@ -157,6 +157,9 @@ const word = renderToStaticMarkup(createElement(SyntaxWord))
   }
   nav a:not(.key):is(:hover, [aria-current]) { color: var(--sx-notch-full); }
 
+  /* The smallest phones have the way in, and GitHub at the foot. */
+  @media (max-width: 371px) { nav a[href*='github.com'] { display: none; } }
+
   footer {
     display: flex;
     flex-wrap: wrap;

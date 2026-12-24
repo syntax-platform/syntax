@@ -4,7 +4,7 @@ const DUST = ['#ffffff', '#e8e6f8', '#c9c6e2', '#ffd34d']
 
 /** The place is the way in for as long as the page's end is in sight, and its title again above that. The gold letters fall into their place one after the other, each with its dust, once, when there is somebody to see it. */
 export function end(place: HTMLElement) {
-  const world = place.closest<HTMLElement>('.world')!
+  const world = place.closest<HTMLElement>('.place')!
   // The page still lies over all of it when it changes.
   new IntersectionObserver(([past]) => world.toggleAttribute('data-end', past!.isIntersecting), { rootMargin: '0px 0px 120px 0px' }).observe(document.querySelector('.past')!)
   if (!document.documentElement.classList.contains('plays')) return
