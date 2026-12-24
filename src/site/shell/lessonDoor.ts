@@ -161,6 +161,8 @@ export function useGo(navigate: (path: string, options?: NavigateOptions) => voi
   return useCallback((to: string, options?: NavigateOptions) => {
     // One press at a time: a second one while the door is moving is the same press.
     if (run?.path === to) return
+    // The lesson already on screen never arrives again, so its cover would wait for nothing.
+    if (!run && to === latest.current.path && lessonOfPath(to)) return
     if (options?.quiet) return latest.current.navigate(to, options)
     waitAndGo(to, () => performMove(to, () => latest.current.navigate(to, options), false), true)
   }, [performMove])

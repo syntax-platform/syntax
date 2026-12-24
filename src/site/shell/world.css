@@ -4,7 +4,8 @@
   --whole: 1px;
   --room-w: 100vw;
   --room-h: 100lvh;
-  --px: round(up, max(var(--room-w) / var(--across), var(--room-h) / var(--down)), var(--whole));
+  /* Rounded a thousand times larger: Firefox first cuts a share of 100vw to 1/60 px, which left a gap at the side. */
+  --px: calc(round(up, max(1000 * var(--room-w) / var(--across), 1000 * var(--room-h) / var(--down)), 1000 * var(--whole)) / 1000);
   position: fixed;
   inset: 0;
   z-index: 0;

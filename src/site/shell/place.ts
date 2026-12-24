@@ -39,13 +39,20 @@ export interface NavigateOptions {
   quiet?: boolean
 }
 
+/** What stands before every address when Syntax is not at the top of its host, as in a preview of a pull request. */
+const BASE = (import.meta.env.BASE_URL ?? '/').replace(/\/+$/, '')
+const pathNow = () => {
+  const { pathname } = window.location
+  return BASE && (pathname === BASE || pathname.startsWith(`${BASE}/`)) ? pathname.slice(BASE.length) || '/' : pathname
+}
+
 const entry = (): Entry => (window.history.state as Entry | null) ?? {}
 
 const read = (): Place => ({
-  path: window.location.pathname,
+  path: pathNow(),
   search: window.location.search,
   steps: entry().steps ?? 0,
-  open: window.location.pathname === '/' && Boolean(entry().open),
+  open: pathNow() === '/' && Boolean(entry().open),
 })
 
 let shown: Place = typeof window === 'undefined' ? { path: '/', search: '', steps: 0, open: false } : read()
@@ -81,7 +88,7 @@ function navigate(to: string, { replace = false, open = true }: NavigateOptions 
   depths.delete(stays ? shown.steps : shown.steps + 1)
   const next: Entry = { steps: stays ? shown.steps : shown.steps + 1 }
   if (path === '/' && open) next.open = true
-  window.history[stays ? 'replaceState' : 'pushState'](next, '', path)
+  window.history[stays ? 'replaceState' : 'pushState'](next, '', BASE + path)
 }
 
 const pushOpenHome = () => window.history.pushState({ steps: entry().steps === undefined ? 1 : entry().steps! + 1, open: true, opened: true } satisfies Entry, '', window.location.href)

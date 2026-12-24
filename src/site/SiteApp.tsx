@@ -59,8 +59,6 @@ function ErrorPreviewThrower(): null {
   throw new Error('Preview error: course manifest could not be parsed')
 }
 
-const rawBase = (import.meta.env.BASE_URL ?? '/').replace(/\/+$/, '')
-const ROUTER_BASE = rawBase && rawBase !== '/' ? rawBase : undefined
 const IN_TEST = import.meta.env.MODE === 'test'
 
 const pushNotice = (message: string, onUndo?: () => void, actionLabel?: string) =>
@@ -237,7 +235,7 @@ export function SiteApp({ routerHook, ...rest }: SiteAppProps) {
   const { isClerkActive } = useAuthActions()
   const held = useWelcomeHold()
   return (
-    <Router hook={routerHook ?? useSitePlace} base={routerHook ? undefined : ROUTER_BASE}>
+    <Router hook={routerHook ?? useSitePlace}>
       {(held || !account) && refusedConnect() ? (
         // A refused AI sign-in needs no account to read: never make someone sign up to be told to go back.
         <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}>
