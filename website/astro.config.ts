@@ -11,6 +11,7 @@ export default defineConfig({
   base: websiteBase,
   outDir: fileURLToPath(new URL('../dist', import.meta.url)),
   trailingSlash: 'ignore',
+  devToolbar: { enabled: false },
   server: { port: Number(process.env.PORT ?? 5194) },
   vite: { server: { fs: { allow: [fileURLToPath(new URL('..', import.meta.url))] } } },
 })

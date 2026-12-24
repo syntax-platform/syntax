@@ -23,8 +23,7 @@ const NODE_UNIT_TESTS = [
   'scripts/dev-home.test.ts',
   'scripts/feature-clip.test.ts',
   'scripts/release.test.ts',
-  'website/src/lib/signedIn.test.ts',
-  'website/src/lib/flight.test.ts',
+  'website/src/lib/world.test.ts',
 ]
 
 export default defineConfig(({ mode }) => {
