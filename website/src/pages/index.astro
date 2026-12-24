@@ -14,8 +14,13 @@ import Layout from '../layouts/Layout.astro'
 </Layout>
 
 <style is:global>
-  /* Room for the place to be seen again under the page. */
-  .past { position: relative; z-index: 2; height: 100lvh; pointer-events: none; }
+  /* What a pull past either end shows: more sky over the place, and more of its ground under it. */
+  html { --arch: clamp(100px, 8vw, 136px); background: #000417; }
+  html:has(.place[data-end]) { background: #272558; }
+  /* With a wheel or a trackpad lib/stretch.ts does the pull past the end. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) { html:has(.place[data-end]) { overscroll-behavior-y: none; } }
+  /* Room for the place to be seen again under the page, whose round end stays in sight over it. */
+  .past { position: relative; z-index: 2; height: calc(100lvh - var(--arch)); pointer-events: none; }
   .page {
     --show: max(54svh, 384px);
     position: relative;
@@ -24,13 +29,13 @@ import Layout from '../layouts/Layout.astro'
     gap: clamp(96px, 11vw, 176px);
     /* The sheet starts over the place, with its first picture a little under its round top. */
     margin-top: calc(var(--show) - max(100lvh, 560px));
-    padding: clamp(22px, 2.6vw, 44px) max(20px, (100vw - 1180px) / 2) clamp(90px, 10vw, 160px);
+    padding: clamp(22px, 2.6vw, 44px) max(20px, (100vw - 1180px) / 2) calc(var(--arch) + 28px);
     border-radius: 34px;
     background: var(--sx-bg);
     text-align: center;
   }
   .page > * { min-width: 0; }
   .page h2 { font-size: clamp(42px, 6.6vw, 92px); letter-spacing: -0.055em; line-height: 0.98; text-wrap: balance; }
-  @media (min-width: 1040px), (min-width: 640px) and (max-height: 560px) { .page { --show: 60svh; } }
+  @media (min-width: 1040px), (min-width: 640px) and (max-height: 560px) { .page { --show: max(60svh, 340px); } }
   @media (min-width: 1040px) { .page { border-radius: 56px; } }
 </style>

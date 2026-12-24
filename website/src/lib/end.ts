@@ -1,4 +1,5 @@
 import { nudge } from './nudge'
+import { stretch } from './stretch'
 
 const DUST = ['#ffffff', '#e8e6f8', '#c9c6e2', '#ffd34d']
 
@@ -11,6 +12,7 @@ export function end(place: HTMLElement) {
   const go = place.querySelector<HTMLElement>('.go')!
   const letters = [...go.querySelectorAll<HTMLElement>('.letter')]
   nudge(go.querySelector<HTMLElement>('.letters')!)
+  stretch(document.querySelector<HTMLElement>('.page')!, go)
 
   function land(letter: HTMLElement) {
     const p = Number(getComputedStyle(place).getPropertyValue('--p'))
