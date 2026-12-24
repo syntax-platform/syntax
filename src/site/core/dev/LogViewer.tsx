@@ -32,16 +32,25 @@ export interface LogViewerProps {
 
 export function LogViewer({ channel }: LogViewerProps) {
   const [open, setOpen] = useState(false)
+  // The drawer opens from the Menu's "Logs" row; nothing floats over the page.
+  useEffect(() => subscribeLogViewerOpen(() => setOpen(true)), [])
+  if (!shouldShowLogViewer(channel)) return null
+  return (
+    <div className="sx-log-viewer-root" data-testid="log-viewer-root" data-channel={channel}>
+      {open && <LogDrawer channel={channel} onClose={() => setOpen(false)} />}
+    </div>
+  )
+}
+
+/** Only while it is open does anything draw again for each line that is logged. */
+function LogDrawer({ channel, onClose }: LogViewerProps & { onClose: () => void }) {
   const [levelFilter, setLevelFilter] = useState<'all' | LogLevel>('all')
   const [areaFilter, setAreaFilter] = useState<string>('all')
   const [copied, setCopied] = useState(false)
 
   const entries = useSyncExternalStore(subscribeLogEntries, getLogEntries, getLogEntries)
 
-  // The drawer opens from the Menu's "Logs" row; nothing floats over the page.
-  useEffect(() => subscribeLogViewerOpen(() => setOpen(true)), [])
-
-  useEscape(open, () => setOpen(false))
+  useEscape(true, onClose)
 
   const areas = useMemo(() => {
     const set = new Set<string>()
@@ -59,10 +68,6 @@ export function LogViewer({ channel }: LogViewerProps) {
     })
   }, [entries, levelFilter, areaFilter])
 
-  if (!shouldShowLogViewer(channel)) {
-    return null
-  }
-
   async function handleCopy() {
     const text = [
       `Session: ${getLogSessionId()}`,
@@ -78,127 +83,122 @@ export function LogViewer({ channel }: LogViewerProps) {
   }
 
   return (
-    <div className="sx-log-viewer-root" data-testid="log-viewer-root" data-channel={channel}>
-      {open && (
-        <aside
-          className="sx-log-panel"
-          role="dialog"
-          aria-label="Syntax Logs"
-          data-testid="log-viewer-panel"
-        >
-          <header className="sx-log-panel-head">
-            <div className="sx-log-panel-title">
-              <Terminal size={15} strokeWidth={2} aria-hidden="true" />
-              <strong>Logs</strong>
-              <span className="sx-log-panel-meta">
-                {filtered.length} / {entries.length} · {getLogSessionId()}
-              </span>
-            </div>
+    <aside
+      className="sx-log-panel"
+      role="dialog"
+      aria-label="Syntax Logs"
+      data-testid="log-viewer-panel"
+    >
+      <header className="sx-log-panel-head">
+        <div className="sx-log-panel-title">
+          <Terminal size={15} strokeWidth={2} aria-hidden="true" />
+          <strong>Logs</strong>
+          <span className="sx-log-panel-meta">
+            {filtered.length} / {entries.length} · {getLogSessionId()}
+          </span>
+        </div>
 
-            <div className="sx-log-panel-actions">
-              <button
-                type="button"
-                className="sx-log-tool-btn sx-pressable"
-                data-testid="log-viewer-copy"
-                onClick={() => void handleCopy()}
-              >
-                {copied ? <Check size={13} strokeWidth={2.2} aria-hidden="true" /> : <Copy size={13} strokeWidth={2} aria-hidden="true" />}
-                <span>{copied ? 'Copied' : 'Copy'}</span>
-              </button>
-              <button
-                type="button"
-                className="sx-log-tool-btn sx-pressable"
-                data-testid="log-viewer-clear"
-                onClick={() => clearLogEntries()}
-              >
-                <Trash2 size={13} strokeWidth={2} aria-hidden="true" />
-                <span>Clear</span>
-              </button>
-              <button
-                type="button"
-                className="sx-log-close-btn sx-pressable"
-                aria-label="Close logs"
-                data-testid="log-viewer-close"
-                onClick={() => setOpen(false)}
-              >
-                <X size={15} strokeWidth={2} aria-hidden="true" />
-              </button>
-            </div>
-          </header>
+        <div className="sx-log-panel-actions">
+          <button
+            type="button"
+            className="sx-log-tool-btn sx-pressable"
+            data-testid="log-viewer-copy"
+            onClick={() => void handleCopy()}
+          >
+            {copied ? <Check size={13} strokeWidth={2.2} aria-hidden="true" /> : <Copy size={13} strokeWidth={2} aria-hidden="true" />}
+            <span>{copied ? 'Copied' : 'Copy'}</span>
+          </button>
+          <button
+            type="button"
+            className="sx-log-tool-btn sx-pressable"
+            data-testid="log-viewer-clear"
+            onClick={() => clearLogEntries()}
+          >
+            <Trash2 size={13} strokeWidth={2} aria-hidden="true" />
+            <span>Clear</span>
+          </button>
+          <button
+            type="button"
+            className="sx-log-close-btn sx-pressable"
+            aria-label="Close logs"
+            data-testid="log-viewer-close"
+            onClick={onClose}
+          >
+            <X size={15} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
+      </header>
 
-          <div className="sx-log-filters">
-            <div className="sx-log-level-pills" role="group" aria-label="Filter by level">
-              {LEVELS.map(level => (
-                <button
-                  key={level}
-                  type="button"
-                  className={`sx-log-filter-chip${levelFilter === level ? ' is-active' : ''}`}
-                  data-level-filter={level}
-                  aria-pressed={levelFilter === level}
-                  onClick={() => setLevelFilter(level)}
-                >
-                  {level === 'all' ? 'All' : level}
-                </button>
-              ))}
-            </div>
+      <div className="sx-log-filters">
+        <div className="sx-log-level-pills" role="group" aria-label="Filter by level">
+          {LEVELS.map(level => (
+            <button
+              key={level}
+              type="button"
+              className={`sx-log-filter-chip${levelFilter === level ? ' is-active' : ''}`}
+              data-level-filter={level}
+              aria-pressed={levelFilter === level}
+              onClick={() => setLevelFilter(level)}
+            >
+              {level === 'all' ? 'All' : level}
+            </button>
+          ))}
+        </div>
 
-            <label className="sx-log-area-select-wrap">
-              <span className="sx-sr-only">Filter by area</span>
-              <select
-                className="sx-log-area-select"
-                aria-label="Filter by area"
-                data-testid="log-viewer-area-select"
-                value={areaFilter}
-                onChange={event => setAreaFilter(event.target.value)}
-              >
-                {areas.map(area => (
-                  <option key={area} value={area}>
-                    {area === 'all' ? 'All areas' : area}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+        <label className="sx-log-area-select-wrap">
+          <span className="sx-sr-only">Filter by area</span>
+          <select
+            className="sx-log-area-select"
+            aria-label="Filter by area"
+            data-testid="log-viewer-area-select"
+            value={areaFilter}
+            onChange={event => setAreaFilter(event.target.value)}
+          >
+            {areas.map(area => (
+              <option key={area} value={area}>
+                {area === 'all' ? 'All areas' : area}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
 
-          <div className="sx-log-list" data-testid="log-viewer-list">
-            {filtered.length === 0 ? (
-              <p className="sx-log-empty">No log entries match this filter.</p>
-            ) : (
-              [...filtered].reverse().map((entry, idx) => (
-                <div
-                  key={`${entry.time}-${idx}`}
-                  className={`sx-log-row is-${entry.level}`}
-                  data-testid="log-viewer-row"
-                  data-log-level={entry.level}
-                  data-log-area={entry.area}
-                >
-                  <div className="sx-log-row-head">
-                    <span className="sx-log-time">{formatShortTime(entry.time)}</span>
-                    <span className={`sx-log-badge is-${entry.level}`}>{entry.level}</span>
-                    <span className="sx-log-area">{entry.area}</span>
-                    <span className="sx-log-event">{entry.event}</span>
-                    <span className="sx-log-route">{entry.route}</span>
-                  </div>
-                  <div className="sx-log-message">{entry.message}</div>
-                  {(entry.data || entry.extension) && (
-                    <pre className="sx-log-data">
-                      {JSON.stringify(
-                        {
-                          ...(entry.extension ? { extension: entry.extension } : {}),
-                          ...(entry.data ?? {}),
-                        },
-                        null,
-                        0,
-                      )}
-                    </pre>
+      <div className="sx-log-list" data-testid="log-viewer-list">
+        {filtered.length === 0 ? (
+          <p className="sx-log-empty">No log entries match this filter.</p>
+        ) : (
+          [...filtered].reverse().map((entry, idx) => (
+            <div
+              key={`${entry.time}-${idx}`}
+              className={`sx-log-row is-${entry.level}`}
+              data-testid="log-viewer-row"
+              data-log-level={entry.level}
+              data-log-area={entry.area}
+            >
+              <div className="sx-log-row-head">
+                <span className="sx-log-time">{formatShortTime(entry.time)}</span>
+                <span className={`sx-log-badge is-${entry.level}`}>{entry.level}</span>
+                <span className="sx-log-area">{entry.area}</span>
+                <span className="sx-log-event">{entry.event}</span>
+                <span className="sx-log-route">{entry.route}</span>
+              </div>
+              <div className="sx-log-message">{entry.message}</div>
+              {(entry.data || entry.extension) && (
+                <pre className="sx-log-data">
+                  {JSON.stringify(
+                    {
+                      ...(entry.extension ? { extension: entry.extension } : {}),
+                      ...(entry.data ?? {}),
+                    },
+                    null,
+                    0,
                   )}
-                </div>
-              ))
-            )}
-          </div>
-        </aside>
-      )}
-
-    </div>
+                </pre>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+    </aside>
   )
 }
