@@ -4,6 +4,7 @@ import { checkCourse, courseFixes, type Problem } from '../src/check.js'
 import { describeIssue, shapeFixes } from '../src/problems.js'
 import { chooseOneFixes } from '../src/kinds.js'
 import { chooseManyFixes } from '../src/kinds/choose-many.js'
+import { fillGapsFixes } from '../src/kinds/fill-gaps.js'
 import { matchPairsFixes } from '../src/kinds/match-pairs.js'
 import { putInOrderFixes } from '../src/kinds/put-in-order.js'
 import { plotFixes } from '../src/kinds/plot.js'
@@ -16,7 +17,7 @@ import { workPage } from '../src/work/index.js'
 import { worker } from '../src/work/keypad.js'
 import { solver } from '../src/work/solve.js'
 
-const tables = [shapeFixes, courseFixes, chooseOneFixes, chooseManyFixes, matchPairsFixes,
+const tables = [shapeFixes, courseFixes, chooseOneFixes, chooseManyFixes, matchPairsFixes, fillGapsFixes,
   putInOrderFixes, plotFixes, workedFixes, keypadFixes, tilesFixes,
   codeNoteFixes, writeCodeFixes]
 const codes = tables.flatMap(table => Object.keys(table))
@@ -63,6 +64,12 @@ it('returns a code and a fix for each broken example', () => {
     Object.assign(pairs[1]!, { [field]: 'a' })
     check('match-pairs-duplicate-' + field, one('match-pairs', { prompt, pairs }).problems)
   }
+  const gaps = { prompt, text: 'I ___ a ___.', answers: ['have', 'cat'], extra: ['has'] }
+  for (const [code, patch] of [
+    ['count', { text: 'I ___ a cat.' }], ['too-long', { text: gaps.text + '\n'.repeat(12) }], ['extra-is-answer', { extra: ['cat'] }],
+    ['mistake-tile', { mistakes: [{ put: 'dog', say: 'No.' }] }], ['mistake-is-right', { mistakes: [{ put: 'cat', gap: 2, say: 'No.' }] }],
+    ['also', { also: [['cat', 'cat']] }],
+  ] as const) check('fill-gaps-' + code, one('fill-gaps', { ...gaps, ...patch }).problems)
   const axis = { min: -3, max: 3 }
   const slider = { ...axis, name: 'm', label: 'M', step: 1, start: 0 }
   const curve = { name: 'f', formula: 'x' }

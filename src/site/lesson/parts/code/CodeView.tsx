@@ -17,7 +17,7 @@ const POINT = 26
 const AROUND = 26
 
 /** The program's colours, once its grammar is here. Until then it is plain, in the same place. */
-function useReader(language: CodeLanguage | undefined): ReadCode | null {
+export function useReader(language: CodeLanguage | undefined): ReadCode | null {
   const [reader, setReader] = useState<{ language: CodeLanguage; read: ReadCode } | null>(null)
   useEffect(() => {
     if (!language || language === 'text') return

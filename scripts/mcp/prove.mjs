@@ -130,9 +130,20 @@ try {
   await use('publish_course', { courseId: made.courseId }, true)
   await use('undo', { courseId: made.courseId })
   assert.equal(JSON.parse((await use('read_outline', { courseId: made.courseId })).content[0].text).lessons.length, 1)
+  // Newer MCPs plan first: the key to plan with comes only with how the subject is taught.
+  const plans = tools.some(tool => tool.name === 'plan_course')
+  if (plans) {
+    const about = { subject: 'maths', topic: 'rounding', learner: 'a ten year old' }
+    const [, key] = /key "([^"]+)"/.exec((await use('plan_course', about)).content[0].text)
+    const plan = { ...about, key, name: 'Rounding', goal: 'Round any number and say why it went that way.', lessons: ['Up or Down', 'One Decimal Place'].map(name => ({ name, can: 'round a number', teach: 'the nearer number', words: [] })) }
+    const [, courseId] = /courseId:? "?([\w-]+)/.exec((await use('plan_course', plan)).content[0].text)
+    assert.match((await use('write_lesson', { courseId, lessonId: 'up-or-down', pages: [question('one', 'What does `(int) 9.2` give?')] }, true)).content[0].text, /whole lesson again/)
+  }
   await client.close()
-  if (main) await proveCommand(main.replace('main', 'stdio'), made.courseId, base, site, person, post)
-  console.log(`Proven: ${tools.length} tools; a course made, read, changed, refused and undone through ${main ? 'the MCP by itself, and read through its command' : "the course server's own MCP"}.`)
+  // An MCP from before 1.2 brings the command with it; since then it is syntax-platform/syntax-cli.
+  const command = main?.replace('main', 'stdio')
+  if (command && existsSync(path.join(mcpDir, command))) await proveCommand(command, made.courseId, base, site, person, post)
+  console.log(`Proven: ${tools.length} tools; a course made, read, changed, refused and undone${plans ? ', and one planned,' : ''} through ${main ? 'the MCP by itself' : "the course server's own MCP"}.`)
 } catch (error) {
   console.error(serverLog())
   throw error

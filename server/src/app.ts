@@ -231,6 +231,8 @@ export function createApp(
 
   app.post('/api/courses/:id/restore', act('restore_course'))
 
+  app.post('/api/plans', act('plan_course'))
+  app.post('/api/plans/:id/lessons', act('write_lesson'))
   app.post('/api/courses', act('create_course', 201))
 
   app.get('/api/courses/:id', act('read_course'))

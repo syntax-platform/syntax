@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyOp, builtInKinds, checkCourse, newCourse, taskOf, type CourseDoc } from '../src/index.js'
 import { chooseManyKind, judge as judgeChooseMany } from '../src/kinds/choose-many.js'
+import { fillGapsKind, gapTiles, type FillGapsAnswer, type FillGapsInput } from '../src/kinds/fill-gaps.js'
 import { matchPairsKind, judge as judgeMatchPairs } from '../src/kinds/match-pairs.js'
 import { putInOrderKind, judge as judgePutInOrder, shuffled } from '../src/kinds/put-in-order.js'
 import { courseKinds } from '../src/parts/index.js'
@@ -107,6 +108,33 @@ describe('page.move', () => {
     const emptied = applyOp(only, { op: 'page.move', args: { lessonId: 'sign', pageId: 'up', toLessonId: 'rise', to: 2 } }, kinds)
     expect(emptied.ok).toBe(false)
     if (!emptied.ok) expect(emptied.fix).toMatch(/has no pages/)
+  })
+})
+
+describe('fill-gaps', () => {
+  const kind = fillGapsKind.question!
+  const at = (...says: (string | null)[]) => says.map(one => gapTiles(q).find(tile => tile.says === one)?.id ?? null)
+  const q: FillGapsInput = { prompt: 'Say it.', text: '___ and ___, then ___', answers: ['salt', 'pepper', 'eat'], extra: ['sleep'], also: [['pepper', 'salt', 'eat']], mistakes: [{ put: 'sleep', gap: 3, say: 'Not yet.' }] }
+
+  it('takes another right way, and keeps what was right of a wrong one', () => {
+    expect(kind.judge(q, at('salt', 'pepper', 'eat'))).toEqual({ outcome: 'right' })
+    expect(kind.judge(q, at('pepper', 'salt', 'eat'))).toEqual({ outcome: 'right' })
+    expect(kind.judge(q, at('pepper', 'salt', 'sleep'))).toEqual({ outcome: 'wrong', note: 'Not yet.' })
+    expect(kind.retry!(q, at('pepper', 'salt', 'sleep'))).toEqual(at('pepper', 'salt', null))
+    expect(kind.judge(q, at('sleep', 'eat', 'salt'))).toMatchObject({ note: 'Gaps 1, 2 and 3 are not right yet.' })
+  })
+
+  it('can be played by a program from what it offers', () => {
+    let a = kind.begin(q)
+    for (const says of q.answers) {
+      const place = kind.offers!(q, a).find(offer => offer.action === 'place')!
+      const tile = /(t\d) is "([^"]+)"/g
+      const id = [...place.args.tile!.purpose.matchAll(tile)].find(found => found[2] === says)![1]
+      a = (kind.act!(q, a, { action: 'place', tile: id, space: place.args.space!.oneOf[0] }) as { value: FillGapsAnswer }).value
+    }
+    expect(kind.judge(q, a)).toEqual({ outcome: 'right' })
+    expect(kind.act!(q, a, { action: 'move', from: '1', to: '3' })).toMatchObject({ ok: true, value: at('eat', 'pepper', 'salt') })
+    expect(kind.act!(q, a, { action: 'place', tile: 't9', space: '1' })).toMatchObject({ ok: false })
   })
 })
 

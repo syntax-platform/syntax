@@ -9,6 +9,8 @@ export const ROUTES = {
   guide: { method: 'GET', path: '/api/guide' },
   read_kind: { method: 'GET', path: '/api/reference/:kind' },
   check_course: { method: 'POST', path: '/api/check-course' },
+  plan_course: { method: 'POST', path: '/api/plans' },
+  write_lesson: { method: 'POST', path: '/api/plans/:courseId/lessons' },
   create_course: { method: 'POST', path: '/api/courses' },
   edit_course: { method: 'POST', path: '/api/courses/:courseId/ops' },
   person_edit: { method: 'POST', path: '/api/courses/:courseId/ops' },

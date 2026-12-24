@@ -25,9 +25,9 @@ it('refuses a poor course and a poor edit with every line to fix, and saves a go
     return { refused: !!result.isError, text: result.content[0].text as string, ...result.structuredContent }
   }
 
-  const poor = await call('create_course', { course: course('poor', [read('a'), read('b'), ask('c')]) })
+  const poor = await call('create_course', { course: course('poor', [read('a'), read('b'), read('c'), ask('d'), ask('e', 'Follow it.')]) })
   assert.equal(poor.refused, true)
-  assert.match(poor.text, /two pages of reading in a row.*Put a page to do between them/)
+  assert.match(poor.text, /page 3 of reading in a row.*Put a page to do after/)
   assert.match(poor.text, /"The five" is wrong, and nothing tells the learner why.*Give each wrong choice a "hint"/)
   assert.match(poor.text, /Nothing was saved/)
   assert.equal((await t.call('GET', '/api/courses', ann)).body.courses.length, 0)
@@ -57,9 +57,38 @@ it('refuses a poor course and a poor edit with every line to fix, and saves a go
 
 it("never refuses a person's own course for how it teaches, or an AI's small fix to one", async () => {
   const bea = 'user_craft_bea'
-  const made = await t.call('POST', '/api/courses', bea, { course: course('hers', [read('a'), read('b'), ask('c')]) })
+  const made = await t.call('POST', '/api/courses', bea, { course: course('hers', [read('a'), read('b'), read('c'), ask('d')]) })
   assert.equal(made.status, 201)
   const ai = (await t.connect(bea)).tokens.access_token
   const fixed = await t.call('POST', `/api/courses/${made.body.id}/ops`, ai, { ops: [{ op: 'course.rename', args: { name: 'Loops, Again' } }] })
   assert.equal(fixed.status, 200)
+})
+
+it('takes an AI from its request to a finished course, telling it each next step in words and as data', async () => {
+  const cat = 'user_craft_cat'
+  const client = new Client({ name: 'small-ai', version: '1' })
+  await client.connect(new StreamableHTTPClientTransport(new URL(`${t.base}/mcp`), { requestInit: { headers: { authorization: `Bearer ${(await t.connect(cat)).tokens.access_token}` } } }))
+  const call = async (name: string, args: object) => {
+    const result = await client.callTool({ name, arguments: args as any }) as any
+    return { refused: !!result.isError, text: result.content[0].text as string, next: result.structuredContent?.next as string | undefined, card: result._meta?.syntax }
+  }
+  const about = { subject: 'science', topic: 'Rust', learner: 'a 12 year old', asked: 'Why does my bike rust?' }
+  const key = /key "([^"]+)"/.exec((await call('plan_course', about)).text)![1]
+  const plan = { ...about, key, name: 'Why Things Rust', goal: 'Say what makes iron rust, and how to stop it.', lessons: [
+    { name: 'The Orange Bike', can: 'say what rust needs', teach: 'rust needs iron, water and air', words: [{ word: 'rust', means: 'the orange crust iron grows when wet' }] },
+    { name: 'Keep It Out', can: 'choose a way to stop it', teach: 'paint and oil keep water off', words: [] },
+  ] }
+  const kept = await call('plan_course', plan)
+  const courseId = /courseId "([^"]+)"/.exec(kept.text)![1]
+  const shed = (id: string) => ({ ...ask(id, 'Where is the water?'), before: [{ text: 'A bike stands in a wet shed. Orange rust grows on iron that is wet.' }] })
+  const steps = { id: 'steps', kind: 'put-in-order', input: { prompt: 'How does it happen?', items: ['Rain falls', 'Iron stays wet', 'Rust grows'].map((label, n) => ({ id: `s${n}`, label })), why: 'Water comes first.' } }
+  const first = await call('write_lesson', { courseId, lessonId: 'the-orange-bike', pages: [shed('a'), steps, shed('b'), read('c'), shed('d')] })
+  assert.equal(first.refused, false, first.text)
+  assert.match(first.next!, /lessonId "keep-it-out"/)
+  assert.ok(first.text.includes(first.next!))
+  assert.deepEqual([first.card.active.lessonId, first.card.active.pageId], ['the-orange-bike', 'a'])
+  assert.match((await call('write_lesson', { courseId, lessonId: 'keep-it-out', pages: [read('a'), shed('b'), steps, shed('c'), shed('d')] })).text, /Every planned lesson is made/)
+  const { entries } = (await t.call('GET', `/api/courses/${courseId}/session`, cat)).body
+  assert.ok(entries.some((entry: { kind: string; text: string }) => entry.kind === 'asked' && entry.text.includes('Why does my bike rust?')))
+  await client.close()
 })

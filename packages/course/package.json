@@ -1,6 +1,6 @@
 {
   "name": "@syntax-platform/course",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Make, check and play Syntax courses from the command line, made for AI agents: the syntax-course command and the course core it runs on.",
   "license": "Apache-2.0",
   "keywords": [
@@ -53,6 +53,10 @@
     "./directions": {
       "types": "./dist/directions.d.ts",
       "import": "./dist/directions.js"
+    },
+    "./plan": {
+      "types": "./dist/plan.d.ts",
+      "import": "./dist/plan.js"
     },
     "./reports": {
       "types": "./dist/reports.d.ts",
