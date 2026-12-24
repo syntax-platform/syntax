@@ -23,6 +23,7 @@ import { stepOf } from './onboarding/flow'
 import { OnboardingFlow } from './onboarding/OnboardingFlow'
 import { KeptPages } from './pages/keptPages'
 import { AdminPage, AiWindowDevPage, ConnectPage, NEXT_PAGES, SitePage } from './pages/sitePages'
+import { drawAhead } from './pixelCards/stills'
 import { useDoings } from './search/useDoings'
 import type { CatalogStatus } from './settings/AddPage'
 import { useGo } from './shell/lessonDoor'
@@ -83,6 +84,7 @@ function SiteAppInner({ channelOverride, startedWithoutExtensions = false, catal
   const dev = Boolean(import.meta.env.DEV || channel === 'dev')
 
   useEffect(() => (IN_TEST ? undefined : whenIdle(() => NEXT_PAGES.forEach(page => void page.preload()))), [])
+  useEffect(() => (IN_TEST ? undefined : drawAhead(allKnown.map(({ id, cover }) => ({ id, ...cover })))), [allKnown])
   // Once on a device, when there is nothing else to do: which of its two pages Create opens on.
   const [asking, setAsking] = useState(false)
   const stopAsking = useCallback(() => setAsking(false), [])
