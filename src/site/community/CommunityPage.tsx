@@ -3,6 +3,8 @@ import { COMMUNITY } from './communityPath'
 import { CommunityScreens } from './CommunityScreens'
 import { useLibraryHost } from './useLibraryHost'
 
+export { publishedCoursesSoon } from './communityHost'
+
 /** Community: every course, bundle and maker, for everyone. Only adding to a Library takes an account. */
 export function CommunityPage({ path, signedIn, onNavigate, onNotice }: {
   path: string

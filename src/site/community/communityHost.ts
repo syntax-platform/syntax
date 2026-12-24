@@ -61,6 +61,15 @@ function askRemote(): Promise<readonly CommunityCourse[]> {
   return remoteAsk
 }
 
+/** How long Community's page waits for its published courses before it opens with the built-in ones. */
+const SOON_MS = 500
+
+/** Asks for the published courses ahead of the page, and never holds it up for long. */
+export function publishedCoursesSoon(): Promise<unknown> {
+  if (remoteKept || !communityApiUrl()) return Promise.resolve()
+  return Promise.race([askRemote().catch(() => null), new Promise(resolve => setTimeout(resolve, SOON_MS))])
+}
+
 /** Built-in courses load immediately, and published server courses from Postgres merge in without duplicates. */
 export function useCommunityCourses() {
   const [attempt, setAttempt] = useState(0)
