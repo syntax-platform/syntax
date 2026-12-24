@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { FlaskConical } from 'lucide-react'
 import { getChannel } from '../../core/channel'
 import {
@@ -32,7 +32,7 @@ function badgeFor(lab: LabDefinition, isBeta: boolean): string {
  * Early and rolling-out features (modeled on T3 Code's Settings -> Labs).
  * Shows a one-time notice per device so nobody toggles an early feature by accident.
  */
-export function LabsSection({ onNotice }: LabsSectionProps) {
+export const LabsSection = memo(function LabsSection({ onNotice }: LabsSectionProps) {
   const [accepted, setAccepted] = useState(() => hasAcceptedLabsWarning())
   const state = useAllLabs()
   const anyChanged = hasCustomLabs(state)
@@ -152,4 +152,4 @@ export function LabsSection({ onNotice }: LabsSectionProps) {
       </div>
     </div>
   )
-}
+})
