@@ -257,7 +257,11 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
         id: `c ${curve.name}`,
         text: curve.label,
         size: 14,
-        spots: [0.9, 0.1, 0.8, 0.2, 0.7, 0.3, 0.6, 0.4].flatMap((part, order) => {
+        // Best at the end of its line, set against the plane's own edge, then along it, then a little further off.
+        spots: [...[1, -1].flatMap(side => {
+          const [[ex, ey], [fx, fy]] = [run.at(-1)!, run.at(-Math.min(run.length, 60))!]
+          return Math.abs(ey - fy) < (ex - fx) * 0.5 ? [{ x: Math.min(ex, view.right) - 4, y: (side > 0 ? Math.min(ey, fy) : Math.max(ey, fy)) - 15 * side, anchor: 'end' as const, cost: -2 }] : []
+        }), ...[15, 27].flatMap((off, further) => [0.9, 0.1, 0.8, 0.2, 0.7, 0.3, 0.6, 0.4, 0.5].flatMap((part, order) => {
           const at = Math.round(part * (run.length - 5)) + 2
           const [x, y] = run[at]!
           const [ax, ay] = run[at - 2]!
@@ -266,9 +270,9 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
           return [1, -1].map(side => {
             const nx = ((by - ay) / far) * side
             const ny = (-(bx - ax) / far) * side
-            return { x: x + nx * 15, y: y + ny * 15, anchor: Math.abs(nx) < 0.4 ? 'middle' as const : nx > 0 ? 'start' as const : 'end' as const, cost: order * 1.5 }
+            return { x: x + nx * off, y: y + ny * off, anchor: Math.abs(nx) < 0.4 ? 'middle' as const : nx > 0 ? 'start' as const : 'end' as const, cost: order * 1.5 + further * 5 }
           })
-        }),
+        }))],
       }]
     }),
   ]
@@ -281,7 +285,7 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
     ...fixed.map(({ x, y }) => ({ x, y, r: 6, weight: 6 })),
     ...[...blotsAlong([view.left, axisY], [view.right, axisY]), ...blotsAlong([axisX, view.top], [axisX, view.bottom])].map(blot => ({ ...blot, weight: 0.8 })),
   ]
-  const spots = placeLabels(labels, blots, { x1: 4, x2: WIDTH - 4, y1: 6, y2: view.height - 4 }, kept.current)
+  const spots = placeLabels(labels, blots, { x1: 4, x2: view.right, y1: 6, y2: view.bottom - 4 }, kept.current)
   /** What a label names says its colour, and whether it steps back for the line under the mouse. */
   const lineOf = (label: string) => {
     const curve = input.curves.findIndex(item => label === `c ${item.name}`)
