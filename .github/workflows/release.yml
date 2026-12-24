@@ -151,6 +151,10 @@ jobs:
           cache: npm
       # Installing also puts Syntax's courses in courses/ (scripts/courses.mjs).
       - run: npm ci
+      # A Stable release tells people what is new, with a picture, or it is not made (docs/running/releases.md).
+      - name: What's New is written
+        if: needs.resolve.outputs.channel == 'stable'
+        run: node scripts/whats-new.mjs check "${{ needs.resolve.outputs.version }}"
       - name: Write release notes before building
         if: needs.resolve.outputs.channel != 'preview'
         continue-on-error: true

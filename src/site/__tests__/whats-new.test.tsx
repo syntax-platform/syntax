@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { CHANGES } from '../whatsNew/changes'
+import { CHANGES, latestStoryForChannel, oneForEachVersion, type Change } from '../whatsNew/changes'
 import { OPEN_AFTER_MS, WhatsNew } from '../whatsNew/WhatsNew'
 import { UpdateParts } from '../whatsNew/Update'
 import { WhatsNewPage } from '../whatsNew/WhatsNewPage'
 import { openWhatsNew, resetWhatsNewForTest, WHATS_NEW_SEEN_KEY, whatsNewIsDue } from '../whatsNew/whatsNewState'
+
+const STORY = latestStoryForChannel('beta')!
 
 beforeEach(() => {
   localStorage.clear()
@@ -26,7 +28,7 @@ afterEach(() => {
 describe("What's New", () => {
   it('is due once per update, only for someone who was here before', () => {
     expect(whatsNewIsDue(localStorage, false)).toBe(false)
-    expect(localStorage.getItem(WHATS_NEW_SEEN_KEY)).toBe(CHANGES[0]!.id)
+    expect(localStorage.getItem(WHATS_NEW_SEEN_KEY)).toBe(STORY.id)
     localStorage.setItem(WHATS_NEW_SEEN_KEY, 'an-older-update')
     expect(whatsNewIsDue(localStorage, false)).toBe(true)
     localStorage.clear()
@@ -40,13 +42,13 @@ describe("What's New", () => {
     expect(screen.queryByTestId('whats-new')).toBeNull()
     act(() => vi.advanceTimersByTime(OPEN_AFTER_MS))
     vi.useRealTimers()
-    expect(screen.getByTestId('whats-new').textContent).toContain(CHANGES[0]!.parts[0]!.points[0]!.lead)
+    expect(screen.getByTestId('whats-new').textContent).toContain(STORY.parts[0]!.points[0]!.lead)
     // The latest update alone; every update is one press away on the What's New page.
     expect(screen.getAllByTestId('whats-new-update')).toHaveLength(1)
     expect(screen.getByTestId('whats-new-all').getAttribute('href')).toBe('/whats-new')
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByTestId('whats-new')).toBeNull()
-    expect(localStorage.getItem(WHATS_NEW_SEEN_KEY)).toBe(CHANGES[0]!.id)
+    expect(localStorage.getItem(WHATS_NEW_SEEN_KEY)).toBe(STORY.id)
     unmount()
     vi.useFakeTimers()
     render(<WhatsNew mayOpenNow />)
@@ -87,32 +89,25 @@ describe("What's New", () => {
     expect(screen.getByTestId('whats-new')).toBeTruthy()
   })
 
-  it('shows every version on Beta, with Beta updates marked Beta', () => {
-    render(<WhatsNewPage channel="beta" />)
-    const versions = screen.getAllByTestId('whats-new-page-version').map(el => el.textContent)
-    expect(versions).toContain('v0.1')
-    expect(versions).toContain('v0.0')
-    expect(screen.getAllByTestId('whats-new-beta-badge').length).toBeGreaterThan(0)
-    expect(screen.queryByTestId('whats-new-show-beta')).toBeNull()
-  })
-
-  it('hides Beta updates on Stable by default and reveals them when clicking Show Beta', () => {
+  it('shows every version with the newest one open, and says what is only on Beta', () => {
     const onTryBeta = vi.fn()
     render(<WhatsNewPage channel="stable" onTryBeta={onTryBeta} />)
-
-    expect(screen.queryByTestId('whats-new-beta-group')).toBeNull()
-    const toggle = screen.getByTestId('whats-new-show-beta')
-    expect(toggle.getAttribute('aria-expanded')).toBe('false')
-    expect(toggle.textContent).toContain('Show Beta')
-
-    fireEvent.click(toggle)
-    expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByTestId('whats-new-beta-group')).toBeTruthy()
-    expect(screen.getAllByTestId('whats-new-beta-badge').length).toBeGreaterThan(0)
-
-    fireEvent.click(screen.getByTestId('whats-new-try-beta'))
-    expect(onTryBeta).toHaveBeenCalledTimes(1)
+    const rows = screen.getAllByTestId('whats-new-page-update')
+    expect(rows).toHaveLength(CHANGES.length)
+    expect(rows.map(row => row.querySelector('details')!.open)).toEqual(rows.map((_, i) => i === 0))
+    fireEvent.click(screen.getAllByTestId('whats-new-try-beta')[0]!)
     expect(onTryBeta.mock.calls[0]?.[0]).toContain('?channel=beta')
+  })
+
+  it('has one entry for each version: the written one, or what its release notes said', () => {
+    const release = (version: string, lead: string, channel?: 'beta'): Change => ({ id: `release-${version}`, version, date: '2026-12-24', ...(channel && { channel }), parts: [{ title: 'Highlights', points: [{ lead, text: '.' }] }] })
+    const written: Change = { id: 'v0.3.0', version: 'v0.3.0', date: '2026-12-25', name: 'Written', parts: [] }
+    const betas = [release('v0.4.0-beta.20261224.3', 'Second.', 'beta'), release('v0.4.0-beta.20261224.2', 'First.', 'beta'), release('v0.3.0-beta.20261224.1', 'Told already.', 'beta'), release('v0.2.9', 'Older.')]
+    const list = oneForEachVersion(betas, [written])
+    expect(list.map(change => [change.version, change.channel])).toEqual([['v0.3.0', 'beta'], ['v0.4.0', 'beta'], ['v0.2.9', undefined]])
+    expect(list[1]!.parts[0]!.points.map(point => point.lead)).toEqual(['Second.', 'First.'])
+    // Once the version is on Stable, its written entry is there for everybody.
+    expect(oneForEachVersion([release('v0.3.0', 'Notes.')], [written])).toEqual([written])
   })
 
   it('credits a change to its authors in plain words, each linking to GitHub', () => {
