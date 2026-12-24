@@ -254,7 +254,8 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   if (twin) add(null, 'same-shape', `This lesson has the same kinds of page in the same order as "${twin.name}".`)
 
   const before = plan.lessons.slice(Math.max(0, at - 2), at).map(one => course?.lessons.find(made => made.id === one.id)?.pages.at(-1)?.kind)
-  if (before.length === 2 && before.every(kind => kind === pages.at(-1)?.kind)) add(pages.length - 1, 'same-ending', `The two lessons before this one end with ${before[0]} too.`)
+  // Working something out alone is how a maths lesson should end, however often.
+  if (before.length === 2 && pages.at(-1)?.kind !== 'keypad' && before.every(kind => kind === pages.at(-1)?.kind)) add(pages.length - 1, 'same-ending', `The two lessons before this one end with ${before[0]} too.`)
 
   const met = [...plan.lessons.slice(0, at).flatMap(one => one.words), ...own?.words ?? [], ...extra].map(one => one.word)
   const fine = [...met, ...plan.knows, plan.topic]
