@@ -2,7 +2,7 @@
    row. fold.ts says how far that is. */
 .sx-dock {
   --mark-size: clamp(200px, 32vmin, 380px);
-  --mark-at: 47dvh;
+  --mark-at: 47svh;
 }
 
 .sx-home-mark {
@@ -104,7 +104,13 @@
 @media (max-width: 899px) {
   .sx-dock {
     --mark-size: clamp(190px, 54vw, 300px);
-    --mark-at: 46dvh;
+    --mark-at: 46svh;
+  }
+
+  /* From the edge the row stands on, so that its halves stay with the row while the browser's own bar comes and goes. */
+  .sx-home-mark {
+    top: auto;
+    bottom: calc(100svh - var(--mark-at) - var(--mark-size) / 2);
   }
 }
 

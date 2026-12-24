@@ -67,24 +67,6 @@ export function useHeldPlace(column: RefObject<HTMLElement | null>, resting: boo
   }, [column, resting, pageKey])
 }
 
-/** A phone's keyboard covers the page's foot without telling the page. The lesson is made as tall as what is left,
- *  so the line being written and the keys under it stay in sight. */
-export function useKeyboardRoom(lesson: RefObject<HTMLElement | null>): void {
-  useEffect(() => {
-    const seen = window.visualViewport
-    if (!seen) return
-    const fit = () => {
-      const writing = document.activeElement?.closest('input, textarea, [contenteditable="true"]') && lesson.current?.contains(document.activeElement)
-      const covered = writing && seen.scale === 1 ? window.innerHeight - seen.height : 0
-      lesson.current?.style.setProperty('--keyboard', `${covered > 100 ? covered : 0}px`)
-      // The browser also slides the page up to show the field. There is no need to now.
-      if (covered > 100 && seen.offsetTop > 0) window.scrollTo(0, 0)
-    }
-    seen.addEventListener('resize', fit)
-    return () => seen.removeEventListener('resize', fit)
-  }, [lesson])
-}
-
 /** Scrolls the page until its lowest answer is clear of the shelf. Returns a way to stop. */
 export function showAnswers(stage: HTMLElement | null, column: HTMLElement | null): (() => void) | undefined {
   const answers = column?.querySelector('.sx-page-choices, .sx-part') ?? column

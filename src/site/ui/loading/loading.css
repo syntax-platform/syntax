@@ -28,7 +28,7 @@
   display: grid;
   place-items: center;
   width: 100%;
-  min-height: calc(100dvh - var(--sx-bar-room, 64px) - 140px);
+  min-height: calc(100svh - var(--sx-bar-room, 64px) - 140px);
   --mark-size: 72px;
   color: var(--sx-ink);
 }
@@ -84,7 +84,7 @@
 .sx-wait-word {
   position: absolute;
   z-index: 1;
-  top: min(50%, 34dvh);
+  top: min(50%, 34svh);
   left: 50%;
   display: flex;
   align-items: center;

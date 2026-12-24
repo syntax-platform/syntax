@@ -34,10 +34,12 @@ const nextFrame = () =>
     window.setTimeout(resolve, 50)
   })
 
-/** What the page would play as it arrives is over: on a refresh it never left. */
-function finishArrivals() {
+/** What the page would play as it arrives is over: on a refresh it never left. What the S's own screen was still going to say
+ *  (that it takes long) is never said. */
+function finishArrivals(boot: HTMLElement) {
   for (const animation of document.getAnimations?.() ?? []) {
-    if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish()
+    if (animation.effect instanceof KeyframeEffect && boot.contains(animation.effect.target)) animation.pause()
+    else if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish()
   }
 }
 
@@ -49,7 +51,7 @@ async function changeOver(boot: HTMLElement) {
   const until = performance.now() + STILL_MOST_MS
   while (performance.now() < until && (isWaiting() || !restoreDepths())) await nextFrame()
   restoreDepths()
-  finishArrivals()
+  finishArrivals(boot)
   boot.remove()
   boot.querySelector('.boot-page')?.remove()
 }
@@ -58,7 +60,7 @@ async function changeOver(boot: HTMLElement) {
 async function clearTo(boot: HTMLElement) {
   const until = performance.now() + WHOLE_MOST_MS
   while (performance.now() < until && isWaiting()) await nextFrame()
-  finishArrivals()
+  finishArrivals(boot)
   boot.style.pointerEvents = 'none'
   await boot.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: prefersReducedMotion() ? 0 : 240, easing: 'ease-out' }).finished.catch(() => undefined)
   boot.remove()

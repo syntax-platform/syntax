@@ -180,8 +180,42 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* A phone has no room for a ground round each: one, from side to side, joined to the browser's own bar under it. */
+@media (max-width: 639px) {
+  :root {
+    --sx-row-room: calc(62px + var(--bottom-safe));
+  }
+
+  .sx-dock::before {
+    content: '';
+    position: fixed;
+    z-index: calc(var(--sx-z-bar) - 2);
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: var(--sx-row-room);
+    border-radius: 22px 22px 0 0;
+    background: var(--sx-notch);
+    box-shadow: 0 0 0 0.8px color-mix(in srgb, var(--sx-notch-full) 14%, transparent);
+    transition: transform var(--sx-travel) var(--sx-ease-place);
+  }
+
+  .sx-dock[data-at='closed']::before {
+    transform: translateY(calc(100% + 2px));
+  }
+
   .sx-places {
+    filter: none;
+  }
+
+  .sx-dock .sx-dock-ground {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-places,
+  .sx-dock::before {
     transition: none;
   }
 }

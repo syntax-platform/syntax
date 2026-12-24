@@ -7,7 +7,7 @@
   align-items: center;
   gap: var(--sx-space-6);
   max-width: 460px;
-  min-height: min(640px, calc(100dvh - var(--sx-bar-height) - 48px));
+  min-height: min(640px, calc(100svh - var(--sx-bar-height) - 48px));
   margin: 0 auto;
   padding: var(--sx-space-8) var(--sx-gutter);
   justify-content: center;

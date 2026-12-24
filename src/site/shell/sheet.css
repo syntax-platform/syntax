@@ -6,8 +6,8 @@
 .sx-shell {
   /* The ground of the S alone. */
   --s-ground: calc(34px + 2 * var(--sx-shell-pad));
-  --away: 100dvh;
-  --behind: -7dvh;
+  --away: 100lvh;
+  --behind: -7svh;
   --sheet: 400ms cubic-bezier(0.28, 0.32, 0.08, 1);
 }
 
@@ -24,13 +24,20 @@
   z-index: 4;
 }
 
+/* In a hand the bar is one ground from side to side, and there is none of it to see. */
+@media (max-width: 639px) {
+  .sx-world-strip {
+    display: none;
+  }
+}
+
 .sx-shell[data-place='home'] .sx-site-main {
   visibility: hidden;
   transform: translateY(var(--away));
 }
 
-/* What a page lies over is not drawn. */
-.sx-shell:not([data-place='home'], [data-ground='sky']) .sx-world:not(.sx-world-strip, .sx-world-framed) {
+/* What a page lies over is not drawn, once it has come to lie there. */
+html:not([data-travel='sheet']) .sx-shell:not([data-place='home'], [data-ground='sky']) .sx-world:not(.sx-world-strip, .sx-world-framed) {
   visibility: hidden;
 }
 
@@ -66,6 +73,26 @@ html[data-travel='sheet'] .sx-shell .sx-dock :is(.sx-places, .sx-dock-house) {
   transition: transform var(--sheet);
 }
 
+html[data-travel='sheet'] .sx-dock::before {
+  transition: transform var(--sheet);
+}
+
+/* In a hand the house has no ground to slide out from under, so it and the S take turns. */
+@media (max-width: 639px) {
+  .sx-dock:not([data-at='page']) .sx-dock-house {
+    opacity: 0;
+    transform: none;
+  }
+
+  html[data-travel='sheet'] .sx-shell .sx-dock .sx-dock-house {
+    transition: opacity 90ms;
+  }
+
+  html[data-travel='sheet'] .sx-shell .sx-dock[data-at='page'] .sx-dock-house {
+    transition: opacity 160ms 110ms;
+  }
+}
+
 html[data-travel='sheet'] .sx-shell .sx-home,
 html[data-travel='sheet'] .sx-shell .sx-dock[data-home='closed'] .sx-home-mark {
   visibility: visible;
@@ -75,10 +102,6 @@ html[data-travel='sheet'] .sx-shell .sx-dock[data-home='closed'] .sx-home-mark {
 
 html[data-travel='sheet'] .sx-shell[data-ground='sky'] .sx-home {
   transition: opacity 140ms, translate var(--sheet);
-}
-
-html[data-travel='sheet'] .sx-shell .sx-world {
-  visibility: visible;
 }
 
 html[data-travel='sheet'] .sx-shell .sx-places .sx-dock-wide {
@@ -106,9 +129,12 @@ html[data-travel='sheet'] .sx-shell .sx-dock[data-home='open'] .sx-home-mark {
   background: none;
 }
 
-.sx-shell[data-place='home'] .sx-shell-start:is([data-at='place'], [data-at='page']):not(:has(+ [data-at='closed']))::after,
-.sx-shell[data-place='home'] .sx-shell-start[data-at='page']::before {
+.sx-shell[data-place='home'] .sx-shell-start:is([data-at='place'], [data-at='page']):not(:has(+ [data-at='closed']))::after {
   opacity: 0;
+}
+
+html[data-travel='sheet'] .sx-shell-bar::before {
+  transition: transform var(--sheet);
 }
 
 html[data-travel='sheet'] .sx-shell .sx-shell-start:not([data-at='closed']) {

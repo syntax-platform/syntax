@@ -414,6 +414,20 @@ section + section > .sx-library-heading {
     padding: 12px 12px 8px;
   }
 
+  .sx-library-side {
+    overflow: clip;
+    border-radius: 22px 22px 0 0;
+  }
+
+  /* Up behind the bar's round corners, so the list never shows between the two. */
+  .sx-library-tools::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -24px 0 0;
+    background: linear-gradient(var(--sx-bg) calc(100% - 8px), transparent);
+  }
+
   .sx-library-tools :is(.sx-searchbox .sx-input, .sx-filter-trigger, .sx-library-browse, .sx-filter-menu.has-clear .sx-filter-trigger) {
     background: var(--sx-tint-1);
     font-size: 1.0625rem;

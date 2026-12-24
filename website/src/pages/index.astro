@@ -20,7 +20,7 @@ import Layout from '../layouts/Layout.astro'
   /* With a wheel or a trackpad lib/stretch.ts does the pull past the end. */
   @media (hover: hover) and (prefers-reduced-motion: no-preference) { html:has(.place[data-end]) { overscroll-behavior-y: none; } }
   /* Room for the place to be seen again under the page, whose round end stays in sight over it. */
-  .past { position: relative; z-index: 2; height: calc(100lvh - var(--arch)); pointer-events: none; }
+  .past { position: relative; z-index: 2; height: calc(100svh - var(--arch)); pointer-events: none; }
   .page {
     --show: max(54svh, 384px);
     position: relative;

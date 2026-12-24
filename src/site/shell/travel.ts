@@ -1,6 +1,7 @@
 import { flushSync } from 'react-dom'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { whenIdle } from '../core/whenIdle'
+import { fromFirstPicture } from '../ui/motion/firstPicture'
 import { keepUnder, letGo, type Mover } from './place'
 import { PLACES } from './placeList'
 
@@ -59,10 +60,14 @@ function mark(way: string): (done: Promise<unknown>) => void {
   return done => void done.then(over, over)
 }
 
+/** Everything the style sheets have just set going. */
+const begun = () => (document.getAnimations?.() ?? []).filter(item => item instanceof CSSTransition && (item.pending || item.currentTime === 0))
+
 /** Something inside a place moves for `ms`: Home opens, Search opens. A move between places is never cut short by it. */
 export function moving(ms: number): void {
   const { travel } = document.documentElement.dataset
-  if (travel === undefined || travel === 'turn') mark('turn')(new Promise(resolve => window.setTimeout(resolve, ms)))
+  if (travel !== undefined && travel !== 'turn') return
+  mark('turn')(fromFirstPicture(begun()).then(() => new Promise(resolve => window.setTimeout(resolve, ms))))
 }
 
 export const travel = (path: string): Mover => (to, show, back) => {
@@ -80,12 +85,15 @@ export const travel = (path: string): Mover => (to, show, back) => {
     const shift = sideOf(path, to, back) * (window.innerWidth < 640 ? 18 : 26)
     const content = page.querySelector<HTMLElement>('.sx-page-motion')
     if (content) content.style.willChange = 'transform'
-    const done = Promise.resolve(content?.animate([{ transform: `translateX(${shift}px)` }, {}], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }).finished)
-    return until(done.finally(() => {
+    const glide = content?.animate([{ transform: `translateX(${shift}px)` }, {}], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+    if (glide) void fromFirstPicture([glide])
+    return until(Promise.resolve(glide?.finished).finally(() => {
       if (content) content.style.willChange = ''
     }))
   }
   // What was scrolled away above the page stays out of sight while the page is on its way.
   page.style.clipPath = window.scrollY > 0 ? `inset(${window.scrollY}px 0 0)` : ''
-  until(Promise.all(page.getAnimations().map(animation => animation.finished)))
+  const moved = page.getAnimations().map(animation => animation.finished)
+  void fromFirstPicture(begun())
+  until(Promise.all(moved))
 }

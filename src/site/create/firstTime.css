@@ -6,7 +6,7 @@
   --grow: 1;
   width: 100%;
   /* The first page stands a little above the middle; every other step starts at the same height. */
-  padding-top: max(var(--sx-space-2), min(24px, calc((100dvh - 128px - 470px * var(--grow)) * 0.24)));
+  padding-top: max(var(--sx-space-2), min(24px, calc((100svh - 128px - 470px * var(--grow)) * 0.24)));
   padding-bottom: 0;
 }
 

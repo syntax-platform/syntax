@@ -1,6 +1,7 @@
 // Draws the pile: where each window stands and how it gets there. A computer has a pile of windows, a phone stacked sheets;
 // only the numbers in `restOf` differ. Every window keeps its own element, so its words and its scroll stay with it.
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
+import { fromFirstPicture } from '../motion/firstPicture'
 import { readPile, stackOf, watchPile, type Card, type Pile } from './pile'
 
 interface Pose { x: number; y: number; s: number; o: number }
@@ -88,7 +89,7 @@ function stand(win: Win, at: Pose) {
   win.el.style.opacity = String(at.o)
 }
 
-function go(win: Win, to: Pose, { ease = slide, ms = SHEET_MS, from = win.to ? poseOf(win) : to, layer }: { ease?: typeof slide; ms?: number; from?: Pose; layer: number }) {
+function go(win: Win, to: Pose, { ease = slide, ms = SHEET_MS, from = win.to ? poseOf(win) : to, layer, fresh = false }: { ease?: typeof slide; ms?: number; from?: Pose; layer: number; fresh?: boolean }) {
   win.move?.player.cancel()
   win.move = null
   win.to = to
@@ -99,6 +100,7 @@ function go(win: Win, to: Pose, { ease = slide, ms = SHEET_MS, from = win.to ? p
   const frames = steps.map(step => along(from, to, ease(step))).map(at => ({ transform: css(at), opacity: at.o }))
   const player = win.el.animate(frames, { duration: ms })
   win.move = { from, player, ms, ease }
+  if (phone && fresh) void fromFirstPicture([player])
   player.onfinish = () => {
     if (win.move?.player !== player) return
     win.move = null
@@ -202,7 +204,7 @@ function arrange({ still = false, releaseMs }: { still?: boolean; releaseMs?: nu
     if (still) return go(win, to, { from: to, layer })
     if (win.move && !kept && same(win.to!, to)) return void (win.el.style.zIndex = String(layer))
     // In a swap the one that was pressed lies on top from the first moment. All stay solid, so no words show through others.
-    go(win, to, { layer, ...(kept ? { ease: pass } : {}), ms: releaseMs ?? (kept ? SWAP_MS : SHEET_MS), ...(comes ? { from: win.to ? poseOf(win) : awayOf(win, to) } : {}) })
+    go(win, to, { layer, ...(kept ? { ease: pass } : {}), ms: releaseMs ?? (kept ? SWAP_MS : SHEET_MS), ...(comes ? { from: win.to ? poseOf(win) : awayOf(win, to), fresh: true } : {}) })
   })
   for (const [id, win] of wins) {
     if (pile.some(card => card.id === id) || win.leaving || !win.to) continue
@@ -217,13 +219,14 @@ function arrange({ still = false, releaseMs }: { still?: boolean; releaseMs?: nu
 }
 const same = (a: Pose, b: Pose) => a.x === b.x && a.y === b.y && a.s === b.s && a.o === b.o
 
-function leave(win: Win, ms = phone ? 380 : 220) {
+function leave(win: Win, released?: number) {
+  const ms = released ?? (phone ? 380 : 220)
   win.leaving = true
   const at = win.to!
   if (ms === 0) return win.gone()
   // On a computer the next one comes over it, so here too no words show through others.
   const under = !phone && win.el.dataset.stacks && stackOf(readPile()).length > 0
-  go(win, awayOf(win, at), { ms, layer: under ? readPile().length * 2 : Number(win.el.style.zIndex) })
+  go(win, awayOf(win, at), { ms, fresh: released === undefined, layer: under ? readPile().length * 2 : Number(win.el.style.zIndex) })
 }
 
 function measure() {

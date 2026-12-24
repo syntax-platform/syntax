@@ -11,6 +11,7 @@ import { Slot } from '../slots/Part'
 import { hideAtEnd, showAtEnd, useAtEnd } from '../shell/barEnd'
 import { moving } from '../shell/travel'
 import { quietFocus } from '../ui/quietFocus'
+import { useKeyboardRoom } from '../ui/useKeyboardRoom'
 import { atHand, find, type Find, type FindGroup } from './find'
 import type { Doing } from './useDoings'
 import './search.css'
@@ -136,6 +137,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
     }
   }, [])
 
+  useKeyboardRoom(root)
   // The ground is as tall as what stands on it.
   useLayoutEffect(() => {
     const found = list.current?.firstElementChild as HTMLElement | null | undefined
