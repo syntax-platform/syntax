@@ -26,6 +26,7 @@ The learner should see why it works, then do it alone. A rule told first is forg
 ## Get right
 
 - Most pages ask for the answer itself: keypad for a number or an expression, build-from-tiles for a line, plot for a shape. Choices are for "which method" and "what went wrong".
+- A keypad page that says factor has `"form": "factored"`, multiply out has `"expanded"`, and a number has `"number"`. Without it, the question typed back counts as right.
 - Each kind of case is worked once before it is asked: a plus, then a minus, then a number in front. Two numbers that multiply to a negative are a case of their own: say which one takes the minus, and why.
 - The expression the question is about stands on its page, whole.
 - Work every answer out yourself, then put it back into the question to check it.

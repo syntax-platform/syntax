@@ -169,6 +169,7 @@ export const nextLesson = (plan: Plan, course: Pick<CourseDoc, 'lessons'> | null
   plan.lessons.find(lesson => !course?.lessons.some(made => made.id === lesson.id))
 
 // What a weak AI gets wrong in the shape of a page although what it means is plain, put right instead of refused.
+const SAME_FORM: Record<string, string> = { expression: 'any', simplified: 'any', factorised: 'factored', factorized: 'factored', integer: 'number' }
 export function tidyPages(pages: unknown): unknown {
   if (!Array.isArray(pages)) return pages
   const used = new Set(pages.map(page => page?.id).filter(id => typeof id === 'string'))
@@ -182,6 +183,8 @@ export function tidyPages(pages: unknown): unknown {
     }
     if (tidy.before && !Array.isArray(tidy.before)) tidy.before = [tidy.before]
     if (Array.isArray(tidy.before)) tidy.before = tidy.before.map((part: unknown) => (typeof part === 'string' ? { text: part } : part))
+    const form = tidy.kind === 'keypad' && tidy.input?.form
+    if (form in SAME_FORM) tidy.input = { ...tidy.input, form: SAME_FORM[form] }
     if (typeof tidy.id !== 'string') {
       let id = `${slug(String(tidy.kind ?? 'page'))}-${n + 1}`
       while (used.has(id)) id += 'a'
