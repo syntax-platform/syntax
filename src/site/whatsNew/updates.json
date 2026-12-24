@@ -1,5 +1,28 @@
 [
   {
+    "id": "v0.2.6",
+    "version": "v0.2.6",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "A Smoother Start",
+    "intro": "Syntax opens straight into the scene of the day, with nothing popping in after it.",
+    "parts": [
+      {
+        "title": "Everywhere",
+        "points": [
+          {
+            "lead": "The right sky from the start.",
+            "text": "While Syntax loads you already see the colours of the day."
+          },
+          {
+            "lead": "A better way in.",
+            "text": "The website shows its pictures whole, and springs back to START when you scroll past the end."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.5",
     "version": "v0.2.5",
     "date": "2026-12-24",
