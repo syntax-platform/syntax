@@ -106,7 +106,7 @@ const ASKS = ['Make me a course about volcanoes. I am 12.', 'Turn my notes on ce
   .bubble { width: fit-content; max-width: 100%; margin-bottom: 14px; padding: 16px 22px; border-radius: 24px 24px 24px 6px; background: var(--sx-ink); color: var(--sx-bg); font-size: 20px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.25; }
   section > ul { margin-top: 20px; }
   .pages { display: flex; gap: 14px; margin: 0 -20px; padding: 0 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-  .pages :global(.screen) { flex: none; width: 240px; border: 3px solid var(--sx-border-strong); scroll-snap-align: center; }
+  .pages :global(.screen) { flex: none; width: 240px; box-shadow: 0 0 0 1.5px var(--sx-border-strong); scroll-snap-align: center; }
 
   @media (min-width: 1040px) {
     section > ul { margin-top: 0; }

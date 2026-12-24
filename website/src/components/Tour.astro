@@ -35,10 +35,12 @@ const room = (id: string) => `--wall:url(${page(`pictures/sample-${id}-room.png`
   <section class="room" style={room('patterns-in-sound')} aria-labelledby="home">
     <h2 id="home">Pick Up Where You&nbsp;Left&nbsp;Off</h2>
     <Screen of="home" alt="Home in Syntax: the next lesson, your courses and your progress." />
+    <Screen of="phone-library" alt="" phone />
   </section>
   <section class="room" style={room('sorting-and-order')} aria-labelledby="community">
     <h2 id="community">Courses from&nbsp;Everyone</h2>
     <Screen of="community" alt="Community in Syntax: courses to add, by subject." />
+    <Screen of="phone-community" alt="" phone />
   </section>
 </div>
 
@@ -49,6 +51,7 @@ const room = (id: string) => `--wall:url(${page(`pictures/sample-${id}-room.png`
     <a class="key key-big" href={page('make/')}><span class="key-face">See How</span></a>
   </div>
   <Screen of="create" alt="A course being made in Syntax, with its lessons and pages." />
+  <Screen of="phone-create" alt="" phone />
 </section>
 
 <section class="first" aria-labelledby="first">
@@ -63,29 +66,27 @@ const room = (id: string) => `--wall:url(${page(`pictures/sample-${id}-room.png`
 </section>
 
 <style is:global>
-  /* The first picture lies half on the place and half on the page. */
+  /* The first picture lies half on the place and half on the page. A computer shows the app in a window, a phone in a phone. */
   .show { position: relative; margin-top: calc(var(--show) - 100lvh + var(--peek)); }
-  .show .screen { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 30px 80px -20px rgb(0 0 20 / 0.6); }
-  .show .desk { display: none; }
-  .show .phone { width: min(74vw, 340px); margin: 0 auto; }
+  :is(.show, .room) .desk { display: none; }
+  .show .phone { width: min(76vw, 340px); margin: 0 auto; }
 
-  .pages ul { --wide: min(66vw, 280px); display: flex; gap: 18px; margin: clamp(30px, 4vw, 64px) calc(50% - 50vw) 0; padding: 4px calc(50vw - var(--wide) / 2) 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .pages ul { --wide: min(66vw, 280px); display: flex; gap: 18px; margin: clamp(30px, 4vw, 64px) calc(50% - 50vw) 0; padding: 4px calc(50vw - var(--wide) / 2) 60px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .pages ul::-webkit-scrollbar { display: none; }
   .pages li { flex: none; width: var(--wide); scroll-snap-align: center; }
-  .pages .screen { border: 3px solid var(--sx-border-strong); }
-  .pages b { display: block; padding-top: 16px; font-size: clamp(18px, 1.5vw, 21px); font-weight: 750; letter-spacing: -0.03em; }
+  .pages b { display: block; padding-top: 18px; font-size: clamp(18px, 1.5vw, 21px); font-weight: 750; letter-spacing: -0.03em; }
+  .pages .screen { box-shadow: 0 0 0 1.5px var(--sx-border-strong); }
+  .page .pages { margin-bottom: -60px; }
 
-  /* A room in a course's colour: the app stands in it and goes out by its foot or its side. */
-  .room { position: relative; overflow: clip; border-radius: 30px; padding: 44px 22px 0; color: #fff; text-align: left; }
+  /* A room in a course's colour, with the app in it, whole. */
+  .room { position: relative; overflow: clip; border-radius: 30px; padding: 44px 22px 34px; color: #fff; text-align: left; }
   .room::before { content: ''; position: absolute; inset: 0; background: var(--wall) 50% 100% / auto max(100%, 200 * var(--dot)) no-repeat; image-rendering: pixelated; --dot: 4px; }
   .room > * { position: relative; }
   .room p { max-width: 24em; margin-top: 18px; color: rgb(255 255 255 / 0.86); font-size: clamp(18px, 1.6vw, 22px); font-weight: 550; line-height: 1.4; letter-spacing: -0.015em; text-wrap: pretty; }
   .room .key { margin-top: 26px; --sx-key-face: #fff; --sx-key-face-hover: #f1f2f6; --sx-key-side: rgb(0 0 0 / 0.36); --sx-key-ink: #111318; }
-  .room .screen.desk { width: 175%; margin-top: 34px; border-radius: 14px 14px 0 0; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2), 0 -10px 60px rgb(0 0 0 / 0.25); }
-  .why .desk { display: none; }
-  .room .screen.phone { width: 100%; margin: 30px 0 22px; border-radius: 26px; }
+  .room .phone { width: min(100%, 300px); margin: 34px auto 0; }
   .pair { display: grid; gap: 16px; }
-  .page .pair h2 { font-size: clamp(34px, 4vw, 58px); }
+  .page .pair h2 { font-size: clamp(34px, 3.6vw, 52px); }
 
   .first ul { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 14px; margin-top: clamp(32px, 4vw, 60px); }
   .first a { display: block; -webkit-tap-highlight-color: transparent; }
@@ -97,20 +98,17 @@ const room = (id: string) => `--wall:url(${page(`pictures/sample-${id}-room.png`
   .first span { margin-top: 2px; color: var(--sx-ink-muted); font-size: 15px; font-weight: 550; }
 
   @media (min-width: 700px) {
-    .show .desk { display: block; width: 92%; }
-    .show .phone { position: absolute; right: 0; bottom: -7%; width: 21%; margin: 0; }
-    .pages ul { --wide: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 270px)); justify-content: center; gap: clamp(16px, 2vw, 32px); padding: 0 32px; overflow: visible; }
-    .room { border-radius: 44px; padding: clamp(48px, 5.4vw, 88px) clamp(40px, 5vw, 80px) 0; }
+    :is(.show, .room) .desk { display: block; }
+    :is(.show, .room) .phone { display: none; }
+    .pages ul { --wide: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 270px)); justify-content: center; gap: clamp(14px, 2vw, 32px); padding: 4px 32px 0; overflow: visible; }
+    .page .pages { margin-bottom: 0; }
+    .room { --in: clamp(28px, 4.6vw, 64px); border-radius: 44px; padding: var(--in); }
     .room::before { --dot: 6px; }
-    :is(.why, .make) { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(36px, 4.6vw, 76px); align-items: center; padding-right: 0; padding-bottom: clamp(48px, 5.4vw, 88px); }
-    .why .desk { display: block; }
-    .why .phone { display: none; }
-    :is(.why, .make) .screen.desk { width: calc(100% + 13vw); margin: 0; border-radius: 20px 0 0 20px; }
-    .page :is(.why, .make) h2 { font-size: clamp(42px, 5vw, 76px); }
+    :is(.why, .make) { display: grid; grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.38fr); gap: clamp(26px, 4vw, 60px); align-items: center; }
+    .page :is(.why, .make) h2 { font-size: clamp(34px, 4.3vw, 62px); }
     .pair { grid-template-columns: 1fr 1fr; gap: 20px; }
-    .pair .room { padding-right: 0; }
-    .pair h2 { padding-right: 20px; }
-    .pair .screen.desk { width: 128%; margin-top: 44px; border-radius: 18px 0 0 0; aspect-ratio: 1.5; }
+    .pair .room { padding: calc(var(--in) * 0.8); }
+    .pair .desk { margin-top: clamp(24px, 3vw, 40px); }
     .first ul { grid-template-columns: repeat(4, 1fr); gap: 44px 28px; }
   }
 </style>

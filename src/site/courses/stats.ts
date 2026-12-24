@@ -78,6 +78,10 @@ const SUBJECT_HUE_ORDER: readonly Exclude<CourseCoverHue, 'neutral'>[] = [
   'plum',
 ]
 
+/** Colours the eye takes for one another. Two subjects side by side never both get one of a family while another is free. */
+const LOOK_ALIKE: readonly (readonly CourseCoverHue[])[] = [['teal', 'emerald', 'green'], ['blue', 'sky', 'indigo'], ['violet', 'plum'], ['rose', 'coral'], ['amber', 'orange']]
+const familyOf = (hue: CourseCoverHue) => LOOK_ALIKE.findIndex(family => family.includes(hue))
+
 function cleanStatLabel(text: string): string {
   return text.replace(/\s*&\s*/g, ' and ').trim()
 }
@@ -158,19 +162,12 @@ function pickSubjectColor(
   const candidates = Array.from(hueWeights.entries())
     .filter(([hue]) => hue !== 'neutral')
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-
-  for (const [hue] of candidates) {
-    if (!usedHues.has(hue)) {
-      usedHues.add(hue)
-      return COURSE_HUE_LINE_COLORS[hue]
-    }
-  }
-
-  for (const hue of SUBJECT_HUE_ORDER) {
-    if (!usedHues.has(hue)) {
-      usedHues.add(hue)
-      return COURSE_HUE_LINE_COLORS[hue]
-    }
+  const wanted = [...candidates.map(([hue]) => hue), ...SUBJECT_HUE_ORDER]
+  const families = new Set(Array.from(usedHues, familyOf))
+  const hue = wanted.find(one => !families.has(familyOf(one))) ?? wanted.find(one => !usedHues.has(one))
+  if (hue) {
+    usedHues.add(hue)
+    return COURSE_HUE_LINE_COLORS[hue]
   }
 
   const primaryHue = candidates[0]?.[0] ?? 'blue'
