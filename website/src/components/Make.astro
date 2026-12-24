@@ -1,37 +1,31 @@
 ---
-// What a person says to their AI, and the world it makes. The words are radio buttons, so they change it without script;
-// lib/spin.ts turns the planet.
+// What a person says to their AI, and the world it makes: the whole place becomes it. The words are radio buttons, so
+// it works without script.
 import Letters from './Letters.astro'
 import { APP, page } from '../lib/site'
 
-/** One turn of each is a sheet of 8 by 6 pictures, `w` by `h` each (THIRD-PARTY-NOTICES.md, Deep-Fold). */
-const WORLDS = [
-  { about: 'volcanoes', art: 'lava', w: 99, h: 99 },
-  { about: 'oceans', art: 'terran', w: 99, h: 99 },
-  { about: 'Saturn', art: 'ringed', w: 159, h: 135 },
-  { about: 'ice ages', art: 'ice', w: 100, h: 100 },
-  { about: 'black holes', art: 'hole', w: 109, h: 105 },
+const url = (name: string) => `url(${page(`art/${name}.png`)})`
+/** What can be asked for, and the picture of it (.scene.<name> below). */
+const ABOUT = [
+  { about: 'the tides', name: 'tides', art: url('moon-and-sea') },
+  { about: 'Jupiter', name: 'jupiter', art: `${url('jupiter-gold')}, ${url('stars')}` },
+  { about: 'the deep sea', name: 'deep', art: url('deep-sea') },
+  { about: 'Saturn', name: 'saturn', art: `${url('ringed')}, ${url('stars')}` },
 ]
 /** Labels are in Title Case, what is said is not. */
 const title = (words: string) => words.replace(/\b[a-z]/g, letter => letter.toUpperCase())
-const WIDE = '(min-width: 1040px), (min-width: 640px) and (max-height: 560px)'
 ---
 
 <section class="space make" aria-labelledby="make">
-  <img class="nebula" src={page('art/nebula-teal.png')} width="640" height="400" alt="" loading="lazy" />
-  <picture>
-    <source srcset={page('pictures/under-moon-wide.png')} media={WIDE} />
-    <img class="underside" src={page('pictures/under-moon-narrow.png')} alt="" />
-  </picture>
-  <div class="worlds">
-    {WORLDS.map(({ about, art, w, h }) => <div class="world-of" data-about={about} data-art={page(`art/${art}.png`)} style={`--w:${w};--h:${h}`} role="img" aria-label={`A pixel planet for ${about}`}></div>)}
+  <div class="scenes" aria-hidden="true">
+    {ABOUT.map(({ name, art }) => <div class={`scene ${name}`} style={`background-image:${art}`}></div>)}
   </div>
   <div class="say">
     <div id="make"><Letters wide={['MAKE', 'YOUR', 'OWN']} narrow={['MAKE YOUR', 'OWN']} size={[0.92, 0.41]} way="float" /></div>
-    <p class="ask-ai">Make me a course about <span class="about">{WORLDS.map(({ about }) => <b data-about={about}>{about}</b>)}</span></p>
+    <p class="ask-ai">Make me a course about <span class="about">{ABOUT.map(({ about, name }) => <b class={name} style={`--long:${about.length}`}>{about}</b>)}</span></p>
     <fieldset>
       <legend class="said">What the course is about</legend>
-      {WORLDS.map(({ about }, i) => <label class="chip"><input type="radio" name="about" value={about} checked={i === 0} /><span>{title(about)}</span></label>)}
+      {ABOUT.map(({ about, name }, i) => <label class="chip"><input type="radio" name="about" value={name} checked={i === 0} /><span>{title(about)}</span></label>)}
     </fieldset>
     <p class="words">Say it to Claude, ChatGPT or Gemini. Your AI builds the pages, and you play them in Syntax.</p>
     <div class="keys">
@@ -41,29 +35,15 @@ const WIDE = '(min-width: 1040px), (min-width: 640px) and (max-height: 560px)'
   </div>
 </section>
 
-<script>
-  import { spin } from '../lib/spin'
-
-  spin(document.querySelector<HTMLElement>('.make')!)
-</script>
-
+<style is:global set:html={ABOUT.map(({ name }) => `.make:has([value=${name}]:checked) .${name}{opacity:1;visibility:visible;clip-path:inset(-10% 0 -20% 0)}.make:has([value=${name}]:checked) b.${name}{animation:typed calc(var(--long)*55ms) steps(var(--long))}`).join('')} />
 <style is:global>
-  .make { --unit: calc(var(--p) * 0.6667px); padding: calc(58 * var(--p) * 1px) 16px 80px; }
-  .make .nebula { top: calc(18 * var(--p) * 1px); }
-  .worlds { position: relative; display: grid; place-items: center; height: calc(136 * var(--unit)); margin: 0 -16px 22px; }
-  .world-of {
-    grid-area: 1 / 1;
-    width: calc(var(--w) * var(--unit));
-    height: calc(var(--h) * var(--unit));
-    background: var(--sheet, none) 0 0 / 800% 600%;
-    image-rendering: pixelated;
-    cursor: grab;
-    touch-action: pan-y;
-    visibility: hidden;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-  .world-of:active { cursor: grabbing; }
+  .make { padding: calc(150 * var(--p) * 1px) 16px 80px; }
+  .scenes { position: absolute; inset: 0 0 auto; height: calc(214 * var(--p) * 1px); mask-image: linear-gradient(#000 60%, transparent); }
+  .scenes .scene { opacity: 0; transition: opacity 0.6s ease; }
+  .scene.tides { background-position: 50% 30%; background-size: calc(576 * var(--p) * 1px) auto; }
+  .scene.jupiter { background-repeat: no-repeat, repeat-x; background-position: 50% calc(26 * var(--p) * 1px), 50% 0; background-size: calc(384 * var(--p) * 1px) auto; }
+  .scene.deep { background-position: 41% 100%; background-size: calc(704 * var(--p) * 1px) auto; }
+  .scene.saturn { background-position: 50% calc(-60 * var(--p) * 1px), 50% 0; background-size: calc(210 * var(--p) * 1px) auto, calc(384 * var(--p) * 1px) auto; background-repeat: no-repeat, repeat; }
   .say { position: relative; }
   .ask-ai {
     margin-top: 26px;
@@ -87,17 +67,21 @@ const WIDE = '(min-width: 1040px), (min-width: 640px) and (max-height: 560px)'
   .chip input:checked + span { background: #ffd34d; color: #2a1a05; }
   .chip input:focus-visible + span { outline: 3px solid var(--sx-accent); outline-offset: 3px; }
   .make .words { max-width: 40ch; margin-bottom: 24px; font-size: 18px; font-weight: 600; line-height: 1.4; letter-spacing: -0.012em; }
-
   @keyframes typed { from { clip-path: inset(-10% 100% -20% 0); } to { clip-path: inset(-10% 0 -20% 0); } }
-  @keyframes arrive { 0% { scale: 0.3; opacity: 0; } 60% { scale: 1.06; opacity: 1; } 100% { scale: 1; } }
 
   @media (min-width: 1040px), (min-width: 640px) and (max-height: 560px) {
-    .make { --unit: calc(var(--p) * 1px); display: grid; grid-template-columns: calc(150 * var(--p) * 1px) calc(154 * var(--p) * 1px); align-items: center; justify-content: center; min-height: calc(262 * var(--p) * 1px); padding: calc(62 * var(--p) * 1px) 0 calc(20 * var(--p) * 1px); }
-    .worlds { grid-area: 1 / 2; height: calc(150 * var(--p) * 1px); margin: calc(20 * var(--p) * 1px) 0 0; }
-    .say { grid-area: 1 / 1; z-index: 1; }
-    .ask-ai { margin-top: calc(var(--p) * 8px); padding: 20px 26px 24px; font-size: clamp(22px, calc(var(--p) * 7.4px), 44px); }
+    .make { display: flex; align-items: center; min-height: calc(240 * var(--p) * 1px); padding: calc(20 * var(--p) * 1px) 0; }
+    .say { width: calc(304 * var(--p) * 1px); margin: 0 auto; }
+    .say > * { max-width: calc(142 * var(--p) * 1px); }
+    /* Each fills the place, with what it is about on the right and the dark for the words on the left. */
+    .scenes { height: auto; inset: 0; mask-image: linear-gradient(transparent, #000 calc(26 * var(--p) * 1px), #000 calc(100% - 26 * var(--p) * 1px), transparent); }
+    .scenes::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.82) 25%, transparent 62%); }
+    .scene.tides { background-position: calc(50% + 40 * var(--p) * 1px) 70%; }
+    .scene.jupiter { background-position: calc(50% + 86 * var(--p) * 1px) calc(20 * var(--p) * 1px), 50% 0; }
+    .scene.deep { background-position: calc(50% + 40 * var(--p) * 1px) 100%; }
+    .scene.saturn { background-position: calc(50% + 84 * var(--p) * 1px) 50%, 50% 0; }
+    .ask-ai { margin-top: calc(var(--p) * 8px); padding: 20px 26px 24px; font-size: clamp(22px, calc(var(--p) * 7px), 44px); }
     .make .words { font-size: clamp(17px, calc(var(--p) * 5px), 28px); }
   }
-  @media (prefers-reduced-motion: reduce) { .about b, .world-of { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .about b { animation: none !important; } .scenes .scene { transition: none; } }
 </style>
-<style is:global set:html={WORLDS.map(({ about, art }) => `.make:has([value="${about}"]:checked) .world-of[data-about="${about}"]{visibility:visible;--sheet:url(${page(`art/${art}.png`)});animation:arrive .5s cubic-bezier(.22,1,.36,1)}.make:has([value="${about}"]:checked) b[data-about="${about}"]{visibility:visible;clip-path:inset(-10% 0 -20% 0);animation:typed ${about.length * 55}ms steps(${about.length})}`).join('')} />

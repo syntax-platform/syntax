@@ -1,5 +1,5 @@
 ---
-// The top of a page of words: its name stands on the hill in the title's letters, and the page's sheet lies over the foot.
+// The top of a page of words: its name in the title's letters, in one of the scenes, and the page's sheet lies over the foot.
 import Letters from './Letters.astro'
 import { page } from '../lib/site'
 
@@ -8,34 +8,25 @@ interface Props {
   narrow: string[]
   say: string
   size: [wide: number, narrow: number]
-  /** The hill at home, or the Moon under a cloud of stars. */
-  on?: 'home' | 'moon'
+  /** The sea under the Moon, or the blue star. */
+  on?: 'sea' | 'star'
 }
-const { on = 'home', ...letters } = Astro.props
-const WIDE = '(min-width: 1040px), (min-width: 640px) and (max-height: 560px)'
-const looks = on === 'home' ? (['day', 'night'] as const) : (['moon'] as const)
+const { on = 'sea', ...letters } = Astro.props
 ---
 
-<header class:list={['head', on === 'moon' && 'space']}>
-  {on === 'moon' && <img class="nebula" src={page('art/nebula-violet.png')} width="640" height="400" alt="" />}
-  {looks.map(look => (
-    <picture>
-      <source srcset={page(`pictures/${look}-wide.png`)} media={WIDE} />
-      <img class:list={['land-picture', look !== 'moon' && `${look}-only`]} src={page(`pictures/${look}-narrow.png`)} alt="" />
-    </picture>
-  ))}
+<header class="head">
+  <div class={`scene on-${on}`} style={on === 'sea' ? `--picture:url(${page('art/moon-and-sea.png')})` : `--picture:url(${page('art/blue-planet.png')}), url(${page('art/blue-star.png')})`}></div>
   <div class="name"><Letters as="h1" way="stand" {...letters} /></div>
 </header>
 
 <style is:global>
   /* The sheet begins at 56 of the picture, a little below the top of the hill. */
-  .head { position: relative; height: calc(134 * var(--p) * 1px); margin-bottom: calc(-20 * var(--p) * 1px); overflow: clip; }
-  .head .land-picture { position: absolute; bottom: calc(-36 * var(--p) * 1px); left: 50%; width: calc(240 * var(--p) * 1px); max-width: none; height: auto; margin-left: calc(-120 * var(--p) * 1px); image-rendering: pixelated; }
-  .head .nebula { top: calc(-90 * var(--p) * 1px); }
+  .head { position: relative; height: calc(134 * var(--p) * 1px); margin-bottom: calc(-20 * var(--p) * 1px); overflow: clip; background: #000418; }
+  .head .on-sea { background: var(--picture) 50% calc(100% + 34 * var(--p) * 1px) / calc(576 * var(--p) * 1px) auto repeat-x; }
+  .head .on-star { background-image: var(--picture); background-size: calc(544 * var(--p) * 1px) auto; background-position: 50% calc(100% + 118 * var(--p) * 1px); background-repeat: no-repeat, repeat-x; }
   .head .name { position: absolute; bottom: calc(30 * var(--p) * 1px); left: 50%; translate: -50% 0; }
   @media (min-width: 1040px), (min-width: 640px) and (max-height: 560px) {
     .head { height: calc(142 * var(--p) * 1px); }
-    .head .land-picture { width: calc(760 * var(--p) * 1px); margin-left: calc(-380 * var(--p) * 1px); }
     .head .name { bottom: calc(32 * var(--p) * 1px); }
   }
 </style>

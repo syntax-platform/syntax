@@ -13,20 +13,16 @@ const { prompt, choices, answer, why } = doc.lessons[0].pages.find((each: { id: 
 const ask = 'Which lands first?'
 if (!prompt.endsWith(ask)) throw new Error(`${COURSE} asks something else now. The letters in Moon.astro say "${ask}".`)
 const right = choices.find(choice => choice.id === answer)!
-const WIDE = '(min-width: 1040px), (min-width: 640px) and (max-height: 560px)'
 ---
 
 <form class="space moon" aria-labelledby="moon">
-  <img class="nebula" src={page('art/nebula-blue.png')} width="640" height="400" alt="" loading="lazy" />
+  <div class="scene" style={`--stars:url(${page('art/stars.png')})`}></div>
   <div class="ask">
     <div id="moon"><Letters wide={['WHICH', 'LANDS', 'FIRST']} narrow={['WHICH', 'LANDS', 'FIRST']} size={[0.78, 0.6]} way="float" /></div>
     <p class="words">{prompt.slice(0, -ask.length).trim()}</p>
   </div>
   <div class="surface" aria-hidden="true">
-    <picture>
-      <source srcset={page('pictures/moon-wide.png')} media={WIDE} />
-      <img class="land-picture" src={page('pictures/moon-narrow.png')} alt="" loading="lazy" />
-    </picture>
+    <div class="scene" style={`--moon:url(${page('art/moon.png')})`}></div>
     <img class="man" src={page('art/astronaut.png')} width="19" height="46" alt="" />
     <span class="thing hammer"><img src={page('art/hammer.png')} width="31" height="30" alt="" draggable="false" /></span>
     <span class="thing feather"><img src={page('art/feather.png')} width="29" height="32" alt="" draggable="false" /></span>
@@ -61,16 +57,15 @@ const WIDE = '(min-width: 1040px), (min-width: 640px) and (max-height: 560px)'
     display: flex;
     flex-direction: column;
     padding: 40px 12px 56px;
-    background: rgb(44 47 62);
+    background: #000;
   }
-  .moon::before { content: ''; position: absolute; inset: 0 0 560px; background: var(--space); }
-  .moon .nebula { top: 0; }
+  .moon > .scene { background: var(--stars) 50% calc(-10 * var(--p) * 1px) / calc(384 * var(--p) * 1px) auto repeat-x; }
   .ask { position: relative; }
   .ask p { margin-top: 24px; font-size: 18px; font-weight: 600; line-height: 1.4; letter-spacing: -0.012em; }
 
   .surface { position: relative; height: calc(172 * var(--p) * 1px); margin: 0 -12px; }
   .surface img { display: block; max-width: none; image-rendering: pixelated; -webkit-user-drag: none; }
-  .land-picture { position: absolute; bottom: 0; left: 50%; width: calc(240 * var(--p) * 1px); height: auto; margin-left: calc(-120 * var(--p) * 1px); }
+  .surface .scene { inset: auto 0 0; height: calc(220 * var(--p) * 1px); background: var(--moon) calc(50% + 100 * var(--p) * 1px) 0 / calc(410 * var(--p) * 1px) auto repeat-x; }
   .man { position: absolute; bottom: calc(65 * var(--p) * 1px); left: calc(50% - 10 * var(--p) * 1px); width: calc(19 * var(--p) * 1px); height: auto; }
   .thing {
     position: absolute;
@@ -105,7 +100,7 @@ const WIDE = '(min-width: 1040px), (min-width: 640px) and (max-height: 560px)'
   .moon fieldset { position: relative; display: grid; gap: 10px; margin-top: calc(-40 * var(--p) * 1px); border: 0; }
   /* The ground goes on under the answers and the words after them, as far as the place does. */
   .moon fieldset { isolation: isolate; }
-  .moon fieldset::before { content: ''; position: absolute; inset: calc(40 * var(--p) * 1px) -12px -900px; z-index: -1; background: rgb(44 47 62); }
+  .moon fieldset::before { content: ''; position: absolute; inset: calc(40 * var(--p) * 1px) -12px -900px; z-index: -1; background: rgb(121 125 144); }
   .answer { position: relative; display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .answer input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   .answer span {
@@ -130,7 +125,7 @@ const WIDE = '(min-width: 1040px), (min-width: 640px) and (max-height: 560px)'
   .answer input:checked + span { border-color: #f2c14e; background: #33270b; color: #f8e0a1; transition-delay: var(--fall); }
   .answer[data-right] input:checked + span { border-color: #4fd07e; background: #12301d; color: #b9efcc; }
 
-  .note { position: relative; visibility: hidden; opacity: 0; margin-top: 22px; translate: 0 12px; }
+  .note { position: relative; padding: 20px 20px 24px; border: 2px solid #434853; border-bottom-width: 5px; border-radius: 22px; background: #14151d; visibility: hidden; opacity: 0; margin-top: 22px; translate: 0 12px; }
   .moon:has(input:checked) .note { visibility: visible; opacity: 1; translate: 0 0; transition: opacity 0.25s var(--fall), translate 0.4s cubic-bezier(0.22, 1, 0.36, 1) var(--fall), visibility 0s var(--fall); }
   .note h3 { font-size: 26px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.1; }
   .yes { color: #7fe3a4; }
@@ -156,7 +151,6 @@ const WIDE = '(min-width: 1040px), (min-width: 640px) and (max-height: 560px)'
       min-height: calc(268 * var(--p) * 1px);
       padding: calc(24 * var(--p) * 1px) 0 calc(14 * var(--p) * 1px);
     }
-    .moon::before { inset: 0 0 calc(60 * var(--p) * 1px); }
     .moon > * { min-width: 0; }
     .ask, .moon fieldset, .note { z-index: 1; }
     .ask { grid-area: 1 / 1; }
@@ -165,14 +159,14 @@ const WIDE = '(min-width: 1040px), (min-width: 640px) and (max-height: 560px)'
     .ask p { max-width: 34ch; margin-top: calc(var(--p) * 7px); font-size: clamp(17px, calc(var(--p) * 5.4px), 30px); line-height: 1.35; }
     .answer span { min-height: calc(var(--p) * 15px); font-size: clamp(16px, calc(var(--p) * 4.6px), 24px); }
     .surface { position: absolute; bottom: 0; left: calc(50% + 76 * var(--p) * 1px); width: 0; height: 0; margin: 0; }
-    .land-picture { left: 0; width: calc(760 * var(--p) * 1px); margin-left: calc(-380 * var(--p) * 1px); }
+    .surface .scene { inset: auto -200vw 0; height: calc(185 * var(--p) * 1px); background-position-x: calc(50% + 10 * var(--p) * 1px); }
     .man { bottom: calc(67 * var(--p) * 1px); left: calc(-10 * var(--p) * 1px); }
     .thing { bottom: calc(65 * var(--p) * 1px); left: calc(var(--at) * var(--p) * 1px); }
     .thing.hammer { --at: -62; }
     .thing.feather { --at: 32; }
     .surface::after { left: calc(-66 * var(--p) * 1px); width: calc(132 * var(--p) * 1px); }
     /* On the ground in front of them. */
-    .note { position: absolute; bottom: calc(9 * var(--p) * 1px); left: calc(50% + 6 * var(--p) * 1px); width: calc(146 * var(--p) * 1px); margin: 0; }
+    .note { position: absolute; bottom: calc(7 * var(--p) * 1px); left: calc(50% + 6 * var(--p) * 1px); width: calc(146 * var(--p) * 1px); margin: 0; padding: calc(var(--p) * 5px) calc(var(--p) * 6px); }
     .note h3 { font-size: calc(var(--p) * 7px); }
     .note p { max-width: none; margin: 8px 0 14px; font-size: clamp(15px, calc(var(--p) * 4.2px), 22px); line-height: 1.4; }
     .puff { bottom: calc(68 * var(--p) * 1px); }

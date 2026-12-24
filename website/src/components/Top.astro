@@ -1,0 +1,127 @@
+---
+// What Syntax is, at a glance: its name for itself, one sentence, and a page of a real course that works right here
+// (lib/tune.ts). The courses that float round them fall when the page is scrolled.
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import Letters from './Letters.astro'
+import StartKey from './StartKey.astro'
+import { APP, page } from '../lib/site'
+
+const COURSE = 'sample-patterns-in-sound'
+const doc = JSON.parse(readFileSync(fileURLToPath(new URL(`../../../courses/${COURSE}.syntax`, import.meta.url)), 'utf8'))
+const lesson = doc.lessons.find((each: { id: string }) => each.id === 'faster-sounds-higher')
+const { prompt, sliders: [slider], goal, why } = lesson.pages.find((each: { id: string }) => each.id === 'match-pitch').input
+const target = goal.all[0].equals as number
+
+/** The page's own two curves, 2 sin(2 pi f x / 1000) over 20 thousandths of a second. */
+const wave = (f: number) => Array.from({ length: 161 }, (_, i) => `${i ? 'L' : 'M'}${(i * 2.5).toFixed(1)} ${(80 - 44 * Math.sin((2 * Math.PI * f * i) / 8000)).toFixed(2)}`).join('')
+---
+
+<section class="top">
+  <div class="scene" style={`--stars:url(${page('art/stars.png')});--planet:url(${page('art/jupiter-gold.png')})`}></div>
+  <div class="pitch-top">
+    <Letters as="h1" wide={['LEARN', 'BY', 'DOING']} narrow={['LEARN BY', 'DOING']} size={[0.9, 0.48]} way="float" />
+    <p class="words">Syntax teaches math, science and code with pages you play, not pages you read.</p>
+    <div class="keys"><StartKey class="key-big" /><span class="words">Free</span></div>
+  </div>
+  <div class="show">
+    <form class="tune" data-target={target} aria-label="Try a Page">
+      <div class="progress" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="prompt" id="tune-prompt">{prompt}</p>
+      <svg viewBox="-6 -4 412 168" aria-hidden="true">
+        <path class="grid" d={[...Array(9)].map((_, i) => `M${(i + 2) * 40 - 40} 0V160`).join('') + 'M0 16H400M0 48H400M0 112H400M0 144H400'} />
+        <path class="axis" d="M0 0V160M0 80H400" />
+        <path class="curve target" d={wave(target)} />
+        <path class="curve yours" d={wave(200)} />
+      </svg>
+      <div class="names" aria-hidden="true"><b class="target">Target</b><b class="yours">Your sound</b></div>
+      <div class="slide">
+        <label for="tune">{slider.label}</label><output for="tune">200</output>
+        <div class="track">
+          <input id="tune" type="range" min={slider.min} max={slider.max} step={slider.step} value="200" aria-describedby="tune-prompt" />
+          <span class="hand" aria-hidden="true" hidden style={`--hand-open:url(${page('art/hand-open.png')});--hand-shut:url(${page('art/hand-shut.png')})`}></span>
+        </div>
+      </div>
+      <div class="end">
+        <p class="hint">{slider.label.split(' ')[0]} is how fast a sound shakes.</p>
+        <div class="solved" role="status" hidden><p><b>Yes.</b> {why}</p><a class="key" href={`${APP}course/${COURSE}`}><span class="key-face">Continue</span></a></div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<script>
+  import { tune } from '../lib/tune'
+
+  tune(document.querySelector<HTMLFormElement>('.tune')!)
+</script>
+
+<style is:global>
+  .top { padding: 74px 16px calc(12 * var(--p) * 1px); }
+  .top .scene { --x: calc(50% + 0px); --y: calc(112 * var(--p) * 1px); background-image: var(--planet), var(--stars); background-repeat: no-repeat, repeat-x; background-position: var(--x) var(--y), 50% 0; background-size: calc(384 * var(--p) * 1px) auto; mask-image: linear-gradient(#000 calc(220 * var(--p) * 1px), transparent calc(300 * var(--p) * 1px)); }
+  .plays .top { padding-bottom: calc(56 * var(--p) * 1px); }
+  .pitch-top, .show { position: relative; }
+  .pitch-top p { max-width: 34ch; margin-top: 22px; font-size: 20px; font-weight: 700; line-height: 1.3; letter-spacing: -0.025em; }
+  .pitch-top .keys { align-items: center; margin-top: 20px; }
+  .pitch-top .keys > span { margin-left: 6px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+
+  .show { margin-top: 34px; }
+  /* The app's own page: its bar of steps, the question, what it is about, and the way on. */
+  .tune { position: relative; padding: 16px 18px 20px; border: 3px solid #343842; border-radius: 30px; background: #111216; }
+  .progress { display: flex; gap: 5px; margin-bottom: 20px; }
+  .progress i { flex: 1; height: 9px; border-radius: 9px; background: #2d3038; }
+  .progress i:first-child { flex: 1.5; background: #f4f5f7; transition: background-color 0.2s; }
+  .prompt { font-size: 21px; font-weight: 550; line-height: 1.28; letter-spacing: -0.02em; text-wrap: balance; }
+  .tune svg { width: 100%; height: auto; margin-top: 12px; overflow: visible; }
+  .tune path { fill: none; }
+  .grid { stroke: #fff; stroke-opacity: 0.1; }
+  .axis { stroke: #f4f5f7; stroke-width: 1.6; }
+  .curve { stroke-width: 3.4; stroke-linejoin: round; stroke-linecap: round; }
+  .curve.target { stroke: #ff9d3c; stroke-dasharray: 2 7; }
+  .curve.yours { stroke: #5b8cff; }
+  .names { display: flex; gap: 18px; margin-top: 6px; font-size: 14px; }
+  b.target { color: #ffb265; }
+  b.yours { color: #86a9ff; }
+  .slide { display: grid; grid-template-columns: 1fr auto; margin-top: 12px; color: #a9afbd; font-size: 15px; font-weight: 550; }
+  .slide output { color: #fff; font-family: var(--sx-font-mono); font-size: 17px; font-weight: 700; }
+  .track { position: relative; grid-column: 1 / 3; }
+  .track input {
+    --at: calc((var(--now, 200) - 100) / 7 * 1%);
+    display: block;
+    width: 100%;
+    height: 46px;
+    appearance: none;
+    background: linear-gradient(90deg, #5b8cff var(--at), #2d3038 0) center / 100% 6px no-repeat;
+    border-radius: 6px;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+  .track input:active { cursor: grabbing; }
+  .track input::-webkit-slider-thumb { appearance: none; width: 36px; height: 36px; border-radius: 50%; background: radial-gradient(circle, #5b8cff 5.5px, #3a3f4b 6.5px); box-shadow: 0 3px 0 #1a1c22; }
+  .track input::-moz-range-thumb { width: 36px; height: 36px; border: 0; border-radius: 50%; background: radial-gradient(circle, #5b8cff 5.5px, #3a3f4b 6.5px); box-shadow: 0 3px 0 #1a1c22; }
+  .track .hand { top: 24px; left: calc(18px + (100% - 36px) * (var(--now, 200) - 100) / 700); margin: 0 0 0 -14px; width: 48px; height: 48px; }
+  .end { min-height: 118px; padding-top: 8px; color: #a9afbd; font-size: 15px; font-weight: 550; line-height: 1.4; }
+  .solved p { margin-bottom: 14px; color: #dfe3ec; font-size: 15.5px; }
+  .solved b { color: #7fe3a4; }
+  .solved .key { display: grid; border-radius: 18px; }
+  .solved .key-face { min-height: 46px; }
+  .tune[data-solved] .curve { stroke: #4fd07e; stroke-dasharray: none; }
+  .tune[data-solved] .progress i:first-child { background: #4fd07e; }
+  .tune[data-solved] .names b { color: #7fe3a4; }
+  .tune[data-solved] { border-color: #4fd07e; }
+
+  @media (min-width: 1040px), (min-width: 640px) and (max-height: 560px) {
+    .top { display: grid; grid-template-columns: calc(146 * var(--p) * 1px) calc(150 * var(--p) * 1px); gap: calc(10 * var(--p) * 1px); align-items: center; justify-content: center; min-height: max(100svh, 640px); padding: 66px 0 calc(8 * var(--p) * 1px); }
+    .plays .top { padding-bottom: calc(8 * var(--p) * 1px); }
+    .pitch-top p { max-width: 21ch; margin-top: calc(var(--p) * 7px); font-size: calc(var(--p) * 6.6px); line-height: 1.22; }
+    .pitch-top .keys { margin-top: calc(var(--p) * 6px); }
+    .pitch-top .keys > span { font-size: calc(var(--p) * 5px); }
+    .show { margin: 0; }
+    .top .scene { --x: calc(50% + 98 * var(--p) * 1px); --y: calc(22 * var(--p) * 1px); background-position: var(--x) var(--y), 50% 0; }
+    .tune { width: calc(134 * var(--p) * 1px); padding: calc(var(--p) * 5px) calc(var(--p) * 7px) calc(var(--p) * 6px); border-radius: calc(var(--p) * 9px); margin-left: calc(var(--p) * 10px); rotate: 1.5deg; }
+    .progress { gap: 7px; margin-bottom: calc(var(--p) * 4.5px); }
+    .prompt { font-size: calc(var(--p) * 5.7px); }
+    .end { min-height: calc(var(--p) * 27px); font-size: calc(var(--p) * 3.9px); }
+    .solved p { font-size: calc(var(--p) * 3.8px); }
+  }
+</style>

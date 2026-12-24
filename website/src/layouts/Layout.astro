@@ -46,18 +46,7 @@ const word = renderToStaticMarkup(createElement(SyntaxWord))
       }
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('plays')
     </script>
-    {home && (
-      <script is:inline define:vars={{ pictures: page('pictures/') }}>
-        // The landscape is part of the first picture, so it is asked for before anything else.
-        const wide = matchMedia('(min-width: 1040px), (min-width: 640px) and (max-height: 560px)').matches
-        const link = document.createElement('link')
-        link.rel = 'preload'
-        link.as = 'image'
-        link.fetchPriority = 'high'
-        link.href = `${pictures}${document.documentElement.dataset.theme === 'dark' ? 'night' : 'day'}-${wide ? 'wide' : 'narrow'}.png`
-        document.head.append(link)
-      </script>
-    )}
+    {home && <link rel="preload" as="image" fetchpriority="high" href={page('art/jupiter-gold.png')} />}
     <meta name="syntax-build" content={COMMIT} />
     <meta name="description" content={description} />
     <meta property="og:type" content="website" />
@@ -124,6 +113,8 @@ const word = renderToStaticMarkup(createElement(SyntaxWord))
     justify-content: space-between;
     pointer-events: none;
   }
+  /* What is under it is a night scene, by day as well. */
+  .bar { --sx-notch: #0d0b24; --sx-notch-ink: #fff; --sx-notch-rest: rgb(255 255 255 / 0.72); --sx-notch-full: #fff; --sx-world-ink: #fff; --sx-key-face: #f4f5f7; --sx-key-face-hover: #fff; --sx-key-side: #969dab; --sx-key-ink: #111318; }
   .ground {
     --ear: 14px;
     position: relative;

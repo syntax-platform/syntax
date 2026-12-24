@@ -1,6 +1,9 @@
-// The physics comes by itself, after the first picture. Until it is there the page is a finished picture of the start.
+// The physics comes by itself, a little before the hill is seen. Until it is there the place is a finished picture.
+const world = document.querySelector<HTMLElement>('.world')!
 if (document.documentElement.classList.contains('plays')) {
-  const begin = () => void import('./play').then(({ play }) => play(document.querySelector<HTMLElement>('.world')!))
-  if (document.readyState === 'complete') begin()
-  else addEventListener('load', begin, { once: true })
+  new IntersectionObserver((entries, watch) => {
+    if (!entries.some(entry => entry.isIntersecting)) return
+    watch.disconnect()
+    void import('./play').then(({ play }) => play(world))
+  }, { rootMargin: '0px 0px -45% 0px' }).observe(world)
 }

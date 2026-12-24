@@ -13,11 +13,16 @@ interface Tile {
   body: Matter.Body
   w: number
   h: number
-  /** Seconds until it comes. */
-  late: number
+  /** Where it floats at the top of the page, and where on the stairs it wants to come down. */
+  home: { x: number; y: number; angle: number }
+  aim: number
+  solid: boolean
 }
 
-/** The tiles come down the letters and the words of `stairs` once those are seen, and end on top of `floor`. */
+/**
+ * The tiles float round the top of the page. Once it is scrolled they fall, onto the letters and the words of `stairs`,
+ * and never below the top of `floor`. Back at the top they float again.
+ */
 export function fall(place: HTMLElement, elements: HTMLElement[], stairs: HTMLElement, floor: HTMLElement) {
   const letters = [...stairs.querySelectorAll<HTMLElement>('.letter')]
   const engine = Engine.create({ gravity: { x: 0, y: 1.9 }, positionIterations: 8 })
@@ -27,56 +32,76 @@ export function fall(place: HTMLElement, elements: HTMLElement[], stairs: HTMLEl
   let frame = 0
   let last = 0
   let calm = 0
-  let begun = false
-  let builtFor = 0
+  let builtFor = ''
+  let homes: Tile['home'][] = []
+  let ground: Matter.Body
+  let groundAt = 0
+  let end = 0
+  let top = 0
+  /** How far the page is scrolled before they fall: a phone's top is taller than its screen. */
+  let from = 24
+  let floats = true
+  const size = () => `${place.offsetWidth}x${place.offsetHeight}`
   let left = 0
   let right = 0
 
-  place.dataset.falls = ''
+  const list = elements[0]!.closest<HTMLElement>('ul')!
 
   function build() {
     Composite.clear(engine.world, false)
-    const from = place.getBoundingClientRect()
+    delete list.dataset.loose
+    for (const el of elements) el.style.transform = ''
+    const box = place.getBoundingClientRect()
+    top = box.top + scrollY
     const rect = (el: HTMLElement) => {
-      const box = el.getBoundingClientRect()
-      return { x: box.left - from.left, y: box.top - from.top, w: box.width, h: box.height }
+      const { left: x, top: y, width: w, height: h } = el.getBoundingClientRect()
+      return { x: x - box.left, y: y - box.top, w, h }
     }
     const solid = (x: number, y: number, w: number, h: number) => Bodies.rectangle(x + w / 2, y + h / 2, w, h, { isStatic: true, friction: 0.35, collisionFilter: { category: SOLID, mask: TILE } })
     steps = letters.map(el => {
       const { x, y, w, h } = rect(el)
       return { el, body: solid(x, y, w, h) }
     })
-    const [end, sides, words] = [rect(floor), rect(stairs), rect(stairs.querySelector('p')!)]
+    const [sides, words] = [rect(stairs), rect(stairs.querySelector('p')!)]
+    end = rect(floor).y
     ;[left, right] = [sides.x, sides.x + sides.w]
-    Composite.add(engine.world, [
-      ...steps.map(({ body }) => body),
-      solid(words.x, words.y, words.w, words.h),
-      solid(left - 400, end.y, sides.w + 800, 400),
-      solid(left - 400, -2000, 400, end.y + 2400),
-      solid(right, -2000, 400, end.y + 2400),
-    ])
+    ground = solid(left - 2000, end, sides.w + 4000, 1000)
+    Composite.add(engine.world, [...steps.map(({ body }) => body), solid(words.x, words.y, words.w, words.h), ground])
+    const above = stairs.closest('section')!.previousElementSibling as HTMLElement
+    from = Math.max(24, top + above.offsetHeight - innerHeight)
+
     const [w, h] = [elements[0]!.offsetWidth, elements[0]!.offsetHeight]
-    const start = rect(letters[0]!)
+    homes = elements.map(el => {
+      const { x, y, w, h } = rect(el)
+      return { x: x + w / 2, y: y + h / 2, angle: (Number.parseFloat(getComputedStyle(el.parentElement!).rotate) * Math.PI) / 180 || 0 }
+    })
     const before = new Map(tiles.map(tile => [tile.el, tile]))
     tiles = elements.map((el, i) => {
+      const home = homes[i]!
       const old = before.get(el)
-      // On another width they come again: there the stairs are other stairs.
-      const body = Bodies.rectangle(start.x + w * (0.5 + (i % 3) * 0.75), start.y - Math.max(h * 3.2, start.y * 0.8), w, h, {
+      const body = Bodies.rectangle(old?.body.position.x ?? home.x, old?.body.position.y ?? home.y, w, h, {
         chamfer: { radius: Math.min(w, h) * 0.17 },
-        angle: ((i * 7) % 5) * 0.14 - 0.28,
+        angle: old?.body.angle ?? home.angle,
         restitution: 0.28,
         friction: 0.35,
         frictionStatic: 0.6,
         frictionAir: 0.008,
         density: 0.0018,
-        collisionFilter: { category: TILE, mask: SOLID | TILE },
+        collisionFilter: { category: TILE, mask: 0 },
       })
-      Body.setVelocity(body, { x: 2.5 + ((i * 5) % 4) * 1.3, y: 2 })
-      Body.setAngularVelocity(body, 0.03 - ((i * 3) % 4) * 0.02)
-      el.style.visibility = 'hidden'
-      return { el, body, w, h, late: old && old.late < 0 ? i * 0.04 : i * 0.17 }
+      Composite.add(engine.world, body)
+      return { el, body, w, h, home, aim: left + w * 0.5 + ((sides.w - w) * ((i * 3) % elements.length)) / (elements.length - 1), solid: false }
     })
-    builtFor = place.offsetWidth
+    list.dataset.loose = ''
+    render()
+    builtFor = size()
+  }
+
+  function render() {
+    for (const { el, body, w, h } of tiles) {
+      const next = `translate(${body.position.x - w / 2}px, ${body.position.y - h / 2}px) rotate(${body.angle}rad)`
+      if (el.style.transform !== next) el.style.transform = next
+    }
   }
 
   // A letter gives a little under what lands on it.
@@ -90,24 +115,40 @@ export function fall(place: HTMLElement, elements: HTMLElement[], stairs: HTMLEl
     }
   })
 
+  /** It hangs in its place as if on a spring. */
+  function hang({ body, home }: Tile) {
+    body.force.y -= body.mass * engine.gravity.y * engine.gravity.scale
+    const turn = home.angle - body.angle
+    Body.setVelocity(body, { x: body.velocity.x * 0.93 + (home.x - body.position.x) * 0.006, y: body.velocity.y * 0.93 + (home.y - body.position.y) * 0.006 })
+    Body.setAngularVelocity(body, body.angularVelocity * 0.93 + Math.atan2(Math.sin(turn), Math.cos(turn)) * 0.006)
+  }
+
+  function drop(tile: Tile) {
+    const { body } = tile
+    // Hard only once it is clear of what it might be inside of, or it would be shot out.
+    if (!tile.solid && !Query.collides(body, steps.map(({ body }) => body)).length) {
+      tile.solid = true
+      body.collisionFilter.mask = SOLID | TILE
+    }
+    const { x, y } = body.position
+    const in_ = Math.max(left + tile.w / 2 - x, 0) + Math.min(right - tile.w / 2 - x, 0)
+    if (body.speed > 2 && y < steps[0]!.body.bounds.min.y) body.force.x += (tile.aim - x) * body.mass * 0.0000022
+    if (in_) body.force.x += Math.max(-300, Math.min(300, in_ * 4)) * body.mass * 0.000006
+    // In the air they turn upright, so most of them land the right way up.
+    const tilt = Math.atan2(Math.sin(body.angle), Math.cos(body.angle))
+    if (body.speed > 2) Body.setAngularVelocity(body, body.angularVelocity * 0.985 - tilt * 0.004)
+    // Almost at rest the last of it is taken out, or one that lies on two edges rocks forever.
+    else if (body.speed < 0.4) {
+      Body.setVelocity(body, { x: body.velocity.x * 0.85, y: body.velocity.y * 0.85 })
+      Body.setAngularVelocity(body, body.angularVelocity * 0.85)
+    }
+  }
+
   function step() {
     for (const tile of tiles) {
-      if (tile.late >= 0) {
-        tile.late -= STEP / 1000
-        if (tile.late >= 0) continue
-        Composite.add(engine.world, tile.body)
-        tile.el.style.visibility = ''
-      }
-      const { body } = tile
-      if (grip?.bodyB === body) continue
-      // In the air they turn upright, so most of them land the right way up.
-      const tilt = Math.atan2(Math.sin(body.angle), Math.cos(body.angle))
-      if (body.speed > 2) Body.setAngularVelocity(body, body.angularVelocity * 0.985 - tilt * 0.004)
-      // Almost at rest the last of it is taken out, or one that lies on two edges rocks forever.
-      else if (body.speed < 0.4) {
-        Body.setVelocity(body, { x: body.velocity.x * 0.85, y: body.velocity.y * 0.85 })
-        Body.setAngularVelocity(body, body.angularVelocity * 0.85)
-      }
+      if (grip?.bodyB === tile.body) continue
+      if (floats) hang(tile)
+      else drop(tile)
     }
     Engine.update(engine, STEP)
   }
@@ -115,21 +156,29 @@ export function fall(place: HTMLElement, elements: HTMLElement[], stairs: HTMLEl
   function tick(now: number) {
     const passed = Math.min(now - last, 34)
     last = now
-    for (let done = 0; done < passed; done += STEP) step()
-    let moved = Boolean(grip) || tiles.some(({ late }) => late >= 0)
-    for (const { el, body, w, h } of tiles) {
-      const next = `translate(${body.position.x - w / 2}px, ${body.position.y - h / 2}px) rotate(${body.angle}rad)`
-      if (el.style.transform !== next) el.style.transform = next
-      if (body.speed > 0.12 || Math.abs(body.angularVelocity) > 0.002) moved = true
+    const up = scrollY < from
+    if (up !== floats) {
+      floats = up
+      groundAt = 0
+      for (const [i, tile] of tiles.entries()) {
+        tile.solid = false
+        tile.body.collisionFilter.mask = 0
+        if (!up) Body.setAngularVelocity(tile.body, ((i % 3) - 1) * 0.05)
+      }
     }
-    if (moved) calm = now
+    // The foot of the screen carries them down with the reader, and never lifts them.
+    groundAt = Math.max(groundAt, from > 24 ? end : Math.min(end, scrollY + innerHeight - top))
+    Body.setPosition(ground, { x: ground.position.x, y: groundAt + 500 })
+    for (let done = 0; done < passed; done += STEP) step()
+    render()
+    if (grip || tiles.some(({ body }) => body.speed > 0.12 || Math.abs(body.angularVelocity) > 0.002)) calm = now
     frame = now - calm > 400 ? 0 : requestAnimationFrame(tick)
   }
 
   /** The loop stops when everything lies still, so a page nobody touches costs nothing. */
   function wake() {
     calm = performance.now()
-    if (frame || !begun) return
+    if (frame) return
     last = calm
     frame = requestAnimationFrame(tick)
   }
@@ -181,7 +230,7 @@ export function fall(place: HTMLElement, elements: HTMLElement[], stairs: HTMLEl
       }
       const tile = tiles.find(each => each.el === el)
       if (!tile) return
-      Body.setVelocity(tile.body, { x: tile.body.velocity.x, y: -7 })
+      Body.setVelocity(tile.body, { x: tile.body.velocity.x, y: floats ? 0 : -7 })
       Body.setAngularVelocity(tile.body, tile.body.position.x > (left + right) / 2 ? -0.05 : 0.05)
       wake()
     }, { capture: true })
@@ -192,7 +241,7 @@ export function fall(place: HTMLElement, elements: HTMLElement[], stairs: HTMLEl
     el.addEventListener('pointerdown', () => {
       const under = steps.find(each => each.el === el)
       if (!under) return
-      const above = tiles.filter(({ late }) => late < 0).map(({ body }) => body)
+      const above = tiles.map(({ body }) => body)
       const { min, max } = under.body.bounds
       for (const body of Query.region(above, { min: { x: min.x, y: min.y - 12 }, max: { x: max.x, y: min.y + 4 } })) {
         Body.setVelocity(body, { x: (body.position.x - (min.x + max.x) / 2) * 0.05, y: -13 })
@@ -203,16 +252,22 @@ export function fall(place: HTMLElement, elements: HTMLElement[], stairs: HTMLEl
     })
   }
 
-  build()
-  new IntersectionObserver((entries, watch) => {
-    if (!entries.some(entry => entry.isIntersecting)) return
-    watch.disconnect()
-    begun = true
+  // A right answer at the top makes them jump.
+  place.addEventListener('solved', () => {
+    for (const [i, { body }] of tiles.entries()) {
+      if (!floats) continue
+      Body.setVelocity(body, { x: ((i % 3) - 1) * 6, y: -16 - (i % 4) * 3 })
+      Body.setAngularVelocity(body, i % 2 ? 0.12 : -0.12)
+    }
     wake()
-  }, { rootMargin: '0px 0px -30% 0px' }).observe(letters[0]!)
+  })
+
+  build()
+  addEventListener('scroll', wake, { passive: true })
   new ResizeObserver(() => {
-    if (place.offsetWidth === builtFor) return
+    if (size() === builtFor) return
     build()
     wake()
   }).observe(place)
+  wake()
 }

@@ -939,12 +939,16 @@ export function play(world: HTMLElement) {
     })
   }
 
+  /** Most of it is on the screen. */
+  let watched = false
+  new IntersectionObserver(([entry]) => { watched = entry!.isIntersecting }, { rootMargin: '-40% 0px -40% 0px' }).observe(front)
+
   const wriggle = () => star.animate(
     [0, -16, 15, -13, 11, -5, 0].map((turn, i) => ({ transform: `translateY(${i % 2 ? -7 : 0}px) rotate(${turn}deg) scale(${i % 2 ? 1.1 : 1}, ${i % 2 ? 0.94 : 1.05})` })),
     { duration: 640, easing: 'ease-in-out' },
   ).finished
 
-  const idle = () => !touched && scrollY < 8 && !document.hidden && state === 'set' && (hold === 'rest' || hold === 'spring')
+  const idle = () => !touched && watched && !document.hidden && state === 'set' && (hold === 'rest' || hold === 'spring')
   async function ready() {
     for (let i = 0; i < 60 && hold !== 'rest' && hold !== 'spring'; i++) await wait(50)
   }

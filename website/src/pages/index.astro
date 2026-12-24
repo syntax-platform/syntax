@@ -1,16 +1,18 @@
 ---
 import Library from '../components/Library.astro'
 import Make from '../components/Make.astro'
-import Mars from '../components/Mars.astro'
 import Moon from '../components/Moon.astro'
+import Top from '../components/Top.astro'
 import World from '../components/World.astro'
 import Layout from '../layouts/Layout.astro'
 ---
 
 <Layout title="Syntax" home>
-  <World />
-  <Library />
+  <div class="space sky">
+    <Top />
+    <Library />
+  </div>
   <Moon />
   <Make />
-  <Mars />
+  <World />
 </Layout>
