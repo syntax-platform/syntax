@@ -1,13 +1,21 @@
 ---
 // A page to play, right here: what a lesson feels like (lib/clock.ts), shaped like a lesson page of the app.
-import { APP } from '../lib/site'
+import Live from './Live.astro'
+import { APP, page } from '../lib/site'
 import { STEPS } from '../lib/clock'
+import { shippedCourses } from '../lib/courses'
+
+const course = shippedCourses().find(({ id }) => id === 'sample-modular-clocks')!
 
 const ring = (r: number, i: number, of: number) => ({ x: Math.sin((i * 2 * Math.PI) / of) * r, y: -Math.cos((i * 2 * Math.PI) / of) * r })
 ---
 
-<section aria-labelledby="try">
-  <h2 id="try">Go On, Try One</h2>
+<section class="room trial" aria-labelledby="try">
+  <div class="wall" style={`--wall:url(${page(`pictures/${course.id}-room.png`)})`}></div>
+  <div class="over">
+    <h2 id="try">Go On,<br />Try One</h2>
+    <Live course={course} />
+  </div>
   <div class="try" data-is="">
     <div class="pieces" aria-hidden="true"><i class="piece"></i><i class="piece"></i></div>
     <div class="body">
@@ -36,16 +44,25 @@ const ring = (r: number, i: number, of: number) => ({ x: Math.sin((i * 2 * Math.
 </script>
 
 <style is:global>
+  .trial { --px: 2.5px; padding: 34px 10px 18px; }
+  /* A hand's room is taller than its picture at that size. */
+  .trial .wall { --px: 5px; }
+  .over { position: relative; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 12px; text-align: left; }
+  .page .over h2 { padding-bottom: 26px; }
+  /* It stands on the card. */
+  .over .live { z-index: 1; margin: 0 calc(-22 * var(--px)) calc(-13.5 * var(--px)) 0; }
+  .trial:has(.try[data-is='right']) .live { animation: ring 0.5s ease-out; }
+  @keyframes ring { 0%, 100% { transform: none; } 25% { transform: translateY(-22px) rotate(-5deg); } 45% { transform: translateY(-26px) rotate(5deg); } 70% { transform: translateY(0) rotate(-2deg); } }
   .try {
-    --tone: var(--sx-border-strong);
-    max-width: 1040px;
-    margin: clamp(32px, 4vw, 56px) auto 0;
-    padding: 22px 20px 28px;
-    border: 3px solid var(--tone);
-    border-radius: 32px;
-    box-shadow: 0 7px 0 var(--tone);
+    --tone: rgb(0 0 0 / 0.42);
+    position: relative;
+    padding: 22px 20px 26px;
+    border-radius: 28px;
+    background: var(--sx-bg);
+    box-shadow: 0 8px 0 var(--tone);
+    color: var(--sx-ink);
     text-align: left;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    transition: box-shadow 0.2s ease;
   }
   .try[data-is='wrong'] { --tone: #e9a91c; }
   .try[data-is='right'] { --tone: var(--sx-right-fill); }
@@ -75,7 +92,10 @@ const ring = (r: number, i: number, of: number) => ({ x: Math.sin((i * 2 * Math.
   .try .key[hidden] { display: none; }
   .check:disabled { opacity: 0.5; cursor: default; }
   @media (min-width: 821px) {
-    .try { padding: 34px 64px 56px; border-radius: 40px; }
+    .trial { --px: 5px; padding: 60px 56px 64px; }
+    .over { padding: 0 24px; }
+    .page .over h2 { padding-bottom: 54px; }
+    .try { padding: 34px 64px 56px; border-radius: 36px; }
     .body { grid-template-columns: 380px 1fr; gap: 18px 72px; align-items: center; margin-top: 34px; }
     .question, .answer { grid-column: 2; text-align: left; }
     .question { align-self: end; }

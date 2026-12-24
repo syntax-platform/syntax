@@ -1,5 +1,6 @@
 ---
-// The page is a sheet, as in the app: it slides over the place its title stands in, and ends where Syntax begins.
+// One place and one page, as in the app: the page is a sheet that slides over the place its title stands in. When the
+// sheet has gone by, the place is there again, with the way in (End.astro).
 import App from '../components/App.astro'
 import Ask from '../components/Ask.astro'
 import Clock from '../components/Clock.astro'
@@ -9,16 +10,18 @@ import Layout from '../layouts/Layout.astro'
 ---
 
 <Layout title="Syntax" home>
-  <World />
+  <World><End /></World>
   <div class="page">
     <App />
     <Clock />
     <Ask />
   </div>
-  <End />
+  <div class="past"></div>
 </Layout>
 
 <style is:global>
+  /* Room for the place to be seen again under the page. */
+  .past { position: relative; z-index: 2; height: 100lvh; pointer-events: none; }
   .page {
     position: relative;
     z-index: 2;

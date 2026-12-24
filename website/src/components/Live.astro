@@ -1,0 +1,60 @@
+---
+// The picture of a course as the app plays it, without the room around it: a still one that moves once it is near
+// (src/site/pixelCards/live.ts), and only while it is on screen.
+import { page } from '../lib/site'
+import type { shippedCourses } from '../lib/courses'
+
+interface Props {
+  course: ReturnType<typeof shippedCourses>[number]
+}
+const { course } = Astro.props
+---
+
+<span class="live" data-scene={course.scene} data-hue={course.hue} aria-hidden="true"><img class="sx-pixels" src={page(`pictures/${course.id}-bare.png`)} width="96" height="72" alt="" loading="lazy" /></span>
+
+<script>
+  import type { SyntaxHue } from '../../../src/site/pixelCards/palette'
+  import type { SceneId } from '../../../src/site/pixelCards/scenes'
+
+  const all = [...document.querySelectorAll<HTMLElement>('.live')]
+  const near = new IntersectionObserver(async entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue
+      near.unobserve(target)
+      const el = target as HTMLElement
+      const img = el.querySelector('img')!
+      const { live } = await import('../../../src/site/pixelCards/live')
+      await img.decode().catch(() => {})
+      const still = Object.assign(document.createElement('canvas'), { width: 96, height: 72, className: 'sx-pixels' })
+      still.getContext('2d')!.drawImage(img, 0, 0)
+      img.replaceWith(still)
+      const picture = live(still, { scene: el.dataset.scene as SceneId, hue: el.dataset.hue as SyntaxHue, dark: true, w: 96, h: 72, bare: true }, 1.2)
+      if (!picture) continue
+      // Of some that take turns, only the one that is seen moves.
+      const turn = () => {
+        const seen = getComputedStyle(el).visibility !== 'hidden'
+        picture.play(seen)
+        picture.look(seen)
+      }
+      el.closest('section')?.addEventListener('change', turn)
+      turn()
+    }
+  }, { rootMargin: '400px' })
+  if (document.documentElement.classList.contains('plays')) for (const el of all) near.observe(el)
+</script>
+
+<style is:global>
+  /* `--px` is one pixel of it, and of the room it stands in. */
+  .live { position: relative; display: block; width: calc(96 * var(--px)); height: calc(72 * var(--px)); max-width: none; pointer-events: none; }
+  .live > * { display: block; width: 100%; height: 100%; max-width: none; image-rendering: pixelated; }
+  .live > [data-live] { position: absolute; inset: 0; }
+  /* A bare picture moves over its still one, so the still one has to go. */
+  .live > :not([data-live]):has(+ [data-live]) { visibility: hidden; }
+
+  /* A room in a course's colour. Its floor begins 30 pixels up. */
+  .room { position: relative; width: min(100vw - 16px, 1320px); margin-inline: calc(50% - min(50vw - 8px, 660px)); border-radius: 34px; overflow: clip; color: #fff; }
+  .room .key-big { --sx-key-face: #fff; --sx-key-face-hover: #f1f2f6; --sx-key-side: rgb(0 0 0 / 0.36); --sx-key-ink: #111318; }
+  .wall { position: absolute; inset: 0; background: var(--wall) var(--light, 50%) 100% / calc(330 * var(--px)) auto no-repeat; image-rendering: pixelated; }
+  .page .room .lead { color: rgb(255 255 255 / 0.86); }
+  @media (min-width: 821px) { .room { width: min(100vw - 48px, 1320px); margin-inline: calc(50% - min(50vw - 24px, 660px)); border-radius: 48px; } }
+</style>

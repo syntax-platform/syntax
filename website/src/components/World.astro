@@ -1,6 +1,6 @@
 ---
-// The page is this place, and its title stands in it wrong: LEARN BY READING. Three hits break READ and DO takes its
-// place (lib/play.ts). Without script, or with less motion asked for, it has already happened.
+// The page is this place, and its title stands in it wrong: LEARN BY READING. One throw knocks READ down and DO takes its
+// place, two more blow READ up where it lies (lib/play.ts). Without script, or with less motion asked for, it has already happened.
 import { SLINGSHOT, STAR } from '../lib/things'
 import { word, type Letter } from '../lib/letters'
 import { page } from '../lib/site'
@@ -99,6 +99,7 @@ const style = [
     <p>Learn math, science and code. Free.</p>
     <StartKey class="key-big" />
   </div>
+  <slot />
 </section>
 
 <script>
@@ -147,7 +148,7 @@ const style = [
     height: calc(var(--h) * var(--p) * 1px);
     margin-left: calc(var(--w) * var(--p) * -0.5px);
   }
-  .front, .sign, .again { z-index: 1; }
+  .front, .again { z-index: 4; }
   .slingshot { position: absolute; bottom: calc((var(--hold) - 31) * var(--p) * 1px); left: calc((var(--seat) - 22) * var(--p) * 1px); width: calc(44 * var(--p) * 1px); height: auto; }
   .sign { z-index: 1; }
   .sign, .front { pointer-events: none; }
@@ -205,15 +206,15 @@ const style = [
 
   .again {
     position: absolute;
-    right: max(4px, env(safe-area-inset-right, 0px));
-    bottom: env(safe-area-inset-bottom, 0px);
+    left: 4px;
+    bottom: var(--band);
     padding: 12px;
     color: #fff;
   }
   .again svg { width: 24px; height: 24px; fill: currentColor; }
 
-  /* The way in, on the ground under it all. */
-  .pitch { position: absolute; right: 0; bottom: 0; left: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 12px; height: var(--band); padding: 0 20px var(--peek); color: #fff; text-align: center; }
+  /* The way in, on the ground under it all. On a computer READ falls there, so it makes room until that is gone. */
+  .pitch { position: absolute; right: 0; bottom: 0; left: 0; z-index: 5; display: flex; flex-direction: column; justify-content: center; gap: 12px; height: var(--band); padding: 0 20px var(--peek); color: #fff; text-align: center; }
   .pitch p { font-size: 17px; font-weight: 700; line-height: 1.22; letter-spacing: -0.025em; text-wrap: balance; }
 
   @media (max-width: 499px) and (max-height: 760px) { .world { --band: 124px; --least: 540px; } }
@@ -223,6 +224,9 @@ const style = [
   @media (min-width: 1040px), (min-width: 640px) and (max-height: 560px) {
     .world { --shape: wide; --w: var(--wide-w); --seat: var(--wide-seat); --hold: var(--wide-hold); --lift: var(--peek); height: max(100svh, 400px); }
     .pitch { flex-direction: row; align-items: center; justify-content: flex-end; right: calc(50% - 146 * var(--p) * 1px); left: auto; gap: calc(var(--p) * 8px); height: calc(var(--p) * 44px + var(--peek)); padding: 0 0 var(--peek); text-align: right; }
+    .again { right: 8px; bottom: var(--peek); left: auto; }
+    .pitch { transition: opacity 0.25s, visibility 0.25s; }
+    .world[data-down] .pitch { visibility: hidden; opacity: 0; }
     .pitch .key { width: auto; margin: 0; }
     .pitch p { max-width: 9.5em; font-size: clamp(16px, calc(var(--p) * 5.4px), 34px); }
     .world .scene { --side: 0; --far: 118; }

@@ -2,8 +2,11 @@ import { nudge } from './nudge'
 
 const DUST = ['#ffffff', '#e8e6f8', '#c9c6e2', '#ffd34d']
 
-/** The gold letters fall into their place one after the other, each with its dust, once, when there is somebody to see it. */
+/** The place is the way in for as long as the page's end is in sight, and its title again above that. The gold letters fall into their place one after the other, each with its dust, once, when there is somebody to see it. */
 export function end(place: HTMLElement) {
+  const world = place.closest<HTMLElement>('.world')!
+  // The page still lies over all of it when it changes.
+  new IntersectionObserver(([past]) => world.toggleAttribute('data-end', past!.isIntersecting), { rootMargin: '0px 0px 120px 0px' }).observe(document.querySelector('.past')!)
   if (!document.documentElement.classList.contains('plays')) return
   const go = place.querySelector<HTMLElement>('.go')!
   const letters = [...go.querySelectorAll<HTMLElement>('.letter')]
@@ -36,5 +39,5 @@ export function end(place: HTMLElement) {
       const fall = letter.animate([{ translate: `0 ${-high}px` }, { translate: '0 0' }], { duration: 430, delay: i * 130, easing: 'cubic-bezier(0.33, 0, 0.67, 0.33)', fill: 'backwards' })
       void fall.finished.then(() => land(letter), () => {})
     }
-  }, { rootMargin: '0px 0px -12% 0px' }).observe(go)
+  }, { rootMargin: '0px 0px -45% 0px' }).observe(document.querySelector('.past')!)
 }
