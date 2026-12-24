@@ -1,6 +1,6 @@
 import { buildPixelPalette, type RGB } from '../../../src/site/pixelCards/palette'
 import { PixelStage } from '../../../src/site/pixelCards/stage'
-import { goldStar, outline } from '../../../src/site/welcome/signInScenes'
+import { goldStar, outline } from './draw'
 
 /** The picture of the slingshot, and how far up in it the ground is. */
 export const SLINGSHOT = { w: 44, h: 40, foot: 6 }

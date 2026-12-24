@@ -15,7 +15,7 @@ const BAYER4 = [
 const BAYER_LUT = new Float32Array(16)
 for (let i = 0; i < 16; i++) BAYER_LUT[i] = (BAYER4[i]! + 0.5) / 16
 
-function bayer(x: number, y: number): number {
+export function bayer(x: number, y: number): number {
   return BAYER_LUT[((y & 3) << 2) | (x & 3)]!
 }
 

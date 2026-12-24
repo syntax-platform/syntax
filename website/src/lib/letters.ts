@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 import { bayer, PixelStage } from '../../../src/site/pixelCards/stage'
-import { hash } from '../../../src/site/welcome/signInScenes'
+import { hash } from './draw'
 import type { RGB } from '../../../src/site/pixelCards/palette'
 import { png } from './pixels'
 
