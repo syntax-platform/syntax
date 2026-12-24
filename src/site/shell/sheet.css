@@ -1,9 +1,11 @@
-/* Between Home and a page (travel.ts). Three things, one clock, one curve:
+/* Between Home and a page (travel.ts). Three things, one clock, one curve, and behind them the sky, which stands still:
    1. The page is a sheet over Home: on a page it lies over all of it, on Home it is below the window.
-   2. Home gives way: it stands a little higher and darker while a page is over it, and comes forward as the page leaves.
-   3. What the bar has at one end of the way fades into what it has at the other.
+   2. Home gives way: it stands a little higher while a page is over it, and comes down to its place as the page leaves.
+   3. The bar opens and closes: its grounds slide out from under each other, and one thing is gone before the next comes.
    They must share the clock: Home is only ever uncovered where the sheet has not come yet, or has already left. */
 .sx-shell {
+  /* The ground of the S alone. */
+  --s-ground: calc(34px + 2 * var(--sx-shell-pad));
   --away: 100dvh;
   --behind: -7dvh;
   --sheet: 400ms cubic-bezier(0.28, 0.32, 0.08, 1);
@@ -17,7 +19,7 @@
   border-radius: 22px 22px 0 0;
 }
 
-/* The hills stand still behind the bar and come into sight there; the sheet goes under them. */
+/* The sky behind the bar is in front of every page, so what scrolls goes under it. */
 .sx-world-strip {
   z-index: 4;
 }
@@ -27,29 +29,8 @@
   transform: translateY(var(--away));
 }
 
-.sx-shell[data-place='home'] .sx-world-strip {
-  visibility: hidden;
-  opacity: 0;
-}
-
-/* The shade between them. */
-.sx-shell::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 2;
-  background: #08061c;
-  opacity: 0.34;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.sx-shell[data-place='home']::after {
-  opacity: 0;
-}
-
 /* What a page lies over is not drawn. */
-.sx-shell:not([data-place='home']) .sx-world-land {
+.sx-shell:not([data-place='home']) .sx-world:not(.sx-world-strip) {
   visibility: hidden;
 }
 
@@ -70,7 +51,7 @@
 }
 
 /* ---- On the way ---- */
-html[data-travel='sheet'] .sx-shell :is(.sx-shell-start, .sx-world-land, .sx-home *, .sx-dock *) {
+html[data-travel='sheet'] .sx-shell :is(.sx-shell-start, .sx-home *, .sx-dock *) {
   transition: none;
 }
 
@@ -87,13 +68,10 @@ html[data-travel='sheet'] .sx-shell .sx-dock[data-home='closed'] .sx-home-mark {
   transition: translate var(--sheet);
 }
 
-html[data-travel='sheet'] .sx-shell .sx-world-land {
+html[data-travel='sheet'] .sx-shell .sx-world {
   visibility: visible;
 }
 
-html[data-travel='sheet'] .sx-shell::after,
-html[data-travel='sheet'] .sx-shell .sx-world-strip,
-html[data-travel='sheet'] .sx-shell .sx-shell-start:not([data-at='closed']),
 html[data-travel='sheet'] .sx-shell .sx-places .sx-dock-wide {
   visibility: visible;
   transition: opacity var(--sheet);
@@ -101,25 +79,55 @@ html[data-travel='sheet'] .sx-shell .sx-places .sx-dock-wide {
 
 html[data-travel='sheet'] .sx-shell .sx-dock[data-home='open'] .sx-home-mark {
   visibility: visible;
-  transition: opacity var(--sheet), translate var(--sheet);
+  transition: opacity 120ms, translate var(--sheet);
 }
 
-/* The S alone is never wider than what fades over it, so its ground stays whole. */
-.sx-shell[data-place='home'] .sx-shell-start[data-at='page'] {
+/* In the corner the name of Syntax lies ready behind the S, and its ground slides out from there. */
+.sx-shell .sx-shell-start[data-at='away'] {
+  transform: translateX(calc(-100% + var(--s-ground)));
+}
+
+.sx-shell-start[data-at='away'] > *,
+.sx-shell[data-place='home'] .sx-shell-start:is([data-at='place'], [data-at='page']):not(:has(+ [data-at='closed'])) > * {
   opacity: 0;
 }
 
-/* To a closed Home, whose corner is empty, it goes out by its side, as the name does. */
-html[data-travel='sheet'] .sx-shell .sx-shell-start:is([data-at='place'], [data-at='page']) {
-  transition: opacity var(--sheet), transform var(--sheet);
+.sx-shell[data-place='home'] .sx-shell-start:is([data-at='place'], [data-at='page']):not(:has(+ [data-at='closed'])) {
+  z-index: 2;
+  background: none;
 }
 
+.sx-shell[data-place='home'] .sx-shell-start:is([data-at='place'], [data-at='page']):not(:has(+ [data-at='closed']))::after,
+.sx-shell[data-place='home'] .sx-shell-start[data-at='page']::before {
+  opacity: 0;
+}
+
+html[data-travel='sheet'] .sx-shell .sx-shell-start:not([data-at='closed']) {
+  visibility: visible;
+  transition: transform var(--sheet);
+}
+
+/* What goes is gone before what comes is there. */
+html[data-travel='sheet'] .sx-shell .sx-shell-start > * {
+  transition: opacity 110ms;
+}
+
+html[data-travel='sheet'] .sx-shell[data-place='home'] .sx-shell-start[data-at='open'] > *,
+html[data-travel='sheet'] .sx-shell:not([data-place='home']) .sx-shell-start:is([data-at='place'], [data-at='page']) > * {
+  transition: opacity 160ms 130ms;
+}
+
+html[data-travel='sheet'] .sx-shell[data-place='home'] .sx-dock[data-home='open'] .sx-home-mark {
+  transition: opacity 160ms 170ms, translate var(--sheet);
+}
+
+/* To a closed Home, whose corner is empty, it goes out by its side, as the name does. */
 .sx-shell[data-place='home'] .sx-shell-start:has(+ [data-at='closed']) {
   transform: translateX(calc(-100% - var(--notch-ear)));
 }
 
 @starting-style {
-  html[data-travel='sheet'] .sx-shell-start[data-at='page'] {
+  html[data-travel='sheet'] .sx-shell:not(:has(.sx-dock[data-home='closed'])) .sx-shell-start:is([data-at='place'], [data-at='page']) > * {
     opacity: 0;
   }
 

@@ -57,7 +57,7 @@ function picture(root: HTMLElement): string {
     image.height = canvas.height
     image.decoding = 'sync'
     try {
-      if (drawn[i]!.offsetParent !== null || drawn[i]!.closest('.sx-world')) image.src = drawn[i]!.toDataURL()
+      if (drawn[i]!.offsetParent !== null) image.src = drawn[i]!.toDataURL()
     } catch {
       // A picture from elsewhere cannot be read back; its place stays empty until the page is there.
     }

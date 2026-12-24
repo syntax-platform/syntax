@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { openHome, useHomeOpen } from '../shell/place'
 import { moving } from '../shell/travel'
 import { PLACES } from '../shell/placeList'
@@ -15,27 +15,6 @@ import { useOpenLesson } from './useOpenLesson'
 import './home.css'
 
 const theMark = () => document.querySelector<HTMLElement>('.sx-home-mark')
-
-/** The hills stand this far above the ground's edge, so a little green always shows. */
-const HILLS = 30
-
-/** Tells the landscape where the ground begins, and it stands its hills there (world.css). */
-function useRidge(root: RefObject<HTMLElement | null>, apart: boolean): void {
-  useLayoutEffect(() => {
-    const ground = root.current?.querySelector<HTMLElement>('.sx-home-ground')
-    // On the land itself and nowhere above it: whatever is written there, everything below it has its styles worked out again.
-    const land = root.current?.closest('.sx-shell')?.querySelector<HTMLElement>('.sx-world-land')
-    if (!ground || !land) return
-    if (!apart) return void land.style.removeProperty('--home-ridge')
-    const place = () => land.style.setProperty('--home-ridge', `${ground.offsetTop - HILLS}px`)
-    place()
-    if (typeof ResizeObserver === 'undefined') return
-    const watch = new ResizeObserver(place)
-    watch.observe(root.current!)
-    watch.observe(ground)
-    return () => watch.disconnect()
-  }, [root, apart])
-}
 
 export interface HomeProps {
   open: boolean
@@ -76,8 +55,6 @@ function HomeStage({ active, onNavigate, children }: Pick<HomeProps, 'onNavigate
     const at = document.activeElement
     if (active && !apart && at && at !== document.body && (root.current?.contains(at) || at.closest('.sx-places'))) quietFocus(theMark())
   }, [active, apart])
-
-  useRidge(root, apart)
 
   const was = useRef(apart)
   useLayoutEffect(() => {

@@ -49,7 +49,7 @@ const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
 
 /**
- * Everything on screen that is not a page: the landscape behind it all, the bar, Home, and the way in and out of a lesson.
+ * Everything on screen that is not a page: the sky behind it all, the bar, Home, and the way in and out of a lesson.
  * There are no tabs. Home is where every other place is entered from, and the S in the bar leads back to it. The page
  * under Home stays mounted, so the Library is where it was left.
  */
@@ -112,7 +112,7 @@ export function Shell({
           Skip to content
         </a>
       )}
-      <World live={home} />
+      <World />
       {!alone && (
         <ShellBar
           route={route}

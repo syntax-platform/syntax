@@ -5,8 +5,8 @@ import { keepUnder, letGo, type Mover } from './place'
 import { PLACES } from './placeList'
 
 /**
- * Going from one place to another. Between Home and a page one thing moves: the page, a whole sheet with its strip of
- * hills, which rises over Home and sinks off it again. Everything else is there from the first picture. The movement
+ * Going from one place to another. Between Home and a page one thing moves: the page, a whole sheet,
+ * which rises over Home and sinks off it again. Everything else is there from the first picture. The movement
  * itself is one transition in sheet.css, so it can turn round anywhere; this only says when it begins (`data-travel` on
  * `<html>`) and clears up when it has ended. Between two pages the new one glides in a little from its side. Steps inside
  * one page and lessons (lessonDoor.ts) move by themselves.
