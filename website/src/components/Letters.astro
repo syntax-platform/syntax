@@ -11,9 +11,11 @@ interface Props {
   size: [wide: number, narrow: number]
   stuff?: Stuff
   way: 'float' | 'stand' | 'still'
+  /** How far the rows go down to the right, if they are stairs. */
+  stairs?: [wide: number, narrow: number]
 }
-const { as: Tag = 'h2', wide, narrow, size, stuff = 'chalk', way } = Astro.props
-const [w, n] = [await block(wide, stuff, size[0]), await block(narrow, stuff, size[1])]
+const { as: Tag = 'h2', wide, narrow, size, stuff = 'chalk', way, stairs } = Astro.props
+const [w, n] = [await block(wide, stuff, size[0], stairs?.[0]), await block(narrow, stuff, size[1], stairs?.[1])]
 const WIDE = '(min-width: 1040px), (min-width: 640px) and (max-height: 560px)'
 ---
 

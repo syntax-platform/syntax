@@ -113,11 +113,11 @@ export function drawLand(look: Look, shape: Shape, clouds: Picture): PixelStage 
   // Nothing passes behind the sun: what is drawn from here on stands in front of it.
   s.clear()
 
-  const fill = (top: (x: number) => number, colour: RGB, lip: RGB | null, shade?: RGB) => {
+  const fill = (top: (x: number) => number, colour: RGB, lip: RGB | null, shade?: RGB, over = 34) => {
     for (let x = 0; x < w; x++) {
       const from = y(top(x - mid))
       for (let row = from; row < h; row++) {
-        const deep = (row - from - 6) / 34
+        const deep = (row - from - over * 0.18) / over
         s.setBgPixel(x, row, shade && deep > bayer(x, row) ? shade : colour)
       }
       if (lip) s.setBgPixel(x, from, lip)
@@ -126,7 +126,7 @@ export function drawLand(look: Look, shape: Shape, clouds: Picture): PixelStage 
   fill(x => 92 + Math.sin(x * 0.05 + 1.3) * 5 + Math.sin(x * 0.115 + 2.6) * 2, paint.far, null)
   fill(x => hillUp(scene, x), paint.hill, paint.hillLip, mixRgb(paint.hill, paint.near, 0.35))
   if (look === 'moon' || look === 'mars') craters(s, wide, y, x => hillUp(scene, x - mid), mixRgb(paint.hill, paint.near, 0.5), paint.hillLip)
-  fill(x => frontUp(scene, x), mixRgb(paint.near, paint.nearLip, 0.1), paint.nearLip, paint.near)
+  fill(x => frontUp(scene, x), mixRgb(paint.near, paint.nearLip, 0.1), paint.nearLip, paint.near, 11)
   // The foot is one flat colour, which the next part of the page goes on from.
   for (let row = h - 4; row < h; row++) for (let x = 0; x < w; x++) s.setBgPixel(x, row, paint.near)
   if (look === 'day' || look === 'night') grass(s, w, x => y(frontUp(scene, x - mid)), look === 'night')

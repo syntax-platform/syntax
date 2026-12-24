@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { CourseArtKind, CourseCoverHue } from '../../../src/site/library/libraryModel'
 import { sceneForLesson } from '../../../src/site/pixelCards/courseSceneMap'
+import { HUE_BASE_HEX } from '../../../src/site/pixelCards/palette'
 import type { SceneId } from '../../../src/site/pixelCards/scenes'
 
 const COURSES = fileURLToPath(new URL('../../../courses', import.meta.url))
@@ -11,6 +12,8 @@ interface ShippedCourse {
   name: string
   subject: string
   hue: CourseCoverHue
+  /** That colour itself. */
+  colour: string
   scene: SceneId
 }
 
@@ -21,6 +24,7 @@ export function shippedCourses(): ShippedCourse[] {
     .sort()
     .map(file => {
       const doc = JSON.parse(readFileSync(`${COURSES}/${file}`, 'utf8'))
-      return { id: doc.id, name: doc.name, subject: doc.subject, hue: doc.colour ?? 'blue', scene: sceneForLesson(doc.id, doc.picture as CourseArtKind) }
+      const hue: CourseCoverHue = doc.colour ?? 'blue'
+      return { id: doc.id, name: doc.name, subject: doc.subject, hue, colour: HUE_BASE_HEX[hue].light, scene: sceneForLesson(doc.id, doc.picture as CourseArtKind) }
     })
 }

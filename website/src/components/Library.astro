@@ -1,0 +1,89 @@
+---
+// What is in Syntax. Its real courses fall down the stairs of their subjects, and pressing one opens it below, in
+// photographs of the app itself (public/app). Without script each one is a link to its course.
+import Letters from './Letters.astro'
+import { shippedCourses } from '../lib/courses'
+import { APP, page } from '../lib/site'
+
+const courses = shippedCourses()
+const first = courses.find(course => course.id === 'sample-orbits-and-gravity')!
+---
+
+<section class="space library" aria-labelledby="library">
+  <img class="nebula" src={page('art/nebula-violet.png')} width="640" height="400" alt="" loading="lazy" />
+  {(['day', 'night'] as const).map(time => (
+    <picture>
+      <source srcset={page(`pictures/under-${time}-wide.png`)} media="(min-width: 1040px), (min-width: 640px) and (max-height: 560px)" />
+      <img class={`underside ${time}-only`} src={page(`pictures/under-${time}-narrow.png`)} alt="" />
+    </picture>
+  ))}
+  <div class="stairs">
+    <div id="library"><Letters wide={['MATH', 'SCIENCE', 'CODE']} narrow={['MATH', 'SCIENCE', 'CODE']} size={[0.9, 0.62]} stairs={[304, 122]} way="still" /></div>
+    <p class="words">Pick a course. Every page gives you something to do, and tells you why when you miss.</p>
+  </div>
+  <ul class="tiles">
+    {courses.map(({ id, name, colour }) => (
+      <li><a class="tile" href={`${APP}course/${id}`} data-id={id} data-name={name} style={`--course:${colour}`} aria-current={id === first.id ? 'true' : undefined} draggable="false">
+        <img src={page(`pictures/${id}.png`)} width="96" height="72" alt={name} draggable="false" />
+      </a></li>
+    ))}
+  </ul>
+  <a class="look" href={`${APP}course/${first.id}`} style={`--course:${first.colour}`}>
+    <span class="screen desk"><img src={page(`app/${first.id}.webp`)} width="1440" height="900" alt="" loading="lazy" /></span>
+    <span class="screen phone"><img src={page(`app/${first.id}-phone.webp`)} width="585" height="1266" alt="" loading="lazy" /></span>
+    <span class="key key-big"><span class="key-face"><span>Open <span data-name aria-live="polite">{first.name}</span></span></span></span>
+  </a>
+</section>
+
+<script>
+  import { library } from '../lib/library'
+
+  library(document.querySelector<HTMLElement>('.library')!)
+</script>
+
+<style is:global>
+  .library { --wide: calc(122 * var(--p) * 1px); --tile: calc(var(--p) * 0.3334px); padding: calc(78 * var(--p) * 1px) 0 96px; }
+  .library .stairs { position: relative; width: var(--wide); margin: 0 auto; padding-top: calc(38 * var(--p) * 1px); }
+  .library .stairs p { padding: 22px 0 6px; font-size: 18px; font-weight: 650; line-height: 1.4; letter-spacing: -0.015em; text-wrap: balance; }
+
+  .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: var(--wide); margin: 14px auto 0; }
+  .tile {
+    position: relative;
+    display: block;
+    width: calc(80 * var(--tile));
+    height: calc(64 * var(--tile) + 5px);
+    padding-bottom: 5px;
+    overflow: hidden;
+    border-radius: 13px;
+    background: color-mix(in oklab, var(--course) 46%, #000);
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* The picture is drawn a whole number of dots to one of its own, and only its middle shows. */
+  .tile img { width: calc(96 * var(--tile)); max-width: none; height: calc(72 * var(--tile)); margin: calc(-4 * var(--tile)) calc(-8 * var(--tile)); image-rendering: pixelated; }
+  .tile::before { content: ''; position: absolute; inset: 0 0 5px; overflow: hidden; border-radius: inherit; box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.16); }
+  .tile[aria-current]::before { box-shadow: inset 0 0 0 3px #fff; }
+
+  /* With motion they are loose, over the whole place. */
+  .library[data-falls] .tiles { position: absolute; inset: 0; z-index: 2; display: block; width: auto; margin: 0; pointer-events: none; }
+  .library[data-falls] .tile { position: absolute; top: 0; left: 0; pointer-events: auto; cursor: grab; touch-action: pan-y; will-change: transform; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .library[data-falls] .tile:active { cursor: grabbing; }
+
+  .look { position: relative; display: flex; flex-direction: column; align-items: center; gap: 26px; width: 300px; margin: 26px auto 0; }
+  .screen { position: relative; display: block; overflow: hidden; background: #0d0e13; }
+  .screen::after { content: ''; position: absolute; inset: 0; border: 3px solid color-mix(in oklab, var(--course) 62%, #fff 8%); border-radius: inherit; transition: border-color 0.3s ease; }
+  .screen img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .screen img.over { position: absolute; inset: 0; }
+  .screen.desk { display: none; }
+  .screen.phone { width: 300px; height: 649px; border-radius: 40px; }
+
+  @media (min-width: 1040px), (min-width: 640px) and (max-height: 560px) {
+    .library { --wide: calc(304 * var(--p) * 1px); --tile: calc(var(--p) * 0.5px); padding: calc(70 * var(--p) * 1px) 0 150px; }
+    .library .stairs { padding-top: calc(44 * var(--p) * 1px); }
+    .library .stairs p { position: absolute; bottom: 0; left: 0; width: calc(146 * var(--p) * 1px); padding: 0; font-size: clamp(18px, calc(var(--p) * 6.5px), 34px); line-height: 1.3; }
+    .tiles { flex-wrap: nowrap; margin-top: 26px; }
+    .tile { border-radius: 18px; }
+    .look { flex-direction: row; flex-wrap: wrap; justify-content: space-between; gap: 34px 0; width: var(--wide); margin-top: calc(var(--p) * 4px); }
+    .screen.desk { display: block; width: calc(228 * var(--p) * 1px); aspect-ratio: 1440 / 900; border-radius: calc(var(--p) * 4px); }
+    .screen.phone { width: auto; height: calc(142.5 * var(--p) * 1px); aspect-ratio: 585 / 1266; border-radius: calc(var(--p) * 7px); }
+  }
+</style>

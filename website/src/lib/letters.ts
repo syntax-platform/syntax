@@ -116,14 +116,16 @@ export interface Block {
   h: number
 }
 
-/** Rows of words as one block with one left edge. */
-export async function block(rows: readonly string[], stuff: Stuff, size: number): Promise<Block> {
+/** Rows of words as one block with one left edge, or as stairs that go down to the right over `stairs`. */
+export async function block(rows: readonly string[], stuff: Stuff, size: number, stairs?: number): Promise<Block> {
   const drawn = await Promise.all(rows.map(row => word(row, stuff, size)))
   const { h, deep } = drawn[0]![0]!
   const step = h + deep + Math.max(2, Math.round(3 * size))
+  const long = drawn.map(row => row.at(-1)!.x + row.at(-1)!.w + deep)
+  const from = (i: number) => (stairs ? Math.round(((stairs - long[i]!) * i) / (rows.length - 1)) : 0)
   return {
-    letters: drawn.flatMap((row, i) => row.map(letter => ({ ...letter, left: letter.x, up: (rows.length - 1 - i) * step }))),
-    w: Math.max(...drawn.map(row => row.at(-1)!.x + row.at(-1)!.w)) + deep,
+    letters: drawn.flatMap((row, i) => row.map(letter => ({ ...letter, left: from(i) + letter.x, up: (rows.length - 1 - i) * step }))),
+    w: stairs ?? Math.max(...long),
     h: (rows.length - 1) * step + h + deep,
   }
 }

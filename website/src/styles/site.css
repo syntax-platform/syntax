@@ -91,10 +91,13 @@ h1, h2 { font-weight: 800; letter-spacing: -0.06em; line-height: 0.92; }
   left: 50%;
   width: calc(640 * var(--p) * 1px);
   max-width: none;
+  height: auto;
   margin-left: calc(-320 * var(--p) * 1px);
   image-rendering: pixelated;
   pointer-events: none;
 }
+/* Words in space stand on plain dark, so that no star is read as a letter's. */
+.space .words { background: var(--space); box-shadow: 0 0 12px 12px var(--space); }
 /* The round underside of the world above. */
 .underside {
   position: absolute;
@@ -102,6 +105,7 @@ h1, h2 { font-weight: 800; letter-spacing: -0.06em; line-height: 0.92; }
   left: 50%;
   width: calc(360 * var(--p) * 1px);
   max-width: none;
+  height: auto;
   margin-left: calc(-180 * var(--p) * 1px);
   image-rendering: pixelated;
   pointer-events: none;
