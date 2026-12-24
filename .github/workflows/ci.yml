@@ -114,6 +114,13 @@ jobs:
     if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 15
     defaults:
       run:
         working-directory: server
@@ -133,6 +140,10 @@ jobs:
       - run: node ../scripts/install-server.mjs
       - run: npm run typecheck
       - run: npm test
+      # Again on what the released server runs on: only there do two requests really run at once.
+      - run: npm test
+        env:
+          TEST_POSTGRES: postgres://postgres@127.0.0.1:5432/postgres
 
   # The one check main requires before a pull request merges. A job skipped because its files did not change counts
   # as passing; a failed or cancelled one does not.

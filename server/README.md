@@ -34,7 +34,7 @@ Environment (names only; never commit values):
 | `SYNTAX_SLOW_QUERY_MS` | A query slower than this is logged, without its values. Default 300. |
 | `SYNTAX_REPORT_READ_KEY` | Lets `npm run reports` read the problems people report. At least 32 characters. Without it nobody can read them. |
 
-Checks: `npm run typecheck` and `npm test` (in-process with PGlite, a few seconds).
+Checks: `npm run typecheck` and `npm test` (in-process with PGlite, a few seconds). `TEST_POSTGRES=postgres://postgres@127.0.0.1:5432/postgres npm test` runs the same tests on a real Postgres, as CI also does: PGlite does one thing at a time, so two requests at once only meet there.
 
 ## Auth
 

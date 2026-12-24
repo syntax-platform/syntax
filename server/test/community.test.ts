@@ -2,8 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
 import { adminOf } from '../src/admin.ts'
 import { createApp } from '../src/app.ts'
-import { openDb } from '../src/db/index.ts'
-import { setup } from './helpers.ts'
+import { openTestDb, setup } from './helpers.ts'
 
 let t: Awaited<ReturnType<typeof setup>>
 before(async () => {
@@ -89,7 +88,7 @@ it('serves listed published courses at GET /api/community with subject, search, 
 })
 
 it('enforces sliding-window rate limits while keeping /health exempt', async () => {
-  const opened = await openDb()
+  const opened = await openTestDb()
   try {
     const app = createApp(
       opened.db,
