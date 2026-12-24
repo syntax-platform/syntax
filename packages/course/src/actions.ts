@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { Course, PageContent, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
 import { DOES } from './directions.js'
 import { listOps, type OpCall } from './ops.js'
+import { PlanInput, PlannedWord } from './plan.js'
 import { ROUTES } from './routes.js'
 
 /**
@@ -264,9 +265,30 @@ export const ACTIONS = {
     input: z.object({ course: z.unknown().optional() }),
     answer: Checked,
   },
+  plan_course: {
+    does: DOES.plan_course,
+    ...ROUTES.plan_course, gate: 'signed-in',
+    input: PlanInput.extend({ asked: z.string().max(500).optional().describe('What the person asked for, in one sentence.'), courseId: CourseId.optional().describe('A course that exists, to plan more lessons for it.') }),
+    answer: z.object({
+      courseId: z.string().nullable().describe('What write_lesson takes. Null until a plan is kept.'),
+      text: z.string().describe('How to go on, for an AI to read.'),
+    }),
+  },
+  write_lesson: {
+    does: DOES.write_lesson,
+    ...ROUTES.write_lesson, gate: 'signed-in',
+    input: z.object({
+      courseId: z.string().min(1).max(64).describe('From plan_course.'),
+      lessonId: z.string().min(1).max(64).describe('From the last answer.'),
+      pages: z.unknown().optional().describe('The pages in order.'),
+      words: z.array(PlannedWord).max(12).optional().describe('New words this lesson explains that the plan did not have.'),
+    }),
+    answer: z.object({ courseId: z.string(), version: Version, text: z.string(), change: Change.optional() }),
+  },
   create_course: {
     does: DOES.create_course,
-    ...ROUTES.create_course, gate: 'signed-in',
+    // An AI plans first. The website, the CLI and an older MCP still make a course whole.
+    ...ROUTES.create_course, gate: 'signed-in', quiet: true,
     input: z.object({
       course: z.unknown().optional(),
       asked: z.string().max(500).optional().describe('The request, in one sentence, with its first change.'),
@@ -434,12 +456,11 @@ export type ActionName = keyof typeof ACTIONS
 export type ActionInput<N extends ActionName> = z.infer<(typeof ACTIONS)[N]['input']>
 export type ActionAnswer<N extends ActionName> = z.infer<(typeof ACTIONS)[N]['answer']>
 
-/** Undo and import write these. An AI that replaced a whole course would lose what the person changed. */
-const NOT_FOR_AN_AI = new Set(['course.replace', 'lesson.restore'])
+/** Undo and import write the first two: an AI that replaced a whole course would lose what the person changed. A new lesson is planned, then written. */
+const NOT_FOR_AN_AI = new Set(['course.replace', 'lesson.restore', 'lesson.add'])
 
 /** An edit and its arguments on one line, like "page.move { lessonId, pageId, toLessonId?, to }". */
 const editLine = ({ op, args }: ReturnType<typeof listOps>[number]): string => {
-  if (op === 'lesson.add') return 'lesson.add { id, name, pages, at? }'
   const { properties = {}, required = [] } = args as { properties?: object; required?: string[] }
   return `${op} { ${Object.keys(properties).map(name => (required.includes(name) ? name : `${name}?`)).join(', ')} }`
 }
@@ -485,6 +506,12 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
       },
     }
   }
+  if (name === 'write_lesson') {
+    properties.pages = {
+      type: 'array', minItems: 1, description: 'The pages in order, 6 to 10.',
+      items: { type: 'object', required: ['kind', 'input'], properties: { kind: { type: 'string' }, before: { type: 'array', items: { type: 'object', description: BEFORE } }, input: { type: 'object', description: 'What this kind takes: plan_course showed each kind, and read_kind has the rest.' } } },
+    }
+  }
   if (name === 'create_course') {
     const course = shown(Course)
     for (const field of FILLED_IN) delete course.properties![field]
@@ -492,6 +519,6 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
   }
   if (name === 'check_course') properties.course = { type: 'object', description: 'A whole course, as create_course takes it.' }
   // `ops` and `course` are optional to the door only so the course core can say what is missing.
-  const required = [...(schema.required ?? []), ...['ops', 'course'].filter(key => key in properties)]
+  const required = [...(schema.required ?? []), ...['ops', 'course', 'pages'].filter(key => key in properties)]
   return { ...schema, properties, required }
 }

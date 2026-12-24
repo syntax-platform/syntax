@@ -4,27 +4,39 @@
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
 import type { KindRegistry } from './kinds.js'
 import type { Problem } from './problems.js'
+import { saidIn, wordCount } from './said.js'
 
 export const craftFixes = {
-  'reading-twice': 'Put a page to do between them, or move the second one\'s idea into a question and its "why".',
-  'reading-most': 'Turn reading pages into pages to do: let the learner try first, then say why in "why".',
-  'reading-long': 'Keep the one sentence the next page needs. Move the rest into the "why" of the pages where it matters.',
+  'reading-run': 'Put a page to do after the first or second of them, so the learner uses each thing as they meet it.',
+  'reading-most': 'Add pages where the learner uses what was just explained.',
+  'reading-long': 'Say one thing on this page, in two or three short sentences. Give the next thing its own page after a question, or leave it out.',
+  'page-heavy': 'Shorten the choices to a few words each, and the question to one sentence.',
   'reading-list': 'Ask with it instead: match-pairs for names and meanings, put-in-order for steps, choose-many for what belongs.',
   'nothing-to-do': 'Add pages where the learner answers, builds, orders or moves something.',
+  'only-choosing': 'Let the learner make something in this lesson: put-in-order for lines or steps, keypad for a value to work out, or another page where the answer is built.',
   'one-kind-only': 'Change some to another kind: put-in-order for steps or lines of code, match-pairs, keypad for a number to work out, plot, write-code.',
   'asks-about-the-text': 'Ask about the thing itself, with a case the learner has not seen.',
   'not-on-the-page': 'Put it in "before" again, changed as the question says. The learner sees one page at a time.',
-  'silent-mistake': 'Give each wrong choice a "hint": what the person who picks it is thinking, and what to look at.',
+  'code-not-shown': 'Put the code above the question: "before": [{ "figure": { "type": "code", "language": "...", "code": "..." } }], beside "input".',
+  'about-the-course': 'Leave the course out of it. Ask about the subject, or start teaching it.',
+  'sends-away': 'Keep the learner here: show the code or the thing, and ask about it. They can try it elsewhere afterwards.',
+  'silent-mistake': 'Give each wrong choice a "hint", or the page its "mistakes": what the person who gets it wrong is thinking, and what to look at.',
   'hint-gives-answer': 'Point at what to look at. The learner still has to find the answer.',
   'no-reason': 'Add "why": one or two sentences on why the right answer is right.',
 }
 type Code = keyof typeof craftFixes
 
-/** The longest a page of reading may be: about 60 words, which is one idea. */
-export const READING_LIMIT = 400
-/** Of a lesson's pages, the share that may be only for reading. */
-export const READING_SHARE = 0.4
+/** The most words on a page of reading, code left out: one idea with its example. */
+export const READING_WORDS = 70
+/** The most words on a page that asks something, choices included. */
+export const ASKING_WORDS = 95
+/** Of a lesson's pages, the share that may be only for reading. Explaining is not the fault: the course its learner
+ *  liked best explains on half its pages, and one that never explained was the most disliked. */
+export const READING_SHARE = 0.6
+/** Pages of reading that may follow each other. */
+export const READING_RUN = 2
 
+const ONLY_CHOOSING = new Set(['choose-one', 'choose-many', 'match-pairs'])
 const isReading = (page: PageDoc) => page.kind === 'text'
 const LIST_LINE = /^[ \t]*(?:[•*–-]|\d+[.)])[ \t]+\S/gm
 /** Questions about what the course said, which looking back answers and which teach nothing. A text the lesson itself
@@ -37,6 +49,14 @@ const ABOUT_THE_TEXT = new RegExp(`\\baccording to ${OWN}\\b|\\b${OWN}\\b[^?.]{0
 const THING = '(?:program|code|chart|graph|picture|diagram|table|example|drawing)'
 const FROM_BEFORE = new RegExp(`(?:^|[.?!]\\s+)(?:now,? |in |with |use |take )*the same ${THING}\\b|\\bthe (?:previous|earlier) ${THING}\\b|\\b${THING} (?:from|on|in) the (?:previous|last|earlier) (?:page|question|step)\\b`, 'i')
 
+/** Talk about the course where the subject should be: "What is the goal of this course?", "In this lesson you will learn". */
+const ABOUT_THE_COURSE = /\b(?:goal|purpose|point|aim|focus|idea|order) of (?:this|the) (?:course|lesson|tutorial)\b|\b(?:this|the) (?:course|lesson|tutorial) (?:is|will|covers?|teaches|builds?|starts?|aims?|goes|has)\b|\bin (?:this|the next|the last) (?:course|lesson|tutorial|page)\b|\bwelcome to (?:this|the) (?:course|lesson)\b/i
+/** "What does this code print?" with no code to be seen. */
+const ASKS_ABOUT_CODE = /\b(?:this|the) (?:code|program|snippet|loop|method|function|query|command) (?:print|show|do|return|output|display|give|run)|\b(?:what|which|how many)\b[^.?]*\b(?:this|these|the following) (?:code|program|snippet|line|lines|loop|method|function|query)\b/i
+const SHOWS_CODE = /`|\[\[|=>|[;{}]/
+/** Told to leave and work in another program. */
+const SENDS_AWAY = /(?:^|[.!:]\s+|\bnow |\bthen |^build:?\s)(?:open|launch|install|download|start) (?:up )?(?:your |the |a |an )?(?:IDE|editor|terminal|command (?:line|prompt)|IntelliJ|Eclipse|VS ?Code|Visual Studio|JDK|Android Studio|project|console)\b/im
+
 const words = (text: string) => ` ${text.toLowerCase().replace(/[`$*_"'“”‘’]/g, '').replace(/[^\p{L}\p{N}.+%/=<>-]+/gu, ' ').replace(/[.](?=\s|$)/g, '').trim()} `
 
 type Choice = { id: string; label: string; hint?: string }
@@ -48,11 +68,19 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
     const body = String(input.body ?? '')
     const items = body.match(LIST_LINE)?.length ?? 0
     if (items >= 3) found.push({ code: 'reading-list', field: 'body', message: `This is a list of ${items} things to read. Nobody learns from a list they only look at.` })
-    if (body.length > READING_LIMIT) found.push({ code: 'reading-long', field: 'body', message: `This is ${body.length} characters to read, and ${READING_LIMIT} is the most.` })
+    const long = wordCount(body)
+    if (long > READING_WORDS) found.push({ code: 'reading-long', field: 'body', message: `This is ${long} words to read, and ${READING_WORDS} is the most.` })
+    if (ABOUT_THE_COURSE.test(body)) found.push({ code: 'about-the-course', field: 'body', message: 'This talks about the course instead of the subject.' })
+    if (SENDS_AWAY.test(body)) found.push({ code: 'sends-away', field: 'body', message: 'This sends the learner out of the lesson to work somewhere else.' })
     return found
   }
   const prompt = String(input.prompt ?? '')
   if (ABOUT_THE_TEXT.test(prompt)) found.push({ code: 'asks-about-the-text', field: 'prompt', message: 'This asks what the course said, not whether the learner understands.' })
+
+  else if (ABOUT_THE_COURSE.test(prompt)) found.push({ code: 'about-the-course', field: 'prompt', message: 'This is about the course, not the subject.' })
+  if (page.kind !== 'read-code' && page.kind !== 'write-code' && !page.before?.length && !input.language && ASKS_ABOUT_CODE.test(prompt) && !SHOWS_CODE.test(prompt)) found.push({ code: 'code-not-shown', field: 'prompt', message: 'This asks about code that is not on the page.' })
+  const heavy = page.kind === 'read-code' ? 0 : wordCount(saidIn(page))
+  if (heavy > ASKING_WORDS) found.push({ code: 'page-heavy', field: 'prompt', message: `This page is ${heavy} words to read before answering, and ${ASKING_WORDS} is the most.` })
 
   if (page.kind !== 'plot' && !page.before?.length && FROM_BEFORE.test(prompt)) found.push({ code: 'not-on-the-page', field: 'prompt', message: 'This asks about something from an earlier page, and it is not on this one.' })
 
@@ -70,6 +98,7 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
       if (told.length && !seen.includes(words(answer))) found.push({ code: 'hint-gives-answer', field: 'choices', message: `The ${told.length > 1 ? 'hints' : 'hint'} for ${told.map(c => `"${c.label}"`).join(' and ')} ${told.length > 1 ? 'say' : 'says'} the right answer, "${answer}".` })
     }
   }
+  if ((page.kind === 'keypad' || page.kind === 'build-from-tiles') && !input.mistakes?.length) found.push({ code: 'silent-mistake', field: 'mistakes', message: 'A learner who gets this wrong is told nothing about their mistake.' })
   if (kinds.get(page.kind)?.warnWithoutWhy && !String(input.why ?? '').trim()) {
     found.push({ code: 'no-reason', field: 'why', message: 'The learner answers and is never told why it is right.' })
   }
@@ -82,11 +111,12 @@ function lessonProblems(lesson: LessonDoc): { code: Code; page?: number; message
   const reading = pages.filter(isReading).length
   const doing = pages.filter(page => !isReading(page) && page.kind !== 'read-code')
   pages.forEach((page, i) => {
-    if (i && isReading(page) && isReading(pages[i - 1]!)) found.push({ code: 'reading-twice', page: i, message: `"${pages[i - 1]!.id}" and "${page.id}" are two pages of reading in a row.` })
+    if (i >= READING_RUN && pages.slice(i - READING_RUN, i + 1).every(isReading)) found.push({ code: 'reading-run', page: i, message: `This is page ${READING_RUN + 1} of reading in a row.` })
   })
   if (pages.length >= 3 && !doing.length) found.push({ code: 'nothing-to-do', message: `"${lesson.name}" has ${pages.length} pages and nothing for the learner to do.` })
   else if (pages.length >= 4 && reading / pages.length > READING_SHARE) found.push({ code: 'reading-most', message: `${reading} of the ${pages.length} pages of "${lesson.name}" are only for reading.` })
   if (doing.length >= 4 && doing.every(page => page.kind === 'choose-one')) found.push({ code: 'one-kind-only', message: `All ${doing.length} questions in "${lesson.name}" are choose-one.` })
+  else if (doing.length >= 4 && doing.every(page => ONLY_CHOOSING.has(page.kind))) found.push({ code: 'only-choosing', message: `The learner only picks answers in "${lesson.name}".` })
   return found
 }
 

@@ -5,22 +5,30 @@ description: Teach programming in a Syntax course, in any language, including th
 
 # Teach code
 
-**Show a whole small program that does something,** five to fifteen lines, then ask about it. Do not teach syntax in pieces with nothing to run.
+The learner should read, predict, mend and build real code from the first lesson. Being told about code is not learning it.
 
-A lesson that works, whatever the language:
+## The order
 
-1. **Predict.** Code in `before`, "What does this print?", choose-one. The wrong choices are what someone misreading it would say. When it prints a number, use keypad: there is nothing to guess from.
-2. **Read.** One read-code page walks through a program like it, note by note. A note quotes the code exactly in `on`, and says what the part is for. Give one note a `try`, so they can change the code and see what happens.
-3. **Assemble.** put-in-order with real lines of code, where only one order works.
-4. **Find the bug.** Code with one mistake a beginner makes, and "Which line stops this?"
-5. **Change it.** Show the program again with one thing different, and ask what happens now.
-6. **Write it.** In JavaScript and TypeScript, write-code runs what they write. One small thing, one to five lines, two to four tests.
+- Go in the order of the best known beginner tutorial for the language (W3Schools, or the language's own). If you can open web pages, read the page for each lesson before you write it: take its order and its facts, never its sentences.
+- Print something, then variables, types, operators, text, decisions, loops, lists, functions. Objects only after all of those.
+- One tutorial page is one lesson, and a long one is two. History of the language, installing, and "why learn it" are not lessons.
+- A line the language demands before it can be explained, such as Java's `public static void main`, is left out of the code you show. Say so once, in the first lesson: "A whole program has a few more lines round these. You will meet them later."
 
-**write-code runs only JavaScript and TypeScript.** For Java, Python and others use 1 to 5, plus keypad for a number the code works out ("How many times does the body run?") and match-pairs for expressions and their values. Never tell the learner to go and install something in place of a page.
+## A lesson
 
-- Set `language` on every code figure and read-code page, so it is coloured.
-- Run every program in your head line by line before you say what it prints. Watch whole-number division, off by one, and `print` against `println`.
-- Do not give every lesson these steps in this order. Start one with a bug, another with lines to assemble.
-- Ask only about what the learner has met, on this page or before. Never about commands or names they have not seen.
-- One new thing per program. If a line is there only because the language needs it, such as Java's `public static void main`, leave it out of the figure or say once that it is the start and move on.
-- Long explanations go in notes, under the code they are about. Never in a paragraph beside it.
+1. Show two to six lines that do something real, and say in plain words what each new part does.
+2. Predict: the code again with a new value, "What does this print?"
+3. The next small piece, shown and explained, then used.
+4. Mend: the mistake beginners make, "Which line stops this?" or "What prints instead?"
+5. Build: the learner makes the code. fill-gaps for the parts of a line, put-in-order for whole lines, write-code for JavaScript and TypeScript (it runs only those two).
+
+Use names a person would (`price`, `playerName`), and one small story through a lesson: a shop, a game score, a playlist.
+
+## Get right
+
+- Every question about code has that code on its own page, in `before`: `{ "figure": { "type": "code", "language": "java", "code": "..." } }`.
+- Run each program in your head, line by line, before you say what it prints. Watch whole-number division, off by one, spaces inside text, and `print` against `println`.
+- A number the code works out is a keypad page: nothing to guess from.
+- The wrong choices are what someone misreading the code would say: the quotes included, the old value, one round too many.
+- Show a new word next to the thing it names, once: "`score` is a variable: a name for a value you can change."
+- Never send the learner to a terminal, an editor or a download in place of a page.

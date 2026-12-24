@@ -19,7 +19,7 @@ import { publishCourse } from './releases.ts'
 import { arrive, bannedWords, isBanned } from './users.ts'
 
 const MCP: Record<McpChannel, typeof stable> = { stable, beta }
-const WRITES = new Set(['create_course', 'edit_course', 'undo', 'redo'])
+const WRITES = new Set(['create_course', 'write_lesson', 'edit_course', 'undo', 'redo'])
 
 type AiCaller = Extract<Caller, { via: 'connection' }>
 /** On an admin's connection this takes the place of the course tool that waits for the person. */
