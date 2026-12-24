@@ -3,7 +3,7 @@
 // place (lib/play.ts). Without script, or with less motion asked for, it has already happened.
 import { SLINGSHOT, STAR } from '../lib/things'
 import { word, type Letter } from '../lib/letters'
-import { GITHUB, page } from '../lib/site'
+import { page } from '../lib/site'
 import StartKey from './StartKey.astro'
 import { frontUp, HOLD, SCENES, type Shape } from '../lib/world'
 
@@ -19,7 +19,7 @@ const PARTS = [['learn', 'LEARN', 'chalk'], ['by', 'BY', 'chalk'], ['read', 'REA
 
 async function lay(shape: Shape): Promise<Record<Part, Placed[]>> {
   const scene = SCENES[shape]
-  const [learn, by, read, done, ing] = await Promise.all(PARTS.map(([part, text, stuff]) => word(text, stuff, part === 'learn' || part === 'by' ? scene.hung : scene.stood)))
+  const [learn, by, read, done, ing] = await Promise.all(PARTS.map(([part, text, stuff]) => word(text, stuff, part === 'learn' || part === 'by' ? scene.float : scene.stood)))
   const wide = (letters: Letter[]) => letters.at(-1)!.x + letters.at(-1)!.w
   const { h: high, deep } = read![0]!
   const top = learn![0]!.h
@@ -36,7 +36,7 @@ async function lay(shape: Shape): Promise<Record<Part, Placed[]>> {
     }
   }
   const gap = Math.round(3 * scene.stood) + 1
-  const space = Math.round(14 * scene.hung)
+  const space = Math.round(14 * scene.float)
   const sign = wide(learn!) + space + wide(by!)
   const row = wide(read!) + gap + wide(ing!)
   return {
@@ -51,7 +51,7 @@ const shapes = { wide: await lay('wide'), narrow: await lay('narrow') }
 const letters = (part: Part) => shapes.wide[part].map((wide, i) => {
   const narrow = shapes.narrow[part][i]!
   const vars = ([['w', wide], ['n', narrow]] as const).map(([k, l]) => `--${k}x:${l.left};--${k}u:${l.up};--${k}w:${l.w};--${k}h:${l.h};--${k}d:${l.deep}`)
-  return { wide, narrow, style: `${vars.join(';')};--lean:${part === 'read' ? LEANS[i] : 0}deg` }
+  return { wide, narrow, style: `${vars.join(';')};--lean:${part === 'read' ? LEANS[i] : 0}deg;--i:${part === 'by' ? i + 5 : i}` }
 })
 
 const WIDE = '(min-width: 1040px), (min-width: 640px) and (max-height: 560px)'
@@ -62,12 +62,12 @@ const style = [
     return [`--${shape}-w:${scene.w}`, `--${shape}-seat:${scene.w / 2 + scene.seat}`, `--${shape}-hold:${frontUp(scene, scene.seat) + HOLD}`]
   }),
   `--hand-open:${url('hand-open')}`, `--hand-shut:${url('hand-shut')}`,
-  `--h:${SCENES.wide.h}`, `--star:${STAR}`, `--sky:${url('desert-sky')}`, `--saturn:${url('ringed')}`, `--sand:${url('desert')}`,
+  `--h:${SCENES.wide.h}`, `--star:${STAR}`, `--sky:${url('blue-star')}`, `--planet:${url('blue-planet')}`, `--ground:${url('night-moon')}`,
 ].join(';')
 ---
 
-<section class="world" id="start" style={style}>
-  <h2 class="said">Learn by Doing</h2>
+<section class="world" style={style}>
+  <h1 class="said">Learn by Doing</h1>
   <div class="scene" aria-hidden="true"></div>
   <div class="land">
     <img class="slingshot" src={page('pictures/slingshot.png')} width={SLINGSHOT.w} height={SLINGSHOT.h} alt="" />
@@ -83,7 +83,6 @@ const style = [
     {(['by', 'learn'] as const).map(part => letters(part).map(l => (
       <span class="letter" data-part={part} style={l.style}>
         <picture><source srcset={l.wide.picture} media={WIDE} /><img src={l.narrow.picture} alt="" draggable="false" /></picture>
-        {l.wide.ropes.map((at, i) => <i class="rope" style={`--at:${at}`}></i>)}
       </span>
     )))}
   </div>
@@ -97,12 +96,8 @@ const style = [
     <svg viewBox="0 0 13 13" aria-hidden="true"><path d="M4 1h5v1h1v1h1v2h-2V4H8V3H5v1H4v1H3v3h1v1h1v1h3V9h1V8h2v2h-1v1H9v1H4v-1H3v-1H2V9H1V4h1V3h1V2h1zM9 0h1v1h1v1h1v3H8V4h1z" /></svg>
   </button>
   <div class="pitch">
+    <p>Learn math, science and code. Free.</p>
     <StartKey class="key-big" />
-    <nav aria-label="More">
-      <a href={page('make/')}>Make a Course</a>
-      <a href={page('changelog/')}>Changelog</a>
-      <a href={GITHUB}>GitHub</a>
-    </nav>
   </div>
 </section>
 
@@ -119,31 +114,29 @@ const style = [
     --hold: var(--narrow-hold);
     /* What a tall phone has to spare goes above and below, so the title stays in the middle. */
     --band: 148px;
-    --tall: max(100svh - var(--band), 600px);
-    --lift: calc((var(--tall) - 600px) * 0.3 + var(--band));
-    /* Above it all the sky goes on into space, where the page comes from. */
-    --above: calc(100 * var(--p) * 1px);
-    --near: rgb(255 98 0);
+    --least: 600px;
+    --tall: max(100svh - var(--band), var(--least));
+    --lift: calc((var(--tall) - var(--least)) * 0.3 + var(--band));
     --sx-key-face: #f4f5f7; --sx-key-face-hover: #fff; --sx-key-side: #969dab; --sx-key-ink: #111318;
-    position: relative;
-    height: calc(var(--tall) + var(--band) + var(--above));
+    position: sticky;
+    top: 0;
+    height: calc(var(--tall) + var(--band));
     overflow: clip;
-    background: linear-gradient(to top, var(--near) var(--lift), #000 0);
+    background: #000;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
   }
   .world img { display: block; max-width: none; image-rendering: pixelated; -webkit-user-drag: none; }
 
-  /* The desert's own layers, so far down that the letters stand on its sand: the horizon is 121 up. */
+  /* The Moon's ground, so far down that the letters stand on it: the horizon is 121 up. */
   .world .scene {
-    background-image: var(--sand), var(--saturn), var(--sky);
+    background-image: var(--ground), var(--planet), var(--sky);
     background-repeat: repeat-x, no-repeat, repeat-x;
-    background-size: calc(410 * var(--p) * 1px) auto, calc(210 * var(--p) * 1px) auto, calc(410 * var(--p) * 1px) auto;
-    background-position: calc(50% + var(--side) * var(--p) * 1px) calc(100% + 90 * var(--p) * 1px), calc(50% + var(--far) * var(--p) * 1px) calc(100% - 92 * var(--p) * 1px), 50% calc(100% - 90 * var(--p) * 1px);
+    background-size: calc(410 * var(--p) * 1px) auto, calc(272 * var(--p) * 1px) auto, calc(272 * var(--p) * 1px) auto;
+    background-position: calc(50% + var(--side) * var(--p) * 1px) calc(100% + 90 * var(--p) * 1px - var(--lift)), calc(50% + var(--far) * var(--p) * 1px) calc(100% - 96 * var(--p) * 1px - var(--lift)), 50% 0;
     --side: -40;
     --far: 24;
-    bottom: var(--lift);
   }
 
   .land, .sign {
@@ -165,29 +158,15 @@ const style = [
   .sign .letter { pointer-events: auto; cursor: grab; touch-action: pan-y; }
   .sign .letter:active { cursor: grabbing; }
 
-  /* A rope is tied to the middle of a letter's top, and has a knot there. */
-  .rope {
-    position: absolute;
-    bottom: calc(100% + var(--d) * var(--p) * 0.4px);
-    left: calc(var(--at) * 100% + var(--d) * var(--p) * 0.4px);
-    width: calc(var(--p) * 2px);
-    height: 120vh;
-    margin-left: calc(var(--p) * -1px);
-    background: linear-gradient(90deg, #2a1c3e 50%, #d9a066 0);
-    pointer-events: none;
+  /* LEARN BY has nothing to stand on. It floats, for as long as it can be seen. */
+  .sign picture { position: absolute; inset: 0; }
+  .plays .sign picture { animation: float calc(3.4s + var(--i) * 0.37s) calc(var(--i) * -1.3s) ease-in-out infinite alternate; }
+  .covered .sign picture { animation-play-state: paused; }
+  .sign .letter:active { z-index: 3; }
+  @keyframes float {
+    from { transform: translateY(calc(var(--p) * 1.4px)) rotate(-0.7deg); }
+    to { transform: translateY(calc(var(--p) * -1.4px)) rotate(0.7deg); }
   }
-  .rope::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: calc(var(--p) * -1px);
-    width: calc(var(--p) * 4px);
-    height: calc(var(--p) * 2px);
-    background: #d9a066;
-    box-shadow: 0 calc(var(--p) * 1px) 0 #2a1c3e;
-  }
-  /* On a phone BY hangs on LEARN. */
-  .letter[data-part='by'] .rope { height: calc((13 - var(--d) * 0.4) * var(--p) * 1px); }
 
   /* Without script it has already happened. A page that plays starts before that. */
   html:not(.plays) .letter[data-part='read'] { display: none; }
@@ -233,22 +212,21 @@ const style = [
   }
   .again svg { width: 24px; height: 24px; fill: currentColor; }
 
-  /* The way in and the rest, on the sand under it all. */
-  .pitch { position: absolute; right: 0; bottom: 0; left: 0; z-index: 2; display: grid; align-content: center; justify-items: center; gap: 16px; height: var(--band); background: var(--near); color: #2a0d05; }
-  .pitch nav { display: flex; gap: 20px; font-size: 15px; font-weight: 700; letter-spacing: -0.015em; }
-  .pitch nav > * { padding: 6px 0; }
-  @media (hover: hover) { .pitch nav > :hover { color: #fff; } }
+  /* The way in, on the ground under it all. */
+  .pitch { position: absolute; right: 0; bottom: 0; left: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 12px; height: var(--band); padding: 0 20px var(--peek); color: #fff; text-align: center; }
+  .pitch p { font-size: 17px; font-weight: 700; line-height: 1.22; letter-spacing: -0.025em; text-wrap: balance; }
 
+  @media (max-width: 499px) and (max-height: 760px) { .world { --band: 124px; --least: 540px; } }
+  @media (max-width: 1039px) { .pitch .key { width: min(100%, 420px); margin: 0 auto; } }
   @media (min-width: 500px) and (min-height: 880px) { .world { --lift: var(--band); } }
 
   @media (min-width: 1040px), (min-width: 640px) and (max-height: 560px) {
-    .world { --shape: wide; --w: var(--wide-w); --seat: var(--wide-seat); --hold: var(--wide-hold); --lift: 0px; height: calc(max(100svh, 400px) + var(--above)); }
-    .pitch { position: static; display: block; height: auto; background: none; }
-    .pitch .key { position: absolute; right: calc(50% - 146 * var(--p) * 1px); bottom: calc(var(--p) * 22px); z-index: 2; }
-    .pitch nav { position: absolute; right: calc(50% - 146 * var(--p) * 1px); bottom: calc(var(--p) * 5px); z-index: 2; gap: calc(var(--p) * 7px); font-size: clamp(15px, calc(var(--p) * 4.4px), 24px); }
-    .world .scene { --side: 0; --far: 60; }
-    .sign { top: calc(var(--above) + 50px + var(--p) * 8px); bottom: auto; height: calc(49 * var(--p) * 1px); }
+    .world { --shape: wide; --w: var(--wide-w); --seat: var(--wide-seat); --hold: var(--wide-hold); --lift: var(--peek); height: max(100svh, 400px); }
+    .pitch { flex-direction: row; align-items: center; justify-content: flex-end; right: calc(50% - 146 * var(--p) * 1px); left: auto; gap: calc(var(--p) * 8px); height: calc(var(--p) * 44px + var(--peek)); padding: 0 0 var(--peek); text-align: right; }
+    .pitch .key { width: auto; margin: 0; }
+    .pitch p { max-width: 9.5em; font-size: clamp(16px, calc(var(--p) * 5.4px), 34px); }
+    .world .scene { --side: 0; --far: 118; }
+    .sign { top: calc(50px + var(--p) * 8px); bottom: auto; height: calc(49 * var(--p) * 1px); }
     .letter[data-part='ing'] { z-index: 2; }
-    .letter[data-part='by'] .rope { height: 120vh; }
   }
 </style>

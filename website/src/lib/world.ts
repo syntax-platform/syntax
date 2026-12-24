@@ -1,5 +1,5 @@
 /**
- * The place the page happens in. The build draws it from this (land.ts, World.astro) and the page plays in it (play.ts).
+ * The place the page happens in. The build draws it from this (World.astro) and the page plays in it (play.ts).
  * Lengths are art pixels: x from the middle of the picture, heights up from its foot. Times are seconds.
  */
 export type Shape = 'wide' | 'narrow'
@@ -12,14 +12,14 @@ export interface Scene {
   crest: number
   /** Where the slingshot stands, on the ground in front. */
   seat: number
-  /** How large the letters on ropes and the ones on the hill are, against their drawing (letters.ts). */
-  hung: number
+  /** How large the letters that float and the ones on the hill are, against their drawing (letters.ts). */
+  float: number
   stood: number
 }
 
 export const SCENES: Record<Shape, Scene> = {
-  wide: { w: 760, h: 340, crest: 68, seat: -140, hung: 1.45, stood: 1.45 },
-  narrow: { w: 240, h: 340, crest: 66, seat: 38, hung: 0.78, stood: 0.89 },
+  wide: { w: 760, h: 340, crest: 68, seat: -140, float: 1.45, stood: 1.45 },
+  narrow: { w: 240, h: 340, crest: 66, seat: 38, float: 0.78, stood: 0.89 },
 }
 
 /** The middle of a star in the slingshot, above the ground it stands on. */

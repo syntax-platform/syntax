@@ -26,13 +26,6 @@ export const STAR = 28
 export function drawStar(): PixelStage {
   const s = new PixelStage(STAR, STAR)
   goldStar(s, (STAR - 1) / 2, (STAR - 1) / 2, 13, Math.PI * 0.3, buildPixelPalette('violet', false).gold, 0)
-  // It looks where it wants to go.
-  for (const x of [10, 16])
-    for (let dy = 0; dy < 5; dy++)
-      for (let dx = 0; dx < 5; dx++) {
-        if (dx % 4 === 0 && dy % 4 === 0) continue
-        s.plot3D(x + dx, 11 + dy, 9, dx > 1 && dx < 4 && dy > 0 && dy < 3 ? [44, 22, 66] : [255, 255, 255], 5, 2)
-      }
   outline(s, true)
   return s
 }

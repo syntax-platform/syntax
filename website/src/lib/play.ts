@@ -40,7 +40,7 @@ interface Waiting {
 
 type Part = 'learn' | 'by' | 'read' | 'ing' | 'do'
 
-/** A letter of the title. It rocks about its foot, or its rope about the top of the screen, and always comes back. */
+/** A letter of the title. READING rocks on its foot. LEARN BY floats, and drifts. Both always come back. */
 interface Piece {
   el: HTMLElement
   part: Part
@@ -54,6 +54,9 @@ interface Piece {
   speed: number
   lift: number
   rise: number
+  /** To the right of its place, and how fast it goes there. Only what floats does. */
+  aside: number
+  drift: number
   stone?: Stone
 }
 
@@ -103,6 +106,8 @@ export function play(world: HTMLElement) {
   let west = 0
   let foot = 0
   let seen = 0
+  /** The words on the ground, which nothing may lie behind. */
+  let words = { left: 0, right: 0, top: 0 }
 
   const engine = Engine.create({ positionIterations: 8, velocityIterations: 6 })
   let pieces: Piece[] = []
@@ -128,8 +133,9 @@ export function play(world: HTMLElement) {
   let flight: { item: Loose; thrown: Throw; from: Point; time: number; touched: boolean; down: boolean } | null = null
   let miss: { thrown: Throw; from: Point; time: number; age: number } | null = null
   let grip: Matter.Constraint | null = null
-  let dangling: { piece: Piece; to: number; tug: number } | null = null
+  let carried: { piece: Piece; aside: number; lift: number } | null = null
   let touched = false
+  let went = false
   let frame = 0
   let last = 0
   let calm = 0
@@ -139,7 +145,7 @@ export function play(world: HTMLElement) {
   const toY = (up: number) => foot - up * p
   const toArt = (x: number, y: number): Point => ({ x: (x - west) / p - scene.w / 2, up: (foot - y) / p })
   const of = (...parts: Part[]) => pieces.filter(piece => parts.includes(piece.part))
-  const hangs = (piece: Piece) => piece.part === 'learn' || piece.part === 'by'
+  const floats = (piece: Piece) => piece.part === 'learn' || piece.part === 'by'
 
   // ---- Setting it up ----
 
@@ -152,6 +158,8 @@ export function play(world: HTMLElement) {
     west = picture.left - box.left
     foot = picture.bottom - box.top
     seen = box.width
+    const said = world.querySelector('.pitch')!.getBoundingClientRect()
+    words = { left: said.left - box.left, right: said.right - box.left, top: said.top - box.top }
     canvas.width = scene.w
     canvas.height = scene.h
 
@@ -162,7 +170,7 @@ export function play(world: HTMLElement) {
     loose = []
     bits = []
     coming = []
-    flight = miss = grip = dangling = ring = null
+    flight = miss = grip = carried = ring = null
     hits = breath = 0
     pace = 1
     pieces = [...world.querySelectorAll<HTMLElement>('.letter')].map(el => {
@@ -173,7 +181,7 @@ export function play(world: HTMLElement) {
       const [x, y] = [rect.left - box.left + rect.width / 2, rect.top - box.top + rect.height / 2]
       const body = Bodies.rectangle(x, y, rect.width, rect.height, { isStatic: true, restitution: 0.3, collisionFilter: { category: TITLE, mask: STAR } })
       const lean = Number.parseFloat(getComputedStyle(el).getPropertyValue('--lean'))
-      return { el, part, body, x, y, w: rect.width, h: rect.height, rest: (lean * Math.PI) / 180, lean: 0, speed: 0, lift: 0, rise: 0 }
+      return { el, part, body, x, y, w: rect.width, h: rect.height, rest: (lean * Math.PI) / 180, lean: 0, speed: 0, lift: 0, rise: 0, aside: 0, drift: 0 }
     })
     // The ground in front, in short straight pieces, and a wall at each side of the screen.
     const solid = { isStatic: true, friction: 0.9, restitution: 0.3, collisionFilter: { category: FRONT, mask: STAR | RUBBLE } }
@@ -194,13 +202,13 @@ export function play(world: HTMLElement) {
   }
 
   function show(piece: Piece) {
-    const { el, x, y, h, w, rest, lean, lift } = piece
+    const { el, x, y, h, w, rest, lean, lift, aside } = piece
     const angle = rest + lean
-    // The sign turns about the top of the screen, the others about the edge they are leaning over.
-    const arm = hangs(piece) ? -y : h / 2
-    const side = hangs(piece) ? 0 : Math.sign(angle) * w * 0.5
+    // What floats turns about its middle, what stands about the edge it is leaning over.
+    const arm = floats(piece) ? 0 : h / 2
+    const side = floats(piece) ? 0 : Math.sign(angle) * w * 0.5
     const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
-    const cx = side - side * cos + arm * sin
+    const cx = aside + side - side * cos + arm * sin
     const cy = arm - side * sin - arm * cos - lift
     el.style.transform = `translate(${cx}px, ${cy}px) rotate(${angle}rad)`
     Body.setPosition(piece.body, { x: x + cx, y: y + cy })
@@ -309,7 +317,10 @@ export function play(world: HTMLElement) {
       piece.stone = undefined
     }
     pieces = pieces.filter(piece => piece.part !== 'read')
-    for (const piece of pieces) piece.speed += hangs(piece) ? between(-0.9, 0.9) : 1.1
+    for (const piece of pieces) {
+      if (floats(piece)) blow(piece, p * between(14, 30))
+      else piece.speed += 1.1
+    }
     shake(13)
     coming = of('do').map((piece, i) => ({ piece, at: -EMPTY - i * 0.2, landed: false }))
   }
@@ -336,6 +347,19 @@ export function play(world: HTMLElement) {
     setTimeout(() => {
       if (state === 'done') again.hidden = false
     }, 1200)
+    if (touched) void goOn()
+  }
+
+  /** Somebody broke it and saw DOING land: once, the page goes on to what Syntax is. Whoever does anything first stays. */
+  async function goOn() {
+    if (went) return
+    went = true
+    const stay = new AbortController()
+    for (const kind of ['pointerdown', 'wheel', 'touchstart', 'keydown']) addEventListener(kind, () => stay.abort(), { signal: stay.signal, passive: true })
+    await wait(1700)
+    const left = stay.signal.aborted || covered || document.hidden || scrollY > innerHeight * 0.3 || world.querySelector('.pitch .key:hover')
+    stay.abort()
+    if (!left) document.querySelector('.page')!.scrollIntoView({ behavior: 'smooth' })
   }
 
   function slam(piece: Piece) {
@@ -349,13 +373,20 @@ export function play(world: HTMLElement) {
     shake(10)
     for (const other of pieces) {
       if (other === piece || coming.some(drop => drop.piece === other && !drop.landed)) continue
-      if (hangs(other)) other.speed += between(-0.6, 0.6)
+      if (floats(other)) blow(other, p * between(8, 16))
       else {
         other.rise = p * between(34, 48)
         other.speed += Math.sign(other.x - piece.x) * between(0.8, 1.4)
       }
     }
     for (const { body } of loose) Body.setVelocity(body, { x: body.velocity.x + between(-1, 1) * p * 0.3, y: body.velocity.y - p * between(0.6, 1.3) })
+  }
+
+  /** A gust from below: what floats goes up and apart, and turns a little. */
+  function blow(piece: Piece, fast: number) {
+    piece.rise += fast
+    piece.drift += ((piece.x - seen / 2) / seen) * fast * 2
+    piece.speed += between(-0.7, 0.7)
   }
 
   function shake(px: number) {
@@ -394,7 +425,11 @@ export function play(world: HTMLElement) {
           hit(piece, body)
         } else if (body.speed > 1) {
           const above = (piece.y - body.position.y) / piece.h
-          piece.speed += (body.velocity.x / p) * (hangs(piece) ? 0.09 : 0.09 * (0.6 + above))
+          if (floats(piece)) {
+            piece.drift += body.velocity.x * 14
+            piece.rise -= body.velocity.y * 14
+          }
+          piece.speed += (body.velocity.x / p) * 0.09 * (0.6 + above)
           burst(toArt(body.position.x, body.position.y), 6, GOLD, 90, false)
         }
       }
@@ -660,7 +695,7 @@ export function play(world: HTMLElement) {
     }
   }
 
-  /** The letters on the ropes can be taken, by mouse or finger, and dangled. */
+  /** The letters that float can be taken, by mouse or finger, and let go anywhere. */
   for (const el of world.querySelectorAll<HTMLElement>('.sign .letter')) {
     el.addEventListener('pointerdown', event => {
       const piece = pieces.find(each => each.el === el)
@@ -668,18 +703,18 @@ export function play(world: HTMLElement) {
       event.preventDefault()
       touched = true
       el.setPointerCapture(event.pointerId)
-      const [x, y, lean] = [event.clientX, event.clientY, piece.lean]
-      dangling = { piece, to: lean, tug: 0 }
+      const [x, y] = [event.clientX - piece.aside, event.clientY + piece.lift]
+      carried = { piece, aside: piece.aside, lift: piece.lift }
       const move = (to: PointerEvent) => {
-        if (dangling?.piece !== piece) return
-        dangling.to = clamp(lean + (x - to.clientX) / Math.max(160, piece.y), -0.55, 0.55)
-        dangling.tug = clamp((y - to.clientY) * 0.18, -p * 5, p * 7)
+        if (carried?.piece !== piece) return
+        carried.aside = to.clientX - x
+        carried.lift = y - to.clientY
         wake()
       }
       el.addEventListener('pointermove', move)
       el.addEventListener('lostpointercapture', () => {
         el.removeEventListener('pointermove', move)
-        if (dangling?.piece === piece) dangling = null
+        if (carried?.piece === piece) carried = null
         wake()
       }, { once: true })
       wake()
@@ -750,62 +785,50 @@ export function play(world: HTMLElement) {
 
   // ---- Moving ----
 
-  function swing(piece: Piece, dt: number) {
-    if (dangling?.piece === piece) {
-      piece.speed = (dangling.to - piece.lean) * 16
-      piece.lift += (dangling.tug - piece.lift) * 0.2
-      piece.lean += piece.speed * dt
-      return show(piece)
-    }
-    if (!piece.lean && !piece.speed && !piece.lift && !piece.rise) return
-    const [stiff, slow, most] = hangs(piece) ? [34, 1.5, 0.55] : [170, piece.part === 'read' ? 5 : 9, 0.16]
-    piece.speed += (-piece.lean * stiff - piece.speed * slow) * dt
-    piece.lean = clamp(piece.lean + piece.speed * dt, -most, most)
-    if (hangs(piece)) {
-      // A rope is not stiff the other way either.
-      piece.rise += (-piece.lift * 260 - piece.rise * 9) * dt
-      piece.lift += piece.rise * dt
-      if (Math.abs(piece.lift) < 0.2 && Math.abs(piece.rise) < 2) piece.lift = piece.rise = 0
+  function float(piece: Piece, dt: number) {
+    const taken = carried?.piece === piece ? carried : null
+    if (taken) {
+      piece.drift = (taken.aside - piece.aside) * 18
+      piece.rise = (taken.lift - piece.lift) * 18
+      piece.speed += (clamp(piece.drift / 2600, -0.3, 0.3) - piece.lean) * 60 * dt
     } else {
-      piece.rise -= PULL * p * dt * 1.4
-      piece.lift = Math.max(0, piece.lift + piece.rise * dt)
-      if (!piece.lift) piece.rise = 0
+      piece.drift += (-piece.aside * 9 - piece.drift * 2.2) * dt
+      piece.rise += (-piece.lift * 9 - piece.rise * 2.2) * dt
     }
+    piece.speed += (-piece.lean * 8 - piece.speed * (taken ? 7 : 1.8)) * dt
+    piece.aside += piece.drift * dt
+    piece.lift += piece.rise * dt
+    piece.lean = clamp(piece.lean + piece.speed * dt, -0.6, 0.6)
+    if (!taken && Math.hypot(piece.aside, piece.lift) < 0.3 && Math.hypot(piece.drift, piece.rise) < 2 && Math.abs(piece.lean) < 0.002 && Math.abs(piece.speed) < 0.01) Object.assign(piece, { aside: 0, drift: 0, lift: 0, rise: 0, lean: 0, speed: 0 })
+    show(piece)
+  }
+
+  function swing(piece: Piece, dt: number) {
+    if (carried?.piece !== piece && !piece.lean && !piece.speed && !piece.lift && !piece.rise && !piece.aside && !piece.drift) return
+    if (floats(piece)) return float(piece, dt)
+    piece.speed += (-piece.lean * 170 - piece.speed * (piece.part === 'read' ? 5 : 9)) * dt
+    piece.lean = clamp(piece.lean + piece.speed * dt, -0.16, 0.16)
+    piece.rise -= PULL * p * dt * 1.4
+    piece.lift = Math.max(0, piece.lift + piece.rise * dt)
+    if (!piece.lift) piece.rise = 0
     if (Math.abs(piece.lean) < 0.0008 && Math.abs(piece.speed) < 0.008) piece.lean = piece.speed = 0
     show(piece)
   }
 
-  /** Letters on one rope row push each other along instead of going through one another. */
+  /** Letters that float in one row push each other along instead of going through one another. */
   function knockOn(row: Piece[]) {
     for (let i = 0; i + 1 < row.length; i++) {
       const [a, b] = [row[i]!, row[i + 1]!]
-      // Between N and B there is a space to swing through first.
       const room = b.x - b.w / 2 - (a.x + a.w / 2) - p
-      const over = (b.lean - a.lean) * a.y - room
-      if (over <= 0) continue
-      const back = over / a.y
-      if (dangling?.piece === a) b.lean -= back
-      else if (dangling?.piece === b) a.lean += back
-      else {
-        a.lean += back / 2
-        b.lean -= back / 2
-      }
-      ;[a.speed, b.speed] = [b.speed * 0.9, a.speed * 0.9]
+      const over = a.aside - b.aside - room
+      // One that is carried over or under the others touches nothing.
+      if (over <= 0 || over > a.w / 2 || Math.abs(a.lift - b.lift) > a.h * 0.8) continue
+      const share = carried?.piece === a ? 0 : carried?.piece === b ? 1 : 0.5
+      a.aside -= over * share
+      b.aside += over * (1 - share)
+      ;[a.drift, b.drift] = [b.drift * 0.9, a.drift * 0.9]
       show(a)
       show(b)
-    }
-  }
-
-  /** On a phone BY hangs on LEARN, so it goes where the letters above it go. */
-  function tie() {
-    const [learn, by] = [of('learn'), of('by')]
-    for (const [i, above] of [[learn[0]!], [learn[1]!, learn[2]!]].entries()) {
-      const child = by[i]!
-      const mean = above.reduce((sum, { lean }) => sum + lean, 0) / above.length
-      const over = child.lean - mean - clamp(child.lean - mean, -0.03, 0.03)
-      if (!over) continue
-      if (dangling?.piece === child) for (const each of above) show(Object.assign(each, { lean: each.lean + over }))
-      else show(Object.assign(child, { lean: child.lean - over, speed: child.speed * 0.9 }))
     }
   }
 
@@ -823,7 +846,6 @@ export function play(world: HTMLElement) {
     if (shape === 'wide') knockOn([...of('learn'), ...of('by')])
     else for (const part of ['learn', 'by'] as const) knockOn(of(part))
 
-    if (shape === 'narrow') tie()
     bounce(dt)
     if (ring && (ring.age += dt) > 0.75) ring = null
     const slow = dt * pace
@@ -859,8 +881,9 @@ export function play(world: HTMLElement) {
       // What stays lies on the grass by itself, all of it in sight.
       const cut = Math.min(body.position.x, seen - body.position.x) < 16 * p
       const heaped = toArt(0, body.bounds.max.y).up - frontUp(scene, toArt(body.position.x, 0).x) > 4
+      const hidden = body.bounds.max.x > words.left && body.bounds.min.x < words.right && body.bounds.max.y > words.top + 4 * p
       const near = loose.some(each => each !== item && !each.star && Math.abs(each.body.position.x - body.position.x) < 15 * p)
-      if (item.down < 2.6 && (cut || heaped || near || loose.filter(each => !each.star).length > KEPT[shape])) puff(item, STONE)
+      if (item.down < 2.6 && (cut || heaped || hidden || near || loose.filter(each => !each.star).length > KEPT[shape])) puff(item, STONE)
     }
     for (const bit of bits) {
       bit.born += slow
@@ -905,7 +928,7 @@ export function play(world: HTMLElement) {
     const places = loose.flatMap(({ body }) => [body.position.x, body.position.y, body.angle * 40])
     const moved = places.length !== was.length || places.some((v, i) => Math.abs(v - was[i]!) > 1)
     if (moved) was = places
-    const busy = moved || ring || queue.some(({ up, speed, late }) => up || speed || late > 0) || grip || dangling || breath > 0 || bits.length || coming.length || loose.some(item => item.star) || !['rest', 'gone', 'keys'].includes(hold) || miss || pieces.some(({ lean, speed, lift }) => lean || speed || lift)
+    const busy = moved || ring || queue.some(({ up, speed, late }) => up || speed || late > 0) || grip || carried || breath > 0 || bits.length || coming.length || loose.some(item => item.star) || !['rest', 'gone', 'keys'].includes(hold) || miss || pieces.some(({ lean, speed, lift, aside }) => lean || speed || lift || aside)
     if (busy) calm = now
     if (now - calm < 500) frame = requestAnimationFrame(tick)
   }
@@ -939,18 +962,26 @@ export function play(world: HTMLElement) {
     })
   }
 
-  /** Most of it is on the screen. */
-  let watched = false
-  new IntersectionObserver(([entry]) => { watched = entry!.isIntersecting }, { rootMargin: '-40% 0px -40% 0px' }).observe(front)
+  /** The page lies over most of it. */
+  let covered = false
+  new IntersectionObserver(([page]) => {
+    covered = page!.isIntersecting
+    world.classList.toggle('covered', covered)
+  }, { rootMargin: '-40% 0px' }).observe(document.querySelector('.page')!)
 
   const wriggle = () => star.animate(
     [0, -16, 15, -13, 11, -5, 0].map((turn, i) => ({ transform: `translateY(${i % 2 ? -7 : 0}px) rotate(${turn}deg) scale(${i % 2 ? 1.1 : 1}, ${i % 2 ? 0.94 : 1.05})` })),
     { duration: 640, easing: 'ease-in-out' },
   ).finished
 
-  const idle = () => !touched && watched && !document.hidden && state === 'set' && (hold === 'rest' || hold === 'spring')
+  const idle = () => !touched && !covered && !document.hidden && state === 'set' && (hold === 'rest' || hold === 'spring')
+  /** It can be shown again. It waits for as long as the page lies over it, and is false once somebody plays, or it is over. */
   async function ready() {
-    for (let i = 0; i < 60 && hold !== 'rest' && hold !== 'spring'; i++) await wait(50)
+    while (!idle()) {
+      if (touched || state !== 'set') return false
+      await wait(covered ? 300 : 50)
+    }
+    return true
   }
 
   /** The hand comes in, takes the star, pulls it back, and lets go. */
@@ -985,15 +1016,13 @@ export function play(world: HTMLElement) {
   async function alone() {
     await wait(1900)
     for (const throws of [true, false, true, true]) {
-      await ready()
-      if (!idle()) return
+      if (!(await ready())) return
       await wriggle()
       await shown(throws)
       if (touched) return
       await wait(throws ? 1500 : 900)
       for (let beg = 0; beg < (throws ? 2 : 1); beg++) {
-        await ready()
-        if (!idle()) return
+        if (!(await ready())) return
         for (const each of queue) if (!each.up && each.late <= 0) each.speed = between(70, 110)
         wake()
         await wriggle()
@@ -1002,13 +1031,15 @@ export function play(world: HTMLElement) {
     }
   }
 
-  // The mouse going past moves the hanging letters a little, the way it goes.
+  // The mouse going past sets the floating letters adrift, the way it goes.
   world.addEventListener('pointermove', event => {
-    if (event.pointerType !== 'mouse' || dangling || Math.abs(event.movementX) < 1) return
+    if (event.pointerType !== 'mouse' || carried) return
     const el = (event.target as HTMLElement).closest?.('.sign .letter')
     const piece = el && pieces.find(each => each.el === el)
     if (!piece) return
-    piece.speed = clamp(piece.speed - event.movementX * 0.012, -0.5, 0.5)
+    piece.drift = clamp(piece.drift + event.movementX * 3, -90, 90)
+    piece.rise = clamp(piece.rise - event.movementY * 3, -90, 90)
+    piece.speed = clamp(piece.speed + event.movementX * 0.012, -0.5, 0.5)
     wake()
   })
 

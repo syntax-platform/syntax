@@ -1,18 +1,37 @@
 ---
-import Library from '../components/Library.astro'
-import Make from '../components/Make.astro'
-import Moon from '../components/Moon.astro'
-import Top from '../components/Top.astro'
+// The page is a sheet, as in the app: it slides over the place its title stands in, and ends where Syntax begins.
+import App from '../components/App.astro'
+import Ask from '../components/Ask.astro'
+import Clock from '../components/Clock.astro'
+import End from '../components/End.astro'
 import World from '../components/World.astro'
 import Layout from '../layouts/Layout.astro'
 ---
 
 <Layout title="Syntax" home>
-  <div class="space sky">
-    <Top />
-    <Library />
-  </div>
-  <Moon />
-  <Make />
   <World />
+  <div class="page">
+    <App />
+    <Clock />
+    <Ask />
+  </div>
+  <End />
 </Layout>
+
+<style is:global>
+  .page {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    gap: clamp(110px, 12vw, 190px);
+    margin-top: calc(var(--peek) * -1);
+    padding: clamp(64px, 7.5vw, 116px) max(20px, (100vw - 1180px) / 2) clamp(90px, 10vw, 160px);
+    border-radius: 34px;
+    background: var(--sx-bg);
+    text-align: center;
+  }
+  .page > * { min-width: 0; }
+  .page h2 { font-size: clamp(42px, 6.6vw, 92px); letter-spacing: -0.055em; line-height: 0.98; text-wrap: balance; }
+  .page .lead { max-width: 36em; margin: 20px auto 0; color: var(--sx-ink-muted); font-size: clamp(18px, 1.8vw, 23px); font-weight: 550; line-height: 1.4; letter-spacing: -0.015em; text-wrap: balance; }
+  @media (min-width: 1040px) { .page { border-radius: 56px; } }
+</style>

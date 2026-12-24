@@ -1,0 +1,134 @@
+---
+// What Syntax is: pictures of the app itself (public/screens). On a computer Home, and any course that is pressed; on a
+// phone a row of phones to swipe. The way the window
+// stands up as it is scrolled to is adapted from T3 Code's marketing home page (MIT, see THIRD-PARTY-NOTICES.md).
+import { shippedCourses } from '../lib/courses'
+import { APP, page } from '../lib/site'
+
+const courses = shippedCourses()
+const FIRST = 'orbits-and-gravity'
+const short = (id: string) => id.replace('sample-', '')
+---
+
+<section class="app" aria-labelledby="app">
+  <h2 id="app">Lessons You Play</h2>
+  <p class="lead">Every page gives you something to do, and tells you why when you miss.</p>
+  <div class="stage">
+    <div class="stand">
+      {['light', 'dark'].map(theme => (
+        <span class={`screen desk when-${theme}`}><img src={page(`screens/home-${theme}.webp`)} data-theme={theme} width="1920" height="1200" alt="Home in Syntax: the lesson to go on with, and your courses below it." loading="lazy" /></span>
+      ))}
+      {['light', 'dark'].map(theme => (
+        <span class={`screen phone when-${theme}`}><img src={page(`screens/${FIRST}-phone-${theme}.webp`)} data-theme={theme} width="640" height="1385" alt="Syntax on a phone." loading="lazy" /></span>
+      ))}
+    </div>
+  </div>
+  <ul class="shelf">
+    {[{ id: 'home', name: 'Home' }, ...courses].map(({ id, name }) => (
+      <li><a href={id === 'home' ? APP : `${APP}course/${id}`}>
+        {['light', 'dark'].map(theme => <img class={`when-${theme}`} src={page(`screens/${short(id)}-phone-${theme}.webp`)} width="640" height="1385" alt="" loading="lazy" />)}
+        <b>{name}</b>
+      </a></li>
+    ))}
+  </ul>
+  <ul class="tiles">
+    {courses.map(({ id, name }) => (
+      <li><a class="tile" href={`${APP}course/${id}`} data-course={short(id)}>
+        <img src={page(`pictures/${id}.png`)} width="96" height="72" alt="" loading="lazy" /><span>{name}</span>
+      </a></li>
+    ))}
+  </ul>
+</section>
+
+<script>
+  const app = document.querySelector<HTMLElement>('.app')!
+  const tiles = [...app.querySelectorAll<HTMLAnchorElement>('.tile')]
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  function show(tile: HTMLAnchorElement) {
+    for (const each of tiles) each.setAttribute('aria-pressed', String(each === tile))
+    for (const screen of app.querySelectorAll<HTMLElement>('.screen')) {
+      const now = [...screen.querySelectorAll('img')].at(-1)!
+      const next = now.cloneNode() as HTMLImageElement
+      const phone = screen.matches('.phone')
+      next.loading = 'eager'
+      next.className = 'over'
+      next.alt = `${tile.textContent!.trim()} in Syntax.`
+      next.src = now.src.replace(/[^/]+\.webp$/, `${tile.dataset.course}${phone ? '-phone' : ''}-${now.dataset.theme}.webp`)
+      // The old picture stays until the new one can be drawn. If it never comes, the old one stays.
+      const old = [...screen.children]
+      if (getComputedStyle(screen).display === 'none') {
+        screen.replaceChildren(next)
+        continue
+      }
+      void next.decode().then(async () => {
+        if (tile.getAttribute('aria-pressed') !== 'true') return
+        screen.append(next)
+        if (!calm) await next.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }).finished
+        for (const each of old) each.remove()
+      }, () => {})
+    }
+  }
+
+  for (const tile of tiles) {
+    tile.setAttribute('role', 'button')
+    tile.setAttribute('aria-pressed', 'false')
+    tile.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey) return
+      event.preventDefault()
+      show(tile)
+      const { top } = app.querySelector('.stage')!.getBoundingClientRect()
+      if (top < 0) app.scrollIntoView()
+    })
+    tile.addEventListener('keydown', event => {
+      if (event.key !== ' ') return
+      event.preventDefault()
+      tile.click()
+    })
+  }
+</script>
+
+<style is:global>
+  .app { scroll-margin-top: 40px; }
+  /* On a phone: the one in the middle stands forward. */
+  .shelf { --wide: min(72vw, 37svh, 300px); display: flex; gap: 4px; margin: 26px -20px 0; padding: 4px calc(50vw - var(--wide) / 2) 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .shelf::-webkit-scrollbar { display: none; }
+  .shelf li { flex: none; width: var(--wide); scroll-snap-align: center; }
+  .shelf a { display: block; -webkit-tap-highlight-color: transparent; }
+  .shelf img { width: 100%; height: auto; border: 3px solid var(--sx-border-strong); border-radius: 36px; background: var(--sx-bg); }
+  .shelf b { display: block; padding-top: 14px; font-size: 19px; font-weight: 750; letter-spacing: -0.03em; line-height: 1.2; }
+  @supports (animation-timeline: view(inline)) {
+    @media (prefers-reduced-motion: no-preference) {
+      .shelf a { animation: pass linear both; animation-timeline: view(inline); }
+    }
+  }
+  @keyframes pass { 0%, 100% { transform: scale(0.78); } 50% { transform: none; } }
+  .stage, .tiles { display: none; }
+
+  .stand { position: relative; transform-origin: 50% 100%; }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .stand { animation: stand-up linear both; animation-timeline: view(); animation-range: entry 0% cover 42%; }
+    }
+  }
+  @keyframes stand-up { from { transform: rotateX(26deg) scale(0.94); } to { transform: none; } }
+
+  .screen { position: relative; overflow: hidden; background: var(--sx-bg); box-shadow: 0 0 0 3px var(--sx-border-strong), 0 40px 80px -40px rgb(0 0 20 / 0.45); }
+  .screen img { width: 100%; height: 100%; object-fit: cover; }
+  .screen .over { position: absolute; inset: 0; }
+
+  .tile { display: block; border-radius: 16px; -webkit-tap-highlight-color: transparent; }
+  .tile img { width: 100%; height: auto; border-radius: 16px; box-shadow: 0 4px 0 rgb(0 0 0 / 0.3); image-rendering: pixelated; transition: translate 0.12s ease, box-shadow 0.12s ease; }
+  .tile[aria-pressed='true'] img { translate: 0 3px; box-shadow: 0 1px 0 rgb(0 0 0 / 0.3), 0 0 0 3px var(--sx-bg), 0 0 0 6px var(--sx-ink); }
+  @media (hover: hover) { .tile:hover img { translate: 0 -2px; box-shadow: 0 6px 0 rgb(0 0 0 / 0.3); } .tile[aria-pressed='true']:hover img { translate: 0 3px; box-shadow: 0 1px 0 rgb(0 0 0 / 0.3), 0 0 0 3px var(--sx-bg), 0 0 0 6px var(--sx-ink); } }
+
+  @media (min-width: 821px) {
+    .shelf { display: none; }
+    .stage { display: block; margin-top: clamp(36px, 4.6vw, 68px); perspective: 1500px; }
+    .stand { padding-right: 7%; }
+    :root:not([data-theme='dark']) .app .screen.desk.when-light, :root[data-theme='dark'] .app .screen.desk.when-dark { display: block; aspect-ratio: 1920 / 1200; border-radius: 24px; }
+    .screen.phone { position: absolute; right: 0; bottom: -5%; width: 21%; aspect-ratio: 640 / 1385; border-radius: clamp(20px, 2.6vw, 34px); }
+    .tiles { display: grid; grid-template-columns: repeat(8, 1fr); gap: 18px; margin-top: clamp(64px, 7vw, 100px); }
+    .tile span { display: block; padding-top: 14px; font-size: 14px; font-weight: 650; line-height: 1.25; letter-spacing: -0.015em; text-align: center; text-wrap: balance; }
+  }
+</style>

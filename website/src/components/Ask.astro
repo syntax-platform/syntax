@@ -1,0 +1,62 @@
+---
+// A person's own AI makes a course: what they say to it, and what they get. The words are radio buttons, so it works
+// without script.
+import { shippedCourses } from '../lib/courses'
+import { APP, page } from '../lib/site'
+
+const courses = shippedCourses()
+const ABOUT = [['sound', 'patterns-in-sound'], ['orbits', 'orbits-and-gravity'], ['circuits', 'boolean-circuits'], ['springs', 'springs-and-pendulums']]
+  .map(([about, id]) => ({ about: about!, course: courses.find(course => course.id === `sample-${id}`)! }))
+---
+
+<section class="make" aria-labelledby="make">
+  <div>
+    <h2 id="make">Make Your Own</h2>
+    <p class="lead">Tell ChatGPT, Claude or Gemini what you want to learn. It builds the course, and you play it.</p>
+  </div>
+  <div class="talk">
+    <p class="bubble">Make me a course about <span class="abouts">{ABOUT.map(({ about }) => <b class={`is-${about}`}>{about}</b>)}</span></p>
+    <div class="made" aria-live="polite">
+      {ABOUT.map(({ about, course }) => (
+        <figure class={`is-${about}`} style={`--course:${course.colour}`}>
+          <img src={page(`pictures/${course.id}.png`)} width="96" height="72" alt="" loading="lazy" />
+          <figcaption><b>{course.name}</b><span>{course.lessons} Lessons</span></figcaption>
+        </figure>
+      ))}
+    </div>
+    <fieldset>
+      <legend class="said">What the course is about</legend>
+      {ABOUT.map(({ about }, i) => <label><input type="radio" name="about" value={about} checked={i === 0} /><span>{about[0]!.toUpperCase() + about.slice(1)}</span></label>)}
+    </fieldset>
+  </div>
+  <a class="key key-big" href={`${APP}create`}><span class="key-face">Make a Course</span></a>
+</section>
+
+<style is:global set:html={ABOUT.map(({ about }) => `.make:has([value=${about}]:checked) .is-${about}{visibility:visible;opacity:1;transform:none}`).join('')} />
+<style is:global>
+  .make { display: grid; gap: 34px; }
+  .talk { display: grid; gap: 18px; }
+  .bubble { justify-self: end; padding: 14px 20px 16px; border-radius: 24px 24px 6px 24px; background: var(--sx-accent); color: var(--sx-accent-ink, #fff); font-size: clamp(19px, 1.9vw, 25px); font-weight: 700; line-height: 1.25; letter-spacing: -0.025em; text-align: left; }
+  .abouts, .made { display: inline-grid; }
+  .abouts > *, .made > * { grid-area: 1 / 1; visibility: hidden; opacity: 0; }
+  .made { display: grid; }
+  .made figure { overflow: hidden; border-radius: 28px; background: color-mix(in oklab, var(--course) 62%, #000); box-shadow: 0 7px 0 color-mix(in oklab, var(--course) 34%, #000); color: #fff; text-align: left; transform: translateY(14px) scale(0.98); transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease; }
+  .made img { width: 100%; height: auto; image-rendering: pixelated; }
+  .made figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 16px 22px 20px; }
+  .made b { font-size: clamp(19px, 2vw, 26px); font-weight: 750; line-height: 1.15; letter-spacing: -0.03em; }
+  .made figcaption span { flex: none; font-size: 15px; font-weight: 600; opacity: 0.8; }
+  .make fieldset { display: flex; justify-content: center; gap: 6px; margin-top: 8px; border: 0; }
+  .make label { position: relative; flex: 1 1 auto; cursor: pointer; text-align: center; }
+  .make input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .make label span { display: block; padding: 10px 6px; border: 2px solid var(--sx-border-strong); border-radius: 99px; font-size: 15px; font-weight: 650; }
+  .make input:checked + span { border-color: var(--sx-ink); background: var(--sx-ink); color: var(--sx-bg); }
+  .make input:focus-visible + span { outline: 3px solid var(--sx-accent); outline-offset: 2px; }
+  @media (min-width: 821px) {
+    .page .make { grid-template-columns: 1fr 440px; gap: 30px 90px; text-align: left; }
+    .make > :first-child { align-self: end; }
+    .talk { grid-area: 1 / 2 / 3; }
+    .make > .key { justify-self: start; align-self: start; }
+    .page .make .lead { margin-inline: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .made figure { transition: none; } }
+</style>
