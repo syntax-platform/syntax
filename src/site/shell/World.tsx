@@ -19,11 +19,11 @@ const layerStyle = ({ url, x, y, w, h, every = 0, since = 0 }: Layer) => ({
   '--w': px(w), '--h': px(h), left: px(x), top: px(y), backgroundImage: `url("${url}")`, animationDuration: `${every}s`, animationDelay: `${-since}s`,
 }) as CSSProperties
 
-function Space({ scene, strip = false }: { scene: Scene; strip?: boolean }) {
+function Space({ scene, className }: { scene: Scene; className: string }) {
   const [x, y] = scene.middle, [handX, handY] = scene.inHand
   const size = { '--across': scene.w, '--down': scene.h, '--x': x, '--y': y, '--hand-x': handX, '--hand-y': handY, background: scene.back } as CSSProperties
   return (
-    <div className={strip ? 'sx-world sx-world-strip' : 'sx-world'} style={size} aria-hidden="true">
+    <div className={className} style={size} aria-hidden="true">
       <div className="sx-world-scene">
         {scene.layers.map((layer, i) => <i key={i} data-move={layer.move} style={layerStyle(layer)} />)}
       </div>
@@ -39,8 +39,13 @@ export function World() {
   const today = useToday()
   return (
     <>
-      <Space scene={today} />
-      <Space scene={today} strip />
+      <Space scene={today} className="sx-world" />
+      <Space scene={today} className="sx-world sx-world-strip" />
     </>
   )
+}
+
+/** The same picture inside a frame of its own, which it fills. */
+export function FramedWorld() {
+  return <Space scene={useToday()} className="sx-world sx-world-framed" />
 }

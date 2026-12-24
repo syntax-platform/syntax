@@ -47,6 +47,6 @@ export function putStill(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2
 export function drawAhead(courses: readonly Pick<CourseCoverCourse, 'id' | 'hue' | 'art'>[]): () => void {
   const night = document.documentElement.dataset.theme === 'dark'
   return later([night, !night].flatMap(dark => courses.flatMap(({ id, hue, art }) => [false, true].map(bare => () => {
-    stillOf({ kind: 'scene', scene: sceneForLesson(id, art), hue, dark, w: STAGE_W, h: STAGE_H, foil: false, bare })
+    stillOf({ scene: sceneForLesson(id, art), hue, dark, w: STAGE_W, h: STAGE_H, foil: false, bare })
   }))))
 }

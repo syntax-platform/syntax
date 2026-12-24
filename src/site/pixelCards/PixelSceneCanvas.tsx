@@ -39,7 +39,7 @@ export function PixelSceneCanvas({ scene, hue, dark, portrait = false, foil = fa
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
-    const picture: Picture = { kind: 'scene', scene, hue, dark, w, h, foil, bare }
+    const picture: Picture = { scene, hue, dark, w, h, foil, bare }
     const callOff = putStill(canvas, ctx, picture)
     if (!moves) return callOff
     const one = (moving.current = live(canvas, picture, STILL_AT))
