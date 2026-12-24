@@ -16,6 +16,7 @@
     "test:full": "vitest run --mode full",
     "test:changed": "node scripts/test-changed.mjs",
     "clip": "node scripts/feature-clip.mjs",
+    "whats-new": "node scripts/whats-new.mjs",
     "preview": "node scripts/serve-dist.mjs"
   },
   "dependencies": {

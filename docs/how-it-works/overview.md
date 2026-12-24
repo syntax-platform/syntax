@@ -24,7 +24,7 @@ Syntax's own courses are files in `courses/`. These docs are in `docs/`.
 
 **Saved progress is never lost.** Whatever the current Stable saves in a browser still loads after an update, and a test proves it with a real copy.
 
-**One list of changes.** `src/site/whatsNew/changes.ts` is the app's What's New and the website's changelog.
+**One list of changes.** `src/site/whatsNew/updates.json` is the app's What's New and the website's changelog, one entry for each version ([how to write one](../running/releases.md#write-what-is-new)).
 
 ## Extensions
 

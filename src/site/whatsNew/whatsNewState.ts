@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { getChannel, type SyntaxChannel } from '../core/channel'
 import { logInfo, logWarn } from '../core/log'
 import { readHasEverHadCourse } from '../welcome/hadCourse'
-import { latestChangeForChannel } from './changes'
+import { latestStoryForChannel } from './changes'
 
 /** The newest change this device has been shown. */
 export const WHATS_NEW_SEEN_KEY = 'syntax.whats-new.seen.v1'
@@ -41,7 +41,7 @@ function readSeen(storage: Storage): string | null {
 }
 
 export function markWhatsNewSeen(storage: Storage = localStorage, channel: SyntaxChannel = getChannel()): void {
-  const newest = latestChangeForChannel(channel)?.id
+  const newest = latestStoryForChannel(channel)?.id
   if (!newest) return
   try {
     storage.setItem(WHATS_NEW_SEEN_KEY, newest)
@@ -59,7 +59,7 @@ export function whatsNewIsDue(
   wasHereBefore = readHasEverHadCourse(),
   channel: SyntaxChannel = getChannel(),
 ): boolean {
-  const newest = latestChangeForChannel(channel)?.id
+  const newest = latestStoryForChannel(channel)?.id
   if (!newest) return false
   try {
     const seen = readSeen(storage)
