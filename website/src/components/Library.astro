@@ -26,8 +26,8 @@ const first = courses.find(course => course.id === 'sample-orbits-and-gravity')!
     ))}
   </ul>
   <a class="look" href={`${APP}course/${first.id}`} style={`--course:${first.colour}`}>
-    <span class="screen desk"><img src={page(`app/${first.id}.webp`)} width="1440" height="900" alt="" loading="lazy" /></span>
-    <span class="screen phone"><img src={page(`app/${first.id}-phone.webp`)} width="585" height="1266" alt="" loading="lazy" /></span>
+    <span class="screen desk"><img src={page(`courses/${first.id}.webp`)} width="1440" height="900" alt="" loading="lazy" /></span>
+    <span class="screen phone"><img src={page(`courses/${first.id}-phone.webp`)} width="585" height="1266" alt="" loading="lazy" /></span>
     <span class="key key-big"><span class="key-face"><span>Open <span data-name aria-live="polite">{first.name}</span></span></span></span>
   </a>
 </section>
