@@ -2,7 +2,7 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'rea
 import { taskOf, ViewRegistry, type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput,
   type LessonAction, type LessonReading } from '@syntax-platform/course'
 import { Rich } from '../lesson/parts/core/Rich'
-import { AnswerTile, standInPairs, type TileLook } from '../lesson/parts/core/AnswerTile'
+import { AnswerTile, pairing, standInPairs, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { FigureView } from '../lesson/parts/core/FigureView'
 import { keypadPart } from '../lesson/parts/keypad'
 import { buildFromTilesPart } from '../lesson/parts/build-from-tiles'
@@ -18,6 +18,7 @@ import { PlotPage } from '../lesson/parts/plot/PlotPage'
 import { ReadCodePage } from '../lesson/parts/code/ReadCode'
 import { WriteCodePage } from '../lesson/parts/code/WriteCode'
 import '../ui/key/key.css'
+import '../lesson/sizes.css'
 import './pages.css'
 
 export { EMPTY_ANSWER } from './pageTypes'
@@ -86,7 +87,7 @@ function ChooseOnePage({ input, before, context }: { input: ChooseOneInput; befo
         <Paragraphs text={input.prompt} />
       </div>
       {figures.length ? <div className="sx-page-figure">{figures.map((item, index) => <Content key={index} item={item} />)}</div> : null}
-      <div ref={group} className="sx-page-choices" data-pair={pair || undefined} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
+      <div ref={group} className="sx-page-choices" {...pairing(input.choices)} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
           const look = looks[index]
           return (

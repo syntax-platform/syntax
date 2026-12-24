@@ -13,14 +13,13 @@ export function FigureView({ figure }: { figure: Figure }) {
   }
   // Drawn with boxes and real text, not a scaled picture, so the words keep their size on a phone.
   const top = Math.max(...figure.bars.map(b => b.value), 1)
-  const tallest = 84
   return (
     <figure className="sx-figure sx-figure-bars" role="img" aria-label={figureInWords(figure)}>
       <div className="sx-figure-plot" aria-hidden="true">
         {figure.bars.map((b, i) => (
           <div className="sx-figure-col" key={i}>
             <span className="sx-figure-value">{b.value}</span>
-            <span className="sx-figure-bar" style={{ height: Math.max(Math.round((b.value / top) * tallest), 2) }} />
+            <span className="sx-figure-bar" style={{ height: `max(2px, (var(--lesson-bars) - 28px) * ${b.value / top})` }} />
           </div>
         ))}
       </div>

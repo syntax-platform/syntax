@@ -9,7 +9,7 @@
 .sx-tiles-fixed { min-width: 0; max-width: 100%; white-space: nowrap; overflow-x: auto; }
 
 /* One face for a tile wherever it is: the raised key of every other answer, a size down. */
-.sx-tile-face { display: flex; align-items: center; justify-content: center; min-width: 48px; height: 50px; padding: 0 12px; border: 2px solid transparent; border-bottom-width: 5px; border-radius: 12px; white-space: nowrap; }
+.sx-tile-face { display: flex; align-items: center; justify-content: center; min-width: 48px; height: var(--lesson-tile); padding: 0 12px; border: 2px solid transparent; border-bottom-width: 5px; border-radius: 12px; white-space: nowrap; }
 .sx-tile-face .katex { font-size: 1.15em; }
 
 .sx-tile, .sx-space { position: relative; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--ink); font-size: 18px; line-height: 28px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -38,7 +38,7 @@
 .sx-tile[data-away] > .sx-tile-face { border: 2px dashed var(--edge); background: none; color: transparent; }
 .sx-tile[data-away]:disabled > .sx-tile-face { border-color: var(--edge-closed); }
 
-.sx-tile:active:not(:disabled):not([data-away]) > .sx-tile-face, .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { height: 47px; margin-top: 3px; border-bottom-width: 2px; }
+.sx-tile:active:not(:disabled):not([data-away]) > .sx-tile-face, .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { height: calc(var(--lesson-tile) - 3px); margin-top: 3px; border-bottom-width: 2px; }
 @media (hover: hover) {
   .sx-tile:hover:not(:disabled):not([data-away]) > .sx-tile-face, .sx-space[data-holds]:hover:not(:disabled) > .sx-tile-face[data-live] { border-color: var(--sx-control-border) var(--sx-control-border) var(--sx-piece-side); }
   .sx-space:hover:not(:disabled):not([data-holds]):not([data-next])::before { border-color: var(--ink-3); background: var(--step-2); }
@@ -78,8 +78,7 @@
 
 @media (min-width: 1600px) and (min-height: 900px) {
   .sx-tiles-line { font-size: 20px; line-height: 32px; }
-  .sx-tile-face { min-width: 56px; height: 56px; padding: 0 14px; font-size: 20px; }
-  .sx-tile:active:not(:disabled):not([data-away]) > .sx-tile-face, .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { height: 53px; }
+  .sx-tile-face { min-width: 56px; padding: 0 14px; font-size: 20px; }
 }
 /* At desk width the tray sits on a faint band, so the line and the tray read as two things. */
 @container (min-width: 500px) {
@@ -93,8 +92,6 @@
 }
 
 @container (max-width: 480px) {
-  .sx-tiles { --face: calc(50px + var(--fit, 4) * 2.25px); }
   .sx-tiles-step { gap: 8px 4px; margin-inline: 2px; }
-  .sx-tile-face { min-width: calc(46px + var(--fit, 4) * 1.5px); height: var(--face); border-radius: 14px; font-size: 21px; }
-  .sx-tile:active:not(:disabled):not([data-away]) > .sx-tile-face, .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { height: calc(var(--face) - 3px); }
+  .sx-tile-face { min-width: calc(var(--lesson-tile) - 6px); border-radius: 14px; font-size: 21px; }
 }

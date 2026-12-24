@@ -1,6 +1,6 @@
 /* Choose many uses the answer tile of choose one. Only its box is its own: the one sign that more
    than one answer may be chosen. */
-.sx-many { display: flex; flex-direction: column; gap: 28px; }
+.sx-many { display: flex; flex-direction: column; gap: var(--lesson-between); }
 .sx-many-box {
   display: grid;
   place-items: center;
@@ -28,7 +28,6 @@
 [data-pair] .sx-many-box { position: absolute; top: 9px; left: 9px; }
 
 @media (max-width: 639px) {
-  .sx-many { gap: calc(18px + var(--fit, 4) * 2px); }
   .sx-many-box { width: 28px; height: 28px; border-radius: 9px; }
   .sx-many-box svg { width: 17px; height: 17px; }
 }

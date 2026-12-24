@@ -1,14 +1,14 @@
 /* Two columns, each as wide as what it says, with a port on every inner edge. A wire is drawn across the room between
    them; once a pair is joined its two tiles stand side by side and the wire is a short straight bar. */
 
-.sx-match { display: flex; flex-direction: column; gap: 28px; }
+.sx-match { display: flex; flex-direction: column; gap: var(--lesson-between); }
 .sx-match-grid {
   position: relative;
   isolation: isolate;
   display: grid;
   grid-template-columns: auto auto;
   grid-auto-rows: 1fr;
-  gap: 14px 96px;
+  gap: var(--lesson-near) 96px;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -22,6 +22,8 @@
   min-width: 104px;
   padding-inline: 22px;
   font-size: 17px;
+  /* The column is at least as wide as its longest word. */
+  overflow-wrap: break-word;
   touch-action: pan-y;
   -webkit-touch-callout: none;
 }
@@ -82,14 +84,12 @@
 .sx-match-sign > .sx-key-mark { left: -13px; top: -13px; right: auto; }
 
 @media (min-width: 1600px) and (min-height: 900px) {
-  .sx-match-grid { gap: 18px 116px; }
+  .sx-match-grid { column-gap: 116px; }
   .sx-match-side { min-width: 140px; padding-inline: 28px; font-size: 18px; }
 }
 @media (max-width: 639px) {
-  .sx-match { gap: calc(18px + var(--fit, 4) * 2px); }
-  .sx-match-grid { gap: 12px 44px; }
-  .sx-match-side { min-width: 96px; padding: 10px 13px; }
-  .sx-match-grid[data-holding] .sx-match-side.sx-key-tile:active { min-height: var(--tall); }
+  .sx-match-grid { column-gap: 44px; }
+  .sx-match-side { min-width: 96px; padding-inline: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sx-match-port, .sx-match-port::after { transition: none; }

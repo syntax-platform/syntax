@@ -323,8 +323,7 @@
   .sx-key-face > svg { width: 20px; height: 20px; }
   .sx-key[data-size='small'] { height: 50px; border-radius: 16px; }
   .sx-key[data-size='small'] .sx-key-face { height: 46px; border-radius: 16px; font-size: 16px; }
-  .sx-key-tile { min-height: 70px; font-size: 18px; line-height: 26px; }
-  .sx-key-tile:not([aria-disabled='true']):active { min-height: 67px; }
+  .sx-key-tile { --tile-h: 70px; font-size: 18px; line-height: 26px; }
   .sx-key-tool { min-width: 48px; height: 48px; }
   .sx-key-tool > span { min-width: 46px; height: 46px; font-size: 16px; }
   .sx-key-tool svg { width: 23px; height: 23px; }

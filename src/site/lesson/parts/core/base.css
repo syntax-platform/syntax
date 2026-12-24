@@ -30,7 +30,7 @@
 .sx-figure { margin: 0 0 16px; border-radius: 12px; background: var(--fig-bg); }
 .sx-figure-bars { padding: 12px 16px 10px; }
 .sx-figure-plot, .sx-figure-names { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-.sx-figure-plot { height: 112px; border-bottom: 2px solid var(--fig-fill); }
+.sx-figure-plot { height: var(--lesson-bars); border-bottom: 2px solid var(--fig-fill); }
 .sx-figure-col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
 .sx-figure-bar { width: min(56px, 58%); border-radius: 6px 6px 0 0; background: var(--fig-line); }
 .sx-figure-value { font-size: 13px; line-height: 16px; font-weight: 400; font-variant-numeric: tabular-nums; }

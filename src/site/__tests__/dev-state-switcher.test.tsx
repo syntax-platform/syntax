@@ -241,10 +241,10 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'create:courses': () => attr('create-app', 'data-screen', 'courses'),
   'create:course': async () => {
     await attr('create-app', 'data-screen', 'course')
-    expect(screen.queryByText('This draft has no pages yet.')).toBeNull()
+    expect(screen.queryByText('Nothing in This Draft')).toBeNull()
   },
-  'create:course-no-answer': () => screen.findByText('This draft has no pages yet.', {}, { timeout: 10_000 }),
-  'create:missing': () => screen.findByText("That course isn't on this device.", {}, { timeout: 10_000 }),
+  'create:course-no-answer': () => screen.findByText('Nothing in This Draft', {}, { timeout: 10_000 }),
+  'create:missing': () => screen.findByText('Course Not Here', {}, { timeout: 10_000 }),
   ...partReached(),
   'community:nothing-added': async () => expect((await findId('community-discover')).querySelector('[data-added]')).toBeNull(),
   // The Library shows once the account has answered, so what is added settles a moment after the page.

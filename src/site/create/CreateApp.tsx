@@ -14,6 +14,7 @@ import { draftStore as defaultStore } from './drafts'
 import { YourCoursesScreen } from './YourCoursesScreen'
 import { lazyPage } from '../lazyPage'
 import { PageWait } from '../ui/loading'
+import { StateBlock } from '../ui/state'
 import { parseCreateLocation } from './createPlace'
 import { FirstTime } from './FirstTime'
 import { useWaitForAi } from './connect/useWaitForAi'
@@ -165,9 +166,8 @@ export function CreateApp({
         {screen.kind === 'course' && draft && !draft.course && (
           <Missing
             onNavigate={onNavigate}
-            say="This draft has no pages yet."
-            action="Back to Create"
-            path="/create"
+            title="Nothing in This Draft"
+            say="Its pages were never added."
           />
         )}
         {screen.kind === 'missing' && <Missing onNavigate={onNavigate} />}
@@ -178,24 +178,23 @@ export function CreateApp({
 
 function Missing({
   onNavigate,
-  say = "That course isn't on this device.",
-  action = 'Start a New One',
-  path = '/create',
+  title = 'Course Not Here',
+  say = "This course isn't on this device.",
 }: {
   onNavigate: (path: string) => void
+  title?: string
   say?: string
-  action?: string
-  path?: string
 }) {
   useEffect(() => {
     logWarn('create', 'create.draft_missing', say, {})
   }, [say])
   return (
-    <div className="sx-create-screen" data-testid="create-missing">
-      <h1 className="sx-create-title">{say}</h1>
-      <button type="button" className="sx-create-key" onClick={() => onNavigate(path)}>
-        {action}
-      </button>
-    </div>
+    <StateBlock
+      art="not-found"
+      title={title}
+      description={say}
+      primaryAction={{ label: 'Open Create', onClick: () => onNavigate('/create') }}
+      testId="create-missing"
+    />
   )
 }

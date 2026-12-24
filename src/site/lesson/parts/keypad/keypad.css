@@ -9,7 +9,7 @@
 .sx-answer-side .katex { font-size: 1.1em; }
 
 /* The slot. Room for the verdict mark is kept at its right end from the start. */
-.sx-keypad-slot { position: relative; flex: 1 1 auto; min-width: 0; max-width: 360px; height: 72px; display: flex; align-items: center; padding: 0 40px; border: 2px solid var(--sx-control-border); border-radius: 14px; background: var(--sx-tile-face); cursor: text; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: border-color var(--mid) var(--ease), background-color var(--mid) var(--ease); }
+.sx-keypad-slot { position: relative; flex: 1 1 auto; min-width: 0; max-width: 360px; height: var(--lesson-slot); display: flex; align-items: center; padding: 0 40px; border: 2px solid var(--sx-control-border); border-radius: 14px; background: var(--sx-tile-face); cursor: text; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: border-color var(--mid) var(--ease), background-color var(--mid) var(--ease); }
 .sx-keypad-slot-scroll { display: flex; align-items: center; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .sx-keypad-slot-scroll::-webkit-scrollbar { display: none; }
 .sx-keypad-slot-maths { flex: none; margin: 0 auto; padding: 0 2px; transform-origin: center; white-space: nowrap; }
@@ -43,7 +43,7 @@
 /* Keys share the width of the page. A fixed 44px floor made a six-column pad wider than a phone. */
 .sx-pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 0 repeat(var(--sx-pad-rest), minmax(0, 1fr)); grid-auto-columns: minmax(0, 1fr); gap: 8px; width: 100%; min-width: 0; max-width: calc(var(--sx-pad-columns) * 72px + 8px); margin: 0 auto; }
 @container (min-width: 481px) { .sx-keypad[data-pad="numbers"] .sx-pad { max-width: 328px; } }
-.sx-pad-key { display: flex; align-items: center; justify-content: center; min-width: 0; height: 54px; margin: 0; padding: 0; border: 2px solid var(--sx-piece-line); border-bottom: 5px solid var(--sx-piece-side); border-radius: 12px; background: var(--sx-tile-face); color: var(--ink); font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: background-color var(--fast) var(--ease), border-color var(--mid) var(--ease), color var(--mid) var(--ease); }
+.sx-pad-key { display: flex; align-items: center; justify-content: center; min-width: 0; height: var(--lesson-key); margin: 0; padding: 0; border: 2px solid var(--sx-piece-line); border-bottom: 5px solid var(--sx-piece-side); border-radius: 12px; background: var(--sx-tile-face); color: var(--ink); font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: background-color var(--fast) var(--ease), border-color var(--mid) var(--ease), color var(--mid) var(--ease); }
 .sx-pad-key .katex { font-size: 1.15em; }
 .sx-pad-key-sign { font-size: 22px; line-height: 1; }
 /* Signs and boxes on a tinted ground, a different face from the digits', so the two groups read apart. */
@@ -57,14 +57,14 @@
 .sx-pad-key:disabled { border-color: var(--edge-closed); background: none; color: var(--ink-2); opacity: var(--closed-fade); cursor: default; }
 
 @media (min-width: 1600px) and (min-height: 900px) {
-  .sx-keypad-slot { max-width: 420px; height: 80px; }
+  .sx-keypad-slot { max-width: 420px; }
   .sx-pad { max-width: calc(var(--sx-pad-columns) * 84px + 12px); gap: 10px; }
-  .sx-pad-key { height: 62px; font-size: 22px; }
+  .sx-pad-key { font-size: 22px; }
 }
 @container (max-width: 480px) {
   .sx-keypad { gap: 14px; }
-  .sx-pad { gap: 10px; max-width: none; }
-  .sx-pad-key { height: calc(50px + var(--fit, 4) * 3px); border-radius: 14px; font-size: 24px; }
+  .sx-pad { gap: 8px; max-width: none; }
+  .sx-pad-key { border-radius: 14px; font-size: 24px; }
   .sx-answer-line { gap: 8px; font-size: 20px; }
-  .sx-keypad-slot { height: calc(60px + var(--fit, 4) * 4px); max-width: none; }
+  .sx-keypad-slot { max-width: none; }
 }
