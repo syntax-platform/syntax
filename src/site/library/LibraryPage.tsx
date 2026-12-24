@@ -12,7 +12,7 @@ import { courseHas } from '../search/find'
 import { Part, Slot } from '../slots/Part'
 import { Key } from '../ui/key'
 import { Arrive } from '../ui/loading'
-import { useWidth } from '../ui/useWidth'
+import { useMedia } from '../ui/useMedia'
 import { CourseMenu } from './CourseMenu'
 import { CourseRow, kindOf } from './CourseRow'
 import { canReadSavedLessons } from './libraryData'
@@ -31,9 +31,6 @@ export interface LibraryPageProps {
   onNotice?: (message: string, onUndo?: () => void, actionLabel?: string) => void
 }
 
-/** From this width the open course has room beside the list. */
-const BESIDE = 900
-
 /**
  * Every course you have, in one list. Pressing a course opens it: under its own row where there is only room for the list,
  * beside the list where there is more. One press on its next lesson starts it.
@@ -41,8 +38,7 @@ const BESIDE = 900
 export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
   const { courses, available, extensions, refresh, state } = useSiteCourses()
   const isOffline = useOffline()
-  const [page, width] = useWidth<HTMLDivElement>()
-  const beside = width >= BESIDE
+  const beside = useMedia('(min-width: 900px)')
   const { filters, justAddedId, choose } = useLibraryVisit()
   const [order, setOrder] = useState<LibraryOrder>(readSavedOrder)
   const [card, setCard] = useState<SiteCourse | null>(null)
@@ -155,7 +151,7 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
   }
 
   return (
-    <div ref={page} className="sx-library" data-beside={beside || undefined} data-testid="page-library">
+    <div className="sx-library" data-beside={beside || undefined} data-testid="page-library">
       <h1 className="sx-sr-only">Library</h1>
       <div className="sx-library-side">
         <Part id="library.strip@1" model={{ states: yours.states, subjects: yours.subjects, activeState: yours.filters.progress, activeSubject: yours.filters.subject, onSelect: progress => choose({ progress }) }}>
