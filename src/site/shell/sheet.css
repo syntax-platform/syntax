@@ -30,8 +30,13 @@
 }
 
 /* What a page lies over is not drawn. */
-.sx-shell:not([data-place='home']) .sx-world:not(.sx-world-strip) {
+.sx-shell:not([data-place='home'], [data-ground='sky']) .sx-world:not(.sx-world-strip) {
   visibility: hidden;
+}
+
+/* Over the sky a page covers nothing of Home, so Home fades. */
+.sx-shell[data-place='page'][data-ground='sky'] :is(.sx-home, .sx-dock .sx-home-mark) {
+  opacity: 0;
 }
 
 .sx-shell:not([data-place='home']) .sx-home,
@@ -66,6 +71,10 @@ html[data-travel='sheet'] .sx-shell .sx-dock[data-home='closed'] .sx-home-mark {
   visibility: visible;
   opacity: 1;
   transition: translate var(--sheet);
+}
+
+html[data-travel='sheet'] .sx-shell[data-ground='sky'] .sx-home {
+  transition: opacity 140ms, translate var(--sheet);
 }
 
 html[data-travel='sheet'] .sx-shell .sx-world {

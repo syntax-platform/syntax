@@ -15,13 +15,11 @@ export interface Scene {
   /** How large the letters that float and the ones on the hill are, against their drawing (letters.ts). */
   float: number
   stood: number
-  /** Where each letter of READ comes down. */
-  falls: readonly number[]
 }
 
 export const SCENES: Record<Shape, Scene> = {
-  wide: { w: 760, h: 340, crest: 68, seat: -140, float: 1.45, stood: 1.45, falls: [-90, -46, -2, 42] },
-  narrow: { w: 240, h: 340, crest: 66, seat: 38, float: 0.78, stood: 0.89, falls: [-50, -32, -14, 3] },
+  wide: { w: 760, h: 340, crest: 68, seat: -140, float: 1.45, stood: 1.45 },
+  narrow: { w: 240, h: 340, crest: 66, seat: 38, float: 0.78, stood: 0.89 },
 }
 
 /** The middle of a star in the slingshot, above the ground it stands on. */

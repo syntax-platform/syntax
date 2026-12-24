@@ -48,6 +48,9 @@ export function hasWindowToItself(route: Pick<RouteState, 'area' | 'cleanPath'>)
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
 
+/** What a page brings of its own: most a sheet from the bar down, What's New one that starts further down the sky. */
+const groundOf = (path: string | null | undefined) => (!path ? 'none' : path === '/library' ? 'library' : path === '/whats-new' ? 'sky' : 'page')
+
 /**
  * Everything on screen that is not a page: the sky behind it all, the bar, Home, and the way in and out of a lesson.
  * There are no tabs. Home is where every other place is entered from, and the S in the bar leads back to it. The page
@@ -75,7 +78,7 @@ export function Shell({
   const under = usePageUnder()
   const homeOpen = useHomeOpen()
   const place = alone ? 'alone' : home ? 'home' : library ? 'library' : 'page'
-  const ground = home ? (under === '/library' ? 'library' : under ? 'page' : 'none') : place
+  const ground = alone ? 'alone' : groundOf(home ? under : route.cleanPath)
 
   // A page further in goes where its arrow goes, the places of the row to Home, and Home closes to the S.
   const row = PLACES.find(place => place.path === route.cleanPath)
