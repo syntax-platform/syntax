@@ -14,6 +14,14 @@ const days = changeDays()
       <li>
         <h2><time datetime={day.date}>{day.label}</time></h2>
         <div>
+          {day.stories.map(story => (
+            <header>
+              <p>{story.version}</p>
+              <h3>{story.name}</h3>
+              {story.intro && <p>{story.intro}</p>}
+              {story.picture && <img src={story.picture} width="1280" height="800" alt="" loading="lazy" />}
+            </header>
+          ))}
           {[...new Set(day.points.map(point => point.part))].map(part => (
             <section>
               <h3>{part}</h3>
@@ -31,8 +39,12 @@ const days = changeDays()
 </Layout>
 
 <style>
+  header { margin: 8px 0 36px; }
+  header p { color: var(--sx-ink-muted); font-size: 17px; line-height: 1.45; text-wrap: pretty; }
+  header h3 { margin: 4px 0 8px; color: var(--sx-ink); font-size: clamp(28px, 4vw, 40px); font-weight: 800; line-height: 1.06; letter-spacing: -0.04em; }
+  header img { width: 100%; height: auto; margin-top: 24px; border-radius: 20px; }
   section { margin-top: 26px; }
-  h3 { margin-bottom: 8px; color: var(--sx-ink-muted); font-size: 16px; font-weight: 700; letter-spacing: -0.015em; }
+  section h3 { margin-bottom: 8px; color: var(--sx-ink-muted); font-size: 16px; font-weight: 700; letter-spacing: -0.015em; }
   ul { display: grid; gap: 12px; }
   ul li { max-width: 60ch; color: var(--sx-ink-muted); font-size: 17px; line-height: 1.45; text-wrap: pretty; }
   :is(ul a, strong) { color: var(--sx-ink); font-weight: 700; }
@@ -41,8 +53,9 @@ const days = changeDays()
 
   @media (min-width: 1040px) {
     section:first-child { margin-top: 8px; }
+    header p { font-size: 20px; }
     section { margin-top: 40px; }
     ul li { font-size: 20px; }
-    h3 { font-size: 18px; }
+    section h3 { font-size: 18px; }
   }
 </style>
