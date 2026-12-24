@@ -1,0 +1,28 @@
+/* Fill the gaps. The tiles, the spaces and the tray are those of tiles.css; here a gap sits inside running words or
+   a line of code, so it is lower, and it says for itself whether it is right. */
+.sx-gaps { max-width: var(--lesson-w, 540px); margin: 0 auto; container-type: inline-size; }
+.sx-gaps .sx-page-prompt { margin: 0 0 20px; }
+.sx-gaps .sx-tiles { gap: 20px; }
+.sx-gaps .sx-space { vertical-align: middle; margin: 4px 3px; }
+.sx-gaps .sx-space-room { min-width: 0; }
+.sx-gaps .sx-space .sx-tile-face { min-width: 44px; height: 42px; padding: 0 10px; border-bottom-width: 4px; }
+.sx-gaps .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { height: 40px; margin-top: 2px; border-bottom-width: 2px; }
+.sx-gaps-text { margin: 0; padding: 18px 20px; border-radius: 16px; background: var(--step-1); font-size: 20px; line-height: 52px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sx-gaps[data-code] .sx-tile-face { font: 600 16px/24px var(--mono); }
+.sx-gaps[data-code] .sx-tiles-tray { background: none; padding: 0; }
+.sx-gaps[data-code] .sx-code-line { text-indent: -2ch; }
+.sx-gaps[data-code] .sx-space { text-indent: 0; margin: 2px 2px; }
+.sx-gaps[data-code] .sx-space .sx-tile-face { height: 36px; border-radius: 9px; }
+.sx-gaps[data-code] .sx-space, .sx-gaps[data-code] .sx-space::before { border-radius: 9px; }
+.sx-gaps[data-code] .sx-code-line:has(.sx-space) .sx-code-number { line-height: 40px; }
+
+/* Once checked, each gap is told apart by a sign as well as a colour. */
+.sx-gap-sign { position: absolute; top: -8px; right: -6px; z-index: 1; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; box-shadow: 0 0 0 2px var(--sx-bg); animation: sx-arrive 200ms ease-out both; }
+.sx-gap-sign svg { width: 12px; height: 12px; }
+.sx-space[data-look="right"] .sx-gap-sign { background: var(--good); color: var(--on-good); }
+.sx-space[data-look="again"] .sx-gap-sign { background: var(--wrong); color: var(--on-wrong); }
+.sx-space[data-look="shown"] .sx-gap-sign { background: var(--ink); color: var(--on-ink); }
+.sx-gaps .sx-space[data-look] > .sx-tile-face[data-live] { color: var(--ink); background: var(--sx-tile-face); }
+.sx-gaps .sx-space[data-look="right"] > .sx-tile-face[data-live] { border-color: var(--good); }
+.sx-gaps .sx-space[data-look="again"] > .sx-tile-face[data-live] { border-color: var(--wrong); }
+.sx-gaps .sx-space[data-look="shown"] > .sx-tile-face[data-live] { border-color: var(--ink); }

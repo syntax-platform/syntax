@@ -22,6 +22,7 @@ const DOES: Record<string, string> = {
   'choose-many': 'Choose Several',
   keypad: 'Work It Out',
   'match-pairs': 'Match Pairs',
+  'fill-gaps': 'Fill the Gaps',
   'put-in-order': 'Put in Order',
   'build-from-tiles': 'Build From Tiles',
   plot: 'Move a Graph',

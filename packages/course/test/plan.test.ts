@@ -67,10 +67,16 @@ describe('checkPlan', () => {
 })
 
 describe('lessonProblems', () => {
-  const good = [read('This shows a line of text.'), ask(), read('Each line runs in turn.'), order, ask()]
+  const gaps = { id: 'g', kind: 'fill-gaps', input: { prompt: 'Print Hi.', language: 'java', text: 'System.out.___("Hi");', answers: ['println'], extra: ['say'] } } as PageDoc
+  const good = [read('This shows a line of text.'), ask(), read('Each line runs in turn.'), gaps, ask()]
 
   it('passes a lesson that explains, then asks', () => {
     expect(found(written('make-it-talk', ...good))).toEqual([])
+  })
+
+  it('wants something the learner writes, and nothing talked about that is not there', () => {
+    expect(found(written('make-it-talk', ...good.slice(0, 3), order, ask()))).toEqual(['pages only-picks'])
+    expect(found(written('make-it-talk', read('Look at the map: France lies west of Germany.'), ...good.slice(1)))).toEqual(['pages[0] nothing-to-see'])
   })
 
   it('finds words nobody explained, wherever the plan puts them', () => {
@@ -88,7 +94,7 @@ describe('lessonProblems', () => {
   })
 
   it('wants lessons of a fair length that do not all go the same way', () => {
-    expect(found(written('make-it-talk', ...good.slice(0, 3)))).toEqual(['pages lesson-short'])
+    expect(found(written('make-it-talk', ...good.slice(1, 4)))).toEqual(['pages lesson-short'])
     expect(found(written('make-it-talk', ...good, ...good, ...good))).toEqual(['pages lesson-long'])
     expect(found(written('go-round-again', read('A loop runs lines again.'), ...good.slice(1)), [written('make-it-talk', ...good)])).toEqual(['pages same-shape'])
     const ended = [written('make-it-talk', ...good, order), written('give-it-a-name', ask(), order)]

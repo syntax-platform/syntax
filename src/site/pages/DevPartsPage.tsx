@@ -51,6 +51,11 @@ function types(): Type[] {
     { id: 'one', name: 'Choose One', page: page('choose-one'), answers: { chosen: held('two'), right: right('half'), wrong: wrong('two') } },
     { id: 'many', name: 'Choose Many', page: page('choose-many'), answers: { chosen: held(['two']), right: right(['two', 'four']), wrong: wrong(['two', 'three']) } },
     { id: 'match', name: 'Match Pairs', page: page('match-pairs'), answers: { chosen: held({ half: 'one' }), right: right({ half: 'half', one: 'one', two: 'two' }), wrong: wrong({ half: 'one', one: 'half', two: 'two' }) } },
+    { id: 'gaps', name: 'Fill the Gaps', page: page('fill-gaps'), answers: { chosen: held(['t4', null]), right: right(['t4', 't1']), wrong: wrong(['t3', 't1']) } },
+    { id: 'sentence', name: 'Gaps in a Sentence', page: { id: 'sentence', kind: 'fill-gaps', input: {
+      prompt: 'You are at a café. Ask for a coffee, please.', text: '___ un café, ___.', answers: ['Quisiera', 'por favor'], extra: ['Gracias', 'Buenos días'],
+      mistakes: [{ put: 'Gracias', say: 'That is what you say after you get it.' }], why: '**Quisiera** is a polite "I would like".',
+    } }, answers: { chosen: held(['t4', null]), right: right(['t4', 't3']), wrong: wrong(['t2', 't3']) } },
     { id: 'order', name: 'Put in Order', page: page('put-in-order'), answers: { chosen: held(['run', 'rise', 'divide']), right: right(['rise', 'run', 'divide']), wrong: wrong(['run', 'rise', 'divide']) } },
     { id: 'tiles', name: 'Build From Tiles', page: tile, answers: { chosen: held(tiles(tileInput, tileInput.worked.right[0]!.split('.')[0]!)), right: right(tiles(tileInput, tileInput.worked.right[0]!)), wrong: wrong(tiles(tileInput, miss)) } },
     { id: 'keypad', name: 'Keypad', page: pad, answers: { chosen: held(typed(padInput, ['2', '1'])), right: right(typed(padInput, padInput.worked.shown as string[])), wrong: wrong(typed(padInput, ['3', '0'])) } },

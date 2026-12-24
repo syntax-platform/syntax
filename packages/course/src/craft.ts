@@ -98,7 +98,7 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
       if (told.length && !seen.includes(words(answer))) found.push({ code: 'hint-gives-answer', field: 'choices', message: `The ${told.length > 1 ? 'hints' : 'hint'} for ${told.map(c => `"${c.label}"`).join(' and ')} ${told.length > 1 ? 'say' : 'says'} the right answer, "${answer}".` })
     }
   }
-  if ((page.kind === 'keypad' || page.kind === 'build-from-tiles') && !input.mistakes?.length) found.push({ code: 'silent-mistake', field: 'mistakes', message: 'A learner who gets this wrong is told nothing about their mistake.' })
+  if ((page.kind === 'keypad' || page.kind === 'build-from-tiles' || page.kind === 'fill-gaps') && !input.mistakes?.length) found.push({ code: 'silent-mistake', field: 'mistakes', message: 'A learner who gets this wrong is told nothing about their mistake.' })
   if (kinds.get(page.kind)?.warnWithoutWhy && !String(input.why ?? '').trim()) {
     found.push({ code: 'no-reason', field: 'why', message: 'The learner answers and is never told why it is right.' })
   }

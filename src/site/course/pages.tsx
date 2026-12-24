@@ -11,6 +11,7 @@ import type { PageAnswer, PageContext } from './pageTypes'
 import { siteCourseKinds } from './kinds'
 import { PartPage, PartTokens } from './partPages'
 import { ChooseManyPage } from '../lesson/parts/choose-many/ChooseMany'
+import { FillGapsPage } from '../lesson/parts/fill-gaps/FillGaps'
 import { MatchPairsPage } from '../lesson/parts/match-pairs/MatchPairs'
 import { PutInOrderPage } from '../lesson/parts/put-in-order/PutInOrder'
 import { PlotPage } from '../lesson/parts/plot/PlotPage'
@@ -113,6 +114,7 @@ export const sitePageViews = new ViewRegistry<PageRender>()
   .registerPage('choose-one', page => context => <ChooseOnePage input={page.input as ChooseOneInput} before={page.before ?? []} context={context} />)
   .registerPage('choose-many', page => context => <ChooseManyPage page={page} context={context} />)
   .registerPage('match-pairs', page => context => <MatchPairsPage page={page} context={context} />)
+  .registerPage('fill-gaps', page => context => <PartTokens className="sx-page-part"><FillGapsPage page={page} context={context} /></PartTokens>)
   .registerPage('put-in-order', page => context => <PutInOrderPage page={page} context={context} />)
   .registerPage('plot', page => context => <PlotPage raw={page.input} context={context} />)
   .registerPage('read-code', page => () => <PartTokens><ReadCodePage input={page.input as ReadCodeInput} /></PartTokens>)

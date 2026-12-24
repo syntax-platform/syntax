@@ -9,6 +9,7 @@ export const KIND_NAMES: Record<string, string> = {
   keypad: 'Keypad',
   plot: 'Graph',
   'match-pairs': 'Match Pairs',
+  'fill-gaps': 'Fill the Gaps',
   'put-in-order': 'Put in Order',
   'build-from-tiles': 'Build From Tiles',
 }

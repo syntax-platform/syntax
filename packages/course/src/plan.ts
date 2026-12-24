@@ -197,6 +197,8 @@ export const lessonFixes = {
   'word-unexplained': 'Say it in everyday words, or explain it on this page and send it in "words" with its meaning.',
   'word-asked-first': 'Put a page before it that shows it and says what it means, or say so in this page\'s "before".',
   'word-missing': 'Show it and say in plain words what it means, before the first page that needs it.',
+  'only-picks': 'Turn one or two of the questions into fill-gaps, so the learner writes part of it from tiles.',
+  'nothing-to-see': 'Say in words what it would show. The only figures a page can hold are code and bars.',
   'same-ending': 'End this one another way: work something out, find the mistake, choose in a new case, fill in what is missing.',
   'same-shape': 'Let what is taught choose the pages: build, order, match, work out, find the mistake. Change the order and the kinds.',
 } as const
@@ -214,6 +216,10 @@ const specialOf = (subject: Teaching) => (SPECIAL[subject] ?? '').split(',').map
 /** Forms of one word: "compile" was explained, so "compiled" and "compiler" are fair. */
 const root = (word: string) => word.toLowerCase().replace(/(?:isation|ization|ations?|ations|ism|ist|ised|ized|ise|ize|ing|ed|er|es|s|e|y|ion)$/, '')
 
+/** The pages where a learner writes some of it. Subjects not named here have other ways to be done by hand. */
+const MAKES: Partial<Record<Teaching, readonly string[]>> = { code: ['fill-gaps', 'write-code'], language: ['fill-gaps'] }
+const PICTURED = /\b(?:look(?:ing)? at|see|find [^.?!]{1,40} on) (?:the|a|this) (?:map|picture|diagram|photo|chart|drawing)\b/i
+
 const explains = (page: PageDoc) => page.kind === 'text' || page.kind === 'read-code' || !!page.before?.some(part => 'text' in part)
 
 /** What Syntax sees in a new lesson that only the plan can show: words nobody explained, and lessons that all go the same way. */
@@ -230,6 +236,14 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     const words = pages.reduce((sum, page) => sum + wordCount(saidIn(page)), 0)
     if (words > 480) add(null, 'lesson-long', `This lesson is ${words} words to read, and 480 is a lot already.`)
   }
+
+  const makes = MAKES[plan.subject]
+  if (makes && !pages.some(page => makes.includes(page.kind))) add(null, 'only-picks', `The learner picks and sorts in this lesson, and never writes any ${plan.subject === 'code' ? 'code' : 'words'} themselves.`)
+  pages.forEach((page, n) => {
+    const seen = page.kind === 'plot' || page.before?.some(part => 'figure' in part) || (page.input as { figure?: unknown })?.figure
+    const told = !seen && PICTURED.exec(proseOf(saidIn(page)))
+    if (told) add(n, 'nothing-to-see', `This says "${told[0]}", and there is nothing to look at on the page.`)
+  })
 
   const shape = pages.map(page => page.kind).join()
   const twin = course?.lessons.find(made => made.id !== lesson.id && made.pages.length > 3 && made.pages.map(page => page.kind).join() === shape)
@@ -266,6 +280,13 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   return problems
 }
 
+const SENTENCE = {
+  prompt: 'You are at a café. Ask for a coffee, please.', text: '___ un café, ___.',
+  answers: ['Quisiera', 'por favor'], extra: ['Gracias', 'Buenos días'],
+  mistakes: [{ put: 'Gracias', say: '"Gracias" is what you say once you have it.' }, { put: 'Buenos días', say: 'That is how you greet someone. Which words ask for something?' }],
+  why: '"Quisiera" is "I would like", the polite way to ask.',
+}
+
 /** The kinds of page with one example each, so a lesson can be written without looking anything up. */
 function kindsText(kinds: KindRegistry, subject: Teaching): string {
   const USEFUL: Record<string, string> = {
@@ -280,7 +301,8 @@ function kindsText(kinds: KindRegistry, subject: Teaching): string {
   }
   return kinds.list().filter(kind => !leaveOut[subject]?.includes(kind.kind)).map(kind => {
     const { worked: _, ...input } = kind.example as Record<string, unknown>
-    return `${kind.kind}: ${USEFUL[kind.kind] ?? kind.purpose}\n${JSON.stringify({ kind: kind.kind, input })}`
+    const shown = kind.kind === 'fill-gaps' && subject !== 'code' ? SENTENCE : input
+    return `${kind.kind}: ${USEFUL[kind.kind] ?? kind.purpose}\n${JSON.stringify({ kind: kind.kind, input: shown })}`
   }).join('\n')
 }
 

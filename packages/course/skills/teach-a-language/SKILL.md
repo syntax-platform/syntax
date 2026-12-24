@@ -20,13 +20,14 @@ The learner should say and understand something useful at the end of every lesso
 1. Meet two or three phrases, each with its meaning and how it sounds: "**gracias** (GRAH-syahs), thank you".
 2. Use them at once: match them with their meanings, or pick what to say in a small scene.
 3. One or two more, and the pattern, in a sentence.
-4. Build: put the words of a sentence in order, or fill the gaps in it.
+4. Say it: fill-gaps in a sentence the learner would really say, from the English or the scene, with wrong tiles they have met. Do it at least twice a lesson; put the words in order once.
 5. A short conversation where the learner chooses each reply, with an earlier word in it.
 
 ## Get right
 
 - The pieces of a sentence to build are in small letters without its punctuation, or those give the order away.
-- Numbers come as a pattern, not a list: 20, 21, 22, then the tens.
+- Numbers come as a pattern, not a list: 20, 21, 22, then the tens. Go as far as the scene needs: real prices, real times.
+- Sound guides use whole English sounds a reader cannot mistake: seis is "SAYSS", not "says".
 - Ask in the direction that matters: first "what does it mean", then "how do you say it", then "what would you answer".
 - Wrong choices are words the learner has met, so telling them apart is the exercise. Never a word nobody taught.
 - A hint says what the wrong one means: "**La cuenta** is the bill."
