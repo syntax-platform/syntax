@@ -73,7 +73,7 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     )
     const notHere = screen.getByTestId('page-not-here')
     expect(notHere.classList.contains('sx-state')).toBe(true)
-    expect(screen.getByText("There's nothing at this address.")).toBeTruthy()
+    expect(screen.getByText('Nothing Here')).toBeTruthy()
 
     // Unknown lesson in a known course
     const course = firstCourse()
@@ -107,7 +107,7 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     const state = screen.getByTestId('page-not-here')
     expect(state.classList.contains('sx-state')).toBe(true)
     expect(state.getAttribute('role')).toBe('status')
-    expect(state.textContent).toContain('Check the link')
+    expect(state.textContent).toContain('This address leads nowhere')
     fireEvent.click(screen.getByRole('button', { name: 'Go Home' }))
     expect(onNavigate).toHaveBeenCalledWith('/')
     fireEvent.click(screen.getByRole('button', { name: 'Open Your Library' }))

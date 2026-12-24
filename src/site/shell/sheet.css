@@ -30,7 +30,7 @@
 }
 
 /* What a page lies over is not drawn. */
-.sx-shell:not([data-place='home'], [data-ground='sky']) .sx-world:not(.sx-world-strip) {
+.sx-shell:not([data-place='home'], [data-ground='sky']) .sx-world:not(.sx-world-strip, .sx-world-framed) {
   visibility: hidden;
 }
 
