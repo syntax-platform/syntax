@@ -16,7 +16,7 @@ import Layout from '../layouts/Layout.astro'
 <style is:global>
   /* What a pull past either end shows: more sky over the place, and more of its ground under it. */
   html { --arch: clamp(100px, 8vw, 136px); background: #000417; }
-  html:has(.place[data-end]) { background: #272558; }
+  html:has(.place[data-end]), html:has(.place[data-end]) body { background: #272558; }
   /* With a wheel or a trackpad lib/stretch.ts does the pull past the end. */
   @media (hover: hover) and (prefers-reduced-motion: no-preference) { html:has(.place[data-end]) { overscroll-behavior-y: none; } }
   /* Room for the place to be seen again under the page, whose round end stays in sight over it. */

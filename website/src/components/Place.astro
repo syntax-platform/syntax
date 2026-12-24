@@ -40,6 +40,11 @@ const url = (name: string) => `url(${page(`art/${name}.png`)})`
     --side: -40;
     --far: 24;
   }
+  /* Safari on an iPhone paints a solid strip behind its bar for as long as something held in place ends at the edge of
+     the screen, so there the place reaches on past it. A border, so nothing that stands on its foot moves. */
+  @supports (-webkit-touch-callout: none) {
+    .place { --under: 140px; box-sizing: content-box; margin-bottom: calc(-1 * var(--under)); border-bottom: var(--under) solid transparent; }
+  }
   .title { position: absolute; top: 54px; right: 20px; left: 20px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; height: calc(var(--show) - 54px); min-height: 300px; text-align: center; }
   .title p { margin: clamp(20px, 3.4svh, 34px) 0 clamp(18px, 2.8svh, 28px); font-size: clamp(19px, 1.9vw, 27px); font-weight: 650; line-height: 1.3; letter-spacing: -0.03em; text-wrap: balance; text-shadow: 0 0 10px #03021a, 0 0 3px #03021a; }
   @media (max-width: 499px) { .title .key { width: min(100%, 420px); } }

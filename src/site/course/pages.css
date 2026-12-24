@@ -58,8 +58,12 @@ p.sx-page-prompt { display: block; }
 @media (max-width: 639px) {
   .sx-page-choose { gap: calc(18px + var(--fit) * 2px); }
   .sx-page-choices[data-pair] { --tall: calc(72px + var(--fit) * 9px); }
-  /* A short value in a tile of its own is as large as the question. */
-  .sx-lesson-page .sx-page-choices[data-pair] .sx-page-choice { font-size: var(--say); }
+  /* A short value in a tile of its own is as large as the question, or as its longest word allows: half the page less
+     the tile's own room, shared between that word's letters. */
+  .sx-lesson-page .sx-page-choices[data-pair] .sx-page-choice {
+    padding-inline: 10px;
+    font-size: clamp(15px, calc((50vw - var(--side) - 30px) / (var(--longest, 1) * 0.7)), var(--say));
+  }
   .sx-page-part .sx-prompt { margin-bottom: calc(18px + var(--fit) * 2px); }
   .sx-page-figure :is(svg, img, .sx-figure) { max-height: calc(140px + var(--fit) * 36px); }
 }

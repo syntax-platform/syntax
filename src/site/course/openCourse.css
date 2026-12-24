@@ -270,6 +270,8 @@
   color: rgb(255 255 255 / 0.92);
 }
 
+/* At the right edge even when the course says nothing about itself. */
+.sx-open-about > .sx-course-menu { margin-left: auto; }
 .sx-open-about p {
   margin: 0;
   padding-block: 8px;

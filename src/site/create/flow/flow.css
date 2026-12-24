@@ -567,8 +567,8 @@
     overflow-x: auto;
   }
 
-  .sx-flow-outline a {
-    flex-shrink: 0;
+  .sx-flow-outline li {
+    flex: none;
   }
 
   .sx-flow-board,
