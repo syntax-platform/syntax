@@ -208,3 +208,12 @@ The scenes on the website are finished pixel art by these artists, kept in `webs
 ## Tools the website is built with
 
 Astro (MIT) builds the website. It is used as an installed package and is not copied into this repository.
+
+## The pictures behind Syntax
+
+Pixel art by the artists below, in `src/site/shell/space/art/`, downloaded from OpenGameArt on 2026-12-24. We saved it as WebP, cut single asteroids out of their sheet and cut off parts that are never seen, and we move the artists' layers; the drawings themselves are unchanged.
+
+- **Warped Space Shooter** (`star-*`) and **Space Background** (`rings-*`) by Luis Zuno, @ansimuz (https://opengameart.org/content/warped-space-shooter, https://opengameart.org/content/space-background-3), CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/).
+- **Super Dead Space Gunner Merc Redux: Space Junkyard Environment** (`giant-*`, `rock-*`) by Emcee Flesher (https://opengameart.org/content/super-dead-space-gunner-merc-redux-space-junkyard-environment), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Its stars are from art by Daniel Cook (CC BY, https://opengameart.org/content/iron-plague-nebula1bmp), its asteroids from art by Varkalandar, Hansjörg Malthaner (CC BY, https://opengameart.org/content/four-asteroids-in-four-variants), its planet from an image of Jupiter enhanced by Gabriel Fiset (CC BY, https://photojournal.jpl.nasa.gov/catalog/PIA21390) based on images provided courtesy of NASA/JPL-Caltech/SwRI/MSSS.
+- **Cethiel's Desert Redux as a 16-bit Space Background** (`desert-*`) by Emcee Flesher (https://opengameart.org/content/cethiels-desert-redux-as-a-16-bit-space-background), CC BY 4.0, after Cethiel's Desert Background Redux (https://opengameart.org/content/cethiels-desert-background-redux). Its planet was made by Viktor Hahn (Viktor.Hahn@web.de), CC BY 4.0, https://opengameart.org/content/17-planet-sprites.
+- **Moon and Sea Pixel Art Background** (`sea-*`) by CraftPix.net 2D Game Assets (https://opengameart.org/content/moon-and-sea-pixel-art-background), OGA-BY 3.0 (https://static.opengameart.org/OGA-BY-3.0.txt).

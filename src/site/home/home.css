@@ -30,7 +30,7 @@
   transform: translateY(100%);
 }
 
-/* ---- The lesson to go on with: it stands on the ground, with the hills behind it ---- */
+/* ---- The lesson to go on with: it stands on the ground ---- */
 .sx-home-first {
   display: flex;
   flex: 1 0 auto;

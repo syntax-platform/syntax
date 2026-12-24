@@ -202,7 +202,7 @@ async function shortIdTaken(tx: Pick<Db, 'select' | 'execute'>, ownerId: string,
 }
 
 /** Make a course from `input`, read as check_course reads it. Version 1 of its log is one `course.create`. */
-export async function createCourse(db: Db, actor: Actor, input: unknown, requestId?: unknown): Promise<Done<{ id: string; version: number }>> {
+export async function createCourse(db: Db, actor: Actor, input: unknown, requestId?: unknown, id: string = randomUUID()): Promise<Done<{ id: string; version: number }>> {
   if (!validRequest(requestId)) return badRequest()
   if (requestId) {
     const previous = await firstCreation(db, actor, requestId)
@@ -214,7 +214,6 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
     log('warn', 'course.create_refused', { at: first.at, code: first.code, problems: checked.problems.length })
     return { ...fail(422, `The course has a problem at ${first.at}: ${first.message}`), problems: checked.problems, ...(actor.kind === 'person' ? {} : { next: 'Nothing was saved. Fix every line above and send it again. For a long course, send only its first lesson now and add the others one at a time.' }) }
   }
-  const id = randomUUID()
   const now = new Date()
   const course = checked.course
   let runAfter: RunSummary | null = null

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Check, ChevronRight, Copy, FlaskConical, ShieldCheck, Wrench } from 'lucide-react'
 import { CapsuleControl } from '../../ui/tabs/CapsuleControl'
 import { WEBSITE_URL } from '../../core/addresses'
@@ -71,7 +71,7 @@ function channelPresentation(channel: SyntaxChannel): {
  * Dedicated About screen under Settings -> About: channel showcase banner, copyable version & build chip,
  * release channel switching (Stable / Beta), What's New, and open-source project links.
  */
-export function AboutSection({ channel, onNavigate, onNotice, onSwitchNavigate }: AboutSectionProps) {
+export const AboutSection = memo(function AboutSection({ channel, onNavigate, onNotice, onSwitchNavigate }: AboutSectionProps) {
   const [copied, setCopied] = useState(false)
   const copyTimer = useRef<number | null>(null)
   const presentation = channelPresentation(channel)
@@ -217,4 +217,4 @@ export function AboutSection({ channel, onNavigate, onNotice, onSwitchNavigate }
       </Section>
     </div>
   )
-}
+})

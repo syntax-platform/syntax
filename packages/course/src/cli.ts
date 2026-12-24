@@ -14,6 +14,8 @@ import { courseJsonSchema, listKinds, readKind } from './schema.js'
 import { upgradeCourse } from './upgrade.js'
 
 const kinds = courseKinds()
+/** Syntax's own command (syntax-platform/syntax-cli) runs this one under its name, and says so here. */
+const ME = process.env.SYNTAX_COMMAND || 'syntax-course'
 
 // `action` names the course server's action that answers the same thing (actions.ts), so an AI that has used the
 // MCP knows the command, and --json prints that action's answer.
@@ -43,13 +45,13 @@ function fail(message: string, code: 1 | 2 = 1): never {
 function usage(): string {
   const rows = Object.entries(COMMANDS).map(([name, { takes, does, action }]) => [`${name} ${takes}`.trim(), action ? `${does} (as ${action})` : does] as const)
   const column = Math.max(...rows.map(([left]) => left.length))
-  return ['syntax-course: make, check and play Syntax courses.', '', ...rows.map(([left, does]) => `  ${left.padEnd(column)}  ${does}`), '',
+  return [`${ME}: make, check and play Syntax courses.`, '', ...rows.map(([left, does]) => `  ${left.padEnd(column)}  ${does}`), '',
     '  A course is one <id>.syntax file. The order that works: kinds, then kinds <kind> for each kind you use,',
     '  new, write the lessons, work (for keypad, tiles and write-code pages), check until it has no problems, then play it.',
     '  --json prints what the named server action answers, so check --json gives { ok, problems, warnings, notes }.',
     '  Exit 0 means done, 1 means the course has problems or the work failed, 2 means the command was written wrong.',
     '  Nothing asks a question. play reads one line at a time from a pipe, and keeps the place in a save file',
-    '  between runs: printf \'"two"\\ncheck\\n\' | syntax-course play c.syntax lesson place.json',
+    `  between runs: printf '"two"\\ncheck\\n' | ${ME} play c.syntax lesson place.json`,
   ].join('\n')
 }
 
@@ -60,7 +62,7 @@ function nearest(typed: string): string | undefined {
 }
 
 function needs(name: string, given: string | undefined): string {
-  return given ?? fail(`Write: syntax-course ${name} ${COMMANDS[name]!.takes}`, 2)
+  return given ?? fail(`Write: ${ME} ${name} ${COMMANDS[name]!.takes}`, 2)
 }
 
 function readJson(file: string, what: string): unknown {
@@ -94,7 +96,7 @@ function makeNew([id, name]: string[]) {
   if (existsSync(file)) fail(`There is already a file called ${file}. Choose another id.`)
   save(file, course)
   if (asJson) return json({ file, id, name })
-  print(`Made ${file}. Next: write its lessons, then syntax-course check ${file}`)
+  print(`Made ${file}. Next: write its lessons, then ${ME} check ${file}`)
 }
 
 function check(files: string[]) {
@@ -147,7 +149,7 @@ async function work([given]: string[]) {
   if (checked?.ok) {
     save(file, checked.course)
     if (asJson) return json({ file, worked: worked.worked, ok: true, problems: [] })
-    return print(`Worked out ${count(worked.worked, 'question')} in ${file}. No problems. Next: syntax-course check ${file}`)
+    return print(`Worked out ${count(worked.worked, 'question')} in ${file}. No problems. Next: ${ME} check ${file}`)
   }
   process.exitCode = 1
   const problems = checked?.problems ?? worked.problems
@@ -177,7 +179,7 @@ function showKinds([name]: string[]) {
     return [title, ...rows.map(([left, right]) => `  ${left.padEnd(column)}  ${right}`)]
   }
   print([...list('Page Kinds', all.map(k => [k.kind, k.purpose])), ...list('Edits', ops.map(o => [o.op, o.purpose])), '',
-    "Next: syntax-course kinds <kind> shows one whole, with an example. syntax-course ops gives every edit's arguments."].join('\n'))
+    `Next: ${ME} kinds <kind> shows one whole, with an example. ${ME} ops gives every edit's arguments.`].join('\n'))
 }
 
 const [name, ...rest] = process.argv.slice(2).filter(arg => arg !== '--json')
@@ -186,6 +188,6 @@ if (!name || ['help', '--help', '-h'].includes(name)) print(usage())
 else if (!Object.hasOwn(COMMANDS, name)) {
   const meant = nearest(name)
   fail(`There is no command "${name}".${meant ? ` Did you mean "${meant}"?` : ''}\n\n${usage()}`, 2)
-} else if (rest.includes('--help') || rest.includes('-h')) print(`syntax-course ${name} ${COMMANDS[name]!.takes}\n${COMMANDS[name]!.does}.`)
+} else if (rest.includes('--help') || rest.includes('-h')) print(`${ME} ${name} ${COMMANDS[name]!.takes}\n${COMMANDS[name]!.does}.`)
 else if (unknown) fail(`There is no option "${unknown}". The one option is --json.`, 2)
 else await COMMANDS[name]!.run(rest)

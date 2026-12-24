@@ -2,10 +2,42 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import type { CourseCoverHue } from '../library/libraryModel'
 import { orbitLayout } from './orbitGeometry'
 import { PLANET_PX, ProfileOrbitStage, type StudiedCategoryPlanet } from './ProfileOrbit'
+import { useSubjectLight } from './subjectLight'
 import { Sun } from './Sun'
 
 /** The outer ring, and the sun in the middle, at each size of banner. */
 const SCENE = { desk: { rings: 420, sun: 40 }, phone: { rings: 240, sun: 24 } } as const
+
+function useScene(isPhone: boolean) {
+  const size = isPhone ? 'phone' : 'desk'
+  const scene = SCENE[size]
+  return useMemo(() => ({ scene, orbit: orbitLayout({ ringsSize: scene.rings, planetMax: PLANET_PX[size].max, clearance: 4 }) }), [scene, size])
+}
+
+function Orbit({ categories, isPhone, paused }: Pick<ProfileHeadProps, 'categories' | 'isPhone'> & { paused: boolean }) {
+  const { scene, orbit } = useScene(isPhone)
+  const light = useSubjectLight()
+  return (
+    <ProfileOrbitStage
+      ringsSize={scene.rings}
+      stageW={orbit.stageW}
+      stageH={orbit.stageH}
+      centerY={orbit.centerY}
+      avatarSize={scene.sun}
+      avatar={<Sun size={scene.sun} />}
+      categories={categories}
+      isPhone={isPhone}
+      highlightedCategoryIds={light.lit}
+      pinnedCategoryId={light.pinned}
+      activeTooltipCategoryId={light.planet}
+      paused={paused}
+      slowed={light.lit !== null}
+      onPlanetHover={light.setHovered}
+      onPlanetFocus={light.setFocused}
+      onPlanetToggle={light.toggle}
+    />
+  )
+}
 
 export interface ProfileHeadProps {
   /** The learner's picture, or their Sema. */
@@ -13,14 +45,6 @@ export interface ProfileHeadProps {
   banner: CourseCoverHue
   categories: readonly StudiedCategoryPlanet[]
   isPhone: boolean
-  highlightedCategoryIds: ReadonlySet<string> | null
-  pinnedCategoryId: string | null
-  activeTooltipCategoryId: string | null
-  onPlanetHover: (id: string | null) => void
-  onPlanetFocus: (id: string | null) => void
-  onPlanetToggle: (id: string) => void
-  /** Reports whether the head is on screen (and the tab visible). */
-  onVisibleChange?: (visible: boolean) => void
   /** The name, what stands under it, and the keys. */
   children: ReactNode
 }
@@ -34,18 +58,10 @@ export function ProfileHead({
   banner,
   categories,
   isPhone,
-  highlightedCategoryIds,
-  pinnedCategoryId,
-  activeTooltipCategoryId,
-  onPlanetHover,
-  onPlanetFocus,
-  onPlanetToggle,
-  onVisibleChange,
   children,
 }: ProfileHeadProps) {
   const headRef = useRef<HTMLElement | null>(null)
   const [inView, setInView] = useState(true)
-  const visible = inView
 
   useEffect(() => {
     const head = headRef.current
@@ -55,14 +71,10 @@ export function ProfileHead({
     return () => watch.disconnect()
   }, [])
 
-  useEffect(() => onVisibleChange?.(visible), [visible, onVisibleChange])
-
-  const scene = isPhone ? SCENE.phone : SCENE.desk
-  const planetMax = isPhone ? PLANET_PX.phone.max : PLANET_PX.desk.max
-  const orbit = useMemo(() => orbitLayout({ ringsSize: scene.rings, planetMax, clearance: 4 }), [scene, planetMax])
+  const { scene, orbit } = useScene(isPhone)
 
   return (
-    <header ref={headRef} className="sx-profile-head" data-testid="profile-head" data-visible={visible}>
+    <header ref={headRef} className="sx-profile-head" data-testid="profile-head" data-visible={inView}>
       <div
         className={`sx-profile-banner sx-lib-hue-${banner}`}
         data-testid="profile-banner"
@@ -70,24 +82,7 @@ export function ProfileHead({
         style={{ '--orbit-h': `${orbit.stageH}px` } as CSSProperties}
       >
         <div className="sx-profile-orbit" data-testid="profile-orbit-seam" data-rings={scene.rings}>
-          <ProfileOrbitStage
-            ringsSize={scene.rings}
-            stageW={orbit.stageW}
-            stageH={orbit.stageH}
-            centerY={orbit.centerY}
-            avatarSize={scene.sun}
-            avatar={<Sun size={scene.sun} />}
-            categories={categories}
-            isPhone={isPhone}
-            highlightedCategoryIds={highlightedCategoryIds}
-            pinnedCategoryId={pinnedCategoryId}
-            activeTooltipCategoryId={activeTooltipCategoryId}
-            paused={!visible}
-            slowed={highlightedCategoryIds !== null}
-            onPlanetHover={onPlanetHover}
-            onPlanetFocus={onPlanetFocus}
-            onPlanetToggle={onPlanetToggle}
-          />
+          <Orbit categories={categories} isPhone={isPhone} paused={!inView} />
         </div>
       </div>
       <div className="sx-profile-who">

@@ -13,6 +13,7 @@ const FIRST: Record<string, string> = {
   'choose-one': 'Pick an Answer First',
   'choose-many': 'Pick an Answer First',
   'match-pairs': 'Match Every Pair First',
+  'fill-gaps': 'Fill Every Gap First',
   'put-in-order': 'Finish the Order First',
   'build-from-tiles': 'Fill the Space First',
   keypad: 'Type an Answer First',

@@ -46,10 +46,19 @@ To stop the Beta that each merge makes, set the repository variable `PAUSE_BETA`
 - **A new Beta MCP.** Make the release there (`v1.3.0-beta.1`), then here run `node scripts/mcp/take.mjs beta v1.3.0-beta.1` and open a pull request.
 - **A new Stable MCP.** The same with a version without a dash: `node scripts/mcp/take.mjs stable v1.3.0`.
 - **Going back.** Take the version before it.
+- **Which ones run now.** `https://api.syntax1.one/mcp/versions` answers with both.
 
 People get it when the server is deployed. Beta's website uses Stable's server, so a new Beta MCP reaches the people on Beta with the next Stable release of the server.
 
 The rules a course is checked by and the card are made here. A merge that changes them sends them to `main` there (`.github/workflows/mcp.yml`), after the MCP passes its tests with them. That uses a deploy key that can write to that repository only. To replace or remove it: delete the key under **syntax-mcp, Settings, Deploy keys**, and the secret `SYNTAX_MCP_DEPLOY_KEY` under **syntax, Settings, Secrets and variables, Actions**.
+
+## The `syntax` command
+
+[syntax-platform/syntax-cli](https://github.com/syntax-platform/syntax-cli) is the MCP's tools for an AI with a terminal. It holds a release of the MCP and nothing of its own about courses. After an MCP release, run `npm run take -- <tag>` there, raise its version and push the tag.
+
+## Is the MCP getting better?
+
+`cd server && node bench/run.ts --name <name>` has a weak AI (Sonnet at low effort) make four courses through the real MCP, and a strong one mark them out of 100. Run it before and after a change to the skills, the tools' words or the craft check. `--fresh` uses four topics that nobody tunes for, and `--cli ~/syntax-cli` goes through the command. One run moves by about three marks on its own, so believe a difference larger than that, or run it twice. On 2026-12-24 the practice topics went from 61 to about 69, and the fresh ones stood at 69.
 
 ## Main is protected
 

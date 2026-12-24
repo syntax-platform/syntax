@@ -40,7 +40,7 @@ it('requires OAuth bearer auth on /mcp and advertises protected-resource metadat
   assert.deepEqual(meta.authorization_servers, [t.base])
 })
 
-it('connects a real MCP client, lists ~6 KB of tools, builds a course with every kind, edits, refuses usefully, isolates accounts, undoes the run and stops on disconnect', async () => {
+it('connects a real MCP client, lists ~8 KB of tools, builds a course with every kind, edits, refuses usefully, isolates accounts, undoes the run and stops on disconnect', async () => {
   const ann = 'user_mcp_ann'
   const bob = 'user_mcp_bob'
   const annAi = await t.connect(ann, 'Claude')
@@ -49,8 +49,8 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
   const mcpAnn = await connectMcp(annAi.tokens.access_token)
   const mcpBob = await connectMcp(bobAi.tokens.access_token)
   try {
-    assert.match(mcpAnn.client.getInstructions() ?? '', /call guide.*create_course.*asked.*press Publish.*publish_course/s)
-    // 1. Tool list: unique names matching ACTIONS, under 6.8 KB (with _meta.ui), no publishing tools.
+    assert.match(mcpAnn.client.getInstructions() ?? '', /plan_course.*write_lesson.*press Publish.*publish_course/s)
+    // 1. Tool list: unique names matching ACTIONS, under 8 KB (with _meta.ui), no publishing tools.
     const listed = await mcpAnn.client.listTools()
     const names = listed.tools.map(tool => tool.name)
     assert.equal(new Set(names).size, names.length, 'tool names must be unique')
@@ -58,15 +58,16 @@ it('connects a real MCP client, lists ~6 KB of tools, builds a course with every
     assert.deepEqual([...names].sort(), Object.keys(ACTIONS).filter(name => !('appOnly' in ACTIONS[name as keyof typeof ACTIONS]) && !('httpOnly' in ACTIONS[name as keyof typeof ACTIONS]) && !('quiet' in ACTIONS[name as keyof typeof ACTIONS])).sort())
     // publish_course works only on the person's permission from the card; the rest stay theirs alone.
     assert.equal(names.some(n => /^(remove|restore|member|link|unpublish)/.test(n)), false)
-    const modelSize = JSON.stringify(listed.tools.map(({ _meta: _, ...rest }) => rest)).length
-    assert.ok(modelSize < 6600, `MCP model-visible tool list is ${modelSize} bytes (must be under 6600)`)
+    const modelSize = JSON.stringify(listed.tools.map(({ _meta: _, outputSchema: __, ...rest }) => rest)).length
+    assert.ok(modelSize < 8200, `MCP model-visible tool list is ${modelSize} bytes (must be under 8200)`)
     const totalSize = JSON.stringify(listed.tools).length
-    assert.ok(totalSize < 7500, `MCP total tool list with _meta.ui is ${totalSize} bytes`)
+    // The shapes of the answers are for the app, not for the model to read.
+    assert.ok(totalSize < 11_600, `MCP total tool list with _meta.ui and answer shapes is ${totalSize} bytes`)
     const cardTools = listed.tools
       .filter(tool => (tool._meta as any)?.ui?.resourceUri === MCP_APP_RESOURCE_URI)
       .map(tool => tool.name)
       .sort()
-    assert.deepEqual(cardTools, ['create_course', 'edit_course', 'publish_course'])
+    assert.deepEqual(cardTools, ['edit_course', 'publish_course', 'write_lesson'])
 
     // Resources: the card is listed and readable with MCP App MIME type.
     const resources = await mcpAnn.client.listResources()

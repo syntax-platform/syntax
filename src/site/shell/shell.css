@@ -76,7 +76,6 @@
 
 .sx-shell-start[data-at='away'] {
   visibility: hidden;
-  opacity: 0;
 }
 
 .sx-shell-start::before,

@@ -1,24 +1,93 @@
-/* The landscape behind everything (World.tsx). --home-ridge is where its far hills stand in the window on Home (Home.tsx). */
+/* The picture behind everything (World.tsx), in art pixels of --px. It fills the window, keeps its shape, and its pixels
+   are whole pixels of the screen: pixel art shows stripes at any size between. */
 .sx-world {
+  --whole: 1px;
+  --px: round(up, max(100vw / var(--across), 100lvh / var(--down)), var(--whole));
   position: fixed;
   inset: 0;
   z-index: 0;
   overflow: hidden;
-  background: var(--sx-bg);
   pointer-events: none;
 }
 
-/* A refresh draws the land as a picture of the canvas, so the picture stands where the canvas stood. */
-.sx-world > :is(canvas, img) {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  max-width: none;
+@media (min-resolution: 2dppx) {
+  .sx-world {
+    --whole: 0.5px;
+  }
 }
 
-.sx-world-land {
-  transform: translate(-50%, min(0px, var(--home-ridge, 62dvh) - var(--ridge-at)));
-  transition: transform var(--sx-travel) var(--sx-ease-place);
+.sx-world-scene {
+  position: absolute;
+  top: clamp(100lvh - var(--down) * var(--px), 50lvh - var(--y) * var(--px), 0px);
+  left: clamp(100vw - var(--across) * var(--px), 50vw - var(--x) * var(--px), 0px);
+  width: calc(var(--across) * var(--px));
+  height: calc(var(--down) * var(--px));
+}
+
+@media (max-width: 639px) {
+  .sx-world {
+    --x: var(--hand-x) !important;
+    --y: var(--hand-y) !important;
+  }
+}
+
+.sx-world-scene > i {
+  position: absolute;
+  width: var(--w);
+  height: var(--h);
+  background-size: var(--w) var(--h);
+  image-rendering: pixelated;
+  animation: none linear infinite;
+}
+
+/* Wide enough to have gone a whole picture to the left and still fill the scene. */
+.sx-world-scene > [data-move='drift'] {
+  width: calc(var(--across) * var(--px) + var(--w));
+  animation-name: sx-drift;
+}
+
+.sx-world-scene > [data-move='pass'] {
+  animation-name: sx-pass;
+}
+
+.sx-world-scene > [data-move='blink'] {
+  animation-name: sx-blink;
+  animation-timing-function: steps(5, jump-none);
+  animation-direction: alternate;
+}
+
+.sx-world-scene > [data-move='sway'] {
+  animation-name: sx-sway;
+  animation-timing-function: ease-in-out;
+  animation-direction: alternate;
+}
+
+@keyframes sx-drift {
+  to {
+    transform: translateX(calc(-1 * var(--w)));
+  }
+}
+
+@keyframes sx-pass {
+  from {
+    transform: translate(calc(var(--across) * var(--px)), 0);
+  }
+
+  to {
+    transform: translate(calc(-1.2 * var(--w)), calc(7 * var(--px)));
+  }
+}
+
+@keyframes sx-blink {
+  to {
+    opacity: 0.25;
+  }
+}
+
+@keyframes sx-sway {
+  to {
+    transform: translateY(calc(-7 * var(--px)));
+  }
 }
 
 /* The top of every page: what scrolls goes under it, and the bar stands on it. */
@@ -27,19 +96,17 @@
   height: var(--sx-bar-room);
 }
 
-.sx-world-strip > :is(canvas, img) {
-  --up: calc(env(safe-area-inset-top, 0px) + 6px - var(--above));
-  transform: translate(-50%, var(--up));
-  /* Nothing of it below the bar, which would show while the page comes. */
-  clip-path: inset(0 0 calc(100% + var(--up) - var(--sx-bar-room)));
-}
-
 .sx-shell[data-place='alone'] .sx-world {
   visibility: hidden;
 }
 
+/* Out of sight, behind a pop-up, or for someone who asked for less motion, it holds still, both copies at one moment. */
+:is(.sx-shell:not([data-place='home']), html[data-covered] .sx-shell) .sx-world-scene > i {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .sx-world-land {
-    transition: none;
+  .sx-world-scene > i {
+    animation-play-state: paused;
   }
 }

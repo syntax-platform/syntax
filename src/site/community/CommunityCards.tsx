@@ -1,4 +1,4 @@
-import type { CSSProperties, MouseEvent, ReactNode } from 'react'
+import { memo, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { shelfOf } from '@syntax-platform/course'
 import { Check, Star } from 'lucide-react'
 import { isOfficial } from '../courses'
@@ -96,7 +96,7 @@ export function Cover({ course }: { course: CommunityCourse['course'] }) {
 }
 
 /** A course in a list: its cover, and on its darker side the name, who made it, its subject and size. */
-function CourseRow({ item, about, byline }: { item: CommunityCourse; about: boolean; byline: boolean }) {
+const CourseRow = memo(function CourseRow({ item, about, byline }: { item: CommunityCourse; about: boolean; byline: boolean }) {
   const { inLibrary } = useCommunity()
   const { course, site } = item
   const path = COMMUNITY.course(course.id)
@@ -121,7 +121,7 @@ function CourseRow({ item, about, byline }: { item: CommunityCourse; about: bool
       </span>
     </li>
   )
-}
+})
 
 /** Courses as rows. `about` adds what each is about, one to a line; `byline` says who made it, left out on their own page. */
 export function CourseRows({ courses, about = false, byline = true }: { courses: readonly CommunityCourse[]; about?: boolean; byline?: boolean }) {

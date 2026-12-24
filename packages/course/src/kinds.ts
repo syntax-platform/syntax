@@ -5,12 +5,14 @@
 import { z } from 'zod'
 import { advice } from './problems.js'
 import { chooseManyKind } from './kinds/choose-many.js'
+import { fillGapsKind } from './kinds/fill-gaps.js'
 import { matchPairsKind } from './kinds/match-pairs.js'
 import { putInOrderKind } from './kinds/put-in-order.js'
 import { plotKind } from './kinds/plot.js'
 import { readCodeKind } from './kinds/read-code.js'
 
 export { judge as judgeChooseMany } from './kinds/choose-many.js'
+export { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput } from './kinds/fill-gaps.js'
 export { judge as judgeMatchPairs } from './kinds/match-pairs.js'
 export { judge as judgePutInOrder, shuffled } from './kinds/put-in-order.js'
 export { captionAt, curvesAt, judgePlot, movesOf, parseFormula, settled, shapesAt, solvePlot, startValues, plotInput, type PlacedShape, type PlotInput } from './kinds/plot.js'
@@ -191,6 +193,7 @@ export function builtInKinds(): KindRegistry {
     .register(putInOrderKind)
     .register(plotKind)
     .register(readCodeKind)
+    .register(fillGapsKind)
 }
 
 export type { ChooseManyInput } from './kinds/choose-many.js'

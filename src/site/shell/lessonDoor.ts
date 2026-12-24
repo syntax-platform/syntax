@@ -30,7 +30,6 @@ let runs = 0
 let goingEl: HTMLElement | null = null
 let pendingPress = 0
 const watchers = new Set<() => void>()
-const arrivals = new Set<() => void>()
 
 function clearGoing(): void {
   if (goingEl) {
@@ -63,30 +62,6 @@ export function useLessonDoorRun(): LessonDoorRun | null {
 
 export function endLessonDoorRun(id: number): void {
   if (run?.id === id) setRun(null)
-}
-
-/** The lesson, or what stands in its place, is on the page (CourseRemakePage). */
-export function lessonArrived(): void {
-  for (const arrive of [...arrivals]) arrive()
-}
-
-/** Resolves when the next lesson arrives or after `limit` ms; returns a cancel function for unmount cleanup. */
-export function nextLessonArrival(limit: number): { promise: Promise<void>; cancel: () => void } {
-  let cancel = () => {}
-  const promise = new Promise<void>(resolve => {
-    let settled = false
-    const done = () => {
-      if (settled) return
-      settled = true
-      arrivals.delete(done)
-      window.clearTimeout(timer)
-      resolve()
-    }
-    const timer = window.setTimeout(done, limit)
-    arrivals.add(done)
-    cancel = done
-  })
-  return { promise, cancel }
 }
 
 export function lessonOfPath(path: string): { courseId: string; lessonId: string } | null {

@@ -23,12 +23,23 @@ const codes = (...pages: PageDoc[]) => craftProblems(course(...pages), kinds).ma
 describe('craftProblems', () => {
   it('passes a lesson that is mostly doing', () => {
     expect(codes(ask('a'), read('b'), order('c'), ask('d'), read('e'), ask('f'))).toEqual([])
+    // Explaining, twice in a row even, is how a beginner is taught. It is refused only when it is nearly all there is.
+    expect(codes(read('a'), read('b'), ask('c'), read('d'), order('e'), ask('f'))).toEqual([])
+    const shown = { ...ask('a', { prompt: 'What does this program print?' }), before: [{ figure: { type: 'code', language: 'java', code: 'print(1)' } }] } as PageDoc
+    expect(codes(shown)).toEqual([])
   })
 
   it('names each thing that made the first AI courses poor', () => {
-    expect(codes(read('a'), read('b'))).toEqual(['reading-twice'])
-    expect(codes(read('a'), ask('b'), read('c'), order('d'))).toEqual(['reading-most'])
-    expect(codes(read('a', 'x'.repeat(401)))).toEqual(['reading-long'])
+    expect(codes(read('a'), read('b'), read('c'), order('d'), ask('e'), ask('f'))).toEqual(['reading-run'])
+    expect(codes(read('a'), read('b'), ask('c'), read('d'), read('e'), order('f'))).toEqual(['reading-most'])
+    expect(codes(read('a', 'word '.repeat(71)))).toEqual(['reading-long'])
+    expect(codes(read('a', 'In this lesson you will learn what a loop is.'))).toEqual(['about-the-course'])
+    expect(codes(read('a', 'Build: open your IDE and make a new file.'))).toEqual(['sends-away'])
+    expect(codes(ask('a', { prompt: 'What is the real goal of this course?' }))).toEqual(['about-the-course'])
+    expect(codes(ask('a', { prompt: 'What does this program print?' }))).toEqual(['code-not-shown'])
+    expect(codes({ ...ask('a'), before: [{ text: 'word '.repeat(96) }] })).toEqual(['page-heavy'])
+    const many = { id: 'm', kind: 'match-pairs', input: kinds.get('match-pairs')!.example } as PageDoc
+    expect(codes(ask('a'), many, ask('c'), ask('d'))).toEqual(['only-choosing'])
     expect(codes(read('a', 'Java runs on:\n\n• phones\n• servers\n• games'))).toEqual(['reading-list'])
     expect(codes(ask('a', { prompt: 'Which of these are reasons the tutorial gives for using Java?' }))).toEqual(['asks-about-the-text'])
     expect(codes(ask('a', { prompt: 'The same program, but age is 12. What does it print?' }))).toEqual(['not-on-the-page'])

@@ -52,6 +52,17 @@ describe('A page whose file is gone after a new version', () => {
     await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
     expect(getLogEntries().some(e => e.event === 'app.page_load_failed')).toBe(false)
   })
+
+  it('a page only fetched ahead leaves the page you are on alone, and asks again when it is opened', async () => {
+    const reload = mockReload()
+    const load = vi.fn(() => Promise.reject(new TypeError('error loading dynamically imported module: /assets/x.js')))
+    const Page = lazyPage<object>('School', load)
+    await Page.preload()
+    expect(reload).not.toHaveBeenCalled()
+    render(<Page />)
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    expect(load).toHaveBeenCalledTimes(2)
+  })
 })
 
 describe('Addresses of School, which was taken out (DECISIONS N144)', () => {

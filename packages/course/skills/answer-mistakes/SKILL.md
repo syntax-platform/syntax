@@ -24,4 +24,4 @@ Question: `for (int i = 0; i < 5; i++)` prints `i`. What is the last number?
 | 5 | Wrong, it is 4. | At 5 the test `i < 5` is already false. Does the body still run? |
 | 6 | Try again! | The loop stops before `i` gets past 5. Follow `i` for the last two rounds. |
 
-Make the choices about the same length. The right one is often the longest, and learners notice. Write the choices in any order; Syntax mixes them.
+Wrong choices are close: what was just taught, mixed up. Nothing silly, and nothing that is wrong by its tone alone ("always", "never", "nobody"). Make the choices about the same length. The right one is often the longest, and learners notice. Write the choices in any order; Syntax mixes them.

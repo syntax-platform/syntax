@@ -2,7 +2,7 @@
 What each of Syntax's tools does, as the AI reads it: one section per tool, and the section is the
 tool's description. `npm run directions` writes them into src/directions.ts, where actions.ts reads
 them; a test fails if that file is stale or a tool has no section. Keep each to a line: all of them
-together, with their inputs, must stay under 6.6 KB.
+together, with their inputs, must stay under 8 KB.
 -->
 
 ## list_courses
@@ -27,7 +27,7 @@ The kinds of page there are, a line each.
 
 ## guide
 
-How to make a good course. Call it first, with no topic; then open the topics it names.
+More on making a good course, by topic. plan_course already gives what a new course needs.
 
 ## read_kind
 
@@ -37,13 +37,21 @@ What a kind of page takes, with an example. Name several at once, with commas.
 
 Check a whole course without saving.
 
+## plan_course
+
+Start here for any new course, or to add lessons to one (send courseId). Call it first with subject, topic and learner: the answer says how that subject is taught and gives a key. Then call it again with the key, name, goal and lessons.
+
+## write_lesson
+
+Write one planned lesson with all its pages. The answer gives the next lesson to write.
+
 ## create_course
 
-Make a new course from its first lesson. Refused, with what to fix, if it would teach little.
+Make a new course from its first lesson. plan_course is the better way: it says how the subject is taught.
 
 ## edit_course
 
-Add lessons and pages, or change them. All the edits are made, or none.
+Change lessons and pages that exist. All the edits are made, or none. For new lessons use plan_course, then write_lesson.
 
 ## person_edit
 

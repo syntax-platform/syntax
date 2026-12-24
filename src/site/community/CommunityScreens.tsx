@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { logWarn } from '../core/log'
 import { StepSwap } from '../ui/motion/StepSwap'
 import { StateBlock } from '../ui/state'
@@ -71,10 +71,13 @@ export function CommunityScreens({ screen }: { screen: CommunityScreen | null })
     if (window.scrollY !== target) window.scrollTo({ top: target, behavior: 'instant' as ScrollBehavior })
   }, [key])
 
-  const go = (path: string) => {
-    pressed.current = true
-    host.go(path)
-  }
+  const inside = useMemo(() => ({
+    ...host,
+    go: (path: string) => {
+      pressed.current = true
+      host.go(path)
+    },
+  }), [host])
   const here = keptFor(key)
   const change = (patch: Partial<Kept>) => {
     Object.assign(here, patch)
@@ -84,7 +87,7 @@ export function CommunityScreens({ screen }: { screen: CommunityScreen | null })
   const carried = isCarrying()
 
   return (
-    <CommunityHostProvider value={{ ...host, go }}>
+    <CommunityHostProvider value={inside}>
       <div className="cp" data-testid="community-browser">
         {ready && <CommunityBar screen={screen} query={here.query} onQuery={query => change({ query })} edge={edge} />}
         <StepSwap stepKey={key} direction={0} variant="lift" skip={carried}>

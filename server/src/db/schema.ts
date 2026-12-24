@@ -4,6 +4,7 @@
 import { sql } from 'drizzle-orm'
 import { boolean, check, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { CourseDoc, OpCall } from '@syntax-platform/course'
+import type { Plan } from '@syntax-platform/course/plan'
 
 export type UserRole = 'learner' | 'admin'
 export type LibrarySource = 'official' | 'community' | 'authored' | 'file'
@@ -83,6 +84,20 @@ export const courses = pgTable(
     index('courses_updated').on(table.updatedAt),
     oneOf('courses_link_access_known', table.linkAccess, ['none', 'viewer', 'commenter', 'editor']),
   ],
+)
+
+/** What an AI planned to teach before it wrote it. It has the id of the course, which is made with the first lesson. */
+export const coursePlans = pgTable(
+  'course_plans',
+  {
+    courseId: text('course_id').primaryKey(),
+    ownerId: text('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    plan: jsonb('plan').$type<Plan>().notNull(),
+    asked: text('asked'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull(),
+  },
+  table => [index('course_plans_owner').on(table.ownerId)],
 )
 
 export const releases = pgTable(

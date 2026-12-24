@@ -2,7 +2,7 @@ import type { CSSProperties, Ref } from 'react'
 import { SYNTAX_S } from '../components/SyntaxLogo'
 import './theS.css'
 
-export const HALVES = ['left', 'right'] as const
+const HALVES = ['left', 'right'] as const
 
 /** SYNTAX_S cut through its middle: two hooks, each the other one turned half round. */
 const INK = {
@@ -40,6 +40,29 @@ function Ink({ side }: { side: 'left' | 'right' }) {
   )
 }
 
+const drawn = (grows: boolean) => (
+  <>
+    {grows && (
+      <span className="sx-s-ring">
+        {HALVES.map(side => <Half key={side} side={side} reach={RING} />)}
+      </span>
+    )}
+    {HALVES.map(side => (
+      <span key={side} className="sx-s-half sx-s-edge" data-half={side}>
+        {grows ? WAYS.map((way, i) => <Half key={i} side={side} reach={EDGE} way={way} />) : <Half side={side} reach={EDGE} />}
+      </span>
+    ))}
+    {HALVES.map(side => (
+      <span key={side} className="sx-s-half" data-half={side}>
+        <Ink side={side} />
+      </span>
+    ))}
+  </>
+)
+/** Nothing in it ever changes, so it is made once and React passes over it from then on. */
+const PLAIN = drawn(false)
+const GROWS = drawn(true)
+
 /**
  * The S on its own thin ground (places.css), which goes with it everywhere, so it reads on any part of the landscape. It
  * is two halves, so it can open: Home slides them apart and its places stand between them. `--mark-size` is its width.
@@ -47,21 +70,7 @@ function Ink({ side }: { side: 'left' | 'right' }) {
 export function TheS({ ref, className, grows = false }: { ref?: Ref<HTMLSpanElement>; className?: string; grows?: boolean }) {
   return (
     <span ref={ref} className={className ? `sx-s ${className}` : 'sx-s'} aria-hidden="true">
-      {grows && (
-        <span className="sx-s-ring">
-          {HALVES.map(side => <Half key={side} side={side} reach={RING} />)}
-        </span>
-      )}
-      {HALVES.map(side => (
-        <span key={side} className="sx-s-half sx-s-edge" data-half={side}>
-          {grows ? WAYS.map((way, i) => <Half key={i} side={side} reach={EDGE} way={way} />) : <Half side={side} reach={EDGE} />}
-        </span>
-      ))}
-      {HALVES.map(side => (
-        <span key={side} className="sx-s-half" data-half={side}>
-          <Ink side={side} />
-        </span>
-      ))}
+      {grows ? GROWS : PLAIN}
     </span>
   )
 }

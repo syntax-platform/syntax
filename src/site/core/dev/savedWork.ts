@@ -96,16 +96,6 @@ export function saveCourses(places: Readonly<Record<string, Place>> = FULL_LIBRA
   return courses
 }
 
-/** Saves a course of someone's own, with plain lessons named "Lesson 1" and on. */
-export function saveOwnCourse(id: string, name: string, at: { finished?: number; lessons?: number; openedAt?: number; lessonNames?: string[] } = {}): void {
-  const names = at.lessonNames ?? Array.from({ length: at.lessons ?? 4 }, (_, index) => `Lesson ${index + 1}`)
-  const lessons = names.map((lesson, index) => ({ id: `${id}-${index + 1}`, name: lesson }))
-  installSiteExtension({ id, kind: 'course', name, subject: 'Math', author: 'You', lessons, cover: { hue: 'blue', art: 'slope', description: name }, source: 'device' })
-  const progress: Record<string, unknown> = { ...readUnifiedCourseState().progress }
-  progress[id] = { completedLessonIds: lessons.slice(0, at.finished ?? 0).map(lesson => lesson.id), lastOpenedLessonId: null, lastOpenedAt: at.openedAt ?? null, finishedAt: null }
-  saveProgress(progress)
-}
-
 /** A course an AI made a moment ago and nobody has opened yet: what the Library shows first, in Just Made. */
 export function saveJustMadeCourse(): void {
   const samplePages = realCourses().get('sample-orbits-and-gravity')?.lessons[0]?.pages?.slice(0, 2) ?? []

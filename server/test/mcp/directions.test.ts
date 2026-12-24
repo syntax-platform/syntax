@@ -22,9 +22,11 @@ it('serves the directions every way a host can read them', async () => {
     const uri = 'skill://make-a-course/SKILL.md'
     // 1. The instructions, when the AI connects.
     assert.equal(client.getInstructions(), INSTRUCTIONS)
+    // ChatGPT is sure to see only the first 512 characters, so the way of working is whole by then.
+    assert.match(INSTRUCTIONS.slice(0, 512), /plan_course.*key.*write_lesson.*edit_course\./s)
     // 2. The tool descriptions come from directions/tools.md.
-    const listKinds = (await client.listTools()).tools.find(tool => tool.name === 'list_kinds')!
-    assert.match(listKinds.description ?? '', /kinds of page/)
+    const listKinds = (await client.listTools()).tools.find(tool => tool.name === 'plan_course')!
+    assert.match(listKinds.description ?? '', /Start here for any new course/)
     // 3. The skill as a resource.
     assert.ok((await client.listResources()).resources.some(r => r.uri === uri && r.mimeType === 'text/markdown'))
     const read = await client.readResource({ uri })
@@ -52,7 +54,7 @@ it('serves the directions every way a host can read them', async () => {
       assert.ok((await guide({ topic: name })).startsWith(body))
     }
     const two = await guide({ topic: 'write-a-page, teach-code' })
-    assert.ok(two.includes('# Write a page to do') && two.includes('# Teach code'))
+    assert.ok(two.includes('# Write the pages') && two.includes('# Teach code'))
     const wrong = await client.callTool({ name: 'guide', arguments: { topic: 'nothing' } }) as any
     assert.match(wrong.content[0].text, /No guide topic "nothing"\. The topics are: make-a-course, /)
   } finally {
