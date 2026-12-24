@@ -23,12 +23,15 @@ const FIRST: Record<string, string> = {
 const NO_HINT = "That's not it. Read the question once more."
 const COMES_BACK = "You'll see this one again at the end."
 const SHORT = 24
+/** A few words with a capital of their own read wrong inside a title: "Yes, A fast shake". */
+const PHRASE = /^\p{Lu}\S*\s/u
 
 /** The words for where the page stands, or null when there is nothing to say. */
 export function noteFor(reading: LessonReading): NoteWords | null {
   const { phase, note, why, rightWords, canCheck, hint, page } = reading
   if (!page) return null
-  const answer = rightWords && plain(rightWords).length <= SHORT ? rightWords : ''
+  const words = rightWords ? plain(rightWords) : ''
+  const answer = rightWords && words.length <= SHORT && !PHRASE.test(words) ? rightWords : ''
   if (phase === 'right') return { tone: 'right', icon: 'tick', title: answer ? `Yes, ${answer}` : 'Yes', body: why || note }
   if (phase === 'hint') return { tone: 'wrong', icon: 'turn', title: 'Not Yet', body: note || hint || NO_HINT }
   if (phase === 'reveal') {
