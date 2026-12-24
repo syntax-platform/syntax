@@ -69,7 +69,7 @@ The rules a course is checked by and the card are made here. A merge that change
 
 ## Is the MCP getting better?
 
-`cd server && node bench/run.ts --name <name>` has a weak AI (Sonnet at low effort) make four courses through the real MCP, and a strong one mark them out of 100. Run it before and after a change to the skills, the tools' words or the craft check. `--fresh` uses four topics that nobody tunes for, and `--cli ~/syntax-cli` goes through the command. One run moves by about three marks on its own, so believe a difference larger than that, or run it twice. On 2026-12-24 the practice topics went from 61 to about 69, and the fresh ones stood at 69.
+`cd server && node bench/run.ts --name <name>` has a weak AI (Sonnet at low effort) make four courses through the real MCP, and a strong one mark them out of 100. Run it before and after a change to the skills, the tools' words or the craft check. `--fresh` uses four topics that nobody tunes for, and `--cli ~/syntax-cli` goes through the command. One run moves by about three marks on its own, so believe a difference larger than that, or run it twice. On 2026-12-24 the practice topics went from 61 to about 69, and the fresh ones from 69 to 73 once the AI was shown one whole lesson (`packages/course/src/example-lessons.ts`); more rules alone changed nothing. The same reader gives the first courses made with ChatGPT and Claude 30 and 41.
 
 ## Main is protected
 

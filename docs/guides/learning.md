@@ -35,7 +35,7 @@ Your progress is saved in this browser as you go, so a reload or an update never
 
 ## Adding a Course From a File
 
-Someone may send you a course as a file ending in `.syntax`. Open **Add Tools or Files** from the app's menu and choose **Add from a file**. Syntax checks the file before it adds it, and says what is wrong if it cannot.
+Someone may send you a course as a file ending in `.syntax`. Open **Add Tools or Files** from the app's menu and choose **Add from a File**. Syntax checks the file before it adds it, and says what is wrong if it cannot.
 
 ## Light and Dark
 

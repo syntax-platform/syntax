@@ -12,4 +12,5 @@ description: Decide what a Syntax course teaches, its lessons and their order, b
 5. **`trap`** is the mistake people really make. Two pages of the lesson will catch it.
 6. **The first lesson** welcomes: something real and small that works the first time. No history, no setup, no "what is X".
 7. **Every third or fourth lesson** uses the earlier ones together. The last one is the goal itself, done alone.
-8. **Names** say what happens: "Stop One Early", not "Introduction to Loops, Part 2".
+8. **Try the goal with only these lessons.** Picture the learner doing it for real, tomorrow. What do they meet that no lesson showed: a price of 15, a minus sign, the first setup? Add it, or make the goal smaller.
+9. **Names** say what happens: "Stop One Early", not "Introduction to Loops, Part 2".

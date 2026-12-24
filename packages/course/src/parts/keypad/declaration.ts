@@ -130,6 +130,7 @@ const FORM_WORDS: Record<Form, string> = {
   fraction: 'a whole number or a fraction in its lowest terms',
   decimal: 'a whole number or a decimal',
   expanded: 'multiplied out, with no brackets and like terms collected',
+  factored: 'things multiplied together, with nothing left to take out of a bracket',
 }
 
 const Mistake = z.strictObject({
@@ -205,6 +206,7 @@ function answerIn(q: Raw, target: Node, letters: string[]): { text: string } | {
     if (q.form === 'number') { const text = decimalText(r); if (text && text.split('.')[1]!.length <= 3) return { text } }
     return { text: `${r.n < 0n ? '-' : ''}${r.n < 0n ? -r.n : r.n}/${r.d}` }
   }
+  if (q.form === 'factored') return formTrouble('factored', target) === null ? { text: q.sameAs } : { why: 'With "form": "factored", write in "sameAs" the finished answer, such as "(x + 2)(x + 3)", and in the question what to factor.' }
   const made = q.form === 'expanded' ? worker!.expand(q.sameAs) : worker!.simplify(q.sameAs)
   if (q.form === 'any') {
     // The simpler form is shown only when it reads and is proved equal; otherwise sameAs is shown as written.
@@ -323,9 +325,9 @@ export const KeypadInput = z
       .max(120, 'sameAs can be at most 120 characters.')
       .describe('The maths the answer must equal, as LaTeX, taken from the question: "18 \\div 2", "\\frac{3}{4} + \\frac{1}{8}", "3(x + 4)". Not the answer itself: the answer is worked out from this, in the form asked for, and proved equal.'),
     form: z
-      .enum(['any', 'number', 'fraction', 'decimal', 'expanded'])
+      .enum(['any', 'number', 'fraction', 'decimal', 'expanded', 'factored'])
       .default('any')
-      .describe(`How the answer must be written, on top of meaning the same. "any" (the default): ${FORM_WORDS.any}. "number": ${FORM_WORDS.number}. "fraction": ${FORM_WORDS.fraction}. "decimal": ${FORM_WORDS.decimal}. "expanded": ${FORM_WORDS.expanded}.`),
+      .describe(`How the answer must be written, on top of meaning the same. "any" (the default): ${FORM_WORDS.any}. "number": ${FORM_WORDS.number}. "fraction": ${FORM_WORDS.fraction}. "decimal": ${FORM_WORDS.decimal}. "expanded": ${FORM_WORDS.expanded}. "factored": ${FORM_WORDS.factored}; here "sameAs" is the finished answer, "(x + 2)(x + 3)".`),
     pad: z
       .enum(['numbers', 'expressions'])
       .optional()
@@ -487,7 +489,7 @@ export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
     use: [
       'Use it when the learner should produce the answer, not recognise it: a number worked out, or an expression written from scratch.',
       'Write in "sameAs" the maths the question asks for, using its own numbers ("12 + 18", "3(x + 4)"), never the answer you worked out.',
-      'Choose the form. "multiply out 3(x + 4)" needs "expanded", or 3(x + 4) itself would be right; "what is 18 ÷ 2" needs "number", or 18 ÷ 2 would be.',
+      'Choose the form. "multiply out 3(x + 4)" needs "expanded", or 3(x + 4) itself would be right; "what is 18 ÷ 2" needs "number", or 18 ÷ 2 would be; "factor x^2 + 5x + 6" needs "factored".',
       'Name the one or two answers a learner is most likely to get wrong in "mistakes". Any entry that means the same gets the same sentence.',
     ],
     avoid: [
@@ -632,7 +634,7 @@ export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
       differenceInWords({ at: {}, mine: { is: 'none' }, theirs: long }),
       `Your answer agrees with the answer at every point that was worked out, but that is not a proof that it always does, and none was found. ${CANNOT_JUDGE}`,
     ]
-    for (const form of ['number', 'fraction', 'decimal', 'expanded'] as const) if (form === q.form) notes.push(formTrouble(form, { t: 'group', a: { t: 'letter', name: 'x' } }) ?? '', 'It is equal to the answer, but the fraction is not in its lowest terms.', 'It is equal to the answer, but some terms are alike: collect them into one.')
+    for (const form of ['number', 'fraction', 'decimal', 'expanded', 'factored'] as const) if (form === q.form) notes.push(formTrouble(form, { t: 'group', a: { t: 'letter', name: 'x' } }) ?? '', 'It is equal to the answer, but the fraction is not in its lowest terms.', 'It is equal to the answer, but some terms are alike: collect them into one.', 'It is equal to the answer, but the question asks for it factored: things multiplied, not added.', 'It is equal to the answer, but one bracket can still be factored.')
     const out = notes.filter(Boolean)
     notesFor.set(q, out)
     return out

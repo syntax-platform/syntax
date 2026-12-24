@@ -543,7 +543,7 @@ function holes(mine: Node, theirs: Node, letters: string[]): Hole[] {
 // ---- Forms -----------------------------------------------------------------------------------
 
 /** How the answer must be written, on top of meaning the same. */
-export type Form = 'any' | 'number' | 'fraction' | 'decimal' | 'expanded'
+export type Form = 'any' | 'number' | 'fraction' | 'decimal' | 'expanded' | 'factored'
 
 const bare = (n: Node): Node => (n.t === 'group' || n.t === 'plus' ? bare(n.a) : n)
 const isWhole = (n: Node) => n.t === 'num' && !n.text.includes('.')
@@ -580,7 +580,68 @@ export function formTrouble(form: Form, n: Node): string | null {
       if (new Set(kinds).size < kinds.length) return 'It is equal to the answer, but some terms are alike: collect them into one.'
       return null
     }
+    case 'factored': {
+      const parts = factorsOf(n)
+      if (parts.length === 1 && isSum(parts[0]!)) return couldSplit(parts[0]!) ? NOT_FACTORED : null
+      return parts.some(couldSplit) ? 'It is equal to the answer, but one bracket can still be factored.' : null
+    }
   }
+}
+
+const NOT_FACTORED = 'It is equal to the answer, but the question asks for it factored: things multiplied, not added.'
+const isSum = (n: Node) => n.t === 'add' || n.t === 'sub'
+
+/** The things multiplied together, brackets and powers taken off: 2(x + 1)^2 gives 2 and x + 1. */
+function factorsOf(n: Node): Node[] {
+  const x = bare(n)
+  if (x.t === 'neg') return factorsOf(x.a)
+  if (x.t === 'mul') return [...factorsOf(x.a), ...factorsOf(x.b)]
+  if (x.t === 'div' && !lettersOf(x.b).length) return factorsOf(x.a)
+  return x.t === 'pow' ? factorsOf(x.a) : [x]
+}
+
+/** Whether a sum of terms can be split further with whole numbers: a term still has a bracket in it, its terms
+ *  share a number or a letter, or it is a quadratic in one letter whose roots are fractions. What it cannot tell, it lets pass: the answer is equal already. */
+function couldSplit(n: Node): boolean {
+  if (!isSum(n)) return false
+  const terms = new Map<string, bigint>()
+  let bracketLeft = false
+  const collect = (x: Node, sign: bigint): boolean => {
+    const y = bare(x)
+    if (y.t === 'neg') return collect(y.a, -sign)
+    if (y.t === 'add' || y.t === 'sub') return collect(y.a, sign) && collect(y.b, y.t === 'add' ? sign : -sign)
+    const kind = monomial(y)
+    if (kind === null) { bracketLeft = true; return false }
+    const times = numberIn(y)
+    if (times === null) return false
+    terms.set(kind, (terms.get(kind) ?? 0n) + sign * times)
+    return true
+  }
+  if (!collect(n, 1n)) return bracketLeft
+  const kinds = [...terms].filter(([, k]) => k !== 0n)
+  if (kinds.length < 2) return true
+  const shared = kinds.reduce((a, [, b]) => { let x = a, y = b < 0n ? -b : b; while (y) [x, y] = [y, x % y]; return x }, 0n)
+  if (shared > 1n) return true
+  const letters = lettersOf(n)
+  if (letters.some(letter => kinds.every(([kind]) => kind.includes(`${letter}^`)))) return true
+  const [v] = letters
+  if (letters.length !== 1 || !terms.get(`${v}^2`) || kinds.some(([kind]) => !['', `${v}^1`, `${v}^2`].includes(kind))) return false
+  const [a, b, c] = [`${v}^2`, `${v}^1`, ''].map(kind => terms.get(kind) ?? 0n) as [bigint, bigint, bigint]
+  const under = b * b - 4n * a * c
+  if (under < 0n) return false
+  const root = BigInt(Math.round(Math.sqrt(Number(under))))
+  return root * root === under
+}
+
+/** The whole number in front of a term, or null when it is not whole. */
+function numberIn(term: Node): bigint | null {
+  const x = bare(term)
+  if (x.t === 'num') return x.value.d === 1n ? x.value.n : null
+  if (x.t === 'letter' || (x.t === 'pow' && bare(x.a).t === 'letter')) return 1n
+  if (x.t === 'neg') { const k = numberIn(x.a); return k === null ? null : -k }
+  if (x.t !== 'mul') return null
+  const a = numberIn(x.a), b = numberIn(x.b)
+  return a === null || b === null ? null : a * b
 }
 
 /**

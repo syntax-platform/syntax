@@ -9,10 +9,11 @@ The learner hears more than they say: each lesson has one thing somebody says to
 3. I Don't Understand. "Sorry", "more slowly", "do you speak English?"
 4. Order Something. "I want" or "I would like", a drink, a food, "the bill".
 5. One to Ten. The numbers, by ones and twos of things already met.
-6. How Much? "How much is it?" and the tens, joined into real prices in the money used there.
-7. Where Is It? "Where is", the toilet, the station, left, right.
-8. When? Today, tomorrow, now, and the clock on the hour.
-9. A Whole Visit. One conversation through a café or a shop, with everything so far.
+6. Eleven to Twenty. The odd ones first, then the pattern, as prices.
+7. How Much? "How much is it?", every ten to 100, and how two numbers are joined, in the money used there.
+8. Where Is It? "Where is", the toilet, the station, left, right.
+9. When? Today, tomorrow, now, and the clock on the hour.
+10. A Whole Visit. One conversation through a café or a shop, with everything so far.
 
 ## Part 2: Say what you mean
 1. Things and Their Words. The, a, and gender if the language has it, in things already met.

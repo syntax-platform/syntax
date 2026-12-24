@@ -26,7 +26,7 @@ The learner should say and understand something useful at the end of every lesso
 ## Get right
 
 - The pieces of a sentence to build are in small letters without its punctuation, or those give the order away.
-- Numbers come as a pattern, not a list: 20, 21, 22, then the tens. Go as far as the scene needs: real prices, real times.
+- Numbers take two or three lessons, five or six new ones at a time, and leave no hole: 1 to 10, 11 to 20, then every ten to 100 and how two are joined. The learner hears a price and finds the number, or the other way round. Never a sum: that is maths.
 - Sound guides use whole English sounds a reader cannot mistake: seis is "SAYSS", not "says".
 - Ask in the direction that matters: first "what does it mean", then "how do you say it", then "what would you answer".
 - Wrong choices are words the learner has met, so telling them apart is the exercise. Never a word nobody taught.

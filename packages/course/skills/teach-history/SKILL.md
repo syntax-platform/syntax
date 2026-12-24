@@ -20,7 +20,7 @@ The learner should be able to say why, not when. Dates and names serve the story
 3. A map in words, a number, a poster or a short quote in `before`, and what it shows.
 4. Cause and effect: put the chain in order (one or two timelines in the whole course, not one a lesson), fill-gaps in the sentence that says why, or match each act with what it set off.
 5. Two views of the same thing: who would have said this?
-6. Weigh it: which of these made it more likely, and why the others did less.
+6. Weigh it, at the end of every lesson: which of these made it more likely, which fact shows it, what would somebody answer? The new word in a gap is not an ending.
 
 ## Get right
 

@@ -66,6 +66,18 @@ export const examples: Example[] = [
     },
   },
   {
+    id: 'factor',
+    title: 'Factor an expression',
+    shows: 'The form is "factored", so the question typed back is equal but not accepted. Here "sameAs" is the finished answer.',
+    input: {
+      prompt: 'Factor $x^2 + 5x + 6$.',
+      sameAs: '(x + 2)(x + 3)',
+      form: 'factored',
+      mistakes: [{ entry: '(x + 1)(x + 6)', say: '1 and 6 do multiply to 6. Do they add to 5?' }],
+      whyRight: '2 and 3 multiply to 6 and add to 5.',
+    },
+  },
+  {
     id: 'mean',
     title: 'With a chart',
     shows: 'A figure above the slot. The answer is worked out from the numbers the chart shows, and comes out as a decimal.',

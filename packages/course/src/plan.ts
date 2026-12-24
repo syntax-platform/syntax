@@ -5,6 +5,7 @@
 import { z } from 'zod'
 import { REFERENCES, SKILLS } from './directions.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
+import { EXAMPLE_LESSONS } from './example-lessons.js'
 import type { KindRegistry } from './kinds.js'
 import type { Problem } from './problems.js'
 import { proseOf, saidIn, wordCount } from './said.js'
@@ -168,6 +169,7 @@ export const nextLesson = (plan: Plan, course: Pick<CourseDoc, 'lessons'> | null
   plan.lessons.find(lesson => !course?.lessons.some(made => made.id === lesson.id))
 
 // What a weak AI gets wrong in the shape of a page although what it means is plain, put right instead of refused.
+const SAME_FORM: Record<string, string> = { expression: 'any', simplified: 'any', factorised: 'factored', factorized: 'factored', integer: 'number' }
 export function tidyPages(pages: unknown): unknown {
   if (!Array.isArray(pages)) return pages
   const used = new Set(pages.map(page => page?.id).filter(id => typeof id === 'string'))
@@ -181,6 +183,8 @@ export function tidyPages(pages: unknown): unknown {
     }
     if (tidy.before && !Array.isArray(tidy.before)) tidy.before = [tidy.before]
     if (Array.isArray(tidy.before)) tidy.before = tidy.before.map((part: unknown) => (typeof part === 'string' ? { text: part } : part))
+    const form = tidy.kind === 'keypad' && tidy.input?.form
+    if (form in SAME_FORM) tidy.input = { ...tidy.input, form: SAME_FORM[form] }
     if (typeof tidy.id !== 'string') {
       let id = `${slug(String(tidy.kind ?? 'page'))}-${n + 1}`
       while (used.has(id)) id += 'a'
@@ -250,7 +254,8 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   if (twin) add(null, 'same-shape', `This lesson has the same kinds of page in the same order as "${twin.name}".`)
 
   const before = plan.lessons.slice(Math.max(0, at - 2), at).map(one => course?.lessons.find(made => made.id === one.id)?.pages.at(-1)?.kind)
-  if (before.length === 2 && before.every(kind => kind === pages.at(-1)?.kind)) add(pages.length - 1, 'same-ending', `The two lessons before this one end with ${before[0]} too.`)
+  // Working something out alone is how a maths lesson should end, however often.
+  if (before.length === 2 && pages.at(-1)?.kind !== 'keypad' && before.every(kind => kind === pages.at(-1)?.kind)) add(pages.length - 1, 'same-ending', `The two lessons before this one end with ${before[0]} too.`)
 
   const met = [...plan.lessons.slice(0, at).flatMap(one => one.words), ...own?.words ?? [], ...extra].map(one => one.word)
   const fine = [...met, ...plan.knows, plan.topic]
@@ -322,6 +327,7 @@ export function planKept(plan: Plan, courseId: string, course: Pick<CourseDoc, '
     skill('write-a-page'),
     skill('answer-mistakes'),
     `# The kinds of page\n\n${kindsText(kinds, plan.subject)}\n\nAbove any page that asks, "before" shows something: [{ "text": "..." }] or [{ "figure": { "type": "code", "language": "java", "code": "..." } }] or [{ "figure": { "type": "bars", "title": "...", "bars": [{ "label": "...", "value": 3 }] } }]. It stands beside "input", not inside it.`,
+    `# One whole lesson\n\nThis is how good a lesson should be. Take its care, not its words, its order or its kinds of page.\n\n${JSON.stringify(EXAMPLE_LESSONS[plan.subject])}`,
     ...(next ? [`# Write this now\n\n${briefOf(plan, next, (course?.lessons.length ?? 0) + 1)}`] : []),
   ].join('\n\n')
 }
