@@ -1,5 +1,4 @@
 import { memo, useState } from 'react'
-import { FlaskConical } from 'lucide-react'
 import { getChannel } from '../../core/channel'
 import {
   LAB_LIST,
@@ -14,7 +13,6 @@ import {
   type LabId,
 } from '../../core/labs'
 import { Button, Switch } from '../../ui/action'
-import { Key } from '../../ui/key'
 import { Row, RowList } from '../../ui/page'
 import { Card as Section } from './Card'
 
@@ -30,7 +28,7 @@ function badgeFor(lab: LabDefinition, isBeta: boolean): string {
 
 /**
  * Early and rolling-out features (modeled on T3 Code's Settings -> Labs).
- * Shows a one-time notice per device so nobody toggles an early feature by accident.
+ * What they are is said once on each device before they show, so nobody switches one on by accident.
  */
 export const LabsSection = memo(function LabsSection({ onNotice }: LabsSectionProps) {
   const [accepted, setAccepted] = useState(() => hasAcceptedLabsWarning())
@@ -61,7 +59,20 @@ export const LabsSection = memo(function LabsSection({ onNotice }: LabsSectionPr
     onNotice?.('Labs features reset to defaults')
   }
 
-  const content = (
+  if (!accepted) {
+    return (
+      <Section title="Labs" className="sx-set-card-labs" testId="settings-labs-warning">
+        <p className="sx-labs-intro">
+          {hasBetaDefaults
+            ? 'Beta starts with the newest features on. Switch any of them off here. Your lessons and progress stay safe.'
+            : 'Early experiments. They may change or go away. Your lessons and progress stay safe.'}
+        </p>
+        <Button variant="outline" data-testid="settings-labs-accept" onClick={handleAccept}>Show Labs Features</Button>
+      </Section>
+    )
+  }
+
+  return (
     <Section title="Experimental Features" className="sx-set-card-labs" testId="settings-labs-section">
       <p className="sx-labs-intro">
         {hasBetaDefaults
@@ -111,45 +122,5 @@ export const LabsSection = memo(function LabsSection({ onNotice }: LabsSectionPr
         </RowList>
       )}
     </Section>
-  )
-
-  if (accepted) return content
-
-  return (
-    <div className="sx-labs-gated" data-testid="settings-labs-gated">
-      <div className="sx-labs-dimmed" inert aria-hidden="true">
-        {content}
-      </div>
-      <div className="sx-labs-gate-overlay">
-        <section
-          className="sx-labs-gate-card"
-          role="region"
-          aria-labelledby="sx-labs-gate-title"
-          aria-describedby="sx-labs-gate-copy"
-          data-testid="settings-labs-warning"
-        >
-          <span className="sx-labs-gate-icon" aria-hidden="true">
-            <FlaskConical size={22} strokeWidth={2.1} />
-          </span>
-          <h2 id="sx-labs-gate-title" className="sx-labs-gate-title">
-            Syntax Labs
-          </h2>
-          <p id="sx-labs-gate-copy" className="sx-labs-gate-copy">
-            {hasBetaDefaults
-              ? 'You are on Syntax Beta, where upcoming features start turned on so you can try them first. You can switch any of them off here anytime, and your saved progress stays safe.'
-              : 'Features in Labs are early experiments. They may change, look unfinished, or be removed later. Your lessons and saved progress stay safe either way.'}
-          </p>
-          <Key
-            tone="ink"
-            size="small"
-            width="words"
-            data-testid="settings-labs-accept"
-            onClick={handleAccept}
-          >
-            Show Labs Features
-          </Key>
-        </section>
-      </div>
-    </div>
   )
 })

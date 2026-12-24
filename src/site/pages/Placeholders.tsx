@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { logWarn } from '../core/log'
+import { FramedWorld } from '../shell/World'
 import { StateBlock } from '../ui/state'
 import '../components/errorScreen.css'
 
@@ -17,10 +18,11 @@ export function NotHerePage({
 
   return (
     <section className="sx-not-here-page">
+      <div className="sx-not-here-view"><FramedWorld /></div>
       <StateBlock
         className="sx-error-screen"
-        title="There's nothing at this address."
-        description="Check the link or open your Library to find your course."
+        title="Nothing Here"
+        description="This address leads nowhere. Your courses are in the Library."
         primaryAction={{
           label: 'Go Home',
           onClick: () => onNavigate('/'),

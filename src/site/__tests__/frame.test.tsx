@@ -160,7 +160,7 @@ describe('Pages inside the frame', () => {
 
     expect(screen.getByTestId('shell-bar')).toBeTruthy()
     expect(screen.getByTestId('page-not-here')).toBeTruthy()
-    expect(screen.getByText("There's nothing at this address.")).toBeTruthy()
+    expect(screen.getByText('Nothing Here')).toBeTruthy()
     expect(warnSpy).toHaveBeenCalled()
   })
 

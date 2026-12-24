@@ -153,3 +153,18 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* A wrong address still has something to look at: the day's scene, in a window of its own. */
+.sx-not-here-view {
+  position: relative;
+  container-type: size;
+  height: clamp(200px, 44dvh, 440px);
+  overflow: hidden;
+  border-radius: 32px;
+  background: #000;
+}
+
+.sx-not-here-page .sx-error-screen {
+  min-height: 0;
+  padding-block: 36px;
+}

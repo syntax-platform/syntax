@@ -1,5 +1,60 @@
 [
   {
+    "id": "v0.2.5",
+    "version": "v0.2.5",
+    "date": "2026-12-24",
+    "name": "Bigger Graphs, Simpler Create",
+    "intro": "Graphs get the room they need in lessons, and Create shows your courses without the clutter.",
+    "parts": [
+      {
+        "title": "Lessons",
+        "points": [
+          {
+            "lead": "Room for the graph.",
+            "text": "On a computer it stands beside its question, with the slider always in sight."
+          },
+          {
+            "lead": "Easier to read.",
+            "text": "Names stay clear of the lines, and round curves meet where they should."
+          }
+        ]
+      },
+      {
+        "title": "Create",
+        "points": [
+          {
+            "lead": "One press to a course.",
+            "text": "Your courses are plain cards, with search and your AI on one row above them.",
+            "to": "/create"
+          }
+        ]
+      },
+      {
+        "title": "Home",
+        "points": [
+          {
+            "lead": "Clearer colours.",
+            "text": "Every subject in Your Progress has a colour you can tell apart.",
+            "to": "/"
+          }
+        ]
+      },
+      {
+        "title": "Everywhere",
+        "points": [
+          {
+            "lead": "This page.",
+            "text": "The updates slide up over the scene of the day."
+          },
+          {
+            "lead": "A new website.",
+            "text": "See what Syntax looks like before you start, at syntax1.one."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.4",
     "version": "v0.2.4",
     "date": "2026-12-24",
