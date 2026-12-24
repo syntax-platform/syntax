@@ -141,25 +141,6 @@ export const SEMA_SHAPES: { id: SemaShapeName; label: string }[] = [
   { id: 'droplet', label: 'Droplet' },
 ]
 
-export const SEMA_ANIMATIONS: { id: StateId; label: string }[] = [
-  { id: 'idle', label: 'Idle' },
-  { id: 'checkbox', label: 'Checkbox' },
-  { id: 'notify', label: 'Notification' },
-  { id: 'thinking', label: 'Thinking' },
-  { id: 'wink', label: 'Wink' },
-  { id: 'wide', label: 'Wide' },
-  { id: 'alert', label: 'Alert !' },
-  { id: 'exclaim', label: 'Exclaim !' },
-  { id: 'sleep', label: 'Sleep' },
-  { id: 'egg', label: 'Egg' },
-  { id: 'hexagon', label: 'Hexagon' },
-  { id: 'play', label: 'Play' },
-  { id: 'orbit', label: 'Orbit' },
-  { id: 'swirl', label: 'Swirl' },
-  { id: 'burst', label: 'Burst' },
-  { id: 'comet', label: 'Comet' },
-]
-
 export function resolveExpression(name?: SemaExpressionName | ExpressionId | null): BotExpression {
   if (!name) return EXPRESSION_BY_ID.get('neutre')!
   const fr = (EXPR_EN_TO_FR as Record<string, ExpressionId>)[name] ?? (name as ExpressionId)
@@ -170,12 +151,4 @@ export function resolveShapeRadii(name?: SemaShapeName | ShapeId | null): number
   const key = name ?? 'classic'
   const fr = (SHAPE_EN_TO_FR as Record<string, ShapeId>)[key] ?? (key as ShapeId)
   return (SHAPE_BY_ID.get(fr) ?? SHAPE_BY_ID.get('sema')!).radii
-}
-
-export function isValidShapeName(val: unknown): val is SemaShapeName {
-  return typeof val === 'string' && Object.prototype.hasOwnProperty.call(SHAPE_EN_TO_FR, val)
-}
-
-export function isValidExpressionName(val: unknown): val is SemaExpressionName {
-  return typeof val === 'string' && Object.prototype.hasOwnProperty.call(EXPR_EN_TO_FR, val)
 }

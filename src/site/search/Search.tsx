@@ -1,5 +1,5 @@
 import { useEscape } from '../core/escape'
-import { useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { memo, useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { Blocks, House, Library, Palette, Plus, Settings, UserRound, UsersRound, X, Zap, type LucideIcon } from 'lucide-react'
 import { readCommunityCourses } from '../community/community'
@@ -111,8 +111,9 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
     was.current = open
   }, [open])
   useEscape(open, () => close())
-  const latest = useRef({ open, show, close })
-  latest.current = { open, show, close }
+  const latest = useRef({ open, show, close, choose })
+  const chooseNow = useCallback((item: Find) => latest.current.choose(item), [])
+  latest.current = { open, show, close, choose }
 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -146,7 +147,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
     else list.current.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' })
   }, [open, at])
 
-  const choose = (item: Find) => {
+  function choose(item: Find) {
     logInfo('search', 'search.result_selected', `Chose "${item.title}" in Search.`, { kind: item.kind, id: item.id, query: query.trim() })
     close(item.kind !== 'do')
     if (item.kind === 'do') doings.find(doing => doing.id === item.id)?.run()
@@ -215,7 +216,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
                   index += 1
                   const own = index
                   return (
-                    <Row key={item.id} id={optionId(own)} item={item} active={own === at} onPoint={() => setActive(own)} onChoose={() => choose(item)} />
+                    <Row key={item.id} id={optionId(own)} index={own} item={item} active={own === at} onPoint={setActive} onChoose={chooseNow} />
                   )
                 })}
               </div>
@@ -249,7 +250,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
   )
 }
 
-function Row({ id, item, active, onPoint, onChoose }: { id: string; item: Find; active: boolean; onPoint: () => void; onChoose: () => void }) {
+const Row = memo(function Row({ id, index, item, active, onPoint, onChoose }: { id: string; index: number; item: Find; active: boolean; onPoint: (index: number) => void; onChoose: (item: Find) => void }) {
   const Icon = item.kind === 'place' ? (ICONS.get(item.id) ?? Zap) : Zap
   return (
     <button
@@ -261,9 +262,9 @@ function Row({ id, item, active, onPoint, onChoose }: { id: string; item: Find; 
       className="sx-find-item"
       data-kind={item.kind}
       data-testid="search-result"
-      onPointerMove={active ? undefined : onPoint}
+      onPointerMove={active ? undefined : () => onPoint(index)}
       onMouseDown={event => event.preventDefault()}
-      onClick={onChoose}
+      onClick={() => onChoose(item)}
     >
       {'course' in item ? (
         <span className="sx-find-picture"><LessonPicture lesson={siteCourseToLibraryCourse(item.course)} /></span>
@@ -277,7 +278,7 @@ function Row({ id, item, active, onPoint, onChoose }: { id: string; item: Find; 
       {'added' in item && !item.added && item.kind === 'lesson' && <span className="sx-find-mark">Not Added</span>}
     </button>
   )
-}
+})
 
 /** The glass, as wide as the menu's lines beside it and as heavy, and its middle is the middle of its button. */
 function Glass() {

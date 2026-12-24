@@ -2,9 +2,8 @@
    Uses today's tokens and shared controls; animates only transform and opacity. */
 
 .sx-space-shell {
-  display: flex;
-  flex-direction: column;
   min-height: 70vh;
+  overflow-x: clip;
 }
 
 /* Words in Create's rows say what an AI did and when, so they wrap and are never cut off. */
@@ -54,11 +53,6 @@
     justify-self: center;
     max-width: 100%;
   }
-}
-
-.sx-space-body {
-  flex: 1;
-  overflow-x: clip;
 }
 
 .sx-space-page {

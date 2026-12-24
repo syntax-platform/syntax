@@ -3,7 +3,8 @@ import { useLayoutEffect, useRef } from 'react'
 import { courseColorVars } from '../home/HomeDecor'
 import { LessonObject } from '../pixelCards/LessonTile'
 import { startSynced } from '../ui/motion/clock'
-import { endLessonDoorRun, nextLessonArrival, placeOfCourse, useLessonDoorRun, type LessonDoorRun } from './lessonDoor'
+import { nextLessonArrival } from './lessonArrival'
+import { endLessonDoorRun, placeOfCourse, useLessonDoorRun, type LessonDoorRun } from './lessonDoor'
 import './lessonCover.css'
 
 const OPEN_MS = 440

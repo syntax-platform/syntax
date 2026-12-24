@@ -8,7 +8,7 @@ import { lessonToFinishFirst } from '../course/courseReading'
 import { LessonScreen } from '../lesson/screen/LessonScreen'
 import { logInfo, logWarn } from '../core/log'
 import { StateBlock } from '../ui/state'
-import { lessonArrived } from '../shell/lessonDoor'
+import { lessonArrived } from '../shell/lessonArrival'
 import { NotHerePage } from './Placeholders'
 
 export interface CourseNoticeAction {

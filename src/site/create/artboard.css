@@ -7,10 +7,6 @@
   cursor: default;
 }
 
-.sx-paper-board-wrap.is-edit-mode {
-  cursor: text;
-}
-
 .sx-paper-board-meta {
   display: flex;
   align-items: center;
@@ -98,11 +94,6 @@
 }
 
 .sx-paper-board.is-selected {
-  border-color: var(--sx-accent);
-}
-
-.sx-paper-board.is-edit-ready {
-  border-style: dashed;
   border-color: var(--sx-accent);
 }
 

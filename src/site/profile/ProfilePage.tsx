@@ -1,5 +1,4 @@
-import { useEscape } from '../core/escape'
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Download, PenLine, Trash2, UserRound } from 'lucide-react'
 import { useLocation } from 'wouter'
 import { profileTabOf } from '../frame/routeState'
@@ -7,7 +6,7 @@ import { useAuthActions } from '../core/auth/clerkAuth'
 import { useCloudSync } from '../core/sync/syncState'
 import { useLearned } from '../courses/learned'
 import { resolveCourseChartColor } from '../components/courseColors'
-import { ProgressDonut } from '../components/ProgressDonut'
+import { ProgressDonut, type ProgressDonutProps } from '../components/ProgressDonut'
 import {
   computeLearningStats,
   deleteCourseProgress,
@@ -39,7 +38,7 @@ import { Island, IslandHeader } from '../ui/island'
 import { Key } from '../ui/key/Key'
 import { Lane } from '../ui/lane'
 import { useLasting } from '../ui/loading'
-import { normalizeCategoryKey, resolveCategory } from '../ui/planet'
+import { resolveCategory } from '../ui/planet'
 import {
   formatBytes,
   measureLocalStorageBytes,
@@ -49,6 +48,7 @@ import { EditProfile } from './EditProfile'
 import { useProfileCard } from './profileCard'
 import { shownPicture } from './profilePicture'
 import { ProfileHead } from './ProfileHead'
+import { SubjectLight, useSubjectLight } from './subjectLight'
 import { MadeCoursesIsland } from './MadeCoursesIsland'
 import { useAccount } from '../account'
 import { AdminTab } from '../admin/AdminTab'
@@ -75,11 +75,7 @@ export interface ProfilePageProps {
  * Profile (EXPERIENCE.md section 7b): the signed-out Profile page no longer exists
  * because Syntax is only for people with an account.
  */
-export function ProfilePage(props: ProfilePageProps) {
-  return <ProfileAccountPage {...props} />
-}
-
-function ProfileAccountPage({
+export function ProfilePage({
   prefs = DEFAULT_SITE_PREFS,
   onNavigate,
   onNotice,
@@ -104,12 +100,6 @@ function ProfileAccountPage({
   const [accoladesOpen, setAccoladesOpen] = useState(false)
   const [profileLocation] = useLocation()
   const accountOpen = profileTabOf(profileLocation) === 'account'
-
-  // Bidirectional highlight state between Planets and ProgressDonut
-  const [hoveredPlanetCategory, setHoveredPlanetCategory] = useState<string | null>(null)
-  const [focusedPlanetCategory, setFocusedPlanetCategory] = useState<string | null>(null)
-  const [pinnedPlanetCategory, setPinnedPlanetCategory] = useState<string | null>(null)
-  const [activeDonutSliceId, setActiveDonutSliceId] = useState<string | null>(null)
 
   const { todayKey, records: activityRecords, stats, streaks } = useLearned()
 
@@ -161,7 +151,7 @@ function ProfileAccountPage({
     return Array.from(byCat, ([categoryId, { name, lessons }]) => ({ categoryId, name, lessons }))
   }, [courses])
 
-  // Bidirectional mapping between Planet categoryId and ProgressDonut sliceId
+  // Which planet a course belongs to, for the ring when it counts by course.
   const courseCategoryById = useMemo(() => {
     const map = new Map<string, string>()
     for (const course of courses) {
@@ -169,63 +159,6 @@ function ProfileAccountPage({
     }
     return map
   }, [courses])
-
-  const donutActiveCategoryIds = useMemo(() => {
-    if (!activeDonutSliceId) return null
-    if (stats.donut.mode === 'subject') {
-      const key = normalizeCategoryKey(activeDonutSliceId)
-      if (key === 'other') {
-        const namedCategories = new Set(stats.donut.slices
-          .filter(slice => slice.id !== activeDonutSliceId)
-          .map(slice => normalizeCategoryKey(slice.id)))
-        return new Set(studiedCategories
-          .map(category => category.categoryId)
-          .filter(categoryId => !namedCategories.has(categoryId)))
-      }
-      return new Set([key])
-    }
-    const categoryId = courseCategoryById.get(activeDonutSliceId)
-    return categoryId ? new Set([categoryId]) : null
-  }, [activeDonutSliceId, stats.donut, studiedCategories, courseCategoryById])
-
-  const planetSelectedCategory =
-    hoveredPlanetCategory ?? focusedPlanetCategory ?? pinnedPlanetCategory
-
-  const highlightedCategoryIds =
-    donutActiveCategoryIds ?? (planetSelectedCategory ? new Set([planetSelectedCategory]) : null)
-
-  const highlightedDonutSliceId = useMemo(() => {
-    if (!planetSelectedCategory) return null
-    if (stats.donut.mode === 'subject') {
-      const exact = stats.donut.slices.find(
-        s => normalizeCategoryKey(s.id) === planetSelectedCategory,
-      )
-      if (exact) return exact.id
-      const other = stats.donut.slices.find(s => s.id === 'subject:other')
-      return other ? other.id : null
-    }
-    const matchingSlice = stats.donut.slices.find(
-      s => courseCategoryById.get(s.id) === planetSelectedCategory,
-    )
-    return matchingSlice ? matchingSlice.id : null
-  }, [planetSelectedCategory, stats.donut.mode, stats.donut.slices, courseCategoryById])
-
-  const handlePlanetToggle = useCallback((categoryId: string) => {
-    setPinnedPlanetCategory(prev => (prev === categoryId ? null : categoryId))
-  }, [])
-
-  // A planet stays lit until Escape, or a press anywhere that is not a planet.
-  useEscape(Boolean(pinnedPlanetCategory), () => setPinnedPlanetCategory(null))
-  useEffect(() => {
-    if (!pinnedPlanetCategory) return
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target
-      if (target instanceof Element && target.closest('.sx-orbit-planet-btn')) return
-      setPinnedPlanetCategory(null)
-    }
-    document.addEventListener('pointerdown', onPointerDown, true)
-    return () => document.removeEventListener('pointerdown', onPointerDown, true)
-  }, [pinnedPlanetCategory])
 
   const savedProgressRows = useMemo(() => {
     // Nothing on this device is this person's yet, so nothing of it is listed either.
@@ -391,12 +324,6 @@ function ProfileAccountPage({
       banner={card.banner}
       categories={studiedCategories}
       isPhone={isPhone}
-      highlightedCategoryIds={highlightedCategoryIds}
-      pinnedCategoryId={pinnedPlanetCategory}
-      activeTooltipCategoryId={planetSelectedCategory}
-      onPlanetHover={setHoveredPlanetCategory}
-      onPlanetFocus={setFocusedPlanetCategory}
-      onPlanetToggle={handlePlanetToggle}
     >
       <div className="sx-profile-words">
         <div className="sx-profile-name-row" data-testid="profile-identity">
@@ -448,12 +375,7 @@ function ProfileAccountPage({
       />
       <div className="sx-profile-progress-body">
         <div className="sx-profile-donut-col">
-          <ProgressDonut
-            donut={stats.donut}
-            highlightedSliceId={highlightedDonutSliceId}
-            onActiveSliceChange={setActiveDonutSliceId}
-            lessonsInAll={stats.totalLessons}
-          />
+          <SubjectRing donut={stats.donut} lessonsInAll={stats.totalLessons} />
         </div>
       </div>
     </Island>
@@ -748,6 +670,7 @@ function ProfileAccountPage({
 
   return (
     <section className="sx-profile-page" aria-label="Profile" data-testid="page-profile">
+      <SubjectLight donut={stats.donut} categories={studiedCategories} categoryOfCourse={courseCategoryById}>
       <ActivityProvider
         courses={timelineCourses}
         todayKey={todayKey}
@@ -797,6 +720,7 @@ function ProfileAccountPage({
             )}
         </ProfilePanel>
       </ActivityProvider>
+      </SubjectLight>
 
       <AccountWindow
         open={accountOpen}
@@ -894,4 +818,9 @@ function ProfileAccountPage({
       />
     </section>
   )
+}
+
+function SubjectRing(props: Pick<ProgressDonutProps, 'donut' | 'lessonsInAll'>) {
+  const { sliceId, setSlice } = useSubjectLight()
+  return <ProgressDonut {...props} highlightedSliceId={sliceId} onActiveSliceChange={setSlice} />
 }

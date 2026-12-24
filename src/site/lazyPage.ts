@@ -1,6 +1,8 @@
 import { createElement, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { ErrorScreen } from './components/ErrorScreen'
 import { logError, logWarn } from './core/log'
+import { lessonArrived } from './shell/lessonArrival'
+import { goBack } from './shell/place'
 import { Arrive } from './ui/loading'
 
 /**
@@ -105,6 +107,8 @@ export function lazyPage<P extends object>(name: string, load: () => Promise<Com
         const err =
           error instanceof Error ? error : new Error(`The ${name} page could not be loaded.`)
         pending = null
+        // Fetched ahead, it is nobody's problem yet: the page asks again when it is opened, at its own address.
+        if (listeners.size === 0) return
         if (reloadForNewVersion(name, err)) return
         failure = err
         logError('app', 'app.page_load_failed', `The ${name} page could not be loaded.`, {
@@ -149,11 +153,13 @@ export function lazyPage<P extends object>(name: string, load: () => Promise<Com
       label: `Loading ${name}`,
       shape,
       onTryAgain: () => pageReload.run(),
-      children: () => (Loaded ? createElement(Loaded, props) : renderError(failure!)),
+      children: () => (Loaded ? createElement(Loaded, props) : createElement(Failed, { failure: failure! })),
     })
   }
 
-  function renderError(failure: Error) {
+  function Failed({ failure }: { failure: Error }) {
+    // The cover over a lesson that cannot open leaves at once, so the reason is seen.
+    useEffect(lessonArrived, [])
     const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false
     return createElement(ErrorScreen, {
       heading: isOffline ? `${name} needs a connection` : `${name} didn't load`,
@@ -165,6 +171,8 @@ export function lazyPage<P extends object>(name: string, load: () => Promise<Com
       onPrimary: () => {
         void retry()
       },
+      secondaryLabel: 'Go Back',
+      onSecondary: () => goBack(() => window.location.assign(import.meta.env.BASE_URL)),
       testId: 'page-error-state',
     })
   }

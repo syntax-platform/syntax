@@ -2,16 +2,11 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { usePrefersReducedMotion } from '../ui/useMedia'
 import { live, type Live } from './live'
 import type { SyntaxHue } from './palette'
-import { drawing, type Picture, type PixelLight } from './picture'
+import type { Picture, PixelLight } from './picture'
 import type { SceneId } from './scenes'
 import { PORTRAIT_H, PORTRAIT_W, STAGE_H, STAGE_W } from './stage'
+import { putStill, STILL_AT } from './stills'
 import './pixels.css'
-
-/** The moment of its loop a picture stands still at: every scene is at its fullest here. */
-const STILL_AT = 1.2
-
-/** Every picture's still moment, drawn once however often it is shown. About 28 KB each. */
-const stills = new Map<string, ImageData>()
 
 export interface PixelSceneCanvasProps {
   scene: SceneId
@@ -45,14 +40,12 @@ export function PixelSceneCanvas({ scene, hue, dark, portrait = false, foil = fa
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
     const picture: Picture = { kind: 'scene', scene, hue, dark, w, h, foil, bare }
-    const key = JSON.stringify(picture)
-    let image = stills.get(key)
-    if (!image) stills.set(key, (image = drawing(picture).at(STILL_AT)))
-    ctx.putImageData(image, 0, 0)
-    if (!moves) return
+    const callOff = putStill(canvas, ctx, picture)
+    if (!moves) return callOff
     const one = (moving.current = live(canvas, picture, STILL_AT))
     if (light) light.current = one && one.light
     return () => {
+      callOff?.()
       if (light) light.current = null
       moving.current = null
       one?.drop()

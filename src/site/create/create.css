@@ -45,13 +45,6 @@
   overflow-wrap: anywhere;
 }
 
-/* A learner's own sentence can be long; it stays the title, a size down. */
-.sx-create-title.is-long {
-  max-width: 30ch;
-  font-size: clamp(1.5rem, 3.4vw, 2rem);
-  line-height: 1.2;
-}
-
 .sx-create-say {
   margin: 0;
   max-width: 48ch;
@@ -410,12 +403,6 @@
   margin: 0;
 }
 
-.sx-create-key.is-large {
-  min-height: 52px;
-  padding: 0 22px;
-  font-size: 1.05rem;
-}
-
 .sx-create-held {
   width: 100%;
   display: flex;
@@ -558,10 +545,6 @@
 
   .sx-create-title {
     font-size: clamp(1.75rem, 8vw, 2.125rem);
-  }
-
-  .sx-create-title.is-long {
-    font-size: 1.375rem;
   }
 }
 

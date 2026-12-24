@@ -104,7 +104,7 @@ describe("A new account shows each screen's empty state", () => {
     const homeLoc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="stable" routerHook={homeLoc.hook} />)
     expect(screen.getByTestId('page-home')).toBeTruthy()
-    expect(screen.getByTestId('home-stage').dataset.status).toBe('empty')
+    expect(screen.getByTestId('home-first').dataset.status).toBe('empty')
     expect(screen.getByTestId('home-lead').textContent).toContain('Start Here')
     cleanup()
 

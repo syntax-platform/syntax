@@ -66,13 +66,6 @@
   border: 1px solid var(--sx-control-border);
 }
 
-.sx-set-page .sx-btn-quiet {
-  height: 44px;
-  min-height: 44px;
-  padding: 0 var(--sx-space-3);
-  border-radius: var(--sx-radius-md);
-}
-
 .sx-set-page .sx-btn-outline:disabled {
   color: var(--sx-ink-subtle);
   border-color: var(--sx-border);

@@ -81,23 +81,6 @@
   color: var(--sx-ink-muted);
 }
 
-.sx-uikit-avatar {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  border: 2px solid var(--sx-tab-line);
-  background: var(--sx-tint-1);
-  color: var(--sx-ink);
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  font-size: 28px;
-}
-
-.sx-uikit-avatar.is-sm {
-  font-size: 20px;
-}
-
 .sx-uikit-counts {
   margin-top: 16px;
   display: flex;
