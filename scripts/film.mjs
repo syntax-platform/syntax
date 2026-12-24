@@ -33,7 +33,7 @@ const WAYS = [
     ['Create Claude', { press: '[data-testid="create-ai-claude"]' }, '/create/connect/claude'],
     ['Create All AIs', { press: '[data-testid="create-back"]' }, '/create/connect'],
     ['Create Back', { press: '[data-testid="create-back"]' }, '/create'],
-    ['Create to Home', { press: '[data-testid="shell-mark"]' }, '/'],
+    ['Create to Home', home, '/'],
     ['Home to Library 3', library, '/library'],
     ['Library to Create', create, '/create'],
     ['Create to Library', library, '/library'],

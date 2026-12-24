@@ -1,5 +1,32 @@
 [
   {
+    "id": "v0.2.7",
+    "version": "v0.2.7",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "Smoother on Phones",
+    "intro": "Syntax on a phone has cleaner bars, and every movement is shown from its start.",
+    "parts": [
+      {
+        "title": "On a Phone",
+        "points": [
+          {
+            "lead": "Two clean bars.",
+            "text": "The top and the bottom are each one solid bar, and they stay still while you scroll."
+          },
+          {
+            "lead": "Nothing skips.",
+            "text": "Pages, menus and pop-ups move all the way, also when the phone is busy."
+          },
+          {
+            "lead": "Search above the keyboard.",
+            "text": "You can scroll to the last result, and the field stays where it is."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.6",
     "version": "v0.2.6",
     "date": "2026-12-24",

@@ -29,7 +29,7 @@ const url = (name: string) => `url(${page(`art/${name}.png`)})`
     height: 100lvh;
     min-height: 560px;
     overflow: clip;
-    background: #000;
+    /* No colour of its own: Safari would paint the room behind its bar with it, over the page. */
     color: #fff;
   }
   .place .scene {
