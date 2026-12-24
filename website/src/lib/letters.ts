@@ -22,11 +22,20 @@ const GLYPHS: Record<string, { wide: number; d: string; fill?: string }> = {
   I: { wide: 9, d: 'M4.5 0V34' },
   G: { wide: 29, d: `M27 4.5H14a9.5 9.5 0 0 0 -9.5 9.5V20a9.5 9.5 0 0 0 9.5 9.5H24.5V18.5H15` },
   D: { wide: 29, d: 'M4.5 4.5H14a10.5 10.5 0 0 1 10.5 10.5V19a10.5 10.5 0 0 1 -10.5 10.5H4.5Z' },
+  C: { wide: 27, d: `M27 4.5H14a9.5 9.5 0 0 0 -9.5 9.5V20a9.5 9.5 0 0 0 9.5 9.5H27` },
+  F: { wide: 24, d: `M24 4.5H12a${C} ${C} 0 0 0 -${C} ${C}V34M4.5 18.5H21.5` },
+  H: { wide: 29, d: 'M4.5 0V34M24.5 0V34M4.5 17H24.5' },
+  K: { wide: 29, d: 'M4.5 0V34M7 18.5H12L22.5 0M13 17L23.5 34' },
+  M: { wide: 38, d: 'M4.5 0V34M33.5 0V34', fill: 'M0 0H10.5L19 14.5L27.500 0H38L23.500 25H14.5Z' },
+  S: { wide: 28, d: `M26.5 4.5H11a6.3 6.3 0 0 0 0 12.500H17a6.3 6.3 0 0 1 0 12.500H1.5` },
+  T: { wide: 28, d: 'M0 4.5H28M14 4.5V34' },
+  U: { wide: 29, d: `M4.5 0V22a${C} ${C} 0 0 0 ${C} ${C}H17a${C} ${C} 0 0 0 ${C} -${C}V0` },
+  W: { wide: 38, d: `M4.5 0V22a${C} ${C} 0 0 0 ${C} ${C}H26a${C} ${C} 0 0 0 ${C} -${C}V0M19 8V29.5` },
   O: { wide: 30, d: 'M15 4.5a10.5 10.5 0 0 1 10.5 10.5V19a10.5 10.5 0 0 1 -21 0V15a10.5 10.5 0 0 1 10.5 -10.5Z' },
 }
 const GAP = 3
 /** Where a rope can hold a letter: only where there is letter, as shares of its width. */
-const ROPES: Record<string, number[]> = { L: [0.18], E: [0.45, 0.85], A: [0.36, 0.64], R: [0.2, 0.55], N: [0.16, 0.84], B: [0.2, 0.55], Y: [0.15, 0.84] }
+const ROPES: Record<string, number[]> = { L: [0.18], E: [0.45, 0.85], A: [0.36, 0.64], R: [0.2, 0.55], N: [0.16, 0.84], B: [0.2, 0.55], Y: [0.15, 0.88] }
 
 export type Stuff = 'chalk' | 'stone' | 'gold'
 /** Dark line, side, top, and the face from its foot to its head. */
@@ -94,4 +103,27 @@ async function draw(letter: string, stuff: Stuff, w: number, h: number, deep: nu
   for (let y = 0; y < s.h; y++)
     for (let x = 0; x < s.w; x++) if (!has(x, y) && (has(x - 1, y) || has(x + 1, y) || has(x, y - 1) || has(x, y + 1))) s.setBgPixel(x, y, c.line)
   return s
+}
+
+/** A letter in a block of rows: from the block's left edge, and up from its foot. */
+export interface Placed extends Letter {
+  left: number
+  up: number
+}
+export interface Block {
+  letters: Placed[]
+  w: number
+  h: number
+}
+
+/** Rows of words as one block with one left edge. */
+export async function block(rows: readonly string[], stuff: Stuff, size: number): Promise<Block> {
+  const drawn = await Promise.all(rows.map(row => word(row, stuff, size)))
+  const { h, deep } = drawn[0]![0]!
+  const step = h + deep + Math.max(2, Math.round(3 * size))
+  return {
+    letters: drawn.flatMap((row, i) => row.map(letter => ({ ...letter, left: letter.x, up: (rows.length - 1 - i) * step }))),
+    w: Math.max(...drawn.map(row => row.at(-1)!.x + row.at(-1)!.w)) + deep,
+    h: (rows.length - 1) * step + h + deep,
+  }
 }

@@ -19,7 +19,7 @@ export interface Scene {
 
 export const SCENES: Record<Shape, Scene> = {
   wide: { w: 760, h: 340, crest: 68, seat: -140, hung: 1.45, stood: 1.45 },
-  narrow: { w: 240, h: 340, crest: 66, seat: -30, hung: 0.78, stood: 0.89 },
+  narrow: { w: 240, h: 340, crest: 66, seat: 38, hung: 0.78, stood: 0.89 },
 }
 
 /** The middle of a star in the slingshot, above the ground it stands on. */

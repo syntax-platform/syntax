@@ -1,0 +1,37 @@
+---
+// Words in the block letters of the title, for every other place. They float or stand, and give a little when touched.
+import { block, type Stuff } from '../lib/letters'
+
+interface Props {
+  as?: 'h1' | 'h2' | 'span'
+  /** The rows on a computer and on a phone: the same letters in the same order. */
+  wide: string[]
+  narrow: string[]
+  /** How large, against their drawing. */
+  size: [wide: number, narrow: number]
+  stuff?: Stuff
+  way: 'float' | 'stand' | 'still'
+}
+const { as: Tag = 'h2', wide, narrow, size, stuff = 'chalk', way } = Astro.props
+const [w, n] = [await block(wide, stuff, size[0]), await block(narrow, stuff, size[1])]
+const WIDE = '(min-width: 1040px), (min-width: 640px) and (max-height: 560px)'
+---
+
+<Tag class="letters" data-way={way} style={`--wW:${w.w};--wH:${w.h};--nW:${n.w};--nH:${n.h}`}>
+  <span class="said">{wide.join(' ')}</span>
+  {w.letters.map((l, i) => {
+    const m = n.letters[i]!
+    const vars = ([['w', l], ['n', m]] as const).map(([k, { left, up, w, h, deep }]) => `--${k}x:${left};--${k}u:${up};--${k}w:${w};--${k}h:${h};--${k}d:${deep}`)
+    return (
+      <span class="letter" style={vars.join(';')} aria-hidden="true">
+        <picture><source srcset={l.picture} media={WIDE} /><img src={m.picture} alt="" draggable="false" /></picture>
+      </span>
+    )
+  })}
+</Tag>
+
+<script>
+  import { nudge } from '../lib/nudge'
+
+  for (const el of document.querySelectorAll<HTMLElement>('.letters:not([data-way="still"])')) nudge(el)
+</script>

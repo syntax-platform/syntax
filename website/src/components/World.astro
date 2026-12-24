@@ -61,6 +61,7 @@ const style = [
     const scene = SCENES[shape]
     return [`--${shape}-w:${scene.w}`, `--${shape}-seat:${scene.w / 2 + scene.seat}`, `--${shape}-hold:${frontUp(scene, scene.seat) + HOLD}`]
   }),
+  `--hand-open:url(${page('art/hand-open.png')})`, `--hand-shut:url(${page('art/hand-shut.png')})`,
   `--h:${SCENES.wide.h}`, `--star:${STAR}`,
 ].join(';')
 ---
@@ -68,6 +69,8 @@ const style = [
 <section class="world" style={style}>
   <h1>Learn by Doing</h1>
   <div class="land">
+    <canvas class="ink" aria-hidden="true"></canvas>
+    <div class="stars" aria-hidden="true"></div>
     {(['read', 'do', 'ing'] as const).map(part => letters(part).map(l => (
       <span class="letter" data-part={part} style={l.style} aria-hidden="true">
         <picture><source srcset={l.wide.picture} media={WIDE} /><img src={l.narrow.picture} alt="" draggable="false" /></picture>
@@ -78,14 +81,14 @@ const style = [
     {(['by', 'learn'] as const).map(part => letters(part).map(l => (
       <span class="letter" data-part={part} style={l.style}>
         <picture><source srcset={l.wide.picture} media={WIDE} /><img src={l.narrow.picture} alt="" draggable="false" /></picture>
-        {l.wide.ropes.map((at, i) => <i class:list={['rope', { only: part === 'by' && l.wide.letter === 'Y' && i > 0 }]} style={`--at:${at}`}></i>)}
+        {l.wide.ropes.map((at, i) => <i class="rope" style={`--at:${at}`}></i>)}
       </span>
     )))}
   </div>
   <div class="land front">
-    <canvas class="ink" aria-hidden="true"></canvas>
     <button class="held" type="button" aria-label="Throw the Star" aria-description="Enter throws it. The arrow keys aim.">
       <span class="star"><img src={page('pictures/star.png')} width={STAR} height={STAR} alt="" draggable="false" /></span>
+      <span class="hand" aria-hidden="true" hidden></span>
     </button>
   </div>
   <button class="again" type="button" aria-label="Set It Up Again" hidden>
@@ -100,7 +103,6 @@ const style = [
 <style is:global>
   /* One unit is one pixel of the pictures. Two pictures: the title in two long rows on a computer, four on a phone. */
   .world {
-    --p: 3;
     --shape: narrow;
     --w: var(--narrow-w);
     --seat: var(--narrow-seat);
@@ -112,7 +114,7 @@ const style = [
     position: relative;
     height: max(100svh, 650px);
     overflow: clip;
-    background: linear-gradient(to top, var(--near) var(--lift), var(--ground) 0, var(--ground) calc(var(--lift) + 68 * var(--p) * 1px), var(--low) 0, var(--mid) calc(var(--lift) + 150 * var(--p) * 1px), var(--high) calc(var(--lift) + 240 * var(--p) * 1px));
+    background: linear-gradient(to top, var(--near) calc(var(--lift) + 4 * var(--p) * 1px), var(--ground) 0, var(--ground) calc(var(--lift) + 68 * var(--p) * 1px), var(--low) 0, var(--mid) calc(var(--lift) + 150 * var(--p) * 1px), var(--high) calc(var(--lift) + 240 * var(--p) * 1px));
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
@@ -131,26 +133,10 @@ const style = [
   }
   .land:not(.front) { background: var(--day-narrow) 0 0 / 100% 100%; image-rendering: pixelated; }
   :root[data-theme='dark'] .land:not(.front) { background-image: var(--night-narrow); }
+  .sign { z-index: 1; }
   .sign, .front { pointer-events: none; }
   .ink { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 
-  .letter {
-    --x: var(--nx); --u: var(--nu); --lw: var(--nw); --lh: var(--nh); --d: var(--nd);
-    position: absolute;
-    left: calc(var(--x) * var(--p) * 1px);
-    bottom: calc(var(--u) * var(--p) * 1px);
-    width: calc(var(--lw) * var(--p) * 1px);
-    height: calc(var(--lh) * var(--p) * 1px);
-  }
-  /* The picture reaches past the face by its line, and by its depth up and to the right. */
-  .letter :is(img, .skin) {
-    position: absolute;
-    top: calc((var(--d) + 1) * var(--p) * -1px);
-    left: calc(var(--p) * -1px);
-    width: calc((var(--lw) + var(--d) + 2) * var(--p) * 1px);
-    height: calc((var(--lh) + var(--d) + 2) * var(--p) * 1px);
-    image-rendering: pixelated;
-  }
   /* What stands on something is in front of its depth; what stands beside something is behind its face. */
   .letter:is([data-part='read'], [data-part='do']) { z-index: 1; }
   .sign .letter { pointer-events: auto; cursor: grab; touch-action: pan-y; }
@@ -178,8 +164,7 @@ const style = [
     box-shadow: 0 calc(var(--p) * 1px) 0 #2a1c3e;
   }
   /* On a phone BY hangs on LEARN. */
-  .letter[data-part='by'] .rope { height: calc((6.5 - var(--d) * 0.4) * var(--p) * 1px); }
-  .rope.only { display: none; }
+  .letter[data-part='by'] .rope { height: calc((13 - var(--d) * 0.4) * var(--p) * 1px); }
 
   /* Without script it has already happened. A page that plays starts before that. */
   html:not(.plays) .letter[data-part='read'] { display: none; }
@@ -194,6 +179,21 @@ const style = [
     left: 0;
     transform: translate(calc(var(--seat) * var(--p) * 1px), calc((var(--h) - var(--hold)) * var(--p) * 1px)) translate(-50%, -50%);
   }
+  .thrown { pointer-events: none; }
+  /* Kenney's hand, one of its pixels to one and a half of ours. */
+  .hand {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: calc(16 * var(--p) * 1.5px);
+    height: calc(16 * var(--p) * 1.5px);
+    margin: calc(var(--p) * -4px) 0 0 calc(var(--p) * -6px);
+    background: var(--hand-open) 0 0 / 100% 100%;
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+  .hand[data-shut] { background-image: var(--hand-shut); }
+  .hand[hidden] { display: none; }
   .chunk { position: absolute; top: 0; left: 0; image-rendering: pixelated; }
   /* A thumb is wide, and the star may be pulled back when it is reached for. */
   .held { padding: 18px; border-radius: 50%; cursor: grab; touch-action: none; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
@@ -210,26 +210,14 @@ const style = [
   }
   .again svg { width: 24px; height: 24px; fill: currentColor; }
 
-  @media (max-width: 371px) { .world { --p: 2.7; } }
-  @media (min-width: 500px) and (min-height: 880px) { .world { --p: 4; --lift: 0px; } }
-  @media (min-width: 620px) and (min-height: 1100px) { .world { --p: 5; } }
-  @media (min-width: 744px) and (min-height: 1320px) { .world { --p: 6; } }
+  @media (min-width: 500px) and (min-height: 880px) { .world { --lift: 0px; } }
 
   @media (min-width: 1040px), (min-width: 640px) and (max-height: 560px) {
     .world { --shape: wide; --w: var(--wide-w); --seat: var(--wide-seat); --hold: var(--wide-hold); --lift: 0px; height: max(100svh, 400px); }
     .land:not(.front) { background-image: var(--day-wide); }
     :root[data-theme='dark'] .land:not(.front) { background-image: var(--night-wide); }
     .sign { top: calc(68px + var(--p) * 8px); bottom: auto; height: calc(49 * var(--p) * 1px); }
-    .letter { --x: var(--wx); --u: var(--wu); --lw: var(--ww); --lh: var(--wh); --d: var(--wd); }
     .letter[data-part='ing'] { z-index: 2; }
     .letter[data-part='by'] .rope { height: 120vh; }
-    .rope.only { display: block; }
   }
-  @media (min-width: 640px) and (max-height: 560px) { .world { --p: 1.8; } }
-  @media (min-width: 1040px) and (min-height: 561px) { .world { --p: 2.5; } }
-  @media (min-width: 1040px) and (min-height: 640px) { .world { --p: 3; } }
-  @media (min-width: 1380px) and (min-height: 830px) { .world { --p: 4; } }
-  @media (min-width: 1725px) and (min-height: 1010px) { .world { --p: 5; } }
-  @media (min-width: 2070px) and (min-height: 1200px) { .world { --p: 6; } }
-  @media (min-width: 2760px) and (min-height: 1590px) { .world { --p: 8; } }
 </style>

@@ -1,9 +1,10 @@
 import { buildPixelPalette, mixRgb, type RGB } from '../../../src/site/pixelCards/palette'
 import { bayer, PixelStage } from '../../../src/site/pixelCards/stage'
 import { goldStar, hash, outline, sky, stars } from '../../../src/site/welcome/signInScenes'
+import type { Picture } from './pixels'
 import { frontUp, hillUp, SCENES, type Shape } from './world'
 
-/** The app's landscape by day and by night, and two other worlds. */
+/** The app's landscape by day and by night, and the two worlds the page travels to. */
 export type Look = 'day' | 'night' | 'moon' | 'mars'
 
 interface Paint {
@@ -17,6 +18,9 @@ interface Paint {
 }
 
 const WHITE: RGB = [255, 255, 255]
+
+/** What is behind everything below the hill (site.css has it too). */
+const SPACE: RGB = [8, 8, 24]
 
 const PAINT: Record<Look, Paint> = {
   day: {
@@ -47,7 +51,7 @@ const PAINT: Record<Look, Paint> = {
     nearLip: [150, 156, 178],
   },
   mars: {
-    sky: [[62, 26, 40], [104, 42, 46], [158, 72, 54], [212, 120, 78], [246, 180, 124]],
+    sky: [SPACE, [40, 18, 38], [98, 38, 48], [178, 82, 58], [244, 172, 116]],
     grid: [[255, 220, 190], 0.07],
     far: [170, 82, 62],
     hill: [140, 56, 46],
@@ -57,13 +61,12 @@ const PAINT: Record<Look, Paint> = {
   },
 }
 
-export const topColour = (look: Look) => `rgb(${PAINT[look].sky[0]!.join(' ')})`
-
 /** The top of the sky's colours; above it the first colour goes on, so the picture can stand in a window of any height. */
 const SKY_TOP = 240
 const SKY_FOOT = 78
 
-export function drawLand(look: Look, shape: Shape): PixelStage {
+/** `clouds` are the night's clouds of stars, on black (THIRD-PARTY-NOTICES.md, Deep-Fold). */
+export function drawLand(look: Look, shape: Shape, clouds: Picture): PixelStage {
   const scene = SCENES[shape]
   const { w, h } = scene
   const mid = w / 2
@@ -73,44 +76,39 @@ export function drawLand(look: Look, shape: Shape): PixelStage {
   const y = (up: number) => h - Math.round(up)
   const wide = shape === 'wide'
 
-  for (let row = 0; row <= y(SKY_TOP); row++) for (let x = 0; x < w; x++) s.setBgPixel(x, row, paint.sky[0]!)
-  sky(s, y(SKY_TOP), y(SKY_FOOT), paint.sky)
-  const [grid, faint] = paint.grid
-  for (let up = SKY_FOOT; up < h; up += 10) for (let x = 0; x < w; x += 2) s.blendBgPixel(x, y(up), grid, faint)
-  for (let x = mid % 10; x < w; x += 10) for (let row = 0; row < y(SKY_FOOT); row += 2) s.blendBgPixel(x, row, grid, faint)
+  if (look !== 'moon') {
+    for (let row = 0; row <= y(SKY_TOP); row++) for (let x = 0; x < w; x++) s.setBgPixel(x, row, paint.sky[0]!)
+    sky(s, y(SKY_TOP), y(SKY_FOOT), paint.sky)
+    const [grid, faint] = paint.grid
+    for (let up = SKY_FOOT; up < h; up += 10) for (let x = 0; x < w; x += 2) s.blendBgPixel(x, y(up), grid, faint)
+    for (let x = mid % 10; x < w; x += 10) for (let row = 0; row < y(SKY_FOOT); row += 2) s.blendBgPixel(x, row, grid, faint)
 
-  const orb = wide ? { x: mid + 120, y: y(131), r: 17 } : { x: mid + 30, y: y(155), r: 13 }
-  if (look === 'day') {
-    s.drawGlow(orb.x, orb.y, orb.r * 4, [255, 236, 170], 0.7)
-    s.drawSphere3D(orb.x, orb.y, 0, orb.r, pal.gold, { glossy: false })
-  } else {
-    if (look !== 'mars') stars(s, 1.4, wide ? 420 : 150, y(SKY_FOOT + 6), [255, 246, 220], (x, row) => Math.hypot(x - orb.x, row - orb.y) > orb.r + 3)
     if (look === 'night') {
-      s.drawGlow(orb.x, orb.y, orb.r * 3, [120, 110, 220], 0.5)
-      s.drawSphere3D(orb.x, orb.y, 0, orb.r, pal.ivory, { glossy: false, rimColor: WHITE })
-    } else if (look === 'moon') {
-      // The Earth, hanging where the Moon hangs at home.
-      const sea: RGB[] = [[14, 30, 92], [24, 60, 160], [44, 104, 214], [96, 158, 244], [190, 224, 255]]
-      const ground: RGB[] = [[18, 60, 50], [34, 104, 70], [70, 156, 90], [140, 204, 120], [220, 240, 190]]
-      s.drawGlow(orb.x, orb.y, orb.r * 2.4, [70, 120, 255], 0.5)
-      s.drawSphere3D(orb.x, orb.y, 0, orb.r, sea, { glossy: true, rimColor: [200, 226, 255] })
-      const cover = new PixelStage(w, h)
-      cover.drawSphere3D(orb.x, orb.y, 0, orb.r, ground, { glossy: false })
-      for (let dy = -orb.r; dy <= orb.r; dy++)
-        for (let dx = -orb.r; dx <= orb.r; dx++) {
-          const [px, py] = [Math.round(orb.x + dx), Math.round(orb.y + dy)]
-          if (px < 0 || px >= w || Math.hypot(dx, dy) > orb.r - 0.5) continue
-          const [u, v] = [dx / orb.r, dy / orb.r]
-          const lands = Math.sin(u * 4.1 + 1) * Math.cos(v * 3.3 - u * 1.4) + Math.sin(u * 9 - v * 7) * 0.32
-          const at = (py * w + px) * 4
-          if (lands > 0.5) s.setBgPixel(px, py, [cover.pixels[at]!, cover.pixels[at + 1]!, cover.pixels[at + 2]!])
-          else if (Math.sin(v * 9 + u * 2.6) > 0.86) s.setBgPixel(px, py, [226, 240, 255])
+      for (let row = 0; row < clouds.height; row++) {
+        const strong = Math.min(1, (y(96) - row) / 90)
+        if (strong <= 0) break
+        for (let x = 0; x < w; x++) {
+          const at = (row * clouds.width + x + (clouds.width - w) / 2) * 4
+          const [red, green, blue] = [clouds.data[at]!, clouds.data[at + 1]!, clouds.data[at + 2]!]
+          if (red + green + blue > 60 && strong > bayer(x, row)) s.blendBgPixel(x, row, [red, green, blue], 0.86)
         }
-    } else {
-      s.drawGlow(orb.x, orb.y, orb.r * 3, [255, 224, 180], 0.55)
-      s.drawSphere3D(orb.x, orb.y, 0, orb.r * 0.55, [[255, 214, 160], [255, 232, 190], [255, 246, 222]], { glossy: false })
+      }
     }
-    outline(s, true)
+    const orb = wide ? { x: mid + 120, y: y(131), r: 17 } : { x: mid + 30, y: y(155), r: 13 }
+    if (look === 'day') {
+      s.drawGlow(orb.x, orb.y, orb.r * 4, [255, 236, 170], 0.7)
+      s.drawSphere3D(orb.x, orb.y, 0, orb.r, pal.gold, { glossy: false })
+    } else {
+      stars(s, 1.4, wide ? 420 : 150, y(SKY_FOOT + 6), [255, 246, 220], (x, row) => Math.hypot(x - orb.x, row - orb.y) > orb.r + 3)
+      if (look === 'night') {
+        s.drawGlow(orb.x, orb.y, orb.r * 3, [120, 110, 220], 0.5)
+        s.drawSphere3D(orb.x, orb.y, 0, orb.r, pal.ivory, { glossy: false, rimColor: WHITE })
+      } else {
+        s.drawGlow(orb.x, orb.y, orb.r * 3, [255, 224, 180], 0.55)
+        s.drawSphere3D(orb.x, orb.y, 0, orb.r * 0.55, [[255, 214, 160], [255, 232, 190], [255, 246, 222]], { glossy: false })
+      }
+      outline(s, true)
+    }
   }
   // Nothing passes behind the sun: what is drawn from here on stands in front of it.
   s.clear()
@@ -133,8 +131,34 @@ export function drawLand(look: Look, shape: Shape): PixelStage {
   for (let row = h - 4; row < h; row++) for (let x = 0; x < w; x++) s.setBgPixel(x, row, paint.near)
   if (look === 'day' || look === 'night') grass(s, w, x => y(frontUp(scene, x - mid)), look === 'night')
 
-  slingshot(s, mid + scene.seat, y(frontUp(scene, scene.seat)), look === 'day')
+  if (look === 'day' || look === 'night') slingshot(s, mid + scene.seat, y(frontUp(scene, scene.seat)), look === 'day')
   outline(s, look !== 'day')
+  return s
+}
+
+/** The underside of a world, round, with space below it: the foot of one place on the page and the top of the next. */
+export function drawUnder(look: Look, shape: Shape): PixelStage {
+  const [w, deep, half] = shape === 'wide' ? [900, 78, 268] : [360, 44, 96]
+  const s = new PixelStage(w, deep + 10)
+  const { near, nearLip } = PAINT[look]
+  const dark = mixRgb(near, SPACE, 0.62)
+  const air: RGB | null = look === 'day' ? [110, 170, 255] : look === 'night' ? [150, 96, 220] : null
+  for (let x = 0; x < w; x++) {
+    const out = (x - w / 2) / half
+    const foot = Math.round(Math.max(5, deep * (1 - out * out)) + Math.sin(x * 0.11) * 1.4 + Math.sin(x * 0.041 + 2) * 1.6)
+    for (let row = 0; row < foot; row++) s.setBgPixel(x, row, 1 - (foot - row) / 26 > bayer(x, row) ? dark : near)
+    s.setBgPixel(x, foot, mixRgb(nearLip, SPACE, 0.45))
+    if (air) for (let row = foot + 1; row < foot + 8 && row < s.h; row++) if (0.8 - (row - foot) / 9 > bayer(x, row)) s.setBgPixel(x, row, mixRgb(air, SPACE, 0.35 + (row - foot) / 14))
+  }
+  for (let i = 0; i < w / 9; i++) {
+    const [cx, cy, r] = [Math.floor(hash(i + 700) * w), 4 + Math.floor(hash(i + 800) * (deep - 12)), 1.6 + hash(i + 900) * 3]
+    for (let dy = -4; dy <= 4; dy++)
+      for (let dx = -6; dx <= 6; dx++) {
+        if (Math.hypot(dx / (r * 1.4), dy / r) >= 1 || cx + dx < 0 || cx + dx >= w || cy + dy < 0) continue
+        const under = s.pixels[((cy + dy + 6) * w + cx + dx) * 4 + 3]!
+        if (under) s.setBgPixel(cx + dx, cy + dy, mixRgb(near, nearLip, dy < -r * 0.2 ? 0.34 : 0.12))
+      }
+  }
   return s
 }
 

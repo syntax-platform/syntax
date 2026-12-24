@@ -1,5 +1,6 @@
 /* What every page of the website shares. The colours, the type and the key are the app's (tokens.css). */
-:root { color-scheme: light; }
+/* `--p` is one pixel of every picture on the website, in the screen's own. All of them are drawn to the same size. */
+:root { color-scheme: light; --p: 3; --space: rgb(8 8 24); }
 :root[data-theme='dark'] { color-scheme: dark; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -23,6 +24,93 @@ h1, h2 { font-weight: 800; letter-spacing: -0.06em; line-height: 0.92; }
 
 :root[data-theme='dark'] .when-light,
 :root:not([data-theme='dark']) .when-dark { display: none; }
+
+/* One size of pixel for each size of screen. */
+@media (max-width: 371px) { :root { --p: 2.7; } }
+@media (min-width: 500px) and (min-height: 880px) { :root { --p: 4; } }
+@media (min-width: 620px) and (min-height: 1100px) { :root { --p: 5; } }
+@media (min-width: 744px) and (min-height: 1320px) { :root { --p: 6; } }
+@media (min-width: 640px) and (max-height: 560px) { :root { --p: 1.8; } }
+@media (min-width: 1040px) and (min-height: 561px) { :root { --p: 2.5; } }
+@media (min-width: 1040px) and (min-height: 640px) { :root { --p: 3; } }
+@media (min-width: 1380px) and (min-height: 830px) { :root { --p: 4; } }
+@media (min-width: 1725px) and (min-height: 1010px) { :root { --p: 5; } }
+@media (min-width: 2070px) and (min-height: 1200px) { :root { --p: 6; } }
+@media (min-width: 2760px) and (min-height: 1590px) { :root { --p: 8; } }
+
+/* A block letter (lib/letters.ts). It knows its place in both pictures; the screen picks one. */
+.letter {
+  --x: var(--nx); --u: var(--nu); --lw: var(--nw); --lh: var(--nh); --d: var(--nd);
+  position: absolute;
+  left: calc(var(--x) * var(--p) * 1px);
+  bottom: calc(var(--u) * var(--p) * 1px);
+  width: calc(var(--lw) * var(--p) * 1px);
+  height: calc(var(--lh) * var(--p) * 1px);
+}
+/* The picture reaches past the face by its line, and by its depth up and to the right. */
+.letter :is(img, .skin) {
+  position: absolute;
+  top: calc((var(--d) + 1) * var(--p) * -1px);
+  left: calc(var(--p) * -1px);
+  width: calc((var(--lw) + var(--d) + 2) * var(--p) * 1px);
+  height: calc((var(--lh) + var(--d) + 2) * var(--p) * 1px);
+  image-rendering: pixelated;
+}
+@media (min-width: 1040px), (min-width: 640px) and (max-height: 560px) {
+  .letter { --x: var(--wx); --u: var(--wu); --lw: var(--ww); --lh: var(--wh); --d: var(--wd); }
+}
+.letter img { display: block; max-width: none; -webkit-user-drag: none; }
+
+/* A block of them. */
+.letters {
+  --W: var(--nW); --H: var(--nH);
+  position: relative;
+  display: block;
+  width: calc(var(--W) * var(--p) * 1px);
+  height: calc(var(--H) * var(--p) * 1px);
+  letter-spacing: normal;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (min-width: 1040px), (min-width: 640px) and (max-height: 560px) { .letters { --W: var(--wW); --H: var(--wH); } }
+.said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Everything below the hill is out in space, by day as by night, so it has the app's night colours. */
+.space {
+  --sx-key-face: #f4f5f7; --sx-key-face-hover: #fff; --sx-key-side: #969dab; --sx-key-ink: #111318;
+  --sx-accent: #8fb0ff;
+  position: relative;
+  overflow: clip;
+  background: var(--space);
+  color: #fff;
+}
+/* The clouds of stars behind a place. They end in loose pixels, so one place runs into the next. */
+.nebula {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: calc(640 * var(--p) * 1px);
+  max-width: none;
+  margin-left: calc(-320 * var(--p) * 1px);
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+/* The round underside of the world above. */
+.underside {
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: calc(360 * var(--p) * 1px);
+  max-width: none;
+  margin-left: calc(-180 * var(--p) * 1px);
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+:root:not([data-theme='dark']) .night-only, :root[data-theme='dark'] .day-only { display: none; }
+.pixels { image-rendering: pixelated; }
+@media (min-width: 1040px), (min-width: 640px) and (max-height: 560px) {
+  .underside { width: calc(900 * var(--p) * 1px); margin-left: calc(-450 * var(--p) * 1px); }
+}
 
 /* Syntax's raised key: a face on a darker side. Pressing moves only the face. */
 .key {

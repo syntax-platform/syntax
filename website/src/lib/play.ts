@@ -1,7 +1,7 @@
 // The loop that rests, letters as things to hit and picking things up are adapted from T3 Code's marketing home physics,
 // lib/logoPhysics.ts (MIT, see THIRD-PARTY-NOTICES.md). What happens here is Syntax's.
 import Matter from 'matter-js'
-import { stone, type Stone } from './stone'
+import { stone, type Chunk, type Stone } from './stone'
 import { aimAt, aimed, at, FASTEST, frontUp, PULL, SCENES, start, type Point, type Shape, type Throw } from './world'
 
 const { Bodies, Body, Composite, Constraint, Engine, Events } = Matter
@@ -11,12 +11,14 @@ const STAR = 0b0001
 const RUBBLE = 0b0010
 const FRONT = 0b0100
 const TITLE = 0b1000
-/** ING. Until READ is down a star flies past in front of it, so it is never in the way. */
-const STAYS = 0b10000
 /** How far the star is pulled back for the fastest throw, in art pixels. */
 const REACH = { wide: 40, narrow: 30 } satisfies Record<Shape, number>
 /** How many pieces of READ stay on the ground. The rest go to dust where they land. */
-const KEPT = { wide: 6, narrow: 4 } satisfies Record<Shape, number>
+const KEPT = { wide: 6, narrow: 3 } satisfies Record<Shape, number>
+/** How many pieces a letter breaks into. */
+const PIECES = { wide: 11, narrow: 7 } satisfies Record<Shape, number>
+/** Where the next stars wait in the grass, from the slingshot. There is one for each hit that is left. */
+const WAITING = { wide: [44, 74], narrow: [-31, -57] } satisfies Record<Shape, number[]>
 /** The world holds its breath at each hit, longer each time: seconds. */
 const BREATH = [0.06, 0.11, 0.3] as const
 /** From READ breaking to DO coming down, in seconds. */
@@ -25,6 +27,16 @@ const EMPTY = 0.72
 const STONE = ['#707290', '#aaaec6', '#3a3854', '#8b8eaa']
 const GOLD = ['#ffe27a', '#ffffff', '#ffd34d']
 const DUST = ['#ffffff', '#e8e6f8', '#c9c6e2']
+
+/** A star that waits its turn. */
+interface Waiting {
+  el: HTMLElement
+  x: number
+  /** Above where it stands, and how fast it goes up. */
+  up: number
+  speed: number
+  late: number
+}
 
 type Part = 'learn' | 'by' | 'read' | 'ing' | 'do'
 
@@ -75,6 +87,8 @@ const pick = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.len
 
 export function play(world: HTMLElement) {
   const front = world.querySelector<HTMLElement>('.front')!
+  const behind = world.querySelector<HTMLElement>('.stars')!
+  const hand = world.querySelector<HTMLElement>('.hand')!
   const moving = world.querySelectorAll<HTMLElement>('.land, .sign')
   const canvas = world.querySelector<HTMLCanvasElement>('.ink')!
   const held = world.querySelector<HTMLButtonElement>('.held')!
@@ -107,7 +121,9 @@ export function play(world: HTMLElement) {
   let tug: Point = { x: 0, up: 0 }
   let hold: 'rest' | 'hand' | 'keys' | 'show' | 'spring' | 'enter' | 'gone' = 'gone'
   let entering = 0
-  let first = true
+  let queue: Waiting[] = []
+  let comes: Waiting | null = null
+  let ring: { from: Point; age: number } | null = null
   let aim: Throw | null = null
   let flight: { item: Loose; thrown: Throw; from: Point; time: number; touched: boolean; down: boolean } | null = null
   let miss: { thrown: Throw; from: Point; time: number; age: number } | null = null
@@ -146,7 +162,7 @@ export function play(world: HTMLElement) {
     loose = []
     bits = []
     coming = []
-    flight = miss = grip = dangling = null
+    flight = miss = grip = dangling = ring = null
     hits = breath = 0
     pace = 1
     pieces = [...world.querySelectorAll<HTMLElement>('.letter')].map(el => {
@@ -155,7 +171,7 @@ export function play(world: HTMLElement) {
       const rect = el.getBoundingClientRect()
       const part = el.dataset.part as Part
       const [x, y] = [rect.left - box.left + rect.width / 2, rect.top - box.top + rect.height / 2]
-      const body = Bodies.rectangle(x, y, rect.width, rect.height, { isStatic: true, restitution: 0.3, collisionFilter: { category: part === 'ing' ? STAYS : TITLE, mask: STAR } })
+      const body = Bodies.rectangle(x, y, rect.width, rect.height, { isStatic: true, restitution: 0.3, collisionFilter: { category: TITLE, mask: STAR } })
       const lean = Number.parseFloat(getComputedStyle(el).getPropertyValue('--lean'))
       return { el, part, body, x, y, w: rect.width, h: rect.height, rest: (lean * Math.PI) / 180, lean: 0, speed: 0, lift: 0, rise: 0 }
     })
@@ -214,7 +230,7 @@ export function play(world: HTMLElement) {
     const push = Math.sign(body.velocity.x) || 1
     const read = of('read')
     const middle = read.indexOf(piece)
-    for (const each of read) each.stone ??= stone(each.el)
+    for (const each of read) each.stone ??= stone(each.el, PIECES[shape])
     breath = BREATH[hits - 1] ?? 0
     const far = (each: Piece) => Math.abs(read.indexOf(each) - middle)
     const spot = onStone(piece, struck)
@@ -222,21 +238,24 @@ export function play(world: HTMLElement) {
 
     if (hits === 1) {
       // It rocks, and it has cracked.
-      piece.stone!.crack(spot.x, spot.y, 6, piece.stone!.h, false)
-      for (const each of read) if (far(each) === 1) each.stone!.crack(each.stone!.w * between(0.3, 0.6), each.stone!.h * between(0.6, 0.85), 3, each.stone!.h * 0.6, false)
+      for (const each of read) {
+        if (far(each) > 1) continue
+        const { x, y } = each === piece ? spot : { x: push * (read.indexOf(each) - middle) > 0 ? 0 : each.stone!.w, y: spot.y }
+        each.stone!.crack(x, y, each.stone!.h * (each === piece ? 0.8 : 0.5), false)
+      }
       for (const each of read) each.speed += push * (1.5 - far(each) * 0.32)
       burst(struck, 14, STONE, 130, true)
       burst(struck, 7, GOLD, 190, false)
       shake(4)
     } else if (hits === 2) {
-      // It is loose: light comes through, and pieces come off it.
+      // It is loose: light comes through every crack, and the outermost pieces fall off.
       for (const each of read) {
-        const { x, y } = each === piece ? spot : { x: each.stone!.w * between(0.3, 0.6), y: each.stone!.h * between(0.35, 0.7) }
-        each.stone!.crack(x, y, each === piece ? 6 : 4, each.stone!.h * 0.75, true)
+        const { x, y } = each === piece ? spot : { x: each.stone!.w / 2, y: each.stone!.h * 0.8 }
+        each.stone!.crack(x, y, each.stone!.h * 2, true)
         each.speed += push * (2.9 - far(each) * 0.4)
         each.rest *= 2.1
         each.rise = p * between(30, 55)
-        for (const bite of each.stone!.chip(each === piece ? 4 : 2, shape === 'wide' ? 5.5 : 3.5)) burst(offStone(each, bite.x, bite.y), 6, STONE, 90, true, 5)
+        for (const chunk of each.stone!.shed(each === piece ? 2 : 1)) fly(each, chunk, 34, 60)
       }
       for (const each of of('ing')) each.speed += push * 0.7
       burst(struck, 26, STONE, 190, true)
@@ -246,41 +265,42 @@ export function play(world: HTMLElement) {
       // The breath before it goes: the light in it takes over.
       state = 'breaking'
       for (const each of read) {
-        for (let i = 0; i < 3; i++) each.stone!.crack(each.stone!.w * between(0.2, 0.7), each.stone!.h * between(0.25, 0.85), 5, each.stone!.h, true)
-        each.el.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.7) sepia(0.5)' }, { filter: 'brightness(5)' }], { duration: BREATH[2] * 1000, easing: 'cubic-bezier(0.7, 0, 1, 1)', fill: 'forwards', id: 'glow' })
+        each.el.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.6) sepia(0.6) saturate(2)' }, { filter: 'brightness(6)' }], { duration: BREATH[2] * 1000, easing: 'cubic-bezier(0.7, 0, 1, 1)', fill: 'forwards', id: 'glow' })
         Composite.remove(engine.world, each.body)
       }
       shake(5)
     }
   }
 
+  /** A piece leaves its letter, away from where it was struck. */
+  function fly(piece: Piece, { canvas: el, x, y }: Chunk, slow: number, fast: number) {
+    const from = offStone(piece, x, y)
+    el.className = 'chunk'
+    el.style.width = `${el.width * p}px`
+    el.style.height = `${el.height * p}px`
+    const body = Bodies.rectangle(toX(from.x), toY(from.up), el.width * p * 0.78, el.height * p * 0.78, {
+      chamfer: { radius: Math.min(el.width, el.height) * p * 0.2 }, restitution: 0.35, friction: 0.5, frictionAir: 0.004, density: 0.004,
+      // Out of each other's way until they are apart.
+      collisionFilter: { category: RUBBLE, mask: FRONT },
+    })
+    const [dx, dup] = [from.x - struck.x, from.up - struck.up + 14]
+    const far = Math.hypot(dx, dup) || 1
+    const speed = (between(slow, fast) * p) / 60
+    Body.setVelocity(body, { x: (dx / far) * speed, y: -(dup / far) * speed * 0.8 - (between(slow, fast) * 0.5 * p) / 60 })
+    Body.setAngularVelocity(body, between(-0.2, 0.2) * Math.min(1, fast / 120))
+    Composite.add(engine.world, body)
+    front.insertBefore(el, held)
+    loose.push({ el, body, star: false, down: 0 })
+    grabbable(el, body)
+  }
+
   function breakApart() {
     state = 'broken'
     pace = 0.22
     const read = of('read')
-    const count = shape === 'wide' ? 9 : 6
+    ring = { from: { x: toArt(read[1]!.x + read[1]!.w / 2, 0).x, up: scene.crest + read[0]!.h / p / 2 }, age: 0 }
     for (const piece of read) {
-      for (const { canvas: el, x, y } of piece.stone!.shatter(count)) {
-        const from = offStone(piece, x, y)
-        el.className = 'chunk'
-        el.style.width = `${el.width * p}px`
-        el.style.height = `${el.height * p}px`
-        const body = Bodies.rectangle(toX(from.x), toY(from.up), el.width * p * 0.78, el.height * p * 0.78, {
-          chamfer: { radius: Math.min(el.width, el.height) * p * 0.2 }, restitution: 0.35, friction: 0.5, frictionAir: 0.004, density: 0.004,
-          // Out of each other's way until they are apart.
-          collisionFilter: { category: RUBBLE, mask: FRONT },
-        })
-        const [dx, dup] = [from.x - struck.x, from.up - struck.up + 14]
-        const far = Math.hypot(dx, dup) || 1
-        const speed = (between(110, 230) * p) / 60
-        Body.setVelocity(body, { x: (dx / far) * speed, y: -(dup / far) * speed * 0.8 - (between(50, 130) * p) / 60 })
-        Body.setAngularVelocity(body, between(-0.22, 0.22))
-        Composite.add(engine.world, body)
-        front.insertBefore(el, held)
-        const item = { el, body, star: false, down: 0 }
-        loose.push(item)
-        grabbable(el, body)
-      }
+      for (const chunk of piece.stone!.shatter()) fly(piece, chunk, 110, 230)
       burst(toArt(piece.body.position.x, piece.body.position.y), 22, STONE, 230, true, 4)
       burst(toArt(piece.body.position.x, piece.body.position.y), 12, GOLD, 330, false)
       piece.el.getAnimations().forEach(animation => animation.id === 'glow' && animation.cancel())
@@ -388,8 +408,8 @@ export function play(world: HTMLElement) {
     const read = of('read').map(({ x, y, w, h }) => ({ ...toArt(x, y), w: w / p / 2, h: h / p / 2 }))
     for (let t = 0; t < 2.5; t += 1 / 120) {
       const s = at(from, thrown, t)
-      if (of('learn', 'by').some(({ x, y, w, h }) => Math.abs(toX(s.x) - x) < w / 2 && Math.abs(toY(s.up) - y) < h / 2)) return false
-      if (read.some(r => Math.abs(s.x - r.x) < r.w + 5 && Math.abs(s.up - r.up) < r.h + 4)) return true
+      if (of('learn', 'by', 'ing').some(({ x, y, w, h }) => Math.abs(toX(s.x) - x) < w / 2 + 12 * p && Math.abs(toY(s.up) - y) < h / 2 + 12 * p)) return false
+      if (read.some(r => Math.abs(s.x - r.x) < r.w + 8 && Math.abs(s.up - r.up) < r.h + 12)) return true
       if (s.up < 0) return false
     }
     return false
@@ -410,8 +430,8 @@ export function play(world: HTMLElement) {
   /** Straight at READ, another letter of it each time: what a tap does, and what the star does when it is left alone. */
   function straight(): Throw {
     const read = of('read')
-    const target = read[[1, 2, 1][hits] ?? 1] ?? of('do')[0]!
-    return aimAt(start(scene), toArt(target.x, target.y + target.h * 0.1), FASTEST * (0.84 + hits * 0.06))
+    const target = read[shape === 'narrow' ? 3 : [1, 2, 1][hits] ?? 1] ?? of('do')[shape === 'narrow' ? 1 : 0]!
+    return aimAt(start(scene), toArt(target.x - (shape === 'narrow' ? target.w * 0.1 : 0), target.y + target.h * 0.1), FASTEST * (0.84 + hits * 0.06))
   }
 
   function go(made: Throw) {
@@ -421,9 +441,9 @@ export function play(world: HTMLElement) {
     const el = document.createElement('span')
     el.className = 'thrown'
     el.append(star.cloneNode(true))
-    held.before(el)
+    behind.append(el)
     // Five points: what meets the ground is a pentagon.
-    const body = Bodies.polygon(toX(from.x), toY(from.up), 5, star.clientWidth * 0.4, { restitution: 0.45, friction: 0.4, frictionAir: 0, density: 0.004, collisionFilter: { category: STAR, mask: FRONT | TITLE | (state === 'set' ? 0 : STAYS) } })
+    const body = Bodies.polygon(toX(from.x), toY(from.up), 5, star.clientWidth * 0.44, { restitution: 0.45, friction: 0.4, frictionAir: 0, density: 0.004, collisionFilter: { category: STAR, mask: FRONT | TITLE } })
     const speed = (thrown.speed * p) / 60
     Body.setVelocity(body, { x: Math.cos(thrown.angle) * speed, y: -Math.sin(thrown.angle) * speed })
     Body.setAngularVelocity(body, 0.16 * (Math.sign(Math.cos(thrown.angle)) || 1))
@@ -435,18 +455,61 @@ export function play(world: HTMLElement) {
     aim = null
     hold = 'gone'
     held.style.visibility = 'hidden'
-    void next(state === 'set' && hits < 2 ? 330 : 900)
+    void next(state === 'set' && hits < 2 ? 900 : 1500)
     wake()
   }
 
-  /** The next star hops out of the grass into the slingshot. The very first one drops from the sky. */
+  const floor = (x: number) => frontUp(scene, scene.seat + x) + 11
+
+  /** Stars fall out of the sky, one for every hit that is still to come. That is what turns the eye. */
+  function refill(late = 0) {
+    const wanted = state === 'set' ? 3 - hits - (hold === 'gone' ? 0 : 1) : 0
+    while (queue.length < Math.min(wanted, WAITING[shape].length)) {
+      const el = document.createElement('span')
+      el.className = 'thrown'
+      el.append(star.cloneNode(true))
+      behind.append(el)
+      const x = WAITING[shape].find(place => !queue.some(other => other.x === place))!
+      queue.push({ el, x, up: 250, speed: 0, late: late + queue.length * 0.16 })
+    }
+    while (queue.length > wanted) queue.pop()!.el.remove()
+  }
+
+  function dust(x: number, many: number) {
+    const under = { x: scene.seat + x, up: floor(x) - 10 }
+    for (const side of [-1, 1]) for (let i = 0; i < many; i++) bits.push({ ...under, vx: side * between(20, 110), vup: between(10, 60), size: 2, life: between(0.3, 0.6), born: 0, colour: pick(DUST), heavy: false })
+  }
+
+  function bounce(dt: number) {
+    for (const each of queue) {
+      if (each.late > 0) {
+        each.late -= dt
+        continue
+      }
+      if (!each.up && !each.speed) continue
+      each.speed -= PULL * 1.5 * dt
+      each.up += each.speed * dt
+      if (each.up > 0) continue
+      const hard = -each.speed
+      each.up = 0
+      each.speed = hard > 90 ? hard * 0.34 : 0
+      if (hard > 200) {
+        dust(each.x, 8)
+        shake(4)
+      }
+    }
+  }
+
+  /** The next star hops out of the grass into the slingshot. When none is waiting it drops from the sky. */
   async function next(ms: number) {
     await wait(ms)
     if (hold !== 'gone') return
     hold = 'enter'
-    entering = first ? 0 : 0.46
-    first = false
+    comes = queue.length && queue[0]!.late <= 0 ? queue.shift()! : null
+    entering = comes ? 0.46 : 0
+    comes?.el.remove()
     held.style.visibility = ''
+    refill(0.5)
     wake()
   }
 
@@ -454,21 +517,19 @@ export function play(world: HTMLElement) {
     const before = entering
     entering += dt
     const seat = start(scene)
-    const beside = shape === 'wide' ? 46 : 34
-    const floor = frontUp(scene, scene.seat + beside) + 12
+    const beside = comes?.x ?? WAITING[shape][0]!
+    const ground = floor(beside)
     if (entering < 0.46) {
       const k = entering / 0.46
-      pulled = { x: beside, up: floor - seat.up + 230 * (1 - k * k) }
+      pulled = { x: beside, up: ground - seat.up + 230 * (1 - k * k) }
     } else if (entering < 0.88) {
       if (before < 0.46) {
-        // It lands: that is what turns the eye.
-        const under = { x: scene.seat + beside, up: floor - 11 }
-        for (const side of [-1, 1]) for (let i = 0; i < 9; i++) bits.push({ ...under, vx: side * between(20, 110), vup: between(10, 60), size: 2, life: between(0.3, 0.6), born: 0, colour: pick(DUST), heavy: false })
-        if (before > 0) shake(5)
+        dust(beside, 9)
+        shake(5)
       }
       const k = (entering - 0.46) / 0.42
-      pulled = { x: beside * (1 - k), up: (floor - seat.up) * (1 - k) + 34 * 4 * k * (1 - k) }
-      star.style.transform = `rotate(${-k * 2 * Math.PI}rad)`
+      pulled = { x: beside * (1 - k), up: (ground - seat.up) * (1 - k) + 34 * 4 * k * (1 - k) }
+      star.style.transform = `rotate(${Math.sign(-beside) * k * 2 * Math.PI}rad)`
     } else {
       star.style.transform = ''
       pulled = { x: 0, up: 0 }
@@ -483,6 +544,7 @@ export function play(world: HTMLElement) {
     event.preventDefault()
     held.setPointerCapture(event.pointerId)
     touched = true
+    hand.hidden = true
     hold = 'hand'
     aim = null
     const reach = REACH[shape]
@@ -494,10 +556,10 @@ export function play(world: HTMLElement) {
       const far = Math.hypot(by.x, by.up)
       moved ||= Math.hypot(to.clientX - event.clientX, to.clientY - event.clientY) > 6
       trail = [...trail.filter(point => to.timeStamp - point.at < 90), { x: to.clientX, y: to.clientY, at: to.timeStamp }]
-      // Back or down is a pull on the band, which gives less and less. The other way it is only in the hand.
+      // Back or down is a pull on the band, which gives less and less. The other way it hardly gives, so it never covers a word.
       const give = far > reach ? (reach + (far - reach) * 0.12) / far : 1
       const back = by.x < 0 || by.up < 0
-      pulled = back ? { x: by.x * give, up: by.up * give } : by
+      pulled = back ? { x: by.x * give, up: Math.min(8, by.up * give) } : { x: (by.x / (far || 1)) * Math.min(8, far * 0.3), up: (by.up / (far || 1)) * Math.min(8, far * 0.3) }
       aim = moved && back && far > 2 ? { angle: Math.atan2(-by.up, -by.x), speed: FASTEST * clamp(0.35 + (far / reach) * 0.65) } : null
       wake()
     }
@@ -563,7 +625,8 @@ export function play(world: HTMLElement) {
     touched = true
     setUp()
     for (const [i, { el }] of of('read').entries()) el.animate([{ translate: '0 -60px', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 380, delay: i * 60, fill: 'backwards', easing: 'cubic-bezier(0.22, 1.18, 0.36, 1)' })
-    if (hold === 'gone') void next(200)
+    refill()
+    if (hold === 'gone') void next(900)
     held.focus({ preventScroll: true })
     wake()
   })
@@ -665,7 +728,19 @@ export function play(world: HTMLElement) {
     }
     if (aim && inIt) {
       ctx.fillStyle = '#ffffff'
-      for (let i = 4; i <= 5 + (aim.speed / FASTEST) * 6; i++) dot(seat.x + Math.cos(aim.angle) * i * 6, seat.up + Math.sin(aim.angle) * i * 6, i < 8 ? 3 : 2)
+      for (let i = 3; i <= 4 + (aim.speed / FASTEST) * 6; i++) dot(seat.x + Math.cos(aim.angle) * i * 6, seat.up + Math.sin(aim.angle) * i * 6, i < 8 ? 3 : 2)
+    }
+    if (ring) {
+      // The light that was in it goes out over the whole sky, in squares, as everything here is.
+      const k = ring.age / 0.75
+      const [r, thick] = [12 + 210 * (1 - (1 - k) ** 3), 30 * (1 - k)]
+      for (let y = Math.floor(-r); y <= r; y += 2)
+        for (let x = Math.floor(-r); x <= r; x += 2) {
+          const d = r - Math.hypot(x, y)
+          if (d < 0 || d > thick || d / thick > (((x / 2) * 3 + (y / 2) * 5) & 7) / 8) continue
+          ctx.fillStyle = d < thick * 0.3 ? '#ffffff' : d < thick * 0.65 ? '#ffe27a' : '#ff9d3c'
+          dot(ring.from.x + x, ring.from.up + y, 2)
+        }
     }
     for (const bit of bits) {
       ctx.fillStyle = bit.colour
@@ -721,8 +796,21 @@ export function play(world: HTMLElement) {
     }
   }
 
+  /** On a phone BY hangs on LEARN, so it goes where the letters above it go. */
+  function tie() {
+    const [learn, by] = [of('learn'), of('by')]
+    for (const [i, above] of [[learn[0]!], [learn[1]!, learn[2]!]].entries()) {
+      const child = by[i]!
+      const mean = above.reduce((sum, { lean }) => sum + lean, 0) / above.length
+      const over = child.lean - mean - clamp(child.lean - mean, -0.03, 0.03)
+      if (!over) continue
+      if (dangling?.piece === child) for (const each of above) show(Object.assign(each, { lean: each.lean + over }))
+      else show(Object.assign(child, { lean: child.lean - over, speed: child.speed * 0.9 }))
+    }
+  }
+
   function step(dt: number) {
-    for (const piece of pieces) if (piece.stone && breath <= BREATH[2]) piece.stone.run(state === 'breaking' ? 3 : 2)
+    for (const piece of pieces) if (piece.stone && breath <= BREATH[2]) piece.stone.run(state === 'breaking' ? 5 : 3)
     if (breath > 0) {
       breath -= dt
       if (breath <= 0 && state === 'breaking') breakApart()
@@ -735,6 +823,9 @@ export function play(world: HTMLElement) {
     if (shape === 'wide') knockOn([...of('learn'), ...of('by')])
     else for (const part of ['learn', 'by'] as const) knockOn(of(part))
 
+    if (shape === 'narrow') tie()
+    bounce(dt)
+    if (ring && (ring.age += dt) > 0.75) ring = null
     const slow = dt * pace
     if (flight && !flight.down) {
       flight.time += slow
@@ -753,17 +844,17 @@ export function play(world: HTMLElement) {
       if (item.down) item.down += slow
       if (item.star) {
         // A star that has been thrown rolls a little, and is gone.
-        if (item.down > 1.1) puff(item, GOLD)
+        if (item.down > 0.35) puff(item, GOLD)
         continue
       }
       if (item.down > 0.02 && body.collisionFilter.mask === FRONT) {
-        if (++stones && Math.random() < 0.4 && loose.length > KEPT[shape]) puff(item, STONE)
+        if (++stones && Math.random() < 0.65 && loose.length > KEPT[shape]) puff(item, STONE)
         else body.collisionFilter.mask = FRONT | RUBBLE
         continue
       }
       // Nothing lies in the way of the slingshot.
       const away = (body.position.x - toX(scene.seat)) / p
-      if (item.down && Math.abs(away) < 27 && grip?.bodyB !== body) Body.setVelocity(body, { x: body.velocity.x + p * 0.05 * (away < -20 ? -1 : 1), y: body.velocity.y })
+      if (item.down && away > (shape === 'wide' ? -27 : -72) && away < (shape === 'wide' ? 90 : 27) && grip?.bodyB !== body) Body.setVelocity(body, { x: body.velocity.x + p * 0.05 * (shape === 'wide' ? 1 : -1), y: body.velocity.y })
       if (item.down < 1.8 || grip?.bodyB === body) continue
       // What stays lies on the grass by itself, all of it in sight.
       const cut = Math.min(body.position.x, seen - body.position.x) < 16 * p
@@ -801,6 +892,11 @@ export function play(world: HTMLElement) {
     last = now
     const [left, top] = [west, foot - scene.h * p]
     for (const { el, body } of loose) el.style.transform = `translate(${body.position.x - left}px, ${body.position.y - top}px) translate(-50%, -50%) rotate(${body.angle}rad)`
+    for (const { el, x, up, late } of queue) {
+      el.style.visibility = late > 0 ? 'hidden' : ''
+      const flat = up < 6 ? 1 - Math.max(0, 6 - up) * 0.012 : 1.04
+      el.style.transform = `translate(${(scene.w / 2 + scene.seat + x) * p}px, ${(scene.h - floor(x) - up) * p}px) translate(-50%, -50%) scale(${2 - flat}, ${flat})`
+    }
     const seat = start(scene)
     held.style.transform = `translate(${(scene.w / 2 + seat.x + pulled.x) * p}px, ${(scene.h - seat.up - pulled.up) * p}px) translate(-50%, -50%)`
     draw()
@@ -809,7 +905,7 @@ export function play(world: HTMLElement) {
     const places = loose.flatMap(({ body }) => [body.position.x, body.position.y, body.angle * 40])
     const moved = places.length !== was.length || places.some((v, i) => Math.abs(v - was[i]!) > 1)
     if (moved) was = places
-    const busy = moved || grip || dangling || breath > 0 || bits.length || coming.length || loose.some(item => item.star) || !['rest', 'gone', 'keys'].includes(hold) || miss || pieces.some(({ lean, speed, lift }) => lean || speed || lift)
+    const busy = moved || ring || queue.some(({ up, speed, late }) => up || speed || late > 0) || grip || dangling || breath > 0 || bits.length || coming.length || loose.some(item => item.star) || !['rest', 'gone', 'keys'].includes(hold) || miss || pieces.some(({ lean, speed, lift }) => lean || speed || lift)
     if (busy) calm = now
     if (now - calm < 500) frame = requestAnimationFrame(tick)
   }
@@ -853,35 +949,69 @@ export function play(world: HTMLElement) {
     for (let i = 0; i < 60 && hold !== 'rest' && hold !== 'spring'; i++) await wait(50)
   }
 
-  /** It wants to be pulled: it wriggles, strains at the band and snaps back. If nobody does, it does all three itself. */
-  async function alone() {
-    await wait(1300)
-    for (const pause of [500, 900]) {
-      await ready()
-      if (!idle()) return
-      await wriggle()
-      if (!idle()) return
-      if (!(await pullSlowly({ ...straight(), speed: FASTEST * 0.75 }, 380, 260))) return
-      aim = null
+  /** The hand comes in, takes the star, pulls it back, and lets go. */
+  async function shown(throws: boolean) {
+    if (!idle()) return
+    hand.hidden = false
+    hand.dataset.shut = ''
+    delete hand.dataset.shut
+    const away = shape === 'wide' ? 'translate(34px, 60px)' : 'translate(-10px, 80px)'
+    await hand.animate([{ transform: away, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }).finished
+    if (!idle()) return void (hand.hidden = true)
+    hand.dataset.shut = ''
+    await wait(160)
+    const thrown = straight()
+    if (!(await pullSlowly(throws ? thrown : { ...thrown, speed: FASTEST * 0.8 }, 620, 300))) return void (hand.hidden = true)
+    delete hand.dataset.shut
+    aim = null
+    if (throws) {
+      hold = 'rest'
+      go(thrown)
+    } else {
       hold = 'spring'
       burst(start(scene), 6, GOLD, 110, false)
       wake()
-      await wait(pause)
     }
-    for (const [pull, keep] of [[560, 180], [260, 60], [320, 160]] as const) {
+    await hand.animate([{ transform: 'none', opacity: 1 }, { transform: away, opacity: 0 }], { duration: 380, delay: 160, fill: 'both', easing: 'ease-in' }).finished
+    hand.hidden = true
+    hand.getAnimations().forEach(animation => animation.cancel())
+  }
+
+  /** It wants to be pulled. A hand shows how, once; then the stars hop and wait for yours. If nobody comes, the hand does it. */
+  async function alone() {
+    await wait(1900)
+    for (const throws of [true, false, true, true]) {
       await ready()
       if (!idle()) return
-      const thrown = straight()
-      if (!(await pullSlowly(thrown, pull, keep))) return
-      hold = 'rest'
-      go(thrown)
-      await wait(450)
+      await wriggle()
+      await shown(throws)
+      if (touched) return
+      await wait(throws ? 1500 : 900)
+      for (let beg = 0; beg < (throws ? 2 : 1); beg++) {
+        await ready()
+        if (!idle()) return
+        for (const each of queue) if (!each.up && each.late <= 0) each.speed = between(70, 110)
+        wake()
+        await wriggle()
+        await wait(1300)
+      }
     }
   }
 
+  // The mouse going past moves the hanging letters a little, the way it goes.
+  world.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' || dangling || Math.abs(event.movementX) < 1) return
+    const el = (event.target as HTMLElement).closest?.('.sign .letter')
+    const piece = el && pieces.find(each => each.el === el)
+    if (!piece) return
+    piece.speed = clamp(piece.speed - event.movementX * 0.012, -0.5, 0.5)
+    wake()
+  })
+
   setUp()
   held.style.visibility = 'hidden'
-  void next(250)
+  refill(0.1)
+  void next(1050)
   wake()
   let builtFor = innerWidth
   addEventListener('resize', () => {
@@ -889,8 +1019,13 @@ export function play(world: HTMLElement) {
     if (builtFor === innerWidth && matchMedia('(hover: none)').matches) return
     builtFor = innerWidth
     const over = state !== 'set'
+    for (const { el } of queue) el.remove()
+    queue = []
+    hand.hidden = true
     setUp()
+    refill()
     if (over) finish()
+    if (over) refill()
     wake()
   })
 
