@@ -319,6 +319,16 @@
 
   .sx-find-row {
     padding-left: 50px;
+    touch-action: none;
+  }
+
+  /* It ends at the keyboard and always has a little to scroll, or a swipe would push all of Syntax up with it. */
+  .sx-find-inside {
+    height: calc(var(--seen) - var(--keyboard, 0px));
+  }
+
+  .sx-find-found {
+    min-height: calc(100% + 1px);
   }
 }
 

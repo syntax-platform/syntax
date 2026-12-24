@@ -1,6 +1,7 @@
 import { flushSync } from 'react-dom'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { whenIdle } from '../core/whenIdle'
+import { fromFirstPicture } from '../ui/motion/firstPicture'
 import { keepUnder, letGo, type Mover } from './place'
 import { PLACES } from './placeList'
 
@@ -59,25 +60,14 @@ function mark(way: string): (done: Promise<unknown>) => void {
   return done => void done.then(over, over)
 }
 
-/**
- * Holds what has just begun to move until its first picture is on the screen. A phone takes a tenth of a second to paint one,
- * and its clock would run on meanwhile: the larger part of the movement was over before any of it was seen.
- */
-function fromFirstPicture(glide?: Animation): Promise<void> {
-  const held = (document.getAnimations?.() ?? []).filter(item => item === glide || (item instanceof CSSTransition && (item.pending || item.currentTime === 0)))
-  for (const item of held) item.pause()
-  return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
-    // One that was turned round meanwhile has another in its place.
-    for (const item of held) if (item.playState === 'paused') item.play()
-    resolve()
-  })))
-}
+/** Everything the style sheets have just set going. */
+const begun = () => (document.getAnimations?.() ?? []).filter(item => item instanceof CSSTransition && (item.pending || item.currentTime === 0))
 
 /** Something inside a place moves for `ms`: Home opens, Search opens. A move between places is never cut short by it. */
 export function moving(ms: number): void {
   const { travel } = document.documentElement.dataset
   if (travel !== undefined && travel !== 'turn') return
-  mark('turn')(fromFirstPicture().then(() => new Promise(resolve => window.setTimeout(resolve, ms))))
+  mark('turn')(fromFirstPicture(begun()).then(() => new Promise(resolve => window.setTimeout(resolve, ms))))
 }
 
 export const travel = (path: string): Mover => (to, show, back) => {
@@ -96,7 +86,7 @@ export const travel = (path: string): Mover => (to, show, back) => {
     const content = page.querySelector<HTMLElement>('.sx-page-motion')
     if (content) content.style.willChange = 'transform'
     const glide = content?.animate([{ transform: `translateX(${shift}px)` }, {}], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
-    void fromFirstPicture(glide)
+    if (glide) void fromFirstPicture([glide])
     return until(Promise.resolve(glide?.finished).finally(() => {
       if (content) content.style.willChange = ''
     }))
@@ -104,6 +94,6 @@ export const travel = (path: string): Mover => (to, show, back) => {
   // What was scrolled away above the page stays out of sight while the page is on its way.
   page.style.clipPath = window.scrollY > 0 ? `inset(${window.scrollY}px 0 0)` : ''
   const moved = page.getAnimations().map(animation => animation.finished)
-  void fromFirstPicture()
+  void fromFirstPicture(begun())
   until(Promise.all(moved))
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef } from 'react'
 import { SearchBox } from '../ui/searchBox'
 import { FilterMenu, type FilterMenuGroup } from '../ui/menu/FilterMenu'
 import { Part } from '../slots/Part'
@@ -27,29 +27,6 @@ function startsSearch(event: KeyboardEvent): boolean {
   return !document.querySelector('[role="dialog"], [role="menu"]')
 }
 
-/** On a phone the tools stand at the bottom edge, which an on-screen keyboard covers; they stand on the keyboard instead. */
-function useRisesWithKeyboard(root: RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const shown = window.visualViewport
-    const el = root.current
-    if (!shown || !el) return
-    const place = () => {
-      const covered = el.contains(document.activeElement) ? Math.max(0, window.innerHeight - shown.height - shown.offsetTop) : 0
-      const open = covered > 80 && shown.scale < 1.05
-      el.toggleAttribute('data-keyboard', open)
-      el.style.setProperty('--keyboard', open ? `${Math.round(covered)}px` : '0px')
-    }
-    shown.addEventListener('resize', place)
-    shown.addEventListener('scroll', place)
-    el.addEventListener('focusout', place)
-    return () => {
-      shown.removeEventListener('resize', place)
-      shown.removeEventListener('scroll', place)
-      el.removeEventListener('focusout', place)
-    }
-  }, [root])
-}
-
 /** Search, Filter and Browse over the top of the list: quiet until they are wanted (library.css). */
 export function LibraryTools({ query, onQuery, onSearchKey, narrowings, onClear, sort, onNavigate }: LibraryToolsProps) {
   const root = useRef<HTMLDivElement>(null)
@@ -61,8 +38,6 @@ export function LibraryTools({ query, onQuery, onSearchKey, narrowings, onClear,
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
-
-  useRisesWithKeyboard(root)
 
   const chosen = narrowings.flatMap(group => group.items.find(item => item.key === group.active)?.label ?? [])
   const groups: FilterMenuGroup<string>[] = [

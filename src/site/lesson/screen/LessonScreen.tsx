@@ -15,7 +15,8 @@ import { LessonEnd } from './LessonEnd'
 import { LessonMenu } from './LessonMenu'
 import { Note, noteFor, type NoteWords } from './Note'
 import { useFittedPage } from './fit'
-import { pageLeaves, pageArrives, showAnswers, useHeldPlace, useKeyboardRoom } from './moves'
+import { pageLeaves, pageArrives, showAnswers, useHeldPlace } from './moves'
+import { useKeyboardRoom } from '../../ui/useKeyboardRoom'
 import { SiteToaster } from '../../notice/SiteToaster'
 import { playLessonSound } from './sound'
 import './lesson.css'
@@ -63,7 +64,7 @@ export function LessonScreen({
   const [retryFinish, setRetryFinish] = useState(false)
   const lessonRoot = useRef<HTMLElement>(null)
   const stage = useRef<HTMLDivElement>(null)
-  useKeyboardRoom(lessonRoot)
+  useKeyboardRoom(lessonRoot, { alone: true })
   const column = useRef<HTMLDivElement>(null)
   const key = useRef<HTMLElement>(null)
 
