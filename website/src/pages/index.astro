@@ -22,8 +22,9 @@ import Layout from '../layouts/Layout.astro'
     z-index: 2;
     display: grid;
     gap: clamp(96px, 11vw, 176px);
-    margin-top: calc(var(--peek) * -1);
-    padding: 0 max(20px, (100vw - 1180px) / 2) clamp(90px, 10vw, 160px);
+    /* The sheet starts over the place, with its first picture a little under its round top. */
+    margin-top: calc(var(--show) - max(100lvh, 560px));
+    padding: clamp(22px, 2.6vw, 44px) max(20px, (100vw - 1180px) / 2) clamp(90px, 10vw, 160px);
     border-radius: 34px;
     background: var(--sx-bg);
     text-align: center;

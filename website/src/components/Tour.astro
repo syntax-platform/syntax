@@ -1,5 +1,5 @@
 ---
-// What Syntax is, in pictures of the app itself: the first over the edge of the page, then what a lesson asks, what it
+// What Syntax is, in pictures of the app itself: the first at the top of the page, then what a lesson asks, what it
 // says when you miss, where courses are kept and found, and how to make one.
 import Screen from './Screen.astro'
 import { shippedCourses } from '../lib/courses'
@@ -66,8 +66,7 @@ const room = (id: string) => `--wall:url(${page(`pictures/sample-${id}-room.png`
 </section>
 
 <style is:global>
-  /* The first picture lies half on the place and half on the page. A computer shows the app in a window, a phone in a phone. */
-  .show { position: relative; margin-top: calc(var(--show) - 100lvh + var(--peek)); }
+  /* A computer shows the app in a window, a phone in a phone. */
   :is(.show, .room) .desk { display: none; }
   .show .phone { width: min(76vw, 340px); margin: 0 auto; }
 
