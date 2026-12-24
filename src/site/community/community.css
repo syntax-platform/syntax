@@ -1308,8 +1308,21 @@
     padding-inline: 12px;
   }
 
+  /* However many there are: past the edge they slide, and fade out before the sort. */
   .cp-filter .cp-chips {
+    flex: 1;
+    flex-wrap: nowrap;
     gap: 6px;
+    margin: -4px;
+    padding: 4px 18px 4px 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+  }
+
+  .cp-filter .cp-chips > * {
+    flex: none;
   }
 
   .cp-subjects,

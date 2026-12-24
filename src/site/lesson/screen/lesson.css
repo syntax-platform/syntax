@@ -254,12 +254,6 @@
   .sx-lesson-said[data-link] .sx-lesson-said-title { padding: 0; }
   .sx-lesson-link { position: static; }
 }
-@media (max-width: 359px) {
-  .sx-lesson { --side: 14px; }
-  .sx-lesson-bar { gap: 6px; padding: env(safe-area-inset-top, 0px) 6px 0; }
-  .sx-lesson-side { gap: 0; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .sx-lesson-frame { transition: none; }
   .sx-lesson-band,
