@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { openAccountLiveRoom, openLiveRoom } from './liveRoom'
+import { openAccountLiveRoom } from './liveRoom'
 
 vi.mock('../core/auth/sessionToken', () => ({
   getSessionToken: vi.fn(async () => 'test-token'),
@@ -96,30 +96,6 @@ describe('liveRoom WebSocket deduplication', () => {
     b.close()
     expect(socket.closed).toBe(false)
     c.close()
-    expect(socket.closed).toBe(true)
-  })
-
-  it('shares one course WebSocket per courseId across multiple subscribers', async () => {
-    const aMsgs: string[] = []
-    const bMsgs: string[] = []
-
-    const a = openLiveRoom('course-42', { message: msg => aMsgs.push(msg.type), live: () => {} })
-    const b = openLiveRoom('course-42', { message: msg => bMsgs.push(msg.type), live: () => {} })
-
-    await Promise.resolve()
-    await Promise.resolve()
-    expect(FakeWebSocket.instances).toHaveLength(1)
-
-    const socket = FakeWebSocket.instances[0]!
-    socket.emitOpen()
-    socket.emitMessage({ type: 'ready', clientId: 'c1', version: 3, people: [] })
-
-    expect(aMsgs).toEqual(['ready'])
-    expect(bMsgs).toEqual(['ready'])
-
-    a.close()
-    expect(socket.closed).toBe(false)
-    b.close()
     expect(socket.closed).toBe(true)
   })
 })

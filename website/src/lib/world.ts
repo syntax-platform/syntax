@@ -28,12 +28,6 @@ export const HOLD = 25
 /** The ground in front, where everything that falls comes to lie. */
 export const frontUp = (scene: Scene, x: number) => 14 + 10 * Math.exp(-(((x - scene.seat) / (scene.w / 9)) ** 2)) + Math.sin(x * 0.05) * 1.6
 
-export const hillUp = (scene: Scene, x: number) => {
-  const flat = scene.w * 0.186
-  const past = Math.max(0, Math.abs(x) - flat)
-  return scene.crest - (past / 11) ** 2 + (past ? Math.sin(past * 0.09) * 2 : 0)
-}
-
 export interface Point {
   x: number
   up: number

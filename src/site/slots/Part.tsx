@@ -1,7 +1,5 @@
 import {
   Component,
-  createContext,
-  useContext,
   useEffect,
   useRef,
   useSyncExternalStore,
@@ -26,18 +24,6 @@ import {
 } from './registry'
 import type { PartTargetId, SlotTargetId, TargetId, TargetModels } from './targets'
 import './modStatus.css'
-
-export interface ActiveModContextValue {
-  modId: string
-  modName: string
-  modVersion: string
-}
-
-export const ModContext = createContext<ActiveModContextValue | null>(null)
-
-export function useCurrentMod(): ActiveModContextValue | null {
-  return useContext(ModContext)
-}
 
 interface BoundaryProps {
   modId: string
@@ -109,18 +95,14 @@ function GuardedRender({
   })
 
   const rendered = render()
-  return (
-    <ModContext.Provider value={{ modId, modName, modVersion }}>
-      {asSpan ? (
-        <span className="sx-mod-root is-inline" data-extension={modId}>
-          {rendered}
-        </span>
-      ) : (
-        <div className="sx-mod-root" data-extension={modId}>
-          {rendered}
-        </div>
-      )}
-    </ModContext.Provider>
+  return asSpan ? (
+    <span className="sx-mod-root is-inline" data-extension={modId}>
+      {rendered}
+    </span>
+  ) : (
+    <div className="sx-mod-root" data-extension={modId}>
+      {rendered}
+    </div>
   )
 }
 
