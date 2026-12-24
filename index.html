@@ -7,7 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <title>Syntax</title>
     <style data-start>
-      /* Before Syntax has loaded. Home: the colours of its landscape and its S, which becomes Home's own
+      /* Before Syntax has loaded. Home: the colours of today's picture (shell/space/scenes.ts) and its S, which becomes Home's own
          (src/site/core/boot.ts). Any other page: its ground, its bar as it will stand (shell.css, row.css), and the same
          breathing S in the same place as for every wait inside Syntax (ui/loading/loading.css). */
       html {
@@ -27,6 +27,25 @@
         color: #0b0c10;
         --edge: #fff;
         --rest-first: 600ms;
+        --sky: linear-gradient(#0f264e, #1c4174 21%, #102350 50%, #12275e 74%, #1869b2 74%, #043e94 84%, #141550);
+      }
+      html[data-day='1'] #boot {
+        --sky: linear-gradient(#0a0818, #06071f 24%, #0e396b 46%, #06112d 72%, #000417);
+      }
+      html[data-day='2'] #boot {
+        --sky: radial-gradient(circle max(41vw, 49vh) at 50% calc(50vh + max(26vw, 20vh)), #1c0b2e, #23604f 58%, #a8cf3f 95%, #17050f 99%);
+      }
+      html[data-day='3'] #boot {
+        --sky: linear-gradient(#23111c, #4a2b2d 25%, #24111b 51%, #22111c);
+      }
+      html[data-day='4'] #boot {
+        --sky: linear-gradient(#0a0508, #18060d 16%, #4d1228 29%, #73272b 50%, #a13931 62%, #cb4022 84%, #eea131 88%, #cd6c2d);
+      }
+      html[data-day='5'] #boot {
+        --sky: radial-gradient(circle max(41vw, 49vh) at 50% calc(50vh + max(26vw, 20vh)), #2a1040, #8a3f5c 58%, #f0ab5e 95%, #140a10 99%);
+      }
+      html[data-day='6'] #boot {
+        --sky: radial-gradient(circle max(41vw, 49vh) at 50% calc(50vh + max(26vw, 20vh)), #1c0f38, #2a6a6e 58%, #a5dcb4 95%, #100b14 99%);
       }
       html:is([data-boot='alone'], [data-boot='bar']) #boot {
         --rest-first: 150ms;
@@ -38,10 +57,7 @@
       .boot-ground {
         position: absolute;
         inset: 0;
-        background: linear-gradient(#4274e2, #6296f2 14%, #96bcfa 30%, #dad2f0 46%, #ffcca8 62%, #60a496 62%);
-      }
-      html[data-theme='dark'] .boot-ground {
-        background: linear-gradient(#0e0c2a, #1a1448 14%, #34206c 30%, #70367e 46%, #d66270 62%, #281c52 62%);
+        background: var(--sky);
       }
       html:is([data-boot='alone'], [data-boot='bar']) .boot-ground {
         background: #fff;
@@ -93,21 +109,19 @@
         --full: #000;
         --ink: #1b1d24;
         --rest: #575b67;
-        --sky: linear-gradient(#98b1e6 60%, #60a496 60%);
       }
       html[data-theme='dark'] #boot {
         --notch: #0d0a26;
         --full: #fff;
         --ink: #dedde8;
         --rest: #aeabc2;
-        --sky: linear-gradient(#34206c 60%, #281c52 60%);
       }
       .boot-bar {
         display: none;
         position: absolute;
         inset: 0 0 auto;
         height: calc(var(--bar) + var(--top));
-        background: var(--sky);
+        background: var(--sky) 0 0 / 100% 100lvh;
         color: var(--ink);
         font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
       }
@@ -448,7 +462,7 @@
           right: calc(var(--pad) + 62px);
         }
         html[data-boot-back] .boot-bar {
-          background: linear-gradient(var(--notch) var(--high), transparent 0), var(--sky);
+          background: linear-gradient(var(--notch) var(--high), transparent 0), var(--sky) 0 0 / 100% 100lvh;
         }
         html[data-boot-back] :is(.boot-start, .boot-tools) {
           border-radius: 0;
@@ -490,6 +504,7 @@
           theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
         }
         root.dataset.theme = theme
+        root.dataset.day = String(new Date().getDay())
         root.style.colorScheme = theme
         var meta = document.querySelector('meta[name="theme-color"]')
         if (meta) meta.setAttribute('content', theme === 'dark' ? '#111215' : '#ffffff')

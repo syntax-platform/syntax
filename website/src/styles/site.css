@@ -1,6 +1,6 @@
 /* What every page of the website shares. The colours, the type and the key are the app's (tokens.css). */
 /* `--p` is one pixel of every picture on the website, in the screen's own. All of them are drawn to the same size. */
-:root { color-scheme: light; --p: 3; --space: #000; --peek: 28px; }
+:root { color-scheme: light; --p: 3; --space: #000; }
 :root[data-theme='dark'] { color-scheme: dark; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -41,7 +41,6 @@ h1, h2 { font-weight: 800; letter-spacing: -0.06em; line-height: 0.92; }
 @media (min-width: 2760px) and (min-height: 1590px) { :root { --p: 8; } }
 
 /* How much of the page shows under the first screen, where there is room for it. */
-@media (min-width: 1040px), (min-width: 640px) and (max-height: 560px) { :root { --peek: clamp(0px, 100svh - 50px - 196px * var(--p), 48px); } }
 
 /* A block letter (lib/letters.ts). It knows its place in both pictures; the screen picks one. */
 .letter {

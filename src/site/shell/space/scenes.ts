@@ -99,3 +99,13 @@ const sea: Scene = {
 
 /** Sunday first, as `Date` counts them. */
 export const SCENES = [sea, star, giant('green'), rings, desert, giant('gold'), giant('ice')] as const
+
+export const todaysScene = (): Scene => SCENES[new Date().getDay()]!
+
+/** Every layer of today's picture has arrived, so that it is never seen without its ground or its planet. */
+export const sceneArrived = (): Promise<unknown> =>
+  Promise.allSettled([...new Set(todaysScene().layers.map(layer => layer.url))].map(url => {
+    const image = new Image()
+    image.src = url
+    return image.decode?.()
+  }))
