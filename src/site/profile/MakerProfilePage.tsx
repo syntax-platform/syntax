@@ -43,12 +43,6 @@ export function MakerProfilePage({
         banner="teal"
         categories={[]}
         isPhone={isPhone}
-        highlightedCategoryIds={null}
-        pinnedCategoryId={null}
-        activeTooltipCategoryId={null}
-        onPlanetHover={() => {}}
-        onPlanetFocus={() => {}}
-        onPlanetToggle={() => {}}
       >
         <div className="sx-profile-words">
           <div className="sx-profile-name-row">
