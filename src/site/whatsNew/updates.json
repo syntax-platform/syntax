@@ -1,5 +1,32 @@
 [
   {
+    "id": "v0.2.9",
+    "version": "v0.2.9",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "Steadier Graphs",
+    "intro": "Graphs hold still while you work, and the smallest phones get the full layout.",
+    "parts": [
+      {
+        "title": "On a Phone",
+        "points": [
+          {
+            "lead": "Graphs keep their size.",
+            "text": "Pressing Check no longer makes one shrink."
+          },
+          {
+            "lead": "The slider stays in reach.",
+            "text": "When a message comes up, the page slides so you can still move it."
+          },
+          {
+            "lead": "Small phones.",
+            "text": "They show the same layout as a bigger one, and no name is cut short."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.8",
     "version": "v0.2.8",
     "date": "2026-12-24",

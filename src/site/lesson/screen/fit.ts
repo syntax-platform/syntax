@@ -87,18 +87,18 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
       fitPlane(frame, page)
     }
     fit()
-    // Fonts, figures and code arrive late. Once the page is touched it keeps its sizes.
+    // Fonts, figures and code arrive late. Once anything is touched, the button too, the page keeps its sizes.
     const late = new ResizeObserver(fit)
     for (const part of page.querySelectorAll('.sx-lesson-page > *, .sx-lesson-page > * > *')) late.observe(part)
     const settle = () => late.disconnect()
     // A keyboard changes only the height, and must not make the page under it smaller.
     const turned = () => { if (window.innerWidth !== width || !document.activeElement?.closest('input, textarea, [contenteditable="true"]')) fit() }
-    frame.addEventListener('pointerdown', settle, true)
+    window.addEventListener('pointerdown', settle, true)
     window.addEventListener('keydown', settle, true)
     window.addEventListener('resize', turned)
     return () => {
       settle()
-      frame.removeEventListener('pointerdown', settle, true)
+      window.removeEventListener('pointerdown', settle, true)
       window.removeEventListener('keydown', settle, true)
       window.removeEventListener('resize', turned)
     }
