@@ -537,6 +537,18 @@
     border-image: linear-gradient(var(--sx-bg), var(--sx-bg)) fill 0 / 0 / 0 100vmax;
   }
 
+  /* Up behind the bar's round corners, so the page never shows between the two. */
+  .cp-bar .cp-bar-tabs::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -24px 0 auto;
+    height: 24px;
+    border-image: linear-gradient(var(--sx-bg), var(--sx-bg)) fill 0 / 0 / 0 100vmax;
+    opacity: 0;
+  }
+
+  .cp-bar[data-stuck] .cp-bar-tabs::before,
   .cp-bar[data-stuck] .cp-bar-tabs::after {
     opacity: 1;
   }

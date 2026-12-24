@@ -16,7 +16,7 @@
 }
 
 .sx-error-screen-full {
-  min-height: 100dvh;
+  min-height: 100svh;
 }
 
 .sx-error-actions {
@@ -158,7 +158,7 @@
 .sx-not-here-view {
   position: relative;
   container-type: size;
-  height: clamp(200px, 44dvh, 440px);
+  height: clamp(200px, 44svh, 440px);
   overflow: hidden;
   border-radius: 32px;
   background: #000;

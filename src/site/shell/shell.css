@@ -242,6 +242,11 @@
 }
 
 @media (max-width: 639px) {
+  /* The phone paints its own strip above the page in this colour, so the bar hangs from it. */
+  body:has(> #root > .sx-shell[data-ground='none']) {
+    background-color: var(--sx-notch);
+  }
+
   .sx-shell-bar {
     gap: 8px;
   }
@@ -255,15 +260,31 @@
     padding-left: 10px;
   }
 
+  .sx-shell {
+    --notch-high: var(--sx-bar-room);
+  }
+
   /* So little of the land would show between the two ends that they are one, across the window. */
-  .sx-shell-start[data-at='page']::before {
-    position: fixed;
-    z-index: -1;
-    inset: 0 0 auto;
-    display: block;
-    width: auto;
-    height: var(--notch-high);
+  .sx-shell-bar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 0 0 var(--notch-round) var(--notch-round);
     background: var(--sx-notch);
+    pointer-events: auto;
+    transition: transform var(--sx-travel) var(--sx-ease-place);
+  }
+
+  .sx-shell-bar:has([data-at='closed'])::before {
+    transform: translateY(-100%);
+  }
+
+  .sx-shell-tools {
+    border-bottom-right-radius: var(--notch-round);
+  }
+
+  .sx-shell-start {
+    border-bottom-left-radius: var(--notch-round);
   }
 
   .sx-shell-name {
@@ -287,7 +308,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-shell-start[data-at] {
+  .sx-shell-start[data-at],
+  .sx-shell-bar::before {
     transition: none;
   }
 }

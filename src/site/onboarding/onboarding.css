@@ -369,7 +369,7 @@
   column-gap: var(--sx-space-12);
   row-gap: var(--sx-space-4);
   align-content: center;
-  min-height: calc(100dvh - 160px);
+  min-height: calc(100svh - 160px);
 }
 
 .sx-onb-body:has(.sx-onb-wall) .sx-onb-head {

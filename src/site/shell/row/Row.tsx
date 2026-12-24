@@ -36,11 +36,19 @@ export function Row({ path, open, onOpen, onNavigate }: RowProps) {
       delete el.dataset.still
     }
     put()
-    window.addEventListener('resize', put)
+    // On a phone the height changes with every scroll, as the browser's own bar comes and goes, and nothing here moves with it.
+    const hand = window.matchMedia?.('(max-width: 899px)')
+    let wide = window.innerWidth
+    const resized = () => {
+      if (hand?.matches && window.innerWidth === wide) return
+      wide = window.innerWidth
+      put()
+    }
+    window.addEventListener('resize', resized)
     const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(put)
     sizes?.observe(row.current!)
     return () => {
-      window.removeEventListener('resize', put)
+      window.removeEventListener('resize', resized)
       sizes?.disconnect()
     }
   }, [])

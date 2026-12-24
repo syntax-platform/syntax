@@ -6,7 +6,6 @@
 /* Each look's colours, named once. --sky-ground is the sky itself, on the same 768 tile as the drawings: one hue turning
    into the next across it, and wide pools of light. The brightest stand in the middle of the tile, where no word is. */
 html[data-channel='dev'] {
-  --sky-status: #0369a1;
   --sky-ground:
     radial-gradient(130px 70px at 300px 8px, rgb(94 255 236 / 62%), transparent),
     radial-gradient(170px 80px at 452px 46px, rgb(90 200 255 / 60%), transparent),
@@ -22,7 +21,6 @@ html[data-channel='dev'] {
   --sky-word: linear-gradient(90deg, #b8fff2 0%, #8ff7e4 18%, #d2fbff 36%, #9fe9ff 54%, #c7f3ff 72%, #a2fff0 88%, #b8fff2 100%);
 }
 html[data-channel='dev'][data-theme='dark'] {
-  --sky-status: #03121c;
   --sky-ground:
     radial-gradient(130px 70px at 300px 8px, rgb(34 211 238 / 34%), transparent),
     radial-gradient(170px 80px at 452px 46px, rgb(40 110 255 / 34%), transparent),
@@ -36,7 +34,6 @@ html[data-channel='dev'][data-theme='dark'] {
   --sky-word: linear-gradient(90deg, #14b8a6 0%, #1fe0b8 18%, #5cf2d0 36%, #22d3ee 54%, #38a8ff 72%, #12c4c4 88%, #14b8a6 100%);
 }
 html[data-channel='beta'] {
-  --sky-status: #5b2be0;
   --sky-ground:
     radial-gradient(130px 70px at 300px 8px, rgb(255 150 232 / 62%), transparent),
     radial-gradient(170px 80px at 452px 46px, rgb(120 180 255 / 60%), transparent),
@@ -52,7 +49,6 @@ html[data-channel='beta'] {
   --sky-word: linear-gradient(90deg, #e9ddff 0%, #f6d4ff 18%, #ffd1ec 36%, #ffc4e2 54%, #e2cfff 72%, #d3d6ff 88%, #e9ddff 100%);
 }
 html[data-channel='beta'][data-theme='dark'] {
-  --sky-status: #070a1c;
   --sky-ground:
     radial-gradient(130px 70px at 300px 8px, rgb(168 85 247 / 40%), transparent),
     radial-gradient(170px 80px at 452px 46px, rgb(70 100 255 / 34%), transparent),

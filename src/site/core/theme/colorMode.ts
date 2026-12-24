@@ -38,12 +38,8 @@ export function applyColorMode(pref: ColorModePreference): ResolvedColorMode {
     document.documentElement.dataset.theme = resolved
     document.documentElement.dataset.colorMode = pref
     document.documentElement.style.colorScheme = resolved
-    const meta = document.querySelector('meta[name="theme-color"]')
-    // On Dev and Beta the phone's status bar wears the top bar's sky in this scheme (channelSky/sky.css).
-    const sky = document.documentElement.dataset.channel
-      ? getComputedStyle(document.documentElement).getPropertyValue('--sky-status').trim()
-      : ''
-    meta?.setAttribute('content', sky || (resolved === 'dark' ? '#111215' : '#ffffff'))
+    // The phone's own strip over the page is one with the bar under it (--sx-notch).
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#0d0a26' : '#ffffff')
   }
   return resolved
 }

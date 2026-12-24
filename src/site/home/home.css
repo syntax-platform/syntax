@@ -180,7 +180,7 @@
 
   .sx-home-first {
     flex: none;
-    height: clamp(400px, 74dvh, 640px);
+    height: clamp(400px, 74svh, 640px);
     padding-top: calc(var(--sx-bar-room) + 14px);
   }
 

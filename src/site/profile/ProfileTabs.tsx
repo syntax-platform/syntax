@@ -40,7 +40,7 @@ export function ProfileBar({ tab, admin, onPick, keys }: { tab: ProfileTab; admi
   useEffect(() => {
     const marker = edge.current
     if (!marker || typeof IntersectionObserver === 'undefined') return
-    const bar = parseFloat(getComputedStyle(marker).getPropertyValue('--pt-top')) || 0
+    const bar = parseFloat(getComputedStyle(marker).scrollMarginTop) || 0
     const watch = new IntersectionObserver(
       ([entry]) => setStuck(!entry.isIntersecting && entry.boundingClientRect.top < bar + 1),
       { rootMargin: `-${bar + 1}px 0px 0px 0px` },

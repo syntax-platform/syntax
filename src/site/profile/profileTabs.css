@@ -2,7 +2,7 @@
    outlined capsule are the site's own; only transform and opacity move. */
 
 .sx-profile-page {
-  --pt-top: var(--sx-bar-height);
+  --pt-top: var(--sx-bar-room);
 }
 
 /* One row: the switch on the left, Edit Profile and Account on the right. It stays under the site bar; once held
@@ -11,6 +11,7 @@
   display: block;
   height: 0;
   margin-bottom: -20px;
+  scroll-margin-top: var(--pt-top);
 }
 .sx-pt-bar {
   position: sticky;
@@ -23,6 +24,19 @@
   margin-block: -8px;
   padding-block: 8px;
   background: var(--sx-bg);
+}
+/* Up behind the bar's round corners, so the page never shows between the two. */
+.sx-pt-bar::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -24px 0 auto;
+  height: 24px;
+  background: var(--sx-bg);
+  opacity: 0;
+}
+.sx-pt-bar[data-stuck]::before {
+  opacity: 1;
 }
 /* Held under the site bar, the page slides away under a short fade instead of being cut in a hard line. */
 .sx-pt-bar::after {
@@ -252,9 +266,6 @@
   .sx-pt-danger {
     flex-direction: column;
     align-items: flex-start;
-  }
-  .sx-profile-page {
-    --pt-top: var(--sx-phone-bar-height);
   }
   /* The switch takes the room the two keys leave; the keys show only their signs, 44 square. */
   .sx-pt-switch {

@@ -1,6 +1,6 @@
 /* The page under everything, the picture button and its menu, the search field, and what every page shares. */
 .sx-site-root {
-  min-height: 100dvh;
+  min-height: 100svh;
   background-color: var(--sx-bg);
   color: var(--sx-ink);
   font-family: var(--sx-font-sans);

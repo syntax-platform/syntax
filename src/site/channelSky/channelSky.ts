@@ -13,9 +13,7 @@ export const channelRule = (setting: string): string => `(${channelOf.toString()
  * Names the channel on the page (<html data-channel>) before anything is drawn.
  * Also handles cross-subdomain channel handoffs (`?channel=beta` / `?channel=stable`) and automatic
  * redirect from hosted Stable (`app.<domain>`) to Beta (`beta.<domain>`) before first paint when
- * the learner opted into Beta. On Dev and Beta it also gives an iPhone's status bar the sky's colour
- * (`--sky-status`, which colorMode.ts keeps up when the scheme changes) and rests the sky's breath
- * while the page is hidden.
+ * the learner opted into Beta. On Dev and Beta it also rests the sky's breath while the page is hidden.
  */
 export function channelScript(setting: string): string {
   return `;(function () {
@@ -78,9 +76,6 @@ export function channelScript(setting: string): string {
   if (channel === 'local') channel = 'dev'
   var root = document.documentElement
   root.dataset.channel = channel
-  var color = document.querySelector('meta[name="theme-color"]')
-  var status = getComputedStyle(root).getPropertyValue('--sky-status').trim()
-  if (color && status) color.setAttribute('content', status)
   var rest = function () {
     if (document.hidden) root.dataset.skyRest = ''
     else delete root.dataset.skyRest

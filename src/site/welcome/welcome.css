@@ -5,12 +5,12 @@
    to the window's height, so Create Account fits a 390x844 phone and a 1280x800 desk. 60 above keeps Back to Landing
    clear of the name under it. */
 .sx-wel {
-  --wel-top: clamp(60px, 7dvh, 72px);
-  --wel-bottom: clamp(16px, 3dvh, 32px);
+  --wel-top: clamp(60px, 7svh, 72px);
+  --wel-bottom: clamp(16px, 3svh, 32px);
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  min-height: 100dvh;
+  min-height: 100svh;
   padding: var(--wel-top) var(--sx-gutter) var(--wel-bottom);
   background: var(--sx-bg);
 }
@@ -18,7 +18,7 @@
 .sx-wel-column {
   display: flex;
   flex-direction: column;
-  gap: clamp(12px, 2.3dvh, 24px);
+  gap: clamp(12px, 2.3svh, 24px);
   width: 100%;
   max-width: 400px;
   margin-inline: auto;
@@ -26,7 +26,7 @@
 
 /* The S leads the screen. The start-up screen's S lands on it (core/boot.ts). */
 .sx-wel-mark {
-  --mark-size: clamp(64px, 10dvh, 88px);
+  --mark-size: clamp(64px, 10svh, 88px);
   display: flex;
   justify-content: center;
   margin: 0;
@@ -253,7 +253,7 @@
     position: sticky;
     top: 16px;
     display: block;
-    height: calc(100dvh - 32px);
+    height: calc(100svh - 32px);
     margin: 16px 16px 16px 0;
     overflow: hidden;
     border-radius: var(--sx-radius-lg);
