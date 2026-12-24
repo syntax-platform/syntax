@@ -355,16 +355,6 @@
 }
 
 /* Ultra-narrow phones (< 350px): stack legend under donut so nothing overflows */
-@media (max-width: 349px) {
-  .sx-donut-wrap {
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .sx-donut-legend {
-    width: 100%;
-  }
-}
 
 /* Reduced motion: no draw-in animation, no segment scale shift */
 @media (prefers-reduced-motion: reduce) {

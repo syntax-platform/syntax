@@ -515,6 +515,16 @@
         window.addEventListener('error', function (event) {
           if (event.target && event.target.tagName === 'SCRIPT') root.dataset.bootFailed = ''
         }, true)
+        // No screen is laid out narrower than 360. A smaller phone held upright shows that same layout a little smaller.
+        var narrow = Math.min(screen.width, screen.height)
+        if (narrow > 0 && narrow < 360) {
+          var upright = window.matchMedia('(orientation: portrait)')
+          var room = function () {
+            document.querySelector('meta[name="viewport"]').content = (upright.matches ? 'width=360' : 'width=device-width, initial-scale=1.0') + ', viewport-fit=cover'
+          }
+          room()
+          if (upright.addEventListener) upright.addEventListener('change', room)
+        }
         var path = window.location.pathname
         var theme = null
         var account = null
