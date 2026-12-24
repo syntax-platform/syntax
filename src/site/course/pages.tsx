@@ -18,6 +18,7 @@ import { PlotPage } from '../lesson/parts/plot/PlotPage'
 import { ReadCodePage } from '../lesson/parts/code/ReadCode'
 import { WriteCodePage } from '../lesson/parts/code/WriteCode'
 import '../ui/key/key.css'
+import '../lesson/sizes.css'
 import './pages.css'
 
 export { EMPTY_ANSWER } from './pageTypes'

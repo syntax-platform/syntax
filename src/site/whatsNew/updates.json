@@ -1,5 +1,32 @@
 [
   {
+    "id": "v0.2.8",
+    "version": "v0.2.8",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "Lessons That Fit",
+    "intro": "Every lesson page sizes itself to the phone it is on.",
+    "parts": [
+      {
+        "title": "On a Phone",
+        "points": [
+          {
+            "lead": "One set of sizes.",
+            "text": "Questions, answers, keypads and graphs grow or shrink together, so far fewer pages need scrolling."
+          },
+          {
+            "lead": "Whole words.",
+            "text": "A long answer gets smaller letters instead of breaking in the middle."
+          },
+          {
+            "lead": "The website runs to the edge.",
+            "text": "No dark strip behind the browser's bar while you scroll."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.7",
     "version": "v0.2.7",
     "date": "2026-12-24",

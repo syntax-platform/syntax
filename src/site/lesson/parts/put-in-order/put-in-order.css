@@ -1,11 +1,11 @@
 /* Numbered places on the left, and over them a stack of tiles that can be lifted, carried and set down. */
 
-.sx-order { display: flex; flex-direction: column; gap: 28px; }
+.sx-order { display: flex; flex-direction: column; gap: var(--lesson-between); }
 .sx-order-bed { position: relative; isolation: isolate; --number: 40px; }
-.sx-order-list { position: relative; display: grid; grid-auto-rows: 1fr; gap: 10px; margin: 0 0 0 var(--number); padding: 0; list-style: none; }
+.sx-order-list { position: relative; display: grid; grid-auto-rows: 1fr; gap: var(--lesson-near); margin: 0 0 0 var(--number); padding: 0; list-style: none; }
 .sx-order-list > li { position: relative; z-index: 1; display: flex; }
 
-.sx-order-places { position: absolute; inset: 0 auto 0 0; display: grid; grid-auto-rows: 1fr; gap: 10px; }
+.sx-order-places { position: absolute; inset: 0 auto 0 0; display: grid; grid-auto-rows: 1fr; gap: var(--lesson-near); }
 .sx-order-places > span {
   align-self: center;
   display: grid;
@@ -69,16 +69,12 @@
 
 @media (min-width: 1600px) and (min-height: 900px) {
   .sx-order-bed { --number: 46px; }
-  .sx-order-list, .sx-order-places { gap: 12px; }
   .sx-order-places > span { width: 32px; height: 32px; font-size: 15px; }
   .sx-order-item { font-size: 18px; }
 }
 @media (max-width: 639px) {
-  .sx-order { gap: calc(18px + var(--fit, 4) * 2px); }
   .sx-order-bed { --number: 34px; }
-  .sx-order-list, .sx-order-places { gap: 10px; }
   .sx-order-places > span { width: 24px; height: 24px; font-size: 13px; }
-  .sx-order-bed li[data-lifted] > .sx-order-item { min-height: var(--tall); }
 }
 @media (prefers-reduced-motion: reduce) {
   .sx-order-item, .sx-order-bed[data-holding] li, .sx-order-bed[data-holding] > .sx-order-slot { transition: none; }

@@ -1,0 +1,47 @@
+/* The sizes of a lesson, all in one place. Every part of a lesson reads these and has none of its own, so a new screen
+   or a new part is right without being drawn again.
+
+   A computer has three sizes of screen. A phone has any size: there each one runs from the least that still reads and
+   presses well to the most that looks right, and --fit (0 to 8) says how far along the page's room lets it go. fit.ts
+   finds it for each page, the same for every part on it. */
+:root,
+.sx-lesson-column {
+  /* Between a question and what is pressed, and between one answer and the next. */
+  --lesson-between: 28px;
+  --lesson-near: 12px;
+  /* An answer: how tall, how tall when two stand side by side, and the room over and under its words. */
+  --lesson-tall: 63px;
+  --lesson-pair: var(--lesson-tall);
+  --lesson-room: 14px;
+  /* A keypad's key and the box over it, and a tile that is moved into a space. */
+  --lesson-key: 54px;
+  --lesson-slot: 72px;
+  --lesson-tile: 50px;
+  /* The bars of a bar chart, with the numbers over them. */
+  --lesson-bars: 112px;
+}
+@media (min-width: 1200px) and (min-height: 760px) {
+  .sx-lesson-column { --lesson-tall: 68px; }
+}
+@media (min-width: 1600px) and (min-height: 900px) {
+  :root, .sx-lesson-column { --lesson-near: 14px; --lesson-key: 62px; --lesson-slot: 80px; --lesson-tile: 56px; }
+  .sx-lesson-column { --lesson-tall: 74px; }
+}
+@media (max-width: 639px) {
+  :root { --fit: 4; }
+  :root,
+  .sx-lesson-column {
+    --lesson-between: calc(12px + var(--fit) * 2.75px);
+    --lesson-near: calc(8px + var(--fit) * 0.5px);
+    --lesson-tall: calc(46px + var(--fit) * 5.75px);
+    --lesson-pair: calc(60px + var(--fit) * 10.5px);
+    --lesson-room: calc(8px + var(--fit) * 0.75px);
+    --lesson-key: calc(44px + var(--fit) * 3.75px);
+    --lesson-slot: calc(52px + var(--fit) * 5px);
+    --lesson-tile: calc(44px + var(--fit) * 3px);
+    /* Bars, a picture, and the plane of a graph. */
+    --lesson-bars: calc(64px + var(--fit) * 8px);
+    --lesson-figure: calc(110px + var(--fit) * 40px);
+    --lesson-graph: calc(180px + var(--fit) * 36.5px);
+  }
+}

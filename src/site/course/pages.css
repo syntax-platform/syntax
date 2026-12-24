@@ -25,11 +25,11 @@ p.sx-page-prompt { display: block; }
 .sx-page-part .sx-prompt strong { font-weight: 650; }
 .sx-page-title { margin: 0; font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
 
-.sx-page-choose { display: flex; flex-direction: column; gap: 28px; }
-.sx-page-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.sx-page-choices[data-pair] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sx-page-choose { display: flex; flex-direction: column; gap: var(--lesson-between); }
+.sx-page-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lesson-near); }
+.sx-page-choices[data-pair] { --lesson-tall: var(--lesson-pair); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sx-page-choices:not([data-pair]) .sx-page-choice { display: flex; align-items: center; gap: 14px; padding-inline: 18px; text-align: left; }
-.sx-page-choice-words { flex: 1; min-width: 0; }
+.sx-page-choice-words { flex: 1; min-width: 0; text-wrap: pretty; }
 .sx-page-figure { width: 100%; max-width: 440px; margin-inline: auto; }
 .sx-page-picture { display: block; width: 100%; height: auto; border-radius: 14px; }
 
@@ -54,18 +54,15 @@ p.sx-page-prompt { display: block; }
   .sx-lesson-page .sx-page-title { font-size: 30px; line-height: 38px; }
 }
 
-/* A phone. --fit is the step of size the page has room for (lesson/screen/fit.ts). */
 @media (max-width: 639px) {
-  .sx-page-choose { gap: calc(18px + var(--fit) * 2px); }
-  .sx-page-choices[data-pair] { --tall: calc(72px + var(--fit) * 9px); }
   /* A short value in a tile of its own is as large as the question, or as its longest word allows: half the page less
      the tile's own room, shared between that word's letters. */
   .sx-lesson-page .sx-page-choices[data-pair] .sx-page-choice {
     padding-inline: 10px;
     font-size: clamp(15px, calc((50vw - var(--side) - 30px) / (var(--longest, 1) * 0.7)), var(--say));
   }
-  .sx-page-part .sx-prompt { margin-bottom: calc(18px + var(--fit) * 2px); }
-  .sx-page-figure :is(svg, img, .sx-figure) { max-height: calc(140px + var(--fit) * 36px); }
+  .sx-page-part .sx-prompt { margin-bottom: var(--lesson-between); }
+  .sx-page-figure :is(svg, img) { max-height: var(--lesson-figure); }
 }
 
 /* A short, wide window puts the figure beside the question, so nothing has to scroll. */
