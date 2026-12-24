@@ -66,7 +66,7 @@ it('keeps the session record: what was asked, changes, publishing and unpublishi
 
     // Only the three tools that show the card name it.
     const tools = (await ai.client.listTools()).tools
-    assert.deepEqual(tools.filter(x => (x._meta as any)?.ui?.resourceUri).map(x => x.name).sort(), ['create_course', 'edit_course', 'publish_course'])
+    assert.deepEqual(tools.filter(x => (x._meta as any)?.ui?.resourceUri).map(x => x.name).sort(), ['edit_course', 'publish_course', 'write_lesson'])
   } finally {
     ws.close()
     await ai.close()

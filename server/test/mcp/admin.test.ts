@@ -65,7 +65,7 @@ it('puts the admin system\'s tools and skills before the course ones, and publis
   assert.match(client.getInstructions()!, /^You help an admin/)
   const names = (await client.listTools()).tools.map(tool => tool.name)
   assert.equal(names[0], 'overview')
-  assert.ok(names.includes('create_course'))
+  assert.ok(names.includes('plan_course'))
   assert.equal(new Set(names).size, names.length)
   assert.equal((await client.listPrompts()).prompts[0]!.name, 'run-syntax')
   assert.match((await use('guide')).text, /^Look first/)
@@ -85,7 +85,7 @@ it('puts the admin system\'s tools and skills before the course ones, and publis
 
 it('answers each connection with the MCP of the website it was made on, at one address', async () => {
   const versionOf = async (user: string, channel?: string) => {
-    const { client } = await open('/mcp', (await t.connect(user, 'Claude', channel ? { channel } : {})).tokens.access_token)
+    const { client } = await open('/mcp', (await t.connect(user, 'Claude', { channel: channel ?? 'stable' })).tokens.access_token)
     const { version } = client.getServerVersion()!
     await client.close()
     return version

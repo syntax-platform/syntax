@@ -233,7 +233,7 @@ export const ACTIONS = {
   },
   list_kinds: {
     does: DOES.list_kinds,
-    ...ROUTES.list_kinds, gate: 'anyone',
+    ...ROUTES.list_kinds, gate: 'anyone', quiet: true,
     input: z.object({}),
     answer: z.object({
       version: z.string(),
