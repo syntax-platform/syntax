@@ -40,7 +40,8 @@ describe('what an AI is told before it plans', () => {
     expect(first('code', 'Rust')).toBeUndefined()
     expect(first('language', 'Korean')).toBe('# The first two parts, for any language')
     expect(first('maths', 'solving quadratic equations')).toBe('# Quadratics')
-    expect(first('maths', 'fractions')).toBeUndefined()
+    expect(first('maths', 'linear equations')).toBe('# Linear equations')
+    expect(first('maths', 'topology')).toBeUndefined()
   })
 })
 

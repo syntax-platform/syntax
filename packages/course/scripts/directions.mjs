@@ -29,6 +29,10 @@ const FOR = {
   'teach-code/java': '\\bjava\\b(?!\\s*script)', 'teach-code/python': 'python', 'teach-code/javascript': 'java\\s*script|typescript|\\b[jt]s\\b|node',
   'teach-code/web': 'html|css|web ?(?:page|site)|web design', 'teach-code/sql': 'sql|database', 'teach-code/git': '\\bgit\\b|github|version control',
   'teach-a-language/first-phrases': '', 'teach-maths/quadratics': 'quadratic|parabola|factoris|factoring',
+  'teach-maths/linear-equations': '^(?!.*quadratic).*(?:linear|algebra|equation|simultaneous|solve for)', 'teach-maths/fractions-and-percentages': 'fraction|percent|decimal|ratio',
+  'teach-maths/trigonometry': 'trig|\\bsine?\\b|cosine|triangle', 'teach-maths/derivatives': 'derivative|calculus|differentiat',
+  'teach-science/forces-and-motion': 'force|motion|newton|kinematic|velocity|acceleration', 'teach-science/atoms-and-reactions': 'atom|chemi|periodic table|bonding|reaction',
+  'teach-science/cells': '\\bcells?\\b(?! phone)', 'teach-writing/essays': 'essay|thesis statement|persuasive|argument', 'teach-history/world-war-two': '(?:world war|ww) ?(?:two|2|ii)\\b|second world war|hitler|nazi',
 }
 export const referencesOf = dir => (existsSync(`${root}skills/${dir}/references`) ? readdirSync(`${root}skills/${dir}/references`).sort() : []).map(file => {
   const name = `${dir}/${file.replace(/\.md$/, '')}`

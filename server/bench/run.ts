@@ -2,6 +2,7 @@
 // strong reader who marks what it made. Run it before and after a change to the words or the rules:
 //   node bench/run.ts --name before                       the practice requests, with Sonnet at low effort
 //   node bench/run.ts --name after --only java,ww1 --model haiku --channel beta
+//   node bench/run.ts --name command --cli ~/syntax-cli   the same, through Syntax's command in place of the MCP
 //   node bench/run.ts --judge ~/some/course.json --as java   marks a course that already exists
 // Everything lands in bench/out/<name>, which git ignores. Each course costs about as much as making it by hand would.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -15,7 +16,7 @@ import { measure } from './measure.ts'
 
 const { values } = parseArgs({ options: {
   name: { type: 'string', default: 'run' }, only: { type: 'string' }, fresh: { type: 'boolean' }, model: { type: 'string', default: 'sonnet' },
-  effort: { type: 'string', default: 'low' }, channel: { type: 'string', default: 'beta' }, judge: { type: 'string' }, as: { type: 'string', default: 'java' },
+  effort: { type: 'string', default: 'low' }, channel: { type: 'string', default: 'beta' }, judge: { type: 'string' }, as: { type: 'string', default: 'java' }, cli: { type: 'string' },
 } })
 const out = path.join(import.meta.dirname, 'out', values.name)
 mkdirSync(out, { recursive: true })
@@ -42,7 +43,7 @@ const server = await setupHttp()
 async function one(brief: Brief) {
   const user = `user_${brief.id}`
   const { tokens } = await server.connect(user, 'Bench', { channel: values.channel })
-  const { text, calls, cost, seconds } = await ask({ prompt: brief.asks, model: values.model!, effort: values.effort!, mcp: { url: `${server.base}/mcp`, token: tokens.access_token } })
+  const { text, calls, cost, seconds } = await ask({ prompt: brief.asks, model: values.model!, effort: values.effort!, mcp: { url: `${server.base}/mcp`, token: tokens.access_token }, cli: values.cli })
   save(`${brief.id}.calls.json`, calls)
   save(`${brief.id}.said.md`, text)
   const { body } = await server.call('GET', '/api/courses', user)

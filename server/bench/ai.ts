@@ -1,19 +1,24 @@
 // Runs one AI with nothing but what it is given: no files, no other tools, none of this computer's own settings.
 import { spawn } from 'node:child_process'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-export interface Asked { prompt: string; model: string; effort: string; mcp?: { url: string; token: string }; minutes?: number }
+export interface Asked { prompt: string; model: string; effort: string; mcp?: { url: string; token: string }; /** The folder of Syntax's command (syntax-cli), used in place of the MCP. */ cli?: string; minutes?: number }
 export interface Call { tool: string; input: any; answer: string; refused: boolean }
 
-export function ask({ prompt, model, effort, mcp, minutes = 20 }: Asked): Promise<{ text: string; calls: Call[]; cost: number; seconds: number }> {
+export function ask({ prompt, model, effort, mcp, cli, minutes = 20 }: Asked): Promise<{ text: string; calls: Call[]; cost: number; seconds: number }> {
   const started = Date.now()
-  const args = ['-p', '--model', model, '--effort', effort, '--setting-sources', 'project', '--strict-mcp-config', '--tools', '', '--output-format', 'stream-json', '--verbose',
-    '--system-prompt', 'You are a helpful assistant in a chat app.']
-  if (mcp) args.push('--mcp-config', JSON.stringify({ mcpServers: { syntax: { type: 'http', url: mcp.url, headers: { Authorization: `Bearer ${mcp.token}` } } } }), '--allowedTools', 'mcp__syntax')
+  const args = ['-p', '--model', model, '--effort', effort, '--setting-sources', 'project', '--strict-mcp-config', '--tools', cli ? 'Bash,Write,Edit' : '', '--output-format', 'stream-json', '--verbose',
+    '--system-prompt', cli ? 'You are a helpful assistant with a terminal. The `syntax` command makes courses in Syntax. Use only that command, and files here for its JSON.' : 'You are a helpful assistant in a chat app.']
+  if (cli) args.push('--allowedTools', 'Bash(syntax:*)', '--permission-mode', 'acceptEdits')
+  else if (mcp) args.push('--mcp-config', JSON.stringify({ mcpServers: { syntax: { type: 'http', url: mcp.url, headers: { Authorization: `Bearer ${mcp.token}` } } } }), '--allowedTools', 'mcp__syntax')
   return new Promise((resolve, reject) => {
-    const child = spawn('claude', args, { cwd: mkdtempSync(path.join(tmpdir(), 'syntax-bench-')), stdio: ['pipe', 'pipe', 'inherit'] })
+    const cwd = mkdtempSync(path.join(tmpdir(), 'syntax-bench-'))
+    const bin = mkdtempSync(path.join(tmpdir(), 'syntax-bin-'))
+    if (cli) writeFileSync(path.join(bin, 'syntax'), `#!/bin/sh\nexec node "${cli}/src/cli.ts" "$@"\n`, { mode: 0o755 })
+    const env = cli && mcp ? { ...process.env, PATH: `${bin}:${process.env.PATH}`, SYNTAX_SERVER: new URL(mcp.url).origin, SYNTAX_TOKEN: mcp.token, XDG_CONFIG_HOME: bin + '-own' } : process.env
+    const child = spawn('claude', args, { cwd, env, stdio: ['pipe', 'pipe', 'inherit'] })
     const stop = setTimeout(() => child.kill(), minutes * 60_000)
     child.stdin.end(prompt)
     let rest = ''
