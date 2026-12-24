@@ -19,7 +19,8 @@ const ProfilePage = lazyPage('Profile', () => import('../profile/ProfilePage').t
 const MakerProfilePage = lazyPage('Profile', () => import('../profile/MakerProfilePage').then(mod => mod.MakerProfilePage))
 const SettingsPage = lazyPage('Settings', () => import('../settings/tabs/SettingsPage').then(mod => mod.SettingsPage))
 const WhatsNewPage = lazyPage("What's New", () => import('../whatsNew/WhatsNewPage').then(mod => mod.WhatsNewPage))
-const CommunityPage = lazyPage('Community', () => import('../community/CommunityPage').then(mod => mod.CommunityPage))
+// With its published courses, or they would push along what is already on screen.
+const CommunityPage = lazyPage('Community', () => import('../community/CommunityPage').then(mod => mod.publishedCoursesSoon().then(() => mod.CommunityPage)))
 const GetPage = lazyPage('Adding', () => import('../library/GetPage').then(mod => mod.GetPage))
 const AddPage = lazyPage('Add', () => import('../settings/AddPage').then(mod => mod.AddPage))
 const CourseRemakePage = lazyPage('Course', () => import('./CourseRemakePage').then(mod => mod.CourseRemakePage))
