@@ -157,8 +157,8 @@ export function LessonScreen({
 
   useHeldPlace(column, !verdict && !hintOpen && !reading.note, pageKey)
   useLayoutEffect(() => {
-    if (verdict || hintOpen) return showAnswers(stage.current, column.current)
-  }, [verdict, reading.misses, hintOpen])
+    if (verdict || hintOpen || reading.note) return showAnswers(stage.current, column.current)
+  }, [verdict, reading.misses, hintOpen, reading.note])
 
   const goNext = () => {
     if (!nextLesson) return onClose()
