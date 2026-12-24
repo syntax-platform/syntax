@@ -1,18 +1,32 @@
 ---
+// The wrong address leads to a black hole, and what was looked for is on its way in.
+import Letters from '../components/Letters.astro'
 import Layout from '../layouts/Layout.astro'
-import { APP, page } from '../lib/site'
+import { page } from '../lib/site'
 ---
 
-<Layout title="Page Not Found | Syntax" description="This page does not exist.">
-  <section>
-    <h1>Nothing Here</h1>
-    <a class="key key-big" href={page()}><span class="key-face">Home</span></a>
-    <a class="open" href={APP}>Open Syntax</a>
+<Layout title="Page Not Found | Syntax" description="This page does not exist." bare>
+  <section class="space lost">
+    <img class="nebula" src={page('art/nebula-ember.png')} width="640" height="400" alt="" />
+    <div class="worlds"><div class="world-of" style={`--w:109;--h:105;--sheet:url(${page('art/hole.png')})`} role="img" aria-label="A black hole"></div></div>
+    <div class="words-of"><Letters as="h1" wide={['NOTHING', 'HERE']} narrow={['NOTHING', 'HERE']} size={[1.1, 0.62]} way="float" /></div>
+    <a class="key key-big" href={page()}><span class="key-face">Back to Syntax</span></a>
   </section>
 </Layout>
 
+<script>
+  import { spin } from '../lib/spin'
+
+  spin(document.querySelector<HTMLElement>('.lost')!)
+</script>
+
 <style>
-  section { max-width: 1240px; margin: 0 auto; padding: 24vh 24px 20vh; }
-  h1 { margin-bottom: 36px; font-size: min(17vw, 170px); }
-  .open { display: inline-block; margin-left: 14px; padding: 12px; font-weight: 700; }
+  .lost { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; min-height: 100svh; padding: 90px 16px 40px; }
+  .worlds, .words-of, .key { position: relative; }
+  .world-of { width: calc(var(--w) * var(--p) * 1px); height: calc(var(--h) * var(--p) * 1px); background: var(--sheet) 0 0 / 800% 600%; image-rendering: pixelated; cursor: grab; touch-action: pan-y; }
+  .world-of:active { cursor: grabbing; }
+  @media (min-width: 1040px), (min-width: 640px) and (max-height: 560px) {
+    .lost { gap: calc(var(--p) * 6px); }
+    .worlds { margin-bottom: calc(var(--p) * -30px); }
+  }
 </style>

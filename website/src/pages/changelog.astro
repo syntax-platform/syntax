@@ -1,18 +1,15 @@
 ---
 // Every change to Syntax, a day at a time, on a sheet over the landscape, as every page in the app is.
+import Head from '../components/Head.astro'
 import Layout from '../layouts/Layout.astro'
 import { changeDays } from '../lib/changelog'
-import { page } from '../lib/site'
 
 const days = changeDays()
 ---
 
 <Layout title="Changelog | Syntax" description="What is new in Syntax." current="changelog">
-  <header>
-    {['day', 'night'].map(time => <img class={`ridge ${time}`} src={page(`pictures/${time}-wide.png`)} width="760" height="340" alt="" />)}
-    <h1>Changelog</h1>
-  </header>
-  <ol>
+  <Head wide={['CHANGELOG']} narrow={['CHANGE', 'LOG']} say="Changelog" size={[1.02, 0.66]} />
+  <ol class="sheet">
     {days.map(day => (
       <li>
         <h2><time datetime={day.date}>{day.label}</time></h2>
@@ -34,29 +31,6 @@ const days = changeDays()
 </Layout>
 
 <style>
-  header {
-    position: relative;
-    display: grid;
-    align-items: end;
-    height: 380px;
-    padding: 0 20px 128px;
-    overflow: clip;
-    color: var(--sx-world-ink);
-  }
-  /* Only the ridge of the land shows, as behind the app's own pages. */
-  .ridge { position: absolute; left: 50%; bottom: -230px; width: 3040px; max-width: none; height: auto; margin-left: -1520px; image-rendering: pixelated; }
-  :global(:root:not([data-theme='dark'])) .night, :global(:root[data-theme='dark']) .day { display: none; }
-  h1 { position: relative; margin-left: -0.04em; font-size: min(17.6vw, 180px); }
-
-  ol {
-    position: relative;
-    margin-top: -72px;
-    padding: 56px 20px 100px;
-    border-radius: 28px 28px 0 0;
-    background: var(--sx-bg);
-  }
-  ol > li + li { margin-top: 72px; }
-  h2 { font-size: 34px; letter-spacing: -0.045em; line-height: 1.05; }
   section { margin-top: 26px; }
   h3 { margin-bottom: 8px; color: var(--sx-ink-muted); font-size: 16px; font-weight: 700; letter-spacing: -0.015em; }
   ul { display: grid; gap: 12px; }
@@ -66,11 +40,6 @@ const days = changeDays()
   ul a:hover { text-decoration-color: var(--sx-ink); }
 
   @media (min-width: 1040px) {
-    header { height: 500px; padding: 0 max(48px, (100vw - 1240px) / 2) 150px; }
-    ol { padding: 96px max(48px, (100vw - 1240px) / 2) 140px; border-radius: 44px 44px 0 0; }
-    ol > li { display: grid; grid-template-columns: 420px 1fr; gap: 48px; }
-    ol > li + li { margin-top: 120px; }
-    h2 { position: sticky; top: 96px; align-self: start; font-size: 46px; }
     section:first-child { margin-top: 8px; }
     section { margin-top: 40px; }
     ul li { font-size: 20px; }

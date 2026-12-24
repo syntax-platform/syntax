@@ -15,12 +15,14 @@ import { APP, COMMIT, GITHUB, page } from '../lib/site'
 interface Props {
   title?: string
   description?: string
-  current?: 'changelog'
-  /** The home page is only its world. */
+  current?: 'changelog' | 'make'
+  /** The home page has its own first picture and its own end. */
   home?: boolean
+  /** Nothing under it. */
+  bare?: boolean
 }
 
-const { title = 'Syntax', description = 'Learn math, science and code by doing. Free.', current, home = false } = Astro.props
+const { title = 'Syntax', description = 'Learn math, science and code by doing. Free.', current, home = false, bare = false } = Astro.props
 
 // On Dev the website reads what Dev's own account saved, as the app does: first in the
 // head, before the colour is asked for. A build for Beta or the public site has none of it.
@@ -78,8 +80,9 @@ const word = renderToStaticMarkup(createElement(SyntaxWord))
 
     <main id="main"><slot /></main>
 
-    {!home && <footer>
+    {!home && !bare && <footer>
       <a href={APP}>Open Syntax</a>
+      <a href={page('make/')}>Make a Course</a>
       <a href={page('changelog/')}>Changelog</a>
       <a href={GITHUB}>GitHub</a>
       <button type="button" data-theme-switch><span class="when-light">Night</span><span class="when-dark">Day</span></button>

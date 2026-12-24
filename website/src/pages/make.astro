@@ -1,0 +1,114 @@
+---
+// How a person makes a course: they connect their own AI, ask it, and play what it built. The steps for each AI are the
+// app's own (src/site/create/connect/routes.ts), so the two never tell a different story.
+import claude from '../../../src/site/create/brand/claude.svg?raw'
+import chatgpt from '../../../src/site/create/brand/chatgpt.svg?raw'
+import gemini from '../../../src/site/create/brand/gemini.svg?raw'
+import { claudeCodeCommand, claudeConnectHref, CONNECT_ROUTES } from '../../../src/site/create/connect/routes'
+import Head from '../components/Head.astro'
+import Layout from '../layouts/Layout.astro'
+import { APP, MCP, page } from '../lib/site'
+
+const AIS = [
+  { ...CONNECT_ROUTES.claude, mark: claude, openHref: claudeConnectHref(MCP), open: 'Add to Claude' },
+  { ...CONNECT_ROUTES['claude-code'], mark: claude, command: claudeCodeCommand(MCP) },
+  { ...CONNECT_ROUTES.chatgpt, mark: chatgpt, open: 'Open ChatGPT' },
+  { ...CONNECT_ROUTES.gemini, mark: gemini, open: 'Open Gemini' },
+]
+const ASKS = ['Make me a course about volcanoes. I am 12.', 'Turn my notes on cell division into a course.', 'Teach me fractions. I keep mixing up the bottom numbers.']
+---
+
+<Layout title="Make a Course | Syntax" description="Ask your own AI for a course about anything, and play it in Syntax." current="make">
+  <Head wide={['MAKE A COURSE']} narrow={['MAKE A', 'COURSE']} say="Make a Course" size={[0.8, 0.66]} on="moon" />
+  <div class="sheet">
+    <section>
+      <h2>Connect Your AI</h2>
+      <div>
+        <p>Give it this address once.</p>
+        <div class="copy"><code>{MCP}</code><button class="key key-small" type="button" data-copy={MCP}><span class="key-face">Copy</span></button></div>
+        <div class="ais">
+          {AIS.map(ai => (
+            <details name="ai">
+              <summary><span class="mark" set:html={ai.mark} /><b>{ai.label}</b><span>{ai.who}</span></summary>
+              <ol>
+                <li>{ai.add}{'command' in ai && <span class="copy"><code>{ai.command}</code><button class="key key-small" type="button" data-copy={ai.command}><span class="key-face">Copy</span></button></span>}</li>
+                <li>{ai.signIn}</li>
+                <li>{ai.ask}</li>
+              </ol>
+              <p class="rules">{ai.rules}</p>
+              {'open' in ai && <a class="key" href={ai.openHref}><span class="key-face">{ai.open}</span></a>}
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+    <section>
+      <h2>Ask for Anything</h2>
+      <ul>{ASKS.map(ask => <li class="bubble">{ask}</li>)}</ul>
+    </section>
+    <section>
+      <h2>Play It</h2>
+      <div>
+        <p>It opens in Syntax as real pages: things to sort, match, slide and work out, each with a reason why.</p>
+        <div class="pages">
+          {['sample-patterns-in-sound', 'sample-boolean-circuits', 'sample-counting-arrangements'].map(id => <img src={page(`app/${id}-phone.webp`)} width="585" height="1266" alt="A page of a course in Syntax" loading="lazy" />)}
+        </div>
+      </div>
+    </section>
+    <section>
+      <h2>Or Build It by Hand</h2>
+      <div>
+        <p>Create in Syntax lets you put every page together yourself, and change what your AI made.</p>
+        <a class="key key-big" href={`${APP}create`}><span class="key-face">Open Create</span></a>
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLElement>('[data-copy]')) {
+    const face = button.querySelector('.key-face')!
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy!)
+        face.textContent = 'Copied'
+      } catch {
+        // A browser that will not copy still lets the address be selected.
+        getSelection()?.selectAllChildren(button.parentElement!.querySelector('code')!)
+        face.textContent = 'Selected'
+      }
+      setTimeout(() => { face.textContent = 'Copy' }, 1600)
+    })
+  }
+</script>
+
+<style>
+  section p { max-width: 46ch; margin: 14px 0 20px; font-size: 18px; font-weight: 500; line-height: 1.45; letter-spacing: -0.01em; }
+  .copy { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 18px; border: 2px solid var(--sx-border-strong); border-radius: 18px; }
+  code { overflow-x: auto; padding: 6px 0; font-family: var(--sx-font-mono); font-size: 15px; white-space: nowrap; }
+  .ais { margin-top: 26px; border-top: 2px solid var(--sx-border); }
+  details { border-bottom: 2px solid var(--sx-border); }
+  summary { display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 0 14px; padding: 18px 0; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  .mark { grid-row: span 2; }
+  .mark :global(svg) { width: 30px; height: 30px; }
+  summary b { font-size: 21px; font-weight: 750; letter-spacing: -0.03em; line-height: 1.2; }
+  summary > span:last-child { color: var(--sx-ink-muted); font-size: 15px; font-weight: 550; }
+  details ol { display: grid; gap: 12px; margin: 4px 0 18px; padding-left: 44px; counter-reset: step; }
+  details li { position: relative; max-width: 52ch; font-size: 17px; line-height: 1.45; counter-increment: step; }
+  details li::before { content: counter(step); position: absolute; left: -44px; width: 30px; font-weight: 800; text-align: center; }
+  details .copy { margin-top: 10px; }
+  details .rules { margin: 0 0 20px 44px; color: var(--sx-ink-muted); font-size: 15px; }
+  details > .key { margin: 0 0 26px 44px; }
+  .bubble { width: fit-content; max-width: 100%; margin-bottom: 14px; padding: 16px 22px; border-radius: 24px 24px 24px 6px; background: var(--sx-ink); color: var(--sx-bg); font-size: 20px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.25; }
+  .pages { display: flex; gap: 14px; margin: 0 -20px; padding: 0 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .pages img { flex: none; width: 240px; height: auto; border: 3px solid #434853; border-radius: 32px; scroll-snap-align: center; }
+
+  @media (min-width: 1040px) {
+    section p { margin-top: 6px; font-size: 21px; }
+    code { font-size: 18px; }
+    .bubble { font-size: 27px; padding: 20px 28px; }
+    .pages { justify-content: space-between; margin: 0; padding: 0; }
+    .pages img { width: calc((100% - 48px) / 3); }
+  }
+</style>

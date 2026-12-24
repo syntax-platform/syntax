@@ -125,7 +125,8 @@ export function drawLand(look: Look, shape: Shape, clouds: Picture): PixelStage 
   }
   fill(x => 92 + Math.sin(x * 0.05 + 1.3) * 5 + Math.sin(x * 0.115 + 2.6) * 2, paint.far, null)
   fill(x => hillUp(scene, x), paint.hill, paint.hillLip, mixRgb(paint.hill, paint.near, 0.35))
-  if (look === 'moon' || look === 'mars') craters(s, wide, y, x => hillUp(scene, x - mid), mixRgb(paint.hill, paint.near, 0.5), paint.hillLip)
+  // Words lie on the middle of both hills on a computer, so it is smooth there.
+  if (look === 'moon' || look === 'mars') craters(s, wide, !wide ? 0 : look === 'mars' ? 125 : 78, y, x => hillUp(scene, x - mid), mixRgb(paint.hill, paint.near, 0.5), paint.hillLip)
   fill(x => frontUp(scene, x), mixRgb(paint.near, paint.nearLip, 0.1), paint.nearLip, paint.near, 11)
   // The foot is one flat colour, which the next part of the page goes on from.
   for (let row = h - 4; row < h; row++) for (let x = 0; x < w; x++) s.setBgPixel(x, row, paint.near)
@@ -162,11 +163,12 @@ export function drawUnder(look: Look, shape: Shape): PixelStage {
   return s
 }
 
-function craters(s: PixelStage, wide: boolean, y: (up: number) => number, top: (x: number) => number, dark: RGB, lit: RGB): void {
+function craters(s: PixelStage, wide: boolean, smooth: number, y: (up: number) => number, top: (x: number) => number, dark: RGB, lit: RGB): void {
   for (let i = 0; i < (wide ? 26 : 9); i++) {
     const cx = Math.floor(hash(i + 11) * s.w)
     const cy = y(top(cx) - 9 - hash(i + 51) * 34)
     const r = 3 + hash(i + 91) * 7
+    if (Math.abs(cx - s.w / 2) < smooth + r) continue
     for (let dy = -3; dy <= 3; dy++)
       for (let dx = -Math.ceil(r); dx <= r; dx++) {
         const d = Math.hypot(dx / r, dy / (r * 0.34))

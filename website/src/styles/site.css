@@ -116,6 +116,22 @@ h1, h2 { font-weight: 800; letter-spacing: -0.06em; line-height: 0.92; }
   .underside { width: calc(900 * var(--p) * 1px); margin-left: calc(-450 * var(--p) * 1px); }
 }
 
+/* A page of words: a sheet with round shoulders, over the land its name stands on. A part of it has its name beside it. */
+.sheet {
+  position: relative;
+  padding: 48px 20px 90px;
+  border-radius: 34px 34px 0 0;
+  background: var(--sx-bg);
+}
+.sheet > * + * { margin-top: 72px; }
+.sheet h2 { font-size: 34px; letter-spacing: -0.045em; line-height: 1.05; text-wrap: balance; }
+@media (min-width: 1040px) {
+  .sheet { padding: 96px max(48px, (100vw - 1240px) / 2) 140px; border-radius: 64px 64px 0 0; }
+  .sheet > * { display: grid; grid-template-columns: 420px 1fr; gap: 48px; }
+  .sheet > * + * { margin-top: 120px; }
+  .sheet h2 { position: sticky; top: 96px; align-self: start; font-size: 46px; }
+}
+
 /* Syntax's raised key: a face on a darker side. Pressing moves only the face. */
 .key {
   display: inline-grid;
