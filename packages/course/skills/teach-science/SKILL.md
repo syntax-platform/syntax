@@ -26,6 +26,7 @@ The learner should predict what happens and say why. Names come after the thing 
 ## Get right
 
 - Know the usual wrong ideas and make them the wrong choices: plants get their mass from soil, heavy things fall faster, bonds release energy when they break.
+- An equation just shown is not asked for again. Ask for a smaller one first, or for what changes when one part does.
 - Every equation in words first, then in symbols, with what each letter stands for and its unit.
 - Ask "what would happen if", "which result shows it", "why does". Not "what is the definition of".
 - Say what is a model or a simplification when it matters.

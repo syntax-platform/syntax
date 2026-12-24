@@ -5,6 +5,7 @@
 import { z } from 'zod'
 import { REFERENCES, SKILLS } from './directions.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
+import { EXAMPLE_LESSONS } from './example-lessons.js'
 import type { KindRegistry } from './kinds.js'
 import type { Problem } from './problems.js'
 import { proseOf, saidIn, wordCount } from './said.js'
@@ -322,6 +323,7 @@ export function planKept(plan: Plan, courseId: string, course: Pick<CourseDoc, '
     skill('write-a-page'),
     skill('answer-mistakes'),
     `# The kinds of page\n\n${kindsText(kinds, plan.subject)}\n\nAbove any page that asks, "before" shows something: [{ "text": "..." }] or [{ "figure": { "type": "code", "language": "java", "code": "..." } }] or [{ "figure": { "type": "bars", "title": "...", "bars": [{ "label": "...", "value": 3 }] } }]. It stands beside "input", not inside it.`,
+    `# One whole lesson\n\nThis is how good a lesson should be. Take its care, not its words, its order or its kinds of page.\n\n${JSON.stringify(EXAMPLE_LESSONS[plan.subject])}`,
     ...(next ? [`# Write this now\n\n${briefOf(plan, next, (course?.lessons.length ?? 0) + 1)}`] : []),
   ].join('\n\n')
 }
