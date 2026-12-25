@@ -41,28 +41,26 @@ Plan in the tool, not in the chat: the chat has a limit, and the lessons need it
 
 ## Write
 
-A lesson is 7 to 9 pages in this shape:
+A lesson is 7 or 8 pages in this shape:
 
-1. **Try, two or three pages.** The first page asks. The thing asked about stands in `before`, and looking at it is enough to answer. Then the same question with one thing changed.
+1. **Try, two or three pages.** The first page asks. The thing asked about stands in `before`, and looking at it is enough to answer. Then one thing changes, and with it what the learner has to do.
 2. **Name it, one text page, under 40 words.** What they just did, why it works, what it is called.
 3. **Again, a step harder each time.** Turned round, half built, broken, built alone.
 4. **Last page, where the trap wins.** A new case in which the usual mistake gives a tempting answer. That answer is one of the wrong ones.
 
 On every page:
 
-- Nobody can work out a foreign word, a date or a new symbol. Show it with its meaning in `before`, on the page that uses it.
+- At most three pages pick from a list (choose-one, choose-many). On the others the learner makes the answer: keypad, fill-gaps, put-in-order, match-pairs, plot.
 - The question is one sentence of about ten words, and the whole page under 40 with its choices. All it needs is on this page; the learner cannot see the last one.
-- On more than half the questions the learner makes the answer: keypad, fill-gaps, put-in-order, build-from-tiles, plot, write-code.
-- A wrong choice is what somebody who half understands would say, and about as long as the right one. Its `hint` says what they did and where to look, never the answer: "That counts the 5 too. Is 5 less than 5?"
-- Write `why` straight after the question: work the answer out there, from what is on this page ("18 is not more than 20, so the fee is 4"), and only then the answer and the choices.
-- A rule says when it holds. "Always", "every" and "only" are nearly always wrong.
+- Nobody can work out a foreign word, a date or a new symbol. Show it with its meaning in `before`, on the page that uses it.
+- Write `why` before the answer: work it out there, only from what the page shows ("18 is not more than 20, so the fee is 4"). Then the answer and the choices.
+- A wrong choice is what somebody who half understands would say. Its `hint` says what they did and where to look, never the answer: "That counts the 5 too. Is 5 less than 5?" Never call it luck or a mistake when the method is sound.
+- A rule says when it holds. If touching or doing a thing can hurt, the page says so.
 - Short everyday words. A choice is under 60 characters. No talk about the course or the lesson.
 
 ## Look back
 
-Read the first and the last lesson with read_lesson, as the learner, answering before you look at `answer`. With edit_course, mend what is wrong, what a second answer also fits, and any word nobody explained.
-
-Then tell the person in two sentences what they can now do, with the `open` link, and offer the next part. Do not paste lessons into the chat.
+Tell the person in two sentences what they can now do, with the `open` link, and offer the next part. Do not paste lessons into the chat, and do not read them again. If you remember a mistake, mend it first with edit_course.
 
 ## Change
 

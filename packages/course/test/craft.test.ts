@@ -8,7 +8,7 @@ const read = (id: string, body = 'A loop runs its body again and again.') => ({ 
 const ask = (id: string, input: object = {}) => ({
   id, kind: 'choose-one',
   input: {
-    prompt: 'What does this print?', answer: 'a', why: 'The cut drops the decimals.',
+    prompt: `What does line ${id.charCodeAt(0)} print?`, answer: 'a', why: 'The cut drops the decimals.',
     choices: [{ id: 'a', label: '7' }, { id: 'b', label: '8', hint: 'That rounds up. A cast does not.' }], ...input,
   },
 }) as PageDoc
@@ -44,7 +44,9 @@ describe('craftProblems', () => {
     expect(codes(ask('a', { prompt: 'Which of these are reasons the tutorial gives for using Java?' }))).toEqual(['asks-about-the-text'])
     expect(codes(ask('a', { prompt: 'The same program, but age is 12. What does it print?' }))).toEqual(['not-on-the-page'])
     expect(codes(ask('a', { choices: [{ id: 'a', label: '7' }, { id: 'b', label: '8' }] }))).toEqual(['silent-mistake'])
-    expect(codes(ask('a', { choices: [{ id: 'a', label: '7' }, { id: 'b', label: '8', hint: 'It prints 7.' }, { id: 'c', label: '9', hint: 'Nothing is added.' }] }))).toEqual(['hint-gives-answer'])
+    expect(codes(ask('a', { choices: [{ id: 'a', label: 'seven' }, { id: 'b', label: '8', hint: 'It prints seven.' }, { id: 'c', label: '9', hint: 'Nothing is added.' }] }))).toEqual(['hint-gives-answer'])
+    // "Line 7" does not say that the answer is 7.
+    expect(codes(ask('a', { choices: [{ id: 'a', label: '7' }, { id: 'b', label: '8', hint: 'Look at line 7 again.' }, { id: 'c', label: '9', hint: 'Nothing is added.' }] }))).toEqual([])
     expect(codes(ask('a', { why: undefined }))).toEqual(['no-reason'])
     expect(codes(ask('a'), ask('b'), ask('c'), ask('d'))).toEqual(['one-kind-only'])
   })

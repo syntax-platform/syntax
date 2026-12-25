@@ -11,7 +11,7 @@ import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackEr
 import { applyOps, checkCourse, craftProblems, craftProblemsAdded, listKinds, listOps, mixChoices, readKind, spellOut, taskOf, upgradeCourse, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
 import { courseKinds } from '@syntax-platform/course/parts'
-import { workCourse } from '@syntax-platform/course/work'
+import { shownCodeProblems, workCourse } from '@syntax-platform/course/work'
 import { workEdits } from './workEdits.ts'
 import type { Db } from './db/index.ts'
 import { aiConnections, courseChanges, courseMembers, courses, oauthClients, runs } from './db/schema.ts'
@@ -613,7 +613,7 @@ function prepareCourse(input: unknown, actor?: Pick<Actor, 'kind'>) {
   const worked = workCourse(upgraded.input)
   const checked = worked.problems.length ? { ok: false as const, problems: worked.problems, warnings: [] } : checkCourse(worked.course, kinds)
   if (checked.ok && actor && actor.kind !== 'person') {
-    const problems = craftProblems(checked.course, kinds)
+    const problems = [...shownCodeProblems(checked.course), ...craftProblems(checked.course, kinds)]
     if (problems.length) return { ok: false as const, problems, warnings: checked.warnings, notes: upgraded.notes }
     checked.course.lessons = checked.course.lessons.map(lesson => ({ ...lesson, pages: lesson.pages.map(mixChoices) }))
   }

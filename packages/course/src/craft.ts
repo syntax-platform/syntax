@@ -1,6 +1,7 @@
 // What makes a course poor to learn from, found by reading it. checkCourse says whether a course works; this
 // says whether it teaches. An AI's course is refused for these, each with a sentence that says how to fix it.
 // A person's own course never is.
+import { askedTwice, certainFaults } from './certain.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
 import type { KindRegistry } from './kinds.js'
 import type { Problem } from './problems.js'
@@ -26,6 +27,11 @@ export const craftFixes = {
   'starts-telling': 'Start with a question. Put the scene or the code of this page in its "before", and ask something that looking at it answers.',
   'only-picks': 'Turn one or two of the questions into fill-gaps, so the learner writes part of it from tiles.',
   'one-mould': 'Build this lesson another way: start with a broken example, a number to work out, or something to put together, and end on another kind.',
+  'false-sum': 'Work it out again, then put right every number on this page that came from it.',
+  'wrong-reply': 'Say what really gives this answer, or put the answer that mistake gives.',
+  'thinking-aloud': 'Work it out again before you send it, and say only what is so.',
+  'asked-twice': 'Change what has to be done, not only the words or the numbers: ask it backwards, leave out a step, or bring in the next thing. Or drop it.',
+  'python-error': 'Say SyntaxError, or show code that Python can read.',
   'crowded-name': 'Name what happens in it, one thing: "Stop One Early". If it holds several subjects, make each its own lesson.',
 }
 type Code = keyof typeof craftFixes
@@ -66,11 +72,14 @@ const SENDS_AWAY = /(?:^|[.!:]\s+|\bnow |\bthen |^build:?\s)(?:open|launch|insta
 
 const words = (text: string) => ` ${text.toLowerCase().replace(/[`$*_"'“”‘’]/g, '').replace(/[^\p{L}\p{N}.+%/=<>-]+/gu, ' ').replace(/[.](?=\s|$)/g, '').trim()} `
 
+/** "2" is also in "line 2" and "2 of them". */
+const SHORT_ANSWER = 3
+
 type Choice = { id: string; label: string; hint?: string }
 
 function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: string; message: string }[] {
   const input = page.input as Record<string, any>
-  const found: { code: Code; field: string; message: string }[] = []
+  const found: { code: Code; field: string; message: string }[] = certainFaults(page)
   if (isReading(page)) {
     const body = String(input.body ?? '')
     const items = body.match(LIST_LINE)?.length ?? 0
@@ -102,7 +111,7 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
       // Every page is worked from what stands on it, so a hint may point at a word or number that is there. With two
       // choices the other one is plain anyway.
       const seen = words([prompt, ...(page.before ?? []).map(part => JSON.stringify(part))].join(' '))
-      const told = choices.filter(choice => !right.has(choice.id) && choice.hint && words(choice.hint).includes(words(answer)))
+      const told = answer.length < SHORT_ANSWER ? [] : choices.filter(choice => !right.has(choice.id) && choice.hint && words(choice.hint).includes(words(answer)))
       if (told.length && choices.length > 2 && !seen.includes(words(answer))) found.push({ code: 'hint-gives-answer', field: 'choices', message: `The ${told.length > 1 ? 'hints' : 'hint'} for ${told.map(c => `"${c.label}"`).join(' and ')} ${told.length > 1 ? 'say' : 'says'} the right answer, "${answer}".` })
     }
   }
@@ -151,6 +160,7 @@ function lessonProblems(lesson: LessonDoc): { code: Code; page?: number; message
   const doing = pages.filter(page => !isReading(page) && page.kind !== 'read-code')
   pages.forEach((page, i) => {
     if (i >= READING_RUN && pages.slice(i - READING_RUN, i + 1).every(isReading)) found.push({ code: 'reading-run', page: i, message: `This is page ${READING_RUN + 1} of reading in a row.` })
+    if (askedTwice(pages[i - 1], page)) found.push({ code: 'asked-twice', page: i, message: 'This asks what the page before it asked, and the learner has just done that.' })
   })
   if (pages.length >= 3 && !doing.length) found.push({ code: 'nothing-to-do', message: `"${lesson.name}" has ${pages.length} pages and nothing for the learner to do.` })
   else if (pages.length >= 4 && reading / pages.length > READING_SHARE) found.push({ code: 'reading-most', message: `${reading} of the ${pages.length} pages of "${lesson.name}" are only for reading.` })

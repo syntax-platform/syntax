@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest'
+import { askedTwice, certainFaults } from '../src/certain.js'
+import type { CourseDoc, PageDoc } from '../src/index.js'
+import { falseSum } from '../src/sums.js'
+import { shownCodeProblems } from '../src/work/index.js'
+
+const page = (kind: string, input: object, before?: object[]) => ({ id: 'p', kind, input, ...(before ? { before } : {}) }) as unknown as PageDoc
+const codes = (one: PageDoc) => certainFaults(one).map(({ code, field }) => `${field} ${code}`)
+
+describe('sums on a page', () => {
+  it('works each one out again', () => {
+    expect(falseSum('9 x 1.5 = 12.5')).toEqual({ sum: '9 × 1.5 = 12.5', is: '13.5' })
+    expect(falseSum('First $18 + 4 = 22$, then 10% of 200 is 30.')).toMatchObject({ is: '20' })
+    for (const wrong of ['3 + 4 × 2 = 14', '1/2 + 1/3 = 2/5', '£1,200 ÷ 4 = £400', '(2 + 3) × 4 = 24', '$\\frac{1}{2} \\times \\frac{1}{6} = \\frac{1}{8}$', '40 + 5 = 46.']) expect(falseSum(wrong), wrong).not.toBeNull()
+  })
+
+  it('leaves alone what is true, rounded, said to be wrong, or not only a sum', () => {
+    for (const fine of [
+      '9 x 1.5 = 13.5', '10% of 200 = 20', '2 ÷ 3 = 0.67', '1/3 = 33%', '7 ÷ 2 = 3 remainder 1', '2x + 3 = 7', 'x = 4 + 1', '10 + 4 = 2 on a clock', '10 o\'clock + 4 hours = 2 o\'clock',
+      'Leo says 3 + 4 = 8.', '3 + 4 is not 8', '`x == 3 + 4`', 'A chance of 4 is 1/6', '5 − 3 = 2, and 2 × 4 = 8', '2^3 = 8', '1 + 1 = 10 in binary', 'Six 10%s: 6 × 20 = 120', '1.5V + 1.5V = 3V', 'total = 3 + 4', '3 + 4 = 7 + 1 more',
+    ]) expect(falseSum(fine), fine).toBeNull()
+  })
+})
+
+describe('certainFaults', () => {
+  it('finds a false sum in what the page says, never in the scene or the question', () => {
+    expect(codes(page('choose-one', { prompt: 'Mia writes 9 + 1 = 11. Is she right?', why: '9 + 1 = 11.', choices: [] }, [{ text: '2 + 2 = 5' }]))).toEqual(['why false-sum'])
+  })
+
+  it('finds a reply that names a mistake which gives another answer', () => {
+    const pad = (prompt: string, entry: string, say: string) => codes(page('keypad', { prompt, sameAs: '1', mistakes: [{ entry, say }] }))
+    expect(pad('A battery gives 9 volts. There are 1.5 of them.', '13.5', 'That adds. Which is it?')).toEqual(['mistakes[0].say wrong-reply'])
+    expect(pad('How many 10%s are in 35%?', '3', 'That looks like 3% + 5%. Look again.')).toEqual(['mistakes[0].say wrong-reply'])
+    expect(pad('12 boxes with 18 pencils in each. How many?', '30', 'That adds the boxes and the pencils.')).toEqual([])
+    expect(pad('12 boxes with 18 pencils in each. How many?', '31', 'That adds, with a slip.')).toEqual([])
+  })
+
+  it('finds the writer thinking aloud, not the ordinary words', () => {
+    const why = (said: string) => codes(page('choose-one', { prompt: 'Who?', why: said, choices: [] }))
+    expect(why('D is earliest 4th. Wait, A is 1st.')).toEqual(['why thinking-aloud'])
+    expect(why('The options are 2 and 3. Actually both fit.')).toEqual(['why thinking-aloud'])
+    expect(why('Wait for the light. It actually turns green after a wait of 12 seconds.')).toEqual([])
+  })
+
+  it('knows which line Python cannot read at all', () => {
+    const says = (code: string, why = 'Python looks for a name and stops with a NameError.') => codes(page('choose-one', { prompt: 'What happens?', why, choices: [] }, [{ figure: { type: 'code', language: 'python', code } }]))
+    expect(says('print(Hello!)')).toEqual(['why python-error'])
+    expect(says('print(good morning)')).toEqual(['why python-error'])
+    for (const code of ['print(hello)', 'print(not ready)', 'print("good morning")', 'print(a, b)']) expect(says(code), code).toEqual([])
+    expect(says('print(Hello!)', 'A SyntaxError. With `print(Hello)` it would be a NameError.')).toEqual([])
+  })
+})
+
+it('knows a question that was just asked', () => {
+  const pad = (prompt: string, sameAs: string, text: string) => page('keypad', { prompt, sameAs }, [{ text }])
+  const first = pad('Find 47% of £200.', '94', '10% of £200 = £20\n1% of £200 = £2')
+  expect(askedTwice(first, pad('Find 63% of £500.', '315', '10% of £500 = £50\n1% of £500 = £5'))).toBe(true)
+  expect(askedTwice(first, pad('94 is 47% of what number?', '200', '10% of £200 = £20\n1% of £200 = £2'))).toBe(false)
+  expect(askedTwice(page('keypad', { prompt: 'What is 7 - 4?', sameAs: '3' }), page('keypad', { prompt: 'What is 4 - 7?', sameAs: '-3' }))).toBe(false)
+  const bag = (coins: string, prompt: string) => pad(prompt, '8', `A bag has ${coins} coins.`)
+  expect(askedTwice(bag('2 gold and 6 silver', 'How many coins are in the bag?'), bag('2 gold coins and 6 silver', 'How many coins are in the bag altogether?'))).toBe(true)
+  // One sign changed in a program is the whole question.
+  const code = (line: string) => page('choose-one', { prompt: 'What does the screen show now?', answer: 'a', choices: [{ id: 'a', label: 'Free' }] }, [{ figure: { type: 'code', language: 'python', code: line } }])
+  expect(askedTwice(code('if total > 20: print("Free")'), code('if total >= 20: print("Free")'))).toBe(false)
+})
+
+it('runs the program a question shows, and compares the answer with what it prints', () => {
+  const course = (one: PageDoc) => ({ lessons: [{ id: 'l', name: 'L', pages: [one] }] }) as unknown as CourseDoc
+  const shown = (code: string, input: object, kind = 'choose-one', language = 'javascript') => shownCodeProblems(course(page(kind, { prompt: 'What does this print?', ...input }, [{ figure: { type: 'code', language, code } }]))).map(({ code, message }) => `${code} ${message}`)
+  const choices = [{ id: 'a', label: '`3`' }, { id: 'b', label: '`12`' }]
+  expect(shown('console.log("1" + 2)', { answer: 'a', choices })).toEqual(['code-prints-other The answer here is "`3`". Syntax ran the code, and it prints "12".'])
+  expect(shown('console.log("1" + 2)', { answer: 'b', choices })).toEqual([])
+  expect(shown('let n = 0\nfor (let i = 0; i < 3; i++) n += i\nconsole.log(n)', { sameAs: '6' }, 'keypad', 'typescript')).toHaveLength(1)
+  expect(shown('console.log(1)\nconsole.log(2)', { answer: 'a', choices: [{ id: 'a', label: '1, then 2' }, { id: 'b', label: '2' }] })).toEqual([])
+  // No choice says what it prints, it stops, it never ends, or Syntax cannot run it: not certain, so nothing is said.
+  expect(shown('console.log("5")', { answer: 'a', choices })).toEqual([])
+  expect(shown('console.log(x)', { answer: 'a', choices })).toEqual([])
+  expect(shown('while (true) {}', { answer: 'a', choices })).toEqual([])
+  expect(shown('print("12")', { answer: 'a', choices }, 'choose-one', 'python')).toEqual([])
+})

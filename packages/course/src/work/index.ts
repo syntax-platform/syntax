@@ -9,7 +9,7 @@ import { checkCode } from './code.js'
 import { checkKeypad } from './keypad.js'
 import { checkTiles } from './tiles.js'
 
-export { checkCode, runCode } from './code.js'
+export { checkCode, runCode, shownCodeProblems } from './code.js'
 export { checkKeypad } from './keypad.js'
 export { checkTiles } from './tiles.js'
 

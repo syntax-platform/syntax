@@ -57,7 +57,7 @@ test('lessons sent at once land in the order of the plan, whichever is saved fir
   const { body: kept } = await send('/api/plans', three)
   const lessons = `/api/plans/${kept.courseId}/lessons`
   for (const [lessonId, extra] of [['say-three-things', []], ['make-it-talk', [order, gaps]], ['say-two-things', [gaps]]] as const) {
-    assert.equal((await send(lessons, { lessonId, pages: [...pages, ...extra] })).status, 200)
+    assert.equal((await send(lessons, { lessonId, pages: [...extra, ...pages] })).status, 200)
   }
   const { body } = await call('GET', `/api/courses/${kept.courseId}`, as)
   assert.deepEqual(body.course.lessons.map((lesson: any) => lesson.id), ['make-it-talk', 'say-two-things', 'say-three-things'])
@@ -74,24 +74,6 @@ test('a refused lesson is mended with only the page that changes', async () => {
   assert.match((await send(lessons, { lessonId: 'make-it-talk', pages: [{ kind: 'choose-one', input: { why: 'x' } }] })).body.error, /from 0 to 4/)
   const mended = await send(lessons, { lessonId: 'make-it-talk', pages: [{ at: 3, kind: 'choose-one', input: { why: 'Quotes mark the text.' } }] })
   assert.equal(mended.status, 200, JSON.stringify(mended.body))
-  await close()
-})
-
-test('a lesson is held once, until the AI has tried to prove it wrong', async () => {
-  const { send, close } = await ai()
-  const { body: kept } = await send('/api/plans', { ...plan, request: 'ready' })
-  const write = (more: object) => send(`/api/plans/${kept.courseId}/lessons`, { lessonId: 'make-it-talk', ...more })
-  const held = await write({ pages })
-  assert.equal(held.status, 422)
-  assert.match(held.body.error, /held, not saved/)
-  assert.match(held.body.next, /solve it again step by step/)
-  const check = pages.map((_, at) => ({ at, found: 'Hi shows, and nothing else.', ok: at !== 1 }))
-  assert.match((await write({ pages: [], check })).body.error, /You found pages\[1\] wrong/)
-  const saved = await write({ pages: [{ at: 1, kind: 'choose-one', input: { why: 'The quotes stay behind.' } }], check })
-  assert.equal(saved.status, 200, JSON.stringify(saved.body))
-  // One that never sends a check is held twice and no more.
-  const other = (more: object) => send(`/api/plans/${kept.courseId}/lessons`, { lessonId: 'say-two-things', ...more })
-  assert.deepEqual([(await other({ pages })).status, (await other({ pages: [] })).status, (await other({ pages: [] })).status], [422, 422, 200])
   await close()
 })
 
@@ -119,5 +101,18 @@ test('every problem of a lesson comes at once, and a plan is its owner\'s alone'
   const other = (await connect('u2')).tokens.access_token
   assert.equal((await send(lessons, { lessonId: 'make-it-talk', pages }, other)).status, 404)
   assert.equal((await send('/api/plans', { ...plan, courseId: kept.courseId }, other)).status, 404)
+  await close()
+})
+
+test('a page whose own words cannot be true is refused, with what is wrong, and mended alone', async () => {
+  const { send, close } = await ai()
+  const { body: kept } = await send('/api/plans', plan)
+  const lessons = `/api/plans/${kept.courseId}/lessons`
+  const sum = { kind: 'keypad', input: { prompt: 'Three tickets cost 4 each. What does it print?', sameAs: '12', form: 'number', whyRight: '3 × 4 = 14.', mistakes: [{ entry: '7', say: 'That adds. Each ticket costs 4.' }] } }
+  const refused = await send(lessons, { lessonId: 'make-it-talk', pages: [...pages, sum] })
+  assert.equal(refused.status, 422)
+  assert.deepEqual(refused.body.problems.map(({ at, code, message }: any) => [at, code, message]), [['pages[5].input.whyRight', 'false-sum', 'This says 3 × 4 = 14, and it is 12.']])
+  assert.match(refused.body.next, /"at": 5/)
+  assert.equal((await send(lessons, { lessonId: 'make-it-talk', pages: [{ at: 5, kind: 'keypad', input: { whyRight: '3 × 4 = 12.' } }] })).status, 200)
   await close()
 })
