@@ -21,6 +21,7 @@ export { captionAt, curvesAt, judgePlot, movesOf, parseFormula, settled, shapesA
 
 export { drawCircuit, FOOT as CIRCUIT_FOOT, type Drawing, type Net } from './kinds/circuit.js'
 export { aimsOf, answerTo, chanceAt, circuitOf, kindOfControl, labelOf, resultsAt, meets, sayAim, sayValue, spanOf, startSetting, stopsOfControl, TRIES, type ChangeAndSeeControl, type ChangeAndSeeInput, type Setting } from './kinds/change-and-see.js'
+export { parseRule, shown, type Formula } from './kinds/formula.js'
 export { brokenClues, thingTiles, type SolveCluesAnswer, type SolveCluesInput } from './kinds/solve-clues.js'
 
 import type { Verdict, ActionCall, ActionOffer, Outcome } from './parts/core/contract.js'

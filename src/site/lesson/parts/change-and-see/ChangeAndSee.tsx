@@ -9,6 +9,8 @@ import { Rich } from '../core/Rich'
 import { Slider } from '../core/Slider'
 import { Circuit } from './Circuit'
 import { drawnOf, isLevelling, type Mark } from './drawn'
+import { SceneView } from './Scene'
+import { sceneOf } from './scenes'
 import { Thing } from './Thing'
 import { Tries, useTries } from './Tries'
 import './change-and-see.css'
@@ -46,11 +48,12 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
   const net = circuitOf(input)
   const chance = chanceAt(input, setting)
   const tries = useTries(chance)
-  const things = net ? [] : drawnOf(input, setting)
+  const scene = sceneOf(input)
+  const things = net || scene ? [] : drawnOf(input, setting)
   const level = isLevelling(input, things)
   const best = useBest(input, results, covered)
   const switches = net ? [] : input.controls.filter(control => kindOfControl(control) === 'switch')
-  const others = input.controls.filter(control => kindOfControl(control) !== 'switch')
+  const others = scene ? [] : input.controls.filter(control => kindOfControl(control) !== 'switch')
   const said = input.results.map(result => `${labelOf(result)}: ${typeof results[result.name] === 'boolean' ? (results[result.name] ? 'lit' : 'dark') : sayValue(results[result.name]!, result.unit)}.`).join(' ')
   const rows = (switches.length ? 1.4 : 0) + others.length + (chance === null ? 0 : 1)
 
@@ -58,7 +61,9 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
     <div className="sx-see" data-testid="page-change-and-see" data-mark={mark} data-beside={rows >= 4 ? '' : undefined} role="group" aria-labelledby={id}>
       <Question text={input.prompt} id={id} />
 
-      {net ? <Circuit input={input} net={net} setting={setting} locked={locked} mark={mark} covered={covered} asked={asked} onFlip={flip} /> : (
+      {net ? <Circuit input={input} net={net} setting={setting} locked={locked} mark={mark} covered={covered} asked={asked} onFlip={flip} /> : scene ? (
+        <SceneView scene={scene} input={input} setting={setting} results={results} locked={locked} onSet={set} />
+      ) : (
         <div className="sx-see-stage sx-part" data-many={things.length > 2 ? '' : undefined} data-crowd={things.length > 4 ? '' : undefined} style={{ '--count': things.length + (chance === null ? 0 : 1.6) } as CSSProperties}>
           {things.map((drawn, i) => (
             <Thing key={drawn.name} drawn={drawn} value={results[drawn.name]!} says={covered ? '?' : sayValue(results[drawn.name]!, drawn.unit)} covered={covered} tint={i} of={things.length} level={level} best={best(drawn.name)} met={mark ? at => aimsOf(input).some(aim => aim?.name === drawn.name && aim.value === at && meets(aim, results[drawn.name]!)) : undefined}>
