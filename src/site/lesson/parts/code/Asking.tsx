@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CornerDownLeft } from 'lucide-react'
 import { stoppedInWords, type CodeRun } from '@syntax-platform/course/parts/code/run'
 import { Rich } from '../core/Rich'
+import { bringIn } from './bringIn'
 
 const MOST_ANSWERS = 60
 
@@ -13,6 +14,8 @@ export function Asking({ code, focus }: { code: string; focus?: boolean }) {
   const [failed, setFailed] = useState(false)
   const [seed] = useState(() => Math.random() * 2 ** 32 >>> 0)
   const field = useRef<HTMLInputElement>(null)
+  const again = useRef<HTMLButtonElement>(null)
+  const end = useRef<HTMLSpanElement>(null)
   /** Only someone who is playing gets the keyboard. */
   const playing = useRef(focus)
   useEffect(() => {
@@ -24,9 +27,9 @@ export function Asking({ code, focus }: { code: string; focus?: boolean }) {
   }, [code, typed, seed])
   const asks = run?.stopped?.name === 'EOFError' && typed.length < MOST_ANSWERS
   useEffect(() => {
-    if (!asks || !playing.current) return
-    field.current?.focus({ preventScroll: true })
-    field.current?.scrollIntoView?.({ block: 'nearest' })
+    if (!run) return
+    if (playing.current) (asks ? field.current : again.current)?.focus({ preventScroll: true })
+    bringIn(end.current)
   }, [asks, run])
 
   const answer = (event: FormEvent) => {
@@ -50,7 +53,8 @@ export function Asking({ code, focus }: { code: string; focus?: boolean }) {
           <button type="submit" className="sx-code-plain" aria-label="Enter"><CornerDownLeft aria-hidden="true" /></button>
         </form>
       ) : run.stopped ? <p className="sx-code-end"><Rich text={stoppedInWords(run.stopped, code, 'python')} /></p> : null}
-      {typed.length && !asks ? <button type="button" className="sx-code-plain sx-code-again" onClick={() => setTyped([])}>Play Again</button> : null}
+      {typed.length && !asks ? <button ref={again} type="button" className="sx-code-plain sx-code-again" onClick={() => setTyped([])}>Play Again</button> : null}
+      <span ref={end} className="sx-code-ends" aria-hidden="true" />
     </>
   )
 }

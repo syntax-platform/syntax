@@ -4,15 +4,12 @@ import { useEffect, useRef, useState } from 'react'
 import { readPage } from '@syntax-platform/course/parts/code/web'
 import { stoppedInWords, type CodeRun, type RunLanguage } from '@syntax-platform/course/parts/code/run'
 import { useLab } from '../../../core/labs'
-import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { Rich } from '../core/Rich'
 import { Asking } from './Asking'
+import { bringIn } from './bringIn'
 import { runnable } from './runnable'
 import { useTitle, WebView } from './WebView'
 import './code.css'
-
-/** The footer has just opened over this place, so it is brought into view. */
-const bringIn = (panel: HTMLElement | null) => panel?.scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
 
 const asks = (run: CodeRun) => run.stopped?.name === 'EOFError'
 const says = (run: CodeRun) => asks(run) || (!run.stopped && run.printed.some(line => line.trim()))

@@ -394,3 +394,4 @@
 .sx-code-ask input { flex: 1; min-width: 120px; height: 44px; padding: 0 10px; border: 2px solid var(--sx-tile-line); border-radius: 12px; background: var(--sx-bg); color: var(--ink); font: inherit; }
 .sx .sx-code-ask input:focus { outline: none; border-color: var(--ring); }
 .sx-code-again { margin: 4px 0 -8px -12px; }
+.sx-code-ends { display: block; scroll-margin-bottom: 34px; }
