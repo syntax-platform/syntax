@@ -49,7 +49,7 @@ The rest is set on the `syntax-server` service itself, the same in both environm
 | Setting | Value |
 |---|---|
 | Dockerfile path | `Dockerfile` |
-| Watch Paths | `Dockerfile`, `.dockerignore`, `server/**`, `packages/course/**`, `packages/mcp/**`, `courses/**`. `SERVER_FILES` in `scripts/release.mjs` says the same: change both |
+| Watch Paths | `Dockerfile`, `.dockerignore`, `server/**`, `packages/course/**`, `packages/mcp/**`, `courses/**`, and what the chat card is made from: `vite.mcp-app.config.ts`, `src/site/lesson/**`, `src/site/course/**`, `src/site/create/aiWindow/**`. `SERVER_FILES` in `scripts/release.mjs` says the same: change both |
 | Healthcheck | `/health`, 30 seconds |
 | Overlap, draining | 30 and 15 seconds |
 | Restart | On failure, 5 times |

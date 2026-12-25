@@ -114,7 +114,7 @@ export function runsRelease({ live, sha, channel, liveIsNewer }) {
 }
 
 /** What the server is built from: the Watch Paths of `syntax-server` on Railway, which must say the same (docs/running/railway.md). */
-const SERVER_FILES = ['Dockerfile', '.dockerignore', 'server/**', 'packages/course/**', 'packages/mcp/**', 'courses/**']
+const SERVER_FILES = ['Dockerfile', '.dockerignore', 'server/**', 'packages/course/**', 'packages/mcp/**', 'courses/**', 'vite.mcp-app.config.ts', 'src/site/lesson/**', 'src/site/course/**', 'src/site/create/aiWindow/**']
 
 /** Whether Railway builds the server for these changed files. It skips a commit that touches none of them. */
 export function buildsServer(files) {
