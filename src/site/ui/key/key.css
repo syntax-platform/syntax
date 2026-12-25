@@ -59,12 +59,18 @@
   --key-side: rgb(0 0 0 / 0.34);
   --key-ink: #111318;
 }
+/* Waiting: it lies flat, with nothing to press yet, and stands up when there is. */
 .sx-key[data-tone='waiting'] {
-  --key-face: var(--sx-tint-2);
-  --key-hover: var(--sx-tint-2);
-  --key-side: var(--sx-tint-3);
-  --key-ink: var(--sx-disabled-ink);
+  --key-face: var(--sx-tile-face);
+  --key-hover: var(--sx-tile-face);
+  --key-side: transparent;
+  --key-line: var(--sx-piece-line);
+  --key-ink: var(--sx-ink-muted);
   --key-shine: transparent;
+}
+.sx-key[data-tone='waiting'][data-tone] .sx-key-face {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--key-side), inset 0 0 0 2px var(--key-line), inset 0 1.5px 0 var(--key-shine);
 }
 .sx-key[data-tone='quiet'],
 .sx-key[data-tone='danger'] {

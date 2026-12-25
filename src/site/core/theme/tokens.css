@@ -38,7 +38,6 @@
   --sx-stage-max: 1160px;
   --sx-content-max: var(--sx-stage-max);
   --sx-read-max: 720px;
-  --sx-lesson-col-max: 540px;
   --sx-gutter: 24px;
   --sx-shell-pad: var(--sx-gutter);
   --sx-bar-height: 64px;
@@ -328,7 +327,6 @@
     --sx-scale: 1.125;
     --sx-stage-max: 1380px;
     --sx-read-max: 780px;
-    --sx-lesson-col-max: 608px;
     --sx-gutter: 32px;
     --sx-bar-height: 70px;
     --sx-control-height: 46px;
@@ -346,7 +344,6 @@
     --sx-scale: 1.25;
     --sx-stage-max: 1600px;
     --sx-read-max: 840px;
-    --sx-lesson-col-max: 675px;
     --sx-gutter: 40px;
     --sx-bar-height: 76px;
     --sx-control-height: 48px;

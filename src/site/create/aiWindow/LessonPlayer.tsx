@@ -98,7 +98,7 @@ export function LessonPlayer({
     pageArrives(column.current)
     // Only a person already in the lesson is moved with it: a chat's own typing is never interrupted.
     if (!root.current?.contains(document.activeElement)) return
-    const target = column.current?.querySelector<HTMLElement>('.sx-page-prompt, .sx-prompt, .sx-page-title, .sx-page-text, .sx-leaf[data-open], h1') ?? column.current
+    const target = column.current?.querySelector<HTMLElement>('.sx-page-settings, .sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, .sx-leaf[data-open], h1') ?? column.current
     if (target && !target.hasAttribute('tabindex')) target.tabIndex = -1
     target?.focus({ preventScroll: true })
   }, [pageKey])

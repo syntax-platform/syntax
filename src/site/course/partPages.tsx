@@ -2,7 +2,7 @@ import { useId, type CSSProperties, type ReactNode } from 'react'
 import type { PageDoc } from '@syntax-platform/course'
 import { useShownTheme } from '../core/theme/colorMode'
 import { dark, light } from '../lesson/parts/core/tokens'
-import { Rich } from '../lesson/parts/core/Rich'
+import { Question } from '../lesson/parts/core/Question'
 import { FigureView } from '../lesson/parts/core/FigureView'
 import type { Part } from '../lesson/parts/core/view'
 import type { PageContext } from './pageTypes'
@@ -34,7 +34,7 @@ export function PartPage<I extends { prompt: string; figure?: import('@syntax-pl
   return (
     <PartTokens className="sx-page-part" data-testid={`page-${page.kind}`}>
       <section className="sx-problem" data-standing={standing} data-problem={page.id} aria-labelledby={promptId}>
-        <p className="sx-prompt" id={promptId}><Rich text={input.prompt} /></p>
+        <Question id={promptId} text={input.prompt} />
         {input.figure && <FigureView figure={input.figure} />}
         <div className="sx-part">
           <View input={input} state={(value ?? part.kind.begin(input)) as A} standing={standing}

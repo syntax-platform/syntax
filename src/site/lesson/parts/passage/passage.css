@@ -148,7 +148,7 @@
 .sx-player .sx-lesson-stage:has(.sx-passage) { padding: 20px 0 16px; overflow: visible; }
 .sx-player .sx-lesson-column:has(.sx-passage) { display: block; max-width: none; height: auto; }
 :is(.sx-player, .sx-parts) .sx-leaves { flex: none; }
-.sx-player { --row: min(50% - var(--side), 19 * var(--letter)); }
+.sx-player { --row: min(50% - var(--side), 16 * var(--lesson-read)); }
 .sx-player :is(.sx-turn-back, .sx-turn-place) { bottom: 20px; }
 .sx-parts :is(.sx-turn-back, .sx-turn-place) { position: static; }
 .sx-parts .sx-passage { flex: none; --side: 0px; --lesson-leaf: 100%; }

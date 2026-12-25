@@ -16,7 +16,7 @@ function tellLetter() {
   letter.style.fontSize = 'medium'
   const size = parseFloat(getComputedStyle(letter).fontSize)
   letter.remove()
-  if (size) document.documentElement.style.setProperty('--letter', `${size}px`)
+  if (size) document.documentElement.style.setProperty('--letter', `${size / 16}`)
 }
 tellLetter()
 

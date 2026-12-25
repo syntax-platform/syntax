@@ -16,7 +16,7 @@ export function AgeWarning() {
   }
   return (
     <aside className="sx-card-warning" aria-label="Warning" data-testid="card-age-warning">
-      <p><strong>Warning:</strong> Claude can automatically ban people if they do anything remotely related to under 18 activity. For example, studying schoolwork. Phrase your prompts accordingly.</p>
+      <p><strong>Warning:</strong> Claude can automatically ban people if it detects anything remotely related to under 18 activity. For example, studying schoolwork. Phrase your prompts accordingly.</p>
       <Key size="small" width="words" onClick={never} data-testid="card-age-never">Don't Show Again</Key>
     </aside>
   )
