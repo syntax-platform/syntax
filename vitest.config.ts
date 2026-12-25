@@ -34,6 +34,8 @@ export default defineConfig(({ mode }) => {
     // A developer's local sign-in settings must not change account tests.
     envDir: false,
     plugins: [react()],
+    // Without this the scan also reads packages/mcp/card.html, a built page, and gives up.
+    optimizeDeps: { entries: ['index.html'] },
     resolve: { alias: coursePackageAlias() },
     test: {
       env: { ...env, VITE_DEV_LABS: 'stable' },
