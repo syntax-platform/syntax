@@ -92,6 +92,8 @@ describe('course files read through the course core', () => {
     expect(screen.getByTestId('lesson-action').getAttribute('data-label')).toBe('Check')
 
     // The wrong entry stays after Try again, so the learner can mend it.
+    // A press anywhere on it goes to its end, so delete takes it away.
+    fireEvent.pointerDown(document.querySelector('.sx-keypad-slot')!)
     for (let i = 0; i < 2; i += 1) fireEvent.click(screen.getByRole('button', { name: 'delete' }))
     for (const key of ['2', '1', '6']) fireEvent.click(screen.getByRole('button', { name: key }))
     fireEvent.click(screen.getByTestId('lesson-action'))

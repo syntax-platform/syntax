@@ -42,6 +42,9 @@ const FACES: Record<string, JSX.Element> = {
   delete: <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5h11a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H9l-6.5-7z" {...S} /><path d="m11.5 9.5 5 5m0-5-5 5" {...S} /></svg>,
 }
 const SIGN_FACES: Record<string, string> = { plus: '+', minus: '−', times: '×', divide: '÷', open: '(', close: ')', '.': '.' }
+/** An answer this short is typed over again, not mended in its middle. */
+const SHORT = 3
+
 /** How a key is grouped, for its colour: digits, signs and boxes, or the keys that move and delete. */
 /** The grid column of the c-th key of a row: past the three digit columns, one more for the empty column that widens the gap. */
 const padColumn = (c: number) => (c < 3 ? c + 1 : c + 2)
@@ -130,6 +133,8 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
     if (locked || (e.pointerType === 'mouse' && e.button !== 0)) return
     const inner = maths.current
     if (!inner) return
+    // After Try Again a press on the old answer goes to its end, so that delete takes it away. The arrows still go inside.
+    if (mark === 'tried' && state.entry.length <= SHORT) return moveTo({ path: [], at: state.entry.length })
     const x = e.clientX
     const y = e.clientY
     const hole = [...inner.querySelectorAll<HTMLElement>('[data-row]')].find(el => { const r = el.getBoundingClientRect(); return x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4 })
