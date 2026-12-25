@@ -584,7 +584,7 @@ export async function setLinkAccess(db: Db, courseId: string, access: unknown): 
 /** A course to read in pieces: its fields, each lesson and page by id, kind and task, and the
  *  checker's warnings by lesson and page id. No page inputs, so a long course stays short. */
 export function outlineOf(course: CourseDoc, version: number) {
-  const { lessons, ...fields } = course
+  const { lessons, level: _, ...fields } = course
   const checked = checkCourse(course, kinds)
   const warnings = checked.warnings.map(w => {
     const [, li, pi, rest] = /^lessons\[(\d+)\](?:\.pages\[(\d+)\])?\.?(.*)$/.exec(w.at) ?? []

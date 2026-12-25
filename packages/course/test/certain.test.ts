@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { askedTwice, certainFaults } from '../src/certain.js'
+import { askedTwice, certainFaults, onlyAsks, onlyPoints } from '../src/certain.js'
 import type { CourseDoc, PageDoc } from '../src/index.js'
 import { falseSum } from '../src/sums.js'
 import { shownCodeProblems } from '../src/work/index.js'
@@ -11,7 +11,17 @@ describe('sums on a page', () => {
   it('works each one out again', () => {
     expect(falseSum('9 x 1.5 = 12.5')).toEqual({ sum: '9 × 1.5 = 12.5', is: '13.5' })
     expect(falseSum('First $18 + 4 = 22$, then 10% of 200 is 30.')).toMatchObject({ is: '20' })
+    // A sign written against its number is still read: 3 times 4 is not lost.
+    expect(falseSum('$3\\cdot4+5\\cdot(-1)=7$')).toBeNull()
+    expect(falseSum('$12\\div4\\times2=6$')).toBeNull()
+    expect(falseSum('$3\\cdot4+5\\cdot(-1)=8$')).toMatchObject({ is: '7' })
     for (const wrong of ['3 + 4 × 2 = 14', '1/2 + 1/3 = 2/5', '£1,200 ÷ 4 = £400', '(2 + 3) × 4 = 24', '$\\frac{1}{2} \\times \\frac{1}{6} = \\frac{1}{8}$', '40 + 5 = 46.']) expect(falseSum(wrong), wrong).not.toBeNull()
+  })
+
+  it('reads numbers written with a decimal comma', () => {
+    for (const fine of ['970 / 100 = 9,7 y 9,7 × 2 = 19,4.', '1.020 + 20 = 1.040', '1.000 ÷ 100 = 10', '0,125 × 8 = 1', '$9{,}7 \\times 2 = 19{,}4$', '1.500 × 2 = 3.000']) expect(falseSum(fine), fine).toBeNull()
+    expect(falseSum('9,7 × 2 = 18,4')).toEqual({ sum: '9.7 × 2 = 18.4', is: '19.4' })
+    for (const wrong of ['1.000 + 20 = 1.200', '£1,200 ÷ 4 = £400', '1,000 + 20 = 1,200']) expect(falseSum(wrong), wrong).not.toBeNull()
   })
 
   it('leaves alone what is true, rounded, said to be wrong, or not only a sum', () => {
@@ -20,6 +30,20 @@ describe('sums on a page', () => {
       'Leo says 3 + 4 = 8.', '3 + 4 is not 8', '`x == 3 + 4`', 'A chance of 4 is 1/6', '5 − 3 = 2, and 2 × 4 = 8', '2^3 = 8', '1 + 1 = 10 in binary', 'Six 10%s: 6 × 20 = 120', '1.5V + 1.5V = 3V', 'total = 3 + 4', '3 + 4 = 7 + 1 more',
     ]) expect(falseSum(fine), fine).toBeNull()
   })
+})
+
+describe('onlyAsks', () => {
+  it('finds a reply that leaves the learner not knowing what went wrong', () => {
+    for (const asks of ['Can both happen?', 'Is no the same as yes? Then what happens to the indented line?', 'If Dan is 1st, is there room for Fay?', '¿Pueden pasar las dos?', 'Is it 1.5 A?', 'Do quotes show on the `screen`?']) expect(onlyAsks(asks), asks).toBe(true)
+  })
+  it('lets one through that says something first, in any words', () => {
+    for (const says of ['You counted the 5 too. Is 5 less than 5?', 'This asks, but where does the typed word go?', 'It can, but how far is 40 from that?', 'The wire reaches the bulb — but where does the path go?', 'Contaste también el 5. ¿Es 5 menor que 5?', 'Ese es el precio, ¿y la propina?', 'Look at the last line.', '']) expect(onlyAsks(says), says).toBe(false)
+  })
+})
+
+it('knows a reply that only points from one that says what went wrong', () => {
+  for (const points of ['Compare its grams with its cm³.', 'Read the first clue again. Can it be 1st?', 'Can both happen?']) expect(onlyPoints(points), points).toBe(true)
+  for (const says of ['You halved it. Look at the 60.', 'Count the first seat too.', 'It can, but how far is 40 from that?', 'Look at the sign: it said 20.']) expect(onlyPoints(says), says).toBe(false)
 })
 
 describe('certainFaults', () => {
@@ -43,6 +67,11 @@ describe('certainFaults', () => {
     expect(pad('A battery gives 9 volts. There are 1.5 of them.', '13.5', 'That adds. Which is it?')).toEqual(['mistakes[0].say wrong-reply'])
     // A rounded entry is that sum.
     expect(pad('4 V across 12 ohms.', '0.33', 'That is 4 ÷ 12. Which goes on top?')).toEqual([])
+    // The 8 is worked out, 108 - 100, and that 108 - 50 is 58 too is only chance.
+    expect(pad("Your basket's price index was 100 last year and is 108 this year. It cost 50 dollars last year.", '58', 'You added 8 dollars. The rise is 8 percent of 50.')).toEqual([])
+    // Three numbers together, and a percentage taken as added to 100, are things people do.
+    expect(pad('Costs are 60% steel, 25% labour and 15% other. Steel is up 4%, labour up 6% and other up 2%.', '12', 'You added the rises. Each one applies only to its own share.')).toEqual([])
+    expect(pad('A clamp costs £100: materials £60, labour £40. Materials are up 10% and labour up 5%. It sells for £125.', '115', 'You added the two percentages to 100. Each applies only to its own line.')).toEqual([])
     expect(pad('How many 10%s are in 35%?', '3', 'That looks like 3% + 5%. Look again.')).toEqual(['mistakes[0].say wrong-reply'])
     expect(pad('12 boxes with 18 pencils in each. How many?', '30', 'That adds the boxes and the pencils.')).toEqual([])
     expect(pad('12 boxes with 18 pencils in each. How many?', '31', 'That adds, with a slip.')).toEqual([])

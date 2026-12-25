@@ -39,7 +39,7 @@ Check a whole course without saving.
 
 ## plan_course
 
-Start here for any new course, or to add lessons to one (send courseId). Call it first with only subject, topic, learner and request: the answer says how that subject is taught and gives a key. Then call it again with the key, name, goal and lessons.
+Start here for any new course, or to add lessons to one (send courseId). Call it first with only subject, topic, level, learner and request: the answer says how that subject is taught at that level and gives a key. Then call it again with the key, level, name, goal and lessons.
 
 ## write_lesson
 

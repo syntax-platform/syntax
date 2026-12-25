@@ -9,7 +9,7 @@ let t: Awaited<ReturnType<typeof setupHttp>>
 before(async () => (t = await setupHttp()))
 after(() => t.close())
 
-const read = (id: string) => ({ id, kind: 'text', input: { body: 'A loop runs its body again.' } })
+const read = (id: string) => ({ id, kind: 'text', input: { body: 'A loop runs its body again. When it reaches the last line it goes back to the first one, because its question is still answered with yes. As soon as the answer is no, it stops, and the program goes on below it.\n\nThat is why something inside has to change each time round. If nothing changes, the answer never does, so the loop never ends and nothing below it is ever reached.' } })
 const ask = (id: string, hint?: string, prompt = 'What is printed last?') => ({
   id, kind: 'choose-one',
   input: { prompt, answer: 'four', why: 'At 5 the test fails.', choices: [{ id: 'four', label: 'The four' }, { id: 'five', label: 'The five', ...(hint ? { hint } : {}) }] },
@@ -80,7 +80,7 @@ it('takes an AI from its request to a finished course, telling it each next step
   ] }
   const kept = await call('plan_course', plan)
   const courseId = /courseId "([^"]+)"/.exec(kept.text)![1]
-  const shed = (id: string, prompt?: string, scene = 'A bike stands in a wet shed.') => ({ ...ask(id, 'Where is the water?', prompt), before: [{ text: `${scene} Orange rust grows on iron that is wet.` }] })
+  const shed = (id: string, prompt?: string, scene = 'A bike stands in a wet shed.') => ({ ...ask(id, 'You looked at the iron alone. Where is the water?', prompt), before: [{ text: `${scene} Orange rust grows on iron that is wet.` }] })
   const steps = { id: 'steps', kind: 'put-in-order', input: { prompt: 'How does it happen?', items: ['Rain falls', 'Iron stays wet', 'Rust grows'].map((label, n) => ({ id: `s${n}`, label })), why: 'Water comes first.' } }
   const first = await call('write_lesson', { courseId, lessonId: 'the-orange-bike', pages: [shed('a'), steps, shed('b', 'Which nail stays grey longest?', 'Two nails lie in a dry box and two in a full bucket.'), read('c'), { ...steps, id: 'd' }] })
   assert.equal(first.refused, false, first.text)

@@ -28,6 +28,9 @@ describe('reading a clue', () => {
   it('reads a name without its brackets, and first and last', () => {
     const steps = ['Sputnik (first satellite)', 'Gagarin (first human)', 'Moon landing']
     expect(readClue('Sputnik is just before Gagarin (first human)', steps, ['1957', '1961', '1969'])).toEqual({ t: 'pair', a: 0, b: 1, relation: 'just before', not: false })
+    const moves = ['Price up, sales up', 'Price up, sales down', 'Price down, sales up']
+    expect(readClue('Moon landing is Price up, sales up or Price up, sales down', steps, [...moves, 'Neither'])).toEqual({ t: 'at', thing: 2, places: [0, 1], not: false })
+    expect(readClue('Moon landing is not Price up, sales down', steps, moves)).toEqual({ t: 'at', thing: 2, places: [1], not: true })
     expect(readClue('Moon landing is last', steps, ['1957', '1961', '1969'])).toEqual({ t: 'at', thing: 2, places: [2], not: false })
     expect(readClue('Lee is 1st', ['Lee (father)', 'Lee (son)', 'Kim'], ['1st', '2nd', '3rd'])).toBeNull()
   })
