@@ -157,7 +157,7 @@ describe('a puzzle sent with only the clues it is about', () => {
     expect(page.before).toEqual([{ text: 'Four runners: Dan, Eve, Ali and Gil. The race was short.' }])
     // One that needed nothing keeps its words.
     const whole = sent(['Magnesium', 'Zinc', 'Iron', 'Copper'], ['Iron is 3rd or 4th', 'Iron is before Copper', 'Zinc is not 1st'], { before: [{ text: 'Three clues are enough.' }] })
-    expect(whole.before).toEqual([{ text: 'Three clues are enough.' }])
+    expect(whole.input.prompt).toMatch(/^Three clues are enough\. /)
   })
 })
 

@@ -63,27 +63,27 @@ const code: ExampleLesson = { name: 'Free Delivery', level: 'beginner', pages: [
 ] }
 
 const language: ExampleLesson = { name: 'Is That Too Much?', level: 'beginner', pages: [
-  { kind: 'choose-one', before: scene('A market in France. You point at a cheese and say:\n\n**C\'est combien ?** (say kohm-BYAN)\n\nThe seller holds up two fingers: **Deux euros.**'), input: {
-    prompt: 'What did you ask her?', answer: 'much',
+  { kind: 'choose-one', input: {
+    prompt: 'You point at a cheese, ask **C\'est combien ?** (kohm-BYAN), and she says **Deux euros.** What did you ask?', answer: 'much',
     choices: [
       { id: 'much', label: 'How much is it?' }, { id: 'good', label: 'Is it good?', hint: 'That asks about taste. She answered with a price.' },
       { id: 'two', label: 'Two of these, please', hint: 'The **two** was hers, and it was the price.' },
     ],
     why: 'She answered **deux euros**, two euros, so you had asked the price.' } },
-  { kind: 'fill-gaps', before: scene('Next you like a scarf. There is no price on it.'), input: {
-    prompt: 'Ask her what the scarf costs.', text: '___ ___ ?', answers: ['C\'est', 'combien'], extra: ['Deux', 'euros'],
+  { kind: 'fill-gaps', input: {
+    prompt: 'How do you ask what a scarf costs?', text: '___ ___ ?', answers: ['C\'est', 'combien'], extra: ['Deux', 'euros'],
     mistakes: [{ put: 'Deux', say: '**Deux** is two. That was her answer at the cheese.' }, { put: 'euros', say: '**Euros** names the money and asks nothing.' }],
     why: '**C\'est combien ?** works for anything you can point at.' } },
   text(
     '**C\'est** is "it is", and **combien** is "how much".',
     'Nothing in the question names the scarf, so your finger has to. The same words then work for a cheese, a scarf or a hat.',
   ),
-  { kind: 'match-pairs', before: scene('She counts coins into your hand: **un** (uhn), **deux** (duh), **trois** (trwah), **quatre** (KAT-ruh), **cinq** (sank).'), input: {
-    prompt: 'You hear these prices. What do you pay?',
-    pairs: [{ id: 'five', left: 'Cinq euros', right: '5 €' }, { id: 'two', left: 'Deux euros', right: '2 €' }, { id: 'four', left: 'Quatre euros', right: '4 €' }, { id: 'three', left: 'Trois euros', right: '3 €' }],
+  { kind: 'match-pairs', input: {
+    prompt: 'She counts **un, deux, trois, quatre, cinq**. What do you pay for each of these?',
+    pairs: [{ id: 'five', left: 'Cinq euros (sank)', right: '5 €' }, { id: 'two', left: 'Deux euros (duh)', right: '2 €' }, { id: 'four', left: 'Quatre euros (KAT-ruh)', right: '4 €' }, { id: 'three', left: 'Trois euros (trwah)', right: '3 €' }],
     why: 'She counted from one to five, so **cinq** is 5 and **deux** is 2.' } },
-  { kind: 'choose-one', before: scene('You: **C\'est combien ?**\n\nSeller: **Quatre euros.**\n\nYou look into your purse and find two. She asks kindly: **C\'est trop cher ?** (troh SHEHR)'), input: {
-    prompt: 'What does she want to know?', answer: 'dear',
+  { kind: 'choose-one', input: {
+    prompt: 'It costs four and you hold two, so she asks **C\'est trop cher ?** (troh SHEHR). What does she mean?', answer: 'dear',
     choices: [
       { id: 'dear', label: 'Is it too expensive?' }, { id: 'how', label: 'How many do you want?', hint: 'That asks for a number. She is looking at your two coins.' },
       { id: 'four', label: 'Did you hear me say four?', hint: 'You are still at the **quatre** from before. There is no number in what she says now.' },
@@ -94,8 +94,8 @@ const language: ExampleLesson = { name: 'Is That Too Much?', level: 'beginner', 
     answers: ['Merci', 'trop'], extra: ['combien', 'quatre'],
     mistakes: [{ put: 'combien', say: '**Combien** asks how much, and you know that already.' }, { put: 'quatre', say: 'That says "it is four expensive".' }],
     why: '**Merci** is thank you, and **trop cher** is too expensive.' } },
-  { kind: 'choose-one', before: scene('You have 4 €. You ask about a hat: **C\'est combien ?**\n\nThe seller says: **Cinq euros.**'), input: {
-    prompt: 'What do you answer?', answer: 'dear',
+  { kind: 'choose-one', input: {
+    prompt: 'You have 4 €, and the hat costs **cinq euros**. What do you say?', answer: 'dear',
     choices: [
       { id: 'dear', label: 'Merci, c\'est trop cher.' }, { id: 'four', label: 'Merci, quatre euros.', hint: 'You told her four. She said **cinq**.' },
       { id: 'again', label: 'C\'est combien ?', hint: 'You asked again, and she has just told you: **cinq euros**.' },
@@ -104,78 +104,78 @@ const language: ExampleLesson = { name: 'Is That Too Much?', level: 'beginner', 
 ] }
 
 const maths: ExampleLesson = { name: 'Which Gym Is Cheaper?', level: 'middle-school', pages: [
-  { kind: 'keypad', before: scene('A gym asks 20 dollars to join, then 5 for each visit.'), input: {
-    prompt: 'What do you pay for 3 visits, in dollars?', sameAs: '35', form: 'number',
+  { kind: 'keypad', input: {
+    prompt: 'A gym asks 20 to join and 5 a visit. What do 3 visits cost, in dollars?', sameAs: '35', form: 'number',
     mistakes: [{ entry: '15', say: 'That pays for the 3 visits and leaves out joining.' }, { entry: '75', say: 'That pays the 20 at every visit. You join once.' }],
     whyRight: 'You pay 5 again at every visit, but 20 only once.\n$5 \\times 3 + 20 = 35$' } },
-  { kind: 'keypad', before: scene('The same gym: 20 to join, then 5 for each visit.'), input: {
-    prompt: 'And for 10 visits?', sameAs: '70', form: 'number',
+  { kind: 'keypad', input: {
+    prompt: 'What do 10 visits cost, with 20 to join and 5 a visit?', sameAs: '70', form: 'number',
     mistakes: [{ entry: '50', say: 'That pays for the 10 visits and leaves out joining.' }, { entry: '250', say: 'That pays the 20 at every visit. You join once.' }],
     whyRight: '7 visits more cost $7 \\times 5 = 35$ more. The 20 for joining is paid already.\n$5 \\times 10 + 20 = 70$' } },
   text(
     'You did the same sum twice, and only the number of visits changed. So let a letter stand for it, a **variable**, and one line does for any number:',
     '$5x + 20$',
   ),
-  { kind: 'keypad', before: scene('Another gym is free to join and asks 10 a visit. The first one still asks 20 to join, then 5 a visit.'), input: {
-    prompt: 'For 1 visit, how many dollars cheaper is the free gym?', sameAs: '15', form: 'number',
+  { kind: 'keypad', input: {
+    prompt: 'For 1 visit, how much less is 10 a visit than 20 to join and 5 a visit?', sameAs: '15', form: 'number',
     mistakes: [{ entry: '5', say: 'That compares one visit alone. The first gym also asks 20 for joining.' }, { entry: '10', say: 'That is what the free gym costs. How much is the other one?' }],
     whyRight: 'Joining puts the first gym 20 behind, and one visit there wins back 5.\n$20 - 5 = 15$' } },
-  { kind: 'keypad', before: scene('The same two gyms: 20 to join and 5 a visit, or free to join and 10 a visit.'), input: {
-    prompt: 'At how many visits do both cost the same?', sameAs: '4', form: 'number',
+  { kind: 'keypad', input: {
+    prompt: 'At how many visits does 10 a visit cost the same as 20 to join and 5 a visit?', sameAs: '4', form: 'number',
     mistakes: [{ entry: '2', say: 'At 2 visits the free gym costs 20, which pays only for joining the other one.' }],
     whyRight: 'The first gym starts 20 behind, and each visit wins back 5, because it costs 5 and not 10.\n$20 \\div 5 = 4$' } },
-  { kind: 'keypad', before: scene('The same two gyms with letters, one step a line:\n\n$10x = 5x + 20$\n\nTake $5x$ from both sides: $5x = 20$\n\nDivide both sides by 5: $x = 4$'), input: {
-    prompt: 'Now you: $8x = 3x + 30$. What is $x$?', sameAs: '6', form: 'number',
+  { kind: 'keypad', input: {
+    prompt: 'Taking $5x$ from both sides turns $10x = 5x + 20$ into $5x = 20$. What is $x$ in $8x = 3x + 30$?', sameAs: '6', form: 'number',
     mistakes: [{ entry: '30/11', say: 'You added $3x$ to the left, and it still stands on the right.' }, { entry: '30', say: 'That is $5x$. You want one $x$.' }],
     whyRight: '$3x$ is on both sides, so it can go from both: $5x = 30$\nFive $x$ share the 30: $x = 6$' } },
-  { kind: 'choose-one', before: scene('Somebody solved $7x = 4x + 12$ like this.\n\nLine 1: $11x = 12$\n\nLine 2: $x = 12 \\div 11$'), input: {
-    prompt: 'What went wrong in line 1?', answer: 'added',
+  { kind: 'choose-one', input: {
+    prompt: 'Somebody went from $7x = 4x + 12$ to $11x = 12$. What went wrong?', answer: 'added',
     choices: [
       { id: 'added', label: '$4x$ was added to one side only' }, { id: 'twelve', label: 'The 12 should be gone too', hint: 'Nothing has been done to the 12 yet, so it may stay. Look at the $x$ terms.' },
       { id: 'divide', label: 'It should start by dividing by 7', hint: 'Dividing by 7 first works too. Where did the 11 come from?' },
     ],
     why: 'Take $4x$ from both sides: $3x = 12$, so $x = 4$.' } },
-  { kind: 'keypad', before: scene('Plan A: 15 a month, and 2 for each gigabyte.\n\nPlan B: nothing a month, and 5 for each gigabyte.'), input: {
-    prompt: 'At how many gigabytes do they cost the same?', sameAs: '5', form: 'number',
+  { kind: 'keypad', input: {
+    prompt: 'At how many gigabytes is 15 a month plus 2 for each the same as just 5 for each?', sameAs: '5', form: 'number',
     mistakes: [{ entry: '3', say: 'You divided 15 by 5 and left out the 2 that plan A asks for each gigabyte.' }, { entry: '15/7', say: 'You added the 2 to the 5, and they belong to different plans.' }],
     whyRight: 'Both cost the same: $5x = 2x + 15$\nTake $2x$ from both sides: $3x = 15$\nDivide by 3: $x = 5$' } },
 ] }
 
 const puzzles: ExampleLesson = { name: 'Cross It Out', level: 'beginner', pages: [
-  { kind: 'choose-one', before: scene('Four friends water a garden, one day each, Monday to Thursday.\n\nAmir is not on Monday. Amir is not on Thursday.'), input: {
-    prompt: 'What is sure about Amir?', answer: 'two',
+  { kind: 'choose-one', input: {
+    prompt: 'Four friends take a day each, Monday to Thursday. What is sure if Amir can\'t do Monday or Thursday?', answer: 'two',
     choices: [
       { id: 'one', label: 'It is Tuesday', hint: 'You settled on Tuesday. Does either clue cross out Wednesday?' },
       { id: 'two', label: 'It is Tuesday or Wednesday' },
       { id: 'none', label: 'Nothing yet', hint: 'The clues cross out Monday and Thursday.' },
     ],
     why: 'Monday and Thursday are crossed out. Tuesday and Wednesday are left.' } },
-  { kind: 'fill-gaps', before: scene('The same four friends. Amir is not on Monday or Thursday.\n\nOne clue more: Bea has Wednesday.'), input: {
-    prompt: 'Which day is Amir\'s now?', text: 'Amir waters on ___.', answers: ['Tuesday'], extra: ['Monday', 'Wednesday', 'Thursday'],
+  { kind: 'fill-gaps', input: {
+    prompt: 'Amir can\'t do Monday or Thursday, and Bea takes Wednesday. Which day is left for Amir?', text: 'Amir waters on ___.', answers: ['Tuesday'], extra: ['Monday', 'Wednesday', 'Thursday'],
     mistakes: [{ put: 'Wednesday', say: 'That day is Bea\'s, and each friend has a day alone.' }, { put: 'Monday', say: 'The first clue crosses out Monday for Amir.' }, { put: 'Thursday', say: 'The first clue crosses out Thursday for Amir.' }],
     why: 'Tuesday and Wednesday were left for Amir. Bea takes Wednesday, so only Tuesday is left.' } },
-  { kind: 'match-pairs', before: scene('Amir has Tuesday and Bea has Wednesday.\n\nThe last clue: Cleo is not on Monday.'), input: {
-    prompt: 'Give every friend a day.',
+  { kind: 'match-pairs', input: {
+    prompt: 'Amir has Tuesday, Bea has Wednesday, and Cleo can\'t do Monday. Which day does each friend get?',
     pairs: [{ id: 'cleo', left: 'Cleo', right: 'Thursday' }, { id: 'amir', left: 'Amir', right: 'Tuesday' }, { id: 'dov', left: 'Dov', right: 'Monday' }, { id: 'bea', left: 'Bea', right: 'Wednesday' }],
     why: 'Monday and Thursday are left, and Cleo cannot have Monday. So Cleo has Thursday, and Monday goes to Dov.' } },
   text(
     'A clue about Bea told you Amir\'s day. No two friends share one, so giving Bea hers crossed it out for him.',
     'After each day you give away, look at the others again.',
   ),
-  { kind: 'keypad', before: scene('Seven seats in a row, 1 to 7. Ida is not in 1, 2 or 3. She is not in 6.'), input: {
-    prompt: 'How many seats can Ida still have?', sameAs: '3', form: 'number',
+  { kind: 'keypad', input: {
+    prompt: 'Ida is not in seat 1, 2, 3 or 6. How many of the 7 seats can she still have?', sameAs: '3', form: 'number',
     mistakes: [{ entry: '4', say: 'You counted the seats that are crossed out.' }],
     whyRight: 'Seats 1, 2, 3 and 6 are out. That leaves 4, 5 and 7, so 3 seats.' } },
-  { kind: 'choose-many', before: scene('Four talks, 1st to 4th. Kai speaks before Lena.'), input: {
-    prompt: 'Which places can Lena have?', answers: ['b', 'c', 'd'],
+  { kind: 'choose-many', input: {
+    prompt: 'Which places can Lena have in a row of four talks, if Kai speaks before her?', answers: ['b', 'c', 'd'],
     choices: [{ id: 'a', label: '1st', hint: 'You put Lena first, and Kai speaks before her.' }, { id: 'b', label: '2nd' }, { id: 'c', label: '3rd' }, { id: 'd', label: '4th' }],
     why: 'Kai speaks before her, so 1st is out. In 2nd, 3rd or 4th there is room for Kai ahead of her.' } },
-  { kind: 'put-in-order', before: scene('Five shops, one on each floor.\n\nTea is on floor 3. Toys is right above Tea.\n\nBooks is not on floor 1 or floor 5. Hats is above Shoes.'), input: {
-    prompt: 'Put the shops in order, floor 1 first.',
+  { kind: 'put-in-order', input: {
+    prompt: 'Toys is right above Tea on 3, Books is not on 1 or 5, Hats is above Shoes. What is the order from floor 1 up?',
     items: [{ id: 'shoes', label: 'Shoes' }, { id: 'books', label: 'Books' }, { id: 'tea', label: 'Tea' }, { id: 'toys', label: 'Toys' }, { id: 'hats', label: 'Hats' }],
     why: 'Tea is 3 and Toys is 4, so 1, 2 and 5 are left. Books can only be 2. Hats is above Shoes, so Hats is 5 and Shoes is 1.' } },
-  { kind: 'choose-one', before: scene('Four runners, 1st to 4th, no ties.\n\nNoor is not 1st. Noor is not 2nd. Otto is 4th.'), input: {
-    prompt: 'What is sure about Noor?', answer: 'third',
+  { kind: 'choose-one', input: {
+    prompt: 'Noor is not 1st or 2nd of four runners, and Otto is 4th. What is sure about Noor?', answer: 'third',
     choices: [
       { id: 'either', label: '3rd or 4th', hint: 'That uses the two clues about Noor. Which place does Otto take?' },
       { id: 'third', label: '3rd' },
@@ -185,22 +185,22 @@ const puzzles: ExampleLesson = { name: 'Cross It Out', level: 'beginner', pages:
 ] }
 
 const science: ExampleLesson = { name: 'Cold After a Warm Swim', level: 'middle-school', pages: [
-  { kind: 'choose-one', before: scene('Ana and Ben climb out of a warm pool on a warm day. Ana dries herself at once. Ben stays wet.'), input: {
-    prompt: 'Who feels colder after five minutes?', answer: 'ben',
+  { kind: 'choose-one', input: {
+    prompt: 'After a warm swim Ana dries herself and Ben stays wet. Who feels colder after five minutes?', answer: 'ben',
     choices: [
       { id: 'ben', label: 'Ben' }, { id: 'ana', label: 'Ana', hint: 'Ana is dry. Think of standing wet beside a pool.' },
       { id: 'same', label: 'Both the same', hint: 'The air is the same for both. Their skin is not.' },
     ],
     why: 'The only difference is the water on Ben, so the water must be cooling him.' } },
-  { kind: 'choose-one', before: scene('A dry thermometer hangs beside the pool. It shows 25 °C, as warm as the air. Somebody turns a fan on it.'), input: {
-    prompt: 'What does the thermometer show now?', answer: 'same',
+  { kind: 'choose-one', input: {
+    prompt: 'What does a dry thermometer show when a fan blows air of 25 °C on it?', answer: 'same',
     choices: [
       { id: 'same', label: 'Still 25 °C' }, { id: 'less', label: 'Less than 25 °C', hint: 'A fan feels cool on you, but your skin is damp. The thermometer is dry.' },
       { id: 'more', label: 'More than 25 °C', hint: 'That needs air warmer than 25 °C, and the fan only moves the air that is there.' },
     ],
     why: 'The air that blows on it is 25 °C too. Wind alone does not make a dry thing colder than the air.' } },
-  { kind: 'put-in-order', before: scene('Three thermometers in the same air of 25 °C. Two of them have a wet cloth round them.'), input: {
-    prompt: 'Which shows least? Put the coldest first.',
+  { kind: 'put-in-order', input: {
+    prompt: 'What is the order of these thermometers in air of 25 °C, coldest first?',
     items: [{ id: 'both', label: 'Wet, with a fan' }, { id: 'wet', label: 'Wet, no fan' }, { id: 'dry', label: 'Dry, with a fan' }],
     why: 'The dry one stays at 25 °C. Both wet ones fall below it, and the fan makes the wet one colder still.' } },
   text(
@@ -215,13 +215,13 @@ const science: ExampleLesson = { name: 'Cold After a Warm Swim', level: 'middle-
     prompt: 'In dry air, how many times faster does the towel dry with wind?', sameAs: '3', form: 'number',
     mistakes: [{ entry: '60', say: 'That is 90 take away 30, the minutes saved. How many times does 30 go into 90?' }, { entry: '6', say: 'You started from the bar for damp air. Both bars you need are dry.' }],
     whyRight: '90 minutes without wind and 30 with it: $90 \\div 30 = 3$.' } },
-  { kind: 'fill-gaps', before: scene('In hot countries people keep water in clay pots. A little seeps through, so the outside is always wet.'), input: {
-    prompt: 'Say why the water inside stays cool.', text: 'The wet outside turns into ___, and that takes ___ from the pot.',
+  { kind: 'fill-gaps', input: {
+    prompt: 'A clay pot lets a little water through to its outside. Why does the water inside stay cool?', text: 'The wet outside turns into ___, and that takes ___ from the pot.',
     answers: ['gas', 'heat'], extra: ['ice', 'cold'],
     mistakes: [{ put: 'ice', say: 'Nothing freezes on a hot day. What did the drop on the arm turn into?' }, { put: 'cold', say: 'The pot gets colder, so it has lost something. It has not lost cold.' }],
     why: 'The water leaves as a gas and takes heat from the pot, as the drop did from the arm.' } },
-  { kind: 'choose-one', before: scene('Somebody says: "You only feel cold because pool water is cold."'), input: {
-    prompt: 'Which test shows whether that is true?', answer: 'warm',
+  { kind: 'choose-one', input: {
+    prompt: 'Which test shows whether you feel cold only because pool water is cold?', answer: 'warm',
     choices: [
       { id: 'warm', label: 'Wet one arm with water as warm as skin' }, { id: 'ice', label: 'Wet one arm with ice water', hint: 'Ice water would feel cold anyway, so that tells you nothing.' },
       { id: 'long', label: 'Stay in the pool for longer', hint: 'Nothing evaporates under water. The cold comes after getting out.' },
@@ -230,18 +230,18 @@ const science: ExampleLesson = { name: 'Cold After a Warm Swim', level: 'middle-
 ] }
 
 const history: ExampleLesson = { name: 'The Street Cut in Two', level: 'middle-school', pages: [
-  { kind: 'choose-one', before: [{ text: 'It is August 1961, and you govern East Germany. One party rules here. In Berlin, anybody can still walk across the street into the West, where elections are free.' }, { figure: { type: 'bars', title: 'People who left for the West, in thousands', bars: [{ label: '1959', value: 144 }, { label: '1960', value: 199 }, { label: 'Part of 1961', value: 155 }] } }], input: {
-    prompt: 'What do these numbers tell you?', answer: 'faster',
+  { kind: 'choose-one', before: [{ figure: { type: 'bars', title: 'People who left for the West, in thousands', bars: [{ label: '1959', value: 144 }, { label: '1960', value: 199 }, { label: 'Part of 1961', value: 155 }] } }], input: {
+    prompt: 'You govern East Germany in August 1961. What do these numbers tell you?', answer: 'faster',
     choices: [
       { id: 'faster', label: 'People are leaving faster than ever' }, { id: 'better', label: 'It got better in 1961', hint: 'The last bar is not a whole year. It stops on 13 August.' },
       { id: 'steady', label: 'About the same leave each year', hint: 'The second bar is 55 thousand higher than the first.' },
     ],
     why: '155 thousand in under eight months would make about 250 thousand in a year.' } },
-  { kind: 'choose-one', before: scene('Your police send a report. Many of those who leave are young. Many are doctors, teachers and engineers.'), input: {
-    prompt: 'What worries you most?', answer: 'work',
+  { kind: 'choose-one', input: {
+    prompt: 'Many of those who leave are young doctors, teachers and engineers. What worries you most?', answer: 'work',
     choices: [
       { id: 'work', label: 'Who will run the hospitals and factories' }, { id: 'homes', label: 'Where they will all find homes', hint: 'That is the West\'s problem. What is missing in your own towns?' },
-      { id: 'old', label: 'That only the old are leaving', hint: 'The report says that many of them are young.' },
+      { id: 'old', label: 'That only the old are leaving', hint: 'You have it the other way round. Many of them are young.' },
     ],
     why: 'Hospitals need the doctors and factories need the engineers, and both are leaving.' } },
   text(
@@ -249,23 +249,23 @@ const history: ExampleLesson = { name: 'The Street Cut in Two', level: 'middle-s
     'On 13 August 1961 barbed wire closed that way too. It became the **Berlin Wall**.',
   ),
   { kind: 'fill-gaps', input: {
-    prompt: 'Say why the government acted that summer.', text: 'So many ___ were leaving that East Germany ___, so it closed the way ___.',
+    prompt: 'Why did the government act that summer?', text: 'So many ___ were leaving that East Germany ___, so it closed the way ___.',
     answers: ['trained workers', 'could not run well', 'out'], extra: ['soldiers', 'in'],
     mistakes: [{ put: 'soldiers', say: 'The soldiers stayed, and they closed the streets.' }, { put: 'in', say: 'Hardly anybody was coming in.' }],
     why: 'It was losing the people it needed most, and Berlin was the last easy way out.' } },
   { kind: 'put-in-order', input: {
-    prompt: 'Each of these led to the next. Put them in order.',
+    prompt: 'Which of these led to which, from first to last?',
     items: [{ id: 'split', label: 'The winners of a war split Germany in two' }, { id: 'differ', label: 'Life in the two halves grows apart' }, { id: 'leave', label: 'Trained people leave through Berlin' }, { id: 'short', label: 'Hospitals and factories run short' }, { id: 'wall', label: 'The government closes the border' }],
     why: 'Nobody can leave one half before there are two, and nobody closes a border that people are not crossing.' } },
-  { kind: 'choose-one', before: scene('East Germany\'s government called it a wall of protection, against enemies in the West.'), input: {
-    prompt: 'Which fact speaks most strongly against that?', answer: 'guards',
+  { kind: 'choose-one', input: {
+    prompt: 'The government called it a wall against enemies in the West. Which fact speaks most strongly against that?', answer: 'guards',
     choices: [
       { id: 'guards', label: 'Its guards watched for people going west' }, { id: 'night', label: 'It was begun at night', hint: 'That shows it was meant as a surprise. Who was being stopped?' },
       { id: 'families', label: 'It divided families', hint: 'A wall against enemies would do that too.' },
     ],
     why: 'Guards against enemies watch for people coming in. These watched their own people going out.' } },
-  { kind: 'fill-gaps', before: scene('A classmate writes: "The Wall went up in one night. It shows how strong East Germany was."'), input: {
-    prompt: 'Answer your classmate: what was the wall for?', text: 'It was built to keep its own ___ from ___.',
+  { kind: 'fill-gaps', input: {
+    prompt: 'A classmate says the wall shows how strong East Germany was. What was it really for?', text: 'It was built to keep its own ___ from ___.',
     answers: ['people', 'leaving'], extra: ['enemies', 'entering'],
     mistakes: [{ put: 'enemies', say: 'That is what the government said. The guards watched for people going west.' }, { put: 'entering', say: 'You have them coming in. The doctors and teachers were going the other way.' }],
     why: 'The guards were there because East Germany\'s own people were leaving.' } },

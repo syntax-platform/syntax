@@ -132,7 +132,7 @@ describe('lessonProblems', () => {
     expect(found(written('make-it-talk', ask(), ask(), ...good.slice(2)))).toEqual(['pages[1] mostly-picks'])
     // Half, rounded up.
     expect(found(written('make-it-talk', ...good, ask()))).toEqual([])
-    expect(found(written('make-it-talk', { ...ask(), before: [{ text: 'word '.repeat(88) }] } as PageDoc, ...good.slice(1)))).toEqual(['pages[0] asking-long'])
+    expect(found(written('make-it-talk', { ...ask(), before: [{ text: 'word '.repeat(88) }] } as PageDoc, ...good.slice(1)))).toEqual(['pages[0] question-late', 'pages[0] asking-long'])
   })
 
   it('wants something the learner writes, and nothing talked about that is not there', () => {
@@ -274,7 +274,7 @@ describe('lessonProblems', () => {
 it('puts right what a small AI gets wrong in the shape of a page', () => {
   expect(tidyPages([{ kind: 'text', input: { body: 'x' } }, { id: 'p', kind: 'keypad', input: { before: 'Look here', prompt: 'y' } }])).toEqual([
     { id: 'text-1', kind: 'text', input: { body: 'x' } },
-    { id: 'p', kind: 'keypad', input: { prompt: 'y' }, before: [{ text: 'Look here' }] },
+    { id: 'p', kind: 'keypad', input: { prompt: 'Look here. y' } },
   ])
 })
 
@@ -517,6 +517,14 @@ describe('the level of a course', () => {
     expect(codes(told('word '.repeat(61)))).toEqual(['telling-long'])
     expect(codes(told('word '.repeat(61)), 'university')).toEqual(['telling-long'])
     expect(codes({ id: 'a', kind: 'keypad', input: { prompt: 'How many?', sameAs: '3' } } as PageDoc)).toEqual(['not-explained'])
+    // The one who mends it no longer has the plan before them.
+    expect(lessonProblems(plan(), null, { id: 'make-it-talk', name: 'x', pages: [ask()] } as LessonDoc).find(({ code }) => code === 'not-explained')!.message).toContain('Why does the text show without its quotes?')
+  })
+
+  it('sends back a question with a story before it, and lets one short sentence say what a word means', () => {
+    const codes = (prompt: string, ...before: string[]) => found(written('make-it-talk', { ...ask(prompt), before: before.map(text => ({ text })) } as PageDoc)).filter(one => /question-late|asked-first/.test(one))
+    expect(codes('What does it show?', 'A shop opens. Mia buys tea.')).toEqual(['pages[0] question-late'])
+    expect(codes('A **variable** is a name for a value. Which line has a variable?')).toEqual([])
   })
 
   it('wants two new words at most on a page that tells', () => {

@@ -221,7 +221,7 @@ export const chooseOneKind: KindDeclaration<{
       }
     }),
   example: {
-    prompt: 'A line rises 2 for every 4 it runs. What is its slope?',
+    prompt: 'What is the slope of a line that rises 2 for every 4 it runs?',
     choices: [
       { id: 'half', label: '1/2' },
       { id: 'two', label: '2', hint: 'Put rise on top of run.' },
