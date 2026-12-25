@@ -7,6 +7,7 @@ import { logInfo, logWarn } from '../../core/log'
 import { MedalOverlay } from '../../library/medal/MedalOverlay'
 import { siteCourseKinds } from '../../course/kinds'
 import { canDrawPage, pageContext, renderPage, taskLine } from '../../course/pages'
+import { courseColorVars } from '../../home/HomeDecor'
 import { recordCourseProgressOpened, type SiteCourse } from '../../courses'
 import { deviceProgress } from '../../courses/progress'
 import { dipKey, Key } from '../../ui/key'
@@ -294,7 +295,8 @@ export function LessonScreen({
         menu={<LessonMenu soundOn={soundOn} onSoundChange={onSoundChange} fresh={fresh} onStartOver={startOver} />}
       />
       <SiteToaster lesson />
-      <div className="sx-lesson-frame">
+      <div className={ended ? 'sx-lesson-frame sx-course-colors' : 'sx-lesson-frame'} style={ended ? courseColorVars(course.cover.hue) : undefined}>
+        {ended && <div className="sx-lesson-ground" />}
         <div className="sx-lesson-stage" ref={stage}>
           <div className="sx-lesson-column" ref={column}>
             {empty ? (
@@ -303,7 +305,7 @@ export function LessonScreen({
                 <p>This lesson needs a newer Syntax.</p>
               </div>
             ) : ended ? (
-              <LessonEnd reading={reading} finishedLessons={finished} lessons={course.lessons.length} />
+              <LessonEnd reading={reading} finishedLessons={finished} lessons={course.lessons.length} course={course} />
             ) : page ? (
               <>
                 {reading.repeat || taskLine(page) ? (
@@ -335,7 +337,7 @@ export function LessonScreen({
           )}
           <Key
             ref={key as React.Ref<HTMLButtonElement>}
-            tone={phase === 'right' ? 'right' : 'ink'}
+            tone={ended ? 'white' : phase === 'right' ? 'right' : 'ink'}
             waiting={waiting}
             aria-busy={working || undefined}
             data-testid={button === 'Finish Course' ? 'lesson-finish' : 'lesson-action'}

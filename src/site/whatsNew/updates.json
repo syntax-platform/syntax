@@ -1,5 +1,28 @@
 [
   {
+    "id": "v0.2.15",
+    "version": "v0.2.15",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "A Proper Ending",
+    "intro": "Finishing a lesson now looks like finishing something.",
+    "parts": [
+      {
+        "title": "In a Lesson",
+        "points": [
+          {
+            "lead": "The end.",
+            "text": "The course's colour rises, its picture lands, and one more step of the course fills."
+          },
+          {
+            "lead": "On a phone.",
+            "text": "Answers keep clear of the panel after a check, and the question stays in view more often."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.14",
     "version": "v0.2.14",
     "date": "2026-12-24",
