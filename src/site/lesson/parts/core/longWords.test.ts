@@ -10,6 +10,11 @@ it('lets a very long word break between syllables, and keeps every letter', () =
   for (const part of seen('Geschwindigkeitsbegrenzung').split('-')) expect(part).toMatch(/[aeiou]/)
 })
 
+it('breaks only the very longest in a wide card', () => {
+  expect(softened('Sri Jayawardenepura Kotte', 'wide')).toBe('Sri Jayawardenepura Kotte')
+  expect(softened('Geschwindigkeitsbegrenzung', 'wide')).toContain('\u00ad')
+})
+
 it('leaves ordinary words, maths and code alone', () => {
   for (const label of ['Kazakhstan', '$\\frac{numeratoraboveall}{2}$', '`someveryveryverylongname`']) expect(softened(label)).toBe(label)
 })

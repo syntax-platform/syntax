@@ -3,11 +3,16 @@
 
 /* The sign stands inside the tile, at the end of its line. Hung on the corner, a cross says "close". */
 .sx-page-choice > .sx-key-mark { box-shadow: none; }
-.sx-page-choices:not([data-pair]) .sx-page-choice > .sx-key-mark { position: static; flex: none; }
+/* Its place is kept from the start, so no word moves to another line when the answer is judged. */
+.sx-lesson-page .sx-page-choices:not([data-pair]) .sx-page-choice.sx-key-tile { padding-right: 50px; }
+.sx-page-choices:not([data-pair]) .sx-page-choice > .sx-key-mark { top: calc(50% - 12px); right: 16px; }
 .sx-page-choices[data-pair] .sx-page-choice > .sx-key-mark { top: 8px; right: 8px; }
 
 @media (min-width: 640px) {
-  .sx-lesson-page .sx-page-choices:not([data-pair]) .sx-page-choice { padding-inline: 24px; }
+  .sx-lesson-page .sx-page-choices:not([data-pair]) .sx-page-choice { padding-left: 24px; }
+  /* Five long ones still stand on one screen. */
+  .sx-page-choices:not([data-pair]):has(> :nth-child(5)) { --lesson-near: 8px; }
+  .sx-lesson-page .sx-page-choices:not([data-pair]):has(> :nth-child(5)) .sx-page-choice.sx-key-tile { padding-block: 10px; }
   .sx-lesson-page .sx-page-choices[data-pair] .sx-page-choice { --tile-h: calc(var(--lesson-tall) * 1.45); font-size: calc(var(--words) * 1.3); }
 }
 
@@ -18,10 +23,8 @@
   .sx-lesson-page .sx-page-choices[data-pair='three'] .sx-page-choice.sx-key-tile { font-size: var(--say); }
 }
 
-/* Short answers of a list stand on the middle line, and what belongs to the tile at its two ends. */
-.sx-page-choices[data-middle] .sx-page-choice.sx-key-tile { padding-inline: 50px; text-align: center; }
-.sx-page-choices[data-middle] .sx-page-choice > .sx-key-mark { position: absolute; top: calc(50% - 12px); right: 16px; }
-.sx-page-choices[data-middle] .sx-many-box { position: absolute; top: calc(50% - 14px); left: 16px; }
+/* Short answers of a list stand on the middle line. Beside a box to tick they start at the box. */
+.sx-page-choices[role='radiogroup'][data-middle] .sx-page-choice.sx-key-tile { padding-inline: 50px; text-align: center; }
 
 /* Lines of code stay lines, with the step in of each. */
 .sx-page-choice-words, .sx-match-words, .sx-answer-large p { white-space: pre-wrap; }

@@ -229,6 +229,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
       return lookOf({ side: index === at ? 'left' : 'right', id: input.pairs[at]!.id })
     },
     lines: LINES,
+    narrow: true,
   })
 
   const reaching = held ?? armed

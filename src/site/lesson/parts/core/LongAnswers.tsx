@@ -53,17 +53,19 @@ export interface LongAnswers {
 
 /** `group` holds the tiles, each with its words in `[data-answer="0"]` and so on. */
 export function useLongAnswers(
-  { answers: written, group, lookOf, onPick, lines = LINES }: {
+  { answers: written, group, lookOf, onPick, lines = LINES, narrow }: {
     answers: readonly string[]
     group: RefObject<HTMLElement | null>
     lookOf: (index: number) => TileLook | undefined
     /** Picks an answer from its window. Left out where nothing can be picked. */
     onPick?: (index: number) => void
     lines?: typeof LINES
+    /** Two stand side by side on a phone, so long words break sooner. */
+    narrow?: boolean
   },
 ): LongAnswers {
-  const answers = written.map(answer => softened(codeLines(answer)))
   const phone = usePhone()
+  const answers = written.map(answer => softened(codeLines(answer), phone && narrow ? 'narrow' : 'wide'))
   const most = answers.some(answer => /`\n/.test(answer)) ? CODE_LINES : phone ? lines.phone : lines.desk
   const key = `${most}\n${answers.join('\n')}`
   const [laid, setLaid] = useState<{ key: string; width: number; cut: (number | null)[] } | null>(null)
