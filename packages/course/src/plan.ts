@@ -599,7 +599,7 @@ export const PROGRAM_PAGE = {
   tests: [{ prints: 'Child' }, { when: { age: 30 }, prints: 'Adult' }, { when: { age: 12 }, prints: 'Adult', hint: '12 is not under 12. Which sign leaves it out?' }],
   why: 'Only one of the two blocks runs, and 12 is not less than 12.',
 }
-const RUNS_HERE = /javascript|typescript|\b(?:js|ts|web|react|node)\b/i
+const RUNS_HERE = /javascript|typescript|\b(?:js|ts|react|node)\b/i
 
 /** The kinds of page. The whole lesson beneath shows most of them in use, so only the others bring an example. */
 function kindsText(kinds: KindRegistry, { subject, topic }: Pick<Plan, 'subject' | 'topic'>): string {
