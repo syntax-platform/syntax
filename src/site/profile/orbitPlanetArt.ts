@@ -384,18 +384,13 @@ const hazeCache = new Map<string, string>()
 
 /**
  * A colour mixed toward the page background by `haze` (0 = as drawn, 1 =
- * the background), after taking `grey` of its colour away. Depth haze in
- * whole steps keeps the pixel art flat. Exported for tests.
+ * the background). Depth haze in whole steps keeps the pixel art flat. Exported for tests.
  */
-export function hazeColor(hex: string, bg: RGB, haze: number, grey: number): string {
-  const key = `${hex}|${bg.join(',')}|${haze.toFixed(3)}|${grey.toFixed(2)}`
+export function hazeColor(hex: string, bg: RGB, haze: number): string {
+  const key = `${hex}|${bg.join(',')}|${haze.toFixed(3)}`
   const hit = hazeCache.get(key)
   if (hit) return hit
-  let c = hexRgb(hex)
-  if (grey > 0) {
-    const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
-    c = [c[0] + (l - c[0]) * grey, c[1] + (l - c[1]) * grey, c[2] + (l - c[2]) * grey]
-  }
+  const c = hexRgb(hex)
   const out = rgbHex([c[0] + (bg[0] - c[0]) * haze, c[1] + (bg[1] - c[1]) * haze, c[2] + (bg[2] - c[2]) * haze])
   if (hazeCache.size > 4000) hazeCache.clear()
   hazeCache.set(key, out)
@@ -403,8 +398,8 @@ export function hazeColor(hex: string, bg: RGB, haze: number, grey: number): str
 }
 
 /** Applies depth haze to every cell of a drawn planet. */
-export function hazeArt(art: Art, bg: RGB, haze: number, grey: number): Art {
-  if (haze <= 0 && grey <= 0) return art
+export function hazeArt(art: Art, bg: RGB, haze: number): Art {
+  if (haze <= 0) return art
   const cells = art.cells
   // A planet is a few flat colours, each worked out once.
   const hazed = new Map<string, string>()
@@ -412,7 +407,7 @@ export function hazeArt(art: Art, bg: RGB, haze: number, grey: number): Art {
     const c = cells[i]
     if (!c || c.length !== 7) continue
     let out = hazed.get(c)
-    if (out === undefined) hazed.set(c, (out = hazeColor(c, bg, haze, grey)))
+    if (out === undefined) hazed.set(c, (out = hazeColor(c, bg, haze)))
     cells[i] = out
   }
   return art

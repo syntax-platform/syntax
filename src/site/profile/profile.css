@@ -501,11 +501,6 @@ button.sx-profile-badge:focus-visible {
   -webkit-tap-highlight-color: transparent;
 }
 
-.sx-orbit-planet-btn.is-still {
-  cursor: inherit;
-  pointer-events: none;
-}
-
 .sx-orbit-planet-art {
   display: contents;
 }
@@ -635,18 +630,6 @@ button.sx-profile-badge:focus-visible {
   }
 }
 
-/* Your Progress Donut + 6-stat summary */
-.sx-profile-progress-body {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-width: 0;
-}
-
-.sx-profile-donut-col {
-  min-width: 0;
-}
-
 .sx-profile-progress-island .sx-donut-wrap {
   gap: 18px;
 }
@@ -705,13 +688,6 @@ button.sx-profile-badge:focus-visible {
 
 .sx-profile-progress-island .sx-donut-segment.is-active {
   transform: scale(1.04);
-}
-
-/* --------------------------------------------------------------------------
-   Separate Chart Thick Tabs: Learning activity, Lessons over time, Sessions
-   -------------------------------------------------------------------------- */
-.sx-profile-activity-island .sx-activity {
-  max-inline-size: none;
 }
 
 /* --------------------------------------------------------------------------

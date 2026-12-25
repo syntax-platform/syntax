@@ -65,7 +65,7 @@ const PAGES: readonly Page[] = [
   [/^\/community(\/.*)?$/, [CommunityPage], p => (COMMUNITY.parse(p.route.cleanPath) ? <CommunityPage path={p.route.cleanPath} signedIn={p.signedIn} onNavigate={p.onNavigate} onNotice={p.onNotice} /> : null)],
   [CREATE_ADDRESS, [CreateApp], p => <CreateApp onNavigate={p.onNavigate} location={p.route.cleanPath} search={p.search} />],
   [/^\/create\/edit\/([^/]+)$/, [CreateWorkspace], (p, [id]) => <CreateWorkspace key={id} courseId={id!} onNavigate={p.onNavigate} />],
-  [/^\/profile(\/(statistics|admin|account))?$/, [ProfilePage], p => <ProfilePage prefs={p.settings.prefs} onNavigate={p.onNavigate} onNotice={message => p.onNotice(message)} />],
+  [/^\/profile(\/(statistics|admin|account))?$/, [ProfilePage], p => <ProfilePage onNavigate={p.onNavigate} onNotice={message => p.onNotice(message)} />],
   [/^\/maker\/([^/]+)$/, [MakerProfilePage], (p, [id]) => <MakerProfilePage makerId={id!} onNavigate={p.onNavigate} />],
   [/^\/(settings(\/(general|labs|about|courses|extensions))?|add)$/, [SettingsPage, AddPage], p => <Settings {...p} />],
   [/^\/course\/./, [CourseRemakePage], p => <Course {...p} />],

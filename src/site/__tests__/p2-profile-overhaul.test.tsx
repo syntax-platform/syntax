@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { topBreakdown } from '../ui/activity/ActivityParts'
+import { topBreakdown } from '../profile/activity/LessonBars'
 import { FilterMenu } from '../ui/menu/FilterMenu'
 
 afterEach(() => cleanup())
