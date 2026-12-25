@@ -46,12 +46,9 @@ test('what is held cannot be moved once it is right', () => {
   expect(setAnswer).not.toHaveBeenCalled()
 })
 
-test('every page of the bench draws without a number that is none', () => {
-  for (const input of Object.values(WRITTEN)) {
-    show(input)
-    expect(document.body.innerHTML).not.toMatch(/NaN|Infinity|undefined/)
-    cleanup()
-  }
+test.each(Object.entries(WRITTEN))('%s draws without a number that is none', (_, input) => {
+  show(input)
+  expect(document.body.innerHTML).not.toMatch(/NaN|Infinity|undefined/)
 })
 
 test('a pile on a balance stands on end where that makes its blocks larger for a finger', () => {
