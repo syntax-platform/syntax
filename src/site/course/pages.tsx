@@ -1,3 +1,4 @@
+import { useLab } from '../core/labs'
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { taskOf, ViewRegistry, type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput,
   type LessonAction, type LessonReading } from '@syntax-platform/course'
@@ -142,6 +143,13 @@ export function taskFor(page: PageDoc): string {
 
 export function canDrawPage(kind: string): boolean {
   return sitePageViews.hasPage(kind)
+}
+
+/** What the lesson's own button says while a page of code is worked on, or null where the page brings a button itself. */
+export function useCodeButton(page: PageDoc | undefined): 'Run' | 'Check' | null {
+  const oneButton = useLab('oneRunButton')
+  if (page?.kind !== 'write-code') return null
+  return (page.input as { language?: string }).language === 'html' ? 'Check' : oneButton ? 'Run' : null
 }
 
 export function pageContext(state: LessonReading, send: (action: LessonAction) => void, host: Pick<PageContext, 'cue' | 'beforeCheck' | 'press'> = {}): PageContext {

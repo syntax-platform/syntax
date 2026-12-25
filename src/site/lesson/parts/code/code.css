@@ -333,6 +333,7 @@
 .sx-code-own { padding-bottom: 10px; }
 .sx-code-two { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 18px; }
 .sx-code-two h4 { line-height: 26px; }
+.sx-code-web { display: block; width: 100%; height: clamp(190px, 30svh, 340px); border: 0; border-top: 1px solid var(--hair); background: #fff; color-scheme: light; }
 .sx-code-wait { animation: sx-code-pulse 900ms ease-in-out infinite alternate; }
 @keyframes sx-code-pulse { to { opacity: .45; } }
 

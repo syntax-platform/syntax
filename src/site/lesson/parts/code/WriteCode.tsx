@@ -1,6 +1,6 @@
 // Write code and run it. Run is free and shows what the program prints and which tests pass. Check runs it once
 // more and judges it. The learner's part stands out from the code that is fixed around it.
-import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentType } from 'react'
+import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { Play, RotateCcw, Undo2 } from 'lucide-react'
 import type { PageDoc } from '@syntax-platform/course'
 import type { WriteCodeAnswer, WriteCodeInput } from '@syntax-platform/course/parts/write-code/declaration'
@@ -12,6 +12,7 @@ import type { CodeEditorProps, EditorHandle } from './CodeEditor'
 import { CodeView } from './CodeView'
 import { Output } from './Output'
 import { Tests } from './Tests'
+import { useTitle, WebView } from './WebView'
 
 type Editor = ComponentType<CodeEditorProps>
 let loaded: Editor | null = null
@@ -52,6 +53,8 @@ const LATE_MS = 300
 const SYMBOLS = ['(', ')', '{', '}', '=', '+', '-', '*', '/', '"', '[', ']', '<', '>', '.', ',', '!', '&', '|', '%']
 const PYTHON_SYMBOLS = ['(', ')', '"', '=', ':', '+', '-', '*', '/', '{', '}', '<', '>', '[', ']', '.', ',', '!', '%', '_']
 const WORDS = { script: ['return ', 'let ', 'const ', 'if ', 'for ', 'console.log'], python: ['    ', 'print', 'input', 'if ', 'else:', 'int', 'for ', 'in ', 'def ', 'return '] }
+/** For a page: the signs first, then CSS's own once there is some, then the usual names. */
+const webPieces = (code: string) => [...(code.includes('<style') ? ['{', '}', ':', ';', '#', '.'] : []), '<', '>', '</', '"', '=', '/', ...['h1', 'h2', 'p', 'ul', 'li', 'a', 'href', 'img', 'src', 'alt', 'class', 'style']]
 const TAKEN = new Set('return let const var if else for while of in function new class extends true false null undefined console log typeof break continue number string boolean print input int str def elif and or not None True False import from range len pass f'.split(' '))
 
 /** The names a program already uses, so a thumb can press one instead of spelling it. */
@@ -156,6 +159,8 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
   }
   // In a lesson the page has one button, the lesson's own. Elsewhere it brings its own Run.
   const lessonRuns = context.press
+  /** A web page is drawn as it is written, so there is nothing to run: the lesson only checks it. */
+  const web = input.language === 'html'
   const press = () => {
     if (lessonRuns) return lessonRuns()
     if (over) return
@@ -171,16 +176,19 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
       tellNow.current()
       const { context: { press: oneButton }, input: { code: start } } = latest.current
       const same = typed.current.trim() === start.trim()
-      if (!typed.current.trim() || (same && !oneButton)) return null
+      if (!typed.current.trim() || (same && (!oneButton || web))) return null
       // The program as it was given is run to see what it does. Only the learner's own is judged.
       return runNowRef.current().then(ran => ran && !same)
     })
     return () => beforeCheck?.(null)
-  }, [beforeCheck])
+  }, [beforeCheck, web])
 
-  const python = input.language === 'python'
-  const names = useMemo(() => namesIn(wholeCode(input, code)), [code, input])
   const source = useMemo(() => wholeCode(input, code), [code, input])
+  const pieces = useMemo(() => {
+    if (input.language === 'html') return webPieces(source)
+    const names = namesIn(source)
+    return input.language === 'python' ? [...names, ...WORDS.python.slice(0, 2), ...PYTHON_SYMBOLS, ...WORDS.python.slice(2)] : [...names, 'return ', ...SYMBOLS, ...WORDS.script.slice(1)]
+  }, [input.language, source])
   const stale = !!run && run.code !== code
   const shown = live ?? (over && !(run?.right && !stale) ? { printed: [], tests: [] } : run)
   const line = run && !stale && !live ? lineToMark(run) : null
@@ -195,7 +203,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
   )
 
   return (
-    <div className="sx-code-page sx-code-write" data-testid="page-write-code" data-one={lessonRuns ? '' : undefined} data-typing={(typing && !over) || undefined}>
+    <div className="sx-code-page sx-code-write" data-testid="page-write-code" data-one={web || lessonRuns ? '' : undefined} data-typing={(typing && !over) || undefined}>
       <div className="sx-page-prompt" id={id}><p><Rich text={input.prompt} /></p></div>
       <div className="sx-code-edit" data-mark={evaluation === 'incorrect-retry' ? 'again' : evaluation === 'correct' ? 'right' : undefined}>
         {CodeEditor ? (
@@ -203,7 +211,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
             readOnly={over} stopped={stopped} sayWhy={evaluation !== 'incorrect-retry'} labelledBy={id}
             onChange={onCode} onRun={press} onFocus={setTyping} />
         ) : <CodeView code={source} language={input.language} />}
-        {lessonRuns ? (
+        {web ? <WebOutput source={source}>{reset}</WebOutput> : lessonRuns ? (
           <Output language={input.language} tests={input.tests} run={run} live={live?.printed ?? null} over={over} stale={stale} failed={failed} line={line} why={why}>{reset}</Output>
         ) : (
           <>
@@ -230,11 +238,11 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
           </>
         )}
       </div>
-      {lessonRuns ? null : <Tests language={input.language} tests={input.tests} results={shown?.tests ?? []} allPass={over} stale={stale && !live && !over} />}
+      {web || lessonRuns ? null : <Tests language={input.language} tests={input.tests} results={shown?.tests ?? []} allPass={over} stale={stale && !live && !over} />}
       {over ? null : (
         <div className="sx-code-thumb">
           <div className="sx-code-pieces" role="toolbar" aria-label="Pieces of Code">
-            {(python ? [...names, ...WORDS.python.slice(0, 2), ...PYTHON_SYMBOLS, ...WORDS.python.slice(2)] : [...names, 'return ', ...SYMBOLS, ...WORDS.script.slice(1)]).map(piece => (
+            {pieces.map(piece => (
               <button key={piece} type="button" className="sx-key-tool" tabIndex={-1} onPointerDown={keepsKeyboard} onMouseDown={keepsKeyboard}
                 onClick={() => editor.current?.type(piece)}><span>{piece.trim() || 'Indent'}</span></button>
             ))}
@@ -243,7 +251,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
             editor.current?.blur()
             press()
             requestAnimationFrame(() => output.current?.scrollIntoView?.({ block: 'nearest' }))
-          }}><span className="sx-code-run"><Play aria-hidden="true" />Run</span></Key>
+          }}><span className="sx-code-run">{web ? 'Check' : <><Play aria-hidden="true" />Run</>}</span></Key>
         </div>
       )}
     </div>
@@ -251,3 +259,13 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
 }
 
 const NONE: [] = []
+
+function WebOutput({ source, children }: { source: string; children: ReactNode }) {
+  const title = useTitle(source)
+  return (
+    <section className="sx-code-result" aria-label="Your Page" data-testid="code-output">
+      <header><h3>{title || 'Your Page'}</h3>{children}</header>
+      <WebView source={source} />
+    </section>
+  )
+}

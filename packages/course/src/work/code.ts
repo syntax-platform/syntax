@@ -8,6 +8,7 @@ import { checkInput, type Checked } from '../parts/core/check-input.js'
 import type { Kind } from '../parts/core/contract.js'
 import { compile } from '../parts/code/compile.js'
 import { HARNESS } from '../parts/code/harness.js'
+import { runPage } from '../parts/code/web.js'
 import { PYTHON_HARNESS } from '../parts/code/python-harness.js'
 import { gapPieces, rightWays, type FillGapsInput } from '../kinds/fill-gaps.js'
 import { asRun, readRun, TIME_LIMIT, wholeCode, type CodeRun, type CodeTask, type RawRun } from '../parts/code/run.js'
@@ -28,6 +29,7 @@ function runPython(source: string, tests: CodeTask['tests']): RawRun {
 }
 
 function runRaw(task: CodeTask, code: string): RawRun {
+  if (task.language === 'html') return runPage(wholeCode(task, code), task.tests)
   if (task.language === 'python') return runPython(wholeCode(task, code), task.tests)
   const nothing = { printed: [], more: false, tests: [] }
   const built = compile(task.language, wholeCode(task, code))
@@ -93,7 +95,8 @@ function prints(page: PageDoc): string | null {
   return run.stopped || run.more || !run.printed.length ? null : run.printed.join('\n')
 }
 
-const runs = (language: string | undefined): language is CodeTask['language'] => (RUN_LANGUAGES as readonly (string | undefined)[]).includes(language)
+/** A program that prints. A page is looked at instead. */
+const runs = (language: string | undefined): language is CodeTask['language'] => language !== 'html' && (RUN_LANGUAGES as readonly (string | undefined)[]).includes(language)
 const VALUE = '(?:-?\\d+(?:\\.\\d+)?|"[^"\\n]+"|`[^`\\n]+`)'
 const SAID_TO_SHOW = new RegExp(`(?<!not |never |n't )\\b(?:shows?|prints?)\\s+(${VALUE}(?:(?:,? then |,? and |, )${VALUE})*)(?=[\\s.,;:!?]|$)`, 'gi')
 const MOST_WAYS = 60

@@ -65,6 +65,7 @@ export default function CodeEditor({ ref, language, above = '', below = '', code
       onPin: index => made.view.dispatch({ effects: openNote.of(made.view.state.field(field).open === index ? null : index) }),
     })
     const locked = new Compartment()
+    const tongue = new Compartment()
     const partOf = (at: EditorState) => at.sliceDoc(at.field(mine).from, at.field(mine).to)
     const run = () => {
       now.current.onRun()
@@ -80,7 +81,7 @@ export default function CodeEditor({ ref, language, above = '', below = '', code
           // The line being written stays clear of the row of keys that stands over the page's foot on a phone.
           EditorView.scrollMargins.of(() => ({ top: 24, bottom: 96 })),
           EditorView.lineWrapping, EditorState.tabSize.of(language === 'python' ? 4 : 2), indentUnit.of(language === 'python' ? '    ' : '  '),
-          language === 'python' ? pythonLanguage : language === 'typescript' ? typescriptLanguage : javascriptLanguage,
+          tongue.of(language === 'python' ? pythonLanguage : language === 'typescript' ? typescriptLanguage : language === 'html' ? [] : javascriptLanguage),
           syntaxHighlighting(codeTones),
           locked.of(EditorState.readOnly.of(readOnly)),
           keymap.of([
@@ -109,9 +110,9 @@ export default function CodeEditor({ ref, language, above = '', below = '', code
         ],
       }),
     })
-    return { view, mine, field, locked, partOf }
+    return { view, mine, field, locked, tongue, partOf }
   })
-  const { view, mine, field, locked, partOf } = made
+  const { view, mine, field, locked, tongue, partOf } = made
 
   useEffect(() => {
     root.current!.append(view.dom)
@@ -125,6 +126,9 @@ export default function CodeEditor({ ref, language, above = '', below = '', code
     const { from, to } = view.state.field(mine)
     view.dispatch({ changes: { from, to, insert: next }, selection: { anchor: from + next.length }, annotations: byPage.of(true) })
   }
+  useEffect(() => {
+    if (language === 'html') import('./htmlLanguage').then(({ htmlLanguage }) => view.dispatch({ effects: tongue.reconfigure(htmlLanguage) }), () => undefined)
+  }, [language, tongue, view])
   useEffect(() => {
     view.dispatch({ effects: locked.reconfigure(EditorState.readOnly.of(readOnly)) })
   }, [locked, readOnly, view])
