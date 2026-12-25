@@ -12,7 +12,7 @@ import { pageArrives } from '../../lesson/screen/moves'
 import { Note, noteFor, type NoteWords } from '../../lesson/screen/Note'
 import { Steps } from '../../lesson/screen/Steps'
 import { pageContext, renderPage, taskLine, useCodeButton } from '../../course/pages'
-import type { PageWork } from '../../course/pageTypes'
+import type { PageTurn, PageWork } from '../../course/pageTypes'
 import { dipKey, Key } from '../../ui/key'
 import type { Writing } from './cardState'
 import { markChanges } from './changes'
@@ -65,7 +65,8 @@ export function LessonPlayer({
   const key = useRef<HTMLButtonElement>(null)
   const root = useRef<HTMLElement>(null)
   const beforeCheck = useRef<PageWork | null>(null)
-  const [host] = useState(() => ({ cue: () => {}, beforeCheck: (work: PageWork | null) => { beforeCheck.current = work } }))
+  const [turn, setTurn] = useState<PageTurn | null>(null)
+  const [host] = useState(() => ({ cue: () => {}, beforeCheck: (work: PageWork | null) => { beforeCheck.current = work }, onTurn: setTurn }))
   const [working, setWorking] = useState(false)
   const [hintAt, setHintAt] = useState<number | null>(null)
   const [showWas, setShowWas] = useState(false)
@@ -131,6 +132,7 @@ export function LessonPlayer({
   }
   const press = () => {
     if (working || arriving) return
+    if (turn && button === 'Continue') return turn.press()
     // Written code is run before it is judged.
     const work = asks ? beforeCheck.current?.() : null
     if (!work) return act()
@@ -173,7 +175,7 @@ export function LessonPlayer({
       send({ type: 'show-answer' })
       key.current?.focus({ preventScroll: true })
     } } : null
-  const label = arriving ? 'Check' : ended && !onNextLesson ? end?.label : runs && asks ? runs : button
+  const label = arriving ? 'Check' : ended && !onNextLesson ? end?.label : turn && button === 'Continue' ? turn.label : runs && asks ? runs : button
   const task = page && taskLine(page)
 
   return (

@@ -4,7 +4,7 @@ import { useLayoutEffect, useState, type RefObject } from 'react'
 import { cutPages, type Passage } from '@syntax-platform/course'
 
 /** Lines on a page: more than this on a tall screen is a wall of text again, and fewer is no page. */
-const LINES = { most: 19, least: 6 }
+const LINES = { most: 19, least: 6, chat: 12 }
 
 export interface PageCut { starts: number[]; room: number }
 
@@ -27,7 +27,8 @@ export function showPieces(words: HTMLElement, passage: Passage, from: number, t
 function roomFor(root: HTMLElement, words: HTMLElement, foot: HTMLElement): number {
   const line = parseFloat(getComputedStyle(words).lineHeight) || 30
   const stage = root.closest<HTMLElement>('.sx-lesson-stage')
-  if (!stage) return line * 12
+  // In a chat or in Create the lesson is as tall as its page, so there is no room to fill.
+  if (!stage || stage.closest('.sx-player')) return line * LINES.chat
   const { paddingTop, paddingBottom } = getComputedStyle(stage)
   const page = root.closest<HTMLElement>('.sx-lesson-page') ?? root
   const over = root.getBoundingClientRect().top - page.getBoundingClientRect().top

@@ -77,6 +77,9 @@ export function PassagePage({ input, context }: { input: PassageInput; context: 
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
       const way = event.key === 'ArrowRight' || event.key === 'PageDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'PageUp' ? -1 : 0
+      // Several lessons can stand side by side in Create, and a key is for the one it is pressed in.
+      const player = root.current?.closest('.sx-player')
+      if (player && !player.contains(event.target as Node)) return
       if (!way || document.querySelector('[role="menu"], [role="dialog"]') || (event.target instanceof Element && event.target.closest(OVER))) return
       if (way === 1 ? (now.current.next(), true) : now.current.turn(-1)) event.preventDefault()
     }

@@ -79,10 +79,13 @@ describe('A passage in a lesson', () => {
     expect(screen.getByTestId('passage-open').textContent).toBe('SixOpen')
   })
 
-  it('has its own Next in the chat card, whose card goes back to the passage', () => {
+  it('is turned with the same button in the chat card, where its card goes back to the passage', () => {
     render(<LessonPlayer lessonId="one" lessonName="One" pages={pages} lessonNumber={1} lessons={1} />)
-    fireEvent.click(screen.getByTestId('passage-next'))
-    expect(count()).toBe('Page 2 of 3')
+    expect(screen.getByTestId('lesson-action').textContent).toBe('Next Page')
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+    expect(count()).toBe('Page 1 of 2')
+    fireEvent.keyDown(screen.getByTestId('page-passage'), { key: 'ArrowRight' })
+    expect(count()).toBe('Page 2 of 2')
     next()
     fireEvent.click(screen.getByTestId('passage-open'))
     expect(screen.getByTestId('page-passage')).toBeTruthy()

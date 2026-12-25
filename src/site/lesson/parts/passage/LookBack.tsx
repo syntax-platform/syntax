@@ -20,7 +20,10 @@ type Places = RefObject<Map<string, number>>
 /** Asked of the words themselves: they are in the page before the box round them has its ref. */
 const scrollerOf = (words: HTMLElement | null) => words?.closest<HTMLElement>('.sx-passage-scroll, .sx-sheet-scroll') ?? null
 
-function Reading({ book, open, places }: { book: Book; open: boolean; places: Places }) {
+/** `leaving` notes the place. A sheet asks for it as it closes, because it is hidden before its words are taken away. */
+type Leaving = RefObject<() => void>
+
+function Reading({ book, open, places, leaving }: { book: Book; open: boolean; places: Places; leaving: Leaving }) {
   const words = useRef<HTMLDivElement>(null)
   const { id, input, passage, marked } = book
   const first = marked[0]?.piece
@@ -28,10 +31,17 @@ function Reading({ book, open, places }: { book: Book; open: boolean; places: Pl
   useLayoutEffect(() => {
     const box = scrollerOf(words.current)
     if (!open || !box || !words.current) { shown.current = false; return }
-    const piece = first ?? (shown.current ? undefined : places.current.get(id))
-    const target = piece === undefined ? null : words.current.querySelector(marked.length ? 'mark' : `[data-piece="${piece}"]`)
+    // A question opens it at its marked words once, and after that where it was left.
+    const asked = `${id} ${marked.map(part => `${part.piece}:${part.from}`).join()}`
+    const atMark = first !== undefined && !places.current.has(asked)
+    if (atMark) places.current.set(asked, first)
+    const piece = shown.current && !atMark ? undefined : places.current.get(id)
+    const target = atMark ? words.current.querySelector('mark') : piece === undefined ? null : words.current.querySelector(`[data-piece="${piece}"]`)
     if (target) {
-      const top = target.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - (marked.length ? box.clientHeight * 0.3 : 8)
+      const over = box.clientHeight * 0.3
+      const at = target.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - (atMark ? over : 8)
+      // Words near the top need no scrolling, and the title stays in sight.
+      const top = at < over || (!atMark && piece === 0) ? 0 : at
       if (shown.current && !prefersReducedMotion()) box.scrollTo({ top, behavior: 'smooth' })
       else box.scrollTop = top
     }
@@ -40,12 +50,14 @@ function Reading({ book, open, places }: { book: Book; open: boolean; places: Pl
   useLayoutEffect(() => {
     const [box, text, kept] = [scrollerOf(words.current), words.current, places.current]
     if (!open || !box) return
-    return () => {
+    const keep = () => {
       const top = box.getBoundingClientRect().top
       const piece = [...text?.querySelectorAll<HTMLElement>('[data-piece]') ?? []].find(one => one.getBoundingClientRect().bottom > top + 12)
       if (piece) kept.set(id, box.scrollTop < 8 ? 0 : Number(piece.dataset.piece))
     }
-  }, [open, id, places])
+    leaving.current = keep
+    return keep
+  }, [open, id, places, leaving])
   return (
     <div ref={words} className="sx-passage-text sx-passage-whole" data-form={passage.form}>
       <PassageHead input={input} as="p" />
@@ -54,7 +66,7 @@ function Reading({ book, open, places }: { book: Book; open: boolean; places: Pl
   )
 }
 
-function Beside({ book, places, onClose }: { book: Book; places: Places; onClose: () => void }) {
+function Beside({ book, places, leaving, onClose }: { book: Book; places: Places; leaving: Leaving; onClose: () => void }) {
   return (
     <aside className="sx-passage-beside" aria-label="Passage" data-testid="passage-beside">
       <button type="button" className="sx-key-tool sx-passage-close" aria-label="Close the Passage" data-testid="passage-close" onClick={onClose}>
@@ -62,7 +74,7 @@ function Beside({ book, places, onClose }: { book: Book; places: Places; onClose
       </button>
       {/* It takes the keyboard, so the arrow keys can scroll it. */}
       <div className="sx-passage-scroll" role="region" aria-label={book.input.title ?? 'The Passage'} tabIndex={0}>
-        <Reading book={book} open places={places} />
+        <Reading book={book} open places={places} leaving={leaving} />
       </div>
     </aside>
   )
@@ -120,6 +132,7 @@ export function PassageCard({ pages, page, onOpen }: { pages: readonly PageDoc[]
 /** What a lesson shows of the passage a page is about: `beside` stands next to the question, `link` opens it. */
 export function useLookBack(pages: readonly PageDoc[] | undefined, page: PageDoc | undefined, pageKey: string): { beside: ReactNode; link: ReactNode } {
   const places = useRef(new Map<string, number>())
+  const leaving = useRef(() => {})
   /** What the learner chose on a computer. It holds for the rest of the lesson. */
   const [chosen, setChosen] = useState<boolean | null>(null)
   const [sheetOn, setSheetOn] = useState<string | null>(null)
@@ -135,12 +148,12 @@ export function useLookBack(pages: readonly PageDoc[] | undefined, page: PageDoc
   }
   const open = () => (roomy && !WIDE.has(page.kind) ? stand(true) : setSheetOn(pageKey))
   return {
-    beside: stands ? <Beside key={book.id} book={book} places={places} onClose={() => stand(false)} /> : null,
+    beside: stands ? <Beside key={book.id} book={book} places={places} leaving={leaving} onClose={() => stand(false)} /> : null,
     link: stands ? null : (
       <>
         <Card book={book} onOpen={open} />
-        <Sheet open={sheetOn === pageKey} onClose={() => setSheetOn(null)} title="The Passage" width="reading" testId="passage-sheet">
-          <Reading book={book} open={sheetOn === pageKey} places={places} />
+        <Sheet open={sheetOn === pageKey} onClose={() => { leaving.current(); setSheetOn(null) }} title="The Passage" width="reading" testId="passage-sheet">
+          <Reading book={book} open={sheetOn === pageKey} places={places} leaving={leaving} />
         </Sheet>
       </>
     ),
