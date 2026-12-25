@@ -10,7 +10,8 @@ export const questionsOn = (page: Part[]) => page.filter((part): part is Questio
 const middle = (numbers: number[]) => [...numbers].sort((a, b) => a - b)[Math.floor(numbers.length / 2)] ?? 0
 const share = (part: number, whole: number) => (whole ? Math.round((100 * part) / whole) : 0)
 /** A reply that only says "wrong" is no reply. */
-const says = (reply: string | undefined) => !!reply && wordsIn(reply) > 3
+const VERDICT = /\b(that|this|it|is|was|not|quite|right|correct|incorrect|wrong|try|again|sorry|no|oops)\b|['’]s\b/gi
+const says = (reply: string | undefined) => !!reply && wordsIn(reply.replace(VERDICT, ' ')) > 1
 
 export function measure(course: Plain) {
   const pages = course.lessons.flatMap(lesson => lesson.pages)
@@ -33,7 +34,7 @@ export function measure(course: Plain) {
     'words before the first question': middle(first),
     'lessons that open by asking %': share(course.lessons.filter(lesson => lesson.pages[0] && questionsOn(lesson.pages[0]).length).length, course.lessons.length),
     'only picking from a list %': share(questions.filter(question => question.options).length, questions.length),
-    'questions that answer a mistake %': share(seen.filter(question => says(question.otherwise) || question.wrong?.some(wrong => says(wrong.reply)) || question.options?.some(option => says(option.reply))).length, seen.length),
+    'questions that answer a mistake %': seen.length ? share(seen.filter(question => says(question.otherwise) || question.wrong?.some(wrong => says(wrong.reply)) || question.options?.some(option => says(option.reply))).length, seen.length) : 'not seen',
     'wrong options with their own reply %': share(wrongs.filter(option => says(option.reply)).length, wrongs.length),
   }
 }

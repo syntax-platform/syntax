@@ -8,11 +8,11 @@ export interface Made { course: CourseDoc | null; said: string; calls: Call[]; a
 
 export async function make(server: Awaited<ReturnType<typeof setupHttp>>, brief: Brief, how: Pick<Asked, 'model' | 'effort' | 'cli'> & { channel: string; app: string }): Promise<Made> {
   const user = `user_${brief.id}`
-  const { tokens } = await server.connect(user, how.app, { channel: how.channel })
+  const { tokens: key } = await server.connect(user, how.app, { channel: how.channel })
   const courses = async () => (await server.call('GET', '/api/courses', user)).body.courses ?? []
   const answers = [...brief.says ?? []]
   const { text, calls, cost, tokens, seconds, turns } = await ask({
-    prompt: brief.asks, model: how.model, effort: how.effort, cli: how.cli, mcp: { url: `${server.base}/mcp`, token: tokens.access_token },
+    prompt: brief.asks, model: how.model, effort: how.effort, cli: how.cli, mcp: { url: `${server.base}/mcp`, token: key.access_token },
     // An AI that stops with no course made has asked something, and the learner answers it.
     next: async () => (await courses()).length ? undefined : answers.shift(),
   })
