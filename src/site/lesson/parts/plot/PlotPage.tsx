@@ -11,7 +11,7 @@ import { Handles, type Hand } from './Handles'
 import { between, canHold, handlesFor, isStraight, placeOf, stopsOf, valueAt } from './grips'
 import { around, placeLabels, type Blot, type Label } from './labels'
 import { Landed, type Drop } from './Landed'
-import { Picks, type Pick } from './Picks'
+import { Picks, type PointPick } from './Picks'
 import { beneath, Numbers, Plane } from './Plane'
 import { blotsAlong, drawShape } from './shapes'
 import { useSprings } from './springs'
@@ -120,7 +120,7 @@ function useSheet() {
 export function Plot({ input, context, large, fills, landing, picks }: {
   input: PlotInput; context: PlotContext; large?: boolean; fills?: boolean
   /** Its points are what is chosen from, in their order. */
-  picks?: Pick[]
+  picks?: PointPick[]
   landing?: (ReturnType<typeof answered> & { look: AnswerLook; still: boolean }) | null
 }) {
   const { answer, setAnswer, cue } = context

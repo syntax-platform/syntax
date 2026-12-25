@@ -3,11 +3,11 @@ import { useMemo } from 'react'
 import { graphOf, isOnePoint, placeId, placeInWords, type ChoosePointsInput } from '@syntax-platform/course'
 import type { PageAnswer, PageContext } from '../../../course/pageTypes'
 import { Question } from '../core/Question'
-import type { Pick } from './Picks'
+import type { PointPick } from './Picks'
 import { isBeside, Plot } from './PlotPage'
 
 /** Each point is judged by itself, so half right is seen as half right. */
-function lookOf(right: boolean, chosen: boolean, evaluation: PageAnswer['evaluation']): Pick['look'] {
+function lookOf(right: boolean, chosen: boolean, evaluation: PageAnswer['evaluation']): PointPick['look'] {
   if (evaluation === 'revealed') return right ? 'shown' : undefined
   if (!chosen) return undefined
   return evaluation === 'unsubmitted' ? 'chosen' : right ? 'right' : 'wrong'
@@ -17,7 +17,7 @@ export function ChoosePointsPage({ input, context }: { input: ChoosePointsInput;
   const graph = useMemo(() => graphOf(input), [input])
   const { evaluation, value } = context.answer
   const picked = (value as string[] | undefined) ?? []
-  const picks = input.points.map((point): Pick => {
+  const picks = input.points.map((point): PointPick => {
     const id = placeId(point)
     const chosen = picked.includes(id)
     return {
