@@ -10,11 +10,11 @@ One new thing a lesson. The learner runs a small radio station, and each lesson 
 3. In Order. `ORDER BY plays`, then `DESC`. Trap: smallest first when nothing is said. (SQL Order By)
 4. Just the Top. `LIMIT 3` after `ORDER BY`. Trap: `LIMIT` alone is not the top three. (SQL Select Top)
 5. Both, Either. `AND`, `OR`. Trap: "songs by Ana and Ben" needs `OR`. (SQL And, Or)
-6. Count and Add. `COUNT(*)`, `SUM(plays)`: many rows become one. (SQL Count, Sum)
+6. Count and Add. `COUNT(*)`, `SUM(plays)`: many rows become one. Alone first, then with one `WHERE`. (SQL Count, Sum)
 7. In Groups. `GROUP BY artist`: one row for each. Trap: a row for each song. (SQL Group By)
 8. The Whole Question. The station's top artists: `SELECT`, `FROM`, `WHERE`, `GROUP BY`, `ORDER BY`, `LIMIT`, in that order.
 
-The last lesson of a course, short or long, puts every part met so far into one query. They order it, fill it, and say which rows come out.
+The last lesson of a course, short or long, puts every part met so far into one query. They fill it, mend one that gives the wrong rows, and work out from the table which rows come out. Ordering ready-made pieces is not enough: their first words give the order away.
 
 ## Part 2: More tables, and changing them
 1. Why Two Tables. A key that points at another row. (SQL Primary Key, Foreign Key)

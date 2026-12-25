@@ -13,7 +13,7 @@ One new thing a lesson. One real page grows all through, such as the page of a s
 6. Ask for Something. `<label>`, `<input>` and `<button>`. (HTML Forms)
 7. The Whole Page. `<!DOCTYPE html>`, `<head>`, `<title>`, `<body>`, round every line so far. Trap: `<title>` shows on the tab, not on the page. (HTML Basic)
 
-The last lesson of a course, short or long, is the whole page with every line met so far: they order it and mend it. Its last question shows the finished page in `before`, says to save it as `index.html` and open it in a browser, and asks what is seen.
+The last lesson of a course, short or long, is the whole page with every line met so far: they order it and mend it. Bring its new tags one at a time, each on the page that needs it. Its text page says how to make it real on a computer: paste it into a plain text editor, save it as `index.html`, open that file in a browser. The last question shows the finished page in `before` and asks what is seen.
 
 ## Part 2: CSS
 1. Pick and Paint. A selector, a property, a value, in a `<style>` in the page's `<head>`. Trap: the missing semicolon. (CSS Syntax)
