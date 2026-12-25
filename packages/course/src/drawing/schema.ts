@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { RULE_WORDS } from '../kinds/formula.js'
 
 const NAME = /^[A-Za-z][A-Za-z0-9]{0,15}$/
-export const DRAWING_WORDS = new Set(['checked', 'solved', 'answer'])
+export const DRAWING_WORDS = new Set(['checked', 'solved', 'answer', 'level'])
 const Name = z.string().regex(NAME, 'A name is a letter, then letters or digits, 16 at most.')
   .refine(name => !RULE_WORDS.has(name.toLowerCase()) && !DRAWING_WORDS.has(name), 'Formulas use this word already. Choose another name.')
 
@@ -70,6 +70,9 @@ const blocks = [
   z.strictObject({ type: z.literal('card'), title: Short.optional(), lines: z.array(z.string().max(60).regex(/\S/, 'A line cannot be empty.')).max(5).default([]).describe('Each on its own line. "Each visit: 5" puts the name at the left and the number at the right.'), looks: z.enum(['board', 'shop', 'tag', 'speech', 'code']).default('board').describe('A price board, a shop with its name over the door and its prices beside it, a tag, a speech bubble, or lines of code.'), ...shared }),
   z.strictObject({ type: z.literal('bars'), bars: z.array(z.strictObject({ name: Short, value: Amount, ...held, ...shared })).min(1).max(6), unit: z.string().max(8).optional(), when: shared.when }).describe('Bars that lie on one scale, each with its number at its end.'),
   z.strictObject({ type: z.literal('balance'), left: z.array(Row).min(1).max(3), right: z.array(Row).min(1).max(3), names: z.tuple([Short, Short]).optional() }).describe('A scale with two pans. It tips by itself to the heavier side.'),
+  z.strictObject({ type: z.literal('beam'), long: z.number().int().min(2).max(12).describe('How many steps long. Marks stand from 0 at its left end to this at its right.'), hung: Amount.describe('The mark where its thread holds it.'), hold: held.hold,
+    weights: z.array(z.strictObject({ at: Amount.describe('The mark it hangs from.'), weighs: z.number().positive().max(99), ...held, color: shared.color })).min(1).max(5) })
+    .describe('A bar on a thread, with weights that hang from its marks. It is kept level until Check. Then it tips by itself to the side that pulls more, or stays, and says what each side pulls. "level" is true when both pull the same: "goal": "level".'),
   z.strictObject({ type: z.literal('sum'), says: Said.describe('A line of maths or words, large: "5 × {n} + 20". {n} writes a value.'), tap: Name.optional().describe('The learner taps one part of it. The parts are what stands in [ ]: "[5] × [{n}] + [20]". name_2 is 1 when the second is tapped.'), ...shared }),
   z.strictObject({ type: z.literal('table'), across: z.array(z.string().max(14)).min(1).max(7), down: z.array(z.string().max(14)).max(7).default([]), cells: z.array(z.array(z.string().max(14)).max(7)).min(1).max(7).describe('Row by row. "x" is a cross, "ok" a tick, "" is empty.'), tap: Name.optional().describe('Gives the empty cells to the learner to tap, as in a row.') }),
 ] as const
@@ -77,7 +80,8 @@ const Beside = z.strictObject({ type: z.literal('beside'), draw: z.array(z.discr
 
 const Thing = z.discriminatedUnion('type', [...base, Turn, ...blocks, Beside])
 export type Thing = z.infer<typeof Thing>
-export type Block = Extract<Thing, { type: 'row' | 'card' | 'bars' | 'balance' | 'sum' | 'table' }>
+export type Block = Extract<Thing, { type: 'row' | 'card' | 'bars' | 'balance' | 'beam' | 'sum' | 'table' }>
+export type BeamThing = Extract<Thing, { type: 'beam' }>
 export type Placed = Exclude<Thing, Block | { type: 'beside' }>
 export type RowThing = z.infer<typeof Row>
 
@@ -95,7 +99,7 @@ export const drawingShape = {
   says: z.string().trim().min(1).max(240).describe('The picture in one line, for somebody who hears the page.'),
   values: z.record(Name, z.union([Range, Amount])).default({})
     .describe('The names that the drawing uses. {"from": 0, "to": 90, "step": 5} is one the learner changes. "180 - a" follows from those above it. A number stays as it is.'),
-  draw: z.array(Thing).min(1).max(30).describe('What is drawn. Things with a place share one scale, the same across and up. Rows, cards, bars, a balance, a sum and a table need no place: they stand one under the other.'),
+  draw: z.array(Thing).min(1).max(30).describe('What is drawn. Things with a place share one scale, the same across and up. Rows, cards, bars, a balance, a beam, a sum and a table need no place: they stand one under the other.'),
 }
 export const Drawing = z.strictObject({ type: z.literal('drawing'), ...drawingShape })
 export type Drawing = z.infer<typeof Drawing>

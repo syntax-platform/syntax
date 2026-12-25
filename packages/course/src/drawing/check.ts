@@ -1,8 +1,8 @@
 // What is wrong with a drawing, found by trying it: every fault says what to write instead.
 import { evaluate, namesIn, ruleType, type RuleType } from '../kinds/formula.js'
 import { sayNumber } from '../said-number.js'
-import type { Amount, Picture, Place, Thing } from './schema.js'
-import { amountOf, beginDoing, bracesIn, doingsIn, isRange, MOST_DOINGS, MOST_PICKED, partsOf, pickedParts, placeOf, rangesOf, ruleOf, solve, stopsOf, tapsOf, worthOf, type Doing } from './machine.js'
+import type { Amount, BeamThing, Picture, Place, Thing } from './schema.js'
+import { amountOf, beginDoing, bracesIn, doingsIn, doingsOf, isRange, MOST_DOINGS, MOST_PICKED, partsOf, pickedParts, placeOf, rangesOf, ruleOf, solve, stopsOf, tapsOf, worthOf, type Doing } from './machine.js'
 
 export const drawingFixes = {
   'drawing-name': 'Use a name that stands in "values", or add it there.',
@@ -24,7 +24,7 @@ export const drawingFixes = {
 type Code = keyof typeof drawingFixes
 export interface Fault { path: (string | number)[]; code: Code; message: string; fix: string }
 
-const DRAWS_WITH: Record<string, true> = { from: true, to: true, at: true, r: true, wide: true, high: true, far: true, count: true, across: true, filled: true, arrow: true, value: true, angle: true, places: true, worth: true, y: true }
+const DRAWS_WITH: Record<string, true> = { from: true, to: true, at: true, r: true, wide: true, high: true, far: true, count: true, across: true, filled: true, arrow: true, value: true, angle: true, places: true, worth: true, y: true, hung: true }
 
 /** Every amount in a thing, with where it stands. */
 function* amountsIn(value: unknown, path: (string | number)[]): Generator<{ amount: Amount; path: (string | number)[] }> {
@@ -33,12 +33,23 @@ function* amountsIn(value: unknown, path: (string | number)[]): Generator<{ amou
   else if (value && typeof value === 'object') for (const [key, one] of Object.entries(value)) if (DRAWS_WITH[key] && !(key === 'across' && Array.isArray(one))) yield* amountsIn(one, [...path, key])
 }
 
+/** A mark that is not on the beam. */
+function beamFault(picture: Picture, beam: BeamThing): string | null {
+  for (const [name, range] of [...rangesOf(picture), ['', { from: 0, to: 0, step: 1 }] as const]) for (const value of [range.from, stopsOf(range).at(-1)!]) {
+    const worth = worthOf(picture, { ...beginDoing(picture), ...(name ? { [name]: value } : {}) }, { checked: false })
+    for (const amount of [beam.hung, ...beam.weights.map(weight => weight.at)]) { const mark = amountOf(amount, worth); if (!(mark >= 0 && mark <= beam.long)) return `"${amount}" comes to ${sayNumber(mark)}, and the beam has marks from 0 to ${beam.long}.` }
+  }
+  return null
+}
+
 export function drawingFaults(picture: Picture, goal?: string, texts: { path: (string | number)[]; text?: string; rule?: string }[] = [], at: (string | number)[] = ['picture']): Fault[] {
   const faults: Fault[] = []
   const say = (code: Code, path: (string | number)[], message: string, fix: string = drawingFixes[code]) => { faults.push({ path, code, message, fix }) }
   const types = new Map<string, RuleType>([['checked', 'test'], ['solved', 'test'], ['answer', 'number']])
   const taps = tapsOf(picture)
   const ranges = rangesOf(picture)
+  const parts = [...partsOf(picture.draw)]
+  if (parts.some(thing => thing.type === 'beam' || thing.type === 'balance')) types.set('level', 'test')
 
   for (const { name, count } of taps) {
     if (types.has(name) || (Object.hasOwn(picture.values, name) && !isRange(picture.values[name]!))) say('drawing-name', at, `"${name}" is tapped and also a name in "values", or tapped twice.`, `Take "${name}" out of "values": "tap" makes the name by itself.`)
@@ -98,6 +109,7 @@ export function drawingFaults(picture: Picture, goal?: string, texts: { path: (s
     if (thing.type === 'balance') { walk(thing.left, [...here, 'left']); return walk(thing.right, [...here, 'right']) }
     if (thing.type === 'curve' && Object.hasOwn(picture.values, 'x')) say('drawing-name', [...here, 'y'], 'A curve counts its own way across as x, and "x" is also a name in "values".', 'Give the value another name.')
     if (thing.type === 'bars') return thing.bars.forEach((bar, n) => one(bar, [...here, 'bars', n]))
+    if (thing.type === 'beam') thing.weights.forEach((weight, n) => one({ ...weight, type: 'weight' }, [...here, 'weights', n]))
     if (thing.type === 'sum' && thing.tap && !pickedParts(thing.says).some(part => part.piece !== null)) say('drawing-tap', [...here, 'says'], 'Nothing in this line can be tapped.', 'Put [ ] round each part that can be tapped: "[5] × [3] + [20]".')
     if (thing.type === 'row' && Array.isArray(thing.says) && typeof thing.count === 'number' && thing.says.length !== thing.count) say('drawing-row', [...here, 'says'], `There are ${thing.count} pieces, and "says" has ${thing.says.length}.`)
     if (thing.type === 'row' && thing.of === 'part' && thing.hold && typeof thing.count === 'string') say('drawing-still', [...here, 'hold'], 'A bar of parts is always as long, whatever its count, so its end cannot be pulled.', 'Give "count" a number and let "filled" change.')
@@ -127,7 +139,7 @@ export function drawingFaults(picture: Picture, goal?: string, texts: { path: (s
   for (const { names, thing, path } of holds) if ((thing as { type?: string }).type !== 'row' && names.some(name => pointed.includes(name))) say('drawing-twice', [...path, 'hold'], `"${names[0]}" already moves the arrow of a row, and here is a second thing for it that stands apart.`, `Put "hold": "${names[0]}" on the row itself and leave this one out.`)
   const heldAt = holds.flatMap(({ names, thing, path }) => {
     const place = ((thing as { type?: string }).type === 'line' || (thing as { type?: string }).type === 'arrow' ? (thing as { to?: Place }).to : (thing as { at?: Place }).at)
-    return place ? [{ names, path, at: placeOf(place, worthOf(picture, start, { checked: false })) }] : []
+    return place && typeof place === 'object' ? [{ names, path, at: placeOf(place, worthOf(picture, start, { checked: false })) }] : []
   })
   heldAt.forEach((one, i) => { const other = heldAt.slice(0, i).find(before => Math.hypot(before.at[0] - one.at[0], before.at[1] - one.at[1]) < 1e-6); if (other) say('drawing-together', [...one.path, 'hold'], `What is held for "${one.names.join('" and "')}" stands exactly on what is held for "${other.names.join('" and "')}", so only one can be taken.`, `Let one thing be held for both, such as a point there: "hold": ${JSON.stringify([...new Set([...other.names, ...one.names])].slice(0, 2))}.`) })
 
@@ -169,7 +181,6 @@ export function drawingFaults(picture: Picture, goal?: string, texts: { path: (s
     if (Math.max(first.wide / 1.6, first.high) < 0.3 * Math.max(most.wide / 1.6, most.high)) say('drawing-small', [...at, 'values'], `The drawing starts ${sayNumber(Math.round(first.wide * 10) / 10)} across and ${sayNumber(Math.round(first.high * 10) / 10)} up, and can grow to ${sayNumber(Math.round(most.wide * 10) / 10)} across and ${sayNumber(Math.round(most.high * 10) / 10)} up. It is drawn small enough for that, so it is tiny at first.`, 'Let the values move less far, or start nearer to the largest.')
   }
   // A number line may be as long as it likes. A line that climbs has to be seen to climb.
-  const parts = [...partsOf(picture.draw)]
   const climbs = parts.some(thing => ['line', 'arrow', 'angle', 'grid'].includes(thing.type)) && !parts.some(thing => ['curve', 'circle', 'box', 'shape', 'turn', 'ruler'].includes(thing.type))
   if (climbs && wide > 0 && high > 0 && (wide / high > 12 || high / wide > 4)) say('drawing-flat', [...at, 'draw'], `The drawing goes ${sayNumber(wide)} across and ${sayNumber(high)} up on one scale, so it would be a thin strip.`)
 
@@ -182,6 +193,17 @@ export function drawingFaults(picture: Picture, goal?: string, texts: { path: (s
     const big = taps.find(tap => tap.count > MOST_PICKED && !tap.one && [...used].some(name => name.startsWith(`${tap.name}_`)))
     if (big) { say('drawing-many', ['goal'], `A goal can say which pieces of at most ${MOST_PICKED}, and "${big.name}" has ${big.count}.`, `Ask how many: "${big.name} = 6".`); return faults }
     if (evaluate(rule, worthOf(picture, start, { checked: false })) === true) say('drawing-goal-met', ['goal'], 'The drawing starts as the goal asks, so there is nothing to do.')
+    const beam = parts.find(thing => thing.type === 'beam')
+    if (beam) {
+      const off = beamFault(picture, beam)
+      if (off) { say('drawing-value', [...at, 'draw'], off, `Keep every mark from 0 to ${beam.long}.`); return faults }
+      for (const doing of doingsOf(picture, rule)) {
+        const worth = worthOf(picture, doing, { checked: false })
+        if (evaluate(rule, worth) !== true || worth.level) continue
+        say('drawing-goal', ['goal'], `"${goal}" is right where the beam tips over${ranges.length ? `: ${ranges.map(([name]) => `${name} = ${doing[name]}`).join(', ')}` : ''}.`, 'Write "goal": "level".')
+        return faults
+      }
+    }
     const found = solve(picture, goal)
     if (!found.right) {
       const worth = worthOf(picture, found.nearest, { checked: false })

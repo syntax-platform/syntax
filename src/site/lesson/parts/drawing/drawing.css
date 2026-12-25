@@ -155,6 +155,16 @@ button.d-cell:focus-visible { border-radius: 12px; box-shadow: 0 0 0 3px var(--s
 .d-load { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; }
 .d-balance > .d-rowname { position: absolute; white-space: nowrap; }
 
+/* A bar on a thread. */
+.d-beam { position: relative; flex: none; }
+.sx-draw .d-beambar { stroke: var(--draw-ink); stroke-width: 12px; }
+.sx-draw .d-mark { fill: var(--sx-bg); }
+.sx-draw .d-before { opacity: 0.2; }
+.d-peg { transition: transform 180ms ease-in, opacity 180ms ease-in; }
+.d-peg[data-gone] { transform: translateY(14px); opacity: 0; }
+.d-pulls { position: absolute; margin: 0; text-align: center; white-space: nowrap; font-size: var(--draw-number); font-weight: 500; font-variant-numeric: tabular-nums; color: var(--draw-ink); animation: sx-draw-come 240ms 620ms ease-out backwards; }
+.d-pulls b { font-size: 1.25em; color: var(--c, var(--draw-ink)); }
+
 .d-sum { margin: 0; text-align: center; font-size: calc(var(--draw-value) * 1.15); line-height: 1.35; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--draw-ink); white-space: pre-wrap; }
 .d-live { color: var(--c); font-weight: 700; }
 .d-pick { font: inherit; color: var(--draw-ink); min-width: 48px; min-height: 48px; padding: 0 12px; border: 0; border-radius: 13px; background: var(--sx-tint-2); box-shadow: 0 4px 0 var(--sx-tint-3); cursor: pointer; outline: none; transition: transform 90ms ease; }

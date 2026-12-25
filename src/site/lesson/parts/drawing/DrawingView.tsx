@@ -5,7 +5,7 @@ import type { AnswerLook } from '../../../course/pageTypes'
 import '../figures/hand.css'
 import './drawing.css'
 import { BlockView, shopWide } from './Blocks'
-import { clamp, useDrawn, useSheet, type Numbers } from './hand'
+import { CALM, clamp, QUICK, useDrawn, useSheet, type Numbers } from './hand'
 import { Scene, type PartProps } from './Scene'
 import { isPlaced } from './laid'
 
@@ -21,7 +21,7 @@ function sectionsOf(draw: readonly Thing[]): Section[] {
   return out
 }
 /** Room in height that a part asks for, beside the others. A card and a line of maths are as tall as they are. */
-const SHARE: Record<Block['type'], number> = { row: 1, bars: 1.3, balance: 2.6, table: 2, card: 0, sum: 0 }
+const SHARE: Record<Block['type'], number> = { row: 1, bars: 1.3, balance: 2.6, beam: 2.6, table: 2, card: 0, sum: 0 }
 const shareOf = (section: Section): number => ('placed' in section ? 2.6 : 'block' in section ? SHARE[section.block.type] : Math.max(...section.beside.draw.map(one => SHARE[one.type])))
 const tallOf = (block: Block, phone: boolean, tight: boolean): number => (block.type === 'card' && block.looks === 'shop' ? (tight ? 88 : phone ? 138 : 184) : block.type === 'card' ? (block.title ? 44 : 16) + block.lines.length * (phone ? 32 : 40) + 20 : block.type === 'sum' ? (phone ? 44 : 60) : 0)
 const fixedOf = (section: Section, phone: boolean, tight: boolean): number => ('block' in section ? tallOf(section.block, phone, tight) : 'beside' in section ? Math.max(...section.beside.draw.map(one => tight && one.type === 'card' && one.looks === 'shop' ? 92 : tallOf(one as Block, phone, false))) : 0)
@@ -45,7 +45,7 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
   const names = useMemo(() => rangesOf(picture).map(([name]) => name), [picture])
   const numbers = Object.fromEntries(names.map(name => [name, doing[name] as number])) as Numbers
   // What an answer says comes into the drawing the way something is put in, not all at once.
-  const { drawn, hold, release } = useDrawn(numbers, look === 'shown')
+  const { drawn, hold, release } = useDrawn(numbers, look === 'shown' ? CALM : QUICK)
   const [phone, w, h] = [(sheet?.w ?? 900) < 560, sheet?.w ?? 0, sheet?.h ?? 0]
   const tight = phone && h > 0 && h < 270
   const gap = tight ? 9 : phone ? 14 : 22
@@ -78,12 +78,14 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
   // What stands under a single shop is as wide as the shop, and a shop is larger where there is room for it.
   const shop = picture.draw.some(thing => thing.type === 'card' && thing.looks === 'shop')
   const besides = picture.draw.flatMap(thing => (thing.type === 'beside' && thing.draw.some(one => one.type === 'card' && one.looks === 'shop') ? [thing.draw.length] : []))
-  const big = phone ? 1 : clamp(Math.min((shop ? w / 420 : (w / Math.max(1, ...besides)) / 290), h / (110 + 105 * places.length)), 1, 1.5)
+  const big = phone ? 1 : clamp(Math.min((shop ? w / 420 : (w / Math.max(1, ...besides)) / 325), h / (110 + 105 * places.length)), 1, 1.5)
   const column = shop ? Math.min(w - (phone ? 24 : 0), shopWide(big)) : w
   const most = (place: Section[], of: (section: Section) => number) => Math.max(...place.map(of))
-  const free = h - gap * (places.length - 1) - places.reduce((sum, place) => sum + most(place, section => fixedOf(section, phone, tight) * big), 0)
+  // Bars have room for their names and a handle before the rest is shared out.
+  const barsNeed = (place: Section[]) => Math.max(0, ...place.map(section => ('block' in section && section.block.type === 'bars' && places.length > 1 ? section.block.bars.length * (nameWide ? 34 : tight ? 44 : 56) : 0)))
+  const free = h - gap * (places.length - 1) - places.reduce((sum, place) => sum + most(place, section => fixedOf(section, phone, tight) * big) + barsNeed(place), 0)
   const shares = places.reduce((sum, place) => sum + most(place, shareOf), 0) || 1
-  const roomOf = (place: Section[]) => Math.max(32, (free * most(place, shareOf)) / shares)
+  const roomOf = (place: Section[]) => Math.max(32, barsNeed(place) + (Math.max(0, free) * most(place, shareOf)) / shares)
   const draw = (block: Block, key: number, wide: number, tall: number): ReactNode => {
     const hidden = 'when' in block && !isTrue(block.when, worth)
     return <div key={`${key}${hidden}`} className="d-block" data-type={block.type} data-hidden={hidden || undefined} aria-hidden={hidden || undefined}><BlockView {...part} thing={block} room={{ w: wide, h: tall, phone, names: nameWide, tight, column: column < w, big: phone ? undefined : big }} /></div>

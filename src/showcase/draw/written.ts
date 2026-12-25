@@ -100,11 +100,44 @@ export const WRITTEN: Written = {
     wrong: [{ say: '{60 - p} cm still swing. That makes {waves} waves where the whole string makes 1.' }],
     why: 'Half the string swings twice as fast. Twice as fast is what we hear as an octave higher.',
   },
+  'b-thread': {
+    prompt: 'Where must the thread hold the bar, so that it stays level?',
+    picture: {
+      says: 'A bar on a thread, with marks from 0 to 6. A weight of 2 hangs at its left end, and one of 4 at its right end.',
+      values: { m: { from: 0, to: 6, start: 3, name: 'Where the thread holds it' } },
+      draw: [{ type: 'beam', long: 6, hung: 'm', hold: 'm', weights: [{ at: 0, weighs: 2 }, { at: 6, weighs: 4 }] }],
+    },
+    goal: 'level',
+    wrong: [{ if: 'm < 4', say: 'The right side pulls more. Bring the thread nearer to the 4.' }, { say: 'Now the left side pulls more. Its weight is too far out.' }],
+    why: 'The 2 hangs twice as far out as the 4. So both sides pull the same: 8.',
+  },
+  'b-weight': {
+    prompt: 'Hang the 2 where the bar stays level.',
+    picture: {
+      says: 'A bar held in its middle, with marks from 0 to 8. A weight of 3 hangs at mark 2, and one of 2 can be moved.',
+      values: { x: { from: 0, to: 8, start: 6, name: 'The weight of 2' } },
+      draw: [{ type: 'beam', long: 8, hung: 4, weights: [{ at: 2, weighs: 3 }, { at: 'x', weighs: 2, hold: 'x' }] }],
+    },
+    goal: 'level',
+    wrong: [{ if: 'x < 4', say: 'Both weights hang on the same side, and nothing holds the other one.' }, { if: 'x < 7', say: 'The 3 still pulls more. The 2 has to hang further out.' }, { say: 'Now the 2 pulls more. It hangs too far out.' }],
+    why: 'The 3 hangs 2 marks out and pulls 6. The 2 needs 3 marks to pull 6 as well.',
+  },
+  'b-three': {
+    prompt: 'Now there are three weights. Where must the thread hold the bar?',
+    picture: {
+      says: 'A bar on a thread, with marks from 0 to 6. Weights of 1, 2 and 3 hang at its left end, its middle and its right end.',
+      values: { m: { from: 0, to: 6, start: 3, name: 'Where the thread holds it' } },
+      draw: [{ type: 'beam', long: 6, hung: 'm', hold: 'm', weights: [{ at: 0, weighs: 1 }, { at: 3, weighs: 2 }, { at: 6, weighs: 3 }] }],
+    },
+    goal: 'level',
+    wrong: [{ if: 'm < 4', say: 'The right side pulls more. The thread has to come nearer to the 3.' }, { say: 'The left side pulls more. The thread is too close to the 3.' }],
+    why: 'The 1 pulls 4 and the 2 pulls 2. Together that is 6, as much as the 3 pulls from 2 marks away.',
+  },
   'm-rows': {
     prompt: 'Lay the 12 dots in rows that all come out full, more than 2 rows and more than 2 in each.',
     picture: {
       says: 'Twelve dots, laid out in rows. How many stand in a row can be changed.',
-      values: { a: { from: 1, to: 12, start: 5, name: 'Dots in a row' }, over: '12 - a * floor(12 / a)' },
+      values: { a: { from: 2, to: 7, start: 5, name: 'Dots in a row' }, over: '12 - a * floor(12 / a)' },
       draw: [{ type: 'row', of: 'dot', count: 12, across: 'a', hold: 'a' }],
     },
     goal: 'a = 3 or a = 4',

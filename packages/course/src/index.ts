@@ -8,7 +8,7 @@ export { barOf, claimInWords, claimOf, linksToDraw, reachOf, type Link as BarLin
 export { sumIn, sumInWords, type Walk } from './figures/sum-line.js'
 export { pictureReply } from './figures/picture-reply.js'
 export { sayNumber } from './said-number.js'
-export { Drawing as DrawingFigure, drawingShape, PIECES, THINGS, type Amount, type Beside, type Block, type Picture, type Place, type Placed, type Range, type RowThing, type Thing } from './drawing/schema.js'
+export { Drawing as DrawingFigure, drawingShape, PIECES, THINGS, type Amount, type BeamThing, type Beside, type Block, type Picture, type Place, type Placed, type Range, type RowThing, type Thing } from './drawing/schema.js'
 export * from './drawing/machine.js'
 export { withPicturesLike } from './drawing/like.js'
 export { namesIn } from './kinds/formula.js'

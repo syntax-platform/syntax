@@ -3,8 +3,9 @@
 import { useMemo, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { amountOf, bracesIn, fillWords, isTrue, partsOf, pickedParts, rangesOf, sayNumber, tapsOf, worthOf, type Block, type Picture, type RowThing } from '@syntax-platform/course'
 import { Rich } from '../core/Rich'
+import { Beam } from './Beam'
 import { Hold } from './Hold'
-import { clamp, useDrawn, type Numbers } from './hand'
+import { CALM, clamp, useDrawn, type Numbers } from './hand'
 import { colorOf, movesWith, type PartProps } from './Scene'
 import { dependsOn, reach, someDoings } from './laid'
 import { SYMBOLS } from './symbols'
@@ -249,9 +250,11 @@ export function Bars({ thing, room, ...part }: Props<'bars'>) {
   const beside = room.names
   const end = (`${sayNumber(Math.round(most))}${thing.unit ?? ''}`.length + 1) * (room.phone ? 13 : 16) + (thing.bars.some(bar => bar.hold) ? 64 : 0)
   const wide = room.w - beside - end
-  const tall = Math.max(24, Math.min(room.phone ? 40 : 60, room.h / thing.bars.length - (over ? 34 : 12)))
-  const lineOf = tall + (over ? 34 : 12)
   const many = thing.bars.length > 2, pulled = thing.bars.some(bar => bar.hold)
+  // Under its name a handle has to keep clear of it.
+  const name = over ? (pulled ? 38 : 34) : 12
+  const tall = Math.max(24, Math.min(room.phone ? 40 : 60, room.h / thing.bars.length - name))
+  const lineOf = tall + name
   return (
     <div ref={box} className="d-bars" style={{ height: thing.bars.length * lineOf }}>
       {thing.bars.map((bar, i) => {
@@ -261,10 +264,10 @@ export function Bars({ thing, room, ...part }: Props<'bars'>) {
         const long = Math.max(0, (value / most) * wide)
         const hold = bar.hold ? [bar.hold].flat()[0] as string : null
         const range = hold ? Object.fromEntries(rangesOf(picture))[hold] : undefined
-        const y = i * lineOf + (over ? 30 : 6)
+        const y = i * lineOf + (over ? name - 4 : 6)
         return (
           <div key={i} className={color}>
-            <span className="d-rowname" style={over ? { top: y - 28, left: 0 } : { top: y, left: 0, width: beside - 16, lineHeight: `${tall}px` }}>{bar.name}</span>
+            <span className="d-rowname" style={over ? { top: y - (pulled ? 32 : 28), left: 0 } : { top: y, left: 0, width: beside - 16, lineHeight: `${tall}px` }}>{bar.name}</span>
             <span className="d-bar" style={{ top: y, left: beside, height: tall, width: wide, clipPath: `inset(0 ${Math.max(0, wide - long)}px 0 0 round 10px)` }}><i style={{ transform: `translateX(${long - wide}px)` }} /></span>
             <b className="d-barend" style={{ transform: `translate(${beside + long + (hold ? 58 : 12)}px, ${y}px)`, lineHeight: `${tall}px` }}>{sayNumber(Math.round(number * 100) / 100)}{thing.unit ? ` ${thing.unit}` : ''}</b>
             {hold && range ? <Hold {...handling} sheet={box} way="x" settled={part.look !== 'asking'} at={{ x: beside + long + 24, y: y + tall / 2 }} stops={{ [hold]: { min: range.from, max: range.to, step: range.step } }} label={range.name ?? bar.name} says={`${sayNumber(handling.values[hold]!)}${range.unit ? ` ${range.unit}` : ''}`}
@@ -286,7 +289,7 @@ export function Balance({ thing, room, ...part }: Props<'balance'>) {
   const [left, right] = [weigh(thing.left), weigh(thing.right)]
   const off = right - left
   const lean = Math.abs(off) < 1e-6 ? 0 : Math.sign(off) * Math.min(9, 3 + (14 * Math.abs(off)) / Math.max(1, left, right))
-  const { drawn: { lean: tilt = 0 } } = useDrawn({ lean }, true)
+  const { drawn: { lean: tilt = 0 } } = useDrawn({ lean }, CALM)
   const w = Math.min(room.w, 760), arm = w * 0.255
   const pan = w * 0.46
   const h = Math.max(140, Math.min(room.h, room.phone ? 460 : 430))
@@ -295,13 +298,16 @@ export function Balance({ thing, room, ...part }: Props<'balance'>) {
   const drop = Math.sin(tilt * Math.PI / 180) * arm
   // One that never moves needs no room to tip.
   const sway = [...thing.left, ...thing.right].some(row => row.tap || movesWith(row, picture, changing(picture))) ? arm * Math.sin(9 * Math.PI / 180) : 0
-  const [sides, gap] = [[thing.left, thing.right].map(rows => rows.map(row => ({ most: Math.max(1, Math.ceil(mostOf(picture, [row.count]) - 1e-9)), across: acrossOf(row, real) ?? 5 }))), room.phone ? 5 : 8]
+  const gap = room.phone ? 5 : 8
+  const mosts = useMemo(() => [thing.left, thing.right].map(rows => rows.map(row => Math.max(1, Math.ceil(mostOf(picture, [row.count]) - 1e-9)))), [picture, thing])
   // A row that is pulled longer grows across, and needs room for its handle.
   const pulled = [...thing.left, ...thing.right].some(row => row.hold)
-  const taken = loadOf(sides, pan - 12 - (pulled ? 40 : 0), top - sway - 26, gap, !pulled)
+  // Lines of 5 are the easiest to count. Shorter ones are taken only where that makes the blocks clearly larger.
+  const [usual, taken] = [5, 4, 3].map(across => [across, loadOf([thing.left, thing.right].map((rows, side) => rows.map((row, i) => ({ most: mosts[side]![i]!, across: acrossOf(row, real) ?? across }))), pan - 12 - (pulled ? 40 : 0), top - sway - 26, gap, !pulled)] as const)
+    .reduce((best, one) => (best[1].cell < 34 && one[1].cell > best[1].cell * 1.2 ? one : best))
   const load = (rows: RowThing[], side: -1 | 1) => (
     <div className="d-load" style={{ width: pan, left: w / 2 + side * arm - pan / 2, bottom: h - top + 16, transform: `translateY(${side * drop}px)` }}>
-      {rows.map((row, i) => <Row key={i} {...part} taken={taken} thing={{ ...row, across: acrossOf(row, real) ?? 5 }} room={{ w: 4000, h: 4000, phone: room.phone, names: 0 }} />)}
+      {rows.map((row, i) => <Row key={i} {...part} taken={taken} thing={{ ...row, across: acrossOf(row, real) ?? usual }} room={{ w: 4000, h: 4000, phone: room.phone, names: 0 }} />)}
     </div>
   )
   return (
@@ -409,6 +415,7 @@ export function BlockView(props: PartProps & { thing: Block; room: Room }) {
     case 'row': return <Row {...props} thing={props.thing} />
     case 'bars': return <Bars {...props} thing={props.thing} />
     case 'balance': return <Balance {...props} thing={props.thing} />
+    case 'beam': return <Beam {...props} thing={props.thing} />
     case 'sum': return <Sum {...props} thing={props.thing} />
     case 'card': return <Card {...props} thing={props.thing} />
     case 'table': return <Table {...props} thing={props.thing} />

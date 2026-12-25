@@ -36,12 +36,14 @@ export function useSheet(): [RefObject<HTMLDivElement | null>, { w: number; h: n
   return [ref, sheet]
 }
 
-const QUICK = [620, 46] as const
-const CALM = [150, 23] as const
+/** How a number goes to its goal: how hard it is drawn there, how much holds it back, and what it is given at the start. */
+export type Feel = readonly [pull: number, brake: number, push?: number]
+export const QUICK: Feel = [620, 46]
+export const CALM: Feel = [150, 23]
 
 /** The numbers as they are drawn. `hold` puts one where the finger is, at once; let go, or changed in any other way, it
  *  goes to its goal by itself. */
-export function useDrawn(goal: Numbers, calm: boolean): { drawn: Numbers; hold(numbers: Numbers): void; release(): void } {
+export function useDrawn(goal: Numbers, feel: Feel = QUICK): { drawn: Numbers; hold(numbers: Numbers): void; release(): void } {
   const [drawn, setDrawn] = useState(goal)
   const [hand] = useState(() => {
     let at = goal
@@ -49,11 +51,12 @@ export function useDrawn(goal: Numbers, calm: boolean): { drawn: Numbers; hold(n
     let speed: Numbers = {}
     let frame = 0
     let holding = false
-    let feel: readonly [number, number] = QUICK
+    let now: Feel = QUICK
+    let begun = false
     const rest = () => { at = aim; speed = {}; setDrawn(aim) }
     const go = () => {
       cancelAnimationFrame(frame)
-      if (Object.keys(aim).every(key => at[key] === aim[key])) return
+      if (Object.keys(aim).every(key => at[key] === aim[key] && !speed[key])) return
       if (prefersReducedMotion() || typeof requestAnimationFrame !== 'function') return rest()
       let last = performance.now()
       const step = (time: number) => {
@@ -64,7 +67,7 @@ export function useDrawn(goal: Numbers, calm: boolean): { drawn: Numbers; hold(n
           const dt = Math.min(left, 0.008)
           left -= dt
           for (const key in aim) {
-            const v = (speed[key] ?? 0) + ((aim[key]! - next[key]!) * feel[0] - (speed[key] ?? 0) * feel[1]) * dt
+            const v = (speed[key] ?? 0) + ((aim[key]! - next[key]!) * now[0] - (speed[key] ?? 0) * now[1]) * dt
             speed[key] = v
             next[key] = next[key]! + v * dt
           }
@@ -77,14 +80,20 @@ export function useDrawn(goal: Numbers, calm: boolean): { drawn: Numbers; hold(n
       frame = requestAnimationFrame(step)
     }
     return {
-      aimAt(next: Numbers, slow: boolean) { aim = next; feel = slow ? CALM : QUICK; if (!holding) go() },
+      aimAt(next: Numbers, feel: Feel) {
+        aim = next
+        // What was already so when the page opened does not move.
+        if (begun && feel !== now && feel[2]) speed = Object.fromEntries(Object.keys(aim).map(key => [key, feel[2]!]))
+        now = feel; begun = true
+        if (!holding) go()
+      },
       hold(numbers: Numbers) { holding = true; cancelAnimationFrame(frame); speed = {}; at = { ...at, ...numbers }; setDrawn(at) },
       release() { if (holding) { holding = false; go() } },
       stop() { cancelAnimationFrame(frame) },
     }
   })
   const key = JSON.stringify(goal)
-  useLayoutEffect(() => hand.aimAt(JSON.parse(key) as Numbers, calm), [hand, key, calm])
+  useLayoutEffect(() => hand.aimAt(JSON.parse(key) as Numbers, feel), [hand, key, feel])
   useEffect(() => () => hand.stop(), [hand])
   return { drawn, hold: hand.hold, release: hand.release }
 }

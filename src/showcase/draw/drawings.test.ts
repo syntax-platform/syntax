@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { drawingFaults } from '../../../packages/course/src/drawing/check'
-import { beginDoing, meetsGoal, solve, worthOf, amountOf, fillWords } from '../../../packages/course/src/drawing/machine'
+import { beginDoing, meetsGoal, solve, worthOf, amountOf, fillWords, partsOf } from '../../../packages/course/src/drawing/machine'
 import { Drawing } from '../../../packages/course/src/drawing/schema'
 import { takeHoldKind } from '../../../packages/course/src/kinds/take-hold'
 import { checkKeypad } from '../../../packages/course/src/work/keypad'
@@ -54,9 +54,23 @@ test('the sum under the scale is true at every moment', () => {
 
 test('an answer under a drawing is drawn into it', () => {
   const picture = Drawing.parse((GYM.pages[0]!.before![0] as { figure: unknown }).figure)
-  const [joining, visits] = picture.draw.flatMap(thing => (thing.type === 'row' && thing.of === 'coin' ? [thing] : []))
+  const [joining, visits] = [...partsOf(picture.draw)].flatMap(thing => (thing.type === 'row' && thing.of === 'coin' ? [thing] : []))
   const coins = (answer: number) => { const worth = worthOf(picture, {}, { checked: true, said: answer }); return [Math.min(amountOf(joining!.count, worth), amountOf(joining!.filled as string, worth)) * 20 + Math.min(3, amountOf(visits!.filled as string, worth)) * 5] }
   expect([15, 25, 35, 75].flatMap(coins)).toEqual([15, 25, 35, 75])
+})
+
+test('a beam is right only where it is level, and its marks are there', () => {
+  const beam = { type: 'beam', long: 6, hung: 'm', hold: 'm', weights: [{ at: 0, weighs: 2 }, { at: 6, weighs: 4 }] }
+  const values = { m: { from: 0, to: 6, start: 3 } }
+  const asked = (goal: string, over: object = {}, range = values) => faults(page({ goal, wrong: undefined, why: undefined, picture: { says: 'A bar.', values: range, draw: [{ ...beam, ...over }] } })).join()
+  expect(asked('level')).toBe('')
+  expect(asked('m = 4')).toBe('')
+  expect(asked('m = 5')).toContain('Write "goal": "level"')
+  expect(asked('level', {}, { m: { from: 0, to: 8, start: 3 } })).toContain('marks from 0 to 6')
+  const read = takeHoldKind.input.parse(WRITTEN['b-thread'])
+  expect(question.canCheck!(read, question.begin(read))).toBe(true)
+  expect(question.judge(read, { m: 3 })?.outcome).toBe('wrong')
+  expect(question.judge(read, { m: 4 })?.outcome).toBe('right')
 })
 
 test('a fault says what to write', () => {
@@ -84,5 +98,5 @@ test('a second handle beside an arrow, and a row whose pull changes nothing to s
   const page = (draw: object[]) => ({ prompt: 'Point at b.', goal: 'm = 2', picture: { says: 'Three.', values, draw } })
   expect(faults(page([row, { type: 'point', at: ['m', 0], hold: 'm' }]))).toContainEqual(expect.stringContaining('Put "hold": "m" on the row itself'))
   expect(faults(page([{ ...row, hold: 'm' }]))).toEqual([])
-  expect(faults(page([{ type: 'row', count: 3, worth: 'm', hold: 'm' }]))).toContainEqual(expect.stringContaining('"count", "filled" or "arrow"'))
+  expect(faults(page([{ type: 'row', count: 3, worth: 'm', hold: 'm' }]))).toContainEqual(expect.stringContaining('"count", "across", "filled" or "arrow"'))
 })

@@ -77,7 +77,8 @@ export const takeHoldKind: KindDeclaration<TakeHoldInput, Doing> = {
         && ranges.every(([name, range]) => typeof doing[name] === 'number' && stopsOf(range).some(stop => Math.abs(stop - (doing[name] as number)) < 1e-6))
         && taps.every(({ name, count, one }) => Array.isArray(doing[name]) && (doing[name] as number[]).every(piece => piece < count) && (!one || (doing[name] as number[]).length <= 1))
     },
-    canCheck: (page, doing) => JSON.stringify(doing) !== JSON.stringify(beginDoing(page.picture)),
+    // Where a beam is held at first is an answer like any other: the check lets it go.
+    canCheck: (page, doing) => page.picture.draw.some(thing => thing.type === 'beam') || JSON.stringify(doing) !== JSON.stringify(beginDoing(page.picture)),
     judge(page, doing) {
       if (meetsGoal(page.picture, page.goal, doing)) return { outcome: 'right' }
       const worth = worthOf(page.picture, doing, { checked: true })

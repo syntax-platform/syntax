@@ -18,7 +18,7 @@ export function onGround(place: Place, worth: Worth, { x, y, turn }: Ground): [n
   return [x + a * cos - b * sin, y + a * sin + b * cos]
 }
 
-export const isPlaced = (thing: Thing): thing is Placed => !['row', 'card', 'bars', 'balance', 'sum', 'table', 'beside'].includes(thing.type)
+export const isPlaced = (thing: Thing): thing is Placed => !['row', 'card', 'bars', 'balance', 'beam', 'sum', 'table', 'beside'].includes(thing.type)
 
 /** Everything with a place, one after the other, with what turns taken apart. */
 export function lay(things: readonly Placed[], worth: Worth, ground = FLAT, key = ''): Laid[] {

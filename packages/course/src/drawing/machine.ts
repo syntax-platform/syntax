@@ -2,7 +2,7 @@
 import { evaluate, missBy, namesIn, parseRule, type Formula, type Value, type Values } from '../kinds/formula.js'
 import { sayNumber } from '../said-number.js'
 import type { Said } from '../kinds.js'
-import type { Amount, Picture, Place, Range, Thing } from './schema.js'
+import type { Amount, BeamThing, Picture, Place, Range, Thing } from './schema.js'
 
 /** What the learner has done: the number of each value they move, and which pieces of each row they have tapped. */
 export type Doing = Record<string, number | number[]>
@@ -88,7 +88,19 @@ export function worthOf(picture: Picture, doing: Doing, { checked, solved = fals
     if (isRange(value)) worth[name] ??= doing[name] as number ?? value.start ?? value.from
     else worth[name] = amountOf(value, worth, true)
   }
+  for (const thing of partsOf(picture.draw)) {
+    if (thing.type !== 'beam' && thing.type !== 'balance') continue
+    const [left, right] = thing.type === 'beam' ? pullsOf(thing, worth) : [thing.left, thing.right].map(rows => rows.reduce((sum, row) => sum + (amountOf(row.count, worth) - (row.tap ? Number(worth[row.tap]) : 0)) * (row.worth === undefined ? 1 : amountOf(row.worth, worth)), 0))
+    worth.level = Math.abs(left! - right!) < 1e-6
+  }
   return worth
+}
+/** What pulls on each side of the thread: how heavy, times how many marks away. */
+export function pullsOf({ hung, weights }: BeamThing, worth: Values): [left: number, right: number] {
+  const from = amountOf(hung, worth)
+  const sides: [number, number] = [0, 0]
+  for (const { at, weighs } of weights) { const far = amountOf(at, worth) - from; sides[far < 0 ? 0 : 1] += Math.abs(far) * weighs }
+  return sides
 }
 export function amountOf(amount: Amount, worth: Values, raw: true): Value
 export function amountOf(amount: Amount, worth: Values): number
