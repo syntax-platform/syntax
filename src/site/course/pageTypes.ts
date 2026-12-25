@@ -5,6 +5,10 @@ export interface PageAnswer {
   evaluation: 'unsubmitted' | 'correct' | 'incorrect-retry' | 'revealed'
 }
 
+/** How a picture stands to the answer under it. Until a check it is `asking`, so that it gives nothing away. */
+export type AnswerLook = 'asking' | 'again' | 'right' | 'shown'
+export const LOOK_OF: Record<PageAnswer['evaluation'], AnswerLook> = { unsubmitted: 'asking', 'incorrect-retry': 'again', correct: 'right', revealed: 'shown' }
+
 export const EMPTY_ANSWER: PageAnswer = { evaluation: 'unsubmitted' }
 
 export type PageWork = () => Promise<boolean> | null

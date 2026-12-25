@@ -2,7 +2,7 @@
 // chosen, right, not yet or shown answer looks the same in every question. The material is the
 // raised tile of ui/key (`sx-key-tile`); this file only says which state it is in, in words too.
 import { useId, type CSSProperties, type ReactNode } from 'react'
-import { Rich } from './Rich'
+import { keepNumbers, Rich } from './Rich'
 import { Sign } from './Sign'
 import './answer-tile.css'
 import { OpenAnswer, type LongAnswers } from './LongAnswers'
@@ -26,19 +26,24 @@ const SIGN: Partial<Record<TileLook, 'tick' | 'cross'>> = { right: 'tick', shown
 const drawn = (label: string) => (label.includes('$') ? plain(label).replace(/\\[a-z]+|[{}^_\\\s]/gi, '') : plain(label))
 
 /** Two, three or four short answers are big cards, side by side. More, or longer ones, make a list. */
-export function cards(choices: readonly { label: string }[]): 'two' | 'three' | undefined {
+function cards(choices: readonly { label: string }[]): 'two' | 'three' | undefined {
   if (choices.length > 4 || choices.some(choice => plain(choice.label).length > 14)) return undefined
   return choices.length === 3 ? 'three' : 'two'
 }
 
 /** What the box round the answers is given: whether they are cards, with the length of the longest word, so a phone can
  *  draw them as large as that word allows and never break it. In a list, whether all are short enough for the middle line. */
-export function pairing(choices: readonly { label: string }[]): { 'data-pair'?: 'two' | 'three'; 'data-count'?: number; 'data-middle'?: true; style?: CSSProperties } {
+export function pairing(choices: readonly { label: string }[], view = false): { 'data-pair'?: 'two' | 'three'; 'data-rows'?: number; 'data-tiny'?: true; 'data-middle'?: true; style?: CSSProperties } {
   const pair = cards(choices)
-  if (!pair) return choices.every(({ label }) => drawn(label).length <= 34 && !label.includes('`')) ? { 'data-middle': true } : {}
-  const longest = Math.max(1, ...choices.flatMap(choice => drawn(choice.label).split(/\s+/)).map(word => word.length))
+  if (!pair) {
+    const style = { '--rows': choices.length } as CSSProperties
+    return choices.every(({ label }) => drawn(label).length <= 34 && !label.includes('`')) ? { 'data-middle': true, style } : { style }
+  }
+  const longest = Math.max(1, ...choices.flatMap(choice => keepNumbers(drawn(choice.label)).split(/[ \n]+/)).map(word => word.length))
   const letters = Math.max(1, ...choices.map(choice => drawn(choice.label).length))
-  return { 'data-pair': pair, 'data-count': choices.length, style: { '--longest': longest, '--letters': letters } as CSSProperties }
+  // Under a picture all stand in one row, and by themselves four stand two and two.
+  const across = choices.length === 4 && !view ? 2 : choices.length
+  return { 'data-pair': pair, 'data-rows': choices.length / across, 'data-tiny': letters <= 4 || undefined, style: { '--across': across, '--longest': longest, '--letters': letters } as CSSProperties }
 }
 
 export interface AnswerTileProps {

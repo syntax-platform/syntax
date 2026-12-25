@@ -5,14 +5,17 @@ import type { Stand } from './LessonStage'
 
 const PHONE = '(max-width: 639px)'
 const STEPS = 8
-/** Room at the foot that a verdict rises into. Kept free, it moves nothing when it comes. */
+/** Room at the foot that a verdict rises into. Kept free, it moves nothing when it comes. All of it is there before
+ *  what is pressed grows past SNUG, and what grows most leaves room for a reply of three lines. */
 const VERDICT = 120
+const LONG_VERDICT = 150
+const SNUG = 3
 /** More lines than this are a passage to read, so they are set as reading text is. */
 const QUESTION_LINES = 6
 
 function fitPage(stage: HTMLElement, column: HTMLElement): void {
   const { style } = column
-  const questions = [...column.querySelectorAll<HTMLElement>('.sx-page-prompt, .sx-prompt')]
+  const questions = [...column.querySelectorAll<HTMLElement>('.sx-page-prompt')]
   for (const question of questions) {
     if (question.hasAttribute('data-long')) delete question.dataset.long
   }
@@ -26,7 +29,9 @@ function fitPage(stage: HTMLElement, column: HTMLElement): void {
   const pad = getComputedStyle(stage)
   const room = stage.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom)
   // A graph is worth more than an empty foot.
-  const kept = column.querySelector('.sx-plot') ? 24 : VERDICT
+  const graph = column.querySelector('.sx-plot') !== null
+  const keptAt = (s: number) =>
+    graph ? (24 * s) / STEPS : s <= SNUG ? (VERDICT * s) / SNUG : VERDICT + ((LONG_VERDICT - VERDICT) * (s - SNUG)) / (STEPS - SNUG)
   style.setProperty('--drop', '0px')
   style.minHeight = '0'
   const fitsAt = (s: number) => {
@@ -35,7 +40,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement): void {
   }
   let step = STEPS
   let left = fitsAt(STEPS)
-  if (left < kept) {
+  if (left < keptAt(STEPS)) {
     let lo = 0
     let hi = STEPS - 1
     step = 0
@@ -43,7 +48,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement): void {
     while (lo <= hi) {
       const mid = (lo + hi) >> 1
       const gap = fitsAt(mid)
-      if (mid === 0 || gap >= (kept * mid) / STEPS) {
+      if (mid === 0 || gap >= keptAt(mid)) {
         step = mid
         left = gap
         if (mid === 0 && gap < 0) break
@@ -56,7 +61,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement): void {
     left = room - column.offsetHeight
   }
   style.minHeight = ''
-  style.setProperty('--drop', `${Math.max(0, Math.round(left - (step > 0 ? kept * step / STEPS : 0)))}px`)
+  style.setProperty('--drop', `${Math.max(0, Math.round(left - keptAt(step)))}px`)
 }
 
 /** On a computer only a graph is fitted: its plane takes the height that the rest of the page leaves. */
