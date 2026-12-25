@@ -4,7 +4,7 @@ import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 
 const OUT = 'cubic-bezier(.2,.8,.2,1)'
 /** Room between the lowest answer and the shelf after a check. */
-const CLEAR = 16
+const CLEAR = 12
 
 /** Leaves a picture of the old page fading out where it stood, so the new one can be there at once. */
 export function pageLeaves(stage: HTMLElement | null, column: HTMLElement | null): void {

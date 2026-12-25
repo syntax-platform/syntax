@@ -1,7 +1,7 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, KeyboardEvent, ReactNode, Ref } from 'react'
 import './key.css'
 
-export type KeyTone = 'ink' | 'quiet' | 'danger' | 'right' | 'course'
+export type KeyTone = 'ink' | 'quiet' | 'danger' | 'right' | 'course' | 'white'
 
 interface KeyLook {
   tone?: KeyTone

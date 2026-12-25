@@ -27,7 +27,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement): void {
   // A graph is worth more than an empty foot.
   const kept = column.querySelector('.sx-plot') ? 24 : VERDICT
   style.setProperty('--drop', '0px')
-  style.alignSelf = 'flex-start'
+  style.minHeight = '0'
   const fitsAt = (s: number) => {
     style.setProperty('--fit', String(s))
     return room - column.offsetHeight
@@ -54,7 +54,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement): void {
     style.setProperty('--fit', String(step))
     left = room - column.offsetHeight
   }
-  style.alignSelf = ''
+  style.minHeight = ''
   style.setProperty('--drop', `${Math.max(0, Math.round(left - (step > 0 ? kept * step / STEPS : 0)))}px`)
 }
 

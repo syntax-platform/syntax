@@ -3,7 +3,7 @@
    face standing on a darker side. Pressed, the face goes down and covers the
    side. No other file draws a raised edge.
      .sx-key        the main button, 340 x 52, the same box in every state; tones ink,
-                    quiet (the second button), danger, course, right; size small is 44
+                    quiet (the second button), danger, course, right, white; size small is 44
      .sx-key-tile   an answer
      .sx-key-tool   a small button in the lesson's bar
      .sx-key-piece  one page in the lesson's bar, drawn and never pressed
@@ -50,6 +50,13 @@
   --key-face: var(--course);
   --key-hover: color-mix(in srgb, var(--course), #fff 14%);
   --key-side: color-mix(in srgb, var(--course), #000 40%);
+  --key-ink: #111318;
+}
+/* On a course's own colour, the same in both themes. */
+.sx-key[data-tone='white'] {
+  --key-face: #fff;
+  --key-hover: #f1f2f6;
+  --key-side: rgb(0 0 0 / 0.34);
   --key-ink: #111318;
 }
 .sx-key[data-tone='waiting'] {
