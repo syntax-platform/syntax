@@ -1,55 +1,40 @@
-// What can be counted in a course, and the course as plain text for a reader.
-import type { CourseDoc, PageDoc } from '@syntax-platform/course'
+// What can be counted is counted here, the same way for every maker, and never asked of a model.
+import type { Part, Plain, Question } from './plain.ts'
 
-const plain = (text: string) => text.replace(/```[\s\S]*?```/g, ' ')
-export const wordsIn = (text: string) => plain(text).match(/\S*[\p{L}\p{N}]\S*/gu)?.length ?? 0
-
-/** Every word of a page a learner has to read before answering. Code is not counted. */
-export function pageWords(page: PageDoc): number {
-  const input = page.input as Record<string, any>
-  const said = [...(page.before ?? []).map(part => ('text' in part ? part.text : '')), input.body, input.prompt]
-  for (const list of [input.choices, input.pairs, input.items, input.lines, input.tiles]) {
-    for (const entry of Array.isArray(list) ? list : []) {
-      said.push(...(typeof entry === 'string' ? [entry] : [entry.label, entry.left, entry.right, entry.text]))
-    }
-  }
-  return wordsIn(said.filter(Boolean).join(' '))
-}
+const text = (part: Part) => ('say' in part ? part.say : 'ask' in part ? [part.ask, ...(part.options ?? []).map(option => option.text)].join(' ') : '')
+export const wordsIn = (said: string) => said.replace(/```[\s\S]*?```/g, ' ').match(/\S*[\p{L}\p{N}]\S*/gu)?.length ?? 0
+/** The words a learner reads before answering. Code and figures are not counted. */
+export const pageWords = (page: Part[]) => wordsIn(page.map(text).join(' '))
+export const questionsOn = (page: Part[]) => page.filter((part): part is Question => 'ask' in part)
 
 const middle = (numbers: number[]) => [...numbers].sort((a, b) => a - b)[Math.floor(numbers.length / 2)] ?? 0
+const share = (part: number, whole: number) => (whole ? Math.round((100 * part) / whole) : 0)
+/** A reply that only says "wrong" is no reply. */
+const says = (reply: string | undefined) => !!reply && wordsIn(reply) > 3
 
-export function measure(course: CourseDoc) {
-  const lessons = course.lessons
-  const pages = lessons.flatMap(lesson => lesson.pages)
-  const reading = pages.filter(page => page.kind === 'text')
+export function measure(course: Plain) {
+  const pages = course.lessons.flatMap(lesson => lesson.pages)
+  const questions = pages.flatMap(questionsOn)
+  const seen = questions.filter(question => !question.unseen)
+  const wrongs = seen.flatMap(question => question.options?.filter(option => !option.right) ?? [])
+  const reading = pages.filter(page => !questionsOn(page).length)
+  const first = course.lessons.map(lesson => {
+    const at = lesson.pages.findIndex(page => questionsOn(page).length)
+    return lesson.pages.slice(0, at < 0 ? undefined : at).reduce((sum, page) => sum + pageWords(page), 0)
+  })
   return {
-    lessons: lessons.length,
-    pages: pages.length,
-    pagesALesson: middle(lessons.map(lesson => lesson.pages.length)),
-    longestLesson: Math.max(0, ...lessons.map(lesson => lesson.pages.length)),
-    wordsAPageToRead: middle(reading.map(pageWords)),
-    mostWords: Math.max(0, ...pages.map(pageWords)),
-    reading: Math.round((100 * reading.length) / (pages.length || 1)),
-    kinds: new Set(pages.map(page => page.kind)).size,
-    /** Different orders of kinds, over the lessons: 1 is a course where no two lessons go the same way. */
-    shapes: Number((new Set(lessons.map(lesson => lesson.pages.map(page => page.kind).join())).size / (lessons.length || 1)).toFixed(2)),
+    lessons: course.lessons.length,
+    questions: questions.length,
+    'pages a lesson': middle(course.lessons.map(lesson => lesson.pages.length)),
+    'pages that ask %': share(pages.length - reading.length, pages.length),
+    'words on a page': middle(pages.map(pageWords)),
+    'words on a telling page': middle(reading.map(pageWords)),
+    'most words on a page': Math.max(0, ...pages.map(pageWords)),
+    'words before the first question': middle(first),
+    'lessons that open by asking %': share(course.lessons.filter(lesson => lesson.pages[0] && questionsOn(lesson.pages[0]).length).length, course.lessons.length),
+    'only picking from a list %': share(questions.filter(question => question.options).length, questions.length),
+    'questions that answer a mistake %': share(seen.filter(question => says(question.otherwise) || question.wrong?.some(wrong => says(wrong.reply)) || question.options?.some(option => says(option.reply))).length, seen.length),
+    'wrong options with their own reply %': share(wrongs.filter(option => says(option.reply)).length, wrongs.length),
   }
 }
-
-/** A course as a learner meets it, answers and replies included, for a judge to read. */
-export function asText(course: CourseDoc, lessons = 6): string {
-  const page = (one: PageDoc, n: number) => {
-    const { body, prompt, ...rest } = one.input as Record<string, unknown>
-    return [
-      `[${n + 1}] ${one.kind}${one.task ? ` (${one.task})` : ''}`,
-      ...(one.before ?? []).map(part => `shown above: ${JSON.stringify(part)}`),
-      ...(body ? [String(body)] : []), ...(prompt ? [`Q: ${String(prompt)}`] : []),
-      ...(Object.keys(rest).length ? [JSON.stringify(rest)] : []),
-    ].join('\n')
-  }
-  return [
-    `# ${course.name}\n${course.description ?? ''}`,
-    `All lessons: ${course.lessons.map((lesson, n) => `${n + 1}. ${lesson.name} (${lesson.pages.length} pages)`).join('; ')}`,
-    ...course.lessons.slice(0, lessons).map((lesson, n) => `## Lesson ${n + 1}: ${lesson.name}\n${lesson.pages.map(page).join('\n\n')}`),
-  ].join('\n\n')
-}
+export type Counts = ReturnType<typeof measure>
