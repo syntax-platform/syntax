@@ -129,11 +129,11 @@ const STATES: { id: 'rest' | State; name: string }[] = [
 ]
 
 /** Puts every kind in one course, the one asked for first, and opens it as a learner meets it. */
-function openLesson(all: Type[], first: Type) {
+function openLesson(all: Type[], first: Type, how: 'assign' | 'replace' = 'assign') {
   const lessons = [first, ...all.filter(type => type !== first)].map(type => ({ id: type.id, name: type.name, pages: [type.page, ...type.after ?? []] }))
   const doc = { ...newCourse('every-question', 'Every Question'), lessons }
   const saved = saveCourse({ id: doc.id, name: doc.name, doc })
-  if (saved.ok) window.location.replace(`/course/${doc.id}/lesson/${first.id}`)
+  if (saved.ok) window.location[how](`/course/${doc.id}/lesson/${first.id}`)
 }
 
 export function DevPartsPage() {
@@ -141,7 +141,7 @@ export function DevPartsPage() {
   // `/dev/parts?lesson=run` is an address for one kind, open as a learner meets it.
   useEffect(() => {
     const asked = all.find(type => type.id === new URLSearchParams(window.location.search).get('lesson'))
-    if (asked) openLesson(all, asked)
+    if (asked) openLesson(all, asked, 'replace')
   }, [all])
   return (
     <main className="sx-parts" data-testid="page-dev-parts">

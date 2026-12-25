@@ -4,7 +4,7 @@
 import type { SyntaxNode } from '@lezer/common'
 import { parser } from '@lezer/python'
 import type { CodeRun } from '@syntax-platform/course/parts/code/run'
-import { runCode } from './runner'
+import { runCode, warmUp } from './runner'
 
 export interface Step {
   /** Counted from 1. */
@@ -119,6 +119,9 @@ export function heard(lines: readonly string[]): Omit<Told, 'stopped'> {
     rest = rest.slice(close + 2)
   }
 }
+
+/** Brings Python itself, so the first run has nothing to wait for. */
+export const ready = () => warmUp('python')
 
 export async function stepsOf(code: string): Promise<Told> {
   const run = await runCode({ language: 'python', tests: [] }, telling(code))

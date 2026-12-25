@@ -4,16 +4,19 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react'
 import { aroundHoles, holeOptions, withHoles, type PageDoc, type RunCodeAnswer, type RunCodeInput } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
-import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { AnswerTile } from '../core/AnswerTile'
 import { Question } from '../core/Question'
 import { useReader } from './CodeView'
 import { linesOf } from './lines'
-import { beatsOf, replayOf, type Replay } from './replay'
+import { beatsOf, LOOP, replayOf, type Replay } from './replay'
 import './code.css'
 import './run-code.css'
 
 interface Ran { code: string; replay: Replay; wanted: string[] }
+
+let steps: Promise<typeof import('./steps')> | null = null
+/** What tells a program's steps, fetched when it is first needed. If it did not arrive it is asked for again. */
+const recorder = () => (steps ??= import('./steps').catch(error => { steps = null; throw error }))
 
 /** How many lines of the screen stand under each other before the next ones stand beside them. */
 const ROWS = 5
@@ -48,7 +51,7 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
     stop()
     const beats = beatsOf(replay)
     const last = replay.frames.length
-    if (prefersReducedMotion() || !last) { setAt(last); done(); return }
+    if (!last) { setAt(last); done(); return }
     stopped.current = done
     setAt(0)
     setPlaying(true)
@@ -67,20 +70,27 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
   })
 
   const run = async (source: string) => {
-    const { stepsOf } = await import('./steps')
-    const [mine, good] = await Promise.all([stepsOf(source), stepsOf(right)])
+    const { stepsOf } = await recorder()
+    // One after the other: the place they run in holds one program at a time.
+    const mine = await stepsOf(source)
     // Without a runner the answer is still judged, by what stands in the holes.
     if (mine.stopped?.name === 'NoRunner') return
+    const good = source === right ? mine : await stepsOf(right)
     const next = { code: source, replay: replayOf(source, mine), wanted: good.printed ? good.printed.replace(/\n$/, '').split('\n') : [] }
     setRan(next)
     await play(next.replay)
   }
+  // Python itself is brought when the learner first answers, so Check has nothing to wait for.
+  const begun = put.some(one => one !== null)
+  useEffect(() => {
+    if (begun) void recorder().then(steps => steps.ready(), () => undefined)
+  }, [begun])
   const runNow = useRef(run)
   runNow.current = run
 
   const { beforeCheck } = context
   useEffect(() => {
-    beforeCheck?.(() => (code === null ? null : runNow.current(code).then(() => true, () => true)))
+    beforeCheck?.(() => (code === null ? null : runNow.current(code).then(() => true)))
     return () => beforeCheck?.(null)
   }, [beforeCheck, code])
 
@@ -98,9 +108,9 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
   const again = () => { if (code !== null && !playing) void (seen ? play(seen.replay) : run(code)) }
   const goNow = useRef(go)
   goNow.current = go
-  const steps = judged && !!seen
+  const canStep = judged && !!seen
   useEffect(() => {
-    if (!steps) return
+    if (!canStep) return
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !/^Arrow(Left|Right)$/.test(event.key)) return
       if (root.current?.closest('[aria-hidden=true]') || document.querySelector('[role="menu"], [role="dialog"]') || (event.target instanceof Element && event.target.closest(OVER))) return
@@ -111,7 +121,7 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [steps])
+  }, [canStep])
 
   const open = chosen ?? put.indexOf(null)
   const hole = Math.max(0, open === -1 ? 0 : open)
@@ -134,7 +144,7 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
         <Program input={input} put={put} hole={judged || playing ? null : hole} mark={judged ? evaluation : null}
           line={frame && !over ? frame.line : null} beside={frame?.beside ?? {}} turn={frame?.turn ?? 0} loop={seen?.replay.loop ?? null}
           quick={playing && frames.length > 6} onHole={judged || playing ? undefined : setChosen} />
-        <Screen printed={printed} wanted={seen?.wanted ?? null} count={frames.at(-1)?.printed.length ?? 0} over={over && !playing} idle={!seen} />
+        <Screen printed={printed} fresh={!!seen && !over && at > 0 && printed.length > frames[at - 1]!.printed.length} wanted={seen?.wanted ?? null} count={frames.at(-1)?.printed.length ?? 0} over={over && !playing} idle={!seen} />
       </div>
       {judged || playing ? (
         <div className="sx-run-steps sx-part">
@@ -195,6 +205,7 @@ interface ProgramProps {
 
 function Program({ input, put, hole, mark, line, beside, turn, loop, quick, onHole }: ProgramProps) {
   const read = useReader(input.language)
+  const source = input.code.split('\n')
   const lines = useMemo(() => {
     let code = ''
     const marks = aroundHoles(input.code).flatMap((piece, index) => {
@@ -227,7 +238,7 @@ function Program({ input, put, hole, mark, line, beside, turn, loop, quick, onHo
         {lines.map(({ number, indent, runs, empty }) => {
           const held = beside[number]
           return (
-            <div key={number} className="sx-code-line sx-run-line" data-lit={number === line || undefined} style={{ '--indent': indent } as CSSProperties}>
+            <div key={number} className="sx-code-line sx-run-line" data-loop={LOOP.test(source[number - 1]!) || undefined} data-lit={number === line || undefined} style={{ '--indent': indent } as CSSProperties}>
               <span className="sx-code-number" aria-hidden="true">{number}</span>
               <code>
                 {runs.map((run, i) => run.mark === undefined
@@ -259,7 +270,7 @@ function Hole({ at, input, put, active, mark, onPress }: { at: number; input: Ru
 
 /** What the program prints. Its room is there from the start. Once it is over, what never came is an empty place, and
  *  what came too often stands out. */
-function Screen({ printed, wanted, count, over, idle }: { printed: string[]; wanted: string[] | null; count: number; over: boolean; idle: boolean }) {
+function Screen({ printed, fresh, wanted, count, over, idle }: { printed: string[]; fresh: boolean; wanted: string[] | null; count: number; over: boolean; idle: boolean }) {
   const all = Math.max(count, wanted?.length ?? 0)
   const box = useRef<HTMLOListElement>(null)
   useLayoutEffect(() => { if (box.current && all > ROWS * 4) box.current.scrollLeft = box.current.scrollWidth }, [all, printed.length])
@@ -269,7 +280,7 @@ function Screen({ printed, wanted, count, over, idle }: { printed: string[]; wan
       {idle ? <p className="sx-run-idle">What it prints comes here</p> : null}
       <ol ref={box} style={{ '--rows': ROWS, '--across': Math.max(1, Math.ceil(all / ROWS)) } as CSSProperties}>
         {printed.map((line, i) => (
-          <li key={i} data-off={(over && !!wanted && line !== wanted[i]) || undefined}>{line || ' '}</li>
+          <li key={i} data-new={(fresh && i === printed.length - 1) || undefined} data-off={(over && !!wanted && line !== wanted[i]) || undefined}>{line || ' '}</li>
         ))}
         {Array.from({ length: missing }, (_, i) => <li key={`never-${i}`} data-never><span className="sx-sr">Never printed</span></li>)}
       </ol>

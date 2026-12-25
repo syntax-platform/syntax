@@ -13,7 +13,7 @@ export interface Frame {
 export interface Replay { frames: Frame[]; turns: number; loop: number | null }
 
 const linesOf = (text: string) => (text ? text.replace(/\n$/, '').split('\n') : [])
-const LOOP = /^\s*(?:for|while)\b/
+export const LOOP = /^\s*(?:for|while)\b/
 
 export function replayOf(code: string, told: Told): Replay {
   const lines = code.split('\n')

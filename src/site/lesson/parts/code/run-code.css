@@ -2,8 +2,8 @@
 .sx-lesson-column:has(.sx-run) { max-width: var(--lesson-wide); }
 .sx-run { width: 100%; }
 .sx-run .sx-run-main { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; height: auto; margin-top: var(--lesson-between); }
-.sx-run-program { --code-line: 50px; display: grid; align-items: center; border-radius: 20px; }
-.sx-run-program .sx-code-body { padding: 18px 0; font-size: 21px; }
+.sx-run-program { display: grid; align-items: center; border-radius: 20px; }
+.sx-run-program .sx-code-body { --code-line: 50px; padding: 18px 0; font-size: 21px; }
 .sx-run-program .sx-code-line { padding-right: 132px; }
 .sx-run-program .sx-code-number { font-size: 14px; }
 .sx-run-line > code { position: relative; }
@@ -38,6 +38,7 @@
 .sx-run-idle { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 0 24px; text-align: center; color: var(--dim); font-size: 16px; line-height: 22px; }
 .sx-run-screen ol { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), 40px); grid-template-columns: repeat(var(--across), minmax(0, 1fr)); grid-auto-columns: minmax(48px, 1fr); margin: 0; padding: 0; list-style: none; overflow-x: auto; }
 .sx-run-screen li { display: flex; align-items: center; box-sizing: border-box; margin: 2px 4px; padding: 0 10px; border: 2px solid transparent; border-radius: 9px; font: 600 21px/1 var(--mono); font-variant-numeric: tabular-nums; white-space: pre; animation: sx-run-print 160ms var(--ease) backwards; }
+.sx-run-screen li[data-new] { background: rgb(255 255 255 / .14); }
 .sx-run-screen li[data-off] { border-color: var(--warm); color: var(--warm); }
 .sx-run-screen li[data-never] { border: 2px dashed var(--warm); background: rgb(255 184 77 / .1); }
 @keyframes sx-run-print { from { opacity: 0; transform: translateY(8px); } }
@@ -50,17 +51,29 @@
 .sx-run-place { min-width: 128px; text-align: center; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .sx-run-steps .sx-key-tool[aria-disabled='true'] { opacity: .38; cursor: default; }
 
+@media (min-width: 1100px) and (min-height: 840px) {
+  .sx-run-program .sx-code-body { --code-line: 62px; font-size: 24px; }
+  .sx-run-program .sx-code-line { padding-right: 150px; }
+  .sx-run-held { bottom: 9px; height: 44px; }
+  .sx-run-held b { font-size: 24px; }
+  .sx-run-hole { height: 44px; }
+  .sx-run-screen { min-height: 284px; }
+  .sx-run-screen ol { grid-template-rows: repeat(var(--rows), 48px); }
+  .sx-run-screen li { font-size: 24px; }
+}
 @media (max-width: 639px) {
   .sx-run .sx-run-main { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 18px; }
-  .sx-run-program { --code-line: 42px; border-radius: 16px; }
-  .sx-run-program .sx-code-body { padding: 8px 0; font-size: 16px; }
-  .sx-run-program .sx-code-line { padding-right: 104px; }
+  .sx-run-program { border-radius: 16px; }
+  .sx-run-program .sx-code-body { --code-line: 42px; padding: 8px 0; font-size: 16px; }
+  .sx-run-program .sx-code-line { padding-right: 100px; }
+  .sx-run-program .sx-code-line[data-loop] { padding-right: 62px; }
+  .sx-run-held[data-turn] { padding: 0; gap: 4px; }
   .sx-run-program .sx-code-number { font-size: 12px; }
   .sx-run-held { right: 8px; bottom: 5px; gap: 6px; height: 32px; padding: 0 9px; border-radius: 9px; }
   .sx-run-held i { font-size: 12px; }
   .sx-run-held b { font-size: 18px; }
-  .sx-run-held[data-turn] :is(i, b) { font-size: 15px; }
-  .sx-run-hole { height: 34px; margin: 0 2px; }
+  .sx-run-held[data-turn] :is(i, b) { font-size: 14px; }
+  .sx-run-hole { min-width: 42px; width: calc(var(--wide) * 1ch + 18px); height: 34px; margin: 0 1px; }
   .sx-run-screen { min-height: 0; padding: 8px 12px; border-radius: 16px; }
   .sx-run-screen ol { grid-template-rows: repeat(var(--rows), 28px); }
   .sx-run-screen li { margin: 1px 3px; padding: 0 8px; border-radius: 7px; font-size: 17px; }
@@ -68,4 +81,9 @@
   .sx-lesson-page .sx-run-options.sx-page-choices .sx-page-choice.sx-key-tile { --tile-h: 58px; font-size: 22px; }
   .sx-run-steps { height: 58px; margin-top: 14px; }
 }
-@media (prefers-reduced-motion: reduce) { .sx-run-light { transition: none; } }
+@media (max-width: 400px) { .sx-run-program .sx-code-body { font-size: 15px; } }
+/* It still goes line by line. Nothing slides. */
+@media (prefers-reduced-motion: reduce) {
+  .sx-run-light { transition: none; }
+  .sx-run-held b, .sx-run-hole > span, .sx-run-screen li { animation: none; }
+}

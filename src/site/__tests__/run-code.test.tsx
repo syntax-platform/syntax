@@ -7,8 +7,8 @@ import type { Told } from '../lesson/parts/code/steps'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
 const stepsOf = vi.hoisted(() => vi.fn())
-vi.mock('../lesson/parts/code/steps', () => ({ stepsOf }))
-vi.mock('../core/theme/reducedMotion', async load => ({ ...await load<object>(), prefersReducedMotion: () => true }))
+vi.mock('../lesson/parts/code/steps', () => ({ stepsOf, ready: () => undefined }))
+vi.mock('../lesson/parts/code/replay', async load => ({ ...await load<object>(), beatsOf: ({ frames }: { frames: unknown[] }) => [...frames, 0].map(() => 0) }))
 
 /** What the example does with this many turns. */
 function told(code: string): Told {
@@ -33,7 +33,15 @@ const answer = (says: string) => fireEvent.click(screen.getByRole('radio', { nam
 const onScreen = () => [...document.querySelectorAll('.sx-run-screen li:not([data-never])')].map(one => one.textContent)
 
 describe('a program that runs', () => {
-  beforeEach(() => { localStorage.clear(); stepsOf.mockReset(); stepsOf.mockImplementation(async (code: string) => told(code)) })
+  /** The sealed place holds one program: a second cuts the first off. */
+  let running = false
+  beforeEach(() => { running = false; localStorage.clear(); stepsOf.mockReset(); stepsOf.mockImplementation(async (code: string) => {
+    expect(running).toBe(false)
+    running = true
+    await Promise.resolve()
+    running = false
+    return told(code)
+  }) })
   afterEach(() => cleanup())
 
   it('runs nothing before Check, then runs what the learner made and leaves the turn that never came empty', async () => {
