@@ -5,15 +5,13 @@ description: Make or change a Syntax course, a set of short lessons people learn
 
 # Make a Syntax course
 
-People learn by doing: they try something small and real, then it is explained.
-
 plan_course twice, then write_lesson for each lesson. Every answer says what to do next.
 
 ## Ask
 
 **In Claude, leave the level line out and never ask for a grade, year or age.** Take the level from what they wrote; say in one line which it is and that they can change it.
 
-If the level or what they want is open, ask in one short, friendly message with bullets to pick from. Then call nothing until they reply:
+If the level or what they want is open, ask in one friendly message with bullets to pick from. Then call nothing until they reply:
 
 > Happy to! Two quick things:
 > - **Level:** beginner, intermediate or advanced?
@@ -35,28 +33,34 @@ Ask once, in their language, and nothing they have told you. Choose the rest and
 6. **by**: the page they find it out on, and what they do there: "keypad: the current with one bulb, then two, then three".
 7. **trap**: the usual mistake and the answer it gives: "adds 3 + 2x and gets 5x".
 8. **words**: each new word, in everyday words.
-9. The last lesson is the goal itself, done alone, with the moves before it.
+9. The last lesson is the goal itself, done alone.
 10. **Names** say what happens: "Stop One Early", not "Loops, Part 2".
 11. **A task sheet**: each thing it marks gets a lesson. The last lesson is a task of the same kind, never that one, and no page gives its answer.
 12. **Facts**: if you can open web pages, look up every date, number and quote, and put the page in `source`. If not, use only what you are sure of.
 
 ## Write
 
-The questions explain; the text page says it once. A lesson is 7 to 9 pages:
+A lesson is 7 to 9 pages:
 
-1. **Find it: two or three small questions about one picture or case.** One thing changes each time, and it can be the same question again. Looking is enough for the first. One of them is the page in `by`.
-2. **Then one text page: what is true of every case, and what they saw that makes it so.** About 25 words in two short sentences, one thought in each, as they could say it to a friend. Not their sum again: they have just done it. If the plan has a new word for it, say the word here. Add no other name.
+1. **Find it: two or three small questions about one picture or case.** One thing changes each time. Looking is enough for the first. One of them is the page in `by`.
+2. **Then one text page: what it is, then why.** Two or three short lines with an empty line between them, one idea in each. First what the thing is, with its new word in bold. A sum gets a line of its own. Last, one plain reason from what they saw:
+
+> A **`for` loop** runs its lines more than once. This one runs them 30 times.
+>
+> `second` is the **loop variable**. It holds a new number on every run: 0, 1, 2, up to 29.
+
 3. **Again, harder each time, in new cases:** turned round, half built, broken, built alone.
-4. **Last page: the hardest, and the trap wins.** The usual mistake gives a tempting answer. On a choice it is one of the wrong ones.
+4. **Last page: the hardest, and the trap wins.** The usual mistake gives a tempting answer.
 
 On every page:
 
 - The question is one sentence of about ten words that asks one thing, or says what to make: "Make it show Red, then Blue". Above it stands only what the picture cannot show, never how to work it out, in three sentences at most. The learner cannot see the last page.
-- `why` comes after a right answer, so write it first. Give the reason with what stands on this page, about 25 words, one thought a sentence: "Both bulbs draw from the same battery, so their currents add: 4 A and 1 A make 5 A."
+- `why` comes after a right answer: one plain reason, in one breath, with what they see. "Both are half, but the cut is half of a bigger number." A sum stands set out, a step on each line.
 - A wrong choice is what somebody who half understands would say. Its `hint` says what their answer did, never the right one: "You counted the 5 too. Is 5 less than 5?" Never only a question. Where they type or fill in, `mistakes` does the same.
-- At most three pages pick from a list (choose-one, choose-many), of short choices. On the others the learner makes the answer.
-- A number they type is worked out, not read off the page: a total, what is left after a change.
+- At most three pages are choose-one or choose-many, with short choices.
 - Nobody can work out a foreign word, a date or a new symbol. Show it with its meaning in `before`.
+- No warming up, no chat, no story beside the lesson.
+- What has to be seen is shown in a figure. If none can show it, take another case.
 - A rule says when it holds: "when every side is as likely". Before "all", "always" or "nothing", try an odd case. If it can hurt, say so.
 
 ## Look back
@@ -65,6 +69,6 @@ Tell the person in two sentences what they can now do and at which level, with t
 
 ## Change
 
-read_outline, then read_lesson, then edit_course with `baseVersion` and a short `summary`, touching only what was asked. If refused with stale_version, read again and keep the person's words. For new lessons, plan_course with the `courseId`.
+read_outline, then read_lesson, then edit_course with `baseVersion` and a short `summary`, touching only what was asked. If refused with stale_version, read again and keep the person's words.
 
 To go on with a course that is not finished, find it with list_courses and call plan_course with its `courseId` and no lessons.
