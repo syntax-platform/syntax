@@ -104,6 +104,11 @@
 @keyframes sx-plot-drop { from { opacity: 0; transform: translateY(-46px); } 35% { opacity: 1; } }
 .sx-plot-labels text[data-landed] { fill: var(--sx-ink); font-weight: 800; }
 
+/* Placed right and checked, it is part of the drawing. */
+.sx-plot-point[data-done] .sx-plot-dot { fill: var(--sx-ink); }
+.sx-plot[data-mark='wrong'] .sx-plot-point[data-done] .sx-plot-dot { fill: var(--sx-right-line); }
+.sx-plot-line[data-after] { animation: sx-plot-in var(--draw-move) backwards; }
+
 /* Judged: the drawing itself says it. Right, what the learner moved turns and meets its point. */
 .sx-plot[data-mark='right'] [data-moves] { --line: var(--sx-right-line); }
 .sx-plot[data-mark='wrong'] [data-moves] { --line: var(--draw-again); }

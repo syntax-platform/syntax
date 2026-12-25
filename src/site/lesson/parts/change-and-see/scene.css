@@ -30,6 +30,7 @@
 .sx-hold:active { cursor: grabbing; }
 .sx-hold[data-locked] { cursor: default; }
 .sx-hold:focus-visible .sx-grip i { outline: 3px solid var(--draw-one); outline-offset: 6px; }
+
 /* ---- The sums ---- */
 .sx-sums { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 48px; }
 .sx-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; margin: 0; font-size: var(--read); line-height: 1.5; }

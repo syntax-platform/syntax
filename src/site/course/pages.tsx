@@ -1,8 +1,8 @@
 import { useLab } from '../core/labs'
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { ViewRegistry, type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput, type PassageInput,
+import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput, type PassageInput,
   type LessonAction, type LessonReading, type Said } from '@syntax-platform/course'
-import { Question, Setting } from '../lesson/parts/core/Question'
+import { Above, Question, Setting, type AboveParts } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
 import { AnswerTile, pairing, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { stacked } from '../lesson/parts/core/fractions'
@@ -33,8 +33,6 @@ import './pages.css'
 
 export { EMPTY_ANSWER } from './pageTypes'
 export type { PageAnswer, PageContext } from './pageTypes'
-
-type PageRender = (context: PageContext) => ReactNode
 
 function TextPage({ input }: { input: TextInput }) {
   return (
@@ -71,7 +69,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   const closed = looks.map(look => look !== undefined && look !== 'picked')
   // One stop for Tab: the picked answer, else the first that can still be picked.
   const stop = Math.max(0, looks.includes('picked') ? looks.indexOf('picked') : closed.indexOf(false))
-  const seen = figures.some(item => 'picture' in item || 'plot' in item || ('figure' in item && item.figure.type !== 'code'))
+  const seen = figures.some(isSeen)
   const pair = pairing(input.choices, seen)
   const glad = useGlad(context.answer.evaluation === 'correct')
   const phone = usePhone()
@@ -108,7 +106,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
 
   return (
     <div className="sx-page-choose" data-testid="page-choose-one" data-figure={figures.length && !seen ? '' : undefined}>
-      <Question id={id} text={input.prompt} before={before.flatMap(item => ('text' in item ? [item.text] : 'plot' in item ? item.plot.prompt || [] : [])).join('\n')} />
+      <Question id={id} text={input.prompt} before={wordsOf(before)} />
       {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} style={{ '--rows': input.choices.length } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} />)}</div> : null}
       <div ref={group} className={pair['data-pair'] || seen ? 'sx-page-choices' : 'sx-page-choices sx-lesson-rows'} {...pair} style={{ ...pair.style, ...glad }} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
@@ -134,25 +132,37 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   )
 }
 
-const sitePageViews = new ViewRegistry<PageRender>()
-  .registerPage('text', page => () => <TextPage input={page.input as TextInput} />)
-  .registerPage('passage', page => context => <PassagePage input={page.input as PassageInput} context={context} />)
-  .registerPage('choose-one', page => context => <ChooseOnePage page={page} context={context} />)
-  .registerPage('choose-many', page => context => <ChooseManyPage page={page} context={context} />)
-  .registerPage('match-pairs', page => context => <MatchPairsPage page={page} context={context} />)
-  .registerPage('fill-gaps', page => context => <PartTokens className="sx-page-part"><FillGapsPage page={page} context={context} /></PartTokens>)
-  .registerPage('put-in-order', page => context => <PutInOrderPage page={page} context={context} />)
-  .registerPage('plot', page => context => <PlotPage raw={page.input} context={context} />)
-  .registerPage('change-and-see', page => context => <ChangeAndSeePage page={page} context={context} />)
-  .registerPage('solve-clues', page => context => <PartTokens><SolveCluesPage page={page} context={context} /></PartTokens>)
-  .registerPage('read-code', page => () => <PartTokens><ReadCodePage input={page.input as ReadCodeInput} /></PartTokens>)
-  .registerPage('write-code', page => context => <PartTokens><WriteCodePage page={page} context={context} /></PartTokens>)
-  .registerPage('keypad', page => context => <PartPage page={page} context={context} part={keypadPart} />)
-  .registerPage('build-from-tiles', page => context => <PartPage page={page} context={context} part={buildFromTilesPart} />)
-
-export function canDrawPage(kind: string): boolean {
-  return sitePageViews.hasPage(kind)
+/** How each kind of page is drawn, and the little that the frame must know of the drawing. The rules of a kind, its name
+ *  and its words are on its declaration in the course package. */
+interface Drawing {
+  draw(page: PageDoc, context: PageContext): ReactNode
+  /** Needs the whole width, so a passage never stands beside it. */
+  wide?: true
+  /** It puts what comes before the question in its own place. */
+  placesBefore?: true
+  /** It says its question with `Question`, which puts the picture between the question and what is handled. */
+  asks?: true
 }
+
+const DRAWINGS: Record<string, Drawing> = {
+  text: { draw: page => <TextPage input={page.input as TextInput} /> },
+  passage: { draw: (page, context) => <PassagePage input={page.input as PassageInput} context={context} /> },
+  'choose-one': { draw: (page, context) => <ChooseOnePage page={page} context={context} />, placesBefore: true },
+  'choose-many': { draw: (page, context) => <ChooseManyPage page={page} context={context} />, asks: true },
+  'match-pairs': { draw: (page, context) => <MatchPairsPage page={page} context={context} />, asks: true },
+  'fill-gaps': { draw: (page, context) => <PartTokens className="sx-page-part"><FillGapsPage page={page} context={context} /></PartTokens>, asks: true },
+  'put-in-order': { draw: (page, context) => <PutInOrderPage page={page} context={context} />, asks: true },
+  plot: { draw: (page, context) => <PlotPage raw={page.input} context={context} />, wide: true },
+  'change-and-see': { draw: (page, context) => <ChangeAndSeePage page={page} context={context} />, wide: true },
+  'solve-clues': { draw: (page, context) => <PartTokens><SolveCluesPage page={page} context={context} /></PartTokens>, wide: true },
+  'read-code': { draw: page => <PartTokens><ReadCodePage input={page.input as ReadCodeInput} /></PartTokens>, wide: true },
+  'write-code': { draw: (page, context) => <PartTokens><WriteCodePage page={page} context={context} /></PartTokens>, wide: true },
+  keypad: { draw: (page, context) => <PartPage page={page} context={context} part={keypadPart} />, asks: true },
+  'build-from-tiles': { draw: (page, context) => <PartPage page={page} context={context} part={buildFromTilesPart} />, asks: true },
+}
+
+export const canDrawPage = (kind: string): boolean => Object.hasOwn(DRAWINGS, kind)
+export const isWidePage = (kind: string): boolean => !!DRAWINGS[kind]?.wide
 
 /** What the lesson's own button says while a page of code is worked on, or null where the page brings a button itself. */
 export function useCodeButton(page: PageDoc | undefined): 'Run' | 'Check' | null {
@@ -198,14 +208,36 @@ function Content({ item, drawn }: { item: PageContent; drawn: Drawn }) {
   return <GraphPicture plot={item.plot} answer={item.answer} {...drawn} />
 }
 
+/** Words over the picture. A graph from before may bring its own. */
+const wordsOf = (items: readonly PageContent[]) => items.flatMap(item => ('text' in item ? [item.text] : 'plot' in item ? item.plot.prompt || [] : [])).join('\n')
+/** Something to look at, which takes all the room there is. Code is read, and is as tall as its lines. */
+const isSeen = (item: PageContent) => 'picture' in item || 'plot' in item || ('figure' in item && item.figure.type !== 'code')
+
+/** What a page puts before its question, for `Question` to place: its words as a setting, and its picture under it. */
+function aboveOf(page: PageDoc, context: PageContext): AboveParts {
+  const { figure } = page.input as { figure?: Extract<PageContent, { figure: unknown }>['figure'] }
+  const items: PageContent[] = [...page.before ?? [], ...(figure ? [{ figure }] : [])]
+  const pictures = items.filter(item => !('text' in item))
+  const drawn = drawnAnswer(page, context)
+  return {
+    words: wordsOf(items),
+    picture: pictures.length ? <div className={pictures.some(isSeen) ? 'sx-page-view sx-lesson-view' : 'sx-page-read'}>{pictures.map((item, i) => <Content key={i} item={item} drawn={drawn} />)}</div> : null,
+  }
+}
+
 /** Draws a page. A kind with no renderer says so plainly instead of breaking the lesson. */
 export function renderPage(page: PageDoc, context: PageContext): ReactNode {
-  const drawing = sitePageViews.renderPage(page, missing => () => (
-    <p className="sx-page-note" role="status">
-      This page is a "{missing.kind}" page, which this version of Syntax cannot show yet. Continue to the next page.
-    </p>
-  ))(context)
-  // Choose one puts its words together and its figure beside or above the answers, so it draws these itself.
-  if (page.kind === 'choose-one') return drawing
-  return <>{page.before?.map((item, i) => <Content key={i} item={item} drawn={drawnAnswer(page, context)} />)}{drawing}</>
+  const drawing = canDrawPage(page.kind) ? DRAWINGS[page.kind] : undefined
+  if (drawing?.placesBefore) return drawing.draw(page, context)
+  if (drawing?.asks) return <Above value={aboveOf(page, context)}>{drawing.draw(page, context)}</Above>
+  return (
+    <>
+      {page.before?.map((item, i) => <Content key={i} item={item} drawn={drawnAnswer(page, context)} />)}
+      {drawing ? drawing.draw(page, context) : (
+        <p className="sx-page-note" role="status">
+          This page is a "{page.kind}" page, which this version of Syntax cannot show yet. Continue to the next page.
+        </p>
+      )}
+    </>
+  )
 }

@@ -31,18 +31,20 @@ const isLine = (part: PageContent) => 'figure' in part && part.figure.type === '
 /** A graph with nothing to say of its own, or with a place for the answer. Older ones ask for words and take no answer. */
 const isNewGraph = (part: PageContent) => 'plot' in part && (!!part.answer || !part.plot.prompt)
 
+const hasAfter = (input: unknown) => ((input as { curves?: { after?: boolean }[] }).curves ?? []).some(curve => curve.after)
+
 /** A picture that an AI puts in a course while the card of its own tools cannot draw it. What was there before stays. */
 export function picturesNotShown(actor: Pick<Actor, 'kind' | 'tools'> | null | undefined, after: CourseDoc, before?: CourseDoc): Problem[] {
   if (actor?.kind !== 'ai' || !actor.tools) return []
   const can = PACKED[actor.tools]
   const found = (course: CourseDoc, is: (part: PageContent) => boolean) => course.lessons.flatMap((lesson, li) => lesson.pages.flatMap((page, pi) =>
-    page.before?.some(is) ? [{ id: `${lesson.id}/${page.id}`, at: `lessons[${li}].pages[${pi}].before` }] : []))
+    page.before?.some(is) || (is === isNewGraph && page.kind === 'plot' && hasAfter(page.input)) ? [{ id: `${lesson.id}/${page.id}`, at: `lessons[${li}].pages[${pi}].before` }] : []))
   const added = (is: (part: PageContent) => boolean) => {
     const had = new Set(before ? found(before, is).map(page => page.id) : [])
     return found(after, is).filter(page => !had.has(page.id))
   }
   return [
     ...(can.line ? [] : added(isLine).map(({ at }) => ({ at, code: 'figure-not-shown', message: 'These tools cannot show a number line.', fix: 'Say it in words in the question, or use a plot page.' }))),
-    ...(can.graph ? [] : added(isNewGraph).map(({ at }) => ({ at, code: 'figure-not-shown', message: 'These tools cannot draw an answer into a graph.', fix: 'Give the plot a "prompt" that says what it shows, and leave its "answer" out.' }))),
+    ...(can.graph ? [] : added(isNewGraph).map(({ at }) => ({ at, code: 'figure-not-shown', message: 'These tools cannot draw an answer into a graph, or a curve at the end.', fix: 'Give a plot above a question a "prompt" that says what it shows, and leave "answer" and "after" out.' }))),
   ]
 }

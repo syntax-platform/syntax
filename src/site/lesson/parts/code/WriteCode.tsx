@@ -219,7 +219,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
   )
 
   return (
-    <div className="sx-code-page sx-code-write" data-testid="page-write-code" data-one={web ? 'web' : lessonRuns ? '' : undefined} data-typing={(typing && !over) || undefined}>
+    <div className="sx-code-page sx-code-write sx-part" data-testid="page-write-code" data-one={web ? 'web' : lessonRuns ? '' : undefined} data-typing={(typing && !over) || undefined}>
       <div className="sx-page-prompt" id={id}><p><Rich text={input.prompt} /></p></div>
       <div className="sx-code-edit" data-mark={evaluation === 'incorrect-retry' ? 'again' : evaluation === 'correct' ? 'right' : undefined}>
         {CodeEditor ? (

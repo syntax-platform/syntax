@@ -4,8 +4,8 @@ import type { AnswerLook } from '../../../course/pageTypes'
 import { DESK, PHONE, Ruler, where } from './Ruler'
 import './number-line.css'
 
-/** A number line. A length that is asked for is a gap over it, and a checked answer drops into the gap as a piece of its own
-    length. A place that is asked for is a pin, and a checked answer is a pin of its own where it truly stands. */
+/** A number line. A length that is asked for is a gap over it, and a checked answer is laid into the gap, step by step, as a
+    piece of its own length. A place that is asked for is a pin, and a checked answer is a pin of its own where it truly stands. */
 export function NumberLineView({ line, said, look }: { line: NumberLine; said: Said; look: AnswerLook }) {
   const { low, high, step, marks, hop, spot, numbers } = line
   const part = (value: number) => (value - low) / (high - low)
@@ -24,9 +24,14 @@ export function NumberLineView({ line, said, look }: { line: NumberLine; said: S
   /** Whether a number is wider than its piece: on every screen, or only on a phone. */
   const over = ({ said, landed }: NonNullable<typeof now>) => {
     const wide = Math.abs(part(landed) - part(hop!.from)), letters = sayNumber(said).length
-    return wide * DESK < letters * 30 + 18 ? 'all' : wide * PHONE < letters * 24 + 14 ? 'phone' : undefined
+    return wide * DESK < letters * 38 + 18 ? 'all' : wide * PHONE < letters * 24 + 14 ? 'phone' : undefined
   }
-  const cells = drawn ? Math.round(Math.abs(drawn.said) / step) : 0
+  /** A piece is laid step by step from where it starts. More steps than can be followed are laid as ten. */
+  const steps = ({ said }: NonNullable<typeof now>) => {
+    const whole = Math.abs(said) / step, few = whole <= 20
+    const count = few ? Math.ceil(whole - 1e-9) : 10
+    return Array.from({ length: count }, (_, i) => ({ at: i / (few ? whole : 10), wide: Math.min(1, few ? whole - i : 1) / (few ? whole : 10), few }))
+  }
   const places = [...marks, ...(hop ? [hop.from, hop.to] : []).filter(at => !marks.some(mark => mark.at === at)).map(at => ({ at }))]
 
   return (
@@ -39,7 +44,9 @@ export function NumberLineView({ line, said, look }: { line: NumberLine; said: S
             <div className="sx-line-gap" style={span(hop.from, hop.to)}><b>?</b></div>
             {drawn ? (
               <div className="sx-line-piece" key={`${drawn.said} ${drawn.look}`} data-look={drawn.look} data-gone={now ? undefined : ''} data-none={drawn.said === 0 || undefined} data-over={over(drawn)} style={span(hop.from, drawn.landed)}>
-                {cells > 1 && cells <= 20 ? <span className="sx-line-cells">{Array.from({ length: cells - 1 }, (_, i) => <i key={i} style={where({ '--c': (i + 1) / cells })} />)}</span> : null}
+                <span className="sx-line-steps" data-back={drawn.said * (hop.to - hop.from) < 0 || undefined}>
+                  {steps(drawn).map(({ at, wide, few }, i, all) => <i key={i} data-first={i === 0 || !few || undefined} style={where({ '--at': at, '--wide': wide, '--late': i / all.length })} />)}
+                </span>
                 <b>{sayNumber(drawn.said)}</b>
               </div>
             ) : null}

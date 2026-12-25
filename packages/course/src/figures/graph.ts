@@ -95,7 +95,8 @@ export function landingOnGraphInWords(plot: PlotInput, answer: GraphAnswer, said
 
 export function graphInWords(plot: PlotInput): string {
   return [
-    `Graph from ${sayNumber(plot.x.min)} to ${sayNumber(plot.x.max)} across${plot.x.label ? `, ${plot.x.label}` : ''}, and ${sayNumber(plot.y.min)} to ${sayNumber(plot.y.max)} up${plot.y.label ? `, ${plot.y.label}` : ''}.`,
+    `Graph.${plot.x.label ? ` Across: ${plot.x.label}.` : ''}${plot.y.label ? ` Up: ${plot.y.label}.` : ''}`,
+    `It goes from ${sayNumber(plot.x.min)} to ${sayNumber(plot.x.max)} across and ${sayNumber(plot.y.min)} to ${sayNumber(plot.y.max)} up.`,
     ...plot.curves.filter(curve => curve.label).map(curve => `${curve.label}.`),
     ...plot.points.filter(point => point.label).map(point => `Point ${point.label}.`),
   ].join(' ')

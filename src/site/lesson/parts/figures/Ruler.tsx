@@ -28,7 +28,7 @@ export function Ruler({ low, high, step, places = [], now, only, hidden, under, 
   const fits = (wide: number) => {
     const room = (widest * 11 + 12) / wide
     const every = [1, 2, 5, 10, 20].find(one => one / count >= room) ?? count + 1
-    const clear = (value: number, one: number) => Math.abs(part(one) - part(value)) >= room
+    const clear = (value: number, one: number) => Math.abs(part(one) - part(value)) * wide >= (sayNumber(one).length + sayNumber(value).length) * 5.5 + 8
     return (value: number, i: number) => only ? only.includes(value) || must.has(value) : value !== hidden && (value === now || ((now === undefined || clear(value, now)) &&
       (must.has(value) || ((i - zero) % every === 0 && [...must].every(one => clear(value, one))))))
   }

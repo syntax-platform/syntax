@@ -121,11 +121,14 @@ export const placesRight = (input: PutInOrderInput, answer: readonly string[]): 
 
 export const putInOrderKind: KindDeclaration<PutInOrderInput, string[]> = {
   kind: 'put-in-order',
+  name: 'Put in Order',
   purpose: 'The learner puts the items in order. They are stored in the right order and shuffled for play.',
   task: 'Put these in order',
   warnWithoutWhy: true,
   input: putInOrderInput,
   question: {
+    first: 'Finish the Order First',
+    inParts: true,
     answer: z.array(z.string()),
     begin: () => [],
     valid: (q, a) => !a.length || (a.length === q.items.length && q.items.every(item => a.includes(item.id))),

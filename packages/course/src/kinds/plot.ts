@@ -63,6 +63,7 @@ const Curve = z
     formula: Short(120),
     label: Short(40).optional(),
     color: Color.optional(),
+    after: z.boolean().optional().describe('True keeps the curve hidden until the page is over, then draws it through what the learner placed.'),
   })
   .strict()
 
@@ -229,6 +230,26 @@ export function judgePlot(input: PlotInput, values: Record<string, number>): { r
     }
   }
   return { right: all.length > 0 && met === all.length, met, of: all.length, rightAnswer: input.goal?.say ?? '' }
+}
+
+/** The points that stand where the goal wants them, whatever becomes of the rest. They need not be placed again. */
+export function pointsMet(input: PlotInput, values: Record<string, number>): string[] {
+  const at = settled(input, values)
+  const curves = curvesAt(input, at)
+  const parts = (input.goal?.all ?? []).flatMap(condition => {
+    try { return [{ condition, names: namesIn(formulaOf(condition.value)).names }] } catch { return [] }
+  })
+  const moved = input.points.filter(point => point.drag !== 'none')
+  const steers = (names: ReadonlySet<string>) => new Set([
+    ...moved.filter(({ name }) => names.has(`${name}.x`) || names.has(`${name}.y`)).map(({ name }) => name),
+    ...input.sliders.filter(({ name }) => names.has(name)).map(({ name }) => name),
+  ])
+  // A curve can hang on several of them, so a part that asks a curve speaks for none alone.
+  const alone = !input.curves.some(curve => { try { return steers(namesIn(formulaOf(curve.formula)).names).size > 0 } catch { return true } })
+  return moved.map(({ name }) => name).filter(name => {
+    const mine = parts.filter(({ names }) => steers(names).has(name))
+    return alone && mine.length > 0 && mine.every(({ condition, names }) => steers(names).size === 1 && conditionMet(condition, at, curves))
+  })
 }
 
 function snap(value: number, step: number, min: number): number {
@@ -406,12 +427,15 @@ export const plotInput = plotInputShape.superRefine(refinePlot)
 
 export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
   kind: 'plot',
+  name: 'Graph',
+  does: 'Move a Graph',
   purpose:
     'The learner moves sliders or drags points and watches curves change. With a goal, they change it until the goal is met; without one, they explore.',
   task: 'Move it until it fits',
   warnWithoutWhy: true,
   input: plotInput as unknown as z.ZodType<PlotInput>,
   question: {
+    first: 'Move It First',
     answer: z.record(z.string(), z.number()),
     begin: startValues,
     graded: q => !!q.goal,
@@ -458,6 +482,7 @@ export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
     'Draw shapes from points and they follow the learner: {"shape": "polygon", "of": ["A", "B", "C"]}, {"shape": "segment", "of": [[0, 0], "A"]}, {"shape": "circle", "of": ["O", "A"]}, {"shape": "angle", "of": ["A", "B", "C"], "measure": true} at corner B, and {"shape": "rise", "of": ["A", "B"]} for rise and run.',
     'A point with "on": "f" rides the curve f. A caption works out formulas as things move: "Area {B.x * C.y / 2}".',
     'Start the sliders away from the goal. The checker refuses a goal already met at the start, or one no setting can reach.',
+    'Let the learner place the points of a rule, each going only up and down: points with "drag": "y" at the values you ask for, one part of the goal for each, and the curve with "after": true, which is drawn through them at the end.',
     'Without a goal the page is for exploring: say in the prompt what to notice.',
   ],
 }

@@ -617,11 +617,13 @@ export function poorToTry(sent: unknown): { code: 'nothing-to-find' | 'goal-unsa
 
 export const changeAndSeeKind: KindDeclaration<ChangeAndSeeInput, Setting> = {
   kind: 'change-and-see',
+  name: 'Change and See',
   purpose: 'The learner changes switches, numbers or choices, sees what follows at once, and brings about a goal.',
   task: 'Make it happen',
   warnWithoutWhy: true,
   input: changeAndSeeInput,
   question: {
+    first: 'Change Something First',
     answer: z.record(z.string(), z.union([z.boolean(), z.number(), z.string()])),
     begin: startSetting,
     valid: (q, a) => Object.keys(a).length === q.controls.length && q.controls.every(control => Object.hasOwn(a, control.name) && stopsOfControl(control).includes(a[control.name]!)),

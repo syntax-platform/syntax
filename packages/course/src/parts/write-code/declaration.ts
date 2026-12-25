@@ -147,11 +147,14 @@ const example: Written = {
 
 export const writeCodeKind: KindDeclaration<WriteCodeInput, WriteCodeAnswer> = {
   kind: 'write-code',
+  name: 'Write Code',
+  does: null,
   purpose: 'The learner writes real Python, JavaScript or TypeScript in an editor and runs it, or a web page and sees it as they type. Tests say what works and what to fix.',
   task: 'Write the code',
   warnWithoutWhy: true,
   input: writeCodeInput,
   question: {
+    first: 'Write Some Code First',
     answer,
     begin: q => ({ code: q.code }),
     canCheck: (q, a) => a.code.trim() !== q.code.trim() && a.code.trim() !== '',

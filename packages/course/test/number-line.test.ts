@@ -69,6 +69,14 @@ describe('the number line', () => {
     expect(faults(line, ['30 degrees', '7 degrees'])[0]!.message).toBe('A wrong answer lands on 27, off the end of the line.')
     expect(faults(line, ['Less', 'More'])[0]!.message).toContain('not one number')
   })
+
+  it('has answers that are all written alike', () => {
+    const unalike = (...labels: string[]) => craftProblems(course(line, labels), kinds).some(problem => problem.code === 'answers-unalike')
+    expect(unalike('1', '4 degrees', '7 degrees')).toBe(true)
+    expect(unalike('1 degree', '4 degrees', '7 degrees')).toBe(false)
+    expect(unalike('1', '4', '7')).toBe(false)
+    expect(unalike('None', '4 degrees', '7')).toBe(false)
+  })
 })
 
 it('checks a line over tiles and over a keypad as an author writes them', () => {

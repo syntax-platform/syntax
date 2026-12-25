@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { builtInKinds, checkCourse, judgePlot, newCourse, parseFormula, plotInput, solvePlot, startValues, curvesAt, type PlotInput } from '../src/index.js'
+import { builtInKinds, checkCourse, judgePlot, pointsMet, newCourse, parseFormula, plotInput, solvePlot, startValues, curvesAt, type PlotInput } from '../src/index.js'
 
 const kinds = builtInKinds()
 const example = kinds.get('plot')!.example as PlotInput
@@ -83,5 +83,23 @@ describe('the plot page', () => {
   it('a course with a plot page passes the course checker', () => {
     const course = { ...newCourse('lines', 'Lines'), lessons: [{ id: 'one', name: 'One', pages: [{ id: 'p', kind: 'plot', input: example }] }] }
     expect(checkCourse(course, kinds).ok).toBe(true)
+  })
+})
+
+describe('points judged one by one', () => {
+  const rule = plotInput.parse({
+    prompt: 'Place the values of 2x.', x: { min: 0, max: 5 }, y: { min: 0, max: 10 },
+    curves: [{ formula: '2x', after: true }],
+    points: [{ name: 'A', x: 1, y: 0, drag: 'y', step: 1 }, { name: 'B', x: 3, y: 0, drag: 'y', step: 1 }],
+    goal: { say: 'At 1 it is 2, at 3 it is 6.', all: [{ value: 'A.y', equals: 2 }, { value: 'B.y - f(3)', equals: 0 }] },
+  })
+  const at = (a: number, b: number) => pointsMet(rule, { 'A.x': 1, 'A.y': a, 'B.x': 3, 'B.y': b })
+  it('keeps the right one and leaves the wrong one', () => {
+    expect(at(2, 1)).toEqual(['A'])
+    expect(at(0, 6)).toEqual(['B'])
+    expect(at(2, 6)).toEqual(['A', 'B'])
+  })
+  it('keeps none where two only matter together', () => {
+    expect(pointsMet({ ...rule, goal: { say: 's', all: [{ value: 'A.y + B.y', equals: 8 }] } }, { 'A.x': 1, 'A.y': 2, 'B.x': 3, 'B.y': 6 })).toEqual([])
   })
 })

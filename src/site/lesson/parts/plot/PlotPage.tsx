@@ -2,7 +2,7 @@
 // and the sliders themselves for the keyboard and exact steps. The numbers and the goal come from the course core
 // (kinds/plot.ts); this file turns them into places on the plane and hands into numbers.
 import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
-import { captionAt, curvesAt, graphInWords, landingOnGraphInWords, landsOnGraph, movesOf, plotInput, settled, shapesAt, startValues, type GraphAnswer, type PlotInput, type Said } from '@syntax-platform/course'
+import { GraphShown, captionAt, curvesAt, graphInWords, landingOnGraphInWords, landsOnGraph, movesOf, plotInput, pointsMet, settled, shapesAt, startValues, type GraphAnswer, type PlotInput, type Said } from '@syntax-platform/course'
 import type { AnswerLook, PageAnswer, PageContext } from '../../../course/pageTypes'
 import { useDrag } from '../core/drag'
 import { Question } from '../core/Question'
@@ -18,7 +18,7 @@ import { clamp, format, pathOf, round, rulesOf, ruling, stepsBetween, viewOf, ty
 import './plot.css'
 
 type Values = Record<string, number>
-type PlotContext = Pick<PageContext, 'answer' | 'setAnswer' | 'cue'>
+type PlotContext = Pick<PageContext, 'answer' | 'setAnswer' | 'cue'> & Partial<Pick<PageContext, 'tried'>>
 
 /** A question that calls a line orange keeps its orange line. */
 const COLOR_WORDS = /\b(?:blue|orange|teal|violet|purple|gr[ae]y|green)\b/i
@@ -107,9 +107,11 @@ export function PlotPage({ raw, context }: { raw: unknown; context: PageContext 
 }
 
 /** A graph over a question. What the learner answered is drawn into it once it is checked, and never before. */
-export function GraphPicture({ plot, answer, said, look }: { plot: PlotInput; answer?: GraphAnswer; said: Said; look: AnswerLook }) {
+export function GraphPicture({ plot: raw, answer, said, look }: { plot: unknown; answer?: GraphAnswer; said: Said; look: AnswerLook }) {
+  const plot = useMemo(() => { const read = GraphShown.safeParse(raw); return read.success ? read.data : null }, [raw])
   const [mine, setMine] = useState<PageAnswer>({ evaluation: 'unsubmitted' })
   const [still] = useState(look !== 'asking')
+  if (!plot) return <p className="sx-page-note" role="status">This graph could not be drawn.</p>
   const landing = look === 'asking' || !answer ? null : { ...answered(plot, answer, said), look, still }
   return (
     <div className="sx-plot-picture" data-testid="page-graph" data-look={look}>
@@ -177,7 +179,11 @@ export function Plot({ input, context, large, fills, landing }: {
   // A page that speaks of its sliders keeps them.
   const spoken = SLIDERS.test(`${input.prompt} ${input.hint ?? ''} ${input.why ?? ''}`)
   const onPlane = useMemo(() => new Set(handles.filter(handle => !spoken && canHold(input, start, handle, view.scale)).map(handle => handle.slider)), [handles, input, start, view, spoken])
-  const gripped = [...input.points.filter(point => point.drag !== 'none').map(point => point.name), ...handles.map(handle => `on ${handle.slider}`)]
+  // A point that was right at a check stays where it is, and the rest are still in the hand.
+  const checked = [...(context.tried ?? []), ...(evaluation === 'incorrect-retry' ? [values] : [])] as Values[]
+  const done = new Set(checked.flatMap(one => pointsMet(input, one)))
+  const over = evaluation === 'correct' || evaluation === 'revealed'
+  const gripped = [...input.points.filter(point => point.drag !== 'none' && !done.has(point.name)).map(point => point.name), ...handles.map(handle => `on ${handle.slider}`)]
   const [drawn, follow] = useSprings(free.current ?? values)
   const colors = useMemo(() => colorsOf(input), [input])
 
@@ -194,7 +200,7 @@ export function Plot({ input, context, large, fills, landing }: {
   const [onSet] = useState(() => (key: string, value: number) => setNow.current(key, value))
   const movePoint = (name: string, x: number, y: number) => {
     const point = input.points.find(item => item.name === name)
-    if (!point || locked) return
+    if (!point || locked || done.has(name)) return
     const now = latest.current
     const moves = movesOf(point)
     const next = {
@@ -300,7 +306,7 @@ export function Plot({ input, context, large, fills, landing }: {
     const learners = [...input.sliders.map(slider => slider.name), ...input.points.filter(point => point.drag !== 'none').map(point => `${point.name}\\.[xy]`)]
     return input.curves.map(({ formula }) => learners.some(name => new RegExp(`(^|[^A-Za-z_])${name}(?![A-Za-z0-9_])`).test(formula)))
   }, [input])
-  const samples = input.curves.map(curve => sampled(curves[curve.name] ?? (() => NaN), view))
+  const samples = input.curves.map(curve => (curve.after && !over ? [] : sampled(curves[curve.name] ?? (() => NaN), view)))
 
   // Rise and run, drawn while a straight line's slope is in the learner's hand.
   const measured = (() => {
@@ -334,9 +340,9 @@ export function Plot({ input, context, large, fills, landing }: {
   const inHand = shown ? grips.find(grip => grip.id === shown) : undefined
   const inHandPoint = input.points.find(point => point.name === shown)
   const fixed = [
-    ...input.points.filter(point => locked || point.drag === 'none').map(({ name, drag: goes }) => ({ name, given: goes === 'none', x: drawn[`${name}.x`]!, y: drawn[`${name}.y`]! })),
+    ...input.points.filter(point => locked || point.drag === 'none' || done.has(point.name)).map(({ name, drag: goes }) => ({ name, given: goes === 'none', done: done.has(name), x: drawn[`${name}.x`]!, y: drawn[`${name}.y`]! })),
     // Judged, a handle lets go and leaves its point behind.
-    ...(locked ? handles.map(handle => ({ name: `on ${handle.slider}`, given: false, ...standing(`on ${handle.slider}`, drawn) })) : []),
+    ...(locked ? handles.map(handle => ({ name: `on ${handle.slider}`, given: false, done: false, ...standing(`on ${handle.slider}`, drawn) })) : []),
   ].map(point => ({ ...point, at: point.x, x: sx(point.x), y: sy(point.y) }))
   const size = view.text
   const drop = ((): (Drop & { tag: Label[] }) | null => {
@@ -463,7 +469,7 @@ export function Plot({ input, context, large, fills, landing }: {
           </div>
         ) : null}
         <div ref={sheetRef} className="sx-plot-sheet">
-        <svg ref={svgRef} className="sx-plot-canvas sx-part" viewBox={`0 0 ${view.width} ${view.height}`} role="group" aria-label={graphInWords(input)} data-held={held ? '' : undefined}>
+        <svg ref={svgRef} className="sx-plot-canvas sx-part" viewBox={`0 0 ${view.width} ${view.height}`} role="group" aria-label={graphInWords(over ? input : { ...input, curves: input.curves.filter(curve => !curve.after) })} data-held={held ? '' : undefined}>
           <defs>
             <clipPath id={`${id}clip`}><rect x={view.left} y={view.top} width={view.right - view.left} height={view.bottom - view.top} /></clipPath>
           </defs>
@@ -491,17 +497,17 @@ export function Plot({ input, context, large, fills, landing }: {
             {input.curves.map((curve, i) => {
               const d = samples[i]!.map(pathOf).join('')
               return (
-                <g key={curve.name} className="sx-plot-line" data-color={colors.curves[i]!} data-back={back(`c${i}`)} data-moves={moving[i] || undefined} {...hover(`c${i}`)}>
+                <g key={curve.name} className="sx-plot-line" data-color={colors.curves[i]!} data-back={back(`c${i}`)} data-after={curve.after || undefined} data-moves={moving[i] || curve.after || undefined} {...hover(`c${i}`)}>
                   {several ? <path className="sx-plot-near" d={d} /> : null}
                   <path className="sx-plot-curve" d={d} />
                 </g>
               )
             })}
           </g>
-          {fixed.map(({ name, given, at, x, y }) => {
+          {fixed.map(({ name, given, done, at, x, y }) => {
             const met = mark && given && input.curves.some(curve => Math.abs(sy(curves[curve.name]?.(at) ?? NaN) - y) < 3)
             return (
-              <g key={name} className="sx-plot-point" data-met={met || undefined} data-moves={!given || undefined} transform={`translate(${x} ${y})`}>
+              <g key={name} className="sx-plot-point" data-met={met || undefined} data-done={done || undefined} data-moves={!given || undefined} transform={`translate(${x} ${y})`}>
                 {met ? <circle className="sx-plot-ring" r={12} /> : null}
                 <circle className="sx-plot-dot" r={9} />
               </g>

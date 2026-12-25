@@ -3,7 +3,7 @@
 // A person's own course never is.
 import { askedTwice, certainFaults } from './certain.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
-import { graphTrouble } from './figures/graph.js'
+import { GraphShown, graphTrouble } from './figures/graph.js'
 import { claimTrouble } from './figures/bar-claim.js'
 import { assemble, fillOfKey, shapeOf, type BuildFromTilesInput } from './parts/build-from-tiles/declaration.js'
 import { lineTrouble } from './figures/number-line.js'
@@ -41,6 +41,7 @@ export const craftFixes = {
   'not-code': 'Give each program its own code figure, with a text part before it for its name.',
   'picture-claim': 'Write in "shows" what that answer claims about the bars, so that the right one is true and a wrong one is not, or leave "shows" out.',
   'picture-false': 'Change the numbers of the picture until the right answer lands where the question asks and every wrong one can be seen on it.',
+  'answers-unalike': 'Write them all the same way: only the numbers, with the unit in the question, or the unit on every one.',
   'crowded-name': 'Name what happens in it, one thing: "Stop One Early". If it holds several subjects, make each its own lesson.',
 }
 type Code = keyof typeof craftFixes
@@ -95,7 +96,7 @@ function everyLine({ line, equalTo, tiles, worked }: BuildFromTilesInput): strin
 /** What a picture above would show falsely, once the answers of this page are drawn into it. */
 function falsePicture(page: PageDoc, kinds: KindRegistry): string | null {
   const line = page.before?.map(part => ('figure' in part && part.figure.type === 'number-line' ? part.figure : null)).find(Boolean)
-  const graph = page.before?.map(part => ('plot' in part && part.answer ? { plot: part.plot, answer: part.answer } : null)).find(Boolean)
+  const graph = page.before?.map(part => ('plot' in part && part.answer ? { plot: GraphShown.parse(part.plot), answer: part.answer } : null)).find(Boolean)
   if (!line && !graph) return null
   const kind = kinds.get(page.kind)
   // Some kinds work out their answers as they are read, and an author's own page does not carry them.
@@ -156,6 +157,8 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
     const silent = choices.filter(choice => !right.has(choice.id) && !choice.hint?.trim())
     // The page's own hint answers for every wrong choice without one.
     if (silent.length && !String(input.hint ?? '').trim()) found.push({ code: 'silent-mistake', field: 'choices', message: `${silent.map(c => `"${c.label}"`).join(', ')} ${silent.length === 1 ? 'is' : 'are'} wrong, and nothing tells the learner why.` })
+    const ends = choices.map(choice => /^\W*\d[\d.,/]*(.*)$/.exec(choice.label.trim())?.[1]!.trim())
+    if (ends.every(end => end !== undefined) && ends.some(end => !end) && ends.some(Boolean)) found.push({ code: 'answers-unalike', field: 'choices', message: 'Some answers are only a number and others have a word after it, so one stands out before it is thought about.' })
     if (page.kind === 'choose-one') {
       const answer = choices.find(choice => right.has(choice.id))!.label
       // Every page is worked from what stands on it, so a hint may point at a word or number that is there. With two

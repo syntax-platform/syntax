@@ -12,6 +12,7 @@ import { Built } from '../code/Built'
 import { codeInOrder } from '../code/runnable'
 import { useDrag } from '../core/drag'
 import { Tick } from '../core/Marks'
+import { Question } from '../core/Question'
 import { Rich } from '../core/Rich'
 import { useSlide } from '../core/slide'
 import { spoken } from '@syntax-platform/course/parts/core/text'
@@ -146,8 +147,8 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
   }
 
   return (
-    <div className="sx-order sx-part" data-testid="page-put-in-order">
-      <p className="sx-page-prompt"><Rich text={input.prompt} /></p>
+    <div className="sx-order" data-testid="page-put-in-order">
+      <Question text={input.prompt} />
       {closed ? null : <p className="sx-page-said">On an item, the up and down arrow keys move it.</p>}
       <div className="sx-order-bed sx-part" data-holding={lifted ? '' : undefined} data-placing={picked ? '' : undefined}>
         <div className="sx-order-slot" ref={slot} aria-hidden="true" />
@@ -170,6 +171,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
                   data-look={look}
                   data-testid={`order-${id}`}
                   aria-pressed={picked === id}
+                  data-leaves-enter={moved === id || undefined}
                   aria-disabled={closed || undefined}
                   aria-label={`${name(id)}, ${index + 1} of ${order.length}${(look && SAID[look]) ?? ''}`}
                   onClick={() => press(id)}
