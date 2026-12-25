@@ -22,7 +22,7 @@
 /* The plane fills the room the page gives it, and is drawn in the page's own pixels. */
 .sx-plot-figure { display: flex; flex-direction: column; width: 100%; }
 .sx-plot-figure:not(.sx-lesson-view) { height: 340px; }
-.sx-plot-picture { height: 100%; min-height: 200px; }
+.sx-plot-picture { height: 100%; min-height: 150px; }
 .sx-plot-picture .sx-plot { height: 100%; }
 .sx-plot-figure[data-fills] { flex: 1; height: auto; min-height: 0; }
 .sx-plot-sheet { position: relative; flex: 1; min-height: 0; }
@@ -52,7 +52,7 @@
   stroke-linejoin: round;
 }
 .sx-plot-numbers { pointer-events: none; }
-.sx-plot-numbers text { fill: var(--sx-ink); font-weight: 500; }
+.sx-plot-numbers text { stroke-width: 9px; fill: var(--sx-ink); font-weight: 500; }
 .sx-plot-numbers .sx-plot-axis-name { font-weight: 700; }
 .sx-plot-labels { pointer-events: none; }
 .sx-plot-labels text { fill: var(--line, var(--sx-ink)); font-weight: 600; transition: opacity 160ms ease, fill 300ms ease; animation: sx-plot-in 160ms ease-out; }

@@ -82,7 +82,7 @@ function sideInWords({ bars: at, value }: Side, bars: readonly Bar[]): string {
     const times = at.filter(one => one === i).length
     return times > 1 ? `${times} times ${bars[i]!.label}` : bars[i]!.label
   })
-  return `${list(each)} ${at.length > 1 ? 'come to' : 'is'} ${sayNumber(value)}`
+  return `${list(each)} ${each.length > 1 ? 'come to' : 'is'} ${sayNumber(value)}`
 }
 
 /** What the chart shows once an answer is drawn into it, for a learner who hears it. */

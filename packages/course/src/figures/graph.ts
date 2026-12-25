@@ -68,7 +68,6 @@ export function landsOnGraph(plot: PlotInput, answer: GraphAnswer, said: Said): 
 const near = (a: number, b: number, reach: number) => Math.abs(a - b) <= reach * 1e-6
 const pair = ([x, y]: readonly [number, number]) => `(${sayNumber(x)}, ${sayNumber(y)})`
 const inside = ({ x, y }: PlotInput, [a, b]: readonly [number, number]) => a >= x.min && a <= x.max && b >= y.min && b <= y.max
-const nameOf = (plot: PlotInput, i: number) => plot.curves[i]!.label ?? (plot.curves.length > 1 ? `graph ${i + 1}` : 'the graph')
 
 /** Places across the plane, whole ones first, where two curves can be held against each other. */
 function across({ x }: PlotInput): number[] {
@@ -78,22 +77,32 @@ function across({ x }: PlotInput): number[] {
 const parts = (plot: PlotInput, a: (x: number) => number, b: (x: number) => number) =>
   across(plot).find(x => (Number.isFinite(a(x)) !== Number.isFinite(b(x))) || (Number.isFinite(a(x)) && !near(a(x), b(x), plot.y.max - plot.y.min)))
 
-/** What the graph shows once an answer is drawn into it, for a learner who hears it. */
+/** What the graph shows once an answer is drawn into it: how it misses, and never where it should have been. */
 export function landingOnGraphInWords(plot: PlotInput, answer: GraphAnswer, said: Said): string {
   const landing = landsOnGraph(plot, answer, said)
   if (!landing) return ''
   const curves = Object.values(curvesAt(plot, startValues(plot)))
+  const name = (i: number) => {
+    const curve = curves[i]!
+    const [from, middle, to] = [plot.x.min, (plot.x.min + plot.x.max) / 2, plot.x.max].map(curve) as [number, number, number]
+    return plot.curves[i]!.label ?? (curves.length > 1 ? `graph ${i + 1}` : near((from + to) / 2, middle, plot.y.max - plot.y.min) ? 'the line' : 'the curve')
+  }
   if ('point' in landing) {
     const [x, y] = landing.point
-    const on = curves.findIndex(curve => near(curve(x), y, plot.y.max - plot.y.min))
-    const other = curves.findIndex(curve => Number.isFinite(curve(x)))
-    const where = !inside(plot, landing.point) ? ', off the graph' : on >= 0 ? `, on ${nameOf(plot, on)}` : other >= 0 ? `, ${y > curves[other]!(x) ? 'above' : 'below'} ${nameOf(plot, other)}` : ''
-    return `This answer is at ${pair(landing.point)}${where}.`
+    const drawn = curves.map((curve, i) => ({ i, at: curve(x) })).filter(({ at }) => Number.isFinite(at))
+    const on = drawn.filter(({ at }) => near(at, y, plot.y.max - plot.y.min)).map(({ i }) => name(i))
+    const off = drawn.map(({ i }) => name(i)).filter(one => !on.includes(one))
+    const alone = 'point' in answer && answer.point !== 'answer' && drawn.length === 1 && x >= plot.x.min && x <= plot.x.max
+    if (!alone && !inside(plot, landing.point)) return `${pair(landing.point)} is off this graph.`
+    if (!alone) return !drawn.length ? `This is ${pair(landing.point)}.` : on.length ? `${pair(landing.point)} is on ${on.join(' and ')}${off.length ? `, but not on ${off.join(' or ')}` : ''}.` : `${pair(landing.point)} is not on ${off.join(' or ')}.`
+    const place = plot.x.label && plot.x.label !== 'x' ? `Where ${plot.x.label} is ${sayNumber(x)}` : `At x = ${sayNumber(x)}`
+    return `${place}, ${name(drawn[0]!.i)} is ${on.length ? 'at' : drawn[0]!.at > y ? 'higher than' : 'lower than'} ${sayNumber(y)}.`
   }
-  if (curves.some(curve => parts(plot, curve, landing.curve) === undefined)) return `${landing.says} draws the same line.`
+  const says = numberIn(landing.says) === null ? landing.says : 'your line'
+  if (curves.some(curve => parts(plot, curve, landing.curve) === undefined)) return `${says === 'your line' ? 'Your line' : says} is the same line.`
   const at = curves[0] ? parts(plot, curves[0], landing.curve)! : 0
   const [mine, theirs] = [landing.curve(at), curves[0]?.(at) ?? NaN]
-  return Number.isFinite(mine) ? `At x = ${sayNumber(at)}, ${landing.says} is at ${sayNumber(mine)}${Number.isFinite(theirs) ? `, and ${nameOf(plot, 0)} is at ${sayNumber(theirs)}` : ''}.` : ''
+  return Number.isFinite(mine) ? `At x = ${sayNumber(at)}, ${says} is at ${sayNumber(mine)}${Number.isFinite(theirs) ? `, and ${name(0)} is at ${sayNumber(theirs)}` : ''}.` : ''
 }
 
 export function graphInWords(plot: PlotInput): string {

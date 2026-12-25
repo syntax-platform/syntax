@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkCourse, craftProblems, landingOnGraphInWords, landsOnGraph, type CourseDoc, type GraphAnswer, type PlotInput } from '../src/index.js'
+import { checkCourse, craftProblems, landingOnGraphInWords, landsOnGraph, pictureReply, type CourseDoc, type GraphAnswer, type PageDoc, type PlotInput } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
 import { GraphShown } from '../src/figures/graph.js'
 
@@ -22,11 +22,24 @@ describe('an answer on a graph', () => {
   ])('%s is read as a curve', (said, value) => expect(height(said)).toBe(value))
 
   it('is said aloud, with how far it is', () => {
-    expect(landingOnGraphInWords(plot, { point: [2, 'answer'] }, 3)).toBe('This answer is at (2, 3), below the graph.')
-    expect(landingOnGraphInWords(plot, { point: [2, 'answer'] }, 5)).toBe('This answer is at (2, 5), on the graph.')
-    expect(landingOnGraphInWords(plot, { curve: 'answer' }, 'y = 3x + 1')).toBe('At x = 1, y = 3x + 1 is at 4, and the graph is at 3.')
-    expect(landingOnGraphInWords(plot, { curve: 'answer' }, 'y = {3} x + {1}')).toBe('At x = 1, y = 3x + 1 is at 4, and the graph is at 3.')
-    expect(landingOnGraphInWords(plot, { curve: 'answer * x + 1' }, 2)).toBe('2 draws the same line.')
+    expect(landingOnGraphInWords(plot, { point: [2, 'answer'] }, 3)).toBe('At x = 2, the line is higher than 3.')
+    expect(landingOnGraphInWords(plot, { point: [2, 'answer'] }, 5)).toBe('At x = 2, the line is at 5.')
+    expect(landingOnGraphInWords(plot, { curve: 'answer' }, 'y = 3x + 1')).toBe('At x = 1, y = 3x + 1 is at 4, and the line is at 3.')
+    expect(landingOnGraphInWords(plot, { curve: 'answer' }, 'y = {3} x + {1}')).toBe('At x = 1, y = 3x + 1 is at 4, and the line is at 3.')
+    expect(landingOnGraphInWords(plot, { curve: 'answer * x + 1' }, 2)).toBe('Your line is the same line.')
+    expect(landingOnGraphInWords(plot, { curve: 'answer * x + 1' }, 3)).toBe('At x = 1, your line is at 4, and the line is at 3.')
+  })
+  it('names the line a point is on, and the one it misses', () => {
+    const two = GraphShown.parse({ x: { min: -4, max: 4 }, y: { min: -4, max: 4 }, curves: [{ formula: 'x + 1', label: 'Ann' }, { name: 'g', formula: '3 - x', label: 'Ben' }] })
+    expect(landingOnGraphInWords(two, { point: 'answer' }, '(2, 1)')).toBe('(2, 1) is on Ben, but not on Ann.')
+    expect(landingOnGraphInWords(two, { point: 'answer' }, '(0, 0)')).toBe('(0, 0) is not on Ann or Ben.')
+    expect(landingOnGraphInWords(two, { point: 'answer' }, '(1, 2)')).toBe('(1, 2) is on Ann and Ben.')
+    expect(landingOnGraphInWords(two, { point: 'answer' }, '(9, 0)')).toBe('(9, 0) is off this graph.')
+  })
+  it('is the reply to a wrong answer nobody wrote one for', () => {
+    const page = { id: 'p', kind: 'keypad', input: {}, before: [{ plot, answer: { point: [2, 'answer'] } }] } as unknown as PageDoc
+    expect(pictureReply(page, 9)).toBe('At x = 2, the line is lower than 9.')
+    expect(pictureReply(page, null)).toBeNull()
   })
 })
 

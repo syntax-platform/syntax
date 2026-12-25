@@ -23,7 +23,7 @@ describe('A graph above a question', () => {
     press()
     expect(landed()!.dataset.look).toBe('again')
     expect(landed()!.querySelector('.sx-plot-miss')).not.toBeNull()
-    expect(screen.getByText('This answer is at (2, 3), below the graph.')).toBeTruthy()
+    expect(screen.getByText('At x = 2, the line is higher than 3.')).toBeTruthy()
     press()
     expect(landed()).toBeNull()
     fireEvent.click(screen.getByTestId('page-choice-b'))

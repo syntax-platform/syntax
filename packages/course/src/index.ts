@@ -7,6 +7,7 @@ export { landingInWords, lands, lineInWords, standsOn, walkOn, type NumberLine }
 export { GraphShown, graphInWords, landingOnGraphInWords, landsOnGraph, type GraphAnswer, type Landing } from './figures/graph.js'
 export { barOf, claimInWords, claimOf, linksToDraw, reachOf, type Link as BarLink, type Side as BarSide } from './figures/bar-claim.js'
 export { sumIn, sumInWords, type Walk } from './figures/sum-line.js'
+export { pictureReply } from './figures/picture-reply.js'
 export { sayNumber } from './said-number.js'
 export * from './ops.js'
 export * from './store.js'
