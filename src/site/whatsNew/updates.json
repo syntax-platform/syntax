@@ -1,5 +1,49 @@
 [
   {
+    "id": "v0.2.35",
+    "version": "v0.2.35",
+    "date": "2026-12-25",
+    "name": "Code That Really Works",
+    "intro": "Code you write is now tried out properly.",
+    "banner": {
+      "place": "rings-planet",
+      "word": "Code"
+    },
+    "noPicture": "The new tests show inside code courses that are made from now on.",
+    "parts": [
+      {
+        "title": "Code Lessons",
+        "points": [
+          {
+            "lead": "More than one try.",
+            "text": "Your program runs again with other values, and you see what each one gives."
+          },
+          {
+            "lead": "Checked by running.",
+            "text": "Syntax runs the JavaScript in new courses, so the answers are true."
+          },
+          {
+            "lead": "First JavaScript and Python courses.",
+            "text": "Each lesson adds a line to one small program."
+          },
+          {
+            "lead": "Where to find them.",
+            "text": "In courses an AI makes on the Beta site first."
+          }
+        ]
+      },
+      {
+        "title": "Smoother",
+        "points": [
+          {
+            "lead": "Menus and pop-ups.",
+            "text": "The first one you open is as quick as the rest."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.34",
     "version": "v0.2.34",
     "date": "2026-12-25",
