@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import type { CourseDoc, LessonDoc, Problem } from '@syntax-platform/course'
-import { afterLesson, checkPlan, cluesMended, courseOf, howToMend, howToPlan, keyOf, lessonProblems, mendPages, nextLesson, pagesNamed, planGoesOn, planKept, tidyPages, withoutExtras, wordsMet, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { afterLesson, checkPlan, cluesMended, courseOf, howToMend, howToPlan, keyOf, lessonProblems, levelOf, mendPages, nextLesson, pagesNamed, planGoesOn, planKept, tidyPages, withoutExtras, wordsMet, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { applyCourseOps, checkWholeCourse, createCourse, kinds, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { coursePlans } from './db/schema.ts'
@@ -34,14 +34,15 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...inp
     const now = await courseNow(db, courseId, actor.id)
     if (!now.ok) return now
     const old = await planOf(db, courseId)
+    input.level ??= now.course?.level ?? old?.plan.level
     if (old && (now.course || old.ownerId === actor.id) && nextLesson(old.plan, now.course)) return { ok: true, courseId, text: planGoesOn(old.plan, courseId, now.course, kinds) }
   }
   // The teaching is in the first answer, and the key shows it was seen.
-  if (!input.lessons?.length || input.key !== keyOf(input.subject)) {
-    log('info', 'plan.asked', { subject: input.subject, topic: input.topic, early: !!input.lessons?.length })
+  if (!input.lessons?.length || input.key !== keyOf(input.subject, levelOf(input))) {
+    log('info', 'plan.asked', { subject: input.subject, topic: input.topic, level: input.level, early: !!input.lessons?.length })
     // Whoever sends lessons, or adds to a course that exists, is past the asking.
     const request = input.lessons?.length || courseId ? 'ready' : input.request
-    return { ok: true, courseId: null, text: howToPlan({ ...input, request }) }
+    return { ok: true, courseId: null, text: howToPlan({ ...input, request }, actor.kind === 'ai' ? actor.aiName : undefined) }
   }
   let course: CourseDoc | null = null
   if (courseId) {

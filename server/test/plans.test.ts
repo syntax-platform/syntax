@@ -4,12 +4,12 @@ import { keyOf } from '@syntax-platform/course/plan'
 import { setup } from './helpers.ts'
 
 const text = (body: string) => ({ kind: 'text', input: { body } })
-const ask = (label: string) => ({ kind: 'choose-one', input: { prompt: `What does \`print("${label}")\` show?`, choices: [{ id: 'a', label }, { id: 'b', label: `"${label}"`, hint: 'The quotes only mark where the text starts and stops.' }], answer: 'a', why: 'Only what is between the quotes shows.' } })
+const ask = (label: string) => ({ kind: 'choose-one', input: { prompt: `What does \`print("${label}")\` show?`, choices: [{ id: 'a', label }, { id: 'b', label: `"${label}"`, hint: 'The quotes only mark where the text starts and stops.' }], answer: 'a', why: `Only what is between the quotes shows: ${label}.` } })
 const order = { kind: 'put-in-order', input: { prompt: 'Print them from A to C.', items: ['Ana', 'Ben', 'Cat'].map(name => ({ id: name.toLowerCase(), label: `print("${name}")` })), why: 'Lines run from top to bottom.' } }
 const gaps = { kind: 'fill-gaps', input: { prompt: 'Print Hi.', language: 'python', text: '___("Hi")', answers: ['print'], extra: ['say'], mistakes: [{ put: 'say', say: 'Python has no `say`. The word that shows text is `print`.' }] } }
-const pages = [ask('Hi'), ask('Bye'), text('`print` shows a line of text. Lines run in turn, from the top.'), order, gaps]
+const pages = [ask('Hi'), ask('Bye'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.\n\nThat is why the order matters. If you want Ana above Ben, the line for Ana has to come first. Python never looks ahead and never goes back on its own, so what you read from top to bottom is what the screen shows.'), order, gaps]
 const base = { subject: 'code', topic: 'Python', learner: 'has never written code' }
-const plan = { ...base, key: keyOf('code'), name: 'First Python', goal: 'Write a small program that talks back.', lessons: ['Make It Talk', 'Say Two Things'].map(name => ({ name, can: 'print a message', teach: 'print and quotes', trap: 'the quotes show too', words: [] })) }
+const plan = { ...base, level: 'beginner', key: keyOf('code', 'beginner'), name: 'First Python', goal: 'Write a small program that talks back.', lessons: ['Make It Talk', 'Say Two Things'].map(name => ({ name, can: 'print a message', teach: 'print and quotes', trap: 'the quotes show too', words: [] })) }
 
 async function ai() {
   const t = await setup()
@@ -56,7 +56,7 @@ test('lessons sent at once land in the order of the plan, whichever is saved fir
   const three = { ...plan, lessons: [...plan.lessons, { ...plan.lessons[0], name: 'Say Three Things' }] }
   const { body: kept } = await send('/api/plans', three)
   const lessons = `/api/plans/${kept.courseId}/lessons`
-  for (const [lessonId, extra] of [['say-three-things', []], ['make-it-talk', [order, gaps]], ['say-two-things', [gaps]]] as const) {
+  for (const [lessonId, extra] of [['say-three-things', []], ['make-it-talk', [{ ...order, input: { ...order.input, why: 'A stands above B, and B above C.' } }, gaps]], ['say-two-things', [gaps]]] as const) {
     assert.equal((await send(lessons, { lessonId, pages: [...extra, ...pages] })).status, 200)
   }
   const { body } = await call('GET', `/api/courses/${kept.courseId}`, as)
@@ -97,7 +97,7 @@ test('every problem of a lesson comes at once, and a plan is its owner\'s alone'
   const { body: kept } = await send('/api/plans', plan)
   const lessons = `/api/plans/${kept.courseId}/lessons`
   const { body } = await send(lessons, { lessonId: 'make-it-talk', pages: [text('The JVM runs it.'), { kind: 'choose-one', input: { ...ask('Hi').input, why: undefined } }] })
-  assert.deepEqual(body.problems.map((problem: any) => [problem.at, problem.code]), [['pages', 'lesson-short'], ['pages', 'only-picks'], ['pages[0]', 'word-unexplained'], ['pages[1].why', 'no-reason']])
+  assert.deepEqual(body.problems.map((problem: any) => [problem.at, problem.code]), [['pages', 'lesson-short'], ['pages[0]', 'telling-short'], ['pages[0]', 'opens-telling'], ['pages', 'only-picks'], ['pages[0]', 'word-unexplained'], ['pages[1].why', 'no-reason']])
   const other = (await connect('u2')).tokens.access_token
   assert.equal((await send(lessons, { lessonId: 'make-it-talk', pages }, other)).status, 404)
   assert.equal((await send('/api/plans', { ...plan, courseId: kept.courseId }, other)).status, 404)
@@ -115,4 +115,15 @@ test('a page whose own words cannot be true is refused, with what is wrong, and 
   assert.match(refused.body.next, /"at": 5/)
   assert.equal((await send(lessons, { lessonId: 'make-it-talk', pages: [{ at: 5, kind: 'keypad', input: { whyRight: '3 × 4 = 12.' } }] })).status, 200)
   await close()
+})
+
+test('Claude is never handed a question about the level, and another app is', async () => {
+  const t = await setup()
+  const asked = async (name: string) => {
+    const { tokens } = await t.connect('u1', name)
+    return (await t.call('POST', '/api/plans', tokens.access_token as string, { subject: 'other', topic: 'guitar', learner: 'not said', request: 'open' })).body.text as string
+  }
+  assert.doesNotMatch(await asked('Claude'), /\*\*Level/)
+  assert.match(await asked('ChatGPT'), /\*\*Level:\*\*/)
+  await t.close()
 })

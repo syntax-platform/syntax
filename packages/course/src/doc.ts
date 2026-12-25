@@ -1,11 +1,12 @@
 // The course document: plain JSON that a person, a model, Syntax and Syntax Canvas all read the same way.
 //
 // A course is lessons, a lesson is pages, a page is one component of a declared kind with its own input.
-// Every part has a stable id, so an edit, a progress mark or a comment can point at it. Levels are not
-// stored: they are the lessons in groups of `levelSize`, so moving a lesson can never leave a level empty.
+// Every part has a stable id, so an edit, a progress mark or a comment can point at it. The levels of the course
+// path are not stored: they are the lessons in groups of `levelSize`, so moving a lesson can never leave one empty.
 import { z } from 'zod'
 import { DESIGNED_GRAPHS, SCHEMA_VERSION, type DesignedGraph } from './upgrade.js'
 import { Figure } from './parts/core/figure.js'
+import { LEVELS } from './level.js'
 import { SUBJECT_SHELVES } from './subjects.js'
 import { plotInput } from './kinds/plot.js'
 
@@ -78,6 +79,8 @@ export const Course = z
     /** Up to three plain sentences on the back of the course card. */
     facts: z.array(Fact).max(3, 'A course has at most 3 facts.').optional(),
     subject: z.string().max(40).optional().describe(`What it is about. Courses are found by it: ${SUBJECT_SHELVES.slice(0, -1).join(', ')}.`),
+    /** Who it is for (level.ts). It is not `levelSize`, which only groups lessons on the path. */
+    level: z.enum(LEVELS, { message: `"level" is one of: ${LEVELS.join(', ')}.` }).optional(),
     author: z.string().max(80).optional(),
     /** The course's colour, one of COURSE_COLOURS. Left out, Syntax picks one from the id. */
     colour: z.enum(COURSE_COLOURS, { message: `"colour" is one of: ${COURSE_COLOURS.join(', ')}.` }).optional(),

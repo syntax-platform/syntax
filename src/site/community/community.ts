@@ -1,4 +1,4 @@
-import { SUBJECT_SHELVES, shelfOf, type CourseDoc } from '@syntax-platform/course'
+import { isLevel, LEVEL_NAMES, SUBJECT_SHELVES, shelfOf, type CourseDoc } from '@syntax-platform/course'
 import { logWarn } from '../core/log'
 import { serverUrl } from '../core/server'
 import { isOfficial, officialCourses, type SiteCourse } from '../courses'
@@ -50,6 +50,8 @@ export interface RemoteCommunityCourse {
   description: string | null
   colour: string | null
   picture: string | null
+  /** Not sent by a server from before levels. */
+  level?: string | null
   lessons: number
   pages: number
   releaseNumber: number
@@ -86,6 +88,7 @@ function remoteToCommunityCourse(item: RemoteCommunityCourse): CommunityCourse {
     id: item.id,
     name: item.name,
     subject: item.subject?.trim() || null,
+    level: isLevel(item.level) ? LEVEL_NAMES[item.level] : null,
     author: item.maker?.name ?? '',
     maker: item.maker ?? null,
     quietLine: item.description?.trim() || 'Interactive lessons.',

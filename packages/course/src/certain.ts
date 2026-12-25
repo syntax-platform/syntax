@@ -67,6 +67,42 @@ export function certainFaults(page: PageDoc): Certain[] {
   return found
 }
 
+const asksOnly = (sentence: string) => /[?？]["'”’»)*_`]*$/.test(sentence)
+/** "This asks, but where does the typed word go?" says something before it asks, in one sentence. */
+const SAYS_FIRST = /^(?!(?:who|whose|what|which|where|when|why|how|if|in|on|at|is|are|was|were|do|does|did|can|could|would|should|will|has|have)\b)[^¿?？,;:–—]{5,}(?:[,;:]| [–—]) ?\S|^[^¿]{12,}¿/i
+const sentencesIn = (said: string) => said.replace(/(\d)\.(\d)/g, '$1·$2').match(/[^.!?？。！…]+[.!?？。！…]*["'”’»)*_`]*/gu)?.map(one => one.trim()).filter(one => /\p{L}/u.test(one)) ?? []
+/** Whether a reply is only a question back, so that whoever got it wrong is still not told what went wrong. */
+export function onlyAsks(said: string): boolean {
+  const sentences = sentencesIn(said)
+  return sentences.length > 0 && sentences.every(asksOnly) && !SAYS_FIRST.test(sentences[0]!)
+}
+/** "Compare the two.", "Read the first clue again.": where to look, with nothing on why. In English only. */
+const POINTS = /^(?:(?:now|then|just|first),? )?(?:look|read|compare|think|check|trace|follow|go back|try|picture|remember|count|see|watch|start)\b/i
+const SAYS_MORE = /[:;]|, (?:and|but|not|so)\b| [–—] |\bnot\b|n['’]t\b|\b(?:only|too|already|instead)\b/i
+/** Whether a reply does no more than ask or say where to look. */
+export function onlyPoints(said: string): boolean {
+  const sentences = sentencesIn(said)
+  return sentences.length > 0 && !(sentences.every(asksOnly) && !onlyAsks(said)) && sentences.every(one => asksOnly(one) || (POINTS.test(one) && !SAYS_MORE.test(one)))
+}
+/** The replies to a wrong answer, by field. */
+export const repliesIn = (page: PageDoc) => toldIn(page).filter(([field]) => /^(?:choices|mistakes)\[/.test(field))
+
+/** The sentences of a page's reason that a lesson may say once, by their words. A sum may be needed again, and four words
+ *  are hardly a sentence. */
+function reasonsIn(page: PageDoc): Map<string, string> {
+  const { why, whyRight } = (page.input ?? {}) as { why?: unknown; whyRight?: unknown }
+  const sentences = (text(why) || text(whyRight)).split(/(?<=[.!?…]["'”’»)*]*)\s+/).filter(one => !/[\d=]/.test(one))
+  return new Map(sentences.map(one => [one.toLowerCase().match(/\p{L}+/gu) ?? [], one] as const).filter(([words]) => words.length > 4).map(([words, one]) => [words.join(' '), one]))
+}
+/** A sentence that explained an earlier page and explains this one again, and the number of that page. */
+export function saidAgain(pages: readonly PageDoc[], n: number): { sentence: string; page: number } | null {
+  for (const [words, sentence] of reasonsIn(pages[n]!)) {
+    const page = pages.slice(0, n).findIndex(one => reasonsIn(one).has(words))
+    if (page >= 0) return { sentence, page }
+  }
+  return null
+}
+
 const NOT_ASKED = new Set(['text', 'read-code', 'plot', 'write-code'])
 const ONE_ANSWER = new Set(['choose-one', 'keypad'])
 const askedIn = (page: PageDoc) => `${shownOn(page)}\n${saidIn({ ...page, before: [], input: { ...page.input as object, choices: [], title: undefined } } as unknown as PageDoc)}`.toLowerCase()

@@ -58,6 +58,8 @@ const load = async folder => {
 
 /** Forms an answer takes only for a caller that asked in the new way, so an older one never meets them. */
 const WHEN_ASKED = { read_kind: 'kinds' }
+/** One field of an answer, sent only to a caller whose input says that it knows it. */
+const FIELD_WHEN_ASKED = { read_course: 'level' }
 
 export function problemsBetween(older, newer) {
   const shape = (from, name, io) => from.z.toJSONSchema(from.ACTIONS[name][io === 'input' ? 'input' : 'answer'], { io, unrepresentable: 'any' })
@@ -69,6 +71,7 @@ export function problemsBetween(older, newer) {
     problems.push(...misfits(shape(older, name, 'input'), shape(newer, name, 'input'), true, `${name} takes`))
     const answer = shape(newer, name, 'output')
     if (answer.anyOf) answer.anyOf = answer.anyOf.filter(form => !(WHEN_ASKED[name] in (form.properties ?? {})))
+    if (FIELD_WHEN_ASKED[name]) delete answer.properties?.[FIELD_WHEN_ASKED[name]]
     problems.push(...misfits(answer, shape(older, name, 'output'), false, `${name} answers`))
   }
   const edits = new Set(newer.listOps().map(edit => edit.op))

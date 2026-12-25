@@ -5,12 +5,12 @@ import { askedTwice, certainFaults } from './certain.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
 import type { KindRegistry } from './kinds.js'
 import type { Problem } from './problems.js'
-import { saidIn, wordCount } from './said.js'
+import { saidIn, TELLING, wordCount } from './said.js'
 
 export const craftFixes = {
   'reading-run': 'Put a page to do after the first or second of them, so the learner uses each thing as they meet it.',
   'reading-most': 'Add pages where the learner uses what was just explained.',
-  'reading-long': 'Say one thing on this page, in two or three short sentences. Give the next thing its own page after a question, or leave it out.',
+  'reading-long': 'Say what it is and why, about the case they just did, and stop there. Give the next thing a page to do.',
   'page-heavy': 'Shorten the choices to a few words each, and the question to one sentence.',
   'reading-list': 'Ask with it instead: match-pairs for names and meanings, put-in-order for steps, choose-many for what belongs.',
   'nothing-to-do': 'Add pages where the learner answers, builds, orders or moves something.',
@@ -37,8 +37,7 @@ export const craftFixes = {
 }
 type Code = keyof typeof craftFixes
 
-/** The most words on a page of reading, code left out: one idea with its example. */
-export const READING_WORDS = 70
+/** The most words on a page of reading, code left out: one idea explained whole, with its example. */
 /** The most words on a page that asks something, choices included. */
 export const ASKING_WORDS = 95
 /** Of a lesson's pages, the share that may be only for reading. Explaining is not the fault: the course its learner
@@ -86,7 +85,7 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
     const items = body.match(LIST_LINE)?.length ?? 0
     if (items >= 3) found.push({ code: 'reading-list', field: 'body', message: `This is a list of ${items} things to read. Nobody learns from a list they only look at.` })
     const long = wordCount(body)
-    if (long > READING_WORDS) found.push({ code: 'reading-long', field: 'body', message: `This is ${long} words to read, and ${READING_WORDS} is the most.` })
+    if (long > TELLING.everMost) found.push({ code: 'reading-long', field: 'body', message: `This is ${long} words to read, and ${TELLING.everMost} is the most.` })
     if (ABOUT_THE_COURSE.test(body)) found.push({ code: 'about-the-course', field: 'body', message: 'This talks about the course instead of the subject.' })
     if (SENDS_AWAY.test(body)) found.push({ code: 'sends-away', field: 'body', message: 'This sends the learner out of the lesson to work somewhere else.' })
     return found

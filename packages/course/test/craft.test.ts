@@ -32,7 +32,7 @@ describe('craftProblems', () => {
   it('names each thing that made the first AI courses poor', () => {
     expect(codes(ask('a'), read('b'), read('c'), read('d'), order('e'), ask('f'))).toEqual(['reading-run'])
     expect(codes(ask('a'), read('b'), read('c'), order('d'), read('e'), read('f'))).toEqual(['reading-most'])
-    expect(codes(read('a', 'word '.repeat(71)))).toEqual(['reading-long'])
+    expect(codes(read('a', 'word '.repeat(121)))).toEqual(['reading-long'])
     expect(codes(read('a', 'In this lesson you will learn what a loop is.'))).toEqual(['about-the-course'])
     expect(codes(read('a', 'Build: open your IDE and make a new file.'))).toEqual(['sends-away'])
     expect(codes(ask('a', { prompt: 'What is the real goal of this course?' }))).toEqual(['about-the-course'])
