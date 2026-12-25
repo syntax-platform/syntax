@@ -3,6 +3,7 @@
 import { useId, useMemo, type CSSProperties } from 'react'
 import { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput, type PageDoc } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
+import { Built } from '../code/Built'
 import { useReader } from '../code/CodeView'
 import { linesOf } from '../code/lines'
 import { Cross, Tick } from '../core/Marks'
@@ -28,6 +29,8 @@ export function FillGapsPage({ page, context }: { page: PageDoc; context: PageCo
     word: says, face: tile => <Face says={says(tile)} live />,
     act: call => { context.act?.(call); context.cue?.('select') },
   })
+
+  const filled = (put: readonly string[]) => gapPieces(input.text).map((piece, i) => piece + (put[i] ?? '')).join('')
 
   const gap = (at: number) => {
     const { button, live } = space(at)
@@ -55,6 +58,7 @@ export function FillGapsPage({ page, context }: { page: PageDoc; context: PageCo
       )}
       {tray}
       </div>
+      {input.language ? <Built language={input.language} right={filled(input.answers)} code={evaluation === 'unsubmitted' ? null : filled(evaluation === 'revealed' ? input.answers : spaces.map(says))} /> : null}
     </div>
   )
 }
