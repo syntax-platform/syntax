@@ -203,7 +203,7 @@
    says something. A kind whose own rules give its box a display of its own is
    not touched. */
 @media (min-width: 640px) and (min-height: 501px) {
-  .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-column:not(:has(.sx-plot-page, .sx-code-write, .sx-lesson-end)) {
+  .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-column:not(:has(.sx-code-write, .sx-lesson-end)) {
     display: flex;
     flex-direction: column;
     /* Never stretched to the stage, which is shorter while the shelf has something to say. */
@@ -217,7 +217,7 @@
   :where(.sx-lesson-page > :last-child, .sx-lesson-page > .sx-page-part > *) > :where(.sx-question, .sx-page-prompt) { flex: 1 0 auto; }
   :where(.sx-lesson-page > :last-child, .sx-lesson-page > .sx-page-part > *):has(> .sx-question, > .sx-page-prompt)::after { content: ''; flex: 3 0 0px; margin-top: calc(var(--lesson-between) * -1); }
   /* Room over the question, given up first on a full page. */
-  .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-column:not(:has(.sx-plot-page, .sx-code-write, .sx-lesson-end))::before { content: ''; flex: 1000 0 0; max-height: 32px; }
+  .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-column:not(:has(.sx-code-write, .sx-lesson-end))::before { content: ''; flex: 1000 0 0; max-height: 32px; }
   .sx-lesson-page:is([data-kind='text'], [data-kind='read-code']) > :last-child { flex: none; margin-block: auto; }
   /* A page with a picture gives it all the room there is, and the question goes up to the edge for it. */
   .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-column:has(.sx-lesson-view)::before { max-height: 0; }

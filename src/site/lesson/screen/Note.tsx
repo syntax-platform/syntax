@@ -109,7 +109,9 @@ export function Note({ words, saying, link }: NoteProps) {
   useLayoutEffect(() => {
     const el = said.current
     if (!el) return
-    const more = el.scrollHeight > el.clientHeight + 1
+    // By where the last line stands and not by scrollHeight, which counts the way the words still have to come in.
+    const last = el.lastElementChild as HTMLElement | null
+    const more = !!last && last.offsetTop + last.offsetHeight - el.offsetTop > el.clientHeight + 1
     el.toggleAttribute('data-more', more)
     if (more) el.tabIndex = 0
     else el.removeAttribute('tabindex')
