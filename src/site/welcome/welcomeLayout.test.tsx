@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PROFILE_CARD, PROFILE_CARD_KEY, saveProfileCard, tryOnProfileCard, useProfileCard } from '../profile/profileCard'
+import { applyColorMode } from '../core/theme/colorMode'
 import { WelcomeLayout } from './WelcomeLayout'
 
 describe('the sign-in screen', () => {
@@ -9,6 +10,17 @@ describe('the sign-in screen', () => {
     const back = screen.getByTestId('welcome-back')
     expect(back.textContent).toBe('Back to Landing')
     expect(back.getAttribute('href')).toBeTruthy()
+  })
+
+  it('has no bar, so the strip over the page takes the colour of the page, and gives it back', () => {
+    const strip = document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'theme-color' }))
+    applyColorMode('dark')
+    const bar = strip.content
+    const { unmount } = render(<WelcomeLayout>form</WelcomeLayout>)
+    expect(strip.content).not.toBe(bar)
+    unmount()
+    expect(strip.content).toBe(bar)
+    strip.remove()
   })
 })
 

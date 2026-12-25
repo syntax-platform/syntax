@@ -583,8 +583,6 @@
         root.dataset.theme = theme
         root.dataset.day = String(new Date().getDay())
         root.style.colorScheme = theme
-        var meta = document.querySelector('meta[name="theme-color"]')
-        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0d0a26' : '#ffffff')
         // What stands there while `path` is on its way. Signed out only Community and the way into Create are open;
         // everywhere else is the sign-in screen.
         window.bootFor = function (path) {
@@ -597,6 +595,9 @@
           root.toggleAttribute('data-boot-out', !account)
         }
         window.bootFor(path)
+        // The bar's colour, or the page's own on the sign-in screen, which has no bar (colorMode.ts).
+        var strip = theme !== 'dark' ? '#ffffff' : !account && root.dataset.boot === 'middle' ? '#111215' : '#0d0a26'
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', strip)
       })()
     </script>
   </head>
