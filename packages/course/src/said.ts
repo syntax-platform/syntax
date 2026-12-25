@@ -19,4 +19,13 @@ export function saidIn(page: PageDoc): string {
 
 /** Without code and maths, whose names are not words a reader has to know. */
 export const proseOf = (text: string) => text.replace(/```[\s\S]*?```/g, ' ').replace(/`[^`]*`/g, ' ').replace(/\$[^$]*\$/g, ' ')
+/** Words that say a sentence is English and that no other big language has, so that Syntax never puts an English
+ *  sentence into a Spanish course. */
+const ENGLISH = /\b(?:the|and|until|with|your?|what|how|which|this|that|when|makes?|find|set|turn|get)\b/i
+export const inEnglish = (text: string) => ENGLISH.test(text)
+/** The one rule for how much a page tells. The questions explain; a text page says once what is true of every case, and
+ *  because of what: one or two sentences, and never more than `most` words. A text past `everMost` is one to read. */
+export const TELLING = { most: 60, everMost: 120 } as const
+/** Pages to do for each page to read. */
+export const DOING_FOR_EACH = 3
 export const wordCount = (text: string) => text.replace(/```[\s\S]*?```/g, ' ').match(/\S*[\p{L}\p{N}]\S*/gu)?.length ?? 0

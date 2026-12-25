@@ -22,7 +22,7 @@ export async function listCommunityCourses(db: Db, query: CommunityQuery = {}) {
   const latest = db
     .selectDistinctOn([releases.docId], {
       id: releases.docId, name: releases.name, subject: releases.subject, description: releases.description,
-      colour: releases.colour, picture: releases.picture, lessons: releases.lessons, pages: releases.pages,
+      colour: releases.colour, picture: releases.picture, level: releases.level, lessons: releases.lessons, pages: releases.pages,
       number: releases.number, version: releases.version, publishedAt: releases.publishedAt, publishedBy: releases.publishedBy,
     })
     .from(releases)
@@ -40,7 +40,7 @@ export async function listCommunityCourses(db: Db, query: CommunityQuery = {}) {
   const [rows, [found], subjects] = await Promise.all([
     db.select({
       id: latest.id, name: latest.name, subject: latest.subject, description: latest.description, colour: latest.colour,
-      picture: latest.picture, lessons: latest.lessons, pages: latest.pages, releaseNumber: latest.number,
+      picture: latest.picture, level: latest.level, lessons: latest.lessons, pages: latest.pages, releaseNumber: latest.number,
       version: latest.version, publishedAt: latest.publishedAt, user: users,
     }).from(latest).leftJoin(users, eq(users.id, latest.publishedBy)).where(asked)
       .orderBy(desc(latest.publishedAt), latest.id)

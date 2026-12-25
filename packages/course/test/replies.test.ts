@@ -4,10 +4,11 @@ import { gapTiles, type FillGapsInput } from '../src/kinds/fill-gaps.js'
 import type { ChooseManyInput } from '../src/kinds/choose-many.js'
 import { stopsOfControl, type ChangeAndSeeInput } from '../src/kinds/change-and-see.js'
 import type { MatchPairsInput } from '../src/kinds/match-pairs.js'
+import { holeOptions, runCodeKind, type RunCodeInput } from '../src/kinds/run-code.js'
 import type { SolveCluesInput } from '../src/kinds/solve-clues.js'
 import { courseKinds } from '../src/parts/index.js'
 
-const kinds = courseKinds()
+const kinds = courseKinds().register(runCodeKind)
 const page = (kind: string, input: unknown, before?: PageDoc['before']) => ({ id: 'q', kind, input, ...(before ? { before } : {}) }) as PageDoc
 const orders = <T,>(all: readonly T[]): T[][] =>
   all.length < 2 ? [[...all]] : all.flatMap((one, i) => orders([...all.slice(0, i), ...all.slice(i + 1)]).map(rest => [one, ...rest]))
@@ -24,6 +25,7 @@ const ANSWERS: Record<string, (input: never) => unknown[]> = {
   'put-in-order': (q: { items: { id: string }[] }) => orders(q.items.map(item => item.id)),
   'solve-clues': (q: SolveCluesInput) => orders(q.things),
   'change-and-see': settings,
+  'run-code': (q: RunCodeInput) => q.holes.reduce<string[][]>((all, hole) => all.flatMap(put => holeOptions(hole).map(one => [...put, one])), [[]]).map(put => ({ put })),
 }
 
 describe('what a question can say is known before it is answered', () => {

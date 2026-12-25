@@ -5,7 +5,7 @@ type Token = { is: 'number'; value: number; places: number; percent: boolean } |
 
 const plain = (text: string) => text
   .replace(/```[\s\S]*?```/g, ' ; ')
-  .replace(/\\(?:times|cdot)\b/g, ' × ').replace(/\\div\b/g, ' ÷ ').replace(/\\d?frac\{(\d+)\}\{(\d+)\}/g, '($1/$2)').replace(/\\([%$£€])/g, '$1')
+  .replace(/\\(?:times|cdot)(?![a-z])/gi, ' × ').replace(/\\div(?![a-z])/gi, ' ÷ ').replace(/\\d?frac\{(\d+)\}\{(\d+)\}/g, '($1/$2)').replace(/\\([%$£€])/g, '$1')
   .replace(/(\d)(?:\{,\}|,)(?=\d{3}(?!\d))/g, '$1')
   .replace(/(?<=\S)\*\*|\*\*(?=\S)/g, '').replace(/[`£€$]/g, '')
   .replace(/(?<=[\d)%]) +(?:times|multiplied by) +(?=[\d(])/gi, ' × ').replace(/(?<=[\d)%]) +plus +(?=[\d(])/gi, ' + ')
@@ -94,8 +94,18 @@ const NOT_SAID = /\b(?:not|never|wrong|wrongly|mistake|instead|thinks?|says?|sai
 
 const written = (side: Token[]) => side.map(token => (token.is === 'number' ? `${Number(token.value.toFixed(6))}${token.percent ? '%' : ''}` : token.is === 'op' ? ` ${{ '*': '×', '/': '÷' }[token.op] ?? token.op} ` : token.is === 'open' ? '(' : token.is === 'close' ? ')' : '')).join('').trim()
 
-/** The first sum in the text that is certainly false, or null. */
-export function falseSum(text: string): { sum: string; is: string } | null {
+type Falsehood = { sum: string; is: string }
+/** "9,7 × 2 = 19,4" and "1.020 + 20 = 1.040", as most of Europe and South America write numbers. */
+const COMMA_FIRST = /\d(?:\{,\}|,)\d{1,2}(?![\d,])/
+const withPoints = (text: string) => text.replaceAll('{,}', ',').replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1').replace(/(?<![\d,])(\d+),(\d+)(?![\d,])/g, '$1.$2')
+
+/** The first sum in the text that is certainly false, or null. One that is true either way of writing numbers is true. */
+export function falseSum(text: string): Falsehood | null {
+  const found = falseAsWritten(text)
+  const other = found && /\d(?:\{,\}|[.,])\d/.test(text) ? falseAsWritten(withPoints(text)) : found
+  return other && (COMMA_FIRST.test(text) ? other : found)
+}
+function falseAsWritten(text: string): Falsehood | null {
   for (const sentence of plain(text).split(/(?<=[^\d\s][.!?;])\s+|(?<=\d[.!?;])\s+(?=[\p{Lu}(\d])|\n+|[;,]\s|\s[—|]\s|→|⇒|\s\/\/\s/u)) {
     if (!/[=⩵]/.test(sentence) || NOT_SAID.test(sentence)) continue
     const all = tokens(sentence)
@@ -166,7 +176,12 @@ export function wrongReply(entry: string, say: string, shown: string): string | 
   }
   const ways = new Set(seen)
   for (let step = 0; step < 2; step++) for (const a of [...ways]) for (const b of seen) for (const each of Object.values(DOES)) if (ways.size < 4000) ways.add(each(a, b))
-  if (makes(says) || (says !== 'multiplies' && [...ways].some(a => seen.some(b => same(DOES[says]!(a, b)))) && !Object.keys(DOES).some(kind => kind !== says && makes(kind)))) return null
+  // "You added the three rises", and "you added the percentages to 100", where the 100 is only a % sign on the page.
+  const together = /%/.test(shown) && !seen.includes(100) ? [...seen, 100] : seen
+  const whole = (says === 'adds' || says === 'multiplies') && together.reduce<{ made: number; of: number }[]>((sets, number) => [...sets, ...sets.map(({ made, of }) => ({ made: of ? DOES[says]!(made, number) : number, of: of + 1 }))], [{ made: 0, of: 0 }]).some(({ made, of }) => of > 1 && same(made))
+  // "You added 8 dollars" to the 50, where the page never says 8.
+  const withItsOwn = numbersIn(say).some(number => !seen.includes(number) && seen.some(one => same(DOES[says]!(one, number))))
+  if (whole || withItsOwn || makes(says) || (says !== 'multiplies' && [...ways].some(a => seen.some(b => same(DOES[says]!(a, b)))) && !Object.keys(DOES).some(kind => kind !== says && makes(kind)))) return null
   const real = Object.keys(DOES).find(kind => kind !== says && makes(kind))
   if (!real) return null
   const [a, b] = makes(real)!

@@ -48,6 +48,8 @@ export function wholePage(raw: unknown): PageDoc | null {
 
 /** As the server will save an AI's page, so its choices do not change places when it does. */
 function draftPage(raw: unknown): PageDoc | null {
+  // A kind made after this card. The lesson shows its words.
+  if (isRecord(raw) && text(raw.id) && text(raw.kind) && !siteCourseKinds.get(raw.kind)) return raw as unknown as PageDoc
   const page = wholePage(raw)
   return page && mixChoices(page)
 }

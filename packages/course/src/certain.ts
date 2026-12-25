@@ -68,21 +68,74 @@ export function certainFaults(page: PageDoc): Certain[] {
   return found
 }
 
+const asksOnly = (sentence: string) => /[?？]["'”’»)*_`]*$/.test(sentence)
+/** "This asks, but where does the typed word go?" says something before it asks, in one sentence. */
+const SAYS_FIRST = /^(?!(?:who|whose|what|which|where|when|why|how|if|in|on|at|is|are|was|were|do|does|did|can|could|would|should|will|has|have)\b)[^¿?？,;:–—]{5,}(?:[,;:]| [–—]) ?\S|^[^¿]{12,}¿/i
+const sentencesIn = (said: string) => said.replace(/(\d)\.(\d)/g, '$1·$2').match(/[^.!?？。！…]+[.!?？。！…]*["'”’»)*_`]*/gu)?.map(one => one.trim()).filter(one => /\p{L}/u.test(one)) ?? []
+/** Whether a reply is only a question back, so that whoever got it wrong is still not told what went wrong. */
+export function onlyAsks(said: string): boolean {
+  const sentences = sentencesIn(said)
+  return sentences.length > 0 && sentences.every(asksOnly) && !SAYS_FIRST.test(sentences[0]!)
+}
+/** "Compare the two.", "Read the first clue again.": where to look, with nothing on why. In English only. */
+const POINTS = /^(?:(?:now|then|just|first),? )?(?:look|read|compare|think|check|trace|follow|go back|try|picture|remember|count|see|watch|start)\b/i
+const SAYS_MORE = /[:;]|, (?:and|but|not|so)\b| [–—] |\bnot\b|n['’]t\b|\b(?:only|too|already|instead)\b/i
+/** Whether a reply does no more than ask or say where to look. */
+export function onlyPoints(said: string): boolean {
+  const sentences = sentencesIn(said)
+  return sentences.length > 0 && !(sentences.every(asksOnly) && !onlyAsks(said)) && sentences.every(one => asksOnly(one) || (POINTS.test(one) && !SAYS_MORE.test(one)))
+}
+/** The replies to a wrong answer, by field. */
+export const repliesIn = (page: PageDoc) => toldIn(page).filter(([field]) => /^(?:choices|mistakes)\[/.test(field))
+
+/** The sentences of a page's reason that a lesson may say once, by their words. A sum may be needed again, and four words
+ *  are hardly a sentence. */
+function reasonsIn(page: PageDoc): Map<string, string> {
+  const { why, whyRight } = (page.input ?? {}) as { why?: unknown; whyRight?: unknown }
+  const sentences = (text(why) || text(whyRight)).split(/(?<=[.!?…]["'”’»)*]*)\s+/).filter(one => !/[\d=]/.test(one))
+  return new Map(sentences.map(one => [one.toLowerCase().match(/\p{L}+/gu) ?? [], one] as const).filter(([words]) => words.length > 4).map(([words, one]) => [words.join(' '), one]))
+}
+/** A sentence that explained an earlier page and explains this one again, and the number of that page. */
+export function saidAgain(pages: readonly PageDoc[], n: number): { sentence: string; page: number } | null {
+  for (const [words, sentence] of reasonsIn(pages[n]!)) {
+    const page = pages.slice(0, n).findIndex(one => reasonsIn(one).has(words))
+    if (page >= 0) return { sentence, page }
+  }
+  return null
+}
+
+/** "The new price from the last page", in a question or above it. A book has a last page too. */
+const LAST_PAGE = /\b(?:from|on|in|at) the (?:last|previous|earlier) page\b(?! of\b)/i
+const PRINTED = /\b(?:book|novel|diary|letter|newspaper|magazine|notebook|website|printer|paper)\b/i
+export function pointsBack(page: PageDoc): string | null {
+  const said = [...(page.before ?? []).map(part => ('text' in part ? part.text : '')), text((page.input as { prompt?: unknown }).prompt)].join('\n')
+  return PRINTED.test(said) ? null : LAST_PAGE.exec(said)?.[0] ?? null
+}
+
+const plainly = (said: string) => ` ${said.toLowerCase().replace(/[^\p{L}\p{N}\s.,/+−-]/gu, '').replace(/[.,]+(?=\s|$)/g, '').replace(/\s+/g, ' ').trim()} `
+const PRESS = /^ (?:now |please )?(?:tap|press|click|choose|pick|select|type|enter)(?: on)? /
+/** What may stand around the name of a button without anything being asked. */
+const AROUND = /\b(?:the|a|an|on|answer|button|dot|box|card|tile|word|number|choice|option|one|place|part|labell?ed|called|named|marked|that|says|which|reads)\b/g
+/** "Tap the dot labelled pharmacy": the whole question is which thing to press, and it says so. */
+export function onlyPress(prompt: string, answer: string): boolean {
+  const said = plainly(prompt), right = plainly(answer)
+  if (!right.trim() || !PRESS.test(said) || !said.includes(right)) return false
+  return !said.replace(PRESS, ' ').replace(right, ' ').replace(AROUND, '').trim()
+}
+
 const NOT_ASKED = new Set(['text', 'read-code', 'plot', 'write-code'])
 const ONE_ANSWER = new Set(['choose-one', 'keypad'])
 const askedIn = (page: PageDoc) => `${shownOn(page)}\n${saidIn({ ...page, before: [], input: { ...page.input as object, choices: [], title: undefined } } as unknown as PageDoc)}`.toLowerCase()
 const codeOf = (page: PageDoc) => JSON.stringify([(page.before ?? []).filter(part => 'figure' in part && part.figure.type === 'code'), (page.input as { language?: unknown }).language ? (page.input as { text?: unknown }).text : null])
 const wordsOf = (said: string) => new Set(said.replace(/\d+(?:\.\d+)?/g, ' ').match(/\p{L}+/gu) ?? [])
 const numbersOf = (said: string) => (said.match(/\d+(?:\.\d+)?/g) ?? []).sort().join()
-function answerOf({ input }: PageDoc): string {
+export function answerOf({ input }: PageDoc): string {
   const { choices, answer, sameAs, answers, items } = input as Record<string, unknown>
   return choices && answer ? text(list(choices).find(choice => choice.id === answer)?.label) : text(sameAs) || JSON.stringify(answers ?? items ?? '')
 }
 const ALIKE = 0.7
-/** Fewer words and numbers than this is only a sum: "What is 7 - 4?" and then "What is 4 - 7?" may well be two questions. */
-const A_SCENE = 8
 
-/** Whether a page asks what the one before it asked: the same thing in other words, or word for word with other numbers. */
+/** Whether a page asks what the one before it asked: the same thing in other words, with the same answer. */
 export function askedTwice(before: PageDoc | undefined, page: PageDoc): boolean {
   if (!before || NOT_ASKED.has(before.kind) || NOT_ASKED.has(page.kind)) return false
   // Picked from a list and then typed is still the same question. Other pairs of kinds ask for other things.
@@ -91,7 +144,19 @@ export function askedTwice(before: PageDoc | undefined, page: PageDoc): boolean 
   if (codeOf(before) !== codeOf(page)) return false
   const [one, two] = [askedIn(before), askedIn(page)]
   const [a, b] = [wordsOf(one), wordsOf(two)]
-  if (page.kind === 'keypad' && before.kind === 'keypad' && (two.match(/[\p{L}\d.]+/gu)?.length ?? 0) >= A_SCENE && numbersOf(one) !== numbersOf(two) && one.replace(/\d+(?:\.\d+)?/g, '#') === two.replace(/\d+(?:\.\d+)?/g, '#')) return true
   const both = [...a].filter(word => b.has(word)).length
   return both / (a.size + b.size - both || 1) >= ALIKE && numbersOf(one) === numbersOf(two) && answerOf(before) === answerOf(page)
+}
+
+/** What the learner reads before answering: the question and what stands above it. */
+const sceneOf = ({ before = [], input }: PageDoc) => [...before.map(part => ('text' in part ? part.text : '')), text((input as { prompt?: unknown }).prompt)].join(' ')
+const withoutNumbers = (page: PageDoc) => askedIn(page).replace(/\d+(?:\.\d+)?/g, '#')
+/** The same question with one thing changed is how an idea is found out: 1 pump, then 2, then 4. After that it is a drill. */
+export const TIMES_ASKED = 3
+/** Shorter than this, only a sum or "What does line 3 print?", and four of those may well be four questions. */
+const A_SCENE = 8
+export function askedAgain(earlier: readonly PageDoc[], page: PageDoc): boolean {
+  if (NOT_ASKED.has(page.kind) || (sceneOf(page).match(/[\p{L}\d.]+/gu)?.length ?? 0) < A_SCENE) return false
+  const asking = earlier.filter(one => !NOT_ASKED.has(one.kind)).slice(-TIMES_ASKED)
+  return asking.length === TIMES_ASKED && asking.every(one => one.kind === page.kind && codeOf(one) === codeOf(page) && withoutNumbers(one) === withoutNumbers(page) && numbersOf(askedIn(one)) !== numbersOf(askedIn(page)))
 }

@@ -2,7 +2,7 @@
 // Syntax Create or Syntax Canvas, is a course document from the course core. The site's course is
 // worked out from that document here and nowhere else, so a course an AI writes plays with no
 // translation step, and an edit to the document is what every screen sees.
-import { upgradeCourse, SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
+import { levelName, upgradeCourse, SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
 import { isLabEnabled } from '../core/labs'
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
 import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
@@ -63,6 +63,7 @@ export function siteCourseFromDoc(doc: CourseDoc, meta: SiteCourseMeta = {}): Si
     id: doc.id,
     name: doc.name,
     subject: doc.subject?.trim() || null,
+    level: levelName(doc),
     author: makerName(meta.maker, doc.author || meta.author),
     maker: meta.maker ?? null,
     quietLine: line === NO_LINE ? '' : line,

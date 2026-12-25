@@ -45,6 +45,8 @@ export const aroundHoles = (code: string): string[] => code.split(HOLE)
 export const withHoles = (q: Pick<RunCodeInput, 'code'>, put: RunCodePut): string =>
   aroundHoles(q.code).map((piece, i) => piece + (put[i] ?? '')).join('')
 
+const NOT_ASKED = 'That is not what was asked. Watch it run once more.'
+
 export const runCodeKind: KindDeclaration<RunCodeInput, RunCodeAnswer> = {
   kind: 'run-code',
   name: 'Read a Program',
@@ -52,6 +54,8 @@ export const runCodeKind: KindDeclaration<RunCodeInput, RunCodeAnswer> = {
   task: 'Fill the holes and run it',
   input: runCodeInput,
   question: {
+    first: 'Fill Every Hole First',
+    inParts: true,
     answer: z.strictObject({ put: z.array(z.string().nullable()), first: z.number().int().min(0).optional() }),
     begin: q => ({ put: q.holes.map(() => null) }),
     valid: (q, { put: all }) => all.length === q.holes.length && all.every((put, i) => put === null || holeOptions(q.holes[i]!).includes(put)),
@@ -60,12 +64,13 @@ export const runCodeKind: KindDeclaration<RunCodeInput, RunCodeAnswer> = {
       const missed = q.holes.flatMap((hole, i) => (a.put[i] === hole.answer ? [] : [i]))
       if (!missed.length) return { outcome: 'right' }
       const wrong = missed.includes(a.first ?? -1) ? a.first! : missed[0]!
-      return { outcome: 'wrong', note: q.holes[wrong]!.others.find(one => one.put === a.put[wrong])?.say ?? 'That is not what was asked. Watch it run once more.' }
+      return { outcome: 'wrong', note: q.holes[wrong]!.others.find(one => one.put === a.put[wrong])?.say ?? NOT_ASKED }
     },
     retry: (q, a) => ({ put: a.put.map((put, i) => (put === q.holes[i]!.answer ? put : null)) }),
     reveal: q => ({ put: q.holes.map(hole => hole.answer) }),
     rightWords: q => q.holes.map(hole => `\`${hole.answer}\``).join(', '),
     why: q => q.why ?? '',
+    everyNote: q => [NOT_ASKED, ...q.holes.flatMap(hole => hole.others.map(one => one.say))],
   },
   example: {
     prompt: 'The part under `for` runs again and again.\nHow many times must it run to reach 50?',

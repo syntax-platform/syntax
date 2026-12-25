@@ -22,11 +22,12 @@ export function keepNumbers(words: string): string {
   return words.replace(MINUS, '$1\u2212').replace(UNIT, '$1\u00a0').replace(LEAD, '$1$2\u00a0')
 }
 
-/** A new word can be code itself: "a **`for` loop**". */
-const codeIn = (words: string) => words.split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={i} className="sx-code" data-short>{part}</code> : keepNumbers(part)))
 const CLOSES = /^[,.;:!?)\]”"]+/
 /** A formula or code longer than this may still break, or it would run out of its line. */
 const HELD = 24
+
+/** A new word can be code itself: "a **`for` loop**". */
+const codeIn = (words: string) => words.split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={i} className="sx-code" data-short>{part}</code> : keepNumbers(part)))
 
 /** `full` is for words that stand alone on a tile: a formula there is drawn at its full height, not squeezed into a line. */
 export function Rich({ text, full }: { text: string; full?: boolean }) {

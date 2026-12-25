@@ -48,8 +48,11 @@
   --lesson-seen: calc(110px + var(--fit) * 7.5px);
   --lesson-listed: calc(47px + var(--fit) * 2px);
   --lesson-low: calc(48px + var(--fit) * 3px);
+  /* A program that runs: the share of its full size. */
+  --lesson-program: calc(.72 + var(--fit) * .035);
   /* What a program printed. More of it scrolls. */
-  --lesson-output: calc(68px + var(--fit) * 14px);
+  --lesson-output: calc(68px + var(--fit) * 20px);
+  --lesson-code-line: calc(26px + var(--fit) * 0.75px);
   /* A page of a long text: how wide, and its words, which are --read times the size of letter the reader set in their
      browser (passage/usePages.ts). The same words stand on the same line wherever it is shown. */
   --lesson-read: calc(var(--read) * var(--letter, 1));

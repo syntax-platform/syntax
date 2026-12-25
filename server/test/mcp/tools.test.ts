@@ -58,8 +58,9 @@ it('connects a real MCP client, lists ~8 KB of tools, builds a course with every
     assert.deepEqual([...names].sort(), Object.keys(ACTIONS).filter(name => !('appOnly' in ACTIONS[name as keyof typeof ACTIONS]) && !('httpOnly' in ACTIONS[name as keyof typeof ACTIONS]) && !('quiet' in ACTIONS[name as keyof typeof ACTIONS])).sort())
     // publish_course works only on the person's permission from the card; the rest stay theirs alone.
     assert.equal(names.some(n => /^(remove|restore|member|link|unpublish)/.test(n)), false)
-    const modelSize = JSON.stringify(listed.tools.map(({ _meta: _, outputSchema: __, ...rest }) => rest)).length
-    assert.ok(modelSize < 8200, `MCP model-visible tool list is ${modelSize} bytes (must be under 8200)`)
+    // A title and the hints are for the app, and no model reads them.
+    const modelSize = JSON.stringify(listed.tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))).length
+    assert.ok(modelSize < 7400, `MCP model-visible tool list is ${modelSize} bytes (must be under 7400)`)
     const totalSize = JSON.stringify(listed.tools).length
     // The shapes of the answers are for the app, not for the model to read.
     assert.ok(totalSize < 11_600, `MCP total tool list with _meta.ui and answer shapes is ${totalSize} bytes`)

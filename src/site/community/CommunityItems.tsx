@@ -49,7 +49,7 @@ export function CommunityCoursePage({ id }: { id: string }) {
       badge={isOfficial(site) && <OfficialMark />}
       maker={maker}
       about={site.quietLine}
-      facts={[typeOf(site.subject), subtypeOf(site.subject), countOf(site.lessons.length, 'Lesson')].filter((fact): fact is string => Boolean(fact))}
+      facts={[typeOf(site.subject), subtypeOf(site.subject), site.level, countOf(site.lessons.length, 'Lesson')].filter((fact): fact is string => Boolean(fact))}
       action={
         added && start ? (
           <Key size="small" width="words" data-testid="community-start" onClick={() => start(added, getNextLessonForCourse(added).lessonId)}>
@@ -73,6 +73,7 @@ export function CommunityCoursePage({ id }: { id: string }) {
               rows={[
                 ['Type', typeOf(site.subject)],
                 ['Subtype', subtypeOf(site.subject) ?? NO_SUBTYPE],
+                ['Level', site.level ?? null],
                 ['Lessons', String(site.lessons.length)],
                 ['Pages', pages > 0 ? String(pages) : null],
                 ['Made By', site.author || null],

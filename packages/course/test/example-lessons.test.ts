@@ -4,6 +4,7 @@ import { craftProblems } from '../src/craft.js'
 import { EXAMPLE_LESSONS, PLAIN_MATHS } from '../src/example-lessons.js'
 import { courseKinds } from '../src/parts/index.js'
 import { workCourse } from '../src/work/index.js'
+import { onlyPoints, repliesIn } from '../src/certain.js'
 import { asSent, checkPlan, lessonProblems, planKept, SUBJECT_KEYS, tidyPages, type Teaching } from '../src/plan.js'
 
 const kinds = courseKinds()
@@ -25,6 +26,10 @@ describe.each(SHOWN)('the whole lesson shown for $way to $from', ({ way, example
     expect(checked.ok ? [] : checked.problems).toEqual([])
     expect(checked.ok && craftProblems(checked.course, kinds)).toEqual([])
     expect(lessonProblems(planned.plan, null, lesson)).toEqual([])
+  })
+
+  it('says what went wrong in every reply before it asks anything', () => {
+    expect(lesson.pages.flatMap(repliesIn).filter(([, said]) => onlyPoints(said))).toEqual([])
   })
 
   it('leaves the answer it stands in short enough to read', () => {
