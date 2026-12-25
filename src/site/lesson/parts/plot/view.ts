@@ -6,6 +6,9 @@ export interface View {
   height: number
   /** The size of its numbers and names, in the page's own pixels. */
   text: number
+  /** From an axis to its numbers: down to where they stand, and out to where they end. */
+  under: number
+  beside: number
   left: number
   right: number
   top: number
@@ -25,24 +28,36 @@ export interface Sheet { width: number; height: number; text?: number }
 const UNMEASURED: Sheet = { width: 400, height: 340 }
 const letters = (range: Range) => Math.max(...[range.min, range.max, (range.min + range.max) / 2].map(value => format(round(value, 0.1)).length))
 
-/** `even` asks for square units, which keep a circle round and a right angle right. */
-export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 ? 22 : 18 }: Sheet = UNMEASURED, even = true): View {
+/** The handle of a picture reaches this far from its middle, with the shade under it. */
+const REACH = 28
+
+/** Whether a plane keeps square units: `even` asks for them, and a very flat or steep one cannot have them. */
+export const isSquare = (x: Range, y: Range, even: boolean) => {
+  const shape = (y.max - y.min) / (x.max - x.min)
+  return even && shape >= 0.28 && shape <= 1.15
+}
+
+/** `even` asks for square units, which keep a circle round and a right angle right. `clear` names the axes that a handle
+ *  starts on, whose numbers stand clear of it. */
+export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 ? 22 : 18 }: Sheet = UNMEASURED, even = true, clear: { x?: boolean; y?: boolean } = {}): View {
+  const below = clear.x ? REACH + text * 0.8 : text + 8
+  const beside = clear.y ? REACH : 11
   // Numbers stand outside a plane that starts at its axis, so nothing drawn from the corner runs through them.
-  const before = x.min >= 0 ? Math.max(30, letters(y) * text * 0.56 + 18) : 20
+  const before = x.min >= 0 ? Math.max(30, letters(y) * text * 0.56 + beside + 7) : 20
   const after = 26
   const top = 24
-  const under = y.min >= 0 ? text + 16 : 14
+  const under = y.min >= 0 ? below + 8 : 14
   const wide = Math.max(80, width - before - after)
   const tall = Math.max(80, height - top - under)
   const [reach, rise] = [x.max - x.min, y.max - y.min]
   const unit = Math.min(wide / reach, tall / rise)
-  const square = even && rise / reach >= 0.28 && rise / reach <= 1.15
+  const square = isSquare(x, y, even)
   const across = square ? unit : wide / reach
   const up = square ? unit : tall / rise
   const left = before + (wide - across * reach) / 2
   const bottom = top + (tall + up * rise) / 2
   return {
-    width, height, text, left, x, y,
+    width, height, text, under: below, beside, left, x, y,
     right: left + across * reach,
     top: bottom - up * rise,
     bottom,

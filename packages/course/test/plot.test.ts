@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { builtInKinds, checkCourse, judgePlot, pointsMet, newCourse, parseFormula, plotInput, solvePlot, startValues, curvesAt, type PlotInput } from '../src/index.js'
+import { builtInKinds, checkCourse, judgePlot, missInWords, pointsMet, putIn, newCourse, parseFormula, plotInput, solvePlot, startValues, curvesAt, type PlotInput } from '../src/index.js'
 
 const kinds = builtInKinds()
 const example = kinds.get('plot')!.example as PlotInput
@@ -110,4 +110,23 @@ describe('points judged one by one', () => {
   it('keeps none where two only matter together', () => {
     expect(pointsMet({ ...rule, goal: { say: 's', all: [{ value: 'A.y + B.y', equals: 8 }] } }, { 'A.x': 1, 'A.y': 2, 'B.x': 3, 'B.y': 6 })).toEqual([])
   })
+})
+
+describe('what the graph shows of a wrong point', () => {
+  const place = (extra: object) => plotInput.parse({ prompt: 'Place it.', x: { min: -4, max: 4 }, y: { min: -4, max: 4 }, ...extra })
+  const meet = place({ curves: [{ formula: 'x + 1' }, { name: 'g', formula: '3 - x' }], points: [{ name: 'P', x: -2, y: -2, step: 1 }], goal: { say: '(1, 2)', all: [{ value: 'P.x', equals: 1 }, { value: 'P.y', equals: 2 }] } })
+  const at = (x: number, y: number) => missInWords(meet, { 'P.x': x, 'P.y': y })
+  it('names the line it is on and the one it is not', () => {
+    expect(at(2, 1)).toBe('Your point is on the dashed line, and not on the blue line.')
+    expect(at(0, 1)).toBe('Your point is on the blue line, and not on the dashed line.')
+    expect(at(0, 0)).toBe('Your point is on neither line.')
+    expect(at(1, 2)).toBeNull()
+  })
+  const rule = (formula: string, goal: number, after = true) => place({ y: { min: -4, max: 12 }, curves: [{ formula, after }], points: [{ name: 'A', x: 2, y: 0, drag: 'y', step: 1 }], goal: { say: 's', all: [{ value: 'A.y', equals: goal }] } })
+  it('puts the number into a rule and does not work it out', () => {
+    expect(missInWords(rule('2x - 1', 3), { 'A.x': 2, 'A.y': 2 })).toBe('At 2, your point is at 2. The rule gives 2 × 2 − 1.')
+    expect(missInWords(rule('2x - 1', 3, false), { 'A.x': 2, 'A.y': 2 })).toBe('At 2, your point is below the line.')
+    expect(missInWords(rule('2x - 1', 5), { 'A.x': 2, 'A.y': 2 })).toBeNull()
+  })
+  it.each([['2x - 1', 2, '2 × 2 − 1'], ['(x-3)^2+1', 1, '(1 − 3)² + 1'], ['x^2', -3, '(−3)²'], ['-x + 4', 2, '−2 + 4'], ['3*x', -1, '3 × (−1)'], ['x', 2, null], ['sin(x)', 2, null], ['x^5', 2, null], ['4', 2, null]])('%s at %i', (formula, x, said) => expect(putIn(formula, x)).toBe(said))
 })

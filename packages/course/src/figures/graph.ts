@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { CONSTANTS, FUNCTIONS, namesIn, parseFormula } from '../kinds/formula.js'
-import { curvesAt, plotInputShape, refinePlot, shapesAt, startValues, valueOf, type PlotInput } from '../kinds/plot.js'
+import { curveNames, curvesAt, plotInputShape, refinePlot, runsStraight, shapesAt, startValues, valueOf, type PlotInput } from '../kinds/plot.js'
 import { numberIn, sayNumber } from '../said-number.js'
 import type { Said } from '../kinds.js'
 
@@ -82,11 +82,8 @@ export function landingOnGraphInWords(plot: PlotInput, answer: GraphAnswer, said
   const landing = landsOnGraph(plot, answer, said)
   if (!landing) return ''
   const curves = Object.values(curvesAt(plot, startValues(plot)))
-  const name = (i: number) => {
-    const curve = curves[i]!
-    const [from, middle, to] = [plot.x.min, (plot.x.min + plot.x.max) / 2, plot.x.max].map(curve) as [number, number, number]
-    return plot.curves[i]!.label ?? (curves.length > 1 ? `graph ${i + 1}` : near((from + to) / 2, middle, plot.y.max - plot.y.min) ? 'the line' : 'the curve')
-  }
+  const names = curveNames(plot, startValues(plot))
+  const name = (i: number) => names[i]!
   if ('point' in landing) {
     const [x, y] = landing.point
     const drawn = curves.map((curve, i) => ({ i, at: curve(x) })).filter(({ at }) => Number.isFinite(at))
@@ -105,13 +102,22 @@ export function landingOnGraphInWords(plot: PlotInput, answer: GraphAnswer, said
   return Number.isFinite(mine) ? `At x = ${sayNumber(at)}, ${says} is at ${sayNumber(mine)}${Number.isFinite(theirs) ? `, and ${name(0)} is at ${sayNumber(theirs)}` : ''}.` : ''
 }
 
-export function graphInWords(plot: PlotInput): string {
+export function graphInWords(plot: PlotInput, values = startValues(plot)): string {
+  const curves = curvesAt(plot, values)
+  const names = curveNames(plot, values)
+  const from = plot.x.min <= 0 && plot.x.max >= 1 ? 0 : plot.x.min
   return [
     `Graph.${plot.x.label ? ` Across: ${plot.x.label}.` : ''}${plot.y.label ? ` Up: ${plot.y.label}.` : ''}`,
     `It goes from ${sayNumber(plot.x.min)} to ${sayNumber(plot.x.max)} across and ${sayNumber(plot.y.min)} to ${sayNumber(plot.y.max)} up.`,
-    ...plot.curves.filter(curve => curve.label).map(curve => `${curve.label}.`),
+    // A straight line is known by two of its places, and any other by where it begins, is half way and ends.
+    ...plot.curves.map(({ name }, i) => {
+      const places = (runsStraight(plot, curves[name]!) ? [from, from + (plot.x.max - from) / 2] : [plot.x.min, (plot.x.min + plot.x.max) / 2, plot.x.max])
+        .map(x => [x, curves[name]!(x)] as [number, number]).filter(([, y]) => Number.isFinite(y))
+      const said = places.map(([x, y]) => pair([Math.round(x * 100) / 100, Math.round(y * 100) / 100]))
+      return said.length ? `${names[i]!.replace(/^t/, 'T')} goes through ${said.slice(0, -1).join(', ')}${said.length > 1 ? ' and ' : ''}${said.at(-1)}.` : ''
+    }),
     ...plot.points.filter(point => point.label).map(point => `Point ${point.label}.`),
-  ].join(' ')
+  ].filter(Boolean).join(' ')
 }
 
 /** Why this graph would show a learner something false, or null. For the maker of a course, never for the reader of one. */

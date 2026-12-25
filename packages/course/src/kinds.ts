@@ -19,7 +19,7 @@ export { judge as judgeChooseMany } from './kinds/choose-many.js'
 export { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput } from './kinds/fill-gaps.js'
 export { judge as judgeMatchPairs } from './kinds/match-pairs.js'
 export { dealt, judge as judgePutInOrder, placesRight, shuffled } from './kinds/put-in-order.js'
-export { captionAt, curvesAt, judgePlot, movesOf, parseFormula, pointsMet, settled, shapesAt, solvePlot, startValues, plotInput, type PlacedShape, type PlotInput } from './kinds/plot.js'
+export { captionAt, curvesAt, judgePlot, missInWords, movesOf, parseFormula, pointsMet, putIn, settled, shapesAt, solvePlot, startValues, plotInput, type PlacedShape, type PlotInput } from './kinds/plot.js'
 
 export { drawCircuit, FOOT as CIRCUIT_FOOT, type Drawing, type Net } from './kinds/circuit.js'
 export { aimsOf, answerTo, chanceAt, circuitOf, kindOfControl, labelOf, resultsAt, meets, sayAim, sayValue, spanOf, startSetting, stopsOfControl, TRIES, type ChangeAndSeeControl, type ChangeAndSeeInput, type Setting } from './kinds/change-and-see.js'

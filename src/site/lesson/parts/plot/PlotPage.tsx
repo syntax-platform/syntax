@@ -14,7 +14,7 @@ import { Landed, type Drop } from './Landed'
 import { Numbers, Plane } from './Plane'
 import { blotsAlong, drawShape } from './shapes'
 import { useSprings } from './springs'
-import { clamp, format, pathOf, round, rulesOf, ruling, stepsBetween, viewOf, type Sheet, type View } from './view'
+import { clamp, format, isSquare, pathOf, round, rulesOf, ruling, stepsBetween, viewOf, type Sheet, type View } from './view'
 import './plot.css'
 
 type Values = Record<string, number>
@@ -99,7 +99,7 @@ export function PlotPage({ raw, context }: { raw: unknown; context: PageContext 
     )
   }
   return (
-    <div className="sx-plot-page">
+    <div className="sx-plot-page" data-beside={isSquare(input.x, input.y, isEven(input)) && (input.y.max - input.y.min) / (input.x.max - input.x.min) >= 0.84 ? '' : undefined}>
       <Question text={input.prompt} />
       <Plot input={input} context={context} large />
     </div>
@@ -121,6 +121,9 @@ export function GraphPicture({ plot: raw, answer, said, look }: { plot: unknown;
   )
 }
 const answered = (plot: PlotInput, answer: GraphAnswer, said: Said) => ({ lands: landsOnGraph(plot, answer, said), says: typeof said === 'number' || typeof said === 'string' ? said : null })
+
+/** Two amounts of different kinds have no shape to keep, so they take all the room there is. */
+const isEven = ({ x, y, shapes }: PlotInput) => (!words(x.label) && !words(y.label)) || !!shapes?.length
 
 /** The room the page gives the drawing, once it is known. */
 function useSheet() {
@@ -151,10 +154,6 @@ export function Plot({ input, context, large, fills, landing }: {
   const { evaluation } = answer
   const start = useMemo(() => startValues(input), [input])
   const [sheetRef, sheet] = useSheet()
-  // Two amounts of different kinds have no shape to keep, so they take all the room there is.
-  const even = (!words(input.x.label) && !words(input.y.label)) || !!input.shapes?.length
-  const view = useMemo(() => viewOf(input.x, input.y, sheet, even), [input, sheet, even])
-  const { sx, sy } = view
   // After a miss the next move is the next try, like every other question.
   const locked = evaluation === 'correct' || evaluation === 'revealed'
   const values = (answer.value as Values | undefined) ?? start
@@ -177,7 +176,14 @@ export function Plot({ input, context, large, fills, landing }: {
 
   // A page that speaks of its sliders keeps them, and any other is worked on the curve itself. Never both for one amount.
   const spoken = SLIDERS.test(`${input.prompt} ${input.hint ?? ''} ${input.why ?? ''}`)
-  const handles = useMemo(() => (spoken ? [] : handlesFor(input, start, ruling(input.x, 340 / (input.x.max - input.x.min)).lines).filter(handle => canHold(input, start, handle, view.scale))), [input, start, view, spoken])
+  const offered = useMemo(() => (spoken ? [] : handlesFor(input, start, ruling(input.x, 340 / (input.x.max - input.x.min)).lines)), [input, start, spoken])
+  const view = useMemo(() => {
+    const starts = [...input.points.filter(point => point.drag !== 'none').map(({ name }) => ({ x: start[`${name}.x`]!, y: start[`${name}.y`]! })), ...offered.map(handle => placeOf(input, start, handle))]
+    const on = (axis: 'x' | 'y', at: number) => Math.abs(at - clamp(0, input[axis].min, input[axis].max)) < (input[axis].max - input[axis].min) * 0.06
+    return viewOf(input.x, input.y, sheet, isEven(input), { x: starts.some(({ y }) => on('y', y)), y: starts.some(({ x }) => on('x', x)) })
+  }, [input, sheet, start, offered])
+  const { sx, sy } = view
+  const handles = useMemo(() => offered.filter(handle => canHold(input, start, handle, view.scale)), [input, start, view, offered])
   const onPlane = new Set(handles.map(handle => handle.slider))
   // A point that was right at a check stays where it is, and the rest are still in the hand.
   const checked = [...(context.tried ?? []), ...(evaluation === 'incorrect-retry' ? [values] : [])] as Values[]
@@ -415,8 +421,8 @@ export function Plot({ input, context, large, fills, landing }: {
     ...grips.map(grip => ({ x: grip.x, y: grip.y, r: 23, weight: 8 })),
     ...fixed.map(({ x, y }) => ({ x, y, r: 9, weight: 6 })),
     ...(drop?.at ? [{ x: drop.at.x, y: drop.at.y, r: 11, weight: 8 }, ...(drop.miss === undefined ? [] : blotsAlong([drop.at.x, drop.at.y], [drop.at.x, drop.miss]))] : []),
-    ...rules.across.numbered.map(x => ({ x: sx(x), y: axisY + size, r: size * 0.5, weight: 5 })),
-    ...rules.up.numbered.map(y => ({ x: axisX - 11 - size * 0.5, y: sy(y), r: size * 0.5, weight: 5 })),
+    ...rules.across.numbered.map(x => ({ x: sx(x), y: axisY + view.under - size * 0.36, r: size * 0.5, weight: 5 })),
+    ...rules.up.numbered.map(y => ({ x: axisX - view.beside - size * 0.5, y: sy(y), r: size * 0.5, weight: 5 })),
     ...(words(input.y.label) ? [] : [{ x: axisX - 14, y: view.top - 12, r: 9, weight: 40 }]),
     ...[...blotsAlong([view.left, axisY], [view.right, axisY]), ...blotsAlong([axisX, view.top], [axisX, view.bottom])].map(blot => ({ ...blot, weight: 1.6 })),
   ]
@@ -469,7 +475,7 @@ export function Plot({ input, context, large, fills, landing }: {
           </div>
         ) : null}
         <div ref={sheetRef} className="sx-plot-sheet">
-        <svg ref={svgRef} className="sx-plot-canvas sx-part" viewBox={`0 0 ${view.width} ${view.height}`} role="group" aria-label={graphInWords(over ? input : { ...input, curves: input.curves.filter(curve => !curve.after) })} data-held={held ? '' : undefined}>
+        <svg ref={svgRef} className="sx-plot-canvas sx-part" viewBox={`0 0 ${view.width} ${view.height}`} role="group" aria-label={graphInWords(over ? input : { ...input, curves: input.curves.filter(curve => !curve.after) }, values)} data-held={held ? '' : undefined}>
           <defs>
             <clipPath id={`${id}clip`}><rect x={view.left} y={view.top} width={view.right - view.left} height={view.bottom - view.top} /></clipPath>
           </defs>

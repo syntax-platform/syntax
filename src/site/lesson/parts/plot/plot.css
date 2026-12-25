@@ -134,6 +134,17 @@
   .sx-plot-page .sx-plot-sliders:has(> :nth-child(2)) { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 48px; }
 }
 
+/* A square plane beside its question has the height of the page, and is a third larger than under it. */
+@media (min-width: 1000px) {
+  .sx-lesson-page .sx-plot-page[data-beside] { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); column-gap: 40px; align-content: center; }
+  .sx-lesson-page .sx-plot-page[data-beside]::after { display: none; }
+  .sx-plot-page[data-beside] > .sx-plot { display: contents; }
+  .sx-plot-page[data-beside] > :not(.sx-plot) { grid-area: 1 / 2 / 3 / 3; align-self: center; }
+  .sx-plot-page[data-beside]:has(.sx-plot-sliders) > :not(.sx-plot) { grid-row: 1; align-self: end; }
+  .sx-plot-page[data-beside] .sx-plot-sliders.sx-plot-sliders { grid-area: 2 / 2; align-self: start; grid-template-columns: minmax(0, 1fr); }
+  .sx-lesson .sx-plot-page[data-beside] .sx-plot > .sx-plot-figure.sx-lesson-view { grid-area: 1 / 1 / 3 / 2; height: min(700px, calc(100dvh - var(--taken, 374px) - 4px)); max-height: none; }
+}
+
 @media (max-width: 639px) {
   /* Over a list of answers it is lower, so the question is still there once the reply has come. */
   .sx-lesson-page .sx-page-view:has(.sx-plot-picture):has(~ .sx-page-choices:not([data-pair])) { height: calc(var(--lesson-figure) * .65 + 18px); }

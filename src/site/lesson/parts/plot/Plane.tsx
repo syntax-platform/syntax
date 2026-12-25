@@ -27,17 +27,20 @@ export const Plane = memo(function Plane({ view, grid }: { view: View; grid: boo
 
 /** The numbers and the names of the axes, over whatever is drawn on the plane. */
 export const Numbers = memo(function Numbers({ view, across: acrossName, up: upName }: { view: View; across: string; up: string }) {
-  const { left, right, top, bottom, sx, sy, text: size } = view
+  const { left, right, top, bottom, sx, sy, text: size, under, beside } = view
   const { across, up } = rulesOf(view)
   const axisX = clamp(sx(0), left, right)
   const axisY = clamp(sy(0), top, bottom)
+  const ups = up.numbered.filter(y => !upName || sy(y) > top + size)
+  /** Numbers of the two axes that would stand side by side read as one, so the one along the bottom gives way. */
+  const meets = (x: number) => ups.some(y => Math.abs(sy(y) + size * 0.35 - axisY - under) < size && Math.abs(axisX - beside - size * 0.5 - sx(x)) < size * 2)
   return (
     <g className="sx-plot-numbers" fontSize={size} aria-hidden="true">
       {acrossName ? <text className="sx-plot-axis-name" x={right + 14} y={axisY + size + 8} textAnchor="end">{acrossName}</text> : null}
       {upName ? <text className="sx-plot-axis-name" x={axisX - 13} y={top - 8} textAnchor="end">{upName}</text> : null}
-      {across.numbered.filter(x => !acrossName || sx(x) < right - 12).map(x => <text key={`x${x}`} x={sx(x)} y={axisY + size + 8} textAnchor="middle">{format(x)}</text>)}
-      {up.numbered.filter(y => !upName || sy(y) > top + size).map(y => <text key={`y${y}`} x={axisX - 11} y={sy(y) + size * 0.35} textAnchor="end">{format(y)}</text>)}
-      {view.x.min === 0 && view.y.min === 0 ? <text x={axisX - 11} y={axisY + size * 0.35} textAnchor="end">0</text> : null}
+      {across.numbered.filter(x => (!acrossName || sx(x) < right - 12) && !meets(x)).map(x => <text key={`x${x}`} x={sx(x)} y={axisY + under} textAnchor="middle">{format(x)}</text>)}
+      {ups.map(y => <text key={`y${y}`} x={axisX - beside} y={sy(y) + size * 0.35} textAnchor="end">{format(y)}</text>)}
+      {view.x.min === 0 && view.y.min === 0 ? <text x={axisX - beside} y={axisY + size * 0.35} textAnchor="end">0</text> : null}
     </g>
   )
 })
