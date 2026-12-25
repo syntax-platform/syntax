@@ -96,7 +96,9 @@ export function stoppedInWords(stopped: Stopped, source = '', language: RunLangu
 }
 
 /** The same words and numbers, so that only capitals, spaces or signs such as "!" differ. "3.5" is not "35", nor 5 -5. */
-const lettersOf = (text: string) => text.toLowerCase().replace(/\s+|["'`]|(?<!\d)[.,!?:;]|[.,!?:;](?!\d)/g, '')
+const lettersOf = (text: string) => text.toLowerCase().replace(/[\s"'`.,!?:;]/g, (mark, at: number, all: string) =>
+  // Written without looking behind: Safari before 16.4 cannot read that.
+  /[.,!?:;]/.test(mark) && /\d/.test(all[at - 1] ?? '') && /\d/.test(all[at + 1] ?? '') ? mark : '')
 /** The one line that is nearly right, beside what it should be. Every line is there, and no other is further off. */
 function nearlyRight(test: CodeTest, result: RawTest): string {
   if (test.prints === undefined || !result.printed) return ''
