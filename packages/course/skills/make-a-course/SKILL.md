@@ -56,7 +56,7 @@ On every page:
 - Write `why` first: work the answer out there, only from what the page shows ("18 is not more than 20, so the fee is 4"). Then the choices.
 - A wrong choice is what somebody who half understands would say. Its `hint` says what they did and where to look, never the answer: "That counts the 5 too. Is 5 less than 5?" Where they type or fill in, `mistakes` does the same.
 - A rule says when it holds: "when every side is as likely". Before "all", "always" or "nothing", try an odd case. If a thing can hurt, say so.
-- Short everyday words; choices under 60 characters.
+- Short everyday words. A few words is best for a choice; long only when the answer itself has to be long, such as a proof, a paragraph or code.
 
 ## Look back
 

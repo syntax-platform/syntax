@@ -17,7 +17,7 @@
 }
 .sx-match-col { display: contents; }
 
-/* A sideways swipe on a piece picks it up, and an up or down one still scrolls. */
+/* On a page that scrolls, a sideways swipe on a piece picks it up and an up or down one still scrolls. */
 .sx-match-side.sx-key-tile {
   left: 0;
   display: flex;
@@ -27,27 +27,41 @@
   touch-action: pan-y;
   -webkit-touch-callout: none;
 }
-.sx-match-words { min-width: 0; text-wrap: balance; }
+.sx-match-words { display: block; min-width: 0; text-wrap: balance; }
+/* The whole piece is the button, and what is over it is pressed by itself. */
+.sx-match-press { min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-align: inherit; cursor: inherit; }
+.sx-match-press::after { content: ''; position: absolute; inset: -2px; }
+.sx-match-press:focus-visible { outline: none; }
+.sx-match-side.sx-key-tile:has(> .sx-match-press:focus-visible) { outline: 2px solid var(--sx-accent); outline-offset: 3px; z-index: 4; }
+.sx-match-side.sx-key-tile[data-cut] { justify-content: flex-start; align-items: flex-start; padding-bottom: 40px; text-align: left; }
+.sx-match-side[data-cut] .sx-match-words { text-wrap: wrap; }
+.sx-match-side > .sx-answer-open { z-index: 1; right: 2px; bottom: 0; }
+.sx-match-side.sx-key-tile:has(> .sx-answer-open:active) { transform: none; box-shadow: 0 3px 0 var(--tile-side); }
 .sx-match-side:not([aria-disabled='true']) { cursor: grab; }
 .sx-match-grid[data-holding], .sx-match-grid[data-holding] * { cursor: grabbing; }
 
 /* The socket and the knob. */
 .sx-match-side::before {
   content: '';
+  box-sizing: border-box;
   position: absolute;
   top: calc(50% - var(--bit) / 2);
-  width: calc(var(--deep) + 1px);
+  width: calc(var(--deep) + 2px);
   height: var(--bit);
   border: 2px solid var(--tile-line);
   border-right: 0;
   border-radius: 99px 0 0 99px;
 }
 [data-side='left']::before { right: -2px; background: var(--sx-bg); }
-[data-side='right']::before { left: calc(-1px - var(--deep)); background: var(--tile-face); box-shadow: 0 3px 0 -1px var(--tile-side); }
+[data-side='right']::before { left: calc(-2px - var(--deep)); background: var(--tile-face); box-shadow: 0 2px 0 var(--tile-side); }
 
 .sx-match-side[data-joined] { z-index: 1; }
 [data-side='left'][data-joined] { left: calc(var(--gap) / 2 + 1px); border-radius: 14px 0 0 14px; }
 [data-side='right'][data-joined] { left: calc(var(--gap) / -2 - 1px); border-radius: 0 14px 14px 0; z-index: 2; }
+
+/* Filled, the socket is not drawn: the knob in it is. */
+[data-side='left'][data-joined]:not([data-apart])::before { opacity: 0; }
+[data-side='right'][data-joined]:not([data-held])::before { box-shadow: none; }
 
 /* What the piece in the hand, or the chosen one, can go to. */
 .sx-match-side[data-aim]:not([data-look])::before { border-color: var(--sx-accent); }
@@ -56,16 +70,11 @@
 :root[data-theme='dark'] .sx-match-side.sx-key-tile[data-held] { box-shadow: 0 3px 0 var(--tile-side), 0 20px 34px -4px rgba(0, 0, 0, 0.75); }
 
 /* One sign for each pair, on the joint. */
-.sx-match-side > .sx-key-mark { z-index: 1; left: calc(var(--deep) / -2 - 15px); right: auto; top: calc(50% - 13px); box-shadow: 0 0 0 4px var(--tile-face); }
+.sx-match-side > .sx-key-mark { z-index: 1; left: calc(var(--deep) / -2 - 14px); right: auto; top: calc(50% - 13px); box-shadow: 0 0 0 4px var(--tile-face); }
 
-@media (min-width: 640px) {
-  .sx-lesson-page .sx-match-side.sx-key-tile { --tile-h: 72px; padding-inline: 26px; font-size: 19px; line-height: 26px; }
-}
-@media (min-width: 640px) and (max-height: 759px) {
-  .sx-lesson-page .sx-match-side.sx-key-tile { --tile-h: 60px; font-size: 18px; line-height: 24px; }
-}
+@media (min-width: 640px) { .sx-match-side.sx-key-tile { padding-inline: 26px; } }
 @media (max-width: 639px) {
   .sx-match-grid { --gap: 32px; --bit: 26px; --deep: 13px; }
-  .sx-match-side.sx-key-tile { padding-inline: 12px; }
-  [data-side='left'].sx-key-tile { padding-right: 20px; }
+  .sx-match-side.sx-key-tile { padding-inline: 10px; }
+  [data-side="left"].sx-key-tile { padding-right: 18px; }
 }

@@ -8,8 +8,9 @@ import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type Po
 import { shuffled, type MatchPairsInput, type PageDoc } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import type { TileLook } from '../core/AnswerTile'
-import { useDrag } from '../core/drag'
-import { Rich } from '../core/Rich'
+import { canScroll, useDrag } from '../core/drag'
+import { OpenAnswer, useLongAnswers } from '../core/LongAnswers'
+import { Question } from '../core/Question'
 import { Sign } from '../core/Sign'
 import { useSlide } from '../core/slide'
 import { spoken } from '@syntax-platform/course/parts/core/text'
@@ -26,6 +27,8 @@ interface Place extends End { left: number; right: number; top: number; bottom: 
 /** How far from its place beside a partner a piece starts to be drawn in, and how much further it is held. */
 const REACH = 48
 const HOLD = 20
+/** The lines a piece may have before it is cut. */
+const LINES = { phone: 4, desk: 3 }
 /** The two edges of a joined pair are drawn as one line. */
 const SEAM = 2
 const same = (a: End | null, b: End | null) => a?.side === b?.side && a?.id === b?.id
@@ -122,8 +125,8 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
     context.cue?.('select')
   }
 
-  const start = (event: PointerEvent<HTMLButtonElement>, end: End) => {
-    if (closed || locked(leftOf(end))) return
+  const start = (event: PointerEvent<HTMLElement>, end: End) => {
+    if ((event.target as Element).closest('.sx-answer-open') || closed || locked(leftOf(end))) return
     const root = grid.current!
     const piece = event.currentTarget
     let places: Place[] = []
@@ -183,19 +186,19 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
         part(end)
         setSaid(`${say(end)} parted from ${say(partner)}.`)
       },
-    }, 'sideways')
+    }, canScroll(root) ? 'sideways' : 'now')
   }
 
   useEscape(Boolean(armed), () => { setArmed(null); setSaid('Let go.') })
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const tile = (event.target as HTMLElement).closest<HTMLElement>('[data-side]')
-    if (!tile || event.altKey || event.ctrlKey || event.metaKey) return
+    if (!tile || (event.target as Element).closest('.sx-answer-open') || event.altKey || event.ctrlKey || event.metaKey) return
     const end = { side: tile.dataset.side as Side, id: tile.dataset.id! }
     const row = order[end.side].indexOf(end.id)
     const go = (side: Side, at: number) => {
       const next = order[side][(at + order[side].length) % order[side].length]!
-      grid.current?.querySelector<HTMLElement>(`[data-side="${side}"][data-id="${CSS.escape(next)}"]`)?.focus()
+      grid.current?.querySelector<HTMLElement>(`[data-side="${side}"][data-id="${CSS.escape(next)}"] > .sx-match-press`)?.focus()
     }
     if (event.key === 'ArrowUp') go(end.side, row - 1)
     else if (event.key === 'ArrowDown') go(end.side, row + 1)
@@ -219,16 +222,27 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
     return left ? 'picked' : undefined
   }
 
+  const long = useLongAnswers({
+    answers: useMemo(() => [...input.pairs.map(pair => softened(pair.left)), ...input.pairs.map(pair => softened(pair.right))], [input]),
+    group: grid,
+    lookOf(index) {
+      const at = index % input.pairs.length
+      return lookOf({ side: index === at ? 'left' : 'right', id: input.pairs[at]!.id })
+    },
+    lines: LINES,
+  })
+
   const reaching = held ?? armed
   const tile = (end: End, row: number) => {
     const look = lookOf(end)
     const partner = partnerOf(end)
     const done = closed || locked(leftOf(end))
+    const index = lefts.indexOf(end.id) + (end.side === 'left' ? 0 : lefts.length)
+    const cut = long.isCut(index)
     const verdict = look === 'right' ? ', right' : look === 'shown' ? ', the answer' : look === 'again' ? ', not this one' : ''
     return (
-      <button
+      <div
         key={end.id}
-        type="button"
         className="sx-match-side sx-key-tile"
         style={{ gridColumn: end.side === 'left' ? 1 : 2, gridRow: row + 1 }}
         data-side={end.side}
@@ -237,29 +251,40 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
         data-armed={same(armed, end) || undefined}
         data-held={same(held, end) || undefined}
         data-joined={!!partner || undefined}
+        data-apart={(partner && same(held, partner)) || undefined}
         data-over={same(over, end) || undefined}
         data-aim={(reaching && reaching.side !== end.side && !done) || undefined}
-        data-testid={`match-${end.side}-${end.id}`}
-        aria-pressed={same(armed, end)}
+        data-cut={cut || undefined}
         aria-disabled={done || undefined}
-        aria-label={`${say(end)}${partner ? `, joined to ${say(partner)}` : ''}${partner ? verdict : ''}`}
-        onClick={() => press(end)}
         onPointerDown={event => start(event, end)}
       >
-        <span className="sx-match-words"><Rich text={softened(words.get(end.id)![end.side])} full /></span>
+        <button
+          type="button"
+          className="sx-match-press"
+          data-look={look}
+          data-testid={`match-${end.side}-${end.id}`}
+          aria-pressed={same(armed, end)}
+          aria-disabled={done || undefined}
+          aria-label={`${say(end)}${partner ? `, joined to ${say(partner)}` : ''}${partner ? verdict : ''}`}
+          onClick={() => press(end)}
+        >
+          <span className="sx-match-words" data-answer={index}>{long.words(index)}</span>
+        </button>
+        {cut ? <OpenAnswer onOpen={() => long.open(index)} /> : null}
         {/* One sign for each pair, on the joint: the pair is what was right or not, never each half of it. */}
         {judged && partner && end.side === 'right' ? <Sign of={look === 'again' ? 'cross' : 'tick'} /> : null}
-      </button>
+      </div>
     )
   }
 
   return (
-    <div className="sx-match sx-part" data-testid="page-match-pairs">
-      <p className="sx-page-prompt"><Rich text={input.prompt} /></p>
-      <div className="sx-match-grid" ref={grid} data-holding={held ? '' : undefined} onKeyDown={onKeyDown}>
+    <div className="sx-match" data-testid="page-match-pairs">
+      <Question text={input.prompt} />
+      <div className="sx-match-grid sx-part" ref={grid} data-holding={held ? '' : undefined} onKeyDown={onKeyDown}>
         <div className="sx-match-col" role="group" aria-label="Left side">{order.left.map((id, row) => tile({ side: 'left', id }, row))}</div>
         <div className="sx-match-col" role="group" aria-label="Right side">{order.right.map((id, row) => tile({ side: 'right', id }, row))}</div>
       </div>
+      {long.window}
       <p className="sx-page-said" role="status" aria-live="polite">{judged ? '' : said}</p>
     </div>
   )
