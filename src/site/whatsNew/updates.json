@@ -1,5 +1,24 @@
 [
   {
+    "id": "v0.2.13",
+    "version": "v0.2.13",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "Search Before You Sign In",
+    "intro": "Community on a phone has its search back for visitors.",
+    "parts": [
+      {
+        "title": "On a Phone",
+        "points": [
+          {
+            "lead": "Search is back.",
+            "text": "Without an account, the first page of Community has its search box again."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.12",
     "version": "v0.2.12",
     "date": "2026-12-24",
