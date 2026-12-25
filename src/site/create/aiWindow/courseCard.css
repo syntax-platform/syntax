@@ -60,14 +60,10 @@
 .sx-card-where[aria-expanded='true'] svg { transform: rotate(180deg); }
 
 /* It stands above the course, in the colour of a warning and never the course's own. */
-.sx-card-warning { display: flex; gap: 12px; padding: 16px; background: #ffd23f; color: #1f1600; }
-.sx-card-warning > svg { flex: none; width: 24px; height: 24px; margin-top: 1px; }
-.sx-card-warning > div { flex: 1; min-width: 0; }
-.sx-card-warning h3 { margin: 0 0 6px; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; line-height: 23px; text-wrap: balance; }
-.sx-card-warning p { margin: 0 0 8px; font-size: 15px; font-weight: 500; line-height: 22px; text-wrap: pretty; }
-.sx-card-warning > div > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.sx-card-warning { display: flex; align-items: center; gap: 16px; padding: 12px 14px 14px 16px; background: #ffd23f; color: #1f1600; }
+.sx-card-warning p { flex: 1; min-width: 0; margin: 0; font-size: 15px; font-weight: 500; line-height: 21px; text-wrap: pretty; }
+.sx-card-warning strong { font-weight: 800; }
 .sx-card .sx-card-warning .sx-key { --key-face: #1f1600; --key-hover: #1f1600; --key-side: #000; --key-line: transparent; --key-shine: transparent; --key-ink: #fff; flex: none; }
-.sx-card .sx-card-warning .sx-key.is-quiet { --key-face: transparent; --key-hover: rgb(31 22 0 / 0.1); --key-side: transparent; --key-ink: #1f1600; }
 .sx-card .sx-card-warning .sx-key:focus-visible { outline: 3px solid #1f1600; outline-offset: 2px; }
 
 /* The one white key, as on an open course. */
@@ -119,8 +115,7 @@
 .sx-card-blank p { margin: 0; }
 
 @container card (max-width: 460px) {
-  .sx-card-warning { display: block; }
-  .sx-card-warning > svg { margin-bottom: 6px; }
+  .sx-card-warning { flex-direction: column; align-items: flex-end; gap: 10px; }
   .sx-card-head { gap: 10px; padding-left: 12px; }
   .sx-card-object.sx-pixels { width: 46px; height: 44px; }
 }
