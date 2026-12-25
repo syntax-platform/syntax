@@ -476,7 +476,7 @@ describe('the level of a course', () => {
     expect(told).not.toContain('Definitions are exact')
     expect(told).not.toContain('apples')
     const kept = planKept({ ...plan(), subject: 'maths', level: 'university' }, 'c1', null, kinds)
-    expect(kept).toContain('linearity of expectation')
+    expect(kept).toContain('telescoping')
     expect(kept).toContain('It is for Middle School; yours takes the steps, terms and questions of University.')
     // A new chat has not read what the plan was made with.
     expect(planGoesOn({ ...plan(), level: 'university' }, 'c1', { lessons: [] }, kinds)).toContain('Definitions are exact')
@@ -544,4 +544,24 @@ describe('the level of a course', () => {
 it('reads ÷ in a line of tiles, where its reader knows only the sign from maths', () => {
   const [page] = tidyPages([{ kind: 'build-from-tiles', prompt: 'Build it.', line: '? ÷ ? = 300', tiles: ['600', '÷ 2'], mistakes: [{ tiles: ['600', '÷ 5'], say: 'No.' }] }]) as { input: object }[]
   expect(page!.input).toMatchObject({ line: '? \\div ? = 300', tiles: ['600', '\\div 2'], mistakes: [{ tiles: ['600', '\\div 5'] }] })
+})
+
+it('knows the refused pages by their kinds when they come back without a number', () => {
+  const page = (kind: string, id: string) => ({ id, kind, input: { why: id } })
+  const draft = { pages: [page('keypad', 'a'), page('text', 'b'), page('put-in-order', 'c'), page('keypad', 'd'), page('text', 'e')], words: [], refused: [3, 2] }
+  const both = mendPages(draft as never, [{ kind: 'put-in-order', why: 'new c' }, { kind: 'keypad', why: 'new d' }])
+  expect('pages' in both && both.pages.map(one => (one as { input: { why: string } }).input.why)).toEqual(['a', 'b', 'new c', 'new d', 'e'])
+  for (const sent of [[{ kind: 'text', why: 'x' }, { kind: 'keypad', why: 'y' }], [{ kind: 'put-in-order', why: 'x' }]]) expect(mendPages(draft as never, sent)).toHaveProperty('fix')
+})
+
+it('keeps a name made of capitals for the lesson that explains it, and reads "or" as the small word', () => {
+  const about = (word: string) => ({
+    subject: 'code', topic: 'How a website is found', learner: 'new to it', name: 'Finding a Website', goal: 'Say how a name becomes a page.', knows: [], later: [],
+    lessons: ['First', 'Second'].map((name, n) => ({ id: name.toLowerCase(), name, can: 'say it', teach: 'x', by: 'keypad: x', trap: 'x', words: n ? [{ word, means: 'x' }] : [] })),
+  }) as never
+  const lesson = (body: string) => ({ id: 'first', name: 'First', pages: [{ id: 'a', kind: 'text', input: { body } }] }) as never
+  const early = (word: string, body: string) => lessonProblems(about(word), null, lesson(body), []).filter(one => one.message.includes('is not explained until')).length
+  expect(early('DNS', 'The browser asks DNS for the number.')).toBe(1)
+  expect(early('OR', 'It opens by name or by number.')).toBe(0)
+  expect(early('browser', 'Open the browser.')).toBe(0)
 })

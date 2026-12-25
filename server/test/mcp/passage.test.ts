@@ -1,5 +1,6 @@
-// The card a person sees is the one packed in the release of the MCP their connection uses. When it cannot show a
-// passage, the server neither makes one nor tells the AI about it. This stays true when a newer release moves in.
+// The card a person sees is the one of the MCP their connection uses: Stable's is packed with it, Beta's is built from
+// this repository and shows every kind there is. When a card cannot show a passage, the server neither makes one nor
+// tells the AI about it. This stays true when Stable's moves up.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
@@ -18,8 +19,7 @@ const lessons = ['First Look', 'Second Look'].map(name => ({ name, can: 'find a 
 const plan = { subject: 'writing', topic: 'Reading a story', learner: 'reads well', key: keyOf('writing', levelOf({ subject: 'writing', learner: 'reads well' })), name: 'Reading a River Story', goal: 'Read a short text closely and find what it says.', lessons }
 
 for (const channel of ['stable', 'beta'] as const) {
-  const card = readFileSync(fileURLToPath(new URL('../card.html', import.meta.resolve(`mcp-${channel}`))), 'utf8')
-  const shown = /["'`]passage["'`]/.test(card)
+  const shown = channel === 'beta' || /["'`]passage["'`]/.test(readFileSync(fileURLToPath(new URL('../card.html', import.meta.resolve('mcp-stable'))), 'utf8'))
 
   test(`tools from ${channel}, whose card ${shown ? 'shows' : 'cannot show'} a passage, ${shown ? 'are' : 'are never'} given one`, async () => {
     const user = `reader-${channel}`
@@ -48,7 +48,8 @@ for (const channel of ['stable', 'beta'] as const) {
   })
 
   test(`the card of ${channel} leaves out no page of a course it is sent, and its AI cannot save the words over the page`, async () => {
-    const packed = (file: string) => import(new URL(`../node_modules/@syntax-platform/course/dist/${file}`, import.meta.resolve(`mcp-${channel}`)).href)
+    const rules = channel === 'beta' ? new URL('./', import.meta.resolve('@syntax-platform/course')) : new URL('../node_modules/@syntax-platform/course/dist/', import.meta.resolve('mcp-stable'))
+    const packed = (file: string) => import(new URL(file, rules).href)
     const [{ LessonEngine }, { courseKinds: packedKinds }] = await Promise.all([packed('index.js'), packed('parts/index.js')])
     const user = `keeper-${channel}`
     const course = sampleCourse(`kept-${channel}`)

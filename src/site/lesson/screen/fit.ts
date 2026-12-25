@@ -1,6 +1,6 @@
 // A page is as large as its room lets it be, and the tallest reply it can give has its place kept free from the start, so
-// nothing moves when one comes. What is pressed and dragged is as large as it can be (--fit), a picture then takes all that
-// is left (--high), and what is still free stands over and under the page as one group (--top).
+// nothing moves when one comes. What is pressed and dragged is as large as it can be (--fit), and a picture then takes all
+// that is left (--high).
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Stand } from './LessonStage'
 import { USED } from './moves'
@@ -8,6 +8,9 @@ import { USED } from './moves'
 const PHONE = '(max-width: 639px)'
 /** A phone on its side has its reply beside the page, where it takes no room from it. */
 const REPLY_BESIDE = '(min-width: 640px) and (max-height: 500px)'
+/** Room for a picture beside the words. */
+const WIDE = '(min-width: 1000px) and (min-height: 501px)'
+const LEAST_PICTURE = 240
 const STEPS = 8
 /** A phone page that is too full at its least size is drawn together this much further (--tight). */
 const TIGHT = 10
@@ -15,8 +18,6 @@ const TIGHT = 10
 const LEAST_SAID = 62
 /** What the bar, the frame and a reply of one line take from a computer's window, where sizes.css does not say. */
 const TAKEN = 374
-/** More lines than this are a passage to read, so they are set as reading text is. */
-const QUESTION_LINES = 6
 
 const padded = (el: HTMLElement) => {
   const { paddingTop, paddingBottom } = getComputedStyle(el)
@@ -30,24 +31,13 @@ function measureReply(stage: HTMLElement) {
   return { silent: silent.offsetHeight, more: Math.max(...notes.map(note => note.offsetHeight)) - silent.offsetHeight, padding: padded(notes[0]!) }
 }
 
-function markLongQuestions(column: HTMLElement): void {
-  const questions = [...column.querySelectorAll<HTMLElement>('.sx-page-prompt')]
-  for (const question of questions) {
-    if (question.hasAttribute('data-long')) delete question.dataset.long
-  }
-  const long = questions.map(question => question.clientHeight > parseFloat(getComputedStyle(question).lineHeight) * (QUESTION_LINES + 0.5))
-  questions.forEach((question, i) => {
-    if (long[i]) question.dataset.long = ''
-  })
-}
-
 /** Gives what is in the page its size. Returns how tall a reply's words may be, or null when it has none. */
-function fitPage(stage: HTMLElement, column: HTMLElement): number | null {
+function fitPage(stage: HTMLElement, column: HTMLElement, beside = false): number | null {
+  column.toggleAttribute('data-beside', beside)
   const { style } = column
   const phone = matchMedia(PHONE).matches
-  if (phone) markLongQuestions(column)
   stage.style.removeProperty('--kept')
-  for (const name of ['--fit', '--tight', '--taken', '--high', '--top']) style.removeProperty(name)
+  for (const name of ['--fit', '--tight', '--taken', '--high']) style.removeProperty(name)
   const reply = measureReply(stage)
 
   const note = stage.hasAttribute('data-said') ? stage.closest('.sx-lesson-frame')?.querySelector<HTMLElement>('.sx-lesson-shelf > .sx-lesson-note') : null
@@ -91,8 +81,9 @@ function fitPage(stage: HTMLElement, column: HTMLElement): number | null {
       left = leftNow()
     }
   }
-  // In the middle of all the room there is, or as near to it as leaves the reply its place.
-  style.setProperty('--top', `${Math.max(0, Math.floor(Math.min((whole - column.offsetHeight) / 2, left)))}px`)
+  // One column while its picture is large enough to be the question. Else the picture gets the whole height, beside the words.
+  const picture = column.querySelector<HTMLElement>('.sx-one > :is(.sx-lesson-view:not([data-low]), .sx-page-figure)')
+  if (!beside && picture && matchMedia(WIDE).matches && (left < 0 || (picture === view && view.offsetHeight < LEAST_PICTURE))) return fitPage(stage, column, true)
   if (!reply) return null
   /** What the page itself leaves free. Less than the reply wants only where the page cannot get smaller. */
   const spare = room - column.offsetHeight

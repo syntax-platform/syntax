@@ -26,6 +26,12 @@
 .sx-key-tile .sx-code { padding: 0; background: none; font-weight: 600; }
 .sx-code[data-short] { white-space: nowrap; }
 .sx-maths .katex { font-size: 1.2em; }
+/* A letter in an answer stands on a colour of its own. */
+.sx-letter { --face: color-mix(in srgb, var(--sx-ink) 12%, transparent); padding: 0.06em 0.16em; border-radius: 3px; background: var(--face); }
+.sx-letter[data-letter='x'] { --face: color-mix(in srgb, #2f63f5 26%, transparent); }
+.sx-letter[data-letter='y'] { --face: color-mix(in srgb, #e0492a 26%, transparent); }
+:root[data-theme='dark'] .sx-letter[data-letter='x'] { --face: color-mix(in srgb, #3f6fff 48%, transparent); }
+:root[data-theme='dark'] .sx-letter[data-letter='y'] { --face: color-mix(in srgb, #e0492a 48%, transparent); }
 
 /* Figures: the one coloured thing on a page at rest. */
 .sx-figure { margin: 0 0 16px; border-radius: 12px; background: var(--fig-bg); }

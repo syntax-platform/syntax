@@ -1,16 +1,16 @@
 /* A lesson's pages: the words and the answers. The answers' material is ui/key. */
 
-/* What is asked is the loudest thing on the page. Nothing small stands over it: the facts it needs are
-   under it, in the size a text is read in. */
+/* What is asked is a sentence at the left edge of what is handled, in the size a text is read in. The thing itself is loud. */
+.sx-lesson { --story: 18px; }
+@media (min-width: 640px) { .sx-lesson { --story: 21px; } }
 .sx-question { display: flex; flex-direction: column; gap: 10px; }
 .sx-page-prompt,
 .sx-page-facts,
 .sx-page-how,
 .sx-page-text p { margin: 0; }
-.sx-page-prompt { font-size: var(--say); line-height: 1.25; font-weight: 600; letter-spacing: -0.018em; text-wrap: balance; }
-.sx-page-prompt:is([data-long], [data-read]) { font-size: var(--read); line-height: 1.5; font-weight: 500; letter-spacing: normal; text-wrap: pretty; }
+.sx-page-prompt { font-size: var(--story, 18px); line-height: 1.5; font-weight: 500; text-wrap: pretty; }
+:is(.sx-page-facts, .sx-page-how) { font-size: var(--story, 18px); line-height: 1.5; text-wrap: pretty; }
 .sx-page-how { color: color-mix(in srgb, var(--sx-ink-muted) 65%, var(--sx-ink)); }
-:is(.sx-page-facts, .sx-page-how) { font-size: var(--read); line-height: 1.5; text-wrap: pretty; }
 .sx-page-text { display: flex; flex-direction: column; gap: 12px; margin: 0; font-size: var(--read); line-height: 1.55; text-wrap: pretty; }
 /* A title belongs to the words under it. */
 .sx-page-title + .sx-page-text { margin-top: calc(14px - var(--lesson-between)); }
@@ -22,8 +22,6 @@
 .sx-page-title { margin: 0; font-size: var(--say); line-height: 1.2; font-weight: 600; letter-spacing: -0.018em; text-wrap: balance; }
 
 .sx-page-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lesson-near); }
-.sx-page-choices[data-pair] { --lesson-tall: var(--lesson-pair); grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.sx-page-choices:not([data-pair]) .sx-page-choice { display: flex; align-items: center; gap: 14px; padding-inline: 18px; text-align: left; }
 .sx-page-choice-words { flex: 1; min-width: 0; text-wrap: pretty; }
 .sx-page-figure { width: 100%; max-width: 440px; margin-inline: auto; }
 .sx-page-view { display: grid; grid-template-rows: minmax(0, 1fr); }
@@ -35,19 +33,5 @@
 .sx-page-note { margin: 0; padding: 12px 16px; border-radius: 14px; background: var(--sx-tint-1); color: var(--sx-ink); font-size: 17px; line-height: 24px; }
 
 @media (max-width: 639px) {
-  /* A short value in a tile of its own is as large as the question, or as its longest word allows: half the page less
-     the tile's own room, shared between that word's letters. */
-  .sx-lesson-page .sx-page-choices[data-pair] .sx-page-choice {
-    padding-inline: 10px;
-    font-size: clamp(15px, calc((50vw - var(--side) - 30px) / (var(--longest, 1) * 0.7)), var(--say));
-  }
   .sx-page-figure :is(svg, img) { max-height: var(--lesson-figure); }
-}
-
-/* A short, wide window puts the figure beside the question, so nothing has to scroll. */
-@media (min-width: 900px) and (max-height: 799px) {
-  .sx-page-choose[data-figure] { display: grid; grid-template: 'say figure' auto 'answers figure' auto / minmax(0, 1fr) 400px; gap: 20px 48px; }
-  .sx-page-choose[data-figure] .sx-question { grid-area: say; align-self: end; }
-  .sx-page-choose[data-figure] .sx-page-figure { grid-area: figure; align-self: center; }
-  .sx-page-choose[data-figure] .sx-page-choices { grid-area: answers; align-self: start; }
 }

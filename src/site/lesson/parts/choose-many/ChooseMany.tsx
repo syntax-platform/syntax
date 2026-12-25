@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import type { ChooseManyInput, PageDoc } from '@syntax-platform/course'
 import type { PageAnswer, PageContext } from '../../../course/pageTypes'
-import { AnswerTile, pairing, type TileLook } from '../core/AnswerTile'
+import { AnswerTile, inRow, type TileLook } from '../core/AnswerTile'
 import { useGlad } from '../core/glad'
 import { stacked } from '../core/fractions'
 import { useLongAnswers } from '../core/LongAnswers'
@@ -33,7 +33,6 @@ export function ChooseManyPage({ page, context }: { page: PageDoc; context: Page
     setAnswer({ value: next, evaluation: 'unsubmitted' })
   }
 
-  const pair = pairing(input.choices)
   const glad = useGlad(answer.evaluation === 'correct')
   const group = useRef<HTMLDivElement>(null)
   const long = useLongAnswers({
@@ -48,9 +47,9 @@ export function ChooseManyPage({ page, context }: { page: PageDoc; context: Page
   })
 
   return (
-    <div className="sx-many sx-lesson-group" data-testid="page-choose-many">
+    <div className="sx-many sx-lesson-group sx-one" data-testid="page-choose-many">
       <Question id={`${page.id}-prompt`} text={input.prompt} how="Choose all that apply" />
-      <div ref={group} className={pair['data-pair'] ? 'sx-page-choices' : 'sx-page-choices sx-lesson-rows'} {...pair} style={{ ...pair.style, ...glad }} role="group" aria-labelledby={`${page.id}-prompt`}>
+      <div ref={group} className="sx-page-choices" data-in={inRow(input.choices, 4)} style={glad} role="group" aria-labelledby={`${page.id}-prompt`}>
         {input.choices.map((choice, index) => {
           const look = lookOf(choice.id, input, answer)
           const on = picked.includes(choice.id)

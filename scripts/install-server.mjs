@@ -34,6 +34,7 @@ await Promise.all([
   run('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], courseDir).then(() =>
     run('npm', ['run', 'build'], courseDir),
   ),
+  run('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], join(root, 'packages/mcp')),
   run('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], join(root, 'server')),
 ])
 linkCourse()

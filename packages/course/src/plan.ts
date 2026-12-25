@@ -86,8 +86,9 @@ export interface Plan {
 }
 
 /** Whether a word that a later lesson explains may not be used before it. An everyday word ("battery", "double", "text")
- *  is fair at any time, so only the ones on the subject's own list wait. */
-const waitsItsTurn = (subject: Teaching, word: string) => subject !== 'language' && specialOf(subject).includes(word.toLowerCase())
+ *  is fair at any time, so only the ones on the subject's own list wait, and names made of capitals, like DNS. */
+const waitsItsTurn = (subject: Teaching, word: string) => subject !== 'language' && (CAPITALS.test(word) || specialOf(subject).includes(word.toLowerCase()))
+const CAPITALS = /^[A-Z][A-Z0-9]{1,5}$/
 
 /** One part of the skill, by its heading, so that an AI is given each at the moment it is needed. */
 function part(name: 'Ask' | 'Plan' | 'Write' | 'Look back'): string {
@@ -161,7 +162,7 @@ const EXAMPLE = {
 const LEARNED_BY: Record<Way, readonly (readonly [kind: string, does?: string])[]> = {
   code: [['run-code', 'make it do this'], ['keypad', 'what does it print'], ['fill-gaps', 'finish the line'], ['put-in-order', 'build the program'], ['choose-one', 'what does the screen show']],
   language: [['fill-gaps', 'say it'], ['match-pairs', 'tell them apart'], ['put-in-order', 'build the talk'], ['choose-one', 'what does it mean here']],
-  maths: [['change-and-see', 'set amounts until a result is right; Syntax works it out'], ['take-hold', 'pull, tap or take apart the picture itself'], ['keypad'], ['plot', 'move a line or a point'], ['build-from-tiles'], ['choose-one', 'which is larger, what happens now']],
+  maths: [['change-and-see', 'set amounts until a result is right; Syntax works it out'], ['take-hold', 'pull, tap or take apart the picture itself'], ['keypad'], ['plot', 'move a line or a point'], ['choose-points', 'find the place on a graph'], ['move-shape', 'say how a shape moves, then watch it do so'], ['build-from-tiles'], ['choose-one', 'which is larger, what happens now']],
   puzzles: [['solve-clues', 'work out an order or a match'], ['choose-many', 'every place that is still open'], ['keypad', 'how many are left'], ['choose-one', 'what is sure']],
   science: [['change-and-see', 'set things up and watch what happens; Syntax works it out from your formula, and draws circuits'], ['solve-clues', 'work an order out from evidence'], ['plot'], ['keypad'], ['put-in-order'], ['choose-one', 'what happens now']],
   history: [['put-in-order', 'what led to what'], ['solve-clues', 'work it out from evidence'], ['choose-one', 'decide as they had to'], ['fill-gaps']],
@@ -174,7 +175,7 @@ const MOVING = ['change-and-see', 'take-hold', 'plot', 'solve-clues']
 const turnsOn = (way: Way, offers: Offers): string[] =>
   MOVING.filter(kind => offers.get(kind) && (kind !== 'take-hold' || way === 'maths') && (way === 'puzzles' ? kind === 'solve-clues' : (way === 'science' || way === 'maths') && offers.get('change-and-see')))
 const byAsking = (way: Way, offers: Offers) => LEARNED_BY[way][0]![0] in { 'change-and-see': 1, 'solve-clues': 1 } && !offers.get(LEARNED_BY[way][0]![0])
-const FOUND_BY_ASKING = 'They find an idea out on two or three small questions about one picture or case, with one thing changed each time: 1 pump, then 2, then 4. Then one text page says what is true of every case, and because of what.'
+const FOUND_BY_ASKING = 'They find an idea out on two or three small questions about one picture or case, with one thing changed each time: 1 pump, then 2, then 4. Then one text page answers the one thing they ask now.'
 function foundOn(way: Way, topic: string, offers: Offers): string {
   const pages = LEARNED_BY[way].filter(([kind]) => offers.get(kind) && !(way === 'maths' && DRAWS.includes(kind) && !DRAWN.test(topic)))
   const turns = turnsOn(way, offers).join(', ').replace(/, ([^,]+)$/, ' or $1')
@@ -340,7 +341,7 @@ const SAME_FORM: Record<string, string> = { expression: 'any', simplified: 'any'
 /** Where the people in a puzzle are made up, so its clues say who came first. */
 const PUZZLES = /\b(?:logic|puzzles?|riddles?|clues?|deduction)\b/i
 const WHY_RIGHT = new Set(['keypad', 'build-from-tiles'])
-const KNOWS_WHY = new Set(['choose-one', 'choose-many', 'match-pairs', 'put-in-order', 'fill-gaps', 'change-and-see'])
+const KNOWS_WHY = new Set(['choose-one', 'choose-many', 'choose-points', 'match-pairs', 'put-in-order', 'fill-gaps', 'change-and-see'])
 type Loose = Record<string, any>
 const NOTE = /^`?(?:#\s|\/\/)/
 /** Gives every line of a list its id, and takes a bare text for a line that is only its words. */
@@ -539,6 +540,9 @@ export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): {
   const refused = draft.refused ?? []
   const names = (by: number) => refused.length > 0 && refused.every(at => changes.some(({ n, said }) => said && n === at + by))
   if (!names(0) && names(1) && changes.every(({ n = 0, said }) => said && n > 0)) for (const change of changes) change.n! -= 1
+  // Just the refused pages again, in their order and of their kinds, with no number or with it in the wrong place.
+  const again = [...refused].sort((a, b) => a - b)
+  if (again.length === changes.length && changes.every(({ n, page, said }, i) => !said && n === -1 && (page as Loose | null)?.kind === draft.pages[again[i]!]?.kind)) changes.forEach((change, i) => { change.n = again[i]! })
   if (!changes.every(({ n = -1 }) => n >= 0 && n in draft.pages)) {
     if (!changes.some(({ said }) => said) && sent.length * 2 > draft.pages.length) return whole
     return { fix: `Say which page each of these is, with "at", a number from 0 to ${draft.pages.length - 1}. Or send the whole lesson without it.` }
@@ -572,8 +576,8 @@ export function howToMend(problems: readonly { at: string }[]): string {
 export const lessonFixes = {
   'lesson-short': `Let them try it two or three times, name it, then have them use it a step harder each time. ${LESSON_PAGES.least} to ${LESSON_PAGES.most} pages.`,
   'ends-telling': 'End on a question: a new case where the usual mistake gives a tempting answer. The last thing said goes in its "why".',
-  'telling-long': 'Cut what they could already say from the pages before. Keep what does what to which, and what that makes happen. Add nothing.',
-  'not-explained': 'Add a text page after the first two or three questions, 45 words at most: what does what to which, so that one thing leads to the next, and nothing they could already say.',
+  'telling-long': 'Keep the one thing they ask after those questions, its answer and its name. A second why is another page, with something to do in between. Add nothing.',
+  'not-explained': 'Add a text page after the first two or three questions, 35 words at most: the one thing they ask then, its answer, and its name if a beginner\'s book has one.',
   'opens-telling': 'Start with the page after it, so they try first. What they need to try it goes in "before".',
   'many-new-words': 'Keep the word this page is about. Take the others out of it, and give each to the page where it is first used, with its meaning in "before".',
   'tells-more': `Leave a text page out, or make it a page to do: ${DOING_FOR_EACH} pages to do for each page to read.`,
@@ -789,7 +793,7 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   }
   pages.forEach((page, n) => {
     const said = proseOf(saidIn(page))
-    for (const { word, lesson: name } of later) if (has(said, word)) flag(n, word, `"${word}" is not explained until "${name}". It stands in ${around(said, word)}.`)
+    for (const { word, lesson: name } of later) if (CAPITALS.test(word) ? new RegExp(`\\b${word}s?\\b`).test(said) : has(said, word)) flag(n, word, `"${word}" is not explained until "${name}". It stands in ${around(said, word)}.`)
     // An f-string is a word of its own, and the page that names it says what it is.
     const alone = said.replace(/\bf-strings?\b/gi, '')
     for (const word of special) if (has(alone, word)) flag(n, word, `"${word}" is used in ${around(said, word)}, and nothing has said what it means.`)
@@ -886,7 +890,7 @@ const USEFUL: Record<string, string> = {
   'take-hold': 'to find the idea by hand: they pull, tap or take away parts of the picture until the goal is true. The best page there is for the main idea of a lesson, where it can be handled',
   text: 'to explain what they just did, {body} with an empty line between paragraphs',
   passage: 'for a text over 120 words, such as a story, poem or source, with about four questions after it: {title, author, source, text}. A question on some of its words copies them in mark, beside kind',
-  'choose-one': 'to predict or judge', 'choose-many': 'to find everything that fits: a choose-one with right: true on more than one', 'match-pairs': 'to tell similar things apart, 3 to 5 of them, every right side different: {prompt, why, pairs: [{left, right}]}',
+  'choose-one': 'to predict or judge', 'choose-many': 'to find everything that fits: a choose-one with right: true on more than one', 'choose-points': 'to choose on a graph itself, one point or every one that fits: where it turns, where it falls, which month. {prompt, x: {min, max}, y: {min, max}, curves: [{formula}], points: [{x, y, right: true}, {x, y, hint}]}', 'move-shape': 'to slide, turn, mirror or stretch a shape: the learner fills in the move, and on Check the shape does it. {prompt, x: {min, max}, y: {min, max}, shape: [[1, 1], [1, 3], [4, 1]], moves: [{slide: [3, -2]}] or {turn: 90} or {mirror: ["x", 0]} or {stretch: 2}}', 'match-pairs': 'to tell similar things apart, 3 to 5 of them, every right side different: {prompt, why, pairs: [{left, right}]}',
   'put-in-order': 'for lines of code or causes, 3 to 6 items sent as texts in the right order, where each needs the one before it. The same line may come twice. Never a ranking, never steps that also work in another order',
   'fill-gaps': 'to write part of a line of code or a sentence', keypad: 'to work out a number', 'build-from-tiles': 'to build a line of maths from numbers and single letters, with one = sign; never f(a)',
   'change-and-see': `to try out a circuit, a price, a force. Syntax works out the answer. A control with only a name is a switch, {name: 'gas', choices: ['Oxygen', 'Neon']} tested as gas = 'Oxygen'. Names are one_word, labels are read. Formulas: + - * / ^ = != < > and or not if(test, this, that) sqrt min(a, b, c) sin(angle * pi / 180). The goal tests a result, never a control, and the prompt says its number: "Make the bill exactly £60". It may be most(profit) or least(cost). What follows is a result too: customers = 100 - price / 2. No numbers in why`,
@@ -894,17 +898,17 @@ const USEFUL: Record<string, string> = {
   plot: 'to move something and see what changes', 'read-code': 'to walk through a program note by note', 'run-code': 'to finish a Python program of 3 to 8 lines, one or two holes, and watch it run. Syntax runs it with every answer: each has to run, and a wrong one has to print something else. say tells what it then did', 'write-code': 'to write and run Python, JavaScript or TypeScript. when runs the same program with another value from above, so every branch is tested. Test a function with {run: "double(4)", gives: 8} instead',
 }
 /** Kinds whose line above says all there is to send. */
-const TOLD = ['choose-many', 'match-pairs']
+const TOLD = ['choose-many', 'choose-points', 'move-shape', 'match-pairs']
 /** Kinds that would be the wrong tool for a subject, or that no course on it ever used. */
 const LEAVE_OUT: Partial<Record<Way, string[]>> = {
-  code: ['passage', 'plot', 'build-from-tiles', 'solve-clues', 'change-and-see', 'read-code'], maths: ['passage', 'read-code', 'run-code', 'write-code', 'put-in-order', 'solve-clues'], science: ['read-code', 'run-code', 'write-code', 'build-from-tiles'],
-  language: ['plot', 'build-from-tiles', 'read-code', 'run-code', 'write-code', 'change-and-see', 'solve-clues'], history: ['plot', 'build-from-tiles', 'read-code', 'run-code', 'write-code'],
-  writing: ['plot', 'build-from-tiles', 'read-code', 'run-code', 'write-code', 'keypad', 'change-and-see', 'solve-clues'], other: ['build-from-tiles', 'read-code', 'run-code', 'write-code'],
-  puzzles: ['passage', 'plot', 'build-from-tiles', 'read-code', 'run-code', 'write-code', 'put-in-order', 'change-and-see'],
+  code: ['passage', 'plot', 'choose-points', 'move-shape', 'build-from-tiles', 'solve-clues', 'change-and-see', 'read-code'], maths: ['passage', 'read-code', 'run-code', 'write-code', 'put-in-order', 'solve-clues'], science: ['read-code', 'run-code', 'write-code', 'build-from-tiles'],
+  language: ['plot', 'choose-points', 'move-shape', 'build-from-tiles', 'read-code', 'run-code', 'write-code', 'change-and-see', 'solve-clues'], history: ['plot', 'choose-points', 'move-shape', 'build-from-tiles', 'read-code', 'run-code', 'write-code'],
+  writing: ['plot', 'choose-points', 'move-shape', 'build-from-tiles', 'read-code', 'run-code', 'write-code', 'keypad', 'change-and-see', 'solve-clues'], other: ['build-from-tiles', 'read-code', 'run-code', 'write-code'],
+  puzzles: ['passage', 'plot', 'choose-points', 'move-shape', 'build-from-tiles', 'read-code', 'run-code', 'write-code', 'put-in-order', 'change-and-see'],
 }
 /** Maths that is drawn, or written with letters. Percentages and chances need neither page. */
-const DRAWN = /algebra|equation|function|graph|slope|\blines?\b|quadratic|parabola|polynomial|factor|bracket|expand|calculus|derivative|integral|trig|\bsine|cosine|triangle|geometr|vector|\bangle/i
-const DRAWS = ['plot', 'build-from-tiles']
+const DRAWN = /algebra|equation|function|graph|slope|\blines?\b|quadratic|parabola|polynomial|factor|bracket|expand|calculus|derivative|integral|trig|\bsine|cosine|triangle|geometr|vector|\bangle|transformation|rotat|reflect/i
+const DRAWS = ['plot', 'choose-points', 'move-shape', 'build-from-tiles']
 /** Kinds with a long example that few lessons need. They are named, and read_kind has the rest. */
 const LOOKED_UP: Partial<Record<Way, string[]>> = { other: ['plot', 'passage'], science: ['plot', 'passage'], history: ['change-and-see'] }
 /** A circuit is drawn from its formulas, which nobody guesses from a page about something else. */

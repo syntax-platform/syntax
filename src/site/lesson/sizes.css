@@ -38,7 +38,6 @@
   --lesson-near: calc(6px + var(--fit) * 0.75px);
   /* An answer: how tall, how tall when two stand side by side, and the room over and under its words. */
   --lesson-tall: calc(47px + var(--fit) * 2px);
-  --lesson-pair: var(--lesson-tall);
   --lesson-room: calc(6px + var(--fit) * 1px);
   /* A keypad's key and the box over it, and a tile that is moved into a space. */
   --lesson-key: calc(44px + var(--fit) * 1.25px);
@@ -53,7 +52,6 @@
   --lesson-view: calc(110px + var(--fit) * 7.5px);
   --lesson-view-most: 640px;
   --lesson-listed: calc(47px + var(--fit) * 3px);
-  --lesson-low: calc(48px + var(--fit) * 3px);
   /* An answer under a picture, and the air between the sentence, the picture and the answers. */
   --lesson-one: calc(52px + var(--fit) * 1px);
   --lesson-one-air: calc(14px + var(--fit) * 1.25px);
@@ -73,16 +71,13 @@
   --lesson-gutter: 72px;
 }
 /* On a computer what is handled is as large as the window lets it be. --lesson-hold is the height between a question of
-   two lines and the place of the reply, and all that is handled shares it: rows by their number (--rows), cards in two rows
-   (--lesson-pair) or in one (--lesson-card), and a picture what is under it leaves (--below, its height with the space over
-   it). Answers under a picture are --lesson-under tall. */
+   two lines and the place of the reply, and a picture has what is under it leaves (--below, its height with the space over
+   it). */
 @media (min-width: 640px) {
-  :root, .sx-lesson-column { --lesson-hold: max(200px, calc((100dvh - var(--taken, 374px) - 148px) * (0.4 + var(--fit) * 0.075))); --lesson-pair: calc(var(--lesson-hold) * 0.35 - var(--lesson-near) / 2); --lesson-card: calc(var(--lesson-hold) * 0.42); --lesson-under: calc(clamp(64px, 9.4dvh, 100px) * (0.68 + var(--fit) * 0.04)); }
-  .sx-lesson-rows { --lesson-tall: clamp(calc(46px + var(--fit) * 1px), calc((var(--lesson-hold) - (var(--rows, 4) - 1) * var(--lesson-near)) / var(--rows, 4)), 88px); }
+  :root, .sx-lesson-column { --lesson-hold: max(200px, calc((100dvh - var(--taken, 374px) - 148px) * (0.4 + var(--fit) * 0.075)));  }
 }
 @media (min-width: 640px) and (max-height: 799px) {
   .sx-lesson-column { --lesson-between: calc(12px + var(--fit) * 0.75px); --lesson-near: calc(6px + var(--fit) * 0.25px); --lesson-tall: calc(45px + var(--fit) * 0.75px); --lesson-room: calc(5px + var(--fit) * 0.375px); --lesson-hold: max(180px, calc((100dvh - var(--taken, 318px) - 112px) * (0.4 + var(--fit) * 0.075))); }
-  .sx-lesson-rows { --lesson-tall: clamp(calc(44px + var(--fit) * 0.5px), calc((var(--lesson-hold) - (var(--rows, 4) - 1) * var(--lesson-near)) / var(--rows, 4)), 72px); }
 }
 /* A question of three lines over keys, beside a picture. */
 @media (min-width: 640px) and (max-height: 709px) {
@@ -95,7 +90,6 @@
 }
 /* Beside a question, one page and the question. */
 @media (min-width: 1000px) and (min-height: 501px) {
-  .sx-lesson-view:not([data-low]) ~ .sx-page-choices { --lesson-under: calc(76px + var(--fit) * 6px); }
   :root, .sx-lesson-column { --lesson-leaf: clamp(26 * var(--lesson-read), 52vw - 40px, 32 * var(--lesson-read)); }
 }
 /* An open book: two pages that face each other, of 50 to 65 letters a line. */
@@ -105,7 +99,6 @@
 @media (min-width: 1600px) and (min-height: 900px) {
   :root, .sx-lesson-column { --lesson-view-most: 820px; --lesson-near: calc(8px + var(--fit) * 1px); --lesson-key: calc(48px + var(--fit) * 1.75px); --lesson-slot: calc(56px + var(--fit) * 3px); --lesson-tile: calc(46px + var(--fit) * 1.25px); }
   .sx-lesson-column { --lesson-tall: calc(56px + var(--fit) * 4px); --lesson-between: calc(16px + var(--fit) * 4px); --lesson-hold: calc((100dvh - var(--taken, 374px) - 180px) * (0.4 + var(--fit) * 0.075)); }
-  .sx-lesson-rows { --lesson-tall: clamp(calc(48px + var(--fit) * 1.5px), calc((var(--lesson-hold) - (var(--rows, 4) - 1) * var(--lesson-near)) / var(--rows, 4)), 108px); }
 }
 @media (max-width: 639px) {
   :root { --fit: 4; }
@@ -114,13 +107,15 @@
     --lesson-between: calc(12px + var(--fit) * 2.75px - var(--tight) * 0.6px);
     --lesson-near: calc(8px + var(--fit) * 0.5px - var(--tight) * 0.4px);
     --lesson-tall: calc(46px + var(--fit) * 5.75px - var(--tight) * 0.25px);
-    --lesson-pair: calc(60px + var(--fit) * 10.5px);
     --lesson-room: calc(8px + var(--fit) * 0.75px - var(--tight) * 0.6px);
     --lesson-key: calc(44px + var(--fit) * 3.75px);
     --lesson-slot: calc(52px + var(--fit) * 5px);
     --lesson-tile: calc(44px + var(--fit) * 3px);
     --lesson-switch: calc(48px + var(--fit) * 2px);
     --lesson-apart: calc(6px + var(--fit) * 1px);
+    --story: calc(18px - var(--tight) * 0.15px);
+    --lesson-one: calc(52px + var(--fit) * 1px - var(--tight) * 0.8px);
+    --lesson-one-air: calc(14px + var(--fit) * 1.25px - var(--tight) * 0.4px);
     /* Not by --fit: a long text is cut to the room, so its words keep one size on every page. */
     --lesson-leaf: 100%;
     --lesson-read-line: 1.54;
@@ -128,13 +123,14 @@
     --lesson-bars: calc(64px + var(--fit) * 8px);
     --lesson-figure: calc(110px + var(--fit) * 40px);
     --lesson-graph: calc(180px + var(--fit) * 36.5px - var(--tight) * 4px);
+    /* A graph with written moves and a tray under it. */
+    --lesson-plane: calc(150px + var(--fit) * 21px);
     /* A drawing beside words that are told. */
     --lesson-told: calc(150px + var(--fit) * 26px);
-    --lesson-view: calc(108px + var(--fit) * 32px - var(--tight) * 2px);
+    --lesson-view: max(128px, calc(108px + var(--fit) * 32px));
     --lesson-view-most: 400px;
     --lesson-listed: calc(44px + var(--fit) * 1.5px);
   }
-  :root, .sx-lesson-column { --lesson-card: calc(60px + var(--fit) * 10.5px); --lesson-under: calc(50px + var(--fit) * 4px); }
   .sx-lesson-column:has(.sx-pad) { --lesson-view: calc(122px + var(--fit) * 14px); }
   .sx-lesson-column:has(.sx-lesson-view, .sx-run-asked):has(.sx-pad) { --lesson-key: calc(43px + var(--fit) * 1px); --lesson-slot: calc(46px + var(--fit) * 2px); }
 }

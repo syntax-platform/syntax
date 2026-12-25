@@ -11,7 +11,7 @@ cd syntax
 npm ci
 ```
 
-`npm ci` also downloads Syntax's own courses from the [official course repository](https://github.com/syntax-platform/syntax-official-extensions/tree/main/courses) into `courses/`, once per computer. `npm run courses` does it again.
+`npm ci` also downloads Syntax's own courses from the [official course repository](https://github.com/syntax-platform/syntax-official-extensions/tree/main/courses) into `courses/`, once per computer. `npm run courses` does it again. For a second copy of the repository on the same computer, `npm run setup` is quicker: it takes what is already installed in another copy.
 
 ## Run It
 
@@ -39,6 +39,7 @@ The address decides which one it is (`src/site/core/channel.ts`). `VITE_SYNTAX_C
 ```sh
 npx tsc -b            # types
 npm run test:changed  # only the tests your change reaches
+npm run check         # types and tests of every part your change touches
 npm test              # every test
 ```
 

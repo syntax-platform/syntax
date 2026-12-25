@@ -1,0 +1,48 @@
+// A curve as it is drawn: its places on the plane, and what a name has to keep clear of.
+import type { Blot, Label } from './labels'
+import { blotsAlong } from './shapes'
+import type { View } from './view'
+
+/** The last stretch of a curve that stops between two samples (half a circle), out to where it stops, in the order it is drawn. */
+function endOf(drawn: (x: number) => boolean, inside: number, outside: number): number[] {
+  let on = inside, off = outside
+  for (let i = 0; i < 40; i += 1) {
+    const middle = (on + off) / 2
+    if (drawn(middle)) on = middle
+    else off = middle
+  }
+  // A curve can stop very steeply, so the samples crowd towards the end.
+  const steps = [0.64, 0.36, 0.16, 0.04, 0].map(part => on + (inside - on) * part)
+  return outside < inside ? steps.reverse() : steps
+}
+
+/** A curve in the drawing's own places, in as many runs as it has pieces. */
+export function sampled(fn: (x: number) => number, { y: up, sx, sy, toX, left, right }: View): [number, number][][] {
+  const [from, to] = [toX(left), toX(right)]
+  const span = up.max - up.min
+  const runs: [number, number][][] = []
+  // A jump bigger than the plane (1/x near 0) lifts the pen instead of drawing a wall.
+  const breaks = (y: number) => !Number.isFinite(y) || Math.abs(y) > span * 50
+  let last = NaN
+  const draw = (x: number, y = fn(x)) => {
+    const here = !breaks(y)
+    if (here && (!runs.length || !Number.isFinite(last) || Math.abs(y - last) > span * 2)) runs.push([])
+    if (here) runs.at(-1)!.push([sx(x), sy(y)])
+    last = here ? y : NaN
+  }
+  const at = (i: number) => from + ((to - from) * i) / 220
+  for (let i = 0; i <= 220; i += 1) {
+    const x = at(i), y = fn(x), here = !breaks(y)
+    if (i > 0 && here !== Number.isFinite(last)) endOf(value => !breaks(fn(value)), here ? x : at(i - 1), here ? at(i - 1) : x).forEach(value => draw(value))
+    draw(x, y)
+  }
+  return runs
+}
+
+export const byHand = (id: string, size: number, text: string, { x, y }: { x: number; y: number }): Label => ({
+  id, text, size,
+  spots: [{ x, y: y - 40, anchor: 'middle', cost: -12 }, { x: x + 18, y: y - 38, anchor: 'start', cost: -9 }, { x: x - 18, y: y - 38, anchor: 'end', cost: -8 }, { x: x + 34, y, anchor: 'start', cost: -4 }, { x: x - 34, y, anchor: 'end', cost: -4 }, { x, y: y + 44, anchor: 'middle' }, { x: x + 18, y: y + 42, anchor: 'start' }, { x: x - 18, y: y + 42, anchor: 'end' }],
+})
+
+export const blotsOf = (runs: [number, number][][]): Blot[] =>
+  runs.flatMap(run => run.slice(1).flatMap((to, i) => (i % 2 && Math.abs(to[1] - run[i]![1]) < 7 ? [] : blotsAlong(run[i]!, to).slice(1))))

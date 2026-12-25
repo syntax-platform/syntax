@@ -1,6 +1,5 @@
-// What a hand can take hold of on the graph: the one handle of every picture, standing on its point.
+// What a hand can take hold of on the graph: the point itself, in a soft disc as wide as a finger.
 import type { KeyboardEvent, PointerEvent } from 'react'
-import { Grip } from '../figures/Grip'
 
 export interface Hand {
   id: string
@@ -26,6 +25,7 @@ export function Handles({ hands, held, onTake, onFocus }: {
           className="sx-plot-hand"
           data-grip={hand.id}
           data-held={held === hand.id || undefined}
+          data-way={hand.way}
           style={{ transform: `translate(${hand.x}px, ${hand.y}px)` }}
           onPointerDown={onTake}
           {...(hand.onKey ? {
@@ -34,7 +34,7 @@ export function Handles({ hands, held, onTake, onFocus }: {
             onBlur: () => onFocus(null),
           } : { 'aria-hidden': true })}
         >
-          <Grip way={hand.way} held={held === hand.id} />
+          <i />
         </div>
       ))}
     </div>

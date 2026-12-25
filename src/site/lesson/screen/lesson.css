@@ -34,9 +34,10 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  margin: 0 32px calc(32px + env(safe-area-inset-bottom, 0px));
+  /* Out to the edges of the window, so that its corners follow those of the screen. */
+  margin: 0 8px calc(8px + env(safe-area-inset-bottom, 0px));
   border: 3px solid var(--sx-tint-3);
-  border-radius: 26px;
+  border-radius: 28px;
   overflow: hidden;
 }
 .sx-lesson-stage {
@@ -70,9 +71,9 @@
   pointer-events: none;
 }
 /* ---- One composition for every page ----
-   What is asked, the picture and what is handled share one left and one right edge and stand as one group in the room
-   there is (--top, from fit.ts). It never follows the shelf, so nothing moves when that says something. */
-.sx-lesson-column { width: 100%; max-width: var(--lesson-w); margin: var(--top, 0px) auto 0; align-self: flex-start; }
+   What is asked, the picture and what is handled share one left and one right edge, and every page begins at the same
+   place. It never follows the shelf, so nothing moves when that says something. */
+.sx-lesson-column { width: 100%; max-width: var(--lesson-w); margin: 0 auto; align-self: flex-start; }
 .sx-lesson-column:has(.sx-lesson-wide) { max-width: var(--lesson-wide); }
 .sx-lesson-column :is(.sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, h1):focus { outline: none; }
 .sx-lesson-column:focus { outline: none; }
@@ -229,12 +230,10 @@
   .sx-lesson-column:has(.sx-code-write) { max-width: 1280px; }
 }
 
-/* A short, wide window puts the figure beside the question, so nothing has to scroll. */
+/* A short, wide window has less air. */
 @media (min-width: 900px) and (max-height: 799px) {
-  .sx-lesson-frame { margin-bottom: 20px; }
   .sx-lesson { --over: 20px; }
   .sx-lesson-stage { padding: 20px 32px; }
-  .sx-lesson-column:has([data-figure]) { max-width: 980px; }
   .sx-lesson-shelf { padding-bottom: 16px; }
   .sx-lesson-note { min-height: 88px; padding: 14px 0 12px; }
   .sx-lesson-note[data-empty] { min-height: 0; padding: 12px 0 0; }

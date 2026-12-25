@@ -1,10 +1,10 @@
 import { useLab } from '../core/labs'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput, type PassageInput,
+import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ChoosePointsInput, type MoveShapeInput, type ReadCodeInput, type PassageInput,
   type LessonAction, type LessonReading, type Said, type SaidOne, type PartName, knownTo, litPicture, pictureReply } from '@syntax-platform/course'
 import { Above, Facts, Question, type AboveParts } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
-import { AnswerTile, lineOf, pairing, type TileLook } from '../lesson/parts/core/AnswerTile'
+import { AnswerTile, inRow, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { stacked } from '../lesson/parts/core/fractions'
 import { useGlad } from '../lesson/parts/core/glad'
 import { useLongAnswers } from '../lesson/parts/core/LongAnswers'
@@ -23,6 +23,8 @@ import { FillGapsPage } from '../lesson/parts/fill-gaps/FillGaps'
 import { MatchPairsPage } from '../lesson/parts/match-pairs/MatchPairs'
 import { PutInOrderPage } from '../lesson/parts/put-in-order/PutInOrder'
 import { GraphPicture, PlotPage } from '../lesson/parts/plot/PlotPage'
+import { ChoosePointsPage } from '../lesson/parts/plot/ChoosePoints'
+import { MoveShapePage } from '../lesson/parts/plot/MoveShape'
 import { ChangeAndSeePage } from '../lesson/parts/change-and-see/ChangeAndSee'
 import { SolveCluesPage } from '../lesson/parts/solve-clues/SolveClues'
 import { RunCodePage } from '../lesson/parts/code/RunCode'
@@ -31,11 +33,9 @@ import { SaidParts } from '../lesson/parts/core/SaidParts'
 import { ReadCodePage } from '../lesson/parts/code/ReadCode'
 import { PassagePage } from '../lesson/parts/passage/PassagePage'
 import { WriteCodePage } from '../lesson/parts/code/WriteCode'
-import { usePhone } from '../ui/useMedia'
 import '../ui/key/key.css'
 import '../lesson/sizes.css'
 import './pages.css'
-import '../lesson/parts/core/choose-one.css'
 
 export { EMPTY_ANSWER } from './pageTypes'
 export type { PageAnswer, PageContext } from './pageTypes'
@@ -73,8 +73,6 @@ function Paragraphs({ text }: { text: string }) {
   return <>{text.split(/\n+/).filter(line => line.trim()).map((line, index) => <p key={index}><Rich text={line} /></p>)}</>
 }
 
-const longestOf = (choices: readonly { label: string }[]) => choices.map(choice => choice.label).reduce((a, b) => (lineOf(b) > lineOf(a) ? b : a))
-
 function choiceLook(id: string, input: ChooseOneInput, { answer, tried }: PageContext): TileLook | undefined {
   const { evaluation, value } = answer
   if (id === input.answer && evaluation === 'correct') return 'right'
@@ -108,12 +106,8 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   const seen = figures.some(isSeen)
   /** A number line keeps its answers in one row under it. */
   const low = figures.some(isLow)
-  const pair = pairing(input.choices, low)
+  const across = inRow(input.choices)
   const glad = useGlad(context.answer.evaluation === 'correct')
-  const phone = usePhone()
-  // The arrows follow what is seen: up and down cross a row where there are two.
-  const inRow = !pair['data-pair'] ? 1 : input.choices.length !== 3 ? 2 : lineOf(longestOf(input.choices)) <= 8 ? 3 : 1
-  const across = seen ? inRow : pair['data-pair'] === 'two' && (phone ? input.choices.length === 4 && !pair['data-under'] && !(seen && pair['data-tiny']) : pair['data-rows'] === 2) ? 2 : 1
   const pick = (index: number) => {
     if (!closed[index]) context.setAnswer({ value: input.choices[index]!.id, evaluation: 'unsubmitted' })
   }
@@ -126,7 +120,8 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   })
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const steps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -across, ArrowDown: across }
+    const over = across === 2 ? 2 : 1
+    const steps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -over, ArrowDown: over }
     const step = steps[event.key]
     // The button that opens an answer stands beside its tile, and never picks.
     if (!step || !(event.target as HTMLElement).closest('.sx-page-choice') || event.altKey || event.ctrlKey || event.metaKey) return
@@ -144,10 +139,10 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   }
 
   return (
-    <div className={seen ? 'sx-page-choose sx-lesson-group sx-one' : 'sx-page-choose sx-lesson-group'} data-testid="page-choose-one" data-figure={figures.length && !seen ? '' : undefined}>
+    <div className="sx-page-choose sx-lesson-group sx-one" data-testid="page-choose-one">
       <Question id={id} text={input.prompt} before={wordsOf(before)} />
-      {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} data-low={low || undefined} data-answers={answers || undefined} style={{ '--rows': input.choices.length, '--code-letters': lines.length ? Math.max(12, ...lines.map(line => line.length)) : undefined } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} asked={context} />)}</div> : null}
-      <div ref={group} className={seen ? 'sx-page-choices sx-one-answers' : pair['data-pair'] ? 'sx-page-choices' : 'sx-page-choices sx-lesson-rows'} {...(seen ? { 'data-in': inRow } : pair)} style={{ ...pair.style, ...glad, '--in': inRow } as CSSProperties} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
+      {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} data-low={low || undefined} data-answers={answers || undefined} style={{ '--code-letters': lines.length ? Math.max(12, ...lines.map(line => line.length)) : undefined } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} asked={context} />)}</div> : null}
+      <div ref={group} className="sx-page-choices" data-in={across} style={glad} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
           const look = looks[index]
           return (
@@ -192,6 +187,8 @@ export const DRAWINGS: Record<string, Drawing> = {
   'fill-gaps': { draw: (page, context) => <PartTokens className="sx-page-part"><FillGapsPage page={page} context={context} /></PartTokens>, asks: true },
   'put-in-order': { draw: (page, context) => <PutInOrderPage page={page} context={context} />, asks: true },
   plot: { draw: (page, context) => <PlotPage raw={page.input} context={context} />, wide: true },
+  'move-shape': { draw: (page, context) => <PartTokens className="sx-page-part"><MoveShapePage input={page.input as MoveShapeInput} context={context} /></PartTokens>, wide: true },
+  'choose-points': { draw: (page, context) => <ChoosePointsPage input={page.input as ChoosePointsInput} context={context} />, wide: true },
   'change-and-see': { draw: (page, context) => <ChangeAndSeePage page={page} context={context} />, wide: true },
   'solve-clues': { draw: (page, context) => <PartTokens><SolveCluesPage page={page} context={context} /></PartTokens>, wide: true },
   'read-code': { draw: page => <PartTokens><ReadCodePage input={page.input as ReadCodeInput} /></PartTokens>, wide: true },
