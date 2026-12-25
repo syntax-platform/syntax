@@ -26,8 +26,8 @@ describe('a page the learner tries out', () => {
   })
 
   it('can work the circuits an AI is shown', () => {
-    expect(CIRCUIT_PAGES.map(refusals)).toEqual([[], []])
-    expect(CIRCUIT_PAGES.map(page => answerTo(read(page)))).toEqual([{ main: true, left: false, right: true }, { battery: 9, bulbs: 3 }])
+    expect(CIRCUIT_PAGES.map(refusals)).toEqual([[], [], []])
+    expect(CIRCUIT_PAGES.map(page => answerTo(read(page)))).toEqual([{ main: true, left: false, right: true }, { battery: 9, bulbs: 3 }, { batteries: 4, key: true }])
   })
 
   it('says what is still wrong from the setting in front of the learner', () => {

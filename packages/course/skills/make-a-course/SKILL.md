@@ -27,8 +27,8 @@ Ask once, then go on. What they left open, you choose, and say so in one line.
 
 Plan in the tool: the chat has a limit, and the lessons need it.
 
-1. **goal**: something you could watch them do.
-2. **One situation** runs through the whole course: a shop till that grows, a trip, one patient. Each lesson moves it on.
+1. **goal**: something you could watch them do. What they asked about comes early, found by trying.
+2. **One situation** runs through the whole course: a shop till that grows, a trip, one patient.
 3. **5 to 8 lessons, one new move each.** "All of Java" is many parts: make the first one well, and name the others in `later`.
 4. **Each lesson opens on something the move before cannot quite do.** The way up: see it, predict it, put a number on it, work it backwards, use two together.
 5. **teach**: what the learner tries first, what they notice, then what it is called.
@@ -65,6 +65,6 @@ Tell the person in two sentences what they can now do, with the `open` link, and
 
 ## Change
 
-read_outline, then read_lesson, then edit_course with `baseVersion` and a short `summary`, touching only what was asked. If it is refused with stale_version, read again and keep the person's words. For new lessons, plan_course with the `courseId`. undo takes back your last change.
+read_outline, then read_lesson, then edit_course with `baseVersion` and a short `summary`, touching only what was asked. If it is refused with stale_version, read again and keep the person's words. For new lessons, plan_course with the `courseId`.
 
 To go on with a course that is not finished, find it with list_courses and call plan_course with its `courseId` and no lessons.
