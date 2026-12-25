@@ -72,6 +72,8 @@
   .sx-order-item { font-size: 18px; }
 }
 @media (max-width: 639px) {
+  /* Code keeps to one line where it can still be read. */
+  .sx-lesson-page .sx-order[data-code] .sx-order-item.sx-key-tile { font-size: clamp(15px, calc((100cqw - 104px) / (var(--letters) * 0.6)), var(--words)); }
   .sx-order-bed { --number: 34px; }
   .sx-order-places > span { width: 24px; height: 24px; font-size: 13px; }
 }

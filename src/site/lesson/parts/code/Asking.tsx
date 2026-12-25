@@ -28,7 +28,8 @@ export function Asking({ code, focus }: { code: string; focus?: boolean }) {
   const asks = run?.stopped?.name === 'EOFError' && typed.length < MOST_ANSWERS
   useEffect(() => {
     if (!run) return
-    if (playing.current) (asks ? field.current : again.current)?.focus({ preventScroll: true })
+    if (!playing.current) return
+    (asks ? field.current : again.current)?.focus({ preventScroll: true })
     bringIn(end.current)
   }, [asks, run])
 
