@@ -4,8 +4,8 @@ import './hand.css'
 import './ruler.css'
 
 /** The narrowest and the widest a line is drawn, to find which of its numbers have room. */
-const PHONE = 300
-const DESK = 700
+export const PHONE = 300
+export const DESK = 700
 
 export const where = (style: Record<`--${string}`, number>) => style as CSSProperties
 
@@ -13,9 +13,9 @@ export interface Place { at: number; name?: string }
 
 /** The one line with numbers that every lesson draws on. What stands on it is given as children, over the line, and
     `--p` (0 to 1) says how far along it is. `now` is the number something stands at: it is always written, and the numbers
-    beside it give way. `under` hangs below the numbers, on the same scale. */
-export function Ruler({ low, high, step, places = [], now, under, children }: {
-  low: number; high: number; step: number; places?: readonly Place[]; now?: number; under?: ReactNode; children?: ReactNode
+    beside it give way. `only` names the numbers to write, and `hidden` the one never to. `under` hangs below the numbers, on the same scale. */
+export function Ruler({ low, high, step, places = [], now, only, hidden, under, children }: {
+  low: number; high: number; step: number; places?: readonly Place[]; now?: number; only?: readonly number[]; hidden?: number; under?: ReactNode; children?: ReactNode
 }) {
   const part = (value: number) => (value - low) / (high - low)
   const count = Math.round((high - low) / step)
@@ -29,8 +29,8 @@ export function Ruler({ low, high, step, places = [], now, under, children }: {
     const room = (widest * 11 + 12) / wide
     const every = [1, 2, 5, 10, 20].find(one => one / count >= room) ?? count + 1
     const clear = (value: number, one: number) => Math.abs(part(one) - part(value)) >= room
-    return (value: number, i: number) => value === now || ((now === undefined || clear(value, now)) &&
-      (must.has(value) || ((i - zero) % every === 0 && [...must].every(one => clear(value, one)))))
+    return (value: number, i: number) => only ? only.includes(value) || must.has(value) : value !== hidden && (value === now || ((now === undefined || clear(value, now)) &&
+      (must.has(value) || ((i - zero) % every === 0 && [...must].every(one => clear(value, one))))))
   }
   const [narrow, wide] = [fits(PHONE), fits(DESK)]
 
