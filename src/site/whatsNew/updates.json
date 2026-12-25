@@ -1,5 +1,62 @@
 [
   {
+    "id": "v0.2.38",
+    "version": "v0.2.38",
+    "date": "2026-12-25",
+    "name": "Play Your Program",
+    "intro": "Write a program in a lesson, then play it and type the answers yourself.",
+    "banner": {
+      "place": "sea-moon",
+      "word": "PLAY"
+    },
+    "noPicture": "These lessons show inside courses that are made from now on.",
+    "parts": [
+      {
+        "title": "Code Lessons",
+        "points": [
+          {
+            "lead": "Play It.",
+            "text": "Your program asks, and you type the answers right in the lesson."
+          },
+          {
+            "lead": "End on your own.",
+            "text": "The last lesson can be a program or a page you make up."
+          },
+          {
+            "lead": "Help when it stops.",
+            "text": "You still see what your program should have printed."
+          }
+        ]
+      },
+      {
+        "title": "Every Lesson",
+        "points": [
+          {
+            "lead": "Enter just works.",
+            "text": "It checks after a slider or the last pair, and flips a switch."
+          },
+          {
+            "lead": "Shorter answers to puzzles.",
+            "text": "Solve one and see the way in, not a wall of text."
+          },
+          {
+            "lead": "Lines stay put.",
+            "text": "Join two pairs quickly and each line keeps its own pair."
+          }
+        ]
+      },
+      {
+        "title": "Courses Made by AI",
+        "points": [
+          {
+            "lead": "Clearer names.",
+            "text": "A new course's name now says what it teaches."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.37",
     "version": "v0.2.37",
     "date": "2026-12-25",
