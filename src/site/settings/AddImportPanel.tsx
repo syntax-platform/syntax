@@ -213,7 +213,6 @@ export function AddImportPanel({
             </div>
           </div>
           <p className="sx-import-preview-desc">{previewDraft.quietLine}</p>
-          {previewDraft.changed ? <p className="sx-import-preview-desc" data-testid="add-import-changed">{previewDraft.changed}</p> : null}
 
           <div className="sx-set-dialog-actions">
             <Key
