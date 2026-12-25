@@ -61,3 +61,8 @@ test('a pile on a balance stands on end where that makes its blocks larger for a
   expect(phone.cell).toBeGreaterThan(44)
   expect(loadOf(sides, 340, 280, 8).turned).toBe(false)
 })
+
+test('the ruler says the number a thing truly stands at', () => {
+  show(WRITTEN['w-string'])
+  expect([...document.querySelectorAll('.d-now')].map(now => now.textContent)).toEqual(['12'])
+})

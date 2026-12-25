@@ -27,7 +27,7 @@ function Piece({ of, says, slab }: { of: RowThing['of']; says?: string; slab?: b
   if (of === 'part') return null
   if (slab) return <><rect className="d-side" x={-78} y={-27} width={156} height={58} rx={10} /><rect className="d-solid" x={-78} y={-31} width={156} height={56} rx={10} /><text className="d-on" y={-3}>{says}</text></>
   if (of === 'block') return <><rect className="d-side" x={-29} y={-26} width={58} height={58} rx={11} /><rect className="d-solid" x={-29} y={-29} width={58} height={55} rx={11} />{says ? <text className="d-on" y={-1}>{says}</text> : null}</>
-  if (of === 'dot') return <circle className="d-solid" r={24} />
+  if (of === 'dot') return <><circle className="d-solid" r={26} />{says ? <text className="d-on">{says}</text> : null}</>
   if (of === 'ticket') return <><path className="d-side" d="M-30 -15Q-30 -19 -26 -19H26Q30 -19 30 -15V-6A7 7 0 0 0 30 8V19Q30 23 26 23H-26Q-30 23 -30 19V8A7 7 0 0 0 -30 -6Z" /><path className="d-solid" d="M-30 -19Q-30 -23 -26 -23H26Q30 -23 30 -19V-8A7 7 0 0 0 30 6V14Q30 18 26 18H-26Q-30 18 -30 14V6A7 7 0 0 0 -30 -8Z" /><path className="d-tear" d="M13 -16V12" />{says ? <text className="d-on" x={-8} y={-2}>{says}</text> : null}</>
   const stands = of === 'person' || of === 'cup'
   return <g transform={stands ? `translate(0 ${of === 'cup' ? 21 : 31})` : undefined}>{SYMBOLS[of](true, says)}</g>
@@ -60,13 +60,13 @@ function usePainting(name: string | undefined, on: readonly number[], locked: bo
 const TALL: Partial<Record<RowThing['of'], number>> = { ticket: 0.78, person: 1.12 }
 
 /** How large a block on a balance is. It is one size on both sides, for one x is as much as another. */
-export function loadOf(sides: readonly { most: number; across: number }[][], w: number, h: number, gap: number) {
+export function loadOf(sides: readonly { most: number; across: number }[][], w: number, h: number, gap: number, mayTurn = true) {
   const fit = (turned: boolean) => Math.min(...sides.map(rows => {
     const sizes = rows.map(({ most, across }) => { const long = Math.min(across, most), lines = Math.ceil(most / across); return turned ? [lines, long] as const : [long, lines] as const })
     return Math.min(w / Math.max(...sizes.map(([wide]) => wide)), h / sizes.reduce((sum, [, tall]) => sum + tall, 0))
   })) - gap
   const [flat, up] = [fit(false), fit(true)]
-  return up > flat * 1.15 ? { cell: up, turned: true } : { cell: flat, turned: false }
+  return mayTurn && up > flat * 1.15 ? { cell: up, turned: true } : { cell: flat, turned: false }
 }
 
 type RowProps = Props<'row'> & { taken?: { cell: number; turned: boolean } }
@@ -141,7 +141,7 @@ function Pieces({ thing, room, taken, ...part }: RowProps) {
   const lead = leadOf(thing, hold, picture)
   const points = thing.arrow !== undefined
   const under = !points ? 0 : lead.of === 'arrow' ? 68 : 28
-  const grip = !hold || lead.of === 'arrow' ? 0 : lead.of === 'filled' ? 24 : 72
+  const grip = !hold || lead.of === 'arrow' ? 0 : lead.of === 'filled' ? 24 : taken ? 40 : 72
   const named = thing.name ? room.names : 0
   const least = points ? 24 : room.phone ? (thing.hold && most <= 12 ? 44 : 30) : 40
   const wide = room.w - grip - named
@@ -150,10 +150,11 @@ function Pieces({ thing, room, taken, ...part }: RowProps) {
   const across = want <= fits ? want : Math.ceil(want / Math.ceil(want / fits))
   const lines = Math.ceil(most / across)
   const near = room.phone ? 20 : 17
-  const cell = Math.max(16, Math.min(room.phone ? 56 : 78, taken ? taken.cell : Math.min(wide / across - gap, ((room.h - under) / lines - gap) / tall)))
+  const cell = Math.max(16, Math.min(room.phone ? 70 : 88, taken ? Math.min(taken.cell, room.phone ? 56 : 78) : Math.min(wide / across - gap, ((room.h - under) / lines - gap) / tall)))
   // Stood on end, a row of five is a pile of five.
   const spot = (i: number) => (taken?.turned ? [Math.floor(i / across), i % across] : [i % across, Math.floor(i / across)]) as [number, number]
-  const [columns, rows] = taken?.turned ? [lines, across] : [across, lines]
+  // On a balance what there is stands on the pan, with no room kept over it.
+  const [columns, rows] = taken?.turned ? [lines, across] : [across, taken && !thing.tap ? Math.max(1, Math.ceil((count - 1e-6) / across)) : lines]
   const [stepX, stepY] = [cell + gap, cell * tall + gap]
   const box = useRef<HTMLDivElement>(null)
   const on = thing.tap && Array.isArray(doing[thing.tap]) ? doing[thing.tap] as number[] : []
@@ -206,12 +207,13 @@ export function Bars({ thing, room, ...part }: Props<'bars'>) {
   const wide = room.w - beside - end
   const tall = Math.max(24, Math.min(room.phone ? 40 : 60, room.h / thing.bars.length - (over ? 34 : 12)))
   const lineOf = tall + (over ? 34 : 12)
-  const many = thing.bars.length > 2
+  const many = thing.bars.length > 2, pulled = thing.bars.some(bar => bar.hold)
   return (
     <div ref={box} className="d-bars" style={{ height: thing.bars.length * lineOf }}>
       {thing.bars.map((bar, i) => {
         const value = amountOf(bar.value, worth), number = amountOf(bar.value, real)
-        const color = bar.color ? colorOf(bar, false) : many || i === 0 ? 'c-one' : 'c-two'
+        // The bar that is pulled is blue, and the others stand back.
+        const color = bar.color ? colorOf(bar, false) : bar.hold ? 'c-one c-answer' : pulled ? 'c-pale' : many || i === 0 ? 'c-one' : 'c-two'
         const long = Math.max(0, (value / most) * wide)
         const hold = bar.hold ? [bar.hold].flat()[0] as string : null
         const range = hold ? Object.fromEntries(rangesOf(picture))[hold] : undefined
@@ -250,7 +252,9 @@ export function Balance({ thing, room, ...part }: Props<'balance'>) {
   // One that never moves needs no room to tip.
   const sway = [...thing.left, ...thing.right].some(row => row.tap || movesWith(row, picture, changing(picture))) ? arm * Math.sin(9 * Math.PI / 180) : 0
   const [sides, gap] = [[thing.left, thing.right].map(rows => rows.map(row => ({ most: Math.max(1, Math.ceil(mostOf(picture, [row.count]) - 1e-9)), across: row.across ?? 5 }))), room.phone ? 5 : 8]
-  const taken = loadOf(sides, pan - 12, top - sway - 26, gap)
+  // A row that is pulled longer grows across, and needs room for its handle.
+  const pulled = [...thing.left, ...thing.right].some(row => row.hold)
+  const taken = loadOf(sides, pan - 12 - (pulled ? 40 : 0), top - sway - 26, gap, !pulled)
   const load = (rows: RowThing[], side: -1 | 1) => (
     <div className="d-load" style={{ width: pan, left: w / 2 + side * arm - pan / 2, bottom: h - top + 16, transform: `translateY(${side * drop}px)` }}>
       {rows.map((row, i) => <Row key={i} {...part} taken={taken} thing={{ ...row, across: row.across ?? 5 }} room={{ w: 4000, h: 4000, phone: room.phone, names: 0 }} />)}

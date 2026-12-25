@@ -87,7 +87,14 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
   // ---- What can be held, where it stands, and the ruler it stands on
   const rulers = laid.filter((one): one is Laid & { thing: Extract<Placed, { type: 'ruler' }> } => one.thing.type === 'ruler')
     .map(one => ({ ...one, a: at(onGround(one.thing.from, worth, one.ground)), b: at(onGround(one.thing.to, worth, one.ground)) }))
-  const standing = new Map<string, { value: number; color: string }[]>()
+  const standing = new Map<string, { value: number; says: number; color: string }[]>()
+  /** The number it truly stands at: what is drawn may still be on its way there. */
+  const trueOn = (held: string, ruler: string) => {
+    const [one, line] = [truly.get(held), truly.get(ruler)]
+    if (!one || line?.thing.type !== 'ruler') return NaN
+    const [x, y] = endOf(one, picture, real), [ax, ay] = onGround(line.thing.from, real, line.ground), [bx, by] = onGround(line.thing.to, real, line.ground)
+    return Number((line.thing.low + (line.thing.high - line.thing.low) * ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)).toFixed(3))
+  }
   const downOf = (a: Point, b: Point) => {
     const long = Math.hypot(b.x - a.x, b.y - a.y) || 1
     const [nx, ny] = [-(b.y - a.y) / long, (b.x - a.x) / long]
@@ -116,7 +123,7 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
     }
     const end = at(endOf(one, picture, worth))
     const ruler = rulerAt(end)
-    if (ruler) standing.set(ruler.key, [...(standing.get(ruler.key) ?? []), { value: ruler.value, color: checked ? 'c-one c-answer' : 'c-one' }])
+    if (ruler) standing.set(ruler.key, [...(standing.get(ruler.key) ?? []), { value: ruler.value, says: trueOn(key, ruler.key), color: checked ? 'c-one c-answer' : 'c-one' }])
     // A thing is held itself. A key stands only where there is nothing to hold, as at the end of a line.
     const moves = (amounts: unknown[]) => amounts.some(amount => hold.some(name => dependsOn(amount, name, picture)))
     const tall = thing.type === 'thing' ? (thing.size !== undefined ? thing.size * scale : style.object) : 0
@@ -277,7 +284,7 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
           {ticks.filter(i => (i - zero) % every === 0).map(i => ({ value: Number((thing.low + i * thing.step).toPrecision(12)), p: spot(i / count, off) }))
             .filter(({ value }) => now.every(one => Math.abs(part(value) - part(one.value)) * long > style.number * (down.across ? 1.5 : 1.2)))
             .map(({ value, p }) => <text key={value} x={p.x} y={p.y} textAnchor={down.across ? 'middle' : 'end'} style={down.across ? undefined : { textAnchor: 'end' }}>{sayNumber(value)}</text>)}
-          {now.map((one, i) => { const p = spot(part(one.value), off); const tied = Number((thing.low + Math.round((one.value - thing.low) / thing.step * 4) / 4 * thing.step).toPrecision(12)); return <g key={`now${i}`} className={one.color}><text x={p.x} y={p.y} className="d-now" style={down.across ? undefined : { textAnchor: 'end' }}>{sayNumber(tied)}{thing.unit ? ` ${thing.unit}` : ''}</text></g> })}</g>)
+          {now.map((one, i) => { const p = spot(part(one.value), off); return <g key={`now${i}`} className={one.color}><text x={p.x} y={p.y} className="d-now" style={down.across ? undefined : { textAnchor: 'end' }}>{sayNumber(one.says)}{thing.unit ? ` ${thing.unit}` : ''}</text></g> })}</g>)
         alongLine(a, b, 4)
         ticks.filter(i => (i - zero) % every === 0).forEach(i => blots.push({ ...spot(i / count, off), r: style.number * 0.6, weight: 8 }))
         break
