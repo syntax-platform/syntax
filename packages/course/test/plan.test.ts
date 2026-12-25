@@ -300,6 +300,7 @@ it('teaches a topic with the pages it uses, and a beginner with the first part',
   expect(kept('maths', 'Percentages')).not.toMatch(/build-from-tiles|- plot/)
   expect(kept('maths', 'Quadratic equations')).toMatch(/- build-from-tiles[\s\S]*- plot/)
   expect(howToPlan({ subject: 'maths', topic: 'Logic puzzles', request: 'ready' })).toMatch(/They solve, on every page[\s\S]*# Logic puzzles/)
+  expect(kept('science', 'Electric circuits')).not.toMatch(/- plot|- solve-clues/)
   const python = (learner: string) => orderFor('code', 'Python', learner)!
   expect(python('A beginner')).toMatch(/Part 1: [\s\S]*Later parts: Many things; Your own tools\.$/)
   expect(python('Knows lists and loops well')).toContain('Go Through Them')
