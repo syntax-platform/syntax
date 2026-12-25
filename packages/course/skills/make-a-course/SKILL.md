@@ -45,19 +45,19 @@ Ask once, in their language, and nothing they have told you. Choose the rest and
 The questions explain; the text page says it once. A lesson is 7 to 9 pages:
 
 1. **Find it: two or three small questions about one picture or case.** One thing changes each time, and it can be the same question again. Looking is enough for the first. One of them is the page in `by`.
-2. **Then one text page: what is true of every case, and because of what.** About 25 words in two short sentences, one thought in each, as they could say it to a friend. Not their sum again: they have just done it. If the plan has a new word for it, say the word here. Add no other name.
+2. **Then one text page: what is true of every case, and what they saw that makes it so.** About 25 words in two short sentences, one thought in each, as they could say it to a friend. Not their sum again: they have just done it. If the plan has a new word for it, say the word here. Add no other name.
 3. **Again, harder each time, in new cases:** turned round, half built, broken, built alone.
 4. **Last page: the hardest, and the trap wins.** The usual mistake gives a tempting answer. On a choice it is one of the wrong ones.
 
 On every page:
 
-- The question is one sentence of about ten words that says what to find or make: "Make it show Red, then Blue", not "Build the program". Above it stands only what the picture cannot show, three whole sentences at most. The learner cannot see the last page.
+- The question is one sentence of about ten words that asks one thing, or says what to make: "Make it show Red, then Blue". Above it stands only what the picture cannot show, never how to work it out, in three sentences at most. The learner cannot see the last page.
 - `why` comes after a right answer, so write it first. Give the reason with what stands on this page, about 25 words, one thought a sentence: "Both bulbs draw from the same battery, so their currents add: 4 A and 1 A make 5 A."
 - A wrong choice is what somebody who half understands would say. Its `hint` says what their answer did, never the right one: "You counted the 5 too. Is 5 less than 5?" Never only a question. Where they type or fill in, `mistakes` does the same.
 - At most three pages pick from a list (choose-one, choose-many), of short choices. On the others the learner makes the answer.
-- A number they type is worked out, not read off the page: a total, what is left, what it is after a change.
-- Nobody can work out a foreign word, a date or a new symbol. Show it with its meaning in `before`, on that page.
-- A rule says when it holds: "when every side is as likely". Before "all", "always" or "nothing", try an odd case. If a thing can hurt, say so.
+- A number they type is worked out, not read off the page: a total, what is left after a change.
+- Nobody can work out a foreign word, a date or a new symbol. Show it with its meaning in `before`.
+- A rule says when it holds: "when every side is as likely". Before "all", "always" or "nothing", try an odd case. If it can hurt, say so.
 
 ## Look back
 
