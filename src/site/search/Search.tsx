@@ -10,6 +10,7 @@ import { LessonPicture } from '../pixelCards/LessonTile'
 import { Slot } from '../slots/Part'
 import { hideAtEnd, showAtEnd, useAtEnd } from '../shell/barEnd'
 import { moving } from '../shell/travel'
+import { PHONE } from '../ui/sheet/pileMotion'
 import { quietFocus } from '../ui/quietFocus'
 import { useKeyboardRoom } from '../ui/useKeyboardRoom'
 import { atHand, find, type Find, type FindGroup } from './find'
@@ -139,17 +140,18 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
   }, [])
 
   useKeyboardRoom(root)
-  // The ground is as tall as what stands on it.
-  useLayoutEffect(() => {
-    const found = list.current?.firstElementChild as HTMLElement | null | undefined
-    if (open && found && root.current) root.current.style.setProperty('--results', `${found.offsetHeight}px`)
-  }, [open, groups])
-  // After the ground knows how tall it will be, or it sets off again by itself and leaves the glass behind.
   const was = useRef(open)
   useLayoutEffect(() => {
-    if (was.current !== open) moving(OPENS_MS)
+    const turned = was.current !== open
     was.current = open
-  }, [open])
+    // On a phone it fills the window whatever it holds, and asking how tall that is first would answer the press later.
+    const fills = window.matchMedia?.(PHONE).matches ?? false
+    if (turned && fills) moving(OPENS_MS)
+    // The ground is as tall as what stands on it. Known before it moves, or it sets off again and leaves the glass behind.
+    const found = list.current?.firstElementChild as HTMLElement | null | undefined
+    if (open && found && root.current) root.current.style.setProperty('--results', `${found.offsetHeight}px`)
+    if (turned && !fills) moving(OPENS_MS)
+  }, [open, groups])
   useLayoutEffect(() => {
     if (!open || !list.current) return
     if (at <= 0) list.current.scrollTop = 0
@@ -181,7 +183,8 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
       <div className="sx-find-ground" aria-hidden="true"><i /></div>
       <div className="sx-find-window" onTransitionEnd={event => !open && event.target === event.currentTarget && setHere(false)}>
         <div className="sx-find-inside" inert={!open || undefined}>
-          <div className="sx-find-row">
+          {/* A form of its own, or a browser looks through every page kept out of sight for the field after this one, and lays them out. */}
+          <form className="sx-find-row" role="search" onSubmit={event => event.preventDefault()}>
             <input
               ref={input}
               type="search"
@@ -205,7 +208,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
               }}
               onKeyDown={onKeyDown}
             />
-          </div>
+          </form>
           <div
             ref={list}
             id={`${id}-list`}
