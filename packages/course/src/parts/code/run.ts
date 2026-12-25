@@ -1,12 +1,15 @@
 // What a run of a learner's program means: the job a host runs, and the words for what came back. The running
 // itself is the host's: a worker on the page, QuickJS when a course is worked out. No library is loaded here.
 
+import { pythonInWords } from './python-words.js'
+
+export type RunLanguage = 'javascript' | 'typescript' | 'python'
 export type Given = Record<string, string | number | boolean>
-export interface CodeTest { when?: Given; run?: string; gives?: unknown; prints?: string; hint?: string }
+export interface CodeTest { when?: Given; types?: readonly string[]; run?: string; gives?: unknown; prints?: string; hint?: string }
 
 /** The part of a write-code page that running it needs. */
 export interface CodeTask {
-  language: 'javascript' | 'typescript'
+  language: RunLanguage
   above?: string
   below?: string
   tests: readonly CodeTest[]
@@ -41,16 +44,31 @@ export function wholeCode(task: Pick<CodeTask, 'above' | 'below'>, code: string)
   return [task.above, code, task.below].filter(part => part !== undefined && part !== '').join('\n')
 }
 
+/** A value the way it is written in the page's own language. */
+export function written(value: unknown, language: RunLanguage = 'javascript'): string {
+  const python = language === 'python'
+  if (python && (value === null || value === undefined)) return 'None'
+  if (python && typeof value === 'boolean') return value ? 'True' : 'False'
+  if (Array.isArray(value)) return `[${value.map(item => written(item, language)).join(', ')}]`
+  if (value && typeof value === 'object') {
+    const fields = Object.entries(value).map(([key, item]) => `${!python && /^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key)}: ${written(item, language)}`)
+    return python ? `{${fields.join(', ')}}` : fields.length ? `{ ${fields.join(', ')} }` : '{}'
+  }
+  return JSON.stringify(value) ?? 'undefined'
+}
+
 const tick = (text: string) => (text.includes('`') ? text : `\`${text}\``)
 
 /** What went wrong while the program ran, in words a beginner can use. */
-export function stoppedInWords({ name, message, line, atEnd }: Stopped, source = ''): string {
+export function stoppedInWords(stopped: Stopped, source = '', language: RunLanguage = 'javascript'): string {
+  const { name, message, line, atEnd } = stopped
   const where = line ? ` on line ${line}` : ''
   if (name === 'TimeLimit') {
     const loops = source.split('\n').flatMap((text, i) => (/\b(while|for)\b/.test(text) ? [i + 1] : []))
     return `The program was still running, so it was stopped. ${loops.length === 1 ? `Does the loop on line ${loops[0]} ever end?` : 'Look for a loop that never ends.'}`
   }
   if (name === 'NoRunner') return message
+  if (language === 'python') return pythonInWords(stopped, source)
   const missing = /^(?:Can't find variable: (\S+)|'?([\w$]+)'? is not defined)/.exec(message)
   if (missing) return `There is no ${tick(missing[1] ?? missing[2]!)}${where}. Check its spelling, or make it first with \`let\` or \`const\`.`
   if (/constant variable|readonly property|read-only|invalid assignment to const/i.test(message)) return `Something made with \`const\` is changed${where}. A \`const\` keeps its first value; use \`let\` for one that changes.`
@@ -74,9 +92,9 @@ const nearly = (a: string, b: string) => a.toLowerCase().replace(/\s+/g, '') ===
 const printedText = (text: string) => text.split('\n').map(line => line.trimEnd()).join('\n').replace(/\n+$/, '')
 
 /** Why one test did not pass, in one or two sentences. */
-export function testInWords(test: CodeTest, result: RawTest, source = ''): string {
-  if (result.stopped) return stoppedInWords(result.stopped, source)
-  const when = Object.entries(test.when ?? {}).map(([name, value]) => `${tick(name)} is ${tick(JSON.stringify(value))}`).join(' and ')
+export function testInWords(test: CodeTest, result: RawTest, source = '', language: RunLanguage = 'javascript'): string {
+  if (result.stopped) return stoppedInWords(result.stopped, source, language)
+  const when = Object.entries(test.when ?? {}).map(([name, value]) => `${tick(name)} is ${tick(written(value, language))}`).concat(test.types?.length ? `${test.types.map(tick).join(', then ')} is typed` : []).join(' and ')
   const what = test.run ? tick(test.run) : when ? 'the program' : 'The program'
   const call = when ? `When ${when}, ${what}` : what
   if (result.wanted !== null && result.got !== null && test.gives !== undefined && !result.ok && (result.printed === null || result.printed === printedText(test.prints ?? ''))) {
@@ -89,9 +107,9 @@ export function testInWords(test: CodeTest, result: RawTest, source = ''): strin
     return `${call} gives ${tick(result.got)}, and it should give ${tick(result.wanted)}.`
   }
   const heard = result.printed ?? ''
-  if (!heard) return `${call} prints nothing yet. Use \`console.log\` to print.`
+  if (!heard) return `${call} prints nothing yet. Use \`${language === 'python' ? 'print()' : 'console.log'}\` to print.`
   if (nearly(heard, test.prints ?? '')) return 'Almost. Check the spaces and the capital letters in what is printed.'
-  return `${call} prints something else. Compare the two line by line.`
+  return `${call} prints something else. ${`${heard}${test.prints}`.includes('\n') ? 'Compare the two line by line.' : 'Compare the two.'}`
 }
 
 /** What a host was handed back, if it is a run. A program can meddle with the very things that report on it. */
@@ -107,10 +125,10 @@ export function readRun(task: CodeTask, code: string, raw: RawRun): CodeRun {
   const passed = raw.tests.filter(test => test.ok).length
   const right = !raw.stopped && raw.tests.length === task.tests.length && passed === task.tests.length
   let note = ''
-  if (raw.stopped) note = stoppedInWords(raw.stopped, source)
+  if (raw.stopped) note = stoppedInWords(raw.stopped, source, task.language)
   else if (!right) {
     const at = raw.tests.findIndex(test => !test.ok)
-    const words = task.tests[at]?.hint ?? (raw.tests[at] ? testInWords(task.tests[at]!, raw.tests[at], source) : '')
+    const words = task.tests[at]?.hint ?? (raw.tests[at] ? testInWords(task.tests[at]!, raw.tests[at], source, task.language) : '')
     note = `${passed ? `${passed} of ${task.tests.length} tests pass. ` : ''}${words}`
   }
   return { ...raw, code, right, passed, note }

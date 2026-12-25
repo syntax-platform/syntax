@@ -29,6 +29,7 @@ ENV PORT=8787
 COPY --chown=node:node --from=course-builder /app/packages/course/package.json ./packages/course/package.json
 COPY --chown=node:node --from=course-builder /app/packages/course/dist ./packages/course/dist
 COPY --chown=node:node --from=course-builder /app/packages/course/directions ./packages/course/directions
+COPY --chown=node:node --from=course-builder /app/packages/course/python/python.wasm ./packages/course/python/python.wasm
 COPY --chown=node:node --from=course-builder /app/packages/course/node_modules ./packages/course/node_modules
 COPY --chown=node:node --from=server-deps /app/server/package.json ./server/package.json
 COPY --chown=node:node --from=server-deps /app/server/node_modules ./server/node_modules

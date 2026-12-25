@@ -97,6 +97,13 @@ describe('code pages in a lesson', () => {
     expect(screen.getByTestId('code-test-2').textContent).toBe('When age is 30 and name is "Ana", the program prints Adult')
   })
 
+  it('says what a player types, in Python as in the page', () => {
+    render(<Tests language="python" tests={[{ types: ['Ana', '7'], prints: 'Hi' }, { when: { ok: true }, types: [''], prints: 'Hi' }, { run: 'big(7)', gives: false }]} results={[]} allPass={false} stale={false} />)
+    expect(screen.getByTestId('code-test-1').textContent).toBe('When Ana, then 7 is typed, the program prints Hi')
+    expect(screen.getByTestId('code-test-2').textContent).toBe('When ok is True and nothing is typed, the program prints Hi')
+    expect(screen.getByTestId('code-test-3').textContent).toBe('big(7) gives False')
+  })
+
   it('puts the start back, and gives the work back again', async () => {
     open('write-code')
     const box = await screen.findByTestId<HTMLTextAreaElement>('code-input')

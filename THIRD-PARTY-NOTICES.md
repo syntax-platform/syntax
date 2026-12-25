@@ -177,10 +177,14 @@ This material may be used only in a non-commercial way. Syntax is free. If Synta
 
 Writing, colouring and running code in a lesson uses these installed packages, unchanged. All are under the MIT License, and nothing of theirs is copied into this repository.
 
-- **CodeMirror 6** (`@codemirror/autocomplete`, `commands`, `lang-javascript`, `language`, `state`, `view`): https://github.com/codemirror. Copyright (C) 2018 by Marijn Haverbeke and others.
+- **CodeMirror 6** (`@codemirror/autocomplete`, `commands`, `lang-javascript`, `lang-python`, `language`, `state`, `view`): https://github.com/codemirror. Copyright (C) 2018 by Marijn Haverbeke and others.
 - **Lezer** (`@lezer/common`, `css`, `highlight`, `html`, `java`, `javascript`, `json`, `python`): https://github.com/lezer-parser. Copyright (C) 2018 by Marijn Haverbeke and others.
 - **Sucrase**: https://github.com/alangpierce/sucrase. Copyright (c) 2012-2018 various contributors.
 - **quickjs-emscripten** (`quickjs-emscripten-core`, `@jitl/quickjs-wasmfile-release-sync`), which runs an author's solution when a course is made: https://github.com/justjake/quickjs-emscripten. Copyright (c) 2019-2024 Jake Teton-Landis. It holds QuickJS, Copyright (c) 2017-2021 Fabrice Bellard and Charlie Gordon.
+
+### Python in a lesson
+
+`packages/course/python/python.wasm` is **MicroPython** 1.29.0 (https://github.com/micropython/micropython), under the MIT License, Copyright (c) 2013-2026 Damien P. George and others. Its licence stands beside it in `packages/course/python/LICENSE-MicroPython`. We build it ourselves with `packages/course/python/build.sh`: files, clocks and every way out of a lesson are left out, dictionaries keep their order, a program that never ends can be stopped, and a few messages use Python's own words. Emscripten (MIT) compiles it, and parts of its C library (musl, MIT, Copyright (c) 2005-2020 Rich Felker, et al.) are inside.
 
 ## Pictures on the website
 

@@ -1,22 +1,34 @@
 // Runs a write-code page's solution against its tests, so a course never asks for something its own answer cannot
 // do. The code is a stranger's, so it runs in QuickJS: a JavaScript engine of its own inside WebAssembly, with no
 // files, no network, a memory limit and a deadline.
+import { readFileSync } from 'node:fs'
 import variant from '@jitl/quickjs-wasmfile-release-sync'
 import { newQuickJSWASMModuleFromVariant, shouldInterruptAfterDeadline } from 'quickjs-emscripten-core'
 import { checkInput, type Checked } from '../parts/core/check-input.js'
 import type { Kind } from '../parts/core/contract.js'
 import { compile } from '../parts/code/compile.js'
 import { HARNESS } from '../parts/code/harness.js'
+import { PYTHON_HARNESS } from '../parts/code/python-harness.js'
 import { gapPieces, rightWays, type FillGapsInput } from '../kinds/fill-gaps.js'
 import { asRun, readRun, TIME_LIMIT, wholeCode, type CodeRun, type CodeTask, type RawRun } from '../parts/code/run.js'
-import { codeSignature, writeCodeFixes, writtenCode, type WriteCodeInput } from '../parts/write-code/declaration.js'
+import { codeSignature, RUN_LANGUAGES, writeCodeFixes, writtenCode, type WriteCodeInput } from '../parts/write-code/declaration.js'
 import type { CourseDoc, PageDoc } from '../doc.js'
 import { advice, type Problem } from '../problems.js'
 
 const quickjs = await newQuickJSWASMModuleFromVariant(variant as unknown as Parameters<typeof newQuickJSWASMModuleFromVariant>[0])
 const RUN_MS = 400
 
+type Python = (module: WebAssembly.Module, job: object, emit: () => void, late: () => boolean) => unknown
+let python: { module: WebAssembly.Module; run: Python } | null = null
+/** Python can reach nothing here but the clock, so it needs no box of its own. It asks the clock as it goes. */
+function runPython(source: string, tests: CodeTask['tests']): RawRun {
+  python ??= { module: new WebAssembly.Module(readFileSync(new URL('../../python/python.wasm', import.meta.url))), run: (0, eval)(PYTHON_HARNESS) as Python }
+  const until = Date.now() + RUN_MS
+  return asRun(python.run(python.module, { source, tests }, () => undefined, () => Date.now() > until))
+}
+
 function runRaw(task: CodeTask, code: string): RawRun {
+  if (task.language === 'python') return runPython(wholeCode(task, code), task.tests)
   const nothing = { printed: [], more: false, tests: [] }
   const built = compile(task.language, wholeCode(task, code))
   if (!built.ok) return { ...nothing, stopped: built.stopped }
@@ -76,11 +88,12 @@ const SHOWN_MS = 1500
 function prints(page: PageDoc): string | null {
   const figures = (page.before ?? []).flatMap(part => ('figure' in part && part.figure.type === 'code' ? [part.figure] : []))
   const [shown] = figures
-  if (figures.length !== 1 || (shown!.language !== 'javascript' && shown!.language !== 'typescript') || !ASKS_WHAT_IT_PRINTS.test(String((page.input as { prompt?: unknown }).prompt ?? '').trim())) return null
+  if (figures.length !== 1 || !runs(shown!.language) || !ASKS_WHAT_IT_PRINTS.test(String((page.input as { prompt?: unknown }).prompt ?? '').trim())) return null
   const run = runRaw({ language: shown!.language, tests: [] }, shown!.code)
   return run.stopped || run.more || !run.printed.length ? null : run.printed.join('\n')
 }
 
+const runs = (language: string | undefined): language is CodeTask['language'] => (RUN_LANGUAGES as readonly (string | undefined)[]).includes(language)
 const VALUE = '(?:-?\\d+(?:\\.\\d+)?|"[^"\\n]+"|`[^`\\n]+`)'
 const SAID_TO_SHOW = new RegExp(`(?<!not |never |n't )\\b(?:shows?|prints?)\\s+(${VALUE}(?:(?:,? then |,? and |, )${VALUE})*)(?=[\\s.,;:!?]|$)`, 'gi')
 const MOST_WAYS = 60
@@ -109,12 +122,13 @@ function builtCodeProblems(page: PageDoc, at: string, until: number): Problem[] 
   const input = page.input as { prompt?: string; items?: { label?: string }[] } & Partial<FillGapsInput>
   const told = [input.prompt ?? '', ...(page.before ?? []).map(part => ('text' in part ? part.text : ''))].join('\n')
   const run = (code: string) => {
-    if (!code.includes('console.log(')) return null
-    const { printed, stopped, more } = runRaw({ language: 'typescript', tests: [] }, code)
+    const language = code.includes('console.log(') ? 'typescript' : /^\s*print\(/m.test(code) && !/\binput\(/.test(code) ? 'python' : null
+    if (!language) return null
+    const { printed, stopped, more } = runRaw({ language, tests: [] }, code)
     return stopped || more || !printed.length ? null : printed.join('\n')
   }
   const fill = (way: string[]) => gapPieces(input.text!).map((piece, i) => piece + (way[i] ?? '')).join('')
-  const gaps = page.kind === 'fill-gaps' && (input.language === 'javascript' || input.language === 'typescript')
+  const gaps = page.kind === 'fill-gaps' && runs(input.language)
   if (!gaps && page.kind !== 'put-in-order') return []
   const out = run(gaps ? fill(input.answers!) : (input.items ?? []).map(({ label = '' }) => label.replace(/^`+|`+$/g, '')).join('\n'))
   if (out === null) return []
@@ -127,7 +141,9 @@ function builtCodeProblems(page: PageDoc, at: string, until: number): Problem[] 
   // Only where the page says what has to come out. Otherwise the question may ask for more than the same result.
   if (!gaps || !out.split('\n').every(line => told.includes(line))) return []
   const right = rightWays(input as FillGapsInput).map(way => way.join('\n'))
-  const other = waysToFill([...input.answers!, ...input.extra!], input.answers!.length).find(way => Date.now() < until && !right.includes(way.join('\n')) && run(fill(way)) === out)
+  // A tile with a reply of its own is refused on purpose: the reply says why.
+  const silent = input.extra!.filter(tile => !input.mistakes?.some(({ put }) => put === tile))
+  const other = waysToFill([...input.answers!, ...silent], input.answers!.length).find(way => Date.now() < until && !right.includes(way.join('\n')) && run(fill(way)) === out)
   return other ? [{
     at: `${at}.extra`, code: 'refuses-what-works',
     message: `With ${other.map(tile => `\`${tile}\``).join(' and ')} the code shows ${JSON.stringify(out)} too, and the learner is told it is wrong.`,

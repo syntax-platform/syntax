@@ -2,27 +2,19 @@
 // one that does not shows what came instead.
 import { Fragment } from 'react'
 import { Check, RotateCw } from 'lucide-react'
-import type { CodeTest, RawTest } from '@syntax-platform/course/parts/code/run'
+import { written, type CodeTest, type RawTest, type RunLanguage } from '@syntax-platform/course/parts/code/run'
 
-/** A value the way it is written in code. */
-function literal(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(literal).join(', ')}]`
-  if (value && typeof value === 'object') {
-    const fields = Object.entries(value).map(([key, item]) => `${/^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key)}: ${literal(item)}`)
-    return fields.length ? `{ ${fields.join(', ')} }` : '{}'
-  }
-  return JSON.stringify(value) ?? 'undefined'
-}
-
-function Wanted({ test }: { test: CodeTest }) {
+function Wanted({ test, language }: { test: CodeTest; language?: RunLanguage }) {
   const prints = test.prints !== undefined
   const given = Object.entries(test.when ?? {})
+  const types = test.types ?? []
   return (
     <>
       <p>
-        {given.length ? <>When {given.map(([name, value], i) => <Fragment key={name}>{i ? ' and ' : null}<code>{name}</code> is <code>{literal(value)}</code></Fragment>)}, </> : null}
-        {test.run ? <code>{test.run}</code> : given.length ? 'the program' : 'The program'}
-        {test.gives !== undefined ? <> gives <code>{literal(test.gives)}</code></> : null}
+        {given.length ? <>When {given.map(([name, value], i) => <Fragment key={name}>{i ? ' and ' : null}<code>{name}</code> is <code>{written(value, language)}</code></Fragment>)}{types.length ? ' and ' : ', '}</> : null}
+        {types.length ? <>{given.length ? null : 'When '}{types.map((line, i) => <Fragment key={i}>{i ? ', then ' : null}<code>{line || 'nothing'}</code></Fragment>)} is typed, </> : null}
+        {test.run ? <code>{test.run}</code> : given.length || types.length ? 'the program' : 'The program'}
+        {test.gives !== undefined ? <> gives <code>{written(test.gives, language)}</code></> : null}
         {prints ? `${test.gives !== undefined ? ' and' : ''} prints${test.prints!.includes('\n') ? '' : ' '}` : null}
         {prints && !test.prints!.includes('\n') ? <code>{test.prints || 'nothing'}</code> : null}
       </p>
@@ -39,7 +31,7 @@ function Got({ test, result }: { test: CodeTest; result: RawTest }) {
   return <p className="sx-code-got">Now it prints {heard ? <code>{heard}</code> : 'nothing'}</p>
 }
 
-export function Tests({ tests, results, allPass, stale }: { tests: readonly CodeTest[]; results: readonly RawTest[]; allPass: boolean; stale: boolean }) {
+export function Tests({ language, tests, results, allPass, stale }: { language?: RunLanguage; tests: readonly CodeTest[]; results: readonly RawTest[]; allPass: boolean; stale: boolean }) {
   const passed = allPass ? tests.length : results.filter(result => result.ok).length
   return (
     <section className="sx-code-tests" aria-label="Tests" data-stale={stale || undefined} data-testid="code-tests">
@@ -52,7 +44,7 @@ export function Tests({ tests, results, allPass, stale }: { tests: readonly Code
             <li key={i} data-look={look} data-testid={`code-test-${i + 1}`}>
               <span className="sx-code-sign" aria-hidden="true">{look === 'pass' ? <Check /> : look ? <RotateCw /> : null}</span>
               <div>
-                <Wanted test={test} />
+                <Wanted test={test} language={language} />
                 {look === 'not-yet' && result ? <Got test={test} result={result} /> : null}
               </div>
               {look ? <span className="sx-sr">{look === 'pass' ? 'Passes.' : 'Does not pass yet.'}</span> : null}

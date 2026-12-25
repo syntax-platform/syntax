@@ -45,7 +45,7 @@ You may leave a warning. An AI connected to Syntax may not: its page is refused 
 | `keypad` | Types a number or an expression |
 | `build-from-tiles` | Fills the spaces in a line of maths with tiles |
 | `read-code` | Steps through code, with each note opening under the part it explains |
-| `write-code` | Writes real JavaScript or TypeScript, runs it and passes tests |
+| `write-code` | Writes real Python, JavaScript or TypeScript, runs it and passes tests |
 
 `syntax-course kinds` lists the kinds, and `syntax-course kinds plot` shows one whole, with an example and advice. `syntax-course schema` prints the JSON Schema for a whole course.
 
@@ -105,7 +105,7 @@ A `write-code` page has the starting `code`, the finished `solution` and `tests`
 }
 ```
 
-Use `prints` instead of `gives` to test what is printed. Put code the learner should not change in `above` or `below`. A program that decides needs a test for each case: put its values in `above`, such as `let age = 8`, and let a test change them with `"when": { "age": 30 }`. `syntax-course work` runs the solution against the tests, and refuses a page whose own answer does not pass. Learners may run and check as often as they like; the answer is shown only when they ask for it. JavaScript and TypeScript run today. Use `read-code` to show any other language.
+Use `prints` instead of `gives` to test what is printed. Put code the learner should not change in `above` or `below`. A program that decides needs a test for each case: put its values in `above`, such as `let age = 8`, and let a test change them with `"when": { "age": 30 }`. `syntax-course work` runs the solution against the tests, and refuses a page whose own answer does not pass. Learners may run and check as often as they like; the answer is shown only when they ask for it. Python, JavaScript and TypeScript run today; use `read-code` to show any other language. For a Python program that asks with `input()`, each test says what the player types: `{ "types": ["Ana"], "prints": "Hi, Ana!" }`. The questions and the typed lines are seen and are not part of `prints`. It is a small Python: `math` and `random`, no files and no other imports.
 
 ## Try It as a Learner
 

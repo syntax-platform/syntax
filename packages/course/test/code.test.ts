@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -8,7 +8,7 @@ import { checkCourse } from '../src/check.js'
 import { LessonEngine } from '../src/lesson.js'
 import { courseKinds, placeNotes, startingCode, type WriteCodeAnswer, type WriteCodeInput } from '../src/parts/index.js'
 import { wholeCode, type CodeTask } from '../src/parts/code/run.js'
-import { PROGRAM_PAGE } from '../src/plan.js'
+import { ASKING_PAGE, PROGRAM_PAGE } from '../src/plan.js'
 import { runCode, workCourse, workPage } from '../src/work/index.js'
 
 const kinds = courseKinds()
@@ -22,7 +22,7 @@ describe('a program tried with other values', () => {
     expect(runCode(page, PROGRAM_PAGE.solution)).toMatchObject({ right: true, passed: 3, printed: ['Child'] })
     const printed = runCode(page, 'console.log("Child")')
     expect(printed).toMatchObject({ right: false, passed: 1 })
-    expect(printed.note).toBe('1 of 3 tests pass. When `age` is `30`, the program prints something else. Compare the two line by line.')
+    expect(printed.note).toBe('1 of 3 tests pass. When `age` is `30`, the program prints something else. Compare the two.')
     expect(runCode(page, PROGRAM_PAGE.solution.replace('<', '<=')).note).toContain('12 is not under 12')
   })
 
@@ -163,7 +163,7 @@ describe('the write-code page', () => {
   })
 
   it('points another language at read-code', () => {
-    const result = workPage('write-code', { ...written(), language: 'python' })
+    const result = workPage('write-code', { ...written(), language: 'java' })
     expect(result.ok ? '' : result.fixes[0]).toContain('read-code')
   })
 
@@ -228,5 +228,58 @@ describe('the write-code page', () => {
     expect(wrong).toContain('gives `6`')
     expect(wrong).not.toContain('n * 2')
     expect(cli(['play', file], `${JSON.stringify({ code: example.solution })}\ncheck\n`).stdout).toContain('> 8')
+  })
+})
+
+describe('Python', () => {
+  const python = (code: string, tests: CodeTask['tests'], above?: string) => runCode({ language: 'python', above, tests }, code)
+
+  it('runs with what the player types, and shows the talk without judging the question', () => {
+    const page = ASKING_PAGE as unknown as CodeTask
+    expect(runCode(page, ASKING_PAGE.solution)).toMatchObject({ right: true, passed: 3, printed: ['Capital of France? Paris', 'Yes!'] })
+    const printed = runCode(page, 'print("Yes!")')
+    expect(printed).toMatchObject({ right: false, passed: 1 })
+    expect(printed.note).toContain('When `Rome` is typed, the program prints something else.')
+    expect(workPage('write-code', ASKING_PAGE).ok).toBe(true)
+  })
+
+  it('takes other values and calls functions, with values written as Python writes them', () => {
+    expect(python('print(f"{name} is {age}")', [{ prints: 'Ana is 8' }, { when: { age: 30, name: 'Bo' }, prints: 'Bo is 30' }], 'name = "Ana"  # the player\nage = 8').right).toBe(true)
+    const double = python('def double(n):\n    return n * 2', [{ run: 'double(0.1)', gives: 0.2 }, { run: 'double([1])', gives: [1, 1] }, { run: 'double("a")', gives: 'aa' }, { run: 'double(1) == 2', gives: true }])
+    expect([double.right, double.tests.map(test => test.got)]).toEqual([true, ['0.2', '[1, 1]', "'aa'", 'True']])
+    expect(python('def double(n):\n    print(n * 2)', [{ run: 'double(4)', gives: 8 }]).note).toBe('`double(4)` gives nothing back. A function answers with `return`.')
+    expect(python('def yes():\n    return 1', [{ run: 'yes()', gives: true }]).note).toBe('`yes()` gives `1`, and it should give `True`.')
+  })
+
+  it('keeps a dictionary in order, and one test out of the next', () => {
+    expect(python('ages = {"Cy": 1, "Ana": 2, "Bo": 3}\nages["Di"] = 4\nprint(list(ages))', [{ prints: "['Cy', 'Ana', 'Bo', 'Di']" }]).right).toBe(true)
+    expect(python('seen = []\ndef add():\n    seen.append(1)\n    return len(seen)', [{ run: 'add()', gives: 1 }, { run: 'add()', gives: 1 }]).right).toBe(true)
+  })
+
+  it.each([
+    ['print(Hello)', 'If it is text, put quotes round it'], ['Print("hi")', '`Print` on line 1 should be `print`'], ['prnt("hi")', 'Did you mean `print`?'],
+    ['print("hi"', 'The `(` on line 1 is opened and never closed'], ['print("hi)', 'The text on line 1 is opened with a quote'], ["print('It's')", 'inside the text on line 1 ends it too early'],
+    ['if 3 > 2\n    print("yes")', 'Line 1 needs a colon'], ['if 3 > 2:\nprint("yes")', 'Line 2 belongs to line 1'], ['x = 3\nif x = 3:\n    print(x)', 'write `==`'],
+    ['x = 5\n  print(x)', 'Line 2 has spaces in front'], ['if True:\n    x = 1\n  y = 2', 'The spaces in front of line 3'], ['print("a" + 5)', 'is given text and a number'],
+    ['int("seven")', "is given `'seven'`"], ['print("a" 5)', 'Something is missing between two parts of line 1'], ['x = 1\nx++', 'Write `+= 1`'], ['input()', 'nobody left to answer'],
+    ['while True:\n    pass', 'Does the loop on line 1 ever end?'], ['def go(n):\n    return go(n)\ngo(1)', 'keeps calling itself on line 2'],
+  ])('says what is wrong with %j', (code, says) => {
+    expect(python(code, [{ prints: 'x' }]).note).toContain(says)
+  })
+
+  it('is in the server that is deployed and in the package, not only here', () => {
+    expect(readFileSync(new URL('../../../Dockerfile', import.meta.url), 'utf8')).toContain('/app/packages/course/python/python.wasm ./packages/course/python/python.wasm')
+    expect((JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { files: string[] }).files).toContain('python/python.wasm')
+  })
+
+  it('reaches nothing, and is stopped whatever it does', () => {
+    const module = new WebAssembly.Module(readFileSync(new URL('../python/python.wasm', import.meta.url)))
+    expect(WebAssembly.Module.imports(module).map(({ module: from, name }) => `${from}.${name}`).sort()).toEqual(['lesson.ask', 'lesson.late', 'lesson.say', 'lesson.seed'])
+    for (const way of ['js', 'jsffi', 'os', 'sys', 'io']) expect(python(`import ${way}`, [{ prints: '' }]).stopped?.name).toBe('ImportError')
+    for (const code of ['while True:\n  try:\n    while True: pass\n  except BaseException: pass', 'print(9**9**9)', 'print(pow(3, 10**1000, 10**1000 + 1))', 'print(("a"*10**6).count("a"*(5*10**5)+"b"))', 'print(f"{1:1000000000}")', 'print(sum(range(10**9)))']) {
+      const began = Date.now()
+      expect(python(code, [{ prints: '' }]).stopped).not.toBeNull()
+      expect(Date.now() - began).toBeLessThan(1500)
+    }
   })
 })
