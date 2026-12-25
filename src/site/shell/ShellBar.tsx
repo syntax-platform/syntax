@@ -1,22 +1,23 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import type { SiteAccount } from '../account'
 import { useAccountState } from '../account/accountState'
-import { ProfileMenu, type ProfileMenuModel } from '../frame/ProfileMenu'
+import { ProfileButton, ProfileParts, type ProfileMenuModel } from '../frame/ProfileMenu'
 import { SyntaxWord } from '../components/SyntaxWord'
 import type { RouteState } from '../frame/routeState'
 import { YourPicture } from '../profile/YourPicture'
 import { Search } from '../search/Search'
 import type { Doing } from '../search/useDoings'
 import { Slot } from '../slots/Part'
+import { Sheet } from '../ui/sheet'
 import { quietFocus } from '../ui/quietFocus'
 import { useMedia } from '../ui/useMedia'
 import { keepArrivalRoute } from '../welcome/returnPath'
 import { BackArrow } from './BackArrow'
-import { showAtEnd } from './barEnd'
+import { showAtEnd, useAtEnd } from './barEnd'
 import { HAND } from './hand'
 import { openHome, useHomeOpen, usePageUnder, type NavigateOptions } from './place'
 import { PLACES } from './placeList'
-import { ShellMenu, type ShellMenuModel } from './ShellMenu'
+import { MenuButton, MenuParts, type ShellMenuModel } from './ShellMenu'
 import { TheS } from './TheS'
 
 export interface ShellBarProps {
@@ -108,6 +109,28 @@ function signInFrom(path: string, onNavigate: ShellBarProps['onNavigate']) {
   onNavigate('/')
 }
 
+/** The parts come in with the panel. When one menu makes way for the other the panel is there already, and so are they. */
+function Parts({ of, children }: { of: string; children: ReactNode }) {
+  const first = useRef(of)
+  if (first.current !== of) first.current = 'both'
+  return <div className="sx-sm" data-swapped={first.current === 'both' || undefined}>{children}</div>
+}
+
+/** The one panel both buttons open: Menu or Profile, each the same panel with its own parts. In a hand it is a sheet. */
+function BarPanel({ account, hand, menu, profileMenu, route, onNavigate }: Pick<ShellBarProps, 'menu' | 'profileMenu' | 'route' | 'onNavigate'> & { account: SiteAccount; hand: boolean }) {
+  const inMenu = useAtEnd('menu')
+  const inProfile = useAtEnd('profile')
+  return (
+    <Sheet open={inMenu || inProfile} onClose={() => showAtEnd(null)} title={inMenu ? 'Menu' : 'Profile'} width="side" testId="bar-panel">
+      <Parts of={inMenu ? 'menu' : 'profile'}>
+        {inMenu
+          ? <MenuParts menu={menu} onNavigate={onNavigate} />
+          : <ProfileParts {...profileMenu} account={account} path={route.cleanPath} picture={<YourPicture account={account} />} hand={hand ? menu : undefined} onNavigate={onNavigate} />}
+      </Parts>
+    </Sheet>
+  )
+}
+
 /** At one end the S and the way back, in the middle the row of places, at the other end search, the menu and you. */
 export function ShellBar({
   route,
@@ -130,16 +153,9 @@ export function ShellBar({
           <>
             <Search path={route.cleanPath} doings={doings} onNavigate={onNavigate} />
             <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
-            {!hand && <ShellMenu menu={menu} onNavigate={onNavigate} />}
-            <ProfileMenu
-              {...profileMenu}
-              account={account}
-              path={route.cleanPath}
-              onNavigate={onNavigate}
-              ariaLabel={hand ? 'Menu' : 'Profile'}
-              picture={<YourPicture account={account} />}
-              hand={hand ? menu : undefined}
-            />
+            {!hand && <MenuButton />}
+            <ProfileButton account={account} ariaLabel={hand ? 'Menu' : 'Profile'} picture={<YourPicture account={account} />} />
+            <BarPanel account={account} hand={hand} menu={menu} profileMenu={profileMenu} route={route} onNavigate={onNavigate} />
           </>
         ) : (
           settled && (

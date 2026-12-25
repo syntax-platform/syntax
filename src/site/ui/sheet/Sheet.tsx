@@ -16,9 +16,9 @@ export interface SheetProps {
   testId?: string
   /**
    * On a desk, while it is open alone: 'reading' for a sheet of words, 'wide' for a whole screen's worth, 'gallery' for wide
-   * collections like Accolades. In a pile all are one size.
+   * collections like Accolades, and 'side' for one that slides out from the top right. In a pile all are one size.
    */
-  width?: 'normal' | 'reading' | 'wide' | 'gallery'
+  width?: 'normal' | 'reading' | 'wide' | 'gallery' | 'side'
   /** For a sheet whose choices show on the page behind it: it stands aside and the page stays bright. */
   aside?: boolean
   /**
@@ -107,6 +107,7 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
       data-sheet-id={id}
       data-width={question ? undefined : width}
       data-stacks={stacks || undefined}
+      data-side={width === 'side' || undefined}
       data-aside={aside || undefined}
       data-behind={(behind && stacks && stackOf(pile).at(-1)?.id !== id) || undefined}
       data-art={art ? '' : undefined}

@@ -1,5 +1,32 @@
 [
   {
+    "id": "v0.2.32",
+    "version": "v0.2.32",
+    "date": "2026-12-25",
+    "name": "The Menu Is Back",
+    "intro": "Menu is the calm panel at the side again, and Profile matches it.",
+    "banner": {
+      "place": "green-dawn",
+      "word": "Menu"
+    },
+    "noPicture": "The panel is the one from before v0.2.27, not a new screen.",
+    "parts": [
+      {
+        "title": "Menu and Profile",
+        "points": [
+          {
+            "lead": "Menu.",
+            "text": "Your places, theme and sounds slide in from the side, as they did before."
+          },
+          {
+            "lead": "Profile.",
+            "text": "It opens in the same panel. On a phone it rises from the bottom, and a swipe down closes it."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.31",
     "version": "v0.2.31",
     "date": "2026-12-24",
