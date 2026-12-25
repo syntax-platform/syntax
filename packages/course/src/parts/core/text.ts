@@ -3,18 +3,21 @@
 import { mathsInWords } from './say-maths.js'
 
 export interface Piece {
-  kind: 'words' | 'maths' | 'code' | 'bold' | 'term'
+  kind: 'words' | 'maths' | 'code' | 'bold' | 'stress' | 'term'
   definition?: string
   body: string
 }
 
 export function pieces(text: string): Piece[] {
   const out: Piece[] = []
-  const pattern = /\$([^$]+)\$|`([^`]+)`|\*\*([^*]+)\*\*|\[\[([^|\]]+)\|([^\]]+)\]\]/g
+  const pattern = /\$([^$]+)\$|`([^`]+)`|\*\*([^*]+)\*\*|\[\[([^|\]]+)\|([^\]]+)\]\]|(^|[\s("'\u201c\u2018])\*([^\s*`$](?:[^*`$\n]*[^\s*`$])?)\*(?![\p{L}\d*])/gu
   let at = 0
   for (const m of text.matchAll(pattern)) {
-    if (m.index > at) out.push({ kind: 'words', body: text.slice(at, m.index) })
-    if (m[4]) out.push({ kind: 'term', body: m[4], definition: m[5] })
+    // The mark before a stressed word belongs to the words. "2 * 3 * 4" has a space inside its stars, so it stays a sum.
+    const start = m.index + (m[6]?.length ?? 0)
+    if (start > at) out.push({ kind: 'words', body: text.slice(at, start) })
+    if (m[7]) out.push({ kind: 'stress', body: m[7] })
+    else if (m[4]) out.push({ kind: 'term', body: m[4], definition: m[5] })
     else if (m[3]) out.push({ kind: 'bold', body: m[3] })
     else out.push(m[1] !== undefined ? { kind: 'maths', body: m[1] } : { kind: 'code', body: m[2] ?? '' })
     at = m.index + m[0].length
