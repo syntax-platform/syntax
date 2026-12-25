@@ -90,8 +90,8 @@
 .sx-see-results[data-circuit] { padding: 20px 8px 12px; }
 .sx-circuit { position: relative; height: calc(var(--row) * var(--tall)); }
 .sx-circuit-wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sx-circuit-wires line { stroke: var(--sx-control-border); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.sx-circuit-wires line[data-on] { stroke: var(--see-blue); }
+.sx-circuit-wires path { fill: none; stroke: var(--sx-control-border); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.sx-circuit-wires path[data-on] { stroke: var(--see-blue); }
 .sx-circuit-switch, .sx-circuit-lamp { position: absolute; display: grid; justify-items: center; align-content: center; height: var(--row); margin: 0; padding: 0; border: 0; background: none; color: var(--sx-ink); font: inherit; transform: translate(-50%, -50%); }
 .sx-circuit-switch { cursor: pointer; border-radius: 14px; }
 .sx-circuit-switch:disabled { cursor: default; }
