@@ -57,9 +57,18 @@ export function pageSignature(page: Pick<PageDoc, 'kind' | 'input' | 'before' | 
   return shortHash(page.kind + ':' + inOrder(page.input) + (page.before ? inOrder(page.before) : '') + (page.task ?? ''))
 }
 
+/**
+ * A page as a learner answered it. A hint is only said after an answer, so a page that gains better ones is the same
+ * question, and the learner's place on it is kept.
+ */
+export function withoutHints<T extends Pick<PageDoc, 'input'>>(page: T): T {
+  const text = JSON.stringify(page.input ?? null, (key, value: unknown) => (key === 'hint' || key === 'hints' ? undefined : value))
+  return { ...page, input: JSON.parse(text) as T['input'] }
+}
+
 function fresh(doc: PageDoc, rules: Page['rules'], graded: boolean, repeat = 0): Visit {
   return {
-    signature: pageSignature(doc), phase: graded ? 'ask' : 'read',
+    signature: pageSignature(withoutHints(doc)), phase: graded ? 'ask' : 'read',
     answer: rules ? rules.begin(doc.input) : null, misses: 0, repeat, note: '', tried: [],
   }
 }
@@ -69,7 +78,8 @@ function accepts({ rules, doc }: Page, answer: unknown): boolean {
 }
 
 function fits(page: Page, v: Visit): boolean {
-  if (v.signature !== page.visit.signature || !accepts(page, v.answer)) return false
+  // Saves from before a hint could change have the page's mark with its hints in it.
+  if (![page.visit.signature, pageSignature(page.doc)].includes(v.signature) || !accepts(page, v.answer)) return false
   if (!page.graded) return (v.phase === 'read' || v.phase === 'passed') && !v.misses && !v.repeat
   if (v.phase === 'read' || (v.phase !== 'reveal' && v.misses >= 3)) return false
   if (v.phase === 'hint' && !v.misses) return false
@@ -134,8 +144,14 @@ export class LessonEngine {
           const prior = Visit.safeParse(saved.visits[doc.id]).data
           try {
             if (prior && fits(page, prior)) {
-              // An older save says a page was missed but not with what. The answer it kept is the last one.
-              page.visit = prior.phase === 'hint' && !prior.tried.length ? { ...prior, tried: [prior.answer] } : prior
+              const { signature } = page.visit
+              page.visit = { ...prior, signature }
+              if (prior.phase === 'hint') {
+                // An older save says a page was missed but not with what. The answer it kept is the last one.
+                if (!prior.tried.length) page.visit.tried = [prior.answer]
+                // The page may have a better reason by now.
+                page.visit.note = rules!.judge(doc.input, prior.answer)?.note ?? prior.note
+              }
               if (prior.phase === 'hint' && spent(page, page.visit.tried)) this.show(page)
               this.spent = saved.spent
             } else this.notices.push(`Page "${doc.id}" changed or could not be restored. Try it again.`)

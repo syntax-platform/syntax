@@ -10,9 +10,12 @@ export function Tex({ latex }: { latex: string }) {
 
 const UNIT = /(\d) (?=(?:[kcmµn]?m|[kmµ]?g|[mµ]?s|[kM]?Hz|°[CF]|[mk]?[JNWVA]|[kh]?Pa|m?[lL]|min|h|dB|km\/h|m\/s²?|%)(?![\p{L}\d]))/gu
 
-/** A number and its unit stay on one line: "3 cm", "9.8 N", "20 °C". */
-function keepUnits(words: string): string {
-  return words.replace(UNIT, '$1\u00a0')
+// No look behind: Safari before 16.4 cannot read it, and Syntax would not open.
+const LEAD = /(^|[^\p{L}\d])(\p{L}{1,3}) (?=\d{1,3}(?![\p{L}\d]))/gu
+
+/** A number stays on one line with its unit, and with a short word before it: "3 cm", "20 °C", "1 and 0". */
+export function keepNumbers(words: string): string {
+  return words.replace(UNIT, '$1\u00a0').replace(LEAD, '$1$2\u00a0')
 }
 
 export function Rich({ text }: { text: string }) {
@@ -24,10 +27,10 @@ export function Rich({ text }: { text: string }) {
           const html = katex.renderToString(piece.body, { throwOnError: false, output: 'htmlAndMathml' })
           return <span key={i} className="sx-maths" dangerouslySetInnerHTML={{ __html: html }} />
         }
-        if (piece.kind === 'bold') return <strong key={i}>{keepUnits(piece.body)}</strong>
+        if (piece.kind === 'bold') return <strong key={i}>{keepNumbers(piece.body)}</strong>
         if (piece.kind === 'term') return <dfn key={i} title={piece.definition} aria-label={`${piece.body}. ${piece.definition}`}>{piece.body}</dfn>
         if (piece.kind === 'code') return <code key={i} className="sx-code" data-short={piece.body.length <= 24 || undefined}>{piece.body}</code>
-        return <span key={i}>{keepUnits(piece.body)}</span>
+        return <span key={i}>{keepNumbers(piece.body)}</span>
       })}
     </>
   )

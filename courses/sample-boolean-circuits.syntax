@@ -27,7 +27,8 @@
             "choices": [
               {
                 "id": "one",
-                "label": "One: a press always makes it ring."
+                "label": "One: a press always makes it ring.",
+                "hint": "A press can also do nothing you hear. Count that result as well."
               },
               {
                 "id": "two",
@@ -35,11 +36,13 @@
               },
               {
                 "id": "three",
-                "label": "Three: quiet, soft, and loud."
+                "label": "Three: quiet, soft, and loud.",
+                "hint": "Soft and loud are both ringing. The question only asks whether it rings."
               },
               {
                 "id": "four",
-                "label": "Four: one result for each finger."
+                "label": "Four: one result for each finger.",
+                "hint": "It does not matter which finger you use. What can the bell do?"
               }
             ],
             "answer": "two",
@@ -96,7 +99,8 @@
               },
               {
                 "id": "dark",
-                "label": "A lamp that is dark"
+                "label": "A lamp that is dark",
+                "hint": "A dark lamp is doing nothing. Which number do we write for nothing happening?"
               },
               {
                 "id": "buzz",
@@ -104,7 +108,8 @@
               },
               {
                 "id": "still",
-                "label": "A fan that is sitting still"
+                "label": "A fan that is sitting still",
+                "hint": "A fan that sits still is not doing anything. On means something is happening."
               }
             ],
             "answers": [
@@ -148,11 +153,13 @@
             "choices": [
               {
                 "id": "both",
-                "label": "Both wires are on."
+                "label": "Both wires are on.",
+                "hint": "Look at wire B. Which number does it carry, and what does that number mean?"
               },
               {
                 "id": "swapped",
-                "label": "A is off and B is on."
+                "label": "A is off and B is on.",
+                "hint": "You have the two numbers the wrong way round. Which one means something is happening?"
               },
               {
                 "id": "split",
@@ -160,7 +167,8 @@
               },
               {
                 "id": "none",
-                "label": "Both wires are off."
+                "label": "Both wires are off.",
+                "hint": "One of the wires carries a 1. What does a 1 say?"
               }
             ],
             "answer": "split",
@@ -175,7 +183,8 @@
             "choices": [
               {
                 "id": "zero",
-                "label": "0"
+                "label": "0",
+                "hint": "0 is for a dark lamp. What is this lamp doing?"
               },
               {
                 "id": "one",
@@ -183,11 +192,13 @@
               },
               {
                 "id": "two",
-                "label": "2"
+                "label": "2",
+                "hint": "A wire only ever has two states. 2 is not one of them."
               },
               {
                 "id": "word",
-                "label": "maybe"
+                "label": "maybe",
+                "hint": "A wire is never in between. Can you see whether the lamp is glowing?"
               }
             ],
             "answer": "one",
@@ -206,15 +217,18 @@
               },
               {
                 "id": "slow",
-                "label": "Spinning slowly"
+                "label": "Spinning slowly",
+                "hint": "There is no half way. A wire is on or it is off."
               },
               {
                 "id": "spin",
-                "label": "Spinning at full speed"
+                "label": "Spinning at full speed",
+                "hint": "That is what a 1 would do. What does the wire read?"
               },
               {
                 "id": "back",
-                "label": "Spinning backward"
+                "label": "Spinning backward",
+                "hint": "A 0 does not turn things round. It says that nothing happens."
               }
             ],
             "answer": "still",
@@ -235,7 +249,8 @@
             "choices": [
               {
                 "id": "yes-plug",
-                "label": "Yes. Being plugged in is enough."
+                "label": "Yes. Being plugged in is enough.",
+                "hint": "Being plugged in is only one of the two things it needs. Check the other."
               },
               {
                 "id": "no-lever",
@@ -243,11 +258,13 @@
               },
               {
                 "id": "no-plug",
-                "label": "No. It is not plugged in."
+                "label": "No. It is not plugged in.",
+                "hint": "Read it again. The plug is in. What about the other part?"
               },
               {
                 "id": "yes-one",
-                "label": "Yes. One of the two parts is done."
+                "label": "Yes. One of the two parts is done.",
+                "hint": "The toaster needs both parts at once, so one of two is not enough."
               }
             ],
             "answer": "no-lever",
@@ -300,15 +317,18 @@
             "choices": [
               {
                 "id": "one",
-                "label": "1"
+                "label": "1",
+                "hint": "One input is 1, but AND asks for every input. Look at the second one."
               },
               {
                 "id": "two",
-                "label": "2"
+                "label": "2",
+                "hint": "A gate does not add or count. It only ever gives 0 or 1."
               },
               {
                 "id": "ten",
-                "label": "10"
+                "label": "10",
+                "hint": "You put the two inputs side by side. A gate gives one output, 0 or 1."
               },
               {
                 "id": "zero",
@@ -369,7 +389,8 @@
               },
               {
                 "id": "oneone",
-                "label": "1 and 1"
+                "label": "1 and 1",
+                "hint": "Every input is on here. That is the one pair AND is waiting for."
               }
             ],
             "answers": [
@@ -392,15 +413,18 @@
               },
               {
                 "id": "yes-left",
-                "label": "Yes. The left cable is shut."
+                "label": "Yes. The left cable is shut.",
+                "hint": "The left cable is fine, but the lock needs both. What is the other one doing?"
               },
               {
                 "id": "yes-one",
-                "label": "Yes. One shut cable is enough."
+                "label": "Yes. One shut cable is enough.",
+                "hint": "It says **both** cables. Count the ones that are shut."
               },
               {
                 "id": "no-left",
-                "label": "No. The left cable is open."
+                "label": "No. The left cable is open.",
+                "hint": "It does stay shut, but not because of that one. Which cable carries the 0?"
               }
             ],
             "answer": "no-right",
@@ -415,11 +439,13 @@
             "choices": [
               {
                 "id": "one",
-                "label": "1, because two wires are on."
+                "label": "1, because two wires are on.",
+                "hint": "AND does not go by the most votes. It asks about every wire."
               },
               {
                 "id": "two",
-                "label": "2, because two wires are on."
+                "label": "2, because two wires are on.",
+                "hint": "A gate does not count its wires. Its output is only ever 0 or 1."
               },
               {
                 "id": "zero",
@@ -427,7 +453,8 @@
               },
               {
                 "id": "first",
-                "label": "1, because the first wire is on."
+                "label": "1, because the first wire is on.",
+                "hint": "The first wire does not decide alone. Look along to the last one."
               }
             ],
             "answer": "zero",
@@ -448,7 +475,8 @@
             "choices": [
               {
                 "id": "no-wall",
-                "label": "No. The wall switch is off."
+                "label": "No. The wall switch is off.",
+                "hint": "The wall switch is off, but the word is **or**. Is there another way to light it?"
               },
               {
                 "id": "yes-desk",
@@ -456,11 +484,13 @@
               },
               {
                 "id": "no-both",
-                "label": "No. Both controls must be on."
+                "label": "No. Both controls must be on.",
+                "hint": "That would be true if it said **and**. Read the word between the two controls."
               },
               {
                 "id": "yes-off",
-                "label": "Yes. It lights even if both are off."
+                "label": "Yes. It lights even if both are off.",
+                "hint": "It is lit, but not for that reason. With everything off it stays dark."
               }
             ],
             "answer": "yes-desk",
@@ -513,15 +543,18 @@
             "choices": [
               {
                 "id": "one",
-                "label": "1"
+                "label": "1",
+                "hint": "OR needs at least one input that is on. Can you find one?"
               },
               {
                 "id": "two",
-                "label": "2"
+                "label": "2",
+                "hint": "A gate only ever gives 0 or 1, however many inputs it has."
               },
               {
                 "id": "ten",
-                "label": "10"
+                "label": "10",
+                "hint": "Neither input is a 1, and an output is one digit."
               },
               {
                 "id": "zero",
@@ -570,7 +603,8 @@
             "choices": [
               {
                 "id": "zz",
-                "label": "0 and 0"
+                "label": "0 and 0",
+                "hint": "OR needs at least one 1. This pair has none."
               },
               {
                 "id": "zo",
@@ -601,7 +635,8 @@
             "choices": [
               {
                 "id": "and",
-                "label": "AND. A single 1 is enough for it."
+                "label": "AND. A single 1 is enough for it.",
+                "hint": "AND wants every input to be 1. One of these is not."
               },
               {
                 "id": "or",
@@ -609,11 +644,13 @@
               },
               {
                 "id": "either",
-                "label": "Either AND or OR. They agree on this pair."
+                "label": "Either AND or OR. They agree on this pair.",
+                "hint": "Try the pair on AND by itself. Is every input 1?"
               },
               {
                 "id": "neither",
-                "label": "Neither. The 1 and the 0 cancel."
+                "label": "Neither. The 1 and the 0 cancel.",
+                "hint": "Inputs do not cancel. Ask each gate its own question about the pair."
               }
             ],
             "answer": "or",
@@ -632,15 +669,18 @@
               },
               {
                 "id": "always",
-                "label": "Yes. This kind of alarm always sounds."
+                "label": "Yes. This kind of alarm always sounds.",
+                "hint": "It sounds only if one of its readings is 1. Look at both of them."
               },
               {
                 "id": "smoke",
-                "label": "No. It is quiet because smoke is 1."
+                "label": "No. It is quiet because smoke is 1.",
+                "hint": "It is quiet, but read the smoke again. Which number is it?"
               },
               {
                 "id": "danger",
-                "label": "Yes. A reading of 0 means danger."
+                "label": "Yes. A reading of 0 means danger.",
+                "hint": "0 means that nothing is happening. Which number would mean danger?"
               }
             ],
             "answer": "quiet",
@@ -661,7 +701,8 @@
             "choices": [
               {
                 "id": "yes-wire",
-                "label": "Yes. The door wire is 1."
+                "label": "Yes. The door wire is 1.",
+                "hint": "The door wire is 1, but the light does not copy it. It is the opposite."
               },
               {
                 "id": "no-light",
@@ -669,11 +710,13 @@
               },
               {
                 "id": "yes-shut",
-                "label": "Yes. A shut door turns the light on."
+                "label": "Yes. A shut door turns the light on.",
+                "hint": "Think of your own fridge. When does its light come on?"
               },
               {
                 "id": "door-off",
-                "label": "No. A shut door makes the door wire 0."
+                "label": "No. A shut door makes the door wire 0.",
+                "hint": "The light part is right. The wire is 1 when the door is shut, though."
               }
             ],
             "answer": "no-light",
@@ -730,15 +773,18 @@
               },
               {
                 "id": "zero",
-                "label": "0"
+                "label": "0",
+                "hint": "That copies the input. NOT gives back the other one."
               },
               {
                 "id": "two",
-                "label": "2"
+                "label": "2",
+                "hint": "NOT does not add. It turns one state into the other, and there are only two."
               },
               {
                 "id": "ten",
-                "label": "10"
+                "label": "10",
+                "hint": "The output is one digit. Which state is not 0?"
               }
             ],
             "answer": "one",
@@ -783,7 +829,8 @@
               },
               {
                 "id": "not1",
-                "label": "NOT 1"
+                "label": "NOT 1",
+                "hint": "The input is 1, but look at the output after NOT turns it over."
               },
               {
                 "id": "nn1",
@@ -791,7 +838,8 @@
               },
               {
                 "id": "nn0",
-                "label": "NOT, then NOT, of 0"
+                "label": "NOT, then NOT, of 0",
+                "hint": "Two NOTs bring you back to where you began. Where did this one begin?"
               }
             ],
             "answers": [
@@ -831,15 +879,18 @@
             "choices": [
               {
                 "id": "yes-key",
-                "label": "Yes. The key is already 1."
+                "label": "Yes. The key is already 1.",
+                "hint": "The key is only one of the two inputs. Follow the alarm through NOT."
               },
               {
                 "id": "yes-not",
-                "label": "Yes. NOT leaves a ringing alarm as 1."
+                "label": "Yes. NOT leaves a ringing alarm as 1.",
+                "hint": "NOT never leaves a wire as it was. What does a 1 become?"
               },
               {
                 "id": "no-key",
-                "label": "No. The key wire is 0."
+                "label": "No. The key wire is 0.",
+                "hint": "The key is 1, so it does its part. Follow the other wire."
               },
               {
                 "id": "no-and",
@@ -858,7 +909,8 @@
             "choices": [
               {
                 "id": "yes-full",
-                "label": "Yes. Full means the buzzer sounds."
+                "label": "Yes. Full means the buzzer sounds.",
+                "hint": "It sounds when the tank is not full. What is this tank?"
               },
               {
                 "id": "no-buzz",
@@ -866,11 +918,13 @@
               },
               {
                 "id": "yes-copy",
-                "label": "Yes. NOT keeps a 1 as a 1."
+                "label": "Yes. NOT keeps a 1 as a 1.",
+                "hint": "NOT does the opposite of copying. What happens to a 1?"
               },
               {
                 "id": "no-zero",
-                "label": "No. Full is written 0."
+                "label": "No. Full is written 0.",
+                "hint": "It is quiet, but not for that reason. Read again which number full is."
               }
             ],
             "answer": "no-buzz",

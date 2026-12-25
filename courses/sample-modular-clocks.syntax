@@ -26,7 +26,8 @@
             "choices": [
               {
                 "id": "fourteen",
-                "label": "14"
+                "label": "14",
+                "hint": "Your sum is right, but look at a clock. Does it have that number on it?"
               },
               {
                 "id": "two",
@@ -34,11 +35,13 @@
               },
               {
                 "id": "six",
-                "label": "6"
+                "label": "6",
+                "hint": "That goes back 4 hours. Waiting moves the clock forward."
               },
               {
                 "id": "four",
-                "label": "4"
+                "label": "4",
+                "hint": "That is how long you waited. Start from 10 and count on."
               }
             ],
             "answer": "two",
@@ -131,11 +134,13 @@
             "choices": [
               {
                 "id": "fourteen",
-                "label": "14"
+                "label": "14",
+                "hint": "You took away 12 once. Is what you have left on the clock yet?"
               },
               {
                 "id": "eleven",
-                "label": "11"
+                "label": "11",
+                "hint": "That would be a wait of 12 or 24 hours. This wait is 15."
               },
               {
                 "id": "two",
@@ -143,7 +148,8 @@
               },
               {
                 "id": "four",
-                "label": "4"
+                "label": "4",
+                "hint": "Try the sum again: 11 plus 15. Then take away 12 until it fits the clock."
               }
             ],
             "answer": "two",
@@ -253,7 +259,8 @@
               },
               {
                 "id": "six",
-                "label": "Wait 6 hours"
+                "label": "Wait 6 hours",
+                "hint": "That is half a turn. Which number is across from 6?"
               },
               {
                 "id": "twenty-four",
@@ -261,7 +268,8 @@
               },
               {
                 "id": "ten",
-                "label": "Wait 10 hours"
+                "label": "Wait 10 hours",
+                "hint": "A whole turn is 12 hours. This wait stops a little short of one."
               },
               {
                 "id": "thirty-six",
@@ -290,11 +298,13 @@
             "choices": [
               {
                 "id": "wednesday",
-                "label": "Wednesday"
+                "label": "Wednesday",
+                "hint": "It is Wednesday again after 7 days. How many days are still to go?"
               },
               {
                 "id": "friday",
-                "label": "Friday"
+                "label": "Friday",
+                "hint": "Count from the day after Wednesday. How many days are left after one week?"
               },
               {
                 "id": "saturday",
@@ -302,7 +312,8 @@
               },
               {
                 "id": "thursday",
-                "label": "Thursday"
+                "label": "Thursday",
+                "hint": "That is one day after a full week. 10 days is more than 8."
               }
             ],
             "answer": "saturday",
@@ -357,7 +368,8 @@
             "choices": [
               {
                 "id": "friday",
-                "label": "Friday"
+                "label": "Friday",
+                "hint": "The week does bring you back here. Now count the 2 days that are left."
               },
               {
                 "id": "sunday",
@@ -365,11 +377,13 @@
               },
               {
                 "id": "monday",
-                "label": "Monday"
+                "label": "Monday",
+                "hint": "That is one day too many. The first day you count is the one after Friday."
               },
               {
                 "id": "thursday",
-                "label": "Thursday"
+                "label": "Thursday",
+                "hint": "That goes back a day. Waiting moves you forward."
               }
             ],
             "answer": "sunday",
@@ -419,15 +433,18 @@
             "choices": [
               {
                 "id": "tuesday",
-                "label": "Tuesday"
+                "label": "Tuesday",
+                "hint": "Two weeks bring you back here, but that is 14 days. How many are left?"
               },
               {
                 "id": "wednesday",
-                "label": "Wednesday"
+                "label": "Wednesday",
+                "hint": "That is 15 days. Count one more time how many are left after two weeks."
               },
               {
                 "id": "friday",
-                "label": "Friday"
+                "label": "Friday",
+                "hint": "That is 17 days. How many are left after two weeks?"
               },
               {
                 "id": "thursday",
@@ -480,7 +497,8 @@
               },
               {
                 "id": "three",
-                "label": "Wait 3 days"
+                "label": "Wait 3 days",
+                "hint": "A name comes back only after a whole week. This is less than one."
               },
               {
                 "id": "twenty-one",
@@ -488,7 +506,8 @@
               },
               {
                 "id": "ten",
-                "label": "Wait 10 days"
+                "label": "Wait 10 days",
+                "hint": "Take one week away. Are there any days left?"
               }
             ],
             "answers": [
@@ -513,7 +532,8 @@
             "choices": [
               {
                 "id": "three",
-                "label": "3 cookies"
+                "label": "3 cookies",
+                "hint": "That is how many full bags you get. What is still on the table?"
               },
               {
                 "id": "two",
@@ -521,11 +541,13 @@
               },
               {
                 "id": "seven",
-                "label": "7 cookies"
+                "label": "7 cookies",
+                "hint": "There are enough here to fill another bag of 5."
               },
               {
                 "id": "twelve",
-                "label": "12 cookies"
+                "label": "12 cookies",
+                "hint": "That is after one bag. Keep filling bags for as long as you can."
               }
             ],
             "answer": "two",
@@ -618,11 +640,13 @@
             "choices": [
               {
                 "id": "zero",
-                "label": "0"
+                "label": "0",
+                "hint": "That is what is left over, but look at a clock. Is that number on it?"
               },
               {
                 "id": "one",
-                "label": "1"
+                "label": "1",
+                "hint": "That would be a remainder of 1. With nothing left over, the hand has made whole turns."
               },
               {
                 "id": "twelve",
@@ -630,7 +654,8 @@
               },
               {
                 "id": "twenty-four",
-                "label": "24"
+                "label": "24",
+                "hint": "Two whole turns do make this many hours. Which number is the hand on then?"
               }
             ],
             "answer": "twelve",
@@ -759,7 +784,8 @@
               },
               {
                 "id": "fourteen",
-                "label": "14"
+                "label": "14",
+                "hint": "Make groups of 7 from it. Is anything left over?"
               },
               {
                 "id": "one",
@@ -789,7 +815,8 @@
             "choices": [
               {
                 "id": "nine",
-                "label": "9"
+                "label": "9",
+                "hint": "Add up 4, 2 and 7 first. This digit takes you past 20."
               },
               {
                 "id": "seven",
@@ -797,11 +824,13 @@
               },
               {
                 "id": "six",
-                "label": "6"
+                "label": "6",
+                "hint": "You are one short. Add up 4, 2 and 7 again."
               },
               {
                 "id": "three",
-                "label": "3"
+                "label": "3",
+                "hint": "Add up 4, 2 and 7. How far is that from 20?"
               }
             ],
             "answer": "seven",
@@ -863,11 +892,13 @@
             "choices": [
               {
                 "id": "still-four",
-                "label": "Yes. It still has four digits."
+                "label": "Yes. It still has four digits.",
+                "hint": "The check is about the sum, not how many digits there are. Add them up."
               },
               {
                 "id": "only-one",
-                "label": "Yes. Only one digit changed."
+                "label": "Yes. Only one digit changed.",
+                "hint": "One change is enough to move the sum. Add the digits up."
               },
               {
                 "id": "fails",
@@ -875,7 +906,8 @@
               },
               {
                 "id": "still-ends",
-                "label": "Yes. It still ends in 7."
+                "label": "Yes. It still ends in 7.",
+                "hint": "The check looks at all the digits together. Add them up."
               }
             ],
             "answer": "fails",
@@ -890,15 +922,18 @@
             "choices": [
               {
                 "id": "any-swap",
-                "label": "No. Any swap fails the check."
+                "label": "No. Any swap fails the check.",
+                "hint": "Do not guess, add. What do 2, 4, 7 and 7 make?"
               },
               {
                 "id": "first-changed",
-                "label": "No. The first digit changed."
+                "label": "No. The first digit changed.",
+                "hint": "It did, and so did the second. Add up all four and see."
               },
               {
                 "id": "new-order",
-                "label": "No. The digits are in a new order."
+                "label": "No. The digits are in a new order.",
+                "hint": "They are, but does an order change a sum? Add them up."
               },
               {
                 "id": "same-sum",
@@ -1024,7 +1059,8 @@
               },
               {
                 "id": "code-111",
-                "label": "1, 1, 1"
+                "label": "1, 1, 1",
+                "hint": "Work it out: 1, plus 3 times 1, plus 1. Is that a multiple of 10?"
               },
               {
                 "id": "code-390",
@@ -1032,7 +1068,8 @@
               },
               {
                 "id": "code-153",
-                "label": "1, 5, 3"
+                "label": "1, 5, 3",
+                "hint": "Work it out: 1, plus 3 times 5, plus 3. It comes close, but close does not pass."
               },
               {
                 "id": "code-505",

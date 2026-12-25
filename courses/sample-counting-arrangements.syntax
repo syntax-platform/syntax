@@ -26,7 +26,8 @@
             "choices": [
               {
                 "id": "five",
-                "label": "5, from 2 + 3"
+                "label": "5, from 2 + 3",
+                "hint": "That counts the foods. A lunch is one of each, so how many drinks can go with the cheese?"
               },
               {
                 "id": "six",
@@ -34,11 +35,13 @@
               },
               {
                 "id": "two",
-                "label": "2, only the sandwiches"
+                "label": "2, only the sandwiches",
+                "hint": "Cheese with milk and cheese with juice are two lunches. Give each sandwich every drink."
               },
               {
                 "id": "three",
-                "label": "3, only the drinks"
+                "label": "3, only the drinks",
+                "hint": "That is every drink with one sandwich. There is another sandwich."
               }
             ],
             "answer": "six",
@@ -94,11 +97,13 @@
             "choices": [
               {
                 "id": "six",
-                "label": "6, from 3 × 2"
+                "label": "6, from 3 × 2",
+                "hint": "That pairs a fruit with a cracker. You only take one thing."
               },
               {
                 "id": "three",
-                "label": "3, only the fruits"
+                "label": "3, only the fruits",
+                "hint": "A cracker is a snack too. Count those as well."
               },
               {
                 "id": "five",
@@ -106,7 +111,8 @@
               },
               {
                 "id": "two",
-                "label": "2, only the crackers"
+                "label": "2, only the crackers",
+                "hint": "A piece of fruit is a snack too. Count those as well."
               }
             ],
             "answer": "five",
@@ -231,15 +237,18 @@
             "choices": [
               {
                 "id": "nine",
-                "label": "9, from 3 + 4 + 2"
+                "label": "9, from 3 + 4 + 2",
+                "hint": "That counts the signs you can choose from. Each letter can go with every digit."
               },
               {
                 "id": "twelve",
-                "label": "12, from 3 × 4"
+                "label": "12, from 3 × 4",
+                "hint": "Letters and digits are done. Each of those codes can still end in two ways."
               },
               {
                 "id": "seven",
-                "label": "7, from 3 + 4"
+                "label": "7, from 3 + 4",
+                "hint": "A code has a letter and a digit, so they pair up. And there is one more choice after them."
               },
               {
                 "id": "twentyfour",
@@ -297,11 +306,13 @@
             "choices": [
               {
                 "id": "three",
-                "label": "3, one per friend"
+                "label": "3, one per friend",
+                "hint": "Put Amina first. In how many ways can the other two stand? Then try the others first."
               },
               {
                 "id": "nine",
-                "label": "9, from 3 × 3"
+                "label": "9, from 3 × 3",
+                "hint": "That lets one friend stand in two spots. After the first spot is filled, who is left?"
               },
               {
                 "id": "six",
@@ -309,7 +320,8 @@
               },
               {
                 "id": "one",
-                "label": "1, the same three friends"
+                "label": "1, the same three friends",
+                "hint": "The friends are the same, but a new order is a new photo."
               }
             ],
             "answer": "six",
@@ -373,7 +385,8 @@
             "choices": [
               {
                 "id": "onetwenty",
-                "label": "120, a line of all five"
+                "label": "120, a line of all five",
+                "hint": "That lines up all five runners. Only two places win something."
               },
               {
                 "id": "twenty",
@@ -381,11 +394,13 @@
               },
               {
                 "id": "nine",
-                "label": "9, from 5 + 4"
+                "label": "9, from 5 + 4",
+                "hint": "Each winner of gold can go with every runner who is left. Do lists that pair up get added?"
               },
               {
                 "id": "ten",
-                "label": "10, pairs with no order"
+                "label": "10, pairs with no order",
+                "hint": "Swapping gold and silver makes a new result here, so each pair counts twice."
               }
             ],
             "answer": "twenty",
@@ -515,7 +530,8 @@
               },
               {
                 "id": "team",
-                "label": "A team of 2 with no captain"
+                "label": "A team of 2 with no captain",
+                "hint": "Swap the two people. Is it a different team, or the same two people?"
               },
               {
                 "id": "medals",
@@ -523,7 +539,8 @@
               },
               {
                 "id": "bag",
-                "label": "Three songs loose in a bag"
+                "label": "Three songs loose in a bag",
+                "hint": "Nothing in a bag is first or second. Swap two songs, and what is in there?"
               }
             ],
             "answers": [
@@ -588,7 +605,8 @@
             "choices": [
               {
                 "id": "six",
-                "label": "6, every order of two names"
+                "label": "6, every order of two names",
+                "hint": "That counts Amina with Bo, and Bo with Amina. Are those two teams?"
               },
               {
                 "id": "three",
@@ -596,11 +614,13 @@
               },
               {
                 "id": "two",
-                "label": "2, drop one player"
+                "label": "2, drop one player",
+                "hint": "Try it another way: each team leaves one friend out. How many friends could that be?"
               },
               {
                 "id": "one",
-                "label": "1, one group of friends"
+                "label": "1, one group of friends",
+                "hint": "A team is only 2 of the 3 friends. Who could be left out?"
               }
             ],
             "answer": "three",
@@ -660,15 +680,18 @@
             "choices": [
               {
                 "id": "sixty",
-                "label": "60, the lines"
+                "label": "60, the lines",
+                "hint": "Those are lines, and one team stands in many of them. How many?"
               },
               {
                 "id": "six",
-                "label": "6, the orders of one team"
+                "label": "6, the orders of one team",
+                "hint": "That is how many lines one team makes. How many teams share the 60 lines?"
               },
               {
                 "id": "twenty",
-                "label": "20, from 60 ÷ 3"
+                "label": "20, from 60 ÷ 3",
+                "hint": "A team of 3 makes more than 3 lines. Look at the end of the question."
               },
               {
                 "id": "ten",
@@ -802,7 +825,8 @@
             "choices": [
               {
                 "id": "thirty",
-                "label": "30, from 6 × 5"
+                "label": "30, from 6 × 5",
+                "hint": "That counts each pair twice, once from each side. There is no chair here."
               },
               {
                 "id": "fifteen",
@@ -810,11 +834,13 @@
               },
               {
                 "id": "six",
-                "label": "6, one per member"
+                "label": "6, one per member",
+                "hint": "Each member can join up with 5 others, so there are more pairs than members."
               },
               {
                 "id": "twelve",
-                "label": "12, from 6 × 2"
+                "label": "12, from 6 × 2",
+                "hint": "After the first person, how many are left to choose from? Then think about order."
               }
             ],
             "answer": "fifteen",
@@ -880,11 +906,13 @@
             "choices": [
               {
                 "id": "two",
-                "label": "2, one per east step"
+                "label": "2, one per east step",
+                "hint": "Write them down. The step north can go before, between or after the others."
               },
               {
                 "id": "six",
-                "label": "6, as if all steps differed"
+                "label": "6, as if all steps differed",
+                "hint": "That treats the steps east as different. Swap them, and is it a new walk?"
               },
               {
                 "id": "three",
@@ -892,7 +920,8 @@
               },
               {
                 "id": "one",
-                "label": "1, only east and north"
+                "label": "1, only east and north",
+                "hint": "The steps are the same, but their order can change. Where could the step north go?"
               }
             ],
             "answer": "three",
@@ -961,7 +990,8 @@
             "choices": [
               {
                 "id": "twentyfour",
-                "label": "24, with no dividing"
+                "label": "24, with no dividing",
+                "hint": "That is with all 4 different. Which steps look the same?"
               },
               {
                 "id": "six",
@@ -969,11 +999,13 @@
               },
               {
                 "id": "twelve",
-                "label": "12, divide by 2 once"
+                "label": "12, divide by 2 once",
+                "hint": "That takes care of one swap. Which other two steps look the same?"
               },
               {
                 "id": "four",
-                "label": "4, one per step"
+                "label": "4, one per step",
+                "hint": "A walk uses all 4 steps. We are counting the orders they can go in."
               }
             ],
             "answer": "six",
@@ -1125,15 +1157,18 @@
             "choices": [
               {
                 "id": "onetwenty",
-                "label": "120, with no dividing"
+                "label": "120, with no dividing",
+                "hint": "That is with all 5 different. Some of these steps look the same."
               },
               {
                 "id": "twenty",
-                "label": "20, divide by 6 only"
+                "label": "20, divide by 6 only",
+                "hint": "That takes care of the steps east. Two other steps look the same."
               },
               {
                 "id": "sixty",
-                "label": "60, divide by 2 only"
+                "label": "60, divide by 2 only",
+                "hint": "That takes care of the steps north. In how many ways can the three steps east swap?"
               },
               {
                 "id": "ten",

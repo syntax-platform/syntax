@@ -59,14 +59,14 @@ describe('craftProblems', () => {
     expect(codes(ask('a', { prompt: 'Is 7.9 cut to 7 or to 8?', choices: [{ id: 'a', label: '7' }, { id: 'b', label: '8', hint: 'Look at 7 and 8 on the number line.' }] }))).toEqual([])
   })
 
-  it("asks of Syntax's own courses only that every wrong choice gets a reply", () => {
+  it("finds nothing to say about Syntax's own courses", () => {
     const folder = new URL('../../../courses/', import.meta.url)
-    const files = readdirSync(folder).filter(name => name.endsWith('.syntax'))
+    const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.syntax'))
     expect(files.length).toBeGreaterThan(0)
     for (const file of files) {
       const checked = checkCourse(upgradeCourse(JSON.parse(readFileSync(new URL(file, folder), 'utf8'))).input, kinds)
       if (!checked.ok) throw new Error(file)
-      expect([...new Set(craftProblems(checked.course, kinds).map(problem => problem.code))].filter(code => code !== 'silent-mistake'), file).toEqual([])
+      expect(craftProblems(checked.course, kinds), file).toEqual([])
     }
   })
 })

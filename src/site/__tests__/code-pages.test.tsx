@@ -105,9 +105,9 @@ describe('code pages in a lesson', () => {
     open('write-code')
     await screen.findByTestId('code-input')
     fireEvent.click(screen.getByRole('button', { name: /hint/i }))
-    expect(document.body.textContent).toContain('Hint 1 of 2')
+    expect(document.body.textContent).toMatch(/Hint 1 of\s2/)
     fireEvent.click(screen.getByRole('button', { name: 'Next Hint' }))
-    expect(document.body.textContent).toContain('Hint 2 of 2')
+    expect(document.body.textContent).toMatch(/Hint 2 of\s2/)
   })
 
   it('offers the names already in the code to a thumb', async () => {

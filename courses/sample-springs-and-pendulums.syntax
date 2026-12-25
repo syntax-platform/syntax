@@ -31,15 +31,18 @@
               },
               {
                 "id": "four",
-                "label": "About 4 cm. Each apple adds a bit less."
+                "label": "About 4 cm. Each apple adds a bit less.",
+                "hint": "The second apple is as heavy as the first, so it pulls just as hard."
               },
               {
                 "id": "three",
-                "label": "Still 3 cm. It has already stretched."
+                "label": "Still 3 cm. It has already stretched.",
+                "hint": "There is more pull on it now. What does a spring do with more pull?"
               },
               {
                 "id": "nine",
-                "label": "9 cm. The stretch grows faster than the load."
+                "label": "9 cm. The stretch grows faster than the load.",
+                "hint": "Too much. The first apple gave 3 cm, and the second pulls just as hard."
               }
             ],
             "answer": "six",
@@ -233,7 +236,8 @@
               },
               {
                 "id": "eight-four",
-                "label": "8 N per cm, stretched 4 cm"
+                "label": "8 N per cm, stretched 4 cm",
+                "hint": "You added the two numbers. How much is 8 N for every cm, over 4 cm?"
               },
               {
                 "id": "six-two",
@@ -241,7 +245,8 @@
               },
               {
                 "id": "two-ten",
-                "label": "2 N per cm, stretched 10 cm"
+                "label": "2 N per cm, stretched 10 cm",
+                "hint": "You added the two numbers. How much is 2 N for every cm, over 10 cm?"
               },
               {
                 "id": "twelve-one",
@@ -272,15 +277,18 @@
             "choices": [
               {
                 "id": "obeyed",
-                "label": "It followed Hooke's law. 30 N should give 40 cm."
+                "label": "It followed Hooke's law. 30 N should give 40 cm.",
+                "hint": "Up to 6 N it gave 1 cm for every 2 N. How far would 30 N go at that rate?"
               },
               {
                 "id": "stiffer",
-                "label": "It got stiffer under the load, so it stretched more."
+                "label": "It got stiffer under the load, so it stretched more.",
+                "hint": "A stiffer spring stretches less for the same pull. This one went much further."
               },
               {
                 "id": "always",
-                "label": "Every load leaves a spring a little longer, big or small."
+                "label": "Every load leaves a spring a little longer, big or small.",
+                "hint": "The small loads left no mark. What was different about the last one?"
               },
               {
                 "id": "limit",
@@ -305,7 +313,8 @@
             "choices": [
               {
                 "id": "same",
-                "label": "The same. It is the same spring."
+                "label": "The same. It is the same spring.",
+                "hint": "It is the same spring, but you did more work pulling it back."
               },
               {
                 "id": "four",
@@ -313,11 +322,13 @@
               },
               {
                 "id": "twice",
-                "label": "Twice as much, because it is twice as far."
+                "label": "Twice as much, because it is twice as far.",
+                "hint": "The last part is harder to pull than the first. So is it only double the effort?"
               },
               {
                 "id": "half",
-                "label": "Half as much, because it is stretched thinner."
+                "label": "Half as much, because it is stretched thinner.",
+                "hint": "Stretching never uses up what a spring stores. You put more in."
               }
             ],
             "answer": "four",
@@ -490,11 +501,13 @@
             "choices": [
               {
                 "id": "nine",
-                "label": "9 J"
+                "label": "9 J",
+                "hint": "That is 3 times as much. The stretch is in the sum twice, though: x × x."
               },
               {
                 "id": "six",
-                "label": "6 J"
+                "label": "6 J",
+                "hint": "That adds 3 to 3. Try the change on the x × x in the energy."
               },
               {
                 "id": "twentyseven",
@@ -502,7 +515,8 @@
               },
               {
                 "id": "twelve",
-                "label": "12 J"
+                "label": "12 J",
+                "hint": "That adds 9 and 3. How many times as much is x × x, if x is 3 times as big?"
               }
             ],
             "answer": "twentyseven",
@@ -551,11 +565,13 @@
               },
               {
                 "id": "ends-fast",
-                "label": "Fastest at the ends, where the spring pulls hardest"
+                "label": "Fastest at the ends, where the spring pulls hardest",
+                "hint": "The pull is hardest there, but the block has only just stopped and turned round."
               },
               {
                 "id": "middle-store",
-                "label": "The spring stores the most energy at the middle"
+                "label": "The spring stores the most energy at the middle",
+                "hint": "In the middle the spring is slack. Can a slack spring hold anything?"
               }
             ],
             "answers": [
@@ -577,15 +593,18 @@
               },
               {
                 "id": "halfway",
-                "label": "Halfway down, before it slows again"
+                "label": "Halfway down, before it slows again",
+                "hint": "It is still going down from there. Does it speed up or slow down on the way?"
               },
               {
                 "id": "top",
-                "label": "At the highest points, where it turns back"
+                "label": "At the highest points, where it turns back",
+                "hint": "To turn back, it has to stop for a moment. How fast is that?"
               },
               {
                 "id": "even",
-                "label": "It moves at the same speed all the way"
+                "label": "It moves at the same speed all the way",
+                "hint": "Think of being on it. Does it feel the same all the way?"
               }
             ],
             "answer": "bottom",
@@ -606,15 +625,18 @@
             "choices": [
               {
                 "id": "faster",
-                "label": "It bobs faster, pulled down harder."
+                "label": "It bobs faster, pulled down harder.",
+                "hint": "It is pulled down harder, but it is also harder to get moving and to stop."
               },
               {
                 "id": "stops",
-                "label": "It stops bobbing and just hangs."
+                "label": "It stops bobbing and just hangs.",
+                "hint": "The spring still pulls it back up, and past the middle again."
               },
               {
                 "id": "same",
-                "label": "It bobs at the same speed."
+                "label": "It bobs at the same speed.",
+                "hint": "That is true of a swing. Here the same spring has more to move."
               },
               {
                 "id": "slower",
@@ -676,7 +698,8 @@
             "choices": [
               {
                 "id": "double",
-                "label": "It doubles, because there is twice as far to go."
+                "label": "It doubles, because there is twice as far to go.",
+                "hint": "It does have twice as far to go. How hard does the spring pull it now?"
               },
               {
                 "id": "same",
@@ -684,11 +707,13 @@
               },
               {
                 "id": "four",
-                "label": "It grows four times, like the stored energy."
+                "label": "It grows four times, like the stored energy.",
+                "hint": "The energy does. But this is about time: further to go, and pulled harder."
               },
               {
                 "id": "half",
-                "label": "It halves, because the spring pulls twice as hard."
+                "label": "It halves, because the spring pulls twice as hard.",
+                "hint": "It does pull twice as hard. How far does the weight have to go now?"
               }
             ],
             "answer": "same",
@@ -753,11 +778,13 @@
             "choices": [
               {
                 "id": "twice",
-                "label": "Use a weight twice as heavy"
+                "label": "Use a weight twice as heavy",
+                "hint": "That slows it, but not enough. The period follows the square root of the weight."
               },
               {
                 "id": "pull",
-                "label": "Pull it twice as far before letting go"
+                "label": "Pull it twice as far before letting go",
+                "hint": "Further to go, but pulled harder. What did that do to the period last time?"
               },
               {
                 "id": "four",
@@ -765,7 +792,8 @@
               },
               {
                 "id": "stiff",
-                "label": "Use a spring twice as stiff"
+                "label": "Use a spring twice as stiff",
+                "hint": "A stiffer spring turns the weight round sooner. You want it later."
               }
             ],
             "answer": "four",
@@ -848,15 +876,18 @@
               },
               {
                 "id": "faster",
-                "label": "A heavier astronaut makes the chair bob faster."
+                "label": "A heavier astronaut makes the chair bob faster.",
+                "hint": "Think of the heavier weight on the spring. What did it do to the bobbing?"
               },
               {
                 "id": "far",
-                "label": "A heavier astronaut pushes the chair further down."
+                "label": "A heavier astronaut pushes the chair further down.",
+                "hint": "Nothing presses down up there, because everything floats. They timed the chair."
               },
               {
                 "id": "stronger",
-                "label": "The springs measure the astronaut's weight, as on Earth."
+                "label": "The springs measure the astronaut's weight, as on Earth.",
+                "hint": "Nothing has weight on a scale up there. What is still hard to push back and forth?"
               }
             ],
             "answer": "period",
@@ -877,15 +908,18 @@
             "choices": [
               {
                 "id": "adult",
-                "label": "The adult's, being heavier"
+                "label": "The adult's, being heavier",
+                "hint": "The adult is pulled harder, but is also harder to get moving. What do the two make together?"
               },
               {
                 "id": "child",
-                "label": "The child's, being lighter"
+                "label": "The child's, being lighter",
+                "hint": "The child is easier to get moving, but is also pulled less. What do the two make together?"
               },
               {
                 "id": "first",
-                "label": "Whichever swing was let go first"
+                "label": "Whichever swing was let go first",
+                "hint": "They are let go together. And would a head start change how long one swing takes?"
               },
               {
                 "id": "same",
@@ -1001,7 +1035,8 @@
             "choices": [
               {
                 "id": "double",
-                "label": "Make it twice as long"
+                "label": "Make it twice as long",
+                "hint": "That slows it, but not enough. The period follows the square root of the length."
               },
               {
                 "id": "four",
@@ -1009,11 +1044,13 @@
               },
               {
                 "id": "heavy",
-                "label": "Make its weight twice as heavy"
+                "label": "Make its weight twice as heavy",
+                "hint": "A child and an adult swing in the same time. What did count?"
               },
               {
                 "id": "half",
-                "label": "Make it half as long"
+                "label": "Make it half as long",
+                "hint": "A shorter pendulum swings faster. You want it slower."
               }
             ],
             "answer": "four",
@@ -1105,7 +1142,8 @@
               },
               {
                 "id": "heavier",
-                "label": "Hanging a heavier weight on the same rod"
+                "label": "Hanging a heavier weight on the same rod",
+                "hint": "A child and an adult swing in the same time. What did count?"
               },
               {
                 "id": "lower",
@@ -1113,7 +1151,8 @@
               },
               {
                 "id": "wider",
-                "label": "Starting it with a slightly bigger swing"
+                "label": "Starting it with a slightly bigger swing",
+                "hint": "How far it swings hardly matters. Think of what you can do to the rod."
               }
             ],
             "answers": [
@@ -1131,11 +1170,13 @@
             "choices": [
               {
                 "id": "same",
-                "label": "Not at all. Only length matters."
+                "label": "Not at all. Only length matters.",
+                "hint": "Only on Earth, where gravity is the same everywhere. What pulls the weight back down?"
               },
               {
                 "id": "quicker",
-                "label": "Each swing is quicker, with less to hold it back."
+                "label": "Each swing is quicker, with less to hold it back.",
+                "hint": "Gravity does not hold it back. It is what pulls the weight down and through."
               },
               {
                 "id": "slower",
@@ -1143,7 +1184,8 @@
               },
               {
                 "id": "stops",
-                "label": "It hardly swings, with so little gravity."
+                "label": "It hardly swings, with so little gravity.",
+                "hint": "There is less gravity, but there is some. It still pulls the weight back."
               }
             ],
             "answer": "slower",

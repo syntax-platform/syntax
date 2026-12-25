@@ -31,11 +31,13 @@
               },
               {
                 "id": "cos",
-                "label": "Cosine (cos θ)"
+                "label": "Cosine (cos θ)",
+                "hint": "That one tells you how far across the point is. Which one goes up?"
               },
               {
                 "id": "rad",
-                "label": "The radius"
+                "label": "The radius",
+                "hint": "The radius is 1 for every point, however high it is."
               }
             ],
             "answer": "sin",
@@ -54,11 +56,13 @@
               },
               {
                 "id": "root3",
-                "label": "√3/2"
+                "label": "√3/2",
+                "hint": "That is about 0.87, close to the top. The point is lower than that."
               },
               {
                 "id": "one",
-                "label": "1"
+                "label": "1",
+                "hint": "That is the very top of the circle, at 90°."
               }
             ],
             "answer": "half",
@@ -79,7 +83,8 @@
             "choices": [
               {
                 "id": "120",
-                "label": "120°"
+                "label": "120°",
+                "hint": "That is 30° past the top. The first point is 60° before the top, so go as far on the other side."
               },
               {
                 "id": "150",
@@ -87,7 +92,8 @@
               },
               {
                 "id": "210",
-                "label": "210°"
+                "label": "210°",
+                "hint": "This one is on the left, but below the axis. Its height is negative."
               }
             ],
             "answer": "150",
@@ -112,11 +118,13 @@
               },
               {
                 "id": "sin-bigger",
-                "label": "sin 45° is larger"
+                "label": "sin 45° is larger",
+                "hint": "That happens past 45°, when the point is higher than it is far across. What are the two legs here?"
               },
               {
                 "id": "cos-bigger",
-                "label": "cos 45° is larger"
+                "label": "cos 45° is larger",
+                "hint": "That happens before 45°, when the point is further across than high. What are the two legs here?"
               }
             ],
             "answer": "equal",
@@ -141,11 +149,13 @@
               },
               {
                 "id": "sum-one",
-                "label": "cos θ + sin θ = 1"
+                "label": "cos θ + sin θ = 1",
+                "hint": "Try it at 45°: about 0.71 and 0.71. Do they add to 1? What does the theorem do to the legs first?"
               },
               {
                 "id": "prod-one",
-                "label": "cos θ · sin θ = 1"
+                "label": "cos θ · sin θ = 1",
+                "hint": "The theorem adds, it does not multiply. What does it do to the two legs first?"
               }
             ],
             "answer": "sq-one",
