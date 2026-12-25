@@ -214,7 +214,7 @@ function arrange({ still = false, releaseMs }: { still?: boolean; releaseMs?: nu
       const { w, h } = win
       Object.assign(win, { w: source.w, h: source.h })
       easeSize(win, w, h, GROW_MS)
-      if (!prefersReducedMotion()) win.inside.animate?.([{ opacity: 0 }, { opacity: 0, offset: 0.25 }, { opacity: 1 }], { duration: GROW_MS })
+      if (!prefersReducedMotion()) win.inside.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' })
       return go(win, to, { layer, from: source.at, ms: GROW_MS })
     }
     if (back && win.move) {
@@ -254,11 +254,12 @@ function leave(win: Win, released?: number) {
   if (source && !prefersReducedMotion() && win.box.animate) {
     const to = steps.map(step => [mix(1, source.w / win.w, slide(step)), mix(1, source.h / win.h, slide(step))] as const)
     const timing = { duration: SHRINK_MS, fill: 'forwards' as const }
-    const player = win.box.animate(to.map(([x, y]) => ({ transform: `scale(${x}, ${y})` })), timing)
+    // Solid until it is nearly home, so its words never show through those of the page.
+    const player = win.box.animate(to.map(([x, y], i) => ({ transform: `scale(${x}, ${y})`, opacity: Math.min(1, 2 - (2 * i) / FRAMES) })), timing)
     const words = win.inside.animate(to.map(([x, y], i) => ({ transform: `scale(${1 / x}, ${1 / y})`, opacity: Math.max(0, 1 - i / 8) })), timing)
     win.resize?.player.cancel()
     win.resize = { w: win.w, h: win.h, ms: SHRINK_MS, player, words }
-    return go(win, { ...source.at, o: 0 }, { ms: SHRINK_MS, fresh: true, layer: Number(win.el.style.zIndex) })
+    return go(win, source.at, { ms: SHRINK_MS, fresh: true, layer: Number(win.el.style.zIndex) })
   }
   // On a computer the next one comes over it, so here too no words show through others.
   const under = !phone && win.el.dataset.stacks && stackOf(readPile()).length > 0

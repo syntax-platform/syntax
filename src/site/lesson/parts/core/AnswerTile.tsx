@@ -2,7 +2,7 @@
 // chosen, right, not yet or shown answer looks the same in every question. The material is the
 // raised tile of ui/key (`sx-key-tile`); this file only says which state it is in, in words too.
 import { useId, type CSSProperties, type ReactNode } from 'react'
-import { Rich } from './Rich'
+import { keepNumbers, Rich } from './Rich'
 import { Sign } from './Sign'
 import './answer-tile.css'
 import { OpenAnswer, type LongAnswers } from './LongAnswers'
@@ -39,7 +39,7 @@ export function pairing(choices: readonly { label: string }[], view = false): { 
     const style = { '--rows': choices.length } as CSSProperties
     return choices.every(({ label }) => drawn(label).length <= 34 && !label.includes('`')) ? { 'data-middle': true, style } : { style }
   }
-  const longest = Math.max(1, ...choices.flatMap(choice => drawn(choice.label).split(/\s+/)).map(word => word.length))
+  const longest = Math.max(1, ...choices.flatMap(choice => keepNumbers(drawn(choice.label)).split(/[ \n]+/)).map(word => word.length))
   const letters = Math.max(1, ...choices.map(choice => drawn(choice.label).length))
   // Under a picture all stand in one row, and by themselves four stand two and two.
   const across = choices.length === 4 && !view ? 2 : choices.length
