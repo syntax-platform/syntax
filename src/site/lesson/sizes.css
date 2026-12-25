@@ -116,6 +116,9 @@
     --lesson-bars: calc(64px + var(--fit) * 8px);
     --lesson-figure: calc(110px + var(--fit) * 40px);
     --lesson-graph: calc(180px + var(--fit) * 36.5px);
+    /* A drawing beside words that are told, and one that is taken hold of. */
+    --lesson-told: calc(150px + var(--fit) * 26px);
+    --lesson-held: calc(180px + var(--fit) * 36px);
   }
   :root, .sx-lesson-column { --lesson-card: calc(60px + var(--fit) * 10.5px); --lesson-under: calc(50px + var(--fit) * 4px); }
   .sx-lesson-view { height: calc(108px + var(--fit) * 32px); }

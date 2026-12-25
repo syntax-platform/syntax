@@ -9,7 +9,7 @@ const order = { kind: 'put-in-order', input: { prompt: 'Print them from A to C.'
 const gaps = { kind: 'fill-gaps', input: { prompt: 'Print Hi.', language: 'python', text: '___("Hi")', answers: ['print'], extra: ['say'], mistakes: [{ put: 'say', say: 'Python has no `say`. The word that shows text is `print`.' }] } }
 const pages = [ask('Hi'), ask('Bye'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), order, gaps]
 const base = { subject: 'code', topic: 'Python', learner: 'has never written code' }
-const plan = { ...base, level: 'beginner', key: keyOf('code', 'beginner'), name: 'First Python', goal: 'Write a small program that talks back.', lessons: ['Make It Talk', 'Say Two Things'].map(name => ({ name, can: 'print a message', teach: 'print and quotes', trap: 'the quotes show too', words: [] })) }
+const plan = { ...base, level: 'beginner', key: keyOf('code', 'beginner'), name: 'First Python', goal: 'Write a small program that talks back.', lessons: ['Make It Talk', 'Say Two Things'].map(name => ({ name, can: 'print a message', asks: 'Where did the quotes go?', teach: 'print and quotes', trap: 'the quotes show too', words: [] })) }
 
 async function ai() {
   const t = await setup()
@@ -45,7 +45,7 @@ test('a course is planned, then written a lesson at a time, each answer saying w
   assert.equal(read.course.description, plan.goal)
 
   // More lessons for the same course: what is written stays, and its words are known.
-  const more = await send('/api/plans', { ...plan, courseId: kept.courseId, lessons: [{ name: 'Ask a Question', can: 'read what somebody types', teach: 'input', trap: 'the answer is text', words: [] }] })
+  const more = await send('/api/plans', { ...plan, courseId: kept.courseId, lessons: [{ name: 'Ask a Question', can: 'read what somebody types', asks: 'Where does the answer go?', teach: 'input', trap: 'the answer is text', words: [] }] })
   assert.match(more.body.text, /lessonId "ask-a-question"/)
   assert.equal((await send(lessons, { lessonId: 'ask-a-question', pages: [gaps, ...pages] })).body.version, 3)
   await close()

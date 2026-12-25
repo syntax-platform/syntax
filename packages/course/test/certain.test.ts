@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { askedTwice, certainFaults, onlyAsks, onlyPoints } from '../src/certain.js'
+import { askedTwice, certainFaults, onlyAsks, onlyPoints, toldAbove } from '../src/certain.js'
 import type { CourseDoc, PageDoc } from '../src/index.js'
 import { falseSum } from '../src/sums.js'
 import { shownCodeProblems } from '../src/work/index.js'
@@ -75,6 +75,18 @@ describe('certainFaults', () => {
     expect(pad('How many 10%s are in 35%?', '3', 'That looks like 3% + 5%. Look again.')).toEqual(['mistakes[0].say wrong-reply'])
     expect(pad('12 boxes with 18 pencils in each. How many?', '30', 'That adds the boxes and the pencils.')).toEqual([])
     expect(pad('12 boxes with 18 pencils in each. How many?', '31', 'That adds, with a slip.')).toEqual([])
+    const till = (entry: string, say: string) => pad('A TV costs £120. The shop takes 25% off. What do you pay?', entry, say)
+    expect(till('95', 'That takes 5 off. 25% of 120 is more than that.')).toEqual(['mistakes[0].say wrong-reply'])
+    for (const [entry, say] of [['95', 'You took 25 off, not 25% of 120.'], ['115', 'That takes 5 off.'], ['60', 'That takes 50% off.'], ['30', 'That takes 90 away.']] as const) expect(till(entry, say), say).toEqual([])
+  })
+
+  it('finds an answer that stands above its question, and nothing that only looks like one', () => {
+    const above = (text: string, prompt = 'What is one tenth of 250?') => toldAbove(page('keypad', { prompt, sameAs: '25' }, [{ text }]))
+    expect(above('Divide by 10: $250 \\div 10 = 25$')).toBe(true)
+    for (const [text, prompt] of [['A TV costs £250.'], ['`price = 25`'], ['250 ÷ 10 = 25.5'], ['250 ÷ 10 = 25', "Alex's answer is 25. What is the right one?"]] as const) expect(above(text, prompt), text).toBe(false)
+    const pick = (text: string) => toldAbove(page('choose-one', { prompt: 'Which water?', answer: 'a', choices: [{ id: 'a', label: 'Warm on your wrist' }, { id: 'b', label: 'Too hot to touch' }] }, [{ text }]))
+    expect(pick('Water that is warm on your wrist is safe.')).toBe(true)
+    expect(pick('Some is warm on your wrist, some too hot to touch.')).toBe(false)
   })
 
   it('finds the writer thinking aloud, not the ordinary words', () => {

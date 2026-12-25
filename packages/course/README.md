@@ -42,12 +42,19 @@ built sum (`sum`). Asking none, it marks the places that the answers name. With 
 right answer falls elsewhere, or that knows only some of the answers. Where the author wrote no hint, `pictureReply`
 says what the figure shows of a wrong answer, and never the right one.
 It is not in the directions for AIs yet, and the server keeps it from tools whose card cannot draw it.
+A figure can be a `drawing`: one picture written as data (`src/drawing/schema.ts`), with named values that its places,
+sizes and words may hang on through formulas. On a `take-hold` page the same drawing is the question: the learner pulls
+or taps it, `goal` is a test on its values, and everything that meets the goal is right. `drawingFaults` tries the whole
+picture and refuses a goal that nothing meets, a handle that moves nothing, and marks that are not there. An AI is told
+of it by `drawingInWords`, read from the same schema. A later page can send `"like": 0` and only what changes; it is kept
+whole (`withPicturesLike`).
 
 A `text` page has a `body`, or two or three `parts` (`{ say, on?, nth? }`) that light what they speak of in the figure
 above. They come one after another with the lesson's own button; a last one without `on` comes with the one before it.
-A figure that can be lit has a line in `PARTS` (`src/figures/parts.ts`) with the names it has and how often each stands there, and its drawing is
-given `lit`. The first is `program`: a small program with the values and the screen it really ends with. `withoutParts`
-gives the same page as plain text and code, for a Syntax that does not know them.
+A figure that can be lit has a line in `PARTS` (`src/figures/parts.ts`) with the names it has and how often each
+stands there, and its drawing is given `lit`. There are two. `program` is a small program with the values and the screen
+it really ends with. In a `drawing`, `on` is words copied from it, or a value, which lights all that hangs on it.
+`withoutParts` gives the same page as plain text and code, for a Syntax that does not know them.
 
 An entry can also hold a goal-free `plot`, or an HTTPS `picture` with `alt`.
 Use `[[rise|change in height]]` to define a word.

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="Every interactive component a Syntax lesson can use, live." />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <title>Drawings</title>
+    <script>
+      ;(function () {
+        try {
+          var asked = new URLSearchParams(location.search).get('theme')
+          var pref = asked || localStorage.getItem('syntax.color-mode.v1')
+          var dark = pref === 'dark' || (pref !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+          document.documentElement.style.background = dark ? '#111215' : '#ffffff'
+          document.documentElement.dataset.strip = 'page'
+          document.querySelector('meta[name="theme-color"]').content = dark ? '#111215' : '#ffffff'
+        } catch (e) {}
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/showcase/draw/main.tsx"></script>
+  </body>
+</html>

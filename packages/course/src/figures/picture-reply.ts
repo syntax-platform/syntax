@@ -2,6 +2,7 @@
 import type { PageContent, PageDoc } from '../doc.js'
 import type { Said, SaidOne } from '../kinds.js'
 import { barOf, claimInWords, claimOf, type Bar } from './bar-claim.js'
+import { GraphShown, landingOnGraphInWords } from './graph.js'
 import { lineReply } from './number-line.js'
 
 type Figure = Extract<PageContent, { figure: unknown }>['figure']
@@ -39,6 +40,12 @@ export function pictureReply(page: PageDoc, said: Said): string | null {
       if (claimOf(said, it.bars)) return words
       if (words) return `${words} Read the question once more.`
     }
+  }
+  for (const item of page.before ?? []) {
+    if (!('plot' in item) || !item.answer) continue
+    const plot = GraphShown.safeParse(item.plot)
+    const words = plot.success ? landingOnGraphInWords(plot.data, item.answer, said) : ''
+    if (words) return words
   }
   return null
 }

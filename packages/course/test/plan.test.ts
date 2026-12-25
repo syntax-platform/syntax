@@ -6,7 +6,7 @@ import { workPage } from '../src/work/index.js'
 import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, SUBJECT_KEYS, afterLesson, checkPlan, cluesMended, courseOf, flatPage, howToMend, howToPlan, keyOf, laidOutOps, lessonProblems, levelOf, mendPages, orderFor, planGoesOn, planKept, tidyPages, withoutExtras, wayOf, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
 
 const kinds = courseKinds()
-const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
+const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', asks: 'Why does the text show without its quotes?', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
 const input = (...lessons: ReturnType<typeof lesson>[]): PlanInput => ({ subject: 'code', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', lessons })
 const codes = (sent: PlanInput) => { const done = checkPlan(sent); return done.ok ? [] : done.problems.map(problem => problem.code) }
 const variable = { word: 'variable', means: 'a name for a value the program keeps' }
@@ -97,6 +97,17 @@ describe('checkPlan', () => {
     expect(science('change-and-see: add bulbs', undefined)).toEqual(['plan-no-page'])
     // An older MCP cannot send it.
     expect(science(undefined, undefined)).toEqual([])
+  })
+
+  it('wants the question a learner would ask, and hands it to the one who writes the lesson', () => {
+    const { asks: _, ...unasked } = lesson('Loops')
+    expect(codes(input(unasked as ReturnType<typeof lesson>))).toEqual(['plan-no-question'])
+    expect(codes(input(lesson('Loops', { asks: 'Show that a loop repeats.' })))).toEqual(['plan-no-question'])
+    // An older MCP has no field for it, so the question may open the answer.
+    const done = checkPlan(input({ ...unasked, teach: 'Why does 9.2 stay on the screen? `print` ran before the change.' } as ReturnType<typeof lesson>))
+    if (!done.ok) throw new Error(done.problems[0]!.message)
+    expect(done.plan.lessons[0]).toMatchObject({ asks: 'Why does 9.2 stay on the screen?', teach: '`print` ran before the change.' })
+    expect(afterLesson(done.plan, 'c', { lessons: [] })).toContain('they wonder: "Why does 9.2 stay on the screen?"')
   })
 
   it('gives a new lesson an id no other lesson has', () => {
@@ -442,8 +453,8 @@ it('hands out the next lesson each time, and the last look at the end', () => {
   const one = plan()
   const first = planKept(one, 'c1', null, kinds)
   expect(first).toContain('lessonId "make-it-talk"')
-  // The longest thing an AI reads, so it stays short, and quotes that travel as two signs stay out of it.
-  for (const subject of SUBJECT_KEYS) for (const level of LEVELS) expect(JSON.stringify(planKept({ ...one, subject, level }, 'c1', null, kinds)).length, subject).toBeLessThan(11_000)
+  // The longest thing an AI reads, so it stays short, and quotes that travel as two signs stay out of it. Maths has one page more, with a picture to take hold of.
+  for (const subject of SUBJECT_KEYS) for (const level of LEVELS) expect(JSON.stringify(planKept({ ...one, subject, level }, 'c1', null, kinds)).length, subject).toBeLessThan(subject === 'maths' ? 11_800 : 11_000)
   expect(planKept({ ...one, subject: 'science', topic: 'Electric circuits' }, 'c1', null, kinds)).toContain('circuit:true')
   expect(planGoesOn(one, 'c1', { lessons: [written('make-it-talk', order)] }, kinds)).toContain('variable (a name for a value the program keeps)')
   // Two lessons never open and end alike, because the next one is told how this one did.

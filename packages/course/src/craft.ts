@@ -1,8 +1,10 @@
 // What makes a course poor to learn from, found by reading it. checkCourse says whether a course works; this
 // says whether it teaches. An AI's course is refused for these, each with a sentence that says how to fix it.
 // A person's own course never is.
-import { answerOf, askedAgain, askedTwice, certainFaults, onlyPress, pointsBack, TIMES_ASKED } from './certain.js'
+import { answerOf, askedAgain, askedTwice, certainFaults, onlyPress, pointsBack, TIMES_ASKED, toldAbove } from './certain.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
+import { drawingFaults } from './drawing/check.js'
+import { GraphShown, graphTrouble } from './figures/graph.js'
 import { claimTrouble } from './figures/bar-claim.js'
 import { assemble, fillOfKey, shapeOf, type BuildFromTilesInput } from './parts/build-from-tiles/declaration.js'
 import { lineTrouble } from './figures/number-line.js'
@@ -28,6 +30,7 @@ export const craftFixes = {
   'asks-about-the-text': 'Ask about the thing itself, with a case the learner has not seen.',
   'not-on-the-page': 'Put the thing itself, or its number, in "before" on this page. The learner sees one page at a time.',
   'only-press': 'Leave the answer out of the question, and ask for something they have to find out from what they see.',
+  'told-above': 'Take the answer out of "before". Leave what they need to find it.',
   'code-not-shown': 'Put the code above the question: "before": [{ "figure": { "type": "code", "language": "...", "code": "..." } }], beside "input".',
   'about-the-course': 'Leave the course out of it. Ask about the subject, or start teaching it.',
   'sends-away': 'Keep the learner here: show the code or the thing, and ask about it. They can try it elsewhere afterwards.',
@@ -43,9 +46,10 @@ export const craftFixes = {
   'asked-twice': 'Change what has to be done, not only the words or the numbers: ask it backwards, leave out a step, or bring in the next thing. Or drop it.',
   'python-error': 'Say SyntaxError, or show code that Python can read.',
   'not-code': 'Give each program its own code figure, with a text part before it for its name.',
-  'answers-unalike': 'Write them all the same way: only the numbers, with the unit in the question, or the unit on every one.',
-  'picture-false': 'Change the numbers of the line or its hop until the right answer lands where the question asks and every wrong one lands on the line.',
+  'drawing-wrong': 'Write every formula of the drawing with the names in its "values".',
   'picture-claim': 'Write in "shows" what that answer claims about the bars, so that the right one is true and a wrong one is not, or leave "shows" out.',
+  'picture-false': 'Change the numbers of the picture until the right answer lands where the question asks and every wrong one can be seen on it.',
+  'answers-unalike': 'Write them all the same way: only the numbers, with the unit in the question, or the unit on every one.',
   'kind-not-offered': 'Send this page whole as another kind: {asks}.',
   'crowded-name': 'Name what happens in it, one thing: "Stop One Early". If it holds several subjects, make each its own lesson.',
 }
@@ -101,7 +105,8 @@ function everyLine({ line, equalTo, tiles, worked }: BuildFromTilesInput): strin
 /** What a picture above would show falsely, once the answers of this page are drawn into it. */
 function falsePicture(page: PageDoc, kinds: KindRegistry): string | null {
   const line = page.before?.map(part => ('figure' in part && part.figure.type === 'number-line' ? part.figure : null)).find(Boolean)
-  if (!line) return null
+  const graph = page.before?.map(part => ('plot' in part && part.answer ? { plot: GraphShown.parse(part.plot), answer: part.answer } : null)).find(Boolean)
+  if (!line && !graph) return null
   const kind = kinds.get(page.kind)
   // Some kinds work out their answers as they are read, and an author's own page does not carry them.
   const { data: input } = kind?.input.safeParse(page.input) ?? {}
@@ -113,7 +118,7 @@ function falsePicture(page: PageDoc, kinds: KindRegistry): string | null {
   const wrong = page.kind === 'choose-one' ? choices!.filter(choice => choice.id !== answer).map(choice => question!.says!(page.input, choice.id)) : []
   const all = page.kind === 'choose-many' ? [question!.says!(input, choices!.map(choice => choice.id))] : []
   const built = page.kind === 'build-from-tiles' ? everyLine(input as BuildFromTilesInput) : []
-  return lineTrouble(line, right, [...wrong, ...all, ...built])
+  return (line ? lineTrouble(line, right, [...wrong, ...all, ...built]) : null) ?? (graph ? graphTrouble(graph.plot, graph.answer, right, [...wrong, ...all, ...built]) : null)
 }
 
 /** What the picture above would show falsely, or cannot show, of what the answers claim. */
@@ -122,18 +127,19 @@ function falseClaim(page: PageDoc): string | null {
   const { answer, choices } = page.input as { answer: string; choices: Choice[] }
   if (!choices.some(choice => choice.shows)) return null
   const chart = page.before?.map(part => ('figure' in part && part.figure.type === 'bars' ? part.figure : null)).find(Boolean)
+  if (!chart && page.before?.some(part => 'plot' in part && part.answer)) return null
   const line = page.before?.map(part => ('figure' in part && part.figure.type === 'number-line' ? part.figure : null)).find(Boolean)
   if (line) {
     const lost = choices.find(choice => choice.shows && !line.marks.some(mark => mark.name === choice.shows))
     return lost ? `"${lost.shows}" is not a place with a name on this line. Its places are ${line.marks.map(mark => mark.name).join(', ') || 'none'}.` : null
   }
-  if (!chart) return 'An answer has "shows", and there is no bar chart or number line above to draw it into.'
+  if (!chart) return 'An answer has "shows", and there is no bar chart, number line or answering graph above to draw it into.'
   return claimTrouble(chart.bars, choices.find(choice => choice.id === answer)?.shows, choices.filter(choice => choice.id !== answer).map(choice => choice.shows))
 }
 
-function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: string; message: string }[] {
+function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: string; message: string; fix?: string }[] {
   const input = page.input as Record<string, any>
-  const found: { code: Code; field: string; message: string }[] = certainFaults(page)
+  const found: { code: Code; field: string; message: string; fix?: string }[] = certainFaults(page)
   if (isReading(page)) {
     // Somebody's own writing may be about anything. An explanation is held to what a text page is held to.
     if (page.kind === 'passage' && (input.author || input.source || input.form === 'poem')) return found
@@ -154,6 +160,7 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
     return found
   }
   const prompt = String(input.prompt ?? '')
+  for (const [i, part] of (page.before ?? []).entries()) if ('figure' in part && part.figure.type === 'drawing') for (const { path, message, fix } of drawingFaults(part.figure, undefined, [], [i, 'figure'])) found.push({ code: 'drawing-wrong', field: 'before', message: `${path.slice(2).join('.')}: ${message}`, fix })
   const shown = falsePicture(page, kinds)
   if (shown) found.push({ code: 'picture-false', field: 'before', message: shown })
   const claimed = falseClaim(page)
@@ -170,6 +177,7 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
   else if (page.kind !== 'plot' && !page.before?.length && FROM_BEFORE.test(prompt)) found.push({ code: 'not-on-the-page', field: 'prompt', message: 'This asks about something from an earlier page, and it is not on this one.' })
 
   if ((page.kind === 'choose-one' || page.kind === 'keypad') && onlyPress(prompt, answerOf(page))) found.push({ code: 'only-press', field: 'prompt', message: `This tells them to press "${answerOf(page)}", and that is the answer.` })
+  else if ((page.kind === 'choose-one' || page.kind === 'keypad') && toldAbove(page)) found.push({ code: 'told-above', field: 'before', message: `"${answerOf(page)}" already stands above the question.` })
   if (page.kind === 'choose-one' || page.kind === 'choose-many') {
     const right = new Set<string>(page.kind === 'choose-one' ? [input.answer] : input.answers)
     const choices = input.choices as Choice[]
@@ -248,11 +256,11 @@ function lessonProblems(lesson: LessonDoc, offers: Offers): { code: Code; page?:
 
 /** Every reason this course would be poor to learn from. The course has passed checkCourse. */
 export function craftProblems(course: Pick<CourseDoc, 'lessons'>, kinds: KindRegistry, offers: Offers = ALL_OFFERED): Problem[] {
-  const problem = (at: string, code: Code, message: string): Problem => ({ at, code, message, fix: wordsFor(craftFixes[code], offers) })
+  const problem = (at: string, code: Code, message: string, fix: string = craftFixes[code]): Problem => ({ at, code, message, fix: wordsFor(fix, offers) })
   return course.lessons.flatMap((lesson, li) => [
     ...[...newLessonProblems(lesson, course.lessons.slice(0, li), offers), ...lessonProblems(lesson, offers)].map(({ code, page, message }) => problem(`lessons[${li}]${page === undefined ? '' : `.pages[${page}]`}`, code, message)),
     ...lesson.pages.flatMap((page, pi) => (offers.get(page.kind) ? [] : [problem(`lessons[${li}].pages[${pi}]`, 'kind-not-offered', `New pages are not made as ${page.kind}.`)])),
-    ...lesson.pages.flatMap((page, pi) => pageProblems(page, kinds).map(({ code, field, message }) => problem(`lessons[${li}].pages[${pi}].${field === 'before' ? field : `input.${field}`}`, code, message))),
+    ...lesson.pages.flatMap((page, pi) => pageProblems(page, kinds).map(({ code, field, message, fix }) => problem(`lessons[${li}].pages[${pi}].${field === 'before' ? field : `input.${field}`}`, code, message, fix))),
   ])
 }
 
