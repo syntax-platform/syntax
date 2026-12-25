@@ -67,22 +67,19 @@ A version nobody wrote about shows the lines of its release notes.
 
 To stop the Beta that each merge makes, set the repository variable `PAUSE_BETA` to `true`. Betas started by hand still run.
 
-## The MCP's own repository
+## Beta's MCP and Stable's
 
-[syntax-platform/syntax-mcp](https://github.com/syntax-platform/syntax-mcp) is where the MCP is written, tested and released. The course server runs two of its releases at once, kept in `server/mcp/`: Stable's and Beta's. Both answer at the same address, `/mcp`, and an AI app gets the one of the website it was connected from.
+The MCP is written in `packages/mcp`, beside the course rules. The course server runs two of them at one address, `/mcp`, and an AI gets the one of the website it was connected from.
 
-- **A new Beta MCP.** Make the release there (`v1.3.0-beta.1`), then here run `node scripts/mcp/take.mjs beta v1.3.0-beta.1` and open a pull request.
-- **A new Stable MCP.** The same with a version without a dash: `node scripts/mcp/take.mjs stable v1.3.0`.
-- **Going back.** Take the version before it.
+- **Beta's** is the code in `packages/mcp`. A merge changes it: there is nothing to pack.
+- **Stable's** is one built file, `server/mcp/stable.tgz`, with the rules and the card it was tested with. When Beta's has proved itself in a real chat, run `node scripts/mcp/stable.mjs` and open a pull request. To go back, revert it.
 - **Which ones run now.** `https://api.syntax1.one/mcp/versions` answers with both.
 
-People get it when the server is deployed. Beta's website uses Stable's server, so a new Beta MCP reaches the people on Beta with the next Stable release of the server.
+People get either one when the server is deployed. Beta's website uses Stable's server, so a change reaches the people on Beta with the next Stable release of the server.
 
-The rules a course is checked by and the card are made here. A merge that changes them sends them to `main` there (`.github/workflows/mcp.yml`), after the MCP passes its tests with them. That uses a deploy key that can write to that repository only. To replace or remove it: delete the key under **syntax-mcp, Settings, Deploy keys**, and the secret `SYNTAX_MCP_DEPLOY_KEY` under **syntax, Settings, Secrets and variables, Actions**.
+A merge also copies the MCP, with its rules and card, to [syntax-platform/syntax-mcp](https://github.com/syntax-platform/syntax-mcp), where it stands and runs by itself (`.github/workflows/mcp.yml`). Nothing is changed there by hand: what only the copy has, the note at its top, its test and its issue page, is in `scripts/mcp/copy`. The copy uses a deploy key that can write to that repository only, in the secret `SYNTAX_MCP_DEPLOY_KEY`. To replace it, make a new key pair, put the public half in that repository's deploy keys with write access, and the private half in the secret.
 
-## The `syntax` command
-
-[syntax-platform/syntax-cli](https://github.com/syntax-platform/syntax-cli) is the MCP's tools for an AI with a terminal. It holds a release of the MCP and nothing of its own about courses. After an MCP release, run `npm run take -- <tag>` there, raise its version and push the tag.
+[syntax-platform/syntax-cli](https://github.com/syntax-platform/syntax-cli) is the MCP's tools for an AI with a terminal. It holds a packed MCP and nothing of its own about courses. After Stable's moves up, run `npm run take -- <syntax>/server/mcp/stable.tgz` there, raise its version and push the tag.
 
 ## Is the MCP getting better?
 

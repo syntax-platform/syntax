@@ -1,10 +1,11 @@
-// The one place the course server mounts Syntax's MCP, which lives in its own repository (syntax-platform/syntax-mcp).
-// Two released versions of it are installed side by side, Stable's and Beta's, and a connection gets the one of the
-// website it was made on, at the same address. This tells the MCP who is calling, and runs its actions through the
-// same door as everything else (door.ts). Without this file and its line in main.ts, the server runs as before.
+// The one place the course server mounts Syntax's MCP (packages/mcp). An AI connected from Beta's website gets that one,
+// as it is in this repository. Every other gets Stable's, the last one that proved itself, kept as one built file
+// (server/mcp/stable.tgz, made by scripts/mcp/stable.mjs). Both answer at the same address. This tells the MCP who is
+// calling, and runs its actions through the same door as everything else (door.ts). Without this file and its line in
+// main.ts, the server runs as before.
+import { createMcp as beta, VERSION as betaVersion } from '@syntax-platform/mcp'
 import type { Context, Hono } from 'hono'
 import { createMcp as stable, VERSION as stableVersion, type Connection, type SignIn } from 'mcp-stable'
-import { createMcp as beta, VERSION as betaVersion } from 'mcp-beta'
 import { z } from 'zod'
 import { adminTools, type Admin } from './admin.ts'
 import type { Db } from './db/index.ts'

@@ -29,9 +29,9 @@ If the level or what they want is open, ask in one friendly message with bullets
 >
 > Or say "just start".
 
-For a school subject the levels are elementary, middle school, high school, university or professional. For a test, class or assignment, ask for the task sheet too.
+For a school subject the levels are elementary, middle school, high school, university or professional. For a test or class, ask for the task sheet too.
 
-Ask once, in their language, and nothing they have told you. Choose the rest and say so.
+Ask once, in their language, and nothing they have told you. Choose the rest.
 
 ## Plan
 
@@ -39,10 +39,10 @@ Ask once, in their language, and nothing they have told you. Choose the rest and
 2. **One situation** runs through the whole course: a shop till that grows.
 3. **5 lessons, one new move each**, unless they asked for another number. "All of Java": name the other parts in `later`.
 4. **Each lesson opens on something the move before cannot quite do.** The way up: see it, predict it, put a number on it, work it backwards, use two together.
-5. **teach**: what happens, step by step: "`range(30)` hands out a number, it goes into `second`, the line below runs; again until no number is left".
+5. **teach**: the one thing a curious learner asks after those tries, and its answer: "Why did one `print` run 30 times? `range(30)` hands out 30 numbers." Two sentences. If the tries compared unlike things: what tells them apart? A second why is another page.
 6. **by**: the page they find it out on, and what they do there: "keypad: the current with one bulb, then two, then three".
 7. **trap**: the usual mistake and the answer it gives: "adds 3 + 2x and gets 5x".
-8. **words**: each new word, in everyday words.
+8. **words**: the one name a beginner's book gives it, if any: "method", not "method binding"; and other new words, in everyday words.
 9. The last lesson is the goal itself, done alone.
 10. **Names** say what happens: "Stop One Early".
 11. **A task sheet**: each thing it marks gets a lesson. The last lesson is a task of the same kind, never that one, and no page gives its answer.
@@ -51,26 +51,25 @@ Ask once, in their language, and nothing they have told you. Choose the rest and
 
 A lesson is 7 to 9 pages:
 
-1. **Find it: two or three small questions about one picture or case.** One thing changes each time. Looking is enough for the first. One of them is the page in `by`.
-2. **Then one text page, 45 words at most.** First:
-   - Go through what happens, step by step: which thing does what to which, by the names on the screen.
-   - Cross out what they could already say from the pages before.
-   - Write what is left, so one thing leads to the next. The new word is bold where it gets its meaning, ideas have an empty line between them, and a sum has its own line.
+1. **Find it: two or three small questions about one picture or case.** One thing changes each time. One of them is the page in `by`.
+2. **Then one text page, 35 words at most, formulas apart.** That one answer, any name in bold. A small thing takes one line: "`14 % 5` is 4: 5 goes in twice, and 4 is left over."
+   - Start at what surprised them. Not how each step went, nor what they could already say.
+   - Say it as to one person across a table, in short sentences. An empty line between ideas, a sum on its own line.
 
-> A **`for` loop** runs the line under it once for each number that `range(30)` hands out.
+> One `print`, but 30 numbers on the screen. `range(30)` hands out 30 numbers, and the line under `for` runs once for each.
 >
-> Before each run, the next number goes into `second`, so `print(second)` shows a different number every time.
+> That is a **`for` loop**.
 
 3. **Again, harder each time, in new cases:** turned round, half built, broken, built alone.
 4. **Last page: the hardest.** The usual mistake gives a tempting answer.
 
 On every page:
 
-- The question is one sentence of about ten words that asks one thing, or says what to make: "Make it show Red, then Blue". Above it stands only what the picture cannot show, never how to work it out, in three sentences at most.
-- `why` comes after a right answer and is made the same way, in 25 words at most: what made it come out so, not what they just did. "Both are half, but the cut is half of a bigger number." A sum has a step on each line.
-- A wrong choice is what somebody who half understands would say. Its `hint` says what their answer did, never the right one: "You counted the 5 too. Is 5 less than 5?" Never only a question. Where they type or fill in, `mistakes` does the same.
+- The question is one sentence of about ten words that asks one thing, or says what to make. Above it stands only what the picture cannot show, never how to work it out, in three sentences at most.
+- `why` comes after a right answer and is made the same way: why it came out so, not what they just did. "Both are half, but the cut is half of a bigger number." A sum has a step on each line.
+- A wrong choice is what somebody who half understands would say. Its `hint` says what their answer did, never the right one: "You counted the 5 too. Is 5 less than 5?" Where they type or fill in, `mistakes` does the same.
 - Show a new symbol with its meaning in `before`.
-- What has to be seen is shown in a figure. If none can show it, take another case.
+- What has to be seen stands in a figure. If none can show it, take another case.
 - A rule says when it holds: "when every side is as likely". Before "all", "always" or "nothing", try an odd case.
 
 ## Look back

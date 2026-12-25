@@ -11,7 +11,7 @@
     "dev": "vite",
     "dev:website": "node website/scripts/astro.mjs dev --root website",
     "build": "node scripts/build-all.mjs",
-    "build:mcp-app": "vite build --config vite.mcp-app.config.ts && mv dist/mcp-app/app.html dist/mcp-app/course-window-1.html",
+    "build:mcp-app": "vite build --config vite.mcp-app.config.ts && mv dist/mcp-app/app.html packages/mcp/card.html",
     "build:website": "node website/scripts/astro.mjs build --root website",
     "test": "vitest run",
     "test:full": "vitest run --mode full",

@@ -66,7 +66,7 @@ Only when asked. One concern each, with a title like `fix(lesson): keep graph sl
 | Anything a learner sees, handles or reads in a lesson | [lesson-types](.claude/skills/lesson-types/SKILL.md) |
 | Courses: format, checker, page kinds, actions | [packages/course](packages/course/README.md), [actions.ts](packages/course/src/actions.ts) |
 | Server, sign-in for AIs, live updates | [server](server/README.md), [door.ts](server/src/door.ts) |
-| MCP | [mcp.ts](server/src/mcp.ts). Its code is in [syntax-mcp](https://github.com/syntax-platform/syntax-mcp); `server/mcp/` holds its releases, never edited here |
+| MCP | [packages/mcp](packages/mcp/README.md), mounted by [mcp.ts](server/src/mcp.ts). What AIs are taught is in `packages/course/skills` and `directions`. `server/mcp/` is Stable's packed copy, and syntax-mcp on GitHub is a copy too: never edited |
 | Admins | [admin.md](docs/running/admin.md), [admin.ts](server/src/admin.ts) |
 | The app's shared controls | [ui](src/site/ui/README.md), live at `/dev/ui` |
 | Lesson components, live | `src/showcase/`, at `/showcase` |
