@@ -7,7 +7,7 @@ import { REFERENCES, SKILLS, SUBJECT_NOTES } from './directions.js'
 import { craftFixes, isCrowdedName, NUMBERED, sameWay } from './craft.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
 import { EXAMPLE_LESSONS } from './example-lessons.js'
-import { poorToTry } from './kinds/change-and-see.js'
+import { poorToTry, slidesTo } from './kinds/change-and-see.js'
 import { mendedPuzzle, withoutClues } from './kinds/solve-clues.js'
 import type { KindRegistry } from './kinds.js'
 import type { Problem } from './problems.js'
@@ -342,6 +342,7 @@ export const lessonFixes = {
   'nothing-to-find': 'Add a second control, or make this one a number with a range, so there is something to work out.',
   'goal-unsaid': 'Ask for what the goal tests, with its number: "Make the bill exactly £60."',
   'not-drawn': 'Every control is a switch with only a name, and every lamp says which must be on. Send "controls": [{"name": "key"}, {"name": "wire"}], "results": [{"name": "bulb", "formula": "key and wire"}], "goal": "bulb". For amounts, take "circuit" out.',
+  'slides-again': 'Add "cover": true to this page: the results stay hidden until Check, so the learner has to work it out.',
   'yes-or-no': 'Give the formula of something real that changes: a price, a current, a time. A lamp that is on or off is a test by itself: key and wire. For clues, an order or a match use solve-clues.',
   'told-not-held': 'Take that control out and write its number in the formula. Or leave its number out of the question, so the learner finds it.',
   'idle-line': 'Take that line out: every line has to matter, and only one order may be right.',
@@ -437,6 +438,8 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     if (page.kind === 'match-pairs' && MEANINGS.test(String((page.input as { prompt?: string }).prompt))) add(n, 'asks-meanings', 'This asks which words go with which meaning, and nobody has to think about the thing itself.')
   })
   pages.forEach((page, n) => page.kind === 'change-and-see' && poorToTry(page.input).forEach(({ code, message }) => add(n, code, message)))
+  const slides = pages.filter(page => page.kind === 'change-and-see' && slidesTo(page.input))
+  for (const page of slides.slice(1)) if (!(page.input as { cover?: boolean }).cover) add(pages.indexOf(page), 'slides-again', `The learner slides until the number fits, as on page ${pages.indexOf(slides[0]!) + 1}, and works nothing out.`)
   pages.forEach((page, n) => {
     const lines = page.kind === 'put-in-order' ? ((page.input as { items?: { label?: string }[] }).items ?? []).map(({ label = '' }) => label.replace(/^`+|`+$/g, '').trim()) : []
     const last = lines.at(-1) ?? ''
@@ -537,7 +540,7 @@ const USEFUL: Record<string, string> = {
   text: 'to name what they just did', 'choose-one': 'to predict or judge', 'choose-many': 'to find everything that fits', 'match-pairs': 'to tell similar things apart, 3 pairs or more, every right side different',
   'put-in-order': 'for lines of code or causes, where each needs the one before it, 3 or more, none to spare. Never a ranking, never steps that also work in another order',
   'fill-gaps': 'to write part of a line of code or a sentence', keypad: 'to work out a number or an expression', 'build-from-tiles': 'to build a line of maths',
-  'change-and-see': `to try out a circuit, a price, a force. Syntax works out the answer. A control with only a name is a switch, {name: 'gas', choices: ['Oxygen', 'Neon']} tested as gas = 'Oxygen'. Names are one_word, labels are read. Formulas: + - * / ^ = != < > and or not if(test, this, that) sqrt min(a, b, c) sin(angle * pi / 180). Goals may be most(profit), least(cost). What follows is a result: customers = 100 - price / 2. No numbers in why`,
+  'change-and-see': `to try out a circuit, a price, a force. Syntax works out the answer. A control with only a name is a switch, {name: 'gas', choices: ['Oxygen', 'Neon']} tested as gas = 'Oxygen'. Names are one_word, labels are read. Formulas: + - * / ^ = != < > and or not if(test, this, that) sqrt min(a, b, c) sin(angle * pi / 180). Goals may be most(profit), least(cost). What follows is a result: customers = 100 - price / 2. The first one in a lesson shows its results as they slide; the later ones have cover: true, which hides them until Check. No numbers in why`,
   'solve-clues': 'to work out an order or a match. things stand in the right order; Syntax mixes them. Send the one or two true clues this page is about: Syntax adds more until one answer is left, so never solve or test it yourself. Clues say: is not, is 1st or 2nd, before, just before, next to, not next to. Each has other names and clues than the last',
   plot: 'to move something and see what changes', 'read-code': 'to walk through a program note by note', 'write-code': 'to write and run JavaScript or TypeScript',
 }
@@ -555,6 +558,13 @@ export const CIRCUIT_PAGES = [
   { prompt: 'Light the hall and leave the kitchen dark.', circuit: true, controls: [{ name: 'main' }, { name: 'left' }, { name: 'right' }], results: [{ name: 'kitchen', formula: 'main and left' }, { name: 'hall', formula: 'main and right' }], goal: 'hall and not kitchen', why: 'Each lamp needs a whole loop, and both loops pass through main.' },
   { prompt: 'Make exactly 1 A flow through two or more 3 Ω bulbs in a row.', controls: [{ name: 'battery', min: 3, max: 12, step: 3, unit: 'V' }, { name: 'bulbs', min: 1, max: 4 }], results: [{ name: 'current', formula: 'battery / (3 * bulbs)', unit: 'A' }], goal: 'current = 1 and bulbs >= 2', why: 'Every bulb in the row adds its resistance, so the battery has to push harder.' },
 ]
+/** Luck has to be seen to be believed, and "play" is easy to miss in a list of options. */
+const CHANCES = /probabilit|chance|\bodds\b|\bdice\b/i
+export const CHANCE_PAGE = {
+  prompt: 'Put in 2 red balls or more, and make red exactly 25% likely.', controls: [{ name: 'red', min: 1, max: 5 }, { name: 'blue', min: 1, max: 9 }],
+  results: [{ name: 'win', label: 'Chance of red', formula: '100 * red / (red + blue)', unit: '%' }], play: 'win', goal: 'win = 25 and red >= 2',
+  why: 'The share of red sets the chance. The chance holds still, and the count still changes from one go to the next.',
+}
 const RUNS_HERE = /javascript|typescript|\b(?:js|ts|web|react|node)\b/i
 
 /** The kinds of page. The whole lesson beneath shows most of them in use, so only the others bring an example. */
@@ -563,6 +573,7 @@ function kindsText(kinds: KindRegistry, { subject, topic }: Pick<Plan, 'subject'
   return kinds.list().filter(({ kind }) => !LEAVE_OUT[subject]?.includes(kind) && (kind !== 'write-code' || RUNS_HERE.test(topic))).map(({ kind, purpose, example }) => {
     const line = `- ${kind}: ${USEFUL[kind] ?? purpose}`
     if (kind === 'change-and-see' && CIRCUITS.test(topic)) return `${line}\n${CIRCUIT_PAGES.map(input => `  ${asWritten({ kind, input })}`).join('\n')}`
+    if (kind === 'change-and-see' && CHANCES.test(topic)) return `${line}. play tries a chance out 20 times\n  ${asWritten({ kind, input: CHANCE_PAGE })}`
     if (shown.has(kind)) return line
     if (LOOKED_UP[subject]?.includes(kind)) return `${line}. Call read_kind before you use it`
     return `${line}\n  ${asWritten({ kind, input: reasonFirst(kind === 'fill-gaps' && subject !== 'code' ? SENTENCE : example as Record<string, unknown>) })}`

@@ -5,16 +5,16 @@ import { Rich } from '../core/Rich'
 import { Goal, type Asked } from './ChangeAndSee'
 import { Lamp } from './Lamp'
 
-export function Circuit({ input, net, setting, locked, mark, asked, onFlip }: {
-  input: ChangeAndSeeInput; net: Net; setting: Setting; locked: boolean; mark: string | undefined
+export function Circuit({ input, net, setting, locked, mark, covered, asked, onFlip }: {
+  input: ChangeAndSeeInput; net: Net; setting: Setting; locked: boolean; mark: string | undefined; covered: boolean
   asked(name: string): Asked[]; onFlip(name: string): void
 }) {
   const { wide, tall, wires, parts, on } = useMemo(() => drawCircuit(net, setting), [net, setting])
-  const wiresOf = (live: boolean) => wires.filter(wire => wire.on === live).map(({ x1, y1, x2, y2 }) => `M${x1} ${y1}L${x2} ${y2}`).join('')
+  const wiresOf = (live: boolean) => wires.filter(wire => (wire.on && !covered) === live).map(({ x1, y1, x2, y2 }) => `M${x1} ${y1}L${x2} ${y2}`).join('')
   const label = (name: string) => labelOf([...input.controls, ...input.results].find(one => one.name === name)!)
   const spot = (x: number, y: number, w: number) => ({ left: `${(x / wide) * 100}%`, top: `calc(var(--row) * ${y})`, width: `${(w / wide) * 100}%` })
   return (
-    <div className="sx-circuit" style={{ '--tall': tall } as CSSProperties} data-on={on ? '' : undefined}>
+    <div className="sx-circuit" style={{ '--tall': tall } as CSSProperties} data-on={on && !covered ? '' : undefined}>
       {/* Lines only, so the drawing may be stretched to the room there is. */}
       <svg className="sx-circuit-wires" viewBox={`0 0 ${wide} ${tall}`} preserveAspectRatio="none" aria-hidden="true">
         {/* Wires with current go on top, so a dead one never crosses a live one. Each is one path: Safari wiped half of a
@@ -30,7 +30,7 @@ export function Circuit({ input, net, setting, locked, mark, asked, onFlip }: {
       ) : (
         <div key={part.name} className="sx-circuit-lamp" style={spot(part.x, part.y, part.w)} data-result={part.name}>
           <span className="sx-circuit-name"><Rich text={label(part.name)} /></span>
-          <Lamp lit={part.on} />
+          <Lamp lit={part.on} covered={covered} />
           <Goal asked={asked(part.name)} mark={mark} />
         </div>
       )))}

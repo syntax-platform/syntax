@@ -42,6 +42,12 @@ const CIRCUIT = {
   circuit: true, goal: 'kitchen and not hall', why: 'Current needs one unbroken way round, from the battery through the lamp and back.',
 }
 
+const CHANCE = {
+  prompt: 'Put in 2 red balls or more, and make red exactly 25% likely.', controls: [{ name: 'red', min: 1, max: 5 }, { name: 'blue', min: 1, max: 9 }],
+  results: [{ name: 'win', label: 'Chance of red', formula: '100 * red / (red + blue)', unit: '%' }], play: 'win', goal: 'win = 25 and red >= 2',
+  why: 'The share of red sets the chance. The chance holds still, and the count still changes from one go to the next.',
+}
+
 function types(): Type[] {
   const plot = page('plot')
   const start = startValues(plot.input as PlotInput)
@@ -69,6 +75,7 @@ function types(): Type[] {
     { id: 'write', name: 'Write Code', page: write, answers: { chosen: held({ code: solution }), right: right({ code: solution, ran: { code: solution, right: true, note: '' } }), wrong: wrong({ code: slip, ran: { code: slip, right: false, note: '' } }) } },
     { id: 'see', name: 'Change and See', page: page('change-and-see'), answers: { chosen: held({ meal: 40, tip: 10, delivery: true }), right: right({ meal: 50, tip: 10, delivery: true }), wrong: wrong({ meal: 40, tip: 10, delivery: true }) } },
     { id: 'circuit', name: 'A Circuit', page: { id: 'circuit', kind: 'change-and-see', input: CIRCUIT }, answers: { chosen: held({ main: true, left: false, right: false }), right: right({ main: true, left: true, right: false }), wrong: wrong({ main: true, left: true, right: true }) } },
+    { id: 'chance', name: 'A Chance', page: { id: 'chance', kind: 'change-and-see', input: CHANCE }, answers: { chosen: held({ red: 2, blue: 3 }), right: right({ red: 2, blue: 6 }), wrong: wrong({ red: 2, blue: 3 }) } },
     { id: 'clues', name: 'Solve the Clues', page: page('solve-clues'), answers: { chosen: held([null, null, 'Iron', 'Copper']), right: right(['Magnesium', 'Zinc', 'Iron', 'Copper']), wrong: wrong(['Zinc', 'Magnesium', 'Iron', 'Copper']) } },
     { id: 'read', name: 'Notes in Code', page: page('read-code') },
   ]

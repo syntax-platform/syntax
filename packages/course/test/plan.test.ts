@@ -130,6 +130,10 @@ describe('lessonProblems', () => {
     expect(tried({ circuit: true, controls: [{ name: 'wire', choices: ['Off', 'On'] }, { name: 'key' }], results: [{ name: 'bulb', formula: "key and wire = 'On'" }] })).toEqual(['pages[4] not-drawn'])
     expect(tried({ prompt: 'Make the score 1.', controls: [{ name: 'a' }, { name: 'b' }], results: [{ name: 'score', formula: 'if(a and b, 1, 0)' }], goal: 'score = 1' })).toEqual(['pages[4] yes-or-no'])
     expect(tried({ prompt: 'Make 70 wins by setting games to 100.', controls: [{ name: 'games', min: 10, max: 200, step: 10 }, { name: 'chance', min: 0.1, max: 0.9, step: 0.1 }], results: [{ name: 'wins', formula: 'games * chance' }], goal: 'wins = 70' })).toEqual(['pages[4] told-not-held'])
+    // Sliding until the number shows is watching. Once is right; after that they work it out first.
+    const slide = (id: string, cover?: boolean): PageDoc => ({ id, kind: 'change-and-see', input: { prompt: 'Make the bill £46.', ...(cover ? { cover } : {}), controls: [{ name: 'tip', min: 0, max: 30, step: 5 }], results: [{ name: 'bill', formula: '40 * (1 + tip / 100)' }], goal: 'bill = 46' } })
+    expect(found(written('make-it-talk', ...good, slide('a'), slide('b')))).toEqual(['pages[6] slides-again'])
+    expect(found(written('make-it-talk', ...good, slide('a'), slide('b', true)))).toEqual([])
     const lines = (...all: string[]) => found(written('make-it-talk', ...good, { id: 'l', kind: 'put-in-order', input: { prompt: 'Build it.', items: all.map((label, n) => ({ id: `l${n}`, label })) } } as PageDoc))
     expect(lines('total = 6 + 7', 'print(total)', 'total = 0')).toEqual(['pages[5] idle-line'])
     expect(lines('total = 6', 'total = total + 7', 'print(total)')).toEqual([])

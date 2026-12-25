@@ -1,13 +1,14 @@
 // Change something and see what follows: how it is drawn. What follows, whether the goal can be reached and what is
 // still wrong are all worked out in the course package (kinds/change-and-see).
 import { useId, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { aimsOf, circuitOf, kindOfControl, labelOf, meets, resultsAt, sayAim, sayValue, spanOf, startSetting, stopsOfControl, type ChangeAndSeeControl, type ChangeAndSeeInput, type PageDoc, type Setting } from '@syntax-platform/course'
+import { aimsOf, chanceAt, circuitOf, kindOfControl, labelOf, meets, resultsAt, sayAim, sayValue, spanOf, startSetting, stopsOfControl, type ChangeAndSeeControl, type ChangeAndSeeInput, type PageDoc, type Setting } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import { Cross, Tick } from '../core/Marks'
 import { Rich } from '../core/Rich'
 import { Slider } from '../core/Slider'
 import { Circuit } from './Circuit'
 import { Lamp } from './Lamp'
+import { Tries } from './Tries'
 import './change-and-see.css'
 
 /** With more stops than this a thumb cannot be sure of one, so there are buttons for one step as well. */
@@ -24,6 +25,8 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
   const locked = evaluation === 'correct' || evaluation === 'revealed'
   const mark = evaluation === 'correct' ? 'right' : evaluation === 'revealed' ? 'shown' : evaluation === 'incorrect-retry' ? 'wrong' : undefined
   const results = resultsAt(input, setting)
+  /** Worked out first, seen after: nothing on the page may say what follows until Check. */
+  const covered = input.cover === true && evaluation === 'unsubmitted'
   const id = useId()
 
   const set = (name: string, next: Setting[string]) => {
@@ -39,6 +42,7 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
   /** What the goal asks of a result, as it stands beside it. */
   const asked = (name: string): Asked[] => aimsOf(input).flatMap(aim => (aim?.name === name ? [{ says: sayAim(input, aim), met: meets(aim, results[name]!) }] : []))
   const net = circuitOf(input)
+  const chance = chanceAt(input, setting)
   const lamps = net ? [] : input.results.filter(({ name }) => typeof results[name] === 'boolean')
   const rows = input.results.filter(({ name }) => typeof results[name] !== 'boolean')
   const switches = net ? [] : input.controls.filter(control => kindOfControl(control) === 'switch')
@@ -50,12 +54,12 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
       <p className="sx-page-prompt" id={id}><Rich text={input.prompt} /></p>
 
       <div className="sx-see-results" data-circuit={net ? '' : undefined}>
-        {net ? <Circuit input={input} net={net} setting={setting} locked={locked} mark={mark} asked={asked} onFlip={flip} /> : null}
+        {net ? <Circuit input={input} net={net} setting={setting} locked={locked} mark={mark} covered={covered} asked={asked} onFlip={flip} /> : null}
         {lamps.length ? (
           <div className="sx-see-lamps">
             {lamps.map(result => (
               <div key={result.name} className="sx-see-lamp" data-result={result.name}>
-                <Lamp lit={results[result.name] === true} />
+                <Lamp lit={results[result.name] === true} covered={covered} />
                 <span className="sx-see-name"><Rich text={labelOf(result)} /></span>
                 <Goal asked={asked(result.name)} mark={mark} />
               </div>
@@ -63,10 +67,12 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
           </div>
         ) : null}
         {rows.map(result => (
-          <Row key={result.name} small={rows.length > 3 && !asked(result.name).length} label={labelOf(result)} name={result.name} says={sayValue(results[result.name]!, result.unit)} goal={<Goal asked={asked(result.name)} mark={mark} />}>
-            {typeof results[result.name] === 'number' ? <Bar input={input} name={result.name} value={results[result.name] as number} /> : null}
+          <Row key={result.name} small={rows.length > 3 && !asked(result.name).length} label={labelOf(result)} name={result.name} says={covered ? '?' : sayValue(results[result.name]!, result.unit)} goal={<Goal asked={asked(result.name)} mark={mark} />}>
+            {typeof results[result.name] === 'number' ? <Bar input={input} name={result.name} value={covered ? 0 : results[result.name] as number} /> : null}
           </Row>
         ))}
+        {/* Another chance is another game, so its count starts again. */}
+        {chance === null ? null : <Tries key={chance} chance={chance} onTry={() => context.cue?.('select')} />}
       </div>
 
       {switches.length || others.length ? (
@@ -86,7 +92,7 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
             : <Amount key={control.name} control={control} value={setting[control.name] as number} locked={locked} onChange={next => set(control.name, next)} />))}
         </div>
       ) : null}
-      <p className="sx-page-said" aria-live="polite">{evaluation === 'unsubmitted' ? said : ''}</p>
+      <p className="sx-page-said" aria-live="polite">{covered ? 'Press Check to see what follows.' : evaluation === 'unsubmitted' ? said : ''}</p>
     </div>
   )
 }
