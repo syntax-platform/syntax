@@ -167,7 +167,7 @@ export function createApp(
       if (run !== undefined && !RUN_ID.test(run)) return refuse(c, 400, 'X-Syntax-Run is letters, digits, - and _, at most 64.')
       actor = {
         kind: c.req.header('x-syntax-actor') === 'cli' ? 'cli' : 'ai',
-        id: caller.userId, connectionId: caller.connectionId, aiName: caller.app,
+        id: caller.userId, connectionId: caller.connectionId, aiName: caller.app, tools: caller.channel,
         ...(run ? { runId: run } : {}),
       }
     }

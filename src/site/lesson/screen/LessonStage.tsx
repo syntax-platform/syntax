@@ -15,13 +15,15 @@ export interface LessonStageProps {
   arrives: boolean
   /** Something stands in the shelf: what it is, or nothing. */
   said: string
+  /** The passage it is about stands open at its left. */
+  beside?: boolean
   end?: CSSProperties
   onRest(height: number): void
   onGone(): void
   children: ReactNode
 }
 
-export function LessonStage({ stand, height, arrives, said, end, onRest, onGone, children }: LessonStageProps) {
+export function LessonStage({ stand, height, arrives, said, beside, end, onRest, onGone, children }: LessonStageProps) {
   const stage = useRef<HTMLDivElement>(null)
   const column = useRef<HTMLDivElement>(null)
   const here = stand === 'here'
@@ -55,7 +57,7 @@ export function LessonStage({ stand, height, arrives, said, end, onRest, onGone,
     if (stand !== 'here' || !page) return
     if (arrives) pageArrives(page)
     const target = page.querySelector<HTMLElement>('.sx-keypad-slot:not([aria-readonly="true"])')
-      ?? page.querySelector<HTMLElement>('.sx-page-settings, .sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, h1')
+      ?? page.querySelector<HTMLElement>('.sx-page-settings, .sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, .sx-leaf[data-open], h1')
       ?? page
     if (!target.hasAttribute('tabindex')) target.tabIndex = -1
     target.focus({ preventScroll: true })
@@ -69,7 +71,7 @@ export function LessonStage({ stand, height, arrives, said, end, onRest, onGone,
   }, [here, said])
 
   return (
-    <div className={end ? 'sx-lesson-stage sx-lesson-stage-end sx-course-colors' : 'sx-lesson-stage'} ref={stage} data-stand={stand}
+    <div className={end ? 'sx-lesson-stage sx-lesson-stage-end sx-course-colors' : 'sx-lesson-stage'} ref={stage} data-stand={stand} data-beside={beside || undefined}
       style={end || height !== undefined ? { ...end, height } : undefined} aria-hidden={!here || undefined}>
       <div className="sx-lesson-column" ref={column}>{children}</div>
     </div>
