@@ -16,7 +16,7 @@ function useToday() {
 const px = (n: number) => `calc(${n} * var(--px))`
 
 const layerStyle = ({ url, x, y, w, h, every = 0, since = 0 }: Layer) => ({
-  '--w': px(w), '--h': px(h), left: px(x), top: px(y), backgroundImage: `url("${url}")`, animationDuration: `${every}s`, animationDelay: `${-since}s`,
+  '--w': px(w), '--h': px(h), '--at': px(x), top: px(y), backgroundImage: `url("${url}")`, animationDuration: `${every}s`, animationDelay: `${-since}s`,
 }) as CSSProperties
 
 function Space({ scene, className }: { scene: Scene; className: string }) {

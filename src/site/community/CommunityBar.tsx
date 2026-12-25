@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react'
+import { useAccountState } from '../account/accountState'
 import { SearchBox } from '../ui/searchBox'
 import { CommunityPlaces } from './CommunityPlaces'
 import type { CommunityPlace, CommunityScreen } from './communityPath'
@@ -17,6 +18,8 @@ export function CommunityBar({ screen, query, onQuery, edge }: {
   edge: RefObject<HTMLSpanElement | null>
 }) {
   const view = placeOf(screen)
+  // Signed in, the site's own bar has the search.
+  const signedIn = Boolean(useAccountState().account)
   const [stuck, setStuck] = useState(false)
 
   // Held under the site's bar, a short fade under it lets the page slide away softly. A marker just above it says when,
@@ -33,7 +36,7 @@ export function CommunityBar({ screen, query, onQuery, edge }: {
   return (
     <>
       <span ref={edge} className="cp-edge" aria-hidden="true" />
-      <div className="cp-bar" data-view={view} data-stuck={stuck || undefined}>
+      <div className="cp-bar" data-view={view} data-stuck={stuck || undefined} data-search-above={signedIn || undefined}>
         <div className="cp-bar-tabs"><CommunityPlaces className="cp-tabs" view={view} /></div>
         <div className="cp-bar-row">
           <div className="cp-bar-look">

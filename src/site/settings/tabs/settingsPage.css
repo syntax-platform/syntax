@@ -32,6 +32,18 @@
   }
 }
 
+/* The page is kept while another is shown. Under another name the same movement plays again on the next visit. */
+.sx-kept-page[data-again] .sx-set-panel {
+  animation-name: sx-set-in-again;
+}
+
+@keyframes sx-set-in-again {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
 .sx-set-card > .sx-island-header + * {
   margin-top: 8px;
 }

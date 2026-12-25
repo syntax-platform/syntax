@@ -17,7 +17,7 @@ Adapted from the official Railway agent skill (`railwayapp/railway-skills`: `use
 ## Syntax Railway topology
 
 - **Project:** `syntax` (`ebb160a6-8f56-4c58-b3a7-076bac7f2e05`)
-- **Build:** Root `Dockerfile` and `railway.toml` running `server/` on port `8787`. Migrations in `server/drizzle/` run automatically on container start.
+- **Build:** Root `Dockerfile` running `server/` on port `8787`; its settings are on the Railway service ([docs/running/railway.md](../../../docs/running/railway.md), section 3). Migrations in `server/drizzle/` run automatically on container start.
 - **Local Dev:** `npm run dev` uses a local course server inside `.syntax-dev/` and never talks to Railway.
 
 | Environment | Channel | Railway domain | Custom domain | Git branch |

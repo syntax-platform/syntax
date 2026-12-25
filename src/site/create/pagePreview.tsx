@@ -12,6 +12,8 @@ export const KIND_NAMES: Record<string, string> = {
   'fill-gaps': 'Fill the Gaps',
   'put-in-order': 'Put in Order',
   'build-from-tiles': 'Build From Tiles',
+  'change-and-see': 'Change and See',
+  'solve-clues': 'Solve the Clues',
 }
 
 export function kindName(kind: string): string {

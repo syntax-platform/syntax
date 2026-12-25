@@ -12,20 +12,27 @@ export const PRESSED = 'press '
 
 type Numbers = Record<string, number>
 
-export function useSprings(target: Numbers, meeting: (at: Numbers) => boolean): Numbers {
+/**
+ * What is drawn on its way to `target`, and `nudge`, which moves some of the goals without drawing anything first: the
+ * springs draw the way there. A nudge lasts until a render gives those goals again.
+ */
+export function useSprings(target: Numbers, meeting: (at: Numbers) => boolean): [drawn: Numbers, nudge: (goals: Numbers) => void] {
   const [drawn, setDrawn] = useState(target)
   const now = useRef(target)
   const speed = useRef<Numbers>({})
   const near = useRef(meeting)
   near.current = meeting
   const aim = JSON.stringify(target)
-  useEffect(() => {
-    const goal = JSON.parse(aim) as Numbers
+  const goals = useRef(target)
+  const frame = useRef(0)
+  const [go] = useState(() => (goal: Numbers) => {
+    cancelAnimationFrame(frame.current)
+    goals.current = goal
     const settle = () => { now.current = goal; speed.current = {}; setDrawn(goal) }
-    if (JSON.stringify(now.current) === aim) return
+    if (Object.keys(goal).every(key => now.current[key] === goal[key])) return
     if (prefersReducedMotion()) return settle()
     let last = performance.now()
-    let frame = requestAnimationFrame(function step(time) {
+    frame.current = requestAnimationFrame(function step(time) {
       let left = clampTime(time - last)
       last = time
       const slow = near.current(now.current)
@@ -44,11 +51,13 @@ export function useSprings(target: Numbers, meeting: (at: Numbers) => boolean): 
       now.current = at
       if (Object.keys(goal).every(key => Math.abs(at[key]! - goal[key]!) < 0.003 && Math.abs(speed.current[key]!) < 0.03)) return settle()
       setDrawn(at)
-      frame = requestAnimationFrame(step)
+      frame.current = requestAnimationFrame(step)
     })
-    return () => cancelAnimationFrame(frame)
-  }, [aim])
-  return drawn
+  })
+  const [nudge] = useState(() => (some: Numbers) => go({ ...goals.current, ...some }))
+  useEffect(() => go(JSON.parse(aim) as Numbers), [aim, go])
+  useEffect(() => () => cancelAnimationFrame(frame.current), [])
+  return [drawn, nudge]
 }
 
 const clampTime = (ms: number) => Math.min(48, Math.max(1, ms)) / 1000

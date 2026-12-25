@@ -26,6 +26,8 @@ const DOES: Record<string, string> = {
   'put-in-order': 'Put in Order',
   'build-from-tiles': 'Build From Tiles',
   plot: 'Move a Graph',
+  'change-and-see': 'Change and See',
+  'solve-clues': 'Solve the Clues',
 }
 
 export function CommunityCoursePage({ id }: { id: string }) {

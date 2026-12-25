@@ -1,5 +1,49 @@
 [
   {
+    "id": "v0.2.33",
+    "version": "v0.2.33",
+    "date": "2026-12-25",
+    "name": "Quicker Under Your Thumb",
+    "intro": "Pages, Search and graphs answer faster on a phone.",
+    "banner": {
+      "place": "star-light",
+      "word": "Quicker"
+    },
+    "noPicture": "It looks the same as before, only faster.",
+    "parts": [
+      {
+        "title": "Faster",
+        "points": [
+          {
+            "lead": "Pages.",
+            "text": "Settings, Profile and Community open sooner, and a page you come back to is still there."
+          },
+          {
+            "lead": "Search.",
+            "text": "It opens in one movement, without the jump the first time."
+          },
+          {
+            "lead": "Graphs.",
+            "text": "Dragging a point or a slider is much smoother."
+          }
+        ]
+      },
+      {
+        "title": "Simpler",
+        "points": [
+          {
+            "lead": "Add a Course.",
+            "text": "One small screen for a course file or link."
+          },
+          {
+            "lead": "Extensions.",
+            "text": "They are gone. Your courses and progress are untouched."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.32",
     "version": "v0.2.32",
     "date": "2026-12-25",

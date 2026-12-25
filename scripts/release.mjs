@@ -113,12 +113,12 @@ export function runsRelease({ live, sha, channel, liveIsNewer }) {
   return channel === 'beta' && Boolean(live) && liveIsNewer
 }
 
-/** Whether Railway builds the server for these changed files. It skips a commit that touches none of railway.toml's watchPatterns. */
-export function buildsServer(files, railwayToml) {
-  const list = /^watchPatterns\s*=\s*\[([^\]]*)\]/m.exec(railwayToml)?.[1]
-  if (!list) return true
-  const patterns = [...list.matchAll(/"([^"]+)"/g)].map(match => match[1])
-  return files.some(file => patterns.some(pattern => (pattern.endsWith('/**') ? file.startsWith(pattern.slice(0, -2)) : file === pattern)))
+/** What the server is built from: the Watch Paths of `syntax-server` on Railway, which must say the same (docs/running/railway.md). */
+const SERVER_FILES = ['Dockerfile', '.dockerignore', 'server/**', 'packages/course/**', 'courses/**']
+
+/** Whether Railway builds the server for these changed files. It skips a commit that touches none of them. */
+export function buildsServer(files) {
+  return files.some(file => SERVER_FILES.some(pattern => (pattern.endsWith('/**') ? file.startsWith(pattern.slice(0, -2)) : file === pattern)))
 }
 
 /** Whether the older commit `live` serves the same server as `sha`, so no deploy is coming. */
@@ -126,7 +126,7 @@ function sameServer(live, sha) {
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
   try {
     git('merge-base', '--is-ancestor', live, sha)
-    return !buildsServer(git('diff', '--name-only', live, sha).split('\n').filter(Boolean), git('show', `${sha}:railway.toml`))
+    return !buildsServer(git('diff', '--name-only', live, sha).split('\n').filter(Boolean))
   } catch {
     return false
   }

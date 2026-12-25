@@ -7,8 +7,7 @@ interface Box { x1: number; y1: number; x2: number; y2: number }
 /** How wide a letter of the names' type is, near enough that nothing has to be measured on the page. */
 const wideOf = (letter: string) => (/[ijlI.,'’():;|!]/.test(letter) ? 0.3 : /[ frt\-1]/.test(letter) ? 0.4 : /[mwMW]/.test(letter) ? 0.9 : /[A-Z0-9=+−]/.test(letter) ? 0.68 : 0.6)
 
-function boxOf(label: Label, spot: Spot): Box {
-  const wide = [...label.text].reduce((sum, letter) => sum + wideOf(letter), 0) * label.size
+function boxOf(label: Label, spot: Spot, wide: number): Box {
   const x1 = spot.anchor === 'start' ? spot.x : spot.anchor === 'end' ? spot.x - wide : spot.x - wide / 2
   return { x1, x2: x1 + wide, y1: spot.y - label.size * 0.52, y2: spot.y + label.size * 0.52 }
 }
@@ -31,8 +30,9 @@ export function placeLabels(labels: Label[], blots: Blot[], edge: Box, kept: Map
   const out: Record<string, Spot> = {}
   for (const label of labels) {
     let best = { index: 0, cost: Infinity }
+    const wide = [...label.text].reduce((sum, letter) => sum + wideOf(letter), 0) * label.size
     label.spots.forEach((spot, index) => {
-      const box = boxOf(label, spot)
+      const box = boxOf(label, spot, wide)
       let cost = (spot.cost ?? 0) - (kept.get(label.id) === index ? 8 : 0)
       cost += 20 * (Math.max(0, edge.x1 - box.x1) + Math.max(0, box.x2 - edge.x2) + Math.max(0, edge.y1 - box.y1) + Math.max(0, box.y2 - edge.y2))
       for (const other of taken) {
@@ -41,6 +41,9 @@ export function placeLabels(labels: Label[], blots: Blot[], edge: Box, kept: Map
         if (wide > 0 && tall > 0) cost += 400 + wide * tall
       }
       for (const blot of blots) {
+        const reach = blot.r + 4
+        // Most are nowhere near, and this runs for every one of them at every picture of a drag.
+        if (blot.x < box.x1 - reach || blot.x > box.x2 + reach || blot.y < box.y1 - reach || blot.y > box.y2 + reach) continue
         const gap = Math.hypot(Math.max(box.x1 - blot.x, 0, blot.x - box.x2), Math.max(box.y1 - blot.y, 0, blot.y - box.y2)) - blot.r
         if (gap < 4) cost += (4 - gap) * (blot.weight ?? 3)
       }
@@ -48,7 +51,7 @@ export function placeLabels(labels: Label[], blots: Blot[], edge: Box, kept: Map
     })
     kept.set(label.id, best.index)
     out[label.id] = label.spots[best.index]!
-    taken.push(boxOf(label, label.spots[best.index]!))
+    taken.push(boxOf(label, label.spots[best.index]!, wide))
   }
   return out
 }

@@ -167,7 +167,7 @@ it('hands out the next lesson each time, and the last look at the end', () => {
   const first = planKept(one, 'c1', null, kinds)
   expect(first).toContain('lessonId "make-it-talk"')
   // The longest thing an AI reads, so it stays short, and quotes that travel as two signs stay out of it.
-  for (const subject of SUBJECT_KEYS) expect(JSON.stringify(planKept({ ...one, subject }, 'c1', null, kinds)).length, subject).toBeLessThan(8500)
+  for (const subject of SUBJECT_KEYS) expect(JSON.stringify(planKept({ ...one, subject }, 'c1', null, kinds)).length, subject).toBeLessThan(9400)
   expect(planGoesOn(one, 'c1', { lessons: [written('make-it-talk', order)] }, kinds)).toContain('variable (a name for a value the program keeps)')
   expect(afterLesson(one, 'c1', { lessons: [written('make-it-talk', order)] })).toMatch(/1 of 3 lessons made[\s\S]*lessonId "give-it-a-name"[\s\S]*New words: variable\./)
   expect(afterLesson(one, 'c1', { lessons: one.lessons.map(({ id }) => written(id, order)) })).toContain('Every planned lesson is made')

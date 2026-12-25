@@ -1,0 +1,359 @@
+// A puzzle to work out: a few things, as many places, and clues. The author lists the things in their right places and
+// writes the clues as short sentences. Syntax holds every clue against that order, and tries every other: the page is
+// only kept when the clues are true and leave one answer. So a hint, a reply to a wrong board and the reasons at the
+// end are all worked out from the clues themselves.
+import { z } from 'zod'
+import { advice } from '../problems.js'
+import type { KindDeclaration } from '../kinds.js'
+import { actOnSpaces, eachOnce, offersForSpaces, type Spaces } from '../parts/core/spaces.js'
+
+export const solveCluesFixes = {
+  'solve-clues-count': 'Give as many places as things.',
+  'solve-clues-same': 'Give every thing and every place different words.',
+  'solve-clues-unread': 'Write the clue in one of the forms Syntax reads.',
+  'solve-clues-false': 'Change the clue, or list the things in their right places.',
+  'solve-clues-open': 'Add a clue that leaves one answer.',
+  'solve-clues-told': 'Say things a step removed, so there is something to work out.',
+}
+type Code = keyof typeof solveCluesFixes
+
+const Words = z.string().trim().min(1, 'This needs words.').max(40, 'Use at most 40 characters.')
+const shape = z.strictObject({
+  prompt: z.string().trim().min(1, 'The question cannot be empty.').max(400).describe('What to work out, in one or two sentences. The clues are shown by themselves.'),
+  things: z.array(Words).min(3, 'Give at least 3 things.').max(6, 'Give at most 6 things.').describe('What is placed, in the right order: the first thing belongs in the first place. Syntax mixes them for the learner.'),
+  places: z.array(Words).min(3, 'Give at least 3 places.').max(6, 'Give at most 6 places.').describe('Where, in order: "1st", "2nd", or "Monday", "Tuesday". One for each thing. "before" means earlier in this list.'),
+  clues: z.array(z.string().trim().min(1, 'A clue needs words.').max(120, 'A clue is at most 120 characters.')).min(2, 'Give at least 2 clues.').max(8, 'Give at most 8 clues. One clue can rule out several places: "Ana is not 1st or 2nd".')
+    .describe('Each is one of: "Ana is 1st", "Ana is not 1st", "Ana is 1st or 2nd", "Ana is before Ben", "Ana is just before Ben", "Ana is next to Ben", "Ana is not next to Ben".'),
+})
+export type SolveCluesInput = z.infer<typeof shape>
+/** The thing in each place, or null for a place still empty. */
+export type SolveCluesAnswer = Spaces
+
+// ---- Reading a clue -------------------------------------------------------------------------------------------------
+
+type Relation = 'before' | 'after' | 'just before' | 'just after' | 'next to'
+type Clue =
+  | { t: 'at'; thing: number; places: number[]; not: boolean }
+  | { t: 'pair'; a: number; b: number; relation: Relation; not: boolean }
+
+/** Verbs that only say where something is. Any other could change what the sentence means ("Ana hates tennis"). */
+const VERB = 'is|are|was|were|be|comes?|came|goes|go|went|sits?|sat|stands?|stood|finish(?:es|ed)?|happen(?:s|ed)?|lives?|lived|runs?|ran|arrives?|arrived|speaks?|spoke|starts?|started|begins?|began|lies|lay|has|have|had|gets?|got|takes?|took|plays?|played|likes?|liked|owns?|owned|chose|picked|drinks?|drank|eats?|ate|wears?|wore|stud(?:y|ies|ied)|works?|worked|ranks?|ranked|belongs?|appears?|appeared'
+const SMALL = '(?:(?:in|on|at|to|the|a|an|place|placed|either|scheduled|ranked|for|as) )*'
+const FORM = new RegExp(`^(?:(?:does|do|did) (not) )?(?:(?:${VERB}) )?(?:(not) )?(?:(?:${VERB}) )?${SMALL}(.+)$`)
+const RELATIONS: [RegExp, Relation][] = [
+  [/^(?:just|right|directly|immediately|exactly one place|one place) (?:before|earlier than) /, 'just before'],
+  [/^(?:just|right|directly|immediately|exactly one place|one place) (?:after|later than) /, 'just after'],
+  [/^(?:sometime |somewhere )?(?:before|earlier than|ahead of) /, 'before'],
+  [/^(?:sometime |somewhere )?(?:after|later than|behind) /, 'after'],
+  [/^(?:right |directly |immediately )?(?:next to|beside|adjacent to) /, 'next to'],
+]
+
+const plainly = (text: string) => text.toLowerCase().replace(/[’`]/g, "'").replace(/["“”]|(?<![a-z0-9])'|'(?![a-z0-9])/g, '').replace(/n't\b/g, ' not').replace(/[.!,]+$/, '').replace(/\s+/g, ' ').trim()
+const without = (text: string) => text.replace(/^the /, '')
+
+/** Names as they may be said: "Sputnik (first satellite)" is also just Sputnik, unless another thing is. */
+function spoken(names: readonly string[]): string[] {
+  const short = names.map(name => without(plainly(name)).replace(/ *\([^)]*\)/g, '').trim())
+  return short.map((name, i) => (name && short.indexOf(name) === short.lastIndexOf(name) ? name : without(plainly(names[i]!))))
+}
+
+export function readClue(clue: string, things: readonly string[], places: readonly string[]): Clue | null {
+  const [names, short] = [things.map(name => without(plainly(name))), spoken(things)]
+  const text = names.reduce((all, name, i) => all.replaceAll(name, short[i]!), plainly(clue))
+  const said = without(text)
+  const find = (list: readonly string[], words: string) => list.findIndex(one => without(plainly(one)) === without(words.trim()))
+  // The longest name that fits, so "Ana" never takes the start of "Ana Maria".
+  const thing = short.map((name, i) => ({ i, name })).filter(({ name }) => said.startsWith(`${name} `)).sort((a, b) => b.name.length - a.name.length)[0]
+  if (!thing) return null
+  const rest = said.slice(thing.name.length + 1)
+  const [, , , bare = ''] = FORM.exec(rest) ?? []
+  const nots = rest.slice(0, rest.length - bare.length).match(/\bnot\b/g)?.length ?? 0
+  if (nots > 1) return null
+  const not = nots === 1
+  for (const [form, relation] of RELATIONS) {
+    const found = form.exec(bare)
+    if (!found) continue
+    const b = find(short, bare.slice(found[0].length))
+    return b < 0 || b === thing.i ? null : { t: 'pair', a: thing.i, b, relation, not }
+  }
+  // A place may begin with a small word of its own ("The Hague"), so the words before it are given back if need be.
+  const whole = find(places, bare)
+  const place = (words: string) => {
+    const exact = find(places, words)
+    if (exact < 0 && /^(?:first|last)$/.test(words)) return words === 'last' ? places.length - 1 : 0
+    // "3rd" for "3rd suspect", when no other place begins so.
+    const begins = places.flatMap((one, i) => (without(plainly(one)).startsWith(`${without(words.trim())} `) ? [i] : []))
+    return exact < 0 && begins.length === 1 ? begins[0]! : exact
+  }
+  const list = whole >= 0 ? [whole] : bare.split(/,? (?:or|nor) |, /).map(part => place(part.replace(new RegExp(`^${SMALL}`), '')))
+  if (list.includes(-1) || new Set(list).size !== list.length || list.length >= places.length) return null
+  return { t: 'at', thing: thing.i, places: list, not }
+}
+
+// ---- Solving --------------------------------------------------------------------------------------------------------
+
+const orders = new Map<number, number[][]>()
+/** Every way to put n things in n places: the place of each thing. */
+function ordersOf(n: number): number[][] {
+  let all = orders.get(n)
+  if (!all) {
+    all = [[]]
+    for (let i = 0; i < n; i += 1) all = all.flatMap(order => Array.from({ length: n }, (_, place) => place).filter(place => !order.includes(place)).map(place => [...order, place]))
+    orders.set(n, all)
+  }
+  return all
+}
+
+function holds(clue: Clue, at: readonly number[]): boolean {
+  if (clue.t === 'at') return clue.places.includes(at[clue.thing]!) !== clue.not
+  const far = at[clue.b]! - at[clue.a]!
+  const yes = clue.relation === 'before' ? far > 0 : clue.relation === 'after' ? far < 0 : clue.relation === 'just before' ? far === 1 : clue.relation === 'just after' ? far === -1 : Math.abs(far) === 1
+  return yes !== clue.not
+}
+
+const thingsIn = (clue: Clue) => (clue.t === 'at' ? [clue.thing] : [clue.a, clue.b])
+
+interface Puzzle {
+  clues: Clue[]
+  orders: number[][]
+  /** For each order, the clues it keeps, one bit each. The first order is the right one. */
+  keeps: number[]
+}
+const puzzleOf = (clues: Clue[], n: number): Puzzle => {
+  const all = ordersOf(n)
+  return { clues, orders: all, keeps: all.map(at => clues.reduce((bits, clue, i) => (holds(clue, at) ? bits | (1 << i) : bits), 0)) }
+}
+const bitsOf = (mask: number, n: number) => Array.from({ length: n }, (_, i) => i).filter(i => mask & (1 << i))
+
+const read = new WeakMap<SolveCluesInput, { puzzle: Puzzle; answer: number[] }>()
+/** The clues read, and the one answer: the place of each thing. Only for a page that passed the checker. */
+function solved(input: SolveCluesInput) {
+  let found = read.get(input)
+  if (!found) {
+    const puzzle = puzzleOf(input.clues.map(clue => readClue(clue, input.things, input.places)!), input.things.length)
+    found = { puzzle, answer: input.things.map((_, i) => i) }
+    read.set(input, found)
+  }
+  return found
+}
+/** Groups of clues, the smallest first. */
+const masksOf = (n: number) => Array.from({ length: 1 << n }, (_, mask) => mask).sort((a, b) => bitsOf(a, n).length - bitsOf(b, n).length || a - b)
+
+interface Step { thing: number; place: number; clues: number[] }
+
+/** The easiest next thing to place: the fewest clues that, with what is known, leave it one place. */
+function nextStep({ puzzle, answer }: ReturnType<typeof solved>, known: ReadonlySet<number>): Step | null {
+  const n = puzzle.clues.length
+  const open = answer.map((_, thing) => thing).filter(thing => !known.has(thing))
+  if (!open.length) return null
+  const left = puzzle.orders.flatMap((at, i) => ([...known].every(thing => at[thing] === answer[thing]) ? [{ at, keeps: puzzle.keeps[i]! }] : []))
+  for (const mask of masksOf(n)) {
+    const fits = left.filter(({ keeps }) => (keeps & mask) === mask)
+    const thing = open.find(one => fits.every(({ at }) => at[one] === answer[one]))
+    if (thing !== undefined) return { thing, place: answer[thing]!, clues: bitsOf(mask, n) }
+  }
+  return null
+}
+
+/** The fewest clues that cannot all be true with the things on the board where they are. */
+function clash({ puzzle }: ReturnType<typeof solved>, placed: ReadonlyMap<number, number>): number[] {
+  const n = puzzle.clues.length
+  const left = puzzle.keeps.filter((_, i) => [...placed].every(([thing, place]) => puzzle.orders[i]![thing] === place))
+  return bitsOf(masksOf(n).find(mask => !left.some(keeps => (keeps & mask) === mask))!, n)
+}
+
+// ---- In words -------------------------------------------------------------------------------------------------------
+
+const and = (parts: readonly string[]) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`)
+const quote = (input: SolveCluesInput, clues: readonly number[]) => and(clues.map(i => `“${input.clues[i]!.replace(/[.]$/, '')}”`))
+
+/** The way to the answer, each step from the clues that force it. */
+function reasons(input: SolveCluesInput): string {
+  const found = solved(input)
+  const known = new Set<number>()
+  const said: string[] = []
+  for (let step = nextStep(found, known); step; step = nextStep(found, known)) {
+    if (said.length === 2 && known.size < input.things.length - 1) {
+      said.push('The rest follow in the same way.')
+      break
+    }
+    known.add(step.thing)
+    const [thing, place] = [input.things[step.thing]!, input.places[step.place]!]
+    const only = step.clues.length === 1 ? found.puzzle.clues[step.clues[0]!]! : null
+    const says = only?.t === 'at' && !only.not && only.places.length === 1
+    said.push(!step.clues.length ? `${thing} takes what is left: ${place}.`
+      : says ? `${quote(input, step.clues)} places ${thing}.`
+        : `${said.length ? 'Then ' : ''}${quote(input, step.clues)} ${step.clues.length === 1 ? 'leaves' : 'leave'} only ${place} for ${thing}.`)
+  }
+  return said.join(' ')
+}
+
+const placedOn = (input: SolveCluesInput, board: SolveCluesAnswer) =>
+  new Map(board.flatMap((name, place) => (name === null ? [] : [[input.things.indexOf(name), place] as const])))
+
+/** The clues that are not true on this board, by their place in the list. A clue about something not placed yet is not one. */
+export function brokenClues(input: SolveCluesInput, board: SolveCluesAnswer): number[] {
+  const placed = placedOn(input, board)
+  const at = input.things.map((_, thing) => placed.get(thing) ?? NaN)
+  return solved(input).puzzle.clues.flatMap((clue, i) => {
+    const about = thingsIn(clue)
+    return about.every(thing => placed.has(thing)) && !holds(clue, at) ? [i] : []
+  })
+}
+
+function whatIsWrong(input: SolveCluesInput, board: SolveCluesAnswer): string {
+  const broken = brokenClues(input, board)
+  const more = broken.length - 1
+  return `${quote(input, [broken[0]!])} is not true here.${more ? ` ${more} more ${more === 1 ? 'clue is' : 'clues are'} broken too.` : ''}`
+}
+
+function hints(input: SolveCluesInput, board: SolveCluesAnswer): string[] {
+  const found = solved(input)
+  const placed = placedOn(input, board)
+  if ([...placed].some(([thing, place]) => found.answer[thing] !== place)) {
+    const clues = clash(found, placed)
+    return [`Something has to move. ${quote(input, clues)} cannot ${clues.length > 1 ? 'all ' : ''}be true with the board as it is.`]
+  }
+  const step = nextStep(found, new Set(placed.keys()))
+  if (!step) return ['Every clue fits. Press Check.']
+  const [thing, place] = [input.things[step.thing]!, input.places[step.place]!]
+  if (!step.clues.length) return [`${thing} takes what is left: ${place}.`]
+  // One clue by itself may already rule something out: the first thing a person would see.
+  const known = [...placed.keys()]
+  const open = found.puzzle.orders.flatMap((at, i) => (known.every(one => at[one] === found.answer[one]) ? [{ place: at[step.thing]!, keeps: found.puzzle.keeps[i]! }] : []))
+  const outs = step.clues.length < 2 ? [] : step.clues.map(clue => ({
+    clue,
+    places: input.places.filter((_, p) => open.some(one => one.place === p) && !open.some(one => one.place === p && one.keeps & (1 << clue))),
+  })).sort((a, b) => b.places.length - a.places.length)
+  return [
+    `Look at ${quote(input, step.clues)}${step.clues.length > 1 ? ' together' : ''}${placed.size ? ', with what is on the board' : ''}. Where can ${thing} go?`,
+    ...(outs[0]?.places.length ? [`${quote(input, [outs[0].clue])} rules out ${and(outs[0].places)} for ${thing}.`] : []),
+    `Only ${place} is left for ${thing}.`,
+  ]
+}
+
+// ---- The checker ----------------------------------------------------------------------------------------------------
+
+/** The things in an order that says nothing about where they go. */
+export const thingTiles = (input: Pick<SolveCluesInput, 'things'>) =>
+  [...input.things].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(says => ({ id: says, says }))
+
+/** Every true clue that is a step removed from the answer: never a place outright, never that one comes before its neighbour. */
+function trueClues({ things, places }: SolveCluesInput, answer: readonly number[]): { text: string; form: string }[] {
+  const ids = things.map((_, i) => i)
+  const pairs = ids.flatMap(a => ids.filter(b => b !== a).map(b => ({ a, b, far: answer[b]! - answer[a]! })))
+  return [
+    ...pairs.filter(({ far }) => far > 1).map(({ a, b }) => ({ form: 'before', text: `${things[a]} is before ${things[b]}` })),
+    ...pairs.filter(({ a, b, far }) => a < b && Math.abs(far) > 1).map(({ a, b }) => ({ form: 'apart', text: `${things[a]} is not next to ${things[b]}` })),
+    ...ids.flatMap(a => ids.filter(p => p !== answer[a]).map(p => ({ form: 'either', text: `${things[a]} is ${places[Math.min(p, answer[a]!)]} or ${places[Math.max(p, answer[a]!)]}` }))),
+    ...pairs.filter(({ a, b, far }) => a < b && Math.abs(far) === 1).map(({ a, b }) => ({ form: 'beside', text: `${things[a]} is next to ${things[b]}` })),
+    ...ids.flatMap(a => ids.filter(p => p !== answer[a]).map(p => ({ form: 'not', text: `${things[a]} is not ${places[p]}` }))),
+  ]
+}
+
+/** A few clues that leave only the answer, of as many forms as will do. */
+function cluesFor(input: SolveCluesInput, answer: readonly number[], from: number[][]): string[] {
+  const outright = input.things.map((name, i) => ({ form: 'at', text: `${name} is ${input.places[answer[i]!]}` }))
+  const all = [...trueClues(input, answer), ...outright].flatMap(one => {
+    const clue = readClue(one.text, input.things, input.places)
+    return clue ? [{ ...one, clue }] : []
+  })
+  const used: typeof all = []
+  for (let left = from; left.length > 1;) {
+    const next = all.filter(one => !used.includes(one))
+      .map(one => ({ one, keeps: left.filter(at => holds(one.clue, at)), again: used.filter(({ form }) => form === one.form).length + used.filter(({ clue }) => thingsIn(clue).some(thing => thingsIn(one.clue).includes(thing))).length / 2 }))
+      .filter(({ keeps, one }) => keeps.length < left.length && (one.form !== 'at' || from.length < 9))
+      .sort((a, b) => a.keeps.length * (1 + a.again) - b.keeps.length * (1 + b.again) || Number(a.one.form === 'at') - Number(b.one.form === 'at'))[0]
+    if (!next) break
+    used.push(next.one)
+    left = next.keeps
+  }
+  return used.map(({ text }) => text)
+}
+
+export const solveCluesInput = shape.superRefine((input, ctx) => {
+  const say = (code: Code, path: (string | number)[], message: string, fix?: string) =>
+    ctx.addIssue({ code: 'custom', path, message, params: fix ? { code, fix } : advice(solveCluesFixes, code) })
+  const { things, places, clues } = input
+  if (things.length !== places.length) {
+    say('solve-clues-count', ['places'], `There are ${things.length} things and ${places.length} places, and each place takes one thing.`)
+    return
+  }
+  const names = [...things, ...places].map(name => without(plainly(name)))
+  const again = names.findIndex((name, i) => names.indexOf(name) !== i)
+  if (again >= 0) {
+    say('solve-clues-same', again < things.length ? ['things', again] : ['places', again - things.length], `"${[...things, ...places][again]}" is there twice.`)
+    return
+  }
+  const heard = clues.map(clue => readClue(clue, things, places))
+  const [a, b] = things
+  const unread = heard.indexOf(null)
+  heard.forEach((clue, i) => {
+    if (!clue) say('solve-clues-unread', ['clues', i], `Syntax cannot read "${clues[i]}".`,
+      i > unread ? 'Use one of the same forms.' : `Say one thing about one of the things, in one of these forms: "${a} is ${places[0]}", "${a} is not ${places[0]}", "${a} is ${places[0]} or ${places[1]}", "${a} is before ${b}", "${a} is just before ${b}", "${a} is next to ${b}", "${a} is not next to ${b}". Copy the names exactly.`)
+  })
+  if (heard.includes(null)) return
+  const read = heard as Clue[]
+  const answer = things.map((_, i) => i)
+  const untrue = read.flatMap((clue, i) => (holds(clue, answer) ? [] : [{ clue, i }]))
+  const fits = ordersOf(things.length).filter(at => read.every(clue => holds(clue, at)))
+  if (untrue.length > 1 && fits.length === 1) {
+    const meant = places.map((_, p) => things[fits[0]!.indexOf(p)]!)
+    say('solve-clues-false', ['things'], `The things stand in one order and the clues give another: ${meant.join(', ')}.`,
+      `The things go in their right order. If the clues are right, use "things": ${JSON.stringify(meant)}. If not, change ${untrue.map(({ i }) => `clues[${i}]`).join(' and ')}.`)
+    return
+  }
+  for (const { clue, i } of untrue) {
+    const about = thingsIn(clue)
+    say('solve-clues-false', ['clues', i], `"${clues[i]}" is not true of the order you gave: there, ${and(about.map(thing => `${things[thing]} is ${places[thing]}`))}.`)
+  }
+  if (untrue.length) return
+  const told = new Set(read.flatMap(clue => (clue.t === 'at' && clue.places.length === (clue.not ? places.length - 1 : 1) ? [clue.thing] : [])))
+  // "A is before B", "B is before C": the answer itself, read out a step at a time. Neighbours tied so are one run.
+  const tied = new Set(read.flatMap(clue => (clue.t === 'pair' && !clue.not && clue.relation !== 'next to' && Math.abs(clue.a - clue.b) === 1 ? [Math.min(clue.a, clue.b)] : [])))
+  const runs = things.reduce<number[][]>((all, _, i) => (tied.has(i - 1) ? [...all.slice(0, -1), [...all.at(-1)!, i]] : [...all, [i]]), [])
+  const longest = Math.max(...runs.map(run => run.length))
+  if ((told.size && runs.filter(run => !run.some(thing => told.has(thing))).length < 2) || (longest > 2 && longest >= things.length - 1)) {
+    say('solve-clues-told', ['clues'], 'The clues read the answer out, a place or a step at a time, so there is little to work out.',
+      `Say things a step removed. These are true and leave one answer: ${JSON.stringify(cluesFor(input, answer, ordersOf(things.length)))}.`)
+    return
+  }
+  if (fits.length > 1) {
+    const other = fits.find(at => at.some((place, thing) => place !== thing))!
+    say('solve-clues-open', ['clues'], `${fits.length} answers fit these clues, and only yours may. Another is: ${places.map((place, p) => `${place} ${things[other.indexOf(p)]}`).join(', ')}.`,
+      `Add ${cluesFor(input, answer, fits).map(clue => `"${clue}"`).join(' and ')}.`)
+  }
+})
+
+export const solveCluesKind: KindDeclaration<SolveCluesInput, SolveCluesAnswer> = {
+  kind: 'solve-clues',
+  purpose: 'The learner works out from clues where each thing goes, and puts it there.',
+  task: 'Work it out from the clues',
+  input: solveCluesInput,
+  question: {
+    answer: z.array(z.string().nullable()),
+    begin: q => q.places.map(() => null),
+    valid: (q, a) => eachOnce(thingTiles(q), a, q.places.length),
+    canCheck: (_, a) => a.every(name => name !== null),
+    judge: (q, a) => (brokenClues(q, a).length ? { outcome: 'wrong', note: whatIsWrong(q, a) } : { outcome: 'right' }),
+    hints,
+    reveal: q => [...q.things],
+    rightWords: q => q.things.map((name, i) => `${q.places[i]} ${name}`).join(', '),
+    why: reasons,
+    act: (q, a, call) => actOnSpaces(thingTiles(q), a, call, 'place'),
+    offers: (q, a) => offersForSpaces(thingTiles(q), a, 'place'),
+  },
+  example: {
+    prompt: 'Put these metals in order, most reactive first.',
+    things: ['Magnesium', 'Zinc', 'Iron', 'Copper'],
+    places: ['1st', '2nd', '3rd', '4th'],
+    clues: ['Iron is 3rd or 4th', 'Iron is before Copper', 'Zinc is not 1st'],
+  },
+  advice: [
+    'Use it when an order or a match can be worked out from evidence: events, layers, suspects, reactions, steps.',
+    'Each clue says one thing: is, is not, is one or another, before, after, just before, just after, next to, not next to.',
+    'List the things in their right places, first to last: Syntax mixes them, refuses a clue that is not true of that order or clues that leave more than one, and gives every hint.',
+    'About real things, every clue must be true in the world too.',
+    'Give clues that only work together. Never the answer a step at a time: "Ana is before Ben", "Ben is before Caro". Say what is a step removed: "Ana is not next to Caro", "Ben is 2nd or 3rd".',
+  ],
+}

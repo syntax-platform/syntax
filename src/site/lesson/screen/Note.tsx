@@ -18,6 +18,8 @@ const FIRST: Record<string, string> = {
   'build-from-tiles': 'Fill the Space First',
   keypad: 'Type an Answer First',
   plot: 'Move It First',
+  'change-and-see': 'Change Something First',
+  'solve-clues': 'Fill Every Place First',
   'write-code': 'Write Some Code First',
 }
 const NO_HINT = "That's not it. Read the question once more."

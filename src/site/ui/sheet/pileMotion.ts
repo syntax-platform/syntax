@@ -375,7 +375,11 @@ export function mount(at: HTMLElement): void {
     if (!shown.length) measure()
     // With a second window all of them take the pile's size, and one left alone its own again.
     host!.toggleAttribute('data-pile', stackOf(readPile()).length > 1)
-    for (const win of wins.values()) resize(win)
+    // One that closes keeps its size, and to ask for it would work out the whole page's styles once more.
+    for (const { id } of readPile()) {
+      const win = wins.get(id)
+      if (win) resize(win)
+    }
     arrange({ releaseMs: releasing })
   })
 }

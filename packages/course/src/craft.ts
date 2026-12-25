@@ -15,7 +15,7 @@ export const craftFixes = {
   'reading-list': 'Ask with it instead: match-pairs for names and meanings, put-in-order for steps, choose-many for what belongs.',
   'nothing-to-do': 'Add pages where the learner answers, builds, orders or moves something.',
   'only-choosing': 'Let the learner make something in this lesson: put-in-order for lines or steps, keypad for a value to work out, or another page where the answer is built.',
-  'one-kind-only': 'Change some to another kind: put-in-order for steps or lines of code, match-pairs, keypad for a number to work out, plot, write-code.',
+  'one-kind-only': 'Change some to another kind: put-in-order for steps or lines of code, match-pairs, keypad for a number to work out, plot, change-and-see, solve-clues, write-code.',
   'asks-about-the-text': 'Ask about the thing itself, with a case the learner has not seen.',
   'not-on-the-page': 'Put it in "before" again, changed as the question says. The learner sees one page at a time.',
   'code-not-shown': 'Put the code above the question: "before": [{ "figure": { "type": "code", "language": "...", "code": "..." } }], beside "input".',

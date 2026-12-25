@@ -1,0 +1,61 @@
+/* A slider: its name, its number, and a soft round handle. The page that has it may set --slide and --slide-disc. */
+.sx-slider {
+  --slide: var(--plot-blue, var(--sx-accent));
+  --slide-disc: var(--plot-disc, var(--sx-bg));
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0 12px;
+}
+.sx-slider-name { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--sx-ink-muted); }
+.sx-slider-value { font-family: var(--sx-font-mono); font-size: 16px; line-height: 20px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--sx-ink); transition: color 160ms ease; }
+.sx-slider[data-using] .sx-slider-value { color: var(--slide); }
+.sx-slider input[type='range'] {
+  --thumb: 34px;
+  --full: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at));
+  --face: radial-gradient(circle at center, var(--slide) 0 4.6px, transparent 5.4px), var(--slide-disc);
+  --track: linear-gradient(to right, var(--slide) var(--full), var(--sx-tint-3) var(--full));
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.sx-slider input:active { cursor: grabbing; }
+.sx-slider input::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: var(--track); }
+.sx-slider input::-moz-range-track { height: 5px; border-radius: 3px; background: var(--track); }
+.sx-slider input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: -14.5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--face);
+  box-shadow: 0 1px 12px rgb(0 0 0 / 0.2), 0 0 0 0.5px rgb(0 0 0 / 0.06);
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.sx-slider input::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 0; border-radius: 50%; background: var(--face); box-shadow: 0 1px 12px rgb(0 0 0 / 0.2); }
+.sx-slider input:active::-webkit-slider-thumb { --face: radial-gradient(circle at center, var(--slide) 0 10.6px, transparent 11.4px), var(--slide-disc); transform: scale(1.12); }
+.sx-slider input:active::-moz-range-thumb { --face: radial-gradient(circle at center, var(--slide) 0 10.6px, transparent 11.4px), var(--slide-disc); }
+.sx-slider input:focus-visible { outline: none; }
+.sx-slider input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--slide); outline-offset: 2px; }
+.sx-slider input:focus-visible::-moz-range-thumb { outline: 2px solid var(--slide); outline-offset: 2px; }
+.sx-slider input:disabled { --slide: var(--sx-ink-muted); cursor: default; opacity: 0.5; }
+
+@media (min-width: 1600px) and (min-height: 900px) {
+  .sx-slider-name { font-size: 16px; line-height: 22px; }
+  .sx-slider-value { font-size: 17px; line-height: 22px; }
+}
+@media (max-width: 639px) {
+  .sx-slider-name { font-size: 17px; line-height: 24px; }
+  .sx-slider-value { font-size: 18px; line-height: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sx-slider *, .sx-slider input::-webkit-slider-thumb { transition: none !important; }
+}

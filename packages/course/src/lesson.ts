@@ -96,7 +96,8 @@ function spent({ rules, doc }: Page, tried: readonly unknown[]): boolean {
 }
 
 /** The page's own hints, in the order to give them. Most kinds have one or none. */
-function hintsOf({ doc }: Page): string[] {
+function hintsOf({ doc, rules, visit }: Page): string[] {
+  if (rules?.hints) return visit.phase === 'ask' || visit.phase === 'hint' ? rules.hints(doc.input, visit.answer) : []
   const { hint, hints } = (doc.input ?? {}) as { hint?: unknown; hints?: unknown }
   return (Array.isArray(hints) ? hints : [hint]).filter((text): text is string => typeof text === 'string' && !!text.trim())
 }
@@ -221,14 +222,15 @@ export class LessonEngine {
       canShowAnswer: phase === 'hint' && (v?.misses ?? 0) >= 2,
     }
     try {
+      const hints = page ? hintsOf(page) : []
       return {
         ...status,
         canCheck: phase === 'ask' && !!q?.canCheck(input, v?.answer),
         offers: phase === 'ask' ? q?.offers?.(input, v?.answer) ?? [] : [],
         rightWords: over ? q?.rightWords(input) ?? '' : '',
         why: over ? q?.why(input) ?? '' : '',
-        hints: page ? hintsOf(page) : [],
-        hint: (page && hintsOf(page)[0]) ?? null,
+        hints,
+        hint: hints[0] ?? null,
         shownAnswer: over ? structuredClone(q?.reveal ? q.reveal(input, v!.answer) : v!.answer) : null,
       }
     } catch {

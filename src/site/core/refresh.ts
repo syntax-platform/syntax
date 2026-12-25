@@ -39,9 +39,12 @@ export function forgetStill(): void {
   }
 }
 
+/** Pages kept out of sight (pages/keptPages.tsx) are no part of what was on the screen. */
+const AWAY = '[hidden], [data-away]'
+
 function scrolledLists(root: ParentNode): Depth[] {
   return [...root.querySelectorAll<HTMLElement>('[class]')].flatMap<Depth>(el => {
-    if (!el.scrollTop && !el.scrollLeft) return []
+    if (el.closest(AWAY) || (!el.scrollTop && !el.scrollLeft)) return []
     const name = `.${CSS.escape(el.classList[0]!)}`
     return [[name, [...root.querySelectorAll(name)].indexOf(el), el.scrollTop, el.scrollLeft]]
   })
@@ -57,7 +60,7 @@ function picture(root: HTMLElement): string {
     image.height = canvas.height
     image.decoding = 'sync'
     try {
-      if (drawn[i]!.offsetParent !== null) image.src = drawn[i]!.toDataURL()
+      if (drawn[i]!.offsetParent !== null && !drawn[i]!.closest(AWAY)) image.src = drawn[i]!.toDataURL()
     } catch {
       // A picture from elsewhere cannot be read back; its place stays empty until the page is there.
     }
@@ -69,7 +72,7 @@ function picture(root: HTMLElement): string {
     field.setAttribute('value', fields[i]!.value)
     field.toggleAttribute('checked', fields[i]!.checked)
   })
-  copy.querySelectorAll('script, iframe, [hidden], .sx-door, [data-testid="site-toaster"]').forEach(el => el.remove())
+  copy.querySelectorAll(`script, iframe, ${AWAY}, .sx-door, [data-testid="site-toaster"]`).forEach(el => el.remove())
   copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'))
   return copy.innerHTML
 }
@@ -127,4 +130,4 @@ export function restoreDepths(): boolean {
 
 /** Something on the page in front is still on its way. */
 export const isWaiting = (): boolean =>
-  [...document.querySelectorAll('#root [aria-busy="true"], #root .is-waiting')].some(el => !el.closest('[hidden], [inert]'))
+  [...document.querySelectorAll('#root [aria-busy="true"], #root .is-waiting')].some(el => !el.closest(`${AWAY}, [inert]`))
