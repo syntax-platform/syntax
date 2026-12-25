@@ -269,7 +269,7 @@ export const ACTIONS = {
   plan_course: {
     does: DOES.plan_course,
     ...ROUTES.plan_course, gate: 'signed-in',
-    input: PlanInput.extend({ asked: z.string().max(500).optional().describe('What the person asked for, in one sentence.'), courseId: CourseId.optional().describe('A course that exists, to plan more lessons for it.') }),
+    input: PlanInput.extend({ asked: z.string().max(500).optional().describe('What the person asked for, in one sentence.'), courseId: CourseId.optional().describe('A course to go on with or add to.') }),
     answer: z.object({
       courseId: z.string().nullable().describe('What write_lesson takes. Null until a plan is kept.'),
       text: z.string().describe('How to go on, for an AI to read.'),
@@ -514,7 +514,7 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
   if (name === 'write_lesson') {
     properties.pages = {
       type: 'array', minItems: 1, description: 'The pages in order, 7 to 9. After a refusal, only the pages you change.',
-      items: { type: 'object', required: ['kind', 'input'], properties: { at: { type: 'integer', description: 'After a refusal only: its number.' }, kind: { type: 'string' }, before: { type: 'array', items: { type: 'object', description: BEFORE } }, input: { type: 'object', description: 'What this kind takes: plan_course showed each kind, and read_kind has the rest.' } } },
+      items: { type: 'object', required: ['kind', 'input'], properties: { at: { type: 'integer', description: 'After a refusal only: its number.' }, kind: { type: 'string' }, before: { type: 'array', items: { type: 'object', description: BEFORE } }, input: { type: 'object', description: 'What this kind takes, as plan_course showed. read_kind has the rest.' } } },
     }
   }
   if (name === 'create_course') {
