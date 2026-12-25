@@ -93,6 +93,7 @@ export function devHost(scenario: Scenario, { say, still }: { say: (text: string
       return { content: [{ type: 'text', text: 'Write its description, then call publish_course.' }] }
     },
     getHostContext: () => undefined,
+    getHostVersion: () => ({ name: 'Claude' }),
     async openLink({ url }) { say(`Opened ${url}`) },
     async sendMessage({ content }) { say(content[0]!.text); return {} },
     async updateModelContext() {},

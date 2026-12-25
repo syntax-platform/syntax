@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { PageDoc } from '@syntax-platform/course'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { draftOfCreate, draftOfEdit, type CardCourse } from './cardState'
@@ -111,5 +111,21 @@ describe('the card', () => {
     fireEvent.click(screen.getByTestId('card-lessons'))
     fireEvent.click(screen.getByRole('button', { name: /Going Downhill 2,/ }))
     expect(await screen.findByText(/goes down 3 for each 1 across/)).toBeTruthy()
+  })
+
+  it("warns of Claude's age rule in Claude only, until the person says not to show it again", () => {
+    localStorage.clear()
+    sessionStorage.clear()
+    open('writing', 0.6)
+    fireEvent.click(screen.getByTestId('card-age-never'))
+    expect(screen.queryByTestId('card-age-warning')).toBeNull()
+    cleanup()
+    open('made')
+    expect(screen.queryByTestId('card-age-warning')).toBeNull()
+    cleanup()
+    localStorage.clear()
+    const host = devHost('waiting', { say: () => undefined })
+    render(<CourseCard app={{ ...host.app, getHostVersion: () => ({ name: 'ChatGPT' }) }} />)
+    expect(screen.queryByTestId('card-age-warning')).toBeNull()
   })
 })

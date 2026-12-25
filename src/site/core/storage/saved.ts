@@ -87,6 +87,8 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.reload-for-new-version.v1', group: 'device' },
   { key: 'syntax.create.handoff', group: 'device' },
   { key: 'syntax.create.teased.v1', group: 'device' },
+  // In the course card inside Claude: its age warning was answered (AgeWarning.tsx).
+  { key: 'syntax.claude-age-warning.v1', group: 'device' },
   { key: 'syntax.library.visit.v1', group: 'device' },
   { key: 'syntax.v3.accolades.seenCount.v1', group: 'device' },
   { key: 'syntax.welcome.tab.v1', group: 'device' },

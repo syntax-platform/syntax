@@ -1,7 +1,6 @@
 // How a person connects each AI to Syntax, once: they add Syntax's link in their AI, sign in, and after
 // that they only ask. The steps use each company's own button names, read from its own help pages on
-// 2026-12-12 (help.openai.com 12584461, support.google.com 17209137, claude.com/docs/connectors). Claude's age rule is
-// support.claude.com 13117299 and 15171100, read on 2026-12-25.
+// 2026-12-12 (help.openai.com 12584461, support.google.com 17209137, claude.com/docs/connectors).
 import { serverUrl } from '../../core/server'
 import { aiChoice } from '../ai'
 import type { ConnectAi } from '../createPlace'
@@ -51,13 +50,11 @@ export const CONNECT_ROUTES: Record<ConnectAi, ConnectRoute> = {
     label: 'Claude',
     mark: aiChoice('claude').mark,
     openHref: 'https://claude.ai/customize/connectors',
-    who: 'Recommended · 18 and over, free or paid',
+    who: 'Recommended · Free and paid accounts',
     add: 'Press Add to Claude. Syntax is already filled in, so press Add.',
     signIn: 'Press Connect, then use your Syntax account.',
     ask: 'In a chat, press the plus and turn Syntax on. Then say what you want to learn.',
-    rules:
-      'Claude is only for people 18 and over. If it thinks an account belongs to someone younger, it locks it and asks for proof of age. Anyone can still play courses here in Syntax. A free Claude account can hold one custom connector.',
-    first: true,
+    rules: 'Works on web, desktop, and phone, including interactive course cards. A free Claude account can hold one custom connector.',
   },
   'claude-code': {
     label: 'Claude Code',
@@ -66,7 +63,7 @@ export const CONNECT_ROUTES: Record<ConnectAi, ConnectRoute> = {
     add: 'Run this in your terminal.',
     signIn: 'Run claude mcp login syntax, and use your Syntax account in the window that opens.',
     ask: 'Start claude and say what you want to learn.',
-    rules: 'Claude is only for people 18 and over. Works in every folder on this computer. Courses open in Syntax, since a terminal cannot show a lesson.',
+    rules: 'Works in every folder on this computer. Courses open in Syntax, since a terminal cannot show a lesson.',
   },
 }
 

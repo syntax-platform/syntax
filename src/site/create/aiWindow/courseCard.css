@@ -59,6 +59,13 @@
 .sx-card-where svg { flex: none; width: 16px; height: 16px; transition: transform 160ms ease-out; }
 .sx-card-where[aria-expanded='true'] svg { transform: rotate(180deg); }
 
+/* It stands above the course, in the colour of a warning and never the course's own. */
+.sx-card-warning { display: flex; align-items: center; gap: 16px; padding: 12px 14px 14px 16px; background: #ffd23f; color: #1f1600; }
+.sx-card-warning p { flex: 1; min-width: 0; margin: 0; font-size: 15px; font-weight: 500; line-height: 21px; text-wrap: pretty; }
+.sx-card-warning strong { font-weight: 800; }
+.sx-card .sx-card-warning .sx-key { --key-face: #1f1600; --key-hover: #1f1600; --key-side: #000; --key-line: transparent; --key-shine: transparent; --key-ink: #fff; flex: none; }
+.sx-card .sx-card-warning .sx-key:focus-visible { outline: 3px solid #1f1600; outline-offset: 2px; }
+
 /* The one white key, as on an open course. */
 .sx-card :is(.sx-card-head, .sx-card-ask, .sx-card-blank) .sx-key {
   --key-face: #fff;
@@ -108,6 +115,7 @@
 .sx-card-blank p { margin: 0; }
 
 @container card (max-width: 460px) {
+  .sx-card-warning { flex-direction: column; align-items: flex-end; gap: 10px; }
   .sx-card-head { gap: 10px; padding-left: 12px; }
   .sx-card-object.sx-pixels { width: 46px; height: 44px; }
 }
