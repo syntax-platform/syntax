@@ -14,7 +14,7 @@
 .sx-medal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgb(11 13 19 / 0.72);
+  background: rgb(11 13 19);
   animation: sx-medal-fade-in 260ms var(--sx-ease-out-quint) forwards;
 }
 
@@ -65,46 +65,19 @@
   background: rgb(255 255 255 / 0.18);
 }
 
-.sx-medal-header {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  text-align: center;
-  color: #fff;
-  animation: sx-medal-header-in 420ms var(--sx-ease-out-quint) 120ms backwards;
-}
-
-.sx-medal-kicker {
-  display: inline-flex;
-  padding: 3px 10px;
-  border-radius: var(--sx-radius-pill);
-  background: color-mix(in srgb, var(--sx-accent) 28%, rgb(255 255 255 / 0.12));
-  color: #e0ebff;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
 .sx-medal-title {
-  margin: 2px 0 0;
-  font-size: 24px;
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-}
-
-.sx-medal-subtitle {
   margin: 0;
-  color: rgb(255 255 255 / 0.76);
-  font-size: 14px;
-  font-weight: 500;
+  color: #fff;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  animation: sx-medal-header-in 420ms var(--sx-ease-out-quint) 120ms backwards;
 }
 
 /* Generous unclipped 3D breathing room so HoloCard tilt and flip never clip at any angle. */
 .sx-medal-card-wrap {
-  width: min(300px, 76vw);
+  width: min(380px, 76vw, calc((100svh - 220px) * 5 / 7));
   aspect-ratio: 5 / 7;
   padding: 6px;
   overflow: visible;
@@ -140,71 +113,15 @@
   animation: sx-medal-header-in 420ms var(--sx-ease-out-quint) 220ms backwards;
 }
 
-.sx-medal-flip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 42px;
-  padding: 0 18px;
-  border-radius: var(--sx-radius-md);
-  border: 1px solid rgb(255 255 255 / 0.22);
-  background: rgb(255 255 255 / 0.12);
-  color: #fff;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
+/* The card is as large as the sheet has room for over its keys, so nothing scrolls. */
+.sx-medal-phone {
+  display: grid;
+  place-items: center;
+  padding: 4px 0 8px;
 }
 
-.sx-medal-flip:hover {
-  background: rgb(255 255 255 / 0.2);
-}
-
-.sx-medal-done {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 42px;
-  padding: 0 22px;
-  border: 0;
-  border-radius: var(--sx-radius-md);
-  background: var(--sx-accent);
-  color: var(--sx-accent-ink);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.sx-medal-done:hover {
-  background: var(--sx-accent-hover);
-}
-
-.sx-medal-phone-sheet {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  padding: 4px 0 12px;
-}
-
-.sx-medal-phone-sheet .sx-medal-header {
-  color: var(--sx-ink);
-}
-
-.sx-medal-phone-sheet .sx-medal-kicker {
-  background: color-mix(in srgb, var(--sx-accent) 14%, transparent);
-  color: var(--sx-accent);
-}
-
-.sx-medal-phone-sheet .sx-medal-subtitle {
-  color: var(--sx-ink-muted);
-}
-
-.sx-medal-phone-sheet .sx-medal-flip {
-  border-color: var(--sx-border);
-  background: var(--sx-tint-1);
-  color: var(--sx-ink);
+.sx-medal-phone .sx-medal-card-wrap {
+  width: min(82vw, calc((100svh - 292px) * 5 / 7));
 }
 
 @media (prefers-reduced-motion: reduce) {

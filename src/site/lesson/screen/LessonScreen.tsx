@@ -270,7 +270,8 @@ export function LessonScreen({
   const allFinished = finished >= course.lessons.length
   const backLabel = 'Done'
   const label = retryFinish ? 'Try Saving Again'
-    : empty || (button === 'Finish Course' && !allFinished) ? backLabel : button
+    : empty || (button === 'Finish Course' && !allFinished) ? backLabel
+    : button === 'Finish Course' ? 'See Your Card' : button
   const waiting = button === 'Check' && !reading.canCheck
   const canHint = hints.length > 0 && (phase === 'ask' || phase === 'hint')
 

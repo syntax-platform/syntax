@@ -1,5 +1,28 @@
 [
   {
+    "id": "v0.2.16",
+    "version": "v0.2.16",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "Your Card, Whole",
+    "intro": "The card you earn for a finished course is bigger and always fits.",
+    "parts": [
+      {
+        "title": "At the End of a Course",
+        "points": [
+          {
+            "lead": "It fits.",
+            "text": "On a phone the whole card and both of its buttons are on the screen."
+          },
+          {
+            "lead": "Only the card.",
+            "text": "On a computer nothing behind it shows through, and its words are said once."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.15",
     "version": "v0.2.15",
     "date": "2026-12-24",
