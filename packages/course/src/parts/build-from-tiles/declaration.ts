@@ -592,6 +592,12 @@ export const buildFromTiles: Kind<Q, TilesState, TilesValue, TilesInPlay> = {
     return { spaces, tried: s.tried }
   },
 
+  /** The whole line, once every space is filled and it reads as maths. */
+  says(q, s) {
+    const { at } = entryOf(q, s)
+    return at === 'ready' || at === 'tried' ? assemble(shape(q), fillOf(q, s)) : null
+  },
+
   answerInWords(q) {
     const { right } = q.worked
     if (!right.length) return ''
