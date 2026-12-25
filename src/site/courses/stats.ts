@@ -1,4 +1,3 @@
-import { typeOf } from '@syntax-platform/course'
 import {
   COURSE_HUE_LINE_COLORS,
   resolveCourseChartColor,
@@ -186,7 +185,7 @@ function groupBySubject(courses: readonly LearningCourseStatInput[]): SubjectPro
     const total = Math.max(0, Math.floor(course.totalLessons))
     if (total === 0) continue
     const done = Math.min(total, Math.max(0, Math.floor(course.completedLessons)))
-    const label = cleanStatLabel(typeOf(course.subject) || 'General')
+    const label = cleanStatLabel(course.subject?.trim() || 'General')
     const entry = bySubject.get(label) ?? { label, done: 0, total: 0, hueWeights: new Map<CourseCoverHue, number>() }
     entry.done += done
     entry.total += total
@@ -195,7 +194,7 @@ function groupBySubject(courses: readonly LearningCourseStatInput[]): SubjectPro
   // A subject takes the colour of the courses that count most in it: by lessons finished, or by
   // lessons in all while nothing is finished.
   for (const course of courses) {
-    const entry = bySubject.get(cleanStatLabel(typeOf(course.subject) || 'General'))
+    const entry = bySubject.get(cleanStatLabel(course.subject?.trim() || 'General'))
     if (!entry) continue
     const weight = entry.done > 0 ? Math.max(0, Math.floor(course.completedLessons)) : Math.max(0, Math.floor(course.totalLessons))
     entry.hueWeights.set(course.hue, (entry.hueWeights.get(course.hue) ?? 0) + weight)
