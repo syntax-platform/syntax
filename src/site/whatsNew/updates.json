@@ -3,11 +3,11 @@
     "id": "v0.2.40",
     "version": "v0.2.40",
     "date": "2026-12-25",
-    "name": "Lessons That Stay Still",
-    "intro": "Check an answer and the reply comes up under it. The page stays where it is.",
+    "name": "Room for the Question",
+    "intro": "Every lesson page is laid out again. The question and its answers get the whole screen.",
     "banner": {
       "place": "gold-dawn",
-      "word": "STILL"
+      "word": "ROOM"
     },
     "parts": [
       {
