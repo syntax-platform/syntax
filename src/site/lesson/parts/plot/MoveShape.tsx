@@ -1,13 +1,13 @@
 // Move a shape by saying how. Nothing stirs while the moves are being filled in: on Check the shape does exactly what
 // they say, one after the other, and only then is it judged. The moves and the goal come from the course core.
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { filledMoves, goalOf, holesOf, moved, moveTiles, moveInParts, rightSpaces, stopsOfShape, type Corner, type MoveShapeInput, type ShapeMove } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { Question } from '../core/Question'
 import { Tex } from '../core/Rich'
 import { useTiles } from '../core/useTiles'
-import { numbersOf } from './numbers'
+import { numbersOf, type AxisNumber } from './numbers'
 import { Numbers, Plane } from './Plane'
 import { carried, DOWN, lies, outlineOf, slabAt, THICK, type Hand } from './slab'
 import { useSheet } from './useSheet'
@@ -60,8 +60,8 @@ function useActing(run: Run | null, all: number): Doing {
 type Place = readonly [x: number, y: number]
 const drawn = (places: readonly Place[], close = true) => places.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`).join('') + (close ? 'Z' : '')
 
-/** The shape on its way, the places it left, and the way each corner went. */
-function Acting({ view, shape, moves, run, home }: { view: View; shape: readonly Corner[]; moves: readonly ShapeMove[]; run: Run | null; home: boolean }) {
+/** The shape on its way, the places it left, and the way each corner went. What is written on the paper lies between. */
+function Acting({ view, shape, moves, run, home, children }: { view: View; shape: readonly Corner[]; moves: readonly ShapeMove[]; run: Run | null; home: boolean; children: ReactNode }) {
   const { now, hand } = useActing(run, moves.length)
   const stops = useMemo(() => stopsOfShape(shape, moves), [shape, moves])
   const place = ([x, y]: Corner): Place => [view.sx(x), view.sy(y)]
@@ -77,6 +77,7 @@ function Acting({ view, shape, moves, run, home }: { view: View; shape: readonly
       {mirror ? <path className="sx-move-mirror" style={{ opacity: Math.min(1, Math.sin(hand.along * Math.PI) * 2.4) }} d={mirror[0] === 'x' ? `M${view.sx(mirror[1])} ${view.top}V${view.bottom}` : `M${view.left} ${view.sy(mirror[1])}H${view.right}`} /> : null}
       {stops.slice(0, now + (hand.along > 0 ? 1 : 0)).map((stop, i) => <path key={i} className="sx-move-was" d={drawn(outlineOf(stop.map(place)))} />)}
       <path className="sx-move-trail" d={trails} />
+      {children}
       <path className="sx-move-ring" d={slab.front} />
       <path className="sx-move-shadow" d={slab.shadow} style={{ opacity: home ? 0 : 0.45 - slab.high * 0.2 }} />
       <g className="sx-move-piece">
@@ -152,12 +153,23 @@ export function MoveShapePage({ input, context }: { input: MoveShapeInput; conte
   /** Every second number is enough to count by, and leaves the paper to the shape. */
   const still = run ? null : stopsOfShape(input.shape, moves).at(-1)!
   const numbers = useMemo(() => {
-    const places = [goal, input.shape, ...(still ? [still] : [])].map(shape => outlineOf(shape.map(([x, y]) => [view.sx(x), view.sy(y)] as const)))
-    return numbersOf(view, places.map(shape => [...shape, shape[0]!]))
-      // One that would lie half under a piece says nothing.
-      .filter(one => !one.behind && !places.some(shape => lies([one.x, one.y - view.text * 0.36], shape)))
-      .filter(({ key }) => view.x.max - view.x.min < 8 || Number(key.slice(1)) % 2 === 0)
-  }, [view, goal, input, String(still)]) // eslint-disable-line react-hooks/exhaustive-deps
+    const onPaper = (shape: readonly Corner[]) => outlineOf(shape.map(([x, y]) => [view.sx(x), view.sy(y)] as const))
+    const size = view.text
+    const under = ({ text, x, y, anchor }: AxisNumber, shapes: readonly (readonly Place[])[]) => {
+      const wide = text.length * size * 0.66 + 4
+      const middle = anchor === 'end' ? x - wide / 2 + 2 : anchor === 'start' ? x + wide / 2 - 2 : x
+      return shapes.some(shape => [-0.5, 0, 0.5].some(across => [-0.25, 0.36, 0.85].some(up => lies([middle + across * wide, y - size * up], shape))))
+    }
+    const all = numbersOf(view).filter(({ key }) => view.x.max - view.x.min < 8 || Number(key.slice(1)) % 2 === 0)
+    // The numbers across stand in one row, over the axis where the shapes leave them more room there. They stay in it.
+    const settled = [goal, stopsOfShape(input.shape, given).at(-1)!].map(onPaper)
+    const over = (one: AxisNumber) => (one.key[0] === 'x' ? { ...one, y: view.sy(0) - 13 } : one)
+    const count = (row: readonly AxisNumber[]) => row.filter(one => under(one, settled)).length
+    const row = count(all.map(over)) < count(all) ? all.map(over) : all
+    const pieces = [settled[0]!, ...(still ? [onPaper(still)] : [])]
+    const beside = (one: AxisNumber): AxisNumber => (one.key[0] === 'y' && under(one, settled) ? { ...one, x: view.sx(0) + view.beside, anchor: 'start' } : one)
+    return row.map(beside).filter(one => !under(one, pieces))
+  }, [view, goal, input, given, String(still)]) // eslint-disable-line react-hooks/exhaustive-deps
   const hole = (at: number) => {
     const { button, live } = space(at)
     return (
@@ -179,9 +191,10 @@ export function MoveShapePage({ input, context }: { input: MoveShapeInput; conte
               <div ref={sheetRef} className="sx-plot-sheet">
                 <svg className="sx-plot-canvas" viewBox={`0 0 ${view.width} ${view.height}`} aria-hidden="true">
                   <Plane view={view} grid />
-                  <Numbers view={view} numbers={numbers} across="x" up="y" />
                   <Hollow view={view} goal={goal} id={id} />
-                  <Acting view={view} shape={input.shape} moves={moves} run={run} home={(evaluation === 'correct' || evaluation === 'revealed') && !(run && evaluation === 'revealed')} />
+                  <Acting view={view} shape={input.shape} moves={moves} run={run} home={(evaluation === 'correct' || evaluation === 'revealed') && !(run && evaluation === 'revealed')}>
+                    <Numbers view={view} numbers={numbers} across="x" up="y" />
+                  </Acting>
                   {run || evaluation !== 'unsubmitted' ? null : <path className="sx-move-goal" d={drawn(outlineOf(goal.map(([x, y]) => [view.sx(x), view.sy(y)] as const)))} />}
                 </svg>
               </div>
