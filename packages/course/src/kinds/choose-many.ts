@@ -2,6 +2,7 @@
 import { z } from 'zod'
 import { advice } from '../problems.js'
 import type { KindDeclaration } from '../kinds.js'
+import { numberIn } from '../said-number.js'
 
 export const chooseManyFixes = {
   'choose-many-duplicate-choice': 'Give each choice a unique id.',
@@ -75,6 +76,8 @@ function whatIsWrong(wrong: ChooseManyInput['choices'], missing: number): string
   ].filter(Boolean).join(' ')
 }
 
+const said = (choices: ChooseManyInput['choices']) => choices.map(({ label }) => numberIn(label) ?? label)
+
 export const chooseManyKind: KindDeclaration<ChooseManyInput, string[]> = {
   kind: 'choose-many',
   name: 'Choose Many',
@@ -96,6 +99,9 @@ export const chooseManyKind: KindDeclaration<ChooseManyInput, string[]> = {
       return { outcome: 'wrong', note: whatIsWrong(wrong, q.answers.filter(id => !a.includes(id)).length) }
     },
     rightWords: q => judge(q, new Set(q.answers)).rightAnswer,
+    rightAnswer: q => q.answers,
+    says: (q, a) => said(q.choices.filter(choice => a.includes(choice.id))),
+    missed: (q, a) => said(q.choices.filter(choice => a.includes(choice.id) && !q.answers.includes(choice.id))),
     why: q => q.why ?? '',
     everyNote(q) {
       const wrong = q.choices.filter(c => !q.answers.includes(c.id))

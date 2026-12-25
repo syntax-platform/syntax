@@ -32,6 +32,14 @@ Each kind's `question` gives its answer schema and rules. Omit it for reading.
 
 Put optional content in `before`, for example
 `[{"text":"Read the **rise** at $x=2$."},{"figure":{"type":"code","code":"x = 2"}}]`.
+
+A figure can answer. `question.says` gives what a checked answer says ("7 degrees" says 7, several choices a list, an
+order `{ inTurn }`), and the figure above draws it, so a wrong answer shows why. The first is `number-line`
+(`src/figures/number-line.ts`). It asks one thing: a length (`hop`), a place (`spot`, also one `between` two others) or a
+built sum (`sum`). Asking none, it marks the places that the answers name. With `upright` it stands, for heights and depths. `craftProblems` refuses a line on which the
+right answer falls elsewhere, or that knows only some of the answers. Where the author wrote no hint, `pictureReply`
+says what the figure shows of a wrong answer, and never the right one.
+It is not in the directions for AIs yet, and the server keeps it from tools whose card cannot draw it.
 An entry can also hold a goal-free `plot`, or an HTTPS `picture` with `alt`.
 Use `[[rise|change in height]]` to define a word.
 

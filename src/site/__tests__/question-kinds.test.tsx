@@ -242,12 +242,15 @@ describe('the three new questions', () => {
   })
 
   it('clears with Enter on Clear, and checks with Enter once a row was moved with the arrows', () => {
-    const gaps = lesson([{ id: 'q', kind: 'fill-gaps', input: { prompt: 'Fill it.', text: 'A ___ day.', answers: ['good'], extra: ['bad'], why: 'It is.' } }])
+    const gaps = lesson([{ id: 'q', kind: 'fill-gaps', input: { prompt: 'Fill it.', text: 'A ___ and ___ day.', answers: ['good', 'long'], extra: ['bad'], why: 'It is.' } }])
     const { unmount } = render(<CourseRemakePage onBack={() => {}} courseId={gaps.id} lessonId="rise" course={gaps} onNavigate={vi.fn()} />)
     const tile = document.querySelector<HTMLElement>('[data-tile]')!
     tile.focus()
     expect(fireEvent.keyDown(tile, { key: 'Enter' })).toBe(true)
     fireEvent.click(tile)
+    const second = document.querySelectorAll<HTMLElement>('[data-tile]')[1]!
+    second.focus()
+    fireEvent.click(second)
     expect(document.activeElement).toBe(document.body)
     expect(fireEvent.keyDown(screen.getByText('Clear'), { key: 'Enter' })).toBe(true)
     expect(screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')).toBeFalsy()

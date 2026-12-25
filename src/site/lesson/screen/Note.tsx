@@ -51,7 +51,7 @@ export function longestReplies(page: PageDoc | undefined): NoteWords[] {
   try {
     if (question && (question.graded?.(page.input) ?? true)) {
       const before = { page, phase: 'hint' as const, note: '', rightWords: '', canCheck: false, hint: null, why: '' }
-      const said = repliesOf(question, page.input).slice(0, MEASURED)
+      const said = repliesOf(question, page).slice(0, MEASURED)
       notes = [
         { ...before, phase: 'reveal' as const, rightWords: question.rightWords(page.input), why: question.why(page.input) },
         ...(said.length ? said.map(note => ({ ...before, note })) : [before]),

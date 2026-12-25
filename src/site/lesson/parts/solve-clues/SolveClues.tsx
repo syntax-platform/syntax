@@ -4,7 +4,7 @@ import { useId, useMemo, type CSSProperties } from 'react'
 import { brokenClues, thingTiles, type PageDoc, type SolveCluesAnswer, type SolveCluesInput } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import { Cross } from '../core/Marks'
-import { Rich } from '../core/Rich'
+import { Question } from '../core/Question'
 import { useTiles } from '../core/useTiles'
 import './solve-clues.css'
 
@@ -29,7 +29,7 @@ export function SolveCluesPage({ page, context }: { page: PageDoc; context: Page
 
   return (
     <div className="sx-clues" data-long={input.things.some(thing => thing.length > 18) ? '' : undefined} data-testid="page-solve-clues">
-      <p className="sx-page-prompt" id={id}><Rich text={input.prompt} /></p>
+      <Question id={id} text={input.prompt} />
       <ul className="sx-clues-list" aria-label="Clues">
         {input.clues.map((clue, i) => (
           <li key={i} data-broken={broken.includes(i) ? '' : undefined}>
