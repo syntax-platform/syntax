@@ -107,8 +107,8 @@
   align-content: center;
   width: 100%;
   max-width: var(--lesson-w);
-  min-height: 118px;
-  padding: 14px 0;
+  min-height: 106px;
+  padding: 22px 0 18px;
   color: var(--sx-ink);
   text-align: center;
 }
@@ -118,7 +118,7 @@
 .sx-lesson-say { position: relative; }
 .sx-lesson-said-title { color: var(--shelf-ink); font-size: calc(var(--read) + 2px); line-height: 1.35; font-weight: 700; letter-spacing: -0.01em; }
 .sx-lesson-said[data-link] .sx-lesson-said-title { padding-inline: 112px; }
-.sx-lesson-said-body { margin-top: 4px; white-space: pre-line; font-size: var(--read); line-height: 1.42; text-wrap: balance; }
+.sx-lesson-said > .sx-lesson-said-body { margin-top: 6px; white-space: pre-line; font-size: var(--read); line-height: 1.42; text-wrap: balance; }
 /* Level with the title, 44 tall to press. */
 .sx-lesson-link {
   position: absolute;
@@ -183,23 +183,23 @@
 .sx-lesson-page .sx-key-tile { --tile-h: var(--lesson-tall); padding-block: var(--lesson-room); font-size: var(--words); line-height: 1.36; }
 
 /* ---- One composition for every page on a computer ----
-   What is asked stands at the same height on each page, and what is handled in the middle of the room under it. The
-   room is the window's, not the shelf's, so nothing moves when the shelf says something. A kind whose own rules give
+   What is asked stands at the same height on each page, and what is handled a little over the middle of the room under it, so
+   the two belong together. The room is the window's, not the shelf's, so nothing moves when the shelf says something. A kind whose own rules give
    its box a display of its own is not touched. */
 @media (min-width: 640px) and (min-height: 501px) {
-  .sx-lesson-column:not(:has(.sx-plot, .sx-code-write, .sx-lesson-end)) {
+  .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-column:not(:has(.sx-plot, .sx-code-write, .sx-lesson-end)) {
     display: flex;
     flex-direction: column;
-    min-height: calc(100dvh - var(--keyboard, 0px) - var(--taken, 360px));
+    min-height: calc(100dvh - var(--keyboard, 0px) - var(--taken, 348px));
     margin-block: 0;
     margin-inline: auto;
   }
   :where(.sx-lesson-column) > .sx-lesson-page { flex: 1 0 auto; }
   :where(.sx-lesson-page > :last-child, .sx-lesson-page > .sx-page-part > *) { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; }
-  :where(.sx-lesson-page > :last-child, .sx-lesson-page > .sx-page-part > *) > :where(.sx-question, .sx-page-prompt) { margin-bottom: auto; }
-  :where(.sx-lesson-page > :last-child, .sx-lesson-page > .sx-page-part > *):has(> .sx-question, > .sx-page-prompt)::after { content: ''; margin: auto 0 calc(var(--lesson-between) * -1); }
+  :where(.sx-lesson-page > :last-child, .sx-lesson-page > .sx-page-part > *) > :where(.sx-question, .sx-page-prompt) { flex: 1 0 auto; }
+  :where(.sx-lesson-page > :last-child, .sx-lesson-page > .sx-page-part > *):has(> .sx-question, > .sx-page-prompt)::after { content: ''; flex: 3 0 0px; margin-bottom: calc(var(--lesson-between) * -1); }
   /* Room over the question, given up first on a full page. */
-  .sx-lesson-column:not(:has(.sx-plot, .sx-code-write, .sx-lesson-end))::before { content: ''; flex: 1000 0 0; max-height: 32px; }
+  .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-column:not(:has(.sx-plot, .sx-code-write, .sx-lesson-end))::before { content: ''; flex: 1000 0 0; max-height: 32px; }
   .sx-lesson-page:is([data-kind='text'], [data-kind='read-code']) > :last-child { flex: none; margin-block: auto; }
 }
 
@@ -224,7 +224,7 @@
   .sx-lesson-stage { padding: 20px 32px; }
   .sx-lesson-column:has([data-figure]) { max-width: 980px; }
   .sx-lesson-shelf { padding-bottom: 16px; }
-  .sx-lesson-note { min-height: 88px; padding: 10px 0 8px; }
+  .sx-lesson-note { min-height: 88px; padding: 14px 0 12px; }
   .sx-lesson { --taken: 294px; }
 }
 
@@ -259,7 +259,7 @@
   .sx-lesson-page > :last-child { flex: 1 0 auto; width: 100%; }
   /* No word-spacing: Safari counts it wrongly when it balances lines, and breaks them early. */
   .sx-lesson-shelf { padding: 0 var(--side) calc(clamp(10px, 2.3svh, 16px) + env(safe-area-inset-bottom, 0px)); }
-  .sx-lesson-note { min-height: 0; padding: 14px 0; }
+  .sx-lesson-note { min-height: 0; padding: 18px 0 16px; }
   .sx-lesson-note[data-empty] { padding: 0; }
   .sx-lesson-end-sema { zoom: 0.8; }
 }

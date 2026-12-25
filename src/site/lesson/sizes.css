@@ -46,7 +46,7 @@
   .sx-lesson-column { --lesson-between: 18px; --lesson-near: 8px; --lesson-tall: 51px; --lesson-room: 8px; }
 }
 @media (min-width: 1200px) and (min-height: 760px) {
-  .sx-lesson-column { --lesson-tall: 76px; --lesson-between: 40px; --lesson-near: 14px; }
+  .sx-lesson-column { --lesson-tall: 76px; }
 }
 @media (min-width: 1600px) and (min-height: 900px) {
   :root, .sx-lesson-column { --lesson-near: 16px; --lesson-key: 62px; --lesson-slot: 80px; --lesson-tile: 56px; }

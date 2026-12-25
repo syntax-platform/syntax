@@ -325,13 +325,12 @@ describe('the three new questions', () => {
   it('says only the way into a puzzle, since the board shows the rest', () => {
     const at = (phase: string, kind: string, rightWords: string, why: string) => noteFor({ phase, why, rightWords, note: '', page: { kind } } as unknown as LessonReading)
     const steps = '**Kit: 2nd.** A clue says so.\nThat leaves **Lee: 1st**.'
-    expect(at('right', 'solve-clues', '1st Lee, 2nd Kit', steps)).toMatchObject({ title: 'Yes', body: 'The way in: **Kit: 2nd.** A clue says so.' })
+    expect(at('right', 'solve-clues', '1st Lee, 2nd Kit', steps)).toMatchObject({ title: 'Correct', body: 'The way in: **Kit: 2nd.** A clue says so.' })
     const long = '**Jess: 2nd.** Not 3rd: “Jess is 1st or 2nd”. Not 1st: “Kofi is next to Jess” and “Ivo is 1st or 5th”.'
     expect(at('right', 'solve-clues', '1st Lee, 2nd Kit', long)?.body).toBe('The way in: **Jess: 2nd.** Start with “Jess is 1st or 2nd”.')
     expect(at('reveal', 'solve-clues', '1st Lee, 2nd Kit', steps)?.body).toBe("The way in: **Kit: 2nd.** A clue says so.\nYou'll see this one again at the end.")
-    expect(at('right', 'fill-gaps', '`back`, `loop`', 'Why.')?.title).toBe('Yes')
-    expect(at('right', 'fill-gaps', '`back`', 'Why.')?.title).toBe('Yes, `back`')
-    expect(at('right', 'choose-one', 'No', 'Why.')?.title).toBe('Yes')
+    expect(at('right', 'fill-gaps', '`back`', 'Why.')?.title).toBe('Correct')
+    expect(at('reveal', 'fill-gaps', '`back`', 'Why.')?.title).toBe('The Answer Is `back`')
     expect(at('reveal', 'match-pairs', 'A matches B', 'Why.')).toMatchObject({ body: "Why. You'll see this one again at the end.", heard: 'A matches B' })
   })
 
@@ -360,7 +359,7 @@ describe('the three new questions', () => {
     fireEvent.click(live.querySelector('[data-testid="many-two"]')!)
     fireEvent.click(live.querySelector('[data-testid="many-four"]')!)
     fireEvent.click(live.querySelector('.sx-key')!)
-    expect(live.textContent).toContain('Yes')
+    expect(live.textContent).toContain('Correct')
     expect(taskFor({ id: 'q', kind: 'choose-many', input: many })).toBe('Choose all that apply')
   })
 })
