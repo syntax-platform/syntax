@@ -48,6 +48,9 @@
 .sx-line-pin.is-asked::after { background: var(--sx-bg); }
 .sx-line-pin.is-asked b, .sx-line-pin.is-asked::before { transition: opacity 120ms ease; }
 .sx-line:not([data-look='asking']) .is-asked :is(b), .sx-line:not([data-look='asking']) .is-asked::before { opacity: 0; }
+/* Where the goal ends, seen over an answer that goes past it. */
+.sx-line-end { position: absolute; top: -14px; bottom: calc(-14px - var(--draw-frame)); left: calc(var(--p) * 100%); width: var(--draw-line); margin-left: calc(var(--draw-line) / -2); border-radius: 2px; background: var(--draw-one); box-shadow: 0 0 0 2px var(--sx-bg); }
+
 /* A named place. */
 .sx-line-pin.is-name { --face: var(--draw-one-soft); --side: var(--draw-one); --words: var(--sx-ink); top: calc(var(--row) * 62px); animation: none; }
 .sx-line-pin.is-name[data-look='again'] { --face: var(--draw-again); --side: var(--draw-again-side); --words: var(--draw-again-ink); }
