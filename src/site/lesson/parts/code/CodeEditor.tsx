@@ -6,9 +6,11 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { closeBrackets, closeBracketsKeymap, insertBracket } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { javascriptLanguage, typescriptLanguage } from '@codemirror/lang-javascript'
+import { pythonLanguage } from '@codemirror/lang-python'
 import { bracketMatching, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { Compartment, EditorState } from '@codemirror/state'
 import { EditorView, highlightActiveLine, keymap, lineNumbers } from '@codemirror/view'
+import type { RunLanguage } from '@syntax-platform/course/parts/code/run'
 import type { CodeNote } from '@syntax-platform/course/parts/core/code'
 import { Rich } from '../core/Rich'
 import { byPage, markStopped, minePart, notesField, onlyMine, openNote, type NotesState } from './editorNotes'
@@ -26,7 +28,7 @@ export interface EditorHandle {
 
 export interface CodeEditorProps {
   ref?: Ref<EditorHandle>
-  language: 'javascript' | 'typescript'
+  language: RunLanguage
   above?: string
   below?: string
   /** What the learner's part starts with. Later changes go through `replace`, so none can overtake the typing. */
@@ -77,8 +79,8 @@ export default function CodeEditor({ ref, language, above = '', below = '', code
           lineNumbers(), history(), indentOnInput(), bracketMatching(), closeBrackets(), highlightActiveLine(),
           // The line being written stays clear of the row of keys that stands over the page's foot on a phone.
           EditorView.scrollMargins.of(() => ({ top: 24, bottom: 96 })),
-          EditorView.lineWrapping, EditorState.tabSize.of(2), indentUnit.of('  '),
-          language === 'typescript' ? typescriptLanguage : javascriptLanguage,
+          EditorView.lineWrapping, EditorState.tabSize.of(language === 'python' ? 4 : 2), indentUnit.of(language === 'python' ? '    ' : '  '),
+          language === 'python' ? pythonLanguage : language === 'typescript' ? typescriptLanguage : javascriptLanguage,
           syntaxHighlighting(codeTones),
           locked.of(EditorState.readOnly.of(readOnly)),
           keymap.of([

@@ -1,8 +1,10 @@
 # Python
 
-W3Schools has a page for each of these under "Python".
+Syntax runs this one, so the learner runs real code from the first lesson on. W3Schools has a page for each of these under "Python".
 
 One new thing a lesson. A small quiz grows through part 1: each lesson adds the line it teaches, and a line that is not needed yet waits. After lesson 6 it greets the player, asks, checks and answers.
+
+End each lesson with a write-code page. There they write or change one to three lines of the quiz, and running it shows what it does. Where the program uses `input()`, each test says in `types` what the player types, so the quiz has to work for a right answer and a wrong one. Syntax's Python has `math` and `random`, and no `.title()`, `.ljust()`, `match`, `[::-1]`, files or other imports.
 
 ## Part 1: First programs
 1. Make It Talk. `print("Hi")`, quotes round text. Trap: forgetting the quotes. (Python Syntax)
@@ -16,7 +18,7 @@ One new thing a lesson. A small quiz grows through part 1: each lesson adds the 
 9. Share It Out. `//` for each share, then `%` for what is left. `/` gives a decimal: a lesson of its own, or none. (Python Operators)
 10. The Whole Quiz: a name, two questions, a check, the score, a sentence.
 
-The last lesson of a course, short or long, is the whole program with every line met so far, in the learner's hands: they order it, fill it and mend it. Its last question shows the finished program in `before`, says to copy it into a free online Python editor, and asks what one run of it shows.
+The last lesson of a course, short or long, is the whole program with every line met so far, in the learner's hands: they order it, mend it, then write the missing lines and run it.
 
 ## Part 2: Many things
 1. Both, Either, Not. `!=`, `and`, `or`, `not`, `elif`. Trap: `if x == 1 or 2`. (Python Booleans)

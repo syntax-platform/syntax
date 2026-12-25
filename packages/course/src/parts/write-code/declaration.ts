@@ -7,13 +7,13 @@ import { checkNotes, CodeNotes } from '../core/code.js'
 import { inOrder, shortHash } from '../core/signature.js'
 import { wholeCode, type CodeTest as Test } from '../code/run.js'
 
-export const RUN_LANGUAGES = ['javascript', 'typescript'] as const
+export const RUN_LANGUAGES = ['javascript', 'typescript', 'python'] as const
 export const CODE_LIMIT = 6000
 
 export const writeCodeFixes = {
   'code-test-empty': 'Give the test "gives", "prints" or both.',
   'code-test-no-run': 'Add "run": the expression whose value "gives" is compared with.',
-  'code-when-not-above': 'Put a line such as `let age = 8` in "above". A test with "when": {"age": 30} then runs the program with 30 in its place.',
+  'code-when-not-above': 'Put a line such as `let age = 8`, or `age = 8` in Python, in "above". A test with "when": {"age": 30} then runs the program with 30 in its place.',
   'code-not-run': 'Run syntax-course work on the course. It runs the solution and writes "worked".',
   'code-solution-fails': 'Correct the solution, or the test it does not pass.',
   'code-already-right': 'Take the part the learner should write out of "code".',
@@ -22,6 +22,8 @@ export const writeCodeFixes = {
 export const CodeTest = z.strictObject({
   when: z.record(z.string(), z.union([z.string().max(200), z.number(), z.boolean()])).optional()
     .describe('Other values to run the same program with, such as {"age": 30}. Each name is made in "above", on a line of its own.'),
+  types: z.array(z.string().max(100)).max(8).optional()
+    .describe('Python only: what the player types, one text for each input(), in order. The learner sees it. "prints" leaves the questions of input() and these out.'),
   run: z.string().trim().min(1).max(200).optional()
     .describe('An expression that uses the learner\'s code, such as "double(4)". Leave it out to test what the whole program prints.'),
   gives: z.unknown().optional().describe('The exact value "run" should give, as JSON: 8, "Hi", [1, 2], true or null.'),
@@ -40,8 +42,8 @@ export const CodeTest = z.strictObject({
 const shape = {
   prompt: z.string().min(1, 'The question cannot be empty.').max(600)
     .describe('What to write, in one to three short sentences. Name the function or variable in backticks.'),
-  language: z.enum(RUN_LANGUAGES, { message: 'write-code runs "javascript" and "typescript". For another language use read-code, which shows and explains it.' })
-    .describe('"javascript" or "typescript": the ones that run here. For another language use read-code, which shows and explains it.'),
+  language: z.enum(RUN_LANGUAGES, { message: 'write-code runs "javascript", "typescript" and "python". For another language use read-code, which shows and explains it.' })
+    .describe('"javascript", "typescript" or "python": the ones that run here. For another language use read-code, which shows and explains it.'),
   above: z.string().max(2000).optional().describe('Code fixed above the learner\'s part. They see it and cannot change it.'),
   code: z.string().max(CODE_LIMIT).describe('What the learner starts with and may change. Leave a comment where they should write.'),
   below: z.string().max(2000).optional().describe('Code fixed below the learner\'s part.'),
@@ -68,7 +70,7 @@ const pointsRight = (input: Written, ctx: z.core.$RefinementCtx) => {
   })
 }
 
-const VALUE_LINE = /^\s*(?:let|const|var)\s+([\w$]+)\s*(?::\s*\w+\s*)?=\s*(?:-?\d+(?:\.\d+)?|"[^"]*"|'[^']*'|true|false)\s*;?\s*(?:\/\/.*)?$/
+const VALUE_LINE = /^\s*(?:(?:let|const|var)\s+)?([\w$]+)\s*(?::\s*\w+\s*)?=\s*(?:-?\d+(?:\.\d+)?|"[^"]*"|'[^']*'|true|false|True|False)\s*;?\s*(?:(?:\/\/|#).*)?$/
 
 /** The names that hold a plain value in the code above, so a test can put another in its place. */
 export const valuesIn = (above = '') => above.split('\n').flatMap(line => VALUE_LINE.exec(line)?.[1] ?? [])
@@ -121,7 +123,7 @@ const example: Written = {
 
 export const writeCodeKind: KindDeclaration<WriteCodeInput, WriteCodeAnswer> = {
   kind: 'write-code',
-  purpose: 'The learner writes real JavaScript or TypeScript in an editor and runs it. Tests say what works and what to fix.',
+  purpose: 'The learner writes real Python, JavaScript or TypeScript in an editor and runs it. Tests say what works and what to fix.',
   task: 'Write the code',
   warnWithoutWhy: true,
   input: writeCodeInput,
@@ -152,6 +154,7 @@ export const writeCodeKind: KindDeclaration<WriteCodeInput, WriteCodeAnswer> = {
     'Test a function with "run" and "gives". Test printed output with "prints".',
     'A program that decides or works something out needs a test for each case: put the values in "above" and change them with "when", such as {"when": {"age": 30}, "prints": "Adult"}. Otherwise a learner can print the answer and pass.',
     'Point a "notes" entry at any name the learner has not met yet, so nothing in the code is unexplained.',
-    'The code runs top to bottom with nothing around it: no page, no network, no timers, no imports.',
+    'The code runs top to bottom with nothing around it: no page, no network, no timers, no files. Python can import math and random only.',
+    'A Python program that uses input() needs "types" in each test: {"types": ["Ana"], "prints": "Hi, Ana!"}.',
   ],
 }

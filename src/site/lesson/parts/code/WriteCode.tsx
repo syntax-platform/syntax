@@ -48,12 +48,13 @@ function BasicEditor({ ref, above, below, code, readOnly, language, labelledBy, 
 /** Typing is written down this long after the last key, not on every one. */
 const SETTLE_MS = 250
 const SYMBOLS = ['(', ')', '{', '}', '=', '+', '-', '*', '/', '"', '[', ']', '<', '>', '.', ',', '!', '&', '|', '%']
-const WORDS = ['return ', 'let ', 'const ', 'if ', 'for ', 'console.log']
-const TAKEN = new Set('return let const var if else for while of in function new class extends true false null undefined console log typeof break continue number string boolean'.split(' '))
+const PYTHON_SYMBOLS = ['(', ')', '"', '=', ':', '+', '-', '*', '/', '{', '}', '<', '>', '[', ']', '.', ',', '!', '%', '_']
+const WORDS = { script: ['return ', 'let ', 'const ', 'if ', 'for ', 'console.log'], python: ['    ', 'print', 'input', 'if ', 'else:', 'int', 'for ', 'in ', 'def ', 'return '] }
+const TAKEN = new Set('return let const var if else for while of in function new class extends true false null undefined console log typeof break continue number string boolean print input int str def elif and or not None True False import from range len pass f'.split(' '))
 
 /** The names a program already uses, so a thumb can press one instead of spelling it. */
 function namesIn(code: string): string[] {
-  const plain = code.replace(/\/\/.*|\/\*[^]*?\*\/|(["'`])(?:\\.|(?!\1).)*\1/g, ' ')
+  const plain = code.replace(/#.*|\/\/.*|\/\*[^]*?\*\/|(["'`])(?:\\.|(?!\1).)*\1/g, ' ')
   return [...new Set(plain.match(/[A-Za-z_$][\w$]*/g))].filter(name => !TAKEN.has(name)).slice(0, 6)
 }
 const keepsKeyboard = (event: { preventDefault(): void }) => event.preventDefault()
@@ -116,7 +117,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
   const here = useRef(true)
   useEffect(() => {
     here.current = true
-    import('./runner').then(all => { if (here.current) all.warmUp() }, () => undefined)
+    import('./runner').then(all => { if (here.current) all.warmUp(latest.current.input.language) }, () => undefined)
     return () => { here.current = false }
   }, [])
   const going = useRef<Promise<void> | null>(null)
@@ -162,13 +163,14 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
     return () => beforeCheck?.(null)
   }, [beforeCheck])
 
+  const python = input.language === 'python'
   const names = useMemo(() => namesIn(wholeCode(input, code)), [code, input])
   const source = useMemo(() => wholeCode(input, code), [code, input])
   const stale = !!run && run.code !== code
   const shown = live ?? (over && !(run?.right && !stale) ? { printed: [], tests: [] } : run)
   const line = run && !stale && !live ? lineToMark(run) : null
   const cause = run?.stopped ?? run?.tests.find(test => test.stopped)?.stopped ?? null
-  const why = cause ? stoppedInWords(cause, source) : ''
+  const why = cause ? stoppedInWords(cause, source, input.language) : ''
   const stopped = useMemo(() => (line && !over ? { line, why } : null), [line, over, why])
   const atStart = code === input.code
 
@@ -206,13 +208,13 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
           )}
         </div>
       </div>
-      <Tests tests={input.tests} results={shown?.tests ?? []} allPass={over} stale={stale && !live && !over} />
+      <Tests language={input.language} tests={input.tests} results={shown?.tests ?? []} allPass={over} stale={stale && !live && !over} />
       {over ? null : (
         <div className="sx-code-thumb">
           <div className="sx-code-pieces" role="toolbar" aria-label="Pieces of Code">
-            {[...names, 'return ', ...SYMBOLS, ...WORDS.slice(1)].map(piece => (
+            {(python ? [...names, ...WORDS.python.slice(0, 2), ...PYTHON_SYMBOLS, ...WORDS.python.slice(2)] : [...names, 'return ', ...SYMBOLS, ...WORDS.script.slice(1)]).map(piece => (
               <button key={piece} type="button" className="sx-key-tool" tabIndex={-1} onPointerDown={keepsKeyboard} onMouseDown={keepsKeyboard}
-                onClick={() => editor.current?.type(piece)}><span>{piece.trim()}</span></button>
+                onClick={() => editor.current?.type(piece)}><span>{piece.trim() || 'Indent'}</span></button>
             ))}
           </div>
           <Key size="small" width="words" data-testid="code-run-typing" onClick={() => {

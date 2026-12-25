@@ -88,7 +88,8 @@ it('runs the program a question shows, and compares the answer with what it prin
   expect(shown('console.log("5")', { answer: 'a', choices })).toEqual([])
   expect(shown('console.log(x)', { answer: 'a', choices })).toEqual([])
   expect(shown('while (true) {}', { answer: 'a', choices })).toEqual([])
-  expect(shown('print("12")', { answer: 'a', choices }, 'choose-one', 'python')).toEqual([])
+  expect(shown('System.out.println("12");', { answer: 'a', choices }, 'choose-one', 'java')).toEqual([])
+  expect(shown('print("1" + "2")', { answer: 'a', choices }, 'choose-one', 'python')).toHaveLength(1)
 })
 
 it('runs the program a learner builds, and holds the page to what it says about it', () => {
@@ -106,5 +107,8 @@ it('runs the program a learner builds, and holds the page to what it says about 
   expect(gaps({ also: [['60', '3'], ['3', '60']] }, 'The screen should show 63.')).toEqual([])
   // The page does not say what comes out, so the question may ask for more than that.
   expect(gaps({}, 'Join the text and the number.')).toEqual([])
-  expect(gaps({ language: 'python' }, 'The screen should show 63.')).toEqual([])
+  expect(gaps({ language: 'java' }, 'The screen should show 63.')).toEqual([])
+  // Its own reply says why it is not taken.
+  expect(gaps({ mistakes: [{ put: '60', say: 'That adds two numbers.' }] }, 'The screen should show 63.')).toEqual([])
+  expect(gaps({ language: 'python', text: 'print(___ + ___)', answers: ['6', '3'], extra: ['4', '5'] }, 'It should show 9.')).toHaveLength(1)
 })

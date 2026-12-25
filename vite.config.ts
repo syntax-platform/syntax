@@ -198,6 +198,7 @@ const courseSrc = path.resolve(root, 'packages/course/src').replace(/\\/g, '/')
 /** This worktree's course package. The shared install still points at another checkout. */
 export function coursePackageAlias(): { find: RegExp; replacement: string }[] {
   return [
+    { find: /^@syntax-platform\/course\/(python\.wasm.*)$/, replacement: `${courseSrc}/../python/$1` },
     { find: /^@syntax-platform\/course\/(.*)$/, replacement: `${courseSrc}/$1` },
     { find: /^@syntax-platform\/course$/, replacement: `${courseSrc}/index.ts` },
   ]

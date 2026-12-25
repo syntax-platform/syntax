@@ -58,6 +58,7 @@
       "types": "./dist/plan.d.ts",
       "import": "./dist/plan.js"
     },
+    "./python.wasm": "./python/python.wasm",
     "./reports": {
       "types": "./dist/reports.d.ts",
       "import": "./dist/reports.js"
@@ -68,6 +69,8 @@
   },
   "files": [
     "dist",
+    "python/python.wasm",
+    "python/LICENSE-MicroPython",
     "directions",
     "skills",
     "README.md",

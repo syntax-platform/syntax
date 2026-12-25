@@ -1,9 +1,9 @@
 // Reads the learner's program before it runs. It takes the types out of TypeScript, keeping every line where it
 // was, and finds the line where the code stops making sense, which the browser does not say.
 import { transform } from 'sucrase'
-import type { Stopped } from './run.js'
+import type { RunLanguage, Stopped } from './run.js'
 
-export function compile(language: 'javascript' | 'typescript', source: string): { ok: true; js: string } | { ok: false; stopped: Stopped } {
+export function compile(language: Exclude<RunLanguage, 'python'>, source: string): { ok: true; js: string } | { ok: false; stopped: Stopped } {
   try {
     const { code } = transform(source, { transforms: language === 'typescript' ? ['typescript'] : [], disableESTransforms: true })
     return { ok: true, js: code }

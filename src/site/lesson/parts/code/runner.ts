@@ -2,6 +2,8 @@
 // no address of its own, so it cannot reach the account, saved work or the network, and one that never ends can
 // be cut off without the page noticing. The same harness ran the author's solution, so a test means the same here.
 import { HARNESS } from '@syntax-platform/course/parts/code/harness'
+import { PYTHON_HARNESS } from '@syntax-platform/course/parts/code/python-harness'
+import pythonFile from '@syntax-platform/course/python.wasm?url'
 import { compile } from '@syntax-platform/course/parts/code/compile'
 import { asRun, readRun, TIME_LIMIT, wholeCode, type CodeRun, type CodeTask, type RawRun, type RawTest, type Stopped } from '@syntax-platform/course/parts/code/run'
 
@@ -17,14 +19,19 @@ export interface RunProgress { line?: string; test?: RawTest }
 const WORKER = `
 const answer = self.postMessage.bind(self)
 const run = ${HARNESS}
+const runPython = ${PYTHON_HARNESS}
 self.onmessage = event => {
   self.onmessage = null
   for (const name of ['postMessage', 'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'WebTransport', 'importScripts', 'indexedDB', 'caches',
     'BroadcastChannel', 'Worker', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'close', 'navigator', 'location']) {
     for (let at = self; at; at = Object.getPrototypeOf(at)) { try { delete at[name] } catch {} }
   }
-  answer({ began: true })
-  run(event.data, step => answer(step)).then(done => answer({ done }), error => answer({ done: null }))
+  const { module, ...job } = event.data
+  const begin = module ? WebAssembly.compile(module) : Promise.resolve(null)
+  begin.then(python => {
+    answer({ began: true })
+    return python ? runPython(python, job, step => answer(step), () => false) : run(job, step => answer(step))
+  }).then(done => answer({ done }), error => answer({ done: null }))
 }
 `
 const FRAME = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:">
@@ -62,12 +69,22 @@ function openFrame(): Promise<HTMLIFrameElement> {
   return frame
 }
 
+let python: Promise<ArrayBuffer> | null = null
+/** Python itself, fetched when a page first needs it. One that did not arrive is asked for again. */
+const pythonBytes = () => (python ??= fetch(pythonFile).then(got => {
+  if (!got.ok) throw new Error(`Python did not arrive (${got.status})`)
+  return got.arrayBuffer()
+}).catch(error => { python = null; throw error }))
+
 /** Gets the frame ready before it is needed, so the first run is as quick as the rest. */
-export const warmUp = () => void openFrame()
+export const warmUp = (language?: CodeTask['language']) => {
+  void openFrame()
+  if (language === 'python') pythonBytes().catch(() => undefined)
+}
 
 const stoppedAt = (stopped: Stopped, printed: string[] = [], tests: RawTest[] = []): RawRun => ({ printed, more: false, stopped, tests })
 
-async function runSource(source: string, tests: CodeTask['tests'], onProgress: (step: RunProgress) => void, limit: number): Promise<RawRun> {
+async function runSource(source: string, tests: CodeTask['tests'], module: ArrayBuffer | null, onProgress: (step: RunProgress) => void, limit: number): Promise<RawRun> {
   const el = await openFrame()
   const { port1, port2 } = new MessageChannel()
   const printed: string[] = []
@@ -93,12 +110,14 @@ async function runSource(source: string, tests: CodeTask['tests'], onProgress: (
         onProgress(data)
       }
     }
-    el.contentWindow!.postMessage({ source, tests }, '*', [port2])
+    el.contentWindow!.postMessage({ source, tests, module }, '*', [port2])
   })
 }
 
 export async function runCode(task: CodeTask, code: string, onProgress: (step: RunProgress) => void = () => undefined, limit = LIMIT_MS): Promise<CodeRun> {
-  const compiled = compile(task.language, wholeCode(task, code))
-  const raw = compiled.ok ? await runSource(compiled.js, task.tests, onProgress, limit) : stoppedAt(compiled.stopped)
+  const source = wholeCode(task, code)
+  if (task.language === 'python') return readRun(task, code, await runSource(source, task.tests, await pythonBytes(), onProgress, limit))
+  const compiled = compile(task.language, source)
+  const raw = compiled.ok ? await runSource(compiled.js, task.tests, null, onProgress, limit) : stoppedAt(compiled.stopped)
   return readRun(task, code, raw)
 }
