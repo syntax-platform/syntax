@@ -3,7 +3,8 @@
 // (place, take-out, move, clear).
 //
 // Three ways in, all the same underneath:
-//   pointer or finger  press a tile and it goes to the space marked as next; press a space to
+//   pointer or finger  press a tile and it goes to the space marked as next, or, with all of them full, takes the
+//                      place of the last one; press a space to
 //                      choose it, or to take its tile out; or drag a tile onto a space, between
 //                      spaces, or out of the line.
 //   keyboard           every tile and every space is a button. Enter does what a press does. On a
@@ -46,6 +47,8 @@ export interface TilesInHand {
 export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, face, act }: TilesInHand) {
   const n = spaces.length
   const [chosen, setChosen] = useState<number | null>(null)
+  /** The space that was filled last. With every space full, a pressed tile goes there, and the one in it goes home. */
+  const [last, setLast] = useState(n - 1)
   const [said, setSaid] = useState({ text: '', turn: 0 })
   const [carry, setCarry] = useState<Carry | null>(null)
   const [over, setOver] = useState<number | null>(null)
@@ -98,7 +101,8 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
 
   const place = (id: string, at: number, from?: DOMRect) => {
     if (locked) return
-    if (at < 0) return say('Every space is full. Take a tile out first.')
+    if (at < 0) at = last
+    setLast(at)
     const there = spaces[at] ?? null
     fly(`space:${at}`, from ?? rectOf('tray', id))
     if (there && once) fly(`tray:${there}`, rectOf(at, there))
@@ -108,7 +112,7 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
     // With every space full, the next Enter is Check. On the tile it would take it back out.
     if (left && onlyFor) follow.current = !!root.current?.querySelector('.sx-tiles-tray')?.contains(document.activeElement)
     if (!left && document.activeElement instanceof HTMLElement && document.activeElement.matches('.sx-tile')) document.activeElement.blur()
-    say(`${word(id)} in space ${at + 1}. ${left ? `${plural(left, 'space')} left.` : 'Every space is full.'}`)
+    say(`${word(id)} in space ${at + 1}${there ? `, in place of ${word(there)}` : ''}. ${left ? `${plural(left, 'space')} left.` : 'Every space is full.'}`)
   }
   const takeOut = (at: number, from?: DOMRect) => {
     const id = spaces[at] ?? null
@@ -127,6 +131,7 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
     }
     const other = spaces[to] ?? null
     fly(`space:${to}`, fromRect ?? rectOf(from, id))
+    setLast(to)
     if (other) fly(`space:${from}`, rectOf(to, other))
     act({ action: 'move', from: String(from + 1), to: String(to + 1) })
     setChosen(null)

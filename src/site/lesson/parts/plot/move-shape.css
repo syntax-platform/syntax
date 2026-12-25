@@ -50,8 +50,7 @@
   .sx-move-list { align-content: center; min-width: 330px; padding: 16px 20px; border-top: 0; border-left: 2px solid var(--edge); }
   .sx-move .sx-plot-figure.sx-lesson-view.sx-lesson-view { height: clamp(180px, calc(100dvh - 470px), 560px); }
 }
-/* --fit finds how tall it may be, with the question, the moves and the tray round it. */
 @media (max-width: 639px) {
-  .sx-move .sx-plot-figure.sx-plot-figure { height: calc(150px + var(--fit) * 21px); }
+  .sx-move .sx-plot-figure.sx-plot-figure { height: var(--lesson-plane); }
 }
 @media (prefers-reduced-motion: reduce) { .sx-move * { transition: none !important; animation: none !important; } }
