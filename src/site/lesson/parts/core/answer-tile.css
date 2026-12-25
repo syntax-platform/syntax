@@ -24,7 +24,8 @@
     font-size: min(calc(var(--say) * 1.3), calc(var(--card) / (var(--letters, 1) * 0.6)));
     line-height: 1.2;
   }
-  .sx-lesson-page .sx-page-choices[data-count='4'] .sx-page-choice { --tile-h: calc(var(--lesson-tall) * 1.74); }
+  /* Two rows leave the reply its place, two lines of it, so nothing moves when it comes. */
+  .sx-lesson-page .sx-page-choices[data-count='4'] .sx-page-choice { --tile-h: calc(var(--lesson-tall) * 1.2); }
   /* A list of short answers has room to spare too. */
   .sx-lesson-page .sx-page-choices[role='radiogroup'][data-middle]:not(:has(> :nth-child(5))) .sx-page-choice.sx-key-tile { --tile-h: calc(var(--lesson-tall) * 1.16); font-size: calc(var(--words) * 1.2); }
 }
