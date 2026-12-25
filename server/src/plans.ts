@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import type { CourseDoc, LessonDoc, Problem } from '@syntax-platform/course'
-import { afterLesson, checkPlan, courseOf, howToMend, howToPlan, keyOf, lessonProblems, mendPages, nextLesson, planGoesOn, planKept, tidyPages, wordsMet, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { afterLesson, checkPlan, courseOf, howToMend, howToPlan, keyOf, lessonProblems, mendPages, nextLesson, pagesNamed, planGoesOn, planKept, tidyPages, wordsMet, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { applyCourseOps, checkWholeCourse, createCourse, kinds, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { coursePlans } from './db/schema.ts'
@@ -135,9 +135,9 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   if (!saved.ok) {
     log('warn', 'plan.lesson_refused', { courseId, lessonId, codes: [...new Set((saved.problems ?? []).map(problem => (problem as { code?: string }).code))] })
     if (!saved.problems?.length) return saved
-    if (readable) await changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: { pages: lesson.pages as unknown as Record<string, unknown>[], words } } }))
     // Where a problem is, as the one who wrote the lesson knows it.
     const problems = saved.problems.map(problem => ({ ...problem, at: here(problem.at) }))
+    if (readable) await changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: { pages: lesson.pages as unknown as Record<string, unknown>[], words, refused: pagesNamed(problems) } } }))
     return { ...saved, problems, next: readable ? howToMend(problems) : 'Nothing was saved. Every page needs "kind" and "input". Send the whole lesson again.' }
   }
   await changePlan(db, courseId, ({ drafts, ...now }) => {

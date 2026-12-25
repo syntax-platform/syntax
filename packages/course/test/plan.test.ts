@@ -105,6 +105,8 @@ describe('lessonProblems', () => {
   it('finds words nobody explained, wherever the plan puts them', () => {
     expect(found(written('make-it-talk', ask(), read('The compiler makes bytecode.'), ...good.slice(1)))).toEqual(['pages[1] word-unexplained', 'pages[1] word-unexplained'])
     expect(found(written('make-it-talk', ask(), read('Put it in a variable.'), ...good.slice(1)))).toEqual(['pages[1] word-unexplained'])
+    // Said with the words beside it: it may stand in a choice, where nobody looks for it.
+    expect(lessonProblems(plan(), { lessons: [] }, written('make-it-talk', ask(), read('Put it in a variable.'), ...good.slice(1))).map(problem => problem.message)).toEqual(['"variable" is not explained until "Give It a Name". It stands in "Put it in a variable.".'])
     // Explained in this lesson, in an earlier one, or sent along with its meaning. In code it is only a name.
     expect(found(written('go-round-again', ask(), read('A loop runs lines again. A variable counts.'), ...good.slice(1)))).toEqual([])
     expect(found(written('make-it-talk', ask(), read('A compiler turns it into something the computer can run.'), ...good.slice(1)), [], [{ word: 'compiler', means: 'what turns your code into a program' }])).toEqual([])
@@ -145,10 +147,16 @@ it('mends a refused lesson from its changed pages alone', () => {
   expect(mendPages(draft, [{ at: 0, kind: 'choose-one', input: { why: 'Because.' } }, { at: 1, kind: 'fill-gaps', input: { text: '___' } }])).toEqual({ pages: [...mended, pages[2]], mended: true })
   expect(mendPages(draft, [{ id: 'c', drop: true }])).toEqual({ pages: pages.slice(0, 2), mended: true })
   expect(mendPages(draft, [{ at: 3, kind: 'text', input: {} }])).toEqual({ fix: expect.stringContaining('from 0 to 2') })
+  // Told of page 1, it sent 2: it counts from one. Whoever names the right page, or no number, is taken at its word.
+  const why = (at: number) => mendPages({ ...draft, refused: [1] }, [{ at, input: { body: 'short' } }])
+  expect(why(2)).toEqual(why(1))
+  expect(why(1)).toEqual({ pages: [pages[0], { ...pages[1], input: { body: 'short' } }, pages[2]], mended: true })
+  expect(why(0)).toMatchObject({ pages: [{ input: { body: 'short' } }, pages[1], pages[2]] })
   // A lesson sent whole is that lesson, and so is one nothing was kept of.
   expect(mendPages(draft, pages.map((page, at) => ({ at, ...page })))).toEqual({ pages, mended: false })
   expect(mendPages(undefined, pages.slice(1))).toEqual({ pages: pages.slice(1), mended: false })
-  expect(howToMend([{ at: 'pages' }, { at: 'pages[1].input.body' }])).toContain('"at": 1.')
+  expect(howToMend([{ at: 'pages' }, { at: 'pages[1].input.body' }])).toMatch(/"at": 1\.[\s\S]*whole lesson only to add pages/)
+  expect(howToMend([{ at: 'pages[1].input.body' }])).toContain('Do not send the other pages again.')
   expect(tidyPages([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['print', 'say'] } }])).toEqual([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['say'] } }])
   expect(tidyPages([{ id: 'q', kind: 'choose-one', input: { choices: [{ id: 'a', label: 'A', hint: '' }], hint: '' } }, { id: 'f', kind: 'fill-gaps', input: { mistakes: [{ put: '', say: 'x' }] } }])).toEqual([{ id: 'q', kind: 'choose-one', input: { choices: [{ id: 'a', label: 'A' }] } }, { id: 'f', kind: 'fill-gaps', input: { mistakes: [] } }])
   expect(tidyPages([{ id: 'k', kind: 'keypad', input: { form: 'number', mistakes: [{ put: '7', say: 'x' }, { entry: '4*3', say: 'y' }] } }])).toEqual([{ id: 'k', kind: 'keypad', input: { form: 'number', mistakes: [{ entry: '7', say: 'x' }] } }])

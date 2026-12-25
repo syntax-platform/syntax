@@ -64,7 +64,7 @@ export interface Plan {
   later: string[]
   lessons: (z.infer<typeof PlannedLesson> & { id: string })[]
   /** Refused lessons, by id, so that mending one takes only its changed pages. */
-  drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[] }>
+  drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[] }>
 }
 
 /** Whether a word that a later lesson explains may not be used before it. An everyday word ("battery", "double", "text")
@@ -243,6 +243,10 @@ export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): {
   })
   const whole = { pages: changes.map(({ page }) => page), mended: false }
   if (!draft || sent.length >= draft.pages.length) return whole
+  // A weak AI told of pages 1 and 4 may send 2 and 5. Taken at its word, it would spoil two good pages and mend none.
+  const refused = draft.refused ?? []
+  const names = (by: number) => refused.length > 0 && refused.every(at => changes.some(({ n, said }) => said && n === at + by))
+  if (!names(0) && names(1) && changes.every(({ n = 0, said }) => said && n > 0)) for (const change of changes) change.n! -= 1
   if (!changes.every(({ n = -1 }) => n >= 0 && n in draft.pages)) {
     if (!changes.some(({ said }) => said) && sent.length * 2 > draft.pages.length) return whole
     return { fix: `Say which page each of these is, with "at", a number from 0 to ${draft.pages.length - 1}. Or send the whole lesson without it.` }
@@ -257,11 +261,14 @@ export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): {
   return { pages, mended: true }
 }
 
+/** The pages that problems name, by number. */
+export const pagesNamed = (problems: readonly { at: string }[]) => [...new Set(problems.flatMap(({ at }) => /^pages\[(\d+)\]/.exec(at)?.[1] ?? []))].map(Number)
+
 /** What to send after a refusal. A weak AI counts pages from 1, so the number is given as it must be sent. */
 export function howToMend(problems: readonly { at: string }[]): string {
-  const numbers = [...new Set(problems.flatMap(({ at }) => /^pages\[(\d+)\]/.exec(at)?.[1] ?? []))]
+  const numbers = pagesNamed(problems)
   const which = numbers.length ? `, each with its number: ${numbers.map(n => `"at": ${n}`).join(', ')}` : ', each with "at": its number, counted from 0'
-  return `The course is as it was. Call write_lesson again with only the pages that change${which}. In "input" send only the fields that change; the rest is kept. "drop": true takes a page out. To add pages, send the whole lesson.`
+  return `Your other pages are kept. Call write_lesson again with only the pages that change${which}. The first page is 0. In "input" send only the fields that change; the rest is kept. "drop": true takes a page out. ${problems.some(({ at }) => at === 'pages') ? 'Send the whole lesson only to add pages.' : 'Do not send the other pages again.'}`
 }
 
 export const lessonFixes = {
@@ -290,6 +297,13 @@ const SPECIAL: Partial<Record<Teaching, string>> = {
 const specialOf = (subject: Teaching) => (SPECIAL[subject] ?? '').split(',').map(word => word.trim()).filter(Boolean)
 /** Forms of one word: "compile" was explained, so "compiled" and "compiler" are fair. */
 const root = (word: string) => word.toLowerCase().replace(/(?:isation|ization|ations?|ations|ism|ist|ised|ized|ise|ize|ing|ed|er|es|s|e|y|ion)$/, '')
+
+/** The words beside a word, so that it is found among the question, the scene and the choices. */
+function around(said: string, word: string): string {
+  const line = said.split('\n').find(one => has(one, word)) ?? word
+  const at = line.toLowerCase().indexOf(word.toLowerCase())
+  return `"${line.slice(Math.max(0, at - 25), at + word.length + 25).trim()}"`
+}
 
 /** The pages where a learner writes some of it. Subjects not named here have other ways to be done by hand. */
 const MAKES: Partial<Record<Teaching, readonly string[]>> = { code: ['fill-gaps', 'write-code'], language: ['fill-gaps'] }
@@ -351,8 +365,8 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   }
   pages.forEach((page, n) => {
     const said = proseOf(saidIn(page))
-    for (const { word, lesson: name } of later) if (has(said, word)) flag(n, word, `"${word}" is not explained until "${name}".`)
-    for (const word of special) if (has(said, word)) flag(n, word, `"${word}" is used, and nothing has said what it means.`)
+    for (const { word, lesson: name } of later) if (has(said, word)) flag(n, word, `"${word}" is not explained until "${name}". It stands in ${around(said, word)}.`)
+    for (const word of special) if (has(said, word)) flag(n, word, `"${word}" is used in ${around(said, word)}, and nothing has said what it means.`)
   })
 
   // A new word is shown and explained before a page asks for it.
@@ -391,7 +405,7 @@ export function asWritten(value: unknown): string {
 }
 
 const USEFUL: Record<string, string> = {
-  text: 'to name what they just did', 'choose-one': 'to predict or judge', 'choose-many': 'to find everything that fits', 'match-pairs': 'to tell similar things apart, with every right side different',
+  text: 'to name what they just did', 'choose-one': 'to predict or judge', 'choose-many': 'to find everything that fits', 'match-pairs': 'to tell similar things apart, 3 pairs or more, every right side different',
   'put-in-order': 'for lines of code or causes, where each needs the one before it, 3 or more. Never a ranking, never steps that also work in another order',
   'fill-gaps': 'to write part of a line of code or a sentence', keypad: 'to work out a number or an expression', 'build-from-tiles': 'to build a line of maths',
   plot: 'to move something and see what changes', 'read-code': 'to walk through a program note by note', 'write-code': 'to write and run JavaScript or TypeScript',
@@ -448,7 +462,7 @@ function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, kinds
     part('Write'),
     `# The kinds of page\n\n${kindsText(kinds, plan)}\n\nAbove any page that asks, "before" shows something. It stands beside "input", not inside it: [{text:'...'}], [{figure:{type:'code',language:'java',code:'...'}}] or [{figure:{type:'bars',title:'...',bars:[{label:'...',value:3}]}}].`,
     `# One whole lesson\n\nThis is how good a lesson should be. Take its shape and its care, not its words. It is written short here; send yours as JSON.\n\n${example.pages.map(({ kind, before, input }) => asWritten({ kind, ...(before ? { before } : {}), input: reasonFirst(input) })).join('\n')}`,
-    ...(next ? [`# Write this now\n\n${briefOf(next, (course?.lessons.length ?? 0) + 1, whole)}`] : []),
+    ...(next ? [`# Write this now\n\n${briefOf(next, (course?.lessons.length ?? 0) + 1, whole)}\n\nSettle the kinds first: at most three pages pick from a list, and the others are made, typed or put in order.`] : []),
   ].join('\n\n')
 }
 
@@ -457,7 +471,7 @@ export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc
   const next = nextLesson(plan, course)
   const made = course.lessons
   if (next) {
-    return `${madeOf(plan, course)} lessons made. Write the next one now, without stopping, with write_lesson.\n\n${briefOf(next, made.length + 1, false)}\n\nOpen on the move they learned last. Take the way in from your plan. Try, name it, a step harder, last where the trap wins. Other kinds of page than last time, and at most three that pick.`
+    return `${madeOf(plan, course)} lessons made. Write the next one now, without stopping, with write_lesson.\n\n${briefOf(next, made.length + 1, false)}\n\nOpen on the move they learned last, then the way in from your plan. Another order of kinds than last time, at most three that pick.`
   }
   return [
     `Every planned lesson is made. The courseId is "${courseId}".`,
