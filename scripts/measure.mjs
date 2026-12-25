@@ -2,15 +2,16 @@
 // Measures how fast the built app is, on a slowed computer: `npx vite build && node scripts/measure.mjs`. That build has Dev's
 // tools in it; for the download a learner gets, build with VITE_SYNTAX_CHANNEL=stable and use `--only load` (it stops at sign-in).
 //   --runs 3          how many times; the middle value is reported
-//   --only movements  a part of it: load, movements, first (each movement as the first press after a load), rest, memory
-//   --phone           390x844 instead of 1440x900
+//   --only movements  a part of it: load, movements, first (each movement as the first press after a load), scroll, lesson, rest, memory
+//   --phone           an iPhone XR in Safari, 414x714, instead of 1440x900
 //   --slowed 1        how many times slower the processor is made: 4, or 1 for none
+//   --against <dir>  another build to compare with; the two take turns, so a busy computer slows both alike
 //   --at <address>    a running Syntax (Dev, or the built one that follows a branch) instead of dist/app
 //   --dark            at night
 //   --trace library   also saves a Chrome trace of that movement, to open in DevTools
 //   --pictures <dir> also saves how the page looks after each movement
 //   --json            the numbers alone
-// Times are milliseconds. "late" is from the press to the first picture that answers it.
+// Times are milliseconds. "late" is from the press to the first picture that answers it, "there" to the page that was asked for.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { loadavg } from 'node:os'
@@ -23,16 +24,16 @@ import { chromium } from 'playwright-core'
 const { values: options } = parseArgs({
   options: {
     runs: { type: 'string', default: '3' },
-    only: { type: 'string', default: 'load,movements,rest,memory' },
+    only: { type: 'string', default: 'load,movements,scroll,lesson,rest,memory' },
     trace: { type: 'string' },
     dist: { type: 'string', default: fileURLToPath(new URL('../dist/app', import.meta.url)) },
     pictures: { type: 'string' },
     phone: { type: 'boolean', default: false },
     slowed: { type: 'string', default: '4' },
     at: { type: 'string' },
+    against: { type: 'string' },
     dark: { type: 'boolean', default: false },
     json: { type: 'boolean', default: false },
-    'with-create': { type: 'boolean', default: false },
   },
 })
 const parts = options.only.split(',')
@@ -57,13 +58,17 @@ function serve(root) {
 
 /** Runs in the page before anything else: counts React's commits, the pictures shown and the long tasks. */
 function watch() {
-  const seen = (window.measured = { commits: 0, frames: [], blocked: 0, late: 0, home: 0, resting: false })
+  const seen = (window.measured = { commits: 0, frames: [], blocked: 0, late: 0, home: 0, resting: false, to: null, let: 0, shown: false, there: 0 })
   window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
     supportsFiber: true, renderers: new Map(), checkDCE() {}, inject: () => 1, onCommitFiberUnmount() {}, onPostCommitFiberRoot() {},
     onCommitFiberRoot() { seen.commits += 1 },
   }
+  const isThere = () => location.pathname === seen.to && [...document.querySelectorAll(seen.to === '/' ? '.sx-home' : '.sx-kept-page, .sx-lesson')].some(el => el.checkVisibility() && !el.closest('[inert], [data-away]'))
+  addEventListener('pointerup', event => { seen.let = event.timeStamp }, true)
   const frame = now => {
     seen.frames.push(now)
+    if (seen.shown) { seen.there = now - seen.let; seen.to = null; seen.shown = false }
+    else if (seen.to && seen.let && isThere()) seen.shown = true
     if (!seen.home && document.querySelector('[data-testid="home-mark"], [data-boot-lands]')) seen.home = now
     // Asking for every frame is work of its own, so a page at rest is left alone.
     if (seen.resting) setTimeout(() => requestAnimationFrame(frame), 500)
@@ -78,69 +83,45 @@ function watch() {
   }).observe({ type: 'event', durationThreshold: 16, buffered: true })
 }
 
-const shown = id => `[data-testid="${id}"]:not([inert] *)`
-/** Each movement: what is pressed. They follow each other as a person would. */
-const DESK_MENU = [
-  ['menu opens', shown('site-menu-trigger')],
-  ['menu closes', 'Escape'],
-]
-const POP_UPS = [
+const shown = id => `[data-testid="${id}"]:not([inert] *, [data-away] *)`
+/** Each movement: what is pressed, and the address it leads to. They follow each other as a person would. */
+const PLACE = id => shown(`place-${id}`)
+const MENU = id => shown(`profile-menu-${id}`)
+const ON_A_DESK = [
+  ['Home opens', shown('home-mark')],
+  ['Home to Library', PLACE('library'), '/library'],
+  ['course opens', `${shown('library-course-row')}:nth(3)`],
+  ['Library to Community', PLACE('community'), '/community'],
+  ['Community to Create', PLACE('create'), '/create'],
+  ['Create to Home', PLACE('home'), '/'],
+  ['you opens', shown('profile-button')],
+  ['Home to Profile', MENU('profile'), '/profile'],
   ['search opens', shown('search-open')],
   ['search closes', 'Escape'],
-  ['you opens', shown('profile-button')],
-  ['Home to Profile', shown('profile-menu-profile')],
-  ['Profile to Home', shown('place-home')],
-  ['Home to Library again', shown('place-library')],
-  ['lesson opens', '[data-testid^="open-lesson-"]:not([inert] *)'],
-  ['lesson closes', 'Back'],
-  ['Library to closed Home', shown('shell-mark')],
+  ['Profile to Library', PLACE('library'), '/library'],
 ]
-const CREATE_DESK = [
-  ['closed Home to open Home', shown('home-mark')],
-  ['Home to Create', shown('place-create')],
-  ['Create Next', shown('create-next')],
-  ['Create Claude', shown('create-ai-claude')],
-  ['Create All AIs', shown('create-back')],
-  ['Create Back', shown('create-back')],
-  ['Create to Library', shown('place-library')],
-  ['Library to Create', shown('place-create')],
-  ['Create to Home', shown('place-home')],
-  ['Home to closed Home', shown('shell-word')],
-]
-const CREATE_PHONE = [
-  ['closed Home to open Home', shown('home-mark')],
-  ['Home to Create', shown('place-create')],
-  ['Create Next', shown('create-next')],
-  ['Create Claude', shown('create-ai-claude')],
-  ['Create All AIs', shown('create-back')],
-  ['Create Back', shown('create-back')],
-  ['Create to Home', shown('place-home')],
-]
-const ON_A_DESK = [
-  ['S opens', shown('home-mark')],
-  ['Home to Library', shown('place-library')],
-  ['course opens', `${shown('library-course-row')}:nth(3)`],
-  ['Library to Community', shown('place-community')],
-  ['Community to Library', shown('place-library')],
-  ['Library to Home', shown('place-home')],
-  ['Home to Community', shown('place-community')],
-  ['back to Home', 'Back'],
-  ...DESK_MENU,
-  ...POP_UPS,
-]
+/** In a hand your picture's menu has the settings too. */
 const IN_A_HAND = [
-  ['S opens', shown('home-mark')],
-  ['Home to Library', shown('place-library')],
+  ['Home opens', shown('home-mark')],
+  ['Home to Library', PLACE('library'), '/library'],
   ['course opens', `${shown('library-course-row')}:nth(1)`],
-  ['Library to Home', shown('place-home')],
-  ['Home to Community', shown('place-community')],
-  ['back to Home', 'Back'],
-  ...POP_UPS,
+  ['Library to Community', PLACE('community'), '/community'],
+  ['Community to Create', PLACE('create'), '/create'],
+  ['Create to Home', PLACE('home'), '/'],
+  ['menu opens', shown('profile-button')],
+  ['Home to Profile', MENU('profile'), '/profile'],
+  ['menu opens again', shown('profile-button')],
+  ['Profile to Settings', shown('quick-all-settings'), '/settings'],
+  ['search opens', shown('search-open')],
+  ['search closes', 'Escape'],
+  ['Settings to Library', PLACE('library'), '/library'],
 ]
-const MOVEMENTS = [
-  ...(options.phone ? IN_A_HAND : ON_A_DESK),
-  ...(options['with-create'] ? (options.phone ? CREATE_PHONE : CREATE_DESK) : []),
-]
+const MOVEMENTS = options.phone ? IN_A_HAND : ON_A_DESK
+/** Pages long enough to scroll, and what of them scrolls. */
+const SCROLLS = [['Home', '/', '.sx-home-scroll'], ['Library', '/library', null], ['Community', '/community', null], ['Settings', '/settings', null]]
+/** A lesson whose third page is a graph with a handle to drag. */
+const LESSON = '/course/sample-springs-and-pendulums/lesson/how-far-does-it-stretch'
+
 /** Each on a page of its own that was loaded there: the first press a person makes. */
 const FIRST = [
   ['Home opens', '/', 'home-mark'],
@@ -153,7 +134,7 @@ const FIRST = [
   ['search opens', '/library', 'search-open'],
   ['you opens', '/library', 'profile-button'],
 ].filter(([, , id]) => !options.phone || id !== 'site-menu-trigger')
-const WATCHED = 1400
+const WATCHED = 1000
 const TRACED = name => ({ path: `trace-${name.replaceAll(' ', '-')}.json`, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.invalidationTracking', 'disabled-by-default-v8.cpu_profiler', 'v8.execute', 'blink.user_timing'] })
 
 const middle = list => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)]
@@ -162,11 +143,13 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 async function run(browser, origin, trace) {
   const result = {}
   const context = await browser.newContext({
-    viewport: options.phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+    viewport: options.phone ? { width: 414, height: 714 } : { width: 1440, height: 900 },
     hasTouch: options.phone,
+    isMobile: options.phone,
     deviceScaleFactor: 2,
     colorScheme: options.dark ? 'dark' : 'light',
   })
+  context.setDefaultTimeout(8000)
   await context.addInitScript(watch)
 
   const open = async (at = '', settled = 4000) => {
@@ -206,30 +189,68 @@ async function run(browser, origin, trace) {
     result['return: blocked'] = blocked
   }
 
-  const press = async (what, page) => {
+  const press = async (what, page, to = null) => {
     if (what === 'Escape') return page.keyboard.press('Escape')
     if (what === 'Back') return page.evaluate(() => history.back())
     const target = what.includes(':nth(') ? page.locator(what.split(':nth(')[0]).nth(parseInt(what.split(':nth(')[1])) : page.locator(what).first()
     await target.waitFor({ timeout: 10_000 })
     const over = await page.evaluate(() => document.querySelector('[data-testid="whats-new"]')?.textContent?.slice(0, 40))
     if (over) throw new Error(`Something lies over the page, so a press measures nothing: ${over}`)
+    if (what.includes(':nth(')) await target.evaluate(el => el.scrollIntoView({ block: 'center' }))
     const box = await target.boundingBox()
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    const middle = [box.x + box.width / 2, box.y + box.height / 2]
+    if (!await target.evaluate((el, at) => el.contains(document.elementFromPoint(...at)), middle)) throw new Error(`Something lies over ${what}, so a press would go to that.`)
+    if (!options.phone) await page.mouse.move(...middle)
     // A person points before pressing.
     await wait(150)
-    await page.evaluate(() => { Object.assign(window.measured, { commits: 0, frames: [], late: 0 }) })
+    await page.evaluate(to => { Object.assign(window.measured, { commits: 0, frames: [], late: 0, blocked: 0, to, let: 0, shown: false, there: 0 }) }, to)
+    if (options.phone) return page.touchscreen.tap(...middle)
     await page.mouse.down()
     await page.mouse.up()
   }
 
   const tell = async (page, name) => {
-    const { frames, commits, late } = await page.evaluate(() => window.measured)
+    const { frames, commits, late, blocked, there, to } = await page.evaluate(() => window.measured)
+    if (to) throw new Error(`"${name}" never arrived at ${to}.`)
     const gaps = frames.slice(1).map((now, i) => now - frames[i])
     if (!commits) throw new Error(`"${name}" changed nothing on the page, so there is nothing to measure.`)
     result[`${name}: longest frame`] = Math.max(...gaps)
     result[`${name}: frames missed`] = gaps.reduce((sum, gap) => sum + Math.max(0, Math.round(gap / FRAME) - 1), 0)
     result[`${name}: late`] = late
+    if (there) result[`${name}: there`] = there
+    result[`${name}: blocked`] = blocked
     result[`${name}: commits`] = commits
+  }
+
+  /** Where the time went, in the main thread's own count: scripts, working out styles, laying out, and all of it. */
+  const work = (name, before, after) => Object.fromEntries([['busy', 'TaskDuration'], ['script', 'ScriptDuration'], ['style', 'RecalcStyleDuration'], ['layout', 'LayoutDuration']]
+    .map(([word, key]) => [`${name}: ${word}`, (after[key] - before[key]) * 1000]))
+
+  /** Something that goes on for a while under a finger or a wheel: the frames it missed out of every hundred. */
+  const goingOn = async (name, page, cdp, act) => {
+    await page.evaluate(() => { Object.assign(window.measured, { commits: 0, frames: [], blocked: 0, late: 0, to: null }) })
+    const before = await spent(cdp)
+    await act()
+    const after = await spent(cdp)
+    const { frames, commits, blocked } = await page.evaluate(() => window.measured)
+    const gaps = frames.slice(1).map((now, i) => now - frames[i])
+    const missed = gaps.reduce((sum, gap) => sum + Math.max(0, Math.round(gap / FRAME) - 1), 0)
+    result[`${name}: missed in 100`] = (missed / (missed + gaps.length)) * 100
+    result[`${name}: longest frame`] = Math.max(...gaps)
+    result[`${name}: blocked`] = blocked
+    result[`${name}: commits`] = commits
+    Object.assign(result, work(name, before, after))
+  }
+
+  /** Two builds may not have the same buttons: what one of them cannot do is left out, and named, instead of ending the comparison. */
+  const attempt = async (name, act) => {
+    if (!options.against) return act()
+    try {
+      await act()
+    } catch (error) {
+      console.error(`skip "${name}": ${error.message.split('\n')[0]}`)
+      for (const key of Object.keys(result)) if (key.startsWith(`${name}: `)) delete result[key]
+    }
   }
 
   const rest = async name => {
@@ -246,8 +267,8 @@ async function run(browser, origin, trace) {
   }
 
   if (parts.includes('movements') || parts.includes('rest')) {
-    if (parts.includes('rest')) await rest('Home')
-    for (const [name, what] of MOVEMENTS) {
+    if (parts.includes('rest')) await rest('closed Home')
+    for (const [name, what, to] of MOVEMENTS) {
       if (what.includes(':nth(')) {
         const [sel, idx] = what.split(':nth(')
         if ((await page.locator(sel).count()) <= parseInt(idx)) {
@@ -255,20 +276,23 @@ async function run(browser, origin, trace) {
           continue
         }
       }
-      const traced = trace && name.includes(options.trace)
-      if (traced) await browser.startTracing(page, TRACED(name))
-      await page.evaluate(() => { Object.assign(window.measured, { commits: 0, frames: [], late: 0 }) })
-      const before = await spent(cdp)
-      await press(what, page)
-      await wait(WATCHED)
-      const after = await spent(cdp)
-      if (options.pictures) await page.screenshot({ path: path.join(options.pictures, `${name.replaceAll(' ', '-')}.png`) })
-      if (traced) await browser.stopTracing()
-      if (parts.includes('movements')) {
-        await tell(page, name)
-        result[`${name}: busy`] = (after.TaskDuration - before.TaskDuration) * 1000
-      }
-      if (parts.includes('rest') && (name === 'Home to Library' || name === 'lesson opens')) await rest(name === 'lesson opens' ? 'a lesson' : 'Library')
+      await attempt(name, async () => {
+        const traced = trace && name.includes(options.trace)
+        if (traced) await browser.startTracing(page, TRACED(name))
+        await page.evaluate(() => { Object.assign(window.measured, { commits: 0, frames: [], late: 0 }) })
+        const before = await spent(cdp)
+        await press(what, page, to)
+        await wait(WATCHED)
+        const after = await spent(cdp)
+        if (options.pictures) await page.screenshot({ path: path.join(options.pictures, `${name.replaceAll(' ', '-')}.png`) })
+        if (traced) await browser.stopTracing()
+        if (parts.includes('movements')) {
+          await tell(page, name)
+          Object.assign(result, work(name, before, after))
+        }
+      })
+      if (parts.includes('rest') && name === 'Home opens') await rest('open Home')
+      if (parts.includes('rest') && name === 'Home to Library') await rest('Library')
     }
   }
 
@@ -285,9 +309,89 @@ async function run(browser, origin, trace) {
       if (traced) await browser.stopTracing()
       if (options.pictures) await page.screenshot({ path: path.join(options.pictures, `first-${name.replaceAll(' ', '-')}.png`) })
       await tell(page, `first, ${name}`)
-      result[`first, ${name}: busy`] = (after.TaskDuration - before.TaskDuration) * 1000
+      Object.assign(result, work(`first, ${name}`, before, after))
       await page.close()
     }
+  }
+
+  if (parts.includes('scroll')) {
+    for (const [name, at] of SCROLLS) {
+      const { page, cdp } = await open(at, 2500)
+      await attempt(`scroll ${name}`, async () => {
+        if (at === '/') { await press(shown('home-mark'), page); await wait(900) }
+        const traced = trace && `scroll ${name}`.includes(options.trace)
+        if (traced) await browser.startTracing(page, TRACED(`scroll-${name}`))
+        const { width, height } = page.viewportSize()
+        const swipe = yDistance => cdp.send('Input.synthesizeScrollGesture', { x: width / 2, y: height / 2, yDistance, speed: 1600, gestureSourceType: options.phone ? 'touch' : 'mouse' })
+        await goingOn(`scroll ${name}`, page, cdp, async () => {
+          await swipe(-900)
+          await swipe(900)
+        })
+        if (traced) await browser.stopTracing()
+      })
+      await page.close()
+    }
+  }
+
+  if (parts.includes('lesson')) {
+    const { page, cdp } = await open('/library', 2500)
+    const step = async (name, what, to) => {
+      const traced = trace && name.includes(options.trace)
+      if (traced) await browser.startTracing(page, TRACED(name))
+      const before = await spent(cdp)
+      await press(what, page, to)
+      await wait(WATCHED)
+      const after = await spent(cdp)
+      if (traced) await browser.stopTracing()
+      await tell(page, name)
+      Object.assign(result, work(name, before, after))
+    }
+    await attempt('a lesson', async () => {
+      const lesson = page.locator('[data-testid^="open-lesson-"]:not([inert] *, [data-away] *)').first()
+      await lesson.scrollIntoViewIfNeeded()
+      await step('lesson opens', '[data-testid^="open-lesson-"]:not([inert] *, [data-away] *)')
+      await step('answer chosen', '.sx-page-choice')
+      await step('answer checked', shown('lesson-action'))
+      await step('lesson closes', 'Back')
+    })
+    await page.close()
+
+    const graph = await open(LESSON, 2000)
+    await attempt('graph drags', async () => {
+      const go = what => graph.page.locator(what).first().click()
+      // An account that has not added the course is asked to first.
+      const add = graph.page.locator(shown('lesson-not-in-library-add'))
+      if (await add.count()) await add.click()
+      await go('.sx-page-choice')
+      await go(shown('lesson-action'))
+      await wait(400)
+      if (await graph.page.locator('[data-testid="lesson-action"][data-label="Continue"]').count() === 0) await go('text=Show Answer')
+      await go('[data-label="Continue"]')
+      await wait(900)
+      await press('[data-label="Continue"]', graph.page)
+      await wait(900)
+      await tell(graph.page, 'lesson page turns')
+      const grip = await graph.page.locator('[data-grip]').first().boundingBox()
+      const x = grip.x + grip.width / 2, y = grip.y + grip.height / 2
+      const finger = (type, dx) => options.phone
+        ? graph.cdp.send('Input.dispatchTouchEvent', { type: { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[type], touchPoints: type === 'up' ? [] : [{ x: x + dx, y: y - dx / 2 }] })
+        : graph.page.mouse[type](...(type === 'move' ? [x + dx, y - dx / 2] : []))
+      if (!options.phone) await graph.page.mouse.move(x, y)
+      const traced = trace && 'graph drags'.includes(options.trace)
+      if (traced) await browser.startTracing(graph.page, TRACED('graph-drags'))
+      await goingOn('graph drags', graph.page, graph.cdp, async () => {
+        await finger('down', 0)
+        for (let i = 1; i <= 60; i += 1) {
+          await finger('move', Math.sin(i / 10) * 60)
+          await wait(16)
+        }
+        await finger('up', 0)
+        await wait(400)
+      })
+      if (traced) await browser.stopTracing()
+      if (!result['graph drags: commits']) throw new Error('Dragging in the graph changed nothing.')
+    })
+    await graph.page.close()
   }
 
   if (parts.includes('memory')) {
@@ -295,7 +399,7 @@ async function run(browser, origin, trace) {
       await cdp.send('HeapProfiler.collectGarbage')
       return spent(cdp)
     }
-    const go = to => page.evaluate(id => document.querySelector(`[data-testid="${id}"]:not([inert] *)`)?.click(), to)
+    const go = to => page.evaluate(id => document.querySelector(`[data-testid="${id}"]:not([inert] *, [data-away] *)`)?.click(), to)
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
     await page.goto(origin)
     await wait(2500)
@@ -321,26 +425,31 @@ async function run(browser, origin, trace) {
   return result
 }
 
-const server = options.at ? null : await serve(options.dist)
-const origin = options.at ?? `http://localhost:${server.address().port}/`
+const middles = results => Object.fromEntries(Object.keys(results[0]).map(name => [name, Math.round(middle(results.map(one => one[name] ?? 0)) * 10) / 10]))
+
+const servers = options.at ? [] : await Promise.all([options.dist, ...(options.against ? [options.against] : [])].map(serve))
+const origins = options.at ? [options.at] : servers.map(server => `http://localhost:${server.address().port}/`)
 const browser = await chromium.launch({ channel: 'chrome' })
 const load = loadavg()[0]
 try {
-  const results = []
-  for (let i = 0; i < Number(options.runs); i += 1) results.push(await run(browser, origin, Boolean(options.trace) && i === 0))
-  const middles = Object.fromEntries(Object.keys(results[0]).map(name => [name, Math.round(middle(results.map(one => one[name])) * 10) / 10]))
-  if (options.json) console.log(JSON.stringify({ load, ...middles }, null, 1))
+  const results = origins.map(() => [])
+  for (let i = 0; i < Number(options.runs); i += 1) {
+    const turn = i % 2 ? [...origins.keys()].reverse() : [...origins.keys()]
+    for (const which of turn) results[which].push(await run(browser, origins[which], Boolean(options.trace) && i === 0 && which === 0))
+  }
+  const [now, before] = results.map(middles)
+  if (options.json) console.log(JSON.stringify(before ? { load, now, before, runs: { now: results[0], before: results[1] } } : { load, ...now }, null, 1))
   else {
-    console.log(`${options.runs} runs, the middle one of each. The computer's own load was ${load.toFixed(1)}.`)
+    console.log(`${options.runs} runs, the middle one of each. The computer's own load was ${load.toFixed(1)}.${before ? ' Each number is before > now.' : ''}`)
     let group = ''
-    for (const [name, value] of Object.entries(middles)) {
+    for (const [name, value] of Object.entries(now)) {
       const [head, tail] = name.split(': ')
       if (head !== group) process.stdout.write(`\n${(group = head).padEnd(24)}`)
-      process.stdout.write(`${tail} ${value}   `)
+      process.stdout.write(`${tail} ${before ? `${before[name]} > ` : ''}${value}   `)
     }
     console.log()
   }
 } finally {
   await browser.close()
-  server?.close()
+  for (const server of servers) server.close()
 }
