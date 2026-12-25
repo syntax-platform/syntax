@@ -2,6 +2,7 @@
 // first frame of each row is the real thing with the lesson's own rules; the others are held still.
 import { useEffect, useRef, useState } from 'react'
 import { LessonEngine, newCourse, startValues, type PageDoc, type PlotInput } from '@syntax-platform/course'
+import { EXAMPLE_LESSONS } from '@syntax-platform/course/plan'
 import { canDrawPage, pageContext, renderPage } from '../course/pages'
 import { EMPTY_ANSWER, type PageAnswer } from '../course/pageTypes'
 import { siteCourseKinds } from '../course/kinds'
@@ -48,6 +49,9 @@ const CHANCE = {
   results: [{ name: 'win', label: 'Chance of red', formula: '100 * red / (red + blue)', unit: '%' }], play: 'win', goal: 'win = 25 and red >= 2',
   why: 'The share of red sets the chance. The chance holds still, and the count still changes from one go to the next.',
 }
+
+/** Answers are worked out where courses are made, which a browser cannot do. */
+const PRINTS_22 = { target: ['2', '2'], shown: ['2', '2'], letters: [], pad: 'numbers' }
 
 const LOOP_SAID: PageDoc = {
   id: 'run-said', kind: 'text',
@@ -98,6 +102,20 @@ function types(): Type[] {
       code: 'people = 0\nfor floor in range(1, 7):\n    if floor == ___:\n        print("Café")\n    else:\n        print("Office")\n    people = people + 10\nprint(people)',
       holes: [{ answer: '3', others: [{ put: '2', say: 'The café is on floor 2. Here `range` starts at 1, not at 0.' }, { put: '4', say: 'The café is on floor 4.' }] }],
       why: '`floor` is 3 in the third run, so only that run prints `Café`.',
+    } } },
+    { id: 'asked', name: 'Ask About a Program', page: { id: 'asked', kind: 'choose-one', before: [{ text: 'A shop\'s program. Somebody spends 25.' }, { figure: { type: 'program', language: 'python', code: 'total = 25\nif total > 20:\n    print("Free delivery")\nprint("Thank you")' } }], input: {
+      prompt: 'What does the screen show?', answer: 'both',
+      choices: [
+        { id: 'both', label: 'Free delivery, then Thank you' },
+        { id: 'thanks', label: 'Only Thank you', hint: 'You skipped the line under `if`. Is 25 more than 20?' },
+        { id: 'free', label: 'Only Free delivery', hint: 'You stopped after the `if`. The last line is not pushed in under it.' },
+      ],
+      why: '25 is more than 20, so Free delivery shows. The last line runs too.',
+    } } },
+    { id: 'asked-number', name: 'Ask for the Number a Program Prints', page: { id: 'asked-number', kind: 'keypad', before: [{ text: '`else` is for every other time.' }, { figure: { type: 'program', language: 'python', code: 'total = 18\nif total > 20:\n    fee = 0\nelse:\n    fee = 4\nprint(total + fee)' } }], input: {
+      prompt: 'What number does this print?', sameAs: '22', form: 'number', worked: PRINTS_22,
+      mistakes: [{ entry: '18', say: 'You added no fee. Is 18 more than 20?' }, { entry: '4', say: 'That is the fee alone. What does `print` add to it?' }],
+      whyRight: '18 is not more than 20, so the fee is 4, and 18 + 4 is 22.',
     } } },
     { id: 'see', name: 'Change and See', page: page('change-and-see'), answers: { chosen: held({ meal: 40, tip: 10, delivery: true }), right: right({ meal: 50, tip: 10, delivery: true }), wrong: wrong({ meal: 40, tip: 10, delivery: true }) } },
     { id: 'circuit', name: 'A Circuit', page: { id: 'circuit', kind: 'change-and-see', input: CIRCUIT }, answers: { chosen: held({ main: true, left: false, right: false }), right: right({ main: true, left: true, right: false }), wrong: wrong({ main: true, left: true, right: true }) } },
@@ -156,11 +174,20 @@ function openLesson(all: Type[], first: Type, how: 'assign' | 'replace' = 'assig
   if (saved.ok) window.location[how](`/course/${doc.id}/lesson/${first.id}`)
 }
 
+/** The lesson that is shown to every AI that writes a course on programs, as a learner meets it. */
+function openExample() {
+  const { name, pages } = EXAMPLE_LESSONS.code
+  const doc = { ...newCourse('free-delivery', name), lessons: [{ id: 'free-delivery', name, pages: pages.map((page, i) => ({ ...page, id: `p${i + 1}`, input: page.kind === 'keypad' ? { ...page.input, worked: PRINTS_22 } : page.input }) as PageDoc) }] }
+  if (saveCourse({ id: doc.id, name: doc.name, doc }).ok) window.location.replace(`/course/${doc.id}/lesson/free-delivery`)
+}
+
 export function DevPartsPage() {
   const [all] = useState(types)
   // `/dev/parts?lesson=run` is an address for one kind, open as a learner meets it.
   useEffect(() => {
-    const asked = all.find(type => type.id === new URLSearchParams(window.location.search).get('lesson'))
+    const search = new URLSearchParams(window.location.search).get('lesson')
+    if (search === 'free-delivery') return openExample()
+    const asked = all.find(type => type.id === search)
     if (asked) openLesson(all, asked, 'replace')
   }, [all])
   return (

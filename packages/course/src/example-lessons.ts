@@ -8,50 +8,50 @@ interface ExampleLesson { name: string; /** Who it is written for, so that a cou
 
 const text = (...paragraphs: string[]) => ({ kind: 'text', input: { body: paragraphs.join('\n\n') } })
 const python = (code: string, said?: string) => [...(said ? [{ text: said }] : []), { figure: { type: 'code', language: 'python', code } }]
+/** Syntax runs it: above a question once the answer is checked, and beside words as it ends. */
+const program = (code: string) => [{ figure: { type: 'program', language: 'python', code } }]
 const scene = (said: string) => [{ text: said }]
 
 const code: ExampleLesson = { name: 'Free Delivery', level: 'beginner', pages: [
-  { kind: 'choose-one', before: python('total = 25\nif total > 20:\n    print("Free delivery")\nprint("Thank you")', 'A shop\'s program. Somebody spends 25.'), input: {
-    prompt: 'What does the screen show?', answer: 'both',
+  { kind: 'choose-one', before: program('total = 25\nif total > 20:\n    print("Free delivery")\nprint("Thank you")'), input: {
+    prompt: 'What does this shop\'s screen show?', answer: 'both',
     choices: [
       { id: 'both', label: 'Free delivery, then Thank you' },
       { id: 'thanks', label: 'Only Thank you', hint: 'You skipped the line under `if`. Is 25 more than 20?' },
       { id: 'free', label: 'Only Free delivery', hint: 'You stopped after the `if`. The last line is not pushed in under it.' },
     ],
     why: '25 is more than 20, so Free delivery shows. The last line runs too.' } },
-  { kind: 'choose-one', before: python('total = 12\nif total > 20:\n    print("Free delivery")\nprint("Thank you")', 'The next person spends 12.'), input: {
-    prompt: 'What does the screen show now?', answer: 'thanks',
-    choices: [
-      { id: 'both', label: 'Free delivery, then Thank you', hint: 'You let the first message through. `total` is 12 now.' },
-      { id: 'thanks', label: 'Only Thank you' },
-      { id: 'none', label: 'Nothing at all', hint: 'You let the `if` stop everything. It holds back only the line under it.' },
-    ],
+  { kind: 'run-code', input: {
+    prompt: 'Make the screen say only Thank you.', language: 'python', code: 'total = ___\nif total > 20:\n    print("Free delivery")\nprint("Thank you")',
+    holes: [{ answer: '12', others: [{ put: '21', say: '21 is more than 20 too, so Free delivery came.' }, { put: '25', say: 'That is the 25 from before, so Free delivery came again.' }] }],
     why: '12 is not more than 20, so Python skips the line under `if` and goes on to the last one.' } },
-  text(
-    'An **`if`** asks about `total`. On yes, Python goes into the lines pushed in under it. On no, it jumps to the next line at the edge.',
-    '`print("Thank you")` stands at the edge, so both ways lead to it.',
-  ),
-  { kind: 'keypad', before: python('total = 18\nif total > 20:\n    fee = 0\nelse:\n    fee = 4\nprint(total + fee)', '`else` is for every other time.'), input: {
-    prompt: 'What number does this print?', sameAs: '22', form: 'number',
+  { kind: 'text', before: program('total = 12\nif total > 20:\n    print("Free delivery")\nprint("Thank you")'), input: { parts: [
+    { say: 'Why does Thank you show every time?', on: 'print("Thank you")' },
+    { say: 'An **`if`** asks: is `total` more than 20? The line pushed in under it waits for a yes.', on: 'print("Free delivery")' },
+    { say: 'This one is not pushed in, so it never waits.', on: 'print("Thank you")' },
+  ] } },
+  { kind: 'keypad', before: program('total = 18\nif total > 20:\n    fee = 0\nelse:\n    fee = 4\nprint(total + fee)'), input: {
+    prompt: '`else` is for every other time. What number does this print?', sameAs: '22', form: 'number',
     mistakes: [{ entry: '18', say: 'You added no fee. Is 18 more than 20?' }, { entry: '4', say: 'That is the fee alone. What does `print` add to it?' }],
     whyRight: '18 is not more than 20, so the fee is 4, and 18 + 4 is 22.' } },
-  { kind: 'fill-gaps', input: {
-    prompt: 'Build the prices of a pool: over 12 pays 9, everybody else pays 5.', language: 'python', text: '___ age > 12:\n    price = 9\n___:\n    price = 5',
-    answers: ['if', 'else'], extra: ['print', 'age'],
-    mistakes: [{ put: 'print', say: '`print` would show something, and nothing would be asked.' }, { put: 'age', say: '`age` is the number being asked about. Which word does the asking?' }],
-    why: '`if` asks about the age, and `else` takes everybody who is not over 12.' } },
-  { kind: 'choose-one', before: python('total = 20\nif total > 20:\n    print("Free delivery")\nelse:\n    print("Delivery: 4")', 'The sign in the shop says: free delivery **from 20**.'), input: {
-    prompt: 'Somebody spends exactly 20. What do they see?', answer: 'pays',
+  { kind: 'run-code', input: {
+    prompt: 'Make everybody over 12 pay 9, and everybody else 5.', language: 'python', code: 'age = 12\nif age > ___:\n    price = 9\nelse:\n    price = ___\nprint(price)',
+    holes: [
+      { answer: '12', others: [{ put: '11', say: 'Somebody of 12 paid 9, because 12 is more than 11.' }] },
+      { answer: '5', others: [{ put: '9', say: 'Somebody of 12 paid 9. That is the price for people over 12.' }] },
+    ],
+    why: '12 is not more than 12, so Python takes the line under `else`.' } },
+  { kind: 'choose-one', before: program('total = 20\nif total > 20:\n    print("Free delivery")\nelse:\n    print("Delivery: 4")'), input: {
+    prompt: 'The shop\'s sign says free delivery from 20. What do you see if you spend exactly 20?', answer: 'pays',
     choices: [
       { id: 'free', label: 'Free delivery', hint: 'That is what the sign says. The program asks whether 20 is more than 20.' },
       { id: 'pays', label: 'Delivery: 4' },
       { id: 'none', label: 'Nothing, 20 is neither', hint: 'You left 20 out of both. `else` takes every time the `if` says no.' },
     ],
     why: '20 is not more than 20, so the program asks for 4. The sign promised free delivery, so the program has a bug.' } },
-  { kind: 'fill-gaps', before: scene('`>` means more than. `>=` means that much **or** more.'), input: {
-    prompt: 'Mend the program so that it does what the sign says.', language: 'python', text: 'if total ___ 20:\n    print("Free delivery")',
-    answers: ['>='], extra: ['>', '<'],
-    mistakes: [{ put: '>', say: 'It said `>` before, and 20 still paid.' }, { put: '<', say: 'Now 12 goes free and 25 pays.' }],
+  { kind: 'run-code', input: {
+    prompt: '`>=` means that much or more. How do you make 20 free, as the sign says?', language: 'python', code: 'total = 20\nif total ___ 20:\n    print("Free delivery")\nelse:\n    print("Delivery: 4")',
+    holes: [{ answer: '>=', others: [{ put: '>', say: 'It still asked for 4. 20 is not more than 20.' }, { put: '<', say: 'It still asked for 4. 20 is not less than 20.' }] }],
     why: 'With `>=`, 20 counts too.' } },
   { kind: 'put-in-order', input: {
     prompt: 'Build a game that shows gold from 50 points.',
