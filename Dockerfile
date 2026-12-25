@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
 # Production Railway image for Syntax's course server (Hono + Drizzle + Postgres + MCP + WebSockets).
 # Built from the repository root with parallel BuildKit stages. Nothing of the website is in it: the MCP brings its card.
+# Its health check, restarts and watched files are set on that service: docs/running/railway.md, section 3.
 # Railway only accepts cache mounts whose id is s/<service id>-<path>; this is syntax-server's, the same in Beta and Stable.
 FROM node:26-bookworm-slim AS base
 WORKDIR /app

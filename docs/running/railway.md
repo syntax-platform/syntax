@@ -3,7 +3,7 @@ title: Hosting Syntax on Railway
 description: Run Syntax's course server and Postgres database on Railway for Beta and Production.
 ---
 
-Syntax's backend (`server/`) runs as one always-on Node container beside Railway's managed Postgres database, using the root `Dockerfile` and `railway.toml`.
+Syntax's backend (`server/`) runs as one always-on Node container beside Railway's managed Postgres database, using the root `Dockerfile`.
 
 ## Release environments
 
@@ -43,6 +43,16 @@ Migrations in `server/drizzle/` run automatically when the container starts.
 ## 3. Deploys come from GitHub
 
 Each environment's `syntax-server` builds from `syntax-platform/syntax` on GitHub: `beta` from `main`, `production` from the branch `stable`, which only the Stable release moves. Railway gives the server its commit (`RAILWAY_GIT_COMMIT_SHA`), `/health` reports it as `commit`, and `.github/workflows/release.yml` waits for it. Do not `railway up` by hand: a server uploaded that way reports `"commit": null`. See [Releasing Syntax](releases.md).
+
+The rest is set on the `syntax-server` service itself, the same in both environments (Railway stops reading `railway.toml` on 1 January 2027):
+
+| Setting | Value |
+|---|---|
+| Dockerfile path | `Dockerfile` |
+| Watch Paths | `Dockerfile`, `.dockerignore`, `server/**`, `packages/course/**`, `courses/**`. `SERVER_FILES` in `scripts/release.mjs` says the same: change both |
+| Healthcheck | `/health`, 30 seconds |
+| Overlap, draining | 30 and 15 seconds |
+| Restart | On failure, 5 times |
 
 ## 4. Bind custom domains
 

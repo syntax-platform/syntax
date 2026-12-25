@@ -82,11 +82,9 @@ it('counts a server as released when it runs the commit, or for Beta a newer com
 })
 
 it('knows when Railway skips a commit, because nothing the server is built from changed', () => {
-  const toml = '[build]\nwatchPatterns = [\n  "Dockerfile",\n  "server/**",\n]\n'
-  expect(buildsServer(['.github/workflows/mcp.yml', 'docs/server/index.md'], toml)).toBe(false)
-  expect(buildsServer(['docs/index.md', 'server/src/app.ts'], toml)).toBe(true)
-  expect(buildsServer(['Dockerfile'], toml)).toBe(true)
-  expect(buildsServer(['docs/index.md'], '[build]\n')).toBe(true)
+  expect(buildsServer(['.github/workflows/mcp.yml', 'docs/server/index.md'])).toBe(false)
+  expect(buildsServer(['docs/index.md', 'server/src/app.ts'])).toBe(true)
+  expect(buildsServer(['Dockerfile'])).toBe(true)
 })
 
 it('copies only what the repository has into the server, because one missing path stops every deploy', () => {
