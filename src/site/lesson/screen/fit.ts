@@ -1,6 +1,6 @@
 // A page is as large as its room lets it be, and the tallest reply it can give has its place kept free from the start, so
-// nothing moves when one comes. On a phone the words are one size on every page (lesson.css), and what is pressed, dragged
-// or looked at grows as far as there is room. On a computer it starts at its full size and gives way only when it must.
+// nothing moves when one comes. What is pressed and dragged is as large as it can be (--fit), a picture then takes all that
+// is left (--more), and what is still free stands over and under the page as one group (--top).
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Stand } from './LessonStage'
 
@@ -14,7 +14,6 @@ const LEAST_SAID = 62
 const TAKEN = 374
 /** More lines than this are a passage to read, so they are set as reading text is. */
 const QUESTION_LINES = 6
-const LEAST_PLANE = 200
 
 const padded = (el: HTMLElement) => {
   const { paddingTop, paddingBottom } = getComputedStyle(el)
@@ -45,10 +44,8 @@ function fitPage(stage: HTMLElement, column: HTMLElement): number | null {
   const phone = matchMedia(PHONE).matches
   if (phone) markLongQuestions(column)
   stage.style.removeProperty('--kept')
-  for (const name of ['--fit', '--taken', '--plane']) style.removeProperty(name)
+  for (const name of ['--fit', '--taken', '--more', '--top']) style.removeProperty(name)
   const reply = measureReply(stage)
-  const plane = phone ? null : column.querySelector<SVGSVGElement>('.sx-plot-canvas')
-  if (!phone && !reply && !plane) return null
 
   const note = stage.hasAttribute('data-said') ? stage.closest('.sx-lesson-frame')?.querySelector<HTMLElement>('.sx-lesson-shelf > .sx-lesson-note') : null
   /** The page's room while nothing is said, and what is left of it under the tallest reply. */
@@ -58,18 +55,8 @@ function fitPage(stage: HTMLElement, column: HTMLElement): number | null {
     const usual = parseFloat(getComputedStyle(column).getPropertyValue('--taken')) || TAKEN
     style.setProperty('--taken', `${Math.max(usual, window.innerHeight - room)}px`)
   }
-  style.setProperty('--drop', '0px')
-  style.minHeight = '0'
-  // Beside its question only what is written round the plane counts, and under it the whole page does.
-  const figure = plane?.closest<HTMLElement>('.sx-plot-figure')
-  const page = plane?.closest<HTMLElement>('.sx-plot-page')
-  const beside = page && getComputedStyle(page).display === 'grid'
   const leftAt = (step: number) => {
     style.setProperty('--fit', String(step))
-    if (plane && figure) {
-      const rest = (beside ? column.offsetHeight - page.offsetHeight + figure.offsetHeight : column.offsetHeight) - plane.getBoundingClientRect().height
-      style.setProperty('--plane', `${Math.max(LEAST_PLANE, Math.floor(room - rest))}px`)
-    }
     return room - column.offsetHeight
   }
   let step = STEPS
@@ -87,8 +74,12 @@ function fitPage(stage: HTMLElement, column: HTMLElement): number | null {
     }
     left = leftAt(step)
   }
-  style.minHeight = ''
-  style.setProperty('--drop', `${Math.max(0, Math.round(left))}px`)
+  if (left > 0 && column.querySelector('.sx-lesson-view')) {
+    style.setProperty('--more', `${Math.floor(left)}px`)
+    left = room - column.offsetHeight
+  }
+  // In the middle of all the room there is, or as near to it as leaves the reply its place.
+  style.setProperty('--top', `${Math.max(0, Math.floor(Math.min((left + whole - room) / 2, left)))}px`)
   if (!reply) return null
   /** What the page itself leaves free. Less than the reply wants only where the page cannot get smaller. */
   const free = Math.max(0, reply.more + left)

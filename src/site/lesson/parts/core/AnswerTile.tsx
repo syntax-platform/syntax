@@ -48,13 +48,10 @@ function cards(choices: readonly { label: string }[]): 'two' | 'three' | undefin
 }
 
 /** What the box round the answers is given: whether they are cards, with the length of the longest word, so a phone can
- *  draw them as large as that word allows and never break it. In a list, whether all are short enough for the middle line. */
-export function pairing(choices: readonly { label: string }[], view = false): { 'data-pair'?: 'two' | 'three'; 'data-rows'?: number; 'data-tiny'?: true; 'data-under'?: true; 'data-code'?: true; 'data-tall'?: true; 'data-middle'?: true; style?: CSSProperties } {
+ *  draw them as large as that word allows and never break it. */
+export function pairing(choices: readonly { label: string }[], view = false): { 'data-pair'?: 'two' | 'three'; 'data-rows'?: number; 'data-tiny'?: true; 'data-under'?: true; 'data-code'?: true; 'data-tall'?: true; style?: CSSProperties } {
   const pair = cards(choices)
-  if (!pair) {
-    const style = { '--rows': choices.length } as CSSProperties
-    return choices.every(({ label }) => drawn(label).length <= 34 && !label.includes('`')) ? { 'data-middle': true, style } : { style }
-  }
+  if (!pair) return { style: { '--rows': choices.length } as CSSProperties }
   const letters = Math.max(...choices.map(choice => lineOf(choice.label)))
   const pieces = choices.some(choice => PIECE.test(choice.label.trim()))
   const longest = pieces || letters <= ONE_LINE ? letters : Math.max(1, ...choices.flatMap(choice => keepNumbers(drawn(choice.label)).split(/[ \n]+/)).map(lineOf))
