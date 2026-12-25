@@ -280,6 +280,11 @@ describe('Python', () => {
     expect(python(code, [{ prints: 'x' }]).note).toContain(says)
   })
 
+  it('never sends anybody to the line before the first', () => {
+    expect(python('5 5', [{ prints: 'x' }]).note).toBe('Python cannot read line 1. Look there for a missing bracket, quote or colon.')
+    expect(python('x = 1\n5 5', [{ prints: 'x' }]).note).toContain('on the line before')
+  })
+
   it('is in the server that is deployed and in the package, not only here', () => {
     expect(readFileSync(new URL('../../../Dockerfile', import.meta.url), 'utf8')).toContain('/app/packages/course/python/python.wasm ./packages/course/python/python.wasm')
     expect((JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { files: string[] }).files).toContain('python/python.wasm')
