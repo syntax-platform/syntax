@@ -118,7 +118,7 @@
 .sx-lesson-say { position: relative; }
 .sx-lesson-said-title { color: var(--shelf-ink); font-size: calc(var(--read) + 2px); line-height: 1.35; font-weight: 700; letter-spacing: -0.01em; }
 .sx-lesson-said[data-link] .sx-lesson-said-title { padding-inline: 112px; }
-.sx-lesson-said-body { margin-top: 4px; white-space: pre-line; font-size: var(--read); line-height: 1.42; text-wrap: balance; }
+.sx-lesson-said > .sx-lesson-said-body { margin-top: 4px; white-space: pre-line; font-size: var(--read); line-height: 1.42; text-wrap: balance; }
 /* Level with the title, 44 tall to press. */
 .sx-lesson-link {
   position: absolute;
@@ -187,7 +187,7 @@
    room is the window's, not the shelf's, so nothing moves when the shelf says something. A kind whose own rules give
    its box a display of its own is not touched. */
 @media (min-width: 640px) and (min-height: 501px) {
-  .sx-lesson-column:not(:has(.sx-plot, .sx-code-write, .sx-lesson-end)) {
+  .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-column:not(:has(.sx-plot, .sx-code-write, .sx-lesson-end)) {
     display: flex;
     flex-direction: column;
     min-height: calc(100dvh - var(--keyboard, 0px) - var(--taken, 360px));
@@ -199,7 +199,7 @@
   :where(.sx-lesson-page > :last-child, .sx-lesson-page > .sx-page-part > *) > :where(.sx-question, .sx-page-prompt) { margin-bottom: auto; }
   :where(.sx-lesson-page > :last-child, .sx-lesson-page > .sx-page-part > *):has(> .sx-question, > .sx-page-prompt)::after { content: ''; margin: auto 0 calc(var(--lesson-between) * -1); }
   /* Room over the question, given up first on a full page. */
-  .sx-lesson-column:not(:has(.sx-plot, .sx-code-write, .sx-lesson-end))::before { content: ''; flex: 1000 0 0; max-height: 32px; }
+  .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-column:not(:has(.sx-plot, .sx-code-write, .sx-lesson-end))::before { content: ''; flex: 1000 0 0; max-height: 32px; }
   .sx-lesson-page:is([data-kind='text'], [data-kind='read-code']) > :last-child { flex: none; margin-block: auto; }
 }
 

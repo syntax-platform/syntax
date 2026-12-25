@@ -116,6 +116,7 @@ html[data-covered] .sx-pile-ground {
 
 .sx-sheet[data-width='reading'] { width: min(560px, calc(100vw - 48px)); }
 .sx-sheet[data-width='wide'] { width: min(640px, calc(100vw - 48px)); }
+.sx-sheet[data-width='large'] { width: min(800px, calc(100vw - 48px)); max-height: min(86%, 760px); }
 .sx-sheet[data-width='side'] { width: 380px; max-height: calc(100% - 20px); }
 .sx-sheet[data-width='side'] > .sx-sheet-box { transform-origin: 50% 0; }
 .sx-sheet[data-width='gallery'] { width: min(1040px, calc(100vw - 48px)); max-height: min(86%, 840px); }
