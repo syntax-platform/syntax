@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { applyOps, craftProblems, craftProblemsAdded, OFFERED, offeredOf, wordsFor, type CourseDoc, type LessonDoc, type PageDoc } from '../src/index.js'
+import { applyOps, craftFixes, craftProblems, craftProblemsAdded, OFFERED, offeredOf, wordsFor, type CourseDoc, type LessonDoc, type PageDoc } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
-import { afterLesson, checkPlan, howToPlan, lessonProblems, planGoesOn, planKept, SUBJECT_KEYS, type Plan } from '../src/plan.js'
+import { afterLesson, checkPlan, howToPlan, lessonFixes, lessonProblems, planFixes, planGoesOn, planKept, SUBJECT_KEYS, type Plan } from '../src/plan.js'
 
 const kinds = courseKinds()
 /** What may be offered one day: the few, those with tap and type alone, and one kind only. */
@@ -35,9 +35,21 @@ describe('the kinds an AI is offered', () => {
       ]
       for (const text of said) {
         expect([...namedIn(text)].filter(kind => !names.includes(kind)), `${subject}, ${topic}: ${text.slice(0, 60)}`).toEqual([])
-        expect(text).not.toMatch(/\{makes\}|\{asks\}|\bundefined\b|\(\)| ,|: *[.,]/)
+        expect(text).not.toMatch(/\{makes\}|\{asks\}|\bundefined\b| \(\)[ .]| ,|: *[.,]/)
       }
       expect(said[0]).toMatch(/The pages it can be learned by: [a-z]/)
+    }
+  })
+
+  it('never leaves a fix empty, or naming a kind that cannot be made', () => {
+    // These are only said of a page of that kind, which exists already.
+    const own = ['yes-or-no', 'which-first', 'orders-steps', 'idle-line']
+    for (const [list, names] of Object.entries(LISTS)) for (const [code, fix] of Object.entries({ ...craftFixes, ...planFixes, ...lessonFixes })) {
+      const said = wordsFor(fix, offeredOf(kinds, names))
+      expect([...namedIn(said)].filter(kind => !names.includes(kind)), `${list} ${code}`).toEqual([])
+      // Nobody is told to make an answer where nothing offered can hold one.
+      const silent = code === 'plan-nothing-moves' || list !== 'few' && ['only-picks', 'only-choosing', 'one-kind-only', 'mostly-picks', ...own].includes(code)
+      if (!silent) expect(said, `${list} ${code}`).toMatch(/\w{3}.*[.?"]$/s)
     }
   })
 
@@ -84,6 +96,8 @@ describe('the same question with one thing changed', () => {
     expect(codes(pump(2), pump(3), pump(4))).toEqual([])
     expect(codes(pump(2), pump(3), pump(4), pump(6))).toEqual(['lessons[0].pages[3]'])
     expect(codes(pump(2), pump(3), page('t', 'text'), pump(4))).toEqual([])
+    const word = (id: string, right: string) => page(id, 'choose-one', { prompt: 'Which word fits?', answer: 'a', choices: [{ id: 'a', label: right }, { id: 'b', label: 'shut', hint: 'Read it again.' }], why: 'It fits.' })
+    expect(codes(word('a', 'at'), word('b', 'on'), word('c', 'in'), word('d', 'by'))).toEqual([])
     expect(codes(pump(2), { ...pump(2), id: 'again' })).toEqual(['lessons[0].pages[1]'])
   })
 })

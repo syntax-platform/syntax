@@ -211,13 +211,13 @@ export function howToPlan({ subject, topic, request, learner, ...sent }: Pick<Pl
   return [
     `Nothing is saved yet. Read this, then call plan_course again with key "${keyOf(subject, level)}", level "${level}", name, picture, goal and lessons. Look nothing else up: that answer shows every kind of page and a whole lesson.`,
     ...(request ? [] : [askPart(app)]),
-    part('Plan'),
+    wordsFor(part('Plan'), offers),
     `## This level: ${LEVEL_NAMES[level]}\n\n${sent.level ? '' : `You did not say a level, so Syntax took this one. If it is another (${LEVELS.join(', ')}), call plan_course again with it and no lessons.\n\n`}The first lesson starts here. Nothing from the years before it, unless they asked for the basics.\n\n${levelNotes(level).ways}`,
     `## This subject\n\n${wordsFor(SUBJECT_NOTES[way]!, offers)}`,
     ...(order ? [`${wordsFor(order, offers)}\n\nPlan the first 5 that this learner needs, in this order, and name the rest in "later".`] : []),
     foundOn(way, topic, offers),
     `The course's "name": 2 to 5 words, at most 32 letters, for a card that says nothing else, so ${withWord(topic)} is in it. The rest makes them want to know: "How Tides Follow the Moon", "Order Lunch in Spanish", "Python Talks Back". No colon, no "from Scratch", and nothing that hides the subject, like "Why the Water Leaves".\n"picture": ${PICTURE_ASK}`,
-    `One lesson of a plan looks like this:\n${asWritten(EXAMPLE)}`,
+    `One lesson of a plan looks like this:\n${asWritten(offers.get('keypad') ? EXAMPLE : { ...EXAMPLE, by: 'choose-one: say what the second print shows' })}`,
   ].join('\n\n')
 }
 
@@ -550,7 +550,7 @@ export const lessonFixes = {
   'lesson-long': 'Cut what the next lesson does not need, or plan a second lesson for the rest with plan_course.',
   'word-unexplained': 'Say it in everyday words, or explain it on this page and send it in "words" with its meaning.',
   'word-asked-first': 'Ask it without that word, and name it on the text page after. Or say what it means in this page\'s "before".',
-  'only-picks': 'Turn one or two of the questions into fill-gaps, so the learner writes part of it from tiles.',
+  'only-picks': 'Turn one or two of the questions into fill-gaps, so the learner writes part of it from tiles. For a program, write-code does it too.',
   'mostly-picks': 'Send this page whole as another kind, on which the learner makes the answer: {makes}.',
   'not-learned-by': 'Make page 1 or 2 that page, sent whole with its "kind". The learner finds the idea out on it, before the text page names it.',
   'asks-meanings': 'Put a case on the left and what comes of it on the right: "The wire is cut" and "The bulb goes out". The text page has said what the words mean.',
@@ -570,7 +570,7 @@ export const lessonFixes = {
   'asking-long': 'Cut the scene to what the question needs, the question to ten words and each choice to a few.',
   'only-asks': 'Say first what they did, then ask or point: "You counted the 5 too. Is 5 less than 5?"',
   'same-reason': 'Say why this answer is right, with what stands on this page.',
-  'clues-in-english': 'Syntax reads and writes clues in English only. Ask it with another kind: choose-one or choose-many for what is sure, keypad for how many are left.',
+  'clues-in-english': 'Syntax reads and writes clues in English only. Send this page whole as another kind: {asks}.',
   'one-mould': craftFixes['one-mould'],
   'nothing-to-see': 'Say in words what it would show. The only figures a page can hold are code and bars.',
 } as const
@@ -982,7 +982,7 @@ function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, kinds
   const { ways, did, explanation } = levelNotes(level)
   return [
     start,
-    part('Write'),
+    wordsFor(part('Write'), kinds),
     `# Explaining at this level: ${LEVEL_NAMES[level]}\n\n${whole ? `${ways}\n\n` : ''}The questions explain, each with its own reason after it. Then a text page says once what is true of every case, and because of what, in one or two sentences. Here is one.\n\nWhat they had just done: ${did}\n\nThe text page after it:\n\n> ${explanation.replaceAll('\n', '\n> ')}\n\nIt names one new word at most; explain another in "before", on the page that first uses it. Amounts, steps and names they need go in "before", on the page where they use them. Speak to the learner as "you"; a scene has a named person only when two have to be told apart.`,
     `# The kinds of page\n\nThis is all you need of them; there is nothing to look up.\n\n${kindsText(kinds, plan)}\n\nAbove any page that asks, "before" shows something: a text, or ${plan.subject === 'code' ? "[{type:'code',language:'java',code:'...'}]" : "[{type:'bars',title:'...',bars:[{label:'...',value:3}]}]"}, or a list of both${plan.subject === 'code' ? '' : '. A bar has a label of 12 letters at most'}.\n\nAn answer is best in a few words. Make it long only when the answer itself has to be (a proof, a paragraph to judge, a piece of code), then make all of them on that page alike in length and different from their first words on, so that they can be told apart before they are opened.`,
     `# One whole lesson\n\nThis is how good a lesson should be. Take its shape and its care, not its words.${example.level === level ? '' : ` It is for ${LEVEL_NAMES[example.level]}; yours takes the steps, terms and questions of ${LEVEL_NAMES[level]}.`} It is written short here; send yours as JSON, with the same fields and no more: Syntax gives the ids.\n\n${example.pages.filter(({ kind }) => kinds.get(kind) && (kind !== 'solve-clues' || planInEnglish(plan))).map(({ kind, before, input }) => shownPage(kind, input, before)).join('\n')}`,
@@ -1011,7 +1011,7 @@ export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc
   }
   return [
     `Every planned lesson is made. The courseId is "${courseId}".`,
-    part('Look back'),
+    wordsFor(part('Look back'), offers),
     ...(plan.later.length ? [`The next parts are: ${plan.later.join('; ')}. If they want one, call plan_course with this courseId.`] : []),
   ].join('\n\n')
 }

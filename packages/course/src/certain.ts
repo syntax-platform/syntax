@@ -131,8 +131,10 @@ export function askedTwice(before: PageDoc | undefined, page: PageDoc): boolean 
 const withoutNumbers = (page: PageDoc) => askedIn(page).replace(/\d+(?:\.\d+)?/g, '#')
 /** The same question with one thing changed is how an idea is found out: 1 pump, then 2, then 4. After that it is a drill. */
 export const TIMES_ASKED = 3
+/** Shorter than this, only a sum or "What does line 3 print?", and four of those may well be four questions. */
+const A_SCENE = 8
 export function askedAgain(earlier: readonly PageDoc[], page: PageDoc): boolean {
-  if (NOT_ASKED.has(page.kind)) return false
+  if (NOT_ASKED.has(page.kind) || (askedIn(page).match(/[\p{L}\d.]+/gu)?.length ?? 0) < A_SCENE) return false
   const asking = earlier.filter(one => !NOT_ASKED.has(one.kind)).slice(-TIMES_ASKED)
-  return asking.length === TIMES_ASKED && asking.every(one => one.kind === page.kind && codeOf(one) === codeOf(page) && withoutNumbers(one) === withoutNumbers(page))
+  return asking.length === TIMES_ASKED && asking.every(one => one.kind === page.kind && codeOf(one) === codeOf(page) && withoutNumbers(one) === withoutNumbers(page) && numbersOf(askedIn(one)) !== numbersOf(askedIn(page)))
 }

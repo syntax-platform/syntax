@@ -20,7 +20,7 @@ const KNOWN = Object.fromEntries(Object.entries(PACKED).map(([channel, packed]) 
 
 type Tools = Pick<Actor, 'kind' | 'tools' | 'runId'>
 /** The kinds of page an AI may make; a person's own page may be of any: what is already in a course can always be read and changed. */
-export const kindsFor = (actor?: Tools | null): KindRegistry => (actor?.kind === 'person' ? kinds : actor?.tools ? KNOWN[actor.tools] : OFFERED)
+export const kindsFor = (actor?: Tools | null): KindRegistry => (actor?.kind === 'person' ? kinds : actor?.kind === 'ai' && actor.tools ? KNOWN[actor.tools] : OFFERED)
 export const showsPassages = (actor?: Tools | null): boolean => !!kindsFor(actor).get('passage')
 
 /** The pages as the card of these tools can show them. A released card leaves out a page it does not know, and the
