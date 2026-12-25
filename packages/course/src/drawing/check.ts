@@ -24,13 +24,13 @@ export const drawingFixes = {
 type Code = keyof typeof drawingFixes
 export interface Fault { path: (string | number)[]; code: Code; message: string; fix: string }
 
-const DRAWS_WITH: Record<string, true> = { from: true, to: true, at: true, r: true, wide: true, high: true, far: true, count: true, filled: true, arrow: true, value: true, angle: true, places: true, worth: true, y: true }
+const DRAWS_WITH: Record<string, true> = { from: true, to: true, at: true, r: true, wide: true, high: true, far: true, count: true, across: true, filled: true, arrow: true, value: true, angle: true, places: true, worth: true, y: true }
 
 /** Every amount in a thing, with where it stands. */
 function* amountsIn(value: unknown, path: (string | number)[]): Generator<{ amount: Amount; path: (string | number)[] }> {
   if (typeof value === 'number' || typeof value === 'string') yield { amount: value, path }
   else if (Array.isArray(value)) for (const [i, one] of value.entries()) yield* amountsIn(one, [...path, i])
-  else if (value && typeof value === 'object') for (const [key, one] of Object.entries(value)) if (DRAWS_WITH[key]) yield* amountsIn(one, [...path, key])
+  else if (value && typeof value === 'object') for (const [key, one] of Object.entries(value)) if (DRAWS_WITH[key] && !(key === 'across' && Array.isArray(one))) yield* amountsIn(one, [...path, key])
 }
 
 export function drawingFaults(picture: Picture, goal?: string, texts: { path: (string | number)[]; text?: string; rule?: string }[] = [], at: (string | number)[] = ['picture']): Fault[] {
@@ -41,7 +41,7 @@ export function drawingFaults(picture: Picture, goal?: string, texts: { path: (s
   const ranges = rangesOf(picture)
 
   for (const { name, count } of taps) {
-    if (types.has(name) || Object.hasOwn(picture.values, name)) say('drawing-name', at, `"${name}" is tapped and also a name in "values", or tapped twice.`, `Take "${name}" out of "values": "tap" makes the name by itself.`)
+    if (types.has(name) || (Object.hasOwn(picture.values, name) && !isRange(picture.values[name]!))) say('drawing-name', at, `"${name}" is tapped and also a name in "values", or tapped twice.`, `Take "${name}" out of "values": "tap" makes the name by itself.`)
     types.set(name, 'number')
     if (!Number.isInteger(count) || count < 1 || count > 60) say('drawing-tap', at, `What is tapped as "${name}" has no fixed number of pieces.`)
     else for (let i = 1; i <= count; i += 1) types.set(`${name}_${i}`, 'number')
@@ -62,6 +62,8 @@ export function drawingFaults(picture: Picture, goal?: string, texts: { path: (s
 
   for (const [name, value] of Object.entries(picture.values)) {
     const path = [...at, 'values', name]
+    // A range for what is tapped says nothing new.
+    if (isRange(value) && taps.some(tap => tap.name === name)) continue
     if (isRange(value)) {
       if (value.to <= value.from) say('drawing-range', path, `"${name}" goes from ${value.from} to ${value.to}, so it cannot move.`)
       else if (stopsOf(value).length < 2) say('drawing-range', path, `A step of ${value.step} is longer than the whole way from ${value.from} to ${value.to}.`)
@@ -117,9 +119,9 @@ export function drawingFaults(picture: Picture, goal?: string, texts: { path: (s
   const tries: Doing[] = [start, ...ranges.flatMap(([name, range]) => { const stops = stopsOf(range); return [stops[0]!, stops[Math.floor(stops.length / 2)]!, stops.at(-1)!].map(value => ({ ...start, [name]: value })) })]
   for (const { names, thing, path } of holds) for (const name of names) {
     const [low, high] = [0, 1].map(end => { const range = ranges.find(([one]) => one === name)![1]; const worth = worthOf(picture, { ...start, [name]: end ? stopsOf(range).at(-1)! : range.from }, { checked: false }); return [...amountsIn({ ...thing, worth: undefined }, [])].map(({ amount }) => amountOf(amount, worth)).join() })
-    if (low === high) say('drawing-still', path, `"${name}" is held here, and nothing of this thing moves with it.`, (thing as { type?: string }).type === 'row' ? `Pulling a row changes how many there are, so write "${name}" into "count", "filled" or "arrow".` : `Write "${name}" into its place or its size.`)
+    if (low === high) say('drawing-still', path, `"${name}" is held here, and nothing of this thing moves with it.`, (thing as { type?: string }).type === 'row' ? `Pulling a row changes how many there are, so write "${name}" into "count", "across", "filled" or "arrow".${[(thing as { worth?: Amount }).worth].some(worth => typeof worth === 'string') ? ' How heavy a piece is cannot be seen or pulled: let the learner pull how many ones lie on the other side.' : ''}` : `Write "${name}" into its place or its size.`)
   }
-  for (const [name] of ranges) if (!holds.some(hold => hold.names.includes(name))) say('drawing-hold', [...at, 'values', name], `Nothing can be taken hold of to change "${name}".`, `Add "hold": "${name}" to the thing that moves with it.`)
+  for (const [name] of ranges) if (!holds.some(hold => hold.names.includes(name))) say('drawing-hold', [...at, 'values', name], `Nothing can be taken hold of to change "${name}".`, `Add "hold": "${name}" to the thing that moves with it.${holds.length ? ` If "${name}" only follows from "${holds[0]!.names[0]}", write it in "values" as a formula in place of the range: "${name}": "2 * ${holds[0]!.names[0]}".` : ''}`)
 
   const pointed = [...partsOf(picture.draw)].flatMap(thing => (thing.type === 'row' && typeof thing.arrow === 'string' && !thing.hold ? [...namesIn(ruleOf(thing.arrow)).names] : []))
   for (const { names, thing, path } of holds) if ((thing as { type?: string }).type !== 'row' && names.some(name => pointed.includes(name))) say('drawing-twice', [...path, 'hold'], `"${names[0]}" already moves the arrow of a row, and here is a second thing for it that stands apart.`, `Put "hold": "${names[0]}" on the row itself and leave this one out.`)
@@ -138,6 +140,7 @@ export function drawingFaults(picture: Picture, goal?: string, texts: { path: (s
       for (const { amount, path: spot } of amountsIn(thing.type === 'bars' ? { places: thing.bars.map(bar => bar.value) } : thing, [...path, i])) {
         const value = typeof amount === 'string' && namesIn(ruleOf(amount)).names.has('answer') ? 0 : amountOf(amount, worth)
         if (!Number.isFinite(value)) { say('drawing-value', spot, `"${amount}" cannot be worked out${ranges.length ? ` when ${ranges.map(([name]) => `${name} is ${doing[name]}`).join(' and ')}` : ''}. Is something divided by 0?`); return }
+        if (spot.at(-1) === 'across' && value < 1) { say('drawing-value', spot, `"${amount}" comes to ${sayNumber(value)}, and at least 1 stands in a line.`, 'Change the range, or write max(1, ...) round it.'); return }
         if (['count', 'wide', 'high', 'r', 'filled'].includes(String(spot.at(-1))) && value < 0) { say('drawing-value', spot, `"${amount}" comes to ${sayNumber(value)}, and ${spot.at(-1) === 'count' ? 'a number of things' : 'a size'} cannot be below 0.`, 'Change the range, or write max(0, ...) round it.'); return }
       }
       for (const key of ['at', 'from', 'to'] as const) {

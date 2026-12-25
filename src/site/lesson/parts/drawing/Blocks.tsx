@@ -9,7 +9,8 @@ import { colorOf, movesWith, type PartProps } from './Scene'
 import { dependsOn, reach, someDoings } from './laid'
 import { SYMBOLS } from './symbols'
 
-export interface Room { w: number; h: number; phone: boolean; /** Rows and bars with names stand in one column after them, this wide. */ names: number; tight?: boolean; /** It stands under a shop, and starts where the shop does. */ column?: boolean }
+export interface Room { w: number; h: number; phone: boolean; /** Rows and bars with names stand in one column after them, this wide. */ names: number; tight?: boolean; /** It stands under a shop, and starts where the shop does. */ column?: boolean; /** How much larger than usual a shop is, where there is room. */ big?: number }
+export const shopWide = (big = 1) => Math.round(420 * big)
 type Props<T extends Block['type']> = PartProps & { thing: Extract<Block, { type: T }>; room: Room }
 
 const useWorth = ({ picture, drawn, doing, look, said }: PartProps) => {
@@ -27,7 +28,7 @@ const fitted = (says: string | undefined, room = 50) => (says && says.length > 2
 
 /** One piece in a row, 64 across. */
 function Piece({ of, says, slab }: { of: RowThing['of']; says?: string; slab?: boolean }): ReactNode {
-  if (of === 'part') return null
+  if (of === 'part' || of === 'pane') return null
   if (slab) return <><rect className="d-side" x={-78} y={-27} width={156} height={58} rx={10} /><rect className="d-solid" x={-78} y={-31} width={156} height={56} rx={10} /><text className="d-on" y={-3}>{says}</text></>
   if (of === 'block') return <><rect className="d-side" x={-29} y={-26} width={58} height={58} rx={11} /><rect className="d-solid" x={-29} y={-29} width={58} height={55} rx={11} />{says ? <text className="d-on" y={-1} style={fitted(says)}>{says}</text> : null}</>
   if (of === 'dot') return <><circle className="d-solid" r={26} />{says ? <text className="d-on" style={fitted(says, 44)}>{says}</text> : null}</>
@@ -73,7 +74,7 @@ export function loadOf(sides: readonly { most: number; across: number }[][], w: 
 }
 
 type RowProps = Props<'row'> & { taken?: { cell: number; turned: boolean } }
-export const Row = (props: RowProps) => (props.thing.of === 'part' ? <Parted {...props} /> : <Pieces {...props} />)
+export const Row = (props: RowProps) => (props.thing.of === 'pane' || (props.thing.of === 'part' && props.thing.across && !props.thing.hold) ? <Sheet {...props} /> : props.thing.of === 'part' ? <Parted {...props} /> : <Pieces {...props} />)
 
 /** What of a row is coloured: so many from the left, or from one to another. */
 const isFilled = (filled: RowThing['filled'], worth: ReturnType<typeof worthOf>) => {
@@ -86,7 +87,7 @@ const wordOn = (says: RowThing['says'], piece: number, worth: ReturnType<typeof 
 function leadOf(thing: RowThing, hold: string | null, picture: Picture) {
   const colored = Array.isArray(thing.filled) ? thing.filled[1] : thing.filled
   const by = (amount: RowThing['count'] | undefined) => amount !== undefined && !!hold && dependsOn(amount, hold, picture)
-  return by(thing.arrow) ? { of: 'arrow' as const, amount: thing.arrow! } : by(colored) ? { of: 'filled' as const, amount: colored! } : { of: 'count' as const, amount: thing.count }
+  return by(thing.across) ? { of: 'across' as const, amount: thing.across! } : by(thing.arrow) ? { of: 'arrow' as const, amount: thing.arrow! } : by(colored) ? { of: 'filled' as const, amount: colored! } : { of: 'count' as const, amount: thing.count }
 }
 
 /** One bar cut into equal parts. */
@@ -126,6 +127,35 @@ function Parted({ thing, room, ...part }: RowProps) {
     </div>
   )
 }
+
+/** How many stand in a line now. */
+const acrossOf = (thing: RowThing, worth: ReturnType<typeof worthOf>) => (thing.across === undefined ? undefined : Math.max(1, Math.round(amountOf(thing.across, worth)) || 1))
+
+/** One sheet cut into squares: a bar of chocolate, a garden, or the panes of a window. */
+function Sheet({ thing, room, ...part }: RowProps) {
+  const { picture, doing, look, handling, onTap } = part
+  const { worth, real } = useWorth(part)
+  const count = clamp(Math.round(amountOf(thing.count, worth)) || 1, 1, 100)
+  const glass = thing.of === 'pane'
+  const across = Math.min(acrossOf(thing, worth) ?? (count > 5 ? Math.ceil(count / 2) : count), count), lines = Math.ceil(count / across)
+  const edge = glass ? 44 : 0, sill = glass ? 18 : 0
+  const cell = Math.max(24, Math.min((room.w - edge * 2 - 12) / across, (room.h - (glass ? 32 : 0) - sill - 12) / lines, room.phone ? 96 : 124))
+  const on = thing.tap && Array.isArray(doing[thing.tap]) ? doing[thing.tap] as number[] : []
+  const tapped = usePainting(thing.tap, on, handling.locked, onTap)
+  const filled = thing.tap || thing.filled !== undefined ? isFilled(thing.filled, worth) : () => (glass ? 0 : 1)
+  const color = thing.color ? colorOf(thing, movesWith(thing, picture, changing(picture))) : 'c-one c-answer'
+  return (
+    <div className={`d-sheet ${color || 'c-inky'}`} data-look={look} data-glass={glass || undefined}>
+      <div className="d-parted" style={{ display: 'grid', gridTemplateColumns: `repeat(${across}, ${cell}px)`, gridAutoRows: cell }}>
+        {Array.from({ length: count }, (_, i) => {
+          const full = thing.tap ? (on.includes(i) ? 1 : 0) : filled(i), says = wordOn(thing.says, i, real)
+          const inside = <><i style={{ transform: `scaleX(${full})` }} />{glass ? <svg className="d-glint" viewBox="0 0 100 100" aria-hidden="true"><path d="M22 46L46 22M22 68L34 56" /></svg> : null}{says ? <b data-on={full > 0.5 || undefined}>{says}</b> : null}</>
+          return tapped ? <button key={i} type="button" {...tapped(i, `${glass ? 'Pane' : 'Part'} ${i + 1} of ${count}`, across)}>{inside}</button> : <span key={i}>{inside}</span>
+        })}
+      </div>
+    </div>
+  )
+}
 const Arrow = ({ x, y, held }: { x: number; y: number; held: boolean }) => <svg className={`d-pointer${held ? ' c-one c-answer' : ''}`} width={24} height={20} viewBox="0 0 24 20" aria-hidden="true" style={{ transform: `translate(${x - 12}px, ${y + 4}px)` }}><path className="d-full" d="M12 2L22 18H2Z" /></svg>
 
 function Pieces({ thing, room, taken, ...part }: RowProps) {
@@ -144,6 +174,8 @@ function Pieces({ thing, room, taken, ...part }: RowProps) {
   const lead = leadOf(thing, hold, picture)
   const points = thing.arrow !== undefined
   const under = !points ? 0 : lead.of === 'arrow' ? 68 : 28
+  // Lines that grow longer and shorter: each piece walks to its new place, in the room that the longest line asks for.
+  const flows = typeof thing.across === 'string'
   const grip = !hold || lead.of === 'arrow' ? 0 : lead.of === 'filled' ? 24 : taken ? 40 : 72
   const named = thing.name ? room.names : 0
   const least = points ? 24 : room.phone ? (thing.hold && most <= 12 ? 44 : 30) : 40
@@ -152,15 +184,19 @@ function Pieces({ thing, room, taken, ...part }: RowProps) {
   const fits = Math.max(1, Math.floor(wide / least))
   // Lines of ten, unless they would be so low that a longer line is better.
   const tens = Math.min(10, most), low = !taken && (room.h - under) / Math.ceil(most / tens) < 44 && fits > tens
-  const want = Math.min(thing.across ?? (points || low ? most : tens), most)
-  const across = want <= fits ? want : Math.ceil(want / Math.ceil(want / fits))
+  const longest = useMemo(() => Math.min(20, mostOf(picture, [thing.across ?? 1])), [picture, thing])
+  const want = Math.min(acrossOf(thing, real) ?? (points || low ? most : tens), most)
+  const across = flows || want <= fits ? want : Math.ceil(want / Math.ceil(want / fits))
   const lines = Math.ceil(most / across)
+  const lengths = useMemo(() => (flows ? someDoings(picture).map(doing => acrossOf(thing, worthOf(picture, doing, { checked: false }))!) : []), [flows, picture, thing])
   const near = room.phone ? 20 : 17
   // Money is one size whether there is little of it or much.
   const largest = thing.of === 'coin' ? (room.tight ? 34 : room.phone ? 44 : 54) : room.phone ? 70 : 88
-  const cell = Math.max(16, Math.min(largest, taken ? Math.min(taken.cell, room.phone ? 56 : 78) : Math.min(wide / across - gap, ((room.h - under) / lines - gap) / tall)))
+  const cell = Math.max(16, Math.min(largest, taken ? Math.min(taken.cell, room.phone ? 56 : 78) : flows ? Math.min(...lengths.map(one => Math.min(wide / one - gap, ((room.h - under) / Math.ceil(most / one) - gap) / tall))) : Math.min(wide / across - gap, ((room.h - under) / lines - gap) / tall)))
+  // A pile grows up from where it stands.
+  const pile = !taken && across === 1 && lines > 1 && !flows && !points && !thing.tap && !Array.isArray(thing.says)
   // Stood on end, a row of five is a pile of five.
-  const spot = (i: number) => (taken?.turned ? [Math.floor(i / across), i % across] : [i % across, Math.floor(i / across)]) as [number, number]
+  const spot = (i: number) => (taken?.turned ? [Math.floor(i / across), i % across] : pile ? [0, lines - 1 - i] : [i % across, Math.floor(i / across)]) as [number, number]
   // On a balance what there is stands on the pan, with no room kept over it.
   const [columns, rows] = taken?.turned ? [lines, across] : [across, taken && !thing.tap ? Math.max(1, Math.ceil((count - 1e-6) / across)) : lines]
   const [stepX, stepY] = [cell + gap, cell * tall + gap]
@@ -173,13 +209,13 @@ function Pieces({ thing, room, taken, ...part }: RowProps) {
   // What goes on fades out on the line it stands in.
   const shown = Math.min(more ? across * Math.ceil((count + 1) / across) : 200, Math.ceil(count - 0.02) + (more ? 2 : 0))
   const at = amountOf(lead.amount, worth)
-  const endRow = Math.floor(Math.max(0, at - 1e-6) / across), end = { x: at - endRow * across, y: endRow }
+  const endRow = lead.of === 'across' ? 0 : Math.floor(Math.max(0, at - 1e-6) / across), end = { x: at - endRow * across, y: pile ? lines - Math.max(at, 0.5) : endRow }
   const range = hold ? Object.fromEntries(rangesOf(picture))[hold] : undefined
   const countAt = (numbers: Numbers) => amountOf(lead.amount, worthOf(picture, { ...doing, ...numbers }, { checked: false }))
   return (
     <div className="d-row" data-look={look} data-named={thing.name ? '' : undefined} style={room.column && hold ? { width: room.w, justifyContent: 'flex-start' } : undefined}>
-      {thing.name && !taken ? <span className="d-rowname" style={{ width: named || undefined, lineHeight: `${cell * tall}px` }}>{fillWords(thing.name, real)}</span> : null}
-      <div ref={box} className={`d-pieces ${color}`} style={{ width: columns * stepX - gap + grip, height: rows * stepY - gap + under }}>
+      {thing.name && !taken ? <span className="d-rowname" style={{ width: named || undefined, lineHeight: `${cell * tall}px`, ...(pile ? { alignSelf: 'flex-end' } : {}) }}>{fillWords(thing.name, real)}</span> : null}
+      <div ref={box} className={`d-pieces ${color}`} data-flows={flows || undefined} style={{ width: (flows ? Math.min(most, longest) : columns) * stepX - gap + grip, height: (flows ? Math.max(...lengths.map(one => Math.ceil(most / one))) : rows) * stepY - gap + under }}>
         {Array.from({ length: Math.max(shown, thing.tap ? most : 0) }, (_, i) => {
           const beyond = more && i >= count
           const part = beyond ? 1 : clamp(count - i, 0, 1)
@@ -187,16 +223,16 @@ function Pieces({ thing, room, taken, ...part }: RowProps) {
           const place = { width: cell, height: cell * tall, ...(slab ? { left: '50%', marginLeft: -cell / 2, overflow: 'visible' } : {}), ...(beyond ? { opacity: i - count < 1 ? 0.4 : 0.14 } : {}), transform: `translate(${spot(i)[0] * stepX}px, ${spot(i)[1] * stepY}px)` }
           const says = wordOn(thing.says, i, real)
           const inside = (
-            <svg viewBox={`-32 ${-32 * tall} 64 ${64 * tall}`} className={fresh ? 'd-drop' : undefined} data-empty={whole ? undefined : ''} style={fresh ? { animationDelay: `${Math.min(i, 12) * 60}ms` } : part < 1 ? { clipPath: `inset(-4px ${(1 - part) * 100}% -4px 0)` } : undefined}>
+            <svg viewBox={`-32 ${-32 * tall} 64 ${64 * tall}`} className={fresh ? 'd-drop' : undefined} data-empty={whole ? undefined : ''} style={fresh ? { animationDelay: `${Math.min(i, 12) * 60}ms` } : part < 1 ? { clipPath: pile ? `inset(${(1 - part) * 100}% -4px -4px)` : `inset(-4px ${(1 - part) * 100}% -4px 0)` } : undefined}>
               <g className="d-place" data-read={Array.isArray(thing.says) || undefined}><Piece of={thing.of} says={Array.isArray(thing.says) ? says : undefined} /></g><g className="d-piece"><Piece of={thing.of} says={says} slab={slab} /></g>
             </svg>
           )
           return tapped ? <button key={i} type="button" className="d-cell" style={place} {...tapped(i, Array.isArray(thing.says) ? says ?? `${i + 1}` : `${says ?? thing.of} ${i + 1} of ${most}`, across, taken?.turned)}>{inside}</button> : <span key={i} className="d-cell" style={place}>{inside}</span>
         })}
         {points ? <Arrow x={(amountOf(thing.arrow!, worth) - 0.5) * stepX - gap / 2} y={cell * tall} held={lead.of === 'arrow'} /> : null}
-        {hold && range && !more ? <Hold {...handling} sheet={box} way="x" settled={look !== 'asking'} at={lead.of === 'arrow' ? { x: (at - 0.5) * stepX - gap / 2, y: cell * tall + 44 } : { x: end.x * stepX + near, y: end.y * stepY + (cell * tall) / 2 }} stops={{ [hold]: { min: range.from, max: range.to, step: range.step } }} label={range.name ?? thing.name ?? `How many ${thing.of}s`}
+        {hold && range && !more ? <Hold {...handling} sheet={box} way={pile ? 'y' : 'x'} settled={look !== 'asking'} at={lead.of === 'arrow' ? { x: (at - 0.5) * stepX - gap / 2, y: cell * tall + 44 } : { x: end.x * stepX + near, y: end.y * stepY + (cell * tall) / 2 }} stops={{ [hold]: { min: range.from, max: range.to, step: range.step } }} label={range.name ?? thing.name ?? `How many ${thing.of}s`}
           says={`${sayNumber(handling.values[hold]!)}${range.unit ? ` ${range.unit}` : ''}`}
-          read={p => { if (lead.of === 'arrow') return reach({ x: (p.x + gap / 2) / stepX + 0.5, y: 0 }, [hold], picture, handling.values, numbers => ({ x: countAt(numbers), y: 0 })); const line = lines > 1 ? clamp(Math.floor(p.y / stepY), 0, lines - 1) : 0; return reach({ x: line * across + clamp((p.x - near) / stepX, 0, across), y: 0 }, [hold], picture, handling.values, numbers => ({ x: countAt(numbers), y: 0 })) }} /> : null}
+          read={p => { if (lead.of === 'arrow') return reach({ x: (p.x + gap / 2) / stepX + 0.5, y: 0 }, [hold], picture, handling.values, numbers => ({ x: countAt(numbers), y: 0 })); if (lead.of === 'across') return reach({ x: (p.x - near) / stepX, y: 0 }, [hold], picture, handling.values, numbers => ({ x: countAt(numbers), y: 0 })); if (pile) return reach({ x: lines - (p.y - (cell * tall) / 2) / stepY, y: 0 }, [hold], picture, handling.values, numbers => ({ x: countAt(numbers), y: 0 })); const line = lines > 1 ? clamp(Math.floor(p.y / stepY), 0, lines - 1) : 0; return reach({ x: line * across + clamp((p.x - near) / stepX, 0, across), y: 0 }, [hold], picture, handling.values, numbers => ({ x: countAt(numbers), y: 0 })) }} /> : null}
       </div>
     </div>
   )
@@ -259,13 +295,13 @@ export function Balance({ thing, room, ...part }: Props<'balance'>) {
   const drop = Math.sin(tilt * Math.PI / 180) * arm
   // One that never moves needs no room to tip.
   const sway = [...thing.left, ...thing.right].some(row => row.tap || movesWith(row, picture, changing(picture))) ? arm * Math.sin(9 * Math.PI / 180) : 0
-  const [sides, gap] = [[thing.left, thing.right].map(rows => rows.map(row => ({ most: Math.max(1, Math.ceil(mostOf(picture, [row.count]) - 1e-9)), across: row.across ?? 5 }))), room.phone ? 5 : 8]
+  const [sides, gap] = [[thing.left, thing.right].map(rows => rows.map(row => ({ most: Math.max(1, Math.ceil(mostOf(picture, [row.count]) - 1e-9)), across: acrossOf(row, real) ?? 5 }))), room.phone ? 5 : 8]
   // A row that is pulled longer grows across, and needs room for its handle.
   const pulled = [...thing.left, ...thing.right].some(row => row.hold)
   const taken = loadOf(sides, pan - 12 - (pulled ? 40 : 0), top - sway - 26, gap, !pulled)
   const load = (rows: RowThing[], side: -1 | 1) => (
     <div className="d-load" style={{ width: pan, left: w / 2 + side * arm - pan / 2, bottom: h - top + 16, transform: `translateY(${side * drop}px)` }}>
-      {rows.map((row, i) => <Row key={i} {...part} taken={taken} thing={{ ...row, across: row.across ?? 5 }} room={{ w: 4000, h: 4000, phone: room.phone, names: 0 }} />)}
+      {rows.map((row, i) => <Row key={i} {...part} taken={taken} thing={{ ...row, across: acrossOf(row, real) ?? 5 }} room={{ w: 4000, h: 4000, phone: room.phone, names: 0 }} />)}
     </div>
   )
   return (
@@ -321,7 +357,7 @@ export function Sum({ thing, room: _, ...part }: Props<'sum'>) {
 
 export function Card({ thing, room, ...part }: Props<'card'>) {
   if (thing.looks === 'shop') return (
-    <div className={`d-card d-shop ${thing.color ? colorOf(thing, false) : ''}`} data-looks="shop" style={room.column ? { width: Math.min(room.w - (room.phone ? 24 : 0), 420) } : undefined}>
+    <div className={`d-card d-shop ${thing.color ? colorOf(thing, false) : ''}`} data-looks="shop" style={{ ...(room.column ? { width: Math.min(room.w - (room.phone ? 24 : 0), shopWide(room.big)) } : {}), ...(room.big ? { fontSize: `calc(var(--draw-number) * ${room.big})`, width: `min(100%, ${shopWide(room.big)}px)` } : {}) }}>
       {thing.title ? <p className="d-sign"><Live {...part} text={thing.title} /></p> : null}
       <div className="d-front">
         <div className="d-prices">{thing.lines.map((line, i) => { const cut = line.search(/:\s/); return cut < 0 ? <p key={i}><Live {...part} text={line} /></p> : <p key={i}><span><Live {...part} text={line.slice(0, cut)} /></span><b><Live {...part} text={line.slice(cut + 1).trim()} /></b></p> })}</div>

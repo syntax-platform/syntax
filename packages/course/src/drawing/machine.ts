@@ -64,7 +64,10 @@ const cleanly = (value: number) => Math.round(value * 1e9) / 1e9
 export function stopsOf({ from, to, step }: Range): number[] {
   return Array.from({ length: Math.max(0, Math.min(1000, Math.floor((to - from) / step + 1e-6))) + 1 }, (_, i) => cleanly(from + i * step))
 }
-export const rangesOf = ({ values }: Picture): [string, Range][] => Object.entries(values).flatMap(([name, value]) => (isRange(value) ? [[name, value] as [string, Range]] : []))
+export const rangesOf = ({ values, draw }: Picture): [string, Range][] => {
+  const tapped = new Set([...partsOf(draw)].map(thing => ('tap' in thing ? thing.tap : undefined)))
+  return Object.entries(values).flatMap(([name, value]) => (isRange(value) && !tapped.has(name) ? [[name, value] as [string, Range]] : []))
+}
 
 export function beginDoing(picture: Picture): Doing {
   return Object.fromEntries([...rangesOf(picture).map(([name, range]) => [name, range.start ?? range.from]), ...tapsOf(picture).map(({ name }) => [name, []])]) as Doing
@@ -82,7 +85,7 @@ export function worthOf(picture: Picture, doing: Doing, { checked, solved = fals
     for (let i = 0; i < count; i += 1) worth[`${name}_${i + 1}`] = on.includes(i) ? 1 : 0
   }
   for (const [name, value] of Object.entries(picture.values)) {
-    if (isRange(value)) worth[name] = doing[name] as number ?? value.start ?? value.from
+    if (isRange(value)) worth[name] ??= doing[name] as number ?? value.start ?? value.from
     else worth[name] = amountOf(value, worth, true)
   }
   return worth

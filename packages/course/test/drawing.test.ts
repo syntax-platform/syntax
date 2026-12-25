@@ -32,3 +32,23 @@ test('an AI is told of every part of a drawing once, in a few thousand letters',
   expect(input.length).toBeLessThan(7500)
   for (const part of ['point', 'line', 'arrow', 'angle', 'circle', 'box', 'shape', 'curve', 'grid', 'ruler', 'words', 'thing', 'turn', 'row', 'card', 'bars', 'balance', 'sum', 'table', 'beside']) expect(input.split(`{ type: "${part}"`)).toHaveLength(2)
 })
+
+const said = (picture: object, goal: string) => {
+  const read = takeHoldKind.input.safeParse({ prompt: 'Do it.', goal, wrong: [{ say: 'Look again.' }], why: 'So it is.', picture: { says: 'A picture.', ...picture } })
+  return read.success ? '' : read.error.issues.map(issue => `${issue.message} ${(issue as { params?: { fix?: string } }).params?.fix ?? ''}`).join(' ')
+}
+
+test('what is tapped may also have a range, for that says nothing else', () => {
+  const lamp = (tap: string, at: number) => ({ type: 'thing', what: 'lamp', at: [at, 0], tap })
+  expect(said({ values: { a: { from: 0, to: 1 }, b: { from: 0, to: 1 } }, draw: [lamp('a', 0), lamp('b', 2)] }, 'a = 1 and b = 0')).toBe('')
+  expect(said({ values: { a: 3 }, draw: [lamp('a', 0), lamp('b', 2)] }, 'a = 1')).toContain('Take "a" out of "values"')
+})
+
+test('the length of the lines of a row can be what is pulled', () => {
+  expect(said({ values: { a: { from: 1, to: 7, start: 3 } }, draw: [{ type: 'row', count: 7, across: 'a', hold: 'a' }] }, 'a = 7')).toBe('')
+  expect(said({ values: { a: { from: 0, to: 7, start: 3 } }, draw: [{ type: 'row', count: 7, across: 'a', hold: 'a' }] }, 'a = 7')).toContain('at least 1 stands in a line')
+})
+
+test('a number that only follows is asked for as a formula', () => {
+  expect(said({ values: { d: { from: 1, to: 10 }, k: { from: 2, to: 20 } }, draw: [{ type: 'line', from: [0, 0], to: ['d', 0], hold: 'd' }, { type: 'sum', says: '{k}' }] }, 'k = 10')).toContain('"k": "2 * d"')
+})

@@ -30,13 +30,13 @@ const named = { name: Short.optional().describe('A few words or a letter written
 
 /** Something that stands at a place. */
 export const THINGS = ['lamp', 'eye', 'person', 'ball', 'weight', 'car', 'cup', 'coin', 'switch', 'sun', 'house', 'tree', 'magnet', 'drop', 'battery', 'heart'] as const
-export const PIECES = ['block', 'part', 'dot', 'ticket', 'coin', 'ball', 'person', 'lamp', 'drop', 'heart', 'cup'] as const
+export const PIECES = ['block', 'part', 'dot', 'ticket', 'coin', 'ball', 'person', 'lamp', 'drop', 'heart', 'cup', 'pane'] as const
 
 const Row = z.strictObject({
   type: z.literal('row'),
-  of: z.enum(PIECES).default('block').describe('"part" cuts one long bar into equal parts, so a bar of 4 parts is as long as one of 8.'),
+  of: z.enum(PIECES).default('block').describe('"part" cuts one long bar into equal parts, so a bar of 4 parts is as long as one of 8. "pane" makes them the panes of one window.'),
   count: Amount.describe('How many.'),
-  across: z.number().int().min(1).max(20).optional().describe('How many stand side by side before a new line starts. Left out, all of them up to 10.'),
+  across: z.union([z.number().int().min(1).max(20), Formula]).optional().describe('How many stand side by side before a new line starts, or a formula, and then the pieces move into new lines. 1 makes a pile. Left out, all of them up to 10. With it, a "part" is a square of one sheet.'),
   filled: z.union([Amount, z.tuple([Amount, Amount])]).optional().describe('How many of them, from the left, are coloured, or from which to which: [3, 5]. The others are empty places. Left out, all.'),
   arrow: Amount.optional().describe('An arrow points at the piece with this number. The first is 1.'),
   says: z.union([z.string(), z.array(z.string()).min(1).max(20)]).refine(says => [says].flat().every(one => one.trim() && one.length <= 6), 'What stands on a piece is 1 to 6 characters.').optional().describe('Written on each piece: "x". Or one for each: ["2", "5", "9"].'),

@@ -45,7 +45,11 @@ function marksOf({ thing, ground }: Laid, worth: Worth, look: Look): Mark[] {
   const grip = 'hold' in thing && thing.hold ? 25 : 6
   switch (thing.type) {
     case 'point': return [mark(at(thing.at), Math.max(grip, thing.name ? 26 : 10))]
-    case 'line': case 'arrow': return [mark(at(thing.from), 10), mark(at(thing.to), Math.max(grip, 10))]
+    case 'line': case 'arrow': {
+      // Pulled both ways, it has the number of each step outside its corner.
+      const steps = Array.isArray(thing.hold)
+      return [steps ? mark(at(thing.from), 10, number * 1.6) : mark(at(thing.from), 10), steps ? mark(at(thing.to), Math.max(grip, number * 1.9), grip) : mark(at(thing.to), Math.max(grip, 10))]
+    }
     case 'angle': {
       const [from, to] = [amountOf(thing.from, worth), amountOf(thing.to, worth)]
       const far = thing.far === undefined ? 0 : amountOf(thing.far, worth)
@@ -55,7 +59,10 @@ function marksOf({ thing, ground }: Laid, worth: Worth, look: Look): Mark[] {
     case 'circle': { const [x, y] = at(thing.at), r = Math.abs(amountOf(thing.r, worth)); return [mark([x - r, y]), mark([x + r, y], grip), mark([x, y - r], thing.name ? 44 : undefined), mark([x, y + r])] }
     case 'box': { const [x, y] = placeOf(thing.at, worth), [w, h] = [amountOf(thing.wide, worth), amountOf(thing.high, worth)]; return ([[x, y], [x + w, y], [x, y + h], [x + w, y + h]] as [number, number][]).map(corner => mark(at(corner), grip)) }
     case 'shape': return thing.places.map(place => mark(at(place)))
-    case 'curve': return sampleCurve(thing, worth, 24).map(([x, y]) => mark(at([x, y])))
+    case 'curve': {
+      const name = thing.name ? wideOf(thing.name.replace(/\{[^}]*\}/g, '00'), number) + 16 : 6
+      return sampleCurve(thing, worth, 24).map(([x, y], i, all) => mark(at([x, y]), 6, i === all.length - 1 && thing.name ? number * 1.6 : 6, i === all.length - 1 ? name : 6))
+    }
     case 'grid': return [mark(at(thing.from)), mark(at(thing.to))]
     case 'ruler': {
       const [a, b] = [at(thing.from), at(thing.to)]

@@ -147,8 +147,12 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
       const [ex, ey] = goal ? endOf(goal, picture, real) : [0, 0]
       const color = colorOf(thing, true)
       lines.push(<g key={`${key}steps`} className={color}><path className="d-frame d-dash" style={{ opacity: 0.55 }} d={`M${from.x} ${from.y}H${end.x}V${end.y}`} /></g>)
-      if (ex !== fx) say(`${key}x`, sayNumber(Math.round((ex - fx) * 100) / 100), [{ x: (from.x + end.x) / 2, y: from.y, anchor: 'middle' }], color)
-      if (ey !== fy) say(`${key}y`, sayNumber(Math.round((ey - fy) * 100) / 100), [{ x: end.x, y: (from.y + end.y) / 2, anchor: 'middle' }], color)
+      const [right, up] = [end.x >= from.x, end.y <= from.y]
+      alongLine(from, { x: end.x, y: from.y }, 2)
+      alongLine({ x: end.x, y: from.y }, end, 2)
+      // Outside the corner that the two steps make.
+      if (ex !== fx) say(`${key}x`, sayNumber(Math.round((ex - fx) * 100) / 100), [{ x: (from.x + end.x) / 2, y: from.y + style.number * (up ? 0.95 : -0.95), anchor: 'middle' }], color, 'd-now')
+      if (ey !== fy) say(`${key}y`, sayNumber(Math.round((ey - fy) * 100) / 100), [{ x: end.x + (right ? 10 : -10), y: (from.y + end.y) / 2, anchor: right ? 'start' : 'end' }], color, 'd-now')
     }
   })
 
@@ -265,7 +269,8 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
         const [first, last] = [points[0]!, points.at(-1)!]
         const floor = at(onGround([0, 0], worth, ground)).y
         push(lines, <g key={key} className={color}>{thing.filled ? <path className="d-soft" d={`${d}L${last.x} ${floor}L${first.x} ${floor}Z`} /> : null}<path className={`d-line${thing.dashed ? ' d-dash' : ''}`} d={d} /></g>)
-        if (name) say(key, name, [0.85, 0.7, 0.55, 0.3].flatMap((part, i) => { const p = points[Math.floor(part * (points.length - 1))]!; return [{ x: p.x, y: p.y - style.number, anchor: 'middle' as const, cost: i }, { x: p.x, y: p.y + style.number, anchor: 'middle' as const, cost: i + 0.5 }] }), color)
+        // Its name stands at its end, where the eye arrives.
+        if (name) say(key, name, [{ x: last.x + 10, y: last.y, anchor: 'start' }, { x: last.x + 10, y: last.y - style.number, anchor: 'start', cost: 0.5 }, { x: last.x + 10, y: last.y + style.number, anchor: 'start', cost: 0.6 }, ...[0.85, 0.7, 0.55, 0.3].flatMap((part, i) => { const p = points[Math.floor(part * (points.length - 1))]!; return [{ x: p.x, y: p.y - style.number, anchor: 'middle' as const, cost: 4 + i }, { x: p.x, y: p.y + style.number, anchor: 'middle' as const, cost: 4.5 + i }] })], color)
         break
       }
       case 'ruler': {

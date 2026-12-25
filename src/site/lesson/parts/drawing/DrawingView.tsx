@@ -4,8 +4,8 @@ import { beginDoing, isTrue, partsOf, rangesOf, tapsOf, worthOf, type Beside, ty
 import type { AnswerLook } from '../../../course/pageTypes'
 import '../figures/hand.css'
 import './drawing.css'
-import { BlockView } from './Blocks'
-import { useDrawn, useSheet, type Numbers } from './hand'
+import { BlockView, shopWide } from './Blocks'
+import { clamp, useDrawn, useSheet, type Numbers } from './hand'
 import { Scene, type PartProps } from './Scene'
 import { isPlaced } from './laid'
 
@@ -75,16 +75,18 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
     if (last?.length === 1 && against(whenOf(last[0]!), whenOf(section))) last.push(section); else all.push([section])
     return all
   }, [])
+  // What stands under a single shop is as wide as the shop, and a shop is larger where there is room for it.
+  const shop = picture.draw.some(thing => thing.type === 'card' && thing.looks === 'shop')
+  const besides = picture.draw.flatMap(thing => (thing.type === 'beside' && thing.draw.some(one => one.type === 'card' && one.looks === 'shop') ? [thing.draw.length] : []))
+  const big = phone ? 1 : clamp(Math.min((shop ? w / 420 : (w / Math.max(1, ...besides)) / 290), h / (110 + 105 * places.length)), 1, 1.4)
+  const column = shop ? Math.min(w - (phone ? 24 : 0), shopWide(big)) : w
   const most = (place: Section[], of: (section: Section) => number) => Math.max(...place.map(of))
-  const free = h - gap * (places.length - 1) - places.reduce((sum, place) => sum + most(place, section => fixedOf(section, phone, tight)), 0)
+  const free = h - gap * (places.length - 1) - places.reduce((sum, place) => sum + most(place, section => fixedOf(section, phone, tight) * big), 0)
   const shares = places.reduce((sum, place) => sum + most(place, shareOf), 0) || 1
   const roomOf = (place: Section[]) => Math.max(32, (free * most(place, shareOf)) / shares)
-  // What stands under a single shop is as wide as the shop.
-  const shop = picture.draw.some(thing => thing.type === 'card' && thing.looks === 'shop')
-  const column = shop ? Math.min(w - (phone ? 24 : 0), 420) : w
   const draw = (block: Block, key: number, wide: number, tall: number): ReactNode => {
     const hidden = 'when' in block && !isTrue(block.when, worth)
-    return <div key={`${key}${hidden}`} className="d-block" data-type={block.type} data-hidden={hidden || undefined} aria-hidden={hidden || undefined}><BlockView {...part} thing={block} room={{ w: wide, h: tall, phone, names: nameWide, tight, column: column < w }} /></div>
+    return <div key={`${key}${hidden}`} className="d-block" data-type={block.type} data-hidden={hidden || undefined} aria-hidden={hidden || undefined}><BlockView {...part} thing={block} room={{ w: wide, h: tall, phone, names: nameWide, tight, column: column < w, big: phone ? undefined : big }} /></div>
   }
   return (
     <div ref={ref} className="sx-draw" data-look={look} data-bars={bars || undefined} data-tight={tight || undefined} style={{ gap }}>

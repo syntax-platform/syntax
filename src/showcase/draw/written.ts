@@ -68,7 +68,7 @@ export const WRITTEN: Written = {
         { type: 'grid', from: [0, 0], to: [8, 5] },
         { type: 'arrow', from: [0, 0], to: [4, 1], name: 'a' },
         { type: 'arrow', from: [0, 0], to: [1, 3], color: 'pink', name: 'b' },
-        { type: 'arrow', from: [4, 1], to: [5, 4], color: 'pink', when: 'checked' },
+        { type: 'arrow', from: [4, 1], to: [5, 4], color: 'pink', name: 'b', when: 'checked' },
         { type: 'line', from: [0, 0], to: ['x', 'y'], hold: ['x', 'y'] },
       ],
     },
@@ -78,7 +78,7 @@ export const WRITTEN: Written = {
   },
   'w-panes': {
     prompt: 'Colour 3/4 of the window.',
-    picture: { says: 'A window of 8 equal panes.', draw: [{ type: 'row', count: 8, across: 4, tap: 'n' }] },
+    picture: { says: 'A window of 8 equal panes.', draw: [{ type: 'row', of: 'pane', count: 8, across: 4, tap: 'n' }] },
     goal: 'n = 6',
     wrong: [{ say: 'You have coloured {n} of 8 panes. A quarter of the window is 2 panes.' }],
     why: 'A quarter of 8 panes is 2 panes. Three quarters are 6, and any 6 will do.',
@@ -89,8 +89,8 @@ export const WRITTEN: Written = {
       says: 'A string 60 cm long. Above it, its wave when nothing is pressed, and its wave now.',
       values: { p: { from: 0, to: 48, step: 2, start: 12, name: 'Pressed at', unit: 'cm' }, waves: '60 / (60 - p)' },
       draw: [
-        { type: 'curve', y: '18 + 4 * sin(6 * x)', from: 0, to: 60, color: 'pink', dashed: true },
-        { type: 'curve', y: '18 + 4 * sin(6 * waves * x)', from: 0, to: 60, color: 'blue' },
+        { type: 'curve', y: '18 + 4 * sin(6 * x)', from: 0, to: 60, color: 'pink', dashed: true, name: 'whole' },
+        { type: 'curve', y: '18 + 4 * sin(6 * waves * x)', from: 0, to: 60, color: 'blue', name: 'yours' },
         { type: 'ruler', from: [0, 0], to: [60, 0], low: 0, high: 60, step: 5 },
         { type: 'curve', y: '4 * sin(180 * (x - p) / (60 - p))', from: 'p', to: 60, filled: true },
         { type: 'point', at: ['p', 0], hold: 'p' },
@@ -99,6 +99,28 @@ export const WRITTEN: Written = {
     goal: 'p = 30',
     wrong: [{ say: '{60 - p} cm still swing. That makes {waves} waves where the whole string makes 1.' }],
     why: 'Half the string swings twice as fast. Twice as fast is what we hear as an octave higher.',
+  },
+  'm-rows': {
+    prompt: 'Lay the 12 dots in rows that all come out full, more than 2 rows and more than 2 in each.',
+    picture: {
+      says: 'Twelve dots, laid out in rows. How many stand in a row can be changed.',
+      values: { a: { from: 1, to: 12, start: 5, name: 'Dots in a row' }, over: '12 - a * floor(12 / a)' },
+      draw: [{ type: 'row', of: 'dot', count: 12, across: 'a', hold: 'a' }],
+    },
+    goal: 'a = 3 or a = 4',
+    wrong: [{ if: 'over > 0', say: 'The last row has only {over}. The others have {a}.' }, { say: 'These rows are full. Now look for more than 2 rows, with more than 2 in each.' }],
+    why: 'Three rows of 4, or four rows of 3: both are 12. That is why 3 and 4 both divide 12.',
+  },
+  'm-stack': {
+    prompt: 'Two calls return. How high is the stack now?',
+    picture: {
+      says: 'A pile of five blocks, each one a call that waits for the one above it.',
+      values: { n: { from: 0, to: 7, start: 5, name: 'Calls on the stack' } },
+      draw: [{ type: 'row', count: 'n', across: 1, hold: 'n' }],
+    },
+    goal: 'n = 3',
+    wrong: [{ if: 'n > 5', say: 'A call that returns leaves the stack. You put more on.' }, { say: 'There are {n} now. Two returns take off the top two of 5.' }],
+    why: 'The last call to start is the first to finish, so the top two go: 5 − 2 = 3.',
   },
   'x-binary': {
     prompt: 'Turn on lamps that make 5.',

@@ -95,7 +95,7 @@
 .d-beside .d-card { min-width: 0; }
 .d-beside:has(> [data-type='row']) { align-items: flex-start; }
 /* Words under a picture on a page to read stand in its middle. */
-.sx-lesson-page[data-kind='text']:has(> .sx-lesson-view .sx-draw) .sx-page-text { text-align: center; text-wrap: balance; }
+.sx-lesson-page[data-kind='text']:has(> .sx-lesson-view .sx-draw) .sx-page-text { align-items: center; margin-inline: auto; text-align: center; text-wrap: balance; }
 .d-turns { display: grid; width: 100%; justify-items: center; align-items: start; }
 .d-turns > * { grid-area: 1 / 1; }
 @container (max-width: 270px) { .d-beside .d-door { display: none; } }
@@ -106,6 +106,7 @@
 .d-pieces { position: relative; flex: none; }
 .d-cell { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; outline: none; }
 .d-cell svg { width: 100%; height: 100%; }
+[data-flows] > .d-cell { transition: transform 260ms cubic-bezier(0.3, 0.9, 0.3, 1); }
 button.d-cell { cursor: pointer; touch-action: none; }
 button.d-cell:disabled { cursor: default; }
 button.d-cell:focus-visible { border-radius: 12px; box-shadow: 0 0 0 3px var(--sx-bg), 0 0 0 6px var(--draw-one); }
@@ -127,6 +128,17 @@ button.d-cell:focus-visible { border-radius: 12px; box-shadow: 0 0 0 3px var(--s
 .d-parted > button i { transition: transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1); }
 .d-parted b { position: relative; font-size: var(--draw-name); font-weight: 700; color: var(--sx-ink-muted); }
 .d-parted b[data-on] { color: var(--on, var(--sx-bg)); }
+
+.d-sheet .d-parted > * { border: 0; border-right: var(--frame) solid var(--draw-ink); border-bottom: var(--frame) solid var(--draw-ink); }
+.d-sheet .d-parted { border-width: var(--frame) 0 0 var(--frame); }
+/* A window: a frame, its glass, and the sill it stands on. */
+.d-sheet[data-glass] { position: relative; padding: 13px; margin-bottom: 18px; border: var(--frame) solid var(--draw-ink); border-radius: 12px 12px 0 0; background: var(--sx-bg); }
+.d-sheet[data-glass]::after { content: ''; position: absolute; left: -20px; right: -20px; top: 100%; height: 15px; border: var(--frame) solid var(--draw-ink); border-radius: 5px; background: var(--sx-bg); }
+.d-sheet[data-glass] .d-parted { border-radius: 4px; }
+.d-sheet[data-glass] .d-parted > * { background: color-mix(in srgb, var(--draw-one) 9%, var(--sx-bg)); }
+.d-glint { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.8; }
+.sx-draw .d-glint path { stroke: #fff; stroke-width: 4px; }
+:root[data-theme='dark'] .d-glint { opacity: 0.3; }
 
 .sx-draw .d-pieces:not(.c-one, .c-two, .c-pale) .d-solid { fill: var(--sx-tint-2); stroke: var(--draw-ink); stroke-width: var(--frame); }
 .sx-draw .d-pieces:not(.c-one, .c-two, .c-pale) .d-side { fill: none; }
@@ -164,11 +176,11 @@ button.d-cell:focus-visible { border-radius: 12px; box-shadow: 0 0 0 3px var(--s
 .d-shop { padding: 0; border: 0; background: none; width: min(100%, 420px); --c: var(--draw-ink); --on: var(--sx-bg); }
 .sx-draw .d-shop.c-one { --c: var(--draw-one); --on: var(--draw-one-ink); }
 .sx-draw .d-shop.c-two { --c: var(--draw-two); --on: var(--draw-two-ink); }
-.d-sign { position: relative; z-index: 1; padding: 9px 20px; border-radius: 12px; background: var(--c); color: var(--on); text-align: center; font-weight: 700; font-size: 1.1em; box-shadow: inset 0 -5px 0 color-mix(in srgb, var(--c), #000 26%); }
+.d-sign { position: relative; z-index: 1; padding: 0.37em 0.8em; border-radius: 12px; background: var(--c); color: var(--on); text-align: center; font-weight: 700; font-size: 1.1em; box-shadow: inset 0 -5px 0 color-mix(in srgb, var(--c), #000 26%); }
 .d-front { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin: 0 14px; padding: 14px 16px 0; border: solid var(--draw-ink); border-width: 0 var(--frame) var(--frame); }
 .d-prices { flex: 1; align-self: center; padding-bottom: 12px; }
 .d-prices p { display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; }
-.d-door { flex: none; width: 62px; height: 100px; }
+.d-door { flex: none; width: 2.8em; height: 4.55em; }
 .sx-draw .d-drop { animation: sx-draw-drop var(--draw-drop) backwards; }
 @keyframes sx-draw-drop { from { opacity: 0; transform: translateY(-46px); } }
 

@@ -9,7 +9,7 @@ const line = (d: string) => <path className="d-frame" d={d} />
 const body = (d: string) => <path className="d-frame d-body" d={d} />
 const full = (d: string) => <path className="d-full" d={d} />
 
-export const SYMBOLS: Record<Exclude<What, 'dot' | 'block' | 'ticket' | 'part'>, (on: boolean, says?: string) => ReactNode> = {
+export const SYMBOLS: Record<Exclude<What, 'dot' | 'block' | 'ticket' | 'part' | 'pane'>, (on: boolean, says?: string) => ReactNode> = {
   lamp: on => <g className={on ? 'is-on' : undefined}>
     {on ? <path className="d-frame d-rays" d="M0 -30v-7M21 -21l5 -5M-21 -21l-5 -5M30 0h7M-30 0h-7" /> : null}
     <path className="d-frame d-glass" d="M0 -22A21 21 0 0 0 -11 17V20H11V17A21 21 0 0 0 0 -22Z" />
