@@ -249,6 +249,11 @@
     pointer-events: none;
   }
 
+  /* Over the sky there is nothing white for it to fade into. */
+  .sx-shell[data-ground='sky'] > .sx-shell-bar::after {
+    display: none;
+  }
+
   .sx-hand-start {
     display: flex;
     flex: 1;
@@ -279,21 +284,18 @@
 
   .sx-shell-tools {
     gap: 4px;
-    padding-right: calc(var(--sx-shell-pad) - 9px);
+    padding-right: calc(var(--sx-shell-pad) - 3px);
     padding-left: 10px;
   }
 
-  /* How wide this end is with search alone, and with the menu beside it (search.css). */
+  /* How wide this end is, from the left of search (search.css). */
   .sx-shell-tools > .sx-find {
-    --from-wide: 61px;
+    --from-wide: 107px;
   }
 
-  .sx-shell-tools:has(> .sx-site-menu-trigger) > .sx-find {
-    --from-wide: 105px;
-  }
-
-  .sx-shell-tools > .sx-site-menu-trigger {
-    margin: 0;
+  .sx-shell-tools .sx-profile-btn > * {
+    width: 34px;
+    height: 34px;
   }
 
   .sx-shell-sign-in {

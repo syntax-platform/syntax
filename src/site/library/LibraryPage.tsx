@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useLocation, useSearch } from 'wouter'
 import { readCommunityCourses } from '../community/community'
 import { OpenCourse } from '../course/OpenCourse'
@@ -6,6 +6,7 @@ import { lessonToFinishFirst, readCourse } from '../course/courseReading'
 import { clearLeftLibrary, markLeftLibrary, setSiteExtensionEnabled, useSiteCourses, type SiteCourse } from '../courses'
 import { useKept } from '../core/kept'
 import { logInfo } from '../core/log'
+import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { useOpenLesson } from '../home/useOpenLesson'
 import { siteCourseToHomeItem } from '../home/homeData'
 import { courseHas } from '../search/find'
@@ -70,9 +71,16 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
   // Which course is open: the one last pressed, else the one last played. In a narrow window it can also be shut.
   const [pressed, setPressed] = useKept<string | null>('library.course', null)
   const [shut, setShut] = useKept('library.shut', false)
+  const list = useRef<HTMLDivElement>(null)
+  /** The course that is about to open, and how far down the window its row was pressed; null when an address named it. */
+  const opening = useRef<{ id: string; top: number | null } | null>(null)
+  const rowOf = (id: string) => list.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(id)}"]`)
+  const [asked, setAsked] = useState(0)
   useAddressedCourse(id => {
+    opening.current = { id, top: null }
     setPressed(id)
     setShut(false)
+    setAsked(n => n + 1)
   })
   const openLesson = (shut && !beside ? null : listed.find(item => item.course.id === (pressed ?? yours.lastPlayedId)) ?? listed[0]) ?? null
   const openId = openLesson?.course.id ?? null
@@ -81,11 +89,29 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
   latest.current = { openId, beside }
   const press = useCallback((id: string) => {
     const { openId, beside } = latest.current
+    opening.current = beside || openId === id ? null : { id, top: rowOf(id)?.getBoundingClientRect().top ?? null }
     setShut(!beside && openId === id)
     setPressed(id)
   }, [])
 
-  const list = useRef<HTMLDivElement>(null)
+  // The open course above it folds away as this one opens, so it is held where the finger is and then moves only as far as
+  // it needs to be seen whole.
+  useLayoutEffect(() => {
+    const from = opening.current
+    const row = from && from.top !== null && from.id === openId && rowOf(from.id)
+    if (!row) return
+    opening.current = null
+    window.scrollBy({ top: row.getBoundingClientRect().top - from.top!, behavior: 'instant' })
+    row.scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion() ? 'instant' : 'smooth' })
+  }, [openId])
+  // After the page has been put at its own depth (usePageDepth).
+  useEffect(() => {
+    const from = opening.current
+    if (!from || from.top !== null || beside || from.id !== openId || state !== 'here') return
+    opening.current = null
+    rowOf(from.id)?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' })
+  }, [asked, openId, beside, state])
+
   const isYours = (id: string) => lessons.some(lesson => lesson.course.id === id)
   const rows = () => [...(list.current?.querySelectorAll<HTMLElement>('.sx-crow-press') ?? [])]
   const onListKey = (event: KeyboardEvent) => {

@@ -84,11 +84,11 @@ function Start({ route, onNavigate }: Pick<ShellBarProps, 'route' | 'onNavigate'
   )
 }
 
-/** Pages with a tab of their own. Every other page was gone into from one of them, and has the way back. */
+/** The first pages, each from a tab or your picture's menu. Every other page was gone into from one of them, and has the way back. */
 const TOPS: Record<string, string> = { '/library': 'Library', '/community': 'Community', '/create': 'Create', '/profile': 'Profile' }
 const TOP_STEPS = /^\/(community\/(courses|bundles|makers)|create\/(courses|ai|connect)|profile\/[a-z]+)$/
 
-/** In a hand: the name of the page, large, and before it the way back where there is one. The S and the places are in the tabs (row/Tabs.tsx). */
+/** In a hand: the name of the page, large, and before it the way back where there is one. The S is in the tabs (row/Tabs.tsx), and every place without a tab in your picture's menu. */
 function HandStart({ route, onBack }: Pick<ShellBarProps, 'route' | 'onBack'>) {
   const path = route.cleanPath
   if (path === '/') return null
@@ -130,15 +130,16 @@ export function ShellBar({
           <>
             <Search path={route.cleanPath} doings={doings} onNavigate={onNavigate} />
             <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
-            {(!hand || /^\/profile/.test(route.cleanPath)) && <ShellMenu menu={menu} account={account} onSignOut={hand ? profileMenu.onSignOut : undefined} onNavigate={onNavigate} />}
-            {!hand && <ProfileMenu
+            {!hand && <ShellMenu menu={menu} onNavigate={onNavigate} />}
+            <ProfileMenu
               {...profileMenu}
               account={account}
               path={route.cleanPath}
               onNavigate={onNavigate}
-              ariaLabel="Profile"
+              ariaLabel={hand ? 'Menu' : 'Profile'}
               picture={<YourPicture account={account} />}
-            />}
+              hand={hand ? menu : undefined}
+            />
           </>
         ) : (
           settled && (

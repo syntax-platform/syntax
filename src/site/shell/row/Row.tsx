@@ -1,8 +1,6 @@
-import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { routePreloadProps } from '../../frame/routePreload'
-import type { SiteAccount } from '../../account'
 import { useMedia } from '../../ui/useMedia'
-import { YourPicture } from '../../profile/YourPicture'
 import { HAND } from '../hand'
 import type { NavigateOptions } from '../place'
 import { PLACES } from '../placeList'
@@ -17,17 +15,16 @@ import './mark.css'
 export interface RowProps {
   path: string
   open: boolean
-  account: SiteAccount | null
   onOpen: (open: boolean) => void
   onNavigate: (path: string, options?: NavigateOptions) => void
 }
 
 /**
  * The S and the row of places, over every page. Home closed is only the S; open, the row between its halves; on a page,
- * the row with the house beside it. In a hand the places are tabs, always there, and the S of an open Home goes to the
- * middle of them. `data-home` is how Home is, or how it was left under the page.
+ * the row with the house beside it. In a hand Home and Library are tabs, always there, and the S of an open Home goes
+ * to its own. `data-home` is how Home is, or how it was left under the page.
  */
-export function Row({ path, open, account, onOpen, onNavigate }: RowProps) {
+export function Row({ path, open, onOpen, onNavigate }: RowProps) {
   const at = path !== '/' ? 'page' : open ? 'open' : 'closed'
   const [home, setHome] = useState(at === 'closed' ? 'closed' : 'open')
   if (at !== 'page' && home !== at) setHome(at)
@@ -52,7 +49,7 @@ export function Row({ path, open, account, onOpen, onNavigate }: RowProps) {
     }
     window.addEventListener('resize', resized)
     const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(put)
-    sizes?.observe(el.querySelector('.sx-places, .sx-corner')!)
+    sizes?.observe(el.querySelector('.sx-places, .sx-tabs')!)
     return () => {
       window.removeEventListener('resize', resized)
       sizes?.disconnect()
@@ -63,7 +60,6 @@ export function Row({ path, open, account, onOpen, onNavigate }: RowProps) {
   useLayoutEffect(() => {
     if (hand) placeHalves(root.current!)
   }, [hand, open])
-  const you = useMemo(() => account && <YourPicture account={account} />, [account])
 
   const press = (to: string) => (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -74,10 +70,7 @@ export function Row({ path, open, account, onOpen, onNavigate }: RowProps) {
   return (
     <div ref={root} className="sx-dock" data-at={at} data-home={home} data-testid="row">
       {hand ? (
-        <>
-          <i className="sx-corner" />
-          <Tabs path={path} open={open} you={you} onNavigate={onNavigate} />
-        </>
+        <Tabs path={path} open={open} onNavigate={onNavigate} />
       ) : (
         <nav className="sx-places" aria-label="Places" inert={at === 'closed' || undefined}>
           <a href="/" className="sx-dock-house" data-line="" aria-label="Home" title="Home" data-testid="place-home" inert={at !== 'page' || undefined} onClick={press('/')}>

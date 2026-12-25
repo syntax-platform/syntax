@@ -1,32 +1,27 @@
-import { memo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { memo, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { openHome, type NavigateOptions } from '../place'
 import { TheS } from '../TheS'
-import { TabIcon, type TabIconName } from './tabIcons'
 import './tabs.css'
 
-const TABS: readonly { id: string; label: string; path: string; within: RegExp; icon?: TabIconName }[] = [
-  { id: 'library', label: 'Library', path: '/library', within: /^\/(library|course)(\/|$)/, icon: 'library' },
-  { id: 'community', label: 'Community', path: '/community', within: /^\/(community|maker)(\/|$)/, icon: 'community' },
+/** The two places one goes to most. The others are in your picture's menu (frame/ProfileMenu.tsx). */
+const TABS = [
   { id: 'home', label: 'Home', path: '/', within: /^\/$/ },
-  { id: 'create', label: 'Create', path: '/create', within: /^\/create(\/|$)/, icon: 'create' },
-  { id: 'profile', label: 'Profile', path: '/profile', within: /^\/(profile|settings|add|whats-new)(\/|$)/, icon: 'profile' },
-]
+  { id: 'library', label: 'Library', path: '/library', within: /^\/(library|course)(\/|$)/ },
+] as const
 
 export interface TabsProps {
   path: string
   /** Home shows its courses, and not only the S. */
   open: boolean
-  /** Your own picture, once you are signed in. */
-  you: ReactNode
   onNavigate: (path: string, options?: NavigateOptions) => void
 }
 
 /**
- * The places under the thumb, with the S in the middle, in a bar as low as a phone's own. A tab lights up the moment it is
- * touched, and the light follows the finger along the bar; the page is only put on screen once that has been seen, so a
- * slow phone never keeps the finger waiting for an answer.
+ * Home and Library under the thumb, on one low bar. The light goes to a tab the moment it is touched and follows the
+ * finger along the bar; the page is only put on screen once that has been seen, so a slow phone never keeps the finger
+ * waiting for an answer.
  */
-export const Tabs = memo(function Tabs({ path, open, you, onNavigate }: TabsProps) {
+export const Tabs = memo(function Tabs({ path, open, onNavigate }: TabsProps) {
   /** Touched, or on its way: `from` is where it was pressed, so arriving anywhere ends it. */
   const [pressed, setPressed] = useState<{ id: string; from: string } | null>(null)
   if (pressed && pressed.from !== path) setPressed(null)
@@ -97,11 +92,12 @@ export const Tabs = memo(function Tabs({ path, open, you, onNavigate }: TabsProp
       onPointerUp={up}
       onPointerCancel={up}
     >
-      {TABS.map(({ id, label, path: to, icon }) => (
+      <i className="sx-tabs-light" aria-hidden="true" />
+      {TABS.map(({ id, label, path: to }) => (
         <a
           key={id}
           href={to}
-          className={icon ? 'sx-tab' : 'sx-tab is-home'}
+          className="sx-tab"
           data-lit={lit === id || undefined}
           aria-current={here === id ? 'page' : undefined}
           data-testid={`place-${id}`}
@@ -109,9 +105,10 @@ export const Tabs = memo(function Tabs({ path, open, you, onNavigate }: TabsProp
           onClick={press(id)}
         >
           <span className="sx-tab-icon">
-            {id === 'profile' && you ? <span className="sx-tab-you">{you}</span> : icon ? <TabIcon name={icon} /> : <TheS />}
+            {/* The library's own drawing; the first frame (index.html) has the same one. */}
+            {id === 'home' ? <TheS /> : <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 4.5h4.4v15H3.5zM10 4.5h4.4v15H10zM16.4 5.6l3-.8 3.3 13.9-3 .8z" /></svg>}
           </span>
-          <span className="sx-tab-name">{label}</span>
+          {label}
         </a>
       ))}
     </nav>

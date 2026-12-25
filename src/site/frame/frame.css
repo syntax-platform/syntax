@@ -335,6 +335,79 @@ html[data-fits] {
   background-color: var(--sx-tint-3);
 }
 
+/* In a hand it is the one menu, under your picture: your name leads to your profile, and the rows are as high as a thumb. */
+@media (max-width: 899px) {
+  .sx-menu-panel.sx-profile-panel {
+    right: 5px;
+    width: 290px;
+    padding: 8px;
+    border-radius: 24px;
+    --sx-overlay-y: -10px;
+    --sx-overlay-scale: 0.94;
+  }
+
+  .sx-profile-btn {
+    z-index: calc(var(--sx-z-popover) + 1);
+  }
+
+  button.sx-profile-menu-head {
+    width: 100%;
+    padding: 6px 12px 6px 6px;
+    border: 0;
+    border-radius: 16px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+  }
+
+  button.sx-profile-menu-head > svg {
+    flex: none;
+    margin-left: auto;
+    color: var(--sx-ink-muted);
+  }
+
+  .sx-profile-panel > * {
+    flex: none;
+  }
+
+  .sx-profile-panel .sx-menu-separator {
+    height: 8px;
+  }
+
+  .sx-profile-panel .sx-site-menu-group {
+    border-radius: 16px;
+  }
+
+  .sx-profile-panel .sx-site-menu-group .sx-menu-item {
+    min-height: 44px;
+    border-radius: 12px;
+    font-size: 1rem;
+  }
+
+  .sx-profile-panel .sx-menu-item-label {
+    flex: 1;
+  }
+
+  .sx-profile-panel .sx-theme-choice {
+    width: calc(100% - 8px);
+    margin: 4px 4px 2px;
+  }
+
+  .sx-profile-panel .is-tools {
+    flex-direction: row;
+  }
+
+  .sx-profile-panel .is-tools .sx-menu-item {
+    flex: 1 1 0;
+    width: auto;
+    min-height: 36px;
+    padding: 0 6px;
+    gap: 6px;
+    font-size: var(--sx-text-meta);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sx-skip-link,
   .sx-pressable,
