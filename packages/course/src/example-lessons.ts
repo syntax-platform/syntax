@@ -139,13 +139,12 @@ const science: ExampleLesson = { name: 'Cold After a Warm Swim', pages: [
       { id: 'same', label: 'Both the same', hint: 'The pool and the air are the same for both. One thing is not.' },
     ],
     why: 'The only difference is the water on Ben, so the water must be what cools him.' } },
-  { kind: 'choose-one', before: scene('Try it now if you like. Wet the back of one hand and keep the other dry. Blow on both.'), input: {
-    prompt: 'Which hand feels colder?', answer: 'wet',
-    choices: [
-      { id: 'wet', label: 'The wet one' }, { id: 'dry', label: 'The dry one', hint: 'The breath is the same on both. Which hand is like Ben?' },
-      { id: 'same', label: 'Both the same', hint: 'The breath is the same. What is on one hand and not on the other?' },
-    ],
-    why: 'The same breath and the same skin. Only the water is different, and again the wet side is colder.' } },
+  { kind: 'change-and-see', before: scene('The pool was warm and the air is 25 °C. What makes Ben shiver?'), input: {
+    prompt: 'Make it feel colder than 18 °C to Ben.',
+    controls: [{ name: 'skin', choices: ['Dry', 'Wet'] }, { name: 'wind', min: 0, max: 30, step: 10, unit: 'km/h' }],
+    results: [{ name: 'feels', label: 'Feels like', formula: "25 - if(skin = 'Wet', 4 + wind / 5, wind / 15)", unit: '°C' }],
+    goal: 'feels < 18',
+    why: 'Wind alone hardly cools dry skin. On wet skin it does, and the pool was warm all along.' } },
   text('Water on your skin slowly turns into gas and drifts away. That takes energy, and it takes it from you, as heat. This is called **evaporation**.'),
   { kind: 'put-in-order', input: {
     prompt: 'What happens to one drop on a warm arm?',

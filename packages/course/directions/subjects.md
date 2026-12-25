@@ -25,7 +25,8 @@
 
 ## science
 
-- Ask what will happen before you say why. Then change one thing: less light, twice the mass.
+- Ask what will happen before you say why. Then they change it themselves on a change-and-see: less light, twice the mass.
+- Put your numbers through the formula before you say what happens: would the real thing do that? Two equal things in the same place behave the same.
 - Cause first, its name second. Numbers to read go in `before` as bars.
 - The belief most people hold is a wrong choice and gets a test that breaks it: plants are made of soil, heavy things fall faster.
 - Use the words and depth of the learner's school year.

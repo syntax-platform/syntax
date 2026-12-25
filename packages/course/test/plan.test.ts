@@ -74,6 +74,15 @@ describe('checkPlan', () => {
     expect(codes(input(lesson('What Is a Loop?', { words: [{ word: 'loop', means: 'a loop that repeats' }] })))).toEqual([])
   })
 
+  it('wants to know the page each lesson is learned by, and enough of them that move', () => {
+    const science = (...by: (string | undefined)[]) => codes({ ...input(...by.map((one, n) => lesson(`Step ${n}`, { by: one }))), subject: 'science' })
+    expect(science('change-and-see: add bulbs', 'keypad: work out the current')).toEqual([])
+    expect(science('keypad: work it out', 'keypad: work it out')).toEqual(['plan-nothing-moves'])
+    expect(science('change-and-see: add bulbs', undefined)).toEqual(['plan-no-page'])
+    // An older MCP cannot send it.
+    expect(science(undefined, undefined)).toEqual([])
+  })
+
   it('gives a new lesson an id no other lesson has', () => {
     const done = checkPlan(input(lesson('Loops!')), [{ id: 'loops', name: 'Older' }])
     expect(done.ok && done.plan.lessons[0]!.id).toBe('loops-2')
@@ -102,6 +111,25 @@ describe('lessonProblems', () => {
     expect(found(written('make-it-talk', ask(), read('Look at the map: France lies west of Germany.'), ...good.slice(1)))).toEqual(['pages[1] nothing-to-see'])
   })
 
+  it('holds a lesson to the page its plan says it is learned by, until one was tried', () => {
+    const planned = plan()
+    planned.lessons[0]!.by = 'change-and-see: set the price'
+    const codesOf = () => lessonProblems(planned, null, written('make-it-talk', ...good)).map(problem => problem.code)
+    expect(codesOf()).toEqual(['not-learned-by'])
+    planned.drafts = { 'make-it-talk': { pages: [{ kind: 'change-and-see' }], words: [] } }
+    expect(codesOf()).toEqual([])
+  })
+
+  it('wants lessons that do not all open and end on a choice, and puzzles worth solving', () => {
+    const two = [written('a', ask(), order, ask()), written('b', ask(), gaps, ask())]
+    expect(found(written('make-it-talk', ...good), two)).toEqual(['pages[0] same-start', 'pages[4] same-end'])
+    expect(found(written('make-it-talk', gaps, ...good.slice(1, 4), order), two)).toEqual([])
+    const puzzle = (...things: string[]) => ({ id: 'c', kind: 'solve-clues', input: { things } }) as unknown as PageDoc
+    expect(found(written('make-it-talk', ...good, puzzle('A', 'B', 'C')))).toEqual([])
+    expect(found(written('make-it-talk', ...good, puzzle('A', 'B', 'C'), puzzle('A', 'B', 'C')))).toEqual(['pages[6] few-clues'])
+    expect(found(written('make-it-talk', ...good, puzzle('A', 'B', 'C', 'D')), [written('a', puzzle('A', 'B', 'C'))])).toEqual([])
+  })
+
   it('finds words nobody explained, wherever the plan puts them', () => {
     expect(found(written('make-it-talk', ask(), read('The compiler makes bytecode.'), ...good.slice(1)))).toEqual(['pages[1] word-unexplained', 'pages[1] word-unexplained'])
     expect(found(written('make-it-talk', ask(), read('Put it in a variable.'), ...good.slice(1)))).toEqual(['pages[1] word-unexplained'])
@@ -126,8 +154,8 @@ describe('lessonProblems', () => {
     expect(found(written('make-it-talk', ...good, ...good, ...good))).toEqual(['pages lesson-long'])
     expect(found(written('make-it-talk', ...good, read('That is all.')))).toEqual(['pages[5] ends-telling'])
     const same = ['a', 'b', 'c'].map(id => written(id, ...good))
-    expect(found(written('make-it-talk', ...good), same.slice(1))).toEqual([])
-    expect(found(written('make-it-talk', ...good), same)).toEqual(['pages one-mould'])
+    expect(found(written('make-it-talk', ...good), same.slice(2))).toEqual([])
+    expect(found(written('make-it-talk', ...good), same)).toEqual(['pages one-mould', 'pages[0] same-start', 'pages[4] same-end'])
     expect(found(written('make-it-talk', ask(), read('word '.repeat(61)), ...good.slice(1)))).toEqual(['pages[1] telling-long'])
     expect(found(written('go-round-again', ask(), read('A loop runs lines again.'), order, ...good.slice(3)), [written('make-it-talk', ...good)])).toEqual([])
   })
@@ -168,6 +196,7 @@ it('hands out the next lesson each time, and the last look at the end', () => {
   expect(first).toContain('lessonId "make-it-talk"')
   // The longest thing an AI reads, so it stays short, and quotes that travel as two signs stay out of it.
   for (const subject of SUBJECT_KEYS) expect(JSON.stringify(planKept({ ...one, subject }, 'c1', null, kinds)).length, subject).toBeLessThan(9400)
+  expect(planKept({ ...one, subject: 'science', topic: 'Electric circuits' }, 'c1', null, kinds)).toContain('circuit:true')
   expect(planGoesOn(one, 'c1', { lessons: [written('make-it-talk', order)] }, kinds)).toContain('variable (a name for a value the program keeps)')
   expect(afterLesson(one, 'c1', { lessons: [written('make-it-talk', order)] })).toMatch(/1 of 3 lessons made[\s\S]*lessonId "give-it-a-name"[\s\S]*New words: variable\./)
   expect(afterLesson(one, 'c1', { lessons: one.lessons.map(({ id }) => written(id, order)) })).toContain('Every planned lesson is made')

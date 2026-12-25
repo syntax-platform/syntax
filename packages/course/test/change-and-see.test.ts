@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { answerTo, circuitOf, drawCircuit, resultsAt, sayValue, startSetting, stopsOfControl, type ChangeAndSeeInput } from '../src/index.js'
+import { CIRCUIT_PAGES } from '../src/plan.js'
 import { changeAndSeeInput, changeAndSeeKind, MOST_SETTINGS } from '../src/kinds/change-and-see.js'
 
 const { question, example } = changeAndSeeKind
@@ -22,6 +23,11 @@ describe('a page the learner tries out', () => {
     expect(answerTo(read(example))).toEqual({ meal: 50, tip: 10, delivery: true })
     expect(q.rightWords(read(example))).toBe('Meal £50, Tip 10%, Delivery on')
     expect(answerTo(read(lights))).toEqual({ main: true, left: true, right: false })
+  })
+
+  it('can work the circuits an AI is shown', () => {
+    expect(CIRCUIT_PAGES.map(refusals)).toEqual([[], []])
+    expect(CIRCUIT_PAGES.map(page => answerTo(read(page)))).toEqual([{ main: true, left: false, right: true }, { battery: 6, bulbs: 2 }])
   })
 
   it('says what is still wrong from the setting in front of the learner', () => {
