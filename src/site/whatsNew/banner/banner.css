@@ -70,8 +70,10 @@
   box-sizing: border-box;
   width: 72%;
   height: auto;
+  aspect-ratio: 1280 / 800;
   border: 4px solid #0b0c10;
   border-radius: 18px;
+  background: #0b0c10;
 }
 
 .sx-banner-place > img[data-phone] {
@@ -79,7 +81,14 @@
   left: 50%;
   width: 280px;
   margin-left: -140px;
+  aspect-ratio: 414 / 780;
   border-radius: 34px;
+}
+
+/* Under a word it hides no more than the word's foot. */
+.sx-banner-place > b ~ img[data-phone],
+.sx-banner-place > b ~ img {
+  top: calc(0.92 * min(230px, 78cqw / var(--wide)));
 }
 
 .sx-banner[data-large] {
