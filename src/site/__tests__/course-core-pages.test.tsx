@@ -97,7 +97,7 @@ describe('course files read through the course core', () => {
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByTestId('lesson-action').getAttribute('data-label')).toBe('Continue')
     fireEvent.click(screen.getByTestId('lesson-action'))
-    expect(screen.getByTestId('lesson-finish').getAttribute('data-label')).toBe('Finish Course')
+    expect(screen.getByTestId('lesson-finish').getAttribute('data-label')).toBe('See Your Card')
   })
 
   it('refuses a keypad page that was never worked out, saying what to do', () => {

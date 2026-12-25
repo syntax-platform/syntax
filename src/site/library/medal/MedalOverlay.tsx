@@ -6,13 +6,15 @@
 // with interactive 3D tilt and click-to-flip, honoring prefers-reduced-motion and sound off.
 
 import { useEscape } from '../../core/escape'
-import { RotateCw, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { isOfficial, type SiteCourse } from '../../courses'
 import { useShownTheme } from '../../core/theme/colorMode'
 import { playLessonSound } from '../../lesson/screen/sound'
 import { HoloCard } from '../../pixelCards/HoloCard'
 import { sceneForLesson } from '../../pixelCards/courseSceneMap'
+import { Key } from '../../ui/key'
 import { Sheet } from '../../ui/sheet'
 import { usePhone, usePrefersReducedMotion } from '../../ui/useMedia'
 import './medalOverlay.css'
@@ -66,67 +68,45 @@ export function MedalOverlay({
   const earnedDate = formatEarnedDate(course.progress.finishedAt ?? Date.now())
   const official = isOfficial(course)
 
-  const cardContent = (
+  const title = celebrating ? 'You Earned a Card' : 'Your Card'
+  const card = (
+    <div className="sx-medal-card-wrap">
+      <HoloCard
+        scene={sceneForLesson(course.id, course.cover.art)}
+        title={course.name}
+        subject={course.subject ?? 'Course'}
+        hue={course.cover.hue}
+        dark={dark}
+        facts={facts}
+        earnedDate={earnedDate}
+        official={official}
+        foil={foil}
+        hero
+        flipped={flipped}
+        onClick={() => setFlipped(prev => !prev)}
+      />
+    </div>
+  )
+  const keys = (
     <>
-      <header className="sx-medal-header">
-        <span className="sx-medal-kicker">
-          {celebrating ? (foil ? 'Foil Card Unlocked' : 'Course Complete') : foil ? 'Foil Card' : 'Earned Card'}
-        </span>
-        <h2 className="sx-medal-title">{course.name}</h2>
-        <p className="sx-medal-subtitle">
-          {celebrating ? 'You finished every lesson. Tap the card to turn it over.' : 'Tap the card to inspect both sides.'}
-        </p>
-      </header>
-
-      <div className="sx-medal-card-wrap">
-        <HoloCard
-          scene={sceneForLesson(course.id, course.cover.art)}
-          title={course.name}
-          subject={course.subject ?? 'Course'}
-          hue={course.cover.hue}
-          dark={dark}
-          facts={facts}
-          earnedDate={earnedDate}
-          official={official}
-          foil={foil}
-          hero
-          flipped={flipped}
-          onClick={() => setFlipped(prev => !prev)}
-        />
-      </div>
-
-      <div className="sx-medal-actions">
-        <button
-          type="button"
-          className="sx-medal-flip sx-pressable"
-          onClick={() => setFlipped(prev => !prev)}
-          data-testid="medal-flip"
-        >
-          <RotateCw size={15} strokeWidth={2.2} aria-hidden="true" />
-          {flipped ? 'Show Front' : 'Flip Card'}
-        </button>
-        <button
-          type="button"
-          className="sx-medal-done sx-pressable"
-          onClick={onClose}
-          data-testid="medal-dismiss"
-        >
-          {actionLabel}
-        </button>
-      </div>
+      <Key tone="quiet" size={phone ? 'big' : 'small'} width={phone ? 'full' : 'words'} onClick={() => setFlipped(prev => !prev)} data-testid="medal-flip">Turn Over</Key>
+      <Key tone={phone ? 'ink' : 'white'} size={phone ? 'big' : 'small'} width={phone ? 'full' : 'words'} onClick={onClose} data-testid="medal-dismiss">{actionLabel}</Key>
     </>
   )
 
   if (phone) {
     return (
-      <Sheet open={open} onClose={onClose} title={course.name} testId="medal-overlay">
-        <div className="sx-medal-phone-sheet">{cardContent}</div>
+      <Sheet open={open} onClose={onClose} title={title} testId="medal-overlay" footer={keys}>
+        <div className="sx-medal-phone">{card}</div>
       </Sheet>
     )
   }
 
-  return (
+  // Over the whole window, above the bar of the page that opened it.
+  return createPortal(
     <div
+      ref={node => { if (node && !node.contains(document.activeElement)) node.focus({ preventScroll: true }) }}
+      tabIndex={-1}
       className="sx-medal-overlay"
       data-celebrating={celebrating || undefined}
       data-reduced={reduced || undefined}
@@ -144,8 +124,11 @@ export function MedalOverlay({
         <button type="button" className="sx-medal-close" onClick={onClose} aria-label="Close">
           <X size={18} strokeWidth={2.25} aria-hidden="true" />
         </button>
-        {cardContent}
+        <h2 className="sx-medal-title">{title}</h2>
+        {card}
+        <div className="sx-medal-actions">{keys}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
