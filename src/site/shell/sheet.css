@@ -146,8 +146,3 @@ html[data-travel='sheet'] .sx-shell[data-place='home'] .sx-dock[data-home='open'
 html[data-travel='sheet'] .sx-shell :is(.sx-site-main, .sx-home) {
   will-change: transform, translate;
 }
-
-/* A menu that was open goes at once when its page does. */
-html:is([data-travel='sheet'], [data-travel='across']) .sx-shell-bar .sx-menu-panel[data-state='closed'] {
-  display: none;
-}

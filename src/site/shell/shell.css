@@ -244,7 +244,7 @@
     pointer-events: auto;
   }
 
-  /* The name stays where it is while search or a menu comes down behind it. */
+  /* The name stays where it is while search comes down behind it. */
   .sx-shell-bar[data-at='page'] > .sx-shell-tools {
     background: none;
   }

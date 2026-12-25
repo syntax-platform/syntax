@@ -18,7 +18,7 @@ const { values: options } = parseArgs({
 const place = id => ({ press: `[data-testid="place-${id}"]:not([inert], [inert] *)` })
 const [home, library, community, create] = ['home', 'library', 'community', 'create'].map(place)
 const back = { back: true }
-const openProfile = { press: '[data-testid="profile-button"]', then: '[role=menuitem]:has-text("Your Profile")' }
+const openProfile = { press: '[data-testid="profile-button"]', then: '[data-testid="profile-menu-profile"]' }
 const withCreate = process.argv.includes('--with-create')
 /** Each: what it is called, what is pressed, and the address it ends at. */
 const WAYS = [

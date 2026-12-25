@@ -273,13 +273,12 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     expect(barImg.src).toBe('https://img.clerk.com/ada.png')
     expect(screen.queryByTestId('shell-sign-in')).toBeNull()
 
-    // The profile dropdown shows the user's name and Sign Out.
-    const bar = screen.getByTestId('shell-bar')
+    // Its panel shows the user's name and Sign Out.
     act(() => {
       fireEvent.click(barProfileBtn)
     })
-    expect(within(bar).getByTestId('profile-panel-name').textContent).toBe('Ada Lovelace')
-    expect(within(bar).getByTestId('profile-menu-sign-out').textContent).toContain('Sign Out')
+    expect(screen.getByTestId('profile-panel-name').textContent).toBe('Ada Lovelace')
+    expect(screen.getByTestId('profile-menu-sign-out').textContent).toContain('Sign Out')
     act(() => {
       fireEvent.keyDown(document, { key: 'Escape' })
     })

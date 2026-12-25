@@ -73,12 +73,6 @@ html[data-fits] {
   border-radius: inherit;
 }
 
-.sx-profile-menu {
-  position: relative;
-  display: inline-flex;
-  flex-shrink: 0;
-}
-
 .sx-profile-btn[data-open] {
   background-color: color-mix(in srgb, var(--sx-acrylic), var(--sx-ink) 9%);
 }
