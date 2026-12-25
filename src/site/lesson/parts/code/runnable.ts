@@ -8,14 +8,17 @@ export function codeInOrder(labels: readonly string[]): { language: RunLanguage;
   const lines = labels.map(label => WHOLE.exec(label)?.[1])
   if (!lines.every(line => line !== undefined)) return null
   const all = lines.join('\n')
-  const language = lines.some(line => /^\s*<[a-z!]/i.test(line)) ? 'html' : /\bconsole\.log\(/.test(all) ? 'javascript' : /(?:^|[^.\w])print\(/.test(all) ? 'python' : null
+  const language = lines.some(line => /^\s*<[a-z!]/i.test(line)) ? 'html' : /\bconsole\.log\(/.test(all) ? 'javascript' : /(?:^|[^.\w])(?:print|input)\(/.test(all) ? 'python' : null
   return language && { language, lines }
 }
 
 const RUNS: Partial<Record<string, RunLanguage>> = { javascript: 'javascript', typescript: 'typescript', python: 'python', html: 'html' }
-/** Only what shows something is worth running. A program that asks needs someone to answer it. */
+/** A Python program that asks the person something. */
+export const asksSomething = (language: RunLanguage, code: string) => language === 'python' && /\binput\(/.test(code)
+
+/** Only what shows something is worth running. */
 export function runnable(language: string | undefined, code: string): RunLanguage | null {
   const runs = RUNS[language ?? '']
-  if (!runs || (runs !== 'html' && (!/print\(|console\.log\(/.test(code) || /\binput\(/.test(code)))) return null
+  if (!runs || (runs !== 'html' && !/\binput\(|print\(|console\.log\(/.test(code))) return null
   return runs
 }

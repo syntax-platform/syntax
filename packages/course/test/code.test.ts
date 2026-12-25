@@ -254,6 +254,15 @@ describe('Python', () => {
     expect(python('def yes():\n    return 1', [{ run: 'yes()', gives: true }]).note).toBe('`yes()` gives `1`, and it should give `True`.')
   })
 
+  it('takes any program of their own that asks and answers', () => {
+    const own = (code: string) => python(code, [{ types: ['7', '7'] }]).note
+    expect(own('a = input("Best pet? ")\nb = int(input("How many? "))\nif b > 5:\n    print("Wow")\nelse:\n    print("Nice")')).toBe('')
+    expect(own('print("Hi")')).toBe('It asks nothing yet. A question is asked with `input()`.')
+    expect(own('input("One? ")\nprint("Hi")')).toBe('It asks 1 question, and it should ask 2.')
+    expect(own('input("One? ")\ninput("Two? ")')).toBe('It asks, and then says nothing back. Print a reply.')
+    expect(own('input("1")\ninput("2")\ninput("3")')).toContain('nobody left to answer')
+  })
+
   it('keeps a dictionary in order, and one test out of the next', () => {
     expect(python('ages = {"Cy": 1, "Ana": 2, "Bo": 3}\nages["Di"] = 4\nprint(list(ages))', [{ prints: "['Cy', 'Ana', 'Bo', 'Di']" }]).right).toBe(true)
     expect(python('seen = []\ndef add():\n    seen.append(1)\n    return len(seen)', [{ run: 'add()', gives: 1 }, { run: 'add()', gives: 1 }]).right).toBe(true)

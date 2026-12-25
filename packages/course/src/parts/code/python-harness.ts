@@ -64,11 +64,12 @@ export const PYTHON_HARNESS = String.raw`(function (module, job, emit, late) {
         add(new TextDecoder().decode(line) + '\n')
         return line.length
       },
-      seed: function () { return Math.random() * 4294967296 >>> 0 },
+      seed: function () { return job.seed !== undefined ? job.seed : Math.random() * 4294967296 >>> 0 },
       late: function () { return late() ? 1 : 0 },
     } }).exports
     if (exports._initialize) exports._initialize()
     exports.start()
+    here.asked = function () { return (typed || []).length - left.length }
     here.run = function (source) {
       here.error = null
       var text = encode.encode(source)
@@ -124,6 +125,14 @@ export const PYTHON_HARNESS = String.raw`(function (module, job, emit, late) {
     if (test.prints !== undefined) {
       result.printed = tidy(one.printed).slice(0, 1000)
       if (result.printed !== tidy(test.prints)) result.ok = false
+    }
+    // A program of the learner's own: it asks as often as someone types, and says something back.
+    if (!error && !test.run && !gives && test.prints === undefined) {
+      var wanted = (test.types || []).length, asked = one.asked()
+      result.printed = tidy(one.printed).slice(0, 1000)
+      if (asked < wanted) result.said = asked ? 'It asks ' + asked + (asked === 1 ? ' question' : ' questions') + ', and it should ask ' + wanted + '.' : 'It asks nothing yet. A question is asked with \x60input()\x60.'
+      else if (!result.printed) result.said = 'It asks, and then says nothing back. Print a reply.'
+      if (result.said) result.ok = false
     }
     out.tests.push(result)
     emit({ test: result })

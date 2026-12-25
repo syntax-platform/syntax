@@ -454,7 +454,9 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   pages.forEach((page, n) => {
     const lines = page.kind === 'put-in-order' ? ((page.input as { items?: { label?: string }[] }).items ?? []).map(({ label = '' }) => label.replace(/^`+|`+$/g, '').trim()) : []
     const last = lines.at(-1) ?? ''
-    if (lines.slice(0, -1).some(line => SHOWS.test(line)) && /^(?:(?:let|var|const|int|double|String)\s+)?[A-Za-z_]\w*\s*[+*/-]?=(?!=)/.test(last)) add(n, 'idle-line', `Nothing after "${last}" uses it, so it changes nothing and could stand anywhere.`)
+    const remark = lines.find(line => /^(?:#\s|\/\/)/.test(line))
+    if (remark) add(n, 'idle-line', `"${remark}" is only a note, so it could stand anywhere.`)
+    else if (lines.slice(0, -1).some(line => SHOWS.test(line)) && /^(?:(?:let|var|const|int|double|String)\s+)?[A-Za-z_]\w*\s*[+*/-]?=(?!=)/.test(last)) add(n, 'idle-line', `Nothing after "${last}" uses it, so it changes nothing and could stand anywhere.`)
   })
   pages.forEach((page, n) => {
     if (page.kind !== 'put-in-order' || page.before?.length) return
@@ -531,8 +533,8 @@ function notAskedFor(page: PageDoc): string | null {
 
 /** Code that decides, or uses a value it was given, tried with one set of values only. */
 function triesOneCase(input: unknown): boolean {
-  const { language, above = '', solution = '', tests = [] } = input as { language?: string; above?: string; solution?: string; tests?: { when?: object; types?: string[]; run?: string }[] }
-  if (language === 'html') return false
+  const { language, above = '', solution = '', tests = [] } = input as { language?: string; above?: string; solution?: string; tests?: { when?: object; types?: string[]; run?: string; prints?: string; gives?: unknown }[] }
+  if (language === 'html' || tests.every(test => test.prints === undefined && test.gives === undefined)) return false
   if (tests.some(test => test.run || Object.keys(test.when ?? {}).length) || new Set(tests.map(({ types }) => types?.join('\n'))).size > 1) return false
   const names = solution.split(/[^\w$]+/)
   // One it only writes over, as in "price = 4", comes out the same whatever it was.
@@ -627,6 +629,22 @@ export const SITE_PAGE = {
   tests: [{ find: 'a', text: 'Our menu', hint: 'What people press goes between the two tags.' }, { find: 'a', has: { href: 'menu.html' }, hint: 'Where it leads goes in `href`, inside the first tag.' }],
   why: 'The words between the tags are what people see, and `href` says where a press leads.',
 }
+/** What a course that makes something ends on: one of the learner's own. Any passes that is a quiz, or a page. */
+export const OWN_QUIZ = {
+  prompt: 'Make a quiz about something you like. Ask one question, then reply to a right answer and to a wrong one.', language: 'python', code: '# Your quiz goes here',
+  solution: 'answer = input("What do cats drink? ")\nif answer == "water":\n    print("Yes!")\nelse:\n    print("No, water.")',
+  tests: [{ types: ['7'] }], why: 'Press Play It and answer it, or hand it to a friend. This quiz is yours.',
+}
+export const OWN_SITE = {
+  prompt: 'Make a page about something you like: a heading, a sentence and a list of three things.', language: 'html', above: '<!DOCTYPE html>\n<html>\n<head>\n  <title>My page</title>\n</head>\n<body>', code: '<!-- Your page goes here -->', below: '</body>\n</html>',
+  solution: '<h1>My garden</h1>\n<p>I grow things to eat.</p>\n<ul>\n  <li>Beans</li>\n  <li>Mint</li>\n  <li>Plums</li>\n</ul>',
+  tests: [{ find: 'h1' }, { find: 'p' }, { find: 'li', count: 3 }], why: 'Press Save Page, then open the file. It is a real web page, and it is yours.',
+}
+const ownEnding = (plan: Plan, next: Plan['lessons'][number]): string => {
+  if (next !== plan.lessons.at(-1)) return ''
+  const [own, needs] = plan.subject !== 'code' ? [] : /python/i.test(plan.topic) ? [OWN_QUIZ, '`input()` and `if`'] : /\bhtml|web ?(?:page|site)/i.test(plan.topic) ? [OWN_SITE, 'those tags'] : []
+  return own ? `This is the last lesson, so its last page is one of the learner's own. If they have met ${needs}, send this page as it stands, after they have mended or built the whole thing once:\n${asWritten({ kind: 'write-code', input: reasonFirst(own) })}` : ''
+}
 const WRITES_SITE = 'to write a web page, HTML with its CSS in a <style>. The learner sees the page as they type. A test looks at it: find with text, has, count: 3, or style: {color: "brown"}. Every value a test wants stands in the prompt'
 const PROGRAMS = /python|javascript|typescript|\b(?:js|ts|react|node)\b/i
 const SITES = /\bhtml|\bcss\b|\bweb ?(?:page|site|dev)/i
@@ -678,7 +696,7 @@ function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, kinds
     part('Write'),
     `# The kinds of page\n\n${kindsText(kinds, plan)}\n\nAbove any page that asks, "before" shows something. It stands beside "input", not inside it: [{text:'...'}], [{figure:{type:'code',language:'java',code:'...'}}] or [{figure:{type:'bars',title:'...',bars:[{label:'...',value:3}]}}].`,
     `# One whole lesson\n\nThis is how good a lesson should be. Take its shape and its care, not its words. It is written short here; send yours as JSON.\n\n${example.pages.map(({ kind, before, input }) => asWritten({ kind, ...(before ? { before } : {}), input: reasonFirst(input) })).join('\n')}`,
-    ...(next ? [`# Write this now\n\n${briefOf(next, (course?.lessons.length ?? 0) + 1, whole)}\n\nAt most three of its pages pick from a list. On the others the answer is typed, built, set up or put in order.`] : []),
+    ...(next ? [`# Write this now\n\n${briefOf(next, (course?.lessons.length ?? 0) + 1, whole)}\n\nAt most three of its pages pick from a list. On the others the answer is typed, built, set up or put in order.${ownEnding(plan, next) && `\n\n${ownEnding(plan, next)}`}`] : []),
   ].join('\n\n')
 }
 
@@ -687,7 +705,8 @@ export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc
   const next = nextLesson(plan, course)
   const made = course.lessons
   if (next) {
-    return `${madeOf(plan, course)} lessons made. Write the next one now, without stopping, with write_lesson.\n\n${briefOf(next, made.length + 1, false)}\n\nThe first page needs what they learned last, and does not tell it again. Then the way in from your plan. Another order of kinds than last time, another first and last page, at most three that pick.`
+    const ending = ownEnding(plan, next)
+    return `${madeOf(plan, course)} lessons made. Write the next one now, without stopping, with write_lesson.\n\n${briefOf(next, made.length + 1, false)}\n\nThe first page needs what they learned last, and does not tell it again. Then the way in from your plan. Another order of kinds than last time, another first and last page, at most three that pick.${ending && `\n\n${ending}`}`
   }
   return [
     `Every planned lesson is made. The courseId is "${courseId}".`,

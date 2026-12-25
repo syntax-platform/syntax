@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { LessonDoc, PageDoc } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
-import { PROGRAM_PAGE, SUBJECT_KEYS, afterLesson, checkPlan, cluesMended, howToMend, howToPlan, keyOf, lessonProblems, mendPages, orderFor, planGoesOn, planKept, tidyPages, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
+import { workPage } from '../src/work/index.js'
+import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, SUBJECT_KEYS, afterLesson, checkPlan, cluesMended, howToMend, howToPlan, keyOf, lessonProblems, mendPages, orderFor, planGoesOn, planKept, tidyPages, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
 
 const kinds = courseKinds()
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
@@ -151,6 +152,7 @@ describe('lessonProblems', () => {
     const lines = (...all: string[]) => found(written('make-it-talk', ...good, { id: 'l', kind: 'put-in-order', input: { prompt: 'Build it.', items: all.map((label, n) => ({ id: `l${n}`, label })) } } as PageDoc))
     expect(lines('total = 6 + 7', 'print(total)', 'total = 0')).toEqual(['pages[5] idle-line'])
     expect(lines('total = 6', 'total = total + 7', 'print(total)')).toEqual([])
+    expect(lines('points = 5', 'print(points)', '# the end')).toEqual(['pages[5] idle-line'])
     expect(lines('points = 5', 'print(points)', 'print("points")')).toEqual(['pages[5] which-first'])
     expect(lines('price = 5', 'print(f"It is {price} pounds")', 'print("It is {price} pounds")')).toEqual(['pages[5] which-first'])
     // Nobody can tell which name comes first, unless the page says.
@@ -289,5 +291,11 @@ it('hands out the next lesson each time, and the last look at the end', () => {
   expect(planKept({ ...one, subject: 'science', topic: 'Electric circuits' }, 'c1', null, kinds)).toContain('circuit:true')
   expect(planGoesOn(one, 'c1', { lessons: [written('make-it-talk', order)] }, kinds)).toContain('variable (a name for a value the program keeps)')
   expect(afterLesson(one, 'c1', { lessons: [written('make-it-talk', order)] })).toMatch(/1 of 3 lessons made[\s\S]*lessonId "give-it-a-name"[\s\S]*New words: variable\./)
+  // The last lesson of a course that makes something ends on one of the learner's own, and only the last.
+  const upTo = (n: number, topic: string) => afterLesson({ ...one, subject: 'code', topic }, 'c1', { lessons: one.lessons.slice(0, n).map(({ id }) => written(id, order)) })
+  expect(upTo(2, 'Python')).toContain("one of the learner's own")
+  expect(upTo(2, 'HTML and CSS')).toContain('Save Page')
+  expect(upTo(1, 'Python') + upTo(2, 'Java')).not.toContain("one of the learner's own")
+  for (const own of [OWN_QUIZ, OWN_SITE]) expect(workPage('write-code', own)).toMatchObject({ ok: true })
   expect(afterLesson(one, 'c1', { lessons: one.lessons.map(({ id }) => written(id, order)) })).toContain('Every planned lesson is made')
 })

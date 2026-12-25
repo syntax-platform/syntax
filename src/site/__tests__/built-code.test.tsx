@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CodeRun, CodeTask } from '@syntax-platform/course/parts/code/run'
 import { setLabEnabled } from '../core/labs'
@@ -22,10 +22,10 @@ describe('code put together from pieces', () => {
     expect(codeInOrder(['Mix the flour', '`print("a")`'])).toBeNull()
   })
 
-  it('leaves out what shows nothing, and what waits for an answer', () => {
+  it('leaves out what shows nothing', () => {
     expect(runnable('python', 'print("a")')).toBe('python')
     expect(runnable('python', 'a = 1')).toBeNull()
-    expect(runnable('python', 'print(input("Name? "))')).toBeNull()
+    expect(runnable('python', 'print(input("Name? "))')).toBe('python')
     expect(runnable('java', 'System.out.println(1)')).toBeNull()
   })
 
@@ -46,6 +46,30 @@ describe('code put together from pieces', () => {
     render(<Built language="python" right="print(x)" code="print(x)" />)
     await settled()
     expect(screen.queryByTestId('code-built')).toBeNull()
+  })
+
+  it('lets a program ask, and runs it again with every answer', async () => {
+    const asked = (printed: string[]) => run(printed, { name: 'EOFError', message: '', line: 1 })
+    ran.mockImplementation(task => {
+      const typed = task.tests[0]?.types ?? []
+      return typed.length === 0 ? asked(['Name? ']) : typed.length === 1 ? asked([`Name? ${typed[0]}`, 'Age? ']) : run([`Name? ${typed[0]}`, `Age? ${typed[1]}`, 'Bye'])
+    })
+    const code = 'name = input("Name? ")\nage = input("Age? ")\nprint("Bye")'
+    render(<Built language="python" right={code} code={code} />)
+    const say = async (line: string) => {
+      fireEvent.change(await screen.findByTestId('code-ask'), { target: { value: line } })
+      await act(async () => { fireEvent.submit(screen.getByTestId('code-ask').closest('form')!) })
+      await settled()
+    }
+    expect((await screen.findByLabelText('Name?')).tagName).toBe('INPUT')
+    await say('Ana')
+    expect(screen.getByLabelText('Age?')).toBe(document.activeElement)
+    await say('8')
+    expect(screen.getByTestId('code-built').textContent).toBe('Your ProgramName? Ana\nAge? 8\nByePlay Again')
+    expect(new Set(ran.mock.calls.filter(([task]) => task.tests.length).map(([task]) => task.seed)).size).toBe(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Play Again' }))
+    await settled()
+    expect(screen.getByLabelText('Name?')).toBeTruthy()
   })
 
   it('draws a web page, but not a frame with nothing in it', () => {

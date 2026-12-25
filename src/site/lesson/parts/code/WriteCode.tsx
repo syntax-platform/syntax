@@ -10,7 +10,9 @@ import { saveFile } from '../../../core/storage/saveFile'
 import { Key } from '../../../ui/key'
 import { Rich } from '../core/Rich'
 import type { CodeEditorProps, EditorHandle } from './CodeEditor'
+import { Asking } from './Asking'
 import { CodeView } from './CodeView'
+import { asksSomething } from './runnable'
 import { Output } from './Output'
 import { Tests } from './Tests'
 import { useTitle, WebView } from './WebView'
@@ -197,7 +199,11 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
   const why = cause ? stoppedInWords(cause, source, input.language) : ''
   const stopped = useMemo(() => (line && !over ? { line, why } : null), [line, over, why])
   const atStart = code === input.code
-  const reset = over ? null : wasReset !== null && atStart ? (
+  const [playing, setPlaying] = useState(false)
+  const play = lessonRuns && !playing && asksSomething(input.language, source) ? (
+    <button type="button" className="sx-code-plain" data-testid="code-play" onClick={() => setPlaying(true)}><Play aria-hidden="true" />Play It</button>
+  ) : null
+  const reset = over ? play : wasReset !== null && atStart ? (
     <button type="button" className="sx-code-plain" data-testid="code-reset" onClick={() => { editor.current?.replace(wasReset); setWasReset(null) }}><Undo2 aria-hidden="true" />Undo Reset</button>
   ) : (
     <button type="button" className="sx-code-plain" data-testid="code-reset" disabled={atStart} onClick={() => { setWasReset(code); editor.current?.replace(input.code) }}><RotateCcw aria-hidden="true" />Reset</button>
@@ -213,7 +219,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
             onChange={onCode} onRun={press} onFocus={setTyping} />
         ) : <CodeView code={source} language={input.language} />}
         {web ? null : lessonRuns ? (
-          <Output language={input.language} tests={input.tests} run={run} live={live?.printed ?? null} over={over} stale={stale} failed={failed} line={line} why={why}>{reset}</Output>
+          <Output language={input.language} tests={input.tests} run={run} live={live?.printed ?? null} over={over} stale={stale} failed={failed} line={line} why={why} played={over && playing ? <Asking code={source} focus /> : null}>{reset}</Output>
         ) : (
           <>
             <div className="sx-code-bar">

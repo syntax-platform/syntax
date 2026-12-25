@@ -4,6 +4,7 @@ import { Fragment, useState, type ReactNode } from 'react'
 import { Check, RotateCw } from 'lucide-react'
 import { written, type CodeRun, type CodeTest, type RawTest, type RunLanguage } from '@syntax-platform/course/parts/code/run'
 import { Rich } from '../core/Rich'
+import { isOwn } from './Tests'
 
 /** Where two texts part and where they meet again. Null when they have too little in common for that to help. */
 export function difference(got: string, wanted: string): { from: number; got: number; wanted: number } | null {
@@ -41,6 +42,10 @@ const stoppedAt = (line: number | null | undefined) => (line ? `It stopped on li
 function Body({ test, result, first, run, language }: { test: CodeTest; result?: RawTest; first: boolean; run: CodeRun | null; language?: RunLanguage }) {
   const gives = test.gives !== undefined
   const wanted = [test.prints, gives ? written(test.gives, language) : undefined].filter(text => text !== undefined).join('\n')
+  if (isOwn(test) && !result?.stopped) {
+    const often = test.types?.length ?? 0
+    return result ? <Text text={run?.printed.join('\n') || result.printed || ''} /> : <p className="sx-code-idle">It should ask {often === 1 ? 'one question' : `${often} questions`}, and say something back.</p>
+  }
   if (!result) return <><h4>It should {gives ? 'give' : 'print'}</h4><Text text={wanted} /></>
   // The first case is the program as it stands, so what it printed is shown whole, with its questions.
   const whole = first && !test.run && !test.when ? run?.printed.join('\n') : undefined
@@ -69,10 +74,12 @@ export interface OutputProps {
   failed: boolean
   line: number | null
   why: string
+  /** The program being played, in place of what it did. */
+  played?: ReactNode
   children: ReactNode
 }
 
-export function Output({ language, tests, run, live, over, stale, failed, line, why, children }: OutputProps) {
+export function Output({ language, tests, run, live, over, stale, failed, line, why, played, children }: OutputProps) {
   const [picked, pick] = useState<{ at: number; run: CodeRun | null } | null>(null)
   const results = run?.tests ?? []
   const worst = over ? 0 : Math.max(0, results.findIndex(result => !result.ok))
@@ -84,7 +91,7 @@ export function Output({ language, tests, run, live, over, stale, failed, line, 
     <section className="sx-code-result" aria-label="Output" data-testid="code-output" data-stale={(stale && !live && !over) || undefined}>
       <header>
         <h3>Output</h3>
-        {tests.length > 1 && (over || !run?.stopped) ? (
+        {!played && tests.length > 1 && (over || !run?.stopped) ? (
           <div className="sx-code-cases" role="group" aria-label="Cases">
             {tests.map((_, i) => {
               const look = over || results[i]?.ok ? 'pass' : results[i] ? 'not-yet' : undefined
@@ -100,7 +107,7 @@ export function Output({ language, tests, run, live, over, stale, failed, line, 
         {children}
       </header>
       <div className="sx-code-shown" role="log">
-        {failed && !live ? <p className="sx-code-end">The code could not be run. Check your connection, then press Run again.</p>
+        {played ? played : failed && !live ? <p className="sx-code-end">The code could not be run. Check your connection, then press Run again.</p>
           : live ? (live.length ? <pre>{live.join('\n')}</pre> : <p className="sx-code-idle sx-code-wait">Running</p>)
           : run?.stopped && !over ? <>{run.printed.length ? <pre>{run.printed.join('\n')}</pre> : null}<p className="sx-code-end">{line ? stoppedAt(line) : <Rich text={why} />}</p></>
           : (
