@@ -72,7 +72,22 @@
 /* One sign for each pair, on the joint. */
 .sx-match-side > .sx-key-mark { z-index: 1; left: calc(var(--deep) / -2 - 14px); right: auto; top: calc(50% - 13px); box-shadow: 0 0 0 4px var(--tile-face); }
 
-@media (min-width: 640px) { .sx-match-side.sx-key-tile { padding-inline: 26px; } }
+@media (min-width: 640px) {
+  .sx-match-side.sx-key-tile { padding-inline: 26px; }
+  /* Long ones use the width there is before they use more height. */
+  .sx-match-grid[data-wide] { --lesson-near: 10px; --across: min(1040px, 100vw - 140px); width: var(--across); margin-inline: calc((100% - var(--across)) / 2); }
+  .sx-match-grid[data-wide] > .sx-match-side.sx-key-tile { padding-block: 9px; }
+  .sx-match-grid[data-wide] > .sx-match-side.sx-key-tile[data-cut] { align-items: center; padding-right: 54px; }
+}
+
+/* Right: the two halves draw apart a little and click together, one pair after the other. */
+.sx-match-side.sx-key-tile[data-joined][data-look='right'] { animation: sx-match-click 250ms calc(var(--row, 0) * 30ms) ease-in-out; }
+[data-side='left'] { --out: -1; }
+[data-side='right'] { --out: 1; }
+@keyframes sx-match-click {
+  45% { transform: translateX(calc(7px * var(--out) * var(--glad, 1))); animation-timing-function: ease-in; }
+  78% { transform: translateX(calc(-1px * var(--out) * var(--glad, 1))); }
+}
 /* Five pairs still stand on one screen. */
 @media (min-width: 640px) {
   .sx-match-grid:has(> :nth-child(10)) { --lesson-near: 8px; }

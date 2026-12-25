@@ -16,15 +16,19 @@ interface Win {
   to: Pose | null
   move: Move | null
   /** Its size easing to a new one: the size it eases from. */
-  resize: { w: number; h: number; player: Animation; words: Animation } | null
+  resize: { w: number; h: number; ms: number; player: Animation; words: Animation } | null
   leaving: boolean
   gone: () => void
+  /** What on the page it grows out of. */
+  from: () => Element | null
 }
 
 export const PHONE = '(max-width: 639px)'
 const SHEET_MS = 500
 const SWAP_MS = 460
 const SIZE_MS = 320
+const GROW_MS = 420
+const SHRINK_MS = 260
 /** The one step from each window to the one behind it. On a computer its name stands in the strip that shows. */
 const SMALLER = 0.05
 const PHONE_STEP = { x: 0, y: 16 }
@@ -114,7 +118,7 @@ function arrived(win: Win) {
 }
 
 /** The size eases by stretching the box and undoing the stretch inside it, so only transforms move and the words keep their shape. */
-function easeSize(win: Win, w: number, h: number) {
+function easeSize(win: Win, w: number, h: number, ms = SIZE_MS) {
   const now = sizeOf(win)
   win.resize?.player.cancel()
   win.resize?.words.cancel()
@@ -123,14 +127,14 @@ function easeSize(win: Win, w: number, h: number) {
   win.h = h
   if (phone || prefersReducedMotion() || !win.box.animate) return
   const at = steps.map(step => [mix(now.w / w, 1, slide(step)), mix(now.h / h, 1, slide(step))] as const)
-  const player = win.box.animate(at.map(([x, y]) => ({ transform: `scale(${x}, ${y})` })), { duration: SIZE_MS })
-  const words = win.inside.animate(at.map(([x, y]) => ({ transform: `scale(${1 / x}, ${1 / y})` })), { duration: SIZE_MS })
-  win.resize = { ...now, player, words }
+  const player = win.box.animate(at.map(([x, y]) => ({ transform: `scale(${x}, ${y})` })), { duration: ms })
+  const words = win.inside.animate(at.map(([x, y]) => ({ transform: `scale(${1 / x}, ${1 / y})` })), { duration: ms })
+  win.resize = { ...now, ms, player, words }
   player.onfinish = () => { if (win.resize?.player === player) win.resize = null }
 }
 function sizeOf(win: Win) {
   if (!win.resize) return { w: win.w, h: win.h }
-  const p = slide(progressOf(win.resize.player, SIZE_MS))
+  const p = slide(progressOf(win.resize.player, win.resize.ms))
   return { w: mix(win.resize.w, win.w, p), h: mix(win.resize.h, win.h, p) }
 }
 
@@ -161,6 +165,15 @@ function awayOf(win: Win, at: Pose): Pose {
 
 const ids = (pile: Pile) => pile.map(card => card.id).join(' ')
 
+/** Where on the screen the thing it grows out of stands, and how large. Null on a phone, where every sheet comes up. */
+function sourceOf(win: Win): { at: Pose; w: number; h: number } | null {
+  // Its size eases about its middle, so the two share a middle.
+  const box = phone ? undefined : win.from()?.getBoundingClientRect()
+  if (!box?.width) return null
+  const { left, top } = host!.getBoundingClientRect()
+  return { at: { x: box.left - left + (box.width - win.w) / 2, y: box.top - top + (box.height - win.h) / 2, s: 1, o: 1 }, w: box.width, h: box.height }
+}
+
 /** Puts every window where the pile now wants it. */
 function arrange({ still = false, releaseMs }: { still?: boolean; releaseMs?: number } = {}) {
   if (!host || !ground || !hush) return
@@ -183,6 +196,11 @@ function arrange({ still = false, releaseMs }: { still?: boolean; releaseMs?: nu
     const depth = card.stacks ? cards.length - 1 - cards.indexOf(card) : 0
     const to = restOf(card, win, depth, cards.length, front?.h ?? 0)
     const comes = win.leaving || !win.to
+    if (win.leaving && win.resize) {
+      win.resize.player.cancel()
+      win.resize.words.cancel()
+      win.resize = null
+    }
     win.leaving = false
     if (start && !win.to && win === front) {
       const { w, h } = win
@@ -190,6 +208,14 @@ function arrange({ still = false, releaseMs }: { still?: boolean; releaseMs?: nu
       easeSize(win, w, h)
       if (!prefersReducedMotion()) win.inside.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 140 })
       return go(win, to, { layer, from: start.at })
+    }
+    const source = comes && !win.to ? sourceOf(win) : null
+    if (source) {
+      const { w, h } = win
+      Object.assign(win, { w: source.w, h: source.h })
+      easeSize(win, w, h, GROW_MS)
+      if (!prefersReducedMotion()) win.inside.animate?.([{ opacity: 0 }, { opacity: 0, offset: 0.25 }, { opacity: 1 }], { duration: GROW_MS })
+      return go(win, to, { layer, from: source.at, ms: GROW_MS })
     }
     if (back && win.move) {
       win.move.player.reverse()
@@ -224,6 +250,16 @@ function leave(win: Win, released?: number) {
   win.leaving = true
   const at = win.to!
   if (ms === 0) return win.gone()
+  const source = released === undefined ? sourceOf(win) : null
+  if (source && !prefersReducedMotion() && win.box.animate) {
+    const to = steps.map(step => [mix(1, source.w / win.w, slide(step)), mix(1, source.h / win.h, slide(step))] as const)
+    const timing = { duration: SHRINK_MS, fill: 'forwards' as const }
+    const player = win.box.animate(to.map(([x, y]) => ({ transform: `scale(${x}, ${y})` })), timing)
+    const words = win.inside.animate(to.map(([x, y], i) => ({ transform: `scale(${1 / x}, ${1 / y})`, opacity: Math.max(0, 1 - i / 8) })), timing)
+    win.resize?.player.cancel()
+    win.resize = { w: win.w, h: win.h, ms: SHRINK_MS, player, words }
+    return go(win, { ...source.at, o: 0 }, { ms: SHRINK_MS, fresh: true, layer: Number(win.el.style.zIndex) })
+  }
   // On a computer the next one comes over it, so here too no words show through others.
   const under = !phone && win.el.dataset.stacks && stackOf(readPile()).length > 0
   go(win, awayOf(win, at), { ms, fresh: released === undefined, layer: under ? readPile().length * 2 : Number(win.el.style.zIndex) })
@@ -261,9 +297,9 @@ const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(
 })
 
 /** A window has been drawn, and comes in with the next change of the pile. */
-export function attach(id: string, el: HTMLElement, gone: () => void): () => void {
+export function attach(id: string, el: HTMLElement, gone: () => void, from: () => Element | null = () => null): () => void {
   const box = el.firstElementChild as HTMLElement
-  const win: Win = { el, box, inside: box.firstElementChild as HTMLElement, w: el.offsetWidth, h: el.offsetHeight, to: null, move: null, resize: null, leaving: false, gone }
+  const win: Win = { el, box, inside: box.firstElementChild as HTMLElement, w: el.offsetWidth, h: el.offsetHeight, to: null, move: null, resize: null, leaving: false, gone, from }
   wins.set(id, win)
   sizes?.observe(el)
   return () => {

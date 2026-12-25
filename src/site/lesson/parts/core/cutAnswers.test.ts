@@ -38,6 +38,11 @@ it('shows two answers that begin alike as far as they differ', () => {
   expect([a, b]).toEqual([15, 15])
 })
 
+it('cuts every answer at one height once any of them is cut', () => {
+  const [long, near, short] = cuts([laid(words(40), 4), laid(words(16, 'n'), 4), laid(words(12, 's'), 4)], 3)
+  expect([long, near, short]).toEqual([11, 11, null])
+})
+
 it('reads the lines again where the button takes some width, and only then', () => {
   expect(cutBeside([laid(words(12), 4)], [laid(words(12), 2)], 2)).toEqual([null])
   expect(cutBeside([laid(words(20), 4)], [laid(words(20), 3)], 2)).toEqual([5])

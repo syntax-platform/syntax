@@ -4,7 +4,8 @@ import { taskOf, ViewRegistry, type PageDoc, type PageContent, type TextInput, t
   type LessonAction, type LessonReading } from '@syntax-platform/course'
 import { Question, Setting } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
-import { AnswerTile, cards, pairing, type TileLook } from '../lesson/parts/core/AnswerTile'
+import { AnswerTile, pairing, type TileLook } from '../lesson/parts/core/AnswerTile'
+import { useGlad } from '../lesson/parts/core/glad'
 import { useLongAnswers } from '../lesson/parts/core/LongAnswers'
 import { FigureView } from '../lesson/parts/core/FigureView'
 import { keypadPart } from '../lesson/parts/keypad'
@@ -63,7 +64,9 @@ function ChooseOnePage({ input, before, context }: { input: ChooseOneInput; befo
   const closed = looks.map(look => look !== undefined && look !== 'picked')
   // One stop for Tab: the picked answer, else the first that can still be picked.
   const stop = Math.max(0, looks.includes('picked') ? looks.indexOf('picked') : closed.indexOf(false))
-  const pair = cards(input.choices) === 'two'
+  const pair = pairing(input.choices)
+  const glad = useGlad(context.answer.evaluation === 'correct')
+  const across = pair['data-pair'] === 'two' ? 2 : 1
   const pick = (index: number) => {
     if (!closed[index]) context.setAnswer({ value: input.choices[index]!.id, evaluation: 'unsubmitted' })
   }
@@ -76,7 +79,7 @@ function ChooseOnePage({ input, before, context }: { input: ChooseOneInput; befo
   })
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const steps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: pair ? -2 : -1, ArrowDown: pair ? 2 : 1 }
+    const steps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -across, ArrowDown: across }
     const step = steps[event.key]
     // The button that opens an answer stands beside its tile, and never picks.
     if (!step || !(event.target as HTMLElement).closest('.sx-page-choice') || event.altKey || event.ctrlKey || event.metaKey) return
@@ -97,7 +100,7 @@ function ChooseOnePage({ input, before, context }: { input: ChooseOneInput; befo
     <div className="sx-page-choose" data-testid="page-choose-one" data-figure={figures.length ? '' : undefined}>
       <Question id={id} text={input.prompt} before={before.flatMap(item => ('text' in item ? [item.text] : [])).join('\n')} />
       {figures.length ? <div className="sx-page-figure">{figures.map((item, index) => <Content key={index} item={item} />)}</div> : null}
-      <div ref={group} className="sx-page-choices" {...pairing(input.choices)} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
+      <div ref={group} className="sx-page-choices" {...pair} style={{ ...pair.style, ...glad }} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
           const look = looks[index]
           return (
