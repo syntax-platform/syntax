@@ -21,8 +21,8 @@ function toldIn(page: PageDoc): [field: string, said: string][] {
   ] as [string, string][]).filter(([, said]) => said)
 }
 
-/** "Wait, A is 1st." "Actually for a chain of four". In the middle of a sentence both are ordinary words. */
-const THINKING = /(?:(?:^|[.!?:]\s+|\n)(?=Wait\s*[,.…—–-]|Hmm\b|Scratch|Let me|On second)|[.!?:]\s+(?=Actually\b))((?:Wait|Actually|Hmm|Scratch that|Let me (?:re|check|see|try|count|think|fix)|On second thought)[^.!?\n]{0,40})/u
+/** "Wait, A is 1st." "Actually for a chain of four". "1 to 5... actually both". In the middle of a sentence both are ordinary words. */
+const THINKING = /(?:(?:^|[.!?:]\s+|\n)(?=Wait\s*[,.…—–-]|Hmm\b|Scratch|Let me|On second)|[.!?:]\s+(?=Actually\b)|(?:\.{3}|…)\s*(?=actually\b|wait\b))((?:[Ww]ait|[Aa]ctually|Hmm|Scratch that|Let me (?:re|check|see|try|count|think|fix)|On second thought)[^.!?\n]{0,40})/u
 /** `print(Hello!)` and `print(two words)` cannot be read at all, so Python never comes to look for a name. */
 const UNREADABLE = /\bprint\(((?:[A-Za-z]\w*)(?: [A-Za-z]\w*)*[!?]|[A-Za-z]\w*(?: [A-Za-z]\w*)+)\)/
 const PYTHON_WORDS = /\b(?:not|and|or|in|is|if|else|for|lambda|await|yield)\b/

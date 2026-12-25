@@ -39,6 +39,7 @@ describe('certainFaults', () => {
     const why = (said: string) => codes(page('choose-one', { prompt: 'Who?', why: said, choices: [] }))
     expect(why('D is earliest 4th. Wait, A is 1st.')).toEqual(['why thinking-aloud'])
     expect(why('The options are 2 and 3. Actually both fit.')).toEqual(['why thinking-aloud'])
+    expect(why('Bo can be any of 1 to 5 except 1... actually both cover all five.')).toEqual(['why thinking-aloud'])
     expect(why('Wait for the light. It actually turns green after a wait of 12 seconds.')).toEqual([])
   })
 
