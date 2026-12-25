@@ -36,7 +36,7 @@ export const Numbers = memo(function Numbers({ view, across: acrossName, up: upN
       {acrossName ? <text className="sx-plot-axis-name" x={right + 14} y={axisY + size + 8} textAnchor="end">{acrossName}</text> : null}
       {upName ? <text className="sx-plot-axis-name" x={axisX - 13} y={top - 8} textAnchor="end">{upName}</text> : null}
       {across.numbered.filter(x => !acrossName || sx(x) < right - 12).map(x => <text key={`x${x}`} x={sx(x)} y={axisY + size + 8} textAnchor="middle">{format(x)}</text>)}
-      {up.numbered.filter(y => !upName || sy(y) > top + 8).map(y => <text key={`y${y}`} x={axisX - 11} y={sy(y) + size * 0.35} textAnchor="end">{format(y)}</text>)}
+      {up.numbered.filter(y => !upName || sy(y) > top + size).map(y => <text key={`y${y}`} x={axisX - 11} y={sy(y) + size * 0.35} textAnchor="end">{format(y)}</text>)}
       {view.x.min === 0 && view.y.min === 0 ? <text x={axisX - 11} y={axisY + size * 0.35} textAnchor="end">0</text> : null}
     </g>
   )

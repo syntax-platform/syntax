@@ -135,6 +135,8 @@
 }
 
 @media (max-width: 639px) {
+  /* Over a list of answers it is lower, so the question is still there once the reply has come. */
+  .sx-lesson-page .sx-page-view:has(.sx-plot-picture):has(~ .sx-page-choices:not([data-pair])) { height: calc(90px + var(--fit) * 26px); }
   /* The plane goes a little past the page's own sides, so it is as big as the phone allows. */
   .sx-plot-page .sx-plot-figure { width: calc(100% + 16px); height: var(--lesson-graph); margin-inline: -8px; }
   .sx-plot-caption { font-size: var(--words); }
