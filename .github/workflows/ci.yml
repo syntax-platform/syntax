@@ -133,12 +133,14 @@ jobs:
           node-version: 26
           cache: npm
           cache-dependency-path: |
+            package-lock.json
             packages/course/package-lock.json
             packages/mcp/package-lock.json
             server/package-lock.json
-      # Course, MCP and server installs run together. The website is not installed: the
-      # two MCP tests that read a site file only need the course package.
+      # Course, MCP and server installs run together. The website is installed for one thing: the MCP's card is built from it.
       - run: node ../scripts/install-server.mjs
+      - run: npm ci --ignore-scripts && npm run build:mcp-app
+        working-directory: .
       - run: npm run typecheck && npm run typecheck --prefix ../packages/mcp
       - run: npm test --prefix ../packages/mcp
       - run: npm test
