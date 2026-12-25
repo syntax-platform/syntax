@@ -88,7 +88,7 @@
   stroke: var(--sx-bg);
 }
 
-/* You: your own picture, with a ring round it when you are there. */
+/* You: your own picture, which makes room for a ring when you are there. */
 .sx-tab-you > * {
   display: grid;
   width: 24px;
@@ -100,10 +100,14 @@
 .sx-tab-you::after {
   content: '';
   position: absolute;
-  inset: -4px;
+  inset: 0;
   border: 2px solid var(--sx-notch-full);
   border-radius: 50%;
   opacity: 0;
+}
+
+.sx-tab[data-lit] .sx-tab-you > * {
+  transform: scale(0.75);
 }
 
 .sx-tab[data-lit] .sx-tab-you::after {
