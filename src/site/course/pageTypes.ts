@@ -5,12 +5,17 @@ export interface PageAnswer {
   evaluation: 'unsubmitted' | 'correct' | 'incorrect-retry' | 'revealed'
 }
 
+/** How a picture stands to the answer under it. Until a check it is `asking`, so that it gives nothing away. */
+export type AnswerLook = 'asking' | 'again' | 'right' | 'shown'
+export const LOOK_OF: Record<PageAnswer['evaluation'], AnswerLook> = { unsubmitted: 'asking', 'incorrect-retry': 'again', correct: 'right', revealed: 'shown' }
+
 export const EMPTY_ANSWER: PageAnswer = { evaluation: 'unsubmitted' }
 
 export type PageWork = () => Promise<boolean> | null
 
-/** A page read in parts: where the reader is, in words, and the ways on and back from there. */
-export interface PageTurn { place: string; next: (() => void) | null; back: ((quietly: boolean) => void) | null }
+/** A page read in parts: where the reader is, in words, and the ways on and back from there. A page whose parts come one
+ *  after another has no place to say. */
+export interface PageTurn { place: string | null; next: (() => void) | null; back: ((quietly: boolean) => void) | null }
 
 export interface PageContext {
   answer: PageAnswer
@@ -26,6 +31,8 @@ export interface PageContext {
   beforeCheck?(work: PageWork | null): void
   /** The page is read in parts. The lesson's own button goes on to the next one until there is none, and Back stands beside it. */
   onTurn?(turn: PageTurn | null): void
+  /** While the picture still shows the learner's own wrong answer, what that picture says. Null once the right one is drawn. */
+  onOwn?(reply: string | null): void
   /** The lesson's own button. A page that is given it has no button of its own for the same thing. */
   press?(): void
 }

@@ -4,7 +4,7 @@ import { applyOp, builtInKinds, checkCourse, newCourse, taskOf, type CourseDoc }
 import { chooseManyKind, judge as judgeChooseMany } from '../src/kinds/choose-many.js'
 import { fillGapsKind, gapTiles, type FillGapsAnswer, type FillGapsInput } from '../src/kinds/fill-gaps.js'
 import { matchPairsKind, judge as judgeMatchPairs } from '../src/kinds/match-pairs.js'
-import { putInOrderKind, dealt, judge as judgePutInOrder, placesRight, shuffled } from '../src/kinds/put-in-order.js'
+import { putInOrderInput, putInOrderKind, dealt, judge as judgePutInOrder, placesRight, pushedIn, shuffled } from '../src/kinds/put-in-order.js'
 import { courseKinds } from '../src/parts/index.js'
 
 const kinds = builtInKinds()
@@ -201,6 +201,16 @@ describe('choose-many, match-pairs and put-in-order', () => {
     // The first uses what the second gives.
     expect(right(['3 + 4 = 7', '7 × 2 = 14', '14 - 7 = 7'], 1, 0, 2)).toBe(false)
     for (let seed = 0; seed < 200; seed++) expect(right(parts, ...dealt(page(parts), seed).map(Number))).toBe(false)
+  })
+
+  it('keeps the spaces before a line of a program, with backticks or without', () => {
+    const labels = ['`if points >= 50:`', '`    print("Gold!")`', '    print("Well done")', '  `x = 1`', '\tprint(x)', 'print("Bye")  ']
+    const kept = putInOrderInput.parse({ prompt: 'Build it.', items: labels.map((label, n) => ({ id: `${n}`, label })) }).items.map(({ label }) => pushedIn(label))
+    expect(kept).toEqual([
+      { spaces: 0, text: '`if points >= 50:`' }, { spaces: 4, text: '`print("Gold!")`' }, { spaces: 4, text: 'print("Well done")' },
+      { spaces: 2, text: '`x = 1`' }, { spaces: 4, text: 'print(x)' }, { spaces: 0, text: 'print("Bye")' },
+    ])
+    expect(putInOrderInput.safeParse({ prompt: 'Build it.', items: ['a', 'b', '   '].map((label, n) => ({ id: `${n}`, label })) }).success).toBe(false)
   })
 
   it('shuffles put-in-order without ever showing the right order', () => {

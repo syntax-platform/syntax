@@ -5,6 +5,7 @@
 // answer leads to, or what the screen says about it. The player knows those. One readable object
 // per problem (ProblemReading in problem.ts) holds both halves.
 import type { z } from 'zod'
+import type { Said } from '../../kinds.js'
 
 /** Where a problem stands. The player keeps this; a kind is only told it, to draw itself. */
 export type Standing =
@@ -22,7 +23,7 @@ export type Undo = 'nothing' | 'clear' | 'retry'
 
 export type Verdict =
   /** One sentence for the learner may come with it, when the kind has one. */
-  | { outcome: 'right' | 'wrong'; note?: string }
+  | { outcome: 'right' | 'wrong'; note?: string; /** The sentence is the kind's own, for want of one by the author: a picture that shows more may speak instead. */ general?: true }
   /**
    * The kind could not tell. This is its own outcome: it is never counted as right and never as
    * wrong, it costs no try, and the learner is told plainly why. It always carries its sentence.
@@ -92,8 +93,12 @@ export interface Kind<Input, State, Value = unknown, InPlay = unknown> {
   reveal(input: Input, state: State): State
   /** The answer in words, as rich text, for the sentence under a shown answer. */
   answerInWords(input: Input): string
+  /** What the answer says, for a picture above to draw. */
+  says?(input: Input, state: State): Said
+  /** What a wrong answer could say, or the longest of each sort, so that there is room for the picture's reply. */
+  couldSay?(input: Input): Said[]
   /** What to do next, in a few words, while the learner is working. One short line. */
   nextStep(input: Input, state: State): string
-  /** Every sentence a verdict could carry, so the player can keep room for the longest. */
+  /** Every sentence a verdict could carry, so the page can keep room for the tallest. Left out: one that is almost never said. */
   everyNote(input: Input): string[]
 }

@@ -193,6 +193,6 @@ describe('lesson loop', () => {
     fireEvent.click(hintBtn)
     expect(screen.getByTestId('lesson-note').textContent).toContain('Try the first letter.')
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(screen.queryByText('Try the first letter.')).toBeNull()
+    expect(screen.getByTestId('lesson-note').textContent).toBe('')
   })
 })

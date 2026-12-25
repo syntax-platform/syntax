@@ -1,76 +1,101 @@
-// On a phone the words are one size on every page, and the question starts in one place: lesson.css sets both from
-// the phone alone. Only what is pressed, dragged or looked at grows into the room a page has. This finds how much.
+// A page is as large as its room lets it be, and the tallest reply it can give has its place kept free from the start, so
+// nothing moves when one comes. On a phone the words are one size on every page (lesson.css), and what is pressed, dragged
+// or looked at grows as far as there is room. On a computer it starts at its full size and gives way only when it must.
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Stand } from './LessonStage'
 
 const PHONE = '(max-width: 639px)'
+/** A phone on its side has its reply beside the page, where it takes no room from it. */
+const REPLY_BESIDE = '(min-width: 640px) and (max-height: 500px)'
 const STEPS = 8
-/** Room at the foot that a verdict rises into. Kept free, it moves nothing when it comes. */
-const VERDICT = 120
+/** What a reply is given on a page that is too full for any: its title and a line. The rest of it scrolls. */
+const LEAST_SAID = 62
+/** What the bar, the frame and a reply of one line take from a computer's window, where sizes.css does not say. */
+const TAKEN = 374
 /** More lines than this are a passage to read, so they are set as reading text is. */
 const QUESTION_LINES = 6
+const LEAST_PLANE = 200
 
-function fitPage(stage: HTMLElement, column: HTMLElement): void {
-  const { style } = column
-  const questions = [...column.querySelectorAll<HTMLElement>('.sx-page-prompt, .sx-prompt')]
+const padded = (el: HTMLElement) => {
+  const { paddingTop, paddingBottom } = getComputedStyle(el)
+  return parseFloat(paddingTop) + parseFloat(paddingBottom)
+}
+
+/** The tallest reply, laid out unseen in the page's own stage (ReplyRuler): how much taller it makes the shelf. */
+function measureReply(stage: HTMLElement) {
+  const [silent, ...notes] = stage.querySelectorAll<HTMLElement>(':scope > .sx-lesson-ruler > *')
+  if (!silent || !notes.length || matchMedia(REPLY_BESIDE).matches) return null
+  return { silent: silent.offsetHeight, more: Math.max(...notes.map(note => note.offsetHeight)) - silent.offsetHeight, padding: padded(notes[0]!) }
+}
+
+function markLongQuestions(column: HTMLElement): void {
+  const questions = [...column.querySelectorAll<HTMLElement>('.sx-page-prompt')]
   for (const question of questions) {
     if (question.hasAttribute('data-long')) delete question.dataset.long
   }
-  const longFlags = questions.map(question => {
-    const line = parseFloat(getComputedStyle(question).lineHeight)
-    return question.clientHeight > line * (QUESTION_LINES + 0.5)
-  })
+  const long = questions.map(question => question.clientHeight > parseFloat(getComputedStyle(question).lineHeight) * (QUESTION_LINES + 0.5))
   questions.forEach((question, i) => {
-    if (longFlags[i]) question.dataset.long = ''
+    if (long[i]) question.dataset.long = ''
   })
-  const pad = getComputedStyle(stage)
-  const room = stage.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom)
-  // A graph is worth more than an empty foot.
-  const kept = column.querySelector('.sx-plot') ? 24 : VERDICT
+}
+
+/** Gives what is in the page its size. Returns how tall a reply's words may be, or null when it has none. */
+function fitPage(stage: HTMLElement, column: HTMLElement): number | null {
+  const { style } = column
+  const phone = matchMedia(PHONE).matches
+  if (phone) markLongQuestions(column)
+  stage.style.removeProperty('--kept')
+  for (const name of ['--fit', '--taken', '--plane']) style.removeProperty(name)
+  const reply = measureReply(stage)
+  const plane = phone ? null : column.querySelector<SVGSVGElement>('.sx-plot-canvas')
+  if (!phone && !reply && !plane) return null
+
+  const note = stage.hasAttribute('data-said') ? stage.closest('.sx-lesson-frame')?.querySelector<HTMLElement>('.sx-lesson-shelf > .sx-lesson-note') : null
+  /** The page's room while nothing is said, and what is left of it under the tallest reply. */
+  const whole = stage.clientHeight - padded(stage) + (note && reply ? note.offsetHeight - reply.silent : 0)
+  const room = whole - (reply?.more ?? 0)
+  if (!phone && reply) {
+    const usual = parseFloat(getComputedStyle(column).getPropertyValue('--taken')) || TAKEN
+    style.setProperty('--taken', `${Math.max(usual, window.innerHeight - room)}px`)
+  }
   style.setProperty('--drop', '0px')
   style.minHeight = '0'
-  const fitsAt = (s: number) => {
-    style.setProperty('--fit', String(s))
+  // Beside its question only what is written round the plane counts, and under it the whole page does.
+  const figure = plane?.closest<HTMLElement>('.sx-plot-figure')
+  const page = plane?.closest<HTMLElement>('.sx-plot-page')
+  const beside = page && getComputedStyle(page).display === 'grid'
+  const leftAt = (step: number) => {
+    style.setProperty('--fit', String(step))
+    if (plane && figure) {
+      const rest = (beside ? column.offsetHeight - page.offsetHeight + figure.offsetHeight : column.offsetHeight) - plane.getBoundingClientRect().height
+      style.setProperty('--plane', `${Math.max(LEAST_PLANE, Math.floor(room - rest))}px`)
+    }
     return room - column.offsetHeight
   }
   let step = STEPS
-  let left = fitsAt(STEPS)
-  if (left < kept) {
+  let left = leftAt(STEPS)
+  if (left < 0) {
     let lo = 0
     let hi = STEPS - 1
     step = 0
-    left = 0
     while (lo <= hi) {
       const mid = (lo + hi) >> 1
-      const gap = fitsAt(mid)
-      if (mid === 0 || gap >= (kept * mid) / STEPS) {
+      if (leftAt(mid) >= 0) {
         step = mid
-        left = gap
-        if (mid === 0 && gap < 0) break
         lo = mid + 1
-      } else {
-        hi = mid - 1
-      }
+      } else hi = mid - 1
     }
-    style.setProperty('--fit', String(step))
-    left = room - column.offsetHeight
+    left = leftAt(step)
   }
   style.minHeight = ''
-  style.setProperty('--drop', `${Math.max(0, Math.round(left - (step > 0 ? kept * step / STEPS : 0)))}px`)
-}
-
-/** On a computer only a graph is fitted: its plane takes the height that the rest of the page leaves. */
-function fitPlane(stage: HTMLElement, column: HTMLElement): void {
-  const plane = column.querySelector<SVGSVGElement>('.sx-plot-canvas')
-  if (!plane) return
-  const pad = getComputedStyle(stage)
-  // Beside its question only what is written round the plane counts, and under it the whole page does.
-  const figure = plane.closest<HTMLElement>('.sx-plot-figure')!
-  const page = plane.closest<HTMLElement>('.sx-plot-page')
-  const beside = page !== null && getComputedStyle(page).display === 'grid'
-  const rest = (beside ? column.offsetHeight - page.offsetHeight + figure.offsetHeight : column.offsetHeight) - plane.getBoundingClientRect().height
-  const room = stage.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom)
-  column.style.setProperty('--plane', `${Math.max(200, Math.floor(room - rest))}px`)
+  style.setProperty('--drop', `${Math.max(0, Math.round(left))}px`)
+  if (!reply) return null
+  /** What the page itself leaves free. Less than the reply wants only where the page cannot get smaller. */
+  const free = Math.max(0, reply.more + left)
+  /** Keys that are checked have done their work, so a reply on a full page may lie over them and is never cut. */
+  const over = phone && left < 0 ? Math.min(-left, column.querySelector<HTMLElement>('.sx-pad, .sx-tiles-tray')?.offsetHeight ?? 0) : 0
+  stage.style.setProperty('--kept', `${Math.min(reply.more, free)}px`)
+  return Math.max(LEAST_SAID, reply.silent + free + over - reply.padding)
 }
 
 export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefObject<HTMLElement | null>, stand: Stand): void {
@@ -81,21 +106,27 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
     const page = column.current
     const frame = stage.current
     if (!page || !frame || typeof matchMedia !== 'function' || typeof ResizeObserver === 'undefined') return
-    const phone = matchMedia(PHONE)
     let width = 0
     let height = 0
+    let words: number | null = null
+    /** The shelf is shared, so only the page being read says how tall its words may be. */
+    const tell = () => {
+      const shelf = frame.closest<HTMLElement>('.sx-lesson-frame')
+      if (now.current !== 'here' || !shelf) return
+      if (words === null) shelf.style.removeProperty('--said')
+      else shelf.style.setProperty('--said', `${words}px`)
+    }
     const fit = () => {
       width = window.innerWidth
-      height = frame.clientHeight
-      if (phone.matches) return fitPage(frame, page)
-      page.style.removeProperty('--fit')
-      page.style.removeProperty('--drop')
-      fitPlane(frame, page)
+      height = frame.offsetHeight
+      words = fitPage(frame, page)
+      tell()
     }
     fit()
     // Fonts, figures and code arrive late. Once anything is touched, the button too, the page keeps its sizes.
     const late = new ResizeObserver(fit)
     for (const part of page.querySelectorAll('.sx-lesson-page > *, .sx-lesson-page > * > *')) late.observe(part)
+    for (const note of frame.querySelectorAll(':scope > .sx-lesson-ruler > *')) late.observe(note)
     const settle = () => { if (now.current !== 'ready') late.disconnect() }
     // A keyboard changes only the height, and must not make the page under it smaller.
     const turned = () => { if (window.innerWidth !== width || !document.activeElement?.closest('input, textarea, [contenteditable="true"]')) fit() }
@@ -103,7 +134,10 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
     window.addEventListener('keydown', settle, true)
     window.addEventListener('resize', turned)
     // A page made ready for a window that has changed since is fitted once more.
-    again.current = () => { if (window.innerWidth !== width || frame.clientHeight !== height) fit() }
+    again.current = () => {
+      if (window.innerWidth !== width || frame.offsetHeight !== height) fit()
+      else tell()
+    }
     return () => {
       late.disconnect()
       window.removeEventListener('pointerdown', settle, true)

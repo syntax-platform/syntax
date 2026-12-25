@@ -77,18 +77,18 @@ export function playedInput(authorInput: z.ZodType, work: z.ZodType): z.ZodType 
 
 function asPage<I extends { whyRight?: string }, A>(
   kind: keyof typeof WORKED_EXAMPLES, task: string, part: Kind<I, A>,
-  work: z.ZodType, answer: z.ZodType<A>, valid?: (input: I, state: A) => boolean,
+  words: { name: string; does?: string; first: string }, work: z.ZodType, answer: z.ZodType<A>, valid?: (input: I, state: A) => boolean,
 ): KindDeclaration<I, A> {
   return {
-    kind, task, purpose: part.purpose,
+    kind, name: words.name, does: words.does, task, purpose: part.purpose,
     input: playedInput(part.input, work) as z.ZodType<I>,
     example: WORKED_EXAMPLES[kind] as I,
     advice: [...part.notes.use, ...part.notes.avoid],
     question: {
-      answer, valid, begin: part.begin, judge: part.judge,
+      first: words.first, answer, valid, begin: part.begin, judge: part.judge,
       canCheck: (q, a) => part.read(q, a).canCheck,
       whyNoCheck: part.whyNoCheck, retry: part.afterWrong, reveal: part.reveal,
-      rightWords: part.answerInWords, why: q => q.whyRight ?? '',
+      rightWords: part.answerInWords, says: part.says, couldSay: part.couldSay, why: q => q.whyRight ?? '', everyNote: part.everyNote,
       act: part.act, offers: part.offers,
     },
   }
@@ -96,8 +96,8 @@ function asPage<I extends { whyRight?: string }, A>(
 
 export function partKindDeclarations(): KindDeclaration[] {
   return [
-    asPage('keypad', keypadTask, keypadEntry, keypadWork, keypadAnswer),
-    asPage('build-from-tiles', tilesTask, buildFromTiles, tileWork, tilesAnswer, (q, a) => {
+    asPage('keypad', keypadTask, keypadEntry, { name: 'Keypad', does: 'Work It Out', first: 'Type an Answer First' }, keypadWork, keypadAnswer),
+    asPage('build-from-tiles', tilesTask, buildFromTiles, { name: 'Build From Tiles', first: 'Fill the Space First' }, tileWork, tilesAnswer, (q, a) => {
       const ids = a.spaces.filter(id => id !== null)
       return a.spaces.length === buildFromTiles.begin(q).spaces.length &&
         ids.every(id => says(q, id) !== null) && (q.copies === 'any' || new Set(ids).size === ids.length)

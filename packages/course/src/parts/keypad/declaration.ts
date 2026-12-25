@@ -13,7 +13,7 @@ import { Figure } from '../core/figure.js'
 import { markTrouble } from '../core/text.js'
 import { DIVIDE, TIMES, allPlaces, cursorLast, backspace, cursorFits, cursorWords, empty, end, entryLatex, entryWords, home, left, makeFraction, makePower, makeRoot, placeOf, readTyped, right, size, typeChar, asTyped, betweenRows } from './entry.js'
 import type { Cursor, Row, Typed } from './entry.js'
-import { MOST_LETTERS, TROUBLE_WORDS, aboveOrBelow, formTrouble, lettersOf, readEntry, sameForEveryValue, valueAt, valueLatexOf } from './judge.js'
+import { MOST_LETTERS, TROUBLE_WORDS, aboveOrBelow, decimalOf, formTrouble, lettersOf, readEntry, sameForEveryValue, valueAt, valueLatexOf } from './judge.js'
 import type { Form, Node, Point, Same, Value } from './judge.js'
 import { ratioLatex, decimalOfExact } from './exact.js'
 import type { Ratio } from './exact.js'
@@ -585,7 +585,8 @@ export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
       const note = rightNote(q, same)
       return note ? { outcome: 'right', note } : { outcome: 'right' }
     }
-    return { outcome: 'wrong', note: namedMistake(q, entry.node, entry.text, false) ?? differenceInWords(same.witness) }
+    const named = namedMistake(q, entry.node, entry.text, false)
+    return named ? { outcome: 'wrong', note: named } : { outcome: 'wrong', note: differenceInWords(same.witness), general: true }
   },
 
   whyNoCheck(_q, s) {
@@ -608,6 +609,15 @@ export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
     return { entry: t.entry, cursor: t.cursor, tried: s.tried }
   },
 
+  says(_q, s) {
+    const { node } = readEntry(s.entry)
+    if (!node) return null
+    const value = decimalOf(valueAt(node, {}))
+    return Number.isFinite(value) ? value : asTyped(s.entry)
+  },
+
+  couldSay: () => [-12.345],
+
   answerInWords: q => (q.worked.shown.length ? `$${entryLatex(q.worked.shown)}$` : ''),
 
   nextStep(_q, s) {
@@ -628,11 +638,9 @@ export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
     const long: Value = { is: 'exact', v: new Map([[1n, { n: -12345n, d: 678n }]]) }
     const notes = [
       ...q.mistakes.map(m => m.say),
-      q.whyRight ?? '',
-      [q.whyRight, holeInWords({ at: letters.length ? { [letters[0]!]: { n: -3n, d: 1n } } : {}, side: 'theirs' })].filter(Boolean).join(' '),
+      q.whyRight ?? (letters.length ? holeInWords({ at: { [letters[0]!]: { n: -3n, d: 1n } }, side: 'theirs' }) : ''),
       differenceInWords({ at: far, mine: long, theirs: long }),
       differenceInWords({ at: {}, mine: { is: 'none' }, theirs: long }),
-      `Your answer agrees with the answer at every point that was worked out, but that is not a proof that it always does, and none was found. ${CANNOT_JUDGE}`,
     ]
     for (const form of ['number', 'fraction', 'decimal', 'expanded', 'factored'] as const) if (form === q.form) notes.push(formTrouble(form, { t: 'group', a: { t: 'letter', name: 'x' } }) ?? '', 'It is equal to the answer, but the fraction is not in its lowest terms.', 'It is equal to the answer, but some terms are alike: collect them into one.', 'It is equal to the answer, but the question asks for it factored: things multiplied, not added.', 'It is equal to the answer, but one bracket can still be factored.')
     const out = notes.filter(Boolean)

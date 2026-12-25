@@ -61,18 +61,16 @@ Skills are short guides that teach the AI to write good lessons. They are Markdo
 
 Most people never need this. The address above runs this code already.
 
-You need Node 22.18 or later.
+You need Node 22.18 or later. In a clone of Syntax, first run `npm ci` and `npm run build:mcp-app` at the top, which builds the course card, and go to `packages/mcp`. In syntax-mcp the card is there already. Then:
 
 ```sh
-git clone https://github.com/syntax-platform/syntax-mcp.git
-cd syntax-mcp
 npm ci
 npm start
 ```
 
 This prints `http://localhost:8790/mcp`. Point an AI app on the same computer at it. It holds no courses and no secrets: each call goes to a Syntax server with the sign-in the person gave their AI app.
 
-An AI app that starts its own MCP uses [Syntax's command](https://github.com/syntax-platform/syntax-cli) instead: `syntax mcp`.
+An AI app that starts its own MCP uses Syntax's command instead: `syntax mcp`.
 
 These settings are environment variables:
 
@@ -96,7 +94,7 @@ Both are at the same address. Syntax gives each person the one for the website t
 
 ## Where the code lives
 
-All of it is written in the [Syntax repository](https://github.com/syntax-platform/syntax), in `packages/mcp`, beside the course rules it uses. Every merge there is tested and then copied to [syntax-mcp](https://github.com/syntax-platform/syntax-mcp), with the rules in `course/` and the built card, so that it runs by itself. Change it in Syntax: the next copy writes over anything changed in syntax-mcp.
+All of it is written in the [Syntax repository](https://github.com/syntax-platform/syntax), in `packages/mcp`, beside the course rules it uses. Every merge that changes it is tested and then copied to syntax-mcp, a repository of its own, with the rules in `course/` and the built card, so that it runs by itself. Change it in Syntax: the next copy writes over anything changed in syntax-mcp.
 
 - `src/tools.ts` has one tool for each action a course server offers, listed in the course rules (`actions.ts`).
 - `src/words.ts` is what the AI reads, and `src/card.ts` is what the course card is sent.

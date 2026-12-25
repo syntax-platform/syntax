@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { z } from 'zod'
-import { checkCourse, LessonEngine, pageSignature, upgradeCourse, ViewRegistry, type PageDoc } from '../src/index.js'
+import { checkCourse, LessonEngine, pageSignature, upgradeCourse, type PageDoc } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
 import { pieces } from '../src/parts/core/text.js'
 
@@ -98,9 +98,9 @@ it('ignores broken versions, cursors, invented passes and bad answers', () => {
   }
 })
 
-it('adds an outside question and drawing, including a free undecided check', () => {
+it('adds a kind of its own, including a free undecided check', () => {
   const registry = courseKinds().register({
-    kind: 'coin', purpose: 'Pick a side.', task: 'Pick', example: true, input: z.boolean(), advice: [],
+    kind: 'coin', name: 'Coin', purpose: 'Pick a side.', task: 'Pick', example: true, input: z.boolean(), advice: [],
     question: {
       answer: z.string(), begin: () => '', canCheck: (_, a) => !!a,
       judge: (_, a) => a === '?' ? { outcome: 'undecided', note: 'Use heads or tails.' } :
@@ -108,9 +108,7 @@ it('adds an outside question and drawing, including a free undecided check', () 
       rightWords: () => 'heads', why: () => 'The face is up.',
     },
   })
-  const views = new ViewRegistry<string>().registerPage('coin', () => 'Heads or tails?')
-  const e = new LessonEngine([{ id: 'flip', kind: 'coin', input: true }], registry, { drawable: k => views.hasPage(k) })
-  expect(views.renderPage(e.read().page!, () => '')).toBe('Heads or tails?')
+  const e = new LessonEngine([{ id: 'flip', kind: 'coin', input: true }], registry, { drawable: kind => kind === 'coin' })
   e.send({ type: 'answer', value: '?' })
   expect(e.send({ type: 'check' })).toMatchObject({ misses: 0, note: 'Use heads or tails.' })
   e.send({ type: 'answer', value: 'heads' })
@@ -223,6 +221,33 @@ it('keeps a place when a page gains hints, and says the new one', () => {
     expect(back.notices).toEqual([])
     expect(back.read()).toMatchObject({ phase: 'hint', mastered: ['choose-one'], note: 'Put rise on top of run.' })
   }
+})
+
+const bars = (value: number) => ({ figure: { type: 'bars', title: 'Steps', bars: [{ label: 'Rise', value }, { label: 'Run', value: 2 }] } })
+const code = (text: string) => ({ figure: { type: 'code', code: text } })
+const under = (...before: object[]) => ({ ...choice, ...(before.length ? { before } : {}) }) as PageDoc
+
+it('keeps a place when the picture above a question comes, changes or goes, and not when its code or words change', () => {
+  const answered = (page: PageDoc) => {
+    const e = new LessonEngine([page], kinds)
+    e.send({ type: 'answer', value: 'half' })
+    e.send({ type: 'check' })
+    return e.save()
+  }
+  const phase = (page: PageDoc, saved: unknown) => new LessonEngine([page], kinds, { saved }).read().phase
+  for (const [was, is] of [[under(), under(bars(1))], [under(bars(1)), under(bars(3))], [under(bars(1)), under()]] as const) expect(phase(is, answered(was))).toBe('right')
+  expect(phase(under(code('b')), answered(under(code('a'))))).toBe('ask')
+  expect(phase(under({ text: 'A ramp.' }), answered(under()))).toBe('ask')
+  const program = (code: string) => ({ figure: { type: 'program', language: 'python', code } })
+  expect(phase(under(program('print(2)')), answered(under(program('print(1)'))))).toBe('ask')
+})
+
+it('keeps a place saved while a line of code lost the spaces before it', () => {
+  const lines = (...labels: string[]): PageDoc => ({ id: 'q', kind: 'put-in-order', input: { prompt: 'Order it.', items: labels.map((label, i) => ({ id: `${i}`, label })) } })
+  const e = new LessonEngine([lines('for n in x:', 'print(n)', 'print("end")')], kinds)
+  e.send({ type: 'answer', value: ['0', '1', '2'] })
+  expect(e.send({ type: 'check' }).phase).toBe('right')
+  expect(new LessonEngine([lines('for n in x:', '    print(n)', 'print("end")')], kinds, { saved: e.save() }).read().phase).toBe('right')
 })
 
 it('keeps work on a page this version cannot draw', () => {

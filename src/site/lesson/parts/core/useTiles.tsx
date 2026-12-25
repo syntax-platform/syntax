@@ -58,7 +58,8 @@ export function useTiles({ spaces, tiles, once, locked, judged, word, face, act 
   const flights = useRef<{ to: string; from: DOMRect }[]>([])
 
   // The space the next pressed tile goes to: the one chosen, or the first empty one.
-  const next = locked ? -1 : chosen !== null && spaces[chosen] === null ? chosen : spaces.indexOf(null)
+  // Where there is only one, another tile takes the place of the one in it.
+  const next = locked ? -1 : n === 1 ? 0 : chosen !== null && spaces[chosen] === null ? chosen : spaces.indexOf(null)
   const say = (text: string) => setSaid(s => ({ text, turn: s.turn + 1 }))
 
   const rectOf = (from: From, id: string) => (from === 'tray' ? trayEls.current.get(id) : spaceEls.current[from])?.getBoundingClientRect()
@@ -77,7 +78,7 @@ export function useTiles({ spaces, tiles, once, locked, judged, word, face, act 
       const dy = from.top + from.height / 2 - (now.top + now.height / 2)
       if (Math.abs(dx) + Math.abs(dy) < 2) continue
       el!.style.zIndex = '3'
-      const flight = tile.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }], { duration: 190, easing: 'cubic-bezier(.22, 1, .36, 1)' })
+      const flight = tile.animate([{ transform: `translate(${dx}px, ${dy}px)`, easing: 'cubic-bezier(.22, 1, .36, 1)' }, { transform: 'translate(0, 0)', offset: 0.7 }, { transform: 'translate(0, 3px)', offset: 0.84 }, { transform: 'translate(0, 0)' }], { duration: 270 })
       flight.onfinish = flight.oncancel = () => { el!.style.zIndex = '' }
     }
   })
@@ -220,10 +221,10 @@ export function useTiles({ spaces, tiles, once, locked, judged, word, face, act 
         ref: (el: HTMLButtonElement | null) => { spaceEls.current[i] = el },
         'data-space': i + 1,
         'data-holds': id ? '' : undefined,
-        'data-next': i === next && !carry ? '' : undefined,
+        'data-next': i === next && !held && !carry ? '' : undefined,
         'data-over': over === i ? '' : undefined,
         disabled: locked,
-        'aria-label': `Space ${i + 1} of ${n}, ${held ? word(held) : 'empty'}${i === next ? ', the next tile goes here' : ''}`,
+        'aria-label': `Space ${i + 1} of ${n}, ${held ? word(held) : 'empty'}${i === next && !held ? ', the next tile goes here' : ''}`,
         onClick: () => pressSpace(i),
         onKeyDown: (e: React.KeyboardEvent) => onSpaceKey(e, i),
         onPointerDown: (e: React.PointerEvent<HTMLElement>) => { if (held) start(e, held, i) },
@@ -257,12 +258,13 @@ export function useTiles({ spaces, tiles, once, locked, judged, word, face, act 
         })}
       </div>
 
-      <div className="sx-tiles-foot">
+      {/* One space is emptied by pressing it. */}
+      {n > 1 ? <div className="sx-tiles-foot">
         <button type="button" className="sx-tiles-clear" disabled={locked} aria-disabled={!spaces.some(Boolean) || undefined} onClick={clear}>
           <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7.5 4.5 4 8l3.5 3.5M4.5 8h7.2a3.8 3.8 0 0 1 0 7.6H8.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
           Clear
         </button>
-      </div>
+      </div> : null}
 
       {carry && (
         <span ref={carried} className="sx-tile sx-tile-carried" aria-hidden="true" style={{ transform: hand.current, width: carry.w, height: carry.h }}>

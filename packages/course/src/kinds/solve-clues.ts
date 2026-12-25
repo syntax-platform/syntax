@@ -140,7 +140,8 @@ function solved(input: SolveCluesInput) {
   return found
 }
 /** Groups of clues, the smallest first. */
-const masksOf = (n: number) => Array.from({ length: 1 << n }, (_, mask) => mask).sort((a, b) => bitsOf(a, n).length - bitsOf(b, n).length || a - b)
+const masksOf = (n: number) => Array.from({ length: 1 << n }, (_, mask) => ({ mask, size: bitsOf(mask, n).length }))
+  .sort((a, b) => a.size - b.size || a.mask - b.mask).map(({ mask }) => mask)
 
 interface Step { thing: number; place: number; clues: number[] }
 
@@ -243,16 +244,21 @@ export function brokenClues(input: SolveCluesInput, board: SolveCluesAnswer): nu
 
 function whatIsWrong(input: SolveCluesInput, board: SolveCluesAnswer): string {
   const broken = brokenClues(input, board)
-  const more = broken.length - 1
-  return `${quote(input, [broken[0]!])} is not true here.${more ? ` ${more} more ${more === 1 ? 'clue is' : 'clues are'} broken too.` : ''}`
+  return notTrue(input, broken[0]!, broken.length - 1)
 }
+
+const notTrue = (input: SolveCluesInput, clue: number, more: number) =>
+  `${quote(input, [clue])} is not true here.${more ? ` ${more} more ${more === 1 ? 'clue is' : 'clues are'} broken too.` : ''}`
+const cannotStand = (input: SolveCluesInput, clues: readonly number[]) =>
+  `Something has to move. ${quote(input, clues)} cannot ${clues.length > 1 ? 'all ' : ''}be true with the board as it is.`
+const lookAt = (input: SolveCluesInput, clues: readonly number[], thing: string, begun: boolean) =>
+  `Look at ${quote(input, clues)}${clues.length > 1 ? ' together' : ''}${begun ? ', with what is on the board' : ''}. Where can ${thing} go?`
 
 function hints(input: SolveCluesInput, board: SolveCluesAnswer): string[] {
   const found = solved(input)
   const placed = placedOn(input, board)
   if ([...placed].some(([thing, place]) => found.answer[thing] !== place)) {
-    const clues = clash(found, placed)
-    return [`Something has to move. ${quote(input, clues)} cannot ${clues.length > 1 ? 'all ' : ''}be true with the board as it is.`]
+    return [cannotStand(input, clash(found, placed))]
   }
   const step = nextStep(found, new Set(placed.keys()))
   if (!step) return ['Every clue fits. Press Check.']
@@ -274,7 +280,7 @@ function hints(input: SolveCluesInput, board: SolveCluesAnswer): string[] {
     `Only ${place} is left for ${thing}.`,
   ]
   return [
-    `Look at ${quote(input, step.clues)}${step.clues.length > 1 ? ' together' : ''}${placed.size ? ', with what is on the board' : ''}. Where can ${thing} go?`,
+    lookAt(input, step.clues, thing, placed.size > 0),
     ...(outs[0]?.places.length ? [`${quote(input, [outs[0].clue])} rules out ${and(outs[0].places)} for ${thing}.`] : []),
     `Only ${place} is left for ${thing}.`,
   ]
@@ -458,12 +464,24 @@ export const solveCluesInput = shape.superRefine((input, ctx) => {
   }
 })
 
+/** Somebody who worked a puzzle out needs the first step of it, not all of them over their board. One that rests on many
+ *  clues says what it finds and which clue to start with, no more. */
+function wayIn(why: string): string {
+  const step = why.split('\n')[0]!
+  const clues = step.match(/“[^”]+”/g) ?? []
+  const found = /^[^:]*:[^.“]*\.(?:\*\*)?/.exec(step)?.[0]
+  return `The way in: ${clues.length > 2 && found ? `${found} Start with ${clues[0]}.` : step}`
+}
+
 export const solveCluesKind: KindDeclaration<SolveCluesInput, SolveCluesAnswer> = {
   kind: 'solve-clues',
+  name: 'Solve the Clues',
   purpose: 'The learner works out from clues where each thing goes, and puts it there.',
   task: 'Work it out from the clues',
   input: solveCluesInput,
   question: {
+    first: 'Fill Every Place First',
+    inParts: true,
     answer: z.array(z.string().nullable()),
     begin: q => q.places.map(() => null),
     valid: (q, a) => eachOnce(thingTiles(q), a, q.places.length),
@@ -473,6 +491,15 @@ export const solveCluesKind: KindDeclaration<SolveCluesInput, SolveCluesAnswer> 
     reveal: q => [...q.things],
     rightWords: q => q.things.map((name, i) => `${q.places[i]} ${name}`).join(', '),
     why: reasons,
+    after: wayIn,
+    everyNote(q) {
+      const long = q.clues.map((_, i) => i).sort((a, b) => q.clues[b]!.length - q.clues[a]!.length)
+      const thing = q.things.reduce((most, name) => (name.length > most.length ? name : most))
+      return [
+        notTrue(q, long[0]!, long.length - 1), cannotStand(q, long.slice(0, 2)), lookAt(q, long.slice(0, 2), thing, true),
+        ...hints(q, q.places.map(() => null)),
+      ]
+    },
     act: (q, a, call) => actOnSpaces(thingTiles(q), a, call, 'place'),
     offers: (q, a) => offersForSpaces(thingTiles(q), a, 'place'),
   },

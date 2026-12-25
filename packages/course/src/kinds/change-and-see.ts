@@ -616,11 +616,13 @@ export function poorToTry(sent: unknown): { code: 'nothing-to-find' | 'goal-unsa
 
 export const changeAndSeeKind: KindDeclaration<ChangeAndSeeInput, Setting> = {
   kind: 'change-and-see',
+  name: 'Change and See',
   purpose: 'The learner changes switches, numbers or choices, sees what follows at once, and brings about a goal.',
   task: 'Make it happen',
   warnWithoutWhy: true,
   input: changeAndSeeInput,
   question: {
+    first: 'Change Something First',
     answer: z.record(z.string(), z.union([z.boolean(), z.number(), z.string()])),
     begin: startSetting,
     valid: (q, a) => Object.keys(a).length === q.controls.length && q.controls.every(control => Object.hasOwn(a, control.name) && stopsOfControl(control).includes(a[control.name]!)),
@@ -636,6 +638,14 @@ export const changeAndSeeKind: KindDeclaration<ChangeAndSeeInput, Setting> = {
       return triedOf(q).right.length === 1 ? saySetting(q, answerTo(q)) : `One way: ${saySetting(q, answerTo(q))}`
     },
     why: q => q.why ?? '',
+    everyNote(q) {
+      const start = startSetting(q)
+      const near = q.controls.flatMap(control => {
+        const stops = stopsOfControl(control)
+        return [stops[0]!, stops[stops.length >> 1]!, stops.at(-1)!].map(stop => ({ ...start, [control.name]: stop }))
+      })
+      return [start, ...near].flatMap(setting => [whatIsWrong(q, setting), ...whatToChange(q, setting)])
+    },
   },
   example: {
     prompt: 'Have the meal delivered for exactly £60.',

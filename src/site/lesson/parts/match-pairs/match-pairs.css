@@ -74,6 +74,8 @@
 
 @media (min-width: 640px) {
   .sx-match-side.sx-key-tile { padding-inline: 26px; }
+  /* Short words are as large as the longest lets them be on one line. */
+  .sx-match-grid[data-short] > .sx-match-side.sx-key-tile { font-size: clamp(var(--words), calc(((var(--lesson-w) - var(--gap)) / 2 - 56px) / (var(--letters) * 0.62)), var(--say)); line-height: 1.2; }
   /* Long ones use the width there is before they use more height. */
   .sx-match-grid[data-wide] { --lesson-near: 10px; --across: min(1040px, 100vw - 140px); width: var(--across); margin-inline: calc((100% - var(--across)) / 2); }
   .sx-match-grid[data-wide] > .sx-match-side.sx-key-tile { padding-block: 9px; }

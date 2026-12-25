@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import type { PageDoc } from './doc.js'
 import type { KindRegistry, Question } from './kinds.js'
-import type { ActionCall } from './parts/core/contract.js'
+import type { ActionCall, Verdict } from './parts/core/contract.js'
+import { pictureReply } from './figures/picture-reply.js'
 import { inOrder, shortHash } from './parts/core/signature.js'
 
 const Visit = z.object({
@@ -66,9 +67,38 @@ export function withoutHints<T extends Pick<PageDoc, 'input'>>(page: T): T {
   return { ...page, input: JSON.parse(text) as T['input'] }
 }
 
+type Asked = Pick<PageDoc, 'kind' | 'input' | 'before' | 'task'>
+
+/** The page without what is only looked at above it. Words and code there are part of what is asked, so they stay. */
+function withoutPictures(page: Asked): Asked {
+  const before = page.before?.filter(part => 'text' in part || ('figure' in part && (part.figure.type === 'code' || part.figure.type === 'program')))
+  return { ...page, before: before?.length ? before : undefined }
+}
+
+/** Keypad and tiles can carry their picture in their own input. */
+function withoutOwnPicture(page: Asked): Asked {
+  const { figure, ...input } = (page.input ?? {}) as { figure?: { type?: string } }
+  return figure && figure.type !== 'code' ? { ...page, input } : page
+}
+
+/**
+ * The mark a learner's place is saved with. A page that gains a hint, or gains, loses or changes the picture above it,
+ * asks the same question. A picture that is answered in is the page's own input, and changes it.
+ */
+const markOf = (page: PageDoc): string => pageSignature(withoutHints(withoutOwnPicture(withoutPictures(page))))
+
+/** A page as it was read while a line of code lost the spaces before it. */
+const withoutPushes = (page: PageDoc): PageDoc =>
+  ({ ...page, input: JSON.parse(JSON.stringify(page.input ?? null, (key, value: unknown) => (key === 'label' && typeof value === 'string' ? value.trim() : value))) as PageDoc['input'] })
+
+/** Places saved before the mark left these out. */
+const oldMarksOf = (doc: PageDoc): string[] =>
+  (doc.kind === 'put-in-order' ? [doc, withoutPushes(doc)] : [doc]).flatMap(page => [page, withoutPictures(page), withoutOwnPicture(withoutPictures(page))])
+    .flatMap(one => [pageSignature(one), pageSignature(withoutHints(one))])
+
 function fresh(doc: PageDoc, rules: Page['rules'], graded: boolean, repeat = 0): Visit {
   return {
-    signature: pageSignature(withoutHints(doc)), phase: graded ? 'ask' : 'read',
+    signature: markOf(doc), phase: graded ? 'ask' : 'read',
     answer: rules ? rules.begin(doc.input) : null, misses: 0, repeat, note: '', tried: [],
   }
 }
@@ -78,8 +108,7 @@ function accepts({ rules, doc }: Page, answer: unknown): boolean {
 }
 
 function fits(page: Page, v: Visit): boolean {
-  // Saves from before a hint could change have the page's mark with its hints in it.
-  if (![page.visit.signature, pageSignature(page.doc)].includes(v.signature) || !accepts(page, v.answer)) return false
+  if (![page.visit.signature, ...oldMarksOf(page.doc)].includes(v.signature) || !accepts(page, v.answer)) return false
   if (!page.graded) return (v.phase === 'read' || v.phase === 'passed') && !v.misses && !v.repeat
   if (v.phase === 'read' || (v.phase !== 'reveal' && v.misses >= 3)) return false
   if (v.phase === 'hint' && !v.misses) return false
@@ -95,11 +124,23 @@ function spent({ rules, doc }: Page, tried: readonly unknown[]): boolean {
   return rules?.spent?.(doc.input, tried) ?? false
 }
 
-/** The page's own hints, in the order to give them. Most kinds have one or none. */
+/** The hints the author wrote, in the order to give them. Most pages have one or none. */
+function writtenHints(input: unknown): string[] {
+  const { hint, hints } = (input ?? {}) as { hint?: unknown; hints?: unknown }
+  return (Array.isArray(hints) ? hints : [hint]).filter((text): text is string => typeof text === 'string' && !!text.trim())
+}
+
 function hintsOf({ doc, rules, visit }: Page): string[] {
   if (rules?.hints) return visit.phase === 'ask' || visit.phase === 'hint' ? rules.hints(doc.input, visit.answer) : []
-  const { hint, hints } = (doc.input ?? {}) as { hint?: unknown; hints?: unknown }
-  return (Array.isArray(hints) ? hints : [hint]).filter((text): text is string => typeof text === 'string' && !!text.trim())
+  return writtenHints(doc.input)
+}
+
+/** All that a question can say before it is over, the longest first: its hints, and what it says to an answer. */
+export function repliesOf(question: Question<unknown, unknown>, page: PageDoc): string[] {
+  const { input } = page
+  const seen = (question.couldSay?.(input) ?? []).map(said => pictureReply(page, said) ?? '')
+  const all = [...(question.everyNote?.(input) ?? []), ...(question.hints ? [] : writtenHints(input)), ...seen]
+  return [...new Set(all.filter(Boolean))].sort((a, b) => b.length - a.length)
 }
 
 /** Whether a wrong try counts. Where many tries are how the work is done, such as running code, none does. */
@@ -109,6 +150,12 @@ function outcomeOf(page: Page): PageOutcome {
   const { visit: v } = page
   if (v.phase === 'right' || v.phase === 'passed') return missed(page) ? 'miss' : 'first'
   return v.phase === 'reveal' || v.repeat ? 'shown' : 'none'
+}
+
+/** The author's words come first, then what the picture shows of the answer, then what the kind says of any. */
+function noteOf({ doc, rules }: Page, answer: unknown, verdict: Verdict | null): string {
+  const seen = verdict?.outcome === 'wrong' && verdict.general ? pictureReply(doc, rules?.says?.(doc.input, answer) ?? null) : null
+  return seen ?? verdict?.note ?? ''
 }
 
 /** The next page is derived from unfinished visits. A reveal goes to the tail with a fresh answer. */
@@ -155,7 +202,7 @@ export class LessonEngine {
                 // An older save says a page was missed but not with what. The answer it kept is the last one.
                 if (!prior.tried.length) page.visit.tried = [prior.answer]
                 // The page may have a better reason by now.
-                page.visit.note = rules!.judge(doc.input, prior.answer)?.note ?? prior.note
+                page.visit.note = noteOf(page, prior.answer, rules!.judge(doc.input, prior.answer)) || prior.note
               }
               if (prior.phase === 'hint' && spent(page, page.visit.tried)) this.show(page)
               this.spent = saved.spent
@@ -234,7 +281,7 @@ export class LessonEngine {
         rightWords: over ? q?.rightWords(input) ?? '' : '',
         why: over ? q?.why(input) ?? '' : '',
         hints,
-        hint: hints[0] ?? null,
+        hint: hints[0] ?? (page && phase === 'hint' ? pictureReply(page.doc, q?.says?.(input, v!.answer) ?? null) : null),
         shownAnswer: over ? structuredClone(q?.reveal ? q.reveal(input, v!.answer) : v!.answer) : null,
       }
     } catch {
@@ -319,7 +366,7 @@ export class LessonEngine {
       v.note = verdict?.note || q.whyNoCheck?.(input, v.answer) || 'Complete the answer before checking it.'
       return
     }
-    v.note = verdict.note ?? ''
+    v.note = noteOf(page, v.answer, verdict)
     if (verdict.outcome === 'right') v.phase = 'right'
     else {
       // Work that takes many tries is never taken away: the answer is offered, and only shown when asked for.

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a problem or suggest something
+    url: https://github.com/syntax-platform/syntax/issues/new/choose
+    about: This repository is a copy. The MCP is written in Syntax, so its issues are there too.

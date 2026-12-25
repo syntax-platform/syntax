@@ -2,12 +2,14 @@
 import { z } from 'zod'
 import { advice } from '../problems.js'
 import type { KindDeclaration } from '../kinds.js'
+import { numberIn } from '../said-number.js'
 
 export const putInOrderFixes = {
   'put-in-order-duplicate-item': 'Give each item a unique id.',
 }
 
-const Label = z.string().trim().min(1, 'An item needs a label.').max(160, 'An item is at most 160 characters. A few words is best.')
+// The spaces before a line of a program are part of it.
+const Label = z.string().overwrite(label => label.replace(/^\s*\n|\s+$/g, '')).min(1, 'An item needs a label.').max(160, 'An item is at most 160 characters. A few words is best.')
 const ItemId = z.string().trim().min(1, 'Give this item an id.')
 
 function listed(parts: readonly string[]): string {
@@ -37,7 +39,13 @@ export type PutInOrderInput = z.infer<typeof putInOrderInput>
 
 /** `a = 1`, with plain words after the equals sign: nothing is called, so nothing else can happen when it runs. */
 const STORES = /^(?:(?:let|const|var|int|double|float|boolean|String)\s+)?([A-Za-z_]\w*)\s*=\s*([^=()[\]{}]+?);?$/
-const codeOf = (label: string) => label.replace(/^`(.*)`$/, '$1')
+const codeOf = (label: string) => label.trim().replace(/^`(.*)`$/, '$1').trim()
+
+/** A line and how many spaces it is pushed in, whether they stand inside its backticks, before them, or there are none. */
+export function pushedIn(label: string): { spaces: number; text: string } {
+  const [, outside, tick, inside, rest] = /^([ \t]*)(`?)([ \t]*)([^]*)$/.exec(label)!
+  return { spaces: (outside! + inside!).replace(/\t/g, '    ').length, text: tick! + rest! }
+}
 
 /** `print("Hi")`: fixed words, so it does not matter what is stored by then. An f-string is not fixed. */
 const SHOWS_WORDS = /^(?:print|console\.log|System\.out\.println)\((?:"[^"]*"|'[^']*')\);?$/
@@ -72,8 +80,8 @@ function sameSaidInTurn(items: PutInOrderInput['items'], answer: readonly string
 export function judge(input: PutInOrderInput, given: readonly string[]): { right: boolean; rightAnswer: string } {
   const answer = new Set(given).size === given.length && given.every(id => input.items.some(item => item.id === id)) ? sameSaidInTurn(input.items, given) : given
   const at = input.items.map(item => answer.indexOf(item.id))
-  // The spaces before a line may be gone, so inside a block nobody can tell what belongs to it.
-  const flat = !input.items.some(({ label }) => /[:{]$/.test(codeOf(label).trim()))
+  // Inside a block a line may depend on where it stands without naming anything.
+  const flat = !input.items.some(({ label }) => /[:{]$/.test(codeOf(label)))
   const right = answer.length === input.items.length && !at.includes(-1) &&
     input.items.every((item, i) => input.items.every((later, j) => j <= i || at[i]! < at[j]! || (flat && eitherWay(item.label, later.label)) || bothForLater(item.label, later.label, input.items.slice(j + 1).map(({ label }) => label))))
   return { right, rightAnswer: listed(input.items.map(item => item.label)) }
@@ -119,13 +127,18 @@ export const placesRight = (input: PutInOrderInput, answer: readonly string[]): 
   return answer.map((id, i) => label.get(id) === input.items[i]?.label)
 }
 
+const howMany = (placed: number, of: number) => `${placed} of ${of} are in the right place.`
+
 export const putInOrderKind: KindDeclaration<PutInOrderInput, string[]> = {
   kind: 'put-in-order',
+  name: 'Put in Order',
   purpose: 'The learner puts the items in order. They are stored in the right order and shuffled for play.',
   task: 'Put these in order',
   warnWithoutWhy: true,
   input: putInOrderInput,
   question: {
+    first: 'Finish the Order First',
+    inParts: true,
     answer: z.array(z.string()),
     begin: () => [],
     valid: (q, a) => !a.length || (a.length === q.items.length && q.items.every(item => a.includes(item.id))),
@@ -133,10 +146,23 @@ export const putInOrderKind: KindDeclaration<PutInOrderInput, string[]> = {
     judge(q, a) {
       const placed = placesRight(q, a).filter(Boolean).length
       return judge(q, a).right ? { outcome: 'right' } :
-        { outcome: 'wrong', note: `${placed} of ${q.items.length} are in the right place.` }
+        { outcome: 'wrong', note: howMany(placed, q.items.length), general: true }
     },
     rightWords: q => judge(q, []).rightAnswer,
+    rightAnswer: q => q.items.map(item => item.id),
+    says(q, a) {
+      const at = a.map(id => q.items.findIndex(item => item.id === id)).filter(place => place >= 0)
+      return {
+        inTurn: at.map(place => numberIn(q.items[place]!.label) ?? q.items[place]!.label),
+        against: at.flatMap((place, i) => (at[i + 1] !== undefined && at[i + 1]! < place ? [i] : [])),
+      }
+    },
+    couldSay(q) {
+      const names = q.items.map(({ label }) => numberIn(label) ?? label).sort((a, b) => String(b).length - String(a).length)
+      return [{ inTurn: names.slice(0, 2), against: [0] }]
+    },
     why: q => q.why ?? '',
+    everyNote: q => [howMany(0, q.items.length)],
   },
   example: {
     prompt: 'How does sea water become rain?',
