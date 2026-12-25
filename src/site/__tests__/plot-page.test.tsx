@@ -74,6 +74,20 @@ describe('the plot page', () => {
     expect(action().getAttribute('data-label')).not.toBe('Try Again')
   })
 
+  it('is worked from the curve itself, by keys too, when its words name no slider', () => {
+    const course = lesson([{ id: 'p', kind: 'plot', input: { ...line, hint: 'Find the height of the line at x = 2.' } }])
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
+    expect(document.querySelectorAll('input[type=range]')).toHaveLength(0)
+    const press = (name: string, key: string) => fireEvent.keyDown(screen.getByRole('slider', { name }), { key })
+    press('Slope m', 'ArrowRight')
+    press('Slope m', 'ArrowUp')
+    press('Start b', 'End')
+    expect(screen.getByRole('slider', { name: 'Start b' }).getAttribute('aria-valuetext')).toBe('4')
+    for (let i = 0; i < 3; i++) press('Start b', 'ArrowDown')
+    fireEvent.click(action())
+    expect(screen.getByTestId('page-plot').getAttribute('data-mark')).toBe('right')
+  })
+
   it('a plot with no goal is for exploring, not a question', () => {
     const page = { id: 'p', kind: 'plot', input: { ...line, goal: undefined } }
     const course = lesson([page])

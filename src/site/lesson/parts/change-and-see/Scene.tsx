@@ -64,10 +64,10 @@ function Edge({ at, top, unit, goals }: { at: readonly number[]; top: number; un
 }
 
 /** Numbers under a line. The one it stands at is always written, and what would touch it gives way. */
-function Scale({ places, now, goals = [], name }: { places: readonly { value: number; p: number }[]; now: number; goals?: readonly number[]; name?: ReactNode }) {
+function Scale({ places, now, goals = [], keep, name }: { places: readonly { value: number; p: number }[]; now: number; goals?: readonly number[]; keep?: number; name?: ReactNode }) {
   const widest = Math.max(...places.map(({ value }) => sayValue(value).length))
   const zero = Math.max(0, places.findIndex(({ value }) => value === 0))
-  const must = places.flatMap(({ value }, i) => (i === now || goals.includes(value) ? [i] : []))
+  const must = places.flatMap(({ value }, i) => (i === now || value === keep || goals.includes(value) ? [i] : []))
   /** The numbers that fit on a line this wide, in even steps from 0. */
   const fits = (wide: number) => {
     const room = (widest * 9.5 + 10) / wide
@@ -113,15 +113,15 @@ function Lines({ scene, input, setting, results, locked, onSet, mark }: Of<'line
   const now = lines.map(line => results[line.name] as number)
   const order = now.map((_, i) => i).sort((a, b) => now[a]! - now[b]!)
   const spots = now.map(value => value / top)
-  order.forEach((i, n) => { if (n) spots[i] = Math.max(spots[i]!, spots[order[n - 1]!]! + 0.09) })
+  order.forEach((i, n) => { spots[i] = Math.max(spots[i]!, 0.055); if (n) spots[i] = Math.max(spots[i]!, spots[order[n - 1]!]! + 0.09) })
   const alone = (i: number) => now.indexOf(now[i]!) === i
   const drawing = <>{paths.map((d, i) => <path key={i} d={d} style={{ stroke: TINTS[i] }} vectorEffect="non-scaling-stroke" />)}</>
   return (
-    <div className="sx-scene sx-lesson-wide sx-part" data-scene="lines">
+    <div className="sx-scene sx-lesson-wide" data-scene="lines">
       <div className="sx-sums">{lines.map((line, i) => <Sum key={line.name} input={input} results={results} amount={line} tint={TINTS[i]} tints={{ [by.name]: 'var(--sx-accent)' }} />)}</div>
       <div className="sx-lines">
         <Edge at={marks} top={top} unit={lines[0]!.unit} goals={goals} />
-        <div className="sx-plane">
+        <div className="sx-plane sx-part">
           {marks.slice(1).map(one => <span key={one} className="sx-rule" style={{ '--p': one / top } as CSSProperties} />)}
           {goals.map(one => <span key={`goal ${one}`} className="sx-rule" data-goal="" style={{ '--p': one / top } as CSSProperties} />)}
           {/* How far it has been taken stays, faintly. What nobody has tried yet is not drawn. */}
@@ -129,7 +129,7 @@ function Lines({ scene, input, setting, results, locked, onSet, mark }: Of<'line
           <span className="sx-clip" aria-hidden="true"><span className="sx-window" ref={seen}><svg ref={inside} viewBox="0 0 100 100" preserveAspectRatio="none">{drawing}</svg></span></span>
           <span className="sx-layer" ref={post} aria-hidden="true"><i className="sx-post" ref={rise} /></span>
           <span className="sx-ground" />
-          {stops.map((stop, i) => (stops.length <= 41 ? <span key={stop} className="sx-notch" style={{ '--p': i / last } as CSSProperties} /> : null))}
+          {stops.map((stop, i) => (stops.length <= 41 ? <span key={stop} className="sx-tick" style={{ '--p': i / last } as CSSProperties} /> : null))}
           {lines.map((line, i) => (
             <span key={line.name} className="sx-layer" aria-hidden="true" ref={dot => { dots.current[i] = dot }}>
               <i className="sx-dot" style={{ '--tint': TINTS[i] } as CSSProperties} />
@@ -181,23 +181,23 @@ function Walk({ scene, input, setting, results, locked, onSet, mark }: Of<'walk'
   const bits = sumOf(input.results[0]!.formula, results)
   const places = fine.map(one => ({ value: one, p: place(one) }))
   return (
-    <div className="sx-scene sx-lesson-wide sx-part" data-scene="walk">
+    <div className="sx-scene sx-lesson-wide" data-scene="walk">
       <p className="sx-walk-sum" data-result={to.name}>
         <span><Rich text={to.label} /></span>
         {bits ? <>{bits.map((bit, i) => (bit.of ? <b key={i}>{bit.text}</b> : bit.text))} = </> : null}<strong>{sayValue(value, to.unit)}</strong>
       </p>
       <div className="sx-walk">
-        <div className="sx-plane">
+        <div className="sx-plane sx-part">
           <span className="sx-ground" data-ends="" />
-          {places.map(one => <span key={one.value} className="sx-notch" data-zero={one.value === 0 || undefined} style={{ '--p': one.p } as CSSProperties} />)}
-          {goals.map(goal => <span key={goal} className="sx-place" data-met={(mark === 'right' || undefined)} style={{ '--p': place(goal) } as CSSProperties} />)}
+          {places.map(one => <span key={one.value} className="sx-tick" data-zero={one.value === 0 || undefined} style={{ '--p': one.p } as CSSProperties} />)}
+          {goals.map(goal => <span key={goal} className="sx-walk-goal" data-met={(mark === 'right' || undefined)} style={{ '--p': place(goal) } as CSSProperties} />)}
           <span className="sx-from" aria-hidden="true" style={{ '--p': start } as CSSProperties} />
-          <span className="sx-step" aria-hidden="true" style={{ '--p': start } as CSSProperties}><i ref={line} /></span>
+          <span className="sx-walk-step" aria-hidden="true" style={{ '--p': start } as CSSProperties}><i ref={line} /></span>
           <span className="sx-layer" ref={end} aria-hidden="true"><i className="sx-leg" /><i className="sx-head" ref={head}><svg viewBox="0 0 16 20"><path d="M15 10L2 2v16Z" /></svg></i><i className="sx-dot" /></span>
           <span className="sx-layer" ref={middle} aria-hidden="true"><b className="sx-gone" data-none={gone === 0 || undefined}>{gone > 0 ? '+' : ''}{sayValue(gone, to.unit)}</b></span>
           <Hold way="x" places={ends} at={at} label={labelOf(by)} says={`${sayValue(by_, by.unit)}, ${labelOf(to)} ${sayValue(value, to.unit)}`} locked={locked} layer={hand} onMove={stop => onSet(by.name, stops[stop]!)} />
         </div>
-        <Scale places={places} now={places.findIndex(one => Math.abs(one.value - value) < 1e-9)} goals={goals} />
+        <Scale places={places} now={places.findIndex(one => Math.abs(one.value - value) < 1e-9)} goals={goals} keep={from} />
       </div>
     </div>
   )

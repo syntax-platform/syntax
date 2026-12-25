@@ -105,6 +105,14 @@ export function valueAt(input: PlotInput, values: Values, handle: Handle, finger
   return best
 }
 
+/** Whether every stop can be reached on the plane itself: each has a place of its own, far enough from the next to be told
+ *  apart by a finger. `scale` is how many pixels one step across and one up take. */
+export function canHold(input: PlotInput, start: Values, handle: Handle, scale: readonly [number, number]): boolean {
+  const places = stopsOf(input.sliders.find(item => item.name === handle.slider)!).map(value => placeOf(input, { ...start, [handle.slider]: value }, handle))
+  return places.every((place, i) => !i || Math.hypot((place.x - places[i - 1]!.x) * scale[0], (place.y - places[i - 1]!.y) * scale[1]) >= NEXT)
+}
+const NEXT = 3
+
 /** Rise and run are only true of a straight line. */
 export function isStraight(curve: (x: number) => number, min: number, max: number): boolean {
   const at = (part: number) => curve(min + (max - min) * part)

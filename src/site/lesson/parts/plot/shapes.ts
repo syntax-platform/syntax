@@ -13,7 +13,6 @@ export interface Drawn {
 }
 
 type At = [number, number]
-const SMALL = 13
 
 export function blotsAlong(a: At, b: At, r = 1): Blot[] {
   const steps = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 7))
@@ -36,7 +35,7 @@ export function drawShape(id: string, view: View, at: PlacedShape, real: PlacedS
   const [a, b, c] = px as [At, At, At]
   const [p, q, s] = real.at as [At, At, At]
   const says = (amount: string) => [at.label, at.measure ? amount : ''].filter(Boolean).join(' ')
-  const label = (text: string, spots: Spot[], tag = ''): Label[] => (text ? [{ id: id + tag, text, size: SMALL, spots }] : [])
+  const label = (text: string, spots: Spot[], tag = ''): Label[] => (text ? [{ id: id + tag, text, size: view.text - 2, spots }] : [])
   const path = (points: At[]) => points.map((point, i) => `${i ? 'L' : 'M'}${point[0].toFixed(2)} ${point[1].toFixed(2)}`).join('')
   switch (at.shape) {
     case 'segment':
