@@ -1,7 +1,7 @@
 import { useLab } from '../core/labs'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput, type PassageInput,
-  type LessonAction, type LessonReading, type Said, type SaidOne, pictureReply } from '@syntax-platform/course'
+  type LessonAction, type LessonReading, type Said, type SaidOne, knownTo, pictureReply } from '@syntax-platform/course'
 import { Above, Question, Setting, type AboveParts } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
 import { AnswerTile, pairing, type TileLook } from '../lesson/parts/core/AnswerTile'
@@ -245,7 +245,8 @@ function aboveOf(page: PageDoc, context: PageContext): AboveParts {
   const { figure } = page.input as { figure?: Extract<PageContent, { figure: unknown }>['figure'] }
   const items: PageContent[] = [...page.before ?? [], ...(figure ? [{ figure }] : [])]
   const pictures = items.filter(item => !('text' in item))
-  const drawn = drawnAnswer(page, context)
+  const all = drawnAnswer(page, context)
+  const drawn = page.kind === 'fill-gaps' ? { ...all, said: knownTo(page, all.said) } : all
   return {
     words: items.flatMap(item => ('text' in item ? [item.text] : [])).join('\n'),
     picture: pictures.length ? <div className={pictures.some(isSeen) ? 'sx-page-view sx-lesson-view' : 'sx-page-read'}>{pictures.map((item, i) => <Content key={i} item={item} drawn={drawn} />)}</div> : null,

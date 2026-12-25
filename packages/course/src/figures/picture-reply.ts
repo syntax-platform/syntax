@@ -1,7 +1,7 @@
 // What the picture of a page shows about an answer, in words. It is the reply to a wrong answer nobody wrote one for.
 import type { PageContent, PageDoc } from '../doc.js'
-import type { Said } from '../kinds.js'
-import { claimInWords, claimOf, type Bar } from './bar-claim.js'
+import type { Said, SaidOne } from '../kinds.js'
+import { barOf, claimInWords, claimOf, type Bar } from './bar-claim.js'
 import { lineReply } from './number-line.js'
 
 type Figure = Extract<PageContent, { figure: unknown }>['figure']
@@ -14,6 +14,15 @@ function namedAsAsked(bars: readonly Bar[], page: PageDoc): Bar[] {
     const whole = bar.label.length < 3 ? [] : [...words].filter(word => word.length > bar.label.length && word.startsWith(bar.label))
     return whole.length === 1 ? { ...bar, label: whole[0]! } : bar
   })
+}
+
+/** Of the words put into a sentence, those the picture knows. "Oslo" has a place on it, and "further" has none. */
+export function knownTo(page: PageDoc, said: Said): Said {
+  if (!Array.isArray(said)) return said
+  const known = (said as readonly SaidOne[]).filter(one => (page.before ?? []).some(item => 'figure' in item && (
+    item.figure.type === 'bars' ? barOf(one, item.figure.bars) !== null
+      : item.figure.type === 'number-line' && item.figure.marks.some(mark => mark.name === one || mark.at === one))))
+  return known.length ? known : null
 }
 
 export function pictureReply(page: PageDoc, said: Said): string | null {

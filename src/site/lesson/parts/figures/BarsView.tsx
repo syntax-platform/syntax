@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { barOf, claimInWords, claimOf, linksToDraw, reachOf, sayNumber, type BarSide, type Said } from '@syntax-platform/course'
+import { barOf, claimInWords, claimOf, linksToDraw, reachOf, sayNumber, type BarSide, type Said, type SaidOne } from '@syntax-platform/course'
 import { figureInWords, type Figure } from '@syntax-platform/course/parts/core/figure'
 import type { AnswerLook } from '../../../course/pageTypes'
 import './bars.css'
@@ -12,15 +12,17 @@ interface Over { pile?: BarSide; parts: { from: number; to: number; empty?: true
 /** A bar chart. A checked answer that names a bar colours it, and one that claims something about the bars is drawn into
  *  them. `may` is all that could be answered, so there is room for it from the start. While the learner tries again, the
  *  last wrong answer (`past`) stays as a pale trace. */
-export function BarsView({ figure, said = null, look = 'asking', may = [], past = null }: { figure: Bars; said?: Said; look?: AnswerLook; may?: readonly Said[]; past?: Said }) {
+export function BarsView({ figure, said = null, look = 'asking', may = [], past = null, missed = [] }: { figure: Bars; said?: Said; look?: AnswerLook; may?: readonly Said[]; past?: Said; missed?: readonly SaidOne[] }) {
   const { bars, title, unit } = figure
   const reach = reachOf(bars, may)
   const asking = look === 'asking'
   const shown = asking ? past : said
   const links = linksToDraw(claimOf(shown, bars) ?? [])
-  const one = barOf(shown, bars)
+  // Several things said at once are a bar each, and where some are wrong only those are amber.
+  const each = (Array.isArray(shown) ? shown as readonly SaidOne[] : [shown as Said]).map(said => ({ at: barOf(said, bars), fine: missed.length > 0 && !missed.includes(said as SaidOne) })).filter(({ at }) => at !== null)
   // A true "is the same as" has no piece to colour, so the bar it speaks of is coloured itself.
-  const lit = links.length ? links.flatMap(({ left, op, right, holds }) => (holds && op === '=' ? [left, right] : [])).flatMap(side => (side.bars.length === 1 ? side.bars : [])) : one === null ? [] : [one]
+  const lit = links.length ? links.flatMap(({ left, op, right, holds }) => (holds && op === '=' ? [left, right] : [])).flatMap(side => (side.bars.length === 1 ? side.bars : [])) : each.map(({ at }) => at)
+  const fine = new Set(each.filter(({ fine }) => fine).map(({ at }) => at))
 
   const over = bars.map((): Over => ({ parts: [] }))
   const levels = links.map(({ left, right }) => {
@@ -44,7 +46,7 @@ export function BarsView({ figure, said = null, look = 'asking', may = [], past 
           const { pile, parts } = over[i]!
           let top = bar.value
           return (
-            <div className="sx-figure-col" key={i} data-lit={lit.includes(i) ? '' : undefined}>
+            <div className="sx-figure-col" key={i} data-lit={lit.includes(i) ? (fine.has(i) ? 'fine' : '') : undefined}>
               <span className="sx-figure-value">{sayNumber(pile?.value ?? bar.value)}</span>
               {pile ? <span className="sx-figure-room" style={box(bar.value, pile.value)} /> : null}
               <span className="sx-figure-bar" style={box(0, bar.value)}>{pile ? bar.value : null}</span>

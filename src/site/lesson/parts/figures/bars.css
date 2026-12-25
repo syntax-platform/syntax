@@ -15,6 +15,8 @@
 
 /* One bar that is answered with takes the answer's colour. The others stay as they are: it is compared with them. */
 .sx-figure-col[data-lit] > .sx-figure-bar { background: var(--said); transform-origin: 50% 100%; animation: sx-bar-answers 360ms ease-out; }
+/* Said with something wrong beside it, and itself not wrong. */
+.sx-figure-col[data-lit='fine'] > .sx-figure-bar { background: var(--fig-line); }
 @keyframes sx-bar-answers { 40% { transform: scaleY(1.05); } 75% { transform: scaleY(0.99); } }
 
 .sx-figure-piece, .sx-figure-part { position: absolute; bottom: calc(var(--reach) * var(--from)); left: calc(50% - var(--bar) / 2); box-sizing: border-box; width: var(--bar); height: calc(var(--reach) * var(--part)); }
