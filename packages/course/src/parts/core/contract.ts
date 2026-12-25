@@ -97,6 +97,6 @@ export interface Kind<Input, State, Value = unknown, InPlay = unknown> {
   says?(input: Input, state: State): Said
   /** What to do next, in a few words, while the learner is working. One short line. */
   nextStep(input: Input, state: State): string
-  /** Every sentence a verdict could carry, so the player can keep room for the longest. */
+  /** Every sentence a verdict could carry, so the page can keep room for the tallest. Left out: one that is almost never said. */
   everyNote(input: Input): string[]
 }

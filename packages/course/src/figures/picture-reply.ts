@@ -16,10 +16,13 @@ function namedAsAsked(bars: readonly Bar[], page: PageDoc): Bar[] {
   })
 }
 
-export function pictureReply(page: PageDoc, said: Said): string | null {
+function figuresOf(page: PageDoc): Figure[] {
   const { figure } = (page.input ?? {}) as { figure?: Figure }
-  const figures = [...page.before ?? [], { figure }].flatMap(item => ('figure' in item && item.figure ? [item.figure] : []))
-  for (const it of figures) {
+  return [...page.before ?? [], { figure }].flatMap(item => ('figure' in item && item.figure ? [item.figure] : []))
+}
+
+export function pictureReply(page: PageDoc, said: Said): string | null {
+  for (const it of figuresOf(page)) {
     if (it.type === 'number-line') {
       const words = lineReply(it, said)
       if (words) return words
@@ -32,4 +35,15 @@ export function pictureReply(page: PageDoc, said: Said): string | null {
     }
   }
   return null
+}
+
+/** What the picture may say on this page, or the longest of it where there is no end of answers, for its place to be kept. */
+export function pictureReplies(page: PageDoc, says?: (input: unknown, answer: unknown) => Said): string[] {
+  const { choices = [] } = (page.input ?? {}) as { choices?: { id: string }[] }
+  const long = figuresOf(page).flatMap((it): Said[] => {
+    if (it.type !== 'number-line') return []
+    const names = it.marks.flatMap(mark => mark.name ?? []).sort((a, b) => b.length - a.length)
+    return [it.sum === undefined ? it.high - it.low : `${it.high} - ${it.high - 1} = ${it.sum}`, { inTurn: names.slice(0, 2), against: [0] }]
+  })
+  return [...choices.map(choice => says?.(page.input, choice.id) ?? null), ...long].flatMap(said => (said === null ? [] : pictureReply(page, said) ?? []))
 }

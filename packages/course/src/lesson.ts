@@ -119,11 +119,21 @@ function spent({ rules, doc }: Page, tried: readonly unknown[]): boolean {
   return rules?.spent?.(doc.input, tried) ?? false
 }
 
-/** The page's own hints, in the order to give them. Most kinds have one or none. */
+/** The hints the author wrote, in the order to give them. Most pages have one or none. */
+function writtenHints(input: unknown): string[] {
+  const { hint, hints } = (input ?? {}) as { hint?: unknown; hints?: unknown }
+  return (Array.isArray(hints) ? hints : [hint]).filter((text): text is string => typeof text === 'string' && !!text.trim())
+}
+
 function hintsOf({ doc, rules, visit }: Page): string[] {
   if (rules?.hints) return visit.phase === 'ask' || visit.phase === 'hint' ? rules.hints(doc.input, visit.answer) : []
-  const { hint, hints } = (doc.input ?? {}) as { hint?: unknown; hints?: unknown }
-  return (Array.isArray(hints) ? hints : [hint]).filter((text): text is string => typeof text === 'string' && !!text.trim())
+  return writtenHints(doc.input)
+}
+
+/** All that a question can say before it is over, the longest first: its hints, and what it says to an answer. */
+export function repliesOf(question: Question<unknown, unknown>, input: unknown): string[] {
+  const all = [...(question.everyNote?.(input) ?? []), ...(question.hints ? [] : writtenHints(input))]
+  return [...new Set(all.filter(Boolean))].sort((a, b) => b.length - a.length)
 }
 
 /** Whether a wrong try counts. Where many tries are how the work is done, such as running code, none does. */
