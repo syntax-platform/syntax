@@ -1,7 +1,7 @@
 // The graph: an open plane the learner changes by taking hold of it. Points, a handle on the curve for each slider,
 // and the sliders themselves for the keyboard and exact steps. The numbers and the goal come from the course core
 // (kinds/plot.ts); this file turns them into places on the plane and hands into numbers.
-import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { captionAt, curvesAt, movesOf, plotInput, settled, shapesAt, startValues, type PlotInput } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import { useDrag } from '../core/drag'
@@ -12,7 +12,7 @@ import { around, placeLabels, type Blot, type Label } from './labels'
 import { Plane } from './Plane'
 import { blotsAlong, drawShape } from './shapes'
 import { PRESSED, useSprings } from './springs'
-import { clamp, format, round, ruling, stepsBetween, viewOf, WIDTH } from './view'
+import { clamp, format, pathOf, round, ruling, stepsBetween, viewOf, WIDTH } from './view'
 import './plot.css'
 
 type Values = Record<string, number>
@@ -85,7 +85,7 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
   const id = useId()
   const [held, setHeld] = useState<string | null>(null)
   const [focused, setFocused] = useState<string | null>(null)
-  const [lean, setLean] = useState({ x: 0, y: 0 })
+  const lean = useRef({ x: 0, y: 0 })
   /** The slider being used, by its own track or by its handle: what it changes is measured on the plane. */
   const [using, setUsing] = useState<string | null>(null)
   /** The one of several lines under the mouse, which the others step back for. */
@@ -96,8 +96,8 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
   const handles = useMemo(() => handlesFor(input, start, ruling(view.x, view.scale[0]).lines), [input, start, view])
   const gripped = [...input.points.filter(point => point.drag !== 'none').map(point => point.name), ...handles.map(handle => `on ${handle.slider}`)]
   const free = input.points.filter(point => { const moves = movesOf(point); return moves.x && moves.y })
-  const drawn = useSprings(
-    { ...values, ...Object.fromEntries(gripped.flatMap(name => [[`${PRESSED}${name}`, held === name ? 1 : 0], [`${name} dx`, held === name ? lean.x : 0], [`${name} dy`, held === name ? lean.y : 0]])) },
+  const [drawn, nudge] = useSprings(
+    { ...values, ...Object.fromEntries(gripped.flatMap(name => [[`${PRESSED}${name}`, held === name ? 1 : 0], [`${name} dx`, held === name ? lean.current.x : 0], [`${name} dy`, held === name ? lean.current.y : 0]])) },
     at => free.some((a, i) => free.slice(i + 1).some(b => Math.hypot(sx(at[`${a.name}.x`]!) - sx(at[`${b.name}.x`]!), sy(at[`${a.name}.y`]!) - sy(at[`${b.name}.y`]!)) < 22)),
   )
 
@@ -109,6 +109,9 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
   const set = (key: string, value: number) => {
     if (!locked && latest.current[key] !== value) write({ ...latest.current, [key]: value })
   }
+  const setNow = useRef(set)
+  useLayoutEffect(() => { setNow.current = set })
+  const [onSet] = useState(() => (key: string, value: number) => setNow.current(key, value))
   const movePoint = (name: string, x: number, y: number) => {
     const point = input.points.find(item => item.name === name)
     if (!point || locked) return
@@ -171,7 +174,7 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
     const off = { x: grip.x - touched.x, y: grip.y - touched.y }
     drag(event, {
       lift() {
-        setLean({ x: 0, y: 0 })
+        lean.current = { x: 0, y: 0 }
         setHeld(grip.id)
         setNear(null)
         if (handle) setUsing(handle.slider)
@@ -195,7 +198,8 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
           dy = -along * Math.sin(turn)
         }
         const most = Math.min(1, MOST_LEAN / (Math.hypot(dx, dy) || 1))
-        setLean({ x: dx * most, y: dy * most })
+        lean.current = { x: dx * most, y: dy * most }
+        nudge({ [`${grip.id} dx`]: lean.current.x, [`${grip.id} dy`]: lean.current.y })
       },
       end() {
         setHeld(null)
@@ -204,8 +208,10 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
     })
   }
 
-  const learners = [...input.sliders.map(slider => slider.name), ...input.points.filter(point => point.drag !== 'none').map(point => `${point.name}\\.[xy]`)]
-  const moves = (formula: string) => learners.some(name => new RegExp(`(^|[^A-Za-z_])${name}(?![A-Za-z0-9_])`).test(formula))
+  const moving = useMemo(() => {
+    const learners = [...input.sliders.map(slider => slider.name), ...input.points.filter(point => point.drag !== 'none').map(point => `${point.name}\\.[xy]`)]
+    return input.curves.map(({ formula }) => learners.some(name => new RegExp(`(^|[^A-Za-z_])${name}(?![A-Za-z0-9_])`).test(formula)))
+  }, [input])
   const samples = input.curves.map(curve => {
     const fn = curves[curve.name] ?? (() => NaN)
     const span = input.y.max - input.y.min
@@ -314,7 +320,7 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
   /** What a label names says its colour, and whether it steps back for the line under the mouse. */
   const lineOf = (label: string) => {
     const curve = input.curves.findIndex(item => label === `c ${item.name}`)
-    if (curve >= 0) return { key: `c${curve}`, color: colorOf(input.curves, curve), moves: moves(input.curves[curve]!.formula) }
+    if (curve >= 0) return { key: `c${curve}`, color: colorOf(input.curves, curve), moves: moving[curve]! }
     const shape = shapes.find(item => label === item.key || label.startsWith(`${item.key} `))
     return shape ? { key: shape.key, color: shape.color, moves: shape.key !== 'step' } : null
   }
@@ -386,9 +392,9 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
               </g>
             ))}
             {input.curves.map((curve, i) => {
-              const d = samples[i]!.map(run => run.map(([x, y], n) => `${n ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`).join('')).join('')
+              const d = samples[i]!.map(pathOf).join('')
               return (
-                <g key={curve.name} className="sx-plot-line" data-color={colorOf(input.curves, i)} data-back={back(`c${i}`)} data-moves={moves(curve.formula) || undefined} {...hover(`c${i}`)}>
+                <g key={curve.name} className="sx-plot-line" data-color={colorOf(input.curves, i)} data-back={back(`c${i}`)} data-moves={moving[i] || undefined} {...hover(`c${i}`)}>
                   {several ? <path className="sx-plot-near" d={d} /> : null}
                   <path className="sx-plot-curve" d={d} />
                 </g>
@@ -434,26 +440,40 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
       {input.sliders.length > 0 ? (
         <div className="sx-plot-sliders">
           {input.sliders.map(slider => (
-            <label key={slider.name} className="sx-plot-slider" data-using={using === slider.name || undefined}>
-              <span className="sx-plot-slider-name">{slider.label}</span>
-              <output className="sx-plot-slider-value">{format(values[slider.name]!)}</output>
-              <input
-                type="range"
-                min={slider.min}
-                max={slider.max}
-                step={slider.step}
-                value={values[slider.name]}
-                disabled={locked}
-                style={{ '--at': (values[slider.name]! - slider.min) / (slider.max - slider.min) } as CSSProperties}
-                onChange={event => set(slider.name, round(Number(event.target.value), slider.step))}
-                onFocus={() => setUsing(slider.name)}
-                onPointerDown={() => setUsing(slider.name)}
-                onBlur={() => setUsing(null)}
-              />
-            </label>
+            <Slider key={slider.name} slider={slider} value={values[slider.name]!} using={using === slider.name} locked={locked} onSet={onSet} onUse={setUsing} />
           ))}
         </div>
       ) : null}
     </div>
   )
 }
+
+/** Drawn again only when its own number changes: React writes an input's name and type anew each time it draws one. */
+const Slider = memo(function Slider({ slider, value, using, locked, onSet, onUse }: {
+  slider: PlotInput['sliders'][number]
+  value: number
+  using: boolean
+  locked: boolean
+  onSet: (name: string, value: number) => void
+  onUse: (name: string | null) => void
+}) {
+  return (
+    <label className="sx-plot-slider" data-using={using || undefined}>
+      <span className="sx-plot-slider-name">{slider.label}</span>
+      <output className="sx-plot-slider-value">{format(value)}</output>
+      <input
+        type="range"
+        min={slider.min}
+        max={slider.max}
+        step={slider.step}
+        value={value}
+        disabled={locked}
+        style={{ '--at': (value - slider.min) / (slider.max - slider.min) } as CSSProperties}
+        onChange={event => onSet(slider.name, round(Number(event.target.value), slider.step))}
+        onFocus={() => onUse(slider.name)}
+        onPointerDown={() => onUse(slider.name)}
+        onBlur={() => onUse(null)}
+      />
+    </label>
+  )
+})

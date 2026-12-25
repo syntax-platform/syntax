@@ -60,6 +60,8 @@ function ErrorPreviewThrower(): null {
 }
 
 const IN_TEST = import.meta.env.MODE === 'test'
+/** Drawn out of sight before anyone asks: the row's places, then those in your picture's menu. */
+const AHEAD: readonly string[] = [...PLACES.map(({ path }) => path), '/settings', '/profile']
 
 const pushNotice = (message: string, onUndo?: () => void, actionLabel?: string) =>
   void notify(message, onUndo ? { action: { label: actionLabel ?? 'Undo', onPress: onUndo } } : {})
@@ -154,12 +156,12 @@ function SiteAppInner({ channelOverride, startedWithoutExtensions = false, catal
     startTransition(() => setReadyPlaces(n => n + 1))
   }, [])
   useEffect(() => {
-    const next = PLACES[readyPlaces]
+    const next = AHEAD[readyPlaces]
     if (IN_TEST || !signedIn || !next) return
     let off = false
-    const idle = whenIdle(() => void Promise.resolve(pageFiles(next.path)).then(() => {
+    const idle = whenIdle(() => void Promise.resolve(pageFiles(next)).then(() => {
       if (off) return
-      if (next.path === '/create') setAsking(true)
+      if (next === '/create') setAsking(true)
       else placeReady()
     }))
     return () => {
@@ -189,7 +191,7 @@ function SiteAppInner({ channelOverride, startedWithoutExtensions = false, catal
         onActionNotice={pushActionNotice}
       />
     )
-    const ahead = new Map(PLACES.slice(0, readyPlaces).map(({ path }) => routeOf(path)).map(place => [place.route.pageKey, draw(place, '')]))
+    const ahead = new Map(AHEAD.slice(0, readyPlaces).map(path => routeOf(path)).map(place => [place.route.pageKey, draw(place, '')]))
     return (
       <KeptPages pageKey={page.route.pageKey} showing={showingPage} ahead={ahead}>
         {showingPage ? draw(page, left ? left.search : search) : null}

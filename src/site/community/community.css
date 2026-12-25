@@ -573,11 +573,11 @@
 
 /* In a hand Discover is looked through with the search in the bar, which is there once you are signed in. */
 @media (max-width: 899px) {
-  .sx-shell:has(.sx-shell-tools > .sx-find) .cp-bar[data-view='discover'] .cp-bar-row {
+  .cp-bar[data-search-above][data-view='discover'] .cp-bar-row {
     display: none;
   }
 
-  .sx-shell:has(.sx-shell-tools > .sx-find) .cp-bar[data-view='discover'] .cp-bar-tabs {
+  .cp-bar[data-search-above][data-view='discover'] .cp-bar-tabs {
     margin-bottom: 14px;
   }
 }
