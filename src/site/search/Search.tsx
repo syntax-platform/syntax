@@ -9,6 +9,7 @@ import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { LessonPicture } from '../pixelCards/LessonTile'
 import { hideAtEnd, showAtEnd, useAtEnd } from '../shell/barEnd'
 import { moving } from '../shell/travel'
+import { PHONE } from '../ui/sheet/pileMotion'
 import { quietFocus } from '../ui/quietFocus'
 import { useKeyboardRoom } from '../ui/useKeyboardRoom'
 import { atHand, find, type Find, type FindGroup } from './find'
@@ -87,10 +88,6 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
   const optionId = (index: number) => `${id}-${index}`
 
   const show = () => {
-    const tools = root.current?.parentElement
-    if (!tools) return
-    // How big the ground is before it grows, which the style sheet starts from and goes back to.
-    root.current!.style.setProperty('--from-wide', `${tools.offsetWidth}px`)
     // A phone only brings its keyboard up for a field that is focused while the press is still going on.
     flushSync(() => {
       setQuery('')
@@ -105,11 +102,6 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
     hideAtEnd('search')
     if (!keepFocus) quietFocus(trigger.current)
   }
-  const was = useRef(open)
-  useLayoutEffect(() => {
-    if (was.current !== open) moving(OPENS_MS)
-    was.current = open
-  }, [open])
   useEscape(open, () => close())
   const latest = useRef({ open, show, close, choose })
   const chooseNow = useCallback((item: Find) => latest.current.choose(item), [])
@@ -136,11 +128,28 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
     }
   }, [])
 
+  // How wide the ground is before it grows, which the style sheet starts from and goes back to. Known before the press:
+  // set during one, it began a movement of its own, and the glass set off a picture after the ground.
+  useEffect(() => {
+    const tools = root.current?.parentElement
+    if (!tools || typeof ResizeObserver === 'undefined') return
+    const sizes = new ResizeObserver(() => root.current?.style.setProperty('--from-wide', `${tools.offsetWidth}px`))
+    sizes.observe(tools)
+    return () => sizes.disconnect()
+  }, [])
+
   useKeyboardRoom(root)
-  // The ground is as tall as what stands on it.
+  const was = useRef(open)
   useLayoutEffect(() => {
+    const turned = was.current !== open
+    was.current = open
+    // On a phone it fills the window whatever it holds, and asking how tall that is first would answer the press later.
+    const fills = window.matchMedia?.(PHONE).matches ?? false
+    if (turned && fills) moving(OPENS_MS)
+    // The ground is as tall as what stands on it. Known before it moves, or it sets off again and leaves the glass behind.
     const found = list.current?.firstElementChild as HTMLElement | null | undefined
     if (open && found && root.current) root.current.style.setProperty('--results', `${found.offsetHeight}px`)
+    if (turned && !fills) moving(OPENS_MS)
   }, [open, groups])
   useLayoutEffect(() => {
     if (!open || !list.current) return
@@ -173,7 +182,8 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
       <div className="sx-find-ground" aria-hidden="true"><i /></div>
       <div className="sx-find-window" onTransitionEnd={event => !open && event.target === event.currentTarget && setHere(false)}>
         <div className="sx-find-inside" inert={!open || undefined}>
-          <div className="sx-find-row">
+          {/* A form of its own, or a browser looks through every page kept out of sight for the field after this one, and lays them out. */}
+          <form className="sx-find-row" role="search" onSubmit={event => event.preventDefault()}>
             <input
               ref={input}
               type="search"
@@ -197,7 +207,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
               }}
               onKeyDown={onKeyDown}
             />
-          </div>
+          </form>
           <div
             ref={list}
             id={`${id}-list`}

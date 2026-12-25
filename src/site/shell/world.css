@@ -6,6 +6,7 @@
   --room-h: 100lvh;
   /* Rounded a thousand times larger: Firefox first cuts a share of 100vw to 1/60 px, which left a gap at the side. */
   --px: calc(round(up, max(1000 * var(--room-w) / var(--across), 1000 * var(--room-h) / var(--down)), 1000 * var(--whole)) / 1000);
+  --left: clamp(var(--room-w) - var(--across) * var(--px), var(--room-w) / 2 - var(--x) * var(--px), 0px);
   position: fixed;
   inset: 0;
   z-index: 0;
@@ -22,7 +23,7 @@
 .sx-world-scene {
   position: absolute;
   top: clamp(var(--room-h) - var(--down) * var(--px), var(--room-h) / 2 - var(--y) * var(--px), 0px);
-  left: clamp(var(--room-w) - var(--across) * var(--px), var(--room-w) / 2 - var(--x) * var(--px), 0px);
+  left: var(--left);
   width: calc(var(--across) * var(--px));
   height: calc(var(--down) * var(--px));
 }
@@ -36,6 +37,7 @@
 
 .sx-world-scene > i {
   position: absolute;
+  left: var(--at);
   width: var(--w);
   height: var(--h);
   background-size: var(--w) var(--h);
@@ -43,9 +45,12 @@
   animation: none linear infinite;
 }
 
-/* Wide enough to have gone a whole picture to the left and still fill the scene. */
+/* From the window's edge, and wide enough to have gone a whole picture to the left and still fill the window. As wide as
+   the scene it would be several times what a phone shows, all of it drawn and kept. */
 .sx-world-scene > [data-move='drift'] {
-  width: calc(var(--across) * var(--px) + var(--w));
+  left: calc(-1 * var(--left));
+  width: calc(var(--room-w) + var(--w));
+  background-position-x: calc(var(--at) + var(--left));
   animation-name: sx-drift;
 }
 
