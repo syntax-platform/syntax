@@ -21,7 +21,7 @@ export function CourseMenu({ name, mine, onChange, onRemove }: { name: string; m
       >
         <Ellipsis size={22} strokeWidth={2.2} aria-hidden="true" />
       </button>
-      <MenuPanel open={open} onClose={close} anchorRef={button} align="end" ariaLabel={`More for ${name}`} testId="course-menu-panel">
+      <MenuPanel open={open} onClose={close} anchorRef={button} align="end" ariaLabel={`More for ${name}`} title={name} testId="course-menu-panel">
         {mine && (
           <MenuItem icon={<PenLine size={16} strokeWidth={2} />} testId="course-change" onSelect={() => { close(); onChange() }}>
             Change in Create

@@ -1,5 +1,41 @@
 [
   {
+    "id": "v0.2.10",
+    "version": "v0.2.10",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "Pages That Stay Put",
+    "intro": "A page you opened by its link no longer starts again while you use it.",
+    "parts": [
+      {
+        "title": "Everywhere",
+        "points": [
+          {
+            "lead": "No more restarts.",
+            "text": "A page opened by link or refresh could build itself again and lose what you had just done. It stays put now."
+          }
+        ]
+      },
+      {
+        "title": "On a Phone",
+        "points": [
+          {
+            "lead": "Move a page by tapping.",
+            "text": "In a course you made, More has Move Up and Move Down, and dragging Move starts at once."
+          },
+          {
+            "lead": "No surprise zoom.",
+            "text": "Typing boxes no longer make an iPhone zoom in."
+          },
+          {
+            "lead": "Tidier pop-ups.",
+            "text": "Their names make sense and everything in them lines up."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.9",
     "version": "v0.2.9",
     "date": "2026-12-24",

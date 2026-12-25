@@ -191,7 +191,7 @@
   background-color: var(--sx-tint-1);
   color: var(--sx-ink);
   font-family: inherit;
-  font-size: var(--sx-text-body);
+  font-size: var(--sx-text-typed);
 }
 
 .sx-import-input:focus {
@@ -288,13 +288,6 @@
   .sx-settings-sema-stage {
     width: 100%;
     min-height: 236px;
-  }
-
-  /* Extension rows on phone: the switch sits beside the name like a settings
-     toggle; Remove is a quiet link under the text, aligned with it. */
-
-  .sx-import-input {
-    font-size: max(16px, 1rem);
   }
 }
 

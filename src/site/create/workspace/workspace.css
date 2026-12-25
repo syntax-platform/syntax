@@ -451,7 +451,12 @@
   .sx-ws-head-end {
     gap: 2px;
   }
-  .sx-ws-name {
+  .sx-ws-rename,
+  .sx-ws-name.is-editing {
+    font-size: var(--sx-text-typed);
+  }
+
+  .sx-ws-name:not(.is-editing) {
     font-size: 15px;
     padding: 4px 6px;
   }

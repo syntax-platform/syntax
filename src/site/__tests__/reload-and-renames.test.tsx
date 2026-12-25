@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { useState } from 'react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { lazyPage, pageReload, reloadForNewVersion, RELOAD_FOR_NEW_VERSION_KEY } from '../lazyPage'
 import { getLogEntries, clearLogEntries } from '../core/log'
@@ -62,6 +63,21 @@ describe('A page whose file is gone after a new version', () => {
     render(<Page />)
     await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
     expect(load).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('A page that had to be waited for', () => {
+  it('stays the same page when what is around it changes, and keeps what was done on it', async () => {
+    function Counter({ note }: { note: string }) {
+      const [presses, setPresses] = useState(0)
+      return <button onClick={() => setPresses(n => n + 1)}>{`${note} ${presses}`}</button>
+    }
+    const Page = lazyPage('Counter', async () => Counter)
+    const view = render(<Page note="first" />)
+    const button = await screen.findByRole('button', { name: 'first 0' })
+    fireEvent.click(button)
+    view.rerender(<Page note="second" />)
+    expect(screen.getByRole('button', { name: 'second 1' })).toBe(button)
   })
 })
 

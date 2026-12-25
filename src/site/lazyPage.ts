@@ -178,8 +178,9 @@ export function lazyPage<P extends object>(name: string, load: () => Promise<Com
   }
 
   function Page(props: P) {
-    if (Loaded) return createElement(Loaded, props)
-    return createElement(LazyPageLoader, props)
+    // Chosen once: changing from the loader to the page itself later would build the open page again and lose its state.
+    const [waited] = useState(() => Loaded === null)
+    return waited ? createElement(LazyPageLoader, props) : createElement(Loaded!, props)
   }
 
   return Object.assign(Page, { preload, retry, isReady: () => Loaded !== null || failure !== null })

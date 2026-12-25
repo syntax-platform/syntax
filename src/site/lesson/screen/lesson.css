@@ -23,7 +23,7 @@
 .sx-lesson-side.is-end { justify-content: flex-end; }
 .sx-lesson-word { padding-right: 4px; }
 .sx-lesson-more { position: relative; }
-.sx-lesson-menu { width: 240px; }
+.sx-menu-panel.sx-lesson-menu { width: 240px; }
 
 /* ---- The frame ---- */
 .sx-lesson-frame {

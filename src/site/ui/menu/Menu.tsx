@@ -28,6 +28,8 @@ export interface MenuPanelProps {
   open: boolean
   onClose: (restoreFocus?: boolean) => void
   ariaLabel: string
+  /** The name over its sheet on a phone, where `ariaLabel` would read oddly on screen. */
+  title?: string
   id?: string
   align?: 'start' | 'end'
   /** Where focus goes on opening. "panel" focuses the menu itself, so a pointer opening lights no row but arrows still work. */
@@ -66,11 +68,11 @@ export function MenuPanel(props: MenuPanelProps) {
   return isPhone ? <SheetMenu {...props} /> : <DeskMenu {...props} />
 }
 
-function SheetMenu({ open, onClose, ariaLabel, id, align = 'end', testId, className, children }: MenuPanelProps) {
+function SheetMenu({ open, onClose, ariaLabel, title = ariaLabel, id, align = 'end', testId, className, children }: MenuPanelProps) {
   const rows = useRef<HTMLDivElement>(null)
   return (
     // The sheet gives focus back to the button itself.
-    <Sheet open={open} onClose={() => onClose(false)} title={ariaLabel} initialFocusRef={rows}>
+    <Sheet open={open} onClose={() => onClose(false)} title={title} initialFocusRef={rows}>
       <Part id="ui.menu@1" model={{ open, align }}>
         <div ref={rows} tabIndex={-1} id={id} role="menu" aria-label={ariaLabel} className={`sx-menu-sheet${className ? ` ${className}` : ''}`} data-testid={testId} onKeyDown={moveInMenu}>
           {children}

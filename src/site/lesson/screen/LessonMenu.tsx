@@ -51,6 +51,7 @@ export function LessonMenu({ soundOn, onSoundChange, fresh, onStartOver }: Lesso
         onClose={restoreFocus => (restoreFocus ? close() : setOpen(null))}
         id={id}
         ariaLabel="More"
+        title="This Lesson"
         align="end"
         anchorRef={button}
         testId="lesson-menu-panel"
