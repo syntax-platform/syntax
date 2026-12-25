@@ -100,12 +100,11 @@
       #boot {
         --bar: 64px;
         --pad: 24px;
+        --mark: 34px;
         --top: env(safe-area-inset-top, 0px);
         --high: calc(var(--bar) - 8px + var(--top));
-        --name: min(clamp(1.5rem, 0.95rem + 0.9vw, 2.125rem), 2.45vw);
+        --name: min(clamp(1.5rem, 0.95rem + 0.9vw, 2.125rem), 2.72vw);
         --gap: clamp(8px, 1vw, 16px);
-        --slot: calc(var(--name) * 1.72);
-        --under: 5px;
         --notch: #fff;
         --full: #000;
         --ink: #1b1d24;
@@ -125,7 +124,6 @@
         background: var(--sky) 0 0 / 100% 100lvh;
         color: var(--ink);
         font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
-        -webkit-font-smoothing: antialiased;
       }
       html[data-boot='bar'] .boot-bar {
         display: block;
@@ -137,7 +135,7 @@
       }
       .boot-start,
       .boot-tools,
-      .boot-names {
+      .boot-row > * {
         position: absolute;
         top: 0;
         box-sizing: border-box;
@@ -153,30 +151,27 @@
         padding-right: var(--pad);
         border-radius: 0 0 22px;
       }
-      :is(.boot-start, .boot-names)::after,
-      :is(.boot-tools, .boot-names)::before {
+      :is(.boot-start, .boot-names, .boot-house)::after,
+      :is(.boot-tools, .boot-names, .boot-house)::before {
         content: '';
         position: absolute;
         top: 0;
         width: 14px;
         height: 14px;
-        background: radial-gradient(circle at var(--side) 100%, transparent 13.5px, var(--notch) 14px);
+        background: radial-gradient(circle at var(--side) var(--foot, 100%), transparent 13.5px, var(--notch) 14px);
       }
-      :is(.boot-start, .boot-names)::after {
+      :is(.boot-start, .boot-names, .boot-house)::after {
         --side: 100%;
         left: 100%;
       }
-      :is(.boot-tools, .boot-names)::before {
+      :is(.boot-tools, .boot-names, .boot-house)::before {
         --side: 0;
         right: 100%;
       }
-      /* Its S is as high as the capitals of the names. */
       .boot-start > a > svg {
-        position: relative;
-        top: calc(var(--name) * 0.055);
         display: block;
-        width: calc(var(--name) * 0.74 * 4.7974);
-        height: calc(var(--name) * 0.74);
+        width: var(--mark);
+        height: var(--mark);
         overflow: visible;
         color: var(--on);
       }
@@ -190,11 +185,11 @@
         display: none;
         align-items: center;
         gap: 9px;
-        margin: 0 calc(20px - var(--pad)) 0 calc(var(--pad) + 4px);
+        margin: 0 3px 0 20px;
         padding: 0;
         border: 0;
         background: none;
-        color: var(--rest);
+        color: inherit;
         font: 650 1.1875rem/1.5 'Plus Jakarta Sans Variable', system-ui, sans-serif;
         letter-spacing: -0.02em;
         white-space: nowrap;
@@ -230,15 +225,14 @@
       }
       .boot-row {
         font-size: var(--name);
-        font-weight: 750;
+        font-weight: 700;
         line-height: 1.2;
-        letter-spacing: -0.04em;
+        letter-spacing: -0.035em;
       }
       .boot-names {
         left: 50%;
         padding-inline: 14px;
         border-radius: 0 0 22px 22px;
-        color: var(--full);
         transform: translateX(-50%);
       }
       .boot-names > a {
@@ -246,15 +240,17 @@
         display: grid;
         place-items: center;
         box-sizing: content-box;
-        flex: none;
-        width: var(--wide);
+        width: 3.137em;
         height: 100%;
         padding: 0 var(--gap);
-        opacity: 0.66;
+        color: var(--rest);
         white-space: nowrap;
       }
+      .boot-names > a:nth-child(2) {
+        width: 5.384em;
+      }
       .boot-names > a[aria-current] {
-        opacity: 1;
+        color: var(--full);
       }
       .boot-names > a[aria-current]::after {
         content: '';
@@ -262,18 +258,20 @@
         right: var(--gap);
         bottom: var(--line, 0px);
         left: var(--gap);
-        height: 5px;
+        height: 4px;
         background: currentColor;
       }
-      /* The halves of the S at either end of the names, and in a hand the whole of it before them. */
-      .boot-names > svg {
-        flex: none;
-        width: var(--slot);
-        height: calc(var(--name) * 1.04);
-        overflow: visible;
+      /* Beside the names: half of them (their letters, the room round them, the ends) and 8 of air. */
+      .boot-house {
+        right: calc(50% + 5.829em + 3 * var(--gap) + 22px);
+        justify-content: center;
+        width: calc(1em + 32px);
+        border-radius: 0 0 22px 22px;
       }
-      .boot-names > a > svg {
-        display: none;
+      .boot-house > svg {
+        width: 0.94em;
+        height: 0.94em;
+        color: var(--on);
       }
       /* A refresh: the page as it was left (core/refresh.ts), and no other sign of loading until it is felt. */
       html[data-boot='still'] #boot {
@@ -404,10 +402,8 @@
       /* In a hand: the page's name and search over it, and the row under the thumb (shell.css, row/row.css). */
       @media (max-width: 899px) {
         #boot {
-          --name: min(5.6vw, 2.1rem);
-          --gap: min(1.3vw, 14px);
-          --whole: calc(var(--name) * 1.7);
-          --whole-room: calc(var(--name) * 0.95);
+          --name: min(5.7vw, 2.1rem);
+          --gap: min(1.5vw, 16px);
         }
         html[data-boot='bar'] #boot {
           --y: calc(50svh + var(--bar) / 2 - 90px);
@@ -435,41 +431,34 @@
           background: var(--notch);
           box-shadow: 0 0 0 0.8px color-mix(in srgb, var(--full) 14%, transparent);
         }
-        .boot-row > .boot-names {
+        .boot-row > * {
           position: fixed;
           top: auto;
           bottom: 0;
           height: var(--row);
           padding: 0 0 var(--safe);
           background: none;
-          transform: translateX(calc(-50% + (var(--whole) + var(--whole-room)) / 2));
         }
-        .boot-names::before,
-        .boot-names::after,
-        .boot-names > svg {
+        .boot-row > :is(*, *)::before,
+        .boot-row > :is(*, *)::after {
           display: none;
+        }
+        .boot-row > .boot-names {
+          left: calc(50% + 0.5em + 17px);
+          padding-inline: 0;
+        }
+        .boot-row > .boot-house {
+          right: calc(50% + 5.329em + 3 * var(--gap) - 9px);
+          width: calc(1em + 30px);
+        }
+        .boot-house > svg {
+          width: 1.2em;
+          height: 1.2em;
+          color: var(--rest);
         }
         .boot-names > a {
           padding-bottom: var(--safe);
           margin-bottom: calc(-1 * var(--safe));
-        }
-        .boot-names > .boot-home {
-          position: absolute;
-          top: 0;
-          right: 100%;
-          width: calc(var(--whole) + 2 * var(--whole-room));
-          padding-inline: 0;
-          font-size: 0;
-          opacity: 1;
-        }
-        .boot-names > .boot-home > svg {
-          position: absolute;
-          right: calc(var(--whole-room) - var(--gap));
-          top: calc((var(--row) - var(--safe) - var(--whole)) / 2);
-          display: block;
-          width: var(--whole);
-          height: var(--whole);
-          overflow: visible;
         }
         .boot-bar > .boot-tools {
           width: 107px;
@@ -498,7 +487,6 @@
           overflow: hidden;
           font-size: 1.25rem;
           font-weight: 700;
-          line-height: 1.5;
           letter-spacing: -0.025em;
           white-space: nowrap;
         }
@@ -521,11 +509,10 @@
       @media (max-width: 899px) and (max-height: 500px) {
         html[data-boot='bar'] #boot {
           --row: calc(54px + var(--safe));
-          --line: calc(var(--safe) + 6px);
         }
       }
-      @media (min-width: 900px) and (max-width: 1199px) {
-        html[data-boot-back] .boot-back {
+      @media (min-width: 900px) and (max-width: 1079px) {
+        .boot-back > span {
           display: none;
         }
       }
@@ -533,6 +520,7 @@
         #boot {
           --bar: 56px;
           --pad: 16px;
+          --mark: 30px;
         }
       }
       @media (min-width: 1600px) and (min-height: 860px) {
@@ -597,7 +585,8 @@
         window.bootFor(path)
         // The bar's colour, or the page's own on the sign-in screen, which has no bar (colorMode.ts).
         var strip = theme !== 'dark' ? '#ffffff' : !account && root.dataset.boot === 'middle' ? '#111215' : '#0d0a26'
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', strip)
+        var meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) meta.setAttribute('content', strip)
       })()
     </script>
   </head>
@@ -613,16 +602,12 @@
       </div>
       <header class="boot-bar">
         <div class="boot-start">
-          <a href="/" aria-label="Syntax"><svg viewBox="13 13 182.30 38" fill="currentColor"><path d="M46 17.5H25.25a7.25 7.25 0 0 0 0 14.5H38.75a7.25 7.25 0 0 1 0 14.5H18" fill="none" stroke="currentColor" stroke-width="8.5" /><path d="M18.6 17.5L29 17.5L5.45 59.6L-4.95 59.6ZM0 17.5L10.4 17.5L12.7 21.61L7.5 30.91Z" transform="translate(52.60 0)" /><path d="M0 17.5H14a11 11 0 0 1 11 11V50.75H16.5V28.2a3 3 0 0 0-3-3H8.5V50.75H0Z" transform="translate(84.20 0)" /><path d="M0 12H8.5V17.5H15V25.2H8.5V40.05a3 3 0 0 0 3 3H15V50.75H11a11 11 0 0 1-11-11V25.2H-6V17.5H0Z" transform="translate(119.40 0)" /><path d="M2 17.5H15.5a11 11 0 0 1 11 11V50.75H8.5a8.5 8.5 0 0 1-8.5-8.5V38.5a8 8 0 0 1 8-8H18V27.6a2.5 2.5 0 0 0-2.5-2.5H2ZM18 36.3H10.6a2.2 2.2 0 0 0-2.2 2.2V41.75a2.2 2.2 0 0 0 2.2 2.2H18Z" transform="translate(137.60 0)" /><path d="M0 17.5L10.4 17.5L29 50.75L18.6 50.75ZM29 17.5L18.6 17.5L16.3 21.61L21.5 30.91ZM0 50.75L10.4 50.75L12.7 46.64L7.5 37.34Z" transform="translate(166.30 0)" /></svg></a>
+          <a href="/" aria-label="Syntax"><svg viewBox="13 13 38 38" fill="none"><path d="M46 17.5H25.25a7.25 7.25 0 0 0 0 14.5H38.75a7.25 7.25 0 0 1 0 14.5H18" stroke="currentColor" stroke-width="8.5" /></svg></a>
           <span class="boot-back"><span></span></span>
         </div>
         <nav class="boot-row" aria-label="Places">
-          <div class="boot-names">
-            <svg viewBox="13.75 13.25 32.25 23" fill="none" aria-hidden="true"><path d="M46 17.5H25.25a7.25 7.25 0 0 0 0 14.5H32.15" stroke="currentColor" stroke-width="8.5" /></svg>
-            <a class="boot-home" style="--wide: 2.7615em" href="/" data-open>Home<svg viewBox="13 13 38 38" fill="none" aria-hidden="true"><path d="M46 17.5H25.25a7.25 7.25 0 0 0 0 14.5H38.75a7.25 7.25 0 0 1 0 14.5H18" stroke="currentColor" stroke-width="8.5" /></svg></a>
-            <a style="--wide: 3.1282em" href="/library" data-open>Library</a><a style="--wide: 5.3654em" href="/community" data-open>Community</a><a style="--wide: 3.1205em" href="/create" data-open>Create</a>
-            <svg viewBox="18 27.75 32.25 23" fill="none" aria-hidden="true"><path d="M18 46.5H38.75a7.25 7.25 0 0 0 0-14.5H31.85" stroke="currentColor" stroke-width="8.5" /></svg>
-          </div>
+          <a class="boot-house" href="/" data-open aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M2.9 11.7L12 3.6l9.1 8.1" stroke-linecap="round" /><path d="M5.5 9.7v10.8h13V9.7" /><path d="M12 21v-6.2" stroke-width="3.6" /></svg></a>
+          <div class="boot-names"><a href="/library" data-open>Library</a><a href="/community" data-open>Community</a><a href="/create" data-open>Create</a></div>
         </nav>
         <div class="boot-tools" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="10.4" cy="10.4" r="6.8" /><path d="m15.3 15.3 5.1 5.1" stroke-linecap="round" /></svg>
@@ -655,7 +640,6 @@
           boot.querySelector('.boot-name span').textContent = path === '/whats-new' ? '' : boot.querySelector('.boot-back span').textContent
           boot.querySelectorAll('.boot-names a').forEach(function (name) {
             var to = name.getAttribute('href')
-            if (to === '/') return
             var here = path === to || (to !== '/library' && path.indexOf(to + '/') === 0) || (to === '/community' && path.indexOf('/maker/') === 0)
             if (here) name.setAttribute('aria-current', 'page')
             else name.removeAttribute('aria-current')
@@ -665,17 +649,17 @@
         window.addEventListener('popstate', function () { if (boot.isConnected) dress() })
         // The S and the places work before Syntax has loaded: it opens on whatever the address says by then.
         boot.addEventListener('click', function (event) {
-          var pressed = event.target.closest('a[href]')
+          var pressed = event.target.closest('a[href], .sx-shell-word')
           if (!pressed || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
           event.preventDefault()
           pressed.setAttribute('data-going', '')
           var here = history.state || {}
           var to = pressed.getAttribute('href')
-          // The name of Syntax closes an open Home, as it does once Syntax is there.
-          var close = pressed.matches('.sx-shell-word') && location.pathname === '/'
-          if (close && here.opened) history.back()
-          else if (close) history.replaceState({ steps: steps }, '', '/')
-          else if (to !== location.pathname) history.pushState({ steps: steps + 1, open: pressed.matches('[data-open], [data-place]') }, '', to)
+          if (to) {
+            if (to !== location.pathname) history.pushState({ steps: steps + 1, open: 'open' in pressed.dataset }, '', to)
+          } else if (here.open && !here.opened) history.replaceState({ steps: steps }, '', '/')
+          else if (steps > 0) history.back()
+          else history.replaceState({ steps: 0, open: true }, '', (still && still.up) || '/')
           if (root.dataset.boot !== 'still') pressed.removeAttribute('data-going')
           dress()
         })

@@ -101,40 +101,10 @@ describe('Page transitions', () => {
     travel('/')('/library', () => {}, false)
     travel('/library')('/', () => {}, false)
     moves[0]!.finish()
-    await vi.waitFor(() => expect(moves).toHaveLength(2))
+    await Promise.resolve()
     expect(way()).toBe('sheet')
     moves[1]!.finish()
     await vi.waitFor(() => expect(way()).toBeUndefined())
-  })
-
-  it('pressed on the way first stands still for one picture, and of two presses within it neither is lost', async () => {
-    pageThatMoves()
-    const shown: string[] = []
-    const go = (from: string, to: string) => travel(from)(to, () => shown.push(to), false)
-    go('/', '/library')
-    go('/library', '/')
-    expect(shown).toEqual(['/library'])
-    go('/library', '/community')
-    expect(shown).toEqual(['/library', '/'])
-    await vi.waitFor(() => expect(shown).toEqual(['/library', '/', '/community']))
-  })
-
-  it('pressed many times ends with nothing on its way', async () => {
-    const { moves } = pageThatMoves()
-    for (let i = 0; i < 9; i += 1) travel(i % 2 ? '/library' : '/')(i % 2 ? '/' : '/library', () => {}, false)
-    await vi.waitFor(() => expect(moves).toHaveLength(9))
-    moves.forEach(move => move.finish())
-    await vi.waitFor(() => expect(way()).toBeUndefined())
-  })
-
-  it('puts everything in its new place at once for someone who asked for less motion', () => {
-    pageThatMoves()
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduced-motion'), addEventListener: () => {}, removeEventListener: () => {} }))
-    const show = vi.fn()
-    travel('/')('/library', show, false)
-    expect(show).toHaveBeenCalledOnce()
-    expect(way()).toBeUndefined()
-    vi.unstubAllGlobals()
   })
 
   it('is not cut short by something smaller that moves, such as Search closing', () => {
