@@ -1,5 +1,6 @@
 // What the program has to do, readable before anything is run. After a run each line says whether it does, and
 // one that does not shows what came instead.
+import { Fragment } from 'react'
 import { Check, RotateCw } from 'lucide-react'
 import type { CodeTest, RawTest } from '@syntax-platform/course/parts/code/run'
 
@@ -15,10 +16,12 @@ function literal(value: unknown): string {
 
 function Wanted({ test }: { test: CodeTest }) {
   const prints = test.prints !== undefined
+  const given = Object.entries(test.when ?? {})
   return (
     <>
       <p>
-        {test.run ? <code>{test.run}</code> : 'The program'}
+        {given.length ? <>When {given.map(([name, value], i) => <Fragment key={name}>{i ? ' and ' : null}<code>{name}</code> is <code>{literal(value)}</code></Fragment>)}, </> : null}
+        {test.run ? <code>{test.run}</code> : given.length ? 'the program' : 'The program'}
         {test.gives !== undefined ? <> gives <code>{literal(test.gives)}</code></> : null}
         {prints ? `${test.gives !== undefined ? ' and' : ''} prints${test.prints!.includes('\n') ? '' : ' '}` : null}
         {prints && !test.prints!.includes('\n') ? <code>{test.prints || 'nothing'}</code> : null}

@@ -84,7 +84,7 @@ const saysOf = (q: FillGapsInput, a: FillGapsAnswer) => {
 
 const TIMES = /^\s*(?:\*|×|·|\\times|\\cdot)\s*$/
 /** The right ways to fill the gaps. `___ * ___` is the same sum either way round, unless something before it takes hold of the first. */
-function rightWays(q: FillGapsInput): string[][] {
+export function rightWays(q: Pick<FillGapsInput, 'text' | 'answers' | 'also'>): string[][] {
   const pieces = gapPieces(q.text)
   const ways = [q.answers, ...(q.also ?? [])]
   q.answers.forEach((_, i) => {

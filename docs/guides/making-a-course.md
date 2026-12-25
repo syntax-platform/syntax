@@ -105,7 +105,7 @@ A `write-code` page has the starting `code`, the finished `solution` and `tests`
 }
 ```
 
-Use `prints` instead of `gives` to test what is printed. Put code the learner should not change in `above` or `below`. `syntax-course work` runs the solution against the tests, and refuses a page whose own answer does not pass. Learners may run and check as often as they like; the answer is shown only when they ask for it. JavaScript and TypeScript run today. Use `read-code` to show any other language.
+Use `prints` instead of `gives` to test what is printed. Put code the learner should not change in `above` or `below`. A program that decides needs a test for each case: put its values in `above`, such as `let age = 8`, and let a test change them with `"when": { "age": 30 }`. `syntax-course work` runs the solution against the tests, and refuses a page whose own answer does not pass. Learners may run and check as often as they like; the answer is shown only when they ask for it. JavaScript and TypeScript run today. Use `read-code` to show any other language.
 
 ## Try It as a Learner
 

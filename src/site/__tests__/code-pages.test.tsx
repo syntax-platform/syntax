@@ -6,6 +6,7 @@ import { siteCourseKinds } from '../course/kinds'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { validateExtensionPayload } from '../courses/extensionFile'
 import { linesOf, marksShown, withChange } from '../lesson/parts/code/lines'
+import { Tests } from '../lesson/parts/code/Tests'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
 // The editor cannot be fetched here, so these pages also prove that a lesson goes on without it.
@@ -88,6 +89,12 @@ describe('code pages in a lesson', () => {
     fireEvent.change(box, { target: { value: 'function double(n) {\n  return n * 2\n}' } })
     await act(async () => { fireEvent.click(screen.getByTestId('lesson-action')) })
     expect(verdict()).toBe('right')
+  })
+
+  it('says which values a test puts in', () => {
+    render(<Tests tests={[{ prints: 'Child' }, { when: { age: 30, name: 'Ana' }, prints: 'Adult' }]} results={[]} allPass={false} stale={false} />)
+    expect(screen.getByTestId('code-test-1').textContent).toBe('The program prints Child')
+    expect(screen.getByTestId('code-test-2').textContent).toBe('When age is 30 and name is "Ana", the program prints Adult')
   })
 
   it('puts the start back, and gives the work back again', async () => {

@@ -8,11 +8,39 @@ import { checkCourse } from '../src/check.js'
 import { LessonEngine } from '../src/lesson.js'
 import { courseKinds, placeNotes, startingCode, type WriteCodeAnswer, type WriteCodeInput } from '../src/parts/index.js'
 import { wholeCode, type CodeTask } from '../src/parts/code/run.js'
+import { PROGRAM_PAGE } from '../src/plan.js'
 import { runCode, workCourse, workPage } from '../src/work/index.js'
 
 const kinds = courseKinds()
 const example = kinds.get('write-code')!.example as WriteCodeInput
 const written = () => { const { worked, ...rest } = structuredClone(example); return rest }
+
+describe('a program tried with other values', () => {
+  const page = PROGRAM_PAGE as unknown as CodeTask
+
+  it('passes the answer that decides, and not one that prints what is wanted', () => {
+    expect(runCode(page, PROGRAM_PAGE.solution)).toMatchObject({ right: true, passed: 3, printed: ['Child'] })
+    const printed = runCode(page, 'console.log("Child")')
+    expect(printed).toMatchObject({ right: false, passed: 1 })
+    expect(printed.note).toBe('1 of 3 tests pass. When `age` is `30`, the program prints something else. Compare the two line by line.')
+    expect(runCode(page, PROGRAM_PAGE.solution.replace('<', '<=')).note).toContain('12 is not under 12')
+  })
+
+  it('changes the line above, never one of the learner\'s, and still finds the line that stopped', () => {
+    const shadow = 'function other() {\n  let age = 1\n  return age\n}\nconsole.log(other() + age)'
+    expect(runCode({ ...page, tests: [{ when: { age: 30 }, prints: '31' }] }, shadow).right).toBe(true)
+    const stops = runCode({ ...page, tests: [{ when: { age: 30 }, prints: '' }] }, 'if (age > 20) {\n  nothing()\n}')
+    expect(stops.tests[0]!.stopped!.line).toBe(3)
+    const typed = { language: 'typescript', above: 'let name: string = "Ana" // the player', tests: [{ when: { name: 'Bo "B"' }, run: 'name.length', gives: 6 }] } as CodeTask
+    expect(runCode(typed, 'console.log(name)').right).toBe(true)
+  })
+
+  it('needs a plain value above to change', () => {
+    const says = (above: string | undefined) => kinds.get('write-code')!.input.safeParse({ ...PROGRAM_PAGE, above, worked: { ran: '' } }).error?.issues.some(({ message }) => message.includes('gives `age` a plain value'))
+    expect([says('let age = 8'), says('let age = 4 + 4'), says(undefined)]).toEqual([false, true, true])
+    expect(workPage('write-code', PROGRAM_PAGE).ok).toBe(true)
+  })
+})
 
 describe('notes inside code', () => {
   const code = 'let total = 0\nfor (const n of list) {\n  total += n\n}\nreturn total'
