@@ -24,9 +24,7 @@ It works on a phone, with a mouse or with the keyboard alone.
 
 <p align="center">
   <img alt="A wrong answer on a phone. The page says: Not yet. Count from the day after Wednesday. How many days are left after one week?" src=".github/readme/phone-wrong-answer.webp" width="31%" />
-  &nbsp;
   <img alt="The sound lesson on a phone, in the dark" src=".github/readme/phone-graph.webp" width="31%" />
-  &nbsp;
   <img alt="The Library on a phone, with a course open" src=".github/readme/phone-library.webp" width="31%" />
 </p>
 
@@ -88,7 +86,7 @@ Open [localhost:5189](http://localhost:5189/). You are signed in to a practice a
 ```mermaid
 flowchart LR
   you(["You"]) --> app["The app<br/>src/site"]
-  ai(["Your AI"]) --> mcp["Syntax's MCP<br/>/mcp"]
+  ai(["Your AI"]) --> mcp["The door for AIs, an MCP<br/>/mcp"]
   app --> server["The server<br/>server"]
   mcp --> server
   app --> rules["The course rules<br/>packages/course"]
