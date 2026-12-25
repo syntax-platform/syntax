@@ -366,6 +366,11 @@
   border: 0 solid;
 }
 
+/* Safari puts what is in a button at its top, so a box that should fill one had no height there. */
+:where(button) {
+  align-items: normal;
+}
+
 body {
   margin: 0;
   min-width: 320px;

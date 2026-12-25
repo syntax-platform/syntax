@@ -249,7 +249,8 @@
   .sx-lesson-task { margin-bottom: 8px; font-size: 16px; line-height: 22px; font-weight: 600; }
   .sx-lesson-page { flex: 1 0 auto; gap: var(--lesson-between); }
   .sx-lesson-page > :last-child { flex: 1 0 auto; width: 100%; }
-  .sx-lesson-page :is(.sx-page-prompt, .sx-prompt) { font-size: var(--say); line-height: 1.28; letter-spacing: -0.012em; word-spacing: 0.05em; text-wrap: balance; }
+  /* No word-spacing: Safari counts it wrongly when it balances lines, and breaks them early. */
+  .sx-lesson-page :is(.sx-page-prompt, .sx-prompt) { font-size: var(--say); line-height: 1.28; letter-spacing: -0.012em; text-wrap: balance; }
   .sx-lesson-page :is(.sx-page-text, .sx-prompt[data-long], .sx-page-prompt[data-long]) { font-size: var(--read); line-height: 1.5; letter-spacing: normal; text-wrap: pretty; }
   .sx-lesson-page .sx-page-title { font-size: calc(var(--say) + 2px); line-height: 1.2; }
   .sx-lesson-page .sx-key-tile { font-size: var(--words); line-height: 1.36; }

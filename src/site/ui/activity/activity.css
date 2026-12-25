@@ -398,8 +398,6 @@
   border: 0;
   background: none;
   display: grid;
-  /* Safari puts what is in a button at its top, and the bars had no height. */
-  align-items: stretch;
   justify-items: center;
   /* The column is the bar's slot; a wider axis label overflows centred and
      never widens its bar. */
