@@ -161,7 +161,7 @@ export function LessonScreen({
     }
     const keypadSlot = column.current?.querySelector<HTMLElement>('.sx-keypad-slot:not([aria-readonly="true"])')
     const target = keypadSlot
-      ?? column.current?.querySelector<HTMLElement>('.sx-page-prompt, .sx-prompt, .sx-page-title, .sx-page-text, h1')
+      ?? column.current?.querySelector<HTMLElement>('.sx-page-settings, .sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, h1')
       ?? column.current
     if (target && !target.hasAttribute('tabindex')) target.tabIndex = -1
     target?.focus({ preventScroll: true })

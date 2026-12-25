@@ -2,6 +2,7 @@ import { useLab } from '../core/labs'
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { taskOf, ViewRegistry, type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput,
   type LessonAction, type LessonReading } from '@syntax-platform/course'
+import { Question, Setting } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
 import { AnswerTile, pairing, standInPairs, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { FigureView } from '../lesson/parts/core/FigureView'
@@ -85,10 +86,7 @@ function ChooseOnePage({ input, before, context }: { input: ChooseOneInput; befo
 
   return (
     <div className="sx-page-choose" data-testid="page-choose-one" data-figure={figures.length ? '' : undefined}>
-      <div className="sx-page-prompt" id={id}>
-        {before.map((item, index) => ('text' in item ? <Paragraphs key={index} text={item.text} /> : null))}
-        <Paragraphs text={input.prompt} />
-      </div>
+      <Question id={id} text={input.prompt} before={before.flatMap(item => ('text' in item ? [item.text] : [])).join('\n')} />
       {figures.length ? <div className="sx-page-figure">{figures.map((item, index) => <Content key={index} item={item} />)}</div> : null}
       <div ref={group} className="sx-page-choices" {...pairing(input.choices)} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
@@ -169,7 +167,7 @@ export function pageContext(state: LessonReading, send: (action: LessonAction) =
 
 function Content({ item }: { item: PageContent }) {
   const [answer, setAnswer] = useState<PageAnswer>({ evaluation: 'unsubmitted' })
-  if ('text' in item) return <div className="sx-page-prompt"><Paragraphs text={item.text} /></div>
+  if ('text' in item) return <div className="sx-page-settings"><Setting text={item.text} /></div>
   if ('motion' in item) return (
     <div data-testid="page-graph"><DesignedGraph id={item.motion} /></div>
   )

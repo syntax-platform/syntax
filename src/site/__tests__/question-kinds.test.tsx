@@ -331,6 +331,8 @@ describe('the three new questions', () => {
     expect(at('reveal', 'solve-clues', '1st Lee, 2nd Kit', steps)?.body).toBe("The way in: **Kit: 2nd.** A clue says so.\nYou'll see this one again at the end.")
     expect(at('right', 'fill-gaps', '`back`, `loop`', 'Why.')?.title).toBe('Yes')
     expect(at('right', 'fill-gaps', '`back`', 'Why.')?.title).toBe('Yes, `back`')
+    expect(at('right', 'choose-one', 'No', 'Why.')?.title).toBe('Yes')
+    expect(at('reveal', 'match-pairs', 'A matches B', 'Why.')).toMatchObject({ body: "Why. You'll see this one again at the end.", heard: 'A matches B' })
   })
 
   it('marks the clue a full board breaks, and no other', () => {
