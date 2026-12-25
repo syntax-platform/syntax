@@ -26,7 +26,7 @@ The last column is what it does not mean.
 | Word | On screen | Not |
 |---|---|---|
 | **swipe down**, "wipe down" | A phone's pop-up, which rises from the bottom and closes when pulled down. The thing as well as the move. [Sheet.tsx](../src/site/ui/sheet/Sheet.tsx) | Only a gesture |
-| **stack** | A pop-up opened from another stands in front, the last one's edge showing. Press the edge to swap. [pile.ts](../src/site/ui/sheet/pile.ts) | Tilted or scattered: "it was very uniform" |
+| **stack** | A pop-up opened from another stands in front, the last one's edge showing. Press it to swap. [pile.ts](../src/site/ui/sheet/pile.ts) | Tilted or scattered: "it was very uniform" |
 | **windows** | The same pop-ups on a computer. | The Windows system |
 | **drop down**, "drop out" | Menu, or Profile under your picture: one panel from the right, a sheet on a phone. [ShellMenu.tsx](../src/site/shell/ShellMenu.tsx), [ProfileMenu.tsx](../src/site/frame/ProfileMenu.tsx) | A menu made of the bar itself: tried, "terrible" |
 | **quick settings** | Theme and Sounds, inside that panel. | The Settings page |
@@ -71,6 +71,6 @@ Our own word: **the door**, a course's colour opening from your press to fill th
 | **think hard** | Said nearly every time. Care, not more scope |
 
 1. **See it first.** Phone: Safari at an iPhone XR's size, 414 by 896. Computer: a Firefox browser. Some faults show only there.
-2. **Take a picture before you touch it**, and find when it last looked right.
-3. **Change what was named, and nothing that is liked.** On 24 December new phone menus and a new bar "removed everything special about the UI", and both were undone.
+2. **Take a picture first**, and find when it last looked right.
+3. **Change what was named, nothing that is liked.** On 24 December new phone menus and a new bar "removed everything special about the UI", and both were undone.
 4. **Look again on what the owner opens.** "Still not there" can mean it never reached their link.

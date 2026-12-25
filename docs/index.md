@@ -17,6 +17,7 @@ These pages are for three kinds of reader. A **learner** takes courses. An **aut
 ### How It Works
 
 - [How Syntax Is Built](./how-it-works/overview.md): the parts of the code and the rules between them.
+- [Words](./words.md): what the owner's words mean on screen, and how to read a complaint.
 
 ### Running Syntax
 
@@ -24,4 +25,5 @@ These pages are for three kinds of reader. A **learner** takes courses. An **aut
 - [Addresses](./running/addresses.md): where the website and the app live.
 - [Releasing Syntax](./running/releases.md): how Beta and Stable are numbered, built and checked.
 - [Hosting Syntax on Railway](./running/railway.md): the course server and its database.
+- [Running Syntax as an Admin](./running/admin.md): the portal, who has power and what an AI may do.
 - [The Public Build](./running/public-build.md): Syntax on the owner's iMac at a public address, so a real AI app can connect.
