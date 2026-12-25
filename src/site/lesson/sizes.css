@@ -66,14 +66,13 @@
 @media (min-width: 1200px) and (min-height: 760px) {
   .sx-lesson-column { --lesson-tall: 76px; }
 }
-/* Keys under a picture give it room, so the question stays whole over both once the reply is there. */
-@media (min-width: 640px) {
-  .sx-lesson-column:has(.sx-lesson-view):has(.sx-pad) { --lesson-key: 44px; --lesson-slot: 54px; }
+/* Keys with a picture and a question of three lines: all of it stays whole once the reply is there. */
+@media (min-width: 640px) and (max-width: 999px), (min-width: 640px) and (max-height: 859px) {
+  .sx-lesson-column:has(.sx-lesson-view):has(.sx-pad) { --lesson-key: 44px; --lesson-slot: 54px; --lesson-between: 18px; }
 }
-@media (min-width: 640px) and (max-height: 759px) {
-  .sx-lesson-column:has(.sx-lesson-view):has(.sx-pad) { --lesson-key: 40px; --lesson-slot: 48px; --lesson-between: 12px; }
+@media (min-width: 640px) and (max-height: 709px) {
+  .sx-lesson-column:has(.sx-lesson-view):has(.sx-pad) { --lesson-key: 42px; --lesson-slot: 48px; --lesson-between: 12px; }
 }
-/* Beside a question, one page and the question. */
 @media (min-width: 1000px) and (min-height: 501px) {
   :root, .sx-lesson-column { --lesson-leaf: clamp(26 * var(--lesson-read), 52vw - 40px, 32 * var(--lesson-read)); }
 }

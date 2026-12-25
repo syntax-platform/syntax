@@ -1,5 +1,5 @@
 /* What is asked for is a gap over the line. An answer is a solid piece as long as it says, dropped in where the gap starts. */
-.sx-line { --foot: 126px; container-type: size; display: grid; align-content: center; width: 100%; height: 100%; min-height: 190px; margin: 0; }
+.sx-line { --foot: 126px; container: sx-line / size; display: grid; align-content: center; width: 100%; height: 100%; min-height: 190px; margin: 0; }
 .sx-line[data-names] { --foot: 158px; }
 .sx-line:has(.is-name) { --foot: 88px; }
 .sx-line-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -87,15 +87,21 @@
 .sx-line[data-still] :is(.sx-line-pin, .sx-line-turns i, .sx-line-piece *) { animation: none; }
 @media (prefers-reduced-motion: reduce) { .sx-line-pin, .sx-line-turns i, .sx-line-piece * { animation: none; } .sx-line-laid, .sx-line-pin { transition: none; } .sx-line-gap b, .sx-line-pin b, .sx-line-pin::before { transition: none; } }
 
+/* Beside what is handled the line is narrow on a computer too, and writes the numbers it has room for. */
+@container sx-line (max-width: 620px) {
+  .sx-line .sx-ruler-line [data-quiet] { height: 10px; margin-top: -5px; }
+  .sx-line .sx-ruler-numbers [data-only='wide'] { display: none; }
+  .sx-line .sx-ruler-numbers [data-only='narrow'] { display: inline; }
+  .sx-line .sx-line-piece[data-over] b { position: absolute; bottom: calc(100% + 4px); padding: 0; background: none; color: var(--sx-ink); font-size: calc(var(--say) * 1.15); }
+  .sx-line .sx-line-piece[data-over][data-beside] b { bottom: auto; left: calc(100% + 8px); }
+  .sx-line .sx-line-piece[data-over][data-beside='left'] b { left: auto; right: calc(100% + 8px); }
+}
 @media (min-width: 640px) and (max-height: 759px) {
   .sx-line { --foot: 100px; min-height: 140px; }
   .sx-line[data-names] { --foot: 128px; min-height: 160px; }
   .sx-line-room { height: clamp(44px, calc(100cqh - var(--foot)), 190px); }
 }
 @media (max-width: 639px) {
-  .sx-line-piece[data-over] b { position: absolute; bottom: calc(100% + 4px); padding: 0; background: none; color: var(--sx-ink); font-size: calc(var(--say) * 1.15); }
-  .sx-line .sx-line-piece[data-over][data-beside] b { bottom: auto; left: calc(100% + 8px); }
-  .sx-line .sx-line-piece[data-over][data-beside='left'] b { left: auto; right: calc(100% + 8px); }
   .sx-line-pin { bottom: calc(-12px - var(--draw-frame) / 2); }
   .sx-line { --foot: 110px; min-height: 170px; }
   .sx-line[data-names] { --foot: 140px; }
