@@ -57,7 +57,7 @@ function inShort({ properties = {}, required = [] }: Fields): string {
 /** One kind among several asked for at once: its fields and an example. All of each came to a quarter of a free chat. */
 export function kindInShort(kinds: KindRegistry, name: string) {
   const found = kinds.get(name)
-  return found && { kind: found.kind, purpose: found.purpose, fields: inShort(fieldsOf(found.input) as Fields), example: found.example }
+  return found && { kind: found.kind, purpose: found.purpose, fields: found.inWords?.() ?? inShort(fieldsOf(found.input) as Fields), example: found.example }
 }
 
 /** One kind whole: its input's schema, its answer, an example that passes the checker, and advice. */
@@ -67,7 +67,7 @@ export function readKind(kinds: KindRegistry, name: string) {
   const { kind, purpose, task, input, question, example, advice } = found
   return {
     kind, purpose, task,
-    input: fieldsOf(input),
+    input: found.inWords?.() ?? fieldsOf(input),
     ...(question ? { answer: z.toJSONSchema(question.answer, { unrepresentable: 'any' }) } : {}),
     example, advice,
   }

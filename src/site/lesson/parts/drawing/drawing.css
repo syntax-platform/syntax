@@ -20,8 +20,8 @@
 .sx-draw .c-two { --c: var(--draw-two); --soft: var(--draw-two-soft); --side: var(--draw-two-side); --on: var(--draw-two-ink); }
 .sx-draw .c-pale { --c: var(--sx-control-border); --soft: var(--sx-tint-2); --side: var(--sx-tint-3); }
 /* What a check says is said on the answer itself. */
-.sx-draw[data-look='again'] .c-answer { --c: var(--sx-again-line); --soft: var(--sx-again-tint); }
-.sx-draw[data-look='right'] .c-answer { --c: var(--sx-right-line); --soft: var(--sx-right-tint); }
+.sx-draw[data-look='again'] .c-answer { --c: var(--sx-again-line); --soft: var(--sx-again-tint); --side: color-mix(in srgb, var(--sx-again-line), #000 30%); }
+.sx-draw[data-look='right'] .c-answer { --c: var(--sx-right-line); --soft: var(--sx-right-tint); --side: color-mix(in srgb, var(--sx-right-line), #000 30%); }
 .sx-draw .c-answer, .sx-draw .c-answer * { transition: fill 200ms ease, stroke 200ms ease; }
 
 .sx-hold { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; touch-action: none; cursor: grab; outline: none; will-change: transform; }
@@ -63,7 +63,7 @@
 @media (prefers-reduced-motion: reduce) { .sx-draw * { animation: none !important; transition: none !important; } }
 
 /* The parts of a drawing written as data: one scene on its own scale, and what stands under or over it. */
-.sx-lesson-view > .sx-draw:not([data-by-hand]) { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.sx-lesson-view .sx-draw:not([data-by-hand]) { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .d-scene { position: relative; flex: none; }
 .sx-draw .d-point { fill: var(--c, var(--draw-ink)); stroke: var(--sx-bg); stroke-width: 3px; }
 .sx-draw .d-now { font-weight: 700; }
@@ -92,9 +92,11 @@
 .d-block { position: relative; width: 100%; display: flex; justify-content: center; transition: opacity 200ms ease; }
 :is(.d-block, .d-beside)[data-hidden] { opacity: 0; pointer-events: none; }
 .d-beside { width: 100%; display: flex; align-items: center; }
-.d-beside > .d-block { flex: 1 1 0; min-width: 0; }
+.d-beside > .d-block { flex: 1 1 0; min-width: 0; container-type: inline-size; }
+.d-beside .d-card { min-width: 0; }
+@container (max-width: 270px) { .d-beside .d-door { display: none; } }
 
-.d-row { display: flex; align-items: center; justify-content: center; }
+.d-row { display: flex; align-items: flex-start; justify-content: center; }
 .sx-draw[data-bars] .d-row[data-named] { width: 100%; justify-content: flex-start; }
 .d-rowname { flex: none; font-size: var(--draw-name); font-weight: 600; color: var(--sx-ink-muted); }
 .d-pieces { position: relative; flex: none; }
@@ -108,7 +110,19 @@ button.d-cell:focus-visible { border-radius: 12px; box-shadow: 0 0 0 3px var(--s
 .d-cell [data-empty] .d-place { opacity: 1; }
 .d-cell [data-empty] .d-piece { opacity: 0; transform: scale(0.86); }
 @media (hover: hover) { button.d-cell:hover:not(:disabled) .d-place { --c: var(--sx-tint-3); --side: var(--sx-tint-3); } }
+.d-cell .d-place[data-read] { --on: var(--sx-ink-muted); }
 .d-cell text { font-size: 26px; }
+.d-pointer { position: absolute; left: 0; top: 0; }
+.d-parted { display: flex; border: var(--frame) solid var(--draw-ink); border-radius: 12px; overflow: hidden; background: var(--sx-bg); }
+.d-parted > * { position: relative; flex: 1 1 0; min-width: 0; padding: 0; border: 0; border-left: var(--frame) solid var(--draw-ink); background: var(--sx-tint-2); display: grid; place-items: center; font: inherit; }
+.d-parted > :first-child { border-left: 0; }
+.d-parted > button { cursor: pointer; touch-action: none; outline: none; }
+.d-parted > button:disabled { cursor: default; }
+.d-parted > button:focus-visible { box-shadow: inset 0 0 0 4px var(--draw-one); }
+.d-parted i { position: absolute; inset: 0; background: var(--c, var(--draw-ink)); transform-origin: left; }
+.d-parted > button i { transition: transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+.d-parted b { position: relative; font-size: var(--draw-name); font-weight: 700; color: var(--sx-ink-muted); }
+.d-parted b[data-on] { color: var(--on, var(--sx-bg)); }
 
 .sx-draw .d-pieces:not(.c-one, .c-two, .c-pale) .d-solid { fill: var(--sx-tint-2); stroke: var(--draw-ink); stroke-width: var(--frame); }
 .sx-draw .d-pieces:not(.c-one, .c-two, .c-pale) .d-side { fill: none; }
@@ -155,6 +169,12 @@ button.d-cell:focus-visible { border-radius: 12px; box-shadow: 0 0 0 3px var(--s
 
 .d-card[data-looks='code'] { border: 0; background: var(--sx-tint-1); font-family: var(--sx-mono, ui-monospace, Menlo, monospace); font-size: 0.92em; white-space: pre; }
 
+/* Over a keypad on a phone: the prices on one line, and no door. */
+.sx-draw[data-tight] .d-front { padding: 6px 10px 0; }
+.sx-draw[data-tight] > .d-block .d-prices { display: flex; justify-content: space-between; }
+.sx-draw[data-tight] > .d-block .d-prices p { gap: 8px; }
+.sx-draw[data-tight] .d-door { display: none; }
+
 .d-table { display: grid; gap: 6px; width: min(100%, var(--wide)); font-size: var(--draw-number); font-variant-numeric: tabular-nums; }
 .d-head { display: grid; place-items: center; font-weight: 600; color: var(--sx-ink-muted); }
 .d-head[data-side] { justify-items: end; padding-right: 12px; }
@@ -168,15 +188,15 @@ button.d-tablecell:focus-visible { box-shadow: 0 0 0 3px var(--sx-bg), 0 0 0 6px
 @media (max-width: 639px) { .d-sum { font-size: var(--draw-value); } .d-card { padding: 10px 18px; line-height: 1.45; } .d-split { gap: 22px; } .d-sign { padding: 6px 10px 9px; } .d-front { margin: 0 8px; padding: 8px 10px 0; gap: 8px; } .d-prices { padding-bottom: 8px; } .d-door { width: 44px; height: 72px; } .d-beside .d-door { display: none; } .d-beside .d-prices p { gap: 6px; } }
 
 /* On a phone a picture may stand nearer to the edge than words do. */
-@media (max-width: 639px) { .sx-lesson-view > .sx-draw:not([data-by-hand]) { width: calc(100% + 20px); margin-inline: -10px; } .sx-draw-page .sx-lesson-view { height: min(calc(180px + var(--fit) * 36px), var(--tall, 600px)); } }
+@media (max-width: 639px) { .sx-lesson-view .sx-draw:not([data-by-hand]) { width: calc(100% + 20px); margin-inline: -10px; } .sx-draw-page .sx-lesson-view { height: min(calc(180px + var(--fit) * 36px), var(--tall, 600px)); } }
 
 /* A picture that is the question takes more of a wide window than one over answers. */
 @media (min-width: 1200px) and (min-height: 760px) { .sx-lesson-column:has(.sx-draw) { max-width: 1080px; } }
 /* Over a keypad there is no room for one, so on a computer it stands beside the keys. */
 @media (min-width: 900px) and (min-height: 501px) {
-  .sx-page-part .sx-problem:has(> .sx-keypad):has(> .sx-lesson-view > * > .sx-draw) { display: grid; grid-template: 'say say' auto 'view keys' minmax(0, auto) / minmax(0, 1fr) 336px; align-content: start; gap: 24px 48px; }
-  .sx-problem:has(> .sx-keypad):has(.sx-draw)::after { display: none; }
-  .sx-problem:has(.sx-draw) > .sx-question { grid-area: say; }
-  .sx-problem:has(.sx-draw):has(> .sx-keypad) > .sx-lesson-view { grid-area: view; height: min(calc(var(--lesson-hold) + 60px), 480px); }
-  .sx-problem:has(.sx-draw) > .sx-keypad { grid-area: keys; align-self: center; }
+  .sx-page-part .sx-problem:has(.sx-keypad):has(.sx-draw) { display: grid; grid-template: 'say say' auto 'view keys' minmax(0, auto) / minmax(0, 1fr) 336px; align-content: start; gap: 24px 48px; }
+  .sx-problem:has(.sx-keypad):has(.sx-draw)::after { display: none; }
+  .sx-problem:has(.sx-draw):has(.sx-keypad) > .sx-question { grid-area: say; }
+  .sx-problem:has(.sx-draw):has(.sx-keypad) > .sx-lesson-view { grid-area: view; height: min(calc(var(--lesson-hold) + 60px), 480px); }
+  .sx-problem:has(.sx-draw):has(.sx-keypad) > .sx-part { grid-area: keys; align-self: center; }
 }

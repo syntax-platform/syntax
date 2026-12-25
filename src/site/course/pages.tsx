@@ -236,7 +236,11 @@ export function renderPage(page: PageDoc, context: PageContext): ReactNode {
   if (drawing?.asks) return <Above value={aboveOf(page, context)}>{drawing.draw(page, context)}</Above>
   return (
     <>
-      {page.before?.map((item, i) => <Content key={i} item={item} drawn={drawnAnswer(page, context)} />)}
+      {page.before?.map((item, i) => {
+        const content = <Content key={i} item={item} drawn={drawnAnswer(page, context)} />
+        // A drawing fills the room it is given, so it has to be given one.
+        return 'figure' in item && item.figure.type === 'drawing' ? <div key={i} className="sx-page-view sx-lesson-view">{content}</div> : content
+      })}
       {drawing ? drawing.draw(page, context) : (
         <p className="sx-page-note" role="status">
           This page is a "{page.kind}" page, which this version of Syntax cannot show yet. Continue to the next page.

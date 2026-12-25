@@ -5,6 +5,7 @@ import type { KindDeclaration } from '../kinds.js'
 import { drawingFaults } from '../drawing/check.js'
 import { beginDoing, fillWords, meetsGoal, rangesOf, ruleOf, solve, stopsOf, tapsOf, worthOf, type Doing, type Found } from '../drawing/machine.js'
 import { drawingShape } from '../drawing/schema.js'
+import { drawingInWords } from '../drawing/words.js'
 import { sayNumber } from '../said-number.js'
 
 const Reply = z.strictObject({
@@ -43,6 +44,7 @@ export const takeHoldKind: KindDeclaration<TakeHoldInput, Doing> = {
   purpose: 'The learner takes hold of a drawing and brings it to what is asked: turns a line, slides a weight, pulls a row longer, taps the parts.',
   task: 'Move it',
   input,
+  inWords: () => drawingInWords(input),
   example: {
     prompt: 'Make the two angles equal.',
     picture: {

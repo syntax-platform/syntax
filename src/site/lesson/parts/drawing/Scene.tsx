@@ -1,7 +1,7 @@
 // The part of a drawing whose things have a place. It is drawn from the numbers as they move; what is written comes from
 // the numbers as they are.
 import { useId, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
-import { amountOf, fillWords, isTrue, partsOf, rangesOf, sayNumber, worthOf, type Doing, type Picture, type Placed, type Said } from '@syntax-platform/course'
+import { amountOf, bracesIn, fillWords, isTrue, partsOf, rangesOf, sayNumber, worthOf, type Doing, type Picture, type Placed, type Said } from '@syntax-platform/course'
 import type { AnswerLook } from '../../../course/pageTypes'
 import { around, placeLabels, type Blot, type Label, type Spot } from '../plot/labels'
 import { Hold, type Point } from './Hold'
@@ -32,9 +32,11 @@ export interface PartProps {
 const RAD = Math.PI / 180
 const COLORS = { blue: 'c-one', pink: 'c-two', ink: '', gray: 'c-pale' } as const
 
+const NO_AMOUNT = new Set(['type', 'when', 'on', 'draw', 'name', 'says', 'title', 'lines', 'color', 'looks', 'of', 'what', 'hold', 'tap', 'unit', 'more', 'worth'])
 /** What a thing is drawn from that the learner changes: then it is blue, and a check is said on it. */
 export function movesWith(thing: object, picture: Picture, names: readonly string[]): boolean {
-  return Object.entries(thing).some(([key, value]) => key !== 'when' && key !== 'on' && key !== 'draw' && parts(value).some(one => names.some(name => dependsOn(one, name, picture))))
+  const written = 'type' in thing && thing.type === 'words' && 'says' in thing ? bracesIn(String(thing.says)) : []
+  return written.some(one => names.some(name => dependsOn(one, name, picture))) || Object.entries(thing).some(([key, value]) => !NO_AMOUNT.has(key) && parts(value).some(one => names.some(name => dependsOn(one, name, picture))))
 }
 const parts = (value: unknown): unknown[] => (Array.isArray(value) ? value.flatMap(parts) : value && typeof value === 'object' ? Object.values(value).flatMap(parts) : [value])
 
@@ -163,7 +165,7 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
         const p = put(thing.at)
         blots.push({ ...p, r: 9, weight: 6 })
         push(objects, <g key={key} className={color}><circle className="d-point" cx={p.x} cy={p.y} r={style.phone ? 8 : 9} /></g>)
-        if (name) say(key, name, around(p.x, p.y, style.number * 1.15), color)
+        if (name) say(key, name, around(p.x, p.y, thing.hold ? style.number * 0.6 + 26 : style.number * 1.15), color)
         break
       }
       case 'line': case 'arrow': {
@@ -292,9 +294,12 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
         const stands = STANDS.has(thing.what)
         const middle = { x: p.x, y: p.y - (stands ? 30 * size : 0) }
         blots.push({ ...middle, r: 30 * size, weight: 8 })
-        const tap = thing.tap ? { role: 'switch', 'aria-checked': on, 'aria-label': name || thing.what, tabIndex: handling.locked ? -1 : 0, 'data-leaves-enter': '', className: 'd-tap', onPointerDown: () => onTap(thing.tap!, 0), onKeyDown: (event: React.KeyboardEvent) => { if (event.key === ' ') { event.preventDefault(); onTap(thing.tap!, 0) } } } : {}
+        const tap = thing.tap ? { role: 'switch', 'aria-checked': on, 'aria-label': name || (thing.says ? `${thing.what} ${thing.says}` : thing.what), tabIndex: handling.locked ? -1 : 0, 'data-leaves-enter': '', className: 'd-tap', onPointerDown: () => onTap(thing.tap!, 0), onKeyDown: (event: React.KeyboardEvent) => { if (event.key === ' ') { event.preventDefault(); onTap(thing.tap!, 0) } } } : {}
         push(objects, <g key={key} {...tap} data-held={inHand === key || undefined}><g className={color} transform={`translate(${p.x} ${p.y}) rotate(${-ground.turn}) scale(${thing.left ? -size : size} ${size})`}>{thing.tap ? <rect x={-36} y={stands ? -66 : -36} width={72} height={72} style={{ fill: 'transparent' }} /> : null}<g className="d-lift">{SYMBOLS[thing.what](on, thing.says)}</g></g></g>)
-        if (name) say(key, name, [{ x: middle.x, y: middle.y + 32 * size + style.number * 0.9, anchor: 'middle' }, { x: middle.x, y: middle.y - 34 * size - style.number * 0.7, anchor: 'middle', cost: 0.5 }, { x: middle.x + 34 * size + 6, y: middle.y, anchor: 'start', cost: 1 }, { x: middle.x - 34 * size - 6, y: middle.y, anchor: 'end', cost: 1.5 }], color === 'c-one c-answer' && !thing.color ? '' : color, 'd-name')
+        // Only these two have a face to write on.
+        const written = thing.says && thing.what !== 'weight' && thing.what !== 'coin' ? thing.says : ''
+        const under = [name, written].filter(Boolean).join(': ')
+        if (under) say(key, under, [{ x: middle.x, y: middle.y + 32 * size + style.number * 0.9, anchor: 'middle' }, { x: middle.x, y: middle.y - 34 * size - style.number * 0.7, anchor: 'middle', cost: 0.5 }, { x: middle.x + 34 * size + 6, y: middle.y, anchor: 'start', cost: 1 }, { x: middle.x - 34 * size - 6, y: middle.y, anchor: 'end', cost: 1.5 }], color === 'c-one c-answer' && !thing.color ? '' : color, 'd-name')
         break
       }
     }

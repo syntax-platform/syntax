@@ -23,7 +23,7 @@ export const GYM = {
           { entry: '75', say: 'That pays the 20 at every visit. The board says you join once.' },
           { entry: '25', say: 'That pays for joining and 1 visit. You have 3 tickets.' },
         ],
-        whyRight: 'Visits: 3 × 5 = 15\nWith joining: 15 + 20 = 35',
+        whyRight: 'You pay 5 again at every visit, but 20 only once.\n5 × 3 + 20 = 35',
       },
     },
     {
@@ -35,7 +35,7 @@ export const GYM = {
           { entry: '50', say: 'That pays for the 10 visits and leaves out joining.' },
           { entry: '250', say: 'That pays the 20 at every visit. The board says you join once.' },
         ],
-        whyRight: 'Visits: 10 × 5 = 50\nWith joining: 50 + 20 = 70',
+        whyRight: '7 visits more cost 7 × 5 = 35 more. The 20 for joining is paid already.\n5 × 10 + 20 = 70',
       },
     },
     {
@@ -47,7 +47,7 @@ export const GYM = {
           values: { n: { from: 1, to: 12, start: 3, name: 'Tickets' } },
           draw: [
             hill,
-            { type: 'row', of: 'ticket', count: 'n', across: 6, hold: 'n', more: 'solved' },
+            { type: 'row', of: 'ticket', count: 'n', across: 12, hold: 'n', more: 'solved', color: 'ink' },
             { type: 'sum', says: '[5] × [{n}] + [20]', tap: 'part', when: 'not solved' },
             { type: 'sum', says: '5 × x + 20', when: 'solved' },
           ],
@@ -58,13 +58,13 @@ export const GYM = {
           { if: 'part_3 = 1', say: 'You tapped the price of joining. You pay it once, so it stays 20.' },
           { say: 'Now tap the number in the bill that changed with the row.' },
         ],
-        why: 'Only the number of visits changes.\nCall it **x**.',
+        why: 'Each ticket adds one more 5, and nothing else in the bill moves.\nThis number can be anything, so a letter stands for it: **x**.',
       },
     },
     {
       id: 'price', kind: 'text',
       before: [{ figure: { type: 'drawing', says: 'The board of Hill Gym, a row of tickets that goes on, and the bill: 5x + 20.', draw: [hill, { type: 'row', of: 'ticket', count: 3, more: true, color: 'ink' }, { type: 'sum', says: '5x + 20' }] } }],
-      input: { body: '**5x + 20** is the price of x visits.\n\n5x grows by 5 with every visit.\n\n20 stays the same, because you join only once.' },
+      input: { body: 'Each visit adds 5, so x visits add 5x.\n\nYou join once, so 20 is added once:\n\n**5x + 20**' },
     },
     {
       id: 'one', kind: 'keypad',
@@ -80,7 +80,7 @@ export const GYM = {
           { entry: '10', say: 'That is the price at Lake Gym. The question asks for the difference.' },
           { entry: '25', say: 'That is the price at Hill Gym. The question asks for the difference.' },
         ],
-        whyRight: 'Hill Gym: 20 + 5 = 25\nLake Gym: 10\nThe difference: 25 − 10 = 15',
+        whyRight: 'Joining puts Hill Gym 20 behind, and one visit there wins back 5.\n20 − 5 = 15',
       },
     },
     {
@@ -101,7 +101,7 @@ export const GYM = {
           { if: 'n < 4', say: 'Hill Gym still costs more here. The visits have not made up for the 20 yet.' },
           { say: 'Lake Gym costs more here. The two bars were level before this.' },
         ],
-        why: 'Lake Gym starts 20 cheaper.\nEach visit costs 5 less at Hill Gym.\n4 × 5 = 20, so 4 visits make them even.',
+        why: 'Hill Gym starts 20 behind, and each visit wins back 5, because it costs 5 and not 10.\n20 ÷ 5 = 4',
       },
     },
     {
@@ -123,7 +123,7 @@ export const GYM = {
           { if: 'a != b', say: 'You took more from one side than from the other. Take the same from both.' },
           { say: 'It is level. There is still an x on the right.' },
         ],
-        why: '5x = 20\nx = 4\nThe same 4 visits as before.',
+        why: 'The same came off both sides, so it is still level: 5x = 20\nFive x share the 20, so x = 4. The same 4 visits as before.',
       },
     },
     {
@@ -139,7 +139,7 @@ export const GYM = {
           { entry: '30/11', say: 'You added the three x on the right to the eight. Take three from both sides instead.' },
           { entry: '30/8', say: 'You shared 30 among all eight x. Three of them stand against the three on the right.' },
         ],
-        whyRight: 'Take 3x from both sides: 5x = 30\nDivide by 5: x = 6',
+        whyRight: '3x is on both sides, so it can go from both: 5x = 30\nFive x share the 30: x = 6',
       },
     },
     {
@@ -158,7 +158,7 @@ export const GYM = {
           { entry: '15/7', say: 'You added the 2 and the 5. They belong to different plans.' },
           { entry: '15/2', say: 'You divided 15 by 2. Plan B asks 5 for each gigabyte as well.' },
         ],
-        whyRight: 'Plan B starts 15 cheaper.\nEach gigabyte costs 3 less on Plan A.\n5 × 3 = 15, so 5 gigabytes make them even.',
+        whyRight: 'Plan A starts 15 behind, and each gigabyte wins back 3, because it costs 2 and not 5.\n15 ÷ 3 = 5',
       },
     },
   ],

@@ -216,6 +216,31 @@ export const WRITTEN: Written = {
     wrong: [{ if: 'n < 4', say: '{n} of the 6 parts cover less than the pink.' }, { say: '{n} of the 6 parts cover more than the pink.' }],
     why: 'Each third is as large as 2 sixths, so 2/3 = 4/6.',
   },
+  'm-bars': {
+    prompt: 'Make the blue bar as full as the pink one.',
+    picture: {
+      says: 'Two bars of one length. The pink one is cut into 4 parts, and 3 are full. The blue one is cut into 8.',
+      values: { n: { from: 0, to: 8, start: 2, name: 'Full parts of the blue bar' } },
+      draw: [
+        { type: 'row', of: 'part', count: 4, filled: 3, name: '3/4', color: 'pink' },
+        { type: 'row', of: 'part', count: 8, filled: 'n', hold: 'n', name: '{n}/8' },
+      ],
+    },
+    goal: 'n = 6',
+    wrong: [{ if: 'n < 6', say: '{n} eighths end before the pink does.' }, { say: '{n} eighths go past the pink.' }],
+    why: 'One quarter is as long as 2 eighths, so 3 quarters are 6 eighths.',
+  },
+  'm-search': {
+    prompt: 'You look for 30. 14 was too small. Where do you look next?',
+    picture: {
+      says: 'Seven sorted boxes hold 2, 5, 9, 14, 21, 30 and 38. The last three are still possible.',
+      values: { m: { from: 1, to: 7, start: 4, name: 'Box looked at' } },
+      draw: [{ type: 'row', count: 7, says: ['2', '5', '9', '14', '21', '30', '38'], filled: [5, 7], arrow: 'm', hold: 'm', color: 'pink' }],
+    },
+    goal: 'm = 6',
+    wrong: [{ if: 'm < 5', say: 'Everything up to 14 is too small, so this box cannot hold 30.' }, { say: 'Look here, and as many as two boxes may be left. The middle leaves one at most.' }],
+    why: 'The middle of the three boxes left halves what is still possible, and here it holds 30.',
+  },
   'm-slope': {
     prompt: 'Make the line climb 2 for every 1 across.',
     picture: {

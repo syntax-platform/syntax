@@ -13,6 +13,9 @@ export const drawingFixes = {
   'drawing-still': 'Use the value in the place or the size of the thing that is held.',
   'drawing-tap': 'Give what is tapped a fixed number of pieces, such as "count": 8.',
   'drawing-flat': 'Write the numbers so that it is about as wide as it is high, or up to three times as wide.',
+  'drawing-together': 'Let one thing be held for both, such as a point there: "hold": ["a", "b"].',
+  'drawing-small': 'Let the values move less far.',
+  'drawing-row': 'Give "says" one for each piece.',
   'drawing-goal': 'Write the goal as a test that something the learner does can meet, such as "a = 90".',
   'drawing-goal-met': 'Give the value another "start".',
   'drawing-many': 'Use bigger steps, or fewer things to change.',
@@ -20,7 +23,7 @@ export const drawingFixes = {
 type Code = keyof typeof drawingFixes
 export interface Fault { path: (string | number)[]; code: Code; message: string; fix: string }
 
-const DRAWS_WITH: Record<string, true> = { from: true, to: true, at: true, r: true, wide: true, high: true, far: true, count: true, filled: true, value: true, angle: true, places: true, worth: true, y: true }
+const DRAWS_WITH: Record<string, true> = { from: true, to: true, at: true, r: true, wide: true, high: true, far: true, count: true, filled: true, arrow: true, value: true, angle: true, places: true, worth: true, y: true }
 
 /** Every amount in a thing, with where it stands. */
 function* amountsIn(value: unknown, path: (string | number)[]): Generator<{ amount: Amount; path: (string | number)[] }> {
@@ -81,7 +84,7 @@ export function drawingFaults(picture: Picture, goal?: string, texts: { path: (s
       if (typeof part.more === 'string') reading(part.more, [...where, 'more'], 'any')
       if (part.hold) holds.push({ names: [part.hold].flat() as string[], thing: part, path: where })
       for (const key of ['name', 'says', 'title']) if (typeof part[key] === 'string') bracesIn(part[key] as string).forEach(rule => reading(rule, [...where, key], 'any'))
-      if (Array.isArray(part.lines)) part.lines.forEach((text, n) => bracesIn(text as string).forEach(rule => reading(rule, [...where, 'lines', n], 'any')))
+      for (const key of ['lines', 'says']) if (Array.isArray(part[key])) (part[key] as string[]).forEach((text, n) => bracesIn(text).forEach(rule => reading(rule, [...where, key, n], 'any')))
       for (const { amount, path: spot } of amountsIn(part, where)) if (typeof amount === 'string') reading(amount, spot, 'number', part.type === 'curve' && spot.at(-1) === 'y' ? 'x' : undefined)
     }
     if (thing.type === 'turn') {
@@ -93,6 +96,8 @@ export function drawingFaults(picture: Picture, goal?: string, texts: { path: (s
     if (thing.type === 'curve' && Object.hasOwn(picture.values, 'x')) say('drawing-name', [...here, 'y'], 'A curve counts its own way across as x, and "x" is also a name in "values".', 'Give the value another name.')
     if (thing.type === 'bars') return thing.bars.forEach((bar, n) => one(bar, [...here, 'bars', n]))
     if (thing.type === 'sum' && thing.tap && !pickedParts(thing.says).some(part => part.piece !== null)) say('drawing-tap', [...here, 'says'], 'Nothing in this line can be tapped.', 'Put [ ] round each part that can be tapped: "[5] × [3] + [20]".')
+    if (thing.type === 'row' && Array.isArray(thing.says) && typeof thing.count === 'number' && thing.says.length !== thing.count) say('drawing-row', [...here, 'says'], `There are ${thing.count} pieces, and "says" has ${thing.says.length}.`)
+    if (thing.type === 'row' && thing.of === 'part' && thing.hold && typeof thing.count === 'string') say('drawing-still', [...here, 'hold'], 'A bar of parts is always as long, whatever its count, so its end cannot be pulled.', 'Give "count" a number and let "filled" change.')
     if (thing.type === 'table') thing.cells.forEach((cells, n) => { if (cells.length !== thing.across.length) say('drawing-value', [...here, 'cells', n], `This row has ${cells.length} cells, and there are ${thing.across.length} names across.`, `Give it ${thing.across.length} cells. "" is an empty one.`) })
     one(thing as unknown as Record<string, unknown>, here)
   })
@@ -114,6 +119,12 @@ export function drawingFaults(picture: Picture, goal?: string, texts: { path: (s
     if (low === high) say('drawing-still', path, `"${name}" is held here, and nothing of this thing moves with it.`, `Write "${name}" into its place or its size.`)
   }
   for (const [name] of ranges) if (!holds.some(hold => hold.names.includes(name))) say('drawing-hold', [...at, 'values', name], `Nothing can be taken hold of to change "${name}".`, `Add "hold": "${name}" to the thing that moves with it.`)
+
+  const heldAt = holds.flatMap(({ names, thing, path }) => {
+    const place = ((thing as { type?: string }).type === 'line' || (thing as { type?: string }).type === 'arrow' ? (thing as { to?: Place }).to : (thing as { at?: Place }).at)
+    return place ? [{ names, path, at: placeOf(place, worthOf(picture, start, { checked: false })) }] : []
+  })
+  heldAt.forEach((one, i) => { const other = heldAt.slice(0, i).find(before => Math.hypot(before.at[0] - one.at[0], before.at[1] - one.at[1]) < 1e-6); if (other) say('drawing-together', [...one.path, 'hold'], `What is held for "${one.names.join('" and "')}" stands exactly on what is held for "${other.names.join('" and "')}", so only one can be taken.`, `Let one thing be held for both, such as a point there: "hold": ${JSON.stringify([...new Set([...other.names, ...one.names])].slice(0, 2))}.`) })
 
   const spread = { x: [Infinity, -Infinity], y: [Infinity, -Infinity] }
   const reachIn = (things: readonly Thing[], path: (string | number)[]) => things.forEach((thing, i) => {
@@ -137,8 +148,24 @@ export function drawingFaults(picture: Picture, goal?: string, texts: { path: (s
   })
   reachIn(picture.draw, [...at, 'draw'])
   const [wide, high] = [spread.x[1]! - spread.x[0]!, spread.y[1]! - spread.y[0]!]
-  const sizes = [...partsOf(picture.draw)].some(thing => thing.type === 'curve' || thing.type === 'circle' || thing.type === 'box' || thing.type === 'shape' || thing.type === 'turn')
-  if (!sizes && wide > 0 && high > 0 && (wide / high > 12 || high / wide > 4)) say('drawing-flat', [...at, 'draw'], `The drawing goes ${sayNumber(wide)} across and ${sayNumber(high)} up on one scale, so it would be a thin strip.`)
+  if (ranges.length === 2 && !faults.length) {
+    const size = (doing: Doing) => {
+      const worth = worthOf(picture, doing, { checked: false }), xs: number[] = [], ys: number[] = []
+      for (const thing of picture.draw) if (!('when' in thing && thing.when)) for (const key of ['at', 'from', 'to'] as const) {
+        const place = (thing as Record<string, unknown>)[key] as Place | undefined
+        if (place && typeof place === 'object') { const [x, y] = placeOf(place, worth); xs.push(x); ys.push(y) }
+      }
+      return xs.length ? { wide: Math.max(...xs) - Math.min(...xs), high: Math.max(...ys) - Math.min(...ys) } : { wide: 0, high: 0 }
+    }
+    const [a, b] = ranges.map(([name, range]) => ({ name, ends: [range.from, stopsOf(range).at(-1)!] })) as [{ name: string; ends: number[] }, { name: string; ends: number[] }]
+    const most = a.ends.flatMap(one => b.ends.map(two => size({ ...start, [a.name]: one, [b.name]: two }))).reduce((all, one) => ({ wide: Math.max(all.wide, one.wide), high: Math.max(all.high, one.high) }))
+    const first = size(start)
+    if (Math.max(first.wide / 1.6, first.high) < 0.3 * Math.max(most.wide / 1.6, most.high)) say('drawing-small', [...at, 'values'], `The drawing starts ${sayNumber(Math.round(first.wide * 10) / 10)} across and ${sayNumber(Math.round(first.high * 10) / 10)} up, and can grow to ${sayNumber(Math.round(most.wide * 10) / 10)} across and ${sayNumber(Math.round(most.high * 10) / 10)} up. It is drawn small enough for that, so it is tiny at first.`, 'Let the values move less far, or start nearer to the largest.')
+  }
+  // A number line may be as long as it likes. A line that climbs has to be seen to climb.
+  const parts = [...partsOf(picture.draw)]
+  const climbs = parts.some(thing => ['line', 'arrow', 'angle', 'grid'].includes(thing.type)) && !parts.some(thing => ['curve', 'circle', 'box', 'shape', 'turn', 'ruler'].includes(thing.type))
+  if (climbs && wide > 0 && high > 0 && (wide / high > 12 || high / wide > 4)) say('drawing-flat', [...at, 'draw'], `The drawing goes ${sayNumber(wide)} across and ${sayNumber(high)} up on one scale, so it would be a thin strip.`)
 
   if (goal !== undefined && !faults.length) {
     const rule = ruleOf(goal)

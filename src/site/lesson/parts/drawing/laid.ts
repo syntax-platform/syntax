@@ -52,7 +52,7 @@ function marksOf({ thing, ground }: Laid, worth: Worth, look: Look): Mark[] {
       const [x, y] = at(thing.at)
       return Array.from({ length: 9 }, (_, i) => (from + ((to - from) * i) / 8 + ground.turn) * RAD).map(turn => mark([x + far * Math.cos(turn), y + far * Math.sin(turn)], 4))
     }
-    case 'circle': { const [x, y] = at(thing.at), r = Math.abs(amountOf(thing.r, worth)); return [mark([x - r, y]), mark([x + r, y], grip), mark([x, y - r]), mark([x, y + r])] }
+    case 'circle': { const [x, y] = at(thing.at), r = Math.abs(amountOf(thing.r, worth)); return [mark([x - r, y]), mark([x + r, y], grip), mark([x, y - r], thing.name ? 44 : undefined), mark([x, y + r])] }
     case 'box': { const [x, y] = placeOf(thing.at, worth), [w, h] = [amountOf(thing.wide, worth), amountOf(thing.high, worth)]; return ([[x, y], [x + w, y], [x, y + h], [x + w, y + h]] as [number, number][]).map(corner => mark(at(corner), grip)) }
     case 'shape': return thing.places.map(place => mark(at(place)))
     case 'curve': return sampleCurve(thing, worth, 24).map(([x, y]) => mark(at([x, y])))

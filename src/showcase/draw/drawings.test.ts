@@ -7,8 +7,9 @@ import { checkKeypad } from '../../../packages/course/src/work/keypad'
 import { GYM } from './gym'
 import { WRITTEN } from './written'
 
+const question = takeHoldKind.question as NonNullable<typeof takeHoldKind.question>
 const page = (over: object = {}) => ({ ...takeHoldKind.example as object, ...over })
-const faults = (input: unknown) => { const read = takeHoldKind.input.safeParse(input); return read.success ? [] : read.error.issues.map(issue => `${issue.path.join('.')}: ${issue.message}`) }
+const faults = (input: unknown) => { const read = takeHoldKind.input.safeParse(input); return read.success ? [] : read.error.issues.map(issue => `${issue.path.join('.')}: ${issue.message} ${(issue as { params?: { fix?: string } }).params?.fix ?? ''}`) }
 
 test('the example and every drawing of the bench are taken', () => {
   expect(faults(takeHoldKind.example)).toEqual([])
@@ -26,9 +27,8 @@ test('every typed page of the gym lesson can be worked out', () => {
 test('a page can be brought to its goal, and starts away from it', () => {
   for (const input of [takeHoldKind.example, ...Object.values(WRITTEN)]) {
     const read = takeHoldKind.input.parse(input)
-    const { question } = takeHoldKind
-    const right = question.reveal!(read, question.begin(read))
-    expect(question.judge(read, right).outcome).toBe('right')
+    const right = question.reveal!(read, question.begin(read))!
+    expect(question.judge(read, right)?.outcome).toBe('right')
     expect(question.valid!(read, right)).toBe(true)
     expect(meetsGoal(read.picture, read.goal, beginDoing(read.picture))).toBe(false)
   }
@@ -37,8 +37,8 @@ test('a page can be brought to its goal, and starts away from it', () => {
 test('any answer that meets the goal is right', () => {
   const read = takeHoldKind.input.parse(WRITTEN['w-panes'])
   expect(solve(read.picture, 'n = 6').rights).toBe(1)
-  expect(takeHoldKind.question.judge(read, { n: [0, 2, 3, 5, 6, 7] }).outcome).toBe('right')
-  expect(takeHoldKind.question.judge(read, { n: [0, 2] })).toEqual({ outcome: 'wrong', note: 'You have coloured 2 of 8 panes. A quarter of the window is 2 panes.' })
+  expect(question.judge(read, { n: [0, 2, 3, 5, 6, 7] })?.outcome).toBe('right')
+  expect(question.judge(read, { n: [0, 2] })).toEqual({ outcome: 'wrong', note: 'You have coloured 2 of 8 panes. A quarter of the window is 2 panes.' })
 })
 
 test('the sum under the scale is true at every moment', () => {
@@ -55,7 +55,7 @@ test('the sum under the scale is true at every moment', () => {
 test('an answer under a drawing is drawn into it', () => {
   const picture = Drawing.parse((GYM.pages[0]!.before![0] as { figure: unknown }).figure)
   const [joining, visits] = picture.draw.flatMap(thing => (thing.type === 'row' && thing.of === 'coin' ? [thing] : []))
-  const coins = (answer: number) => { const worth = worthOf(picture, {}, { checked: true, said: answer }); return [Math.min(amountOf(joining!.count, worth), amountOf(joining!.filled!, worth)) * 20 + Math.min(3, amountOf(visits!.filled!, worth)) * 5] }
+  const coins = (answer: number) => { const worth = worthOf(picture, {}, { checked: true, said: answer }); return [Math.min(amountOf(joining!.count, worth), amountOf(joining!.filled as string, worth)) * 20 + Math.min(3, amountOf(visits!.filled as string, worth)) * 5] }
   expect([15, 25, 35, 75].flatMap(coins)).toEqual([15, 25, 35, 75])
 })
 
@@ -65,4 +65,15 @@ test('a fault says what to write', () => {
   expect(faults(page({ goal: 'a = 50' })).join()).toMatch(/starts as the goal asks/)
   expect(faults(page({ goal: 'b = 50' })).join()).toMatch(/b/)
   expect(faults(page({ picture: { ...picture, draw: picture.draw.slice(0, 3) } })).join()).toMatch(/Nothing can be taken hold of/)
+})
+
+test('two handles on one spot, and a drawing that has to start tiny, are refused with the way out', () => {
+  const corner = { angle: 'a', far: '10 * sin(b) / sin(a + b)' }
+  const page = { prompt: 'Make the top 60°.', goal: 'a + b = 120', picture: {
+    says: 'A triangle.', values: { a: { from: 20, to: 80, step: 5, start: 30 }, b: { from: 20, to: 80, step: 5, start: 50 } },
+    draw: [{ type: 'line', from: [0, 0], to: [10, 0] }, { type: 'line', from: [0, 0], to: corner, hold: 'a' }, { type: 'line', from: [10, 0], to: corner, hold: 'b' }] } }
+  expect(faults(page)).toContainEqual(expect.stringContaining('"hold": ["a","b"]'))
+  const one = { ...page, picture: { ...page.picture, draw: [...page.picture.draw.map(({ hold: _, ...line }: { hold?: string }) => line), { type: 'point', at: corner, hold: ['a', 'b'] }] } }
+  expect(faults(one)).toContainEqual(expect.stringContaining('tiny at first'))
+  expect(faults({ ...one, picture: { ...one.picture, values: { a: { from: 40, to: 70, step: 5, start: 45 }, b: { from: 40, to: 70, step: 5, start: 50 } } } })).toEqual([])
 })
