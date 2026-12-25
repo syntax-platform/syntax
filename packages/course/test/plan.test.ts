@@ -6,7 +6,7 @@ import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, SUBJECT_KEYS, afterLesson, checkPlan,
 
 const kinds = courseKinds()
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
-const input = (...lessons: ReturnType<typeof lesson>[]): PlanInput => ({ subject: 'code', topic: 'Java', learner: 'never wrote code', name: 'Java', goal: 'Write small programs that decide and repeat.', lessons })
+const input = (...lessons: ReturnType<typeof lesson>[]): PlanInput => ({ subject: 'code', topic: 'Java', learner: 'never wrote code', name: 'Make the Computer Decide', goal: 'Write small programs that decide and repeat.', lessons })
 const codes = (sent: PlanInput) => { const done = checkPlan(sent); return done.ok ? [] : done.problems.map(problem => problem.code) }
 const variable = { word: 'variable', means: 'a name for a value the program keeps' }
 const plan = (): Plan => {

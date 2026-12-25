@@ -3,6 +3,7 @@
 // worked out from that document here and nowhere else, so a course an AI writes plays with no
 // translation step, and an edit to the document is what every screen sees.
 import { upgradeCourse, SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
+import { isLabEnabled } from '../core/labs'
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
 import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
 import { makerName, type Maker } from './maker'
@@ -24,7 +25,9 @@ export const EMPTY_PROGRESS: SiteCourseProgress = {
 export function coverOfDoc(doc: Pick<CourseDoc, 'id' | 'name' | 'colour' | 'picture'>): SiteCourseCover {
   const fallback = resolveSharedCourseCoverStyle(doc.id, undefined, true)
   const hue = (doc.colour as CourseCoverHue | undefined) ?? fallback.hue
-  const art = doc.picture && ARTS.has(doc.picture as CourseArtKind) ? (doc.picture as CourseArtKind) : fallback.art
+  const picture = doc.picture ?? ''
+  const art = ARTS.has(picture as CourseArtKind) ? (picture as CourseArtKind)
+    : /-in-[a-z]+$/.test(picture) && isLabEnabled('coursePictures') ? (`sculpted:${picture}` as const) : fallback.art
   return { hue, art, description: `Picture for ${doc.name}` }
 }
 

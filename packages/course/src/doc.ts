@@ -81,7 +81,7 @@ export const Course = z
     author: z.string().max(80).optional(),
     /** The course's colour, one of COURSE_COLOURS. Left out, Syntax picks one from the id. */
     colour: z.enum(COURSE_COLOURS, { message: `"colour" is one of: ${COURSE_COLOURS.join(', ')}.` }).optional(),
-    /** The name of the course's picture. A name Syntax does not know falls back to one it does. */
+    /** The name of the course's picture, like `guillotine-in-red` (pictures.ts). One Syntax does not know falls back to one it does. */
     picture: Id.optional(),
     /** How many lessons make a level on the course path. The original's path uses four. */
     levelSize: z.number().int().min(1).max(12).default(4),

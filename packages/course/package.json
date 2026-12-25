@@ -59,6 +59,10 @@
       "import": "./dist/plan.js"
     },
     "./python.wasm": "./python/python.wasm",
+    "./pictures": {
+      "types": "./dist/pictures.d.ts",
+      "import": "./dist/pictures.js"
+    },
     "./reports": {
       "types": "./dist/reports.d.ts",
       "import": "./dist/reports.js"

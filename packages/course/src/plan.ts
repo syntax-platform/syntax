@@ -10,6 +10,8 @@ import { EXAMPLE_LESSONS } from './example-lessons.js'
 import { poorToTry, slidesTo } from './kinds/change-and-see.js'
 import { mendedPuzzle, withoutClues } from './kinds/solve-clues.js'
 import type { KindRegistry } from './kinds.js'
+import { courseNameProblem } from './names.js'
+import { lookFor, PICTURE_ASK, pictureFor } from './pictures.js'
 import { valuesIn } from './parts/write-code/declaration.js'
 import type { Problem } from './problems.js'
 import { proseOf, saidIn, wordCount } from './said.js'
@@ -49,8 +51,9 @@ export const PlanInput = z.object({
   topic: z.string().trim().min(1).max(80).describe('Like "Java".'),
   learner: z.string().trim().min(1).max(300).describe('Who it is for, and what they know already.'),
   request: z.enum(['ready', 'open', 'school']).optional().describe('ready: they said what they want from it or how much they know, or you asked already, or they want to begin. open: a bare subject and nothing else. school: for a test, class or assignment, and you have not asked for the task sheet.'),
-  key: z.string().max(40).optional().describe('From the first answer. Sent with name, goal and lessons.'),
+  key: z.string().max(40).optional().describe('From the first answer. Sent with name, picture, goal and lessons.'),
   name: z.string().trim().min(1).max(80).optional(),
+  picture: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
   goal: z.string().trim().min(20).max(280).optional().describe('What they can do at the end.'),
   knows: z.array(z.string().max(60)).max(40).optional().describe('Special words this learner uses already.'),
   lessons: z.array(PlannedLesson).optional(),
@@ -63,6 +66,7 @@ export interface Plan {
   topic: string
   learner: string
   name: string
+  picture?: string[]
   goal: string
   knows: string[]
   later: string[]
@@ -134,12 +138,13 @@ export function howToPlan({ subject, topic, request }: Pick<PlanInput, 'subject'
   if (request === 'open' || request === 'school') return askFirst()
   const order = orderFor(subject, topic)
   return [
-    `Nothing is saved yet. Read this, then call plan_course again with key "${keyOf(subject)}", name, goal and lessons.`,
+    `Nothing is saved yet. Read this, then call plan_course again with key "${keyOf(subject)}", name, picture, goal and lessons.`,
     ...(request ? [] : [part('Ask')]),
     part('Plan'),
     `## This subject\n\n${SUBJECT_NOTES[subject]}`,
     ...(order ? [`${order}\n\nMake one part now and name the others in "later". Follow this order unless the learner needs another.`] : []),
     `The pages it can be learned by: ${LEARNED_BY[subject]}.${BEHAVES.includes(subject) ? ' Half the lessons or more turn on change-and-see, plot or solve-clues.' : ''}`,
+    `"picture": ${PICTURE_ASK}`,
     `One lesson of a plan looks like this:\n${asWritten(EXAMPLE)}`,
   ].join('\n\n')
 }
@@ -153,6 +158,8 @@ const CANNOT_WATCH = /^(?:understand|know|learn|be (?:aware|familiar)|appreciate
 export const planFixes = {
   'plan-too-long': `Keep the first ${PLAN_LESSONS} at most, and name the rest in "later". You can plan the next part when this one is made.`,
   'plan-empty': 'Send "name", "goal" and "lessons", as the first answer showed.',
+  'plan-name': 'Name what they will find out or be able to do, in 2 to 5 words: "How Tides Follow the Moon".',
+  'plan-picture': 'Send five other things, each an everyday object in one or two words, like "gold anchor" or "red kettle".',
   'plan-empty-lesson': 'Leave it out, or name it after what the learner does in it. The first lesson already teaches something.',
   'plan-cannot-watch': 'Start with something you could watch them do: predict, build, find, solve, order, say, explain, choose.',
   'plan-crowded': `Split it. A lesson explains one thing and at most ${WORDS_A_LESSON} new words.`,
@@ -174,6 +181,10 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
   const lessons = input.lessons ?? []
   if (!input.name || !input.goal || !lessons.length) add('lessons', 'plan-empty', 'This plan has no name, goal or lessons.')
   if (lessons.length > PLAN_LESSONS) add('lessons', 'plan-too-long', `This plan has ${lessons.length} lessons.`)
+
+  const poorName = input.name && !taken.length && courseNameProblem(input.name, input.topic)
+  if (poorName) add('name', 'plan-name', poorName)
+  if (input.picture?.length && !pictureFor([...input.picture, input.topic])) add('picture', 'plan-picture', `Syntax has none of these: ${input.picture.join(', ')}.`)
 
   const ids = new Set(taken.map(lesson => lesson.id))
   const names = new Set(taken.map(lesson => lesson.name.toLowerCase()))
@@ -202,7 +213,7 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
   return {
     ok: true,
     plan: {
-      subject: input.subject, topic: input.topic, learner: input.learner, name: input.name!, goal: input.goal!,
+      subject: input.subject, topic: input.topic, learner: input.learner, name: input.name!, ...(input.picture ? { picture: input.picture } : {}), goal: input.goal!,
       knows: [...new Set([...known, ...input.knows ?? []])], later: input.later ?? [], lessons: planned,
     },
   }
@@ -210,7 +221,7 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
 
 /** The course a plan starts, before its first lesson is written. */
 export const courseOf = (plan: Plan, lessons: LessonDoc[]) => ({
-  id: slug(plan.name) || 'course', name: plan.name, description: plan.goal,
+  id: slug(plan.name) || 'course', name: plan.name, description: plan.goal, ...lookFor([...plan.picture ?? [], plan.topic], plan.name),
   subject: SUBJECT_NAMES[plan.subject] === 'Other' ? plan.topic.slice(0, 40) : SUBJECT_NAMES[plan.subject], lessons,
 })
 

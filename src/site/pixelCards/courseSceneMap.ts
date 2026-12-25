@@ -1,5 +1,6 @@
 import type { CourseArtKind } from '../library/libraryModel'
 import type { SceneId } from './scenes'
+import { isSculpted, type Sculpted } from './sculpture'
 
 /** Lessons with a picture drawn for them. */
 const LESSON_SCENES: Readonly<Record<string, SceneId>> = {
@@ -30,6 +31,7 @@ const ART_SCENES: Partial<Record<CourseArtKind, SceneId>> = {
 }
 
 /** A lesson's pixel picture: its own, or the one its cover's art stands for, or the blocks that fit any lesson. */
-export function sceneForLesson(id: string, art: CourseArtKind): SceneId {
+export function sceneForLesson(id: string, art: CourseArtKind): SceneId | Sculpted {
+  if (isSculpted(art)) return art
   return LESSON_SCENES[id] ?? ART_SCENES[art] ?? 'building-blocks'
 }
