@@ -42,6 +42,12 @@
   --lesson-apart: 14px;
   /* The bars of a bar chart, with the numbers over them. */
   --lesson-bars: 112px;
+  /* A page of a long text: how wide, and its words, which are --read times the size of letter the reader set in their
+     browser (passage/usePages.ts). The same words stand on the same line wherever it is shown. */
+  --lesson-read: calc(var(--read) * var(--letter, 1));
+  --lesson-read-line: 1.6;
+  --lesson-leaf: min(100%, 32 * var(--lesson-read));
+  --lesson-gutter: 72px;
 }
 /* On a computer what is handled is as large as the window lets it be. --lesson-hold is the height between a question of
    two lines and the place of the reply, and all that is handled shares it: rows by their number (--rows), cards in two rows
@@ -59,6 +65,14 @@
 }
 @media (min-width: 1200px) and (min-height: 760px) {
   .sx-lesson-column { --lesson-tall: 76px; }
+}
+/* Beside a question, one page and the question. */
+@media (min-width: 1000px) and (min-height: 501px) {
+  :root, .sx-lesson-column { --lesson-leaf: clamp(26 * var(--lesson-read), 52vw - 40px, 32 * var(--lesson-read)); }
+}
+/* An open book: two pages that face each other, of 50 to 65 letters a line. */
+@media (min-width: 80em) and (min-height: 36em) {
+  :root, .sx-lesson-column { --lesson-leaf: min(44vw - 48px, 31 * var(--lesson-read)); --lesson-gutter: clamp(72px, 6vw, 120px); }
 }
 @media (min-width: 1600px) and (min-height: 900px) {
   :root, .sx-lesson-column { --lesson-near: 16px; --lesson-key: 62px; --lesson-slot: 80px; --lesson-tile: 56px; }
@@ -79,6 +93,9 @@
     --lesson-tile: calc(44px + var(--fit) * 3px);
     --lesson-switch: calc(48px + var(--fit) * 2px);
     --lesson-apart: calc(6px + var(--fit) * 1px);
+    /* Not by --fit: a long text is cut to the room, so its words keep one size on every page. */
+    --lesson-leaf: 100%;
+    --lesson-read-line: 1.54;
     /* Bars, a picture, and the plane of a graph. */
     --lesson-bars: calc(64px + var(--fit) * 8px);
     --lesson-figure: calc(110px + var(--fit) * 40px);
@@ -87,3 +104,5 @@
   :root, .sx-lesson-column { --lesson-card: calc(60px + var(--fit) * 10.5px); --lesson-under: calc(50px + var(--fit) * 4px); }
   .sx-lesson-view { height: calc(150px + var(--fit) * 26px); }
 }
+/* In a chat or in Create a lesson is as wide as it is given, whatever the window is. */
+.sx-player .sx-lesson-column { --lesson-leaf: min(100%, 32 * var(--lesson-read)); --lesson-read-line: 1.54; }

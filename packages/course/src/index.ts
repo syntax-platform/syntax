@@ -1,6 +1,7 @@
 export * from './doc.js'
 export * from './lesson.js'
 export * from './kinds.js'
+export * from './kinds/passage.js'
 export * from './check.js'
 export * from './ops.js'
 export * from './store.js'

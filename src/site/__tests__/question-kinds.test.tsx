@@ -1,7 +1,7 @@
 import type { LessonReading } from '@syntax-platform/course'
 import { noteFor } from '../lesson/screen/Note'
 import { siteCourseFromDoc } from '../courses/fromDoc'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { taskOf } from '@syntax-platform/course'
 import { siteCourseKinds } from '../course/kinds'
@@ -281,6 +281,36 @@ describe('the three new questions', () => {
     if (verdict() !== 'right') enter(last)
     expect(verdict()).toBe('right')
     expect(enter(shown().at(-1)!)).toBe(false)
+  })
+
+  it('makes the next page ready under the note, out of reach, and goes on to that same page', async () => {
+    const high = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600)
+    const choice = (id: string) => ({ id, kind: 'choose-one', input: { prompt: `Question ${id}`, choices: [{ id: 'a', label: 'Yes' }, { id: 'b', label: 'No' }], answer: 'a', why: 'It is.' } })
+    const two = lesson([choice('one'), choice('two')])
+    render(<CourseRemakePage onBack={() => {}} courseId={two.id} lessonId="rise" course={two} onNavigate={vi.fn()} />)
+    const press = () => fireEvent.click(screen.getByTestId('lesson-action'))
+    const waiting = () => document.querySelector<HTMLElement>('[data-stand=ready]')
+    fireEvent.keyDown(document.body, { key: '1' })
+    expect(waiting()).toBeNull()
+    press()
+    await waitFor(() => expect(waiting()?.textContent).toContain('Question two'), { timeout: 3000 })
+    const page = waiting()!
+    expect(page.getAttribute('aria-hidden')).toBe('true')
+    fireEvent.keyDown(document.body, { key: 'Tab' })
+    expect(page.inert).toBe(true)
+    fireEvent.click(page.querySelector('.sx-page-choice')!)
+    press()
+    expect(screen.getByTestId('lesson-page').closest('.sx-lesson-stage')).toBe(page)
+    expect(page.inert).toBe(false)
+    expect(page.querySelector('[aria-checked=true]')).toBeNull()
+    expect(screen.getByTestId('lesson-action').textContent).toBe('Check')
+    fireEvent.keyDown(document.body, { key: '1' })
+    press()
+    await waitFor(() => expect(waiting()?.querySelector('.sx-lesson-end')).toBeTruthy(), { timeout: 3000 })
+    expect(screen.queryByTestId('lesson-end')).toBeNull()
+    press()
+    expect(screen.getByTestId('lesson-end')).toBeTruthy()
+    high.mockRestore()
   })
 
   it('keeps covered results to itself until Check, and covers them again for the next try', () => {

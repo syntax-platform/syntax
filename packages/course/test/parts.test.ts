@@ -20,6 +20,7 @@ describe('question parts as page kinds', () => {
       'fill-gaps',
       'keypad',
       'match-pairs',
+      'passage',
       'plot',
       'put-in-order',
       'read-code',
