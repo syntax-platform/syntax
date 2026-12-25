@@ -8,7 +8,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, craftProblems, craftProblemsAdded, kindInShort, listKinds, listOps, mixChoices, readKind, spellOut, taskOf, upgradeCourse, type CourseDoc, type OpCall } from '@syntax-platform/course'
+import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, kindInShort, listKinds, listOps, mixChoices, readKind, spellOut, taskOf, upgradeCourse, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { pictureFor } from '@syntax-platform/course/pictures'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
 import { courseKinds } from '@syntax-platform/course/parts'
@@ -222,6 +222,15 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
   }
   const long = tooMuchAtOnce(actor, (input as { lessons?: unknown[] } | null)?.lessons?.length ?? 0)
   if (long) return long
+  // What a person adds is their own course, and may have been made long ago.
+  if (actor.kind !== 'person') {
+    const { subject, name } = (input ?? {}) as { subject?: unknown; name?: unknown }
+    const closed = closedType(typeof subject === 'string' ? subject : null, String(name ?? ''))
+    if (closed) {
+      log('info', 'course.type_closed', { subject, name })
+      return { ...fail(422, closed.error), next: closed.next }
+    }
+  }
   const checked = prepareCourse(input, actor)
   if (!checked.ok) {
     const first = checked.problems[0]!

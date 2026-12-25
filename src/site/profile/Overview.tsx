@@ -52,7 +52,7 @@ function Figures({ subjects }: { subjects: number }) {
   const figures = [
     ['lessonsFinished', stats.lessonsFinished, 'Lesson', 'Lessons'],
     ['coursesFinished', stats.coursesFinished, 'Course', 'Courses'],
-    ['subjects', subjects, 'Subject', 'Subjects'],
+    ['subjects', subjects, 'Course Type', 'Course Types'],
     ['daysActive', stats.daysActive, 'Day Learned', 'Days Learned'],
     ['currentStreak', streaks.currentStreak, 'Day in a Row', 'Days in a Row'],
     ['bestStreak', streaks.bestStreak, 'Longest Run', 'Longest Run'],

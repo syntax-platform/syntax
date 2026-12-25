@@ -16,7 +16,8 @@ after(() => t.close())
 function fortyPageCourse(id = 'forty-pages') {
   return {
     id,
-    name: 'Forty Page Physics',
+    name: 'Forty Pages of Slopes',
+    subject: 'Math',
     description: 'Two lessons of twenty interactive pages each.',
     lessons: Array.from({ length: 2 }, (_, li) => ({
       id: `lesson-${li + 1}`,

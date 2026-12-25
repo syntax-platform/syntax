@@ -58,6 +58,7 @@ The long versions, with every reason: `git show e9a837bc:plan/DECISIONS.md`. Pla
 
 ## Making courses with an AI
 
+- **N220. A course has a type first, and only finished types can be made** (owner: "each course should have a type of course you have to define first, and course types we haven't perfected yet will be blocked from being made, so right now only cs or math"; 25 December 2026). The type is the course's subject. The server refuses an AI's new course of any other type and tells it what to say. Courses that exist open, change and can be finished; what a person adds from a file is theirs. A type opens in `packages/course/src/course-types.ts`. A course also has a subtype, such as Algebra or Python, only when one truly fits; left blank, it shows as Unknown (owner). There is no second field: the subject is the type or the subtype, and `packages/course/src/subjects.ts` knows which, so every released reader still opens every course.
 - **N74. Create shows how to connect an AI** and writes no message to paste. The address shown is always `mcpAddress()`.
 - **N81, N163. Only the person decides to publish** (owner). In the card they can allow their AI to publish that one course, once, within 30 minutes; the person can take it back. An AI never replaces their public name. Rejected: a lasting permission; an AI that can never publish.
 - **N130. The MCP's tool list stays small**, because an AI reads all of it before it does anything. Rejected: every page kind's whole schema (77 KB).
