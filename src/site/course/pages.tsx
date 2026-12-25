@@ -1,6 +1,6 @@
 import { useLab } from '../core/labs'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ChoosePointsInput, type ReadCodeInput, type PassageInput,
+import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ChoosePointsInput, type MoveShapeInput, type ReadCodeInput, type PassageInput,
   type LessonAction, type LessonReading, type Said, type SaidOne, type PartName, knownTo, litPicture, pictureReply } from '@syntax-platform/course'
 import { Above, Facts, Question, type AboveParts } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
@@ -24,6 +24,7 @@ import { MatchPairsPage } from '../lesson/parts/match-pairs/MatchPairs'
 import { PutInOrderPage } from '../lesson/parts/put-in-order/PutInOrder'
 import { GraphPicture, PlotPage } from '../lesson/parts/plot/PlotPage'
 import { ChoosePointsPage } from '../lesson/parts/plot/ChoosePoints'
+import { MoveShapePage } from '../lesson/parts/plot/MoveShape'
 import { ChangeAndSeePage } from '../lesson/parts/change-and-see/ChangeAndSee'
 import { SolveCluesPage } from '../lesson/parts/solve-clues/SolveClues'
 import { RunCodePage } from '../lesson/parts/code/RunCode'
@@ -190,6 +191,7 @@ export const DRAWINGS: Record<string, Drawing> = {
   'fill-gaps': { draw: (page, context) => <PartTokens className="sx-page-part"><FillGapsPage page={page} context={context} /></PartTokens>, asks: true },
   'put-in-order': { draw: (page, context) => <PutInOrderPage page={page} context={context} />, asks: true },
   plot: { draw: (page, context) => <PlotPage raw={page.input} context={context} />, wide: true },
+  'move-shape': { draw: (page, context) => <PartTokens className="sx-page-part"><MoveShapePage input={page.input as MoveShapeInput} context={context} /></PartTokens>, wide: true },
   'choose-points': { draw: (page, context) => <ChoosePointsPage input={page.input as ChoosePointsInput} context={context} />, wide: true },
   'change-and-see': { draw: (page, context) => <ChangeAndSeePage page={page} context={context} />, wide: true },
   'solve-clues': { draw: (page, context) => <PartTokens><SolveCluesPage page={page} context={context} /></PartTokens>, wide: true },

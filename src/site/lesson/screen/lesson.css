@@ -34,9 +34,10 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  margin: 0 32px calc(32px + env(safe-area-inset-bottom, 0px));
+  /* Out to the edges of the window, so that its corners follow those of the screen. */
+  margin: 0 8px calc(8px + env(safe-area-inset-bottom, 0px));
   border: 3px solid var(--sx-tint-3);
-  border-radius: 26px;
+  border-radius: 28px;
   overflow: hidden;
 }
 .sx-lesson-stage {
@@ -241,7 +242,6 @@
 
 /* A short, wide window puts the figure beside the question, so nothing has to scroll. */
 @media (min-width: 900px) and (max-height: 759px) {
-  .sx-lesson-frame { margin-bottom: 20px; }
   .sx-lesson { --over: 20px; }
   .sx-lesson-stage { padding: 20px 32px; }
   .sx-lesson-column:has([data-figure]) { max-width: 980px; }

@@ -21,6 +21,7 @@ describe('question parts as page kinds', () => {
       'fill-gaps',
       'keypad',
       'match-pairs',
+      'move-shape',
       'passage',
       'plot',
       'put-in-order',

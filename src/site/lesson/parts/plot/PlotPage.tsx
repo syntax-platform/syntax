@@ -15,9 +15,10 @@ import { Picks, type PointPick } from './Picks'
 import { beneath, Numbers, Plane } from './Plane'
 import { blotsAlong, drawShape } from './shapes'
 import { useSprings } from './springs'
+import { useSheet } from './useSheet'
 import { blotsOf, byHand, nameOf, sampled, useKeyed } from './names'
 import { numbersOf, type AxisNumber } from './numbers'
-import { clamp, format, pathOf, round, ruling, stepsBetween, viewOf, type Sheet, type View } from './view'
+import { clamp, format, pathOf, round, ruling, stepsBetween, viewOf, type View } from './view'
 import './plot.css'
 
 type Values = Record<string, number>
@@ -95,26 +96,6 @@ const isEven = ({ x, y, shapes }: PlotInput) => (!words(x.label) && !words(y.lab
 
 /** A plane as tall as it is wide stands beside its question where there is room. */
 export const isBeside = (input: PlotInput) => isEven(input) && (input.y.max - input.y.min) / (input.x.max - input.x.min) >= 0.84
-
-/** The room the page gives the drawing, once it is known. */
-function useSheet() {
-  const ref = useRef<HTMLDivElement>(null)
-  const [sheet, setSheet] = useState<Sheet>()
-  useLayoutEffect(() => {
-    const box = ref.current
-    if (!box || typeof ResizeObserver === 'undefined') return
-    const read = () => {
-      const [width, height] = [box.clientWidth, box.clientHeight]
-      const text = parseFloat(getComputedStyle(box).getPropertyValue('--draw-number')) || undefined
-      if (width && height) setSheet(old => (old?.width === width && old.height === height && old.text === text ? old : { width, height, text }))
-    }
-    read()
-    const watch = new ResizeObserver(read)
-    watch.observe(box)
-    return () => watch.disconnect()
-  }, [])
-  return [ref, sheet] as const
-}
 
 /** `large` is a graph that has a lesson page to itself, and `fills` one that has the place of a picture. */
 export function Plot({ input, context, large, fills, landing, picks }: {

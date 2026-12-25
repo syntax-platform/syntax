@@ -98,6 +98,15 @@ function types(): Type[] {
       points: [{ x: 7, y: 16, label: 'Feb', right: true }, { x: 13, y: 9, label: 'Jan', hint: 'January earned less than it spent.' }, { x: 18, y: 22, label: 'April' }, { x: 26, y: 16, label: 'March' }, { x: 23, y: 27, label: 'May', hint: 'May earned the most. It also spent £23.' }],
       why: 'February earned £9 more than it spent. No other month is that far up for so little across.' } }, answers: { chosen: held(['23,27']), right: right(['7,16']), wrong: wrong(['23,27']) } },
     ...POINTS.map(({ id, name, input, good, bad }) => ({ id, name, page: { id, kind: 'plot', input }, answers: { chosen: held({ ...startValues(input), ...bad }), right: right({ ...startValues(input), ...good }), wrong: wrong({ ...startValues(input), ...bad }) } })),
+    { id: 'move', name: 'Move a Shape', page: page('move-shape'), answers: { chosen: held(['1:90']), right: right(['1:180']), wrong: wrong(['1:90']) } },
+    { id: 'move-two', name: 'Two Mirrors', page: { id: 'move-two', kind: 'move-shape', input: {
+      prompt: 'Two mirrors can do what half a turn does. Choose the second one.', x: { min: -5, max: 5 }, y: { min: -4, max: 4 }, shape: [[1, 1], [1, 3], [4, 1]],
+      moves: [{ mirror: ['y', 0], given: true }, { mirror: ['x', 0] }], why: 'One mirror swaps up and down, the other left and right.',
+    } }, answers: { chosen: held(['1:x', null]), right: right(['1:x', '2:0']), wrong: wrong(['1:y', '2:0']) } },
+    { id: 'move-slide', name: 'Slide a Shape', page: { id: 'move-slide', kind: 'move-shape', input: {
+      prompt: 'Slide the shape to the dashed outline.', x: { min: -5, max: 5 }, y: { min: -4, max: 4 }, shape: [[1, 1], [1, 3], [4, 1]],
+      moves: [{ slide: [-4, -2] }], why: 'Every corner goes 4 left and 2 down.',
+    } }, answers: { chosen: held(['1:-4', null]), right: right(['1:-4', '2:-2']), wrong: wrong(['1:-4', '2:-3']) } },
     { id: 'one', name: 'Choose One', page: page('choose-one'), answers: { chosen: held('two'), right: right('half'), wrong: wrong('two') } },
     { id: 'many', name: 'Choose Many', page: page('choose-many'), answers: { chosen: held(['two']), right: right(['two', 'four']), wrong: wrong(['two', 'three']) } },
     { id: 'match', name: 'Match Pairs', page: page('match-pairs'), answers: { chosen: held({ half: 'one' }), right: right({ half: 'half', one: 'one', two: 'two' }), wrong: wrong({ half: 'one', one: 'half', two: 'two' }) } },
