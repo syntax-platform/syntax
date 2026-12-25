@@ -362,7 +362,6 @@ section + section > .sx-library-heading {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-  text-wrap: balance;
   white-space: normal;
 }
 
@@ -441,6 +440,11 @@ section + section > .sx-library-heading {
   align-self: flex-end;
   width: 50%;
   padding-bottom: 18px;
+}
+
+/* Only while it is open: Safari keeps the height of a balanced name after the card shuts. */
+.sx-library:not([data-beside]) .sx-crow[data-unfolded] .sx-crow-name > span:first-child {
+  text-wrap: balance;
 }
 
 .sx-library:not([data-beside]) .sx-crow[data-unfolded] .sx-crow-name {
