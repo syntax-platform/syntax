@@ -6,7 +6,7 @@ import { DESIGNED_GRAPHS, LessonEngine, motionPage, type DesignedGraph, type Les
 import { logInfo, logWarn } from '../../core/log'
 import { MedalOverlay } from '../../library/medal/MedalOverlay'
 import { siteCourseKinds } from '../../course/kinds'
-import { canDrawPage, pageContext, renderPage, taskLine, useCodeButton } from '../../course/pages'
+import { canDrawPage, pageContext, renderPage, useCodeButton } from '../../course/pages'
 import { courseColorVars } from '../../home/HomeDecor'
 import { recordCourseProgressOpened, type SiteCourse } from '../../courses'
 import { deviceProgress } from '../../courses/progress'
@@ -328,8 +328,8 @@ export function LessonScreen({
               <LessonEnd reading={reading} finishedLessons={finished} lessons={course.lessons.length} course={course} more={button === 'Next Lesson'} />
             ) : page ? (
               <>
-                {reading.repeat || taskLine(page) ? (
-                  <p className="sx-lesson-task" data-testid="lesson-task">{reading.repeat ? 'One more go at this' : taskLine(page)}</p>
+                {reading.repeat ? (
+                  <p className="sx-lesson-task" data-testid="lesson-task">One more go at this</p>
                 ) : null}
                 <div className="sx-lesson-page" key={pageKey} data-testid="lesson-page" data-kind={page.kind}>
                   {renderPage(page, pageContext(reading, send, runs ? { ...host, press: pressKey } : host))}

@@ -56,6 +56,7 @@
   pointer-events: none;
 }
 .sx-lesson-column { width: 100%; max-width: var(--lesson-w); margin: auto; }
+.sx-lesson-column:has(.sx-lesson-wide, .sx-lesson-picture) { max-width: var(--lesson-wide); }
 .sx-lesson-column :is(.sx-page-settings, .sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, h1):focus { outline: none; }
 .sx-lesson-column:focus { outline: none; }
 /* Code needs longer lines than words do. */
@@ -112,6 +113,8 @@
   color: var(--sx-ink);
   text-align: center;
 }
+/* With nothing to say it gives its room to the page. */
+.sx-lesson-note[data-empty] { min-height: 0; padding: 20px 0 0; }
 .sx-lesson-said > p { margin: 0; animation: sx-lesson-words 260ms 60ms ease-out backwards; }
 .sx-lesson-sign { display: inline-grid; place-items: center; width: 28px; height: 28px; margin: -4px 10px -4px 0; border-radius: 14px; background: var(--sign); color: var(--sign-ink); vertical-align: middle; }
 .sx-lesson-sign svg { width: 17px; height: 17px; }
@@ -192,6 +195,8 @@
   .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-column:not(:has(.sx-plot, .sx-code-write, .sx-lesson-end)) {
     display: flex;
     flex-direction: column;
+    /* Never stretched to the stage, which is shorter while the shelf has something to say. */
+    align-self: flex-start;
     min-height: calc(100dvh - var(--keyboard, 0px) - var(--taken, 348px));
     margin-block: 0;
     margin-inline: auto;
@@ -199,10 +204,12 @@
   :where(.sx-lesson-column) > .sx-lesson-page { flex: 1 0 auto; }
   :where(.sx-lesson-page > :last-child, .sx-lesson-page > .sx-page-part > *) { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; }
   :where(.sx-lesson-page > :last-child, .sx-lesson-page > .sx-page-part > *) > :where(.sx-question, .sx-page-prompt) { flex: 1 0 auto; }
-  :where(.sx-lesson-page > :last-child, .sx-lesson-page > .sx-page-part > *):has(> .sx-question, > .sx-page-prompt)::after { content: ''; flex: 3 0 0px; margin-bottom: calc(var(--lesson-between) * -1); }
+  :where(.sx-lesson-page > :last-child, .sx-lesson-page > .sx-page-part > *):has(> .sx-question, > .sx-page-prompt)::after { content: ''; flex: 3 0 0px; margin-top: calc(var(--lesson-between) * -1); }
   /* Room over the question, given up first on a full page. */
   .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-column:not(:has(.sx-plot, .sx-code-write, .sx-lesson-end))::before { content: ''; flex: 1000 0 0; max-height: 32px; }
   .sx-lesson-page:is([data-kind='text'], [data-kind='read-code']) > :last-child { flex: none; margin-block: auto; }
+  /* A page with a picture gives it all the room there is, and the question goes up to the edge for it. */
+  .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-column:has(.sx-lesson-picture)::before { max-height: 0; }
 }
 
 /* Roomier desktops scale the stage up so lessons keep presence without stretching line lengths. */
@@ -227,6 +234,7 @@
   .sx-lesson-column:has([data-figure]) { max-width: 980px; }
   .sx-lesson-shelf { padding-bottom: 16px; }
   .sx-lesson-note { min-height: 88px; padding: 14px 0 12px; }
+  .sx-lesson-note[data-empty] { min-height: 0; padding: 12px 0 0; }
   .sx-lesson { --taken: 294px; }
 }
 
