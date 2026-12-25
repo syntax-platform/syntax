@@ -4,7 +4,7 @@ import { taskOf, ViewRegistry, type PageDoc, type PageContent, type TextInput, t
   type LessonAction, type LessonReading } from '@syntax-platform/course'
 import { Question, Setting } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
-import { AnswerTile, pairing, standInPairs, type TileLook } from '../lesson/parts/core/AnswerTile'
+import { AnswerTile, cards, pairing, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { useLongAnswers } from '../lesson/parts/core/LongAnswers'
 import { FigureView } from '../lesson/parts/core/FigureView'
 import { keypadPart } from '../lesson/parts/keypad'
@@ -63,7 +63,7 @@ function ChooseOnePage({ input, before, context }: { input: ChooseOneInput; befo
   const closed = looks.map(look => look !== undefined && look !== 'picked')
   // One stop for Tab: the picked answer, else the first that can still be picked.
   const stop = Math.max(0, looks.includes('picked') ? looks.indexOf('picked') : closed.indexOf(false))
-  const pair = standInPairs(input.choices)
+  const pair = cards(input.choices) === 'two'
   const pick = (index: number) => {
     if (!closed[index]) context.setAnswer({ value: input.choices[index]!.id, evaluation: 'unsubmitted' })
   }

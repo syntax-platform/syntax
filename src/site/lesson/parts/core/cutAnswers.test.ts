@@ -28,6 +28,7 @@ it('never cuts through a formula or a piece of code, and drops a comma before th
 it('cuts code between two lines and keeps the step in of each', () => {
   const code = codeLines('`for i in x:\n  print(i)\nprint(2)`')
   expect(unitsOf(code)).toEqual(['`for i in x:`\n', '`  print(i)`\n', '`print(2)`'])
+  expect(codeLines('`a`\n  `b`')).toBe('`a`\n  `b`')
   expect(cutTo(code, 2)).toBe('`for i in x:`\n`  print(i)`...')
 })
 

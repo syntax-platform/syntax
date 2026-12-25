@@ -22,19 +22,22 @@ const SAID: Partial<Record<TileLook, string>> = {
 
 const SIGN: Partial<Record<TileLook, 'tick' | 'cross'>> = { right: 'tick', shown: 'tick', again: 'cross', tried: 'cross' }
 
-/** Two or four short answers stand side by side. More, or longer ones, make a list. */
-export function standInPairs(choices: readonly { label: string }[]): boolean {
-  return (choices.length === 2 || choices.length === 4) && choices.every(choice => plain(choice.label).length <= 14)
+// A formula is as long as what it draws, not as the letters that spell it.
+const drawn = (label: string) => (label.includes('$') ? plain(label).replace(/\\[a-z]+|[{}^_\\\s]/gi, '') : plain(label))
+
+/** Two, three or four short answers are big cards, side by side. More, or longer ones, make a list. */
+export function cards(choices: readonly { label: string }[]): 'two' | 'three' | undefined {
+  if (choices.length > 4 || choices.some(choice => plain(choice.label).length > 14)) return undefined
+  return choices.length === 3 ? 'three' : 'two'
 }
 
-/** What the box round the answers is given: whether they stand in pairs, and the length of the longest word, so a phone
- *  can draw them as large as that word allows and never break it. */
-export function pairing(choices: readonly { label: string }[]): { 'data-pair'?: true; style?: CSSProperties } {
-  if (!standInPairs(choices)) return {}
-  // A formula is as long as what it draws, not as the letters that spell it.
-  const drawn = (label: string) => (label.includes('$') ? plain(label).replace(/\\[a-z]+|[{}^_\\\s]/gi, '') : plain(label))
+/** What the box round the answers is given: whether they are cards, with the length of the longest word, so a phone can
+ *  draw them as large as that word allows and never break it. In a list, whether all are short enough for the middle line. */
+export function pairing(choices: readonly { label: string }[]): { 'data-pair'?: 'two' | 'three'; 'data-middle'?: true; style?: CSSProperties } {
+  const pair = cards(choices)
+  if (!pair) return choices.every(({ label }) => drawn(label).length <= 34 && !label.includes('`')) ? { 'data-middle': true } : {}
   const longest = Math.max(1, ...choices.flatMap(choice => drawn(choice.label).split(/\s+/)).map(word => word.length))
-  return { 'data-pair': true, style: { '--longest': longest } as CSSProperties }
+  return { 'data-pair': pair, style: { '--longest': longest } as CSSProperties }
 }
 
 export interface AnswerTileProps {

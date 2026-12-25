@@ -11,6 +11,18 @@
   .sx-lesson-page .sx-page-choices[data-pair] .sx-page-choice { --tile-h: calc(var(--lesson-tall) * 1.45); font-size: calc(var(--words) * 1.3); }
 }
 
+/* Three cards stand in one row, or under each other on a phone, so none is left over. */
+.sx-page-choices[data-pair][data-pair='three'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 639px) {
+  .sx-page-choices[data-pair][data-pair='three'] { grid-template-columns: minmax(0, 1fr); }
+  .sx-lesson-page .sx-page-choices[data-pair='three'] .sx-page-choice.sx-key-tile { font-size: var(--say); }
+}
+
+/* Short answers of a list stand on the middle line, and what belongs to the tile at its two ends. */
+.sx-page-choices[data-middle] .sx-page-choice.sx-key-tile { padding-inline: 50px; text-align: center; }
+.sx-page-choices[data-middle] .sx-page-choice > .sx-key-mark { position: absolute; top: calc(50% - 12px); right: 16px; }
+.sx-page-choices[data-middle] .sx-many-box { position: absolute; top: calc(50% - 14px); left: 16px; }
+
 /* Lines of code stay lines, with the step in of each. */
 .sx-page-choice-words, .sx-match-words, .sx-answer-large p { white-space: pre-wrap; }
 .sx-page-choice-words .sx-code[data-short], .sx-match-words .sx-code[data-short], .sx-answer-large .sx-code[data-short] { white-space: pre; }

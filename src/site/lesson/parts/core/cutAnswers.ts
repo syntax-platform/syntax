@@ -8,7 +8,7 @@ export const unitsOf = (text: string): string[] => text.match(UNIT) ?? []
 
 /** Code of several lines as a piece for each line, so it can be cut between two of them. */
 export const codeLines = (text: string): string =>
-  text.replace(/`([^`]*\n[^`]*)`/g, (_, code: string) => code.split('\n').map(line => (line.trim() ? `\`${line}\`` : '')).join('\n'))
+  text.replace(/`([^`]+)`/g, (_, code: string) => code.split('\n').map(line => (line.trim() ? `\`${line}\`` : '')).join('\n'))
 
 /** The first words of an answer, ending in dots and not in a comma and dots. */
 export const cutTo = (text: string, count: number): string => `${unitsOf(text).slice(0, count).join('').trimEnd().replace(/[\s,;:.(–-]+$/u, '')}...`

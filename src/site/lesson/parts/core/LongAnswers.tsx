@@ -13,6 +13,8 @@ import { Sign } from './Sign'
 
 /** The lines an answer may have before it is cut. */
 const LINES = { phone: 3, desk: 2 }
+/** Lines of code are short, and two of them say little. */
+const CODE_LINES = 5
 const DOTS = 1.1
 
 const TITLES: Partial<Record<TileLook, string>> = { right: 'Right Answer', shown: 'The Answer', again: 'Not This One', tried: 'Already Tried' }
@@ -62,7 +64,7 @@ export function useLongAnswers(
 ): LongAnswers {
   const answers = written.map(answer => softened(codeLines(answer)))
   const phone = usePhone()
-  const most = phone ? lines.phone : lines.desk
+  const most = answers.some(answer => /`\n/.test(answer)) ? CODE_LINES : phone ? lines.phone : lines.desk
   const key = `${most}\n${answers.join('\n')}`
   const [laid, setLaid] = useState<{ key: string; width: number; cut: (number | null)[] } | null>(null)
   const [opened, setOpened] = useState<number | null>(null)
