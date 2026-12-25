@@ -1,4 +1,2 @@
-/** Held in a hand: the row of places is under the thumb, and going from one to another is a swap with nothing sliding. */
+/** Held in a hand: the row of places is under the thumb, and the S closes on a page to make room for the names. */
 export const HAND = '(max-width: 899px)'
-
-export const inHand = (): boolean => window.matchMedia?.(HAND).matches ?? false

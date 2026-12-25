@@ -1,5 +1,6 @@
-/* The S of Home (Row.tsx): whole and large in the middle of a closed Home, on an open one its halves at either end of the
-   row. fold.ts says how far that is. */
+/* The S (Row.tsx): whole and large in the middle of a closed Home, and from then on its halves at either end of the names.
+   Held in a hand it closes on a page: the upper half goes to the start of the names, and the lower one goes under the
+   edge the row stands on and comes up again beneath it (row.css). fold.ts says how far that is. */
 .sx-dock {
   --mark-size: clamp(200px, 32vmin, 380px);
   --mark-at: 47svh;
@@ -17,14 +18,16 @@
   border: 0;
   background: none;
   color: var(--sx-world-ink);
-  transition: z-index 0s var(--sx-travel);
   -webkit-tap-highlight-color: transparent;
 }
 
-.sx-dock[data-home='open'] .sx-home-mark {
+.sx-dock:not([data-at='closed']) .sx-home-mark {
   z-index: calc(var(--sx-z-bar) - 1);
   pointer-events: none;
-  transition: none;
+}
+
+:root:is([data-travel='sheet'], [data-travel='turn']) .sx-dock[data-at='closed'] .sx-home-mark {
+  transition: z-index 0s var(--sx-travel);
 }
 
 /* The ground round it is pressed as part of it. */
@@ -36,22 +39,22 @@
 
 .sx-home-mark .sx-s-half {
   --side: -1;
-  transition: transform var(--sx-travel) var(--sx-ease-place);
+  transition: transform var(--sx-move);
 }
 
 .sx-home-mark .sx-s-half[data-half='right'] {
   --side: 1;
 }
 
-.sx-dock[data-home='open'] .sx-home-mark .sx-s-half {
+.sx-dock:not([data-at='closed']) .sx-home-mark .sx-s-half {
   transform: var(--half-left);
 }
 
-.sx-dock[data-home='open'] .sx-home-mark .sx-s-half[data-half='right'] {
+.sx-dock:not([data-at='closed']) .sx-home-mark .sx-s-half[data-half='right'] {
   transform: var(--half-right);
 }
 
-.sx-dock[data-at='open'] .sx-s-half:not(.sx-s-edge) > svg > path {
+.sx-dock:not([data-at='closed']) .sx-s-half:not(.sx-s-edge) > svg > path {
   cursor: pointer;
   pointer-events: all;
 }
@@ -96,11 +99,6 @@
   color: var(--sx-accent);
 }
 
-/* The window has another size: everything is in its new place at once. */
-.sx-dock[data-still] * {
-  transition: none;
-}
-
 @media (max-width: 899px) {
   .sx-dock {
     --mark-size: clamp(190px, 54vw, 300px);
@@ -112,10 +110,33 @@
     top: auto;
     bottom: calc(100svh - var(--mark-at) - var(--mark-size) / 2);
   }
+
+  .sx-dock[data-at='page'] .sx-home-mark .sx-s-half {
+    transform: var(--half-whole);
+  }
+
+  /* The row is its ground here, and between two halves that meet its own would be a line. */
+  .sx-dock[data-at='page'] .sx-s-edge {
+    visibility: hidden;
+  }
+
+  /* As far under the edge as the other comes up. */
+  .sx-dock[data-at='page'] .sx-home-mark .sx-s-half[data-half='right'] {
+    transform: translateY(var(--sx-row-room)) var(--half-right);
+  }
+
+  .sx-dock[data-at='page'] .sx-s-half:not(.sx-s-edge) > svg > path {
+    pointer-events: none;
+  }
+
+  /* Nothing is to be seen of it under the bar of the browser. */
+  :root:not([data-travel='sheet']) .sx-dock[data-at='page'] .sx-s-half[data-half='right'] {
+    visibility: hidden;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-dock :is(.sx-home-mark, .sx-s-half, .sx-s-half > svg) {
+  .sx-dock .sx-s-half > svg {
     transition: none;
   }
 }

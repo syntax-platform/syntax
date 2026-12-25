@@ -12,7 +12,7 @@ const MOVE_MS = 560
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 
 /** Home's S while it is closed (opened, it is two halves in two places), or the sign-in screen's. */
-const LANDS_ON = '.sx-dock[data-at="closed"] .sx-home-mark > .sx-s, .sx-shell-mark > .sx-s, [data-boot-lands] > .sx-s'
+const LANDS_ON = '.sx-dock[data-at="closed"] .sx-home-mark > .sx-s, [data-boot-lands] > .sx-s'
 /** The longest a page that is there itself stays behind the S for what it still has to ask for. */
 const WHOLE_MOST_MS = 2500
 

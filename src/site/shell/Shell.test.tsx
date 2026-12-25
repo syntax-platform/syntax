@@ -44,15 +44,18 @@ describe('The bar', () => {
     expect(screen.getByTestId('page-community').closest('[hidden]')).toBeNull()
   })
 
-  it('the house leads to an open Home and the S to a closed one', async () => {
+  it('Home leads to an open Home and the name of Syntax to a closed one, which it is from Home too', async () => {
     open('/library')
     fireEvent.click(screen.getByTestId('place-home'))
     await waitFor(() => expect(at()).toBe('/'))
     expect(screen.getByTestId('home-stage').hasAttribute('data-apart')).toBe(true)
-    expect(screen.getByTestId('place-home').hasAttribute('inert')).toBe(true)
+    expect(marked()).toEqual(['Home'])
+    fireEvent.click(screen.getByTestId('shell-word'))
+    await waitFor(() => expect(screen.getByTestId('home-stage').hasAttribute('data-apart')).toBe(false))
+    expect(at()).toBe('/')
     cleanup()
     open('/library')
-    fireEvent.click(screen.getByTestId('shell-mark'))
+    fireEvent.click(screen.getByTestId('shell-word'))
     await waitFor(() => expect(at()).toBe('/'))
     expect(screen.getByTestId('home-stage').hasAttribute('data-apart')).toBe(false)
   })
@@ -69,6 +72,21 @@ describe('The bar', () => {
     expect(screen.getByTestId('home-stage').hasAttribute('data-apart')).toBe(true)
     fireEvent.keyDown(document.body, { key: 'Escape' })
     await waitFor(() => expect(screen.getByTestId('home-stage').hasAttribute('data-apart')).toBe(false))
+  })
+
+  it('ends where the last of many quick presses leads, with one place marked, also after Back and Forward', async () => {
+    open('/library')
+    for (const id of ['home', 'community', 'home', 'library', 'create', 'home', 'community']) fireEvent.click(screen.getByTestId(`place-${id}`))
+    await waitFor(() => expect(at()).toBe('/community'))
+    expect(marked()).toEqual(['Community'])
+    expect(screen.getByTestId('row').dataset.at).toBe('page')
+    window.history.back()
+    await waitFor(() => expect(marked()).toEqual(['Home']))
+    expect(screen.getByTestId('row').dataset.at).toBe('open')
+    window.history.forward()
+    await waitFor(() => expect(marked()).toEqual(['Community']))
+    expect(screen.getByTestId('row').dataset.at).toBe('page')
+    expect(document.documentElement.dataset.travel).toBeUndefined()
   })
 
   it('is not there in a lesson, which has the window to itself', () => {
