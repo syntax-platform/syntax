@@ -23,12 +23,13 @@ import {
 import { holdsUnsentWork, startAccountSync, type AccountSync } from '../sync/accountSync'
 import { DEVICE_OWNER_KEY } from '../sync/syncState'
 import { readAllCourseProgress, readLocalLessonActivityRecords } from '../../courses'
-import { clerkAppearance, clerkLocalization } from './clerkTheme'
+import { clerkAppearance, clerkWords } from './clerkTheme'
 import { lazyClerkUi } from './clerkLazyUi'
 import { WELCOME_TAB_EVENT } from '../../welcome/welcomeTab'
 import { chooseDevHome, inDevHome, usingRealAccount } from '../dev/devHome'
 import { logInfo, logWarn } from '../log'
 import { readFormAddress } from '../../welcome/returnPath'
+import { useOpensNext } from '../../welcome/opensNext'
 import { AGE_METADATA_KEY, isAgeAnswer, readAgeAnswer, rememberAgeAnswer } from '../../welcome/ageAnswer'
 import './clerkAppearance.css'
 
@@ -437,6 +438,9 @@ function ClerkAuthProvider({ children, publishableKeyOverride }: SyntaxAuthProvi
     [clerkEnabled, publishableKey],
   )
 
+  const opensNext = useOpensNext()
+  const words = useMemo(() => clerkWords(opensNext), [opensNext])
+
   useEffect(() => {
     if (!clerkEnabled) {
       warnMissingClerkKeyOnce()
@@ -464,7 +468,7 @@ function ClerkAuthProvider({ children, publishableKeyOverride }: SyntaxAuthProvi
       routerPush={clerkRouterPush}
       routerReplace={clerkRouterReplace}
       appearance={clerkAppearance}
-      localization={clerkLocalization}
+      localization={words}
       ui={ui}
     >
       <ClerkAccountBridge>{children}</ClerkAccountBridge>

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { SignIn, SignUp } from '@clerk/react'
 import { onClerkUiFailed } from '../core/auth/clerkLazyUi'
-import { clerkEmbedAppearance, clerkLocalization, FORM_TITLES } from '../core/auth/clerkTheme'
+import { clerkEmbedAppearance, clerkLocalization, clerkWords, FORM_TITLES } from '../core/auth/clerkTheme'
 import { logInfo, logWarn } from '../core/log'
+import { useOpensNext } from './opensNext'
 import type { WelcomeForm } from './returnPath'
 
 export const FORM_TIMEOUT_MS = 12_000
@@ -79,11 +80,6 @@ const FIELDS = {
   'sign-in': [clerkLocalization.formFieldLabel__emailAddress_username],
 } as const
 
-const SUBTITLES = {
-  'sign-up': clerkLocalization.signUp?.start?.subtitle,
-  'sign-in': clerkLocalization.signIn?.start?.subtitle,
-} as const
-
 /** Clerk's test keys draw a "Development mode" line under the form; the shape keeps room for it too. */
 const DEVELOPMENT_KEYS = (import.meta.env.VITE_CLERK_PUBLISHABLE_KEY ?? '').startsWith('pk_test_')
 
@@ -93,10 +89,12 @@ const DEVELOPMENT_KEYS = (import.meta.env.VITE_CLERK_PUBLISHABLE_KEY ?? '').star
  * the screen moves when the form takes its place.
  */
 export function FormShape({ form }: { form: WelcomeForm }) {
+  const words = clerkWords(useOpensNext())
+  const start = form === 'sign-up' ? words.signUp?.start : words.signIn?.start
   return (
     <div className="sx-wel-shape" role="status" aria-busy="true" aria-label="Loading the form" data-testid="welcome-form-loading" data-dev={DEVELOPMENT_KEYS || undefined}>
       <h1 className="sx-ck-title">{FORM_TITLES[form]}</h1>
-      <p className="sx-ck-subtitle">{SUBTITLES[form]}</p>
+      <p className="sx-ck-subtitle">{start?.subtitle}</p>
       <span className="sx-wel-shape-social" aria-hidden="true">
         <i className="sx-shape sx-wel-shape-box is-capsule" />
         <i className="sx-shape sx-wel-shape-box is-capsule" />

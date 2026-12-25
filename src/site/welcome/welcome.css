@@ -150,12 +150,6 @@
   height: 61px;
 }
 
-@media (max-width: 639px) {
-  .sx-wel-shape-social {
-    grid-template-columns: 1fr;
-  }
-}
-
 .sx-wel-switch {
   display: flex;
   align-items: center;
