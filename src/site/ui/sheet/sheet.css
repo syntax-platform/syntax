@@ -18,6 +18,11 @@ html[data-covered] body {
   padding-right: var(--sx-scroll-bar, 0px);
 }
 
+/* Safari draws nothing fixed past the keyboard's edge, so the page would show there, sharp. Nobody reads it while writing. */
+html[data-covered][data-writing] body > :not(.sx-pile) {
+  visibility: hidden;
+}
+
 /* One acrylic ground under the whole pile. It is ready at full strength and only fades. */
 .sx-pile-ground,
 .sx-pile-hush {

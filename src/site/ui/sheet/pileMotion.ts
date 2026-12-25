@@ -347,18 +347,25 @@ export function mount(at: HTMLElement): void {
   hush = ground.nextElementSibling as HTMLElement
   measure()
   const resized = () => {
-    if (!wins.size) return
     const was = phone
     // The keyboard takes part of the screen on an iPhone without the page hearing of it: the pile stands on top of it.
     const seen = window.visualViewport
-    const hidden = seen && seen.scale === 1 ? Math.max(0, window.innerHeight - seen.height - seen.offsetTop) : 0
-    host!.style.bottom = `${hidden}px`
+    const covered = seen && seen.scale === 1 ? window.innerHeight - seen.height : 0
+    // It stands in exactly the part that is seen: Safari also slides the page up to show the field.
+    const hidden = wins.size > 0 && covered > 100
+    const writing = phone && hidden
+    host!.style.inset = hidden ? `${seen!.offsetTop}px 0 auto` : ''
+    host!.style.height = hidden ? `${seen!.height}px` : ''
+    document.documentElement.toggleAttribute('data-writing', writing && !host!.hasAttribute('data-aside'))
+    if (!wins.size) return
     measure()
     for (const win of wins.values()) {
       win.w = win.el.offsetWidth
       win.h = win.el.offsetHeight
     }
     if (!drag) arrange({ still: was !== phone || !hidden })
+    // The sheet may be shorter now, with the field below its edge.
+    if (writing && host!.contains(document.activeElement)) document.activeElement!.scrollIntoView({ block: 'center' })
   }
   window.addEventListener('resize', resized)
   window.visualViewport?.addEventListener('resize', resized)

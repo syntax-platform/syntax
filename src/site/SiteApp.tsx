@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Router, useLocation, useSearch, type BaseLocationHook } from 'wouter'
 import { useAccountState } from './account/accountState'
 import { COMMUNITY } from './community/communityPath'
@@ -14,8 +14,8 @@ import { whenIdle } from './core/whenIdle'
 import { useSiteCourses } from './courses'
 import { useLearned } from './courses/learned'
 import { OPEN_TO_ALL } from './create/createPlace'
-import { keptMakes } from './create/makesKept'
 import { defaultResolveCourseName, inAdmin, movedAddress, NOT_HERE, parseSiteRoute } from './frame/routeState'
+import { pageFiles } from './frame/routePreload'
 import { usePageDepth } from './frame/usePageDepth'
 import { useRouteEffects } from './frame/useRouteEffects'
 import { notify } from './notice/notify'
@@ -28,6 +28,7 @@ import { useDoings } from './search/useDoings'
 import type { CatalogStatus } from './settings/AddPage'
 import { useGo } from './shell/lessonDoor'
 import { goBack, parentOf, useSitePlace, useUnderPlace, type NavigateOptions } from './shell/place'
+import { PLACES } from './shell/placeList'
 import { Shell } from './shell/Shell'
 import { WelcomeGate } from './welcome/WelcomeGate'
 import { applyEntryAfterLoad, useWelcomeHold } from './welcome/welcomeStore'
@@ -45,7 +46,7 @@ const States = () =>
       <DevStatePanel />
     </Suspense>
   ) : null
-const AskMakes = lazy(() => import('./create/useMakes'))
+const AskMakes = lazy(() => import('./create/AskMakes'))
 
 export interface SiteAppProps {
   channelOverride?: SyntaxChannel
@@ -83,10 +84,6 @@ function SiteAppInner({ channelOverride, startedWithoutExtensions = false, catal
 
   useEffect(() => (IN_TEST ? undefined : whenIdle(() => NEXT_PAGES.forEach(page => void page.preload()))), [])
   useEffect(() => (IN_TEST ? undefined : drawAhead(allKnown.map(({ id, cover }) => ({ id, ...cover })))), [allKnown])
-  // Once on a device, when there is nothing else to do: which of its two pages Create opens on.
-  const [asking, setAsking] = useState(false)
-  const stopAsking = useCallback(() => setAsking(false), [])
-  useEffect(() => (signedIn && !IN_TEST && keptMakes() === null ? whenIdle(() => setAsking(true)) : undefined), [signedIn])
 
   /** What an address says. A course that is not known is not here; one that is switched off opens its page and no lesson. */
   const routeOf = useCallback((address: string) => {
@@ -150,34 +147,56 @@ function SiteAppInner({ channelOverride, startedWithoutExtensions = false, catal
   const page = useMemo(() => (left ? routeOf(left.path) : { route, course }), [left, routeOf, route, course])
   usePageDepth(page.route.cleanPath, page.route.pageKey)
   const showingPage = page.route.cleanPath !== '/'
-  const drawn = useMemo(
-    () => (
-      <KeptPages pageKey={page.route.pageKey} showing={showingPage}>
-        {showingPage ? (
-          <SitePage
-            key={page.route.pageKey}
-            dev={dev}
-            route={page.route}
-            search={left ? left.search : search}
-            signedIn={signedIn}
-            channel={channel}
-            isOffline={isOffline}
-            settings={settings}
-            course={page.course}
-            inLibrary={courses.some(item => item.id === page.course?.id)}
-            coursesComing={coursesComing}
-            catalogStatus={catalogStatusOverride ?? 'ready'}
-            onRefreshCourses={refreshCourses}
-            onNavigate={go}
-            onBack={back}
-            onNotice={pushNotice}
-            onActionNotice={pushActionNotice}
-          />
-        ) : null}
+  // One after another, each once the browser has nothing else to do and its files are in. Create asks first which of its two pages it is.
+  const [readyPlaces, setReadyPlaces] = useState(0)
+  const [asking, setAsking] = useState(false)
+  const placeReady = useCallback(() => {
+    setAsking(false)
+    startTransition(() => setReadyPlaces(n => n + 1))
+  }, [])
+  useEffect(() => {
+    const next = PLACES[readyPlaces]
+    if (IN_TEST || !signedIn || !next) return
+    let off = false
+    const idle = whenIdle(() => void Promise.resolve(pageFiles(next.path)).then(() => {
+      if (off) return
+      if (next.path === '/create') setAsking(true)
+      else placeReady()
+    }))
+    return () => {
+      off = true
+      idle()
+    }
+  }, [readyPlaces, signedIn, placeReady])
+  const drawn = useMemo(() => {
+    const draw = ({ route, course }: ReturnType<typeof routeOf>, search: string) => (
+      <SitePage
+        key={route.pageKey}
+        dev={dev}
+        route={route}
+        search={search}
+        signedIn={signedIn}
+        channel={channel}
+        isOffline={isOffline}
+        settings={settings}
+        course={course}
+        inLibrary={courses.some(item => item.id === course?.id)}
+        coursesComing={coursesComing}
+        catalogStatus={catalogStatusOverride ?? 'ready'}
+        onRefreshCourses={refreshCourses}
+        onNavigate={go}
+        onBack={back}
+        onNotice={pushNotice}
+        onActionNotice={pushActionNotice}
+      />
+    )
+    const ahead = new Map(PLACES.slice(0, readyPlaces).map(({ path }) => routeOf(path)).map(place => [place.route.pageKey, draw(place, '')]))
+    return (
+      <KeptPages pageKey={page.route.pageKey} showing={showingPage} ahead={ahead}>
+        {showingPage ? draw(page, left ? left.search : search) : null}
       </KeptPages>
-    ),
-    [page, showingPage, dev, left, search, signedIn, channel, isOffline, settings, courses, coursesComing, catalogStatusOverride, refreshCourses, go, back],
-  )
+    )
+  }, [page, showingPage, readyPlaces, routeOf, dev, left, search, signedIn, channel, isOffline, settings, courses, coursesComing, catalogStatusOverride, refreshCourses, go, back])
 
   if (route.cleanPath === '/welcome') {
     // Setting up an account is its own full-screen experience: no bar, nothing over it. `?step=` opens one of its screens.
@@ -207,7 +226,7 @@ function SiteAppInner({ channelOverride, startedWithoutExtensions = false, catal
     >
       {showErrorPreview && <ErrorPreviewThrower />}
       {drawn}
-      {asking && <Suspense fallback={null}><AskMakes onKnown={stopAsking} /></Suspense>}
+      {asking && <Suspense fallback={null}><AskMakes onReady={placeReady} /></Suspense>}
       <States />
       <LogViewer channel={channel} />
     </Shell>

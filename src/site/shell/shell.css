@@ -133,12 +133,6 @@
   margin-inline: 2px;
 }
 
-.sx-shell-start > .sx-back-button {
-  --line-in: 10px;
-  min-width: 44px;
-  padding: 0 10px;
-}
-
 .sx-shell-name {
   align-self: center;
   padding: 0 10px 0 7px;
@@ -150,16 +144,21 @@
   white-space: nowrap;
 }
 
-/* On an open Home a computer has the name, which closes it, and a phone the arrow. */
-@media (min-width: 900px) {
-  .sx-shell-start:not([data-at='place'], [data-at='page']) > .sx-back-button {
-    display: none;
-  }
-}
-
+/* In a hand the S of Home itself comes to stand here (row/fold.ts); this is what is pressed under it. */
 @media (max-width: 899px) {
   .sx-shell-start > .sx-shell-word {
-    display: none;
+    width: 44px;
+    margin-inline: 0;
+  }
+
+  .sx-shell-word > .sx-word {
+    visibility: hidden;
+  }
+
+  .sx-shell-start:is([data-at='open'], [data-at='closed'], [data-at='away']) {
+    background: none;
+    transform: none;
+    transition: none;
   }
 }
 
@@ -296,7 +295,7 @@
   }
 }
 
-/* The end of every page comes clear of the row at the bottom (row.css). */
+/* The end of every page comes clear of the row at the bottom (row/tabs.css). */
 @media (max-width: 899px) {
   .sx-shell[data-ground='page'] .sx-site-main {
     padding-bottom: calc(var(--sx-row-room) + 32px);

@@ -11,7 +11,6 @@ import type { Doing } from '../search/useDoings'
 import { Slot } from '../slots/Part'
 import { quietFocus } from '../ui/quietFocus'
 import { keepArrivalRoute } from '../welcome/returnPath'
-import { BackArrow } from './BackArrow'
 import { showAtEnd } from './barEnd'
 import { openHome, useHomeOpen, usePageUnder, type NavigateOptions } from './place'
 import { PLACES } from './placeList'
@@ -34,7 +33,7 @@ function placeName(route: RouteState): string {
 }
 
 /**
- * On an open Home the name of Syntax, which closes it (in a hand the arrow does); on a page the S, which leads to the very
+ * On an open Home the name of Syntax, which closes it (in a hand the S, which Row.tsx draws there); on a page the S, which leads to the very
  * beginning. The places of the row have the S alone: the marked name says where you are and leads everywhere, and Create's
  * steps have their own way back. Every page further in has its own name beside the S, which only says where you are. They are two grounds
  * in one corner, so one can fade into the other on the way (sheet.css); a page's stays until its page has gone.
@@ -77,7 +76,6 @@ function Start({ route, onNavigate }: Pick<ShellBarProps, 'route' | 'onNavigate'
         <button type="button" className="sx-shell-word" data-line="" aria-label="Syntax, Close Home" title="Close Home" data-testid="shell-word" onClick={close}>
           <SyntaxWord />
         </button>
-        <BackArrow onBack={close} testId={home ? 'shell-back' : 'home-back'} />
       </div>
     </>
   )

@@ -2,6 +2,7 @@ import { flushSync } from 'react-dom'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { whenIdle } from '../core/whenIdle'
 import { fromFirstPicture } from '../ui/motion/firstPicture'
+import { inHand } from './hand'
 import { keepUnder, letGo, type Mover } from './place'
 import { PLACES } from './placeList'
 
@@ -73,7 +74,8 @@ export function moving(ms: number): void {
 export const travel = (path: string): Mover => (to, show, back) => {
   const way = wayBetween(path, to)
   const page = document.getElementById('site-main-content')
-  if (!way || !page?.getAnimations || prefersReducedMotion() || document.hidden) {
+  // In a hand nothing slides: a page as long as this one is too much for a phone to move, and the tab says where you went.
+  if (!way || inHand() || !page?.getAnimations || prefersReducedMotion() || document.hidden) {
     if (document.documentElement.dataset.travel !== undefined) end()
     return show()
   }
@@ -82,7 +84,7 @@ export const travel = (path: string): Mover => (to, show, back) => {
   flushSync(show)
   if (way === 'across') {
     // The page that arrived is already in place; the glide is only a transform, so it can run on the compositor.
-    const shift = sideOf(path, to, back) * (window.innerWidth < 640 ? 18 : 26)
+    const shift = sideOf(path, to, back) * 26
     const content = page.querySelector<HTMLElement>('.sx-page-motion')
     if (content) content.style.willChange = 'transform'
     const glide = content?.animate([{ transform: `translateX(${shift}px)` }, {}], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
