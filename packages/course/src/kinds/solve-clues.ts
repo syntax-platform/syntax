@@ -137,7 +137,8 @@ function solved(input: SolveCluesInput) {
   return found
 }
 /** Groups of clues, the smallest first. */
-const masksOf = (n: number) => Array.from({ length: 1 << n }, (_, mask) => mask).sort((a, b) => bitsOf(a, n).length - bitsOf(b, n).length || a - b)
+const masksOf = (n: number) => Array.from({ length: 1 << n }, (_, mask) => ({ mask, size: bitsOf(mask, n).length }))
+  .sort((a, b) => a.size - b.size || a.mask - b.mask).map(({ mask }) => mask)
 
 interface Step { thing: number; place: number; clues: number[] }
 
