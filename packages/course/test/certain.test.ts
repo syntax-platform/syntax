@@ -87,6 +87,7 @@ describe('certainFaults', () => {
     const pick = (text: string) => toldAbove(page('choose-one', { prompt: 'Which water?', answer: 'a', choices: [{ id: 'a', label: 'Warm on your wrist' }, { id: 'b', label: 'Too hot to touch' }] }, [{ text }]))
     expect(pick('Water that is warm on your wrist is safe.')).toBe(true)
     expect(pick('Some is warm on your wrist, some too hot to touch.')).toBe(false)
+    expect(above('', 'Divide by 10: $250 \\div 10 = 25$. What is one tenth of 250?')).toBe(true)
   })
 
   it('finds a program that cannot start, unless that is what the page is about', () => {

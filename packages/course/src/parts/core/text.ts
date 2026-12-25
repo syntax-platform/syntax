@@ -26,6 +26,9 @@ export function pieces(text: string): Piece[] {
   return out
 }
 
+/** How many letters a question may have, with the short sentence that leads into it. */
+export const QUESTION_HOLDS = 110
+
 /** The text with its marks taken off, for comparing two options and for counting length. */
 export function plain(text: string): string {
   return pieces(text).map(p => p.body).join('').replace(/\s+/g, ' ').trim()

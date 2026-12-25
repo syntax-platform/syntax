@@ -9,7 +9,7 @@ export const examples: Example[] = [
     title: 'Brackets',
     shows: 'The plain case: two spaces, five tiles, two named mistakes and a reason for the right answer.',
     input: {
-      prompt: 'Multiply out the bracket. Put a tile in each space so both sides are equal.',
+      prompt: 'Which tiles make both sides equal?',
       line: '3(x + 4) = ? x + ?',
       tiles: ['3', '4', '7', '12', '1'],
       mistakes: [

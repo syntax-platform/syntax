@@ -23,7 +23,7 @@ export const examples: Example[] = [
     title: 'A number, worked out',
     shows: 'The numbers pad. The form is one number, so typing the sum itself is not enough.',
     input: {
-      prompt: 'A school orders 12 boxes of pencils, with 18 pencils in each box. How many pencils is that?',
+      prompt: 'How many pencils are in 12 boxes of 18?',
       sameAs: '12 \\times 18',
       form: 'number',
       mistakes: [{ entry: '30', say: 'That adds the boxes and the pencils. Each of the 12 boxes holds 18.' }],

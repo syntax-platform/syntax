@@ -65,11 +65,9 @@ A lesson is 7 to 9 pages:
 
 On every page:
 
-- The question is one sentence of about ten words that asks one thing, or says what to make. Above it stands only what the picture cannot show, never how to work it out, in three sentences at most.
+- **The question is one sentence that needs nothing above it:** "What does a 12-hour clock show 4 hours after 10?" Its other facts are in a figure or were on the page before. If neither can hold them, take another case. At most one short sentence leads in, as for a new sign: "`>=` means that much or more. How do you make 20 free?"
 - `why` comes after a right answer and is made the same way: why it came out so, not what they just did. "Both are half, but the cut is half of a bigger number." A sum has a step on each line.
 - A wrong choice is what somebody who half understands would say. Its `hint` says what their answer did, never the right one: "You counted the 5 too. Is 5 less than 5?" Where they type or fill in, `mistakes` does the same.
-- Show a new symbol with its meaning in `before`.
-- What has to be seen stands in a figure. If none can show it, take another case.
 - A rule says when it holds: "when every side is as likely". Before "all", "always", "never" or "nothing", try an odd case.
 
 ## Look back

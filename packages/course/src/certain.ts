@@ -3,6 +3,7 @@
 // Each was run over 2,580 pages that AIs wrote, and stays only while it is nearly never wrong.
 import type { PageDoc } from './doc.js'
 import { saidIn } from './said.js'
+import { leadOf } from './question.js'
 import { falseSum, wrongReply } from './sums.js'
 
 export type CertainCode = 'false-sum' | 'wrong-reply' | 'thinking-aloud' | 'python-error' | 'not-code'
@@ -152,15 +153,21 @@ export function onlyPress(prompt: string, answer: string): boolean {
 }
 
 const bare = (said: string) => said.replace(/[*`$\\£€]/g, '').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/\s+/g, ' ').trim().replace(/\.$/, '').toLowerCase()
-/** An answer that already stands above its question: a choice of three words or more, word for word, or a sum worked out to it. */
+/** An answer that already stands before its question: a choice of three words or more, word for word, or a sum worked out to it. */
 export function toldAbove(page: PageDoc): boolean {
-  const above = bare((page.before ?? []).map(part => ('text' in part ? part.text : '')).join('\n'))
+  const above = (page.before ?? []).map(part => ('text' in part ? part.text : '')).join('\n')
+  const prompt = text((page.input as { prompt?: unknown }).prompt)
   const answer = bare(answerOf(page))
+  if (!answer) return false
+  if (page.kind === 'choose-one' && answer.split(' ').length >= 3) {
+    const told = bare([above, ...leadOf({ input: page.input }).sentences].join('\n'))
+    const others = list((page.input as { choices?: unknown }).choices).map(choice => bare(text(choice.label))).filter(label => label && label !== answer)
+    return told.includes(answer) && !others.some(label => told.includes(label))
+  }
+  if (!/^\d+(?:\.\d+)?%?$/.test(answer)) return false
+  const sum = new RegExp(`\\d[\\d.]*\\)?%? ?(?:[-+×÷*/−]|times|div|x|of) ?\\(?\\d[\\d.%]*\\)? ?= ?${answer.replace('.', '\\.')}(?![\\d%]|\\.\\d)`, 'g')
   // "Alex's answer is £105. What is the right one?" is a question about his work.
-  if (!above || !answer || plainly(text((page.input as { prompt?: unknown }).prompt)).includes(plainly(answer))) return false
-  const others = list((page.input as { choices?: unknown }).choices).map(choice => bare(text(choice.label))).filter(label => label && label !== answer)
-  if (page.kind === 'choose-one' && answer.split(' ').length >= 3) return above.includes(answer) && !others.some(label => above.includes(label))
-  return /^\d+(?:\.\d+)?%?$/.test(answer) && new RegExp(`\\d\\)?%? ?(?:[-+×÷*/−]|times|div|x|of) ?\\(?\\d[\\d.%]*\\)? ?= ?${answer.replace('.', '\\.')}(?![\\d%]|\\.\\d)`).test(above)
+  return sum.test(bare(`${above}\n${prompt}`)) && !plainly(bare(prompt).replace(sum, ' ')).includes(plainly(answer))
 }
 
 const NOT_ASKED = new Set(['text', 'read-code', 'plot', 'write-code'])
