@@ -88,7 +88,7 @@ const POP_UPS = [
   ['search opens', shown('search-open')],
   ['search closes', 'Escape'],
   ['you opens', shown('profile-button')],
-  ['Home to Profile', '[data-testid="profile-menu-profile"], button[data-testid="profile-panel-head"]'],
+  ['Home to Profile', shown('profile-menu-profile')],
   ['Profile to Home', shown('place-home')],
   ['Home to Library again', shown('place-library')],
   ['lesson opens', '[data-testid^="open-lesson-"]:not([inert] *)'],
@@ -109,8 +109,7 @@ const CREATE_DESK = [
 ]
 const CREATE_PHONE = [
   ['closed Home to open Home', shown('home-mark')],
-  ['places open again', shown('profile-button')],
-  ['Home to Create', shown('profile-menu-create')],
+  ['Home to Create', shown('place-create')],
   ['Create Next', shown('create-next')],
   ['Create Claude', shown('create-ai-claude')],
   ['Create All AIs', shown('create-back')],
@@ -129,14 +128,12 @@ const ON_A_DESK = [
   ...DESK_MENU,
   ...POP_UPS,
 ]
-/** In a hand Home and Library are tabs, and your picture's menu has the other places. */
 const IN_A_HAND = [
   ['S opens', shown('home-mark')],
   ['Home to Library', shown('place-library')],
   ['course opens', `${shown('library-course-row')}:nth(1)`],
   ['Library to Home', shown('place-home')],
-  ['places open', shown('profile-button')],
-  ['Home to Community', shown('profile-menu-community')],
+  ['Home to Community', shown('place-community')],
   ['back to Home', 'Back'],
   ...POP_UPS,
 ]
@@ -155,7 +152,7 @@ const FIRST = [
   ['menu opens', '/library', 'site-menu-trigger'],
   ['search opens', '/library', 'search-open'],
   ['you opens', '/library', 'profile-button'],
-].filter(([, , id]) => !options.phone || !['place-community', 'site-menu-trigger'].includes(id))
+].filter(([, , id]) => !options.phone || id !== 'site-menu-trigger')
 const WATCHED = 1400
 const TRACED = name => ({ path: `trace-${name.replaceAll(' ', '-')}.json`, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.invalidationTracking', 'disabled-by-default-v8.cpu_profiler', 'v8.execute', 'blink.user_timing'] })
 

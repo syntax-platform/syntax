@@ -1,22 +1,21 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Bug, ChevronRight, Compass, Layers, LogOut, Newspaper, PenLine, Settings, ShieldCheck, Terminal, User, Volume2, type LucideIcon } from 'lucide-react'
+import { ChevronRight, LogOut, Newspaper, Settings, ShieldCheck, type LucideIcon } from 'lucide-react'
 import type { SiteAccount } from '../account'
 import { useAdminPower } from '../admin/adminPower'
-import { setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
-import { openLogViewer } from '../core/dev/logViewerControl'
-import { ThemeChoice } from '../core/theme/ThemeChoice'
-import { Switch } from '../ui/action'
-import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
+import { MenuItem, MenuPanel } from '../ui/menu'
 import { logInfo } from '../core/log'
 import { hideAtEnd, showAtEnd, useAtEnd } from '../shell/barEnd'
-import type { ShellMenuModel } from '../shell/ShellMenu'
+import { BuilderTools, type ShellMenuModel } from '../shell/ShellMenu'
+import { QuickSettings } from '../shell/QuickSettings'
+import { FramedWorld } from '../shell/World'
 import { routePreloadProps } from './routePreload'
+import '../shell/barPanel.css'
 
 /**
  * The profile menu (plan/design/profile-menu.md). Signed in, the round profile button opens it instead
  * of going to Profile; a modifier-click still opens #/profile. Signed out, the button stays a plain link to Profile
- * (DesktopBar keeps that path). It is the shared menu (ui/menu) with a header that says who you are: your picture, your
- * name, your account and one line about your progress.
+ * (DesktopBar keeps that path). It is the shared menu (ui/menu) on the bar's own ground (shell/barPanel.css), and starts
+ * with you in today's picture, which leads to your profile.
  */
 export interface ProfileMenuModel {
   /** Finished lessons, counted from the account's own data as Profile counts them. */
@@ -31,9 +30,9 @@ export interface ProfileMenuProps extends ProfileMenuModel {
   path: string
   onNavigate: (path: string) => void
   ariaLabel: string
-  /** Your picture: the photo or your initial. The round button shows it, and the header larger. */
+  /** Your picture: the photo or your initial. The round button shows it, and the menu larger. */
   picture: ReactNode
-  /** In a hand it is the one menu: every place without a tab, and what the desk's own menu holds. */
+  /** In a hand it is the one menu, so it also has what the desk's own menu holds. */
   hand?: ShellMenuModel
 }
 
@@ -118,30 +117,6 @@ export function ProfileMenu({
   )
 
   const name = account?.displayName?.trim() || 'Your Account'
-  const subline = account?.email ?? null
-
-  const who = (
-    <>
-      <span className="sx-profile-menu-head-picture" aria-hidden="true" data-testid="profile-header-picture">
-        {picture}
-      </span>
-      <span className="sx-profile-menu-head-who">
-        <span className="sx-profile-menu-head-name" data-testid="profile-panel-name">
-          {name}
-        </span>
-        {subline && (
-          <span className="sx-profile-menu-head-line" data-testid="profile-panel-sub">
-            {subline}
-          </span>
-        )}
-        {stats && (
-          <span className="sx-profile-menu-head-line" data-testid="profile-panel-summary">
-            {profileSummary(stats.lessons)}
-          </span>
-        )}
-      </span>
-    </>
-  )
 
   return (
     <div ref={wrapRef} className="sx-profile-menu" data-testid="profile-menu" data-open={open || undefined}>
@@ -181,65 +156,29 @@ export function ProfileMenu({
         initialFocus={focusOnOpen}
         anchorRef={buttonRef}
         testId="profile-panel"
-        className="sx-profile-panel"
+        className="sx-bar-panel"
         drops
       >
-        {hand ? (
-          <button type="button" role="menuitem" className="sx-profile-menu-head" data-testid="profile-panel-head" {...routePreloadProps('/profile')} onClick={then(() => onNavigate('/profile'))}>
-            {who}
-            <ChevronRight {...ICON} />
-          </button>
-        ) : (
-          <div className="sx-profile-menu-head" data-testid="profile-panel-head">{who}</div>
-        )}
-        <MenuSeparator />
-        <div className="sx-site-menu-group">
-          {hand ? (
-            <>
-              {place('/create', 'Create', PenLine)}
-              {place('/community', 'Community', Compass)}
-              {place('/whats-new', "What's New", Newspaper)}
-            </>
-          ) : (
-            place('/profile', 'Your Profile', User)
-          )}
+        <button type="button" role="menuitem" className="sx-me" aria-label={`${name}, Your Profile`} data-testid="profile-menu-profile" {...routePreloadProps('/profile')} onClick={then(() => onNavigate('/profile'))}>
+          <span className="sx-me-sky"><FramedWorld /></span>
+          <span className="sx-me-picture" aria-hidden="true">{picture}</span>
+          <span className="sx-me-words">
+            <span className="sx-me-name" data-testid="profile-panel-name">{name}</span>
+            {stats && <span data-testid="profile-panel-summary">{profileSummary(stats.lessons)}</span>}
+          </span>
+          <ChevronRight size={20} strokeWidth={2.4} aria-hidden="true" />
+        </button>
+        <div className="sx-bar-keys">
+          {hand && place('/whats-new', "What's New", Newspaper)}
           {place('/settings', 'Settings', Settings)}
           {power && !path.startsWith('/admin') && place('/admin', 'Admin', ShieldCheck)}
         </div>
-        {hand && (
-          <>
-            <MenuSeparator />
-            <div className="sx-site-menu-group">
-              <ThemeChoice wide value={hand.colorMode} onChange={hand.onColorMode} testId="quick-theme" />
-              <div className="sx-menu-item">
-                <span className="sx-menu-item-icon" aria-hidden="true"><Volume2 {...ICON} /></span>
-                <span className="sx-menu-item-label">Sounds</span>
-                <Switch checked={hand.soundOn} onCheckedChange={hand.onSound} ariaLabel="Sounds" data-testid="quick-sound" />
-              </div>
-            </div>
-          </>
-        )}
-        {onSignOut && (
-          <>
-            <MenuSeparator />
-            <div className="sx-site-menu-group">
-              <MenuItem icon={<LogOut {...ICON} />} testId="profile-menu-sign-out" onSelect={then(onSignOut)}>
-                Sign Out
-              </MenuItem>
-            </div>
-          </>
-        )}
-        {(hand?.showStates || hand?.showLogs) && (
-          <>
-            <MenuSeparator />
-            <div className="sx-site-menu-group is-tools">
-              {import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && (
-                <MenuItem icon={<Bug {...ICON} />} onSelect={then(() => window.dispatchEvent(new Event('syntax-report')))}>Report</MenuItem>
-              )}
-              {hand.showStates && <MenuItem icon={<Layers {...ICON} />} testId="site-menu-states" onSelect={then(() => setDevStatesMenuOpen(true))}>States</MenuItem>}
-              {hand.showLogs && <MenuItem icon={<Terminal {...ICON} />} testId="site-menu-logs" onSelect={then(openLogViewer)}>Logs</MenuItem>}
-            </div>
-          </>
+        {hand && <QuickSettings menu={hand} />}
+        {(onSignOut || hand) && (
+          <div className="sx-bar-foot">
+            {onSignOut && <MenuItem icon={<LogOut {...ICON} />} testId="profile-menu-sign-out" onSelect={then(onSignOut)}>Sign Out</MenuItem>}
+            {hand && <BuilderTools menu={hand} then={then} />}
+          </div>
         )}
       </MenuPanel>
     </div>

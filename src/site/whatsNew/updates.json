@@ -4,15 +4,41 @@
     "version": "v0.2.27",
     "date": "2026-12-24",
     "small": true,
-    "name": "Named on iPhone Too",
-    "intro": "The course a link leads to is now named in Safari as well.",
+    "name": "The S Is Back",
+    "intro": "On a phone the bar with the S is back, bigger, and your menu is part of it.",
     "parts": [
+      {
+        "title": "On a Phone",
+        "points": [
+          {
+            "lead": "The bar.",
+            "text": "Library, Community and Create stand between the halves of the S again, in larger words."
+          },
+          {
+            "lead": "Your finger.",
+            "text": "The place you touch lights up at once, and the line slides to it."
+          }
+        ]
+      },
+      {
+        "title": "Your Menu",
+        "points": [
+          {
+            "lead": "Out of the bar.",
+            "text": "Press your picture and the bar itself comes down, with you in today's pixel world."
+          },
+          {
+            "lead": "Quick settings.",
+            "text": "Light, Dark, Auto and Sounds are pictures you press."
+          }
+        ]
+      },
       {
         "title": "Create Your Account",
         "points": [
           {
             "lead": "In Safari.",
-            "text": "The sign-up page names the course that opens next from its first moment, in every browser."
+            "text": "The sign-up page names the course that opens next in every browser."
           }
         ]
       }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import type { SiteAccount } from '../account'
 import type { Doing } from '../search/useDoings'
 import type { SyntaxChannel } from '../core/channel'
@@ -17,10 +17,7 @@ import { PLACES } from './placeList'
 import { ShellBar } from './ShellBar'
 import type { ShellMenuModel } from './ShellMenu'
 import { usePageEscape } from '../core/escape'
-import { paintStrip } from '../core/theme/colorMode'
 import { quietFocus } from '../ui/quietFocus'
-import { useMedia } from '../ui/useMedia'
-import { HAND } from './hand'
 import { Row } from './row/Row'
 import { World } from './World'
 import '../frame/frame.css'
@@ -76,9 +73,6 @@ export function Shell({
   useStillPage()
   const alone = hasWindowToItself(route)
   const home = route.cleanPath === '/'
-  const hand = useMedia(HAND)
-  const sky = home || !hand
-  useLayoutEffect(() => paintStrip(sky ? 'sky' : 'page'), [sky])
   const library = route.cleanPath === '/library'
   // The page under Home, while its ground is still on its way down.
   const under = usePageUnder()

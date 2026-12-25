@@ -73,8 +73,6 @@ html[data-fits] {
   border-radius: inherit;
 }
 
-/* The profile menu. The panel, rows, hover and
-   motion are the shared menu's (ui/menu); only the width and the header are its own. */
 .sx-profile-menu {
   position: relative;
   display: inline-flex;
@@ -83,67 +81,6 @@ html[data-fits] {
 
 .sx-profile-btn[data-open] {
   background-color: color-mix(in srgb, var(--sx-acrylic), var(--sx-ink) 9%);
-}
-
-.sx-menu-panel.sx-profile-panel {
-  width: 280px;
-  padding: 8px;
-  transform-origin: top right;
-}
-
-/* In the phone's sheet its plates line up with the title. */
-.sx-menu-sheet.sx-profile-panel {
-  margin-inline: 0;
-}
-
-/* Who you are. It is not a row: it does not light up and cannot be chosen. */
-.sx-profile-menu-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 10px 10px 4px;
-}
-
-.sx-profile-menu-head-picture {
-  flex: none;
-  display: grid;
-  width: 48px;
-  height: 48px;
-  overflow: hidden;
-  border-radius: 50%;
-  line-height: 0;
-  pointer-events: none;
-  user-select: none;
-}
-
-.sx-profile-menu-head-picture img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.sx-profile-menu-head-who {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.sx-profile-menu-head-name {
-  font-size: var(--sx-text-item);
-  font-weight: 600;
-  line-height: 1.3;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sx-profile-menu-head-line {
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .sx-profile-avatar {
@@ -282,131 +219,6 @@ html[data-fits] {
 .sx-site-menu-trigger[data-open] .sx-pancake > span:nth-child(1) { transform: translateY(5px) rotate(45deg); }
 .sx-site-menu-trigger[data-open] .sx-pancake > span:nth-child(2) { opacity: 0; transform: scaleX(0); }
 .sx-site-menu-trigger[data-open] .sx-pancake > span:nth-child(3) { transform: translateY(-5px) rotate(-45deg); }
-
-/* The menu your picture opens is one plain list: no tiles and no
-   cards, one line down the signs, one down the words, and each group on a rounded plate. */
-.sx-profile-panel .sx-menu-item .sx-menu-item-icon {
-  width: 20px;
-  height: 20px;
-  color: var(--sx-ink-muted);
-}
-
-.sx-profile-panel .sx-menu-item {
-  gap: 12px;
-}
-
-/* Each group sits on its own rounded plate, and the plates nest: the menu's corner is the plate's plus the gap, the
-   plate's is the row's plus its inset, so every curve runs parallel to the one around it. Air, not a line, parts them. */
-.sx-menu-panel.sx-profile-panel {
-  padding: 6px;
-  border-radius: 20px;
-}
-
-.sx-profile-panel .sx-menu-separator {
-  height: 6px;
-  margin: 0;
-  background: none;
-}
-
-.sx-site-menu-group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 14px;
-  background-color: var(--sx-tint-1);
-}
-
-.sx-profile-panel .sx-site-menu-group .sx-menu-item {
-  border-radius: 10px;
-}
-
-@media (hover: hover) {
-  .sx-profile-panel .sx-site-menu-group .sx-menu-item:not(:disabled):hover {
-    background-color: var(--sx-tint-2);
-  }
-}
-
-.sx-profile-panel .sx-site-menu-group .sx-menu-item:focus-visible {
-  background-color: var(--sx-tint-2);
-}
-
-.sx-profile-panel .sx-site-menu-group .sx-menu-item:not(:disabled):active {
-  background-color: var(--sx-tint-3);
-}
-
-/* In a hand it is the one menu, under your picture: your name leads to your profile, and the rows are as high as a thumb. */
-@media (max-width: 899px) {
-  .sx-menu-panel.sx-profile-panel {
-    right: 5px;
-    width: 290px;
-    padding: 8px;
-    border-radius: 24px;
-    --sx-overlay-y: -10px;
-    --sx-overlay-scale: 0.94;
-  }
-
-  .sx-profile-btn {
-    z-index: calc(var(--sx-z-popover) + 1);
-  }
-
-  button.sx-profile-menu-head {
-    width: 100%;
-    padding: 6px 12px 6px 6px;
-    border: 0;
-    border-radius: 16px;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-  }
-
-  button.sx-profile-menu-head > svg {
-    flex: none;
-    margin-left: auto;
-    color: var(--sx-ink-muted);
-  }
-
-  .sx-profile-panel > * {
-    flex: none;
-  }
-
-  .sx-profile-panel .sx-menu-separator {
-    height: 8px;
-  }
-
-  .sx-profile-panel .sx-site-menu-group {
-    border-radius: 16px;
-  }
-
-  .sx-profile-panel .sx-site-menu-group .sx-menu-item {
-    min-height: 44px;
-    border-radius: 12px;
-    font-size: 1rem;
-  }
-
-  .sx-profile-panel .sx-menu-item-label {
-    flex: 1;
-  }
-
-  .sx-profile-panel .sx-theme-choice {
-    width: calc(100% - 8px);
-    margin: 4px 4px 2px;
-  }
-
-  .sx-profile-panel .is-tools {
-    flex-direction: row;
-  }
-
-  .sx-profile-panel .is-tools .sx-menu-item {
-    flex: 1 1 0;
-    width: auto;
-    min-height: 36px;
-    padding: 0 6px;
-    gap: 6px;
-    font-size: var(--sx-text-meta);
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .sx-skip-link,

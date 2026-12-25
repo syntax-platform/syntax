@@ -139,9 +139,7 @@ function restOf(card: Card, win: Win, depth: number, cards: number, frontHeight:
   if (phone) return { x: 0, y: room.h - (depth ? frontHeight + PHONE_STEP.y * depth : win.h), s: 1 - SMALLER * depth, o: depth > 2 ? 0 : 1 }
   const middle = { x: Math.round((room.w - win.w) / 2), y: Math.round((room.h - win.h) / 2) }
   if (!card.stacks || cards === 1) {
-    const { side, aside } = win.el.dataset
-    if (side !== undefined) return { x: room.w - win.w - 10, y: 10, s: 1, o: 1 }
-    if (aside !== undefined) return { ...middle, x: Math.round(room.w - win.w - Math.max(24, (room.w - 1140) / 2)), s: 1, o: 1 }
+    if (win.el.dataset.aside !== undefined) return { ...middle, x: Math.round(room.w - win.w - Math.max(24, (room.w - 1140) / 2)), s: 1, o: 1 }
     return { ...middle, s: 1, o: 1 }
   }
   const back = Math.min(depth, 3)
@@ -155,7 +153,6 @@ function restOf(card: Card, win: Win, depth: number, cards: number, frontHeight:
 }
 function awayOf(win: Win, at: Pose): Pose {
   if (phone) return { ...at, y: room.h + 12, s: 1, o: 1 }
-  if (win.el.dataset.side !== undefined) return { ...at, x: room.w + 20 }
   return { ...at, y: at.y + 14, s: 0.97, o: 0 }
 }
 

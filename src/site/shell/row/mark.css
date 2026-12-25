@@ -107,17 +107,10 @@
     --mark-at: 46svh;
   }
 
-  .sx-dock[data-home='open'] .sx-home-mark {
-    z-index: calc(var(--sx-z-bar) + 1);
-  }
-
-  /* It is only seen on its way: what stands there, and is pressed, is the tab. */
-  .sx-dock[data-at='open'] .sx-s-half:not(.sx-s-edge) > svg > path {
-    pointer-events: none;
-  }
-
-  html:not([data-travel='turn']) .sx-dock[data-home='open'] .sx-home-mark {
-    visibility: hidden;
+  /* From the edge the row stands on, so that its halves stay with the row while the browser's own bar comes and goes. */
+  .sx-home-mark {
+    top: auto;
+    bottom: calc(100svh - var(--mark-at) - var(--mark-size) / 2);
   }
 }
 
