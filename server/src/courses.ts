@@ -9,6 +9,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
 import { applyOps, checkCourse, craftProblems, craftProblemsAdded, listKinds, listOps, mixChoices, readKind, spellOut, taskOf, upgradeCourse, type CourseDoc, type OpCall } from '@syntax-platform/course'
+import { pictureFor } from '@syntax-platform/course/pictures'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
 import { courseKinds } from '@syntax-platform/course/parts'
 import { shownCodeProblems, workCourse } from '@syntax-platform/course/work'
@@ -380,6 +381,14 @@ async function commit(
 const isOp = (op: unknown): op is OpCall =>
   !!op && typeof op === 'object' && !Array.isArray(op) && typeof (op as { op?: unknown }).op === 'string'
 
+/** A picture said in words, "red guillotine", becomes the name a course keeps: "guillotine-in-red". */
+function sculpted(call: OpCall): OpCall {
+  const args = call.args as { picture?: unknown } | undefined
+  if (call.op !== 'course.set' || typeof args?.picture !== 'string' || args.picture.includes('-')) return call
+  const picture = pictureFor([args.picture])
+  return picture ? { ...call, args: { ...args, picture } } : call
+}
+
 /** The one write: the core's ops, refused with a fix when stale (409) or when the core says no (422). */
 export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unknown, baseVersion?: number, summary?: string, requestId?: unknown) {
   return commit(db, courseId, actor, requestId, async current => {
@@ -402,7 +411,7 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
     const long = tooMuchAtOnce(actor, all.filter(call => call.op === 'lesson.add').length, all.some(call => call.op === 'course.replace'))
     if (long) return long
     // Work only new edits. The inverse and replay operations in the log already have answers.
-    const prepared = workEdits(current.course, spellOut(ops))
+    const prepared = workEdits(current.course, spellOut(ops).map(sculpted))
     if (!prepared.ok) {
       log('warn', 'course.ops_refused', { courseId, fix: prepared.error, actor })
       return { ...fail(422, prepared.error), problems: prepared.problems }

@@ -25,6 +25,6 @@ export function shippedCourses(): ShippedCourse[] {
     .map(file => {
       const doc = JSON.parse(readFileSync(`${COURSES}/${file}`, 'utf8'))
       const hue: CourseCoverHue = doc.colour ?? 'blue'
-      return { id: doc.id, name: doc.name, hue, colour: HUE_BASE_HEX[hue].light, scene: sceneForLesson(doc.id, doc.picture as CourseArtKind), lessons: doc.lessons.length }
+      return { id: doc.id, name: doc.name, hue, colour: HUE_BASE_HEX[hue].light, scene: sceneForLesson(doc.id, doc.picture as CourseArtKind) as SceneId, lessons: doc.lessons.length }
     })
 }

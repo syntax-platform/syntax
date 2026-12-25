@@ -35,6 +35,8 @@ export type CourseArtKind =
   | 'pen'
   | 'formula'
   | 'letter'
+  /** One made for the course (pixelCards/sculpture.ts). */
+  | `sculpted:${string}`
 
 export interface LibraryCourse {
   id: string
