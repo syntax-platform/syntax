@@ -6,7 +6,7 @@ import { logWarn } from '../../core/log'
 import { AnswerTile } from '../../lesson/parts/core/AnswerTile'
 import { Rich } from '../../lesson/parts/core/Rich'
 import { LessonEnd } from '../../lesson/screen/LessonEnd'
-import { OWN_ENTER } from '../../lesson/screen/ownEnter'
+import { ownsEnter } from '../../lesson/screen/ownEnter'
 import { pageArrives } from '../../lesson/screen/moves'
 import { Note, noteFor, type NoteWords } from '../../lesson/screen/Note'
 import { Steps } from '../../lesson/screen/Steps'
@@ -154,7 +154,7 @@ export function LessonPlayer({
       if (!choice || choice.disabled || choice.getAttribute('aria-disabled') === 'true') return
       event.preventDefault()
       choice.click()
-    } else if (event.key === 'Enter' && !event.repeat && !target.closest(OWN_ENTER) && target !== key.current) {
+    } else if (event.key === 'Enter' && !event.repeat && !ownsEnter(target) && target !== key.current) {
       event.preventDefault()
       dipKey(key.current)
       press()

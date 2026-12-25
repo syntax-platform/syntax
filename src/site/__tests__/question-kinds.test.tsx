@@ -262,6 +262,27 @@ describe('the three new questions', () => {
     expect(screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')).toBeTruthy()
   })
 
+  it('goes on with Enter from a row, whether the order was wrong or right', () => {
+    const steps = lesson([{ id: 'q', kind: 'put-in-order', input: order }])
+    render(<CourseRemakePage onBack={() => {}} courseId={steps.id} lessonId="rise" course={steps} onNavigate={vi.fn()} />)
+    const enter = (id: string) => fireEvent.keyDown(screen.getByTestId(`order-${id}`), { key: 'Enter' })
+    const verdict = () => screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')
+    const shown = () => [...document.querySelectorAll<HTMLElement>('.sx-order-item')].map(row => row.dataset.id!)
+    const [first] = shown()
+    fireEvent.keyDown(screen.getByTestId(`order-${first}`), { key: 'ArrowDown' })
+    enter(first!)
+    expect(verdict()).toBeTruthy()
+    expect(enter(first!)).toBe(false)
+    order.items.forEach((item, to) => {
+      const id = item.id
+      for (let at = shown().indexOf(id); at > to; at--) fireEvent.keyDown(screen.getByTestId(`order-${id}`), { key: 'ArrowUp' })
+    })
+    const last = document.querySelector<HTMLElement>('[data-moved] > .sx-order-item')?.dataset.id ?? first!
+    if (verdict() !== 'right') enter(last)
+    expect(verdict()).toBe('right')
+    expect(enter(shown().at(-1)!)).toBe(false)
+  })
+
   it('keeps covered results to itself until Check, and covers them again for the next try', () => {
     const input = { prompt: 'Make the bill £46.', cover: true, controls: [{ name: 'tip', min: 0, max: 30, step: 5, unit: '%' }], results: [{ name: 'bill', formula: '40 * (1 + tip / 100)', unit: '£' }], goal: 'bill = 46' }
     const course = lesson([{ id: 'q', kind: 'change-and-see', input }])

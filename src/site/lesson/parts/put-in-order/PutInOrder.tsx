@@ -162,7 +162,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
           {order.map((id, index) => {
             const look = lookOf(id, index)
             return (
-              <li key={id} data-lifted={lifted === id || undefined} data-moved={(moved === id && evaluation === 'unsubmitted') || undefined}>
+              <li key={id} data-lifted={lifted === id || undefined} data-moved={moved === id || undefined}>
                 <button
                   type="button"
                   className="sx-order-item sx-key-tile"

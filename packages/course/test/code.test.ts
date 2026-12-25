@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { checkCourse } from '../src/check.js'
 import { LessonEngine } from '../src/lesson.js'
 import { courseKinds, placeNotes, startingCode, type WriteCodeAnswer, type WriteCodeInput } from '../src/parts/index.js'
+import { pythonInWords } from '../src/parts/code/python-words.js'
 import { wholeCode, type CodeTask } from '../src/parts/code/run.js'
 import { ASKING_PAGE, PROGRAM_PAGE } from '../src/plan.js'
 import { runCode, workCourse, workPage } from '../src/work/index.js'
@@ -283,6 +284,11 @@ describe('Python', () => {
   it('never sends anybody to the line before the first', () => {
     expect(python('5 5', [{ prints: 'x' }]).note).toBe('Python cannot read line 1. Look there for a missing bracket, quote or colon.')
     expect(python('x = 1\n5 5', [{ prints: 'x' }]).note).toContain('on the line before')
+  })
+
+  it('answers when Python names a line past the last one written', () => {
+    expect(pythonInWords({ name: 'SyntaxError', message: 'invalid syntax', line: 5 }, 'x = 5\n')).toContain('line 1')
+    expect(pythonInWords({ name: 'SyntaxError', message: 'invalid syntax', line: 9 }, '')).toContain('line 1')
   })
 
   it('is in the server that is deployed and in the package, not only here', () => {

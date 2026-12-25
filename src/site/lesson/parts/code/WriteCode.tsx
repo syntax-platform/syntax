@@ -197,7 +197,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
   const shown = live ?? (over && !(run?.right && !stale) ? { printed: [], tests: [] } : run)
   const line = run && !stale && !live ? lineToMark(run) : null
   const cause = run?.stopped ?? run?.tests.find(test => test.stopped)?.stopped ?? null
-  const why = cause ? stoppedInWords(cause, source, input.language) : ''
+  const why = run && cause ? stoppedInWords(cause, wholeCode(input, run.code), input.language) : ''
   const stopped = useMemo(() => (line && !over ? { line, why } : null), [line, over, why])
   const atStart = code === input.code
   const [playing, setPlaying] = useState(false)

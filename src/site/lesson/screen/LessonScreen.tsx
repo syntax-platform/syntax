@@ -13,7 +13,7 @@ import { deviceProgress } from '../../courses/progress'
 import { dipKey, Key } from '../../ui/key'
 import { LessonBar } from './LessonBar'
 import { LessonEnd } from './LessonEnd'
-import { OWN_ENTER } from './ownEnter'
+import { ownsEnter } from './ownEnter'
 import { LessonMenu } from './LessonMenu'
 import { Note, noteFor, type NoteWords } from './Note'
 import { useFittedPage } from './fit'
@@ -247,7 +247,7 @@ export function LessonScreen({
       choice.click()
       return
     }
-    if (event.key !== 'Enter' || event.repeat || target?.closest(OWN_ENTER)) return
+    if (event.key !== 'Enter' || event.repeat || ownsEnter(target)) return
     event.preventDefault()
     event.stopPropagation()
     dipKey(key.current)
