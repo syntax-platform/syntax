@@ -23,6 +23,16 @@ describe('sums on a page', () => {
 })
 
 describe('certainFaults', () => {
+  it('knows that a percentage is not divided by 100 twice, and that bold letters are no code', () => {
+    const says = (why: string) => certainFaults({ id: 'p', kind: 'keypad', input: { prompt: 'What is it?', why } } as unknown as PageDoc).map(({ code }) => code)
+    expect(says('$60\\% \\div 100 = 0.6$')).toEqual(['false-sum'])
+    expect(says('35% ÷ 100 = 0.35.')).toEqual(['false-sum'])
+    expect(says('35 ÷ 100 = 0.35, so 35% = 0.35.')).toEqual([])
+    const shows = (code: string) => certainFaults({ id: 'c', kind: 'choose-one', before: [{ figure: { type: 'code', language: 'python', code } }], input: { prompt: 'Which works?' } } as unknown as PageDoc).map(({ code }) => code)
+    expect(shows('**Way 1**\nprint("a")')).toEqual(['not-code'])
+    expect(shows('print(2 ** 3)')).toEqual([])
+  })
+
   it('finds a false sum in what the page says, never in the scene or the question', () => {
     expect(codes(page('choose-one', { prompt: 'Mia writes 9 + 1 = 11. Is she right?', why: '9 + 1 = 11.', choices: [] }, [{ text: '2 + 2 = 5' }]))).toEqual(['why false-sum'])
   })

@@ -5,7 +5,7 @@
 //   keyboard           on a tile, the up and down arrows move it.
 import { useEscape } from '../../../core/escape'
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { shuffled, type PageDoc, type PutInOrderInput } from '@syntax-platform/course'
+import { dealt, placesRight, type PageDoc, type PutInOrderInput } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import type { TileLook } from '../core/AnswerTile'
 import { useDrag } from '../core/drag'
@@ -24,7 +24,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
   const { evaluation } = answer
   const closed = evaluation === 'correct' || evaluation === 'revealed'
   const rightOrder = input.items.map(item => item.id)
-  const deal = useMemo(() => shuffled({ items: input.items }, seedOf(page.id)), [input, page.id])
+  const deal = useMemo(() => dealt(input, seedOf(page.id)), [input, page.id])
   const saved = answer.value as string[] | undefined
   const order = evaluation === 'revealed' || (closed && !saved?.length) ? rightOrder : saved?.length ? saved : deal
   const labels = useMemo(() => new Map(input.items.map(item => [item.id, item.label])), [input])
@@ -138,7 +138,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
     if (evaluation === 'correct') return 'right'
     if (evaluation === 'revealed') return 'shown'
     if (picked === id || lifted === id) return 'picked'
-    if (evaluation === 'incorrect-retry') return rightOrder[index] === id ? 'right' : 'again'
+    if (evaluation === 'incorrect-retry') return placesRight(input, order)[index] ? 'right' : 'again'
     return undefined
   }
 

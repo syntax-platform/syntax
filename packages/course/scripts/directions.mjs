@@ -32,6 +32,7 @@ const FOR = {
   'linear-equations': ['maths', '^(?!.*quadratic).*(?:linear|algebra|equation|simultaneous|solve for)'], 'fractions-and-percentages': ['maths', 'fraction|percent|decimal|ratio'],
   trigonometry: ['maths', 'trig|\\bsine?\\b|cosine|triangle'], derivatives: ['maths', 'derivative|calculus|differentiat'],
   'forces-and-motion': ['science', 'force|motion|newton|kinematic|velocity|acceleration'], 'atoms-and-reactions': ['science', 'atom|chemi|periodic table|bonding|reaction'],
+  circuits: ['science', 'circuit|electric|voltage|\\bohm'], probability: ['maths', 'probabilit|chance|\\bodds\\b|\\bdice\\b'], 'logic-puzzles': ['maths', 'puzzle|riddle|deduction|logic grid'],
   cells: ['science', '\\bcells?\\b(?! phone)'], essays: ['writing', 'essay|thesis statement|persuasive|argument'], 'world-war-two': ['history', '(?:world war|ww) ?(?:two|2|ii)\\b|second world war|hitler|nazi'],
 }
 const START = 'make-a-course'

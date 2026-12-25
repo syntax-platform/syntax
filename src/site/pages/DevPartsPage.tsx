@@ -63,7 +63,7 @@ function types(): Type[] {
       prompt: 'You are at a café. Ask for a coffee, please.', text: '___ un café, ___.', answers: ['Quisiera', 'por favor'], extra: ['Gracias', 'Buenos días'],
       mistakes: [{ put: 'Gracias', say: 'That is what you say after you get it.' }], why: '**Quisiera** is a polite "I would like".',
     } }, answers: { chosen: held(['t4', null]), right: right(['t4', 't3']), wrong: wrong(['t2', 't3']) } },
-    { id: 'order', name: 'Put in Order', page: page('put-in-order'), answers: { chosen: held(['run', 'rise', 'divide']), right: right(['rise', 'run', 'divide']), wrong: wrong(['run', 'rise', 'divide']) } },
+    { id: 'order', name: 'Put in Order', page: page('put-in-order'), answers: { chosen: held(['rise', 'warm', 'cool', 'fall']), right: right(['warm', 'rise', 'cool', 'fall']), wrong: wrong(['rise', 'warm', 'cool', 'fall']) } },
     { id: 'tiles', name: 'Build From Tiles', page: tile, answers: { chosen: held(tiles(tileInput, tileInput.worked.right[0]!.split('.')[0]!)), right: right(tiles(tileInput, tileInput.worked.right[0]!)), wrong: wrong(tiles(tileInput, miss)) } },
     { id: 'keypad', name: 'Keypad', page: pad, answers: { chosen: held(typed(padInput, ['2', '1'])), right: right(typed(padInput, padInput.worked.shown as string[])), wrong: wrong(typed(padInput, ['3', '0'])) } },
     { id: 'write', name: 'Write Code', page: write, answers: { chosen: held({ code: solution }), right: right({ code: solution, ran: { code: solution, right: true, note: '' } }), wrong: wrong({ code: slip, ran: { code: slip, right: false, note: '' } }) } },

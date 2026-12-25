@@ -5,7 +5,7 @@ import type { PageDoc } from './doc.js'
 import { saidIn } from './said.js'
 import { falseSum, wrongReply } from './sums.js'
 
-export type CertainCode = 'false-sum' | 'wrong-reply' | 'thinking-aloud' | 'python-error'
+export type CertainCode = 'false-sum' | 'wrong-reply' | 'thinking-aloud' | 'python-error' | 'not-code'
 export interface Certain { code: CertainCode; field: string; message: string }
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '')
@@ -27,6 +27,10 @@ const THINKING = /(?:(?:^|[.!?:]\s+|\n)(?=Wait\s*[,.…—–-]|Hmm\b|Scratch|Le
 const UNREADABLE = /\bprint\(((?:[A-Za-z]\w*)(?: [A-Za-z]\w*)*[!?]|[A-Za-z]\w*(?: [A-Za-z]\w*)+)\)/
 /** `5 x 2`: Python stops at the x before anything runs. */
 const X_FOR_TIMES = /(?<![\w.])\d+ x \d+(?![\w.])/
+/** "35% ÷ 100 = 0.35": the sign already says "out of 100", so this divides twice. */
+const PERCENT_TWICE = /(\d+(?:\.\d+)?)\s*\\?%\s*(?:÷|\/|\\div)\s*100\s*=\s*\$?\s*(\d*\.\d+)/
+/** Bold letters in a program: a learner who types them gets an error. */
+const BOLD_IN_CODE = /^\s*\*\*[A-Za-z][^*]*\*\*:?\s*$/m
 const PYTHON_WORDS = /\b(?:not|and|or|in|is|if|else|for|lambda|await|yield)\b/
 
 const shownOn = (page: PageDoc) => [
@@ -41,9 +45,13 @@ export function certainFaults(page: PageDoc): Certain[] {
   for (const [field, said] of told) {
     const sum = falseSum(said)
     if (sum) found.push({ code: 'false-sum', field, message: `This says ${sum.sum}, and it is ${sum.is}.` })
+    const twice = sum ? null : PERCENT_TWICE.exec(said)
+    if (twice && Math.abs(Number(twice[1]) / 100 - Number(twice[2])) < 1e-9) found.push({ code: 'false-sum', field, message: `${twice[1]}% already means ${twice[1]} out of 100, so ${twice[1]}% ÷ 100 is not ${twice[2]}. It is the number ${twice[1]} that is divided by 100.` })
     const aloud = field === 'body' ? null : THINKING.exec(said)
     if (aloud) found.push({ code: 'thinking-aloud', field, message: `"${aloud[1]!.trim()}" is you working it out, and the learner reads it.` })
   }
+  const bold = page.before?.map(part => ('figure' in part && part.figure.type === 'code' ? BOLD_IN_CODE.exec(part.figure.code) : null)).find(Boolean)
+  if (bold) found.push({ code: 'not-code', field: 'before', message: `"${bold[0].trim()}" stands in the code, and it is no code.` })
   if (page.kind === 'keypad') list(input.mistakes).forEach((mistake, n) => {
     const wrong = wrongReply(text(mistake.entry), text(mistake.say), shownOn(page))
     if (wrong) found.push({ code: 'wrong-reply', field: `mistakes[${n}].say`, message: `This names a mistake that does not give ${text(mistake.entry)}. ${wrong}` })

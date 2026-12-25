@@ -46,14 +46,31 @@ function eitherWay(one: string, other: string): boolean {
   return !!a && !!b && a[1] !== b[1] && !uses(a[2]!, b[1]!) && !uses(b[2]!, a[1]!)
 }
 
-/** The answer is the item ids in the order the learner arranged. The input lists the right order, and in a program an
- *  order that does exactly the same is right too. */
-export function judge(input: PutInOrderInput, answer: readonly string[]): { right: boolean; rightAnswer: string } {
+/** The number a step ends on: 80 in "Four 10%s = 4 × £20 = £80". */
+const endsOn = (label: string) => /(?<![\d.,])\d+(?:[.,]\d+)*(?=[^\d]{0,3}$)/.exec(codeOf(label))?.[0]
+const holds = (label: string, number: string) => [...label.matchAll(/\d+(?:[.,]\d+)*/g)].some(([found]) => found === number)
+/** Two steps that each work out a number for a later step, neither of them needing the other: either may come first. */
+function bothForLater(one: string, other: string, later: readonly string[]): boolean {
+  const [a, b] = [endsOn(one), endsOn(other)]
+  return !!a && !!b && a !== b && !holds(one, b) && !holds(other, a) && later.some(label => holds(label, a) && holds(label, b))
+}
+
+/** Two items that say the same are one and the same to the learner, so whichever was put first counts as the first. */
+function sameSaidInTurn(items: PutInOrderInput['items'], answer: readonly string[]): string[] {
+  const says = new Map(items.map(({ id, label }) => [id, label]))
+  const left = items.map(item => item.id)
+  return answer.map(id => left.splice(left.findIndex(one => says.get(one) === says.get(id)), 1)[0] ?? id)
+}
+
+/** The answer is the item ids in the order the learner arranged. The input lists the right order, and an order that
+ *  does exactly the same is right too. */
+export function judge(input: PutInOrderInput, given: readonly string[]): { right: boolean; rightAnswer: string } {
+  const answer = new Set(given).size === given.length && given.every(id => input.items.some(item => item.id === id)) ? sameSaidInTurn(input.items, given) : given
   const at = input.items.map(item => answer.indexOf(item.id))
   // The spaces before a line may be gone, so inside a block nobody can tell what belongs to it.
   const flat = !input.items.some(({ label }) => /[:{]$/.test(codeOf(label).trim()))
   const right = answer.length === input.items.length && !at.includes(-1) &&
-    input.items.every((item, i) => input.items.every((later, j) => j <= i || at[i]! < at[j]! || (flat && eitherWay(item.label, later.label))))
+    input.items.every((item, i) => input.items.every((later, j) => j <= i || at[i]! < at[j]! || (flat && eitherWay(item.label, later.label)) || bothForLater(item.label, later.label, input.items.slice(j + 1).map(({ label }) => label))))
   return { right, rightAnswer: listed(input.items.map(item => item.label)) }
 }
 
@@ -82,6 +99,21 @@ export function shuffled(input: { items: readonly { id: string }[] }, seed: numb
   return out
 }
 
+/** The mix a learner starts from. One that would already be right is no question. */
+export function dealt(input: PutInOrderInput, seed: number): string[] {
+  for (let next = seed; next < seed + 20; next++) {
+    const mix = shuffled(input, next)
+    if (!judge(input, mix).right) return mix
+  }
+  return shuffled(input, seed)
+}
+
+/** Which places hold what belongs there. */
+export const placesRight = (input: PutInOrderInput, answer: readonly string[]): boolean[] => {
+  const label = new Map(input.items.map(item => [item.id, item.label]))
+  return answer.map((id, i) => label.get(id) === input.items[i]?.label)
+}
+
 export const putInOrderKind: KindDeclaration<PutInOrderInput, string[]> = {
   kind: 'put-in-order',
   purpose: 'The learner puts the items in order. They are stored in the right order and shuffled for play.',
@@ -94,7 +126,7 @@ export const putInOrderKind: KindDeclaration<PutInOrderInput, string[]> = {
     valid: (q, a) => !a.length || (a.length === q.items.length && q.items.every(item => a.includes(item.id))),
     canCheck: (q, a) => a.length === q.items.length,
     judge(q, a) {
-      const placed = q.items.filter((item, i) => a[i] === item.id).length
+      const placed = placesRight(q, a).filter(Boolean).length
       return judge(q, a).right ? { outcome: 'right' } :
         { outcome: 'wrong', note: `${placed} of ${q.items.length} are in the right place.` }
     },
@@ -102,17 +134,18 @@ export const putInOrderKind: KindDeclaration<PutInOrderInput, string[]> = {
     why: q => q.why ?? '',
   },
   example: {
-    prompt: 'Put these steps in order.',
+    prompt: 'How does sea water become rain?',
     items: [
-      { id: 'rise', label: 'Read the rise' },
-      { id: 'run', label: 'Read the run' },
-      { id: 'divide', label: 'Divide rise by run' },
+      { id: 'warm', label: 'The sun warms the sea' },
+      { id: 'rise', label: 'Water rises into the air as a gas' },
+      { id: 'cool', label: 'High up it cools into tiny drops' },
+      { id: 'fall', label: 'The drops join, grow heavy and fall' },
     ],
-    why: 'Slope is rise over run, so you read both before you divide.',
+    why: 'Each step makes the next one happen: no warmth, no rising; no cooling, no drops.',
   },
   advice: [
     'List the items in the right order. The player shuffles them.',
-    'Use 3 to 6 items, each a step a learner can read on its own.',
+    'Use 3 to 6 items, each one needing the item before it. If two could change places, ask it another way.',
     'Say why in "why"; the learner sees it after answering.',
   ],
 }

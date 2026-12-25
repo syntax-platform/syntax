@@ -10,7 +10,7 @@ const example = (kind: string): PageDoc => ({ id: kind, kind, input: kinds.get(k
 const choice = example('choose-one')
 const text = example('text')
 const wrong = {
-  'choose-one': 'two', 'choose-many': ['three'], 'put-in-order': ['run', 'rise', 'divide'],
+  'choose-one': 'two', 'choose-many': ['three'], 'put-in-order': ['rise', 'warm', 'cool', 'fall'],
   'match-pairs': { one: 'one', half: 'two', two: 'half' },
   'fill-gaps': ['t3', 't1'],
   'change-and-see': { meal: 40, tip: 10, delivery: true },

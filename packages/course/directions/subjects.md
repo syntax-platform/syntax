@@ -19,7 +19,7 @@
 
 - Use the letters, terms and method of the learner's school year, and the kinds of question its tests ask.
 - A case small enough to do by eye, then the same with harder numbers, then the rule. Work one case, a step a line, before they do it alone.
-- keypad for most answers, with `form`: "number", "factored" or "expanded". plot to see it, put-in-order for steps, and somebody's work with one slip in it.
+- keypad for most answers, with `form`: "number", "factored" or "expanded". plot to see it, and somebody's work with one slip in it. They do the steps; they never sort them.
 - `mistakes` holds what a slip gives: the sign left behind, the half forgotten. A minus is a case of its own.
 - Work every answer out and put it back into the question. Maths goes in `$...$`.
 

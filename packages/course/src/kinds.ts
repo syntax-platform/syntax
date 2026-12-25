@@ -16,7 +16,7 @@ import { solveCluesKind } from './kinds/solve-clues.js'
 export { judge as judgeChooseMany } from './kinds/choose-many.js'
 export { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput } from './kinds/fill-gaps.js'
 export { judge as judgeMatchPairs } from './kinds/match-pairs.js'
-export { judge as judgePutInOrder, shuffled } from './kinds/put-in-order.js'
+export { dealt, judge as judgePutInOrder, placesRight, shuffled } from './kinds/put-in-order.js'
 export { captionAt, curvesAt, judgePlot, movesOf, parseFormula, settled, shapesAt, solvePlot, startValues, plotInput, type PlacedShape, type PlotInput } from './kinds/plot.js'
 
 export { drawCircuit, FOOT as CIRCUIT_FOOT, type Drawing, type Net } from './kinds/circuit.js'

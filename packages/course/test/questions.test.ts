@@ -3,7 +3,7 @@ import { applyOp, builtInKinds, checkCourse, newCourse, taskOf, type CourseDoc }
 import { chooseManyKind, judge as judgeChooseMany } from '../src/kinds/choose-many.js'
 import { fillGapsKind, gapTiles, type FillGapsAnswer, type FillGapsInput } from '../src/kinds/fill-gaps.js'
 import { matchPairsKind, judge as judgeMatchPairs } from '../src/kinds/match-pairs.js'
-import { putInOrderKind, judge as judgePutInOrder, shuffled } from '../src/kinds/put-in-order.js'
+import { putInOrderKind, dealt, judge as judgePutInOrder, placesRight, shuffled } from '../src/kinds/put-in-order.js'
 import { courseKinds } from '../src/parts/index.js'
 
 const kinds = builtInKinds()
@@ -124,6 +124,18 @@ describe('fill-gaps', () => {
     expect(kind.judge(q, at('sleep', 'eat', 'salt'))).toMatchObject({ note: 'Gaps 1, 2 and 3 are not right yet.' })
   })
 
+  it('takes both ways round a multiplication, and only that', () => {
+    const says = (text: string, ...put: string[]) => {
+      const one: FillGapsInput = { prompt: 'Finish it.', text, answers: ['price', 'tickets'], extra: ['total'] }
+      return kind.judge(one, put.map(tile => gapTiles(one).find(({ says }) => says === tile)!.id)).outcome
+    }
+    expect(says('print(___ * ___)', 'tickets', 'price')).toBe('right')
+    expect(says('print(___ * ___)', 'tickets', 'total')).toBe('wrong')
+    expect(says('print(___ + ___)', 'tickets', 'price')).toBe('wrong')
+    expect(says('print(9 / ___ * ___)', 'tickets', 'price')).toBe('wrong')
+    expect(says('print(___ * ___ ** 2)', 'tickets', 'price')).toBe('wrong')
+  })
+
   it('can be played by a program from what it offers', () => {
     let a = kind.begin(q)
     for (const says of q.answers) {
@@ -149,11 +161,11 @@ describe('choose-many, match-pairs and put-in-order', () => {
       rightAnswer: 'Rise 2, run 4 matches 1/2, Rise 3, run 3 matches 1, and Rise 6, run 3 matches 2',
     })
 
-    expect(judgePutInOrder(putInOrderKind.example, ['rise', 'run', 'divide'])).toEqual({
+    expect(judgePutInOrder(putInOrderKind.example, ['warm', 'rise', 'cool', 'fall'])).toEqual({
       right: true,
-      rightAnswer: 'Read the rise, Read the run, and Divide rise by run',
+      rightAnswer: 'The sun warms the sea, Water rises into the air as a gas, High up it cools into tiny drops, and The drops join, grow heavy and fall',
     })
-    expect(judgePutInOrder(putInOrderKind.example, ['run', 'rise', 'divide']).right).toBe(false)
+    expect(judgePutInOrder(putInOrderKind.example, ['rise', 'warm', 'cool', 'fall']).right).toBe(false)
   })
 
   it('takes any order of a program that does the same, and no other', () => {
@@ -172,6 +184,22 @@ describe('choose-many, match-pairs and put-in-order', () => {
     expect(right(['Read the rise', 'Read the run', 'Divide'], 1, 0, 2)).toBe(false)
     expect(right(['a = 1', 'b = "a"', 'print(b)'], 1, 0, 2)).toBe(true)
     expect(right(['a = 1', 'b = 2', 'print(b)'], 0, 0, 2)).toBe(false)
+  })
+
+  it('takes two lines that say the same in either place, and two sums that a later step adds up', () => {
+    const page = (labels: string[]) => ({ prompt: 'Order it.', items: labels.map((label, n) => ({ id: `${n}`, label })) })
+    const right = (labels: string[], ...answer: number[]) => judgePutInOrder(page(labels), answer.map(String)).right
+    const twice = ['score = 0', 'print(score)', 'score = 5', 'print(score)']
+    expect(right(twice, 0, 3, 2, 1)).toBe(true)
+    expect(right(twice, 0, 1, 3, 2)).toBe(false)
+    expect(placesRight(page(twice), ['0', '3', '1', '2'])).toEqual([true, true, false, false])
+    const parts = ['Four 10%s = 4 × £20 = £80', 'Seven 1%s = 7 × £2 = £14', '47% = £80 + £14 = £94']
+    expect(right(parts, 1, 0, 2)).toBe(true)
+    expect(right(parts, 0, 2, 1)).toBe(false)
+    expect(right(['Find 10%: £250 ÷ 10 = £25', 'Take it off: £250 - £25', 'The price is £225'], 1, 0, 2)).toBe(false)
+    // The first uses what the second gives.
+    expect(right(['3 + 4 = 7', '7 × 2 = 14', '14 - 7 = 7'], 1, 0, 2)).toBe(false)
+    for (let seed = 0; seed < 200; seed++) expect(right(parts, ...dealt(page(parts), seed).map(Number))).toBe(false)
   })
 
   it('shuffles put-in-order without ever showing the right order', () => {

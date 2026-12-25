@@ -344,6 +344,8 @@ export const lessonFixes = {
   'told-not-held': 'Take that control out and write its number in the formula. Or leave its number out of the question, so the learner finds it.',
   'idle-line': 'Take that line out: every line has to matter, and only one order may be right.',
   'which-first': 'Show in "before" exactly what the screen shows, line by line. Or take out the line nobody asked for; for two lines use fill-gaps.',
+  'orders-steps': 'Have them do it instead: give a case and ask for the answer of one step (keypad, fill-gaps), or for the whole thing. put-in-order is for what makes the next thing happen.',
+  'pairs-overlap': 'Make each right side true of its own left side only, or change one of the cases.',
   'few-clues': 'Use 4 things or more, and clues that settle nothing alone: "is not next to", "is 2nd or 3rd".',
   'asking-long': 'Cut the scene to what the question needs, the question to ten words and each choice to a few.',
   'one-mould': craftFixes['one-mould'],
@@ -375,6 +377,11 @@ const MAKES: Partial<Record<Teaching, readonly string[]>> = { code: ['fill-gaps'
 const PICTURED = /\b(?:look(?:ing)? at|see|find [^.?!]{1,40} on) (?:the|a|this) (?:map|picture|diagram|photo|chart|drawing)\b/i
 
 const SHOWS = /\b(?:print(?:ln)?|console\.log)\s*\(/
+/** A line that shows or stores fixed words: `print("Hi")`, `colour = "blue"`. */
+const FIXED = /^(?:(?<does>print)\(\s*["'](?<shows>[^"']*)["']\s*\)|(?<name>\w+)\s*=\s*["'](?<holds>[^"']*)["'];?)$/
+const STEPS = /\b(?:steps?|moves|method|checklist)\b/i
+/** Words that make the longer of two answers another one: "bright" and "not bright", "faster" and "much faster". */
+const TURNS = /^(?:no|not|never|less|more|much|only|un\w+|half|twice|both|neither|without)$/
 const MEANINGS = /\bmatch (?:each|the|every) (?:words?|terms?|names?|quantit(?:y|ies)|descriptions?|meanings?|definitions?)\b/i
 
 const explains = (page: PageDoc) => page.kind === 'text' || page.kind === 'read-code' || !!page.before?.some(part => 'text' in part)
@@ -434,8 +441,28 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   pages.forEach((page, n) => {
     if (page.kind !== 'put-in-order' || page.before?.length) return
     // `print(points)` and `print("points")`: one is there to mislead, and it has no place of its own.
-    const shows = ((page.input as { items?: { label?: string }[] }).items ?? []).map(({ label = '' }) => (SHOWS.test(label) ? label.replace(/^.*?\(\s*f?(?=["'\w])/, '').replace(/[^\p{L}\p{N}]/gu, '') : ''))
+    const shows = ((page.input as { items?: { label?: string }[] }).items ?? []).map(({ label = '' }) => (SHOWS.test(label) ? label.replace(/^.*?\(\s*f?(?=["'\w])/, '').replace(/[^\p{L}\p{N}+*/%-]/gu, '') : ''))
     if (shows.some((line, i) => line && shows[i + 1] && (line.includes(shows[i + 1]!) || shows[i + 1]!.includes(line)))) add(n, 'which-first', 'Two lines show nearly the same, one after the other, and nothing says which comes first.')
+  })
+  pages.forEach((page, n) => {
+    if (page.kind !== 'put-in-order') return
+    const { prompt = '', items = [] } = page.input as { prompt?: string; items?: { label?: string }[] }
+    const lines = items.map(({ label = '' }) => label.replace(/^`+|`+$/g, '').trim())
+    const told = [prompt, ...(page.before ?? []).map(part => ('text' in part ? part.text : JSON.stringify(part)))].join('\n').toLowerCase()
+    // Two lines that do the same with other words: only the page can say whose turn is first.
+    const words = lines.map(line => FIXED.exec(line)?.groups).map(found => found && { does: found.does ?? found.name, what: (found.shows ?? found.holds ?? '').toLowerCase() })
+    const loose = words.findIndex((one, i) => one && words[i + 1]?.does === one.does && !told.includes(one.what) && !told.includes(words[i + 1]!.what))
+    if (loose >= 0) add(n, 'which-first', `"${lines[loose]}" and "${lines[loose + 1]}" could stand either way round, and nothing on the page says what comes first.`)
+    if ((plan.subject === 'maths' || plan.subject === 'science') && STEPS.test(prompt)) add(n, 'orders-steps', 'This has them sort the steps of a method, and nobody learns a method by sorting it. Some of the steps would work in another order too.')
+  })
+  if (plan.subject !== 'language') pages.forEach((page, n) => {
+    if (page.kind !== 'match-pairs') return
+    const rights = ((page.input as { pairs?: { right?: string }[] }).pairs ?? []).map(({ right = '' }) => right)
+    const said = rights.map(right => (/^[\p{L}\s,.()'’-]+$/u.test(right) ? [...right.toLowerCase().replace(/\([^)]*\)/g, '').matchAll(/\p{L}+/gu)].map(([word]) => word) : []))
+    for (const [i, one] of said.entries()) {
+      const wider = said.findIndex((other, j) => j !== i && one.length && one.every(word => other.includes(word)) && !(rights[i]!.includes('(') && rights[j]!.includes('(')) && !other.some((word, at) => !one.includes(word) && TURNS.test(word) && one.includes(other.slice(at + 1).find(next => !TURNS.test(next)) ?? '')))
+      if (wider >= 0) return add(n, 'pairs-overlap', `"${rights[i]}" is true wherever "${rights[wider]}" is, so it fits two of the left sides.`)
+    }
   })
   const puzzles = (one: LessonDoc) => one.pages.filter(page => page.kind === 'solve-clues')
   const small = puzzles(lesson).filter(page => ((page.input as { things?: unknown[] }).things?.length ?? 4) < 4)
@@ -507,12 +534,12 @@ const USEFUL: Record<string, string> = {
   'put-in-order': 'for lines of code or causes, where each needs the one before it, 3 or more, none to spare. Never a ranking, never steps that also work in another order',
   'fill-gaps': 'to write part of a line of code or a sentence', keypad: 'to work out a number or an expression', 'build-from-tiles': 'to build a line of maths',
   'change-and-see': `to try out a circuit, a price, a force. Syntax works out the answer. A control with only a name is a switch, {name: 'gas', choices: ['Oxygen', 'Neon']} tested as gas = 'Oxygen'. Names are one_word, labels are read. Formulas: + - * / ^ = != < > and or not if(test, this, that) sqrt min(a, b, c) sin(angle * pi / 180). Goals may be most(profit), least(cost). What follows is a result: customers = 100 - price / 2. No numbers in why`,
-  'solve-clues': 'to work out an order or a match. things stand in the right order; Syntax mixes them. True clues leave one answer. They say: is not, is 1st or 2nd, before, just before, next to, not next to. Each has other names and clues than the last',
+  'solve-clues': 'to work out an order or a match. things stand in the right order; Syntax mixes them. Send the one or two true clues this page is about: Syntax adds more until one answer is left, so never solve or test it yourself. Clues say: is not, is 1st or 2nd, before, just before, next to, not next to. Each has other names and clues than the last',
   plot: 'to move something and see what changes', 'read-code': 'to walk through a program note by note', 'write-code': 'to write and run JavaScript or TypeScript',
 }
 /** Kinds that would be the wrong tool for a subject. */
 const LEAVE_OUT: Partial<Record<Teaching, string[]>> = {
-  code: ['plot', 'build-from-tiles', 'solve-clues'], maths: ['read-code', 'write-code'], science: ['read-code', 'write-code', 'build-from-tiles'],
+  code: ['plot', 'build-from-tiles', 'solve-clues'], maths: ['read-code', 'write-code', 'put-in-order'], science: ['read-code', 'write-code', 'build-from-tiles'],
   language: ['plot', 'build-from-tiles', 'read-code', 'write-code', 'change-and-see', 'solve-clues'], history: ['plot', 'build-from-tiles', 'read-code', 'write-code'],
   writing: ['plot', 'build-from-tiles', 'read-code', 'write-code', 'keypad', 'change-and-see', 'solve-clues'], other: ['build-from-tiles', 'read-code', 'write-code'],
 }
