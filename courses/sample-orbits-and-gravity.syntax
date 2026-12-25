@@ -31,15 +31,18 @@
               },
               {
                 "id": "feather",
-                "label": "The feather, because it is lighter"
+                "label": "The feather, because it is lighter",
+                "hint": "Being light makes it slow on Earth, because of the air. What is missing here?"
               },
               {
                 "id": "hammer",
-                "label": "The hammer, because it is heavier"
+                "label": "The hammer, because it is heavier",
+                "hint": "That is what you see on Earth, where air holds the feather back. Is there air here?"
               },
               {
                 "id": "float",
-                "label": "Neither. There is no gravity on the Moon."
+                "label": "Neither. There is no gravity on the Moon.",
+                "hint": "Astronauts walk on the Moon, so something pulls them down."
               }
             ],
             "answer": "together",
@@ -113,11 +116,13 @@
             "choices": [
               {
                 "id": "ten",
-                "label": "10 m"
+                "label": "10 m",
+                "hint": "That would be right at a steady speed. Is the stone still as slow in its second second?"
               },
               {
                 "id": "fifteen",
-                "label": "15 m"
+                "label": "15 m",
+                "hint": "It does speed up, but by more than that. Twice the time, and twice the speed as well."
               },
               {
                 "id": "twenty",
@@ -125,7 +130,8 @@
               },
               {
                 "id": "forty",
-                "label": "40 m"
+                "label": "40 m",
+                "hint": "Too far. Twice the time counts twice over: 2 × 2 times as far. How far was the first second?"
               }
             ],
             "answer": "twenty",
@@ -229,7 +235,8 @@
               },
               {
                 "id": "mass",
-                "label": "Your mass"
+                "label": "Your mass",
+                "hint": "This is how much stuff you are made of. Does the trip take any away?"
               },
               {
                 "id": "speedup",
@@ -237,7 +244,8 @@
               },
               {
                 "id": "order",
-                "label": "Which of two dropped balls lands first"
+                "label": "Which of two dropped balls lands first",
+                "hint": "With no air, did the hammer and the feather land apart? Is it any different with two balls?"
               }
             ],
             "answers": [
@@ -255,15 +263,18 @@
             "choices": [
               {
                 "id": "same",
-                "label": "700 N"
+                "label": "700 N",
+                "hint": "Your mass stays, but the scale reads weight. How hard does the Moon pull?"
               },
               {
                 "id": "zero",
-                "label": "0 N"
+                "label": "0 N",
+                "hint": "The Moon does pull on you, only less. About 1.6 N for each kilogram."
               },
               {
                 "id": "big",
-                "label": "About 1,120 N"
+                "label": "About 1,120 N",
+                "hint": "That is 700 × 1.6. The 700 is already in newtons, so find the kilograms first."
               },
               {
                 "id": "moon",
@@ -288,7 +299,8 @@
             "choices": [
               {
                 "id": "half",
-                "label": "It would be half as strong."
+                "label": "It would be half as strong.",
+                "hint": "It fades faster than the distance grows. Twice as far counts twice over."
               },
               {
                 "id": "quarter",
@@ -296,11 +308,13 @@
               },
               {
                 "id": "same",
-                "label": "It would not change."
+                "label": "It would not change.",
+                "hint": "Gravity gets weaker as you move from the centre. You are twice as far now."
               },
               {
                 "id": "none",
-                "label": "It would be gone, so high up."
+                "label": "It would be gone, so high up.",
+                "hint": "It fades, but it never stops. The Moon is far higher, and Earth still holds it."
               }
             ],
             "answer": "quarter",
@@ -564,11 +578,13 @@
               },
               {
                 "id": "further",
-                "label": "Moving twice as far from the centre"
+                "label": "Moving twice as far from the centre",
+                "hint": "Pulls fade with distance. Which way should you go for more?"
               },
               {
                 "id": "air",
-                "label": "Rising above the air, which was holding you up"
+                "label": "Rising above the air, which was holding you up",
+                "hint": "Air does not hold you up. If anything, you are now further from the centre."
               }
             ],
             "answers": [
@@ -586,11 +602,13 @@
             "choices": [
               {
                 "id": "ground",
-                "label": "980 N"
+                "label": "980 N",
+                "hint": "That is its weight down here. Up there it is 4 times as far from the centre."
               },
               {
                 "id": "quarter",
-                "label": "245 N"
+                "label": "245 N",
+                "hint": "That divides by 4 once. Remember that distance counts twice over."
               },
               {
                 "id": "sixteenth",
@@ -598,7 +616,8 @@
               },
               {
                 "id": "zero",
-                "label": "0 N"
+                "label": "0 N",
+                "hint": "If nothing pulled on it, it would fly off in a straight line."
               }
             ],
             "answer": "sixteenth",
@@ -623,15 +642,18 @@
               },
               {
                 "id": "nogravity",
-                "label": "There is no gravity in space."
+                "label": "There is no gravity in space.",
+                "hint": "The question says it is still about 90 percent as strong. So what else is going on?"
               },
               {
                 "id": "far",
-                "label": "Gravity is too weak to reach that far up."
+                "label": "Gravity is too weak to reach that far up.",
+                "hint": "It reaches much further than that. It holds the Moon, which is a thousand times as far up."
               },
               {
                 "id": "engines",
-                "label": "Its engines push up and cancel gravity."
+                "label": "Its engines push up and cancel gravity.",
+                "hint": "The engines are off nearly all the time. What is the station doing, then?"
               }
             ],
             "answer": "falling",
@@ -654,15 +676,18 @@
             "choices": [
               {
                 "id": "up",
-                "label": "A shot aimed straight up instead"
+                "label": "A shot aimed straight up instead",
+                "hint": "What goes straight up slows down and comes straight back. An orbit goes round."
               },
               {
                 "id": "heavy",
-                "label": "A ball heavy enough to resist gravity"
+                "label": "A ball heavy enough to resist gravity",
+                "hint": "Heavy and light things fall the same way. What else can you change about the shot?"
               },
               {
                 "id": "above",
-                "label": "Any shot at all, since it starts above the air"
+                "label": "Any shot at all, since it starts above the air",
+                "hint": "Without air there is still gravity. A slow ball drops to the ground from there too."
               },
               {
                 "id": "fast",
@@ -829,7 +854,8 @@
             "choices": [
               {
                 "id": "heavy",
-                "label": "It is so heavy that it needs less speed."
+                "label": "It is so heavy that it needs less speed.",
+                "hint": "Heavy and light things fall the same way, so its mass changes nothing here."
               },
               {
                 "id": "far",
@@ -837,11 +863,13 @@
               },
               {
                 "id": "outside",
-                "label": "It is outside Earth's gravity."
+                "label": "It is outside Earth's gravity.",
+                "hint": "If it were, it would leave us in a straight line. Something keeps it going round."
               },
               {
                 "id": "own",
-                "label": "Its own gravity holds it up."
+                "label": "Its own gravity holds it up.",
+                "hint": "Its own gravity pulls things to the Moon. It cannot hold the Moon up."
               }
             ],
             "answer": "far",
@@ -890,11 +918,13 @@
               },
               {
                 "id": "beyond",
-                "label": "They float because they are beyond gravity."
+                "label": "They float because they are beyond gravity.",
+                "hint": "At that height Earth pulls nearly as hard as down here. Floating has another reason."
               },
               {
                 "id": "engines",
-                "label": "The station's engines must run nonstop to stay up."
+                "label": "The station's engines must run nonstop to stay up.",
+                "hint": "The Moon has no engines, and it stays up. What keeps something in orbit?"
               }
             ],
             "answers": [
@@ -918,11 +948,13 @@
             "choices": [
               {
                 "id": "one",
-                "label": "One Earth year, like every planet"
+                "label": "One Earth year, like every planet",
+                "hint": "A year is one trip round the Sun, and Mars has a longer way to go."
               },
               {
                 "id": "onehalf",
-                "label": "1.5 Earth years"
+                "label": "1.5 Earth years",
+                "hint": "That is how much longer the way is. Does Mars move as fast as Earth?"
               },
               {
                 "id": "nearly-two",
@@ -930,7 +962,8 @@
               },
               {
                 "id": "three",
-                "label": "About 3.4 Earth years"
+                "label": "About 3.4 Earth years",
+                "hint": "It is longer, but not by that much. For 4 times as far, a year is 8 times as long."
               }
             ],
             "answer": "nearly-two",
@@ -1013,15 +1046,18 @@
               },
               {
                 "id": "even",
-                "label": "At the same speed all the way round"
+                "label": "At the same speed all the way round",
+                "hint": "That needs a perfect circle. Here the comet falls in and climbs out again."
               },
               {
                 "id": "halfway",
-                "label": "Halfway between near and far"
+                "label": "Halfway between near and far",
+                "hint": "On its way in, it goes on falling from there. When does it stop speeding up?"
               },
               {
                 "id": "far",
-                "label": "At its furthest point from the Sun"
+                "label": "At its furthest point from the Sun",
+                "hint": "It has been climbing away from the Sun all the way there. What does climbing do to its speed?"
               }
             ],
             "answer": "near",
@@ -1186,11 +1222,13 @@
               },
               {
                 "id": "same-year",
-                "label": "Every planet takes one Earth year to go round"
+                "label": "Every planet takes one Earth year to go round",
+                "hint": "Mars needs nearly two of our years. Do you think the others match?"
               },
               {
                 "id": "double",
-                "label": "A planet twice as far out has a year twice as long"
+                "label": "A planet twice as far out has a year twice as long",
+                "hint": "The year grows faster than the distance. It would only double if every planet moved as fast."
               }
             ],
             "answers": [
@@ -1208,15 +1246,18 @@
             "choices": [
               {
                 "id": "eight",
-                "label": "8 days"
+                "label": "8 days",
+                "hint": "That is the 4 for the longer way. The far moon also moves more slowly."
               },
               {
                 "id": "thirtytwo",
-                "label": "32 days"
+                "label": "32 days",
+                "hint": "Too long. 4 times as far makes a lap 4 × 2 times as long. How long is the near lap?"
               },
               {
                 "id": "two",
-                "label": "2 days"
+                "label": "2 days",
+                "hint": "The far moon has further to go, and it moves more slowly."
               },
               {
                 "id": "sixteen",

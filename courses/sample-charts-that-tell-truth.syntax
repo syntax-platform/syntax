@@ -26,7 +26,8 @@
             "choices": [
               {
                 "id": "from-zero",
-                "label": "Chart A, which draws both bars from 0"
+                "label": "Chart A, which draws both bars from 0",
+                "hint": "From 0, both bars are about 50 tall. How much of that is the gap of 4?"
               },
               {
                 "id": "from-forty",
@@ -34,7 +35,8 @@
               },
               {
                 "id": "both",
-                "label": "Both charts, since 52 is more than 48 either way"
+                "label": "Both charts, since 52 is more than 48 either way",
+                "hint": "52 is more on both, but we ask how it looks. How tall is each bar in each picture?"
               }
             ],
             "answer": "from-forty",
@@ -102,7 +104,8 @@
             "choices": [
               {
                 "id": "wide",
-                "label": "Chart A, because its top number is 100"
+                "label": "Chart A, because its top number is 100",
+                "hint": "A taller scale makes 6 points a smaller part of the picture. Which scale is shorter?"
               },
               {
                 "id": "tight",
@@ -110,7 +113,8 @@
               },
               {
                 "id": "neither",
-                "label": "Neither, because 76 minus 70 is 6 on both"
+                "label": "Neither, because 76 minus 70 is 6 on both",
+                "hint": "The gap is 6 on both, but how much of each picture does it fill?"
               }
             ],
             "answer": "tight",
@@ -162,7 +166,8 @@
               },
               {
                 "id": "from-zero",
-                "label": "Axis from 0 to 100"
+                "label": "Axis from 0 to 100",
+                "hint": "This one shows the whole of both bars, so 4 looks as small as it is."
               },
               {
                 "id": "from-eighty-five",
@@ -170,7 +175,8 @@
               },
               {
                 "id": "from-zero-wide",
-                "label": "Axis from 0 to 200"
+                "label": "Axis from 0 to 200",
+                "hint": "It starts at zero, so nothing is cut off. The room at the top makes the gap look smaller."
               }
             ],
             "answers": [
@@ -220,7 +226,8 @@
             "choices": [
               {
                 "id": "nothing",
-                "label": "Nothing. The side doubled, and the sales doubled."
+                "label": "Nothing. The side doubled, and the sales doubled.",
+                "hint": "The side doubled, but we see the whole square. How many small squares fit in the big one?"
               },
               {
                 "id": "four-times",
@@ -228,7 +235,8 @@
               },
               {
                 "id": "eight-times",
-                "label": "The picture is eight times as big, but sales only doubled."
+                "label": "The picture is eight times as big, but sales only doubled.",
+                "hint": "Work out both areas: 2 by 2, and 4 by 4. How many times does the first go into the second?"
               }
             ],
             "answer": "four-times",
@@ -335,11 +343,13 @@
               },
               {
                 "id": "two",
-                "label": "The club became two times as big"
+                "label": "The club became two times as big",
+                "hint": "The members did double. The drawing grew in two directions, though. How much paper does it cover?"
               },
               {
                 "id": "same",
-                "label": "The club stayed the same size"
+                "label": "The club stayed the same size",
+                "hint": "The second person is clearly bigger. By how much, going both up and across?"
               }
             ],
             "answer": "four",
@@ -449,7 +459,8 @@
               },
               {
                 "id": "fat-tree",
-                "label": "A tree 10 cm by 10 cm, then one 20 cm by 20 cm"
+                "label": "A tree 10 cm by 10 cm, then one 20 cm by 20 cm",
+                "hint": "This tree grows up and across at once. Compare the paper that the two trees cover."
               },
               {
                 "id": "dots",
@@ -457,7 +468,8 @@
               },
               {
                 "id": "areas",
-                "label": "A square of area 10, then a square of area 40"
+                "label": "A square of area 10, then a square of area 40",
+                "hint": "Go from 10 to this area. Is that double, or more?"
               }
             ],
             "answers": [
@@ -481,7 +493,8 @@
             "choices": [
               {
                 "id": "typical",
-                "label": "Yes. 20 is the typical score in this group."
+                "label": "Yes. 20 is the typical score in this group.",
+                "hint": "Look along the scores. How many of the five are anywhere near 20?"
               },
               {
                 "id": "pulled",
@@ -489,7 +502,8 @@
               },
               {
                 "id": "must-appear",
-                "label": "No. That share has to be one of the scores, and 20 is not."
+                "label": "No. That share has to be one of the scores, and 20 is not.",
+                "hint": "An average does not have to be one of the scores. The question is whether it is close to most of them."
               }
             ],
             "answer": "pulled",
@@ -615,7 +629,8 @@
             "choices": [
               {
                 "id": "above",
-                "label": "Above 78"
+                "label": "Above 78",
+                "hint": "Check them one by one. Is 70 more than 78? Is 72?"
               },
               {
                 "id": "below",
@@ -623,7 +638,8 @@
               },
               {
                 "id": "on-it",
-                "label": "Exactly on 78"
+                "label": "Exactly on 78",
+                "hint": "None of the scores is 78. Which side of it is each one on?"
               }
             ],
             "answer": "below",
@@ -667,7 +683,8 @@
               },
               {
                 "id": "temps",
-                "label": "18, 19, 20, 21, 22"
+                "label": "18, 19, 20, 21, 22",
+                "hint": "The average here is 20. Look how close every value is to it."
               },
               {
                 "id": "pay",
@@ -702,11 +719,13 @@
             "choices": [
               {
                 "id": "high",
-                "label": "Team A, because 90 is the higher score"
+                "label": "Team A, because 90 is the higher score",
+                "hint": "The higher score pulls hard, but look where 58 is. Is it nearer to 90 or to 50?"
               },
               {
                 "id": "both",
-                "label": "Both equally, because both scores are used"
+                "label": "Both equally, because both scores are used",
+                "hint": "If both pulled the same, the average would be half way, at 70. It is 58."
               },
               {
                 "id": "crowd",
@@ -725,7 +744,8 @@
             "choices": [
               {
                 "id": "average",
-                "label": "20, because an average uses every score"
+                "label": "20, because an average uses every score",
+                "hint": "It does use every score, and that is how the 92 gets in. Who scored near 20?"
               },
               {
                 "id": "middle",
@@ -733,7 +753,8 @@
               },
               {
                 "id": "top",
-                "label": "92, because it is the score that stands out"
+                "label": "92, because it is the score that stands out",
+                "hint": "One friend scored that. Typical means what most of them are like."
               }
             ],
             "answer": "middle",
@@ -754,7 +775,8 @@
             "choices": [
               {
                 "id": "ice",
-                "label": "Buying ice cream causes people to drown"
+                "label": "Buying ice cream causes people to drown",
+                "hint": "Does eating one make swimming more dangerous? Think what July and January change for both."
               },
               {
                 "id": "heat",
@@ -762,7 +784,8 @@
               },
               {
                 "id": "drown",
-                "label": "Drowning causes people to buy more ice cream"
+                "label": "Drowning causes people to buy more ice cream",
+                "hint": "That is the same guess turned round. What else is different in July?"
               }
             ],
             "answer": "heat",
@@ -810,7 +833,8 @@
             "choices": [
               {
                 "id": "trees",
-                "label": "The new trees are causing the cafes to open"
+                "label": "The new trees are causing the cafes to open",
+                "hint": "Nobody opens a cafe because of a tree. What could make a town do more of both?"
               },
               {
                 "id": "growing",
@@ -818,7 +842,8 @@
               },
               {
                 "id": "cafes",
-                "label": "The new cafes are causing the trees to be planted"
+                "label": "The new cafes are causing the trees to be planted",
+                "hint": "The chart never says that. What kind of town gets more of everything?"
               }
             ],
             "answer": "growing",
@@ -867,7 +892,8 @@
             "choices": [
               {
                 "id": "crews",
-                "label": "The firefighters are making the fires bigger"
+                "label": "The firefighters are making the fires bigger",
+                "hint": "Take the crew away. Would the fire be smaller? Ask which of the two came first."
               },
               {
                 "id": "fires",
@@ -875,7 +901,8 @@
               },
               {
                 "id": "unrelated",
-                "label": "The two numbers have nothing to do with each other"
+                "label": "The two numbers have nothing to do with each other",
+                "hint": "They do have to do with each other. Which one makes people call for the other?"
               }
             ],
             "answer": "fires",
@@ -898,11 +925,13 @@
             "choices": [
               {
                 "id": "screens",
-                "label": "The extra screens caused the extra glasses"
+                "label": "The extra screens caused the extra glasses",
+                "hint": "It could be, but the chart shows only two counts. What else changed in ten years?"
               },
               {
                 "id": "must",
-                "label": "They rose together, so one of them must be the cause"
+                "label": "They rose together, so one of them must be the cause",
+                "hint": "Two things can rise at once for a third reason. Does a chart have to name a cause?"
               },
               {
                 "id": "only",
@@ -929,7 +958,8 @@
               },
               {
                 "id": "study",
-                "label": "A class that studied more hours also scored higher"
+                "label": "A class that studied more hours also scored higher",
+                "hint": "Is there a plain reason why one leads to the other here? Then you need not refuse."
               },
               {
                 "id": "summer",

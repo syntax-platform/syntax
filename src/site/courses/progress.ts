@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { LessonEngine, type LessonSave, type PageDoc, type ProgressStore } from '@syntax-platform/course'
+import { LessonEngine, withoutHints, type LessonSave, type PageDoc, type ProgressStore } from '@syntax-platform/course'
 import { siteCourseKinds } from '../course/kinds'
 import { logWarn } from '../core/log'
 import {
@@ -39,7 +39,7 @@ function upgradePlace(raw: unknown, pages: readonly PageDoc[]): LessonSave | und
     const id = page.id
     const v = save.visits[id]
     const at = state.order.indexOf(id)
-    if (!v || at < 0 || (signatures?.[id] && signatures[id] !== legacySignature(page))) continue
+    if (!v || at < 0 || (signatures?.[id] && ![page, withoutHints(page)].map(legacySignature).includes(signatures[id]))) continue
     const work = answers[id]
     const rules = siteCourseKinds.get(page.kind)?.question
     const solved = state.mastered.includes(id)

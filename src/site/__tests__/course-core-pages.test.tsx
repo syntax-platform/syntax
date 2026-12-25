@@ -153,7 +153,7 @@ describe('course files read through the course core', () => {
 
     fireEvent.click(screen.getByTestId('page-choice-half'))
     fireEvent.click(action())
-    expect(screen.getByTestId('page-why').textContent).toBe('2 over 4 is 1/2.')
+    expect(screen.getByTestId('page-why').textContent).toMatch(/^2 over\s4 is\s1\/2\.$/)
     expect(action().getAttribute('data-label')).toBe('Continue')
     fireEvent.click(action())
     fireEvent.click(screen.getByTestId('lesson-finish'))

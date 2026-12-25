@@ -30,7 +30,8 @@
               },
               {
                 "id": "one-four",
-                "label": "1 and 4, which touch"
+                "label": "1 and 4, which touch",
+                "hint": "Which of the two is bigger? If the small one is on the left, they are fine."
               },
               {
                 "id": "four-two",
@@ -38,7 +39,8 @@
               },
               {
                 "id": "three-four",
-                "label": "3 and 4, which do not touch"
+                "label": "3 and 4, which do not touch",
+                "hint": "Look at the line. Is there a card between them?"
               }
             ],
             "answers": [
@@ -64,11 +66,13 @@
             "choices": [
               {
                 "id": "one-three",
-                "label": "1 and 3"
+                "label": "1 and 3",
+                "hint": "The smaller one is on the left already, so these are fine."
               },
               {
                 "id": "three-four",
-                "label": "3 and 4"
+                "label": "3 and 4",
+                "hint": "The smaller one is on the left already, so these are fine."
               },
               {
                 "id": "four-two",
@@ -76,7 +80,8 @@
               },
               {
                 "id": "three-two",
-                "label": "3 and 2"
+                "label": "3 and 2",
+                "hint": "These are the wrong way round, but look what is between them. Do they touch?"
               }
             ],
             "answer": "four-two",
@@ -209,11 +214,13 @@
             "choices": [
               {
                 "id": "six",
-                "label": "6, as if the whole line were reversed"
+                "label": "6, as if the whole line were reversed",
+                "hint": "That is for 4, 3, 2, 1. Most of this line is in order already."
               },
               {
                 "id": "zero",
-                "label": "0, because the small cards are already first"
+                "label": "0, because the small cards are already first",
+                "hint": "Look at the end of the line, not only at the start."
               },
               {
                 "id": "one",
@@ -221,7 +228,8 @@
               },
               {
                 "id": "three",
-                "label": "3, one swap for each card after the first"
+                "label": "3, one swap for each card after the first",
+                "hint": "Not every card has to move. Go along the line and look at each touching pair."
               }
             ],
             "answer": "one",
@@ -266,15 +274,18 @@
             "choices": [
               {
                 "id": "four",
-                "label": "4"
+                "label": "4",
+                "hint": "That is what the 5 needs. Look at the other cards too."
               },
               {
                 "id": "ten",
-                "label": "10"
+                "label": "10",
+                "hint": "That is for 5, 4, 3, 2, 1. Some of these pairs are in order already."
               },
               {
                 "id": "five",
-                "label": "5"
+                "label": "5",
+                "hint": "It is not one swap for each card. For each card, count the smaller ones to its right."
               },
               {
                 "id": "six",
@@ -299,11 +310,13 @@
             "choices": [
               {
                 "id": "four",
-                "label": "4, the card already in front"
+                "label": "4, the card already in front",
+                "hint": "Is there a smaller card further along? Look at all of them."
               },
               {
                 "id": "two",
-                "label": "2, the second-smallest card"
+                "label": "2, the second-smallest card",
+                "hint": "It is small, but one card is smaller still. That one would have to come later."
               },
               {
                 "id": "one",
@@ -311,7 +324,8 @@
               },
               {
                 "id": "five",
-                "label": "5, the largest of the four"
+                "label": "5, the largest of the four",
+                "hint": "This one belongs at the other end. You want the smallest in front."
               }
             ],
             "answer": "one",
@@ -338,15 +352,18 @@
               },
               {
                 "id": "fully-sorted",
-                "label": "1, 2, 4, 5"
+                "label": "1, 2, 4, 5",
+                "hint": "One swap moves two cards, and no more. Where did 5 and 2 stand?"
               },
               {
                 "id": "swapped-with-five",
-                "label": "1, 5, 4, 2"
+                "label": "1, 5, 4, 2",
+                "hint": "The two cards trade places. Where was the 1 before? That is where the 4 goes."
               },
               {
                 "id": "moved-the-two",
-                "label": "4, 1, 2, 5"
+                "label": "4, 1, 2, 5",
+                "hint": "You swapped 5 and 2 here. Which two cards does the question name?"
               }
             ],
             "answer": "only-those-two",
@@ -361,15 +378,18 @@
             "choices": [
               {
                 "id": "four",
-                "label": "4, the first of the unfinished cards"
+                "label": "4, the first of the unfinished cards",
+                "hint": "It is there already, but is it the smallest that is left?"
               },
               {
                 "id": "five",
-                "label": "5, the largest unfinished card"
+                "label": "5, the largest unfinished card",
+                "hint": "This one belongs at the end. You want the smallest that is left."
               },
               {
                 "id": "one",
-                "label": "1, the card you already placed"
+                "label": "1, the card you already placed",
+                "hint": "That card is finished. Look only at the cards after it."
               },
               {
                 "id": "two",
@@ -476,7 +496,8 @@
             "choices": [
               {
                 "id": "six",
-                "label": "6, the neighbour-swap count for this line"
+                "label": "6, the neighbour-swap count for this line",
+                "hint": "There, cards could only trade with a neighbour. Here a card can jump right across."
               },
               {
                 "id": "two",
@@ -484,11 +505,13 @@
               },
               {
                 "id": "three",
-                "label": "3, one trade for every card but the last"
+                "label": "3, one trade for every card but the last",
+                "hint": "Do it step by step. After some of the trades, more than one card is in place."
               },
               {
                 "id": "one",
-                "label": "1, because only the first card looks wrong"
+                "label": "1, because only the first card looks wrong",
+                "hint": "Make that first trade and write down the line. Is it sorted?"
               }
             ],
             "answer": "two",
@@ -509,11 +532,13 @@
             "choices": [
               {
                 "id": "eight",
-                "label": "8, one split for each card"
+                "label": "8, one split for each card",
+                "hint": "Each split halves the pile, so it shrinks fast. Write the sizes down: 8, 4, and on."
               },
               {
                 "id": "four",
-                "label": "4, the size of the pile after one split"
+                "label": "4, the size of the pile after one split",
+                "hint": "That is how big the pile is after one split. Count the splits, not the cards."
               },
               {
                 "id": "three",
@@ -521,7 +546,8 @@
               },
               {
                 "id": "one",
-                "label": "1, because you only care about the ace"
+                "label": "1, because you only care about the ace",
+                "hint": "After one split the ace still has other cards with it. It has to be alone."
               }
             ],
             "answer": "three",
@@ -552,7 +578,8 @@
               },
               {
                 "id": "falling-pair",
-                "label": "Two cards: 9 then 2"
+                "label": "Two cards: 9 then 2",
+                "hint": "The bigger card comes first here. In order means going up."
               },
               {
                 "id": "rising-three",
@@ -601,11 +628,13 @@
             "choices": [
               {
                 "id": "drop-one",
-                "label": "3 and 3, and set one card aside"
+                "label": "3 and 3, and set one card aside",
+                "hint": "Every card has to be in a pile, and one is left on the side here."
               },
               {
                 "id": "two-five",
-                "label": "2 and 5"
+                "label": "2 and 5",
+                "hint": "All the cards are there, but one pile is much bigger. Can you get closer?"
               },
               {
                 "id": "three-four",
@@ -613,7 +642,8 @@
               },
               {
                 "id": "seven-zero",
-                "label": "7 and 0"
+                "label": "7 and 0",
+                "hint": "That is still one pile. Make two that are nearly the same size."
               }
             ],
             "answer": "three-four",
@@ -708,15 +738,18 @@
             "choices": [
               {
                 "id": "depth",
-                "label": "3, the splits one card went through"
+                "label": "3, the splits one card went through",
+                "hint": "That is how often one card was in a split. Count what is on the table at the end."
               },
               {
                 "id": "half",
-                "label": "4, which is half of 8"
+                "label": "4, which is half of 8",
+                "hint": "That is before the last split. How many cards are in each pile then?"
               },
               {
                 "id": "still-one",
-                "label": "1, because it is still one set of cards"
+                "label": "1, because it is still one set of cards",
+                "hint": "They began as one pile, but every split makes more. How many cards does each pile end with?"
               },
               {
                 "id": "eight",
@@ -735,7 +768,8 @@
             "choices": [
               {
                 "id": "yes-ones",
-                "label": "Yes. A pile of one is in order, so the set is too."
+                "label": "Yes. A pile of one is in order, so the set is too.",
+                "hint": "Each pile is fine by itself. Now look along the row of piles."
               },
               {
                 "id": "no-not-arranged",
@@ -743,11 +777,13 @@
               },
               {
                 "id": "yes-left-half",
-                "label": "Yes, if you always set the left half down first."
+                "label": "Yes, if you always set the left half down first.",
+                "hint": "Which half you put down first changes nothing inside it. Did anyone compare the cards?"
               },
               {
                 "id": "no-lost-cards",
-                "label": "No. Splitting threw half the cards away."
+                "label": "No. Splitting threw half the cards away.",
+                "hint": "Count them: all 8 are still there. What did splitting not do?"
               }
             ],
             "answer": "no-not-arranged",
@@ -768,11 +804,13 @@
             "choices": [
               {
                 "id": "two",
-                "label": "2, the first card of the right line"
+                "label": "2, the first card of the right line",
+                "hint": "It is at the front of its line. Compare it with the front of the other line."
               },
               {
                 "id": "four",
-                "label": "4, the other card on the left"
+                "label": "4, the other card on the left",
+                "hint": "That card is not at the front yet. You may only take a first card."
               },
               {
                 "id": "one",
@@ -780,7 +818,8 @@
               },
               {
                 "id": "three",
-                "label": "3, the last card of the right line"
+                "label": "3, the last card of the right line",
+                "hint": "That card is not at the front yet. You may only take a first card."
               }
             ],
             "answer": "one",
@@ -795,7 +834,8 @@
             "choices": [
               {
                 "id": "four",
-                "label": "4, now the first card on the left"
+                "label": "4, now the first card on the left",
+                "hint": "It is at the front now, but compare it with the front of the other line."
               },
               {
                 "id": "two",
@@ -803,11 +843,13 @@
               },
               {
                 "id": "three",
-                "label": "3, the card waiting behind 2"
+                "label": "3, the card waiting behind 2",
+                "hint": "There is still a card in front of it. You may only take a first card."
               },
               {
                 "id": "one",
-                "label": "1, the card you already took"
+                "label": "1, the card you already took",
+                "hint": "That one is in the new line already. Compare the two cards in front now."
               }
             ],
             "answer": "two",
@@ -856,15 +898,18 @@
             "choices": [
               {
                 "id": "left-only",
-                "label": "2, 5, 8"
+                "label": "2, 5, 8",
+                "hint": "That empties the left line and never looks at the right. Compare the two front cards each time."
               },
               {
                 "id": "took-six-early",
-                "label": "1, 2, 6"
+                "label": "1, 2, 6",
+                "hint": "The start is right. For the third card, compare 6 with the front of the left line."
               },
               {
                 "id": "whole-right",
-                "label": "1, 6, 2"
+                "label": "1, 6, 2",
+                "hint": "After the first card, compare again. Is 6 smaller than the front of the left line?"
               },
               {
                 "id": "one-two-five",
@@ -951,7 +996,8 @@
             "choices": [
               {
                 "id": "stuck",
-                "label": "1, 4, 7, 2, 3"
+                "label": "1, 4, 7, 2, 3",
+                "hint": "One line has been put behind the other. Compare the two front cards every time."
               },
               {
                 "id": "merged",
@@ -959,11 +1005,13 @@
               },
               {
                 "id": "right-first",
-                "label": "2, 1, 3, 4, 7"
+                "label": "2, 1, 3, 4, 7",
+                "hint": "Look at the very first step: 1 against 2. Which is smaller?"
               },
               {
                 "id": "skipped",
-                "label": "1, 4, 2, 7, 3"
+                "label": "1, 4, 2, 7, 3",
+                "hint": "That takes one from each side in turn. Take the smaller card, even twice from the same side."
               }
             ],
             "answer": "merged",

@@ -1,15 +1,15 @@
 {
   "repository": "syntax-platform/syntax-official-extensions",
-  "commit": "89741e05967094374c6457431fbe3ff4cc89bb86",
+  "commit": "5652eaf4ae066cda038c14c03f1edbf9cf0259c8",
   "files": {
-    "sample-boolean-circuits.syntax": "09a501e7bd7f0e06af3d991d4fb91328a7179d6ce950c55e63d49cdddc0115cd",
-    "sample-charts-that-tell-truth.syntax": "ee4fe66478f5834df1514c5565a129e7f025d7dc0df940f2b3ac1d5d665f799f",
-    "sample-counting-arrangements.syntax": "68920adbefc351d02b1a068a27d5d74193885a6cf7ee0725ebcab6402222ccd4",
-    "sample-modular-clocks.syntax": "fec9a98868f149fc4ece7866d3538faab797578b444566682026046190d7793c",
-    "sample-orbits-and-gravity.syntax": "a27f3f26460a550ceb8b0c99adee8cf91d42440da267e1378a860ea197d12e32",
-    "sample-patterns-in-sound.syntax": "894e40c3768a5680183109ed3891394b01ec16d5db198936b06b5b0abbe6da38",
-    "sample-sorting-and-order.syntax": "705c83159b1856b0634411c625f6e5a3558676bac35d791866b272cebb4e5e2d",
-    "sample-springs-and-pendulums.syntax": "9d0e00e10b5f5c779dc8eba393f8bad8fa6714c7e14eabb33c9f1cf46b462589",
-    "starters/unit-circle.syntax": "9ba8a8fd0087d7140d7a717746b85aecbe07fb033ae09786356af5877f0a81f6"
+    "sample-boolean-circuits.syntax": "ac250277dfb3401e9c4e8e00b98e63c1a999864f00a762453e39e5f40ae4c7c3",
+    "sample-charts-that-tell-truth.syntax": "67fff448b1daa46dfdfd76e99f72aa82ebf8b316d490ce85d11c6de0b3b404d5",
+    "sample-counting-arrangements.syntax": "46f08593a0794311da5f6749837aa8a326ef8a117798b3306d2b48d51c8172fa",
+    "sample-modular-clocks.syntax": "2c033e2fdb9908fcb022482f4028f63e88cabb4b37be9e569bb5974ff291f715",
+    "sample-orbits-and-gravity.syntax": "cb45cc96a236a1bf68aef63badc79064e899071d1be53aa785bdc44c935f0b98",
+    "sample-patterns-in-sound.syntax": "7aea2b01afabd45d167fb97444b7de51851cf6d899d0f63d4aaa657376f301de",
+    "sample-sorting-and-order.syntax": "7a58cabf4c3c53750b0c20d595ee1097cdad4845cec467d33ce8f669770192e3",
+    "sample-springs-and-pendulums.syntax": "fec32cd651c35b1448af4be966497d71131d5f3f5de5b6beb0269f81ed855075",
+    "starters/unit-circle.syntax": "6a9c0da015959631c62d1eb071fb3a2e102d891396553b35e3f40f8076a01941"
   }
 }

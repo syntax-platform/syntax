@@ -308,6 +308,15 @@
 /* The largest the window gets, never what it is now: Safari's bar changes that at every scroll, and the closed panel would
    move with it. */
 @media (max-width: 639px) {
+  /* A lesson's name is a question, so it is read to its end. */
+  .sx-find-words > span:first-child {
+    display: -webkit-box;
+    line-height: 1.25;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
   .sx-find {
     --tall: calc(100lvh + var(--notch-round));
     --seen: 100dvh;

@@ -1,5 +1,41 @@
 [
   {
+    "id": "v0.2.25",
+    "version": "v0.2.25",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "Every Mistake Explained",
+    "intro": "A wrong answer now tells you what to look at.",
+    "parts": [
+      {
+        "title": "Lessons",
+        "points": [
+          {
+            "lead": "Why it is wrong.",
+            "text": "Every wrong choice in Syntax's own courses now has its own reason. There are 333 of them."
+          },
+          {
+            "lead": "Your place.",
+            "text": "When a course gets better hints, you stay on the page where you were."
+          },
+          {
+            "lead": "Numbers.",
+            "text": "A line no longer ends right before a number."
+          }
+        ]
+      },
+      {
+        "title": "Search",
+        "points": [
+          {
+            "lead": "Whole names.",
+            "text": "On a phone a long lesson name is shown to its end."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.24",
     "version": "v0.2.24",
     "date": "2026-12-24",

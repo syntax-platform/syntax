@@ -31,15 +31,18 @@
               },
               {
                 "id": "warm",
-                "label": "Your throat getting warmer"
+                "label": "Your throat getting warmer",
+                "hint": "Warmth takes a while. Something happens the moment you start to hum."
               },
               {
                 "id": "air",
-                "label": "Air rushing out past your fingers"
+                "label": "Air rushing out past your fingers",
+                "hint": "The air comes out of your nose or mouth. What does the skin of your throat do?"
               },
               {
                 "id": "nothing",
-                "label": "Nothing, since sound cannot be felt"
+                "label": "Nothing, since sound cannot be felt",
+                "hint": "Put your fingers there and try it now. A low hum works best."
               }
             ],
             "answer": "buzz",
@@ -92,15 +95,18 @@
             "choices": [
               {
                 "id": "louder",
-                "label": "The ringing gets louder, with nothing in the way"
+                "label": "The ringing gets louder, with nothing in the way",
+                "hint": "Air is not in the way of a sound. It is what carries it to you."
               },
               {
                 "id": "higher",
-                "label": "The ringing gets higher"
+                "label": "The ringing gets higher",
+                "hint": "The bell still shakes as often as before. What is there less of around it?"
               },
               {
                 "id": "same",
-                "label": "The ringing stays the same"
+                "label": "The ringing stays the same",
+                "hint": "The bell does shake as before. How does that get to your ear, with less and less air?"
               },
               {
                 "id": "fades",
@@ -251,7 +257,8 @@
             "choices": [
               {
                 "id": "quiet",
-                "label": "A quieter bang, weakened by the distance"
+                "label": "A quieter bang, weakened by the distance",
+                "hint": "Distance is not the trouble. What is there out in space to pass a shake along?"
               },
               {
                 "id": "nothing",
@@ -259,11 +266,13 @@
               },
               {
                 "id": "higher",
-                "label": "The same bang, since sound goes anywhere"
+                "label": "The same bang, since sound goes anywhere",
+                "hint": "Sound needs something to travel through. What is between the two ships?"
               },
               {
                 "id": "later",
-                "label": "The same bang, but a few seconds later"
+                "label": "The same bang, but a few seconds later",
+                "hint": "Late, like thunder? Thunder comes to you through the air."
               }
             ],
             "answer": "nothing",
@@ -284,11 +293,13 @@
             "choices": [
               {
                 "id": "higher",
-                "label": "It plays a higher note"
+                "label": "It plays a higher note",
+                "hint": "For another note, the string has to shake more often. A hard pluck makes it swing wider."
               },
               {
                 "id": "lower",
-                "label": "It plays a lower note"
+                "label": "It plays a lower note",
+                "hint": "For another note, the string has to shake less often. A hard pluck makes it swing wider."
               },
               {
                 "id": "louder",
@@ -296,7 +307,8 @@
               },
               {
                 "id": "other",
-                "label": "It starts to sound like another instrument"
+                "label": "It starts to sound like another instrument",
+                "hint": "It is the same string on the same guitar. What did you change?"
               }
             ],
             "answer": "louder",
@@ -408,15 +420,18 @@
               },
               {
                 "id": "both",
-                "label": "A is louder and also a higher note."
+                "label": "A is louder and also a higher note.",
+                "hint": "Half of that is right. How far apart are the peaks in each wave?"
               },
               {
                 "id": "same",
-                "label": "They sound exactly the same."
+                "label": "They sound exactly the same.",
+                "hint": "Their peaks are not equally tall. What does the height of a peak tell you?"
               },
               {
                 "id": "higher",
-                "label": "A is a higher note than B."
+                "label": "A is a higher note than B.",
+                "hint": "The note comes from how close together the peaks are. Are they different here?"
               }
             ],
             "answer": "louder",
@@ -469,11 +484,13 @@
               },
               {
                 "id": "tighter",
-                "label": "Tightening the string"
+                "label": "Tightening the string",
+                "hint": "Try it in your head: you turn the peg. What do you hear change?"
               },
               {
                 "id": "shorter",
-                "label": "Pressing the string to make it shorter"
+                "label": "Pressing the string to make it shorter",
+                "hint": "Players press the strings all the time. What are they changing when they do?"
               }
             ],
             "answers": [
@@ -541,15 +558,18 @@
             "choices": [
               {
                 "id": "twice",
-                "label": "Twice as big"
+                "label": "Twice as big",
+                "hint": "That is only the drummer. You moved too. What does that do?"
               },
               {
                 "id": "four",
-                "label": "Four times as big"
+                "label": "Four times as big",
+                "hint": "Moving away does not make it bigger. One of the two changes works against the other."
               },
               {
                 "id": "half",
-                "label": "Half as big"
+                "label": "Half as big",
+                "hint": "That is only the distance. The drummer changed something too."
               },
               {
                 "id": "same",
@@ -574,7 +594,8 @@
             "choices": [
               {
                 "id": "fly",
-                "label": "The fly's, since it is the bigger insect"
+                "label": "The fly's, since it is the bigger insect",
+                "hint": "Size is not what decides it. Whose wings shake the air more often?"
               },
               {
                 "id": "mosquito",
@@ -582,11 +603,13 @@
               },
               {
                 "id": "same",
-                "label": "Neither. Wings make the same sound."
+                "label": "Neither. Wings make the same sound.",
+                "hint": "All wings push air, but not equally often. Compare 150 and 500."
               },
               {
                 "id": "louder",
-                "label": "Whichever insect is closer to you"
+                "label": "Whichever insect is closer to you",
+                "hint": "Being close makes it louder. High or low is another matter."
               }
             ],
             "answer": "mosquito",
@@ -730,11 +753,13 @@
             "choices": [
               {
                 "id": "a-higher",
-                "label": "A is the higher note, with fewer peaks."
+                "label": "A is the higher note, with fewer peaks.",
+                "hint": "Fewer peaks in the same time means fewer shakes each second. Which way does that go?"
               },
               {
                 "id": "b-louder",
-                "label": "B is louder, with more peaks."
+                "label": "B is louder, with more peaks.",
+                "hint": "Loudness is in how tall the peaks are, and they are equal. What does the number of them tell?"
               },
               {
                 "id": "b-higher",
@@ -742,7 +767,8 @@
               },
               {
                 "id": "same",
-                "label": "They are the same note, since they are equally tall."
+                "label": "They are the same note, since they are equally tall.",
+                "hint": "Equal height means equally loud. Now count the peaks."
               }
             ],
             "answer": "b-higher",
@@ -857,11 +883,13 @@
               },
               {
                 "id": "no-wave",
-                "label": "It makes no sound wave at all"
+                "label": "It makes no sound wave at all",
+                "hint": "The dogs come running, so something reaches their ears."
               },
               {
                 "id": "zero",
-                "label": "Its amplitude is zero, so people cannot hear it"
+                "label": "Its amplitude is zero, so people cannot hear it",
+                "hint": "With no amplitude there is no push at all, and dogs would hear nothing."
               }
             ],
             "answers": [
@@ -889,15 +917,18 @@
               },
               {
                 "id": "high",
-                "label": "It plays a high note that covers up low ones."
+                "label": "It plays a high note that covers up low ones.",
+                "hint": "That would be a second noise on top. The trick takes some of the push away."
               },
               {
                 "id": "drown",
-                "label": "It is loud enough that you stop noticing the noise."
+                "label": "It is loud enough that you stop noticing the noise.",
+                "hint": "That is what loud music does. These are quiet, even with no music."
               },
               {
                 "id": "suck",
-                "label": "It draws the noise out of the air in your ear."
+                "label": "It draws the noise out of the air in your ear.",
+                "hint": "The headphones only play a sound. What happens when two sounds arrive together?"
               }
             ],
             "answer": "opposite",
@@ -1041,7 +1072,8 @@
               },
               {
                 "id": "b",
-                "label": "3 and 3"
+                "label": "3 and 3",
+                "hint": "Two pushes at once. Do they work against each other, or together?"
               },
               {
                 "id": "c",
@@ -1049,7 +1081,8 @@
               },
               {
                 "id": "d",
-                "label": "4 and -2"
+                "label": "4 and -2",
+                "hint": "One push and one pull, but are they equally big? Add them up."
               }
             ],
             "answers": [
@@ -1152,15 +1185,18 @@
             "choices": [
               {
                 "id": "done",
-                "label": "The string is now perfectly in tune"
+                "label": "The string is now perfectly in tune",
+                "hint": "There is still one beat every second. What happens to the beats when two notes match?"
               },
               {
                 "id": "apart",
-                "label": "The two notes are getting further apart"
+                "label": "The two notes are getting further apart",
+                "hint": "More difference gives more beats. Did they get faster or slower?"
               },
               {
                 "id": "louder",
-                "label": "The string is now louder than the fork"
+                "label": "The string is now louder than the fork",
+                "hint": "Beats do not say which one is louder. They tell you how different the two notes are."
               },
               {
                 "id": "closer",

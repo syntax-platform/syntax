@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { z } from 'zod'
-import { checkCourse, LessonEngine, upgradeCourse, ViewRegistry, type PageDoc } from '../src/index.js'
+import { checkCourse, LessonEngine, pageSignature, upgradeCourse, ViewRegistry, type PageDoc } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
 import { pieces } from '../src/parts/core/text.js'
 
@@ -181,6 +181,26 @@ it('keeps the good pages when one saved page is damaged', () => {
   const back = new LessonEngine([choice, second], kinds, { saved: save })
   expect(back.read()).toMatchObject({ phase: 'right', mastered: ['choose-one'] })
   expect(back.notices).toHaveLength(1)
+})
+
+it('keeps a place when a page gains hints, and says the new one', () => {
+  const { choices, hint: _, ...input } = choice.input as { choices: { id: string; label: string; hint?: string }[]; hint?: string }
+  const silent: PageDoc = { ...choice, input: { ...input, choices: choices.map(({ id, label }) => ({ id, label })) } }
+  const second = { ...silent, id: 'second' }
+  const e = new LessonEngine([silent, second], kinds)
+  e.send({ type: 'answer', value: 'half' })
+  e.send({ type: 'check' })
+  e.send({ type: 'continue' })
+  e.send({ type: 'answer', value: 'two' })
+  expect(e.send({ type: 'check' })).toMatchObject({ phase: 'hint', note: '' })
+  // As a save from before hints were left out of the mark, and as one from after.
+  for (const from of [[silent, second], [choice, { ...choice, id: 'second' }]]) {
+    const saved = structuredClone(e.save())
+    for (const page of from) saved.visits[page.id]!.signature = pageSignature(page)
+    const back = new LessonEngine([choice, { ...choice, id: 'second' }], kinds, { saved })
+    expect(back.notices).toEqual([])
+    expect(back.read()).toMatchObject({ phase: 'hint', mastered: ['choose-one'], note: 'Put rise on top of run.' })
+  }
 })
 
 it('keeps work on a page this version cannot draw', () => {
