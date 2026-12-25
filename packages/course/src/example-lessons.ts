@@ -28,8 +28,7 @@ const code: ExampleLesson = { name: 'Free Delivery', level: 'beginner', pages: [
     ],
     why: '12 is not more than 20, so Python skips the line under `if` and goes on to the last one.' } },
   text(
-    'With 12, the screen left out `Free delivery`. An `if` asks a question: is `total > 20`? For 25 the answer is yes, so Python runs the line pushed in under it. For 12 it is no, and Python skips that line.',
-    '`print("Thank you")` starts at the edge, so it does not belong to the `if`, and both people saw it.',
+    'An `if` holds back only the lines pushed in under it. When the answer to its question is no, Python skips those and goes on with the rest.',
   ),
   { kind: 'keypad', before: python('total = 18\nif total > 20:\n    fee = 0\nelse:\n    fee = 4\nprint(total + fee)', '`else` is for every other time.'), input: {
     prompt: 'What number does this print?', sameAs: '22', form: 'number',
@@ -75,7 +74,7 @@ const language: ExampleLesson = { name: 'Is That Too Much?', level: 'beginner', 
     mistakes: [{ put: 'Deux', say: '**Deux** is two. That was her answer at the cheese.' }, { put: 'euros', say: '**Euros** names the money and asks nothing.' }],
     why: '**C\'est combien ?** works for anything you can point at.' } },
   text(
-    '**C\'est** means "it is" and **combien** means "how much", so you asked "it is how much?" Everyday French leaves the words in that order. **C\'est** fits anything you can point at, so one question did for the cheese and the scarf.',
+    'Point at anything and ask **C\'est combien ?** The words never change. They say "it is how much?", and everyday French leaves them in that order.',
   ),
   { kind: 'match-pairs', before: scene('She counts coins into your hand: **un** (uhn), **deux** (duh), **trois** (trwah), **quatre** (KAT-ruh), **cinq** (sank).'), input: {
     prompt: 'You hear these prices. What do you pay?',
@@ -112,7 +111,7 @@ const maths: ExampleLesson = { name: 'Which Gym Is Cheaper?', level: 'middle-sch
     mistakes: [{ entry: '50', say: 'That pays for the 10 visits and leaves out joining.' }, { entry: '250', say: 'That pays the 20 at every visit. You join once.' }],
     whyRight: '$5 \\times 10 = 50$ for the visits, and $50 + 20 = 70$.' } },
   text(
-    'Both times you paid 5 for every visit, and 20 once. With $x$ for the number of visits, that is $5x + 20$, where $5x$ means 5 times $x$. For 3 visits it gives $15 + 20 = 35$. The 20 has no $x$ beside it, because you join once however often you go.',
+    'For $x$ visits you pay $5x + 20$: 5 for every visit, and 20 once, however often you go.',
   ),
   { kind: 'change-and-see', before: scene('Another gym is free to join and asks 10 a visit.'), input: {
     prompt: 'Slide to where both gyms cost the same.',
@@ -150,7 +149,7 @@ const puzzles: ExampleLesson = { name: 'Cross It Out', level: 'beginner', pages:
     prompt: 'Now find the day of each friend.', things: ['Cleo', 'Amir', 'Dov', 'Bea'], places: ['Monday', 'Tuesday', 'Wednesday', 'Thursday'],
     clues: ['Amir is not Monday or Thursday', 'Cleo is not next to Dov'] } },
   text(
-    'The clues crossed days out until one was left. Everybody has one day, so when three of the four are crossed out for somebody, the last one is theirs. Nobody else can have it then, so you cross it out for the others, and the next person may be down to one day too.',
+    'Everybody has one day. So when all days but one are crossed out for somebody, that one is theirs, and you can cross it out for the others.',
   ),
   { kind: 'keypad', before: scene('Seven seats in a row, 1 to 7. Ida is not in 1, 2 or 3. She is not in 6.'), input: {
     prompt: 'How many seats can Ida still have?', sameAs: '3', form: 'number',
@@ -188,8 +187,7 @@ const science: ExampleLesson = { name: 'Cold After a Warm Swim', level: 'middle-
     goal: 'feels < 18',
     why: 'Dry skin only gets down to 23 °C, even in a wind of 30. Wet skin feels 17 °C in a wind of 20.' } },
   text(
-    'Ben is cold because the water on him is leaving. The fastest particles in it break away into the air as a gas, which is called **evaporation**. They take their energy with them, so the water left behind is colder, and it draws heat out of his skin.',
-    'Wind blows the damp air away and more water can leave. That is how you got him below 18 °C.',
+    'The fastest particles of water break away into the air as a gas, so the water left behind is colder. That is **evaporation**, and wind speeds it up.',
   ),
   { kind: 'put-in-order', input: {
     prompt: 'What happens to one drop on a warm arm?',
@@ -229,7 +227,7 @@ const history: ExampleLesson = { name: 'The Street Cut in Two', level: 'middle-s
     ],
     why: 'Hospitals need the doctors and factories need the engineers, and both are leaving.' } },
   text(
-    'On 13 August 1961 soldiers rolled barbed wire across the streets of Berlin, and soon the **Berlin Wall** stood in its place. The rest of the border had been closed since 1952. Berlin was the gap: it lay inside East Germany, but half of it belonged to the West, so a doctor could leave the country by taking a train across town. The people in your report were going that way.',
+    'On 13 August 1961 soldiers rolled barbed wire across Berlin, and soon the **Berlin Wall** stood there. The rest of the border had been shut since 1952. But half of Berlin belonged to the West, so until that day anybody could leave by taking a train across town.',
   ),
   { kind: 'fill-gaps', input: {
     prompt: 'Say why the government acted that summer.', text: 'So many ___ were leaving that East Germany ___, so it closed the way ___.',

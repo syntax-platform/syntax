@@ -29,9 +29,6 @@ const SUBJECT_NAMES: Record<Teaching, string> = {
 export const PLAN_LESSONS = 8
 export const LESSON_PAGES = { least: 5, most: 12 } as const
 const WORDS_A_LESSON = 5
-/** Those who read less at once (said.ts holds the rule). */
-const READS_LESS: readonly Level[] = ['elementary', 'middle-school', 'beginner']
-const mostTold = (level: Level) => (READS_LESS.includes(level) ? TELLING.most : TELLING.mostGrown)
 const LESSON_WORDS = 750
 /** The most words on a page that asks, choices included. */
 const ASKING_WORDS = 90
@@ -134,10 +131,9 @@ export function levelOf({ subject, level, key = '', learner = '' }: Pick<PlanInp
 }
 
 /** What a level takes as known, how it speaks and what it asks; and one explanation written for it. */
-function levelNotes(level: Level): { ways: string; did: string; explanation: string; left: string } {
+function levelNotes(level: Level): { ways: string; did: string; explanation: string } {
   const [ways, did, ...explanation] = LEVEL_NOTES[level]!.split(/\n\n(?!- )/)
-  const left = explanation.pop()
-  return { ways: ways!, did: did!, explanation: explanation.join('\n\n'), left: left! }
+  return { ways: ways!, did: did!, explanation: explanation.join('\n\n') }
 }
 
 const EXAMPLE = {
@@ -532,9 +528,8 @@ export function howToMend(problems: readonly { at: string }[]): string {
 export const lessonFixes = {
   'lesson-short': `Let them try it two or three times, name it, then have them use it a step harder each time. ${LESSON_PAGES.least} to ${LESSON_PAGES.most} pages.`,
   'ends-telling': 'End on a question: a new case where the usual mistake gives a tempting answer. The last thing said goes in its "why".',
-  'telling-long': 'One thought: what it is and why, about the case they just did. Leave the second thought out, or make it a page to do.',
-  'telling-short': `Say why it is so, about the case they just did, with its numbers: ${TELLING.least} words or more. Or show it in "before", with a line or two beside the picture.`,
-  'not-explained': 'Add a text page after the first two or three pages: what they just did, what it is and why it is so.',
+  'telling-long': 'Say what is true of every case, and because of what, in one or two sentences. Leave out the sum they have just done. A reason for one case goes in the "why" of its question.',
+  'not-explained': 'Add a text page after the first two or three questions: what is true of every case, and because of what, in one or two sentences.',
   'opens-telling': 'Start with the page after it, so they try first. What they need to try it goes in "before".',
   'many-new-words': 'Keep the word this page is about. Take the others out of it, and give each to the page where it is first used, with its meaning in "before".',
   'tells-more': `Leave a text page out, or make it a page to do: ${DOING_FOR_EACH} pages to do for each page to read.`,
@@ -619,8 +614,6 @@ const STEPS = /\b(?:steps?|moves|method|checklist)\b/i
 const TURNS = /^(?:no|not|never|less|more|much|only|un\w+|half|twice|both|neither|without)$/
 const MEANINGS = /\bmatch (?:each|the|every) (?:words?|terms?|names?|quantit(?:y|ies)|descriptions?|meanings?|definitions?)\b/i
 
-/** Shows the idea and does not only say it. Code is something to read, so it does not count. */
-const isPictured = (page: PageDoc) => !!page.before?.some(part => !('text' in part) && !('figure' in part && part.figure.type === 'code'))
 const explains = (page: PageDoc) => page.kind === 'text' || page.kind === 'read-code' || !!page.before?.some(part => 'text' in part)
 
 /** Replies of one lesson that only ask, and that only ask or point, from which they are sent back. */
@@ -647,15 +640,9 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   if (pages.length > 1 && pages.at(-1)!.kind === 'text') add(pages.length - 1, 'ends-telling', 'The lesson ends by telling, so nobody knows whether the learner can do it.')
   const same = sameWay(course?.lessons ?? [], lesson)
   if (same) add(null, 'one-mould', same)
-  const most = mostTold(levelOf(plan))
-  const telling = pages.filter(page => page.kind === 'text').map(page => ({ page, words: wordCount(saidIn(page)), pictured: isPictured(page) }))
+  const telling = pages.filter(page => page.kind === 'text').map(page => ({ page, words: wordCount(saidIn(page)) }))
   if (!pages.some(page => page.kind === 'text' || page.kind === 'read-code')) add(null, 'not-explained', 'No page of this lesson explains anything.')
-  // One page has to explain. Another may be a short one, for a second word or a turn in the story.
-  else if (telling.length && !telling.some(({ words, pictured }) => pictured || words >= TELLING.least)) {
-    const { page, words } = telling.reduce((longest, one) => (one.words > longest.words ? one : longest))
-    add(pages.indexOf(page), 'telling-short', `This page explains in ${words} words, with no picture that shows it.`)
-  }
-  for (const { page, words, pictured } of telling) if (words > (pictured ? TELLING.besidePicture : most)) add(pages.indexOf(page), 'telling-long', `This page tells ${words} words${pictured ? ' beside a picture' : ''}, and ${pictured ? TELLING.besidePicture : most} is the most.`)
+  for (const { page, words } of telling) if (words > TELLING.most) add(pages.indexOf(page), 'telling-long', `This page tells ${words} words, and ${TELLING.most} is the most.`)
   if (pages.length > 1 && pages[0]!.kind === 'text') add(0, 'opens-telling', 'The lesson opens by telling, before they have tried anything.')
   else if (pages.length >= LESSON_PAGES.least && telling.length > 1 && (pages.length - telling.length) < DOING_FOR_EACH * telling.length) add(pages.indexOf(telling.at(-1)!.page), 'tells-more', `${telling.length} of the ${pages.length} pages are only for reading.`)
   pages.forEach((page, n) => {
@@ -974,11 +961,11 @@ function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, kinds
   const next = nextLesson(plan, course)
   const example = EXAMPLE_LESSONS[wayOf(plan.subject, plan.topic)]
   const level = levelOf(plan)
-  const { ways, did, explanation, left } = levelNotes(level)
+  const { ways, did, explanation } = levelNotes(level)
   return [
     start,
     part('Write'),
-    `# Explaining at this level: ${LEVEL_NAMES[level]}\n\n${whole ? `${ways}\n\n` : ''}They try first. Then a text page says what it is and why it is so, about the case they just did and with its numbers, and stops: ${TELLING.least} to ${mostTold(level) - 10} words, one thought. Here is one.\n\nWhat they had just done: ${did}\n\nThe text page after it:\n\n> ${explanation.replaceAll('\n', '\n> ')}\n\n${left} Your last sentence is the one to look at: if it adds a tip, a limit or a second fact, leave it out too.\n\nA text page is for why, and names one new word at most; explain another in "before", on the page that first uses it. Amounts, steps and names they need go in "before", on the page where they use them. Speak to the learner as "you"; a scene has a named person only when two have to be told apart.`,
+    `# Explaining at this level: ${LEVEL_NAMES[level]}\n\n${whole ? `${ways}\n\n` : ''}The questions explain, each with its own reason after it. Then a text page says once what is true of every case, and because of what, in one or two sentences. Here is one.\n\nWhat they had just done: ${did}\n\nThe text page after it:\n\n> ${explanation.replaceAll('\n', '\n> ')}\n\nIt names one new word at most; explain another in "before", on the page that first uses it. Amounts, steps and names they need go in "before", on the page where they use them. Speak to the learner as "you"; a scene has a named person only when two have to be told apart.`,
     `# The kinds of page\n\nThis is all you need of them; there is nothing to look up.\n\n${kindsText(kinds, plan)}\n\nAbove any page that asks, "before" shows something: a text, or ${plan.subject === 'code' ? "[{type:'code',language:'java',code:'...'}]" : "[{type:'bars',title:'...',bars:[{label:'...',value:3}]}]"}, or a list of both${plan.subject === 'code' ? '' : '. A bar has a label of 12 letters at most'}.\n\nAn answer is best in a few words. Make it long only when the answer itself has to be (a proof, a paragraph to judge, a piece of code), then make all of them on that page alike in length and different from their first words on, so that they can be told apart before they are opened.`,
     `# One whole lesson\n\nThis is how good a lesson should be. Take its shape and its care, not its words.${example.level === level ? '' : ` It is for ${LEVEL_NAMES[example.level]}; yours takes the steps, terms and questions of ${LEVEL_NAMES[level]}.`} It is written short here; send yours as JSON, with the same fields and no more: Syntax gives the ids.\n\n${example.pages.filter(({ kind }) => kind !== 'solve-clues' || planInEnglish(plan)).map(({ kind, before, input }) => shownPage(kind, input, before)).join('\n')}`,
     ...(next ? [`# Write this now\n\n${briefOf(next, (course?.lessons.length ?? 0) + 1, whole)}\n\nAt most three of its pages pick from a list. On the others the answer is typed, built, set up or put in order. Lessons beside each other open and end on different kinds.${ownEnding(plan, next) && `\n\n${ownEnding(plan, next)}`}`] : []),
@@ -1002,7 +989,7 @@ export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc
   const made = course.lessons
   if (next) {
     const ending = ownEnding(plan, next)
-    return `${madeOf(plan, course)} lessons made. ${GO_ON}\n\n${briefOf(next, made.length + 1, false)}\n\nThe first page needs what they learned last, and does not tell it again. Then the way in from your plan. ${otherEnds(made.at(-1))}At most three pages pick. The text page speaks of what they just did, with its numbers, says why, and stops.${ending && `\n\n${ending}`}`
+    return `${madeOf(plan, course)} lessons made. ${GO_ON}\n\n${briefOf(next, made.length + 1, false)}\n\nThe first page needs what they learned last, and does not tell it again. Then the way in from your plan. ${otherEnds(made.at(-1))}At most three pages pick. The text page says once what is true of every case, and because of what.${ending && `\n\n${ending}`}`
   }
   return [
     `Every planned lesson is made. The courseId is "${courseId}".`,

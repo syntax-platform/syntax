@@ -1,4 +1,4 @@
-<!-- What each level of level.ts means for the teaching, handed out with the plan: only the one that was chosen. Each ends on what the learner had just done the text page that came after it, and what that page leaves out, because a small AI writes as well as what it last read. -->
+<!-- What each level of level.ts means for the teaching, handed out with the plan: only the one that was chosen. Each ends on what the learner had just done and the text page that came after it, because a small AI writes as well as what it last read. -->
 
 ## elementary
 
@@ -10,9 +10,7 @@
 
 They moved apples between three plates of 2, 3 and 7 until all the plates had the same.
 
-There are 4 apples on every plate now. You moved some but added none: 2, 3 and 7 make 12, and three 4s make 12 too. The number you get by sharing like this is called the **average**. The average of 2, 3 and 7 is 4.
-
-Left for other pages: what happens to the average when one plate gets more apples.
+Share until every plate has the same, and you have found the **average**. No apple comes and none goes; they only move.
 
 ## middle-school
 
@@ -23,9 +21,7 @@ Left for other pages: what happens to the average when one plate gets more apple
 
 Their quiz scores were 6, 7 and 11, and they slid three equal scores until they made the same number of points: 8.
 
-The **average** of 6, 7 and 11 is 8, because three scores of 8 make the same 24 points. To find it without sliding, add the scores and divide by how many there are. Adding gives you all the points, and dividing shares them out equally: $24 \div 3 = 8$.
-
-Left for other pages: why one odd score moves the average so far, and the median.
+The **average** is the score you would have if every quiz had gone the same. So add up all the points, then share them out equally.
 
 ## high-school
 
@@ -36,11 +32,7 @@ Left for other pages: why one odd score moves the average so far, and the median
 
 They put weights at 2, 3 and 10 on a beam and slid the support under it until it balanced, at 5.
 
-The beam balances at 5, the **mean** of 2, 3 and 10. The distances from 5 are $-3$, $-2$ and $5$, and they add up to 0.
-
-The three numbers make 15. Taking 5 from each of them takes 15 away, so nothing is left. With $n$ numbers and mean $m$, the sum is $nm$, and taking $m$ from each takes $nm$ away.
-
-Left for other pages: how one far value pulls the mean, and when the median says more.
+Equal weights balance at the **mean** of their positions. Only there do the distances on the left, here 3 and 2, add up to the one on the right, 5.
 
 ## university
 
@@ -51,11 +43,7 @@ Left for other pages: how one far value pulls the mean, and when the median says
 
 They drew two cards without putting the first back, and worked out the expected number of aces from every pair of cards: $\frac{2}{13}$.
 
-Let $X$ be 1 if the first card is an ace and $Y$ be 1 if the second is. You found $E[X + Y] = \frac{2}{13}$, which is $E[X] + E[Y]$, although $Y$ depends on $X$.
-
-Write $E[X + Y]$ as $\sum_{x,y} (x + y)\,P(X = x, Y = y)$ and split it at the plus sign. In the first part, summing over $y$ leaves $\sum_x x\,P(X = x)$, which is $E[X]$. The second part gives $E[Y]$ in the same way. No step used independence, so this **linearity** holds for any two variables with finite expected values.
-
-Left for other pages: what goes wrong when the sum has no limit, and the variance of a sum.
+$E[X + Y] = E[X] + E[Y]$, even when $Y$ depends on $X$. The sum over all pairs splits at the plus sign, and each part then adds up over one variable alone. This is **linearity of expectation**.
 
 ## professional
 
@@ -66,11 +54,7 @@ Left for other pages: what goes wrong when the sum has no limit, and the varianc
 
 They had 100 response times, 95 of 60 ms and five of 1.3 s, and worked out what the dashboard shows as the average.
 
-The dashboard shows 122 ms, and none of the 100 requests took that long. The mean blends 95 quick ones and five slow ones into one number.
-
-The 99th percentile is the time within which 99 of the 100 finish. Here that is 1.3 s, the wait your customers write about. Set the alert on it: when the five get slower it moves with them, and a faster cache for the other 95 can't hide that.
-
-Left for other pages: percentiles from several servers, and how many calls one page makes.
+A mean hides a few slow requests behind many fast ones: nobody waited 122 ms. Set the alert on the **99th percentile**, the time in which 99 of 100 finish, because it moves when the slow ones do.
 
 ## beginner
 
@@ -81,9 +65,7 @@ Left for other pages: percentiles from several servers, and how many calls one p
 
 They let a drop of water fall into two pans and chose the one that was ready for the chicken.
 
-The drop danced in the second pan and was gone in two seconds, so that pan is ready. Raw chicken is wet on the outside. In a hot pan that water turns to steam at once, and meat has to be dry before it can brown. In the first pan the water would have stayed around the chicken, and it would have boiled and gone grey.
-
-Left for other pages: drying the chicken first, which pan to use, how long to cook it.
+A drop that dances and is gone means the pan is hot enough. Meat is wet on the outside, and it can't brown until that water has boiled away.
 
 ## intermediate
 
@@ -93,9 +75,7 @@ Left for other pages: drying the chicken first, which pan to use, how long to co
 
 They put pieces of meat into a pan one at a time and watched its temperature. The fourth took it below 100 °C.
 
-Four pieces were too many for this pan. Each cold piece takes heat out of the metal, and four took it faster than the flame could put it back. Below 100 °C the juice stops boiling away, so it collected and the meat stewed in it. Fry them in two rounds, and let the pan get hot again in between.
-
-Left for other pages: heavy pans and thin ones, and when to salt.
+Every cold piece takes heat out of the pan. Put in more than the flame can make up for, and the juice stops boiling away, so the meat stews in it.
 
 ## advanced
 
@@ -105,8 +85,4 @@ Left for other pages: heavy pans and thin ones, and when to salt.
 
 They seared two steaks, one wet from the pack and one dried overnight in the fridge, and timed how long each took to brown: three minutes and one.
 
-The wet steak needed two minutes more because of the water on it. Browning starts at about 140 °C, and a wet surface stays near 100 °C until its water is gone. That is slow: one gram takes about 2,260 joules to evaporate, against about 3 to warm a gram of meat by one degree.
-
-The middle went on heating for those two minutes, so the wet steak has the thicker grey band.
-
-Left for other pages: the reverse sear, and what to do with a thin steak.
+A wet steak can't brown until its water is gone: the surface stays near 100 °C, and browning starts at about 140. All that time the middle goes on cooking, so the grey band gets thicker.

@@ -7,7 +7,7 @@ const text = (body: string) => ({ kind: 'text', input: { body } })
 const ask = (label: string) => ({ kind: 'choose-one', input: { prompt: `What does \`print("${label}")\` show?`, choices: [{ id: 'a', label }, { id: 'b', label: `"${label}"`, hint: 'The quotes only mark where the text starts and stops.' }], answer: 'a', why: `Only what is between the quotes shows: ${label}.` } })
 const order = { kind: 'put-in-order', input: { prompt: 'Print them from A to C.', items: ['Ana', 'Ben', 'Cat'].map(name => ({ id: name.toLowerCase(), label: `print("${name}")` })), why: 'Lines run from top to bottom.' } }
 const gaps = { kind: 'fill-gaps', input: { prompt: 'Print Hi.', language: 'python', text: '___("Hi")', answers: ['print'], extra: ['say'], mistakes: [{ put: 'say', say: 'Python has no `say`. The word that shows text is `print`.' }] } }
-const pages = [ask('Hi'), ask('Bye'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.\n\nThat is why the order matters. If you want Ana above Ben, the line for Ana has to come first. Python never looks ahead and never goes back on its own, so what you read from top to bottom is what the screen shows.'), order, gaps]
+const pages = [ask('Hi'), ask('Bye'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), order, gaps]
 const base = { subject: 'code', topic: 'Python', learner: 'has never written code' }
 const plan = { ...base, level: 'beginner', key: keyOf('code', 'beginner'), name: 'First Python', goal: 'Write a small program that talks back.', lessons: ['Make It Talk', 'Say Two Things'].map(name => ({ name, can: 'print a message', teach: 'print and quotes', trap: 'the quotes show too', words: [] })) }
 
@@ -97,7 +97,7 @@ test('every problem of a lesson comes at once, and a plan is its owner\'s alone'
   const { body: kept } = await send('/api/plans', plan)
   const lessons = `/api/plans/${kept.courseId}/lessons`
   const { body } = await send(lessons, { lessonId: 'make-it-talk', pages: [text('The JVM runs it.'), { kind: 'choose-one', input: { ...ask('Hi').input, why: undefined } }] })
-  assert.deepEqual(body.problems.map((problem: any) => [problem.at, problem.code]), [['pages', 'lesson-short'], ['pages[0]', 'telling-short'], ['pages[0]', 'opens-telling'], ['pages', 'only-picks'], ['pages[0]', 'word-unexplained'], ['pages[1].why', 'no-reason']])
+  assert.deepEqual(body.problems.map((problem: any) => [problem.at, problem.code]), [['pages', 'lesson-short'], ['pages[0]', 'opens-telling'], ['pages', 'only-picks'], ['pages[0]', 'word-unexplained'], ['pages[1].why', 'no-reason']])
   const other = (await connect('u2')).tokens.access_token
   assert.equal((await send(lessons, { lessonId: 'make-it-talk', pages }, other)).status, 404)
   assert.equal((await send('/api/plans', { ...plan, courseId: kept.courseId }, other)).status, 404)

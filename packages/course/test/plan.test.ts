@@ -16,8 +16,8 @@ const plan = (): Plan => {
   return done.plan
 }
 const told = (body: string) => ({ id: 'r', kind: 'text', input: { body } }) as PageDoc
-/** A page that explains: what the test is about, and enough beside it to be an explanation. */
-const read = (body: string) => told(`${body}\n\n${'The screen shows one line, then the next, because the computer reads from the top. '.repeat(4)}`)
+/** A page that explains: what the test is about, and a sentence beside it. */
+const read = (body: string) => told(`${body}\n\nThe screen shows one line, then the next, because the computer reads from the top.`)
 const ask = (prompt = 'What does `"Hi"` show?') => ({ id: 'a', kind: 'choose-one', input: { prompt, answer: 'a', choices: [{ id: 'a', label: 'Hi' }, { id: 'b', label: '"Hi"', hint: 'x' }] } }) as PageDoc
 const order = { id: 'o', kind: 'put-in-order', input: kinds.get('put-in-order')!.example } as PageDoc
 const written = (id: string, ...pages: PageDoc[]): LessonDoc => ({ id, name: id, pages })
@@ -465,7 +465,7 @@ describe('the level of a course', () => {
     expect(told).not.toContain('Definitions are exact')
     expect(told).not.toContain('apples')
     const kept = planKept({ ...plan(), subject: 'maths', level: 'university' }, 'c1', null, kinds)
-    expect(kept).toContain('expected value')
+    expect(kept).toContain('linearity of expectation')
     expect(kept).toContain('It is for Middle School; yours takes the steps, terms and questions of University.')
     // A new chat has not read what the plan was made with.
     expect(planGoesOn({ ...plan(), level: 'university' }, 'c1', { lessons: [] }, kinds)).toContain('Definitions are exact')
@@ -499,18 +499,12 @@ describe('the level of a course', () => {
     expect(said('high-school', [{ word: 'denominator', means: 'the number below' }])).toContain('word-unexplained')
   })
 
-  it('holds a page that tells to the one rule for its length', () => {
-    const codes = (page: PageDoc, level?: Level) => lessonProblems({ ...plan(), ...(level ? { level } : {}) }, null, { id: 'make-it-talk', name: 'x', pages: [page] } as LessonDoc).map(({ code }) => code).filter(code => /^telling|^not-ex/.test(code))
-    const bars = { figure: { type: 'bars', title: 'Lines', bars: [{ label: 'One', value: 1 }, { label: 'Two', value: 2 }] } }
-    const words = (n: number, before?: object[]) => ({ ...told('word '.repeat(n)), ...(before ? { before } : {}) }) as PageDoc
-    expect(codes(words(20))).toEqual(['telling-short'])
-    expect(codes(words(20, [bars]))).toEqual([])
-    expect(codes(words(60, [bars]))).toEqual(['telling-long'])
-    expect(codes(words(60))).toEqual([])
-    // Those who read a lot are given a little more.
-    expect(codes(words(100), 'elementary')).toEqual(['telling-long'])
-    expect(codes(words(100), 'university')).toEqual([])
-    expect(codes(words(115), 'university')).toEqual(['telling-long'])
+  it('lets a page that tells be as short as one sentence, and never an essay', () => {
+    const codes = (page: PageDoc, level: Level = 'beginner') => lessonProblems({ ...plan(), level }, null, { id: 'make-it-talk', name: 'x', pages: [page] } as LessonDoc).map(({ code }) => code).filter(code => /^telling|^not-ex/.test(code))
+    expect(codes(told('It prints.'))).toEqual([])
+    expect(codes(told('word '.repeat(60)))).toEqual([])
+    expect(codes(told('word '.repeat(61)))).toEqual(['telling-long'])
+    expect(codes(told('word '.repeat(61)), 'university')).toEqual(['telling-long'])
     expect(codes({ id: 'a', kind: 'keypad', input: { prompt: 'How many?', sameAs: '3' } } as PageDoc)).toEqual(['not-explained'])
   })
 
