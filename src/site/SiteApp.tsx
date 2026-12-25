@@ -19,8 +19,7 @@ import { pageFiles } from './frame/routePreload'
 import { usePageDepth } from './frame/usePageDepth'
 import { useRouteEffects } from './frame/useRouteEffects'
 import { notify } from './notice/notify'
-import { stepOf } from './onboarding/flow'
-import { OnboardingFlow } from './onboarding/OnboardingFlow'
+import { FirstLesson } from './welcome/FirstLesson'
 import { KeptPages } from './pages/keptPages'
 import { AdminPage, AiWindowDevPage, ConnectPage, NEXT_PAGES, SitePage } from './pages/sitePages'
 import { drawAhead } from './pixelCards/stills'
@@ -199,11 +198,10 @@ function SiteAppInner({ channelOverride, startedWithoutExtensions = false, catal
   }, [page, showingPage, readyPlaces, routeOf, dev, left, search, signedIn, channel, isOffline, settings, courses, coursesComing, catalogStatusOverride, refreshCourses, go, back])
 
   if (route.cleanPath === '/welcome') {
-    // Setting up an account is its own full-screen experience: no bar, nothing over it. `?step=` opens one of its screens.
-    const step = stepOf(new URLSearchParams(search).get('step'))
+    // A new account's first screen stands alone: no bar, nothing over it.
     return (
       <>
-        <OnboardingFlow key={step ?? ''} initialStep={step} showSema={settings.showSema} onFinished={target => navigate(target)} />
+        <FirstLesson onNavigate={navigate} />
         <States />
       </>
     )

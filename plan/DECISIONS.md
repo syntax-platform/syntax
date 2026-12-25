@@ -78,7 +78,7 @@ Plans, blueprints and research named below (`plan/blueprints/`, `plan/design/`, 
 - **N80. The Profile planets only turn.** Nothing on the orbit is grabbed; pointing at a planet greys out nothing.
 - **N85. A lesson draws with the site's own colours**, read from the site's tokens.
 - **N86. One page shape:** every screen uses `Page` from `src/site/ui/page` (`plan/blueprints/page-layout.md`). One raised key per screen.
-- **N87, N108. School and classes were put away**, then taken out (N144). Onboarding is three screens.
+- **N87, N108. School and classes were put away**, then taken out (N144). Onboarding is three screens (now one: N201).
 - **N89, N92, N94, N99, N102. Community** is a website of its own (`community.html`) that adds courses to Syntax through an arrival screen (`#/get/course/<id>`), and a tab of Settings inside Syntax. It is the one way to add a course. Every course shows once, marked Added when it is in the Library.
 - **N90, N97. What's New** opens once on Home after each update, one update at a time; its list is `src/site/whatsNew/updates.json` (see N199).
 - **N91. Folders are named for what they hold**, and code nothing uses is deleted.
@@ -180,6 +180,7 @@ Plans, blueprints and research named below (`plan/blueprints/`, `plan/design/`, 
 - **N198. One picture by a real pixel artist stands behind everything, another one each day** (owner, 2026-12-24: "just get art online", "going on home stretches it weirdly"; replaces the hills of the shell in N178 and N181; `src/site/shell/space/scenes.ts`, `src/site/shell/World.tsx`). Home and the bar of every page look out on the same picture in the same place, so nothing behind the bar changes on the way between them. The sign-in page shows the day's picture too, in a frame. It is shown in the artist's own layers, moved slowly, at whole screen pixels, and is never stretched. Only art whose licence lets a public repository hold it goes in, with its credit: Wallpaper Engine's files and packs that forbid passing them on do not. Rejected: skies painted by our own script (the owner saw them and did not want them), painting live in the browser, and a picture for each page (the bar would change on every move).
 
 - **N200. A lesson has one set of sizes, and they follow the screen** (owner, 2026-12-24: "we need a shared dynamic" system; `src/site/lesson/sizes.css`, `src/site/lesson/screen/fit.ts`). Every part reads its heights and gaps from there and has none of its own for a phone, so a new part or a new phone needs no rule of its own. A test refuses one. The words keep their sizes; what is pressed and the room round it give way first. No screen of the app is laid out narrower than 360: a smaller phone shows that layout a little smaller (`index.html`), so there are no rules for tiny phones.
+- **N201. A new account sees one screen: four lessons, and pressing one opens it** (2026-12-24; replaces the welcome and the starters of N87; `src/site/welcome/FirstLesson.tsx`). The product is the lesson, so nothing about Syntax is explained before one. Each tile is named by the lesson's question. Home takes the screen's place in the history, so Back never leads to being welcomed again.
 
 ## Replaced or finished
 

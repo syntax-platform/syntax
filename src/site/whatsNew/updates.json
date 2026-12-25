@@ -1,5 +1,28 @@
 [
   {
+    "id": "v0.2.17",
+    "version": "v0.2.17",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "Straight to a Lesson",
+    "intro": "A new account is one press from its first lesson.",
+    "parts": [
+      {
+        "title": "Starting Out",
+        "points": [
+          {
+            "lead": "Four questions.",
+            "text": "Press the one you want to know, and its lesson opens."
+          },
+          {
+            "lead": "Nothing in the way.",
+            "text": "The page about picking several courses is gone, and What's New no longer opens for someone who just joined."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.16",
     "version": "v0.2.16",
     "date": "2026-12-24",

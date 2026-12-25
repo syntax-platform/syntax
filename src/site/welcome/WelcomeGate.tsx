@@ -8,6 +8,7 @@ import { ClerkForm } from './ClerkForm'
 import { clearReturnRoute, readReturnRoute, routeOfHash } from './returnPath'
 import { setHash, useSignInAddress } from './useSignInAddress'
 import { WelcomeLayout, WelcomeMessage } from './WelcomeLayout'
+import { markWhatsNewSeen } from '../whatsNew/whatsNewState'
 import { isWelcomeDone } from './welcomeDone'
 import { enterAfterLoad, holdWelcome, releaseWelcome } from './welcomeStore'
 
@@ -93,6 +94,8 @@ function SignInScreen({ signIn }: { signIn: SignInAvailability }) {
   const enter = useCallback((isNew: boolean) => {
     if (finished.current) return
     finished.current = true
+    // Nothing is new to someone who has just arrived.
+    if (isNew) markWhatsNewSeen()
     const kept = readReturnRoute()
     const asksFirst = isNew && !isWelcomeDone() && !(kept && leadsSomewhere(kept))
     const target = asksFirst ? '/welcome' : (kept ?? '/')

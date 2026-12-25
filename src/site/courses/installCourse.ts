@@ -5,7 +5,7 @@ import { logInfo } from '../core/log'
 import { markHasHadCourse } from '../welcome/hadCourse'
 
 /**
- * The trigonometry starter course ("The Unit Circle") for onboarding and a friend's shared link. It is a
+ * The trigonometry starter course ("The Unit Circle") for Community and a friend's shared link. It is a
  * course file like Syntax's others, kept apart from them so it is not offered in the Library by itself.
  * A test holds that the checker accepts it.
  */
@@ -63,27 +63,6 @@ export const STARTER_COURSE_IDS = [
   'sample-orbits-and-gravity',
   'sample-boolean-circuits',
 ] as const
-
-/** On My Own onboarding starters (AGREED.md R13): three lessons, Unit Circle first, no circuits. */
-const ONBOARDING_STARTER_IDS = [
-  'sample-unit-circle',
-  'sample-orbits-and-gravity',
-  'sample-counting-arrangements',
-] as const
-
-export function getOnboardingStarterCourses(): SiteCourse[] {
-  const official = officialCourses()
-  const out: SiteCourse[] = []
-  for (const id of ONBOARDING_STARTER_IDS) {
-    if (id === UNIT_CIRCLE_STARTER_DOC.id) {
-      out.push(getUnitCircleStarterCourse())
-      continue
-    }
-    const found = official.find(c => c.id === id)
-    if (found) out.push(found)
-  }
-  return out
-}
 
 /** Adds the named starter courses that are not already here. Returns how many were added. */
 export function installStarterCourses(courseIds: readonly string[] = STARTER_COURSE_IDS): number {

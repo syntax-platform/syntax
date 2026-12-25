@@ -187,7 +187,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
     await waitFor(() => {
-      expect(screen.getByTestId('onboarding')).toBeTruthy()
+      expect(screen.getByTestId('first-lesson')).toBeTruthy()
     })
 
     const notFoundLogs = getLogEntries().filter(entry => entry.event === 'navigation.not_found')
