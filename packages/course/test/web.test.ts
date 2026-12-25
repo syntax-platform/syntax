@@ -82,6 +82,13 @@ describe('a web page', () => {
     expect(Date.now() - began).toBeLessThan(1500)
   })
 
+  it('lets a page be about anything, as long as something is written', () => {
+    const own: CodeTest[] = [{ find: 'h1' }, { find: 'li', count: 2 }]
+    const said = (code: string) => runPage(code, own).tests.map(test => test.said ?? '')
+    expect(said('<h1>Cats</h1><ul><li>Fur</li><li><a href="x"><img src="a.jpg"></a></li></ul>')).toEqual(['', ''])
+    expect(said('<h1> </h1><ul><li>Fur</li><li></li></ul>')).toEqual(['The `h1` is empty. Write something between its two tags.', 'One `li` is empty. Write something between its two tags.'])
+  })
+
   it('is checked before anyone sees it, like a program', () => {
     expect(workPage('write-code', SITE_PAGE).ok).toBe(true)
     const wrong = (patch: object) => JSON.stringify(workPage('write-code', { ...SITE_PAGE, ...patch }))

@@ -241,6 +241,9 @@ const named = (find: string) => {
   return parts.reverse().map(tick).join(' inside ')
 }
 
+/** With nothing in them these show nothing, so an empty one is not done yet. */
+const HOLDS_WORDS = /^(?:h[1-6]|p|li|a|button|label|title)$/
+
 function tryTest(page: WebPage, test: CodeTest): string | null {
   const steps = groups(test.find ?? '')
   const found = page.all.filter(tag => steps.some(one => matches(tag, one)))
@@ -248,6 +251,7 @@ function tryTest(page: WebPage, test: CodeTest): string | null {
   if (test.count === 0) return found.length ? `There ${found.length === 1 ? 'is still a' : `are still ${found.length}`} ${it}.` : null
   if (!found.length) return `There is no ${it} yet.`
   if (test.count !== undefined && found.length !== test.count) return `There ${found.length === 1 ? 'is 1' : `are ${found.length}`} ${it}, and there should be ${test.count}.`
+  if (test.text === undefined && found.some(tag => HOLDS_WORDS.test(tag.tag) && !wordsIn(tag) && tag.inside.every(one => typeof one === 'string'))) return `${found.length === 1 ? `The ${it}` : `One ${it}`} is empty. Write something between its two tags.`
   let nearest = { passed: -1, said: '' }
   for (const tag of found) {
     let passed = 0

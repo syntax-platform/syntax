@@ -1,11 +1,12 @@
 // Write code and run it. Run is free and shows what the program prints and which tests pass. Check runs it once
 // more and judges it. The learner's part stands out from the code that is fixed around it.
 import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
-import { Play, RotateCcw, Undo2 } from 'lucide-react'
+import { Download, Play, RotateCcw, Undo2 } from 'lucide-react'
 import type { PageDoc } from '@syntax-platform/course'
 import type { WriteCodeAnswer, WriteCodeInput } from '@syntax-platform/course/parts/write-code/declaration'
 import { lineToMark, stoppedInWords, wholeCode, type CodeRun, type RawTest } from '@syntax-platform/course/parts/code/run'
 import type { PageContext } from '../../../course/pageTypes'
+import { saveFile } from '../../../core/storage/saveFile'
 import { Key } from '../../../ui/key'
 import { Rich } from '../core/Rich'
 import type { CodeEditorProps, EditorHandle } from './CodeEditor'
@@ -238,7 +239,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
           </>
         )}
       </div>
-      {web ? <WebOutput source={source}>{reset}</WebOutput> : lessonRuns ? null : <Tests language={input.language} tests={input.tests} results={shown?.tests ?? []} allPass={over} stale={stale && !live && !over} />}
+      {web ? <WebOutput source={source}>{over ? savePage(source) : reset}</WebOutput> : lessonRuns ? null : <Tests language={input.language} tests={input.tests} results={shown?.tests ?? []} allPass={over} stale={stale && !live && !over} />}
       {over ? null : (
         <div className="sx-code-thumb">
           <div className="sx-code-pieces" role="toolbar" aria-label="Pieces of Code">
@@ -259,6 +260,11 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
 }
 
 const NONE: [] = []
+
+/** A whole page is theirs to keep: a file any browser opens. An AI's window lets no file out. */
+const savePage = (source: string) => /<html\b/i.test(source) && window.top === window ? (
+  <button type="button" className="sx-code-plain" data-testid="code-save" onClick={() => saveFile('index.html', source, 'text/html')}><Download aria-hidden="true" />Save Page</button>
+) : null
 
 function WebOutput({ source, children }: { source: string; children: ReactNode }) {
   const title = useTitle(source)

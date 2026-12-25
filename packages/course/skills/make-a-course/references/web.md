@@ -4,7 +4,7 @@ W3Schools has a page for each under "HTML" and "CSS". On a write-code page in `h
 
 One new thing a lesson. One real page grows all through, such as the page of a small bakery: each lesson adds the lines it teaches. They guess what a finished line shows before they build one.
 
-End each lesson with a write-code page. There they write one to three lines of the bakery's page: the lines from earlier lessons stand in `above`, and only the new ones are theirs. The prompt gives the exact words in backticks. Every tag is closed, and so is every quote: Syntax says which line is not. A picture can have any file name, such as `loaf.jpg`; one is drawn for it. For CSS, `above` ends in `<style>`, `below` begins with `</style>` and holds the page, and the learner writes the rule. Nothing runs here but HTML and CSS, so no `<script>`.
+End each lesson with a write-code page. There they write one to three lines of the bakery's page: every line from earlier lessons stands in `above`, so the page is longer each time, and only the new ones are theirs. The prompt gives the exact words in backticks. Every tag is closed, and so is every quote: Syntax says which line is not. A picture can have any file name, such as `loaf.jpg`; one is drawn for it. For CSS, `above` ends in `<style>`, `below` begins with `</style>` and holds the page, and the learner writes the rule. Nothing runs here but HTML and CSS, so no `<script>`.
 
 ## Part 1: HTML
 1. Tags Wrap Things. `<p>`, opening and closing. Trap: a closing tag with no `/`. (HTML Elements)
@@ -15,7 +15,9 @@ End each lesson with a write-code page. There they write one to three lines of t
 6. Ask for Something. `<label>`, `<input>` and `<button>`. (HTML Forms)
 7. The Whole Page. `<!DOCTYPE html>`, `<head>`, `<title>`, `<body>`, round every line so far. Trap: `<title>` shows on the tab, not on the page. (HTML Basic)
 
-The last lesson of a course, short or long, is the whole page with every line met so far: they order it and mend it. Bring its new tags one at a time, each on the page that needs it. Its text page says how to make it real on a computer: paste it into a plain text editor, save it as `index.html`, open that file in a browser. The last question shows the finished page in `before` and asks what is seen.
+The last lesson of a course, short or long, is the whole page with every line met so far: they order it and mend it. Bring its new tags one at a time, each on the page that needs it.
+
+The very last page is a page of their own, not the bakery's: write-code with `<!DOCTYPE html>` to `<body>` in `above` and the end in `below`. Say what it needs and leave the words to them: "Make a page about something you like: a heading, a sentence and a list of three things." The tests look for the tags only: `{"find": "h1"}`, `{"find": "p"}`, `{"find": "li", "count": 3}`. When it is right a Save Page button gives them the file, so `why` says: "Press Save Page, then open the file. It is a real web page, and it is yours."
 
 ## Part 2: CSS
 1. Pick and Paint. A selector, a property, a value, in a `<style>` in the page's `<head>`. Trap: the missing semicolon. (CSS Syntax)

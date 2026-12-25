@@ -14,6 +14,8 @@ import { CourseRemakePage } from '../pages/CourseRemakePage'
 
 // The editor cannot be fetched here, so these pages also prove that a lesson goes on without it.
 vi.mock('../lesson/parts/code/CodeEditor', () => { throw new Error('offline') })
+const saved = vi.hoisted(() => vi.fn())
+vi.mock('../core/storage/saveFile', () => ({ saveFile: saved }))
 const ran = vi.fn<(task: CodeTask, code: string) => CodeRun>()
 vi.mock('../lesson/parts/code/runner', () => ({ warmUp: () => undefined, runCode: async (task: CodeTask, code: string) => ran(task, code) }))
 
@@ -199,6 +201,21 @@ describe('code with one button', () => {
     await run()
     expect(verdict()).toBe('right')
     expect(action()).toBe('Continue')
+  })
+
+  it('gives a whole page to keep, once it is right', async () => {
+    const whole = { ...SITE, prompt: 'Write a heading about anything you like.', above: '<!DOCTYPE html>\n<html>\n<body>', below: '</body>\n</html>', tests: [{ find: 'h1' }], solution: '<h1>Cats</h1>' }
+    const worked = checkCode(whole)
+    if (!worked.ok) throw new Error('The example page does not work.')
+    const real = await vi.importActual<typeof import('../lesson/parts/code/runner')>('../lesson/parts/code/runner')
+    const run1 = await real.runCode(whole as unknown as CodeTask, '<h1>Dogs</h1>')
+    ran.mockImplementation(() => run1)
+    open('write-code', worked.input)
+    await write('<h1>Dogs</h1>')
+    expect(screen.queryByTestId('code-save')).toBeNull()
+    await run()
+    fireEvent.click(screen.getByTestId('code-save'))
+    expect(saved).toHaveBeenCalledWith('index.html', expect.stringContaining('<body>\n<h1>Dogs</h1>\n</body>'), 'text/html')
   })
 
   it('marks only the part that is different, and nothing where all of it is', () => {

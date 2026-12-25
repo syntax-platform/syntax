@@ -1,3 +1,4 @@
+import { saveFile } from './saveFile'
 import { isSyntaxKey, readBackupKeys } from './backupKeys'
 import { CLOUD_SYNC_APPLIED_EVENT } from '../sync/syncState'
 import { SITE_COURSES_EVENT } from '../../courses'
@@ -96,16 +97,7 @@ export function downloadSyntaxBackup(): boolean {
       null,
       2,
     )
-    const blob = new Blob([payload], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    const dateStamp = new Date().toISOString().slice(0, 10)
-    link.href = url
-    link.download = `syntax-backup-${dateStamp}.json`
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(url)
+    saveFile(`syntax-backup-${new Date().toISOString().slice(0, 10)}.json`, payload, 'application/json')
     logInfo('search', 'search.backup_downloaded', 'Downloaded local Syntax backup.', {
       keyCount: Object.keys(data).length,
     })
