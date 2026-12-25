@@ -92,8 +92,10 @@ function fitPage(stage: HTMLElement, column: HTMLElement): number | null {
   if (!reply) return null
   /** What the page itself leaves free. Less than the reply wants only where the page cannot get smaller. */
   const free = Math.max(0, reply.more + left)
+  /** Keys that are checked have done their work, so a reply on a full page may lie over them and is never cut. */
+  const over = phone && left < 0 ? Math.min(-left, column.querySelector<HTMLElement>('.sx-pad, .sx-tiles-tray')?.offsetHeight ?? 0) : 0
   stage.style.setProperty('--kept', `${Math.min(reply.more, free)}px`)
-  return Math.max(LEAST_SAID, reply.silent + free - reply.padding)
+  return Math.max(LEAST_SAID, reply.silent + free + over - reply.padding)
 }
 
 export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefObject<HTMLElement | null>, stand: Stand): void {

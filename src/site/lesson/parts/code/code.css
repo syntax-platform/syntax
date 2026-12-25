@@ -361,7 +361,7 @@
 }
 /* The code is the page, so it is larger. */
 @container (min-width: 860px) {
-  .sx-code-write[data-one] .sx-code-edit { --code-line: calc(26px + var(--fit) * 0.75px); }
+  .sx-code-write[data-one] .sx-code-edit { --code-line: var(--lesson-code-line); }
   .sx-code-write[data-one] .cm-scroller { font-size: 18px; }
   .sx-code-write[data-one] .sx-code-shown { --shown-line: 28px; font-size: 17px; line-height: 28px; }
 }
