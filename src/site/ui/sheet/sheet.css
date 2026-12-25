@@ -117,6 +117,16 @@ html[data-covered] .sx-pile-ground {
 .sx-sheet[data-width='reading'] { width: min(560px, calc(100vw - 48px)); }
 .sx-sheet[data-width='wide'] { width: min(640px, calc(100vw - 48px)); }
 .sx-sheet[data-width='large'] { width: min(800px, calc(100vw - 48px)); max-height: min(86%, 760px); }
+/* One thing to read, large: wide edges, a quiet name, and its key on the middle line. */
+.sx-sheet[data-width='large'] .sx-sheet-title { color: var(--sx-ink-muted); font-size: 16px; font-weight: 600; letter-spacing: 0; }
+@media (min-width: 640px) {
+  .sx-sheet[data-width='large'] .sx-sheet-head { padding: 28px 28px 8px 44px; }
+  .sx-sheet[data-width='large'] .sx-sheet-scroll { padding: 8px 44px 44px; }
+  .sx-sheet[data-width='large'] .sx-sheet-scroll:not(:last-child) { padding-bottom: 40px; }
+  .sx-sheet[data-width='large'] .sx-sheet-foot { justify-content: center; padding: 0 44px 40px; border: 0; }
+  .sx-sheet[data-width='large'] .sx-sheet-foot > .sx-key { width: 320px; height: 60px; border-radius: 28px; }
+  .sx-sheet[data-width='large'] .sx-sheet-foot > .sx-key > .sx-key-face { height: 56px; border-radius: 28px; font-size: 19px; line-height: 24px; }
+}
 .sx-sheet[data-width='side'] { width: 380px; max-height: calc(100% - 20px); }
 .sx-sheet[data-width='side'] > .sx-sheet-box { transform-origin: 50% 0; }
 .sx-sheet[data-width='gallery'] { width: min(1040px, calc(100vw - 48px)); max-height: min(86%, 840px); }
