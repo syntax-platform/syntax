@@ -13,6 +13,7 @@ import { deviceProgress } from '../../courses/progress'
 import { dipKey, Key } from '../../ui/key'
 import { LessonBar } from './LessonBar'
 import { LessonEnd } from './LessonEnd'
+import { OWN_ENTER } from './ownEnter'
 import { LessonMenu } from './LessonMenu'
 import { Note, noteFor, type NoteWords } from './Note'
 import { useFittedPage } from './fit'
@@ -37,7 +38,6 @@ export interface LessonScreenProps {
 }
 
 /** Where Enter belongs to the thing it is on, not to the main button. */
-const OWN_ENTER = 'a[href], .sx-key-tool, .sx-lesson-link, .sx-lesson-quiet, .sx-part button, [role="switch"], input:not([type="range"]), textarea, [contenteditable="true"]'
 const OVER = '[role="menu"], [role="dialog"]'
 const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal: 'shown' }
 

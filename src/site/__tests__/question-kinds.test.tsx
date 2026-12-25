@@ -241,6 +241,23 @@ describe('the three new questions', () => {
     expect(screen.getByTestId('page-lesson-remake').textContent).not.toContain('Change Something First')
   })
 
+  it('clears with Enter on Clear, and checks with Enter once a row was moved with the arrows', () => {
+    const gaps = lesson([{ id: 'q', kind: 'fill-gaps', input: { prompt: 'Fill it.', text: 'A ___ day.', answers: ['good'], extra: ['bad'], why: 'It is.' } }])
+    const { unmount } = render(<CourseRemakePage onBack={() => {}} courseId={gaps.id} lessonId="rise" course={gaps} onNavigate={vi.fn()} />)
+    fireEvent.click(document.querySelector('[data-tile]')!)
+    expect(fireEvent.keyDown(screen.getByText('Clear'), { key: 'Enter' })).toBe(true)
+    expect(screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')).toBeFalsy()
+    unmount()
+    localStorage.clear()
+    const steps = lesson([{ id: 'q', kind: 'put-in-order', input: order }])
+    render(<CourseRemakePage onBack={() => {}} courseId={steps.id} lessonId="rise" course={steps} onNavigate={vi.fn()} />)
+    const row = document.querySelectorAll<HTMLElement>('.sx-order-item')[1]!
+    expect(fireEvent.keyDown(row, { key: 'Enter' })).toBe(true)
+    fireEvent.keyDown(row, { key: 'ArrowUp' })
+    fireEvent.keyDown(document.querySelectorAll('.sx-order-item')[0]!, { key: 'Enter' })
+    expect(screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')).toBeTruthy()
+  })
+
   it('keeps covered results to itself until Check, and covers them again for the next try', () => {
     const input = { prompt: 'Make the bill £46.', cover: true, controls: [{ name: 'tip', min: 0, max: 30, step: 5, unit: '%' }], results: [{ name: 'bill', formula: '40 * (1 + tip / 100)', unit: '£' }], goal: 'bill = 46' }
     const course = lesson([{ id: 'q', kind: 'change-and-see', input }])
@@ -280,11 +297,11 @@ describe('the three new questions', () => {
     expect(said()).toBe('')
   })
 
-  it('says only the way in to somebody who worked the puzzle out, and every step when the answer is shown', () => {
+  it('says only the way into a puzzle, since the board shows the rest', () => {
     const at = (phase: string, kind: string, rightWords: string, why: string) => noteFor({ phase, why, rightWords, note: '', page: { kind } } as unknown as LessonReading)
     const steps = '**Kit: 2nd.** A clue says so.\nThat leaves **Lee: 1st**.'
     expect(at('right', 'solve-clues', '1st Lee, 2nd Kit', steps)).toMatchObject({ title: 'Yes', body: 'The way in: **Kit: 2nd.** A clue says so.' })
-    expect(at('reveal', 'solve-clues', '1st Lee, 2nd Kit', steps)?.body).toContain('That leaves')
+    expect(at('reveal', 'solve-clues', '1st Lee, 2nd Kit', steps)?.body).toBe("The way in: **Kit: 2nd.** A clue says so.\nYou'll see this one again at the end.")
     expect(at('right', 'fill-gaps', '`back`, `loop`', 'Why.')?.title).toBe('Yes')
     expect(at('right', 'fill-gaps', '`back`', 'Why.')?.title).toBe('Yes, `back`')
   })

@@ -41,6 +41,8 @@ export function noteFor(reading: LessonReading): NoteWords | null {
   if (phase === 'right') return { tone: 'right', icon: 'tick', title: answer ? `Yes, ${answer}` : 'Yes', body: why || note }
   if (phase === 'hint') return { tone: 'wrong', icon: 'turn', title: 'Not Yet', body: note || hint || NO_HINT }
   if (phase === 'reveal') {
+    // The board already shows the order.
+    if (page.kind === 'solve-clues') return { tone: 'shown', icon: 'eye', title: "Here's the Answer", body: `The way in: ${why.split('\n')[0]}\n${COMES_BACK}` }
     // Reasons told a line at a time stand under the answer.
     const next = why?.includes('\n') ? '\n' : ' '
     const body = answer || !rightWords ? why : `${rightWords}.${next}${why}`
