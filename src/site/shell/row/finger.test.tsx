@@ -5,7 +5,8 @@ import { Row } from './Row'
 
 const go = vi.fn()
 const row = () => screen.getByRole('navigation', { name: 'Places' })
-const lit = () => row().querySelector<HTMLElement>('[data-place][data-lit]')?.dataset.place
+/** What is under the finger, or else where you are. */
+const lit = () => (row().querySelector<HTMLElement>('[data-lit]') ?? row().querySelector<HTMLElement>('[aria-current]'))?.dataset.place
 const settle = () => act(() => new Promise(resolve => setTimeout(resolve, 60)))
 const PLACES = ['home', 'library', 'community', 'create']
 
@@ -45,4 +46,25 @@ it('chooses nothing when the finger leaves the row', async () => {
   await settle()
   expect(go).not.toHaveBeenCalled()
   expect(lit()).toBe('library')
+})
+
+it('keeps the line where you are until the page itself moves, and has one line only', () => {
+  const line = () => row().querySelector<HTMLElement>('.sx-row-line')!
+  fireEvent.pointerDown(row(), { button: 0, clientX: 350, clientY: 740 })
+  expect(lit()).toBe('create')
+  expect(line().dataset.under).toBe('library')
+  cleanup()
+  const at = (path: string) => <Row path={path} open onOpen={() => {}} onNavigate={go} />
+  const { rerender } = render(at('/library'))
+  rerender(at('/create'))
+  expect(line().dataset).toMatchObject({ under: 'create', on: '' })
+  expect(line().hasAttribute('data-anew')).toBe(false)
+  // On Home the S says where you are, and the line closes where it stood.
+  rerender(at('/'))
+  expect(line().dataset.under).toBe('create')
+  expect(line().hasAttribute('data-on')).toBe(false)
+  // Pressed before it has closed, it goes on from there and does not jump.
+  rerender(at('/library'))
+  expect(line().dataset).toMatchObject({ under: 'library', on: '' })
+  expect(line().hasAttribute('data-anew')).toBe(false)
 })

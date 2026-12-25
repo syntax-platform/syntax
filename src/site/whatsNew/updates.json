@@ -1,5 +1,35 @@
 [
   {
+    "id": "v0.2.30",
+    "version": "v0.2.30",
+    "date": "2026-12-24",
+    "name": "The Bar Moves With You",
+    "intro": "The S, the names and the page now move together, as one thing.",
+    "banner": {
+      "place": "ice-crown",
+      "word": "Together"
+    },
+    "parts": [
+      {
+        "title": "The Bar",
+        "points": [
+          {
+            "lead": "On a phone.",
+            "text": "The S is your way Home. It opens round the names there, and closes again on a page."
+          },
+          {
+            "lead": "On a computer.",
+            "text": "Home has its name in the bar, and the S stays open round every place."
+          },
+          {
+            "lead": "Change your mind.",
+            "text": "Press another place half way and everything turns round from where it is."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.29",
     "version": "v0.2.29",
     "date": "2026-12-24",

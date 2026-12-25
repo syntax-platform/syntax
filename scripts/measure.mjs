@@ -93,7 +93,7 @@ const POP_UPS = [
   ['Home to Library again', shown('place-library')],
   ['lesson opens', '[data-testid^="open-lesson-"]:not([inert] *)'],
   ['lesson closes', 'Back'],
-  ['Library to closed Home', shown('shell-mark')],
+  ['Library to closed Home', shown('shell-word')],
 ]
 const CREATE_DESK = [
   ['closed Home to open Home', shown('home-mark')],
