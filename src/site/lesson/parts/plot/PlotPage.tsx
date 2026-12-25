@@ -359,8 +359,8 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
   ].filter(Boolean).join(' ')
 
   return (
-    <div className="sx-plot sx-part" data-testid="page-plot" data-mark={mark} style={{ '--shape': WIDTH / view.height } as CSSProperties}>
-      <div className="sx-plot-figure">
+    <div className="sx-plot" data-testid="page-plot" data-mark={mark} style={{ '--shape': WIDTH / view.height } as CSSProperties}>
+      <div className="sx-plot-figure sx-part">
         {words(input.y.label) ? <p className="sx-plot-axis" data-axis="y">{input.y.label}</p> : null}
         <svg ref={svgRef} className="sx-plot-canvas" viewBox={`0 0 ${WIDTH} ${view.height}`} role="group" aria-label={`Graph. ${says}`} data-held={held ? '' : undefined}>
           <defs>
@@ -439,7 +439,7 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
         {input.caption ? <p className="sx-plot-caption" aria-live="polite">{captionAt(input, values)}</p> : null}
       </div>
       {input.sliders.length > 0 ? (
-        <div className="sx-plot-sliders">
+        <div className="sx-plot-sliders sx-part">
           {input.sliders.map(slider => (
             <Slide key={slider.name} slider={slider} value={values[slider.name]!} using={using === slider.name} locked={locked} onSet={onSet} onUse={setUsing} />
           ))}
