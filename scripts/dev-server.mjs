@@ -87,11 +87,12 @@ export function devCourseServer({ root }) {
         : 'localhost'
       origin = `http://${host}:${listenPort}`
       const origins = host === 'localhost' ? origin : `${origin},http://localhost:${listenPort}`
-      if (!existsSync(path.join(serverDir, 'node_modules'))) {
-        vite.config.logger.info('Installing the course server for the first time (npm ci --prefix server)...')
-        const installed = spawnSync('npm', ['ci', '--prefix', serverDir, '--no-audit', '--no-fund'], { stdio: 'inherit' })
+      for (const [folder, what] of [['packages/mcp', "Syntax's MCP"], ['server', 'the course server']]) {
+        if (existsSync(path.join(root, folder, 'node_modules'))) continue
+        vite.config.logger.info(`Installing ${what} for the first time (npm ci --prefix ${folder})...`)
+        const installed = spawnSync('npm', ['ci', '--prefix', path.join(root, folder), '--no-audit', '--no-fund'], { stdio: 'inherit' })
         if (installed.status !== 0) {
-          vite.config.logger.error('The course server could not be installed, so making and saving courses will not work. Run: npm ci --prefix server')
+          vite.config.logger.error(`The install failed, so making and saving courses will not work. Run: npm ci --prefix ${folder}`)
           return
         }
       }

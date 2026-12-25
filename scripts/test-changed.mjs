@@ -1,7 +1,6 @@
-// Runs only the tests a change can reach through its imports, or every test when it cannot tell.
-// Extra arguments are passed on to Vitest.
+// Runs only the tests a change can reach. Extra arguments are passed on to Vitest.
 import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
 const BASE = process.env.TEST_BASE || 'origin/main'
 
@@ -30,10 +29,13 @@ if (!changed.length) {
   process.exit(0)
 }
 
-// A test reaches site source only by importing it, so Vitest's import graph finds every test it affects. Anything else
-// (settings, styles read from disk, course files, stored snapshots, setup files, a deleted file) can reach a test some
-// other way, so it runs every test.
-const reachedByImport = file => /^src\/.*\.(ts|tsx|js|jsx|mjs)$/.test(file) && !/\/__tests__\/setup-[^/]*$/.test(file) && existsSync(file)
-const other = changed.filter(file => !reachedByImport(file))
-if (other.length) vitest(['run'], `${other[0]}${other.length > 1 ? ` and ${other.length - 1} more` : ''} can reach a test without an import, so every test runs`)
-vitest(['related', ...changed, '--run'], `${changed.length} changed source files, so only the tests that import them run`)
+// Vitest's import graph finds the tests a change reaches through imports. A test that reads files from disk (styles,
+// source, course files, documents) can be reached without one, so those run after every change. Only what every test
+// stands on (packages, settings, setup files) runs them all.
+const EVERYTHING = /^(package-lock\.json|tsconfig\.json|(vite|vitest)\.config\.ts|src\/site\/__tests__\/setup-[^/]*)$/
+const base = changed.filter(file => EVERYTHING.test(file))
+if (base.length) vitest(['run'], `${base[0]} reaches every test, so every test runs`)
+const tests = git('ls-files', '*.test.ts', '*.test.tsx') ?? []
+const readsDisk = file => existsSync(file) && /readFileSync|readdirSync|readFile\(|import\.meta\.glob|\?raw|execFileSync|spawnSync/.test(readFileSync(file, 'utf8'))
+const reach = [...new Set([...changed.filter(existsSync), ...tests.filter(file => /^(src|scripts|address)/.test(file) && readsDisk(file))])]
+vitest(['related', ...reach, '--run', '--passWithNoTests'], `${changed.length} changed files: the tests that import them, and those that read files`)

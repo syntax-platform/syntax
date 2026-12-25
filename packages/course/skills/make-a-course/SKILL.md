@@ -29,9 +29,9 @@ If the level or what they want is open, ask in one friendly message with bullets
 >
 > Or say "just start".
 
-For a school subject the levels are elementary, middle school, high school, university or professional. For a test, class or assignment, ask for the task sheet too.
+For a school subject the levels are elementary, middle school, high school, university or professional. For a test or class, ask for the task sheet too.
 
-Ask once, in their language, and nothing they have told you. Choose the rest and say so.
+Ask once, in their language, and nothing they have told you. Choose the rest.
 
 ## Plan
 
@@ -42,7 +42,7 @@ Ask once, in their language, and nothing they have told you. Choose the rest and
 5. **asks**: the one thing a curious learner wonders after those tries: "Why did one `print` run 30 times?" Never a task. If they compared unlike things: what tells them apart? **teach** is its answer, two sentences: "`range(30)` hands out 30 numbers."
 6. **by**: the page they find it out on, and what they do there: "keypad: the current with one bulb, then two, then three".
 7. **trap**: the usual mistake and the answer it gives: "adds 3 + 2x and gets 5x".
-8. **words**: each new word, in everyday words.
+8. **words**: the one name a beginner's book gives it, if any: "method", not "method binding"; and new words, in everyday words.
 9. The last lesson is the goal itself, done alone.
 10. **Names** say what happens: "Stop One Early".
 11. **A task sheet**: each thing it marks gets a lesson. The last lesson is a task of the same kind, never that one, and no page gives its answer.
@@ -56,16 +56,16 @@ A lesson is 7 to 9 pages:
    - Start at what surprised them. Not how each step went, nor what they could already say.
    - Say it as to one person across a table, in short sentences. An empty line between ideas, a sum on its own line.
 
-> A **`for` loop** runs the line under it once for each number that `range(30)` hands out.
+> One `print`, but 30 numbers on the screen. `range(30)` hands out 30 numbers, and the line under `for` runs once for each.
 >
-> Before each run, the next number goes into `second`, so `print(second)` shows a different number every time.
+> That is a **`for` loop**.
 
 3. **Again, harder each time, in new cases:** turned round, half built, broken, built alone.
 4. **Last page: the hardest.** The usual mistake gives a tempting answer.
 
 On every page:
 
-- **The question is one sentence that needs nothing above it:** "What does a 12-hour clock show 4 hours after 10?" Its other facts, and what a new word means, are in a figure or on the page before. If neither can, take another case. At most one short sentence leads in, as for a new sign: "`>=` means that much or more. How do you make 20 free?"
+- **The question is one sentence that needs nothing above it:** "What does a 12-hour clock show 4 hours after 10?" Its other facts, and what a new word means, are in a figure or on the page before. If not, take another case. At most one short sentence leads in, as for a new sign: "`>=` means that much or more. How do you make 20 free?"
 - `why`, after a right answer, in 25 words at most: why it came out so, not what they did. "Both are half, but the cut is half of a bigger number." A sum has a step on each line.
 - A wrong choice is what somebody who half understands would say. Its `hint` says what their answer did, never the right one: "You counted the 5 too. Is 5 less than 5?" Never only a question. Where they type or fill in, `mistakes` does the same.
 - A rule says when it holds: "when every side is as likely". Before "all", "always", "never" or "nothing", try an odd case.
