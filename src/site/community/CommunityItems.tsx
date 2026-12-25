@@ -1,4 +1,4 @@
-import { shelfOf } from '@syntax-platform/course'
+import { NO_SUBTYPE, shelfOf, subtypeOf, typeOf } from '@syntax-platform/course'
 import { Check } from 'lucide-react'
 import { getNextLessonForCourse, isOfficial } from '../courses'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
@@ -56,7 +56,7 @@ export function CommunityCoursePage({ id }: { id: string }) {
       badge={isOfficial(site) && <OfficialMark />}
       maker={maker}
       about={site.quietLine}
-      facts={[site.subject, countOf(site.lessons.length, 'Lesson')].filter((fact): fact is string => Boolean(fact))}
+      facts={[typeOf(site.subject), subtypeOf(site.subject), countOf(site.lessons.length, 'Lesson')].filter((fact): fact is string => Boolean(fact))}
       action={
         added && start ? (
           <Key size="small" width="words" data-testid="community-start" onClick={() => start(added, getNextLessonForCourse(added).lessonId)}>
@@ -78,7 +78,8 @@ export function CommunityCoursePage({ id }: { id: string }) {
           <SideCard title="Details">
             <Facts
               rows={[
-                ['Subject', site.subject],
+                ['Type', typeOf(site.subject)],
+                ['Subtype', subtypeOf(site.subject) ?? NO_SUBTYPE],
                 ['Lessons', String(site.lessons.length)],
                 ['Pages', pages > 0 ? String(pages) : null],
                 ['Made By', site.author || null],
@@ -140,7 +141,7 @@ export function CommunityBundlePage({ id }: { id: string }) {
   if (!bundle) return <CommunityMissing what="Bundle" />
 
   const inside = bundle.courseIds.flatMap(courseId => courses.find(other => other.course.id === courseId) ?? [])
-  const subjects = [...new Set(inside.flatMap(other => other.course.subject ?? []))]
+  const subjects = [...new Set(inside.flatMap(other => typeOf(other.course.subject) ?? []))]
   const missing = missingFrom(bundle, inLibrary).length
   const total = bundle.courseIds.length
   const maker = bundleMaker(bundle)
@@ -172,7 +173,7 @@ export function CommunityBundlePage({ id }: { id: string }) {
         <SideCard title="Details">
           <Facts
             rows={[
-              [subjects.length === 1 ? 'Subject' : 'Subjects', subjects.join(', ')],
+              [subjects.length === 1 ? 'Type' : 'Types', subjects.join(', ')],
               ['Courses', String(total)],
               ['Made By', maker],
               ['In Your Library', !seeBundle ? null : missing === 0 ? 'All of It' : missing === total ? 'Not Yet' : `${total - missing} of ${total}`],
