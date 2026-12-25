@@ -26,7 +26,7 @@
 /* With room for it, the clues stand beside the board. */
 @container (min-width: 860px) {
   .sx-clues { max-width: none; display: grid; grid-template: 'say board' auto 'clues board' 1fr / minmax(0, 1fr) minmax(0, 1fr); gap: 20px 64px; }
-  .sx-clues > .sx-page-prompt { grid-area: say; }
+  .sx-clues > .sx-question { grid-area: say; }
   .sx-clues > .sx-clues-list { grid-area: clues; align-content: start; font-size: 20px; line-height: 30px; }
   .sx-clues > .sx-clues-list i { margin-top: 5px; }
   .sx-clues > .sx-tiles { grid-area: board; }

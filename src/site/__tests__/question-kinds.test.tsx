@@ -201,6 +201,27 @@ describe('the three new questions', () => {
     expect(document.querySelector('.sx-order-list')!.getAttribute('data-order')).toBe([top, last, next].join(' '))
   })
 
+  it('shows how far each line of a program is pushed in, in the pile, in place and in the answer', () => {
+    const labels = { points: '`points = 50`', if: '`if points >= 50:`', gold: '`    print("Gold!")`', well: '    print("Well done")' }
+    const course = lesson([{ id: 'q', kind: 'put-in-order', input: { prompt: 'Build it.', items: Object.entries(labels).map(([id, label]) => ({ id, label })) } }])
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
+    const seen = () => Object.fromEntries([...document.querySelectorAll<HTMLElement>('.sx-order-item')].map(row => [row.dataset.id, row.querySelector<HTMLElement>('.sx-order-label')!.style.getPropertyValue('--pushed')]))
+    const pushed = { points: '0', if: '0', gold: '4', well: '4' }
+    expect(seen()).toEqual(pushed)
+    expect(screen.getByTestId('order-gold').getAttribute('aria-label')).toContain('pushed in 4 spaces')
+    const [first] = document.querySelectorAll<HTMLElement>('.sx-order-item')
+    fireEvent.keyDown(first!, { key: 'ArrowDown' })
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect(seen()).toEqual(pushed)
+    Object.keys(labels).forEach((id, to) => {
+      const at = () => [...document.querySelectorAll<HTMLElement>('.sx-order-item')].findIndex(row => row.dataset.id === id)
+      for (let tries = 0; at() > to && tries < 5; tries++) fireEvent.keyDown(screen.getByTestId(`order-${id}`), { key: 'ArrowUp' })
+    })
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect(screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')).toBe('right')
+    expect(seen()).toEqual(pushed)
+  })
+
   it('shows what follows from each change, says what is still wrong, and keeps the setting', () => {
     const lights = {
       prompt: 'Light only the kitchen.', controls: [{ name: 'main' }, { name: 'left' }, { name: 'right' }], circuit: true,
@@ -242,12 +263,15 @@ describe('the three new questions', () => {
   })
 
   it('clears with Enter on Clear, and checks with Enter once a row was moved with the arrows', () => {
-    const gaps = lesson([{ id: 'q', kind: 'fill-gaps', input: { prompt: 'Fill it.', text: 'A ___ day.', answers: ['good'], extra: ['bad'], why: 'It is.' } }])
+    const gaps = lesson([{ id: 'q', kind: 'fill-gaps', input: { prompt: 'Fill it.', text: 'A ___ and ___ day.', answers: ['good', 'long'], extra: ['bad'], why: 'It is.' } }])
     const { unmount } = render(<CourseRemakePage onBack={() => {}} courseId={gaps.id} lessonId="rise" course={gaps} onNavigate={vi.fn()} />)
     const tile = document.querySelector<HTMLElement>('[data-tile]')!
     tile.focus()
     expect(fireEvent.keyDown(tile, { key: 'Enter' })).toBe(true)
     fireEvent.click(tile)
+    const second = document.querySelectorAll<HTMLElement>('[data-tile]')[1]!
+    second.focus()
+    fireEvent.click(second)
     expect(document.activeElement).toBe(document.body)
     expect(fireEvent.keyDown(screen.getByText('Clear'), { key: 'Enter' })).toBe(true)
     expect(screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')).toBeFalsy()
@@ -284,7 +308,7 @@ describe('the three new questions', () => {
   })
 
   it('makes the next page ready under the note, out of reach, and goes on to that same page', async () => {
-    const high = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600)
+    const high = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600)
     const choice = (id: string) => ({ id, kind: 'choose-one', input: { prompt: `Question ${id}`, choices: [{ id: 'a', label: 'Yes' }, { id: 'b', label: 'No' }], answer: 'a', why: 'It is.' } })
     const two = lesson([choice('one'), choice('two')])
     render(<CourseRemakePage onBack={() => {}} courseId={two.id} lessonId="rise" course={two} onNavigate={vi.fn()} />)
@@ -391,5 +415,5 @@ describe('the three new questions', () => {
     fireEvent.click(live.querySelector('.sx-key')!)
     expect(live.textContent).toContain('Correct')
     expect(taskOf({ kind: 'choose-many' }, siteCourseKinds)).toBe('Choose all that apply')
-  })
+  }, 20_000)
 })

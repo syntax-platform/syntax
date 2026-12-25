@@ -4,6 +4,7 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useFittedPage } from './fit'
 import { pageArrives, pageLeaves, showAnswers, useHeldPlace } from './moves'
+import { ReplyRuler, type NoteWords } from './Note'
 
 export type Stand = 'ready' | 'here' | 'gone'
 
@@ -15,6 +16,8 @@ export interface LessonStageProps {
   arrives: boolean
   /** Something stands in the shelf: what it is, or nothing. */
   said: string
+  /** What may be said about it later, for its place to be kept. */
+  replies?: readonly NoteWords[]
   /** The passage it is about stands open at its left. */
   beside?: boolean
   end?: CSSProperties
@@ -23,7 +26,9 @@ export interface LessonStageProps {
   children: ReactNode
 }
 
-export function LessonStage({ stand, height, arrives, said, beside, end, onRest, onGone, children }: LessonStageProps) {
+const NONE: readonly NoteWords[] = []
+
+export function LessonStage({ stand, height, arrives, said, replies = NONE, beside, end, onRest, onGone, children }: LessonStageProps) {
   const stage = useRef<HTMLDivElement>(null)
   const column = useRef<HTMLDivElement>(null)
   const here = stand === 'here'
@@ -71,8 +76,9 @@ export function LessonStage({ stand, height, arrives, said, beside, end, onRest,
   }, [here, said])
 
   return (
-    <div className={end ? 'sx-lesson-stage sx-lesson-stage-end sx-course-colors' : 'sx-lesson-stage'} ref={stage} data-stand={stand} data-beside={beside || undefined}
+    <div className={end ? 'sx-lesson-stage sx-lesson-stage-end sx-course-colors' : 'sx-lesson-stage'} ref={stage} data-stand={stand} data-beside={beside || undefined} data-said={said ? '' : undefined}
       style={end || height !== undefined ? { ...end, height } : undefined} aria-hidden={!here || undefined}>
+      <ReplyRuler notes={replies} />
       <div className="sx-lesson-column" ref={column}>{children}</div>
     </div>
   )

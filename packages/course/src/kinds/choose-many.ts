@@ -2,6 +2,7 @@
 import { z } from 'zod'
 import { advice } from '../problems.js'
 import type { KindDeclaration } from '../kinds.js'
+import { numberIn } from '../said-number.js'
 
 export const chooseManyFixes = {
   'choose-many-duplicate-choice': 'Give each choice a unique id.',
@@ -68,13 +69,26 @@ export function judge(input: ChooseManyInput, answer: ReadonlySet<string>): { ri
   return { right, rightAnswer: listed(labels) }
 }
 
+function whatIsWrong(wrong: ChooseManyInput['choices'], missing: number): string {
+  return [
+    wrong.length ? wrong.find(c => c.hint)?.hint || `${wrong.length} ${wrong.length === 1 ? 'choice is' : 'choices are'} not right.` : '',
+    missing ? `${missing} right ${missing === 1 ? 'choice is' : 'choices are'} missing.` : '',
+  ].filter(Boolean).join(' ')
+}
+
+const said = (choices: ChooseManyInput['choices']) => choices.map(({ label }) => numberIn(label) ?? label)
+
 export const chooseManyKind: KindDeclaration<ChooseManyInput, string[]> = {
   kind: 'choose-many',
+  name: 'Choose Many',
+  does: 'Choose Several',
   purpose: 'The learner selects every right choice. They are told "Choose all that apply".',
   task: 'Choose all that apply',
   warnWithoutWhy: true,
   input: chooseManyInput,
   question: {
+    first: 'Pick an Answer First',
+    inParts: true,
     answer: z.array(z.string()),
     begin: () => [],
     valid: (q, a) => new Set(a).size === a.length && a.every(id => q.choices.some(c => c.id === id)),
@@ -82,15 +96,18 @@ export const chooseManyKind: KindDeclaration<ChooseManyInput, string[]> = {
     judge(q, a) {
       if (judge(q, new Set(a)).right) return { outcome: 'right' }
       const wrong = q.choices.filter(c => a.includes(c.id) && !q.answers.includes(c.id))
-      const missing = q.answers.filter(id => !a.includes(id)).length
-      const notes = [
-        wrong.length ? wrong.find(c => c.hint)?.hint || `${wrong.length} ${wrong.length === 1 ? 'choice is' : 'choices are'} not right.` : '',
-        missing ? `${missing} right ${missing === 1 ? 'choice is' : 'choices are'} missing.` : '',
-      ]
-      return { outcome: 'wrong', note: notes.filter(Boolean).join(' ') }
+      return { outcome: 'wrong', note: whatIsWrong(wrong, q.answers.filter(id => !a.includes(id)).length) }
     },
     rightWords: q => judge(q, new Set(q.answers)).rightAnswer,
+    rightAnswer: q => q.answers,
+    says: (q, a) => said(q.choices.filter(choice => a.includes(choice.id))),
+    missed: (q, a) => said(q.choices.filter(choice => a.includes(choice.id) && !q.answers.includes(choice.id))),
     why: q => q.why ?? '',
+    everyNote(q) {
+      const wrong = q.choices.filter(c => !q.answers.includes(c.id))
+      // Something was picked, so either a right choice is there or a wrong one is.
+      return [whatIsWrong([], q.answers.length - 1), ...wrong.map(c => whatIsWrong([c], q.answers.length)), whatIsWrong(wrong, q.answers.length)]
+    },
   },
   example: {
     prompt: 'Which of these numbers are even?',

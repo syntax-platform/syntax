@@ -9,6 +9,8 @@ import { shuffled, type MatchPairsInput, type PageDoc } from '@syntax-platform/c
 import type { PageContext } from '../../../course/pageTypes'
 import type { TileLook } from '../core/AnswerTile'
 import { canScroll, useDrag } from '../core/drag'
+import { drawn } from '../core/AnswerTile'
+import { stacked } from '../core/fractions'
 import { useGlad } from '../core/glad'
 import { OpenAnswer, useLongAnswers } from '../core/LongAnswers'
 import { Question } from '../core/Question'
@@ -223,7 +225,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
   }
 
   const long = useLongAnswers({
-    answers: useMemo(() => [...input.pairs.map(pair => pair.left), ...input.pairs.map(pair => pair.right)], [input]),
+    answers: useMemo(() => [...stacked(input.pairs.map(pair => pair.left)), ...stacked(input.pairs.map(pair => pair.right))], [input]),
     group: grid,
     lookOf(index) {
       const at = index % input.pairs.length
@@ -234,6 +236,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
   })
 
   const wide = input.pairs.some(pair => Math.max(plain(pair.left).length, plain(pair.right).length) > 60)
+  const letters = Math.max(1, ...input.pairs.flatMap(pair => [drawn(pair.left).length, drawn(pair.right).length]))
   const glad = useGlad(evaluation === 'correct')
   const reaching = held ?? armed
   const tile = (end: End, row: number) => {
@@ -283,7 +286,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
   return (
     <div className="sx-match" data-testid="page-match-pairs">
       <Question text={input.prompt} />
-      <div className="sx-match-grid sx-part" ref={grid} data-wide={wide || undefined} style={glad} data-holding={held ? '' : undefined} onKeyDown={onKeyDown}>
+      <div className="sx-match-grid sx-part" ref={grid} data-wide={wide || undefined} data-short={letters <= 20 || undefined} style={{ ...glad, '--letters': letters } as CSSProperties} data-holding={held ? '' : undefined} onKeyDown={onKeyDown}>
         <div className="sx-match-col" role="group" aria-label="Left side">{order.left.map((id, row) => tile({ side: 'left', id }, row))}</div>
         <div className="sx-match-col" role="group" aria-label="Right side">{order.right.map((id, row) => tile({ side: 'right', id }, row))}</div>
       </div>

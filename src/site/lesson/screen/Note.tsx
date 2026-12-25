@@ -1,65 +1,99 @@
 // What the lesson says back, in the shelf under the page. The spoken region is there from the start, so a
 // screen reader hears the title and then the reason.
-import { Fragment } from 'react'
+import { memo, useLayoutEffect, useRef } from 'react'
 import { Eye, Info, Lightbulb, RotateCw, Check } from 'lucide-react'
-import type { LessonReading } from '@syntax-platform/course'
+import { repliesOf, type LessonReading, type PageDoc } from '@syntax-platform/course'
+import { logWarn } from '../../core/log'
 import { Rich } from '../parts/core/Rich'
+import { siteCourseKinds } from '../../course/kinds'
 import { plain } from '@syntax-platform/course/parts/core/text'
 
 type NoteTone = 'right' | 'wrong' | 'shown' | 'quiet'
 export interface NoteWords { tone: NoteTone; title: string; body: string; /** What the board already shows, for who cannot see it. */ heard?: string; icon: 'tick' | 'turn' | 'eye' | 'lamp' | 'info' }
 
-const FIRST: Record<string, string> = {
-  'choose-one': 'Pick an Answer First',
-  'choose-many': 'Pick an Answer First',
-  'match-pairs': 'Match Every Pair First',
-  'fill-gaps': 'Fill Every Gap First',
-  'put-in-order': 'Finish the Order First',
-  'build-from-tiles': 'Fill the Space First',
-  keypad: 'Type an Answer First',
-  plot: 'Move It First',
-  'change-and-see': 'Change Something First',
-  'solve-clues': 'Fill Every Place First',
-  'write-code': 'Write Some Code First',
-}
 const NO_HINT = "That's not it. Read the question once more."
 const COMES_BACK = "You'll see this one again at the end."
 const SHORT = 24
 /** A few words with a capital of their own read wrong inside a title: "The Answer Is A fast shake". */
 const PHRASE = /^\p{Lu}\S*\s/u
-/** Kinds whose answer has several parts. A list of them reads wrong inside a title: "The Answer Is 9, 20, 45%". */
-const PARTS = new Set(['fill-gaps', 'choose-many', 'put-in-order', 'match-pairs', 'solve-clues'])
-
-/** The first step of a puzzle. One that rests on many clues says what it finds and which clue to start with, no more. */
-function wayIn(why: string): string {
-  const step = why.split('\n')[0]!
-  const clues = step.match(/“[^”]+”/g) ?? []
-  const found = /^[^:]*:[^.“]*\.(?:\*\*)?/.exec(step)?.[0]
-  return `The way in: ${clues.length > 2 && found ? `${found} Start with ${clues[0]}.` : step}`
-}
 
 /** The words for where the page stands, or null when there is nothing to say. */
-export function noteFor(reading: LessonReading): NoteWords | null {
-  const { phase, note, why, rightWords, canCheck, hint, page } = reading
+export function noteFor(reading: Pick<LessonReading, 'phase' | 'note' | 'rightWords' | 'canCheck' | 'hint' | 'page' | 'why'>): NoteWords | null {
+  const { phase, note, rightWords, canCheck, hint, page } = reading
   if (!page) return null
+  const asks = siteCourseKinds.get(page.kind)?.question
+  const why = asks?.after?.(reading.why) ?? reading.why
   const words = rightWords ? plain(rightWords) : ''
-  const answer = rightWords && words.length <= SHORT && !PHRASE.test(words) && !(PARTS.has(page.kind) && /, | and /.test(words)) ? rightWords : ''
-  // Somebody who worked a puzzle out needs the first step of it, not all of them over their board.
-  if (phase === 'right' && page.kind === 'solve-clues') return { tone: 'right', icon: 'tick', title: 'Correct', body: wayIn(why) }
+  const answer = rightWords && words.length <= SHORT && !PHRASE.test(words) && !(asks?.inParts && /, | and /.test(words)) ? rightWords : ''
   if (phase === 'right') return { tone: 'right', icon: 'tick', title: 'Correct', body: why || note }
   if (phase === 'hint') return { tone: 'wrong', icon: 'turn', title: 'Not Yet', body: note || hint || NO_HINT }
   if (phase === 'reveal') {
-    if (page.kind === 'solve-clues') return { tone: 'shown', icon: 'eye', title: "Here's the Answer", body: `${wayIn(why)}\n${COMES_BACK}` }
-    const next = why?.includes('\n') ? '\n' : ' '
+    const next = asks?.after || why?.includes('\n') ? '\n' : ' '
     return { tone: 'shown', icon: 'eye', title: answer ? `The Answer Is ${answer}` : "Here's the Answer", body: `${why}${next}${COMES_BACK}`.trim(), heard: answer ? undefined : words }
   }
   if (phase !== 'ask' || !note) return null
   return canCheck
     ? { tone: 'quiet', icon: 'info', title: "That Isn't Counted", body: note }
-    : { tone: 'quiet', icon: 'info', title: FIRST[page.kind] ?? 'Answer First', body: '' }
+    : { tone: 'quiet', icon: 'info', title: asks?.first ?? 'Answer First', body: '' }
+}
+
+/** Longer words are nearly always taller, and maths or a break can change that for one or two. */
+const MEASURED = 3
+const replies = new WeakMap<PageDoc, NoteWords[]>()
+
+/** The replies of a page that can be its tallest: the answer with its reason, and the longest things it says before that. */
+export function longestReplies(page: PageDoc | undefined): NoteWords[] {
+  if (!page) return []
+  let notes = replies.get(page)
+  if (notes) return notes
+  notes = []
+  const question = siteCourseKinds.get(page.kind)?.question
+  try {
+    if (question && (question.graded?.(page.input) ?? true)) {
+      const before = { page, phase: 'hint' as const, note: '', rightWords: '', canCheck: false, hint: null, why: '' }
+      const said = repliesOf(question, page).slice(0, MEASURED)
+      notes = [
+        { ...before, phase: 'reveal' as const, rightWords: question.rightWords(page.input), why: question.why(page.input) },
+        ...(said.length ? said.map(note => ({ ...before, note })) : [before]),
+      ].flatMap(at => noteFor(at) ?? [])
+    }
+  } catch (error) {
+    logWarn('lesson', 'lesson.replies_unknown', String(error), { pageId: page.id, kind: page.kind })
+  }
+  replies.set(page, notes)
+  return notes
 }
 
 const ICONS = { tick: Check, turn: RotateCw, eye: Eye, lamp: Lightbulb, info: Info }
+
+function Words({ words, seen }: { words: NoteWords; seen: boolean }) {
+  const Icon = ICONS[words.icon]
+  return (
+    <>
+      <p className="sx-lesson-said-title">
+        <span className="sx-lesson-sign" aria-hidden="true"><Icon strokeWidth={3} /></span>
+        <Rich text={words.title} />
+      </p>
+      {seen && words.heard ? <p className="sx-page-said">{words.heard}.</p> : null}
+      {words.body ? (
+        <p className="sx-lesson-said-body" data-testid={!seen ? undefined : words.tone === 'wrong' ? 'page-hint' : 'page-why'}><Rich text={words.body} /></p>
+      ) : null}
+    </>
+  )
+}
+
+/** The page's tallest replies at the width they will have, never seen: fit.ts keeps their place free. The first is silence. */
+export const ReplyRuler = memo(function ReplyRuler({ notes }: { notes: readonly NoteWords[] }) {
+  if (!notes.length) return null
+  return (
+    <div className="sx-lesson-ruler" aria-hidden="true">
+      <div className="sx-lesson-note" data-empty="" />
+      {notes.map((words, i) => (
+        <div className="sx-lesson-note" key={i}><div className="sx-lesson-say"><div className="sx-lesson-said"><Words words={words} seen={false} /></div></div></div>
+      ))}
+    </div>
+  )
+})
 
 export interface NoteProps {
   words: NoteWords | null
@@ -70,23 +104,24 @@ export interface NoteProps {
 }
 
 export function Note({ words, saying, link }: NoteProps) {
-  const Icon = words ? ICONS[words.icon] : null
+  const said = useRef<HTMLDivElement>(null)
+  // A reply that is taller than its place scrolls in it, by hand or with the arrow keys.
+  useLayoutEffect(() => {
+    const el = said.current
+    if (!el) return
+    // By where the last line stands and not by scrollHeight, which counts the way the words still have to come in.
+    const last = el.lastElementChild as HTMLElement | null
+    const more = !!last && last.offsetTop + last.offsetHeight - el.offsetTop > el.clientHeight + 1
+    el.toggleAttribute('data-more', more)
+    if (more) el.tabIndex = 0
+    else el.removeAttribute('tabindex')
+    el.scrollTop = 0
+  }, [saying, words?.body])
   return (
     <div className="sx-lesson-note" data-empty={words ? undefined : ''}>
       <div className="sx-lesson-say">
-        <div className="sx-lesson-said" role="status" data-testid="lesson-note" data-link={link ? '' : undefined}>
-          {words ? (
-            <Fragment key={saying}>
-              <p className="sx-lesson-said-title">
-                {Icon ? <span className="sx-lesson-sign" aria-hidden="true"><Icon strokeWidth={3} /></span> : null}
-                <Rich text={words.title} />
-              </p>
-              {words.heard ? <p className="sx-page-said">{words.heard}.</p> : null}
-              {words.body ? (
-                <p className="sx-lesson-said-body" data-testid={words.tone === 'wrong' ? 'page-hint' : 'page-why'}><Rich text={words.body} /></p>
-              ) : null}
-            </Fragment>
-          ) : null}
+        <div ref={said} className="sx-lesson-said" role="status" data-testid="lesson-note" data-link={link ? '' : undefined}>
+          {words ? <Words key={saying} words={words} seen /> : null}
         </div>
         {link ? (
           <button type="button" className="sx-lesson-link" data-testid={link.label === 'Show Answer' ? 'lesson-show-answer' : 'lesson-next-hint'} onClick={link.press}>{link.label}</button>

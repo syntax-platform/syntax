@@ -12,9 +12,8 @@ The course package has these parts.
 | **The craft check** (`craftProblems`, `src/craft.ts`) | What would teach little: too much reading, wrong choices with no reply, hints that give the answer away. The server refuses an AI's course for these. A person gets them as warnings from the CLI and is never refused. |
 | **The plan** (`src/plan.ts`) | An AI's course is planned before it is written: `howToPlan` says how the subject is taught, `checkPlan` checks the plan, and `lessonProblems` checks each lesson against it (words explained before they are used, a different shape from the last lesson, something made and not only picked). |
 | **The edits** (`applyOp`, `listOps`) | Every change is a named operation (`lesson.add`, `lesson.move`, `page.move`, `page.set`, `course.describe`, ...). Each checks its arguments, returns the call that undoes it, and is refused if it would add a problem. `course.describe` sets the description, the facts, or both. `course.set` changes the level (who it is for), colour, picture, subject, author or level size. Omit a field to keep it. Use null to clear any but the last. |
-| **The renderers** (`ViewRegistry`) | Which renderer draws which page kind, in whatever UI library the host uses. Progress is kept apart from the course (`LessonProgress`). |
 
-Page kinds are declared once (`KindRegistry`): input schema, one example, a usual task line, and advice to the author. The core's own kinds are `text`, `passage` (a long text, read a page at a time), `choose-one`, `choose-many`, `match-pairs`, `put-in-order`, `fill-gaps` (tiles put into the gaps of a line of code or a sentence), `plot`, `read-code` (code with notes inside it), and two in which Syntax works out the answer: `change-and-see` (controls, results given as short formulas, and a goal; every setting is tried) and `solve-clues` (things in their right places and clues; every order is tried). The question parts `keypad` (type an answer), `build-from-tiles` and `write-code` (write and run real code) come from `@syntax-platform/course/parts`, which has no maths library; `courseKinds()` gives them all. `taskOf(page, kinds)` returns the page's own task line, or the kind's usual one ("Choose the right answer", "Choose all that apply", "Match the pairs", "Put these in order", "Make it happen", "Work it out from the clues", "Type the number", "Build the expression"). `match-pairs`, `put-in-order` and `choose-many` each export a pure `judge`. `put-in-order` also exports `shuffled(input, seed)`, which never returns the right order.
+Page kinds are declared once (`KindRegistry`): its name, input schema, one example, a usual task line, advice to the author, and the rules of its answer with the few words said about it (`question`). The app adds one drawing for it in `src/site/course/pages.tsx`, and nothing else names it. The core's own kinds are `text`, `passage` (a long text, read a page at a time), `choose-one`, `choose-many`, `match-pairs`, `put-in-order`, `fill-gaps` (tiles put into the gaps of a line of code or a sentence), `plot`, `read-code` (code with notes inside it), and two in which Syntax works out the answer: `change-and-see` (controls, results given as short formulas, and a goal; every setting is tried) and `solve-clues` (things in their right places and clues; every order is tried). The question parts `keypad` (type an answer), `build-from-tiles` and `write-code` (write and run real code) come from `@syntax-platform/course/parts`, which has no maths library; `courseKinds()` gives them all. `taskOf(page, kinds)` returns the page's own task line, or the kind's usual one ("Choose the right answer", "Choose all that apply", "Match the pairs", "Put these in order", "Make it happen", "Work it out from the clues", "Type the number", "Build the expression"). `match-pairs`, `put-in-order` and `choose-many` each export a pure `judge`. `put-in-order` also exports `shuffled(input, seed)`, which never returns the right order.
 
 An AI makes new pages only of the kinds in `OFFERED` (`src/offered.ts`). Everything it is told, shown and refused follows from that list: a kind joins it by name, when it is finished, and is put aside by leaving the list. `wordsFor` takes a sentence out that names a kind which is not offered, so words about a kind need no second place to be changed. A page of any other kind still opens and can still be changed. Where a page cannot be played (an older card in a chat, or a kind from later), `standInFor` puts its words in its place, and no page is left out without a word.
 
@@ -22,7 +21,7 @@ An author never types the answer to a keypad or tiles question. They write the m
 
 A note on code points at it by quoting it (`"on": "total += n"`) or by line number, never by counting characters. `placeNotes` finds the place, and the checker says when a quote is missing or appears more than once. The same notes work on a `read-code` page, on a code figure and in a `write-code` page.
 
-The JSON Schema (`courseJsonSchema`) and the short and whole kinds (`listKinds`, `readKind`) come from those declarations. Courses and extensions are separate systems: a mod adds a kind by declaring it and registering its renderer.
+The JSON Schema (`courseJsonSchema`) and the short and whole kinds (`listKinds`, `readKind`) come from those declarations.
 
 ## Playing a lesson
 
@@ -35,6 +34,21 @@ Each kind's `question` gives its answer schema and rules. Omit it for reading.
 
 Put optional content in `before`, for example
 `[{"text":"Read the **rise** at $x=2$."},{"figure":{"type":"code","code":"x = 2"}}]`.
+
+A figure can answer. `question.says` gives what a checked answer says ("7 degrees" says 7, several choices a list, an
+order `{ inTurn }`), and the figure above draws it, so a wrong answer shows why. The first is `number-line`
+(`src/figures/number-line.ts`). It asks one thing: a length (`hop`), a place (`spot`, also one `between` two others) or a
+built sum (`sum`). Asking none, it marks the places that the answers name. With `upright` it stands, for heights and depths. `craftProblems` refuses a line on which the
+right answer falls elsewhere, or that knows only some of the answers. Where the author wrote no hint, `pictureReply`
+says what the figure shows of a wrong answer, and never the right one.
+It is not in the directions for AIs yet, and the server keeps it from tools whose card cannot draw it.
+
+A `text` page has a `body`, or two or three `parts` (`{ say, on?, nth? }`) that light what they speak of in the figure
+above. They come one after another with the lesson's own button; a last one without `on` comes with the one before it.
+A figure that can be lit has a line in `PARTS` (`src/figures/parts.ts`) with the names it has and how often each stands there, and its drawing is
+given `lit`. The first is `program`: a small program with the values and the screen it really ends with. `withoutParts`
+gives the same page as plain text and code, for a Syntax that does not know them.
+
 An entry can also hold a goal-free `plot`, or an HTTPS `picture` with `alt`.
 Use `[[rise|change in height]]` to define a word.
 

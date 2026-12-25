@@ -1,6 +1,6 @@
 // Checked edits for the flow. Every course change is one core operation. The words here are what a
 // learner reads when a change is refused; the core's own sentence stays in the log.
-import { applyOp, type CourseDoc, type OpCall, type PageDoc } from '@syntax-platform/course'
+import { applyOp, saysOf, type CourseDoc, type OpCall, type PageDoc } from '@syntax-platform/course'
 import { siteCourseKinds } from '../../course/kinds'
 import type { MarkKind } from '../contract'
 
@@ -33,7 +33,8 @@ export function pageCaption(page: PageDoc): string {
   if (!input || typeof input !== 'object') return 'A page'
   if (typeof input.prompt === 'string' && input.prompt.trim()) return input.prompt.trim()
   if (typeof input.title === 'string' && input.title.trim()) return input.title.trim()
-  if (typeof input.body === 'string' && input.body.trim()) return input.body.trim()
+  const said = saysOf(input).trim()
+  if (said) return said
   return 'A page'
 }
 

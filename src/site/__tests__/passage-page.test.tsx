@@ -26,8 +26,9 @@ const next = () => fireEvent.click(screen.getByTestId('lesson-action'))
 
 describe('A passage in a lesson', () => {
   beforeEach(() => {
-    // Nothing has a height here, so each sentence that shows is given one: two of them fill a page.
+    // Nothing has a height here, so the stage is given one, and each sentence that shows: two of them fill a page.
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      if (this.matches('.sx-lesson-stage')) return 600
       return this.matches('.sx-passage-text') ? [...this.querySelectorAll<HTMLElement>('[data-piece]')].filter(piece => !piece.hidden).length * 80 : 0
     })
   })
@@ -108,6 +109,37 @@ describe('A passage in a lesson', () => {
     next()
     fireEvent.click(screen.getByTestId('passage-open'))
     expect(screen.getByTestId('page-passage')).toBeTruthy()
+  })
+
+  it('has the question after it ready once its last page is read, with its card, and goes on to that same page', async () => {
+    open()
+    const waiting = () => document.querySelector<HTMLElement>('[data-stand=ready]')
+    next()
+    await new Promise(resolve => setTimeout(resolve, 600))
+    expect(waiting()).toBeNull()
+    next()
+    await waitFor(() => expect(waiting()?.textContent).toContain('Question one?'), { timeout: 3000 })
+    const page = waiting()!
+    expect(page.querySelector('.sx-passage-link')?.textContent).toContain(sentences[3])
+    next()
+    expect(screen.getByTestId('passage-open').closest('.sx-lesson-stage')).toBe(page)
+    fireEvent.click(screen.getByTestId('passage-open'))
+    expect(await screen.findByTestId('passage-sheet')).toBeTruthy()
+  })
+
+  it('is itself ready under the question before it, at its first page, and is then turned as ever', async () => {
+    open([ask('zero') as never, ...pages])
+    fireEvent.click(screen.getByTestId('page-choice-a'))
+    next()
+    const waiting = () => document.querySelector<HTMLElement>('[data-stand=ready]')
+    await waitFor(() => expect(waiting()?.querySelector('.sx-passage')).toBeTruthy(), { timeout: 3000 })
+    const page = waiting()!
+    expect(screen.getByTestId('lesson-action').textContent).toBe('Continue')
+    next()
+    expect(screen.getByTestId('page-passage').closest('.sx-lesson-stage')).toBe(page)
+    expect(count()).toBe('Page 1 of 3')
+    next()
+    expect(count()).toBe('Page 2 of 3')
   })
 
   it('leaves a lesson with no passage as it was', () => {

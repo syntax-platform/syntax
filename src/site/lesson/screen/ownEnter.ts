@@ -1,13 +1,15 @@
-/** What keeps Enter for itself. Anywhere else in a lesson, Enter is the big button. A choice, a slider, a keypad key and
- *  a row just moved with the arrows are left out on purpose: after those, Enter checks. */
-const OWN_ENTER = [
-  'a[href]', '.sx-key-tool', '.sx-passage-link', '.sx-lesson-link', '.sx-lesson-quiet', '.sx-answer-open', '.sx-tile', '.sx-space', '.sx-tiles-clear', '.sx-see-try', '[role="switch"]',
-  '.sx-code-cases button', 'button[class*="sx-code-"]', '.sx-part button:not([data-moved] > button, .sx-see-step, [role="radio"])',
-  'input:not([type="range"])', 'textarea', '[contenteditable="true"]',
-].join(', ')
+/** In a lesson Enter is the big button. A control that does something when pressed keeps it for itself; an answer picked
+ *  or slid does not, and neither does one that says `data-leaves-enter`: after those, Enter checks. */
+const KEEPS = 'a[href], button, [role="switch"], input:not([type="range"]), textarea, [contenteditable="true"]'
+const LEAVES = '[role="radio"], [role="checkbox"], [aria-disabled="true"], [data-leaves-enter], .sx-lesson-shelf > .sx-key'
 
-/** A control that is used up, such as a row of an order that is right, leaves Enter to the big button too. */
 export function ownsEnter(target: Element | null): boolean {
-  const own = target?.closest(OWN_ENTER)
-  return !!own && own.getAttribute('aria-disabled') !== 'true'
+  const own = target?.closest(KEEPS)
+  return !!own && !own.matches(LEAVES)
+}
+
+/** Space is the big button too, on a page whose words come one after another: there is nothing to scroll or to pick. */
+export function spaceGoesOn(target: Element | null): boolean {
+  const own = target?.closest(KEEPS)
+  return !own || own.matches('[data-leaves-enter]')
 }

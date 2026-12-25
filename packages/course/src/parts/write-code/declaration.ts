@@ -5,7 +5,7 @@ import type { KindDeclaration } from '../../kinds.js'
 import { advice } from '../../problems.js'
 import { checkNotes, CodeNotes } from '../core/code.js'
 import { inOrder, shortHash } from '../core/signature.js'
-import { wholeCode, type CodeTest as Test } from '../code/run.js'
+import { stoppedInWords, testInWords, wholeCode, type CodeTest as Test } from '../code/run.js'
 import { readSelector } from '../code/web.js'
 
 export const RUN_LANGUAGES = ['javascript', 'typescript', 'python', 'html'] as const
@@ -147,11 +147,14 @@ const example: Written = {
 
 export const writeCodeKind: KindDeclaration<WriteCodeInput, WriteCodeAnswer> = {
   kind: 'write-code',
+  name: 'Write Code',
+  does: null,
   purpose: 'The learner writes real Python, JavaScript or TypeScript in an editor and runs it, or a web page and sees it as they type. Tests say what works and what to fix.',
   task: 'Write the code',
   warnWithoutWhy: true,
   input: writeCodeInput,
   question: {
+    first: 'Write Some Code First',
     answer,
     begin: q => ({ code: q.code }),
     canCheck: (q, a) => a.code.trim() !== q.code.trim() && a.code.trim() !== '',
@@ -164,6 +167,10 @@ export const writeCodeKind: KindDeclaration<WriteCodeInput, WriteCodeAnswer> = {
     reveal: q => ({ code: q.solution, ran: { code: q.solution, right: true, note: '' } }),
     rightWords: () => '',
     why: q => q.why ?? '',
+    everyNote: q => [
+      ...q.tests.map(test => `${q.tests.length} of ${q.tests.length} tests pass. ${test.hint ?? testInWords(test, { ok: false, got: 'undefined', wanted: 'undefined', type: 'undefined', printed: null, stopped: null })}`),
+      stoppedInWords({ name: 'SyntaxError', message: '', line: 99 }),
+    ],
     offers: () => [{ action: 'write', purpose: 'Replace the learner\'s part of the code.', args: { code: { purpose: 'the whole of that part, with "\\n" between lines', oneOf: [], text: true } } }],
     act: (_, a, call) => call.action === 'write' && typeof call.code === 'string'
       ? { ok: true, value: { code: call.code } }

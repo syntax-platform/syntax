@@ -92,12 +92,43 @@ describe('course files read through the course core', () => {
     expect(screen.getByTestId('lesson-action').getAttribute('data-label')).toBe('Check')
 
     // The wrong entry stays after Try again, so the learner can mend it.
+    // Typed on the lesson's button, the first digit takes its place.
+    const slot = document.querySelector('.sx-keypad-slot')!
+    fireEvent.keyDown(screen.getByTestId('lesson-action'), { key: '7' })
+    expect(slot.getAttribute('aria-label') ?? slot.textContent).toContain('7')
+    expect(slot.getAttribute('aria-label') ?? slot.textContent).not.toContain('30')
+    // A press anywhere on an answer that was tried goes to its end, so delete takes it away.
+    fireEvent.keyDown(slot, { key: 'Backspace' })
+    for (const key of ['3', '0']) fireEvent.keyDown(slot, { key })
+    fireEvent.pointerDown(slot)
     for (let i = 0; i < 2; i += 1) fireEvent.click(screen.getByRole('button', { name: 'delete' }))
     for (const key of ['2', '1', '6']) fireEvent.click(screen.getByRole('button', { name: key }))
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByTestId('lesson-action').getAttribute('data-label')).toBe('Continue')
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByTestId('lesson-finish').getAttribute('data-label')).toBe('See Your Card')
+  })
+
+  it('is played by the keyboard alone, with no click, also after Try Again', () => {
+    const pencils = workedKeypad.find(entry => entry.id === 'pencils')!.input
+    const course = courseFrom({ schemaVersion: 1, kind: 'course', id: 'keys', name: 'Keys', lessons: [{ id: 'count', name: 'Count', pages: [{ id: 'q1', kind: 'keypad', input: pencils }] }] })
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="count" course={course} onNavigate={vi.fn()} />)
+    const action = () => screen.getByTestId('lesson-action')
+    const slot = () => screen.getByRole('textbox')
+    const type = (...keys: string[]) => { for (const key of keys) fireEvent.keyDown(document.activeElement ?? document.body, { key }) }
+    type('3', '0', 'Enter')
+    expect(action().dataset.label).toBe('Try Again')
+    action().focus()
+    type('Enter')
+    expect(action().dataset.label).toBe('Check')
+    // The old answer, unchanged, is not checked twice.
+    expect(action().getAttribute('aria-disabled')).toBe('true')
+    type('Enter')
+    expect(action().dataset.label).toBe('Check')
+    type('Backspace')
+    expect(slot().getAttribute('aria-label')).toContain('empty')
+    type('2', '1', '6', 'Enter')
+    expect(action().dataset.label).toBe('Continue')
   })
 
   it('refuses a keypad page that was never worked out, saying what to do', () => {

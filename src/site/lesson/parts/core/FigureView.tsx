@@ -1,32 +1,15 @@
 // Draws a figure. Colours come from the figure tokens, so a figure is the one coloured thing at rest.
+import type { Said } from '@syntax-platform/course'
 import type { Figure } from '@syntax-platform/course/parts/core/figure'
-import { figureInWords } from '@syntax-platform/course/parts/core/figure'
+import type { AnswerLook } from '../../../course/pageTypes'
 import { CodeView } from '../code/CodeView'
+import { BarsView } from '../figures/BarsView'
 
-export function FigureView({ figure }: { figure: Figure }) {
-  if (figure.type === 'code') {
-    return (
-      <div className="sx-figure sx-figure-code">
-        <CodeView code={figure.code} language={figure.language} notes={figure.notes} />
-      </div>
-    )
-  }
-  // Drawn with boxes and real text, not a scaled picture, so the words keep their size on a phone.
-  const top = Math.max(...figure.bars.map(b => b.value), 1)
+export function FigureView({ figure, ...drawn }: { figure: Figure; said?: Said; look?: AnswerLook; may?: readonly Said[] }) {
+  if (figure.type === 'bars') return <BarsView figure={figure} {...drawn} />
   return (
-    <figure className="sx-figure sx-figure-bars" role="img" aria-label={figureInWords(figure)}>
-      <div className="sx-figure-plot" aria-hidden="true">
-        {figure.bars.map((b, i) => (
-          <div className="sx-figure-col" key={i}>
-            <span className="sx-figure-value">{b.value}</span>
-            <span className="sx-figure-bar" style={{ height: `max(2px, (var(--lesson-bars) - 28px) * ${b.value / top})` }} />
-          </div>
-        ))}
-      </div>
-      <div className="sx-figure-names" aria-hidden="true">
-        {figure.bars.map((b, i) => <span className="sx-figure-label" key={i}>{b.label}</span>)}
-      </div>
-      <figcaption aria-hidden="true">{figure.title}{figure.unit ? ` (${figure.unit})` : ''}</figcaption>
-    </figure>
+    <div className="sx-figure sx-figure-code">
+      <CodeView code={figure.code} language={figure.language} notes={figure.notes} />
+    </div>
   )
 }

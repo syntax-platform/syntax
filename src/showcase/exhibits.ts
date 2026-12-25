@@ -2,7 +2,6 @@
 // packages/course with a view in course/pages.tsx appears here by itself.
 import { z } from 'zod'
 import { DESIGNED_GRAPHS, motionPage, type CourseDoc, type DesignedGraph, type KindDeclaration, type PageDoc } from '@syntax-platform/course'
-import { KIND_NAMES, kindName } from '../site/create/pagePreview'
 import { canDrawPage } from '../site/course/pages'
 import { siteCourseKinds } from '../site/course/kinds'
 
@@ -17,16 +16,13 @@ export interface Exhibit {
 
 const firstSentence = (text: string) => /^.*?[.!?](?=\s|$)/s.exec(text)?.[0] ?? text
 
-/** Every kind a lesson can play, in the order Create names them, and any newer kind after those. */
+/** Every kind a lesson can play. */
 export function exhibits(kinds: readonly KindDeclaration[] = siteCourseKinds.list(), draws: (kind: string) => boolean = canDrawPage): Exhibit[] {
-  const known = Object.keys(KIND_NAMES)
-  const place = (kind: string) => (known.includes(kind) ? known.indexOf(kind) : known.length)
   return kinds
     .filter(declaration => draws(declaration.kind))
-    .sort((a, b) => place(a.kind) - place(b.kind) || a.kind.localeCompare(b.kind))
     .map(declaration => ({
       id: declaration.kind,
-      name: kindName(declaration.kind),
+      name: declaration.name,
       purpose: firstSentence(declaration.purpose),
       declaration,
       pages: [{ id: `show-${declaration.kind}`, kind: declaration.kind, input: structuredClone(declaration.example) } as PageDoc],
