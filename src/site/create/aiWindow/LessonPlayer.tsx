@@ -206,7 +206,7 @@ export function LessonPlayer({
           <div className="sx-lesson-column" ref={column} inert={arriving}>
             {writing ? <Arriving writing={writing} /> : ended ? (
               <>
-                <LessonEnd reading={reading} finishedLessons={lessonNumber} lessons={lessons} />
+                <LessonEnd reading={reading} name={lessonName} pages={pages} finishedLessons={lessonNumber} lessons={lessons} />
                 {endNote ? <p className="sx-player-end-note">{endNote}</p> : null}
               </>
             ) : page ? (

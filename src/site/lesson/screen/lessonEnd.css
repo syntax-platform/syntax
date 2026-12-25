@@ -68,6 +68,46 @@
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.15;
+  text-wrap: balance;
+}
+
+/* What happened stands small over the lesson's own name, which is what the learner can now answer. */
+.sx-lesson-end h1 > small {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+  opacity: 0.86;
+}
+
+.sx-lesson-names {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+}
+
+.sx-lesson-names > li {
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: var(--sx-tint-1);
+}
+
+.sx-lesson-stage-end .sx-lesson-names > li {
+  background: rgb(255 255 255 / 0.16);
+}
+
+.sx-lesson-names .sx-code {
+  padding: 0;
+  background: none;
 }
 
 .sx-lesson-end .sx-lesson-steps {

@@ -334,7 +334,7 @@ export function LessonScreen({
       </div>
     )
     if (at.phase === 'done') return (
-      <LessonEnd reading={at} live={live} finishedLessons={finished} lessons={course.lessons.length} course={course} more={at.button === 'Next Lesson'} />
+      <LessonEnd reading={at} name={lessonName} pages={lesson?.pages} live={live} finishedLessons={finished} lessons={course.lessons.length} course={course} more={at.button === 'Next Lesson'} />
     )
     if (!at.page) return null
     const own = keyOf(at)
