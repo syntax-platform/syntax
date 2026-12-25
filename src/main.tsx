@@ -6,14 +6,10 @@ import './site/core/theme/tokens.css'
 import { SiteApp } from './site/SiteApp'
 import { SiteRootErrorBoundary } from './site/SiteRootErrorBoundary'
 import { SyntaxAuthProvider } from './site/core/auth/clerkAuth'
-import { initPartsBootGuard } from './site/slots/registry'
 import { logWarn } from './site/core/log'
 import { listenForReports } from './site/core/logReport'
 import { pageFiles } from './site/frame/routePreload'
 import { maybePlayIntro } from './site/welcome/welcomeIntro'
-
-// Read safe mode, quarantine stuck boot marks, and arm global error handlers before any mod loads.
-initPartsBootGuard()
 
 // Load the primary font face now, while React builds the first screen. A face
 // only starts loading when text first needs it, so without this Home's first

@@ -4,8 +4,6 @@ import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { SiteApp } from './site-app-warm'
 import { installSiteExtension } from '../courses'
-import { resetPartsRegistry } from '../slots/registry'
-import { TARGETS } from '../slots/targets'
 import { ConfirmDialog } from '../ui/dialog'
 
 function mockMatchMedia() {
@@ -29,22 +27,14 @@ beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   window.scrollTo = vi.fn()
-  resetPartsRegistry()
 })
 
 afterEach(() => {
   cleanup()
-  resetPartsRegistry()
   vi.restoreAllMocks()
 })
 
 describe('BF2 B6: shared accessible ConfirmDialog (focus trap, inert, Escape, restore focus)', () => {
-  it('registers ui.dialog@1 in TARGETS', () => {
-    expect(TARGETS['ui.dialog@1']).toBeDefined()
-    expect(TARGETS['ui.dialog@1'].screen).toBe('ui')
-    expect(TARGETS['ui.dialog@1'].kind).toBe('part')
-  })
-
   it('traps Tab and Shift+Tab inside the dialog, sets background inert, and restores focus on Escape', async () => {
     const onConfirm = vi.fn()
     let isOpen = false

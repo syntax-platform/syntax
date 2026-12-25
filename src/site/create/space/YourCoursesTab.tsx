@@ -37,7 +37,6 @@ const CourseCard = memo(function CourseCard({ course, onOpen }: { course: MadeCo
               hue: cover.hue,
               art: cover.art,
             }}
-            showBadgeSlot={false}
             showProgressLine={false}
           />
         </div>
