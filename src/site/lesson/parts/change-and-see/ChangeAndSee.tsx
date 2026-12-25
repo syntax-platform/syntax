@@ -59,7 +59,7 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
           <div className="sx-see-lamps">
             {lamps.map(result => (
               <div key={result.name} className="sx-see-lamp" data-result={result.name}>
-                <Lamp lit={!covered && results[result.name] === true} />
+                <Lamp lit={results[result.name] === true} covered={covered} />
                 <span className="sx-see-name"><Rich text={labelOf(result)} /></span>
                 <Goal asked={asked(result.name)} mark={mark} />
               </div>
@@ -71,7 +71,6 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
             {typeof results[result.name] === 'number' ? <Bar input={input} name={result.name} value={covered ? 0 : results[result.name] as number} /> : null}
           </Row>
         ))}
-        {input.cover ? <p className="sx-see-cover" data-off={covered ? undefined : ''}>Work it out, then press Check to see.</p> : null}
         {/* Another chance is another game, so its count starts again. */}
         {chance === null ? null : <Tries key={chance} chance={chance} onTry={() => context.cue?.('select')} />}
       </div>
@@ -93,7 +92,7 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
             : <Amount key={control.name} control={control} value={setting[control.name] as number} locked={locked} onChange={next => set(control.name, next)} />))}
         </div>
       ) : null}
-      <p className="sx-page-said" aria-live="polite">{evaluation === 'unsubmitted' && !covered ? said : ''}</p>
+      <p className="sx-page-said" aria-live="polite">{covered ? 'Press Check to see what follows.' : evaluation === 'unsubmitted' ? said : ''}</p>
     </div>
   )
 }

@@ -30,7 +30,7 @@ export function Circuit({ input, net, setting, locked, mark, covered, asked, onF
       ) : (
         <div key={part.name} className="sx-circuit-lamp" style={spot(part.x, part.y, part.w)} data-result={part.name}>
           <span className="sx-circuit-name"><Rich text={label(part.name)} /></span>
-          <Lamp lit={part.on && !covered} />
+          <Lamp lit={part.on} covered={covered} />
           <Goal asked={asked(part.name)} mark={mark} />
         </div>
       )))}
