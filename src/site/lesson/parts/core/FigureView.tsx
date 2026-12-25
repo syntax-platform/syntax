@@ -17,7 +17,7 @@ export function FigureView({ figure, lit }: { figure: Figure; lit?: { bar: numbe
   const top = Math.max(...figure.bars.map(b => b.value), 1)
   return (
     <figure className="sx-figure sx-figure-bars" role="img" aria-label={figureInWords(figure)}>
-      <div className="sx-figure-plot" data-lit={lit ? '' : undefined} aria-hidden="true">
+      <div className="sx-figure-plot" aria-hidden="true">
         {figure.bars.map((b, i) => (
           <div className="sx-figure-col" key={i} data-look={lit?.bar === i ? lit.look : undefined}>
             <span className="sx-figure-value">{b.value}</span>

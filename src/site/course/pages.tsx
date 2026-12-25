@@ -6,6 +6,7 @@ import { Question, Setting } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
 import { AnswerTile, pairing, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { barOf } from '../lesson/parts/core/barOf'
+import { stacked } from '../lesson/parts/core/fractions'
 import { useGlad } from '../lesson/parts/core/glad'
 import { useLongAnswers } from '../lesson/parts/core/LongAnswers'
 import { FigureView } from '../lesson/parts/core/FigureView'
@@ -86,7 +87,7 @@ function ChooseOnePage({ input, before, context }: { input: ChooseOneInput; befo
   }
 
   const long = useLongAnswers({
-    answers: input.choices.map(choice => choice.label),
+    answers: stacked(input.choices.map(choice => choice.label)),
     group,
     lookOf: index => looks[index],
     onPick(index) { context.cue?.('select'); pick(index) },

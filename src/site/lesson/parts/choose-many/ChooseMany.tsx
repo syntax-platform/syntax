@@ -3,6 +3,7 @@ import type { ChooseManyInput, PageDoc } from '@syntax-platform/course'
 import type { PageAnswer, PageContext } from '../../../course/pageTypes'
 import { AnswerTile, pairing, type TileLook } from '../core/AnswerTile'
 import { useGlad } from '../core/glad'
+import { stacked } from '../core/fractions'
 import { useLongAnswers } from '../core/LongAnswers'
 import { Question } from '../core/Question'
 import './choose-many.css'
@@ -36,7 +37,7 @@ export function ChooseManyPage({ page, context }: { page: PageDoc; context: Page
   const glad = useGlad(answer.evaluation === 'correct')
   const group = useRef<HTMLDivElement>(null)
   const long = useLongAnswers({
-    answers: input.choices.map(choice => choice.label),
+    answers: stacked(input.choices.map(choice => choice.label)),
     group,
     lookOf: index => lookOf(input.choices[index]!.id, input, answer),
     onPick(index) {
