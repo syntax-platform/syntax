@@ -43,13 +43,13 @@
 - Put the learner in one place on one day, with what people there knew. What would you do? Then what they did.
 - Ask why and what followed, never a date alone. put-in-order for a chain of causes, fill-gaps for the sentence that says why.
 - End on weighing: which fact speaks against this claim? One choice is clearly best on what the page shows.
-- Say who a person is each time they matter. A source to read is a `passage`, with who wrote it and when. Quote only what you are sure of. Be fair to all sides and plain about cruelty.
+- Say who a person is each time they matter. A source to read says who wrote it and when. Quote only what you are sure of. Be fair to all sides and plain about cruelty.
 
 ## writing
 
 - Two versions of one line: which works better? Then what made the difference, then its name.
 - At school this is mostly reading a text closely and arguing about it: what a line does, which quote proves the point, how a paragraph is put together.
-- A few lines to look at go in `before`. A story, a poem or a whole passage is a `passage` page, with four or so questions after it; `mark` points at the words asked about.
+- The lines to look at go in `before`, one to four of them.
 - The text is the person's, your own, or by an author dead over 70 years. Copy it whole or not at all.
 - Ask what the words do. When more than one reading is fair, ask which the passage supports best.
 - They mend and order sentences here. Their own writing cannot be marked, so send them to it at the end.

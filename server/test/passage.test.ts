@@ -1,10 +1,12 @@
-// A long text page an AI sends becomes a passage, and every way in says so. A person's stays as they made it.
+// A long text page an AI sends becomes a passage, and every way in says so. A person's stays as they made it. Sent by
+// the command, which shows no card: what an AI app gets depends on its tools (mcp/passage.test.ts).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { keyOf } from '@syntax-platform/course/plan'
 import { sampleCourse, setup } from './helpers.ts'
 
 const LONG = Array.from({ length: 20 }, (_, i) => `The river moves stone number ${i + 1} a little further down.`).join(' ')
+const COMMAND = { 'x-syntax-actor': 'cli' }
 const page = { id: 'long', kind: 'text', input: { title: 'The River', body: LONG } }
 const add = { ops: [{ op: 'page.add', args: { lessonId: 'rise-over-run', page } }], summary: 'Added a text' }
 
@@ -19,7 +21,7 @@ test('an edit by an AI turns a long text page and says so first, and a person\'s
   assert.equal((await kind()).kind, 'text')
   await t.call('POST', `/api/courses/${made.id}/ops`, 'u1', { ops: [{ op: 'page.remove', args: { lessonId: 'rise-over-run', pageId: 'long' } }] })
 
-  const sent = await t.call('POST', `/api/courses/${made.id}/ops`, as, add)
+  const sent = await t.call('POST', `/api/courses/${made.id}/ops`, as, add, COMMAND)
   assert.equal(sent.status, 200, JSON.stringify(sent.body))
   assert.deepEqual(await kind(), { id: 'long', kind: 'passage', input: { title: 'The River', text: LONG } })
   assert.match(JSON.stringify(sent.body), /200 words is too long for a text page, so this is now a passage\. Shorten or split it to keep text pages\. Added a text/)
@@ -33,9 +35,9 @@ test('a planned lesson with a long text page is kept, with the page named', asyn
   const order = { kind: 'put-in-order', input: { prompt: 'Which stone comes first, second and third?', items: ['One', 'Two', 'Three'].map(label => ({ id: label.toLowerCase(), label })), why: 'They are named in turn.' } }
   const pairs = { kind: 'match-pairs', input: { prompt: 'Match each stone to the one moved just after it.', pairs: [['a', 'Stone 1', 'Stone 2'], ['b', 'Stone 6', 'Stone 7'], ['c', 'Stone 12', 'Stone 13']].map(([id, left, right]) => ({ id, left, right })), why: 'The text names them in turn.' } }
   const plan = { subject: 'writing', topic: 'Reading a story', learner: 'reads well', key: keyOf('writing'), name: 'Reading a River Story', goal: 'Read a short text closely and find what it says.', lessons: ['First Look', 'Second Look'].map(name => ({ name, can: 'find a fact in a text', teach: 'how to look back', trap: 'reading too fast', words: [] })) }
-  const { body: kept } = await t.call('POST', '/api/plans', as, plan)
+  const { body: kept } = await t.call('POST', '/api/plans', as, plan, COMMAND)
   assert.ok(kept.courseId, kept.text ?? JSON.stringify(kept))
-  const lesson = await t.call('POST', `/api/plans/${kept.courseId}/lessons`, as, { lessonId: 'first-look', pages: [ask('4'), { kind: 'text', input: { body: LONG } }, ask('5', 'stone number 5'), order, pairs] })
+  const lesson = await t.call('POST', `/api/plans/${kept.courseId}/lessons`, as, { lessonId: 'first-look', pages: [ask('4'), { kind: 'text', input: { body: LONG } }, ask('5', 'stone number 5'), order, pairs] }, COMMAND)
   assert.equal(lesson.status, 200, JSON.stringify(lesson.body))
   assert.match(lesson.body.text, /Page 2: 200 words is too long for a text page/)
   await t.close()

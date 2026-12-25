@@ -102,7 +102,7 @@ export const textKind: KindDeclaration<{ title?: string; body: string }> = {
   input: z
     .object({
       title: z.string().max(80).optional(),
-      body: z.string().min(1, 'A text page needs a body.').max(1200, 'A text page holds 1200 characters. Send a longer text as a "passage" page, which is read in short pages.'),
+      body: z.string().min(1, 'A text page needs a body.').max(1200, 'Keep a text page under 1200 characters; split it into two pages.'),
     })
     .strict(),
   example: { title: 'Rise over run', body: 'Slope is how far a line rises for each step it runs.' },

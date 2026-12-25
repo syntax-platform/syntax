@@ -725,7 +725,7 @@ export function asWritten(value: unknown): string {
 
 const USEFUL: Record<string, string> = {
   text: 'to name what they just did',
-  passage: 'for a text over 120 words, read in short pages and open again from each question after it: {title, author, source, text}. A question about some of its words copies them in mark, beside kind',
+  passage: 'for a story, a poem, a source or any text over 120 words, read in short pages and open again from the four or so questions after it: {title, author, source, text}. A question about some of its words copies them in mark, beside kind',
   'choose-one': 'to predict or judge', 'choose-many': 'to find everything that fits: a choose-one with right: true on more than one', 'match-pairs': 'to tell similar things apart, 3 to 5 of them, every right side different: {prompt, why, pairs: [{left, right}]}',
   'put-in-order': 'for lines of code or causes, 3 to 6 items sent as texts in the right order, where each needs the one before it. The same line may come twice. Never a ranking, never steps that also work in another order',
   'fill-gaps': 'to write part of a line of code or a sentence', keypad: 'to work out a number', 'build-from-tiles': 'to build a line of maths',

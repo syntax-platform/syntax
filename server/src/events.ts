@@ -2,6 +2,7 @@
 import { EventEmitter } from 'node:events'
 import type { OpCall, Problem } from '@syntax-platform/course'
 import type { CourseStatus, ErrorCode, JobState } from '@syntax-platform/course/actions'
+import type { McpChannel } from './db/schema.ts'
 
 export interface Actor {
   kind: 'person' | 'ai' | 'cli'
@@ -9,6 +10,8 @@ export interface Actor {
   connectionId?: string
   aiName?: string
   runId?: string
+  /** The release of the MCP an AI works through. */
+  tools?: McpChannel
 }
 
 export interface Change {
