@@ -30,6 +30,8 @@ export interface PageContext {
   beforeCheck?(work: PageWork | null): void
   /** The page is read in parts. The lesson's own button goes on to the next one until there is none, and Back stands beside it. */
   onTurn?(turn: PageTurn | null): void
+  /** While the picture still shows the learner's own wrong answer, what that picture says. Null once the right one is drawn. */
+  onOwn?(reply: string | null): void
   /** The lesson's own button. A page that is given it has no button of its own for the same thing. */
   press?(): void
 }

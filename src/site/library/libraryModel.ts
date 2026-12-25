@@ -1,3 +1,5 @@
+import { typeOf } from '@syntax-platform/course'
+
 export type CourseProgressState = 'in-progress' | 'not-started' | 'finished'
 
 export type LibraryStripState = 'all' | CourseProgressState
@@ -106,9 +108,9 @@ export function getVisibleStripStates(courses: readonly LibraryCourse[]): Librar
 export function getAvailableSubjects(courses: readonly LibraryCourse[]): string[] {
   const unique = new Set<string>()
   for (const course of courses) {
-    const trimmed = course.subject?.trim()
-    if (trimmed) {
-      unique.add(trimmed)
+    const type = typeOf(course.subject)
+    if (type) {
+      unique.add(type)
     }
   }
   if (unique.size < 2) {
@@ -129,7 +131,7 @@ export function matchesSearch(course: LibraryCourse, rawQuery: string): boolean 
   const query = normalizeSearchText(rawQuery)
   if (!query) return true
   if (normalizeSearchText(course.name).includes(query)) return true
-  if (course.subject && normalizeSearchText(course.subject).includes(query)) return true
+  if (normalizeSearchText(`${course.subject ?? ''} ${typeOf(course.subject) ?? ''}`).includes(query)) return true
   if (course.author && normalizeSearchText(course.author).includes(query)) return true
   return false
 }

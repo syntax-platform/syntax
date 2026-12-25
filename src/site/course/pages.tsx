@@ -1,7 +1,7 @@
 import { useLab } from '../core/labs'
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput, type PassageInput,
-  type LessonAction, type LessonReading, type Said, pictureReply } from '@syntax-platform/course'
+  type LessonAction, type LessonReading, type Said, type SaidOne, pictureReply } from '@syntax-platform/course'
 import { Above, Question, Setting, type AboveParts } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
 import { AnswerTile, pairing, type TileLook } from '../lesson/parts/core/AnswerTile'
@@ -63,7 +63,11 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   const says = siteCourseKinds.get('choose-one')!.question!.says!
   const last = context.tried?.at(-1)
   const past = typeof last === 'string' ? says(input, last) : null
-  const own = useOwnFirst(context.answer.evaluation, past !== null && pictureReply(page, past) !== null)
+  const reply = past === null ? null : pictureReply(page, past)
+  const own = useOwnFirst(context.answer.evaluation, reply !== null)
+  const { onOwn } = context
+  // Before anything is painted, so that the right answer is never read first.
+  useLayoutEffect(() => { onOwn?.(own ? reply : null) }, [onOwn, own, reply])
   const drawn: Drawn = { ...(own ? { said: past, look: 'again' } : drawnAnswer(page, context)), past, may: input.choices.map(choice => says(input, choice.id)) }
   const answers = drawn.look !== 'asking' && pictureReply(page, drawn.said) !== null
   const id = useId()
@@ -177,7 +181,7 @@ export function useCodeButton(page: PageDoc | undefined): 'Run' | 'Check' | null
   return (page.input as { language?: string }).language === 'html' ? 'Check' : oneButton ? 'Run' : null
 }
 
-export function pageContext(state: LessonReading, send: (action: LessonAction) => void, host: Pick<PageContext, 'cue' | 'beforeCheck' | 'press' | 'onTurn'> = {}): PageContext {
+export function pageContext(state: LessonReading, send: (action: LessonAction) => void, host: Pick<PageContext, 'cue' | 'beforeCheck' | 'press' | 'onTurn' | 'onOwn'> = {}): PageContext {
   return {
     ...host,
     answer: {
@@ -196,10 +200,13 @@ export function pageContext(state: LessonReading, send: (action: LessonAction) =
 function drawnAnswer(page: PageDoc, { answer }: PageContext): Drawn {
   const look = LOOK_OF[answer.evaluation]
   const question = siteCourseKinds.get(page.kind)?.question
-  return { look, said: look === 'asking' ? null : question?.says?.(page.input, answer.value) ?? null }
+  if (look === 'asking' || !question?.says) return { look, said: null }
+  const value = look === 'shown' && question.rightAnswer ? question.rightAnswer(page.input) : answer.value
+  return { look, said: question.says(page.input, value), missed: look === 'again' ? question.missed?.(page.input, value) : undefined }
 }
-/** `may` is all that could be answered, so a picture has room for it before it is. `past` is the last wrong try. */
-type Drawn = { said: Said; look: AnswerLook; may?: readonly Said[]; past?: Said }
+/** `may` is all that could be answered, so a picture has room for it before it is. `missed` are the
+ *  wrong ones among several, and `past` is the last wrong try. */
+type Drawn = { said: Said; look: AnswerLook; may?: readonly Said[]; missed?: readonly SaidOne[]; past?: Said }
 
 const OWN_FOR = 1600
 /** Whether the picture still shows the learner's own answer. Where one miss ends the question, such as yes or no, it is

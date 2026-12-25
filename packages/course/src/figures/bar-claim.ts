@@ -85,16 +85,17 @@ function sideInWords({ bars: at, value }: Side, bars: readonly Bar[]): string {
   return `${list(each)} ${each.length > 1 ? 'come to' : 'is'} ${sayNumber(value)}`
 }
 
-/** What the chart shows once an answer is drawn into it, for a learner who hears it. */
-export function claimInWords(said: Said, bars: readonly Bar[]): string {
+/** What the chart shows once an answer is drawn into it, for a learner who hears it. `names` are the same bars, called
+ *  what the question calls them. */
+export function claimInWords(said: Said, bars: readonly Bar[], names = bars): string {
   const links = claimOf(said, bars)
   if (!links) {
     const at = barOf(said, bars)
-    return at === null ? '' : `${bars[at]!.label} is ${sayNumber(bars[at]!.value)}.`
+    return at === null ? '' : `${names[at]!.label} is ${sayNumber(bars[at]!.value)}.`
   }
   return linksToDraw(links).map(({ left, right }) => {
     const more = near(left.value, right.value) ? 'the same' : `${sayNumber(Number(Math.abs(left.value - right.value).toPrecision(12)))} ${left.value > right.value ? 'less' : 'more'}`
-    return `${sideInWords(left, bars)}. ${sideInWords(right, bars)}, ${more}.`
+    return `${sideInWords(left, names)}. ${sideInWords(right, names)}, ${more}.`
   }).join(' ')
 }
 

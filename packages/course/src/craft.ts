@@ -101,11 +101,13 @@ function falsePicture(page: PageDoc, kinds: KindRegistry): string | null {
   const { data: input } = kind?.input.safeParse(page.input) ?? {}
   if (!kind || input === undefined) return null
   const { question } = kind
-  const right = question?.says && question.reveal ? question.says(input, question.reveal(input, question.begin(input))) : null
+  const ideal = question?.rightAnswer?.(input) ?? question?.reveal?.(input, question.begin(input))
+  const right = question?.says && ideal !== undefined ? question.says(input, ideal) : null
   const { answer, choices } = page.input as { answer?: string; choices?: Choice[] }
   const wrong = page.kind === 'choose-one' ? choices!.filter(choice => choice.id !== answer).map(choice => question!.says!(page.input, choice.id)) : []
+  const all = page.kind === 'choose-many' ? [question!.says!(input, choices!.map(choice => choice.id))] : []
   const built = page.kind === 'build-from-tiles' ? everyLine(input as BuildFromTilesInput) : []
-  return lineTrouble(line, right, [...wrong, ...built])
+  return lineTrouble(line, right, [...wrong, ...all, ...built])
 }
 
 /** What the picture above would show falsely, or cannot show, of what the answers claim. */

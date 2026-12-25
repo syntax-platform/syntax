@@ -1,3 +1,4 @@
+import { typeOf } from '@syntax-platform/course'
 import type { SiteCourse, SavedCourse } from '../courses'
 import { isMadeWithAi } from './aiLessons'
 import { courseHas } from '../search/find'
@@ -48,7 +49,7 @@ export function readYourLessons(
 
 function passes(lesson: YourLesson, filters: LibraryFilters, bundleIds: readonly string[] | null): boolean {
   if (filters.progress !== 'all' && getCourseState(lesson.course) !== filters.progress) return false
-  if (filters.subject && lesson.course.subject !== filters.subject) return false
+  if (filters.subject && typeOf(lesson.course.subject) !== filters.subject) return false
   if (filters.origin && lesson.origin !== filters.origin) return false
   return !bundleIds || bundleIds.includes(lesson.course.id)
 }
@@ -102,7 +103,7 @@ export function arrangeYours(input: {
   if (subjects.length > 1) {
     narrowings.push({
       key: 'subject',
-      heading: 'Subject',
+      heading: 'Type',
       active: filters.subject,
       items: subjects.map(subject => ({ key: subject, label: subject, count: countWith({ subject }) })),
       onPick: key => toggle('subject', key),
