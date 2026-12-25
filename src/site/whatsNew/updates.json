@@ -4,7 +4,7 @@
     "version": "v0.2.41",
     "date": "2026-12-25",
     "name": "Made for Someone",
-    "intro": "Your AI says who a course is for before it writes the first lesson.",
+    "intro": "A course can say who it is for. An AI connected on Beta settles it first.",
     "banner": {
       "place": "sea-moon",
       "word": "LEVEL"
@@ -12,10 +12,10 @@
     "noPicture": "The level is settled in your AI, before the course is made.",
     "parts": [
       {
-        "title": "Courses Made by AI",
+        "title": "AIs Connected on Beta",
         "points": [
           {
-            "lead": "Every new course has a level.",
+            "lead": "Every course they make has a level.",
             "text": "You see it on the course, in your Library and in Community."
           },
           {
