@@ -180,6 +180,20 @@ it('rejects an empty answer key with a repair command', () => {
   expect(result.problems[0]?.message).toContain('syntax-course work')
 })
 
+it('looks ahead to the page that Continue shows, and stays where it is', () => {
+  const page = (id: string): PageDoc => ({ id, kind: 'choose-one', input: { prompt: id, choices: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], answer: 'a', why: 'It is.' } })
+  const lesson = new LessonEngine([page('one'), page('two')], courseKinds(), { now: () => 1000 })
+  const steps = [{ type: 'answer', value: 'a' }, { type: 'check' }, { type: 'continue' }, { type: 'show-answer' }, { type: 'continue' }, { type: 'answer', value: 'a' }, { type: 'check' }, { type: 'continue' }] as const
+  for (const step of steps) {
+    const before = [lesson.read(), lesson.save()]
+    const ahead = lesson.ahead()
+    expect([lesson.read(), lesson.save()]).toEqual(before)
+    const next = lesson.send(step)
+    if (step.type === 'continue') expect(ahead).toEqual(next)
+  }
+  expect(lesson.read().phase).toBe('done')
+})
+
 it('keeps the good pages when one saved page is damaged', () => {
   const second = { ...choice, id: 'second' }
   const e = new LessonEngine([choice, second], kinds)

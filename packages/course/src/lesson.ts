@@ -242,6 +242,21 @@ export class LessonEngine {
     }
   }
 
+  /** What Continue will show, without going there. */
+  ahead() {
+    const page = this.current
+    if (!page) return this.read()
+    const { visit } = page
+    const { spent } = this
+    page.visit = { ...visit }
+    try {
+      return this.send({ type: 'continue' })
+    } finally {
+      page.visit = visit
+      this.spent = spent
+    }
+  }
+
   send(action: LessonAction) {
     try {
       this.apply(action)
