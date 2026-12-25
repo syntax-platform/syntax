@@ -115,6 +115,7 @@
 }
 /* On a short phone a checked answer needs its reply more than its keys: they stay where they are, and the note lies over the last of them. */
 @media (max-width: 639px) and (max-height: 760px) {
+  .sx-lesson-view { height: calc(108px + var(--fit) * 36px); }
   .sx-lesson-column:has(.sx-pad) .sx-lesson-view { height: calc(130px + var(--fit) * 9px); }
   .sx-lesson:not([data-phase='ask']) .sx-lesson-column:has(.sx-lesson-view) .sx-pad { margin-bottom: calc(var(--lesson-key) * -3); }
 }
