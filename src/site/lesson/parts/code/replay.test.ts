@@ -12,12 +12,12 @@ const told: Told = {
   last: { height: '10', turn: '1' }, printed: '5\n10\n', stopped: null,
 }
 
-it('shows what each line did while that line is lit, and counts the turns', () => {
-  const { frames, turns, loop } = replayOf(CODE, told)
-  expect([turns, loop]).toEqual([2, 2])
+it('shows what each line did while that line is lit, with the true value of the name of the loop', () => {
+  const { frames, turns, loop, inside } = replayOf(CODE, told)
+  expect([turns, loop, inside]).toEqual([2, 2, [3, 4]])
   expect(frames.map(({ line, turn, printed }) => [line, turn, printed.length])).toEqual([[1, 0, 0], [2, 1, 0], [3, 1, 0], [4, 1, 1], [2, 2, 1], [3, 2, 1], [4, 2, 2], [2, 2, 2]])
-  expect(frames[2]!.beside).toEqual({ 3: { name: 'height', value: '5' } })
-  expect(frames.at(-1)!.beside).toEqual({ 3: { name: 'height', value: '10' } })
+  expect(frames[2]!.beside).toEqual({ 2: { name: 'turn', value: '0' }, 3: { name: 'height', value: '5' } })
+  expect(frames.at(-1)!.beside).toEqual({ 2: { name: 'turn', value: '1' }, 3: { name: 'height', value: '10' } })
 })
 
 it('says the name of a loop that is read inside it', () => {
@@ -25,9 +25,11 @@ it('says the name of a loop that is read inside it', () => {
   expect(said.frames[0]!.beside).toEqual({ 1: { name: 'n', value: '0' } })
 })
 
-it('is over in two seconds however long it is, with a first turn that can be followed', () => {
-  const frames = Array.from({ length: 32 }, (_, i) => ({ line: i ? [2, 3, 4][(i - 1) % 3]! : 1, beside: {}, turn: 0, printed: [] }))
-  const beats = beatsOf({ frames, turns: 10, loop: 2 })
-  expect(beats.at(-1)).toBeLessThanOrEqual(2000)
-  expect(beats[1]! - beats[0]!).toBeGreaterThan(3 * (beats[20]! - beats[19]!))
+it('goes line by line through the first run and the last, and takes each run between as one', () => {
+  const frames = Array.from({ length: 32 }, (_, i) => ({ line: i ? [2, 3, 4][(i - 1) % 3]! : 1, beside: {}, turn: Math.min(10, Math.ceil(i / 3)), printed: [] }))
+  const beats = beatsOf({ frames, turns: 10, loop: 2, inside: [3, 4] })
+  expect(beats.at(-1)).toBeLessThanOrEqual(2700)
+  expect(new Set(beats.slice(4, 7)).size).toBe(1)
+  expect(beats[7]! - beats[4]!).toBeGreaterThanOrEqual(120)
+  expect(beats[30]! - beats[29]!).toBeGreaterThan(150)
 })

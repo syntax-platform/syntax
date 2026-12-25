@@ -64,21 +64,22 @@ export const runCodeKind: KindDeclaration<RunCodeInput, RunCodeAnswer> = {
     why: q => q.why ?? '',
   },
   example: {
-    prompt: 'The lines under `for` run again every turn.\nHow many turns take `height` to 50?',
+    prompt: 'The part under `for` runs again and again.\nHow many times must it run to reach 50?',
     language: 'python',
     code: 'height = 0\nfor turn in range(___):\n    height = height + 5\n    print(height)',
     holes: [{
       answer: '10',
       others: [
-        { put: '9', say: 'It stopped at 45. Turn 10 never came.' },
-        { put: '11', say: 'It went on to 55. Turn 11 was one too many.' },
+        { put: '9', say: 'It ran 9 times and stopped at 45. Run 10 never came.' },
+        { put: '11', say: 'It ran 11 times and went on to 55. Run 11 was one too many.' },
       ],
     }],
-    why: 'Each turn adds 5, and ten fives are 50.',
+    why: 'Each run adds 5, and ten fives are 50.',
   },
   advice: [
-    'Offer numbers one apart for how many turns, so that only counting the turns tells which is right.',
+    'Offer numbers one apart for how many times it runs, so that only counting the runs tells which is right.',
     'Make every wrong answer a program that runs and visibly does something else.',
-    'Print inside the loop, so that every turn leaves something on the screen.',
+    'Say "runs" or "times" for how often a loop ran. The name of the loop counts from 0, so its value is another number.',
+    'Print inside the loop, so that every run leaves something on the screen.',
   ],
 }

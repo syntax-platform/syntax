@@ -293,3 +293,5 @@
   .sx-lesson-band,
   .sx-lesson-said > p { animation: sx-lesson-fade 120ms linear backwards; }
 }
+/* Pressed, and still at work: a program runs before it is judged. Work that is over at once changes nothing. */
+.sx-lesson .sx-key[aria-busy='true'] { opacity: .45; transition: opacity 160ms ease 120ms; }

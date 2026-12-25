@@ -10,7 +10,13 @@ export interface Frame {
   turn: number
   printed: string[]
 }
-export interface Replay { frames: Frame[]; turns: number; loop: number | null }
+export interface Replay {
+  frames: Frame[]
+  turns: number
+  loop: number | null
+  /** The first and the last line inside the loop. */
+  inside: [number, number] | null
+}
 
 const linesOf = (text: string) => (text ? text.replace(/\n$/, '').split('\n') : [])
 export const LOOP = /^\s*(?:for|while)\b/
@@ -22,30 +28,44 @@ export function replayOf(code: string, told: Told): Replay {
   // The line of the loop runs once more than its turns, to find that there is nothing left. A program cut off never does.
   const visits = steps.filter(step => step.line === loop).length
   const turns = Math.max(0, told.last ? visits - 1 : visits)
-  // A name that only counts the loop and is read nowhere else says nothing a learner needs.
-  const quiet = new Set([...new Set(steps.flatMap(step => Object.keys(step.values)))].filter(name => (code.match(new RegExp(`\\b${name}\\b`, 'g')) ?? []).length < 2))
   const at = new Map<string, number>()
   let turn = 0
   const frames = steps.map((step, i): Frame => {
     const next = steps[i + 1]
     const values = next?.values ?? told.last ?? step.values
     if (step.line === loop) turn += 1
-    for (const [name, value] of Object.entries(values)) if (step.values[name] !== value && !quiet.has(name)) at.set(name, step.line)
+    for (const [name, value] of Object.entries(values)) if (step.values[name] !== value) at.set(name, step.line)
     return {
       line: step.line, turn: Math.min(turn, turns), printed: linesOf(next?.printed ?? told.printed),
       beside: Object.fromEntries([...at].flatMap(([name, line]) => (name in values ? [[line, { name, value: values[name]! }]] : []))),
     }
   })
-  return { frames, turns, loop }
+  const deep = (line: string) => line.length - line.trimStart().length
+  let end = loop ?? 0
+  while (loop && end < lines.length && (!lines[end]!.trim() || deep(lines[end]!) > deep(lines[loop - 1]!))) end += 1
+  return { frames, turns, loop, inside: loop && end > loop ? [loop + 1, end] : null }
 }
 
-const [EACH, SLOW, ALL] = [350, 230, 1900]
-/** When each frame begins, and at the end when all is over, in ms. The first turn can be followed; the rest is quick. */
-export function beatsOf({ frames, loop }: Replay): number[] {
-  const count = frames.length
-  if (count * EACH <= ALL) return Array.from({ length: count + 1 }, (_, i) => i * EACH)
-  const again = frames.findIndex((frame, i) => frame.line === loop && frames.slice(0, i).some(one => one.line === loop))
-  const slow = Math.min(again < 0 ? 4 : again, 5)
-  const quick = (ALL - slow * SLOW) / (count - slow)
-  return Array.from({ length: count + 1 }, (_, i) => (i <= slow ? i * SLOW : slow * SLOW + (i - slow) * quick))
+const [EACH, SLOW, BEAT, ALL] = [350, 200, 130, 2300]
+const MIDDLE = 1200
+
+/** The runs between the first and the last, where there are too many to follow each line. */
+export const isMiddle = ({ frames, turns }: Replay, at: number) => frames.length * SLOW > ALL && turns > 2 && frames[at]!.turn > 1 && frames[at]!.turn < turns
+
+/** When each frame begins, and at the end when all is over, in ms. The first run and the last go line by line, because
+ *  that is where one too few or too many is seen. Each run between them is one beat: all its lines at once. */
+export function beatsOf(replay: Replay): number[] {
+  const { frames, turns } = replay
+  const each = Math.min(EACH, ALL / Math.max(1, frames.length))
+  const cut = frames.some((_, i) => isMiddle(replay, i))
+  const beat = Math.min(BEAT, MIDDLE / Math.max(1, turns - 2))
+  const slow = cut ? Math.min(SLOW, 1600 / frames.filter((_, i) => !isMiddle(replay, i)).length) : each
+  let now = 0
+  const beats = frames.map((frame, i) => {
+    if (!isMiddle(replay, i)) { now += slow; return now - slow }
+    const from = now
+    if (frames[i + 1]?.turn !== frame.turn) now += beat
+    return from
+  })
+  return [...beats, now]
 }

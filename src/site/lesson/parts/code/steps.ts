@@ -120,7 +120,27 @@ export function heard(lines: readonly string[]): Omit<Told, 'stopped'> {
   }
 }
 
-export async function stepsOf(code: string): Promise<Told> {
+async function tell(code: string): Promise<Told> {
   const run = await runCode({ language: 'python', tests: [] }, telling(code))
   return { ...heard(run.printed), stopped: run.stopped && { ...run.stopped, line: run.stopped.line && Math.max(1, run.stopped.line - PRELUDE.length) } }
+}
+
+/** What programs did, so that a page about the same program has it at once. */
+const known = new Map<string, Told>()
+export const knownSteps = (code: string) => known.get(code)
+let before: Promise<unknown> = Promise.resolve()
+
+/** The place programs run in holds one at a time, so each waits for the one before it. */
+export function stepsOf(code: string): Promise<Told> {
+  const mine = before.then(async () => {
+    const had = known.get(code)
+    if (had) return had
+    const told = await tell(code)
+    if (told.stopped?.name === 'NoRunner') throw new Error(told.stopped.message)
+    if (known.size > 40) known.clear()
+    known.set(code, told)
+    return told
+  })
+  before = mine.catch(() => undefined)
+  return mine
 }

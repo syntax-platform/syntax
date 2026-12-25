@@ -11,7 +11,7 @@ import { Question } from '../core/Question'
 import { useReader } from './CodeView'
 import { linesOf } from './lines'
 import type { Told } from './steps'
-import { beatsOf, LOOP, replayOf, type Replay } from './replay'
+import { beatsOf, isMiddle, LOOP, replayOf, type Replay } from './replay'
 import './code.css'
 import './run-code.css'
 
@@ -23,6 +23,8 @@ const recorder = () => (steps ??= import('./steps').catch(error => { steps = nul
 
 /** How many lines of the screen stand under each other before the next ones stand beside them. */
 const ROWS = 5
+/** The same on a low phone. */
+const LOW_ROWS = 4
 const OVER = '[role="menu"], [role="dialog"], input, textarea, [contenteditable="true"], [role="radio"]'
 
 export function RunCodePage({ page, context }: { page: PageDoc; context: PageContext }) {
@@ -126,28 +128,26 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
     was.current = evaluation
   }, [evaluation, right])
 
-  const go = (by: number) => {
-    if (!seen || playing) return
-    setAt(Math.max(0, Math.min(frames.length, at + by)))
-  }
+  const goTo = (frame: number) => { if (seen && !playing) setAt(Math.max(0, Math.min(frames.length, frame))) }
+  const go = (by: number) => goTo(at + by)
   const again = () => {
     if (code === null || playing) return
     if (seen) return void play(seen.replay)
     // The key that was pressed gives way to the step keys, so the focus goes to the one that does the same.
     void run(code).then(() => { if (document.activeElement === document.body) root.current?.querySelector<HTMLElement>('[data-testid=run-again]')?.focus({ preventScroll: true }) })
   }
-  const goNow = useRef(go)
-  goNow.current = go
+  const keyNow = useRef<Record<string, () => void>>({})
+  keyNow.current = { ArrowLeft: () => go(-1), ArrowRight: () => go(1), Home: () => goTo(0), End: () => goTo(frames.length) }
   const canStep = judged && !!seen
   useEffect(() => {
     if (!canStep) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !/^Arrow(Left|Right)$/.test(event.key)) return
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !keyNow.current[event.key]) return
       if (root.current?.closest('[aria-hidden=true]') || document.querySelector('[role="menu"], [role="dialog"]') || (event.target instanceof Element && event.target.closest(OVER))) return
       const player = root.current?.closest('.sx-player')
       if (player && !player.contains(event.target as Node)) return
       event.preventDefault()
-      goNow.current(event.key === 'ArrowRight' ? 1 : -1)
+      keyNow.current[event.key]!()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -163,20 +163,23 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
   }
 
   const moving = playing || starting
+  /** In the runs between the first and the last the light lies still over all that is inside the loop. */
+  const sweep = playing && !!seen && !over && isMiddle(seen.replay, at)
   const first = input.code.split('\n').findIndex(line => line.trim()) + 1
   const turns = seen?.replay.turns ?? 0
-  const place = starting ? 'The start' : !seen ? '' : over || !frame ? 'The end' : !turns ? `Line ${frame.line}` : frame.turn ? `Turn ${frame.turn} of ${turns}` : 'The start'
-  const told = !seen || playing || !judged ? '' : over ? `The end. It printed ${printed.join(', ') || 'nothing'}.`
+  const place = starting ? 'The start' : !seen ? '' : over || !frame ? (turns ? `Ran ${turns} ${turns === 1 ? 'time' : 'times'}` : 'The end') : !turns ? `Line ${frame.line}` : frame.turn ? `Run ${frame.turn} of ${turns}` : 'The start'
+  const told = !seen || playing || !judged ? '' : over ? `${turns ? `${place}. ` : ''}The end. It printed ${printed.join(', ') || 'nothing'}.`
     : `${place}, line ${frame!.line}.${frame!.beside[frame!.line] ? ` ${frame!.beside[frame!.line]!.name} is ${frame!.beside[frame!.line]!.value}.` : ''}`
 
   return (
-    <div ref={root} className="sx-run" data-testid="page-run-code" data-judged={judged ? evaluation : undefined}>
+    <div ref={root} className="sx-run" data-testid="page-run-code" data-judged={judged ? evaluation : undefined} style={{ '--lines': input.code.split('\n').length } as CSSProperties}>
       <Question text={input.prompt} />
       <div className="sx-run-main sx-lesson-view">
         <Program input={input} put={put} hole={judged || moving ? null : hole} mark={judged ? evaluation : null}
-          line={starting ? first : frame && !over ? frame.line : null} beside={frame?.beside ?? {}} turn={frame?.turn ?? 0} loop={seen?.replay.loop ?? null}
-          quick={playing && (frame?.turn ?? 0) > 1} onHole={judged || moving ? undefined : setChosen} />
-        <Screen printed={printed} fresh={!!seen && !over && at > 0 && printed.length > frames[at - 1]!.printed.length} wanted={seen?.wanted ?? null} count={frames.at(-1)?.printed.length ?? 0} over={over && !playing}
+          line={starting ? first : frame && !over ? frame.line : null} beside={frame?.beside ?? {}}
+          quick={sweep} band={sweep ? seen!.replay.inside : null} onHole={judged || moving ? undefined : setChosen} />
+        <Screen printed={printed} fresh={!!seen && !over && !sweep && at > 0 && printed.length > frames[at - 1]!.printed.length} wanted={seen?.wanted ?? null} count={frames.at(-1)?.printed.length ?? 0} over={over && !playing}
+          onLine={canStep && !playing ? line => goTo(frames.findIndex(one => one.printed.length > line)) : undefined}
           idle={seen || starting ? null : !judged ? 'What it prints comes here' : failed ? 'The program could not run. Check your connection and try again.' : 'Run it to see what it prints'} />
       </div>
       {judged && !seen && !starting ? (
@@ -225,20 +228,20 @@ function Options({ options, picked, name, onPick }: { options: string[]; picked:
 }
 
 interface ProgramProps {
-  input: RunCodeInput
+  input: Pick<RunCodeInput, 'language' | 'code' | 'holes'>
   put: RunCodeAnswer
   /** The hole that is being filled. */
   hole: number | null
   mark: string | null
   line: number | null
   beside: Replay['frames'][number]['beside']
-  turn: number
-  loop: number | null
   quick: boolean
+  /** The lines the light lies over, where it is not one. */
+  band?: [number, number] | null
   onHole?: (hole: number) => void
 }
 
-function Program({ input, put, hole, mark, line, beside, turn, loop, quick, onHole }: ProgramProps) {
+export function Program({ input, put, hole, mark, line, beside, quick, band, onHole }: ProgramProps) {
   const read = useReader(input.language)
   const source = input.code.split('\n')
   const lines = useMemo(() => {
@@ -264,19 +267,20 @@ function Program({ input, put, hole, mark, line, beside, turn, loop, quick, onHo
     watch.observe(el)
     return () => watch.disconnect()
   }, [lines])
-  const lit = line === null ? undefined : places[line - 1]
+  const [from, to] = [places[(band?.[0] ?? line ?? 0) - 1], places[(band?.[1] ?? line ?? 0) - 1]]
+  const lit = from && to && { top: from.top, height: to.top + to.height - from.top }
 
   return (
     <div className="sx-code-panel sx-run-program" role="group" aria-label="The program" style={{ '--digits': 1 } as CSSProperties}>
       <div ref={body} className="sx-code-body" data-quick={quick || undefined}>
-        {lit ? <span className="sx-run-light" aria-hidden="true" style={{ height: lit.height, transform: `translateY(${lit.top}px)` }} /> : null}
+        {lit ? <span className="sx-run-light" data-wide={!!band || undefined} aria-hidden="true" style={{ height: lit.height, transform: `translateY(${lit.top}px)` }} /> : null}
         {lines.map(({ number, indent, runs, empty }) => {
           const held = beside[number]
           // After Check the line of a hole is marked where its number stood.
           const holes = runs.flatMap(run => (run.mark === undefined ? [] : [lookOf(input, put, run.mark, mark)]))
           const look = holes.includes('again') ? 'again' : holes[0]
           return (
-            <div key={number} className="sx-code-line sx-run-line" data-loop={LOOP.test(source[number - 1]!) || undefined} data-lit={number === line || undefined} style={{ '--indent': indent } as CSSProperties}>
+            <div key={number} className="sx-code-line sx-run-line" data-loop={LOOP.test(source[number - 1]!) || undefined} data-lit={(!band && number === line) || undefined} style={{ '--indent': indent } as CSSProperties}>
               <span className="sx-code-number" aria-hidden="true" data-look={look}>{look === 'again' ? <X /> : look ? <Check /> : number}</span>
               <code>
                 {runs.map((run, i) => run.mark === undefined
@@ -284,8 +288,7 @@ function Program({ input, put, hole, mark, line, beside, turn, loop, quick, onHo
                   : <Hole key={i} at={run.mark} input={input} put={put[run.mark] ?? null} active={hole === run.mark} mark={mark} onPress={onHole} />)}
                 {empty ? '\n' : null}
               </code>
-              {held ? <span className="sx-run-held" aria-hidden="true"><i>{held.name}</i><Value key={held.value} says={held.value} quick={quick} /></span>
-                : number === loop && turn ? <span className="sx-run-held" data-turn aria-hidden="true"><i>turn</i><Value key={turn} says={turn} quick={quick} /></span> : null}
+              {held ? <span className="sx-run-held" aria-hidden="true"><i>{held.name}</i><Value key={held.value} says={held.value} quick={quick} /></span> : null}
             </div>
           )
         })}
@@ -295,15 +298,15 @@ function Program({ input, put, hole, mark, line, beside, turn, loop, quick, onHo
 }
 
 /** A value comes in once. The quick turns are shorter than the way in, so there it only changes. */
-function Value({ says, quick }: { says: string | number; quick: boolean }) {
+function Value({ says, quick }: { says: string; quick: boolean }) {
   const [still] = useState(quick)
   return <b data-still={still || undefined}>{says}</b>
 }
 
-const lookOf = (input: RunCodeInput, put: RunCodeAnswer, at: number, mark: string | null) =>
+const lookOf = (input: ProgramProps['input'], put: RunCodeAnswer, at: number, mark: string | null) =>
   !mark ? undefined : mark === 'revealed' ? 'shown' : put[at] === input.holes[at]!.answer ? 'right' : 'again'
 
-function Hole({ at, input, put, active, mark, onPress }: { at: number; input: RunCodeInput; put: string | null; active: boolean; mark: string | null; onPress?: (hole: number) => void }) {
+function Hole({ at, input, put, active, mark, onPress }: { at: number; input: ProgramProps['input']; put: string | null; active: boolean; mark: string | null; onPress?: (hole: number) => void }) {
   const widest = Math.max(...holeOptions(input.holes[at]!).map(says => says.length))
   const look = lookOf(input, input.holes.map((_, i) => (i === at ? put : null)), at, mark)
   return (
@@ -316,17 +319,19 @@ function Hole({ at, input, put, active, mark, onPress }: { at: number; input: Ru
 
 /** What the program prints. Its room is there from the start. Once it is over, what never came is an empty place, and
  *  what came too often stands out. */
-function Screen({ printed, fresh, wanted, count, over, idle }: { printed: string[]; fresh: boolean; wanted: string[] | null; count: number; over: boolean; idle: string | null }) {
+export function Screen({ printed, fresh, wanted, count, over, idle, onLine }: { printed: string[]; fresh: boolean; wanted: string[] | null; count: number; over: boolean; idle: string | null; onLine?: (line: number) => void }) {
   const all = Math.max(count, wanted?.length ?? 0)
   const box = useRef<HTMLOListElement>(null)
   useLayoutEffect(() => { if (box.current && all > ROWS * 4) box.current.scrollLeft = box.current.scrollWidth }, [all, printed.length])
   const missing = over && wanted ? Math.max(0, wanted.length - printed.length) : 0
   return (
-    <div className="sx-run-screen" role="group" aria-label="The screen">
+    <div className="sx-run-screen" role="group" aria-label="The screen" data-idle={!!idle || undefined}>
       {idle ? <p className="sx-run-idle">{idle}</p> : null}
-      <ol ref={box} style={{ '--rows': ROWS, '--across': Math.max(1, Math.ceil(all / ROWS)) } as CSSProperties}>
+      <ol ref={box} style={{ '--rows': ROWS, '--across': Math.max(1, Math.ceil(all / ROWS)), '--across-low': Math.max(1, Math.ceil(all / LOW_ROWS)) } as CSSProperties}>
         {printed.map((line, i) => (
-          <li key={i} data-new={(fresh && i === printed.length - 1) || undefined} data-off={(over && !!wanted && line !== wanted[i]) || undefined}>{line || ' '}</li>
+          <li key={i} data-new={(fresh && i === printed.length - 1) || undefined} data-off={(over && !!wanted && line !== wanted[i]) || undefined}>
+            {onLine ? <button type="button" aria-label={`${line}. Go to where it was printed`} onClick={() => onLine(i)}>{line || ' '}</button> : line || ' '}
+          </li>
         ))}
         {Array.from({ length: missing }, (_, i) => <li key={`never-${i}`} data-never><span className="sx-sr">Never printed</span></li>)}
       </ol>

@@ -3,7 +3,7 @@
 export const KIND_NAMES: Record<string, string> = {
   text: 'Read',
   passage: 'Read a Passage',
-  'read-code': 'Read Code',
+  'read-code': 'Read Code', 'run-code': 'Read a Program', 'explain-program': 'Explain a Program',
   'write-code': 'Write Code',
   'choose-one': 'Choose One',
   'choose-many': 'Choose Many',
