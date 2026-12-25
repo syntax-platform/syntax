@@ -26,6 +26,22 @@ const held = (value: unknown): PageAnswer => ({ value, evaluation: 'unsubmitted'
 const right = (value: unknown): PageAnswer => ({ value, evaluation: 'correct' })
 const wrong = (value: unknown): PageAnswer => ({ value, evaluation: 'incorrect-retry' })
 
+/** Points that are held on a graph: values of a rule, where two lines meet, and a line that hangs on two points. */
+const POINTS: { id: string; name: string; input: PlotInput; good: Record<string, number>; bad: Record<string, number> }[] = [
+  { id: 'point', name: 'Points of a Rule', good: { 'A.y': 1, 'B.y': 3, 'C.y': 7 }, bad: { 'A.y': 1, 'B.y': 2, 'C.y': 5 }, input: {
+    prompt: 'Place the three points on $y = 2x - 1$.', x: { min: -1, max: 5 }, y: { min: -3, max: 8 }, curves: [{ name: 'f', formula: '2x - 1', after: true }],
+    sliders: [], points: [{ name: 'A', x: 1, y: 0, drag: 'y', step: 1 }, { name: 'B', x: 2, y: 0, drag: 'y', step: 1 }, { name: 'C', x: 4, y: 0, drag: 'y', step: 1 }],
+    goal: { say: 'The heights are 1, 3 and 7.', all: [{ value: 'A.y', equals: 1 }, { value: 'B.y', equals: 3 }, { value: 'C.y', equals: 7 }] }, hint: 'Put the number across into the rule.', why: 'Double it, then take 1 away.' } },
+  { id: 'meet', name: 'Where Two Lines Meet', good: { 'P.x': 1, 'P.y': 2 }, bad: { 'P.x': 2, 'P.y': 1 }, input: {
+    prompt: 'Put the point where both lines meet.', x: { min: -4, max: 4 }, y: { min: -4, max: 4 }, curves: [{ name: 'f', formula: 'x + 1' }, { name: 'g', formula: '3 - x' }],
+    sliders: [], points: [{ name: 'P', x: -2, y: -2, drag: 'both', step: 1 }],
+    goal: { say: 'They meet at (1, 2).', all: [{ value: 'P.x', equals: 1 }, { value: 'P.y', equals: 2 }] }, hint: 'The point must be on both lines.', why: 'Both lines go through 1 across, 2 up.' } },
+  { id: 'line', name: 'A Line on Two Points', good: { 'A.y': 1, 'B.y': 5 }, bad: { 'A.y': 1, 'B.y': 4 }, input: {
+    prompt: 'Make the line start at 1 and climb 2 each step.', x: { min: -2, max: 5 }, y: { min: -2, max: 8 }, curves: [{ name: 'f', formula: 'A.y + (B.y - A.y) / 2 * x' }],
+    sliders: [], points: [{ name: 'A', x: 0, y: 3, drag: 'y', step: 1 }, { name: 'B', x: 2, y: 3, drag: 'y', step: 1 }],
+    goal: { say: 'It starts at 1, and two steps on it is at 5.', all: [{ value: 'A.y', equals: 1 }, { value: 'B.y', equals: 5 }] }, hint: 'Two steps climb 4.', why: 'Up 2 for every 1 across.' } },
+]
+
 function tiles(input: BuildFromTilesInput, key: string) {
   const spaces = buildFromTiles.begin(input).spaces.map((_, i) => {
     const at = key.split('.')[i]
@@ -57,9 +73,9 @@ const LOOP_SAID: PageDoc = {
   id: 'run-said', kind: 'text',
   before: [{ figure: { type: 'program', language: 'python', code: 'height = 0\nfor turn in range(10):\n    height = height + 5\n    print(height)' } }],
   input: { parts: [
-    { say: 'There is one `print`, but ten numbers came out.', on: 'print(height)' },
-    { say: '`range(10)` hands out ten numbers, and the lines pushed in under `for` run once for each.', on: 'for turn in range(10):' },
-    { say: 'That is a **`for` loop**.' },
+    { say: 'A **`for` loop** runs the lines inside it again and again.', on: 'for turn in range(10):\n    height = height + 5\n    print(height)' },
+    { say: 'Here, lines 3 and 4 run 10 times.', on: 'height = height + 5\n    print(height)' },
+    { say: 'The loop also makes a **loop variable**, `turn`. It starts at 0 and stops at 9.', on: 'for turn in range(10):' },
   ] },
 }
 
@@ -76,6 +92,12 @@ function types(): Type[] {
   const slip = solution.replace('n * 2', 'n + 2')
   return [
     { id: 'graph', name: 'Graph', page: plot, answers: { chosen: held({ ...start, m: 0.5 }), right: right({ ...start, m: 1, b: 1 }), wrong: wrong({ ...start, m: 0.5 }) } },
+    { id: 'pick', name: 'Choose Points', page: page('choose-points'), answers: { chosen: held(['-3,2', '2,3']), right: right(['-3,2', '-1,-3', '-2,-1']), wrong: wrong(['-3,2', '2,3']) } },
+    { id: 'pick-one', name: 'Choose One Point', page: { id: 'pick-one', kind: 'choose-points', input: {
+      prompt: 'Choose the month that earned the most for what it spent.', x: { min: 0, max: 30, label: 'Spent (£)' }, y: { min: 0, max: 30, label: 'Earned (£)' }, curves: [],
+      points: [{ x: 7, y: 16, label: 'Feb', right: true }, { x: 13, y: 9, label: 'Jan', hint: 'January earned less than it spent.' }, { x: 18, y: 22, label: 'April' }, { x: 26, y: 16, label: 'March' }, { x: 23, y: 27, label: 'May', hint: 'May earned the most. It also spent £23.' }],
+      why: 'February earned £9 more than it spent. No other month is that far up for so little across.' } }, answers: { chosen: held(['23,27']), right: right(['7,16']), wrong: wrong(['23,27']) } },
+    ...POINTS.map(({ id, name, input, good, bad }) => ({ id, name, page: { id, kind: 'plot', input }, answers: { chosen: held({ ...startValues(input), ...bad }), right: right({ ...startValues(input), ...good }), wrong: wrong({ ...startValues(input), ...bad }) } })),
     { id: 'one', name: 'Choose One', page: page('choose-one'), answers: { chosen: held('two'), right: right('half'), wrong: wrong('two') } },
     { id: 'many', name: 'Choose Many', page: page('choose-many'), answers: { chosen: held(['two']), right: right(['two', 'four']), wrong: wrong(['two', 'three']) } },
     { id: 'match', name: 'Match Pairs', page: page('match-pairs'), answers: { chosen: held({ half: 'one' }), right: right({ half: 'half', one: 'one', two: 'two' }), wrong: wrong({ half: 'one', one: 'half', two: 'two' }) } },

@@ -45,23 +45,31 @@ export function SaidParts({ parts, title, figure, picture, onTurn }: Props) {
     const words = figure && name && partInWords(figure, name)
     return words ? <span className="sx-sr">{words}. </span> : null
   }
+  const words = (from: number, to: number) => parts.slice(from, to).map((part, at) => {
+    const i = from + at
+    return (
+      <button key={i} type="button" className="sx-said-part" data-leaves-enter="" data-coming={i >= there || undefined} data-came={(i >= first && i < there) || undefined} aria-pressed={i === read}
+        onClick={() => setRead(i)} onFocus={() => setRead(i)} onPointerEnter={event => { if (event.pointerType === 'mouse') setRead(i) }}>
+        {heard(part)}
+        <Rich text={part.say} />
+      </button>
+    )
+  })
+  // A program is part of what is said: a sentence, the program, and then what it shows.
+  const story = figure?.type === 'program' && !!picture
+  const shown = picture?.(nameOf(parts[Math.min(read, there - 1)]!))
   return (
-    <div className="sx-said" data-testid="page-said">
-      {picture?.(nameOf(parts[Math.min(read, there - 1)]!))}
-      <div className="sx-page-text" data-testid="page-text" onKeyDown={event => {
-        const by = { ArrowDown: 1, ArrowUp: -1 }[event.key]
-        if (!by) return
-        event.preventDefault()
-        setRead(now => Math.max(0, Math.min(there - 1, now + by)))
-      }}>
-        {title}
-        {parts.map((part, i) => (
-          <button key={i} type="button" className="sx-said-part" data-leaves-enter="" data-coming={i >= there || undefined} data-came={(i >= first && i < there) || undefined} aria-pressed={i === read}
-            onClick={() => setRead(i)} onFocus={() => setRead(i)} onPointerEnter={event => { if (event.pointerType === 'mouse') setRead(i) }}>
-            {heard(part)}
-            <Rich text={part.say} />
-          </button>
-        ))}
+    <div className="sx-said" data-testid="page-said" data-story={story || undefined} onKeyDown={event => {
+      const by = { ArrowDown: 1, ArrowUp: -1 }[event.key]
+      if (!by) return
+      event.preventDefault()
+      setRead(now => Math.max(0, Math.min(there - 1, now + by)))
+    }}>
+      {story ? <div className="sx-page-text">{title}{words(0, 1)}</div> : null}
+      {shown}
+      <div className="sx-page-text" data-testid="page-text">
+        {story ? null : title}
+        {words(story ? 1 : 0, parts.length)}
         <div className="sx-sr" role="status">
           {came !== null ? parts.slice(came, there).map((part, i) => <p key={i}>{heard(part)}<Rich text={part.say} /></p>) : null}
         </div>

@@ -1,16 +1,15 @@
-// A program that is shown, with its values and its screen. Beside words it stands as it does once it has run, and the
-// line that is spoken of is lit. Above a question it waits, and Check runs it.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
+// A program that is shown. Beside words it is only read, and the lines that are spoken of are lit. Above a question it
+// waits, and Check runs it.
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { linesOfPart, type PartName, type ProgramFigure } from '@syntax-platform/course'
 import { logWarn } from '../../../core/log'
 import type { PageContext } from '../../../course/pageTypes'
 import { isMiddle, replayOf, type Replay } from './replay'
-import { Program, roomFor, Screen } from './RunCode'
-import type { Told } from './steps'
+import { Console, Output, Program } from './Console'
 import { usePlayback } from './usePlayback'
 
-const NONE: number[] = []
+const NONE: never[] = []
 
 /** Whether the page is the one on screen. A page made ready behind another runs nothing until it is. */
 function useHere(root: RefObject<HTMLElement | null>) {
@@ -27,27 +26,12 @@ function useHere(root: RefObject<HTMLElement | null>) {
   return here
 }
 
+/** Beside words: only read, with the lines that are spoken of in a lighter band. */
 export function ProgramView({ figure, lit }: { figure: ProgramFigure; lit?: PartName | null }) {
-  const root = useRef<HTMLDivElement>(null)
-  const [told, setTold] = useState<Told | null>(null)
-  const [failed, setFailed] = useState(false)
-  const here = useHere(root)
-  useEffect(() => {
-    if (!here) return
-    let gone = false
-    import('./steps').then(({ stepsOf }) => stepsOf(figure.code)).then(
-      done => { if (!gone) setTold(done) },
-      error => { if (gone) return; logWarn('lesson', 'lesson.run_failed', String(error)); setFailed(true) },
-    )
-    return () => { gone = true }
-  }, [here, figure.code])
-
   const input = useMemo(() => ({ language: figure.language, code: figure.code, holes: [] }), [figure.language, figure.code])
-  const end = told && replayOf(figure.code, told).frames.at(-1)
   return (
-    <div ref={root} className="sx-run-still" data-testid="program" style={{ '--lines': figure.code.split('\n').length } as CSSProperties}>
-      <Program input={input} put={[]} hole={null} mark={null} line={null} also={lit ? linesOfPart(figure.code, lit) : NONE} beside={end?.beside ?? {}} quick />
-      <Screen printed={end?.printed ?? []} fresh={false} wanted={null} count={end?.printed.length ?? 0} over rows={Math.max(2, roomFor(figure.code))} idle={failed ? 'The program could not run. Check your connection.' : null} />
+    <div className="sx-run-still" data-testid="program">
+      <Console><Program input={input} put={NONE} about={lit ? linesOfPart(figure.code, lit) : NONE} /></Console>
     </div>
   )
 }
@@ -116,14 +100,13 @@ export function AskedProgram({ figure, context }: { figure: ProgramFigure; conte
   const printed = frame?.printed ?? []
   const sweep = !!shown && !over && isMiddle(shown, at)
   return (
-    <div ref={root} className="sx-run-asked" data-testid="program" style={{ '--lines': code.split('\n').length } as CSSProperties}>
-      <Program input={input} put={[]} hole={null} mark={null} line={frame && !over ? frame.line : null} beside={frame?.beside ?? {}} quick={sweep} band={sweep ? shown.inside : null} />
-      <Screen printed={printed} fresh={!over && !sweep && at > 0 && printed.length > frames[at - 1]!.printed.length} wanted={null} count={shown ? frames.at(-1)?.printed.length ?? 0 : 0} over={over} rows={roomFor(code)}
-        idle={shown ? null : failed && judged ? 'The program could not run. Check your connection.' : 'What it prints comes here'}>
-        {over && judged ? (
-          <button type="button" className="sx-run-replay" aria-label="Run Again" data-testid="run-again" onClick={() => void run(replay)}><RotateCcw aria-hidden="true" /></button>
-        ) : null}
-      </Screen>
+    <div ref={root} className="sx-run-asked" data-testid="program">
+      <Console output={
+        <Output open={!!shown || (failed && judged)} printed={printed} rows={frames.at(-1)?.printed.length ?? 1} said={shown ? null : 'The program could not run. Check your connection.'}
+          action={over && judged ? <button type="button" className="sx-output-again" aria-label="Run Again" data-testid="run-again" onClick={() => void run(replay)}><RotateCcw aria-hidden="true" /></button> : null} />
+      }>
+        <Program input={input} put={NONE} running={!!shown && !over} line={frame && !over ? frame.line : null} band={sweep ? shown.inside : null} />
+      </Console>
       <p className="sx-sr" role="status">{over && judged ? `The program printed ${printed.join(', ') || 'nothing'}.` : ''}</p>
     </div>
   )

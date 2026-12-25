@@ -1,10 +1,15 @@
-/* The graph. Its lines, numbers, colours and handle are those of every picture (figures/hand.css). */
+/* The graph. Its colours are those of every picture (figures/hand.css); its frame is thin, so the maths is loud. */
 @import '../figures/hand.css';
 
 .sx-plot-page { display: flex; flex-direction: column; gap: var(--lesson-between); }
 .sx-lesson-column.sx-lesson-column:has(.sx-plot-page) { max-width: var(--lesson-wide); }
 .sx-plot {
   --plot-one: var(--draw-one);
+  --draw-two: #d9601a;
+  --draw-line: 2.5px;
+  --draw-frame: 1.5px;
+  --draw-grid: 1px;
+  --draw-number: 18px;
   --plot-teal: #1f9486;
   --plot-orange: #e37415;
   --plot-violet: #7a59e4;
@@ -14,6 +19,7 @@
   font-weight: 400;
 }
 :root[data-theme='dark'] .sx-plot {
+  --draw-two: #ff9d57;
   --plot-teal: #61c4b8;
   --plot-orange: #ffa552;
   --plot-violet: #a78bfa;
@@ -40,9 +46,12 @@
 .sx-plot-key span::before { content: ''; display: inline-block; width: 18px; height: 4px; margin-right: 8px; border-radius: 2px; background: currentColor; vertical-align: 4px; }
 
 .sx-plot-plane { pointer-events: none; }
+.sx-plot-grid { transition: opacity 130ms ease; }
 .sx-plot-grid path { stroke: var(--draw-faint); stroke-width: var(--draw-grid); }
-.sx-plot-axes path { fill: none; stroke: var(--sx-ink); stroke-width: var(--draw-frame, 3px); stroke-linecap: round; }
-.sx-plot-axes .sx-plot-arrow { fill: var(--sx-ink); stroke-width: 1; stroke-linejoin: round; }
+/* In the hand, the places where it can stand take the place of the grid. */
+.sx-plot-canvas[data-held] .sx-plot-grid { opacity: 0; }
+.sx-plot-axes path { fill: none; stroke: var(--sx-ink); stroke-width: var(--draw-frame); }
+.sx-plot-axes .sx-plot-arrow { fill: var(--sx-ink); stroke: none; }
 
 .sx-plot-numbers text, .sx-plot-labels text {
   font-variant-numeric: tabular-nums;
@@ -52,10 +61,11 @@
   stroke-linejoin: round;
 }
 .sx-plot-numbers { pointer-events: none; }
-.sx-plot-numbers text { stroke-width: 6px; fill: var(--sx-ink); font-weight: 500; }
-.sx-plot-numbers .sx-plot-axis-name { font-weight: 700; }
+.sx-plot-numbers text { stroke-width: 6px; fill: var(--sx-ink); font-family: KaTeX_Main, 'Times New Roman', serif; font-weight: 400; }
+.sx-plot-numbers .sx-plot-axis-name { font-family: var(--sx-font, inherit); font-weight: 700; }
 .sx-plot-labels { pointer-events: none; }
-.sx-plot-labels text { fill: var(--line, var(--sx-ink)); font-weight: 600; transition: opacity 160ms ease, fill 300ms ease; animation: sx-plot-in 160ms ease-out; }
+.sx-plot-labels text { fill: var(--line, var(--sx-ink)); font-family: KaTeX_Main, 'Times New Roman', serif; font-weight: 400; transition: opacity 160ms ease, fill 300ms ease; animation: sx-plot-in 160ms ease-out; }
+.sx-plot-labels text[data-words] { font-family: inherit; font-weight: 600; }
 .sx-plot-labels text[data-hand] { font-weight: 700; }
 .sx-plot-labels text[data-hand='now'] { fill: var(--plot-one); stroke-width: 11px; }
 .sx-plot-labels text[data-away] { opacity: 0; }
@@ -73,8 +83,6 @@
 .sx-plot-fill[data-soft] { fill-opacity: 0.07; }
 .sx-plot-line { fill: none; stroke: var(--line); stroke-width: var(--draw-line); stroke-linecap: round; stroke-linejoin: round; transition: opacity 180ms ease, stroke 300ms ease; }
 .sx-plot-line[data-color='gray'] { stroke-width: 3; }
-/* Not everybody sees the two colours apart. */
-.sx-plot-line[data-color='two'] .sx-plot-curve { stroke-dasharray: 15 10; }
 .sx-plot-line[data-dashed] { stroke-dasharray: 6 7; }
 .sx-plot-line[data-dotted] { stroke-width: 1.8; stroke-dasharray: 2.5 5.5; }
 .sx-plot-near { stroke: transparent; stroke-width: 20; stroke-dasharray: none; }
@@ -85,10 +93,29 @@
 .sx-plot-stops [data-target] { fill: var(--plot-one); }
 
 .sx-plot-hands { position: absolute; inset: 0; pointer-events: none; }
-.sx-plot-hand { position: absolute; top: -32px; left: -32px; pointer-events: auto; cursor: grab; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.sx-plot-hand { position: absolute; top: -32px; left: -32px; display: grid; place-items: center; width: 64px; height: 64px; pointer-events: auto; cursor: grab; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 /* The handle has a ring of its own. */
 .sx-plot .sx-plot-hand:focus-visible { outline: none; }
 .sx-plot-hand[data-held] { z-index: 1; cursor: grabbing; }
+.sx-plot-hand::before { content: ''; grid-area: 1 / 1; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--sx-ink) 24%, transparent); }
+.sx-plot-hand i { grid-area: 1 / 1; width: 30px; height: 30px; border-radius: 50%; background: var(--draw-one); transform: scale(0.36); transition: transform 320ms cubic-bezier(0.3, 1.5, 0.5, 1), background-color 300ms ease; }
+.sx-plot-hand[data-held] i { transform: none; }
+.sx-plot-hand:focus-visible::before { outline: 3px solid var(--draw-one); outline-offset: 2px; }
+
+/* Points to choose from. The button is as wide as a finger, and what is seen of it is small. */
+.sx-plot-pick { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; background: none; pointer-events: auto; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; --face: var(--plot-one); }
+.sx-plot-pick:disabled { cursor: default; }
+.sx-plot-pick::before { content: ''; grid-area: 1 / 1; width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--sx-ink) 34%, transparent); background: var(--sx-bg); transition: background-color 110ms ease, border-color 110ms ease, transform 160ms ease; }
+.sx-plot-pick i { grid-area: 1 / 1; z-index: 1; width: 10px; height: 10px; border-radius: 50%; background: var(--face); transition: background-color 110ms ease; }
+@media (hover: hover) { .sx-plot-pick:hover:not(:disabled)::before { border-color: var(--plot-one); transform: scale(1.12); } }
+.sx-plot-pick:active:not(:disabled)::before { transform: scale(0.92); }
+.sx-plot-pick:focus-visible::before { outline: 3px solid var(--plot-one); outline-offset: 2px; }
+.sx-plot-pick[data-look]::before { background: var(--face); border-color: var(--face); }
+.sx-plot-pick[data-look] i { background: var(--sx-bg); }
+.sx-plot-pick[data-look='wrong'] { --face: var(--draw-again); }
+.sx-plot-pick[data-look='right'] { --face: var(--sx-right-line); }
+.sx-plot-pick[data-look='shown'] { --face: var(--sx-ink-muted); }
+.sx-plot-pick:disabled:not([data-look]) { opacity: 0.45; }
 
 /* A place to reach is ink: it does not look like something to hold. */
 .sx-plot-dot { fill: var(--sx-ink); stroke: var(--sx-bg); stroke-width: 2; transition: fill 300ms ease; }
@@ -106,6 +133,14 @@
 .sx-plot-landed[data-still] :is(.sx-plot-drop, .sx-plot-miss) { animation: none; }
 @keyframes sx-plot-drop { from { opacity: 0; transform: translateY(-46px); } 35% { opacity: 1; } }
 .sx-plot-labels text[data-landed] { fill: var(--sx-ink); font-weight: 800; }
+
+/* What a check says of each point, over the point itself. */
+.sx-plot-badge { --face: var(--draw-again); --mark: var(--draw-again-ink); animation: sx-plot-badge 260ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.sx-plot-badge[data-look='right'] { --face: var(--sx-right-line); --mark: var(--sx-bg); }
+.sx-plot-badge[data-look='shown'] { --face: var(--sx-ink-muted); --mark: var(--sx-bg); }
+.sx-plot-badge rect { fill: var(--face); stroke: var(--sx-bg); stroke-width: 2; }
+.sx-plot-badge path { fill: none; stroke: var(--mark); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes sx-plot-badge { from { opacity: 0; transform: scale(0.4); } }
 
 /* How far across and how far up two lines meet. */
 .sx-plot-meeting { fill: none; stroke: var(--sx-ink-muted); stroke-width: calc(var(--draw-grid) * 1.4); stroke-dasharray: 5 6; pointer-events: none; animation: sx-plot-in var(--draw-move) 200ms backwards; }
@@ -159,5 +194,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-plot * { transition: none !important; animation: none !important; }
+  .sx-plot *, .sx-plot *::before { transition: none !important; animation: none !important; }
 }

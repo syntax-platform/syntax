@@ -1,0 +1,101 @@
+/* The console: output, program and keys as one thing. Dark in both themes, as screens are.
+   --u is the size of a letter, and all else follows from the lines it makes. */
+.sx-console {
+  --u: 15px;
+  --row: 28px;
+  --gutter: 36px;
+  --frame: #aeb5c2;
+  --glass: #07090d;
+  --strip: #434a58;
+  --key: #2e3440;
+  --lit: #f2f5fb;
+  --tok-word: #ff8fd0;
+  --tok-text: #dcf06a;
+  --tok-number: #bd9bff;
+  --tok-name: #ff8fd0;
+  --tok-quiet: #949ba9;
+  --tok-sign: #d5dae4;
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  color: var(--lit);
+  font: 600 var(--u)/var(--row) var(--mono);
+  font-variant-ligatures: none;
+  text-align: left;
+}
+
+/* What it prints: a bar until the program runs. */
+.sx-output { box-sizing: border-box; padding: 0 8px; border-radius: 8px; background: var(--frame); overflow: hidden; }
+.sx-output[data-open] { padding-bottom: 8px; }
+.sx-output-name { display: flex; align-items: center; gap: 8px; height: 28px; margin: 0; padding-left: 5px; color: #353b47; font: 700 13px/1 var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+.sx-output-name::before { content: ''; width: 6px; height: 10px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.sx-output[data-open] .sx-output-name::before { width: 11px; height: 6px; margin-left: -3px; margin-right: -2px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.sx-output { position: relative; }
+.sx-output-again { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 28px; margin: 0; padding: 0; border: 0; background: none; color: #353b47; cursor: pointer; }
+.sx-output-again svg { width: 16px; height: 16px; stroke-width: 2.6; }
+.sx-output-screen { box-sizing: border-box; height: calc(var(--rows, 5) * 22px + 12px); margin: 0; padding: 6px 4px; border-radius: 6px; background: var(--glass); list-style: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; line-height: 22px; }
+.sx-output-screen > li { min-height: 22px; padding: 0 8px; border-radius: 4px; white-space: pre-wrap; }
+.sx-output-screen > li > button { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; white-space: pre-wrap; cursor: pointer; }
+.sx-output-screen > li > button:focus-visible { outline: 2px solid var(--lit); border-radius: 3px; }
+@media (hover: hover) { .sx-output-screen > li:has(> button:hover) { background: rgb(255 255 255 / .12); } }
+.sx-output-screen > li[data-off] { background: rgb(255 184 77 / .2); color: #ffc65f; }
+.sx-output-screen > li[data-never] { height: 18px; min-height: 0; margin: 2px 0; background: rgb(255 184 77 / .14); box-shadow: inset 0 0 0 1.5px #ffb84d; }
+.sx-output-screen > .sx-output-said { color: #a9b1c0; font: 500 15px/22px var(--sx-font-sans); }
+
+.sx-console-body { position: relative; border-radius: 8px; background: var(--glass); overflow: hidden; }
+.sx-program { padding: 4px 0; }
+.sx-run-line { position: relative; min-height: var(--row); padding-right: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sx-run-line code { font: inherit; }
+.sx-program-number { position: absolute; left: 0; width: 27px; text-align: right; font-size: 12px; font-weight: 500; color: #b3bac7; user-select: none; }
+.sx-program-number svg { width: 15px; height: 15px; stroke-width: 3.5; vertical-align: -3px; margin-right: -3px; }
+.sx-program-number i { display: inline-block; width: 9px; height: 12px; background: var(--lit); clip-path: polygon(0 0, 100% 50%, 0 100%); vertical-align: -1px; }
+.sx-program-number[data-look='right'] { color: #4fd47f; }
+.sx-program-number[data-look='again'] { color: #ffb84d; }
+.sx-program-number[data-look='shown'] { color: #b3bac7; }
+.sx-run-line[data-lit] { background: rgb(255 255 255 / .13); }
+.sx-program-held { position: absolute; right: 12px; color: #b3bac7; font-size: 13px; }
+
+/* A hole is as large as what is in it. */
+.sx-hole { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 24px; height: 26px; margin: 0; padding: 0 3px; border: 2px solid #3f6bff; border-radius: 4px; background: #0c1330; color: inherit; font: inherit; line-height: 1; vertical-align: middle; cursor: pointer; position: relative; top: -1px; touch-action: manipulation; }
+.sx-hole::after { content: ''; position: absolute; inset: -9px -8px; }
+.sx-hole[data-open] { border-color: #b9c9ff; background: #1c2f78; }
+.sx-hole[data-open]:empty::before { content: ''; justify-self: start; width: 2px; height: 16px; background: #dfe6ff; }
+.sx-hole:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.sx-hole:disabled { border-color: #7d8596; background: none; color: inherit; cursor: default; }
+.sx-hole[data-look='right'] { border-color: #4fd47f; }
+.sx-hole[data-look='again'] { border-color: #ffb84d; }
+
+/* The keys, joined to the foot of the program. */
+.sx-console-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 56px; box-sizing: border-box; padding: 8px 12px 12px; background: var(--strip); }
+.sx-console-answers { display: contents; }
+.sx-console-key { position: relative; display: grid; place-items: center; box-sizing: border-box; min-width: 34px; height: 34px; margin: 0; padding: 0 8px; border: 0; border-radius: 5px; background: var(--key); box-shadow: 0 2px 0 #14181f; color: var(--lit); font: inherit; line-height: 1; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.sx-console-key::after { content: ''; position: absolute; inset: -7px -4px; }
+.sx-console-key:active:not([aria-disabled='true']) { transform: translateY(2px); box-shadow: none; }
+.sx-console-key[aria-checked='true'] { background: #3f6bff; box-shadow: 0 2px 0 #1f3fb0; }
+.sx-console-key:focus-visible, .sx-console-run:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.sx-console-tool { width: 34px; padding: 0; }
+.sx-console-tool svg { width: 20px; height: 20px; }
+.sx-console-tool[aria-disabled='true'] { background: #3b424f; box-shadow: 0 2px 0 #343a46; color: #7e8695; cursor: default; }
+@media (hover: hover) { .sx-console-key:hover:not([aria-disabled='true'], [aria-checked='true']) { background: #3a4150; } }
+.sx-console-run { display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; height: 36px; margin: 0; padding: 0 16px; border: 0; border-radius: 18px; background: var(--lit); color: #161a22; font: 650 15px/1 var(--sx-font-sans); cursor: pointer; }
+.sx-console-run svg { width: 14px; height: 14px; fill: currentColor; }
+.sx-console-run[data-moving] { background: #5b6373; color: #c9cfda; cursor: default; }
+.sx-console-run[data-moving]::before { content: ''; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: sx-console-turn 800ms linear infinite; }
+@keyframes sx-console-turn { to { transform: rotate(1turn); } }
+.sx-run-place { flex: 1; min-width: 0; text-align: right; color: #d5dae4; font: 600 15px/1.2 var(--sx-font-sans); font-variant-numeric: tabular-nums; }
+
+/* A program that is only read: one hue, and the lines that are spoken of lie in a lighter band with a thin line above and below. */
+.sx-program[data-read] { background: #071f2b; --tok-word: #d9f6ff; --tok-name: #d9f6ff; --tok-text: #7fd8f0; --tok-number: #58bfdb; --tok-sign: #58bfdb; color: #58bfdb; }
+.sx-program[data-read] .sx-run-line[data-lit] { background: #0f4256; }
+.sx-program[data-read] .sx-run-line:not([data-lit]) + .sx-run-line[data-lit], .sx-program[data-read] .sx-run-line[data-lit]:first-child { box-shadow: 0 -2px 0 #6fd3ee; }
+.sx-program[data-read] .sx-run-line[data-lit]:not(:has(+ [data-lit])) { box-shadow: 0 2px 0 #6fd3ee; }
+.sx-program[data-read] .sx-run-line:not([data-lit]) + .sx-run-line[data-lit]:not(:has(+ [data-lit])), .sx-program[data-read] .sx-run-line[data-lit]:first-child:not(:has(+ [data-lit])) { box-shadow: 0 -2px 0 #6fd3ee, 0 2px 0 #6fd3ee; }
+
+/* What stands over a console is a sentence of the story, not a headline. */
+.sx-run { display: grid; gap: 16px; width: 100%; }
+.sx-lesson .sx-lesson-column:has(.sx-run, .sx-run-asked, .sx-said[data-story]) { max-width: 640px; }
+.sx-said[data-story] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.sx-said[data-story] .sx-page-text { gap: 14px; font-size: var(--story); line-height: 1.5; }
+.sx-said[data-story] .sx-said-part, .sx-said[data-story] .sx-said-part[aria-pressed='true'] { padding: 0; border-radius: 4px; background: none; }
+@media (min-width: 640px) { .sx-console { --u: 18px; --row: 34px; --gutter: 44px; } .sx-program-number { width: 32px; font-size: 13px; } .sx-hole { height: 31px; min-width: 29px; } .sx-console-key { min-width: 40px; height: 40px; padding: 0 12px; } .sx-console-tool { width: 40px; padding: 0; } .sx-console-keys { min-height: 64px; } .sx-output-screen { height: calc(var(--rows, 5) * 28px + 12px); line-height: 28px; } }
+@media (prefers-reduced-motion: reduce) { .sx-console-run[data-moving]::before { animation: none; } }

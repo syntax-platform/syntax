@@ -38,7 +38,7 @@ describe('an answer on a graph', () => {
   })
   it('tells a learner who hears it where each line goes', () => {
     const two = GraphShown.parse({ x: { min: -4, max: 4 }, y: { min: -4, max: 4 }, curves: [{ formula: 'x + 1' }, { name: 'g', formula: 'x^2' }] })
-    expect(graphInWords(two)).toBe('Graph. It goes from −4 to 4 across and −4 to 4 up. The blue line goes through (0, 1) and (2, 3). The dashed curve goes through (−4, 16), (0, 0) and (4, 16).')
+    expect(graphInWords(two)).toBe('Graph. It goes from −4 to 4 across and −4 to 4 up. The blue line goes through (0, 1) and (2, 3). The orange curve goes through (−4, 16), (0, 0) and (4, 16).')
   })
   it('is the reply to a wrong answer nobody wrote one for', () => {
     const page = { id: 'p', kind: 'keypad', input: {}, before: [{ plot, answer: { point: [2, 'answer'] } }] } as unknown as PageDoc
