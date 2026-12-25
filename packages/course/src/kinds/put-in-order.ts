@@ -8,7 +8,8 @@ export const putInOrderFixes = {
   'put-in-order-duplicate-item': 'Give each item a unique id.',
 }
 
-const Label = z.string().trim().min(1, 'An item needs a label.').max(160, 'An item is at most 160 characters. A few words is best.')
+// The spaces before a line of a program are part of it.
+const Label = z.string().overwrite(label => label.replace(/^\s*\n|\s+$/g, '')).min(1, 'An item needs a label.').max(160, 'An item is at most 160 characters. A few words is best.')
 const ItemId = z.string().trim().min(1, 'Give this item an id.')
 
 function listed(parts: readonly string[]): string {
@@ -38,7 +39,13 @@ export type PutInOrderInput = z.infer<typeof putInOrderInput>
 
 /** `a = 1`, with plain words after the equals sign: nothing is called, so nothing else can happen when it runs. */
 const STORES = /^(?:(?:let|const|var|int|double|float|boolean|String)\s+)?([A-Za-z_]\w*)\s*=\s*([^=()[\]{}]+?);?$/
-const codeOf = (label: string) => label.replace(/^`(.*)`$/, '$1')
+const codeOf = (label: string) => label.trim().replace(/^`(.*)`$/, '$1').trim()
+
+/** A line and how many spaces it is pushed in, whether they stand inside its backticks, before them, or there are none. */
+export function pushedIn(label: string): { spaces: number; text: string } {
+  const [, outside, tick, inside, rest] = /^([ \t]*)(`?)([ \t]*)([^]*)$/.exec(label)!
+  return { spaces: (outside! + inside!).replace(/\t/g, '    ').length, text: tick! + rest! }
+}
 
 /** `print("Hi")`: fixed words, so it does not matter what is stored by then. An f-string is not fixed. */
 const SHOWS_WORDS = /^(?:print|console\.log|System\.out\.println)\((?:"[^"]*"|'[^']*')\);?$/
@@ -73,8 +80,8 @@ function sameSaidInTurn(items: PutInOrderInput['items'], answer: readonly string
 export function judge(input: PutInOrderInput, given: readonly string[]): { right: boolean; rightAnswer: string } {
   const answer = new Set(given).size === given.length && given.every(id => input.items.some(item => item.id === id)) ? sameSaidInTurn(input.items, given) : given
   const at = input.items.map(item => answer.indexOf(item.id))
-  // The spaces before a line may be gone, so inside a block nobody can tell what belongs to it.
-  const flat = !input.items.some(({ label }) => /[:{]$/.test(codeOf(label).trim()))
+  // Inside a block a line may depend on where it stands without naming anything.
+  const flat = !input.items.some(({ label }) => /[:{]$/.test(codeOf(label)))
   const right = answer.length === input.items.length && !at.includes(-1) &&
     input.items.every((item, i) => input.items.every((later, j) => j <= i || at[i]! < at[j]! || (flat && eitherWay(item.label, later.label)) || bothForLater(item.label, later.label, input.items.slice(j + 1).map(({ label }) => label))))
   return { right, rightAnswer: listed(input.items.map(item => item.label)) }
