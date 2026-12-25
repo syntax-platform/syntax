@@ -49,7 +49,7 @@ describe('a page the learner tries out', () => {
     const input = read(example)
     expect(q.hints!(input, { meal: 30, tip: 10, delivery: true })).toEqual(['Meal has to go up.'])
     expect(q.hints!(input, { meal: 50, tip: 20, delivery: true })).toEqual(['Tip has to come down.'])
-    expect(q.hints!(read(lights), { main: true, left: true, right: true })).toEqual(['It cannot be done while Right is on.'])
+    expect(q.hints!(read(lights), { main: true, left: true, right: true })).toEqual(['Trace the loop through Hall. It needs a gap somewhere.', 'Look at Right again.'])
     const pair = read({ prompt: 'x', controls: [{ name: 'a', min: 0, max: 4 }, { name: 'b', min: 0, max: 4 }], results: [{ name: 'sum', formula: 'a + b' }], goal: 'sum = 4' })
     expect(q.hints!(pair, { a: 0, b: 0 })).toEqual(['Changing one thing is enough now.'])
     expect(q.rightWords(pair)).toMatch(/^One way: /)
