@@ -2,6 +2,7 @@
 // one that does not shows what came instead.
 import { Fragment } from 'react'
 import { Check, RotateCw } from 'lucide-react'
+import { Rich } from '../core/Rich'
 import { written, type CodeTest, type RawTest, type RunLanguage } from '@syntax-platform/course/parts/code/run'
 
 function Wanted({ test, language }: { test: CodeTest; language?: RunLanguage }) {
@@ -16,6 +17,7 @@ function Wanted({ test, language }: { test: CodeTest; language?: RunLanguage }) 
         {test.run ? <code>{test.run}</code> : given.length || types.length ? 'the program' : 'The program'}
         {test.gives !== undefined ? <> gives <code>{written(test.gives, language)}</code></> : null}
         {prints ? `${test.gives !== undefined ? ' and' : ''} prints${test.prints!.includes('\n') ? '' : ' '}` : null}
+        {!prints && test.gives === undefined ? ' says something back' : null}
         {prints && !test.prints!.includes('\n') ? <code>{test.prints || 'nothing'}</code> : null}
       </p>
       {test.prints?.includes('\n') ? <pre>{test.prints}</pre> : null}
@@ -26,10 +28,14 @@ function Wanted({ test, language }: { test: CodeTest; language?: RunLanguage }) 
 function Got({ test, result }: { test: CodeTest; result: RawTest }) {
   if (result.stopped) return <p className="sx-code-got">{result.stopped.line ? `It stopped on line ${result.stopped.line}.` : 'It stopped before it was done.'}</p>
   if (test.gives !== undefined && result.got !== result.wanted) return <p className="sx-code-got">Now it gives <code>{result.got === 'undefined' ? 'nothing' : result.got}</code></p>
+  if (result.said) return <p className="sx-code-got"><Rich text={result.said} /></p>
   const heard = result.printed ?? ''
   if (heard.includes('\n')) return <><p className="sx-code-got">Now it prints</p><pre>{heard}</pre></>
   return <p className="sx-code-got">Now it prints {heard ? <code>{heard}</code> : 'nothing'}</p>
 }
+
+/** A program of the learner's own: any will do that asks and answers. */
+export const isOwn = (test: CodeTest) => test.prints === undefined && test.gives === undefined
 
 export function Tests({ language, tests, results, allPass, stale }: { language?: RunLanguage; tests: readonly CodeTest[]; results: readonly RawTest[]; allPass: boolean; stale: boolean }) {
   const passed = allPass ? tests.length : results.filter(result => result.ok).length

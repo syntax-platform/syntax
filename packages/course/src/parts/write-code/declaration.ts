@@ -12,7 +12,7 @@ export const RUN_LANGUAGES = ['javascript', 'typescript', 'python', 'html'] as c
 export const CODE_LIMIT = 6000
 
 export const writeCodeFixes = {
-  'code-test-empty': 'Give the test "gives", "prints" or both.',
+  'code-test-empty': 'Give the test "gives", "prints" or both. A Python program of the learner\'s own needs only "types": {"types": ["7"]}.',
   'page-test': 'Say what is on the finished page: {"find": "h1", "text": "Daily Bread"}, {"find": "ul li", "count": 3}, {"find": "a", "has": {"href": "menu.html"}} or {"find": "h1", "style": {"color": "brown"}}.',
   'code-test-no-run': 'Add "run": the expression whose value "gives" is compared with.',
   'code-when-not-above': 'Put a line such as `let age = 8`, or `age = 8` in Python, in "above". A test with "when": {"age": 30} then runs the program with 30 in its place.',
@@ -25,7 +25,7 @@ export const CodeTest = z.strictObject({
   when: z.record(z.string(), z.union([z.string().max(200), z.number(), z.boolean()])).optional()
     .describe('Other values to run the same program with, such as {"age": 30}. Each name is made in "above", on a line of its own.'),
   types: z.array(z.string().max(100)).max(8).optional()
-    .describe('Python only: what the player types, one text for each input(), in order. The learner sees it. "prints" leaves the questions of input() and these out.'),
+    .describe('Python only: what the player types, one text for each input(), in order. The learner sees it. "prints" leaves the questions of input() and these out. Alone, any program passes that asks this often and then prints something: for a quiz of the learner\'s own.'),
   run: z.string().trim().min(1).max(200).optional()
     .describe('An expression that uses the learner\'s code, such as "double(4)". Leave it out to test what the whole program prints.'),
   gives: z.unknown().optional().describe('The exact value "run" should give, as JSON: 8, "Hi", [1, 2], true or null.'),
@@ -49,7 +49,7 @@ export const CodeTest = z.strictObject({
     ctx.addIssue({ code: 'custom', params: advice(writeCodeFixes, 'page-test'), path: ['find'], message: '"count", "text", "has" and "style" are about something on a page, and there is no "find".' })
     return
   }
-  if (!('gives' in test) && test.prints === undefined) {
+  if (!('gives' in test) && test.prints === undefined && !(test.types?.length && !test.run)) {
     ctx.addIssue({ code: 'custom', params: advice(writeCodeFixes, 'code-test-empty'), message: 'A test needs "gives" (the value) or "prints" (the text).' })
   }
   if ('gives' in test && !test.run) {
@@ -85,6 +85,9 @@ const pointsRight = (input: Written, ctx: z.core.$RefinementCtx) => {
   input.tests.forEach((test, n) => {
     if ((input.language === 'html') !== (test.find !== undefined)) {
       ctx.addIssue({ code: 'custom', params: advice(writeCodeFixes, input.language === 'html' ? 'page-test' : 'code-test-empty'), path: ['tests', n], message: input.language === 'html' ? 'A page is tested with "find".' : '"find" looks at a web page, and this is a program.' })
+    }
+    if (input.language !== 'python' && input.language !== 'html' && !('gives' in test) && test.prints === undefined && test.find === undefined) {
+      ctx.addIssue({ code: 'custom', params: advice(writeCodeFixes, 'code-test-empty'), path: ['tests', n], message: 'Only a Python program can be asked with "types" alone.' })
     }
     const missing = Object.keys(test.when ?? {}).find(name => !valuesIn(input.above).includes(name))
     if (missing) ctx.addIssue({ code: 'custom', params: advice(writeCodeFixes, 'code-when-not-above'), path: ['tests', n, 'when'], message: `"above" has no line that gives \`${missing}\` a plain value, so there is nothing to change.` })

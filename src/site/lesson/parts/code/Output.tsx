@@ -4,6 +4,7 @@ import { Fragment, useState, type ReactNode } from 'react'
 import { Check, RotateCw } from 'lucide-react'
 import { written, type CodeRun, type CodeTest, type RawTest, type RunLanguage } from '@syntax-platform/course/parts/code/run'
 import { Rich } from '../core/Rich'
+import { isOwn } from './Tests'
 
 /** Where two texts part and where they meet again. Null when they have too little in common for that to help. */
 export function difference(got: string, wanted: string): { from: number; got: number; wanted: number } | null {
@@ -41,6 +42,10 @@ const stoppedAt = (line: number | null | undefined) => (line ? `It stopped on li
 function Body({ test, result, first, run, language }: { test: CodeTest; result?: RawTest; first: boolean; run: CodeRun | null; language?: RunLanguage }) {
   const gives = test.gives !== undefined
   const wanted = [test.prints, gives ? written(test.gives, language) : undefined].filter(text => text !== undefined).join('\n')
+  if (isOwn(test) && !result?.stopped) {
+    const often = test.types?.length ?? 0
+    return result ? <Text text={run?.printed.join('\n') || result.printed || ''} /> : <p className="sx-code-idle">It should ask {often === 1 ? 'one question' : `${often} questions`}, and say something back.</p>
+  }
   if (!result) return <><h4>It should {gives ? 'give' : 'print'}</h4><Text text={wanted} /></>
   // The first case is the program as it stands, so what it printed is shown whole, with its questions.
   const whole = first && !test.run && !test.when ? run?.printed.join('\n') : undefined

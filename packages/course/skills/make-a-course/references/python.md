@@ -20,6 +20,8 @@ End each lesson with a write-code page. There they write or change one to three 
 
 The last lesson of a course, short or long, is the whole program with every line met so far, in the learner's hands: they order it, mend it, then write the missing lines and run it.
 
+When a page with `input()` is right, a Play It button lets them type their own answers. So the very last page is a quiz of their own: write-code that starts from two comment lines, "Make a quiz about something you like: ask one question, check the answer, and reply to a right one and a wrong one." Its only test is `{"types": ["7"]}`, which takes any program that asks once and says something back. Its `why` says: "Press Play It, or hand it to a friend. The quiz is yours."
+
 ## Part 2: Many things
 1. Both, Either, Not. `!=`, `and`, `or`, `not`, `elif`. Trap: `if x == 1 or 2`. (Python Booleans)
 2. Hold Many. Lists: read, change, `append`, counting from 0. (Python Lists)

@@ -531,8 +531,8 @@ function notAskedFor(page: PageDoc): string | null {
 
 /** Code that decides, or uses a value it was given, tried with one set of values only. */
 function triesOneCase(input: unknown): boolean {
-  const { language, above = '', solution = '', tests = [] } = input as { language?: string; above?: string; solution?: string; tests?: { when?: object; types?: string[]; run?: string }[] }
-  if (language === 'html') return false
+  const { language, above = '', solution = '', tests = [] } = input as { language?: string; above?: string; solution?: string; tests?: { when?: object; types?: string[]; run?: string; prints?: string; gives?: unknown }[] }
+  if (language === 'html' || tests.every(test => test.prints === undefined && test.gives === undefined)) return false
   if (tests.some(test => test.run || Object.keys(test.when ?? {}).length) || new Set(tests.map(({ types }) => types?.join('\n'))).size > 1) return false
   const names = solution.split(/[^\w$]+/)
   // One it only writes over, as in "price = 4", comes out the same whatever it was.
