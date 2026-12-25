@@ -1,7 +1,7 @@
 import { useLab } from '../core/labs'
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { ViewRegistry, type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput, type PassageInput,
-  type LessonAction, type LessonReading } from '@syntax-platform/course'
+  type LessonAction, type LessonReading, type Said } from '@syntax-platform/course'
 import { Question, Setting } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
 import { AnswerTile, pairing, type TileLook } from '../lesson/parts/core/AnswerTile'
@@ -10,8 +10,9 @@ import { useLongAnswers } from '../lesson/parts/core/LongAnswers'
 import { FigureView } from '../lesson/parts/core/FigureView'
 import { keypadPart } from '../lesson/parts/keypad'
 import { buildFromTilesPart } from '../lesson/parts/build-from-tiles'
+import { NumberLineView } from '../lesson/parts/figures/NumberLineView'
 import { DesignedGraph } from '../lesson/DesignedGraph'
-import type { PageAnswer, PageContext } from './pageTypes'
+import { LOOK_OF, type AnswerLook, type PageAnswer, type PageContext } from './pageTypes'
 import { siteCourseKinds } from './kinds'
 import { PartPage, PartTokens } from './partPages'
 import { ChooseManyPage } from '../lesson/parts/choose-many/ChooseMany'
@@ -58,7 +59,9 @@ function choiceLook(id: string, input: ChooseOneInput, { answer, tried }: PageCo
   return id === value ? 'picked' : undefined
 }
 
-function ChooseOnePage({ input, before, context }: { input: ChooseOneInput; before: readonly PageContent[]; context: PageContext }) {
+function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext }) {
+  const { input, before = [] } = page as { input: ChooseOneInput; before?: PageContent[] }
+  const drawn = drawnAnswer(page, context)
   const id = useId()
   const group = useRef<HTMLDivElement>(null)
   const figures = before.filter(item => !('text' in item))
@@ -104,7 +107,7 @@ function ChooseOnePage({ input, before, context }: { input: ChooseOneInput; befo
   return (
     <div className="sx-page-choose" data-testid="page-choose-one" data-figure={figures.length && !seen ? '' : undefined}>
       <Question id={id} text={input.prompt} before={before.flatMap(item => ('text' in item ? [item.text] : [])).join('\n')} />
-      {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} style={{ '--rows': input.choices.length } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} />)}</div> : null}
+      {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} style={{ '--rows': input.choices.length } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} />)}</div> : null}
       <div ref={group} className={pair['data-pair'] || seen ? 'sx-page-choices' : 'sx-page-choices sx-lesson-rows'} {...pair} style={{ ...pair.style, ...glad }} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
           const look = looks[index]
@@ -132,7 +135,7 @@ function ChooseOnePage({ input, before, context }: { input: ChooseOneInput; befo
 const sitePageViews = new ViewRegistry<PageRender>()
   .registerPage('text', page => () => <TextPage input={page.input as TextInput} />)
   .registerPage('passage', page => context => <PassagePage input={page.input as PassageInput} context={context} />)
-  .registerPage('choose-one', page => context => <ChooseOnePage input={page.input as ChooseOneInput} before={page.before ?? []} context={context} />)
+  .registerPage('choose-one', page => context => <ChooseOnePage page={page} context={context} />)
   .registerPage('choose-many', page => context => <ChooseManyPage page={page} context={context} />)
   .registerPage('match-pairs', page => context => <MatchPairsPage page={page} context={context} />)
   .registerPage('fill-gaps', page => context => <PartTokens className="sx-page-part"><FillGapsPage page={page} context={context} /></PartTokens>)
@@ -171,13 +174,22 @@ export function pageContext(state: LessonReading, send: (action: LessonAction) =
   }
 }
 
-function Content({ item }: { item: PageContent }) {
+/** What the answer of a page says once it is checked, for the picture above it. */
+function drawnAnswer(page: PageDoc, { answer }: PageContext): Drawn {
+  const look = LOOK_OF[answer.evaluation]
+  const question = siteCourseKinds.get(page.kind)?.question
+  return { look, said: look === 'asking' ? null : question?.says?.(page.input, answer.value) ?? null }
+}
+type Drawn = { said: Said; look: AnswerLook }
+
+function Content({ item, drawn }: { item: PageContent; drawn: Drawn }) {
   const [answer, setAnswer] = useState<PageAnswer>({ evaluation: 'unsubmitted' })
   if ('text' in item) return <div className="sx-page-settings"><Setting text={item.text} /></div>
   if ('motion' in item) return (
     <div data-testid="page-graph"><DesignedGraph id={item.motion} /></div>
   )
   if ('picture' in item) return <img className="sx-page-picture" src={item.picture} alt={item.alt} />
+  if ('figure' in item && item.figure.type === 'number-line') return <NumberLineView line={item.figure} {...drawn} />
   if ('figure' in item) return <PartTokens><FigureView figure={item.figure} /></PartTokens>
   return <PlotPage raw={item.plot} context={{ answer, setAnswer }} />
 }
@@ -191,5 +203,5 @@ export function renderPage(page: PageDoc, context: PageContext): ReactNode {
   ))(context)
   // Choose one puts its words together and its figure beside or above the answers, so it draws these itself.
   if (page.kind === 'choose-one') return drawing
-  return <>{page.before?.map((item, i) => <Content key={i} item={item} />)}{drawing}</>
+  return <>{page.before?.map((item, i) => <Content key={i} item={item} drawn={drawnAnswer(page, context)} />)}{drawing}</>
 }

@@ -16,7 +16,7 @@
   --lesson-wide: 760px;
 }
 @media (min-width: 1200px) and (min-height: 760px) { :root, .sx-lesson { --say: 32px; --words: 22px; --read: 20px; --lesson-w: 720px; --lesson-wide: 900px; } }
-@media (min-width: 1600px) and (min-height: 900px) { :root, .sx-lesson { --taken: 364px; --say: 38px; --words: 25px; --read: 23px; --lesson-w: 840px; --lesson-wide: 1080px; } }
+@media (min-width: 1600px) and (min-height: 900px) { :root, .sx-lesson { --taken: 390px; --say: 38px; --words: 25px; --read: 23px; --lesson-w: 840px; --lesson-wide: 1080px; } }
 @media (max-width: 639px) {
   :root, .sx-lesson {
     --say: clamp(22px, min(6.5vw, 3.3svh), 29px);
@@ -54,13 +54,13 @@
    (--lesson-pair) or in one (--lesson-card), and a picture what is under it leaves (--below, its height with the space over
    it). Answers under a picture are --lesson-under tall. */
 @media (min-width: 640px) {
-  :root, .sx-lesson-column { --lesson-hold: max(240px, calc(100dvh - var(--taken, 348px) - 148px)); --lesson-pair: calc(var(--lesson-hold) * 0.35 - var(--lesson-near) / 2); --lesson-card: calc(var(--lesson-hold) * 0.42); --lesson-under: clamp(64px, 9.4dvh, 100px); }
+  :root, .sx-lesson-column { --lesson-hold: max(240px, calc(100dvh - var(--taken, 374px) - 148px)); --lesson-pair: calc(var(--lesson-hold) * 0.35 - var(--lesson-near) / 2); --lesson-card: calc(var(--lesson-hold) * 0.42); --lesson-under: clamp(64px, 9.4dvh, 100px); }
   .sx-lesson-rows { --lesson-tall: clamp(54px, calc((var(--lesson-hold) - (var(--rows, 4) - 1) * var(--lesson-near)) / var(--rows, 4)), 88px); }
   .sx-lesson-view { height: clamp(170px, calc(var(--lesson-hold) + 32px - var(--below, 0px)), 600px); }
 }
 @media (min-width: 640px) and (max-height: 759px) {
   :root, .sx-lesson { --say: 24px; }
-  .sx-lesson-column { --lesson-between: 18px; --lesson-near: 8px; --lesson-tall: 51px; --lesson-room: 8px; --lesson-hold: max(200px, calc(100dvh - var(--taken, 294px) - 112px)); }
+  .sx-lesson-column { --lesson-between: 18px; --lesson-near: 8px; --lesson-tall: 51px; --lesson-room: 8px; --lesson-hold: max(200px, calc(100dvh - var(--taken, 318px) - 112px)); }
   .sx-lesson-rows { --lesson-tall: clamp(48px, calc((var(--lesson-hold) - (var(--rows, 4) - 1) * var(--lesson-near)) / var(--rows, 4)), 72px); }
 }
 @media (min-width: 1200px) and (min-height: 760px) {
@@ -76,7 +76,7 @@
 }
 @media (min-width: 1600px) and (min-height: 900px) {
   :root, .sx-lesson-column { --lesson-near: 16px; --lesson-key: 62px; --lesson-slot: 80px; --lesson-tile: 56px; }
-  .sx-lesson-column { --lesson-tall: 88px; --lesson-between: 48px; --lesson-hold: calc(100dvh - var(--taken, 348px) - 180px); }
+  .sx-lesson-column { --lesson-tall: 88px; --lesson-between: 48px; --lesson-hold: calc(100dvh - var(--taken, 374px) - 180px); }
   .sx-lesson-rows { --lesson-tall: clamp(60px, calc((var(--lesson-hold) - (var(--rows, 4) - 1) * var(--lesson-near)) / var(--rows, 4)), 108px); }
 }
 @media (max-width: 639px) {

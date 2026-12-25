@@ -200,7 +200,7 @@
     flex-direction: column;
     /* Never stretched to the stage, which is shorter while the shelf has something to say. */
     align-self: flex-start;
-    min-height: calc(100dvh - var(--keyboard, 0px) - var(--taken, 348px));
+    min-height: calc(100dvh - var(--keyboard, 0px) - var(--taken, 374px));
     margin-block: 0;
     margin-inline: auto;
   }
@@ -238,7 +238,7 @@
   .sx-lesson-shelf { padding-bottom: 16px; }
   .sx-lesson-note { min-height: 88px; padding: 14px 0 12px; }
   .sx-lesson-note[data-empty] { min-height: 0; padding: 12px 0 0; }
-  .sx-lesson { --taken: 294px; }
+  .sx-lesson { --taken: 318px; }
 }
 
 /* ---- A phone ----

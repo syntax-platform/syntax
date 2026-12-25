@@ -3,6 +3,7 @@
 // A person's own course never is.
 import { askedTwice, certainFaults } from './certain.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
+import { lineTrouble } from './figures/number-line.js'
 import type { KindRegistry } from './kinds.js'
 import { lostMarks } from './kinds/passage.js'
 import type { Problem } from './problems.js'
@@ -35,6 +36,7 @@ export const craftFixes = {
   'asked-twice': 'Change what has to be done, not only the words or the numbers: ask it backwards, leave out a step, or bring in the next thing. Or drop it.',
   'python-error': 'Say SyntaxError, or show code that Python can read.',
   'not-code': 'Give each program its own code figure, with a text part before it for its name.',
+  'picture-false': 'Change the numbers of the line or its hop until the right answer lands on the end of the hop and every wrong one lands on the line.',
   'crowded-name': 'Name what happens in it, one thing: "Stop One Early". If it holds several subjects, make each its own lesson.',
 }
 type Code = keyof typeof craftFixes
@@ -81,6 +83,17 @@ const SHORT_ANSWER = 3
 
 type Choice = { id: string; label: string; hint?: string }
 
+/** What a picture above would show falsely, once the answers of this page are drawn into it. */
+function falsePicture(page: PageDoc, kinds: KindRegistry): string | null {
+  const line = page.before?.map(part => ('figure' in part && part.figure.type === 'number-line' ? part.figure : null)).find(Boolean)
+  if (!line) return null
+  const question = kinds.get(page.kind)?.question
+  const right = question?.says && question.reveal ? question.says(page.input, question.reveal(page.input, question.begin(page.input))) : null
+  const { answer, choices } = page.input as { answer?: string; choices?: Choice[] }
+  const wrong = page.kind === 'choose-one' ? choices!.filter(choice => choice.id !== answer).map(choice => question!.says!(page.input, choice.id)) : []
+  return lineTrouble(line, right, wrong)
+}
+
 function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: string; message: string }[] {
   const input = page.input as Record<string, any>
   const found: { code: Code; field: string; message: string }[] = certainFaults(page)
@@ -98,6 +111,8 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
     return found
   }
   const prompt = String(input.prompt ?? '')
+  const shown = falsePicture(page, kinds)
+  if (shown) found.push({ code: 'picture-false', field: 'before', message: shown })
   if (ABOUT_THE_TEXT.test(prompt)) found.push({ code: 'asks-about-the-text', field: 'prompt', message: 'This asks what the course said, not whether the learner understands.' })
 
   else if (ABOUT_THE_COURSE.test(prompt)) found.push({ code: 'about-the-course', field: 'prompt', message: 'This is about the course, not the subject.' })
@@ -184,7 +199,7 @@ export function craftProblems(course: Pick<CourseDoc, 'lessons'>, kinds: KindReg
   const problem = (at: string, code: Code, message: string): Problem => ({ at, code, message, fix: craftFixes[code] })
   return course.lessons.flatMap((lesson, li) => [
     ...[...newLessonProblems(lesson, course.lessons.slice(0, li)), ...lessonProblems(lesson)].map(({ code, page, message }) => problem(`lessons[${li}]${page === undefined ? '' : `.pages[${page}]`}`, code, message)),
-    ...lesson.pages.flatMap((page, pi) => pageProblems(page, kinds).map(({ code, field, message }) => problem(`lessons[${li}].pages[${pi}].input.${field}`, code, message))),
+    ...lesson.pages.flatMap((page, pi) => pageProblems(page, kinds).map(({ code, field, message }) => problem(`lessons[${li}].pages[${pi}].${field === 'before' ? field : `input.${field}`}`, code, message))),
   ])
 }
 
