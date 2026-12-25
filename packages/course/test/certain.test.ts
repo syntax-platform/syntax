@@ -31,6 +31,7 @@ describe('certainFaults', () => {
     const shows = (code: string) => certainFaults({ id: 'c', kind: 'choose-one', before: [{ figure: { type: 'code', language: 'python', code } }], input: { prompt: 'Which works?' } } as unknown as PageDoc).map(({ code }) => code)
     expect(shows('**Way 1**\nprint("a")')).toEqual(['not-code'])
     expect(shows('print(2 ** 3)')).toEqual([])
+    expect(codes(page('match-pairs', { prompt: 'Match them.', pairs: [{ id: 'a', left: 'P = 0.8, tries = 25', right: 'P = 0.8, tries = 25 = 20... no wait' }] }))).toEqual(['prompt thinking-aloud'])
   })
 
   it('finds a false sum in what the page says, never in the scene or the question', () => {

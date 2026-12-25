@@ -361,7 +361,7 @@ const nearestTo = (input: ChangeAndSeeInput, { name, value }: Aim, among: Settin
 /** A question that sends the learner off to look, and leaves out what to bring about. */
 const LOOKS = /\b(?:watch|see (?:what|how)|what happens|try (?:different|out)|notice|observe|explore)\b/i
 const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
-const plainNumbers = (text: string) => new Set([...(text.replace(/(?<=\d),(?=\d{3})/g, '').match(/\d+(?:\.\d+)?/g) ?? []).map(Number), ...NUMBER_WORDS.flatMap((word, n) => (new RegExp(`\\b${word}\\b`, 'i').test(text) ? [n] : []))])
+const plainNumbers = (text: string) => new Set([...(text.replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(?:\.\d+)?/g) ?? []).map(Number), ...NUMBER_WORDS.flatMap((word, n) => (new RegExp(`\\b${word}\\b`, 'i').test(text) ? [n] : []))])
 const SUPERLATIVE = /\b(most|highest|greatest|largest|biggest|maximum|maximi[sz]e|longest|fastest|best|least|lowest|smallest|minimum|minimi[sz]e|cheapest|shortest|slowest)\b/i
 
 export const changeAndSeeInput = shape.superRefine((input, ctx) => {

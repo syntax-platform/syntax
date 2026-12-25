@@ -3,6 +3,7 @@
 //   the build was given decides, by the same rule the build used (holdsDevHome in scripts/dev-home.mjs).
 //   `--public` checks as if for Beta or the public site, whatever the channel.
 // - The way `npm run dev` gives out tokens for it (scripts/dev-server.mjs): never in any build.
+// - A regular expression that looks behind itself: Safari before 16.4 stops there.
 // - Sema while its switch is off (src/site/semaSwitch.tsx).
 // It reads every built script and fails, naming the file, if one holds a marker.
 // It also fails when what every visitor downloads before the first page shows grows past FIRST_LOAD_KB.
@@ -15,6 +16,7 @@ import { holdsDevHome } from './dev-home.mjs'
 const APP = path.resolve(process.argv.slice(2).find(arg => !arg.startsWith('--')) ?? 'dist')
 const MARKERS = [
   { text: '/__syntax-dev/session-token', what: "the dev server's token address" },
+  ...['(?<=', '(?<!'].map(text => ({ text, what: 'a pattern that looks behind, which Safari before 16.4 cannot read' })),
 ]
 const withDevHome = !process.argv.includes('--public') && holdsDevHome(process.env)
 if (!withDevHome) MARKERS.push(

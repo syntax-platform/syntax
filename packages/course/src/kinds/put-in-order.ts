@@ -47,7 +47,7 @@ function eitherWay(one: string, other: string): boolean {
 }
 
 /** The number a step ends on: 80 in "Four 10%s = 4 × £20 = £80". */
-const endsOn = (label: string) => /(?<![\d.,])\d+(?:[.,]\d+)*(?=[^\d]{0,3}$)/.exec(codeOf(label))?.[0]
+const endsOn = (label: string) => /(?:^|[^\d.,])(\d+(?:[.,]\d+)*)[^\d]{0,3}$/.exec(codeOf(label))?.[1]
 const holds = (label: string, number: string) => [...label.matchAll(/\d+(?:[.,]\d+)*/g)].some(([found]) => found === number)
 /** Two steps that each work out a number for a later step, neither of them needing the other: either may come first. */
 function bothForLater(one: string, other: string, later: readonly string[]): boolean {

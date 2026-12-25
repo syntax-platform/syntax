@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { brokenClues, thingTiles, type SolveCluesInput } from '../src/index.js'
 import { readClue, solveCluesInput, solveCluesKind } from '../src/kinds/solve-clues.js'
+import { tidyPages } from '../src/plan.js'
 
 const q = solveCluesKind.question!
 const read = (input: unknown) => solveCluesInput.parse(input) as SolveCluesInput
@@ -116,5 +117,32 @@ describe('solving', () => {
       expect(brokenClues(input, board).length > 0).toBe(!right)
       if (!right) expect(q.judge(input, board)!.note).toContain('is not true here')
     }
+  })
+})
+
+describe('a puzzle sent with only the clues it is about', () => {
+  const places = ['1st', '2nd', '3rd', '4th', '5th']
+  const sent = (things: string[], clues: string[], said: object = {}) => (tidyPages([{ kind: 'solve-clues', ...said, input: { prompt: 'Put all of them in order.', things, places: places.slice(0, things.length), clues } }], 'logic puzzles') as { before?: { text: string }[]; input: SolveCluesInput }[])[0]!
+
+  it('is finished with true clues that never give a place away', () => {
+    const names = ['Ali', 'Ben', 'Cara', 'Dan', 'Eve']
+    for (let n = 0; n < 60; n++) {
+      const things = [...names].sort((a, b) => ((a.charCodeAt(0) * 7 + n * 13) % 11) - ((b.charCodeAt(1) * 5 + n * 17) % 11)).slice(0, 4 + (n % 2))
+      const one = [`${things[2]} is not 1st`, `${things[0]} is before ${things[3]}`, `${things[1]} is not next to ${things[3]}`, `${things[1]} is next to ${things[2]}`][n % 4]!
+      const { input } = sent(things, [one])
+      expect(solveCluesInput.safeParse(input).success, JSON.stringify(input)).toBe(true)
+      expect(input.clues[0]).toBe(one)
+      expect(input.clues.filter(clue => / is \d\w\w$/.test(clue)), JSON.stringify(input)).toEqual([])
+      const either = input.clues.filter(clue => / or /.test(clue)).map(clue => clue.split(' ')[0])
+      expect(input.clues.filter(clue => / is not \d/.test(clue) && either.includes(clue.split(' ')[0])), JSON.stringify(input)).toEqual([])
+    }
+  })
+
+  it('says nothing of the clues any more, because there are others now', () => {
+    const page = sent(['Dan', 'Ali', 'Eve', 'Gil'], ['Dan is before Gil'], { before: [{ text: "Four runners: Dan, Eve, Ali and Gil. Two clues, both 'before' clues. The race was short." }] })
+    expect(page.before).toEqual([{ text: 'Four runners: Dan, Eve, Ali and Gil. The race was short.' }])
+    // One that needed nothing keeps its words.
+    const whole = sent(['Magnesium', 'Zinc', 'Iron', 'Copper'], ['Iron is 3rd or 4th', 'Iron is before Copper', 'Zinc is not 1st'], { before: [{ text: 'Three clues are enough.' }] })
+    expect(whole.before).toEqual([{ text: 'Three clues are enough.' }])
   })
 })

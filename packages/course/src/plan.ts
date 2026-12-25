@@ -253,8 +253,10 @@ export function tidyPages(pages: unknown, topic = ''): unknown {
     if (tidy.kind !== 'keypad' && KNOWS_WHY.has(tidy.kind) && tidy.input?.whyRight !== undefined) { const { whyRight, ...input } = tidy.input; tidy.input = { why: whyRight, ...input } }
     // Syntax can work clues out, so nobody is asked to send them again.
     if (tidy.kind === 'solve-clues' && Array.isArray(tidy.input?.things) && Array.isArray(tidy.input.places)) {
-      tidy.input = { ...tidy.input, ...mendedPuzzle(tidy.input, PUZZLES.test(topic)) }
-      const above = Array.isArray(tidy.before) ? tidy.before.map(part => (typeof part?.text === 'string' ? { text: withoutClues(part.text, tidy.input) } : part)).filter(part => part?.text !== '') : []
+      const mended = mendedPuzzle(tidy.input, PUZZLES.test(topic))
+      const { prompt } = tidy.input
+      if (mended) tidy.input = { ...tidy.input, ...mended, ...(typeof prompt === 'string' ? { prompt: withoutClues(prompt, tidy.input, true) || 'Put each one in its place.' } : {}) }
+      const above = Array.isArray(tidy.before) ? tidy.before.map(part => (typeof part?.text === 'string' ? { text: withoutClues(part.text, tidy.input, !!mended) } : part)).filter(part => part?.text !== '') : []
       if (above.length) tidy.before = above
       else delete tidy.before
     }

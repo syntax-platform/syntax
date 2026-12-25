@@ -52,6 +52,9 @@ export function certainFaults(page: PageDoc): Certain[] {
   }
   const bold = page.before?.map(part => ('figure' in part && part.figure.type === 'code' ? BOLD_IN_CODE.exec(part.figure.code) : null)).find(Boolean)
   if (bold) found.push({ code: 'not-code', field: 'before', message: `"${bold[0].trim()}" stands in the code, and it is no code.` })
+  // On a tile or in a question it is just as much a slip, and nobody there may say it: "20... no wait".
+  const slip = found.some(({ code }) => code === 'thinking-aloud') ? null : /[^"]{0,20}(?:\.{3}|…|[,.])\s*no,? wait\b/i.exec(JSON.stringify(input))
+  if (slip) found.push({ code: 'thinking-aloud', field: 'prompt', message: `"${slip[0].trim()}" is you working it out, and the learner reads it.` })
   if (page.kind === 'keypad') list(input.mistakes).forEach((mistake, n) => {
     const wrong = wrongReply(text(mistake.entry), text(mistake.say), shownOn(page))
     if (wrong) found.push({ code: 'wrong-reply', field: `mistakes[${n}].say`, message: `This names a mistake that does not give ${text(mistake.entry)}. ${wrong}` })
