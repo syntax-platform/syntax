@@ -41,7 +41,7 @@ describe('solving', () => {
     const input = read(solveCluesKind.example)
     expect(q.judge(input, input.things)?.outcome).toBe('right')
     expect(thingTiles(input).map(tile => tile.says)).toEqual(['Copper', 'Iron', 'Magnesium', 'Zinc'])
-    expect(q.why(input)).toBe("**Iron: 3rd.** Not 1st or 2nd: “Iron is 3rd or 4th”. Not 4th: “Iron is before Copper”.\n**Zinc: 2nd.** Not 1st: “Zinc is not 1st”. Not 4th: “Iron is before Copper”.\n**Magnesium: 1st.** Not 4th: “Iron is before Copper”.\nThat leaves **Copper: 4th**.")
+    expect(q.why(input)).toBe("**Iron: 3rd.** Not 1st or 2nd: “Iron is 3rd or 4th”. Not 4th: “Iron is before Copper”.\n**Zinc: 2nd.** Not 1st: “Zinc is not 1st”. Not 4th: “Iron is before Copper”.\nNow the clues leave only **Magnesium: 1st** and **Copper: 4th**.")
   })
 
   it('refuses a clue that is not true of the order, and says where the things are', () => {
@@ -149,4 +149,12 @@ describe('a puzzle sent with only the clues it is about', () => {
     const whole = sent(['Magnesium', 'Zinc', 'Iron', 'Copper'], ['Iron is 3rd or 4th', 'Iron is before Copper', 'Zinc is not 1st'], { before: [{ text: 'Three clues are enough.' }] })
     expect(whole.before).toEqual([{ text: 'Three clues are enough.' }])
   })
+})
+
+it('adds no clue about an order to places that have none', () => {
+  const things = ['Buyers want more', 'Buyers want less', 'Sellers offer more', 'Sellers offer less']
+  const clues = ['Buyers want more is Price up, sales up', 'Sellers offer less is Price up, sales down']
+  const [page] = tidyPages([{ kind: 'solve-clues', input: { prompt: 'Match each cause.', things, places: ['Price up, sales up', 'Price down, sales down', 'Price down, sales up', 'Price up, sales down'], clues } }]) as { input: { clues: string[] } }[]
+  expect(page!.input.clues.length).toBeGreaterThan(2)
+  expect(page!.input.clues.join()).not.toMatch(/next to|before|after/)
 })

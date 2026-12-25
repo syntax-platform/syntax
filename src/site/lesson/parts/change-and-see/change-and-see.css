@@ -129,6 +129,8 @@
   .sx-see > .sx-page-prompt { grid-area: say; align-self: end; }
   .sx-see:not(:has(.sx-see-controls)) { grid-template: 'say results' auto / minmax(0, 1fr) minmax(0, 1.45fr); }
   .sx-see:not(:has(.sx-see-controls)) > .sx-page-prompt { align-self: center; }
+  /* Under a few words that lead to it, the question stays with them. */
+  .sx-see:has(.sx-see-controls):not(:first-child) { grid-template-rows: auto 1fr; }
   .sx-see > .sx-see-results { grid-area: results; align-self: center; padding: 32px; gap: 28px; }
   .sx-see > .sx-see-results[data-circuit] { padding: 24px 16px; }
   .sx-see > .sx-see-controls { grid-area: controls; align-self: start; gap: 18px; }

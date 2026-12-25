@@ -333,6 +333,7 @@
 .sx-code-own { padding-bottom: 10px; }
 .sx-code-two { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 18px; }
 .sx-code-two h4 { line-height: 26px; }
+.sx-code-aim { padding-top: 10px; }
 .sx-code-site { border: 2px solid var(--sx-tile-line); border-radius: 18px; background: var(--sx-tint-1); overflow: clip; }
 .sx-code-web { display: block; width: 100%; height: clamp(170px, 28svh, 340px); border: 0; border-top: 1px solid var(--hair); background: #fff; color-scheme: light; }
 .sx-code-write[data-one='web'] { gap: 14px; }

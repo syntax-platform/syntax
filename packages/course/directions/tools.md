@@ -27,11 +27,11 @@ The kinds of page there are, a line each.
 
 ## guide
 
-More on making a good course, by topic. plan_course already gives what a new course needs.
+How to change a course. A new one needs only plan_course.
 
 ## read_kind
 
-What a kind of page takes, with an example. Name several at once, with commas.
+Every field of a kind of page. plan_course shows what a lesson needs.
 
 ## check_course
 
@@ -67,7 +67,7 @@ Redo your latest undo on a course, if you made no change since.
 
 ## undo_run
 
-Take back every change of this run, newest first.
+Take back all you changed in one course in one day. A course made that day goes to Removed.
 
 ## allow_publish
 

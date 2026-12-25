@@ -201,7 +201,7 @@ function tellStep(input: SolveCluesInput, { puzzle, answer }: ReturnType<typeof 
 }
 
 /** Steps told with their clues. After these the way is plain, and the rest is only said. */
-const STEPS_TOLD = 3
+const STEPS_TOLD = 2
 /** The way to the answer, each step from the clues that force it. */
 function reasons(input: SolveCluesInput): string {
   const found = solved(input)
@@ -215,7 +215,8 @@ function reasons(input: SolveCluesInput): string {
   while (known.size < input.things.length) {
     const step = known.size < input.things.length - 1 && said.length < STEPS_TOLD ? tellStep(input, found, known) : null
     if (!step) {
-      said.push(`That leaves ${and(input.things.flatMap((name, i) => (known.has(i) ? [] : [`**${name}: ${input.places[i]!}**`])))}.`)
+      const rest = input.things.flatMap((name, i) => (known.has(i) ? [] : [`**${name}: ${input.places[i]!}**`]))
+      said.push(`${rest.length > 1 ? 'Now the clues leave only' : 'That leaves'} ${and(rest)}.`)
       break
     }
     known.add(step.thing)
@@ -287,14 +288,17 @@ function trueClues({ things, places }: SolveCluesInput, answer: readonly number[
   ]
 }
 
+/** Places that stand in an order. "Next to" and "before" say nothing about causes, drinks or countries. */
+const IN_ORDER = /\d|\b(?:first|second|third|fourth|fifth|sixth|last|start|middle|end|earliest|latest|left|right|top|bottom|front|back|morning|noon|afternoon|evening|night|(?:mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|may|june|july|august|september|october|november|december|spring|summer|autumn|winter)\b/i
 const formOf = (clue: Clue) => (clue.t === 'at' ? (clue.not ? 'not' : 'either') : clue.relation === 'next to' ? (clue.not ? 'apart' : 'beside') : 'before')
 /** A few clues that leave only the answer. `like`: the clues already there, whose forms are taken first, because the
  *  lesson is about them. */
 function cluesFor(input: SolveCluesInput, answer: readonly number[], from: number[][], like: readonly Clue[] = []): string[] {
   const forms = new Set<string>(like.map(formOf))
+  const inOrder = input.places.some(place => IN_ORDER.test(place)) || like.some(({ t }) => t === 'pair')
   const all = trueClues(input, answer).flatMap(one => {
     const clue = readClue(one.text, input.things, input.places)
-    return clue ? [{ ...one, clue }] : []
+    return clue && (inOrder || clue.t === 'at') ? [{ ...one, clue }] : []
   })
   // The same puzzle with other names is no new puzzle, so which forms come first follows from what the page says.
   const seed = [...input.prompt, ...input.things.join(), ...input.clues.join()].reduce((sum, char) => (Math.imul(sum, 31) + char.codePointAt(0)!) >>> 0, 7)
@@ -317,10 +321,12 @@ function cluesFor(input: SolveCluesInput, answer: readonly number[], from: numbe
   return used.map(({ text }) => text)
 }
 
-/** The same puzzle, made to work without losing a clue: its order is one the clues allow, and clues are added until it is
- *  the only one. The page, the lesson and the AI may all speak of a clue that was sent, so none is changed or dropped.
- *  `madeUp`: the order may give way to the clues. About real things it may not, or Mars could end up nearest the Sun.
- *  Null when the puzzle is fine, or when no order fits its clues. */
+/** The same puzzle, made to work: its order is one the clues allow, and clues are added until it is the only one. The page
+ *  may speak of a clue that was sent, so all of them stay when they can. When together they read the answer out, or
+ *  cannot all be true, the fewest are left out.
+ *  `madeUp`: the order may give way to the clues. About real things it may not, or Mars could end up nearest the Sun, and
+ *  a clue that is not true of it is for the AI to look at.
+ *  Null when the puzzle is fine, or cannot be mended. */
 export function mendedPuzzle(sent: unknown, madeUp: boolean): Pick<SolveCluesInput, 'things' | 'clues'> | null {
   const parsed = shape.extend({ clues: z.array(z.string()).min(1).max(8) }).safeParse(sent)
   if (!parsed.success || solveCluesInput.safeParse(sent).success) return null
@@ -329,16 +335,30 @@ export function mendedPuzzle(sent: unknown, madeUp: boolean): Pick<SolveCluesInp
   if (things.length !== places.length || new Set([...things, ...places].map(name => without(plainly(name)))).size < things.length * 2) return null
   const read = clues.map(text => readClue(text, things, places))
   if (read.includes(null)) return null
-  const fits = ordersOf(things.length).filter(at => read.every(clue => holds(clue!, at)))
-  const allowed = madeUp ? fits : fits.filter(at => at.every((place, thing) => place === thing))
+  const given = things.map((_, i) => i)
+  const all = ordersOf(things.length)
+  if (!madeUp && !read.every(clue => holds(clue!, given))) return null
   const moved = (at: readonly number[]) => at.filter((place, thing) => place !== thing).length
-  for (const at of [...allowed].sort((a, b) => moved(a) - moved(b))) {
+  /** The puzzle in this order with only these of its clues, and as many more as it takes. */
+  const madeWith = (at: readonly number[], kept: readonly string[]) => {
     const order = places.map((_, place) => things[at.indexOf(place)]!)
-    const own = order.map((_, i) => i)
-    const again = clues.map(text => readClue(text, order, places)!)
-    const left = ordersOf(order.length).filter(one => again.every(clue => holds(clue, one)))
-    const mended = { ...input, things: order, clues: [...clues, ...(left.length > 1 ? cluesFor({ ...input, things: order }, own, left, again) : [])] }
-    if (solveCluesInput.safeParse(mended).success) return { things: mended.things, clues: mended.clues }
+    const again = kept.map(text => readClue(text, order, places)!)
+    const left = all.filter(one => again.every(clue => holds(clue, one)))
+    const mended = { ...input, things: order, clues: [...kept, ...(left.length > 1 ? cluesFor({ ...input, things: order }, given, left, again) : [])] }
+    return solveCluesInput.safeParse(mended).success ? { things: mended.things, clues: mended.clues } : null
+  }
+  const fits = all.filter(at => read.every(clue => holds(clue!, at)))
+  const allowed = (madeUp ? fits : [given]).sort((a, b) => moved(a) - moved(b))
+  for (const at of allowed) {
+    const done = madeWith(at, clues)
+    if (done) return done
+  }
+  const at = allowed[0] ?? given
+  for (const mask of masksOf(clues.length)) {
+    const kept = clues.filter((_, i) => !(mask & (1 << i)) && holds(read[i]!, at))
+    if (!mask || !kept.length) continue
+    const done = madeWith(at, kept)
+    if (done) return done
   }
   return null
 }

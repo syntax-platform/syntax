@@ -32,8 +32,8 @@ it('keeps the session record: what was asked, changes, publishing and unpublishi
   try {
     const made = await ai.client.callTool({ name: 'create_course', arguments: { course: sampleCourse('session-a'), asked: 'A short course on slopes.' } })
     const courseId = (made.structuredContent as any).courseId as string
-    // The same request again is one note; a new one is kept.
-    await ai.client.callTool({ name: 'edit_course', arguments: { courseId, ops: [setText('steeper', 'compare', 'Two')], asked: 'A short course on slopes.' } })
+    // Making it is one run and the day's edits are another. In a run the same request again is one note; a new one is kept.
+    for (const words of ['Two', 'Two and a half']) await ai.client.callTool({ name: 'edit_course', arguments: { courseId, ops: [setText('steeper', 'compare', words)], asked: 'A short course on slopes.' } })
     await ai.client.callTool({ name: 'edit_course', arguments: { courseId, ops: [setText('steeper', 'compare', 'Three')], summary: 'Plainer words', asked: 'Make the words plainer.' } })
 
     // Never someone else's course: Bob's AI reads nothing of it.
@@ -42,10 +42,10 @@ it('keeps the session record: what was asked, changes, publishing and unpublishi
 
     let session = json(await ai.client.callTool({ name: 'read_session', arguments: { courseId } }))
     assert.equal(session.course.mayPublish, false)
-    assert.deepEqual(session.entries.map((e: any) => e.kind), ['edit', 'asked', 'edit', 'create', 'asked', 'run_started'])
+    assert.deepEqual(session.entries.map((e: any) => e.kind), ['edit', 'asked', 'edit', 'edit', 'asked', 'run_started', 'create', 'asked', 'run_started'])
     assert.match(session.entries[0].text, /^Plainer words \(page.set steeper\/compare\)/)
     assert.match(session.entries[1].text, /Claude says the person asked: Make the words plainer\./)
-    assert.equal(session.entries[0].position, 6)
+    assert.equal(session.entries[0].position, 9)
     assert.equal(session.hasMore, false)
 
     // Then they publish and unpublish.

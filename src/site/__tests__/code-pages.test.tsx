@@ -172,6 +172,14 @@ describe('code with one button', () => {
     expect(screen.getByTestId('lesson-action').textContent).toBe('Continue')
   })
 
+  it('still says what is wanted when the program stops', async () => {
+    ran.mockImplementation((_, code) => ({ ...tried(code, ''), stopped: { name: 'SyntaxError', message: '', line: 2 }, tests: [] }))
+    open('write-code')
+    await screen.findByTestId('code-input')
+    await run()
+    expect(output()).toContain('It should give8')
+  })
+
   it('judges nothing when the code could not be run', async () => {
     ran.mockImplementation(() => { throw new Error('offline') })
     open('write-code')

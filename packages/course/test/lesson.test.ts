@@ -165,6 +165,12 @@ it('reads bold words, maths and defined terms out of a line', () => {
   expect(pieces('**rise** $x$ [[run|across]]').map(p => p.kind)).toEqual(['bold', 'words', 'maths', 'words', 'term'])
 })
 
+it('stresses a word between single stars, and leaves sums alone', () => {
+  const read = (text: string) => pieces(text).map(({ kind, body }) => `${kind}:${body}`)
+  expect(read('It means *out of 100*.')).toEqual(['words:It means ', 'stress:out of 100', 'words:.'])
+  for (const sum of ['2 * 3 * 4', '2*3*4', 'a*b* c', '* before -. Work out 3 * 4']) expect(read(sum)).toEqual([`words:${sum}`])
+})
+
 it('rejects an empty answer key with a repair command', () => {
   const pad = example('keypad')
   const page = { ...pad, input: { ...pad.input as object, worked: {} } }

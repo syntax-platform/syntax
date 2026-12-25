@@ -143,6 +143,9 @@ const DOES: Record<string, (a: number, b: number) => number> = { adds: (a, b) =>
 const NOUN: Record<string, string> = { adds: 'Adding', multiplies: 'Multiplying', subtracts: 'Subtracting', divides: 'Dividing' }
 const SIGN: Record<string, string> = { adds: '+', multiplies: '×', subtracts: '-', divides: '÷' }
 
+/** A rounded entry stands for the whole number of places it leaves out: 0.33 for 4 ÷ 12. */
+const lastPlace = (entry: string) => { const places = /\.(\d+)$/.exec(entry.trim())?.[1]?.length; return places ? 10 ** -places : 0 }
+
 /** A reply that says a wrong answer comes from one kind of sum, when it comes from another. `shown`: what the page says. */
 export function wrongReply(entry: string, say: string, shown: string): string | null {
   const wrong = valueOf(entry)
@@ -151,7 +154,7 @@ export function wrongReply(entry: string, say: string, shown: string): string | 
   // "That is 3% + 5%", said of 3.
   const named = /^(?:that|this|it)(?:'s| is| looks like| would be)(?: just| only)? ([^.;,!?—a-z]*\d[^;,!?—a-z]*?)(?:[.;,!?](?:\s|$)|\s[—–]\s|$)/i.exec(plain(say))
   const own = named && work(tokens(named[1]!).filter(token => token.is !== 'stop'))
-  if (own?.ops && !/[=]/.test(named![1]!) && !same(own.value) && !same(own.value * 100) && Math.abs(own.value - wrong) > 0.01 * Math.abs(wrong)) return `${written(own.text)} is ${own.percent ? `${Number((own.value * 100).toFixed(4))}%` : Number(own.value.toFixed(4))}.`
+  if (own?.ops && !/[=]/.test(named![1]!) && !same(own.value) && !same(own.value * 100) && Math.abs(own.value - wrong) > Math.max(0.01 * Math.abs(wrong), lastPlace(entry))) return `${written(own.text)} is ${own.percent ? `${Number((own.value * 100).toFixed(4))}%` : Number(own.value.toFixed(4))}.`
   const says = Object.keys(SAYS).find(kind => SAYS[kind]!.test(say.trim()))
   if (!says) return null
   const all = numbersIn(shown)

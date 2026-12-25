@@ -1,3 +1,5 @@
+import type { LessonReading } from '@syntax-platform/course'
+import { noteFor } from '../lesson/screen/Note'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -59,7 +61,7 @@ function lesson(pages: unknown[]) {
 }
 
 describe('the three new questions', () => {
-  afterEach(() => cleanup())
+  afterEach(() => { cleanup(); localStorage.clear() })
 
   it('lets the checker accept them, and refuse a pair that repeats a side', () => {
     expect(siteCourseKinds.names()).toEqual(expect.arrayContaining(['choose-many', 'match-pairs', 'put-in-order']))
@@ -148,6 +150,20 @@ describe('the three new questions', () => {
     expect(left().getAttribute('aria-label')).not.toContain('joined')
   })
 
+  it('checks with Enter once the last pair is joined, and does not take it apart', () => {
+    const only = lesson([{ id: 'q', kind: 'match-pairs', input: pairs }])
+    render(<CourseRemakePage onBack={() => {}} courseId={only.id} lessonId="rise" course={only} onNavigate={vi.fn()} />)
+    for (const { id } of pairs.pairs) {
+      for (const side of ['left', 'right']) {
+        const tile = screen.getByTestId(`match-${side}-${id}`)
+        tile.focus()
+        fireEvent.click(tile)
+      }
+    }
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
+    expect(screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')).toBe('right')
+  })
+
   it('keeps the pairs that were right after a miss, and marks only the others', () => {
     const course = lesson([{ id: 'q', kind: 'match-pairs', input: pairs }])
     render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
@@ -208,6 +224,23 @@ describe('the three new questions', () => {
     expect(screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')).toBe('right')
   })
 
+  it('can be finished with Enter: it checks from a slider and flips a switch', () => {
+    const slide = { prompt: 'Make the bill £46.', controls: [{ name: 'tip', min: 0, max: 30, step: 5, unit: '%' }], results: [{ name: 'bill', formula: '40 * (1 + tip / 100)', unit: '£' }], goal: 'bill = 46' }
+    const first = lesson([{ id: 'q', kind: 'change-and-see', input: slide }])
+    const { unmount } = render(<CourseRemakePage onBack={() => {}} courseId={first.id} lessonId="rise" course={first} onNavigate={vi.fn()} />)
+    const slider = screen.getByRole('slider')
+    fireEvent.change(slider, { target: { value: '3' } })
+    fireEvent.keyDown(slider, { key: 'Enter' })
+    expect(screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')).toBeTruthy()
+    unmount()
+    localStorage.clear()
+    const light = { prompt: 'Light it.', controls: [{ name: 'main' }], results: [{ name: 'lamp', formula: 'main' }], goal: 'lamp' }
+    const second = lesson([{ id: 'q', kind: 'change-and-see', input: light }])
+    render(<CourseRemakePage onBack={() => {}} courseId={second.id} lessonId="rise" course={second} onNavigate={vi.fn()} />)
+    expect(fireEvent.keyDown(screen.getByRole('switch'), { key: 'Enter' })).toBe(true)
+    expect(screen.getByTestId('page-lesson-remake').textContent).not.toContain('Change Something First')
+  })
+
   it('keeps covered results to itself until Check, and covers them again for the next try', () => {
     const input = { prompt: 'Make the bill £46.', cover: true, controls: [{ name: 'tip', min: 0, max: 30, step: 5, unit: '%' }], results: [{ name: 'bill', formula: '40 * (1 + tip / 100)', unit: '£' }], goal: 'bill = 46' }
     const course = lesson([{ id: 'q', kind: 'change-and-see', input }])
@@ -245,6 +278,15 @@ describe('the three new questions', () => {
     luck.mockRestore()
     fireEvent.change(screen.getByRole('slider'), { target: { value: '1' } })
     expect(said()).toBe('')
+  })
+
+  it('says only the way in to somebody who worked the puzzle out, and every step when the answer is shown', () => {
+    const at = (phase: string, kind: string, rightWords: string, why: string) => noteFor({ phase, why, rightWords, note: '', page: { kind } } as unknown as LessonReading)
+    const steps = '**Kit: 2nd.** A clue says so.\nThat leaves **Lee: 1st**.'
+    expect(at('right', 'solve-clues', '1st Lee, 2nd Kit', steps)).toMatchObject({ title: 'Yes', body: 'The way in: **Kit: 2nd.** A clue says so.' })
+    expect(at('reveal', 'solve-clues', '1st Lee, 2nd Kit', steps)?.body).toContain('That leaves')
+    expect(at('right', 'fill-gaps', '`back`, `loop`', 'Why.')?.title).toBe('Yes')
+    expect(at('right', 'fill-gaps', '`back`', 'Why.')?.title).toBe('Yes, `back`')
   })
 
   it('marks the clue a full board breaks, and no other', () => {

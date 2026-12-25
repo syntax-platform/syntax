@@ -5,11 +5,12 @@ import { OfficialSeal } from './OfficialSeal'
 import { HUE_BASE_HEX, type SyntaxHue } from './palette'
 import { PixelSceneCanvas } from './PixelSceneCanvas'
 import { SCENE_SKILLS, type SceneId } from './scenes'
+import type { Sculpted } from './sculpture'
 import { useTilt } from './useTilt'
 import './holoCard.css'
 
 export interface HoloCardProps {
-  scene: SceneId
+  scene: SceneId | Sculpted
   title: string
   subject: string
   hue: SyntaxHue
@@ -64,7 +65,7 @@ export function HoloCard({
   }, [flipped, reduced, turn])
 
   const look = foil ? 'Foil' : 'Earned'
-  const skills = SCENE_SKILLS[scene] ?? facts.slice(0, 2).map(fact => ({ name: fact, detail: '' }))
+  const skills = SCENE_SKILLS[scene as SceneId] ?? facts.slice(0, 2).map(fact => ({ name: fact, detail: '' }))
   const shine = foil && <m.div className="hc-sheen-layer" aria-hidden="true" style={{ x: sheenX, y: sheenY }} />
   const lamplight = <m.div className="hc-lamp-layer" aria-hidden="true" style={{ x: sheenX, y: sheenY, opacity: lamp }} />
   const edge = foil && hero && (

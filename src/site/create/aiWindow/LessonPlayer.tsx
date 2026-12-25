@@ -43,7 +43,7 @@ export interface LessonPlayerProps {
   endNote?: ReactNode
 }
 
-const OWN_ENTER = 'a[href], .sx-key-tool, .sx-lesson-link, .sx-lesson-quiet, .sx-part button, input, textarea, [contenteditable="true"]'
+const OWN_ENTER = 'a[href], .sx-key-tool, .sx-lesson-link, .sx-lesson-quiet, .sx-part button, [role="switch"], input:not([type="range"]), textarea, [contenteditable="true"]'
 const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal: 'shown' }
 /** The lesson never gets shorter than its tallest page so far, up to this, so a chat does not jump about. */
 const HELD = 400

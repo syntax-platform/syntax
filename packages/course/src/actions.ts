@@ -253,11 +253,11 @@ export const ACTIONS = {
   read_kind: {
     does: DOES.read_kind,
     ...ROUTES.read_kind, gate: 'anyone',
-    input: z.object({ kind: z.string().min(1).describe('One or more, like "choose-one, read-code".') }),
+    input: z.object({ kind: z.string().min(1).describe('One, like "read-code". Several, with commas, come in short.') }),
     answer: z.object({
       version: z.string(), kind: z.string(), purpose: z.string(), task: z.string(),
       input: z.unknown(), answer: z.unknown().optional(), example: z.unknown(), advice: z.unknown(),
-    }).or(z.object({ version: z.string(), kinds: z.array(z.unknown()) })),
+    }).or(z.object({ version: z.string(), kinds: z.array(z.unknown()), more: z.string().optional() })),
   },
   check_course: {
     does: DOES.check_course,
@@ -513,7 +513,7 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
   if (name === 'write_lesson') {
     properties.pages = {
       type: 'array', description: 'The pages in order, 7 to 9. After a refusal, only the pages you change.',
-      items: { type: 'object', required: ['kind', 'input'], properties: { at: { type: 'integer', description: 'After a refusal only: its number.' }, kind: { type: 'string' }, before: { type: 'array', items: { type: 'object', description: BEFORE } }, input: { type: 'object', description: 'What this kind takes, as plan_course showed. read_kind has the rest.' } } },
+      items: { type: 'object', required: ['kind'], additionalProperties: true, description: 'With the fields its kind takes, as plan_course showed them.', properties: { at: { type: 'integer', description: 'After a refusal only: its number.' }, kind: { type: 'string' }, before: { description: 'Shown above the question: a text, or a list of texts and figures.' } } },
     }
   }
   if (name === 'create_course') {

@@ -552,6 +552,39 @@ export function slidesTo(sent: unknown): boolean {
   return parsed.success && aimsOf(parsed.data).some(aim => aim && !aim.best && typeof aim.value === 'number' && isLamp(parsed.data, aim.name))
 }
 
+/** The numbers a range cannot pass: a share, a week, a year, a clock, a turn. */
+const WHOLE = new Set([1, 7, 12, 24, 30, 31, 60, 100, 360, 365])
+/** A slider whose one answer is its very end, with two more steps past it. The end was only where the author stopped
+ *  counting, unless the page speaks of it. */
+export function widened(sent: unknown, above = ''): unknown {
+  // Only the shape: the check that follows is the one this puts right.
+  const parsed = shape.safeParse(sent)
+  if (!parsed.success || parsed.data.controls.length !== 1) return sent
+  const [control] = parsed.data.controls
+  if (!control || kindOfControl(control) !== 'number' || control.unit === '%' || WHOLE.has(control.max!)) return sent
+  if (plainNumbers(`${parsed.data.prompt} ${above}`).has(control.max!)) return sent
+  try {
+    const { right, goal } = triedOf(parsed.data)
+    if (bestsIn(goal).length || !right.length || !right.every(one => one[control.name] === stopsOfControl(control).at(-1))) return sent
+    const more = { ...(sent as ChangeAndSeeInput), controls: [{ ...(sent as ChangeAndSeeInput).controls[0]!, max: control.max! + 2 * (control.step ?? 1) }] }
+    return changeAndSeeInput.safeParse(more).success ? more : sent
+  } catch { return sent }
+}
+
+/** Words that say a question is in English, so that an English sentence is not put into a Spanish course. */
+const ENGLISH = /\b(?:the|until|with|your|what|how|which|this|makes?|find|set|turn|get)\b/i
+/** The goal in the question's own words, where the author forgot to say it: Stop when "Current" shows 2 A. */
+export function goalSaid(sent: unknown): unknown {
+  if (!poorToTry(sent).some(({ code }) => code === 'goal-unsaid')) return sent
+  const input = changeAndSeeInput.parse(sent)
+  if (!ENGLISH.test(input.prompt)) return sent
+  const aims = aimsOf(input)
+  if (aims.length > 2 || aims.some(aim => !aim || aim.best || !isLamp(input, aim.name))) return sent
+  const asked = aims.map(aim => `"${labelOf(named(input, aim!.name))}" ${typeof aim!.value === 'boolean' ? 'is' : 'shows'} ${sayAim(input, aim!)}`).join(' and ')
+  const prompt = `${input.prompt.replace(/([^.!?])$/, '$1.')} Stop when ${asked}.`
+  return prompt.length > 400 ? sent : { ...(sent as object), prompt }
+}
+
 /** What makes a page that works a poor one to learn from. Only a new lesson is held to it. */
 export function poorToTry(sent: unknown): { code: 'nothing-to-find' | 'goal-unsaid' | 'not-drawn' | 'yes-or-no' | 'told-not-held'; message: string }[] {
   const parsed = changeAndSeeInput.safeParse(sent)
@@ -568,7 +601,7 @@ export function poorToTry(sent: unknown): { code: 'nothing-to-find' | 'goal-unsa
   if (loose) found.push({ code: 'told-not-held', message: `The question says what "${labelOf(loose)}" is, and the learner can still change it and be right another way.` })
   const said = plainNumbers(input.prompt)
   const tested = aimsOf(input).filter(aim => typeof aim?.value === 'number' && !aim.best)
-  if (LOOKS.test(input.prompt) || (tested.length && !tested.some(aim => said.has(Number(aim!.value))))) found.push({ code: 'goal-unsaid', message: `The learner is done when ${input.goal}, and the question never says so.` })
+  if ((LOOKS.test(input.prompt) && !/ Stop when "/.test(input.prompt)) || (tested.length && !tested.some(aim => said.has(Number(aim!.value))))) found.push({ code: 'goal-unsaid', message: `The learner is done when ${input.goal}, and the question never says so.` })
   return found
 }
 

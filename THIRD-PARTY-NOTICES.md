@@ -197,6 +197,16 @@ The scenes on the website are finished pixel art by these artists, kept in `webs
 | `moon-and-sea.png` | [Moon and Sea Pixel Art Background](https://opengameart.org/content/moon-and-sea-pixel-art-background) by CraftPix.net | [OGA-BY 3.0](https://static.opengameart.org/OGA-BY-3.0.txt) | The layers are joined |
 | `blue-star.png`, `blue-planet.png` | [Warped Space Shooter](https://opengameart.org/content/warped-space-shooter) by Luis Zuno (Ansimuz) | CC0 | The sky's two layers are joined |
 
+## Shapes of the course pictures
+
+The shapes in `src/site/pixelCards/shapes/` are made from the icons of [Game-icons.net](https://game-icons.net) ([game-icons/icons](https://github.com/game-icons/icons), commit `82d948812bfe3f269ef8f731dcdb07b08160edc4`, taken from the npm package `@iconify-json/game-icons`), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), and CC0 where the icon is by Viscious Speed or Zeromancer.
+
+Icons made by Lorc, Delapouite, John Colburn, Felbrigg, John Redman, Carl Olsen, Sbed, PriorBlue, Willdabeast, Viscious Speed, Lord Berandas, Irongamer, HeavenlyDog, Lucas, Faithtoken, Skoll, Andy Meneely, Cathelineau, Kier Heyl, Aussiesim, Sparker, Zeromancer, Rihlsul, Quoting, Guard13007, DarkZaitzev, SpencerDub, GeneralAce135, Zajkonur, Catsu, Starseeker, Pepijn Poolman, Pierre Leducq, Caro Asercion and SeregaCthtuf.
+
+Changes: `scripts/shapes.mjs` leaves some out, trims the rest and makes them 52 pixels wide, and `sculpture.ts` draws them as solid objects in Syntax's pixel style.
+
+The signs and everyday things that set lacks are made from [Material Design Icons](https://github.com/Templarian/MaterialDesign) by Pictogrammers (Austin Andrews and contributors), taken from the npm package `@iconify-json/mdi` 1.2.3 and licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They are the ones named in `SIGNS` in `scripts/shapes.mjs`; none is a company's logo. Changes: the same as above.
+
 ## Tools the website is built with
 
 Astro (MIT) builds the website. It is used as an installed package and is not copied into this repository.

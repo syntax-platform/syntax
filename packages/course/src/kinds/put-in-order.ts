@@ -39,8 +39,13 @@ export type PutInOrderInput = z.infer<typeof putInOrderInput>
 const STORES = /^(?:(?:let|const|var|int|double|float|boolean|String)\s+)?([A-Za-z_]\w*)\s*=\s*([^=()[\]{}]+?);?$/
 const codeOf = (label: string) => label.replace(/^`(.*)`$/, '$1')
 
-/** Two lines of a program that only store something, neither of them using the other: either may come first. */
+/** `print("Hi")`: fixed words, so it does not matter what is stored by then. An f-string is not fixed. */
+const SHOWS_WORDS = /^(?:print|console\.log|System\.out\.println)\((?:"[^"]*"|'[^']*')\);?$/
+
+/** Two lines of a program that only store something, neither of them using the other, or one that stores and one that
+ *  shows fixed words: either may come first. */
 function eitherWay(one: string, other: string): boolean {
+  if ([[one, other], [other, one]].some(([store, show]) => STORES.test(codeOf(store!)) && SHOWS_WORDS.test(codeOf(show!)))) return true
   const [a, b] = [STORES.exec(codeOf(one)), STORES.exec(codeOf(other))]
   const uses = (said: string, name: string) => new RegExp(`\\b${name}\\b`).test(said.replace(/"[^"]*"|'[^']*'/g, ''))
   return !!a && !!b && a[1] !== b[1] && !uses(a[2]!, b[1]!) && !uses(b[2]!, a[1]!)

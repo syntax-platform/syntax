@@ -1,12 +1,13 @@
 import { buildPixelPalette, type SyntaxHue } from './palette'
 import { renderPixelScene, type SceneId } from './scenes'
+import type { Sculpted } from './sculpture'
 import { PixelStage } from './stage'
 
 /** Where the light comes from, -1 to 1 each way, or null when nobody is moving it. */
 export type PixelLight = { x: number; y: number } | null
 
 /** Everything a pixel picture is, in plain values, so the page and the painter's own thread draw exactly the same one. */
-export type Picture = { w: number; h: number; dark: boolean; scene: SceneId; hue: SyntaxHue; foil?: boolean; bare?: boolean }
+export type Picture = { w: number; h: number; dark: boolean; scene: SceneId | Sculpted; hue: SyntaxHue; foil?: boolean; bare?: boolean }
 
 export interface Drawing {
   image: ImageData

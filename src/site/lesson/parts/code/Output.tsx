@@ -109,7 +109,7 @@ export function Output({ language, tests, run, live, over, stale, failed, line, 
       <div className="sx-code-shown" role="log">
         {played ? played : failed && !live ? <p className="sx-code-end">The code could not be run. Check your connection, then press Run again.</p>
           : live ? (live.length ? <pre>{live.join('\n')}</pre> : <p className="sx-code-idle sx-code-wait">Running</p>)
-          : run?.stopped && !over ? <>{run.printed.length ? <pre>{run.printed.join('\n')}</pre> : null}<p className="sx-code-end">{line ? stoppedAt(line) : <Rich text={why} />}</p></>
+          : run?.stopped && !over ? <>{run.printed.length ? <pre>{run.printed.join('\n')}</pre> : null}<p className="sx-code-end">{line ? stoppedAt(line) : <Rich text={why} />}</p><div className="sx-code-aim"><Case test={test} language={language} /><Body test={test} first={false} run={null} language={language} /></div></>
           : (
             <>
               {own ? <div className="sx-code-own"><h4>It printed</h4><pre>{own}</pre></div> : null}

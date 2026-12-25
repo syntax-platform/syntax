@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import type { CourseDoc, LessonDoc, Problem } from '@syntax-platform/course'
-import { afterLesson, checkPlan, cluesMended, courseOf, howToMend, howToPlan, keyOf, lessonProblems, mendPages, nextLesson, pagesNamed, planGoesOn, planKept, tidyPages, wordsMet, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { afterLesson, checkPlan, cluesMended, courseOf, howToMend, howToPlan, keyOf, lessonProblems, mendPages, nextLesson, pagesNamed, planGoesOn, planKept, tidyPages, withoutExtras, wordsMet, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { applyCourseOps, checkWholeCourse, createCourse, kinds, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { coursePlans } from './db/schema.ts'
@@ -122,12 +122,12 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   if ('fix' in whole) return fail(422, `Nothing was saved. ${whole.fix}`)
   const words = whole.mended ? [...draft!.words.filter(old => !sent.some(({ word }) => word === old.word)), ...sent] : sent
 
-  const lesson = { id: lessonId, name: planned.name, pages: tidyPages(whole.pages, `${plan.topic} ${plan.name}`) as LessonDoc['pages'] }
+  const lesson = { id: lessonId, name: planned.name, pages: withoutExtras(tidyPages(whole.pages, `${plan.topic} ${plan.name}`), kinds) as LessonDoc['pages'] }
   const mended = cluesMended(whole.pages, lesson.pages)
   // Everything at once: what is wrong inside a page, and what is wrong with it as a lesson, so one more try is enough.
   const readable = lesson.pages.every(page => page?.input && typeof page.input === 'object')
   const poor = [...(readable ? lessonProblems(plan, course, lesson, words) : []), ...checkWholeCourse(courseOf(plan, [lesson]), actor).problems]
-  const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '') || 'pages'
+  const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '').replace(/^(pages\[\d+\])\.input\b/, '$1') || 'pages'
   const saved = poor.length
     ? { ...fail(422, 'This lesson is not ready for its learner.'), problems: onceEach(poor.map(problem => ({ ...problem, at: here(problem.at) }))) }
     : course
@@ -139,7 +139,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     // Where a problem is, as the one who wrote the lesson knows it.
     const problems = saved.problems.map(problem => ({ ...problem, at: here(problem.at) }))
     if (readable) await changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: { pages: lesson.pages as unknown as Record<string, unknown>[], words, refused: pagesNamed(problems) } } }))
-    return { ...saved, problems, next: readable ? howToMend(problems) : 'Nothing was saved. Every page needs "kind" and "input". Send the whole lesson again.' }
+    return { ...saved, problems, next: readable ? howToMend(problems) : 'Nothing was saved. Every page needs its "kind" and the fields of that kind. Send the whole lesson again.' }
   }
   await changePlan(db, courseId, ({ drafts, ...now }) => {
     const { [lessonId]: _, ...others } = drafts ?? {}

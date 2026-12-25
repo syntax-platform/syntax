@@ -46,7 +46,7 @@ it('shows an AI every tool in about 7 KB, with each edit by its arguments and a 
   assert.match(edit.properties.ops.items.properties.args.description, /page\.move \{ lessonId, pageId, toLessonId\?, to \}/)
   assert.ok(edit.required.includes('ops') && edit.required.includes('courseId'))
   const written = (inputJsonSchema('write_lesson') as any).properties.pages.items
-  assert.deepEqual(Object.keys(written.properties), ['at', 'kind', 'before', 'input'])
+  assert.deepEqual(Object.keys(written.properties), ['at', 'kind', 'before'])
   const page = (inputJsonSchema('create_course') as any).properties.course.properties.lessons.items.properties.pages.items
   assert.deepEqual(Object.keys(page.properties).sort(), ['before', 'id', 'input', 'kind', 'task'])
   assert.match(page.properties.input.description, /read_kind/)

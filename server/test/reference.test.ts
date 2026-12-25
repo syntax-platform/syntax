@@ -30,6 +30,12 @@ it("gives one kind whole, and passes its own example through the course check", 
     assert.equal(checked.body.ok, true, `${kind}: ${JSON.stringify(checked.body.problems)}`)
   }
   assert.ok((await t.call('GET', '/api/reference/choose-one')).body.answer, 'question kinds carry their answer shape')
+  // Several at once come in short: whole, they filled a quarter of a free chat.
+  const several = (await t.call('GET', '/api/reference/keypad,change-and-see')).body
+  assert.deepEqual(several.kinds.map((k: { kind: string }) => k.kind), ['keypad', 'change-and-see'])
+  assert.match(several.kinds[1].fields, /prompt, controls: \[\{name, .*min\?/)
+  assert.ok(JSON.stringify(several).length < 3000, `${JSON.stringify(several).length} characters`)
+  assert.equal((await t.call('GET', '/api/reference/keypad,choose-two')).status, 404)
   const missing = await t.call('GET', '/api/reference/choose-two')
   assert.equal(missing.status, 404)
   assert.equal(missing.body.code, 'not_found')

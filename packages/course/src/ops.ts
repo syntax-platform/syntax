@@ -242,7 +242,7 @@ const OPS = [
         before: Page.shape.before.nullable(),
         kind: z.string().min(1).optional(),
         task: z.string().trim().max(60, 'A task line is at most 60 characters.').optional(),
-        input: z.unknown(),
+        input: z.unknown().optional(),
       })
       .strict(),
     apply(course, { lessonId, pageId, kind, task, input, before: content }) {
@@ -252,7 +252,7 @@ const OPS = [
       const at = lesson.pages.findIndex(page => page.id === pageId)
       if (at < 0) return noPage(lesson, pageId)
       const before = lesson.pages[at]!
-      const next: PageDoc = { ...before, kind: kind ?? before.kind, input }
+      const next: PageDoc = { ...before, kind: kind ?? before.kind, input: input === undefined && !kind ? before.input : input }
       if (content === null) delete next.before
       else if (content) next.before = content
       if (task !== undefined) {

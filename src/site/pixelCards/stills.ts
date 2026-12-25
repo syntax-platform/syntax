@@ -2,6 +2,7 @@ import { whenIdle } from '../core/whenIdle'
 import type { CourseCoverCourse } from '../components/CourseCover'
 import { sceneForLesson } from './courseSceneMap'
 import { drawing, type Picture } from './picture'
+import { isSculpted, shapeHere } from './sculpture'
 import { STAGE_H, STAGE_W } from './stage'
 
 /** The moment of its loop a picture stands still at: every scene is at its fullest here. */
@@ -47,6 +48,8 @@ export function putStill(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2
 export function drawAhead(courses: readonly Pick<CourseCoverCourse, 'id' | 'hue' | 'art'>[]): () => void {
   const night = document.documentElement.dataset.theme === 'dark'
   return later([night, !night].flatMap(dark => courses.flatMap(({ id, hue, art }) => [false, true].map(bare => () => {
-    stillOf({ scene: sceneForLesson(id, art), hue, dark, w: STAGE_W, h: STAGE_H, foil: false, bare })
+    const scene = sceneForLesson(id, art)
+    // One whose shape is not here yet waits for the page that shows it: drawing ahead never downloads.
+    if (!isSculpted(scene) || shapeHere(scene)) stillOf({ scene, hue, dark, w: STAGE_W, h: STAGE_H, foil: false, bare })
   }))))
 }

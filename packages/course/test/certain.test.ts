@@ -41,6 +41,8 @@ describe('certainFaults', () => {
   it('finds a reply that names a mistake which gives another answer', () => {
     const pad = (prompt: string, entry: string, say: string) => codes(page('keypad', { prompt, sameAs: '1', mistakes: [{ entry, say }] }))
     expect(pad('A battery gives 9 volts. There are 1.5 of them.', '13.5', 'That adds. Which is it?')).toEqual(['mistakes[0].say wrong-reply'])
+    // A rounded entry is that sum.
+    expect(pad('4 V across 12 ohms.', '0.33', 'That is 4 ÷ 12. Which goes on top?')).toEqual([])
     expect(pad('How many 10%s are in 35%?', '3', 'That looks like 3% + 5%. Look again.')).toEqual(['mistakes[0].say wrong-reply'])
     expect(pad('12 boxes with 18 pencils in each. How many?', '30', 'That adds the boxes and the pencils.')).toEqual([])
     expect(pad('12 boxes with 18 pencils in each. How many?', '31', 'That adds, with a slip.')).toEqual([])

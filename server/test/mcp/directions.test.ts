@@ -45,10 +45,11 @@ it('serves the directions every way a host can read them', async () => {
     // 5. As prompts, which some apps list as commands.
     assert.deepEqual((await client.listPrompts()).prompts.map(p => p.name), SKILLS.map(s => s.name))
     assert.match(((await client.getPrompt({ name: 'make-a-course' })).messages[0]!.content as { text: string }).text, /^# Make a Syntax course/)
-    // 6. The guide tool, for hosts with none of these: the main skill and the topics to open, then each topic.
+    // 6. The guide tool, for hosts with none of these: how to change a course and the topics to open, then each topic.
     const guide = async (args: Record<string, unknown>) => (await client.callTool({ name: 'guide', arguments: args }) as any).content[0].text as string
     const start = await guide({})
-    assert.ok(start.startsWith(skill.body))
+    assert.match(start, /^# Syntax courses[\s\S]*call plan_course[\s\S]*## Change[\s\S]*edit_course/)
+    assert.ok(start.length < 1500, 'plan_course hands out the rest, so it is not read twice')
     for (const { name, body } of SKILLS) {
       assert.match(start, new RegExp(`^- ${name}: `, 'm'))
       assert.ok((await guide({ topic: name })).startsWith(body))
