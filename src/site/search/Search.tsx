@@ -7,7 +7,6 @@ import { logInfo, logWarn } from '../core/log'
 import { getNextLessonForCourse, useSiteCourses } from '../courses'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { LessonPicture } from '../pixelCards/LessonTile'
-import { Slot } from '../slots/Part'
 import { hideAtEnd, showAtEnd, useAtEnd } from '../shell/barEnd'
 import { moving } from '../shell/travel'
 import { quietFocus } from '../ui/quietFocus'
@@ -229,7 +228,6 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
                 <button type="button" onClick={() => choose({ kind: 'place', id: 'community', title: 'Community', path: '/community' })}>Look on Community</button>
               </div>
             )}
-            <Slot id="search.results.end@1" model={{ query: words.trim() }} className="sx-find-slot" />
             </div>
           </div>
         </div>

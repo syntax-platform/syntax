@@ -1,5 +1,4 @@
 import type { HTMLAttributes, ReactNode } from 'react'
-import { Part } from '../../slots/Part'
 import './lane.css'
 
 export type LaneSize = 'default' | 'compact'
@@ -24,17 +23,15 @@ export function Lane({
     .join(' ')
 
   return (
-    <Part id="ui.lane@1" model={{ size }}>
-      <div
-        role="region"
-        aria-label={ariaLabel}
-        className={classes}
-        data-lane-size={size}
-        data-testid={testId}
-        {...rest}
-      >
-        {children}
-      </div>
-    </Part>
+    <div
+      role="region"
+      aria-label={ariaLabel}
+      className={classes}
+      data-lane-size={size}
+      data-testid={testId}
+      {...rest}
+    >
+      {children}
+    </div>
   )
 }

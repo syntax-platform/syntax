@@ -219,7 +219,6 @@ export function AddImportPanel({
                     name: previewDraft.name,
                     cover: previewDraft.cover,
                   })}
-                  showBadgeSlot={false}
                   showProgressLine={false}
                 />
               ) : (

@@ -1,5 +1,4 @@
 import type { HTMLAttributes, ReactNode } from 'react'
-import { Part } from '../../slots/Part'
 import './island.css'
 
 export type IslandElement = 'section' | 'div' | 'header' | 'article'
@@ -32,11 +31,9 @@ export function Island({
     .join(' ')
 
   return (
-    <Part id="ui.island@1" model={{ variant: 'plain', interactive }}>
-      <Tag className={classes} {...rest}>
-        {children}
-      </Tag>
-    </Part>
+    <Tag className={classes} {...rest}>
+      {children}
+    </Tag>
   )
 }
 

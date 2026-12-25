@@ -26,10 +26,6 @@ Syntax's own courses are files in `courses/`. These docs are in `docs/`.
 
 **One list of changes.** `src/site/whatsNew/updates.json` is the app's What's New and the website's changelog, one entry for each version ([how to write one](../running/releases.md#write-what-is-new)).
 
-## Extensions
-
-A course, a tool or a change to Syntax is real code, like a mod in a game. The places an extension can plug into are in `src/site/slots`. Whatever an extension does, core Syntax keeps working: a part that breaks is replaced by what Syntax would have shown there, and the failure is reported.
-
 ## Pop-ups on a Phone
 
 Every sheet, menu and dialog closes with a swipe down on a phone. Use `Sheet`, `MenuPanel`, `Dialog` or `ConfirmDialog` from `src/site/ui`, which already do it. A test fails on a pop-up drawn any other way.

@@ -50,7 +50,6 @@ const AskMakes = lazy(() => import('./create/AskMakes'))
 export interface SiteAppProps {
   channelOverride?: SyntaxChannel
   routerHook?: BaseLocationHook
-  startedWithoutExtensions?: boolean
   catalogStatusOverride?: CatalogStatus
   isOfflineOverride?: boolean
 }
@@ -66,7 +65,7 @@ const pushNotice = (message: string, onUndo?: () => void, actionLabel?: string) 
 // A notice carries at most one action (map section 2): "Undo", "Start" or "See it".
 const pushActionNotice = (message: string, action?: { label: string; onPress: () => void }) => pushNotice(message, action?.onPress, action?.label)
 
-function SiteAppInner({ channelOverride, startedWithoutExtensions = false, catalogStatusOverride, isOfflineOverride }: Omit<SiteAppProps, 'routerHook'>) {
+function SiteAppInner({ channelOverride, catalogStatusOverride, isOfflineOverride }: Omit<SiteAppProps, 'routerHook'>) {
   const [location, setLocation] = useLocation()
   const search = useSearch()
   const { account } = useAccountState()
@@ -212,12 +211,10 @@ function SiteAppInner({ channelOverride, startedWithoutExtensions = false, catal
     <Shell
       route={route}
       account={account}
-      firstName={account ? account.firstName || account.displayName.trim().split(/\s+/)[0] || null : null}
       channel={channel}
       menu={siteMenu}
       profileMenu={profileMenu}
       doings={doings}
-      startedWithoutExtensions={startedWithoutExtensions}
       onNavigate={go}
       onBack={back}
       onRetryError={stopErrorPreview}

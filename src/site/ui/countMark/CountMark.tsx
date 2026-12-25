@@ -1,5 +1,4 @@
 import type { HTMLAttributes, ReactNode } from 'react'
-import { Part } from '../../slots/Part'
 import './countMark.css'
 
 export interface CountMarkProps extends HTMLAttributes<HTMLSpanElement> {
@@ -20,26 +19,18 @@ export function CountMark({
   ...rest
 }: CountMarkProps) {
   const display = value !== undefined ? value : children
-  const modelValue =
-    value !== undefined
-      ? value
-      : typeof children === 'string' || typeof children === 'number'
-        ? children
-        : ''
   const resolvedAriaLabel = ariaLabel ?? label
 
   return (
-    <Part id="ui.count-mark@1" model={{ value: modelValue }} asSpan={true}>
-      <span
-        className={className ? `sx-count-mark ${className}` : 'sx-count-mark'}
-        aria-label={resolvedAriaLabel}
-        {...rest}
-      >
-        <svg className="sx-count-mark-outline" aria-hidden="true" focusable="false">
-          <rect className="sx-count-mark-outline-rect" vectorEffect="non-scaling-stroke" />
-        </svg>
-        {display}
-      </span>
-    </Part>
+    <span
+      className={className ? `sx-count-mark ${className}` : 'sx-count-mark'}
+      aria-label={resolvedAriaLabel}
+      {...rest}
+    >
+      <svg className="sx-count-mark-outline" aria-hidden="true" focusable="false">
+        <rect className="sx-count-mark-outline-rect" vectorEffect="non-scaling-stroke" />
+      </svg>
+      {display}
+    </span>
   )
 }

@@ -3,7 +3,6 @@ import { BadgeCheck, Check, ChevronDown } from 'lucide-react'
 import { byLine, getNextLessonForCourse } from '../courses'
 import { CourseGround, courseColorVars, LessonSteps } from '../home/HomeDecor'
 import { LessonObject, LessonPicture } from '../pixelCards/LessonTile'
-import { Part, Slot } from '../slots/Part'
 import { formatCardAriaLabel, getCourseState } from './libraryModel'
 import type { YourLesson } from './yours'
 
@@ -43,44 +42,41 @@ export const CourseRow = memo(function CourseRow({ lesson, open, beside, isOffli
   const inside = `library-open-${course.id}`
   return (
     <li className="sx-crow sx-course-colors" data-open={open || undefined} data-unfolded={unfolded || undefined} data-state={state} data-muted={course.disabled || undefined} data-just-added={justAdded || undefined} data-row={course.id} style={courseColorVars(course.hue)}>
-      <Part id="library.card.cover@1" model={{ course, isOffline, justAdded }}>
-        <button
-          type="button"
-          className="sx-crow-press"
-          aria-label={formatCardAriaLabel(course, isOffline)}
-          aria-expanded={beside ? undefined : open}
-          aria-controls={unfolded ? inside : undefined}
-          aria-current={beside && open ? 'true' : undefined}
-          data-testid="library-course-row"
-          data-course-id={course.id}
-          onClick={() => onPress(course.id)}
-        >
-          {unfolded ? (
-            <>
-              <CourseGround courseId={course.id} />
-              <LessonObject lesson={course} className="sx-crow-object" />
-            </>
-          ) : (
-            <span className="sx-crow-picture">
-              <LessonPicture lesson={course} />
-            </span>
-          )}
-          <span className="sx-crow-words">
-            <span className="sx-crow-name">
-              <span>{course.name}</span>
-              {origin === 'syntax' && <BadgeCheck className="sx-crow-official" strokeWidth={2.2} role="img" aria-label="Official" />}
-              <Slot id="library.card.badge@1" model={{ course }} />
-            </span>
-            <span className="sx-crow-line">
-              {state === 'finished' && <Check strokeWidth={3} aria-hidden="true" />}
-              {where(lesson)}
-            </span>
+      <button
+        type="button"
+        className="sx-crow-press"
+        aria-label={formatCardAriaLabel(course, isOffline)}
+        aria-expanded={beside ? undefined : open}
+        aria-controls={unfolded ? inside : undefined}
+        aria-current={beside && open ? 'true' : undefined}
+        data-testid="library-course-row"
+        data-course-id={course.id}
+        onClick={() => onPress(course.id)}
+      >
+        {unfolded ? (
+          <>
+            <CourseGround courseId={course.id} />
+            <LessonObject lesson={course} className="sx-crow-object" />
+          </>
+        ) : (
+          <span className="sx-crow-picture">
+            <LessonPicture lesson={course} />
           </span>
-          <span className="sx-crow-kind">{kindOf(lesson)}</span>
-          <span className="sx-crow-steps">{state === 'in-progress' && <LessonSteps total={course.totalLessons} done={course.completedLessons} />}</span>
-          {!beside && <ChevronDown className="sx-crow-turn" strokeWidth={2.4} aria-hidden="true" />}
-        </button>
-      </Part>
+        )}
+        <span className="sx-crow-words">
+          <span className="sx-crow-name">
+            <span>{course.name}</span>
+            {origin === 'syntax' && <BadgeCheck className="sx-crow-official" strokeWidth={2.2} role="img" aria-label="Official" />}
+          </span>
+          <span className="sx-crow-line">
+            {state === 'finished' && <Check strokeWidth={3} aria-hidden="true" />}
+            {where(lesson)}
+          </span>
+        </span>
+        <span className="sx-crow-kind">{kindOf(lesson)}</span>
+        <span className="sx-crow-steps">{state === 'in-progress' && <LessonSteps total={course.totalLessons} done={course.completedLessons} />}</span>
+        {!beside && <ChevronDown className="sx-crow-turn" strokeWidth={2.4} aria-hidden="true" />}
+      </button>
       {unfolded && <div className="sx-crow-inside">{children}</div>}
     </li>
   )

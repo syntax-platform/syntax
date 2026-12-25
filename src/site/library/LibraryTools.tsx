@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { SearchBox } from '../ui/searchBox'
 import { FilterMenu, type FilterMenuGroup } from '../ui/menu/FilterMenu'
-import { Part } from '../slots/Part'
 import type { ChoiceGroup } from './choices'
 
 const ANY = 'any'
@@ -78,9 +77,7 @@ export function LibraryTools({ query, onQuery, onSearchKey, narrowings, onClear,
         triggerTestId="library-filter"
         groups={groups}
       />
-      <Part id="library.add-button@1" model={{ onNavigate }}>
-        <button type="button" className="sx-library-browse" data-testid="library-browse-all" onClick={() => onNavigate('/community')}>Browse</button>
-      </Part>
+      <button type="button" className="sx-library-browse" data-testid="library-browse-all" onClick={() => onNavigate('/community')}>Browse</button>
     </div>
   )
 }

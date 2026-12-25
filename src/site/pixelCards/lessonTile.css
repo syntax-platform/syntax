@@ -198,17 +198,6 @@
   color: inherit;
 }
 
-.sx-lesson-tile-badge {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  max-width: calc(100% - 50px);
-}
-
-.sx-lesson-tile-badge:empty {
-  display: none;
-}
-
 .sx-lesson-tile[data-muted] .sx-lesson-tile-window {
   filter: saturate(0.2);
   opacity: 0.6;

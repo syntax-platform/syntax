@@ -93,20 +93,6 @@
   opacity: 0.5;
 }
 
-.sx-lib-card-badge-anchor {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 2;
-  max-width: calc(100% - 44px);
-}
-
-.sx-lib-card-badge-slot {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 /* Frosted backing plate behind the progress track inside the reserved bottom band */
 .sx-lib-prog-plate {
   position: absolute;

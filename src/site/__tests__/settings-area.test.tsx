@@ -9,7 +9,6 @@ import {
 import { SOUND_STORAGE_KEY } from '../settings/settingsModel'
 import { SiteApp } from './site-app-warm'
 import { SiteWithCourses } from './testCourses'
-import { add, defineMod, registerMod, resetPartsRegistry } from '../slots/registry'
 import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 
@@ -42,7 +41,6 @@ beforeEach(() => {
   resetHasEverHadCourseForTest()
   resetSiteExtensionsForTest()
   window.scrollTo = vi.fn()
-  resetPartsRegistry()
   // Settings sit behind sign-in, so every test here is signed in.
   syncClerkUser({ uid: 'u-settings', displayName: 'Test Student', firstName: 'Test', provider: 'clerk' })
 })
@@ -51,7 +49,6 @@ afterEach(() => {
   cleanup()
   // The Create pop-up's store outlives a render; one test opens it.
   resetAccountStoreForTest()
-  resetPartsRegistry()
   vi.restoreAllMocks()
 })
 
@@ -383,75 +380,5 @@ describe('Add screen (/add)', () => {
     ).toBeTruthy()
     expect(within(failedState).getByText('Try Again')).toBeTruthy()
     expect(warnSpy).toHaveBeenCalled()
-  })
-})
-
-describe('Slot isolation across Settings, Courses, and Add', () => {
-  it('isolates throwing entries in settings.end, extensions.row.actions, and add.end', () => {
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-
-    installSiteExtension({
-      id: 'slot-test-tool',
-      kind: 'tool',
-      name: 'Slot Test Tool',
-      author: 'Syntax',
-      quietLine: 'Helper for testing row slots.',
-    })
-
-    function BrokenSlot(): never {
-      throw new Error('slot boom')
-    }
-    function HealthySlot() {
-      return <span data-testid="healthy-s6-slot">Healthy addition</span>
-    }
-
-    const cases = [
-      { path: '/settings', slot: 'settings.end@1', pageTestId: 'page-settings', label: 'Broken settings extra' },
-      {
-        path: '/settings/courses',
-        slot: 'extensions.row.actions@1',
-        pageTestId: 'page-settings',
-        label: 'Broken row action',
-      },
-      { path: '/add', slot: 'add.end@1', pageTestId: 'page-add', label: 'Broken add extra' },
-    ] as const
-
-    for (const testCase of cases) {
-      resetPartsRegistry()
-      registerMod(
-        defineMod({
-          id: `broken-${testCase.slot}`,
-          name: testCase.label,
-          contributions: [add(testCase.slot, BrokenSlot, { order: 1 })],
-        }),
-      )
-      registerMod(
-        defineMod({
-          id: `healthy-${testCase.slot}`,
-          name: 'Healthy extra',
-          contributions: [add(testCase.slot, HealthySlot, { order: 2 })],
-        }),
-      )
-
-      const loc = memoryLocation({ path: testCase.path })
-      render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
-
-      expect(screen.getByTestId(testCase.pageTestId)).toBeTruthy()
-      expect(screen.getByTestId(`mod-fault-broken-${testCase.slot}`).textContent).toContain(
-        testCase.label,
-      )
-      expect(screen.getAllByTestId('healthy-s6-slot').length).toBeGreaterThan(0)
-      cleanup()
-    }
-
-    const hasSlotErrorLog = errSpy.mock.calls.some(call => {
-      try {
-        const parsed = JSON.parse(String(call[0]))
-        return parsed.area === 'mods' && parsed.event === 'mod.render_crash'
-      } catch {
-        return false
-      }
-    })
-    expect(hasSlotErrorLog).toBe(true)
   })
 })

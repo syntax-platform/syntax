@@ -150,7 +150,7 @@ export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddO
                 key={course.id}
                 icon={
                   <span className="sx-set-cover">
-                    <CourseCover course={buildCoverCourseForExtension(course)} showBadgeSlot={false} showProgressLine={false} />
+                    <CourseCover course={buildCoverCourseForExtension(course)} showProgressLine={false} />
                   </span>
                 }
                 title={course.name}

@@ -97,13 +97,6 @@
   opacity: 0.5;
 }
 
-.sx-add-end-slot {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sx-space-2);
-}
-
 /* Add kind filter row */
 .sx-add-filter-row {
   display: flex;

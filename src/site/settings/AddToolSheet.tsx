@@ -32,7 +32,7 @@ export function AddToolSheet({ open, entry, isAdded, onClose, onAdd, onSeeIt }: 
         <div className="sx-add-tool-look" data-testid="add-tool-look">
           {entry.coverCourse && (
             <div className="sx-add-tool-look-cover">
-              <CourseCover course={entry.coverCourse} showBadgeSlot={false} showProgressLine={false} />
+              <CourseCover course={entry.coverCourse} showProgressLine={false} />
             </div>
           )}
           <p className="sx-add-tool-look-desc" data-testid="add-tool-author">Tool, {entry.authorLabel}</p>

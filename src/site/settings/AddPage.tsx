@@ -6,7 +6,6 @@ import { courseIdToAdd } from '../courses/courseIds'
 import { CapsuleControl, type CapsuleChoice } from '../ui/tabs/CapsuleControl'
 import { truncateSearchQuote } from '../library/libraryModel'
 import { logInfo, logWarn } from '../core/log'
-import { Slot } from '../slots/Part'
 import { CourseCard } from '../ui/card'
 import { CountMark } from '../ui/countMark'
 import { Key } from '../ui/key'
@@ -426,7 +425,6 @@ export function AddPage({
         </ul>
       )}
 
-      <Slot id="add.end@1" model={{}} className="sx-add-end-slot" />
 
       <AddToolSheet
         open={lookOpen}

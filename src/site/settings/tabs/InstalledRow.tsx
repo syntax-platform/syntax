@@ -1,6 +1,5 @@
 import { GripVertical, Wrench } from 'lucide-react'
 import { CourseCover } from '../../components/CourseCover'
-import { Slot } from '../../slots/Part'
 import { Button, Switch } from '../../ui/action'
 import { MenuItem } from '../../ui/menu'
 import { Row } from '../../ui/page'
@@ -31,7 +30,7 @@ export function InstalledRow({ row, href, onOpen, onTurn, onRepair, onRemove, dr
       )}
       {row.cover ? (
         <span className="sx-set-cover">
-          <CourseCover course={row.cover} showBadgeSlot={false} showProgressLine={false} />
+          <CourseCover course={row.cover} showProgressLine={false} />
         </span>
       ) : (
         <span className="sx-set-tool">
@@ -51,13 +50,6 @@ export function InstalledRow({ row, href, onOpen, onTurn, onRepair, onRemove, dr
 
   const end = (
     <>
-      {row.item && (
-        <Slot
-          id="extensions.row.actions@1"
-          model={{ record: row.item.record, isBroken: Boolean(row.brokenReason) }}
-          className="sx-set-slot"
-        />
-      )}
       {row.brokenReason ? (
         <Button size="compact" data-testid={`extension-repair-${row.id}`} onClick={() => onRepair(row)}>
           Repair
