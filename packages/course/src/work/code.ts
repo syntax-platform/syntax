@@ -10,6 +10,7 @@ import { compile } from '../parts/code/compile.js'
 import { HARNESS } from '../parts/code/harness.js'
 import { runPage } from '../parts/code/web.js'
 import { PYTHON_HARNESS } from '../parts/code/python-harness.js'
+import { runCodeInput, withHoles, type RunCodeInput } from '../kinds/run-code.js'
 import { gapPieces, rightWays, type FillGapsInput } from '../kinds/fill-gaps.js'
 import { asRun, readRun, TIME_LIMIT, wholeCode, type CodeRun, type CodeTask, type RawRun } from '../parts/code/run.js'
 import { codeSignature, RUN_LANGUAGES, writeCodeFixes, writtenCode, type WriteCodeInput } from '../parts/write-code/declaration.js'
@@ -82,13 +83,39 @@ export function checkCode(raw: unknown): Checked<WriteCodeInput> {
   return { ok: true, input: { ...input, worked: { ran: codeSignature(input) } } }
 }
 
+export const runCodeFixes = {
+  'program-does-not-run': 'Change the program, or that answer, so that it runs to its end.',
+  'mistake-does-the-same': 'Take a mistake that shows something else, or change the program so that this one does.',
+}
+
+/** Run the program of a page with holes: right, and with each mistake alone. What it shows is all the learner has to go by. */
+export function checkHoles(raw: unknown): Checked<RunCodeInput> {
+  const checked = checkInput({ input: runCodeInput } as unknown as Kind<RunCodeInput, unknown>, raw)
+  if (!checked.ok) return checked
+  const { input } = checked
+  const right = input.holes.map(hole => hole.answer)
+  const problems: Problem[] = []
+  const show = (at: string, put: string[]): string | null => {
+    const { stopped, more, printed } = runRaw({ language: 'python', tests: [] }, withHoles(input, put))
+    if (!stopped && !more && printed.length) return printed.join('\n')
+    problems.push({ at, message: `With ${put.map(one => `\`${one}\``).join(' and ')} ${stopped ? `the program stops: ${stopped.message}` : more ? 'the program prints too much' : 'the program prints nothing'}.`, ...advice(runCodeFixes, 'program-does-not-run') })
+    return null
+  }
+  const wanted = show('code', right)
+  if (wanted !== null) input.holes.forEach((hole, i) => hole.others.forEach(({ put }, j) => {
+    const at = `holes[${i}].others[${j}].put`
+    if (show(at, right.map((one, k) => (k === i ? put : one))) === wanted) problems.push({ at, message: `With \`${put}\` the program shows ${JSON.stringify(wanted)} too, and the learner is told it is wrong.`, ...advice(runCodeFixes, 'mistake-does-the-same') })
+  }))
+  return problems.length ? { ok: false, fixes: problems.map(({ message, fix }) => `${message} ${fix}`), problems } : { ok: true, input }
+}
+
 const ASKS_WHAT_IT_PRINTS = /^what (?:does|will|do) (?:this|the|these|it)(?: \w+)? (?:print|show|log|output|display)(?: now| here| on the screen)?\s*\??$/i
 const asPrinted = (text: string) => text.replace(/[`'"]/g, '').replace(/,? (?:and |and then |then )|\s*[,\n]\s*/g, ' ').trim()
 const SHOWN_MS = 1500
 
 /** What a shown program prints, when the page asks exactly that and it runs to its end. */
 function prints(page: PageDoc): string | null {
-  const figures = (page.before ?? []).flatMap(part => ('figure' in part && part.figure.type === 'code' ? [part.figure] : []))
+  const figures = (page.before ?? []).flatMap(part => ('figure' in part && (part.figure.type === 'code' || part.figure.type === 'program') ? [part.figure] : []))
   const [shown] = figures
   if (figures.length !== 1 || !runs(shown!.language) || !ASKS_WHAT_IT_PRINTS.test(String((page.input as { prompt?: unknown }).prompt ?? '').trim())) return null
   const run = runRaw({ language: shown!.language, tests: [] }, shown!.code)

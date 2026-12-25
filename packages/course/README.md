@@ -45,6 +45,8 @@ It is not in the directions for AIs yet, and the server keeps it from tools whos
 
 A `text` page has a `body`, or two or three `parts` (`{ say, on?, nth? }`) that light what they speak of in the figure
 above. They come one after another with the lesson's own button; a last one without `on` comes with the one before it.
+A figure of type `program` is Python that Syntax runs. Above a question it waits, and pressing Check runs it, whatever the answer. Beside words it stands as it is when it has run. `work` runs a `run-code` page with every answer it offers: each must run to its end, and a mistake must print something else than the right answer.
+
 A figure that can be lit has a line in `PARTS` (`src/figures/parts.ts`) with the names it has and how often each stands there, and its drawing is
 given `lit`. The first is `program`: a small program with the values and the screen it really ends with. `withoutParts`
 gives the same page as plain text and code, for a Syntax that does not know them.

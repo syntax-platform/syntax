@@ -71,7 +71,7 @@ type Asked = Pick<PageDoc, 'kind' | 'input' | 'before' | 'task'>
 
 /** The page without what is only looked at above it. Words and code there are part of what is asked, so they stay. */
 function withoutPictures(page: Asked): Asked {
-  const before = page.before?.filter(part => 'text' in part || ('figure' in part && part.figure.type === 'code'))
+  const before = page.before?.filter(part => 'text' in part || ('figure' in part && (part.figure.type === 'code' || part.figure.type === 'program')))
   return { ...page, before: before?.length ? before : undefined }
 }
 

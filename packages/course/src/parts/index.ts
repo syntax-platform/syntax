@@ -23,6 +23,7 @@ export { WORKED_EXAMPLES } from './worked-examples.js'
 export { CODE_LANGUAGES, placeNotes, type CodeLanguage, type CodeNote, type PlacedNote } from './core/code.js'
 export { startingCode, writeCodeKind, type WriteCodeAnswer, type WriteCodeInput } from './write-code/declaration.js'
 import { writeCodeKind } from './write-code/declaration.js'
+import { runCodeKind } from '../kinds/run-code.js'
 
 import { cursorFits, type Item } from './keypad/entry.js'
 import { says } from './build-from-tiles/declaration.js'
@@ -109,6 +110,6 @@ export function partKindDeclarations(): KindDeclaration[] {
 export function courseKinds(): KindRegistry {
   const kinds = builtInKinds()
   for (const declaration of partKindDeclarations()) kinds.register(declaration)
-  kinds.register(writeCodeKind)
+  kinds.register(writeCodeKind).register(runCodeKind)
   return kinds
 }
