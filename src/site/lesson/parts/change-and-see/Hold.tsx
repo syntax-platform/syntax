@@ -1,6 +1,6 @@
 // The handle on the drawing itself. It goes one way, from stop to stop, and moves the same value whether it is
 // pulled, or pressed along with the arrow keys. Its layer is as big as the drawing, so that a share of it is a place.
-import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react'
+import { useRef, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
 
 export interface HoldProps {
   way: 'x' | 'y'
@@ -13,16 +13,17 @@ export interface HoldProps {
   onMove(stop: number): void
   /** The layer that the drawing moves. */
   layer: Ref<HTMLDivElement>
-  tint?: string
-  /** A second place to pull the same value from, which the keyboard need not stop at. */
-  second?: boolean
-  /** What is written beside it, and goes along. */
-  tag?: ReactNode
 }
 
-export function Hold({ way, places, at, label, says, locked, onMove, layer, tint, second, tag }: HoldProps) {
+const LEAN = 0.35
+const MOST = 9
+
+export function Hold({ way, places, at, label, says, locked, onMove, layer }: HoldProps) {
   const from = useRef<{ mouse: number; place: number; size: number } | null>(null)
+  const key = useRef<HTMLElement>(null)
   const last = places.length - 1
+  /** Between two stops the key leans after the finger, and at the next it springs over: a stop is felt, not only seen. */
+  const lean = (by: number) => { if (key.current) key.current.style.translate = way === 'x' ? `${by}px 0` : `0 ${by}px` }
   const take = (event: PointerEvent<HTMLElement>) => {
     if (locked || event.button) return
     const box = event.currentTarget.parentElement!.getBoundingClientRect()
@@ -35,9 +36,10 @@ export function Hold({ way, places, at, label, says, locked, onMove, layer, tint
     const place = start.place + ((way === 'x' ? event.clientX : event.clientY) - start.mouse) / start.size
     let nearest = 0
     places.forEach((one, i) => { if (Math.abs(one - place) < Math.abs(places[nearest]! - place)) nearest = i })
+    lean(Math.max(-MOST, Math.min(MOST, (place - places[nearest]!) * start.size * LEAN)))
     if (nearest !== at) onMove(nearest)
   }
-  const drop = () => { from.current = null }
+  const drop = () => { from.current = null; lean(0) }
   const press = (event: KeyboardEvent) => {
     const by = ({ ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: Math.ceil(last / 10), PageDown: -Math.ceil(last / 10), Home: -last, End: last } as Record<string, number>)[event.key]
     if (by === undefined || locked) return
@@ -51,14 +53,21 @@ export function Hold({ way, places, at, label, says, locked, onMove, layer, tint
         className="sx-hold"
         data-way={way}
         data-locked={locked || undefined}
-        style={tint ? { '--hold': tint } as CSSProperties : undefined}
         onPointerDown={take}
         onPointerMove={pull}
         onPointerUp={drop}
         onPointerCancel={drop}
-        {...(second ? { 'aria-hidden': true } : { role: 'slider', tabIndex: 0, 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': last, 'aria-valuenow': at, 'aria-valuetext': says, 'aria-disabled': locked || undefined, 'aria-orientation': way === 'x' ? 'horizontal' : 'vertical', onKeyDown: press })}
-      ><i /></div>
-      {tag ? <span className="sx-hold-tag" data-way={way} aria-hidden="true">{tag}</span> : null}
+        role="slider"
+        tabIndex={0}
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={last}
+        aria-valuenow={at}
+        aria-valuetext={says}
+        aria-disabled={locked || undefined}
+        aria-orientation={way === 'x' ? 'horizontal' : 'vertical'}
+        onKeyDown={press}
+      ><i ref={key} /></div>
     </div>
   )
 }

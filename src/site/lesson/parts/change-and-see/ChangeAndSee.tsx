@@ -62,7 +62,7 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
       <Question text={input.prompt} id={id} />
 
       {net ? <Circuit input={input} net={net} setting={setting} locked={locked} mark={mark} covered={covered} asked={asked} onFlip={flip} /> : scene ? (
-        <SceneView scene={scene} input={input} setting={setting} results={results} locked={locked} onSet={set} />
+        <SceneView scene={scene} input={input} setting={setting} results={results} locked={locked} mark={mark} onSet={set} />
       ) : (
         <div className="sx-see-stage sx-part" data-many={things.length > 2 ? '' : undefined} data-crowd={things.length > 4 ? '' : undefined} style={{ '--count': things.length + (chance === null ? 0 : 1.6) } as CSSProperties}>
           {things.map((drawn, i) => (

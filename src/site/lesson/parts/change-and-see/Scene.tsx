@@ -10,21 +10,22 @@ import { sumOf } from './sums'
 import './scene.css'
 
 const FOLLOW: Feel = [900, 58]
-const POUR: Feel = [420, 30]
 const TINTS = ['var(--see-0)', 'var(--see-1)', 'var(--see-2)'] as const
 
-interface Shown { input: ChangeAndSeeInput; setting: Setting; results: Setting; locked: boolean; onSet(name: string, value: number): void }
+interface Shown { input: ChangeAndSeeInput; setting: Setting; results: Setting; locked: boolean; onSet(name: string, value: number): void; mark?: string }
 type Of<K extends Scene['is']> = Shown & { scene: Extract<Scene, { is: K }> }
 type Layer = RefObject<HTMLElement | null>
 
 const move = (layer: Layer, x: number, y: number) => { if (layer.current) layer.current.style.transform = `translate(${x * 100}%, ${-y * 100}%)` }
-const size = (layer: Layer, x: number, y: number) => { if (layer.current) layer.current.style.transform = `scale(${Math.max(0, x)}, ${Math.max(0, y)})` }
 /** Between two stops the drawing is between the two as well. */
 function along(table: readonly number[], part: number): number {
   const at = part * (table.length - 1)
   const i = Math.max(0, Math.min(table.length - 2, Math.floor(at)))
   return table[i]! + (table[i + 1]! - table[i]!) * (at - i)
 }
+/** A place the question names is on the scale from the start. One it leaves to be found is there once it is found. */
+const toldGoals = (goals: readonly number[], prompt: string, mark?: string) =>
+  goals.filter(goal => mark === 'right' || mark === 'shown' || new RegExp(`(?<![\\d.])${String(Math.abs(goal)).replace('.', '\\.')}(?![\\d]|\\.\\d)`).test(prompt.replace(/,(?=\d{3})/g, '')))
 const shared = (stops: readonly number[]) => Math.max(1, stops.length - 1)
 
 function useStops(input: ChangeAndSeeInput, control: ChangeAndSeeControl, setting: Setting) {
@@ -34,9 +35,7 @@ function useStops(input: ChangeAndSeeInput, control: ChangeAndSeeControl, settin
 }
 
 export function SceneView({ scene, ...rest }: Shown & { scene: Scene }) {
-  if (scene.is === 'lines') return <Lines scene={scene} {...rest} />
-  if (scene.is === 'rectangle') return <Rectangle scene={scene} {...rest} />
-  return <Jug scene={scene} {...rest} />
+  return scene.is === 'lines' ? <Lines scene={scene} {...rest} /> : <Walk scene={scene} {...rest} />
 }
 
 /** The sum behind a number, with the number the learner moves standing out in it. */
@@ -53,23 +52,39 @@ function Sum({ input, results, amount, tint, tints }: { input: ChangeAndSeeInput
   )
 }
 
-/** Numbers along an edge of the drawing. A number the goal names is a place on the same edge. */
-function Edge({ side, at, top, unit, goals = [], name }: { side: 'x' | 'y'; at: readonly number[]; top: number; unit?: string; goals?: readonly number[]; name?: ReactNode }) {
+/** Numbers up the side. A number the goal names is a place on the same scale. */
+function Edge({ at, top, unit, goals }: { at: readonly number[]; top: number; unit?: string; goals: readonly number[] }) {
   const clear = at.filter(one => !goals.some(goal => Math.abs(goal - one) < top * 0.07))
   return (
-    <div className="sx-edge" data-side={side} aria-hidden="true">
+    <div className="sx-edge" data-side="y" aria-hidden="true">
       {clear.map(one => <span key={one} style={{ '--p': one / top } as CSSProperties}>{sayValue(one, unit)}</span>)}
       {goals.map(goal => <span key={`goal ${goal}`} data-goal="" style={{ '--p': goal / top } as CSSProperties}>{sayValue(goal, unit)}</span>)}
+    </div>
+  )
+}
+
+/** Numbers under a line. The one it stands at is always written, and what would touch it gives way. */
+function Scale({ places, now, goals = [], name }: { places: readonly { value: number; p: number }[]; now: number; goals?: readonly number[]; name?: ReactNode }) {
+  const widest = Math.max(...places.map(({ value }) => sayValue(value).length))
+  const room = 0.022 * widest + 0.028
+  const every = [1, 2, 5, 10, 20, 25, 50, 100].find(one => one / (places.length - 1) >= room) ?? places.length
+  const zero = Math.max(0, places.findIndex(({ value }) => value === 0))
+  const must = places.flatMap(({ value }, i) => (i === now || goals.includes(value) ? [i] : []))
+  return (
+    <div className="sx-edge" data-side="x" aria-hidden="true">
+      {places.map(({ value, p }, i) => (must.includes(i) || ((i - zero) % every === 0 && must.every(one => Math.abs(places[one]!.p - p) >= room))
+        ? <span key={value} data-now={i === now || undefined} data-goal={goals.includes(value) || undefined} style={{ '--p': p } as CSSProperties}>{sayValue(value)}</span> : null))}
       {name ? <em>{name}</em> : null}
     </div>
   )
 }
 
-function Lines({ scene, input, setting, results, locked, onSet }: Of<'lines'>) {
+function Lines({ scene, input, setting, results, locked, onSet, mark }: Of<'lines'>) {
   const { by, lines } = scene
   const { stops, at, of } = useStops(input, by, setting)
-  const { top, at: marks } = ruler(scene.high, 5)
+  const { high: top, at: marks } = ruler(0, scene.high * 1.04, 5)
   const tables = lines.map(line => of(line.name).map(value => value / top))
+  const goals = toldGoals(scene.goals, input.prompt, mark)
   const [far, setFar] = useState(at)
   if (at > far) setFar(at)
   const hand = useRef<HTMLDivElement>(null)
@@ -94,16 +109,15 @@ function Lines({ scene, input, setting, results, locked, onSet }: Of<'lines'>) {
   const order = now.map((_, i) => i).sort((a, b) => now[a]! - now[b]!)
   const spots = now.map(value => value / top)
   order.forEach((i, n) => { if (n) spots[i] = Math.max(spots[i]!, spots[order[n - 1]!]! + 0.1) })
-  const every = by.step && by.step > 1 ? 1 : Math.ceil(stops.length / 11)
   const drawing = <>{paths.map((d, i) => <path key={i} d={d} style={{ stroke: TINTS[i] }} vectorEffect="non-scaling-stroke" />)}</>
   return (
     <div className="sx-scene sx-part" data-scene="lines">
       <div className="sx-sums">{lines.map((line, i) => <Sum key={line.name} input={input} results={results} amount={line} tint={TINTS[i]} tints={{ [by.name]: 'var(--sx-accent)' }} />)}</div>
       <div className="sx-lines">
-        <Edge side="y" at={marks} top={top} unit={lines[0]!.unit} goals={scene.goals} />
+        <Edge at={marks} top={top} unit={lines[0]!.unit} goals={goals} />
         <div className="sx-plane">
           {marks.slice(1).map(one => <span key={one} className="sx-rule" style={{ '--p': one / top } as CSSProperties} />)}
-          {scene.goals.map(one => <span key={`goal ${one}`} className="sx-rule" data-goal="" style={{ '--p': one / top } as CSSProperties} />)}
+          {goals.map(one => <span key={`goal ${one}`} className="sx-rule" data-goal="" style={{ '--p': one / top } as CSSProperties} />)}
           {/* How far it has been taken stays, faintly. What nobody has tried yet is not drawn. */}
           <span className="sx-clip" aria-hidden="true"><span className="sx-window" data-been="" style={{ transform: `translateX(${(far / last - 1) * 100}%)` }}><svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ transform: `translateX(${(1 - far / last) * 100}%)` }}>{drawing}</svg></span></span>
           <span className="sx-clip" aria-hidden="true"><span className="sx-window" ref={seen}><svg ref={inside} viewBox="0 0 100 100" preserveAspectRatio="none">{drawing}</svg></span></span>
@@ -117,160 +131,62 @@ function Lines({ scene, input, setting, results, locked, onSet }: Of<'lines'>) {
           ))}
           <Hold way="x" places={stops.map((_, i) => i / last)} at={at} label={labelOf(by)} says={sayValue(stops[at]!, by.unit)} locked={locked} layer={hand} onMove={stop => onSet(by.name, stops[stop]!)} />
         </div>
-        <div className="sx-edge" data-side="x" aria-hidden="true">
-          {stops.map((stop, i) => (i % every === 0 ? <span key={stop} data-now={i === at || undefined} style={{ '--p': i / last } as CSSProperties}>{sayValue(stop)}</span> : null))}
-          <em><Rich text={labelOf(by)} />{by.unit ? ` (${by.unit})` : ''}</em>
-        </div>
+        <Scale places={stops.map((stop, i) => ({ value: stop, p: i / last }))} now={at} name={<><Rich text={labelOf(by)} />{by.unit ? ` (${by.unit})` : ''}</>} />
       </div>
     </div>
   )
 }
 
-function Rectangle({ scene, input, setting, results, locked, onSet }: Of<'rectangle'>) {
-  const { across, up, area } = scene
-  const x = useStops(input, across.by, setting)
-  const y = useStops(input, up.by, setting)
-  const one = across.by === up.by
-  const { top, at: marks } = ruler(scene.reach, 5, 1)
-  const wide = x.of(across.name).map(value => value / top)
-  const tall = y.of(up.name).map(value => value / top)
-  const parts = useRef([0, 0])
-  const fill = useRef<HTMLElement>(null)
-  const right = useRef<HTMLSpanElement>(null)
-  const over = useRef<HTMLSpanElement>(null)
-  const rightLine = useRef<HTMLElement>(null)
-  const overLine = useRef<HTMLElement>(null)
-  const under = useRef<HTMLElement>(null)
-  const left = useRef<HTMLElement>(null)
-  const pullX = useRef<HTMLDivElement>(null)
-  const pullY = useRef<HTMLDivElement>(null)
+
+/** So far from a place, along a line: the step is an arrow, and the handle hangs under where it ends. */
+function Walk({ scene, input, setting, results, locked, onSet, mark }: Of<'walk'>) {
+  const { by, from, way, to } = scene
+  const { stops, at, of } = useStops(input, by, setting)
+  const step = by.step ?? 1
+  const { low, high, at: marks } = ruler(scene.low, scene.high, 40)
+  // Each stop has a place of its own on the line, as long as there is room to tell them apart.
+  const fine = (high - low) / step <= 40 ? Array.from({ length: Math.round((high - low) / step) + 1 }, (_, i) => Number((low + i * step).toPrecision(12))) : marks
+  const place = (value: number) => (value - low) / (high - low)
+  const ends = of(to.name).map(place)
+  const start = place(from)
+  const goals = toldGoals(scene.goals, input.prompt, mark)
+  const hand = useRef<HTMLDivElement>(null)
+  const end = useRef<HTMLSpanElement>(null)
+  const head = useRef<HTMLElement>(null)
+  const line = useRef<HTMLElement>(null)
   const middle = useRef<HTMLSpanElement>(null)
-  const draw = () => {
-    const [w, h] = [along(wide, parts.current[0]!), along(tall, parts.current[1]!)]
-    size(fill, w, h)
-    move(right, w, 0)
-    move(over, 0, h)
-    for (const line of [rightLine, left]) if (line.current) line.current.style.transform = `scaleY(${h})`
-    for (const line of [overLine, under]) if (line.current) line.current.style.transform = `scaleX(${w})`
-    move(pullX, w, h / 2)
-    move(pullY, w / 2, h)
-    move(middle, w / 2, h / 2)
-  }
-  useSway(x.at / shared(x.stops), FOLLOW, part => { parts.current[0] = part; if (one) parts.current[1] = part; draw() })
-  useSway(y.at / shared(y.stops), FOLLOW, part => { if (!one) { parts.current[1] = part; draw() } })
-  const [w, h] = [results[across.name] as number, results[up.name] as number]
-  const units = top <= 30
+  useSway(at / shared(stops), FOLLOW, part => {
+    const now = along(ends, part)
+    move(hand, now, 0)
+    move(end, now, 0)
+    move(middle, (now + start) / 2, 0)
+    if (line.current) line.current.style.transform = `scaleX(${now - start})`
+    // The head turns round where the step does, and is not there while there is no step.
+    if (head.current) head.current.style.transform = `scale(${Math.max(-1, Math.min(1, (now - start) * 24))}, 1)`
+  })
+  const value = results[to.name] as number
+  const by_ = setting[by.name] as number
+  const gone = way * by_
+  const bits = sumOf(input.results[0]!.formula, results)
+  const places = fine.map(one => ({ value: one, p: place(one) }))
   return (
-    <div className="sx-scene sx-part" data-scene="rectangle" data-tried={one || undefined}>
-      <div className="sx-pen">
-        <Edge side="y" at={marks} top={top} />
-        <div className="sx-plane" style={{ '--units': units ? top : marks.length - 1 } as CSSProperties}>
-          <span className="sx-ground" /><span className="sx-wall" />
-          <i className="sx-pen-fill" ref={fill} />
-          <span className="sx-squares" />
-          <span className="sx-layer" aria-hidden="true"><i className="sx-line-x" ref={under} /><i className="sx-line-y" ref={left} /></span>
-          <span className="sx-layer" ref={right} aria-hidden="true"><i className="sx-line-y" ref={rightLine} /></span>
-          <span className="sx-layer" ref={over} aria-hidden="true"><i className="sx-line-x" ref={overLine} /></span>
-          <span className="sx-layer" ref={middle} aria-hidden="true"><b className="sx-pen-area" data-fits={Math.min(w * 0.8, h * 1.6) > top * 0.3 || undefined}>{sayValue(results[area.name]!, area.unit)}</b></span>
-          <Hold way="y" places={tall} at={y.at} label={up.label} says={sayValue(h, up.unit)} locked={locked} layer={pullY} second={one} tag={sayValue(w, across.unit)} onMove={stop => onSet(up.by.name, y.stops[stop]!)} />
-          <Hold way="x" places={wide} at={x.at} label={across.label} says={sayValue(w, across.unit)} locked={locked} layer={pullX} tag={sayValue(h, up.unit)} onMove={stop => onSet(across.by.name, x.stops[stop]!)} />
-        </div>
-        <Edge side="x" at={marks} top={top} name={across.unit} />
-      </div>
-      {one ? <Tried stops={x.stops} at={x.at} values={x.of(area.name)} high={scene.high} goals={scene.goals} area={area} by={across} /> : null}
-      <div className="sx-sums"><p className="sx-sum">
-        <span className="sx-sum-name"><Rich text={`${across.label} × ${up.label}`} /></span>
-        <span className="sx-sum-says"><b>{sayValue(w, across.unit)}</b> × <b>{sayValue(h, up.unit)}</b> = <strong>{sayValue(results[area.name]!, area.unit)}</strong></span>
-      </p></div>
-    </div>
-  )
-}
-
-/** Every stop that was tried leaves its result behind, so what the idea is shows by itself. */
-function Tried({ stops, at, values, high, goals, area, by }: { stops: readonly number[]; at: number; values: readonly number[]; high: number; goals: readonly number[]; area: Amount; by: Amount }) {
-  const { top, at: marks } = ruler(high, 4, 1.1)
-  const [tried, setTried] = useState<ReadonlySet<number>>(() => new Set([at]))
-  const before = useRef(at)
-  if (!tried.has(at)) {
-    // A quick pull passes stops that it never rests on.
-    const next = new Set(tried)
-    for (let i = Math.min(before.current, at); i <= Math.max(before.current, at); i++) next.add(i)
-    setTried(next)
-  }
-  before.current = at
-  const reach = Math.max(...stops)
-  const across = ruler(reach, 4, 1)
-  return (
-    <div className="sx-tried" aria-hidden="true">
-      <Edge side="y" at={marks} top={top} goals={goals} />
-      <div className="sx-plane">
-        {marks.slice(1).map(one => <span key={one} className="sx-rule" style={{ '--p': one / top } as CSSProperties} />)}
-        <span className="sx-ground" />
-        {stops.map((stop, i) => (tried.has(i) ? <i key={stop} className="sx-try" data-now={i === at || undefined} style={{ left: `${(stop / across.top) * 100}%`, bottom: `${(values[i]! / top) * 100}%` }} /> : null))}
-      </div>
-      <Edge side="x" at={across.at} top={across.top} name={<Rich text={by.label} />} />
-      <span className="sx-tried-name"><Rich text={area.label} />{area.unit ? ` (${area.unit})` : ''}</span>
-    </div>
-  )
-}
-
-function Jug({ scene, input, setting, results, locked, onSet }: Of<'jug'>) {
-  const { parts, whole, share } = scene
-  const { top, at: marks } = ruler(scene.high, 6, 1)
-  const levels = useRef<number[]>([])
-  const fills = useRef<(HTMLElement | null)[]>([])
-  const hands = useRef<(HTMLElement | null)[]>([])
-  const scale = useRef<HTMLSpanElement>(null)
-  const ticks = useRef<(HTMLElement | null)[]>([])
-  const goals = share?.goals ?? []
-  const tens = [...new Set([0, 50, 100].filter(one => !goals.some(goal => Math.abs(goal - one) < 25 && one !== 0 && one !== 100)).concat(goals))]
-  const draw = () => {
-    let level = 0
-    parts.forEach((_, i) => {
-      level += levels.current[i] ?? 0
-      const fill = fills.current[i]
-      const hand = hands.current[i]
-      if (fill) fill.style.transform = `translateY(${(1 - level) * 100}%)`
-      if (hand) hand.style.transform = `translate(0, ${-level * 100}%)`
-    })
-    if (scale.current) scale.current.style.transform = `scaleY(${level})`
-    ticks.current.forEach((tick, i) => { if (tick) tick.style.transform = `translateY(${-level * tens[i]!}%)` })
-  }
-  // What is measured is the one that stands out.
-  const tints = share ? [TINTS[1], TINTS[0], TINTS[2]] : TINTS
-  const sizes = parts.map(part => setting[part.name] as number)
-  const total = sizes.reduce((sum, one) => sum + one, 0) / top
-  return (
-    <div className="sx-scene sx-part" data-scene="jug" data-share={share ? '' : undefined}>
-      <div className="sx-jug">
-        {share ? (
-          <div className="sx-share" aria-hidden="true">
-            <span className="sx-layer"><i className="sx-share-line" ref={scale as RefObject<HTMLElement>} /></span>
-            {tens.map((ten, i) => <span key={ten} className="sx-layer" ref={tick => { ticks.current[i] = tick }}><i className="sx-share-tick" data-goal={goals.includes(ten) || undefined} data-small={(total < 0.2 && ten === 50) || undefined}>{ten}%</i></span>)}
-          </div>
-        ) : null}
+    <div className="sx-scene sx-part" data-scene="walk">
+      <p className="sx-walk-sum" data-result={to.name}>
+        {bits ? <>{bits.map((bit, i) => (bit.of ? <b key={i}>{bit.text}</b> : bit.text))} = </> : null}<strong>{sayValue(value, to.unit)}</strong>
+      </p>
+      <div className="sx-walk">
         <div className="sx-plane">
-          <span className="sx-glass" aria-hidden="true">
-            {parts.map((_, i) => i).reverse().map(i => <i key={parts[i]!.name} ref={fill => { fills.current[i] = fill }} style={{ background: tints[i], zIndex: parts.length - i }} data-top={i > 0 || undefined} />)}
-          </span>
-          <span className="sx-glass-marks" aria-hidden="true">{marks.slice(1).map(one => <span key={one} style={{ '--p': one / top } as CSSProperties}>{sayValue(one)}</span>)}</span>
-          <span className="sx-glass-line" aria-hidden="true" />
-          {parts.map((part, i) => <Part key={part.name} part={part} under={sizes.slice(0, i).reduce((sum, one) => sum + one, 0)} top={top} value={sizes[i]!} tint={tints[i]!} locked={locked} onSet={onSet} layer={hand => { hands.current[i] = hand }} onDraw={size => { levels.current[i] = size; draw() }} />)}
+          <span className="sx-ground" data-ends="" />
+          {places.map(one => <span key={one.value} className="sx-notch" data-zero={one.value === 0 || undefined} style={{ '--p': one.p } as CSSProperties} />)}
+          {goals.map(goal => <span key={goal} className="sx-place" data-met={(mark === 'right' || undefined)} style={{ '--p': place(goal) } as CSSProperties} />)}
+          <span className="sx-from" aria-hidden="true" style={{ '--p': start } as CSSProperties} />
+          <span className="sx-step" aria-hidden="true" style={{ '--p': start } as CSSProperties}><i ref={line} /></span>
+          <span className="sx-layer" ref={end} aria-hidden="true"><i className="sx-leg" /><i className="sx-head" ref={head}><svg viewBox="0 0 16 20"><path d="M15 10L2 2v16Z" /></svg></i><i className="sx-dot" /></span>
+          <span className="sx-layer" ref={middle} aria-hidden="true"><b className="sx-gone" data-none={gone === 0 || undefined}>{gone > 0 ? '+' : ''}{sayValue(gone, to.unit)}</b></span>
+          <Hold way="x" places={ends} at={at} label={labelOf(by)} says={`${sayValue(by_, by.unit)}, ${labelOf(to)} ${sayValue(value, to.unit)}`} locked={locked} layer={hand} onMove={stop => onSet(by.name, stops[stop]!)} />
         </div>
+        <Scale places={places} now={places.findIndex(one => Math.abs(one.value - value) < 1e-9)} goals={goals} name={<Rich text={to.label} />} />
       </div>
-      <div className="sx-sums">
-        {[...(share ? [share.result] : []), whole].map(one => <Sum key={one.name} input={input} results={results} amount={one} tints={Object.fromEntries(parts.map((part, i) => [part.name, tints[i]!]))} />)}
-      </div>
-    </div>
-  )
-}
-
-function Part({ part, under, top, value, tint, locked, onSet, layer, onDraw }: { part: ChangeAndSeeControl; under: number; top: number; value: number; tint: string; locked: boolean; onSet(name: string, value: number): void; layer(hand: HTMLDivElement | null): void; onDraw(size: number): void }) {
-  const stops = stopsOfControl(part) as number[]
-  useSway(value / top, POUR, onDraw)
-  return (
-    <div className="sx-pour" style={{ '--tint': tint } as CSSProperties}>
-      <Hold way="y" places={stops.map(stop => (under + stop) / top)} at={stops.indexOf(value)} label={labelOf(part)} says={sayValue(value, part.unit)} locked={locked} tint={tint} layer={layer} tag={<><Rich text={labelOf(part)} /> <b>{sayValue(value, part.unit)}</b></>} onMove={stop => onSet(part.name, stops[stop]!)} />
     </div>
   )
 }
