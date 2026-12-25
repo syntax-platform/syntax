@@ -3,6 +3,7 @@
 // A person's own course never is.
 import { askedTwice, certainFaults } from './certain.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
+import { graphTrouble } from './figures/graph.js'
 import { lineTrouble } from './figures/number-line.js'
 import type { KindRegistry } from './kinds.js'
 import { lostMarks } from './kinds/passage.js'
@@ -36,7 +37,7 @@ export const craftFixes = {
   'asked-twice': 'Change what has to be done, not only the words or the numbers: ask it backwards, leave out a step, or bring in the next thing. Or drop it.',
   'python-error': 'Say SyntaxError, or show code that Python can read.',
   'not-code': 'Give each program its own code figure, with a text part before it for its name.',
-  'picture-false': 'Change the numbers of the line or its hop until the right answer lands on the end of the hop and every wrong one lands on the line.',
+  'picture-false': 'Change the numbers of the picture until the right answer lands where the question asks and every wrong one can be seen on it.',
   'crowded-name': 'Name what happens in it, one thing: "Stop One Early". If it holds several subjects, make each its own lesson.',
 }
 type Code = keyof typeof craftFixes
@@ -86,12 +87,13 @@ type Choice = { id: string; label: string; hint?: string }
 /** What a picture above would show falsely, once the answers of this page are drawn into it. */
 function falsePicture(page: PageDoc, kinds: KindRegistry): string | null {
   const line = page.before?.map(part => ('figure' in part && part.figure.type === 'number-line' ? part.figure : null)).find(Boolean)
-  if (!line) return null
+  const graph = page.before?.map(part => ('plot' in part && part.answer ? { plot: part.plot, answer: part.answer } : null)).find(Boolean)
+  if (!line && !graph) return null
   const question = kinds.get(page.kind)?.question
   const right = question?.says && question.reveal ? question.says(page.input, question.reveal(page.input, question.begin(page.input))) : null
   const { answer, choices } = page.input as { answer?: string; choices?: Choice[] }
   const wrong = page.kind === 'choose-one' ? choices!.filter(choice => choice.id !== answer).map(choice => question!.says!(page.input, choice.id)) : []
-  return lineTrouble(line, right, wrong)
+  return (line ? lineTrouble(line, right, wrong) : null) ?? (graph ? graphTrouble(graph.plot, graph.answer, right, wrong) : null)
 }
 
 function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: string; message: string }[] {

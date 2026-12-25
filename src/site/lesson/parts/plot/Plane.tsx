@@ -6,7 +6,7 @@ const ARROW = 'M0.5 0Q-5 -1.6 -9.5 -5.2Q-7.6 0 -9.5 5.2Q-5 1.6 0.5 0Z'
 
 export const Plane = memo(function Plane({ view, across: acrossName, up: upName, grid }: { view: View; across: string; up: string; grid: boolean }) {
   const { left, right, top, bottom, sx, sy, text } = view
-  const size = text - 1
+  const size = text
   const { across, up } = rulesOf(view)
   const axisX = clamp(sx(0), left, right)
   const axisY = clamp(sy(0), top, bottom)

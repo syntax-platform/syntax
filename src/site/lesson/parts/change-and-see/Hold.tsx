@@ -1,6 +1,7 @@
 // The handle on the drawing itself. It goes one way, from stop to stop, and moves the same value whether it is
 // pulled, or pressed along with the arrow keys. Its layer is as big as the drawing, so that a share of it is a place.
-import { useRef, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
+import { useRef, useState, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
+import { Grip } from '../figures/Grip'
 
 export interface HoldProps {
   way: 'x' | 'y'
@@ -20,7 +21,8 @@ const MOST = 9
 
 export function Hold({ way, places, at, label, says, locked, onMove, layer }: HoldProps) {
   const from = useRef<{ mouse: number; place: number; size: number } | null>(null)
-  const key = useRef<HTMLElement>(null)
+  const key = useRef<HTMLSpanElement>(null)
+  const [held, setHeld] = useState(false)
   const last = places.length - 1
   /** Between two stops the key leans after the finger, and at the next it springs over: a stop is felt, not only seen. */
   const lean = (by: number) => { if (key.current) key.current.style.translate = way === 'x' ? `${by}px 0` : `0 ${by}px` }
@@ -28,6 +30,7 @@ export function Hold({ way, places, at, label, says, locked, onMove, layer }: Ho
     if (locked || event.button) return
     const box = event.currentTarget.parentElement!.getBoundingClientRect()
     event.currentTarget.setPointerCapture(event.pointerId)
+    setHeld(true)
     from.current = way === 'x' ? { mouse: event.clientX, place: places[at]!, size: box.width } : { mouse: event.clientY, place: places[at]!, size: -box.height }
   }
   const pull = (event: PointerEvent<HTMLElement>) => {
@@ -39,7 +42,7 @@ export function Hold({ way, places, at, label, says, locked, onMove, layer }: Ho
     lean(Math.max(-MOST, Math.min(MOST, (place - places[nearest]!) * start.size * LEAN)))
     if (nearest !== at) onMove(nearest)
   }
-  const drop = () => { from.current = null; lean(0) }
+  const drop = () => { from.current = null; setHeld(false); lean(0) }
   const press = (event: KeyboardEvent) => {
     const by = ({ ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: Math.ceil(last / 10), PageDown: -Math.ceil(last / 10), Home: -last, End: last } as Record<string, number>)[event.key]
     if (by === undefined || locked) return
@@ -67,7 +70,7 @@ export function Hold({ way, places, at, label, says, locked, onMove, layer }: Ho
         aria-disabled={locked || undefined}
         aria-orientation={way === 'x' ? 'horizontal' : 'vertical'}
         onKeyDown={press}
-      ><i ref={key} /></div>
+      ><span className="sx-hold-lean" ref={key}><Grip way={way} held={held} locked={locked} /></span></div>
     </div>
   )
 }

@@ -4,7 +4,7 @@ export interface Range { min: number; max: number }
 export interface View {
   width: number
   height: number
-  /** The size of the names on it, in the page's own pixels. Its numbers are a little smaller. */
+  /** The size of its numbers and names, in the page's own pixels. */
   text: number
   left: number
   right: number
@@ -21,13 +21,12 @@ export interface View {
 }
 
 /** The room there is, in the page's own pixels, so that a line is as thick and a number as large on every screen. */
-export interface Sheet { width: number; height: number }
+export interface Sheet { width: number; height: number; text?: number }
 const UNMEASURED: Sheet = { width: 400, height: 340 }
 const letters = (range: Range) => Math.max(...[range.min, range.max, (range.min + range.max) / 2].map(value => format(round(value, 0.1)).length))
 
 /** `even` asks for square units, which keep a circle round and a right angle right. */
-export function viewOf(x: Range, y: Range, { width, height }: Sheet = UNMEASURED, even = true): View {
-  const text = width >= 560 ? 20 : 16
+export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 ? 22 : 18 }: Sheet = UNMEASURED, even = true): View {
   // Numbers stand outside a plane that starts at its axis, so nothing drawn from the corner runs through them.
   const before = x.min >= 0 ? Math.max(30, letters(y) * text * 0.56 + 18) : 20
   const after = 26

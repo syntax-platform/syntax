@@ -20,7 +20,7 @@ import { ChooseManyPage } from '../lesson/parts/choose-many/ChooseMany'
 import { FillGapsPage } from '../lesson/parts/fill-gaps/FillGaps'
 import { MatchPairsPage } from '../lesson/parts/match-pairs/MatchPairs'
 import { PutInOrderPage } from '../lesson/parts/put-in-order/PutInOrder'
-import { PlotPage } from '../lesson/parts/plot/PlotPage'
+import { GraphPicture, PlotPage } from '../lesson/parts/plot/PlotPage'
 import { ChangeAndSeePage } from '../lesson/parts/change-and-see/ChangeAndSee'
 import { SolveCluesPage } from '../lesson/parts/solve-clues/SolveClues'
 import { ReadCodePage } from '../lesson/parts/code/ReadCode'
@@ -78,7 +78,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   const closed = looks.map(look => look !== undefined && look !== 'picked')
   // One stop for Tab: the picked answer, else the first that can still be picked.
   const stop = Math.max(0, looks.includes('picked') ? looks.indexOf('picked') : closed.indexOf(false))
-  const seen = figures.some(item => 'picture' in item || ('figure' in item && item.figure.type !== 'code'))
+  const seen = figures.some(item => 'picture' in item || 'plot' in item || ('figure' in item && item.figure.type !== 'code'))
   const pair = pairing(input.choices, seen)
   const glad = useGlad(context.answer.evaluation === 'correct')
   const phone = usePhone()
@@ -115,7 +115,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
 
   return (
     <div className="sx-page-choose" data-testid="page-choose-one" data-figure={figures.length && !seen ? '' : undefined}>
-      <Question id={id} text={input.prompt} before={before.flatMap(item => ('text' in item ? [item.text] : [])).join('\n')} />
+      <Question id={id} text={input.prompt} before={before.flatMap(item => ('text' in item ? [item.text] : 'plot' in item ? item.plot.prompt || [] : [])).join('\n')} />
       {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} style={{ '--rows': input.choices.length } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} lit={litBar(item, input, looks)} />)}</div> : null}
       <div ref={group} className={pair['data-pair'] || seen ? 'sx-page-choices' : 'sx-page-choices sx-lesson-rows'} {...pair} style={{ ...pair.style, ...glad }} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
@@ -192,7 +192,6 @@ function drawnAnswer(page: PageDoc, { answer }: PageContext): Drawn {
 type Drawn = { said: Said; look: AnswerLook }
 
 function Content({ item, drawn, lit }: { item: PageContent; drawn: Drawn; lit?: ReturnType<typeof litBar> }) {
-  const [answer, setAnswer] = useState<PageAnswer>({ evaluation: 'unsubmitted' })
   if ('text' in item) return <div className="sx-page-settings"><Setting text={item.text} /></div>
   if ('motion' in item) return (
     <div data-testid="page-graph"><DesignedGraph id={item.motion} /></div>
@@ -202,7 +201,7 @@ function Content({ item, drawn, lit }: { item: PageContent; drawn: Drawn; lit?: 
     const { figure } = item
     return figure.type === 'number-line' ? <NumberLineView line={figure} {...drawn} /> : <PartTokens><FigureView figure={figure} lit={lit} /></PartTokens>
   }
-  return <PlotPage raw={item.plot} context={{ answer, setAnswer }} />
+  return <GraphPicture plot={item.plot} answer={item.answer} {...drawn} />
 }
 
 /** Draws a page. A kind with no renderer says so plainly instead of breaking the lesson. */

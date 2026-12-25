@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import { checkCourse, craftProblems, landingOnGraphInWords, landsOnGraph, type CourseDoc, type GraphAnswer, type PlotInput } from '../src/index.js'
+import { courseKinds } from '../src/parts/index.js'
+import { GraphShown } from '../src/figures/graph.js'
+
+const plot: PlotInput = GraphShown.parse({ x: { min: -2, max: 5 }, y: { min: -2, max: 8 }, curves: [{ formula: '2x + 1' }] })
+const at = (answer: GraphAnswer, said: Parameters<typeof landsOnGraph>[2]) => landsOnGraph(plot, answer, said)
+const height = (said: string) => { const landing = at({ curve: 'answer' }, said); return landing && 'curve' in landing ? landing.curve(3) : null }
+
+describe('an answer on a graph', () => {
+  it('lands where it says', () => {
+    expect(at({ point: [2, 'answer'] }, 5)).toEqual({ point: [2, 5] })
+    expect(at({ point: ['answer', 0] }, -0.5)).toEqual({ point: [-0.5, 0] })
+    expect(at({ point: ['answer', 'f(answer)'] }, -1)).toEqual({ point: [-1, -1] })
+    expect(at({ point: 'answer' }, '$(1, -3)$')).toEqual({ point: [1, -3] })
+    expect(at({ point: 'answer' }, 'Nowhere')).toBeNull()
+    expect(at({ point: [2, 'answer'] }, null)).toBeNull()
+  })
+
+  it.each([
+    ['y = 2x + 1', 7], ['$y = -3x$', -9], ['$y=\\frac{1}{2}x+1$', 2.5], ['f(x) = x²', 9], ['$2 \\cdot x^{2}$', 18], ['None of these', null], ['x = 3 or 4', null], ['constructor(x)', null],
+  ])('%s is read as a curve', (said, value) => expect(height(said)).toBe(value))
+
+  it('is said aloud, with how far it is', () => {
+    expect(landingOnGraphInWords(plot, { point: [2, 'answer'] }, 3)).toBe('This answer is at (2, 3), below the graph.')
+    expect(landingOnGraphInWords(plot, { point: [2, 'answer'] }, 5)).toBe('This answer is at (2, 5), on the graph.')
+    expect(landingOnGraphInWords(plot, { curve: 'answer' }, 'y = 3x + 1')).toBe('At x = 1, y = 3x + 1 is at 4, and the graph is at 3.')
+    expect(landingOnGraphInWords(plot, { curve: 'answer * x + 1' }, 2)).toBe('2 draws the same line.')
+  })
+})
+
+const kinds = courseKinds()
+const course = (part: object, labels: string[]): CourseDoc => {
+  const input = { prompt: 'How high is the line at 2?', choices: labels.map((label, i) => ({ id: `c${i}`, label, hint: 'Go up from 2.' })), answer: 'c0', why: 'Two twos and one.' }
+  const checked = checkCourse({ schemaVersion: 1, id: 'c', kind: 'course', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind: 'choose-one', before: [part], input }] }] }, kinds)
+  if (!checked.ok) throw new Error(JSON.stringify(checked.problems))
+  return checked.course
+}
+const fault = (answer: GraphAnswer, labels: string[]) => craftProblems(course({ plot, answer }, labels), kinds).find(problem => problem.code === 'picture-false')?.message
+
+describe('a graph that would show something false', () => {
+  it('is refused to a maker, and still opens', () => {
+    expect(fault({ point: [2, 'answer'] }, ['5', '3'])).toBeUndefined()
+    expect(fault({ curve: 'answer' }, ['y = 2x + 1', 'y = x + 2'])).toBeUndefined()
+    expect(fault({ point: [2, 'answer'] }, ['4', '3'])).toBe('The right answer lands at (2, 4), and nothing is drawn there: no curve, no point and no corner.')
+    expect(fault({ point: [2, 'answer'] }, ['5', '30'])).toBe('A wrong answer, 30, lands off the graph.')
+    expect(fault({ curve: 'answer' }, ['y = 2x + 1', 'y = 1 + 2x'])).toContain('just like the right one')
+    expect(fault({ curve: 'answer' }, ['y = 3x', 'y = x'])).toContain('is not a curve on this graph')
+    expect(fault({ curve: 'answer' }, ['Up', 'Down'])).toContain('cannot be read as one')
+  })
+
+  it('opens a graph from before, with words and no answer', () => {
+    expect(() => course({ plot: { prompt: 'The line.', curves: [{ formula: 'x' }] } }, ['5', '3'])).not.toThrow()
+  })
+})

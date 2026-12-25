@@ -1,0 +1,130 @@
+import { z } from 'zod'
+import { CONSTANTS, FUNCTIONS, namesIn, parseFormula } from '../kinds/formula.js'
+import { curvesAt, plotInputShape, refinePlot, shapesAt, startValues, valueOf, type PlotInput } from '../kinds/plot.js'
+import { numberIn, sayNumber } from '../said-number.js'
+import type { Said } from '../kinds.js'
+
+/** A graph over a question. It asks nothing itself. */
+export const GraphShown = plotInputShape.extend({
+  prompt: z.string().max(400).default('').describe('Leave it out. The question of the page says what to do.'),
+}).strict().superRefine(refinePlot).refine(plot => !plot.goal, 'Put the goal on the main plot. A figure cannot ask a second question.')
+
+const Coordinate = z.union([z.number().finite(), z.string().trim().min(1).max(60)])
+export const GraphAnswer = z.union([
+  z.strictObject({ point: z.union([z.literal('answer'), z.tuple([Coordinate, Coordinate])]) }),
+  z.strictObject({ curve: z.string().trim().min(1).max(120) }),
+]).describe('How a checked answer is drawn into the graph, "answer" being what the learner answered: { "point": [2, "answer"] } for a height at x = 2, { "point": ["answer", 0] } for a crossing, { "point": "answer" } where the answers are points such as (2, 3), { "curve": "answer*x + 1" } for a slope, { "curve": "answer" } where the answers are equations such as y = 2x + 1.')
+export type GraphAnswer = z.infer<typeof GraphAnswer>
+
+export type Landing = { point: [x: number, y: number] } | { curve: (x: number) => number; says: string }
+
+/** The right side of an equation as a learner reads it, as a formula: "$y = \frac{1}{2}x + 1$" is ((1)/(2))x + 1. */
+const plain = (said: string): string => said
+  .replace(/[$`]|\\left|\\right|\\[,;!: ]/g, '')
+  .replace(/\\[dt]?frac\{([^{}]+)\}\{([^{}]+)\}/g, '(($1)/($2))')
+  .replace(/\\sqrt\{([^{}]+)\}/g, 'sqrt($1)').replace(/\\(sin|cos|tan|ln|log)\b/g, '$1').replace(/\\cdot|\\times|·/g, '*')
+  .replace(/\^\{([^{}]+)\}/g, '^($1)').replace(/²/g, '^2').replace(/³/g, '^3')
+  .replace(/^\s*(?:y|[A-Za-z]\(x\))\s*=\s*/, '').trim()
+
+const PAIR = /^[^()]*\(([^(),]+),([^(),]+)\)[^()]*$/
+
+function pointIn(said: Said): [number, number] | null {
+  if (said && typeof said === 'object') return typeof said.x === 'number' && typeof said.y === 'number' ? [said.x, said.y] : null
+  const pair = typeof said === 'string' ? PAIR.exec(said.replace(/[$`]|\\left|\\right/g, '')) : null
+  const [x, y] = pair ? [numberIn(pair[1]!), numberIn(pair[2]!)] : [null, null]
+  return x === null || y === null ? null : [x, y]
+}
+
+/** Where an answer lands on the graph, or null where there is nothing to draw it with. */
+export function landsOnGraph(plot: PlotInput, answer: GraphAnswer, said: Said): Landing | null {
+  if (said === null || said === '') return null
+  if ('point' in answer && answer.point === 'answer') {
+    const point = pointIn(said)
+    return point && { point }
+  }
+  if (typeof said === 'object') return null
+  const words = typeof said === 'number' ? String(said) : plain(said)
+  const values = startValues(plot)
+  const curves = curvesAt(plot, values)
+  const put = (formula: string) => formula.replace(/\banswer\b/g, `(${words})`)
+  if ('point' in answer) {
+    const [x, y] = (answer.point as [number | string, number | string]).map(one => (typeof one === 'number' ? one : valueOf(put(one), values, curves))) as [number, number]
+    return Number.isFinite(x) && Number.isFinite(y) ? { point: [x, y] } : null
+  }
+  try {
+    const formula = put(answer.curve)
+    const used = namesIn(parseFormula(formula))
+    if ([...used.names].some(name => name !== 'x' && !Object.hasOwn(values, name) && !Object.hasOwn(CONSTANTS, name))) return null
+    if ([...used.calls].some(name => !Object.hasOwn(FUNCTIONS, name) && !Object.hasOwn(curves, name))) return null
+    return { curve: x => valueOf(formula, { ...values, x }, curves), says: typeof said === 'number' ? sayNumber(said) : said.replace(/[$`]/g, '') }
+  } catch { return null }
+}
+
+const near = (a: number, b: number, reach: number) => Math.abs(a - b) <= reach * 1e-6
+const pair = ([x, y]: readonly [number, number]) => `(${sayNumber(x)}, ${sayNumber(y)})`
+const inside = ({ x, y }: PlotInput, [a, b]: readonly [number, number]) => a >= x.min && a <= x.max && b >= y.min && b <= y.max
+const nameOf = (plot: PlotInput, i: number) => plot.curves[i]!.label ?? (plot.curves.length > 1 ? `graph ${i + 1}` : 'the graph')
+
+/** Places across the plane, whole ones first, where two curves can be held against each other. */
+function across({ x }: PlotInput): number[] {
+  const whole = Array.from({ length: Math.min(200, Math.floor(x.max) - Math.ceil(x.min) + 1) }, (_, i) => Math.ceil(x.min) + i).sort((a, b) => Math.abs(a) - Math.abs(b))
+  return [...whole, ...Array.from({ length: 41 }, (_, i) => x.min + ((x.max - x.min) * i) / 40)]
+}
+const parts = (plot: PlotInput, a: (x: number) => number, b: (x: number) => number) =>
+  across(plot).find(x => (Number.isFinite(a(x)) !== Number.isFinite(b(x))) || (Number.isFinite(a(x)) && !near(a(x), b(x), plot.y.max - plot.y.min)))
+
+/** What the graph shows once an answer is drawn into it, for a learner who hears it. */
+export function landingOnGraphInWords(plot: PlotInput, answer: GraphAnswer, said: Said): string {
+  const landing = landsOnGraph(plot, answer, said)
+  if (!landing) return ''
+  const curves = Object.values(curvesAt(plot, startValues(plot)))
+  if ('point' in landing) {
+    const [x, y] = landing.point
+    const on = curves.findIndex(curve => near(curve(x), y, plot.y.max - plot.y.min))
+    const other = curves.findIndex(curve => Number.isFinite(curve(x)))
+    const where = !inside(plot, landing.point) ? ', off the graph' : on >= 0 ? `, on ${nameOf(plot, on)}` : other >= 0 ? `, ${y > curves[other]!(x) ? 'above' : 'below'} ${nameOf(plot, other)}` : ''
+    return `This answer is at ${pair(landing.point)}${where}.`
+  }
+  if (curves.some(curve => parts(plot, curve, landing.curve) === undefined)) return `${landing.says} draws the same line.`
+  const at = curves[0] ? parts(plot, curves[0], landing.curve)! : 0
+  const [mine, theirs] = [landing.curve(at), curves[0]?.(at) ?? NaN]
+  return Number.isFinite(mine) ? `At x = ${sayNumber(at)}, ${landing.says} is at ${sayNumber(mine)}${Number.isFinite(theirs) ? `, and ${nameOf(plot, 0)} is at ${sayNumber(theirs)}` : ''}.` : ''
+}
+
+export function graphInWords(plot: PlotInput): string {
+  return [
+    `Graph from ${sayNumber(plot.x.min)} to ${sayNumber(plot.x.max)} across${plot.x.label ? `, ${plot.x.label}` : ''}, and ${sayNumber(plot.y.min)} to ${sayNumber(plot.y.max)} up${plot.y.label ? `, ${plot.y.label}` : ''}.`,
+    ...plot.curves.filter(curve => curve.label).map(curve => `${curve.label}.`),
+    ...plot.points.filter(point => point.label).map(point => `Point ${point.label}.`),
+  ].join(' ')
+}
+
+/** Why this graph would show a learner something false, or null. For the maker of a course, never for the reader of one. */
+export function graphTrouble(plot: PlotInput, answer: GraphAnswer, right: Said, others: readonly (Said)[] = []): string | null {
+  const landing = landsOnGraph(plot, answer, right)
+  const kind = 'point' in answer ? 'point' : 'curve'
+  if (!landing) return `The graph draws the answer as a ${kind}, and the right answer cannot be read as one.`
+  const curves = Object.values(curvesAt(plot, startValues(plot)))
+  const [wide, tall] = [plot.x.max - plot.x.min, plot.y.max - plot.y.min]
+  const same = (one: Landing) => 'point' in one && 'point' in landing
+    ? near(one.point[0], landing.point[0], wide) && near(one.point[1], landing.point[1], tall)
+    : 'curve' in one && 'curve' in landing && parts(plot, one.curve, landing.curve) === undefined
+  const seen = (one: Landing) => 'point' in one ? inside(plot, one.point) : across(plot).some(x => { const y = one.curve(x); return y >= plot.y.min && y <= plot.y.max })
+  if (!seen(landing)) return `The right answer lands off the graph${'point' in landing ? `, at ${pair(landing.point)}` : ''}.`
+  const places = plot.points.map(({ x, y }) => [x, y] as const)
+  if ('point' in landing) {
+    const [x, y] = landing.point
+    const corners = shapesAt(plot, startValues(plot)).flatMap(shape => shape.at)
+    if (!curves.some(curve => near(curve(x), y, tall)) && ![...places, ...corners].some(([a, b]) => near(a, x, wide) && near(b, y, tall)))
+      return `The right answer lands at ${pair(landing.point)}, and nothing is drawn there: no curve, no point and no corner.`
+  } else if (!curves.some(curve => parts(plot, curve, landing.curve) === undefined) && !(places.length && places.every(([x, y]) => near(landing.curve(x), y, tall)))) {
+    return `The right answer, ${landing.says}, is not a curve on this graph, and does not pass through its points.`
+  }
+  for (const other of others) {
+    const lost = landsOnGraph(plot, answer, other)
+    if (!lost) continue
+    if (same(lost)) return `A wrong answer, ${String(other)}, is drawn just like the right one.`
+    if (!seen(lost)) return `A wrong answer, ${String(other)}, lands off the graph.`
+  }
+  return null
+}

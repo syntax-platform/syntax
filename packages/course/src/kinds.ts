@@ -28,8 +28,8 @@ export { brokenClues, thingTiles, type SolveCluesAnswer, type SolveCluesInput } 
 
 import type { Verdict, ActionCall, ActionOffer, Outcome } from './parts/core/contract.js'
 
-/** What an answer says, as plain numbers: one, or several by name. */
-export type Said = number | Readonly<Record<string, number>> | null
+/** What an answer says: a number, several by name, or words that a picture may know, such as the name of a bar. */
+export type Said = number | string | Readonly<Record<string, number>> | null
 
 export interface Question<I, A> {
   answer: z.ZodType<A>
@@ -145,7 +145,10 @@ export const chooseOneKind: KindDeclaration<{
     reveal: q => q.answer,
     spent: (q, tried) => q.choices.length - new Set(tried).size <= 1,
     rightWords: q => q.choices.find(c => c.id === q.answer)!.label,
-    says: (q, a) => numberIn(q.choices.find(c => c.id === a)?.label ?? ''),
+    says: (q, a) => {
+      const label = q.choices.find(c => c.id === a)?.label
+      return label === undefined ? null : numberIn(label) ?? label
+    },
     why: q => q.why ?? '',
   },
   purpose: 'The learner picks the one right answer from two to five choices.',

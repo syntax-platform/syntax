@@ -183,14 +183,14 @@ export function curvesAt(input: PlotInput, values: Record<string, number>): Curv
 
 export interface PlacedShape { shape: z.infer<typeof Shape>['shape']; at: [number, number][]; label?: string; color?: z.infer<typeof Color>; dashed?: boolean; measure?: boolean }
 
-const workOut = (text: string, values: Record<string, number>, curves: Curves): number => {
+export const valueOf = (text: string, values: Record<string, number>, curves: Curves): number => {
   try { return evaluate(formulaOf(text), values, curves) } catch { return NaN }
 }
 
 /** The shapes where they stand for these values. One with a corner that cannot be worked out is left out. */
 export function shapesAt(input: PlotInput, values: Record<string, number>): PlacedShape[] {
   const curves = curvesAt(input, values)
-  const number = (value: number | string) => (typeof value === 'number' ? value : workOut(value, values, curves))
+  const number = (value: number | string) => (typeof value === 'number' ? value : valueOf(value, values, curves))
   return (input.shapes ?? []).map(shape => ({
     ...shape,
     at: shape.of.map((place): [number, number] => typeof place === 'string'
@@ -205,7 +205,7 @@ const BRACES = /\{([^{}]+)\}/g
 export function captionAt(input: PlotInput, values: Record<string, number>): string {
   const curves = curvesAt(input, values)
   return (input.caption ?? '').replace(BRACES, (_, formula: string) => {
-    const value = workOut(formula, values, curves)
+    const value = valueOf(formula, values, curves)
     return Number.isFinite(value) ? String(Math.round(value * 100) / 100).replace('-', '\u2212') : '?'
   })
 }
@@ -311,7 +311,7 @@ export const plotFixes = {
   'plot-unreachable-goal': 'Adjust the ranges, steps or target to make the goal reachable.',
 }
 
-export const plotInput = plotInputShape.superRefine((input, ctx) => {
+export const refinePlot = (input: PlotInput, ctx: z.RefinementCtx): void => {
   const say = (code: keyof typeof plotFixes, path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message, params: { code, fix: plotFixes[code] } })
 
   const names = new Map<string, string>()
@@ -400,7 +400,9 @@ export const plotInput = plotInputShape.superRefine((input, ctx) => {
   if (!solved.values && solved.complete) {
     say('plot-unreachable-goal', ['goal'], 'No setting of the sliders and points meets the goal. Check the numbers, the ranges and the steps.')
   }
-})
+}
+
+export const plotInput = plotInputShape.superRefine(refinePlot)
 
 export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
   kind: 'plot',

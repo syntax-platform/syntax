@@ -8,13 +8,13 @@ import { DESIGNED_GRAPHS, SCHEMA_VERSION, type DesignedGraph } from './upgrade.j
 import { NumberLine } from './figures/number-line.js'
 import { Figure } from './parts/core/figure.js'
 import { SUBJECT_SHELVES } from './subjects.js'
-import { plotInput } from './kinds/plot.js'
+import { GraphAnswer, GraphShown } from './figures/graph.js'
 
 export const PageContent = z.union([
   z.strictObject({ motion: z.enum(Object.keys(DESIGNED_GRAPHS) as [DesignedGraph, ...DesignedGraph[]]) }),
   z.strictObject({ text: z.string().min(1) }),
   z.strictObject({ figure: z.discriminatedUnion('type', [Figure, NumberLine]) }),
-  z.strictObject({ plot: plotInput.refine(plot => !plot.goal, 'Put the goal on the main plot. A figure cannot ask a second question.') }),
+  z.strictObject({ plot: GraphShown, answer: GraphAnswer.optional() }),
   z.strictObject({ picture: z.string().url().regex(/^https:/), alt: z.string().trim().min(1) }),
 ])
 export type PageContent = z.infer<typeof PageContent>
