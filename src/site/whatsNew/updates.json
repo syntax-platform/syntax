@@ -12,7 +12,7 @@
         "points": [
           {
             "lead": "No more restarts.",
-            "text": "A page opened by link or refresh could build itself again and lose what you had just done. It stays put now."
+            "text": "A page opened by link or refresh could begin again and lose your last step. It stays put now."
           }
         ]
       },
