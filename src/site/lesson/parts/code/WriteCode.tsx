@@ -1,6 +1,6 @@
 // Write code and run it. Run is free and shows what the program prints and which tests pass. Check runs it once
 // more and judges it. The learner's part stands out from the code that is fixed around it.
-import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react'
 import { Download, Play, RotateCcw, Undo2 } from 'lucide-react'
 import type { PageDoc } from '@syntax-platform/course'
 import type { WriteCodeAnswer, WriteCodeInput } from '@syntax-platform/course/parts/write-code/declaration'
@@ -196,6 +196,8 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
   }, [beforeCheck, web])
 
   const source = useMemo(() => wholeCode(input, code), [code, input])
+  /** The lines a finished program takes. They have their room before they are written. */
+  const lines = useMemo(() => Math.max(...[input.code, input.solution].map(part => wholeCode(input, part).split('\n').length)), [input])
   const pieces = useMemo(() => {
     if (input.language === 'html') return webPieces(source)
     const names = namesIn(source)
@@ -221,7 +223,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
   return (
     <div className="sx-code-page sx-code-write sx-part" data-testid="page-write-code" data-one={web ? 'web' : lessonRuns ? '' : undefined} data-typing={(typing && !over) || undefined}>
       <div className="sx-page-prompt" id={id}><p><Rich text={input.prompt} /></p></div>
-      <div className="sx-code-edit" data-mark={evaluation === 'incorrect-retry' ? 'again' : evaluation === 'correct' ? 'right' : undefined}>
+      <div className="sx-code-edit" style={{ '--lines': lines } as CSSProperties} data-mark={evaluation === 'incorrect-retry' ? 'again' : evaluation === 'correct' ? 'right' : undefined}>
         {CodeEditor ? (
           <CodeEditor ref={editor} language={input.language} above={input.above} below={input.below} code={code} notes={input.notes ?? NONE}
             readOnly={over} stopped={stopped} sayWhy={evaluation !== 'incorrect-retry'} labelledBy={id}

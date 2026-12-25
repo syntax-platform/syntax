@@ -26,8 +26,9 @@ const next = () => fireEvent.click(screen.getByTestId('lesson-action'))
 
 describe('A passage in a lesson', () => {
   beforeEach(() => {
-    // Nothing has a height here, so each sentence that shows is given one: two of them fill a page.
+    // Nothing has a height here, so the stage is given one, and each sentence that shows: two of them fill a page.
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      if (this.matches('.sx-lesson-stage')) return 600
       return this.matches('.sx-passage-text') ? [...this.querySelectorAll<HTMLElement>('[data-piece]')].filter(piece => !piece.hidden).length * 80 : 0
     })
   })
@@ -111,7 +112,6 @@ describe('A passage in a lesson', () => {
   })
 
   it('has the question after it ready once its last page is read, with its card, and goes on to that same page', async () => {
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) { return this.matches('.sx-lesson-stage') ? 600 : 0 })
     open()
     const waiting = () => document.querySelector<HTMLElement>('[data-stand=ready]')
     next()
@@ -128,7 +128,6 @@ describe('A passage in a lesson', () => {
   })
 
   it('is itself ready under the question before it, at its first page, and is then turned as ever', async () => {
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) { return this.matches('.sx-lesson-stage') ? 600 : 0 })
     open([ask('zero') as never, ...pages])
     fireEvent.click(screen.getByTestId('page-choice-a'))
     next()

@@ -4,7 +4,7 @@
 //   press              press a tile, then press the place it should go.
 //   keyboard           on a tile, the up and down arrows move it.
 import { useEscape } from '../../../core/escape'
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { dealt, placesRight, type PageDoc, type PutInOrderInput } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import type { TileLook } from '../core/AnswerTile'
@@ -147,7 +147,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
   }
 
   return (
-    <div className="sx-order" data-testid="page-put-in-order">
+    <div className="sx-order" data-testid="page-put-in-order" data-code={code ? '' : undefined} style={code ? { '--letters': Math.max(...code.lines.map(line => line.length)) } as CSSProperties : undefined}>
       <Question text={input.prompt} />
       {closed ? null : <p className="sx-page-said">On an item, the up and down arrow keys move it.</p>}
       <div className="sx-order-bed sx-part" data-holding={lifted ? '' : undefined} data-placing={picked ? '' : undefined}>

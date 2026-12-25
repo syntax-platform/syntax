@@ -29,7 +29,7 @@ export function ProgramView({ figure, lit }: { figure: ProgramFigure; lit?: Part
     let gone = false
     import('./steps').then(({ stepsOf }) => stepsOf(figure.code)).then(
       done => { if (!gone) setTold(done) },
-      error => { logWarn('lesson', 'lesson.run_failed', String(error)); if (!gone) setFailed(true) },
+      error => { if (gone) return; logWarn('lesson', 'lesson.run_failed', String(error)); setFailed(true) },
     )
     return () => { gone = true }
   }, [here, figure.code])

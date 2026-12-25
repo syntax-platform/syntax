@@ -120,6 +120,8 @@ export const placesRight = (input: PutInOrderInput, answer: readonly string[]): 
   return answer.map((id, i) => label.get(id) === input.items[i]?.label)
 }
 
+const howMany = (placed: number, of: number) => `${placed} of ${of} are in the right place.`
+
 export const putInOrderKind: KindDeclaration<PutInOrderInput, string[]> = {
   kind: 'put-in-order',
   name: 'Put in Order',
@@ -137,7 +139,7 @@ export const putInOrderKind: KindDeclaration<PutInOrderInput, string[]> = {
     judge(q, a) {
       const placed = placesRight(q, a).filter(Boolean).length
       return judge(q, a).right ? { outcome: 'right' } :
-        { outcome: 'wrong', note: `${placed} of ${q.items.length} are in the right place.`, general: true }
+        { outcome: 'wrong', note: howMany(placed, q.items.length), general: true }
     },
     rightWords: q => judge(q, []).rightAnswer,
     rightAnswer: q => q.items.map(item => item.id),
@@ -148,7 +150,12 @@ export const putInOrderKind: KindDeclaration<PutInOrderInput, string[]> = {
         against: at.flatMap((place, i) => (at[i + 1] !== undefined && at[i + 1]! < place ? [i] : [])),
       }
     },
+    couldSay(q) {
+      const names = q.items.map(({ label }) => numberIn(label) ?? label).sort((a, b) => String(b).length - String(a).length)
+      return [{ inTurn: names.slice(0, 2), against: [0] }]
+    },
     why: q => q.why ?? '',
+    everyNote: q => [howMany(0, q.items.length)],
   },
   example: {
     prompt: 'How does sea water become rain?',

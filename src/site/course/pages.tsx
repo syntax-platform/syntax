@@ -92,7 +92,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   const group = useRef<HTMLDivElement>(null)
   const figures = before.filter(item => !('text' in item))
   const lines = figures.flatMap(item => ('figure' in item && item.figure.type === 'code' ? item.figure.code.split('\n') : []))
-  const looks = input.choices.map(choice => (own && choice.id === last ? 'again' : choiceLook(choice.id, input, context)))
+  const looks = input.choices.map(choice => (own ? (choice.id === last ? 'again' : 'quiet') : choiceLook(choice.id, input, context)))
   const closed = looks.map(look => look !== undefined && look !== 'picked')
   // One stop for Tab: the picked answer, else the first that can still be picked.
   const stop = Math.max(0, looks.includes('picked') ? looks.indexOf('picked') : closed.indexOf(false))
@@ -184,7 +184,7 @@ const DRAWINGS: Record<string, Drawing> = {
   'change-and-see': { draw: (page, context) => <ChangeAndSeePage page={page} context={context} />, wide: true },
   'solve-clues': { draw: (page, context) => <PartTokens><SolveCluesPage page={page} context={context} /></PartTokens>, wide: true },
   'read-code': { draw: page => <PartTokens><ReadCodePage input={page.input as ReadCodeInput} /></PartTokens>, wide: true },
-  'run-code': { draw: (page, context) => <PartTokens><RunCodePage page={page} context={context} /></PartTokens>, wide: true },
+  'run-code': { draw: (page, context) => <PartTokens><RunCodePage page={page} context={context} /></PartTokens>, wide: true, asks: true },
   'write-code': { draw: (page, context) => <PartTokens><WriteCodePage page={page} context={context} /></PartTokens>, wide: true },
   keypad: { draw: (page, context) => <PartPage page={page} context={context} part={keypadPart} />, asks: true },
   'build-from-tiles': { draw: (page, context) => <PartPage page={page} context={context} part={buildFromTilesPart} />, asks: true },

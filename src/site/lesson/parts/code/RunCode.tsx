@@ -59,7 +59,8 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
   const clock = useRef(0)
   const stopped = useRef<(() => void) | null>(null)
   const stop = () => { cancelAnimationFrame(clock.current); stopped.current?.(); stopped.current = null }
-  useEffect(() => stop, [])
+  const gone = useRef(false)
+  useEffect(() => { gone.current = false; return () => { gone.current = true; stop() } }, [])
 
   const play = (replay: Replay) => new Promise<void>(done => {
     stop()
@@ -107,6 +108,7 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
       setStarting(false)
       await play(next.replay)
     } catch (error) {
+      if (gone.current) return
       setFailed(true)
       logWarn('lesson', 'lesson.run_failed', String(error))
     } finally {
