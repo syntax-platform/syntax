@@ -1,5 +1,45 @@
 [
   {
+    "id": "v0.2.41",
+    "version": "v0.2.41",
+    "date": "2026-12-25",
+    "name": "Made for Someone",
+    "intro": "Your AI says who a course is for before it writes the first lesson.",
+    "banner": {
+      "place": "sea-moon",
+      "word": "LEVEL"
+    },
+    "noPicture": "The level is settled in your AI, before the course is made.",
+    "parts": [
+      {
+        "title": "Courses Made by AI",
+        "points": [
+          {
+            "lead": "Every new course has a level.",
+            "text": "You see it on the course, in your Library and in Community."
+          },
+          {
+            "lead": "Only finished pages.",
+            "text": "Your AI is offered the kinds of page that work well."
+          },
+          {
+            "lead": "Shorter texts.",
+            "text": "A page says what a thing is, then why."
+          }
+        ]
+      },
+      {
+        "title": "Fixed",
+        "points": [
+          {
+            "lead": "No blank card.",
+            "text": "A page your chat cannot show stands there in words, with where to play it."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.40",
     "version": "v0.2.40",
     "date": "2026-12-25",
