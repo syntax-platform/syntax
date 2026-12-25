@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyOps, asPassage, checkCourse, craftProblems, cutPages, findWords, lostMarks, newCourse, pagesOn, passageBefore, passagesInOps, readPassage, sentencesOf, LessonEngine, withPassages, type CourseDoc, type PageDoc, type Passage } from '../src/index.js'
+import { applyOps, asPassage, checkCourse, craftProblems, cutPages, findWords, lostMarks, newCourse, passageBefore, passagesInOps, readPassage, sentencesOf, LessonEngine, withPassages, type CourseDoc, type PageDoc, type Passage } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
 
 const kinds = courseKinds()
@@ -116,14 +116,18 @@ describe('words a question points at', () => {
   })
 })
 
-describe('a text page too long for one screen', () => {
+describe('a text page that holds too much', () => {
   const body = [long(10), long(10)].join('\n\n')
   it('becomes a passage, and one line says so', () => {
     const turned = asPassage(page('why', 'text', { title: 'Why Rivers Bend', body }))!
     expect(turned.page).toMatchObject({ id: 'why', kind: 'passage', input: { title: 'Why Rivers Bend', text: body } })
-    expect(turned.note).toBe('240 words is over one screen, so this is now a passage, about 2 pages on a phone. Shorten or split it for text pages.')
+    expect(turned.note).toBe('240 words is too long for a text page, so this is now a passage. Shorten or split it to keep text pages.')
     expect(turned.note.length).toBeLessThanOrEqual(120)
     expect(kinds.get('passage')!.input.safeParse(turned.page.input).success).toBe(true)
+  })
+  it('turns at the 121st word', () => {
+    expect(asPassage(page('a', 'text', { body: 'word '.repeat(120) }))).toBeNull()
+    expect(asPassage(page('a', 'text', { body: 'word '.repeat(121) }))).not.toBeNull()
   })
   it('stays a text page when it fits, shows something above, or was chosen as something else', () => {
     expect(asPassage(page('a', 'text', { body: long(9) }))).toBeNull()
@@ -150,9 +154,11 @@ describe('a text page too long for one screen', () => {
     const back = applyOps(done.course, [done.undo], kinds)
     expect(back.ok && back.course).toEqual(now)
   })
-  it('counts pages in languages without spaces', () => {
+  it('counts in characters where words have no spaces, and in lines', () => {
     expect(asPassage(page('a', 'text', { body: '吾輩は猫である。'.repeat(80) }))!.note).toMatch(/^640 characters /)
-    expect(pagesOn('desk', readPassage(body))).toBeLessThanOrEqual(pagesOn('phone', readPassage(body)))
+    expect(asPassage(page('a', 'text', { body: '吾輩は猫である。'.repeat(25) }))).toBeNull()
+    expect(asPassage(page('a', 'text', { body: 'ฉันรักแมว'.repeat(150) }))).not.toBeNull()
+    expect(asPassage(page('a', 'text', { body: 'One short line\n'.repeat(21) }))).not.toBeNull()
   })
 })
 

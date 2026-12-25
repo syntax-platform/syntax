@@ -22,7 +22,7 @@ test('an edit by an AI turns a long text page and says so first, and a person\'s
   const sent = await t.call('POST', `/api/courses/${made.id}/ops`, as, add)
   assert.equal(sent.status, 200, JSON.stringify(sent.body))
   assert.deepEqual(await kind(), { id: 'long', kind: 'passage', input: { title: 'The River', text: LONG } })
-  assert.match(JSON.stringify(sent.body), /200 words is over one screen, so this is now a passage, about \d+ pages on a phone\. Shorten or split it for text pages\. Added a text/)
+  assert.match(JSON.stringify(sent.body), /200 words is too long for a text page, so this is now a passage\. Shorten or split it to keep text pages\. Added a text/)
   await t.close()
 })
 
@@ -37,6 +37,6 @@ test('a planned lesson with a long text page is kept, with the page named', asyn
   assert.ok(kept.courseId, kept.text ?? JSON.stringify(kept))
   const lesson = await t.call('POST', `/api/plans/${kept.courseId}/lessons`, as, { lessonId: 'first-look', pages: [ask('4'), { kind: 'text', input: { body: LONG } }, ask('5', 'stone number 5'), order, pairs] })
   assert.equal(lesson.status, 200, JSON.stringify(lesson.body))
-  assert.match(lesson.body.text, /Page 2: 200 words is over one screen/)
+  assert.match(lesson.body.text, /Page 2: 200 words is too long for a text page/)
   await t.close()
 })

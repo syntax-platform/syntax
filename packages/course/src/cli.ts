@@ -115,7 +115,7 @@ function check(files: string[]) {
   if (!ok) process.exitCode = 1
 }
 
-/** A course file as Syntax takes it: brought up to date, with a text too long for one screen as a passage. */
+/** A course file as Syntax takes it: brought up to date, with a text page that holds too much as a passage. */
 function sentCourse(file: string): { input: unknown; notes: string[] } {
   const upgraded = upgradeCourse(readJson(file, 'course file'))
   const { course, notes } = withPassages(upgraded.input)

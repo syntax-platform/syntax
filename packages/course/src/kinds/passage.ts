@@ -3,7 +3,7 @@
 import { z } from 'zod'
 import type { LessonDoc, PageDoc } from '../doc.js'
 import type { KindDeclaration } from '../kinds.js'
-import { findWords, lengthSaid, pagesOn, readPassage } from './passage-text.js'
+import { findWords, isLongText, lengthSaid, readPassage } from './passage-text.js'
 
 export * from './passage-text.js'
 
@@ -78,20 +78,17 @@ export function lostMarks(lesson: Pick<LessonDoc, 'pages'>): { page: number; mes
 interface Sent { id?: unknown; kind?: unknown; before?: unknown; input?: unknown }
 
 /**
- * A text page too long for one screen, as the passage it should be, and the line that says so. Null when it fits. Only
+ * A text page that holds too much, as the passage it should be, and the line that says so. Null when it fits. Only
  * what is being sent is turned: a course already saved stays as it was.
  */
 export function asPassage<P extends Sent>(page: P): { page: P; note: string } | null {
   const { title, body, ...others } = (page?.input ?? {}) as { title?: unknown; body?: unknown }
-  if (page?.kind !== 'text' || typeof body !== 'string' || (Array.isArray(page.before) && page.before.length) || body.includes('```') || Object.keys(others).length) return null
-  const passage = readPassage(body)
+  if (page?.kind !== 'text' || typeof body !== 'string' || (Array.isArray(page.before) && page.before.length) || body.includes('```') || Object.keys(others).length || !isLongText(body)) return null
   const titled = typeof title === 'string' && !!title.trim()
-  const pages = pagesOn('phone', passage, titled)
-  if (pages < 2) return null
   return {
     page: { ...page, kind: 'passage', input: { ...(titled ? { title } : {}), text: body } },
     // The MCP clips a line about an edit at 120 letters, so it all has to be said in that.
-    note: `${lengthSaid(body)} is over one screen, so this is now a passage, about ${pages} pages on a phone. Shorten or split it for text pages.`,
+    note: `${lengthSaid(body)} is too long for a text page, so this is now a passage. Shorten or split it to keep text pages.`,
   }
 }
 

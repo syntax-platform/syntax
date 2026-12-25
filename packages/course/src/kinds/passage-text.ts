@@ -1,6 +1,6 @@
 // A long text, taken apart so it can be read in short pages: into its paragraphs, or a poem's verses, and those into
 // sentences or lines. A page is only ever cut between two of these pieces, so never through a sentence, a line or a
-// formula. How much fits is measured by whoever draws it; without a screen, `SCREENS` says about how much does.
+// formula. How much fits is measured by whoever draws it.
 
 export type PassageForm = 'prose' | 'poem'
 export interface PassagePiece {
@@ -183,32 +183,23 @@ export function cutPages(passage: Passage, fits: (from: number, to: number) => b
   return starts
 }
 
-/** Letters across and lines down of a page of reading, at Syntax's usual size. */
-export const SCREENS = { phone: { across: 37, down: 18 }, desk: { across: 64, down: 17 } } as const
 const WIDE = /[\u1100-\u11FF\u2E80-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFF60]/g
-const lettersOf = (text: string) => text.length + (text.match(WIDE)?.length ?? 0)
+const wideIn = (text: string) => text.match(WIDE)?.length ?? 0
+const isWide = (text: string) => wideIn(text) > text.length / 3
+const wordsIn = (text: string) => text.match(/\S*[\p{L}\p{N}]\S*/gu)?.length ?? 0
 
-/** About how many pages a text is on a phone or a computer. A title takes three lines of the first. */
-export function pagesOn(screen: keyof typeof SCREENS, passage: Passage, titled = false): number {
-  const { across, down } = SCREENS[screen]
-  return cutPages(passage, (from, to) => {
-    let lines = from === 0 && titled ? 3 : 0
-    for (const block of passage.blocks) {
-      const inside = passage.pieces.slice(Math.max(from, block.from), Math.min(to, block.to))
-      if (!inside.length) continue
-      lines += 0.6 + (block.kind === 'lines'
-        ? inside.reduce((sum, { text }) => sum + Math.ceil(lettersOf(text) / across), 0)
-        : Math.ceil(inside.reduce((sum, { text }) => sum + lettersOf(text), 0) / across))
-    }
-    return lines <= down + 0.6
-  }).length
-}
+/** The most a text page holds. Chinese and Japanese are counted in characters, and a language without spaces in letters. */
+export const TEXT_PAGE_HOLDS = { words: 120, characters: 240, letters: 1000, lines: 20 } as const
 
-/** "412 words". Chinese and Japanese are counted in characters, as their readers do. */
+export const isLongText = (text: string): boolean => (isWide(text)
+  ? wideIn(text) > TEXT_PAGE_HOLDS.characters
+  : wordsIn(text) > TEXT_PAGE_HOLDS.words || text.length > TEXT_PAGE_HOLDS.letters)
+  || text.split('\n').filter(line => line.trim()).length > TEXT_PAGE_HOLDS.lines
+
+/** "412 words", or "640 characters" as readers of Chinese and Japanese count. */
 export function lengthSaid(text: string): string {
-  const wide = text.match(WIDE)?.length ?? 0
-  const count = wide > text.length / 3 ? wide : text.match(/\S*[\p{L}\p{N}]\S*/gu)?.length ?? 0
-  return `${count} ${wide > text.length / 3 ? 'characters' : count === 1 ? 'word' : 'words'}`
+  const count = isWide(text) ? wideIn(text) : wordsIn(text)
+  return `${count} ${isWide(text) ? 'characters' : count === 1 ? 'word' : 'words'}`
 }
 
 export interface MarkedPart { piece: number; from: number; to: number }
