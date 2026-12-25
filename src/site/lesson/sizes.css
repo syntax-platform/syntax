@@ -4,10 +4,28 @@
    A computer has three sizes of screen. A phone has any size: there each one runs from the least that still reads and
    presses well to the most that looks right, and --fit (0 to 8) says how far along the page's room lets it go. fit.ts
    finds it for each page, the same for every part on it. */
+/* The words have three sizes, the same on every page: what is asked (--say), what is pressed (--words), and what is
+   read, which is a setting, a passage and what the lesson says back (--read). */
+:root,
+.sx-lesson {
+  --say: 26px;
+  --words: 18px;
+  --read: 18px;
+  --lesson-w: 620px;
+}
+@media (min-width: 1200px) and (min-height: 760px) { :root, .sx-lesson { --say: 32px; --words: 20px; --read: 20px; --lesson-w: 680px; } }
+@media (min-width: 1600px) and (min-height: 900px) { :root, .sx-lesson { --say: 38px; --words: 23px; --read: 23px; --lesson-w: 780px; } }
+@media (max-width: 639px) {
+  :root, .sx-lesson {
+    --say: clamp(22px, min(6.5vw, 3.3svh), 29px);
+    --words: clamp(17px, min(4.9vw, 2.5svh), 21px);
+    --read: clamp(17px, min(4.6vw, 2.4svh), 19px);
+  }
+}
 :root,
 .sx-lesson-column {
   /* Between a question and what is pressed, and between one answer and the next. */
-  --lesson-between: 28px;
+  --lesson-between: 32px;
   --lesson-near: 12px;
   /* An answer: how tall, how tall when two stand side by side, and the room over and under its words. */
   --lesson-tall: 63px;
@@ -23,12 +41,16 @@
   /* The bars of a bar chart, with the numbers over them. */
   --lesson-bars: 112px;
 }
+@media (min-width: 640px) and (max-height: 759px) {
+  :root, .sx-lesson { --say: 24px; }
+  .sx-lesson-column { --lesson-between: 18px; --lesson-near: 8px; --lesson-tall: 51px; --lesson-room: 8px; }
+}
 @media (min-width: 1200px) and (min-height: 760px) {
-  .sx-lesson-column { --lesson-tall: 68px; }
+  .sx-lesson-column { --lesson-tall: 76px; --lesson-between: 40px; --lesson-near: 14px; }
 }
 @media (min-width: 1600px) and (min-height: 900px) {
-  :root, .sx-lesson-column { --lesson-near: 14px; --lesson-key: 62px; --lesson-slot: 80px; --lesson-tile: 56px; }
-  .sx-lesson-column { --lesson-tall: 74px; }
+  :root, .sx-lesson-column { --lesson-near: 16px; --lesson-key: 62px; --lesson-slot: 80px; --lesson-tile: 56px; }
+  .sx-lesson-column { --lesson-tall: 88px; --lesson-between: 48px; }
 }
 @media (max-width: 639px) {
   :root { --fit: 4; }

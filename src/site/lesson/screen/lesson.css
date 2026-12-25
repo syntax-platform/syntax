@@ -36,10 +36,7 @@
   border: 3px solid var(--sx-tint-3);
   border-radius: 26px;
   overflow: hidden;
-  transition: border-color 200ms ease;
 }
-.sx-lesson[data-verdict='right'] .sx-lesson-frame { border-color: var(--sx-right-line); }
-.sx-lesson[data-verdict='wrong'] .sx-lesson-frame { border-color: var(--sx-again-fill); }
 .sx-lesson-stage {
   flex: 1;
   display: flex;
@@ -58,17 +55,19 @@
   background: linear-gradient(var(--sx-bg) 20%, transparent);
   pointer-events: none;
 }
-.sx-lesson-column { width: 100%; max-width: var(--lesson-w, var(--sx-lesson-col-max)); margin: auto; }
-.sx-lesson-column :is(.sx-page-prompt, .sx-prompt, .sx-page-title, .sx-page-text, h1):focus { outline: none; }
+.sx-lesson-column { width: 100%; max-width: var(--lesson-w); margin: auto; }
+.sx-lesson-column :is(.sx-page-settings, .sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, h1):focus { outline: none; }
 .sx-lesson-column:focus { outline: none; }
 /* Code needs longer lines than words do. */
 .sx-lesson-column:has(.sx-code-page) { max-width: 720px; }
-@media (min-width: 1000px) and (min-height: 501px) { .sx-lesson-column:has(.sx-plot-page, .sx-see, .sx-clues) { max-width: 1040px; } }
+@media (min-width: 1000px) and (min-height: 501px) { .sx-lesson-column:has(.sx-plot-page, .sx-clues) { max-width: 1040px; } }
 /* It grows as it is written, so it hangs from the top instead of moving about the middle. */
 .sx-lesson-column:has(.sx-code-write) { max-width: 1080px; margin-top: 0; }
 @media (min-width: 1000px) { .sx-lesson-column:has(.sx-code-write) { margin-top: clamp(20px, 6vh, 64px); } }
-.sx-lesson-task { margin: 0 0 8px; color: var(--sx-ink-muted); font-size: 14px; line-height: 20px; }
-.sx-lesson-page { container-type: inline-size; display: flex; flex-direction: column; gap: 24px; }
+.sx-lesson-task { margin: 0 0 8px; color: var(--sx-ink-muted); font-size: var(--read); line-height: 1.5; font-weight: 500; text-align: center; }
+.sx-lesson-page { container-type: inline-size; display: flex; flex-direction: column; gap: var(--lesson-between); }
+/* A setting the page brings stands as close to its question as one written with it. */
+.sx-lesson-page > .sx-page-settings:nth-last-child(2) { margin-bottom: calc(10px - var(--lesson-between)); }
 .sx-lesson-ghost { position: absolute; inset: 0 0 auto; overflow: hidden; pointer-events: none; }
 .sx-lesson-ghost > * { max-width: none; }
 
@@ -83,9 +82,9 @@
   align-items: center;
   padding: 0 24px 24px;
 }
-.sx-lesson-shelf[data-tone='right'] { --shelf: var(--sx-right-tint); --shelf-line: var(--sx-right-line); --shelf-ink: var(--sx-right-text); --sign: var(--sx-right-face); --sign-ink: var(--sx-right-ink); }
-.sx-lesson-shelf[data-tone='wrong'] { --shelf: var(--sx-again-tint); --shelf-line: var(--sx-again-fill); --shelf-ink: var(--sx-again-text); --sign: var(--sx-again-badge); --sign-ink: var(--sx-again-badge-ink); }
-.sx-lesson-shelf:is([data-tone='shown'], [data-tone='quiet']) { --shelf: var(--sx-tint-1); --shelf-line: var(--sx-tint-3); --shelf-ink: var(--sx-ink); --sign: var(--sx-ink); --sign-ink: var(--sx-bg); }
+.sx-lesson-shelf[data-tone='right'] { --shelf: var(--sx-right-tint); --shelf-ink: var(--sx-right-text); --sign: var(--sx-right-face); --sign-ink: var(--sx-right-ink); }
+.sx-lesson-shelf[data-tone='wrong'] { --shelf: var(--sx-again-tint); --shelf-ink: var(--sx-again-text); --sign: var(--sx-again-badge); --sign-ink: var(--sx-again-badge-ink); }
+.sx-lesson-shelf:is([data-tone='shown'], [data-tone='quiet']) { --shelf: var(--sx-tint-1); --shelf-ink: var(--sx-ink); --sign: var(--sx-ink); --sign-ink: var(--sx-bg); }
 /* Before a check the page fades into the foot instead of being cut. */
 .sx-lesson-shelf:not([data-tone])::after {
   content: '';
@@ -99,47 +98,43 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  border-top: 3px solid var(--shelf-line);
   background: var(--shelf);
   animation: sx-lesson-shelf 260ms var(--sx-ease-out) backwards;
 }
 .sx-lesson-note {
   position: relative;
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
   align-content: center;
-  align-items: center;
-  gap: 14px;
   width: 100%;
-  max-width: var(--lesson-w, var(--sx-lesson-col-max));
-  min-height: 104px;
-  padding: 14px 0 12px;
-  color: var(--shelf-ink);
+  max-width: var(--lesson-w);
+  min-height: 118px;
+  padding: 14px 0;
+  color: var(--sx-ink);
+  text-align: center;
 }
-.sx-lesson-sign,
-.sx-lesson-said > p { animation: sx-lesson-words 260ms 60ms ease-out backwards; }
-.sx-lesson-said > p { margin: 0; }
-.sx-lesson-sign { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 22px; background: var(--sign); color: var(--sign-ink); }
-.sx-lesson-sign svg { width: 24px; height: 24px; }
+.sx-lesson-said > p { margin: 0; animation: sx-lesson-words 260ms 60ms ease-out backwards; }
+.sx-lesson-sign { display: inline-grid; place-items: center; width: 28px; height: 28px; margin: -4px 10px -4px 0; border-radius: 14px; background: var(--sign); color: var(--sign-ink); vertical-align: middle; }
+.sx-lesson-sign svg { width: 17px; height: 17px; }
 .sx-lesson-say { position: relative; }
-.sx-lesson-said-title { font-size: 20px; line-height: 26px; font-weight: 700; }
-.sx-lesson-said[data-link] .sx-lesson-said-title { padding-right: 112px; }
-.sx-lesson-said-body { white-space: pre-line; font-size: 17px; line-height: 24px; text-wrap: pretty; }
-/* Level with the title, 44 tall to press. The reason keeps its full width under it. */
+.sx-lesson-said-title { color: var(--shelf-ink); font-size: calc(var(--read) + 2px); line-height: 1.35; font-weight: 700; letter-spacing: -0.01em; }
+.sx-lesson-said[data-link] .sx-lesson-said-title { padding-inline: 112px; }
+.sx-lesson-said-body { margin-top: 4px; white-space: pre-line; font-size: var(--read); line-height: 1.42; text-wrap: balance; }
+/* Level with the title, 44 tall to press. */
 .sx-lesson-link {
   position: absolute;
   right: 0;
-  top: -10px;
+  top: -8px;
   height: 44px;
   padding: 0;
   border: 0;
   background: none;
-  color: inherit;
+  color: var(--shelf-ink);
   font: inherit;
   font-size: 17px;
   font-weight: 600;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
   cursor: pointer;
 }
 @keyframes sx-lesson-shelf { from { transform: translateY(100%); } }
@@ -185,25 +180,41 @@
 .sx-lesson-keys dd { margin: 0; color: var(--sx-ink-muted); text-align: right; }
 
 /* An answer in a lesson is as tall as the lesson's sizes say. */
-.sx-lesson-page .sx-key-tile { --tile-h: var(--lesson-tall); padding-block: var(--lesson-room); }
+.sx-lesson-page .sx-key-tile { --tile-h: var(--lesson-tall); padding-block: var(--lesson-room); font-size: var(--words); line-height: 1.36; }
+
+/* ---- One composition for every page on a computer ----
+   What is asked stands at the same height on each page, and what is handled in the middle of the room under it. The
+   room is the window's, not the shelf's, so nothing moves when the shelf says something. A kind whose own rules give
+   its box a display of its own is not touched. */
+@media (min-width: 640px) and (min-height: 501px) {
+  .sx-lesson-column:not(:has(.sx-plot, .sx-code-write, .sx-lesson-end)) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--keyboard, 0px) - var(--taken, 360px));
+    margin-block: 0;
+    margin-inline: auto;
+  }
+  :where(.sx-lesson-column) > .sx-lesson-page { flex: 1 0 auto; }
+  :where(.sx-lesson-page > :last-child, .sx-lesson-page > .sx-page-part > *) { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; }
+  :where(.sx-lesson-page > :last-child, .sx-lesson-page > .sx-page-part > *) > :where(.sx-question, .sx-page-prompt) { margin-bottom: auto; }
+  :where(.sx-lesson-page > :last-child, .sx-lesson-page > .sx-page-part > *):has(> .sx-question, > .sx-page-prompt)::after { content: ''; margin: auto 0 calc(var(--lesson-between) * -1); }
+  /* Room over the question, given up first on a full page. */
+  .sx-lesson-column:not(:has(.sx-plot, .sx-code-write, .sx-lesson-end))::before { content: ''; flex: 1000 0 0; max-height: 32px; }
+  .sx-lesson-page:is([data-kind='text'], [data-kind='read-code']) > :last-child { flex: none; margin-block: auto; }
+}
 
 /* Roomier desktops scale the stage up so lessons keep presence without stretching line lengths. */
 @media (min-width: 1200px) and (min-height: 760px) {
-  .sx-lesson { --lesson-w: 620px; }
   .sx-lesson-bar { grid-template-columns: 1fr minmax(0, 680px) 1fr; }
-  .sx-lesson-page { gap: 28px; }
-  .sx-lesson-page .sx-key-tile { font-size: 17px; line-height: 25px; }
+  .sx-lesson-shelf > .sx-key:not([data-size='small']) { width: 400px; height: 60px; border-radius: 28px; }
+  .sx-lesson-shelf > .sx-key:not([data-size='small']) > .sx-key-face { height: 56px; border-radius: 28px; font-size: 19px; line-height: 24px; }
   .sx-lesson-column:has(.sx-code-page) { max-width: 780px; }
   .sx-lesson-column:has(.sx-code-write) { max-width: 1180px; }
 }
 @media (min-width: 1600px) and (min-height: 900px) {
-  .sx-lesson { --lesson-w: 680px; }
   .sx-lesson-bar { grid-template-columns: 1fr minmax(0, 760px) 1fr; }
-  .sx-lesson-page { gap: 32px; }
-  .sx-lesson-page .sx-key-tile { font-size: 18px; line-height: 26px; }
   .sx-lesson-column:has(.sx-code-page) { max-width: 840px; }
   .sx-lesson-column:has(.sx-code-write) { max-width: 1280px; }
-  .sx-lesson-shelf > .sx-key:not([data-size='small']) { width: 380px; }
 }
 
 /* A short, wide window puts the figure beside the question, so nothing has to scroll. */
@@ -214,6 +225,7 @@
   .sx-lesson-column:has([data-figure]) { max-width: 980px; }
   .sx-lesson-shelf { padding-bottom: 16px; }
   .sx-lesson-note { min-height: 88px; padding: 10px 0 8px; }
+  .sx-lesson { --taken: 294px; }
 }
 
 /* ---- A phone ----
@@ -224,9 +236,6 @@
   .sx-lesson {
     --side: 20px;
     --over: clamp(12px, 3.4svh, 24px);
-    --say: clamp(22px, min(6.9vw, 3.4svh), 30px);
-    --words: clamp(17px, min(4.9vw, 2.5svh), 21px);
-    --read: clamp(18px, min(5vw, 2.6svh), 21px);
   }
   .sx-lesson-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; height: calc(clamp(52px, 9svh, 64px) + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 12px 0; }
   .sx-lesson-side { gap: 2px; }
@@ -243,23 +252,15 @@
     min-height: 100%;
     max-width: none;
     margin: 0;
-    padding-top: min(var(--drop, 0px), 5svh);
+    padding-top: min(var(--drop, 0px), 2.5svh);
   }
   .sx-lesson-column:has(.sx-lesson-end) { justify-content: center; padding: 0; }
-  .sx-lesson-task { margin-bottom: 8px; font-size: 16px; line-height: 22px; font-weight: 600; }
-  .sx-lesson-page { flex: 1 0 auto; gap: var(--lesson-between); }
+  .sx-lesson-page { flex: 1 0 auto; }
   .sx-lesson-page > :last-child { flex: 1 0 auto; width: 100%; }
   /* No word-spacing: Safari counts it wrongly when it balances lines, and breaks them early. */
-  .sx-lesson-page :is(.sx-page-prompt, .sx-prompt) { font-size: var(--say); line-height: 1.28; letter-spacing: -0.012em; text-wrap: balance; }
-  .sx-lesson-page :is(.sx-page-text, .sx-prompt[data-long], .sx-page-prompt[data-long]) { font-size: var(--read); line-height: 1.5; letter-spacing: normal; text-wrap: pretty; }
-  .sx-lesson-page .sx-page-title { font-size: calc(var(--say) + 2px); line-height: 1.2; }
-  .sx-lesson-page .sx-key-tile { font-size: var(--words); line-height: 1.36; }
   .sx-lesson-shelf { padding: 0 var(--side) calc(clamp(10px, 2.3svh, 16px) + env(safe-area-inset-bottom, 0px)); }
-  .sx-lesson-note { grid-template-columns: 40px minmax(0, 1fr); gap: 12px; min-height: 0; padding: 10px 0 12px; }
-  .sx-lesson-said-title { font-size: 19px; line-height: 24px; }
-  .sx-lesson-said-body { font-size: 16px; line-height: 22px; }
+  .sx-lesson-note { min-height: 0; padding: 14px 0; }
   .sx-lesson-note[data-empty] { padding: 0; }
-  .sx-lesson-sign { width: 40px; height: 40px; border-radius: 20px; }
   .sx-lesson-end-sema { zoom: 0.8; }
 }
 /* A phone on its side: the page on the left, and the button with what it says on the right, under the thumb. */
@@ -271,14 +272,11 @@
   .sx-lesson-stage { padding: 20px 24px 20px max(24px, env(safe-area-inset-left, 0px)); }
   .sx-lesson-shelf { width: 268px; justify-content: flex-end; padding: 16px max(20px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) 20px; overflow-y: auto; }
   .sx-lesson-shelf:not([data-tone])::after { display: none; }
-  .sx-lesson-band { border-top: 0; border-left: 3px solid var(--shelf-line); }
-  .sx-lesson-note { grid-template-columns: minmax(0, 1fr); gap: 8px; min-height: 0; margin-block: auto; padding: 0 0 12px; }
+  .sx-lesson-note { min-height: 0; margin-block: auto; padding: 0 0 12px; }
   .sx-lesson-said[data-link] .sx-lesson-said-title { padding: 0; }
   .sx-lesson-link { position: static; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sx-lesson-frame { transition: none; }
   .sx-lesson-band,
-  .sx-lesson-sign,
   .sx-lesson-said > p { animation: sx-lesson-fade 120ms linear backwards; }
 }
