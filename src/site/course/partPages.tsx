@@ -34,7 +34,7 @@ export function PartPage<I extends { prompt: string }, A>(
     <PartTokens className="sx-page-part" data-testid={`page-${page.kind}`}>
       <section className="sx-problem sx-lesson-group" data-standing={standing} data-problem={page.id} aria-labelledby={promptId}>
         <Question id={promptId} text={input.prompt} />
-        <div className="sx-part sx-lesson-long">
+        <div className="sx-part">
           <View input={input} state={(value ?? part.kind.begin(input)) as A} standing={standing}
             act={call => context.act?.(call)} promptId={promptId} name={`${page.id}-${promptId}`} />
         </div>

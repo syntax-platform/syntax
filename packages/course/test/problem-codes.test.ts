@@ -71,6 +71,7 @@ it('returns a code and a fix for each broken example', () => {
     ['count', { text: 'I ___ a cat.' }], ['too-long', { text: gaps.text + '\n'.repeat(12) }], ['extra-is-answer', { extra: ['cat'] }],
     ['mistake-tile', { mistakes: [{ put: 'dog', say: 'No.' }] }], ['mistake-is-right', { mistakes: [{ put: 'cat', gap: 2, say: 'No.' }] }],
     ['also', { also: [['cat', 'cat']] }],
+    ['lists', { instead: [['dog']] }],
   ] as const) check('fill-gaps-' + code, one('fill-gaps', { ...gaps, ...patch }).problems)
   const axis = { min: -3, max: 3 }
   const slider = { ...axis, name: 'm', label: 'M', step: 1, start: 0 }

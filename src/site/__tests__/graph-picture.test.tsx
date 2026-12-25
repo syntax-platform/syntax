@@ -33,6 +33,6 @@ describe('A graph above a question', () => {
 
   it('still shows the words of a graph from before', () => {
     open({ plot: { prompt: 'Water in a tank.', curves: [{ formula: 'x' }] } })
-    expect(screen.getByText('Water in a tank.')).toBeTruthy()
+    expect(document.querySelector('.sx-page-prompt')!.textContent).toMatch(/^Water in a tank\. /)
   })
 })

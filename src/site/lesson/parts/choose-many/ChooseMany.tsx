@@ -50,7 +50,7 @@ export function ChooseManyPage({ page, context }: { page: PageDoc; context: Page
   return (
     <div className="sx-many sx-lesson-group" data-testid="page-choose-many">
       <Question id={`${page.id}-prompt`} text={input.prompt} how="Choose all that apply" />
-      <div ref={group} className={pair['data-pair'] ? 'sx-page-choices' : 'sx-page-choices sx-lesson-rows sx-lesson-long'} {...pair} style={{ ...pair.style, ...glad }} role="group" aria-labelledby={`${page.id}-prompt`}>
+      <div ref={group} className={pair['data-pair'] ? 'sx-page-choices' : 'sx-page-choices sx-lesson-rows'} {...pair} style={{ ...pair.style, ...glad }} role="group" aria-labelledby={`${page.id}-prompt`}>
         {input.choices.map((choice, index) => {
           const look = lookOf(choice.id, input, answer)
           const on = picked.includes(choice.id)

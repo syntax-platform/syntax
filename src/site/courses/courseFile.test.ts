@@ -19,7 +19,16 @@ it('adds a course with a passage or a long answer', () => {
   expect(readAddedCourse({ ...file(''), lessons: [{ id: 'one', name: 'One', pages }] }).ok).toBe(true)
 })
 
-it('refuses a course with a drawing until the server can save one', () => {
-  const pages = [{ id: 'q', kind: 'text', before: [{ figure: { type: 'drawing', says: 'A dot.', draw: [{ type: 'point', at: [0, 0] }] } }], input: { body: 'A dot.' } }]
-  expect(readAddedCourse({ ...file(''), lessons: [{ id: 'one', name: 'One', pages }] })).toEqual({ ok: false, errors: ['This course needs a newer Syntax server to be saved.'] })
+const axis = { min: -5, max: 5 }
+const line = { x: axis, y: axis, curves: [{ name: 'f', formula: 'x + 1' }] }
+const gaps = { prompt: 'Finish it.', text: 'Sales ___.', answers: ['rose'] }
+it.each([
+  ['a drawing', { kind: 'text', before: [{ figure: { type: 'drawing', says: 'A dot.', draw: [{ type: 'point', at: [0, 0] }] } }], input: { body: 'A dot.' } }, false],
+  ['a number line', { kind: 'text', before: [{ figure: { type: 'number-line', low: -5, high: 5, step: 1, marks: [{ at: 3, name: 'Rome' }] } }], input: { body: 'A line.' } }, false],
+  ['words for each gap', { kind: 'fill-gaps', input: { ...gaps, instead: [['fell']] } }, false],
+  ['one tray of words', { kind: 'fill-gaps', input: { ...gaps, extra: ['fell'] } }, true],
+  ['a graph with no words of its own', { kind: 'text', before: [{ plot: line }], input: { body: 'A line.' } }, false],
+  ['a graph as it was', { kind: 'text', before: [{ plot: { ...line, prompt: 'Look at it.' } }], input: { body: 'A line.' } }, true],
+])('adds only what the server everyone has can save: %s', (_, page, saved) => {
+  expect(readAddedCourse({ ...file(''), lessons: [{ id: 'one', name: 'One', pages: [{ id: 'q', ...page }] }] })).toMatchObject(saved ? { ok: true } : { ok: false, errors: ['This course needs a newer Syntax server to be saved.'] })
 })

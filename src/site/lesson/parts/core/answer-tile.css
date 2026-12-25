@@ -48,7 +48,7 @@
   .sx-lesson-page .sx-page-view ~ .sx-page-choices[data-pair] { --lesson-tall: var(--lesson-under); }
   .sx-lesson-page .sx-page-choices[data-pair] .sx-page-choice.sx-key-tile { font-size: clamp(17px, calc((50vw - var(--side) - 30px) / (var(--longest, 1) * 0.66)), min(calc(var(--say) * 1.1), var(--most, 100px))); line-height: 1.2; }
   /* Four very short ones under a picture make one row, and the picture has the other. */
-  .sx-page-view ~ .sx-page-choices[data-pair='two'][data-tiny]:not([data-under]) { grid-template-columns: repeat(var(--across), minmax(0, 1fr)); }
+  .sx-page-view ~ .sx-page-choices[data-pair='two'][data-tiny]:not([data-under]) { grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
   /* Three stand under each other, so none is left over. Very short ones still make one row. */
   .sx-page-choices[data-pair]:is([data-pair='three'], [data-under]) { grid-template-columns: minmax(0, 1fr); }
   .sx-lesson-page .sx-page-choices:is([data-pair='three'], [data-under]) .sx-page-choice.sx-key-tile { font-size: clamp(17px, calc((100vw - var(--side) * 2 - 60px) / (var(--letters, 1) * 0.6)), min(calc(var(--say) * 1.1), var(--most, 100px))); }
@@ -62,8 +62,8 @@
    are, on a card as tall as its words. */
 .sx-page-choose[data-figure] .sx-page-figure:has(.sx-code-panel) { container-type: inline-size; max-width: var(--lesson-w); }
 .sx-page-choose .sx-page-figure .sx-code-body { --code-say: clamp(15px, calc((100cqw - 90px) / (var(--code-letters, 40) * 0.61)), calc(var(--say) * 0.85)); --code-line: calc(var(--code-say) * 1.6); font-size: var(--code-say); }
-.sx-page-choose:has([data-code]) .sx-page-setting .sx-code[data-short] { font-size: 1.15em; }
-@media (min-width: 640px) { .sx-page-choose:has([data-code]) .sx-page-setting .sx-code[data-short] { font-size: 1.36em; } }
+.sx-page-choose:has([data-code]) .sx-page-facts .sx-code[data-short] { font-size: 1.15em; }
+@media (min-width: 640px) { .sx-page-choose:has([data-code]) .sx-page-facts .sx-code[data-short] { font-size: 1.36em; } }
 .sx-lesson-page .sx-page-choices.sx-page-choices[data-pair]:is([data-code], .sx-page-figure ~ *) { --lesson-tall: var(--lesson-low); --most: calc(var(--say) * 0.85); }
 .sx-page-choices[data-pair] .sx-page-choice :is(.sx-maths, .sx-code) { white-space: nowrap; }
 

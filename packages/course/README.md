@@ -52,9 +52,12 @@ whole (`withPicturesLike`).
 A `text` page has a `body`, or two or three `parts` (`{ say, on?, nth? }`) that light what they speak of in the figure
 above. They come one after another with the lesson's own button; a last one without `on` comes with the one before it.
 A figure that can be lit has a line in `PARTS` (`src/figures/parts.ts`) with the names it has and how often each
-stands there, and its drawing is given `lit`. There are two. `program` is a small program with the values and the screen
-it really ends with. In a `drawing`, `on` is words copied from it, or a value, which lights all that hangs on it.
+stands there, and its drawing is given `lit`. There are two. `program` is a small Python
+program that Syntax runs: beside words it stands as it does once it has run, with its values and its screen, and above a
+question it waits, and Check runs it, whatever the answer. In a `drawing`, `on` is words copied from it, or a value, which lights all that hangs on it.
 `withoutParts` gives the same page as plain text and code, for a Syntax that does not know them.
+`work` runs a `run-code` page with every answer it offers: each must run to its end, and a mistake must print something
+else than the right answer.
 
 An entry can also hold a goal-free `plot`, or an HTTPS `picture` with `alt`.
 Use `[[rise|change in height]]` to define a word.

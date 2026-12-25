@@ -24,6 +24,7 @@ describe('question parts as page kinds', () => {
       'plot',
       'put-in-order',
       'read-code',
+      'run-code',
       'solve-clues',
       'take-hold',
       'text',

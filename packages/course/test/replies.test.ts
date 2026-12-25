@@ -4,11 +4,11 @@ import { gapTiles, type FillGapsInput } from '../src/kinds/fill-gaps.js'
 import type { ChooseManyInput } from '../src/kinds/choose-many.js'
 import { stopsOfControl, type ChangeAndSeeInput } from '../src/kinds/change-and-see.js'
 import type { MatchPairsInput } from '../src/kinds/match-pairs.js'
-import { holeOptions, runCodeKind, type RunCodeInput } from '../src/kinds/run-code.js'
+import { holeOptions, type RunCodeInput } from '../src/kinds/run-code.js'
 import type { SolveCluesInput } from '../src/kinds/solve-clues.js'
 import { courseKinds } from '../src/parts/index.js'
 
-const kinds = courseKinds().register(runCodeKind)
+const kinds = courseKinds()
 const page = (kind: string, input: unknown, before?: PageDoc['before']) => ({ id: 'q', kind, input, ...(before ? { before } : {}) }) as PageDoc
 const orders = <T,>(all: readonly T[]): T[][] =>
   all.length < 2 ? [[...all]] : all.flatMap((one, i) => orders([...all.slice(0, i), ...all.slice(i + 1)]).map(rest => [one, ...rest]))

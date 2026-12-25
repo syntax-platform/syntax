@@ -1,6 +1,6 @@
 // A small program with holes. Check runs what the learner made: the line that runs is lit, a value changes beside the
 // line that sets it, and each thing printed lands on the screen. Then the learner goes through it by hand.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Check, ChevronLeft, ChevronRight, RotateCcw, X } from 'lucide-react'
 import { aroundHoles, holeOptions, withHoles, type PageDoc, type RunCodeAnswer, type RunCodePut, type RunCodeInput } from '@syntax-platform/course'
 import { logWarn } from '../../../core/log'
@@ -11,7 +11,8 @@ import { Question } from '../core/Question'
 import { useReader } from './CodeView'
 import { linesOf } from './lines'
 import type { Told } from './steps'
-import { beatsOf, isMiddle, LOOP, replayOf, type Replay } from './replay'
+import { isMiddle, LOOP, replayOf, type Replay } from './replay'
+import { usePlayback } from './usePlayback'
 import './code.css'
 import './run-code.css'
 
@@ -23,6 +24,26 @@ const recorder = () => (steps ??= import('./steps').catch(error => { steps = nul
 
 /** How many lines of the screen stand under each other before the next ones stand beside them. */
 const ROWS = 5
+/** The most lines a program can print, read from it before it runs, so its screen has the room from the start. Of the
+ *  ways an `if` can go only one is taken, so only the longest counts. */
+export const roomFor = (code: string) => {
+  const lines = code.split('\n').filter(line => line.trim())
+  if (lines.some(line => LOOP.test(line) || /^\s*def\b|\\n/.test(line))) return ROWS
+  const deep = (line: string) => line.length - line.trimStart().length
+  const most = (part: string[]): number => {
+    let [before, way] = [0, 0]
+    for (let i = 0; i < part.length;) {
+      let end = i + 1
+      while (end < part.length && deep(part[end]!) > deep(part[i]!)) end += 1
+      const here = (/\bprint\(/.test(part[i]!) ? 1 : 0) + most(part.slice(i + 1, end))
+      if (/^\s*(?:elif|else)\b/.test(part[i]!)) way = Math.max(way, here)
+      else [before, way] = [before + way, here]
+      i = end
+    }
+    return before + way
+  }
+  return Math.min(ROWS, Math.max(1, most(lines)))
+}
 /** The same on a low phone. */
 const LOW_ROWS = 4
 const printedLines = ({ printed }: { printed: string }) => (printed ? printed.replace(/\n$/, '').split('\n') : [])
@@ -31,6 +52,8 @@ const apart = (lines: string[], wanted: string[]) => {
   const at = Array.from({ length: Math.max(lines.length, wanted.length) }).findIndex((_, i) => lines[i] !== wanted[i])
   return at < 0 ? Infinity : at
 }
+/** A line that can give a name a value. */
+const SETS = /^\s*(?:for|while|def)\b|^[^"'#(]*[^=!<>"'#(]=(?!=)/
 const OVER = '[role="menu"], [role="dialog"], input, textarea, [contenteditable="true"], [role="radio"]'
 
 export function RunCodePage({ page, context }: { page: PageDoc; context: PageContext }) {
@@ -43,9 +66,7 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
 
   const root = useRef<HTMLDivElement>(null)
   const [ran, setRan] = useState<Ran | null>(null)
-  /** The frame that is seen: the line that has just run. At the number of frames all is over and no line is lit. */
-  const [at, setAt] = useState(0)
-  const [playing, setPlaying] = useState(false)
+  const { at, setAt, playing, play, gone } = usePlayback()
   const [failed, setFailed] = useState(false)
   const [chosen, setChosen] = useState<number | null>(null)
   // Another answer starts over: what was printed before never stands there ahead of Check.
@@ -55,34 +76,6 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
   const over = !!seen && at >= frames.length
   const frame = seen ? frames[Math.min(at, frames.length - 1)] : undefined
   const printed = frame?.printed ?? []
-
-  const clock = useRef(0)
-  const stopped = useRef<(() => void) | null>(null)
-  const stop = () => { cancelAnimationFrame(clock.current); stopped.current?.(); stopped.current = null }
-  const gone = useRef(false)
-  useEffect(() => { gone.current = false; return () => { gone.current = true; stop() } }, [])
-
-  const play = (replay: Replay) => new Promise<void>(done => {
-    stop()
-    const beats = beatsOf(replay)
-    const last = replay.frames.length
-    if (!last) { setAt(last); done(); return }
-    stopped.current = done
-    setAt(0)
-    setPlaying(true)
-    const began = performance.now()
-    let shown = 0
-    const step = () => {
-      const now = performance.now() - began
-      while (shown < last && beats[shown + 1]! <= now) shown += 1
-      setAt(shown)
-      if (shown < last) { clock.current = requestAnimationFrame(step); return }
-      setPlaying(false)
-      stopped.current = null
-      done()
-    }
-    clock.current = requestAnimationFrame(step)
-  })
 
   const busy = useRef(false)
   const [starting, setStarting] = useState(false)
@@ -212,7 +205,7 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
         <Program input={input} put={put} hole={judged || moving ? null : hole} mark={judged ? evaluation : null}
           line={starting ? first : frame && !over ? frame.line : null} beside={frame?.beside ?? {}}
           quick={sweep} band={sweep ? seen!.replay.inside : null} onHole={judged || moving ? undefined : setChosen} />
-        <Screen printed={printed} fresh={!!seen && !over && !sweep && at > 0 && printed.length > frames[at - 1]!.printed.length} wanted={seen?.wanted ?? null} count={frames.at(-1)?.printed.length ?? 0} over={over && !playing}
+        <Screen printed={printed} fresh={!!seen && !over && !sweep && at > 0 && printed.length > frames[at - 1]!.printed.length} wanted={seen?.wanted ?? null} count={frames.at(-1)?.printed.length ?? 0} over={over && !playing} rows={Math.max(2, roomFor(input.code))}
           onLine={canStep && !playing ? line => goTo(frames.findIndex(one => one.printed.length > line)) : undefined}
           idle={seen || starting ? null : !judged ? 'What it prints comes here' : failed ? 'The program could not run. Check your connection and try again.' : 'Run it to see what it prints'} />
       </div>
@@ -317,7 +310,7 @@ export function Program({ input, put, hole, mark, line, also, beside, quick, ban
           const holes = runs.flatMap(run => (run.mark === undefined ? [] : [lookOf(input, put, run.mark, mark)]))
           const look = holes.includes('again') ? 'again' : holes[0]
           return (
-            <div key={number} className="sx-code-line sx-run-line" data-loop={LOOP.test(source[number - 1]!) || undefined} data-lit={(!band && number === line) || also?.includes(number) || undefined} style={{ '--indent': indent } as CSSProperties}>
+            <div key={number} className="sx-code-line sx-run-line" data-loop={LOOP.test(source[number - 1]!) || undefined} data-plain={!SETS.test(source[number - 1]!) || undefined} data-lit={(!band && number === line) || also?.includes(number) || undefined} style={{ '--indent': indent } as CSSProperties}>
               <span className="sx-code-number" aria-hidden="true" data-look={look}>{look === 'again' ? <X /> : look ? <Check /> : number}</span>
               <code>
                 {runs.map((run, i) => run.mark === undefined
@@ -356,7 +349,7 @@ function Hole({ at, input, put, active, mark, onPress }: { at: number; input: Pr
 
 /** What the program prints. Its room is there from the start. Once it is over, what never came is an empty place, and
  *  what came too often stands out. */
-export function Screen({ printed, fresh, wanted, count, over, idle, onLine }: { printed: string[]; fresh: boolean; wanted: string[] | null; count: number; over: boolean; idle: string | null; onLine?: (line: number) => void }) {
+export function Screen({ printed, fresh, wanted, count, over, idle, onLine, rows = ROWS, children }: { printed: string[]; fresh: boolean; wanted: string[] | null; count: number; over: boolean; idle: string | null; onLine?: (line: number) => void; rows?: number; children?: ReactNode }) {
   const all = Math.max(count, wanted?.length ?? 0)
   const box = useRef<HTMLOListElement>(null)
   useLayoutEffect(() => { if (box.current && all > ROWS * 4) box.current.scrollLeft = box.current.scrollWidth }, [all, printed.length])
@@ -365,7 +358,7 @@ export function Screen({ printed, fresh, wanted, count, over, idle, onLine }: { 
   return (
     <div className="sx-run-screen" role="group" aria-label="The screen" data-idle={!!idle || undefined}>
       {idle ? <p className="sx-run-idle">{idle}</p> : null}
-      <ol ref={box} style={{ '--rows': ROWS, '--across': Math.max(1, Math.ceil(all / ROWS)), '--across-low': Math.max(1, Math.ceil(all / LOW_ROWS)) } as CSSProperties}>
+      <ol ref={box} style={{ '--rows': rows, '--rows-low': Math.min(LOW_ROWS, rows), '--across': Math.max(1, Math.ceil(all / rows)), '--across-low': Math.max(1, Math.ceil(all / Math.min(LOW_ROWS, rows))) } as CSSProperties}>
         {printed.map((line, i) => (
           <li key={i} data-new={(fresh && i === printed.length - 1) || undefined} data-off={i === off || undefined}>
             {onLine ? <button type="button" aria-label={`${line}. Go to where it was printed`} onClick={() => onLine(i)}>{line || ' '}</button> : line || ' '}
@@ -373,6 +366,7 @@ export function Screen({ printed, fresh, wanted, count, over, idle, onLine }: { 
         ))}
         {off === printed.length && off < all ? <li data-never><span className="sx-sr">Never printed</span></li> : null}
       </ol>
+      {children}
     </div>
   )
 }

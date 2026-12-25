@@ -1,19 +1,20 @@
 /* A lesson's pages: the words and the answers. The answers' material is ui/key. */
 
-/* What is asked is the loudest thing on the page. The setting over it and a passage are quieter, and one size. */
-.sx-question,
-.sx-page-settings { display: flex; flex-direction: column; gap: 10px; }
+/* What is asked is the loudest thing on the page. Nothing small stands over it: the facts it needs are
+   under it, in the size a text is read in. */
+.sx-question { display: flex; flex-direction: column; gap: 10px; }
 .sx-page-prompt,
-.sx-page-setting,
+.sx-page-facts,
 .sx-page-how,
 .sx-page-text p { margin: 0; }
 .sx-page-prompt { font-size: var(--say); line-height: 1.25; font-weight: 600; letter-spacing: -0.018em; text-wrap: balance; }
 .sx-page-prompt:is([data-long], [data-read]) { font-size: var(--read); line-height: 1.5; font-weight: 500; letter-spacing: normal; text-wrap: pretty; }
-:is(.sx-page-setting, .sx-page-how) { color: color-mix(in srgb, var(--sx-ink-muted) 65%, var(--sx-ink)); font-size: var(--read); line-height: 1.5; text-wrap: pretty; }
+.sx-page-how { color: color-mix(in srgb, var(--sx-ink-muted) 65%, var(--sx-ink)); }
+:is(.sx-page-facts, .sx-page-how) { font-size: var(--read); line-height: 1.5; text-wrap: pretty; }
 .sx-page-text { display: flex; flex-direction: column; gap: 12px; margin: 0; font-size: var(--read); line-height: 1.55; text-wrap: pretty; }
 /* A title belongs to the words under it. */
 .sx-page-title + .sx-page-text { margin-top: calc(14px - var(--lesson-between)); }
-.sx-page-setting strong { color: var(--sx-ink); font-weight: 600; }
+.sx-page-facts strong { font-weight: 600; }
 .sx-page-text strong { font-weight: 650; }
 .sx-page-prompt strong { font-weight: 750; }
 /* A fraction keeps clear of the line over it. */

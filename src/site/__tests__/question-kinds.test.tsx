@@ -263,7 +263,7 @@ describe('the three new questions', () => {
   })
 
   it('clears with Enter on Clear, and checks with Enter once a row was moved with the arrows', () => {
-    const gaps = lesson([{ id: 'q', kind: 'fill-gaps', input: { prompt: 'Fill it.', text: 'A ___ and ___ day.', answers: ['good', 'long'], extra: ['bad'], why: 'It is.' } }])
+    const gaps = lesson([{ id: 'q', kind: 'fill-gaps', input: { prompt: 'Fill it.', language: 'python', text: 'a = ___ + ___', answers: ['1', '2'], extra: ['3'], why: 'It is.' } }])
     const { unmount } = render(<CourseRemakePage onBack={() => {}} courseId={gaps.id} lessonId="rise" course={gaps} onNavigate={vi.fn()} />)
     const tile = document.querySelector<HTMLElement>('[data-tile]')!
     tile.focus()

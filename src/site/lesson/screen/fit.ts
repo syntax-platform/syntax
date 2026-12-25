@@ -56,9 +56,13 @@ function fitPage(stage: HTMLElement, column: HTMLElement): number | null {
     const usual = parseFloat(getComputedStyle(column).getPropertyValue('--taken')) || TAKEN
     style.setProperty('--taken', `${Math.max(usual, window.innerHeight - room)}px`)
   }
+  const view = column.querySelector<HTMLElement>('.sx-lesson-view')
+  /** On a phone a picture gets the place of the reply, which lies over the used keys under it. */
+  const used = phone && view ? column.querySelector<HTMLElement>(USED) : null
+  const leftNow = () => Math.min(whole, room + (used?.offsetHeight ?? 0)) - column.offsetHeight
   const leftAt = (step: number) => {
     style.setProperty('--fit', String(step))
-    return room - column.offsetHeight
+    return leftNow()
   }
   let step = STEPS
   let left = leftAt(STEPS)
@@ -75,16 +79,19 @@ function fitPage(stage: HTMLElement, column: HTMLElement): number | null {
     }
     left = leftAt(step)
   }
-  if (left > 0 && column.querySelector('.sx-lesson-view')) {
-    style.setProperty('--more', `${Math.floor(left)}px`)
-    left = room - column.offsetHeight
+  if (left > 0 && view) {
+    // Beside taller answers a picture is as tall as they are already, and all it gets comes on top of that.
+    const stretched = view.offsetHeight - (parseFloat(getComputedStyle(view).minHeight) || view.offsetHeight)
+    style.setProperty('--more', `${Math.floor(left + stretched)}px`)
+    left = leftNow()
   }
   // In the middle of all the room there is, or as near to it as leaves the reply its place.
-  style.setProperty('--top', `${Math.max(0, Math.floor(Math.min((left + whole - room) / 2, left)))}px`)
+  style.setProperty('--top', `${Math.max(0, Math.floor(Math.min((whole - column.offsetHeight) / 2, left)))}px`)
   if (!reply) return null
   /** What the page itself leaves free. Less than the reply wants only where the page cannot get smaller. */
-  const free = Math.max(0, reply.more + left)
-  const over = left < 0 ? Math.min(-left, column.querySelector<HTMLElement>(USED)?.offsetHeight ?? 0) : 0
+  const spare = room - column.offsetHeight
+  const free = Math.max(0, reply.more + spare)
+  const over = spare < 0 ? Math.min(-spare, column.querySelector<HTMLElement>(USED)?.offsetHeight ?? 0) : 0
   stage.style.setProperty('--kept', `${Math.min(reply.more, free)}px`)
   return Math.max(LEAST_SAID, reply.silent + free + over - reply.padding)
 }

@@ -58,7 +58,7 @@ export function pairing(choices: readonly { label: string }[], view = false): { 
   const code = choices.some(choice => choice.label.includes('`'))
   // Under a picture all stand in one row while they can be read there, and by themselves four stand two and two.
   const across = choices.length === 4 && (!view || letters > ROOMY) ? 2 : choices.length
-  return { 'data-pair': pair, 'data-rows': choices.length / across, 'data-tiny': choices.every(choice => drawn(choice.label).length <= 4) || undefined, 'data-under': (pieces && letters > ROOMY) || undefined, 'data-code': code || undefined, 'data-tall': stacked(choices.map(choice => choice.label)).some(label => label.includes('\\frac')) || undefined, style: { '--across': across, '--longest': longest, '--letters': letters } as CSSProperties }
+  return { 'data-pair': pair, 'data-rows': choices.length / across, 'data-tiny': choices.every(choice => drawn(choice.label).length <= 4) || undefined, 'data-under': (pieces && letters > ROOMY) || undefined, 'data-code': code || undefined, 'data-tall': stacked(choices.map(choice => choice.label)).some(label => label.includes('\\frac')) || undefined, style: { '--count': choices.length, '--across': across, '--longest': longest, '--letters': letters } as CSSProperties }
 }
 
 export interface AnswerTileProps {
