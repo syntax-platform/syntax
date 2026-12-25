@@ -115,8 +115,7 @@ export const DEV_STATES: readonly DevState[] = [
   { group: 'Sign In', id: 'sign-in', label: 'Sign In', shows: 'sign-in:sign-in', open: () => '/' },
   { group: 'Sign In', id: 'sign-up', label: 'Create Account', shows: 'sign-in:sign-up', open: () => '/' },
 
-  { group: 'Welcome', id: 'welcome', label: 'Welcome', shows: 'welcome:welcome', open: () => '/welcome?step=welcome' },
-  { group: 'Welcome', id: 'starters', label: 'Pick a Few Lessons', shows: 'welcome:starters', open: () => '/welcome?step=starters' },
+  { group: 'Welcome', id: 'welcome', label: 'Pick Your First Lesson', shows: 'welcome:first-lesson', open: () => '/welcome' },
 
   { group: 'Home', id: 'home-new', label: 'New Learner', shows: 'home:empty', open: () => (fresh(), '/') },
   { group: 'Home', id: 'home-returning', label: 'Returning Learner', shows: 'home:ready', open: () => (withCourses(), '/') },

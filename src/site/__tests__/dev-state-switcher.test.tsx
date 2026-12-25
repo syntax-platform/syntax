@@ -8,7 +8,6 @@ import DevStatePanel from '../core/dev/DevStatePanel'
 import { CREATE_PARTS, DEV_STATE_GROUPS, DEV_STATES, setDevStateReloadForTest, type CreatePart } from '../core/dev/devStates'
 import { runDevPresses } from '../core/dev/devPresses'
 import { SIGNED_OUT_KEY } from '../core/dev/devHomeKeys'
-import type { StepId } from '../onboarding/flow'
 import type { HomePlan } from '../home/homePlan'
 import type { CourseStanding } from '../course/courseReading'
 import { parseCreateLocation } from '../create/createPlace'
@@ -179,7 +178,7 @@ describe('States', () => {
  */
 const SCREEN_STATES: Record<string, Record<string, true>> = {
   'sign-in': { 'sign-in': true, 'sign-up': true },
-  welcome: { welcome: true, starters: true } satisfies Record<StepId, true>,
+  welcome: { 'first-lesson': true },
   home: { empty: true, ready: true, finished: true } satisfies Record<HomePlan['state'], true>,
   library: { empty: true, few: true, full: true },
   course: { 'not-added': true, 'not-started': true, 'part-way': true, finished: true, 'turned-off': true, 'no-lessons': true, lesson: true } satisfies Record<CourseStanding | 'lesson', true>,
@@ -213,8 +212,7 @@ const attr = async (id: string, name: string, value: string) => {
 const REACHED: Record<string, () => Promise<unknown>> = {
   'sign-in:sign-in': () => findId('welcome-dev'),
   'sign-in:sign-up': () => findId('welcome-dev'),
-  'welcome:welcome': () => findId('onboarding-welcome'),
-  'welcome:starters': () => findId('onboarding-starters'),
+  'welcome:first-lesson': () => findId('first-lesson'),
   'home:empty': () => attr('home-first', 'data-status', 'empty'),
   'home:ready': () => attr('home-first', 'data-status', 'ready'),
   'home:finished': () => attr('home-first', 'data-status', 'finished'),

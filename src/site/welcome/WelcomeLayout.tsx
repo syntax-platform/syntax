@@ -8,14 +8,16 @@ import '../ui/loading/loading.css'
 import './welcome.css'
 
 /** The one calm column every sign-in state is drawn in, so nothing moves when the state changes. On a desk one picture stands beside it. */
-export function WelcomeLayout({ children, waiting = false }: { children: ReactNode; waiting?: boolean }) {
+export function WelcomeLayout({ children, waiting = false, signedIn = false }: { children: ReactNode; waiting?: boolean; signedIn?: boolean }) {
   const wide = useWideDesk()
   return (
-    <main className="sx-wel" data-testid="welcome">
-      <a className="sx-wel-back" href={WEBSITE_URL} data-testid="welcome-back">
-        <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
-        Back to Landing
-      </a>
+    <main className="sx-wel" data-signed-in={signedIn || undefined} data-testid="welcome">
+      {!signedIn && (
+        <a className="sx-wel-back" href={WEBSITE_URL} data-testid="welcome-back">
+          <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
+          Back to Landing
+        </a>
+      )}
       <div className="sx-wel-column">
         <p className="sx-wel-mark" data-boot-lands>
           <TheS className={waiting ? 'sx-breathing' : undefined} />
