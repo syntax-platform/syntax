@@ -31,7 +31,6 @@ export function listKinds(kinds: KindRegistry) {
   }
 }
 
-/** One kind whole: its input's schema, its answer, an example that passes the checker, and advice. */
 /** What a kind takes, without what says nothing to its reader: an AI pays for every word of it. */
 function fieldsOf(input: z.ZodType) {
   const { $schema: _, ...fields } = z.toJSONSchema(input, {
@@ -46,6 +45,22 @@ function fieldsOf(input: z.ZodType) {
   return fields
 }
 
+type Fields = { type?: unknown; properties?: Record<string, Fields>; required?: string[]; items?: Fields; enum?: unknown[] }
+/** "prompt, controls: [{name, min?}], form?: any | number" */
+function inShort({ properties = {}, required = [] }: Fields): string {
+  return Object.entries(properties).map(([name, field]) => {
+    const inner = field.items?.properties ? `[{${inShort(field.items)}}]` : field.properties ? `{${inShort(field)}}` : field.enum ? field.enum.join(' | ') : field.type === 'array' ? '[]' : ''
+    return `${name}${required.includes(name) ? '' : '?'}${inner && `: ${inner}`}`
+  }).join(', ')
+}
+
+/** One kind among several asked for at once: its fields and an example. All of each came to a quarter of a free chat. */
+export function kindInShort(kinds: KindRegistry, name: string) {
+  const found = kinds.get(name)
+  return found && { kind: found.kind, purpose: found.purpose, fields: inShort(fieldsOf(found.input) as Fields), example: found.example }
+}
+
+/** One kind whole: its input's schema, its answer, an example that passes the checker, and advice. */
 export function readKind(kinds: KindRegistry, name: string) {
   const found = kinds.get(name)
   if (!found) return undefined

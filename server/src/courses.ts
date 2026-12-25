@@ -8,7 +8,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, craftProblems, craftProblemsAdded, listKinds, listOps, mixChoices, readKind, spellOut, taskOf, upgradeCourse, type CourseDoc, type OpCall } from '@syntax-platform/course'
+import { applyOps, checkCourse, craftProblems, craftProblemsAdded, kindInShort, listKinds, listOps, mixChoices, readKind, spellOut, taskOf, upgradeCourse, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { pictureFor } from '@syntax-platform/course/pictures'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
 import { courseKinds } from '@syntax-platform/course/parts'
@@ -646,13 +646,13 @@ const referenceVersion = createHash('sha256')
 /** Every kind and every edit, a line each. */
 export const kindList = () => ({ version: referenceVersion, ...listKinds(kinds) })
 
-/** One kind whole, or several named with commas, so an AI looks up all a lesson needs in one call. */
+/** One kind whole, or several named with commas, each in short. */
 export function kindOf(name: string): Done<{ version: string }> {
   const names = [...new Set(name.split(',').map(part => part.trim()).filter(Boolean))]
   if (names.length > 1) {
-    const found = names.map(one => kindOf(one))
-    const missing = found.find(one => !one.ok)
-    return missing ?? { ok: true, version: referenceVersion, kinds: found.map(({ ok: _ok, version: _version, ...kind }: any) => kind) } as Done<{ version: string }>
+    const missing = names.find(one => !kinds.get(one))
+    if (missing) return kindOf(missing)
+    return { ok: true, version: referenceVersion, kinds: names.map(one => kindInShort(kinds, one)), more: 'Ask for one kind alone to read what each field is for.' } as Done<{ version: string }>
   }
   const kind = readKind(kinds, name)
   if (!kind) return fail(404, `There is no page kind "${name}". The kinds are: ${kinds.names().join(', ')}.`)

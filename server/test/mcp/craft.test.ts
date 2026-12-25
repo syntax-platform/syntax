@@ -98,7 +98,7 @@ it('takes an AI from its request to a finished course, telling it each next step
   const silent = ask('c')
   const write = (pages: object[]) => call('write_lesson', { courseId, lessonId: 'keep-it-out', pages })
   const refused = await write([shed('b'), steps, read('a'), silent, { ...steps, id: 'd' }])
-  assert.match(refused.text, /- pages\[3\]\.input.*only the pages that change, each with its number: "at": 3\./s)
+  assert.match(refused.text, /- pages\[3\]\.choices.*only the pages that change, each with its number: "at": 3 /s)
   assert.match((await write([{ ...shed('c'), id: undefined }])).text, /Say which page each of these is/)
   assert.match((await write([{ at: 5, ...shed('c') }])).text, /from 0 to 4/)
   assert.match((await write([{ at: 3, ...shed('c') }])).text, /Every planned lesson is made/)
