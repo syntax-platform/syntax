@@ -6,16 +6,24 @@ export interface Bit { text: string; of?: string }
 
 const SIGN = { '+': ' + ', '-': ' − ', '*': ' × ', '/': ' ÷ ' } as const
 const RAISED: Record<number, string> = { 2: '²', 3: '³' }
-const strength = (node: Formula) => (node.t === 'bin' ? { '+': 1, '-': 1, '*': 2, '/': 2, '^': 4 }[node.op] : node.t === 'neg' ? 1 : 5)
+const strength = (node: Formula) => (node.t === 'bin' ? { '+': 1, '-': 1, '*': 2, '/': 2, '^': 4 }[node.op] : node.t === 'neg' ? 3 : 5)
 const say = (value: number) => shown(value).toLocaleString('en-US', { maximumFractionDigits: 12 }).replace('-', '−')
+
+/** One number keeps its colour, brackets and all. */
+const wrapped = (bits: Bit[]): Bit[] => (bits.length === 1 ? [{ ...bits[0]!, text: `(${bits[0]!.text})` }] : [{ text: '(' }, ...bits, { text: ')' }])
 
 function write(node: Formula, values: Setting): Bit[] | null {
   if (node.t === 'num') return [{ text: say(node.v) }]
   if (node.t === 'name') return typeof values[node.name] === 'number' ? [{ text: say(values[node.name] as number), of: node.name }] : null
+  if (node.t === 'neg') {
+    const bits = write(node.a, values)
+    return bits && bits.length === 1 ? [{ ...bits[0]!, text: `−${bits[0]!.text}` }] : null
+  }
   if (node.t !== 'bin') return null
   const side = (part: Formula, tight: boolean) => {
     const bits = write(part, values)
-    return bits && (tight ? [{ text: '(' }, ...bits, { text: ')' }] : bits)
+    // "3 + −5" is two signs in a row, which nobody writes.
+    return bits && (tight || (part === node.b && bits[0]!.text.startsWith('−')) ? wrapped(bits) : bits)
   }
   const own = strength(node)
   const a = side(node.a, strength(node.a) < own)
