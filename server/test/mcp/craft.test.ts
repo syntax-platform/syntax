@@ -75,8 +75,8 @@ it('takes an AI from its request to a finished course, telling it each next step
   const about = { subject: 'science', topic: 'Rust', learner: 'a 12 year old', asked: 'Why does my bike rust?' }
   const key = /key "([^"]+)"/.exec((await call('plan_course', about)).text)![1]
   const plan = { ...about, key, name: 'Why Things Rust', goal: 'Say what makes iron rust, and how to stop it.', lessons: [
-    { name: 'The Orange Bike', can: 'say what rust needs', teach: 'rust needs iron, water and air', words: [{ word: 'rust', means: 'the orange crust iron grows when wet' }] },
-    { name: 'Keep It Out', can: 'choose a way to stop it', teach: 'paint and oil keep water off', words: [] },
+    { name: 'The Orange Bike', can: 'say what rust needs', teach: 'rust needs iron, water and air', trap: 'dry iron rusts too', words: [{ word: 'rust', means: 'the orange crust iron grows when wet' }] },
+    { name: 'Keep It Out', can: 'choose a way to stop it', teach: 'paint and oil keep water off', trap: 'wiping it once is enough', words: [] },
   ] }
   const kept = await call('plan_course', plan)
   const courseId = /courseId "([^"]+)"/.exec(kept.text)![1]
@@ -87,7 +87,7 @@ it('takes an AI from its request to a finished course, telling it each next step
   assert.match(first.next!, /lessonId "keep-it-out"/)
   assert.ok(first.text.includes(first.next!))
   assert.deepEqual([first.card.active.lessonId, first.card.active.pageId], ['the-orange-bike', 'a'])
-  assert.match((await call('write_lesson', { courseId, lessonId: 'keep-it-out', pages: [read('a'), shed('b'), steps, shed('c'), shed('d')] })).text, /Every planned lesson is made/)
+  assert.match((await call('write_lesson', { courseId, lessonId: 'keep-it-out', pages: [shed('b'), steps, read('a'), shed('c'), shed('d')] })).text, /Every planned lesson is made/)
   const { entries } = (await t.call('GET', `/api/courses/${courseId}/session`, cat)).body
   assert.ok(entries.some((entry: { kind: string; text: string }) => entry.kind === 'asked' && entry.text.includes('Why does my bike rust?')))
   await client.close()

@@ -1,6 +1,6 @@
 // Writes packages/course/directions/ and skills/ into src/directions.ts, so the server, the command and the tool
 // descriptions read the same words: `npm run directions`. test/directions.test.ts fails when it is stale.
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -24,24 +24,24 @@ export function readSkill(text) {
   return { name: field('name'), description: field('description'), body: match[2].trim() }
 }
 
-/** What topic each reference is for, as a pattern. An empty one is for every topic of its skill nothing else fits. */
+/** The files of lessons in a good order: the subject and the topics each is for. An empty pattern is for every topic nothing else fits. */
 const FOR = {
-  'teach-code/java': '\\bjava\\b(?!\\s*script)', 'teach-code/python': 'python', 'teach-code/javascript': 'java\\s*script|typescript|\\b[jt]s\\b|node',
-  'teach-code/web': 'html|css|web ?(?:page|site)|web design', 'teach-code/sql': 'sql|database', 'teach-code/git': '\\bgit\\b|github|version control',
-  'teach-a-language/first-phrases': '', 'teach-maths/quadratics': 'quadratic|parabola|factoris|factoring',
-  'teach-maths/linear-equations': '^(?!.*quadratic).*(?:linear|algebra|equation|simultaneous|solve for)', 'teach-maths/fractions-and-percentages': 'fraction|percent|decimal|ratio',
-  'teach-maths/trigonometry': 'trig|\\bsine?\\b|cosine|triangle', 'teach-maths/derivatives': 'derivative|calculus|differentiat',
-  'teach-science/forces-and-motion': 'force|motion|newton|kinematic|velocity|acceleration', 'teach-science/atoms-and-reactions': 'atom|chemi|periodic table|bonding|reaction',
-  'teach-science/cells': '\\bcells?\\b(?! phone)', 'teach-writing/essays': 'essay|thesis statement|persuasive|argument', 'teach-history/world-war-two': '(?:world war|ww) ?(?:two|2|ii)\\b|second world war|hitler|nazi',
+  java: ['code', '\\bjava\\b(?!\\s*script)'], python: ['code', 'python'], javascript: ['code', 'java\\s*script|typescript|\\b[jt]s\\b|node'],
+  web: ['code', 'html|css|web ?(?:page|site)|web design'], sql: ['code', 'sql|database'], git: ['code', '\\bgit\\b|github|version control'],
+  'first-phrases': ['language', ''], quadratics: ['maths', 'quadratic|parabola|factoris|factoring'],
+  'linear-equations': ['maths', '^(?!.*quadratic).*(?:linear|algebra|equation|simultaneous|solve for)'], 'fractions-and-percentages': ['maths', 'fraction|percent|decimal|ratio'],
+  trigonometry: ['maths', 'trig|\\bsine?\\b|cosine|triangle'], derivatives: ['maths', 'derivative|calculus|differentiat'],
+  'forces-and-motion': ['science', 'force|motion|newton|kinematic|velocity|acceleration'], 'atoms-and-reactions': ['science', 'atom|chemi|periodic table|bonding|reaction'],
+  cells: ['science', '\\bcells?\\b(?! phone)'], essays: ['writing', 'essay|thesis statement|persuasive|argument'], 'world-war-two': ['history', '(?:world war|ww) ?(?:two|2|ii)\\b|second world war|hitler|nazi'],
 }
-export const referencesOf = dir => (existsSync(`${root}skills/${dir}/references`) ? readdirSync(`${root}skills/${dir}/references`).sort() : []).map(file => {
-  const name = `${dir}/${file.replace(/\.md$/, '')}`
+const START = 'make-a-course'
+const references = () => readdirSync(`${root}skills/${START}/references`).sort().map(file => {
+  const name = file.replace(/\.md$/, '')
   if (!(name in FOR)) throw new Error(`Say in scripts/directions.mjs which topics ${name} is for.`)
-  return { skill: dir, path: `references/${file}`, when: FOR[name], text: read(`skills/${dir}/references/${file}`).trim() }
+  return { subject: FOR[name][0], skill: START, path: `references/${file}`, when: FOR[name][1], text: read(`skills/${START}/references/${file}`).trim() }
 })
 
 /** The guide's topics, for an AI app without skills: the skills themselves, the main one first. */
-const START = 'make-a-course'
 const topicOf = ({ name, description, body }) => ({ topic: name, title: description.split('. ')[0], text: body })
 
 export function renderDirections() {
@@ -71,8 +71,11 @@ export function renderDirections() {
     '/** The skills, from skills/<name>/SKILL.md: `text` is the file, `body` the words after its front matter. */',
     `export const SKILLS: readonly { name: string; description: string; text: string; body: string }[] = ${json(skills)}`,
     '',
-    '/** The files beside a skill: a good order of lessons for the topics asked for most, and the pattern of the topics each is for. */',
-    `export const REFERENCES: readonly { skill: string; path: string; when: string; text: string }[] = ${json(skills.flatMap(skill => referencesOf(skill.name)))}`,
+    '/** What is different about each subject, from directions/subjects.md. */',
+    `export const SUBJECT_NOTES: Readonly<Record<string, string>> = ${json(toolSections(read('directions/subjects.md')))}`,
+    '',
+    '/** A good order of lessons for the topics asked for most, and the pattern of the topics each is for. */',
+    `export const REFERENCES: readonly { subject: string; skill: string; path: string; when: string; text: string }[] = ${json(references())}`,
     '',
   ].join('\n')
 }

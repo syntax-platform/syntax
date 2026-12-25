@@ -518,7 +518,7 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
     properties.course = { ...course, required: ['id', 'name', 'lessons'] }
   }
   if (name === 'check_course') properties.course = { type: 'object', description: 'A whole course, as create_course takes it.' }
-  // `ops` and `course` are optional to the door only so the course core can say what is missing.
-  const required = [...(schema.required ?? []), ...['ops', 'course', 'pages'].filter(key => key in properties)]
+  // Optional to the door only: `ops` and `course` so the course core can say what is missing, `request` for older callers.
+  const required = [...(schema.required ?? []), ...['ops', 'course', 'pages', 'request'].filter(key => key in properties)]
   return { ...schema, properties, required }
 }

@@ -3,20 +3,16 @@
 // the ways of teaching are handed out in answers, at the moment each is needed: how the subject is taught, before the
 // plan; how a page is written, before the first lesson; what comes next, after each one.
 import { z } from 'zod'
-import { REFERENCES, SKILLS } from './directions.js'
+import { REFERENCES, SKILLS, SUBJECT_NOTES } from './directions.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
 import { EXAMPLE_LESSONS } from './example-lessons.js'
 import type { KindRegistry } from './kinds.js'
 import type { Problem } from './problems.js'
 import { proseOf, saidIn, wordCount } from './said.js'
 
-/** What a course can be about, each with the skill that says how it is taught. */
-export const TEACHING = {
-  code: 'teach-code', language: 'teach-a-language', maths: 'teach-maths', science: 'teach-science',
-  history: 'teach-history', writing: 'teach-writing', other: 'teach-a-skill',
-} as const
-export type Teaching = keyof typeof TEACHING
-export const SUBJECT_KEYS = Object.keys(TEACHING) as [Teaching, ...Teaching[]]
+/** What a course can be about. Each has its notes in directions/subjects.md and a whole lesson in example-lessons.ts. */
+export const SUBJECT_KEYS = ['code', 'language', 'maths', 'science', 'history', 'writing', 'other'] as const
+export type Teaching = (typeof SUBJECT_KEYS)[number]
 const SUBJECT_NAMES: Record<Teaching, string> = {
   code: 'Computing', language: 'Languages', maths: 'Math', science: 'Science', history: 'History', writing: 'English', other: 'Other',
 }
@@ -25,21 +21,24 @@ const SUBJECT_NAMES: Record<Teaching, string> = {
 export const PLAN_LESSONS = 12
 export const LESSON_PAGES = { least: 5, most: 12 } as const
 const WORDS_A_LESSON = 5
+/** The most words on a page that only tells, in a new lesson. The best courses use about 35. */
+const TELLING_WORDS = 45
 
 export const PlannedWord = z.object({ word: z.string().trim().min(1).max(60), means: z.string().trim().min(1).max(240) })
 export type PlannedWord = z.infer<typeof PlannedWord>
 export const PlannedLesson = z.object({
   name: z.string().trim().min(1).max(80),
   can: z.string().trim().min(1).max(200).describe('What the learner can do after it. One thing, starting with a verb: "predict what a loop prints".'),
-  teach: z.string().trim().min(1).max(600).describe('What it explains, in order, a few words each.'),
+  teach: z.string().trim().min(1).max(600).describe('What the learner tries first, what they notice, then what it is called.'),
   words: z.array(PlannedWord).max(12).default([]).describe('Every new word it needs, with its meaning in plain words.'),
-  trap: z.string().trim().max(240).optional().describe('The mistake people make here.'),
+  trap: z.string().trim().max(240).optional().describe('The usual mistake here, and the answer it gives. Every lesson needs one.'),
   source: z.string().trim().max(300).optional().describe('The page you read for it, if you can open web pages.'),
 })
 export const PlanInput = z.object({
   subject: z.enum(SUBJECT_KEYS),
   topic: z.string().trim().min(1).max(80).describe('Like "Java" or "quadratic equations".'),
   learner: z.string().trim().min(1).max(300).describe('Who it is for, and what they know already.'),
+  request: z.enum(['ready', 'open', 'school']).optional().describe('What the person has told you. open: only a subject, not what they want to do with it. school: it is for a test, a class or an assignment, and you have not asked for the task sheet. ready: they said what it is for, or you asked already, or they want to begin now.'),
   key: z.string().max(40).optional().describe('From the first answer. Sent with name, goal and lessons.'),
   name: z.string().trim().min(1).max(80).optional(),
   goal: z.string().trim().min(20).max(280).optional().describe('What the learner can do at the end.'),
@@ -65,36 +64,51 @@ export interface Plan {
 const waitsItsTurn = (subject: Teaching, word: string) =>
   subject === 'language' ? false : subject === 'code' ? specialOf('code').includes(word.toLowerCase()) : word.length > 3
 
-const skill = (name: string) => SKILLS.find(one => one.name === name)!.body
+/** One part of the skill, by its heading, so that an AI is given each at the moment it is needed. */
+function part(name: 'Ask' | 'Plan' | 'Write' | 'Look back'): string {
+  const found = SKILLS[0]!.body.split(/^(?=## )/m).find(one => one.startsWith(`## ${name}\n`))
+  if (!found) throw new Error(`The skill has no part called "${name}".`)
+  return found.trim()
+}
 /** The lessons of a topic in a good order, for the topics asked for most. */
-export function referenceFor(subject: Teaching, topic: string): string | undefined {
-  const inFolder = REFERENCES.filter(one => one.skill === TEACHING[subject])
+export function orderFor(subject: Teaching, topic: string): string | undefined {
+  const own = REFERENCES.filter(one => one.subject === subject)
   // A language nobody wrote an order for still starts with the same first phrases.
-  return (inFolder.find(one => new RegExp(one.when, 'i').test(topic)) ?? inFolder.find(one => one.when === ''))?.text
+  return (own.find(one => one.when && new RegExp(one.when, 'i').test(topic)) ?? own.find(one => !one.when))?.text
 }
 
 /** Shows that the answer with the teaching in it was seen. It changes when the teaching does. */
 export function keyOf(subject: Teaching): string {
   let hash = 5381
-  for (const char of skill(TEACHING[subject]) + skill('plan-a-course')) hash = (Math.imul(hash, 33) ^ char.codePointAt(0)!) >>> 0
+  for (const char of SUBJECT_NOTES[subject]! + part('Plan')) hash = (Math.imul(hash, 33) ^ char.codePointAt(0)!) >>> 0
   return `${subject}-${hash.toString(36).slice(-4)}`
 }
 
 const EXAMPLE = {
-  name: 'Give It a Name', can: 'store a price in a variable and change it',
-  teach: 'a variable holds a value; int for whole numbers; using it in print; changing it without int',
-  words: [{ word: 'variable', means: 'a name for a value the program keeps' }], trap: 'writing int again to change it',
+  name: 'Change the Price', can: 'change a stored price and say what prints',
+  teach: 'the till prints the price twice, with a new value stored in between; they notice only the later print changed; that is changing a variable',
+  words: [{ word: 'variable', means: 'a name for a value the program keeps' }], trap: 'thinking the first print changes too, and answering 9 and 9',
 }
 
-/** The first answer to plan_course: how this is taught, and what to send. */
-export function howToPlan({ subject, topic }: Pick<PlanInput, 'subject' | 'topic'>): string {
-  const order = referenceFor(subject, topic)
+/** The answer when the request leaves open what would change the course. It holds no teaching, so there is nothing to
+ *  go on with but the question; "ready" always goes on, so nobody is asked twice or kept from beginning. */
+export const askFirst = () => [
+  'Nothing is planned yet, because the person has not said enough. Ask them first.',
+  part('Ask'),
+  'When they have replied, call plan_course again with request "ready", and put what they said in "learner".',
+].join('\n\n')
+
+/** How a course is planned, and what to send. An older caller says nothing about the request, so it is told when to ask. */
+export function howToPlan({ subject, topic, request }: Pick<PlanInput, 'subject' | 'topic' | 'request'>): string {
+  if (request === 'open' || request === 'school') return askFirst()
+  const order = orderFor(subject, topic)
   return [
     `Nothing is saved yet. Read this, then call plan_course again with key "${keyOf(subject)}", name, goal and lessons.`,
-    skill(TEACHING[subject]),
+    ...(request ? [] : [part('Ask')]),
+    part('Plan'),
+    `## This subject\n\n${SUBJECT_NOTES[subject]}`,
     ...(order ? [`${order}\n\nMake one part now and name the others in "later". Follow this order unless the learner needs another.`] : []),
-    skill('plan-a-course'),
-    `One lesson looks like this:\n${JSON.stringify(EXAMPLE)}`,
+    `One lesson of a plan looks like this:\n${JSON.stringify(EXAMPLE)}`,
   ].join('\n\n')
 }
 
@@ -112,6 +126,7 @@ export const planFixes = {
   'plan-crowded': `Split it. A lesson explains one thing and at most ${WORDS_A_LESSON} new words.`,
   'plan-circular': 'Say it so that somebody who never heard the word would know what it is.',
   'plan-word-early': 'Explain it in this lesson too, say the meaning without that word, or move the lesson.',
+  'plan-no-trap': 'Send "trap": what people usually get wrong here, and the answer it gives them.',
   'plan-same-name': 'Give each lesson a name of its own.',
 } as const
 type PlanCode = keyof typeof planFixes
@@ -137,6 +152,7 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
     if (names.has(lesson.name.toLowerCase())) add(`${at}.name`, 'plan-same-name', `There is another lesson called "${lesson.name}".`)
     names.add(lesson.name.toLowerCase())
     if (CANNOT_WATCH.test(lesson.can)) add(`${at}.can`, 'plan-cannot-watch', `"${lesson.can}" cannot be seen happening.`)
+    if (!lesson.trap) add(`${at}.trap`, 'plan-no-trap', `"${lesson.name}" does not say which mistake it catches.`)
     if (waits && lesson.words.length > WORDS_A_LESSON) add(`${at}.words`, 'plan-crowded', `"${lesson.name}" needs ${lesson.words.length} new words.`)
     lesson.words.forEach(({ word, means }, w) => {
       if (waits && has(means, word)) add(`${at}.words[${w}].means`, 'plan-circular', `The meaning of "${word}" uses the word itself.`)
@@ -196,15 +212,15 @@ export function tidyPages(pages: unknown): unknown {
 }
 
 export const lessonFixes = {
-  'lesson-short': `Teach it properly: explain, use it, explain the next small piece, use that. ${LESSON_PAGES.least} to ${LESSON_PAGES.most} pages.`,
+  'lesson-short': `Let them try it two or three times, name it, then have them use it a step harder each time. ${LESSON_PAGES.least} to ${LESSON_PAGES.most} pages.`,
+  'starts-telling': 'Start with a question. Put the scene or the code of this page in its "before", and ask something that looking at it answers.',
+  'telling-long': `Say in ${TELLING_WORDS} words what they just did and what it is called. Examples go in the "before" of a question.`,
   'lesson-long': 'Cut what the next lesson does not need, or plan a second lesson for the rest with plan_course.',
   'word-unexplained': 'Say it in everyday words, or explain it on this page and send it in "words" with its meaning.',
-  'word-asked-first': 'Put a page before it that shows it and says what it means, or say so in this page\'s "before".',
+  'word-asked-first': 'Ask it without that word, and name it on the text page after. Or say what it means in this page\'s "before".',
   'word-missing': 'Show it and say in plain words what it means, before the first page that needs it.',
   'only-picks': 'Turn one or two of the questions into fill-gaps, so the learner writes part of it from tiles.',
   'nothing-to-see': 'Say in words what it would show. The only figures a page can hold are code and bars.',
-  'same-ending': 'End this one another way: work something out, find the mistake, choose in a new case, fill in what is missing.',
-  'same-shape': 'Let what is taught choose the pages: build, order, match, work out, find the mistake. Change the order and the kinds.',
 } as const
 type LessonCode = keyof typeof lessonFixes
 
@@ -241,6 +257,12 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     if (words > 480) add(null, 'lesson-long', `This lesson is ${words} words to read, and 480 is a lot already.`)
   }
 
+  if (pages[0]?.kind === 'text') add(0, 'starts-telling', 'The lesson starts by telling, and the learner has not tried anything yet.')
+  pages.forEach((page, n) => {
+    const words = page.kind === 'text' ? wordCount(saidIn(page)) : 0
+    if (words > TELLING_WORDS) add(n, 'telling-long', `This page tells ${words} words, and ${TELLING_WORDS} is the most.`)
+  })
+
   const makes = MAKES[plan.subject]
   if (makes && !pages.some(page => makes.includes(page.kind))) add(null, 'only-picks', `The learner picks and sorts in this lesson, and never writes any ${plan.subject === 'code' ? 'code' : 'words'} themselves.`)
   pages.forEach((page, n) => {
@@ -248,14 +270,6 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     const told = !seen && PICTURED.exec(proseOf(saidIn(page)))
     if (told) add(n, 'nothing-to-see', `This says "${told[0]}", and there is nothing to look at on the page.`)
   })
-
-  const shape = pages.map(page => page.kind).join()
-  const twin = course?.lessons.find(made => made.id !== lesson.id && made.pages.length > 3 && made.pages.map(page => page.kind).join() === shape)
-  if (twin) add(null, 'same-shape', `This lesson has the same kinds of page in the same order as "${twin.name}".`)
-
-  const before = plan.lessons.slice(Math.max(0, at - 2), at).map(one => course?.lessons.find(made => made.id === one.id)?.pages.at(-1)?.kind)
-  // Working something out alone is how a maths lesson should end, however often.
-  if (before.length === 2 && pages.at(-1)?.kind !== 'keypad' && before.every(kind => kind === pages.at(-1)?.kind)) add(pages.length - 1, 'same-ending', `The two lessons before this one end with ${before[0]} too.`)
 
   const met = [...plan.lessons.slice(0, at).flatMap(one => one.words), ...own?.words ?? [], ...extra].map(one => one.word)
   const fine = [...met, ...plan.knows, plan.topic]
@@ -295,14 +309,14 @@ const SENTENCE = {
 /** The kinds of page with one example each, so a lesson can be written without looking anything up. */
 function kindsText(kinds: KindRegistry, subject: Teaching): string {
   const USEFUL: Record<string, string> = {
-    text: 'to explain. Two or three sentences, then something to do', 'choose-one': 'to predict or judge',
+    text: 'to name what they just did', 'choose-one': 'to predict or judge',
     'choose-many': 'to find everything that fits', 'match-pairs': 'to tell similar things apart', 'put-in-order': 'to build from lines or steps where one order works',
     'fill-gaps': 'to write part of a line of code or a sentence', keypad: 'to work out a number or an expression', 'build-from-tiles': 'to build a line of maths',
     plot: 'to move something and see what changes', 'read-code': 'to walk through a program note by note', 'write-code': 'to write and run JavaScript or TypeScript',
   }
   const leaveOut: Partial<Record<Teaching, string[]>> = {
     code: ['plot', 'build-from-tiles'], maths: ['read-code', 'write-code'], science: ['read-code', 'write-code', 'build-from-tiles'],
-    language: ['plot', 'build-from-tiles', 'read-code', 'write-code'], history: ['plot', 'build-from-tiles', 'read-code', 'write-code'], writing: ['plot', 'build-from-tiles', 'read-code', 'write-code', 'keypad'],
+    language: ['plot', 'build-from-tiles', 'read-code', 'write-code'], history: ['plot', 'build-from-tiles', 'read-code', 'write-code'], writing: ['plot', 'build-from-tiles', 'read-code', 'write-code', 'keypad'], other: ['build-from-tiles', 'read-code', 'write-code'],
   }
   return kinds.list().filter(kind => !leaveOut[subject]?.includes(kind.kind)).map(kind => {
     const { worked: _, ...input } = kind.example as Record<string, unknown>
@@ -313,7 +327,7 @@ function kindsText(kinds: KindRegistry, subject: Teaching): string {
 
 const briefOf = (plan: Plan, lesson: Plan['lessons'][number], number: number) => [
   `Lesson ${number}, "${lesson.name}" (lessonId "${lesson.id}"). After it the learner can ${lesson.can.replace(/[.]$/, '')}.`,
-  `Explain, in order: ${lesson.teach.replace(/[.]$/, '')}.`,
+  `The way in: ${lesson.teach.replace(/[.]$/, '')}.`,
   ...(lesson.words.length ? [`New words: ${lesson.words.map(({ word, means }) => `${word} (${means.replace(/[.]$/, '')})`).join('; ')}.`] : []),
   ...(lesson.trap ? [`Catch this mistake: ${lesson.trap.replace(/[.]$/, '')}.`] : []),
   ...(lesson.source ? [`Read ${lesson.source} first, if you can open it, for the facts. Use your own words.`] : []),
@@ -324,25 +338,23 @@ export function planKept(plan: Plan, courseId: string, course: Pick<CourseDoc, '
   const next = nextLesson(plan, course)
   return [
     `The plan is saved: "${plan.name}", ${plan.lessons.length} lessons, courseId "${courseId}". Tell the person in one sentence what you will make, then write the lessons one at a time with write_lesson.`,
-    skill('write-a-page'),
-    skill('answer-mistakes'),
+    part('Write'),
     `# The kinds of page\n\n${kindsText(kinds, plan.subject)}\n\nAbove any page that asks, "before" shows something: [{ "text": "..." }] or [{ "figure": { "type": "code", "language": "java", "code": "..." } }] or [{ "figure": { "type": "bars", "title": "...", "bars": [{ "label": "...", "value": 3 }] } }]. It stands beside "input", not inside it.`,
-    `# One whole lesson\n\nThis is how good a lesson should be. Take its care, not its words, its order or its kinds of page.\n\n${JSON.stringify(EXAMPLE_LESSONS[plan.subject])}`,
+    `# One whole lesson\n\nThis is how good a lesson should be. Take its shape and its care, not its words.\n\n${JSON.stringify(EXAMPLE_LESSONS[plan.subject])}`,
     ...(next ? [`# Write this now\n\n${briefOf(plan, next, (course?.lessons.length ?? 0) + 1)}`] : []),
   ].join('\n\n')
 }
 
 /** What to do after a lesson is saved: the next one, or the last look. */
-export function afterLesson(plan: Plan, course: Pick<CourseDoc, 'lessons'>): string {
+export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'>): string {
   const next = nextLesson(plan, course)
   const made = course.lessons
   if (next) {
-    const kinds = made.at(-1)!.pages.map(page => page.kind).join(', ')
-    return `${plan.lessons.filter(lesson => made.some(one => one.id === lesson.id)).length} of ${plan.lessons.length} lessons made. Write the next one now, with write_lesson.\n\n${briefOf(plan, next, made.length + 1)}\n\nThe last lesson went: ${kinds}. Let this one go its own way, and bring back something from an earlier lesson.`
+    return `${plan.lessons.filter(lesson => made.some(one => one.id === lesson.id)).length} of ${plan.lessons.length} lessons made. Write the next one now, with write_lesson and courseId "${courseId}".\n\n${briefOf(plan, next, made.length + 1)}\n\nThe same shape as before: try, name it, again a step harder, and last where the trap wins. Bring back something from an earlier lesson.`
   }
   return [
-    `Every planned lesson is made. Before you say so, read two of them with read_lesson, the way the learner will meet them, and mend what you find with edit_course:`,
-    skill('review-a-course'),
-    ...(plan.later.length ? [`Then give the person the link and ask whether to go on with: ${plan.later.join('; ')}. For that, call plan_course with this courseId.`] : ['Then give the person the link and ask them to try it.']),
+    `Every planned lesson is made. The courseId is "${courseId}".`,
+    part('Look back'),
+    ...(plan.later.length ? [`The next parts are: ${plan.later.join('; ')}. If they want one, call plan_course with this courseId.`] : []),
   ].join('\n\n')
 }

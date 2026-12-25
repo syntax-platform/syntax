@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { LessonDoc, PageDoc } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
-import { afterLesson, checkPlan, howToPlan, keyOf, lessonProblems, planKept, referenceFor, SUBJECT_KEYS, tidyPages, type Plan, type PlanInput } from '../src/plan.js'
+import { afterLesson, checkPlan, howToPlan, keyOf, lessonProblems, orderFor, planKept, SUBJECT_KEYS, tidyPages, type Plan, type PlanInput } from '../src/plan.js'
 
 const kinds = courseKinds()
-const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', teach: 'println shows text', words: [], ...more })
+const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
 const input = (...lessons: ReturnType<typeof lesson>[]): PlanInput => ({ subject: 'code', topic: 'Java', learner: 'never wrote code', name: 'Java', goal: 'Write small programs that decide and repeat.', lessons })
 const codes = (sent: PlanInput) => { const done = checkPlan(sent); return done.ok ? [] : done.problems.map(problem => problem.code) }
 const variable = { word: 'variable', means: 'a name for a value the program keeps' }
@@ -31,8 +31,19 @@ describe('what an AI is told before it plans', () => {
     }
   })
 
+  it('has the person asked first when the request leaves too much open, and never twice', () => {
+    for (const request of ['open', 'school'] as const) {
+      const text = howToPlan({ subject: 'maths', topic: 'x', request })
+      expect(text).toMatch(/task sheet[\s\S]*just start[\s\S]*request "ready"/)
+      expect(text).not.toContain(keyOf('maths'))
+    }
+    expect(howToPlan({ subject: 'maths', topic: 'x', request: 'ready' })).not.toContain('## Ask')
+    // An older MCP cannot send it, so its AI is told when to ask along with the rest.
+    expect(howToPlan({ subject: 'maths', topic: 'x' })).toMatch(/## Ask[\s\S]*## Plan/)
+  })
+
   it('knows the order of lessons for the topics asked for most', () => {
-    const first = (subject: Parameters<typeof referenceFor>[0], topic: string) => referenceFor(subject, topic)?.split('\n')[0]
+    const first = (subject: Parameters<typeof orderFor>[0], topic: string) => orderFor(subject, topic)?.split('\n')[0]
     expect(first('code', 'Java for beginners')).toBe('# Java')
     expect(first('code', 'JavaScript')).toBe('# JavaScript')
     expect(first('code', 'Python 3')).toBe('# Python')
@@ -54,6 +65,7 @@ describe('checkPlan', () => {
     expect(codes({ ...input(), name: undefined })).toEqual(['plan-empty'])
     expect(codes(input(lesson('Introduction to Java')))).toEqual(['plan-empty-lesson'])
     expect(codes(input(lesson('Loops', { can: 'understand loops' })))).toEqual(['plan-cannot-watch'])
+    expect(codes(input(lesson('Loops', { trap: undefined })))).toEqual(['plan-no-trap'])
     expect(codes(input(lesson('One'), lesson('one')))).toEqual(['plan-same-name'])
     expect(codes(input(...Array.from({ length: 13 }, (_, n) => lesson(`Lesson ${n}`))))).toEqual(['plan-too-long'])
     expect(codes(input(lesson('All', { words: 'abcdef'.split('').map(word => ({ word: `${word}ord`, means: 'a thing' })) })))).toEqual(['plan-crowded'])
@@ -69,24 +81,24 @@ describe('checkPlan', () => {
 
 describe('lessonProblems', () => {
   const gaps = { id: 'g', kind: 'fill-gaps', input: { prompt: 'Print Hi.', language: 'java', text: 'System.out.___("Hi");', answers: ['println'], extra: ['say'] } } as PageDoc
-  const good = [read('This shows a line of text.'), ask(), read('Each line runs in turn.'), gaps, ask()]
+  const good = [ask(), ask(), read('Each line runs in turn.'), gaps, ask()]
 
-  it('passes a lesson that explains, then asks', () => {
+  it('passes a lesson that asks, names it, then asks again', () => {
     expect(found(written('make-it-talk', ...good))).toEqual([])
   })
 
   it('wants something the learner writes, and nothing talked about that is not there', () => {
     expect(found(written('make-it-talk', ...good.slice(0, 3), order, ask()))).toEqual(['pages only-picks'])
-    expect(found(written('make-it-talk', read('Look at the map: France lies west of Germany.'), ...good.slice(1)))).toEqual(['pages[0] nothing-to-see'])
+    expect(found(written('make-it-talk', ask(), read('Look at the map: France lies west of Germany.'), ...good.slice(1)))).toEqual(['pages[1] nothing-to-see'])
   })
 
   it('finds words nobody explained, wherever the plan puts them', () => {
-    expect(found(written('make-it-talk', read('The compiler makes bytecode.'), ...good.slice(1)))).toEqual(['pages[0] word-unexplained', 'pages[0] word-unexplained'])
-    expect(found(written('make-it-talk', read('Put it in a variable.'), ...good.slice(1)))).toEqual(['pages[0] word-unexplained'])
+    expect(found(written('make-it-talk', ask(), read('The compiler makes bytecode.'), ...good.slice(1)))).toEqual(['pages[1] word-unexplained', 'pages[1] word-unexplained'])
+    expect(found(written('make-it-talk', ask(), read('Put it in a variable.'), ...good.slice(1)))).toEqual(['pages[1] word-unexplained'])
     // Explained in this lesson, in an earlier one, or sent along with its meaning. In code it is only a name.
-    expect(found(written('go-round-again', read('A loop runs lines again. A variable counts.'), ...good.slice(1)))).toEqual([])
-    expect(found(written('make-it-talk', read('A compiler turns it into something the computer can run.'), ...good.slice(1)), [], [{ word: 'compiler', means: 'what turns your code into a program' }])).toEqual([])
-    expect(found(written('make-it-talk', read('Leave `class` and `static` for later.'), ...good.slice(1)))).toEqual([])
+    expect(found(written('go-round-again', ask(), read('A loop runs lines again. A variable counts.'), ...good.slice(1)))).toEqual([])
+    expect(found(written('make-it-talk', ask(), read('A compiler turns it into something the computer can run.'), ...good.slice(1)), [], [{ word: 'compiler', means: 'what turns your code into a program' }])).toEqual([])
+    expect(found(written('make-it-talk', ask(), read('Leave `class` and `static` for later.'), ...good.slice(1)))).toEqual([])
   })
 
   it('wants a new word explained before it is asked about', () => {
@@ -94,12 +106,13 @@ describe('lessonProblems', () => {
     expect(found(written('give-it-a-name', ...good))).toEqual(['pages word-missing'])
   })
 
-  it('wants lessons of a fair length that do not all go the same way', () => {
+  it('wants lessons of a fair length that begin with something to try', () => {
     expect(found(written('make-it-talk', ...good.slice(1, 4)))).toEqual(['pages lesson-short'])
     expect(found(written('make-it-talk', ...good, ...good, ...good))).toEqual(['pages lesson-long'])
-    expect(found(written('go-round-again', read('A loop runs lines again.'), ...good.slice(1)), [written('make-it-talk', ...good)])).toEqual(['pages same-shape'])
-    const ended = [written('make-it-talk', ...good, order), written('give-it-a-name', ask(), order)]
-    expect(found(written('go-round-again', read('A loop runs lines again.'), ...good.slice(1), read('Done.'), order), ended)).toEqual(['pages[6] same-ending'])
+    expect(found(written('make-it-talk', read('This shows a line of text.'), ...good))).toEqual(['pages[0] starts-telling'])
+    expect(found(written('make-it-talk', ask(), read('word '.repeat(46)), ...good.slice(1)))).toEqual(['pages[1] telling-long'])
+    // One good shape may carry every lesson.
+    expect(found(written('go-round-again', ask(), read('A loop runs lines again.'), ...good.slice(3), ask()), [written('make-it-talk', ...good)])).toEqual([])
   })
 })
 
@@ -115,6 +128,6 @@ it('hands out the next lesson each time, and the last look at the end', () => {
   const first = planKept(one, 'c1', null, kinds)
   expect(first).toContain('lessonId "make-it-talk"')
   expect(first.length).toBeLessThan(16000)
-  expect(afterLesson(one, { lessons: [written('make-it-talk', order)] })).toMatch(/1 of 3 lessons made[\s\S]*lessonId "give-it-a-name"[\s\S]*variable \(a name for a value the program keeps\)/)
-  expect(afterLesson(one, { lessons: one.lessons.map(({ id }) => written(id, order)) })).toContain('Every planned lesson is made')
+  expect(afterLesson(one, 'c1', { lessons: [written('make-it-talk', order)] })).toMatch(/1 of 3 lessons made[\s\S]*lessonId "give-it-a-name"[\s\S]*variable \(a name for a value the program keeps\)/)
+  expect(afterLesson(one, 'c1', { lessons: one.lessons.map(({ id }) => written(id, order)) })).toContain('Every planned lesson is made')
 })

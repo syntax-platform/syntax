@@ -26,7 +26,9 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...inp
   // The teaching is in the first answer, and the key shows it was seen.
   if (!input.lessons?.length || input.key !== keyOf(input.subject)) {
     log('info', 'plan.asked', { subject: input.subject, topic: input.topic, early: !!input.lessons?.length })
-    return { ok: true, courseId: null, text: howToPlan(input) }
+    // Whoever sends lessons, or adds to a course that exists, is past the asking.
+    const request = input.lessons?.length || courseId ? 'ready' : input.request
+    return { ok: true, courseId: null, text: howToPlan({ ...input, request }) }
   }
   let course: CourseDoc | null = null
   if (courseId) {
@@ -95,5 +97,5 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   if (words.length) await db.update(coursePlans).set({ plan: { ...plan, lessons: plan.lessons.map(one => (one.id === lessonId ? { ...one, words: [...one.words, ...words] } : one)) }, updatedAt: new Date() }).where(eq(coursePlans.courseId, courseId))
   await noteAsked(db, courseId, actor, saved.version, kept.asked)
   const after = (await readCourse(db, courseId))!.document
-  return { ok: true, courseId, version: saved.version, text: afterLesson(plan, after), ...('change' in saved ? { change: saved.change } : {}) }
+  return { ok: true, courseId, version: saved.version, text: afterLesson(plan, courseId, after), ...('change' in saved ? { change: saved.change } : {}) }
 }

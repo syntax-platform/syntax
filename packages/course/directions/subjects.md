@@ -1,0 +1,50 @@
+<!-- What is different about each subject, handed out with the plan. One section per subject of plan.ts. -->
+
+## code
+
+- The learner reads, mends and builds real lines from the first page. Every question about code has the code in `before`.
+- One program grows through the course. fill-gaps leaves out what this lesson taught; put-in-order builds whole lines; keypad for a number it prints; write-code runs only JavaScript and TypeScript.
+- Leave out a line the language demands but you cannot explain yet, and say so once. The last lesson shows the whole file.
+- Run each program in your head, line by line, before you say what it prints. Never send the learner to a terminal or an editor.
+
+## language
+
+- Lessons are moments: say hello, order, ask the way. Four to six new words or phrases and one pattern in each, and earlier ones come back.
+- Let the scene show what a phrase means, then have them say it. Give the sound in plain English: **merci** (mehr-SEE).
+- fill-gaps for what they would really say. Wrong tiles are words they have met. End on a short talk where they answer.
+- Check gender, accents and word order twice. If two answers are natural, ask another way.
+
+## maths
+
+- A case small enough to do by eye, then the same with harder numbers, then the rule. Work one case, a step a line, before they do it alone.
+- keypad for most answers, with `form`: "number", "factored" or "expanded". plot to see it, put-in-order for steps, and somebody's work with one slip in it.
+- `mistakes` holds what a slip gives: the sign left behind, the half forgotten. A minus is a case of its own.
+- Work every answer out and put it back into the question. Maths goes in `$...$`.
+
+## science
+
+- Ask what will happen before you say why. Then change one thing: less light, twice the mass.
+- Cause first, its name second. Numbers to read go in `before` as bars.
+- The belief most people hold is a wrong choice and gets a test that breaks it: plants are made of soil, heavy things fall faster.
+- Use the words and depth of the learner's school year.
+
+## history
+
+- Put the learner in one place on one day, with what people there knew. What would you do? Then what they did.
+- Ask why and what followed, never a date alone. put-in-order for a chain of causes, fill-gaps for the sentence that says why.
+- End on weighing: which fact speaks against this claim? One choice is clearly best on what the page shows.
+- Say who a person is each time they matter. Quote only what you are sure of. Be fair to all sides and plain about cruelty.
+
+## writing
+
+- Two versions of one line: which works better? Then what made the difference, then its name.
+- The passage is always in `before`, one to four lines, old enough to be free to use or your own.
+- Ask what the words do. When more than one reading is fair, ask which the passage supports best.
+- They mend and order sentences here. Their own writing cannot be marked, so send them to it at the end.
+
+## other
+
+- Every lesson is a decision they will really face: which chord next, which pan, which bill first.
+- What you see or hear, what to do, how you can tell it went wrong. Theory comes after it was useful.
+- Use what can be checked: minutes, frets, prices. What must be felt or heard is for afterwards, with their hands.
+- Health, safety, law and money: only what is well established, and say when to ask somebody qualified.

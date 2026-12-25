@@ -10,7 +10,7 @@ const kinds = courseKinds()
 
 describe.each(SUBJECT_KEYS)('the whole lesson shown for %s', subject => {
   const { name, pages } = EXAMPLE_LESSONS[subject]
-  const planned = checkPlan({ subject, topic: name, learner: 'a beginner', name, goal: 'Do what this one lesson is about, alone.', lessons: [{ name, can: 'do it', teach: 'it', words: [] }] })
+  const planned = checkPlan({ subject, topic: name, learner: 'a beginner', name, goal: 'Do what this one lesson is about, alone.', lessons: [{ name, can: 'do it', teach: 'it', words: [], trap: 'it' }] })
   if (!planned.ok) throw new Error(planned.problems[0]!.message)
   const lesson = { id: planned.plan.lessons[0]!.id, name, pages: tidyPages(pages) } as LessonDoc
   const course = { schemaVersion: 1, kind: 'course', id: 'example', name, description: 'One lesson.', subject: 'Other', lessons: [lesson] } as unknown as CourseDoc
