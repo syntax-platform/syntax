@@ -5,7 +5,7 @@ import type { McpAppBridge, ToolResultPayload } from './mcpBridge'
 
 export const SCENARIOS = [
   ['writing', 'Being Written'], ['waiting', 'Planning'], ['made', 'Just Made'], ['changed', 'Page Changed'], ['editing', 'Being Changed'],
-  ['published', 'Published'], ['long', '40 Lessons'], ['refused', 'Refused'], ['stopped', 'Stopped'], ['newer', 'Newer Card Below'], ['offline', 'Offline'],
+  ['published', 'Published'], ['long', '40 Lessons'], ['unknown', 'Pages It Cannot Play'], ['refused', 'Refused'], ['stopped', 'Stopped'], ['newer', 'Newer Card Below'], ['offline', 'Offline'],
 ] as const
 export type Scenario = (typeof SCENARIOS)[number][0]
 
@@ -51,6 +51,15 @@ const LONG: CourseDoc = {
   lessons: Array.from({ length: 40 }, (_, i): LessonDoc => ({ ...SLOPE.lessons[i % 3]!, id: `lesson-${i + 1}`, name: `${SLOPE.lessons[i % 3]!.name.replace('?', '')} ${i + 1}` })),
 }
 
+/** What this card gets when Syntax has gone on without it: a kind from later, and one it knows in a shape it does not. */
+const LATER: CourseDoc = {
+  ...SLOPE, lessons: [{ id: 'later', name: 'Pages from Later', pages: [
+    page('wheel', 'turn-a-wheel', { prompt: 'Turn the small wheel until the big one has gone round once.', teeth: [12, 36] }, { before: [{ text: 'Two wheels hold each other by their teeth. The small one has 12, and the big one has 36.' }] }),
+    page('gears', 'choose-one', { prompt: 'Which wheel turns faster?', choices: 'see the picture' }),
+    ...SLOPE.lessons[2]!.pages,
+  ] }],
+} as unknown as CourseDoc
+
 function snapshotOf(doc: CourseDoc, more: Partial<CourseJobSnapshot> = {}, only?: string): CourseJobSnapshot {
   const now = Date.now()
   return {
@@ -87,7 +96,7 @@ export function devHost(scenario: Scenario, { say, still }: { say: (text: string
     async callServerTool({ name, arguments: args }) {
       await new Promise(resolve => setTimeout(resolve, 350))
       if (scenario === 'offline') throw new Error('offline')
-      const doc = scenario === 'long' ? LONG : SLOPE
+      const doc = scenario === 'long' ? LONG : scenario === 'unknown' ? LATER : SLOPE
       if (name === 'read_lesson') return { content: [{ type: 'text', text: JSON.stringify({ version: 1, lesson: doc.lessons.find(lesson => lesson.id === args.lessonId) }) }] }
       if (name === 'read_course') return answer(snapshotOf(doc))
       return { content: [{ type: 'text', text: 'Write its description, then call publish_course.' }] }
@@ -128,6 +137,7 @@ export function devHost(scenario: Scenario, { say, still }: { say: (text: string
           { ...SLOPE, lessons: [{ ...SLOPE.lessons[0]!, pages: [slightly, ...SLOPE.lessons[0]!.pages.slice(1)] }, ...SLOPE.lessons.slice(1)] },
           { version: 2, was: { 'how-steep/rise-over-run': SLOPE.lessons[0]!.pages[0]! } })))
         case 'published': return app.ontoolresult?.(answer(snapshotOf(SLOPE, { courseStatus: 'published', publishedVersion: 1 })))
+        case 'unknown': return app.ontoolresult?.(answer(snapshotOf(LATER)))
         case 'long': return app.ontoolresult?.(answer(snapshotOf(LONG, {}, 'lesson-17')))
         case 'refused': return app.ontoolresult?.(answer(snapshotOf(SLOPE, { problems: [{ message: 'Two pages of reading in a row.' }] }), true))
         case 'stopped': return app.ontoolcancelled?.({})
