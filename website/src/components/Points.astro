@@ -1,0 +1,35 @@
+---
+// What changed in one release, under the parts of Syntax it changed.
+import type { Change } from '../../../src/site/whatsNew/changes'
+import { APP } from '../lib/site'
+
+interface Props {
+  parts: Change['parts']
+}
+const { parts } = Astro.props
+---
+
+{parts.map(part => (
+  <section>
+    <h4>{part.title}</h4>
+    <ul>
+      {part.points.map(point => <li>{point.to ? <a href={`${APP}#${point.to}`}>{point.lead}</a> : <strong>{point.lead}</strong>} {point.text}</li>)}
+    </ul>
+  </section>
+))}
+
+<style>
+  section + section { margin-top: 26px; }
+  h4 { margin-bottom: 8px; color: var(--sx-ink-muted); font-size: 16px; font-weight: 700; letter-spacing: -0.015em; }
+  ul { display: grid; gap: 12px; }
+  li { max-width: 60ch; color: var(--sx-ink-muted); font-size: 17px; line-height: 1.45; text-wrap: pretty; }
+  :is(a, strong) { color: var(--sx-ink); font-weight: 700; }
+  a { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--sx-border-strong); text-underline-offset: 4px; }
+  a:hover { text-decoration-color: var(--sx-ink); }
+
+  @media (min-width: 1040px) {
+    section + section { margin-top: 36px; }
+    h4 { font-size: 18px; }
+    li { font-size: 20px; }
+  }
+</style>

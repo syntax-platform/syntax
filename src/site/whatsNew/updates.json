@@ -17,6 +17,10 @@
           {
             "lead": "The front page.",
             "text": "Its pictures show Syntax as it is now, with two tabs and a menu under your picture."
+          },
+          {
+            "lead": "The changelog.",
+            "text": "Every release on the website has its own changes under it, and small ones open when you press them."
           }
         ]
       }

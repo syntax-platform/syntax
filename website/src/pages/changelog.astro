@@ -1,10 +1,13 @@
 ---
-// Every change to Syntax, a day at a time, on a sheet over the landscape, as every page in the app is.
+// Every change to Syntax, a day at a time, on a sheet over the landscape, as every page in the app is. A release with a
+// picture is told in full; a small one is a line that opens, and the newest is open already.
 import Head from '../components/Head.astro'
+import Points from '../components/Points.astro'
 import Layout from '../layouts/Layout.astro'
 import { changeDays } from '../lib/changelog'
 
 const days = changeDays()
+const newest = days[0]?.changes[0]
 ---
 
 <Layout title="Changelog | Syntax" description="What is new in Syntax." current="changelog">
@@ -13,24 +16,24 @@ const days = changeDays()
     {days.map(day => (
       <li>
         <h2><time datetime={day.date}>{day.label}</time></h2>
-        <div>
-          {day.stories.map(story => (
-            <header>
-              <p>{story.version}</p>
-              <h3>{story.name}</h3>
-              {story.intro && <p>{story.intro}</p>}
-              {story.picture && <img src={story.picture} width="1280" height="800" alt="" loading="lazy" />}
-            </header>
-          ))}
-          {[...new Set(day.points.map(point => point.part))].map(part => (
-            <section>
-              <h3>{part}</h3>
-              <ul>
-                {day.points.filter(point => point.part === part).map(point => (
-                  <li>{point.href ? <a href={point.href}>{point.lead}</a> : <strong>{point.lead}</strong>} {point.text}</li>
-                ))}
-              </ul>
-            </section>
+        <div class="day">
+          {day.changes.map(change => change.name && !change.picture ? (
+            <details open={change === newest}>
+              <summary><h3>{change.name}</h3><span>{change.version}</span><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7.5 5 5 5-5" /></svg></summary>
+              <div class="points"><Points parts={change.parts} /></div>
+            </details>
+          ) : (
+            <article>
+              {change.name && (
+                <header>
+                  <p>{change.version}</p>
+                  <h3>{change.name}</h3>
+                  {change.intro && <p>{change.intro}</p>}
+                  {change.picture && <img src={change.picture.night} width="1280" height="800" alt="" loading="lazy" />}
+                </header>
+              )}
+              <Points parts={change.parts} />
+            </article>
           ))}
         </div>
       </li>
@@ -39,23 +42,32 @@ const days = changeDays()
 </Layout>
 
 <style>
-  header { margin: 8px 0 36px; }
+  .day { min-width: 0; margin-top: 16px; }
+
+  details { border-bottom: 1px solid var(--sx-border); }
+  summary { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 0; list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  summary::-webkit-details-marker { display: none; }
+  summary h3 { flex: 1; min-width: 0; font-size: 19px; font-weight: 700; line-height: 1.2; letter-spacing: -0.025em; }
+  summary :is(span, svg) { flex: none; color: var(--sx-ink-muted); }
+  summary span { font-size: 15px; font-variant-numeric: tabular-nums; }
+  summary svg { transition: transform 0.18s ease; }
+  [open] > summary svg { transform: rotate(180deg); }
+  .points { padding: 4px 0 26px; }
+
+  article + article, details + article { margin-top: 56px; }
+  article + details { margin-top: 32px; }
+  header { margin-bottom: 32px; }
   header p { color: var(--sx-ink-muted); font-size: 17px; line-height: 1.45; text-wrap: pretty; }
-  header h3 { margin: 4px 0 8px; color: var(--sx-ink); font-size: clamp(28px, 4vw, 40px); font-weight: 800; line-height: 1.06; letter-spacing: -0.04em; }
+  header h3 { margin: 4px 0 8px; font-size: clamp(28px, 4vw, 40px); font-weight: 800; line-height: 1.06; letter-spacing: -0.04em; }
   header img { width: 100%; height: auto; margin-top: 24px; border-radius: 20px; }
-  section { margin-top: 26px; }
-  section h3 { margin-bottom: 8px; color: var(--sx-ink-muted); font-size: 16px; font-weight: 700; letter-spacing: -0.015em; }
-  ul { display: grid; gap: 12px; }
-  ul li { max-width: 60ch; color: var(--sx-ink-muted); font-size: 17px; line-height: 1.45; text-wrap: pretty; }
-  :is(ul a, strong) { color: var(--sx-ink); font-weight: 700; }
-  ul a { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--sx-border-strong); text-underline-offset: 4px; }
-  ul a:hover { text-decoration-color: var(--sx-ink); }
 
   @media (min-width: 1040px) {
-    section:first-child { margin-top: 8px; }
+    .day { margin-top: 0; }
+    summary { min-height: 72px; }
+    summary h3 { font-size: 24px; }
+    summary span { font-size: 17px; }
     header p { font-size: 20px; }
-    section { margin-top: 40px; }
-    ul li { font-size: 20px; }
-    section h3 { font-size: 18px; }
+    article + article, details + article { margin-top: 80px; }
   }
+  @media (prefers-reduced-motion: reduce) { summary svg { transition: none; } }
 </style>
