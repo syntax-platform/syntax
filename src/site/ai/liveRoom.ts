@@ -1,8 +1,7 @@
 // An account's live room over a socket (server/src/live.ts): every course it owns, in one connection. It joins,
 // hears every change as it is saved, keeps its sign-in fresh, and joins again by itself when the link drops.
 import { getSessionToken } from '../core/auth/sessionToken'
-import { logInfo, logWarn } from '../core/log'
-import { liveRoomUrl, type AccountRoomMessage, type RoomMessage } from './wire'
+import { liveRoomUrl, type AccountRoomMessage } from './wire'
 
 const FIRST_WAIT_MS = 1_000
 const LONGEST_WAIT_MS = 30_000
@@ -135,13 +134,4 @@ async function sendFreshToken(socket: WebSocket) {
   // Bypass Clerk's short-lived token cache so reauth always sends a newly minted JWT before expiry.
   const token = await getSessionToken({ skipCache: true })
   if (token && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'reauth', token }))
-}
-
-function parse(data: unknown): RoomMessage | null {
-  try {
-    return JSON.parse(String(data)) as RoomMessage
-  } catch {
-    logWarn('ai', 'ai.room_unread', 'A live message could not be read.', {})
-    return null
-  }
 }

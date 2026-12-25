@@ -23,7 +23,6 @@ export interface MedalOverlayProps {
   course: SiteCourse
   open: boolean
   soundOn?: boolean
-  foil?: boolean
   /** Label for the primary dismiss button (e.g. "Back to Library" on unlock, "Done" when re-viewing). */
   actionLabel?: string
   /** Whether this is a fresh unlock celebration vs re-viewing an already-earned card. */
@@ -44,7 +43,6 @@ export function MedalOverlay({
   course,
   open,
   soundOn = true,
-  foil = false,
   actionLabel = 'Back to Library',
   celebrating = true,
   onClose,
@@ -80,7 +78,6 @@ export function MedalOverlay({
         facts={facts}
         earnedDate={earnedDate}
         official={official}
-        foil={foil}
         hero
         flipped={flipped}
         onClick={() => setFlipped(prev => !prev)}

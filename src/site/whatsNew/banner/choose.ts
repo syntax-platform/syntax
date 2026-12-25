@@ -38,12 +38,12 @@ export const PLACES = {
 } as const satisfies Record<string, readonly [SceneName, Spot]>
 
 /** In an order in which each looks unlike the one before it. */
-export const SCENE_NAMES = ['desert', 'sea', 'gold', 'star', 'green', 'rings', 'ice'] as const
+const SCENE_NAMES = ['desert', 'sea', 'gold', 'star', 'green', 'rings', 'ice'] as const
 export type SceneName = (typeof SCENE_NAMES)[number]
 export type Place = keyof typeof PLACES
 
 /** What passes before the place: nothing, or the asteroids that Emcee Flesher drew. */
-export const MOODS = ['calm', 'rocks'] as const
+const MOODS = ['calm', 'rocks'] as const
 export type Mood = (typeof MOODS)[number]
 
 const PLACES_OF = SCENE_NAMES.map(scene => (Object.keys(PLACES) as Place[]).filter(place => PLACES[place][0] === scene))

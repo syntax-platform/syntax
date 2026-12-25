@@ -2,7 +2,7 @@ export const DONUT_VIEWBOX_SIZE = 200
 export const DONUT_CENTER = 100
 export const DONUT_OUTER_RADIUS = 98
 export const DONUT_INNER_RADIUS = 58
-export const DONUT_GAP_PX = 6
+const DONUT_GAP_PX = 6
 const DONUT_CORNER_RADIUS = 6
 
 const TWO_PI = Math.PI * 2

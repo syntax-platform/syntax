@@ -32,7 +32,7 @@ export function UpdateBanner({ change, large = isLarge(change), titled }: { chan
 }
 
 /** From Stable to Beta, for what is only there. */
-export function TryBeta({ change, onTryBeta }: { change: Change; onTryBeta?: () => void }) {
+function TryBeta({ change, onTryBeta }: { change: Change; onTryBeta?: () => void }) {
   if (!onTryBeta || !isBetaChange(change)) return null
   return (
     <button type="button" className="sx-news-link" data-testid="whats-new-try-beta" onClick={onTryBeta}>

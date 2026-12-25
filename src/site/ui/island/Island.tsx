@@ -7,15 +7,12 @@ export interface IslandProps extends HTMLAttributes<HTMLElement> {
   as?: IslandElement
   /** Applies the hover border rule (only where the whole tab is a link/action). */
   interactive?: boolean
-  /** Removes internal padding when a full-bleed link owns the inner padding. */
-  flush?: boolean
   children: ReactNode
 }
 
 export function Island({
   as = 'section',
   interactive = false,
-  flush = false,
   className,
   children,
   ...rest
@@ -24,7 +21,6 @@ export function Island({
   const classes = [
     'sx-island',
     interactive ? 'is-interactive' : '',
-    flush ? 'is-flush' : '',
     className ?? '',
   ]
     .filter(Boolean)
@@ -40,38 +36,29 @@ export function Island({
 export interface IslandHeaderProps {
   title: ReactNode
   titleId?: string
-  as?: 'h1' | 'h2' | 'h3'
   subtitle?: ReactNode
-  subtitleTestId?: string
   count?: ReactNode
   action?: ReactNode
-  className?: string
 }
 
 export function IslandHeader({
   title,
   titleId,
-  as = 'h2',
   subtitle,
-  subtitleTestId,
   count,
   action,
-  className,
 }: IslandHeaderProps) {
-  const Heading = as
   return (
-    <div className={className ? `sx-island-header ${className}` : 'sx-island-header'}>
+    <div className="sx-island-header">
       <div className="sx-island-header-titles">
         <div className="sx-island-heading-row">
-          <Heading id={titleId} className="sx-island-heading">
+          <h2 id={titleId} className="sx-island-heading">
             {title}
-          </Heading>
+          </h2>
           {count}
         </div>
         {subtitle && (
-          <p className="sx-island-sub" data-testid={subtitleTestId}>
-            {subtitle}
-          </p>
+          <p className="sx-island-sub">{subtitle}</p>
         )}
       </div>
       {action && <div className="sx-island-header-action">{action}</div>}

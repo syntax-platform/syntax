@@ -14,11 +14,8 @@ html[data-channel='dev'] {
   --sky-ink: #fff;
   --sky-ink-soft: rgb(255 255 255 / 80%);
   --sky-fill: rgb(0 62 122 / 50%);
-  --sky-fill-deep: rgb(0 66 128 / 76%);
   --sky-sheen: rgb(255 255 255 / 24%);
-  --sky-shade: 0 1px 2px rgb(0 50 60 / 16%);
   --sky-pill: rgb(255 255 255 / 20%);
-  --sky-word: linear-gradient(90deg, #b8fff2 0%, #8ff7e4 18%, #d2fbff 36%, #9fe9ff 54%, #c7f3ff 72%, #a2fff0 88%, #b8fff2 100%);
 }
 html[data-channel='dev'][data-theme='dark'] {
   --sky-ground:
@@ -27,11 +24,8 @@ html[data-channel='dev'][data-theme='dark'] {
     radial-gradient(150px 60px at 600px 64px, rgb(20 184 166 / 24%), transparent),
     linear-gradient(90deg, #03121c, #04222c 20%, #063542 38%, #082a50 58%, #041a2a 80%, #03121c);
   --sky-fill: rgb(255 255 255 / 8%);
-  --sky-fill-deep: rgb(2 6 24 / 42%);
   --sky-sheen: rgb(255 255 255 / 9%);
-  --sky-shade: 0 1px 2px rgb(0 0 0 / 30%);
   --sky-pill: rgb(255 255 255 / 15%);
-  --sky-word: linear-gradient(90deg, #14b8a6 0%, #1fe0b8 18%, #5cf2d0 36%, #22d3ee 54%, #38a8ff 72%, #12c4c4 88%, #14b8a6 100%);
 }
 html[data-channel='beta'] {
   --sky-ground:
@@ -42,11 +36,8 @@ html[data-channel='beta'] {
   --sky-ink: #fff;
   --sky-ink-soft: rgb(255 255 255 / 80%);
   --sky-fill: rgb(58 8 158 / 46%);
-  --sky-fill-deep: rgb(66 14 172 / 74%);
   --sky-sheen: rgb(255 255 255 / 24%);
-  --sky-shade: 0 1px 2px rgb(40 10 110 / 18%);
   --sky-pill: rgb(255 255 255 / 20%);
-  --sky-word: linear-gradient(90deg, #e9ddff 0%, #f6d4ff 18%, #ffd1ec 36%, #ffc4e2 54%, #e2cfff 72%, #d3d6ff 88%, #e9ddff 100%);
 }
 html[data-channel='beta'][data-theme='dark'] {
   --sky-ground:
@@ -55,11 +46,8 @@ html[data-channel='beta'][data-theme='dark'] {
     radial-gradient(150px 60px at 600px 64px, rgb(190 60 200 / 26%), transparent),
     linear-gradient(90deg, #070a1c, #160d38 20%, #2c1150 38%, #17144a 58%, #0a0d26 80%, #070a1c);
   --sky-fill: rgb(255 255 255 / 8%);
-  --sky-fill-deep: rgb(2 6 24 / 42%);
   --sky-sheen: rgb(255 255 255 / 9%);
-  --sky-shade: 0 1px 2px rgb(0 0 0 / 30%);
   --sky-pill: rgb(255 255 255 / 15%);
-  --sky-word: linear-gradient(90deg, #8b5cf6 0%, #b57bff 18%, #e08cff 36%, #ff7fc8 54%, #c77dff 72%, #7c6cff 88%, #8b5cf6 100%);
 }
 
 /* The bars. A pseudo-element cannot stand inside :is(), so each rule names them one by one. */

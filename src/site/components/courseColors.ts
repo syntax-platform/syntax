@@ -30,7 +30,7 @@ export const COURSE_HUE_LINE_COLORS: Record<CourseCoverHue, ThemeColorPair> = {
  * Six-colour fallback palette for courses without an authored colour.
  * Every stop meets 3:1 contrast against both page and popup surfaces in its theme.
  */
-export const ACTIVITY_FALLBACK_PALETTE: readonly ThemeColorPair[] = [
+const ACTIVITY_FALLBACK_PALETTE: readonly ThemeColorPair[] = [
   { light: '#1d55ee', dark: '#5c8bff' },
   { light: '#7834ce', dark: '#b68bff' },
   { light: '#c84f0a', dark: '#ff8945' },
@@ -109,7 +109,7 @@ function readable(color: string, fallback: string, theme: 'light' | 'dark'): str
   return fallback
 }
 
-export function hexToCoverHue(hex?: string | null): CourseCoverHue {
+function hexToCoverHue(hex?: string | null): CourseCoverHue {
   if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return 'neutral'
   const r = Number.parseInt(hex.slice(1, 3), 16) / 255
   const g = Number.parseInt(hex.slice(3, 5), 16) / 255

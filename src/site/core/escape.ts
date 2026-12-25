@@ -35,7 +35,7 @@ function empty(field: HTMLInputElement): void {
 }
 
 /** One step out from wherever the key was pressed. False when there is none. */
-export function stepOut(target: EventTarget | null): boolean {
+function stepOut(target: EventTarget | null): boolean {
   const field = target instanceof HTMLElement ? target.closest<HTMLElement>(FIELD) : null
   if (field instanceof HTMLInputElement && field.type === 'search' && field.value) empty(field)
   else if (opened.length) opened.at(-1)!()

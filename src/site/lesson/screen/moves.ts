@@ -1,5 +1,5 @@
 // What moves when a page changes or is judged. Pages move by transform and opacity only.
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 
 const OUT = 'cubic-bezier(.2,.8,.2,1)'

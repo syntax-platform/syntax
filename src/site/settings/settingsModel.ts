@@ -15,14 +15,14 @@ export interface SitePrefs {
 export const PREFS_STORAGE_KEY = 'syntax.site.prefs.v1'
 export const SOUND_STORAGE_KEY = 'syntax.site.sound.v1'
 
-export const DEFAULT_LOGO_TARGET: LogoClickTarget = 'home'
+const DEFAULT_LOGO_TARGET: LogoClickTarget = 'home'
 export const DEFAULT_COLOR_MODE: ColorModePreference = 'system'
 export const DEFAULT_SOUND_ON = true
-export const DEFAULT_SHOW_SEMA = true
+const DEFAULT_SHOW_SEMA = true
 // Syntax's own Sema (SYNTAX_SEMA in sema/semaLook.tsx), written here so settings load no Sema code (semaSwitch.tsx).
-export const DEFAULT_SEMA_SHAPE: SemaShapeName = 'jenson'
-export const DEFAULT_SEMA_TAIL: SemaTailName = 'jenson'
-export const DEFAULT_SEMA_EXPRESSION: SemaExpressionName = 'neutral'
+const DEFAULT_SEMA_SHAPE: SemaShapeName = 'jenson'
+const DEFAULT_SEMA_TAIL: SemaTailName = 'jenson'
+const DEFAULT_SEMA_EXPRESSION: SemaExpressionName = 'neutral'
 
 
 export const DEFAULT_SITE_PREFS: SitePrefs = {

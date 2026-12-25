@@ -17,8 +17,8 @@ import {
 } from '../../create/space/createClient'
 import { inDevHome } from './devHome'
 
-export const DEV_CREATE_PRESET_KEY = 'syntax.dev.create.preset.v1'
-export const DEV_CREATE_COURSES_KEY = 'syntax.dev.create.courses.v1'
+const DEV_CREATE_PRESET_KEY = 'syntax.dev.create.preset.v1'
+const DEV_CREATE_COURSES_KEY = 'syntax.dev.create.courses.v1'
 
 export type DevCreatePreset =
   | 'none'
@@ -38,7 +38,7 @@ const nowMinus = (ms: number) => Date.now() - ms
 
 let devCoursesMemory: MadeCourse[] | null = null
 
-export function readDevCreatePreset(): DevCreatePreset | null {
+function readDevCreatePreset(): DevCreatePreset | null {
   if (!inDevHome()) return null
   try {
     const raw = sessionStorage.getItem(DEV_CREATE_PRESET_KEY)

@@ -15,10 +15,6 @@
   transition: border-color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
-.sx-island.is-flush {
-  padding: 0;
-}
-
 @media (hover: hover) {
   .sx-island.is-interactive:hover {
     border-color: var(--sx-control-border);
@@ -74,10 +70,6 @@
 @media (max-width: 639px) {
   .sx-island {
     padding: 18px;
-  }
-
-  .sx-island.is-flush {
-    padding: 0;
   }
 }
 
