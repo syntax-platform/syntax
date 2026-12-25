@@ -1,4 +1,5 @@
 // Draws rich text: words, maths (KaTeX), code.
+import type { ReactNode } from 'react'
 import katex from 'katex'
 import { pieces } from '@syntax-platform/course/parts/core/text'
 
@@ -13,26 +14,43 @@ const UNIT = /(\d) (?=(?:[kcmµn]?m|[kmµ]?g|[mµ]?s|[kM]?Hz|°[CF]|[mk]?[JNWVA]
 // No look behind: Safari before 16.4 cannot read it, and Syntax would not open.
 const LEAD = /(^|[^\p{L}\d])(\p{L}{1,3}) (?=\d{1,3}(?![\p{L}\d]))/gu
 
-/** A number stays on one line with its unit, and with a short word before it: "3 cm", "20 °C", "1 and 0". */
+const MINUS = /(^|[\s([{=<>+*/×÷,;:~≈≤≥])-(?=[.,]?\d)/g
+
+/** A number stays on one line with its unit, and with a short word before it: "3 cm", "20 °C", "1 and 0". A hyphen that
+ *  makes a number less than zero is drawn as a minus sign, as the pictures draw it. A date and "well-known" keep theirs. */
 export function keepNumbers(words: string): string {
-  return words.replace(UNIT, '$1\u00a0').replace(LEAD, '$1$2\u00a0')
+  return words.replace(MINUS, '$1\u2212').replace(UNIT, '$1\u00a0').replace(LEAD, '$1$2\u00a0')
 }
+
+const CLOSES = /^[,.;:!?)\]”"]+/
+/** A formula or code longer than this may still break, or it would run out of its line. */
+const HELD = 24
+
+/** A new word can be code itself: "a **`for` loop**". */
+const codeIn = (words: string) => words.split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={i} className="sx-code" data-short>{part}</code> : keepNumbers(part)))
 
 /** `full` is for words that stand alone on a tile: a formula there is drawn at its full height, not squeezed into a line. */
 export function Rich({ text, full }: { text: string; full?: boolean }) {
+  const all = pieces(text)
+  // A comma or full stop stays on the line of the formula or code it closes.
+  const closing = all.map((piece, i) => {
+    const before = all[i - 1]
+    return piece.kind === 'words' && (before?.kind === 'maths' || before?.kind === 'code') && before.body.length <= HELD ? CLOSES.exec(piece.body)?.[0] ?? '' : ''
+  })
+  const held = (i: number, drawn: ReactNode) => (closing[i + 1] ? <span key={i} style={{ whiteSpace: 'nowrap' }}>{drawn}{closing[i + 1]}</span> : drawn)
   return (
     <>
-      {pieces(text).map((piece, i) => {
+      {all.map((piece, i) => {
         if (piece.kind === 'maths') {
           // KaTeX writes both what is seen and MathML, so a screen reader is given the maths too.
           const html = katex.renderToString(full ? `\\displaystyle ${piece.body}` : piece.body, { throwOnError: false, output: 'htmlAndMathml' })
-          return <span key={i} className="sx-maths" dangerouslySetInnerHTML={{ __html: html }} />
+          return held(i, <span key={i} className="sx-maths" dangerouslySetInnerHTML={{ __html: html }} />)
         }
-        if (piece.kind === 'bold') return <strong key={i}>{keepNumbers(piece.body)}</strong>
+        if (piece.kind === 'bold') return <strong key={i}>{codeIn(piece.body)}</strong>
         if (piece.kind === 'stress') return <em key={i}>{keepNumbers(piece.body)}</em>
         if (piece.kind === 'term') return <dfn key={i} title={piece.definition} aria-label={`${piece.body}. ${piece.definition}`}>{piece.body}</dfn>
-        if (piece.kind === 'code') return <code key={i} className="sx-code" data-short={piece.body.length <= 24 || undefined}>{piece.body}</code>
-        return <span key={i}>{keepNumbers(piece.body)}</span>
+        if (piece.kind === 'code') return held(i, <code key={i} className="sx-code" data-short={piece.body.length <= 24 || undefined}>{piece.body}</code>)
+        return <span key={i}>{keepNumbers(piece.body.slice(closing[i]!.length))}</span>
       })}
     </>
   )

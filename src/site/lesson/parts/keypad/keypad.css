@@ -68,3 +68,6 @@
   .sx-answer-line { gap: 8px; font-size: 20px; }
   .sx-keypad-slot { max-width: none; }
 }
+
+/* The old answer after Try Again: the next key takes its place. */
+.sx-keypad-slot[data-chosen] .sx-keypad-slot-maths { border-radius: 6px; background: color-mix(in srgb, var(--accent) 22%, transparent); }

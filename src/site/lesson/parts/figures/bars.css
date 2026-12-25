@@ -1,0 +1,39 @@
+/* A bar chart, and what an answer draws into it. --reach is the height of the tallest thing it may have to show. */
+.sx-figure-bars { --reach: calc(var(--lesson-bars) - 28px); --said: var(--sx-ink); }
+.sx-figure-bars[data-look='again'] { --said: var(--sx-again-fill); }
+.sx-figure-bars:is([data-look='right'], [data-look='shown']) { --said: var(--sx-right-face); }
+.sx-figure-plot, .sx-figure-col { position: relative; }
+.sx-figure-col { --bar: min(56px, 58%); }
+/* A number stays whole where a level passes behind it. */
+/* And it stands clear of a level at its own height. */
+.sx-figure-value { position: relative; z-index: 1; margin-bottom: 4px; padding-inline: 4px; background: var(--sx-bg); }
+.sx-figure-bar { width: var(--bar); height: max(2px, calc(var(--reach) * var(--part))); }
+.sx-figure-bar, .sx-figure-piece { display: grid; place-content: center; overflow: hidden; color: #fff; font-size: var(--words); font-weight: 600; font-variant-numeric: tabular-nums; }
+:root[data-theme='dark'] :is(.sx-figure-bar, .sx-figure-piece) { color: #10131a; }
+/* Holds the column's number over the pieces that are put on its bar. */
+.sx-figure-room { flex: none; height: calc(var(--reach) * var(--part)); margin-bottom: -4px; }
+
+/* One bar that is answered with takes the answer's colour. The others stay as they are: it is compared with them. */
+.sx-figure-col[data-lit] > .sx-figure-bar { background: var(--said); transform-origin: 50% 100%; animation: sx-bar-answers 360ms ease-out; }
+@keyframes sx-bar-answers { 40% { transform: scaleY(1.05); } 75% { transform: scaleY(0.99); } }
+
+.sx-figure-piece, .sx-figure-part { position: absolute; bottom: calc(var(--reach) * var(--from)); left: calc(50% - var(--bar) / 2); box-sizing: border-box; width: var(--bar); height: calc(var(--reach) * var(--part)); }
+.sx-figure-piece { border-top: 0; border-bottom: 2px solid var(--sx-bg); border-radius: 6px 6px 0 0; background: var(--fig-line); animation: sx-bar-lands 380ms calc(var(--turn) * 90ms) cubic-bezier(0.2, 1.2, 0.4, 1) backwards; }
+@keyframes sx-bar-lands { from { opacity: 0; transform: translateY(-28px); } }
+
+/* What one has more than the other, and the level it is held against. */
+.sx-figure-part { border-radius: 6px 6px 0 0; background: var(--said); transform-origin: 50% 100%; animation: sx-bar-more 320ms 260ms ease-out backwards; }
+.sx-figure-part[data-empty] { border: 2px dashed var(--said); background: none; }
+@keyframes sx-bar-more { from { opacity: 0; transform: scaleY(0); } }
+.sx-figure-level { position: absolute; bottom: calc(var(--reach) * var(--from) - 1px); height: 0; border-top: 3px dashed var(--said); animation: sx-bar-level 200ms 120ms ease-out backwards; }
+@keyframes sx-bar-level { from { opacity: 0; } }
+
+/* The last try, while the learner tries again. */
+.sx-figure-bars[data-look='past'] { --said: color-mix(in srgb, var(--sx-again-fill) 34%, var(--sx-bg)); }
+.sx-figure-bars[data-look='past'] .sx-figure-piece { opacity: 0.3; animation: none; }
+.sx-figure-bars[data-look='past'] :is(.sx-figure-part, .sx-figure-level) { animation: none; }
+.sx-figure-bars[data-look='past'] [data-lit] > .sx-figure-bar { background: var(--fig-line); box-shadow: 0 0 0 3px var(--said); animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-figure-bar, .sx-figure-piece, .sx-figure-part, .sx-figure-level { animation: none !important; }
+}

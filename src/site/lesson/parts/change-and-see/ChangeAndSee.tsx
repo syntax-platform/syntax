@@ -141,7 +141,7 @@ function Amount({ control, value, locked, onChange }: { control: ChangeAndSeeCon
   const at = stops.indexOf(value)
   const label = labelOf(control)
   const step = (by: number) => (
-    <button type="button" className="sx-see-step" disabled={locked || stops[at + by] === undefined} aria-label={`${label}, one step ${by < 0 ? 'down' : 'up'}`} onClick={() => onChange(stops[at + by]!)}>
+    <button type="button" className="sx-see-step" data-leaves-enter="" disabled={locked || stops[at + by] === undefined} aria-label={`${label}, one step ${by < 0 ? 'down' : 'up'}`} onClick={() => onChange(stops[at + by]!)}>
       <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d={by < 0 ? 'M4.5 10h11' : 'M4.5 10h11M10 4.5v11'} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
     </button>
   )

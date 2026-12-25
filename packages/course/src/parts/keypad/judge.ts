@@ -228,7 +228,7 @@ export type Value =
 const NONE: Value = { is: 'none' }
 const MOST_POWER = 64
 
-const decimalOf = (v: Value) => (v.is === 'exact' ? decimalOfExact(v.v) : v.is === 'decimal' ? v.n : NaN)
+export const decimalOf = (v: Value) => (v.is === 'exact' ? decimalOfExact(v.v) : v.is === 'decimal' ? v.n : NaN)
 const asDecimal = (n: number): Value => (Number.isFinite(n) ? { is: 'decimal', n } : NONE)
 
 /** The value of a piece at a point: exact where it can be, in decimals where it cannot. */

@@ -379,6 +379,16 @@ export function entryOf(q: Q, s: TilesState): Entry {
   return { at: 'ready', key }
 }
 
+/** What the two sides of a full line come to, as maths: "10 \\neq 14". Null where it is right, holds letters, or has no "=" to be seen. */
+export function comesTo(q: Q, s: TilesState): string | null {
+  const entry = entryOf(q, s)
+  const mark = q.worked.table[entry.at === 'ready' ? entry.key : keyOf(q.tiles, fillOf(q, s).map(text => text ?? ''))]
+  return mark?.is === 'wrong' && mark.left !== null && mark.right !== null && !Object.keys(mark.at).length && q.equalTo === undefined ? `${mark.left} \\neq ${mark.right}` : null
+}
+
+/** Whether any wrong line of this question comes to a number, so that there is room for it from the start. */
+export const canComeTo = (q: Q): boolean => q.equalTo === undefined && Object.values(q.worked.table).some(mark => mark.is === 'wrong' && !Object.keys(mark.at).length)
+
 // ---- What is said ----------------------------------------------------------------------------
 
 /** A point in words a learner reads: "$x = 2$", or "$a = 1$ and $b = 2$". */
@@ -560,7 +570,7 @@ export const buildFromTiles: Kind<Q, TilesState, TilesValue, TilesInPlay> = {
     // Never counted as wrong, never as right: the learner keeps the try and is told why.
     if (mark.is === 'undecided') return { outcome: 'undecided', note: `${mark.why} ${CANNOT_JUDGE}` }
     const named = q.mistakes.find(m => keyOf(q.tiles, m.tiles) === entry.key)
-    return { outcome: 'wrong', note: named ? named.say : differenceInWords(q, mark) }
+    return named ? { outcome: 'wrong', note: named.say } : { outcome: 'wrong', note: differenceInWords(q, mark), general: true }
   },
 
   whyNoCheck(q, s) {
@@ -592,6 +602,14 @@ export const buildFromTiles: Kind<Q, TilesState, TilesValue, TilesInPlay> = {
     return { spaces, tried: s.tried }
   },
 
+  /** The whole line, once every space is filled and it reads as maths. */
+  says(q, s) {
+    const { at } = entryOf(q, s)
+    return at === 'ready' || at === 'tried' ? assemble(shape(q), fillOf(q, s)) : null
+  },
+
+  couldSay: q => Object.keys(q.worked.table).map(key => assemble(shape(q), fillOfKey(q.tiles, key))),
+
   answerInWords(q) {
     const { right } = q.worked
     if (!right.length) return ''
@@ -615,7 +633,7 @@ export const buildFromTiles: Kind<Q, TilesState, TilesValue, TilesInPlay> = {
     let longest = ''
     const rights = new Set<string>()
     for (const mark of Object.values(q.worked.table)) {
-      if (mark.is === 'right') rights.add(rightNote(q, mark))
+      if (mark.is === 'right') rights.add(q.whyRight ?? rightNote(q, mark))
       else {
         const text = mark.is === 'wrong' ? differenceInWords(q, mark) : `${mark.why} ${CANNOT_JUDGE}`
         if (text.length > longest.length) longest = text

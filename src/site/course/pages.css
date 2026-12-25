@@ -27,6 +27,9 @@
 .sx-page-choices:not([data-pair]) .sx-page-choice { display: flex; align-items: center; gap: 14px; padding-inline: 18px; text-align: left; }
 .sx-page-choice-words { flex: 1; min-width: 0; text-wrap: pretty; }
 .sx-page-figure { width: 100%; max-width: 440px; margin-inline: auto; }
+/* The picture is as tall as the room it is given, and what is handled under it stays as wide as it is without one. */
+.sx-page-view { display: grid; grid-template-rows: minmax(0, 1fr); }
+:where(.sx-page-view ~ *) { width: 100%; max-width: var(--lesson-w); margin-inline: auto; }
 .sx-page-picture { display: block; width: 100%; height: auto; border-radius: 14px; }
 
 /* Read out, not seen. */
@@ -35,6 +38,16 @@
 /* The question parts bring their own type. Here they use the page's. */
 .sx-page-part .sx-problem { container-type: inline-size; display: flex; flex-direction: column; gap: var(--lesson-between); width: 100%; max-width: var(--lesson-w); margin: 0 auto; }
 .sx-page-part .sx-problem:has(> .sx-lesson-view) { max-width: none; }
+/* On a computer a picture stands beside a keypad or tiles: the picture on the left, the question and the keys on the right.
+   The room is the same before and after a check, so nothing moves. */
+@media (min-width: 1000px) {
+  .sx-lesson-column.sx-lesson-column:has(.sx-lesson-view):has(.sx-pad, .sx-tiles) { max-width: 88vw; }
+  .sx-lesson-page .sx-page-part .sx-problem:has(> .sx-lesson-view):has(.sx-pad, .sx-tiles) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(330px, 27vw, 480px); column-gap: 4vw; align-content: center; }
+  .sx-problem:has(> .sx-lesson-view):has(.sx-pad, .sx-tiles) > :not(.sx-lesson-view) { grid-column: 2; }
+  .sx-problem:has(> .sx-lesson-view):has(.sx-pad, .sx-tiles) > .sx-question { align-self: end; }
+  .sx-lesson-page .sx-problem:has(> .sx-lesson-view):has(.sx-pad, .sx-tiles)::after { display: none; }
+  .sx-lesson-page .sx-problem:has(.sx-pad, .sx-tiles) > .sx-lesson-view { grid-area: 1 / 1 / 3 / 2; align-self: center; height: min(700px, calc(100dvh - var(--taken, 374px) - 24px)); max-height: none; }
+}
 
 .sx-page-note { margin: 0; padding: 12px 16px; border-radius: 14px; background: var(--sx-tint-1); color: var(--sx-ink); font-size: 17px; line-height: 24px; }
 

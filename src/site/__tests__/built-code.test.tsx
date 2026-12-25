@@ -16,6 +16,7 @@ describe('code put together from pieces', () => {
 
   it('knows which lines are code, and in what language', () => {
     expect(codeInOrder(['`pet = "Cat"`', '`    print(pet)`'])).toEqual({ language: 'python', lines: ['pet = "Cat"', '    print(pet)'] })
+    expect(codeInOrder(['`if a:`', '    `print(a)`'])?.lines).toEqual(['if a:', '    print(a)'])
     expect(codeInOrder(['`let a = 1`', '`console.log(a)`'])?.language).toBe('javascript')
     expect(codeInOrder(['`<p>`', '`Hi`', '`</p>`'])?.language).toBe('html')
     expect(codeInOrder(['`System.out.print("a");`', '`int b = 1;`'])).toBeNull()

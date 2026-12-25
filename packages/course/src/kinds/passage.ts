@@ -22,6 +22,7 @@ export interface PassageAnswer { at: number }
 
 export const passageKind: KindDeclaration<PassageInput, PassageAnswer> = {
   kind: 'passage',
+  name: 'Read a Passage',
   purpose: 'The learner reads a longer text in short pages with Back and Next, and can open it again from every question after it.',
   task: 'Read the passage',
   input: passageInput,

@@ -33,7 +33,7 @@
 .sx-figure-plot, .sx-figure-names { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .sx-figure-plot { height: var(--lesson-bars); border-bottom: 2px solid var(--fig-fill); }
 .sx-figure-col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
-.sx-figure-bar { width: min(56px, 58%); border-radius: 6px 6px 0 0; background: var(--fig-line); }
+.sx-figure-bar { border-radius: 6px 6px 0 0; background: var(--fig-line); }
 .sx-figure-value { font-size: 13px; line-height: 16px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .sx-figure-names { margin-top: 6px; }
 .sx-figure-label { padding: 0 2px; text-align: center; font-size: 12px; line-height: 16px; color: var(--ink-2); overflow-wrap: anywhere; }

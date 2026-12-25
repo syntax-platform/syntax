@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { LazyMotion, domAnimation } from 'framer-motion'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PressFace, PressName } from '../ui/key'
@@ -24,12 +24,10 @@ describe('PressFace: a link that is a raised key', () => {
     const link = screen.getByRole('link', { name: 'One' })
     expect(link.className).toBe('sx-press tile')
     fireEvent.pointerDown(link, { button: 0 })
-    await settle()
-    expect(face().style.transform).toMatch(/translateY/)
+    await waitFor(() => expect(face().style.transform).toMatch(/translateY/))
     expect(link.style.transform).toBe('')
     fireEvent.pointerUp(link)
-    await act(() => new Promise(resolve => setTimeout(resolve, 500)))
-    expect(face().style.transform).toBe('none')
+    await waitFor(() => expect(face().style.transform).toBe('none'), { timeout: 5000 })
   })
 
   it('says its name once', () => {

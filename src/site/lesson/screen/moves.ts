@@ -35,7 +35,7 @@ export function useHeldPlace(column: RefObject<HTMLElement | null>, seen: boolea
       rest()
       const measure = () => {
         top.current = parseFloat(getComputedStyle(el).marginTop) || 0
-        onRest(el.parentElement!.clientHeight)
+        onRest(el.parentElement!.offsetHeight)
       }
       measure()
       // Figures and fonts arrive late and change the page's height.

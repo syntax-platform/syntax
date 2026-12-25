@@ -102,12 +102,21 @@ export function wrongGaps(q: FillGapsInput, a: FillGapsAnswer): number[] {
     .reduce((best, next) => (next.length < best.length ? next : best))
 }
 
+function whichAreWrong({ answers }: FillGapsInput, wrong: readonly number[], said: string): string {
+  if (answers.length === 1) return `"${said}" does not fit here. Read what is around the gap.`
+  const which = wrong.length > 1 ? `Gaps ${wrong.slice(0, -1).map(at => at + 1).join(', ')} and ${wrong.at(-1)! + 1} are` : `Gap ${wrong[0]! + 1} is`
+  return `${which} not right yet.${wrong.length < answers.length ? ' The rest can stay.' : ''}`
+}
+
 export const fillGapsKind: KindDeclaration<FillGapsInput, FillGapsAnswer> = {
   kind: 'fill-gaps',
+  name: 'Fill the Gaps',
   purpose: 'The learner fills the gaps in a line of code or a sentence by picking tiles.',
   task: 'Fill the gaps',
   input: fillGapsInput,
   question: {
+    first: 'Fill Every Gap First',
+    inParts: true,
     answer: z.array(z.string().nullable()),
     begin: q => q.answers.map(() => null),
     valid: (q, a) => eachOnce(gapTiles(q), a, q.answers.length),
@@ -118,8 +127,7 @@ export const fillGapsKind: KindDeclaration<FillGapsInput, FillGapsAnswer> = {
       const said = saysOf(q, a)
       const reply = wrong.flatMap(at => q.mistakes?.find(m => m.put === said[at] && m.gap === at + 1) ?? [])[0]
         ?? wrong.flatMap(at => q.mistakes?.find(m => m.put === said[at] && m.gap === undefined) ?? [])[0]
-      const which = wrong.length > 1 ? `Gaps ${wrong.slice(0, -1).map(at => at + 1).join(', ')} and ${wrong.at(-1)! + 1} are` : `Gap ${wrong[0]! + 1} is`
-      return { outcome: 'wrong', note: reply?.say ?? (q.answers.length > 1 ? `${which} not right yet.${wrong.length < q.answers.length ? ' The rest can stay.' : ''}` : `"${said[0]}" does not fit here. Read what is around the gap.`) }
+      return { outcome: 'wrong', note: reply?.say ?? whichAreWrong(q, wrong, said[0]!) }
     },
     // What was right stays where it is; the rest comes back out.
     retry(q, a) {
@@ -132,6 +140,11 @@ export const fillGapsKind: KindDeclaration<FillGapsInput, FillGapsAnswer> = {
     },
     rightWords: q => (q.language ? q.answers.map(tile => `\`${tile}\``) : q.answers).join(', '),
     why: q => q.why ?? '',
+    everyNote: q => [
+      ...(q.mistakes ?? []).map(m => m.say),
+      ...gapTiles(q).map(tile => whichAreWrong(q, q.answers.map((_, at) => at).slice(q.answers.length > 1 ? 1 : 0), tile.says)),
+      whichAreWrong(q, q.answers.map((_, at) => at), ''),
+    ],
     act: (q, a, call) => actOnSpaces(gapTiles(q), a, call, 'gap'),
     offers: (q, a) => offersForSpaces(gapTiles(q), a, 'gap'),
   },

@@ -19,6 +19,8 @@ export type ReadCodeInput = z.infer<typeof readCodeInput>
 
 export const readCodeKind: KindDeclaration<ReadCodeInput> = {
   kind: 'read-code',
+  name: 'Read Code',
+  does: null,
   purpose: 'The learner reads code one note at a time. Each note opens inside the code, under the exact part it explains.',
   task: 'Step through the code',
   input: readCodeInput,

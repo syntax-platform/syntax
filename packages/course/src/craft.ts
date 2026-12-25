@@ -3,6 +3,10 @@
 // A person's own course never is.
 import { answerOf, askedAgain, askedTwice, certainFaults, onlyPress, pointsBack, TIMES_ASKED } from './certain.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
+import { claimTrouble } from './figures/bar-claim.js'
+import { assemble, fillOfKey, shapeOf, type BuildFromTilesInput } from './parts/build-from-tiles/declaration.js'
+import { lineTrouble } from './figures/number-line.js'
+import { partTrouble, saysOf, type TextPart } from './figures/parts.js'
 import type { KindRegistry } from './kinds.js'
 import { lostMarks } from './kinds/passage.js'
 import type { Problem } from './problems.js'
@@ -13,6 +17,8 @@ export const craftFixes = {
   'reading-run': 'Put a page to do after the first or second of them, so the learner uses each thing as they meet it.',
   'reading-most': 'Add pages where the learner uses what was just explained.',
   'reading-long': 'Say what it is and why, about the case they just did, and stop there. Give the next thing a page to do.',
+  'parts-long': 'Say what it does, then the new word: about 35 words in all the parts together.',
+  'part-not-there': 'Copy "on" exactly from the picture in "before". Only the last part may leave it out.',
   'page-heavy': 'Shorten the choices to a few words each, and the question to one sentence. A text to read goes on a page of its own before the questions.',
   'mark-not-there': 'Copy the words of "mark" exactly from the passage page before it, or leave "mark" out.',
   'reading-list': 'Ask with it instead, one question for what matters most. For names and meanings there is match-pairs; for steps, put-in-order; for what belongs, choose-many.',
@@ -37,12 +43,16 @@ export const craftFixes = {
   'asked-twice': 'Change what has to be done, not only the words or the numbers: ask it backwards, leave out a step, or bring in the next thing. Or drop it.',
   'python-error': 'Say SyntaxError, or show code that Python can read.',
   'not-code': 'Give each program its own code figure, with a text part before it for its name.',
+  'answers-unalike': 'Write them all the same way: only the numbers, with the unit in the question, or the unit on every one.',
+  'picture-false': 'Change the numbers of the line or its hop until the right answer lands where the question asks and every wrong one lands on the line.',
+  'picture-claim': 'Write in "shows" what that answer claims about the bars, so that the right one is true and a wrong one is not, or leave "shows" out.',
   'kind-not-offered': 'Send this page whole as another kind: {asks}.',
   'crowded-name': 'Name what happens in it, one thing: "Stop One Early". If it holds several subjects, make each its own lesson.',
 }
 type Code = keyof typeof craftFixes
 
-/** The most words on a page of reading, code left out: one idea explained whole, with its example. */
+/** The most words in the parts beside a picture. The advice is about 35, and a few more are no fault. */
+export const PARTS_WORDS = 45
 /** The most words on a page that asks something, choices included. */
 export const ASKING_WORDS = 95
 /** Of a lesson's pages, the share that may be only for reading. Explaining is not the fault: the course its learner
@@ -81,7 +91,45 @@ const words = (text: string) => ` ${text.toLowerCase().replace(/[`$*_"'“”‘
 /** "2" is also in "line 2" and "2 of them". */
 const SHORT_ANSWER = 3
 
-type Choice = { id: string; label: string; hint?: string }
+type Choice = { id: string; label: string; hint?: string; shows?: string }
+
+/** Every line the tiles of a page can make. */
+function everyLine({ line, equalTo, tiles, worked }: BuildFromTilesInput): string[] {
+  return Object.keys(worked.table).map(key => assemble(shapeOf(line, equalTo ?? null), fillOfKey(tiles, key)))
+}
+
+/** What a picture above would show falsely, once the answers of this page are drawn into it. */
+function falsePicture(page: PageDoc, kinds: KindRegistry): string | null {
+  const line = page.before?.map(part => ('figure' in part && part.figure.type === 'number-line' ? part.figure : null)).find(Boolean)
+  if (!line) return null
+  const kind = kinds.get(page.kind)
+  // Some kinds work out their answers as they are read, and an author's own page does not carry them.
+  const { data: input } = kind?.input.safeParse(page.input) ?? {}
+  if (!kind || input === undefined) return null
+  const { question } = kind
+  const ideal = question?.rightAnswer?.(input) ?? question?.reveal?.(input, question.begin(input))
+  const right = question?.says && ideal !== undefined ? question.says(input, ideal) : null
+  const { answer, choices } = page.input as { answer?: string; choices?: Choice[] }
+  const wrong = page.kind === 'choose-one' ? choices!.filter(choice => choice.id !== answer).map(choice => question!.says!(page.input, choice.id)) : []
+  const all = page.kind === 'choose-many' ? [question!.says!(input, choices!.map(choice => choice.id))] : []
+  const built = page.kind === 'build-from-tiles' ? everyLine(input as BuildFromTilesInput) : []
+  return lineTrouble(line, right, [...wrong, ...all, ...built])
+}
+
+/** What the picture above would show falsely, or cannot show, of what the answers claim. */
+function falseClaim(page: PageDoc): string | null {
+  if (page.kind !== 'choose-one') return null
+  const { answer, choices } = page.input as { answer: string; choices: Choice[] }
+  if (!choices.some(choice => choice.shows)) return null
+  const chart = page.before?.map(part => ('figure' in part && part.figure.type === 'bars' ? part.figure : null)).find(Boolean)
+  const line = page.before?.map(part => ('figure' in part && part.figure.type === 'number-line' ? part.figure : null)).find(Boolean)
+  if (line) {
+    const lost = choices.find(choice => choice.shows && !line.marks.some(mark => mark.name === choice.shows))
+    return lost ? `"${lost.shows}" is not a place with a name on this line. Its places are ${line.marks.map(mark => mark.name).join(', ') || 'none'}.` : null
+  }
+  if (!chart) return 'An answer has "shows", and there is no bar chart or number line above to draw it into.'
+  return claimTrouble(chart.bars, choices.find(choice => choice.id === answer)?.shows, choices.filter(choice => choice.id !== answer).map(choice => choice.shows))
+}
 
 function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: string; message: string }[] {
   const input = page.input as Record<string, any>
@@ -89,17 +137,27 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
   if (isReading(page)) {
     // Somebody's own writing may be about anything. An explanation is held to what a text page is held to.
     if (page.kind === 'passage' && (input.author || input.source || input.form === 'poem')) return found
-    const field = page.kind === 'passage' ? 'text' : 'body'
-    const body = String(input[field] ?? '')
+    const parts = page.kind === 'text' ? input.parts as TextPart[] | undefined : undefined
+    const field = page.kind === 'passage' ? 'text' : parts ? 'parts' : 'body'
+    const body = page.kind === 'passage' ? String(input.text ?? '') : saysOf(input)
+    parts?.forEach(({ on, nth }, n) => {
+      const trouble = on === undefined ? null : partTrouble(page, { on, nth })
+      if (trouble) found.push({ code: 'part-not-there', field: `parts[${n}].on`, message: trouble })
+    })
     const items = body.match(LIST_LINE)?.length ?? 0
     if (items >= 3 && (page.kind === 'text' || items > body.split('\n').filter(line => line.trim()).length / 2)) found.push({ code: 'reading-list', field, message: `This is a list of ${items} things to read. Nobody learns from a list they only look at.` })
     const long = wordCount(body)
-    if (page.kind === 'text' && long > TELLING.everMost) found.push({ code: 'reading-long', field: 'body', message: `This is ${long} words to read, and ${TELLING.everMost} is the most.` })
+    if (parts && long > PARTS_WORDS) found.push({ code: 'parts-long', field, message: `These parts are ${long} words, and ${PARTS_WORDS} is the most.` })
+    if (page.kind === 'text' && !parts && long > TELLING.everMost) found.push({ code: 'reading-long', field: 'body', message: `This is ${long} words to read, and ${TELLING.everMost} is the most.` })
     if (ABOUT_THE_COURSE.test(body)) found.push({ code: 'about-the-course', field, message: 'This talks about the course instead of the subject.' })
     if (SENDS_AWAY.test(body)) found.push({ code: 'sends-away', field, message: 'This sends the learner out of the lesson to work somewhere else.' })
     return found
   }
   const prompt = String(input.prompt ?? '')
+  const shown = falsePicture(page, kinds)
+  if (shown) found.push({ code: 'picture-false', field: 'before', message: shown })
+  const claimed = falseClaim(page)
+  if (claimed) found.push({ code: 'picture-claim', field: 'choices', message: claimed })
   if (ABOUT_THE_TEXT.test(prompt)) found.push({ code: 'asks-about-the-text', field: 'prompt', message: 'This asks what the course said, not whether the learner understands.' })
 
   else if (ABOUT_THE_COURSE.test(prompt)) found.push({ code: 'about-the-course', field: 'prompt', message: 'This is about the course, not the subject.' })
@@ -118,6 +176,8 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
     const silent = choices.filter(choice => !right.has(choice.id) && !choice.hint?.trim())
     // The page's own hint answers for every wrong choice without one.
     if (silent.length && !String(input.hint ?? '').trim()) found.push({ code: 'silent-mistake', field: 'choices', message: `${silent.map(c => `"${c.label}"`).join(', ')} ${silent.length === 1 ? 'is' : 'are'} wrong, and nothing tells the learner why.` })
+    const ends = choices.map(choice => /^\W*\d[\d.,/]*(.*)$/.exec(choice.label.trim())?.[1]!.trim())
+    if (ends.every(end => end !== undefined) && ends.some(end => !end) && ends.some(Boolean)) found.push({ code: 'answers-unalike', field: 'choices', message: 'Some answers are only a number and others have a word after it, so one stands out before it is thought about.' })
     if (page.kind === 'choose-one') {
       const answer = choices.find(choice => right.has(choice.id))!.label
       // Every page is worked from what stands on it, so a hint may point at a word or number that is there. With two
@@ -140,7 +200,7 @@ export const NUMBERED = /^(?:(?:lesson|part|chapter|unit|module) )?\d+ ?[.:·)�
 export const isCrowdedName = (name: string) => LISTS_SUBJECTS.test(name)
 
 const showsCode = (page: PageDoc) => page.kind === 'read-code' || page.kind === 'write-code' || !!(page.input as { language?: unknown }).language
-  || !!page.before?.some(part => 'figure' in part && part.figure.type === 'code') || /```/.test(String((page.input as { body?: unknown }).body ?? ''))
+  || !!page.before?.some(part => 'figure' in part && (part.figure.type === 'code' || part.figure.type === 'program')) || /```/.test(String((page.input as { body?: unknown }).body ?? ''))
 const writesCode = (page: PageDoc) => page.kind === 'fill-gaps' || page.kind === 'write-code'
 
 /** The kinds a learner goes through, each run of one kind counted once. */
@@ -192,7 +252,7 @@ export function craftProblems(course: Pick<CourseDoc, 'lessons'>, kinds: KindReg
   return course.lessons.flatMap((lesson, li) => [
     ...[...newLessonProblems(lesson, course.lessons.slice(0, li), offers), ...lessonProblems(lesson, offers)].map(({ code, page, message }) => problem(`lessons[${li}]${page === undefined ? '' : `.pages[${page}]`}`, code, message)),
     ...lesson.pages.flatMap((page, pi) => (offers.get(page.kind) ? [] : [problem(`lessons[${li}].pages[${pi}]`, 'kind-not-offered', `New pages are not made as ${page.kind}.`)])),
-    ...lesson.pages.flatMap((page, pi) => pageProblems(page, kinds).map(({ code, field, message }) => problem(`lessons[${li}].pages[${pi}].input.${field}`, code, message))),
+    ...lesson.pages.flatMap((page, pi) => pageProblems(page, kinds).map(({ code, field, message }) => problem(`lessons[${li}].pages[${pi}].${field === 'before' ? field : `input.${field}`}`, code, message))),
   ])
 }
 

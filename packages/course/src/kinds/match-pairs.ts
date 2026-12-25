@@ -55,13 +55,20 @@ export function judge(input: MatchPairsInput, answer: Readonly<Record<string, st
   return { right, rightAnswer: listed(input.pairs.map(pair => `${pair.left} matches ${pair.right}`)) }
 }
 
+const howMany = (right: number, of: number) => right
+  ? `${right} of ${of} pairs ${right === 1 ? 'is' : 'are'} right. The others come apart so you can try again.`
+  : 'No pair is right yet. They all come apart so you can try again.'
+
 export const matchPairsKind: KindDeclaration<MatchPairsInput, Record<string, string>> = {
   kind: 'match-pairs',
+  name: 'Match Pairs',
   purpose: 'The learner matches each left side with its right side.',
   task: 'Match the pairs',
   warnWithoutWhy: true,
   input: matchPairsInput,
   question: {
+    first: 'Match Every Pair First',
+    inParts: true,
     answer: z.record(z.string(), z.string()),
     begin: () => ({}),
     valid(q, a) {
@@ -73,11 +80,12 @@ export const matchPairsKind: KindDeclaration<MatchPairsInput, Record<string, str
     judge(q, a) {
       const right = q.pairs.filter(pair => a[pair.id] === pair.id).length
       return judge(q, a).right ? { outcome: 'right' } :
-        { outcome: 'wrong', note: right ? `${right} of ${q.pairs.length} pairs ${right === 1 ? 'is' : 'are'} right. The others come apart so you can try again.` : 'No pair is right yet. They all come apart so you can try again.' }
+        { outcome: 'wrong', note: howMany(right, q.pairs.length) }
     },
     retry: (_, a) => Object.fromEntries(Object.entries(a).filter(([l, r]) => l === r)),
     rightWords: q => judge(q, {}).rightAnswer,
     why: q => q.why ?? '',
+    everyNote: q => [howMany(0, q.pairs.length), howMany(q.pairs.length, q.pairs.length)],
   },
   example: {
     prompt: 'Match each rise and run with its slope.',

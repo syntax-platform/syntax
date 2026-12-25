@@ -3,7 +3,8 @@
 
    A computer has three sizes of screen. A phone has any size: there each one runs from the least that still reads and
    presses well to the most that looks right, and --fit (0 to 8) says how far along the page's room lets it go. fit.ts
-   finds it for each page, the same for every part on it. */
+   finds it for each page, the same for every part on it. A computer's sizes are those of 8, and a page too full for its
+   window and its tallest reply gets less. */
 /* The words have three sizes, the same on every page: what is asked (--say), what is pressed (--words), and what is
    read, which is a setting, a passage and what the lesson says back (--read). */
 :root,
@@ -15,8 +16,9 @@
   /* A picture, or three cards in a row. */
   --lesson-wide: 760px;
 }
+:root { --fit: 8; }
 @media (min-width: 1200px) and (min-height: 760px) { :root, .sx-lesson { --say: 32px; --words: 22px; --read: 20px; --lesson-w: 720px; --lesson-wide: 900px; } }
-@media (min-width: 1600px) and (min-height: 900px) { :root, .sx-lesson { --taken: 364px; --say: 38px; --words: 25px; --read: 23px; --lesson-w: 840px; --lesson-wide: 1080px; } }
+@media (min-width: 1600px) and (min-height: 900px) { :root, .sx-lesson { --taken: 390px; --say: 38px; --words: 25px; --read: 23px; --lesson-w: 840px; --lesson-wide: 1080px; } }
 @media (max-width: 639px) {
   :root, .sx-lesson {
     --say: clamp(22px, min(6.5vw, 3.3svh), 29px);
@@ -27,21 +29,31 @@
 :root,
 .sx-lesson-column {
   /* Between a question and what is pressed, and between one answer and the next. */
-  --lesson-between: 32px;
-  --lesson-near: 12px;
+  --lesson-between: calc(14px + var(--fit) * 2.25px);
+  --lesson-near: calc(6px + var(--fit) * 0.75px);
   /* An answer: how tall, how tall when two stand side by side, and the room over and under its words. */
-  --lesson-tall: 63px;
+  --lesson-tall: calc(47px + var(--fit) * 2px);
   --lesson-pair: var(--lesson-tall);
-  --lesson-room: 14px;
+  --lesson-room: calc(6px + var(--fit) * 1px);
   /* A keypad's key and the box over it, and a tile that is moved into a space. */
-  --lesson-key: 54px;
-  --lesson-slot: 72px;
-  --lesson-tile: 50px;
+  --lesson-key: calc(44px + var(--fit) * 1.25px);
+  --lesson-slot: calc(52px + var(--fit) * 2.5px);
+  --lesson-tile: calc(44px + var(--fit) * 0.75px);
   /* A switch that is turned on and off, and between several things to change. */
-  --lesson-switch: 58px;
-  --lesson-apart: 14px;
+  --lesson-switch: calc(46px + var(--fit) * 1.5px);
+  --lesson-apart: calc(6px + var(--fit) * 1px);
   /* The bars of a bar chart, with the numbers over them. */
-  --lesson-bars: 112px;
+  --lesson-bars: calc(64px + var(--fit) * 6px);
+  /* The least a picture is on a computer, an answer in a list beside one, and one under code. */
+  --lesson-seen: calc(110px + var(--fit) * 7.5px);
+  --lesson-listed: calc(47px + var(--fit) * 2px);
+  --lesson-low: calc(48px + var(--fit) * 3px);
+  /* A program that runs: the share of its full size. */
+  --lesson-program: calc(.72 + var(--fit) * .035);
+  /* What a program printed. More of it scrolls. */
+  --lesson-output: calc(68px + var(--fit) * 20px);
+  --lesson-code-line: calc(26px + var(--fit) * 0.75px);
+  --lesson-code-top: calc(20px + (clamp(20px, 6vh, 64px) - 20px) * var(--fit) / 8);
   /* A page of a long text: how wide, and its words, which are --read times the size of letter the reader set in their
      browser (passage/usePages.ts). The same words stand on the same line wherever it is shown. */
   --lesson-read: calc(var(--read) * var(--letter, 1));
@@ -54,17 +66,21 @@
    (--lesson-pair) or in one (--lesson-card), and a picture what is under it leaves (--below, its height with the space over
    it). Answers under a picture are --lesson-under tall. */
 @media (min-width: 640px) {
-  :root, .sx-lesson-column { --lesson-hold: max(240px, calc(100dvh - var(--taken, 348px) - 148px)); --lesson-pair: calc(var(--lesson-hold) * 0.35 - var(--lesson-near) / 2); --lesson-card: calc(var(--lesson-hold) * 0.42); --lesson-under: clamp(64px, 9.4dvh, 100px); }
-  .sx-lesson-rows { --lesson-tall: clamp(54px, calc((var(--lesson-hold) - (var(--rows, 4) - 1) * var(--lesson-near)) / var(--rows, 4)), 88px); }
-  .sx-lesson-view { height: clamp(170px, calc(var(--lesson-hold) + 32px - var(--below, 0px)), 600px); }
+  :root, .sx-lesson-column { --lesson-hold: max(200px, calc((100dvh - var(--taken, 374px) - 148px) * (0.4 + var(--fit) * 0.075))); --lesson-pair: calc(var(--lesson-hold) * 0.35 - var(--lesson-near) / 2); --lesson-card: calc(var(--lesson-hold) * 0.42); --lesson-under: calc(clamp(64px, 9.4dvh, 100px) * (0.68 + var(--fit) * 0.04)); }
+  .sx-lesson-rows { --lesson-tall: clamp(calc(46px + var(--fit) * 1px), calc((var(--lesson-hold) - (var(--rows, 4) - 1) * var(--lesson-near)) / var(--rows, 4)), 88px); }
+  .sx-lesson-view { height: clamp(calc(130px + var(--fit) * 5px), calc(var(--lesson-hold) + 32px - var(--below, 0px)), 600px); }
 }
 @media (min-width: 640px) and (max-height: 759px) {
   :root, .sx-lesson { --say: 24px; }
-  .sx-lesson-column { --lesson-between: 18px; --lesson-near: 8px; --lesson-tall: 51px; --lesson-room: 8px; --lesson-hold: max(200px, calc(100dvh - var(--taken, 294px) - 112px)); }
-  .sx-lesson-rows { --lesson-tall: clamp(48px, calc((var(--lesson-hold) - (var(--rows, 4) - 1) * var(--lesson-near)) / var(--rows, 4)), 72px); }
+  .sx-lesson-column { --lesson-between: calc(12px + var(--fit) * 0.75px); --lesson-near: calc(6px + var(--fit) * 0.25px); --lesson-tall: calc(45px + var(--fit) * 0.75px); --lesson-room: calc(5px + var(--fit) * 0.375px); --lesson-hold: max(180px, calc((100dvh - var(--taken, 318px) - 112px) * (0.4 + var(--fit) * 0.075))); }
+  .sx-lesson-rows { --lesson-tall: clamp(calc(44px + var(--fit) * 0.5px), calc((var(--lesson-hold) - (var(--rows, 4) - 1) * var(--lesson-near)) / var(--rows, 4)), 72px); }
+}
+/* A question of three lines over keys, beside a picture. */
+@media (min-width: 640px) and (max-height: 709px) {
+  .sx-lesson-column:has(.sx-lesson-view):has(.sx-pad) { --lesson-key: calc(42px + var(--fit) * 1.5px); }
 }
 @media (min-width: 1200px) and (min-height: 760px) {
-  .sx-lesson-column { --lesson-tall: 76px; }
+  .sx-lesson-column { --lesson-tall: calc(48px + var(--fit) * 3.5px); }
 }
 /* Beside a question, one page and the question. */
 @media (min-width: 1000px) and (min-height: 501px) {
@@ -75,9 +91,9 @@
   :root, .sx-lesson-column { --lesson-leaf: min(44vw - 48px, 31 * var(--lesson-read)); --lesson-gutter: clamp(72px, 6vw, 120px); }
 }
 @media (min-width: 1600px) and (min-height: 900px) {
-  :root, .sx-lesson-column { --lesson-near: 16px; --lesson-key: 62px; --lesson-slot: 80px; --lesson-tile: 56px; }
-  .sx-lesson-column { --lesson-tall: 88px; --lesson-between: 48px; --lesson-hold: calc(100dvh - var(--taken, 348px) - 180px); }
-  .sx-lesson-rows { --lesson-tall: clamp(60px, calc((var(--lesson-hold) - (var(--rows, 4) - 1) * var(--lesson-near)) / var(--rows, 4)), 108px); }
+  :root, .sx-lesson-column { --lesson-near: calc(8px + var(--fit) * 1px); --lesson-key: calc(48px + var(--fit) * 1.75px); --lesson-slot: calc(56px + var(--fit) * 3px); --lesson-tile: calc(46px + var(--fit) * 1.25px); }
+  .sx-lesson-column { --lesson-tall: calc(56px + var(--fit) * 4px); --lesson-between: calc(16px + var(--fit) * 4px); --lesson-hold: calc((100dvh - var(--taken, 374px) - 180px) * (0.4 + var(--fit) * 0.075)); }
+  .sx-lesson-rows { --lesson-tall: clamp(calc(48px + var(--fit) * 1.5px), calc((var(--lesson-hold) - (var(--rows, 4) - 1) * var(--lesson-near)) / var(--rows, 4)), 108px); }
 }
 @media (max-width: 639px) {
   :root { --fit: 4; }
@@ -102,7 +118,14 @@
     --lesson-graph: calc(180px + var(--fit) * 36.5px);
   }
   :root, .sx-lesson-column { --lesson-card: calc(60px + var(--fit) * 10.5px); --lesson-under: calc(50px + var(--fit) * 4px); }
-  .sx-lesson-view { height: calc(150px + var(--fit) * 26px); }
+  .sx-lesson-view { height: calc(108px + var(--fit) * 32px); }
+  .sx-lesson-column:has(.sx-pad) .sx-lesson-view { height: calc(122px + var(--fit) * 14px); }
+  .sx-lesson-column:has(.sx-lesson-view):has(.sx-pad) { --lesson-key: calc(43px + var(--fit) * 1px); --lesson-slot: calc(46px + var(--fit) * 2px); }
+}
+/* A picture, a question and keys are more than a short phone holds. The keys stay where they are, and once the answer is
+   checked its reply lies over the last of them. */
+@media (max-width: 639px) and (max-height: 760px) {
+  .sx-lesson:not([data-phase='ask']) .sx-lesson-column:has(.sx-lesson-view) .sx-pad { margin-bottom: calc(var(--lesson-key) * -3); }
 }
 /* In a chat or in Create a lesson is as wide as it is given, whatever the window is. */
 .sx-player .sx-lesson-column { --lesson-leaf: min(100%, 32 * var(--lesson-read)); --lesson-read-line: 1.54; }

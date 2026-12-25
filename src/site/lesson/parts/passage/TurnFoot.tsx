@@ -4,7 +4,7 @@ import type { PageTurn } from '../../../course/pageTypes'
 import './passage.css'
 
 export function TurnFoot({ turn }: { turn: PageTurn | null }) {
-  if (!turn) return null
+  if (!turn || turn.place === null) return null
   const { back, place } = turn
   return (
     <>
