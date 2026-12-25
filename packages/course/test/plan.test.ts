@@ -133,6 +133,10 @@ describe('lessonProblems', () => {
     expect(tried({ ...push, prompt: 'Raise the voltage and watch the current.' })).toEqual(['pages[4] goal-unsaid'])
     expect(tried({ ...push, prompt: 'Make more current flow.' })).toEqual(['pages[4] goal-unsaid'])
     expect(tried({ circuit: true, controls: [{ name: 'wire', choices: ['Off', 'On'] }, { name: 'key' }], results: [{ name: 'bulb', formula: "key and wire = 'On'" }] })).toEqual(['pages[4] not-drawn'])
+    // Two switches side by side, and a lamp that lights when one is open: the goal asks for the open switch instead.
+    const [side] = tidyPages([{ kind: 'change-and-see', input: { prompt: 'Light the lamp with the door switch open.', circuit: true, controls: [{ name: 'door' }, { name: 'bed' }], results: [{ name: 'lamp', formula: 'door or bed' }, { name: 'door_open', formula: 'not door' }], goal: 'lamp and door_open' } }]) as PageDoc[]
+    expect(side!.input).toMatchObject({ results: [{ name: 'lamp' }], goal: 'lamp and (not door)' })
+    expect(tried(side!.input as object)).toEqual([])
     expect(tried({ prompt: 'Make the score 1.', controls: [{ name: 'a' }, { name: 'b' }], results: [{ name: 'score', formula: 'if(a and b, 1, 0)' }], goal: 'score = 1' })).toEqual(['pages[4] yes-or-no'])
     expect(tried({ prompt: 'Make 70 wins by setting games to 100.', controls: [{ name: 'games', min: 10, max: 200, step: 10 }, { name: 'chance', min: 0.1, max: 0.9, step: 0.1 }], results: [{ name: 'wins', formula: 'games * chance' }], goal: 'wins = 70' })).toEqual(['pages[4] told-not-held'])
     // A number to copy once may catch a wrong idea. Twice is copying.
@@ -289,6 +293,10 @@ it('takes the short form an AI writes, and fills in the rest', () => {
   // Choices sent again with their own right one leave nothing of the old answer.
   const again = mendPages({ pages: [ask() as never, order as never], words: [] }, [{ at: 0, input: { choices: [{ label: 'New', right: true }, { label: 'Old', hint: 'x' }] } }])
   expect('pages' in again && (tidyPages(again.pages) as PageDoc[])[0]!.input).toMatchObject({ answer: 'new' })
+  // A new reason takes the place of the one kept from before, whatever name each has.
+  const kept = tidyPages([{ id: 'k', kind: 'keypad', input: { prompt: 'How many?', sameAs: '2', why: 'Old.' } }]) as PageDoc[]
+  const newer = mendPages({ pages: [...kept, order] as never, words: [] }, [{ at: 0, input: { sameAs: '4', why: 'New.' } }])
+  expect('pages' in newer && (tidyPages(newer.pages) as PageDoc[])[0]!.input).toMatchObject({ sameAs: '4', whyRight: 'New.' })
 })
 
 it('teaches a topic with the pages it uses, and a beginner with the first part', () => {

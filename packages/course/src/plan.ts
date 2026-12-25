@@ -272,6 +272,17 @@ function filledIn(kind: unknown, input: Loose): Loose {
   }
 }
 
+/** A circuit cannot be drawn with a lamp that lights when a switch is open. Such a lamp only says what the switch shows
+ *  already, so the goal asks for the switch itself. */
+function withoutNots(input: Loose): Loose {
+  const { results, controls, goal } = input
+  if (!Array.isArray(results) || !Array.isArray(controls) || typeof goal !== 'string') return input
+  const off = (result: Loose) => { const name = /^\s*not\s+(\w+)\s*$/.exec(String(result?.formula))?.[1]; return controls.some(control => control?.name === name) ? name : undefined }
+  const lamps = results.filter(result => !off(result))
+  if (!lamps.length || lamps.length === results.length) return input
+  return { ...input, results: lamps, goal: results.reduce((asked, result) => (off(result) && /^\w+$/.test(String(result.name)) ? asked.replace(new RegExp(`\\b${result.name}\\b`, 'g'), `(not ${off(result)})`) : asked), goal) }
+}
+
 /** Also names every page, so that one can be mended alone. */
 export function tidyPages(pages: unknown, topic = ''): unknown {
   if (!Array.isArray(pages)) return pages
@@ -296,6 +307,7 @@ export function tidyPages(pages: unknown, topic = ''): unknown {
     if (Array.isArray(tidy.before)) tidy.before = tidy.before.map((part: unknown) => (typeof part === 'string' ? { text: part } : part))
     if (tidy.input && typeof tidy.input === 'object') tidy.input = filledIn(tidy.kind, tidy.input)
     if (tidy.kind === 'change-and-see' && covered(tidy.input)) tidy.input = { ...tidy.input, cover: true }
+    if (tidy.kind === 'change-and-see' && tidy.input?.circuit === true) tidy.input = withoutNots(tidy.input)
     if (tidy.kind === 'keypad' && tidy.input) {
       const { form, sameAs } = tidy.input
       if (form in SAME_FORM) tidy.input = { ...tidy.input, form: SAME_FORM[form] }
@@ -313,9 +325,10 @@ export function tidyPages(pages: unknown, topic = ''): unknown {
       const typed = tidy.kind === 'keypad' && tidy.input.form === 'number' ? named.filter(mistake => !/[+*×÷]/.test(String(mistake.entry))) : named
       tidy.input = { ...tidy.input, mistakes: typed.filter(mistake => mistake.say !== '' && mistake[name] !== '') }
     }
-    // The reason has another name on a page that asks for a number, and the two are easily swapped.
-    if (WHY_RIGHT.has(tidy.kind) && tidy.input?.why !== undefined) { const { why, ...input } = tidy.input; tidy.input = { whyRight: why, ...input } }
-    if (KNOWS_WHY.has(tidy.kind) && tidy.input?.whyRight !== undefined) { const { whyRight, ...input } = tidy.input; tidy.input = { why: whyRight, ...input } }
+    // The reason has another name on a page that asks for a number, and the two are easily swapped. With both there, the one
+    // to swap was sent last: the other was kept from before a refusal.
+    if (WHY_RIGHT.has(tidy.kind) && tidy.input?.why !== undefined) { const { why, ...input } = tidy.input; tidy.input = { ...input, whyRight: why } }
+    if (KNOWS_WHY.has(tidy.kind) && tidy.input?.whyRight !== undefined) { const { whyRight, ...input } = tidy.input; tidy.input = { ...input, why: whyRight } }
     // Syntax can work clues out, so nobody is asked to send them again.
     if (tidy.kind === 'solve-clues' && Array.isArray(tidy.input?.things) && Array.isArray(tidy.input.places)) {
       const mended = mendedPuzzle(tidy.input, PUZZLES.test(topic))
@@ -424,7 +437,7 @@ export const lessonFixes = {
   'asks-meanings': 'Put a case on the left and what comes of it on the right: "The wire is cut" and "The bulb goes out". The text page has said what the words mean.',
   'nothing-to-find': 'Add a second control, or make this one a number with a range, so there is something to work out.',
   'goal-unsaid': 'Ask for what the goal tests, with its number: "Make the bill exactly £60."',
-  'not-drawn': 'Every control is a switch with only a name, and every lamp says which must be on. Send "controls": [{"name": "key"}, {"name": "wire"}], "results": [{"name": "bulb", "formula": "key and wire"}], "goal": "bulb". For amounts, take "circuit" out.',
+  'not-drawn': 'Every control is a switch, every result is a lamp, and each switch stands in one place: "key and wire" in a row, "key or wire" side by side. So no "not" in a formula, and no switch in two lamps unless the lamps share that part of the loop. What must stay off goes in the goal: "bulb and not key". For amounts, take "circuit" out.',
   'copies-number': 'Keep one such page. Make this one a number to work out: ask for the total, for what is left, or for what it is after something changes.',
   'not-asked-for': 'Put the exact words or value in the prompt, in backticks. Or take them out of the test.',
   'one-case': 'Put the values in "above", one line each, such as let age = 8, or age = 8 in Python. Give one test for each case: {"prints": "Child"} and {"when": {"age": 30}, "prints": "Adult"}. A Python program that asks gets a test for each thing typed: {"types": ["Paris"], "prints": "Yes!"}.',
