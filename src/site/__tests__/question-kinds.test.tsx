@@ -326,6 +326,8 @@ describe('the three new questions', () => {
     const at = (phase: string, kind: string, rightWords: string, why: string) => noteFor({ phase, why, rightWords, note: '', page: { kind } } as unknown as LessonReading)
     const steps = '**Kit: 2nd.** A clue says so.\nThat leaves **Lee: 1st**.'
     expect(at('right', 'solve-clues', '1st Lee, 2nd Kit', steps)).toMatchObject({ title: 'Yes', body: 'The way in: **Kit: 2nd.** A clue says so.' })
+    const long = '**Jess: 2nd.** Not 3rd: “Jess is 1st or 2nd”. Not 1st: “Kofi is next to Jess” and “Ivo is 1st or 5th”.'
+    expect(at('right', 'solve-clues', '1st Lee, 2nd Kit', long)?.body).toBe('The way in: **Jess: 2nd.** Start with “Jess is 1st or 2nd”.')
     expect(at('reveal', 'solve-clues', '1st Lee, 2nd Kit', steps)?.body).toBe("The way in: **Kit: 2nd.** A clue says so.\nYou'll see this one again at the end.")
     expect(at('right', 'fill-gaps', '`back`, `loop`', 'Why.')?.title).toBe('Yes')
     expect(at('right', 'fill-gaps', '`back`', 'Why.')?.title).toBe('Yes, `back`')
