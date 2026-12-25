@@ -139,6 +139,7 @@ describe('lessonProblems', () => {
     expect(lines('print("Ana")', 'print("Ben")', 'print("Cat")')).toEqual(['pages[5] which-first'])
     const asks = (prompt: string, ...all: string[]) => found(written('make-it-talk', ...good, { id: 'l', kind: 'put-in-order', input: { prompt, items: all.map((label, n) => ({ id: `l${n}`, label })) } } as PageDoc))
     expect(asks('Print Ana, then Ben, then Cat.', 'print("Ana")', 'print("Ben")', 'print("Cat")')).toEqual([])
+    expect(asks('Print them from A to C.', 'print("Ana")', 'print("Ben")', 'print("Cat")')).toEqual([])
     expect(lines('city = "Rome"', 'city = "Paris"', 'print(city)')).toEqual(['pages[5] which-first'])
     expect(lines('eggs = 13', 'print(eggs // 4)', 'print(eggs % 4)')).toEqual([])
     const sorts = (subject: Plan['subject'], prompt: string) => lessonProblems({ ...plan(), subject }, { lessons: [] }, written('make-it-talk', ...good, { ...order, input: { ...order.input as object, prompt } })).map(({ code }) => code)

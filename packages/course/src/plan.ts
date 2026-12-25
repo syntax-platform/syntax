@@ -379,6 +379,8 @@ const PICTURED = /\b(?:look(?:ing)? at|see|find [^.?!]{1,40} on) (?:the|a|this) 
 const SHOWS = /\b(?:print(?:ln)?|console\.log)\s*\(/
 /** A line that shows or stores fixed words: `print("Hi")`, `colour = "blue"`. */
 const FIXED = /^(?:(?<does>print)\(\s*["'](?<shows>[^"']*)["']\s*\)|(?<name>\w+)\s*=\s*["'](?<holds>[^"']*)["'];?)$/
+/** The question gives a rule for the order: "Print them from A to C." */
+const SAYS_ORDER = /\bfrom \S+ (?:up |down )?to\b|\balphabet|\b(?:smallest|largest|shortest|longest|earliest|oldest|youngest|lowest|highest)\b/i
 const STEPS = /\b(?:steps?|moves|method|checklist)\b/i
 /** Words that make the longer of two answers another one: "bright" and "not bright", "faster" and "much faster". */
 const TURNS = /^(?:no|not|never|less|more|much|only|un\w+|half|twice|both|neither|without)$/
@@ -451,7 +453,7 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     const told = [prompt, ...(page.before ?? []).map(part => ('text' in part ? part.text : JSON.stringify(part)))].join('\n').toLowerCase()
     // Two lines that do the same with other words: only the page can say whose turn is first.
     const words = lines.map(line => FIXED.exec(line)?.groups).map(found => found && { does: found.does ?? found.name, what: (found.shows ?? found.holds ?? '').toLowerCase() })
-    const loose = words.findIndex((one, i) => one && words[i + 1]?.does === one.does && !told.includes(one.what) && !told.includes(words[i + 1]!.what))
+    const loose = SAYS_ORDER.test(prompt) ? -1 : words.findIndex((one, i) => one && words[i + 1]?.does === one.does && !told.includes(one.what) && !told.includes(words[i + 1]!.what))
     if (loose >= 0) add(n, 'which-first', `"${lines[loose]}" and "${lines[loose + 1]}" could stand either way round, and nothing on the page says what comes first.`)
     if ((plan.subject === 'maths' || plan.subject === 'science') && STEPS.test(prompt)) add(n, 'orders-steps', 'This has them sort the steps of a method, and nobody learns a method by sorting it. Some of the steps would work in another order too.')
   })
