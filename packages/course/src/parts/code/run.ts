@@ -13,6 +13,8 @@ export interface CodeTask {
   above?: string
   below?: string
   tests: readonly CodeTest[]
+  /** Where chance starts in Python, so that a program run twice does the same. */
+  seed?: number
 }
 
 export interface Stopped { name: string; message: string; line: number | null; atEnd?: boolean }

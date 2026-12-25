@@ -22,10 +22,10 @@ describe('code put together from pieces', () => {
     expect(codeInOrder(['Mix the flour', '`print("a")`'])).toBeNull()
   })
 
-  it('leaves out what shows nothing, and what waits for an answer', () => {
+  it('leaves out what shows nothing', () => {
     expect(runnable('python', 'print("a")')).toBe('python')
     expect(runnable('python', 'a = 1')).toBeNull()
-    expect(runnable('python', 'print(input("Name? "))')).toBeNull()
+    expect(runnable('python', 'print(input("Name? "))')).toBe('python')
     expect(runnable('java', 'System.out.println(1)')).toBeNull()
   })
 

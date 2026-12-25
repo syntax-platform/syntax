@@ -386,3 +386,11 @@
 .sx-code-built.sx-code-site header { padding-bottom: 12px; }
 .sx-code-built .sx-code-web { height: 170px; }
 .sx-order .sx-code-built { margin-top: 0; }
+
+/* A program that asks, waiting for its answer on the line where it asked. */
+.sx-code-ask { display: flex; align-items: center; gap: 4px; }
+.sx-code-ask label { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; }
+.sx-code-ask span { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sx-code-ask input { flex: 1; min-width: 120px; height: 44px; padding: 0 10px; border: 2px solid var(--sx-tile-line); border-radius: 12px; background: var(--sx-bg); color: var(--ink); font: inherit; }
+.sx .sx-code-ask input:focus { outline: none; border-color: var(--ring); }
+.sx-code-again { margin: 4px 0 -8px -12px; }

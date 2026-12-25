@@ -6,6 +6,7 @@ import { stoppedInWords, type CodeRun, type RunLanguage } from '@syntax-platform
 import { useLab } from '../../../core/labs'
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { Rich } from '../core/Rich'
+import { Asking } from './Asking'
 import { runnable } from './runnable'
 import { useTitle, WebView } from './WebView'
 import './code.css'
@@ -13,7 +14,8 @@ import './code.css'
 /** The footer has just opened over this place, so it is brought into view. */
 const bringIn = (panel: HTMLElement | null) => panel?.scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
 
-const says = (run: CodeRun) => !run.stopped && run.printed.some(line => line.trim())
+const asks = (run: CodeRun) => run.stopped?.name === 'EOFError'
+const says = (run: CodeRun) => asks(run) || (!run.stopped && run.printed.some(line => line.trim()))
 
 /** `code` is what was built, once it is judged, and null until then. */
 export function Built({ language, right, code }: { language: string | undefined; right: string; code: string | null }) {
@@ -54,10 +56,14 @@ function BuiltProgram({ language, right, code }: { language: RunLanguage; right:
   const { run } = ran
   return (
     <section ref={bringIn} className="sx sx-code-built" aria-label="Output" data-testid="code-built">
-      <header><h3>{run.printed.length || !run.stopped ? 'It Prints' : 'It Stops'}</h3></header>
+      <header><h3>{asks(run) ? 'Your Program' : run.printed.length || !run.stopped ? 'It Prints' : 'It Stops'}</h3></header>
       <div className="sx-code-shown" role="log">
-        {run.printed.length ? <pre>{run.printed.join('\n')}</pre> : run.stopped ? null : <p className="sx-code-idle">Nothing</p>}
-        {run.stopped ? <p className="sx-code-end"><Rich text={stoppedInWords(run.stopped, code, language)} /></p> : null}
+        {asks(run) ? <Asking code={code} /> : (
+          <>
+            {run.printed.length ? <pre>{run.printed.join('\n')}</pre> : run.stopped ? null : <p className="sx-code-idle">Nothing</p>}
+            {run.stopped ? <p className="sx-code-end"><Rich text={stoppedInWords(run.stopped, code, language)} /></p> : null}
+          </>
+        )}
       </div>
     </section>
   )

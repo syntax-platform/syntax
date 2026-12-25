@@ -69,10 +69,12 @@ export interface OutputProps {
   failed: boolean
   line: number | null
   why: string
+  /** The program being played, in place of what it did. */
+  played?: ReactNode
   children: ReactNode
 }
 
-export function Output({ language, tests, run, live, over, stale, failed, line, why, children }: OutputProps) {
+export function Output({ language, tests, run, live, over, stale, failed, line, why, played, children }: OutputProps) {
   const [picked, pick] = useState<{ at: number; run: CodeRun | null } | null>(null)
   const results = run?.tests ?? []
   const worst = over ? 0 : Math.max(0, results.findIndex(result => !result.ok))
@@ -84,7 +86,7 @@ export function Output({ language, tests, run, live, over, stale, failed, line, 
     <section className="sx-code-result" aria-label="Output" data-testid="code-output" data-stale={(stale && !live && !over) || undefined}>
       <header>
         <h3>Output</h3>
-        {tests.length > 1 && (over || !run?.stopped) ? (
+        {!played && tests.length > 1 && (over || !run?.stopped) ? (
           <div className="sx-code-cases" role="group" aria-label="Cases">
             {tests.map((_, i) => {
               const look = over || results[i]?.ok ? 'pass' : results[i] ? 'not-yet' : undefined
@@ -100,7 +102,7 @@ export function Output({ language, tests, run, live, over, stale, failed, line, 
         {children}
       </header>
       <div className="sx-code-shown" role="log">
-        {failed && !live ? <p className="sx-code-end">The code could not be run. Check your connection, then press Run again.</p>
+        {played ? played : failed && !live ? <p className="sx-code-end">The code could not be run. Check your connection, then press Run again.</p>
           : live ? (live.length ? <pre>{live.join('\n')}</pre> : <p className="sx-code-idle sx-code-wait">Running</p>)
           : run?.stopped && !over ? <>{run.printed.length ? <pre>{run.printed.join('\n')}</pre> : null}<p className="sx-code-end">{line ? stoppedAt(line) : <Rich text={why} />}</p></>
           : (

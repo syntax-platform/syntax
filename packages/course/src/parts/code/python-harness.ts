@@ -64,7 +64,7 @@ export const PYTHON_HARNESS = String.raw`(function (module, job, emit, late) {
         add(new TextDecoder().decode(line) + '\n')
         return line.length
       },
-      seed: function () { return Math.random() * 4294967296 >>> 0 },
+      seed: function () { return job.seed !== undefined ? job.seed : Math.random() * 4294967296 >>> 0 },
       late: function () { return late() ? 1 : 0 },
     } }).exports
     if (exports._initialize) exports._initialize()

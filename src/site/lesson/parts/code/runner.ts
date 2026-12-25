@@ -86,7 +86,7 @@ export const warmUp = (language?: CodeTask['language']) => {
 
 const stoppedAt = (stopped: Stopped, printed: string[] = [], tests: RawTest[] = []): RawRun => ({ printed, more: false, stopped, tests })
 
-async function runSource(source: string, tests: CodeTask['tests'], module: ArrayBuffer | null, onProgress: (step: RunProgress) => void, limit: number): Promise<RawRun> {
+async function runSource(source: string, { tests, seed }: Pick<CodeTask, 'tests' | 'seed'>, module: ArrayBuffer | null, onProgress: (step: RunProgress) => void, limit: number): Promise<RawRun> {
   const el = await openFrame()
   const { port1, port2 } = new MessageChannel()
   const printed: string[] = []
@@ -112,15 +112,15 @@ async function runSource(source: string, tests: CodeTask['tests'], module: Array
         onProgress(data)
       }
     }
-    el.contentWindow!.postMessage({ source, tests, module }, '*', [port2])
+    el.contentWindow!.postMessage({ source, tests, seed, module }, '*', [port2])
   })
 }
 
 export async function runCode(task: CodeTask, code: string, onProgress: (step: RunProgress) => void = () => undefined, limit = LIMIT_MS): Promise<CodeRun> {
   const source = wholeCode(task, code)
   if (task.language === 'html') return readRun(task, code, runPage(source, task.tests))
-  if (task.language === 'python') return readRun(task, code, await runSource(source, task.tests, await pythonBytes(), onProgress, limit))
+  if (task.language === 'python') return readRun(task, code, await runSource(source, task, await pythonBytes(), onProgress, limit))
   const compiled = compile(task.language, source)
-  const raw = compiled.ok ? await runSource(compiled.js, task.tests, null, onProgress, limit) : stoppedAt(compiled.stopped)
+  const raw = compiled.ok ? await runSource(compiled.js, task, null, onProgress, limit) : stoppedAt(compiled.stopped)
   return readRun(task, code, raw)
 }
