@@ -123,6 +123,18 @@ export function onlyPress(prompt: string, answer: string): boolean {
   return !said.replace(PRESS, ' ').replace(right, ' ').replace(AROUND, '').trim()
 }
 
+const bare = (said: string) => said.replace(/[*`$\\£€]/g, '').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/\s+/g, ' ').trim().replace(/\.$/, '').toLowerCase()
+/** An answer that already stands above its question: a choice of three words or more, word for word, or a sum worked out to it. */
+export function toldAbove(page: PageDoc): boolean {
+  const above = bare((page.before ?? []).map(part => ('text' in part ? part.text : '')).join('\n'))
+  const answer = bare(answerOf(page))
+  // "Alex's answer is £105. What is the right one?" is a question about his work.
+  if (!above || !answer || plainly(text((page.input as { prompt?: unknown }).prompt)).includes(plainly(answer))) return false
+  const others = list((page.input as { choices?: unknown }).choices).map(choice => bare(text(choice.label))).filter(label => label && label !== answer)
+  if (page.kind === 'choose-one' && answer.split(' ').length >= 3) return above.includes(answer) && !others.some(label => above.includes(label))
+  return /^\d+(?:\.\d+)?%?$/.test(answer) && new RegExp(`\\d\\)?%? ?(?:[-+×÷*/−]|times|div|x|of) ?\\(?\\d[\\d.%]*\\)? ?= ?${answer.replace('.', '\\.')}(?![\\d%]|\\.\\d)`).test(above)
+}
+
 const NOT_ASKED = new Set(['text', 'read-code', 'plot', 'write-code'])
 const ONE_ANSWER = new Set(['choose-one', 'keypad'])
 const askedIn = (page: PageDoc) => `${shownOn(page)}\n${saidIn({ ...page, before: [], input: { ...page.input as object, choices: [], title: undefined } } as unknown as PageDoc)}`.toLowerCase()

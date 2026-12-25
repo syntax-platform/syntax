@@ -13,7 +13,7 @@ const SHOWN = [...[...SUBJECT_KEYS, 'puzzles' as const].map(way => ({ way, from:
 describe.each(SHOWN)('the whole lesson shown for $way to $from', ({ way, example: { name, pages } }) => {
   const subject: Teaching = way === 'puzzles' ? 'maths' : way
   const topic = way === 'puzzles' ? 'logic puzzles' : way
-  const planned = checkPlan({ subject, topic, learner: 'a beginner', name: `Try ${topic}`, goal: 'Do what this one lesson is about, alone.', lessons: [{ name, can: 'do it', teach: 'it', words: [], trap: 'it' }] })
+  const planned = checkPlan({ subject, topic, learner: 'a beginner', name: `Try ${topic}`, goal: 'Do what this one lesson is about, alone.', lessons: [{ name, can: 'do it', asks: 'Why is it so?', teach: 'it', words: [], trap: 'it' }] })
   if (!planned.ok) throw new Error(planned.problems[0]!.message)
   const lesson = { id: planned.plan.lessons[0]!.id, name, pages: tidyPages((withPicturesLike(pages) as { pages: typeof pages }).pages.map(page => ({ ...page, input: asSent(page.kind, page.input) }))) } as LessonDoc
   const course = { schemaVersion: 1, kind: 'course', id: 'example', name, description: 'One lesson.', subject: 'Other', lessons: [lesson] } as unknown as CourseDoc
