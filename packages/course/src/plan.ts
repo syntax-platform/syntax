@@ -159,7 +159,7 @@ const EXAMPLE = {
 const LEARNED_BY: Record<Way, readonly (readonly [kind: string, does?: string])[]> = {
   code: [['keypad', 'what does it print'], ['fill-gaps', 'finish the line'], ['put-in-order', 'build the program'], ['choose-one', 'what does the screen show']],
   language: [['fill-gaps', 'say it'], ['match-pairs', 'tell them apart'], ['put-in-order', 'build the talk'], ['choose-one', 'what does it mean here']],
-  maths: [['change-and-see', 'set amounts until a result is right; Syntax works it out'], ['keypad'], ['plot', 'move a line or a point'], ['build-from-tiles'], ['choose-one', 'which is larger, what happens now']],
+  maths: [['change-and-see', 'set amounts until a result is right; Syntax works it out'], ['take-hold', 'pull, tap or take apart the picture itself'], ['keypad'], ['plot', 'move a line or a point'], ['build-from-tiles'], ['choose-one', 'which is larger, what happens now']],
   puzzles: [['solve-clues', 'work out an order or a match'], ['choose-many', 'every place that is still open'], ['keypad', 'how many are left'], ['choose-one', 'what is sure']],
   science: [['change-and-see', 'set things up and watch what happens; Syntax works it out from your formula, and draws circuits'], ['solve-clues', 'work an order out from evidence'], ['plot'], ['keypad'], ['put-in-order'], ['choose-one', 'what happens now']],
   history: [['put-in-order', 'what led to what'], ['solve-clues', 'work it out from evidence'], ['choose-one', 'decide as they had to'], ['fill-gaps']],
@@ -168,9 +168,9 @@ const LEARNED_BY: Record<Way, readonly (readonly [kind: string, does?: string])[
 }
 /** Pages on which something moves under the learner's hand. Where a subject is about how things behave, half its lessons
  *  turn on one. Without change-and-see that is too much to ask, and small questions about one thing find the idea out. */
-const MOVING = ['change-and-see', 'plot', 'solve-clues']
+const MOVING = ['change-and-see', 'take-hold', 'plot', 'solve-clues']
 const turnsOn = (way: Way, offers: Offers): string[] =>
-  MOVING.filter(kind => offers.get(kind) && (way === 'puzzles' ? kind === 'solve-clues' : (way === 'science' || way === 'maths') && offers.get('change-and-see')))
+  MOVING.filter(kind => offers.get(kind) && (kind !== 'take-hold' || way === 'maths') && (way === 'puzzles' ? kind === 'solve-clues' : (way === 'science' || way === 'maths') && offers.get('change-and-see')))
 const byAsking = (way: Way, offers: Offers) => LEARNED_BY[way][0]![0] in { 'change-and-see': 1, 'solve-clues': 1 } && !offers.get(LEARNED_BY[way][0]![0])
 const FOUND_BY_ASKING = 'They find an idea out on two or three small questions about one picture or case, with one thing changed each time: 1 pump, then 2, then 4. Then one text page says what is true of every case, and because of what.'
 function foundOn(way: Way, topic: string, offers: Offers): string {

@@ -453,8 +453,8 @@ it('hands out the next lesson each time, and the last look at the end', () => {
   const one = plan()
   const first = planKept(one, 'c1', null, kinds)
   expect(first).toContain('lessonId "make-it-talk"')
-  // The longest thing an AI reads, so it stays short, and quotes that travel as two signs stay out of it.
-  for (const subject of SUBJECT_KEYS) for (const level of LEVELS) expect(JSON.stringify(planKept({ ...one, subject, level }, 'c1', null, kinds)).length, subject).toBeLessThan(11_000)
+  // The longest thing an AI reads, so it stays short, and quotes that travel as two signs stay out of it. Maths shows a drawing on every page.
+  for (const subject of SUBJECT_KEYS) for (const level of LEVELS) expect(JSON.stringify(planKept({ ...one, subject, level }, 'c1', null, kinds)).length, subject).toBeLessThan(subject === 'maths' ? 13_700 : 11_000)
   expect(planKept({ ...one, subject: 'science', topic: 'Electric circuits' }, 'c1', null, kinds)).toContain('circuit:true')
   expect(planGoesOn(one, 'c1', { lessons: [written('make-it-talk', order)] }, kinds)).toContain('variable (a name for a value the program keeps)')
   // Two lessons never open and end alike, because the next one is told how this one did.

@@ -73,8 +73,8 @@ test('the sentence that is read leaves what it speaks of alone, and the rest goe
   const { parts } = page.input as { parts: { on?: string }[] }
   const quiet = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('.d-block')].filter(block => 'quiet' in block.dataset).map(block => block.dataset.type)
   const at = (n: number) => { const { container } = render(<DrawingFigure picture={picture} said={null} look="asking" lit={parts[n]!.on ? { on: parts[n]!.on! } : null} />); return container }
-  expect(quiet(at(0))).toEqual(['card', 'sum'])
-  const letter = at(1)
+  expect(quiet(at(1))).toEqual(['card', 'sum'])
+  const letter = at(0)
   expect(quiet(letter)).toEqual(['card', 'row'])
   expect([...letter.querySelectorAll<HTMLElement>('.d-sum [data-part]')].filter(one => !('quiet' in one.dataset)).map(one => one.textContent)).toEqual(['x'])
   expect(quiet(at(2))).toEqual([])
