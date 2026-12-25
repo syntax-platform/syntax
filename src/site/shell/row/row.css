@@ -1,4 +1,4 @@
-/* The row of places (Row.tsx), on one ground at the top edge of the window; held in a hand they are tabs (tabs.css). On Home
+/* The row of places (Row.tsx), on one ground at the top edge of the window or, held in a hand, at the bottom one. On Home
    the halves of the S stand at either end of the names, on a wider ground; on a page the ground is only as wide as the
    names, and the house has one of its own, which comes out from under them. The names stay where they are (sheet.css). */
 .sx-places {
@@ -113,8 +113,142 @@
   height: calc(var(--place-size) * 0.94);
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* ---- In a hand it stands on the bottom edge, under the thumb, on one ground from side to side ---- */
+@media (max-width: 899px) {
+  :root {
+    /* The bar a phone has at its bottom edge is thinner than the room it asks for. */
+    --bottom-safe: max(0px, env(safe-area-inset-bottom, 0px) - 12px);
+    /* How much of the bottom of a page the row covers. */
+    --row-high: 70px;
+    --sx-row-room: calc(var(--row-high) + var(--bottom-safe));
+  }
+
+  .sx-dock {
+    /* From side to side of the narrowest phone, both halves of the S with it, whatever the size of text is set to. */
+    --place-size: min(5.7vw, 2.1rem);
+    /* On a page the house and the names together stand in the middle. */
+    --row-aside: calc((var(--place-size) + 34px) / 2);
+  }
+
+  .sx-dock::before {
+    content: '';
+    position: fixed;
+    z-index: calc(var(--sx-z-bar) - 2);
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: var(--sx-row-room);
+    border-radius: 24px 24px 0 0;
+    background: var(--sx-notch);
+    box-shadow: 0 0 0 0.8px color-mix(in srgb, var(--sx-notch-full) 14%, transparent);
+    transition: transform var(--sx-travel) var(--sx-ease-place);
+  }
+
+  .sx-dock[data-at='closed']::before {
+    transform: translateY(calc(100% + 2px));
+  }
+
+  .sx-dock .sx-dock-ground {
+    display: none;
+  }
+
   .sx-places {
+    --slot: calc(var(--place-size) * 1.42);
+    --slot-gap: min(1.7vw, 14px);
+    top: auto;
+    bottom: 0;
+    height: var(--sx-row-room);
+    padding: 0 0 var(--bottom-safe);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .sx-dock[data-at='closed'] .sx-places {
+    transform: translateY(100%);
+  }
+
+  .sx-dock[data-at='page'] .sx-places {
+    transform: translateX(var(--row-aside));
+  }
+
+  [data-slot] {
+    height: calc(var(--place-size) * 1.04);
+    margin-right: var(--slot-gap);
+  }
+
+  .sx-place ~ [data-slot] {
+    margin: 0 0 0 var(--slot-gap);
+  }
+
+  .sx-place {
+    --place-room: min(1.5vw, 16px);
+  }
+
+  .sx-dock .sx-dock-house {
+    z-index: auto;
+    right: calc(100% - var(--slot) - var(--slot-gap) + 8px);
+    width: calc(var(--place-size) + 30px);
+    padding: 0 0 var(--bottom-safe);
+    transform: none;
+    transition: opacity 160ms ease-out;
+  }
+
+  /* The house and the halves of the S take turns. */
+  .sx-dock:not([data-at='page']) .sx-dock-house {
+    opacity: 0;
+  }
+
+  .sx-dock-house > .sx-house {
+    width: calc(var(--place-size) * 1.2);
+    height: calc(var(--place-size) * 1.2);
+  }
+
+  /* What is touched is lit at once and gives a little; the rest step back with nothing in between. */
+  .sx-dock .sx-places > :is(.sx-place, .sx-dock-house) {
+    color: var(--sx-notch-rest);
+  }
+
+  .sx-dock[data-at='open'] .sx-places:not(:has([data-lit])) > .sx-place,
+  .sx-dock .sx-places > [data-lit] {
+    color: var(--sx-notch-full);
+  }
+
+  .sx-places > a:active {
+    scale: 0.95;
+  }
+
+  .sx-row-line {
+    position: absolute;
+    bottom: calc(var(--bottom-safe) + 13px);
+    left: 0;
+    width: 100px;
+    height: 4px;
+    background: var(--sx-notch-full);
+    opacity: 0;
+    transform-origin: 0 0;
+    transition: transform 260ms cubic-bezier(0.25, 1.15, 0.45, 1), opacity 120ms ease-out;
+    pointer-events: none;
+  }
+
+  .sx-row-line[data-on] {
+    opacity: 1;
+  }
+}
+
+/* On its side a phone is short. */
+@media (max-width: 899px) and (max-height: 500px) {
+  :root {
+    --row-high: 54px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-places,
+  .sx-dock::before,
+  .sx-row-line,
+  .sx-dock .sx-dock-house {
     transition: none;
   }
 }

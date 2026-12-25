@@ -106,17 +106,13 @@
         --name: min(clamp(1.5rem, 0.95rem + 0.9vw, 2.125rem), 2.72vw);
         --gap: clamp(8px, 1vw, 16px);
         --notch: #fff;
-        --page: #fff;
         --full: #000;
-        --lit: #eaecef;
         --ink: #1b1d24;
         --rest: #575b67;
       }
       html[data-theme='dark'] #boot {
         --notch: #0d0a26;
-        --page: #111215;
         --full: #fff;
-        --lit: #24272e;
         --ink: #dedde8;
         --rest: #aeabc2;
       }
@@ -403,20 +399,66 @@
       .boot-hand {
         display: none;
       }
-      /* In a hand: the page's name and search over it, and the tabs under the thumb (shell.css, row/tabs.css). */
+      /* In a hand: the page's name and search over it, and the row under the thumb (shell.css, row/row.css). */
       @media (max-width: 899px) {
+        #boot {
+          --name: min(5.7vw, 2.1rem);
+          --gap: min(1.5vw, 16px);
+        }
         html[data-boot='bar'] #boot {
           --y: calc(50svh + var(--bar) / 2 - 90px);
           --high: calc(var(--bar) + var(--top));
           --safe: max(0px, env(safe-area-inset-bottom, 0px) - 12px);
-          --line: color-mix(in srgb, var(--full) 12%, transparent);
+          --row: calc(70px + var(--safe));
+          --line: calc(var(--safe) + 13px);
         }
         .boot-bar {
-          background: none;
+          border-radius: 0 0 22px 22px;
+          background: var(--notch);
           color: var(--on);
         }
-        .boot-bar > :is(.boot-start, .boot-row) {
+        .boot-bar > .boot-start {
           display: none;
+        }
+        .boot-row::before {
+          content: '';
+          position: fixed;
+          right: 0;
+          bottom: 0;
+          left: 0;
+          height: var(--row);
+          border-radius: 24px 24px 0 0;
+          background: var(--notch);
+          box-shadow: 0 0 0 0.8px color-mix(in srgb, var(--full) 14%, transparent);
+        }
+        .boot-row > * {
+          position: fixed;
+          top: auto;
+          bottom: 0;
+          height: var(--row);
+          padding: 0 0 var(--safe);
+          background: none;
+        }
+        .boot-row > :is(*, *)::before,
+        .boot-row > :is(*, *)::after {
+          display: none;
+        }
+        .boot-row > .boot-names {
+          left: calc(50% + 0.5em + 17px);
+          padding-inline: 0;
+        }
+        .boot-row > .boot-house {
+          right: calc(50% + 5.329em + 3 * var(--gap) - 9px);
+          width: calc(1em + 30px);
+        }
+        .boot-house > svg {
+          width: 1.2em;
+          height: 1.2em;
+          color: var(--rest);
+        }
+        .boot-names > a {
+          padding-bottom: var(--safe);
+          margin-bottom: calc(-1 * var(--safe));
         }
         .boot-bar > .boot-tools {
           width: 107px;
@@ -463,59 +505,10 @@
         html[data-boot-back] .boot-name > svg {
           display: block;
         }
-        .boot-tabs {
-          position: fixed;
-          right: 0;
-          bottom: 0;
-          left: 0;
-          display: flex;
-          box-sizing: border-box;
-          height: calc(52px + var(--safe));
-          padding: 5px max(6px, (100vw - 480px) / 2, env(safe-area-inset-left, 0px)) calc(var(--safe) + 5px);
-          border-top: 1px solid var(--line);
-          background: var(--page);
-        }
-        .boot-tabs > a {
-          display: flex;
-          flex: 1 1 0;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          min-width: 0;
-          border-radius: 13px;
-          color: var(--rest);
-          font-size: 15px;
-          font-weight: 650;
-          letter-spacing: -0.015em;
-          line-height: 20px;
-          white-space: nowrap;
-        }
-        .boot-tabs svg {
-          flex: none;
-          box-sizing: border-box;
-          width: 22px;
-          height: 22px;
-          overflow: visible;
-          fill: none;
-          stroke: currentColor;
-          stroke-width: 2.2;
-          stroke-linejoin: round;
-        }
-        .boot-tabs > a:first-child > svg {
-          padding: 1px;
-          stroke-width: 8.5;
-        }
-        .boot-tabs > a[aria-current] {
-          background: var(--lit);
-          color: var(--full);
-        }
-        .boot-tabs > a[aria-current]:last-child > svg {
-          fill: currentColor;
-        }
       }
       @media (max-width: 899px) and (max-height: 500px) {
-        .boot-tabs {
-          height: calc(46px + var(--safe));
+        html[data-boot='bar'] #boot {
+          --row: calc(54px + var(--safe));
         }
       }
       @media (min-width: 900px) and (max-width: 1079px) {
@@ -578,6 +571,8 @@
         root.dataset.theme = theme
         root.dataset.day = String(new Date().getDay())
         root.style.colorScheme = theme
+        var meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0d0a26' : '#ffffff')
         // What stands there while `path` is on its way. Signed out only Community and the way into Create are open;
         // everywhere else is the sign-in screen.
         window.bootFor = function (path) {
@@ -588,10 +583,6 @@
           root.dataset.boot = !open || path === '/' || path === '/welcome' ? 'middle' : /\/lesson\/|^\/create\/edit\/|^\/connect$/.test(path) ? 'alone' : 'bar'
           root.toggleAttribute('data-boot-back', !place)
           root.toggleAttribute('data-boot-out', !account)
-          // The phone's own strip has the colour of what is under it (core/theme/colorMode.ts).
-          root.dataset.strip = window.innerWidth < 900 && !(account && path === '/') ? 'page' : 'sky'
-          var meta = document.querySelector('meta[name="theme-color"]')
-          if (meta) meta.setAttribute('content', theme !== 'dark' ? '#ffffff' : root.dataset.strip === 'page' ? '#111215' : '#0d0a26')
         }
         window.bootFor(path)
       })()
@@ -623,10 +614,6 @@
         </div>
         <div class="boot-hand">
           <div class="boot-name"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 10.2H22.5V13.8H5z" /><path d="M9.6 3.6H14.6L6.6 12L14.6 20.4H9.6L1.6 12z" /></svg><span></span></div>
-          <nav class="boot-tabs" aria-label="Places">
-            <a href="/" data-open><svg viewBox="13 13 38 38"><path d="M46 17.5H25.25a7.25 7.25 0 0 0 0 14.5H38.75a7.25 7.25 0 0 1 0 14.5H18" /></svg>Home</a>
-            <a href="/library" data-open><svg viewBox="0 0 24 24"><path d="M3.5 4.5h4.4v15H3.5zM10 4.5h4.4v15H10zM16.4 5.6l3-.8 3.3 13.9-3 .8z" /></svg>Library</a>
-          </nav>
         </div>
       </header>
       <p class="boot-slow"><span class="is-slow">This is taking longer than usual.</span><span class="is-failed">Syntax could not load. Check your connection, then <a href="">try again</a>.</span></p>
@@ -649,11 +636,6 @@
           boot.querySelector('.boot-back span').textContent = path === '/settings/courses' ? 'Your Courses' : names[path.split('/')[1]] || ''
           // What's New says its own name (ShellBar.tsx).
           boot.querySelector('.boot-name span').textContent = path === '/whats-new' ? '' : boot.querySelector('.boot-back span').textContent
-          boot.querySelectorAll('.boot-tabs a').forEach(function (tab) {
-            var to = tab.getAttribute('href')
-            if (path === to || (to === '/library' && path.indexOf('/course/') === 0)) tab.setAttribute('aria-current', 'page')
-            else tab.removeAttribute('aria-current')
-          })
           boot.querySelectorAll('.boot-names a').forEach(function (name) {
             var to = name.getAttribute('href')
             var here = path === to || (to !== '/library' && path.indexOf(to + '/') === 0) || (to === '/community' && path.indexOf('/maker/') === 0)

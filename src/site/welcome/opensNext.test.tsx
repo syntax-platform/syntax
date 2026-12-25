@@ -1,5 +1,5 @@
-import { act, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { act, render, renderHook, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FormShape } from './ClerkForm'
 import { forgetWhatOpensNext, nameWhatOpensNext } from './opensNext'
 import { clearReturnRoute, keepArrivalRoute } from './returnPath'
@@ -30,5 +30,15 @@ describe('signing up from a shared link', () => {
       arriveOn(route)
       expect(screen.queryByText(/opens next/)).toBeNull()
     }
+  })
+
+  it('knows the course in the very first picture, before the address has been kept', async () => {
+    window.history.replaceState(null, '', '/course/sample-orbits-and-gravity')
+    vi.resetModules()
+    const { useOpensNext } = await import('./opensNext')
+    const seen: (string | null)[] = []
+    renderHook(() => seen.push(useOpensNext()))
+    expect(seen).toEqual(['Orbits and Gravity'])
+    window.history.replaceState(null, '', '/')
   })
 })

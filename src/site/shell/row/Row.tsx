@@ -1,13 +1,13 @@
-import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { routePreloadProps } from '../../frame/routePreload'
 import { useMedia } from '../../ui/useMedia'
 import { HAND } from '../hand'
 import type { NavigateOptions } from '../place'
 import { PLACES } from '../placeList'
 import { TheS } from '../TheS'
+import { useFinger } from './finger'
 import { placeHalves } from './fold'
 import { House } from './House'
-import { Tabs } from './Tabs'
 import '../../ui/line/line.css'
 import './row.css'
 import './mark.css'
@@ -19,10 +19,25 @@ export interface RowProps {
   onNavigate: (path: string, options?: NavigateOptions) => void
 }
 
+/** In a hand the one line slides to the place that is lit, and only from another one. */
+function useLine(row: RefObject<HTMLElement | null>, lit: string | undefined, hand: boolean) {
+  const was = useRef<string>(undefined)
+  useLayoutEffect(() => {
+    const line = row.current?.querySelector<HTMLElement>('.sx-row-line')
+    if (!line) return
+    line.style.transitionProperty = was.current && lit ? '' : 'opacity'
+    was.current = lit
+    const place = lit && row.current!.querySelector<HTMLElement>(`[data-place="${lit}"]`)
+    if (!place) return
+    const room = parseFloat(getComputedStyle(place).getPropertyValue('padding-left')) || place.offsetWidth * 0.2
+    line.style.transform = `translateX(${place.offsetLeft + room}px) scaleX(${(place.offsetWidth - 2 * room) / 100})`
+  }, [row, lit, hand])
+}
+
 /**
  * The S and the row of places, over every page. Home closed is only the S; open, the row between its halves; on a page,
- * the row with the house beside it. In a hand Home and Library are tabs, always there, and the S of an open Home goes
- * to its own. `data-home` is how Home is, or how it was left under the page.
+ * the row with the house beside it. `data-home` is how Home is, or how it was left under the page. In a hand the row
+ * stands under the thumb and answers the finger itself (finger.ts).
  */
 export function Row({ path, open, onOpen, onNavigate }: RowProps) {
   const at = path !== '/' ? 'page' : open ? 'open' : 'closed'
@@ -30,14 +45,15 @@ export function Row({ path, open, onOpen, onNavigate }: RowProps) {
   if (at !== 'page' && home !== at) setHome(at)
   const hand = useMedia(HAND)
   const root = useRef<HTMLDivElement>(null)
+  const row = useRef<HTMLElement>(null)
 
   useLayoutEffect(() => {
     const el = root.current!
+    // Its places are worked out in the numbers of this window, so in another one they are worked out again, with nothing seen to move.
     const put = () => {
       el.dataset.still = ''
       placeHalves(el)
-      void el.offsetWidth
-      delete el.dataset.still
+      window.requestAnimationFrame(() => delete el.dataset.still)
     }
     put()
     // On a phone the height changes with every scroll, as the browser's own bar comes and goes, and nothing here moves with it.
@@ -49,54 +65,56 @@ export function Row({ path, open, onOpen, onNavigate }: RowProps) {
     }
     window.addEventListener('resize', resized)
     const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(put)
-    sizes?.observe(el.querySelector('.sx-places, .sx-tabs')!)
+    sizes?.observe(row.current!)
     return () => {
       window.removeEventListener('resize', resized)
       sizes?.disconnect()
     }
   }, [hand])
 
-  // In a hand the bar moves with the browser's own, so where the S goes is read again as it sets out.
-  useLayoutEffect(() => {
-    if (hand) placeHalves(root.current!)
-  }, [hand, open])
-
-  const press = (to: string) => (event: MouseEvent) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
-    onNavigate(to, { open: true })
-  }
+  const { pressed, press, follow } = useFinger(row, path, id => {
+    const to = PLACES.find(place => place.id === id)?.path ?? '/'
+    if (!hand) onNavigate(to, { open: true })
+    // Pressed where you already are: back to the top, as on every phone.
+    else if (to === path) window.scrollTo({ top: 0, behavior: 'smooth' })
+    // The next frame shows the place lit; its page is built after it.
+    else requestAnimationFrame(() => window.setTimeout(() => onNavigate(to, { open: true })))
+    return hand && to !== path
+  })
+  const here = PLACES.find(place => place.within.test(path))?.id ?? (hand && path.startsWith('/course/') ? 'library' : undefined)
+  const lit = hand ? pressed ?? here : here
+  useLine(row, lit, hand)
 
   return (
     <div ref={root} className="sx-dock" data-at={at} data-home={home} data-testid="row">
-      {hand ? (
-        <Tabs path={path} open={open} onNavigate={onNavigate} />
-      ) : (
-        <nav className="sx-places" aria-label="Places" inert={at === 'closed' || undefined}>
-          <a href="/" className="sx-dock-house" data-line="" aria-label="Home" title="Home" data-testid="place-home" inert={at !== 'page' || undefined} onClick={press('/')}>
-            <span className="sx-dock-ground sx-notch" aria-hidden="true" />
-            <House />
-          </a>
+      <nav ref={row} className="sx-places" aria-label="Places" inert={at === 'closed' || undefined} {...(hand && follow)}>
+        <a href="/" className="sx-dock-house" data-place="home" data-line={hand ? undefined : ''} data-lit={lit === 'home' || undefined} aria-label="Home" title="Home" data-testid="place-home" draggable={false} inert={at !== 'page' || undefined} onClick={press('home')}>
           <span className="sx-dock-ground sx-notch" aria-hidden="true" />
-          <span className="sx-dock-ground sx-dock-wide sx-notch" aria-hidden="true" />
-          <i data-slot="left" />
-          {PLACES.map(place => (
-            <a
-              key={place.id}
-              href={place.path}
-              className="sx-place"
-              data-line=""
-              aria-current={place.within.test(path) ? 'page' : undefined}
-              data-testid={`place-${place.id}`}
-              {...routePreloadProps(place.path)}
-              onClick={press(place.path)}
-            >
-              {place.label}
-            </a>
-          ))}
-          <i data-slot="right" />
-        </nav>
-      )}
+          <House />
+        </a>
+        <span className="sx-dock-ground sx-notch" aria-hidden="true" />
+        <span className="sx-dock-ground sx-dock-wide sx-notch" aria-hidden="true" />
+        <i data-slot="left" />
+        {PLACES.map(place => (
+          <a
+            key={place.id}
+            href={place.path}
+            className="sx-place"
+            data-place={place.id}
+            data-line={hand ? undefined : ''}
+            data-lit={lit === place.id || undefined}
+            aria-current={here === place.id ? 'page' : undefined}
+            data-testid={`place-${place.id}`}
+            draggable={false}
+            {...routePreloadProps(place.path)}
+            onClick={press(place.id)}
+          >
+            {place.label}
+          </a>
+        ))}
+        <i data-slot="right" />
+        {hand && <i className="sx-row-line" data-on={lit ? '' : undefined} aria-hidden="true" />}
+      </nav>
       <button
         type="button"
         className="sx-home-mark"

@@ -222,39 +222,39 @@
   padding: 0;
 }
 
-/* ---- In a hand: the name of the page, large, and search. The S and the places are under the thumb (row/tabs.css) ---- */
+/* ---- In a hand: the name of the page, large, and search. The places are under the thumb (row/row.css) ---- */
 @media (max-width: 899px) {
   .sx-shell {
     --notch-high: var(--sx-bar-room);
   }
 
-  /* A newer iPhone paints its own strip above Home in this colour, so the bar's end hangs from it. */
-  body:has(> #root > .sx-shell[data-ground='none']) {
+  /* A newer iPhone paints its own strip above the page in this colour, so the bar hangs from it. */
+  body:has(> #root > .sx-shell:not([data-ground='alone'])) {
     background-color: var(--sx-notch);
   }
 
-  .sx-shell-bar[data-at='page'] {
-    --sx-notch: var(--sx-bg);
-    background: var(--sx-bg);
+  /* On a page so little would show between the two ends that they are one ground, across the window. */
+  .sx-shell-bar[data-at='page']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 0 0 var(--notch-round) var(--notch-round);
+    background: var(--sx-notch);
+    box-shadow: 0 0 0 0.8px color-mix(in srgb, var(--sx-notch-full) 10%, transparent);
     pointer-events: auto;
   }
 
-  /* What scrolls away under it goes softly. */
-  .sx-shell-bar[data-at='page']::after {
-    content: '';
-    position: absolute;
-    inset: 100% 0 auto;
-    height: 14px;
-    background: linear-gradient(var(--sx-bg), transparent);
-    pointer-events: none;
+  /* The name stays where it is while search or a menu comes down behind it. */
+  .sx-shell-bar[data-at='page'] > .sx-shell-tools {
+    background: none;
   }
 
-  /* Over the sky there is nothing white for it to fade into. */
-  .sx-shell[data-ground='sky'] > .sx-shell-bar::after {
+  .sx-shell-bar[data-at='page'] > .sx-shell-tools::before {
     display: none;
   }
 
   .sx-hand-start {
+    position: relative;
     display: flex;
     flex: 1;
     align-items: center;
@@ -304,7 +304,7 @@
 
   .sx-shell[data-ground='page'] .sx-site-main {
     padding-top: var(--sx-space-4);
-    /* The end of every page comes clear of the tabs. */
+    /* The end of every page comes clear of the row. */
     padding-bottom: calc(var(--sx-row-room) + 40px);
   }
 
