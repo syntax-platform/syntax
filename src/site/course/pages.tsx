@@ -104,7 +104,7 @@ function ChooseOnePage({ input, before, context }: { input: ChooseOneInput; befo
               testId={`page-choice-${choice.id}`}
               onPress={() => pick(index)}
             >
-              <Rich text={choice.label} />
+              <Rich text={choice.label} full />
             </AnswerTile>
           )
         })}

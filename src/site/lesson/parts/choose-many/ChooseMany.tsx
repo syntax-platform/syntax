@@ -48,7 +48,7 @@ export function ChooseManyPage({ page, context }: { page: PageDoc; context: Page
               testId={`many-${choice.id}`}
               onPress={() => toggle(choice.id)}
             >
-              <Rich text={choice.label} />
+              <Rich text={choice.label} full />
             </AnswerTile>
           )
         })}
