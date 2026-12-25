@@ -3,24 +3,31 @@
 import { useState } from 'react'
 import { TRIES } from '@syntax-platform/course'
 
-export function Tries({ chance, onTry }: { chance: number; onTry(): void }) {
-  const [rounds, setRounds] = useState<boolean[][]>([])
+/** The goes so far. Another chance is another game, so its count starts again. */
+export function useTries(chance: number | null) {
+  const [game, setGame] = useState<{ chance: number | null; rounds: boolean[][] }>({ chance, rounds: [] })
+  const rounds = game.chance === chance ? game.rounds : []
+  return {
+    rounds,
+    go: () => setGame({ chance, rounds: [...rounds, Array.from({ length: TRIES }, () => Math.random() < (chance ?? 0))] }),
+  }
+}
+
+export function Tries({ rounds }: { rounds: boolean[][] }) {
   const last = rounds.at(-1)
   const came = (tries: boolean[]) => tries.filter(Boolean).length
   const all = rounds.flat()
-  const total = `${came(all)} of ${all.length} in all, ${Math.round((came(all) / all.length) * 100)}%`
   return (
-    <div className="sx-see-tries">
-      <span className="sx-see-dots" key={rounds.length} aria-hidden="true">
-        {Array.from({ length: TRIES }, (_, i) => <i key={i} data-came={last?.[i]} style={{ animationDelay: `${i * 30}ms` }} />)}
-      </span>
-      <p className="sx-see-came" aria-live="polite">
-        {last ? <span key={rounds.length}><b>{came(last)} of {TRIES}</b>{rounds.length > 1 ? <small>{total}</small> : null}</span> : null}
+    <div className="sx-see-thing sx-see-tries">
+      <div className="sx-see-box">
+        <span className="sx-see-dots" key={rounds.length} aria-hidden="true">
+          {Array.from({ length: TRIES }, (_, i) => <i key={i} data-came={last?.[i]} style={{ animationDelay: `${i * 30}ms` }} />)}
+        </span>
+      </div>
+      <p className="sx-see-foot sx-see-came" aria-live="polite">
+        {last ? <b key={rounds.length} className="sx-see-value">{came(last)} of {TRIES}</b> : null}
+        {rounds.length > 1 ? <span className="sx-see-name">{came(all)} of {all.length} in all, {Math.round((came(all) / all.length) * 100)}%</span> : null}
       </p>
-      <button type="button" className="sx-key-tile sx-see-try" onClick={() => {
-        onTry()
-        setRounds([...rounds, Array.from({ length: TRIES }, () => Math.random() < chance)])
-      }}>Try It {TRIES} Times</button>
     </div>
   )
 }

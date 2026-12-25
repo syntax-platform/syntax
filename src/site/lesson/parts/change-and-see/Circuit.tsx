@@ -31,7 +31,7 @@ export function Circuit({ input, net, setting, locked, mark, covered, asked, onF
         <div key={part.name} className="sx-circuit-lamp" style={spot(part.x, part.y, part.w)} data-result={part.name}>
           <span className="sx-circuit-name"><Rich text={label(part.name)} /></span>
           <Lamp lit={part.on} covered={covered} />
-          <Goal asked={asked(part.name)} mark={mark} />
+          {mark ? <Goal asked={asked(part.name)} mark={mark} /> : null}
         </div>
       )))}
       <svg className="sx-circuit-battery" style={{ top: `calc(var(--row) * ${tall - CIRCUIT_FOOT})` }} viewBox="0 0 40 44" role="img" aria-label="Battery"><path d="M2 8v28M14 15v14M26 8v28M38 15v14" /></svg>
