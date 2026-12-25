@@ -88,7 +88,7 @@ function asPage<I extends { whyRight?: string }, A>(
       first: words.first, answer, valid, begin: part.begin, judge: part.judge,
       canCheck: (q, a) => part.read(q, a).canCheck,
       whyNoCheck: part.whyNoCheck, retry: part.afterWrong, reveal: part.reveal,
-      rightWords: part.answerInWords, why: q => q.whyRight ?? '',
+      rightWords: part.answerInWords, why: q => q.whyRight ?? '', everyNote: part.everyNote,
       act: part.act, offers: part.offers,
     },
   }

@@ -50,6 +50,9 @@ export interface Question<I, A> {
   after?(why: string): string
   /** Hints worked out from the answer as it stands, for a kind that knows what is true of it. Easiest first. */
   hints?(input: I, answer: A): string[]
+  /** Every sentence it could say to an answer, or the longest of each sort where there is no end of them. The page keeps
+   *  room for the tallest, so it does not move when one comes. What the author wrote in "hint" and "hints" is known already. */
+  everyNote?(input: I): string[]
   act?(input: I, answer: A, call: ActionCall): Outcome<A>
   offers?(input: I, answer: A): ActionOffer[]
 }
@@ -154,6 +157,7 @@ export const chooseOneKind: KindDeclaration<{
     spent: (q, tried) => q.choices.length - new Set(tried).size <= 1,
     rightWords: q => q.choices.find(c => c.id === q.answer)!.label,
     why: q => q.why ?? '',
+    everyNote: q => q.choices.flatMap(c => c.hint ?? []),
   },
   purpose: 'The learner picks the one right answer from two to five choices.',
   task: 'Choose the right answer',

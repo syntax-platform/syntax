@@ -615,7 +615,7 @@ export const buildFromTiles: Kind<Q, TilesState, TilesValue, TilesInPlay> = {
     let longest = ''
     const rights = new Set<string>()
     for (const mark of Object.values(q.worked.table)) {
-      if (mark.is === 'right') rights.add(rightNote(q, mark))
+      if (mark.is === 'right') rights.add(q.whyRight ?? rightNote(q, mark))
       else {
         const text = mark.is === 'wrong' ? differenceInWords(q, mark) : `${mark.why} ${CANNOT_JUDGE}`
         if (text.length > longest.length) longest = text

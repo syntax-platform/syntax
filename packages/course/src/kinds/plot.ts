@@ -402,6 +402,9 @@ export const plotInput = plotInputShape.superRefine((input, ctx) => {
   }
 })
 
+const whatIsLeft = (q: PlotInput, { met, of }: { met: number; of: number }) =>
+  [of > 1 ? `${met} of ${of} parts of the goal are met.` : '', q.hint].filter(Boolean).join(' ')
+
 export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
   kind: 'plot',
   name: 'Graph',
@@ -429,12 +432,12 @@ export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
     canCheck: (q, a) => Object.entries(startValues(q)).some(([key, value]) => a[key] !== value),
     judge(q, a) {
       const result = judgePlot(q, a)
-      const count = result.of > 1 ? `${result.met} of ${result.of} parts of the goal are met.` : ''
-      return result.right ? { outcome: 'right' } : { outcome: 'wrong', note: [count, q.hint].filter(Boolean).join(' ') }
+      return result.right ? { outcome: 'right' } : { outcome: 'wrong', note: whatIsLeft(q, result) }
     },
     reveal: (q, a) => solvePlot(q).values ?? a,
     rightWords: q => q.goal?.say ?? '',
     why: q => q.why ?? '',
+    everyNote: q => (q.goal ? [whatIsLeft(q, judgePlot(q, startValues(q)))] : []),
   },
   example: {
     prompt: 'Make the line pass through the point (2, 3).',

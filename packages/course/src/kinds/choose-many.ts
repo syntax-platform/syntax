@@ -68,6 +68,13 @@ export function judge(input: ChooseManyInput, answer: ReadonlySet<string>): { ri
   return { right, rightAnswer: listed(labels) }
 }
 
+function whatIsWrong(wrong: ChooseManyInput['choices'], missing: number): string {
+  return [
+    wrong.length ? wrong.find(c => c.hint)?.hint || `${wrong.length} ${wrong.length === 1 ? 'choice is' : 'choices are'} not right.` : '',
+    missing ? `${missing} right ${missing === 1 ? 'choice is' : 'choices are'} missing.` : '',
+  ].filter(Boolean).join(' ')
+}
+
 export const chooseManyKind: KindDeclaration<ChooseManyInput, string[]> = {
   kind: 'choose-many',
   name: 'Choose Many',
@@ -86,15 +93,15 @@ export const chooseManyKind: KindDeclaration<ChooseManyInput, string[]> = {
     judge(q, a) {
       if (judge(q, new Set(a)).right) return { outcome: 'right' }
       const wrong = q.choices.filter(c => a.includes(c.id) && !q.answers.includes(c.id))
-      const missing = q.answers.filter(id => !a.includes(id)).length
-      const notes = [
-        wrong.length ? wrong.find(c => c.hint)?.hint || `${wrong.length} ${wrong.length === 1 ? 'choice is' : 'choices are'} not right.` : '',
-        missing ? `${missing} right ${missing === 1 ? 'choice is' : 'choices are'} missing.` : '',
-      ]
-      return { outcome: 'wrong', note: notes.filter(Boolean).join(' ') }
+      return { outcome: 'wrong', note: whatIsWrong(wrong, q.answers.filter(id => !a.includes(id)).length) }
     },
     rightWords: q => judge(q, new Set(q.answers)).rightAnswer,
     why: q => q.why ?? '',
+    everyNote(q) {
+      const wrong = q.choices.filter(c => !q.answers.includes(c.id))
+      // Something was picked, so either a right choice is there or a wrong one is.
+      return [whatIsWrong([], q.answers.length - 1), ...wrong.map(c => whatIsWrong([c], q.answers.length)), whatIsWrong(wrong, q.answers.length)]
+    },
   },
   example: {
     prompt: 'Which of these numbers are even?',
