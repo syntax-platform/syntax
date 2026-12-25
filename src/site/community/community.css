@@ -566,13 +566,13 @@
   }
 }
 
-/* In a hand Discover is looked through with the search in the bar. */
+/* In a hand Discover is looked through with the search in the bar, which is there once you are signed in. */
 @media (max-width: 899px) {
-  .cp-bar[data-view='discover'] .cp-bar-row {
+  .sx-shell:has(.sx-shell-tools > .sx-find) .cp-bar[data-view='discover'] .cp-bar-row {
     display: none;
   }
 
-  .cp-bar[data-view='discover'] .cp-bar-tabs {
+  .sx-shell:has(.sx-shell-tools > .sx-find) .cp-bar[data-view='discover'] .cp-bar-tabs {
     margin-bottom: 14px;
   }
 }
