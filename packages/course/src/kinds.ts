@@ -173,7 +173,7 @@ export const chooseOneKind: KindDeclaration<{
       prompt: z.string().min(1, 'The question cannot be empty.').max(400),
       choices: z
         .array(z.object({ id: z.string().min(1), label: z.string().min(1).max(400, 'A choice is at most 400 characters. A few words is best.'), hint: z.string().min(1).max(200).optional(),
-          shows: z.string().trim().min(1).max(80).optional().describe('What this answer claims about the bar chart above, drawn into it after a check: "Wed > Mon + Thu", "Mon < Tue < Wed", "Tue = 2 x Thu", or one bar. Leave it out where the label is a bar or its number.') }).strict())
+          shows: z.string().trim().min(1).max(80).optional().describe('What this answer claims about the picture above, drawn into it after a check. Over a number line, the name of a place on it. Over a bar chart, one bar or a claim: "Wed > Mon + Thu", "Mon < Tue < Wed", "Tue = 2 x Thu". Leave it out where the label says it already.') }).strict())
         .min(2, 'Give at least two choices.')
         .max(5, 'Give at most five choices.'),
       answer: z.string().min(1, 'Name the right choice by its id in "answer".'),
