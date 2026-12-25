@@ -8,6 +8,8 @@ import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type Po
 import { dealt, placesRight, type PageDoc, type PutInOrderInput } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import type { TileLook } from '../core/AnswerTile'
+import { Built } from '../code/Built'
+import { codeInOrder } from '../code/runnable'
 import { useDrag } from '../core/drag'
 import { Tick } from '../core/Marks'
 import { Rich } from '../core/Rich'
@@ -28,6 +30,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
   const saved = answer.value as string[] | undefined
   const order = evaluation === 'revealed' || (closed && !saved?.length) ? rightOrder : saved?.length ? saved : deal
   const labels = useMemo(() => new Map(input.items.map(item => [item.id, item.label])), [input])
+  const code = useMemo(() => codeInOrder(input.items.map(item => item.label)), [input])
   const name = (id: string) => spoken(labels.get(id) ?? id)
 
   const [picked, setPicked] = useState<string | null>(null)
@@ -184,6 +187,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
         </ol>
       </div>
       <p className="sx-page-said" role="status" aria-live="polite">{evaluation === 'unsubmitted' ? said : ''}</p>
+      {code ? <Built language={code.language} right={code.lines.join('\n')} code={evaluation === 'unsubmitted' ? null : order.map(id => code.lines[rightOrder.indexOf(id)]).join('\n')} /> : null}
     </div>
   )
 }
