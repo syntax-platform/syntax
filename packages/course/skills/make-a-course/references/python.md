@@ -2,19 +2,21 @@
 
 W3Schools has a page for each of these under "Python".
 
-One new thing a lesson. A small quiz with a score grows through part 1: each lesson adds the line it teaches.
+One new thing a lesson. A small quiz with a score grows through part 1: each lesson adds the line it teaches, and a line that is not needed yet waits.
 
 ## Part 1: First programs
 1. Make It Talk. `print("Hi")`, quotes round text. Trap: forgetting the quotes. (Python Syntax)
 2. Give It a Name. Store text, print it, change it. Trap: `name` against `"name"`. (Python Variables)
-3. Do the Maths. Whole numbers and `+ - *`. (Python Numbers)
-4. Share It Out. `/` always gives a decimal; `//` and `%` give the whole part and what is left. (Python Operators)
-5. Text or Number? `"2" + "3"` against `2 + 3`, then `int()` and `str()`. Trap: `"2" + 3` is an error. (Python Casting)
-6. Put Words Together. f-strings. Trap: the missing `f`. (Python Format Strings)
-7. Is It True? `<`, `>`, `==`, `!=`. Trap: `=` for `==`. (Python Booleans)
-8. Decide. `if` and `else`, the colon and the indent. (Python If Else)
-9. Ask the User. `input()` always gives text. (Python User Input)
-10. The Whole Quiz. Every line so far, put together by the learner, and where to run it: a free online Python editor.
+3. Keep Score. `+ - *`, and `score = score + 10`. Trap: `score + 10` alone changes nothing. (Python Numbers)
+4. Say It in a Sentence. `print(f"{name} has {score} points")`. It takes text and numbers alike, so no `str()`. Trap: the missing `f`. (Python Format Strings)
+5. Is It True? `<`, `>`, `==`, `!=`. Trap: `=` for `==`. (Python Booleans)
+6. Decide. `if` and `else`, the colon and the indent. Trap: the line outside the indent always runs. (Python If Else)
+7. Text or Number? They guess what `"2" + "3"` shows, then what `"2" + 3` does, and only then meet `int()`. (Python Casting)
+8. Ask the User. `input()` always gives text, so a number needs `int(input())`. (Python User Input)
+9. Share It Out. `//` for each share, then `%` for what is left. `/` gives a decimal: a lesson of its own, or none. (Python Operators)
+10. The Whole Quiz: a name, a question, a check, the score, a sentence.
+
+The last lesson of a course, short or long, is the whole program with every line met so far, in the learner's hands: they order it, fill it, mend it, and add a line of their own. Say where to run it: a free online Python editor.
 
 ## Part 2: Many things
 1. Both, Either, Not. `and`, `or`, `not`, `elif`. Trap: `if x == 1 or 2`. (Python Booleans)
