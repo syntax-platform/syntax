@@ -1,5 +1,44 @@
 [
   {
+    "id": "v0.2.36",
+    "version": "v0.2.36",
+    "date": "2026-12-25",
+    "name": "Python Runs Here",
+    "intro": "Write Python inside a lesson, press Run, and see what it does.",
+    "banner": {
+      "place": "green-stars",
+      "word": "Python"
+    },
+    "noPicture": "Python pages show inside code courses that are made from now on.",
+    "parts": [
+      {
+        "title": "Code Lessons",
+        "points": [
+          {
+            "lead": "Real Python.",
+            "text": "It runs on your own phone or computer. Nothing to install."
+          },
+          {
+            "lead": "Programs that ask.",
+            "text": "Each test types an answer for you, a right one and a wrong one."
+          },
+          {
+            "lead": "Mistakes in plain words.",
+            "text": "The line that stopped is marked, with what to look for."
+          },
+          {
+            "lead": "Web page and SQL courses.",
+            "text": "First courses now build one thing, a bit more each lesson."
+          },
+          {
+            "lead": "Where to find them.",
+            "text": "In courses an AI makes on the Beta site first."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.35",
     "version": "v0.2.35",
     "date": "2026-12-25",
