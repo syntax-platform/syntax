@@ -24,7 +24,7 @@ import './create.css'
 import './firstTime.css'
 
 // Both draw pages of lessons, and the maths they need is large: the page itself is here at once.
-const CreateSpace = lazyPage('Create', () => import('./space/CreateSpace').then(mod => mod.CreateSpace))
+export const CreateSpace = lazyPage('Create', () => import('./space/CreateSpace').then(mod => mod.CreateSpace))
 const CourseFlow = lazyPage('Your Course', () => import('./flow').then(mod => mod.CourseFlow))
 // Somebody who makes courses opens on their own place, so its file comes along with this one.
 if (import.meta.env.MODE !== 'test' && keptMakes()) void CreateSpace.preload()

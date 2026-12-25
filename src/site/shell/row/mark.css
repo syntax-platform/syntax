@@ -107,10 +107,25 @@
     --mark-at: 46svh;
   }
 
-  /* From the edge the row stands on, so that its halves stay with the row while the browser's own bar comes and goes. */
-  .sx-home-mark {
-    top: auto;
-    bottom: calc(100svh - var(--mark-at) - var(--mark-size) / 2);
+  /* Where the S stands on every page: the beginning of the bar. */
+  .sx-corner {
+    --corner: 34px;
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + (var(--notch-high) - env(safe-area-inset-top, 0px) - var(--corner)) / 2);
+    left: var(--sx-shell-pad);
+    width: var(--corner);
+    height: var(--corner);
+    visibility: hidden;
+  }
+
+  .sx-dock[data-home='open'] .sx-home-mark {
+    z-index: calc(var(--sx-z-bar) + 1);
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-corner {
+    --corner: 30px;
   }
 }
 

@@ -1,5 +1,32 @@
 [
   {
+    "id": "v0.2.11",
+    "version": "v0.2.11",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "New Phone Bar",
+    "intro": "A big new bar at the bottom of a phone, and pages that open the moment you tap.",
+    "parts": [
+      {
+        "title": "On a Phone",
+        "points": [
+          {
+            "lead": "A bigger bar.",
+            "text": "Home, Library, Community and Create sit at the bottom, easy to reach, and light up when you touch them."
+          },
+          {
+            "lead": "Pages open at once.",
+            "text": "They are made ready ahead of time, so there is no slide, no blank page and no grey boxes."
+          },
+          {
+            "lead": "Typing in a pop-up.",
+            "text": "The whole pop-up stays above the keyboard."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.10",
     "version": "v0.2.10",
     "date": "2026-12-24",

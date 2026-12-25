@@ -1,10 +1,13 @@
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { routePreloadProps } from '../../frame/routePreload'
+import { useMedia } from '../../ui/useMedia'
+import { HAND } from '../hand'
 import type { NavigateOptions } from '../place'
 import { PLACES } from '../placeList'
 import { TheS } from '../TheS'
 import { placeHalves } from './fold'
 import { House } from './House'
+import { Tabs } from './Tabs'
 import '../../ui/line/line.css'
 import './row.css'
 import './mark.css'
@@ -18,14 +21,15 @@ export interface RowProps {
 
 /**
  * The S and the row of places, over every page. Home closed is only the S; open, the row between its halves; on a page,
- * the row with the house beside it. `data-home` is how Home is, or how it was left under the page.
+ * the row with the house beside it. In a hand the places are tabs, always there, and the S of an open Home goes to its
+ * corner of the bar. `data-home` is how Home is, or how it was left under the page.
  */
 export function Row({ path, open, onOpen, onNavigate }: RowProps) {
   const at = path !== '/' ? 'page' : open ? 'open' : 'closed'
   const [home, setHome] = useState(at === 'closed' ? 'closed' : 'open')
   if (at !== 'page' && home !== at) setHome(at)
+  const hand = useMedia(HAND)
   const root = useRef<HTMLDivElement>(null)
-  const row = useRef<HTMLElement>(null)
 
   useLayoutEffect(() => {
     const el = root.current!
@@ -37,21 +41,20 @@ export function Row({ path, open, onOpen, onNavigate }: RowProps) {
     }
     put()
     // On a phone the height changes with every scroll, as the browser's own bar comes and goes, and nothing here moves with it.
-    const hand = window.matchMedia?.('(max-width: 899px)')
     let wide = window.innerWidth
     const resized = () => {
-      if (hand?.matches && window.innerWidth === wide) return
+      if (hand && window.innerWidth === wide) return
       wide = window.innerWidth
       put()
     }
     window.addEventListener('resize', resized)
     const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(put)
-    sizes?.observe(row.current!)
+    sizes?.observe(el.querySelector('.sx-places, .sx-corner')!)
     return () => {
       window.removeEventListener('resize', resized)
       sizes?.disconnect()
     }
-  }, [])
+  }, [hand])
 
   const press = (to: string) => (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -61,30 +64,37 @@ export function Row({ path, open, onOpen, onNavigate }: RowProps) {
 
   return (
     <div ref={root} className="sx-dock" data-at={at} data-home={home} data-testid="row">
-      <nav ref={row} className="sx-places" aria-label="Places" inert={at === 'closed' || undefined}>
-        <a href="/" className="sx-dock-house" data-line="" aria-label="Home" title="Home" data-testid="place-home" inert={at !== 'page' || undefined} onClick={press('/')}>
-          <span className="sx-dock-ground sx-notch" aria-hidden="true" />
-          <House />
-        </a>
-        <span className="sx-dock-ground sx-notch" aria-hidden="true" />
-        <span className="sx-dock-ground sx-dock-wide sx-notch" aria-hidden="true" />
-        <i data-slot="left" />
-        {PLACES.map(place => (
-          <a
-            key={place.id}
-            href={place.path}
-            className="sx-place"
-            data-line=""
-            aria-current={place.within.test(path) ? 'page' : undefined}
-            data-testid={`place-${place.id}`}
-            {...routePreloadProps(place.path)}
-            onClick={press(place.path)}
-          >
-            {place.label}
+      {hand ? (
+        <>
+          <i className="sx-corner" />
+          <Tabs path={path} onNavigate={onNavigate} />
+        </>
+      ) : (
+        <nav className="sx-places" aria-label="Places" inert={at === 'closed' || undefined}>
+          <a href="/" className="sx-dock-house" data-line="" aria-label="Home" title="Home" data-testid="place-home" inert={at !== 'page' || undefined} onClick={press('/')}>
+            <span className="sx-dock-ground sx-notch" aria-hidden="true" />
+            <House />
           </a>
-        ))}
-        <i data-slot="right" />
-      </nav>
+          <span className="sx-dock-ground sx-notch" aria-hidden="true" />
+          <span className="sx-dock-ground sx-dock-wide sx-notch" aria-hidden="true" />
+          <i data-slot="left" />
+          {PLACES.map(place => (
+            <a
+              key={place.id}
+              href={place.path}
+              className="sx-place"
+              data-line=""
+              aria-current={place.within.test(path) ? 'page' : undefined}
+              data-testid={`place-${place.id}`}
+              {...routePreloadProps(place.path)}
+              onClick={press(place.path)}
+            >
+              {place.label}
+            </a>
+          ))}
+          <i data-slot="right" />
+        </nav>
+      )}
       <button
         type="button"
         className="sx-home-mark"

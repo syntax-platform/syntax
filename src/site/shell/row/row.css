@@ -1,4 +1,4 @@
-/* The row of places (Row.tsx), on one ground at the top edge of the window or, held in a hand, at the bottom one. On Home
+/* The row of places (Row.tsx), on one ground at the top edge of the window; held in a hand they are tabs (tabs.css). On Home
    the halves of the S stand at either end of the names, on a wider ground; on a page the ground is only as wide as the
    names, and the house has one of its own, which comes out from under them. The names stay where they are (sheet.css). */
 .sx-places {
@@ -113,109 +113,8 @@
   height: calc(var(--place-size) * 0.94);
 }
 
-/* ---- In a hand it stands on the bottom edge, under the thumb ---- */
-@media (max-width: 899px) {
-  :root {
-    /* The bar a phone has at its bottom edge is thinner than the room it asks for. */
-    --bottom-safe: max(0px, env(safe-area-inset-bottom, 0px) - 12px);
-    /* How much of the bottom of a page the row covers. */
-    --sx-row-room: calc(74px + var(--bottom-safe));
-  }
-
-  .sx-dock {
-    /* From side to side of the narrowest phone, both halves of the S with it, whatever the size of text is set to. */
-    --place-size: min(5.35vw, 1.85rem);
-    /* On a page the house and the names together stand in the middle. */
-    --row-aside: calc((var(--place-size) + 38px) / 2);
-  }
-
-  .sx-places {
-    --notch-round: 24px;
-    --slot: calc(var(--place-size) * 1.45);
-    --line-up: calc(var(--bottom-safe) + 12px);
-    top: auto;
-    bottom: 0;
-    height: var(--sx-row-room);
-    padding: 0 12px var(--bottom-safe);
-    /* A hair of an edge, where the ground stands over a page of its own colour. */
-    filter: drop-shadow(0 0 0.8px color-mix(in srgb, var(--sx-notch-full) 55%, transparent));
-  }
-
-  .sx-dock[data-at='closed'] .sx-places {
-    transform: translateY(100%);
-  }
-
-  .sx-dock[data-at='page'] .sx-places {
-    transform: translateX(var(--row-aside));
-  }
-
-  .sx-dock .sx-notch {
-    border-radius: var(--notch-round) var(--notch-round) 0 0;
-  }
-
-  .sx-dock .sx-notch::before,
-  .sx-dock .sx-notch::after {
-    top: auto;
-    bottom: 0;
-    background: radial-gradient(circle at 0 0, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
-  }
-
-  [data-slot] {
-    height: calc(var(--place-size) * 1.04);
-  }
-
-  .sx-place {
-    --place-room: min(1.4vw, 14px);
-  }
-
-  .sx-dock .sx-dock-house {
-    --line-in: 14px;
-    width: calc(var(--place-size) + 30px);
-    padding: 0 0 var(--bottom-safe);
-  }
-
-  .sx-dock-house > .sx-house {
-    width: calc(var(--place-size) * 1.25);
-    height: calc(var(--place-size) * 1.25);
-  }
-}
-
-/* A phone has no room for a ground round each: one, from side to side, joined to the browser's own bar under it. */
-@media (max-width: 639px) {
-  :root {
-    --sx-row-room: calc(62px + var(--bottom-safe));
-  }
-
-  .sx-dock::before {
-    content: '';
-    position: fixed;
-    z-index: calc(var(--sx-z-bar) - 2);
-    right: 0;
-    bottom: 0;
-    left: 0;
-    height: var(--sx-row-room);
-    border-radius: 22px 22px 0 0;
-    background: var(--sx-notch);
-    box-shadow: 0 0 0 0.8px color-mix(in srgb, var(--sx-notch-full) 14%, transparent);
-    transition: transform var(--sx-travel) var(--sx-ease-place);
-  }
-
-  .sx-dock[data-at='closed']::before {
-    transform: translateY(calc(100% + 2px));
-  }
-
-  .sx-places {
-    filter: none;
-  }
-
-  .sx-dock .sx-dock-ground {
-    display: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .sx-places,
-  .sx-dock::before {
+  .sx-places {
     transition: none;
   }
 }

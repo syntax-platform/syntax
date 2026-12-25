@@ -7,8 +7,15 @@ const KEEP = new Set(['library', 'community', 'maker', 'profile', 'settings', 'a
  * The pages already opened, each in its own place, so a swap from Community to the Library is a change of which one is
  * shown. A page out of sight keeps what is on it, and `Activity` stops everything it runs: its keys, timers and asks.
  */
-export function KeptPages({ pageKey, showing, children }: { pageKey: string; showing: boolean; children: ReactNode }) {
+export function KeptPages({ pageKey, showing, ahead, children }: {
+  pageKey: string
+  showing: boolean
+  /** Pages nobody has opened yet, drawn out of sight while there is nothing else to do, so the first press finds them there. */
+  ahead: ReadonlyMap<string, ReactNode>
+  children: ReactNode
+}) {
   const kept = useRef(new Map<string, ReactNode>())
+  for (const [key, page] of ahead) if (!kept.current.has(key)) kept.current.set(key, page)
   if (showing && KEEP.has(pageKey)) kept.current.set(pageKey, children)
   return (
     <>

@@ -41,12 +41,3 @@ export function useMakes(): boolean | null {
   if (settled && !account) return false
   return keptMakes() ?? (connections.status === 'problem' ? false : null)
 }
-
-/** Asks before Create is ever opened, so that its first visit starts on the right page too. Draws nothing. */
-export default function AskMakes({ onKnown }: { onKnown: () => void }) {
-  const makes = useMakes()
-  useEffect(() => {
-    if (makes !== null) onKnown()
-  }, [makes, onKnown])
-  return null
-}

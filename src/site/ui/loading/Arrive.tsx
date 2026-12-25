@@ -108,7 +108,8 @@ export function Arrive({ state, shape, problem, children, ...wait }: ArriveProps
       }
       return
     }
-    const seen = performance.now() - shownAt.current
+    // A page drawn ahead, out of sight, never showed its wait: there is nothing to take away.
+    const seen = shownAt.current ? performance.now() - shownAt.current : -1
     if (seen < 0) {
       place.current = null
       return setPhase('over')

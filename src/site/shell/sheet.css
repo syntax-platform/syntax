@@ -57,11 +57,6 @@ html:not([data-travel='sheet']) .sx-shell:not([data-place='home'], [data-ground=
   opacity: 0;
 }
 
-/* Its halves stay at the ends of the row, which in a hand stands a little aside on a page. */
-.sx-dock[data-at='page'][data-home='open'] .sx-home-mark {
-  translate: var(--row-aside, 0px);
-}
-
 /* ---- On the way ---- */
 html[data-travel='sheet'] .sx-shell :is(.sx-shell-start, .sx-home *, .sx-dock *) {
   transition: none;
@@ -71,26 +66,6 @@ html[data-travel='sheet'] .sx-shell .sx-site-main,
 html[data-travel='sheet'] .sx-shell .sx-dock :is(.sx-places, .sx-dock-house) {
   visibility: visible;
   transition: transform var(--sheet);
-}
-
-html[data-travel='sheet'] .sx-dock::before {
-  transition: transform var(--sheet);
-}
-
-/* In a hand the house has no ground to slide out from under, so it and the S take turns. */
-@media (max-width: 639px) {
-  .sx-dock:not([data-at='page']) .sx-dock-house {
-    opacity: 0;
-    transform: none;
-  }
-
-  html[data-travel='sheet'] .sx-shell .sx-dock .sx-dock-house {
-    transition: opacity 90ms;
-  }
-
-  html[data-travel='sheet'] .sx-shell .sx-dock[data-at='page'] .sx-dock-house {
-    transition: opacity 160ms 110ms;
-  }
 }
 
 html[data-travel='sheet'] .sx-shell .sx-home,
