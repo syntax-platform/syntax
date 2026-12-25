@@ -29,6 +29,12 @@ test('a reader sees the question, the right answer and the replies, and no sign 
   assert.doesNotMatch(text, /syntax|choose-one|fill-gaps|\bp1\b/i)
 })
 
+test('a typed answer is shown as the learner types it, never as the maths it was worked out from', () => {
+  const shown = (sameAs: string, row: unknown[]) => asText(fromCourse({ ...COURSE, lessons: [{ id: 'a', name: 'A', pages: [{ id: 'p', kind: 'keypad', input: { prompt: 'What does it print?', sameAs, form: 'number', worked: { shown: row } } }] }] } as unknown as CourseDoc))
+  assert.match(shown('0 + 1', ['1']), /Right: 1 \(or anything equal to it\)/)
+  assert.match(shown('2/6', [{ box: 'fraction', rows: [['1'], ['3']] }]), /Right: 1\/3 /)
+})
+
 test('counting', () => {
   const counts = measure(plain)
   assert.equal(counts.questions, 2)

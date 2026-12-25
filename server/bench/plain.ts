@@ -51,6 +51,9 @@ function above(part: Record<string, any>): Part {
   return { show: `A moving picture: ${JSON.stringify(part)}` }
 }
 
+/** What the learner would type. `sameAs` is the maths it is worked out from, such as "0 + 1", and never the answer. */
+const typed = (row: any[] = []): string => row.map(item => (typeof item === 'string' ? item : item.box === 'fraction' ? item.rows.map(typed).join('/') : `${item.box}(${item.rows.map(typed).join(', ')})`)).join('')
+
 function main(page: PageDoc): Part[] {
   const q = page.input as Record<string, any>
   const options = (right: (id: string) => boolean): Option[] => q.choices.map((c: any) => (right(c.id) ? { text: c.label, right: true } : { text: c.label, reply: c.hint }))
@@ -64,7 +67,7 @@ function main(page: PageDoc): Part[] {
     case 'match-pairs': return [ask('match pairs', q.pairs.map((p: any) => `${p.left} = ${p.right}`).join('; '))]
     case 'put-in-order': return [ask('put in order (shown mixed up)', q.items.map((i: any) => i.label).join(' > '))]
     case 'fill-gaps': return [{ show: q.text }, ask(`fill the gaps from tiles: ${[...q.answers, ...q.extra ?? []].sort().join(' | ')}`, [q.answers, ...q.also ?? []].map((way: string[]) => way.join(' | ')).join('   or   '), { wrong: replies('put') })]
-    case 'keypad': return [ask(`type the answer${q.before ? ` after ${q.before}` : ''}${q.after ? ` before ${q.after}` : ''}`, `${q.worked?.show ?? q.worked?.text ?? q.sameAs} (or anything equal to it${q.form && !['any', 'number'].includes(q.form) ? `, written as: ${q.form}` : ''})`, { wrong: replies('entry'), otherwise: 'a line worked out from the maths, such as whether it is too large or too small' })]
+    case 'keypad': return [ask(`type the answer${q.before ? ` after ${q.before}` : ''}${q.after ? ` before ${q.after}` : ''}`, `${typed(q.worked?.shown) || q.sameAs} (or anything equal to it${q.form && !['any', 'number'].includes(q.form) ? `, written as: ${q.form}` : ''})`, { wrong: replies('entry'), otherwise: 'a line worked out from the maths, such as whether it is too large or too small' })]
     case 'build-from-tiles': return [ask(`build ${q.line}${q.equalTo ? ` so that it equals ${q.equalTo}` : ''} from tiles: ${q.tiles.join(' | ')}`, `any placing that is true`, { wrong: replies('tiles') })]
     case 'plot': return q.goal ? [{ show: plot(q) }, ask('move things on the graph until it is right', q.goal.say)] : [{ say: q.prompt }, { show: `${plot(q)} The learner plays with it, and nothing is asked.` }]
     case 'write-code': return [{ show: code([q.above, q.code, q.below].filter(Boolean).join('\n')) }, ask('write code, which is run and tested', q.solution, { wrong: q.tests?.filter((t: any) => t.hint).map((t: any) => ({ when: `fails ${t.run ?? 'the test'}`, reply: t.hint })) })]
