@@ -26,7 +26,7 @@ const SIGN: Partial<Record<TileLook, 'tick' | 'cross'>> = { right: 'tick', shown
 // A formula is as long as what it draws, not as the letters that spell it.
 export const drawn = (label: string) => (label.includes('$') ? plain(label).replace(/\\[a-z]+|[{}^_\\\s]/gi, '') : plain(label))
 
-const WIDE = /[WMmw@%=+<>\u2212\u00d7]/
+const WIDE = /[-WMmw@%=+<>\u2212\u00d7]/
 const NARROW = /[iljtfI.,:;'!| ]/
 /** How long words stand on one line, counted in letters of a middle width. A sign in a formula has a space on each side. */
 export function lineOf(label: string): number {
