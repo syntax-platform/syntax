@@ -188,6 +188,10 @@
 }
 
 @media (max-width: 639px) {
+  .sx-lesson-prize .sx-pixels {
+    width: min(56vw, 27svh, 300px);
+  }
+
   .sx-lesson-end .sx-lesson-facts > div {
     padding-inline: 2px;
   }

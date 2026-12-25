@@ -77,11 +77,13 @@ export function LessonEnd({ reading, name, pages = [], live = true, finishedLess
       <h1 tabIndex={-1}><small>{title}</small> <span>{name}</span></h1>
       {names.length ? <ul className="sx-lesson-names" aria-label="New Words">{names.map(one => <li key={one}><Rich text={one} /></li>)}</ul> : null}
       {course && <LessonSteps total={lessons} done={finishedLessons} animate />}
+      {course && <p className="sx-sr">{finishedLessons} of {lessons} lessons finished</p>}
       <dl className="sx-lesson-facts">
         {asked ? <div><dt>{solved === 1 ? 'question solved' : 'questions solved'}</dt><dd>{count(solved)}</dd></div> : null}
         {asked && first * 2 >= asked ? <div><dt>right first time</dt><dd>{count(first)}</dd></div> : null}
         <div><dt>in this lesson</dt><dd>{count(minutes)} min</dd></div>
-        <div><dt>{lessons === 1 ? 'lesson finished' : 'lessons finished'}</dt><dd>{count(finishedLessons)} of {lessons}</dd></div>
+        {/* With a course the bar above shows it. */}
+        {course ? null : <div><dt>{lessons === 1 ? 'lesson finished' : 'lessons finished'}</dt><dd>{count(finishedLessons)} of {lessons}</dd></div>}
       </dl>
     </div>
   )
