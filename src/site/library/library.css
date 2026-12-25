@@ -103,7 +103,7 @@
   outline-offset: 2px;
 }
 
-@container list (max-width: 400px) {
+@container list (max-width: 280px) {
   .sx-library-tools .sx-filter-trigger-label,
   .sx-library-tools .sx-filter-chev {
     display: none;

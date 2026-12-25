@@ -228,6 +228,11 @@
     --notch-high: var(--sx-bar-room);
   }
 
+  /* A newer iPhone paints its own strip above Home in this colour, so the bar's end hangs from it. */
+  body:has(> #root > .sx-shell[data-ground='none']) {
+    background-color: var(--sx-notch);
+  }
+
   .sx-shell-bar[data-at='page'] {
     --sx-notch: var(--sx-bg);
     background: var(--sx-bg);
