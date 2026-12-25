@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { withPicturesLike } from '../src/drawing/like.js'
-import { DrawingFigure, builtInKinds, takeHoldKind } from '../src/index.js'
+import { DrawingFigure, builtInKinds, lightsOn, partInWords, partTrouble, takeHoldKind, withoutParts } from '../src/index.js'
 import { readKind } from '../src/schema.js'
 
 const door = { type: 'card', looks: 'shop', title: 'Hill Gym', lines: ['Each visit: 5'] }
@@ -51,4 +51,35 @@ test('the length of the lines of a row can be what is pulled', () => {
 
 test('a number that only follows is asked for as a formula', () => {
   expect(said({ values: { d: { from: 1, to: 10 }, k: { from: 2, to: 20 } }, draw: [{ type: 'line', from: [0, 0], to: ['d', 0], hold: 'd' }, { type: 'sum', says: '{k}' }] }, 'k = 10')).toContain('"k": "2 * d"')
+})
+
+const board = DrawingFigure.parse({
+  type: 'drawing', says: 'A gym, its tickets and its bill.', values: { n: 3, bill: '5 * n + 20' },
+  draw: [door, { type: 'row', of: 'ticket', count: 'n' }, { type: 'sum', says: '5x + 20 = {bill}' }, { type: 'bars', bars: [{ name: 'Hill', value: 'bill' }, { name: 'Lake', value: 30 }] }],
+})
+const above = { before: [{ figure: board }] } as Parameters<typeof partTrouble>[0]
+
+test('a value lights all that hangs on it, and copied words light only themselves', () => {
+  const [card, row, sum, bars] = board.draw as any[]
+  expect([...lightsOn(board, 'n').keys()]).toEqual([row, sum, bars.bars[0]])
+  expect(lightsOn(board, 'x').get(sum)).toEqual({ letters: [[1, 2]] })
+  expect(lightsOn(board, 'Each visit: 5').get(card)).toEqual({ lines: [0] })
+  expect([...lightsOn(board, 'Lake').keys()]).toEqual([bars.bars[1]])
+})
+
+test('what a drawing has not is refused with what it has, and nth counts', () => {
+  expect(partTrouble(above, { on: 'x' })).toBeNull()
+  expect(partTrouble(above, { on: 'pool' })).toMatch(/"pool" is not in the picture above\. It has: "n", "bill", "Hill Gym"/)
+  expect(partTrouble(above, { on: '5', nth: 2 })).toBeNull()
+  expect(partTrouble(above, { on: '5', nth: 3 })).toMatch(/"nth" is 3/)
+  expect(partTrouble(above, { on: 'visi' })).not.toBeNull()
+})
+
+test('a listener hears what a value lights by its name', () => {
+  expect(partInWords(board, { on: 'n' })).toBe('tickets, 5x + 20 =, Hill')
+  expect(partInWords(board, { on: 'x' })).toBe('x')
+})
+
+test('a Syntax that knows no drawing is given what it says', () => {
+  expect(withoutParts({ kind: 'keypad', before: [{ figure: board }], input: { prompt: 'How much?' } }).before).toEqual([{ text: board.says }])
 })

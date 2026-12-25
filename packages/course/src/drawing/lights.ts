@@ -1,4 +1,5 @@
 // What a sentence beside a drawing can speak of: words copied from it, or the name of a value and all that hangs on it.
+import type { PartsOf } from '../figures/parts.js'
 import { namesIn } from '../kinds/formula.js'
 import { bracesIn, isRange, partsOf, ruleOf } from './machine.js'
 import type { Picture, Thing } from './schema.js'
@@ -72,3 +73,16 @@ export function lightsOn(picture: Picture, on: string, nth?: number): Lights {
 
 /** All that can be spoken of, as it is written in `on`. */
 export const canLight = (picture: Picture): string[] => [...new Set([...Object.keys(picture.values).filter(name => lightsOn(picture, name).size), ...[...textsOf(picture)].map(({ text }) => text.trim())])].filter(Boolean)
+
+/** A part as a listener is told of it. */
+function heardAs(part: Thing): string {
+  const name = 'name' in part && part.name ? part.name : 'title' in part && part.title ? part.title : 'says' in part && typeof part.says === 'string' ? part.says : ''
+  const plain = name.replace(/\{[^{}]*\}/g, '').replace(/\s+/g, ' ').trim()
+  return plain || (part.type === 'row' ? `${part.of}s` : part.type === 'thing' ? part.what : part.type ?? 'part')
+}
+
+export const drawingParts: PartsOf<Picture> = {
+  names: canLight,
+  times: (picture, on) => [...spotsOf(picture, on.trim())].length,
+  inWords: (picture, { on, nth }) => (Object.hasOwn(picture.values, on) ? [...new Set([...lightsOn(picture, on, nth).keys()].map(part => heardAs(part as Thing)))].slice(0, 3).join(', ') : on),
+}

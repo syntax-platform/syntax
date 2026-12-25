@@ -46,6 +46,13 @@ or taps it, `goal` is a test on its values, and everything that meets the goal i
 picture and refuses a goal that nothing meets, a handle that moves nothing, and marks that are not there. An AI is told
 of it by `drawingInWords`, read from the same schema. A later page can send `"like": 0` and only what changes; it is kept
 whole (`withPicturesLike`).
+
+A `text` page has a `body`, or two or three `parts` (`{ say, on?, nth? }`) that light what they speak of in the figure
+above. A figure that can be lit has a line in `PARTS` (`src/figures/parts.ts`) with the names it has and how often each
+stands there, and its drawing is given `lit`. There are two. `program` is a small program with the values and the screen
+it really ends with. In a `drawing`, `on` is words copied from it, or a value, which lights all that hangs on it.
+`withoutParts` gives the same page as plain text and code, for a Syntax that does not know them.
+
 An entry can also hold a goal-free `plot`, or an HTTPS `picture` with `alt`.
 Use `[[rise|change in height]]` to define a word.
 

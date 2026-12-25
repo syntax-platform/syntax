@@ -1,6 +1,6 @@
 // The parts of a drawing that need no place: rows of things, cards, bars, a balance, a line of maths and a table. They
 // stand one under the other and never touch, whatever numbers they are given.
-import { useMemo, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { amountOf, bracesIn, fillWords, isTrue, partsOf, pickedParts, rangesOf, sayNumber, tapsOf, worthOf, type Block, type Lit, type Picture, type RowThing } from '@syntax-platform/course'
 import { Rich } from '../core/Rich'
 import { Beam } from './Beam'
@@ -348,14 +348,18 @@ function Live({ text, ...part }: PartProps & { text: string }) {
 }
 
 /** The letters that are spoken of in the colour of what matters, the others quieter. */
-function Spelled({ text, letters, ...part }: PartProps & { text: string; letters: readonly [number, number][] }) {
+function Spelled({ text, letters, spoken, ...part }: PartProps & { text: string; letters: readonly [number, number][]; spoken: boolean }) {
   const ends = [0, ...letters.flat(), text.length]
-  return ends.slice(1).map((to, i) => { const from = ends[i]!, piece = text.slice(from, to); return piece ? <span key={from} data-part="" data-quiet={i % 2 ? undefined : ''} className={i % 2 ? 'c-one d-live' : undefined}><Live {...part} text={piece} /></span> : null })
+  return ends.slice(1).map((to, i) => { const from = ends[i]!, piece = text.slice(from, to); return piece ? <span key={from} data-part="" data-quiet={spoken && !(i % 2) ? '' : undefined} className={spoken && i % 2 ? 'c-one d-spoken' : undefined}><Live {...part} text={piece} /></span> : null })
 }
 
 export function Sum({ thing, room: _, lit, ...part }: Props<'sum'>) {
   const { doing, handling, onTap } = part
-  if (!thing.tap) return <p className="d-sum">{lit && lit !== true && 'letters' in lit ? <Spelled {...part} text={thing.says} letters={lit.letters} /> : <Live {...part} text={thing.says} />}</p>
+  // It stays cut where it was cut, so the rest can come back as softly as it went.
+  const letters = lit && lit !== true && 'letters' in lit ? lit.letters : null
+  const [cut, setCut] = useState(letters)
+  if (letters && letters !== cut) setCut(letters)
+  if (!thing.tap) return <p className="d-sum">{cut ? <Spelled {...part} text={thing.says} letters={letters ?? cut} spoken={!!letters} /> : <Live {...part} text={thing.says} />}</p>
   const on = Array.isArray(doing[thing.tap]) ? doing[thing.tap] as number[] : []
   return (
     <p className="d-sum" role="radiogroup">
@@ -419,7 +423,7 @@ export function Table({ thing, room, lit, ...part }: Props<'table'>) {
   )
 }
 
-export function BlockView(props: PartProps & { thing: Block; room: Room }) {
+export function BlockView(props: PartProps & { thing: Block; room: Room; lit?: Lit }) {
   switch (props.thing.type) {
     case 'row': return <Row {...props} thing={props.thing} />
     case 'bars': return <Bars {...props} thing={props.thing} />

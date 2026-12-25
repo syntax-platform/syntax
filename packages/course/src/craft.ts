@@ -7,6 +7,7 @@ import { drawingFaults } from './drawing/check.js'
 import { claimTrouble } from './figures/bar-claim.js'
 import { assemble, fillOfKey, shapeOf, type BuildFromTilesInput } from './parts/build-from-tiles/declaration.js'
 import { lineTrouble } from './figures/number-line.js'
+import { partTrouble, saysOf, type TextPart } from './figures/parts.js'
 import type { KindRegistry } from './kinds.js'
 import { lostMarks } from './kinds/passage.js'
 import type { Problem } from './problems.js'
@@ -16,6 +17,8 @@ export const craftFixes = {
   'reading-run': 'Put a page to do after the first or second of them, so the learner uses each thing as they meet it.',
   'reading-most': 'Add pages where the learner uses what was just explained.',
   'reading-long': 'Say one thing on this page, in two or three short sentences. Give the next thing its own page after a question, or leave it out.',
+  'parts-long': 'Say what it does, then the new word: about 35 words in all the parts together.',
+  'part-not-there': 'Copy "on" exactly from the picture in "before". Only the last part may leave it out.',
   'page-heavy': 'Shorten the choices to a few words each, and the question to one sentence. A text to read goes on a page of its own before the questions.',
   'mark-not-there': 'Copy the words of "mark" exactly from the passage page before it, or leave "mark" out.',
   'reading-list': 'Ask with it instead: match-pairs for names and meanings, put-in-order for steps, choose-many for what belongs.',
@@ -49,6 +52,8 @@ type Code = keyof typeof craftFixes
 
 /** The most words on a page of reading, code left out: one idea with its example. */
 export const READING_WORDS = 70
+/** The most words in the parts beside a picture. The advice is about 35, and a few more are no fault. */
+export const PARTS_WORDS = 45
 /** The most words on a page that asks something, choices included. */
 export const ASKING_WORDS = 95
 /** Of a lesson's pages, the share that may be only for reading. Explaining is not the fault: the course its learner
@@ -133,12 +138,18 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
   if (isReading(page)) {
     // Somebody's own writing may be about anything. An explanation is held to what a text page is held to.
     if (page.kind === 'passage' && (input.author || input.source || input.form === 'poem')) return found
-    const field = page.kind === 'passage' ? 'text' : 'body'
-    const body = String(input[field] ?? '')
+    const parts = page.kind === 'text' ? input.parts as TextPart[] | undefined : undefined
+    const field = page.kind === 'passage' ? 'text' : parts ? 'parts' : 'body'
+    const body = page.kind === 'passage' ? String(input.text ?? '') : saysOf(input)
+    parts?.forEach(({ on, nth }, n) => {
+      const trouble = on === undefined ? null : partTrouble(page, { on, nth })
+      if (trouble) found.push({ code: 'part-not-there', field: `parts[${n}].on`, message: trouble })
+    })
     const items = body.match(LIST_LINE)?.length ?? 0
     if (items >= 3 && (page.kind === 'text' || items > body.split('\n').filter(line => line.trim()).length / 2)) found.push({ code: 'reading-list', field, message: `This is a list of ${items} things to read. Nobody learns from a list they only look at.` })
     const long = wordCount(body)
-    if (page.kind === 'text' && long > READING_WORDS) found.push({ code: 'reading-long', field: 'body', message: `This is ${long} words to read, and ${READING_WORDS} is the most.` })
+    if (parts && long > PARTS_WORDS) found.push({ code: 'parts-long', field, message: `These parts are ${long} words, and ${PARTS_WORDS} is the most.` })
+    if (page.kind === 'text' && !parts && long > READING_WORDS) found.push({ code: 'reading-long', field: 'body', message: `This is ${long} words to read, and ${READING_WORDS} is the most.` })
     if (ABOUT_THE_COURSE.test(body)) found.push({ code: 'about-the-course', field, message: 'This talks about the course instead of the subject.' })
     if (SENDS_AWAY.test(body)) found.push({ code: 'sends-away', field, message: 'This sends the learner out of the lesson to work somewhere else.' })
     return found
@@ -188,7 +199,7 @@ export const NUMBERED = /^(?:(?:lesson|part|chapter|unit|module) )?\d+ ?[.:Â·)â€
 export const isCrowdedName = (name: string) => LISTS_SUBJECTS.test(name)
 
 const showsCode = (page: PageDoc) => page.kind === 'read-code' || page.kind === 'write-code' || !!(page.input as { language?: unknown }).language
-  || !!page.before?.some(part => 'figure' in part && part.figure.type === 'code') || /```/.test(String((page.input as { body?: unknown }).body ?? ''))
+  || !!page.before?.some(part => 'figure' in part && (part.figure.type === 'code' || part.figure.type === 'program')) || /```/.test(String((page.input as { body?: unknown }).body ?? ''))
 const writesCode = (page: PageDoc) => page.kind === 'fill-gaps' || page.kind === 'write-code'
 
 /** The kinds a learner goes through, each run of one kind counted once. */

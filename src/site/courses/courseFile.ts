@@ -1,4 +1,4 @@
-import type { CourseDoc } from '@syntax-platform/course'
+import { withoutParts, type CourseDoc } from '@syntax-platform/course'
 import { checkSiteCourse } from './checkSiteCourse'
 import { makerName } from './maker'
 
@@ -43,6 +43,7 @@ function needsNewerServer(doc: CourseDoc): boolean {
 /** A course a person adds. One the server would refuse is refused here, or it would stay on this device and nobody would say so. */
 export function readAddedCourse(raw: unknown): Read {
   const read = readCourse(raw)
+  if (read.ok) read.course.doc = { ...read.course.doc, lessons: read.course.doc.lessons.map(lesson => ({ ...lesson, pages: lesson.pages.map(withoutParts) })) }
   return read.ok && needsNewerServer(read.course.doc) ? { ok: false, errors: ['This course needs a newer Syntax server to be saved.'] } : read
 }
 

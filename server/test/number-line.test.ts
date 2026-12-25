@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { CourseDoc } from '@syntax-platform/course'
-import { figuresNotShown } from '../src/tools.ts'
+import { asShownTo, figuresNotShown } from '../src/tools.ts'
 
 const course = (...ids: string[]) => ({
   schemaVersion: 1, levelSize: 5, id: 'c', kind: 'course', name: 'C',
@@ -23,4 +23,13 @@ test('older tools are refused a drawing, and told it is a drawing', () => {
   const [problem] = figuresNotShown({ kind: 'ai', tools: 'stable' }, drawn)
   assert.equal(problem?.message, 'These tools cannot show a drawing.')
   assert.deepEqual(figuresNotShown({ kind: 'ai', tools: 'stable' }, drawn, drawn), [])
+})
+
+test('older tools are given words that light a picture as plain text', () => {
+  const said = {
+    schemaVersion: 1, levelSize: 5, id: 'c', kind: 'course', name: 'C',
+    lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind: 'text', before: [{ figure: { type: 'program', language: 'python', code: 'print(1)' } }], input: { parts: [{ say: 'One.', on: 'print' }, { say: 'Two.' }] } }] }],
+  } as CourseDoc
+  assert.deepEqual(asShownTo({ kind: 'ai', tools: 'stable' }, said).lessons[0]!.pages[0]!.input, { body: 'One.\nTwo.' })
+  assert.equal(asShownTo({ kind: 'person' }, said), said)
 })

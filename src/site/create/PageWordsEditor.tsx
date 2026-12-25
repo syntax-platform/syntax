@@ -1,5 +1,5 @@
 // One shared words editor for any Syntax PageDoc, used by the boards on Create's canvas.
-import type { PageDoc } from '@syntax-platform/course'
+import type { PageDoc, TextPart } from '@syntax-platform/course'
 import { Button, TextInput } from '../ui/action'
 import { Key } from '../ui/key'
 
@@ -53,6 +53,7 @@ export function PageWordsEditor({
   const input = (inputProp ?? (page?.input as PageInputMap | undefined) ?? {}) as PageInputMap
   const patch = (field: string, value: unknown) => onChange({ ...input, [field]: value })
   const choices = Array.isArray(input.choices) ? (input.choices as LabelItem[]) : []
+  const parts = Array.isArray(input.parts) ? (input.parts as TextPart[]) : []
   const items = Array.isArray(input.items) ? (input.items as LabelItem[]) : []
   const sliders = Array.isArray(input.sliders) ? (input.sliders as LabelItem[]) : []
   const pairs = Array.isArray(input.pairs) ? (input.pairs as PairItem[]) : []
@@ -109,6 +110,18 @@ export function PageWordsEditor({
           />
         </label>
       )}
+
+      {parts.map((part, idx) => (
+        <label key={idx} className="sx-edit-group">
+          <span className="sx-edit-label">{`Words, Part ${idx + 1}`}</span>
+          <textarea
+            className="sx-edit-input"
+            rows={compact ? 2 : 3}
+            value={part.say}
+            onChange={event => patch('parts', parts.map((one, i) => (i === idx ? { ...one, say: event.target.value } : one)))}
+          />
+        </label>
+      ))}
 
       {choices.length > 0 && (
         <div className="sx-edit-group">

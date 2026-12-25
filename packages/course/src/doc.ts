@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { DESIGNED_GRAPHS, SCHEMA_VERSION, type DesignedGraph } from './upgrade.js'
 import { Drawing } from './drawing/schema.js'
 import { NumberLine } from './figures/number-line.js'
+import { ProgramFigure } from './figures/program.js'
 import { Figure } from './parts/core/figure.js'
 import { SUBJECT_SHELVES } from './subjects.js'
 import { plotInput } from './kinds/plot.js'
@@ -14,7 +15,7 @@ import { plotInput } from './kinds/plot.js'
 export const PageContent = z.union([
   z.strictObject({ motion: z.enum(Object.keys(DESIGNED_GRAPHS) as [DesignedGraph, ...DesignedGraph[]]) }),
   z.strictObject({ text: z.string().min(1) }),
-  z.strictObject({ figure: z.discriminatedUnion('type', [Figure, NumberLine, Drawing]) }),
+  z.strictObject({ figure: z.discriminatedUnion('type', [Figure, NumberLine, Drawing, ProgramFigure]) }),
   z.strictObject({ plot: plotInput.refine(plot => !plot.goal, 'Put the goal on the main plot. A figure cannot ask a second question.') }),
   z.strictObject({ picture: z.string().url().regex(/^https:/), alt: z.string().trim().min(1) }),
 ])

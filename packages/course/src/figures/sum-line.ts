@@ -45,6 +45,8 @@ const list = (words: string[]) => (words.length < 2 ? words.join('') : `${words.
 
 export function sumInWords(walk: Walk, goal: number): string {
   const left = exact(goal - walk.end)
-  const sizes = walk.pieces.map(({ from, to }) => sayNumber(exact(to - from)))
-  return `${list(sizes)} ${sizes.length > 1 ? 'come' : 'comes'} to ${sayNumber(walk.end)}${left === 0 ? '' : `, ${sayNumber(Math.abs(left))} ${left > 0 ? 'short of' : 'past'} ${sayNumber(goal)}`}.`
+  const sizes = walk.pieces.map(({ from, to }) => exact(to - from))
+  const steps = sizes.map((size, i) => `${sayNumber(Math.abs(size))}${size < 0 ? ' back' : i ? ' on' : ''}`)
+  const says = sizes.some(size => size < 0) ? `${steps.join(', then ')}, ends at` : `${list(sizes.map(sayNumber))} ${sizes.length > 1 ? 'come' : 'comes'} to`
+  return `${says} ${sayNumber(walk.end)}${left === 0 ? '' : `, ${sayNumber(Math.abs(left))} ${left > 0 ? 'short of' : 'past'} ${sayNumber(goal)}`}.`
 }

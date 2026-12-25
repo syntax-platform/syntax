@@ -15,6 +15,7 @@ describe('a sum on the number line', () => {
   it('says what it comes to', () => {
     expect(sumInWords(sumIn('3 + 4 = 9')!, 9)).toBe('3 and 4 come to 7, 2 short of 9.')
     expect(sumInWords(sumIn('5 + 4 = 9')!, 9)).toBe('5 and 4 come to 9.')
+    expect(sumInWords(sumIn('8 - 4 = 5')!, 5)).toBe('8, then 4 back, ends at 4, 1 short of 5.')
   })
 })
 

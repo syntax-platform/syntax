@@ -65,8 +65,12 @@ export const GYM = {
     },
     {
       id: 'price', kind: 'text',
-      before: [{ figure: { type: 'drawing', says: 'The board of Hill Gym, a row of tickets that goes on, and the bill: 5x + 20.', draw: [hill, { type: 'row', of: 'ticket', count: 3, more: true, color: 'ink' }, { type: 'sum', says: '5x + 20' }] } }],
-      input: { body: 'You did the same sum twice, and only the number of visits changed.\n\nSo a letter can stand for it, and one line does for any number.\n\nThat letter is a **variable**.' },
+      before: [{ figure: { type: 'drawing', says: 'The board of Hill Gym, a row of tickets that goes on, and the bill: 5x + 20.', values: { n: 3 }, draw: [hill, { type: 'row', of: 'ticket', count: 'n', more: true, color: 'ink' }, { type: 'sum', says: '5x + 20' }] } }],
+      input: { parts: [
+        { say: 'You did the same sum twice, and only the number of visits changed.', on: 'n' },
+        { say: 'So a letter can stand for it, and one line does for any number.', on: 'x' },
+        { say: 'That letter is a **variable**.' },
+      ] },
     },
     {
       id: 'one', kind: 'keypad',

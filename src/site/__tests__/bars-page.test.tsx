@@ -15,6 +15,7 @@ const open = (choices: object[]) => render(<CourseRemakePage onBack={() => {}} c
 })} />)
 const look = () => screen.getByTestId('bars').dataset.look
 const tile = (id: string) => screen.getByTestId(`page-choice-${id}`)
+const note = () => screen.getByTestId('lesson-note').textContent!.replace(/\s/g, ' ')
 const press = () => fireEvent.click(screen.getByTestId('lesson-action'))
 
 describe('A bar chart above a question', () => {
@@ -27,8 +28,11 @@ describe('A bar chart above a question', () => {
     press()
     expect(look()).toBe('again')
     expect(tile('n').dataset.look).toBe('again')
+    expect(note()).toContain('Wednesday is 23.')
+    expect(note()).not.toContain('The Answer Is')
     act(() => { vi.advanceTimersByTime(3000) })
     expect(look()).toBe('shown')
+    expect(note()).toContain('The Answer Is Yes')
     expect(tile('n').dataset.look).toBe('tried')
   })
 
@@ -38,7 +42,7 @@ describe('A bar chart above a question', () => {
     fireEvent.click(tile('m'))
     press()
     expect(look()).toBe('again')
-    expect(screen.getByTestId('page-hint').textContent!.replace(/\s/g, ' ')).toBe('Wed is 23. Mon and Thu come to 21, 2 less.')
+    expect(screen.getByTestId('page-hint').textContent!.replace(/\s/g, ' ')).toBe('Wednesday is 23. Monday and Thursday come to 21, 2 less.')
     press()
     expect(look()).toBe('past')
     fireEvent.click(tile('y'))

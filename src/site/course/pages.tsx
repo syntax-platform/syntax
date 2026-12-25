@@ -1,7 +1,7 @@
 import { useLab } from '../core/labs'
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput, type PassageInput,
-  type LessonAction, type LessonReading, type Said, type SaidOne, pictureReply } from '@syntax-platform/course'
+  type LessonAction, type LessonReading, type Said, type SaidOne, type PartName, litPicture, pictureReply } from '@syntax-platform/course'
 import { Above, Question, Setting, type AboveParts } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
 import { AnswerTile, pairing, type TileLook } from '../lesson/parts/core/AnswerTile'
@@ -25,6 +25,9 @@ import { PutInOrderPage } from '../lesson/parts/put-in-order/PutInOrder'
 import { PlotPage } from '../lesson/parts/plot/PlotPage'
 import { ChangeAndSeePage } from '../lesson/parts/change-and-see/ChangeAndSee'
 import { SolveCluesPage } from '../lesson/parts/solve-clues/SolveClues'
+import { RunCodePage } from '../lesson/parts/code/RunCode'
+import { ProgramView } from '../lesson/parts/code/ProgramView'
+import { SaidParts } from '../lesson/parts/core/SaidParts'
 import { ReadCodePage } from '../lesson/parts/code/ReadCode'
 import { PassagePage } from '../lesson/parts/passage/PassagePage'
 import { WriteCodePage } from '../lesson/parts/code/WriteCode'
@@ -36,12 +39,27 @@ import './pages.css'
 export { EMPTY_ANSWER } from './pageTypes'
 export type { PageAnswer, PageContext } from './pageTypes'
 
-function TextPage({ input }: { input: TextInput }) {
+function TextPage({ page }: { page: PageDoc }) {
+  const input = page.input as TextInput
+  const { before = [] } = page
+  const title = input.title ? <h2 className="sx-page-title"><Rich text={input.title} /></h2> : null
+  if (input.parts) {
+    const lights = litPicture(before)
+    return (
+      <>
+        {before.map((item, i) => (item === lights ? null : <Content key={i} item={item} drawn={STILL} />))}
+        <SaidParts parts={input.parts} title={title} figure={lights?.figure} picture={lights && (lit => <Roomy item={lights}><Content item={lights} drawn={{ ...STILL, lit }} /></Roomy>)} />
+      </>
+    )
+  }
   return (
-    <div className="sx-page-text" data-testid="page-text">
-      {input.title ? <h2 className="sx-page-title"><Rich text={input.title} /></h2> : null}
-      <Paragraphs text={input.body} />
-    </div>
+    <>
+      {before.map((item, i) => <Roomy key={i} item={item}><Content item={item} drawn={STILL} /></Roomy>)}
+      <div className="sx-page-text" data-testid="page-text">
+        {title}
+        <Paragraphs text={input.body ?? ''} />
+      </div>
+    </>
   )
 }
 
@@ -65,7 +83,11 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   const says = siteCourseKinds.get('choose-one')!.question!.says!
   const last = context.tried?.at(-1)
   const past = typeof last === 'string' ? says(input, last) : null
-  const own = useOwnFirst(context.answer.evaluation, past !== null && pictureReply(page, past) !== null)
+  const reply = past === null ? null : pictureReply(page, past)
+  const own = useOwnFirst(context.answer.evaluation, reply !== null)
+  const { onOwn } = context
+  // Before anything is painted, so that the right answer is never read first.
+  useLayoutEffect(() => { onOwn?.(own ? reply : null) }, [onOwn, own, reply])
   const drawn: Drawn = { ...(own ? { said: past, look: 'again' } : drawnAnswer(page, context)), past, may: input.choices.map(choice => says(input, choice.id)) }
   const answers = drawn.look !== 'asking' && pictureReply(page, drawn.said) !== null
   const id = useId()
@@ -153,7 +175,7 @@ interface Drawing {
 }
 
 export const DRAWINGS: Record<string, Drawing> = {
-  text: { draw: page => <TextPage input={page.input as TextInput} /> },
+  text: { draw: page => <TextPage page={page} />, placesBefore: true },
   passage: { draw: (page, context) => <PassagePage input={page.input as PassageInput} context={context} /> },
   'choose-one': { draw: (page, context) => <ChooseOnePage page={page} context={context} />, placesBefore: true },
   'choose-many': { draw: (page, context) => <ChooseManyPage page={page} context={context} />, asks: true },
@@ -164,6 +186,7 @@ export const DRAWINGS: Record<string, Drawing> = {
   'change-and-see': { draw: (page, context) => <ChangeAndSeePage page={page} context={context} />, wide: true },
   'solve-clues': { draw: (page, context) => <PartTokens><SolveCluesPage page={page} context={context} /></PartTokens>, wide: true },
   'read-code': { draw: page => <PartTokens><ReadCodePage input={page.input as ReadCodeInput} /></PartTokens>, wide: true },
+  'run-code': { draw: (page, context) => <PartTokens><RunCodePage page={page} context={context} /></PartTokens>, wide: true },
   'write-code': { draw: (page, context) => <PartTokens><WriteCodePage page={page} context={context} /></PartTokens>, wide: true },
   'take-hold': { draw: (page, context) => <TakeHoldPage page={page} context={context} />, wide: true },
   keypad: { draw: (page, context) => <PartPage page={page} context={context} part={keypadPart} />, asks: true },
@@ -180,7 +203,7 @@ export function useCodeButton(page: PageDoc | undefined): 'Run' | 'Check' | null
   return (page.input as { language?: string }).language === 'html' ? 'Check' : oneButton ? 'Run' : null
 }
 
-export function pageContext(state: LessonReading, send: (action: LessonAction) => void, host: Pick<PageContext, 'cue' | 'beforeCheck' | 'press' | 'onTurn'> = {}): PageContext {
+export function pageContext(state: LessonReading, send: (action: LessonAction) => void, host: Pick<PageContext, 'cue' | 'beforeCheck' | 'press' | 'onTurn' | 'onOwn'> = {}): PageContext {
   return {
     ...host,
     answer: {
@@ -203,8 +226,10 @@ function drawnAnswer(page: PageDoc, { answer }: PageContext): Drawn {
   const value = look === 'shown' && question.rightAnswer ? question.rightAnswer(page.input) : answer.value
   return { look, said: question.says(page.input, value), missed: look === 'again' ? question.missed?.(page.input, value) : undefined }
 }
-/** `may` is all that could be answered, so a picture has room for it before it is. `past` is the last wrong try, and `missed` are the wrong ones among several. */
-type Drawn = { said: Said; look: AnswerLook; may?: readonly Said[]; past?: Said; missed?: readonly SaidOne[] }
+/** `may` is all that could be answered, so a picture has room for it before it is. `missed` are the
+ *  wrong ones among several, and `past` is the last wrong try. `lit` is the part the words beside it speak of. */
+type Drawn = { said: Said; look: AnswerLook; may?: readonly Said[]; missed?: readonly SaidOne[]; past?: Said; lit?: PartName | null }
+const STILL: Drawn = { look: 'asking', said: null }
 
 const OWN_FOR = 1600
 /** Whether the picture still shows the learner's own answer. Where one miss ends the question, such as yes or no, it is
@@ -231,13 +256,18 @@ function Content({ item, drawn }: { item: PageContent; drawn: Drawn }) {
   if ('figure' in item) {
     const { figure } = item
     if (figure.type === 'drawing') return <DrawingFigure picture={figure} {...drawn} />
+    if (figure.type === 'program') return <PartTokens><ProgramView figure={figure} lit={drawn.lit} /></PartTokens>
     return figure.type === 'number-line' ? <NumberLineView line={figure} {...drawn} /> : <PartTokens><FigureView figure={figure} {...drawn} /></PartTokens>
   }
   return <PlotPage raw={item.plot} context={{ answer, setAnswer }} />
 }
 
+/** A drawing fills the room it is given, so it has to be given one. */
+const Roomy = ({ item, children }: { item: PageContent; children: ReactNode }) =>
+  'figure' in item && item.figure.type === 'drawing' ? <div className="sx-page-view sx-lesson-view">{children}</div> : children
+
 /** Something to look at, which takes all the room there is. Code is read, and is as tall as its lines. */
-const isSeen = (item: PageContent) => 'picture' in item || ('figure' in item && item.figure.type !== 'code')
+const isSeen = (item: PageContent) => 'picture' in item || ('figure' in item && item.figure.type !== 'code' && item.figure.type !== 'program')
 
 /** What a page puts before its question, for `Question` to place: its words as a setting, and its picture under it. */
 function aboveOf(page: PageDoc, context: PageContext): AboveParts {
@@ -258,11 +288,7 @@ export function renderPage(page: PageDoc, context: PageContext): ReactNode {
   if (drawing?.asks) return <Above value={aboveOf(page, context)}>{drawing.draw(page, context)}</Above>
   return (
     <>
-      {page.before?.map((item, i) => {
-        const content = <Content key={i} item={item} drawn={drawnAnswer(page, context)} />
-        // A drawing fills the room it is given, so it has to be given one.
-        return 'figure' in item && item.figure.type === 'drawing' ? <div key={i} className="sx-page-view sx-lesson-view">{content}</div> : content
-      })}
+      {page.before?.map((item, i) => <Roomy key={i} item={item}><Content item={item} drawn={drawnAnswer(page, context)} /></Roomy>)}
       {drawing ? drawing.draw(page, context) : (
         <p className="sx-page-note" role="status">
           This page is a "{page.kind}" page, which this version of Syntax cannot show yet. Continue to the next page.
