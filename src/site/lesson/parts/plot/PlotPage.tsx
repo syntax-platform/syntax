@@ -359,7 +359,7 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
   ].filter(Boolean).join(' ')
 
   return (
-    <div className="sx-plot" data-testid="page-plot" data-mark={mark} style={{ '--shape': WIDTH / view.height } as CSSProperties}>
+    <div className="sx-plot sx-part" data-testid="page-plot" data-mark={mark} style={{ '--shape': WIDTH / view.height } as CSSProperties}>
       <div className="sx-plot-figure">
         {words(input.y.label) ? <p className="sx-plot-axis" data-axis="y">{input.y.label}</p> : null}
         <svg ref={svgRef} className="sx-plot-canvas" viewBox={`0 0 ${WIDTH} ${view.height}`} role="group" aria-label={`Graph. ${says}`} data-held={held ? '' : undefined}>

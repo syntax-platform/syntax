@@ -120,8 +120,8 @@ export function LessonScreen({
     if (keyOf(next) !== pageKey) turned.current = true
     latest.current = next
     setReading(next)
-    // Writing code goes on under an open hint. A pick closes it.
-    if (action.type !== 'answer' || next.page?.kind !== 'write-code') setHintAt(null)
+    // Work that goes on, as writing code does, goes on under an open hint. A pick closes it.
+    if (action.type !== 'answer' || !siteCourseKinds.get(next.page?.kind ?? '')?.question?.patient) setHintAt(null)
     if (action.type === 'continue' || action.type === 'restart') setLastHint(0)
     save(next.phase === 'done' && action.type === 'continue')
     return next

@@ -104,10 +104,13 @@ export function wrongGaps(q: FillGapsInput, a: FillGapsAnswer): number[] {
 
 export const fillGapsKind: KindDeclaration<FillGapsInput, FillGapsAnswer> = {
   kind: 'fill-gaps',
+  name: 'Fill the Gaps',
   purpose: 'The learner fills the gaps in a line of code or a sentence by picking tiles.',
   task: 'Fill the gaps',
   input: fillGapsInput,
   question: {
+    first: 'Fill Every Gap First',
+    inParts: true,
     answer: z.array(z.string().nullable()),
     begin: q => q.answers.map(() => null),
     valid: (q, a) => eachOnce(gapTiles(q), a, q.answers.length),

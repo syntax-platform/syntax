@@ -9,6 +9,7 @@ import { COMMUNITY_BUNDLES, missingFrom } from './bundles'
 import { ARRIVED_ON, bundleMaker, countOf, dayOf, type CommunityCourse } from './community'
 import { OfficialMark } from '../components/OfficialMark'
 import { BundleCards, BundlePics, CourseRows, SideCard } from './CommunityCards'
+import { siteCourseKinds } from '../course/kinds'
 import { useCommunity } from './communityHost'
 import { COMMUNITY } from './communityPath'
 import { CommunityMissing } from './CommunityStates'
@@ -16,19 +17,11 @@ import { ItemPage } from './ItemPage'
 
 const OPEN_WORDS = { 'not-started': 'Start', 'in-progress': 'Continue', finished: 'Open Again' } as const
 
-/** What a learner does on each kind of page, in their own words. A page of text is in every lesson, so it is not listed. */
-const DOES: Record<string, string> = {
-  'choose-one': 'Choose an Answer',
-  'choose-many': 'Choose Several',
-  keypad: 'Work It Out',
-  'match-pairs': 'Match Pairs',
-  'fill-gaps': 'Fill the Gaps',
-  'put-in-order': 'Put in Order',
-  'build-from-tiles': 'Build From Tiles',
-  plot: 'Move a Graph',
-  'change-and-see': 'Change and See',
-  'solve-clues': 'Solve the Clues',
-  passage: 'Read a Passage',
+/** What a learner does on a kind of page, in their own words. */
+function doesOn(kind: string): string[] {
+  const found = siteCourseKinds.get(kind)
+  const does = found?.does === undefined ? found?.name : found.does
+  return does ? [does] : []
 }
 
 export function CommunityCoursePage({ id }: { id: string }) {
@@ -41,7 +34,7 @@ export function CommunityCoursePage({ id }: { id: string }) {
   const course = added ? siteCourseToLibraryCourse(added) : item.course
   const finished = new Set(added?.progress.completedLessonIds)
   const pages = site.lessons.reduce((sum, step) => sum + (step.pages?.length ?? 0), 0)
-  const does = [...new Set(site.lessons.flatMap(step => step.pages?.map(page => page.kind) ?? []))].flatMap(kind => DOES[kind] ?? [])
+  const does = [...new Set(site.lessons.flatMap(step => step.pages?.map(page => page.kind) ?? []))].flatMap(doesOn)
   const bundles = COMMUNITY_BUNDLES.filter(bundle => bundle.courseIds.includes(id))
   const arrived = ARRIVED_ON.get(id)
   const more = alike(item, courses)
