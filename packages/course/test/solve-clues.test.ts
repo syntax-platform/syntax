@@ -101,6 +101,13 @@ describe('solving', () => {
     expect(performance.now() - start).toBeLessThan(1000)
   })
 
+  it('begins a hint with one clue when a step takes three', () => {
+    const hard = read({ prompt: 'x', things: ['Jan', 'Kit', 'Lee', 'Mo'], places: ['1st', '2nd', '3rd', '4th'], clues: ['Jan is before Lee', 'Kit is next to Lee', 'Mo is not next to Jan', 'Kit is 2nd or 4th'] })
+    const hints = q.hints!(hard, [null, null, null, null])
+    expect(hints[0]).toMatch(/^Start with “[^”]+”[^“]*$/)
+    expect(hints.at(-1)).toMatch(/^Only .+ is left for .+\.$/)
+  })
+
   // Every board of a puzzle, right or wrong, filled or half filled, gets words that are true of it.
   it('is right about every board', () => {
     const input = read(solveCluesKind.example)
