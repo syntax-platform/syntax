@@ -129,7 +129,7 @@ function types(): Type[] {
     { id: 'one', name: 'Choose One', page: page('choose-one'), answers: { chosen: held('two'), right: right('half'), wrong: wrong('two') } },
     { id: 'many', name: 'Choose Many', page: page('choose-many'), answers: { chosen: held(['two']), right: right(['two', 'four']), wrong: wrong(['two', 'three']) } },
     { id: 'match', name: 'Match Pairs', page: page('match-pairs'), answers: { chosen: held({ half: 'one' }), right: right({ half: 'half', one: 'one', two: 'two' }), wrong: wrong({ half: 'one', one: 'half', two: 'two' }) } },
-    { id: 'gaps', name: 'Fill the Gaps', page: page('fill-gaps'), answers: { chosen: held(['t4', null]), right: right(['t4', 't1']), wrong: wrong(['t3', 't1']) } },
+    { id: 'gaps', name: 'Fill the Gaps', page: page('fill-gaps'), answers: { chosen: held(['t2', null]), right: right(['t2', 't3']), wrong: wrong(['t1', 't3']) } },
     { id: 'sentence', name: 'Gaps in a Sentence', page: { id: 'sentence', kind: 'fill-gaps', input: {
       prompt: 'You are at a café. Ask for a coffee, please.', text: '___ un café, ___.', answers: ['Quisiera', 'por favor'], extra: ['Gracias', 'Buenos días'],
       mistakes: [{ put: 'Gracias', say: 'That is what you say after you get it.' }], why: '**Quisiera** is a polite "I would like".',

@@ -39,7 +39,7 @@
 .sx-keypad[data-mark="right"] .sx-keypad-slot, .sx-keypad[data-mark="wrong"] .sx-keypad-slot, .sx-keypad[data-mark="answer"] .sx-keypad-slot { cursor: default; }
 
 /* The keypad: one panel, as wide as the card over it. The keys that move and delete stand on top, over a line. */
-.sx-pad { --pad: #16246b; --pad-key: #5b69a8; --pad-sign: #6d86f0; display: grid; gap: 8px; box-sizing: border-box; width: 100%; padding: 8px 12px 12px; border-radius: 12px; background: var(--pad); }
+.sx-pad { --pad: #141c4d; --pad-key: #333f80; --pad-sign: #3d51b8; display: grid; gap: 8px; box-sizing: border-box; width: 100%; padding: 8px 12px 12px; border-radius: 12px; background: var(--pad); }
 :root:not([data-theme='dark']) .sx-pad { --pad: #dfe6ff; --pad-key: #ffffff; --pad-sign: #b9c8ff; }
 .sx-pad-row { display: flex; gap: 8px; }
 .sx-pad-row[data-head] { padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--pad-sign) 60%, transparent); }

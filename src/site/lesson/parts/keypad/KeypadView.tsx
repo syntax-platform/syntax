@@ -73,12 +73,13 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
   const say = (text: string) => setSaid(s => ({ text, turn: s.turn + 1 }))
   const [focusKey, setFocusKey] = useState('1')
   const slot = useRef<HTMLDivElement>(null)
-  // After Try Again a short old answer stands as if selected: the first key typed takes its place, and an arrow or a press goes into it.
-  const [was, setWas] = useState(standing)
+  // A short answer that was wrong stands as if selected: the first key typed takes its place, before Try Again and after it,
+  // and an arrow or a press goes into it.
+  const [was, setWas] = useState({ standing, entry: state.entry })
   const [chosen, setChosen] = useState(false)
-  if (was !== standing) {
-    setWas(standing)
-    setChosen(was === 'wrong-retry' && standing === 'working' && state.entry.length <= SHORT)
+  if (was.standing !== standing) {
+    setWas({ standing, entry: state.entry })
+    setChosen(was.standing === 'wrong-retry' && standing === 'working' && was.entry === state.entry && state.entry.length <= SHORT)
   }
   const maths = useRef<HTMLSpanElement>(null)
   const keyEls = useRef(new Map<string, HTMLButtonElement>())
@@ -133,10 +134,11 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
 
   const press = (key: string) => {
     if (locked || !key) return
-    const words = chosen && key === 'delete' ? 'The old answer is gone.' : describe(key)
+    const old = chosen || (standing === 'wrong-retry' && state.entry.length <= SHORT)
+    const words = old && key === 'delete' ? 'The old answer is gone.' : describe(key)
     setChosen(false)
-    if (chosen && key !== 'left' && key !== 'right') act({ action: 'clear' })
-    if (!chosen || key !== 'delete') act({ action: 'press', key })
+    if (old && key !== 'left' && key !== 'right') act({ action: 'clear' })
+    if (!old || key !== 'delete') act({ action: 'press', key })
     say(words)
   }
   const moveTo = (c: Cursor, words?: string) => {
