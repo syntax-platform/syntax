@@ -77,9 +77,8 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
   ].filter(group => group.lessons.length > 0)
   const listed = groups.flatMap(group => group.lessons)
 
-  // Which course is open: the one last pressed, else the one last played. In a narrow window it can also be shut.
+  // Which course is open: the one last pressed. Beside the list there always is one, else the one last played.
   const [pressed, setPressed] = useKept<string | null>('library.course', null)
-  const [shut, setShut] = useKept('library.shut', false)
   const list = useRef<HTMLDivElement>(null)
   /** The course that is about to open, and how far down the window its row was pressed; null when an address named it. */
   const opening = useRef<{ id: string; top: number | null } | null>(null)
@@ -88,10 +87,10 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
   useAddressedCourse(id => {
     opening.current = { id, top: null }
     setPressed(id)
-    setShut(false)
     setAsked(n => n + 1)
   })
-  const openLesson = (shut && !beside ? null : listed.find(item => item.course.id === (pressed ?? yours.lastPlayedId)) ?? listed[0]) ?? null
+  const named = (id: string | null) => listed.find(item => item.course.id === id)
+  const openLesson = (beside ? named(pressed ?? yours.lastPlayedId) ?? listed[0] : named(pressed)) ?? null
   const openId = openLesson?.course.id ?? null
 
   const latest = useRef({ openId, beside })
@@ -99,8 +98,7 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
   const press = useCallback((id: string) => {
     const { openId, beside } = latest.current
     opening.current = beside || openId === id ? null : { id, top: rowOf(id)?.getBoundingClientRect().top ?? null }
-    setShut(!beside && openId === id)
-    setPressed(id)
+    setPressed(!beside && openId === id ? null : id)
   }, [])
 
   // The open course above it folds away as this one opens, so it is held where the finger is and then moves only as far as

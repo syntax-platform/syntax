@@ -227,7 +227,6 @@ section + section > .sx-library-heading {
   height: 14px;
 }
 
-.sx-crow-kind,
 .sx-crow-steps {
   display: none;
 }
@@ -249,44 +248,15 @@ section + section > .sx-library-heading {
   background-image: linear-gradient(90deg, var(--sx-ink) 0 50%, transparent 50% 100%);
 }
 
-.sx-crow-turn {
-  width: 20px;
-  height: 20px;
-  margin-right: 8px;
-  color: var(--sx-ink-muted);
-  transition: transform 260ms var(--sx-ease-travel);
-}
-
-/* With room to spare a row says more: how far along, then what it is about. */
+/* With room to spare a row says how far along it is. */
 @container list (min-width: 440px) {
   .sx-crow-press {
-    grid-template-columns: auto minmax(0, 1fr) 96px auto;
+    grid-template-columns: auto minmax(0, 1fr) 96px;
   }
 
   .sx-crow-steps {
     display: block;
     padding-right: 6px;
-  }
-}
-
-@container list (min-width: 640px) {
-  .sx-crow-press {
-    grid-template-columns: auto minmax(0, 1fr) 128px 140px auto;
-    min-height: 84px;
-  }
-
-  .sx-crow-picture {
-    width: 68px;
-    height: 68px;
-  }
-
-  .sx-crow-kind {
-    display: block;
-    overflow: hidden;
-    color: var(--sx-ink-muted);
-    font-size: var(--sx-text-body);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 }
 
@@ -311,92 +281,222 @@ section + section > .sx-library-heading {
 }
 
 /* The open one wears its course's colour. */
-.sx-crow[data-open] {
-  z-index: 1;
+.sx-library[data-beside] .sx-crow[data-open] {
   background: var(--ground-floor);
+}
+
+.sx-crow[data-open] :is(.sx-crow-press, .sx-crow-official, .sx-crow-line) {
   color: #fff;
-}
-
-.sx-crow[data-open] :is(.sx-crow-press, .sx-crow-turn) {
-  color: #fff;
-}
-
-.sx-crow[data-open] :is(.sx-crow-official, .sx-crow-line, .sx-crow-kind) {
-  color: rgb(255 255 255 / 0.9);
-}
-
-.sx-crow[data-open] .sx-crow-turn {
-  transform: rotate(180deg);
 }
 
 .sx-crow[data-open] .sx-crow-press:focus-visible {
   outline-color: #fff;
 }
 
-/* With no room beside the list it unfolds here: its picture stands on the wall, and its lessons are on the floor below. */
-.sx-crow[data-unfolded] {
-  margin-block: 8px;
-  overflow: hidden;
+/* ---- With no room beside the list each course is a card in its colour, its thing standing on it; opened, the same card
+   grows and its lessons are on the floor below ---- */
+.sx-library:not([data-beside]) .sx-library-list ul {
+  display: grid;
+  gap: 14px;
+  padding: 0 var(--row-pad);
 }
 
-.sx-crow[data-unfolded] .sx-crow-press {
+.sx-library:not([data-beside]) .sx-crow {
+  --card-high: 96px;
+  overflow: hidden;
+  background: var(--ground-floor);
+  box-shadow: 0 4px 0 var(--ground-side);
+  transition: transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1), box-shadow 220ms cubic-bezier(0.2, 1.4, 0.36, 1);
+}
+
+/* A long list only draws the cards that are near. */
+.sx-library:not([data-beside]) .sx-crow:not([data-open]) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 96px;
+}
+
+.sx-library:not([data-beside]) .sx-crow:not([data-open]):has(> .sx-crow-press:active, .sx-crow-press:active) {
+  box-shadow: 0 1px 0 var(--ground-side);
+  transform: translateY(3px);
+  transition-duration: 70ms;
+}
+
+.sx-library:not([data-beside]) .sx-crow-press {
   --floor: 0%;
   position: relative;
-  display: block;
-  height: clamp(172px, 34cqw, 250px);
-  padding: 0;
+  display: flex;
+  align-items: center;
+  height: var(--card-high);
+  padding: 0 18px;
   overflow: hidden;
-  border-radius: 20px 20px 0 0;
+  border-radius: inherit;
+  background: none;
+  color: #fff;
 }
 
-.sx-crow[data-unfolded] .sx-crow-words {
-  position: absolute;
-  bottom: 18px;
-  left: 18px;
-  width: 52%;
+.sx-library:not([data-beside]) .sx-crow-press:focus-visible {
+  outline-color: #fff;
 }
 
-.sx-crow[data-unfolded] .sx-crow-name {
+/* Its pattern is for the open one. */
+.sx-crow:not([data-open]) .sx-course-ground::before {
+  display: none;
+}
+
+.sx-library:not([data-beside]) .sx-crow-words {
+  position: relative;
+  z-index: 1;
+  width: calc(100% - 134px);
+}
+
+.sx-library:not([data-beside]) .sx-crow-name {
   align-items: flex-end;
-  font-size: clamp(1.5rem, 1rem + 2.4cqw, 2.25rem);
+  font-size: 1.125rem;
   font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
 }
 
-.sx-crow[data-unfolded] .sx-crow-name > span:first-child {
-  overflow: visible;
+.sx-library:not([data-beside]) .sx-crow-name > span:first-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   text-wrap: balance;
   white-space: normal;
 }
 
-.sx-crow[data-unfolded] :is(.sx-crow-official, .sx-crow-kind, .sx-crow-steps) {
+.sx-library:not([data-beside]) :is(.sx-crow-official, .sx-crow-line) {
+  color: rgb(255 255 255 / 0.9);
+}
+
+.sx-library:not([data-beside]) .sx-crow-official {
+  display: inline-block;
+  vertical-align: -2px;
+}
+
+.sx-library:not([data-beside]) .sx-crow-line {
+  gap: 10px;
+  margin-top: 7px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.sx-library:not([data-beside]) .sx-crow-line > svg {
+  margin-right: -4px;
+}
+
+.sx-library:not([data-beside]) .sx-crow-line .sx-lesson-steps {
+  gap: 4px;
+  width: 84px;
+  height: 7px;
+}
+
+.sx-library:not([data-beside]) .sx-crow-line :is(.sx-lesson-steps.is-bar, .sx-lesson-step) {
+  background-color: rgb(255 255 255 / 0.28);
+}
+
+.sx-library:not([data-beside]) .sx-crow-line :is(.sx-lesson-step.is-done, .sx-lesson-step-fill) {
+  background-color: #fff;
+}
+
+.sx-library:not([data-beside]) .sx-crow-line .sx-lesson-step.is-next {
+  background-image: linear-gradient(90deg, #fff 0 50%, transparent 50% 100%);
+}
+
+/* Each pixel of the picture is a whole number of the screen's. */
+.sx-crow-object.sx-pixels {
+  --k: round(down, 1.5px, var(--sx-pixel));
+  position: absolute;
+  top: calc((var(--card-high) - 72 * var(--k)) / 2);
+  right: 2px;
+  width: calc(96 * var(--k));
+  height: calc(72 * var(--k));
+}
+
+.sx-library:not([data-beside]) .sx-crow[data-muted]:not([data-open]) .sx-crow-press {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+
+.sx-library:not([data-beside]) .sx-crow[data-unfolded] {
+  --card-high: 176px;
+}
+
+.sx-library:not([data-beside]) .sx-crow[data-unfolded] .sx-crow-press {
+  border-radius: 20px 20px 0 0;
+}
+
+.sx-crow[data-unfolded] .sx-crow-object.sx-pixels {
+  --k: clamp(1px, round(down, min(50cqw / 96, 3px), var(--sx-pixel)), 3px);
+  top: auto;
+  right: 6px;
+  bottom: 0;
+  transform-origin: 100% 100%;
+  animation: sx-crow-thing 260ms var(--sx-ease-out-quint);
+}
+
+.sx-library:not([data-beside]) .sx-crow[data-unfolded] .sx-crow-words {
+  align-self: flex-end;
+  width: 50%;
+  padding-bottom: 18px;
+}
+
+.sx-library:not([data-beside]) .sx-crow[data-unfolded] .sx-crow-name {
+  font-size: clamp(1.5rem, 1rem + 2.4cqw, 2.25rem);
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+
+.sx-library:not([data-beside]) .sx-crow[data-unfolded] .sx-crow-name > span:first-child {
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
+.sx-library:not([data-beside]) .sx-crow[data-unfolded] :is(.sx-crow-official, .sx-crow-line .sx-lesson-steps) {
   display: none;
 }
 
-.sx-crow[data-unfolded] .sx-crow-line {
-  margin-top: 8px;
-  font-size: var(--sx-text-item);
-  font-weight: 500;
+.sx-library:not([data-beside]) .sx-crow[data-unfolded] .sx-crow-line {
+  margin-top: 10px;
 }
 
-.sx-crow-object.sx-pixels {
-  position: absolute;
-  right: 3%;
-  bottom: 0;
-  width: 44%;
-  height: 82%;
-  object-fit: contain;
-  object-position: 50% 100%;
+/* Its menu stands in the coloured top, beside the arrow. */
+.sx-crow-inside {
+  position: relative;
 }
 
-.sx-crow[data-unfolded] .sx-crow-turn {
+.sx-crow-inside .sx-course-menu {
   position: absolute;
-  top: 16px;
+  top: calc(4px - var(--card-high));
+  right: 46px;
+}
+
+.sx-crow-turn {
+  position: absolute;
+  top: 14px;
   right: 14px;
   width: 24px;
   height: 24px;
-  margin: 0;
+  transform: rotate(180deg);
+}
+
+.sx-crow-inside {
+  animation: sx-crow-inside 260ms var(--sx-ease-out-quint);
+}
+
+@keyframes sx-crow-thing {
+  from {
+    transform: scale(0.75);
+  }
+}
+
+@keyframes sx-crow-inside {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
 }
 
 .sx-library-elsewhere {
@@ -419,16 +519,17 @@ section + section > .sx-library-heading {
 
   .sx-library-tools {
     position: absolute;
-    top: 4px;
-    right: 12px;
+    top: 6px;
+    right: 4px;
     padding: 0;
   }
 
-  .sx-library-tools > :is(.sx-library-search, .sx-library-browse, [data-part='library.add-button@1']) {
+  .sx-library-tools > :is(.sx-library-search, .sx-library-browse) {
     display: none;
   }
 
   .sx-library-tools :is(.sx-filter-trigger, .sx-filter-menu.has-clear, .sx-filter-menu.has-clear .sx-filter-trigger) {
+    border-color: transparent;
     background: none;
     color: var(--sx-ink-2);
     font-size: 1rem;
@@ -438,32 +539,12 @@ section + section > .sx-library-heading {
   section:first-of-type > .sx-library-heading {
     min-height: 44px;
   }
-}
-
-@container library (max-width: 639px) {
-  .sx-library-list {
-    padding-top: 2px;
-  }
-
-  .sx-crow-press {
-    min-height: 80px;
-  }
-
-  .sx-crow-picture {
-    width: 64px;
-    height: 64px;
-  }
-
-  .sx-crow-name {
-    font-size: 1.0625rem;
-  }
-
-  .sx-crow-line {
-    font-size: 0.9375rem;
-  }
 
   .sx-library-heading {
-    font-size: 1rem;
+    color: var(--sx-ink);
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
   }
 }
 
@@ -568,9 +649,36 @@ section + section > .sx-library-heading {
   height: 12px;
 }
 
+@media (max-width: 899px) {
+  .sx-library-shape {
+    padding: 50px var(--row-pad) 0 !important;
+  }
+
+  .sx-library-shape li {
+    display: block;
+    height: 96px;
+    padding: 0;
+  }
+
+  .sx-library-shape i {
+    display: block;
+    height: 100%;
+    border-radius: 20px;
+  }
+
+  .sx-library-shape b {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .sx-crow-turn,
+  .sx-crow,
   .sx-library-tools * {
     transition: none !important;
+  }
+
+  .sx-crow *,
+  .sx-crow[data-unfolded] .sx-crow-object.sx-pixels {
+    animation: none;
   }
 }

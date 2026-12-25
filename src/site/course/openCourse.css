@@ -262,32 +262,31 @@
 }
 
 .sx-open-about {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 2px 10px 2px 16px;
-  color: rgb(255 255 255 / 0.92);
-}
-
-/* At the right edge even when the course says nothing about itself. */
-.sx-open-about > .sx-course-menu { margin-left: auto; }
-.sx-open-about p {
   margin: 0;
-  padding-block: 8px;
+  padding: 10px 18px;
+  color: rgb(255 255 255 / 0.92);
   font-size: var(--sx-text-body);
   line-height: 1.45;
 }
 
 .sx-open[data-in-row] .sx-open-floor {
   flex: none;
-  padding: 4px 8px 12px;
+  padding: 8px 8px 12px;
 }
 
 .sx-open[data-in-row] .sx-open-lesson {
   min-height: 52px;
   padding: 8px 12px;
   column-gap: 10px;
+}
+
+/* The tick and the lock at their start say it. */
+.sx-open[data-in-row] .sx-open-lesson:is([data-standing='locked'], [data-standing='finished']) .sx-open-lesson-line {
+  display: none;
+}
+
+.sx-open[data-in-row] .sx-open-after {
+  padding-inline: 10px;
 }
 
 .sx-open[data-in-row] .sx-open-lesson[data-next] {

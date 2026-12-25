@@ -7,7 +7,7 @@ import { Arrive } from '../ui/loading'
 import { quietFocus } from '../ui/quietFocus'
 import { siteCourseToHomeItem } from './homeData'
 import { HomeCourses } from './HomeCourses'
-import { HomeLead } from './HomeLead'
+import { HomeDone, HomeLead } from './HomeLead'
 import { HomeProgress } from './HomeProgress'
 import { useHome } from './useHome'
 import { useOpenLesson } from './useOpenLesson'
@@ -116,10 +116,7 @@ const HomeInside = memo(function HomeInside({ signedIn, onNavigate }: Omit<HomeP
           <Arrive state={home.state} onTryAgain={home.refresh} label="Loading Your Courses" testId="home-waiting" shape={<div className="sx-home-lead is-waiting" />}>{lead ? (
             <HomeLead lead={lead} eyebrow={first ? 'Start Here' : undefined} onOpen={() => openLesson(lead.course)} />
           ) : (
-            <button type="button" className="sx-home-lead is-done" data-testid="home-all-finished" onClick={() => onNavigate('/community')}>
-              <strong><span data-line="words">You Finished Everything</span></strong>
-              <span>Find your next course</span>
-            </button>
+            plan.lastFinished && <HomeDone course={plan.lastFinished} onOpen={() => onNavigate('/community')} />
           )}</Arrive>
         </div>
         <div className="sx-home-ground">

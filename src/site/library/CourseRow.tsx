@@ -23,8 +23,9 @@ export function kindOf({ course, origin, madeWithAi }: YourLesson): string {
 }
 
 /**
- * One course in the Library: its picture, its name and where you are. The whole row is one press, which opens the course:
- * inside the row in a narrow window (`children`), beside the list in a wide one.
+ * One course in the Library: its picture, its name and where you are. The whole row is one press, which opens the course.
+ * Beside the list in a wide window it is a quiet row; in a narrow one it is a card in the course's colour, which unfolds
+ * (`children`).
  */
 export const CourseRow = memo(function CourseRow({ lesson, open, beside, isOffline, justAdded, onPress, children }: {
   lesson: YourLesson
@@ -40,6 +41,8 @@ export const CourseRow = memo(function CourseRow({ lesson, open, beside, isOffli
   const state = getCourseState(course)
   const unfolded = open && !beside
   const inside = `library-open-${course.id}`
+  const official = origin === 'syntax' && <BadgeCheck className="sx-crow-official" strokeWidth={2.2} role="img" aria-label="Official" />
+  const steps = state === 'in-progress' && <LessonSteps total={course.totalLessons} done={course.completedLessons} />
   return (
     <li className="sx-crow sx-course-colors" data-open={open || undefined} data-unfolded={unfolded || undefined} data-state={state} data-muted={course.disabled || undefined} data-just-added={justAdded || undefined} data-row={course.id} style={courseColorVars(course.hue)}>
       <button
@@ -53,29 +56,30 @@ export const CourseRow = memo(function CourseRow({ lesson, open, beside, isOffli
         data-course-id={course.id}
         onClick={() => onPress(course.id)}
       >
-        {unfolded ? (
+        {beside ? (
+          <span className="sx-crow-picture">
+            <LessonPicture lesson={course} />
+          </span>
+        ) : (
           <>
             <CourseGround courseId={course.id} />
             <LessonObject lesson={course} className="sx-crow-object" />
           </>
-        ) : (
-          <span className="sx-crow-picture">
-            <LessonPicture lesson={course} />
-          </span>
         )}
         <span className="sx-crow-words">
           <span className="sx-crow-name">
-            <span>{course.name}</span>
-            {origin === 'syntax' && <BadgeCheck className="sx-crow-official" strokeWidth={2.2} role="img" aria-label="Official" />}
+            {/* On a card a long name takes two lines, and the mark goes with its last word. */}
+            <span>{course.name}{!beside && official && <>{'\u00a0'}{official}</>}</span>
+            {beside && official}
           </span>
           <span className="sx-crow-line">
+            {!beside && steps}
             {state === 'finished' && <Check strokeWidth={3} aria-hidden="true" />}
             {where(lesson)}
           </span>
         </span>
-        <span className="sx-crow-kind">{kindOf(lesson)}</span>
-        <span className="sx-crow-steps">{state === 'in-progress' && <LessonSteps total={course.totalLessons} done={course.completedLessons} />}</span>
-        {!beside && <ChevronDown className="sx-crow-turn" strokeWidth={2.4} aria-hidden="true" />}
+        {beside && <span className="sx-crow-steps">{steps}</span>}
+        {unfolded && <ChevronDown className="sx-crow-turn" strokeWidth={2.4} aria-hidden="true" />}
       </button>
       {unfolded && <div className="sx-crow-inside">{children}</div>}
     </li>

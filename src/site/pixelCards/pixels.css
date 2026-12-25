@@ -1,3 +1,20 @@
+/* The smallest step a picture can grow by and still give each of its pixels a whole number of the screen's. */
+:root {
+  --sx-pixel: 1px;
+}
+
+@media (min-resolution: 2dppx) {
+  :root {
+    --sx-pixel: 0.5px;
+  }
+}
+
+@media (min-resolution: 3dppx) {
+  :root {
+    --sx-pixel: calc(1px / 3);
+  }
+}
+
 /* A pixel picture (PixelSceneCanvas.tsx): drawn small and shown large, each pixel a crisp square. */
 .sx-pixels {
   display: block;
