@@ -18,7 +18,7 @@
 .sx-page-text strong { font-weight: 650; }
 .sx-page-prompt strong { font-weight: 750; }
 /* A fraction keeps clear of the line over it. */
-.sx-page-prompt .sx-maths:has(.mfrac) { display: inline-block; padding-block: 0.16em; }
+.sx-page-prompt .sx-maths:has(.mfrac) { display: inline-block; padding-block: 0.3em 0.16em; }
 .sx-page-title { margin: 0; font-size: var(--say); line-height: 1.2; font-weight: 600; letter-spacing: -0.018em; text-wrap: balance; }
 
 .sx-page-choose { display: flex; flex-direction: column; gap: var(--lesson-between); }
