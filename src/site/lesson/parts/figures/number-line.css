@@ -126,14 +126,14 @@
 
 /* Standing up, for heights and depths: the same line on its end. It stands only where it is given the height, and lies elsewhere. */
 @container sx-line (min-height: 250px) {
-  .sx-line[data-upright] .sx-ruler { height: 100cqh; padding: 24px 0; display: grid; grid-template: minmax(0, 1fr) / minmax(90px, 200px) var(--draw-frame) 46px auto; justify-content: center; }
+  .sx-line[data-upright] .sx-ruler { height: 100cqh; padding: 24px 0; display: grid; grid-template: minmax(0, 1fr) / minmax(90px, clamp(200px, 34cqw, 320px)) var(--draw-frame) 46px auto; justify-content: center; }
   .sx-line[data-upright] .sx-ruler-on { margin-right: 18px; }
   .sx-line[data-upright] .sx-line-room { height: 100%; margin: 0; }
   .sx-line[data-upright] .sx-ruler-line { width: var(--draw-frame); height: auto; margin: -20px 0; }
   .sx-line[data-upright] .sx-ruler-line i { top: auto; left: calc(50% - 8px); bottom: calc(20px + var(--p) * (100% - 40px) - var(--draw-frame) / 2); width: 16px; height: var(--draw-frame); margin: 0; }
   .sx-line[data-upright] .sx-ruler-line [data-zero] { left: calc(50% - 12px); width: 24px; }
   .sx-line[data-upright] .sx-ruler-numbers, .sx-line[data-upright] .sx-ruler-names { height: auto; margin: 0; }
-  .sx-line[data-upright] .sx-ruler-names { min-width: 104px; }
+  .sx-line[data-upright] .sx-ruler-names { width: calc(var(--long) * 0.5em + 6px); }
   .sx-line[data-upright] .sx-ruler-numbers span, .sx-line[data-upright] .sx-ruler-names span { top: auto; bottom: calc(var(--p) * 100%); transform: translateY(50%); }
   .sx-line[data-upright] .sx-ruler-numbers span { left: auto; right: 8px; }
   .sx-line[data-upright] .sx-ruler-names span { left: 6px; }

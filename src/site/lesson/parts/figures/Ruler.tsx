@@ -63,7 +63,7 @@ export function Ruler({ low, high, step, places = [], now, only, hidden, under, 
       </div>
       {under ? <div className="sx-ruler-under">{under}</div> : null}
       {names.length ? (
-        <div className="sx-ruler-names" data-two={rows.includes(1) || undefined}>
+        <div className="sx-ruler-names" data-two={rows.includes(1) || undefined} style={where({ '--long': Math.max(...names.map(long)) })}>
           {names.map(({ name, number, at, p }, i) => (
             <span key={at} data-not={name ? undefined : but(room => !has[room](at))} data-side={p < 0.1 ? 'left' : p > 0.9 ? 'right' : undefined} style={where({ '--p': p, '--row': rows[i]! })}>
               {name ? <>{name} <b>{number}</b></> : <b>{number}</b>}
