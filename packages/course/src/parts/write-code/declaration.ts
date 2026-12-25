@@ -144,7 +144,7 @@ const example: Written = {
 
 export const writeCodeKind: KindDeclaration<WriteCodeInput, WriteCodeAnswer> = {
   kind: 'write-code',
-  purpose: 'The learner writes real Python, JavaScript or TypeScript in an editor and runs it. Tests say what works and what to fix.',
+  purpose: 'The learner writes real Python, JavaScript or TypeScript in an editor and runs it, or a web page and sees it as they type. Tests say what works and what to fix.',
   task: 'Write the code',
   warnWithoutWhy: true,
   input: writeCodeInput,
@@ -176,6 +176,7 @@ export const writeCodeKind: KindDeclaration<WriteCodeInput, WriteCodeAnswer> = {
     'A program that decides or works something out needs a test for each case: put the values in "above" and change them with "when", such as {"when": {"age": 30}, "prints": "Adult"}. Otherwise a learner can print the answer and pass.',
     'Point a "notes" entry at any name the learner has not met yet, so nothing in the code is unexplained.',
     'The code runs top to bottom with nothing around it: no page, no network, no timers, no files. Python can import math and random only.',
+    'A web page ("html", with its CSS in a <style>) is tested with "find": {"find": "h1", "text": "Daily Bread"}, {"find": "ul li", "count": 3}, {"find": "a", "has": {"href": "menu.html"}}, {"find": "h1", "style": {"color": "brown"}}. Say every value in the prompt.',
     'A Python program that uses input() needs "types" in each test: {"types": ["Ana"], "prints": "Hi, Ana!"}.',
   ],
 }

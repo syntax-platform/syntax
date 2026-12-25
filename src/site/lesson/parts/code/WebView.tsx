@@ -1,4 +1,4 @@
-// The learner's page, drawn as they write it. It stands in a frame that runs nothing, sends nothing and leads nowhere.
+// The learner's page, drawn as they write it. It stands in a frame that runs no scripts.
 import { useEffect, useMemo, useState } from 'react'
 import { readPage } from '@syntax-platform/course/parts/code/web'
 

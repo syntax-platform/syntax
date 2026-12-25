@@ -241,18 +241,6 @@ const named = (find: string) => {
   return parts.reverse().map(tick).join(' inside ')
 }
 
-/** What a test wants, in words, for a list of what the page needs. */
-export function wantedOnPage({ find = '', count, text, has, style }: CodeTest): string {
-  const wants = [
-    ...(text === undefined ? [] : [`says ${tick(text)}`]),
-    ...Object.entries(has ?? {}).map(([name, value]) => `has ${tick(value ? `${name}="${value}"` : name)}`),
-    ...Object.entries(style ?? {}).map(([name, value]) => `has ${tick(`${name}: ${value}`)}`),
-  ]
-  const many = count === undefined ? '' : count === 0 ? `There is no ${named(find)}` : `There ${count === 1 ? 'is 1' : `are ${count}`} ${named(find)}`
-  if (many) return wants.length ? `${many}, and one ${wants.join(' and ')}` : many
-  return wants.length ? `The ${named(find)} ${wants.join(' and ')}` : `There is a ${named(find)}`
-}
-
 function tryTest(page: WebPage, test: CodeTest): string | null {
   const steps = groups(test.find ?? '')
   const found = page.all.filter(tag => steps.some(one => matches(tag, one)))

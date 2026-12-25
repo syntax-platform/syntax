@@ -1,7 +1,8 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PlacedNote } from '@syntax-platform/course/parts/core/code'
 import type { CodeRun, CodeTask } from '@syntax-platform/course/parts/code/run'
+import { checkCode } from '@syntax-platform/course/work'
 import { siteCourseKinds } from '../course/kinds'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { validateExtensionPayload } from '../courses/extensionFile'
@@ -16,15 +17,17 @@ vi.mock('../lesson/parts/code/CodeEditor', () => { throw new Error('offline') })
 const ran = vi.fn<(task: CodeTask, code: string) => CodeRun>()
 vi.mock('../lesson/parts/code/runner', () => ({ warmUp: () => undefined, runCode: async (task: CodeTask, code: string) => ran(task, code) }))
 
+const SITE = { prompt: 'Make a heading that says `Our menu`.', language: 'html', code: '<!-- Here -->', solution: '<h1>Our menu</h1>', tests: [{ find: 'h1', text: 'Our menu' }], why: 'A heading is an h1.' }
+
 const result = (code: string, right: boolean): CodeRun => ({
   code, right, note: right ? '' : 'double(4) gives 6, not 8.', printed: [right ? '8' : '6'], more: false, stopped: null,
   tests: [{ pass: right, gave: right ? '8' : '6' }, { pass: right, gave: '0' }],
 } as unknown as CodeRun)
 
-function open(kind: string) {
+function open(kind: string, input: unknown = siteCourseKinds.get(kind)!.example) {
   const parsed = validateExtensionPayload({
     schemaVersion: 1, kind: 'course', id: 'code', name: 'Code',
-    lessons: [{ id: 'l', name: 'L', pages: [{ id: 'q', kind, input: structuredClone(siteCourseKinds.get(kind)!.example) }] }],
+    lessons: [{ id: 'l', name: 'L', pages: [{ id: 'q', kind, input: structuredClone(input) }] }],
   })
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
   const course = siteCourseFromDoc(parsed.draft.doc!, { author: '', quietLine: '', addedAt: 1 })
@@ -175,6 +178,27 @@ describe('code with one button', () => {
     expect(output()).toContain('Check your connection')
     expect(verdict()).toBeFalsy()
     expect(screen.getByTestId('lesson-note').textContent).toBe('')
+  })
+
+  it('shows a web page as it is written, and checks it when asked', async () => {
+    const real = await vi.importActual<typeof import('../lesson/parts/code/runner')>('../lesson/parts/code/runner')
+    const checked = await Promise.all(['<p>Hi</p>', '<h1>Hello</h1>', '<h1>Our menu</h1>'].map(async code => [code, await real.runCode(SITE as unknown as CodeTask, code)] as const))
+    ran.mockImplementation((_, code) => checked.find(([one]) => one === code)![1])
+    const worked = checkCode(SITE)
+    if (!worked.ok) throw new Error('The example page does not work.')
+    open('write-code', worked.input)
+    const action = () => screen.getByTestId('lesson-action').textContent
+    await write('<h1>Hello</h1>')
+    expect(action()).toBe('Check')
+    await waitFor(() => expect(screen.getByTestId('code-web').getAttribute('srcdoc')).toContain('<h1>Hello</h1>'))
+    expect(screen.getByTestId('code-web').getAttribute('sandbox')).toBe('')
+    expect(verdict()).toBeFalsy()
+    await run()
+    expect(verdict()).toBe('wrong')
+    await write('<h1>Our menu</h1>')
+    await run()
+    expect(verdict()).toBe('right')
+    expect(action()).toBe('Continue')
   })
 
   it('marks only the part that is different, and nothing where all of it is', () => {

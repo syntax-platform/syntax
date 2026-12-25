@@ -1,8 +1,10 @@
 # HTML and CSS
 
-W3Schools has a page for each under "HTML" and "CSS". Syntax does not show a page being drawn, so say in words what the browser shows, and ask about that: what is seen, what is missing, which line does it.
+W3Schools has a page for each under "HTML" and "CSS". On a write-code page in `html` the learner sees their page as they type. Everywhere else say in words what the browser shows, and ask about that: what is seen, what is missing, which line does it.
 
 One new thing a lesson. One real page grows all through, such as the page of a small bakery: each lesson adds the lines it teaches. They guess what a finished line shows before they build one.
+
+End each lesson with a write-code page. There they write one to three lines of the bakery's page: the lines from earlier lessons stand in `above`, and only the new ones are theirs. The prompt gives the exact words in backticks. Every tag is closed, and so is every quote: Syntax says which line is not. A picture can have any file name, such as `loaf.jpg`; one is drawn for it. For CSS, `above` ends in `<style>`, `below` begins with `</style>` and holds the page, and the learner writes the rule. Nothing runs here but HTML and CSS, so no `<script>`.
 
 ## Part 1: HTML
 1. Tags Wrap Things. `<p>`, opening and closing. Trap: a closing tag with no `/`. (HTML Elements)

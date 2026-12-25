@@ -140,6 +140,10 @@ describe('lessonProblems', () => {
     expect(found(written('make-it-talk', ...good, program({ tests: [{ prints: 'Child' }] })))).toEqual(['pages[5] one-case'])
     expect(found(written('make-it-talk', ...good, program({ solution: 'console.log(age)', tests: [{ prints: '8' }] })))).toEqual(['pages[5] one-case'])
     expect(found(written('make-it-talk', ...good, program({ solution: 'age = 9\nconsole.log(age)', tests: [{ prints: '9' }] })))).toEqual([])
+    // A value the test wants and the page never says can only be guessed.
+    const site = (prompt: string) => found(written('make-it-talk', ...good, program({ prompt, language: 'html', above: undefined, code: '', solution: '<h1>Our menu</h1>', tests: [{ find: 'h1', text: 'Our menu' }] })))
+    expect(site('Write a heading.')).toEqual(['pages[5] not-asked-for'])
+    expect(site('Write a heading that says `Our menu`.')).toEqual([])
     // Sliding until the number shows is watching. Once is right; after that they work it out first.
     const slide = (id: string, cover?: boolean): PageDoc => ({ id, kind: 'change-and-see', input: { prompt: 'Make the bill £46.', ...(cover ? { cover } : {}), controls: [{ name: 'tip', min: 0, max: 30, step: 5 }], results: [{ name: 'bill', formula: '40 * (1 + tip / 100)' }], goal: 'bill = 46' } })
     expect(found(written('make-it-talk', ...good, slide('a'), slide('b')))).toEqual(['pages[6] slides-again'])

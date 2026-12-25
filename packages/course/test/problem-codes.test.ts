@@ -145,6 +145,7 @@ it('returns a code and a fix for each broken example', () => {
   wrote('solution-fails', { solution: 'function double(n) {}' })
   wrote('already-right', { code: written.solution, notes: undefined })
   check('code-when-not-above', one('write-code', { ...written, tests: [{ when: { age: 30 }, prints: '8' }], worked: { ran: 'old' } }).problems)
+  check('page-test', one('write-code', { ...written, language: 'html', worked: { ran: 'old' } }).problems)
   check('code-not-run', one('write-code', { ...written, worked: { ran: 'old' } }).problems)
 
   const keypad = { prompt, sameAs: '2' }
