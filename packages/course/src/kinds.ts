@@ -29,8 +29,10 @@ import type { Verdict, ActionCall, ActionOffer, Outcome } from './parts/core/con
 
 /** One thing an answer says: a number, or words that a picture may know, such as the name of a bar. */
 export type SaidOne = number | string
+/** `against` are the steps that go against the right order, each by the place in the list it leaves. */
+export interface SaidInTurn { readonly inTurn: readonly SaidOne[]; readonly against?: readonly number[] }
 /** What an answer says: one thing, several at once, several in turn, or numbers by name. */
-export type Said = SaidOne | readonly SaidOne[] | { readonly inTurn: readonly SaidOne[] } | Readonly<Record<string, number>> | null
+export type Said = SaidOne | readonly SaidOne[] | SaidInTurn | Readonly<Record<string, number>> | null
 
 export interface Question<I, A> {
   /** Said when Check is pressed before there is an answer: "Match Every Pair First". Left out, "Answer First". */

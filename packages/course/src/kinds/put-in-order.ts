@@ -137,11 +137,17 @@ export const putInOrderKind: KindDeclaration<PutInOrderInput, string[]> = {
     judge(q, a) {
       const placed = placesRight(q, a).filter(Boolean).length
       return judge(q, a).right ? { outcome: 'right' } :
-        { outcome: 'wrong', note: `${placed} of ${q.items.length} are in the right place.` }
+        { outcome: 'wrong', note: `${placed} of ${q.items.length} are in the right place.`, general: true }
     },
     rightWords: q => judge(q, []).rightAnswer,
     rightAnswer: q => q.items.map(item => item.id),
-    says: (q, a) => ({ inTurn: a.flatMap(id => q.items.filter(item => item.id === id)).map(({ label }) => numberIn(label) ?? label) }),
+    says(q, a) {
+      const at = a.map(id => q.items.findIndex(item => item.id === id)).filter(place => place >= 0)
+      return {
+        inTurn: at.map(place => numberIn(q.items[place]!.label) ?? q.items[place]!.label),
+        against: at.flatMap((place, i) => (at[i + 1] !== undefined && at[i + 1]! < place ? [i] : [])),
+      }
+    },
     why: q => q.why ?? '',
   },
   example: {

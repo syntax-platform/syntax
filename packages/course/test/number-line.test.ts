@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { checkCourse, craftProblems, landingInWords, lineInWords, standsOn, walkOn, type CourseDoc, type NumberLine } from '../src/index.js'
 import { numberIn } from '../src/said-number.js'
 import { courseKinds } from '../src/parts/index.js'
-import { lineTrouble } from '../src/figures/number-line.js'
+import { lineReply, lineTrouble } from '../src/figures/number-line.js'
 
 const kinds = courseKinds()
 const line: NumberLine = { type: 'number-line', low: -5, high: 6, step: 1, marks: [{ at: -3, name: 'Dawn' }, { at: 4, name: 'Noon' }], hop: { from: -3, to: 4 } }
@@ -45,7 +45,7 @@ describe('the number line', () => {
 
   it('knows the places that several answers say', () => {
     const cities: NumberLine = { type: 'number-line', low: -5, high: 5, step: 1, marks: [{ at: -4, name: 'Oslo' }, { at: 3, name: 'Rome' }] }
-    expect(standsOn(cities, ['Rome', 2])).toEqual({ stands: [{ at: 3, name: 'Rome' }, { at: 2 }], inTurn: false })
+    expect(standsOn(cities, ['Rome', 2])).toEqual({ stands: [{ at: 3, name: 'Rome' }, { at: 2 }], inTurn: false, against: [] })
     expect(standsOn(cities, ['Rome', 'Lima'])).toBeNull()
     expect(standsOn(cities, 3)).toBeNull()
     expect(landingInWords(cities, { inTurn: ['Rome', 'Oslo'] })).toBe('On the line you go from Rome at 3, then to Oslo at −4.')
@@ -61,6 +61,16 @@ describe('the number line', () => {
     expect(landingInWords(halfway, -1)).toBe('−1 is 3 from both −4 and 2.')
     expect(lineTrouble(halfway, -1, [-2, 3])).toBeNull()
     expect(lineTrouble({ ...halfway, spot: { at: 4, shown: false, between: { from: -4, to: 2 } } }, 4)).toBe('4 does not lie between −4 and 2.')
+  })
+
+  it('replies with what the picture shows, and never with the answer', () => {
+    expect(lineReply(line, 1)).toBe('From −3, 1 step gets to −2, not to 4.')
+    expect(lineReply({ ...line, marks: [] }, 9)).toBe('From −3, 9 steps get to 6, not to 4.')
+    expect(lineReply(line, 7.5)).toBe('From −3, 7.5 gets to 4.5, not to 4.')
+    const cities: NumberLine = { type: 'number-line', low: -5, high: 5, step: 1, marks: [{ at: -4, name: 'Oslo' }, { at: 3, name: 'Rome' }] }
+    expect(lineReply(cities, 'Rome')).toBe('Rome is at 3.')
+    expect(lineReply(cities, { inTurn: ['Rome', 'Oslo'], against: [0] })).toBe('The step from Rome, 3, to Oslo, −4, goes the wrong way.')
+    expect(lineReply({ ...cities, spot: { at: 2, shown: true } }, 3)).toBeNull()
   })
 
   it('takes a built sum for an answer', () => {

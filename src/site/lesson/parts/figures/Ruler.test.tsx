@@ -6,7 +6,7 @@ const numbers = (line: React.ReactElement) => {
   const { container } = render(line)
   return [...container.querySelectorAll<HTMLElement>('.sx-ruler-numbers span')]
 }
-const onPhone = (spans: HTMLElement[]) => spans.filter(span => span.dataset.only !== 'wide').map(span => span.textContent)
+const onPhone = (spans: HTMLElement[]) => spans.filter(span => !span.dataset.not?.includes('narrow')).map(span => span.textContent)
 
 describe('The line with numbers', () => {
   afterEach(cleanup)
@@ -18,6 +18,12 @@ describe('The line with numbers', () => {
     const held = numbers(<Ruler low={0} high={20} step={1} now={9} />)
     expect(onPhone(held)).toEqual(['0', '5', '9', '15', '20'])
     expect(held.filter(span => span.dataset.now).map(span => span.textContent)).toEqual(['9'])
+  })
+
+  it('counts in even steps, and a named place says its own number', () => {
+    const line = <Ruler low={-8} high={6} step={1} places={[{ at: -7, name: 'Diver' }, { at: 3, end: true }]} />
+    expect(onPhone(numbers(line))).toEqual(['−8', '−6', '−4', '−2', '0', '2', '4', '6'])
+    expect([...document.querySelectorAll('.sx-ruler-names span')].map(span => span.textContent)).toEqual(['Diver −7', '3'])
   })
 
   it('writes it between two ticks too, and hangs what it is given below', () => {
