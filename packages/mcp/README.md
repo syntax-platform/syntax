@@ -39,7 +39,7 @@ claude mcp add --transport http syntax https://api.syntax1.one/mcp
 | `undo`, `undo_run` | Undo the AI's last change, or a whole run of them: this chat's, or in newer apps the course's changes of that day. |
 | `publish_course` | Publishes the course after you allow it. |
 
-A course is planned before it is written, and written a lesson at a time. Syntax refuses a lesson that would teach little, such as one that is mostly reading or uses a word nobody explained, and tells the AI what to fix.
+For now an AI makes new courses in maths and computer science only. A course is planned before it is written, and written a lesson at a time. Syntax refuses a lesson that would teach little, such as one that is mostly reading or uses a word nobody explained, and tells the AI what to fix.
 
 Publishing is your decision. The AI can ask, but you press **Publish** yourself, in the course card or in Syntax.
 
@@ -47,15 +47,10 @@ Publishing is your decision. The AI can ask, but you press **Publish** yourself,
 
 Skills are short guides that teach the AI to write good lessons. They are Markdown files, in `packages/course/skills` in Syntax and `course/skills` in syntax-mcp:
 
-- `make-a-course` is where the AI starts. It names the others.
-- `plan-a-course` chooses the lessons and their order.
-- `write-a-page` picks the right kind of page for an idea.
-- `answer-mistakes` writes what the learner is told for each wrong answer.
-- `teach-code`, `teach-a-language`, `teach-maths`, `teach-science`, `teach-history`, `teach-writing` and `teach-a-skill` say how each subject is taught. The topics asked for most, such as Java, fractions or the Second World War, have a file in `references` with a good order of lessons.
-- `review-a-course` finds what is weak and fixes it.
+- `make-a-course` is the whole way of working: what to ask the person, how to plan the lessons, how to write a page, and what to say to each wrong answer. The topics asked for most, such as Java, fractions or Python, have a file in its `references` with a good order of lessons.
 - `course-files` works on a course as a file, without a connection.
 
-`plan_course` hands the AI the one it needs, so none has to be read first. The MCP also serves them through `guide`, as resources, as prompts, and through the MCP skills extension. Claude loads them by itself from an MCP that speaks revision 2026-07-28, as this one does.
+How each subject is taught is in `directions/subjects.md`, beside the skills. `plan_course` hands the AI the part it needs, so nothing has to be read first. The MCP also serves the skills through `guide`, as resources, as prompts, and through the MCP skills extension. Claude loads them by itself from an MCP that speaks revision 2026-07-28, as this one does.
 
 ## Run it yourself
 
