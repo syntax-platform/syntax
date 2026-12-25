@@ -506,7 +506,7 @@ export const changeAndSeeInput = shape.superRefine((input, ctx) => {
 })
 
 /** What makes a page that works a poor one to learn from. Only a new lesson is held to it. */
-export function poorToTry(sent: unknown): { code: 'nothing-to-find' | 'goal-unsaid' | 'not-drawn' | 'yes-or-no'; message: string }[] {
+export function poorToTry(sent: unknown): { code: 'nothing-to-find' | 'goal-unsaid' | 'not-drawn' | 'yes-or-no' | 'told-not-held'; message: string }[] {
   const parsed = changeAndSeeInput.safeParse(sent)
   if (!parsed.success) return []
   const input = parsed.data
@@ -516,6 +516,9 @@ export function poorToTry(sent: unknown): { code: 'nothing-to-find' | 'goal-unsa
   // 1 for yes and 0 for no is a mark for the learner, not something that happens.
   const values = input.results.map(({ name }) => new Set([...settingsOf(input)].map(setting => resultsAt(input, setting)[name])))
   if (values.every(seen => seen.size === 2 && seen.has(0) && [...seen].every(value => typeof value === 'number'))) found.push({ code: 'yes-or-no', message: `"${input.results[0]!.name}" is only ever ${[...values[0]!].join(' or ')}, which is a yes or a no and nothing to watch.` })
+  // "Make 70 wins by setting games to 100", with a goal of 70 wins: 140 games would pass, and be shown as right.
+  const loose = input.controls.find(({ name, label }) => [name, label].some(word => word && new RegExp(`\\b${word.replace(/[^\p{L}\p{N} ]/gu, '.')}\\b (?:to|at|is|=|of) \\d`, 'iu').test(input.prompt)))
+  if (loose) found.push({ code: 'told-not-held', message: `The question says what "${labelOf(loose)}" is, and the learner can still change it and be right another way.` })
   const said = plainNumbers(input.prompt)
   const tested = aimsOf(input).filter(aim => typeof aim?.value === 'number' && !aim.best)
   if (LOOKS.test(input.prompt) || (tested.length && !tested.some(aim => said.has(Number(aim!.value))))) found.push({ code: 'goal-unsaid', message: `The learner is done when ${input.goal}, and the question never says so.` })

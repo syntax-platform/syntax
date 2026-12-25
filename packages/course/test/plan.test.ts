@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LessonDoc, PageDoc } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
-import { SUBJECT_KEYS, afterLesson, checkPlan, cluesMended, howToMend, howToPlan, keyOf, lessonProblems, mendPages, orderFor, planGoesOn, planKept, tidyPages, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
+import { SUBJECT_KEYS, afterLesson, checkPlan, cluesMended, heldRight, howToMend, howToPlan, keyOf, lessonProblems, mendPages, orderFor, planGoesOn, planKept, tidyPages, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
 
 const kinds = courseKinds()
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
@@ -129,6 +129,10 @@ describe('lessonProblems', () => {
     expect(tried({ ...push, prompt: 'Make more current flow.' })).toEqual(['pages[4] goal-unsaid'])
     expect(tried({ circuit: true, controls: [{ name: 'wire', choices: ['Off', 'On'] }, { name: 'key' }], results: [{ name: 'bulb', formula: "key and wire = 'On'" }] })).toEqual(['pages[4] not-drawn'])
     expect(tried({ prompt: 'Make the score 1.', controls: [{ name: 'a' }, { name: 'b' }], results: [{ name: 'score', formula: 'if(a and b, 1, 0)' }], goal: 'score = 1' })).toEqual(['pages[4] yes-or-no'])
+    expect(tried({ prompt: 'Make 70 wins by setting games to 100.', controls: [{ name: 'games', min: 10, max: 200, step: 10 }, { name: 'chance', min: 0.1, max: 0.9, step: 0.1 }], results: [{ name: 'wins', formula: 'games * chance' }], goal: 'wins = 70' })).toEqual(['pages[4] told-not-held'])
+    const lines = (...all: string[]) => found(written('make-it-talk', ...good, { id: 'l', kind: 'put-in-order', input: { prompt: 'Build it.', items: all.map((label, n) => ({ id: `l${n}`, label })) } } as PageDoc))
+    expect(lines('total = 6 + 7', 'print(total)', 'total = 0')).toEqual(['pages[5] idle-line'])
+    expect(lines('total = 6', 'total = total + 7', 'print(total)')).toEqual([])
     expect(found(written('make-it-talk', ...good, { id: 'm', kind: 'match-pairs', input: { prompt: 'Match each word to its meaning.' } } as PageDoc))).toEqual(['pages[5] asks-meanings'])
   })
 
@@ -195,6 +199,11 @@ it('works out clues that do not lead to one answer, and says so', () => {
   // Two untrue clues may mean that the order is the slip, so the AI is asked.
   expect(tidy('Dev is before Ana', 'Caro is before Ben').input.clues).toEqual(['Dev is before Ana', 'Caro is before Ben'])
   expect(cluesMended([order], [order])).toBeUndefined()
+})
+
+it('shows an AI what its course holds to be right, once, at the end', () => {
+  const said = heldRight({ lessons: [written('make-it-talk', ask(), read('Each line runs in turn.'), { id: 'k', kind: 'keypad', before: [{ text: 'A to E.' }], input: { prompt: 'What part are vowels?', sameAs: '3/5', whyRight: 'Three of five.' } } as PageDoc)] })
+  expect(said).toBe('make-it-talk (make-it-talk)\n- a: What does `"Hi"` show? => Hi. \n- r: Each line runs in turn.\n- k: A to E. What part are vowels? => 3/5. Three of five.')
 })
 
 it('takes the reason under either of its names', () => {

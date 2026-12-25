@@ -183,7 +183,7 @@ function reasons(input: SolveCluesInput): string {
     const says = only?.t === 'at' && !only.not && only.places.length === 1
     said.push(!step.clues.length ? `${thing} takes what is left: ${place}.`
       : says ? `${quote(input, step.clues)} places ${thing}.`
-        : `${said.length ? 'Then ' : ''}${quote(input, step.clues)} ${step.clues.length === 1 ? 'leaves' : 'leave'} only ${place} for ${thing}.`)
+        : `${said.length ? 'Then ' : ''}${thing} is ${place}: anywhere else, ${quote(input, step.clues)} could not ${step.clues.length > 1 ? `${step.clues.length > 2 ? 'all' : 'both'} ` : ''}be true.`)
   }
   return said.join(' ')
 }
@@ -258,12 +258,15 @@ function cluesFor(input: SolveCluesInput, answer: readonly number[], from: numbe
     const clue = readClue(one.text, input.things, input.places)
     return clue ? [{ ...one, clue }] : []
   })
+  // The same puzzle with other names is no new puzzle, so which forms come first follows from what the page says.
+  const seed = [...input.prompt, ...input.things.join(), ...input.clues.join()].reduce((sum, char) => (Math.imul(sum, 31) + char.codePointAt(0)!) >>> 0, 7)
+  const liked = (form: string) => 1 + ((seed >>> (['before', 'apart', 'either', 'beside', 'not'].indexOf(form) * 3 + 1)) % 4) / 4
   const used: typeof all = []
   for (let left = from; left.length > 1;) {
     const next = all.filter(one => !used.includes(one))
       .map(one => ({ one, keeps: left.filter(at => holds(one.clue, at)), again: used.filter(({ form }) => form === one.form).length + used.filter(({ clue }) => thingsIn(clue).some(thing => thingsIn(one.clue).includes(thing))).length / 2 }))
       .filter(({ keeps, one }) => keeps.length < left.length && (one.form !== 'at' || from.length < 9))
-      .sort((a, b) => a.keeps.length * (1 + a.again) - b.keeps.length * (1 + b.again) || Number(a.one.form === 'at') - Number(b.one.form === 'at'))[0]
+      .sort((a, b) => a.keeps.length * (1 + a.again) * liked(a.one.form) - b.keeps.length * (1 + b.again) * liked(b.one.form) || Number(a.one.form === 'at') - Number(b.one.form === 'at'))[0]
     if (!next) break
     used.push(next.one)
     left = next.keeps
