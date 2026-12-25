@@ -92,6 +92,11 @@ function types(): Type[] {
   const slip = solution.replace('n * 2', 'n + 2')
   return [
     { id: 'graph', name: 'Graph', page: plot, answers: { chosen: held({ ...start, m: 0.5 }), right: right({ ...start, m: 1, b: 1 }), wrong: wrong({ ...start, m: 0.5 }) } },
+    { id: 'pick', name: 'Choose Points', page: page('choose-points'), answers: { chosen: held(['-3,2', '2,3']), right: right(['-3,2', '-1,-3', '-2,-1']), wrong: wrong(['-3,2', '2,3']) } },
+    { id: 'pick-one', name: 'Choose One Point', page: { id: 'pick-one', kind: 'choose-points', input: {
+      prompt: 'Choose the month that earned the most for what it spent.', x: { min: 0, max: 30, label: 'Spent (£)' }, y: { min: 0, max: 30, label: 'Earned (£)' }, curves: [],
+      points: [{ x: 7, y: 16, label: 'Feb', right: true }, { x: 13, y: 9, label: 'Jan', hint: 'January earned less than it spent.' }, { x: 18, y: 22, label: 'April' }, { x: 26, y: 16, label: 'March' }, { x: 23, y: 27, label: 'May', hint: 'May earned the most. It also spent £23.' }],
+      why: 'February earned £9 more than it spent. No other month is that far up for so little across.' } }, answers: { chosen: held(['23,27']), right: right(['7,16']), wrong: wrong(['23,27']) } },
     ...POINTS.map(({ id, name, input, good, bad }) => ({ id, name, page: { id, kind: 'plot', input }, answers: { chosen: held({ ...startValues(input), ...bad }), right: right({ ...startValues(input), ...good }), wrong: wrong({ ...startValues(input), ...bad }) } })),
     { id: 'one', name: 'Choose One', page: page('choose-one'), answers: { chosen: held('two'), right: right('half'), wrong: wrong('two') } },
     { id: 'many', name: 'Choose Many', page: page('choose-many'), answers: { chosen: held(['two']), right: right(['two', 'four']), wrong: wrong(['two', 'three']) } },

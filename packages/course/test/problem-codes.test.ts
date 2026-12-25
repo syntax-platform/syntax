@@ -4,6 +4,7 @@ import { checkCourse, courseFixes, type Problem } from '../src/check.js'
 import { describeIssue, shapeFixes } from '../src/problems.js'
 import { chooseOneFixes } from '../src/kinds.js'
 import { chooseManyFixes } from '../src/kinds/choose-many.js'
+import { choosePointsFixes } from '../src/kinds/choose-points.js'
 import { fillGapsFixes } from '../src/kinds/fill-gaps.js'
 import { matchPairsFixes } from '../src/kinds/match-pairs.js'
 import { putInOrderFixes } from '../src/kinds/put-in-order.js'
@@ -19,7 +20,7 @@ import { workPage } from '../src/work/index.js'
 import { worker } from '../src/work/keypad.js'
 import { solver } from '../src/work/solve.js'
 
-const tables = [shapeFixes, courseFixes, chooseOneFixes, chooseManyFixes, matchPairsFixes, fillGapsFixes,
+const tables = [shapeFixes, courseFixes, chooseOneFixes, chooseManyFixes, choosePointsFixes, matchPairsFixes, fillGapsFixes,
   putInOrderFixes, plotFixes, changeAndSeeFixes, solveCluesFixes, workedFixes, keypadFixes, tilesFixes,
   codeNoteFixes, writeCodeFixes]
 const codes = tables.flatMap(table => Object.keys(table))
@@ -60,6 +61,10 @@ it('returns a code and a fix for each broken example', () => {
   check('choose-many-answer-not-an-option', one('choose-many', { prompt, choices, answers: ['d'] }).problems)
   check('choose-many-duplicate-answer', one('choose-many', { prompt, choices, answers: ['a', 'a'] }).problems)
   check('choose-many-all-right', one('choose-many', { prompt, choices, answers: ['a', 'b', 'c'] }).problems)
+  const places = [{ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 2 }]
+  check('choose-points-none-right', one('choose-points', { prompt, points: places }).problems)
+  check('choose-points-all-right', one('choose-points', { prompt, points: places.map(place => ({ ...place, right: true })) }).problems)
+  check('choose-points-same-place', one('choose-points', { prompt, points: [...places, { x: 0, y: 0, right: true }] }).problems)
   check('put-in-order-duplicate-item', one('put-in-order', { prompt, items: duplicate }).problems)
   for (const field of ['id', 'left', 'right']) {
     const pairs = choices.map(({ id }) => ({ id, left: id, right: id }))

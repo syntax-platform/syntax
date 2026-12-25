@@ -35,7 +35,7 @@ export const Numbers = memo(function Numbers({ view, numbers, across = '', up = 
   return (
     <g className="sx-plot-numbers" fontSize={size} aria-hidden="true">
       {across ? <text className="sx-plot-axis-name" x={right + 14} y={clamp(sy(0), top, bottom) + (beneath(view) ? under : -13)} textAnchor="end">{across}</text> : null}
-      {up ? <text className="sx-plot-axis-name" x={clamp(sx(0), left, right) - 12} y={top + 1} textAnchor="end">{up}</text> : null}
+      {up ? <text className="sx-plot-axis-name" x={clamp(sx(0), left, right) - 12} y={top - 2} textAnchor="end">{up}</text> : null}
       {numbers.map(({ key, text, x, y, anchor }) => <text key={key} x={x} y={y} textAnchor={anchor}>{text}</text>)}
     </g>
   )

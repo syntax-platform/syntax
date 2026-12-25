@@ -102,6 +102,21 @@
 .sx-plot-hand[data-held] i { transform: none; }
 .sx-plot-hand:focus-visible::before { outline: 3px solid var(--draw-one); outline-offset: 2px; }
 
+/* Points to choose from. The button is as wide as a finger, and what is seen of it is small. */
+.sx-plot-pick { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; background: none; pointer-events: auto; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; --face: var(--plot-one); }
+.sx-plot-pick:disabled { cursor: default; }
+.sx-plot-pick::before { content: ''; grid-area: 1 / 1; width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--sx-ink) 34%, transparent); background: var(--sx-bg); transition: background-color 110ms ease, border-color 110ms ease, transform 160ms ease; }
+.sx-plot-pick i { grid-area: 1 / 1; z-index: 1; width: 10px; height: 10px; border-radius: 50%; background: var(--face); transition: background-color 110ms ease; }
+@media (hover: hover) { .sx-plot-pick:hover:not(:disabled)::before { border-color: var(--plot-one); transform: scale(1.12); } }
+.sx-plot-pick:active:not(:disabled)::before { transform: scale(0.92); }
+.sx-plot-pick:focus-visible::before { outline: 3px solid var(--plot-one); outline-offset: 2px; }
+.sx-plot-pick[data-look]::before { background: var(--face); border-color: var(--face); }
+.sx-plot-pick[data-look] i { background: var(--sx-bg); }
+.sx-plot-pick[data-look='wrong'] { --face: var(--draw-again); }
+.sx-plot-pick[data-look='right'] { --face: var(--sx-right-line); }
+.sx-plot-pick[data-look='shown'] { --face: var(--sx-ink-muted); }
+.sx-plot-pick:disabled:not([data-look]) { opacity: 0.45; }
+
 /* A place to reach is ink: it does not look like something to hold. */
 .sx-plot-dot { fill: var(--sx-ink); stroke: var(--sx-bg); stroke-width: 2; transition: fill 300ms ease; }
 .sx-plot-point[data-moves] .sx-plot-dot { fill: var(--plot-one); }
@@ -179,5 +194,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-plot * { transition: none !important; animation: none !important; }
+  .sx-plot *, .sx-plot *::before { transition: none !important; animation: none !important; }
 }

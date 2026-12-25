@@ -14,7 +14,7 @@ import katex from 'katex'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react'
 import { isSettled } from '@syntax-platform/course/parts/core/contract'
 import { Cross, Tick } from '../core/Marks'
-import { Tex } from '../core/Rich'
+import { markLetters, Tex } from '../core/Rich'
 import type { ViewProps } from '../core/view'
 import { KEY_WORDS, entryOf, padRows, pressKey } from '@syntax-platform/course/parts/keypad/declaration'
 import type { KeypadInput, KeypadState } from '@syntax-platform/course/parts/keypad/declaration'
@@ -86,7 +86,7 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
   // The drawing: the cursor is shown while the learner is at work, wherever the keyboard is.
   const html = useMemo(() => {
     const latex = entryLatex(state.entry, { cursor: locked || judged ? null : state.cursor, places: !locked })
-    return katex.renderToString(latex || '\\htmlClass{sx-caret}{\\vphantom{8}}', { throwOnError: false, output: 'html', trust, strict: false })
+    return markLetters(katex.renderToString(latex || '\\htmlClass{sx-caret}{\\vphantom{8}}', { throwOnError: false, output: 'html', trust, strict: false }))
   }, [state.entry, state.cursor, locked, judged])
 
   // Keep the cursor in sight in a long entry, and shrink an entry that is taller than the slot.

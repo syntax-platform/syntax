@@ -11,6 +11,7 @@ import { Handles, type Hand } from './Handles'
 import { between, canHold, handlesFor, isStraight, placeOf, stopsOf, valueAt } from './grips'
 import { around, placeLabels, type Blot, type Label } from './labels'
 import { Landed, type Drop } from './Landed'
+import { Picks, type Pick } from './Picks'
 import { beneath, Numbers, Plane } from './Plane'
 import { blotsAlong, drawShape } from './shapes'
 import { useSprings } from './springs'
@@ -46,6 +47,8 @@ const SLIDERS = /\bslid(?:e|er|ers|ing)\b/i
 /** Longer than this, an axis's name is a line of words beside the plane instead of a letter at its arrow. */
 const LETTERS = 3
 
+/** "Feb" is a word. "y = sin x" is maths, and is set as maths is. */
+const isWords = (text: string) => /[a-z]{3,}/i.test(text.replace(/\b(?:sin|cos|tan|log|sqrt|abs|exp)\b/g, ''))
 const words = (label?: string) => (label && label.length > LETTERS ? label : null)
 
 /** The page's input, or null when it is not a plot the core accepts. */
@@ -64,7 +67,7 @@ export function PlotPage({ raw, context }: { raw: unknown; context: PageContext 
     )
   }
   return (
-    <div className="sx-plot-page" data-beside={isEven(input) && (input.y.max - input.y.min) / (input.x.max - input.x.min) >= 0.84 ? '' : undefined}>
+    <div className="sx-plot-page" data-beside={isBeside(input) ? '' : undefined}>
       <Question text={input.prompt} />
       <Plot input={input} context={context} large />
     </div>
@@ -90,6 +93,9 @@ const answered = (plot: PlotInput, answer: GraphAnswer, said: Said) => ({ lands:
 /** Two amounts of different kinds have no shape to keep, so they take all the room there is. */
 const isEven = ({ x, y, shapes }: PlotInput) => (!words(x.label) && !words(y.label)) || !!shapes?.length
 
+/** A plane as tall as it is wide stands beside its question where there is room. */
+export const isBeside = (input: PlotInput) => isEven(input) && (input.y.max - input.y.min) / (input.x.max - input.x.min) >= 0.84
+
 /** The room the page gives the drawing, once it is known. */
 function useSheet() {
   const ref = useRef<HTMLDivElement>(null)
@@ -111,8 +117,10 @@ function useSheet() {
 }
 
 /** `large` is a graph that has a lesson page to itself, and `fills` one that has the place of a picture. */
-export function Plot({ input, context, large, fills, landing }: {
+export function Plot({ input, context, large, fills, landing, picks }: {
   input: PlotInput; context: PlotContext; large?: boolean; fills?: boolean
+  /** Its points are what is chosen from, in their order. */
+  picks?: Pick[]
   landing?: (ReturnType<typeof answered> & { look: AnswerLook; still: boolean }) | null
 }) {
   const { answer, setAnswer, cue } = context
@@ -310,7 +318,7 @@ export function Plot({ input, context, large, fills, landing }: {
   const shown = held ?? focused
   const inHand = shown ? grips.find(grip => grip.id === shown) : undefined
   const inHandPoint = input.points.find(point => point.name === shown)
-  const fixed = [
+  const fixed = picks ? [] : [
     ...input.points.filter(point => locked || point.drag === 'none' || done.has(point.name)).map(({ name, drag: goes }) => ({ name, given: goes === 'none', done: done.has(name), x: drawn[`${name}.x`]!, y: drawn[`${name}.y`]! })),
     // Judged, a handle lets go and leaves its point behind.
     ...(locked ? handles.map(handle => ({ name: `on ${handle.slider}`, given: false, done: false, ...standing(`on ${handle.slider}`, drawn) })) : []),
@@ -329,6 +337,7 @@ export function Plot({ input, context, large, fills, landing }: {
   }, [input, values, over, view, sx, sy])
   /** A checked point carries its own small tick or cross, above it, or under it at the top of the plane. */
   const badges = evaluation === 'unsubmitted' ? [] : [
+    ...(picks ?? []).flatMap(({ look }, i) => (look && look !== 'chosen' ? [{ name: `P${i}`, x: sx(input.points[i]!.x), y: sy(input.points[i]!.y), far: 26, look }] : [])),
     ...grips.map(({ id: name, x, y }) => ({ name, x, y, far: 33, look: 'wrong' as const })),
     ...fixed.filter(point => !point.given).map(({ name, x, y }) => ({ name, x, y, far: 22, look: evaluation === 'revealed' ? 'shown' as const : 'right' as const })),
   ].map(({ far, y, ...badge }) => ({ ...badge, y: y - far < 12 ? y + far : y - far }))
@@ -384,6 +393,7 @@ export function Plot({ input, context, large, fills, landing }: {
     ...shapes.flatMap(item => item.art.blots),
     ...grips.map(grip => ({ x: grip.x, y: grip.y, r: 21, weight: 8 })),
     ...fixed.map(({ x, y }) => ({ x, y, r: 7, weight: 6 })),
+    ...(picks ? input.points.map(({ x, y }) => ({ x: sx(x), y: sy(y), r: 13, weight: 10 })) : []),
     ...badges.map(({ x, y }) => ({ x, y, r: 11, weight: 12 })),
     ...(drop?.at ? [{ x: drop.at.x, y: drop.at.y, r: 11, weight: 8 }, ...(drop.miss === undefined ? [] : blotsAlong([drop.at.x, drop.at.y], [drop.at.x, drop.miss]))] : []),
     ...numbers.map(({ x, y, anchor }) => ({ x: anchor === 'end' ? x - size * 0.5 : anchor === 'start' ? x + size * 0.5 : x, y: y - size * 0.36, r: size * 0.5, weight: 5 })),
@@ -514,7 +524,7 @@ export function Plot({ input, context, large, fills, landing }: {
                   y={spot.y + label.size * 0.35}
                   textAnchor={spot.anchor}
                   fontSize={label.size}
-                  data-words={/[a-z]{4,}/i.test(label.text) || undefined}
+                  data-words={isWords(label.text) || undefined}
                   data-color={line?.color}
                   data-moves={line?.moves || undefined}
                   data-hand={label.id === 'in hand' || label.id.startsWith('h ') ? (label.id === 'in hand' || shown === `on ${label.id.slice(2)}` ? 'now' : '') : undefined}
@@ -528,7 +538,7 @@ export function Plot({ input, context, large, fills, landing }: {
             })}
           </g>
         </svg>
-        <Handles hands={grips} held={shown} onTake={take} onFocus={setFocused} />
+        {picks ? <Picks picks={picks} places={input.points.map(({ x, y }) => ({ x: sx(x), y: sy(y) }))} closed={locked} /> : <Handles hands={grips} held={shown} onTake={take} onFocus={setFocused} />}
         </div>
         {words(input.x.label) ? <p className="sx-plot-axis" data-axis="x">{input.x.label}</p> : null}
         {input.caption ? <p className="sx-plot-caption" aria-live="polite">{captionAt(input, values)}</p> : null}

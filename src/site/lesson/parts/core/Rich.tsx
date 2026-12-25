@@ -3,9 +3,13 @@ import type { ReactNode } from 'react'
 import katex from 'katex'
 import { pieces } from '@syntax-platform/course/parts/core/text'
 
+/** Marks each letter that stands for a number, so it is seen before the sum is read: y on one colour, x on another, as on
+ *  the axes of a graph. `html` is what KaTeX drew. */
+export const markLetters = (html: string): string => html.replace(/class="mord mathnormal"([^>]*>)([a-zA-Z])</g, 'class="mord mathnormal sx-letter" data-letter="$2"$1$2<')
+
 /** One piece of maths for the eye only. Whatever holds it must carry its name in words. */
 export function Tex({ latex }: { latex: string }) {
-  const html = katex.renderToString(latex, { throwOnError: false, output: 'html' })
+  const html = markLetters(katex.renderToString(latex, { throwOnError: false, output: 'html' }))
   return <span className="sx-maths" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
 }
 
