@@ -109,6 +109,9 @@
   }
   :root, .sx-lesson-column { --lesson-card: calc(60px + var(--fit) * 10.5px); --lesson-under: calc(50px + var(--fit) * 4px); }
   .sx-lesson-view { height: calc(150px + var(--fit) * 26px); }
+  /* Over keys it leaves a reply of two lines its place. */
+  .sx-lesson-column:has(.sx-pad) .sx-lesson-view { height: calc(100px + var(--fit) * 16px); }
+  .sx-lesson-column:has(.sx-lesson-view):has(.sx-pad) { --lesson-key: calc(43px + var(--fit) * 1px); --lesson-slot: calc(46px + var(--fit) * 2px); }
 }
 /* In a chat or in Create a lesson is as wide as it is given, whatever the window is. */
 .sx-player .sx-lesson-column { --lesson-leaf: min(100%, 32 * var(--lesson-read)); --lesson-read-line: 1.54; }

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { sayNumber } from '../said-number.js'
-import type { Said, SaidOne } from '../kinds.js'
+import type { Said, SaidInTurn, SaidOne } from '../kinds.js'
 import { sumIn, sumInWords, type Walk } from './sum-line.js'
 
 /** So many places still stand apart on a phone. */
@@ -15,6 +15,7 @@ export const NumberLine = z.strictObject({
     at: z.number(),
     name: z.string().trim().min(1).max(12, 'A name on the line is at most 12 characters.'),
   })).max(4, 'At most 4 places have a name.').default([]).describe('Places with a name of their own, such as Dawn at -3.'),
+  upright: z.boolean().optional().describe('The line stands up, for heights, depths, temperatures and floors. Where there is too little room it lies.'),
   hop: z.strictObject({ from: z.number(), to: z.number() }).optional()
     .describe('The hop that is asked for. The answer is how long it is, and what the learner answers is drawn from the same place.'),
   spot: z.strictObject({
@@ -53,13 +54,13 @@ function standOf(line: NumberLine, said: SaidOne): Stand | null {
 }
 
 /** The places an answer says, and whether it says them in turn. Null where the line asks something itself, or does not know them all. */
-export function standsOn(line: NumberLine, said: Said): { stands: Stand[]; inTurn: boolean } | null {
+export function standsOn(line: NumberLine, said: Said): { stands: Stand[]; inTurn: boolean; against: readonly number[] } | null {
   // A number alone may be a count or a length, which has no place of its own.
   if (asksOnLine(line) || said === null || typeof said === 'number') return null
-  const turn = typeof said === 'object' && 'inTurn' in said && Array.isArray(said.inTurn) ? said.inTurn as readonly SaidOne[] : null
-  const all = turn ?? (typeof said === 'string' ? [said] : Array.isArray(said) ? said as readonly SaidOne[] : [])
+  const turn = typeof said === 'object' && 'inTurn' in said && Array.isArray(said.inTurn) ? said as SaidInTurn : null
+  const all = turn?.inTurn ?? (typeof said === 'string' ? [said] : Array.isArray(said) ? said as readonly SaidOne[] : [])
   const stands = all.flatMap(one => standOf(line, one) ?? [])
-  return all.length && stands.length === all.length ? { stands, inTurn: turn !== null } : null
+  return all.length && stands.length === all.length ? { stands, inTurn: turn !== null, against: turn?.against ?? [] } : null
 }
 
 const nameAt = ({ marks }: NumberLine, at: number) => marks.find(mark => mark.at === at)?.name ?? sayNumber(at)
@@ -102,6 +103,28 @@ export function landingInWords(line: NumberLine, said: Said): string {
   const end = nameAt(line, to)
   const where = left === 0 ? end : `${sayNumber(at)}, ${sayNumber(Math.abs(left))} ${left > 0 ? 'short of' : 'past'} ${end}`
   return `A hop of ${sayNumber(said as number)} from ${nameAt(line, from)} lands on ${where}.`
+}
+
+/** What to say of a wrong answer whose author said nothing: what the picture shows, and never the answer. */
+export function lineReply(line: NumberLine, said: Said): string | null {
+  const { hop, spot, sum } = line
+  if (typeof said === 'string' && !asksOnLine(line)) {
+    const stand = standOf(line, said)
+    return stand ? `${said} is at ${sayNumber(stand.at)}.` : null
+  }
+  const placed = standsOn(line, said)
+  if (placed?.inTurn && placed.against.length) {
+    const say = ({ at, name }: Stand) => (name ? `${name}, ${sayNumber(at)},` : sayNumber(at))
+    const [from, to] = [placed.stands[placed.against[0]!]!, placed.stands[placed.against[0]! + 1]!]
+    return `The step from ${say(from)} to ${say(to)} goes the wrong way.`
+  }
+  const at = lands(line, said)
+  if (at === null) return null
+  if (sum !== undefined || spot?.between) return landingInWords(line, said)
+  if (!hop) return null
+  const steps = Math.abs(Number((at - hop.from).toPrecision(12)))
+  const way = line.step !== 1 || !Number.isInteger(steps) ? `${sayNumber(steps)} gets` : steps === 1 ? '1 step gets' : `${sayNumber(steps)} steps get`
+  return `From ${sayNumber(hop.from)}, ${way} to ${sayNumber(at)}, not to ${sayNumber(hop.to)}.`
 }
 
 /** Why this line would show a learner something false, or null. For the maker of a course, never for the reader of one. */

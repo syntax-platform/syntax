@@ -1,9 +1,8 @@
 // What the picture of a page shows about an answer, in words. It is the reply to a wrong answer nobody wrote one for.
 import type { PageContent, PageDoc } from '../doc.js'
 import type { Said } from '../kinds.js'
-import { sayNumber } from '../said-number.js'
 import { claimInWords, claimOf, type Bar } from './bar-claim.js'
-import { landingInWords } from './number-line.js'
+import { lineReply } from './number-line.js'
 
 type Figure = Extract<PageContent, { figure: unknown }>['figure']
 
@@ -22,8 +21,7 @@ export function pictureReply(page: PageDoc, said: Said): string | null {
   const figures = [...page.before ?? [], { figure }].flatMap(item => ('figure' in item && item.figure ? [item.figure] : []))
   for (const it of figures) {
     if (it.type === 'number-line') {
-      const place = it.marks.find(mark => mark.name === said)
-      const words = place ? `${place.name} is at ${sayNumber(place.at)}. Read the question once more.` : landingInWords(it, said)
+      const words = lineReply(it, said)
       if (words) return words
     }
     if (it.type === 'bars') {

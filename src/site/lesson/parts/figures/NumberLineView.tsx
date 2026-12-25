@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { landingInWords, lands, lineInWords, sayNumber, standsOn, walkOn, type NumberLine, type Said, type SaidOne, type Walk } from '@syntax-platform/course'
 import type { AnswerLook } from '../../../course/pageTypes'
-import { DESK, PHONE, Ruler, where } from './Ruler'
+import { DESK, PHONE, Ruler, TALL, where, type Place } from './Ruler'
 import './number-line.css'
 
 /** A number line. A length that is asked for is a gap over it, and a checked answer is laid into the gap, step by step, as a
     piece of its own length. A sum is a piece for each number, end to end. A place between two others is a piece to each. A place that is asked for is a pin, and a checked answer is a pin of its own where it truly stands. */
 export function NumberLineView({ line, said, look, missed = [] }: { line: NumberLine; said: Said; look: AnswerLook; missed?: readonly SaidOne[] }) {
-  const { low, high, step, marks, hop, spot, sum, numbers } = line
+  const { low, high, step, marks, hop, spot, sum, numbers, upright } = line
   const part = (value: number) => (value - low) / (high - low)
   const landed = look === 'asking' ? null : lands(line, said)
   const now = landed === null ? null : { said, landed, look, pieces: (walkOn(line, said)?.pieces ?? []).filter(piece => piece.from !== piece.to || said === 0) }
@@ -25,6 +25,7 @@ export function NumberLineView({ line, said, look, missed = [] }: { line: Number
   const asked = hop ?? between ?? (sum === undefined ? null : { from: 0, to: sum })
   const sizeOf = ({ from, to }: Walk['pieces'][number]) => Math.abs(Number((to - from).toPrecision(12)))
   const goesBack = ({ from, to }: Walk['pieces'][number]) => !!asked && (to - from) * (asked.to - asked.from) < 0
+  const goesPast = (at: number) => !!asked && (at - asked.to) * (asked.to - asked.from) > 0
   /** Whether a number is wider than its piece: on every screen, or only on a phone. One that is partly taken back has no middle to write in. */
   const over = (piece: Walk['pieces'][number]) => {
     const middle = (piece.from + piece.to) / 2
@@ -45,10 +46,11 @@ export function NumberLineView({ line, said, look, missed = [] }: { line: Number
   const wrong = missed.length ? standsOn(line, missed)?.stands.map(({ at }) => at) ?? [] : []
   const flags = open ? [...marks, ...(placed?.stands ?? []).filter(({ at }) => !marks.some(mark => mark.at === at))]
     .sort((a, b) => a.at - b.at)
-    .map(({ at, name }) => ({ at, name: name ?? sayNumber(at), p: part(at), row: 0 })) : []
-  flags.forEach((flag, i) => {
+    .map(({ at, name }) => ({ at, name: name ?? '', number: sayNumber(at), p: part(at), row: 0, rowWide: 0 })) : []
+  // Where two names would touch, on a phone or on every screen, the second stands lower.
+  for (const [row, wide, letter, edge] of [['row', PHONE, 4.6, 12], ['rowWide', DESK, 6.3, 26]] as const) flags.forEach((flag, i) => {
     const before = flags[i - 1]
-    if (before && before.row === 0 && (flag.p - before.p) * PHONE < (flag.name.length + before.name.length) * 5 + 26) flag.row = 1
+    if (before && before[row] === 0 && (flag.p - before.p) * wide < (flag.name.length + flag.number.length + before.name.length + before.number.length + 2) * letter + edge) flag[row] = 1
   })
   /** An order is a walk from place to place, which turns back where it is wrong, so its flags stay as they are until it is right. */
   const flagLook = (at: number) => {
@@ -56,14 +58,16 @@ export function NumberLineView({ line, said, look, missed = [] }: { line: Number
     if (look !== 'again') return look
     return placed.inTurn ? undefined : missed.length && !wrong.includes(at) ? 'picked' : missed.length || typeof said === 'string' ? 'again' : 'picked'
   }
-  const turns = placed?.inTurn ? placed.stands.slice(1).map((stand, i) => ({ from: part(placed.stands[i]!.at), to: part(stand.at) })) : []
-  const places = [...marks, ...(asked ? [asked.from, asked.to] : []).filter(at => !marks.some(mark => mark.at === at)).map(at => ({ at }))]
+  const turns = placed?.inTurn ? placed.stands.slice(1).map((stand, i) => ({ from: part(placed.stands[i]!.at), to: part(stand.at), wrong: placed.against.includes(i) })) : []
+  // A sum starts at zero and its goal stands on a post, so only the other questions have ends to write.
+  const ends = hop ?? between
+  const places: Place[] = [...marks, ...(ends ? [ends.from, ends.to] : []).filter(at => !marks.some(mark => mark.at === at)).map(at => ({ at, end: true as const }))]
 
   return (
-    <figure className="sx-line" data-testid="number-line" data-look={look} data-still={still || undefined} data-names={!open && marks.length ? '' : undefined}>
+    <figure className="sx-line" data-testid="number-line" data-look={look} data-still={still || undefined} data-names={!open && (marks.length || ends) ? '' : undefined} data-upright={upright || undefined}>
       <span className="sx-line-words" role="img" aria-label={lineInWords(line)} />
       <span className="sx-line-words" role="status">{look === 'asking' ? '' : landingInWords(line, said)}</span>
-      <Ruler low={low} high={high} step={step} places={open ? flags.map(({ at }) => ({ at })) : places} only={numbers} now={between && now ? now.landed : undefined} hidden={spot?.shown && look === 'asking' ? spot.at : undefined}>
+      <Ruler low={low} high={high} step={step} places={open ? flags.map(({ at }) => ({ at })) : places} only={numbers} hidden={spot?.shown && look === 'asking' ? spot.at : undefined}>
         {asked ? (
           <div className="sx-line-room">
             <div className="sx-line-gap" style={span(asked.from, asked.to)}>{between ? null : <b>{sum === undefined ? '?' : sayNumber(sum)}</b>}</div>
@@ -74,7 +78,7 @@ export function NumberLineView({ line, said, look, missed = [] }: { line: Number
                   const before = drawn.pieces.slice(0, n).reduce((all, one) => all + sizeOf(one), 0) / long
                   const away = !hop && goesBack(piece)
                   return (
-                    <div key={n} className="sx-line-piece" data-none={size === 0 || undefined} data-away={away || undefined} data-over={over(piece)} data-beside={hop ? piece.to < piece.from ? 'left' : 'right' : undefined} style={{ ...span(piece.from, piece.to), ...where({ '--ends': before + size / long * (1 - 1 / Math.max(1, stepsOf(size).length)) }) }}>
+                    <div key={n} className="sx-line-piece" data-none={size === 0 || undefined} data-away={away || undefined} data-over={over(piece)} data-low={Math.abs(part(piece.to) - part(piece.from)) * TALL < 30 || undefined} data-beside={hop ? piece.to < piece.from ? 'left' : 'right' : undefined} style={{ ...span(piece.from, piece.to), ...where({ '--ends': before + size / long * (1 - 1 / Math.max(1, stepsOf(size).length)) }) }}>
                       <span className="sx-line-steps" data-back={piece.to < piece.from || undefined}>
                         {stepsOf(size).map(({ at, wide, few }, i, all) => <i key={i} data-first={i === 0 || !few || undefined} style={where({ '--at': at, '--wide': wide, '--late': before + i / all.length * size / long })} />)}
                       </span>
@@ -84,19 +88,21 @@ export function NumberLineView({ line, said, look, missed = [] }: { line: Number
                 })}
               </div>
             ) : null}
-            {now?.look === 'again' && !between && now.pieces.some(piece => (piece.to - asked.to) * Math.sign(asked.to - asked.from) > 0) ? <div className="sx-line-end" style={where({ '--p': part(asked.to) })} /> : null}
+            {now && sum !== undefined ? <div className="sx-line-end" style={where({ '--p': part(sum) })}><b>{sayNumber(sum)}</b></div> :
+              now?.look === 'again' && hop && goesPast(now.landed) ? <div className="sx-line-end" style={where({ '--p': part(hop.to) })} /> :
+              now && between ? <div className="sx-line-end is-said" data-look={now.look} style={where({ '--p': part(now.landed) })}><b>{sayNumber(now.landed)}</b></div> : null}
           </div>
         ) : null}
         {open ? (
           <div className="sx-line-room">
-            {flags.map(({ at, name, p, row }) => (
-              <div key={at} className="sx-line-pin is-name" data-look={flagLook(at)} data-side={p < 0.1 ? 'left' : p > 0.9 ? 'right' : undefined} style={where({ '--p': p, '--row': row })}><b>{name}</b></div>
-            ))}
             {turns.length ? (
               <div className="sx-line-turns" key={look} data-look={look}>
-                {turns.map(({ from, to }, i) => <i key={i} data-back={to < from || undefined} style={where({ '--p': Math.min(from, to), '--w': Math.abs(to - from), '--turn': i })} />)}
+                {turns.map(({ from, to, wrong }, i) => <i key={i} data-wrong={wrong || undefined} data-back={to < from || undefined} style={where({ '--p': Math.min(from, to), '--w': Math.abs(to - from), '--turn': i })} />)}
               </div>
             ) : null}
+            {flags.map(({ at, name, number, p, row, rowWide }) => (
+              <div key={at} className="sx-line-pin is-name" data-look={flagLook(at)} data-side={p < 0.1 ? 'left' : p > 0.9 ? 'right' : undefined} style={where({ '--p': p, '--row': row, '--row-wide': rowWide })}><b>{name} <span>{number}</span></b></div>
+            ))}
           </div>
         ) : null}
         {spot && !between ? (
