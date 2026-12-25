@@ -214,7 +214,9 @@
   /* Five or six stand in two rows of three. */
   .sx-see-stage[data-crowd] { grid-auto-flow: row; grid-template: repeat(2, calc(var(--see-tall) * 0.42) auto) / repeat(3, minmax(0, 1fr)); row-gap: 4px; }
   .sx-see-stage[data-crowd] .sx-see-thing { grid-row: auto / span 2; }
-  .sx-see-stage:not(:has(.sx-see-thing:not([data-look='words']))) { grid-template-rows: 190px 0; }
+  /* Lamps alone need less than a pile does. */
+  .sx-see-stage:not([data-crowd]):not(:has(.sx-see-thing:not([data-look='words'], [data-look='lamp']))) { max-height: none; grid-template-rows: min(var(--see-tall), 200px) auto; }
+  .sx-see-stage.sx-see-stage:not(:has(.sx-see-thing:not([data-look='words']))) { grid-template-rows: 190px 0; }
   .sx-see-foot { margin-top: 8px; min-height: 60px; }
   .sx-see-value { font-size: 30px; line-height: 36px; }
   .sx-see-stage[data-many] .sx-see-value { font-size: 23px; line-height: 30px; }
@@ -223,7 +225,7 @@
   .sx-circuit-switch > svg { width: 60px; height: 48px; }
   .sx-circuit-lamp .sx-lamp { width: 66px; height: 66px; }
   .sx-circuit-lamp .sx-circuit-name { bottom: calc(50% + 33px); }
-  .sx-circuit-lamp .sx-see-goal { top: calc(50% + 29px); font-size: 15px; line-height: 20px; }
+  .sx-circuit-lamp .sx-see-goal { top: calc(50% + 29px); }
 }
 /* Many things to change, or a low window: what stands is beside them, so nothing has to scroll. */
 @media (min-width: 900px) {
