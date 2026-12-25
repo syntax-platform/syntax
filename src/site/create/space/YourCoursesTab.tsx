@@ -173,11 +173,13 @@ export function YourCoursesTab({
 const SEARCH_FROM = 7
 
 /** Beside the tabs while Your Courses shows: the search once there are many, and the way to the AI that makes them. */
-export function CoursesTools({ courses, connected, query, onQuery }: {
+export function CoursesTools({ courses, connected, query, onQuery, onConnect }: {
   courses: readonly MadeCourse[]
   connected: readonly AiConnection[]
   query: string
   onQuery: (next: string) => void
+  /** Given once it is known that no AI is connected: without one no course can be made. */
+  onConnect?: () => void
 }) {
   // With nothing made yet, the empty page itself leads to the AI.
   const ai = courses.length > 0 ? connected[0] : null
@@ -190,6 +192,7 @@ export function CoursesTools({ courses, connected, query, onQuery }: {
           <ExternalLink size={15} strokeWidth={2} aria-hidden="true" />
         </Key>
       )}
+      {onConnect && courses.length > 0 && <Key size="small" width="words" data-testid="space-connect-ai" onClick={onConnect}>Connect an AI</Key>}
     </>
   )
 }

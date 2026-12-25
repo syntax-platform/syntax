@@ -1,5 +1,32 @@
 [
   {
+    "id": "v0.2.21",
+    "version": "v0.2.21",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "Tidier Pages",
+    "intro": "Small things put right on Profile, Create and your courses.",
+    "parts": [
+      {
+        "title": "Fixed",
+        "points": [
+          {
+            "lead": "Statistics.",
+            "text": "The charts lost their grey blocks, and the calendar ends inside its card."
+          },
+          {
+            "lead": "Create.",
+            "text": "With courses but no AI connected, one button takes you to connect one."
+          },
+          {
+            "lead": "Your Courses.",
+            "text": "Long names show in full on a phone, and Add Tools or Files offers each choice once."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.20",
     "version": "v0.2.20",
     "date": "2026-12-24",

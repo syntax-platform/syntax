@@ -641,7 +641,7 @@
           if (visit && visit.type === 'reload') still = JSON.parse(sessionStorage.getItem('syntax.still.v1'))
         } catch (e) {}
         var steps = (history.state && history.state.steps) || 0
-        var names = { library: 'Library', create: 'Create', settings: 'Settings', profile: 'Profile', community: 'Community', 'whats-new': "What's New", add: 'Add Lessons', maker: 'Maker', get: 'Your Library' }
+        var names = { library: 'Library', create: 'Create', settings: 'Settings', profile: 'Profile', community: 'Community', 'whats-new': "What's New", add: 'Add Tools or Files', maker: 'Maker', get: 'Your Library' }
         // The bar says where the address says you are, also after a press on it.
         function dress() {
           var path = location.pathname

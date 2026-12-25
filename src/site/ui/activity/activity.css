@@ -115,6 +115,13 @@
   max-inline-size: 100%;
 }
 
+/* Where all three do not fit, the name has a line of its own and the two choices share the next. */
+@container sx-activity (max-width: 480px) {
+  .sx-activity-section-row:has(> .sx-activity-course-menu) > .sx-activity-title {
+    flex-basis: 100%;
+  }
+}
+
 .sx-activity-course-menu .sx-filter-trigger {
   max-inline-size: min(260px, 100%);
 }
@@ -142,7 +149,7 @@
 
 @container sx-activity (width < 672px) {
   .sx-activity-calendar-layout {
-    margin-inline: -18px;
+    margin-inline-start: -18px;
     padding-inline-start: 18px;
   }
 }
@@ -388,6 +395,8 @@
   min-inline-size: 0;
   flex: 1 1 0;
   padding: 0;
+  border: 0;
+  background: none;
   display: grid;
   justify-items: center;
   /* The column is the bar's slot; a wider axis label overflows centred and

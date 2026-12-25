@@ -238,7 +238,7 @@ export function CreateSpace({
             <div className="sx-space-bar-mid">{tabsControl}</div>
             <div className="sx-space-bar-left">{tab === 'courses' && !isSignedOut && <StatusLine connected={connectedList} isOffline={isOffline} />}</div>
             <div className="sx-space-bar-right">
-              {tab === 'courses' && !isSignedOut && !selectedId && <CoursesTools courses={courses} connected={connectedList} query={query} onQuery={setQuery} />}
+              {tab === 'courses' && !isSignedOut && !selectedId && <CoursesTools courses={courses} connected={connectedList} query={query} onQuery={setQuery} onConnect={aiState.connections.status === 'ready' && connectedList.length === 0 && !isOffline ? () => pickTab('connect') : undefined} />}
             </div>
           </header>
         )}

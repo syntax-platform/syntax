@@ -32,7 +32,7 @@ export interface ShellBarProps {
 
 /** What a page is called in the bar. */
 function placeName(route: RouteState): string {
-  if (route.settingsTab === 'courses') return 'Your Courses'
+  if (route.cleanPath === '/settings/courses') return 'Your Courses'
   return route.screenTitle
 }
 

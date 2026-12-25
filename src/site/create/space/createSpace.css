@@ -83,6 +83,11 @@
     margin-bottom: 4px;
   }
 
+  /* The one thing to do has the whole line. */
+  .sx-space-bar-left:empty + .sx-space-bar-right:not(:has(.sx-space-search)) {
+    grid-column: 1 / -1;
+  }
+
   .sx-space-page {
     padding-top: 20px;
   }
@@ -102,6 +107,10 @@
 
   .sx-space-bar-mid :is(.sx-capsule, .sx-capsule-track) {
     width: 100%;
+  }
+
+  .sx-space-bar-left:empty + .sx-space-bar-right > .sx-key {
+    flex: 1;
   }
 
   .sx-space-bar-mid .sx-capsule-item {

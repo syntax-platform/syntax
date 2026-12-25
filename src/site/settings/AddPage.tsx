@@ -266,9 +266,11 @@ export function AddPage({
 
   return (
     <section className="sx-set-page sx-add-page" data-testid="page-add">
-      <div className="sx-add-search-row" data-testid="add-search-row">
-        <SearchBox value={searchValue} onChange={setSearchValue} label="Search Tools" testId="add-search" />
-      </div>
+      {allEntries.length > 0 && (
+        <div className="sx-add-search-row" data-testid="add-search-row">
+          <SearchBox value={searchValue} onChange={setSearchValue} label="Search Tools" testId="add-search" />
+        </div>
+      )}
 
       <header className="sx-set-title-row">
         <h1 className="sx-set-title">Add Tools or Files</h1>
@@ -350,16 +352,7 @@ export function AddPage({
           testId="add-state-failed"
           role="alert"
         />
-      ) : allEntries.length === 0 ? (
-        <StateBlock
-            art="empty"
-            title="Nothing in the List Yet"
-            description="You can still add a course or tool from a file or a link."
-            primaryAction={{ label: 'From a File', onClick: () => setImportMode('file') }}
-            secondaryAction={{ label: 'From a Link', onClick: () => setImportMode('link') }}
-            testId="add-state-empty"
-          />
-      ) : filteredEntries.length === 0 ? (
+      ) : allEntries.length === 0 ? null : filteredEntries.length === 0 ? (
         <StateBlock
           art="search"
           title={

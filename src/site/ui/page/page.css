@@ -133,6 +133,17 @@ button.sx-row-words::after {
   white-space: nowrap;
 }
 
+/* On a phone a long name takes a second line rather than losing its end. */
+@media (max-width: 639px) {
+  .sx-row-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+
 .sx-row-meta {
   overflow: hidden;
   font-size: var(--sx-text-meta);
