@@ -4,6 +4,7 @@
 import { z } from 'zod'
 import { advice } from '../problems.js'
 import type { KindDeclaration } from '../kinds.js'
+import { inEnglish } from '../said.js'
 import { circuitFor, type Net } from './circuit.js'
 import { bestsIn, evaluate, missBy, namesIn, parseRule, RULE_WORDS, ruleType, shown, withBests, withNear, type Best, type Formula, type RuleType, type Value, type Values } from './formula.js'
 
@@ -581,13 +582,11 @@ export function widened(sent: unknown, above = ''): unknown {
   } catch { return sent }
 }
 
-/** Words that say a question is in English, so that an English sentence is not put into a Spanish course. */
-const ENGLISH = /\b(?:the|until|with|your|what|how|which|this|makes?|find|set|turn|get)\b/i
 /** The goal in the question's own words, where the author forgot to say it: Stop when "Current" shows 2 A. */
 export function goalSaid(sent: unknown): unknown {
   if (!poorToTry(sent).some(({ code }) => code === 'goal-unsaid')) return sent
   const input = changeAndSeeInput.parse(sent)
-  if (!ENGLISH.test(input.prompt)) return sent
+  if (!inEnglish(input.prompt)) return sent
   const aims = aimsOf(input)
   if (aims.length > 2 || aims.some(aim => !aim || aim.best || !isLamp(input, aim.name))) return sent
   const asked = aims.map(aim => `"${labelOf(named(input, aim!.name))}" ${typeof aim!.value === 'boolean' ? 'is' : 'shows'} ${sayAim(input, aim!)}`).join(' and ')
@@ -639,6 +638,14 @@ export const changeAndSeeKind: KindDeclaration<ChangeAndSeeInput, Setting> = {
       return triedOf(q).right.length === 1 ? saySetting(q, answerTo(q)) : `One way: ${saySetting(q, answerTo(q))}`
     },
     why: q => q.why ?? '',
+    everyNote(q) {
+      const start = startSetting(q)
+      const near = q.controls.flatMap(control => {
+        const stops = stopsOfControl(control)
+        return [stops[0]!, stops[stops.length >> 1]!, stops.at(-1)!].map(stop => ({ ...start, [control.name]: stop }))
+      })
+      return [start, ...near].flatMap(setting => [whatIsWrong(q, setting), ...whatToChange(q, setting)])
+    },
   },
   example: {
     prompt: 'Have the meal delivered for exactly £60.',

@@ -1,6 +1,6 @@
 // Every kind of question in every state, beside the graph, so each can be judged against it. The
 // first frame of each row is the real thing with the lesson's own rules; the others are held still.
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LessonEngine, newCourse, startValues, type PageDoc, type PlotInput } from '@syntax-platform/course'
 import { canDrawPage, pageContext, renderPage } from '../course/pages'
 import { EMPTY_ANSWER, type PageAnswer } from '../course/pageTypes'
@@ -17,7 +17,7 @@ import './devParts.css'
 
 type State = 'chosen' | 'right' | 'wrong'
 /** A page with nothing to answer has no states to hold still. */
-interface Type { id: string; name: string; page: PageDoc; answers?: Record<State, PageAnswer> }
+interface Type { id: string; name: string; page: PageDoc; answers?: Record<State, PageAnswer>; after?: PageDoc[] }
 
 const example = (kind: string) => structuredClone(siteCourseKinds.get(kind)!.example)
 const page = (kind: string): PageDoc => ({ id: `parts-${kind}`, kind, input: example(kind) })
@@ -49,6 +49,16 @@ const CHANCE = {
   why: 'The share of red sets the chance. The chance holds still, and the count still changes from one go to the next.',
 }
 
+const LOOP_SAID: PageDoc = {
+  id: 'run-said', kind: 'text',
+  before: [{ figure: { type: 'program', language: 'python', code: 'height = 0\nfor turn in range(10):\n    height = height + 5\n    print(height)' } }],
+  input: { parts: [
+    { say: 'There is one `print`, but ten numbers came out.', on: 'print(height)' },
+    { say: '`range(10)` hands out ten numbers, and the lines pushed in under `for` run once for each.', on: 'for turn in range(10):' },
+    { say: 'That is a **`for` loop**.' },
+  ] },
+}
+
 function types(): Type[] {
   const plot = page('plot')
   const start = startValues(plot.input as PlotInput)
@@ -74,6 +84,21 @@ function types(): Type[] {
     { id: 'tiles', name: 'Build From Tiles', page: tile, answers: { chosen: held(tiles(tileInput, tileInput.worked.right[0]!.split('.')[0]!)), right: right(tiles(tileInput, tileInput.worked.right[0]!)), wrong: wrong(tiles(tileInput, miss)) } },
     { id: 'keypad', name: 'Keypad', page: pad, answers: { chosen: held(typed(padInput, ['2', '1'])), right: right(typed(padInput, padInput.worked.shown as string[])), wrong: wrong(typed(padInput, ['3', '0'])) } },
     { id: 'write', name: 'Write Code', page: write, answers: { chosen: held({ code: solution }), right: right({ code: solution, ran: { code: solution, right: true, note: '' } }), wrong: wrong({ code: slip, ran: { code: slip, right: false, note: '' } }) } },
+    { id: 'run', name: 'Read a Program', page: page('run-code'), after: [LOOP_SAID] },
+    { id: 'said', name: 'Words That Light a Picture', page: LOOP_SAID },
+    { id: 'run-two', name: 'Read a Program, Two Holes', page: { id: 'run-two', kind: 'run-code', input: {
+      prompt: 'Count down from 20 to 0, 4 at a time.', language: 'python', code: 'steps = 20\nwhile steps > ___:\n    steps = steps - ___\n    print(steps)',
+      holes: [
+        { answer: '0', others: [{ put: '4', say: 'It stops as soon as `steps` is 4 or less.' }] },
+        { answer: '4', others: [{ put: '5', say: 'Each run took 5 away, not 4.' }, { put: '2', say: 'Each run took 2 away, not 4.' }] },
+      ], why: 'The last run takes 4 from 4. Then `steps` is 0, and 0 is not more than 0.',
+    } } },
+    { id: 'run-if', name: 'Read a Program, With If', page: { id: 'run-if', kind: 'run-code', input: {
+      prompt: 'Every floor has room for 10 people.\nPut the café on floor 3.', language: 'python',
+      code: 'people = 0\nfor floor in range(1, 7):\n    if floor == ___:\n        print("Café")\n    else:\n        print("Office")\n    people = people + 10\nprint(people)',
+      holes: [{ answer: '3', others: [{ put: '2', say: 'The café is on floor 2. Here `range` starts at 1, not at 0.' }, { put: '4', say: 'The café is on floor 4.' }] }],
+      why: '`floor` is 3 in the third run, so only that run prints `Café`.',
+    } } },
     { id: 'see', name: 'Change and See', page: page('change-and-see'), answers: { chosen: held({ meal: 40, tip: 10, delivery: true }), right: right({ meal: 50, tip: 10, delivery: true }), wrong: wrong({ meal: 40, tip: 10, delivery: true }) } },
     { id: 'circuit', name: 'A Circuit', page: { id: 'circuit', kind: 'change-and-see', input: CIRCUIT }, answers: { chosen: held({ main: true, left: false, right: false }), right: right({ main: true, left: true, right: false }), wrong: wrong({ main: true, left: true, right: true }) } },
     { id: 'chance', name: 'A Chance', page: { id: 'chance', kind: 'change-and-see', input: CHANCE }, answers: { chosen: held({ red: 2, blue: 3 }), right: right({ red: 2, blue: 6 }), wrong: wrong({ red: 2, blue: 3 }) } },
@@ -106,7 +131,7 @@ function Live({ doc }: { doc: PageDoc }) {
       setReading(fresh.read())
     }
   }
-  const label = turn?.next ? 'Next Page' : reading.button === 'Check' || reading.button === 'Try Again' ? reading.button : 'Start Again'
+  const label = turn?.next ? (turn.place === null ? 'Continue' : 'Next Page') : reading.button === 'Check' || reading.button === 'Try Again' ? reading.button : 'Start Again'
   return (
     <>
       <div className="sx-lesson-page" key={reading.visit}>{reading.page ? renderPage(reading.page, pageContext(reading, send, host)) : null}</div>
@@ -124,15 +149,20 @@ const STATES: { id: 'rest' | State; name: string }[] = [
 ]
 
 /** Puts every kind in one course, the one asked for first, and opens it as a learner meets it. */
-function openLesson(all: Type[], first: Type) {
-  const lessons = [first, ...all.filter(type => type !== first)].map(type => ({ id: type.id, name: type.name, pages: [type.page] }))
+function openLesson(all: Type[], first: Type, how: 'assign' | 'replace' = 'assign') {
+  const lessons = [first, ...all.filter(type => type !== first)].map(type => ({ id: type.id, name: type.name, pages: [type.page, ...type.after ?? []] }))
   const doc = { ...newCourse('every-question', 'Every Question'), lessons }
   const saved = saveCourse({ id: doc.id, name: doc.name, doc })
-  if (saved.ok) window.location.assign(`/course/${doc.id}/lesson/${first.id}`)
+  if (saved.ok) window.location[how](`/course/${doc.id}/lesson/${first.id}`)
 }
 
 export function DevPartsPage() {
   const [all] = useState(types)
+  // `/dev/parts?lesson=run` is an address for one kind, open as a learner meets it.
+  useEffect(() => {
+    const asked = all.find(type => type.id === new URLSearchParams(window.location.search).get('lesson'))
+    if (asked) openLesson(all, asked, 'replace')
+  }, [all])
   return (
     <main className="sx-parts" data-testid="page-dev-parts">
       <h1>Questions</h1>

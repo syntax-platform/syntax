@@ -135,5 +135,10 @@ describe('what the graph shows of a wrong point', () => {
     expect(says(3, 3)).toEqual({ outcome: 'wrong', note: 'From A to B your line stays level.' })
     expect(says(2, 6)).toEqual({ outcome: 'wrong', note: '' })
   })
+  it('tells the page of its longest replies, so there is room for them', () => {
+    const two = place({ y: { min: -2, max: 8 }, curves: [{ formula: '2x - 1', after: true }], points: [{ name: 'A', x: 1, y: 0, drag: 'y', step: 1 }, { name: 'B', x: 2, y: 0, drag: 'y', step: 1 }], goal: { say: 's', all: [{ value: 'A.y', equals: 1 }, { value: 'B.y', equals: 3 }] } })
+    expect(kinds.get('plot')!.question!.everyNote!(two)).toContain('A is right. B is at height 0. When x is 2, the rule gives 2 × 2 − 1.')
+    expect(kinds.get('plot')!.question!.everyNote!(meet)).toEqual(['Your point is on neither line.', 'Your point is on the blue line, and not on the dashed line.', 'Your point is on the dashed line, and not on the blue line.'])
+  })
   it.each([['2x - 1', 2, '2 × 2 − 1'], ['(x-3)^2+1', 1, '(1 − 3)² + 1'], ['x^2', -3, '(−3)²'], ['-x + 4', 2, '−2 + 4'], ['3*x', -1, '3 × (−1)'], ['x', 2, null], ['sin(x)', 2, null], ['x^5', 2, null], ['4', 2, null]])('%s at %i', (formula, x, said) => expect(putIn(formula, x)).toBe(said))
 })

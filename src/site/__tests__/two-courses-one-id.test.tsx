@@ -1,7 +1,7 @@
 // Two different courses that arrive with the same id. The second used to replace the first in the
 // Library and open with the first one's finished lessons and saved places.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { CourseDoc } from '@syntax-platform/course'
 import { getSiteCourses, saveCourse, markCourseLessonFinished, readCourseProgress, readSavedCourses, removeCourse } from '../courses'
 import { courseIdToAdd } from '../courses/courseIds'
@@ -44,6 +44,9 @@ async function add(store: DraftStore, id: string) {
   cleanup()
 }
 const lessons = () => getSiteCourses().courses.map(item => [item.id, item.lessons[0]!.name, item.progress.completedLessonIds])
+
+// The first opening loads this page's code, which takes longer than a test waits when the computer is busy.
+beforeAll(() => import('../create/flow'), 60_000)
 
 afterEach(() => {
   cleanup()

@@ -71,7 +71,7 @@ type Asked = Pick<PageDoc, 'kind' | 'input' | 'before' | 'task'>
 
 /** The page without what is only looked at above it. Words and code there are part of what is asked, so they stay. */
 function withoutPictures(page: Asked): Asked {
-  const before = page.before?.filter(part => 'text' in part || ('figure' in part && part.figure.type === 'code'))
+  const before = page.before?.filter(part => 'text' in part || ('figure' in part && (part.figure.type === 'code' || part.figure.type === 'program')))
   return { ...page, before: before?.length ? before : undefined }
 }
 
@@ -87,9 +87,14 @@ function withoutOwnPicture(page: Asked): Asked {
  */
 const markOf = (page: PageDoc): string => pageSignature(withoutHints(withoutOwnPicture(withoutPictures(page))))
 
+/** A page as it was read while a line of code lost the spaces before it. */
+const withoutPushes = (page: PageDoc): PageDoc =>
+  ({ ...page, input: JSON.parse(JSON.stringify(page.input ?? null, (key, value: unknown) => (key === 'label' && typeof value === 'string' ? value.trim() : value))) as PageDoc['input'] })
+
 /** Places saved before the mark left these out. */
-const oldMarksOf = (page: PageDoc): string[] =>
-  [page, withoutPictures(page), withoutOwnPicture(withoutPictures(page))].flatMap(one => [pageSignature(one), pageSignature(withoutHints(one))])
+const oldMarksOf = (doc: PageDoc): string[] =>
+  (doc.kind === 'put-in-order' ? [doc, withoutPushes(doc)] : [doc]).flatMap(page => [page, withoutPictures(page), withoutOwnPicture(withoutPictures(page))])
+    .flatMap(one => [pageSignature(one), pageSignature(withoutHints(one))])
 
 function fresh(doc: PageDoc, rules: Page['rules'], graded: boolean, repeat = 0): Visit {
   return {
@@ -119,11 +124,23 @@ function spent({ rules, doc }: Page, tried: readonly unknown[]): boolean {
   return rules?.spent?.(doc.input, tried) ?? false
 }
 
-/** The page's own hints, in the order to give them. Most kinds have one or none. */
+/** The hints the author wrote, in the order to give them. Most pages have one or none. */
+function writtenHints(input: unknown): string[] {
+  const { hint, hints } = (input ?? {}) as { hint?: unknown; hints?: unknown }
+  return (Array.isArray(hints) ? hints : [hint]).filter((text): text is string => typeof text === 'string' && !!text.trim())
+}
+
 function hintsOf({ doc, rules, visit }: Page): string[] {
   if (rules?.hints) return visit.phase === 'ask' || visit.phase === 'hint' ? rules.hints(doc.input, visit.answer) : []
-  const { hint, hints } = (doc.input ?? {}) as { hint?: unknown; hints?: unknown }
-  return (Array.isArray(hints) ? hints : [hint]).filter((text): text is string => typeof text === 'string' && !!text.trim())
+  return writtenHints(doc.input)
+}
+
+/** All that a question can say before it is over, the longest first: its hints, and what it says to an answer. */
+export function repliesOf(question: Question<unknown, unknown>, page: PageDoc): string[] {
+  const { input } = page
+  const seen = (question.couldSay?.(input) ?? []).map(said => pictureReply(page, said) ?? '')
+  const all = [...(question.everyNote?.(input) ?? []), ...(question.hints ? [] : writtenHints(input)), ...seen]
+  return [...new Set(all.filter(Boolean))].sort((a, b) => b.length - a.length)
 }
 
 /** Whether a wrong try counts. Where many tries are how the work is done, such as running code, none does. */

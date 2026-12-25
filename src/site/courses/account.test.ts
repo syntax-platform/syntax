@@ -17,16 +17,19 @@ const doc = (id: string, name: string): CourseDoc => ({
 /** A stand-in course server: keeps courses by id and records every call. */
 function fakeServer() {
   const stored = new Map<string, CourseDoc>()
+  /** As the server does: beside the course, and only for a caller that says it knows of levels. */
+  const levels = new Map<string, string>()
   const calls: string[] = []
   let next = 1
   const fetcher = vi.fn(async (url: string, init: RequestInit) => {
-    const path = url.replace('http://server.test', '')
+    const [path, query = ''] = url.replace('http://server.test', '').split('?') as [string, string?]
     calls.push(`${init.method} ${path}`)
     const body = init.body ? JSON.parse(String(init.body)) : undefined
     const reply = (status: number, value: unknown) => new Response(JSON.stringify(value), { status })
     if (init.method === 'POST' && path === '/api/courses') {
       const id = `srv-${next++}`
       stored.set(id, body.course)
+      if (body.level) levels.set(id, body.level)
       return reply(201, { id, version: 1, course: body.course })
     }
     if (init.method === 'GET' && path === '/api/courses') return reply(200, { courses: [...stored.keys()].map(id => ({ id })) })
@@ -37,10 +40,10 @@ function fakeServer() {
       return reply(200, { version: 2 })
     }
     const one = path.match(/^\/api\/courses\/([^/]+)$/)
-    if (one && stored.has(one[1]!)) return reply(200, { course: stored.get(one[1]!) })
+    if (one && stored.has(one[1]!)) return reply(200, { course: stored.get(one[1]!), ...(query.includes('knows=level') && levels.has(one[1]!) ? { level: levels.get(one[1]!) } : {}) })
     return reply(404, { error: 'not found' })
   })
-  return { stored, calls, fetcher }
+  return { stored, levels, calls, fetcher }
 }
 
 describe('made courses on the course server', () => {
@@ -61,6 +64,22 @@ describe('made courses on the course server', () => {
     const saved = saveCourse({ id: 'tides', name: 'Tides', doc: doc('tides', 'Tides') })
     expect(await saveCourseOnServer(saved.ok ? saved.record : (null as never))).toBeNull()
     expect(server.calls).toEqual([])
+  })
+
+  it('sends the level beside the course, never inside, and puts it back on another device', async () => {
+    const server = fakeServer()
+    vi.stubGlobal('fetch', server.fetcher)
+    setSessionTokenGetter(async () => 'token')
+    saveCourse({ id: 'tides', name: 'Tides', doc: { ...doc('tides', 'Tides'), level: 'high-school' } })
+    await syncCoursesWithServer()
+    const [id, sent] = [...server.stored][0]!
+    expect(sent).not.toHaveProperty('level')
+    expect(server.levels.get(id)).toBe('high-school')
+
+    localStorage.clear()
+    resetSiteExtensionsForTest()
+    await syncCoursesWithServer()
+    expect(readSavedCourses().find(course => course.id === 'tides')?.doc?.level).toBe('high-school')
   })
 
   it('keeps a course saved while the account was being asked for its list', async () => {
@@ -178,7 +197,7 @@ describe('made courses on the course server', () => {
     setSessionTokenGetter(async () => 'token')
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       const reply = await server.fetcher(url, init)
-      if (url.endsWith('srv-1')) setSessionTokenGetter(null)
+      if (url.includes('/srv-1')) setSessionTokenGetter(null)
       return reply
     })
     await syncCoursesWithServer()
@@ -237,7 +256,7 @@ describe('made courses on the course server', () => {
     const newer = doc('tides', 'Tides From AI')
     server.stored.set('srv-1', newer)
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-      const path = url.replace('http://server.test', '')
+      const [path] = url.replace('http://server.test', '').split('?')
       if (init.method === 'POST' && path === '/api/courses/srv-1/ops') {
         return new Response(JSON.stringify({ code: 'stale_version', error: 'The course changed.' }), { status: 409 })
       }

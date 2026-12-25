@@ -5,12 +5,21 @@ import { draftOfCreate, draftOfEdit, type CardCourse } from './cardState'
 import { newWords } from './changes'
 import { CourseCard } from './CourseCard'
 import { cut, devHost, type Scenario } from './devHost'
+import { LessonPlayer } from './LessonPlayer'
 import { LessonPlay } from './play'
 
 const ask = (id: string, prompt = `Question ${id}?`) => ({
   id, kind: 'choose-one', input: { prompt, answer: 'yes', choices: [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No', hint: 'Not that one.' }], why: 'Because it is so.' },
 }) as unknown as PageDoc
 const course = { id: 'c', name: 'Bees', lessons: [{ id: 'a', name: 'First', pages: [ask('1'), ask('2')] }, { id: 'b', name: 'Second', pages: [ask('3')] }] }
+
+vi.mock('../../course/pages', async original => {
+  const pages = await original<typeof import('../../course/pages')>()
+  return { ...pages, renderPage: (page: PageDoc, context: never) => {
+    if (page.id === 'breaks' && page.kind !== 'text') throw new Error('a shape nobody foresaw')
+    return pages.renderPage(page, context)
+  } }
+})
 
 describe('the course while it is being written', () => {
   it('never breaks wherever the call is cut, and only ever gains pages', () => {
@@ -53,6 +62,20 @@ describe('playing a lesson that can change', () => {
     expect(play.read().steps[0]!.outcome).toBe('first')
     play.setPages([ask('1', 'Asked anew?'), ask('2')])
     expect(play.read().steps[0]!.outcome).toBe('none')
+  })
+
+  it('leaves out no page, whatever it is, and plays on past it', () => {
+    const odd = [{ id: 'new', kind: 'made-in-2031', input: { prompt: 'Turn the wheel.' } }, { id: 'long', kind: 'choose-one', input: { prompt: 'Which?', choices: 7 } }] as unknown as PageDoc[]
+    const play = new LessonPlay([...odd, ask('1')])
+    for (const said of ['Turn the wheel.', 'Which?']) {
+      expect(play.standsIn).toBe(true)
+      expect(play.read()).toMatchObject({ count: 3, phase: 'read', page: { kind: 'text', input: { body: said } } })
+      play.send({ type: 'continue' })
+    }
+    expect(play.standsIn).toBe(false)
+    answer(play, 'yes')
+    play.send({ type: 'continue' })
+    expect(play.read().phase).toBe('done')
   })
 
   it('ends only when every page is done, whichever came first', () => {
@@ -111,6 +134,22 @@ describe('the card', () => {
     fireEvent.click(screen.getByTestId('card-lessons'))
     fireEvent.click(screen.getByRole('button', { name: /Going Downhill 2,/ }))
     expect(await screen.findByText(/goes down 3 for each 1 across/)).toBeTruthy()
+  })
+
+  it('shows the words of a page it cannot play and where to play it, and of one that breaks while it is drawn', () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const press = vi.fn()
+    const broken = ask('breaks', 'Which way?')
+    for (const page of [{ id: 'new', kind: 'made-in-2031', input: { prompt: 'Which way?' } } as unknown as PageDoc, broken]) {
+      render(<LessonPlayer lessonId="a" lessonName="First" pages={[page]} lessonNumber={1} lessons={1} end={{ label: 'Open in Syntax', press }} />)
+      expect(screen.getByTestId('lesson-page').textContent).toBe('Which way?')
+      expect(screen.getByText('This page cannot be played here')).toBeTruthy()
+      fireEvent.click(screen.getByText('Open in Syntax'))
+      expect(screen.getByTestId('lesson-action').textContent).toBe('Continue')
+      cleanup()
+    }
+    expect(press).toHaveBeenCalledTimes(2)
+    quiet.mockRestore()
   })
 
   it("warns of Claude's age rule in Claude only, until the person says not to show it again", () => {

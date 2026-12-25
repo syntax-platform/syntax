@@ -85,7 +85,10 @@ export function readClue(clue: string, things: readonly string[], places: readon
     const begins = places.flatMap((one, i) => (without(plainly(one)).startsWith(`${without(words.trim())} `) ? [i] : []))
     return exact < 0 && begins.length === 1 ? begins[0]! : exact
   }
-  const list = whole >= 0 ? [whole] : bare.split(/,? (?:or|nor) |, /).map(part => place(part.replace(new RegExp(`^${SMALL}`), '')))
+  // "Price up, sales up" is one place: its comma does not part two.
+  const marked = places.map((one, i) => ({ i, name: without(plainly(one)) })).filter(({ name }) => /,| n?or /.test(name)).sort((a, b) => b.name.length - a.name.length)
+    .reduce((all, { i, name }) => all.replaceAll(name, `#${i}#`), bare)
+  const list = whole >= 0 ? [whole] : marked.split(/,? (?:or|nor) |, /).map(part => part.replace(new RegExp(`^${SMALL}`), '')).map(part => (/^#\d#$/.test(part) ? Number(part[1]) : place(part)))
   if (list.includes(-1) || new Set(list).size !== list.length || list.length >= places.length) return null
   return { t: 'at', thing: thing.i, places: list, not }
 }
@@ -241,16 +244,21 @@ export function brokenClues(input: SolveCluesInput, board: SolveCluesAnswer): nu
 
 function whatIsWrong(input: SolveCluesInput, board: SolveCluesAnswer): string {
   const broken = brokenClues(input, board)
-  const more = broken.length - 1
-  return `${quote(input, [broken[0]!])} is not true here.${more ? ` ${more} more ${more === 1 ? 'clue is' : 'clues are'} broken too.` : ''}`
+  return notTrue(input, broken[0]!, broken.length - 1)
 }
+
+const notTrue = (input: SolveCluesInput, clue: number, more: number) =>
+  `${quote(input, [clue])} is not true here.${more ? ` ${more} more ${more === 1 ? 'clue is' : 'clues are'} broken too.` : ''}`
+const cannotStand = (input: SolveCluesInput, clues: readonly number[]) =>
+  `Something has to move. ${quote(input, clues)} cannot ${clues.length > 1 ? 'all ' : ''}be true with the board as it is.`
+const lookAt = (input: SolveCluesInput, clues: readonly number[], thing: string, begun: boolean) =>
+  `Look at ${quote(input, clues)}${clues.length > 1 ? ' together' : ''}${begun ? ', with what is on the board' : ''}. Where can ${thing} go?`
 
 function hints(input: SolveCluesInput, board: SolveCluesAnswer): string[] {
   const found = solved(input)
   const placed = placedOn(input, board)
   if ([...placed].some(([thing, place]) => found.answer[thing] !== place)) {
-    const clues = clash(found, placed)
-    return [`Something has to move. ${quote(input, clues)} cannot ${clues.length > 1 ? 'all ' : ''}be true with the board as it is.`]
+    return [cannotStand(input, clash(found, placed))]
   }
   const step = nextStep(found, new Set(placed.keys()))
   if (!step) return ['Every clue fits. Press Check.']
@@ -272,7 +280,7 @@ function hints(input: SolveCluesInput, board: SolveCluesAnswer): string[] {
     `Only ${place} is left for ${thing}.`,
   ]
   return [
-    `Look at ${quote(input, step.clues)}${step.clues.length > 1 ? ' together' : ''}${placed.size ? ', with what is on the board' : ''}. Where can ${thing} go?`,
+    lookAt(input, step.clues, thing, placed.size > 0),
     ...(outs[0]?.places.length ? [`${quote(input, [outs[0].clue])} rules out ${and(outs[0].places)} for ${thing}.`] : []),
     `Only ${place} is left for ${thing}.`,
   ]
@@ -300,6 +308,13 @@ function trueClues({ things, places }: SolveCluesInput, answer: readonly number[
 /** Places that stand in an order. "Next to" and "before" say nothing about causes, drinks or countries. */
 const IN_ORDER = /\d|\b(?:first|second|third|fourth|fifth|sixth|last|start|middle|end|earliest|latest|left|right|top|bottom|front|back|morning|noon|afternoon|evening|night|(?:mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|may|june|july|august|september|october|november|december|spring|summer|autumn|winter)\b/i
 const formOf = (clue: Clue) => (clue.t === 'at' ? (clue.not ? 'not' : 'either') : clue.relation === 'next to' ? (clue.not ? 'apart' : 'beside') : 'before')
+/** Things whose own clues, two or more, leave one place: "Lou is 1st or 2nd" and "Lou is 2nd or 3rd" only say that Lou is
+ *  2nd. It is a place told outright, cut in pieces. */
+const cutUp = (clues: readonly Clue[], count: number) => Array.from({ length: count }, (_, thing) => thing).filter(thing => {
+  const own = clues.filter(clue => clue.t === 'at' && clue.thing === thing)
+  const open = (some: readonly Clue[]) => Array.from({ length: count }, (_, place) => place).filter(place => some.every(clue => clue.t !== 'at' || clue.places.includes(place) !== clue.not))
+  return own.length > 1 && open(own).length === 1 && own.every(clue => open([clue]).length > 1)
+})
 /** A few clues that leave only the answer. `like`: the clues already there, whose forms are taken first, because the
  *  lesson is about them. */
 function cluesFor(input: SolveCluesInput, answer: readonly number[], from: number[][], like: readonly Clue[] = []): string[] {
@@ -316,7 +331,7 @@ function cluesFor(input: SolveCluesInput, answer: readonly number[], from: numbe
   for (let left = from; left.length > 1;) {
     const said = [...like, ...used.map(({ clue }) => clue)].filter(clue => clue.t === 'at')
     // "Nia is not 2nd" and "Nia is 2nd or 3rd" are one clue cut in two, and "1st or 2nd" is none when somebody else is 1st.
-    const idle = ({ clue }: (typeof all)[number]) => clue.t === 'at' && said.some(other => (other.thing === clue.thing ? !other.not || !clue.not : !clue.not && !other.not && other.places.length === 1 && clue.places.includes(other.places[0]!)))
+    const idle = ({ clue }: (typeof all)[number]) => clue.t === 'at' && (cutUp([...said, clue], input.things.length).includes(clue.thing) || said.some(other => (other.thing === clue.thing ? !other.not || !clue.not : !clue.not && !other.not && other.places.length === 1 && clue.places.includes(other.places[0]!))))
     const open = all.filter(one => !used.includes(one))
     const fresh = open.filter(one => !idle(one))
     const next = (fresh.some(({ clue }) => left.some(at => !holds(clue, at))) ? fresh : open)
@@ -338,13 +353,16 @@ function cluesFor(input: SolveCluesInput, answer: readonly number[], from: numbe
  *  Null when the puzzle is fine, or cannot be mended. */
 export function mendedPuzzle(sent: unknown, madeUp: boolean): Pick<SolveCluesInput, 'things' | 'clues'> | null {
   const parsed = shape.extend({ clues: z.array(z.string()).min(1).max(8) }).safeParse(sent)
-  if (!parsed.success || solveCluesInput.safeParse(sent).success) return null
+  if (!parsed.success) return null
   const input = parsed.data
   const { things, places, clues } = input
+  const given = things.map((_, i) => i)
+  const cut = (order: readonly string[], said: readonly string[]) => cutUp(said.flatMap(text => readClue(text, order, places) ?? []), things.length).length
+  const works = solveCluesInput.safeParse(sent).success
+  if (works && !cut(things, clues)) return null
   if (things.length !== places.length || new Set([...things, ...places].map(name => without(plainly(name)))).size < things.length * 2) return null
   const read = clues.map(text => readClue(text, things, places))
   if (read.includes(null)) return null
-  const given = things.map((_, i) => i)
   const all = ordersOf(things.length)
   if (!madeUp && !read.every(clue => holds(clue!, given))) return null
   const moved = (at: readonly number[]) => at.filter((place, thing) => place !== thing).length
@@ -358,10 +376,15 @@ export function mendedPuzzle(sent: unknown, madeUp: boolean): Pick<SolveCluesInp
   }
   const fits = all.filter(at => read.every(clue => holds(clue!, at)))
   const allowed = (madeUp ? fits : [given]).sort((a, b) => moved(a) - moved(b))
-  for (const at of allowed) {
-    const done = madeWith(at, clues)
-    if (done) return done
+  const wholes = allowed.flatMap(at => { const done = madeWith(at, clues); return done ? [{ at, done }] : [] })
+  const plain = wholes.find(({ done }) => !cut(done.things, done.clues))
+  if (plain) return plain.done
+  // One of the clues that say a place in pieces goes, and another kind of clue comes for it.
+  for (const { at } of wholes) for (const mask of masksOf(clues.length)) {
+    const fewer = mask ? madeWith(at, clues.filter((_, i) => !(mask & (1 << i)))) : null
+    if (fewer && !cut(fewer.things, fewer.clues)) return fewer
   }
+  if (wholes.length) return works ? null : wholes[0]!.done
   const at = allowed[0] ?? given
   for (const mask of masksOf(clues.length)) {
     const kept = clues.filter((_, i) => !(mask & (1 << i)) && holds(read[i]!, at))
@@ -469,6 +492,14 @@ export const solveCluesKind: KindDeclaration<SolveCluesInput, SolveCluesAnswer> 
     rightWords: q => q.things.map((name, i) => `${q.places[i]} ${name}`).join(', '),
     why: reasons,
     after: wayIn,
+    everyNote(q) {
+      const long = q.clues.map((_, i) => i).sort((a, b) => q.clues[b]!.length - q.clues[a]!.length)
+      const thing = q.things.reduce((most, name) => (name.length > most.length ? name : most))
+      return [
+        notTrue(q, long[0]!, long.length - 1), cannotStand(q, long.slice(0, 2)), lookAt(q, long.slice(0, 2), thing, true),
+        ...hints(q, q.places.map(() => null)),
+      ]
+    },
     act: (q, a, call) => actOnSpaces(thingTiles(q), a, call, 'place'),
     offers: (q, a) => offersForSpaces(thingTiles(q), a, 'place'),
   },

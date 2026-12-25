@@ -1,5 +1,92 @@
 [
   {
+    "id": "v0.2.41",
+    "version": "v0.2.41",
+    "date": "2026-12-25",
+    "name": "Made for Someone",
+    "intro": "A course can say who it is for. An AI connected on Beta settles it first.",
+    "banner": {
+      "place": "sea-moon",
+      "word": "LEVEL"
+    },
+    "noPicture": "The level is settled in your AI, before the course is made.",
+    "parts": [
+      {
+        "title": "AIs Connected on Beta",
+        "points": [
+          {
+            "lead": "Every course they make has a level.",
+            "text": "You see it on the course, in your Library and in Community."
+          },
+          {
+            "lead": "Only finished pages.",
+            "text": "Your AI is offered the kinds of page that work well."
+          },
+          {
+            "lead": "Shorter texts.",
+            "text": "A page says what a thing is, then why."
+          }
+        ]
+      },
+      {
+        "title": "Fixed",
+        "points": [
+          {
+            "lead": "No blank card.",
+            "text": "A page your chat cannot show stands there in words, with where to play it."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "v0.2.40",
+    "version": "v0.2.40",
+    "date": "2026-12-25",
+    "name": "Room for the Question",
+    "intro": "Every lesson page is laid out again. The question and its answers get the whole screen.",
+    "banner": {
+      "place": "gold-dawn",
+      "word": "ROOM"
+    },
+    "parts": [
+      {
+        "title": "Every Lesson",
+        "points": [
+          {
+            "lead": "Bigger to press.",
+            "text": "Answers, tiles and graphs use the room your screen has."
+          },
+          {
+            "lead": "Long answers.",
+            "text": "Press the arrows on a long one to read all of it."
+          },
+          {
+            "lead": "Match the pairs.",
+            "text": "Made again from the start."
+          },
+          {
+            "lead": "The next page is ready.",
+            "text": "Continue moves on at once."
+          }
+        ]
+      },
+      {
+        "title": "New",
+        "points": [
+          {
+            "lead": "Long texts.",
+            "text": "A story or a long problem opens like a book. You turn its pages."
+          },
+          {
+            "lead": "Subtypes.",
+            "text": "Syntax's own courses now say theirs, such as Logic or Physics."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.39",
     "version": "v0.2.39",
     "date": "2026-12-25",

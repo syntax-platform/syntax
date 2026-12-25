@@ -28,6 +28,7 @@ describe('A bar chart above a question', () => {
     press()
     expect(look()).toBe('again')
     expect(tile('n').dataset.look).toBe('again')
+    expect(tile('y').dataset.look).toBe('quiet')
     expect(note()).toContain('Wednesday is 23.')
     expect(note()).not.toContain('The Answer Is')
     act(() => { vi.advanceTimersByTime(3000) })

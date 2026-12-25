@@ -206,6 +206,7 @@
 .sx-code-basic { display: block; width: 100%; min-height: 160px; padding: 12px 16px; border: 0; background: var(--tile); color: var(--ink); font: 16px/var(--code-line) var(--mono); resize: vertical; }
 .sx-code-edit .cm-editor { background: none; outline: none; color: var(--ink); }
 .sx-code-edit .cm-scroller { font: 16px/var(--code-line) var(--mono); font-variant-ligatures: none; overflow: visible; }
+.sx-code-edit :is(.cm-content, .sx-code-body) { box-sizing: border-box; min-height: calc(var(--lines, 1) * var(--code-line) + 20px); }
 .sx-code-edit .cm-content { padding: 10px 0; caret-color: var(--ink); }
 .sx-code-edit .cm-content:focus-visible { outline: none; }
 .sx-code-edit .cm-gutters { border: 0; background: none; color: var(--ink-3); padding: 0; }
@@ -320,13 +321,13 @@
 .sx-code-cases [data-look='pass'] span { border-color: var(--sx-right-face); background: var(--sx-right-face); color: var(--sx-right-ink); }
 .sx-code-cases [data-look='not-yet'] span { border-color: var(--sx-again-fill); background: var(--sx-again-fill); color: #2a1e00; }
 .sx-code-cases [aria-pressed='true'] span { box-shadow: 0 0 0 2px var(--code-ground), 0 0 0 4px var(--ink); }
-.sx-code-shown { min-height: 84px; padding: 6px 18px 18px; font: 16px/26px var(--mono); transition: opacity 200ms ease; }
+.sx-code-shown { box-sizing: border-box; height: min(var(--lesson-output), var(--lines, 2) * var(--shown-line, 26px) + 32px); overflow: auto; overscroll-behavior: contain; padding: 6px 18px 18px; font: 16px/26px var(--mono); transition: opacity 200ms ease; }
 .sx-code-result[data-stale] .sx-code-shown { opacity: .55; }
 .sx-code-shown :is(p, h4, pre) { margin: 0; }
 .sx-code-shown :is(p, h4) { font-family: var(--sx-font-sans); }
 .sx-code-shown p code { font: 500 15px/24px var(--mono); }
 .sx-code-shown h4 { color: var(--ink-2); font-size: 15px; line-height: 24px; font-weight: 500; }
-.sx-code-shown pre { max-height: 288px; overflow: auto; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sx-code-shown pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 .sx-code-shown mark { border-radius: 4px; background: var(--sx-again-tint); color: var(--sx-again-text); box-shadow: 0 0 0 1.5px var(--sx-again-fill); }
 .sx-code-shown mark[data-right] { background: var(--sx-right-tint); color: var(--sx-right-text); box-shadow: 0 0 0 1.5px var(--sx-right-line); }
 .sx-code-case { padding-bottom: 6px; }
@@ -360,9 +361,9 @@
 }
 /* The code is the page, so it is larger. */
 @container (min-width: 860px) {
-  .sx-code-write[data-one] .sx-code-edit { --code-line: 32px; }
+  .sx-code-write[data-one] .sx-code-edit { --code-line: var(--lesson-code-line); }
   .sx-code-write[data-one] .cm-scroller { font-size: 18px; }
-  .sx-code-write[data-one] .sx-code-shown { font-size: 17px; line-height: 28px; min-height: 108px; }
+  .sx-code-write[data-one] .sx-code-shown { --shown-line: 28px; font-size: 17px; line-height: 28px; }
 }
 @media (min-width: 1200px) and (min-height: 760px) {
   .sx-code-panel,
@@ -383,7 +384,7 @@
 .sx-code-built { margin-top: 20px; scroll-margin: 16px; border: 2px solid var(--sx-tile-line); border-radius: 18px; background: var(--sx-tint-1); overflow: clip; animation: sx-arrive 200ms ease-out both; }
 .sx-code-built header { padding: 12px 18px 4px; }
 .sx-code-built h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 650; }
-.sx-code-built .sx-code-shown { min-height: 0; padding-bottom: 14px; }
+.sx-code-built[data-waits] { visibility: hidden; animation: none; }
 .sx-code-built.sx-code-site header { padding-bottom: 12px; }
 .sx-code-built .sx-code-web { height: 170px; }
 .sx-order .sx-code-built { margin-top: 0; }

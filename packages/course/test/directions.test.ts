@@ -3,7 +3,8 @@ import { expect, it } from 'vitest'
 // @ts-expect-error The generator is plain JavaScript.
 import { renderDirections, toolSections } from '../scripts/directions.mjs'
 import { ACTIONS } from '../src/actions.js'
-import { SKILLS } from '../src/directions.js'
+import { OPEN_NAMES } from '../src/course-types.js'
+import { DOES, INSTRUCTIONS, SKILLS } from '../src/directions.js'
 
 it('keeps src/directions.ts as the directions folder says: run `npm run directions` after changing it', () => {
   expect(readFileSync(new URL('../src/directions.ts', import.meta.url), 'utf8')).toBe(renderDirections())
@@ -28,4 +29,11 @@ it('ships the skills in the Agent Skills format', () => {
     expect(body.length, `${name} is short enough to read in the middle of a job`).toBeLessThan(5000)
     expect(body, name).not.toMatch(/\u2014/)
   }
+})
+
+it('says which types of course can be made as the list of open types has them', () => {
+  const says = `${OPEN_NAMES} can be made now`
+  expect(SKILLS.find(({ name }) => name === 'make-a-course')!.text).toContain(`Only these can be made now: ${OPEN_NAMES}.`)
+  expect(DOES.plan_course).toContain(says)
+  expect(INSTRUCTIONS).toContain(says)
 })

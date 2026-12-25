@@ -4,8 +4,8 @@
 //   press              press a tile, then press the place it should go.
 //   keyboard           on a tile, the up and down arrows move it.
 import { useEscape } from '../../../core/escape'
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { dealt, placesRight, type PageDoc, type PutInOrderInput } from '@syntax-platform/course'
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { dealt, placesRight, pushedIn, type PageDoc, type PutInOrderInput } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import type { TileLook } from '../core/AnswerTile'
 import { Built } from '../code/Built'
@@ -30,9 +30,12 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
   const deal = useMemo(() => dealt(input, seedOf(page.id)), [input, page.id])
   const saved = answer.value as string[] | undefined
   const order = evaluation === 'revealed' || (closed && !saved?.length) ? rightOrder : saved?.length ? saved : deal
-  const labels = useMemo(() => new Map(input.items.map(item => [item.id, item.label])), [input])
   const code = useMemo(() => codeInOrder(input.items.map(item => item.label)), [input])
-  const name = (id: string) => spoken(labels.get(id) ?? id)
+  const lines = useMemo(() => new Map(input.items.map(item => [item.id, pushedIn(item.label)])), [input])
+  const name = (id: string) => {
+    const { spaces = 0, text = id } = lines.get(id) ?? {}
+    return `${spoken(text)}${spaces ? `, pushed in ${spaces} ${spaces === 1 ? 'space' : 'spaces'}` : ''}`
+  }
 
   const [picked, setPicked] = useState<string | null>(null)
   const [lifted, setLifted] = useState<string | null>(null)
@@ -147,7 +150,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
   }
 
   return (
-    <div className="sx-order" data-testid="page-put-in-order">
+    <div className="sx-order" data-testid="page-put-in-order" data-code={code ? '' : undefined} style={code ? { '--letters': Math.max(...code.lines.map(line => line.length)) } as CSSProperties : undefined}>
       <Question text={input.prompt} />
       {closed ? null : <p className="sx-page-said">On an item, the up and down arrow keys move it.</p>}
       <div className="sx-order-bed sx-part" data-holding={lifted ? '' : undefined} data-placing={picked ? '' : undefined}>
@@ -181,7 +184,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
                   <span className="sx-order-grip" aria-hidden="true">
                     <svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.7" /><circle cx="9" cy="4" r="1.7" /><circle cx="3" cy="10" r="1.7" /><circle cx="9" cy="10" r="1.7" /><circle cx="3" cy="16" r="1.7" /><circle cx="9" cy="16" r="1.7" /></svg>
                   </span>
-                  <span className="sx-order-label"><Rich text={labels.get(id) ?? id} /></span>
+                  <span className="sx-order-label" style={{ '--pushed': lines.get(id)?.spaces } as CSSProperties}><Rich text={lines.get(id)?.text ?? id} /></span>
                 </button>
               </li>
             )

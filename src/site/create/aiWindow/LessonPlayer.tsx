@@ -8,7 +8,7 @@ import { Rich } from '../../lesson/parts/core/Rich'
 import { PassageCard } from '../../lesson/parts/passage/LookBack'
 import { TurnFoot } from '../../lesson/parts/passage/TurnFoot'
 import { LessonEnd } from '../../lesson/screen/LessonEnd'
-import { ownsEnter } from '../../lesson/screen/ownEnter'
+import { ownsEnter, spaceGoesOn } from '../../lesson/screen/ownEnter'
 import { pageArrives } from '../../lesson/screen/moves'
 import { Note, noteFor, type NoteWords } from '../../lesson/screen/Note'
 import { Steps } from '../../lesson/screen/Steps'
@@ -18,6 +18,7 @@ import { dipKey, Key } from '../../ui/key'
 import type { Writing } from './cardState'
 import { markChanges } from './changes'
 import { LessonPlay } from './play'
+import { Drawn, WhenBroken } from './WhenBroken'
 import '../../lesson/screen/lesson.css'
 import './lessonPlayer.css'
 
@@ -74,7 +75,7 @@ export function LessonPlayer({
 
   const reading = play.read(!!onNextLesson)
   const { page, phase, button, hints } = reading
-  const pageKey = `${lessonId}-${page?.id ?? phase}-${reading.visit}`
+  const pageKey = `${lessonId}-${page?.id ?? phase}-${reading.visit}${play.standsIn ? '-words' : ''}`
   const old = page && was?.[`${lessonId}/${page.id}`]
   const ended = phase === 'done'
 
@@ -87,6 +88,13 @@ export function LessonPlayer({
   const open = (index: number) => {
     play.go(index)
     setHintAt(null)
+    redraw(n => n + 1)
+  }
+
+  const cannotDraw = (error: unknown) => {
+    logWarn('lesson', 'lesson.page_not_drawn', String(error), { lessonId, pageId: page?.id })
+    if (showWas) return setShowWas(false)
+    play.giveUp()
     redraw(n => n + 1)
   }
 
@@ -158,7 +166,7 @@ export function LessonPlayer({
       if (!choice || choice.disabled || choice.getAttribute('aria-disabled') === 'true') return
       event.preventDefault()
       choice.click()
-    } else if (event.key === 'Enter' && !event.repeat && !ownsEnter(target) && target !== key.current) {
+    } else if (!event.repeat && target !== key.current && ((event.key === 'Enter' && !ownsEnter(target)) || (event.key === ' ' && turn?.place === null && spaceGoesOn(target)))) {
       event.preventDefault()
       dipKey(key.current)
       press()
@@ -176,7 +184,7 @@ export function LessonPlayer({
       send({ type: 'show-answer' })
       key.current?.focus({ preventScroll: true })
     } } : null
-  const label = arriving ? 'Check' : ended && !onNextLesson ? end?.label : turn?.next && button === 'Continue' ? 'Next Page' : runs && asks ? runs : button
+  const label = arriving ? 'Check' : ended && !onNextLesson ? end?.label : turn?.next && turn.place !== null && button === 'Continue' ? 'Next Page' : runs && asks ? runs : button
 
   return (
     <section
@@ -217,19 +225,27 @@ export function LessonPlayer({
                     <button type="button" className="sx-lesson-quiet" onClick={noCode.press}>{noCode.label}</button>
                   </p>
                 ) : null}
+                {play.standsIn ? (
+                  <p className="sx-player-changed" data-testid="page-in-words">
+                    <span>This page cannot be played here</span>
+                    {end ? <button type="button" className="sx-lesson-quiet" onClick={end.press}>{end.label}</button> : null}
+                  </p>
+                ) : null}
                 {reading.repeat ? <p className="sx-lesson-task">One more go at this</p> : null}
+                <WhenBroken key={`${pageKey}${showWas ? '-was' : ''}`} then={cannotDraw}>
                 <PassageCard pages={pages} page={page} onOpen={open} />
                 {old && showWas ? (
                   <div className="sx-lesson-page" key={`${pageKey}-was`} inert data-testid="page-before">
-                    {renderPage(old, pageContext(new LessonPlay([old]).read(), () => {}))}
+                    <Drawn draw={() => renderPage(old, pageContext(new LessonPlay([old]).read(), () => {}))} />
                   </div>
                 ) : (
                   <div className="sx-lesson-page" key={pageKey} data-testid="lesson-page" data-kind={page.kind}>
-                    {renderPage(page, pageContext(reading, send, runs ? { ...host, press: pressKey } : host))}
+                    <Drawn draw={() => renderPage(page, pageContext(reading, send, runs ? { ...host, press: pressKey } : host))} />
                   </div>
                 )}
+                </WhenBroken>
               </>
-            ) : arriving ? null : <p className="sx-lesson-end">This page needs a newer Syntax.</p>}
+            ) : arriving ? null : <p className="sx-lesson-end">This lesson has no pages yet.</p>}
           </div>
         </div>
         <div className="sx-lesson-shelf" data-tone={words?.tone}>

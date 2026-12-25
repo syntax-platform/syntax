@@ -1,50 +1,46 @@
 // What the tools of a connection can show. Every released MCP is packed with the course rules its card was built from,
 // so those rules are asked, and nothing is kept by hand when a release moves up. The channel is what a connection
 // says of itself: an older copy of the MCP run on someone's own computer looks like the release of its channel.
-import { KindRegistry, type CourseDoc, type PageContent, type Problem } from '@syntax-platform/course'
+import { asShownIn, CANNOT_PLAY, KindRegistry, offeredOf, type CourseDoc, type LessonDoc, type PageDoc, type Shows } from '@syntax-platform/course'
 import { courseKinds } from '@syntax-platform/course/parts'
 import type { McpChannel } from './db/schema.ts'
 import type { Actor } from './events.ts'
 
-const LINE = { figure: { type: 'number-line', low: 0, high: 5 } }
-const GRAPH = { plot: { curves: [{ formula: 'x' }] }, answer: { point: [2, 'answer'] } }
-interface Packed { kinds: ReadonlySet<string>; line: boolean; graph: boolean }
-
-const packedIn = async (release: string): Promise<Packed> => {
+const packedIn = async (release: string): Promise<Shows & { kinds: KindRegistry }> => {
   const rules = (file: string) => import(new URL(`../node_modules/@syntax-platform/course/dist/${file}`, import.meta.resolve(release)).href)
-  const [parts, core] = await Promise.all([rules('parts/index.js'), rules('index.js')]) as [{ courseKinds: typeof courseKinds }, { PageContent: typeof PageContent }]
-  return { kinds: new Set(parts.courseKinds().names()), line: core.PageContent.safeParse(LINE).success, graph: core.PageContent.safeParse(GRAPH).success }
+  const [parts, doc] = await Promise.all([rules('parts/index.js'), rules('doc.js')])
+  return { kinds: parts.courseKinds(), content: doc.PageContent }
 }
-const PACKED: Record<McpChannel, Packed> = { stable: await packedIn('mcp-stable'), beta: await packedIn('mcp-beta') }
+const PACKED = { stable: await packedIn('mcp-stable'), beta: await packedIn('mcp-beta') } satisfies Record<McpChannel, Shows & { kinds: KindRegistry }>
 
 export const kinds = courseKinds()
-const withoutPassages = kinds.list().filter(({ kind }) => kind !== 'passage').reduce((some, kind) => some.register(kind), new KindRegistry())
+/** The finished kinds (packages/course/src/offered.ts), and of those, what the tools of each channel know. */
+export const OFFERED = offeredOf(kinds)
+const KNOWN = Object.fromEntries(Object.entries(PACKED).map(([channel, packed]) => [channel, offeredOf(OFFERED, packed.kinds.names())])) as Record<McpChannel, KindRegistry>
 
-/** A card that does not know a passage leaves the page out, and its questions stand there with nothing to read. */
-export const showsPassages = (actor?: Pick<Actor, 'kind' | 'tools'> | null): boolean =>
-  actor?.kind !== 'ai' || !actor.tools || PACKED[actor.tools].kinds.has('passage')
+type Tools = Pick<Actor, 'kind' | 'tools' | 'runId'>
+/** The kinds of page these tools are told of; a person's own page may be of any. A page is refused only when its kind is not
+ *  in OFFERED: one that is finished and that only the tools do not know is kept, and their card shows its words. */
+export const kindsFor = (actor?: Tools | null): KindRegistry => (actor?.kind === 'person' ? kinds : actor?.kind === 'ai' && actor.tools ? KNOWN[actor.tools] : OFFERED)
+export const showsPassages = (actor?: Tools | null): boolean => !!kindsFor(actor).get('passage')
 
-/** The kinds of page to offer: what is already in a course can always be read and changed. */
-export const kindsFor = (actor?: Pick<Actor, 'kind' | 'tools'> | null): KindRegistry => showsPassages(actor) ? kinds : withoutPassages
-
-const isLine = (part: PageContent) => 'figure' in part && part.figure.type === 'number-line'
-/** A graph with nothing to say of its own, or with a place for the answer. Older ones ask for words and take no answer. */
-const isNewGraph = (part: PageContent) => 'plot' in part && (!!part.answer || !part.plot.prompt)
-
-const hasAfter = (input: unknown) => ((input as { curves?: { after?: boolean }[] }).curves ?? []).some(curve => curve.after)
-
-/** A picture that an AI puts in a course while the card of its own tools cannot draw it. What was there before stays. */
-export function picturesNotShown(actor: Pick<Actor, 'kind' | 'tools'> | null | undefined, after: CourseDoc, before?: CourseDoc): Problem[] {
-  if (actor?.kind !== 'ai' || !actor.tools) return []
-  const can = PACKED[actor.tools]
-  const found = (course: CourseDoc, is: (part: PageContent) => boolean) => course.lessons.flatMap((lesson, li) => lesson.pages.flatMap((page, pi) =>
-    page.before?.some(is) || (is === isNewGraph && page.kind === 'plot' && hasAfter(page.input)) ? [{ id: `${lesson.id}/${page.id}`, at: `lessons[${li}].pages[${pi}].before` }] : []))
-  const added = (is: (part: PageContent) => boolean) => {
-    const had = new Set(before ? found(before, is).map(page => page.id) : [])
-    return found(after, is).filter(page => !had.has(page.id))
-  }
-  return [
-    ...(can.line ? [] : added(isLine).map(({ at }) => ({ at, code: 'figure-not-shown', message: 'These tools cannot show a number line.', fix: 'Say it in words in the question, or use a plot page.' }))),
-    ...(can.graph ? [] : added(isNewGraph).map(({ at }) => ({ at, code: 'figure-not-shown', message: 'These tools cannot draw an answer into a graph, or a curve at the end.', fix: 'Give a plot above a question a "prompt" that says what it shows, and leave "answer" and "after" out.' }))),
-  ]
+/** The pages as the card of these tools can show them. A released card leaves out a page it does not know, and the
+ *  questions after it then ask about something nobody was shown. Only an MCP names a run; a program that reads a course
+ *  by itself gets it as it is. */
+export function pagesForCard(pages: readonly PageDoc[], actor: Tools): PageDoc[] {
+  const packed = actor.kind === 'ai' && actor.tools && actor.runId ? PACKED[actor.tools] : null
+  return packed ? pages.map(page => asShownIn(page, packed)) : [...pages]
 }
+export const courseForCard = (course: CourseDoc, actor: Tools): CourseDoc =>
+  ({ ...course, lessons: course.lessons.map(lesson => ({ ...lesson, pages: pagesForCard(lesson.pages, actor) })) })
+
+/** One lesson, which the card and the AI both read, by the same call. The AI changes the pages as they are. */
+export function lessonForCard(lesson: LessonDoc, actor: Tools): { lesson: LessonDoc; asSaved?: PageDoc[] } {
+  const pages = pagesForCard(lesson.pages, actor)
+  const asSaved = lesson.pages.filter((page, n) => page !== pages[n])
+  return asSaved.length ? { lesson: { ...lesson, pages }, asSaved } : { lesson }
+}
+
+/** An AI that sends back what only stood for a page would lose the page. */
+export const sendsStandIn = (sent: unknown): boolean => (JSON.stringify(sent) ?? '').includes(CANNOT_PLAY)
+export const KEEP_PAGE = 'One of these pages is only the words of a page that this chat cannot play. Leave it out: Syntax keeps the page as it is. To change it, send its own fields, from "asSaved" in read_lesson.'

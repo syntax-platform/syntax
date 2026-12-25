@@ -2,6 +2,7 @@
 // to an author. The checker, the JSON Schema, the reference page and the MCP's tool descriptions all
 // come from that one declaration, and so do its name and what is said about it. A new kind is a declaration here and a
 // drawing in the app (src/site/course/pages.tsx). Nothing else in Syntax names a kind to know how it behaves.
+import { TextParts, type TextPart } from './figures/parts.js'
 import { z } from 'zod'
 import { advice } from './problems.js'
 import { numberIn } from './said-number.js'
@@ -18,7 +19,7 @@ import { passageKind } from './kinds/passage.js'
 export { judge as judgeChooseMany } from './kinds/choose-many.js'
 export { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput } from './kinds/fill-gaps.js'
 export { judge as judgeMatchPairs } from './kinds/match-pairs.js'
-export { dealt, judge as judgePutInOrder, placesRight, shuffled } from './kinds/put-in-order.js'
+export { dealt, judge as judgePutInOrder, placesRight, pushedIn, shuffled } from './kinds/put-in-order.js'
 export { captionAt, curvesAt, judgePlot, missInWords, movesOf, parseFormula, pointsMet, putIn, settled, shapesAt, solvePlot, startValues, plotInput, type PlacedShape, type PlotInput } from './kinds/plot.js'
 
 export { drawCircuit, FOOT as CIRCUIT_FOOT, type Drawing, type Net } from './kinds/circuit.js'
@@ -58,6 +59,8 @@ export interface Question<I, A> {
   says?(input: I, answer: A): Said
   /** Which of several things that were said are wrong, where the page tells the learner so. */
   missed?(input: I, answer: A): readonly SaidOne[]
+  /** What a wrong answer could say, or the longest of each sort: a picture above may reply to it, and the page keeps room for that. */
+  couldSay?(input: I): Said[]
   /** The right answer, for the picture, where the learner's own answer stays on the page once it is over. */
   rightAnswer?(input: I): A
   why(input: I): string
@@ -65,6 +68,9 @@ export interface Question<I, A> {
   after?(why: string): string
   /** Hints worked out from the answer as it stands, for a kind that knows what is true of it. Easiest first. */
   hints?(input: I, answer: A): string[]
+  /** Every sentence it could say to an answer, or the longest of each sort where there is no end of them. The page keeps
+   *  room for the tallest, so it does not move when one comes. What the author wrote in "hint" and "hints" is known already. */
+  everyNote?(input: I): string[]
   act?(input: I, answer: A, call: ActionCall): Outcome<A>
   offers?(input: I, answer: A): ActionOffer[]
 }
@@ -120,7 +126,7 @@ export class KindRegistry {
 }
 
 /** Plain reading: a short title and the text. The smallest useful page. */
-export const textKind: KindDeclaration<{ title?: string; body: string }> = {
+export const textKind: KindDeclaration<{ title?: string; body?: string; parts?: TextPart[] }> = {
   kind: 'text',
   name: 'Read',
   does: null,
@@ -129,13 +135,19 @@ export const textKind: KindDeclaration<{ title?: string; body: string }> = {
   input: z
     .object({
       title: z.string().max(80).optional(),
-      body: z.string().min(1, 'A text page needs a body.').max(1200, 'Keep a text page under 1200 characters; split it into two pages.'),
+      body: z.string().min(1, 'A text page needs a body.').max(1200, 'Keep a text page under 1200 characters; split it into two pages.').optional(),
+      parts: TextParts.optional(),
     })
-    .strict(),
+    .strict()
+    .superRefine(({ body, parts }, ctx) => {
+      if (body === undefined && !parts) ctx.addIssue({ code: 'custom', path: ['body'], message: 'A text page needs its words: a "body", or "parts" that light a picture above.' })
+      if (body !== undefined && parts) ctx.addIssue({ code: 'custom', path: ['parts'], message: 'Give "body" or "parts", not both.' })
+    }),
   example: { title: 'Rise over run', body: 'Slope is how far a line rises for each step it runs.' },
   advice: [
     'One idea per page. If it needs a second paragraph, it is probably a second page.',
     'Follow a text page with a page where the learner does something.',
+    'Where the words explain a program the learner has just worked on, keep it in "before" as { "figure": { "type": "program", "language": "python", "code": "..." } } and write "parts" instead of "body": [{ "say": "Each run adds 5.", "on": "height + 5" }, ...]. About 35 words in all: what it does first, then the new word in bold.',
   ],
 }
 
@@ -172,7 +184,9 @@ export const chooseOneKind: KindDeclaration<{
       const choice = q.choices.find(c => c.id === a)
       return choice ? choice.shows ?? numberIn(choice.label) ?? choice.label : null
     },
+    couldSay: q => q.choices.map(choice => choice.shows ?? numberIn(choice.label) ?? choice.label),
     why: q => q.why ?? '',
+    everyNote: q => q.choices.flatMap(c => c.hint ?? []),
   },
   purpose: 'The learner picks the one right answer from two to five choices.',
   task: 'Choose the right answer',

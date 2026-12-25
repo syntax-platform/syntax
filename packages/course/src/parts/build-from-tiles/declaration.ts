@@ -608,6 +608,8 @@ export const buildFromTiles: Kind<Q, TilesState, TilesValue, TilesInPlay> = {
     return at === 'ready' || at === 'tried' ? assemble(shape(q), fillOf(q, s)) : null
   },
 
+  couldSay: q => Object.keys(q.worked.table).map(key => assemble(shape(q), fillOfKey(q.tiles, key))),
+
   answerInWords(q) {
     const { right } = q.worked
     if (!right.length) return ''
@@ -631,7 +633,7 @@ export const buildFromTiles: Kind<Q, TilesState, TilesValue, TilesInPlay> = {
     let longest = ''
     const rights = new Set<string>()
     for (const mark of Object.values(q.worked.table)) {
-      if (mark.is === 'right') rights.add(rightNote(q, mark))
+      if (mark.is === 'right') rights.add(q.whyRight ?? rightNote(q, mark))
       else {
         const text = mark.is === 'wrong' ? differenceInWords(q, mark) : `${mark.why} ${CANNOT_JUDGE}`
         if (text.length > longest.length) longest = text

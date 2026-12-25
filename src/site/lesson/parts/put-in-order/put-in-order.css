@@ -38,7 +38,8 @@
   touch-action: manipulation;
 }
 .sx-order-item:not([aria-disabled='true']) { cursor: grab; }
-.sx-order-label { flex: 1; min-width: 0; text-wrap: pretty; }
+/* As wide as the spaces before the line are in the program's own letters, also where the line breaks. */
+.sx-order-label { flex: 1; min-width: 0; padding-left: calc(var(--pushed, 0) * .552em); text-wrap: pretty; }
 .sx-order-grip { flex: none; display: grid; place-items: center; align-self: stretch; width: 40px; margin-block: -12px; color: var(--sx-control-border); touch-action: none; }
 .sx-order-grip svg { width: 12px; height: 20px; fill: currentColor; }
 .sx-order-item[aria-disabled='true'] > .sx-order-grip { visibility: hidden; }
@@ -72,6 +73,8 @@
   .sx-order-item { font-size: 18px; }
 }
 @media (max-width: 639px) {
+  /* Code keeps to one line where it can still be read. */
+  .sx-lesson-page .sx-order[data-code] .sx-order-item.sx-key-tile { font-size: clamp(15px, calc((100cqw - 104px) / (var(--letters) * 0.6)), var(--words)); }
   .sx-order-bed { --number: 34px; }
   .sx-order-places > span { width: 24px; height: 24px; font-size: 13px; }
 }

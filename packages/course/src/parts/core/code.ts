@@ -48,7 +48,7 @@ const lineAt = (code: string, at: number) => code.slice(0, at).split('\n').lengt
 
 /** Every place the quote appears. A name is found as a whole word first, so "n" is not the "n" in "line". Spaces
  *  and line breaks may differ when there is no exact match. */
-function findAll(code: string, quote: string): { from: number; to: number }[] {
+export function findAll(code: string, quote: string): { from: number; to: number }[] {
   const found: { from: number; to: number }[] = []
   for (let at = code.indexOf(quote); at >= 0; at = code.indexOf(quote, at + Math.max(1, quote.length))) found.push({ from: at, to: at + quote.length })
   const whole = found.filter(({ from, to }) => !(WORD.test(quote[0]!) && WORD.test(code[from - 1] ?? '')) && !(WORD.test(quote.at(-1)!) && WORD.test(code[to] ?? '')))

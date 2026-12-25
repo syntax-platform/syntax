@@ -531,6 +531,29 @@ export const refinePlot = (input: PlotInput, ctx: z.RefinementCtx): void => {
 
 export const plotInput = plotInputShape.superRefine(refinePlot)
 
+/** What is right so far, and what the graph shows of the rest. */
+function whatIsLeft(q: PlotInput, values: Record<string, number>): string {
+  const { met, of } = judgePlot(q, values)
+  const movers = q.sliders.length + q.points.filter(point => point.drag !== 'none').length
+  const count = rightInWords(q, values) || (met > 0 && movers > 1 ? `${met} of ${of} ${met === 1 ? 'is' : 'are'} right so far.` : '')
+  return [count, missInWords(q, values) ?? q.hint].filter(Boolean).join(' ')
+}
+
+/** Answers with the longest replies: nothing moved yet, all but one of the things to move where they belong, and a free
+ *  point on one line and not on the others. */
+function nearlyRight(q: PlotInput): Record<string, number>[] {
+  const start = startValues(q)
+  const right = solvePlot(q).values
+  if (!right) return [start]
+  const movers = [...q.sliders.map(({ name }) => [name]), ...q.points.filter(point => point.drag !== 'none').map(({ name }) => [`${name}.x`, `${name}.y`])]
+  const curves = curvesAt(q, right)
+  const onOne = q.points.filter(point => point.drag !== 'none' && movesOf(point).x && movesOf(point).y).flatMap(({ name, step }) => q.curves.filter(curve => !curve.after).map(curve => {
+    const x = right[`${name}.x`]! + (right[`${name}.x`]! + step > q.x.max ? -step : step)
+    return { ...right, [`${name}.x`]: x, [`${name}.y`]: curves[curve.name]!(x) }
+  }))
+  return [start, ...onOne, ...movers.map(keys => settled(q, { ...right, ...Object.fromEntries(keys.map(key => [key, start[key]!])) }))].filter(values => !judgePlot(q, values).right)
+}
+
 export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
   kind: 'plot',
   name: 'Graph',
@@ -558,13 +581,12 @@ export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
     canCheck: (q, a) => Object.entries(startValues(q)).some(([key, value]) => a[key] !== value),
     judge(q, a) {
       const result = judgePlot(q, a)
-      const movers = q.sliders.length + q.points.filter(point => point.drag !== 'none').length
-      const count = rightInWords(q, a) || (result.met > 0 && movers > 1 ? `${result.met} of ${result.of} ${result.met === 1 ? 'is' : 'are'} right so far.` : '')
-      return result.right ? { outcome: 'right' } : { outcome: 'wrong', note: [count, missInWords(q, a) ?? q.hint].filter(Boolean).join(' ') }
+      return result.right ? { outcome: 'right' } : { outcome: 'wrong', note: whatIsLeft(q, a) }
     },
     reveal: (q, a) => solvePlot(q).values ?? a,
     rightWords: q => q.goal?.say ?? '',
     why: q => q.why ?? '',
+    everyNote: q => (q.goal ? [...new Set(nearlyRight(q).map(values => whatIsLeft(q, values)))] : []),
   },
   example: {
     prompt: 'Make the line pass through the point (2, 3).',
