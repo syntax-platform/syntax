@@ -229,7 +229,7 @@ export const ACTIONS = {
     does: DOES.read_lesson,
     ...ROUTES.read_lesson, gate: 'viewer',
     input: z.object({ courseId: CourseId, lessonId: z.string().min(1) }),
-    answer: z.object({ version: Version, lesson: z.custom<LessonDoc>() }),
+    answer: z.object({ version: Version, lesson: z.custom<LessonDoc>(), asSaved: z.array(z.unknown()).optional().describe('Pages this chat shows only in words, as they are saved. Change these.') }),
   },
   list_kinds: {
     does: DOES.list_kinds,

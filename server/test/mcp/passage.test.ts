@@ -44,4 +44,35 @@ for (const channel of ['stable', 'beta'] as const) {
     }
     await client.close()
   })
+
+  test(`the card of ${channel} leaves out no page of a course it is sent, and its AI cannot save the words over the page`, async () => {
+    const packed = (file: string) => import(new URL(`../node_modules/@syntax-platform/course/dist/${file}`, import.meta.resolve(`mcp-${channel}`)).href)
+    const [{ LessonEngine }, { courseKinds: packedKinds }] = await Promise.all([packed('index.js'), packed('parts/index.js')])
+    const user = `keeper-${channel}`
+    const course = sampleCourse(`kept-${channel}`)
+    course.lessons[0]!.pages.push({ id: 'story', kind: 'passage', input: { title: 'The River', text: LONG } } as never)
+    const { body: made } = await t.call('POST', '/api/courses', user, { course })
+    const token = (await t.connect(user, 'Claude', { channel })).tokens.access_token as string
+    const client = new Client({ name: 'syntax-test-client', version: '0.1.0' }, { capabilities: { extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } } } as never })
+    await client.connect(new StreamableHTTPClientTransport(new URL(`${t.base}/mcp`), { requestInit: { headers: { authorization: `Bearer ${token}` } } }))
+    const call = async (name: string, input: Record<string, unknown>) => await client.callTool({ name, arguments: input }) as { isError?: boolean; content: { text: string }[]; _meta?: { syntax?: { pages: { page: { id: string } }[] } } }
+
+    const sent = (await call('read_course', { courseId: made.id }))._meta!.syntax!.pages.map(({ page }) => page)
+    const read = JSON.parse((await call('read_lesson', { courseId: made.id, lessonId: 'rise-over-run' })).content[0]!.text)
+    for (const pages of [sent, read.lesson.pages]) {
+      assert.ok(pages.some((page: { id: string }) => page.id === 'story'))
+      assert.deepEqual(new LessonEngine(pages, packedKinds()).skipped, [])
+    }
+    const story = read.lesson.pages.find((page: { id: string }) => page.id === 'story')
+    if (!shown) {
+      assert.match(story.input.body, /The river moves stone number 1 .*This page cannot be played here/s)
+      assert.equal(read.asSaved[0].input.text, LONG)
+      const back = await call('edit_course', { courseId: made.id, ops: [{ op: 'page.set', args: { lessonId: 'rise-over-run', pageId: 'story', kind: 'text', input: story.input } }] })
+      assert.equal(back.isError, true)
+      assert.match(back.content[0]!.text, /Leave it out/)
+    } else assert.equal(read.asSaved, undefined)
+    const { pages } = (await t.call('GET', `/api/courses/${made.id}`, user)).body.course.lessons[0]
+    assert.equal(pages.find((page: { id: string }) => page.id === 'story').input.text, LONG)
+    await client.close()
+  })
 }

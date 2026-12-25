@@ -12,6 +12,7 @@ import { leftToWrite, planCourse, writeLesson } from './plans.ts'
 import { noteAsked, readSession } from './notes.ts'
 import { clearLearnerProgress, readLearnerProgress, syncLearnerProgress } from './progress.ts'
 import { allowPublish, publishAllowed, publishCourse, unpublishCourse } from './releases.ts'
+import { courseForCard, lessonForCard } from './tools.ts'
 import { deleteAccount } from './users.ts'
 import { GUIDE_TOPICS } from '@syntax-platform/course/directions'
 import { laidOutOps } from '@syntax-platform/course/plan'
@@ -49,12 +50,12 @@ async function live(db: Db, courseId: string) {
 
 const WORK: Record<ActionName, Work> = {
   list_courses: async (db, _caller, actor) => answer({ courses: await courses.listCourses(db, actor.id) }),
-  read_course: async (db, _caller, _actor, { courseId }, role) => {
+  read_course: async (db, _caller, actor, { courseId }, role) => {
     const row = await live(db, courseId)
     if (!row) return removed()
     const maker = await courses.makerForOwner(db, row.ownerId)
     return answer({
-      id: row.id, version: row.version, course: row.document, role, linkAccess: row.linkAccess,
+      id: row.id, version: row.version, course: actor ? courseForCard(row.document, actor) : row.document, role, linkAccess: row.linkAccess,
       status: row.listed ? 'published' : 'draft', listed: row.listed, publishedVersion: row.publishedVersion, maker,
     })
   },
@@ -72,7 +73,8 @@ const WORK: Record<ActionName, Work> = {
       const locked = await checkLessonUnlocked(db, row.id, lessonId, row.document, actor.id, false)
       if (locked) return locked
     }
-    return settle(courses.lessonOf(row.document, row.version, lessonId))
+    const read = courses.lessonOf(row.document, row.version, lessonId)
+    return settle(read.ok ? { ...read, ...lessonForCard(read.lesson, actor) } : read)
   },
   list_kinds: (_db, _caller, actor) => answer(courses.kindList(actor)),
   // The skills, for the AI apps that do not read skills. With no topic: how to change a course, because plan_course hands

@@ -21,7 +21,7 @@ import { makersOf } from './makers.ts'
 import { claimRun, connectionActive, connectionRevoked, placeFromOps, wrongRun } from './runs.ts'
 import { log } from './log.ts'
 import { lastRunByCourse } from './notes.ts'
-import { kinds, kindsFor, showsPassages } from './tools.ts'
+import { KEEP_PAGE, kinds, kindsFor, sendsStandIn, showsPassages } from './tools.ts'
 import { ensureUser } from './users.ts'
 
 export { events, type Actor, type Change, type CourseEvent, type Done, type Fail, type RunStatus, type RunSummary } from './events.ts'
@@ -392,6 +392,10 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
   return commit(db, courseId, actor, requestId, async current => {
     if (!Array.isArray(ops) || ops.length === 0)
       return fail(422, 'Send "ops": a list of operations, like [{ "op": "course.rename", "args": { "name": "Slopes" } }].')
+    if (actor.kind === 'ai' && sendsStandIn(ops)) {
+      log('warn', 'course.stand_in_refused', { courseId, actor })
+      return fail(422, KEEP_PAGE)
+    }
     // A null or a bare string used to throw inside the course core and come back as a server error.
     if (!ops.every(isOp)) {
       log('warn', 'course.ops_refused', { courseId, fix: 'An operation was not an object with a name.' })
