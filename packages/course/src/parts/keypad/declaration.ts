@@ -610,8 +610,9 @@ export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
 
   says(_q, s) {
     const { node } = readEntry(s.entry)
-    const value = node ? decimalOf(valueAt(node, {})) : NaN
-    return Number.isFinite(value) ? value : null
+    if (!node) return null
+    const value = decimalOf(valueAt(node, {}))
+    return Number.isFinite(value) ? value : asTyped(s.entry)
   },
 
   answerInWords: q => (q.worked.shown.length ? `$${entryLatex(q.worked.shown)}$` : ''),

@@ -39,6 +39,7 @@ const Row = z.strictObject({
   across: z.number().int().min(1).max(20).optional().describe('How many stand side by side before a new line starts. Left out, all of them up to 10.'),
   filled: Amount.optional().describe('How many of them, from the left, are coloured. The others are empty places. Left out, all.'),
   says: z.string().trim().min(1).max(6, 'What stands on each piece is at most 6 characters.').optional().describe('Written on each piece: "x", "5".'),
+  more: z.union([z.boolean(), Formula]).optional().describe('True lets the row fade out at its end: it goes on.'),
   worth: Amount.optional().describe('On a balance: what one piece weighs. Left out, 1.'),
   tap: Name.optional().describe('Gives the pieces to the learner to tap on and off. The name is then how many are on, and name_1, name_2 say it of each, from the left and the top.'),
   ...held, ...named, ...shared,
@@ -65,8 +66,8 @@ const Turn = z.strictObject({
 
 const blocks = [
   Row,
-  z.strictObject({ type: z.literal('card'), title: Short.optional(), lines: z.array(z.string().trim().min(1).max(60)).max(5).default([]).describe('Each on its own line. "Each visit: 5" puts the name at the left and the number at the right.'), looks: z.enum(['board', 'tag', 'speech']).default('board').describe('A price board, a tag, or a speech bubble.'), ...shared }),
-  z.strictObject({ type: z.literal('bars'), bars: z.array(z.strictObject({ name: Short, value: Amount, ...held, ...shared })).min(1).max(6), unit: z.string().max(8).optional() }).describe('Bars that lie on one scale, each with its number at its end.'),
+  z.strictObject({ type: z.literal('card'), title: Short.optional(), lines: z.array(z.string().trim().min(1).max(60)).max(5).default([]).describe('Each on its own line. "Each visit: 5" puts the name at the left and the number at the right.'), looks: z.enum(['board', 'shop', 'tag', 'speech']).default('board').describe('A price board, a shop with its name over the door and its prices beside it, a tag, or a speech bubble.'), ...shared }),
+  z.strictObject({ type: z.literal('bars'), bars: z.array(z.strictObject({ name: Short, value: Amount, ...held, ...shared })).min(1).max(6), unit: z.string().max(8).optional(), when: shared.when }).describe('Bars that lie on one scale, each with its number at its end.'),
   z.strictObject({ type: z.literal('balance'), left: z.array(Row).min(1).max(3), right: z.array(Row).min(1).max(3), names: z.tuple([Short, Short]).optional() }).describe('A scale with two pans. It tips by itself to the heavier side.'),
   z.strictObject({ type: z.literal('sum'), says: Said.describe('A line of maths or words, large: "5 × {n} + 20". {n} writes a value.'), tap: Name.optional().describe('The learner taps one part of it. The parts are what stands in [ ]: "[5] × [{n}] + [20]". name_2 is 1 when the second is tapped.'), ...shared }),
   z.strictObject({ type: z.literal('table'), across: z.array(z.string().max(14)).min(1).max(7), down: z.array(z.string().max(14)).max(7).default([]), cells: z.array(z.array(z.string().max(14)).max(7)).min(1).max(7).describe('Row by row. "x" is a cross, "ok" a tick, "" is empty.'), tap: Name.optional().describe('Gives the empty cells to the learner to tap, as in a row.') }),

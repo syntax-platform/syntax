@@ -85,7 +85,7 @@ const mirror: Scene = {
   stops: { m: { min: 0, max: 16, step: 1 } },
   answer: { m: 6 },
   right: v => v.m === 6,
-  wrong: v => (heightAt(v.m!) < EYE.y ? 'The light leaves the mirror as flat as it came, and passes under the eye.' : 'The light leaves the mirror as steep as it came, and passes over the eye.'),
+  wrong: v => (heightAt(v.m!) < EYE.y ? 'The light leaves at the angle it came in, so it passes under the eye.' : 'The light leaves at the angle it came in, so it passes over the eye.'),
   why: 'Light leaves a mirror at the angle it came in. The eye is twice as high as the lamp, so it needs twice the way.',
   tall: 0.86,
   Draw({ sheet: { w, h, phone }, d, v, look, hold }) {

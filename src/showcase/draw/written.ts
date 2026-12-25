@@ -36,7 +36,7 @@ export const WRITTEN: Written = {
       ],
     },
     goal: 'm = 6',
-    wrong: [{ if: 'm > 6', say: 'The light leaves the mirror as flat as it came, and passes under the eye.' }, { say: 'The light leaves the mirror as steep as it came, and passes over the eye.' }],
+    wrong: [{ if: 'm > 6', say: 'The light leaves at the angle it came in, so it passes under the eye.' }, { say: 'The light leaves at the angle it came in, so it passes over the eye.' }],
     why: 'Light leaves a mirror at the angle it came in. The eye is twice as high as the lamp, so it needs twice the way.',
   },
   'w-beam': {

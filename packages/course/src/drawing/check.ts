@@ -78,6 +78,7 @@ export function drawingFaults(picture: Picture, goal?: string, texts: { path: (s
     const one = (part: Record<string, unknown>, where: (string | number)[]) => {
       if (typeof part.when === 'string') reading(part.when, [...where, 'when'], 'test')
       if (typeof part.on === 'string') reading(part.on, [...where, 'on'], 'any')
+      if (typeof part.more === 'string') reading(part.more, [...where, 'more'], 'any')
       if (part.hold) holds.push({ names: [part.hold].flat() as string[], thing: part, path: where })
       for (const key of ['name', 'says', 'title']) if (typeof part[key] === 'string') bracesIn(part[key] as string).forEach(rule => reading(rule, [...where, key], 'any'))
       if (Array.isArray(part.lines)) part.lines.forEach((text, n) => bracesIn(text as string).forEach(rule => reading(rule, [...where, 'lines', n], 'any')))

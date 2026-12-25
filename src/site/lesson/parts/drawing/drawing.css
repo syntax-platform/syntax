@@ -26,6 +26,20 @@
 .sx-hold { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; touch-action: none; cursor: grab; outline: none; will-change: transform; }
 .sx-hold[data-held] { cursor: grabbing; }
 .sx-hold[aria-disabled] { cursor: default; }
+/* After a check the key is a dot in the answer's colour: where it stands, and nothing to press. */
+.sx-draw[data-look='again'] .sx-hold { --draw-one: var(--sx-again-line); --draw-one-side: transparent; }
+.sx-draw[data-look='right'] .sx-hold { --draw-one: var(--sx-right-line); --draw-one-side: transparent; }
+.sx-hold[data-settled] .sx-grip i { transform: scale(0.42); border-radius: 50%; }
+.d-way { position: absolute; width: 10px; height: 18px; opacity: 0.9; transition: opacity 160ms ease; pointer-events: none; }
+.d-way path { stroke: var(--draw-one); stroke-width: 3px; }
+.d-way[data-side='x1'] { left: 100%; top: 50%; margin: -9px 0 0 2px; }
+.d-way[data-side='x-1'] { right: 100%; top: 50%; margin: -9px 2px 0 0; transform: scaleX(-1); }
+.d-way[data-side='y1'] { left: 50%; top: 100%; margin: 0 0 0 -5px; transform: rotate(90deg); }
+.d-way[data-side='y-1'] { left: 50%; bottom: 100%; margin: 0 0 0 -5px; transform: rotate(-90deg); }
+.sx-hold:is([data-held], [data-settled], [aria-disabled]) .d-way { opacity: 0; }
+.sx-hold[data-self]:focus-visible { border-radius: 18px; box-shadow: 0 0 0 3px var(--draw-one); }
+.d-lift { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 160ms cubic-bezier(0.2, 1.4, 0.36, 1); }
+[data-held] > g > .d-lift { transform: scale(1.07); }
 
 /* A part to tap: an empty place that takes a solid piece. */
 .sx-part-tap { position: absolute; padding: 0; border: 0; border-radius: 14px; background: var(--sx-tint-2); cursor: pointer; touch-action: none; outline: none; }
@@ -120,6 +134,17 @@ button.d-cell:focus-visible { border-radius: 12px; box-shadow: 0 0 0 3px var(--s
 .d-card[data-looks='speech'] { min-width: 0; position: relative; margin-bottom: 18px; }
 .d-card[data-looks='speech']::after { content: ''; position: absolute; left: 34px; bottom: -13px; width: 20px; height: 20px; background: var(--sx-bg); border: solid var(--draw-ink); border-width: 0 var(--frame) var(--frame) 0; transform: skewX(24deg) rotate(45deg); }
 
+.d-shop { padding: 0; border: 0; background: none; width: min(100%, 420px); --c: var(--draw-ink); --on: var(--sx-bg); }
+.sx-draw .d-shop.c-one { --c: var(--draw-one); --on: var(--draw-one-ink); }
+.sx-draw .d-shop.c-two { --c: var(--draw-two); --on: var(--draw-two-ink); }
+.d-sign { position: relative; z-index: 1; padding: 9px 20px; border-radius: 12px; background: var(--c); color: var(--on); text-align: center; font-weight: 700; font-size: 1.1em; box-shadow: inset 0 -5px 0 color-mix(in srgb, var(--c), #000 26%); }
+.d-front { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin: 0 14px; padding: 14px 16px 0; border: solid var(--draw-ink); border-width: 0 var(--frame) var(--frame); }
+.d-prices { flex: 1; align-self: center; padding-bottom: 12px; }
+.d-prices p { display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; }
+.d-door { flex: none; width: 62px; height: 100px; }
+.sx-draw .d-drop { animation: sx-draw-drop var(--draw-drop) backwards; }
+@keyframes sx-draw-drop { from { opacity: 0; transform: translateY(-46px); } }
+
 .d-table { display: grid; gap: 6px; width: min(100%, var(--wide)); font-size: var(--draw-number); font-variant-numeric: tabular-nums; }
 .d-head { display: grid; place-items: center; font-weight: 600; color: var(--sx-ink-muted); }
 .d-head[data-side] { justify-items: end; padding-right: 12px; }
@@ -130,6 +155,9 @@ button.d-tablecell:disabled { cursor: default; }
 button.d-tablecell i { position: absolute; inset: 0; border-radius: inherit; background: var(--c); box-shadow: inset 0 calc(var(--draw-deep) * -1) 0 var(--side); opacity: 0; transform: scale(0.86); transition: transform 220ms cubic-bezier(0.2, 1.5, 0.4, 1), opacity 90ms ease; }
 button.d-tablecell[aria-checked='true'] i { opacity: 1; transform: none; }
 button.d-tablecell:focus-visible { box-shadow: 0 0 0 3px var(--sx-bg), 0 0 0 6px var(--draw-one); }
-@media (max-width: 639px) { .d-sum { font-size: var(--draw-value); } .d-card { padding: 10px 18px; line-height: 1.45; } .d-split { gap: 22px; } }
+@media (max-width: 639px) { .d-sum { font-size: var(--draw-value); } .d-card { padding: 10px 18px; line-height: 1.45; } .d-split { gap: 22px; } .d-sign { padding: 6px 10px 9px; } .d-front { margin: 0 8px; padding: 8px 10px 0; gap: 8px; } .d-prices { padding-bottom: 8px; } .d-door { width: 44px; height: 72px; } .d-beside .d-door { display: none; } .d-beside .d-prices p { flex-direction: column; gap: 0; } }
 
 @media (max-width: 639px) { .sx-draw-page .sx-lesson-view { height: min(calc(180px + var(--fit) * 36px), var(--tall, 600px)); } }
+
+/* A picture that is the question takes more of a wide window than one over answers. */
+@media (min-width: 1200px) and (min-height: 760px) { .sx-lesson-column:has(.sx-draw-page) { max-width: 1080px; } }

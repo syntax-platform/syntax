@@ -5,7 +5,7 @@ import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, ty
 import { Above, Question, Setting, type AboveParts } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
 import { AnswerTile, pairing, type TileLook } from '../lesson/parts/core/AnswerTile'
-import { barOf } from '../lesson/parts/core/barOf'
+import { stacked } from '../lesson/parts/core/fractions'
 import { useGlad } from '../lesson/parts/core/glad'
 import { useLongAnswers } from '../lesson/parts/core/LongAnswers'
 import { FigureView } from '../lesson/parts/core/FigureView'
@@ -60,17 +60,10 @@ function choiceLook(id: string, input: ChooseOneInput, { answer, tried }: PageCo
   return id === value ? 'picked' : undefined
 }
 
-/** The bar of a chart that a checked answer speaks of. Before a check it stays still, or it would give the answer away. */
-function litBar(item: PageContent, input: ChooseOneInput, looks: readonly (TileLook | undefined)[]) {
-  if (!('figure' in item) || item.figure.type !== 'bars') return undefined
-  const at = looks.findIndex(look => look === 'again' || look === 'right' || look === 'shown')
-  const bar = at < 0 ? null : barOf(input.choices[at]!.label, item.figure.bars)
-  return bar === null ? undefined : { bar, look: looks[at]! }
-}
-
 function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext }) {
   const { input, before = [] } = page as { input: ChooseOneInput; before?: PageContent[] }
-  const drawn = drawnAnswer(page, context)
+  const says = siteCourseKinds.get('choose-one')!.question!.says!
+  const drawn = { ...drawnAnswer(page, context), may: input.choices.map(choice => says(input, choice.id)) }
   const id = useId()
   const group = useRef<HTMLDivElement>(null)
   const figures = before.filter(item => !('text' in item))
@@ -79,6 +72,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   // One stop for Tab: the picked answer, else the first that can still be picked.
   const stop = Math.max(0, looks.includes('picked') ? looks.indexOf('picked') : closed.indexOf(false))
   const seen = figures.some(isSeen)
+  const low = figures.some(item => 'figure' in item && item.figure.type === 'number-line')
   const pair = pairing(input.choices, seen)
   const glad = useGlad(context.answer.evaluation === 'correct')
   const phone = usePhone()
@@ -89,7 +83,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   }
 
   const long = useLongAnswers({
-    answers: input.choices.map(choice => choice.label),
+    answers: stacked(input.choices.map(choice => choice.label)),
     group,
     lookOf: index => looks[index],
     onPick(index) { context.cue?.('select'); pick(index) },
@@ -116,7 +110,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   return (
     <div className="sx-page-choose" data-testid="page-choose-one" data-figure={figures.length && !seen ? '' : undefined}>
       <Question id={id} text={input.prompt} before={before.flatMap(item => ('text' in item ? [item.text] : [])).join('\n')} />
-      {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} style={{ '--rows': input.choices.length } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} lit={litBar(item, input, looks)} />)}</div> : null}
+      {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} data-low={low || undefined} style={{ '--rows': input.choices.length } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} />)}</div> : null}
       <div ref={group} className={pair['data-pair'] || seen ? 'sx-page-choices' : 'sx-page-choices sx-lesson-rows'} {...pair} style={{ ...pair.style, ...glad }} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
           const look = looks[index]
@@ -202,9 +196,10 @@ function drawnAnswer(page: PageDoc, { answer }: PageContext): Drawn {
   const question = siteCourseKinds.get(page.kind)?.question
   return { look, said: look === 'asking' ? null : question?.says?.(page.input, answer.value) ?? null }
 }
-type Drawn = { said: Said; look: AnswerLook }
+/** `may` is all that could be answered, so a picture has room for it before it is. */
+type Drawn = { said: Said; look: AnswerLook; may?: readonly Said[] }
 
-function Content({ item, drawn, lit }: { item: PageContent; drawn: Drawn; lit?: ReturnType<typeof litBar> }) {
+function Content({ item, drawn }: { item: PageContent; drawn: Drawn }) {
   const [answer, setAnswer] = useState<PageAnswer>({ evaluation: 'unsubmitted' })
   if ('text' in item) return <div className="sx-page-settings"><Setting text={item.text} /></div>
   if ('motion' in item) return (
@@ -214,7 +209,7 @@ function Content({ item, drawn, lit }: { item: PageContent; drawn: Drawn; lit?: 
   if ('figure' in item) {
     const { figure } = item
     if (figure.type === 'drawing') return <DrawingFigure picture={figure} {...drawn} />
-    return figure.type === 'number-line' ? <NumberLineView line={figure} {...drawn} /> : <PartTokens><FigureView figure={figure} lit={lit} /></PartTokens>
+    return figure.type === 'number-line' ? <NumberLineView line={figure} {...drawn} /> : <PartTokens><FigureView figure={figure} {...drawn} /></PartTokens>
   }
   return <PlotPage raw={item.plot} context={{ answer, setAnswer }} />
 }

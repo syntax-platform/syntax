@@ -13,7 +13,6 @@ export const SYMBOLS: Record<Exclude<What, 'dot' | 'block' | 'ticket'>, (on: boo
   lamp: on => <g className={on ? 'is-on' : undefined}>
     {on ? <path className="d-frame d-rays" d="M0 -30v-7M21 -21l5 -5M-21 -21l-5 -5M30 0h7M-30 0h-7" /> : null}
     <path className="d-frame d-glass" d="M0 -22A21 21 0 0 0 -11 17V20H11V17A21 21 0 0 0 0 -22Z" />
-    {line('M-6 5L-3 -2L0 5L3 -2L6 5M0 5V20')}
     {body('M-9 20H9V28Q9 31 6 31H-6Q-9 31 -9 28Z')}
   </g>,
   eye: () => <>{body('M-32 0Q0 -32 32 0Q0 32 -32 0Z')}<circle className="d-full" r={11} /><circle style={{ fill: 'var(--sx-bg)' }} cx={4} cy={-4} r={3.4} /></>,

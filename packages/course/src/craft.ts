@@ -4,6 +4,8 @@
 import { askedTwice, certainFaults } from './certain.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
 import { drawingFaults } from './drawing/check.js'
+import { claimTrouble } from './figures/bar-claim.js'
+import { assemble, fillOfKey, shapeOf, type BuildFromTilesInput } from './parts/build-from-tiles/declaration.js'
 import { lineTrouble } from './figures/number-line.js'
 import type { KindRegistry } from './kinds.js'
 import { lostMarks } from './kinds/passage.js'
@@ -40,6 +42,7 @@ export const craftFixes = {
   'answers-unalike': 'Write them all the same way: only the numbers, with the unit in the question, or the unit on every one.',
   'drawing-wrong': 'Write every formula of the drawing with the names in its "values".',
   'picture-false': 'Change the numbers of the line or its hop until the right answer lands where the question asks and every wrong one lands on the line.',
+  'picture-claim': 'Write in "shows" what that answer claims about the bars, so that the right one is true and a wrong one is not, or leave "shows" out.',
   'crowded-name': 'Name what happens in it, one thing: "Stop One Early". If it holds several subjects, make each its own lesson.',
 }
 type Code = keyof typeof craftFixes
@@ -84,17 +87,37 @@ const words = (text: string) => ` ${text.toLowerCase().replace(/[`$*_"'“”‘
 /** "2" is also in "line 2" and "2 of them". */
 const SHORT_ANSWER = 3
 
-type Choice = { id: string; label: string; hint?: string }
+type Choice = { id: string; label: string; hint?: string; shows?: string }
+
+/** Every line the tiles of a page can make. */
+function everyLine({ line, equalTo, tiles, worked }: BuildFromTilesInput): string[] {
+  return Object.keys(worked.table).map(key => assemble(shapeOf(line, equalTo ?? null), fillOfKey(tiles, key)))
+}
 
 /** What a picture above would show falsely, once the answers of this page are drawn into it. */
 function falsePicture(page: PageDoc, kinds: KindRegistry): string | null {
   const line = page.before?.map(part => ('figure' in part && part.figure.type === 'number-line' ? part.figure : null)).find(Boolean)
   if (!line) return null
-  const question = kinds.get(page.kind)?.question
-  const right = question?.says && question.reveal ? question.says(page.input, question.reveal(page.input, question.begin(page.input))) : null
+  const kind = kinds.get(page.kind)
+  // Some kinds work out their answers as they are read, and an author's own page does not carry them.
+  const { data: input } = kind?.input.safeParse(page.input) ?? {}
+  if (!kind || input === undefined) return null
+  const { question } = kind
+  const right = question?.says && question.reveal ? question.says(input, question.reveal(input, question.begin(input))) : null
   const { answer, choices } = page.input as { answer?: string; choices?: Choice[] }
   const wrong = page.kind === 'choose-one' ? choices!.filter(choice => choice.id !== answer).map(choice => question!.says!(page.input, choice.id)) : []
-  return lineTrouble(line, right, wrong)
+  const built = page.kind === 'build-from-tiles' ? everyLine(input as BuildFromTilesInput) : []
+  return lineTrouble(line, right, [...wrong, ...built])
+}
+
+/** What the bars above would show falsely, or cannot show, of what the answers claim. */
+function falseClaim(page: PageDoc): string | null {
+  if (page.kind !== 'choose-one') return null
+  const { answer, choices } = page.input as { answer: string; choices: Choice[] }
+  if (!choices.some(choice => choice.shows)) return null
+  const chart = page.before?.map(part => ('figure' in part && part.figure.type === 'bars' ? part.figure : null)).find(Boolean)
+  if (!chart) return 'An answer has "shows", and there is no bar chart above to draw it into.'
+  return claimTrouble(chart.bars, choices.find(choice => choice.id === answer)?.shows, choices.filter(choice => choice.id !== answer).map(choice => choice.shows))
 }
 
 function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: string; message: string; fix?: string }[] {
@@ -117,6 +140,8 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
   for (const [i, part] of (page.before ?? []).entries()) if ('figure' in part && part.figure.type === 'drawing') for (const { path, message, fix } of drawingFaults(part.figure, undefined, [], [i, 'figure'])) found.push({ code: 'drawing-wrong', field: 'before', message: `${path.slice(2).join('.')}: ${message}`, fix })
   const shown = falsePicture(page, kinds)
   if (shown) found.push({ code: 'picture-false', field: 'before', message: shown })
+  const claimed = falseClaim(page)
+  if (claimed) found.push({ code: 'picture-claim', field: 'choices', message: claimed })
   if (ABOUT_THE_TEXT.test(prompt)) found.push({ code: 'asks-about-the-text', field: 'prompt', message: 'This asks what the course said, not whether the learner understands.' })
 
   else if (ABOUT_THE_COURSE.test(prompt)) found.push({ code: 'about-the-course', field: 'prompt', message: 'This is about the course, not the subject.' })

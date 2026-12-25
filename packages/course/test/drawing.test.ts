@@ -1,0 +1,63 @@
+import { expect, test } from 'vitest'
+import { drawingFaults } from '../src/drawing/check.js'
+import { beginDoing, meetsGoal, solve, worthOf, amountOf, fillWords } from '../src/drawing/machine.js'
+import { Drawing } from '../src/drawing/schema.js'
+import { takeHoldKind } from '../src/kinds/take-hold.js'
+import { GYM } from '../../../src/showcase/draw/gym'
+import { WRITTEN } from '../../../src/showcase/draw/written'
+
+const page = (over: object = {}) => ({ ...takeHoldKind.example as object, ...over })
+const faults = (input: unknown) => { const read = takeHoldKind.input.safeParse(input); return read.success ? [] : read.error.issues.map(issue => `${issue.path.join('.')}: ${issue.message}`) }
+
+test('the example and every drawing of the bench are taken', () => {
+  expect(faults(takeHoldKind.example)).toEqual([])
+  for (const [id, input] of Object.entries(WRITTEN)) expect([id, faults(input)]).toEqual([id, []])
+  for (const { id, kind, input, before } of GYM.pages) {
+    if (kind === 'take-hold') expect([id, faults(input)]).toEqual([id, []])
+    for (const part of before ?? []) if ('figure' in part) expect([id, drawingFaults(Drawing.parse(part.figure))]).toEqual([id, []])
+  }
+})
+
+test('a page can be brought to its goal, and starts away from it', () => {
+  for (const input of [takeHoldKind.example, ...Object.values(WRITTEN)]) {
+    const read = takeHoldKind.input.parse(input)
+    const { question } = takeHoldKind
+    const right = question.reveal!(read, question.begin(read))
+    expect(question.judge(read, right).outcome).toBe('right')
+    expect(question.valid!(read, right)).toBe(true)
+    expect(meetsGoal(read.picture, read.goal, beginDoing(read.picture))).toBe(false)
+  }
+})
+
+test('any answer that meets the goal is right', () => {
+  const read = takeHoldKind.input.parse(WRITTEN['w-panes'])
+  expect(solve(read.picture, 'n = 6').rights).toBe(1)
+  expect(takeHoldKind.question.judge(read, { n: [0, 2, 3, 5, 6, 7] }).outcome).toBe('right')
+  expect(takeHoldKind.question.judge(read, { n: [0, 2] })).toEqual({ outcome: 'wrong', note: 'You have coloured 2 of 8 panes. A quarter of the window is 2 panes.' })
+})
+
+test('the sum under the scale is true at every moment', () => {
+  const { picture } = takeHoldKind.input.parse(GYM.pages.find(one => one.id === 'scale')!.input)
+  const line = picture.draw.flatMap(thing => (thing.type === 'sum' ? [thing] : []))
+  for (let a = 0; a <= 10; a += 1) for (let b = 0; b <= 5; b += 1) {
+    const worth = worthOf(picture, { a: Array.from({ length: a }, (_, i) => i), b: Array.from({ length: b }, (_, i) => i) }, { checked: false })
+    const [left, sign, right] = fillWords(line[b === 5 ? 1 : 0]!.says, worth).split(/ ([<>=]) /) as [string, string, string]
+    const value = (text: string) => text.split(' + ').reduce((sum, part) => sum + (part.endsWith('x') ? 4 * Number(part.slice(0, -1)) : Number(part)), 0)
+    expect(sign).toBe(value(left) > value(right) ? '>' : value(left) < value(right) ? '<' : '=')
+  }
+})
+
+test('an answer under a drawing is drawn into it', () => {
+  const picture = Drawing.parse((GYM.pages[0]!.before![0] as { figure: unknown }).figure)
+  const [joining, visits] = picture.draw.flatMap(thing => (thing.type === 'row' && thing.of === 'coin' ? [thing] : []))
+  const coins = (answer: number) => { const worth = worthOf(picture, {}, { checked: true, said: answer }); return [Math.min(amountOf(joining!.count, worth), amountOf(joining!.filled!, worth)) * 20 + Math.min(3, amountOf(visits!.filled!, worth)) * 5] }
+  expect([15, 25, 35, 75].flatMap(coins)).toEqual([15, 25, 35, 75])
+})
+
+test('a fault says what to write', () => {
+  const picture = (takeHoldKind.example as any).picture
+  expect(faults(page({ goal: 'a = 92' })).join()).toMatch(/Nothing the learner can do makes "a = 92" true/)
+  expect(faults(page({ goal: 'a = 50' })).join()).toMatch(/starts as the goal asks/)
+  expect(faults(page({ goal: 'b = 50' })).join()).toMatch(/b/)
+  expect(faults(page({ picture: { ...picture, draw: picture.draw.slice(0, 3) } })).join()).toMatch(/Nothing can be taken hold of/)
+})

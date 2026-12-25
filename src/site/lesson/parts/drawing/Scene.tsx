@@ -1,6 +1,6 @@
 // The part of a drawing whose things have a place. It is drawn from the numbers as they move; what is written comes from
 // the numbers as they are.
-import { useId, useMemo, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { useId, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { amountOf, fillWords, isTrue, partsOf, rangesOf, sayNumber, worthOf, type Doing, type Picture, type Placed, type Said } from '@syntax-platform/course'
 import type { AnswerLook } from '../../../course/pageTypes'
 import { around, placeLabels, type Blot, type Label, type Spot } from '../plot/labels'
@@ -45,11 +45,11 @@ export function colorOf(thing: { color?: keyof typeof COLORS; hold?: unknown; ta
 
 export function Scene({ things, w, h, picture, drawn, doing, look, said, handling, onTap }: PartProps & { things: readonly Placed[]; w: number; h: number }) {
   const checked = look !== 'asking'
-  const style = useMemo(() => lookOf(w), [w])
   const held = useMemo(() => [...partsOf(things)].flatMap(thing => ('hold' in thing && thing.hold ? [[thing.hold].flat()] : [])), [things])
   const names = useMemo(() => [...rangesOf(picture).map(([name]) => name), 'answer'], [picture])
-  const hang = held.length && [...partsOf(things)].some(thing => thing.type === 'ruler') ? style.phone ? 46 : 52 : 0
-  const frame = useMemo(() => frameOf(things, picture, w, h, style, hang), [things, picture, w, h, style, hang])
+  const [inHand, setInHand] = useState<string | null>(null)
+  const style = useMemo(() => { const all = [...partsOf(things)]; return lookOf(w, all.some(thing => thing.type === 'ruler') && all.some(thing => thing.type !== 'thing' && 'hold' in thing && thing.hold)) }, [w, things])
+  const frame = useMemo(() => frameOf(things, picture, w, h, style), [things, picture, w, h, style])
   const kept = useRef(new Map<string, number>())
   const { X, Y, scale } = frame
   const at = ([x, y]: [number, number]): Point => ({ x: X(x), y: Y(y) })
@@ -106,16 +106,17 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
     }
     const end = at(endOf(one, picture, worth))
     const ruler = rulerAt(end)
-    const off = ruler ? (style.phone ? 70 : 78) : 0
-    const down = ruler?.down ?? { x: 0, y: 0 }
     if (ruler) standing.set(ruler.key, [...(standing.get(ruler.key) ?? []), { value: ruler.value, color: checked ? 'c-one c-answer' : 'c-one' }])
-    const place = { x: end.x + down.x * off, y: end.y + down.y * off }
+    // A thing is held itself. A key stands only where there is nothing to hold, as at the end of a line.
+    const tall = thing.type === 'thing' ? (thing.size !== undefined ? thing.size * scale : style.object) : 0
+    const place = thing.type === 'thing' && STANDS.has(thing.what) ? { x: end.x + Math.sin(-one.ground.turn * RAD) * tall * 0.4, y: end.y - Math.cos(one.ground.turn * RAD) * tall * 0.4 } : end
     blots.push({ x: place.x, y: place.y, r: 27, weight: 9 })
     const ranges = Object.fromEntries(rangesOf(picture))
     const said = hold.map(name => `${ranges[name]!.name ? `${ranges[name]!.name}: ` : hold.length > 1 ? `${name}: ` : ''}${sayNumber(handling.values[name]!)}${ranges[name]!.unit ? ` ${ranges[name]!.unit}` : ''}`).join(', ')
     grips.push(<Hold key={key} {...handling} at={place} way={wayOf(hold, picture, ends)} stops={Object.fromEntries(hold.map(name => [name, { min: ranges[name]!.from, max: ranges[name]!.to, step: ranges[name]!.step } satisfies Stops]))}
       label={hold.map(name => ranges[name]!.name).filter(Boolean).join(', ') || ('name' in thing && thing.name && !thing.name.includes('{') ? thing.name : 'What you move')} says={said} keys={hold as [string, string?]}
-      read={finger => reach({ x: finger.x - down.x * off, y: finger.y - down.y * off }, hold, picture, handling.values, ends)} />)
+      settled={checked} {...(tall ? { self: { w: Math.max(64, tall * 1.1), h: Math.max(64, tall * 1.1) }, onHeld: (now: boolean) => setInHand(now ? key : null) } : {})}
+      read={finger => reach({ x: finger.x - place.x + end.x, y: finger.y - place.y + end.y }, hold, picture, handling.values, ends)} />)
     // Pulled over a grid, it shows how far across and how far up it is.
     const grid = laid.find(other => other.thing.type === 'grid')
     if (hold.length === 2 && grid && thing.type !== 'box') {
@@ -253,7 +254,7 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
         const every = [1, 2, 5, 10, 20, 50].find(some => (long / count) * some >= (down.across ? `${sayNumber(thing.high)}`.length * style.number * 0.6 + 14 : style.number * 1.5)) ?? count
         const zero = thing.low <= 0 && thing.high >= 0 ? Math.round(-thing.low / thing.step) : 0
         const now = standing.get(key) ?? []
-        const off = down.across ? style.number * 1.4 : style.number * 0.9
+        const off = down.across ? style.number * (style.low ? 2.1 : 1.4) : style.number * 0.9
         const part = (value: number) => (value - thing.low) / (thing.high - thing.low)
         const ticks = count <= 60 ? Array.from({ length: count + 1 }, (_, i) => i) : Array.from({ length: Math.floor(count / every) + 1 }, (_, i) => i * every)
         lines.push(<g key={key}><path className="d-frame" d={`M${a.x} ${a.y}L${b.x} ${b.y}${ticks.map(i => { const [p, q] = [spot(i / count, -7), spot(i / count, 7)]; return `M${p.x} ${p.y}L${q.x} ${q.y}` }).join('')}`} />
@@ -278,7 +279,7 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
         const middle = { x: p.x, y: p.y - (stands ? 30 * size : 0) }
         blots.push({ ...middle, r: 30 * size, weight: 8 })
         const tap = thing.tap ? { role: 'switch', 'aria-checked': on, 'aria-label': name || thing.what, tabIndex: handling.locked ? -1 : 0, 'data-leaves-enter': '', className: 'd-tap', onPointerDown: () => onTap(thing.tap!, 0), onKeyDown: (event: React.KeyboardEvent) => { if (event.key === ' ') { event.preventDefault(); onTap(thing.tap!, 0) } } } : {}
-        push(objects, <g key={key} {...tap}><g className={color} transform={`translate(${p.x} ${p.y}) rotate(${-ground.turn}) scale(${thing.left ? -size : size} ${size})`}>{thing.tap ? <rect x={-36} y={stands ? -66 : -36} width={72} height={72} style={{ fill: 'transparent' }} /> : null}{SYMBOLS[thing.what](on, thing.says)}</g></g>)
+        push(objects, <g key={key} {...tap} data-held={inHand === key || undefined}><g className={color} transform={`translate(${p.x} ${p.y}) rotate(${-ground.turn}) scale(${thing.left ? -size : size} ${size})`}>{thing.tap ? <rect x={-36} y={stands ? -66 : -36} width={72} height={72} style={{ fill: 'transparent' }} /> : null}<g className="d-lift">{SYMBOLS[thing.what](on, thing.says)}</g></g></g>)
         if (name) say(key, name, [{ x: middle.x, y: middle.y + 32 * size + style.number * 0.9, anchor: 'middle' }, { x: middle.x, y: middle.y - 34 * size - style.number * 0.7, anchor: 'middle', cost: 0.5 }, { x: middle.x + 34 * size + 6, y: middle.y, anchor: 'start', cost: 1 }, { x: middle.x - 34 * size - 6, y: middle.y, anchor: 'end', cost: 1.5 }], color === 'c-one c-answer' && !thing.color ? '' : color, 'd-name')
         break
       }

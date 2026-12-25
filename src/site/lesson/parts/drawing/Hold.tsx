@@ -20,6 +20,11 @@ export interface HoldProps {
   /** The numbers the arrow keys change: across first, then up. One number answers to all four. */
   keys?: readonly [across: string, up?: string]
   locked: boolean
+  /** Checked: it is where the answer stands, and no longer asks to be moved. */
+  settled?: boolean
+  /** The thing in the picture is itself what is held, this large. */
+  self?: { w: number; h: number }
+  onHeld?(held: boolean): void
   onDraw(numbers: Numbers): void
   onChange(numbers: Numbers): void
   onRelease(): void
@@ -27,9 +32,10 @@ export interface HoldProps {
 }
 
 /** Something to take hold of in a drawing. Taking it never moves it: it keeps its distance from the finger. */
-export function Hold({ sheet, at, way, stops, values, read, label, says, keys, locked, onDraw, onChange, onRelease, onTake }: HoldProps) {
+export function Hold({ sheet, at, way, stops, values, read, label, says, keys, locked, settled, self, onHeld, onDraw, onChange, onRelease, onTake }: HoldProps) {
   const drag = useDrag()
   const [held, setHeld] = useState(false)
+  const take = (now: boolean) => { setHeld(now); onHeld?.(now) }
   const names = Object.keys(stops)
   const [across, up] = keys ?? [names[0]!, names[1]]
   const latest = useRef(values)
@@ -50,6 +56,8 @@ export function Hold({ sheet, at, way, stops, values, read, label, says, keys, l
   return (
     <div
       className="sx-hold"
+      data-self={self ? way : undefined}
+      data-settled={settled || undefined}
       role="slider"
       tabIndex={locked ? -1 : 0}
       aria-label={label}
@@ -59,14 +67,14 @@ export function Hold({ sheet, at, way, stops, values, read, label, says, keys, l
       aria-valuetext={says}
       aria-disabled={locked || undefined}
       data-held={held || undefined}
-      style={{ transform: `translate(${at.x}px, ${at.y}px)` }}
+      style={{ transform: `translate(${at.x}px, ${at.y}px)`, ...(self ? { width: self.w, height: self.h, margin: `${-self.h / 2}px 0 0 ${-self.w / 2}px` } : {}) }}
       onKeyDown={onKeyDown}
-      onPointerUp={() => setHeld(false)}
+      onPointerUp={() => take(false)}
       onPointerDown={event => {
         if (locked) return
         const box = sheet.current!.getBoundingClientRect()
         const off = { x: at.x - (event.clientX - box.left), y: at.y - (event.clientY - box.top) }
-        setHeld(true)
+        take(true)
         drag(event, {
           lift() { onTake?.() },
           move(x, y) {
@@ -74,11 +82,17 @@ export function Hold({ sheet, at, way, stops, values, read, label, says, keys, l
             onDraw(Object.fromEntries(names.map(name => [name, notch(raw[name]!, stops[name]!)])))
             put(Object.fromEntries(names.map(name => [name, snap(raw[name]!, stops[name]!)])))
           },
-          end() { setHeld(false); onRelease() },
+          end() { take(false); onRelease() },
         })
       }}
     >
-      <Grip way={way} held={held} locked={locked} />
+      {self ? <SelfArrows way={way} /> : <Grip way={way} held={held} locked={locked || settled} />}
     </div>
   )
+}
+
+/** Beside a thing that is held itself: which way it goes. */
+function SelfArrows({ way }: { way: HoldProps['way'] }) {
+  const sides = way === 'both' ? ['x', 'y'] : [way]
+  return sides.flatMap(side => [-1, 1].map(end => <svg key={side + end} className="d-way" data-side={`${side}${end}`} viewBox="0 0 12 20" aria-hidden="true"><path d="M3 4l6 6-6 6" /></svg>))
 }

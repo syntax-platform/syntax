@@ -30,8 +30,8 @@ export function lay(things: readonly Placed[], worth: Worth, ground = FLAT, key 
   })
 }
 
-export interface Look { wide: number; phone: boolean; number: number; object: number }
-export const lookOf = (w: number): Look => { const phone = w < 560; return { wide: w, phone, number: phone ? 18 : 22, object: phone ? 46 : 66 } }
+export interface Look { wide: number; phone: boolean; number: number; object: number; /** A key stands on a ruler, and its numbers stand lower for it. */ low: boolean }
+export const lookOf = (w: number, low: boolean): Look => { const phone = w < 560; return { wide: w, phone, number: phone ? 18 : 22, object: phone ? 56 : 80, low } }
 
 /** A point of the drawing with the room in pixels that is needed round it. */
 interface Mark { x: number; y: number; l: number; r: number; t: number; b: number }
@@ -61,7 +61,7 @@ function marksOf({ thing, ground }: Laid, worth: Worth, look: Look): Mark[] {
     case 'ruler': {
       const [a, b] = [at(thing.from), at(thing.to)]
       const wide = Math.max(wideOf(String(thing.low), number), wideOf(`${thing.high}`, number))
-      return Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? [a, b].map(end => mark(end, wide / 2 + 6, 10, wide / 2 + 6, number * 2.1)) : [a, b].map(end => mark(end, wide + 24, number * 0.7, 10, number * 0.7))
+      return Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? [a, b].map(end => mark(end, wide / 2 + 6, 10, wide / 2 + 6, number * (look.low ? 2.9 : 2.1))) : [a, b].map(end => mark(end, wide + 24, number * 0.7, 10, number * 0.7))
     }
     case 'words': { const wide = wideOf(thing.says.replace(/\{[^}]*\}/g, '000'), number) / 2 + 4; return [mark(at(thing.at), wide, number * 0.8)] }
     case 'thing': {
@@ -99,7 +99,7 @@ export function someDoings(picture: Picture): Doing[] {
 export interface Frame { scale: number; X(x: number): number; Y(y: number): number; toX(px: number): number; toY(py: number): number; left: number; right: number; top: number; bottom: number }
 
 /** The largest scale on which all of it fits the room, and where it then stands. */
-export function frameOf(things: readonly Placed[], picture: Picture, w: number, h: number, look: Look, hang: number): Frame {
+export function frameOf(things: readonly Placed[], picture: Picture, w: number, h: number, look: Look): Frame {
   const asking: Mark[] = [], later: Mark[] = []
   for (const doing of someDoings(picture)) {
     for (const checked of [false, true]) {
@@ -117,7 +117,7 @@ export function frameOf(things: readonly Placed[], picture: Picture, w: number, 
   let marks = asking.length ? asking : later
   if (!marks.length) marks = [mark([0, 0], 40), mark([1, 1], 40)]
   const outer = hull(marks)
-  const [wide, tall] = [w, h - hang]
+  const [wide, tall] = [w, h]
   let scale = Infinity
   for (const a of outer) for (const b of outer) {
     if (b.x - a.x > 1e-9) scale = Math.min(scale, (wide - a.l - b.r) / (b.x - a.x))

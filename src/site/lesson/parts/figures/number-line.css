@@ -6,17 +6,27 @@
 .sx-line b { position: relative; font-size: clamp(30px, calc((100cqh - 130px) * 0.5), calc(var(--say) * 1.9)); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sx-line-piece b { padding-inline: 0.22em; background: var(--face); }
 /* A number that has no room in its piece stands over it. */
-.sx-line-piece[data-over='all'] b { position: absolute; bottom: calc(100% + 8px); padding: 0; background: none; color: var(--sx-ink); }
+.sx-line-piece:is([data-over='all'], [data-over='back']) b { position: absolute; bottom: calc(100% + 8px); padding: 0; background: none; color: var(--sx-ink); }
+.sx-line .sx-line-piece[data-over='back'] b { font-size: var(--say); }
 .sx-line-gap { background: var(--draw-one-soft); box-shadow: inset 0 0 0 var(--draw-frame) color-mix(in srgb, var(--draw-one) 45%, var(--sx-bg)); color: var(--draw-one); }
 .sx-line-gap b { transition: opacity 120ms ease; }
 .sx-line:not([data-look='asking']) .sx-line-gap b { opacity: 0; }
+.sx-line:is([data-look='right'], [data-look='shown']) .sx-line-gap { opacity: 0; transition: opacity 160ms 700ms; }
 
 /* The colours of an answer, whether it is a length or a place. */
-.sx-line-piece, .sx-line-pin { --face: var(--draw-again); --side: var(--draw-again-side); --words: var(--draw-again-ink); color: var(--words); transition: opacity 160ms ease; }
+.sx-line-laid, .sx-line-pin { --face: var(--draw-again); --side: var(--draw-again-side); --words: var(--draw-again-ink); color: var(--words); transition: opacity 160ms ease; }
+.sx-line-laid { position: absolute; inset: 0; }
 .sx-line-piece { padding-bottom: var(--draw-deep); }
-:is(.sx-line-piece, .sx-line-pin)[data-look='right'] { --face: var(--sx-right-face); --side: var(--sx-right-side); --words: var(--sx-right-ink); }
-:is(.sx-line-piece, .sx-line-pin)[data-look='shown'] { --face: var(--draw-one); --side: var(--draw-one-side); --words: var(--draw-one-ink); }
-:is(.sx-line-piece, .sx-line-pin)[data-gone] { opacity: 0; }
+.sx-line-piece + .sx-line-piece { border-left: 3px solid var(--sx-bg); border-start-start-radius: 0; border-end-start-radius: 0; }
+.sx-line-piece:not(:last-child) { border-start-end-radius: 0; border-end-end-radius: 0; }
+/* What is taken away lies over the piece it takes from, and the bare part left of it is what remains. */
+
+.sx-line-piece[data-away] { border-radius: 0; --face: color-mix(in srgb, var(--draw-again) 30%, var(--sx-bg)); --words: var(--sx-ink); color: var(--words); }
+.sx-line-laid[data-look='right'] .sx-line-piece[data-away] { --face: var(--sx-right-tint); }
+.sx-line-laid[data-look='shown'] .sx-line-piece[data-away] { --face: var(--draw-one-soft); }
+:is(.sx-line-laid, .sx-line-pin)[data-look='right'] { --face: var(--sx-right-face); --side: var(--sx-right-side); --words: var(--sx-right-ink); }
+:is(.sx-line-laid, .sx-line-pin)[data-look='shown'] { --face: var(--draw-one); --side: var(--draw-one-side); --words: var(--draw-one-ink); }
+:is(.sx-line-laid, .sx-line-pin)[data-gone] { opacity: 0; }
 .sx-line-piece[data-none] { min-width: 6px; }
 .sx-line-piece[data-none] b { position: absolute; left: 18px; color: var(--sx-ink); }
 /* The steps of a piece, laid one after the other from where it starts. */
@@ -26,7 +36,7 @@
 .sx-line-steps i:not([data-first])::before { content: ''; position: absolute; inset-block: 0; left: -1px; width: 2px; background: var(--side); opacity: 0.55; }
 .sx-line-steps[data-back] i:not([data-first])::before { left: auto; right: -1px; }
 
-.sx-line-piece b { animation: sx-line-number 280ms 640ms cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
+.sx-line-piece b { animation: sx-line-number 280ms calc(var(--ends) * 620ms + 40ms) cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
 
 /* A pin: its number on a flag, and a ball on the line where it stands. */
 .sx-line-pin { position: absolute; top: 0; bottom: calc(-14px - var(--draw-frame) / 2); left: calc(var(--p) * 100%); display: grid; justify-items: center; align-content: start; transform: translateX(-50%); color: var(--words); transition: opacity 160ms ease; animation: sx-line-pin var(--draw-drop) backwards; }
@@ -38,11 +48,19 @@
 .sx-line-pin.is-asked::after { background: var(--sx-bg); }
 .sx-line-pin.is-asked b, .sx-line-pin.is-asked::before { transition: opacity 120ms ease; }
 .sx-line:not([data-look='asking']) .is-asked :is(b), .sx-line:not([data-look='asking']) .is-asked::before { opacity: 0; }
+/* A named place. */
+.sx-line-pin.is-name { --face: var(--draw-one-soft); --side: var(--draw-one); --words: var(--sx-ink); top: calc(var(--row) * 62px); animation: none; }
+.sx-line-pin.is-name[data-look='again'] { --face: var(--draw-again); --side: var(--draw-again-side); --words: var(--draw-again-ink); }
+.sx-line-pin.is-name[data-look='right'] { --face: var(--sx-right-face); --side: var(--sx-right-side); --words: var(--sx-right-ink); }
+.sx-line-pin.is-name[data-look='shown'] { --face: var(--draw-one); --side: var(--draw-one-side); --words: var(--draw-one-ink); }
+.sx-line-pin.is-name b { height: 56px; font-size: calc(var(--say) * 1.1); font-weight: 600; }
+.sx-line-pin.is-name[data-side='left'] b { justify-self: start; transform: translateX(calc(50% - 20px)); }
+.sx-line-pin.is-name[data-side='right'] b { justify-self: end; transform: translateX(calc(20px - 50%)); }
 @keyframes sx-line-pin { from { opacity: 0; transform: translateX(-50%) translateY(-46px); } 35% { opacity: 1; } }
 @keyframes sx-line-step { from { opacity: 0; transform: translateY(-22px); } }
 @keyframes sx-line-number { from { opacity: 0; transform: scale(0.6); } }
 .sx-line[data-still] :is(.sx-line-pin, .sx-line-piece *) { animation: none; }
-@media (prefers-reduced-motion: reduce) { .sx-line-pin, .sx-line-piece * { animation: none; } .sx-line-piece, .sx-line-pin { transition: none; } .sx-line-gap b, .sx-line-pin b, .sx-line-pin::before { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sx-line-pin, .sx-line-piece * { animation: none; } .sx-line-laid, .sx-line-pin { transition: none; } .sx-line-gap b, .sx-line-pin b, .sx-line-pin::before { transition: none; } }
 
 @media (max-width: 639px) {
   .sx-line-piece[data-over] b { position: absolute; bottom: calc(100% + 7px); padding: 0; background: none; color: var(--sx-ink); }
@@ -50,4 +68,6 @@
   .sx-line { min-height: 170px; }
   .sx-line-room { height: clamp(52px, calc(100cqh - 150px), 120px); margin-bottom: 12px; }
   .sx-line-pin b { min-width: 58px; height: 50px; }
+  .sx-line-pin.is-name { top: calc(var(--row) * 48px); }
+  .sx-line-pin.is-name b { height: 42px; padding-inline: 12px; font-size: var(--say); }
 }

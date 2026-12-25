@@ -10,6 +10,7 @@ import { siteCourseKinds } from '../../site/course/kinds'
 import { DRAWINGS } from '../../site/course/pages'
 import { LessonScreen } from '../../site/lesson/screen/LessonScreen'
 import { ByHandPage, byHandKind } from './ByHand'
+import { GYM } from './gym'
 import { SCENES } from './scenes'
 import { WRITTEN } from './written'
 
@@ -18,7 +19,7 @@ DRAWINGS['by-hand'] = { draw: (page, context) => <ByHandPage page={page} context
 
 const byHand = Object.keys(SCENES).map(id => ({ id, name: id, pages: [{ id, kind: 'by-hand', input: { scene: id } } as PageDoc] }))
 const written = Object.entries(WRITTEN).map(([id, input]) => ({ id, name: id, pages: [{ id, kind: 'take-hold', input } as PageDoc] }))
-const doc: CourseDoc = { ...newCourse('draw-bench', 'Drawings'), freeOrder: true, lessons: [...byHand, ...written] }
+const doc: CourseDoc = { ...newCourse('draw-bench', 'Drawings'), freeOrder: true, lessons: [GYM, ...byHand, ...written] }
 const course = siteCourseFromDoc(doc)
 
 function Bench() {

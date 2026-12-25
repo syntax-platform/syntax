@@ -23,7 +23,7 @@ function sectionsOf(draw: readonly Thing[]): Section[] {
 /** Room in height that a part asks for, beside the others. A card and a line of maths are as tall as they are. */
 const SHARE: Record<Block['type'], number> = { row: 1, bars: 1.3, balance: 2.6, table: 2, card: 0, sum: 0 }
 const shareOf = (section: Section): number => ('placed' in section ? 2.6 : 'block' in section ? SHARE[section.block.type] : Math.max(...section.beside.draw.map(one => SHARE[one.type])))
-const tallOf = (block: Block, phone: boolean): number => (block.type === 'card' ? (block.title ? 44 : 16) + block.lines.length * (phone ? 32 : 40) + 20 : block.type === 'sum' ? (phone ? 44 : 60) : 0)
+const tallOf = (block: Block, phone: boolean): number => (block.type === 'card' && block.looks === 'shop' ? (phone ? 160 : 206) : block.type === 'card' ? (block.title ? 44 : 16) + block.lines.length * (phone ? 32 : 40) + 20 : block.type === 'sum' ? (phone ? 44 : 60) : 0)
 const fixedOf = (section: Section, phone: boolean): number => ('block' in section ? tallOf(section.block, phone) : 'beside' in section ? Math.max(...section.beside.draw.map(one => tallOf(one as Block, phone))) : 0)
 
 const squash = (text: string) => text.replace(/[\s()]/g, '')

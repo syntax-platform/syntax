@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkCourse, craftProblems, landingInWords, lineInWords, type CourseDoc, type NumberLine } from '../src/index.js'
+import { checkCourse, craftProblems, landingInWords, lineInWords, walkOn, type CourseDoc, type NumberLine } from '../src/index.js'
 import { numberIn } from '../src/said-number.js'
 import { courseKinds } from '../src/parts/index.js'
 
@@ -12,15 +12,23 @@ describe('what an answer says', () => {
     ['7 or 8', null], ['3x', null], ['x2', null], ['seven', null], ['3 + 4', null], ['3-4', null], ['', null],
   ])('%s says %s', (label, value) => expect(numberIn(label)).toBe(value))
 
+  it('is the whole line that is built from tiles, once it is full', () => {
+    const tiles = kinds.get('build-from-tiles')!, input = tiles.input.parse(tiles.example)
+    const built = tiles.question!.reveal!(input, tiles.question!.begin(input))
+    expect(tiles.question!.says!(input, tiles.question!.begin(input))).toBe(null)
+    expect(tiles.question!.says!(input, built)).toMatch(/=/)
+  })
+
   it('is asked of the kind, whichever way the answer was given', () => {
     const choose = kinds.get('choose-one')!, keypad = kinds.get('keypad')!
     expect(choose.question!.says!({ prompt: 'p', choices: [{ id: 'a', label: '4 degrees' }, { id: 'b', label: '7' }], answer: 'b' }, 'a')).toBe(4)
     expect(choose.question!.says!(choose.example, '')).toBe(null)
+    expect(choose.question!.says!({ prompt: 'p', choices: [{ id: 'a', label: '$y = 2x$' }, { id: 'b', label: '7' }], answer: 'b' }, 'a')).toBe('$y = 2x$')
     const typed = (text: string) => keypad.question!.says!(keypad.example, { entry: [...text], cursor: { path: [], at: text.length }, tried: [text] })
     expect(typed('-2')).toBe(-2)
     expect(typed('3+4')).toBe(7)
     expect(typed('3+')).toBe(null)
-    expect(typed('x')).toBe(null)
+    expect(typed('2x+1')).toBe('2x+1')
   })
 })
 
@@ -32,6 +40,13 @@ describe('the number line', () => {
     expect(landingInWords(line, 9)).toBe('A hop of 9 from Dawn lands on 6, 2 past Noon.')
     expect(landingInWords({ ...line, hop: { from: 4, to: -3 } }, 3)).toBe('A hop of 3 from Noon lands on 1, 4 short of Dawn.')
     expect(landingInWords(line, null)).toBe('')
+  })
+
+  it('takes a built sum for an answer', () => {
+    const asked: NumberLine = { type: 'number-line', low: 0, high: 12, step: 1, marks: [], sum: 9 }
+    expect(walkOn(asked, '3 + 4 = 9')).toEqual({ pieces: [{ from: 0, to: 3 }, { from: 3, to: 7 }], end: 7 })
+    expect(landingInWords(asked, '3 + 4 = 9')).toBe('3 and 4 come to 7, 2 short of 9.')
+    expect(landingInWords(asked, 'x + 4 = 9')).toBe('')
   })
 
   it('takes a place for an answer', () => {
@@ -58,7 +73,7 @@ describe('the number line', () => {
     expect(faults({ type: 'number-line', low: 0, high: 5 })).toEqual([])
     expect(faults({ ...line, hop: { from: -3, to: 3 } })).toMatchObject([{ at: 'lessons[0].pages[0].before', message: 'The hop ends on 3, and the right answer, 7, lands on 4.' }])
     expect(faults({ ...line, marks: [{ at: 9, name: 'Noon' }] })[0]!.message).toContain('9 is not a place on this line')
-    expect(faults(line, ['30 degrees', '7 degrees'])[0]!.message).toBe('A wrong answer lands on 27, off the end of the line.')
+    expect(faults(line, ['30 degrees', '7 degrees'])[0]!.message).toBe('An answer lands on 27, off the end of the line.')
     expect(faults(line, ['Less', 'More'])[0]!.message).toContain('not one number')
   })
 
@@ -69,4 +84,11 @@ describe('the number line', () => {
     expect(unalike('1', '4', '7')).toBe(false)
     expect(unalike('None', '4 degrees', '7')).toBe(false)
   })
+})
+
+it('checks a line over tiles and over a keypad as an author writes them', () => {
+  for (const kind of ['build-from-tiles', 'keypad']) {
+    const course = { schemaVersion: 1, levelSize: 5, id: 'c', kind: 'course', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind, before: [{ figure: line }], input: kinds.get(kind)!.example }] }] } as CourseDoc
+    expect(() => craftProblems(course, kinds)).not.toThrow()
+  }
 })
