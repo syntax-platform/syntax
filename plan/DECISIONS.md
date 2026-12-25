@@ -116,6 +116,7 @@ The long versions, with every reason: `git show e9a837bc:plan/DECISIONS.md`. Pla
 ## Library, Community and Profile
 
 - **N173. A course your AI just made is the first thing in the Library** (owner), until it is opened once, anywhere.
+- **N208. On a phone the Library is a list of coloured cards, and one unfolds when it is pressed** (owner: "home and library mobile UI better within our current style", to the level of the desktop; `library/CourseRow.tsx`). Nothing is open at first, so you see what you have and not one course; a computer always has one open beside the list. On Home your courses are one row to swipe, and when everything is finished the last course stands there. Rejected: a new Home and Library in another style (shelves, cartridges, stepping stones), which the owner saw and did not want.
 - **N106. A course has one picture**, its pixel picture, everywhere.
 - **N89, N99, N102. Community is where courses are found and added.** A link to one opens at `/get/course/<id>`. A course in your Library is marked Added. Profile's tabs, Edit Profile and Account share one row.
 - **N122. The official check belongs to an account**, and the server says who has it. Rejected: trusting the author's name in a file (owner: "a sign of a bad system").

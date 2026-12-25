@@ -44,30 +44,8 @@
   max-height: 600px;
 }
 
-.sx-home-lead:is(.is-waiting, .is-done) {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-end;
-  gap: 4px;
-  width: 100%;
-  padding: 28px 32px;
-  border: 0;
+.sx-home-lead.is-waiting {
   background: var(--sx-bg);
-  color: var(--sx-ink);
-  font: inherit;
-  text-align: left;
-}
-
-.sx-home-lead.is-done strong {
-  font-size: calc(var(--sx-text-display) * 1.25);
-  font-weight: 650;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-}
-
-.sx-home-lead.is-done span {
-  color: var(--sx-ink-muted);
 }
 
 /* ---- The ground: one grid of columns, the courses in all but the last two and your progress in those ---- */
@@ -180,8 +158,18 @@
 
   .sx-home-first {
     flex: none;
-    height: clamp(400px, 74svh, 640px);
-    padding-top: calc(var(--sx-bar-room) + 14px);
+    padding-top: calc(var(--sx-bar-room) + 10px);
+  }
+
+  /* The world goes on all round the lesson, and what is under it comes up on round shoulders, as on What's New. */
+  .sx-home-ground {
+    margin-top: 16px;
+    padding-top: 0;
+    border-radius: 28px 28px 0 0;
+  }
+
+  .sx-home-progress[data-empty] {
+    display: none;
   }
 
   .sx-home-ground-in {
@@ -198,6 +186,42 @@
 
   .sx-home-courses > ul {
     gap: 12px;
+  }
+
+  /* One row that is swiped, from edge to edge of the window. */
+  .sx-home-courses > ul[data-swipes] {
+    grid-auto-columns: 156px;
+    grid-auto-flow: column;
+    margin: -6px calc(-1 * var(--home-pad));
+    padding: 6px var(--home-pad);
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--home-pad);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .sx-home-courses > ul[data-swipes] > li {
+    scroll-snap-align: start;
+  }
+
+  .sx-home-courses > ul[data-swipes] .sx-lesson-tile-window {
+    aspect-ratio: auto;
+    height: 108px;
+  }
+
+  /* Each pixel of the picture is a whole number of the screen's; what is over is cut at the edges. */
+  .sx-home-courses > ul[data-swipes] .sx-pixels {
+    --k: round(up, 1.5px, var(--sx-pixel));
+    position: absolute;
+    top: calc(54px - 36 * var(--k));
+    left: calc(72px - 48 * var(--k));
+    width: calc(96 * var(--k));
+    height: calc(72 * var(--k));
+  }
+
+  .sx-home-lead.is-waiting {
+    min-height: calc(72 * var(--k) + 156px);
   }
 }
 

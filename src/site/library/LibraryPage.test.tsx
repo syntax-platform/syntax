@@ -28,8 +28,10 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('The Library', () => {
-  it('opens with the course you were in, and a press on another opens that one, one at a time', () => {
+  it('shows the whole list in a narrow window, and a press opens a course, one at a time', () => {
     open()
+    expect(opened()).toBeNull()
+    fireEvent.click(row(PART_WAY))
     expect(opened()).toBe(PART_WAY)
     fireEvent.click(row(NOT_STARTED))
     expect(opened()).toBe(NOT_STARTED)

@@ -11,6 +11,8 @@ export interface HomePlan {
   lead: HomeLeadPlan | null
   /** Everything you have going: the lessons you were in, newest first, then the rest from the newest added. */
   courses: HomeCourseItem[]
+  /** The course you were in last, once all of them are finished. */
+  lastFinished?: HomeCourseItem
   /** Nothing has been added yet, so Home says Welcome and not Welcome Back. */
   firstVisit: boolean
 }
@@ -38,5 +40,7 @@ export function planHome(installed: readonly HomeCourseItem[]): HomePlan {
   ]
   const pick = pickNextUp(installed)
   const lead = pick && { course: pick }
-  return { state: lead ? 'ready' : 'finished', lead, courses, firstVisit: false }
+  if (lead) return { state: 'ready', lead, courses, firstVisit: false }
+  const lastFinished = installed.reduce((last, course) => (course.lastOpenedAt > last.lastOpenedAt ? course : last))
+  return { state: 'finished', lead, lastFinished, courses, firstVisit: false }
 }

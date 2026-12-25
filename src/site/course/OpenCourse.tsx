@@ -33,10 +33,10 @@ export function OpenCourse({ course, reading, inRow = false, id, line, menu, aft
   return (
     <div id={id} className="sx-open sx-course-colors" data-in-row={inRow || undefined} data-standing={reading.standing} style={courseColorVars(course.cover.hue)} data-testid="open-course" data-course-id={course.id}>
       {inRow ? (
-        <div className="sx-open-about">
-          {about && <p>{about}</p>}
+        <>
+          {about && <p className="sx-open-about">{about}</p>}
           {menu}
-        </div>
+        </>
       ) : (
         <header className="sx-open-head">
           <CourseGround courseId={course.id} />
