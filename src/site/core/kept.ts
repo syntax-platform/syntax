@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 /** Set in sessionStorage: what was open, chosen or half typed on the screen, for a refresh only. */
-export const KEPT_KEY = 'syntax.kept.v1'
+const KEPT_KEY = 'syntax.kept.v1'
 
 /** This visit is a refresh of the one before it, in the same tab. */
 export const isRefresh: boolean = (() => {

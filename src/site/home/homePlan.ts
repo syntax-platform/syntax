@@ -11,8 +11,6 @@ export interface HomePlan {
   lead: HomeLeadPlan | null
   /** Everything you have going: the lessons you were in, newest first, then the rest from the newest added. */
   courses: HomeCourseItem[]
-  /** Nothing has been added yet, so Home says Welcome and not Welcome Back. */
-  firstVisit: boolean
 }
 
 /**
@@ -26,7 +24,7 @@ export function pickNextUp(installed: readonly HomeCourseItem[]): HomeCourseItem
 }
 
 export function planHome(installed: readonly HomeCourseItem[]): HomePlan {
-  if (installed.length === 0) return { state: 'empty', lead: null, courses: [], firstVisit: true }
+  if (installed.length === 0) return { state: 'empty', lead: null, courses: [] }
 
   const courses = [
     ...new Map(
@@ -38,5 +36,5 @@ export function planHome(installed: readonly HomeCourseItem[]): HomePlan {
   ]
   const pick = pickNextUp(installed)
   const lead = pick && { course: pick }
-  return { state: lead ? 'ready' : 'finished', lead, courses, firstVisit: false }
+  return { state: lead ? 'ready' : 'finished', lead, courses }
 }

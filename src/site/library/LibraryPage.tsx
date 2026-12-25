@@ -21,7 +21,6 @@ import { NothingFound, UnreadableLibrary } from './LibraryStates'
 import { LibraryTools } from './LibraryTools'
 import { MedalOverlay } from './medal/MedalOverlay'
 import { NO_FILTERS, useLibraryVisit } from './useLibraryVisit'
-import { useOffline } from './useOffline'
 import { WasItRight } from './WasItRight'
 import { arrangeYours, readYourLessons, type YourLesson } from './yours'
 import './library.css'
@@ -47,7 +46,6 @@ function bringIn(row: HTMLElement, behavior: ScrollBehavior) {
  */
 export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
   const { courses, available, saved, refresh, state } = useSiteCourses()
-  const isOffline = useOffline()
   const beside = useMedia('(min-width: 900px)')
   const { filters, justAddedId, choose } = useLibraryVisit()
   const [order, setOrder] = useState<LibraryOrder>(readSavedOrder)
@@ -215,7 +213,6 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
                       lesson={lesson}
                       open={lesson.course.id === openId}
                       beside={beside}
-                      isOffline={isOffline}
                       justAdded={lesson.course.id === justAddedId}
                       onPress={press}
                     >

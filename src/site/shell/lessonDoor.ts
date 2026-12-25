@@ -64,7 +64,7 @@ export function endLessonDoorRun(id: number): void {
   if (run?.id === id) setRun(null)
 }
 
-export function lessonOfPath(path: string): { courseId: string; lessonId: string } | null {
+function lessonOfPath(path: string): { courseId: string; lessonId: string } | null {
   const match = /^\/course\/([^/?]+)\/lesson\/([^/?]+)/.exec(path)
   return match ? { courseId: decodeURIComponent(match[1]!), lessonId: decodeURIComponent(match[2]!) } : null
 }

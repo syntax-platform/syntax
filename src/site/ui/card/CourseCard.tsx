@@ -15,7 +15,6 @@ export interface CourseCardProps extends Omit<HTMLAttributes<HTMLElement>, 'onCl
   meta?: ReactNode
   ariaLabel?: string
   disabled?: boolean
-  isOffline?: boolean
   justAdded?: boolean
   showProgressLine?: boolean
   className?: string
@@ -30,7 +29,6 @@ export const CourseCard = forwardRef<HTMLElement, CourseCardProps>(function Cour
     meta,
     ariaLabel,
     disabled = false,
-    isOffline = false,
     justAdded = false,
     showProgressLine = true,
     className,
@@ -49,7 +47,6 @@ export const CourseCard = forwardRef<HTMLElement, CourseCardProps>(function Cour
     <>
       <CourseCover
         course={course}
-        isOffline={isOffline}
         justAdded={justAdded}
         showProgressLine={showProgressLine}
       />

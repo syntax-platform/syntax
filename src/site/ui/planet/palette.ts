@@ -9,7 +9,6 @@ export interface PlanetShadePalette extends ShadePalette {
   letterShadow: string
   ringLit: string
   ringDark: string
-  glow: string
 }
 
 /** Fallback token values matching courseCover.css when DOM styles are unavailable (SSR / jsdom). */
@@ -154,7 +153,6 @@ export function buildPlanetPalette(
   let rampRgb: [RGB, RGB, RGB, RGB, RGB, RGB]
   let rimRgb: RGB
   let bounceRgb: RGB
-  let glowRgb: RGB
 
   if (luminance(cLight) >= luminance(cDark)) {
     // Light-mode token order (bg is light, md is mid-light, ln is rich saturated brand colour)
@@ -168,7 +166,6 @@ export function buildPlanetPalette(
     rampRgb = [step0, step1, step2, step3, step4, step5]
     rimRgb = highlighted ? mixRgb(cRim, WHITE, 0.78) : mixRgb(cMid, WHITE, 0.48)
     bounceRgb = mixRgb(cDark, cMid, 0.24)
-    glowRgb = cDark
   } else {
     // Dark-mode token order (bg is deep shadow, md is medium-dark, ln is luminous accent).
     const step0 = mixRgb(cLight, DEEP_SHADOW, 0.32)
@@ -180,7 +177,6 @@ export function buildPlanetPalette(
     rampRgb = [step0, step1, step2, step3, step4, step5]
     rimRgb = highlighted ? mixRgb(cRim, WHITE, 0.5) : mixRgb(cRim, cDark, 0.35)
     bounceRgb = mixRgb(cMid, cDark, 0.28)
-    glowRgb = cDark
   }
 
   const specRgb = highlighted ? WHITE : mixRgb(rampRgb[5], WHITE, 0.76)
@@ -195,6 +191,5 @@ export function buildPlanetPalette(
     letterShadow,
     ringLit: rgbToHex(mixRgb(rampRgb[4], WHITE, 0.25)),
     ringDark: rgbToHex(rampRgb[1]),
-    glow: `rgba(${clampByte(glowRgb[0])}, ${clampByte(glowRgb[1])}, ${clampByte(glowRgb[2])}, ${dark ? 0.55 : 0.42})`,
   }
 }

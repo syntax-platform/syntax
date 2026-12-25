@@ -92,7 +92,7 @@ export function ProfileParts({ account, path, picture, stats, onSignOut, hand, o
 }
 
 /** The line under your name: "12 lessons finished". */
-export function profileSummary(lessonsFinished: number): string {
+function profileSummary(lessonsFinished: number): string {
   return lessonsFinished === 0
     ? 'No lessons finished yet'
     : `${lessonsFinished} ${lessonsFinished === 1 ? 'lesson' : 'lessons'} finished`

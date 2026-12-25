@@ -1,4 +1,4 @@
-import { useId, type ComponentPropsWithoutRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { useId, type ComponentPropsWithoutRef, type MouseEvent, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import './page.css'
 
@@ -11,33 +11,19 @@ export function pressLink(event: MouseEvent, onPress: (() => void) | undefined) 
 
 export interface SectionProps {
   title: string
-  /** Kept for screen readers only, where the page's own title already says it. */
-  hideTitle?: boolean
   /** Makes the heading a link to the full list, with a chevron after it. */
   href?: string
   onOpen?: () => void
-  /** One small control at the right end of the heading's row, such as a sort menu. */
-  control?: ReactNode
-  /** 'small' is for the side column. */
-  size?: 'normal' | 'small'
-  className?: string
-  style?: CSSProperties
   testId?: string
   children: ReactNode
 }
 
 /** A heading and what belongs under it. */
-export function Section({ title, hideTitle = false, href, onOpen, control, size = 'normal', className, style, testId, children }: SectionProps) {
+export function Section({ title, href, onOpen, testId, children }: SectionProps) {
   const id = useId()
   return (
-    <section
-      className={className ? `sx-section ${className}` : 'sx-section'}
-      style={style}
-      data-size={size}
-      aria-labelledby={id}
-      data-testid={testId}
-    >
-      <div className={hideTitle ? 'sx-sr-only' : 'sx-section-head'}>
+    <section className="sx-section" aria-labelledby={id} data-testid={testId}>
+      <div className="sx-section-head">
         <h2 className="sx-section-title" id={id}>
           {href ? (
             <a href={href} className="sx-section-link" onClick={event => pressLink(event, onOpen)}>
@@ -48,7 +34,6 @@ export function Section({ title, hideTitle = false, href, onOpen, control, size 
             title
           )}
         </h2>
-        {control}
       </div>
       {children}
     </section>

@@ -69,7 +69,7 @@ export function communityApiUrl(): string | null {
 }
 
 /** Converts one published Postgres course summary into the shape Community screens render. */
-export function remoteToCommunityCourse(item: RemoteCommunityCourse): CommunityCourse {
+function remoteToCommunityCourse(item: RemoteCommunityCourse): CommunityCourse {
   const lessonCount = Math.max(0, Math.floor(item.lessons || 0))
   const lessons = Array.from({ length: lessonCount }, (_, index) => ({
     id: `lesson-${index + 1}`,

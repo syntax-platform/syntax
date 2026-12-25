@@ -27,7 +27,7 @@ export function readColorModePreference(): ColorModePreference {
   return 'system'
 }
 
-export function resolveColorMode(pref: ColorModePreference): ResolvedColorMode {
+function resolveColorMode(pref: ColorModePreference): ResolvedColorMode {
   if (pref === 'light' || pref === 'dark') return pref
   return getSystemColorMode()
 }

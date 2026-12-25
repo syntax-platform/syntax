@@ -64,7 +64,7 @@ function distance(words: readonly string[], name: string, about: () => string, i
   return own ? sum : null
 }
 
-export const lessonLine = (course: SiteCourse, index: number) => `Lesson ${index + 1} of ${course.name}`
+const lessonLine = (course: SiteCourse, index: number) => `Lesson ${index + 1} of ${course.name}`
 
 function lessonFind(course: SiteCourse, index: number, added: boolean): Find {
   const lesson = course.lessons[index]!

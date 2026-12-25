@@ -154,10 +154,6 @@
   color: var(--sx-ink-muted);
 }
 
-.sx-space-status[data-working='true'] {
-  border-color: color-mix(in oklab, var(--sx-accent) 40%, var(--sx-border));
-}
-
 /* Idle is quieter, never alarming. */
 .sx-space-status[data-idle] {
   color: var(--sx-ink-muted);

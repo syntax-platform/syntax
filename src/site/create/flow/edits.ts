@@ -2,7 +2,7 @@
 // learner reads when a change is refused; the core's own sentence stays in the log.
 import { applyOp, type CourseDoc, type OpCall, type PageDoc } from '@syntax-platform/course'
 import { siteCourseKinds } from '../../course/kinds'
-import type { AiName, MarkKind } from '../contract'
+import type { MarkKind } from '../contract'
 
 export const MARK_LABEL: Record<MarkKind, string> = {
   'too-hard': 'Too Hard',
@@ -12,16 +12,6 @@ export const MARK_LABEL: Record<MarkKind, string> = {
 }
 
 export const MARK_KINDS: MarkKind[] = ['too-hard', 'too-easy', 'looks-wrong', 'more-like-this']
-
-const AI_NAME: Record<AiName, string> = {
-  chatgpt: 'ChatGPT',
-  gemini: 'Gemini',
-  claude: 'Claude',
-}
-
-export function askLabel(ai: AiName): string {
-  return `Ask ${AI_NAME[ai]} to Change Them`
-}
 
 export function markedLine(count: number): string {
   return count === 1 ? '1 Page Marked' : `${count} Pages Marked`
@@ -90,7 +80,7 @@ export function changedPageIds(before: CourseDoc, after: CourseDoc): string[] {
   return ids
 }
 
-export function freshPageId(course: CourseDoc, base: string): string {
+function freshPageId(course: CourseDoc, base: string): string {
   const used = new Set<string>()
   for (const lesson of course.lessons) for (const page of lesson.pages) used.add(page.id)
   const root = base.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'page'
@@ -184,7 +174,7 @@ export function dropLesson(course: CourseDoc, lessonId: string, hover: number): 
   return { op: 'lesson.move', args: { lessonId, to: hover } }
 }
 
-export function plainRefusal(fix: string): string {
+function plainRefusal(fix: string): string {
   if (/has no pages/i.test(fix)) {
     return 'This lesson needs to keep a page. Duplicate it first, then move or remove the one you do not want.'
   }

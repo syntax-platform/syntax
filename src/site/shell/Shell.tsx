@@ -38,7 +38,7 @@ export interface ShellProps {
 }
 
 /** A lesson, Create's workspace and the connect screen have the whole window to themselves. */
-export function hasWindowToItself(route: Pick<RouteState, 'area' | 'cleanPath'>): boolean {
+function hasWindowToItself(route: Pick<RouteState, 'area' | 'cleanPath'>): boolean {
   return route.area === 'lesson' || route.cleanPath.startsWith('/create/edit/') || route.cleanPath === '/connect'
 }
 

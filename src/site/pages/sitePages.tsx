@@ -50,7 +50,6 @@ export interface PageProps {
   course: SiteCourse | null
   inLibrary: boolean
   coursesComing: boolean
-  onRefreshCourses: () => void
   onNavigate: (path: string) => void
   onBack: () => void
   onNotice: (message: string, onUndo?: () => void, actionLabel?: string) => void

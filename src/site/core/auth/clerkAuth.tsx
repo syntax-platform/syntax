@@ -156,7 +156,7 @@ function hasPendingClerkHandshake(): boolean {
  * code (2026-12-13). "The sign-in page" and "the sign-up page" are the two forms of the sign-in
  * screen, so those addresses open a form (returnPath.ts). Another site (Google, Apple) is still a real page change.
  */
-export function clerkRouter(replace: boolean) {
+function clerkRouter(replace: boolean) {
   return (to: string): void => {
     const url = new URL(to, window.location.href)
     if (url.origin !== window.location.origin) {
@@ -184,7 +184,7 @@ const clerkRouterPush = clerkRouter(false)
 const clerkRouterReplace = clerkRouter(true)
 
 /** Where Clerk sends the person after signing in or up: this page, without its hash route. */
-export function resolveBaseRedirectUrl(): string {
+function resolveBaseRedirectUrl(): string {
   const basePath = import.meta.env.BASE_URL || '/'
   if (typeof window === 'undefined') return basePath
   try {

@@ -7,7 +7,7 @@ import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 
 const EDGE_SLACK_PX = 2
 /** Room the arrow and its fade take at an end, kept clear when stepping. */
-export const CAPSULE_ARROW_ROOM_PX = 44
+const CAPSULE_ARROW_ROOM_PX = 44
 
 export interface CapsuleOverflow {
   hasLeft: boolean
@@ -110,13 +110,9 @@ export function useCapsuleOverflow(scrollRef: RefObject<HTMLElement | null>, tra
 
 export function CapsuleArrows({
   overflow,
-  prevLabel = 'Show earlier',
-  nextLabel = 'Show more',
   testIdPrefix,
 }: {
   overflow: CapsuleOverflow
-  prevLabel?: string
-  nextLabel?: string
   testIdPrefix?: string
 }) {
   const { hasLeft, hasRight, step } = overflow
@@ -125,7 +121,7 @@ export function CapsuleArrows({
       <button
         type="button"
         className="sx-capsule-arrow is-prev"
-        aria-label={prevLabel}
+        aria-label="Show earlier"
         tabIndex={hasLeft ? 0 : -1}
         aria-hidden={hasLeft ? undefined : 'true'}
         data-visible={hasLeft ? 'true' : 'false'}
@@ -137,7 +133,7 @@ export function CapsuleArrows({
       <button
         type="button"
         className="sx-capsule-arrow is-next"
-        aria-label={nextLabel}
+        aria-label="Show more"
         tabIndex={hasRight ? 0 : -1}
         aria-hidden={hasRight ? undefined : 'true'}
         data-visible={hasRight ? 'true' : 'false'}

@@ -21,7 +21,6 @@ import { Button } from '../../ui/action'
 import type { Draft, Mark, MarkKind } from '../contract'
 import {
   MARK_LABEL,
-  askLabel,
   changedPageIds,
   dropLesson,
   dropPage,
@@ -85,14 +84,6 @@ function firstPageIds(course: CourseDoc | undefined, count: number): Set<string>
     }
   }
   return ids
-}
-
-function locate(course: CourseDoc, pageId: string): { lessonId: string; page: PageDoc } | null {
-  for (const lesson of course.lessons) {
-    const page = lesson.pages.find(item => item.id === pageId)
-    if (page) return { lessonId: lesson.id, page }
-  }
-  return null
 }
 
 function hintAt(session: DragSession, x: number, y: number): Hint | null {

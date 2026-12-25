@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { useRef } from 'react'
-import { Plate, Tab, Tabs, usePassingTabs } from '../ui/tabs'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { Tab, Tabs } from '../ui/tabs'
 
 // jsdom has no layout and no animations, so this file gives every tab a place and records the moves.
 interface Move {
@@ -17,7 +16,7 @@ interface Move {
 let moves: Move[] = []
 let reduced = false
 let rtl = false
-const X: Record<string, [number, number]> = { one: [0, 60], two: [60, 140], a: [140, 300], b: [140, 220] }
+const X: Record<string, [number, number]> = { one: [0, 60], two: [60, 140], b: [140, 220] }
 
 function animate(this: Element, frames: Keyframe[], options: KeyframeAnimationOptions) {
   let settle!: () => void
@@ -63,19 +62,13 @@ beforeEach(() => {
     })
   })
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    const tab = this.closest<HTMLElement>('[data-tab], [data-passing]')
-    const id = tab?.dataset.tab ?? tab?.dataset.passing
+    const tab = this.closest<HTMLElement>('[data-tab]')
+    const id = tab?.dataset.tab
     if (id) {
       const [left, right] = X[id]!
       return new DOMRect(left, 0, right - left, 36)
     }
-    if (this.classList.contains('slot')) return new DOMRect(140, 0, 0, 36)
-    const open = document.querySelector<HTMLElement>('[data-passing]:not([data-leaving])')?.dataset.passing
-    return new DOMRect(0, 0, open ? X[open]![1] : 140, 36)
-  })
-  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
-    const id = this.closest<HTMLElement>('[data-passing]')?.dataset.passing
-    return id ? X[id]![1] - X[id]![0] : 160
+    return new DOMRect(0, 0, 140, 36)
   })
 })
 
@@ -90,7 +83,7 @@ afterEach(() => {
 function Row({ active, onPick = () => {}, oneOff }: { active: string | null; onPick?: (tab: string) => void; oneOff?: boolean }) {
   return (
     <Tabs active={active} pillTestId="pill">
-      <Tab value="one" href="#/one" disabled={oneOff} onPick={() => onPick('one')}>
+      <Tab value="one" disabled={oneOff} onPick={() => onPick('one')}>
         One
       </Tab>
       <Tab value="two" onPick={() => onPick('two')}>
@@ -189,25 +182,11 @@ describe('Tabs', () => {
     expect(moves).toHaveLength(0)
   })
 
-  it('leaves a press with a modifier key to the browser', () => {
-    const onPick = vi.fn()
-    render(<Row active="two" onPick={onPick} />)
-    const link = screen.getByRole('link', { name: 'One' })
-    expect(link.getAttribute('href')).toBe('#/one')
-    expect(fireEvent.click(link, { metaKey: true })).toBe(true)
-    expect(onPick).not.toHaveBeenCalled()
-    expect(fireEvent.click(link, { button: 1 })).toBe(true)
-    expect(onPick).not.toHaveBeenCalled()
-    expect(fireEvent.click(link)).toBe(false)
-    expect(onPick).toHaveBeenCalledWith('one')
-  })
-
-  it('a link that is turned off goes nowhere and is skipped by the arrows', () => {
+  it('a tab that is turned off goes nowhere and is skipped by the arrows', () => {
     const onPick = vi.fn()
     render(<Row active="two" onPick={onPick} oneOff />)
-    const link = screen.getByRole('link', { name: 'One' })
-    expect(link.getAttribute('aria-disabled')).toBe('true')
-    expect(fireEvent.click(link)).toBe(false)
+    const off = screen.getByRole('button', { name: 'One' })
+    fireEvent.click(off)
     expect(onPick).not.toHaveBeenCalled()
     const two = screen.getByRole('button', { name: 'Two' })
     two.focus()
@@ -218,7 +197,7 @@ describe('Tabs', () => {
   it('in a right-to-left page Left goes on', () => {
     rtl = true
     render(<Row active="one" />)
-    screen.getByRole('link', { name: 'One' }).focus()
+    screen.getByRole('button', { name: 'One' }).focus()
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' })
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Two' }))
   })
@@ -226,99 +205,12 @@ describe('Tabs', () => {
   it('moves the focus with the arrows, Home and End, and picks nothing', () => {
     const onPick = vi.fn()
     render(<Row active="one" onPick={onPick} />)
-    const [one, two] = [screen.getByRole('link', { name: 'One' }), screen.getByRole('button', { name: 'Two' })]
+    const [one, two] = [screen.getByRole('button', { name: 'One' }), screen.getByRole('button', { name: 'Two' })]
     one.focus()
     for (const [key, to] of [['ArrowRight', two], ['ArrowRight', one], ['ArrowLeft', two], ['Home', one], ['End', two]] as const) {
       fireEvent.keyDown(document.activeElement!, { key })
       expect(document.activeElement).toBe(to)
     }
     expect(onPick).not.toHaveBeenCalled()
-  })
-})
-
-const LESSONS = { a: { id: 'a', name: 'Long Course' }, b: { id: 'b', name: 'Short' } }
-function Bar({ open }: { open: 'a' | 'b' | null }) {
-  const outline = useRef<HTMLSpanElement>(null)
-  const { tabs, slotRef } = usePassingTabs(open ? LESSONS[open] : null, outline)
-  return (
-    <div>
-      <Plate ref={outline} data-testid="outline" />
-      <a data-tab="home" href="#/">
-        Home
-      </a>
-      <span ref={slotRef} className="slot">
-        {tabs.map(({ tab, leaving }) => (
-          <a key={tab.id} href="#/lesson" data-passing={tab.id} data-leaving={leaving || undefined} inert={leaving || undefined} data-testid={tab.id}>
-            <span className="sx-tab-window">
-              <span>{tab.name}</span>
-            </span>
-          </a>
-        ))}
-      </span>
-    </div>
-  )
-}
-const windowMoves = (id: string) => moves.filter(move => move.el.closest(`[data-passing="${id}"]`) && move.el.classList.contains('sx-tab-window'))
-const outlineEnd = () => moves.find(move => move.el === screen.getByTestId('outline').children[2])!.frames[0]!.transform
-
-describe('usePassingTabs', () => {
-  it('is simply there when the page opens on it', () => {
-    render(<Bar open="a" />)
-    expect(screen.getByTestId('a')).toBeTruthy()
-    expect(moves).toHaveLength(0)
-  })
-
-  it('slides open, then shut, and is gone only when the slide ends', async () => {
-    const { rerender } = render(<Bar open={null} />)
-    rerender(<Bar open="a" />)
-    expect(windowMoves('a')[0]!.frames).toEqual([{ transform: 'translateX(-100%)' }, { transform: 'translateX(0%)' }])
-    expect(outlineEnd()).toBe('translateX(-160px)')
-    rerender(<Bar open={null} />)
-    expect(screen.getByTestId('a').getAttribute('data-leaving')).toBe('true')
-    await act(async () => windowMoves('a')[0]!.done())
-    expect(screen.queryByTestId('a')).toBeNull()
-  })
-
-  it('is taken away even when its slide is cut short', async () => {
-    const { rerender } = render(<Bar open="a" />)
-    rerender(<Bar open={null} />)
-    await act(async () => windowMoves('a')[0]!.cancel())
-    expect(screen.queryByTestId('a')).toBeNull()
-  })
-
-  it('opens again when you come back before it has shut, and an old slide ending takes nothing away', async () => {
-    const { rerender } = render(<Bar open="a" />)
-    rerender(<Bar open={null} />)
-    const closing = windowMoves('a')[0]!
-    rerender(<Bar open="a" />)
-    await act(async () => closing.cancel())
-    expect(screen.getByTestId('a').getAttribute('data-leaving')).toBeNull()
-  })
-
-  it('going straight from one to another closes the first to the end of the second, and the outline moves once', async () => {
-    const { rerender } = render(<Bar open="a" />)
-    rerender(<Bar open="b" />)
-    expect(screen.getByTestId('a').getAttribute('data-leaving')).toBe('true')
-    expect(screen.getByTestId('b').getAttribute('data-leaving')).toBeNull()
-    // A is 160 wide and B 80: A closes to half, and B starts fully open under it while its words fade in.
-    expect(windowMoves('a')[0]!.frames[1]).toEqual({ transform: 'translateX(-50%)' })
-    expect(windowMoves('b')[0]!.frames[0]).toEqual({ transform: 'translateX(0%)' })
-    expect(outlineEnd()).toBe('translateX(80px)')
-    await act(async () => windowMoves('a')[0]!.done())
-    expect(screen.queryByTestId('a')).toBeNull()
-  })
-
-  it('keeps keyboard focus in the bar when the focused tab goes', () => {
-    const { rerender } = render(<Bar open="a" />)
-    screen.getByTestId('a').focus()
-    rerender(<Bar open={null} />)
-    expect(document.activeElement?.getAttribute('data-tab')).toBe('home')
-  })
-
-  it('goes at once with reduced motion', () => {
-    reduced = true
-    const { rerender } = render(<Bar open="a" />)
-    rerender(<Bar open={null} />)
-    expect(screen.queryByTestId('a')).toBeNull()
   })
 })

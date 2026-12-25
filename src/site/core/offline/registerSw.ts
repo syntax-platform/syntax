@@ -1,7 +1,6 @@
 import { logDebug, logInfo, logWarn } from '../log'
 
 export interface RegisterOfflineShellOptions {
-  swUrl?: string
   allowInDev?: boolean
 }
 
@@ -27,9 +26,8 @@ export async function registerOfflineShell(
     return null
   }
 
-  const swUrl = options.swUrl ?? './sw.js'
   try {
-    const registration = await navigator.serviceWorker.register(swUrl, {
+    const registration = await navigator.serviceWorker.register('./sw.js', {
       scope: './',
       updateViaCache: 'none',
     })

@@ -139,7 +139,6 @@ export function AccoladeCarousel({
             >
               <AccoladeCard
                 course={course}
-                pocket={pocket}
                 dark={dark}
                 middle={middle}
                 flipped={middle && flipped}
@@ -176,14 +175,12 @@ export function AccoladeCarousel({
 
 function AccoladeCard({
   course,
-  pocket,
   dark,
   middle,
   flipped,
   rattle,
 }: {
   course: SiteCourse
-  pocket: AccoladePocket
   dark: boolean
   middle: boolean
   flipped: boolean

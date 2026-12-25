@@ -64,7 +64,7 @@ export function hasSeenWelcomeIntro(): boolean {
   }
 }
 
-export function markWelcomeIntroSeen(): void {
+function markWelcomeIntroSeen(): void {
   try {
     localStorage.setItem(INTRO_WELCOME_SEEN_KEY, '1')
   } catch {

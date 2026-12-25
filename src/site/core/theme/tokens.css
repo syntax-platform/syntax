@@ -196,8 +196,6 @@
   /* Rainbow stops matched to origin/main .dev-rainbow-text */
 
   /* Shared surface and text aliases */
-  --font-sans: var(--sx-font-sans);
-  --font-mono: var(--sx-font-mono);
   --muted: var(--sx-ink-muted);
 
   font-family: var(--sx-font-sans);
