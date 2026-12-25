@@ -37,9 +37,9 @@ export type JobState = (typeof JOB_STATES)[number]
 export const COURSE_STATUSES = ['draft', 'published'] as const
 export type CourseStatus = (typeof COURSE_STATUSES)[number]
 
-export const MCP_APP_RESOURCE_URI = 'ui://syntax/course-window-2.html'
-/** Chats made before the card was redrawn ask for it here. They get today's card. */
-export const MCP_APP_OLDER_URIS = ['ui://syntax/course-window-1.html']
+export const MCP_APP_RESOURCE_URI = 'ui://syntax/course-window-3.html'
+/** Chats made before the card last changed ask for it here. They get today's card. */
+export const MCP_APP_OLDER_URIS = ['ui://syntax/course-window-1.html', 'ui://syntax/course-window-2.html']
 export const MCP_APP_MIME_TYPE = 'text/html;profile=mcp-app'
 
 export interface JobPlace {
@@ -103,6 +103,8 @@ const RequestId = z
   .describe('Your own id: resent, the change is made once.')
 const Version = z.int().min(1)
 const CourseAnswer = z.custom<CourseDoc>(value => !!value && typeof value === 'object')
+/** The course's level, beside it and not inside (level.ts), because an older Syntax refuses a course with a field it does not know. */
+const BesideLevel = z.string().optional().describe('Who the course is for, like "high-school".')
 const ProblemShape = z.object({ code: z.string(), at: z.string(), message: z.string(), fix: z.string().optional() })
 /** Who made something: the account it belongs to, never words inside the document. Only an admin makes an account official. */
 const MakerShape = z.object({ id: z.string(), name: z.string(), official: z.boolean() })
@@ -202,9 +204,10 @@ export const ACTIONS = {
   read_course: {
     does: DOES.read_course,
     ...ROUTES.read_course, gate: 'viewer', quiet: true,
-    input: z.object({ courseId: CourseId }),
+    // A caller from before levels refuses an answer that has one, so it comes only when asked for.
+    input: z.object({ courseId: CourseId, knows: z.literal('level').optional() }),
     answer: z.object({
-      id: z.string(), version: Version, course: CourseAnswer, role: z.enum(ROLES),
+      id: z.string(), version: Version, course: CourseAnswer, level: BesideLevel, role: z.enum(ROLES),
       linkAccess: z.enum(LINK_ACCESS).describe('What anyone with the link may do.'),
       status: z.enum(['draft', 'published']),
       listed: z.boolean().describe('Whether the course is listed in Community.'),
@@ -216,7 +219,7 @@ export const ACTIONS = {
     does: DOES.read_outline,
     ...ROUTES.read_outline, gate: 'viewer',
     input: z.object({ courseId: CourseId }),
-    answer: Course.omit({ lessons: true }).extend({
+    answer: Course.omit({ lessons: true, level: true }).extend({
       version: Version,
       lessons: z.array(z.object({ id: z.string(), name: z.string(), pages: z.array(z.object({ id: z.string(), kind: z.string(), task: z.string() })) })),
       warnings: z.array(z.object({
@@ -229,7 +232,7 @@ export const ACTIONS = {
     does: DOES.read_lesson,
     ...ROUTES.read_lesson, gate: 'viewer',
     input: z.object({ courseId: CourseId, lessonId: z.string().min(1) }),
-    answer: z.object({ version: Version, lesson: z.custom<LessonDoc>() }),
+    answer: z.object({ version: Version, lesson: z.custom<LessonDoc>(), asSaved: z.array(z.unknown()).optional().describe('Pages this chat shows only in words, as they are saved. Change these.') }),
   },
   list_kinds: {
     does: DOES.list_kinds,
@@ -291,6 +294,7 @@ export const ACTIONS = {
     ...ROUTES.create_course, gate: 'signed-in', quiet: true,
     input: z.object({
       course: z.unknown().optional(),
+      level: BesideLevel,
       asked: z.string().max(500).optional().describe('The request, in one sentence, with its first change.'),
       requestId: RequestId,
     }),
@@ -520,6 +524,7 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
     const course = shown(Course)
     for (const field of FILLED_IN) delete course.properties![field]
     properties.course = { ...course, required: ['id', 'name', 'lessons'] }
+    delete properties.level
   }
   if (name === 'check_course') properties.course = { type: 'object', description: 'A whole course, as create_course takes it.' }
   // Optional to the door only: `ops` and `course` so the course core can say what is missing, `request` for older callers.

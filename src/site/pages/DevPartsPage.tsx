@@ -49,6 +49,16 @@ const CHANCE = {
   why: 'The share of red sets the chance. The chance holds still, and the count still changes from one go to the next.',
 }
 
+const LOOP_SAID: PageDoc = {
+  id: 'run-said', kind: 'text',
+  before: [{ figure: { type: 'program', language: 'python', code: 'height = 0\nfor turn in range(10):\n    height = height + 5\n    print(height)' } }],
+  input: { parts: [
+    { say: 'There is one `print`, but ten numbers came out.', on: 'print(height)' },
+    { say: '`range(10)` hands out ten numbers, and the lines pushed in under `for` run once for each.', on: 'for turn in range(10):' },
+    { say: 'That is a **`for` loop**.' },
+  ] },
+}
+
 function types(): Type[] {
   const plot = page('plot')
   const start = startValues(plot.input as PlotInput)
@@ -74,7 +84,8 @@ function types(): Type[] {
     { id: 'tiles', name: 'Build From Tiles', page: tile, answers: { chosen: held(tiles(tileInput, tileInput.worked.right[0]!.split('.')[0]!)), right: right(tiles(tileInput, tileInput.worked.right[0]!)), wrong: wrong(tiles(tileInput, miss)) } },
     { id: 'keypad', name: 'Keypad', page: pad, answers: { chosen: held(typed(padInput, ['2', '1'])), right: right(typed(padInput, padInput.worked.shown as string[])), wrong: wrong(typed(padInput, ['3', '0'])) } },
     { id: 'write', name: 'Write Code', page: write, answers: { chosen: held({ code: solution }), right: right({ code: solution, ran: { code: solution, right: true, note: '' } }), wrong: wrong({ code: slip, ran: { code: slip, right: false, note: '' } }) } },
-    { id: 'run', name: 'Read a Program', page: page('run-code'), after: [page('explain-program')] },
+    { id: 'run', name: 'Read a Program', page: page('run-code'), after: [LOOP_SAID] },
+    { id: 'said', name: 'Words That Light a Picture', page: LOOP_SAID },
     { id: 'run-two', name: 'Read a Program, Two Holes', page: { id: 'run-two', kind: 'run-code', input: {
       prompt: 'Count down from 20 to 0, 4 at a time.', language: 'python', code: 'steps = 20\nwhile steps > ___:\n    steps = steps - ___\n    print(steps)',
       holes: [
@@ -120,7 +131,7 @@ function Live({ doc }: { doc: PageDoc }) {
       setReading(fresh.read())
     }
   }
-  const label = turn?.next ? 'Next Page' : reading.button === 'Check' || reading.button === 'Try Again' ? reading.button : 'Start Again'
+  const label = turn?.next ? (turn.place === null ? 'Continue' : 'Next Page') : reading.button === 'Check' || reading.button === 'Try Again' ? reading.button : 'Start Again'
   return (
     <>
       <div className="sx-lesson-page" key={reading.visit}>{reading.page ? renderPage(reading.page, pageContext(reading, send, host)) : null}</div>

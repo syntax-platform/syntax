@@ -7,3 +7,9 @@ export function ownsEnter(target: Element | null): boolean {
   const own = target?.closest(KEEPS)
   return !!own && !own.matches(LEAVES)
 }
+
+/** Space is the big button too, on a page whose words come one after another: there is nothing to scroll or to pick. */
+export function spaceGoesOn(target: Element | null): boolean {
+  const own = target?.closest(KEEPS)
+  return !own || own.matches('[data-leaves-enter]')
+}

@@ -32,7 +32,7 @@ describe('craftProblems', () => {
   it('names each thing that made the first AI courses poor', () => {
     expect(codes(ask('a'), read('b'), read('c'), read('d'), order('e'), ask('f'))).toEqual(['reading-run'])
     expect(codes(ask('a'), read('b'), read('c'), order('d'), read('e'), read('f'))).toEqual(['reading-most'])
-    expect(codes(read('a', 'word '.repeat(71)))).toEqual(['reading-long'])
+    expect(codes(read('a', 'word '.repeat(121)))).toEqual(['reading-long'])
     expect(codes(read('a', 'In this lesson you will learn what a loop is.'))).toEqual(['about-the-course'])
     expect(codes(read('a', 'Build: open your IDE and make a new file.'))).toEqual(['sends-away'])
     expect(codes(ask('a', { prompt: 'What is the real goal of this course?' }))).toEqual(['about-the-course'])
@@ -43,6 +43,10 @@ describe('craftProblems', () => {
     expect(codes(read('a', 'Java runs on:\n\n• phones\n• servers\n• games'))).toEqual(['reading-list'])
     expect(codes(ask('a', { prompt: 'Which of these are reasons the tutorial gives for using Java?' }))).toEqual(['asks-about-the-text'])
     expect(codes(ask('a', { prompt: 'The same program, but age is 12. What does it print?' }))).toEqual(['not-on-the-page'])
+    expect(codes({ ...ask('a'), before: [{ text: 'The shoes cost the new price from the last page.' }] })).toEqual(['not-on-the-page'])
+    for (const said of ['Ana reads the book. What stands on the last page?', 'What stands on the last page of the bill?', 'What does it cost now?']) expect(codes(ask('a', { prompt: said })), said).toEqual([])
+    expect(codes(ask('a', { prompt: 'Tap the box labelled 7.' }))).toEqual(['only-press'])
+    for (const said of ['Choose the number after 6, not 7.', 'Pick the answer to 7 + 0.', 'Is it 7?']) expect(codes(ask('a', { prompt: said })), said).toEqual([])
     expect(codes(ask('a', { choices: [{ id: 'a', label: '7' }, { id: 'b', label: '8' }] }))).toEqual(['silent-mistake'])
     expect(codes(ask('a', { choices: [{ id: 'a', label: 'seven' }, { id: 'b', label: '8', hint: 'It prints seven.' }, { id: 'c', label: '9', hint: 'Nothing is added.' }] }))).toEqual(['hint-gives-answer'])
     // "Line 7" does not say that the answer is 7.

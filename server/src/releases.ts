@@ -1,6 +1,6 @@
 // Numbered course releases, publish checks, publishing (by the person, or by an AI they allowed) and unpublishing.
 import { and, desc, eq, gte, isNull } from 'drizzle-orm'
-import { checkCourse, publicCheck } from '@syntax-platform/course'
+import { besideCourse, checkCourse, publicCheck } from '@syntax-platform/course'
 import { courseKinds } from '@syntax-platform/course/parts'
 import type { Db } from './db/index.ts'
 import { courses, releases, users } from './db/schema.ts'
@@ -29,7 +29,7 @@ export async function readRelease(db: Db, id: string, number?: number) {
   return {
     number: release.number,
     version: release.version,
-    course: release.course,
+    ...besideCourse(release.course),
     note: release.note,
     publishedAt: toMs(release.publishedAt),
     maker: release.user ? makerOf(release.user) : null,

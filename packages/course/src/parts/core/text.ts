@@ -38,7 +38,8 @@ export function spoken(text: string): string {
 
 /** What is wrong with the marks in a piece of rich text, or null. */
 export function markTrouble(text: string): string | null {
-  const dollars = (text.match(/\$/g) ?? []).length
+  // `${name}` in a line of code opens no maths.
+  const dollars = (text.replace(/`[^`]*`/g, '').match(/\$/g) ?? []).length
   if (dollars % 2 === 1) return 'has an odd number of $ signs, so its maths never closes. Put maths between two $ signs, and write a real dollar as "dollars"'
   const ticks = (text.match(/`/g) ?? []).length
   if (ticks % 2 === 1) return 'has an odd number of backticks, so its code never closes. Put code between two backticks'

@@ -8,7 +8,7 @@
 .sx-gaps .sx-space .sx-tile-face { min-width: 44px; height: 42px; padding: 0 10px; border-bottom-width: 4px; }
 .sx-gaps .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { height: 40px; margin-top: 2px; border-bottom-width: 2px; }
 /* The sentence is what is made here, so it is the largest thing under the picture, and its words are set as it is. */
-.sx-gaps:not([data-code]) .sx-tiles { --line: calc(var(--say) * 0.88); --tile: calc(var(--say) * 1.6); gap: 28px; }
+.sx-gaps:not([data-code]) .sx-tiles { --line: calc(var(--say) * 0.88); --tile: calc(var(--say) * 1.6); gap: 22px; }
 .sx-gaps-text { margin: 0; font-size: var(--line); line-height: calc(var(--tile) + 14px); font-weight: 500; letter-spacing: -0.01em; text-align: center; text-wrap: balance; white-space: pre-wrap; overflow-wrap: break-word; }
 .sx-gap-held { white-space: nowrap; }
 .sx-gaps:not([data-code]) .sx-tile-face, .sx-gaps:not([data-code]) .sx-space .sx-tile-face { min-width: 52px; height: var(--tile); padding: 0 14px; border-bottom-width: 5px; font-size: clamp(15px, calc((100cqw - 40px) / (var(--longest, 1) * 0.56)), calc(var(--line) * 0.94)); font-weight: 500; }

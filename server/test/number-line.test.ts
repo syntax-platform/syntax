@@ -1,18 +1,21 @@
-// An AI whose own card cannot draw a number line is told so, and one that is there already stays and can be worked on.
+// The card of older tools cannot draw a number line. The page is kept as it is, and that card shows its words.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { CourseDoc } from '@syntax-platform/course'
-import { linesNotShown } from '../src/tools.ts'
+import type { PageDoc } from '@syntax-platform/course'
+import { pagesForCard } from '../src/tools.ts'
 
-const course = (...ids: string[]) => ({
-  schemaVersion: 1, levelSize: 5, id: 'c', kind: 'course', name: 'C',
-  lessons: [{ id: 'l', name: 'L', pages: ids.map(id => ({ id, kind: 'choose-one', input: {}, before: [{ figure: { type: 'number-line', low: 0, high: 5, step: 1, marks: [] } }] })) }],
-}) as CourseDoc
+const page = { id: 'q', kind: 'choose-one', input: { prompt: 'How far is it?', choices: [{ id: 'a', label: '3' }, { id: 'b', label: '4' }], answer: 'a' },
+  before: [{ figure: { type: 'number-line', low: 0, high: 5, step: 1, marks: [] } }] } as unknown as PageDoc
 
-test('older tools are refused a new number line and never an old one', () => {
-  const old = { kind: 'ai', tools: 'stable' } as const
-  assert.deepEqual(linesNotShown(old, course('a', 'b'), course('a')).map(problem => problem.at), ['lessons[0].pages[1].before'])
-  assert.deepEqual(linesNotShown(old, course('a'), course('a')), [])
-  assert.deepEqual(linesNotShown({ kind: 'person' }, course('a')), [])
-  assert.deepEqual(linesNotShown({ kind: 'ai' }, course('a')), [])
+test('a card that cannot draw a number line shows the words of its page', () => {
+  const [shown] = pagesForCard([page], { kind: 'ai', tools: 'stable', runId: 'run' })
+  assert.equal(shown!.kind, 'text')
+  assert.match(String((shown!.input as { body: string }).body), /^How far is it\?/)
+  assert.deepEqual(pagesForCard([page], { kind: 'person' }), [page])
+})
+
+test('a card that does not know words in parts is given them as plain text, with the program as code', () => {
+  const said = { id: 'p', kind: 'text', before: [{ figure: { type: 'program', language: 'python', code: 'print(1)' } }], input: { parts: [{ say: 'One.', on: 'print' }, { say: 'Two.' }] } } as unknown as PageDoc
+  assert.deepEqual(pagesForCard([said], { kind: 'ai', tools: 'stable', runId: 'run' }),
+    [{ id: 'p', kind: 'text', before: [{ figure: { type: 'code', language: 'python', code: 'print(1)' } }], input: { body: 'One.\nTwo.' } }])
 })

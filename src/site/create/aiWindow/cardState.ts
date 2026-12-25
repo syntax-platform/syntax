@@ -1,6 +1,6 @@
 // What the chat card knows, and how it learns it: the course as the AI writes it (the call's own arguments, before the
 // call is finished), then the course as Syntax saved it (`_meta.syntax` beside the answer).
-import { mixChoices, type OpCall, type PageDoc } from '@syntax-platform/course'
+import { saysOf, mixChoices, type OpCall, type PageDoc } from '@syntax-platform/course'
 import type { CourseJobSnapshot } from '@syntax-platform/course/actions'
 import { siteCourseKinds } from '../../course/kinds'
 
@@ -48,6 +48,8 @@ export function wholePage(raw: unknown): PageDoc | null {
 
 /** As the server will save an AI's page, so its choices do not change places when it does. */
 function draftPage(raw: unknown): PageDoc | null {
+  // A kind made after this card. The lesson shows its words.
+  if (isRecord(raw) && text(raw.id) && text(raw.kind) && !siteCourseKinds.get(raw.kind)) return raw as unknown as PageDoc
   const page = wholePage(raw)
   return page && mixChoices(page)
 }
@@ -56,7 +58,7 @@ function wordsOf(raw: unknown, at: number): Writing | null {
   if (!isRecord(raw)) return null
   const input = isRecord(raw.input) ? raw.input : {}
   const before = Array.isArray(raw.before) ? raw.before.map(item => (isRecord(item) ? text(item.text) : null)) : []
-  const words = [...before, text(input.title), text(input.prompt) ?? text(input.body)].filter(word => word !== null)
+  const words = [...before, text(input.title), text(input.prompt) ?? text(saysOf(input))].filter(word => word !== null)
   const choices = Array.isArray(input.choices) ? input.choices.map(choice => (isRecord(choice) ? text(choice.label) : null)).filter(label => label !== null) : []
   return words.length ? { ...(text(raw.kind) ? { kind: raw.kind } : {}), words, choices, at } : null
 }

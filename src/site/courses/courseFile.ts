@@ -1,4 +1,4 @@
-import { withPassages, type CourseDoc } from '@syntax-platform/course'
+import { withoutParts, withPassages, type CourseDoc } from '@syntax-platform/course'
 import { checkSiteCourse } from './checkSiteCourse'
 import { makerName } from './maker'
 
@@ -35,9 +35,16 @@ export function readCourse(raw: unknown): Read {
   }
 }
 
+/** A course a person adds. The server everyone has does not save words in parts yet, so they are added as plain text. */
+export function readAddedCourse(raw: unknown): Read {
+  const read = readCourse(raw)
+  if (read.ok) read.course.doc = { ...read.course.doc, lessons: read.course.doc.lessons.map(lesson => ({ ...lesson, pages: lesson.pages.map(withoutParts) })) }
+  return read
+}
+
 export async function readCourseFile(file: File): Promise<Read> {
   try {
-    return readCourse(JSON.parse(await file.text()))
+    return readAddedCourse(JSON.parse(await file.text()))
   } catch {
     return { ok: false, errors: ['File could not be parsed as JSON.'] }
   }

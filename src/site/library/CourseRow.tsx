@@ -7,7 +7,8 @@ import { LessonObject, LessonPicture } from '../pixelCards/LessonTile'
 import { formatCardAriaLabel, getCourseState } from './libraryModel'
 import type { YourLesson } from './yours'
 
-/** Where you are in it, in a few words. */
+/** Where you are in it, in a few words, and who it is for. */
+const rowLine = (lesson: YourLesson) => [where(lesson), lesson.site.level].filter(Boolean).join(', ')
 function where({ site, course, madeWithAi }: YourLesson): string {
   if (course.disabled) return 'Turned Off'
   if (course.totalLessons === 0) return 'No Lessons Yet'
@@ -76,7 +77,7 @@ export const CourseRow = memo(function CourseRow({ lesson, open, beside, justAdd
           </span>
           <span className="sx-crow-line">
             {state === 'finished' && <Check strokeWidth={3} aria-hidden="true" />}
-            {where(lesson)}
+            {rowLine(lesson)}
           </span>
         </span>
         <span className="sx-crow-kind">{kindOf(lesson)}</span>

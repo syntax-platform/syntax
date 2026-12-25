@@ -48,6 +48,7 @@ export function OpenCourse({ course, reading, inRow = false, id, line, menu, aft
             <div className="sx-open-far">
               {!closed && <LessonSteps total={reading.facts.lessons} done={reading.finished} />}
               <span data-testid="open-course-progress">{progressLine(reading)}</span>
+              {course.level && <span className="sx-open-level" data-testid="open-course-level">{course.level}</span>}
             </div>
           </div>
           {menu && <div className="sx-open-menu">{menu}</div>}

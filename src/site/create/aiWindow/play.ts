@@ -1,14 +1,16 @@
 // Playing one lesson in a place where every page can be opened at any time: the chat card and Create. Each page has an
 // engine of its own, so jumping to a page, or a page an AI has just changed, never disturbs the work on the others.
-import { LessonEngine, pageSignature, type LessonAction, type LessonReading, type LessonStep, type PageDoc } from '@syntax-platform/course'
+import { canShow, LessonEngine, pageSignature, standInFor, type LessonAction, type LessonReading, type LessonStep, type PageDoc } from '@syntax-platform/course'
 import { canDrawPage } from '../../course/pages'
 import { siteCourseKinds } from '../../course/kinds'
 
-interface Place { page: PageDoc; signature: string; engine: LessonEngine }
+interface Place { page: PageDoc; signature: string; engine: LessonEngine; standsIn: boolean }
 
-const place = (page: PageDoc): Place => ({
-  page, signature: pageSignature(page), engine: new LessonEngine([page], siteCourseKinds, { drawable: canDrawPage }),
-})
+/** A card lives as long as its chat, and a course goes on changing. A page it cannot play is there in its words. */
+const place = (page: PageDoc, broken = false): Place => {
+  const standsIn = broken || !canDrawPage(page.kind) || !canShow(page, { kinds: siteCourseKinds })
+  return { page, signature: pageSignature(page), engine: new LessonEngine([standsIn ? standInFor(page, true) : page], siteCourseKinds), standsIn }
+}
 const isOpen = ({ engine }: Place) => !['done', 'empty'].includes(engine.read().phase)
 
 export class LessonPlay {
@@ -19,7 +21,7 @@ export class LessonPlay {
   private took = 0
 
   constructor(pages: readonly PageDoc[], at = 0) {
-    this.places = pages.map(place)
+    this.places = pages.map(page => place(page))
     this.go(at)
   }
 
@@ -37,12 +39,21 @@ export class LessonPlay {
     this.at = Math.max(0, Math.min(at, this.places.length - 1))
     this.ended = false
     const here = this.places[this.at]
-    if (here && !isOpen(here)) this.places[this.at] = place(here.page)
+    if (here && !isOpen(here)) this.places[this.at] = place(here.page, here.standsIn)
+  }
+
+  /** Whether the page that is open is only its words. */
+  get standsIn() { return !this.ended && !!this.places[this.at]?.standsIn }
+
+  /** The open page could not be drawn, whatever it said of itself. */
+  giveUp() {
+    const here = this.places[this.at]
+    if (here) this.places[this.at] = place(here.page, true)
   }
 
   send(action: LessonAction) {
     if (action.type === 'restart') {
-      this.places = this.places.map(({ page }) => place(page))
+      this.places = this.places.map(({ page, standsIn }) => place(page, standsIn))
       this.at = 0
       this.ended = false
       return

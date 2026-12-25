@@ -5,6 +5,7 @@
 // sign in on and an AI can later reach them. This device keeps a copy, so the Library works offline
 // and for people with no account. Nothing here blocks the screen: a save that fails is retried at the
 // next sign-in, and every failure is logged.
+import { besideCourse } from '@syntax-platform/course'
 import { sessionGeneration } from '../core/auth/sessionToken'
 import { logInfo, logWarn } from '../core/log'
 import { callAction, serverUrl, type ServerReply } from '../core/server'
@@ -47,9 +48,9 @@ function copyIdFor(base: string, existingIds: ReadonlySet<string>): string {
 async function resolveConflict(record: SavedCourse): Promise<string | null> {
   const { serverId, doc } = record
   if (!serverId || !doc) return null
-  const [latest, { checkSiteCourse }] = await Promise.all([callAction('read_course', { courseId: serverId }), import('./checkSiteCourse')])
+  const [latest, { checkSiteCourse }] = await Promise.all([callAction('read_course', { courseId: serverId, knows: 'level' }), import('./checkSiteCourse')])
   if (!latest.ok) return null
-  const checked = checkSiteCourse(latest.value.course)
+  const checked = checkSiteCourse(latest.value.course, latest.value.level)
   if (!checked.ok) return null
 
   const existingIds = savedCourseIds()
@@ -64,7 +65,7 @@ async function resolveConflict(record: SavedCourse): Promise<string | null> {
   })
   const installedCopy = saveCourse({ id: copyId, name: copyName, doc: copyDoc, source: 'device' })
   if (installedCopy.ok) {
-    const created = await callAction('create_course', { course: copyDoc, requestId: creationId(installedCopy.record) })
+    const created = await callAction('create_course', { ...besideCourse(copyDoc), requestId: creationId(installedCopy.record) })
     if (created.ok) acknowledgeSave(installedCopy.record, created.value.id, created.value.version)
   }
   logWarn('courses', 'courses.server_conflict_copied', 'This course was changed somewhere else. Your version is kept as a copy.', { id: record.id, copyId })
@@ -86,10 +87,10 @@ async function save(record: SavedCourse): Promise<string | null> {
     ? await callAction('edit_course', {
         courseId: serverId,
         baseVersion: record.serverVersion,
-        ops: [{ op: 'course.replace', args: { course: doc } }],
+        ops: [{ op: 'course.replace', args: { course: besideCourse(doc).course } }],
         summary: 'Made again in Syntax Create',
       })
-    : await callAction('create_course', { course: doc, requestId: creationId(record) })
+    : await callAction('create_course', { ...besideCourse(doc), requestId: creationId(record) })
   if (quiet(result)) return null
   const id = serverId ?? (result.ok && 'id' in result.value ? result.value.id : undefined)
   if (result.ok && typeof id === 'string' && id && Number.isSafeInteger(result.value.version) &&
@@ -165,9 +166,9 @@ async function sync(generation: number): Promise<boolean> {
   if (changed.length === 0) return true
   const { checkSiteCourse } = await import('./checkSiteCourse')
   await Promise.all(changed.map(async item => {
-    const read = await callAction('read_course', { courseId: item.id })
+    const read = await callAction('read_course', { courseId: item.id, knows: 'level' })
     if (!read.ok || stopped()) return
-    const checked = checkSiteCourse(read.value.course)
+    const checked = checkSiteCourse(read.value.course, read.value.level)
     if (!checked.ok) {
       logWarn('courses', 'courses.server_course_refused', 'This course could not be opened. Try updating Syntax.', { serverId: item.id })
       return

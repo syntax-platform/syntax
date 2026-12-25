@@ -1,6 +1,7 @@
 // What a run of a learner's program means: the job a host runs, and the words for what came back. The running
 // itself is the host's: a worker on the page, QuickJS when a course is worked out. No library is loaded here.
 
+import { inEnglish } from '../../said.js'
 import { pythonInWords } from './python-words.js'
 
 export type RunLanguage = 'javascript' | 'typescript' | 'python' | 'html'
@@ -94,7 +95,18 @@ export function stoppedInWords(stopped: Stopped, source = '', language: RunLangu
   return `The program stopped${where}: ${message}`
 }
 
-const nearly = (a: string, b: string) => a.toLowerCase().replace(/\s+/g, '') === b.toLowerCase().replace(/\s+/g, '')
+/** The same words and numbers, so that only capitals, spaces or signs such as "!" differ. "3.5" is not "35", nor 5 -5. */
+const lettersOf = (text: string) => text.toLowerCase().replace(/[\s"'`.,!?:;]/g, (mark, at: number, all: string) =>
+  // Written without looking behind: Safari before 16.4 cannot read that.
+  /[.,!?:;]/.test(mark) && /\d/.test(all[at - 1] ?? '') && /\d/.test(all[at + 1] ?? '') ? mark : '')
+/** The one line that is nearly right, beside what it should be. Every line is there, and no other is further off. */
+function nearlyRight(test: CodeTest, result: RawTest): string {
+  if (test.prints === undefined || !result.printed) return ''
+  const [got, wanted] = [printedText(result.printed).split('\n'), printedText(test.prints).split('\n')]
+  if (got.length !== wanted.length || got.some((line, n) => lettersOf(line) !== lettersOf(wanted[n]!))) return ''
+  const n = got.findIndex((line, at) => line !== wanted[at])
+  return n < 0 ? '' : `Almost. It shows ${tick(got[n]!)}, and it should show ${tick(wanted[n]!)}.`
+}
 const printedText = (text: string) => text.split('\n').map(line => line.trimEnd()).join('\n').replace(/\n+$/, '')
 
 /** Why one test did not pass, in one or two sentences. */
@@ -115,7 +127,8 @@ export function testInWords(test: CodeTest, result: RawTest, source = '', langua
   }
   const heard = result.printed ?? ''
   if (!heard) return `${call} prints nothing yet. Use \`${language === 'python' ? 'print()' : 'console.log'}\` to print.`
-  if (nearly(heard, test.prints ?? '')) return 'Almost. Check the spaces and the capital letters in what is printed.'
+  const almost = nearlyRight(test, result)
+  if (almost) return almost
   return `${call} prints something else. ${`${heard}${test.prints}`.includes('\n') ? 'Compare the two line by line.' : 'Compare the two.'}`
 }
 
@@ -135,7 +148,10 @@ export function readRun(task: CodeTask, code: string, raw: RawRun): CodeRun {
   if (raw.stopped) note = stoppedInWords(raw.stopped, source, task.language)
   else if (!right) {
     const at = raw.tests.findIndex(test => !test.ok)
-    const words = task.tests[at]?.hint ?? (raw.tests[at] ? testInWords(task.tests[at]!, raw.tests[at], source, task.language) : '')
+    const [test, result] = [task.tests[at], raw.tests[at]]
+    // An author's hint has to cover every mistake at once. This one can be named.
+    const almost = test && result && !result.stopped && inEnglish(test.hint ?? 'the') ? nearlyRight(test, result) : ''
+    const words = almost || (test?.hint ?? (raw.tests[at] ? testInWords(task.tests[at]!, raw.tests[at], source, task.language) : ''))
     note = `${passed && task.language !== 'html' ? `${passed} of ${task.tests.length} tests pass. ` : ''}${words}`
   }
   return { ...raw, code, right, passed, note }

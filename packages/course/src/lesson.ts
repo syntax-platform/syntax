@@ -71,7 +71,7 @@ type Asked = Pick<PageDoc, 'kind' | 'input' | 'before' | 'task'>
 
 /** The page without what is only looked at above it. Words and code there are part of what is asked, so they stay. */
 function withoutPictures(page: Asked): Asked {
-  const before = page.before?.filter(part => 'text' in part || ('figure' in part && part.figure.type === 'code'))
+  const before = page.before?.filter(part => 'text' in part || ('figure' in part && (part.figure.type === 'code' || part.figure.type === 'program')))
   return { ...page, before: before?.length ? before : undefined }
 }
 
@@ -87,9 +87,14 @@ function withoutOwnPicture(page: Asked): Asked {
  */
 const markOf = (page: PageDoc): string => pageSignature(withoutHints(withoutOwnPicture(withoutPictures(page))))
 
+/** A page as it was read while a line of code lost the spaces before it. */
+const withoutPushes = (page: PageDoc): PageDoc =>
+  ({ ...page, input: JSON.parse(JSON.stringify(page.input ?? null, (key, value: unknown) => (key === 'label' && typeof value === 'string' ? value.trim() : value))) as PageDoc['input'] })
+
 /** Places saved before the mark left these out. */
-const oldMarksOf = (page: PageDoc): string[] =>
-  [page, withoutPictures(page), withoutOwnPicture(withoutPictures(page))].flatMap(one => [pageSignature(one), pageSignature(withoutHints(one))])
+const oldMarksOf = (doc: PageDoc): string[] =>
+  (doc.kind === 'put-in-order' ? [doc, withoutPushes(doc)] : [doc]).flatMap(page => [page, withoutPictures(page), withoutOwnPicture(withoutPictures(page))])
+    .flatMap(one => [pageSignature(one), pageSignature(withoutHints(one))])
 
 function fresh(doc: PageDoc, rules: Page['rules'], graded: boolean, repeat = 0): Visit {
   return {
