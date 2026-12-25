@@ -12,15 +12,23 @@ describe('what an answer says', () => {
     ['7 or 8', null], ['3x', null], ['x2', null], ['seven', null], ['3 + 4', null], ['3-4', null], ['', null],
   ])('%s says %s', (label, value) => expect(numberIn(label)).toBe(value))
 
+  it('is the whole line that is built from tiles, once it is full', () => {
+    const tiles = kinds.get('build-from-tiles')!, input = tiles.input.parse(tiles.example)
+    const built = tiles.question!.reveal!(input, tiles.question!.begin(input))
+    expect(tiles.question!.says!(input, tiles.question!.begin(input))).toBe(null)
+    expect(tiles.question!.says!(input, built)).toMatch(/=/)
+  })
+
   it('is asked of the kind, whichever way the answer was given', () => {
     const choose = kinds.get('choose-one')!, keypad = kinds.get('keypad')!
     expect(choose.question!.says!({ prompt: 'p', choices: [{ id: 'a', label: '4 degrees' }, { id: 'b', label: '7' }], answer: 'b' }, 'a')).toBe(4)
     expect(choose.question!.says!(choose.example, '')).toBe(null)
+    expect(choose.question!.says!({ prompt: 'p', choices: [{ id: 'a', label: '$y = 2x$' }, { id: 'b', label: '7' }], answer: 'b' }, 'a')).toBe('$y = 2x$')
     const typed = (text: string) => keypad.question!.says!(keypad.example, { entry: [...text], cursor: { path: [], at: text.length }, tried: [text] })
     expect(typed('-2')).toBe(-2)
     expect(typed('3+4')).toBe(7)
     expect(typed('3+')).toBe(null)
-    expect(typed('x')).toBe(null)
+    expect(typed('2x+1')).toBe('2x+1')
   })
 })
 
@@ -50,4 +58,11 @@ describe('the number line', () => {
     expect(faults(line, ['30 degrees', '7 degrees'])[0]!.message).toBe('A wrong answer lands on 27, off the end of the line.')
     expect(faults(line, ['Less', 'More'])[0]!.message).toContain('not one number')
   })
+})
+
+it('checks a line over tiles and over a keypad as an author writes them', () => {
+  for (const kind of ['build-from-tiles', 'keypad']) {
+    const course = { schemaVersion: 1, levelSize: 5, id: 'c', kind: 'course', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind, before: [{ figure: line }], input: kinds.get(kind)!.example }] }] } as CourseDoc
+    expect(() => craftProblems(course, kinds)).not.toThrow()
+  }
 })
