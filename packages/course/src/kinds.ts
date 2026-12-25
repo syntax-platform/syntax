@@ -12,6 +12,7 @@ import { plotKind } from './kinds/plot.js'
 import { readCodeKind } from './kinds/read-code.js'
 import { changeAndSeeKind } from './kinds/change-and-see.js'
 import { solveCluesKind } from './kinds/solve-clues.js'
+import { passageKind } from './kinds/passage.js'
 
 export { judge as judgeChooseMany } from './kinds/choose-many.js'
 export { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput } from './kinds/fill-gaps.js'
@@ -101,7 +102,7 @@ export const textKind: KindDeclaration<{ title?: string; body: string }> = {
   input: z
     .object({
       title: z.string().max(80).optional(),
-      body: z.string().min(1, 'A text page needs a body.').max(1200, 'Keep a text page under 1200 characters; split it into two pages.'),
+      body: z.string().min(1, 'A text page needs a body.').max(1200, 'A text page holds 1200 characters. Send a longer text as a "passage" page, which is read in short pages.'),
     })
     .strict(),
   example: { title: 'Rise over run', body: 'Slope is how far a line rises for each step it runs.' },
@@ -204,6 +205,7 @@ export function builtInKinds(): KindRegistry {
     .register(fillGapsKind)
     .register(changeAndSeeKind)
     .register(solveCluesKind)
+    .register(passageKind)
 }
 
 export type { ChooseManyInput } from './kinds/choose-many.js'

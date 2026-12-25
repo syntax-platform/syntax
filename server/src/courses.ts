@@ -8,7 +8,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, craftProblems, craftProblemsAdded, kindInShort, listKinds, listOps, mixChoices, readKind, spellOut, taskOf, upgradeCourse, type CourseDoc, type OpCall } from '@syntax-platform/course'
+import { applyOps, checkCourse, craftProblems, craftProblemsAdded, kindInShort, listKinds, listOps, mixChoices, passagesInOps, readKind, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { pictureFor } from '@syntax-platform/course/pictures'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
 import { courseKinds } from '@syntax-platform/course/parts'
@@ -411,12 +411,17 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
     const long = tooMuchAtOnce(actor, all.filter(call => call.op === 'lesson.add').length, all.some(call => call.op === 'course.replace'))
     if (long) return long
     // Work only new edits. The inverse and replay operations in the log already have answers.
-    const prepared = workEdits(current.course, spellOut(ops).map(sculpted))
+    const edits = spellOut(ops).map(sculpted)
+    // A person's edits are on their screen already, as they made them.
+    const { calls, notes } = actor.kind === 'person' ? { calls: edits, notes: [] } : passagesInOps(current.course, edits)
+    const prepared = workEdits(current.course, calls)
     if (!prepared.ok) {
       log('warn', 'course.ops_refused', { courseId, fix: prepared.error, actor })
       return { ...fail(422, prepared.error), problems: prepared.problems }
     }
-    const plan = { kind: 'edit' as const, ...(summary ? { summary: summary.slice(0, 200) } : {}) }
+    // Every released MCP reads the summary back to its AI, so what was changed for it is said there.
+    const said = notes.length ? `${notes[0]} ${summary ?? ''}`.trim() : summary
+    const plan = { kind: 'edit' as const, ...(said ? { summary: said.slice(0, 200) } : {}) }
     if (actor.kind === 'person') return { ops: prepared.ops, ...plan }
     return {
       ops: mixNewChoices(prepared.ops), ...plan,
@@ -619,6 +624,12 @@ const mixNewChoices = (ops: OpCall[]): OpCall[] => ops.map(call => {
 /** A course as a save reads it: upgraded, worked out, then checked by the core. An AI's course must also teach. */
 function prepareCourse(input: unknown, actor?: Pick<Actor, 'kind'>) {
   const upgraded = upgradeCourse(input)
+  // A person's course may have been saved on their device long ago, and stays as it is.
+  if (actor?.kind !== 'person') {
+    const { course, notes } = withPassages(upgraded.input)
+    upgraded.input = course
+    upgraded.notes.push(...notes)
+  }
   const worked = workCourse(upgraded.input)
   const checked = worked.problems.length ? { ok: false as const, problems: worked.problems, warnings: [] } : checkCourse(worked.course, kinds)
   if (checked.ok && actor && actor.kind !== 'person') {

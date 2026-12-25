@@ -4,6 +4,7 @@
 import { askedTwice, certainFaults } from './certain.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
 import type { KindRegistry } from './kinds.js'
+import { lostMarks } from './kinds/passage.js'
 import type { Problem } from './problems.js'
 import { saidIn, wordCount } from './said.js'
 
@@ -11,7 +12,8 @@ export const craftFixes = {
   'reading-run': 'Put a page to do after the first or second of them, so the learner uses each thing as they meet it.',
   'reading-most': 'Add pages where the learner uses what was just explained.',
   'reading-long': 'Say one thing on this page, in two or three short sentences. Give the next thing its own page after a question, or leave it out.',
-  'page-heavy': 'Shorten the choices to a few words each, and the question to one sentence.',
+  'page-heavy': 'Shorten the choices to a few words each, and the question to one sentence. A text to read goes on a "passage" page of its own before the questions.',
+  'mark-not-there': 'Copy the words of "mark" exactly from the passage page before it, or leave "mark" out.',
   'reading-list': 'Ask with it instead: match-pairs for names and meanings, put-in-order for steps, choose-many for what belongs.',
   'nothing-to-do': 'Add pages where the learner answers, builds, orders or moves something.',
   'only-choosing': 'Let the learner make something in this lesson: put-in-order for lines or steps, keypad for a value to work out, or another page where the answer is built.',
@@ -51,7 +53,8 @@ export const READING_RUN = 2
 const SAME_WAY = 3
 
 const ONLY_CHOOSING = new Set(['choose-one', 'choose-many', 'match-pairs'])
-const isReading = (page: PageDoc) => page.kind === 'text'
+/** Pages of words with nothing to answer. */
+export const isReading = (page: Pick<PageDoc, 'kind'>) => page.kind === 'text' || page.kind === 'passage'
 const LIST_LINE = /^[ \t]*(?:[•*–-]|\d+[.)])[ \t]+\S/gm
 /** Questions about what the course said, which looking back answers and which teach nothing. A text the lesson itself
  *  is about, a poem or a sign, is fair to ask about, so only the course's own names count. */
@@ -82,13 +85,16 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
   const input = page.input as Record<string, any>
   const found: { code: Code; field: string; message: string }[] = certainFaults(page)
   if (isReading(page)) {
-    const body = String(input.body ?? '')
+    // Somebody's own writing may be about anything. An explanation is held to what a text page is held to.
+    if (page.kind === 'passage' && (input.author || input.source || input.form === 'poem')) return found
+    const field = page.kind === 'passage' ? 'text' : 'body'
+    const body = String(input[field] ?? '')
     const items = body.match(LIST_LINE)?.length ?? 0
-    if (items >= 3) found.push({ code: 'reading-list', field: 'body', message: `This is a list of ${items} things to read. Nobody learns from a list they only look at.` })
+    if (items >= 3 && (page.kind === 'text' || items > body.split('\n').filter(line => line.trim()).length / 2)) found.push({ code: 'reading-list', field, message: `This is a list of ${items} things to read. Nobody learns from a list they only look at.` })
     const long = wordCount(body)
-    if (long > READING_WORDS) found.push({ code: 'reading-long', field: 'body', message: `This is ${long} words to read, and ${READING_WORDS} is the most.` })
-    if (ABOUT_THE_COURSE.test(body)) found.push({ code: 'about-the-course', field: 'body', message: 'This talks about the course instead of the subject.' })
-    if (SENDS_AWAY.test(body)) found.push({ code: 'sends-away', field: 'body', message: 'This sends the learner out of the lesson to work somewhere else.' })
+    if (page.kind === 'text' && long > READING_WORDS) found.push({ code: 'reading-long', field: 'body', message: `This is ${long} words to read, and ${READING_WORDS} is the most.` })
+    if (ABOUT_THE_COURSE.test(body)) found.push({ code: 'about-the-course', field, message: 'This talks about the course instead of the subject.' })
+    if (SENDS_AWAY.test(body)) found.push({ code: 'sends-away', field, message: 'This sends the learner out of the lesson to work somewhere else.' })
     return found
   }
   const prompt = String(input.prompt ?? '')
@@ -158,6 +164,7 @@ function lessonProblems(lesson: LessonDoc): { code: Code; page?: number; message
   const { pages } = lesson
   const found: { code: Code; page?: number; message: string }[] = []
   const reading = pages.filter(isReading).length
+  for (const { page, message } of lostMarks(lesson)) found.push({ code: 'mark-not-there', page, message })
   const doing = pages.filter(page => !isReading(page) && page.kind !== 'read-code')
   pages.forEach((page, i) => {
     if (i >= READING_RUN && pages.slice(i - READING_RUN, i + 1).every(isReading)) found.push({ code: 'reading-run', page: i, message: `This is page ${READING_RUN + 1} of reading in a row.` })
