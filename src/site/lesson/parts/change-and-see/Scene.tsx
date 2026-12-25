@@ -100,7 +100,7 @@ function Lines({ scene, input, setting, results, locked, onSet, mark }: Of<'line
   const alone = (i: number) => now.indexOf(now[i]!) === i
   const drawing = <>{paths.map((d, i) => <path key={i} d={d} style={{ stroke: TINTS[i] }} vectorEffect="non-scaling-stroke" />)}</>
   return (
-    <div className="sx-scene sx-lesson-wide" data-scene="lines">
+    <div className="sx-scene sx-lesson-wide" data-scene="lines" data-mark={mark}>
       <div className="sx-sums">{lines.map((line, i) => <Sum key={line.name} input={input} results={results} amount={line} tint={TINTS[i]} tints={{ [by.name]: 'var(--sx-accent)' }} />)}</div>
       <div className="sx-lines">
         <Edge at={marks} top={top} unit={lines[0]!.unit} goals={goals} />
