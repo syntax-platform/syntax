@@ -126,7 +126,8 @@ export function releaseToChange(release) {
   const parsed = parseTag(tag)
   if (!parsed) return null
   const points = parseReleaseBody(release.body)
-  if (points.length === 0) return null
+  // A Stable release without notes still says that its version is out, so its written update is not taken for a Beta.
+  if (points.length === 0 && parsed.channel === 'beta') return null
   const published = String(release.published_at || release.created_at || '').slice(0, 10)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(published)) return null
   return {
@@ -233,15 +234,12 @@ async function main() {
   const currentDate = args['current-date']?.trim() || new Date().toISOString().slice(0, 10)
 
   let currentRelease = null
-  if (currentTag && currentNotesPath && existsSync(currentNotesPath)) {
-    const body = readFileSync(currentNotesPath, 'utf8')
-    if (body.trim()) {
-      currentRelease = {
-        tag_name: currentTag,
-        draft: false,
-        published_at: `${currentDate}T00:00:00Z`,
-        body,
-      }
+  if (currentTag) {
+    currentRelease = {
+      tag_name: currentTag,
+      draft: false,
+      published_at: `${currentDate}T00:00:00Z`,
+      body: currentNotesPath && existsSync(currentNotesPath) ? readFileSync(currentNotesPath, 'utf8') : '',
     }
   }
 

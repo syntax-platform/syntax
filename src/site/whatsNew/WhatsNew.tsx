@@ -1,105 +1,109 @@
-import { useEffect } from 'react'
-import { getChannel } from '../core/channel'
+import { useEffect, useState, type MouseEvent } from 'react'
+import { useLocation } from 'wouter'
+import { getSiteAccount } from '../account'
+import { logInfo } from '../core/log'
 import { Key } from '../ui/key'
 import { Sheet } from '../ui/sheet'
-import { readPile, watchPile } from '../ui/sheet/pile'
-import { changesForChannel, latestStoryForChannel, type Change } from './changes'
-import { UpdateDate, UpdateParts, UpdatePicture } from './Update'
-import { closeWhatsNew, openWhatsNew, useWhatsNewOpen, whatsNewIsDue } from './whatsNewState'
+import { readPile } from '../ui/sheet/pile'
+import { nameOf, type Change } from './changes'
+import { UpdateLine, UpdateMeta, UpdateParts, UpdatePicture } from './Update'
+import { markWhatsNewSeen, unseenChanges, useSeenOnScreen } from './whatsNewState'
 import './whatsNew.css'
 
 export const OPEN_AFTER_MS = 1200
+const LINES = 4
 
-const INTRO_OVERLAY = '[role="dialog"][aria-label="Welcome to Syntax"]'
+/** Nothing else is open, moving or being typed in, and the first screen has gone. */
+const isClear = () =>
+  !document.hidden &&
+  !readPile().length &&
+  document.documentElement.dataset.travel === undefined &&
+  !document.querySelector('#boot, [aria-modal="true"], [role="menu"]') &&
+  !document.activeElement?.matches('input, textarea, select, [contenteditable]')
 
 /**
- * What's New: the latest update with something to show, in a pop-up, with every update one press away on the What's New page. It opens by
- * itself once after an update (when `mayOpenNow`, so never over a lesson, welcome, or the intro overlay).
+ * What's New: everything since the version someone last saw, in one pop-up that opens by itself, once. It waits for a
+ * place where it may (`mayOpenNow`: Home and the Library, so never a lesson or the welcome) and for a quiet moment there.
  */
 export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
-  const open = useWhatsNewOpen()
+  const [news, setNews] = useState<readonly Change[]>([])
+  const [open, setOpen] = useState(false)
+  const [, navigate] = useLocation()
+  useSeenOnScreen(open)
 
-  // Wait for the screen (and any welcome intro overlay) to finish before opening.
   useEffect(() => {
     if (!mayOpenNow) return
     let timer: number | undefined
-    let observer: MutationObserver | undefined
-    let stopWaiting: (() => void) | undefined
-
-    // It opens by itself, so it waits until nothing else is open.
-    const openWhenClear = () => {
-      stopWaiting?.()
-      stopWaiting = undefined
-      if (readPile().length) stopWaiting = watchPile(() => { if (!readPile().length) openWhenClear() })
-      else if (document.documentElement.dataset.travel !== undefined) {
-        timer = window.setTimeout(openWhenClear, 80)
-      } else if (!document.querySelector(INTRO_OVERLAY) && whatsNewIsDue()) openWhatsNew('update')
+    const look = () => {
+      const unseen = unseenChanges(getSiteAccount()?.createdAt)
+      if (!unseen.length) return
+      if (!isClear()) {
+        timer = window.setTimeout(look, OPEN_AFTER_MS)
+        return
+      }
+      logInfo('whats-new', 'whats_new.opened', "Opened What's New.", { updates: unseen.length })
+      setNews(unseen)
+      setOpen(true)
     }
-
-    const schedule = () => {
-      if (timer !== undefined) return
-      timer = window.setTimeout(openWhenClear, OPEN_AFTER_MS)
-    }
-
-    if (!document.querySelector(INTRO_OVERLAY)) {
-      schedule()
-    } else if (typeof MutationObserver !== 'undefined') {
-      observer = new MutationObserver(() => {
-        if (!document.querySelector(INTRO_OVERLAY)) {
-          observer?.disconnect()
-          observer = undefined
-          schedule()
-        }
-      })
-      observer.observe(document.body, { childList: true })
-    }
-
+    timer = window.setTimeout(look, OPEN_AFTER_MS)
     return () => {
-      observer?.disconnect()
-      stopWaiting?.()
-      if (timer !== undefined) window.clearTimeout(timer)
+      window.clearTimeout(timer)
+      setOpen(false)
     }
   }, [mayOpenNow])
 
-  const visible = changesForChannel(getChannel())
-  const latest = latestStoryForChannel(getChannel()) ?? visible[0]
+  const close = () => {
+    markWhatsNewSeen()
+    setOpen(false)
+  }
+
+  // The browser's own way there would be stopped by the pop-up, which takes its step out of the history as it closes.
+  const seeAll = (event: MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    navigate('/whats-new')
+    close()
+  }
+
+  const headline = news.find(change => change.picture) ?? news[0]
+  const others = news.filter(change => change !== headline)
   return (
     <Sheet
       open={open}
-      onClose={closeWhatsNew}
+      onClose={close}
       title="What's New"
       testId="whats-new"
       width="reading"
       footer={
         <>
-          {visible.length > 1 && (
-            <Key size="small" width="words" tone="quiet" href="/whats-new" data-testid="whats-new-all" onClick={closeWhatsNew}>
-              See All Updates
-            </Key>
-          )}
-          <Key size="small" width="words" data-testid="whats-new-close" onClick={closeWhatsNew}>
+          <Key size="small" width="words" tone="quiet" href="/whats-new" data-testid="whats-new-all" onClick={seeAll}>
+            See All Updates
+          </Key>
+          <Key size="small" width="words" data-testid="whats-new-close" onClick={close}>
             Close
           </Key>
         </>
       }
     >
-      <div className="sx-whats-new" data-testid="whats-new-list">
-        {latest && <Update change={latest} />}
-      </div>
+      {headline && (
+        <div className="sx-whats-new" data-testid="whats-new-list">
+          <article data-testid="whats-new-headline">
+            <UpdatePicture change={headline} />
+            <UpdateMeta change={headline} day />
+            <h2 className="sx-news-name">{nameOf(headline)}</h2>
+            {headline.intro && <p className="sx-news-intro">{headline.intro}</p>}
+            {!others.length && <UpdateParts change={headline} onGo={close} />}
+          </article>
+          {others.length > 0 && (
+            <section>
+              <h3 className="sx-news-also">{others.length} More Since Your Last Visit</h3>
+              <ul className="sx-news-lines">
+                {others.slice(0, LINES).map(change => <UpdateLine key={change.id} change={change} onGo={close} />)}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
     </Sheet>
-  )
-}
-
-function Update({ change }: { change: Change }) {
-  return (
-    <article className="sx-whats-new-update" data-testid="whats-new-update">
-      <UpdatePicture change={change} />
-      <div className="sx-whats-new-words">
-        <UpdateDate change={change} />
-        {change.name && <h2>{change.name}</h2>}
-        {change.intro && <p>{change.intro}</p>}
-      </div>
-      <UpdateParts change={change} onGo={closeWhatsNew} />
-    </article>
   )
 }

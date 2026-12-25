@@ -1,15 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { CHANGES, latestStoryForChannel, oneForEachVersion, type Change } from '../whatsNew/changes'
+import { byDay, CHANGES, changesForChannel, changesSince, nameOf, oneForEachVersion, type Change } from '../whatsNew/changes'
 import { OPEN_AFTER_MS, WhatsNew } from '../whatsNew/WhatsNew'
 import { UpdateParts } from '../whatsNew/Update'
 import { WhatsNewPage } from '../whatsNew/WhatsNewPage'
-import { openWhatsNew, resetWhatsNewForTest, WHATS_NEW_SEEN_KEY, whatsNewIsDue } from '../whatsNew/whatsNewState'
+import { markWhatsNewSeen, SEEN_AFTER_MS, unseenChanges, WHATS_NEW_SEEN_KEY } from '../whatsNew/whatsNewState'
 
-const STORY = latestStoryForChannel('beta')!
+const NEWEST = CHANGES[0]!
+const seen = () => localStorage.getItem(WHATS_NEW_SEEN_KEY)
+const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+const shown = () => screen.queryByTestId('whats-new')
+const release = (version: string, lead: string, channel?: 'beta'): Change => ({ id: `release-${version}`, version, date: '2026-12-24', ...(channel && { channel }), parts: [{ title: 'Highlights', points: [{ lead, text: '.' }] }] })
+const written = (version: string, date = '2026-12-24'): Change => ({ id: version, version, date, name: `About ${version}`, parts: [] })
 
+let hidden = false
 beforeEach(() => {
   localStorage.clear()
+  hidden = false
+  vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden)
+  vi.useFakeTimers()
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
     matches: false,
     media: query,
@@ -22,92 +31,179 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
-  resetWhatsNewForTest()
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+  document.body.innerHTML = ''
 })
 
-describe("What's New", () => {
-  it('is due once per update, only for someone who was here before', () => {
-    expect(whatsNewIsDue(localStorage, false)).toBe(false)
-    expect(localStorage.getItem(WHATS_NEW_SEEN_KEY)).toBe(STORY.id)
-    localStorage.setItem(WHATS_NEW_SEEN_KEY, 'an-older-update')
-    expect(whatsNewIsDue(localStorage, false)).toBe(true)
-    localStorage.clear()
-    expect(whatsNewIsDue(localStorage, true)).toBe(true)
+describe('what is new to someone', () => {
+  it('is everything since the version they last saw, small ones too', () => {
+    // What every device holds today: the last update that had a picture.
+    localStorage.setItem(WHATS_NEW_SEEN_KEY, 'v0.2.5')
+    const unseen = unseenChanges()
+    expect(unseen[0]).toBe(NEWEST)
+    expect(unseen).toEqual(CHANGES.slice(0, CHANGES.findIndex(change => change.id === 'v0.2.5')))
+    markWhatsNewSeen()
+    expect(unseenChanges()).toEqual([])
   })
 
-  it('opens by itself after an update, closes with Escape, and stays closed after', () => {
-    localStorage.setItem(WHATS_NEW_SEEN_KEY, 'an-older-update')
-    vi.useFakeTimers()
+  it('goes by the version where the entry itself is gone or renamed', () => {
+    const list = [written('v0.2.10'), written('v0.2.9'), written('v0.2.8')]
+    const ids = (id: string) => changesSince(id, list).map(change => change.id)
+    expect(ids('release-v0.2.9-beta')).toEqual(['v0.2.10'])
+    expect(ids('release-v0.2.8-beta.20261224.136')).toEqual(['v0.2.10', 'v0.2.9'])
+    expect(ids('release-v0.2.7')).toHaveLength(3)
+    // Seen in a newer copy than this one.
+    expect(ids('v0.3.0')).toEqual([])
+    expect(ids('nothing-we-know')).toEqual(['v0.2.10'])
+  })
+
+  it('is the newest alone on a new device, and nothing for an account younger than it', () => {
+    expect(unseenChanges('2026-12-01T10:00:00Z')).toEqual([NEWEST])
+    expect(seen()).toBeNull()
+    expect(unseenChanges(`${NEWEST.date}T10:00:00Z`)).toEqual([])
+    expect(seen()).toBe(NEWEST.id)
+  })
+
+  it('is never taken back by an older copy of Syntax', () => {
+    localStorage.setItem(WHATS_NEW_SEEN_KEY, 'v9.0.0')
+    markWhatsNewSeen()
+    expect(unseenChanges()).toEqual([])
+    expect(seen()).toBe('v9.0.0')
+  })
+})
+
+describe("the What's New pop-up", () => {
+  beforeEach(() => localStorage.setItem(WHATS_NEW_SEEN_KEY, 'v0.2.5'))
+
+  it('opens once after an update, with the rest of what was missed under it', () => {
     const { unmount } = render(<WhatsNew mayOpenNow />)
-    expect(screen.queryByTestId('whats-new')).toBeNull()
-    act(() => vi.advanceTimersByTime(OPEN_AFTER_MS))
-    vi.useRealTimers()
-    expect(screen.getByTestId('whats-new').textContent).toContain(STORY.parts[0]!.points[0]!.lead)
-    // The latest update alone; every update is one press away on the What's New page.
-    expect(screen.getAllByTestId('whats-new-update')).toHaveLength(1)
+    expect(shown()).toBeNull()
+    wait(OPEN_AFTER_MS)
+    const unseen = unseenChanges()
+    expect(screen.getByTestId('whats-new-headline').textContent).toContain(nameOf(unseen.find(change => change.picture) ?? NEWEST))
+    expect(shown()!.textContent).toContain(`${unseen.length - 1} More`)
+    expect(screen.getAllByTestId('whats-new-update').length).toBeLessThan(6)
     expect(screen.getByTestId('whats-new-all').getAttribute('href')).toBe('/whats-new')
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(screen.queryByTestId('whats-new')).toBeNull()
-    expect(localStorage.getItem(WHATS_NEW_SEEN_KEY)).toBe(STORY.id)
+    expect(shown()).toBeNull()
+    expect(seen()).toBe(NEWEST.id)
     unmount()
-    vi.useFakeTimers()
     render(<WhatsNew mayOpenNow />)
-    act(() => vi.advanceTimersByTime(OPEN_AFTER_MS))
-    vi.useRealTimers()
-    expect(screen.queryByTestId('whats-new')).toBeNull()
+    wait(OPEN_AFTER_MS * 3)
+    expect(shown()).toBeNull()
   })
 
-  it('never opens by itself where it may not, and opens again on request', () => {
-    localStorage.setItem(WHATS_NEW_SEEN_KEY, 'an-older-update')
-    vi.useFakeTimers()
-    render(<WhatsNew mayOpenNow={false} />)
-    act(() => vi.advanceTimersByTime(OPEN_AFTER_MS))
-    vi.useRealTimers()
-    expect(screen.queryByTestId('whats-new')).toBeNull()
-    act(() => openWhatsNew('menu'))
-    expect(screen.getByTestId('whats-new')).toBeTruthy()
-  })
-
-  it('waits until the Welcome Intro overlay finishes before opening', async () => {
-    localStorage.setItem(WHATS_NEW_SEEN_KEY, 'an-older-update')
-    const overlay = document.createElement('div')
-    overlay.setAttribute('role', 'dialog')
-    overlay.setAttribute('aria-label', 'Welcome to Syntax')
-    document.body.appendChild(overlay)
-
-    vi.useFakeTimers()
+  it('leads to every update, and closes', () => {
     render(<WhatsNew mayOpenNow />)
-    act(() => vi.advanceTimersByTime(OPEN_AFTER_MS * 2))
-    expect(screen.queryByTestId('whats-new')).toBeNull()
-
-    await act(async () => {
-      overlay.remove()
-      await Promise.resolve()
-    })
-    act(() => vi.advanceTimersByTime(OPEN_AFTER_MS))
-    vi.useRealTimers()
-    expect(screen.getByTestId('whats-new')).toBeTruthy()
+    wait(OPEN_AFTER_MS)
+    fireEvent.click(screen.getByTestId('whats-new-all'))
+    expect(window.location.pathname).toBe('/whats-new')
+    expect(shown()).toBeNull()
+    expect(seen()).toBe(NEWEST.id)
+    window.history.replaceState(null, '', '/')
   })
 
-  it('shows every version with the newest one open, and says what is only on Beta', () => {
+  it('counts as seen once it was on screen, and not before', () => {
+    const { unmount } = render(<WhatsNew mayOpenNow />)
+    wait(OPEN_AFTER_MS)
+    expect(shown()).toBeTruthy()
+    hidden = true
+    fireEvent(document, new Event('visibilitychange'))
+    wait(SEEN_AFTER_MS * 5)
+    expect(seen()).toBe('v0.2.5')
+    unmount()
+    hidden = false
+    render(<WhatsNew mayOpenNow />)
+    wait(OPEN_AFTER_MS)
+    wait(SEEN_AFTER_MS)
+    expect(seen()).toBe(NEWEST.id)
+  })
+
+  it('stays away from a lesson, and comes on the way back', () => {
+    const { rerender } = render(<WhatsNew mayOpenNow={false} />)
+    wait(OPEN_AFTER_MS * 3)
+    expect(shown()).toBeNull()
+    expect(seen()).toBe('v0.2.5')
+    rerender(<WhatsNew mayOpenNow />)
+    wait(OPEN_AFTER_MS)
+    expect(shown()).toBeTruthy()
+  })
+
+  it.each([
+    ['the first screen', '<div id="boot"></div>'],
+    ['another pop-up', '<div role="dialog" aria-modal="true"></div>'],
+    ['an open menu', '<div role="menu"></div>'],
+  ])('waits for %s to go, however long that takes', (_, html) => {
+    const other = document.createElement('div')
+    other.innerHTML = html
+    document.body.append(other)
+    render(<WhatsNew mayOpenNow />)
+    wait(OPEN_AFTER_MS * 10)
+    expect(shown()).toBeNull()
+    other.remove()
+    wait(OPEN_AFTER_MS)
+    expect(shown()).toBeTruthy()
+  })
+
+  it('does not take the keyboard from someone who is typing', () => {
+    const field = document.createElement('input')
+    document.body.append(field)
+    field.focus()
+    render(<WhatsNew mayOpenNow />)
+    wait(OPEN_AFTER_MS * 3)
+    expect(shown()).toBeNull()
+    field.blur()
+    wait(OPEN_AFTER_MS)
+    expect(shown()).toBeTruthy()
+  })
+})
+
+describe("the What's New page", () => {
+  it('tells the newest in full, then every other version a day at a time', () => {
     const onTryBeta = vi.fn()
     render(<WhatsNewPage channel="stable" onTryBeta={onTryBeta} />)
-    const rows = screen.getAllByTestId('whats-new-page-update')
-    expect(rows).toHaveLength(CHANGES.length)
-    expect(rows.map(row => row.querySelector('details')!.open)).toEqual(rows.map((_, i) => i === 0))
+    const newest = changesForChannel('stable')[0]!
+    const others = CHANGES.filter(change => change !== newest)
+    expect(screen.getByTestId('whats-new-latest').textContent).toContain(nameOf(newest))
+    expect(screen.getAllByTestId('whats-new-day')).toHaveLength(byDay(others).length)
+    for (const more of screen.getAllByTestId('whats-new-day-all')) fireEvent.click(more)
+    expect(screen.getAllByTestId('whats-new-update').length + screen.getAllByTestId('whats-new-headline').length).toBe(others.length)
     fireEvent.click(screen.getAllByTestId('whats-new-try-beta')[0]!)
     expect(onTryBeta.mock.calls[0]?.[0]).toContain('?channel=beta')
   })
 
+  it('finds an older one by its words, its version or its day', () => {
+    render(<WhatsNewPage channel="beta" />)
+    const find = (value: string) => {
+      fireEvent.change(screen.getByTestId('whats-new-search'), { target: { value } })
+      return screen.queryAllByTestId('whats-new-update').map(row => row.querySelector('summary')!.textContent)
+    }
+    expect(find('charts safari').join()).toContain('Charts on iPhone')
+    expect(find('v0.2.22').join()).toContain('Charts on iPhone')
+    expect(find('12 december').join()).toContain('Clocks and Leftovers')
+    expect(find('zzz')).toHaveLength(0)
+    expect(screen.getByRole('status').textContent).toBe('No update says that.')
+  })
+})
+
+describe('the list of updates', () => {
   it('has one entry for each version: the written one, or what its release notes said', () => {
-    const release = (version: string, lead: string, channel?: 'beta'): Change => ({ id: `release-${version}`, version, date: '2026-12-24', ...(channel && { channel }), parts: [{ title: 'Highlights', points: [{ lead, text: '.' }] }] })
-    const written: Change = { id: 'v0.3.0', version: 'v0.3.0', date: '2026-12-25', name: 'Written', parts: [] }
     const betas = [release('v0.4.0-beta.20261224.3', 'Second.', 'beta'), release('v0.4.0-beta.20261224.2', 'First.', 'beta'), release('v0.3.0-beta.20261224.1', 'Told already.', 'beta'), release('v0.2.9', 'Older.')]
-    const list = oneForEachVersion(betas, [written])
+    const update = written('v0.3.0', '2026-12-25')
+    const list = oneForEachVersion(betas, [update])
     expect(list.map(change => [change.version, change.channel])).toEqual([['v0.3.0', 'beta'], ['v0.4.0', 'beta'], ['v0.2.9', undefined]])
     expect(list[1]!.parts[0]!.points.map(point => point.lead)).toEqual(['Second.', 'First.'])
     // Once the version is on Stable, its written entry is there for everybody.
-    expect(oneForEachVersion([release('v0.3.0', 'Notes.')], [written])).toEqual([written])
+    expect(oneForEachVersion([release('v0.3.0', 'Notes.')], [update])).toEqual([update])
+  })
+
+  it('keeps a version on Stable when its notes, or a whole release, are missing', () => {
+    const silent: Change = { ...release('v0.3.1', ''), parts: [{ title: 'Highlights', points: [] }] }
+    const list = oneForEachVersion([silent], [written('v0.3.2'), written('v0.3.1'), written('v0.3.0')])
+    expect(list.map(change => [change.version, change.channel])).toEqual([['v0.3.2', 'beta'], ['v0.3.1', undefined], ['v0.3.0', undefined]])
+    // Nothing was written or said about it, so there is nothing to show.
+    expect(oneForEachVersion([silent], [])).toEqual([])
   })
 
   it('credits a change to its authors in plain words, each linking to GitHub', () => {
