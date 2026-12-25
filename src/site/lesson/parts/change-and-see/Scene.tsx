@@ -26,7 +26,7 @@ function along(table: readonly number[], part: number): number {
 }
 /** A place the question names is on the scale from the start. One it leaves to be found is there once it is found. */
 const toldGoals = (goals: readonly number[], prompt: string, mark?: string) =>
-  goals.filter(goal => mark === 'right' || mark === 'shown' || new RegExp(`(?<![\\d.])${String(Math.abs(goal)).replace('.', '\\.')}(?![\\d]|\\.\\d)`).test(prompt.replace(/,(?=\d{3})/g, '')))
+  goals.filter(goal => mark === 'right' || mark === 'shown' || new RegExp(`(?:^|[^\\d.])${String(Math.abs(goal)).replace('.', '\\.')}(?![\\d]|\\.\\d)`).test(prompt.replace(/,(?=\d{3})/g, '')))
 const shared = (stops: readonly number[]) => Math.max(1, stops.length - 1)
 
 function useStops(input: ChangeAndSeeInput, control: ChangeAndSeeControl, setting: Setting) {
