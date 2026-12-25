@@ -28,7 +28,8 @@ const code: ExampleLesson = { name: 'Free Delivery', level: 'beginner', pages: [
     ],
     why: '12 is not more than 20, so Python skips the line under `if` and goes on to the last one.' } },
   text(
-    'An `if` holds back only the lines pushed in under it. When the answer to its question is no, Python skips those and goes on with the rest.',
+    'An **`if`** asks about `total`. On yes, Python goes into the lines pushed in under it. On no, it jumps to the next line at the edge.',
+    '`print("Thank you")` stands at the edge, so both ways lead to it.',
   ),
   { kind: 'keypad', before: python('total = 18\nif total > 20:\n    fee = 0\nelse:\n    fee = 4\nprint(total + fee)', '`else` is for every other time.'), input: {
     prompt: 'What number does this print?', sameAs: '22', form: 'number',
@@ -74,7 +75,8 @@ const language: ExampleLesson = { name: 'Is That Too Much?', level: 'beginner', 
     mistakes: [{ put: 'Deux', say: '**Deux** is two. That was her answer at the cheese.' }, { put: 'euros', say: '**Euros** names the money and asks nothing.' }],
     why: '**C\'est combien ?** works for anything you can point at.' } },
   text(
-    'Point at anything and ask **C\'est combien ?** The words never change. They say "it is how much?", and everyday French leaves them in that order.',
+    '**C\'est** is "it is", and **combien** is "how much".',
+    'Nothing in the question names the scarf, so your finger has to. The same words then work for a cheese, a scarf or a hat.',
   ),
   { kind: 'match-pairs', before: scene('She counts coins into your hand: **un** (uhn), **deux** (duh), **trois** (trwah), **quatre** (KAT-ruh), **cinq** (sank).'), input: {
     prompt: 'You hear these prices. What do you pay?',
@@ -105,26 +107,28 @@ const maths: ExampleLesson = { name: 'Which Gym Is Cheaper?', level: 'middle-sch
   { kind: 'keypad', before: scene('A gym asks 20 dollars to join, then 5 for each visit.'), input: {
     prompt: 'What do you pay for 3 visits, in dollars?', sameAs: '35', form: 'number',
     mistakes: [{ entry: '15', say: 'That pays for the 3 visits and leaves out joining.' }, { entry: '75', say: 'That pays the 20 at every visit. You join once.' }],
-    whyRight: '3 visits cost $5 \\times 3 = 15$, and joining costs 20. $15 + 20 = 35$.' } },
+    whyRight: 'You pay 5 again at every visit, but 20 only once.\n$5 \\times 3 + 20 = 35$' } },
   { kind: 'keypad', before: scene('The same gym: 20 to join, then 5 for each visit.'), input: {
     prompt: 'And for 10 visits?', sameAs: '70', form: 'number',
     mistakes: [{ entry: '50', say: 'That pays for the 10 visits and leaves out joining.' }, { entry: '250', say: 'That pays the 20 at every visit. You join once.' }],
-    whyRight: '$5 \\times 10 = 50$ for the visits, and $50 + 20 = 70$.' } },
+    whyRight: '7 visits more cost $7 \\times 5 = 35$ more. The 20 for joining is paid already.\n$5 \\times 10 + 20 = 70$' } },
   text(
-    'For $x$ visits you pay $5x + 20$: 5 for every visit, and 20 once, however often you go.',
+    'Write $x$ for the number of visits, whatever it turns out to be.',
+    'Each visit adds 5, so $x$ visits add $5x$. You join once, so 20 is added once:',
+    '$5x + 20$',
   ),
   { kind: 'keypad', before: scene('Another gym is free to join and asks 10 a visit. The first one still asks 20 to join, then 5 a visit.'), input: {
     prompt: 'For 1 visit, how many dollars cheaper is the free gym?', sameAs: '15', form: 'number',
     mistakes: [{ entry: '5', say: 'That compares one visit alone. The first gym also asks 20 for joining.' }, { entry: '10', say: 'That is what the free gym costs. How much is the other one?' }],
-    whyRight: 'The first gym costs $20 + 5 = 25$ for one visit. The free one costs 10, which is 15 less.' } },
+    whyRight: 'Joining puts the first gym 20 behind, and one visit there wins back 5.\n$20 - 5 = 15$' } },
   { kind: 'keypad', before: scene('The same two gyms: 20 to join and 5 a visit, or free to join and 10 a visit.'), input: {
     prompt: 'At how many visits do both cost the same?', sameAs: '4', form: 'number',
     mistakes: [{ entry: '2', say: 'At 2 visits the free gym costs 20, which pays only for joining the other one.' }],
-    whyRight: 'Each visit costs 5 less at the first gym, so 4 visits win back the 20 for joining. Both cost 40.' } },
+    whyRight: 'The first gym starts 20 behind, and each visit wins back 5, because it costs 5 and not 10.\n$20 \\div 5 = 4$' } },
   { kind: 'keypad', before: scene('The same two gyms with letters, one step a line:\n\n$10x = 5x + 20$\n\nTake $5x$ from both sides: $5x = 20$\n\nDivide both sides by 5: $x = 4$'), input: {
     prompt: 'Now you: $8x = 3x + 30$. What is $x$?', sameAs: '6', form: 'number',
     mistakes: [{ entry: '30/11', say: 'You added $3x$ to the left, and it still stands on the right.' }, { entry: '30', say: 'That is $5x$. You want one $x$.' }],
-    whyRight: 'Take $3x$ from both sides: $5x = 30$. Divide by 5: $x = 6$. Check: $48 = 18 + 30$.' } },
+    whyRight: '$3x$ is on both sides, so it can go from both: $5x = 30$\nFive $x$ share the 30: $x = 6$' } },
   { kind: 'choose-one', before: scene('Somebody solved $7x = 4x + 12$ like this.\n\nLine 1: $11x = 12$\n\nLine 2: $x = 12 \\div 11$'), input: {
     prompt: 'What went wrong in line 1?', answer: 'added',
     choices: [
@@ -135,7 +139,7 @@ const maths: ExampleLesson = { name: 'Which Gym Is Cheaper?', level: 'middle-sch
   { kind: 'keypad', before: scene('Plan A: 15 a month, and 2 for each gigabyte.\n\nPlan B: nothing a month, and 5 for each gigabyte.'), input: {
     prompt: 'At how many gigabytes do they cost the same?', sameAs: '5', form: 'number',
     mistakes: [{ entry: '3', say: 'You divided 15 by 5 and left out the 2 that plan A asks for each gigabyte.' }, { entry: '15/7', say: 'You added the 2 to the 5, and they belong to different plans.' }],
-    whyRight: '$5x = 2x + 15$, so $3x = 15$ and $x = 5$. Both cost 25 dollars.' } },
+    whyRight: 'Both cost the same: $5x = 2x + 15$\nTake $2x$ from both sides: $3x = 15$\nDivide by 3: $x = 5$' } },
 ] }
 
 const puzzles: ExampleLesson = { name: 'Cross It Out', level: 'beginner', pages: [
@@ -156,7 +160,8 @@ const puzzles: ExampleLesson = { name: 'Cross It Out', level: 'beginner', pages:
     pairs: [{ id: 'cleo', left: 'Cleo', right: 'Thursday' }, { id: 'amir', left: 'Amir', right: 'Tuesday' }, { id: 'dov', left: 'Dov', right: 'Monday' }, { id: 'bea', left: 'Bea', right: 'Wednesday' }],
     why: 'Monday and Thursday are left, and Cleo cannot have Monday. So Cleo has Thursday, and Monday goes to Dov.' } },
   text(
-    'Everybody has one day. So when all days but one are crossed out for somebody, that one is theirs, and you can cross it out for the others.',
+    'No two friends share a day. So the day you give to one is crossed out for all the others, and that can leave one of them with a single day.',
+    'That\'s how a clue about Bea settled Amir. After each day you give away, look at the others again.',
   ),
   { kind: 'keypad', before: scene('Seven seats in a row, 1 to 7. Ida is not in 1, 2 or 3. She is not in 6.'), input: {
     prompt: 'How many seats can Ida still have?', sameAs: '3', form: 'number',
@@ -200,7 +205,8 @@ const science: ExampleLesson = { name: 'Cold After a Warm Swim', level: 'middle-
     items: [{ id: 'both', label: 'Wet, with a fan' }, { id: 'wet', label: 'Wet, no fan' }, { id: 'dry', label: 'Dry, with a fan' }],
     why: 'The dry one stays at 25 °C. Both wet ones fall below it, and the fan makes the wet one colder still.' } },
   text(
-    'The fastest particles of water break away into the air as a gas, so the water left behind is colder. That is **evaporation**, and wind speeds it up.',
+    'Some particles in the water move faster than others, and only the fastest break away as a gas. That is **evaporation**.',
+    'The slow ones stay, so the water gets colder and takes heat from the skin. Wind carries the gas off before it can fall back, so more gets away.',
   ),
   { kind: 'put-in-order', input: {
     prompt: 'What happens to one drop on a warm arm?',
@@ -240,7 +246,8 @@ const history: ExampleLesson = { name: 'The Street Cut in Two', level: 'middle-s
     ],
     why: 'Hospitals need the doctors and factories need the engineers, and both are leaving.' } },
   text(
-    'On 13 August 1961 soldiers rolled barbed wire across Berlin, and soon the **Berlin Wall** stood there. The rest of the border had been shut since 1952. But half of Berlin belonged to the West, so until that day anybody could leave by taking a train across town.',
+    'East Germany shut its border in 1952. But half of Berlin was the West\'s, so crossing a street still got you out.',
+    'So on 13 August 1961 the government ran barbed wire through the city. It became the **Berlin Wall**.',
   ),
   { kind: 'fill-gaps', input: {
     prompt: 'Say why the government acted that summer.', text: 'So many ___ were leaving that East Germany ___, so it closed the way ___.',

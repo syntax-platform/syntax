@@ -41,7 +41,7 @@ export type PlannedWord = z.infer<typeof PlannedWord>
 export const PlannedLesson = z.object({
   name: z.string().trim().min(1).max(80),
   can: z.string().trim().min(1).max(200).describe('What they can do after it: "predict what a loop prints".'),
-  teach: z.string().trim().min(1).max(600).describe('What they try first, what they notice, then its name.'),
+  teach: z.string().trim().min(1).max(600).describe('What happens, step by step: which thing does what to which, and what that makes happen next. Then its name.'),
   by: z.string().trim().max(300).optional().describe('Required. The page they find it out on, its kind first: "keypad: how long the pool takes with one pump, then two, then four".'),
   words: z.array(PlannedWord).max(12).default([]).describe('New words it needs, with plain meanings.'),
   trap: z.string().trim().max(240).optional().describe('Required. The usual mistake, and the answer it gives.'),
@@ -54,13 +54,13 @@ export const PlanInput = z.object({
   level: z.enum(LEVELS).optional().describe('Required. What they said, or what their request shows.'),
   learner: z.string().trim().min(1).max(300).describe('Who it is for and what they know.'),
   request: z.enum(['ready', 'open', 'school']).optional().describe('ready: you know the level and what they want, or asked already, or they want to begin. open: not yet. school: a test, class or assignment, and you have not asked for the task sheet.'),
-  key: z.string().max(40).optional().describe('From the first answer, for the second call.'),
+  key: z.string().max(40).optional().describe('From the first answer.'),
   name: z.string().trim().min(1).max(80).optional(),
   picture: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
   goal: z.string().trim().min(20).max(280).optional().describe('What they can do at the end.'),
-  knows: z.array(z.string().max(60)).max(40).optional().describe('Special words they know already.'),
+  knows: z.array(z.string().max(60)).max(40).optional().describe('Words they know already.'),
   lessons: z.array(PlannedLesson).optional(),
-  later: z.array(z.string().max(80)).max(12).optional().describe('Parts to make later, by name.'),
+  later: z.array(z.string().max(80)).max(12).optional().describe('Parts for later, by name.'),
 })
 export type PlanInput = z.infer<typeof PlanInput>
 
@@ -147,7 +147,7 @@ function levelNotes(level: Level): { ways: string; did: string; explanation: str
 
 const EXAMPLE = {
   name: 'Change the Price', can: 'change a stored price and say what prints',
-  teach: 'the till prints the price twice, with a new value stored in between; they notice only the later print changed; that is changing a variable',
+  teach: '`price = 9` puts 9 under the name `price`; `print(price)` looks there and shows 9; `price = 7` takes the 9 away and puts 7 there, and what is on the screen already stays; the next print looks again and shows 7; `price` is a variable',
   by: 'keypad: work out what the second print shows',
   words: [{ word: 'variable', means: 'a name for a value the program keeps' }], trap: 'thinking the first print changes too, and answering 9 and 9',
 }
@@ -556,8 +556,8 @@ export function howToMend(problems: readonly { at: string }[]): string {
 export const lessonFixes = {
   'lesson-short': `Let them try it two or three times, name it, then have them use it a step harder each time. ${LESSON_PAGES.least} to ${LESSON_PAGES.most} pages.`,
   'ends-telling': 'End on a question: a new case where the usual mistake gives a tempting answer. The last thing said goes in its "why".',
-  'telling-long': 'Say what is true of every case, and because of what, in one or two sentences. Leave out the sum they have just done. A reason for one case goes in the "why" of its question.',
-  'not-explained': 'Add a text page after the first two or three questions: what is true of every case, and because of what, in one or two sentences.',
+  'telling-long': 'Cut what they could already say from the pages before. Keep what does what to which, and what that makes happen. Add nothing.',
+  'not-explained': 'Add a text page after the first two or three questions, 45 words at most: what does what to which, so that one thing leads to the next, and nothing they could already say.',
   'opens-telling': 'Start with the page after it, so they try first. What they need to try it goes in "before".',
   'many-new-words': 'Keep the word this page is about. Take the others out of it, and give each to the page where it is first used, with its meaning in "before".',
   'tells-more': `Leave a text page out, or make it a page to do: ${DOING_FOR_EACH} pages to do for each page to read.`,
@@ -968,7 +968,7 @@ function kindsText(kinds: KindRegistry, { subject, topic, ...plan }: Plan): stri
 const byIn = (by: string, offers: Offers) => (namedBy({ by }).every(kind => offers.get(kind)) ? by : by.replace(/^[^:]*:\s*/, '')).replace(/[.]$/, '')
 const briefOf = (plan: Plan, lesson: Plan['lessons'][number], number: number, whole: boolean, offers: Offers) => [
   `Lesson ${number}, "${lesson.name}" (lessonId "${lesson.id}").${whole ? ` After it the learner can ${lesson.can.replace(/[.]$/, '')}.` : ''}`,
-  ...(whole ? [`The way in: ${lesson.teach.replace(/[.]$/, '')}.`] : []),
+  ...(whole ? [`What happens in it, step by step: ${lesson.teach.replace(/[.]$/, '')}.`] : []),
   ...(lesson.by ? [`They find it out on ${byAsking(wayOf(plan.subject, plan.topic), offers) ? 'the first two or three pages, with one thing changed each time' : 'page 1 or 2'}: ${byIn(lesson.by, offers)}.`] : []),
   ...(lesson.words.length ? [`New words: ${lesson.words.map(({ word, means }) => (whole ? `${word} (${means.replace(/[.]$/, '')})` : word)).join('; ')}.`] : []),
   ...(lesson.trap ? [`Catch this mistake: ${lesson.trap.replace(/[.]$/, '')}.`] : []),
@@ -997,7 +997,7 @@ function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, kinds
   return [
     start,
     wordsFor(part('Write'), kinds),
-    `# Explaining at this level: ${LEVEL_NAMES[level]}\n\n${whole ? `${ways}\n\n` : ''}The questions explain, each with its own reason after it. Then a text page says once what is true of every case, and because of what, in one or two sentences. Here is one.\n\nWhat they had just done: ${did}\n\nThe text page after it:\n\n> ${explanation.replaceAll('\n', '\n> ')}\n\nIt names one new word at most; explain another in "before", on the page that first uses it. Amounts, steps and names they need go in "before", on the page where they use them. Speak to the learner as "you"; a scene has a named person only when two have to be told apart.`,
+    `# Explaining at this level: ${LEVEL_NAMES[level]}\n\n${whole ? `${ways}\n\n` : ''}The questions explain, each with its reason after it. Then one text page says what they could not say yet. Here is one.\n\nWhat they had just done: ${did}\n\nThe text page after it:\n\n> ${explanation.replaceAll('\n', '\n> ')}\n\nIt names one new word at most; explain another in "before", on the page that first uses it. Amounts, steps and names they need go in "before", on the page where they use them. Speak to the learner as "you"; a scene has a named person only when two have to be told apart.`,
     `# The kinds of page\n\nThis is all you need of them; there is nothing to look up.\n\n${kindsText(kinds, plan)}\n\nAbove any page that asks, "before" shows something: a text, or ${plan.subject === 'code' ? "[{type:'code',language:'java',code:'...'}]" : "[{type:'bars',title:'...',bars:[{label:'...',value:3}]}]"}, or a list of both${plan.subject === 'code' ? '' : '. A bar has a label of 12 letters at most'}.\n\nAn answer is best in a few words. Make it long only when the answer itself has to be (a proof, a paragraph to judge, a piece of code), then make all of them on that page alike in length and different from their first words on, so that they can be told apart before they are opened.`,
     `# One whole lesson\n\nThis is how good a lesson should be. Take its shape and its care, not its words.${example.level === level ? '' : ` It is for ${LEVEL_NAMES[example.level]}; yours takes the steps, terms and questions of ${LEVEL_NAMES[level]}.`} It is written short here; send yours as JSON, with the same fields and no more: Syntax gives the ids.\n\n${example.pages.filter(({ kind }) => kinds.get(kind) && (kind !== 'solve-clues' || planInEnglish(plan))).map(({ kind, before, input }) => shownPage(kind, input, before)).join('\n')}`,
     ...(next ? [`# Write this now\n\n${briefOf(plan, next, (course?.lessons.length ?? 0) + 1, whole, kinds)}${somethingToMake(kinds) ? `\n\nAt most three of its pages pick from a list. On the others the answer is ${howAnswered(kinds)}. Lessons beside each other open and end on different kinds.` : ''}${ownEnding(plan, next, kinds) && `\n\n${ownEnding(plan, next, kinds)}`}`] : []),
@@ -1021,7 +1021,7 @@ export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc
   const made = course.lessons
   if (next) {
     const ending = ownEnding(plan, next, offers)
-    return `${madeOf(plan, course)} lessons made. ${GO_ON}\n\n${briefOf(plan, next, made.length + 1, false, offers)}\n\nThe first page needs what they learned last, and does not tell it again. Then the way in from your plan. ${somethingToMake(offers) ? `${otherEnds(made.at(-1))}At most three pages pick. ` : ''}The text page says once what is true of every case, and because of what.${ending && `\n\n${ending}`}`
+    return `${madeOf(plan, course)} lessons made. ${GO_ON}\n\n${briefOf(plan, next, made.length + 1, false, offers)}\n\nThe first page needs what they learned last, and does not tell it again. ${somethingToMake(offers) ? `${otherEnds(made.at(-1))}At most three pages pick. ` : ''}The text page takes the steps from "teach" in your plan, without what they could already say, so that one thing leads to the next.${ending && `\n\n${ending}`}`
   }
   return [
     `Every planned lesson is made. The courseId is "${courseId}".`,

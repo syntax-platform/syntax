@@ -103,13 +103,32 @@ export function saidAgain(pages: readonly PageDoc[], n: number): { sentence: str
   return null
 }
 
+/** "The new price from the last page", in a question or above it. A book has a last page too. */
+const LAST_PAGE = /\b(?:from|on|in|at) the (?:last|previous|earlier) page\b(?! of\b)/i
+const PRINTED = /\b(?:book|novel|diary|letter|newspaper|magazine|notebook|website|printer|paper)\b/i
+export function pointsBack(page: PageDoc): string | null {
+  const said = [...(page.before ?? []).map(part => ('text' in part ? part.text : '')), text((page.input as { prompt?: unknown }).prompt)].join('\n')
+  return PRINTED.test(said) ? null : LAST_PAGE.exec(said)?.[0] ?? null
+}
+
+const plainly = (said: string) => ` ${said.toLowerCase().replace(/[^\p{L}\p{N}\s.,/+−-]/gu, '').replace(/[.,]+(?=\s|$)/g, '').replace(/\s+/g, ' ').trim()} `
+const PRESS = /^ (?:now |please )?(?:tap|press|click|choose|pick|select|type|enter)(?: on)? /
+/** What may stand around the name of a button without anything being asked. */
+const AROUND = /\b(?:the|a|an|on|answer|button|dot|box|card|tile|word|number|choice|option|one|place|part|labell?ed|called|named|marked|that|says|which|reads)\b/g
+/** "Tap the dot labelled pharmacy": the whole question is which thing to press, and it says so. */
+export function onlyPress(prompt: string, answer: string): boolean {
+  const said = plainly(prompt), right = plainly(answer)
+  if (!right.trim() || !PRESS.test(said) || !said.includes(right)) return false
+  return !said.replace(PRESS, ' ').replace(right, ' ').replace(AROUND, '').trim()
+}
+
 const NOT_ASKED = new Set(['text', 'read-code', 'plot', 'write-code'])
 const ONE_ANSWER = new Set(['choose-one', 'keypad'])
 const askedIn = (page: PageDoc) => `${shownOn(page)}\n${saidIn({ ...page, before: [], input: { ...page.input as object, choices: [], title: undefined } } as unknown as PageDoc)}`.toLowerCase()
 const codeOf = (page: PageDoc) => JSON.stringify([(page.before ?? []).filter(part => 'figure' in part && part.figure.type === 'code'), (page.input as { language?: unknown }).language ? (page.input as { text?: unknown }).text : null])
 const wordsOf = (said: string) => new Set(said.replace(/\d+(?:\.\d+)?/g, ' ').match(/\p{L}+/gu) ?? [])
 const numbersOf = (said: string) => (said.match(/\d+(?:\.\d+)?/g) ?? []).sort().join()
-function answerOf({ input }: PageDoc): string {
+export function answerOf({ input }: PageDoc): string {
   const { choices, answer, sameAs, answers, items } = input as Record<string, unknown>
   return choices && answer ? text(list(choices).find(choice => choice.id === answer)?.label) : text(sameAs) || JSON.stringify(answers ?? items ?? '')
 }

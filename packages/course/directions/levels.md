@@ -10,7 +10,9 @@
 
 They moved apples between three plates of 2, 3 and 7 until all the plates had the same.
 
-Share until every plate has the same, and you have found the **average**. No apple comes and none goes; they only move.
+4 is the **average** of 2, 3 and 7: what each plate gets when all the apples are shared out equally.
+
+Moving apples never changes how many there are. So you can also put all 12 together and deal them out to the 3 plates.
 
 ## middle-school
 
@@ -21,7 +23,11 @@ Share until every plate has the same, and you have found the **average**. No app
 
 Their quiz scores were 6, 7 and 11, and they slid three equal scores until they made the same number of points: 8.
 
-The **average** is the score you would have if every quiz had gone the same. So add up all the points, then share them out equally.
+8 is the **average**: the one score that makes the same points when every quiz goes alike.
+
+The three quizzes made 24 points together, so three equal scores have to share 24, and each gets a third of it:
+
+average = all the points ÷ the number of quizzes
 
 ## high-school
 
@@ -32,7 +38,11 @@ The **average** is the score you would have if every quiz had gone the same. So 
 
 They put weights at 2, 3 and 10 on a beam and slid the support under it until it balanced, at 5.
 
-Equal weights balance at the **mean** of their positions. Only there do the distances on the left, here 3 and 2, add up to the one on the right, 5.
+Each weight turns the beam by its distance from the support. At the **mean**, $m$, the turns cancel:
+
+$(2 - m) + (3 - m) + (10 - m) = 0$
+
+Every weight brings one $m$, so $3m = 2 + 3 + 10$: add the values, then divide by how many there are.
 
 ## university
 
@@ -41,9 +51,13 @@ Equal weights balance at the **mean** of their positions. Only there do the dist
 - The reason is an argument: from the definition, saying where each condition is used, and what goes wrong without it.
 - They choose the method, find the flaw in an argument, try the limiting case. The last lesson is a problem they have not seen, and it takes an argument and not only a value.
 
-They drew two cards without putting the first back, and worked out the expected number of aces from every pair of cards: $\frac{2}{13}$.
+They drew two cards without putting the first back, and found the expected number of aces from every pair: $\frac{2}{13}$.
 
-$E[X + Y] = E[X] + E[Y]$, even when $Y$ depends on $X$. The sum over all pairs splits at the plus sign, and each part then adds up over one variable alone. This is **linearity of expectation**.
+Let $X$ and $Y$ be 1 for an ace on the first and second card, else 0. The sum over pairs splits at the plus sign. In the part with $X$, adding up over the second card leaves $P(X = x)$, however $Y$ depends on $X$:
+
+$E[X + Y] = E[X] + E[Y]$
+
+This is **linearity of expectation**.
 
 ## professional
 
@@ -54,7 +68,9 @@ $E[X + Y] = E[X] + E[Y]$, even when $Y$ depends on $X$. The sum over all pairs s
 
 They had 100 response times, 95 of 60 ms and five of 1.3 s, and worked out what the dashboard shows as the average.
 
-A mean hides a few slow requests behind many fast ones: nobody waited 122 ms. Set the alert on the **99th percentile**, the time in which 99 of 100 finish, because it moves when the slow ones do.
+The average spreads the five slow requests over all 100, so it says 122 ms, a time nobody waited.
+
+The **99th percentile** puts the times in order and reads the 99th of 100. The slow ones stand at that end, so it says 1.3 s. Set the alert on it.
 
 ## beginner
 
@@ -65,7 +81,9 @@ A mean hides a few slow requests behind many fast ones: nobody waited 122 ms. Se
 
 They let a drop of water fall into two pans and chose the one that was ready for the chicken.
 
-A drop that dances and is gone means the pan is hot enough. Meat is wet on the outside, and it can't brown until that water has boiled away.
+In a very hot pan the underside of the drop turns to steam at once, and the steam holds the drop up. So it dances.
+
+Chicken is wet too. A pan that hot boils the water off as fast as it comes out, and only then can the meat brown.
 
 ## intermediate
 
@@ -75,7 +93,9 @@ A drop that dances and is gone means the pan is hot enough. Meat is wet on the o
 
 They put pieces of meat into a pan one at a time and watched its temperature. The fourth took it below 100 °C.
 
-Every cold piece takes heat out of the pan. Put in more than the flame can make up for, and the juice stops boiling away, so the meat stews in it.
+Meat lets out juice as it cooks. Above 100 °C the juice boils away at once, so the outside stays dry and browns.
+
+The fourth piece took more heat than the flame could put back. Now the juice stays in the pan, and the meat stews in it.
 
 ## advanced
 
@@ -85,4 +105,6 @@ Every cold piece takes heat out of the pan. Put in more than the flame can make 
 
 They seared two steaks, one wet from the pack and one dried overnight in the fridge, and timed how long each took to brown: three minutes and one.
 
-A wet steak can't brown until its water is gone: the surface stays near 100 °C, and browning starts at about 140. All that time the middle goes on cooking, so the grey band gets thicker.
+As long as there is water on the steak, the heat goes into boiling it, and the surface stays near 100 °C. Browning starts at about 140, so the wet steak has to wait.
+
+The inside doesn't wait. Heat keeps moving in, so the grey band under the crust gets thicker.
