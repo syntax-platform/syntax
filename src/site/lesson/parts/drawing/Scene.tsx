@@ -215,10 +215,13 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
         const [from, to] = [amountOf(thing.from, worth), amountOf(thing.to, worth)].map(turn => turn + ground.turn).sort((a, b) => a - b) as [number, number]
         const wide = to - from
         // As far out as the shortest line that starts here lets it.
+        // An angle in the corner of a shape leaves room on both its sides for the angles next to it.
+        const sides = laid.flatMap(({ thing: other, ground: under }) => (other.type === 'shape' ? [other.places.map(place => at(onGround(place, worth, under)))] : []))
+          .flatMap(corners => corners.flatMap((corner, i) => (Math.hypot(corner.x - p.x, corner.y - p.y) < 3 ? [corners.at(i - 1)!, corners[(i + 1) % corners.length]!].map(next => Math.hypot(next.x - p.x, next.y - p.y)) : [])))
         const near = laid.flatMap(({ thing: other, ground: under }) => (other.type === 'line' || other.type === 'arrow' ? [[at(onGround(other.from, worth, under)), at(onGround(other.to, worth, under))]] : []))
           .flatMap(([a, b]) => { const [da, db] = [Math.hypot(a!.x - p.x, a!.y - p.y), Math.hypot(b!.x - p.x, b!.y - p.y)]; return Math.min(da, db) < 3 ? [Math.max(da, db)] : [] })
         const full = near.length ? Math.min(...near) : Math.min(w, h) * 0.3
-        const r = thing.far !== undefined ? amountOf(thing.far, worth) * scale : Math.max(30, Math.min(full * 0.72, Math.min(w, h) * 0.6))
+        const r = thing.far !== undefined ? amountOf(thing.far, worth) * scale : sides.length ? Math.max(17, Math.min(...sides) * 0.3 - 14) : Math.max(30, Math.min(full * 0.72, Math.min(w, h) * 0.6))
         const spot = (turn: number, far: number) => ({ x: p.x + far * Math.cos(turn * RAD), y: p.y - far * Math.sin(turn * RAD) })
         const [a, b] = [spot(from, r), spot(to, r)]
         const square = Math.abs(wide - 90) < 0.01 && checked
@@ -234,7 +237,9 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
           const inside = Math.max(0.6, need / (r * Math.sin(Math.min(90, wide / 2) * RAD)))
           const spots: Spot[] = inside <= 0.86 ? [{ ...spot((from + to) / 2, r * inside), anchor: 'middle', cost: -400 }] : []
           const big = r > 90
-          say(key, text, [...spots, { ...spot((from + to) / 2, r + style.number * 1.3), anchor: 'middle' }, { ...spot(from + wide * 0.2, r + style.number * 1.3), anchor: 'middle', cost: 2 }, { ...spot(from + wide * 0.8, r + style.number * 1.3), anchor: 'middle', cost: 2 }], color, big ? 'd-value' : undefined)
+          // Past the arc by half of itself and a little, whichever way it lies.
+          const past = (turn: number) => ({ ...spot(turn, r + Math.abs(Math.cos(turn * RAD)) * text.length * style.number * 0.27 + Math.abs(Math.sin(turn * RAD)) * style.number * 0.5 + 2), anchor: 'middle' as const })
+          say(key, text, [...spots, past((from + to) / 2), { ...past(from + wide * 0.2), cost: 2 }, { ...past(from + wide * 0.8), cost: 2 }], color, big ? 'd-value' : undefined)
         }
         break
       }
