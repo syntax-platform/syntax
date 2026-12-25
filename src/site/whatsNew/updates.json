@@ -1,5 +1,52 @@
 [
   {
+    "id": "v0.2.40",
+    "version": "v0.2.40",
+    "date": "2026-12-25",
+    "name": "Lessons That Stay Still",
+    "intro": "Check an answer and the reply comes up under it. The page stays where it is.",
+    "banner": {
+      "place": "gold-dawn",
+      "word": "STILL"
+    },
+    "parts": [
+      {
+        "title": "Every Lesson",
+        "points": [
+          {
+            "lead": "Bigger to press.",
+            "text": "Answers, tiles and graphs use the room your screen has."
+          },
+          {
+            "lead": "Long answers.",
+            "text": "Press the arrows on a long one to read all of it."
+          },
+          {
+            "lead": "Match the pairs.",
+            "text": "Made again from the start."
+          },
+          {
+            "lead": "The next page is ready.",
+            "text": "Continue moves on at once."
+          }
+        ]
+      },
+      {
+        "title": "New",
+        "points": [
+          {
+            "lead": "Long texts.",
+            "text": "A story or a long problem opens like a book. You turn its pages."
+          },
+          {
+            "lead": "Subtypes.",
+            "text": "Syntax's own courses now say theirs, such as Logic or Physics."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.39",
     "version": "v0.2.39",
     "date": "2026-12-25",
