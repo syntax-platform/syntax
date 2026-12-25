@@ -98,6 +98,9 @@ export function LessonScreen({
   /** A long text is read in pages, and the button turns them. Each page says so for itself, seen or not. */
   const [turns, setTurns] = useState<Record<string, PageTurn | null>>({})
   const turn = turns[pageKey] ?? null
+  /** What the picture says of a wrong answer, for as long as it shows it before the right one. */
+  const [own, setOwn] = useState<{ key: string; reply: string } | null>(null)
+  const ownReply = own?.key === pageKey && phase === 'reveal' ? own.reply : null
   const lookBack = useLookBack(lesson?.pages, page, pageKey, ready?.reading.page)
   const openHint = (at: number | null) => {
     setHintAt(at)
@@ -193,12 +196,13 @@ export function LessonScreen({
   }
 
   // Some pages do their own work before they are judged: written code is run. The press waits for it.
-  const [hosts] = useState(() => new Map<string, Pick<PageContext, 'cue' | 'beforeCheck' | 'onTurn'> & { work: PageWork | null }>())
+  const [hosts] = useState(() => new Map<string, Pick<PageContext, 'cue' | 'beforeCheck' | 'onTurn' | 'onOwn'> & { work: PageWork | null }>())
   const hostOf = (key: string) => {
     const host = hosts.get(key) ?? {
       cue: () => playCue.current(),
       beforeCheck: work => { host.work = work },
       onTurn: turn => setTurns(now => ({ ...now, [key]: turn })),
+      onOwn: reply => setOwn(now => (reply !== null ? { key, reply } : now?.key === key ? null : now)),
       work: null,
     }
     hosts.set(key, host)
@@ -306,7 +310,7 @@ export function LessonScreen({
   const hint = hintAt === null ? undefined : hints[hintAt]
   const words: NoteWords | null = hint
     ? { tone: 'quiet', icon: 'lamp', title: hints.length > 1 ? `Hint ${hintAt! + 1} of ${hints.length}` : 'Hint', body: hint }
-    : noteFor(reading)
+    : ownReply ? { tone: 'wrong', icon: 'turn', title: 'Not Quite', body: ownReply } : noteFor(reading)
   const saying = words ? `${words.icon}-${pageKey}-${reading.misses}-${hintAt ?? ''}` : ''
   const finished = course.lessons.filter(item =>
     course.progress.completedLessonIds.includes(item.id) || (item.id === lessonId && !retryFinish),

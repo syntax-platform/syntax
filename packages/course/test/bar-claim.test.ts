@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barOf, claimInWords, claimOf, craftProblems, LessonEngine, linksToDraw, reachOf, type CourseDoc } from '../src/index.js'
+import { barOf, claimInWords, claimOf, craftProblems, LessonEngine, linksToDraw, pictureReply, reachOf, type CourseDoc } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
 
 const week = [{ label: 'Mon', value: 12 }, { label: 'Tue', value: 18 }, { label: 'Wed', value: 23 }, { label: 'Thu', value: 9 }]
@@ -67,5 +67,10 @@ describe('the reply to a wrong answer', () => {
     return [said('b'), said('c')]
   }
   it('says what the chart shows where nobody wrote a hint', () => expect(replyTo()).toEqual(['Wed is 23. Thu is 9, 14 less.', 'Mon is 12. Read the question once more.']))
+  it('calls a bar what the answers call it', () => {
+    const page = (labels: string[]) => ({ id: 'p', kind: 'choose-one', before: [{ figure: { type: 'bars' as const, title: 'Cups', bars: week } }], input: { prompt: 'Which day?', choices: labels.map(label => ({ id: label, label })) } })
+    expect(pictureReply(page(['Monday', 'Wednesday']), 'Wed < Mon + Thu')).toBe('Wednesday is 23. Monday and Thu come to 21, 2 less.')
+    expect(pictureReply(page(['Monday', 'Monster']), 'Mon')).toBe('Mon is 12. Read the question once more.')
+  })
   it('never replaces a written hint', () => expect(replyTo('Look at Thursday.')[0]).toBe('Look at Thursday.'))
 })
