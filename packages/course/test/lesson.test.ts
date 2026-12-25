@@ -223,6 +223,23 @@ it('keeps a place when a page gains hints, and says the new one', () => {
   }
 })
 
+const bars = (value: number) => ({ figure: { type: 'bars', title: 'Steps', bars: [{ label: 'Rise', value }, { label: 'Run', value: 2 }] } })
+const code = (text: string) => ({ figure: { type: 'code', code: text } })
+const under = (...before: object[]) => ({ ...choice, ...(before.length ? { before } : {}) }) as PageDoc
+
+it('keeps a place when the picture above a question comes, changes or goes, and not when its code or words change', () => {
+  const answered = (page: PageDoc) => {
+    const e = new LessonEngine([page], kinds)
+    e.send({ type: 'answer', value: 'half' })
+    e.send({ type: 'check' })
+    return e.save()
+  }
+  const phase = (page: PageDoc, saved: unknown) => new LessonEngine([page], kinds, { saved }).read().phase
+  for (const [was, is] of [[under(), under(bars(1))], [under(bars(1)), under(bars(3))], [under(bars(1)), under()]] as const) expect(phase(is, answered(was))).toBe('right')
+  expect(phase(under(code('b')), answered(under(code('a'))))).toBe('ask')
+  expect(phase(under({ text: 'A ramp.' }), answered(under()))).toBe('ask')
+})
+
 it('keeps work on a page this version cannot draw', () => {
   const e = new LessonEngine([choice, text], kinds)
   e.send({ type: 'answer', value: 'half' })
