@@ -122,7 +122,12 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
       if (gone !== null) frame = requestAnimationFrame(follow)
     }
     follow()
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(frame)
+      // Another join can cut this one short, and React does not know the wire was moved by hand.
+      const end = portOf(partner)
+      for (const line of lines) line.setAttribute('d', wirePath(from, end, true))
+    }
     // Only a new join starts a wire moving.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(links)])
@@ -140,10 +145,13 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
     next[left] = right
     const from = ports[`right:${right}`]
     if (from && links[left] !== right) fresh.current = { left, right, from }
-    if (grid.current?.contains(document.activeElement)) focused.current = document.activeElement as HTMLElement
+    const rest = input.pairs.length - Object.keys(next).length
+    const tile = grid.current?.contains(document.activeElement) ? document.activeElement as HTMLElement : null
+    // With every pair joined, the next Enter is Check. On the tile it would take the pair apart.
+    if (rest) focused.current = tile
+    else tile?.blur()
     write(next)
     setArmed(null)
-    const rest = input.pairs.length - Object.keys(next).length
     setSaid(`${say({ side: 'left', id: left })} joined to ${say({ side: 'right', id: right })}. ${rest ? `${rest} left.` : 'All joined.'}`)
     context.cue?.('select')
   }

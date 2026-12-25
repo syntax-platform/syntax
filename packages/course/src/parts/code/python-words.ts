@@ -71,7 +71,7 @@ function syntax(lines: string[], line: number | null): string {
   if (/^\s*(?:let|const|var)\s/.test(code)) return `Python makes a name without a word in front: \`price = 5\`. Look at line ${at}.`
   if (/\+\+|&&|\|\|/.test(code)) return `Python does not have the sign \`${/\+\+|&&|\|\|/.exec(code)![0]}\` on line ${at}. ${/\+\+/.test(code) ? 'Write `+= 1`' : /&&/.test(code) ? 'Write `and`' : 'Write `or`'}.`
   if (/""\s*[\w"]|[\w)]\s+""/.test(code.replace(/\b(?:and|or|not|in|is|if|else|return|print)\b/g, ',').replace(/\b[fr]""/g, '""'))) return `Something is missing between two parts of line ${at}: a comma, or a \`+\`.`
-  return `Python cannot read line ${at}. Look there, and on the line before, for a missing bracket, quote or colon.`
+  return `Python cannot read line ${at}. Look there${at > 1 ? ', and on the line before,' : ''} for a missing bracket, quote or colon.`
 }
 
 export function pythonInWords({ name, message, line }: Stopped, source: string): string {

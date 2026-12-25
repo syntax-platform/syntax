@@ -73,7 +73,7 @@ export const matchPairsKind: KindDeclaration<MatchPairsInput, Record<string, str
     judge(q, a) {
       const right = q.pairs.filter(pair => a[pair.id] === pair.id).length
       return judge(q, a).right ? { outcome: 'right' } :
-        { outcome: 'wrong', note: `${right} of ${q.pairs.length} pairs are right. The others come apart so you can try again.` }
+        { outcome: 'wrong', note: right ? `${right} of ${q.pairs.length} pairs ${right === 1 ? 'is' : 'are'} right. The others come apart so you can try again.` : 'No pair is right yet. They all come apart so you can try again.' }
     },
     retry: (_, a) => Object.fromEntries(Object.entries(a).filter(([l, r]) => l === r)),
     rightWords: q => judge(q, {}).rightAnswer,

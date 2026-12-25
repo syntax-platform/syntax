@@ -13,6 +13,8 @@ export interface LessonEndProps {
   lessons: number
   /** The end stands on this course's colour, as the door that opened the lesson did. Without it, on the page. */
   course?: SiteCourse
+  /** A lesson comes after this one, as when an earlier lesson of a finished course is done again. */
+  more?: boolean
 }
 
 const SPARKS = Array.from({ length: 18 }, (_, i) => ({ '--turn': `${i * 14 - 122 + (i % 3) * 4}deg`, '--far': `${112 + (i * 37) % 64}px`, '--big': `${[10, 6, 8][i % 3]}px` }) as CSSProperties)
@@ -35,12 +37,12 @@ function useCountUp(): number {
   return part
 }
 
-export function LessonEnd({ reading, finishedLessons, lessons, course }: LessonEndProps) {
+export function LessonEnd({ reading, finishedLessons, lessons, course, more }: LessonEndProps) {
   const part = useCountUp()
   const count = (value: number) => Math.round(value * part)
   const minutes = Math.max(1, Math.round(reading.spent / 60_000))
   const asked = reading.graded.length
-  const title = finishedLessons >= lessons ? 'Course Finished' : asked && reading.firstRight.length === asked ? 'All Right First Time' : 'Lesson Finished'
+  const title = finishedLessons >= lessons && !more ? 'Course Finished' : asked && reading.firstRight.length === asked ? 'All Right First Time' : 'Lesson Finished'
   return (
     <div className="sx-lesson-end" data-testid="lesson-end">
       {SEMA_ON && <span className="sx-lesson-end-sema"><Sema size={120} state="celebrate" interactive={false} decorative /></span>}

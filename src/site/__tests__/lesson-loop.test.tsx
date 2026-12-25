@@ -146,13 +146,14 @@ describe('lesson loop', () => {
     expect(JSON.parse(localStorage.getItem('syntax.course.state.v1')!).progress['loop-course'].completedLessonIds).toEqual(['one'])
   })
 
-  it('counts the current lessons already finished in the course when replaying', () => {
+  it('says the lesson is finished, not the course, when an earlier lesson is done again', () => {
     const sample = course(twoPages)
     sample.progress.completedLessonIds = ['one', 'two']
     render(<CourseRemakePage onBack={() => {}} courseId="loop-course" lessonId="one" course={sample} onNavigate={vi.fn()} />)
     fireEvent.click(screen.getByTestId('lesson-action'))
     fireEvent.click(screen.getByTestId('lesson-action'))
-    expect(screen.getByText('Course Finished')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Lesson Finished' })).toBeTruthy()
+    expect(screen.getByTestId('lesson-action').textContent).toBe('Next Lesson')
   })
 
   it('lets Enter activate Back to Course on the end screen instead of pressing Next Lesson', () => {

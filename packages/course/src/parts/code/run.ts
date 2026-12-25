@@ -88,7 +88,7 @@ export function stoppedInWords(stopped: Stopped, source = '', language: RunLangu
     if (atEnd) return 'The code ends before it is finished. Look for a bracket or a quote that is opened and never closed.'
     if (/already been declared|redeclar|redefinition/i.test(message)) return `The same name is made twice${where}. Make it once, then change it without \`let\`.`
     if (/import|export/i.test(message)) return 'This page runs one small program, so `import` and `export` are not used here.'
-    return `The code stops making sense${where || ' somewhere'}. Look there, and on the line before, for a missing bracket, quote or comma.`
+    return `The code stops making sense${where || ' somewhere'}. Look there${line === 1 ? '' : ', and on the line before,'} for a missing bracket, quote or comma.`
   }
   if (/out of memory|allocation|array length/i.test(message)) return `The program kept more and more until there was no room${where}. Look for a list or text that never stops growing.`
   return `The program stopped${where}: ${message}`

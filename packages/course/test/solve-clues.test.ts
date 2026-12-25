@@ -41,7 +41,7 @@ describe('solving', () => {
     const input = read(solveCluesKind.example)
     expect(q.judge(input, input.things)?.outcome).toBe('right')
     expect(thingTiles(input).map(tile => tile.says)).toEqual(['Copper', 'Iron', 'Magnesium', 'Zinc'])
-    expect(q.why(input)).toBe("**Iron: 3rd.** Not 1st or 2nd: “Iron is 3rd or 4th”. Not 4th: “Iron is before Copper”.\n**Zinc: 2nd.** Not 1st: “Zinc is not 1st”. Not 4th: “Iron is before Copper”.\n**Magnesium: 1st.** Not 4th: “Iron is before Copper”.\nThat leaves **Copper: 4th**.")
+    expect(q.why(input)).toBe("**Iron: 3rd.** Not 1st or 2nd: “Iron is 3rd or 4th”. Not 4th: “Iron is before Copper”.\n**Zinc: 2nd.** Not 1st: “Zinc is not 1st”. Not 4th: “Iron is before Copper”.\nNow the clues leave only **Magnesium: 1st** and **Copper: 4th**.")
   })
 
   it('refuses a clue that is not true of the order, and says where the things are', () => {
