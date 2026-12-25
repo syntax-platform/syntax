@@ -50,6 +50,8 @@
 /* It has the frame to itself: the same margin over the first line of every page, and no room kept for a verdict. */
 .sx-lesson-stage:has(.sx-passage) { padding: 52px 0 12px; overflow: hidden; }
 .sx-lesson-column:has(.sx-passage) { display: flex; flex-direction: column; max-width: none; margin: 0; padding: 0; }
+/* A book takes the whole frame, whatever room other pages leave for a verdict. */
+.sx-lesson:not(.sx-player) .sx-lesson-frame .sx-lesson-column:has(.sx-passage) { align-self: stretch; min-height: 0; }
 .sx-lesson-column:has(.sx-passage) .sx-lesson-page, .sx-passage { flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; }
 .sx-lesson-frame:has([data-stand='here'] .sx-passage) .sx-lesson-note[data-empty] { min-height: 0; padding: 0; }
 /* On a computer a text of one page stands a little over the middle. */
