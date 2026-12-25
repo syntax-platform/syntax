@@ -1,0 +1,10 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "iconPath": "public/favicon.svg",
+  "scripts": [
+    { "name": "Open Syntax", "command": "npm run setup && npm run dev -- --open", "icon": "play", "stopOnSettle": true },
+    { "name": "Open Landing Page", "command": "npm run setup && npm run dev:website -- --open", "icon": "play", "stopOnSettle": true },
+    { "name": "Check This Change", "command": "npm run setup && npm run check", "icon": "test" },
+    { "name": "Get Ready", "command": "npm run setup", "icon": "configure", "runOnWorktreeCreate": true, "async": false }
+  ]
+}
