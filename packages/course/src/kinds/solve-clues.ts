@@ -274,24 +274,37 @@ function cluesFor(input: SolveCluesInput, answer: readonly number[], from: numbe
   return used.map(({ text }) => text)
 }
 
-/** The same page with clues that work, when only the clues are at fault: one that is not true goes, clues that read the
- *  answer out are changed, and what is missing is added. Null when they are fine, or when it is not plain what was meant. */
-export function mendedClues(sent: unknown): string[] | null {
-  const parsed = shape.safeParse(sent)
+/** The same puzzle, made to work without losing a clue: its order is one the clues allow, and clues are added until it is
+ *  the only one. The page, the lesson and the AI may all speak of a clue that was sent, so none is changed or dropped.
+ *  Null when the puzzle is fine, or when no order fits its clues. */
+export function mendedPuzzle(sent: unknown): Pick<SolveCluesInput, 'things' | 'clues'> | null {
+  const parsed = shape.extend({ clues: z.array(z.string()).min(1).max(8) }).safeParse(sent)
   if (!parsed.success || solveCluesInput.safeParse(sent).success) return null
   const input = parsed.data
   const { things, places, clues } = input
   if (things.length !== places.length || new Set([...things, ...places].map(name => without(plainly(name)))).size < things.length * 2) return null
-  const answer = things.map((_, i) => i)
-  const read = clues.map(text => ({ text, clue: readClue(text, things, places) }))
-  const kept = read.filter(({ clue }) => clue && holds(clue, answer))
-  // Two that are not true may mean that the order is the slip, and then the clues are what to go by.
-  if (read.length - kept.length > 1) return null
-  const fits = ordersOf(things.length).filter(at => kept.every(({ clue }) => holds(clue!, at)))
-  for (const mended of [[...kept.map(({ text }) => text), ...(fits.length > 1 ? cluesFor(input, answer, fits) : [])], cluesFor(input, answer, ordersOf(things.length))]) {
-    if (solveCluesInput.safeParse({ ...input, clues: mended }).success) return mended
+  const read = clues.map(text => readClue(text, things, places))
+  if (read.includes(null)) return null
+  const fits = ordersOf(things.length).filter(at => read.every(clue => holds(clue!, at)))
+  const moved = (at: readonly number[]) => at.filter((place, thing) => place !== thing).length
+  for (const at of [...fits].sort((a, b) => moved(a) - moved(b))) {
+    const order = places.map((_, place) => things[at.indexOf(place)]!)
+    const own = order.map((_, i) => i)
+    const again = clues.map(text => readClue(text, order, places)!)
+    const left = ordersOf(order.length).filter(one => again.every(clue => holds(clue, one)))
+    const mended = { ...input, things: order, clues: [...clues, ...(left.length > 1 ? cluesFor({ ...input, things: order }, own, left) : [])] }
+    if (solveCluesInput.safeParse(mended).success) return { things: mended.things, clues: mended.clues }
   }
   return null
+}
+
+/** What stands above a puzzle, without the clues: Syntax shows those itself, and may have added one. */
+export function withoutClues(text: string, { things, places }: Pick<SolveCluesInput, 'things' | 'places'>): string {
+  const isClue = (line: string) => readClue(line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').replace(/\*\*/g, '').replace(/^clue(?: \w+)?:\s*/i, ''), things, places) !== null
+  return text.split('\n')
+    .filter(line => !/^\W*(?:\w+ ){0,3}clues?\b[^:.]{0,20}:/i.test(line) && !isClue(line))
+    .map(line => line.replace(/(?:^|(?<=[.!?] ))[^.!?]*\bclues? (?:below|here|now)\b[^.!?]*[.!?]\s*/gi, '').replace(/(?:^|(?<=[.!?] ))(?:You (?:have|are given|get) )?(?:\w+ ){0,3}clues?:.*$/i, ''))
+    .join('\n').replace(/\n{3,}/g, '\n\n').trim()
 }
 
 export const solveCluesInput = shape.superRefine((input, ctx) => {

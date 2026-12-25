@@ -242,11 +242,14 @@ export function startSetting(input: ChangeAndSeeInput): Setting {
   return start
 }
 
-/** The setting that meets the goal with the fewest changes from the start. */
+/** The setting that meets the goal with the fewest changes from the start. Of several, the one in the middle: "about £100" is asked with room on both sides. */
 export function answerTo(input: ChangeAndSeeInput): Setting {
   const start = startSetting(input)
   const changes = (setting: Setting) => input.controls.filter(({ name }) => setting[name] !== start[name]).length
-  return triedOf(input).right.reduce((best, next) => (changes(next) < changes(best) ? next : best))
+  const { right } = triedOf(input)
+  const least = Math.min(...right.map(changes))
+  const near = right.filter(setting => changes(setting) === least)
+  return near[Math.floor((near.length - 1) / 2)]!
 }
 
 // ---- In words -------------------------------------------------------------------------------------------------------

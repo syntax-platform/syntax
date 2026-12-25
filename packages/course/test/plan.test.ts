@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LessonDoc, PageDoc } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
-import { SUBJECT_KEYS, afterLesson, checkPlan, cluesMended, heldRight, howToMend, howToPlan, keyOf, lessonProblems, mendPages, orderFor, planGoesOn, planKept, tidyPages, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
+import { SUBJECT_KEYS, afterLesson, checkPlan, cluesMended, howToMend, howToPlan, keyOf, lessonProblems, mendPages, orderFor, planGoesOn, planKept, tidyPages, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
 
 const kinds = courseKinds()
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
@@ -133,6 +133,9 @@ describe('lessonProblems', () => {
     const lines = (...all: string[]) => found(written('make-it-talk', ...good, { id: 'l', kind: 'put-in-order', input: { prompt: 'Build it.', items: all.map((label, n) => ({ id: `l${n}`, label })) } } as PageDoc))
     expect(lines('total = 6 + 7', 'print(total)', 'total = 0')).toEqual(['pages[5] idle-line'])
     expect(lines('total = 6', 'total = total + 7', 'print(total)')).toEqual([])
+    expect(lines('points = 5', 'print(points)', 'print("points")')).toEqual(['pages[5] which-first'])
+    expect(lines('price = 5', 'print(f"It is {price} pounds")', 'print("It is {price} pounds")')).toEqual(['pages[5] which-first'])
+    expect(lines('print("Ana")', 'print("Ben")', 'print("Cat")')).toEqual([])
     expect(found(written('make-it-talk', ...good, { id: 'm', kind: 'match-pairs', input: { prompt: 'Match each word to its meaning.' } } as PageDoc))).toEqual(['pages[5] asks-meanings'])
   })
 
@@ -184,26 +187,34 @@ it('puts right what a small AI gets wrong in the shape of a page', () => {
   ])
 })
 
-it('works out clues that do not lead to one answer, and says so', () => {
-  const page = (...clues: string[]) => ({ id: 'race', kind: 'solve-clues', input: { prompt: 'Who came where?', things: ['Ana', 'Ben', 'Caro', 'Dev'], places: ['1st', '2nd', '3rd', '4th'], clues } })
-  const tidy = (...clues: string[]) => (tidyPages([page(...clues)]) as ReturnType<typeof page>[])[0]!
+it('makes a puzzle work without losing a clue the AI wrote, and says so', () => {
+  const page = (things: string[], clues: string[]) => ({ id: 'race', kind: 'solve-clues', input: { prompt: 'Who came where?', things, places: ['1st', '2nd', '3rd', '4th'].slice(0, things.length), clues } })
+  const tidy = (one: ReturnType<typeof page>) => (tidyPages([one]) as ReturnType<typeof page>[])[0]!
   const works = (one: ReturnType<typeof page>) => kinds.get('solve-clues')!.input.safeParse(one.input).success
-  const fine = ['Ana is not next to Caro', 'Ben is 2nd or 3rd', 'Caro is before Dev', 'Ana is before Ben']
-  // Open, read out a step at a time, and one that is not true.
-  for (const clues of [['Ben is 2nd or 3rd', 'Ana is before Dev'], ['Ana is before Ben', 'Ben is before Caro', 'Caro is before Dev'], ['Dev is before Ana', 'Ben is 2nd or 3rd']]) {
-    expect(works(page(...clues)), clues[0]).toBe(false)
-    expect(works(tidy(...clues)), clues[0]).toBe(true)
-    expect(cluesMended([page(...clues)], [tidy(...clues)] as never)).toMatch(/^Saved\. .*race: /)
+  const four = ['Ava', 'Ben', 'Cleo', 'Dan']
+  // Too few clues, one that is not true of the order sent, a chain read out a step at a time, and one clue alone.
+  for (const clues of [['Ava is before Ben', 'Cleo is not 2nd'], ['Dan is just before Ava', 'Ben is not 1st'], ['Ava is before Ben', 'Ben is before Cleo', 'Dan is not 2nd'], ['Ava is before Ben']]) {
+    const [sent, now] = [page(four, clues), tidy(page(four, clues))]
+    expect(works(sent), clues[0]).toBe(false)
+    expect(works(now), clues[0]).toBe(true)
+    expect(now.input.clues.slice(0, clues.length)).toEqual(clues)
+    expect(cluesMended([sent], [now] as never)).toMatch(/^Saved\. .*race is now /)
   }
-  expect(tidy(...fine).input.clues).toEqual(works(page(...fine)) ? fine : expect.anything())
-  // Two untrue clues may mean that the order is the slip, so the AI is asked.
-  expect(tidy('Dev is before Ana', 'Caro is before Ben').input.clues).toEqual(['Dev is before Ana', 'Caro is before Ben'])
+  // Clues that cannot all be true are for the AI to mend.
+  const never = page(four, ['Ava is before Ben', 'Ben is before Ava'])
+  expect(tidy(never)).toEqual(never)
   expect(cluesMended([order], [order])).toBeUndefined()
 })
 
-it('shows an AI what its course holds to be right, once, at the end', () => {
-  const said = heldRight({ lessons: [written('make-it-talk', ask(), read('Each line runs in turn.'), { id: 'k', kind: 'keypad', before: [{ text: 'A to E.' }], input: { prompt: 'What part are vowels?', sameAs: '3/5', whyRight: 'Three of five.' } } as PageDoc)] })
-  expect(said).toBe('make-it-talk (make-it-talk)\n- a: What does `"Hi"` show? => Hi. \n- r: Each line runs in turn.\n- k: A to E. What part are vowels? => 3/5. Three of five.')
+it('shows the clues of a puzzle once, where Syntax puts them', () => {
+  const above = (text: string) => (tidyPages([{ id: 'p', kind: 'solve-clues', before: [{ text }], input: { things: ['Ava', 'Ben', 'Cleo'], places: ['1st', '2nd', '3rd'], clues: ['Ben is before Cleo', 'Ava is not 1st'] } }]) as PageDoc[])[0]!.before
+  expect(above('Three runners: Ava, Ben, Cleo.\n\nTwo clues:\n- Ben is before Cleo\n- Ava is not 1st')).toEqual([{ text: 'Three runners: Ava, Ben, Cleo.' }])
+  expect(above('Runners: Ava, Ben, Cleo.\n\nClues: Ben before Cleo · Ava not 1st')).toEqual([{ text: 'Runners: Ava, Ben, Cleo.' }])
+  expect(above('Ava, Ben and Cleo finished a race. Two clues below.')).toEqual([{ text: 'Ava, Ben and Cleo finished a race.' }])
+  expect(above('Ava, Ben and Cleo raced. You have one clue: **Ben finished before Cleo**.')).toEqual([{ text: 'Ava, Ben and Cleo raced.' }])
+  expect(above('Runners: Ava, Ben, Cleo. Clue: **Ben finished before Cleo**.')).toEqual([{ text: 'Runners: Ava, Ben, Cleo.' }])
+  expect(above('Clue: **Ben is before Cleo**.')).toBeUndefined()
+  expect(above('Somebody put Cleo first. Read the clues again.')).toEqual([{ text: 'Somebody put Cleo first. Read the clues again.' }])
 })
 
 it('takes the reason under either of its names', () => {

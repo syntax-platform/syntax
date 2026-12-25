@@ -8,7 +8,7 @@ import { craftFixes, isCrowdedName, NUMBERED, sameWay } from './craft.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
 import { EXAMPLE_LESSONS } from './example-lessons.js'
 import { poorToTry } from './kinds/change-and-see.js'
-import { mendedClues } from './kinds/solve-clues.js'
+import { mendedPuzzle, withoutClues } from './kinds/solve-clues.js'
 import type { KindRegistry } from './kinds.js'
 import type { Problem } from './problems.js'
 import { proseOf, saidIn, wordCount } from './said.js'
@@ -250,8 +250,12 @@ export function tidyPages(pages: unknown): unknown {
     if (tidy.kind === 'keypad' && tidy.input?.why !== undefined) { const { why, ...input } = tidy.input; tidy.input = { whyRight: why, ...input } }
     if (tidy.kind !== 'keypad' && KNOWS_WHY.has(tidy.kind) && tidy.input?.whyRight !== undefined) { const { whyRight, ...input } = tidy.input; tidy.input = { why: whyRight, ...input } }
     // Syntax can work clues out, so nobody is asked to send them again.
-    const clues = tidy.kind === 'solve-clues' && mendedClues(tidy.input)
-    if (clues) tidy.input = { ...tidy.input, clues }
+    if (tidy.kind === 'solve-clues' && Array.isArray(tidy.input?.things) && Array.isArray(tidy.input.places)) {
+      tidy.input = { ...tidy.input, ...mendedPuzzle(tidy.input) }
+      const above = Array.isArray(tidy.before) ? tidy.before.map(part => (typeof part?.text === 'string' ? { text: withoutClues(part.text, tidy.input) } : part)).filter(part => part?.text !== '') : []
+      if (above.length) tidy.before = above
+      else delete tidy.before
+    }
     // A tile that is also an answer is there already.
     if (tidy.kind === 'fill-gaps' && Array.isArray(tidy.input?.answers) && Array.isArray(tidy.input.extra)) {
       tidy.input = { ...tidy.input, extra: tidy.input.extra.filter((tile: unknown) => !tidy.input.answers.includes(tile)) }
@@ -270,9 +274,12 @@ export function tidyPages(pages: unknown): unknown {
 
 /** Says which clues Syntax changed: another page may speak of them. */
 export function cluesMended(sent: readonly unknown[], pages: readonly PageDoc[]): string | undefined {
-  const clues = (page: unknown) => JSON.stringify((page as PageDoc | undefined)?.kind === 'solve-clues' ? ((page as PageDoc).input as { clues?: unknown })?.clues : undefined)
-  const changed = pages.flatMap((page, n) => (clues(page) === clues(sent[n]) ? [] : [`${page.id}: ${clues(page)}`]))
-  return changed.length ? `Saved. Syntax changed clues that did not lead to your one answer: ${changed.join('; ')}. If another page speaks of the old ones, mend it with edit_course.` : undefined
+  const puzzle = (page: unknown) => { const { kind, input } = (page ?? {}) as { kind?: string; input?: { things?: string[]; clues?: string[] } }; return kind === 'solve-clues' && input ? { order: input.things ?? [], clues: input.clues ?? [] } : null }
+  const changed = pages.flatMap((page, n) => {
+    const [now, was] = [puzzle(page), puzzle(sent[n])]
+    return !now || JSON.stringify(now) === JSON.stringify(was) ? [] : [`${page.id} is now ${now.order.join(', ')}, by ${now.clues.map(clue => `"${clue}"`).join(', ')}`]
+  })
+  return changed.length ? `Saved. Syntax worked these puzzles out, so that one order is right: ${changed.join('; ')}. If another page says something else about one, mend it with edit_course.` : undefined
 }
 
 type Draft = NonNullable<Plan['drafts']>[string]
@@ -334,6 +341,7 @@ export const lessonFixes = {
   'yes-or-no': 'Give the formula of something real that changes: a price, a current, a time. A lamp that is on or off is a test by itself: key and wire. For clues, an order or a match use solve-clues.',
   'told-not-held': 'Take that control out and write its number in the formula. Or leave its number out of the question, so the learner finds it.',
   'idle-line': 'Take that line out: every line has to matter, and only one order may be right.',
+  'which-first': 'Show in "before" exactly what the screen shows, line by line. Or take out the line nobody asked for; for two lines use fill-gaps.',
   'few-clues': 'Use 4 things or more, and clues that settle nothing alone: "is not next to", "is 2nd or 3rd".',
   'asking-long': 'Cut the scene to what the question needs, the question to ten words and each choice to a few.',
   'one-mould': craftFixes['one-mould'],
@@ -421,6 +429,12 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     const last = lines.at(-1) ?? ''
     if (lines.slice(0, -1).some(line => SHOWS.test(line)) && /^(?:(?:let|var|const|int|double|String)\s+)?[A-Za-z_]\w*\s*[+*/-]?=(?!=)/.test(last)) add(n, 'idle-line', `Nothing after "${last}" uses it, so it changes nothing and could stand anywhere.`)
   })
+  pages.forEach((page, n) => {
+    if (page.kind !== 'put-in-order' || page.before?.length) return
+    // `print(points)` and `print("points")`: one is there to mislead, and it has no place of its own.
+    const shows = ((page.input as { items?: { label?: string }[] }).items ?? []).map(({ label = '' }) => (SHOWS.test(label) ? label.replace(/^.*?\(\s*f?(?=["'\w])/, '').replace(/[^\p{L}\p{N}]/gu, '') : ''))
+    if (shows.some((line, i) => line && shows[i + 1] && (line.includes(shows[i + 1]!) || shows[i + 1]!.includes(line)))) add(n, 'which-first', 'Two lines show nearly the same, one after the other, and nothing says which comes first.')
+  })
   const puzzles = (one: LessonDoc) => one.pages.filter(page => page.kind === 'solve-clues')
   const small = puzzles(lesson).filter(page => ((page.input as { things?: unknown[] }).things?.length ?? 4) < 4)
   // The first of a course may be small, to show how one works.
@@ -488,10 +502,10 @@ export function asWritten(value: unknown): string {
 
 const USEFUL: Record<string, string> = {
   text: 'to name what they just did', 'choose-one': 'to predict or judge', 'choose-many': 'to find everything that fits', 'match-pairs': 'to tell similar things apart, 3 pairs or more, every right side different',
-  'put-in-order': 'for lines of code or causes, where each needs the one before it, 3 or more. Never a ranking, never steps that also work in another order',
+  'put-in-order': 'for lines of code or causes, where each needs the one before it, 3 or more, none to spare. Never a ranking, never steps that also work in another order',
   'fill-gaps': 'to write part of a line of code or a sentence', keypad: 'to work out a number or an expression', 'build-from-tiles': 'to build a line of maths',
   'change-and-see': `to try out a circuit, a price, a force. Syntax works out the answer. A control with only a name is a switch, {name: 'gas', choices: ['Oxygen', 'Neon']} tested as gas = 'Oxygen'. Names are one_word, labels are read. Formulas: + - * / ^ = != < > and or not if(test, this, that) sqrt min(a, b, c) sin(angle * pi / 180). Goals may be most(profit), least(cost). What follows is a result: customers = 100 - price / 2. No numbers in why`,
-  'solve-clues': 'to work out an order or a match. things stand in the right order; Syntax mixes them. True clues leave one answer. They say: is not, is 1st or 2nd, before, just before, next to, not next to. Never the answer a step at a time. Each has other names and clues than the last',
+  'solve-clues': 'to work out an order or a match. things stand in the right order; Syntax mixes them. True clues leave one answer. They say: is not, is 1st or 2nd, before, just before, next to, not next to. Each has other names and clues than the last',
   plot: 'to move something and see what changes', 'read-code': 'to walk through a program note by note', 'write-code': 'to write and run JavaScript or TypeScript',
 }
 /** Kinds that would be the wrong tool for a subject. */
@@ -558,24 +572,6 @@ function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, kinds
   ].join('\n\n')
 }
 
-/** What every page says is so, a line each: an AI that reads its own answers again finds most of its own slips. */
-export function heldRight(course: Pick<CourseDoc, 'lessons'>): string {
-  const short = (text: unknown, most: number) => { const line = String(text ?? '').replace(/\s+/g, ' ').trim(); return line.length > most ? `${line.slice(0, most)}…` : line }
-  return course.lessons.map(lesson => `${lesson.name} (${lesson.id})\n${lesson.pages.flatMap(page => {
-    const input = page.input as Record<string, any>
-    // Syntax worked the clues out itself.
-    if (page.kind === 'solve-clues') return []
-    const right = page.kind === 'text' ? input.body
-      : input.choices ? input.choices.filter((one: { id: string }) => [input.answer, ...input.answers ?? []].flat().includes(one.id)).map((one: { label: string }) => one.label).join('; ')
-        : input.items ? input.items.map((one: { label: string }) => one.label).join(' > ')
-          : input.pairs ? input.pairs.map((one: { left: string; right: string }) => `${one.left} = ${one.right}`).join('; ')
-            : input.results ? input.results.map((one: { name: string; formula: string }) => `${one.name} = ${one.formula}`).join('; ')
-              : input.answers && input.text ? `${input.text} [${input.answers.join(', ')}]` : input.sameAs ?? ''
-    const scene = (page.before ?? []).map(part => ('text' in part ? part.text : 'figure' in part ? JSON.stringify(part.figure.type === 'code' ? part.figure.code : part.figure.type === 'bars' ? part.figure.bars.map(bar => `${bar.label} ${bar.value}`) : '') : '')).join(' ')
-    return [`- ${page.id}: ${page.kind === 'text' ? short(right, 260) : `${short(`${scene} ${input.prompt ?? ''}`, 200)} => ${short(right, 220)}. ${short(input.why ?? input.whyRight, 110)}`}`]
-  }).join('\n')}`).join('\n')
-}
-
 /** What to do after a lesson is saved: the next one, or the last look. */
 export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'>): string {
   const next = nextLesson(plan, course)
@@ -585,7 +581,6 @@ export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc
   }
   return [
     `Every planned lesson is made. The courseId is "${courseId}".`,
-    `## Check it first\n\nSomebody will believe every line of this. Here is what each page holds to be right. As a strict expert, work each one out again before you believe it: count, calculate, and ask whether the real thing behaves so, and whether another answer or order is just as right. Mend what is wrong with edit_course, all in one call, and say nothing about it.\n\n${heldRight(course)}`,
     part('Look back'),
     ...(plan.later.length ? [`The next parts are: ${plan.later.join('; ')}. If they want one, call plan_course with this courseId.`] : []),
   ].join('\n\n')
