@@ -146,8 +146,11 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
       settled={checked} {...(self ? { self: { w: Math.max(64, self.w), h: Math.max(64, self.h) }, onHeld: (now: boolean) => setInHand(now ? key : null) } : {})}
       read={finger => reach({ x: finger.x - place.x + end.x, y: finger.y - place.y + end.y }, hold, picture, handling.values, ends)} /></div>)
     // Pulled over a grid, it shows how far across and how far up it is.
-    const grid = laid.find(other => other.thing.type === 'grid')
-    if (hold.length === 2 && grid && thing.type !== 'box') {
+    const grid = laid.find((other): other is Laid & { thing: Extract<Placed, { type: 'grid' }> } => other.thing.type === 'grid')?.thing
+    // What stands inside a square is counted in squares, not from the edge.
+    const onCrossing = (place: number, from: number, step: number) => Math.abs((place - from) / step - Math.round((place - from) / step)) < 1e-6
+    const [stopX, stopY] = endOf(truly.get(key) ?? one, picture, real)
+    if (hold.length === 2 && grid && thing.type !== 'box' && (thing.type !== 'thing' || (onCrossing(stopX, grid.from[0], grid.step) && onCrossing(stopY, grid.from[1], grid.step)))) {
       const from = 'from' in thing && Array.isArray(thing.from) ? at(onGround(thing.from as [number, number], worth, one.ground)) : { x: X(0), y: Y(0) }
       const [fx, fy] = [frame.toX(from.x), frame.toY(from.y)]
       const goal = truly.get(key)

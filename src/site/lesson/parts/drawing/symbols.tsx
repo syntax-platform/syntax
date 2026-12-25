@@ -29,5 +29,11 @@ export const SYMBOLS: Record<Exclude<What, 'dot' | 'block' | 'ticket' | 'part' |
   magnet: () => <>{body('M-24 24V-2A24 24 0 0 1 24 -2V24H10V-2A10 10 0 0 0 -10 -2V24Z')}{full('M-24 24V13H-10V24ZM10 24V13H24V24Z')}</>,
   drop: () => body('M0 -28C8 -15 18 -5 18 9A18 18 0 0 1 -18 9C-18 -5 -8 -15 0 -28Z'),
   battery: () => <>{body('M-29 -14H24Q27 -14 27 -11V11Q27 14 24 14H-29Q-32 14 -32 11V-11Q-32 -14 -29 -14Z')}{full('M27 -6H31Q33 -6 33 -4V4Q33 6 31 6H27Z')}{line('M10 0h9M14.500 -4.500v9M-23 0h9')}</>,
+  // It looks to the right.
+  robot: () => <><path className="d-solid" d="M-19 19H19Q24 19 24 24V26Q24 31 19 31H-19Q-24 31 -24 26V24Q-24 19 -19 19Z" />
+    {line('M0 -19V-26')}<circle className="d-solid" cy={-27} r={5} />
+    <path className="d-solid" d="M-19 -20H19Q28 -20 28 -11V6Q28 15 19 15H-19Q-28 15 -28 6V-11Q-28 -20 -19 -20Z" />
+    <circle className="d-paper" cx={-6} cy={-3} r={6.5} /><circle className="d-paper" cx={14} cy={-3} r={6.5} />
+  </>,
   heart: () => body('M0 25C-12 15 -27 5 -27 -8A13.500 13.500 0 0 1 0 -13A13.500 13.500 0 0 1 27 -8C27 5 12 15 0 25Z'),
 }

@@ -29,7 +29,7 @@ const held = { hold: z.union([Name, z.tuple([Name, Name])]).optional().describe(
 const named = { name: Short.optional().describe('A few words or a letter written beside it. {n} writes a value.') }
 
 /** Something that stands at a place. */
-export const THINGS = ['lamp', 'eye', 'person', 'ball', 'weight', 'car', 'cup', 'coin', 'switch', 'sun', 'house', 'tree', 'magnet', 'drop', 'battery', 'heart'] as const
+export const THINGS = ['lamp', 'eye', 'person', 'ball', 'weight', 'car', 'cup', 'coin', 'switch', 'sun', 'house', 'tree', 'magnet', 'drop', 'battery', 'heart', 'robot'] as const
 export const PIECES = ['block', 'part', 'dot', 'ticket', 'coin', 'ball', 'person', 'lamp', 'drop', 'heart', 'cup', 'pane'] as const
 
 const Row = z.strictObject({
