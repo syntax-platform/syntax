@@ -9,6 +9,7 @@
   padding: 20px;
   isolation: isolate;
   overflow-y: auto;
+  outline: none;
 }
 
 .sx-medal-backdrop {

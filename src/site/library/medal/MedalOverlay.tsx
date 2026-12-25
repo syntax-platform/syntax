@@ -8,6 +8,7 @@
 import { useEscape } from '../../core/escape'
 import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { isOfficial, type SiteCourse } from '../../courses'
 import { useShownTheme } from '../../core/theme/colorMode'
 import { playLessonSound } from '../../lesson/screen/sound'
@@ -101,8 +102,11 @@ export function MedalOverlay({
     )
   }
 
-  return (
+  // Over the whole window, above the bar of the page that opened it.
+  return createPortal(
     <div
+      ref={node => { if (node && !node.contains(document.activeElement)) node.focus({ preventScroll: true }) }}
+      tabIndex={-1}
       className="sx-medal-overlay"
       data-celebrating={celebrating || undefined}
       data-reduced={reduced || undefined}
@@ -124,6 +128,7 @@ export function MedalOverlay({
         {card}
         <div className="sx-medal-actions">{keys}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
