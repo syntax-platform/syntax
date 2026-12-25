@@ -36,9 +36,9 @@ Left for other pages: why one odd score moves the average so far, and the median
 
 They put weights at 2, 3 and 10 on a beam and slid the support under it until it balanced, at 5.
 
-The beam balances at 5, which is the **mean** of 2, 3 and 10. The distances from 5 are $-3$, $-2$ and $5$, and they add up to 0.
+The beam balances at 5, the **mean** of 2, 3 and 10. The distances from 5 are $-3$, $-2$ and $5$, and they add up to 0.
 
-Any $n$ numbers do this. Subtract $m$ from each and add up what is left: you get the sum of the numbers minus $nm$. When $m$ is the mean, $nm$ is that same sum, so 0 is left.
+The three numbers make 15. Taking 5 from each of them takes 15 away, so nothing is left. With $n$ numbers and mean $m$, the sum is $nm$, and taking $m$ from each takes $nm$ away.
 
 Left for other pages: how one far value pulls the mean, and when the median says more.
 

@@ -179,7 +179,9 @@ export function wrongReply(entry: string, say: string, shown: string): string | 
   // "You added the three rises", and "you added the percentages to 100", where the 100 is only a % sign on the page.
   const together = /%/.test(shown) && !seen.includes(100) ? [...seen, 100] : seen
   const whole = (says === 'adds' || says === 'multiplies') && together.reduce<{ made: number; of: number }[]>((sets, number) => [...sets, ...sets.map(({ made, of }) => ({ made: of ? DOES[says]!(made, number) : number, of: of + 1 }))], [{ made: 0, of: 0 }]).some(({ made, of }) => of > 1 && same(made))
-  if (whole || makes(says) || (says !== 'multiplies' && [...ways].some(a => seen.some(b => same(DOES[says]!(a, b)))) && !Object.keys(DOES).some(kind => kind !== says && makes(kind)))) return null
+  // "You added 8 dollars" to the 50, where the page never says 8.
+  const withItsOwn = numbersIn(say).some(number => !seen.includes(number) && seen.some(one => same(DOES[says]!(one, number))))
+  if (whole || withItsOwn || makes(says) || (says !== 'multiplies' && [...ways].some(a => seen.some(b => same(DOES[says]!(a, b)))) && !Object.keys(DOES).some(kind => kind !== says && makes(kind)))) return null
   const real = Object.keys(DOES).find(kind => kind !== says && makes(kind))
   if (!real) return null
   const [a, b] = makes(real)!

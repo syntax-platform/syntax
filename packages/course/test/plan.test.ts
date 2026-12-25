@@ -514,6 +514,18 @@ describe('the level of a course', () => {
     expect(codes({ id: 'a', kind: 'keypad', input: { prompt: 'How many?', sameAs: '3' } } as PageDoc)).toEqual(['not-explained'])
   })
 
+  it('wants two new words at most on a page that tells', () => {
+    const codes = (page: PageDoc, { before = ask(), knows = [] as string[], course = [] as LessonDoc[] } = {}) =>
+      lessonProblems({ ...plan(), knows }, { lessons: course }, written('make-it-talk', before, page, ask())).filter(({ code }) => code === 'many-new-words').map(({ at, message }) => `${at} ${message}`)
+    const three = read('Pay in dollars is **nominal**. What it buys is **real**, your **purchasing power**.')
+    expect(codes(three)).toEqual(['pages[1] This page brings 3 new words: "nominal", "real", "purchasing power". 2 is the most.'])
+    expect(codes(three, { before: { ...ask(), before: [{ text: '**Nominal** pay is counted in dollars.' }] } as PageDoc })).toEqual([])
+    expect(codes(three, { knows: ['purchasing power'] })).toEqual([])
+    expect(codes(three, { course: [written('older', read('**Real** pay is what it buys.'))] })).toEqual([])
+    // Forms of one word, a unit, a sign and a number are not words to learn one by one.
+    expect(codes(read('A **circuit** with a gap is an **open circuit**, and without one a **closed circuit**. **Voltage** is counted in **volts (V)**, **V** or **12**.'))).toEqual([])
+  })
+
   it('has them try before it tells, and do three pages for each page they read', () => {
     const doing = Array.from({ length: 6 }, () => ask())
     const codes = (...pages: PageDoc[]) => found(written('make-it-talk', ...pages)).map(one => one.split(' ')[1]).filter(code => /^opens|^tells/.test(code!))

@@ -85,7 +85,10 @@ export function readClue(clue: string, things: readonly string[], places: readon
     const begins = places.flatMap((one, i) => (without(plainly(one)).startsWith(`${without(words.trim())} `) ? [i] : []))
     return exact < 0 && begins.length === 1 ? begins[0]! : exact
   }
-  const list = whole >= 0 ? [whole] : bare.split(/,? (?:or|nor) |, /).map(part => place(part.replace(new RegExp(`^${SMALL}`), '')))
+  // "Price up, sales up" is one place: its comma does not part two.
+  const marked = places.map((one, i) => ({ i, name: without(plainly(one)) })).filter(({ name }) => /,| n?or /.test(name)).sort((a, b) => b.name.length - a.name.length)
+    .reduce((all, { i, name }) => all.replaceAll(name, `#${i}#`), bare)
+  const list = whole >= 0 ? [whole] : marked.split(/,? (?:or|nor) |, /).map(part => part.replace(new RegExp(`^${SMALL}`), '')).map(part => (/^#\d#$/.test(part) ? Number(part[1]) : place(part)))
   if (list.includes(-1) || new Set(list).size !== list.length || list.length >= places.length) return null
   return { t: 'at', thing: thing.i, places: list, not }
 }

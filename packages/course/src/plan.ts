@@ -536,6 +536,7 @@ export const lessonFixes = {
   'telling-short': `Say why it is so, about the case they just did, with its numbers: ${TELLING.least} words or more. Or show it in "before", with a line or two beside the picture.`,
   'not-explained': 'Add a text page after the first two or three pages: what they just did, what it is and why it is so.',
   'opens-telling': 'Start with the page after it, so they try first. What they need to try it goes in "before".',
+  'many-new-words': 'Keep the word this page is about. Take the others out of it, and give each to the page where it is first used, with its meaning in "before".',
   'tells-more': `Leave a text page out, or make it a page to do: ${DOING_FOR_EACH} pages to do for each page to read.`,
   'lesson-long': 'Cut what the next lesson does not need, or plan a second lesson for the rest with plan_course.',
   'word-unexplained': 'Say it in everyday words, or explain it on this page and send it in "words" with its meaning.',
@@ -587,6 +588,13 @@ function broughtBy({ level, subject }: Pick<Plan, 'level' | 'subject'>): string[
   const some = subject === 'code' ? level === 'intermediate' : level === 'high-school' || level === 'intermediate' || level === 'university'
   return some && subject in BROUGHT ? BROUGHT[subject]!.split(', ') : []
 }
+/** The words a page sets in bold, as it does with a new one. A number, a sign, a whole sentence and the unit of what is
+ *  explained are not words to learn one by one. */
+const boldIn = (page: PageDoc) => [...saidIn(page).matchAll(/\*\*([^*\n]+)\*\*/g)]
+  .map(([, said]) => said!.replace(/\s*\([^)]*\)/g, '').replace(/^[\s"'“‘]+|[\s"'”’.,:;?!]+$/g, ''))
+  .filter(said => /\p{L}{2}/u.test(said) && !/[\d→=]/.test(said) && said.split(/\s+/).length < 5 && !UNIT.test(said))
+const UNIT = /^(?:amp(?:ere)?s?|volts?|ohms?|watts?|joules?|newtons?|pascals?|hertz|kelvins?|coulombs?|moles?|met(?:re|er)s?|grams?|lit(?:re|er)s?|seconds?)$/i
+const NEW_ON_A_PAGE = 2
 /** Forms of one word: "compile" was explained, so "compiled" and "compiler" are fair. */
 const root = (word: string) => word.toLowerCase().replace(/(?:isation|ization|ations?|ations|ism|ist|ised|ized|ise|ize|ing|ed|er|es|s|e|y|ion)$/, '')
 
@@ -754,6 +762,15 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     // An f-string is a word of its own, and the page that names it says what it is.
     const alone = said.replace(/\bf-strings?\b/gi, '')
     for (const word of special) if (has(alone, word)) flag(n, word, `"${word}" is used in ${around(said, word)}, and nothing has said what it means.`)
+  })
+
+  const old = new Set([...plan.lessons.slice(0, at).flatMap(one => one.words.map(({ word }) => word)), ...plan.knows, ...(course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages.flatMap(boldIn))].map(root))
+  pages.forEach((page, n) => {
+    const fresh = [...new Map(boldIn(page).map(word => [root(word), word]))].filter(([key]) => !old.has(key))
+    // "Circuit", "open circuit" and "closed circuit" are one word and its forms.
+    const words = fresh.map(([, word]) => word).filter(word => !fresh.some(([, other]) => other !== word && has(word, other)))
+    if (page.kind === 'text' && words.length > NEW_ON_A_PAGE) add(n, 'many-new-words', `This page brings ${words.length} new words: ${words.map(word => `"${word}"`).join(', ')}. ${NEW_ON_A_PAGE} is the most.`)
+    for (const [key] of fresh) old.add(key)
   })
 
   // A new word is shown and explained before a page asks for it.

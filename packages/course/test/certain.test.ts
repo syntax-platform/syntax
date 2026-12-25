@@ -67,6 +67,8 @@ describe('certainFaults', () => {
     expect(pad('A battery gives 9 volts. There are 1.5 of them.', '13.5', 'That adds. Which is it?')).toEqual(['mistakes[0].say wrong-reply'])
     // A rounded entry is that sum.
     expect(pad('4 V across 12 ohms.', '0.33', 'That is 4 ÷ 12. Which goes on top?')).toEqual([])
+    // The 8 is worked out, 108 - 100, and that 108 - 50 is 58 too is only chance.
+    expect(pad("Your basket's price index was 100 last year and is 108 this year. It cost 50 dollars last year.", '58', 'You added 8 dollars. The rise is 8 percent of 50.')).toEqual([])
     // Three numbers together, and a percentage taken as added to 100, are things people do.
     expect(pad('Costs are 60% steel, 25% labour and 15% other. Steel is up 4%, labour up 6% and other up 2%.', '12', 'You added the rises. Each one applies only to its own share.')).toEqual([])
     expect(pad('A clamp costs £100: materials £60, labour £40. Materials are up 10% and labour up 5%. It sells for £125.', '115', 'You added the two percentages to 100. Each applies only to its own line.')).toEqual([])
