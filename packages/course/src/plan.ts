@@ -31,20 +31,20 @@ export const PlannedWord = z.object({ word: z.string().trim().min(1).max(60), me
 export type PlannedWord = z.infer<typeof PlannedWord>
 export const PlannedLesson = z.object({
   name: z.string().trim().min(1).max(80),
-  can: z.string().trim().min(1).max(200).describe('What the learner can do after it. One thing, starting with a verb: "predict what a loop prints".'),
-  teach: z.string().trim().min(1).max(600).describe('What the learner tries first, what they notice, then what it is called.'),
-  words: z.array(PlannedWord).max(12).default([]).describe('Every new word it needs, with its meaning in plain words.'),
-  trap: z.string().trim().max(240).optional().describe('The usual mistake here, and the answer it gives. Every lesson needs one.'),
+  can: z.string().trim().min(1).max(200).describe('One thing they can do after it: "predict what a loop prints".'),
+  teach: z.string().trim().min(1).max(600).describe('What they try first, what they notice, then its name.'),
+  words: z.array(PlannedWord).max(12).default([]).describe('New words it needs, with plain meanings.'),
+  trap: z.string().trim().max(240).optional().describe('Required. The usual mistake, and the answer it gives.'),
   source: z.string().trim().max(300).optional().describe('The page you read for it, if you can open web pages.'),
 })
 export const PlanInput = z.object({
   subject: z.enum(SUBJECT_KEYS),
   topic: z.string().trim().min(1).max(80).describe('Like "Java" or "quadratic equations".'),
   learner: z.string().trim().min(1).max(300).describe('Who it is for, and what they know already.'),
-  request: z.enum(['ready', 'open', 'school']).optional().describe('What the person has told you. open: only a subject, not what they want to do with it. school: it is for a test, a class or an assignment, and you have not asked for the task sheet. ready: they said what it is for, or you asked already, or they want to begin now.'),
+  request: z.enum(['ready', 'open', 'school']).optional().describe('open: they gave only a subject, not what it is for. school: it is for a test, class or assignment, and you have not asked for the task sheet. ready: they said what it is for, or you asked already, or they want to begin.'),
   key: z.string().max(40).optional().describe('From the first answer. Sent with name, goal and lessons.'),
   name: z.string().trim().min(1).max(80).optional(),
-  goal: z.string().trim().min(20).max(280).optional().describe('What the learner can do at the end.'),
+  goal: z.string().trim().min(20).max(280).optional().describe('What they can do at the end.'),
   knows: z.array(z.string().max(60)).max(40).optional().describe('Special words this learner uses already.'),
   lessons: z.array(PlannedLesson).optional(),
   later: z.array(z.string().max(80)).max(12).optional().describe('Parts to make afterwards, by name.'),

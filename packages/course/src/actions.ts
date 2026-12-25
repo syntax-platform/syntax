@@ -476,6 +476,10 @@ const INPUT = 'What read_kind says this kind takes.'
 /** The limits a small AI needs stay; what says nothing (a length of at least 1, the largest whole number) goes. */
 function short({ zodSchema, jsonSchema, path }: { zodSchema: unknown; jsonSchema: Record<string, unknown>; path: (string | number)[] }) {
   if (jsonSchema.minLength === 1) delete jsonSchema.minLength
+  // Ids are copied from an answer, and nobody counts to 40: the refusal says it when it happens.
+  if (jsonSchema.maxLength === 64) delete jsonSchema.maxLength
+  delete jsonSchema.maxItems
+  delete jsonSchema.default
   if (jsonSchema.maximum === Number.MAX_SAFE_INTEGER) delete jsonSchema.maximum
   if (zodSchema === PageContent) {
     for (const key of Object.keys(jsonSchema)) delete jsonSchema[key]
@@ -509,8 +513,8 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
   }
   if (name === 'write_lesson') {
     properties.pages = {
-      type: 'array', minItems: 1, description: 'The pages in order, 7 to 9. For a lesson that was refused, only the pages you change, each with its id.',
-      items: { type: 'object', required: ['kind', 'input'], properties: { id: { type: 'string', description: 'Only to change a page of a refused lesson.' }, kind: { type: 'string' }, before: { type: 'array', items: { type: 'object', description: BEFORE } }, input: { type: 'object', description: 'What this kind takes: plan_course showed each kind, and read_kind has the rest.' } } },
+      type: 'array', minItems: 1, description: 'The pages in order, 7 to 9. After a refusal, only the pages you change, each with its id.',
+      items: { type: 'object', required: ['kind', 'input'], properties: { id: { type: 'string', description: 'For a page you change.' }, kind: { type: 'string' }, before: { type: 'array', items: { type: 'object', description: BEFORE } }, input: { type: 'object', description: 'What this kind takes: plan_course showed each kind, and read_kind has the rest.' } } },
     }
   }
   if (name === 'create_course') {
