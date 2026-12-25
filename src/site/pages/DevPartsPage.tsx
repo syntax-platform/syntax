@@ -5,7 +5,7 @@ import { LessonEngine, newCourse, startValues, type PageDoc, type PlotInput } fr
 import { canDrawPage, pageContext, renderPage } from '../course/pages'
 import { EMPTY_ANSWER, type PageAnswer } from '../course/pageTypes'
 import { siteCourseKinds } from '../course/kinds'
-import type { PageContext } from '../course/pageTypes'
+import type { PageContext, PageWork } from '../course/pageTypes'
 import { installSiteExtension } from '../courses/deviceStore'
 import { noteFor } from '../lesson/screen/Note'
 import { buildFromTiles, tileId, type BuildFromTilesInput } from '../lesson/parts/build-from-tiles'
@@ -87,12 +87,12 @@ function Live({ doc }: { doc: PageDoc }) {
   const [reading, setReading] = useState(() => engine.read())
   const send = (action: Parameters<LessonEngine['send']>[0]) => setReading(engine.send(action))
   const words = noteFor(reading)
-  const work = useRef<(() => Promise<void> | null) | null>(null)
+  const work = useRef<PageWork | null>(null)
   const [host] = useState<Pick<PageContext, 'beforeCheck'>>({ beforeCheck: next => { work.current = next } })
   const press = async () => {
     if (reading.button === 'Check') {
       const doing = work.current?.()
-      if (doing) await doing
+      if (doing && !(await doing)) return
       send({ type: 'check' })
     }
     else if (reading.button === 'Try Again') send({ type: 'try-again' })

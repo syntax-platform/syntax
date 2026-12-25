@@ -10,6 +10,7 @@ import { Key } from '../../../ui/key'
 import { Rich } from '../core/Rich'
 import type { CodeEditorProps, EditorHandle } from './CodeEditor'
 import { CodeView } from './CodeView'
+import { Output } from './Output'
 import { Tests } from './Tests'
 
 type Editor = ComponentType<CodeEditorProps>
@@ -47,6 +48,7 @@ function BasicEditor({ ref, above, below, code, readOnly, language, labelledBy, 
 
 /** Typing is written down this long after the last key, not on every one. */
 const SETTLE_MS = 250
+const LATE_MS = 300
 const SYMBOLS = ['(', ')', '{', '}', '=', '+', '-', '*', '/', '"', '[', ']', '<', '>', '.', ',', '!', '&', '|', '%']
 const PYTHON_SYMBOLS = ['(', ')', '"', '=', ':', '+', '-', '*', '/', '{', '}', '<', '>', '[', ']', '.', ',', '!', '%', '_']
 const WORDS = { script: ['return ', 'let ', 'const ', 'if ', 'for ', 'console.log'], python: ['    ', 'print', 'input', 'if ', 'else:', 'int', 'for ', 'in ', 'def ', 'return '] }
@@ -120,32 +122,42 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
     import('./runner').then(all => { if (here.current) all.warmUp(latest.current.input.language) }, () => undefined)
     return () => { here.current = false }
   }, [])
-  const going = useRef<Promise<void> | null>(null)
-  const runNow = (): Promise<void> => {
+  const going = useRef<Promise<boolean> | null>(null)
+  /** Runs the code, and says whether it could be run at all. */
+  const runNow = (): Promise<boolean> => {
     going.current ??= (async () => {
       const heard = { printed: [] as string[], tests: [] as RawTest[] }
-      setLive({ ...heard })
       setFailed(false)
+      // Most runs are over before anyone could read "Running", so what was there stays until this one is late.
+      let late = false
+      const show = () => { if (late && here.current) setLive({ printed: [...heard.printed], tests: [...heard.tests] }) }
+      const slow = window.setTimeout(() => { late = true; show() }, LATE_MS)
       try {
         const { runCode } = await import('./runner')
         const done = await runCode(latest.current.input, typed.current, step => {
           if (step.line !== undefined) heard.printed.push(step.line)
           if (step.test) heard.tests.push(step.test)
-          if (here.current) setLive({ printed: [...heard.printed], tests: [...heard.tests] })
+          show()
         })
-        if (!here.current) return
+        if (!here.current) return false
         setRun(done)
         tell({ code: done.code, right: done.right, note: done.note })
+        return true
       } catch {
         if (here.current) setFailed(true)
+        return false
       } finally {
+        window.clearTimeout(slow)
         going.current = null
         if (here.current) setLive(null)
       }
     })()
     return going.current
   }
+  // In a lesson the page has one button, the lesson's own. Elsewhere it brings its own Run.
+  const lessonRuns = context.press
   const press = () => {
+    if (lessonRuns) return lessonRuns()
     if (over) return
     context.cue?.('select')
     void runNow()
@@ -157,8 +169,11 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
   useEffect(() => {
     beforeCheck?.(() => {
       tellNow.current()
-      const { code: start } = latest.current.input
-      return typed.current.trim() && typed.current.trim() !== start.trim() ? runNowRef.current() : null
+      const { context: { press: oneButton }, input: { code: start } } = latest.current
+      const same = typed.current.trim() === start.trim()
+      if (!typed.current.trim() || (same && !oneButton)) return null
+      // The program as it was given is run to see what it does. Only the learner's own is judged.
+      return runNowRef.current().then(ran => ran && !same)
     })
     return () => beforeCheck?.(null)
   }, [beforeCheck])
@@ -173,9 +188,14 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
   const why = cause ? stoppedInWords(cause, source, input.language) : ''
   const stopped = useMemo(() => (line && !over ? { line, why } : null), [line, over, why])
   const atStart = code === input.code
+  const reset = over ? null : wasReset !== null && atStart ? (
+    <button type="button" className="sx-code-plain" data-testid="code-reset" onClick={() => { editor.current?.replace(wasReset); setWasReset(null) }}><Undo2 aria-hidden="true" />Undo Reset</button>
+  ) : (
+    <button type="button" className="sx-code-plain" data-testid="code-reset" disabled={atStart} onClick={() => { setWasReset(code); editor.current?.replace(input.code) }}><RotateCcw aria-hidden="true" />Reset</button>
+  )
 
   return (
-    <div className="sx-code-page sx-code-write" data-testid="page-write-code" data-typing={(typing && !over) || undefined}>
+    <div className="sx-code-page sx-code-write" data-testid="page-write-code" data-one={lessonRuns ? '' : undefined} data-typing={(typing && !over) || undefined}>
       <div className="sx-page-prompt" id={id}><p><Rich text={input.prompt} /></p></div>
       <div className="sx-code-edit" data-mark={evaluation === 'incorrect-retry' ? 'again' : evaluation === 'correct' ? 'right' : undefined}>
         {CodeEditor ? (
@@ -183,32 +203,34 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
             readOnly={over} stopped={stopped} sayWhy={evaluation !== 'incorrect-retry'} labelledBy={id}
             onChange={onCode} onRun={press} onFocus={setTyping} />
         ) : <CodeView code={source} language={input.language} />}
-        <div className="sx-code-bar">
-          <Key size="small" width="words" tone="quiet" data-testid="code-run" aria-keyshortcuts="Meta+Enter Control+Enter" aria-disabled={over || undefined} onClick={press}>
-            <span className="sx-code-run"><Play aria-hidden="true" />Run</span>
-          </Key>
-          {over ? null : wasReset !== null && atStart ? (
-            <button type="button" className="sx-code-plain" data-testid="code-reset" onClick={() => { editor.current?.replace(wasReset); setWasReset(null) }}><Undo2 aria-hidden="true" />Undo Reset</button>
-          ) : (
-            <button type="button" className="sx-code-plain" data-testid="code-reset" disabled={atStart} onClick={() => { setWasReset(code); editor.current?.replace(input.code) }}><RotateCcw aria-hidden="true" />Reset</button>
-          )}
-        </div>
-        <div ref={output} className="sx-code-output" data-testid="code-output" data-stale={stale || undefined} role="log" aria-label="Output">
-          {failed && !live ? <p className="sx-code-end">The code could not be run. Check your connection, then press Run again.</p> : !shown || (over && !shown.printed.length && !run) ? <p className="sx-code-idle">{over ? 'Every test passes.' : 'Run it to see what it prints.'}</p> : (
-            <>
-              {shown.printed.length ? <pre>{shown.printed.join('\n')}</pre> : null}
-              {run && !live ? (
+        {lessonRuns ? (
+          <Output language={input.language} tests={input.tests} run={run} live={live?.printed ?? null} over={over} stale={stale} failed={failed} line={line} why={why}>{reset}</Output>
+        ) : (
+          <>
+            <div className="sx-code-bar">
+              <Key size="small" width="words" tone="quiet" data-testid="code-run" aria-keyshortcuts="Meta+Enter Control+Enter" aria-disabled={over || undefined} onClick={press}>
+                <span className="sx-code-run"><Play aria-hidden="true" />Run</span>
+              </Key>
+              {reset}
+            </div>
+            <div ref={output} className="sx-code-output" data-testid="code-output" data-stale={stale || undefined} role="log" aria-label="Output">
+              {failed && !live ? <p className="sx-code-end">The code could not be run. Check your connection, then press Run again.</p> : !shown || (over && !shown.printed.length && !run) ? <p className="sx-code-idle">{over ? 'Every test passes.' : 'Run it to see what it prints.'}</p> : (
                 <>
-                  {run.more ? <p className="sx-code-idle">The rest is left out.</p> : null}
-                  {run.stopped ? <p className="sx-code-end">{line ? `It stopped on line ${line}.` : <Rich text={why} />}</p>
-                    : !run.printed.length ? <p className="sx-code-idle">It ran, and printed nothing.</p> : null}
+                  {shown.printed.length ? <pre>{shown.printed.join('\n')}</pre> : null}
+                  {run && !live ? (
+                    <>
+                      {run.more ? <p className="sx-code-idle">The rest is left out.</p> : null}
+                      {run.stopped ? <p className="sx-code-end">{line ? `It stopped on line ${line}.` : <Rich text={why} />}</p>
+                        : !run.printed.length ? <p className="sx-code-idle">It ran, and printed nothing.</p> : null}
+                    </>
+                  ) : null}
                 </>
-              ) : null}
-            </>
-          )}
-        </div>
+              )}
+            </div>
+          </>
+        )}
       </div>
-      <Tests language={input.language} tests={input.tests} results={shown?.tests ?? []} allPass={over} stale={stale && !live && !over} />
+      {lessonRuns ? null : <Tests language={input.language} tests={input.tests} results={shown?.tests ?? []} allPass={over} stale={stale && !live && !over} />}
       {over ? null : (
         <div className="sx-code-thumb">
           <div className="sx-code-pieces" role="toolbar" aria-label="Pieces of Code">

@@ -17,6 +17,8 @@ import { LessonMenu } from './LessonMenu'
 import { Note, noteFor, type NoteWords } from './Note'
 import { useFittedPage } from './fit'
 import { pageLeaves, pageArrives, showAnswers, useHeldPlace } from './moves'
+import type { PageWork } from '../../course/pageTypes'
+import { useLab } from '../../core/labs'
 import { useKeyboardRoom } from '../../ui/useKeyboardRoom'
 import { SiteToaster } from '../../notice/SiteToaster'
 import { playLessonSound } from './sound'
@@ -73,6 +75,8 @@ export function LessonScreen({
   const verdict = VERDICTS[phase] ?? ''
   const ended = phase === 'done'
   const empty = phase === 'empty'
+  /** Code is run by the lesson's own button, and running it is how it is checked. */
+  const runs = useLab('oneRunButton') && page?.kind === 'write-code'
   const pageKey = `${page?.id ?? phase}-${reading.visit}`
   const hintOpen = hintAt !== null
   const openHint = (at: number | null) => {
@@ -168,11 +172,16 @@ export function LessonScreen({
   }
 
   // Some pages do their own work before they are judged: written code is run. The press waits for it.
-  const beforeCheck = useRef<(() => Promise<void> | null) | null>(null)
+  const beforeCheck = useRef<PageWork | null>(null)
   const [host] = useState(() => ({
     cue: () => playCue.current(),
-    beforeCheck: (work: (() => Promise<void> | null) | null) => { beforeCheck.current = work },
+    beforeCheck: (work: PageWork | null) => { beforeCheck.current = work },
   }))
+  const pressNow = useRef(() => {})
+  const pressKey = () => {
+    dipKey(key.current)
+    pressNow.current()
+  }
   const playCue = useRef(() => {})
   playCue.current = () => playLessonSound('select', soundOn)
   const [working, setWorking] = useState(false)
@@ -183,16 +192,18 @@ export function LessonScreen({
       save(true)
       return
     }
-    const work = engine.read().button === 'Check' ? beforeCheck.current?.() : null
-    if (!work) return act()
     const asked = engine.read()
+    const work = asked.button === 'Check' || (runs && asked.button === 'Try Again') ? beforeCheck.current?.() : null
+    if (!work) return act()
     setWorking(true)
-    void work.catch(error => logWarn('lesson', 'lesson.work_failed', String(error), { lessonId, pageId: asked.page?.id })).then(() => {
+    void work.catch(error => logWarn('lesson', 'lesson.work_failed', String(error), { lessonId, pageId: asked.page?.id })).then(judge => {
       setWorking(false)
       const now = engine.read()
-      if (now.page?.id === asked.page?.id && now.visit === asked.visit && now.button === 'Check') act()
+      if (judge !== false && now.page?.id === asked.page?.id && now.visit === asked.visit && now.button === 'Check') act()
     })
   }
+
+  pressNow.current = press
 
   const act = () => {
     const now = engine.read()
@@ -271,8 +282,9 @@ export function LessonScreen({
   const backLabel = 'Done'
   const label = retryFinish ? 'Try Saving Again'
     : empty || (button === 'Finish Course' && !allFinished) ? backLabel
-    : button === 'Finish Course' ? 'See Your Card' : button
-  const waiting = button === 'Check' && !reading.canCheck
+    : button === 'Finish Course' ? 'See Your Card'
+    : runs && (button === 'Check' || button === 'Try Again') ? 'Run' : button
+  const waiting = button === 'Check' && !reading.canCheck && !runs
   const canHint = hints.length > 0 && (phase === 'ask' || phase === 'hint')
 
   return (
@@ -313,7 +325,7 @@ export function LessonScreen({
                   <p className="sx-lesson-task" data-testid="lesson-task">{reading.repeat ? 'One more go at this' : taskLine(page)}</p>
                 ) : null}
                 <div className="sx-lesson-page" key={pageKey} data-testid="lesson-page" data-kind={page.kind}>
-                  {renderPage(page, pageContext(reading, send, host))}
+                  {renderPage(page, pageContext(reading, send, runs ? { ...host, press: pressKey } : host))}
                 </div>
               </>
             ) : null}
