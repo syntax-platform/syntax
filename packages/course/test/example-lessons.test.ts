@@ -23,7 +23,7 @@ describe.each(SHOWN)('the whole lesson shown for $way to $from', ({ way, example
     const checked = checkCourse(worked.course, kinds)
     expect(worked.problems).toEqual([])
     expect(checked.ok ? [] : checked.problems).toEqual([])
-    expect(craftProblems(course, kinds)).toEqual([])
+    expect(checked.ok && craftProblems(checked.course, kinds)).toEqual([])
     expect(lessonProblems(planned.plan, null, lesson)).toEqual([])
   })
 
