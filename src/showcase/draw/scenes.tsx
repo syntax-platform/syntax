@@ -1,7 +1,7 @@
 // The first pages, each drawn by hand, before there is any language for them.
 import { useRef, type ReactNode, type RefObject } from 'react'
 import { Hold, type HoldProps } from '../../site/lesson/parts/drawing/Hold'
-import type { Numbers, Stops } from '../../site/lesson/parts/drawing/hold'
+import type { Numbers, Stops } from '../../site/lesson/parts/drawing/hand'
 
 export interface Sheet { w: number; h: number; phone: boolean }
 export interface SceneProps {

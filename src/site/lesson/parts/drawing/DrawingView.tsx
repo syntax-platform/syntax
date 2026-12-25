@@ -1,0 +1,99 @@
+// A whole drawing: what has a place on one scale, and the parts that need none, one under the other.
+import { useMemo, useState, type ReactNode } from 'react'
+import { beginDoing, isTrue, rangesOf, tapsOf, worthOf, type Beside, type Block, type Doing, type Picture, type Placed, type Said, type Thing } from '@syntax-platform/course'
+import type { AnswerLook } from '../../../course/pageTypes'
+import '../figures/hand.css'
+import './drawing.css'
+import { BlockView } from './Blocks'
+import { useDrawn, useSheet, type Numbers } from './hand'
+import { Scene, type PartProps } from './Scene'
+import { isPlaced } from './laid'
+
+type Section = { placed: Placed[] } | { block: Block } | { beside: Beside }
+/** Things with a place that follow one another are one scene. */
+function sectionsOf(draw: readonly Thing[]): Section[] {
+  const out: Section[] = []
+  for (const thing of draw) {
+    const last = out.at(-1)
+    if (isPlaced(thing)) { if (last && 'placed' in last) last.placed.push(thing); else out.push({ placed: [thing] }) }
+    else out.push(thing.type === 'beside' ? { beside: thing } : { block: thing as Block })
+  }
+  return out
+}
+/** Room in height that a part asks for, beside the others. A card and a line of maths are as tall as they are. */
+const SHARE: Record<Block['type'], number> = { row: 1, bars: 1.3, balance: 2.6, table: 2, card: 0, sum: 0 }
+const shareOf = (section: Section): number => ('placed' in section ? 2.6 : 'block' in section ? SHARE[section.block.type] : Math.max(...section.beside.draw.map(one => SHARE[one.type])))
+const tallOf = (block: Block, phone: boolean): number => (block.type === 'card' ? (block.title ? 44 : 16) + block.lines.length * (phone ? 32 : 40) + 20 : block.type === 'sum' ? (phone ? 44 : 60) : 0)
+const fixedOf = (section: Section, phone: boolean): number => ('block' in section ? tallOf(section.block, phone) : 'beside' in section ? Math.max(...section.beside.draw.map(one => tallOf(one as Block, phone))) : 0)
+
+const squash = (text: string) => text.replace(/[\s()]/g, '')
+
+export interface DrawingViewProps {
+  picture: Picture
+  doing: Doing
+  look: AnswerLook
+  said?: Said
+  /** What is moved and tapped cannot be moved any more. */
+  locked: boolean
+  onDo(doing: Doing): void
+  cue?: () => void
+}
+
+export function DrawingView({ picture, doing, look, said = null, locked, onDo, cue }: DrawingViewProps) {
+  const [ref, sheet] = useSheet()
+  const sections = useMemo(() => sectionsOf(picture.draw), [picture])
+  const names = useMemo(() => rangesOf(picture).map(([name]) => name), [picture])
+  const numbers = Object.fromEntries(names.map(name => [name, doing[name] as number])) as Numbers
+  // What an answer says comes into the drawing the way something is put in, not all at once.
+  const { drawn, hold, release } = useDrawn(numbers, look === 'shown')
+  const [phone, w, h] = [(sheet?.w ?? 900) < 560, sheet?.w ?? 0, sheet?.h ?? 0]
+  const gap = phone ? 14 : 22
+  const one = tapsOf(picture).filter(tap => tap.one).map(tap => tap.name)
+  const onTap: PartProps['onTap'] = (name, piece, to) => {
+    if (locked) return
+    const on = Array.isArray(doing[name]) ? doing[name] : []
+    const want = to ?? !on.includes(piece)
+    if (want === on.includes(piece)) return
+    cue?.()
+    onDo({ ...doing, [name]: one.includes(name) ? (want ? [piece] : []) : want ? [...on, piece].sort((a, b) => a - b) : on.filter(other => other !== piece) })
+  }
+  const part: PartProps = {
+    picture, drawn: { ...doing, ...drawn }, doing, look, said, onTap,
+    handling: { sheet: ref, values: numbers, locked, onDraw: hold, onRelease: release, onTake: () => cue?.(), onChange: next => onDo({ ...doing, ...next }) },
+  }
+  const worth = worthOf(picture, doing, { checked: look !== 'asking', solved: look === 'right' || look === 'shown', said })
+  const whens = new Set(picture.draw.flatMap(thing => ('when' in thing && thing.when ? [squash(thing.when)] : [])))
+  /** Its room is there from the start, unless another part stands in it when this one does not. */
+  const standsIn = (when: string | undefined): 'here' | 'away' | 'hidden' => {
+    if (isTrue(when, worth)) return 'here'
+    const said = squash(when!)
+    return whens.has(`not${said}`) || (said.startsWith('not') && whens.has(said.slice(3))) ? 'away' : 'hidden'
+  }
+
+  const shown = sections.filter(section => !('block' in section) || !('when' in section.block) || standsIn(section.block.when) !== 'away')
+  const free = h - gap * (shown.length - 1) - shown.reduce((sum, section) => sum + fixedOf(section, phone), 0)
+  const shares = shown.reduce((sum, section) => sum + shareOf(section), 0) || 1
+  const roomOf = (section: Section) => Math.max(40, (free * shareOf(section)) / shares)
+  const draw = (block: Block, key: number, wide: number, tall: number): ReactNode => {
+    const hidden = 'when' in block && standsIn(block.when) === 'hidden'
+    return <div key={key} className="d-block" data-type={block.type} data-hidden={hidden || undefined} aria-hidden={hidden || undefined}><BlockView {...part} thing={block} room={{ w: wide, h: tall, phone }} /></div>
+  }
+  return (
+    <div ref={ref} className="sx-draw" data-look={look} data-many={sections.length > 1 || undefined} style={{ gap }}>
+      <span className="sx-page-said" role="img" aria-label={picture.says} />
+      {sheet ? shown.map((section, i) => {
+        if ('placed' in section) return <Scene key={i} {...part} things={section.placed} w={w} h={roomOf(section)} />
+        if ('block' in section) return draw(section.block, i, w, roomOf(section))
+        const side = phone ? 12 : 28
+        const each = (w - side * (section.beside.draw.length - 1)) / section.beside.draw.length
+        return <div key={i} className="d-beside" style={{ gap: side }}>{section.beside.draw.map((block, at) => draw(block as Block, at, each, roomOf(section)))}</div>
+      }) : null}
+    </div>
+  )
+}
+
+/** A drawing over another way to answer. What moves in it is there to be tried, and changes no answer. */
+export function DrawingFigure({ picture, said, look }: { picture: Picture; said: Said; look: AnswerLook }) {
+  const [doing, setDoing] = useState(() => beginDoing(picture))
+  return <div className="sx-lesson-view"><DrawingView picture={picture} doing={doing} look={look} said={said} locked={false} onDo={setDoing} /></div>
+}

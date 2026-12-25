@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { KindDeclaration, PageDoc } from '@syntax-platform/course'
 import { LOOK_OF, type PageContext } from '../../site/course/pageTypes'
 import { Question } from '../../site/lesson/parts/core/Question'
-import { useDrawn, useSheet, type Numbers } from '../../site/lesson/parts/drawing/hold'
+import { useDrawn, useSheet, type Numbers } from '../../site/lesson/parts/drawing/hand'
 import '../../site/lesson/parts/drawing/drawing.css'
 import { SCENES } from './scenes'
 
@@ -32,7 +32,7 @@ export function ByHandPage({ page, context }: { page: PageDoc; context: PageCont
   return (
     <div className="sx-draw-page">
       <Question text={scene.prompt} />
-      <div ref={ref} className="sx-draw sx-lesson-view sx-part" data-look={look} style={{ '--tall': `${scene.tall * 100}cqw` } as CSSProperties}>
+      <div ref={ref} className="sx-draw sx-lesson-view sx-part" data-by-hand="" data-look={look} style={{ '--tall': `${scene.tall * 100}cqw` } as CSSProperties}>
         {sheet ? <scene.Draw sheet={{ ...sheet, phone: sheet.w < 560 }} d={drawn} v={v} look={look}
           hold={{ sheet: ref, values: v, locked: look === 'right' || look === 'shown', onDraw: hold, onRelease: release, onTake: () => cue?.('select'), onChange: value => setAnswer({ value, evaluation: 'unsubmitted' }) }} /> : null}
       </div>

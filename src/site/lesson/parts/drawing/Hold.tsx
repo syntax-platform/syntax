@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { useDrag } from '../core/drag'
 import { Grip } from '../figures/Grip'
-import { notch, snap, type Numbers, type Stops } from './hold'
+import { notch, snap, type Numbers, type Stops } from './hand'
 
 export interface Point { x: number; y: number }
 

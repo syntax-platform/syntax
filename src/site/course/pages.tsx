@@ -12,6 +12,8 @@ import { FigureView } from '../lesson/parts/core/FigureView'
 import { keypadPart } from '../lesson/parts/keypad'
 import { buildFromTilesPart } from '../lesson/parts/build-from-tiles'
 import { NumberLineView } from '../lesson/parts/figures/NumberLineView'
+import { DrawingFigure } from '../lesson/parts/drawing/DrawingView'
+import { TakeHoldPage } from '../lesson/parts/drawing/TakeHoldPage'
 import { DesignedGraph } from '../lesson/DesignedGraph'
 import { LOOK_OF, type AnswerLook, type PageAnswer, type PageContext } from './pageTypes'
 import { siteCourseKinds } from './kinds'
@@ -164,6 +166,7 @@ export const DRAWINGS: Record<string, Drawing> = {
   'solve-clues': { draw: (page, context) => <PartTokens><SolveCluesPage page={page} context={context} /></PartTokens>, wide: true },
   'read-code': { draw: page => <PartTokens><ReadCodePage input={page.input as ReadCodeInput} /></PartTokens>, wide: true },
   'write-code': { draw: (page, context) => <PartTokens><WriteCodePage page={page} context={context} /></PartTokens>, wide: true },
+  'take-hold': { draw: (page, context) => <TakeHoldPage page={page} context={context} />, wide: true },
   keypad: { draw: (page, context) => <PartPage page={page} context={context} part={keypadPart} />, asks: true },
   'build-from-tiles': { draw: (page, context) => <PartPage page={page} context={context} part={buildFromTilesPart} />, asks: true },
 }
@@ -210,6 +213,7 @@ function Content({ item, drawn, lit }: { item: PageContent; drawn: Drawn; lit?: 
   if ('picture' in item) return <img className="sx-page-picture" src={item.picture} alt={item.alt} />
   if ('figure' in item) {
     const { figure } = item
+    if (figure.type === 'drawing') return <DrawingFigure picture={figure} {...drawn} />
     return figure.type === 'number-line' ? <NumberLineView line={figure} {...drawn} /> : <PartTokens><FigureView figure={figure} lit={lit} /></PartTokens>
   }
   return <PlotPage raw={item.plot} context={{ answer, setAnswer }} />

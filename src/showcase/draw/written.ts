@@ -1,0 +1,205 @@
+// The drawings written as data: the six that were drawn by hand first, and others from other subjects.
+import type { TakeHoldInput } from '@syntax-platform/course'
+
+type Written = Record<string, Omit<TakeHoldInput, 'picture'> & { picture: { says: string; values?: object; draw: object[] } }>
+
+export const WRITTEN: Written = {
+  'w-angles': {
+    prompt: 'Make the two angles equal.',
+    picture: {
+      says: 'A ray stands on a straight line and makes an angle on each side.',
+      values: { a: { from: 30, to: 150, step: 5, start: 50, name: 'Right angle', unit: '°' } },
+      draw: [
+        { type: 'angle', at: [0, 0], from: 0, to: 'a', color: 'blue' },
+        { type: 'angle', at: [0, 0], from: 'a', to: 180, color: 'pink' },
+        { type: 'line', from: [-5, 0], to: [5, 0] },
+        { type: 'line', from: [0, 0], to: { angle: 'a', far: 5 }, hold: 'a', color: 'ink' },
+      ],
+    },
+    goal: 'a = 90',
+    wrong: [{ say: 'One is {a}° and the other is {180 - a}°. What one gains, the other loses.' }],
+    why: 'Together they always make a half turn, 180°. Two equal halves of it are 90° each.',
+  },
+  'w-mirror': {
+    prompt: 'Where must the light hit the mirror to reach the eye?',
+    picture: {
+      says: 'A mirror lies on the floor. A lamp hangs 3 above it at 2, and an eye is 6 above it at 14.',
+      values: { m: { from: 0, to: 16, start: 10, name: 'Where the light hits' } },
+      draw: [
+        { type: 'ruler', from: [0, 0], to: [16, 0], low: 0, high: 16 },
+        { type: 'line', from: [2, 0], to: [2, 3], dashed: true, color: 'gray', name: '3' },
+        { type: 'line', from: [14, 0], to: [14, 6], dashed: true, color: 'gray', name: '6' },
+        { type: 'line', from: [2, 3], to: ['m', 0], hold: 'm' },
+        { type: 'arrow', from: ['m', 0], to: ['3 * m - 4', 6], when: 'checked' },
+        { type: 'thing', what: 'lamp', at: [2, 3] },
+        { type: 'thing', what: 'eye', at: [14, 6], left: true },
+      ],
+    },
+    goal: 'm = 6',
+    wrong: [{ if: 'm > 6', say: 'The light leaves the mirror as flat as it came, and passes under the eye.' }, { say: 'The light leaves the mirror as steep as it came, and passes over the eye.' }],
+    why: 'Light leaves a mirror at the angle it came in. The eye is twice as high as the lamp, so it needs twice the way.',
+  },
+  'w-beam': {
+    prompt: 'Slide the 2 kg weight until the beam is level.',
+    picture: {
+      says: 'A beam on a stand. 4 kg sits 3 to the left of the middle, and 2 kg on the right.',
+      values: { x: { from: 1, to: 7, start: 2, name: 'The 2 kg weight' }, tilt: 'max(0 - 9, min(9, 12 - 2 * x))' },
+      draw: [
+        { type: 'shape', places: [[0, 0], [-1, -3], [1, -3]] },
+        { type: 'turn', at: [0, 0], angle: 'tilt', draw: [
+          { type: 'ruler', from: [0, 0], to: [-7, 0], low: 0, high: 7 },
+          { type: 'ruler', from: [0, 0], to: [7, 0], low: 0, high: 7 },
+          { type: 'thing', what: 'weight', at: [-3, 0], says: '4 kg', color: 'pink' },
+          { type: 'thing', what: 'weight', at: ['x', 0], says: '2 kg', hold: 'x' },
+        ] },
+      ],
+    },
+    goal: '2 * x = 12',
+    wrong: [{ say: 'Your side pulls with 2 × {x} = {2 * x}. The other side pulls with 4 × 3 = 12.' }],
+    why: 'A weight pulls more the further out it sits. 2 × 6 and 4 × 3 are both 12.',
+  },
+  'w-arrows': {
+    prompt: 'Walk along a, then along b. Where do you end?',
+    picture: {
+      says: 'Two arrows from one point: a goes 4 across and 1 up, b goes 1 across and 3 up.',
+      values: { x: { from: 0, to: 8, start: 2, name: 'Across' }, y: { from: 0, to: 5, start: 2, name: 'Up' } },
+      draw: [
+        { type: 'grid', from: [0, 0], to: [8, 5] },
+        { type: 'arrow', from: [0, 0], to: [4, 1], name: 'a' },
+        { type: 'arrow', from: [0, 0], to: [1, 3], color: 'pink', name: 'b' },
+        { type: 'arrow', from: [4, 1], to: [5, 4], color: 'pink', when: 'checked' },
+        { type: 'line', from: [0, 0], to: ['x', 'y'], hold: ['x', 'y'] },
+      ],
+    },
+    goal: 'x = 5 and y = 4',
+    wrong: [{ say: 'Start b where a ends. Then count how far you are from the start.' }],
+    why: 'a goes 4 across and b 1 more. a goes 1 up and b 3 more. That is 5 across and 4 up.',
+  },
+  'w-panes': {
+    prompt: 'Colour 3/4 of the window.',
+    picture: { says: 'A window of 8 equal panes.', draw: [{ type: 'row', count: 8, across: 4, tap: 'n' }] },
+    goal: 'n = 6',
+    wrong: [{ say: 'You have coloured {n} of 8 panes. A quarter of the window is 2 panes.' }],
+    why: 'A quarter of 8 panes is 2 panes. Three quarters are 6, and any 6 will do.',
+  },
+  'w-string': {
+    prompt: 'Press the string where it sounds an octave higher: two waves for one.',
+    picture: {
+      says: 'A string 60 cm long. Above it, its wave when nothing is pressed, and its wave now.',
+      values: { p: { from: 0, to: 48, step: 2, start: 12, name: 'Pressed at', unit: 'cm' }, waves: '60 / (60 - p)' },
+      draw: [
+        { type: 'curve', y: '18 + 4 * sin(6 * x)', from: 0, to: 60, color: 'pink', dashed: true },
+        { type: 'curve', y: '18 + 4 * sin(6 * waves * x)', from: 0, to: 60, color: 'blue' },
+        { type: 'ruler', from: [0, 0], to: [60, 0], low: 0, high: 60, step: 5 },
+        { type: 'curve', y: '4 * sin(180 * (x - p) / (60 - p))', from: 'p', to: 60, filled: true },
+        { type: 'point', at: ['p', 0], hold: 'p' },
+      ],
+    },
+    goal: 'p = 30',
+    wrong: [{ say: '{60 - p} cm still swing. That makes {waves} waves where the whole string makes 1.' }],
+    why: 'Half the string swings twice as fast. Twice as fast is what we hear as an octave higher.',
+  },
+  'x-binary': {
+    prompt: 'Turn on lamps that make 5.',
+    picture: {
+      says: 'Three lamps in a row. They are worth 4, 2 and 1.',
+      values: {},
+      draw: [
+        { type: 'thing', what: 'lamp', at: [0, 0], tap: 'a', name: '4' },
+        { type: 'thing', what: 'lamp', at: [2, 0], tap: 'b', name: '2' },
+        { type: 'thing', what: 'lamp', at: [4, 0], tap: 'c', name: '1' },
+        { type: 'sum', says: '{4 * a + 2 * b + c}' },
+      ],
+    },
+    goal: '4 * a + 2 * b + c = 5',
+    wrong: [{ say: 'Your lamps make {4 * a + 2 * b + c}. Each lamp may only count once.' }],
+    why: '4 and 1 make 5. A computer writes that as 101: on, off, on.',
+  },
+  'x-peas': {
+    prompt: 'Both plants are Gg. Tap every child that is green.',
+    picture: {
+      says: 'A square with G and g across and G and g down.',
+      draw: [
+        { type: 'table', across: ['G', 'g'], down: ['G', 'g'], cells: [['', ''], ['', '']], tap: 'n' },
+        { type: 'card', lines: ['G: green', 'g: yellow, only without a G'] },
+      ],
+    },
+    goal: 'n_1 = 1 and n_2 = 1 and n_3 = 1 and n_4 = 0',
+    wrong: [{ if: 'n_4 = 1', say: 'The last one has g from both plants, and no G to make it green.' }, { say: 'One G is enough to be green. Look for each square with a G over it or beside it.' }],
+    why: 'Three of the four have at least one G. That is why three peas in four are green.',
+  },
+  'x-balance': {
+    prompt: 'How heavy is one box? Pull the row of kilos until it is level.',
+    picture: {
+      says: 'A scale. On the left 2 boxes and 1 kilo, on the right as many kilos as you put.',
+      values: { n: { from: 1, to: 10, start: 3, name: 'Kilos on the right' } },
+      draw: [{ type: 'balance', left: [{ type: 'row', count: 2, says: 'x', worth: 4, color: 'pink' }, { type: 'row', of: 'dot', count: 1, says: '1' }], right: [{ type: 'row', of: 'dot', count: 'n', says: '1', hold: 'n' }] }],
+    },
+    goal: 'n = 9',
+    wrong: [{ if: 'n < 9', say: '{n} kilos are too light. The left side is still down.' }, { say: '{n} kilos are too heavy. The right side is down.' }],
+    why: 'It is level at 9. Take 1 kilo off both sides: two boxes are 8, so one is 4.',
+  },
+  'x-triangle': {
+    prompt: 'Give the triangle half the area of the box.',
+    picture: {
+      says: 'A box 8 wide and 4 high, with a triangle in it. Its base is the floor of the box.',
+      values: { h: { from: 1, to: 4, step: 1, start: 2, name: 'Height of the triangle' } },
+      draw: [
+        { type: 'box', at: [0, 0], wide: 8, high: 4, color: 'gray' },
+        { type: 'shape', places: [[0, 0], [8, 0], [5, 'h']], name: '{4 * h}', color: 'blue' },
+        { type: 'point', at: [5, 'h'], hold: 'h' },
+      ],
+    },
+    goal: '4 * h = 16',
+    wrong: [{ say: 'It covers {4 * h} squares. The box has 32, so half is 16.' }],
+    why: 'As high as the box, the triangle is always half of it, wherever its tip is.',
+  },
+  'x-average': {
+    prompt: 'Give Sam as many goals as makes the average 5.',
+    picture: {
+      says: 'Goals of three players: Ana 4, Ben 3, and Sam, whom you can change.',
+      values: { s: { from: 0, to: 12, start: 2, name: 'Goals of Sam' } },
+      draw: [{ type: 'bars', bars: [{ name: 'Ana', value: 4 }, { name: 'Ben', value: 3 }, { name: 'Sam', value: 's', hold: 's' }] }, { type: 'sum', says: '(4 + 3 + {s}) ÷ 3 = {(7 + s) / 3}' }],
+    },
+    goal: '(7 + s) / 3 = 5',
+    wrong: [{ say: 'All three have {7 + s} goals. For an average of 5 they need 3 × 5.' }],
+    why: 'Three times 5 is 15. Ana and Ben have 7 of them, so Sam needs 8.',
+  },
+  'x-verb': {
+    prompt: 'Tap the word that says what happens.',
+    picture: { says: 'A sentence: The old dog sleeps.', draw: [{ type: 'sum', says: '[The] [old] [dog] [sleeps]', tap: 'w' }] },
+    goal: 'w_4 = 1',
+    wrong: [{ if: 'w_3 = 1', say: '"Dog" says who it is about. What does the dog do?' }, { say: 'That word tells us about the dog. What does the dog do?' }],
+    why: '"Sleeps" is what happens, so it is the verb.',
+  },
+  'x-tickets': {
+    prompt: 'How many visits cost the same at both pools?',
+    picture: {
+      says: 'Two pools. The blue one is 4 a visit. The pink one is 12 once and 1 a visit.',
+      values: { n: { from: 1, to: 8, start: 1, name: 'Visits' } },
+      draw: [
+        { type: 'row', of: 'ticket', count: 'n', name: 'Visits', hold: 'n' },
+        { type: 'bars', bars: [{ name: 'Blue pool', value: '4 * n', color: 'blue' }, { name: 'Pink pool', value: '12 + n', color: 'pink' }], unit: '€' },
+      ],
+    },
+    goal: '4 * n = 12 + n',
+    wrong: [{ say: 'For {n} visits the blue pool costs {4 * n} € and the pink one {12 + n} €.' }],
+    why: 'Each visit the blue pool gains 3 € on the pink one. It is 12 € behind, so they meet after 4.',
+  },
+  'x-circuit': {
+    prompt: 'Make the lamp light up.',
+    picture: {
+      says: 'A battery, two switches one after the other, and a lamp, in one loop.',
+      draw: [
+        { type: 'shape', places: [[0, 0], [8, 0], [8, 4], [0, 4]], color: 'ink' },
+        { type: 'thing', what: 'battery', at: [4, 0] },
+        { type: 'thing', what: 'switch', at: [2.5, 4], tap: 'a', name: 'A' },
+        { type: 'thing', what: 'switch', at: [5.5, 4], tap: 'b', name: 'B' },
+        { type: 'thing', what: 'lamp', at: [8, 2], on: 'a = 1 and b = 1', color: 'blue' },
+      ],
+    },
+    goal: 'a = 1 and b = 1',
+    wrong: [{ say: 'One switch is still open, so the loop has a gap.' }],
+    why: 'In one loop the current passes every switch. One open switch stops all of it.',
+  },
+}

@@ -3,6 +3,7 @@
 // A person's own course never is.
 import { askedTwice, certainFaults } from './certain.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
+import { drawingFaults } from './drawing/check.js'
 import { lineTrouble } from './figures/number-line.js'
 import type { KindRegistry } from './kinds.js'
 import { lostMarks } from './kinds/passage.js'
@@ -37,6 +38,7 @@ export const craftFixes = {
   'python-error': 'Say SyntaxError, or show code that Python can read.',
   'not-code': 'Give each program its own code figure, with a text part before it for its name.',
   'answers-unalike': 'Write them all the same way: only the numbers, with the unit in the question, or the unit on every one.',
+  'drawing-wrong': 'Write every formula of the drawing with the names in its "values".',
   'picture-false': 'Change the numbers of the line or its hop until the right answer lands where the question asks and every wrong one lands on the line.',
   'crowded-name': 'Name what happens in it, one thing: "Stop One Early". If it holds several subjects, make each its own lesson.',
 }
@@ -95,9 +97,9 @@ function falsePicture(page: PageDoc, kinds: KindRegistry): string | null {
   return lineTrouble(line, right, wrong)
 }
 
-function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: string; message: string }[] {
+function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: string; message: string; fix?: string }[] {
   const input = page.input as Record<string, any>
-  const found: { code: Code; field: string; message: string }[] = certainFaults(page)
+  const found: { code: Code; field: string; message: string; fix?: string }[] = certainFaults(page)
   if (isReading(page)) {
     // Somebody's own writing may be about anything. An explanation is held to what a text page is held to.
     if (page.kind === 'passage' && (input.author || input.source || input.form === 'poem')) return found
@@ -112,6 +114,7 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
     return found
   }
   const prompt = String(input.prompt ?? '')
+  for (const [i, part] of (page.before ?? []).entries()) if ('figure' in part && part.figure.type === 'drawing') for (const { path, message, fix } of drawingFaults(part.figure, undefined, [], [i, 'figure'])) found.push({ code: 'drawing-wrong', field: 'before', message: `${path.slice(2).join('.')}: ${message}`, fix })
   const shown = falsePicture(page, kinds)
   if (shown) found.push({ code: 'picture-false', field: 'before', message: shown })
   if (ABOUT_THE_TEXT.test(prompt)) found.push({ code: 'asks-about-the-text', field: 'prompt', message: 'This asks what the course said, not whether the learner understands.' })
@@ -199,10 +202,10 @@ function lessonProblems(lesson: LessonDoc): { code: Code; page?: number; message
 
 /** Every reason this course would be poor to learn from. The course has passed checkCourse. */
 export function craftProblems(course: Pick<CourseDoc, 'lessons'>, kinds: KindRegistry): Problem[] {
-  const problem = (at: string, code: Code, message: string): Problem => ({ at, code, message, fix: craftFixes[code] })
+  const problem = (at: string, code: Code, message: string, fix: string = craftFixes[code]): Problem => ({ at, code, message, fix })
   return course.lessons.flatMap((lesson, li) => [
     ...[...newLessonProblems(lesson, course.lessons.slice(0, li)), ...lessonProblems(lesson)].map(({ code, page, message }) => problem(`lessons[${li}]${page === undefined ? '' : `.pages[${page}]`}`, code, message)),
-    ...lesson.pages.flatMap((page, pi) => pageProblems(page, kinds).map(({ code, field, message }) => problem(`lessons[${li}].pages[${pi}].${field === 'before' ? field : `input.${field}`}`, code, message))),
+    ...lesson.pages.flatMap((page, pi) => pageProblems(page, kinds).map(({ code, field, message, fix }) => problem(`lessons[${li}].pages[${pi}].${field === 'before' ? field : `input.${field}`}`, code, message, fix))),
   ])
 }
 
