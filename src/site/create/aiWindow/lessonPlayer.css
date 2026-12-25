@@ -17,7 +17,7 @@
 .sx-player .sx-lesson-column, .sx-player .sx-lesson-column:has([data-figure]) { max-width: var(--lesson-w); margin: 0 auto; padding: 0; }
 .sx-player .sx-lesson-page > :last-child { flex: none; }
 .sx-player .sx-lesson-shelf { width: auto; justify-content: flex-start; padding: 0 var(--side) 20px; overflow: visible; }
-.sx-player .sx-lesson-shelf::after { display: none; }
+.sx-player .sx-lesson-frame::before, .sx-player .sx-lesson-shelf::after { display: none; }
 .sx-player .sx-lesson-note { min-height: 0; margin-block: 0; padding: 18px 0 16px; }
 .sx-player .sx-lesson-said[data-link] .sx-lesson-said-title { padding-inline: 112px; }
 .sx-player .sx-lesson-link { position: absolute; }
