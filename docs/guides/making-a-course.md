@@ -45,7 +45,7 @@ You may leave a warning. An AI connected to Syntax may not: its page is refused 
 | `keypad` | Types a number or an expression |
 | `build-from-tiles` | Fills the spaces in a line of maths with tiles |
 | `read-code` | Steps through code, with each note opening under the part it explains |
-| `write-code` | Writes real Python, JavaScript or TypeScript, or a web page, and passes tests |
+| `write-code` | Writes real Python, JavaScript or TypeScript, or a web page, and passes tests A Python program that asks can be played once it is right. |
 
 `syntax-course kinds` lists the kinds, and `syntax-course kinds plot` shows one whole, with an example and advice. `syntax-course schema` prints the JSON Schema for a whole course.
 
