@@ -43,7 +43,7 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...inp
     log('info', 'plan.asked', { subject: input.subject, topic: input.topic, level: input.level, early: !!input.lessons?.length })
     // Whoever sends lessons, or adds to a course that exists, is past the asking.
     const request = input.lessons?.length || courseId ? 'ready' : input.request
-    return { ok: true, courseId: null, text: howToPlan({ ...input, request }, actor.kind === 'ai' ? actor.aiName : undefined) }
+    return { ok: true, courseId: null, text: howToPlan({ ...input, request }, actor.kind === 'ai' ? actor.aiName : undefined, kindsFor(actor)) }
   }
   let course: CourseDoc | null = null
   if (courseId) {
@@ -55,7 +55,7 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...inp
   if (courseId && !course && old?.ownerId !== actor.id) return fail(404, 'There is no course with that id. Leave courseId out for a new course.')
   // What is written stays in the plan, with the words it explained. What is not makes way for the new lessons.
   const written = old?.plan.lessons.filter(lesson => course?.lessons.some(made => made.id === lesson.id)) ?? []
-  const checked = checkPlan(input, course?.lessons, [...old?.plan.knows ?? [], ...written.flatMap(lesson => lesson.words.map(({ word }) => word))])
+  const checked = checkPlan(input, course?.lessons, [...old?.plan.knows ?? [], ...written.flatMap(lesson => lesson.words.map(({ word }) => word))], kindsFor(actor))
   if (!checked.ok) {
     log('warn', 'plan.refused', { subject: input.subject, topic: input.topic, codes: [...new Set(checked.problems.map(problem => problem.code))] })
     return { ...fail(422, 'This plan would make a weak course.'), problems: checked.problems, next: 'Nothing was saved. Change every line above and send the whole plan again, with the same key.' }
@@ -134,7 +134,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   })
   // Everything at once: what is wrong inside a page, and what is wrong with it as a lesson, so one more try is enough.
   const readable = lesson.pages.every(page => page?.input && typeof page.input === 'object')
-  const poor = [...(readable ? lessonProblems(plan, course, lesson, words) : []), ...checkWholeCourse(courseOf(plan, [lesson]), actor).problems]
+  const poor = [...(readable ? lessonProblems(plan, course, lesson, words, kindsFor(actor)) : []), ...checkWholeCourse(courseOf(plan, [lesson]), actor).problems]
   const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '').replace(/^(pages\[\d+\])\.input\b/, '$1') || 'pages'
   const saved = poor.length
     ? { ...fail(422, 'This lesson is not ready for its learner.'), problems: onceEach(poor.map(problem => ({ ...problem, at: here(problem.at) }))) }
@@ -155,5 +155,5 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   })
   await noteAsked(db, courseId, actor, saved.version, kept.asked)
   const after = (await readCourse(db, courseId))!.document
-  return { ok: true, courseId, version: saved.version, text: [...(mended ? [mended] : []), ...long, afterLesson(plan, courseId, after)].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
+  return { ok: true, courseId, version: saved.version, text: [...(mended ? [mended] : []), ...long, afterLesson(plan, courseId, after, kindsFor(actor))].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
 }

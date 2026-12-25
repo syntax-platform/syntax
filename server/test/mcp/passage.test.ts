@@ -6,7 +6,7 @@ import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { keyOf } from '@syntax-platform/course/plan'
+import { keyOf, levelOf } from '@syntax-platform/course/plan'
 import { sampleCourse, setupHttp } from './setup.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
@@ -15,7 +15,7 @@ after(() => t.close())
 
 const LONG = Array.from({ length: 20 }, (_, i) => `The river moves stone number ${i + 1} a little further down.`).join(' ')
 const lessons = ['First Look', 'Second Look'].map(name => ({ name, can: 'find a fact in a text', teach: 'how to look back', trap: 'reading too fast', words: [] }))
-const plan = { subject: 'writing', topic: 'Reading a story', learner: 'reads well', key: keyOf('writing'), name: 'Reading a River Story', goal: 'Read a short text closely and find what it says.', lessons }
+const plan = { subject: 'writing', topic: 'Reading a story', learner: 'reads well', key: keyOf('writing', levelOf({ subject: 'writing', learner: 'reads well' })), name: 'Reading a River Story', goal: 'Read a short text closely and find what it says.', lessons }
 
 for (const channel of ['stable', 'beta'] as const) {
   const card = readFileSync(fileURLToPath(new URL('../card.html', import.meta.resolve(`mcp-${channel}`))), 'utf8')

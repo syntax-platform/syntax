@@ -428,7 +428,7 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
     return {
       ops: mixNewChoices(prepared.ops), ...plan,
       review(after) {
-        const problems = craftProblemsAdded(current.course, after, kinds)
+        const problems = craftProblemsAdded(current.course, after, kinds, kindsFor(actor))
         if (!problems.length) return null
         log('warn', 'course.craft_refused', { courseId, codes: [...new Set(problems.map(p => p.code))], problems: problems.length })
         return { ...fail(422, 'This would work, but the learner would not learn much from it.'), problems, next: 'Nothing was saved. Fix every line above and send the edit again.' }
@@ -635,7 +635,7 @@ function prepareCourse(input: unknown, actor?: Pick<Actor, 'kind' | 'tools'>) {
   const worked = workCourse(upgraded.input)
   const checked = worked.problems.length ? { ok: false as const, problems: worked.problems, warnings: [] } : checkCourse(worked.course, kinds)
   if (checked.ok && actor && actor.kind !== 'person') {
-    const problems = [...shownCodeProblems(checked.course), ...craftProblems(checked.course, kinds)]
+    const problems = [...shownCodeProblems(checked.course), ...craftProblems(checked.course, kinds, kindsFor(actor))]
     if (problems.length) return { ok: false as const, problems, warnings: checked.warnings, notes: upgraded.notes }
     checked.course.lessons = checked.course.lessons.map(lesson => ({ ...lesson, pages: lesson.pages.map(mixChoices) }))
   }
@@ -663,10 +663,11 @@ export const kindList = (actor?: Actor | null) => ({ version: referenceVersion, 
 export function kindOf(name: string, actor?: Actor | null): Done<{ version: string }> {
   const names = [...new Set(name.split(',').map(part => part.trim()).filter(Boolean))]
   if (names.length > 1) {
-    const missing = names.find(one => !kinds.get(one))
+    const missing = names.find(one => !kindsFor(actor).get(one))
     if (missing) return kindOf(missing, actor)
     return { ok: true, version: referenceVersion, kinds: names.map(one => kindInShort(kinds, one)), more: 'Ask for one kind alone to read what each field is for.' } as Done<{ version: string }>
   }
+  if (kinds.get(name) && !kindsFor(actor).get(name)) return fail(404, `New pages are not made as ${name}. To change one that exists, keep its fields as read_lesson shows them. For a new page: ${kindsFor(actor).names().join(', ')}.`)
   const kind = readKind(kinds, name)
   if (!kind) return fail(404, `There is no page kind "${name}". The kinds are: ${kindsFor(actor).names().join(', ')}.`)
   return { ok: true, version: referenceVersion, ...kind }

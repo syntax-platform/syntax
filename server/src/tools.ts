@@ -1,7 +1,7 @@
 // What the tools of a connection can show. Every released MCP is packed with the course rules its card was built from,
 // so those rules are asked, and nothing is kept by hand when a release moves up. The channel is what a connection
 // says of itself: an older copy of the MCP run on someone's own computer looks like the release of its channel.
-import { CANNOT_PLAY, canShow, KindRegistry, standInFor, type CourseDoc, type LessonDoc, type PageDoc, type Shows } from '@syntax-platform/course'
+import { CANNOT_PLAY, canShow, KindRegistry, offeredOf, standInFor, type CourseDoc, type LessonDoc, type PageDoc, type Shows } from '@syntax-platform/course'
 import { courseKinds } from '@syntax-platform/course/parts'
 import type { McpChannel } from './db/schema.ts'
 import type { Actor } from './events.ts'
@@ -11,15 +11,16 @@ const packedIn = async (release: string): Promise<Shows & { kinds: KindRegistry 
   const [parts, doc] = await Promise.all([rules('parts/index.js'), rules('doc.js')])
   return { kinds: parts.courseKinds(), content: doc.PageContent }
 }
-const PACKED = { stable: await packedIn('mcp-stable'), beta: await packedIn('mcp-beta') } satisfies Record<McpChannel, Shows>
+const PACKED = { stable: await packedIn('mcp-stable'), beta: await packedIn('mcp-beta') } satisfies Record<McpChannel, Shows & { kinds: KindRegistry }>
 
 export const kinds = courseKinds()
-const KNOWN = Object.fromEntries(Object.entries(PACKED).map(([channel, { kinds: packed }]) =>
-  [channel, kinds.list().filter(({ kind }) => packed.get(kind)).reduce((some, kind) => some.register(kind), new KindRegistry())])) as Record<McpChannel, KindRegistry>
+/** The finished kinds (packages/course/src/offered.ts), and of those, what the tools of each channel know. */
+const OFFERED = offeredOf(kinds)
+const KNOWN = Object.fromEntries(Object.entries(PACKED).map(([channel, packed]) => [channel, offeredOf(OFFERED, packed.kinds.names())])) as Record<McpChannel, KindRegistry>
 
 type Tools = Pick<Actor, 'kind' | 'tools' | 'runId'>
-/** The kinds of page to offer: what is already in a course can always be read and changed. */
-export const kindsFor = (actor?: Tools | null): KindRegistry => (actor?.kind === 'ai' && actor.tools ? KNOWN[actor.tools] : kinds)
+/** The kinds of page an AI may make; a person's own page may be of any: what is already in a course can always be read and changed. */
+export const kindsFor = (actor?: Tools | null): KindRegistry => (actor?.kind === 'person' ? kinds : actor?.tools ? KNOWN[actor.tools] : OFFERED)
 export const showsPassages = (actor?: Tools | null): boolean => !!kindsFor(actor).get('passage')
 
 /** The pages as the card of these tools can show them. A released card leaves out a page it does not know, and the
