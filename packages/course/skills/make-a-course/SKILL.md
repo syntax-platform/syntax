@@ -34,7 +34,7 @@ Ask once, then go on. What they left open, you choose, and say so in one line.
 7. **trap**: the usual mistake and the answer it gives: "adds 3 + 2x and gets 5x".
 8. **words**: each new word, in everyday words.
 9. The last lesson is the goal itself, done alone, with the moves before it.
-10. **Names** say what happens: "Stop One Early", not "Loops, Part 2" or "Operators, Strings and Logic". The course's name, in 2 to 5 words, makes them want to know: "How Tides Follow the Moon", not "Tides from Scratch" or "Tides: Build a Chart".
+10. **Names** say what happens: "Stop One Early", not "Loops, Part 2" or "Operators, Strings and Logic".
 11. **A task sheet**: each thing it marks gets a lesson. The last lesson is a task of the same kind, never that one, and no page gives its answer.
 12. **Facts**: if you can open web pages, look up every date, number and quote, and put the page in `source`. If not, use only what you are sure of.
 

@@ -154,7 +154,7 @@ export function howToPlan({ subject, topic, request, learner }: Pick<PlanInput, 
     `## This subject\n\n${SUBJECT_NOTES[way]}`,
     ...(order ? [`${order}\n\nPlan the first 5 that this learner needs, in this order, and name the rest in "later".`] : []),
     `The pages it can be learned by: ${LEARNED_BY[way]}${way === 'maths' && DRAWN.test(topic) ? ', plot (move a line or a point), build-from-tiles' : ''}.${BEHAVES.includes(subject) || way === 'puzzles' ? ` Half the lessons or more turn on ${way === 'puzzles' ? 'solve-clues' : 'change-and-see, plot or solve-clues'}.` : ''}`,
-    `"picture": ${PICTURE_ASK}`,
+    `The course's "name": 2 to 5 words that make them want to know, "How Tides Follow the Moon", not "Tides from Scratch" or "Tides: Build a Chart".\n"picture": ${PICTURE_ASK}`,
     `One lesson of a plan looks like this:\n${asWritten(EXAMPLE)}`,
   ].join('\n\n')
 }
