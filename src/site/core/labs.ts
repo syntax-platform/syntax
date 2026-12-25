@@ -38,7 +38,7 @@ const LABS = {
   oneRunButton: {
     id: 'oneRunButton',
     title: 'New Code Screen',
-    description: 'Where you write code there is one button, Run, and one place that shows what you got and what it should be.',
+    description: 'Where you write code there is one button, Run, and one place that shows what you got. Code you put together from pieces runs too.',
     rollout: 'beta',
   },
 } as const satisfies Record<string, Omit<LabDefinition, 'id'> & { readonly id: string }>
