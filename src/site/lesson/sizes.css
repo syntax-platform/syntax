@@ -16,7 +16,7 @@
   --lesson-wide: 760px;
 }
 @media (min-width: 1200px) and (min-height: 760px) { :root, .sx-lesson { --say: 32px; --words: 22px; --read: 20px; --lesson-w: 720px; --lesson-wide: 900px; } }
-@media (min-width: 1600px) and (min-height: 900px) { :root, .sx-lesson { --say: 38px; --words: 25px; --read: 23px; --lesson-w: 840px; --lesson-wide: 1080px; } }
+@media (min-width: 1600px) and (min-height: 900px) { :root, .sx-lesson { --taken: 364px; --say: 38px; --words: 25px; --read: 23px; --lesson-w: 840px; --lesson-wide: 1080px; } }
 @media (max-width: 639px) {
   :root, .sx-lesson {
     --say: clamp(22px, min(6.5vw, 3.3svh), 29px);
