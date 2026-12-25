@@ -70,11 +70,15 @@ export function judge(input: ChooseManyInput, answer: ReadonlySet<string>): { ri
 
 export const chooseManyKind: KindDeclaration<ChooseManyInput, string[]> = {
   kind: 'choose-many',
+  name: 'Choose Many',
+  does: 'Choose Several',
   purpose: 'The learner selects every right choice. They are told "Choose all that apply".',
   task: 'Choose all that apply',
   warnWithoutWhy: true,
   input: chooseManyInput,
   question: {
+    first: 'Pick an Answer First',
+    inParts: true,
     answer: z.array(z.string()),
     begin: () => [],
     valid: (q, a) => new Set(a).size === a.length && a.every(id => q.choices.some(c => c.id === id)),

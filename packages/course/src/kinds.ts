@@ -1,7 +1,7 @@
 // The kinds a page can be. Each kind is declared once: its input schema, one example, and its advice
 // to an author. The checker, the JSON Schema, the reference page and the MCP's tool descriptions all
-// come from that one declaration. Courses and extensions are separate systems: a mod adds a kind by
-// registering a declaration here (and a renderer in the view registry), and nothing else.
+// come from that one declaration, and so do its name and what is said about it. A new kind is a declaration here and a
+// drawing in the app (src/site/course/pages.tsx). Nothing else in Syntax names a kind to know how it behaves.
 import { z } from 'zod'
 import { advice } from './problems.js'
 import { numberIn } from './said-number.js'
@@ -31,6 +31,10 @@ import type { Verdict, ActionCall, ActionOffer, Outcome } from './parts/core/con
 export type Said = number | Readonly<Record<string, number>> | null
 
 export interface Question<I, A> {
+  /** Said when Check is pressed before there is an answer: "Match Every Pair First". Left out, "Answer First". */
+  first?: string
+  /** The answer has several parts, so a list of them never goes into a title. */
+  inParts?: true
   answer: z.ZodType<A>
   begin(input: I): A
   graded?(input: I): boolean
@@ -48,6 +52,8 @@ export interface Question<I, A> {
   /** What this answer says. A picture above draws it once it is checked, so that a wrong one shows why. */
   says?(input: I, answer: A): Said
   why(input: I): string
+  /** What to say once it is over, where the whole reason is too long for it. Left out, the reason. */
+  after?(why: string): string
   /** Hints worked out from the answer as it stands, for a kind that knows what is true of it. Easiest first. */
   hints?(input: I, answer: A): string[]
   act?(input: I, answer: A, call: ActionCall): Outcome<A>
@@ -58,6 +64,10 @@ export interface KindDeclaration<Input = unknown, Answer = unknown> {
   question?: Question<Input, Answer>
   /** The name a page uses in its `kind` field. */
   kind: string
+  /** What a person calls it: "Match Pairs". */
+  name: string
+  /** What a learner does in it, where a course is described. Left out, its name. Null where it is not worth naming. */
+  does?: string | null
   /** One sentence: what the learner does on this page. */
   purpose: string
   /** The usual one-line instruction. A page can replace it with its own `task`. */
@@ -103,6 +113,8 @@ export class KindRegistry {
 /** Plain reading: a short title and the text. The smallest useful page. */
 export const textKind: KindDeclaration<{ title?: string; body: string }> = {
   kind: 'text',
+  name: 'Read',
+  does: null,
   purpose: 'The learner reads a short piece of explanation.',
   task: 'Read this',
   input: z
@@ -132,7 +144,10 @@ export const chooseOneKind: KindDeclaration<{
   hint?: string
 }, string> = {
   kind: 'choose-one',
+  name: 'Choose One',
+  does: 'Choose an Answer',
   question: {
+    first: 'Pick an Answer First',
     answer: z.string(),
     begin: () => '',
     valid: (q, a) => !a || q.choices.some(c => c.id === a),

@@ -36,6 +36,7 @@ export const craftFixes = {
   'asked-twice': 'Change what has to be done, not only the words or the numbers: ask it backwards, leave out a step, or bring in the next thing. Or drop it.',
   'python-error': 'Say SyntaxError, or show code that Python can read.',
   'not-code': 'Give each program its own code figure, with a text part before it for its name.',
+  'answers-unalike': 'Write them all the same way: only the numbers, with the unit in the question, or the unit on every one.',
   'picture-false': 'Change the numbers of the line or its hop until the right answer lands where the question asks and every wrong one lands on the line.',
   'crowded-name': 'Name what happens in it, one thing: "Stop One Early". If it holds several subjects, make each its own lesson.',
 }
@@ -128,6 +129,8 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
     const silent = choices.filter(choice => !right.has(choice.id) && !choice.hint?.trim())
     // The page's own hint answers for every wrong choice without one.
     if (silent.length && !String(input.hint ?? '').trim()) found.push({ code: 'silent-mistake', field: 'choices', message: `${silent.map(c => `"${c.label}"`).join(', ')} ${silent.length === 1 ? 'is' : 'are'} wrong, and nothing tells the learner why.` })
+    const ends = choices.map(choice => /^\W*\d[\d.,/]*(.*)$/.exec(choice.label.trim())?.[1]!.trim())
+    if (ends.every(end => end !== undefined) && ends.some(end => !end) && ends.some(Boolean)) found.push({ code: 'answers-unalike', field: 'choices', message: 'Some answers are only a number and others have a word after it, so one stands out before it is thought about.' })
     if (page.kind === 'choose-one') {
       const answer = choices.find(choice => right.has(choice.id))!.label
       // Every page is worked from what stands on it, so a hint may point at a word or number that is there. With two

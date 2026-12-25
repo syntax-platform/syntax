@@ -404,12 +404,15 @@ export const plotInput = plotInputShape.superRefine((input, ctx) => {
 
 export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
   kind: 'plot',
+  name: 'Graph',
+  does: 'Move a Graph',
   purpose:
     'The learner moves sliders or drags points and watches curves change. With a goal, they change it until the goal is met; without one, they explore.',
   task: 'Move it until it fits',
   warnWithoutWhy: true,
   input: plotInput as unknown as z.ZodType<PlotInput>,
   question: {
+    first: 'Move It First',
     answer: z.record(z.string(), z.number()),
     begin: startValues,
     graded: q => !!q.goal,

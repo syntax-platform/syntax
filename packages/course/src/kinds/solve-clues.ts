@@ -441,12 +441,24 @@ export const solveCluesInput = shape.superRefine((input, ctx) => {
   }
 })
 
+/** Somebody who worked a puzzle out needs the first step of it, not all of them over their board. One that rests on many
+ *  clues says what it finds and which clue to start with, no more. */
+function wayIn(why: string): string {
+  const step = why.split('\n')[0]!
+  const clues = step.match(/“[^”]+”/g) ?? []
+  const found = /^[^:]*:[^.“]*\.(?:\*\*)?/.exec(step)?.[0]
+  return `The way in: ${clues.length > 2 && found ? `${found} Start with ${clues[0]}.` : step}`
+}
+
 export const solveCluesKind: KindDeclaration<SolveCluesInput, SolveCluesAnswer> = {
   kind: 'solve-clues',
+  name: 'Solve the Clues',
   purpose: 'The learner works out from clues where each thing goes, and puts it there.',
   task: 'Work it out from the clues',
   input: solveCluesInput,
   question: {
+    first: 'Fill Every Place First',
+    inParts: true,
     answer: z.array(z.string().nullable()),
     begin: q => q.places.map(() => null),
     valid: (q, a) => eachOnce(thingTiles(q), a, q.places.length),
@@ -456,6 +468,7 @@ export const solveCluesKind: KindDeclaration<SolveCluesInput, SolveCluesAnswer> 
     reveal: q => [...q.things],
     rightWords: q => q.things.map((name, i) => `${q.places[i]} ${name}`).join(', '),
     why: reasons,
+    after: wayIn,
     act: (q, a, call) => actOnSpaces(thingTiles(q), a, call, 'place'),
     offers: (q, a) => offersForSpaces(thingTiles(q), a, 'place'),
   },

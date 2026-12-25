@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { z } from 'zod'
-import { checkCourse, LessonEngine, pageSignature, upgradeCourse, ViewRegistry, type PageDoc } from '../src/index.js'
+import { checkCourse, LessonEngine, pageSignature, upgradeCourse, type PageDoc } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
 import { pieces } from '../src/parts/core/text.js'
 
@@ -98,9 +98,9 @@ it('ignores broken versions, cursors, invented passes and bad answers', () => {
   }
 })
 
-it('adds an outside question and drawing, including a free undecided check', () => {
+it('adds a kind of its own, including a free undecided check', () => {
   const registry = courseKinds().register({
-    kind: 'coin', purpose: 'Pick a side.', task: 'Pick', example: true, input: z.boolean(), advice: [],
+    kind: 'coin', name: 'Coin', purpose: 'Pick a side.', task: 'Pick', example: true, input: z.boolean(), advice: [],
     question: {
       answer: z.string(), begin: () => '', canCheck: (_, a) => !!a,
       judge: (_, a) => a === '?' ? { outcome: 'undecided', note: 'Use heads or tails.' } :
@@ -108,9 +108,7 @@ it('adds an outside question and drawing, including a free undecided check', () 
       rightWords: () => 'heads', why: () => 'The face is up.',
     },
   })
-  const views = new ViewRegistry<string>().registerPage('coin', () => 'Heads or tails?')
-  const e = new LessonEngine([{ id: 'flip', kind: 'coin', input: true }], registry, { drawable: k => views.hasPage(k) })
-  expect(views.renderPage(e.read().page!, () => '')).toBe('Heads or tails?')
+  const e = new LessonEngine([{ id: 'flip', kind: 'coin', input: true }], registry, { drawable: kind => kind === 'coin' })
   e.send({ type: 'answer', value: '?' })
   expect(e.send({ type: 'check' })).toMatchObject({ misses: 0, note: 'Use heads or tails.' })
   e.send({ type: 'answer', value: 'heads' })

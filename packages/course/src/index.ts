@@ -7,7 +7,6 @@ export { landingInWords, lands, lineInWords, type NumberLine } from './figures/n
 export { sayNumber } from './said-number.js'
 export * from './ops.js'
 export * from './store.js'
-export * from './views.js'
 export * from './schema.js'
 export * from './upgrade.js'
 export * from './publicCheck.js'

@@ -57,11 +57,14 @@ export function judge(input: MatchPairsInput, answer: Readonly<Record<string, st
 
 export const matchPairsKind: KindDeclaration<MatchPairsInput, Record<string, string>> = {
   kind: 'match-pairs',
+  name: 'Match Pairs',
   purpose: 'The learner matches each left side with its right side.',
   task: 'Match the pairs',
   warnWithoutWhy: true,
   input: matchPairsInput,
   question: {
+    first: 'Match Every Pair First',
+    inParts: true,
     answer: z.record(z.string(), z.string()),
     begin: () => ({}),
     valid(q, a) {

@@ -53,7 +53,7 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
     <div className="sx-see" data-testid="page-change-and-see" data-mark={mark} role="group" aria-labelledby={id}>
       <p className="sx-page-prompt" id={id}><Rich text={input.prompt} /></p>
 
-      <div className="sx-see-results" data-circuit={net ? '' : undefined}>
+      <div className="sx-see-results sx-part" data-circuit={net ? '' : undefined}>
         {net ? <Circuit input={input} net={net} setting={setting} locked={locked} mark={mark} covered={covered} asked={asked} onFlip={flip} /> : null}
         {lamps.length ? (
           <div className="sx-see-lamps">
@@ -76,7 +76,7 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
       </div>
 
       {switches.length || others.length ? (
-        <div className="sx-see-controls">
+        <div className="sx-see-controls sx-part">
           {switches.length ? (
             <div className="sx-see-switches" data-many={switches.length > 2 ? '' : undefined}>
               {switches.map(control => (
@@ -141,7 +141,7 @@ function Amount({ control, value, locked, onChange }: { control: ChangeAndSeeCon
   const at = stops.indexOf(value)
   const label = labelOf(control)
   const step = (by: number) => (
-    <button type="button" className="sx-see-step" disabled={locked || stops[at + by] === undefined} aria-label={`${label}, one step ${by < 0 ? 'down' : 'up'}`} onClick={() => onChange(stops[at + by]!)}>
+    <button type="button" className="sx-see-step" data-leaves-enter="" disabled={locked || stops[at + by] === undefined} aria-label={`${label}, one step ${by < 0 ? 'down' : 'up'}`} onClick={() => onChange(stops[at + by]!)}>
       <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d={by < 0 ? 'M4.5 10h11' : 'M4.5 10h11M10 4.5v11'} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
     </button>
   )

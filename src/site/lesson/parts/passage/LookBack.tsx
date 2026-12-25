@@ -4,6 +4,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type Re
 import { flushSync } from 'react-dom'
 import { ArrowLeft, ArrowRight, BookOpen } from 'lucide-react'
 import { findWords, isStudied, marksOf, passageBefore, readPassage, type MarkedPart, type PageDoc, type PassageInput } from '@syntax-platform/course'
+import { isWidePage } from '../../../course/pages'
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { Sheet } from '../../../ui/sheet'
 import { useMedia } from '../../../ui/useMedia'
@@ -11,9 +12,6 @@ import { Rich } from '../core/Rich'
 import { Leaves, placeSaid, type Opened } from './Leaves'
 import { PassageHead, PassageText, Words } from './PassageText'
 import './passage.css'
-
-/** These take the whole width themselves, so the passage comes over them. */
-const WIDE = new Set(['plot', 'change-and-see', 'solve-clues', 'write-code', 'read-code'])
 
 interface Book { id: string; input: PassageInput; passage: ReturnType<typeof readPassage>; marked: MarkedPart[] }
 type Places = RefObject<Map<string, number>>
@@ -162,14 +160,14 @@ export function useLookBack(pages: readonly PageDoc[] | undefined, page: PageDoc
   const book = useBook(pages, page)
   if (!book || !page) return { beside: null, link: null }
 
-  const stands = roomy && !WIDE.has(page.kind) && (chosen ?? (book.marked.length > 0 || isStudied(book.input)))
+  const stands = roomy && !isWidePage(page.kind) && (chosen ?? (book.marked.length > 0 || isStudied(book.input)))
   const { title } = book.input
   /** What was pressed goes away, so the keyboard goes on to the passage, or back to the question. */
   const stand = (on: boolean) => {
     flushSync(() => setChosen(on))
     document.querySelector<HTMLElement>(on ? '.sx-passage-beside [data-open]' : '[data-stand=here] .sx-question')?.focus({ preventScroll: true })
   }
-  const open = () => (roomy && !WIDE.has(page.kind) ? stand(true) : setSheetOn(pageKey))
+  const open = () => (roomy && !isWidePage(page.kind) ? stand(true) : setSheetOn(pageKey))
   return {
     beside: stands ? <Beside key={book.id} book={book} places={places} onClose={() => stand(false)} /> : null,
     link: stands ? null : (
