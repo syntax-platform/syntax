@@ -65,14 +65,14 @@ A lesson is 7 to 9 pages:
 
 On every page:
 
-- **The question is one sentence that needs nothing above it:** "What does a 12-hour clock show 4 hours after 10?" Its other facts are in a figure or were on the page before. If neither can hold them, take another case. At most one short sentence leads in, as for a new sign: "`>=` means that much or more. How do you make 20 free?"
-- `why` comes after a right answer and is made the same way: why it came out so, not what they just did. "Both are half, but the cut is half of a bigger number." A sum has a step on each line.
+- **The question is one sentence that needs nothing above it:** "What does a 12-hour clock show 4 hours after 10?" Its other facts, and what a new word means, are in a figure or on the page before. If neither can, take another case. At most one short sentence leads in, as for a new sign: "`>=` means that much or more. How do you make 20 free?"
+- `why` comes after a right answer, made the same way: why it came out so, not what they just did. "Both are half, but the cut is half of a bigger number." A sum has a step on each line.
 - A wrong choice is what somebody who half understands would say. Its `hint` says what their answer did, never the right one: "You counted the 5 too. Is 5 less than 5?" Where they type or fill in, `mistakes` does the same.
 - A rule says when it holds: "when every side is as likely". Before "all", "always", "never" or "nothing", try an odd case.
 
 ## Look back
 
-Tell the person in two sentences what they can now do and at which level, with the `open` link, and offer the next part. Paste no lessons into the chat. If you remember a mistake, mend it first with edit_course.
+Tell them in two sentences what they can now do and at which level, with the `open` link, and offer the next part. Paste no lessons into the chat. If you remember a mistake, mend it first with edit_course.
 
 ## Change
 
