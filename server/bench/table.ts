@@ -46,6 +46,6 @@ export function table(name: string, all: (Pair | { id: string; why: string })[],
       }))
   }
   lines.push(...none.map(one => `- ${one.id}: ${one.why}`), '',
-    `Making cost $${makes.reduce((sum, one) => sum + one.dollars, 0).toFixed(2)} and ${n(makes.reduce((sum, one) => sum + one.seconds, 0) / 60)} minutes, with ${makes.reduce((sum, one) => sum + one.refused, 0)} refused calls. Marking cost $${pairs.reduce((sum, pair) => sum + pair.dollars, 0).toFixed(2)}.`, '')
+    `${makes.length ? `Making cost $${makes.reduce((sum, one) => sum + one.dollars, 0).toFixed(2)} and ${n(makes.reduce((sum, one) => sum + one.seconds, 0) / 60)} minutes, with ${makes.reduce((sum, one) => sum + one.refused, 0)} refused calls.` : 'What making them cost was not kept.'} Marking cost $${pairs.reduce((sum, pair) => sum + pair.dollars, 0).toFixed(2)}.`, '')
   return lines.join('\n')
 }

@@ -10,7 +10,7 @@ export async function make(server: Awaited<ReturnType<typeof setupHttp>>, brief:
   const user = `user_${brief.id}`
   const { tokens: key } = await server.connect(user, how.app, { channel: how.channel })
   const courses = async () => (await server.call('GET', '/api/courses', user)).body.courses ?? []
-  const answers = [...brief.says ?? []]
+  const answers = [...brief.says ?? ['Just start.']]
   const { text, calls, cost, tokens, seconds, turns } = await ask({
     prompt: brief.asks, model: how.model, effort: how.effort, cli: how.cli, mcp: { url: `${server.base}/mcp`, token: key.access_token },
     // An AI that stops with no course made has asked something, and the learner answers it.

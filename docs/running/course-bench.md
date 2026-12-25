@@ -11,6 +11,8 @@ node bench/run.ts --name marker --from <folder> --only python --check   # is the
 
 A folder holds `<request>.json`: a course as Syntax saves it, a course in plain parts (`server/bench/plain.ts`), or an earlier run. The requests are in `server/bench/briefs.ts`. `--app` is the name the AI connects with, `--model` and `--effort` choose who makes the course, and `SYNTAX_BENCH` or `--to` says where runs are kept. A pair that was read once is never paid for twice.
 
+To see whether a change helped, put the new course beside the old one: `--from <new> --beside <old>`. `--set asking` holds requests that leave something out: a good AI asks one question, the learner answers with what `says` holds, and the marker is shown that answer too.
+
 ## What is marked
 
 A model marks the path, whether ideas are found or told, the climb, what the learner does, the replies, whether you would go on, and the names. Code works out the other two: `truth` from the errors that were quoted, and `words` by counting. Names and words weigh half, because they are put right in a minute. Everything in the second table is counted, never judged.

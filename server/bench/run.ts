@@ -48,11 +48,11 @@ async function each<T>(items: T[], work: (item: T) => Promise<void>) {
 
 /** A pair, read once in each order. Kept by what was read, so the same pair is never paid for twice. */
 async function mark(brief: Brief, id: string, ours: Plain, other: Plain): Promise<Pair> {
-  const made = createHash('sha256').update(JSON.stringify([asText(ours), asText(other), marker, question(['', ''], brief.asks, brief.learner)])).digest('hex').slice(0, 16)
+  const asks = [brief.asks, ...brief.says ?? []].join('\n\n')
+  const made = createHash('sha256').update(JSON.stringify([asText(ours), asText(other), marker, question(['', ''], asks, brief.learner)])).digest('hex').slice(0, 16)
   const file = path.join(out, `${id}.marks.json`)
   if (existsSync(file) && read(file).made === made) return read(file)
-  const a = await readPair([ours, other], brief.asks, brief.learner, marker)
-  const b = await readPair([other, ours], brief.asks, brief.learner, marker)
+  const [a, b] = await Promise.all([readPair([ours, other], asks, brief.learner, marker), readPair([other, ours], asks, brief.learner, marker)])
   const pair: Pair = { made, id, ours: [a.read[0], b.read[1]], other: [a.read[1], b.read[0]], dollars: a.dollars + b.dollars, seconds: a.seconds + b.seconds, tokens: { read: a.tokens.read + b.tokens.read, wrote: a.tokens.wrote + b.tokens.wrote } }
   writeFileSync(file, JSON.stringify(pair, null, 1))
   return pair
