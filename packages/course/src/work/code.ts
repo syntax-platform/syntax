@@ -7,6 +7,7 @@ import { checkInput, type Checked } from '../parts/core/check-input.js'
 import type { Kind } from '../parts/core/contract.js'
 import { compile } from '../parts/code/compile.js'
 import { HARNESS } from '../parts/code/harness.js'
+import { gapPieces, rightWays, type FillGapsInput } from '../kinds/fill-gaps.js'
 import { asRun, readRun, TIME_LIMIT, wholeCode, type CodeRun, type CodeTask, type RawRun } from '../parts/code/run.js'
 import { codeSignature, writeCodeFixes, writtenCode, type WriteCodeInput } from '../parts/write-code/declaration.js'
 import type { CourseDoc, PageDoc } from '../doc.js'
@@ -80,12 +81,67 @@ function prints(page: PageDoc): string | null {
   return run.stopped || run.more || !run.printed.length ? null : run.printed.join('\n')
 }
 
+const VALUE = '(?:-?\\d+(?:\\.\\d+)?|"[^"\\n]+"|`[^`\\n]+`)'
+const SAID_TO_SHOW = new RegExp(`(?<!not |never |n't )\\b(?:shows?|prints?)\\s+(${VALUE}(?:(?:,? then |,? and |, )${VALUE})*)(?=[\\s.,;:!?]|$)`, 'gi')
+const MOST_WAYS = 60
+const bare = (text: string) => text.replace(/^[`"]+|[`"]+$/g, '')
+
+/** What the page itself says the program shows: "It should show 8, then 10." */
+const saidToShow = (told: string) => [...told.matchAll(SAID_TO_SHOW)].flatMap(([, all]) => [...all!.matchAll(new RegExp(VALUE, 'g'))].map(([one]) => bare(one)))
+
+/** Every way to put some of the tiles in the gaps, or none when there are too many to try. */
+function waysToFill(tiles: string[], gaps: number): string[][] {
+  let ways: string[][] = [[]]
+  for (let gap = 0; gap < gaps; gap++) {
+    ways = ways.flatMap(way => {
+      const left = [...tiles]
+      for (const tile of way) left.splice(left.indexOf(tile), 1)
+      return [...new Set(left)].map(tile => [...way, tile])
+    })
+    if (ways.length > MOST_WAYS) return []
+  }
+  return ways
+}
+
+/** A program the learner builds, run as it stands when it is right: it shows what the page says, and no other way of
+ *  building it does the same and is refused. */
+function builtCodeProblems(page: PageDoc, at: string, until: number): Problem[] {
+  const input = page.input as { prompt?: string; items?: { label?: string }[] } & Partial<FillGapsInput>
+  const told = [input.prompt ?? '', ...(page.before ?? []).map(part => ('text' in part ? part.text : ''))].join('\n')
+  const run = (code: string) => {
+    if (!code.includes('console.log(')) return null
+    const { printed, stopped, more } = runRaw({ language: 'typescript', tests: [] }, code)
+    return stopped || more || !printed.length ? null : printed.join('\n')
+  }
+  const fill = (way: string[]) => gapPieces(input.text!).map((piece, i) => piece + (way[i] ?? '')).join('')
+  const gaps = page.kind === 'fill-gaps' && (input.language === 'javascript' || input.language === 'typescript')
+  if (!gaps && page.kind !== 'put-in-order') return []
+  const out = run(gaps ? fill(input.answers!) : (input.items ?? []).map(({ label = '' }) => label.replace(/^`+|`+$/g, '')).join('\n'))
+  if (out === null) return []
+  const missing = saidToShow(told).find(value => !out.includes(value))
+  if (missing !== undefined) return [{
+    at: gaps ? `${at}.answers` : `${at}.items`, code: 'code-prints-other',
+    message: `The page says it shows ${JSON.stringify(missing)}. Syntax ran the right answer, and it prints ${JSON.stringify(out)}.`,
+    fix: 'Put right the lines, or what the page says they show.',
+  }]
+  // Only where the page says what has to come out. Otherwise the question may ask for more than the same result.
+  if (!gaps || !out.split('\n').every(line => told.includes(line))) return []
+  const right = rightWays(input as FillGapsInput).map(way => way.join('\n'))
+  const other = waysToFill([...input.answers!, ...input.extra!], input.answers!.length).find(way => Date.now() < until && !right.includes(way.join('\n')) && run(fill(way)) === out)
+  return other ? [{
+    at: `${at}.extra`, code: 'refuses-what-works',
+    message: `With ${other.map(tile => `\`${tile}\``).join(' and ')} the code shows ${JSON.stringify(out)} too, and the learner is told it is wrong.`,
+    fix: 'Change the extra tiles so that only one answer shows it. If this way is as good, add it to "also".',
+  }] : []
+}
+
 /** Questions about what a program prints, whose answer is not what it prints. Only a plain difference counts: another
  *  choice is exactly what came out, or both are numbers. */
 export function shownCodeProblems(course: Pick<CourseDoc, 'lessons'>): Problem[] {
   const began = Date.now()
   return course.lessons.flatMap((lesson, li) => lesson.pages.flatMap((page, pi): Problem[] => {
-    if ((page.kind !== 'choose-one' && page.kind !== 'keypad') || Date.now() - began > SHOWN_MS) return []
+    if (Date.now() - began > SHOWN_MS) return []
+    if (page.kind !== 'choose-one' && page.kind !== 'keypad') return builtCodeProblems(page, `lessons[${li}].pages[${pi}].input`, began + SHOWN_MS)
     const out = prints(page)
     if (out === null) return []
     const input = page.input as { answer?: string; choices?: { id: string; label: string }[]; sameAs?: string }

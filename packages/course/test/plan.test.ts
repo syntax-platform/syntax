@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LessonDoc, PageDoc } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
-import { SUBJECT_KEYS, afterLesson, checkPlan, cluesMended, howToMend, howToPlan, keyOf, lessonProblems, mendPages, orderFor, planGoesOn, planKept, tidyPages, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
+import { PROGRAM_PAGE, SUBJECT_KEYS, afterLesson, checkPlan, cluesMended, howToMend, howToPlan, keyOf, lessonProblems, mendPages, orderFor, planGoesOn, planKept, tidyPages, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
 
 const kinds = courseKinds()
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
@@ -135,6 +135,11 @@ describe('lessonProblems', () => {
     expect(found(written('make-it-talk', ...good, meter('a', 'The first meter reads 3 A.', '3')))).toEqual([])
     expect(found(written('make-it-talk', ...good, meter('a', 'The first meter reads 3 A.', '3'), meter('b', 'The wire carries 0.5 A.', '0.5')))).toEqual(['pages[6] copies-number'])
     expect(found(written('make-it-talk', ...good, meter('a', 'The first meter reads 3 A.', '3'), meter('b', 'One branch has 2 A and the other 4 A.', '6')))).toEqual([])
+    const program = (patch: object): PageDoc => ({ id: 'w', kind: 'write-code', input: { ...PROGRAM_PAGE, ...patch } })
+    expect(found(written('make-it-talk', ...good, program({})))).toEqual([])
+    expect(found(written('make-it-talk', ...good, program({ tests: [{ prints: 'Child' }] })))).toEqual(['pages[5] one-case'])
+    expect(found(written('make-it-talk', ...good, program({ solution: 'console.log(age)', tests: [{ prints: '8' }] })))).toEqual(['pages[5] one-case'])
+    expect(found(written('make-it-talk', ...good, program({ solution: 'age = 9\nconsole.log(age)', tests: [{ prints: '9' }] })))).toEqual([])
     // Sliding until the number shows is watching. Once is right; after that they work it out first.
     const slide = (id: string, cover?: boolean): PageDoc => ({ id, kind: 'change-and-see', input: { prompt: 'Make the bill £46.', ...(cover ? { cover } : {}), controls: [{ name: 'tip', min: 0, max: 30, step: 5 }], results: [{ name: 'bill', formula: '40 * (1 + tip / 100)' }], goal: 'bill = 46' } })
     expect(found(written('make-it-talk', ...good, slide('a'), slide('b')))).toEqual(['pages[6] slides-again'])

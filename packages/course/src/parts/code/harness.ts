@@ -57,6 +57,17 @@ export const HARNESS = String.raw`(async function (job, emit) {
   function build(source, run) {
     return new Function('console', "'use strict'; " + source + '\n;return ' + (run ? '() => (' + run + '\n)' : 'null') + '\n//# sourceURL=lesson.js')
   }
+  // The same program with other values in it. The line stays the line it was, so a mistake is still found on it.
+  function given(source, when) {
+    var lines = source.split('\n')
+    Object.keys(when || {}).forEach(function (name) {
+      for (var i = 0; i < lines.length; i++) {
+        var made = /^(\s*(?:let|const|var)\s+([\w$]+)\s*=\s*)/.exec(lines[i])
+        if (made && made[2] === name) { lines[i] = made[1] + JSON.stringify(when[name]) + ';'; return }
+      }
+    })
+    return lines.join('\n')
+  }
   function rawLine(error) {
     var stack = String((error && error.stack) || '')
     var match = /(?:lesson\.js|<input>|<anonymous>|anonymous)[^\d\n]{0,3}:(\d+)/.exec(stack)
@@ -92,8 +103,14 @@ export const HARNESS = String.raw`(async function (job, emit) {
     var result = { ok: true, got: null, type: null, wanted: has('gives') ? show(test.gives) : null, printed: null, stopped: null }
     var heard = { lines: main.lines }
     try {
+      var source = given(job.source, test.when)
+      if (!test.run && test.when) {
+        heard = sink = { lines: [], more: false, live: false }
+        build(source, null)(learnerConsole)
+        await settle()
+      }
       if (test.run) {
-        var call = build(job.source, test.run)(learnerConsole)
+        var call = build(source, test.run)(learnerConsole)
         heard = sink = { lines: [], more: false, live: false }
         var value = await call()
         await settle()

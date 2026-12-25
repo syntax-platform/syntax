@@ -1,7 +1,8 @@
 // What a run of a learner's program means: the job a host runs, and the words for what came back. The running
 // itself is the host's: a worker on the page, QuickJS when a course is worked out. No library is loaded here.
 
-export interface CodeTest { run?: string; gives?: unknown; prints?: string; hint?: string }
+export type Given = Record<string, string | number | boolean>
+export interface CodeTest { when?: Given; run?: string; gives?: unknown; prints?: string; hint?: string }
 
 /** The part of a write-code page that running it needs. */
 export interface CodeTask {
@@ -75,7 +76,9 @@ const printedText = (text: string) => text.split('\n').map(line => line.trimEnd(
 /** Why one test did not pass, in one or two sentences. */
 export function testInWords(test: CodeTest, result: RawTest, source = ''): string {
   if (result.stopped) return stoppedInWords(result.stopped, source)
-  const call = test.run ? tick(test.run) : 'The program'
+  const when = Object.entries(test.when ?? {}).map(([name, value]) => `${tick(name)} is ${tick(JSON.stringify(value))}`).join(' and ')
+  const what = test.run ? tick(test.run) : when ? 'the program' : 'The program'
+  const call = when ? `When ${when}, ${what}` : what
   if (result.wanted !== null && result.got !== null && test.gives !== undefined && !result.ok && (result.printed === null || result.printed === printedText(test.prints ?? ''))) {
     if (result.type === 'undefined') {
       return `${call} gives nothing back. ${/\breturn\b/.test(source) ? 'Does it reach its `return`?' : 'A function answers with `return`.'}`

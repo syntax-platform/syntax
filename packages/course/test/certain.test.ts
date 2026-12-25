@@ -90,3 +90,21 @@ it('runs the program a question shows, and compares the answer with what it prin
   expect(shown('while (true) {}', { answer: 'a', choices })).toEqual([])
   expect(shown('print("12")', { answer: 'a', choices }, 'choose-one', 'python')).toEqual([])
 })
+
+it('runs the program a learner builds, and holds the page to what it says about it', () => {
+  const found = (kind: string, input: object, text: string) => shownCodeProblems({ lessons: [{ id: 'l', name: 'L', pages: [page(kind, input, [{ text }])] }] } as unknown as CourseDoc).map(({ at, code, message }) => `${at.split('.').at(-1)} ${code} ${message}`)
+  const order = (text: string, ...lines: string[]) => found('put-in-order', { prompt: 'Show it, change it, show it again.', items: lines.map((label, n) => ({ id: `${n}`, label: `\`${label}\`` })) }, text)
+  const price = ['let price = 8', 'console.log(price)', 'price = 10', 'console.log(price)']
+  expect(order('The screen should show 8, then 10.', ...price)).toEqual([])
+  expect(order('The screen should show 8, then 10.', ...price.slice(0, 3), 'console.log("Price changed")')).toEqual(['items code-prints-other The page says it shows "10". Syntax ran the right answer, and it prints "8\\nPrice changed".'])
+  expect(order('It should not show 12.', ...price)).toEqual([])
+  expect(order('The screen should show 9.', 'print(9)', 'x = 1')).toEqual([])
+
+  const gaps = (input: object, text: string) => found('fill-gaps', { prompt: 'Choose the two values.', text: 'console.log(___ + ___)', answers: ['"6"', '3'], extra: ['6', '60'], language: 'javascript', ...input }, text)
+  expect(gaps({}, 'The screen should show 63.')).toEqual(['extra refuses-what-works With `3` and `60` the code shows "63" too, and the learner is told it is wrong.'])
+  expect(gaps({ extra: ['6', '30'] }, 'The screen should show 63.')).toEqual([])
+  expect(gaps({ also: [['60', '3'], ['3', '60']] }, 'The screen should show 63.')).toEqual([])
+  // The page does not say what comes out, so the question may ask for more than that.
+  expect(gaps({}, 'Join the text and the number.')).toEqual([])
+  expect(gaps({ language: 'python' }, 'The screen should show 63.')).toEqual([])
+})

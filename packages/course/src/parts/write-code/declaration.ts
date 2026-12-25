@@ -13,12 +13,15 @@ export const CODE_LIMIT = 6000
 export const writeCodeFixes = {
   'code-test-empty': 'Give the test "gives", "prints" or both.',
   'code-test-no-run': 'Add "run": the expression whose value "gives" is compared with.',
+  'code-when-not-above': 'Put a line such as `let age = 8` in "above". A test with "when": {"age": 30} then runs the program with 30 in its place.',
   'code-not-run': 'Run syntax-course work on the course. It runs the solution and writes "worked".',
   'code-solution-fails': 'Correct the solution, or the test it does not pass.',
   'code-already-right': 'Take the part the learner should write out of "code".',
 }
 
 export const CodeTest = z.strictObject({
+  when: z.record(z.string(), z.union([z.string().max(200), z.number(), z.boolean()])).optional()
+    .describe('Other values to run the same program with, such as {"age": 30}. Each name is made in "above", on a line of its own.'),
   run: z.string().trim().min(1).max(200).optional()
     .describe('An expression that uses the learner\'s code, such as "double(4)". Leave it out to test what the whole program prints.'),
   gives: z.unknown().optional().describe('The exact value "run" should give, as JSON: 8, "Hi", [1, 2], true or null.'),
@@ -57,7 +60,18 @@ export type WriteCodeInput = Written & { worked: { ran: string } }
 /** The code as the learner first meets it, with what is fixed around it. Notes point into this. */
 export const startingCode = (input: Pick<Written, 'above' | 'code' | 'below'>) => wholeCode(input, input.code)
 
-const pointsRight = (input: Written, ctx: z.core.$RefinementCtx) => checkNotes(startingCode(input), input.notes, ctx)
+const pointsRight = (input: Written, ctx: z.core.$RefinementCtx) => {
+  checkNotes(startingCode(input), input.notes, ctx)
+  input.tests.forEach((test, n) => {
+    const missing = Object.keys(test.when ?? {}).find(name => !valuesIn(input.above).includes(name))
+    if (missing) ctx.addIssue({ code: 'custom', params: advice(writeCodeFixes, 'code-when-not-above'), path: ['tests', n, 'when'], message: `"above" has no line that gives \`${missing}\` a plain value, so there is nothing to change.` })
+  })
+}
+
+const VALUE_LINE = /^\s*(?:let|const|var)\s+([\w$]+)\s*(?::\s*\w+\s*)?=\s*(?:-?\d+(?:\.\d+)?|"[^"]*"|'[^']*'|true|false)\s*;?\s*(?:\/\/.*)?$/
+
+/** The names that hold a plain value in the code above, so a test can put another in its place. */
+export const valuesIn = (above = '') => above.split('\n').flatMap(line => VALUE_LINE.exec(line)?.[1] ?? [])
 
 /** What the author writes. "worked" is not theirs. */
 export const writtenCode = z.strictObject(shape).superRefine(pointsRight)
@@ -136,6 +150,7 @@ export const writeCodeKind: KindDeclaration<WriteCodeInput, WriteCodeAnswer> = {
     'Ask for one small thing, one to five lines. Show the shape first on a read-code page.',
     'Write 2 to 4 tests: the plain case first, then the one people get wrong, with a "hint" about that mistake.',
     'Test a function with "run" and "gives". Test printed output with "prints".',
+    'A program that decides or works something out needs a test for each case: put the values in "above" and change them with "when", such as {"when": {"age": 30}, "prints": "Adult"}. Otherwise a learner can print the answer and pass.',
     'Point a "notes" entry at any name the learner has not met yet, so nothing in the code is unexplained.',
     'The code runs top to bottom with nothing around it: no page, no network, no timers, no imports.',
   ],
