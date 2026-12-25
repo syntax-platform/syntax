@@ -151,34 +151,42 @@ export function PassageCard({ pages, page, onOpen }: { pages: readonly PageDoc[]
   return book ? <Card book={book} onOpen={() => onOpen(pages.findIndex(one => one.id === book.id))} /> : null
 }
 
-/** What a lesson shows of the passage a page is about: `beside` stands next to the question, `link` opens it. */
-export function useLookBack(pages: readonly PageDoc[] | undefined, page: PageDoc | undefined, pageKey: string): { beside: ReactNode; link: ReactNode } {
+interface Look { beside: ReactNode; link: ReactNode }
+const NOTHING: Look = { beside: null, link: null }
+
+/** What a lesson shows of the passage a page is about: `beside` stands next to the question, `link` opens it. For the
+ *  page being read, and for the one made ready after it. */
+export function useLookBack(pages: readonly PageDoc[] | undefined, here: PageDoc | undefined, pageKey: string, ready: PageDoc | undefined): { here: Look; ready: Look } {
   const places = useRef(new Map<string, number>())
   const leaving = useRef(() => {})
   /** What the learner chose on a computer. It holds for the rest of the lesson. */
   const [chosen, setChosen] = useState<boolean | null>(null)
   const [sheetOn, setSheetOn] = useState<string | null>(null)
   const roomy = useMedia('(min-width: 1000px) and (min-height: 501px)')
-  const book = useBook(pages, page)
-  if (!book || !page) return { beside: null, link: null }
+  const book = useBook(pages, here)
+  const nextBook = useBook(pages, ready)
 
-  const stands = roomy && !WIDE.has(page.kind) && (chosen ?? (book.marked.length > 0 || isStudied(book.input)))
-  const { title } = book.input
-  /** What was pressed goes away, so the keyboard goes on to the passage, or back to the question. */
-  const stand = (on: boolean) => {
-    flushSync(() => setChosen(on))
-    document.querySelector<HTMLElement>(on ? '.sx-passage-beside [data-open]' : '[data-stand=here] .sx-question')?.focus({ preventScroll: true })
+  const look = (page: PageDoc | undefined, book: Book | null, live: boolean): Look => {
+    if (!book || !page) return NOTHING
+    const stands = roomy && !WIDE.has(page.kind) && (chosen ?? (book.marked.length > 0 || isStudied(book.input)))
+    const { title } = book.input
+    /** What was pressed goes away, so the keyboard goes on to the passage, or back to the question. */
+    const stand = (on: boolean) => {
+      flushSync(() => setChosen(on))
+      document.querySelector<HTMLElement>(on ? '.sx-passage-beside [data-open]' : '[data-stand=here] .sx-question')?.focus({ preventScroll: true })
+    }
+    const open = () => (roomy && !WIDE.has(page.kind) ? stand(true) : setSheetOn(pageKey))
+    return {
+      beside: stands ? <Beside key={book.id} book={book} places={places} onClose={() => stand(false)} /> : null,
+      link: stands ? null : (
+        <>
+          <Card book={book} onOpen={open} />
+          <Sheet open={live && sheetOn === pageKey} onClose={() => { leaving.current(); setSheetOn(null) }} title={title ?? 'The Passage'} width="reading" testId="passage-sheet">
+            <Reading book={book} open={live && sheetOn === pageKey} places={places} leaving={leaving} />
+          </Sheet>
+        </>
+      ),
+    }
   }
-  const open = () => (roomy && !WIDE.has(page.kind) ? stand(true) : setSheetOn(pageKey))
-  return {
-    beside: stands ? <Beside key={book.id} book={book} places={places} onClose={() => stand(false)} /> : null,
-    link: stands ? null : (
-      <>
-        <Card book={book} onOpen={open} />
-        <Sheet open={sheetOn === pageKey} onClose={() => { leaving.current(); setSheetOn(null) }} title={title ?? 'The Passage'} width="reading" testId="passage-sheet">
-          <Reading book={book} open={sheetOn === pageKey} places={places} leaving={leaving} />
-        </Sheet>
-      </>
-    ),
-  }
+  return { here: look(here, book, true), ready: look(ready, nextBook, false) }
 }

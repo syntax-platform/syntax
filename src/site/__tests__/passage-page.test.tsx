@@ -110,6 +110,23 @@ describe('A passage in a lesson', () => {
     expect(screen.getByTestId('page-passage')).toBeTruthy()
   })
 
+  it('has the question after it ready once its last page is read, with its card, and goes on to that same page', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) { return this.matches('.sx-lesson-stage') ? 600 : 0 })
+    open()
+    const waiting = () => document.querySelector<HTMLElement>('[data-stand=ready]')
+    next()
+    await new Promise(resolve => setTimeout(resolve, 600))
+    expect(waiting()).toBeNull()
+    next()
+    await waitFor(() => expect(waiting()?.textContent).toContain('Question one?'), { timeout: 3000 })
+    const page = waiting()!
+    expect(page.querySelector('.sx-passage-link')?.textContent).toContain(sentences[3])
+    next()
+    expect(screen.getByTestId('passage-open').closest('.sx-lesson-stage')).toBe(page)
+    fireEvent.click(screen.getByTestId('passage-open'))
+    expect(await screen.findByTestId('passage-sheet')).toBeTruthy()
+  })
+
   it('leaves a lesson with no passage as it was', () => {
     open([{ id: 'read', kind: 'text', input: { body: sentences.join(' ') } } as never, ask('one', 'Sentence 4 is here')])
     expect(screen.getByTestId('page-text')).toBeTruthy()

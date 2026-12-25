@@ -2,7 +2,7 @@
 // learner has done lives in LessonEngine. This file only shows what it reads and sends what is pressed.
 import { useEscape, usePageEscape } from '../../core/escape'
 import { startTransition, useEffect, useRef, useState, type ReactNode } from 'react'
-import { DESIGNED_GRAPHS, LessonEngine, motionPage, passageBefore, type DesignedGraph, type LessonAction, type LessonReading } from '@syntax-platform/course'
+import { DESIGNED_GRAPHS, LessonEngine, motionPage, type DesignedGraph, type LessonAction, type LessonReading } from '@syntax-platform/course'
 import { logInfo, logWarn } from '../../core/log'
 import { MedalOverlay } from '../../library/medal/MedalOverlay'
 import { siteCourseKinds } from '../../course/kinds'
@@ -98,7 +98,7 @@ export function LessonScreen({
   /** A long text is read in pages, and the button turns them. Each page says so for itself, seen or not. */
   const [turns, setTurns] = useState<Record<string, PageTurn | null>>({})
   const turn = turns[pageKey] ?? null
-  const lookBack = useLookBack(lesson?.pages, page, pageKey)
+  const lookBack = useLookBack(lesson?.pages, page, pageKey, ready?.reading.page)
   const openHint = (at: number | null) => {
     setHintAt(at)
     if (at !== null) setLastHint(at)
@@ -115,7 +115,7 @@ export function LessonScreen({
     const next = engine.send(action)
     if (action.type === 'continue') {
       const old = lessonRoot.current?.querySelector<HTMLElement>('.sx-lesson-stage[data-stand=here]')
-      if (old && typeof old.animate === 'function') setGone({ key: pageKey, height: old.offsetHeight, said, beside: !!lookBack.beside, body: body.current })
+      if (old && typeof old.animate === 'function') setGone({ key: pageKey, height: old.offsetHeight, said, beside: !!lookBack.here.beside, body: body.current })
     }
     if (keyOf(next) !== pageKey) turned.current = true
     latest.current = next
@@ -172,21 +172,19 @@ export function LessonScreen({
 
   // The page after this one is made while the note is read, once the note has come in. It is drawn again from the
   // lesson itself on Continue: only what was measured and laid out is kept.
-  const over = phase === 'right' || phase === 'reveal' || phase === 'read'
+  const over = phase === 'right' || phase === 'reveal' || (phase === 'read' && !turn?.next)
   useEffect(() => {
     if (!over) return
     const timer = window.setTimeout(() => {
       const height = restHeight.current
       if (!height) return
       const next = engine.ahead()
-      // A long text, and what stands beside it, is laid out for the frame it has when it is read.
-      if (next.page && (next.page.kind === 'passage' || passageBefore(lesson?.pages ?? [], next.page.id))) return
       startTransition(() => setReady({ after: `${pageKey} ${phase}`, reading: next, height }))
     }, READY_MS)
     return () => window.clearTimeout(timer)
     // The page and where it stands are all that decide what comes after it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pageKey, phase])
+  }, [pageKey, phase, over])
 
   const goNext = () => {
     if (!nextLesson) return onClose()
@@ -340,7 +338,7 @@ export function LessonScreen({
     return (
       <>
         {at.repeat ? <p className="sx-lesson-task" data-testid={live ? 'lesson-task' : undefined}>One more go at this</p> : null}
-        {live ? lookBack.link : null}
+        {lookBack[live ? 'here' : 'ready'].link}
         <div className="sx-lesson-page" data-testid={live ? 'lesson-page' : undefined} data-kind={at.page.kind}>{renderPage(at.page, context)}</div>
       </>
     )
@@ -350,8 +348,8 @@ export function LessonScreen({
   const shared = { arrives: true, onRest, onGone: () => setGone(null) }
   const stages = [
     ...(gone && gone.key !== pageKey ? [{ ...shared, key: gone.key, stand: 'gone' as const, height: gone.height, said: gone.said, beside: gone.beside, children: gone.body }] : []),
-    { ...shared, key: pageKey, stand: 'here' as const, arrives: turned.current, said, beside: !!lookBack.beside, end: ended ? colors : undefined, children: body.current },
-    ...(ready ? [{ ...shared, key: keyOf(ready.reading), stand: 'ready' as const, height: ready.height, said: '', end: ready.reading.phase === 'done' ? colors : undefined, children: draw(ready.reading, false) }] : []),
+    { ...shared, key: pageKey, stand: 'here' as const, arrives: turned.current, said, beside: !!lookBack.here.beside, end: ended ? colors : undefined, children: body.current },
+    ...(ready ? [{ ...shared, key: keyOf(ready.reading), stand: 'ready' as const, height: ready.height, said: '', beside: !!lookBack.ready.beside, end: ready.reading.phase === 'done' ? colors : undefined, children: draw(ready.reading, false) }] : []),
   ]
 
   return (
@@ -377,7 +375,7 @@ export function LessonScreen({
       <SiteToaster lesson />
       <div className={ended ? 'sx-lesson-frame sx-course-colors' : 'sx-lesson-frame'} style={ended ? colors : undefined}>
         {(ended || ready?.reading.phase === 'done') && <div className="sx-lesson-ground" hidden={!ended} />}
-        {lookBack.beside}
+        {lookBack.here.beside}
         <div className="sx-lesson-stages">
           {stages.map(({ key: page, ...stage }) => <LessonStage key={page} {...stage} />)}
         </div>
