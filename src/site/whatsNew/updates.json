@@ -1,5 +1,28 @@
 [
   {
+    "id": "v0.2.26",
+    "version": "v0.2.26",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "An Easier Way In",
+    "intro": "Making an account takes less scrolling and remembers what you came for.",
+    "parts": [
+      {
+        "title": "Create Your Account",
+        "points": [
+          {
+            "lead": "What opens next.",
+            "text": "Open a link to one of Syntax's own courses and the sign-up page says it is waiting."
+          },
+          {
+            "lead": "On a phone.",
+            "text": "Apple and Google sit side by side, so Continue is on the screen without scrolling."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.25",
     "version": "v0.2.25",
     "date": "2026-12-24",

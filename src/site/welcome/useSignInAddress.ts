@@ -8,10 +8,11 @@ import {
   keepArrivalRoute,
   logKeptArrival,
   readFormAddress,
-routeOfHash,
+  routeOfHash,
   type KeptArrival,
   type WelcomeForm,
 } from './returnPath'
+import { forgetWhatOpensNext, nameWhatOpensNext } from './opensNext'
 
 /*
  * The address while the sign-in screen is up. Clerk's form keeps its steps after the "#" and sends
@@ -84,8 +85,10 @@ export function useSignInAddress() {
   }, [])
 
   useLayoutEffect(() => {
+    nameWhatOpensNext()
     const onAddress = () => {
       const settled = settleAddress()
+      nameWhatOpensNext()
       if (settled.form) open(settled.form)
       if (settled.arrival) logKeptArrival(settled.arrival)
     }
@@ -98,6 +101,7 @@ export function useSignInAddress() {
       window.removeEventListener('popstate', onAddress, true)
       window.removeEventListener('hashchange', onAddress, true)
       window.removeEventListener(WELCOME_TAB_EVENT, onForm)
+      forgetWhatOpensNext()
     }
   }, [open])
 

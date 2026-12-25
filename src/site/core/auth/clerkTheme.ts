@@ -174,7 +174,7 @@ export const clerkLocalization: Localization = {
   signUp: {
     start: {
       title: FORM_TITLES['sign-up'],
-      subtitle: 'Free. Your progress here comes with you.',
+      subtitle: 'Free. Your place is kept on every device.',
     },
     emailCode: {
       title: 'Check Your Email',
@@ -188,4 +188,15 @@ export const clerkLocalization: Localization = {
     form_code_incorrect: 'That code did not match. Try again or request a new code.',
     form_identifier_not_found: "We couldn't find that account. Check the spelling, or create an account below.",
   },
+}
+
+/** The same words, naming the course that opens after signing in when a link led here. */
+export function clerkWords(opensNext: string | null): typeof clerkLocalization {
+  if (!opensNext) return clerkLocalization
+  const { signIn, signUp } = clerkLocalization
+  return {
+    ...clerkLocalization,
+    signIn: { ...signIn, start: { ...signIn?.start, subtitle: `Sign in to open ${opensNext}.` } },
+    signUp: { ...signUp, start: { ...signUp?.start, subtitle: `Free. ${opensNext} opens next.` } },
+  }
 }
