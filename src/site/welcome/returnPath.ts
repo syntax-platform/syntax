@@ -74,6 +74,12 @@ export function isKeepableRoute(route: string): boolean {
   return !isClerkStep(route)
 }
 
+/** The address of Syntax's own the page is on now, after the "#" or before it, or null for Home and Clerk's steps. */
+export function routeHere(): string | null {
+  const { hash, pathname, search } = window.location
+  return [routeOfHash(hash), `${pathname}${search}`].find(isKeepableRoute) ?? null
+}
+
 /** What keeping the arrival address did, for the log. */
 export type KeptArrival = { route: string; saved: boolean } | null
 
