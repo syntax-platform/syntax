@@ -11,6 +11,7 @@ import { logInfo } from './core/log'
 import { useAppEnvironment } from './core/useAppEnvironment'
 import { useSitePreferences } from './core/useSitePreferences'
 import { whenIdle } from './core/whenIdle'
+import { pileHost } from './ui/sheet/pileHost'
 import { useSiteCourses } from './courses'
 import { useLearned } from './courses/learned'
 import { OPEN_TO_ALL } from './create/createPlace'
@@ -81,6 +82,8 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
   const dev = Boolean(import.meta.env.DEV || channel === 'dev')
 
   useEffect(() => (IN_TEST ? undefined : whenIdle(() => NEXT_PAGES.forEach(page => void page.preload()))), [])
+  // Where pop-ups stand is made while nothing is asked of Syntax, so the first one opens like every other.
+  useEffect(() => (IN_TEST ? undefined : whenIdle(() => void pileHost())), [])
   useEffect(() => (IN_TEST ? undefined : drawAhead(allKnown.map(({ id, cover }) => ({ id, ...cover })))), [allKnown])
 
   /** What an address says. A course that is not known is not here; one that is switched off opens its page and no lesson. */
