@@ -7,7 +7,7 @@ import path from 'node:path'
 export interface Asked { prompt: string; model: string; effort: string; mcp?: { url: string; token: string }; /** The folder of Syntax's command (syntax-cli), used in place of the MCP. */ cli?: string; minutes?: number; /** The JSON Schema of the answer, which then comes back as JSON. */ shape?: unknown; /** Called when the AI stops: what the person says next, or nothing to end. */ next?: () => Promise<string | undefined> }
 /** `read` counts the whole chat again for every call, as an AI app does. `chat` is how long the chat was at its end. */
 export interface Tokens { read: number; wrote: number; chat: number }
-export interface Call { tool: string; input: any; answer: string; refused: boolean }
+export interface Call { tool: string; input: any; answer: string; refused: boolean; /** How long the chat was, in tokens, once the AI had written this call. */ chat?: number }
 
 export function ask({ prompt, model, effort, mcp, cli, minutes = 20, shape, next }: Asked): Promise<{ text: string; calls: Call[]; cost: number; tokens: Tokens; seconds: number; turns: number }> {
   const started = Date.now()
@@ -50,7 +50,7 @@ export function ask({ prompt, model, effort, mcp, cli, minutes = 20, shape, next
           void Promise.resolve(next?.()).then(more => { if (more) { turns++; say(more) } else child.stdin.end() }, reject)
         }
         for (const part of Array.isArray(event.message?.content) ? event.message.content : []) {
-          if (part.type === 'tool_use') calls.set(part.id, { tool: part.name.replace('mcp__syntax__', ''), input: part.input, answer: '', refused: false })
+          if (part.type === 'tool_use') calls.set(part.id, { tool: part.name.replace('mcp__syntax__', ''), input: part.input, answer: '', refused: false, chat: tokens.chat })
           const call = part.type === 'tool_result' && calls.get(part.tool_use_id)
           if (call) Object.assign(call, { answer: typeof part.content === 'string' ? part.content : (part.content ?? []).map((c: any) => c.text ?? '').join('\n'), refused: !!part.is_error })
         }

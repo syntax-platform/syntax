@@ -1,6 +1,6 @@
 // A course as plain parts, the same for every maker. The marker reads this and nothing else, so where a course came
 // from cannot be seen in its shape: no kinds, no ids, no names of a product, one way of writing quotes and dashes.
-import type { CourseDoc, PageDoc } from '@syntax-platform/course'
+import { builtInKinds, type CourseDoc, type PageDoc } from '@syntax-platform/course'
 
 export interface Option { text: string; right?: boolean; reply?: string }
 export type Part =
@@ -29,7 +29,7 @@ const PRODUCTS = /\b(syntax|brand)(?=\s+(course|lesson|app))\s*/gi
 /** One way of writing for everybody. */
 export function clean(text: string, products: RegExp = PRODUCTS): string {
   return text.replace(products, '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s*\u2014\s*/g, ', ').replace(/\u2013/g, '-')
-    .replace(/\$\$/g, '$').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/^#+\s*(.+)$/gm, '**$1**').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+    .replace(/\$\$/g, '$').replace(/(?![\u2660-\u2667])\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/^#+\s*(.+)$/gm, '**$1**').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
 }
 
 const code = (text: string, notes: { on: unknown; say: string; try?: { put: string; see: string } }[] = []) =>
@@ -54,6 +54,17 @@ function above(part: Record<string, any>): Part {
 /** What the learner would type. `sameAs` is the maths it is worked out from, such as "0 + 1", and never the answer. */
 const typed = (row: any[] = []): string => row.map(item => (typeof item === 'string' ? item : item.box === 'fraction' ? item.rows.map(typed).join('/') : `${item.box}(${item.rows.map(typed).join(', ')})`)).join('')
 
+const KINDS = builtInKinds()
+/** A page whose answer Syntax works out itself: its own right answer, its own reason, and what it says of one wrong try. */
+function workedOut(page: PageDoc, wrongTry: (begin: any) => unknown): Pick<Question, 'right' | 'why' | 'otherwise'> {
+  const { question } = KINDS.get(page.kind)!
+  const verdict = question!.judge(page.input, wrongTry(question!.begin(page.input)))
+  const note = verdict && 'note' in verdict ? verdict.note : undefined
+  return { right: question!.rightWords(page.input), why: question!.why(page.input) || undefined, otherwise: note && `what is not true yet, such as: ${note}` }
+}
+const control = (c: any) => `${c.label ?? c.name} (${c.choices ? c.choices.join(', ') : c.min === undefined ? 'on or off' : `${c.min} to ${c.max}${c.unit ? ` ${c.unit}` : ''}, in steps of ${c.step ?? 1}`})`
+const thing = (r: any) => `${r.label ?? r.name}${r.unit ? `, in ${r.unit}` : ''} = ${r.formula}`
+
 function main(page: PageDoc): Part[] {
   const q = page.input as Record<string, any>
   const options = (right: (id: string) => boolean): Option[] => q.choices.map((c: any) => (right(c.id) ? { text: c.label, right: true } : { text: c.label, reply: c.hint }))
@@ -71,6 +82,14 @@ function main(page: PageDoc): Part[] {
     case 'build-from-tiles': return [ask(`build ${q.line}${q.equalTo ? ` so that it equals ${q.equalTo}` : ''} from tiles: ${q.tiles.join(' | ')}`, `any placing that is true`, { wrong: replies('tiles') })]
     case 'plot': return q.goal ? [{ show: plot(q) }, ask('move things on the graph until it is right', q.goal.say)] : [{ say: q.prompt }, { show: `${plot(q)} The learner plays with it, and nothing is asked.` }]
     case 'write-code': return [{ show: code([q.above, q.code, q.below].filter(Boolean).join('\n')) }, ask('write code, which is run and tested', q.solution, { wrong: q.tests?.filter((t: any) => t.hint).map((t: any) => ({ when: `fails ${t.run ?? 'the test'}`, reply: t.hint })) })]
+    case 'change-and-see': return [
+      { show: `${q.circuit ? 'A circuit with a battery and lamps' : 'Results'} that change at once with what the learner sets. Worked out as: ${q.results.map(thing).join('; ')}.` },
+      ask(`change ${q.controls.map(control).join('; ')}`, '', workedOut(page, begin => begin)),
+    ]
+    case 'solve-clues': return [
+      { show: `Clues: ${q.clues.join('; ')}.` },
+      ask(`put each in its place, from ${[...q.things].sort().join(' | ')} into ${q.places.join(' | ')}`, '', workedOut(page, () => [...q.things].reverse())),
+    ]
     default: return [{ show: JSON.stringify(q) }]
   }
 }

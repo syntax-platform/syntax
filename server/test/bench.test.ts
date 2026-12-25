@@ -5,7 +5,7 @@ import type { CourseDoc } from '@syntax-platform/course'
 import { BREAKS } from '../bench/broken.ts'
 import { isIn, MARKS, scoreOf, settle, truthMark, type Mark, type Read } from '../bench/judge.ts'
 import { measure } from '../bench/measure.ts'
-import { asText, fromCourse, type Plain } from '../bench/plain.ts'
+import { asText, clean, fromCourse, type Plain } from '../bench/plain.ts'
 import { noise, table, type Pair } from '../bench/table.ts'
 
 const COURSE = {
@@ -33,6 +33,10 @@ test('a typed answer is shown as the learner types it, never as the maths it was
   const shown = (sameAs: string, row: unknown[]) => asText(fromCourse({ ...COURSE, lessons: [{ id: 'a', name: 'A', pages: [{ id: 'p', kind: 'keypad', input: { prompt: 'What does it print?', sameAs, form: 'number', worked: { shown: row } } }] }] } as unknown as CourseDoc))
   assert.match(shown('0 + 1', ['1']), /Right: 1 \(or anything equal to it\)/)
   assert.match(shown('2/6', [{ box: 'fraction', rows: [['1'], ['3']] }]), /Right: 1\/3 /)
+})
+
+test('a picture for show is dropped, and a playing card the question needs is not', () => {
+  assert.equal(clean('Pick one card: \u2660 \u2665 \u{1f389}'), 'Pick one card: \u2660 \u2665')
 })
 
 test('counting', () => {
