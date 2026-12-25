@@ -8,14 +8,14 @@ const line: NumberLine = { type: 'number-line', low: -5, high: 6, step: 1, marks
 const choices = [['a', '1 degree'], ['b', '4 degrees'], ['c', '7 degrees']].map(([id, label]) => ({ id, label, hint: 'Start at dawn.' }))
 const page = { id: 'warmer', kind: 'choose-one', before: [{ figure: line }], input: { prompt: 'How much warmer did it get?', choices, answer: 'c', why: 'Three to zero, then four.' } }
 
-const open = () => render(<CourseRemakePage onBack={() => {}} courseId="line" lessonId="one" onNavigate={vi.fn()} course={withDoc({
+const open = (shown = page) => render(<CourseRemakePage onBack={() => {}} courseId="line" lessonId="one" onNavigate={vi.fn()} course={withDoc({
   id: 'line', name: 'Line', subject: 'Maths', author: 'Syntax', quietLine: 'A line.',
-  cover: { hue: 'blue', art: 'arc', description: 'An arc' }, lessons: [{ id: 'one', name: 'One', pages: [page] }],
+  cover: { hue: 'blue', art: 'arc', description: 'An arc' }, lessons: [{ id: 'one', name: 'One', pages: [shown] }],
   progress: { completedLessonIds: [], lastOpenedLessonId: null, lastOpenedAt: null, finishedAt: null }, addedAt: 1, enabled: true, isSample: false,
 })} />)
 const picture = () => screen.getByTestId('number-line')
 const heard = () => picture().querySelector('[role="status"]')!.textContent
-const piece = () => picture().querySelector<HTMLElement>('.sx-line-piece:not([data-gone])')
+const piece = () => picture().querySelector<HTMLElement>('.sx-line-laid:not([data-gone])')
 const pick = (id: string) => fireEvent.click(screen.getByTestId(`page-choice-${id}`))
 const press = () => fireEvent.click(screen.getByTestId('lesson-action'))
 
@@ -38,5 +38,18 @@ describe('A picture above a question', () => {
     expect(picture().dataset.look).toBe('right')
     expect(piece()!.textContent).toBe('7')
     expect(heard()).toBe('A hop of 7 from Dawn lands on Noon.')
+  })
+  it('fills in the name an answer says', () => {
+    const cities = [['a', 'Dawn'], ['b', 'Noon'], ['c', 'Dusk']].map(([id, label]) => ({ id, label, hint: 'Further left is colder.' }))
+    open({ ...page, before: [{ figure: { ...line, marks: [...line.marks, { at: 6, name: 'Dusk' }], hop: undefined } }], input: { prompt: 'Which was colder?', choices: cities, answer: 'a', why: 'It is further left.' } })
+    const lit = () => [...picture().querySelectorAll<HTMLElement>('.is-name[data-look]')].map(name => [name.textContent, name.dataset.look])
+    pick('b')
+    expect(lit()).toEqual([])
+    press()
+    expect(lit()).toEqual([['Noon', 'again']])
+    press()
+    pick('a')
+    press()
+    expect(lit()).toEqual([['Dawn', 'right']])
   })
 })

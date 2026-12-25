@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkCourse, craftProblems, landingInWords, lineInWords, type CourseDoc, type NumberLine } from '../src/index.js'
+import { checkCourse, craftProblems, landingInWords, lineInWords, walkOn, type CourseDoc, type NumberLine } from '../src/index.js'
 import { numberIn } from '../src/said-number.js'
 import { courseKinds } from '../src/parts/index.js'
 
@@ -42,6 +42,13 @@ describe('the number line', () => {
     expect(landingInWords(line, null)).toBe('')
   })
 
+  it('takes a built sum for an answer', () => {
+    const asked: NumberLine = { type: 'number-line', low: 0, high: 12, step: 1, marks: [], sum: 9 }
+    expect(walkOn(asked, '3 + 4 = 9')).toEqual({ pieces: [{ from: 0, to: 3 }, { from: 3, to: 7 }], end: 7 })
+    expect(landingInWords(asked, '3 + 4 = 9')).toBe('3 and 4 come to 7, 2 short of 9.')
+    expect(landingInWords(asked, 'x + 4 = 9')).toBe('')
+  })
+
   it('takes a place for an answer', () => {
     const asked: NumberLine = { type: 'number-line', low: -5, high: 5, step: 1, marks: [], numbers: [0, 5], spot: { at: -2, shown: true } }
     expect(lineInWords(asked)).toBe('Number line from −5 to 5. One place on it is marked with a question mark.')
@@ -66,7 +73,7 @@ describe('the number line', () => {
     expect(faults({ type: 'number-line', low: 0, high: 5 })).toEqual([])
     expect(faults({ ...line, hop: { from: -3, to: 3 } })).toMatchObject([{ at: 'lessons[0].pages[0].before', message: 'The hop ends on 3, and the right answer, 7, lands on 4.' }])
     expect(faults({ ...line, marks: [{ at: 9, name: 'Noon' }] })[0]!.message).toContain('9 is not a place on this line')
-    expect(faults(line, ['30 degrees', '7 degrees'])[0]!.message).toBe('A wrong answer lands on 27, off the end of the line.')
+    expect(faults(line, ['30 degrees', '7 degrees'])[0]!.message).toBe('An answer lands on 27, off the end of the line.')
     expect(faults(line, ['Less', 'More'])[0]!.message).toContain('not one number')
   })
 
