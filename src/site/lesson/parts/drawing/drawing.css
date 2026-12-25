@@ -1,5 +1,4 @@
 /* A drawing. Its lines, numbers and colours are the hand's (figures/hand.css). */
-.sx-draw-page { display: flex; flex-direction: column; gap: var(--lesson-between); }
 .sx-draw { --frame: var(--draw-frame, var(--draw-side, 3px)); position: relative; width: 100%; margin: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .sx-draw svg { display: block; overflow: visible; }
 :where(.sx-draw :is(path, line, circle, rect, polygon, polyline):not(.sx-grip *)) { fill: none; stroke: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
@@ -227,9 +226,3 @@ button.d-tablecell i { position: absolute; inset: 0; border-radius: inherit; bac
 button.d-tablecell[aria-checked='true'] i { opacity: 1; transform: none; }
 button.d-tablecell:focus-visible { box-shadow: 0 0 0 3px var(--sx-bg), 0 0 0 6px var(--draw-one); }
 @media (max-width: 639px) { .d-sum { font-size: var(--draw-value); } .d-card:not(.d-shop) { padding: 10px 18px; } .d-card { line-height: 1.45; } .d-split { gap: 22px; } .d-sign { padding: 6px 10px 9px; } .d-front { margin: 0 8px; padding: 8px 10px 0; gap: 8px; } .d-prices { padding-bottom: 8px; } .d-door { width: 44px; height: 72px; } .d-beside .d-door { display: none; } .d-beside .d-prices p { gap: 6px; } }
-
-/* On a phone a picture may stand nearer to the edge than words do. */
-@media (max-width: 639px) { .sx-lesson-view .sx-draw { width: calc(100% + 20px); margin-inline: -10px; } }
-
-/* A picture that is the question takes more of a wide window than one over answers. */
-@media (min-width: 1200px) and (min-height: 760px) { .sx-lesson-column:has(.sx-draw-page) { max-width: 1080px; } }
