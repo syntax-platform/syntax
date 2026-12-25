@@ -5,7 +5,7 @@ import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProper
 import { captionAt, curvesAt, movesOf, plotInput, settled, shapesAt, startValues, type PlotInput } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import { useDrag } from '../core/drag'
-import { Rich } from '../core/Rich'
+import { Question } from '../core/Question'
 import { Slider } from '../core/Slider'
 import { Handles, type Grip } from './Handles'
 import { handlesFor, isStraight, placeOf, stopsOf, valueAt } from './grips'
@@ -65,7 +65,7 @@ export function PlotPage({ raw, context }: { raw: unknown; context: PageContext 
   }
   return (
     <div className="sx-plot-page">
-      <p className="sx-page-prompt"><Rich text={input.prompt} /></p>
+      <Question text={input.prompt} />
       <Plot input={input} context={context} />
     </div>
   )
@@ -273,13 +273,13 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
       text: inHandPoint
         ? `${inHandPoint.label && inHandPoint.label.length <= 8 ? `${inHandPoint.label} ` : ''}(${format(values[`${shown}.x`]!)}, ${format(values[`${shown}.y`]!)})`
         : `${shown!.slice(3)} = ${format(values[shown!.slice(3)]!)}`,
-      size: 14,
+      size: 15,
       spots: [{ x: inHand.x, y: inHand.y - 36, anchor: 'middle' as const, cost: -12 }, { x: inHand.x + 14, y: inHand.y - 32, anchor: 'start' as const, cost: -9 }, { x: inHand.x - 14, y: inHand.y - 32, anchor: 'end' as const, cost: -8 }, { x: inHand.x, y: inHand.y + 38, anchor: 'middle' as const }, { x: inHand.x + 32, y: inHand.y, anchor: 'start' as const }, { x: inHand.x - 32, y: inHand.y, anchor: 'end' as const }],
     }] : []),
     ...input.points.flatMap((point): Label[] => {
       const grip = grips.find(item => item.id === point.name)
       if (point.name === shown || (point.label === undefined && point.drag === 'none')) return []
-      return [{ id: `p ${point.name}`, text: point.label ?? point.name, size: 14, spots: grip ? around(grip.x, grip.y, 29) : around(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!), 15) }]
+      return [{ id: `p ${point.name}`, text: point.label ?? point.name, size: 15, spots: grip ? around(grip.x, grip.y, 29) : around(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!), 15) }]
     }),
     ...shapes.flatMap(item => item.art.labels),
     ...input.curves.flatMap((curve, i): Label[] => {
@@ -288,7 +288,7 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
       return [{
         id: `c ${curve.name}`,
         text: curve.label,
-        size: 14,
+        size: 15,
         // Best at the end of its line, set against the plane's own edge, then along it, then a little further off.
         spots: [...[1, -1].flatMap(side => {
           const [[ex, ey], [fx, fy]] = [run.at(-1)!, run.at(-Math.min(run.length, 60))!]
@@ -299,10 +299,13 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
           const [ax, ay] = run[at - 2]!
           const [bx, by] = run[at + 2]!
           const far = Math.hypot(bx - ax, by - ay) || 1
-          return [1, -1].map(side => {
+          return [1, -1].flatMap(side => {
             const nx = ((by - ay) / far) * side
             const ny = (-(bx - ax) / far) * side
-            return { x: x + nx * off, y: y + ny * off, anchor: Math.abs(nx) < 0.4 ? 'middle' as const : nx > 0 ? 'start' as const : 'end' as const, cost: order * 1.5 + further * 5 }
+            const spot = { x: x + nx * off, y: y + ny * off, cost: order * 1.5 + further * 5 }
+            const beside = { ...spot, anchor: nx > 0 ? 'start' as const : 'end' as const }
+            // Along a gentle slope a long name in the middle would run into its own line.
+            return Math.abs(nx) >= 0.4 ? [beside] : Math.abs(nx) > 0.1 ? [{ ...spot, anchor: 'middle' as const }, { ...beside, cost: spot.cost + 0.5 }] : [{ ...spot, anchor: 'middle' as const }]
           })
         }))],
       }]
@@ -362,7 +365,7 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
     <div className="sx-plot" data-testid="page-plot" data-mark={mark} style={{ '--shape': WIDTH / view.height } as CSSProperties}>
       <div className="sx-plot-figure">
         {words(input.y.label) ? <p className="sx-plot-axis" data-axis="y">{input.y.label}</p> : null}
-        <svg ref={svgRef} className="sx-plot-canvas" viewBox={`0 0 ${WIDTH} ${view.height}`} role="group" aria-label={`Graph. ${says}`} data-held={held ? '' : undefined}>
+        <svg ref={svgRef} className="sx-plot-canvas sx-part" viewBox={`0 0 ${WIDTH} ${view.height}`} role="group" aria-label={`Graph. ${says}`} data-held={held ? '' : undefined}>
           <defs>
             <clipPath id={`${id}clip`}><rect x={view.left} y={view.top} width={view.right - view.left} height={view.bottom - view.top} /></clipPath>
             <radialGradient id={`${id}shade`}>

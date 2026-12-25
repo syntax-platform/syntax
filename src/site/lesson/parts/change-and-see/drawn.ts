@@ -2,7 +2,7 @@
 // litres stand in a glass, degrees in a thermometer, amperes on a meter. Every other number is a column that is as tall as it is.
 import { aimsOf, labelOf, resultsAt, sayAim, spanOf, type ChangeAndSeeInput, type Setting } from '@syntax-platform/course'
 
-export type Look = 'lamp' | 'words' | 'glow' | 'column' | 'glass' | 'coins' | 'whole' | 'heat' | 'meter'
+export type Look = 'lamp' | 'words' | 'glow' | 'column' | 'glass' | 'coins' | 'whole' | 'area' | 'heat' | 'meter'
 /** Where the goal asks a number to be. `side` says on which side of the line its words stand, when there are two. */
 export interface Mark { at: number; says: string; side?: 'over' | 'under' }
 export interface Drawn {
@@ -20,6 +20,7 @@ export interface Drawn {
 
 const LIQUID = /^(?:ml|cl|dl|l|litres?|liters?|pints?|gal|gallons?)$/i
 const MONEY = /^(?:£|\$|€|¥|₹|₩|₽|coins?|dollars?|pounds?|euros?)$/i
+const AREA = /^(?:[kcm]?m|in|ft)²$/
 const HEAT = /^°[CF]$/
 const METER = /^(?:[mµk]?A|[mk]?V|[mk]?W|km\/h|mph|m\/s|rpm|k?Hz|bpm|bar|atm|[kh]?Pa|lux|dB)$/
 /** Standing on its own, "brightness" is the one word that is a lamp in itself. */
@@ -49,10 +50,12 @@ function lookOf(input: ChangeAndSeeInput, result: ChangeAndSeeInput['results'][n
   if (GLOW.test(plain(labelOf(result)))) return 'glow'
   if (METER.test(unit)) return 'meter'
   if (unit === '%' && high <= 100 && (high > SMALL || result.name === input.play)) return 'whole'
-  // It hardly changes beside its own size, so from zero nothing would be seen to move.
-  if (low / high > 0.7) return 'meter'
+  if (AREA.test(unit)) return 'area'
+  // It hardly changes beside its own size, so from zero nothing would be seen to move. Beside another in its unit it is the size that counts.
+  if (low < high && low / high > 0.7 && !input.results.some(other => other !== result && unitOf(other) === unit)) return 'meter'
   if (LIQUID.test(unit)) return 'glass'
-  if (MONEY.test(unit)) return 'coins'
+  // Money that can be owed goes under the ground, and then all the money on the page is a column on that ground.
+  if (MONEY.test(unit) && !input.results.some(other => unitOf(other) === unit && (spanOf(input, other.name)?.[0] ?? 0) < 0)) return 'coins'
   return 'column'
 }
 
@@ -84,7 +87,7 @@ export function drawnOf(input: ChangeAndSeeInput, setting: Setting): Drawn[] {
     return { ...base, look, low, high }
   })
   // One scale for one unit.
-  const standing = (one: Drawn) => one.look === 'column' || one.look === 'glass' || one.look === 'coins' || (one.look === 'meter' && one.low === 0)
+  const standing = (one: Drawn) => one.look === 'column' || one.look === 'glass' || one.look === 'coins' || one.look === 'area' || (one.look === 'meter' && one.low === 0)
   for (const one of all) {
     if (!standing(one)) continue
     const unit = unitOf(input.results.find(({ name }) => name === one.name)!)

@@ -4,6 +4,7 @@ import { useId, useRef, type CSSProperties, type KeyboardEvent } from 'react'
 import { aimsOf, chanceAt, circuitOf, kindOfControl, labelOf, meets, resultsAt, sayAim, sayValue, startSetting, stopsOfControl, TRIES, type ChangeAndSeeControl, type ChangeAndSeeInput, type PageDoc, type Setting } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import { Cross, Tick } from '../core/Marks'
+import { Question } from '../core/Question'
 import { Rich } from '../core/Rich'
 import { Slider } from '../core/Slider'
 import { Circuit } from './Circuit'
@@ -51,18 +52,18 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
   const switches = net ? [] : input.controls.filter(control => kindOfControl(control) === 'switch')
   const others = input.controls.filter(control => kindOfControl(control) !== 'switch')
   const said = input.results.map(result => `${labelOf(result)}: ${typeof results[result.name] === 'boolean' ? (results[result.name] ? 'lit' : 'dark') : sayValue(results[result.name]!, result.unit)}.`).join(' ')
-  const rows = (switches.length ? 1 : 0) + others.length + (chance === null ? 0 : 1)
+  const rows = (switches.length ? 1.4 : 0) + others.length + (chance === null ? 0 : 1)
 
   return (
-    <div className="sx-see" data-testid="page-change-and-see" data-mark={mark} role="group" aria-labelledby={id} style={{ '--rows': rows } as CSSProperties}>
-      <p className="sx-page-prompt" id={id}><Rich text={input.prompt} /></p>
+    <div className="sx-see" data-testid="page-change-and-see" data-mark={mark} data-beside={rows >= 4 ? '' : undefined} role="group" aria-labelledby={id}>
+      <Question text={input.prompt} id={id} />
 
       {net ? <Circuit input={input} net={net} setting={setting} locked={locked} mark={mark} covered={covered} asked={asked} onFlip={flip} /> : (
-        <div className="sx-see-stage" data-many={things.length > 2 ? '' : undefined}>
+        <div className="sx-see-stage sx-part" data-many={things.length > 2 ? '' : undefined} data-crowd={things.length > 4 ? '' : undefined} style={{ '--count': things.length + (chance === null ? 0 : 1.6) } as CSSProperties}>
           {things.map((drawn, i) => (
-            <Thing key={drawn.name} drawn={drawn} value={results[drawn.name]!} says={covered ? '?' : sayValue(results[drawn.name]!, drawn.unit)} covered={covered} tint={i} level={level} best={best(drawn.name)}>
+            <Thing key={drawn.name} drawn={drawn} value={results[drawn.name]!} says={covered ? '?' : sayValue(results[drawn.name]!, drawn.unit)} covered={covered} tint={i} of={things.length} level={level} best={best(drawn.name)} met={mark ? at => aimsOf(input).some(aim => aim?.name === drawn.name && aim.value === at && meets(aim, results[drawn.name]!)) : undefined}>
               {/* The question says what is asked. Once it is checked, each part says whether it is there. */}
-              {mark ? <Goal asked={asked(drawn.name)} mark={mark} /> : null}
+              {mark && !drawn.marks.length ? <Goal asked={asked(drawn.name)} mark={mark} /> : null}
             </Thing>
           ))}
           {chance === null ? null : <Tries rounds={tries.rounds} />}
@@ -70,7 +71,7 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
       )}
 
       {switches.length || others.length || chance !== null ? (
-        <div className="sx-see-controls" data-wide={others.length > 2 ? '' : undefined}>
+        <div className="sx-see-controls">
           {switches.length ? (
             <div className="sx-see-switches" data-many={switches.length > 1 ? switches.length : undefined}>
               {switches.map(control => (
@@ -147,11 +148,11 @@ function Choice({ control, value, locked, onPick }: { control: ChangeAndSeeContr
     onPick(choices[next]!)
     group.current?.querySelectorAll<HTMLElement>('[role=radio]')[next]?.focus()
   }
-  const longest = Math.max(...choices.map(choice => String(choice).length))
+  const longest = Math.max(...choices.map(choice => (typeof choice === 'number' ? sayValue(choice, control.unit) : choice as string).length))
   return (
     <div className="sx-see-choice" data-control={control.name}>
       <span className="sx-slider-name" id={id}><Rich text={labelOf(control)} /></span>
-      <div ref={group} role="radiogroup" aria-labelledby={id} className="sx-see-options" data-four={choices.length === 4 ? (longest < 6 ? 'short' : longest < 9 ? '' : undefined) : undefined} style={{ '--each': `${Math.min(18, Math.max(4, longest))}ch` } as CSSProperties} onKeyDown={onKeyDown}>
+      <div ref={group} role="radiogroup" aria-labelledby={id} className="sx-see-options" data-four={choices.length === 4 ? (longest < 6 ? 'short' : longest < 9 ? 'mid' : '') : undefined} style={{ '--each': `${Math.min(18, Math.max(4, longest))}ch` } as CSSProperties} onKeyDown={onKeyDown}>
         {choices.map(choice => (
           <button key={String(choice)} type="button" role="radio" aria-checked={choice === value} tabIndex={choice === value ? 0 : -1} disabled={locked} className="sx-key-tile sx-see-option" data-look={choice === value ? 'picked' : undefined} onClick={() => onPick(choice)}>
             {typeof choice === 'number' ? sayValue(choice, control.unit) : <Rich text={choice} />}
