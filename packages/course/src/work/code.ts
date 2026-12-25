@@ -9,6 +9,7 @@ import { compile } from '../parts/code/compile.js'
 import { HARNESS } from '../parts/code/harness.js'
 import { asRun, readRun, TIME_LIMIT, wholeCode, type CodeRun, type CodeTask, type RawRun } from '../parts/code/run.js'
 import { codeSignature, writeCodeFixes, writtenCode, type WriteCodeInput } from '../parts/write-code/declaration.js'
+import type { CourseDoc, PageDoc } from '../doc.js'
 import { advice, type Problem } from '../problems.js'
 
 const quickjs = await newQuickJSWASMModuleFromVariant(variant as unknown as Parameters<typeof newQuickJSWASMModuleFromVariant>[0])
@@ -64,4 +65,38 @@ export function checkCode(raw: unknown): Checked<WriteCodeInput> {
   }
   if (runCode(input, input.code).right) return refuse('code', 'code-already-right', 'The starting code already passes every test, so there is nothing to write.')
   return { ok: true, input: { ...input, worked: { ran: codeSignature(input) } } }
+}
+
+const ASKS_WHAT_IT_PRINTS = /^what (?:does|will|do) (?:this|the|these|it)(?: \w+)? (?:print|show|log|output|display)(?: now| here| on the screen)?\s*\??$/i
+const asPrinted = (text: string) => text.replace(/[`'"]/g, '').replace(/,? (?:and |and then |then )|\s*[,\n]\s*/g, ' ').trim()
+const SHOWN_MS = 1500
+
+/** What a shown program prints, when the page asks exactly that and it runs to its end. */
+function prints(page: PageDoc): string | null {
+  const figures = (page.before ?? []).flatMap(part => ('figure' in part && part.figure.type === 'code' ? [part.figure] : []))
+  const [shown] = figures
+  if (figures.length !== 1 || (shown!.language !== 'javascript' && shown!.language !== 'typescript') || !ASKS_WHAT_IT_PRINTS.test(String((page.input as { prompt?: unknown }).prompt ?? '').trim())) return null
+  const run = runRaw({ language: shown!.language, tests: [] }, shown!.code)
+  return run.stopped || run.more || !run.printed.length ? null : run.printed.join('\n')
+}
+
+/** Questions about what a program prints, whose answer is not what it prints. Only a plain difference counts: another
+ *  choice is exactly what came out, or both are numbers. */
+export function shownCodeProblems(course: Pick<CourseDoc, 'lessons'>): Problem[] {
+  const began = Date.now()
+  return course.lessons.flatMap((lesson, li) => lesson.pages.flatMap((page, pi): Problem[] => {
+    if ((page.kind !== 'choose-one' && page.kind !== 'keypad') || Date.now() - began > SHOWN_MS) return []
+    const out = prints(page)
+    if (out === null) return []
+    const input = page.input as { answer?: string; choices?: { id: string; label: string }[]; sameAs?: string }
+    const said = page.kind === 'keypad' ? input.sameAs ?? '' : input.choices?.find(choice => choice.id === input.answer)?.label ?? ''
+    const wrong = page.kind === 'keypad'
+      ? /^-?\d+(?:\.\d+)?$/.test(said) && /^-?\d+(?:\.\d+)?$/.test(out) && Number(said) !== Number(out)
+      : asPrinted(said) !== asPrinted(out) && !!input.choices?.some(choice => choice.id !== input.answer && asPrinted(choice.label) === asPrinted(out))
+    return wrong ? [{
+      at: `lessons[${li}].pages[${pi}].input.${page.kind === 'keypad' ? 'sameAs' : 'answer'}`, code: 'code-prints-other',
+      message: `The answer here is ${JSON.stringify(said)}. Syntax ran the code, and it prints ${JSON.stringify(out)}.`,
+      fix: 'Put right the answer and the "why", or change the code.',
+    }] : []
+  }))
 }

@@ -2,8 +2,8 @@
 // and not in the course: it is the AI's working paper, and a learner never sees it.
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
-import type { CourseDoc, LessonDoc } from '@syntax-platform/course'
-import { afterLesson, checkPlan, courseOf, howToPlan, keyOf, lessonProblems, nextLesson, planKept, tidyPages, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import type { CourseDoc, LessonDoc, Problem } from '@syntax-platform/course'
+import { afterLesson, checkPlan, cluesMended, courseOf, howToMend, howToPlan, keyOf, lessonProblems, mendPages, nextLesson, pagesNamed, planGoesOn, planKept, tidyPages, wordsMet, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { applyCourseOps, checkWholeCourse, createCourse, kinds, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { coursePlans } from './db/schema.ts'
@@ -20,13 +20,28 @@ async function courseNow(db: Db, courseId: string, userId: string): Promise<Done
   return allowed.ok ? { ok: true, course: row.document, version: row.version } : allowed
 }
 
+/** Changes a plan as it is now, not as it was read: some AIs write several lessons at once. */
+const changePlan = (db: Db, courseId: string, change: (plan: Plan) => Plan) => db.transaction(async tx => {
+  const [row] = await tx.select().from(coursePlans).where(eq(coursePlans.courseId, courseId)).for('update')
+  if (row) await tx.update(coursePlans).set({ plan: change(row.plan), updatedAt: new Date() }).where(eq(coursePlans.courseId, courseId))
+})
+
 const planOf = async (db: Db, courseId: string) => (await db.select().from(coursePlans).where(eq(coursePlans.courseId, courseId)))[0]
 
 export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...input }: PlanInput & { courseId?: string; asked?: string }): Promise<Done<{ courseId: string | null; text: string }>> {
+  // A course begun in another chat goes on from its plan: nothing has to be read or planned again.
+  if (courseId && !input.lessons?.length) {
+    const now = await courseNow(db, courseId, actor.id)
+    if (!now.ok) return now
+    const old = await planOf(db, courseId)
+    if (old && (now.course || old.ownerId === actor.id) && nextLesson(old.plan, now.course)) return { ok: true, courseId, text: planGoesOn(old.plan, courseId, now.course, kinds) }
+  }
   // The teaching is in the first answer, and the key shows it was seen.
   if (!input.lessons?.length || input.key !== keyOf(input.subject)) {
     log('info', 'plan.asked', { subject: input.subject, topic: input.topic, early: !!input.lessons?.length })
-    return { ok: true, courseId: null, text: howToPlan(input) }
+    // Whoever sends lessons, or adds to a course that exists, is past the asking.
+    const request = input.lessons?.length || courseId ? 'ready' : input.request
+    return { ok: true, courseId: null, text: howToPlan({ ...input, request }) }
   }
   let course: CourseDoc | null = null
   if (courseId) {
@@ -53,6 +68,21 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...inp
   return { ok: true, courseId: id, text: planKept(plan, id, course, kinds) }
 }
 
+/** What the outline of a course says when its plan is not finished, so any chat can go on with it. A warning, because
+ *  every released MCP passes those on. */
+export async function leftToWrite(db: Db, courseId: string, userId: string, course: CourseDoc) {
+  const kept = await planOf(db, courseId)
+  if (!kept || kept.ownerId !== userId) return []
+  const left = kept.plan.lessons.filter(lesson => !course.lessons.some(made => made.id === lesson.id))
+  if (!left.length) return []
+  const { subject, topic } = kept.plan
+  return [{
+    code: 'plan-not-finished',
+    message: `${left.length} planned ${left.length === 1 ? 'lesson is' : 'lessons are'} not written yet: ${left.map(lesson => lesson.name).join(', ')}.`,
+    fix: `To write them, call plan_course with this courseId, subject "${subject}", topic "${topic}", request "ready", and no lessons.`,
+  }]
+}
+
 /** Where a lesson goes: after the last one the plan has before it. Some AIs send several lessons at once, and one of them
  *  may need another try, so they can arrive out of order. */
 function placeOf(plan: Plan, course: CourseDoc, lessonId: string): number {
@@ -63,9 +93,19 @@ function placeOf(plan: Plan, course: CourseDoc, lessonId: string): number {
   return planned < 0 ? course.lessons.length : planned
 }
 
+/** Said once: the same fault of the same place found by two checks, and how to fix a fault that is on several pages. */
+function onceEach(problems: Problem[]): Problem[] {
+  const seen = new Set<string>()
+  const told = new Set<string>()
+  // Two older checks say the same of a lesson that only picks.
+  const picks = problems.some(problem => problem.code === 'mostly-picks')
+  return problems.filter(({ at, code }) => !(picks && (code === 'only-choosing' || code === 'one-kind-only')) && !seen.has(`${at} ${code}`) && seen.add(`${at} ${code}`))
+    .map(problem => (told.has(problem.fix) ? { ...problem, fix: 'Mend it as above.' } : (told.add(problem.fix), problem)))
+}
+
 interface Written { courseId: string; lessonId: string; pages?: unknown; words?: PlannedWord[] }
 
-export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pages, words = [] }: Written): Promise<Done<{ courseId: string; version: number; text: string; change?: Change }>> {
+export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pages, words: sent = [] }: Written): Promise<Done<{ courseId: string; version: number; text: string; change?: Change }>> {
   const kept = await planOf(db, courseId)
   const now = await courseNow(db, courseId, actor.id)
   if (!now.ok) return now
@@ -76,24 +116,36 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   const planned = plan.lessons.find(lesson => lesson.id === lessonId)
   if (!planned) return fail(422, `The plan has no lesson "${lessonId}". ${next ? `The next one is "${next.id}".` : 'To add lessons, call plan_course with this courseId.'}`)
   if (course?.lessons.some(lesson => lesson.id === lessonId)) return fail(422, `"${planned.name}" is written. Change its pages with edit_course.${next ? ` The next lesson is "${next.id}".` : ''}`)
+  const draft = plan.drafts?.[lessonId]
   if (!Array.isArray(pages) || !pages.length) return fail(422, 'Send "pages": every page of this lesson, in order.')
+  const whole = mendPages(draft, pages)
+  if ('fix' in whole) return fail(422, `Nothing was saved. ${whole.fix}`)
+  const words = whole.mended ? [...draft!.words.filter(old => !sent.some(({ word }) => word === old.word)), ...sent] : sent
 
-  const lesson = { id: lessonId, name: planned.name, pages: tidyPages(pages) as LessonDoc['pages'] }
+  const lesson = { id: lessonId, name: planned.name, pages: tidyPages(whole.pages, `${plan.topic} ${plan.name}`) as LessonDoc['pages'] }
+  const mended = cluesMended(whole.pages, lesson.pages)
   // Everything at once: what is wrong inside a page, and what is wrong with it as a lesson, so one more try is enough.
   const readable = lesson.pages.every(page => page?.input && typeof page.input === 'object')
   const poor = [...(readable ? lessonProblems(plan, course, lesson, words) : []), ...checkWholeCourse(courseOf(plan, [lesson]), actor).problems]
+  const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '') || 'pages'
   const saved = poor.length
-    ? { ...fail(422, 'This lesson is not ready for its learner.'), problems: poor, next: 'Nothing was saved. Change every line above and send the whole lesson again.' }
+    ? { ...fail(422, 'This lesson is not ready for its learner.'), problems: onceEach(poor.map(problem => ({ ...problem, at: here(problem.at) }))) }
     : course
       ? await applyCourseOps(db, courseId, actor, [{ op: 'lesson.add', args: { ...lesson, at: placeOf(plan, course, lessonId) } }], undefined, `Wrote "${planned.name}"`)
       : await createCourse(db, actor, courseOf(plan, [lesson]), undefined, courseId)
   if (!saved.ok) {
     log('warn', 'plan.lesson_refused', { courseId, lessonId, codes: [...new Set((saved.problems ?? []).map(problem => (problem as { code?: string }).code))] })
+    if (!saved.problems?.length) return saved
     // Where a problem is, as the one who wrote the lesson knows it.
-    return { ...saved, ...(saved.problems ? { problems: saved.problems.map(problem => ({ ...problem, at: problem.at.replace(/^lessons\[\d+\]\.?/, '') || 'pages' })) } : {}) }
+    const problems = saved.problems.map(problem => ({ ...problem, at: here(problem.at) }))
+    if (readable) await changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: { pages: lesson.pages as unknown as Record<string, unknown>[], words, refused: pagesNamed(problems) } } }))
+    return { ...saved, problems, next: readable ? howToMend(problems) : 'Nothing was saved. Every page needs "kind" and "input". Send the whole lesson again.' }
   }
-  if (words.length) await db.update(coursePlans).set({ plan: { ...plan, lessons: plan.lessons.map(one => (one.id === lessonId ? { ...one, words: [...one.words, ...words] } : one)) }, updatedAt: new Date() }).where(eq(coursePlans.courseId, courseId))
+  await changePlan(db, courseId, ({ drafts, ...now }) => {
+    const { [lessonId]: _, ...others } = drafts ?? {}
+    return { ...now, drafts: others, lessons: now.lessons.map(one => (one.id === lessonId ? { ...one, words: [...plan.subject === 'language' ? one.words : wordsMet(lesson, one.words), ...words] } : one)) }
+  })
   await noteAsked(db, courseId, actor, saved.version, kept.asked)
   const after = (await readCourse(db, courseId))!.document
-  return { ok: true, courseId, version: saved.version, text: afterLesson(plan, after), ...('change' in saved ? { change: saved.change } : {}) }
+  return { ok: true, courseId, version: saved.version, text: [...(mended ? [mended] : []), afterLesson(plan, courseId, after)].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
 }

@@ -35,6 +35,13 @@ function typed(input: KeypadInput, entry: string[]) {
   return { ...keypadEntry.begin(input), entry, cursor: { path: [], at: entry.length } }
 }
 
+const CIRCUIT = {
+  prompt: 'Light only the kitchen.',
+  controls: [{ name: 'main' }, { name: 'left' }, { name: 'right' }],
+  results: [{ name: 'kitchen', formula: 'main and left' }, { name: 'hall', formula: 'main and right' }],
+  circuit: true, goal: 'kitchen and not hall', why: 'Current needs one unbroken way round, from the battery through the lamp and back.',
+}
+
 function types(): Type[] {
   const plot = page('plot')
   const start = startValues(plot.input as PlotInput)
@@ -60,6 +67,9 @@ function types(): Type[] {
     { id: 'tiles', name: 'Build From Tiles', page: tile, answers: { chosen: held(tiles(tileInput, tileInput.worked.right[0]!.split('.')[0]!)), right: right(tiles(tileInput, tileInput.worked.right[0]!)), wrong: wrong(tiles(tileInput, miss)) } },
     { id: 'keypad', name: 'Keypad', page: pad, answers: { chosen: held(typed(padInput, ['2', '1'])), right: right(typed(padInput, padInput.worked.shown as string[])), wrong: wrong(typed(padInput, ['3', '0'])) } },
     { id: 'write', name: 'Write Code', page: write, answers: { chosen: held({ code: solution }), right: right({ code: solution, ran: { code: solution, right: true, note: '' } }), wrong: wrong({ code: slip, ran: { code: slip, right: false, note: '' } }) } },
+    { id: 'see', name: 'Change and See', page: page('change-and-see'), answers: { chosen: held({ meal: 40, tip: 10, delivery: true }), right: right({ meal: 50, tip: 10, delivery: true }), wrong: wrong({ meal: 40, tip: 10, delivery: true }) } },
+    { id: 'circuit', name: 'A Circuit', page: { id: 'circuit', kind: 'change-and-see', input: CIRCUIT }, answers: { chosen: held({ main: true, left: false, right: false }), right: right({ main: true, left: true, right: false }), wrong: wrong({ main: true, left: true, right: true }) } },
+    { id: 'clues', name: 'Solve the Clues', page: page('solve-clues'), answers: { chosen: held([null, null, 'Iron', 'Copper']), right: right(['Magnesium', 'Zinc', 'Iron', 'Copper']), wrong: wrong(['Zinc', 'Magnesium', 'Iron', 'Copper']) } },
     { id: 'read', name: 'Notes in Code', page: page('read-code') },
   ]
 }

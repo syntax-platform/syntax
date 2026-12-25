@@ -7,9 +7,9 @@ const text = (body: string) => ({ kind: 'text', input: { body } })
 const ask = (label: string) => ({ kind: 'choose-one', input: { prompt: `What does \`print("${label}")\` show?`, choices: [{ id: 'a', label }, { id: 'b', label: `"${label}"`, hint: 'The quotes only mark where the text starts and stops.' }], answer: 'a', why: 'Only what is between the quotes shows.' } })
 const order = { kind: 'put-in-order', input: { prompt: 'Print them from A to C.', items: ['Ana', 'Ben', 'Cat'].map(name => ({ id: name.toLowerCase(), label: `print("${name}")` })), why: 'Lines run from top to bottom.' } }
 const gaps = { kind: 'fill-gaps', input: { prompt: 'Print Hi.', language: 'python', text: '___("Hi")', answers: ['print'], extra: ['say'], mistakes: [{ put: 'say', say: 'Python has no `say`. The word that shows text is `print`.' }] } }
-const pages = [text('`print` shows a line of text.'), ask('Hi'), text('Lines run in turn, from the top.'), order, gaps]
+const pages = [ask('Hi'), ask('Bye'), text('`print` shows a line of text. Lines run in turn, from the top.'), order, gaps]
 const base = { subject: 'code', topic: 'Python', learner: 'has never written code' }
-const plan = { ...base, key: keyOf('code'), name: 'First Python', goal: 'Write a small program that talks back.', lessons: ['Make It Talk', 'Say Two Things'].map(name => ({ name, can: 'print a message', teach: 'print and quotes', words: [] })) }
+const plan = { ...base, key: keyOf('code'), name: 'First Python', goal: 'Write a small program that talks back.', lessons: ['Make It Talk', 'Say Two Things'].map(name => ({ name, can: 'print a message', teach: 'print and quotes', trap: 'the quotes show too', words: [] })) }
 
 async function ai() {
   const t = await setup()
@@ -22,7 +22,7 @@ test('a course is planned, then written a lesson at a time, each answer saying w
   const { send, call, as, close } = await ai()
   const first = await send('/api/plans', base)
   assert.equal(first.body.courseId, null)
-  assert.match(first.body.text, /# Teach code[\s\S]*# Python/)
+  assert.match(first.body.text, /## Plan[\s\S]*## This subject[\s\S]*# Python/)
   // Lessons sent before the teaching was read come back with it, and nothing is kept.
   assert.equal((await send('/api/plans', { ...plan, key: undefined })).body.courseId, null)
 
@@ -37,10 +37,7 @@ test('a course is planned, then written a lesson at a time, each answer saying w
   assert.equal(one.status, 200, JSON.stringify(one.body))
   assert.match(one.body.text, /1 of 2 lessons made[\s\S]*say-two-things/)
   assert.match((await send(lessons, { lessonId: 'make-it-talk', pages })).body.error, /edit_course/)
-  const same = await send(lessons, { lessonId: 'say-two-things', pages })
-  assert.equal(same.status, 422)
-  assert.equal(same.body.problems[0].code, 'same-shape')
-  const two = await send(lessons, { lessonId: 'say-two-things', pages: [...pages, text('That is all you need to make a program talk.')] })
+  const two = await send(lessons, { lessonId: 'say-two-things', pages: [gaps, ...pages] })
   assert.match(two.body.text, /Every planned lesson is made/)
 
   const { body: read } = await call('GET', `/api/courses/${kept.courseId}`, as)
@@ -48,9 +45,9 @@ test('a course is planned, then written a lesson at a time, each answer saying w
   assert.equal(read.course.description, plan.goal)
 
   // More lessons for the same course: what is written stays, and its words are known.
-  const more = await send('/api/plans', { ...plan, courseId: kept.courseId, lessons: [{ name: 'Ask a Question', can: 'read what somebody types', teach: 'input', words: [] }] })
+  const more = await send('/api/plans', { ...plan, courseId: kept.courseId, lessons: [{ name: 'Ask a Question', can: 'read what somebody types', teach: 'input', trap: 'the answer is text', words: [] }] })
   assert.match(more.body.text, /lessonId "ask-a-question"/)
-  assert.equal((await send(lessons, { lessonId: 'ask-a-question', pages: [ask('Hi'), ...pages] })).body.version, 3)
+  assert.equal((await send(lessons, { lessonId: 'ask-a-question', pages: [gaps, ...pages] })).body.version, 3)
   await close()
 })
 
@@ -59,11 +56,39 @@ test('lessons sent at once land in the order of the plan, whichever is saved fir
   const three = { ...plan, lessons: [...plan.lessons, { ...plan.lessons[0], name: 'Say Three Things' }] }
   const { body: kept } = await send('/api/plans', three)
   const lessons = `/api/plans/${kept.courseId}/lessons`
-  for (const [lessonId, extra] of [['say-three-things', []], ['make-it-talk', [ask('Bo')]], ['say-two-things', [text('One more line, and it is done.')]]] as const) {
-    assert.equal((await send(lessons, { lessonId, pages: [...pages, ...extra] })).status, 200)
+  for (const [lessonId, extra] of [['say-three-things', []], ['make-it-talk', [order, gaps]], ['say-two-things', [gaps]]] as const) {
+    assert.equal((await send(lessons, { lessonId, pages: [...extra, ...pages] })).status, 200)
   }
   const { body } = await call('GET', `/api/courses/${kept.courseId}`, as)
   assert.deepEqual(body.course.lessons.map((lesson: any) => lesson.id), ['make-it-talk', 'say-two-things', 'say-three-things'])
+  await close()
+})
+
+test('a refused lesson is mended with only the page that changes', async () => {
+  const { send, close } = await ai()
+  const { body: kept } = await send('/api/plans', plan)
+  const lessons = `/api/plans/${kept.courseId}/lessons`
+  const refused = await send(lessons, { lessonId: 'make-it-talk', pages: [ask('Hi'), order, pages[2], { kind: 'choose-one', input: { ...ask('Yo').input, why: undefined } }, gaps] })
+  assert.equal(refused.status, 422)
+  assert.match(refused.body.next, /each with its number: "at": 3\./)
+  assert.match((await send(lessons, { lessonId: 'make-it-talk', pages: [{ kind: 'choose-one', input: { why: 'x' } }] })).body.error, /from 0 to 4/)
+  const mended = await send(lessons, { lessonId: 'make-it-talk', pages: [{ at: 3, kind: 'choose-one', input: { why: 'Quotes mark the text.' } }] })
+  assert.equal(mended.status, 200, JSON.stringify(mended.body))
+  await close()
+})
+
+test('a course begun in one chat goes on in another, and is never sent whole again', async () => {
+  const { send, call, as, close } = await ai()
+  const { body: kept } = await send('/api/plans', plan)
+  await send(`/api/plans/${kept.courseId}/lessons`, { lessonId: 'make-it-talk', pages })
+  const { body: outline } = await call('GET', `/api/courses/${kept.courseId}/outline`, as)
+  assert.match(outline.warnings[0].message, /1 planned lesson is not written yet: Say Two Things/)
+  const on = await send('/api/plans', { ...base, courseId: kept.courseId })
+  assert.equal(on.body.courseId, kept.courseId)
+  assert.match(on.body.text, /lessonId "say-two-things"/)
+  const { course } = (await call('GET', `/api/courses/${kept.courseId}`, as)).body
+  assert.match((await send(`/api/courses/${kept.courseId}/ops`, { ops: [{ op: 'course.replace', args: { course } }] })).body.error, /Do not send the course again/)
+  assert.match((await send('/api/courses', { course: { ...course, id: 'big', lessons: ['a', 'b', 'c', 'd'].map(id => ({ ...course.lessons[0], id })) } })).body.error, /4 lessons at once/)
   await close()
 })
 
@@ -76,5 +101,18 @@ test('every problem of a lesson comes at once, and a plan is its owner\'s alone'
   const other = (await connect('u2')).tokens.access_token
   assert.equal((await send(lessons, { lessonId: 'make-it-talk', pages }, other)).status, 404)
   assert.equal((await send('/api/plans', { ...plan, courseId: kept.courseId }, other)).status, 404)
+  await close()
+})
+
+test('a page whose own words cannot be true is refused, with what is wrong, and mended alone', async () => {
+  const { send, close } = await ai()
+  const { body: kept } = await send('/api/plans', plan)
+  const lessons = `/api/plans/${kept.courseId}/lessons`
+  const sum = { kind: 'keypad', input: { prompt: 'Three tickets cost 4 each. What does it print?', sameAs: '12', form: 'number', whyRight: '3 × 4 = 14.', mistakes: [{ entry: '7', say: 'That adds. Each ticket costs 4.' }] } }
+  const refused = await send(lessons, { lessonId: 'make-it-talk', pages: [...pages, sum] })
+  assert.equal(refused.status, 422)
+  assert.deepEqual(refused.body.problems.map(({ at, code, message }: any) => [at, code, message]), [['pages[5].input.whyRight', 'false-sum', 'This says 3 × 4 = 14, and it is 12.']])
+  assert.match(refused.body.next, /"at": 5/)
+  assert.equal((await send(lessons, { lessonId: 'make-it-talk', pages: [{ at: 5, kind: 'keypad', input: { whyRight: '3 × 4 = 12.' } }] })).status, 200)
   await close()
 })

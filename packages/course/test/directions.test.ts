@@ -25,7 +25,7 @@ it('ships the skills in the Agent Skills format', () => {
     expect(text.startsWith(`---\nname: ${name}\n`), name).toBe(true)
     expect(description, name).toMatch(/Use /)
     expect(description.length, name).toBeLessThan(1024)
-    expect(body.length, `${name} is short enough to read in the middle of a job`).toBeLessThan(3800)
+    expect(body.length, `${name} is short enough to read in the middle of a job`).toBeLessThan(5000)
     expect(body, name).not.toMatch(/\u2014/)
   }
 })

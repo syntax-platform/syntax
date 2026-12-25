@@ -15,6 +15,8 @@ import { FillGapsPage } from '../lesson/parts/fill-gaps/FillGaps'
 import { MatchPairsPage } from '../lesson/parts/match-pairs/MatchPairs'
 import { PutInOrderPage } from '../lesson/parts/put-in-order/PutInOrder'
 import { PlotPage } from '../lesson/parts/plot/PlotPage'
+import { ChangeAndSeePage } from '../lesson/parts/change-and-see/ChangeAndSee'
+import { SolveCluesPage } from '../lesson/parts/solve-clues/SolveClues'
 import { ReadCodePage } from '../lesson/parts/code/ReadCode'
 import { WriteCodePage } from '../lesson/parts/code/WriteCode'
 import '../ui/key/key.css'
@@ -118,6 +120,8 @@ export const sitePageViews = new ViewRegistry<PageRender>()
   .registerPage('fill-gaps', page => context => <PartTokens className="sx-page-part"><FillGapsPage page={page} context={context} /></PartTokens>)
   .registerPage('put-in-order', page => context => <PutInOrderPage page={page} context={context} />)
   .registerPage('plot', page => context => <PlotPage raw={page.input} context={context} />)
+  .registerPage('change-and-see', page => context => <ChangeAndSeePage page={page} context={context} />)
+  .registerPage('solve-clues', page => context => <PartTokens><SolveCluesPage page={page} context={context} /></PartTokens>)
   .registerPage('read-code', page => () => <PartTokens><ReadCodePage input={page.input as ReadCodeInput} /></PartTokens>)
   .registerPage('write-code', page => context => <PartTokens><WriteCodePage page={page} context={context} /></PartTokens>)
   .registerPage('keypad', page => context => <PartPage page={page} context={context} part={keypadPart} />)

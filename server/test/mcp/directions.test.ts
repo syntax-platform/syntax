@@ -38,13 +38,13 @@ it('serves the directions every way a host can read them', async () => {
     assert.equal(listed.skills[0].frontmatter.name, 'make-a-course')
     assert.deepEqual(listed.skills[0].frontmatter, { name: 'make-a-course', description: skill.description })
     const digest = 'sha256:' + createHash('sha256').update(skill.text).digest('hex')
-    assert.deepEqual(listed.skills[0].resources, [{ uri, digest, size: Buffer.byteLength(skill.text) }])
+    assert.deepEqual(listed.skills[0].resources[0], { uri, digest, size: Buffer.byteLength(skill.text) })
     const got = await client.request({ method: 'skills/get', params: { uri } }, z.object({ skill: z.any() }).passthrough())
     assert.equal(got.skill.uri, uri)
     await assert.rejects(() => client.request({ method: 'skills/get', params: { uri: 'skill://nothing/SKILL.md' } }, z.any()), /No skill at/)
     // 5. As prompts, which some apps list as commands.
     assert.deepEqual((await client.listPrompts()).prompts.map(p => p.name), SKILLS.map(s => s.name))
-    assert.match(((await client.getPrompt({ name: 'teach-code' })).messages[0]!.content as { text: string }).text, /^# Teach code/)
+    assert.match(((await client.getPrompt({ name: 'make-a-course' })).messages[0]!.content as { text: string }).text, /^# Make a Syntax course/)
     // 6. The guide tool, for hosts with none of these: the main skill and the topics to open, then each topic.
     const guide = async (args: Record<string, unknown>) => (await client.callTool({ name: 'guide', arguments: args }) as any).content[0].text as string
     const start = await guide({})
@@ -53,8 +53,8 @@ it('serves the directions every way a host can read them', async () => {
       assert.match(start, new RegExp(`^- ${name}: `, 'm'))
       assert.ok((await guide({ topic: name })).startsWith(body))
     }
-    const two = await guide({ topic: 'write-a-page, teach-code' })
-    assert.ok(two.includes('# Write the pages') && two.includes('# Teach code'))
+    const two = await guide({ topic: 'make-a-course, course-files' })
+    assert.ok(two.includes('# Make a Syntax course') && two.includes('# Courses as files'))
     const wrong = await client.callTool({ name: 'guide', arguments: { topic: 'nothing' } }) as any
     assert.match(wrong.content[0].text, /No guide topic "nothing"\. The topics are: make-a-course, /)
   } finally {

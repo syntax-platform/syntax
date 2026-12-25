@@ -17,16 +17,16 @@ function fortyPageCourse(id = 'forty-pages') {
   return {
     id,
     name: 'Forty Page Physics',
-    description: 'Four lessons of ten interactive pages each.',
-    lessons: Array.from({ length: 4 }, (_, li) => ({
+    description: 'Two lessons of twenty interactive pages each.',
+    lessons: Array.from({ length: 2 }, (_, li) => ({
       id: `lesson-${li + 1}`,
-      name: `Lesson ${li + 1}: Forces and Motion`,
-      pages: Array.from({ length: 10 }, (_, pi) => ({
+      name: `Forces and Motion ${li + 1}`,
+      pages: Array.from({ length: 20 }, (_, pi) => ({
         id: `page-${pi + 1}`,
-        kind: pi % 5 === 0 ? 'text' : pi % 5 === 1 ? 'put-in-order' : 'choose-one',
-        ...(pi % 5 === 0
+        kind: pi % 5 === 1 ? 'text' : pi % 5 === 0 ? 'put-in-order' : 'choose-one',
+        ...(pi % 5 === 1
           ? { input: { body: `Lesson ${li + 1}, page ${pi + 1}: When a net force acts on an object, its velocity changes in the direction of the force.` } }
-          : pi % 5 === 1
+          : pi % 5 === 0
           ? { input: { prompt: `Order ${li + 1}.${pi + 1}: what happens to a pushed cart?`, items: [{ id: 'push', label: 'You push' }, { id: 'speed', label: 'It speeds up' }, { id: 'roll', label: 'It rolls on' }], why: 'A push changes speed, and the speed stays after it.' } }
           : {
               task: 'Pick the best answer.',
@@ -84,7 +84,7 @@ it('keeps write-tool model text to 1-2 lines and all 40-page results far below C
         courseId,
         baseVersion: 1,
         summary: 'Clarified page 1',
-        ops: [setText('lesson-1', 'page-1', 'An unbalanced force changes velocity.')],
+        ops: [setText('lesson-1', 'page-2', 'An unbalanced force changes velocity.')],
       },
     })
     assert.notEqual(editRes.isError, true)
@@ -93,8 +93,8 @@ it('keeps write-tool model text to 1-2 lines and all 40-page results far below C
     assert.ok(editM.chatgptModel < 500, `edit_course ChatGPT model payload too long: ${editM.chatgptModel}`)
     assert.ok(editM.totalWithMeta < 15_000, `edit_course total too large: ${editM.totalWithMeta}`)
     const editSnap = (editRes._meta as any).syntax as CourseJobSnapshot
-    assert.ok(editSnap.pages?.length === 10 && editSnap.pages.every(page => page.lessonId === 'lesson-1'), 'edit_course on a 40-page course must send only the touched lesson')
-    assert.equal(editSnap.outline?.lessons.length, 4)
+    assert.ok(editSnap.pages?.length === 20 && editSnap.pages.every(page => page.lessonId === 'lesson-1'), 'edit_course on a 40-page course must send only the touched lesson')
+    assert.equal(editSnap.outline?.lessons.length, 2)
 
     // 3. read_outline (40 pages): no page inputs, compact.
     const outlineRes = await mcp.callTool({ name: 'read_outline', arguments: { courseId } })

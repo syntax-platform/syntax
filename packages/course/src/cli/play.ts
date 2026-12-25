@@ -2,7 +2,7 @@
 // LessonEngine a learner's lesson runs on. Nothing that gives an answer away is shown before it is earned.
 import { createInterface } from 'node:readline'
 import type { CourseDoc } from '../doc.js'
-import { taskOf, type KindRegistry } from '../kinds.js'
+import { taskOf, thingTiles, type KindRegistry, type SolveCluesInput } from '../kinds.js'
 import { LessonEngine } from '../lesson.js'
 import type { WriteCodeAnswer, WriteCodeInput } from '../parts/index.js'
 import { count } from './report.js'
@@ -50,6 +50,7 @@ export async function playInLines(lesson: Lesson, kinds: KindRegistry, saves: Sa
     const { answer, answers, worked, why, whyRight, mistakes, sameAs, goal, solution, hints, ...question } = page.input as Record<string, unknown>
     // Hints come after a wrong answer, and a list to put in order is not shown in its right order.
     if (page.kind === 'put-in-order') question.items = [...question.items as { id: string }[]].sort((a, b) => a.id.localeCompare(b.id))
+    if (page.kind === 'solve-clues') question.things = thingTiles(page.input as SolveCluesInput).map(tile => tile.says)
     const shown = JSON.stringify(question, (key, value) => (key === 'hint' ? undefined : value))
     say(`\nPage ${now.index + 1} of ${now.count}: ${page.id} (${page.kind}). ${taskOf(page, kinds)}`)
     if (page.before) say(`Above: ${JSON.stringify(page.before)}`)

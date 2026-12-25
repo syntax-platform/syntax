@@ -26,7 +26,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
   const rightOrder = input.items.map(item => item.id)
   const deal = useMemo(() => shuffled({ items: input.items }, seedOf(page.id)), [input, page.id])
   const saved = answer.value as string[] | undefined
-  const order = closed ? rightOrder : saved?.length ? saved : deal
+  const order = evaluation === 'revealed' || (closed && !saved?.length) ? rightOrder : saved?.length ? saved : deal
   const labels = useMemo(() => new Map(input.items.map(item => [item.id, item.label])), [input])
   const name = (id: string) => spoken(labels.get(id) ?? id)
 

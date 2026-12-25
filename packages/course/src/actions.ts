@@ -268,7 +268,7 @@ export const ACTIONS = {
   plan_course: {
     does: DOES.plan_course,
     ...ROUTES.plan_course, gate: 'signed-in',
-    input: PlanInput.extend({ asked: z.string().max(500).optional().describe('What the person asked for, in one sentence.'), courseId: CourseId.optional().describe('A course that exists, to plan more lessons for it.') }),
+    input: PlanInput.extend({ asked: z.string().max(500).optional().describe('What the person asked for, in one sentence.'), courseId: CourseId.optional().describe('A course to go on with or add to.') }),
     answer: z.object({
       courseId: z.string().nullable().describe('What write_lesson takes. Null until a plan is kept.'),
       text: z.string().describe('How to go on, for an AI to read.'),
@@ -475,6 +475,10 @@ const INPUT = 'What read_kind says this kind takes.'
 /** The limits a small AI needs stay; what says nothing (a length of at least 1, the largest whole number) goes. */
 function short({ zodSchema, jsonSchema, path }: { zodSchema: unknown; jsonSchema: Record<string, unknown>; path: (string | number)[] }) {
   if (jsonSchema.minLength === 1) delete jsonSchema.minLength
+  // Ids are copied from an answer, and nobody counts to 40: the refusal says it when it happens.
+  if (Number(jsonSchema.maxLength) <= 80) delete jsonSchema.maxLength
+  delete jsonSchema.maxItems
+  delete jsonSchema.default
   if (jsonSchema.maximum === Number.MAX_SAFE_INTEGER) delete jsonSchema.maximum
   if (zodSchema === PageContent) {
     for (const key of Object.keys(jsonSchema)) delete jsonSchema[key]
@@ -508,8 +512,8 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
   }
   if (name === 'write_lesson') {
     properties.pages = {
-      type: 'array', minItems: 1, description: 'The pages in order, 6 to 10.',
-      items: { type: 'object', required: ['kind', 'input'], properties: { kind: { type: 'string' }, before: { type: 'array', items: { type: 'object', description: BEFORE } }, input: { type: 'object', description: 'What this kind takes: plan_course showed each kind, and read_kind has the rest.' } } },
+      type: 'array', description: 'The pages in order, 7 to 9. After a refusal, only the pages you change.',
+      items: { type: 'object', required: ['kind', 'input'], properties: { at: { type: 'integer', description: 'After a refusal only: its number.' }, kind: { type: 'string' }, before: { type: 'array', items: { type: 'object', description: BEFORE } }, input: { type: 'object', description: 'What this kind takes, as plan_course showed. read_kind has the rest.' } } },
     }
   }
   if (name === 'create_course') {
@@ -518,7 +522,7 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
     properties.course = { ...course, required: ['id', 'name', 'lessons'] }
   }
   if (name === 'check_course') properties.course = { type: 'object', description: 'A whole course, as create_course takes it.' }
-  // `ops` and `course` are optional to the door only so the course core can say what is missing.
-  const required = [...(schema.required ?? []), ...['ops', 'course', 'pages'].filter(key => key in properties)]
+  // Optional to the door only: `ops` and `course` so the course core can say what is missing, `request` for older callers.
+  const required = [...(schema.required ?? []), ...['ops', 'course', 'pages', 'request'].filter(key => key in properties)]
   return { ...schema, properties, required }
 }

@@ -6,6 +6,7 @@ import { captionAt, curvesAt, movesOf, plotInput, settled, shapesAt, startValues
 import type { PageContext } from '../../../course/pageTypes'
 import { useDrag } from '../core/drag'
 import { Rich } from '../core/Rich'
+import { Slider } from '../core/Slider'
 import { Handles, type Grip } from './Handles'
 import { handlesFor, isStraight, placeOf, stopsOf, valueAt } from './grips'
 import { around, placeLabels, type Blot, type Label } from './labels'
@@ -440,7 +441,7 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
       {input.sliders.length > 0 ? (
         <div className="sx-plot-sliders">
           {input.sliders.map(slider => (
-            <Slider key={slider.name} slider={slider} value={values[slider.name]!} using={using === slider.name} locked={locked} onSet={onSet} onUse={setUsing} />
+            <Slide key={slider.name} slider={slider} value={values[slider.name]!} using={using === slider.name} locked={locked} onSet={onSet} onUse={setUsing} />
           ))}
         </div>
       ) : null}
@@ -449,7 +450,7 @@ export function Plot({ input, context }: { input: PlotInput; context: PlotContex
 }
 
 /** Drawn again only when its own number changes: React writes an input's name and type anew each time it draws one. */
-const Slider = memo(function Slider({ slider, value, using, locked, onSet, onUse }: {
+const Slide = memo(function Slide({ slider, value, using, locked, onSet, onUse }: {
   slider: PlotInput['sliders'][number]
   value: number
   using: boolean
@@ -458,22 +459,17 @@ const Slider = memo(function Slider({ slider, value, using, locked, onSet, onUse
   onUse: (name: string | null) => void
 }) {
   return (
-    <label className="sx-plot-slider" data-using={using || undefined}>
-      <span className="sx-plot-slider-name">{slider.label}</span>
-      <output className="sx-plot-slider-value">{format(value)}</output>
-      <input
-        type="range"
-        min={slider.min}
-        max={slider.max}
-        step={slider.step}
-        value={value}
-        disabled={locked}
-        style={{ '--at': (value - slider.min) / (slider.max - slider.min) } as CSSProperties}
-        onChange={event => onSet(slider.name, round(Number(event.target.value), slider.step))}
-        onFocus={() => onUse(slider.name)}
-        onPointerDown={() => onUse(slider.name)}
-        onBlur={() => onUse(null)}
-      />
-    </label>
+    <Slider
+      label={slider.label}
+      says={format(value)}
+      min={slider.min}
+      max={slider.max}
+      step={slider.step}
+      value={value}
+      disabled={locked}
+      using={using}
+      onChange={next => onSet(slider.name, round(next, slider.step))}
+      onUse={on => onUse(on ? slider.name : null)}
+    />
   )
 })

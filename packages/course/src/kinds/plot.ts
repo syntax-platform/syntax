@@ -1,208 +1,15 @@
 // A plot the learner changes: sliders and draggable points, curves drawn from them, and an optional
 // goal the checker can verify ("make the line pass through (2, 3)"). Everything is plain data, so an
-// AI can write it. Curves and goals are short formulas worked out by the small calculator below,
-// which only knows numbers, names and a few functions: nothing in a course is ever run as code.
+// AI can write it. Curves and goals are short formulas worked out by the calculator in formula.ts:
+// nothing in a course is ever run as code.
 import { z } from 'zod'
 import type { KindDeclaration } from '../kinds.js'
-
-// ---------------------------------------------------------------------------------------------
-// The calculator
-
-type Node =
-  | { t: 'num'; v: number }
-  | { t: 'name'; name: string }
-  | { t: 'neg'; a: Node }
-  | { t: 'bin'; op: '+' | '-' | '*' | '/' | '^'; a: Node; b: Node }
-  | { t: 'call'; fn: string; args: Node[] }
-
-const FUNCTIONS: Record<string, { arity: number; run: (...args: number[]) => number }> = {
-  sin: { arity: 1, run: Math.sin },
-  cos: { arity: 1, run: Math.cos },
-  tan: { arity: 1, run: Math.tan },
-  sqrt: { arity: 1, run: Math.sqrt },
-  abs: { arity: 1, run: Math.abs },
-  exp: { arity: 1, run: Math.exp },
-  ln: { arity: 1, run: Math.log },
-  log: { arity: 1, run: Math.log10 },
-  floor: { arity: 1, run: Math.floor },
-  round: { arity: 1, run: Math.round },
-  min: { arity: 2, run: Math.min },
-  max: { arity: 2, run: Math.max },
-}
-const CONSTANTS: Record<string, number> = { pi: Math.PI, e: Math.E }
-
-type Token = { k: 'num'; v: number } | { k: 'name'; v: string } | { k: 'op'; v: string }
-
-function tokenize(text: string): Token[] {
-  const out: Token[] = []
-  let i = 0
-  while (i < text.length) {
-    const c = text[i]!
-    if (c === ' ' || c === '\t') {
-      i += 1
-      continue
-    }
-    const number = /^(\d+\.?\d*|\.\d+)/.exec(text.slice(i))
-    if (number) {
-      out.push({ k: 'num', v: Number(number[1]) })
-      i += number[1]!.length
-      continue
-    }
-    const name = /^[A-Za-z][A-Za-z0-9_]*(\.[xy])?/.exec(text.slice(i))
-    if (name) {
-      out.push({ k: 'name', v: name[0] })
-      i += name[0].length
-      continue
-    }
-    // The minus sign people paste from documents is read as a minus.
-    const op = c === '−' ? '-' : c === '×' ? '*' : c
-    if ('+-*/^(),'.includes(op)) {
-      out.push({ k: 'op', v: op })
-      i += 1
-      continue
-    }
-    throw new Error(`"${c}" cannot be used in a formula. Use numbers, names, + - * / ^ and brackets.`)
-  }
-  return out
-}
-
-/** Reads a formula. Throws a plain sentence when it cannot. `2x` and `3(x + 1)` mean times. */
-export function parseFormula(text: string): Node {
-  const tokens = tokenize(text)
-  let at = 0
-  const peek = () => tokens[at]
-  const isOp = (v: string) => peek()?.k === 'op' && peek()!.v === v
-
-  function primary(): Node {
-    const token = tokens[at]
-    if (!token) throw new Error('The formula ends too early.')
-    at += 1
-    if (token.k === 'num') return { t: 'num', v: token.v }
-    if (token.k === 'name') {
-      if (isOp('(')) {
-        at += 1
-        const args: Node[] = []
-        if (!isOp(')')) {
-          args.push(sum())
-          while (isOp(',')) {
-            at += 1
-            args.push(sum())
-          }
-        }
-        if (!isOp(')')) throw new Error(`A bracket after "${token.v}(" is not closed.`)
-        at += 1
-        return { t: 'call', fn: token.v, args }
-      }
-      return { t: 'name', name: token.v }
-    }
-    if (token.v === '(') {
-      const inner = sum()
-      if (!isOp(')')) throw new Error('A bracket is not closed.')
-      at += 1
-      return inner
-    }
-    if (token.v === '-') return { t: 'neg', a: power() }
-    if (token.v === '+') return power()
-    throw new Error(`"${token.v}" is in the wrong place.`)
-  }
-
-  function power(): Node {
-    const base = primary()
-    if (isOp('^')) {
-      at += 1
-      return { t: 'bin', op: '^', a: base, b: unary() }
-    }
-    return base
-  }
-
-  function unary(): Node {
-    if (isOp('-')) {
-      at += 1
-      return { t: 'neg', a: unary() }
-    }
-    if (isOp('+')) {
-      at += 1
-      return unary()
-    }
-    return power()
-  }
-
-  function product(): Node {
-    let left = unary()
-    for (;;) {
-      if (isOp('*') || isOp('/')) {
-        const op = peek()!.v as '*' | '/'
-        at += 1
-        left = { t: 'bin', op, a: left, b: unary() }
-        continue
-      }
-      // Written side by side, two things multiply: 2x, 3(x + 1), (x + 1)(x - 1).
-      const next = peek()
-      if (next && (next.k === 'name' || next.k === 'num' || (next.k === 'op' && next.v === '('))) {
-        left = { t: 'bin', op: '*', a: left, b: power() }
-        continue
-      }
-      return left
-    }
-  }
-
-  function sum(): Node {
-    let left = product()
-    while (isOp('+') || isOp('-')) {
-      const op = peek()!.v as '+' | '-'
-      at += 1
-      left = { t: 'bin', op, a: left, b: product() }
-    }
-    return left
-  }
-
-  if (tokens.length === 0) throw new Error('The formula is empty.')
-  const node = sum()
-  if (at < tokens.length) throw new Error(`"${(tokens[at] as Token).v}" is in the wrong place.`)
-  return node
-}
-
-/** The names a formula uses, and the functions it calls. */
-function namesIn(node: Node, names = new Set<string>(), calls = new Set<string>()): { names: Set<string>; calls: Set<string> } {
-  if (node.t === 'name') names.add(node.name)
-  else if (node.t === 'neg') namesIn(node.a, names, calls)
-  else if (node.t === 'bin') {
-    namesIn(node.a, names, calls)
-    namesIn(node.b, names, calls)
-  } else if (node.t === 'call') {
-    calls.add(node.fn)
-    for (const arg of node.args) namesIn(arg, names, calls)
-  }
-  return { names, calls }
-}
+import { CONSTANTS, evaluate as work, FUNCTIONS, namesIn, parseFormula, type Formula } from './formula.js'
 
 type Curves = Record<string, (x: number) => number>
 
-function evaluate(node: Node, values: Record<string, number>, curves: Curves): number {
-  switch (node.t) {
-    case 'num':
-      return node.v
-    case 'name':
-      return node.name in values ? values[node.name]! : (CONSTANTS[node.name] ?? NaN)
-    case 'neg':
-      return -evaluate(node.a, values, curves)
-    case 'bin': {
-      const a = evaluate(node.a, values, curves)
-      const b = evaluate(node.b, values, curves)
-      if (node.op === '+') return a + b
-      if (node.op === '-') return a - b
-      if (node.op === '*') return a * b
-      if (node.op === '/') return a / b
-      return a ** b
-    }
-    case 'call': {
-      const args = node.args.map(arg => evaluate(arg, values, curves))
-      const curve = curves[node.fn]
-      if (curve) return curve(args[0] ?? NaN)
-      return FUNCTIONS[node.fn]?.run(...args) ?? NaN
-    }
-  }
-}
+export { parseFormula }
+const evaluate = (node: Formula, values: Record<string, number>, curves: Curves) => work(node, values, curves) as number
 
 // ---------------------------------------------------------------------------------------------
 // The page's input
@@ -347,8 +154,8 @@ export const movesOf = (point: PlotInput['points'][number]) => ({
 })
 
 /** A curve is drawn again for every move of a slider, so its formula is read once. */
-const read = new Map<string, Node>()
-function formulaOf(text: string): Node {
+const read = new Map<string, Formula>()
+function formulaOf(text: string): Formula {
   let node = read.get(text)
   if (!node) {
     node = parseFormula(text)
@@ -362,7 +169,7 @@ function formulaOf(text: string): Node {
 export function curvesAt(input: PlotInput, values: Record<string, number>): Curves {
   const curves: Curves = {}
   for (const curve of input.curves) {
-    let node: Node
+    let node: Formula
     try {
       node = formulaOf(curve.formula)
     } catch {
@@ -532,7 +339,7 @@ export const plotInput = plotInputShape.superRefine((input, ctx) => {
   const known = new Set<string>([...input.sliders.map(s => s.name), ...input.points.flatMap(p => [`${p.name}.x`, `${p.name}.y`])])
   const curveNames: string[] = []
   const checkFormula = (text: string, path: (string | number)[], usesX: boolean): boolean => {
-    let node: Node
+    let node: Formula
     try {
       node = parseFormula(text)
     } catch (error) {
@@ -542,13 +349,13 @@ export const plotInput = plotInputShape.superRefine((input, ctx) => {
     const used = namesIn(node)
     for (const name of used.names) {
       if (name === 'x' && usesX) continue
-      if (known.has(name) || name in CONSTANTS) continue
+      if (known.has(name) || Object.hasOwn(CONSTANTS, name)) continue
       const hint = name === 'x' ? 'A goal cannot use x: use a curve at a number instead, like f(2).' : `Use a slider name, a point like A.x or A.y, or x.`
       say('plot-unknown-name', path, `"${name}" is not a slider, a point or a constant. ${hint}`)
       return false
     }
     for (const call of used.calls) {
-      if (call in FUNCTIONS || curveNames.includes(call)) continue
+      if (Object.hasOwn(FUNCTIONS, call) || curveNames.includes(call)) continue
       if (known.has(call)) {
         say('plot-missing-product', path, `Write ${call}*( ) to multiply by ${call}: ${call}( ) reads as a function.`)
         return false

@@ -185,10 +185,44 @@ describe('the three new questions', () => {
     expect(document.querySelector('.sx-order-list')!.getAttribute('data-order')).toBe([top, last, next].join(' '))
   })
 
+  it('shows what follows from each change, says what is still wrong, and keeps the setting', () => {
+    const lights = {
+      prompt: 'Light only the kitchen.', controls: [{ name: 'main' }, { name: 'left' }, { name: 'right' }], circuit: true,
+      results: [{ name: 'kitchen', formula: 'main and left' }, { name: 'hall', formula: 'main and right' }], goal: 'kitchen and not hall', why: 'Current needs a whole way round.',
+    }
+    const course = lesson([{ id: 'q', kind: 'change-and-see', input: lights }])
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
+    const press = (name: string) => fireEvent.click(screen.getByRole('switch', { name: new RegExp(`^${name}`) }))
+    const lit = () => [...document.querySelectorAll('[data-result]')].filter(lamp => lamp.querySelector('[data-lit]')).map(lamp => lamp.getAttribute('data-result'))
+    press('Main')
+    press('Right')
+    expect(lit()).toEqual(['hall'])
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect(screen.getByTestId('page-lesson-remake').textContent).toContain('Kitchen should be lit, and it is dark.')
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect(lit()).toEqual(['hall'])
+    press('Right')
+    press('Left')
+    expect(lit()).toEqual(['kitchen'])
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect(screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')).toBe('right')
+  })
+
+  it('marks the clue a full board breaks, and no other', () => {
+    const input = { prompt: 'Most reactive first.', things: ['Magnesium', 'Zinc', 'Iron', 'Copper'], places: ['1st', '2nd', '3rd', '4th'], clues: ['Iron is 3rd or 4th', 'Iron is before Copper', 'Zinc is not 1st'] }
+    const course = lesson([{ id: 'q', kind: 'solve-clues', input }])
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
+    const tray = [...document.querySelectorAll('.sx-tiles-tray [data-tile]')].map(tile => tile.getAttribute('data-tile'))
+    expect(tray).not.toEqual(input.things)
+    for (const name of ['Zinc', 'Magnesium', 'Iron', 'Copper']) fireEvent.click(document.querySelector(`.sx-tiles-tray [data-tile="${name}"]`)!)
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect([...document.querySelectorAll('[data-broken]')].map(clue => clue.textContent)).toEqual(['Zinc is not 1st, not true yet'])
+  })
+
   it('draws every question in every state, beside the graph', () => {
     render(<DevPartsPage />)
     expect(screen.getByTestId('page-dev-parts')).toBeTruthy()
-    for (const type of ['graph', 'one', 'many', 'match', 'order', 'tiles', 'keypad', 'write']) {
+    for (const type of ['graph', 'one', 'many', 'match', 'order', 'tiles', 'keypad', 'write', 'see', 'circuit', 'clues']) {
       for (const state of ['live', 'rest', 'chosen', 'right', 'wrong']) expect(screen.getByTestId(`parts-${type}-${state}`)).toBeTruthy()
     }
     expect(screen.getByTestId('parts-many-wrong').textContent).toContain('not this one')
