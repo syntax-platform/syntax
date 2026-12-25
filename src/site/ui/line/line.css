@@ -3,7 +3,6 @@
    2. The line grows there and goes again there. It never leaves its name.
    3. Pointed at it is lighter, held down it is full.
    4. What is chosen (aria-current="page") has the full line, and pointing at it changes nothing.
-   The row of places (shell/row/row.css) has one line only, which goes with you, so there a name that is pointed at is lit.
    `data-line` on what is pressed draws it on the edge of the bar; `data-line="words"` on the words inside, under them. */
 [data-line=''] {
   position: relative;

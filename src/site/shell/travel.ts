@@ -2,13 +2,14 @@ import { flushSync } from 'react-dom'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { whenIdle } from '../core/whenIdle'
 import { fromFirstPicture } from '../ui/motion/firstPicture'
-import { cameByHand, keepUnder, letGo, type Mover } from './place'
+import { inHand } from './hand'
+import { keepUnder, letGo, type Mover } from './place'
 import { PLACES } from './placeList'
 
 /**
  * Going from one place to another. Between Home and a page one thing moves: the page, a whole sheet,
- * which rises over Home and sinks off it again, and the bar moves with it. The movement
- * itself is transitions on one clock (sheet.css), so it can turn round anywhere; this only says when it begins (`data-travel` on
+ * which rises over Home and sinks off it again. Everything else is there from the first picture. The movement
+ * itself is one transition in sheet.css, so it can turn round anywhere; this only says when it begins (`data-travel` on
  * `<html>`) and clears up when it has ended. Between two pages the new one glides in a little from its side. Steps inside
  * one page and lessons (lessonDoor.ts) move by themselves.
  */
@@ -42,21 +43,10 @@ export function sideOf(from: string, to: string, back: boolean): 1 | -1 {
 }
 
 let moves = 0
-/** What the style sheets move for the move that is on. */
-let onTheWay: Animation[] = []
-/** The next move, while the one before it stands still where it was seen last. */
-let waiting: (() => void) | null = null
-
-function goOn(): void {
-  const next = waiting
-  waiting = null
-  next?.()
-}
 
 function end(page = document.getElementById('site-main-content')): void {
   moves += 1
   delete document.documentElement.dataset.travel
-  onTheWay = []
   if (page) page.style.clipPath = ''
   // The page that left is out of sight; taking it apart can wait until nothing is seen to stand still for it.
   const mine = moves
@@ -77,71 +67,35 @@ const begun = () => (document.getAnimations?.() ?? []).filter(item => item insta
 /** Something inside a place moves for `ms`: Home opens, Search opens. A move between places is never cut short by it. */
 export function moving(ms: number): void {
   const { travel } = document.documentElement.dataset
-  if ((travel !== undefined && travel !== 'turn') || cameByHand()) return
-  const done = mark('turn')
-  onTheWay = begun()
-  done(fromFirstPicture(onTheWay).then(() => new Promise(resolve => window.setTimeout(resolve, ms))))
-}
-
-/**
- * Stops everything where it is seen at this moment. The page's own clock stands still while something is worked out and
- * the screen's does not, so what turned round from there would first jump back by all that had been drawn since.
- */
-function standStill(): void {
-  if (!onTheWay.length) return
-  const picture = 1000 / 60
-  const late = performance.now() - Number(document.timeline.currentTime) + picture
-  for (const item of onTheWay) {
-    if (item.playState !== 'running') continue
-    const at = Number(item.currentTime) + late
-    item.pause()
-    item.currentTime = at
-  }
-}
-
-/** How long a move takes and its curve, as the style sheets have them (tokens.css). */
-function clock(): { duration: number; easing: string } {
-  const style = getComputedStyle(document.documentElement)
-  return { duration: parseFloat(style.getPropertyValue('--sx-travel')) || 320, easing: style.getPropertyValue('--sx-ease-place').trim() || 'ease-out' }
+  if (travel !== undefined && travel !== 'turn') return
+  mark('turn')(fromFirstPicture(begun()).then(() => new Promise(resolve => window.setTimeout(resolve, ms))))
 }
 
 export const travel = (path: string): Mover => (to, show, back) => {
-  // Pressed again within one picture: the press before it is done with first.
-  goOn()
   const way = wayBetween(path, to)
   const page = document.getElementById('site-main-content')
-  if (!way || !page?.getAnimations || prefersReducedMotion() || document.hidden) {
+  // In a hand nothing slides: a page as long as this one is too much for a phone to move, and the tab says where you went.
+  if (!way || inHand() || !page?.getAnimations || prefersReducedMotion() || document.hidden) {
     if (document.documentElement.dataset.travel !== undefined) end()
     return show()
   }
-  const go = () => {
-    const before = onTheWay
-    if (pathOf(to) === '/') keepUnder()
-    const until = mark(way)
-    flushSync(show)
-    const { duration, easing } = clock()
-    const moves: Animation[] = []
-    if (way === 'across') {
-      // The page that arrived is already in place; the glide is only a transform, so it can run on the compositor.
-      const content = page.querySelector<HTMLElement>('.sx-page-motion')
-      const glide = content?.animate([{ transform: `translateX(${sideOf(path, to, back) * 26}px)` }, { transform: 'none' }], { duration, easing })
-      if (glide) moves.push(glide)
-    } else {
-      // What was scrolled away above the page stays out of sight while the page is on its way.
-      page.style.clipPath = window.scrollY > 0 ? `inset(${window.scrollY}px 0 0)` : ''
-      moves.push(...page.getAnimations())
-    }
-    // What only turned round would take as long as it had been gone, and leave the rest behind: it is one clock for all.
-    onTheWay = begun()
-    for (const { effect } of onTheWay) if (effect?.getTiming().easing === easing) effect.updateTiming({ duration })
-    // What was on its way to the same place as now goes on from where it stood.
-    onTheWay.push(...before.filter(item => item.playState === 'paused' && !onTheWay.includes(item)))
-    const all = [...new Set([...moves, ...onTheWay])]
-    void fromFirstPicture(all)
-    until(Promise.all(all.map(item => item.finished)))
+  if (pathOf(to) === '/') keepUnder()
+  const until = mark(way)
+  flushSync(show)
+  if (way === 'across') {
+    // The page that arrived is already in place; the glide is only a transform, so it can run on the compositor.
+    const shift = sideOf(path, to, back) * 26
+    const content = page.querySelector<HTMLElement>('.sx-page-motion')
+    if (content) content.style.willChange = 'transform'
+    const glide = content?.animate([{ transform: `translateX(${shift}px)` }, {}], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+    if (glide) void fromFirstPicture([glide])
+    return until(Promise.resolve(glide?.finished).finally(() => {
+      if (content) content.style.willChange = ''
+    }))
   }
-  if (document.documentElement.dataset.travel === undefined) return go()
-  standStill()
-  waiting = go
-  requestAnimationFrame(goOn)
+  // What was scrolled away above the page stays out of sight while the page is on its way.
+  page.style.clipPath = window.scrollY > 0 ? `inset(${window.scrollY}px 0 0)` : ''
+  const moved = page.getAnimations().map(animation => animation.finished)
+  void fromFirstPicture(begun())
+  until(Promise.all(moved))
 }

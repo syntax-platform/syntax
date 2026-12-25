@@ -1,10 +1,8 @@
-/* The row of places (Row.tsx), on one ground at the top edge of the window or, held in a hand, at the bottom one. The S
-   stands open round the names (mark.css), and one line stands under the place you are at. What moves here moves on the
-   clock of the page itself (sheet.css). */
+/* The row of places (Row.tsx), on one ground at the top edge of the window or, held in a hand, at the bottom one. On Home
+   the halves of the S stand at either end of the names, on a wider ground; on a page the ground is only as wide as the
+   names, and the house has one of its own, which comes out from under them. The names stay where they are (sheet.css). */
 .sx-places {
-  --slot: calc(var(--place-size) * 1.72);
-  --place-room: clamp(8px, 1vw, 16px);
-  --line-high: 5px;
+  --slot: calc(var(--place-size) * 1.6);
   position: fixed;
   z-index: calc(var(--sx-z-bar) - 1);
   top: 0;
@@ -16,8 +14,8 @@
   height: var(--notch-high);
   margin-inline: auto;
   padding: env(safe-area-inset-top, 0px) 14px 0;
-  color: var(--sx-notch-full);
-  transition: transform var(--sx-move);
+  color: var(--sx-notch-ink);
+  transition: transform var(--sx-travel) var(--sx-ease-place);
 }
 
 /* Closed: out by the edge it hangs from. */
@@ -25,19 +23,36 @@
   transform: translateY(-100%);
 }
 
+.sx-dock[data-at='page'] .sx-places {
+  pointer-events: none;
+}
+
+.sx-dock[data-at='page'] .sx-places > a {
+  pointer-events: auto;
+}
+
 .sx-dock-ground {
   position: absolute;
   inset: 0;
 }
 
+.sx-dock-house > .sx-dock-ground {
+  z-index: -1;
+}
+
+.sx-places > .sx-dock-ground:not(.sx-dock-wide) {
+  inset-inline: var(--slot);
+}
+
 [data-slot] {
   flex: none;
   width: var(--slot);
-  height: calc(var(--place-size) * 1.04);
+  height: calc(var(--place-size) * 1.15);
 }
 
-.sx-places > a {
-  position: relative;
+.sx-place {
+  --line-in: var(--place-room);
+  --place-room: clamp(8px, 1vw, 16px);
   display: flex;
   align-items: center;
   align-self: stretch;
@@ -45,80 +60,57 @@
   border-radius: 14px;
   color: inherit;
   font-size: var(--place-size);
-  font-weight: 750;
-  letter-spacing: -0.04em;
+  font-weight: 700;
+  letter-spacing: -0.035em;
   line-height: 1.2;
   text-decoration: none;
-  /* The names that are not here stand one step quieter: they are ways to somewhere else. */
-  opacity: var(--name-rest);
-  transition: opacity var(--sx-move);
   -webkit-tap-highlight-color: transparent;
 }
 
-.sx-dock {
-  --name-rest: 0.66;
+/* On a page the names that are not here stand one step quieter: they are ways to somewhere else. */
+.sx-dock[data-at='page'] .sx-place:not([aria-current]) {
+  color: var(--sx-notch-rest);
 }
 
-/* Pointed at or pressed a name is lit at once. The line stays where you are: there is only one. */
-.sx-places > a:is([aria-current], [data-lit], :focus-visible, :active) {
-  opacity: 1;
-}
-
-.sx-places > a:is([data-lit], :focus-visible, :active) {
-  transition: none;
+.sx-dock .sx-places > .sx-place:is([aria-current], :focus-visible, :active) {
+  color: var(--sx-notch-full);
 }
 
 @media (hover: hover) {
-  .sx-places > a:hover {
-    opacity: 1;
-    transition: none;
+  .sx-dock .sx-places > .sx-place:hover {
+    color: var(--sx-notch-full);
   }
 }
 
-/* ---- The line: laid under a name by its outer part (fold.ts), opened and closed by its inner one ---- */
-.sx-row-line {
+.sx-dock .sx-dock-house {
+  --line-in: 16px;
   position: absolute;
+  z-index: -1;
+  top: 0;
+  right: calc(100% - var(--slot) + 8px);
   bottom: 0;
-  left: 0;
-  width: 100px;
-  height: var(--line-high);
-  transform-origin: 0 0;
-  transition: transform var(--sx-move);
-  pointer-events: none;
+  display: grid;
+  place-items: center;
+  width: calc(var(--place-size) + 32px);
+  padding-top: env(safe-area-inset-top, 0px);
+  color: var(--sx-world-ink);
+  -webkit-tap-highlight-color: transparent;
 }
 
-.sx-row-line > i {
-  position: absolute;
-  inset: 0;
-  background: currentColor;
+/* As far in as it and its ear stand out from under the wider ground. */
+.sx-dock:not([data-at='page']) .sx-dock-house {
+  visibility: hidden;
+  transform: translateX(calc(54px + var(--place-size) - var(--slot)));
+}
+
+.sx-dock[data-at='page'] .sx-dock-wide {
+  visibility: hidden;
   opacity: 0;
-  transform: scaleX(0);
-  transition: transform var(--sx-move), opacity var(--sx-move);
 }
 
-.sx-row-line[data-on] > i {
-  opacity: 1;
-  transform: none;
-}
-
-.sx-row-line[data-anew] {
-  transition: none;
-}
-
-.sx-row-line[data-under='home'] {
-  transform: var(--under-home);
-}
-
-.sx-row-line[data-under='library'] {
-  transform: var(--under-library);
-}
-
-.sx-row-line[data-under='community'] {
-  transform: var(--under-community);
-}
-
-.sx-row-line[data-under='create'] {
-  transform: var(--under-create);
+.sx-dock-house > .sx-house {
+  width: calc(var(--place-size) * 0.94);
+  height: calc(var(--place-size) * 0.94);
 }
 
 /* ---- In a hand it stands on the bottom edge, under the thumb, on one ground from side to side ---- */
@@ -133,22 +125,9 @@
 
   .sx-dock {
     /* From side to side of the narrowest phone, both halves of the S with it, whatever the size of text is set to. */
-    --place-size: min(5.6vw, 2.1rem);
-    /* The whole S of a page, and the room between it and the names. */
-    --whole: calc(var(--place-size) * 1.7);
-    --whole-room: calc(var(--place-size) * 0.95);
-    --row-aside: 0px;
-    --name-rest: 1;
-  }
-
-  /* On a page the S and the names together stand in the middle. */
-  .sx-dock[data-at='page'] {
-    --row-aside: calc((var(--whole) + var(--whole-room)) / 2);
-    --name-rest: 0.66;
-  }
-
-  .sx-dock:has([data-lit]) {
-    --name-rest: 0.66;
+    --place-size: min(5.7vw, 2.1rem);
+    /* On a page the house and the names together stand in the middle. */
+    --row-aside: calc((var(--place-size) + 34px) / 2);
   }
 
   .sx-dock::before {
@@ -162,26 +141,24 @@
     border-radius: 24px 24px 0 0;
     background: var(--sx-notch);
     box-shadow: 0 0 0 0.8px color-mix(in srgb, var(--sx-notch-full) 14%, transparent);
-    transition: transform var(--sx-move);
+    transition: transform var(--sx-travel) var(--sx-ease-place);
   }
 
   .sx-dock[data-at='closed']::before {
     transform: translateY(calc(100% + 2px));
   }
 
-  .sx-dock-ground {
+  .sx-dock .sx-dock-ground {
     display: none;
   }
 
   .sx-places {
-    --slot: calc(var(--place-size) * 1.32);
-    --slot-gap: calc(var(--place-size) * 0.5);
-    --place-room: min(1.3vw, 14px);
+    --slot: calc(var(--place-size) * 1.42);
+    --slot-gap: min(1.7vw, 14px);
     top: auto;
     bottom: 0;
     height: var(--sx-row-room);
     padding: 0 0 var(--bottom-safe);
-    transform: translateX(var(--row-aside));
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
@@ -192,8 +169,12 @@
     transform: translateY(100%);
   }
 
+  .sx-dock[data-at='page'] .sx-places {
+    transform: translateX(var(--row-aside));
+  }
+
   [data-slot] {
-    height: calc(var(--place-size) * 0.94);
+    height: calc(var(--place-size) * 1.04);
     margin-right: var(--slot-gap);
   }
 
@@ -201,37 +182,37 @@
     margin: 0 0 0 var(--slot-gap);
   }
 
-  /* From the edge of the window to the first name. */
-  .sx-places > .sx-place-home {
-    position: absolute;
-    top: 0;
-    right: calc(100% - var(--slot) - var(--slot-gap));
-    bottom: 0;
-    width: calc(var(--whole) + 2 * var(--whole-room));
+  .sx-place {
+    --place-room: min(1.5vw, 16px);
+  }
+
+  .sx-dock .sx-dock-house {
+    z-index: auto;
+    right: calc(100% - var(--slot) - var(--slot-gap) + 8px);
+    width: calc(var(--place-size) + 30px);
     padding: 0 0 var(--bottom-safe);
-    overflow: hidden;
-    opacity: 1;
+    transform: none;
+    transition: opacity 160ms ease-out;
   }
 
-  /* The lower half of the S comes up from under the edge as the other one goes under it (mark.css). */
-  .sx-lower-half {
-    position: absolute;
-    right: calc(var(--whole-room) - var(--place-room));
-    bottom: calc(var(--bottom-safe) + (var(--row-high) - var(--whole)) / 2);
-    width: var(--whole);
-    height: var(--whole);
-    transition: transform var(--sx-move);
+  /* The house and the halves of the S take turns. */
+  .sx-dock:not([data-at='page']) .sx-dock-house {
+    opacity: 0;
   }
 
-  .sx-lower-half > svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
+  .sx-dock-house > .sx-house {
+    width: calc(var(--place-size) * 1.2);
+    height: calc(var(--place-size) * 1.2);
   }
 
-  .sx-dock:not([data-at='page']) .sx-lower-half {
-    transform: translateY(var(--sx-row-room));
+  /* What is touched is lit at once and gives a little; the rest step back with nothing in between. */
+  .sx-dock .sx-places > :is(.sx-place, .sx-dock-house) {
+    color: var(--sx-notch-rest);
+  }
+
+  .sx-dock[data-at='open'] .sx-places:not(:has([data-lit])) > .sx-place,
+  .sx-dock .sx-places > [data-lit] {
+    color: var(--sx-notch-full);
   }
 
   .sx-places > a:active {
@@ -239,7 +220,20 @@
   }
 
   .sx-row-line {
+    position: absolute;
     bottom: calc(var(--bottom-safe) + 13px);
+    left: 0;
+    width: 100px;
+    height: 4px;
+    background: var(--sx-notch-full);
+    opacity: 0;
+    transform-origin: 0 0;
+    transition: transform 260ms cubic-bezier(0.25, 1.15, 0.45, 1), opacity 120ms ease-out;
+    pointer-events: none;
+  }
+
+  .sx-row-line[data-on] {
+    opacity: 1;
   }
 }
 
@@ -248,8 +242,13 @@
   :root {
     --row-high: 54px;
   }
+}
 
-  .sx-row-line {
-    bottom: calc(var(--bottom-safe) + 6px);
+@media (prefers-reduced-motion: reduce) {
+  .sx-places,
+  .sx-dock::before,
+  .sx-row-line,
+  .sx-dock .sx-dock-house {
+    transition: none;
   }
 }

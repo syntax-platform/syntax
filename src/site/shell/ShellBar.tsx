@@ -14,9 +14,10 @@ import { keepArrivalRoute } from '../welcome/returnPath'
 import { BackArrow } from './BackArrow'
 import { showAtEnd } from './barEnd'
 import { HAND } from './hand'
-import { openHome, useHomeOpen, type NavigateOptions } from './place'
+import { openHome, useHomeOpen, usePageUnder, type NavigateOptions } from './place'
 import { PLACES } from './placeList'
 import { ShellMenu, type ShellMenuModel } from './ShellMenu'
+import { TheS } from './TheS'
 
 export interface ShellBarProps {
   route: RouteState
@@ -35,51 +36,51 @@ function placeName(route: RouteState): string {
   return route.screenTitle
 }
 
-/** The page on screen, and on Home the last one there was, whose part of the bar is still on its way out. */
-function useLastPage(route: RouteState): RouteState | null {
-  const last = useRef<RouteState | null>(null)
-  if (route.cleanPath !== '/') last.current = route
-  return last.current
-}
-
 /**
- * The name of Syntax, the same on every page. It leads to the very beginning: Home, closed to the S. The places of the row
- * have it alone: the marked name says where you are, and Create's steps have their own way back. Every page further in has
- * its own name beside it, which only says where you are.
+ * On an open Home the name of Syntax, which closes it; on a page the S, which leads to the very beginning. The places of the row have the S alone: the marked name says where you are and leads everywhere, and Create's
+ * steps have their own way back. Every page further in has its own name beside the S, which only says where you are. They are two grounds
+ * in one corner, so one can fade into the other on the way (sheet.css); a page's stays until its page has gone.
  */
 function Start({ route, onNavigate }: Pick<ShellBarProps, 'route' | 'onNavigate'>) {
   const open = useHomeOpen()
   const home = route.cleanPath === '/'
-  const further = !home && !PLACES.some(place => place.path === route.cleanPath) && !route.cleanPath.startsWith('/create/connect')
-  const last = useRef<RouteState | null>(null)
-  if (further) last.current = route
+  const under = usePageUnder()
+  const last = useRef(route)
+  if (!home) last.current = route
+  const page = last.current
+  const place = PLACES.some(place => place.path === page.cleanPath) || page.cleanPath.startsWith('/create/connect')
+  const close = () => {
+    openHome(false)
+    quietFocus(document.querySelector<HTMLElement>('.sx-home-mark'))
+  }
   return (
-    <div className="sx-shell-start" data-at={home && !open ? 'closed' : 'open'} inert={(home && !open) || undefined}>
-      <a
-        href="/"
-        className="sx-shell-word sx-notch"
-        data-line=""
-        aria-label={home ? 'Syntax, Close Home' : 'Syntax'}
-        title={home ? 'Close Home' : 'Start'}
-        data-testid="shell-word"
-        onClick={event => {
-          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-          event.preventDefault()
-          if (!home) return onNavigate('/', { open: false })
-          openHome(false)
-          quietFocus(document.querySelector<HTMLElement>('.sx-home-mark'))
-        }}
-      >
-        <SyntaxWord />
-        <i className="sx-shell-edge" />
-      </a>
-      {last.current && (
-        <span className="sx-shell-name" data-in={further ? undefined : ''} aria-hidden={!further || undefined}>
-          <span>{placeName(last.current)}</span>
-          <i className="sx-shell-edge" />
-        </span>
+    <>
+      {(!home || under) && (
+        <div className="sx-shell-start sx-notch" data-at={place ? 'place' : 'page'} inert={home || undefined}>
+          <a
+            href="/"
+            className="sx-shell-mark"
+            data-line=""
+            aria-label="Syntax"
+            title="Start"
+            data-testid="shell-mark"
+            onClick={event => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+              event.preventDefault()
+              onNavigate('/', { open: false })
+            }}
+          >
+            <TheS />
+          </a>
+          {!place && <span className="sx-shell-name">{placeName(page)}</span>}
+        </div>
       )}
-    </div>
+      <div className="sx-shell-start sx-notch" data-at={home ? (open ? 'open' : 'closed') : 'away'} inert={!(home && open) || undefined} aria-hidden={!home || undefined}>
+        <button type="button" className="sx-shell-word" data-line="" aria-label="Syntax, Close Home" title="Close Home" data-testid="shell-word" onClick={close}>
+          <SyntaxWord />
+        </button>
+      </div>
+    </>
   )
 }
 
@@ -87,18 +88,16 @@ function Start({ route, onNavigate }: Pick<ShellBarProps, 'route' | 'onNavigate'
 const TOPS: Record<string, string> = { '/library': 'Library', '/community': 'Community', '/create': 'Create', '/profile': 'Profile' }
 const TOP_STEPS = /^\/(community\/(courses|bundles|makers)|create\/(courses|ai|connect)|profile\/[a-z]+)$/
 
-/** In a hand: the name of the page, large, and before it the way back where there is one. Home and the places are under the thumb (row/Row.tsx), and every other place in your picture's menu. */
+/** In a hand: the name of the page, large, and before it the way back where there is one. The S is in the tabs (row/Tabs.tsx), and every place without a tab in your picture's menu. */
 function HandStart({ route, onBack }: Pick<ShellBarProps, 'route' | 'onBack'>) {
-  const home = route.cleanPath === '/'
-  const page = useLastPage(route)
-  if (!page) return null
-  const path = page.cleanPath
+  const path = route.cleanPath
+  if (path === '/') return null
   const top = TOPS[path] ?? (TOP_STEPS.test(path) ? TOPS[`/${path.split('/')[1]}`] : undefined)
   return (
-    <div className="sx-hand-start" data-top={top ? '' : undefined} inert={home || undefined}>
+    <div className="sx-hand-start" data-top={top ? '' : undefined}>
       {!top && <BackArrow onBack={onBack} />}
       {/* What's New says its own name, as large as the sky. */}
-      {path !== '/whats-new' && <span className="sx-hand-name" aria-hidden="true">{top ?? placeName(page)}</span>}
+      {path !== '/whats-new' && <span className="sx-hand-name" aria-hidden="true">{top ?? placeName(route)}</span>}
     </div>
   )
 }
@@ -109,7 +108,7 @@ function signInFrom(path: string, onNavigate: ShellBarProps['onNavigate']) {
   onNavigate('/')
 }
 
-/** At one end the name of Syntax, in the middle the row of places, at the other end search, the menu and you. */
+/** At one end the S and the way back, in the middle the row of places, at the other end search, the menu and you. */
 export function ShellBar({
   route,
   account,
