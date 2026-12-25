@@ -52,8 +52,9 @@
 .sx-lesson-column:has(.sx-passage) { display: flex; flex-direction: column; max-width: none; margin: 0; padding: 0; }
 .sx-lesson-column:has(.sx-passage) .sx-lesson-page, .sx-passage { flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; }
 .sx-lesson-frame:has(.sx-passage) .sx-lesson-note[data-empty] { min-height: 0; padding: 0; }
-/* A text of one page stands in the middle of the frame, not at its top. */
-.sx-leaves[data-one] { display: grid; align-content: safe center; }
+/* On a computer a text of one page stands a little over the middle. */
+@media (min-width: 640px) { .sx-passage > .sx-leaves[data-one] { display: grid; align-content: safe center; padding-bottom: 6svh; } }
+[data-one][data-form='poem'] .sx-leaf-page:not(.sx-leaf-copy) { flex: 0 1 auto; width: auto; }
 
 /* ---- Under them, in one row: Back, the button, the place ---- */
 .sx-turn-back, .sx-turn-place { position: absolute; bottom: 24px; height: 52px; }
@@ -145,6 +146,8 @@
 /* A chat gives no height, so the pages have their own. */
 .sx-player .sx-lesson-stage:has(.sx-passage) { padding: 20px 0 16px; overflow: visible; }
 .sx-player .sx-lesson-column:has(.sx-passage) { display: block; max-width: none; height: auto; }
-.sx-player .sx-leaves { flex: none; }
-.sx-player { --row: min(50% - var(--side), 20rem); }
+:is(.sx-player, .sx-parts) .sx-leaves { flex: none; }
+.sx-player { --row: min(50% - var(--side), 19 * var(--letter)); }
 .sx-player :is(.sx-turn-back, .sx-turn-place) { bottom: 20px; }
+.sx-parts :is(.sx-turn-back, .sx-turn-place) { position: static; }
+.sx-parts .sx-passage { flex: none; --side: 0px; --lesson-leaf: 100%; }

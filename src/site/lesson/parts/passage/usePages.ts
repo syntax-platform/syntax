@@ -5,8 +5,10 @@ import { cutPages, type Passage } from '@syntax-platform/course'
 
 /** Room for two pages that face each other. In em, so a reader with larger letters gets one page of a good width. */
 export const FACING = '(min-width: 80em) and (min-height: 36em)'
-/** Lines on a page: more is a wall of words even on a very tall screen, and fewer is no page. A chat gives no height. */
-const LINES = { most: 24, least: 6, chat: 12 }
+/** A chat, Create and Dev's page of parts are as tall as what is in them, so a page there has a height of its own. */
+export const LOOSE = '.sx-player, .sx-parts'
+/** Lines on a page: more is a wall of words even on a very tall screen, and fewer is no page. */
+const LINES = { most: 24, least: 6, loose: 12 }
 
 /** The size of letter a reader set in their browser. The app has a fixed one, and what is long to read should not. */
 function tellLetter() {
@@ -48,15 +50,15 @@ export function usePages(passage: Passage, view: RefObject<HTMLElement | null>, 
   useLayoutEffect(() => {
     const [box, text] = [view.current, copy.current]
     if (!box || !text) return
-    const inChat = box.closest('.sx-player') !== null
-    const facing = inChat ? null : window.matchMedia?.(FACING)
+    const loose = box.closest(LOOSE) !== null
+    const facing = loose ? null : window.matchMedia?.(FACING)
     let was = ''
     const measure = () => {
       const style = getComputedStyle(text)
       const line = parseFloat(style.lineHeight) || 30
       const { paddingTop, paddingBottom } = getComputedStyle(box)
       const room = box.clientHeight - (parseFloat(paddingTop) || 0) - (parseFloat(paddingBottom) || 0)
-      const lines = inChat ? LINES.chat : Math.max(LINES.least, Math.min(LINES.most, Math.floor(room / line + 0.02)))
+      const lines = loose ? LINES.loose : Math.max(LINES.least, Math.min(LINES.most, Math.floor(room / line + 0.02)))
       const now = [lines, text.clientWidth, style.fontSize, line, facing?.matches, document.fonts?.status].join()
       if (now === was) return
       was = now
@@ -72,8 +74,8 @@ export function usePages(passage: Passage, view: RefObject<HTMLElement | null>, 
       }
       const starts = cutPages(passage, fits)
       const long = new Set(starts.filter((from, i) => !fits(from, starts[i + 1] ?? passage.pieces.length)))
-      // One page in a chat is only as tall as its words.
-      setCut({ starts, height: inChat && starts.length === 1 ? Math.min(height, text.offsetHeight) : height, head, long })
+      // A text of one page is only as tall as its words.
+      setCut({ starts, height: starts.length === 1 ? Math.min(height, text.offsetHeight) : height, head, long })
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return

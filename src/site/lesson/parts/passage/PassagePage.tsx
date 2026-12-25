@@ -5,7 +5,7 @@ import { readPassage, type PassageAnswer, type PassageInput } from '@syntax-plat
 import type { PageContext } from '../../../course/pageTypes'
 import { useMedia } from '../../../ui/useMedia'
 import { Leaves, placeSaid, type Opened } from './Leaves'
-import { FACING } from './usePages'
+import { FACING, LOOSE } from './usePages'
 import './passage.css'
 
 const OVER = '[role="menu"], [role="dialog"], input, textarea, [contenteditable="true"]'
@@ -14,8 +14,8 @@ export function PassagePage({ input, context }: { input: PassageInput; context: 
   const passage = useMemo(() => readPassage(input.text, input.form), [input])
   const root = useRef<HTMLDivElement>(null)
   const facing = useMedia(FACING)
-  const [inChat, setInChat] = useState(false)
-  useLayoutEffect(() => setInChat(!!root.current?.closest('.sx-player, .sx-parts')), [])
+  const [loose, setLoose] = useState(false)
+  useLayoutEffect(() => setLoose(!!root.current?.closest(LOOSE)), [])
   const place = (context.answer.value as PassageAnswer | undefined)?.at ?? 0
   const [opened, setOpened] = useState<Opened | null>(null)
 
@@ -48,7 +48,7 @@ export function PassagePage({ input, context }: { input: PassageInput; context: 
 
   return (
     <div ref={root} className="sx-passage" data-testid="page-passage">
-      <Leaves input={input} passage={passage} across={facing && !inChat ? 2 : 1} place={place} onPlace={onPlace} onOpen={setOpened} />
+      <Leaves input={input} passage={passage} across={facing && !loose ? 2 : 1} place={place} onPlace={onPlace} onOpen={setOpened} />
     </div>
   )
 }

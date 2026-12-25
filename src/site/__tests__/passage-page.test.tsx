@@ -21,7 +21,7 @@ function open(lesson = pages) {
   return render(<CourseRemakePage onBack={() => {}} courseId="reading" lessonId="one" course={course} onNavigate={vi.fn()} />)
 }
 const count = () => screen.getByTestId('passage-count').textContent
-const shown = () => [...document.querySelectorAll<HTMLElement>('.sx-passage [data-piece]')].filter(piece => !piece.hidden).map(piece => piece.textContent!.trim())
+const shown = (where = '.sx-passage') => [...document.querySelectorAll<HTMLElement>(`${where} .sx-leaf[data-open] [data-piece]`)].map(piece => piece.textContent!.trim())
 const next = () => fireEvent.click(screen.getByTestId('lesson-action'))
 
 describe('A passage in a lesson', () => {
@@ -31,7 +31,7 @@ describe('A passage in a lesson', () => {
       return this.matches('.sx-passage-text') ? [...this.querySelectorAll<HTMLElement>('[data-piece]')].filter(piece => !piece.hidden).length * 80 : 0
     })
   })
-  afterEach(() => { cleanup(); vi.restoreAllMocks(); localStorage.clear() })
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); localStorage.clear() })
 
   it('is read in pages, on with the button and the keys and back with Back and the keys', () => {
     open()
@@ -42,8 +42,7 @@ describe('A passage in a lesson', () => {
     expect(shown()).toEqual(sentences.slice(2, 4))
     fireEvent.click(screen.getByTestId('passage-back'))
     expect(count()).toBe('Page 1 of 3')
-    fireEvent.click(screen.getByTestId('passage-back'))
-    expect(count()).toBe('Page 1 of 3')
+    expect(screen.queryByTestId('passage-back')).toBeNull()
     fireEvent.keyDown(document.body, { key: 'ArrowRight' })
     fireEvent.keyDown(document.body, { key: 'PageDown' })
     expect(count()).toBe('Page 3 of 3')
@@ -51,6 +50,26 @@ describe('A passage in a lesson', () => {
     expect(screen.getByTestId('lesson-action').textContent).toBe('Continue')
     fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
     expect(count()).toBe('Page 2 of 3')
+  })
+
+  it('is an open book on a computer, and its page stays beside the question with the words marked', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: /min-width: (80em|1000px)/.test(query), media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+    open()
+    expect(count()).toBe('Page 1 and 2 of 3')
+    expect(shown()).toEqual(sentences.slice(0, 4))
+    next()
+    expect(count()).toBe('Page 3 of 3')
+    next()
+    const beside = '.sx-passage-beside'
+    expect(shown(beside)).toEqual(sentences.slice(2, 4))
+    expect(document.querySelector(`${beside} [data-open] mark`)!.textContent).toBe('Sentence 4 is here')
+    fireEvent.click(screen.getByTestId('beside-next'))
+    fireEvent.click(screen.getByTestId('beside-next'))
+    expect(shown(beside)).toEqual(sentences.slice(4))
+    fireEvent.click(screen.getByTestId('passage-close'))
+    expect(document.querySelector(beside)).toBeNull()
+    fireEvent.click(screen.getByTestId('passage-open'))
+    expect(shown(beside)).toEqual(sentences.slice(4))
   })
 
   it('opens at the place it was left', () => {
