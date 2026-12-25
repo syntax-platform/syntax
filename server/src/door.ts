@@ -8,7 +8,7 @@ import type { Caller } from './auth.ts'
 import type { Db } from './db/index.ts'
 import { checkLessonUnlocked } from './locks.ts'
 import { log } from './log.ts'
-import { planCourse, writeLesson } from './plans.ts'
+import { leftToWrite, planCourse, writeLesson } from './plans.ts'
 import { noteAsked, readSession } from './notes.ts'
 import { clearLearnerProgress, readLearnerProgress, syncLearnerProgress } from './progress.ts'
 import { allowPublish, publishAllowed, publishCourse, unpublishCourse } from './releases.ts'
@@ -51,9 +51,11 @@ const WORK: Record<ActionName, Work> = {
       status: row.listed ? 'published' : 'draft', listed: row.listed, publishedVersion: row.publishedVersion, maker,
     })
   },
-  read_outline: async (db, _caller, _actor, { courseId }) => {
+  read_outline: async (db, _caller, actor, { courseId }) => {
     const row = await live(db, courseId)
-    return row ? answer(courses.outlineOf(row.document, row.version)) : removed()
+    if (!row) return removed()
+    const next = await leftToWrite(db, courseId, actor.id, row.document)
+    return answer({ ...courses.outlineOf(row.document, row.version), ...(next ? { next } : {}) })
   },
   read_lesson: async (db, _caller, actor, { courseId, lessonId }, role) => {
     const row = await live(db, courseId)

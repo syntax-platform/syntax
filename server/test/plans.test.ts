@@ -37,7 +37,7 @@ test('a course is planned, then written a lesson at a time, each answer saying w
   assert.equal(one.status, 200, JSON.stringify(one.body))
   assert.match(one.body.text, /1 of 2 lessons made[\s\S]*say-two-things/)
   assert.match((await send(lessons, { lessonId: 'make-it-talk', pages })).body.error, /edit_course/)
-  const two = await send(lessons, { lessonId: 'say-two-things', pages: [...pages, text('That is all you need to make a program talk.')] })
+  const two = await send(lessons, { lessonId: 'say-two-things', pages: [ask('Hey'), ...pages] })
   assert.match(two.body.text, /Every planned lesson is made/)
 
   const { body: read } = await call('GET', `/api/courses/${kept.courseId}`, as)
@@ -56,11 +56,39 @@ test('lessons sent at once land in the order of the plan, whichever is saved fir
   const three = { ...plan, lessons: [...plan.lessons, { ...plan.lessons[0], name: 'Say Three Things' }] }
   const { body: kept } = await send('/api/plans', three)
   const lessons = `/api/plans/${kept.courseId}/lessons`
-  for (const [lessonId, extra] of [['say-three-things', []], ['make-it-talk', [ask('Bo')]], ['say-two-things', [text('One more line, and it is done.')]]] as const) {
+  for (const [lessonId, extra] of [['say-three-things', []], ['make-it-talk', [ask('Bo')]], ['say-two-things', [gaps]]] as const) {
     assert.equal((await send(lessons, { lessonId, pages: [...pages, ...extra] })).status, 200)
   }
   const { body } = await call('GET', `/api/courses/${kept.courseId}`, as)
   assert.deepEqual(body.course.lessons.map((lesson: any) => lesson.id), ['make-it-talk', 'say-two-things', 'say-three-things'])
+  await close()
+})
+
+test('a refused lesson is mended with only the page that changes', async () => {
+  const { send, close } = await ai()
+  const { body: kept } = await send('/api/plans', plan)
+  const lessons = `/api/plans/${kept.courseId}/lessons`
+  const refused = await send(lessons, { lessonId: 'make-it-talk', pages: [...pages.slice(0, 3), { kind: 'choose-one', input: { ...ask('Yo').input, why: undefined } }, gaps] })
+  assert.equal(refused.status, 422)
+  assert.match(refused.body.next, /ONLY the pages you change[\s\S]*pages\[3\] is "choose-one-4"/)
+  assert.match((await send(lessons, { lessonId: 'make-it-talk', pages: [{ kind: 'choose-one', input: { why: 'x' } }] })).body.error, /"choose-one-4"/)
+  const mended = await send(lessons, { lessonId: 'make-it-talk', pages: [{ id: 'choose-one-4', kind: 'choose-one', input: { why: 'Quotes mark the text.' } }] })
+  assert.equal(mended.status, 200, JSON.stringify(mended.body))
+  await close()
+})
+
+test('a course begun in one chat goes on in another, and is never sent whole again', async () => {
+  const { send, call, as, close } = await ai()
+  const { body: kept } = await send('/api/plans', plan)
+  await send(`/api/plans/${kept.courseId}/lessons`, { lessonId: 'make-it-talk', pages })
+  const { body: outline } = await call('GET', `/api/courses/${kept.courseId}/outline`, as)
+  assert.match(outline.next, /1 planned lesson is not written yet: Say Two Things/)
+  const on = await send('/api/plans', { ...base, courseId: kept.courseId })
+  assert.equal(on.body.courseId, kept.courseId)
+  assert.match(on.body.text, /lessonId "say-two-things"/)
+  const { course } = (await call('GET', `/api/courses/${kept.courseId}`, as)).body
+  assert.match((await send(`/api/courses/${kept.courseId}/ops`, { ops: [{ op: 'course.replace', args: { course } }] })).body.error, /Do not send the course again/)
+  assert.match((await send('/api/courses', { course: { ...course, id: 'big', lessons: ['a', 'b', 'c', 'd'].map(id => ({ ...course.lessons[0], id })) } })).body.error, /4 lessons at once/)
   await close()
 })
 
@@ -69,7 +97,7 @@ test('every problem of a lesson comes at once, and a plan is its owner\'s alone'
   const { body: kept } = await send('/api/plans', plan)
   const lessons = `/api/plans/${kept.courseId}/lessons`
   const { body } = await send(lessons, { lessonId: 'make-it-talk', pages: [text('The JVM runs it.'), { kind: 'choose-one', input: { ...ask('Hi').input, why: undefined } }] })
-  assert.deepEqual(body.problems.map((problem: any) => [problem.at, problem.code]), [['pages', 'lesson-short'], ['pages[0]', 'starts-telling'], ['pages', 'only-picks'], ['pages[0]', 'word-unexplained'], ['pages[1].input.why', 'no-reason']])
+  assert.deepEqual(body.problems.map((problem: any) => [problem.at, problem.code]), [['pages', 'lesson-short'], ['pages', 'only-picks'], ['pages[0]', 'word-unexplained'], ['pages[1].input.why', 'no-reason']])
   const other = (await connect('u2')).tokens.access_token
   assert.equal((await send(lessons, { lessonId: 'make-it-talk', pages }, other)).status, 404)
   assert.equal((await send('/api/plans', { ...plan, courseId: kept.courseId }, other)).status, 404)

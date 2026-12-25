@@ -135,9 +135,9 @@ try {
   if (plans) {
     const about = { subject: 'maths', topic: 'rounding', learner: 'a ten year old' }
     const [, key] = /key "([^"]+)"/.exec((await use('plan_course', about)).content[0].text)
-    const plan = { ...about, key, name: 'Rounding', goal: 'Round any number and say why it went that way.', lessons: ['Up or Down', 'One Decimal Place'].map(name => ({ name, can: 'round a number', teach: 'the nearer number', words: [] })) }
+    const plan = { ...about, key, name: 'Rounding', goal: 'Round any number and say why it went that way.', lessons: ['Up or Down', 'One Decimal Place'].map(name => ({ name, can: 'round a number', teach: 'the nearer number', trap: 'always going up', words: [] })) }
     const [, courseId] = /courseId:? "?([\w-]+)/.exec((await use('plan_course', plan)).content[0].text)
-    assert.match((await use('write_lesson', { courseId, lessonId: 'up-or-down', pages: [question('one', 'What does `(int) 9.2` give?')] }, true)).content[0].text, /whole lesson again/)
+    assert.match((await use('write_lesson', { courseId, lessonId: 'up-or-down', pages: [question('one', 'What does `(int) 9.2` give?')] }, true)).content[0].text, /ONLY the pages you change/)
   }
   await client.close()
   // An MCP from before 1.2 brings the command with it; since then it is syntax-platform/syntax-cli.

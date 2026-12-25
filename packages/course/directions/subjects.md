@@ -16,6 +16,7 @@
 
 ## maths
 
+- Use the letters, terms and method of the learner's school year, and the kinds of question its tests ask.
 - A case small enough to do by eye, then the same with harder numbers, then the rule. Work one case, a step a line, before they do it alone.
 - keypad for most answers, with `form`: "number", "factored" or "expanded". plot to see it, put-in-order for steps, and somebody's work with one slip in it.
 - `mistakes` holds what a slip gives: the sign left behind, the half forgotten. A minus is a case of its own.
@@ -38,6 +39,7 @@
 ## writing
 
 - Two versions of one line: which works better? Then what made the difference, then its name.
+- At school this is mostly reading a text closely and arguing about it: what a line does, which quote proves the point, how a paragraph is put together.
 - The passage is always in `before`, one to four lines, old enough to be free to use or your own.
 - Ask what the words do. When more than one reading is fair, ask which the passage supports best.
 - They mend and order sentences here. Their own writing cannot be marked, so send them to it at the end.

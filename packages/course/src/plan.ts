@@ -4,6 +4,7 @@
 // plan; how a page is written, before the first lesson; what comes next, after each one.
 import { z } from 'zod'
 import { REFERENCES, SKILLS, SUBJECT_NOTES } from './directions.js'
+import { craftFixes, isCrowdedName, NUMBERED, sameWay } from './craft.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
 import { EXAMPLE_LESSONS } from './example-lessons.js'
 import type { KindRegistry } from './kinds.js'
@@ -18,11 +19,13 @@ const SUBJECT_NAMES: Record<Teaching, string> = {
 }
 
 /** The most lessons in one plan. A bigger subject is made a part at a time, so each part is good. */
-export const PLAN_LESSONS = 12
+export const PLAN_LESSONS = 8
 export const LESSON_PAGES = { least: 5, most: 12 } as const
 const WORDS_A_LESSON = 5
-/** The most words on a page that only tells, in a new lesson. The best courses use about 35. */
-const TELLING_WORDS = 45
+/** The most words on a page that only tells, in a new lesson. The best courses use about 35, and that is what an AI is
+ *  asked for; a few over is not worth sending a page again. */
+const TELLING_WORDS = 55
+const LESSON_WORDS = 520
 
 export const PlannedWord = z.object({ word: z.string().trim().min(1).max(60), means: z.string().trim().min(1).max(240) })
 export type PlannedWord = z.infer<typeof PlannedWord>
@@ -57,6 +60,8 @@ export interface Plan {
   knows: string[]
   later: string[]
   lessons: (z.infer<typeof PlannedLesson> & { id: string })[]
+  /** Refused lessons, by id, so that mending one takes only its changed pages. */
+  drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[] }>
 }
 
 /** Whether a word that a later lesson explains may not be used before it. Code borrows everyday words ("double", "text"),
@@ -127,6 +132,7 @@ export const planFixes = {
   'plan-circular': 'Say it so that somebody who never heard the word would know what it is.',
   'plan-word-early': 'Explain it in this lesson too, say the meaning without that word, or move the lesson.',
   'plan-no-trap': 'Send "trap": what people usually get wrong here, and the answer it gives them.',
+  'plan-crowded-name': 'Name what happens in it, one thing: "Stop One Early". If it holds several subjects, make each its own lesson.',
   'plan-same-name': 'Give each lesson a name of its own.',
 } as const
 type PlanCode = keyof typeof planFixes
@@ -146,7 +152,9 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
   const names = new Set(taken.map(lesson => lesson.name.toLowerCase()))
   // Words of the everyday kind are taught in a language course, so only the special ones of other subjects wait their turn.
   const waits = input.subject !== 'language'
-  const planned = lessons.map((lesson, n) => {
+  const planned = lessons.map((sent, n) => {
+    const lesson = { ...sent, name: sent.name.replace(NUMBERED, '') }
+    if (isCrowdedName(lesson.name)) add(`lessons[${n}].name`, 'plan-crowded-name', `"${lesson.name}" is a list of subjects, not a lesson.`)
     const at = `lessons[${n}]`
     if (EMPTY_NAME.test(lesson.name)) add(`${at}.name`, 'plan-empty-lesson', `"${lesson.name}" teaches nothing yet.`)
     if (names.has(lesson.name.toLowerCase())) add(`${at}.name`, 'plan-same-name', `There is another lesson called "${lesson.name}".`)
@@ -186,6 +194,7 @@ export const nextLesson = (plan: Plan, course: Pick<CourseDoc, 'lessons'> | null
 
 // What a weak AI gets wrong in the shape of a page although what it means is plain, put right instead of refused.
 const SAME_FORM: Record<string, string> = { expression: 'any', simplified: 'any', factorised: 'factored', factorized: 'factored', integer: 'number' }
+/** Also names every page, so that one can be mended alone. */
 export function tidyPages(pages: unknown): unknown {
   if (!Array.isArray(pages)) return pages
   const used = new Set(pages.map(page => page?.id).filter(id => typeof id === 'string'))
@@ -199,6 +208,10 @@ export function tidyPages(pages: unknown): unknown {
     }
     if (tidy.before && !Array.isArray(tidy.before)) tidy.before = [tidy.before]
     if (Array.isArray(tidy.before)) tidy.before = tidy.before.map((part: unknown) => (typeof part === 'string' ? { text: part } : part))
+    // A tile that is also an answer is there already.
+    if (tidy.kind === 'fill-gaps' && Array.isArray(tidy.input?.answers) && Array.isArray(tidy.input.extra)) {
+      tidy.input = { ...tidy.input, extra: tidy.input.extra.filter((tile: unknown) => !tidy.input.answers.includes(tile)) }
+    }
     const form = tidy.kind === 'keypad' && tidy.input?.form
     if (form in SAME_FORM) tidy.input = { ...tidy.input, form: SAME_FORM[form] }
     if (typeof tidy.id !== 'string') {
@@ -211,15 +224,38 @@ export function tidyPages(pages: unknown): unknown {
   })
 }
 
+type Draft = NonNullable<Plan['drafts']>[string]
+/** A refused lesson with the pages sent now put into it: each names the page it changes, and brings only what differs.
+ *  Null when what was sent is a lesson of its own. */
+export function mendPages(draft: Draft | undefined, sent: unknown[]): Draft['pages'] | null {
+  if (!draft) return null
+  const changes = new Map(sent.map(page => [(page as { id?: unknown } | null)?.id, page as Record<string, any>]))
+  if (changes.size !== sent.length || ![...changes.keys()].every(id => draft.pages.some(page => page.id === id))) return null
+  return draft.pages.filter(page => !changes.get(page.id)?.drop).map(page => {
+    const change = changes.get(page.id)
+    if (!change) return page
+    if (change.kind && change.kind !== page.kind) return change
+    return { ...page, ...change, input: { ...page.input as object, ...change.input } }
+  })
+}
+
+/** How a refused lesson is mended. `at`: where its problems are, like "pages[2].input.why". */
+export function howToMend(pages: readonly { id?: unknown }[], at: readonly string[]): string {
+  const wrong = [...new Set(at.map(one => /^pages\[(\d+)\]/.exec(one)?.[1]).filter(n => n !== undefined))].map(Number).sort((a, b) => a - b)
+  const named = (wrong.length ? wrong : pages.map((_, n) => n)).map(n => `pages[${n}] is "${pages[n]?.id}"`).join(', ')
+  return `It is not in the course yet, but Syntax kept what you sent. Call write_lesson again with ONLY the pages you change: each with its "id", its "kind", and in "input" the fields that change. ${named}. { "id": "...", "drop": true } takes a page out. Only when a page must be added, send the whole lesson.`
+}
+
 export const lessonFixes = {
   'lesson-short': `Let them try it two or three times, name it, then have them use it a step harder each time. ${LESSON_PAGES.least} to ${LESSON_PAGES.most} pages.`,
-  'starts-telling': 'Start with a question. Put the scene or the code of this page in its "before", and ask something that looking at it answers.',
-  'telling-long': `Say in ${TELLING_WORDS} words what they just did and what it is called. Examples go in the "before" of a question.`,
+  'ends-telling': 'End on a question: a new case where the usual mistake gives a tempting answer. The last thing said goes in its "why".',
+  'telling-long': `Say in 40 words what they just did and what it is called. Examples go in the "before" of a question.`,
   'lesson-long': 'Cut what the next lesson does not need, or plan a second lesson for the rest with plan_course.',
   'word-unexplained': 'Say it in everyday words, or explain it on this page and send it in "words" with its meaning.',
   'word-asked-first': 'Ask it without that word, and name it on the text page after. Or say what it means in this page\'s "before".',
   'word-missing': 'Show it and say in plain words what it means, before the first page that needs it.',
   'only-picks': 'Turn one or two of the questions into fill-gaps, so the learner writes part of it from tiles.',
+  'one-mould': craftFixes['one-mould'],
   'nothing-to-see': 'Say in words what it would show. The only figures a page can hold are code and bars.',
 } as const
 type LessonCode = keyof typeof lessonFixes
@@ -254,10 +290,12 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   if (pages.length > LESSON_PAGES.most) add(null, 'lesson-long', `This lesson has ${pages.length} pages.`)
   else {
     const words = pages.reduce((sum, page) => sum + wordCount(saidIn(page)), 0)
-    if (words > 480) add(null, 'lesson-long', `This lesson is ${words} words to read, and 480 is a lot already.`)
+    if (words > LESSON_WORDS) add(null, 'lesson-long', `This lesson is ${words} words to read, and ${LESSON_WORDS} is the most.`)
   }
 
-  if (pages[0]?.kind === 'text') add(0, 'starts-telling', 'The lesson starts by telling, and the learner has not tried anything yet.')
+  if (pages.length > 1 && pages.at(-1)!.kind === 'text') add(pages.length - 1, 'ends-telling', 'The lesson ends by telling, so nobody knows whether the learner can do it.')
+  const same = sameWay(course?.lessons ?? [], lesson)
+  if (same) add(null, 'one-mould', same)
   pages.forEach((page, n) => {
     const words = page.kind === 'text' ? wordCount(saidIn(page)) : 0
     if (words > TELLING_WORDS) add(n, 'telling-long', `This page tells ${words} words, and ${TELLING_WORDS} is the most.`)
@@ -337,7 +375,7 @@ const briefOf = (plan: Plan, lesson: Plan['lessons'][number], number: number) =>
 export function planKept(plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'> | null, kinds: KindRegistry): string {
   const next = nextLesson(plan, course)
   return [
-    `The plan is saved: "${plan.name}", ${plan.lessons.length} lessons, courseId "${courseId}". Tell the person in one sentence what you will make, then write the lessons one at a time with write_lesson.`,
+    `The plan is saved: "${plan.name}", ${plan.lessons.length} lessons, courseId "${courseId}". Write the lessons one at a time with write_lesson, starting now. Do not stop, ask or report until the last is made; each one shows in Syntax as it is saved.`,
     part('Write'),
     `# The kinds of page\n\n${kindsText(kinds, plan.subject)}\n\nAbove any page that asks, "before" shows something: [{ "text": "..." }] or [{ "figure": { "type": "code", "language": "java", "code": "..." } }] or [{ "figure": { "type": "bars", "title": "...", "bars": [{ "label": "...", "value": 3 }] } }]. It stands beside "input", not inside it.`,
     `# One whole lesson\n\nThis is how good a lesson should be. Take its shape and its care, not its words.\n\n${JSON.stringify(EXAMPLE_LESSONS[plan.subject])}`,
@@ -350,7 +388,7 @@ export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc
   const next = nextLesson(plan, course)
   const made = course.lessons
   if (next) {
-    return `${plan.lessons.filter(lesson => made.some(one => one.id === lesson.id)).length} of ${plan.lessons.length} lessons made. Write the next one now, with write_lesson and courseId "${courseId}".\n\n${briefOf(plan, next, made.length + 1)}\n\nThe same shape as before: try, name it, again a step harder, and last where the trap wins. Bring back something from an earlier lesson.`
+    return `${plan.lessons.filter(lesson => made.some(one => one.id === lesson.id)).length} of ${plan.lessons.length} lessons made. Write the next one now, without stopping, with write_lesson and courseId "${courseId}".\n\n${briefOf(plan, next, made.length + 1)}\n\nOpen on the move they learned last, and add this one to it. Try, name it, again a step harder, last where the trap wins; other kinds of page than last time.`
   }
   return [
     `Every planned lesson is made. The courseId is "${courseId}".`,

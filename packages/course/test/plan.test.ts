@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LessonDoc, PageDoc } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
-import { afterLesson, checkPlan, howToPlan, keyOf, lessonProblems, orderFor, planKept, SUBJECT_KEYS, tidyPages, type Plan, type PlanInput } from '../src/plan.js'
+import { SUBJECT_KEYS, afterLesson, checkPlan, howToMend, howToPlan, keyOf, lessonProblems, mendPages, orderFor, planKept, tidyPages, type Plan, type PlanInput } from '../src/plan.js'
 
 const kinds = courseKinds()
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
@@ -67,7 +67,8 @@ describe('checkPlan', () => {
     expect(codes(input(lesson('Loops', { can: 'understand loops' })))).toEqual(['plan-cannot-watch'])
     expect(codes(input(lesson('Loops', { trap: undefined })))).toEqual(['plan-no-trap'])
     expect(codes(input(lesson('One'), lesson('one')))).toEqual(['plan-same-name'])
-    expect(codes(input(...Array.from({ length: 13 }, (_, n) => lesson(`Lesson ${n}`))))).toEqual(['plan-too-long'])
+    expect(codes(input(lesson('Operators, Strings and Logic')))).toEqual(['plan-crowded-name'])
+    expect(codes(input(...Array.from({ length: 9 }, (_, n) => lesson(`Step ${n}`))))).toEqual(['plan-too-long'])
     expect(codes(input(lesson('All', { words: 'abcdef'.split('').map(word => ({ word: `${word}ord`, means: 'a thing' })) })))).toEqual(['plan-crowded'])
     expect(codes(input(lesson('A', { words: [{ word: 'loop', means: 'a loop that repeats' }] })))).toEqual(['plan-circular'])
     expect(codes(input(lesson('A', { words: [{ word: 'array', means: 'many values, read with a loop' }] }), lesson('B', { words: [{ word: 'loop', means: 'lines that run again' }] })))).toEqual(['plan-word-early'])
@@ -76,6 +77,8 @@ describe('checkPlan', () => {
   it('gives a new lesson an id no other lesson has', () => {
     const done = checkPlan(input(lesson('Loops!')), [{ id: 'loops', name: 'Older' }])
     expect(done.ok && done.plan.lessons[0]!.id).toBe('loops-2')
+    const numbered = checkPlan(input(lesson('03 · Loops')))
+    expect(numbered.ok && numbered.plan.lessons[0]!.name).toBe('Loops')
   })
 })
 
@@ -106,11 +109,14 @@ describe('lessonProblems', () => {
     expect(found(written('give-it-a-name', ...good))).toEqual(['pages word-missing'])
   })
 
-  it('wants lessons of a fair length that begin with something to try', () => {
+  it('wants lessons of a fair length that end on something to try, and not all alike', () => {
     expect(found(written('make-it-talk', ...good.slice(1, 4)))).toEqual(['pages lesson-short'])
     expect(found(written('make-it-talk', ...good, ...good, ...good))).toEqual(['pages lesson-long'])
-    expect(found(written('make-it-talk', read('This shows a line of text.'), ...good))).toEqual(['pages[0] starts-telling'])
-    expect(found(written('make-it-talk', ask(), read('word '.repeat(46)), ...good.slice(1)))).toEqual(['pages[1] telling-long'])
+    expect(found(written('make-it-talk', ...good, read('That is all.')))).toEqual(['pages[5] ends-telling'])
+    const same = ['a', 'b', 'c'].map(id => written(id, ...good))
+    expect(found(written('make-it-talk', ...good), same.slice(1))).toEqual([])
+    expect(found(written('make-it-talk', ...good), same)).toEqual(['pages one-mould'])
+    expect(found(written('make-it-talk', ask(), read('word '.repeat(56)), ...good.slice(1)))).toEqual(['pages[1] telling-long'])
     // One good shape may carry every lesson.
     expect(found(written('go-round-again', ask(), read('A loop runs lines again.'), ...good.slice(3), ask()), [written('make-it-talk', ...good)])).toEqual([])
   })
@@ -121,6 +127,18 @@ it('puts right what a small AI gets wrong in the shape of a page', () => {
     { id: 'text-1', kind: 'text', input: { body: 'x' } },
     { id: 'p', kind: 'keypad', input: { prompt: 'y' }, before: [{ text: 'Look here' }] },
   ])
+})
+
+it('mends a refused lesson from its changed pages alone', () => {
+  const pages = [{ id: 'a', kind: 'choose-one', input: { prompt: 'One?', why: 'x' } }, { id: 'b', kind: 'text', input: { body: 'long' } }, { id: 'c', kind: 'text', input: { body: 'y' } }]
+  const draft = { pages, words: [] }
+  expect(mendPages(draft, [{ id: 'a', kind: 'choose-one', input: { why: 'Because.' } }, { id: 'b', kind: 'fill-gaps', input: { text: '___' } }, { id: 'c', drop: true }]))
+    .toEqual([{ id: 'a', kind: 'choose-one', input: { prompt: 'One?', why: 'Because.' } }, { id: 'b', kind: 'fill-gaps', input: { text: '___' } }])
+  // A lesson sent whole is that lesson, and so is one nothing was kept of.
+  expect(mendPages(draft, [{ kind: 'text', input: { body: 'new' } }])).toBeNull()
+  expect(mendPages(undefined, pages)).toBeNull()
+  expect(howToMend(pages, ['pages', 'pages[1].input.body'])).toContain('pages[1] is "b".')
+  expect(tidyPages([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['print', 'say'] } }])).toEqual([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['say'] } }])
 })
 
 it('hands out the next lesson each time, and the last look at the end', () => {

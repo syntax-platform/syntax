@@ -201,6 +201,17 @@ async function shortIdTaken(tx: Pick<Db, 'select' | 'execute'>, ownerId: string,
   return fail(409, `You already have a course with the id "${shortId}". Use "${free}" instead.`, 'id_taken')
 }
 
+/** The most lessons an AI sends in one call. ChatGPT once sent the same course whole three times, 226,000 characters, to
+ *  add a few lessons, and that used up the person's chat. */
+const LESSONS_AT_ONCE = 3
+function tooMuchAtOnce(actor: Pick<Actor, 'kind'>, lessons: number, again = false) {
+  if (actor.kind !== 'ai' || (!again && lessons <= LESSONS_AT_ONCE)) return null
+  log('warn', 'course.too_much_at_once', { lessons, again })
+  return fail(422, again
+    ? 'Do not send the course again: what is in it stays. Send only what changes, with page.set, page.add or lesson.add.'
+    : `These are ${lessons} lessons at once, and ${LESSONS_AT_ONCE} is the most. Nothing was saved. Plan the course with plan_course if you have it, and send one lesson at a time.`)
+}
+
 /** Make a course from `input`, read as check_course reads it. Version 1 of its log is one `course.create`. */
 export async function createCourse(db: Db, actor: Actor, input: unknown, requestId?: unknown, id: string = randomUUID()): Promise<Done<{ id: string; version: number }>> {
   if (!validRequest(requestId)) return badRequest()
@@ -208,6 +219,8 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
     const previous = await firstCreation(db, actor, requestId)
     if (previous) return previous
   }
+  const long = tooMuchAtOnce(actor, (input as { lessons?: unknown[] } | null)?.lessons?.length ?? 0)
+  if (long) return long
   const checked = prepareCourse(input, actor)
   if (!checked.ok) {
     const first = checked.problems[0]!
@@ -381,6 +394,13 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
       log('warn', 'course.stale_base', { courseId, baseVersion, version: current.version })
       return fail(409, `The course changed since you read it: it is at version ${current.version}, not ${baseVersion}. Read it again with read_outline, then send your edits with baseVersion ${current.version}.`, 'stale_version')
     }
+    const flat = (calls: OpCall[]): OpCall[] => calls.flatMap(call => {
+      const inner = (call.args as { calls?: unknown } | undefined)?.calls
+      return call.op === 'batch' && Array.isArray(inner) ? flat(inner.filter(isOp)) : [call]
+    })
+    const all = flat(ops)
+    const long = tooMuchAtOnce(actor, all.filter(call => call.op === 'lesson.add').length, all.some(call => call.op === 'course.replace'))
+    if (long) return long
     // Work only new edits. The inverse and replay operations in the log already have answers.
     const prepared = workEdits(current.course, spellOut(ops))
     if (!prepared.ok) {

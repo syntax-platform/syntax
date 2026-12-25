@@ -24,14 +24,14 @@ describe('craftProblems', () => {
   it('passes a lesson that is mostly doing', () => {
     expect(codes(ask('a'), read('b'), order('c'), ask('d'), read('e'), ask('f'))).toEqual([])
     // Explaining, twice in a row even, is how a beginner is taught. It is refused only when it is nearly all there is.
-    expect(codes(read('a'), read('b'), ask('c'), read('d'), order('e'), ask('f'))).toEqual([])
+    expect(codes(ask('a'), read('b'), read('c'), ask('d'), read('e'), order('f'))).toEqual([])
     const shown = { ...ask('a', { prompt: 'What does this program print?' }), before: [{ figure: { type: 'code', language: 'java', code: 'print(1)' } }] } as PageDoc
     expect(codes(shown)).toEqual([])
   })
 
   it('names each thing that made the first AI courses poor', () => {
-    expect(codes(read('a'), read('b'), read('c'), order('d'), ask('e'), ask('f'))).toEqual(['reading-run'])
-    expect(codes(read('a'), read('b'), ask('c'), read('d'), read('e'), order('f'))).toEqual(['reading-most'])
+    expect(codes(ask('a'), read('b'), read('c'), read('d'), order('e'), ask('f'))).toEqual(['reading-run'])
+    expect(codes(ask('a'), read('b'), read('c'), order('d'), read('e'), read('f'))).toEqual(['reading-most'])
     expect(codes(read('a', 'word '.repeat(71)))).toEqual(['reading-long'])
     expect(codes(read('a', 'In this lesson you will learn what a loop is.'))).toEqual(['about-the-course'])
     expect(codes(read('a', 'Build: open your IDE and make a new file.'))).toEqual(['sends-away'])
@@ -44,9 +44,19 @@ describe('craftProblems', () => {
     expect(codes(ask('a', { prompt: 'Which of these are reasons the tutorial gives for using Java?' }))).toEqual(['asks-about-the-text'])
     expect(codes(ask('a', { prompt: 'The same program, but age is 12. What does it print?' }))).toEqual(['not-on-the-page'])
     expect(codes(ask('a', { choices: [{ id: 'a', label: '7' }, { id: 'b', label: '8' }] }))).toEqual(['silent-mistake'])
-    expect(codes(ask('a', { choices: [{ id: 'a', label: '7' }, { id: 'b', label: '8', hint: 'It prints 7.' }] }))).toEqual(['hint-gives-answer'])
+    expect(codes(ask('a', { choices: [{ id: 'a', label: '7' }, { id: 'b', label: '8', hint: 'It prints 7.' }, { id: 'c', label: '9', hint: 'Nothing is added.' }] }))).toEqual(['hint-gives-answer'])
     expect(codes(ask('a', { why: undefined }))).toEqual(['no-reason'])
     expect(codes(ask('a'), ask('b'), ask('c'), ask('d'))).toEqual(['one-kind-only'])
+  })
+
+  it('holds a new lesson to more: it opens by trying, has code to write, one subject, and a way of its own', () => {
+    expect(codes(read('a'), ask('b'), order('c'))).toEqual(['starts-telling'])
+    const shown = (id: string) => ({ ...ask(id), before: [{ figure: { type: 'code', language: 'java', code: 'print(1)' } }] }) as PageDoc
+    expect(codes(shown('a'), shown('b'), order('c'))).toEqual(['only-picks'])
+    const named = (...names: string[]) => craftProblems({ lessons: names.map((name, i) => ({ id: `l${i}`, name, pages: [ask('a'), read('b'), order('c')] })) }, kinds).map(problem => `${problem.at} ${problem.code}`)
+    expect(named('Stop One Early', 'Supply and Demand')).toEqual([])
+    expect(named('03 · Loops', 'Operators, Strings and Logic')).toEqual(['lessons[0] crowded-name', 'lessons[1] crowded-name'])
+    expect(named('One', 'Two', 'Three', 'Four')).toEqual(['lessons[3] one-mould'])
   })
 
   it('asks nothing that the example an AI copies does not do', () => {
@@ -75,6 +85,9 @@ it('blocks an edit only for what the edit made worse', () => {
   const before = course(read('a'), read('b'), ask('c'))
   expect(craftProblemsAdded(before, { ...before, lessons: [{ ...before.lessons[0]!, pages: [ask('new'), ...before.lessons[0]!.pages] }] }, kinds)).toEqual([])
   const worse: CourseDoc = { ...before, lessons: [{ ...before.lessons[0]!, pages: [...before.lessons[0]!.pages, ask('d', { why: undefined })] }] }
+  // Somebody's own lesson that opens on text may stay so; a new one beside it may not.
+  const beside = { ...before, lessons: [...before.lessons, { id: 'n', name: 'New', pages: before.lessons[0]!.pages }] }
+  expect(craftProblemsAdded(before, beside, kinds).map(problem => `${problem.at} ${problem.code}`)).toEqual(['lessons[1].pages[0] starts-telling'])
   expect(craftProblemsAdded(before, worse, kinds).map(problem => problem.at)).toEqual(['lessons[0].pages[3].input.why'])
 })
 

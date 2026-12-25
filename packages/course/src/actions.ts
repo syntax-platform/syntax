@@ -223,6 +223,7 @@ export const ACTIONS = {
         lessonId: z.string().optional(), pageId: z.string().optional(), field: z.string().optional(),
         code: z.string(), message: z.string(), fix: z.string(),
       })),
+      next: z.string().optional().describe('Planned lessons that are not written yet, and how to go on.'),
     }),
   },
   read_lesson: {
@@ -508,8 +509,8 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
   }
   if (name === 'write_lesson') {
     properties.pages = {
-      type: 'array', minItems: 1, description: 'The pages in order, 6 to 10.',
-      items: { type: 'object', required: ['kind', 'input'], properties: { kind: { type: 'string' }, before: { type: 'array', items: { type: 'object', description: BEFORE } }, input: { type: 'object', description: 'What this kind takes: plan_course showed each kind, and read_kind has the rest.' } } },
+      type: 'array', minItems: 1, description: 'The pages in order, 7 to 9. For a lesson that was refused, only the pages you change, each with its id.',
+      items: { type: 'object', required: ['kind', 'input'], properties: { id: { type: 'string', description: 'Only to change a page of a refused lesson.' }, kind: { type: 'string' }, before: { type: 'array', items: { type: 'object', description: BEFORE } }, input: { type: 'object', description: 'What this kind takes: plan_course showed each kind, and read_kind has the rest.' } } },
     }
   }
   if (name === 'create_course') {

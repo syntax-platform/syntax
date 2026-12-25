@@ -23,6 +23,10 @@ export const craftFixes = {
   'silent-mistake': 'Give each wrong choice a "hint", or the page its "mistakes": what the person who gets it wrong is thinking, and what to look at.',
   'hint-gives-answer': 'Point at what to look at. The learner still has to find the answer.',
   'no-reason': 'Add "why": one or two sentences on why the right answer is right.',
+  'starts-telling': 'Start with a question. Put the scene or the code of this page in its "before", and ask something that looking at it answers.',
+  'only-picks': 'Turn one or two of the questions into fill-gaps, so the learner writes part of it from tiles.',
+  'one-mould': 'Build this lesson another way: start with a broken example, a number to work out, or something to put together, and end on another kind.',
+  'crowded-name': 'Name what happens in it, one thing: "Stop One Early". If it holds several subjects, make each its own lesson.',
 }
 type Code = keyof typeof craftFixes
 
@@ -35,6 +39,9 @@ export const ASKING_WORDS = 95
 export const READING_SHARE = 0.6
 /** Pages of reading that may follow each other. */
 export const READING_RUN = 2
+
+/** Lessons that may go the same way. The course that let its owner down used one way 33 times. */
+const SAME_WAY = 3
 
 const ONLY_CHOOSING = new Set(['choose-one', 'choose-many', 'match-pairs'])
 const isReading = (page: PageDoc) => page.kind === 'text'
@@ -92,16 +99,48 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
     if (silent.length && !String(input.hint ?? '').trim()) found.push({ code: 'silent-mistake', field: 'choices', message: `${silent.map(c => `"${c.label}"`).join(', ')} ${silent.length === 1 ? 'is' : 'are'} wrong, and nothing tells the learner why.` })
     if (page.kind === 'choose-one') {
       const answer = choices.find(choice => right.has(choice.id))!.label
-      const seen = words(prompt)
+      // Every page is worked from what stands on it, so a hint may point at a word or number that is there. With two
+      // choices the other one is plain anyway.
+      const seen = words([prompt, ...(page.before ?? []).map(part => JSON.stringify(part))].join(' '))
       const told = choices.filter(choice => !right.has(choice.id) && choice.hint && words(choice.hint).includes(words(answer)))
-      // Words already in the question are not given away by a hint that repeats them.
-      if (told.length && !seen.includes(words(answer))) found.push({ code: 'hint-gives-answer', field: 'choices', message: `The ${told.length > 1 ? 'hints' : 'hint'} for ${told.map(c => `"${c.label}"`).join(' and ')} ${told.length > 1 ? 'say' : 'says'} the right answer, "${answer}".` })
+      if (told.length && choices.length > 2 && !seen.includes(words(answer))) found.push({ code: 'hint-gives-answer', field: 'choices', message: `The ${told.length > 1 ? 'hints' : 'hint'} for ${told.map(c => `"${c.label}"`).join(' and ')} ${told.length > 1 ? 'say' : 'says'} the right answer, "${answer}".` })
     }
   }
   if ((page.kind === 'keypad' || page.kind === 'build-from-tiles' || page.kind === 'fill-gaps') && !input.mistakes?.length) found.push({ code: 'silent-mistake', field: 'mistakes', message: 'A learner who gets this wrong is told nothing about their mistake.' })
   if (kinds.get(page.kind)?.warnWithoutWhy && !String(input.why ?? '').trim()) {
     found.push({ code: 'no-reason', field: 'why', message: 'The learner answers and is never told why it is right.' })
   }
+  return found
+}
+
+const LISTS_SUBJECTS = /\S, .+ (?:and|&) \S/i
+export const NUMBERED = /^(?:(?:lesson|part|chapter|unit|module) )?\d+ ?[.:·)–-] +(?=\S)/i
+/** Several subjects under one name, like "Operators, Strings and Logic". */
+export const isCrowdedName = (name: string) => LISTS_SUBJECTS.test(name)
+
+const showsCode = (page: PageDoc) => page.kind === 'read-code' || page.kind === 'write-code' || !!(page.input as { language?: unknown }).language
+  || !!page.before?.some(part => 'figure' in part && part.figure.type === 'code') || /```/.test(String((page.input as { body?: unknown }).body ?? ''))
+const writesCode = (page: PageDoc) => page.kind === 'fill-gaps' || page.kind === 'write-code'
+
+/** The kinds a learner goes through, each run of one kind counted once. */
+const wayOf = (lesson: LessonDoc) => lesson.pages.map(page => page.kind).filter((kind, i, all) => kind !== all[i - 1]).join(', ')
+/** What is wrong when a lesson goes the same way as three before it. */
+export function sameWay(earlier: readonly LessonDoc[], lesson: LessonDoc): string | null {
+  const way = wayOf(lesson)
+  const same = way.includes(', ') ? earlier.filter(one => wayOf(one) === way) : []
+  return same.length < SAME_WAY ? null : `${same.length} lessons already go ${way}, like this one.`
+}
+
+/** What only a new lesson is held to, so a small change to somebody's own lesson is never refused for it. */
+const NEW_LESSON = new Set<string>(['starts-telling', 'only-picks', 'one-mould', 'crowded-name'])
+function newLessonProblems(lesson: LessonDoc, earlier: readonly LessonDoc[]): { code: Code; page?: number; message: string }[] {
+  const { pages, name } = lesson
+  const found: { code: Code; page?: number; message: string }[] = []
+  if (isCrowdedName(name) || NUMBERED.test(name)) found.push({ code: 'crowded-name', message: `"${name}" is a ${NUMBERED.test(name) ? 'numbered heading' : 'list of subjects'}, not a lesson.` })
+  if (pages.length >= 3 && pages[0]!.kind === 'text') found.push({ code: 'starts-telling', page: 0, message: 'The lesson starts by telling, and the learner has not tried anything yet.' })
+  if (pages.filter(showsCode).length >= 2 && !pages.some(writesCode)) found.push({ code: 'only-picks', message: 'The learner looks at code in this lesson, and never writes any.' })
+  const same = sameWay(earlier, lesson)
+  if (same) found.push({ code: 'one-mould', message: same })
   return found
 }
 
@@ -124,7 +163,7 @@ function lessonProblems(lesson: LessonDoc): { code: Code; page?: number; message
 export function craftProblems(course: Pick<CourseDoc, 'lessons'>, kinds: KindRegistry): Problem[] {
   const problem = (at: string, code: Code, message: string): Problem => ({ at, code, message, fix: craftFixes[code] })
   return course.lessons.flatMap((lesson, li) => [
-    ...lessonProblems(lesson).map(({ code, page, message }) => problem(`lessons[${li}]${page === undefined ? '' : `.pages[${page}]`}`, code, message)),
+    ...[...newLessonProblems(lesson, course.lessons.slice(0, li)), ...lessonProblems(lesson)].map(({ code, page, message }) => problem(`lessons[${li}]${page === undefined ? '' : `.pages[${page}]`}`, code, message)),
     ...lesson.pages.flatMap((page, pi) => pageProblems(page, kinds).map(({ code, field, message }) => problem(`lessons[${li}].pages[${pi}].input.${field}`, code, message))),
   ])
 }
@@ -145,8 +184,10 @@ export function craftProblemsAdded(before: CourseDoc, after: CourseDoc, kinds: K
     const { id } = after.lessons[Number(/\d+/.exec(at)![0])]!
     return code === 'reading-most' && before.lessons.some(lesson => lesson.id === id) && share(after, id) <= share(before, id)
   }
+  const had = new Set(before.lessons.map(lesson => lesson.id))
+  const ofOld = ({ at, code }: Problem) => NEW_LESSON.has(code) && had.has(after.lessons[Number(/\d+/.exec(at)![0])]!.id)
   const known = new Set(craftProblems(before, kinds).map(problem => keyOf(before, problem)))
-  return craftProblems(after, kinds).filter(problem => !known.has(keyOf(after, problem)) && !better(problem))
+  return craftProblems(after, kinds).filter(problem => !known.has(keyOf(after, problem)) && !ofOld(problem) && !better(problem))
 }
 
 /**
