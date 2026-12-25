@@ -29,8 +29,8 @@ test('a picture like none says which page to name', () => {
 
 test('an AI is told of every part of a drawing once, in a few thousand letters', () => {
   const { input } = readKind(builtInKinds(), 'take-hold') as { input: string }
-  expect(input.length).toBeLessThan(7500)
-  for (const part of ['point', 'line', 'arrow', 'angle', 'circle', 'box', 'shape', 'curve', 'grid', 'ruler', 'words', 'thing', 'turn', 'row', 'card', 'bars', 'balance', 'sum', 'table', 'beside']) expect(input.split(`{ type: "${part}"`)).toHaveLength(2)
+  expect(input.length).toBeLessThan(7900)
+  for (const part of ['point', 'line', 'arrow', 'angle', 'circle', 'dial', 'box', 'shape', 'curve', 'grid', 'ruler', 'words', 'thing', 'turn', 'row', 'card', 'bars', 'balance', 'sum', 'table', 'beside']) expect(input.split(`{ type: "${part}"`)).toHaveLength(2)
 })
 
 const said = (picture: object, goal: string) => {
@@ -88,4 +88,11 @@ test('a picture sent flat above a question can be like another', () => {
   const flat = [{ kind: 'keypad', before: [{ type: 'drawing', says: 'A.', draw: [door, { type: 'row', count: 3 }] }] }, { kind: 'keypad', before: { type: 'drawing', like: 0, says: 'B.', draw: { 1: { count: 5 } } } }]
   const { pages } = withPicturesLike(flat) as { pages: any[] }
   expect(pages[1].before).toEqual({ type: 'drawing', says: 'B.', draw: [door, { type: 'row', count: 5 }] })
+})
+
+test('a dial is a face, a hand and nothing else to send, and its hand can be held', () => {
+  const dial = (more: object) => ({ values: { h: { from: 1, to: 12, start: 10 } }, draw: [{ type: 'dial', numbers: 12, hand: 'h', hold: 'h', ...more }] })
+  expect(said(dial({}), 'h = 3')).toBe('')
+  expect(said(dial({ was: 'late' }), 'h = 3')).toContain('late')
+  expect(said(dial({ hand: 10 }), 'h = 3')).toContain('nothing of this thing moves with it')
 })

@@ -77,6 +77,14 @@
 .sx-draw .d-tap { cursor: pointer; outline: none; }
 .sx-draw .d-tap:focus-visible > g > rect { stroke: var(--draw-one); stroke-width: 3px; }
 
+/* A dial. Its hand has a body, and turns to where the answer puts it. */
+.sx-draw .d-face { fill: var(--sx-bg); stroke: var(--draw-ink); stroke-width: var(--draw-line); }
+.sx-draw .d-dialmarks { stroke: var(--draw-ink); stroke-width: var(--frame); }
+.sx-draw .d-hand { fill: var(--c, var(--draw-ink)); stroke: var(--c, var(--draw-ink)); }
+.sx-draw .d-hand[data-was] { opacity: 0.5; }
+.sx-draw .d-hand:not([data-held]) { transition: transform 760ms cubic-bezier(0.4, 0, 0.15, 1), fill 200ms ease, stroke 200ms ease; }
+.sx-draw text.d-dialnumber { stroke: none; font-weight: 600; }
+
 /* The small objects. A body is what they are made of, and only what matters in them is coloured. */
 .sx-draw .d-body { fill: var(--draw-body, var(--sx-tint-2)); stroke: var(--c, var(--draw-ink)); stroke-width: var(--frame); }
 .sx-draw .d-solid { fill: var(--c, var(--draw-ink)); }

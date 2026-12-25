@@ -359,4 +359,18 @@ export const WRITTEN: Written = {
     wrong: [{ say: 'With i at {i}, total is {i * (i + 1) / 2}.' }],
     why: 'Each run adds the next i: 1 + 2 + 3 + 4 = 10.',
   },
+  'd-clock': {
+    prompt: 'It is 10. Turn the hand 5 hours on.',
+    picture: { says: 'A clock. Its hand is at 10, and can be turned.', values: { h: { from: 1, to: 12, start: 10, name: 'Hour' } }, draw: [{ type: 'dial', numbers: 12, hand: 'h', was: 10, hold: 'h' }] },
+    goal: 'h = 3',
+    wrong: [{ if: 'h = 5', say: 'That is the 5 itself. Start at 10 and go on 5.' }, { say: 'From 10, count 11, 12, 1 and on until you have gone 5.' }],
+    why: 'After 12 the clock starts again at 1.\n10 + 5 − 12 = 3',
+  },
+  'd-fives': {
+    prompt: 'Count on 7 from 0. Where do you stop?',
+    picture: { says: 'A ring with the numbers 0 to 4, and a hand at 0 that can be turned.', values: { n: { from: 0, to: 4, name: 'Place' } }, draw: [{ type: 'dial', numbers: 5, first: 0, hand: 'n', hold: 'n' }] },
+    goal: 'n = 2',
+    wrong: [{ say: 'Five steps bring you back to 0. There are 2 more.' }],
+    why: 'Once round is 5, and 2 are left.',
+  },
 }

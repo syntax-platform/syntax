@@ -6,8 +6,9 @@ import type { AnswerLook } from '../../../course/pageTypes'
 import { around, placeLabels, type Blot, type Label, type Spot } from '../plot/labels'
 import { Hold, type Point } from './Hold'
 import type { Numbers, Stops } from './hand'
-import { dependsOn, endOf, frameOf, lay, lookOf, onGround, reach, sampleCurve, STANDS, wayOf, type Laid } from './laid'
+import { dependsOn, endOf, faceOf, frameOf, lay, lookOf, MIDDLE, onGround, reach, sampleCurve, STANDS, wayOf, type Laid } from './laid'
 import { partQuiet, type Spoken } from './light'
+import { DialFace } from './DialFace'
 import { SYMBOLS } from './symbols'
 
 export interface Handling {
@@ -250,6 +251,13 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
           <g style={{ '--c': 'var(--draw-ink)', pointerEvents: 'none' } as CSSProperties}><circle className="d-line" cx={p.x} cy={p.y} r={r} />{cut > 1 ? <path className="d-frame" d={Array.from({ length: cut }, (_, i) => `M${p.x} ${p.y}L${p.x + r * Math.sin(i * 2 * Math.PI / cut)} ${p.y - r * Math.cos(i * 2 * Math.PI / cut)}`).join('')} /> : null}</g>
         </g>)
         if (name) say(key, name, [{ x: p.x, y: p.y + r + style.number, anchor: 'middle' }, { x: p.x, y: p.y - r - style.number, anchor: 'middle' }, { ...p, anchor: 'middle', cost: cut > 1 ? 30 : 0 }], color)
+        break
+      }
+      case 'dial': {
+        const p = put(thing.at ?? MIDDLE), r = faceOf(thing, worth) * scale
+        for (let i = 0; i < 24; i += 1) blots.push({ x: p.x + r * Math.cos(i * Math.PI / 12), y: p.y + r * Math.sin(i * Math.PI / 12), r: 3 })
+        push(fills, <DialFace key={key} dial={thing} at={p} r={r} turn={-ground.turn} hand={amountOf(thing.hand, worth)} was={thing.was === undefined ? undefined : amountOf(thing.was, worth)} color={color} />)
+        if (name) say(key, name, [{ x: p.x, y: p.y + r + style.number, anchor: 'middle' }], '')
         break
       }
       case 'box': case 'shape': {
