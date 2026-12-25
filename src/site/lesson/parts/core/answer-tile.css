@@ -30,8 +30,6 @@
 @media (min-width: 640px) {
   .sx-lesson-page .sx-page-view ~ .sx-page-choices.sx-page-choices[data-pair] { --wide: var(--lesson-wide); --lesson-tall: var(--lesson-under); --large: 1.3; }
   .sx-lesson-page .sx-page-view ~ .sx-page-choices[data-pair] .sx-page-choice.sx-key-tile { padding-block: 6px; }
-  .sx-page-view:has(~ .sx-page-choices[data-pair]) { --below: calc(var(--lesson-under) + 3px + var(--lesson-between)); }
-  .sx-page-view:has(~ .sx-page-choices:not([data-pair])) { --below: calc(var(--rows) * 63px + (var(--rows) - 1) * var(--lesson-near) + var(--lesson-between)); }
   .sx-page-view ~ .sx-page-choices:not([data-pair]) { width: 100%; max-width: var(--lesson-w); margin-inline: auto; --lesson-tall: 63px; }
 }
 /* Over a list a picture would be a strip, so where there is the width they stand side by side under the question.

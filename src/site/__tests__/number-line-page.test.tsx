@@ -39,6 +39,17 @@ describe('A picture above a question', () => {
     expect(piece()!.textContent).toBe('7')
     expect(heard()).toBe('A hop of 7 from Dawn lands on Noon.')
   })
+  it('keeps the end of the goal in sight of an answer that goes past it', () => {
+    const longer = choices.map(choice => choice.id === 'b' ? { ...choice, label: '9 degrees' } : choice)
+    open({ ...page, input: { ...page.input, choices: longer } })
+    const end = () => picture().querySelector('.sx-line-end')
+    pick('b')
+    press()
+    expect(end()).not.toBeNull()
+    press()
+    expect(end()).toBeNull()
+  })
+
   it('fills in the name an answer says', () => {
     const cities = [['a', 'Dawn'], ['b', 'Noon'], ['c', 'Dusk']].map(([id, label]) => ({ id, label, hint: 'Further left is colder.' }))
     open({ ...page, before: [{ figure: { ...line, marks: [...line.marks, { at: 6, name: 'Dusk' }], hop: undefined } }], input: { prompt: 'Which was colder?', choices: cities, answer: 'a', why: 'It is further left.' } })

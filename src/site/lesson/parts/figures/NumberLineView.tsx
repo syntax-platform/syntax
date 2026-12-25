@@ -71,6 +71,7 @@ export function NumberLineView({ line, said, look }: { line: NumberLine; said: S
                 })}
               </div>
             ) : null}
+            {now?.look === 'again' && now.pieces.some(piece => (piece.to - asked.to) * Math.sign(asked.to - asked.from) > 0) ? <div className="sx-line-end" style={where({ '--p': part(asked.to) })} /> : null}
           </div>
         ) : null}
         {named ? (
