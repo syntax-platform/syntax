@@ -9,6 +9,8 @@ export const FACING = '(min-width: 80em) and (min-height: 36em)'
 export const LOOSE = '.sx-player, .sx-parts'
 /** Lines on a page: more is a wall of words even on a very tall screen, and fewer is no page. */
 const LINES = { most: 24, least: 6, loose: 12 }
+/** Lines a book gives up so that it ends on a right page, and the least such a last page is filled. */
+const EVEN = { give: 4, filled: 0.4 }
 
 /** The size of letter a reader set in their browser. The app has a fixed one, and what is long to read should not. */
 function tellLetter() {
@@ -67,12 +69,26 @@ export function usePages(passage: Passage, view: RefObject<HTMLElement | null>, 
       const tall = title?.offsetHeight ?? 0
       const head = facing?.matches ? Math.ceil(tall / line - 0.02) * line : tall
       if (title) title.style.minHeight = `${head}px`
-      const height = lines * line
-      const fits = (from: number, to: number) => {
+      let height = lines * line
+      const tallness = (from: number, to: number) => {
         showPieces(text, passage, from, to)
-        return text.offsetHeight <= height + 1
+        return text.offsetHeight
       }
-      const starts = cutPages(passage, fits)
+      const fits = (from: number, to: number) => tallness(from, to) <= height + 1
+      let starts = cutPages(passage, fits)
+      // A book that would end on a left page is made a little shorter, when that fills the right one too.
+      if (facing?.matches && starts.length > 1 && starts.length % 2) {
+        const even = starts.length + 1
+        let [filled, best] = [EVEN.filled, height]
+        for (let less = 1; less <= EVEN.give && lines - less >= LINES.least; less++) {
+          height = (lines - less) * line
+          const shorter = cutPages(passage, fits)
+          if (shorter.length !== even) continue
+          const last = tallness(shorter.at(-1)!, passage.pieces.length) / height
+          if (last > filled) [filled, best, starts] = [last, height, shorter]
+        }
+        height = best
+      }
       const long = new Set(starts.filter((from, i) => !fits(from, starts[i + 1] ?? passage.pieces.length)))
       // A text of one page is only as tall as its words.
       setCut({ starts, height: starts.length === 1 ? Math.min(height, text.offsetHeight) : height, head, long })
