@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barOf, claimInWords, claimOf, craftProblems, linksToDraw, reachOf, type CourseDoc } from '../src/index.js'
+import { barOf, claimInWords, claimOf, craftProblems, LessonEngine, linksToDraw, reachOf, type CourseDoc } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
 
 const week = [{ label: 'Mon', value: 12 }, { label: 'Tue', value: 18 }, { label: 'Wed', value: 23 }, { label: 'Thu', value: 9 }]
@@ -29,6 +29,7 @@ describe('a claim about the bars', () => {
 
   it('is said in words', () => {
     expect(claimInWords('Wed > Mon + Thu', week)).toBe('Wed is 23. Mon and Thu come to 21, 2 less.')
+    expect(claimInWords('Mon = 2 x Thu', week)).toBe('Mon is 12. 2 times Thu is 18, 6 more.')
     expect(claimInWords('Monday', week)).toBe('Mon is 12.')
     expect(claimInWords('None', week)).toBe('')
   })
@@ -54,4 +55,17 @@ describe('the checker', () => {
     expect(found('B', 'A', line)).toEqual([])
     expect(found('B', 'C', line)[0]).toMatch(/places are A, B/)
   })
+})
+
+describe('the reply to a wrong answer', () => {
+  const replyTo = (hint?: string) => {
+    const engine = new LessonEngine([{
+      id: 'p', kind: 'choose-one', before: [{ figure: { type: 'bars', title: 'Cups', bars: week } }],
+      input: { prompt: 'What do the bars say?', choices: [{ id: 'a', label: 'They fall at the end', shows: 'Wed > Thu' }, { id: 'b', label: 'They always grow', shows: 'Mon < Tue < Wed < Thu', hint }, { id: 'c', label: 'Mon' }, { id: 'd', label: 'Nothing' }], answer: 'a', why: 'They fall.' },
+    }], courseKinds())
+    const said = (value: string) => { engine.send({ type: 'answer', value }); const { note, hint } = engine.send({ type: 'check' }); return note || hint }
+    return [said('b'), said('c')]
+  }
+  it('says what the chart shows where nobody wrote a hint', () => expect(replyTo()).toEqual(['Wed is 23. Thu is 9, 14 less.', 'Mon is 12. Read the question once more.']))
+  it('never replaces a written hint', () => expect(replyTo('Look at Thursday.')[0]).toBe('Look at Thursday.'))
 })

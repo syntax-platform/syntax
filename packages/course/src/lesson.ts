@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import type { PageDoc } from './doc.js'
 import type { KindRegistry, Question } from './kinds.js'
-import type { ActionCall } from './parts/core/contract.js'
+import type { ActionCall, Verdict } from './parts/core/contract.js'
+import { pictureReply } from './figures/picture-reply.js'
 import { inOrder, shortHash } from './parts/core/signature.js'
 
 const Visit = z.object({
@@ -111,6 +112,12 @@ function outcomeOf(page: Page): PageOutcome {
   return v.phase === 'reveal' || v.repeat ? 'shown' : 'none'
 }
 
+/** The author's words come first, then what the picture shows of the answer, then what the kind says of any. */
+function noteOf({ doc, rules }: Page, answer: unknown, verdict: Verdict | null): string {
+  const seen = verdict?.outcome === 'wrong' && verdict.general ? pictureReply(doc, rules?.says?.(doc.input, answer) ?? null) : null
+  return seen ?? verdict?.note ?? ''
+}
+
 /** The next page is derived from unfinished visits. A reveal goes to the tail with a fresh answer. */
 export class LessonEngine {
   private readonly pages: Page[] = []
@@ -155,7 +162,7 @@ export class LessonEngine {
                 // An older save says a page was missed but not with what. The answer it kept is the last one.
                 if (!prior.tried.length) page.visit.tried = [prior.answer]
                 // The page may have a better reason by now.
-                page.visit.note = rules!.judge(doc.input, prior.answer)?.note ?? prior.note
+                page.visit.note = noteOf(page, prior.answer, rules!.judge(doc.input, prior.answer)) || prior.note
               }
               if (prior.phase === 'hint' && spent(page, page.visit.tried)) this.show(page)
               this.spent = saved.spent
@@ -234,7 +241,7 @@ export class LessonEngine {
         rightWords: over ? q?.rightWords(input) ?? '' : '',
         why: over ? q?.why(input) ?? '' : '',
         hints,
-        hint: hints[0] ?? null,
+        hint: hints[0] ?? (page && phase === 'hint' ? pictureReply(page.doc, q?.says?.(input, v!.answer) ?? null) : null),
         shownAnswer: over ? structuredClone(q?.reveal ? q.reveal(input, v!.answer) : v!.answer) : null,
       }
     } catch {
@@ -319,7 +326,7 @@ export class LessonEngine {
       v.note = verdict?.note || q.whyNoCheck?.(input, v.answer) || 'Complete the answer before checking it.'
       return
     }
-    v.note = verdict.note ?? ''
+    v.note = noteOf(page, v.answer, verdict)
     if (verdict.outcome === 'right') v.phase = 'right'
     else {
       // Work that takes many tries is never taken away: the answer is offered, and only shown when asked for.

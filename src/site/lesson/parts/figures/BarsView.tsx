@@ -10,13 +10,17 @@ type Bars = Extract<Figure, { type: 'bars' }>
 interface Over { pile?: BarSide; parts: { from: number; to: number; empty?: true }[] }
 
 /** A bar chart. A checked answer that names a bar colours it, and one that claims something about the bars is drawn into
- *  them. `may` is all that could be answered, so there is room for it from the start. */
-export function BarsView({ figure, said = null, look = 'asking', may = [] }: { figure: Bars; said?: Said; look?: AnswerLook; may?: readonly Said[] }) {
+ *  them. `may` is all that could be answered, so there is room for it from the start. While the learner tries again, the
+ *  last wrong answer (`past`) stays as a pale trace. */
+export function BarsView({ figure, said = null, look = 'asking', may = [], past = null }: { figure: Bars; said?: Said; look?: AnswerLook; may?: readonly Said[]; past?: Said }) {
   const { bars, title, unit } = figure
   const reach = reachOf(bars, may)
-  const shown = look === 'asking' ? null : said
+  const asking = look === 'asking'
+  const shown = asking ? past : said
   const links = linksToDraw(claimOf(shown, bars) ?? [])
-  const lit = links.length ? null : barOf(shown, bars)
+  const one = barOf(shown, bars)
+  // A true "is the same as" has no piece to colour, so the bar it speaks of is coloured itself.
+  const lit = links.length ? links.flatMap(({ left, op, right, holds }) => (holds && op === '=' ? [left, right] : [])).flatMap(side => (side.bars.length === 1 ? side.bars : [])) : one === null ? [] : [one]
 
   const over = bars.map((): Over => ({ parts: [] }))
   const levels = links.map(({ left, right }) => {
@@ -31,16 +35,16 @@ export function BarsView({ figure, said = null, look = 'asking', may = [] }: { f
   const box = (from: number, to: number) => ({ '--from': from / reach, '--part': (to - from) / reach }) as CSSProperties
 
   return (
-    <figure className="sx-figure sx-figure-bars" data-testid="bars" data-look={look}>
+    <figure className="sx-figure sx-figure-bars" data-testid="bars" data-look={asking && past !== null ? 'past' : look}>
       <span className="sx-sr" role="img" aria-label={figureInWords(figure)} />
-      <span className="sx-sr" role="status">{shown === null ? '' : claimInWords(shown, bars)}</span>
+      <span className="sx-sr" role="status">{asking || shown === null ? '' : claimInWords(shown, bars)}</span>
       <div className="sx-figure-plot" aria-hidden="true">
         {levels.map((level, i) => <span key={`${shown} ${i}`} className="sx-figure-level" style={{ '--from': level.at / reach, left: `${level.from * 100}%`, right: `${(1 - level.to) * 100}%` } as CSSProperties} />)}
         {bars.map((bar, i) => {
           const { pile, parts } = over[i]!
           let top = bar.value
           return (
-            <div className="sx-figure-col" key={i} data-lit={lit === i ? '' : undefined}>
+            <div className="sx-figure-col" key={i} data-lit={lit.includes(i) ? '' : undefined}>
               <span className="sx-figure-value">{sayNumber(pile?.value ?? bar.value)}</span>
               {pile ? <span className="sx-figure-room" style={box(bar.value, pile.value)} /> : null}
               <span className="sx-figure-bar" style={box(0, bar.value)}>{pile ? bar.value : null}</span>
