@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { builtInKinds, checkCourse, judgePlot, newCourse, parseFormula, plotInput, solvePlot, startValues, curvesAt, type PlotInput } from '../src/index.js'
+import { builtInKinds, checkCourse, judgePlot, missInWords, pointsMet, putIn, newCourse, parseFormula, plotInput, solvePlot, startValues, curvesAt, type PlotInput } from '../src/index.js'
 
 const kinds = builtInKinds()
 const example = kinds.get('plot')!.example as PlotInput
@@ -84,4 +84,61 @@ describe('the plot page', () => {
     const course = { ...newCourse('lines', 'Lines'), lessons: [{ id: 'one', name: 'One', pages: [{ id: 'p', kind: 'plot', input: example }] }] }
     expect(checkCourse(course, kinds).ok).toBe(true)
   })
+})
+
+describe('points judged one by one', () => {
+  const rule = plotInput.parse({
+    prompt: 'Place the values of 2x.', x: { min: 0, max: 5 }, y: { min: 0, max: 10 },
+    curves: [{ formula: '2x', after: true }],
+    points: [{ name: 'A', x: 1, y: 0, drag: 'y', step: 1 }, { name: 'B', x: 3, y: 0, drag: 'y', step: 1 }],
+    goal: { say: 'At 1 it is 2, at 3 it is 6.', all: [{ value: 'A.y', equals: 2 }, { value: 'B.y - f(3)', equals: 0 }] },
+  })
+  const at = (a: number, b: number) => pointsMet(rule, { 'A.x': 1, 'A.y': a, 'B.x': 3, 'B.y': b })
+  it('keeps the right one and leaves the wrong one', () => {
+    expect(at(2, 1)).toEqual(['A'])
+    expect(at(0, 6)).toEqual(['B'])
+    expect(at(2, 6)).toEqual(['A', 'B'])
+  })
+  const line = { ...rule, curves: [{ name: 'f', formula: 'A.y + (B.y - A.y) * x' }] as PlotInput['curves'] }
+  const two = { 'A.x': 1, 'A.y': 2, 'B.x': 3, 'B.y': 5 }
+  it('keeps an end of a line that is right by itself', () => {
+    expect(pointsMet({ ...line, goal: { say: 's', all: [{ value: 'A.y', equals: 2 }, { value: 'B.y', equals: 6 }] } }, two)).toEqual(['A'])
+  })
+  it('keeps none where the goal asks the line that both ends hold', () => {
+    expect(pointsMet({ ...line, goal: { say: 's', all: [{ value: 'f(0)', equals: 2 }, { value: 'B.y', equals: 6 }] } }, two)).toEqual([])
+  })
+  it('keeps none where two only matter together', () => {
+    expect(pointsMet({ ...rule, goal: { say: 's', all: [{ value: 'A.y + B.y', equals: 8 }] } }, { 'A.x': 1, 'A.y': 2, 'B.x': 3, 'B.y': 6 })).toEqual([])
+  })
+})
+
+describe('what the graph shows of a wrong point', () => {
+  const place = (extra: object) => plotInput.parse({ prompt: 'Place it.', x: { min: -4, max: 4 }, y: { min: -4, max: 4 }, ...extra })
+  const meet = place({ curves: [{ formula: 'x + 1' }, { name: 'g', formula: '3 - x' }], points: [{ name: 'P', x: -2, y: -2, step: 1 }], goal: { say: '(1, 2)', all: [{ value: 'P.x', equals: 1 }, { value: 'P.y', equals: 2 }] } })
+  const at = (x: number, y: number) => missInWords(meet, { 'P.x': x, 'P.y': y })
+  it('names the line it is on and the one it is not', () => {
+    expect(at(2, 1)).toBe('Your point is on the dashed line, and not on the blue line.')
+    expect(at(0, 1)).toBe('Your point is on the blue line, and not on the dashed line.')
+    expect(at(0, 0)).toBe('Your point is on neither line.')
+    expect(at(1, 2)).toBeNull()
+  })
+  const rule = (formula: string, goal: number, after = true) => place({ y: { min: -4, max: 12 }, curves: [{ formula, after }], points: [{ name: 'A', x: 2, y: 0, drag: 'y', step: 1 }], goal: { say: 's', all: [{ value: 'A.y', equals: goal }] } })
+  it('puts the number into a rule and does not work it out', () => {
+    expect(missInWords(rule('2x - 1', 3), { 'A.x': 2, 'A.y': 2 })).toBe('Your point is at height 2. When x is 2, the rule gives 2 × 2 − 1.')
+    expect(missInWords(rule('2x - 1', 3, false), { 'A.x': 2, 'A.y': 2 })).toBe('At 2, your point is below the line.')
+    expect(missInWords(rule('2x - 1', 5), { 'A.x': 2, 'A.y': 2 })).toBeNull()
+  })
+  it('calls points by their letters, and says how a line runs between two', () => {
+    const line = place({ y: { min: -2, max: 8 }, curves: [{ formula: 'A.y + (B.y - A.y) / 2 * x' }], points: [{ name: 'A', x: 0, y: 3, drag: 'y', step: 1 }, { name: 'B', x: 2, y: 3, drag: 'y', step: 1 }], goal: { say: 's', all: [{ value: 'A.y', equals: 1 }, { value: 'B.y', equals: 5 }] } })
+    const says = (a: number, b: number) => kinds.get('plot')!.question!.judge(line, { 'A.x': 0, 'A.y': a, 'B.x': 2, 'B.y': b })
+    expect(says(1, 4)).toEqual({ outcome: 'wrong', note: 'A is right. From A to B your line climbs 3 in two steps.' })
+    expect(says(3, 3)).toEqual({ outcome: 'wrong', note: 'From A to B your line stays level.' })
+    expect(says(2, 6)).toEqual({ outcome: 'wrong', note: '' })
+  })
+  it('tells the page of its longest replies, so there is room for them', () => {
+    const two = place({ y: { min: -2, max: 8 }, curves: [{ formula: '2x - 1', after: true }], points: [{ name: 'A', x: 1, y: 0, drag: 'y', step: 1 }, { name: 'B', x: 2, y: 0, drag: 'y', step: 1 }], goal: { say: 's', all: [{ value: 'A.y', equals: 1 }, { value: 'B.y', equals: 3 }] } })
+    expect(kinds.get('plot')!.question!.everyNote!(two)).toContain('A is right. B is at height 0. When x is 2, the rule gives 2 × 2 − 1.')
+    expect(kinds.get('plot')!.question!.everyNote!(meet)).toEqual(['Your point is on neither line.', 'Your point is on the blue line, and not on the dashed line.', 'Your point is on the dashed line, and not on the blue line.'])
+  })
+  it.each([['2x - 1', 2, '2 × 2 − 1'], ['(x-3)^2+1', 1, '(1 − 3)² + 1'], ['x^2', -3, '(−3)²'], ['-x + 4', 2, '−2 + 4'], ['3*x', -1, '3 × (−1)'], ['x', 2, null], ['sin(x)', 2, null], ['x^5', 2, null], ['4', 2, null]])('%s at %i', (formula, x, said) => expect(putIn(formula, x)).toBe(said))
 })

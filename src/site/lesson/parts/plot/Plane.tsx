@@ -1,13 +1,13 @@
 // The plane: grid, axes with their arrows and ticks, and the numbers. It never moves, so it is drawn once.
 import { memo } from 'react'
-import { clamp, format, ruling, type View } from './view'
+import type { AxisNumber } from './numbers'
+import { clamp, rulesOf, type View } from './view'
 
 const ARROW = 'M0.5 0Q-5 -1.6 -9.5 -5.2Q-7.6 0 -9.5 5.2Q-5 1.6 0.5 0Z'
 
-export const Plane = memo(function Plane({ view, across: acrossName, up: upName, grid }: { view: View; across: string; up: string; grid: boolean }) {
+export const Plane = memo(function Plane({ view, grid }: { view: View; grid: boolean }) {
   const { left, right, top, bottom, sx, sy } = view
-  const across = ruling(view.x, view.scale[0])
-  const up = ruling(view.y, view.scale[1])
+  const { across, up } = rulesOf(view)
   const axisX = clamp(sx(0), left, right)
   const axisY = clamp(sy(0), top, bottom)
   return (
@@ -18,16 +18,22 @@ export const Plane = memo(function Plane({ view, across: acrossName, up: upName,
       </g> : null}
       <g className="sx-plot-axes">
         <path d={`M${left} ${axisY}H${right + 6}M${axisX} ${bottom}V${top - 6}`} />
-        <path d={across.lines.filter(x => x !== 0 && sx(x) !== axisX).map(x => `M${sx(x)} ${axisY - 4.5}v9`).join('') + up.lines.filter(y => y !== 0 && sy(y) !== axisY).map(y => `M${axisX - 4.5} ${sy(y)}h9`).join('')} />
+        <path d={across.lines.filter(x => x !== 0 && sx(x) !== axisX).map(x => `M${sx(x)} ${axisY - 6}v12`).join('') + up.lines.filter(y => y !== 0 && sy(y) !== axisY).map(y => `M${axisX - 6} ${sy(y)}h12`).join('')} />
         <path className="sx-plot-arrow" d={ARROW} transform={`translate(${right + 13} ${axisY})`} />
         <path className="sx-plot-arrow" d={ARROW} transform={`translate(${axisX} ${top - 13}) rotate(-90)`} />
-        {acrossName ? <text className="sx-plot-axis-name" x={right + 14} y={axisY + 20} textAnchor="end">{acrossName}</text> : null}
-        {upName ? <text className="sx-plot-axis-name" x={axisX - 13} y={top - 8} textAnchor="end">{upName}</text> : null}
       </g>
-      <g className="sx-plot-numbers">
-        {across.numbered.filter(x => sx(x) < right - 8).map(x => <text key={`x${x}`} x={sx(x)} y={axisY + 18} textAnchor="middle">{format(x)}</text>)}
-        {up.numbered.filter(y => sy(y) > top + 8).map(y => <text key={`y${y}`} x={axisX - 10} y={sy(y) + 4} textAnchor="end">{format(y)}</text>)}
-      </g>
+    </g>
+  )
+})
+
+/** The numbers and the names of the axes, over whatever is drawn on the plane. */
+export const Numbers = memo(function Numbers({ view, numbers, across = '', up = '' }: { view: View; numbers: readonly AxisNumber[]; across?: string; up?: string }) {
+  const { left, right, top, bottom, sx, sy, text: size } = view
+  return (
+    <g className="sx-plot-numbers" fontSize={size} aria-hidden="true">
+      {across ? <text className="sx-plot-axis-name" x={right + 14} y={clamp(sy(0), top, bottom) - 13} textAnchor="end">{across}</text> : null}
+      {up ? <text className="sx-plot-axis-name" x={clamp(sx(0), left, right) + 13} y={top - 8}>{up}</text> : null}
+      {numbers.map(({ key, text, x, y, anchor }) => <text key={key} x={x} y={y} textAnchor={anchor}>{text}</text>)}
     </g>
   )
 })

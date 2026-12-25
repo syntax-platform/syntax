@@ -21,10 +21,11 @@ export { judge as judgeChooseMany } from './kinds/choose-many.js'
 export { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput } from './kinds/fill-gaps.js'
 export { judge as judgeMatchPairs } from './kinds/match-pairs.js'
 export { dealt, judge as judgePutInOrder, placesRight, pushedIn, shuffled } from './kinds/put-in-order.js'
-export { captionAt, curvesAt, judgePlot, movesOf, parseFormula, settled, shapesAt, solvePlot, startValues, plotInput, type PlacedShape, type PlotInput } from './kinds/plot.js'
+export { captionAt, curvesAt, judgePlot, missInWords, movesOf, parseFormula, pointsMet, putIn, settled, shapesAt, solvePlot, startValues, plotInput, type PlacedShape, type PlotInput } from './kinds/plot.js'
 
 export { drawCircuit, FOOT as CIRCUIT_FOOT, type Drawing, type Net } from './kinds/circuit.js'
 export { aimsOf, answerTo, chanceAt, circuitOf, kindOfControl, labelOf, resultsAt, meets, sayAim, sayValue, spanOf, startSetting, stopsOfControl, TRIES, type ChangeAndSeeControl, type ChangeAndSeeInput, type Setting } from './kinds/change-and-see.js'
+export { parseRule, shown, type Formula } from './kinds/formula.js'
 export { brokenClues, thingTiles, type SolveCluesAnswer, type SolveCluesInput } from './kinds/solve-clues.js'
 
 import type { Verdict, ActionCall, ActionOffer, Outcome } from './parts/core/contract.js'
@@ -198,7 +199,7 @@ export const chooseOneKind: KindDeclaration<{
       prompt: z.string().min(1, 'The question cannot be empty.').max(400),
       choices: z
         .array(z.object({ id: z.string().min(1), label: z.string().min(1).max(400, 'A choice is at most 400 characters. A few words is best.'), hint: z.string().min(1).max(200).optional(),
-          shows: z.string().trim().min(1).max(80).optional().describe('What this answer claims about the picture above, drawn into it after a check. Over a number line, the name of a place on it. Over a bar chart, one bar or a claim: "Wed > Mon + Thu", "Mon < Tue < Wed", "Tue = 2 x Thu". Leave it out where the label says it already.') }).strict())
+          shows: z.string().trim().min(1).max(80).optional().describe('What this answer claims about the picture above, drawn into it after a check. Over a number line, the name of a place on it. Over a graph with an "answer", what is drawn for it: "y = 2x + 1" or "(2, 3)". Over a bar chart, one bar or a claim: "Wed > Mon + Thu", "Mon < Tue < Wed", "Tue = 2 x Thu". Leave it out where the label says it already.') }).strict())
         .min(2, 'Give at least two choices.')
         .max(5, 'Give at most five choices.'),
       answer: z.string().min(1, 'Name the right choice by its id in "answer".'),

@@ -22,7 +22,7 @@ import { ChooseManyPage } from '../lesson/parts/choose-many/ChooseMany'
 import { FillGapsPage } from '../lesson/parts/fill-gaps/FillGaps'
 import { MatchPairsPage } from '../lesson/parts/match-pairs/MatchPairs'
 import { PutInOrderPage } from '../lesson/parts/put-in-order/PutInOrder'
-import { PlotPage } from '../lesson/parts/plot/PlotPage'
+import { GraphPicture, PlotPage } from '../lesson/parts/plot/PlotPage'
 import { ChangeAndSeePage } from '../lesson/parts/change-and-see/ChangeAndSee'
 import { SolveCluesPage } from '../lesson/parts/solve-clues/SolveClues'
 import { RunCodePage } from '../lesson/parts/code/RunCode'
@@ -137,7 +137,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
 
   return (
     <div className="sx-page-choose" data-testid="page-choose-one" data-figure={figures.length && !seen ? '' : undefined}>
-      <Question id={id} text={input.prompt} before={before.flatMap(item => ('text' in item ? [item.text] : [])).join('\n')} />
+      <Question id={id} text={input.prompt} before={wordsOf(before)} />
       {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} data-low={low || undefined} data-answers={answers || undefined} style={{ '--rows': input.choices.length, '--code-letters': lines.length ? Math.max(12, ...lines.map(line => line.length)) : undefined } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} />)}</div> : null}
       <div ref={group} className={pair['data-pair'] || seen ? 'sx-page-choices' : 'sx-page-choices sx-lesson-rows'} {...pair} style={{ ...pair.style, ...glad }} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
@@ -248,7 +248,6 @@ function useOwnFirst(evaluation: PageAnswer['evaluation'], drawable: boolean): b
 }
 
 function Content({ item, drawn }: { item: PageContent; drawn: Drawn }) {
-  const [answer, setAnswer] = useState<PageAnswer>({ evaluation: 'unsubmitted' })
   if ('text' in item) return <div className="sx-page-settings"><Setting text={item.text} /></div>
   if ('motion' in item) return (
     <div data-testid="page-graph"><DesignedGraph id={item.motion} /></div>
@@ -260,15 +259,17 @@ function Content({ item, drawn }: { item: PageContent; drawn: Drawn }) {
     if (figure.type === 'program') return <PartTokens><ProgramView figure={figure} lit={drawn.lit} /></PartTokens>
     return figure.type === 'number-line' ? <NumberLineView line={figure} {...drawn} /> : <PartTokens><FigureView figure={figure} {...drawn} /></PartTokens>
   }
-  return <PlotPage raw={item.plot} context={{ answer, setAnswer }} />
+  return <GraphPicture plot={item.plot} answer={item.answer} {...drawn} />
 }
 
 /** A drawing fills the room it is given, so it has to be given one. */
 const Roomy = ({ item, children }: { item: PageContent; children: ReactNode }) =>
   'figure' in item && item.figure.type === 'drawing' ? <div className="sx-page-view sx-lesson-view">{children}</div> : children
 
+/** Words over the picture. A graph from before may bring its own. */
+const wordsOf = (items: readonly PageContent[]) => items.flatMap(item => ('text' in item ? [item.text] : 'plot' in item ? item.plot.prompt || [] : [])).join('\n')
 /** Something to look at, which takes all the room there is. Code is read, and is as tall as its lines. */
-const isSeen = (item: PageContent) => 'picture' in item || ('figure' in item && item.figure.type !== 'code' && item.figure.type !== 'program')
+const isSeen = (item: PageContent) => 'picture' in item || 'plot' in item || ('figure' in item && item.figure.type !== 'code' && item.figure.type !== 'program')
 
 /** What a page puts before its question, for `Question` to place: its words as a setting, and its picture under it. */
 function aboveOf(page: PageDoc, context: PageContext): AboveParts {
@@ -277,7 +278,7 @@ function aboveOf(page: PageDoc, context: PageContext): AboveParts {
   const pictures = items.filter(item => !('text' in item))
   const drawn = drawnAnswer(page, context)
   return {
-    words: items.flatMap(item => ('text' in item ? [item.text] : [])).join('\n'),
+    words: wordsOf(items),
     picture: pictures.length ? <div className={pictures.some(isSeen) ? 'sx-page-view sx-lesson-view' : 'sx-page-read'}>{pictures.map((item, i) => <Content key={i} item={item} drawn={drawn} />)}</div> : null,
   }
 }

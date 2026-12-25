@@ -4,6 +4,7 @@
 import { answerOf, askedAgain, askedTwice, certainFaults, onlyPress, pointsBack, TIMES_ASKED, toldAbove } from './certain.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
 import { drawingFaults } from './drawing/check.js'
+import { GraphShown, graphTrouble } from './figures/graph.js'
 import { claimTrouble } from './figures/bar-claim.js'
 import { assemble, fillOfKey, shapeOf, type BuildFromTilesInput } from './parts/build-from-tiles/declaration.js'
 import { lineTrouble } from './figures/number-line.js'
@@ -45,10 +46,10 @@ export const craftFixes = {
   'asked-twice': 'Change what has to be done, not only the words or the numbers: ask it backwards, leave out a step, or bring in the next thing. Or drop it.',
   'python-error': 'Say SyntaxError, or show code that Python can read.',
   'not-code': 'Give each program its own code figure, with a text part before it for its name.',
-  'answers-unalike': 'Write them all the same way: only the numbers, with the unit in the question, or the unit on every one.',
   'drawing-wrong': 'Write every formula of the drawing with the names in its "values".',
-  'picture-false': 'Change the numbers of the line or its hop until the right answer lands where the question asks and every wrong one lands on the line.',
   'picture-claim': 'Write in "shows" what that answer claims about the bars, so that the right one is true and a wrong one is not, or leave "shows" out.',
+  'picture-false': 'Change the numbers of the picture until the right answer lands where the question asks and every wrong one can be seen on it.',
+  'answers-unalike': 'Write them all the same way: only the numbers, with the unit in the question, or the unit on every one.',
   'kind-not-offered': 'Send this page whole as another kind: {asks}.',
   'crowded-name': 'Name what happens in it, one thing: "Stop One Early". If it holds several subjects, make each its own lesson.',
 }
@@ -104,7 +105,8 @@ function everyLine({ line, equalTo, tiles, worked }: BuildFromTilesInput): strin
 /** What a picture above would show falsely, once the answers of this page are drawn into it. */
 function falsePicture(page: PageDoc, kinds: KindRegistry): string | null {
   const line = page.before?.map(part => ('figure' in part && part.figure.type === 'number-line' ? part.figure : null)).find(Boolean)
-  if (!line) return null
+  const graph = page.before?.map(part => ('plot' in part && part.answer ? { plot: GraphShown.parse(part.plot), answer: part.answer } : null)).find(Boolean)
+  if (!line && !graph) return null
   const kind = kinds.get(page.kind)
   // Some kinds work out their answers as they are read, and an author's own page does not carry them.
   const { data: input } = kind?.input.safeParse(page.input) ?? {}
@@ -116,7 +118,7 @@ function falsePicture(page: PageDoc, kinds: KindRegistry): string | null {
   const wrong = page.kind === 'choose-one' ? choices!.filter(choice => choice.id !== answer).map(choice => question!.says!(page.input, choice.id)) : []
   const all = page.kind === 'choose-many' ? [question!.says!(input, choices!.map(choice => choice.id))] : []
   const built = page.kind === 'build-from-tiles' ? everyLine(input as BuildFromTilesInput) : []
-  return lineTrouble(line, right, [...wrong, ...all, ...built])
+  return (line ? lineTrouble(line, right, [...wrong, ...all, ...built]) : null) ?? (graph ? graphTrouble(graph.plot, graph.answer, right, [...wrong, ...all, ...built]) : null)
 }
 
 /** What the picture above would show falsely, or cannot show, of what the answers claim. */
@@ -125,12 +127,13 @@ function falseClaim(page: PageDoc): string | null {
   const { answer, choices } = page.input as { answer: string; choices: Choice[] }
   if (!choices.some(choice => choice.shows)) return null
   const chart = page.before?.map(part => ('figure' in part && part.figure.type === 'bars' ? part.figure : null)).find(Boolean)
+  if (!chart && page.before?.some(part => 'plot' in part && part.answer)) return null
   const line = page.before?.map(part => ('figure' in part && part.figure.type === 'number-line' ? part.figure : null)).find(Boolean)
   if (line) {
     const lost = choices.find(choice => choice.shows && !line.marks.some(mark => mark.name === choice.shows))
     return lost ? `"${lost.shows}" is not a place with a name on this line. Its places are ${line.marks.map(mark => mark.name).join(', ') || 'none'}.` : null
   }
-  if (!chart) return 'An answer has "shows", and there is no bar chart or number line above to draw it into.'
+  if (!chart) return 'An answer has "shows", and there is no bar chart, number line or answering graph above to draw it into.'
   return claimTrouble(chart.bars, choices.find(choice => choice.id === answer)?.shows, choices.filter(choice => choice.id !== answer).map(choice => choice.shows))
 }
 
