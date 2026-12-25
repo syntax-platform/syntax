@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { PageDoc } from './doc.js'
 import type { KindRegistry, Question } from './kinds.js'
 import type { ActionCall } from './parts/core/contract.js'
+import { pictureReply } from './figures/picture-reply.js'
 import { inOrder, shortHash } from './parts/core/signature.js'
 
 const Visit = z.object({
@@ -234,7 +235,7 @@ export class LessonEngine {
         rightWords: over ? q?.rightWords(input) ?? '' : '',
         why: over ? q?.why(input) ?? '' : '',
         hints,
-        hint: hints[0] ?? null,
+        hint: hints[0] ?? (page && phase === 'hint' ? pictureReply(page.doc, q?.says?.(input, v!.answer) ?? null) : null),
         shownAnswer: over ? structuredClone(q?.reveal ? q.reveal(input, v!.answer) : v!.answer) : null,
       }
     } catch {
