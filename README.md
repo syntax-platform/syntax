@@ -1,68 +1,117 @@
-<a id="top"></a>
-
 <p align="center">
-  <a href="https://syntax1.one/">
-    <picture>
-      <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/syntax-platform/.github/main/assets/banners/a-keys-still-dark.svg" />
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/syntax-platform/.github/main/assets/banners/a-keys-still-light.svg" />
-      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/syntax-platform/.github/main/assets/banners/a-keys-dark.svg" />
-      <img alt="Syntax" src="https://raw.githubusercontent.com/syntax-platform/.github/main/assets/banners/a-keys-light.svg" />
-    </picture>
-  </a>
+  <a href="https://syntax1.one/"><img alt="Syntax's Home: the S in front of a pixel planet and asteroids" src=".github/readme/home.webp" width="100%" /></a>
 </p>
 
-<h3 align="center">Lessons you do, not lessons you read.</h3>
+<h1 align="center">Syntax</h1>
+
+<p align="center"><strong>Lessons you do, not lessons you read.</strong></p>
 
 <p align="center">
-  <a href="https://syntax1.one/"><img alt="Open Syntax" src="https://img.shields.io/badge/Open_Syntax-141414?style=for-the-badge" /></a>
-  <a href="https://beta.syntax1.one/"><img alt="Beta" src="https://img.shields.io/badge/Beta-141414?style=for-the-badge" /></a>
-  <a href="https://github.com/syntax-platform/syntax/issues"><img alt="Issues" src="https://img.shields.io/badge/Issues-141414?style=for-the-badge&logo=github&logoColor=white" /></a>
+  <a href="https://app.syntax1.one/">Open Syntax</a> ·
+  <a href="#make-a-course-with-your-ai">Make a Course</a> ·
+  <a href="docs/index.md">Docs</a> ·
+  <a href="https://github.com/syntax-platform/syntax/issues">Report a Problem</a>
 </p>
 
-Syntax is a free learning site. Each lesson is a short run of pages you work through: you pick an answer, drag a point on a graph, put steps in order or type a number, and when you get one wrong the page tells you why. There are eight courses in Math, Computing, Data and Science, open to everyone with no account. Progress is saved on your device, and signing in syncs it across devices.
+Syntax is a free place to learn by trying things. You drag a graph, put steps in order, build a line of maths or pick an answer. When you get one wrong, the page tells you what to look at and lets you try again.
 
-Courses are plain `.syntax` files. Anyone can write one, and Create helps you connect your own AI to write one for you.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/lesson-dark.webp" />
+  <img alt="A lesson page about sound. Moving the amplitude slider makes the wave on the graph taller" src=".github/readme/lesson-light.webp" width="100%" />
+</picture>
 
-## Where Things Are
+It works on a phone, with a mouse or with the keyboard alone.
 
-Work reaches `main` by pull request. Every merge becomes a numbered Beta at [beta.syntax1.one](https://beta.syntax1.one/), and the owner promotes a Beta to Stable at [app.syntax1.one](https://app.syntax1.one/) ([how releases work](docs/running/releases.md)).
+<p align="center">
+  <img alt="A wrong answer on a phone. The page says: Not yet. Count from the day after Wednesday. How many days are left after one week?" src=".github/readme/phone-wrong-answer.webp" width="31%" />
+  &nbsp;
+  <img alt="The sound lesson on a phone, in the dark" src=".github/readme/phone-graph.webp" width="31%" />
+  &nbsp;
+  <img alt="The Library on a phone, with a course open" src=".github/readme/phone-library.webp" width="31%" />
+</p>
 
-| Folder | What it holds |
-| :--- | :--- |
-| [`src/site/`](src/site) | The website: Home, Library, Profile, Search, Settings, the lesson player and Create. |
-| [`courses/`](courses) | Syntax's own courses, one `.syntax` file each. |
-| [`packages/course/`](packages/course) | The course core: the course format, its checker, checked edits with exact undo, and the `syntax-course` CLI. |
-| [`server/`](server) | The course server, which keeps signed-in people's courses with a change log. |
-| [`plan/`](plan) | The vision ([`VISION.md`](plan/VISION.md)) and the decisions with their reasons ([`DECISIONS.md`](plan/DECISIONS.md)). |
+## Try It
 
-## Run It
+Open [app.syntax1.one](https://app.syntax1.one/) and pick a lesson. You need no account. Your progress stays in your browser, and signing in brings it to your other devices.
 
-You need Node.js and npm.
+There are eight courses to start with, about circuits, charts, counting, clocks, orbits, sound, sorting, and springs. [Beta](https://beta.syntax1.one/) has the newest changes first.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/library-dark.webp" />
+  <img alt="The Library: courses on the left, and the lessons of Circuits That Decide on the right" src=".github/readme/library-light.webp" width="100%" />
+</picture>
+
+## Make a Course With Your AI
+
+1. Open [Create](https://app.syntax1.one/create), sign in and choose Claude, ChatGPT, Gemini or Claude Code. It shows the steps for each. Some AI apps allow this only on certain plans.
+2. Tell your AI what you want to learn, such as "Teach me how tides work".
+3. It plans the course and writes it. Syntax checks every page and sends back the ones that need fixing.
+4. Your course appears in Create. Keep it to yourself, or publish it to Community.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/create-dark.webp" />
+  <img alt="Create with Claude connected and four courses made" src=".github/readme/create-light.webp" width="100%" />
+</picture>
+
+You can also write one by hand. A course is a single `.syntax` file, and one command starts it and another checks it:
+
+```sh
+npx @syntax-platform/course new my-course "My Course"
+npx @syntax-platform/course check my-course.syntax
+```
+
+[Making a Course](docs/guides/making-a-course.md) explains the rest.
+
+## Run It Yourself
+
+You need [Node.js](https://nodejs.org/) 26 and npm.
 
 ```sh
 git clone https://github.com/syntax-platform/syntax.git
 cd syntax
-npm install
+npm ci
 npm run dev
 ```
 
-Open http://localhost:5189/.
+Open [localhost:5189](http://localhost:5189/). You are signed in to a practice account that exists only on your computer, with its own server and database, so there is nothing to set up. The first start takes longer because it installs the server.
 
 | Command | What it does |
 | :--- | :--- |
-| `npm run dev` | Starts the app on port 5189, signed in as Dev's own account, with the course server beside it. |
-| `npm test` | Runs the tests. |
-| `npm run build` | Checks types and builds the site. It must pass before a pull request. |
-| `npm run preview` | Serves the built site. |
+| `npm run dev` | Runs the app and its server |
+| `npm test` | Runs the tests |
+| `npm run build` | Checks the types and builds everything |
 
-To check a course file: `cd packages/course && npm install && npx syntax-course check ../../courses/sample-modular-clocks.syntax`. Syntax's own courses live in the official course repository, [syntax-official-extensions](https://github.com/syntax-platform/syntax-official-extensions/tree/main/courses); `npm ci` puts the files `courses/official.json` names in `courses/`. The server has its own steps in [`server/README.md`](server/README.md).
+[Working on Syntax](docs/running/development.md) has the rest.
 
-## Contributing
+## How the Parts Fit
 
-Open pull requests against `main`, small and one change each, with screenshots at desk and phone sizes in light and dark. Read [`AGENTS.md`](AGENTS.md) first.
+```mermaid
+flowchart LR
+  you(["You"]) --> app["The app<br/>src/site"]
+  ai(["Your AI"]) --> mcp["Syntax's MCP<br/>/mcp"]
+  app --> server["The server<br/>server"]
+  mcp --> server
+  app --> rules["The course rules<br/>packages/course"]
+  server --> rules
+```
 
-## License
+Everyone goes by the same rules. The app, the server and your AI all use `packages/course` to know what a course is and what is wrong with one.
 
-There is no license file yet, so the default copyright applies and nobody else may copy, change or share the code. The owner will choose one.
+| Folder | What is in it |
+| :--- | :--- |
+| [`src/site`](src/site) | The app: Home, Library, Community, Create and the lesson itself |
+| [`server`](server) | Accounts, saved courses, live changes, and the door your AI comes in by |
+| [`packages/course`](packages/course) | What a course is, the checker, and the command above |
+| [`website`](website) | The front page at [syntax1.one](https://syntax1.one/) |
+| [`docs`](docs/index.md) | Guides for learning, making courses and running Syntax |
+| [`plan`](plan) | What Syntax is trying to be, and the decisions behind it |
 
-<p align="right"><a href="#top">Back to top</a></p>
+## Help Out
+
+Found something wrong or confusing? [Open an issue](https://github.com/syntax-platform/syntax/issues) and say what you saw. To change the code, read [AGENTS.md](AGENTS.md) first. It is written for people and for AIs. Keep a pull request to one change, and add pictures if it changes the screen.
+
+## Licence
+
+**Syntax as a whole has no licence yet.** You can read the code here, but until there is one, you do not have permission to reuse or share it. The course rules in [`packages/course`](packages/course) are the exception: they are [Apache-2.0](packages/course/LICENSE), so you can use them in your own work.
+
+Syntax also contains other people's open work, and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) credits it. The planet and asteroids at the top are adapted from [pixel art by Emcee Flesher](https://opengameart.org/content/super-dead-space-gunner-merc-redux-space-junkyard-environment), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
