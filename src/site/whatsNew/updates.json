@@ -1,5 +1,32 @@
 [
   {
+    "id": "v0.2.24",
+    "version": "v0.2.24",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "A Course You Make",
+    "intro": "A course you made looks better on a phone.",
+    "parts": [
+      {
+        "title": "Changed",
+        "points": [
+          {
+            "lead": "Your course.",
+            "text": "Its picture has the whole width, Open has its own line, and Publish and Edit share the next."
+          },
+          {
+            "lead": "The front page.",
+            "text": "Its pictures show Syntax as it is now, with two tabs and a menu under your picture."
+          },
+          {
+            "lead": "The changelog.",
+            "text": "Every release on the website has its own changes under it, and small ones open when you press them."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.23",
     "version": "v0.2.23",
     "date": "2026-12-24",
