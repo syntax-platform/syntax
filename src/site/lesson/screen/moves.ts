@@ -6,29 +6,12 @@ const OUT = 'cubic-bezier(.2,.8,.2,1)'
 /** Room between the lowest answer and the shelf after a check. */
 const CLEAR = 12
 
-/** Leaves a picture of the old page fading out where it stood, so the new one can be there at once. */
-export function pageLeaves(stage: HTMLElement | null, column: HTMLElement | null): void {
-  if (!stage || !column || !column.animate) return
-  const ghost = column.cloneNode(true) as HTMLElement
-  for (const node of [ghost, ...ghost.querySelectorAll('[id], [data-testid], [role], [name]')]) {
-    for (const name of ['id', 'data-testid', 'role', 'name']) node.removeAttribute(name)
-  }
-  const place = column.getBoundingClientRect()
-  const box = stage.getBoundingClientRect()
-  ghost.inert = true
-  ghost.setAttribute('aria-hidden', 'true')
-  Object.assign(ghost.style, {
-    position: 'absolute', margin: '0', width: `${place.width}px`,
-    left: `${place.left - box.left}px`, top: `${place.top - box.top}px`,
-  })
-  // A holder cut to the stage, so an answer that was scrolled away does not show over the bar.
-  const holder = document.createElement('div')
-  holder.className = 'sx-lesson-ghost'
-  holder.style.height = `${box.height}px`
-  holder.append(ghost)
-  stage.parentElement!.append(holder)
-  holder.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-out', fill: 'forwards' })
-    .finished.catch(() => undefined).finally(() => holder.remove())
+/** The old page fades where it stood, so the new one can be there at once. */
+export function pageLeaves(stage: HTMLElement | null, gone: () => void): (() => void) | undefined {
+  if (!stage) return
+  const fade = stage.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-out', fill: 'forwards' })
+  fade.onfinish = gone
+  return () => fade.cancel()
 }
 
 export function pageArrives(column: HTMLElement | null): void {
@@ -39,11 +22,11 @@ export function pageArrives(column: HTMLElement | null): void {
 }
 
 /** Keeps the page where it was while the shelf is taller, so a check never moves the answers by centring them again. */
-export function useHeldPlace(column: RefObject<HTMLElement | null>, resting: boolean, pageKey: string): void {
-  const top = useRef<{ page: string; at: number } | null>(null)
+export function useHeldPlace(column: RefObject<HTMLElement | null>, seen: boolean, resting: boolean, onRest: (height: number) => void): void {
+  const top = useRef<number | null>(null)
   useLayoutEffect(() => {
     const el = column.current
-    if (!el) return
+    if (!el || !seen) return
     const rest = () => {
       el.style.marginTop = ''
       top.current = null
@@ -51,20 +34,21 @@ export function useHeldPlace(column: RefObject<HTMLElement | null>, resting: boo
     if (resting) {
       rest()
       const measure = () => {
-        top.current = { page: pageKey, at: parseFloat(getComputedStyle(el).marginTop) || 0 }
+        top.current = parseFloat(getComputedStyle(el).marginTop) || 0
+        onRest(el.parentElement!.clientHeight)
       }
       measure()
       // Figures and fonts arrive late and change the page's height.
       if (typeof ResizeObserver === 'undefined') return
       const watch = new ResizeObserver(measure)
       watch.observe(el)
-      if (el.parentElement) watch.observe(el.parentElement)
+      watch.observe(el.parentElement!)
       return () => watch.disconnect()
     }
-    if (top.current?.page === pageKey) el.style.marginTop = `${top.current.at}px`
+    if (top.current !== null) el.style.marginTop = `${top.current}px`
     window.addEventListener('resize', rest)
     return () => window.removeEventListener('resize', rest)
-  }, [column, resting, pageKey])
+  }, [column, seen, resting, onRest])
 }
 
 /** Scrolls the page until its lowest answer is clear of the shelf. Returns a way to stop. */

@@ -1,0 +1,25 @@
+/* The line with numbers. One look for every lesson that needs one. */
+.sx-ruler { --edge: 28px; --mark: 22px; width: 100%; padding-inline: var(--edge); box-sizing: border-box; user-select: none; -webkit-user-select: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sx-ruler-on { position: relative; }
+.sx-ruler-line { position: relative; height: 4px; margin-inline: calc(var(--edge) * -1); border-radius: 2px; background: var(--sx-ink); }
+.sx-ruler-line i { position: absolute; top: 2px; left: calc(var(--edge) + var(--p) * (100% - 2 * var(--edge)) - 1.5px); width: 3px; height: 14px; border-radius: 0 0 1.5px 1.5px; background: var(--sx-ink); }
+.sx-ruler-line [data-zero] { height: 20px; }
+.sx-ruler-numbers { position: relative; height: 34px; margin-top: 22px; font-size: var(--mark); line-height: 30px; font-weight: 500; color: var(--sx-ink); }
+.sx-ruler-numbers span, .sx-ruler-names span { position: absolute; top: 0; left: calc(var(--p) * 100%); transform: translateX(-50%); }
+.sx-ruler-numbers [data-named] { font-weight: 800; }
+.sx-ruler-numbers [data-now] { font-weight: 800; color: var(--sx-accent); }
+.sx-ruler-under { position: relative; }
+.sx-ruler-numbers [data-only='narrow'] { display: none; }
+.sx-ruler-names { position: relative; height: 30px; font-size: var(--words); line-height: 28px; font-weight: 600; color: var(--sx-ink-muted); }
+.sx-ruler-names[data-two] { height: 56px; }
+.sx-ruler-names span { top: calc(var(--row) * 26px); }
+.sx-ruler-names [data-side='left'] { transform: translateX(-20px); }
+.sx-ruler-names [data-side='right'] { transform: translateX(calc(20px - 100%)); }
+
+@media (max-width: 639px) {
+  .sx-ruler { --edge: 16px; --mark: 18px; }
+  .sx-ruler-line [data-quiet] { height: 9px; opacity: 0.45; }
+  .sx-ruler-numbers { margin-top: 18px; height: 28px; line-height: 26px; }
+  .sx-ruler-numbers [data-only='wide'] { display: none; }
+  .sx-ruler-numbers [data-only='narrow'] { display: inline; }
+}

@@ -11,6 +11,7 @@ export function useSlide(root: RefObject<HTMLElement | null>, selector: string, 
   const last = useRef(new Map<HTMLElement, { x: number; y: number }>())
   const carried = useRef<Map<HTMLElement, { x: number; y: number }> | null>(null)
   const running = useRef(new Map<HTMLElement, Animation>())
+  const size = useRef('')
   const pieces = () => [...(root.current?.querySelectorAll<HTMLElement>(selector) ?? [])]
 
   useLayoutEffect(() => {
@@ -18,11 +19,15 @@ export function useSlide(root: RefObject<HTMLElement | null>, selector: string, 
     const lead = carried.current
     carried.current = null
     last.current = new Map()
+    // A page that was given another size (fit.ts) has its pieces elsewhere, and none of them moved.
+    const fit = root.current ? getComputedStyle(root.current).getPropertyValue('--fit') : ''
+    const resized = size.current !== fit
+    size.current = fit
     for (const piece of pieces()) {
       const now = { x: piece.offsetLeft, y: piece.offsetTop }
       last.current.set(piece, now)
       const was = before.get(piece)
-      if (!was) continue
+      if (!was || resized) continue
       const by = lead?.get(piece) ?? { x: 0, y: 0 }
       const dx = was.x + by.x - now.x
       const dy = was.y + by.y - now.y

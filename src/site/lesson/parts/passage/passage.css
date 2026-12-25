@@ -1,0 +1,162 @@
+/* A long text, set as a book is: one size of words, whole lines, a paragraph that starts a little further in and no gaps,
+   so more is on a page and the lines of two pages stand level. Every size is in lesson/sizes.css. */
+.sx-passage-text {
+  color: var(--sx-ink);
+  font-size: var(--lesson-read);
+  line-height: var(--lesson-read-line);
+  font-weight: 400;
+  word-spacing: 0.03em;
+  overflow-wrap: break-word;
+  text-align: start;
+}
+.sx-passage-text [hidden] { display: none; }
+.sx-passage-text p { margin: 0; }
+.sx-passage-words { text-indent: 1.35em; }
+.sx-passage-words[data-first], .sx-passage-heading + .sx-passage-words, .sx-passage-lines + .sx-passage-words { text-indent: 0; }
+.sx-passage-lines:not([data-first]), .sx-passage-text .sx-passage-heading:not([data-first]) { margin-top: calc(var(--lesson-read-line) * 1em); }
+.sx-passage-lines + .sx-passage-words:not([data-first]) { margin-top: calc(var(--lesson-read-line) * 1em); }
+.sx-passage-text .sx-passage-heading { margin: 0; font: inherit; font-weight: 700; letter-spacing: -0.01em; }
+.sx-passage-text strong { font-weight: 650; }
+
+.sx-passage-head { box-sizing: border-box; }
+.sx-passage-title { margin: 0; font-size: 1.75em; line-height: 1.18; font-weight: 700; letter-spacing: -0.024em; word-spacing: 0; text-wrap: balance; }
+.sx-passage-text .sx-passage-by { display: flex; flex-wrap: wrap; gap: 0 0.7em; padding-bottom: 1.4em; color: var(--sx-ink-muted); font-size: 0.8em; line-height: 1.5; }
+.sx-passage-title + .sx-passage-by { margin-top: 0.5em; }
+.sx-passage-title:last-child { padding-bottom: 0.5em; }
+.sx-passage-author { color: var(--sx-ink); font-weight: 600; }
+
+/* A line of a poem keeps its place. One too long for the page goes on a little further in. */
+.sx-passage-line { position: relative; display: block; padding-left: 1.4em; text-indent: -1.4em; white-space: pre-wrap; text-wrap: wrap; }
+[data-form='poem'] .sx-passage-line { padding-left: 3.2em; }
+[data-form='poem'] .sx-passage-head { padding-left: 1.8em; }
+.sx-passage-number { position: absolute; left: 0; width: 1.5em; color: var(--sx-ink-subtle); font-size: 0.75em; line-height: calc(var(--lesson-read-line) * 1em / 0.75); text-align: right; text-indent: 0; font-variant-numeric: tabular-nums; user-select: none; }
+
+:is(.sx-passage-text, .sx-passage-quote) mark { padding: 0.12em 0; border-radius: 3px; background: color-mix(in srgb, var(--sx-accent) 17%, transparent); color: inherit; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+:root[data-theme='dark'] :is(.sx-passage-text, .sx-passage-quote) mark { background: color-mix(in srgb, var(--sx-accent) 34%, transparent); }
+
+/* ---- The pages ---- */
+.sx-leaves { position: relative; flex: 1 1 0; min-height: 0; box-sizing: border-box; overflow: hidden; touch-action: pan-y pinch-zoom; }
+.sx-leaf-track { position: relative; }
+.sx-leaf { position: absolute; top: 0; bottom: 0; width: 100%; display: flex; justify-content: center; gap: var(--lesson-gutter); box-sizing: border-box; padding: 0 var(--side, 24px); }
+.sx-leaf:focus { outline: none; }
+.sx-leaf:not([data-open]) { visibility: hidden; }
+[data-moving=''] > .sx-leaf { visibility: visible; }
+[data-moving=''] { will-change: transform; }
+.sx-leaf-page { flex: 0 1 var(--lesson-leaf); width: var(--lesson-leaf); min-width: 0; }
+.sx-leaf-page[data-long] { overflow: hidden auto; overscroll-behavior: contain; }
+/* Measured, never seen. It is as wide as a page. */
+.sx-leaf-copy { position: absolute; top: 0; left: var(--side, 24px); max-width: calc(100% - 2 * var(--side, 24px)); visibility: hidden; pointer-events: none; }
+
+/* It has the frame to itself: the same margin over the first line of every page, and no room kept for a verdict. */
+.sx-lesson-stage:has(.sx-passage) { padding: 52px 0 12px; overflow: hidden; }
+.sx-lesson-column:has(.sx-passage) { display: flex; flex-direction: column; max-width: none; margin: 0; padding: 0; }
+.sx-lesson-column:has(.sx-passage) .sx-lesson-page, .sx-passage { flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; }
+.sx-lesson-frame:has([data-stand='here'] .sx-passage) .sx-lesson-note[data-empty] { min-height: 0; padding: 0; }
+/* On a computer a text of one page stands a little over the middle. */
+@media (min-width: 640px) { .sx-passage > .sx-leaves[data-one] { display: grid; align-content: safe center; padding-bottom: 6svh; } }
+[data-one][data-form='poem'] .sx-leaf-page:not(.sx-leaf-copy) { flex: 0 1 auto; width: auto; }
+
+/* ---- Under them, in one row: Back, the button, the place ---- */
+.sx-turn-back, .sx-turn-place { position: absolute; bottom: 24px; height: 52px; }
+.sx-turn-back { left: calc(50% - var(--row, (var(--lesson-leaf) + var(--lesson-gutter) / 2))); }
+.sx-turn-back > span { box-sizing: border-box; height: 48px; padding: 0 14px 0 10px; }
+.sx-turn-back b { font-weight: inherit; }
+.sx-turn-place { right: calc(50% - var(--row, (var(--lesson-leaf) + var(--lesson-gutter) / 2))); display: flex; align-items: center; margin: 0; color: var(--sx-ink-muted); font-size: 15px; line-height: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* A phone on its side has the button at the right, under the thumb, and these stand over it. */
+@media (min-width: 640px) and (max-height: 500px) {
+  .sx-lesson:not(.sx-player *) .sx-turn-back, .sx-lesson:not(.sx-player *) .sx-turn-place { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .sx-lesson:not(.sx-player *) .sx-turn-back { left: 20px; }
+  .sx-lesson:not(.sx-player *) .sx-turn-place { right: max(20px, env(safe-area-inset-right, 0px)); }
+}
+
+/* ---- From a question ---- */
+.sx-passage-link {
+  display: block;
+  width: 100%;
+  margin: 0 0 var(--lesson-between);
+  padding: 0;
+  border: 2px solid var(--sx-tint-3);
+  border-radius: 16px;
+  background: none;
+  color: var(--sx-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+.sx-passage-link:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 3px; }
+.sx-passage-name { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px; color: var(--sx-ink-muted); font-size: 15px; line-height: 20px; font-weight: 600; }
+.sx-passage-name > :nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx-passage-name svg { flex: none; width: 18px; height: 18px; }
+.sx-passage-do { color: var(--sx-ink); text-decoration: underline; text-underline-offset: 3px; }
+.sx-passage-quote { display: -webkit-box; overflow: hidden; margin: 12px 14px 4px; font-size: 1rem; line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
+.sx-passage-quote[data-form] .sx-passage-line { padding-left: 1.4em; }
+@media (hover: hover) { .sx-passage-link:hover { background: var(--sx-tint-1); } }
+
+/* The left page of the book stays where it was, to the pixel, and the question takes the right one. */
+.sx-lesson-frame:has(> .sx-passage-beside) { display: grid; grid-template: minmax(0, 1fr) auto / var(--book) minmax(0, 1fr); }
+/* The stages keep the whole frame, so a page that leaves does it where it stood. */
+.sx-lesson-frame { --book: calc(var(--lesson-leaf) + 90px); }
+.sx-lesson-frame:has(> .sx-passage-beside) > .sx-lesson-stages { grid-area: 1 / 1 / 2 / 3; }
+.sx-lesson-stages > .sx-lesson-stage[data-beside] { --taken: 376px; left: var(--book); padding: 52px 44px 12px; }
+.sx-lesson-frame:has(> .sx-passage-beside) > .sx-lesson-shelf { grid-area: 2 / 2; }
+.sx-lesson-stage[data-beside] .sx-lesson-column { max-width: var(--lesson-leaf); margin: 0 auto; }
+/* The question's first line is level with the title, and its answers have the room a page has. */
+.sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-stage:is(:has(.sx-passage), [data-beside]) .sx-lesson-column::before { display: none; }
+.sx-passage-beside { position: relative; z-index: 3; grid-area: 1 / 1 / 3 / 2; display: flex; flex-direction: column; box-sizing: border-box; min-width: 0; min-height: 0; padding-top: 52px; border-right: 2px solid var(--sx-tint-3); background: var(--sx-bg); }
+.sx-passage-beside .sx-leaf { justify-content: flex-end; padding: 0 44px; }
+.sx-passage-beside .sx-leaf-copy { left: 44px; max-width: none; }
+.sx-beside-foot { flex: none; display: flex; align-items: center; gap: 8px; box-sizing: border-box; height: 76px; margin-top: 12px; padding: 0 44px 24px; }
+.sx-beside-foot .sx-key-tool[aria-disabled='true'] { opacity: 0.35; cursor: default; }
+.sx-beside-place { margin: 0 0 0 8px; color: var(--sx-ink-muted); font-size: 15px; line-height: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.sx-beside-foot .sx-lesson-quiet { margin: 0 -16px 0 auto; }
+@media (min-width: 80em) and (min-height: 36em) {
+  .sx-lesson-frame { --book: 50%; }
+  .sx-passage-beside .sx-leaf { padding: 0 calc(var(--lesson-gutter) / 2 - 2px) 0 0; }
+  .sx-beside-foot { padding-inline: calc(100% - var(--lesson-leaf) - var(--lesson-gutter) / 2 + 2px) calc(var(--lesson-gutter) / 2 - 2px); }
+  .sx-lesson-stages > .sx-lesson-stage[data-beside] { padding-inline: calc(var(--lesson-gutter) / 2) 24px; }
+  .sx-lesson-stage[data-beside] .sx-lesson-column { margin: 0; }
+}
+/* The big button there is taller, and the page beside a question ends where it did. */
+@media (min-width: 1200px) and (min-height: 760px) { .sx-beside-foot { margin-top: 20px; } }
+@media not all and (min-width: 80em) and (min-height: 36em) {
+  /* Never so near that Back goes under the button. */
+  .sx-lesson { --row: min(50% - 24px, max(var(--lesson-leaf) / 2, 290px)); }
+}
+@media (min-width: 900px) and (max-height: 759px) {
+  .sx-lesson-stage:has(.sx-passage) { padding-top: 40px; }
+  .sx-lesson-stages > .sx-lesson-stage[data-beside], .sx-passage-beside { padding-top: 40px; }
+  .sx-lesson-stages > .sx-lesson-stage[data-beside] { --taken: 306px; }
+  .sx-turn-back, .sx-turn-place { bottom: 16px; }
+  .sx-beside-foot { height: 68px; padding-bottom: 16px; }
+}
+
+@media (max-width: 639px) {
+  .sx-lesson-stage:has(.sx-passage) { padding: 28px 0 10px; }
+  .sx-lesson-column:has(.sx-passage) { height: 100%; }
+  .sx-lesson-page > .sx-passage:last-child { flex: 1 1 0; }
+  [data-form='poem'] .sx-passage-line { padding-left: 2.6em; }
+  [data-form='poem'] .sx-passage-head { padding-left: 1.2em; }
+  .sx-passage-number { left: -0.5em; }
+  .sx-turn-back, .sx-turn-place { bottom: calc(clamp(10px, 2.3svh, 16px) + env(safe-area-inset-bottom, 0px)); }
+  .sx-turn-back { left: var(--side); }
+  .sx-turn-back, .sx-turn-place { height: 60px; }
+  .sx-turn-back > span { width: 56px; height: 56px; padding: 0; border-radius: 18px; }
+  .sx-turn-back b { display: none; }
+  .sx-turn-place { right: var(--side); justify-content: center; width: 56px; font-size: 14px; white-space: nowrap; }
+  .sx-lesson-shelf:has(> .sx-turn-place) > .sx-key { width: calc(100% - 136px); }
+  /* As wide as the page was. */
+  .sx-sheet .sx-passage-whole { margin-inline: -4px; }
+  .sx-sheet:has(.sx-passage-whole) .sx-sheet-title { margin-left: -4px; }
+}
+.sx-sheet .sx-passage-whole { padding-bottom: 24px; }
+
+/* A chat gives no height, so the pages have their own. */
+.sx-player .sx-lesson-stage:has(.sx-passage) { padding: 20px 0 16px; overflow: visible; }
+.sx-player .sx-lesson-column:has(.sx-passage) { display: block; max-width: none; height: auto; }
+:is(.sx-player, .sx-parts) .sx-leaves { flex: none; }
+.sx-player { --row: min(50% - var(--side), 16 * var(--lesson-read)); }
+.sx-player :is(.sx-turn-back, .sx-turn-place) { bottom: 20px; }
+.sx-parts :is(.sx-turn-back, .sx-turn-place) { position: static; }
+.sx-parts .sx-passage { flex: none; --side: 0px; --lesson-leaf: 100%; }

@@ -8,10 +8,9 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, craftProblems, craftProblemsAdded, kindInShort, listKinds, listOps, mixChoices, readKind, spellOut, taskOf, upgradeCourse, type CourseDoc, type OpCall } from '@syntax-platform/course'
+import { applyOps, checkCourse, craftProblems, craftProblemsAdded, kindInShort, listKinds, listOps, mixChoices, passagesInOps, readKind, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { pictureFor } from '@syntax-platform/course/pictures'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
-import { courseKinds } from '@syntax-platform/course/parts'
 import { shownCodeProblems, workCourse } from '@syntax-platform/course/work'
 import { workEdits } from './workEdits.ts'
 import type { Db } from './db/index.ts'
@@ -22,14 +21,13 @@ import { makersOf } from './makers.ts'
 import { claimRun, connectionActive, connectionRevoked, placeFromOps, wrongRun } from './runs.ts'
 import { log } from './log.ts'
 import { lastRunByCourse } from './notes.ts'
+import { kinds, kindsFor, linesNotShown, showsPassages } from './tools.ts'
 import { ensureUser } from './users.ts'
 
 export { events, type Actor, type Change, type CourseEvent, type Done, type Fail, type RunStatus, type RunSummary } from './events.ts'
 export { makerForOwner, makerInfo, publicMakerId, readPublicProfile, setMakerName } from './makers.ts'
 export { listAccountRuns, listRuns, readRun, recoverRuns, setRun, stopRunsForConnection } from './runs.ts'
 export { allowPublish, mayPublish, publishAllowed, publishCourse, readRelease, unpublishCourse } from './releases.ts'
-
-export const kinds = courseKinds()
 
 export { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
 export type LinkAccess = (typeof LINK_ACCESS)[number]
@@ -411,17 +409,22 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
     const long = tooMuchAtOnce(actor, all.filter(call => call.op === 'lesson.add').length, all.some(call => call.op === 'course.replace'))
     if (long) return long
     // Work only new edits. The inverse and replay operations in the log already have answers.
-    const prepared = workEdits(current.course, spellOut(ops).map(sculpted))
+    const edits = spellOut(ops).map(sculpted)
+    // A person's edits are on their screen already, as they made them.
+    const { calls, notes } = actor.kind === 'person' || !showsPassages(actor) ? { calls: edits, notes: [] } : passagesInOps(current.course, edits)
+    const prepared = workEdits(current.course, calls)
     if (!prepared.ok) {
       log('warn', 'course.ops_refused', { courseId, fix: prepared.error, actor })
       return { ...fail(422, prepared.error), problems: prepared.problems }
     }
-    const plan = { kind: 'edit' as const, ...(summary ? { summary: summary.slice(0, 200) } : {}) }
+    // Every released MCP reads the summary back to its AI, so what was changed for it is said there.
+    const said = notes.length ? `${notes[0]} ${summary ?? ''}`.trim() : summary
+    const plan = { kind: 'edit' as const, ...(said ? { summary: said.slice(0, 200) } : {}) }
     if (actor.kind === 'person') return { ops: prepared.ops, ...plan }
     return {
       ops: mixNewChoices(prepared.ops), ...plan,
       review(after) {
-        const problems = craftProblemsAdded(current.course, after, kinds)
+        const problems = [...linesNotShown(actor, after, current.course), ...craftProblemsAdded(current.course, after, kinds)]
         if (!problems.length) return null
         log('warn', 'course.craft_refused', { courseId, codes: [...new Set(problems.map(p => p.code))], problems: problems.length })
         return { ...fail(422, 'This would work, but the learner would not learn much from it.'), problems, next: 'Nothing was saved. Fix every line above and send the edit again.' }
@@ -617,12 +620,18 @@ const mixNewChoices = (ops: OpCall[]): OpCall[] => ops.map(call => {
 })
 
 /** A course as a save reads it: upgraded, worked out, then checked by the core. An AI's course must also teach. */
-function prepareCourse(input: unknown, actor?: Pick<Actor, 'kind'>) {
+function prepareCourse(input: unknown, actor?: Pick<Actor, 'kind' | 'tools'>) {
   const upgraded = upgradeCourse(input)
+  // A person's course may have been saved on their device long ago, and stays as it is.
+  if (actor?.kind !== 'person' && showsPassages(actor)) {
+    const { course, notes } = withPassages(upgraded.input)
+    upgraded.input = course
+    upgraded.notes.push(...notes)
+  }
   const worked = workCourse(upgraded.input)
   const checked = worked.problems.length ? { ok: false as const, problems: worked.problems, warnings: [] } : checkCourse(worked.course, kinds)
   if (checked.ok && actor && actor.kind !== 'person') {
-    const problems = [...shownCodeProblems(checked.course), ...craftProblems(checked.course, kinds)]
+    const problems = [...linesNotShown(actor, checked.course), ...shownCodeProblems(checked.course), ...craftProblems(checked.course, kinds)]
     if (problems.length) return { ok: false as const, problems, warnings: checked.warnings, notes: upgraded.notes }
     checked.course.lessons = checked.course.lessons.map(lesson => ({ ...lesson, pages: lesson.pages.map(mixChoices) }))
   }
@@ -630,7 +639,7 @@ function prepareCourse(input: unknown, actor?: Pick<Actor, 'kind'>) {
 }
 
 /** The whole course as a save would see it. Writes nothing. */
-export function checkWholeCourse(input: unknown, actor?: Pick<Actor, 'kind'>) {
+export function checkWholeCourse(input: unknown, actor?: Pick<Actor, 'kind' | 'tools'>) {
   const checked = prepareCourse(input, actor)
   if (!checked.ok) log('info', 'course.check_found_problems', { problems: checked.problems.length, first: checked.problems[0]?.at })
   return { ok: checked.ok, problems: checked.ok ? [] : checked.problems, warnings: checked.warnings, notes: checked.notes }
@@ -644,18 +653,18 @@ const referenceVersion = createHash('sha256')
   .slice(0, 12)
 
 /** Every kind and every edit, a line each. */
-export const kindList = () => ({ version: referenceVersion, ...listKinds(kinds) })
+export const kindList = (actor?: Actor | null) => ({ version: referenceVersion, ...listKinds(kindsFor(actor)) })
 
 /** One kind whole, or several named with commas, each in short. */
-export function kindOf(name: string): Done<{ version: string }> {
+export function kindOf(name: string, actor?: Actor | null): Done<{ version: string }> {
   const names = [...new Set(name.split(',').map(part => part.trim()).filter(Boolean))]
   if (names.length > 1) {
     const missing = names.find(one => !kinds.get(one))
-    if (missing) return kindOf(missing)
+    if (missing) return kindOf(missing, actor)
     return { ok: true, version: referenceVersion, kinds: names.map(one => kindInShort(kinds, one)), more: 'Ask for one kind alone to read what each field is for.' } as Done<{ version: string }>
   }
   const kind = readKind(kinds, name)
-  if (!kind) return fail(404, `There is no page kind "${name}". The kinds are: ${kinds.names().join(', ')}.`)
+  if (!kind) return fail(404, `There is no page kind "${name}". The kinds are: ${kindsFor(actor).names().join(', ')}.`)
   return { ok: true, version: referenceVersion, ...kind }
 }
 

@@ -5,6 +5,7 @@
 // stored: they are the lessons in groups of `levelSize`, so moving a lesson can never leave a level empty.
 import { z } from 'zod'
 import { DESIGNED_GRAPHS, SCHEMA_VERSION, type DesignedGraph } from './upgrade.js'
+import { NumberLine } from './figures/number-line.js'
 import { Figure } from './parts/core/figure.js'
 import { SUBJECT_SHELVES } from './subjects.js'
 import { plotInput } from './kinds/plot.js'
@@ -12,7 +13,7 @@ import { plotInput } from './kinds/plot.js'
 export const PageContent = z.union([
   z.strictObject({ motion: z.enum(Object.keys(DESIGNED_GRAPHS) as [DesignedGraph, ...DesignedGraph[]]) }),
   z.strictObject({ text: z.string().min(1) }),
-  z.strictObject({ figure: Figure }),
+  z.strictObject({ figure: z.discriminatedUnion('type', [Figure, NumberLine]) }),
   z.strictObject({ plot: plotInput.refine(plot => !plot.goal, 'Put the goal on the main plot. A figure cannot ask a second question.') }),
   z.strictObject({ picture: z.string().url().regex(/^https:/), alt: z.string().trim().min(1) }),
 ])
@@ -46,6 +47,8 @@ export const Page = z
   .object({
     id: Id,
     before: z.array(PageContent).optional(),
+    /** Words of the passage before this page that it asks about, copied exactly. They are shown marked. */
+    mark: z.union([z.string().trim().min(1).max(600), z.array(z.string().trim().min(1).max(600)).min(1).max(4)]).optional(),
     /** The component kind, as declared in the kind registry: "text", "choose-one", "keypad". */
     kind: z.string().min(1, 'A page needs a kind.'),
     /** One line telling the learner what to do. Left out, the kind's usual line is used. */

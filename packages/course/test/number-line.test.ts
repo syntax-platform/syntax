@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest'
+import { checkCourse, craftProblems, landingInWords, lineInWords, type CourseDoc, type NumberLine } from '../src/index.js'
+import { numberIn } from '../src/said-number.js'
+import { courseKinds } from '../src/parts/index.js'
+
+const kinds = courseKinds()
+const line: NumberLine = { type: 'number-line', low: -5, high: 6, step: 1, marks: [{ at: -3, name: 'Dawn' }, { at: 4, name: 'Noon' }], hop: { from: -3, to: 4 } }
+
+describe('what an answer says', () => {
+  it.each([
+    ['7 degrees', 7], ['12 degrees', 12], ['−3', -3], ['$-3$', -3], ['1,200 people', 1200], ['0.5', 0.5], ['1/2', 0.5], ['$\\frac{3}{4}$', 0.75], ['7°', 7], ['5cm', 5], ['Apollo-7', 7],
+    ['7 or 8', null], ['3x', null], ['x2', null], ['seven', null], ['3 + 4', null], ['3-4', null], ['', null],
+  ])('%s says %s', (label, value) => expect(numberIn(label)).toBe(value))
+
+  it('is asked of the kind, whichever way the answer was given', () => {
+    const choose = kinds.get('choose-one')!, keypad = kinds.get('keypad')!
+    expect(choose.question!.says!({ prompt: 'p', choices: [{ id: 'a', label: '4 degrees' }, { id: 'b', label: '7' }], answer: 'b' }, 'a')).toBe(4)
+    expect(choose.question!.says!(choose.example, '')).toBe(null)
+    const typed = (text: string) => keypad.question!.says!(keypad.example, { entry: [...text], cursor: { path: [], at: text.length }, tried: [text] })
+    expect(typed('-2')).toBe(-2)
+    expect(typed('3+4')).toBe(7)
+    expect(typed('3+')).toBe(null)
+    expect(typed('x')).toBe(null)
+  })
+})
+
+describe('the number line', () => {
+  it('says where an answer lands', () => {
+    expect(lineInWords(line)).toBe('Number line from −5 to 6. Dawn is at −3. Noon is at 4. A hop goes from Dawn to Noon.')
+    expect(landingInWords(line, 1)).toBe('A hop of 1 from Dawn lands on −2, 6 short of Noon.')
+    expect(landingInWords(line, 7)).toBe('A hop of 7 from Dawn lands on Noon.')
+    expect(landingInWords(line, 9)).toBe('A hop of 9 from Dawn lands on 6, 2 past Noon.')
+    expect(landingInWords({ ...line, hop: { from: 4, to: -3 } }, 3)).toBe('A hop of 3 from Noon lands on 1, 4 short of Dawn.')
+    expect(landingInWords(line, null)).toBe('')
+  })
+
+  const course = (figure: object, labels = ['1 degree', '4 degrees', '7 degrees']): CourseDoc => {
+    const input = { prompt: 'How much warmer did it get?', choices: labels.map((label, i) => ({ id: `c${i}`, label, hint: 'Start at dawn.' })), answer: `c${labels.length - 1}`, why: 'Three to zero, then four.' }
+    const checked = checkCourse({ schemaVersion: 1, id: 'c', kind: 'course', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind: 'choose-one', before: [{ figure }], input }] }] }, kinds)
+    if (!checked.ok) throw new Error(JSON.stringify(checked.problems))
+    return checked.course
+  }
+  const faults = (...given: Parameters<typeof course>) => craftProblems(course(...given), kinds).filter(problem => problem.code === 'picture-false')
+
+  it('is refused to a maker when it would show something false, and still opens', () => {
+    expect(faults(line)).toEqual([])
+    expect(faults({ type: 'number-line', low: 0, high: 5 })).toEqual([])
+    expect(faults({ ...line, hop: { from: -3, to: 3 } })).toMatchObject([{ at: 'lessons[0].pages[0].before', message: 'The hop ends on 3, and the right answer, 7, lands on 4.' }])
+    expect(faults({ ...line, marks: [{ at: 9, name: 'Noon' }] })[0]!.message).toContain('9 is not a place on this line')
+    expect(faults(line, ['30 degrees', '7 degrees'])[0]!.message).toBe('A wrong answer lands on 27, off the end of the line.')
+    expect(faults(line, ['Less', 'More'])[0]!.message).toContain('not one number')
+  })
+})

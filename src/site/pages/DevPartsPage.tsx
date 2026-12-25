@@ -5,9 +5,10 @@ import { LessonEngine, newCourse, startValues, type PageDoc, type PlotInput } fr
 import { canDrawPage, pageContext, renderPage } from '../course/pages'
 import { EMPTY_ANSWER, type PageAnswer } from '../course/pageTypes'
 import { siteCourseKinds } from '../course/kinds'
-import type { PageContext, PageWork } from '../course/pageTypes'
+import type { PageContext, PageTurn, PageWork } from '../course/pageTypes'
 import { saveCourse } from '../courses/saved'
 import { noteFor } from '../lesson/screen/Note'
+import { TurnFoot } from '../lesson/parts/passage/TurnFoot'
 import { buildFromTiles, tileId, type BuildFromTilesInput } from '../lesson/parts/build-from-tiles'
 import { keypadEntry, type KeypadInput } from '../lesson/parts/keypad'
 import type { WriteCodeInput } from '@syntax-platform/course/parts/write-code/declaration'
@@ -77,6 +78,7 @@ function types(): Type[] {
     { id: 'circuit', name: 'A Circuit', page: { id: 'circuit', kind: 'change-and-see', input: CIRCUIT }, answers: { chosen: held({ main: true, left: false, right: false }), right: right({ main: true, left: true, right: false }), wrong: wrong({ main: true, left: true, right: true }) } },
     { id: 'chance', name: 'A Chance', page: { id: 'chance', kind: 'change-and-see', input: CHANCE }, answers: { chosen: held({ red: 2, blue: 3 }), right: right({ red: 2, blue: 6 }), wrong: wrong({ red: 2, blue: 3 }) } },
     { id: 'clues', name: 'Solve the Clues', page: page('solve-clues'), answers: { chosen: held([null, null, 'Iron', 'Copper']), right: right(['Magnesium', 'Zinc', 'Iron', 'Copper']), wrong: wrong(['Zinc', 'Magnesium', 'Iron', 'Copper']) } },
+    { id: 'passage', name: 'Read a Passage', page: page('passage') },
     { id: 'read', name: 'Notes in Code', page: page('read-code') },
   ]
 }
@@ -88,8 +90,10 @@ function Live({ doc }: { doc: PageDoc }) {
   const send = (action: Parameters<LessonEngine['send']>[0]) => setReading(engine.send(action))
   const words = noteFor(reading)
   const work = useRef<PageWork | null>(null)
-  const [host] = useState<Pick<PageContext, 'beforeCheck'>>({ beforeCheck: next => { work.current = next } })
+  const [turn, setTurn] = useState<PageTurn | null>(null)
+  const [host] = useState<Pick<PageContext, 'beforeCheck' | 'onTurn'>>({ beforeCheck: next => { work.current = next }, onTurn: setTurn })
   const press = async () => {
+    if (turn?.next) return turn.next()
     if (reading.button === 'Check') {
       const doing = work.current?.()
       if (doing && !(await doing)) return
@@ -102,13 +106,14 @@ function Live({ doc }: { doc: PageDoc }) {
       setReading(fresh.read())
     }
   }
-  const label = reading.button === 'Check' || reading.button === 'Try Again' ? reading.button : 'Start Again'
+  const label = turn?.next ? 'Next Page' : reading.button === 'Check' || reading.button === 'Try Again' ? reading.button : 'Start Again'
   return (
     <>
       <div className="sx-lesson-page" key={reading.visit}>{reading.page ? renderPage(reading.page, pageContext(reading, send, host)) : null}</div>
       <div className="sx-parts-say" data-tone={words?.tone} role="status">
         {words ? <><b>{words.title}</b> {words.body}</> : null}
       </div>
+      <TurnFoot turn={turn} />
       <Key width="full" size="small" tone={reading.phase === 'right' ? 'right' : 'ink'} waiting={reading.button === 'Check' && !reading.canCheck} onClick={() => void press()}>{label}</Key>
     </>
   )

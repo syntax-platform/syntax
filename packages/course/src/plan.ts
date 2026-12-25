@@ -4,7 +4,7 @@
 // plan; how a page is written, before the first lesson; what comes next, after each one.
 import { z } from 'zod'
 import { REFERENCES, SKILLS, SUBJECT_NOTES } from './directions.js'
-import { craftFixes, isCrowdedName, NUMBERED, sameWay } from './craft.js'
+import { craftFixes, isCrowdedName, isReading, NUMBERED, sameWay } from './craft.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
 import { EXAMPLE_LESSONS } from './example-lessons.js'
 import { goalSaid, poorToTry, slidesTo, widened } from './kinds/change-and-see.js'
@@ -297,7 +297,7 @@ function withoutNots(input: Loose): Loose {
 }
 
 /** What a page has beside the fields of its kind. */
-const PAGE_FIELDS = new Set(['id', 'at', 'kind', 'task', 'before', 'drop', 'input'])
+const PAGE_FIELDS = new Set(['id', 'at', 'kind', 'task', 'before', 'mark', 'drop', 'input'])
 /** An AI may write a page flat, with its fields beside "kind" and "before" as plain text: { kind, before: 'A till.',
  *  prompt }. It is less to write on every page, and nothing can land on the wrong side of "input". */
 export function laidOut(sent: unknown): unknown {
@@ -530,7 +530,7 @@ const STEPS = /\b(?:steps?|moves|method|checklist)\b/i
 const TURNS = /^(?:no|not|never|less|more|much|only|un\w+|half|twice|both|neither|without)$/
 const MEANINGS = /\bmatch (?:each|the|every) (?:words?|terms?|names?|quantit(?:y|ies)|descriptions?|meanings?|definitions?)\b/i
 
-const explains = (page: PageDoc) => page.kind === 'text' || page.kind === 'read-code' || !!page.before?.some(part => 'text' in part)
+const explains = (page: PageDoc) => isReading(page) || page.kind === 'read-code' || !!page.before?.some(part => 'text' in part)
 
 /** What Syntax sees in a new lesson that only the plan can show: words nobody explained, and lessons that all go the same way. */
 export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, lesson: LessonDoc, extra: readonly PlannedWord[] = []): Problem[] {
@@ -547,17 +547,17 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     if (words > LESSON_WORDS) add(null, 'lesson-long', `This lesson is ${words} words to read, and ${LESSON_WORDS} is the most.`)
   }
 
-  if (pages.length > 1 && pages.at(-1)!.kind === 'text') add(pages.length - 1, 'ends-telling', 'The lesson ends by telling, so nobody knows whether the learner can do it.')
+  if (pages.length > 1 && isReading(pages.at(-1)!)) add(pages.length - 1, 'ends-telling', 'The lesson ends by telling, so nobody knows whether the learner can do it.')
   const same = sameWay(course?.lessons ?? [], lesson)
   if (same) add(null, 'one-mould', same)
   pages.forEach((page, n) => {
     const words = page.kind === 'text' ? wordCount(saidIn(page)) : 0
     if (words > TELLING_WORDS) add(n, 'telling-long', `This page tells ${words} words, and ${TELLING_WORDS} is the most.`)
-    const asks = page.kind === 'text' || page.kind === 'read-code' ? 0 : wordCount(saidIn(page))
+    const asks = isReading(page) || page.kind === 'read-code' ? 0 : wordCount(saidIn(page))
     if (asks > ASKING_WORDS) add(n, 'asking-long', `This page is ${asks} words to read, and ${ASKING_WORDS} is the most.`)
   })
 
-  const asked = pages.filter(page => page.kind !== 'text' && page.kind !== 'read-code')
+  const asked = pages.filter(page => !isReading(page) && page.kind !== 'read-code')
   const picks = asked.filter(page => page.kind === 'choose-one' || page.kind === 'choose-many')
   // Half, rounded up. The pages to change are named, so that the others need not be sent again: the first one opens the
   // lesson and the last one holds the trap, which a choice does well.
@@ -724,7 +724,9 @@ export function asWritten(value: unknown): string {
 }
 
 const USEFUL: Record<string, string> = {
-  text: 'to name what they just did', 'choose-one': 'to predict or judge', 'choose-many': 'to find everything that fits: a choose-one with right: true on more than one', 'match-pairs': 'to tell similar things apart, 3 to 5 of them, every right side different: {prompt, why, pairs: [{left, right}]}',
+  text: 'to name what they just did',
+  passage: 'for a text over 120 words, such as a story, poem or source, with about four questions after it: {title, author, source, text}. A question on some of its words copies them in mark, beside kind',
+  'choose-one': 'to predict or judge', 'choose-many': 'to find everything that fits: a choose-one with right: true on more than one', 'match-pairs': 'to tell similar things apart, 3 to 5 of them, every right side different: {prompt, why, pairs: [{left, right}]}',
   'put-in-order': 'for lines of code or causes, 3 to 6 items sent as texts in the right order, where each needs the one before it. The same line may come twice. Never a ranking, never steps that also work in another order',
   'fill-gaps': 'to write part of a line of code or a sentence', keypad: 'to work out a number', 'build-from-tiles': 'to build a line of maths',
   'change-and-see': `to try out a circuit, a price, a force. Syntax works out the answer. A control with only a name is a switch, {name: 'gas', choices: ['Oxygen', 'Neon']} tested as gas = 'Oxygen'. Names are one_word, labels are read. Formulas: + - * / ^ = != < > and or not if(test, this, that) sqrt min(a, b, c) sin(angle * pi / 180). The goal tests a result, never a control, and the prompt says its number: "Make the bill exactly £60". It may be most(profit) or least(cost). What follows is a result too: customers = 100 - price / 2. No numbers in why`,
@@ -735,10 +737,10 @@ const USEFUL: Record<string, string> = {
 const TOLD = ['choose-many', 'match-pairs']
 /** Kinds that would be the wrong tool for a subject, or that no course on it ever used. */
 const LEAVE_OUT: Partial<Record<Way, string[]>> = {
-  code: ['plot', 'build-from-tiles', 'solve-clues', 'change-and-see', 'read-code'], maths: ['read-code', 'write-code', 'put-in-order', 'solve-clues'], science: ['read-code', 'write-code', 'build-from-tiles'],
+  code: ['passage', 'plot', 'build-from-tiles', 'solve-clues', 'change-and-see', 'read-code'], maths: ['passage', 'read-code', 'write-code', 'put-in-order', 'solve-clues'], science: ['read-code', 'write-code', 'build-from-tiles'],
   language: ['plot', 'build-from-tiles', 'read-code', 'write-code', 'change-and-see', 'solve-clues'], history: ['plot', 'build-from-tiles', 'read-code', 'write-code'],
   writing: ['plot', 'build-from-tiles', 'read-code', 'write-code', 'keypad', 'change-and-see', 'solve-clues'], other: ['build-from-tiles', 'read-code', 'write-code'],
-  puzzles: ['plot', 'build-from-tiles', 'read-code', 'write-code', 'put-in-order', 'change-and-see'],
+  puzzles: ['passage', 'plot', 'build-from-tiles', 'read-code', 'write-code', 'put-in-order', 'change-and-see'],
 }
 /** Maths that is drawn, or written with letters. Percentages and chances need neither page. */
 const DRAWN = /algebra|equation|function|graph|slope|\blines?\b|quadratic|parabola|polynomial|factor|bracket|expand|calculus|derivative|integral|trig|\bsine|cosine|triangle|geometr|vector|\bangle/i

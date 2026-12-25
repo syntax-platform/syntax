@@ -45,6 +45,11 @@
   overflow: hidden auto;
   overscroll-behavior: contain;
 }
+/* Each page has a stage of its own, one over the other (LessonStage). */
+.sx-lesson-stages { position: relative; z-index: 0; flex: 1; min-height: 0; color: var(--sx-ink); }
+.sx-lesson-stages > .sx-lesson-stage { position: absolute; inset: 0; }
+.sx-lesson-stage[data-stand='gone'] { z-index: 1; }
+.sx-lesson-stage[data-stand='ready'] > .sx-lesson-column { opacity: 0; will-change: transform, opacity; }
 /* A line that has scrolled under the bar fades there instead of being cut. At rest this covers only the page's own room. */
 .sx-lesson-frame::before {
   content: '';
@@ -69,8 +74,6 @@
 .sx-lesson-page { container-type: inline-size; display: flex; flex-direction: column; gap: var(--lesson-between); }
 /* A setting the page brings stands as close to its question as one written with it. */
 .sx-lesson-page > .sx-page-settings:nth-last-child(2) { margin-bottom: calc(10px - var(--lesson-between)); }
-.sx-lesson-ghost { position: absolute; inset: 0 0 auto; overflow: hidden; pointer-events: none; }
-.sx-lesson-ghost > * { max-width: none; }
 
 /* ---- The shelf: one solid band across the foot of the frame, in the verdict's colour ---- */
 .sx-lesson-shelf {
@@ -197,7 +200,7 @@
     flex-direction: column;
     /* Never stretched to the stage, which is shorter while the shelf has something to say. */
     align-self: flex-start;
-    min-height: calc(100dvh - var(--keyboard, 0px) - var(--taken, 348px));
+    min-height: calc(100dvh - var(--keyboard, 0px) - var(--taken, 374px));
     margin-block: 0;
     margin-inline: auto;
   }
@@ -235,7 +238,7 @@
   .sx-lesson-shelf { padding-bottom: 16px; }
   .sx-lesson-note { min-height: 88px; padding: 14px 0 12px; }
   .sx-lesson-note[data-empty] { min-height: 0; padding: 12px 0 0; }
-  .sx-lesson { --taken: 294px; }
+  .sx-lesson { --taken: 318px; }
 }
 
 /* ---- A phone ----

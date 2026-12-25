@@ -2,14 +2,15 @@
 // and not in the course: it is the AI's working paper, and a learner never sees it.
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
-import type { CourseDoc, LessonDoc, Problem } from '@syntax-platform/course'
+import { asPassage, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
 import { afterLesson, checkPlan, cluesMended, courseOf, howToMend, howToPlan, keyOf, lessonProblems, mendPages, nextLesson, pagesNamed, planGoesOn, planKept, tidyPages, withoutExtras, wordsMet, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
-import { applyCourseOps, checkWholeCourse, createCourse, kinds, readCourse, requireRole } from './courses.ts'
+import { applyCourseOps, checkWholeCourse, createCourse, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { coursePlans } from './db/schema.ts'
 import { fail, type Actor, type Change, type Done } from './events.ts'
 import { log } from './log.ts'
 import { noteAsked } from './notes.ts'
+import { kinds, kindsFor, showsPassages } from './tools.ts'
 import { ensureUser } from './users.ts'
 
 /** The course as it stands, or null when only its plan exists. */
@@ -34,7 +35,7 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...inp
     const now = await courseNow(db, courseId, actor.id)
     if (!now.ok) return now
     const old = await planOf(db, courseId)
-    if (old && (now.course || old.ownerId === actor.id) && nextLesson(old.plan, now.course)) return { ok: true, courseId, text: planGoesOn(old.plan, courseId, now.course, kinds) }
+    if (old && (now.course || old.ownerId === actor.id) && nextLesson(old.plan, now.course)) return { ok: true, courseId, text: planGoesOn(old.plan, courseId, now.course, kindsFor(actor)) }
   }
   // The teaching is in the first answer, and the key shows it was seen.
   if (!input.lessons?.length || input.key !== keyOf(input.subject)) {
@@ -65,7 +66,7 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...inp
   await db.insert(coursePlans).values({ courseId: id, ownerId: actor.id, plan, asked: asked ?? null, createdAt: now, updatedAt: now })
     .onConflictDoUpdate({ target: coursePlans.courseId, set: { plan, asked: asked ?? null, updatedAt: now } })
   log('info', 'plan.kept', { courseId: id, subject: plan.subject, topic: plan.topic, lessons: plan.lessons.length, actor })
-  return { ok: true, courseId: id, text: planKept(plan, id, course, kinds) }
+  return { ok: true, courseId: id, text: planKept(plan, id, course, kindsFor(actor)) }
 }
 
 /** What the outline of a course says when its plan is not finished, so any chat can go on with it. A warning, because
@@ -124,6 +125,12 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
 
   const lesson = { id: lessonId, name: planned.name, pages: withoutExtras(tidyPages(whole.pages, `${plan.topic} ${plan.name}`), kinds) as LessonDoc['pages'] }
   const mended = cluesMended(whole.pages, lesson.pages)
+  const long = lesson.pages.flatMap((page, n) => {
+    const passage = showsPassages(actor) ? asPassage(page) : null
+    if (!passage) return []
+    lesson.pages[n] = passage.page
+    return [`Page ${n + 1}: ${passage.note}`]
+  })
   // Everything at once: what is wrong inside a page, and what is wrong with it as a lesson, so one more try is enough.
   const readable = lesson.pages.every(page => page?.input && typeof page.input === 'object')
   const poor = [...(readable ? lessonProblems(plan, course, lesson, words) : []), ...checkWholeCourse(courseOf(plan, [lesson]), actor).problems]
@@ -147,5 +154,5 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   })
   await noteAsked(db, courseId, actor, saved.version, kept.asked)
   const after = (await readCourse(db, courseId))!.document
-  return { ok: true, courseId, version: saved.version, text: [...(mended ? [mended] : []), afterLesson(plan, courseId, after)].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
+  return { ok: true, courseId, version: saved.version, text: [...(mended ? [mended] : []), ...long, afterLesson(plan, courseId, after)].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
 }

@@ -7,25 +7,30 @@
   animation: sx-lesson-ground 420ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
 }
 
+/* It lies ready with the end, so nothing is put in before the page when the end comes. */
+.sx-lesson-ground[hidden] {
+  display: none;
+}
+
 :root[data-theme='dark'] .sx-lesson-ground {
   --middle: var(--ground-lit);
 }
 
-.sx-lesson-frame:has(> .sx-lesson-ground) {
+.sx-lesson[data-phase='done'] .sx-lesson-frame {
   border-color: var(--ground-floor);
   color: #fff;
 }
 
-.sx-lesson-frame:has(> .sx-lesson-ground)::before,
-.sx-lesson-frame:has(> .sx-lesson-ground) .sx-lesson-shelf::after {
+.sx-lesson[data-phase='done'] .sx-lesson-frame::before,
+.sx-lesson[data-phase='done'] .sx-lesson-frame .sx-lesson-shelf::after {
   content: none;
 }
 
-.sx-lesson-ground ~ .sx-lesson-stage {
-  position: relative;
+.sx-lesson-stage-end {
+  color: #fff;
 }
 
-.sx-lesson-ground ~ .sx-lesson-shelf .sx-lesson-quiet {
+.sx-lesson[data-phase='done'] .sx-lesson-shelf .sx-lesson-quiet {
   color: rgb(255 255 255 / 0.9);
 }
 
@@ -58,7 +63,7 @@
   background: var(--course-d);
 }
 
-.sx-lesson-ground ~ .sx-lesson-stage .sx-lesson-end h1 {
+.sx-lesson-stage-end .sx-lesson-end h1 {
   font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.5rem);
   font-weight: 700;
   letter-spacing: -0.035em;
@@ -95,21 +100,21 @@
 }
 
 /* White words come once the colour is under them. */
-.sx-lesson-ground ~ .sx-lesson-stage .sx-lesson-end > :not(.sx-lesson-prize),
-.sx-lesson-ground ~ .sx-lesson-shelf .sx-lesson-note {
+.sx-lesson-stage-end .sx-lesson-end > :not(.sx-lesson-prize),
+.sx-lesson[data-phase='done'] .sx-lesson-shelf .sx-lesson-note {
   animation: sx-lesson-words 300ms 260ms ease-out backwards;
 }
 
-.sx-lesson-ground ~ .sx-lesson-stage .sx-lesson-facts {
+.sx-lesson-stage-end .sx-lesson-facts {
   max-width: 460px;
   border: 0;
 }
 
-.sx-lesson-ground ~ .sx-lesson-stage .sx-lesson-facts > div + div {
+.sx-lesson-stage-end .sx-lesson-facts > div + div {
   border-color: rgb(255 255 255 / 0.24);
 }
 
-.sx-lesson-ground ~ .sx-lesson-stage .sx-lesson-facts dt {
+.sx-lesson-stage-end .sx-lesson-facts dt {
   color: rgb(255 255 255 / 0.86);
 }
 

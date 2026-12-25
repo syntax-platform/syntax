@@ -14,7 +14,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.sx-news-meta > * + *::before {
+.sx-news-meta > * + :where(span)::before {
   content: '·';
   content: '·' / '';
   margin-inline: 8px;

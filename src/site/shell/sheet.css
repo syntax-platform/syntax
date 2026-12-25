@@ -95,7 +95,7 @@ html[data-travel='sheet'] .sx-shell .sx-dock[data-home='open'] .sx-home-mark {
 }
 
 .sx-shell-start[data-at='away'] > *,
-.sx-shell[data-place='home'] .sx-shell-start:is([data-at='place'], [data-at='page']):not(:has(+ [data-at='closed'])) > * {
+.sx-shell[data-place='home'] .sx-shell-start:is([data-at='place'], [data-at='page']):not(:has(+ [data-at='closed'])) > :where(.sx-shell-mark, .sx-shell-name) {
   opacity: 0;
 }
 
@@ -133,7 +133,7 @@ html[data-travel='sheet'] .sx-shell[data-place='home'] .sx-dock[data-home='open'
 }
 
 @starting-style {
-  html[data-travel='sheet'] .sx-shell:not(:has(.sx-dock[data-home='closed'])) .sx-shell-start:is([data-at='place'], [data-at='page']) > * {
+  html[data-travel='sheet'] .sx-shell:not(:has(.sx-dock[data-home='closed'])) .sx-shell-start:is([data-at='place'], [data-at='page']) > :where(.sx-shell-mark, .sx-shell-name) {
     opacity: 0;
   }
 

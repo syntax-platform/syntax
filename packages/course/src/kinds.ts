@@ -4,6 +4,7 @@
 // registering a declaration here (and a renderer in the view registry), and nothing else.
 import { z } from 'zod'
 import { advice } from './problems.js'
+import { numberIn } from './said-number.js'
 import { chooseManyKind } from './kinds/choose-many.js'
 import { fillGapsKind } from './kinds/fill-gaps.js'
 import { matchPairsKind } from './kinds/match-pairs.js'
@@ -12,6 +13,7 @@ import { plotKind } from './kinds/plot.js'
 import { readCodeKind } from './kinds/read-code.js'
 import { changeAndSeeKind } from './kinds/change-and-see.js'
 import { solveCluesKind } from './kinds/solve-clues.js'
+import { passageKind } from './kinds/passage.js'
 
 export { judge as judgeChooseMany } from './kinds/choose-many.js'
 export { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput } from './kinds/fill-gaps.js'
@@ -25,6 +27,9 @@ export { parseRule, shown, type Formula } from './kinds/formula.js'
 export { brokenClues, thingTiles, type SolveCluesAnswer, type SolveCluesInput } from './kinds/solve-clues.js'
 
 import type { Verdict, ActionCall, ActionOffer, Outcome } from './parts/core/contract.js'
+
+/** What an answer says, as plain numbers: one, or several by name. */
+export type Said = number | Readonly<Record<string, number>> | null
 
 export interface Question<I, A> {
   answer: z.ZodType<A>
@@ -41,6 +46,8 @@ export interface Question<I, A> {
   /** The learner may check as often as they like, as when writing code. The answer is shown only when they ask. */
   patient?: true
   rightWords(input: I): string
+  /** What this answer says. A picture above draws it once it is checked, so that a wrong one shows why. */
+  says?(input: I, answer: A): Said
   why(input: I): string
   /** Hints worked out from the answer as it stands, for a kind that knows what is true of it. Easiest first. */
   hints?(input: I, answer: A): string[]
@@ -138,6 +145,7 @@ export const chooseOneKind: KindDeclaration<{
     reveal: q => q.answer,
     spent: (q, tried) => q.choices.length - new Set(tried).size <= 1,
     rightWords: q => q.choices.find(c => c.id === q.answer)!.label,
+    says: (q, a) => numberIn(q.choices.find(c => c.id === a)?.label ?? ''),
     why: q => q.why ?? '',
   },
   purpose: 'The learner picks the one right answer from two to five choices.',
@@ -205,6 +213,7 @@ export function builtInKinds(): KindRegistry {
     .register(fillGapsKind)
     .register(changeAndSeeKind)
     .register(solveCluesKind)
+    .register(passageKind)
 }
 
 export type { ChooseManyInput } from './kinds/choose-many.js'
