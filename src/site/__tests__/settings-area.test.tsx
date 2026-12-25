@@ -265,7 +265,9 @@ describe('Add screen (/add)', () => {
     render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
     expect(screen.getByTestId('page-add')).toBeTruthy()
-    expect(screen.getByTestId('add-state-empty')).toBeTruthy()
+    expect(screen.getByTestId('add-from-file-trigger')).toBeTruthy()
+    expect(screen.getByTestId('add-from-link-trigger')).toBeTruthy()
+    expect(screen.queryByTestId('add-search-row')).toBeNull()
     expect(screen.queryByTestId('add-kind-filter')).toBeNull()
     expect(screen.queryByTestId('add-card-sample-charts-that-tell-truth')).toBeNull()
     fireEvent.click(screen.getByTestId('add-browse-community'))

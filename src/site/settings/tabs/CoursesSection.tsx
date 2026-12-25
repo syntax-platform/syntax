@@ -98,7 +98,7 @@ export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddO
         />
       ) : (
         <Section
-          title="Your Courses"
+          title="Courses"
           control={
             <Key size="small" width="words" tone="quiet" data-testid="settings-add-course" onClick={() => onAddOpen(true)}>
               Add Tools or Files
