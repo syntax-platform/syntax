@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { tabInks } from './tabArt'
+import { TAB_ICONS } from './tabIcons'
 import { Tabs } from './Tabs'
 
 const go = vi.fn()
@@ -44,7 +44,7 @@ it('chooses nothing when the finger leaves the bar', async () => {
 
 it('has the same pictures in the first frame, before any of this has loaded', () => {
   const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8')
-  for (const name of ['library', 'community', 'create', 'profile'] as const) {
-    for (const { ink, d } of tabInks(name)) expect(html).toContain(`<path data-ink="${ink}" d="${d}" />`)
+  for (const { solid, line, gap } of Object.values(TAB_ICONS)) {
+    for (const d of [solid, line, gap].filter(Boolean)) expect(html).toContain(`d="${d}"`)
   }
 })

@@ -116,13 +116,6 @@ export function GeneralSection({
             end={openMark}
             testId="settings-account"
           />
-          <Row
-            title="Show the Welcome Again"
-            href="/welcome"
-            onPress={() => onNavigate('/welcome')}
-            end={openMark}
-            testId="settings-show-welcome"
-          />
         </RowList>
         <Slot id="settings.end@1" model={{}} className="sx-set-slot" />
         <RowList className="sx-set-last">

@@ -1,5 +1,37 @@
 [
   {
+    "id": "v0.2.18",
+    "version": "v0.2.18",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "A Smaller Bar",
+    "intro": "The bar at the bottom of a phone is slim and plain, so the page gets the room.",
+    "parts": [
+      {
+        "title": "On a Phone",
+        "points": [
+          {
+            "lead": "The bar.",
+            "text": "It is flat and about half as tall, with clear pictures. The one for where you are is solid."
+          }
+        ]
+      },
+      {
+        "title": "Starting Out",
+        "points": [
+          {
+            "lead": "Profile.",
+            "text": "Before your first lesson it shows four to pick from. Your numbers come once there are some."
+          },
+          {
+            "lead": "Create.",
+            "text": "On a phone its first page starts at the top, and its button is in sight."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.17",
     "version": "v0.2.17",
     "date": "2026-12-24",

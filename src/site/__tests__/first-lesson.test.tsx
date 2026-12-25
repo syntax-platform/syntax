@@ -21,7 +21,7 @@ describe('The first screen of a new account', () => {
     const onNavigate = vi.fn()
     render(<FirstLesson onNavigate={onNavigate} />)
     expect(screen.getAllByRole('listitem')).toHaveLength(4)
-    fireEvent.click(screen.getByTestId('first-lesson-sample-orbits-and-gravity'))
+    fireEvent.click(screen.getByTestId('start-sample-orbits-and-gravity'))
     expect(onNavigate.mock.calls).toEqual([
       ['/', { replace: true }],
       [expect.stringMatching(/^\/course\/sample-orbits-and-gravity\/lesson\/./)],

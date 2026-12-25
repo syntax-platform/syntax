@@ -59,6 +59,7 @@ import { AccoladesSheet } from '../accolades/AccoladesSheet'
 import { useAccoladeCount } from '../accolades/AccoladesButton'
 import { AccoladeGlyph } from '../accolades/Glyphs'
 import { usePhone } from '../ui/useMedia'
+import { StartHere } from '../welcome/StartHere'
 import './profile.css'
 
 /** Browsers give a site about 5 MB of localStorage. */
@@ -89,7 +90,7 @@ export function ProfilePage({
   useEffect(() => {
     if (editing) document.querySelector('.sx-profile-head')?.scrollIntoView?.({ block: 'end' })
   }, [editing, hasBio])
-  const { courses, allKnown } = useSiteCourses()
+  const { courses, allKnown, state: coursesState } = useSiteCourses()
   const account = useAccount()
   const picture = shownPicture(account, card.picture)
   const auth = useAuthActions()
@@ -486,6 +487,9 @@ export function ProfilePage({
     </Island>
   )
 
+  // Before the first lesson every number is nought, so the way to one stands in their place.
+  const nothingYet = coursesState === 'here' && stats.lessonsFinished === 0 && activityRecords.length === 0
+
   const activityIsland = (
     <Island
       as="section"
@@ -704,12 +708,21 @@ export function ProfilePage({
               </div>
             ) : (
               <div className="sx-pt-stack">
-                {figuresRow}
-                <div className="sx-pt-overview">
-                  {progressIsland}
-                  {weekIsland}
-                </div>
-                {finishedIsland}
+                {nothingYet ? (
+                  <section className="sx-pt-first" aria-labelledby="profile-first-heading" data-testid="profile-first">
+                    <h2 id="profile-first-heading">Pick Your First Lesson</h2>
+                    <StartHere onNavigate={onNavigate} />
+                  </section>
+                ) : (
+                  <>
+                    {figuresRow}
+                    <div className="sx-pt-overview">
+                      {progressIsland}
+                      {weekIsland}
+                    </div>
+                    {finishedIsland}
+                  </>
+                )}
                 <MadeCoursesIsland
                   userId={account?.uid ?? 'me'}
                   isOwner
