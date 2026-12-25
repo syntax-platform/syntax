@@ -36,7 +36,7 @@ export const craftFixes = {
   'asked-twice': 'Change what has to be done, not only the words or the numbers: ask it backwards, leave out a step, or bring in the next thing. Or drop it.',
   'python-error': 'Say SyntaxError, or show code that Python can read.',
   'not-code': 'Give each program its own code figure, with a text part before it for its name.',
-  'picture-false': 'Change the numbers of the line or its hop until the right answer lands on the end of the hop and every wrong one lands on the line.',
+  'picture-false': 'Change the numbers of the line or its hop until the right answer lands where the question asks and every wrong one lands on the line.',
   'crowded-name': 'Name what happens in it, one thing: "Stop One Early". If it holds several subjects, make each its own lesson.',
 }
 type Code = keyof typeof craftFixes

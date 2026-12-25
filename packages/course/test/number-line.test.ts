@@ -34,6 +34,17 @@ describe('the number line', () => {
     expect(landingInWords(line, null)).toBe('')
   })
 
+  it('takes a place for an answer', () => {
+    const asked: NumberLine = { type: 'number-line', low: -5, high: 5, step: 1, marks: [], numbers: [0, 5], spot: { at: -2, shown: true } }
+    expect(lineInWords(asked)).toBe('Number line from −5 to 5. One place on it is marked with a question mark.')
+    expect(landingInWords(asked, 2)).toBe('2 is marked on the line, 4 to the right of the question mark.')
+    expect(landingInWords(asked, -2)).toBe('−2 is marked on the line, where it was asked for.')
+    expect(landingInWords({ ...asked, spot: { at: -2, shown: false } }, 2)).toBe('2 is marked on the line.')
+    expect(faults(asked, ['2', '−2'])).toEqual([])
+    expect(faults(asked, ['2', '−3'])[0]!.message).toBe('The place asked for is on −2, and the right answer, −3, lands on −3.')
+    expect(faults({ ...asked, numbers: [-2, 0] }, ['2', '−2'])[0]!.message).toContain('is written at its place')
+  })
+
   const course = (figure: object, labels = ['1 degree', '4 degrees', '7 degrees']): CourseDoc => {
     const input = { prompt: 'How much warmer did it get?', choices: labels.map((label, i) => ({ id: `c${i}`, label, hint: 'Start at dawn.' })), answer: `c${labels.length - 1}`, why: 'Three to zero, then four.' }
     const checked = checkCourse({ schemaVersion: 1, id: 'c', kind: 'course', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind: 'choose-one', before: [{ figure }], input }] }] }, kinds)
