@@ -42,6 +42,8 @@ npm run test:changed  # only the tests your change reaches
 npm test              # every test
 ```
 
+To compare the speed of two builds, `node scripts/measure.mjs --phone --dist <new build> --against <old build>`. A pull request that touches the app gets the same comparison with `main` as a comment.
+
 ## Build It
 
 ```sh
