@@ -16,7 +16,7 @@
 .sx-rule { position: absolute; left: 0; right: 0; bottom: calc(var(--p) * 100%); height: 1px; background: var(--sx-tint-3); }
 .sx-rule[data-goal] { height: 2px; margin-bottom: -0.5px; background: var(--sx-ink); }
 
-.sx-edge { position: relative; font-size: var(--small); line-height: 20px; font-weight: 500; color: var(--sx-ink); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.sx-edge { position: relative; height: var(--tall); font-size: var(--small); line-height: 20px; font-weight: 500; color: var(--sx-ink); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; user-select: none; -webkit-user-select: none; }
 .sx-edge span { position: absolute; }
 .sx-edge[data-side='y'] span { right: 12px; bottom: calc(var(--p) * 100%); transform: translateY(50%); }
 .sx-edge [data-goal] { color: var(--sx-ink); font-weight: 700; }
@@ -57,8 +57,9 @@
 .sx-post { width: 2px; height: 100%; margin-left: -1px; background: var(--sx-control-border); transform-origin: 50% 100%; }
 .sx-dot { width: 16px; height: 16px; margin: 0 0 -8px -8px; border-radius: 50%; background: var(--tint); box-shadow: 0 0 0 3px var(--sx-bg); }
 
+.sx-layer > .sx-dot-says { inset: 0; }
 .sx-dot-says { transition: transform 160ms cubic-bezier(0.2, 1.2, 0.4, 1); }
-.sx-dot-says b { margin: 0 0 -13px 16px; font-size: var(--read); line-height: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sx-dot-says b { position: absolute; left: 0; bottom: 0; margin: 0 0 -13px 16px; font-size: var(--read); line-height: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sx-dot-says b[data-with] { opacity: 0; }
 
 /* ---- So far from a place ---- */
@@ -84,6 +85,6 @@
   .sx-sums { grid-auto-flow: row; gap: 4px; }
   .sx-sum { justify-content: space-between; }
   .sx-lines { grid-template-columns: 48px minmax(0, 1fr); padding-right: 46px; }
-  .sx-dot-says b { margin-left: 12px; }
+  .sx-dot-says b { position: absolute; left: 0; bottom: 0; margin-left: 12px; }
   .sx-walk-room { --deep: 5px; height: calc(var(--lesson-bars) * 0.7); }
 }

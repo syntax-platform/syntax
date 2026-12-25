@@ -76,6 +76,7 @@ function Lines({ scene, input, setting, results, locked, onSet, mark }: Of<'line
   const [far, setFar] = useState(at)
   if (at > far) setFar(at)
   const hand = useRef<HTMLDivElement>(null)
+  const values = useRef<HTMLDivElement>(null)
   const post = useRef<HTMLSpanElement>(null)
   const rise = useRef<HTMLElement>(null)
   const seen = useRef<HTMLSpanElement>(null)
@@ -86,6 +87,7 @@ function Lines({ scene, input, setting, results, locked, onSet, mark }: Of<'line
     const heights = tables.map(table => along(table, part))
     move(hand, part, 0)
     move(post, part, 0)
+    move(values, part, 0)
     if (rise.current) rise.current.style.transform = `scaleY(${Math.max(0, ...heights)})`
     if (seen.current) seen.current.style.transform = `translateX(${(part - 1) * 100}%)`
     if (inside.current) inside.current.style.transform = `translateX(${(1 - part) * 100}%)`
@@ -122,11 +124,13 @@ function Lines({ scene, input, setting, results, locked, onSet, mark }: Of<'line
               <i className="sx-dot" style={{ '--tint': TINTS[i] } as CSSProperties} />
             </span>
           ))}
-          {lines.map((line, i) => (
-            <span key={line.name} className="sx-layer sx-dot-says" aria-hidden="true" style={{ transform: `translate(${(at / last) * 100}%, ${-spots[i]! * 100}%)` }}>
-              <b data-with={alone(i) ? undefined : ''}>{sayValue(now[i]!, line.unit)}</b>
-            </span>
-          ))}
+          <div className="sx-layer" ref={values} aria-hidden="true">
+            {lines.map((line, i) => (
+              <span key={line.name} className="sx-dot-says" style={{ transform: `translateY(${-spots[i]! * 100}%)` }}>
+                <b data-with={alone(i) ? undefined : ''}>{sayValue(now[i]!, line.unit)}</b>
+              </span>
+            ))}
+          </div>
         </div>
         </Ruler>
       </div>

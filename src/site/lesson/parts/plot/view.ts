@@ -88,7 +88,7 @@ export function ruling(range: Range, scale: number, room: (letters: number) => n
 /** How each axis of a plane is ruled. */
 export const rulesOf = ({ x, y, scale, text }: View) => ({
   across: ruling(x, scale[0], letters => Math.max(44, letters * text * 0.6 + 20)),
-  up: ruling(y, scale[1], () => text * 2.6),
+  up: ruling(y, scale[1], () => text * 1.9),
 })
 
 /** How far, in the plane's own units, a drawn line may pass from a point it leaves out: less than an eye can see. */
