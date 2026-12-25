@@ -37,8 +37,10 @@ export function noteFor(reading: LessonReading): NoteWords | null {
   if (phase === 'right') return { tone: 'right', icon: 'tick', title: answer ? `Yes, ${answer}` : 'Yes', body: why || note }
   if (phase === 'hint') return { tone: 'wrong', icon: 'turn', title: 'Not Yet', body: note || hint || NO_HINT }
   if (phase === 'reveal') {
-    const body = answer || !rightWords ? why : `${rightWords}. ${why}`
-    return { tone: 'shown', icon: 'eye', title: answer ? `The Answer Is ${answer}` : "Here's the Answer", body: `${body} ${COMES_BACK}`.trim() }
+    // Reasons told a line at a time stand under the answer.
+    const next = why?.includes('\n') ? '\n' : ' '
+    const body = answer || !rightWords ? why : `${rightWords}.${next}${why}`
+    return { tone: 'shown', icon: 'eye', title: answer ? `The Answer Is ${answer}` : "Here's the Answer", body: `${body}${next}${COMES_BACK}`.trim() }
   }
   if (phase !== 'ask' || !note) return null
   return canCheck

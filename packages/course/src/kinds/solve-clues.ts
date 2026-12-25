@@ -48,7 +48,7 @@ const RELATIONS: [RegExp, Relation][] = [
   [/^(?:right |directly |immediately )?(?:next to|beside|adjacent to) /, 'next to'],
 ]
 
-const plainly = (text: string) => text.toLowerCase().replace(/[’`]/g, "'").replace(/["“”]|(?<![a-z0-9])'|'(?![a-z0-9])/g, '').replace(/n't\b/g, ' not').replace(/[.!,]+$/, '').replace(/\s+/g, ' ').trim()
+const plainly = (text: string) => text.toLowerCase().replace(/[’`]/g, "'").replace(/["“”]/g, '').replace(/(^|[^a-z0-9])'/g, '$1').replace(/'(?![a-z0-9])/g, '').replace(/n't\b/g, ' not').replace(/[.!,]+$/, '').replace(/\s+/g, ' ').trim()
 const without = (text: string) => text.replace(/^the /, '')
 
 /** Names as they may be said: "Sputnik (first satellite)" is also just Sputnik, unless another thing is. */
@@ -164,28 +164,64 @@ function clash({ puzzle }: ReturnType<typeof solved>, placed: ReadonlyMap<number
 
 // ---- In words -------------------------------------------------------------------------------------------------------
 
-const and = (parts: readonly string[]) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`)
+const and = (parts: readonly string[], word = 'and') => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} ${word} ${parts.at(-1)}`)
 const quote = (input: SolveCluesInput, clues: readonly number[]) => and(clues.map(i => `“${input.clues[i]!.replace(/[.]$/, '')}”`))
 
+/** The next step as somebody would tell it: the one that takes the fewest clues. Either a thing has one place left, or
+ *  a place has one thing left for it. */
+function tellStep(input: SolveCluesInput, { puzzle, answer }: ReturnType<typeof solved>, known: ReadonlySet<number>): { thing: number; says: string } | null {
+  const n = puzzle.clues.length
+  const masks = masksOf(n)
+  const left = puzzle.orders.flatMap((at, i) => ([...known].every(thing => at[thing] === answer[thing]) ? [{ at, keeps: puzzle.keeps[i]! }] : []))
+  const open = answer.map((_, thing) => thing).filter(thing => !known.has(thing))
+  /** The fewest clues that keep a thing out of a place. */
+  const why = open.map(thing => open.map(other => {
+    if (other === thing) return []
+    const there = left.filter(({ at }) => at[thing] === answer[other])
+    return bitsOf(masks.find(mask => !there.some(({ keeps }) => (keeps & mask) === mask))!, n)
+  }))
+  const count = (lists: number[][]) => lists.reduce((sum, list) => sum + list.length ** 2, 0)
+  const steps = open.flatMap((thing, i) => [
+    { thing, cost: count(why[i]!), out: why[i]!, byThing: true },
+    { thing, cost: count(why.map(row => row[i]!)) + 0.5, out: why.map(row => row[i]!), byThing: false },
+  ]).sort((a, b) => a.cost - b.cost)
+  const step = steps[0]
+  if (!step) return null
+  const [name, place] = [input.things[step.thing]!, input.places[answer[step.thing]!]!]
+  const answerIs = `**${name}: ${place}.**`
+  if (!step.byThing) {
+    const others = open.filter(other => other !== step.thing).map(other => input.things[other]!)
+    const clues = [...new Set(step.out.flat())]
+    return { thing: step.thing, says: `${answerIs} ${quote(input, clues)} ${clues.length > 1 ? 'rule' : 'rules'} out ${and(others)} there.` }
+  }
+  const groups = new Map<string, number[]>()
+  step.out.forEach((clues, k) => { if (clues.length) groups.set(clues.join(), [...groups.get(clues.join()) ?? [], answer[open[k]!]!]) })
+  const told = [...groups].sort(([a], [b]) => a.length - b.length).map(([list, places]) => `Not ${and(places.sort((a, b) => a - b).map(one => input.places[one]!), 'or')}: ${quote(input, list.split(',').map(Number))}.`)
+  return { thing: step.thing, says: `${answerIs} ${told.join(' ')}` }
+}
+
+/** Steps told with their clues. After these the way is plain, and the rest is only said. */
+const STEPS_TOLD = 3
 /** The way to the answer, each step from the clues that force it. */
 function reasons(input: SolveCluesInput): string {
   const found = solved(input)
   const known = new Set<number>()
   const said: string[] = []
-  for (let step = nextStep(found, known); step; step = nextStep(found, known)) {
-    if (said.length === 2 && known.size < input.things.length - 1) {
-      said.push('The rest follow in the same way.')
+  found.puzzle.clues.forEach((clue, i) => {
+    if (clue.t !== 'at' || clue.not || clue.places.length > 1 || known.has(clue.thing)) return
+    known.add(clue.thing)
+    said.push(`**${input.things[clue.thing]}: ${input.places[clue.places[0]!]}.** A clue says so.`)
+  })
+  while (known.size < input.things.length) {
+    const step = known.size < input.things.length - 1 && said.length < STEPS_TOLD ? tellStep(input, found, known) : null
+    if (!step) {
+      said.push(`That leaves ${and(input.things.flatMap((name, i) => (known.has(i) ? [] : [`**${name}: ${input.places[i]!}**`])))}.`)
       break
     }
     known.add(step.thing)
-    const [thing, place] = [input.things[step.thing]!, input.places[step.place]!]
-    const only = step.clues.length === 1 ? found.puzzle.clues[step.clues[0]!]! : null
-    const says = only?.t === 'at' && !only.not && only.places.length === 1
-    said.push(!step.clues.length ? `${thing} takes what is left: ${place}.`
-      : says ? `${quote(input, step.clues)} places ${thing}.`
-        : `${said.length ? 'Then ' : ''}${thing} is ${place}: anywhere else, ${quote(input, step.clues)} could not ${step.clues.length > 1 ? `${step.clues.length > 2 ? 'all' : 'both'} ` : ''}be true.`)
+    said.push(step.says)
   }
-  return said.join(' ')
+  return said.join('\n')
 }
 
 const placedOn = (input: SolveCluesInput, board: SolveCluesAnswer) =>
@@ -251,22 +287,29 @@ function trueClues({ things, places }: SolveCluesInput, answer: readonly number[
   ]
 }
 
-/** A few clues that leave only the answer, of as many forms as will do. */
-function cluesFor(input: SolveCluesInput, answer: readonly number[], from: number[][]): string[] {
-  const outright = input.things.map((name, i) => ({ form: 'at', text: `${name} is ${input.places[answer[i]!]}` }))
-  const all = [...trueClues(input, answer), ...outright].flatMap(one => {
+const formOf = (clue: Clue) => (clue.t === 'at' ? (clue.not ? 'not' : 'either') : clue.relation === 'next to' ? (clue.not ? 'apart' : 'beside') : 'before')
+/** A few clues that leave only the answer. `like`: the clues already there, whose forms are taken first, because the
+ *  lesson is about them. */
+function cluesFor(input: SolveCluesInput, answer: readonly number[], from: number[][], like: readonly Clue[] = []): string[] {
+  const forms = new Set<string>(like.map(formOf))
+  const all = trueClues(input, answer).flatMap(one => {
     const clue = readClue(one.text, input.things, input.places)
     return clue ? [{ ...one, clue }] : []
   })
   // The same puzzle with other names is no new puzzle, so which forms come first follows from what the page says.
   const seed = [...input.prompt, ...input.things.join(), ...input.clues.join()].reduce((sum, char) => (Math.imul(sum, 31) + char.codePointAt(0)!) >>> 0, 7)
-  const liked = (form: string) => 1 + ((seed >>> (['before', 'apart', 'either', 'beside', 'not'].indexOf(form) * 3 + 1)) % 4) / 4
+  const liked = (form: string) => (forms.has(form) ? 0.45 : 1) * (1 + ((seed >>> (['before', 'apart', 'either', 'beside', 'not'].indexOf(form) * 3 + 1)) % 4) / 4)
   const used: typeof all = []
   for (let left = from; left.length > 1;) {
-    const next = all.filter(one => !used.includes(one))
+    const said = [...like, ...used.map(({ clue }) => clue)].filter(clue => clue.t === 'at')
+    // "Nia is not 2nd" and "Nia is 2nd or 3rd" are one clue cut in two, and "1st or 2nd" is none when somebody else is 1st.
+    const idle = ({ clue }: (typeof all)[number]) => clue.t === 'at' && said.some(other => (other.thing === clue.thing ? !other.not || !clue.not : !clue.not && !other.not && other.places.length === 1 && clue.places.includes(other.places[0]!)))
+    const open = all.filter(one => !used.includes(one))
+    const fresh = open.filter(one => !idle(one))
+    const next = (fresh.some(({ clue }) => left.some(at => !holds(clue, at))) ? fresh : open)
       .map(one => ({ one, keeps: left.filter(at => holds(one.clue, at)), again: used.filter(({ form }) => form === one.form).length + used.filter(({ clue }) => thingsIn(clue).some(thing => thingsIn(one.clue).includes(thing))).length / 2 }))
-      .filter(({ keeps, one }) => keeps.length < left.length && (one.form !== 'at' || from.length < 9))
-      .sort((a, b) => a.keeps.length * (1 + a.again) * liked(a.one.form) - b.keeps.length * (1 + b.again) * liked(b.one.form) || Number(a.one.form === 'at') - Number(b.one.form === 'at'))[0]
+      .filter(({ keeps }) => keeps.length < left.length)
+      .sort((a, b) => a.keeps.length * (1 + a.again) * liked(a.one.form) - b.keeps.length * (1 + b.again) * liked(b.one.form))[0]
     if (!next) break
     used.push(next.one)
     left = next.keeps
@@ -294,14 +337,20 @@ export function mendedPuzzle(sent: unknown, madeUp: boolean): Pick<SolveCluesInp
     const own = order.map((_, i) => i)
     const again = clues.map(text => readClue(text, order, places)!)
     const left = ordersOf(order.length).filter(one => again.every(clue => holds(clue, one)))
-    const mended = { ...input, things: order, clues: [...clues, ...(left.length > 1 ? cluesFor({ ...input, things: order }, own, left) : [])] }
+    const mended = { ...input, things: order, clues: [...clues, ...(left.length > 1 ? cluesFor({ ...input, things: order }, own, left, again) : [])] }
     if (solveCluesInput.safeParse(mended).success) return { things: mended.things, clues: mended.clues }
   }
   return null
 }
 
-/** What stands above a puzzle, without the clues: Syntax shows those itself, and may have added one. */
-export function withoutClues(text: string, { things, places }: Pick<SolveCluesInput, 'things' | 'places'>): string {
+/** What a page says of its clues and of how to go about them. */
+const OF_CLUES = /\b(?:clues?|hints?|chains?|cross(?:es)?|scaffolding|trap)\b|['"“‘](?:not|before|after|next to|or)['"”’]/i
+const saysOfClues = (text: string) => text.split('\n').map(line => line.split(/(?<=[.!?…])\s+/).filter(one => !OF_CLUES.test(one)).join(' ')).filter(Boolean).join('\n').trim()
+
+/** What stands above a puzzle, without the clues: Syntax shows those itself. `added`: Syntax added some, so nothing the
+ *  page says of them, such as "two clues", need be true any more. */
+export function withoutClues(sent: string, { things, places }: Pick<SolveCluesInput, 'things' | 'places'>, added = false): string {
+  const text = added ? saysOfClues(sent) : sent
   const isClue = (line: string) => readClue(line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').replace(/\*\*/g, '').replace(/^clue(?: \w+)?:\s*/i, ''), things, places) !== null
   return text.split('\n')
     .filter(line => !/^\W*(?:\w+ ){0,3}clues?\b[^:.]{0,20}:/i.test(line) && !isClue(line))

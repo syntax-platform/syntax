@@ -82,10 +82,22 @@ const saysOf = (q: FillGapsInput, a: FillGapsAnswer) => {
   return a.map(id => (id === null ? null : says.get(id) ?? null))
 }
 
+const TIMES = /^\s*(?:\*|×|·|\\times|\\cdot)\s*$/
+/** The right ways to fill the gaps. `___ * ___` is the same sum either way round, unless something before it takes hold of the first. */
+function rightWays(q: FillGapsInput): string[][] {
+  const pieces = gapPieces(q.text)
+  const ways = [q.answers, ...(q.also ?? [])]
+  q.answers.forEach((_, i) => {
+    if (!TIMES.test(pieces[i + 1] ?? '') || /[-/%÷*]\s*$/.test(pieces[i]!) || /^\s*(?:\*\*|\^|\(|\[|\.)/.test(pieces[i + 2] ?? '')) return
+    for (const way of [...ways]) ways.push(way.map((tile, at) => (at === i ? way[i + 1]! : at === i + 1 ? way[i]! : tile)))
+  })
+  return ways
+}
+
 /** The gaps (from 0) that are wrong, against the right way of filling them that is nearest to this one. */
 export function wrongGaps(q: FillGapsInput, a: FillGapsAnswer): number[] {
   const said = saysOf(q, a)
-  return [q.answers, ...(q.also ?? [])]
+  return rightWays(q)
     .map(fill => fill.flatMap((tile, i) => (said[i] === tile ? [] : [i])))
     .reduce((best, next) => (next.length < best.length ? next : best))
 }

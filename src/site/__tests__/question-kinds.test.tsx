@@ -172,7 +172,7 @@ describe('the three new questions', () => {
     const course = lesson([{ id: 'steps', kind: 'put-in-order', input: order }])
     const { unmount } = render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
     const first = document.querySelector('.sx-order-list')!.getAttribute('data-order')
-    expect(first).not.toBe('rise run divide')
+    expect(first).not.toBe('warm rise cool fall')
     unmount()
     render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
     expect(document.querySelector('.sx-order-list')!.getAttribute('data-order')).toBe(first)
@@ -227,7 +227,7 @@ describe('the three new questions', () => {
     }
     expect(screen.getByTestId('parts-many-wrong').textContent).toContain('not this one')
     expect(screen.getByTestId('parts-one-right').querySelector('[data-look="right"]')).toBeTruthy()
-    expect(screen.getByTestId('parts-order-right').querySelector('.sx-order-list')!.getAttribute('data-order')).toBe('rise run divide')
+    expect(screen.getByTestId('parts-order-right').querySelector('.sx-order-list')!.getAttribute('data-order')).toBe('warm rise cool fall')
     // The played frame runs the lesson's own rules.
     const live = screen.getByTestId('parts-many-live')
     fireEvent.click(live.querySelector('[data-testid="many-two"]')!)

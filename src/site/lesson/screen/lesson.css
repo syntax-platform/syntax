@@ -124,7 +124,7 @@
 .sx-lesson-say { position: relative; }
 .sx-lesson-said-title { font-size: 20px; line-height: 26px; font-weight: 700; }
 .sx-lesson-said[data-link] .sx-lesson-said-title { padding-right: 112px; }
-.sx-lesson-said-body { font-size: 17px; line-height: 24px; text-wrap: pretty; }
+.sx-lesson-said-body { white-space: pre-line; font-size: 17px; line-height: 24px; text-wrap: pretty; }
 /* Level with the title, 44 tall to press. The reason keeps its full width under it. */
 .sx-lesson-link {
   position: absolute;
