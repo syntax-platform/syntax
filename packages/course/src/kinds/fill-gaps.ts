@@ -91,6 +91,15 @@ export function gapTiles(q: Pick<FillGapsInput, 'answers' | 'extra' | 'instead'>
   return all.map((tile, i) => ({ id: `t${i + 1}`, ...tile }))
 }
 
+/** The page for a Syntax that knows one tray for all the gaps: the wrong words of every gap lie in it together. */
+export function withOneTray<P extends { kind?: unknown; input?: unknown }>(page: P): P {
+  if (page?.kind !== 'fill-gaps' || !(page.input as { instead?: unknown } | null)?.instead) return page
+  const { instead = [], ...input } = page.input as FillGapsInput
+  const extra = [...new Set(instead.flat())].filter(word => !input.answers.includes(word)).slice(0, 5)
+  const mistakes = input.mistakes?.filter(({ put }) => extra.includes(put) || input.answers.includes(put))
+  return { ...page, input: { ...input, extra, ...(mistakes ? { mistakes } : {}) } }
+}
+
 /** The text cut at its gaps: one more piece than there are gaps. */
 export const gapPieces = (text: string): string[] => text.split(GAP)
 

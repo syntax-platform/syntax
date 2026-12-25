@@ -4,6 +4,7 @@ import type { z } from 'zod'
 import { PageContent, type PageDoc } from './doc.js'
 import { saysOf, withoutParts } from './figures/parts.js'
 import type { KindRegistry } from './kinds.js'
+import { withOneTray } from './kinds/fill-gaps.js'
 
 /** What a place knows: its kinds, and what it can show above a page. */
 export interface Shows { kinds: Pick<KindRegistry, 'get'>; content?: Pick<z.ZodType, 'safeParse'> }
@@ -38,9 +39,10 @@ export function standInFor(page: PageDoc, hasButton = false): PageDoc {
   return { id: page.id, kind: 'text', input: { ...(title && title.length <= TITLE ? { title } : {}), body: hasButton && words ? words : [words, CANNOT_PLAY].filter(Boolean).join('\n\n') } }
 }
 
-/** The most of a page that a place can show: the page, the same words without the lights it does not know, or only its words. */
+/** The most of a page that a place can show: the page, the same page without the lights or the own words of a gap that it
+ *  does not know, or only its words. */
 export function asShownIn(page: PageDoc, shows: Shows): PageDoc {
   if (canShow(page, shows)) return page
-  const plain = withoutParts(page)
+  const plain = withOneTray(withoutParts(page))
   return canShow(plain, shows) ? plain : standInFor(page)
 }
