@@ -31,7 +31,7 @@ export function FillGapsPage({ page, context }: { page: PageDoc; context: PageCo
   const mark = evaluation === 'correct' ? 'right' : evaluation === 'revealed' ? 'answer' : wrong.length ? 'wrong' : 'none'
 
   const { root, space, tray, carrying } = useTiles({
-    spaces, tiles: tiles.map(tile => tile.id), onlyFor: input.instead ? onlyFor : undefined, clears: Boolean(input.language), once: true, locked: evaluation !== 'unsubmitted', judged: evaluation !== 'unsubmitted',
+    spaces, tiles: tiles.map(tile => tile.id), onlyFor: input.instead ? onlyFor : undefined, once: true, locked: evaluation !== 'unsubmitted', judged: evaluation !== 'unsubmitted',
     word: says, face: tile => <Face says={says(tile)} live />,
     act: call => { context.act?.(call); context.cue?.('select') },
   })

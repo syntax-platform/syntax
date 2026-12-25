@@ -39,6 +39,7 @@ You may leave a warning. An AI connected to Syntax may not: its page is refused 
 | `passage` | Reads a long text a page at a time, and can open it again from every question after it |
 | `choose-one` | Picks one answer |
 | `choose-many` | Picks every answer that fits |
+| `choose-points` | Presses the point on a graph that fits, or every one that does |
 | `match-pairs` | Matches each item with its partner |
 | `fill-gaps` | Fills the gaps in a line of code or a sentence with tiles. Code runs once it is checked |
 | `put-in-order` | Puts items in order. Lines of code run once they are checked |

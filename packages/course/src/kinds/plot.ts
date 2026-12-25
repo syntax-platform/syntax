@@ -288,7 +288,7 @@ export function curveNames(input: PlotInput, values: Record<string, number>): st
     if (label) return label
     const word = runsStraight(input, curves[name]!) ? 'line' : 'curve'
     if (input.curves.filter(curve => !curve.after).length < 2) return `the ${word}`
-    return input.curves.some(curve => curve.color) ? `${color ?? 'other'} ${word}`.replace(/^/, 'the ') : `the ${['blue', 'dashed', 'dark'][i]} ${word}`
+    return input.curves.some(curve => curve.color) ? `${color ?? 'other'} ${word}`.replace(/^/, 'the ') : `the ${['blue', 'orange', 'dark'][i]} ${word}`
   })
 }
 

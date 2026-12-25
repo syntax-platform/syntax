@@ -31,8 +31,6 @@ export interface TilesInHand {
   tiles: readonly string[]
   /** The one space a tile is for, where each space has tiles of its own. Only those of the open space are shown. */
   onlyFor?(id: string): number | undefined
-  /** A button that empties every space at once. Without it a space is emptied by pressing it. */
-  clears?: boolean
   /** Each tile can be used once. */
   once: boolean
   locked: boolean
@@ -45,7 +43,7 @@ export interface TilesInHand {
   act(call: ActionCall): void
 }
 
-export function useTiles({ spaces, tiles, onlyFor, clears = !onlyFor, once, locked, judged, word, face, act }: TilesInHand) {
+export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, face, act }: TilesInHand) {
   const n = spaces.length
   const [chosen, setChosen] = useState<number | null>(null)
   const [said, setSaid] = useState({ text: '', turn: 0 })
@@ -143,12 +141,6 @@ export function useTiles({ spaces, tiles, onlyFor, clears = !onlyFor, once, lock
     const now = chosen === at ? null : at
     setChosen(now)
     say(now === null ? `Space ${at + 1} is no longer chosen.` : `Space ${at + 1} chosen. Pick a tile.`)
-  }
-  const clear = () => {
-    if (locked || !spaces.some(Boolean)) return
-    act({ action: 'clear' })
-    setChosen(null)
-    say('Every space is empty.')
   }
 
   // ---- Dragging ------------------------------------------------------------------------------
@@ -281,14 +273,6 @@ export function useTiles({ spaces, tiles, onlyFor, clears = !onlyFor, once, lock
           <div key={i} className="sx-tiles-own" data-open={i === next ? '' : undefined} inert={i !== next}>{tiles.filter(id => onlyFor(id) === i).map(trayTile)}</div>
         )) : tiles.map(trayTile)}
       </div>
-
-      {/* One space is emptied by pressing it. */}
-      {n > 1 && clears ? <div className="sx-tiles-foot">
-        <button type="button" className="sx-tiles-clear" disabled={locked} aria-disabled={!spaces.some(Boolean) || undefined} onClick={clear}>
-          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7.5 4.5 4 8l3.5 3.5M4.5 8h7.2a3.8 3.8 0 0 1 0 7.6H8.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          Clear
-        </button>
-      </div> : null}
 
       {carry && (
         <span ref={carried} className="sx-tile sx-tile-carried" aria-hidden="true" style={{ transform: hand.current, width: carry.w, height: carry.h }}>

@@ -15,7 +15,10 @@ const lineAt = (code: string, at: number) => code.slice(0, at).split('\n').lengt
 /** The lines a part speaks of, counted from 1. A piece that stands there more than once is every one of them, unless `nth` picks one. */
 export function linesOfPart(code: string, { on, nth }: PartName): number[] {
   const found = findAll(code, on)
-  return [...new Set((nth === undefined ? found : found.slice(nth - 1, nth)).map(({ from }) => lineAt(code, from)))]
+  return [...new Set((nth === undefined ? found : found.slice(nth - 1, nth)).flatMap(({ from, to }) => {
+    const first = lineAt(code, from)
+    return Array.from({ length: lineAt(code, to - 1) - first + 1 }, (_, i) => first + i)
+  }))]
 }
 
 /** Any piece of a program is a name in it. */

@@ -1,15 +1,16 @@
 /* Type an answer on a keypad. The slot is where the answer is written; the keys are things to press.
    Nothing here changes size while the learner types or when the answer is judged: the slot has one
    height, a long entry scrolls inside it and a tall one is drawn smaller, and the keypad never moves. */
-.sx-keypad { display: grid; gap: 16px; }
+.sx-keypad { display: grid; gap: 12px; }
+.sx-page-part .sx-problem:has(.sx-pad, .sx-tiles-maths) { gap: 20px; }
 
-/* The line that holds the slot, with any maths either side of it. */
-.sx-answer-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; min-width: 0; font-size: 20px; line-height: 28px; }
+/* The card the answer is written in, with any maths either side of it. */
+.sx-answer-line { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; min-width: 0; min-height: 76px; padding: 10px 14px; border: 2px solid var(--edge); border-radius: 12px; font-size: 20px; line-height: 28px; }
 .sx-answer-side { flex: none; max-width: 100%; white-space: nowrap; }
-.sx-answer-side .katex { font-size: 1.1em; }
 
-/* The slot. Room for the verdict mark is kept at its right end from the start. */
-.sx-keypad-slot { position: relative; flex: 1 1 auto; min-width: 0; max-width: 360px; height: var(--lesson-slot); display: flex; align-items: center; padding: 0 40px; border: 2px solid var(--sx-control-border); border-radius: 14px; background: var(--sx-tile-face); cursor: text; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: border-color var(--mid) var(--ease), background-color var(--mid) var(--ease); }
+/* The slot grows with what is written in it. */
+.sx-keypad-slot { position: relative; box-sizing: border-box; flex: 0 1 auto; min-width: 48px; max-width: 100%; height: 48px; display: flex; align-items: center; padding: 0 10px; border: 2px solid var(--accent); border-radius: 7px; background: var(--sx-tile-face); cursor: text; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: border-color var(--mid) var(--ease), background-color var(--mid) var(--ease); }
+.sx-keypad-slot::before { content: ''; position: absolute; inset: -14px -24px; }
 .sx-keypad-slot-scroll { display: flex; align-items: center; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .sx-keypad-slot-scroll::-webkit-scrollbar { display: none; }
 .sx-keypad-slot-maths { flex: none; margin: 0 auto; padding: 0 2px; transform-origin: center; white-space: nowrap; }
@@ -27,7 +28,7 @@
 .sx-keypad-slot .sx-hole { display: inline-block; min-width: .62em; border: 1.5px dashed var(--edge); border-radius: 3px; background: var(--step-1); }
 
 /* Judged. The whole slot is marked; the mark sits inside it, in the room kept for it. */
-.sx-keypad-slot-mark { position: absolute; top: calc(50% - 11px); right: 10px; width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; animation: sx-arrive 200ms ease-out both; }
+.sx-keypad-slot-mark { position: absolute; top: -13px; right: -13px; box-shadow: 0 0 0 3px var(--sx-bg); width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; animation: sx-arrive 200ms ease-out both; }
 .sx-keypad[data-mark="wrong"] .sx-keypad-slot { border-color: var(--wrong); }
 .sx-keypad[data-mark="wrong"] .sx-keypad-slot-mark { background: var(--wrong); color: var(--on-wrong); }
 .sx-keypad[data-mark="tried"] .sx-keypad-slot { border-color: var(--wrong); border-style: dashed; }
@@ -37,36 +38,34 @@
 .sx-keypad[data-mark="answer"] .sx-keypad-slot-mark { background: var(--ink); color: var(--on-ink); }
 .sx-keypad[data-mark="right"] .sx-keypad-slot, .sx-keypad[data-mark="wrong"] .sx-keypad-slot, .sx-keypad[data-mark="answer"] .sx-keypad-slot { cursor: default; }
 
-/* The keypad: a grid of keys, as wide as it needs and no wider. */
-/* The digits take the first three columns; an empty column of no width after them doubles the gap, so
-   digits and the other keys read as two groups without counting places (KeypadView puts it there). */
-/* Keys share the width of the page. A fixed 44px floor made a six-column pad wider than a phone. */
-.sx-pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 0 repeat(var(--sx-pad-rest), minmax(0, 1fr)); grid-auto-columns: minmax(0, 1fr); gap: 8px; width: 100%; min-width: 0; max-width: calc(var(--sx-pad-columns) * 72px + 8px); margin: 0 auto; }
-@container (min-width: 481px) { .sx-keypad[data-pad="numbers"] .sx-pad { max-width: 328px; } }
-.sx-pad-key { display: flex; align-items: center; justify-content: center; min-width: 0; height: var(--lesson-key); margin: 0; padding: 0; border: 2px solid var(--sx-piece-line); border-bottom: 5px solid var(--sx-piece-side); border-radius: 12px; background: var(--sx-tile-face); color: var(--ink); font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: background-color var(--fast) var(--ease), border-color var(--mid) var(--ease), color var(--mid) var(--ease); }
-.sx-pad-key .katex { font-size: 1.15em; }
+/* The keypad: one panel, as wide as the card over it. The keys that move and delete stand on top, over a line. */
+.sx-pad { --pad: #16246b; --pad-key: #5b69a8; --pad-sign: #6d86f0; display: grid; gap: 8px; box-sizing: border-box; width: 100%; padding: 8px 12px 12px; border-radius: 12px; background: var(--pad); }
+:root:not([data-theme='dark']) .sx-pad { --pad: #dfe6ff; --pad-key: #ffffff; --pad-sign: #b9c8ff; }
+.sx-pad-row { display: flex; gap: 8px; }
+.sx-pad-row[data-head] { padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--pad-sign) 60%, transparent); }
+.sx-pad-key { position: relative; flex: 1 1 0; display: flex; align-items: center; justify-content: center; min-width: 0; height: 42px; margin: 0; padding: 0; border: 0; border-radius: 7px; background: var(--pad-key); box-shadow: 0 2px 0 color-mix(in srgb, var(--pad-key) 62%, #0b1236); color: #fff; font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+:root:not([data-theme='dark']) .sx-pad-key { box-shadow: 0 2px 0 #a9b8ee; color: #17225a; }
+.sx-pad-key::after { content: ''; position: absolute; inset: -4px; }
+.sx-pad-key .katex { font-size: 1.1em; }
+.sx-pad-key svg { max-height: 24px; }
 .sx-pad-key-sign { font-size: 22px; line-height: 1; }
-/* Signs and boxes on a tinted ground, a different face from the digits', so the two groups read apart. */
-.sx-pad-key[data-sort="sign"], .sx-pad-key[data-sort="letter"] { background: color-mix(in srgb, var(--sx-piece-line) 26%, var(--sx-tile-face)); }
-/* The face goes down 3 and covers its side. The room it gives up stays above it, so no other key moves. */
-.sx-pad-key:active:not(:disabled) { height: calc(100% - 3px); margin-top: 3px; border-bottom-width: 2px; }
-@media (hover: hover) {
-  .sx-pad-key:hover:not(:disabled) { border-color: var(--sx-control-border) var(--sx-control-border) var(--sx-piece-side); }
-}
-/* Finished: nothing can be pressed, and it looks that way. */
-.sx-pad-key:disabled { border-color: var(--edge-closed); background: none; color: var(--ink-2); opacity: var(--closed-fade); cursor: default; }
-
-@media (min-width: 1600px) and (min-height: 900px) {
-  .sx-keypad-slot { max-width: 420px; }
-  .sx-pad { max-width: calc(var(--sx-pad-columns) * 84px + 12px); gap: 10px; }
-  .sx-pad-key { font-size: 22px; }
-}
-@container (max-width: 480px) {
-  .sx-keypad { gap: 14px; }
-  .sx-pad { gap: 8px; max-width: none; }
-  .sx-pad-key { border-radius: 14px; font-size: 24px; }
-  .sx-answer-line { gap: 8px; font-size: 20px; }
-  .sx-keypad-slot { max-width: none; }
+.sx-pad-key[data-sort="sign"], .sx-pad-key[data-press="."] { background: var(--pad-sign); }
+.sx-pad-row[data-head] > .sx-pad-key { flex: 0 0 48px; height: 36px; background: color-mix(in srgb, var(--pad-key) 62%, var(--pad)); }
+:root:not([data-theme='dark']) .sx-pad-row[data-head] > .sx-pad-key { background: #f3f6ff; }
+.sx-pad-key[data-press="delete"] { margin-left: auto; }
+/* One key less than the row over it: the last one takes the room of two. */
+.sx-pad-row[data-wide] > .sx-pad-key:last-child { flex: 2 2 8px; }
+.sx-pad-key:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+@media (hover: hover) { .sx-pad-key:hover:not(:disabled) { filter: brightness(1.08); } }
+.sx-pad-key:disabled { opacity: .5; box-shadow: none; cursor: default; }
+@media (min-width: 640px) {
+  .sx-answer-line { min-height: 92px; font-size: 24px; }
+  .sx-keypad-slot { min-width: 58px; height: 58px; }
+  .sx-pad { padding: 10px 16px 16px; gap: 10px; }
+  .sx-pad-row { gap: 10px; }
+  .sx-pad-key { height: 50px; font-size: 22px; }
+  .sx-pad-row[data-wide] > .sx-pad-key:last-child { flex-basis: 10px; }
+  .sx-pad-row[data-head] > .sx-pad-key { flex-basis: 56px; height: 42px; }
 }
 
 /* The old answer after Try Again: the next key takes its place. */

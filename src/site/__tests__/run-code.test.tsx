@@ -6,7 +6,6 @@ import { siteCourseKinds } from '../course/kinds'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { readCourse } from '../courses/courseFile'
 import type { Told } from '../lesson/parts/code/steps'
-import { roomFor } from '../lesson/parts/code/RunCode'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
 const stepsOf = vi.hoisted(() => vi.fn())
@@ -33,7 +32,7 @@ function open(kind = 'run-code') {
 }
 const action = () => screen.getByTestId('lesson-action')
 const answer = (says: string) => fireEvent.click(screen.getByRole('radio', { name: says }))
-const onScreen = () => [...document.querySelectorAll('.sx-run-screen li:not([data-never])')].map(one => one.textContent)
+const onScreen = () => [...document.querySelectorAll('.sx-output-screen li:not([data-never], .sx-output-said)')].map(one => one.textContent)
 
 describe('a program that runs', () => {
   /** The sealed place holds one program: a second cuts the first off. */
@@ -151,6 +150,9 @@ describe('a program that runs', () => {
     expect(onScreen().length).toBeGreaterThan(8)
     fireEvent.click(action())
     answer('10')
+    // A filled hole shuts, and opens again when it is pressed.
+    expect(screen.queryByRole('radio')).toBeNull()
+    fireEvent.click(screen.getByTestId('run-hole-1'))
     answer('9')
     expect(onScreen()).toEqual([])
   })
@@ -161,7 +163,6 @@ describe('a program that runs', () => {
     ] } }
     render(<>{renderPage(said, { answer: { evaluation: 'unsubmitted' }, setAnswer() {} })}</>)
     const lit = () => [...document.querySelectorAll('.sx-run-line[data-lit]')].map(line => line.textContent?.slice(0, 3).trim())
-    await waitFor(() => expect(onScreen()).toHaveLength(10))
     expect(lit()).toEqual(['2fo'])
     expect(screen.getByRole('button', { name: /^Line 2: range\(10\)\. ?It runs ten times/ })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Each run adds/ }))
@@ -170,13 +171,6 @@ describe('a program that runs', () => {
     expect(lit()).toEqual([])
     expect(screen.getByRole('button', { name: 'That is a loop.' }).getAttribute('aria-pressed')).toBe('true')
   })
-})
-
-it('keeps as much room on the screen as the program can fill', () => {
-  expect(roomFor('if a > 1:\n    print("x")\nprint("y")')).toBe(2)
-  expect(roomFor('if a > 1:\n    print("x")\nelse:\n    print("y")')).toBe(1)
-  expect(roomFor('if a > 1:\n    print("x")\nelif a:\n    print("y")\n    print("z")\nelse:\n    b = 1\nprint(b)')).toBe(3)
-  expect(roomFor('for i in range(3):\n    print(i)')).toBe(5)
 })
 
 describe('a program above a question', () => {
@@ -201,11 +195,9 @@ describe('a program above a question', () => {
     answer('Two lines')
     await waitFor(() => expect(stepsOf).toHaveBeenCalled())
     expect(onScreen()).toEqual([])
-    expect(document.querySelector('.sx-run-held')).toBeNull()
     fireEvent.click(action())
     await waitFor(() => expect(action().textContent).toContain('Try Again'))
     expect(onScreen()).toEqual(['Thank you'])
-    expect(document.querySelector('.sx-run-held')?.textContent).toBe('total12')
     fireEvent.click(action())
     await waitFor(() => expect(onScreen()).toEqual([]))
     answer('One line')

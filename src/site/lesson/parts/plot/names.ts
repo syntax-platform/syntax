@@ -25,7 +25,8 @@ function endOf(drawn: (x: number) => boolean, inside: number, outside: number): 
 }
 
 /** A curve in the drawing's own places, in as many runs as it has pieces. */
-export function sampled(fn: (x: number) => number, { x: across, y: up, sx, sy }: View): [number, number][][] {
+export function sampled(fn: (x: number) => number, { y: up, sx, sy, toX, left, right }: View): [number, number][][] {
+  const [from, to] = [toX(left), toX(right)]
   const span = up.max - up.min
   const runs: [number, number][][] = []
   // A jump bigger than the plane (1/x near 0) lifts the pen instead of drawing a wall.
@@ -37,7 +38,7 @@ export function sampled(fn: (x: number) => number, { x: across, y: up, sx, sy }:
     if (here) runs.at(-1)!.push([sx(x), sy(y)])
     last = here ? y : NaN
   }
-  const at = (i: number) => across.min + ((across.max - across.min) * i) / 220
+  const at = (i: number) => from + ((to - from) * i) / 220
   for (let i = 0; i <= 220; i += 1) {
     const x = at(i), y = fn(x), here = !breaks(y)
     if (i > 0 && here !== Number.isFinite(last)) endOf(value => !breaks(fn(value)), here ? x : at(i - 1), here ? at(i - 1) : x).forEach(value => draw(value))
@@ -125,8 +126,8 @@ export function namesWithoutPlace(input: PlotInput, view: View, handles: readonl
     ]
     const blots = [
       ...runs.flatMap(blotsOf), ...shapes.flatMap(shape => shape.blots), ...axes,
-      ...held.map(({ x, y }) => ({ x, y, r: 23, weight: 8 })),
-      ...points.map(({ point, x, y }) => (point.drag === 'none' ? { x, y, r: 9, weight: 6 } : { x, y, r: 23, weight: 8 })),
+      ...held.map(({ x, y }) => ({ x, y, r: 21, weight: 8 })),
+      ...points.map(({ point, x, y }) => (point.drag === 'none' ? { x, y, r: 7, weight: 6 } : { x, y, r: 21, weight: 8 })),
     ]
     const spots = placeLabels(labels, blots, { x1: 4, x2: view.width - 4, y1: 6, y2: view.bottom - 4 }, new Map())
     for (const { name } of named) if ((spots[`c ${name}`]?.crowded ?? 0) > CROWDED) lost.add(name)

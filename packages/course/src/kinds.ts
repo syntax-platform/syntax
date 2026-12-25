@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { advice } from './problems.js'
 import { numberIn } from './said-number.js'
 import { chooseManyKind } from './kinds/choose-many.js'
+import { choosePointsKind } from './kinds/choose-points.js'
 import { fillGapsKind } from './kinds/fill-gaps.js'
 import { matchPairsKind } from './kinds/match-pairs.js'
 import { putInOrderKind } from './kinds/put-in-order.js'
@@ -251,6 +252,7 @@ export function builtInKinds(): KindRegistry {
     .register(textKind)
     .register(chooseOneKind)
     .register(chooseManyKind)
+    .register(choosePointsKind)
     .register(matchPairsKind)
     .register(putInOrderKind)
     .register(plotKind)

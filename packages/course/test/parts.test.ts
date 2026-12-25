@@ -17,6 +17,7 @@ describe('question parts as page kinds', () => {
       'change-and-see',
       'choose-many',
       'choose-one',
+      'choose-points',
       'fill-gaps',
       'keypad',
       'match-pairs',
