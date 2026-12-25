@@ -37,7 +37,7 @@ export interface LessonScreenProps {
 }
 
 /** Where Enter belongs to the thing it is on, not to the main button. */
-const OWN_ENTER = 'a[href], .sx-key-tool, .sx-lesson-link, .sx-lesson-quiet, .sx-part button, input, textarea, [contenteditable="true"]'
+const OWN_ENTER = 'a[href], .sx-key-tool, .sx-lesson-link, .sx-lesson-quiet, .sx-part button, [role="switch"], input:not([type="range"]), textarea, [contenteditable="true"]'
 const OVER = '[role="menu"], [role="dialog"]'
 const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal: 'shown' }
 
@@ -317,7 +317,7 @@ export function LessonScreen({
                 <p>This lesson needs a newer Syntax.</p>
               </div>
             ) : ended ? (
-              <LessonEnd reading={reading} finishedLessons={finished} lessons={course.lessons.length} course={course} />
+              <LessonEnd reading={reading} finishedLessons={finished} lessons={course.lessons.length} course={course} more={button === 'Next Lesson'} />
             ) : page ? (
               <>
                 {reading.repeat || taskLine(page) ? (

@@ -201,7 +201,7 @@ function tellStep(input: SolveCluesInput, { puzzle, answer }: ReturnType<typeof 
 }
 
 /** Steps told with their clues. After these the way is plain, and the rest is only said. */
-const STEPS_TOLD = 3
+const STEPS_TOLD = 2
 /** The way to the answer, each step from the clues that force it. */
 function reasons(input: SolveCluesInput): string {
   const found = solved(input)
@@ -215,7 +215,8 @@ function reasons(input: SolveCluesInput): string {
   while (known.size < input.things.length) {
     const step = known.size < input.things.length - 1 && said.length < STEPS_TOLD ? tellStep(input, found, known) : null
     if (!step) {
-      said.push(`That leaves ${and(input.things.flatMap((name, i) => (known.has(i) ? [] : [`**${name}: ${input.places[i]!}**`])))}.`)
+      const rest = input.things.flatMap((name, i) => (known.has(i) ? [] : [`**${name}: ${input.places[i]!}**`]))
+      said.push(`${rest.length > 1 ? 'Now the clues leave only' : 'That leaves'} ${and(rest)}.`)
       break
     }
     known.add(step.thing)

@@ -27,13 +27,17 @@ const COMES_BACK = "You'll see this one again at the end."
 const SHORT = 24
 /** A few words with a capital of their own read wrong inside a title: "Yes, A fast shake". */
 const PHRASE = /^\p{Lu}\S*\s/u
+/** Kinds whose answer has several parts. A list of them reads wrong inside a title: "Yes, 9, 20, 45%". */
+const PARTS = new Set(['fill-gaps', 'choose-many', 'put-in-order', 'match-pairs', 'solve-clues'])
 
 /** The words for where the page stands, or null when there is nothing to say. */
 export function noteFor(reading: LessonReading): NoteWords | null {
   const { phase, note, why, rightWords, canCheck, hint, page } = reading
   if (!page) return null
   const words = rightWords ? plain(rightWords) : ''
-  const answer = rightWords && words.length <= SHORT && !PHRASE.test(words) ? rightWords : ''
+  const answer = rightWords && words.length <= SHORT && !PHRASE.test(words) && !(PARTS.has(page.kind) && /, | and /.test(words)) ? rightWords : ''
+  // Somebody who worked a puzzle out needs the first step of it, not all of them over their board.
+  if (phase === 'right' && page.kind === 'solve-clues') return { tone: 'right', icon: 'tick', title: 'Yes', body: `The way in: ${why.split('\n')[0]}` }
   if (phase === 'right') return { tone: 'right', icon: 'tick', title: answer ? `Yes, ${answer}` : 'Yes', body: why || note }
   if (phase === 'hint') return { tone: 'wrong', icon: 'turn', title: 'Not Yet', body: note || hint || NO_HINT }
   if (phase === 'reveal') {
