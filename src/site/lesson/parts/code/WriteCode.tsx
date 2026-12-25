@@ -129,7 +129,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
     return () => { here.current = false }
   }, [])
   const going = useRef<Promise<boolean> | null>(null)
-  /** Runs the code, and says whether it could be run at all. */
+  /** Runs the code, and says whether what is written now was run. */
   const runNow = (): Promise<boolean> => {
     going.current ??= (async () => {
       const heard = { printed: [] as string[], tests: [] as RawTest[] }
@@ -148,7 +148,8 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
         if (!here.current) return false
         setRun(done)
         tell({ code: done.code, right: done.right, note: done.note })
-        return true
+        // Typed on while it ran: what is written now has not been run, so it is not judged.
+        return typed.current === done.code
       } catch {
         if (here.current) setFailed(true)
         return false

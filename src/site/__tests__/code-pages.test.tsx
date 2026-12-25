@@ -180,6 +180,19 @@ describe('code with one button', () => {
     expect(output()).toContain('It should give8')
   })
 
+  it('does not judge code that was typed on while it ran', async () => {
+    let finish = () => {}
+    ran.mockImplementation((_, code) => new Promise(done => { finish = () => done(tried(code, '6')) }) as never)
+    open('write-code')
+    await write('function double(n) {\n  return n + 2\n}')
+    await run()
+    await write('function double(n) {\n  return n * 2\n}')
+    await act(async () => { finish() })
+    expect(verdict()).toBeFalsy()
+    expect(screen.getByTestId('page-lesson-remake').textContent).not.toContain("That Isn't Counted")
+    expect(screen.getByTestId('lesson-action').textContent).toBe('Run')
+  })
+
   it('judges nothing when the code could not be run', async () => {
     ran.mockImplementation(() => { throw new Error('offline') })
     open('write-code')
