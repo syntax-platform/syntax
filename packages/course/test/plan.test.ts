@@ -92,7 +92,7 @@ describe('lessonProblems', () => {
 
   it('wants half the answers made, and few words on a page', () => {
     expect(found(written('make-it-talk', ask(), ask(), ...good.slice(2)))).toEqual(['pages mostly-picks'])
-    expect(found(written('make-it-talk', { ...ask(), before: [{ text: 'word '.repeat(45) }] } as PageDoc, ...good.slice(1)))).toEqual(['pages[0] asking-long'])
+    expect(found(written('make-it-talk', { ...ask(), before: [{ text: 'word '.repeat(55) }] } as PageDoc, ...good.slice(1)))).toEqual(['pages[0] asking-long'])
   })
 
   it('wants something the learner writes, and nothing talked about that is not there', () => {

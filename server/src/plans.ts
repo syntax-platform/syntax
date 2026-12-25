@@ -97,7 +97,9 @@ function placeOf(plan: Plan, course: CourseDoc, lessonId: string): number {
 function onceEach(problems: Problem[]): Problem[] {
   const seen = new Set<string>()
   const told = new Set<string>()
-  return problems.filter(({ at, code }) => !seen.has(`${at} ${code}`) && seen.add(`${at} ${code}`))
+  // Two older checks say the same of a lesson that only picks.
+  const picks = problems.some(problem => problem.code === 'mostly-picks')
+  return problems.filter(({ at, code }) => !(picks && (code === 'only-choosing' || code === 'one-kind-only')) && !seen.has(`${at} ${code}`) && seen.add(`${at} ${code}`))
     .map(problem => (told.has(problem.fix) ? { ...problem, fix: 'Mend it as above.' } : (told.add(problem.fix), problem)))
 }
 

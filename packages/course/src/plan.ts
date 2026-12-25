@@ -26,9 +26,9 @@ const WORDS_A_LESSON = 5
  *  asked for; a few over is not worth sending a page again. */
 const TELLING_WORDS = 55
 const LESSON_WORDS = 520
-/** The most words on a page that asks, choices included. Beside the best courses ours had 40 where theirs have 9. A source
- *  or a passage takes more. */
-const askingWords = (subject: Teaching) => (subject === 'history' || subject === 'writing' ? 65 : 45)
+/** The most words on a page that asks, choices included. Beside the best courses ours had 40 where theirs have 9, so an
+ *  AI is asked for under 40; a few over is not worth sending again. A source or a passage takes more. */
+const askingWords = (subject: Teaching) => (subject === 'history' || subject === 'writing' ? 70 : 55)
 
 export const PlannedWord = z.object({ word: z.string().trim().min(1).max(60), means: z.string().trim().min(1).max(240) })
 export type PlannedWord = z.infer<typeof PlannedWord>
@@ -268,13 +268,14 @@ export function howToMend(problems: readonly { at: string }[]): string {
 
 /** Sentences that claim something of every case, which is where a weak AI is most often wrong: "Current always takes the
  *  easiest path", "Two open cells means nothing is forced yet". */
-const CLAIMS_ALL = /\b(?:always|never|every|everyone|nobody|no one|nothing|none|all|only|any|means?|impossible|must|cannot)\b/i
-const CLAIMS_SHOWN = 4
+const CLAIMS_ALL = /\b(?:always|never|every|everyone|nobody|no one|nothing|none|means?|impossible)\b/i
+const CLAIMS_SHOWN = 5
 function claimsOf(pages: readonly PageDoc[]) {
   return pages.flatMap((page, n) => {
-    const input = page.input as Record<string, unknown>
-    const said = [input.body, input.why, input.whyRight].filter(one => typeof one === 'string').join(' ')
-    return (said.replace(/```[\s\S]*?```/g, ' ').match(/[^.!?\n]+[.!?]/g) ?? []).filter(one => CLAIMS_ALL.test(one)).map(one => `pages[${n}]: "${one.trim().slice(0, 140)}"`)
+    const { body, why, whyRight, hint, choices, mistakes } = page.input as Record<string, any>
+    const replies = [...(Array.isArray(choices) ? choices : []), ...(Array.isArray(mistakes) ? mistakes : [])].map(one => one?.hint ?? one?.say)
+    const said = [body, why, whyRight, hint, ...replies].filter(one => typeof one === 'string').join('\n')
+    return (said.replace(/```[\s\S]*?```/g, ' ').match(/[^.!?\n]+[.!]/g) ?? []).filter(one => CLAIMS_ALL.test(one)).map(one => `pages[${n}]: "${one.trim().slice(0, 140)}"`)
   }).slice(0, CLAIMS_SHOWN)
 }
 
@@ -282,11 +283,14 @@ function claimsOf(pages: readonly PageDoc[]) {
  *  again and to break each rule, it found the puzzle nobody could solve and the sum its own page contradicted. */
 export function secondLook(pages: readonly PageDoc[], first: boolean): string {
   const claims = claimsOf(pages)
+  const has = (kind: string) => pages.some(page => page.kind === kind)
   return [
     `Look at it once more, as an expert who wants to prove you wrong. Then call write_lesson with "check", a line for each page: { "at": 0, "found": "...", "ok": true }. In "pages" send only the pages you mend, each with its "at", or [].`,
     first
-      ? '- A page that asks: in "found", solve it again step by step from what the page shows. Is your key the one right answer? A puzzle: hold every clue and every mark against the end. put-in-order: could two neighbours swap and still be right? Something real: what would truly happen, and could it hurt anybody?'
+      ? '- A page that asks: in "found", solve it again step by step from what the page shows, in 30 words at most. A puzzle: hold every clue and every mark against the end. Something real: what would truly happen, and could it hurt anybody?'
       : '- A page that asks: solve it again in "found", as before.',
+    ...(has('choose-many') ? ['- choose-many: test every choice, above all the ones you left out.'] : []),
+    ...(has('put-in-order') ? ['- put-in-order: name two neighbours that could change places. If two could, "ok" is false: ask it another way.'] : []),
     ...(claims.length ? [`- You claim these of every case. In "found", name a real case where each is false. If there is one, "ok" is false: say on the page when it holds.\n${claims.join('\n')}`] : []),
   ].join('\n')
 }
@@ -303,7 +307,7 @@ export const lessonFixes = {
   'word-asked-first': 'Ask it without that word, and name it on the text page after. Or say what it means in this page\'s "before".',
   'word-missing': 'Show it and say in plain words what it means, before the first page that needs it.',
   'only-picks': 'Turn one or two of the questions into fill-gaps, so the learner writes part of it from tiles.',
-  'mostly-picks': 'Turn some into pages where the learner makes the answer: keypad for a number, fill-gaps for words or code, put-in-order for steps, plot to move something.',
+  'mostly-picks': 'Turn some into pages where the learner makes the answer: keypad for a number, fill-gaps for words or code, plot to move something, put-in-order where each needs the one before.',
   'asking-long': 'Cut the scene to what the question needs, the question to ten words and each choice to a few.',
   'one-mould': craftFixes['one-mould'],
   'nothing-to-see': 'Say in words what it would show. The only figures a page can hold are code and bars.',
@@ -410,7 +414,7 @@ function reasonFirst(input: Record<string, unknown>) {
 function kindsText(kinds: KindRegistry, subject: Teaching): string {
   const USEFUL: Record<string, string> = {
     text: 'to name what they just did', 'choose-one': 'to predict or judge',
-    'choose-many': 'to find everything that fits', 'match-pairs': 'to tell similar things apart', 'put-in-order': 'to build from lines or steps where one order works',
+    'choose-many': 'to find everything that fits', 'match-pairs': 'to tell similar things apart', 'put-in-order': 'for lines of code or causes, where each needs the one before it. Never a ranking, never steps that also work in another order',
     'fill-gaps': 'to write part of a line of code or a sentence', keypad: 'to work out a number or an expression', 'build-from-tiles': 'to build a line of maths',
     plot: 'to move something and see what changes', 'read-code': 'to walk through a program note by note', 'write-code': 'to write and run JavaScript or TypeScript',
   }
