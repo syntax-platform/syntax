@@ -1,7 +1,7 @@
 // The parts of a drawing that need no place: rows of things, cards, bars, a balance, a line of maths and a table. They
 // stand one under the other and never touch, whatever numbers they are given.
 import { useMemo, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { amountOf, bracesIn, fillWords, isTrue, pickedParts, rangesOf, sayNumber, tapsOf, worthOf, type Block, type Picture, type RowThing } from '@syntax-platform/course'
+import { amountOf, bracesIn, fillWords, isTrue, partsOf, pickedParts, rangesOf, sayNumber, tapsOf, worthOf, type Block, type Picture, type RowThing } from '@syntax-platform/course'
 import { Rich } from '../core/Rich'
 import { Hold } from './Hold'
 import { clamp, useDrawn, type Numbers } from './hand'
@@ -9,7 +9,7 @@ import { colorOf, movesWith, type PartProps } from './Scene'
 import { dependsOn, reach, someDoings } from './laid'
 import { SYMBOLS } from './symbols'
 
-export interface Room { w: number; h: number; phone: boolean }
+export interface Room { w: number; h: number; phone: boolean; /** Rows and bars with names stand in one column after them, this wide. */ names: number }
 type Props<T extends Block['type']> = PartProps & { thing: Extract<Block, { type: T }>; room: Room }
 
 const useWorth = ({ picture, drawn, doing, look, said }: PartProps) => {
@@ -70,11 +70,12 @@ export function Row({ thing, room, taken, ...part }: Props<'row'> & { taken?: bo
   const slab = taken && thing.of === 'block' && most === 1 && (thing.says?.length ?? 0) > 1
   const fresh = /\bchecked\b/.test(thing.when ?? '')
   const grip = thing.hold ? 72 : 0
-  const named = thing.name && !room.phone ? 130 : 0
+  const named = thing.name ? room.names : 0
   const least = room.phone ? 30 : 40
   const wide = room.w - grip - named
-  const across = Math.max(1, Math.min(thing.across ?? Math.min(10, most), most, thing.across && taken === undefined ? 99 : Math.floor(wide / least)))
+  const across = Math.max(1, Math.min(thing.across ?? Math.min(10, most), most, thing.across ? 99 : Math.floor(wide / least)))
   const lines = Math.ceil(most / across)
+  const near = room.phone ? 20 : 17
   const cell = Math.max(16, Math.min(room.phone ? 56 : 78, wide / across - gap, (room.h / lines - gap) / tall))
   const [stepX, stepY] = [cell + gap, cell * tall + gap]
   const box = useRef<HTMLDivElement>(null)
@@ -89,7 +90,7 @@ export function Row({ thing, room, taken, ...part }: Props<'row'> & { taken?: bo
   const range = hold ? Object.fromEntries(rangesOf(picture))[hold] : undefined
   const countAt = (numbers: Numbers) => amountOf(thing.count, worthOf(picture, { ...doing, ...numbers }, { checked: false }))
   return (
-    <div className="d-row" data-look={look}>
+    <div className="d-row" data-look={look} data-named={thing.name ? '' : undefined}>
       {thing.name ? <span className="d-rowname" style={{ width: named || undefined }}>{fillWords(thing.name, real)}</span> : null}
       <div ref={box} className={`d-pieces ${color}`} style={{ width: across * stepX - gap + grip, height: lines * stepY - gap }}>
         {Array.from({ length: Math.max(shown, thing.tap ? most : 0) }, (_, i) => {
@@ -104,9 +105,9 @@ export function Row({ thing, room, taken, ...part }: Props<'row'> & { taken?: bo
           )
           return tapped ? <button key={i} type="button" className="d-cell" style={place} {...tapped(i, `${thing.says ?? thing.of} ${i + 1} of ${most}`, across)}>{inside}</button> : <span key={i} className="d-cell" style={place}>{inside}</span>
         })}
-        {hold && range ? <Hold {...handling} sheet={box} way="x" settled={look !== 'asking'} at={{ x: end.x * stepX + 16, y: end.y * stepY + (cell * tall) / 2 }} stops={{ [hold]: { min: range.from, max: range.to, step: range.step } }} label={range.name ?? thing.name ?? `How many ${thing.of}s`}
+        {hold && range ? <Hold {...handling} sheet={box} way="x" settled={look !== 'asking'} at={{ x: end.x * stepX + near, y: end.y * stepY + (cell * tall) / 2 }} stops={{ [hold]: { min: range.from, max: range.to, step: range.step } }} label={range.name ?? thing.name ?? `How many ${thing.of}s`}
           says={`${sayNumber(handling.values[hold]!)}${range.unit ? ` ${range.unit}` : ''}`}
-          read={p => { const line = lines > 1 ? clamp(Math.floor(p.y / stepY), 0, lines - 1) : 0; return reach({ x: line * across + clamp((p.x - 16) / stepX, 0, across), y: 0 }, [hold], picture, handling.values, numbers => ({ x: countAt(numbers), y: 0 })) }} /> : null}
+          read={p => { const line = lines > 1 ? clamp(Math.floor(p.y / stepY), 0, lines - 1) : 0; return reach({ x: line * across + clamp((p.x - near) / stepX, 0, across), y: 0 }, [hold], picture, handling.values, numbers => ({ x: countAt(numbers), y: 0 })) }} /> : null}
       </div>
     </div>
   )
@@ -116,26 +117,26 @@ export function Bars({ thing, room, ...part }: Props<'bars'>) {
   const { picture, doing, handling } = part
   const { worth, real } = useWorth(part)
   const most = useMemo(() => mostOf(picture, thing.bars.map(bar => bar.value)) || 1, [picture, thing])
-  const names = changing(picture)
   const box = useRef<HTMLDivElement>(null)
-  const beside = room.phone ? 0 : Math.min(200, Math.max(...thing.bars.map(bar => bar.name.length)) * 13 + 20)
+  const over = room.names === 0
+  const beside = room.names
   const end = (`${sayNumber(Math.round(most))}${thing.unit ?? ''}`.length + 1) * (room.phone ? 13 : 16) + (thing.bars.some(bar => bar.hold) ? 64 : 0)
   const wide = room.w - beside - end
-  const tall = Math.max(30, Math.min(room.phone ? 44 : 64, room.h / thing.bars.length - (room.phone ? 38 : 18)))
-  const lineOf = tall + (room.phone ? 36 : 18)
+  const tall = Math.max(24, Math.min(room.phone ? 40 : 60, room.h / thing.bars.length - (over ? 34 : 12)))
+  const lineOf = tall + (over ? 34 : 12)
   const many = thing.bars.length > 2
   return (
     <div ref={box} className="d-bars" style={{ height: thing.bars.length * lineOf }}>
       {thing.bars.map((bar, i) => {
         const value = amountOf(bar.value, worth), number = amountOf(bar.value, real)
-        const color = bar.color ? colorOf(bar, movesWith(bar, picture, names)) : many || i === 0 ? 'c-one' : 'c-two'
+        const color = bar.color ? colorOf(bar, false) : many || i === 0 ? 'c-one' : 'c-two'
         const long = Math.max(0, (value / most) * wide)
         const hold = bar.hold ? [bar.hold].flat()[0] as string : null
         const range = hold ? Object.fromEntries(rangesOf(picture))[hold] : undefined
-        const y = i * lineOf + (room.phone ? 30 : 6)
+        const y = i * lineOf + (over ? 30 : 6)
         return (
           <div key={i} className={color}>
-            <span className="d-rowname" style={room.phone ? { top: y - 28, left: 0 } : { top: y, left: 0, width: beside - 16, lineHeight: `${tall}px` }}>{bar.name}</span>
+            <span className="d-rowname" style={over ? { top: y - 28, left: 0 } : { top: y, left: 0, width: beside - 16, lineHeight: `${tall}px` }}>{bar.name}</span>
             <span className="d-bar" style={{ top: y, left: beside, height: tall, width: wide, clipPath: `inset(0 ${Math.max(0, wide - long)}px 0 0 round 10px)` }}><i style={{ transform: `translateX(${long - wide}px)` }} /></span>
             <b className="d-barend" style={{ transform: `translate(${beside + long + (hold ? 58 : 12)}px, ${y}px)`, lineHeight: `${tall}px` }}>{sayNumber(Math.round(number * 100) / 100)}{thing.unit ? ` ${thing.unit}` : ''}</b>
             {hold && range ? <Hold {...handling} sheet={box} way="x" settled={part.look !== 'asking'} at={{ x: beside + long + 24, y: y + tall / 2 }} stops={{ [hold]: { min: range.from, max: range.to, step: range.step } }} label={range.name ?? bar.name} says={`${sayNumber(handling.values[hold]!)}${range.unit ? ` ${range.unit}` : ''}`}
@@ -159,15 +160,15 @@ export function Balance({ thing, room, ...part }: Props<'balance'>) {
   const lean = Math.abs(off) < 1e-6 ? 0 : Math.sign(off) * Math.min(9, 3 + (14 * Math.abs(off)) / Math.max(1, left, right))
   const { drawn: { lean: tilt = 0 } } = useDrawn({ lean }, true)
   const w = Math.min(room.w, 760), arm = w * 0.255
-  const foot = room.phone ? 70 : 92
   const pan = w * 0.46
-  const h = Math.max(180, Math.min(room.h, room.phone ? 330 : 430))
-  const top = h - foot - 34
+  const h = Math.max(140, Math.min(room.h - (thing.names ? 34 : 0), room.phone ? 330 : 430))
+  const foot = Math.min(room.phone ? 70 : 92, h * 0.28)
+  const top = h - foot - 14
   const drop = Math.sin(tilt * Math.PI / 180) * arm
   const sway = arm * Math.sin(9 * Math.PI / 180)
   const load = (rows: RowThing[], side: -1 | 1) => (
-    <div className="d-load" style={{ width: pan, left: w / 2 + side * arm - pan / 2, bottom: h - top + 16, transform: `translateY(${side * drop}px)` }}>
-      {rows.map((row, i) => <Row key={i} {...part} taken thing={{ ...row, across: row.across ?? 5 }} room={{ w: pan - 12, h: (top - sway - 26) / rows.length, phone: room.phone }} />)}
+    <div className="d-load" style={{ width: pan, left: w / 2 + side * arm - pan / 2, bottom: h - top + 16 + (thing.names ? 34 : 0), transform: `translateY(${side * drop}px)` }}>
+      {rows.map((row, i) => <Row key={i} {...part} taken thing={{ ...row, across: row.across ?? 5 }} room={{ w: pan - 12, h: (top - sway - 26) / rows.length, phone: room.phone, names: 0 }} />)}
     </div>
   )
   return (
@@ -185,14 +186,23 @@ export function Balance({ thing, room, ...part }: Props<'balance'>) {
   )
 }
 
+/** A number in words has the colour of what the learner changes it with. One that hangs on two colours has none. */
+function liveColor(rule: string, picture: Picture): string | undefined {
+  const colors = new Set([...partsOf(picture.draw)].flatMap(thing => {
+    const by = [('hold' in thing && thing.hold) || [], ('tap' in thing && thing.tap) || []].flat() as string[]
+    return by.some(name => dependsOn(rule, name, picture)) ? [colorOf(thing as { color?: 'blue' }, true) || 'c-one c-answer'] : []
+  }))
+  if (!colors.size) return dependsOn(rule, 'answer', picture) || rangesOf(picture).some(([name]) => dependsOn(rule, name, picture)) ? 'c-one c-answer d-live' : undefined
+  return colors.size === 1 ? `${[...colors][0]} d-live` : 'd-live'
+}
+
 /** Words with live numbers in them: what the learner changes is in its colour. */
 function Live({ text, ...part }: PartProps & { text: string }) {
   const { real } = useWorth(part)
-  const names = changing(part.picture)
   return text.split(/(\{[^{}]*\})/).filter(Boolean).map((piece, i) => {
     const [rule] = bracesIn(piece)
     if (rule === undefined) return /[$*`]/.test(piece) ? <Rich key={i} text={piece} /> : <span key={i}>{piece}</span>
-    return <span key={i} className={names.some(name => dependsOn(rule, name, part.picture)) ? 'c-one c-answer d-live' : undefined}>{fillWords(piece, real)}</span>
+    return <span key={i} className={liveColor(rule, part.picture)}>{fillWords(piece, real)}</span>
   })
 }
 
@@ -226,7 +236,7 @@ export function Card({ thing, room: _, ...part }: Props<'card'>) {
     <div className="d-card" data-looks={thing.looks}>
       {thing.title ? <p className="d-title"><Live {...part} text={thing.title} /></p> : null}
       {thing.lines.map((line, i) => {
-        const cut = thing.looks === 'speech' ? -1 : line.search(/:\s/)
+        const cut = thing.looks === 'speech' || thing.looks === 'code' ? -1 : line.search(/:\s/)
         return cut < 0 ? <p key={i}><Live {...part} text={line} /></p> : <p key={i} className="d-split"><span><Live {...part} text={line.slice(0, cut)} /></span><b><Live {...part} text={line.slice(cut + 1).trim()} /></b></p>
       })}
     </div>

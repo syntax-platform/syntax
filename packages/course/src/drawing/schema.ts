@@ -47,7 +47,7 @@ const Row = z.strictObject({
 
 const base = [
   z.strictObject({ type: z.literal('point'), at: Place, ...held, ...named, ...shared }),
-  z.strictObject({ type: z.literal('line'), from: Place, to: Place, dashed: z.boolean().optional(), ...held, ...named, ...shared }),
+  z.strictObject({ type: z.literal('line'), from: Place, to: Place, dashed: z.boolean().optional(), looks: z.enum(['light', 'mirror']).optional().describe('A ray of light, or a mirror.'), ...held, ...named, ...shared }),
   z.strictObject({ type: z.literal('arrow'), from: Place, to: Place, dashed: z.boolean().optional(), ...held, ...named, ...shared }),
   z.strictObject({ type: z.literal('angle'), at: Place, from: Amount.describe('In degrees from the right, anticlockwise.'), to: Amount, far: Amount.optional().describe('How far out it is drawn. Best left out.'), quiet: z.boolean().optional().describe('True leaves its number out.'), ...named, ...shared }),
   z.strictObject({ type: z.literal('circle'), at: Place, r: Amount, parts: z.number().int().min(2).max(24).optional().describe('Cuts it into so many equal parts.'), filled: Amount.optional().describe('How many parts are coloured.'), tap: Name.optional().describe('Gives the parts to the learner to tap on and off, as in a row.'), ...held, ...named, ...shared }),
@@ -66,13 +66,13 @@ const Turn = z.strictObject({
 
 const blocks = [
   Row,
-  z.strictObject({ type: z.literal('card'), title: Short.optional(), lines: z.array(z.string().trim().min(1).max(60)).max(5).default([]).describe('Each on its own line. "Each visit: 5" puts the name at the left and the number at the right.'), looks: z.enum(['board', 'shop', 'tag', 'speech']).default('board').describe('A price board, a shop with its name over the door and its prices beside it, a tag, or a speech bubble.'), ...shared }),
+  z.strictObject({ type: z.literal('card'), title: Short.optional(), lines: z.array(z.string().max(60).regex(/\S/, 'A line cannot be empty.')).max(5).default([]).describe('Each on its own line. "Each visit: 5" puts the name at the left and the number at the right.'), looks: z.enum(['board', 'shop', 'tag', 'speech', 'code']).default('board').describe('A price board, a shop with its name over the door and its prices beside it, a tag, a speech bubble, or lines of code.'), ...shared }),
   z.strictObject({ type: z.literal('bars'), bars: z.array(z.strictObject({ name: Short, value: Amount, ...held, ...shared })).min(1).max(6), unit: z.string().max(8).optional(), when: shared.when }).describe('Bars that lie on one scale, each with its number at its end.'),
   z.strictObject({ type: z.literal('balance'), left: z.array(Row).min(1).max(3), right: z.array(Row).min(1).max(3), names: z.tuple([Short, Short]).optional() }).describe('A scale with two pans. It tips by itself to the heavier side.'),
   z.strictObject({ type: z.literal('sum'), says: Said.describe('A line of maths or words, large: "5 × {n} + 20". {n} writes a value.'), tap: Name.optional().describe('The learner taps one part of it. The parts are what stands in [ ]: "[5] × [{n}] + [20]". name_2 is 1 when the second is tapped.'), ...shared }),
   z.strictObject({ type: z.literal('table'), across: z.array(z.string().max(14)).min(1).max(7), down: z.array(z.string().max(14)).max(7).default([]), cells: z.array(z.array(z.string().max(14)).max(7)).min(1).max(7).describe('Row by row. "x" is a cross, "ok" a tick, "" is empty.'), tap: Name.optional().describe('Gives the empty cells to the learner to tap, as in a row.') }),
 ] as const
-const Beside = z.strictObject({ type: z.literal('beside'), draw: z.array(z.discriminatedUnion('type', [...blocks])).min(2).max(4) }).describe('Puts these side by side.')
+const Beside = z.strictObject({ type: z.literal('beside'), draw: z.array(z.discriminatedUnion('type', [...blocks])).min(2).max(4), when: shared.when }).describe('Puts these side by side.')
 
 const Thing = z.discriminatedUnion('type', [...base, Turn, ...blocks, Beside])
 export type Thing = z.infer<typeof Thing>

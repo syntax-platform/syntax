@@ -90,6 +90,7 @@ export function drawingFaults(picture: Picture, goal?: string, texts: { path: (s
     }
     if (thing.type === 'beside') return walk(thing.draw as Thing[], [...here, 'draw'])
     if (thing.type === 'balance') { walk(thing.left, [...here, 'left']); return walk(thing.right, [...here, 'right']) }
+    if (thing.type === 'curve' && Object.hasOwn(picture.values, 'x')) say('drawing-name', [...here, 'y'], 'A curve counts its own way across as x, and "x" is also a name in "values".', 'Give the value another name.')
     if (thing.type === 'bars') return thing.bars.forEach((bar, n) => one(bar, [...here, 'bars', n]))
     if (thing.type === 'sum' && thing.tap && !pickedParts(thing.says).some(part => part.piece !== null)) say('drawing-tap', [...here, 'says'], 'Nothing in this line can be tapped.', 'Put [ ] round each part that can be tapped: "[5] × [3] + [20]".')
     if (thing.type === 'table') thing.cells.forEach((cells, n) => { if (cells.length !== thing.across.length) say('drawing-value', [...here, 'cells', n], `This row has ${cells.length} cells, and there are ${thing.across.length} names across.`, `Give it ${thing.across.length} cells. "" is an empty one.`) })
@@ -109,7 +110,7 @@ export function drawingFaults(picture: Picture, goal?: string, texts: { path: (s
   const start = beginDoing(picture)
   const tries: Doing[] = [start, ...ranges.flatMap(([name, range]) => { const stops = stopsOf(range); return [stops[0]!, stops[Math.floor(stops.length / 2)]!, stops.at(-1)!].map(value => ({ ...start, [name]: value })) })]
   for (const { names, thing, path } of holds) for (const name of names) {
-    const [low, high] = [0, 1].map(end => { const range = ranges.find(([one]) => one === name)![1]; const worth = worthOf(picture, { ...start, [name]: end ? stopsOf(range).at(-1)! : range.from }, { checked: false }); return [...amountsIn(thing, [])].map(({ amount }) => amountOf(amount, { ...worth, x: 1 })).join() })
+    const [low, high] = [0, 1].map(end => { const range = ranges.find(([one]) => one === name)![1]; const worth = worthOf(picture, { ...start, [name]: end ? stopsOf(range).at(-1)! : range.from }, { checked: false }); return [...amountsIn(thing, [])].map(({ amount }) => amountOf(amount, worth)).join() })
     if (low === high) say('drawing-still', path, `"${name}" is held here, and nothing of this thing moves with it.`, `Write "${name}" into its place or its size.`)
   }
   for (const [name] of ranges) if (!holds.some(hold => hold.names.includes(name))) say('drawing-hold', [...at, 'values', name], `Nothing can be taken hold of to change "${name}".`, `Add "hold": "${name}" to the thing that moves with it.`)

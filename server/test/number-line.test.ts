@@ -16,3 +16,11 @@ test('older tools are refused a new number line and never an old one', () => {
   assert.deepEqual(figuresNotShown({ kind: 'person' }, course('a')), [])
   assert.deepEqual(figuresNotShown({ kind: 'ai' }, course('a')), [])
 })
+
+test('older tools are refused a drawing, and told it is a drawing', () => {
+  const drawn = course('a')
+  drawn.lessons[0]!.pages[0]!.before = [{ figure: { type: 'drawing', says: 'A dot.', values: {}, draw: [{ type: 'point', at: [0, 0] }] } }]
+  const [problem] = figuresNotShown({ kind: 'ai', tools: 'stable' }, drawn)
+  assert.equal(problem?.message, 'These tools cannot show a drawing.')
+  assert.deepEqual(figuresNotShown({ kind: 'ai', tools: 'stable' }, drawn, drawn), [])
+})

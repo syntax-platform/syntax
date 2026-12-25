@@ -13,6 +13,7 @@
 .sx-draw .d-paper { fill: var(--sx-bg); }
 .sx-draw text { fill: var(--c, var(--draw-ink)); font-size: var(--draw-number); font-weight: 500; font-variant-numeric: tabular-nums; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--sx-bg); stroke-width: 6px; stroke-linejoin: round; }
 .sx-draw .d-value { font-size: var(--draw-value); font-weight: 700; letter-spacing: -0.02em; }
+.sx-draw .d-in { stroke: none; }
 .sx-draw .d-name { font-size: var(--draw-name); fill: var(--sx-ink-muted); font-weight: 600; }
 .sx-draw .d-flat { stroke: none; }
 .sx-draw .c-one { --c: var(--draw-one); --soft: var(--draw-one-soft); --side: var(--draw-one-side); --on: var(--draw-one-ink); }
@@ -83,15 +84,18 @@
 .sx-draw .d-rays { stroke: var(--c, var(--draw-ink)); stroke-width: var(--frame); opacity: 0; transition: opacity 160ms ease; }
 .sx-draw .is-on .d-rays { opacity: 1; }
 .sx-draw .d-glass { fill: var(--sx-tint-2); stroke: var(--c, var(--draw-ink)); stroke-width: var(--frame); transition: fill 160ms ease; }
-.sx-draw .is-on .d-glass { fill: var(--c, var(--draw-ink)); }
+.sx-draw .is-on .d-glass { fill: var(--c, var(--sx-bg)); }
+.sx-draw .d-light { stroke: var(--c, var(--draw-ink)); stroke-width: 18px; opacity: 0.16; }
+.sx-draw .d-back { opacity: 0.45; }
 .sx-draw text.d-on { fill: var(--on, var(--sx-bg)); stroke: none; font-weight: 700; }
 
 .d-block { position: relative; width: 100%; display: flex; justify-content: center; transition: opacity 200ms ease; }
-.d-block[data-hidden] { opacity: 0; pointer-events: none; }
+:is(.d-block, .d-beside)[data-hidden] { opacity: 0; pointer-events: none; }
 .d-beside { width: 100%; display: flex; align-items: center; }
 .d-beside > .d-block { flex: 1 1 0; min-width: 0; }
 
 .d-row { display: flex; align-items: center; justify-content: center; }
+.sx-draw[data-bars] .d-row[data-named] { width: 100%; justify-content: flex-start; }
 .d-rowname { flex: none; font-size: var(--draw-name); font-weight: 600; color: var(--sx-ink-muted); }
 .d-pieces { position: relative; flex: none; }
 .d-cell { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; outline: none; }
@@ -106,6 +110,10 @@ button.d-cell:focus-visible { border-radius: 12px; box-shadow: 0 0 0 3px var(--s
 @media (hover: hover) { button.d-cell:hover:not(:disabled) .d-place { --c: var(--sx-tint-3); --side: var(--sx-tint-3); } }
 .d-cell text { font-size: 26px; }
 
+.sx-draw .d-pieces:not(.c-one, .c-two, .c-pale) .d-solid { fill: var(--sx-tint-2); stroke: var(--draw-ink); stroke-width: var(--frame); }
+.sx-draw .d-pieces:not(.c-one, .c-two, .c-pale) .d-side { fill: none; }
+.sx-draw .d-pieces:not(.c-one, .c-two, .c-pale) :is(.d-tear, .d-ring) { stroke: var(--draw-ink); }
+.sx-draw .d-pieces:not(.c-one, .c-two, .c-pale) text.d-on { fill: var(--draw-ink); }
 .d-bars { position: relative; width: 100%; }
 .d-bars .d-rowname { position: absolute; white-space: nowrap; }
 .d-bar { position: absolute; overflow: hidden; }
@@ -145,6 +153,8 @@ button.d-cell:focus-visible { border-radius: 12px; box-shadow: 0 0 0 3px var(--s
 .sx-draw .d-drop { animation: sx-draw-drop var(--draw-drop) backwards; }
 @keyframes sx-draw-drop { from { opacity: 0; transform: translateY(-46px); } }
 
+.d-card[data-looks='code'] { border: 0; background: var(--sx-tint-1); font-family: var(--sx-mono, ui-monospace, Menlo, monospace); font-size: 0.92em; white-space: pre; }
+
 .d-table { display: grid; gap: 6px; width: min(100%, var(--wide)); font-size: var(--draw-number); font-variant-numeric: tabular-nums; }
 .d-head { display: grid; place-items: center; font-weight: 600; color: var(--sx-ink-muted); }
 .d-head[data-side] { justify-items: end; padding-right: 12px; }
@@ -155,9 +165,18 @@ button.d-tablecell:disabled { cursor: default; }
 button.d-tablecell i { position: absolute; inset: 0; border-radius: inherit; background: var(--c); box-shadow: inset 0 calc(var(--draw-deep) * -1) 0 var(--side); opacity: 0; transform: scale(0.86); transition: transform 220ms cubic-bezier(0.2, 1.5, 0.4, 1), opacity 90ms ease; }
 button.d-tablecell[aria-checked='true'] i { opacity: 1; transform: none; }
 button.d-tablecell:focus-visible { box-shadow: 0 0 0 3px var(--sx-bg), 0 0 0 6px var(--draw-one); }
-@media (max-width: 639px) { .d-sum { font-size: var(--draw-value); } .d-card { padding: 10px 18px; line-height: 1.45; } .d-split { gap: 22px; } .d-sign { padding: 6px 10px 9px; } .d-front { margin: 0 8px; padding: 8px 10px 0; gap: 8px; } .d-prices { padding-bottom: 8px; } .d-door { width: 44px; height: 72px; } .d-beside .d-door { display: none; } .d-beside .d-prices p { flex-direction: column; gap: 0; } }
+@media (max-width: 639px) { .d-sum { font-size: var(--draw-value); } .d-card { padding: 10px 18px; line-height: 1.45; } .d-split { gap: 22px; } .d-sign { padding: 6px 10px 9px; } .d-front { margin: 0 8px; padding: 8px 10px 0; gap: 8px; } .d-prices { padding-bottom: 8px; } .d-door { width: 44px; height: 72px; } .d-beside .d-door { display: none; } .d-beside .d-prices p { gap: 6px; } }
 
-@media (max-width: 639px) { .sx-draw-page .sx-lesson-view { height: min(calc(180px + var(--fit) * 36px), var(--tall, 600px)); } }
+/* On a phone a picture may stand nearer to the edge than words do. */
+@media (max-width: 639px) { .sx-lesson-view > .sx-draw:not([data-by-hand]) { width: calc(100% + 20px); margin-inline: -10px; } .sx-draw-page .sx-lesson-view { height: min(calc(180px + var(--fit) * 36px), var(--tall, 600px)); } }
 
 /* A picture that is the question takes more of a wide window than one over answers. */
-@media (min-width: 1200px) and (min-height: 760px) { .sx-lesson-column:has(.sx-draw-page) { max-width: 1080px; } }
+@media (min-width: 1200px) and (min-height: 760px) { .sx-lesson-column:has(.sx-draw) { max-width: 1080px; } }
+/* Over a keypad there is no room for one, so on a computer it stands beside the keys. */
+@media (min-width: 900px) and (min-height: 501px) {
+  .sx-page-part .sx-problem:has(> .sx-keypad):has(> .sx-lesson-view > * > .sx-draw) { display: grid; grid-template: 'say say' auto 'view keys' minmax(0, auto) / minmax(0, 1fr) 336px; align-content: start; gap: 24px 48px; }
+  .sx-problem:has(> .sx-keypad):has(.sx-draw)::after { display: none; }
+  .sx-problem:has(.sx-draw) > .sx-question { grid-area: say; }
+  .sx-problem:has(.sx-draw):has(> .sx-keypad) > .sx-lesson-view { grid-area: view; height: min(calc(var(--lesson-hold) + 60px), 480px); }
+  .sx-problem:has(.sx-draw) > .sx-keypad { grid-area: keys; align-self: center; }
+}

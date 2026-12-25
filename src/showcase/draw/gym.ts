@@ -1,24 +1,23 @@
 // "Which Gym Is Cheaper?" whole. One picture runs through it: a gym with its prices, and one ticket for each visit.
-import type { CourseDoc } from '@syntax-platform/course'
 
 const hill = { type: 'card', looks: 'shop', title: 'Hill Gym', lines: ['Join once: 20', 'Each visit: 5'], color: 'blue' }
 const lake = { type: 'card', looks: 'shop', title: 'Lake Gym', lines: ['Join: free', 'Each visit: 10'], color: 'pink' }
 
 /** What was paid, laid out in coins once it is checked: what was left out stays empty, what was paid twice stands twice. */
 const paid = (visits: number) => [
-  { type: 'row', of: 'coin', count: `if(answer = ${20 * visits + 5 * visits}, ${visits}, 1)`, across: visits, filled: `if(answer = ${5 * visits}, 0, 99)`, says: '20', name: 'Joining', color: 'blue', when: 'checked' },
+  { type: 'row', of: 'coin', count: `if(answer = ${20 * visits + 5 * visits}, ${visits}, 1)`, across: visits, filled: `if(answer = ${5 * visits}, 0, 99)`, says: '20', name: 'Join', color: 'blue', when: 'checked' },
   { type: 'row', of: 'coin', count: visits, filled: `if(answer = 25, 1, ${visits})`, says: '5', name: 'Visits', color: 'blue', when: 'checked' },
 ]
 
-export const GYM: CourseDoc['lessons'][number] = {
+export const GYM = {
   id: 'gym',
   name: 'Which Gym Is Cheaper?',
   pages: [
     {
       id: 'three', kind: 'keypad',
-      before: [{ figure: { type: 'drawing', says: 'Hill Gym. Joining costs 20 once, and each visit costs 5. There are 3 tickets.', draw: [hill, { type: 'row', of: 'ticket', count: 3, color: 'ink' }, ...paid(3)] } }],
+      before: [{ figure: { type: 'drawing', says: 'Hill Gym. Joining costs 20 once, and each visit costs 5. There are 3 tickets.', draw: [hill, { type: 'row', of: 'ticket', count: 3, color: 'ink', when: 'not checked' }, ...paid(3)] } }],
       input: {
-        prompt: 'What do you pay for 3 visits, in dollars?', equalTo: '3 \\times 5 + 20', form: 'number',
+        prompt: 'What do you pay for 3 visits, in dollars?', sameAs: '3 \\times 5 + 20', form: 'number',
         mistakes: [
           { entry: '15', say: 'That pays for the 3 visits and leaves out joining.' },
           { entry: '75', say: 'That pays the 20 at every visit. The board says you join once.' },
@@ -29,9 +28,9 @@ export const GYM: CourseDoc['lessons'][number] = {
     },
     {
       id: 'ten', kind: 'keypad',
-      before: [{ figure: { type: 'drawing', says: 'The same gym, now with 10 tickets.', draw: [hill, { type: 'row', of: 'ticket', count: 10, color: 'ink' }, ...paid(10)] } }],
+      before: [{ figure: { type: 'drawing', says: 'The same gym, now with 10 tickets.', draw: [hill, { type: 'row', of: 'ticket', count: 10, color: 'ink', when: 'not checked' }, ...paid(10)] } }],
       input: {
-        prompt: 'And for 10 visits?', equalTo: '10 \\times 5 + 20', form: 'number',
+        prompt: 'And for 10 visits?', sameAs: '10 \\times 5 + 20', form: 'number',
         mistakes: [
           { entry: '50', say: 'That pays for the 10 visits and leaves out joining.' },
           { entry: '250', say: 'That pays the 20 at every visit. The board says you join once.' },
@@ -74,7 +73,7 @@ export const GYM: CourseDoc['lessons'][number] = {
         { type: 'beside', draw: [{ type: 'row', of: 'ticket', count: 1, color: 'blue' }, { type: 'row', of: 'ticket', count: 1, color: 'pink' }] },
       ] } }],
       input: {
-        prompt: 'For 1 visit, how many dollars cheaper is Lake Gym?', equalTo: '(20 + 5) - 10', form: 'number',
+        prompt: 'For 1 visit, how many dollars cheaper is Lake Gym?', sameAs: '(20 + 5) - 10', form: 'number',
         mistakes: [
           { entry: '20', say: 'That compares joining alone. The visit costs money at both.' },
           { entry: '5', say: 'That compares one visit alone. Hill Gym also asks 20 for joining.' },
@@ -94,7 +93,7 @@ export const GYM: CourseDoc['lessons'][number] = {
           draw: [
             { type: 'beside', draw: [hill, lake] },
             { type: 'bars', bars: [{ name: 'Hill Gym', value: '20 + 5 * n', color: 'blue' }, { name: 'Lake Gym', value: '10 * n', color: 'pink' }] },
-            { type: 'row', of: 'ticket', count: 'n', across: 8, hold: 'n', color: 'ink' },
+            { type: 'row', of: 'ticket', count: 'n', across: 8, hold: 'n', color: 'ink', name: 'Visits' },
           ],
         },
         goal: '20 + 5 * n = 10 * n',
@@ -134,7 +133,7 @@ export const GYM: CourseDoc['lessons'][number] = {
         { type: 'sum', says: '8x = 3x + 30' },
       ] } }],
       input: {
-        prompt: 'What is one x worth?', equalTo: '30 \\div (8 - 3)', form: 'number',
+        prompt: 'What is one x worth?', sameAs: '30 \\div (8 - 3)', form: 'number',
         mistakes: [
           { entry: '30', say: 'That is what five x blocks are worth together.' },
           { entry: '30/11', say: 'You added the three x on the right to the eight. Take three from both sides instead.' },
@@ -146,14 +145,14 @@ export const GYM: CourseDoc['lessons'][number] = {
     {
       id: 'phone', kind: 'keypad',
       before: [{ figure: { type: 'drawing', says: 'Plan A costs 15 a month and 2 for each gigabyte. Plan B has no monthly price and costs 5 for each gigabyte.', draw: [
-        { type: 'beside', draw: [
+        { type: 'beside', when: 'not checked', draw: [
           { type: 'card', title: 'Plan A', lines: ['Each month: 15', 'Each gigabyte: 2'], color: 'blue' },
           { type: 'card', title: 'Plan B', lines: ['Each month: free', 'Each gigabyte: 5'], color: 'pink' },
         ] },
         { type: 'bars', when: 'checked', bars: [{ name: 'Plan A', value: '15 + 2 * max(0, min(40, answer))', color: 'blue' }, { name: 'Plan B', value: '5 * max(0, min(40, answer))', color: 'pink' }] },
       ] } }],
       input: {
-        prompt: 'At how many gigabytes do both plans cost the same?', equalTo: '15 \\div (5 - 2)', form: 'number',
+        prompt: 'At how many gigabytes do both plans cost the same?', sameAs: '15 \\div (5 - 2)', form: 'number',
         mistakes: [
           { entry: '3', say: 'You divided 15 by 5. Plan A asks 2 for each gigabyte as well.' },
           { entry: '15/7', say: 'You added the 2 and the 5. They belong to different plans.' },

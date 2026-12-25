@@ -1,7 +1,6 @@
 // Where everything in a drawing stands. What has a place is on one scale, the largest on which all of it fits whatever
 // the learner does; what has a size of its own (a number, a lamp) keeps it on every screen. No page is measured here.
-import { amountOf, beginDoing, isRange, isTrue, partsOf, placeOf, rangesOf, ruleOf, stopsOf, worthOf, type Doing, type Picture, type Place, type Placed, type Thing } from '@syntax-platform/course'
-import { namesIn } from '@syntax-platform/course/kinds/formula'
+import { amountOf, beginDoing, isRange, namesIn, isTrue, partsOf, placeOf, rangesOf, ruleOf, stopsOf, worthOf, type Doing, type Picture, type Place, type Placed, type Thing } from '@syntax-platform/course'
 import type { Point } from './Hold'
 import { clamp, type Numbers } from './hand'
 
@@ -43,7 +42,7 @@ export const STANDS = new Set(['person', 'weight', 'car', 'cup', 'house', 'tree'
 function marksOf({ thing, ground }: Laid, worth: Worth, look: Look): Mark[] {
   const at = (place: Place) => onGround(place, worth, ground)
   const number = look.number
-  const grip = 'hold' in thing && thing.hold ? 34 : 6
+  const grip = 'hold' in thing && thing.hold ? 25 : 6
   switch (thing.type) {
     case 'point': return [mark(at(thing.at), Math.max(grip, thing.name ? 26 : 10))]
     case 'line': case 'arrow': return [mark(at(thing.from), 10), mark(at(thing.to), Math.max(grip, 10))]
@@ -65,7 +64,7 @@ function marksOf({ thing, ground }: Laid, worth: Worth, look: Look): Mark[] {
     }
     case 'words': { const wide = wideOf(thing.says.replace(/\{[^}]*\}/g, '000'), number) / 2 + 4; return [mark(at(thing.at), wide, number * 0.8)] }
     case 'thing': {
-      const room = look.object / 2 + 4
+      const room = look.object / 2 + ('hold' in thing && thing.hold ? 16 : 4)
       const [x, y] = at(thing.at)
       if (thing.size !== undefined) return STANDS.has(thing.what) ? [mark([x - thing.size / 2, y]), mark([x + thing.size / 2, y + thing.size])] : [mark([x - thing.size / 2, y - thing.size / 2]), mark([x + thing.size / 2, y + thing.size / 2])]
       return [STANDS.has(thing.what) ? mark([x, y], room, room * 2, room, 6) : mark([x, y], room)]

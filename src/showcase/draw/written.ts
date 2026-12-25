@@ -26,11 +26,12 @@ export const WRITTEN: Written = {
       says: 'A mirror lies on the floor. A lamp hangs 3 above it at 2, and an eye is 6 above it at 14.',
       values: { m: { from: 0, to: 16, start: 10, name: 'Where the light hits' } },
       draw: [
-        { type: 'ruler', from: [0, 0], to: [16, 0], low: 0, high: 16 },
-        { type: 'line', from: [2, 0], to: [2, 3], dashed: true, color: 'gray', name: '3' },
-        { type: 'line', from: [14, 0], to: [14, 6], dashed: true, color: 'gray', name: '6' },
-        { type: 'line', from: [2, 3], to: ['m', 0], hold: 'm' },
-        { type: 'arrow', from: ['m', 0], to: ['3 * m - 4', 6], when: 'checked' },
+        { type: 'line', from: [0, 0], to: [16, 0], looks: 'mirror' },
+        { type: 'ruler', from: [0, 0], to: [16, 0], low: 0, high: 16, unit: 'm' },
+        { type: 'line', from: [2, 0], to: [2, 3], dashed: true, color: 'gray', name: '3 m high' },
+        { type: 'line', from: [14, 0], to: [14, 6], dashed: true, color: 'gray', name: '6 m high' },
+        { type: 'line', from: [2, 3], to: ['m', 0], hold: 'm', looks: 'light' },
+        { type: 'line', from: ['m', 0], to: ['3 * m - 4', 6], when: 'checked', looks: 'light', color: 'blue' },
         { type: 'thing', what: 'lamp', at: [2, 3] },
         { type: 'thing', what: 'eye', at: [14, 6], left: true },
       ],
@@ -201,5 +202,80 @@ export const WRITTEN: Written = {
     goal: 'a = 1 and b = 1',
     wrong: [{ say: 'One switch is still open, so the loop has a gap.' }],
     why: 'In one loop the current passes every switch. One open switch stops all of it.',
+  },
+  'm-fraction': {
+    prompt: 'Colour the same part of the second circle.',
+    picture: {
+      says: 'Two circles of one size. The first is cut into 3 parts, and 2 are coloured. The second is cut into 6.',
+      draw: [
+        { type: 'circle', at: [0, 0], r: 2, parts: 3, filled: 2, color: 'pink', name: '2/3' },
+        { type: 'circle', at: [5, 0], r: 2, parts: 6, tap: 'n', name: '{n}/6' },
+      ],
+    },
+    goal: 'n = 4',
+    wrong: [{ if: 'n < 4', say: '{n} of the 6 parts cover less than the pink.' }, { say: '{n} of the 6 parts cover more than the pink.' }],
+    why: 'Each third is as large as 2 sixths, so 2/3 = 4/6.',
+  },
+  'm-slope': {
+    prompt: 'Make the line climb 2 for every 1 across.',
+    picture: {
+      says: 'A grid with a line from the corner. Its end can be moved.',
+      values: { x: { from: 1, to: 6, start: 4, name: 'Across' }, y: { from: 0, to: 6, start: 2, name: 'Up' } },
+      draw: [
+        { type: 'grid', from: [0, 0], to: [6, 6] },
+        { type: 'line', from: [0, 0], to: ['x', 'y'], hold: ['x', 'y'] },
+      ],
+    },
+    goal: 'y = 2 * x',
+    wrong: [{ say: 'Yours climbs {y} on {x} across. That is {y / x} for every 1.' }],
+    why: 'Up divided by across is the slope. Here {y} ÷ {x} = 2.',
+  },
+  'm-chance': {
+    prompt: 'It rains on half of all days. Make rain and a late bus happen on 30 of 100 days.',
+    picture: {
+      says: 'A square of 100 days. The lower half are the days with rain. A blue box in it are those on which the bus is late too.',
+      values: { a: { from: 0, to: 10, start: 2, name: 'Late in 10' } },
+      draw: [
+        { type: 'grid', from: [0, 0], to: [10, 10] },
+        { type: 'box', at: [0, 0], wide: 10, high: 5, color: 'pink' },
+        { type: 'box', at: [0, 0], wide: 'a', high: 5, hold: 'a', name: '{5 * a}' },
+      ],
+    },
+    goal: '5 * a = 30',
+    wrong: [{ say: 'The blue box covers {5 * a} of the 100 days.' }],
+    why: 'It is 5 high, so it must be 6 wide: half of 60 in 100 is 30 in 100.',
+  },
+  'm-sort': {
+    prompt: 'The four boxes are sorted. Put 4 where it belongs.',
+    picture: {
+      says: 'Four boxes in a row hold 2, 3, 5 and 9. A box with 4 is above them.',
+      values: { p: { from: 0, to: 4, start: 4, name: 'Place of the 4' } },
+      draw: [
+        { type: 'box', at: ['0.0 + 1.2 * max(0, min(1, 1 - p))', 0], wide: 1, high: 1, name: '2', color: 'ink' },
+        { type: 'box', at: ['1.2 + 1.2 * max(0, min(1, 2 - p))', 0], wide: 1, high: 1, name: '3', color: 'ink' },
+        { type: 'box', at: ['2.4 + 1.2 * max(0, min(1, 3 - p))', 0], wide: 1, high: 1, name: '5', color: 'ink' },
+        { type: 'box', at: ['3.6 + 1.2 * max(0, min(1, 4 - p))', 0], wide: 1, high: 1, name: '9', color: 'ink' },
+        { type: 'box', at: ['1.2 * p', 1.3], wide: 1, high: 1, name: '4', hold: 'p' },
+      ],
+    },
+    goal: 'p = 2',
+    wrong: [{ if: 'p < 2', say: 'The box to its right holds {if(p = 0, 2, 3)}, which is less than 4.' }, { say: 'The box to its left holds {if(p = 3, 5, 9)}, which is more than 4.' }],
+    why: 'On its left stands 3, which is less. On its right stands 5, which is more. Nothing else has to move past it.',
+  },
+  'm-loop': {
+    prompt: 'Run the loop until total is 10.',
+    picture: {
+      says: 'A loop adds i to total. i can be moved from 0 to 6, and total follows.',
+      values: { i: { from: 0, to: 6, start: 1, name: 'i' } },
+      draw: [
+        { type: 'card', looks: 'code', lines: ['total = 0', 'for i in range(1, 7):', '    total = total + i'] },
+        { type: 'ruler', from: [0, 0], to: [6, 0], low: 0, high: 6 },
+        { type: 'point', at: ['i', 0], hold: 'i' },
+        { type: 'bars', bars: [{ name: 'i', value: 'i', color: 'blue' }, { name: 'total', value: 'i * (i + 1) / 2', color: 'pink' }] },
+      ],
+    },
+    goal: 'i * (i + 1) / 2 = 10',
+    wrong: [{ say: 'With i at {i}, total is {i * (i + 1) / 2}.' }],
+    why: 'Each run adds the next i: 1 + 2 + 3 + 4 = 10.',
   },
 }

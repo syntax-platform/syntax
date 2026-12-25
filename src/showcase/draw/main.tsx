@@ -4,7 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { LazyMotion, MotionConfig } from 'framer-motion'
 import '@fontsource-variable/plus-jakarta-sans'
 import '../../site/core/theme/tokens.css'
-import { newCourse, type CourseDoc, type PageDoc } from '@syntax-platform/course'
+import { checkKeypad } from '../../../packages/course/src/work/keypad'
+import { Course, newCourse, type CourseDoc, type PageDoc } from '@syntax-platform/course'
 import { siteCourseFromDoc } from '../../site/courses/fromDoc'
 import { siteCourseKinds } from '../../site/course/kinds'
 import { DRAWINGS } from '../../site/course/pages'
@@ -14,12 +15,18 @@ import { GYM } from './gym'
 import { SCENES } from './scenes'
 import { WRITTEN } from './written'
 
-siteCourseKinds.register(byHandKind)
+if (!siteCourseKinds.get('by-hand')) siteCourseKinds.register(byHandKind)
 DRAWINGS['by-hand'] = { draw: (page, context) => <ByHandPage page={page} context={context} />, wide: true }
 
 const byHand = Object.keys(SCENES).map(id => ({ id, name: id, pages: [{ id, kind: 'by-hand', input: { scene: id } } as PageDoc] }))
+const gym = { ...GYM, pages: GYM.pages.map(page => {
+  if (page.kind !== 'keypad') return page
+  const worked = checkKeypad(page.input)
+  if (!worked.ok) throw new Error(`${page.id}: ${JSON.stringify(worked.problems)}`)
+  return { ...page, input: worked.input }
+}) } as typeof GYM
 const written = Object.entries(WRITTEN).map(([id, input]) => ({ id, name: id, pages: [{ id, kind: 'take-hold', input } as PageDoc] }))
-const doc: CourseDoc = { ...newCourse('draw-bench', 'Drawings'), freeOrder: true, lessons: [GYM, ...byHand, ...written] }
+const doc: CourseDoc = Course.parse({ ...newCourse('draw-bench', 'Drawings'), freeOrder: true, lessons: [gym, ...gym.pages.map(page => ({ id: `gym-${page.id}`, name: page.id, pages: [page] })), ...byHand, ...written] })
 const course = siteCourseFromDoc(doc)
 
 function Bench() {

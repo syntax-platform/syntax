@@ -1,10 +1,11 @@
 import { expect, test } from 'vitest'
-import { drawingFaults } from '../src/drawing/check.js'
-import { beginDoing, meetsGoal, solve, worthOf, amountOf, fillWords } from '../src/drawing/machine.js'
-import { Drawing } from '../src/drawing/schema.js'
-import { takeHoldKind } from '../src/kinds/take-hold.js'
-import { GYM } from '../../../src/showcase/draw/gym'
-import { WRITTEN } from '../../../src/showcase/draw/written'
+import { drawingFaults } from '../../../packages/course/src/drawing/check'
+import { beginDoing, meetsGoal, solve, worthOf, amountOf, fillWords } from '../../../packages/course/src/drawing/machine'
+import { Drawing } from '../../../packages/course/src/drawing/schema'
+import { takeHoldKind } from '../../../packages/course/src/kinds/take-hold'
+import { checkKeypad } from '../../../packages/course/src/work/keypad'
+import { GYM } from './gym'
+import { WRITTEN } from './written'
 
 const page = (over: object = {}) => ({ ...takeHoldKind.example as object, ...over })
 const faults = (input: unknown) => { const read = takeHoldKind.input.safeParse(input); return read.success ? [] : read.error.issues.map(issue => `${issue.path.join('.')}: ${issue.message}`) }
@@ -16,6 +17,10 @@ test('the example and every drawing of the bench are taken', () => {
     if (kind === 'take-hold') expect([id, faults(input)]).toEqual([id, []])
     for (const part of before ?? []) if ('figure' in part) expect([id, drawingFaults(Drawing.parse(part.figure))]).toEqual([id, []])
   }
+})
+
+test('every typed page of the gym lesson can be worked out', () => {
+  for (const { id, kind, input } of GYM.pages) if (kind === 'keypad') expect([id, checkKeypad(input)]).toEqual([id, expect.objectContaining({ ok: true })])
 })
 
 test('a page can be brought to its goal, and starts away from it', () => {

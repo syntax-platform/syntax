@@ -43,6 +43,14 @@ export function colorOf(thing: { color?: keyof typeof COLORS; hold?: unknown; ta
   return color === 'c-one' && (thing.hold || thing.tap || moved) ? 'c-one c-answer' : color
 }
 
+/** The dull side of a mirror: short strokes under it. */
+function backOf(a: Point, b: Point): string {
+  const long = Math.hypot(b.x - a.x, b.y - a.y) || 1
+  const [ux, uy] = [(b.x - a.x) / long, (b.y - a.y) / long]
+  const side = ux < 0 ? -1 : 1
+  return Array.from({ length: Math.floor(long / 15) }, (_, i) => { const at = 12 + i * 15; return `M${ux * at} ${uy * at}l${-ux * 8 - uy * 11 * side} ${-uy * 8 + ux * 11 * side}` }).join('')
+}
+
 export function Scene({ things, w, h, picture, drawn, doing, look, said, handling, onTap }: PartProps & { things: readonly Placed[]; w: number; h: number }) {
   const checked = look !== 'asking'
   const held = useMemo(() => [...partsOf(things)].flatMap(thing => ('hold' in thing && thing.hold ? [[thing.hold].flat()] : [])), [things])
@@ -58,13 +66,13 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
   const laid = lay(things, worth).filter(({ thing }) => !('when' in thing) || isTrue(thing.when, real))
   const truly = new Map(lay(things, real).map(one => [one.key, one]))
 
-  const fills: ReactNode[] = [], lines: ReactNode[] = [], objects: ReactNode[] = [], labels: { label: Label; color: string; look?: string }[] = [], grips: ReactNode[] = [], late: ReactNode[] = []
+  const grids: ReactNode[] = [], fills: ReactNode[] = [], lines: ReactNode[] = [], objects: ReactNode[] = [], labels: { label: Label; color: string; look?: string }[] = [], grips: ReactNode[] = [], late: ReactNode[] = []
   const blots: Blot[] = []
   const alongLine = (a: Point, b: Point, r = 3, weight = 3) => {
     const count = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 14))
     for (let i = 0; i <= count; i += 1) blots.push({ x: a.x + ((b.x - a.x) * i) / count, y: a.y + ((b.y - a.y) * i) / count, r, weight })
   }
-  const say = (id: string, text: string, spots: Spot[], color: string, looks?: string, size = looks === 'd-value' ? style.number * 1.45 : style.number) => labels.push({ label: { id, text, size, spots }, color, look: looks })
+  const say = (id: string, text: string, spots: Spot[], color: string, looks?: string, size = looks?.startsWith('d-value') ? style.number * 1.45 : style.number) => labels.push({ label: { id, text, size, spots }, color, look: looks })
   const beside = (a: Point, b: Point, far = style.number * 0.95): Spot[] => {
     const long = Math.hypot(b.x - a.x, b.y - a.y) || 1
     const [nx, ny] = [(b.y - a.y) / long, -(b.x - a.x) / long]
@@ -108,14 +116,18 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
     const ruler = rulerAt(end)
     if (ruler) standing.set(ruler.key, [...(standing.get(ruler.key) ?? []), { value: ruler.value, color: checked ? 'c-one c-answer' : 'c-one' }])
     // A thing is held itself. A key stands only where there is nothing to hold, as at the end of a line.
+    const moves = (amounts: unknown[]) => amounts.some(amount => hold.some(name => dependsOn(amount, name, picture)))
     const tall = thing.type === 'thing' ? (thing.size !== undefined ? thing.size * scale : style.object) : 0
+    const self = tall ? { w: tall * 1.1, h: tall * 1.1 }
+      : thing.type === 'box' && !moves([thing.wide, thing.high]) ? { w: amountOf(thing.wide, worth) * scale, h: amountOf(thing.high, worth) * scale }
+        : thing.type === 'circle' && !moves([thing.r]) ? { w: amountOf(thing.r, worth) * scale * 2, h: amountOf(thing.r, worth) * scale * 2 } : null
     const place = thing.type === 'thing' && STANDS.has(thing.what) ? { x: end.x + Math.sin(-one.ground.turn * RAD) * tall * 0.4, y: end.y - Math.cos(one.ground.turn * RAD) * tall * 0.4 } : end
-    blots.push({ x: place.x, y: place.y, r: 27, weight: 9 })
+    if (!self) blots.push({ x: place.x, y: place.y, r: 27, weight: 9 })
     const ranges = Object.fromEntries(rangesOf(picture))
     const said = hold.map(name => `${ranges[name]!.name ? `${ranges[name]!.name}: ` : hold.length > 1 ? `${name}: ` : ''}${sayNumber(handling.values[name]!)}${ranges[name]!.unit ? ` ${ranges[name]!.unit}` : ''}`).join(', ')
     grips.push(<Hold key={key} {...handling} at={place} way={wayOf(hold, picture, ends)} stops={Object.fromEntries(hold.map(name => [name, { min: ranges[name]!.from, max: ranges[name]!.to, step: ranges[name]!.step } satisfies Stops]))}
       label={hold.map(name => ranges[name]!.name).filter(Boolean).join(', ') || ('name' in thing && thing.name && !thing.name.includes('{') ? thing.name : 'What you move')} says={said} keys={hold as [string, string?]}
-      settled={checked} {...(tall ? { self: { w: Math.max(64, tall * 1.1), h: Math.max(64, tall * 1.1) }, onHeld: (now: boolean) => setInHand(now ? key : null) } : {})}
+      settled={checked} {...(self ? { self: { w: Math.max(64, self.w), h: Math.max(64, self.h) }, onHeld: (now: boolean) => setInHand(now ? key : null) } : {})}
       read={finger => reach({ x: finger.x - place.x + end.x, y: finger.y - place.y + end.y }, hold, picture, handling.values, ends)} />)
     // Pulled over a grid, it shows how far across and how far up it is.
     const grid = laid.find(other => other.thing.type === 'grid')
@@ -144,7 +156,7 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
       case 'grid': {
         const [a, b] = [put(thing.from), put(thing.to)]
         const [nx, ny] = [Math.round(Math.abs(thing.to[0] - thing.from[0]) / thing.step), Math.round(Math.abs(thing.to[1] - thing.from[1]) / thing.step)]
-        fills.unshift(<path key={key} className="d-grid" d={Array.from({ length: nx + 1 }, (_, i) => `M${a.x + ((b.x - a.x) * i) / nx} ${a.y}V${b.y}`).join('') + Array.from({ length: ny + 1 }, (_, i) => `M${a.x} ${a.y + ((b.y - a.y) * i) / ny}H${b.x}`).join('')} />)
+        grids.push(<path key={key} className="d-grid" d={Array.from({ length: nx + 1 }, (_, i) => `M${a.x + ((b.x - a.x) * i) / nx} ${a.y}V${b.y}`).join('') + Array.from({ length: ny + 1 }, (_, i) => `M${a.x} ${a.y + ((b.y - a.y) * i) / ny}H${b.x}`).join('')} />)
         break
       }
       case 'point': {
@@ -161,7 +173,7 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
         const quiet = thing.color === 'gray' ? 'd-frame' : 'd-line'
         if (thing.type === 'line') {
           alongLine(a, b)
-          push(lines, <g key={key} className={color} transform={`translate(${a.x} ${a.y})`}><path className={`${quiet}${dash}${fresh ? ' d-go' : ''}`} d={`M0 0L${b.x - a.x} ${b.y - a.y}`} /></g>)
+          push(lines, <g key={key} className={color} transform={`translate(${a.x} ${a.y})`}><g className={fresh ? 'd-go' : undefined}>{thing.looks === 'light' ? <path className="d-light" d={`M0 0L${b.x - a.x} ${b.y - a.y}`} /> : null}{thing.looks === 'mirror' ? <path className="d-frame d-back" d={backOf(a, b)} /> : null}<path className={`${quiet}${dash}`} d={`M0 0L${b.x - a.x} ${b.y - a.y}`} /></g></g>)
         } else if (long > 1) {
           const size = Math.min(style.phone ? 14 : 18, long * 0.6)
           const [ex, ey] = [(b.x - a.x) / long, (b.y - a.y) / long]
@@ -225,12 +237,14 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
           return ([[x, y], [x + wide, y], [x + wide, y + high], [x, y + high]] as [number, number][]).map(place => put(place))
         })()
         corners.forEach((corner, i) => alongLine(corner, corners[(i + 1) % corners.length]!))
-        push(fills, <g key={key} className={color}><path className="d-soft d-line" d={`M${corners.map(({ x, y }) => `${x} ${y}`).join('L')}Z`} /></g>)
+        const outline = `M${corners.map(({ x, y }) => `${x} ${y}`).join('L')}Z`
+        push(fills, <g key={key} className={color}><path className="d-soft" d={outline} /></g>)
+        push(lines, <g key={`${key}line`} className={color}><path className="d-line" d={outline} /></g>)
         if (name) {
           const middle = { x: corners.reduce((sum, p) => sum + p.x, 0) / corners.length, y: corners.reduce((sum, p) => sum + p.y, 0) / corners.length }
           const wide = Math.max(...corners.map(p => p.x)) - Math.min(...corners.map(p => p.x)), high = Math.max(...corners.map(p => p.y)) - Math.min(...corners.map(p => p.y))
           const fits = name.length * style.number * 0.6 + 12 < wide && style.number * 1.3 < high
-          say(key, name, [...(fits ? [{ ...middle, anchor: 'middle' as const, cost: -4 }] : []), { x: middle.x, y: Math.min(...corners.map(p => p.y)) - style.number * 0.9, anchor: 'middle' }, { x: middle.x, y: Math.max(...corners.map(p => p.y)) + style.number * 0.95, anchor: 'middle', cost: 1 }, { x: Math.max(...corners.map(p => p.x)) + 12, y: middle.y, anchor: 'start', cost: 2 }], color)
+          say(key, name, [...(fits ? [{ ...middle, anchor: 'middle' as const, cost: -4 }] : []), { x: middle.x, y: Math.min(...corners.map(p => p.y)) - style.number * 0.9, anchor: 'middle' }, { x: middle.x, y: Math.max(...corners.map(p => p.y)) + style.number * 0.95, anchor: 'middle', cost: 1 }, { x: Math.max(...corners.map(p => p.x)) + 12, y: middle.y, anchor: 'start', cost: 2 }], color, fits ? wide > 60 && high > 60 && name.length < 4 ? 'd-value d-in' : 'd-in' : undefined)
         }
         break
       }
@@ -292,7 +306,7 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
     <div className="d-scene" style={{ width: w, height: h }}>
       <svg width={w} height={h} role="presentation">
         <defs><clipPath id={clip}><rect x={0} y={0} width={w} height={h} /></clipPath></defs>
-        {fills}{lines}
+        {fills}{grids}{lines}
         {late.length ? <g key={look} clipPath={`url(#${clip})`}>{late}</g> : null}
         {objects}
         <g aria-hidden="true">{labels.map(({ label, color, look: looks }) => { const spot = spots[label.id]!; return <g key={label.id} className={color}><text className={looks} x={spot.x} y={spot.y} style={{ textAnchor: spot.anchor }}>{label.text}</text></g> })}</g>
