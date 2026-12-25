@@ -130,7 +130,7 @@ describe('Settings, General (/settings)', () => {
 })
 
 describe('Settings, Courses (/settings/courses)', () => {
-  it('shows one next step when nothing is added, Browse Community for lessons, and Add Tools or Files opens in place', () => {
+  it('shows one next step when nothing is added, Browse Community for lessons, and Add a Course opens in place', () => {
     const loc = openSettings('/settings/courses')
     expect(screen.getByTestId('extensions-state-empty')).toBeTruthy()
     fireEvent.click(screen.getByTestId('settings-browse-community'))
@@ -264,9 +264,6 @@ describe('Add screen (/add)', () => {
     expect(screen.getByTestId('page-add')).toBeTruthy()
     expect(screen.getByTestId('add-from-file-trigger')).toBeTruthy()
     expect(screen.getByTestId('add-from-link-trigger')).toBeTruthy()
-    expect(screen.queryByTestId('add-search-row')).toBeNull()
-    expect(screen.queryByTestId('add-kind-filter')).toBeNull()
-    expect(screen.queryByTestId('add-card-sample-charts-that-tell-truth')).toBeNull()
     fireEvent.click(screen.getByTestId('add-browse-community'))
     expect(screen.getByTestId('page-community')).toBeTruthy()
   })
@@ -310,7 +307,7 @@ describe('Add screen (/add)', () => {
     fireEvent.change(screen.getByTestId('add-file-input'), { target: { files: [file] } })
     await waitFor(() => {
       expect(screen.getByTestId('add-import-error').textContent).toBe(
-        "This file isn't a Syntax course or tool. Choose another file.",
+        "This file isn't a Syntax course. Choose another file.",
       )
     })
     expect(screen.queryByTestId('add-import-preview')).toBeNull()
@@ -330,7 +327,7 @@ describe('Add screen (/add)', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('add-import-error').textContent).toBe(
-        "This file isn't a Syntax course or tool. Choose another file.",
+        "This file isn't a Syntax course. Choose another file.",
       )
     })
 
@@ -346,39 +343,61 @@ describe('Add screen (/add)', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('add-import-error').textContent).toBe(
-        "Couldn't read a course or tool from that link. Check the link and try again.",
+        "Couldn't read a course from that link. Check the link and try again.",
       )
     })
     expect(warnSpy).toHaveBeenCalled()
   })
 
-  it('renders offline and failed-catalogue states with exact plain words', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  it('offline, a file still adds and a link says what it needs', () => {
+    const loc = memoryLocation({ path: '/add' })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} isOfflineOverride={true} />)
+    fireEvent.click(screen.getByTestId('add-from-link-trigger'))
+    expect(screen.getByTestId('add-link-offline-note').textContent).toBe('Needs a connection')
+    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.click(screen.getByTestId('add-from-file-trigger'))
+    expect(screen.getByTestId('add-file-input')).toBeTruthy()
+  })
 
-    const locOffline = memoryLocation({ path: '/add' })
-    render(<SiteApp channelOverride="dev" routerHook={locOffline.hook} isOfflineOverride={true} />)
-    const offlineState = screen.getByTestId('add-state-offline')
-    expect(within(offlineState).getByText("You're offline")).toBeTruthy()
-    expect(
-      within(offlineState).getByText(
-        'Finding courses and tools needs a connection. You can still add one from a file.',
-      ),
-    ).toBeTruthy()
+  it('adds a course from a link', async () => {
+    const course = {
+      schemaVersion: 1, kind: 'course', id: 'from-a-link', name: 'From a Link',
+      lessons: [{ id: 'a', name: 'A', pages: [{ id: 'p', kind: 'text', input: { body: 'Hello.' } }] }],
+    }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(course))))
+    try {
+      const loc = memoryLocation({ path: '/add', record: true })
+      render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
+      fireEvent.click(screen.getByTestId('add-from-link-trigger'))
+      fireEvent.change(screen.getByTestId('add-link-input'), { target: { value: 'https://example.org/course.syntax' } })
+      fireEvent.submit(screen.getByTestId('add-link-input').closest('form')!)
+      fireEvent.click(await screen.findByTestId('add-import-add-only'))
+      expect(readInstalledExtensions().map(record => record.name)).toContain('From a Link')
+      expect(loc.history?.some(path => path.startsWith('/library'))).toBe(true)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 
+  it('refuses a tool file, and keeps a tool saved by an older Syntax without showing it', async () => {
+    installSiteExtension({ id: 'old-tool', kind: 'tool', name: 'Old Tool', author: 'Someone', quietLine: 'From before.' })
+    installSiteExtension({ id: 'sketch-pad', kind: 'course', name: 'Sketch Pad', subject: 'Math', author: 'Syntax', quietLine: 'Drawing.' })
+    openSettings('/settings/courses')
+    expect(screen.queryByText('Old Tool')).toBeNull()
+    fireEvent.click(screen.getByTestId('extension-open-sketch-pad'))
+    fireEvent.click(screen.getByTestId('extension-remove-sketch-pad'))
+    fireEvent.click(screen.getByTestId('extensions-remove-dialog-confirm'))
+    expect(readInstalledExtensions().find(record => record.id === 'old-tool')?.kind).toBe('tool')
+    expect(localStorage.getItem('syntax.site.extensions.v1')).toContain('old-tool')
     cleanup()
-
-    const locFailed = memoryLocation({ path: '/add' })
-    render(
-      <SiteApp channelOverride="dev" routerHook={locFailed.hook} catalogStatusOverride="failed" />,
-    )
-    const failedState = screen.getByTestId('add-state-failed')
-    expect(within(failedState).getByText("Can't reach the list right now")).toBeTruthy()
-    expect(
-      within(failedState).getByText(
-        'Your Courses and tools still work. You can still add one from a file.',
-      ),
-    ).toBeTruthy()
-    expect(within(failedState).getByText('Try Again')).toBeTruthy()
-    expect(warnSpy).toHaveBeenCalled()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const loc = memoryLocation({ path: '/add' })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
+    fireEvent.click(screen.getByTestId('add-from-file-trigger'))
+    const text = JSON.stringify({ kind: 'tool', id: 'new-tool', name: 'New Tool' })
+    const file = new File([text], 'new-tool.json')
+    Object.defineProperty(file, 'text', { value: async () => text })
+    fireEvent.change(screen.getByTestId('add-file-input'), { target: { files: [file] } })
+    expect((await screen.findByTestId('add-import-error')).textContent).toBe("This file isn't a Syntax course. Choose another file.")
   })
 })

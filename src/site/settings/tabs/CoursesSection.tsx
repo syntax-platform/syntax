@@ -26,13 +26,13 @@ import { useDragOrder } from './useDragOrder'
 
 const coursePath = (id: string) => `/course/${encodeURIComponent(id)}`
 
-/** What is on this device: turn a course or tool off, put courses in order, remove one, add more. */
+/** What is on this device: turn a course off, put courses in order, remove one, add more. */
 export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen }: SettingsPageProps) {
   const { courses: libraryCourses, extensions } = useSiteCourses()
   const account = useAccount()
   const [removing, setRemoving] = useState<InstalledItem | null>(null)
 
-  const { courses, tools } = useMemo(() => readInstalledItems(libraryCourses, extensions), [libraryCourses, extensions])
+  const courses = useMemo(() => readInstalledItems(libraryCourses, extensions), [libraryCourses, extensions])
   const ids = useMemo(() => courses.map(course => course.id), [courses])
   const starters = useMemo(
     () => {
@@ -64,22 +64,21 @@ export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddO
 
   const turn = (row: InstalledItem, on: boolean) => {
     setSiteExtensionEnabled(row.id, on)
-    logInfo('extensions', on ? 'extensions.turned_on' : 'extensions.turned_off', `${row.name} turned ${on ? 'on' : 'off'}.`, { kind: row.kind }, { id: row.id })
+    logInfo('extensions', on ? 'extensions.turned_on' : 'extensions.turned_off', `${row.name} turned ${on ? 'on' : 'off'}.`, { kind: 'course' }, { id: row.id })
   }
 
   const repair = (row: InstalledItem) => {
     if (!row.item) return
     repairExtensionRecord(row.item)
-    logInfo('extensions', 'extensions.repaired', `Repaired ${row.name}.`, { kind: row.kind }, { id: row.id })
+    logInfo('extensions', 'extensions.repaired', `Repaired ${row.name}.`, { kind: 'course' }, { id: row.id })
     onNotice?.(`${row.name} repaired`)
   }
 
   const remove = (row: InstalledItem) => {
     setRemoving(null)
-    if (row.kind === 'course') markLeftLibrary(row.id)
-    const removed = removeSiteExtension(row.id) || row.kind === 'course'
-    if (!removed) return
-    logInfo('extensions', 'extensions.removed', `Removed ${row.name}.`, { kind: row.kind }, { id: row.id })
+    markLeftLibrary(row.id)
+    removeSiteExtension(row.id)
+    logInfo('extensions', 'extensions.removed', `Removed ${row.name}.`, { kind: 'course' }, { id: row.id })
     onNotice?.(`${row.name} removed`)
   }
 
@@ -101,7 +100,7 @@ export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddO
           title="Courses"
           control={
             <Key size="small" width="words" tone="quiet" data-testid="settings-add-course" onClick={() => onAddOpen(true)}>
-              Add Tools or Files
+              Add a Course
             </Key>
           }
         >
@@ -127,16 +126,6 @@ export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddO
                     : undefined
                 }
               />
-            ))}
-          </RowList>
-        </Section>
-      )}
-
-      {tools.length > 0 && (
-        <Section title="Tools">
-          <RowList>
-            {tools.map(row => (
-              <InstalledRow key={row.id} row={row} {...rowActions} />
             ))}
           </RowList>
         </Section>
@@ -177,11 +166,9 @@ export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddO
         open={removing !== null}
         title={`Remove ${removing?.name ?? 'This'}?`}
         body={
-          removing?.kind === 'tool'
-            ? 'This takes the tool off this device. You can add it again later.'
-            : account
-              ? 'This takes these lessons out of your Library. Your progress stays saved, and you can add them again later.'
-              : 'This takes these lessons out of your Library. Your progress stays on this device, and you can add them again later.'
+          account
+            ? 'This takes these lessons out of your Library. Your progress stays saved, and you can add them again later.'
+            : 'This takes these lessons out of your Library. Your progress stays on this device, and you can add them again later.'
         }
         confirmLabel="Remove"
         confirmTone="danger"

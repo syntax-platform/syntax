@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Syntax Settings Area Styles (Slice 6: Settings, Extensions, Add)
+   Syntax Settings Area Styles (Settings, Add)
    Uses Slice 1 tokens and the shared capsule strictly.
    One surface, depth from tints, zero shadows at rest, calm left alignment.
    ========================================================================== */
@@ -39,14 +39,6 @@
   align-self: center;
 }
 
-/* Add page search row: 24px below the bar (main has 32px desk / 24px phone) */
-.sx-add-search-row {
-  margin-top: -8px;
-  display: none;
-  align-items: center;
-  min-width: 0;
-}
-
 /* --------------------------------------------------------------------------
    Settings sections and rows (no wrapping boxes, calm hairline dividers)
    -------------------------------------------------------------------------- */
@@ -74,90 +66,6 @@
   border-radius: var(--sx-radius-md);
   background-color: var(--sx-tint-1);
   padding: var(--sx-space-3) var(--sx-space-3) var(--sx-space-4);
-}
-
-/* --------------------------------------------------------------------------
-   Extensions and Add item lists
-   -------------------------------------------------------------------------- */
-
-.sx-tool-icon-tile {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: var(--sx-radius-sm);
-  background-color: var(--sx-tint-1);
-  border: 1px solid var(--sx-border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  color: var(--sx-ink-muted);
-}
-
-.sx-tool-icon-tile.is-muted {
-  opacity: 0.5;
-}
-
-/* Add kind filter row */
-.sx-add-filter-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-}
-/* Add as small cards (map 8 "Small card"): the Library's cover, the name, and
-   "Added" once added. Five in a row on a desk, two on a phone, like the Library. */
-.sx-add-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sx-space-6) var(--sx-space-4);
-}
-
-@media (min-width: 920px) {
-  .sx-add-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1080px) {
-  .sx-add-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
-.sx-add-grid-item {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-2);
-}
-
-/* Room for a two-line name plus "Added", so rows never shift when one is added. */
-.sx-add-card .sx-card-caption {
-  min-height: calc(
-    var(--sx-text-body) * var(--sx-leading-snug) * 2 +
-    var(--sx-space-1) +
-    var(--sx-text-meta) * var(--sx-leading-snug)
-  );
-}
-
-/* Look before adding, for a tool */
-.sx-add-tool-look {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-3);
-}
-
-.sx-add-tool-look-cover {
-  width: 160px;
-}
-
-.sx-add-tool-look-desc {
-  margin: 0;
-  font-size: var(--sx-text-body);
-  line-height: var(--sx-leading-body);
-  color: var(--sx-ink-muted);
 }
 
 /* Import panels: file drop / link field / look-before-adding */
@@ -248,20 +156,8 @@
    Phone Layout (< 640px)
    -------------------------------------------------------------------------- */
 @media (max-width: 639px) {
-  .sx-add-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--sx-space-4) var(--sx-space-3);
-  }
-
   .sx-set-page {
     gap: var(--sx-space-6);
-  }
-
-  .sx-add-search-row {
-    margin-top: 0;
-    display: flex;
-    align-items: center;
-    min-width: 0;
   }
 
   .sx-set-title-row {

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Wrench } from 'lucide-react'
 import {
   parseExtensionFile,
   validateExtensionPayload,
@@ -12,7 +11,6 @@ import { Sheet } from '../ui/sheet'
 import {
   buildCoverCourseForExtension,
   formatExtensionAuthor,
-  formatExtensionKindLabel,
 } from './extensionsData'
 
 export type AddImportMode = 'file' | 'link' | null
@@ -61,10 +59,10 @@ export function AddImportPanel({
     setPreviewDraft(null)
     const result = await parseExtensionFile(file)
     if (!result.ok) {
-      logWarn('add', 'add.file_invalid', 'Selected file is not a valid Syntax course or tool.', {
+      logWarn('add', 'add.file_invalid', 'Selected file is not a valid Syntax course.', {
         errors: result.errors,
       })
-      setErrorMessage("This file isn't a Syntax course or tool. Choose another file.")
+      setErrorMessage("This file isn't a Syntax course. Choose another file.")
       return
     }
     setPreviewDraft(result.draft)
@@ -79,7 +77,7 @@ export function AddImportPanel({
 
     if (!/^https:\/\/[^\s]+$/i.test(trimmed)) {
       logWarn('add', 'add.link_invalid_url', 'Entered link does not start with https://.')
-      setErrorMessage("Couldn't read a course or tool from that link. Check the link and try again.")
+      setErrorMessage("Couldn't read a course from that link. Check the link and try again.")
       return
     }
 
@@ -95,7 +93,7 @@ export function AddImportPanel({
         logWarn('add', 'add.link_invalid_manifest', 'Link JSON failed extension validation.', {
           errors: check.errors,
         })
-        setErrorMessage("Couldn't read a course or tool from that link. Check the link and try again.")
+        setErrorMessage("Couldn't read a course from that link. Check the link and try again.")
         return
       }
       setPreviewDraft(check.draft)
@@ -103,7 +101,7 @@ export function AddImportPanel({
       logWarn('add', 'add.link_fetch_failed', 'Failed to fetch extension from link.', {
         reason: err instanceof Error ? err.message : String(err),
       })
-      setErrorMessage("Couldn't read a course or tool from that link. Check the link and try again.")
+      setErrorMessage("Couldn't read a course from that link. Check the link and try again.")
     } finally {
       setChecking(false)
     }
@@ -120,10 +118,9 @@ export function AddImportPanel({
     onClose()
   }
 
-  const previewIsCourse = previewDraft?.kind === 'course'
   const previewName = previewDraft?.name ?? ''
   const previewMeta = previewDraft
-    ? `${formatExtensionKindLabel(previewDraft.kind)}, ${formatExtensionAuthor(previewDraft.author)}`
+    ? `Course, ${formatExtensionAuthor(previewDraft.author)}`
     : ''
 
   return (
@@ -133,15 +130,15 @@ export function AddImportPanel({
       title={activeMode === 'file' ? 'Add from a File' : 'Add from a Link'}
       description={
         activeMode === 'file'
-          ? 'Choose a Syntax course or tool file saved on this device.'
-          : 'Paste a link to a Syntax course or tool.'
+          ? 'Choose a Syntax course file saved on this device.'
+          : 'Paste a link to a Syntax course.'
       }
       testId={mode ? `add-panel-${mode}` : undefined}
     >
       {activeMode === 'file' ? (
         <>
           <p className="sx-set-dialog-body">
-            Choose a Syntax course or tool file saved on this device.
+            Choose a Syntax course file saved on this device.
           </p>
           <div>
             <input
@@ -170,7 +167,7 @@ export function AddImportPanel({
       ) : (
         <form className="sx-import-link-form" onSubmit={event => void handleCheckLink(event)}>
           <p className="sx-set-dialog-body">
-            Paste a link to a Syntax course or tool.
+            Paste a link to a Syntax course.
           </p>
           <input
             ref={linkInputRef}
@@ -178,7 +175,7 @@ export function AddImportPanel({
             value={linkUrl}
             onChange={event => setLinkUrl(event.target.value)}
             placeholder="https://example.org/course.syntax"
-            aria-label="Course or tool link"
+            aria-label="Course Link"
             className="sx-import-input"
             disabled={isOffline || checking}
             data-testid="add-link-input"
@@ -212,20 +209,14 @@ export function AddImportPanel({
         <div className="sx-import-preview" data-testid="add-import-preview">
           <div className="sx-import-preview-head">
             <div className="sx-import-preview-thumb">
-              {previewIsCourse ? (
-                <CourseCover
-                  course={buildCoverCourseForExtension({
-                    id: previewDraft.id,
-                    name: previewDraft.name,
-                    cover: previewDraft.cover,
-                  })}
-                  showProgressLine={false}
-                />
-              ) : (
-                <div className="sx-tool-icon-tile" aria-hidden="true">
-                  <Wrench size={20} strokeWidth={1.8} />
-                </div>
-              )}
+              <CourseCover
+                course={buildCoverCourseForExtension({
+                  id: previewDraft.id,
+                  name: previewDraft.name,
+                  cover: previewDraft.cover,
+                })}
+                showProgressLine={false}
+              />
             </div>
             <div>
               <p className="sx-import-preview-name">{previewName}</p>
@@ -235,32 +226,20 @@ export function AddImportPanel({
           <p className="sx-import-preview-desc">{previewDraft.quietLine}</p>
 
           <div className="sx-set-dialog-actions">
-            {previewIsCourse ? (
-              <>
-                <Key
-                  tone="quiet" size="small" width="words"
-                  data-testid="add-import-add-only"
-                  onClick={() => handleConfirmAdd(false)}
-                >
-                  Add
-                </Key>
-                <Key
-                  size="small" width="words"
-                  data-testid="add-import-add-start"
-                  onClick={() => handleConfirmAdd(true)}
-                >
-                  Add and Start
-                </Key>
-              </>
-            ) : (
-              <Key
-                size="small" width="words"
-                data-testid="add-import-add-only"
-                onClick={() => handleConfirmAdd(false)}
-              >
-                Add
-              </Key>
-            )}
+            <Key
+              tone="quiet" size="small" width="words"
+              data-testid="add-import-add-only"
+              onClick={() => handleConfirmAdd(false)}
+            >
+              Add
+            </Key>
+            <Key
+              size="small" width="words"
+              data-testid="add-import-add-start"
+              onClick={() => handleConfirmAdd(true)}
+            >
+              Add and Start
+            </Key>
           </div>
         </div>
       )}

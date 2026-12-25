@@ -12,7 +12,6 @@ import {
 } from '../courses'
 import { readCourse } from '../course/courseReading'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
-import { formatAddCount } from '../settings/addData'
 import { installOfficialCourseById } from '../courses/installCourse'
 
 function makeCourse(progress: Partial<SiteCourse['progress']> = {}): SiteCourse {
@@ -167,12 +166,5 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(screen.getByTestId('lesson-menu').getAttribute('aria-expanded')).toBe('false')
     expect(onSoundChange).toHaveBeenCalledWith(false)
     expect(screen.queryByTestId('page-course')).toBeNull()
-  })
-
-  it('words the Add count with its thing (map 7)', () => {
-    expect(formatAddCount(5, 5, false, true, true)).toBe('5 courses and tools')
-    expect(formatAddCount(2, 5, true, true, true)).toBe('2 of 5 courses and tools')
-    expect(formatAddCount(1, 1, false, true, false)).toBe('1 course')
-    expect(formatAddCount(2, 2, false, false, true)).toBe('2 tools')
   })
 })

@@ -23,7 +23,7 @@ const PLACES: ReadonlyArray<{ id: string; title: string; path: string; also: str
   { id: 'profile', title: 'Profile', path: '/profile', also: 'progress statistics accolades streak account name picture', icon: UserRound },
   { id: 'settings', title: 'Settings', path: '/settings', also: 'preferences options sound colours', icon: Settings },
   { id: 'courses', title: 'Your Courses', path: '/settings/courses', also: 'manage turn off remove tools extensions', icon: Blocks },
-  { id: 'add', title: 'Add Tools or Files', path: '/add', also: 'course file link install import upload', icon: Plus },
+  { id: 'add', title: 'Add a Course', path: '/add', also: 'course file link install import upload', icon: Plus },
 ]
 const ICONS = new Map(PLACES.map(place => [place.id, place.icon]))
 

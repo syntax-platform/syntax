@@ -1,4 +1,4 @@
-import { GripVertical, Wrench } from 'lucide-react'
+import { GripVertical } from 'lucide-react'
 import { CourseCover } from '../../components/CourseCover'
 import { Button, Switch } from '../../ui/action'
 import { MenuItem } from '../../ui/menu'
@@ -19,7 +19,7 @@ export interface InstalledRowProps {
   order?: { first: boolean; last: boolean; move: (step: -1 | 1) => void }
 }
 
-/** One course or tool on this device: its picture and name, on or off, and what else can be done with it. */
+/** One course on this device: its picture and name, on or off, and what else can be done with it. */
 export function InstalledRow({ row, href, onOpen, onTurn, onRepair, onRemove, dropHere = false, order }: InstalledRowProps) {
   const icon = (
     <>
@@ -28,15 +28,9 @@ export function InstalledRow({ row, href, onOpen, onTurn, onRepair, onRemove, dr
           <GripVertical size={18} strokeWidth={2} />
         </span>
       )}
-      {row.cover ? (
-        <span className="sx-set-cover">
-          <CourseCover course={row.cover} showProgressLine={false} />
-        </span>
-      ) : (
-        <span className="sx-set-tool">
-          <Wrench size={20} strokeWidth={2} aria-hidden="true" />
-        </span>
-      )}
+      <span className="sx-set-cover">
+        <CourseCover course={row.cover} showProgressLine={false} />
+      </span>
     </>
   )
 
