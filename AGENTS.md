@@ -23,13 +23,14 @@ Not a developer; judges by looking.
 
 So: decide as a senior engineer and designer would, ask no technical questions, show something real early, and check the facts before agreeing with a doubt. Change what was named and nothing that is liked. Delete before you add. What the owner wants overrides this file; if a rule here fights the task, say so first.
 
-## The five ways to hurt yourself
+## The six ways to hurt yourself
 
 1. **Killing by pattern.** Never run `pkill -f`, `pgrep | kill`, or kill a PID matched by a name, path, or worktree string. Your own agent process has this worktree's path in its argv, and this machine runs several dev servers at once. Stop only PIDs you captured at spawn.
 2. **Deploying to Stable or deploying by hand.** Every hosted deploy is a release made by `.github/workflows/release.yml`: a merge to `main` cuts a Beta (`beta.syntax1.one` and Railway `beta`) by itself. Beta's site talks to Stable's account server (`api.syntax1.one`), so a server change only reaches it through a Stable release. Never start a Stable release (`channel=stable`), push a `v*` tag, `railway up`, `wrangler pages deploy`, or move or delete `baseline-original` without explicit owner approval. See [deploy-syntax](.claude/skills/deploy-syntax/SKILL.md) and [docs/running/releases.md](docs/running/releases.md).
 3. **Baking origins into dev.** Never hardcode `http://localhost:...` or bake a remote server URL into local dev. Local dev is single-origin: Vite proxies `/api` and WebSockets to the local course server (`scripts/dev-server.mjs`), so LAN and Tailscale browsers keep working.
 4. **Bringing back removed history.** On 2026-12-21 `main` was rewritten to drop the imported Doop project's own history (its credit stays in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)). Any branch made before that still carries it: move its work onto `main` with `git rebase --onto origin/main <old base>` or cherry-picks, never a merge, and check `git merge-base --is-ancestor 1c126d75e8 <branch>` fails before pushing.
 5. **Losing saved progress or leaking Dev.** Whatever the current Stable saves in a browser must still load ([N186](plan/DECISIONS.md)); `olderShapes.test.ts` proves it with a real copy. Register every browser storage key in [src/site/core/storage/saved.ts](src/site/core/storage/saved.ts) first (tests fail otherwise), and never remove a learning key. `scripts/check-build.mjs` proves Dev's local account and test markers never enter Beta or Stable bundles.
+6. **Loops without an end.** A script that builds, measures or replays in a loop has a time limit and a count. Other agents work on this computer too, and filling it stops theirs.
 
 ## Before you call it done
 
@@ -51,6 +52,7 @@ The usual fault here is a change that works only on the path you tried. Walk thi
 - Before a pull request: `npx tsc -b`, `npm test`, `npm run build`, and `cd server && npm ci && npm run typecheck && npm test` when `server/` or `packages/course/` changed.
 - Look at it in a real browser: [test-syntax](.claude/skills/test-syntax/SKILL.md), or [test-syntax-phone](.claude/skills/test-syntax-phone/SKILL.md) for Safari's bars, swipes and keyboard.
 - Test behaviour, not wiring.
+- Something lags, or the Speed comment on a pull request says slower: [make-it-faster](.claude/skills/make-it-faster/SKILL.md).
 - Say what you ran and saw, and what you did not.
 
 ## Pull requests

@@ -24,6 +24,7 @@ const NODE_UNIT_TESTS = [
   'scripts/feature-clip.test.ts',
   'scripts/release.test.ts',
   'scripts/whats-new.test.ts',
+  'scripts/speed-report.test.ts',
 ]
 
 export default defineConfig(({ mode }) => {
