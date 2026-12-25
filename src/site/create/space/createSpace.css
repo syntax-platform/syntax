@@ -741,6 +741,15 @@
     max-width: none;
   }
 
+  /* Wide and low, so Open is in sight over Safari's bar. */
+  .sx-space-art-big .sx-lib-cover {
+    aspect-ratio: 8 / 5;
+  }
+
+  .sx-space-course-top {
+    gap: 12px;
+  }
+
   .sx-space-actions > .sx-key {
     flex: 1 1 auto;
   }
