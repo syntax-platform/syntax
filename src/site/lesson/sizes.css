@@ -20,14 +20,15 @@
   --lesson-aside: 48px;
   --lesson-keys: 360px;
 }
-:root { --fit: 8; }
+:root { --fit: 8; --tight: 0; }
 @media (min-width: 1200px) and (min-height: 800px) { :root, .sx-lesson { --say: 31px; --words: 22px; --read: 21px; --lesson-w: 720px; --lesson-wide: 900px; --lesson-both: 1240px; --beside: 470px; --lesson-aside: 56px; } }
 @media (min-width: 1600px) and (min-height: 900px) { :root, .sx-lesson { --taken: 390px; --say: 34px; --words: 25px; --lesson-both: 1600px; --beside: 560px; --lesson-aside: 88px; --lesson-keys: 420px; --read: 23px; --lesson-w: 840px; --lesson-wide: 1080px; } }
 @media (max-width: 639px) {
-  :root, .sx-lesson {
-    --say: clamp(20px, min(5.9vw, 3svh), 27px);
-    --words: clamp(17px, min(4.9vw, 2.5svh), 21px);
-    --read: clamp(17px, min(4.6vw, 2.4svh), 19px);
+  /* On a page that is too full at 0, --tight (0 to 10) takes a little more from the words and from the air. */
+  :root, .sx-lesson, .sx-lesson-column {
+    --say: calc(clamp(20px, min(5.9vw, 3svh), 27px) - var(--tight) * 0.3px);
+    --words: calc(clamp(17px, min(4.9vw, 2.5svh), 21px) - var(--tight) * 0.2px);
+    --read: calc(clamp(17px, min(4.6vw, 2.4svh), 19px) - var(--tight) * 0.2px);
   }
 }
 :root,
@@ -107,11 +108,11 @@
   :root { --fit: 4; }
   :root,
   .sx-lesson-column {
-    --lesson-between: calc(12px + var(--fit) * 2.75px);
-    --lesson-near: calc(8px + var(--fit) * 0.5px);
-    --lesson-tall: calc(46px + var(--fit) * 5.75px);
+    --lesson-between: calc(12px + var(--fit) * 2.75px - var(--tight) * 0.6px);
+    --lesson-near: calc(8px + var(--fit) * 0.5px - var(--tight) * 0.4px);
+    --lesson-tall: calc(46px + var(--fit) * 5.75px - var(--tight) * 0.25px);
     --lesson-pair: calc(60px + var(--fit) * 10.5px);
-    --lesson-room: calc(8px + var(--fit) * 0.75px);
+    --lesson-room: calc(8px + var(--fit) * 0.75px - var(--tight) * 0.6px);
     --lesson-key: calc(44px + var(--fit) * 3.75px);
     --lesson-slot: calc(52px + var(--fit) * 5px);
     --lesson-tile: calc(44px + var(--fit) * 3px);
@@ -123,10 +124,10 @@
     /* Bars, a picture, and the plane of a graph. */
     --lesson-bars: calc(64px + var(--fit) * 8px);
     --lesson-figure: calc(110px + var(--fit) * 40px);
-    --lesson-graph: calc(180px + var(--fit) * 36.5px);
+    --lesson-graph: calc(180px + var(--fit) * 36.5px - var(--tight) * 4px);
     /* A drawing beside words that are told. */
     --lesson-told: calc(150px + var(--fit) * 26px);
-    --lesson-view: calc(108px + var(--fit) * 32px);
+    --lesson-view: calc(108px + var(--fit) * 32px - var(--tight) * 2px);
     --lesson-view-most: 400px;
     --lesson-listed: calc(44px + var(--fit) * 1.5px);
   }

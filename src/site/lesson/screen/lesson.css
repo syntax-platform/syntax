@@ -78,7 +78,7 @@
 .sx-lesson-column:focus { outline: none; }
 /* Code needs longer lines than words do. */
 .sx-lesson-column:has(.sx-code-page) { max-width: 720px; }
-@media (min-width: 1000px) and (min-height: 501px) { .sx-lesson-column:has(.sx-plot-page, .sx-clues) { max-width: 1040px; } }
+@media (min-width: 1000px) and (min-height: 501px) { .sx-lesson-column:has(.sx-clues) { max-width: 1040px; } .sx-lesson-column:has(.sx-plot-page[data-beside]) { max-width: var(--lesson-both); } }
 /* It grows as it is written, so it hangs from the top instead of moving about the middle. */
 .sx-lesson-column:has(.sx-code-write) { max-width: 1080px; margin-top: 0; }
 @media (min-width: 1000px) { .sx-lesson-column:has(.sx-code-write) { padding-top: var(--lesson-code-top); } }

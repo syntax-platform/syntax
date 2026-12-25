@@ -60,7 +60,8 @@ export function showAnswers(stage: HTMLElement | null, column: HTMLElement | nul
   if (!stage || !parts.length) return
   const lowest = (part: Element) => {
     const used = part.querySelector<HTMLElement>(USED)
-    return used?.offsetHeight ? used.getBoundingClientRect().top : part.getBoundingClientRect().bottom + CLEAR
+    // Solve the clues takes its empty tray away, and what stands under it is used up as well.
+    return used?.offsetHeight ? used.getBoundingClientRect().top : (used?.previousElementSibling ?? part).getBoundingClientRect().bottom + CLEAR
   }
   const hidden = Math.max(...[...parts].map(lowest)) - stage.getBoundingClientRect().bottom
   if (hidden <= 0) return

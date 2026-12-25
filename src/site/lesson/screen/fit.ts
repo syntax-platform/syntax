@@ -9,6 +9,8 @@ const PHONE = '(max-width: 639px)'
 /** A phone on its side has its reply beside the page, where it takes no room from it. */
 const REPLY_BESIDE = '(min-width: 640px) and (max-height: 500px)'
 const STEPS = 8
+/** A phone page that is too full at its least size is drawn together this much further (--tight). */
+const TIGHT = 10
 /** What a reply is given on a page that is too full for any: its title and a line. The rest of it scrolls. */
 const LEAST_SAID = 62
 /** What the bar, the frame and a reply of one line take from a computer's window, where sizes.css does not say. */
@@ -45,7 +47,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement): number | null {
   const phone = matchMedia(PHONE).matches
   if (phone) markLongQuestions(column)
   stage.style.removeProperty('--kept')
-  for (const name of ['--fit', '--taken', '--more', '--top']) style.removeProperty(name)
+  for (const name of ['--fit', '--tight', '--taken', '--more', '--top']) style.removeProperty(name)
   const reply = measureReply(stage)
 
   const note = stage.hasAttribute('data-said') ? stage.closest('.sx-lesson-frame')?.querySelector<HTMLElement>('.sx-lesson-shelf > .sx-lesson-note') : null
@@ -61,15 +63,16 @@ function fitPage(stage: HTMLElement, column: HTMLElement): number | null {
   const used = phone && view ? column.querySelector<HTMLElement>(USED) : null
   const leftNow = () => Math.min(whole, room + (used?.offsetHeight ?? 0)) - column.offsetHeight
   const leftAt = (step: number) => {
-    style.setProperty('--fit', String(step))
+    style.setProperty('--fit', String(Math.max(0, step)))
+    if (phone) style.setProperty('--tight', String(Math.max(0, -step)))
     return leftNow()
   }
   let step = STEPS
   let left = leftAt(STEPS)
   if (left < 0) {
-    let lo = 0
+    let lo = phone ? -TIGHT : 0
     let hi = STEPS - 1
-    step = 0
+    step = lo
     while (lo <= hi) {
       const mid = (lo + hi) >> 1
       if (leftAt(mid) >= 0) {
@@ -80,10 +83,13 @@ function fitPage(stage: HTMLElement, column: HTMLElement): number | null {
     left = leftAt(step)
   }
   if (left > 0 && view) {
-    // Beside taller answers a picture is as tall as they are already, and all it gets comes on top of that.
-    const stretched = view.offsetHeight - (parseFloat(getComputedStyle(view).minHeight) || view.offsetHeight)
-    style.setProperty('--more', `${Math.floor(left + stretched)}px`)
-    left = leftNow()
+    // As much as there is, and then less by what is too much. Twice, since a picture may be at its largest the first time.
+    for (let more = room, turn = 0; turn < 3; turn += 1) {
+      style.setProperty('--more', `${Math.max(0, Math.floor(more))}px`)
+      left = leftNow()
+      if (left >= 0) break
+      more += left
+    }
   }
   // In the middle of all the room there is, or as near to it as leaves the reply its place.
   style.setProperty('--top', `${Math.max(0, Math.floor(Math.min((whole - column.offsetHeight) / 2, left)))}px`)

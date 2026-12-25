@@ -2,7 +2,7 @@
 @import '../figures/hand.css';
 
 .sx-plot-page { display: flex; flex-direction: column; gap: var(--lesson-between); }
-.sx-lesson-column.sx-lesson-column:has(.sx-plot-page) { max-width: var(--lesson-wide); }
+.sx-lesson-column.sx-lesson-column:has(.sx-plot-page:not([data-beside])) { max-width: var(--lesson-wide); }
 .sx-plot {
   --plot-one: var(--draw-one);
   --plot-teal: #1f9486;
@@ -137,14 +137,13 @@
   .sx-plot-page .sx-plot-sliders:has(> :nth-child(2)) { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 48px; }
 }
 
-/* A plane as tall as it is wide, or taller, stands beside its question with the height of the page. */
-@media (min-width: 1000px) {
-  .sx-lesson-page .sx-plot-page[data-beside] { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); column-gap: 40px; align-content: center; }
+/* A plane as tall as it is wide, or taller, stands beside its question, as every picture does (screen/lesson.css). */
+@media (min-width: 1000px) and (min-height: 501px) {
+  .sx-lesson-page .sx-plot-page[data-beside] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--beside); column-gap: var(--lesson-aside); }
   .sx-plot-page[data-beside] > .sx-plot { display: contents; }
-  .sx-plot-page[data-beside] > :not(.sx-plot) { grid-area: 1 / 2 / 3 / 3; align-self: center; }
-  .sx-plot-page[data-beside]:has(.sx-plot-sliders) > :not(.sx-plot) { grid-row: 1; align-self: end; }
+  .sx-plot-page[data-beside] > :not(.sx-plot) { grid-area: 1 / 2; align-self: start; }
   .sx-plot-page[data-beside] .sx-plot-sliders.sx-plot-sliders { grid-area: 2 / 2; align-self: start; grid-template-columns: minmax(0, 1fr); }
-  .sx-lesson .sx-plot-page[data-beside] .sx-plot > .sx-plot-figure.sx-lesson-view { grid-area: 1 / 1 / 3 / 2; height: min(700px, calc(100dvh - var(--taken, 374px) - 4px)); max-height: none; }
+  .sx-lesson .sx-plot-page[data-beside] .sx-plot > .sx-plot-figure.sx-lesson-view { grid-area: 1 / 1 / 3 / 2; max-height: none; }
 }
 
 @media (max-width: 639px) {
