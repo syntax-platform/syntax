@@ -76,7 +76,7 @@ export function loadOf(sides: readonly { most: number; across: number }[][], w: 
 }
 
 type RowProps = Props<'row'> & { taken?: { cell: number; turned: boolean } }
-export const Row = (props: RowProps) => (props.thing.of === 'pane' || (props.thing.of === 'part' && props.thing.across && !props.thing.hold) ? <Sheet {...props} /> : props.thing.of === 'part' ? <Parted {...props} /> : <Pieces {...props} />)
+export const Row = (props: RowProps) => (props.thing.of === 'pane' || (props.thing.of === 'part' && props.thing.across && !props.thing.hold) ? <Undivided {...props} /> : props.thing.of === 'part' ? <Parted {...props} /> : <Pieces {...props} />)
 
 /** What of a row is coloured: so many from the left, or from one to another. */
 const isFilled = (filled: RowThing['filled'], worth: ReturnType<typeof worthOf>) => {
@@ -133,7 +133,7 @@ function Parted({ thing, room, lit, ...part }: RowProps) {
 const acrossOf = (thing: RowThing, worth: ReturnType<typeof worthOf>) => (thing.across === undefined ? undefined : Math.max(1, Math.round(amountOf(thing.across, worth)) || 1))
 
 /** One sheet cut into squares: a bar of chocolate, a garden, or the panes of a window. */
-function Sheet({ thing, room, lit, ...part }: RowProps) {
+function Undivided({ thing, room, lit, ...part }: RowProps) {
   const { picture, doing, look, handling, onTap } = part
   const { worth, real } = useWorth(part)
   const count = clamp(Math.round(amountOf(thing.count, worth)) || 1, 1, 100)
