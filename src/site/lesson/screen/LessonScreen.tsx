@@ -13,11 +13,15 @@ import { deviceProgress } from '../../courses/progress'
 import { dipKey, Key } from '../../ui/key'
 import { LessonBar } from './LessonBar'
 import { LessonEnd } from './LessonEnd'
+import { ownsEnter } from './ownEnter'
 import { LessonMenu } from './LessonMenu'
 import { Note, noteFor, type NoteWords } from './Note'
 import { useFittedPage } from './fit'
 import { pageLeaves, pageArrives, showAnswers, useHeldPlace } from './moves'
 import type { PageWork } from '../../course/pageTypes'
+import type { WriteCodeInput } from '@syntax-platform/course/parts/write-code/declaration'
+import { whenIdle } from '../../core/whenIdle'
+import { fetchCodeTools } from '../parts/code/WriteCode'
 import { useKeyboardRoom } from '../../ui/useKeyboardRoom'
 import { SiteToaster } from '../../notice/SiteToaster'
 import { playLessonSound } from './sound'
@@ -37,7 +41,6 @@ export interface LessonScreenProps {
 }
 
 /** Where Enter belongs to the thing it is on, not to the main button. */
-const OWN_ENTER = 'a[href], .sx-key-tool, .sx-lesson-link, .sx-lesson-quiet, .sx-part button, [role="switch"], input:not([type="range"]), textarea, [contenteditable="true"]'
 const OVER = '[role="menu"], [role="dialog"]'
 const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal: 'shown' }
 
@@ -138,6 +141,11 @@ export function LessonScreen({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine])
+
+  useEffect(() => {
+    const code = lesson?.pages?.filter(item => item.kind === 'write-code').map(item => (item.input as WriteCodeInput).language) ?? []
+    return code.length ? whenIdle(() => new Set(code).forEach(fetchCodeTools)) : undefined
+  }, [lesson])
 
   useFittedPage(stage, column, pageKey)
 
@@ -247,7 +255,7 @@ export function LessonScreen({
       choice.click()
       return
     }
-    if (event.key !== 'Enter' || event.repeat || target?.closest(OWN_ENTER)) return
+    if (event.key !== 'Enter' || event.repeat || ownsEnter(target)) return
     event.preventDefault()
     event.stopPropagation()
     dipKey(key.current)

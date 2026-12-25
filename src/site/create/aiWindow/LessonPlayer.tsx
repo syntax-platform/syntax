@@ -6,6 +6,7 @@ import { logWarn } from '../../core/log'
 import { AnswerTile } from '../../lesson/parts/core/AnswerTile'
 import { Rich } from '../../lesson/parts/core/Rich'
 import { LessonEnd } from '../../lesson/screen/LessonEnd'
+import { ownsEnter } from '../../lesson/screen/ownEnter'
 import { pageArrives } from '../../lesson/screen/moves'
 import { Note, noteFor, type NoteWords } from '../../lesson/screen/Note'
 import { Steps } from '../../lesson/screen/Steps'
@@ -43,7 +44,6 @@ export interface LessonPlayerProps {
   endNote?: ReactNode
 }
 
-const OWN_ENTER = 'a[href], .sx-key-tool, .sx-lesson-link, .sx-lesson-quiet, .sx-part button, [role="switch"], input:not([type="range"]), textarea, [contenteditable="true"]'
 const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal: 'shown' }
 /** The lesson never gets shorter than its tallest page so far, up to this, so a chat does not jump about. */
 const HELD = 400
@@ -154,7 +154,7 @@ export function LessonPlayer({
       if (!choice || choice.disabled || choice.getAttribute('aria-disabled') === 'true') return
       event.preventDefault()
       choice.click()
-    } else if (event.key === 'Enter' && !event.repeat && !target.closest(OWN_ENTER) && target !== key.current) {
+    } else if (event.key === 'Enter' && !event.repeat && !ownsEnter(target) && target !== key.current) {
       event.preventDefault()
       dipKey(key.current)
       press()

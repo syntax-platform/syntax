@@ -8,6 +8,9 @@ import { siteCourseFromDoc } from '../courses/fromDoc'
 import { readCourse } from '../courses/courseFile'
 import { linesOf, marksShown, withChange } from '../lesson/parts/code/lines'
 import { difference } from '../lesson/parts/code/Output'
+import type { PageContext } from '../course/pageTypes'
+import type { PageDoc } from '@syntax-platform/course'
+import { WriteCodePage } from '../lesson/parts/code/WriteCode'
 import { Tests } from '../lesson/parts/code/Tests'
 import { setLabEnabled } from '../core/labs'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
@@ -178,6 +181,31 @@ describe('code with one button', () => {
     await screen.findByTestId('code-input')
     await run()
     expect(output()).toContain('It should give8')
+  })
+
+  it('does not judge code that was typed on while it ran', async () => {
+    let finish = () => {}
+    ran.mockImplementation((_, code) => new Promise(done => { finish = () => done(tried(code, '6')) }) as never)
+    open('write-code')
+    await write('function double(n) {\n  return n + 2\n}')
+    await run()
+    await write('function double(n) {\n  return n * 2\n}')
+    await act(async () => { finish() })
+    expect(verdict()).toBeFalsy()
+    expect(screen.getByTestId('page-lesson-remake').textContent).not.toContain("That Isn't Counted")
+    expect(screen.getByTestId('lesson-action').textContent).toBe('Run')
+  })
+
+  it('stays up when lines are taken away after Python stopped on a late one', async () => {
+    const input = { prompt: 'Print 8.', language: 'python', code: 'x = 1', solution: 'print(8)', tests: [{ prints: '8' }], why: 'It prints.' }
+    ran.mockImplementation((_, code) => ({ ...tried(code, ''), stopped: { name: 'SyntaxError', message: 'invalid syntax', line: 6 }, tests: [] }))
+    const context = { answer: { value: undefined, evaluation: 'unsubmitted' }, setAnswer: vi.fn() } as unknown as PageContext
+    render(<WriteCodePage page={{ id: 'q', kind: 'write-code', input } as unknown as PageDoc} context={context} />)
+    await write('a = 1\nb = 2\nc = 3\nd = 4\ne = 5\n5 5')
+    await act(async () => { fireEvent.click(screen.getByTestId('code-run')) })
+    expect(output()).toContain('It stopped on line 6')
+    await write('a = 1')
+    expect((screen.getByTestId('code-input') as HTMLTextAreaElement).value).toBe('a = 1')
   })
 
   it('judges nothing when the code could not be run', async () => {

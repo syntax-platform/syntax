@@ -54,7 +54,8 @@ function syntax(lines: string[], line: number | null): string {
   }
   const left = open.pop()
   if (left) return `The \`${left.sign}\` on line ${left.line} is opened and never closed. Put the missing \`${Object.keys(PAIRS).find(sign => PAIRS[sign] === left.sign)}\`.`
-  const at = line ?? lines.length
+  // Python may name a line past the last one written.
+  const at = Math.min(line ?? lines.length, lines.length)
   for (const n of [at, at - 1]) {
     const code = bare(lines[n - 1] ?? '')
     const word = OPENS.exec(code)?.[1]

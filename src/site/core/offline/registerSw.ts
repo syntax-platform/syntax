@@ -6,7 +6,7 @@ export interface RegisterOfflineShellOptions {
 
 /**
  * Registers the versioned Syntax app-shell service worker so the site can
- * reload while offline. Safe on non-secure HTTP origins (no-op with debug log).
+ * reload while offline. Its address is the app's own, not the page's, so opening Syntax on a lesson registers it too. Safe on non-secure HTTP origins (no-op with debug log).
  */
 export async function registerOfflineShell(
   options: RegisterOfflineShellOptions = {},
@@ -27,8 +27,8 @@ export async function registerOfflineShell(
   }
 
   try {
-    const registration = await navigator.serviceWorker.register('./sw.js', {
-      scope: './',
+    const registration = await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, {
+      scope: import.meta.env.BASE_URL,
       updateViaCache: 'none',
     })
     logInfo('offline', 'offline.sw_registered', 'Offline app-shell service worker registered.', {

@@ -20,12 +20,20 @@ import { useTitle, WebView } from './WebView'
 type Editor = ComponentType<CodeEditorProps>
 let loaded: Editor | null = null
 
+const fetchEditor = () => import('./CodeEditor').then(module => { loaded = module.default }, () => undefined)
+
+/** Fetches what a page of code needs before its lesson reaches it, so losing the connection on the way does not stop it. */
+export function fetchCodeTools(language: WriteCodeInput['language']) {
+  void fetchEditor()
+  void import('./runner').then(all => all.warmUp(language), () => undefined)
+}
+
 /** The editor, once it is here. If it cannot be fetched, a plain box to write in takes its place, so the lesson goes on. */
 function useEditor(): Editor | null {
   const [editor, setEditor] = useState<Editor | null>(() => loaded)
   useEffect(() => {
     let gone = false
-    if (!loaded) import('./CodeEditor').then(module => { loaded = module.default }, () => undefined).then(() => { if (!gone) setEditor(() => loaded ?? BasicEditor) })
+    if (!loaded) void fetchEditor().then(() => { if (!gone) setEditor(() => loaded ?? BasicEditor) })
     return () => { gone = true }
   }, [])
   return editor
@@ -129,7 +137,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
     return () => { here.current = false }
   }, [])
   const going = useRef<Promise<boolean> | null>(null)
-  /** Runs the code, and says whether it could be run at all. */
+  /** Runs the code, and says whether what is written now was run. */
   const runNow = (): Promise<boolean> => {
     going.current ??= (async () => {
       const heard = { printed: [] as string[], tests: [] as RawTest[] }
@@ -148,7 +156,8 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
         if (!here.current) return false
         setRun(done)
         tell({ code: done.code, right: done.right, note: done.note })
-        return true
+        // Typed on while it ran: what is written now has not been run, so it is not judged.
+        return typed.current === done.code
       } catch {
         if (here.current) setFailed(true)
         return false
@@ -196,7 +205,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
   const shown = live ?? (over && !(run?.right && !stale) ? { printed: [], tests: [] } : run)
   const line = run && !stale && !live ? lineToMark(run) : null
   const cause = run?.stopped ?? run?.tests.find(test => test.stopped)?.stopped ?? null
-  const why = cause ? stoppedInWords(cause, source, input.language) : ''
+  const why = run && cause ? stoppedInWords(cause, wholeCode(input, run.code), input.language) : ''
   const stopped = useMemo(() => (line && !over ? { line, why } : null), [line, over, why])
   const atStart = code === input.code
   const [playing, setPlaying] = useState(false)

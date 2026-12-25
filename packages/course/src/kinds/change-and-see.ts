@@ -358,10 +358,19 @@ function whatIsWrong(input: ChangeAndSeeInput, setting: Setting): string {
   return wrong.slice(0, 2).join(' ')
 }
 
+/** What a circuit asks of one lamp that is not as it should be. It names no switch: finding it is the page. */
+function whatToTrace(input: ChangeAndSeeInput, setting: Setting, goal: Formula): string[] {
+  if (!circuitOf(input)) return []
+  const values = resultsAt(input, setting)
+  const aim = partsOf(goal).filter(part => evaluate(part, values) !== true).flatMap(part => aimsIn(part)).find(one => typeof one?.value === 'boolean')
+  return aim ? [`Trace the loop through ${labelOf(named(input, aim.name))}. It needs ${aim.value ? 'to be closed all the way round' : 'a gap somewhere'}.`] : []
+}
+
 /** One true thing about what has to change, found by looking at every setting that works. */
 function whatToChange(input: ChangeAndSeeInput, setting: Setting): string[] {
   const { right, goal } = triedOf(input)
   if (evaluate(goal, resultsAt(input, setting)) === true) return ['This setting already does it. Press Check.']
+  const trace = whatToTrace(input, setting, goal)
   for (const control of input.controls) {
     const now = setting[control.name]!
     if (right.some(one => one[control.name] === now)) continue
@@ -370,10 +379,11 @@ function whatToChange(input: ChangeAndSeeInput, setting: Setting): string[] {
       if (right.every(one => Number(one[control.name]) > now)) return [`${label} has to go up.`]
       if (right.every(one => Number(one[control.name]) < now)) return [`${label} has to come down.`]
     }
-    return [`It cannot be done while ${label} is ${inSentence(now, control.unit)}.`]
+    if (typeof now === 'boolean') return [...trace, `Look at ${label} again.`]
+    return [`${label} cannot stay at ${inSentence(now, control.unit)}.`]
   }
   const least = Math.min(...right.map(one => input.controls.filter(({ name }) => one[name] !== setting[name]).length))
-  return [least === 1 ? 'Changing one thing is enough now.' : `${least} things still have to change together.`]
+  return [...trace, least === 1 ? 'Changing one thing is enough now.' : `${least} things still have to change together.`]
 }
 
 function saySetting(input: ChangeAndSeeInput, setting: Setting): string {

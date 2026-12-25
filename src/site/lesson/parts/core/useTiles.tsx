@@ -93,6 +93,8 @@ export function useTiles({ spaces, tiles, once, locked, judged, word, face, act 
     act({ action: 'place', tile: id, space: String(at + 1) })
     setChosen(null)
     const left = spaces.filter((s, i) => s === null && i !== at).length
+    // With every space full, the next Enter is Check. On the tile it would take it back out.
+    if (!left && document.activeElement instanceof HTMLElement && document.activeElement.matches('.sx-tile')) document.activeElement.blur()
     say(`${word(id)} in space ${at + 1}. ${left ? `${plural(left, 'space')} left.` : 'Every space is full.'}`)
   }
   const takeOut = (at: number, from?: DOMRect) => {

@@ -262,6 +262,14 @@ function hints(input: SolveCluesInput, board: SolveCluesAnswer): string[] {
     clue,
     places: input.places.filter((_, p) => open.some(one => one.place === p) && !open.some(one => one.place === p && one.keeps & (1 << clue))),
   })).sort((a, b) => b.places.length - a.places.length)
+  const [first] = outs
+  if (first && step.clues.length > 2) return [
+    // Three clues at once is too much to begin with, so they come one after another.
+    first.places.length ? `Start with ${quote(input, [first.clue])}. Where can ${thing} not go?` : `Start with ${quote(input, [first.clue])}, and think about ${thing}.`,
+    ...(first.places.length ? [`${quote(input, [first.clue])} rules out ${and(first.places)} for ${thing}.`] : []),
+    `Now add ${quote(input, outs.slice(1).map(out => out.clue))}${placed.size ? ', with what is on the board' : ''}. Where can ${thing} go?`,
+    `Only ${place} is left for ${thing}.`,
+  ]
   return [
     `Look at ${quote(input, step.clues)}${step.clues.length > 1 ? ' together' : ''}${placed.size ? ', with what is on the board' : ''}. Where can ${thing} go?`,
     ...(outs[0]?.places.length ? [`${quote(input, [outs[0].clue])} rules out ${and(outs[0].places)} for ${thing}.`] : []),
