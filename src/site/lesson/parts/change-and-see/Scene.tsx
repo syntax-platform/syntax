@@ -82,7 +82,7 @@ function Lines({ scene, input, setting, results, locked, onSet, mark }: Of<'line
   const inside = useRef<SVGSVGElement>(null)
   const dots = useRef<(HTMLSpanElement | null)[]>([])
   const last = shared(stops)
-  useSway(at / last, FOLLOW, part => {
+  const follow = useSway(at / last, FOLLOW, part => {
     const heights = tables.map(table => along(table, part))
     move(hand, part, 0)
     move(post, part, 0)
@@ -106,7 +106,7 @@ function Lines({ scene, input, setting, results, locked, onSet, mark }: Of<'line
         <Edge at={marks} top={top} unit={lines[0]!.unit} goals={goals} />
         <Ruler low={stops[0]!} high={stops.at(-1)!} step={tickOf(by.step ?? 1, last)} now={stops[at]!} under={(
           <div className="sx-under">
-            <Hold way="x" places={stops.map((_, i) => i / last)} at={at} label={labelOf(by)} says={sayValue(stops[at]!, by.unit)} locked={locked} layer={hand} onMove={stop => onSet(by.name, stops[stop]!)} />
+            <Hold way="x" places={stops.map((_, i) => i / last)} at={at} label={labelOf(by)} says={sayValue(stops[at]!, by.unit)} locked={locked} layer={hand} onHold={follow} onMove={stop => onSet(by.name, stops[stop]!)} />
             <p className="sx-under-name"><Rich text={labelOf(by)} />{by.unit ? ` (${by.unit})` : ''}</p>
           </div>
         )}>
@@ -149,7 +149,7 @@ function Walk({ scene, input, setting, results, locked, onSet, mark }: Of<'walk'
   const right = useRef<HTMLElement>(null)
   const left = useRef<HTMLElement>(null)
   const middle = useRef<HTMLSpanElement>(null)
-  useSway(at / shared(stops), FOLLOW, part => {
+  const follow = useSway(at / shared(stops), FOLLOW, part => {
     const now = along(ends, part)
     move(hand, now, 0)
     move(middle, (now + start) / 2, 0)
@@ -170,7 +170,7 @@ function Walk({ scene, input, setting, results, locked, onSet, mark }: Of<'walk'
       </p>
       <Ruler low={low} high={high} step={count <= 40 ? step : marks[1]! - marks[0]!} places={[{ at: from }, ...goals.map(goal => ({ at: goal }))]} now={value} under={(
         <div className="sx-under">
-          <Hold way="x" places={ends} at={at} label={labelOf(by)} says={`${sayValue(change, by.unit)}, ${labelOf(to)} ${sayValue(value, to.unit)}`} locked={locked} layer={hand} onMove={stop => onSet(by.name, stops[stop]!)} />
+          <Hold way="x" places={ends} at={at} label={labelOf(by)} says={`${sayValue(change, by.unit)}, ${labelOf(to)} ${sayValue(value, to.unit)}`} locked={locked} layer={hand} onHold={follow} onMove={stop => onSet(by.name, stops[stop]!)} />
         </div>
       )}>
         <div className="sx-walk-room sx-part">

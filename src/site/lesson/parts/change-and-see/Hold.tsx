@@ -1,4 +1,4 @@
-// The handle on the drawing itself. It goes one way, from stop to stop, and moves the same value whether it is
+// The handle on the drawing itself. It goes one way, follows the finger freely, settles on a stop, and moves the same value whether it is
 // pulled, or pressed along with the arrow keys. Its layer is as big as the drawing, so that a share of it is a place.
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
 import { Grip } from '../figures/Grip'
@@ -12,20 +12,16 @@ export interface HoldProps {
   says: string
   locked: boolean
   onMove(stop: number): void
+  /** Where the finger has it, 0 to 1 along its stops, and null when it is let go. */
+  onHold(part: number | null): void
   /** The layer that the drawing moves. */
   layer: Ref<HTMLDivElement>
 }
 
-const LEAN = 0.35
-const MOST = 9
-
-export function Hold({ way, places, at, label, says, locked, onMove, layer }: HoldProps) {
+export function Hold({ way, places, at, label, says, locked, onMove, onHold, layer }: HoldProps) {
   const from = useRef<{ mouse: number; place: number; size: number } | null>(null)
-  const key = useRef<HTMLSpanElement>(null)
   const [held, setHeld] = useState(false)
   const last = places.length - 1
-  /** Between two stops the key leans after the finger, and at the next it springs over: a stop is felt, not only seen. */
-  const lean = (by: number) => { if (key.current) key.current.style.translate = way === 'x' ? `${by}px 0` : `0 ${by}px` }
   const take = (event: PointerEvent<HTMLElement>) => {
     if (locked || event.button) return
     const box = event.currentTarget.parentElement!.getBoundingClientRect()
@@ -39,10 +35,13 @@ export function Hold({ way, places, at, label, says, locked, onMove, layer }: Ho
     const place = start.place + ((way === 'x' ? event.clientX : event.clientY) - start.mouse) / start.size
     let nearest = 0
     places.forEach((one, i) => { if (Math.abs(one - place) < Math.abs(places[nearest]! - place)) nearest = i })
-    lean(Math.max(-MOST, Math.min(MOST, (place - places[nearest]!) * start.size * LEAN)))
+    // Between two stops it is between the two as well, whichever way its places run.
+    const beside = [nearest - 1, nearest + 1].find(i => places[i] !== undefined && (place - places[nearest]!) * (place - places[i]!) < 0)
+    const part = beside === undefined ? nearest : nearest + (beside - nearest) * ((place - places[nearest]!) / (places[beside]! - places[nearest]!))
+    onHold(part / Math.max(1, last))
     if (nearest !== at) onMove(nearest)
   }
-  const drop = () => { from.current = null; setHeld(false); lean(0) }
+  const drop = () => { if (!from.current) return; from.current = null; setHeld(false); onHold(null) }
   const press = (event: KeyboardEvent) => {
     const by = ({ ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: Math.ceil(last / 10), PageDown: -Math.ceil(last / 10), Home: -last, End: last } as Record<string, number>)[event.key]
     if (by === undefined || locked) return
@@ -70,7 +69,7 @@ export function Hold({ way, places, at, label, says, locked, onMove, layer }: Ho
         aria-disabled={locked || undefined}
         aria-orientation={way === 'x' ? 'horizontal' : 'vertical'}
         onKeyDown={press}
-      ><span className="sx-hold-lean" ref={key}><Grip way={way} held={held} locked={locked} /></span></div>
+      ><Grip way={way} held={held} locked={locked} /></div>
     </div>
   )
 }

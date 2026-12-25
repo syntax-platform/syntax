@@ -5,24 +5,19 @@ import { useEffect, useRef, useState } from 'react'
 
 
 /** Stiffness and damping. */
-const [PULL, DRAG] = [540, 44]
+const [PULL, DRAG] = [900, 60]
 
 type Numbers = Record<string, number>
 
-/**
- * What is drawn on its way to `target`, and `nudge`, which moves some of the goals without drawing anything first: the
- * springs draw the way there. A nudge lasts until a render gives those goals again.
- */
-export function useSprings(target: Numbers): [drawn: Numbers, nudge: (goals: Numbers) => void] {
+/** What is drawn on its way to `target`, and `follow`, which puts it somewhere at once: what is in the hand has no lag. */
+export function useSprings(target: Numbers): [drawn: Numbers, follow: (at: Numbers) => void] {
   const [drawn, setDrawn] = useState(target)
   const now = useRef(target)
   const speed = useRef<Numbers>({})
   const aim = JSON.stringify(target)
-  const goals = useRef(target)
   const frame = useRef(0)
   const [go] = useState(() => (goal: Numbers) => {
     cancelAnimationFrame(frame.current)
-    goals.current = goal
     const settle = () => { now.current = goal; speed.current = {}; setDrawn(goal) }
     if (Object.keys(goal).every(key => now.current[key] === goal[key])) return
     if (prefersReducedMotion()) return settle()
@@ -47,10 +42,15 @@ export function useSprings(target: Numbers): [drawn: Numbers, nudge: (goals: Num
       frame.current = requestAnimationFrame(step)
     })
   })
-  const [nudge] = useState(() => (some: Numbers) => go({ ...goals.current, ...some }))
+  const [follow] = useState(() => (at: Numbers) => {
+    cancelAnimationFrame(frame.current)
+    now.current = at
+    speed.current = {}
+    setDrawn(at)
+  })
   useEffect(() => go(JSON.parse(aim) as Numbers), [aim, go])
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
-  return [drawn, nudge]
+  return [drawn, follow]
 }
 
 const clampTime = (ms: number) => Math.min(48, Math.max(1, ms)) / 1000

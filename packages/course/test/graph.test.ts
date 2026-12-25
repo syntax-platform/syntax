@@ -18,7 +18,7 @@ describe('an answer on a graph', () => {
   })
 
   it.each([
-    ['y = 2x + 1', 7], ['$y = -3x$', -9], ['$y=\\frac{1}{2}x+1$', 2.5], ['f(x) = x²', 9], ['$2 \\cdot x^{2}$', 18], ['None of these', null], ['x = 3 or 4', null], ['constructor(x)', null],
+    ['y = 2x + 1', 7], ['$y = -3x$', -9], ['$y=\\frac{1}{2}x+1$', 2.5], ['f(x) = x²', 9], ['$2 \\cdot x^{2}$', 18], ['y = {2} x + {1}', 7], ['y={\\frac{1}{2}}x', 1.5], ['None of these', null], ['x = 3 or 4', null], ['constructor(x)', null],
   ])('%s is read as a curve', (said, value) => expect(height(said)).toBe(value))
 
   it('is said aloud, with how far it is', () => {

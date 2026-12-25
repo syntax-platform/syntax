@@ -21,9 +21,11 @@ export type Landing = { point: [x: number, y: number] } | { curve: (x: number) =
 /** The right side of an equation as a learner reads it, as a formula: "$y = \frac{1}{2}x + 1$" is ((1)/(2))x + 1. */
 const plain = (said: string): string => said
   .replace(/[$`]|\\left|\\right|\\[,;!: ]/g, '')
+  // A tile stands in braces of its own.
+  .replace(/\{\s*\{([^{}]*)\}\s*\}/g, '{$1}')
   .replace(/\\[dt]?frac\{([^{}]+)\}\{([^{}]+)\}/g, '(($1)/($2))')
   .replace(/\\sqrt\{([^{}]+)\}/g, 'sqrt($1)').replace(/\\(sin|cos|tan|ln|log)\b/g, '$1').replace(/\\cdot|\\times|·/g, '*')
-  .replace(/\^\{([^{}]+)\}/g, '^($1)').replace(/²/g, '^2').replace(/³/g, '^3')
+  .replace(/\{/g, '(').replace(/\}/g, ')').replace(/²/g, '^2').replace(/³/g, '^3')
   .replace(/^\s*(?:y|[A-Za-z]\(x\))\s*=\s*/, '').trim()
 
 const PAIR = /^[^()]*\(([^(),]+),([^(),]+)\)[^()]*$/

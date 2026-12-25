@@ -8,7 +8,7 @@ import { useDrag } from '../core/drag'
 import { Question } from '../core/Question'
 import { Slider } from '../core/Slider'
 import { Handles, type Hand } from './Handles'
-import { canHold, handlesFor, isStraight, placeOf, stopsOf, valueAt } from './grips'
+import { between, canHold, handlesFor, isStraight, placeOf, stopsOf, valueAt } from './grips'
 import { around, placeLabels, type Blot, type Label } from './labels'
 import { Landed, type Drop } from './Landed'
 import { Plane } from './Plane'
@@ -43,9 +43,6 @@ function colorsOf(input: PlotInput) {
 /** A name this crowded lies on something else that has to be read. */
 const CROWDED = 30
 const SLIDERS = /\bslid(?:e|er|ers|ing)\b/i
-/** How far a held handle leans towards the finger between two stops. */
-const LEAN = 0.22
-const MOST_LEAN = 6
 /** Longer than this, an axis's name is a line of words beside the plane instead of a letter at its arrow. */
 const LETTERS = 3
 
@@ -165,7 +162,8 @@ export function Plot({ input, context, large, fills, landing }: {
   const id = useId()
   const [held, setHeld] = useState<string | null>(null)
   const [focused, setFocused] = useState<string | null>(null)
-  const lean = useRef({ x: 0, y: 0 })
+  /** Where the finger has it, between the places where it can stand. The answer is always one of those places. */
+  const free = useRef<Values | null>(null)
   /** The slider being used, by its own track or by its handle: what it changes is measured on the plane. */
   const [using, setUsing] = useState<string | null>(null)
   /** The one of several lines under the mouse, which the others step back for. */
@@ -180,9 +178,7 @@ export function Plot({ input, context, large, fills, landing }: {
   const spoken = SLIDERS.test(`${input.prompt} ${input.hint ?? ''} ${input.why ?? ''}`)
   const onPlane = useMemo(() => new Set(handles.filter(handle => !spoken && canHold(input, start, handle, view.scale)).map(handle => handle.slider)), [handles, input, start, view, spoken])
   const gripped = [...input.points.filter(point => point.drag !== 'none').map(point => point.name), ...handles.map(handle => `on ${handle.slider}`)]
-  const [drawn, nudge] = useSprings(
-    { ...values, ...Object.fromEntries(gripped.flatMap(name => [[`${name} dx`, held === name ? lean.current.x : 0], [`${name} dy`, held === name ? lean.current.y : 0]])) },
-  )
+  const [drawn, follow] = useSprings(free.current ?? values)
   const colors = useMemo(() => colorsOf(input), [input])
 
   const write = (next: Values) => {
@@ -236,15 +232,11 @@ export function Plot({ input, context, large, fills, landing }: {
     const handle = handles.find(item => `on ${item.slider}` === name)
     const point = input.points.find(item => item.name === name)
     const moves = point && movesOf(point)
-    const slope = point?.on ? (curves[point.on]!(place.x + 1e-3) - curves[point.on]!(place.x - 1e-3)) / 2e-3 : 0
     return {
       id: name,
-      x: sx(place.x) + drawn[`${name} dx`]!,
-      y: sy(place.y) + drawn[`${name} dy`]!,
+      x: sx(place.x),
+      y: sy(place.y),
       way: handle ? (handle.way === 'up' ? 'y' : 'x') : point!.on ? 'x' : moves!.x && moves!.y ? 'both' : moves!.x ? 'x' : 'y',
-      turn: handle ? (handle.way === 'up' ? 90 : 0)
-        : point!.on ? (Math.atan2(slope * view.scale[1], view.scale[0]) * 180) / Math.PI
-          : moves!.x && moves!.y ? null : moves!.x ? 0 : 90,
       ...(point ? {
         label: `Point ${point.label ?? point.name}, at ${format(values[`${name}.x`]!)}, ${format(values[`${name}.y`]!)}. Arrow keys move it.`,
         now: `${format(values[`${name}.x`]!)}, ${format(values[`${name}.y`]!)}`,
@@ -268,11 +260,11 @@ export function Plot({ input, context, large, fills, landing }: {
     const grip = [...grips].sort((a, b) => Math.hypot(a.x - touched.x, a.y - touched.y) - Math.hypot(b.x - touched.x, b.y - touched.y))[0]
     if (!grip) return
     const handle = handles.find(item => `on ${item.slider}` === grip.id)
+    const point = input.points.find(item => item.name === grip.id)
     // It keeps its distance from the finger, so taking hold never moves it.
     const off = { x: grip.x - touched.x, y: grip.y - touched.y }
     drag(event, {
       lift() {
-        lean.current = { x: 0, y: 0 }
         setHeld(grip.id)
         setNear(null)
         if (handle) setUsing(handle.slider)
@@ -284,22 +276,20 @@ export function Plot({ input, context, large, fills, landing }: {
         if (!finger) return
         const px = clamp(finger.x + off.x, view.left, view.right)
         const py = clamp(finger.y + off.y, view.top, view.bottom)
-        if (handle) set(handle.slider, valueAt(input, latest.current, handle, { x: view.toX(px), y: view.toY(py) }))
-        else movePoint(grip.id, view.toX(px), view.toY(py))
-        const place = standing(grip.id, latest.current)
-        const turn = grip.turn === null ? null : (grip.turn * Math.PI) / 180
-        let dx = (px - sx(place.x)) * LEAN
-        let dy = (py - sy(place.y)) * LEAN
-        if (turn !== null) {
-          const along = dx * Math.cos(turn) - dy * Math.sin(turn)
-          dx = along * Math.cos(turn)
-          dy = -along * Math.sin(turn)
-        }
-        const most = Math.min(1, MOST_LEAN / (Math.hypot(dx, dy) || 1))
-        lean.current = { x: dx * most, y: dy * most }
-        nudge({ [`${grip.id} dx`]: lean.current.x, [`${grip.id} dy`]: lean.current.y })
+        const at = { x: view.toX(px), y: view.toY(py) }
+        const moves = point && movesOf(point)
+        free.current = settled(input, {
+          ...latest.current,
+          ...(handle ? { [handle.slider]: between(input, latest.current, handle, at) } : {}),
+          ...(moves?.x ? { [`${grip.id}.x`]: at.x } : {}),
+          ...(moves?.y ? { [`${grip.id}.y`]: at.y } : {}),
+        })
+        follow(free.current)
+        if (handle) set(handle.slider, valueAt(input, latest.current, handle, at))
+        else movePoint(grip.id, at.x, at.y)
       },
       end() {
+        free.current = null
         setHeld(null)
         setUsing(null)
       },

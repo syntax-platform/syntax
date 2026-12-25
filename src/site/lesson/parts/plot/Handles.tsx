@@ -7,8 +7,6 @@ export interface Hand {
   x: number
   y: number
   way: 'x' | 'y' | 'both'
-  /** Which way it slides, in degrees, where it goes along a line. */
-  turn: number | null
   label?: string
   now?: string
   onKey?: (event: KeyboardEvent<HTMLElement>) => void

@@ -29,10 +29,7 @@
 .sx-hold { position: absolute; left: 0; top: 0; margin-left: -32px; pointer-events: auto; cursor: grab; touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; }
 .sx-hold:active { cursor: grabbing; }
 .sx-hold[data-locked] { cursor: default; }
-.sx-hold-lean { display: block; transition: translate 160ms cubic-bezier(0.2, 1.4, 0.36, 1); }
 .sx-hold:focus-visible .sx-grip i { outline: 3px solid var(--draw-one); outline-offset: 6px; }
-@media (prefers-reduced-motion: reduce) { .sx-hold-lean { transition: none; } }
-
 /* ---- The sums ---- */
 .sx-sums { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 48px; }
 .sx-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; margin: 0; font-size: var(--read); line-height: 1.5; }

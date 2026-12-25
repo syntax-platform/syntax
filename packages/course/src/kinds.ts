@@ -127,7 +127,7 @@ export const chooseOneFixes = {
 /** One question, a few answers, exactly one right. */
 export const chooseOneKind: KindDeclaration<{
   prompt: string
-  choices: { id: string; label: string; hint?: string }[]
+  choices: { id: string; label: string; hint?: string; shows?: string }[]
   answer: string
   why?: string
   hint?: string
@@ -146,8 +146,8 @@ export const chooseOneKind: KindDeclaration<{
     spent: (q, tried) => q.choices.length - new Set(tried).size <= 1,
     rightWords: q => q.choices.find(c => c.id === q.answer)!.label,
     says: (q, a) => {
-      const label = q.choices.find(c => c.id === a)?.label
-      return label === undefined ? null : numberIn(label) ?? label
+      const choice = q.choices.find(c => c.id === a)
+      return choice ? choice.shows ?? numberIn(choice.label) ?? choice.label : null
     },
     why: q => q.why ?? '',
   },
@@ -158,7 +158,8 @@ export const chooseOneKind: KindDeclaration<{
     .object({
       prompt: z.string().min(1, 'The question cannot be empty.').max(400),
       choices: z
-        .array(z.object({ id: z.string().min(1), label: z.string().min(1).max(400, 'A choice is at most 400 characters. A few words is best.'), hint: z.string().min(1).max(200).optional() }).strict())
+        .array(z.object({ id: z.string().min(1), label: z.string().min(1).max(400, 'A choice is at most 400 characters. A few words is best.'), hint: z.string().min(1).max(200).optional(),
+          shows: z.string().trim().min(1).max(80).optional().describe('What this answer claims about the bar chart above, drawn into it after a check: "Wed > Mon + Thu", "Mon < Tue < Wed", "Tue = 2 x Thu", or one bar. Above a graph with an "answer", what is drawn for this answer: "y = 2x + 1" or "(2, 3)". Leave it out where the label is a bar or its number.') }).strict())
         .min(2, 'Give at least two choices.')
         .max(5, 'Give at most five choices.'),
       answer: z.string().min(1, 'Name the right choice by its id in "answer".'),
@@ -193,6 +194,7 @@ export const chooseOneKind: KindDeclaration<{
     'Every wrong choice should be a mistake a real learner makes, not a joke.',
     'Say why in "why"; the learner sees it after answering.',
     'Give each wrong choice a "hint" about that mistake. The page hint is the fallback.',
+    'Under a bar chart, give an answer such as "Yes" or a sentence a "shows" with what it claims, such as "Wed > Mon + Thu". The chart then shows why it is right or wrong.',
   ],
 }
 
