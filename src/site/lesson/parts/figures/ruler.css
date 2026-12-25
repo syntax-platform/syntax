@@ -10,7 +10,7 @@
 .sx-ruler-under { position: relative; }
 .sx-ruler [data-not~='wide'] { display: none; }
 .sx-ruler-names { position: relative; height: 30px; font-size: var(--draw-name); line-height: 28px; font-weight: 600; color: var(--sx-ink-muted); }
-.sx-ruler-names b { font-weight: 700; color: var(--sx-ink); }
+.sx-ruler-names b { margin-left: 0.12em; font-weight: 700; color: var(--sx-ink); }
 .sx-ruler-names[data-two] { height: 56px; }
 .sx-ruler-names span { top: calc(var(--row) * 26px); }
 .sx-ruler-names [data-side='left'] { transform: translateX(-20px); }

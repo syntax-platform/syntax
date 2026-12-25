@@ -6,6 +6,8 @@
   --draw-grid: 1.5px;
   --draw-ink: var(--sx-ink);
   --draw-faint: var(--sx-tint-3);
+  /* The inside of a small object that is only given. */
+  --draw-body: var(--sx-tint-2);
 
   --draw-number: 22px;
   --draw-name: var(--words);
