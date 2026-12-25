@@ -91,7 +91,6 @@
 .sx-tiles-maths .sx-tiles-step { gap: 8px; margin: 4px; }
 .sx-tiles-maths .sx-tiles-tray { min-height: 68px; }
 .sx-tiles-maths .sx-tiles-tray > .sx-tile { margin: 5px; }
-.sx-tiles-maths .sx-tile { position: relative; }
 .sx-tiles-maths .sx-tile::after { content: ''; position: absolute; inset: -3px -4px; }
 .sx-tiles-maths .sx-tile-face { height: var(--tile); min-width: var(--tile); padding: 0 9px; border-bottom-width: 4px; border-radius: 7px; font-size: 19px; }
 .sx-tiles-maths .sx-tiles-tray .sx-tile:not([data-away]) > .sx-tile-face, .sx-tiles-maths .sx-space > .sx-tile-face[data-live] { border-color: var(--ink-3); }

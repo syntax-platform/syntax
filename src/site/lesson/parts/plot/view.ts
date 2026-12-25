@@ -9,6 +9,7 @@ export interface View {
   /** From an axis to its numbers: down to where they stand, and out to where they end. */
   under: number
   beside: number
+  /** Where the ruled paper ends, a little past the last number on each side that goes on. */
   left: number
   right: number
   top: number
@@ -28,8 +29,10 @@ export interface Sheet { width: number; height: number; text?: number }
 const UNMEASURED: Sheet = { width: 400, height: 340 }
 const letters = (range: Range) => Math.max(...[range.min, range.max, (range.min + range.max) / 2].map(value => format(round(value, 0.1)).length))
 
-/** The handle of a picture reaches this far from its middle, with the shade under it. */
-const REACH = 28
+/** What is held on a graph reaches this far from its middle. */
+const REACH = 24
+/** How far the paper goes on past its last number. */
+const ON = 14
 
 /** Steeper than this, the two axes count such different things that no shape is kept. */
 const STEEPEST = 4
@@ -43,28 +46,31 @@ export const isSquare = (x: Range, y: Range, even: boolean) => {
 /** `even` asks for square units, which keep a circle round and a right angle right. `clear` names the axes that a handle
  *  starts on, whose numbers stand clear of it. `tall` is a graph with the height of a page, where a step across is never
  *  more than two steps up, so a climb looks like the climb it is. */
-export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 ? 22 : 18 }: Sheet = UNMEASURED, even = true, clear: { x?: boolean; y?: boolean } = {}, tall = false): View {
+export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 ? 18 : 16 }: Sheet = UNMEASURED, even = true, clear: { x?: boolean; y?: boolean } = {}, tall = false): View {
   const below = clear.x ? REACH + text * 0.8 : text + 8
-  const beside = clear.y ? REACH : 11
+  const beside = clear.y ? REACH : 10
   // Numbers stand outside a plane that starts at its axis, so nothing drawn from the corner runs through them.
   const before = x.min >= 0 ? Math.max(30, letters(y) * text * 0.56 + beside + 7) : 20
-  const after = 26
-  const top = 24
-  const under = y.min >= 0 ? below + 8 : 14
-  const wide = Math.max(80, width - before - after)
-  const high = Math.max(80, height - top - under)
+  // An axis that starts at the edge has nothing before it to go on to.
+  const on = { left: x.min < 0 ? ON : 0, bottom: y.min < 0 ? ON : 0 }
+  const after = 16
+  const over = 20
+  const under = y.min >= 0 ? below + 8 : 6
+  const wide = Math.max(80, width - before - after - on.left - ON)
+  const high = Math.max(80, height - over - under - on.bottom - ON)
   const [reach, rise] = [x.max - x.min, y.max - y.min]
   const unit = Math.min(wide / reach, high / rise)
   const square = isSquare(x, y, even)
   const up = square ? unit : high / rise
   const across = square ? unit : tall && even && rise > reach && rise <= reach * STEEPEST ? Math.min(wide / reach, up * 2) : wide / reach
-  const left = before + (wide - across * reach) / 2
-  const bottom = top + (high + up * rise) / 2
+  const left = before + on.left + (wide - across * reach) / 2
+  const bottom = over + ON + (high + up * rise) / 2
   return {
-    width, height, text, under: below, beside, left, x, y,
-    right: left + across * reach,
-    top: bottom - up * rise,
-    bottom,
+    width, height, text, under: below, beside, x, y,
+    left: left - on.left,
+    right: left + across * reach + ON,
+    top: bottom - up * rise - ON,
+    bottom: bottom + on.bottom,
     scale: [across, up],
     sx: value => left + (value - x.min) * across,
     sy: value => bottom - (value - y.min) * up,

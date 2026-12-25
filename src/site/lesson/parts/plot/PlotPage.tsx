@@ -11,7 +11,7 @@ import { Handles, type Hand } from './Handles'
 import { between, canHold, handlesFor, isStraight, placeOf, stopsOf, valueAt } from './grips'
 import { around, placeLabels, type Blot, type Label } from './labels'
 import { Landed, type Drop } from './Landed'
-import { Numbers, Plane } from './Plane'
+import { beneath, Numbers, Plane } from './Plane'
 import { blotsAlong, drawShape } from './shapes'
 import { useSprings } from './springs'
 import { blotsOf, byHand, nameOf, sampled, useKeyed } from './names'
@@ -153,6 +153,7 @@ export function Plot({ input, context, large, fills, landing }: {
   const checked = [...(context.tried ?? []), ...(evaluation === 'incorrect-retry' ? [values] : [])] as Values[]
   const done = new Set(checked.flatMap(one => pointsMet(input, one)))
   const over = evaluation === 'correct' || evaluation === 'revealed'
+  const gripsToStart = input.points.filter(point => point.drag !== 'none').length
   const gripped = [...input.points.filter(point => point.drag !== 'none' && !done.has(point.name)).map(point => point.name), ...handles.map(handle => `on ${handle.slider}`)]
   const [drawn, follow] = useSprings(free.current ?? values)
   const colors = useMemo(() => colorsOf(input), [input])
@@ -250,8 +251,8 @@ export function Plot({ input, context, large, fills, landing }: {
       move(x, y) {
         const finger = toPlane(x, y)
         if (!finger) return
-        const px = clamp(finger.x + off.x, view.left, view.right)
-        const py = clamp(finger.y + off.y, view.top, view.bottom)
+        const px = clamp(finger.x + off.x, sx(input.x.min), sx(input.x.max))
+        const py = clamp(finger.y + off.y, sy(input.y.max), sy(input.y.min))
         const at = { x: view.toX(px), y: view.toY(py) }
         const moves = point && movesOf(point)
         free.current = settled(input, {
@@ -326,6 +327,11 @@ export function Plot({ input, context, large, fills, landing }: {
     const [px, py] = [sx(x), sy(y)]
     return [[[px, py], [px, clamp(sy(0), view.top, view.bottom)]], [[px, py], [clamp(sx(0), view.left, view.right), py]]] as [number, number][][]
   }, [input, values, over, view, sx, sy])
+  /** A checked point carries its own small tick or cross, above it, or under it at the top of the plane. */
+  const badges = evaluation === 'unsubmitted' ? [] : [
+    ...grips.map(({ id: name, x, y }) => ({ name, x, y, far: 33, look: 'wrong' as const })),
+    ...fixed.filter(point => !point.given).map(({ name, x, y }) => ({ name, x, y, far: 22, look: evaluation === 'revealed' ? 'shown' as const : 'right' as const })),
+  ].map(({ far, y, ...badge }) => ({ ...badge, y: y - far < 12 ? y + far : y - far }))
   const size = view.text
   const drop = ((): (Drop & { tag: Label[] }) | null => {
     if (!landing?.lands) return null
@@ -351,7 +357,8 @@ export function Plot({ input, context, large, fills, landing }: {
     }),
     ...input.points.flatMap((point): Label[] => {
       const grip = grips.find(item => item.id === point.name)
-      if (point.name === shown || (point.label === undefined && point.drag === 'none')) return []
+      // A letter the page never mentions comes with the first reply, which speaks of the points by it.
+      if (point.name === shown || (point.label === undefined && (point.drag === 'none' || !checked.length || gripsToStart < 2))) return []
       return [{ id: `p ${point.name}`, text: point.label ?? point.name, size, spots: grip ? around(grip.x, grip.y, 38) : around(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!), 24) }]
     }),
     ...shapes.flatMap(item => item.art.labels),
@@ -375,12 +382,13 @@ export function Plot({ input, context, large, fills, landing }: {
   const blots: Blot[] = [
     ...samples.flatMap(blotsOf),
     ...shapes.flatMap(item => item.art.blots),
-    ...grips.map(grip => ({ x: grip.x, y: grip.y, r: 23, weight: 8 })),
-    ...fixed.map(({ x, y }) => ({ x, y, r: 9, weight: 6 })),
+    ...grips.map(grip => ({ x: grip.x, y: grip.y, r: 21, weight: 8 })),
+    ...fixed.map(({ x, y }) => ({ x, y, r: 7, weight: 6 })),
+    ...badges.map(({ x, y }) => ({ x, y, r: 11, weight: 12 })),
     ...(drop?.at ? [{ x: drop.at.x, y: drop.at.y, r: 11, weight: 8 }, ...(drop.miss === undefined ? [] : blotsAlong([drop.at.x, drop.at.y], [drop.at.x, drop.miss]))] : []),
     ...numbers.map(({ x, y, anchor }) => ({ x: anchor === 'end' ? x - size * 0.5 : anchor === 'start' ? x + size * 0.5 : x, y: y - size * 0.36, r: size * 0.5, weight: 5 })),
-    ...(words(input.y.label) ? [] : [{ x: axisX + 18, y: view.top - 12, r: 9, weight: 40 }]),
-    ...(words(input.x.label) ? [] : [{ x: view.right + 8, y: axisY - 18, r: 9, weight: 40 }]),
+    ...(words(input.y.label) ? [] : [{ x: axisX - 17, y: view.top - 4, r: 8, weight: 40 }]),
+    ...(words(input.x.label) ? [] : [{ x: view.right + 9, y: axisY + (beneath(view) ? view.under - 5 : -18), r: 8, weight: 40 }]),
     ...[...blotsAlong([view.left, axisY], [view.right, axisY]), ...blotsAlong([axisX, view.top], [axisX, view.bottom])].map(blot => ({ ...blot, weight: 1.6 })),
   ]
   const spots = placeLabels(labels, blots, { x1: 4, x2: view.width - 4, y1: 6, y2: view.bottom - 4 }, kept.current)
@@ -482,10 +490,18 @@ export function Plot({ input, context, large, fills, landing }: {
             return (
               <g key={name} className="sx-plot-point" data-met={met || undefined} data-done={done || undefined} data-moves={!given || undefined} transform={`translate(${x} ${y})`}>
                 {met ? <circle className="sx-plot-ring" r={12} /> : null}
-                <circle className="sx-plot-dot" r={9} />
+                <circle className="sx-plot-dot" r={6} />
               </g>
             )
           })}
+          {badges.map(({ name, x, y, look }) => (
+            <g key={name} transform={`translate(${x} ${y})`} aria-hidden="true">
+              <g className="sx-plot-badge" data-look={look}>
+                <rect x={-9} y={-9} width={18} height={18} rx={5} />
+                <path d={look === 'wrong' ? 'M-3.5 -3.5l7 7M3.5 -3.5l-7 7' : 'M-4.2 0.3l2.8 2.9L4.2 -3'} />
+              </g>
+            </g>
+          ))}
           {drop ? <Landed drop={drop} still={landing!.still} clip={`url(#${id}clip)`} key={`${drop.look} ${String(landing!.says)}`} /> : null}
           <g className="sx-plot-labels" aria-hidden="true">
             {labels.map(label => {
@@ -498,6 +514,7 @@ export function Plot({ input, context, large, fills, landing }: {
                   y={spot.y + label.size * 0.35}
                   textAnchor={spot.anchor}
                   fontSize={label.size}
+                  data-words={/[a-z]{4,}/i.test(label.text) || undefined}
                   data-color={line?.color}
                   data-moves={line?.moves || undefined}
                   data-hand={label.id === 'in hand' || label.id.startsWith('h ') ? (label.id === 'in hand' || shown === `on ${label.id.slice(2)}` ? 'now' : '') : undefined}

@@ -117,8 +117,8 @@ describe('what the graph shows of a wrong point', () => {
   const meet = place({ curves: [{ formula: 'x + 1' }, { name: 'g', formula: '3 - x' }], points: [{ name: 'P', x: -2, y: -2, step: 1 }], goal: { say: '(1, 2)', all: [{ value: 'P.x', equals: 1 }, { value: 'P.y', equals: 2 }] } })
   const at = (x: number, y: number) => missInWords(meet, { 'P.x': x, 'P.y': y })
   it('names the line it is on and the one it is not', () => {
-    expect(at(2, 1)).toBe('Your point is on the dashed line, and not on the blue line.')
-    expect(at(0, 1)).toBe('Your point is on the blue line, and not on the dashed line.')
+    expect(at(2, 1)).toBe('Your point is on the orange line, and not on the blue line.')
+    expect(at(0, 1)).toBe('Your point is on the blue line, and not on the orange line.')
     expect(at(0, 0)).toBe('Your point is on neither line.')
     expect(at(1, 2)).toBeNull()
   })
@@ -138,7 +138,7 @@ describe('what the graph shows of a wrong point', () => {
   it('tells the page of its longest replies, so there is room for them', () => {
     const two = place({ y: { min: -2, max: 8 }, curves: [{ formula: '2x - 1', after: true }], points: [{ name: 'A', x: 1, y: 0, drag: 'y', step: 1 }, { name: 'B', x: 2, y: 0, drag: 'y', step: 1 }], goal: { say: 's', all: [{ value: 'A.y', equals: 1 }, { value: 'B.y', equals: 3 }] } })
     expect(kinds.get('plot')!.question!.everyNote!(two)).toContain('A is right. B is at height 0. When x is 2, the rule gives 2 × 2 − 1.')
-    expect(kinds.get('plot')!.question!.everyNote!(meet)).toEqual(['Your point is on neither line.', 'Your point is on the blue line, and not on the dashed line.', 'Your point is on the dashed line, and not on the blue line.'])
+    expect(kinds.get('plot')!.question!.everyNote!(meet)).toEqual(['Your point is on neither line.', 'Your point is on the blue line, and not on the orange line.', 'Your point is on the orange line, and not on the blue line.'])
   })
   it.each([['2x - 1', 2, '2 × 2 − 1'], ['(x-3)^2+1', 1, '(1 − 3)² + 1'], ['x^2', -3, '(−3)²'], ['-x + 4', 2, '−2 + 4'], ['3*x', -1, '3 × (−1)'], ['x', 2, null], ['sin(x)', 2, null], ['x^5', 2, null], ['4', 2, null]])('%s at %i', (formula, x, said) => expect(putIn(formula, x)).toBe(said))
 })
