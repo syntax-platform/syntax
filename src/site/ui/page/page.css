@@ -94,8 +94,6 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  /* Said out loud for Safari, whose buttons do not stretch what is in them. */
-  align-items: stretch;
   justify-content: center;
   gap: 2px;
   min-width: 0;

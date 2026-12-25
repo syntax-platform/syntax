@@ -1,5 +1,32 @@
 [
   {
+    "id": "v0.2.23",
+    "version": "v0.2.23",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "Questions on iPhone",
+    "intro": "Lesson questions look as they should on an iPhone.",
+    "parts": [
+      {
+        "title": "Fixed",
+        "points": [
+          {
+            "lead": "The gaps.",
+            "text": "In Safari the boxes in Fill the Gaps were squashed into lines. They are boxes again."
+          },
+          {
+            "lead": "Questions.",
+            "text": "Their words use the whole width, so most take one line less."
+          },
+          {
+            "lead": "Code pages.",
+            "text": "They are set in the same letters as every other page."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.22",
     "version": "v0.2.22",
     "date": "2026-12-24",

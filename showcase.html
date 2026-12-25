@@ -16,6 +16,8 @@
           document.documentElement.dataset.theme = dark ? 'dark' : 'light'
           document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
           document.documentElement.style.background = dark ? '#111215' : '#ffffff'
+          document.documentElement.dataset.strip = 'page'
+          document.querySelector('meta[name="theme-color"]').content = dark ? '#111215' : '#ffffff'
         } catch (e) {}
       })()
     </script>
