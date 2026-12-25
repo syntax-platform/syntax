@@ -62,6 +62,16 @@ function workedOut(page: PageDoc, wrongTry: (begin: any) => unknown): Pick<Quest
   const note = verdict && 'note' in verdict ? verdict.note : undefined
   return { right: question!.rightWords(page.input), why: question!.why(page.input) || undefined, otherwise: note && `what is not true yet, such as: ${note}` }
 }
+const swapsOf = (n: number) => Array.from({ length: n }, (_, a) => Array.from({ length: n - a - 1 }, (__, b) => [a, a + b + 1] as const)).flat()
+/** Syntax takes every order that does the same, and the reader has to know it. */
+function otherOrders(page: PageDoc): string {
+  const items = (page.input as { items: { id: string; label: string }[] }).items
+  const taken = swapsOf(items.length).filter(([a, b]) => {
+    const order = items.map((item, i) => items[i === a ? b : i === b ? a : i]!.id)
+    return KINDS.get(page.kind)!.question!.judge(page.input, order)?.outcome === 'right'
+  })
+  return taken.length ? `. Also taken as right: ${taken.map(([a, b]) => `"${items[a]!.label}" and "${items[b]!.label}" the other way round`).join('; ')}` : ''
+}
 const control = (c: any) => `${c.label ?? c.name} (${c.choices ? c.choices.join(', ') : c.min === undefined ? 'on or off' : `${c.min} to ${c.max}${c.unit ? ` ${c.unit}` : ''}, in steps of ${c.step ?? 1}`})`
 const thing = (r: any) => `${r.label ?? r.name}${r.unit ? `, in ${r.unit}` : ''} = ${r.formula}`
 
@@ -76,7 +86,7 @@ function main(page: PageDoc): Part[] {
     case 'choose-one': return [ask('pick one', q.choices.find((c: any) => c.id === q.answer)?.label ?? q.answer, { options: options(id => id === q.answer) })]
     case 'choose-many': return [ask('pick all that fit', q.choices.filter((c: any) => q.answers.includes(c.id)).map((c: any) => c.label).join('; '), { options: options(id => q.answers.includes(id)) })]
     case 'match-pairs': return [ask('match pairs', q.pairs.map((p: any) => `${p.left} = ${p.right}`).join('; '))]
-    case 'put-in-order': return [ask('put in order (shown mixed up)', q.items.map((i: any) => i.label).join(' > '))]
+    case 'put-in-order': return [ask('put in order (shown mixed up)', `${q.items.map((i: any) => i.label).join(' > ')}${otherOrders(page)}`)]
     case 'fill-gaps': return [{ show: q.text }, ask(`fill the gaps from tiles: ${[...q.answers, ...q.extra ?? []].sort().join(' | ')}`, [q.answers, ...q.also ?? []].map((way: string[]) => way.join(' | ')).join('   or   '), { wrong: replies('put') })]
     case 'keypad': return [ask(`type the answer${q.before ? ` after ${q.before}` : ''}${q.after ? ` before ${q.after}` : ''}`, `${typed(q.worked?.shown) || q.sameAs} (or anything equal to it${q.form && !['any', 'number'].includes(q.form) ? `, written as: ${q.form}` : ''})`, { wrong: replies('entry'), otherwise: 'a line worked out from the maths, such as whether it is too large or too small' })]
     case 'build-from-tiles': return [ask(`build ${q.line}${q.equalTo ? ` so that it equals ${q.equalTo}` : ''} from tiles: ${q.tiles.join(' | ')}`, `any placing that is true`, { wrong: replies('tiles') })]
