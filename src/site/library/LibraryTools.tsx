@@ -4,7 +4,7 @@ import { FilterMenu, type FilterMenuGroup } from '../ui/menu/FilterMenu'
 import type { ChoiceGroup } from './choices'
 
 const ANY = 'any'
-const EVERYTHING: Record<string, string> = { progress: 'Any Progress', subject: 'All Subjects' }
+const EVERYTHING: Record<string, string> = { progress: 'Any Progress', subject: 'All Types' }
 
 export interface LibraryToolsProps {
   query: string

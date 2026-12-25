@@ -63,4 +63,20 @@ describe('A picture above a question', () => {
     press()
     expect(lit()).toEqual([['Dawn', 'right']])
   })
+  it('sets several answers on the line, and says which are wrong', () => {
+    open({ ...page, kind: 'choose-many', before: [{ figure: { ...line, hop: undefined } }], input: { prompt: 'When was it below zero?', choices: [{ id: 'a', label: 'Dawn' }, { id: 'b', label: 'Noon', hint: 'Noon is above.' }, { id: 'c', label: '6', hint: 'Six is above.' }], answers: ['a'], why: 'Only dawn is left of zero.' } } as unknown as typeof page)
+    for (const id of ['a', 'b']) fireEvent.click(screen.getByTestId(`many-${id}`))
+    press()
+    expect([...picture().querySelectorAll<HTMLElement>('.is-name')].map(flag => [flag.textContent, flag.dataset.look])).toEqual([['Dawn', 'picked'], ['Noon', 'again']])
+    expect(heard()).toBe('Marked on the line: Dawn at −3, Noon at 4.')
+  })
+
+  it('walks an order along the line', () => {
+    open({ ...page, kind: 'put-in-order', before: [{ figure: { ...line, marks: [...line.marks, { at: 6, name: 'Dusk' }], hop: undefined } }], input: { prompt: 'Order them from cold to warm.', items: [{ id: 'a', label: 'Dawn' }, { id: 'b', label: 'Noon' }, { id: 'c', label: 'Dusk' }], why: 'Left is colder.' } } as unknown as typeof page)
+    const first = screen.getByTestId(`order-${document.querySelector('.sx-order-list')!.getAttribute('data-order')!.split(' ')[0]}`)
+    fireEvent.keyDown(first, { key: 'ArrowDown' })
+    press()
+    expect(picture().querySelectorAll('.sx-line-turns i')).toHaveLength(2)
+    expect(heard()).toMatch(/^On the line you go from /)
+  })
 })

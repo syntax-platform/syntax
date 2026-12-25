@@ -99,6 +99,14 @@ describe('points judged one by one', () => {
     expect(at(0, 6)).toEqual(['B'])
     expect(at(2, 6)).toEqual(['A', 'B'])
   })
+  const line = { ...rule, curves: [{ name: 'f', formula: 'A.y + (B.y - A.y) * x' }] as PlotInput['curves'] }
+  const two = { 'A.x': 1, 'A.y': 2, 'B.x': 3, 'B.y': 5 }
+  it('keeps an end of a line that is right by itself', () => {
+    expect(pointsMet({ ...line, goal: { say: 's', all: [{ value: 'A.y', equals: 2 }, { value: 'B.y', equals: 6 }] } }, two)).toEqual(['A'])
+  })
+  it('keeps none where the goal asks the line that both ends hold', () => {
+    expect(pointsMet({ ...line, goal: { say: 's', all: [{ value: 'f(0)', equals: 2 }, { value: 'B.y', equals: 6 }] } }, two)).toEqual([])
+  })
   it('keeps none where two only matter together', () => {
     expect(pointsMet({ ...rule, goal: { say: 's', all: [{ value: 'A.y + B.y', equals: 8 }] } }, { 'A.x': 1, 'A.y': 2, 'B.x': 3, 'B.y': 6 })).toEqual([])
   })

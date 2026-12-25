@@ -236,19 +236,26 @@ export function judgePlot(input: PlotInput, values: Record<string, number>): { r
 export function pointsMet(input: PlotInput, values: Record<string, number>): string[] {
   const at = settled(input, values)
   const curves = curvesAt(input, at)
-  const parts = (input.goal?.all ?? []).flatMap(condition => {
-    try { return [{ condition, names: namesIn(formulaOf(condition.value)).names }] } catch { return [] }
-  })
   const moved = input.points.filter(point => point.drag !== 'none')
-  const steers = (names: ReadonlySet<string>) => new Set([
-    ...moved.filter(({ name }) => names.has(`${name}.x`) || names.has(`${name}.y`)).map(({ name }) => name),
-    ...input.sliders.filter(({ name }) => names.has(name)).map(({ name }) => name),
-  ])
-  // A curve can hang on several of them, so a part that asks a curve speaks for none alone.
-  const alone = !input.curves.some(curve => { try { return steers(namesIn(formulaOf(curve.formula)).names).size > 0 } catch { return true } })
+  /** Every hand a formula hangs on, also through the curves it asks and the curve a point rides on. */
+  const steers = (formula: string, met = new Set<string>()): Set<string> => {
+    if (met.has(formula)) return new Set()
+    met.add(formula)
+    const { names, calls } = namesIn(formulaOf(formula))
+    const ridden = input.points.filter(({ name, on }) => on && names.has(`${name}.y`)).map(({ on }) => on)
+    const asked = input.curves.filter(({ name }) => calls.has(name) || ridden.includes(name))
+    return new Set([
+      ...moved.filter(({ name }) => names.has(`${name}.x`) || names.has(`${name}.y`)).map(({ name }) => name),
+      ...input.sliders.filter(({ name }) => names.has(name)).map(({ name }) => name),
+      ...asked.flatMap(({ formula }) => [...steers(formula, met)]),
+    ])
+  }
+  const parts = (input.goal?.all ?? []).flatMap(condition => {
+    try { return [{ condition, hands: steers(condition.value) }] } catch { return [] }
+  })
   return moved.map(({ name }) => name).filter(name => {
-    const mine = parts.filter(({ names }) => steers(names).has(name))
-    return alone && mine.length > 0 && mine.every(({ condition, names }) => steers(names).size === 1 && conditionMet(condition, at, curves))
+    const mine = parts.filter(({ hands }) => hands.has(name))
+    return mine.length > 0 && mine.every(({ condition, hands }) => hands.size === 1 && conditionMet(condition, at, curves))
   })
 }
 
@@ -453,7 +460,8 @@ export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
     judge(q, a) {
       const result = judgePlot(q, a)
       const stay = pointsMet(q, a).length
-      const count = stay ? `${stay === 1 ? 'One point is' : `${stay} points are`} right and stay${stay === 1 ? 's' : ''} there.` : result.of > 1 ? `${result.met} of ${result.of} parts of the goal are met.` : ''
+      const movers = q.sliders.length + q.points.filter(point => point.drag !== 'none').length
+      const count = stay ? `${stay === 1 ? 'One point is' : `${stay} points are`} right and stay${stay === 1 ? 's' : ''} there.` : result.met > 0 && movers > 1 ? `${result.met} of ${result.of} ${result.met === 1 ? 'is' : 'are'} right so far.` : ''
       return result.right ? { outcome: 'right' } : { outcome: 'wrong', note: [count, q.hint].filter(Boolean).join(' ') }
     },
     reveal: (q, a) => solvePlot(q).values ?? a,

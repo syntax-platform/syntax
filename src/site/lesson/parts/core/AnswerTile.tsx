@@ -2,7 +2,7 @@
 // chosen, right, not yet or shown answer looks the same in every question. The material is the
 // raised tile of ui/key (`sx-key-tile`); this file only says which state it is in, in words too.
 import { useId, type CSSProperties, type ReactNode } from 'react'
-import { stacked } from './fractions'
+import { isFraction, stacked } from './fractions'
 import { keepNumbers, Rich } from './Rich'
 import { Sign } from './Sign'
 import './answer-tile.css'
@@ -69,6 +69,7 @@ export function AnswerTile({ look, closed, role, checked, tabIndex, said, lead, 
   const sign = look ? SIGN[look] : undefined
   const words = said ?? (look ? SAID[look] : undefined)
   const cut = long?.answers.isCut(long.index)
+  const inWords = cut || isFraction(label)
   const id = useId()
   return (
     <div className="sx-answer" data-cut={cut || undefined}>
@@ -84,8 +85,8 @@ export function AnswerTile({ look, closed, role, checked, tabIndex, said, lead, 
       onClick={() => { if (!closed) onPress() }}
     >
       {lead}
-      <span className="sx-page-choice-words" data-answer={long?.index} aria-hidden={cut || undefined}>{long ? long.answers.words(long.index) : <Rich text={label} full />}</span>
-      {cut ? <span id={id} className="sx-page-said">{spoken(label)}</span> : null}
+      <span className="sx-page-choice-words" data-answer={long?.index} aria-hidden={inWords || undefined}>{long ? long.answers.words(long.index) : <Rich text={label} full />}</span>
+      {inWords ? <span id={id} className="sx-page-said">{spoken(label)}</span> : null}
       {words ? <span className="sx-page-said">{words}</span> : null}
       {sign ? <Sign of={sign} /> : null}
     </button>

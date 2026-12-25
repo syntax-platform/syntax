@@ -546,7 +546,7 @@ export function Plot({ input, context, large, fills, landing }: {
         {input.caption ? <p className="sx-plot-caption" aria-live="polite">{captionAt(input, values)}</p> : null}
       </div>
       {bars.length > 0 ? (
-        <div className="sx-plot-sliders">
+        <div className="sx-plot-sliders sx-part">
           {bars.map(slider => (
             <Slide key={slider.name} slider={slider} value={values[slider.name]!} using={using === slider.name} locked={locked} onSet={onSet} onUse={setUsing} />
           ))}

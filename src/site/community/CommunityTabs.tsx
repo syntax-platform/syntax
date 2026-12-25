@@ -113,7 +113,7 @@ function Shelves() {
           testId="community-complete"
         />
       )}
-      <Section title="Subjects">
+      <Section title="Course Types">
         <ul className="cp-subjects">
           {arranged.shelves.map(shelf => {
             const face = shelf.courses.find(item => isOfficial(item.site) && !FEATURED_IDS.includes(item.course.id)) ?? shelf.courses[0]!
@@ -154,7 +154,7 @@ function Courses({ query, onQuery, choice, onChoice }: TabProps) {
     <div className="cp-page cp-courses" data-testid="community-all">
       <div className="cp-filters">
         <div className="cp-filter">
-          <div className="cp-chips" role="group" aria-label="Subject">
+          <div className="cp-chips" role="group" aria-label="Type">
             {arranged.groups[0]!.items.map(item => {
               const all = item.key === 'all'
               const on = all ? choice.subject === null : choice.subject === item.key

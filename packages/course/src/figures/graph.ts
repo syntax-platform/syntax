@@ -31,7 +31,10 @@ const plain = (said: string): string => said
 const PAIR = /^[^()]*\(([^(),]+),([^(),]+)\)[^()]*$/
 
 function pointIn(said: Said): [number, number] | null {
-  if (said && typeof said === 'object') return typeof said.x === 'number' && typeof said.y === 'number' ? [said.x, said.y] : null
+  if (said && typeof said === 'object') {
+    const { x, y } = said as Partial<Record<string, unknown>>
+    return typeof x === 'number' && typeof y === 'number' ? [x, y] : null
+  }
   const pair = typeof said === 'string' ? PAIR.exec(said.replace(/[$`]|\\left|\\right/g, '')) : null
   const [x, y] = pair ? [numberIn(pair[1]!), numberIn(pair[2]!)] : [null, null]
   return x === null || y === null ? null : [x, y]
