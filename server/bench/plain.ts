@@ -93,7 +93,8 @@ function main(page: PageDoc): Part[] {
     case 'plot': return q.goal ? [{ show: plot(q) }, ask('move things on the graph until it is right', q.goal.say)] : [{ say: q.prompt }, { show: `${plot(q)} The learner plays with it, and nothing is asked.` }]
     case 'write-code': return [{ show: code([q.above, q.code, q.below].filter(Boolean).join('\n')) }, ask('write code, which is run and tested', q.solution, { wrong: q.tests?.filter((t: any) => t.hint).map((t: any) => ({ when: `fails ${t.run ?? 'the test'}`, reply: t.hint })) })]
     case 'change-and-see': return [
-      { show: `${q.circuit ? 'A circuit with a battery and lamps' : 'Results'} that change at once with what the learner sets. Worked out as: ${q.results.map(thing).join('; ')}.` },
+      { show: `${q.circuit ? 'A circuit with a battery and lamps' : 'Results'} that ${q.cover ? 'stay hidden while the learner sets things, and show only after Check' : 'change at once with what the learner sets'}. Worked out as: ${q.results.map(thing).join('; ')}.` },
+      ...(q.play ? [{ show: `A button, "Try It 20 Times", that really tries the chance "${q.play}" at random: 20 dots fill in or stay empty, with the count, and the running total of all tries so far. It comes out differently each time.` }] : []),
       ask(`change ${q.controls.map(control).join('; ')}`, '', workedOut(page, begin => begin)),
     ]
     case 'solve-clues': return [
