@@ -184,7 +184,6 @@ barbed-nails
 barbed-spear
 barbed-star
 barbed-sun
-barbed-wire
 barefoot
 barn
 barn-owl
@@ -1936,7 +1935,6 @@ pool-dive
 pool-table-corner
 pool-triangle
 popcorn
-poppy
 porcelain-vase
 porcupine
 porcupinefish

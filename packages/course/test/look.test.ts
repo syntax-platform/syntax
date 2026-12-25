@@ -16,7 +16,7 @@ describe("a course's picture", () => {
 
   it('takes the next choice before one that only shares a word', () => {
     expect(pictureFor(['white cooling tower fan', 'blue owl'])).toBe('owl-in-blue')
-    expect(pictureFor(['green market stall', 'gold cheese wheel'])).toBe('cheese-wedge-in-gold')
+    expect(pictureFor(['green zebra crossing', 'gold cheese wheel'])).toBe('cheese-wedge-in-gold')
     expect(pictureFor(['gold logic diagram'])).toBeUndefined()
   })
 
