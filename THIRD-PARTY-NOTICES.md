@@ -171,14 +171,6 @@ Used in the intro:
 
 This material may be used only in a non-commercial way. Syntax is free. If Syntax is ever offered commercially, these sounds must be replaced first.
 
-## Official vendor agent skills, unchanged
-
-Installed as published in `.claude/skills/` (mirrored at `.agents/skills/`), next to the Syntax-specific `clerk`, `railway`, and `cloudflare-pages` skills above:
-
-- **Clerk** (`clerk-cli`, `clerk-react-patterns`, `clerk-custom-ui`, `clerk-mcp-server`, `clerk-testing`): https://github.com/clerk/skills, commit `2daa3320d35ce7093159b0abbd7bef37fd2da871`, MIT License.
-- **Railway** (`use-railway`): https://github.com/railwayapp/railway-skills, commit `a4064f24f16d856f74d4183abacb876533776c82`, MIT License.
-- **Cloudflare** (`wrangler`, `frameworks-on-cloudflare`): https://github.com/cloudflare/skills, commit `632f781b4a1f889050af7dbf70e83375135ba1ad`, Apache License 2.0.
-
 ## Code pages
 
 Writing, colouring and running code in a lesson uses these installed packages, unchanged. All are under the MIT License, and nothing of theirs is copied into this repository.

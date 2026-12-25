@@ -12,7 +12,7 @@ license: MIT
 
 # Clerk in Syntax
 
-Adapted from the official Clerk agent skills (`clerk/skills`: `clerk-react-patterns` and `clerk-backend-api`, MIT License). Tailored to Syntax's Vite + React SPA and Node course server.
+Adapted from the official Clerk agent skills (`clerk/skills`: `clerk-react-patterns` and `clerk-backend-api`, MIT License). Tailored to Syntax's Vite + React SPA and Node course server. For anything not covered here, get Clerk's own skills from https://github.com/clerk/skills.
 
 ## Where Clerk lives in Syntax
 

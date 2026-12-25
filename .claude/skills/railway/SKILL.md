@@ -12,7 +12,7 @@ allowed-tools: Bash(railway:*), Bash(curl:*)
 
 # Railway in Syntax
 
-Adapted from the official Railway agent skill (`railwayapp/railway-skills`: `use-railway`, MIT License). Tailored to Syntax's `server/` container and managed Postgres setup (see also `docs/running/railway.md`).
+Adapted from the official Railway agent skill (`railwayapp/railway-skills`: `use-railway`, MIT License). Tailored to Syntax's `server/` container and managed Postgres setup (see also `docs/running/railway.md`). For anything not covered here, get Railway's own skill from https://github.com/railwayapp/railway-skills.
 
 ## Syntax Railway topology
 

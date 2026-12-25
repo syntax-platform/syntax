@@ -126,7 +126,7 @@ Most code changes do not need a documentation update. Agents can read the code.
 - `website/` - Astro landing site and changelog.
 - `docs/` - Learner, author, and operations guides (`docs/running/`).
 - `plan/` - [plan/VISION.md](plan/VISION.md) and [plan/DECISIONS.md](plan/DECISIONS.md) (what still binds, and why).
-- `.claude/skills/` (mirrored at `.agents/skills/`) - Project skills (`deploy-syntax`, `test-syntax`, `test-syntax-phone`, `council`, `record-feature-clip`, `launch-video`), Syntax-specific guides to our hosting (`clerk`, `railway`, `cloudflare-pages`), and the official vendor skills unchanged: Clerk (`clerk-cli`, `clerk-react-patterns`, `clerk-custom-ui`, `clerk-mcp-server`, `clerk-testing`), Railway (`use-railway`), and Cloudflare (`wrangler`, `frameworks-on-cloudflare`).
+- `.claude/skills/` (mirrored at `.agents/skills/`) - Project skills (`deploy-syntax`, `test-syntax`, `test-syntax-phone`, `council`, `record-feature-clip`, `launch-video`), and Syntax-specific guides to our hosting (`clerk`, `railway`, `cloudflare-pages`).
 
 ### Docs and entry points by area
 
@@ -143,7 +143,7 @@ Read the matching file before making non-trivial changes in that area:
 | Release channels, addresses & domains | [address.ts](address.ts), [docs/running/addresses.md](docs/running/addresses.md), [docs/running/railway.md](docs/running/railway.md) |
 | Deploying to Beta & promoting Stable | [deploy-syntax](.claude/skills/deploy-syntax/SKILL.md) |
 | Local dev servers & public builds | [docs/running/development.md](docs/running/development.md), [docs/running/public-build.md](docs/running/public-build.md) |
-| Clerk auth, Railway & Cloudflare | [clerk](.claude/skills/clerk/SKILL.md), [railway](.claude/skills/railway/SKILL.md), [cloudflare-pages](.claude/skills/cloudflare-pages/SKILL.md), then the vendor skills for anything they do not cover |
+| Clerk auth, Railway & Cloudflare | [clerk](.claude/skills/clerk/SKILL.md), [railway](.claude/skills/railway/SKILL.md), [cloudflare-pages](.claude/skills/cloudflare-pages/SKILL.md) |
 
 ## Taste
 
