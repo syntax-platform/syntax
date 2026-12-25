@@ -18,10 +18,9 @@ import { closedType, OPEN_TYPES } from './course-types.js'
 import { shelfOf, subtypeIn, subtypeOf } from './subjects.js'
 import { lookFor, PICTURE_ASK, pictureFor } from './pictures.js'
 import { ALL_OFFERED, howAnswered, somethingToMake, wordsFor, type Offers } from './offered.js'
-import { QUESTION_HOLDS } from './parts/core/text.js'
 import { valuesIn } from './parts/write-code/declaration.js'
 import type { Problem } from './problems.js'
-import { leadOf, leadTooLong, questionJoined } from './question.js'
+import { askedOn, askedTooLong, QUESTION, questionJoined } from './question.js'
 import { DOING_FOR_EACH, inEnglish, proseOf, saidIn, TELLING, wordCount } from './said.js'
 
 export { EXAMPLE_LESSONS }
@@ -599,7 +598,8 @@ export const lessonFixes = {
   'yes-or-no': 'Give the formula of something real that changes: a price, a current, a time. A lamp that is on or off is a test by itself: key and wire. For clues, an order or a match use solve-clues.',
   'told-not-held': 'Take that control out and write its number in the formula. Or leave its number out of the question, so the learner finds it.',
   'idle-line': 'Take that line out: every line has to matter, and only one order may be right.',
-  'question-late': 'Make it one question that needs nothing above it, 110 letters at most: "What does a 12-hour clock show 4 hours after 10?" Put its other facts in the picture, or leave them on the page before.',
+  'question-long': `Say it in one to three short sentences, about ${QUESTION.aim} words together: one fact in each, and the question last. "A toaster heats only with its plug in and its lever down. The plug is in and the lever is up. Does it heat?" What a picture shows, the words leave out.`,
+  'question-not-last': 'Put that fact in a short sentence before the question, and end on what is asked.',
   'which-first': 'Show in "before" exactly what the screen shows, line by line. Or take out the line nobody asked for; for two lines use fill-gaps.',
   'orders-steps': 'Have them do it instead: give a case and ask for the answer of one step (keypad, fill-gaps), or for the whole thing. put-in-order is for what makes the next thing happen.',
   'pairs-overlap': 'Make each right side true of its own left side only, or change one of the cases.',
@@ -665,7 +665,7 @@ const STEPS = /\b(?:steps?|moves|method|checklist)\b/i
 const TURNS = /^(?:no|not|never|less|more|much|only|un\w+|half|twice|both|neither|without)$/
 const MEANINGS = /\bmatch (?:each|the|every) (?:words?|terms?|names?|quantit(?:y|ies)|descriptions?|meanings?|definitions?)\b/i
 
-const explains = (page: PageDoc, word = '') => isReading(page) || page.kind === 'read-code' || !!page.before?.some(part => 'text' in part) || leadOf(page).sentences.some(said => has(said, word))
+const explains = (page: PageDoc, word = '') => isReading(page) || page.kind === 'read-code' || !!page.before?.some(part => 'text' in part) || askedOn(page).lead.some(said => has(said, word))
 
 /** Replies of one lesson that only ask, and that only ask or point, from which they are sent back. */
 const ONLY_ASKING = 2
@@ -701,8 +701,11 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   else if (pages.length >= LESSON_PAGES.least && telling.length > 1 && (pages.length - telling.length) < DOING_FOR_EACH * telling.length) add(pages.indexOf(telling.at(-1)!.page), 'tells-more', `${telling.length} of the ${pages.length} pages are only for reading.`)
   pages.forEach((page, n) => {
     const asks = isReading(page) || page.kind === 'read-code' ? 0 : wordCount(saidIn(page))
-    const lead = leadOf(page)
-    if (page.kind !== 'text' && page.kind !== 'read-code' && page.kind !== 'solve-clues' && leadTooLong(lead)) add(n, 'question-late', lead.sentences.length > 1 ? `${lead.sentences.length} sentences stand before this question, and one short one is the most.` : `This question and the sentence before it are ${lead.letters} letters long, and ${QUESTION_HOLDS} is the most.`)
+    const asked = askedOn(page)
+    if (page.kind !== 'text' && page.kind !== 'read-code' && page.kind !== 'solve-clues') {
+      if (askedTooLong(asked)) add(n, 'question-long', `This question is ${asked.sentences} sentences and ${asked.words} words to read, and ${QUESTION.sentences} sentences and about ${QUESTION.aim} words are the most.`)
+      if (asked.late.length) add(n, 'question-not-last', `"${asked.late[0]}" comes after the question.`)
+    }
     if (asks > ASKING_WORDS) add(n, 'asking-long', `This page is ${asks} words to read, and ${ASKING_WORDS} is the most.`)
   })
 

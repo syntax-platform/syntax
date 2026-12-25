@@ -3,7 +3,7 @@
 // Each was run over 2,580 pages that AIs wrote, and stays only while it is nearly never wrong.
 import type { PageDoc } from './doc.js'
 import { saidIn } from './said.js'
-import { leadOf } from './question.js'
+import { askedOn } from './question.js'
 import { falseSum, wrongReply } from './sums.js'
 
 export type CertainCode = 'false-sum' | 'wrong-reply' | 'thinking-aloud' | 'python-error' | 'not-code'
@@ -161,7 +161,7 @@ export function toldAbove(page: PageDoc): boolean {
   const answer = bare(answerOf(page))
   if (!answer) return false
   if (page.kind === 'choose-one' && answer.split(' ').length >= 3) {
-    const told = bare([above, ...leadOf({ input: page.input }).sentences].join('\n'))
+    const told = bare([above, ...askedOn({ input: page.input }).lead].join('\n'))
     const others = list((page.input as { choices?: unknown }).choices).map(choice => bare(text(choice.label))).filter(label => label && label !== answer)
     return told.includes(answer) && !others.some(label => told.includes(label))
   }

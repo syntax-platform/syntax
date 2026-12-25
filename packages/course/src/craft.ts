@@ -21,7 +21,7 @@ export const craftFixes = {
   'reading-long': 'Say what it is and why, about the case they just did, and stop there. Give the next thing a page to do.',
   'parts-long': 'Say what it does, then the new word: about 35 words in all the parts together.',
   'part-not-there': 'Copy "on" exactly from the picture in "before". Only the last part may leave it out.',
-  'page-heavy': 'Shorten the choices to a few words each, and the question to one sentence. A text to read goes on a page of its own before the questions.',
+  'page-heavy': 'Shorten the choices to a few words each, and the question to two or three short sentences. A text to read goes on a page of its own before the questions.',
   'mark-not-there': 'Copy the words of "mark" exactly from the passage page before it, or leave "mark" out.',
   'reading-list': 'Ask with it instead, one question for what matters most. For names and meanings there is match-pairs; for steps, put-in-order; for what belongs, choose-many.',
   'nothing-to-do': 'Add pages where the learner answers, builds, orders or moves something.',

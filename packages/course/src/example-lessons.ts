@@ -64,7 +64,7 @@ const code: ExampleLesson = { name: 'Free Delivery', level: 'beginner', pages: [
 
 const language: ExampleLesson = { name: 'Is That Too Much?', level: 'beginner', pages: [
   { kind: 'choose-one', input: {
-    prompt: 'You point at a cheese, ask **C\'est combien ?** (kohm-BYAN), and she says **Deux euros.** What did you ask?', answer: 'much',
+    prompt: 'You point at a cheese and ask **C\'est combien ?** (kohm-BYAN). She says **Deux euros.** What did you ask?', answer: 'much',
     choices: [
       { id: 'much', label: 'How much is it?' }, { id: 'good', label: 'Is it good?', hint: 'That asks about taste. She answered with a price.' },
       { id: 'two', label: 'Two of these, please', hint: 'The **two** was hers, and it was the price.' },
@@ -83,7 +83,7 @@ const language: ExampleLesson = { name: 'Is That Too Much?', level: 'beginner', 
     pairs: [{ id: 'five', left: 'Cinq euros (sank)', right: '5 €' }, { id: 'two', left: 'Deux euros (duh)', right: '2 €' }, { id: 'four', left: 'Quatre euros (KAT-ruh)', right: '4 €' }, { id: 'three', left: 'Trois euros (trwah)', right: '3 €' }],
     why: 'She counted from one to five, so **cinq** is 5 and **deux** is 2.' } },
   { kind: 'choose-one', input: {
-    prompt: 'It costs four and you hold two, so she asks **C\'est trop cher ?** (troh SHEHR). What does she mean?', answer: 'dear',
+    prompt: 'It costs four, and you hold two. She asks **C\'est trop cher ?** (troh SHEHR). What does she mean?', answer: 'dear',
     choices: [
       { id: 'dear', label: 'Is it too expensive?' }, { id: 'how', label: 'How many do you want?', hint: 'That asks for a number. She is looking at your two coins.' },
       { id: 'four', label: 'Did you hear me say four?', hint: 'You are still at the **quatre** from before. There is no number in what she says now.' },
@@ -109,7 +109,7 @@ const maths: ExampleLesson = { name: 'Which Gym Is Cheaper?', level: 'middle-sch
     mistakes: [{ entry: '15', say: 'That pays for the 3 visits and leaves out joining.' }, { entry: '75', say: 'That pays the 20 at every visit. You join once.' }],
     whyRight: 'You pay 5 again at every visit, but 20 only once.\n$5 \\times 3 + 20 = 35$' } },
   { kind: 'keypad', input: {
-    prompt: 'What do 10 visits cost, with 20 to join and 5 a visit?', sameAs: '70', form: 'number',
+    prompt: 'The gym still asks 20 to join and 5 a visit. What do 10 visits cost?', sameAs: '70', form: 'number',
     mistakes: [{ entry: '50', say: 'That pays for the 10 visits and leaves out joining.' }, { entry: '250', say: 'That pays the 20 at every visit. You join once.' }],
     whyRight: '7 visits more cost $7 \\times 5 = 35$ more. The 20 for joining is paid already.\n$5 \\times 10 + 20 = 70$' } },
   text(
@@ -117,15 +117,15 @@ const maths: ExampleLesson = { name: 'Which Gym Is Cheaper?', level: 'middle-sch
     '$5x + 20$',
   ),
   { kind: 'keypad', input: {
-    prompt: 'For 1 visit, how much less is 10 a visit than 20 to join and 5 a visit?', sameAs: '15', form: 'number',
+    prompt: 'This gym asks 20 to join and 5 a visit. Another is free to join and asks 10 a visit. For 1 visit, how much cheaper is the free one?', sameAs: '15', form: 'number',
     mistakes: [{ entry: '5', say: 'That compares one visit alone. The first gym also asks 20 for joining.' }, { entry: '10', say: 'That is what the free gym costs. How much is the other one?' }],
     whyRight: 'Joining puts the first gym 20 behind, and one visit there wins back 5.\n$20 - 5 = 15$' } },
   { kind: 'keypad', input: {
-    prompt: 'At how many visits does 10 a visit cost the same as 20 to join and 5 a visit?', sameAs: '4', form: 'number',
+    prompt: 'One gym asks 20 to join and 5 a visit. The other asks only 10 a visit. At how many visits do both cost the same?', sameAs: '4', form: 'number',
     mistakes: [{ entry: '2', say: 'At 2 visits the free gym costs 20, which pays only for joining the other one.' }],
     whyRight: 'The first gym starts 20 behind, and each visit wins back 5, because it costs 5 and not 10.\n$20 \\div 5 = 4$' } },
   { kind: 'keypad', input: {
-    prompt: 'Taking $5x$ from both sides turns $10x = 5x + 20$ into $5x = 20$. What is $x$ in $8x = 3x + 30$?', sameAs: '6', form: 'number',
+    prompt: 'Take $5x$ from both sides of $10x = 5x + 20$, and $5x = 20$ is left. Now solve $8x = 3x + 30$. What is $x$?', sameAs: '6', form: 'number',
     mistakes: [{ entry: '30/11', say: 'You added $3x$ to the left, and it still stands on the right.' }, { entry: '30', say: 'That is $5x$. You want one $x$.' }],
     whyRight: '$3x$ is on both sides, so it can go from both: $5x = 30$\nFive $x$ share the 30: $x = 6$' } },
   { kind: 'choose-one', input: {
@@ -136,14 +136,14 @@ const maths: ExampleLesson = { name: 'Which Gym Is Cheaper?', level: 'middle-sch
     ],
     why: 'Take $4x$ from both sides: $3x = 12$, so $x = 4$.' } },
   { kind: 'keypad', input: {
-    prompt: 'At how many gigabytes is 15 a month plus 2 for each the same as just 5 for each?', sameAs: '5', form: 'number',
+    prompt: 'Plan A costs 15 a month and 2 for each gigabyte. Plan B costs just 5 for each gigabyte. At how many gigabytes do they cost the same?', sameAs: '5', form: 'number',
     mistakes: [{ entry: '3', say: 'You divided 15 by 5 and left out the 2 that plan A asks for each gigabyte.' }, { entry: '15/7', say: 'You added the 2 to the 5, and they belong to different plans.' }],
     whyRight: 'Both cost the same: $5x = 2x + 15$\nTake $2x$ from both sides: $3x = 15$\nDivide by 3: $x = 5$' } },
 ] }
 
 const puzzles: ExampleLesson = { name: 'Cross It Out', level: 'beginner', pages: [
   { kind: 'choose-one', input: {
-    prompt: 'Four friends take a day each, Monday to Thursday. What is sure if Amir can\'t do Monday or Thursday?', answer: 'two',
+    prompt: 'Four friends take a day each, Monday to Thursday. Amir can\'t do Monday or Thursday. What is sure about Amir?', answer: 'two',
     choices: [
       { id: 'one', label: 'It is Tuesday', hint: 'You settled on Tuesday. Does either clue cross out Wednesday?' },
       { id: 'two', label: 'It is Tuesday or Wednesday' },
@@ -151,11 +151,11 @@ const puzzles: ExampleLesson = { name: 'Cross It Out', level: 'beginner', pages:
     ],
     why: 'Monday and Thursday are crossed out. Tuesday and Wednesday are left.' } },
   { kind: 'fill-gaps', input: {
-    prompt: 'Amir can\'t do Monday or Thursday, and Bea takes Wednesday. Which day is left for Amir?', text: 'Amir waters on ___.', answers: ['Tuesday'], extra: ['Monday', 'Wednesday', 'Thursday'],
+    prompt: 'Amir can\'t do Monday or Thursday. Bea takes Wednesday. Which day is left for Amir?', text: 'Amir waters on ___.', answers: ['Tuesday'], extra: ['Monday', 'Wednesday', 'Thursday'],
     mistakes: [{ put: 'Wednesday', say: 'That day is Bea\'s, and each friend has a day alone.' }, { put: 'Monday', say: 'The first clue crosses out Monday for Amir.' }, { put: 'Thursday', say: 'The first clue crosses out Thursday for Amir.' }],
     why: 'Tuesday and Wednesday were left for Amir. Bea takes Wednesday, so only Tuesday is left.' } },
   { kind: 'match-pairs', input: {
-    prompt: 'Amir has Tuesday, Bea has Wednesday, and Cleo can\'t do Monday. Which day does each friend get?',
+    prompt: 'Amir has Tuesday and Bea has Wednesday. Cleo can\'t do Monday. Which day does each friend get?',
     pairs: [{ id: 'cleo', left: 'Cleo', right: 'Thursday' }, { id: 'amir', left: 'Amir', right: 'Tuesday' }, { id: 'dov', left: 'Dov', right: 'Monday' }, { id: 'bea', left: 'Bea', right: 'Wednesday' }],
     why: 'Monday and Thursday are left, and Cleo cannot have Monday. So Cleo has Thursday, and Monday goes to Dov.' } },
   text(
@@ -163,19 +163,19 @@ const puzzles: ExampleLesson = { name: 'Cross It Out', level: 'beginner', pages:
     'After each day you give away, look at the others again.',
   ),
   { kind: 'keypad', input: {
-    prompt: 'Ida is not in seat 1, 2, 3 or 6. How many of the 7 seats can she still have?', sameAs: '3', form: 'number',
+    prompt: 'There are 7 seats in a row. Ida is not in seat 1, 2, 3 or 6. How many seats can she still have?', sameAs: '3', form: 'number',
     mistakes: [{ entry: '4', say: 'You counted the seats that are crossed out.' }],
     whyRight: 'Seats 1, 2, 3 and 6 are out. That leaves 4, 5 and 7, so 3 seats.' } },
   { kind: 'choose-many', input: {
-    prompt: 'Which places can Lena have in a row of four talks, if Kai speaks before her?', answers: ['b', 'c', 'd'],
+    prompt: 'Four people give a talk, one after another. Kai speaks before Lena. Which places can Lena have?', answers: ['b', 'c', 'd'],
     choices: [{ id: 'a', label: '1st', hint: 'You put Lena first, and Kai speaks before her.' }, { id: 'b', label: '2nd' }, { id: 'c', label: '3rd' }, { id: 'd', label: '4th' }],
     why: 'Kai speaks before her, so 1st is out. In 2nd, 3rd or 4th there is room for Kai ahead of her.' } },
   { kind: 'put-in-order', input: {
-    prompt: 'Toys is right above Tea on 3, Books is not on 1 or 5, Hats is above Shoes. What is the order from floor 1 up?',
+    prompt: 'Tea is on floor 3, with Toys right above it. Books is not on 1 or 5, and Hats is above Shoes. What is the order from floor 1 up?',
     items: [{ id: 'shoes', label: 'Shoes' }, { id: 'books', label: 'Books' }, { id: 'tea', label: 'Tea' }, { id: 'toys', label: 'Toys' }, { id: 'hats', label: 'Hats' }],
     why: 'Tea is 3 and Toys is 4, so 1, 2 and 5 are left. Books can only be 2. Hats is above Shoes, so Hats is 5 and Shoes is 1.' } },
   { kind: 'choose-one', input: {
-    prompt: 'Noor is not 1st or 2nd of four runners, and Otto is 4th. What is sure about Noor?', answer: 'third',
+    prompt: 'Four runners finish a race. Noor is not 1st or 2nd, and Otto is 4th. What is sure about Noor?', answer: 'third',
     choices: [
       { id: 'either', label: '3rd or 4th', hint: 'That uses the two clues about Noor. Which place does Otto take?' },
       { id: 'third', label: '3rd' },
@@ -193,14 +193,14 @@ const science: ExampleLesson = { name: 'Cold After a Warm Swim', level: 'middle-
     ],
     why: 'The only difference is the water on Ben, so the water must be cooling him.' } },
   { kind: 'choose-one', input: {
-    prompt: 'What does a dry thermometer show when a fan blows air of 25 °C on it?', answer: 'same',
+    prompt: 'A fan blows air of 25 °C on a dry thermometer. What does it show?', answer: 'same',
     choices: [
       { id: 'same', label: 'Still 25 °C' }, { id: 'less', label: 'Less than 25 °C', hint: 'A fan feels cool on you, but your skin is damp. The thermometer is dry.' },
       { id: 'more', label: 'More than 25 °C', hint: 'That needs air warmer than 25 °C, and the fan only moves the air that is there.' },
     ],
     why: 'The air that blows on it is 25 °C too. Wind alone does not make a dry thing colder than the air.' } },
   { kind: 'put-in-order', input: {
-    prompt: 'What is the order of these thermometers in air of 25 °C, coldest first?',
+    prompt: 'These thermometers are all in air of 25 °C. What is their order, coldest first?',
     items: [{ id: 'both', label: 'Wet, with a fan' }, { id: 'wet', label: 'Wet, no fan' }, { id: 'dry', label: 'Dry, with a fan' }],
     why: 'The dry one stays at 25 °C. Both wet ones fall below it, and the fan makes the wet one colder still.' } },
   text(
@@ -221,7 +221,7 @@ const science: ExampleLesson = { name: 'Cold After a Warm Swim', level: 'middle-
     mistakes: [{ put: 'ice', say: 'Nothing freezes on a hot day. What did the drop on the arm turn into?' }, { put: 'cold', say: 'The pot gets colder, so it has lost something. It has not lost cold.' }],
     why: 'The water leaves as a gas and takes heat from the pot, as the drop did from the arm.' } },
   { kind: 'choose-one', input: {
-    prompt: 'Which test shows whether you feel cold only because pool water is cold?', answer: 'warm',
+    prompt: 'Perhaps you feel cold only because pool water is cold. Which test would show that?', answer: 'warm',
     choices: [
       { id: 'warm', label: 'Wet one arm with water as warm as skin' }, { id: 'ice', label: 'Wet one arm with ice water', hint: 'Ice water would feel cold anyway, so that tells you nothing.' },
       { id: 'long', label: 'Stay in the pool for longer', hint: 'Nothing evaporates under water. The cold comes after getting out.' },

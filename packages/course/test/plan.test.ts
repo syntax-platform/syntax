@@ -132,7 +132,7 @@ describe('lessonProblems', () => {
     expect(found(written('make-it-talk', ask(), ask(), ...good.slice(2)))).toEqual(['pages[1] mostly-picks'])
     // Half, rounded up.
     expect(found(written('make-it-talk', ...good, ask()))).toEqual([])
-    expect(found(written('make-it-talk', { ...ask(), before: [{ text: 'word '.repeat(88) }] } as PageDoc, ...good.slice(1)))).toEqual(['pages[0] question-late', 'pages[0] asking-long'])
+    expect(found(written('make-it-talk', { ...ask(), before: [{ text: 'word '.repeat(88) }] } as PageDoc, ...good.slice(1)))).toEqual(['pages[0] question-long', 'pages[0] asking-long'])
   })
 
   it('wants something the learner writes, and nothing talked about that is not there', () => {
@@ -521,9 +521,10 @@ describe('the level of a course', () => {
     expect(lessonProblems(plan(), null, { id: 'make-it-talk', name: 'x', pages: [ask()] } as LessonDoc).find(({ code }) => code === 'not-explained')!.message).toContain('Why does the text show without its quotes?')
   })
 
-  it('sends back a question with a story before it, and lets one short sentence say what a word means', () => {
-    const codes = (prompt: string, ...before: string[]) => found(written('make-it-talk', { ...ask(prompt), before: before.map(text => ({ text })) } as PageDoc)).filter(one => /question-late|asked-first/.test(one))
-    expect(codes('What does it show?', 'A shop opens. Mia buys tea.')).toEqual(['pages[0] question-late'])
+  it('sends back a question with a story before it or a fact after it, and lets a short sentence say what a word means', () => {
+    const codes = (prompt: string, ...before: string[]) => found(written('make-it-talk', { ...ask(prompt), before: before.map(text => ({ text })) } as PageDoc)).filter(one => /question-(?:long|not-last)|asked-first/.test(one))
+    expect(codes('What does it show?', 'A shop opens. Mia buys tea. She pays.')).toEqual(['pages[0] question-long'])
+    expect(codes('What does it show? The shop is open.')).toEqual(['pages[0] question-not-last'])
     expect(codes('A **variable** is a name for a value. Which line has a variable?')).toEqual([])
   })
 

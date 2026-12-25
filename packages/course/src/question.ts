@@ -1,7 +1,10 @@
-// A question is one sentence that needs nothing above it. One short sentence may lead into it: "`>=` means that much or
-// more. How do you make 20 free?" What an AI writes above its question is joined to it, and more than that is sent back.
+// A question is one to three short sentences, one fact in each, and what is asked comes last: "The plug is in and the
+// lever is up. Does it heat?" What an AI writes above its question is joined to it, and more than that is sent back.
 import type { PageDoc } from './doc.js'
-import { plain, QUESTION_HOLDS } from './parts/core/text.js'
+import { wordCount } from './said.js'
+
+/** AIs are told `aim`. A few words more are let through, so that no good question is sent back for one word. */
+export const QUESTION = { sentences: 3, aim: 30, most: 35 } as const
 
 const words = (value: unknown) => (typeof value === 'string' ? value : '')
 /** As it is read: no marks of bold, code or maths, and no point that does not end a sentence. */
@@ -12,27 +15,33 @@ const shown = (said: string) => said
   .replace(/\\[a-z]+/gi, ' ').replace(/\b(?:Mr|Mrs|Ms|Dr|St|No|vs|e\.g|i\.e|a\.m|p\.m)\.(?=\s)/gi, all => all.replaceAll('.', '')).replace(/(\d)[.,](?=\d)/g, '$1·')
 const sentencesOf = (said: string) => shown(said).split(/(?<=[.!?…]["'”’»)]*)\s+|(?<=[。！？])|\n+/).map(one => one.trim()).filter(one => /[\p{L}\p{N}]/u.test(one))
 
+/** What stands above the question, without the title of a picture: "The table `orders`:". */
 const aboveOf = (page: Pick<PageDoc, 'before'>) => (Array.isArray(page.before) ? page.before : []).flatMap(part => ('text' in part && words(part.text).trim() ? [part.text.trim()] : []))
+const isTitle = (said: string) => /[:：]$/.test(said)
+/** What tells a fact, and not how to answer: "Each bulb is 2 Ω.", but not "Give a fraction." or "(in ohms)". */
+const TELLS = /^(?:the|an?|it|its|this|that|these|those|each|every|there|he|she|they|you|your)\s/i
 
-/** What stands before the question of a page, above it or in it, and how long it all is together. */
-export function leadOf(page: Pick<PageDoc, 'before' | 'input'>): { sentences: string[]; letters: number } {
+export interface Asked { /** What leads to the question. */ lead: string[]; /** Facts that come only after it. */ late: string[]; sentences: number; words: number }
+/** The words of a question as they are read: what stands above it, and the question itself. */
+export function askedOn(page: Pick<PageDoc, 'before' | 'input'>): Asked {
   const prompt = words((page.input as { prompt?: unknown } | undefined)?.prompt)
   const own = sentencesOf(prompt)
   const asks = own.map(one => /[?？؟]\W*$/.test(one)).lastIndexOf(true)
-  const above = aboveOf(page)
-  return { sentences: [...above.flatMap(sentencesOf), ...own.slice(0, asks < 0 ? -1 : asks)], letters: plain([...above, prompt].join(' ')).length }
+  const above = aboveOf(page).filter(said => !isTitle(said))
+  const lead = [...above.flatMap(sentencesOf), ...own.slice(0, asks < 0 ? -1 : asks)]
+  const after = asks < 0 ? [] : own.slice(asks + 1)
+  return { lead, late: after.filter(said => TELLS.test(said)), sentences: lead.length + Math.min(own.length, 1) + after.length, words: wordCount([...above, prompt].join(' ')) }
 }
 
-export const leadTooLong = ({ sentences, letters }: ReturnType<typeof leadOf>) => sentences.length > 1 || (sentences.length === 1 && letters > QUESTION_HOLDS)
+export const askedTooLong = ({ sentences, words: said }: Asked) => sentences > QUESTION.sentences || said > QUESTION.most
 
-/** A page with its one short sentence joined to its question, or the page as it was. */
+/** A page with the short sentences above its question joined to it, or the page as it was. */
 export function questionJoined<Page extends { before?: unknown; input?: unknown }>(page: Page): Page {
   const { before, input } = page as { before?: PageDoc['before']; input?: { prompt?: unknown } }
   const above = aboveOf({ before })
-  // "The table `orders`:" is the title of what stands under it.
-  if (!above.length || above.some(said => /[:：]$/.test(said)) || !input || !words(input.prompt).trim() || leadTooLong(leadOf(page as unknown as PageDoc))) return page
+  if (!above.length || above.some(isTitle) || !input || !words(input.prompt).trim() || askedTooLong(askedOn(page as unknown as PageDoc))) return page
   const { before: _, ...rest } = page
   const pictures = before!.filter(part => !('text' in part))
-  const said = above.join(' ')
-  return { ...rest, ...(pictures.length ? { before: pictures } : {}), input: { ...input, prompt: `${/[.!?…。！？:]["'”’»)*]*$/.test(said) ? said : `${said}.`} ${words(input.prompt).trim()}` } } as unknown as Page
+  const said = above.map(one => (/[.!?…。！？]["'”’»)*]*$/.test(one) ? one : `${one}.`)).join(' ')
+  return { ...rest, ...(pictures.length ? { before: pictures } : {}), input: { ...input, prompt: `${said} ${words(input.prompt).trim()}` } } as unknown as Page
 }
