@@ -11,7 +11,7 @@
 //   screen reader      the slot says what it holds in words; each key says what it does; each key
 //                      press and cursor move is said in a status line.
 import katex from 'katex'
-import { useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react'
 import { isSettled } from '@syntax-platform/course/parts/core/contract'
 import { Cross, Tick } from '../core/Marks'
 import { Tex } from '../core/Rich'
@@ -42,6 +42,9 @@ const FACES: Record<string, JSX.Element> = {
   delete: <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5h11a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H9l-6.5-7z" {...S} /><path d="m11.5 9.5 5 5m0-5-5 5" {...S} /></svg>,
 }
 const SIGN_FACES: Record<string, string> = { plus: '+', minus: '−', times: '×', divide: '÷', open: '(', close: ')', '.': '.' }
+/** An answer this short is typed over again, not mended in its middle. */
+const SHORT = 3
+
 /** How a key is grouped, for its colour: digits, signs and boxes, or the keys that move and delete. */
 /** The grid column of the c-th key of a row: past the three digit columns, one more for the empty column that widens the gap. */
 const padColumn = (c: number) => (c < 3 ? c + 1 : c + 2)
@@ -60,6 +63,13 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
   const say = (text: string) => setSaid(s => ({ text, turn: s.turn + 1 }))
   const [focusKey, setFocusKey] = useState(rows.flat().find(Boolean) ?? '')
   const slot = useRef<HTMLDivElement>(null)
+  // After Try Again a short old answer stands as if selected: the first key typed takes its place, and an arrow or a press goes into it.
+  const [was, setWas] = useState(standing)
+  const [chosen, setChosen] = useState(false)
+  if (was !== standing) {
+    setWas(standing)
+    setChosen(was === 'wrong-retry' && standing === 'working' && state.entry.length <= SHORT)
+  }
   const maths = useRef<HTMLSpanElement>(null)
   const keyEls = useRef(new Map<string, HTMLButtonElement>())
 
@@ -113,8 +123,10 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
 
   const press = (key: string) => {
     if (locked || !key) return
-    const words = describe(key)
-    act({ action: 'press', key })
+    const words = chosen && key === 'delete' ? 'The old answer is gone.' : describe(key)
+    setChosen(false)
+    if (chosen && key !== 'left' && key !== 'right') act({ action: 'clear' })
+    if (!chosen || key !== 'delete') act({ action: 'press', key })
     say(words)
   }
   const moveTo = (c: Cursor, words?: string) => {
@@ -128,8 +140,11 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
   /** A press on the drawing: the cursor goes to the nearest place, or into the empty box pressed. */
   const onSlotPointer = (e: React.PointerEvent) => {
     if (locked || (e.pointerType === 'mouse' && e.button !== 0)) return
+    setChosen(false)
     const inner = maths.current
     if (!inner) return
+    // After Try Again a press on the old answer goes to its end, so that delete takes it away. The arrows still go inside.
+    if (mark === 'tried' && state.entry.length <= SHORT) return moveTo({ path: [], at: state.entry.length })
     const x = e.clientX
     const y = e.clientY
     const hole = [...inner.querySelectorAll<HTMLElement>('[data-row]')].find(el => { const r = el.getBoundingClientRect(); return x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4 })
@@ -161,7 +176,7 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
   }
 
   /** Typing on a physical keyboard, into the slot or while on a key of the pad. */
-  const onType = (e: React.KeyboardEvent, onPad: boolean) => {
+  const onType = (e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'preventDefault'>, onPad: boolean) => {
     if (locked || e.ctrlKey || e.metaKey || e.altKey) return
     const k = e.key
     let key: string | null = null
@@ -205,6 +220,21 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
     }
   }
 
+  // Whatever is typed on the page goes into the slot, also while the keyboard stands on nothing or on the lesson's button.
+  const typed = useRef(onType)
+  typed.current = onType
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => {
+      const at = event.target
+      if (event.defaultPrevented || !/^(?:[^ ]|Backspace|Arrow(?:Left|Right))$/.test(event.key) || slot.current?.closest('[aria-hidden=true], [inert]')) return
+      if (at !== document.body && !(at instanceof Element && at.matches('[data-testid="lesson-action"]'))) return
+      typed.current(event, false)
+      if (event.defaultPrevented) slot.current?.focus({ preventScroll: true })
+    }
+    window.addEventListener('keydown', listen)
+    return () => window.removeEventListener('keydown', listen)
+  }, [])
+
   // ---- The keypad, one stop for the keyboard ---------------------------------------------------
 
   const onPadKey = (e: React.KeyboardEvent, key: string) => {
@@ -241,6 +271,7 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
         <div
           ref={slot}
           className="sx-keypad-slot"
+          data-chosen={chosen || undefined}
           role="textbox"
           tabIndex={0}
           // Its name is what it holds, read in words, so it is heard on arriving and after each change.
