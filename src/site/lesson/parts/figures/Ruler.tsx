@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { sayNumber } from '@syntax-platform/course'
+import './hand.css'
 import './ruler.css'
 
 /** The narrowest and the widest a line is drawn, to find which of its numbers have room. */
