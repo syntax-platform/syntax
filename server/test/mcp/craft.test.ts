@@ -82,7 +82,7 @@ it('takes an AI from its request to a finished course, telling it each next step
   const courseId = /courseId "([^"]+)"/.exec(kept.text)![1]
   const shed = (id: string) => ({ ...ask(id, 'Where is the water?'), before: [{ text: 'A bike stands in a wet shed. Orange rust grows on iron that is wet.' }] })
   const steps = { id: 'steps', kind: 'put-in-order', input: { prompt: 'How does it happen?', items: ['Rain falls', 'Iron stays wet', 'Rust grows'].map((label, n) => ({ id: `s${n}`, label })), why: 'Water comes first.' } }
-  const first = await call('write_lesson', { courseId, lessonId: 'the-orange-bike', pages: [shed('a'), steps, shed('b'), read('c'), shed('d')] })
+  const first = await call('write_lesson', { courseId, lessonId: 'the-orange-bike', pages: [shed('a'), steps, shed('b'), read('c'), { ...steps, id: 'd' }] })
   assert.equal(first.refused, false, first.text)
   assert.match(first.next!, /lessonId "keep-it-out"/)
   assert.ok(first.text.includes(first.next!))
@@ -97,7 +97,7 @@ it('takes an AI from its request to a finished course, telling it each next step
   // Only the page that was refused is sent again.
   const silent = ask('c')
   const write = (pages: object[]) => call('write_lesson', { courseId, lessonId: 'keep-it-out', pages })
-  const refused = await write([shed('b'), steps, read('a'), silent, shed('d')])
+  const refused = await write([shed('b'), steps, read('a'), silent, { ...steps, id: 'd' }])
   assert.match(refused.text, /- pages\[3\]\.input.*only the pages that change, each with its number: "at": 3\./s)
   assert.match((await write([{ ...shed('c'), id: undefined }])).text, /Say which page each of these is/)
   assert.match((await write([{ at: 5, ...shed('c') }])).text, /from 0 to 4/)

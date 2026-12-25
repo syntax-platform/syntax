@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import type { CourseDoc, LessonDoc, Problem } from '@syntax-platform/course'
-import { afterLesson, checkPlan, courseOf, howToMend, howToPlan, keyOf, lessonProblems, mendPages, nextLesson, planGoesOn, planKept, tidyPages, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { afterLesson, checkPlan, courseOf, howToMend, howToPlan, keyOf, leftWrong, lessonProblems, mendPages, nextLesson, planGoesOn, planKept, secondLook, tidyPages, type Look, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { applyCourseOps, checkWholeCourse, createCourse, kinds, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { coursePlans } from './db/schema.ts'
@@ -58,7 +58,7 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...inp
     log('warn', 'plan.refused', { subject: input.subject, topic: input.topic, codes: [...new Set(checked.problems.map(problem => problem.code))] })
     return { ...fail(422, 'This plan would make a weak course.'), problems: checked.problems, next: 'Nothing was saved. Change every line above and send the whole plan again, with the same key.' }
   }
-  const plan: Plan = { ...checked.plan, ...(course ? { name: course.name } : {}), lessons: [...written, ...checked.plan.lessons] }
+  const plan: Plan = { ...checked.plan, checks: input.request !== undefined, ...(course ? { name: course.name } : {}), lessons: [...written, ...checked.plan.lessons] }
   const id = courseId ?? randomUUID()
   const now = new Date()
   await ensureUser(db, actor.id)
@@ -101,9 +101,9 @@ function onceEach(problems: Problem[]): Problem[] {
     .map(problem => (told.has(problem.fix) ? { ...problem, fix: 'Mend it as above.' } : (told.add(problem.fix), problem)))
 }
 
-interface Written { courseId: string; lessonId: string; pages?: unknown; words?: PlannedWord[] }
+interface Written { courseId: string; lessonId: string; pages?: unknown; words?: PlannedWord[]; check?: Look[] }
 
-export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pages, words: sent = [] }: Written): Promise<Done<{ courseId: string; version: number; text: string; change?: Change }>> {
+export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pages, check, words: sent = [] }: Written): Promise<Done<{ courseId: string; version: number; text: string; change?: Change }>> {
   const kept = await planOf(db, courseId)
   const now = await courseNow(db, courseId, actor.id)
   if (!now.ok) return now
@@ -114,8 +114,10 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   const planned = plan.lessons.find(lesson => lesson.id === lessonId)
   if (!planned) return fail(422, `The plan has no lesson "${lessonId}". ${next ? `The next one is "${next.id}".` : 'To add lessons, call plan_course with this courseId.'}`)
   if (course?.lessons.some(lesson => lesson.id === lessonId)) return fail(422, `"${planned.name}" is written. Change its pages with edit_course.${next ? ` The next lesson is "${next.id}".` : ''}`)
-  if (!Array.isArray(pages) || !pages.length) return fail(422, 'Send "pages": every page of this lesson, in order.')
   const draft = plan.drafts?.[lessonId]
+  if (!Array.isArray(pages) || (!pages.length && !draft?.held)) return fail(422, 'Send "pages": every page of this lesson, in order.')
+  const wrong = draft?.held === 1 ? leftWrong(check ?? [], pages) : []
+  if (wrong.length) return fail(422, `You found ${wrong.map(at => `pages[${at}]`).join(' and ')} wrong. Send "check" again, and in "pages" what mends ${wrong.length === 1 ? 'it' : 'them'}: ${wrong.map(at => `"at": ${at}`).join(', ')}.`)
   const whole = mendPages(draft, pages)
   if ('fix' in whole) return fail(422, `Nothing was saved. ${whole.fix}`)
   const words = whole.mended ? [...draft!.words.filter(old => !sent.some(({ word }) => word === old.word)), ...sent] : sent
@@ -124,6 +126,14 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   // Everything at once: what is wrong inside a page, and what is wrong with it as a lesson, so one more try is enough.
   const readable = lesson.pages.every(page => page?.input && typeof page.input === 'object')
   const poor = [...(readable ? lessonProblems(plan, course, lesson, words) : []), ...checkWholeCourse(courseOf(plan, [lesson]), actor).problems]
+  const keep = (held?: number) => changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: { pages: lesson.pages as unknown as Record<string, unknown>[], words, ...(held ? { held } : {}) } } }))
+  // Everything code can see is right. What it cannot see, the AI is made to look for, once, or twice if it skips it.
+  const held = draft?.held ?? 0
+  if (plan.checks && !poor.length && (!held || (held === 1 && !check?.length))) {
+    await keep(held + 1)
+    log('info', 'plan.lesson_held', { courseId, lessonId })
+    return { ...fail(422, 'Well made. It is held, not saved yet.'), next: secondLook(lesson.pages, !course) }
+  }
   const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '') || 'pages'
   const saved = poor.length
     ? { ...fail(422, 'This lesson is not ready for its learner.'), problems: onceEach(poor.map(problem => ({ ...problem, at: here(problem.at) }))) }
@@ -133,7 +143,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   if (!saved.ok) {
     log('warn', 'plan.lesson_refused', { courseId, lessonId, codes: [...new Set((saved.problems ?? []).map(problem => (problem as { code?: string }).code))] })
     if (!saved.problems?.length) return saved
-    if (readable) await changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: { pages: lesson.pages as unknown as Record<string, unknown>[], words } } }))
+    if (readable) await keep(draft?.held)
     // Where a problem is, as the one who wrote the lesson knows it.
     const problems = saved.problems.map(problem => ({ ...problem, at: here(problem.at) }))
     return { ...saved, problems, next: readable ? howToMend(problems) : 'Nothing was saved. Every page needs "kind" and "input". Send the whole lesson again.' }

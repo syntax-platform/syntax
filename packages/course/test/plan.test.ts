@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LessonDoc, PageDoc } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
-import { SUBJECT_KEYS, afterLesson, checkPlan, howToMend, howToPlan, keyOf, lessonProblems, mendPages, orderFor, planKept, tidyPages, type Plan, type PlanInput } from '../src/plan.js'
+import { SUBJECT_KEYS, afterLesson, checkPlan, howToMend, howToPlan, keyOf, lessonProblems, leftWrong, mendPages, secondLook, orderFor, planKept, tidyPages, type Plan, type PlanInput } from '../src/plan.js'
 
 const kinds = courseKinds()
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
@@ -84,10 +84,15 @@ describe('checkPlan', () => {
 
 describe('lessonProblems', () => {
   const gaps = { id: 'g', kind: 'fill-gaps', input: { prompt: 'Print Hi.', language: 'java', text: 'System.out.___("Hi");', answers: ['println'], extra: ['say'] } } as PageDoc
-  const good = [ask(), ask(), read('Each line runs in turn.'), gaps, ask()]
+  const good = [ask(), order, read('Each line runs in turn.'), gaps, ask()]
 
   it('passes a lesson that asks, names it, then asks again', () => {
     expect(found(written('make-it-talk', ...good))).toEqual([])
+  })
+
+  it('wants half the answers made, and few words on a page', () => {
+    expect(found(written('make-it-talk', ask(), ask(), ...good.slice(2)))).toEqual(['pages mostly-picks'])
+    expect(found(written('make-it-talk', { ...ask(), before: [{ text: 'word '.repeat(45) }] } as PageDoc, ...good.slice(1)))).toEqual(['pages[0] asking-long'])
   })
 
   it('wants something the learner writes, and nothing talked about that is not there', () => {
@@ -117,8 +122,7 @@ describe('lessonProblems', () => {
     expect(found(written('make-it-talk', ...good), same.slice(1))).toEqual([])
     expect(found(written('make-it-talk', ...good), same)).toEqual(['pages one-mould'])
     expect(found(written('make-it-talk', ask(), read('word '.repeat(56)), ...good.slice(1)))).toEqual(['pages[1] telling-long'])
-    // One good shape may carry every lesson.
-    expect(found(written('go-round-again', ask(), read('A loop runs lines again.'), ...good.slice(3), ask()), [written('make-it-talk', ...good)])).toEqual([])
+    expect(found(written('go-round-again', ask(), read('A loop runs lines again.'), order, ...good.slice(3)), [written('make-it-talk', ...good)])).toEqual([])
   })
 })
 
@@ -141,6 +145,13 @@ it('mends a refused lesson from its changed pages alone', () => {
   expect(mendPages(undefined, pages.slice(1))).toEqual({ pages: pages.slice(1), mended: false })
   expect(howToMend([{ at: 'pages' }, { at: 'pages[1].input.body' }])).toContain('"at": 1.')
   expect(tidyPages([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['print', 'say'] } }])).toEqual([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['say'] } }])
+})
+
+it('asks an AI to prove its own lesson wrong, naming what it claims of every case', () => {
+  const pages = [read('Current always takes the easiest path. It is quick.'), { id: 'q', kind: 'keypad', input: { prompt: 'How many?', sameAs: '3', whyRight: 'Two open cells means nothing is forced yet.' } }] as PageDoc[]
+  expect(secondLook(pages, true)).toContain('pages[0]: "Current always takes the easiest path."\npages[1]: "Two open cells means nothing is forced yet."')
+  expect(secondLook(pages, false).length).toBeLessThan(secondLook(pages, true).length)
+  expect(leftWrong([{ at: 0, found: 'It divides.', ok: false }, { at: 1, found: 'x', ok: false }, { at: 2, found: 'y', ok: true }], [{ at: 1 }])).toEqual([0])
 })
 
 it('hands out the next lesson each time, and the last look at the end', () => {

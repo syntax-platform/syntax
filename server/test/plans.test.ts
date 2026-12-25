@@ -37,7 +37,7 @@ test('a course is planned, then written a lesson at a time, each answer saying w
   assert.equal(one.status, 200, JSON.stringify(one.body))
   assert.match(one.body.text, /1 of 2 lessons made[\s\S]*say-two-things/)
   assert.match((await send(lessons, { lessonId: 'make-it-talk', pages })).body.error, /edit_course/)
-  const two = await send(lessons, { lessonId: 'say-two-things', pages: [ask('Hey'), ...pages] })
+  const two = await send(lessons, { lessonId: 'say-two-things', pages: [gaps, ...pages] })
   assert.match(two.body.text, /Every planned lesson is made/)
 
   const { body: read } = await call('GET', `/api/courses/${kept.courseId}`, as)
@@ -47,7 +47,7 @@ test('a course is planned, then written a lesson at a time, each answer saying w
   // More lessons for the same course: what is written stays, and its words are known.
   const more = await send('/api/plans', { ...plan, courseId: kept.courseId, lessons: [{ name: 'Ask a Question', can: 'read what somebody types', teach: 'input', trap: 'the answer is text', words: [] }] })
   assert.match(more.body.text, /lessonId "ask-a-question"/)
-  assert.equal((await send(lessons, { lessonId: 'ask-a-question', pages: [ask('Hi'), ...pages] })).body.version, 3)
+  assert.equal((await send(lessons, { lessonId: 'ask-a-question', pages: [gaps, ...pages] })).body.version, 3)
   await close()
 })
 
@@ -56,7 +56,7 @@ test('lessons sent at once land in the order of the plan, whichever is saved fir
   const three = { ...plan, lessons: [...plan.lessons, { ...plan.lessons[0], name: 'Say Three Things' }] }
   const { body: kept } = await send('/api/plans', three)
   const lessons = `/api/plans/${kept.courseId}/lessons`
-  for (const [lessonId, extra] of [['say-three-things', []], ['make-it-talk', [ask('Bo')]], ['say-two-things', [gaps]]] as const) {
+  for (const [lessonId, extra] of [['say-three-things', []], ['make-it-talk', [order, gaps]], ['say-two-things', [gaps]]] as const) {
     assert.equal((await send(lessons, { lessonId, pages: [...pages, ...extra] })).status, 200)
   }
   const { body } = await call('GET', `/api/courses/${kept.courseId}`, as)
@@ -68,12 +68,30 @@ test('a refused lesson is mended with only the page that changes', async () => {
   const { send, close } = await ai()
   const { body: kept } = await send('/api/plans', plan)
   const lessons = `/api/plans/${kept.courseId}/lessons`
-  const refused = await send(lessons, { lessonId: 'make-it-talk', pages: [...pages.slice(0, 3), { kind: 'choose-one', input: { ...ask('Yo').input, why: undefined } }, gaps] })
+  const refused = await send(lessons, { lessonId: 'make-it-talk', pages: [ask('Hi'), order, pages[2], { kind: 'choose-one', input: { ...ask('Yo').input, why: undefined } }, gaps] })
   assert.equal(refused.status, 422)
   assert.match(refused.body.next, /each with its number: "at": 3\./)
   assert.match((await send(lessons, { lessonId: 'make-it-talk', pages: [{ kind: 'choose-one', input: { why: 'x' } }] })).body.error, /from 0 to 4/)
   const mended = await send(lessons, { lessonId: 'make-it-talk', pages: [{ at: 3, kind: 'choose-one', input: { why: 'Quotes mark the text.' } }] })
   assert.equal(mended.status, 200, JSON.stringify(mended.body))
+  await close()
+})
+
+test('a lesson is held once, until the AI has tried to prove it wrong', async () => {
+  const { send, close } = await ai()
+  const { body: kept } = await send('/api/plans', { ...plan, request: 'ready' })
+  const write = (more: object) => send(`/api/plans/${kept.courseId}/lessons`, { lessonId: 'make-it-talk', ...more })
+  const held = await write({ pages })
+  assert.equal(held.status, 422)
+  assert.match(held.body.error, /held, not saved/)
+  assert.match(held.body.next, /solve it again step by step/)
+  const check = pages.map((_, at) => ({ at, found: 'Hi shows, and nothing else.', ok: at !== 1 }))
+  assert.match((await write({ pages: [], check })).body.error, /You found pages\[1\] wrong/)
+  const saved = await write({ pages: [{ at: 1, kind: 'choose-one', input: { why: 'The quotes stay behind.' } }], check })
+  assert.equal(saved.status, 200, JSON.stringify(saved.body))
+  // One that never sends a check is held twice and no more.
+  const other = (more: object) => send(`/api/plans/${kept.courseId}/lessons`, { lessonId: 'say-two-things', ...more })
+  assert.deepEqual([(await other({ pages })).status, (await other({ pages: [] })).status, (await other({ pages: [] })).status], [422, 422, 200])
   await close()
 })
 

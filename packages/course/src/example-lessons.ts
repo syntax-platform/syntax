@@ -66,12 +66,9 @@ const language: ExampleLesson = { name: 'Is That Too Much?', pages: [
       { id: 'two', label: 'Two of these, please', hint: 'The **two** came from her, not from you. Two what?' },
     ],
     why: 'She answers with a price, **deux euros**, two euros. So you asked how much it is.' } },
-  { kind: 'choose-one', before: scene('Next you like a scarf. There is no price on it.'), input: {
-    prompt: 'What do you say?', answer: 'much',
-    choices: [
-      { id: 'much', label: 'C\'est combien ?' }, { id: 'two', label: 'Deux euros.', hint: 'That is what the seller said: two euros. You want to ask.' },
-      { id: 'euros', label: 'Euros ?', hint: 'She would guess, but you know the whole question. What did you say at the cheese?' },
-    ],
+  { kind: 'fill-gaps', before: scene('Next you like a scarf. There is no price on it.'), input: {
+    prompt: 'Ask her.', text: '___ ___ ?', answers: ['C\'est', 'combien'], extra: ['Deux', 'euros'],
+    mistakes: [{ put: 'Deux', say: 'That is what the seller said: two euros. You want to ask.' }, { put: 'euros', say: 'She would guess, but you know the whole question. What did you say at the cheese?' }],
     why: '**C\'est combien ?** works for anything you can point at.' } },
   text('**C\'est** is "it is", and **combien** is "how much". You will hear **c\'est** all day in France, so keep it.'),
   { kind: 'match-pairs', before: scene('She counts coins into your hand: **un** (uhn), **deux** (duh), **trois** (trwah), **quatre** (KAT-ruh), **cinq** (sank).'), input: {
@@ -154,19 +151,14 @@ const science: ExampleLesson = { name: 'Cold After a Warm Swim', pages: [
     prompt: 'What happens to one drop on a warm arm?',
     items: [{ id: 'sits', label: 'The drop lies on warm skin' }, { id: 'takes', label: 'It takes in heat from the skin' }, { id: 'gas', label: 'With that energy it becomes a gas' }, { id: 'gone', label: 'The gas drifts off, and the heat goes with it' }],
     why: 'The drop can only leave once it has the energy, so the skin pays first.' } },
-  { kind: 'choose-one', before: [{ figure: { type: 'bars', title: 'Minutes until a wet towel is dry', bars: [{ label: 'Damp, still', value: 180 }, { label: 'Dry, still', value: 90 }, { label: 'Dry, windy', value: 30 }] } }], input: {
-    prompt: 'In which air does a wet swimmer get cold fastest?', answer: 'windy',
-    choices: [
-      { id: 'windy', label: 'Dry and windy' }, { id: 'damp', label: 'Damp and still', hint: 'That towel stayed wet longest. Does heat leave you while the water stays?' },
-      { id: 'dry', label: 'Dry and still', hint: 'Water does leave quickly there. Is there a shorter bar?' },
-    ],
-    why: 'The towel dries in 30 minutes there, so water leaves skin fastest too, and takes heat with it.' } },
-  { kind: 'choose-one', before: scene('In hot countries people keep water in clay pots. A little seeps through, so the outside is always wet.'), input: {
-    prompt: 'When does the pot keep its water coolest?', answer: 'dry',
-    choices: [
-      { id: 'dry', label: 'On a dry, windy afternoon' }, { id: 'damp', label: 'On a still, damp evening', hint: 'Think of the towel in damp air. How fast does the water leave the clay?' },
-      { id: 'paint', label: 'When paint keeps the outside dry', hint: 'What was carrying the heat away?' },
-    ],
+  { kind: 'keypad', before: [{ figure: { type: 'bars', title: 'Minutes until a wet towel is dry', bars: [{ label: 'Damp, still', value: 180 }, { label: 'Dry, still', value: 90 }, { label: 'Dry, windy', value: 30 }] } }], input: {
+    prompt: 'In dry air, how many times faster does the towel dry with wind?', sameAs: '3', form: 'number',
+    mistakes: [{ entry: '60', say: 'That is how many minutes the wind saves. How many times does 30 go into 90?' }, { entry: '6', say: 'That starts from the damp air. Which two bars are dry?' }],
+    whyRight: '90 minutes without wind, 30 with it, and $90 \\div 30 = 3$. A wet swimmer loses heat faster in wind too.' } },
+  { kind: 'fill-gaps', before: scene('In hot countries people keep water in clay pots. A little seeps through, so the outside is always wet.'), input: {
+    prompt: 'Say why the water inside stays cool.', text: 'The wet outside turns into ___, and that takes ___ from the pot.',
+    answers: ['gas', 'heat'], extra: ['ice', 'cold'],
+    mistakes: [{ put: 'ice', say: 'It is a hot day. Where did the drop on your arm go?' }, { put: 'cold', say: 'The pot gets colder, so what must have left it?' }],
     why: 'The pot sweats, just as you do. The faster the water leaves, the more heat it takes along.' } },
   { kind: 'choose-one', before: scene('Mia says: "You only feel cold because pool water is cold."'), input: {
     prompt: 'Which test shows whether Mia is right?', answer: 'warm',
@@ -209,13 +201,11 @@ const history: ExampleLesson = { name: 'The Street Cut in Two', pages: [
       { id: 'families', label: 'It divided families', hint: 'True and cruel, but a wall against enemies would do that too. Who was it stopping?' },
     ],
     why: 'A wall against enemies watches those who come in. This one stopped its own people from getting out.' } },
-  { kind: 'choose-one', before: scene('A classmate writes: "The Wall went up in one night. It shows how strong East Germany was."'), input: {
-    prompt: 'What is the best reply?', answer: 'weak',
-    choices: [
-      { id: 'weak', label: 'It had to stop its own people leaving' }, { id: 'war', label: 'It had lost the war', hint: 'So had the West, and nobody walled that in. What was only true of the East?' },
-      { id: 'yes', label: 'Yes, quick work takes a strong army', hint: 'It does take soldiers and wire. Why was the work needed at all?' },
-    ],
-    why: 'Force can close a street. That people had to be kept in is the sign of what was missing.' } },
+  { kind: 'fill-gaps', before: scene('A classmate writes: "The Wall went up in one night. It shows how strong East Germany was."'), input: {
+    prompt: 'Finish your answer.', text: 'It was built to keep its own ___ from ___. A strong country need not do that.',
+    answers: ['people', 'leaving'], extra: ['enemies', 'entering'],
+    mistakes: [{ put: 'enemies', say: 'The guards watched for people going west. Were those enemies?' }, { put: 'entering', say: 'Which way did the doctors and teachers go?' }],
+    why: 'Force can close a street in a night. That people had to be kept in is the sign of what was missing.' } },
 ] }
 
 export const EXAMPLE_LESSONS: Record<Teaching, ExampleLesson> = { code, language, maths, science, history, writing: history, other: science }

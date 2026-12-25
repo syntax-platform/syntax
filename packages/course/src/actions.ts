@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { Course, PageContent, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
 import { DOES } from './directions.js'
 import { listOps, type OpCall } from './ops.js'
-import { PlanInput, PlannedWord } from './plan.js'
+import { Look, PlanInput, PlannedWord } from './plan.js'
 import { ROUTES } from './routes.js'
 
 /**
@@ -281,6 +281,7 @@ export const ACTIONS = {
       courseId: z.string().min(1).max(64).describe('From plan_course.'),
       lessonId: z.string().min(1).max(64).describe('From the last answer.'),
       pages: z.unknown().optional().describe('The pages in order.'),
+      check: z.array(Look).max(20).optional().describe('When a lesson is held: what you found on each page.'),
       words: z.array(PlannedWord).max(12).optional().describe('New words this lesson explains that the plan did not have.'),
     }),
     answer: z.object({ courseId: z.string(), version: Version, text: z.string(), change: Change.optional() }),
@@ -476,10 +477,11 @@ const INPUT = 'What read_kind says this kind takes.'
 function short({ zodSchema, jsonSchema, path }: { zodSchema: unknown; jsonSchema: Record<string, unknown>; path: (string | number)[] }) {
   if (jsonSchema.minLength === 1) delete jsonSchema.minLength
   // Ids are copied from an answer, and nobody counts to 40: the refusal says it when it happens.
-  if (jsonSchema.maxLength === 64) delete jsonSchema.maxLength
+  if (Number(jsonSchema.maxLength) <= 80 || jsonSchema.maxLength === 600) delete jsonSchema.maxLength
   delete jsonSchema.maxItems
   delete jsonSchema.default
   if (jsonSchema.maximum === Number.MAX_SAFE_INTEGER) delete jsonSchema.maximum
+  if (jsonSchema.minimum === Number.MIN_SAFE_INTEGER) delete jsonSchema.minimum
   if (zodSchema === PageContent) {
     for (const key of Object.keys(jsonSchema)) delete jsonSchema[key]
     Object.assign(jsonSchema, { type: 'object', description: BEFORE })
@@ -512,7 +514,7 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
   }
   if (name === 'write_lesson') {
     properties.pages = {
-      type: 'array', minItems: 1, description: 'The pages in order, 7 to 9. After a refusal, only the pages you change.',
+      type: 'array', description: 'The pages in order, 7 to 9. After a refusal, only the pages you change.',
       items: { type: 'object', required: ['kind', 'input'], properties: { at: { type: 'integer', description: 'After a refusal only: its number.' }, kind: { type: 'string' }, before: { type: 'array', items: { type: 'object', description: BEFORE } }, input: { type: 'object', description: 'What this kind takes, as plan_course showed. read_kind has the rest.' } } },
     }
   }

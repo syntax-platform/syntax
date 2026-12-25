@@ -51,12 +51,12 @@ A lesson is 7 to 9 pages in this shape:
 On every page:
 
 - Nobody can work out a foreign word, a date or a new symbol. Show it with its meaning in `before`, on the page that uses it.
-- The question is one sentence of about ten words. All it needs is on this page; the learner cannot see the last one.
-- On half the questions the learner makes the answer: keypad, fill-gaps, put-in-order, build-from-tiles, plot, write-code.
+- The question is one sentence of about ten words, and the whole page under 40 with its choices. All it needs is on this page; the learner cannot see the last one.
+- On more than half the questions the learner makes the answer: keypad, fill-gaps, put-in-order, build-from-tiles, plot, write-code.
 - A wrong choice is what somebody who half understands would say, and about as long as the right one. Its `hint` says what they did and where to look, never the answer: "That counts the 5 too. Is 5 less than 5?"
-- `why` is the reason, with what is on this page in it: "18 is not more than 20, so the fee is 4."
+- Write `why` straight after the question: work the answer out there, from what is on this page ("18 is not more than 20, so the fee is 4"), and only then the answer and the choices.
+- A rule says when it holds. "Always", "every" and "only" are nearly always wrong.
 - Short everyday words. A choice is under 60 characters. No talk about the course or the lesson.
-- Before you send it, answer every question yourself from what is on the page. Could a second answer be right?
 
 ## Look back
 
