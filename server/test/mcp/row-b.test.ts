@@ -132,8 +132,8 @@ it('Row B: real MCP client, real card parser + bundle, and real Create live feed
     assert.equal(listRes.body.courses[0].id, snap1.courseId)
     assert.equal(listRes.body.courses[0].status, 'draft')
     assert.equal(listRes.body.courses[0].lastAi, 'Claude')
-    assert.equal(runsRes.body.runs.length, 1)
-    assert.equal(runsRes.body.runs[0].id, snap1.runId)
+    // Making a course whole is a run of its own; what came after it that day is another.
+    assert.deepEqual(runsRes.body.runs.map((run: { id: string }) => run.id), [snap2.runId, snap1.runId])
     assert.equal(runsRes.body.runs[0].aiName, 'Claude')
     assert.equal(runsRes.body.runs[0].status, 'finished')
     assert.equal(changesRes.body.changes.length, 2)

@@ -52,31 +52,45 @@ async function connectMcp(base: string, accessToken: string) {
   }
 }
 
-it('1. a session id is worth nothing to anyone else: another connection sending it gets a run of its own', async () => {
+it("1. one connection's day on one course is a run, and no other connection or account reaches it, with its session or its name", async () => {
   const ann = await t.connect('user_hostile_ann', 'Claude')
   const annToo = await t.connect('user_hostile_ann', 'ChatGPT')
   const bob = await t.connect('user_hostile_bob', 'Gemini')
   const sessionId = await initRawSession(t.base, ann.tokens.access_token)
-  const runWith = async (token: string, id: string) => {
+  const call = async (token: string, session: string, name: string, args: object) => {
     const res = await fetch(`${t.base}/mcp`, {
       method: 'POST',
-      headers: MCP_HEADERS(token, { 'mcp-session-id': sessionId }),
-      body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'create_course', arguments: { course: sampleCourse(id) } } }),
+      headers: MCP_HEADERS(token, { 'mcp-session-id': session }),
+      body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: args } }),
     })
     assert.equal(res.status, 200)
-    return /"runId":"(mcp_[0-9a-f]{32})"/.exec(await res.text())![1]!
+    const text = await res.text()
+    return JSON.parse(/^data: (.*)$/m.exec(text)?.[1] ?? text).result
   }
-  const annRun = await runWith(ann.tokens.access_token, 'session-ann')
-  assert.equal(await runWith(ann.tokens.access_token, 'session-ann-2'), annRun, 'one session is one run')
-  assert.notEqual(await runWith(annToo.tokens.access_token, 'session-ann-3'), annRun)
-  assert.notEqual(await runWith(bob.tokens.access_token, 'session-bob'), annRun)
-  // Naming Ann's run outright does not reach it either.
-  const res = await fetch(`${t.base}/mcp`, {
-    method: 'POST',
-    headers: MCP_HEADERS(bob.tokens.access_token, { 'mcp-session-id': sessionId }),
-    body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'undo_run', arguments: { runId: annRun } } }),
-  })
-  assert.match(await res.text(), /belongs to someone else/)
+  const make = async (id: string) => (await call(ann.tokens.access_token, sessionId, 'create_course', { course: sampleCourse(id) })).structuredContent as { courseId: string; runId: string }
+  const slopes = await make('session-ann')
+  const other = await make('session-ann-2')
+  const edit = async (token: string, session: string, courseId: string, words: string) => {
+    const done = await call(token, session, 'edit_course', { courseId, ops: [setText('steeper', 'compare', words)] })
+    assert.notEqual(done.isError, true, JSON.stringify(done.content))
+    return done.structuredContent.runId as string
+  }
+  const annRun = await edit(ann.tokens.access_token, sessionId, slopes.courseId, 'One')
+  assert.equal(await edit(ann.tokens.access_token, await initRawSession(t.base, ann.tokens.access_token), slopes.courseId, 'Two'), annRun, 'a new session goes on with the same run')
+  assert.notEqual(await edit(ann.tokens.access_token, sessionId, other.courseId, 'One'), annRun, 'another course is another run')
+  assert.notEqual(await edit(annToo.tokens.access_token, sessionId, slopes.courseId, 'Three'), annRun, 'another AI of the same person has its own')
+
+  // Sending Ann's session and naming her runs outright does not reach them either, and says nothing of whether they exist.
+  const before = (await t.call('GET', `/api/courses/${slopes.courseId}`, 'user_hostile_ann')).body
+  for (const [who, token] of [['another AI', annToo.tokens.access_token], ['another account', bob.tokens.access_token]] as const) {
+    const answers = await Promise.all([annRun, slopes.runId, 'day_0123456789abcdef0123456789abcdef'].map(runId => call(token, sessionId, 'undo_run', { runId })))
+    for (const answer of answers) {
+      assert.equal(answer.isError, true, who)
+      assert.deepEqual(answer.content, answers[2].content, who)
+    }
+    assert.match(answers[0].content[0].text, /not a run of yours/)
+  }
+  assert.deepEqual((await t.call('GET', `/api/courses/${slopes.courseId}`, 'user_hostile_ann')).body, before)
 })
 
 it('2. refuses what is not a session: an unknown id (404), no id (400) and a broken message (400)', async () => {
@@ -182,7 +196,10 @@ it('7. a conversation carries on through a server restart, in the same run, with
     const ai = await first.connect(ann, 'Claude')
     const mcp1 = await connectMcp(first.base, ai.tokens.access_token)
     const createRes = await mcp1.client.callTool({ name: 'create_course', arguments: { course: sampleCourse('mcp-restart') } })
-    const { courseId, runId } = createRes.structuredContent as { courseId: string; runId: string }
+    const { courseId } = createRes.structuredContent as { courseId: string }
+    const edited = await mcp1.client.callTool({ name: 'edit_course', arguments: { courseId, ops: [setText('steeper', 'compare', 'Before the restart')] } })
+    const { runId } = edited.structuredContent as { runId: string }
+    assert.match(runId, /^day_/)
     const oldSessionId = mcp1.transport.sessionId!
     await mcp1.client.close().catch(() => undefined)
     await first.close()

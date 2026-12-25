@@ -107,5 +107,10 @@ it('takes an AI from its request to a finished course, telling it each next step
   assert.equal(JSON.stringify(lessons).includes('"at"'), false)
   const { entries } = (await t.call('GET', `/api/courses/${courseId}/session`, cat)).body
   assert.ok(entries.some((entry: { kind: string; text: string }) => entry.kind === 'asked' && entry.text.includes('Why does my bike rust?')))
+
+  // All its lessons are one run, as each answer said, so the course made that day goes whole.
+  const run = /runId: (\S+) \(for undo_run: all .+ did to this course that day/.exec(first.text)![1]!
+  assert.match((await call('undo_run', { runId: run })).text, /^Undid 1 course\.\nThat was all .+ did to this course that day/)
+  assert.equal((await t.call('GET', `/api/courses/${courseId}`, cat)).status, 404)
   await client.close()
 })

@@ -116,8 +116,9 @@ it('connects a real MCP client, lists ~8 KB of tools, builds a course with every
     // Tool result _meta.syntax carries full CourseJobSnapshot for the chat card.
     const createMeta = (createRes._meta as any)?.syntax as CourseJobSnapshot
     assert.ok(createMeta, 'tool result must carry _meta.syntax')
-    const runId = createMeta.runId
-    assert.match(runId, /^mcp_/)
+    const madeRun = createMeta.runId
+    assert.equal(created.runId, madeRun)
+    assert.match((createRes.content as any)[0].text, /only the making of this course/)
     assert.equal(createMeta.aiName, 'Claude')
     assert.equal(createMeta.connected, true)
     assert.equal(createMeta.courseId, courseId)
@@ -150,7 +151,9 @@ it('connects a real MCP client, lists ~8 KB of tools, builds a course with every
     assert.match((editRes.content as any)[0].text, /Saved version 2 of "All Kinds Course"/)
     const edited = editRes.structuredContent as { courseId: string; version: number; runId: string }
     assert.equal(edited.version, 2)
-    assert.equal(edited.runId, runId)
+    assert.match(edited.runId, /^day_/)
+    assert.notEqual(edited.runId, madeRun)
+    assert.match((editRes.content as any)[0].text, new RegExp(`runId: ${edited.runId} \\(for undo_run: all Claude did to this course that day`))
     const editMeta = (editRes._meta as any)?.syntax as CourseJobSnapshot
     assert.equal(editMeta.courseId, courseId)
     assert.equal(editMeta.active?.lessonId, 'lesson-all')
@@ -190,8 +193,10 @@ it('connects a real MCP client, lists ~8 KB of tools, builds a course with every
     })
     assert.equal(bobEdit.isError, true)
 
-    // 6. Undo the entire MCP run -> course moves to Removed.
-    const undoToolRes = await mcpAnn.client.callTool({ name: 'undo_run', arguments: { runId } })
+    // 6. The run of the making was only that: with work after it, the course stays. The day's edits come back as one.
+    const tooMuch = await mcpAnn.client.callTool({ name: 'undo_run', arguments: { runId: madeRun } })
+    assert.match((tooMuch.content as any)[0].text, /Undid 0 courses\. Kept 1/)
+    const undoToolRes = await mcpAnn.client.callTool({ name: 'undo_run', arguments: { runId: edited.runId } })
     assert.notEqual(undoToolRes.isError, true)
     assert.match((undoToolRes.content as any)[0].text, /Undid 1 course/)
     const undoRes = undoToolRes.structuredContent as { undone: { id: string }[]; kept: unknown[] }
@@ -199,7 +204,9 @@ it('connects a real MCP client, lists ~8 KB of tools, builds a course with every
     assert.equal(undoRes.undone[0]!.id, courseId)
     assert.deepEqual(undoRes.kept, [])
     const afterUndo = await mcpAnn.client.callTool({ name: 'read_course', arguments: { courseId } })
-    assert.equal(afterUndo.isError, true)
+    assert.notEqual(afterUndo.isError, true)
+    const asMade = parseJson(afterUndo).course
+    assert.deepEqual([asMade.lessons[0].name, asMade.lessons[0].pages.length], ['Every Kind', allKindNames.length])
 
     // 7. Disconnecting Ann's AI immediately invalidates its live MCP session.
     const conns = (await t.call('GET', '/api/connections', ann)).body.connections
@@ -234,7 +241,7 @@ it('gives a small AI actionable refusals on the first try across two independent
       const bullet = badText.split('\n').find(l => l.startsWith('- id:'))!
       assert.equal(bullet.indexOf('lowercase'), bullet.lastIndexOf('lowercase'), `duplicate fix text: ${bullet}`)
 
-      // Discover kind from list_kinds + read_kind, create course, edit, then undo with wrong runId -> told its session runId.
+      // Discover kind from list_kinds + read_kind, create course, edit, then undo with a wrong runId -> told where the right one is.
       const kinds = parseJson(await mcp.client.callTool({ name: 'list_kinds', arguments: {} }))
       const firstKind = kinds.kinds[0].kind as string
       const kindInfo = parseJson(await mcp.client.callTool({ name: 'read_kind', arguments: { kind: firstKind } }))
@@ -253,14 +260,13 @@ it('gives a small AI actionable refusals on the first try across two independent
 
       const wrongRun = await mcp.client.callTool({ name: 'undo_run', arguments: { runId: 'guessed-run' } })
       assert.equal(wrongRun.isError, true)
-      const match = /Your current session runId is "([^"]+)"/.exec((wrongRun.content as any)[0].text)
-      assert.ok(match, 'refusal should tell the AI its current session runId')
+      assert.match((wrongRun.content as any)[0].text, /Send the runId that the answer to your own change gave/)
 
-      // Acting on that refusal succeeds on the first retry.
-      const undoneRes = await mcp.client.callTool({ name: 'undo_run', arguments: { runId: match[1] } })
+      // Acting on that refusal succeeds on the first retry, and takes back no more than that answer said.
+      const said = /runId: (\S+) \(for undo_run: only the making of this course\)/.exec((createdRes.content as any)[0].text)!
+      const undoneRes = await mcp.client.callTool({ name: 'undo_run', arguments: { runId: said[1] } })
       assert.notEqual(undoneRes.isError, true)
-      // The course made to try publishing, and the one made after it.
-      assert.equal((undoneRes.structuredContent as { undone: unknown[] }).undone.length, 2)
+      assert.deepEqual((undoneRes.structuredContent as { undone: { id: string }[] }).undone.map(one => one.id), [(createdRes.structuredContent as any).courseId])
     } finally {
       await mcp.close()
     }
