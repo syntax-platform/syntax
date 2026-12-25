@@ -113,13 +113,15 @@ const maths: ExampleLesson = { name: 'Which Gym Is Cheaper?', level: 'middle-sch
   text(
     'For $x$ visits you pay $5x + 20$: 5 for every visit, and 20 once, however often you go.',
   ),
-  { kind: 'change-and-see', before: scene('Another gym is free to join and asks 10 a visit.'), input: {
-    prompt: 'Slide to where both gyms cost the same.',
-    controls: [{ name: 'visits', min: 0, max: 8 }],
-    results: [{ name: 'joined', label: 'Join for 20, then 5', formula: '20 + 5 * visits', unit: '$' }, { name: 'free', label: 'Free to join, then 10', formula: '10 * visits', unit: '$' }],
-    goal: 'joined = free',
-    why: 'At 4 visits both cost 40 dollars. Each visit after that costs 10 at one gym and 5 at the other.' } },
-  { kind: 'keypad', before: scene('Without sliding, one step a line:\n\n$10x = 5x + 20$\n\nTake $5x$ from both sides: $5x = 20$\n\nDivide both sides by 5: $x = 4$'), input: {
+  { kind: 'keypad', before: scene('Another gym is free to join and asks 10 a visit. The first one still asks 20 to join, then 5 a visit.'), input: {
+    prompt: 'For 3 visits, how many dollars cheaper is the free gym?', sameAs: '5', form: 'number',
+    mistakes: [{ entry: '15', say: 'You left out the 20 that the first gym asks for joining.' }, { entry: '30', say: 'That is what the free gym costs. How much is the other one?' }],
+    whyRight: 'The free gym costs $10 \\times 3 = 30$ and the first one $20 + 15 = 35$.' } },
+  { kind: 'keypad', before: scene('The same two gyms: 20 to join and 5 a visit, or free to join and 10 a visit.'), input: {
+    prompt: 'At how many visits do both cost the same?', sameAs: '4', form: 'number',
+    mistakes: [{ entry: '2', say: 'At 2 visits the free gym costs 20, which pays only for joining the other one.' }],
+    whyRight: 'Each visit costs 5 less at the first gym, so 4 visits win back the 20 for joining. Both cost 40.' } },
+  { kind: 'keypad', before: scene('The same two gyms with letters, one step a line:\n\n$10x = 5x + 20$\n\nTake $5x$ from both sides: $5x = 20$\n\nDivide both sides by 5: $x = 4$'), input: {
     prompt: 'Now you: $8x = 3x + 30$. What is $x$?', sameAs: '6', form: 'number',
     mistakes: [{ entry: '30/11', say: 'You added $3x$ to the left, and it still stands on the right.' }, { entry: '30', say: 'That is $5x$. You want one $x$.' }],
     whyRight: 'Take $3x$ from both sides: $5x = 30$. Divide by 5: $x = 6$. Check: $48 = 18 + 30$.' } },
@@ -145,9 +147,14 @@ const puzzles: ExampleLesson = { name: 'Cross It Out', level: 'beginner', pages:
       { id: 'none', label: 'Nothing yet', hint: 'The clues cross out Monday and Thursday.' },
     ],
     why: 'Monday and Thursday are crossed out. Tuesday and Wednesday are left.' } },
-  { kind: 'solve-clues', input: {
-    prompt: 'Now find the day of each friend.', things: ['Cleo', 'Amir', 'Dov', 'Bea'], places: ['Monday', 'Tuesday', 'Wednesday', 'Thursday'],
-    clues: ['Amir is not Monday or Thursday', 'Cleo is not next to Dov'] } },
+  { kind: 'fill-gaps', before: scene('The same four friends. Amir is not on Monday or Thursday.\n\nOne clue more: Bea has Wednesday.'), input: {
+    prompt: 'Which day is Amir\'s now?', text: 'Amir waters on ___.', answers: ['Tuesday'], extra: ['Monday', 'Wednesday', 'Thursday'],
+    mistakes: [{ put: 'Wednesday', say: 'That day is Bea\'s, and each friend has a day alone.' }, { put: 'Monday', say: 'The first clue crosses out Monday for Amir.' }, { put: 'Thursday', say: 'The first clue crosses out Thursday for Amir.' }],
+    why: 'Tuesday and Wednesday were left for Amir. Bea takes Wednesday, so only Tuesday is left.' } },
+  { kind: 'match-pairs', before: scene('Amir has Tuesday and Bea has Wednesday.\n\nThe last clue: Cleo is not on Monday.'), input: {
+    prompt: 'Give every friend a day.',
+    pairs: [{ id: 'cleo', left: 'Cleo', right: 'Thursday' }, { id: 'amir', left: 'Amir', right: 'Tuesday' }, { id: 'dov', left: 'Dov', right: 'Monday' }, { id: 'bea', left: 'Bea', right: 'Wednesday' }],
+    why: 'Monday and Thursday are left, and Cleo cannot have Monday. So Cleo has Thursday, and Monday goes to Dov.' } },
   text(
     'Everybody has one day. So when all days but one are crossed out for somebody, that one is theirs, and you can cross it out for the others.',
   ),
@@ -159,9 +166,10 @@ const puzzles: ExampleLesson = { name: 'Cross It Out', level: 'beginner', pages:
     prompt: 'Which places can Lena have?', answers: ['b', 'c', 'd'],
     choices: [{ id: 'a', label: '1st', hint: 'You put Lena first, and Kai speaks before her.' }, { id: 'b', label: '2nd' }, { id: 'c', label: '3rd' }, { id: 'd', label: '4th' }],
     why: 'Kai speaks before her, so 1st is out. In 2nd, 3rd or 4th there is room for Kai ahead of her.' } },
-  { kind: 'solve-clues', input: {
-    prompt: 'Five shops, one on each floor. Which is where?', things: ['Books', 'Shoes', 'Toys', 'Hats', 'Tea'], places: ['Floor 1', 'Floor 2', 'Floor 3', 'Floor 4', 'Floor 5'],
-    clues: ['Toys is not next to Books', 'Tea is after Hats'] } },
+  { kind: 'put-in-order', before: scene('Five shops, one on each floor.\n\nTea is on floor 3. Toys is right above Tea.\n\nBooks is not on floor 1 or floor 5. Hats is above Shoes.'), input: {
+    prompt: 'Put the shops in order, floor 1 first.',
+    items: [{ id: 'shoes', label: 'Shoes' }, { id: 'books', label: 'Books' }, { id: 'tea', label: 'Tea' }, { id: 'toys', label: 'Toys' }, { id: 'hats', label: 'Hats' }],
+    why: 'Tea is 3 and Toys is 4, so 1, 2 and 5 are left. Books can only be 2. Hats is above Shoes, so Hats is 5 and Shoes is 1.' } },
   { kind: 'choose-one', before: scene('Four runners, 1st to 4th, no ties.\n\nNoor is not 1st. Noor is not 2nd. Otto is 4th.'), input: {
     prompt: 'What is sure about Noor?', answer: 'third',
     choices: [
@@ -180,12 +188,17 @@ const science: ExampleLesson = { name: 'Cold After a Warm Swim', level: 'middle-
       { id: 'same', label: 'Both the same', hint: 'The air is the same for both. Their skin is not.' },
     ],
     why: 'The only difference is the water on Ben, so the water must be cooling him.' } },
-  { kind: 'change-and-see', before: scene('The pool was warm and the air is 25 °C. What makes Ben shiver?'), input: {
-    prompt: 'Make it feel colder than 18 °C to Ben.',
-    controls: [{ name: 'skin', choices: ['Dry', 'Wet'] }, { name: 'wind', min: 0, max: 30, step: 10, unit: 'km/h' }],
-    results: [{ name: 'feels', label: 'Feels like', formula: "25 - if(skin = 'Wet', 4 + wind / 5, wind / 15)", unit: '°C' }],
-    goal: 'feels < 18',
-    why: 'Dry skin only gets down to 23 °C, even in a wind of 30. Wet skin feels 17 °C in a wind of 20.' } },
+  { kind: 'choose-one', before: scene('A dry thermometer hangs beside the pool. It shows 25 °C, as warm as the air. Somebody turns a fan on it.'), input: {
+    prompt: 'What does the thermometer show now?', answer: 'same',
+    choices: [
+      { id: 'same', label: 'Still 25 °C' }, { id: 'less', label: 'Less than 25 °C', hint: 'A fan feels cool on you, but your skin is damp. The thermometer is dry.' },
+      { id: 'more', label: 'More than 25 °C', hint: 'That needs air warmer than 25 °C, and the fan only moves the air that is there.' },
+    ],
+    why: 'The air that blows on it is 25 °C too. Wind alone does not make a dry thing colder than the air.' } },
+  { kind: 'put-in-order', before: scene('Three thermometers in the same air of 25 °C. Two of them have a wet cloth round them.'), input: {
+    prompt: 'Which shows least? Put the coldest first.',
+    items: [{ id: 'both', label: 'Wet, with a fan' }, { id: 'wet', label: 'Wet, no fan' }, { id: 'dry', label: 'Dry, with a fan' }],
+    why: 'The dry one stays at 25 °C. Both wet ones fall below it, and the fan makes the wet one colder still.' } },
   text(
     'The fastest particles of water break away into the air as a gas, so the water left behind is colder. That is **evaporation**, and wind speeds it up.',
   ),
