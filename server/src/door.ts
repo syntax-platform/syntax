@@ -74,7 +74,7 @@ const WORK: Record<ActionName, Work> = {
     }
     return settle(courses.lessonOf(row.document, row.version, lessonId))
   },
-  list_kinds: () => answer(courses.kindList()),
+  list_kinds: (_db, _caller, actor) => answer(courses.kindList(actor)),
   // The skills, for the AI apps that do not read skills. With no topic: how to change a course, because plan_course hands
   // out the rest a step at a time, and an AI that reads all of it first pays for every word twice.
   guide: (_db, _caller, _actor, { topic }) => {
@@ -85,7 +85,7 @@ const WORK: Record<ActionName, Work> = {
     if (unknown.length || !asked.length) return { ok: false, status: 404, error: `No guide topic "${unknown.join(', ')}". The topics are: ${topics.map(t => t.topic).join(', ')}.` }
     return answer({ topics, text: asked.map(name => GUIDE_TOPICS.find(entry => entry.topic === name)!.text).join('\n\n') })
   },
-  read_kind: (_db, _caller, _actor, { kind }) => settle(courses.kindOf(kind)),
+  read_kind: (_db, _caller, actor, { kind }) => settle(courses.kindOf(kind, actor)),
   check_course: (_db, _caller, actor, { course }) => answer(courses.checkWholeCourse(course, actor)),
   plan_course: async (db, _caller, actor, input) => settle(await planCourse(db, actor, input as Parameters<typeof planCourse>[2])),
   write_lesson: async (db, _caller, actor, input) => settle(await writeLesson(db, actor, input as Parameters<typeof writeLesson>[2])),

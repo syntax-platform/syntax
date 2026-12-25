@@ -1,6 +1,6 @@
 import { useLab } from '../core/labs'
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { ViewRegistry, type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput,
+import { ViewRegistry, type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput, type PassageInput,
   type LessonAction, type LessonReading } from '@syntax-platform/course'
 import { Question, Setting } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
@@ -22,6 +22,7 @@ import { PlotPage } from '../lesson/parts/plot/PlotPage'
 import { ChangeAndSeePage } from '../lesson/parts/change-and-see/ChangeAndSee'
 import { SolveCluesPage } from '../lesson/parts/solve-clues/SolveClues'
 import { ReadCodePage } from '../lesson/parts/code/ReadCode'
+import { PassagePage } from '../lesson/parts/passage/PassagePage'
 import { WriteCodePage } from '../lesson/parts/code/WriteCode'
 import '../ui/key/key.css'
 import '../lesson/sizes.css'
@@ -126,6 +127,7 @@ function ChooseOnePage({ input, before, context }: { input: ChooseOneInput; befo
 
 const sitePageViews = new ViewRegistry<PageRender>()
   .registerPage('text', page => () => <TextPage input={page.input as TextInput} />)
+  .registerPage('passage', page => context => <PassagePage input={page.input as PassageInput} context={context} />)
   .registerPage('choose-one', page => context => <ChooseOnePage input={page.input as ChooseOneInput} before={page.before ?? []} context={context} />)
   .registerPage('choose-many', page => context => <ChooseManyPage page={page} context={context} />)
   .registerPage('match-pairs', page => context => <MatchPairsPage page={page} context={context} />)
@@ -150,7 +152,7 @@ export function useCodeButton(page: PageDoc | undefined): 'Run' | 'Check' | null
   return (page.input as { language?: string }).language === 'html' ? 'Check' : oneButton ? 'Run' : null
 }
 
-export function pageContext(state: LessonReading, send: (action: LessonAction) => void, host: Pick<PageContext, 'cue' | 'beforeCheck' | 'press'> = {}): PageContext {
+export function pageContext(state: LessonReading, send: (action: LessonAction) => void, host: Pick<PageContext, 'cue' | 'beforeCheck' | 'press' | 'onTurn'> = {}): PageContext {
   return {
     ...host,
     answer: {

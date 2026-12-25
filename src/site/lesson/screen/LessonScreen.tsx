@@ -2,7 +2,7 @@
 // learner has done lives in LessonEngine. This file only shows what it reads and sends what is pressed.
 import { useEscape, usePageEscape } from '../../core/escape'
 import { startTransition, useEffect, useRef, useState, type ReactNode } from 'react'
-import { DESIGNED_GRAPHS, LessonEngine, motionPage, type DesignedGraph, type LessonAction, type LessonReading } from '@syntax-platform/course'
+import { DESIGNED_GRAPHS, LessonEngine, motionPage, passageBefore, type DesignedGraph, type LessonAction, type LessonReading } from '@syntax-platform/course'
 import { logInfo, logWarn } from '../../core/log'
 import { MedalOverlay } from '../../library/medal/MedalOverlay'
 import { siteCourseKinds } from '../../course/kinds'
@@ -17,10 +17,12 @@ import { ownsEnter } from './ownEnter'
 import { LessonMenu } from './LessonMenu'
 import { Note, noteFor, type NoteWords } from './Note'
 import { LessonStage } from './LessonStage'
-import type { PageWork } from '../../course/pageTypes'
 import type { WriteCodeInput } from '@syntax-platform/course/parts/write-code/declaration'
 import { whenIdle } from '../../core/whenIdle'
 import { fetchCodeTools } from '../parts/code/WriteCode'
+import type { PageContext, PageTurn, PageWork } from '../../course/pageTypes'
+import { useLookBack } from '../parts/passage/LookBack'
+import { TurnFoot } from '../parts/passage/TurnFoot'
 import { useKeyboardRoom } from '../../ui/useKeyboardRoom'
 import { SiteToaster } from '../../notice/SiteToaster'
 import { playLessonSound } from './sound'
@@ -89,10 +91,14 @@ export function LessonScreen({
   const restHeight = useRef(0)
   const [onRest] = useState(() => (height: number) => { restHeight.current = height })
   const body = useRef<ReactNode>(null)
-  const [gone, setGone] = useState<{ key: string; height: number; said: string; body: ReactNode } | null>(null)
+  const [gone, setGone] = useState<{ key: string; height: number; said: string; beside: boolean; body: ReactNode } | null>(null)
   const [made, setReady] = useState<{ after: string; reading: LessonReading; height: number } | null>(null)
   const ready = made?.after === `${pageKey} ${phase}` ? made : null
   const readyRuns = useCodeButton(ready?.reading.page)
+  /** A long text is read in pages, and the button turns them. Each page says so for itself, seen or not. */
+  const [turns, setTurns] = useState<Record<string, PageTurn | null>>({})
+  const turn = turns[pageKey] ?? null
+  const lookBack = useLookBack(lesson?.pages, page, pageKey)
   const openHint = (at: number | null) => {
     setHintAt(at)
     if (at !== null) setLastHint(at)
@@ -109,7 +115,7 @@ export function LessonScreen({
     const next = engine.send(action)
     if (action.type === 'continue') {
       const old = lessonRoot.current?.querySelector<HTMLElement>('.sx-lesson-stage[data-stand=here]')
-      if (old && typeof old.animate === 'function') setGone({ key: pageKey, height: old.offsetHeight, said, body: body.current })
+      if (old && typeof old.animate === 'function') setGone({ key: pageKey, height: old.offsetHeight, said, beside: !!lookBack.beside, body: body.current })
     }
     if (keyOf(next) !== pageKey) turned.current = true
     latest.current = next
@@ -173,6 +179,8 @@ export function LessonScreen({
       const height = restHeight.current
       if (!height) return
       const next = engine.ahead()
+      // A long text, and what stands beside it, is laid out for the frame it has when it is read.
+      if (next.page && (next.page.kind === 'passage' || passageBefore(lesson?.pages ?? [], next.page.id))) return
       startTransition(() => setReady({ after: `${pageKey} ${phase}`, reading: next, height }))
     }, READY_MS)
     return () => window.clearTimeout(timer)
@@ -187,9 +195,14 @@ export function LessonScreen({
   }
 
   // Some pages do their own work before they are judged: written code is run. The press waits for it.
-  const [hosts] = useState(() => new Map<string, { cue(): void; beforeCheck(work: PageWork | null): void; work: PageWork | null }>())
+  const [hosts] = useState(() => new Map<string, Pick<PageContext, 'cue' | 'beforeCheck' | 'onTurn'> & { work: PageWork | null }>())
   const hostOf = (key: string) => {
-    const host = hosts.get(key) ?? { cue: () => playCue.current(), beforeCheck: work => { host.work = work }, work: null }
+    const host = hosts.get(key) ?? {
+      cue: () => playCue.current(),
+      beforeCheck: work => { host.work = work },
+      onTurn: turn => setTurns(now => ({ ...now, [key]: turn })),
+      work: null,
+    }
     hosts.set(key, host)
     return host
   }
@@ -235,6 +248,10 @@ export function LessonScreen({
       }
       return
     }
+    if (turn?.next && now.button === 'Continue') {
+      playLessonSound('press', soundOn)
+      return turn.next()
+    }
     if (now.button === 'Try Again' || now.button === 'Continue') {
       const next = send({ type: now.button === 'Try Again' ? 'try-again' : 'continue' })
       playLessonSound(next.phase === 'done' ? 'finish' : 'press', soundOn)
@@ -262,6 +279,8 @@ export function LessonScreen({
       if (!choice || choice.disabled || choice.getAttribute('aria-disabled') === 'true') return
       event.preventDefault()
       choice.click()
+      // The passage's card had the keyboard back from its sheet. Enter is now for the answer.
+      target?.closest<HTMLElement>('.sx-passage-link')?.blur()
       return
     }
     if (event.key !== 'Enter' || event.repeat || ownsEnter(target)) return
@@ -299,6 +318,7 @@ export function LessonScreen({
   const label = retryFinish ? 'Try Saving Again'
     : empty || (button === 'Finish Course' && !allFinished) ? backLabel
     : button === 'Finish Course' ? 'See Your Card'
+    : turn?.next && button === 'Continue' ? 'Next Page'
     : runs && (button === 'Check' || button === 'Try Again') ? runs : button
   const waiting = button === 'Check' && !reading.canCheck && runs !== 'Run'
   const canHint = hints.length > 0 && (phase === 'ask' || phase === 'hint')
@@ -320,6 +340,7 @@ export function LessonScreen({
     return (
       <>
         {at.repeat ? <p className="sx-lesson-task" data-testid={live ? 'lesson-task' : undefined}>One more go at this</p> : null}
+        {live ? lookBack.link : null}
         <div className="sx-lesson-page" data-testid={live ? 'lesson-page' : undefined} data-kind={at.page.kind}>{renderPage(at.page, context)}</div>
       </>
     )
@@ -328,8 +349,8 @@ export function LessonScreen({
   const colors = courseColorVars(course.cover.hue)
   const shared = { arrives: true, onRest, onGone: () => setGone(null) }
   const stages = [
-    ...(gone && gone.key !== pageKey ? [{ ...shared, key: gone.key, stand: 'gone' as const, height: gone.height, said: gone.said, children: gone.body }] : []),
-    { ...shared, key: pageKey, stand: 'here' as const, arrives: turned.current, said, end: ended ? colors : undefined, children: body.current },
+    ...(gone && gone.key !== pageKey ? [{ ...shared, key: gone.key, stand: 'gone' as const, height: gone.height, said: gone.said, beside: gone.beside, children: gone.body }] : []),
+    { ...shared, key: pageKey, stand: 'here' as const, arrives: turned.current, said, beside: !!lookBack.beside, end: ended ? colors : undefined, children: body.current },
     ...(ready ? [{ ...shared, key: keyOf(ready.reading), stand: 'ready' as const, height: ready.height, said: '', end: ready.reading.phase === 'done' ? colors : undefined, children: draw(ready.reading, false) }] : []),
   ]
 
@@ -356,6 +377,7 @@ export function LessonScreen({
       <SiteToaster lesson />
       <div className={ended ? 'sx-lesson-frame sx-course-colors' : 'sx-lesson-frame'} style={ended ? colors : undefined}>
         {(ended || ready?.reading.phase === 'done') && <div className="sx-lesson-ground" hidden={!ended} />}
+        {lookBack.beside}
         <div className="sx-lesson-stages">
           {stages.map(({ key: page, ...stage }) => <LessonStage key={page} {...stage} />)}
         </div>
@@ -376,6 +398,7 @@ export function LessonScreen({
                 key.current?.focus({ preventScroll: true })
               } } : null} />
           )}
+          <TurnFoot turn={turn} />
           <Key
             ref={key as React.Ref<HTMLButtonElement>}
             tone={ended ? 'white' : phase === 'right' ? 'right' : 'ink'}

@@ -12,6 +12,7 @@ import { plotKind } from './kinds/plot.js'
 import { readCodeKind } from './kinds/read-code.js'
 import { changeAndSeeKind } from './kinds/change-and-see.js'
 import { solveCluesKind } from './kinds/solve-clues.js'
+import { passageKind } from './kinds/passage.js'
 
 export { judge as judgeChooseMany } from './kinds/choose-many.js'
 export { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput } from './kinds/fill-gaps.js'
@@ -204,6 +205,7 @@ export function builtInKinds(): KindRegistry {
     .register(fillGapsKind)
     .register(changeAndSeeKind)
     .register(solveCluesKind)
+    .register(passageKind)
 }
 
 export type { ChooseManyInput } from './kinds/choose-many.js'
