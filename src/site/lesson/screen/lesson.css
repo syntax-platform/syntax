@@ -2,6 +2,8 @@
    Only the page scrolls. The shelf takes its room from the page, so it never covers an
    answer, and the button is the same box in the same place in every state. */
 .sx-lesson {
+  /* The typeface turns the x of 5x into a times sign. */
+  font-variant-ligatures: no-contextual;
   display: flex;
   flex-direction: column;
   height: calc(100dvh - var(--keyboard, 0px));

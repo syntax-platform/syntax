@@ -12,6 +12,8 @@ import { FigureView } from '../lesson/parts/core/FigureView'
 import { keypadPart } from '../lesson/parts/keypad'
 import { buildFromTilesPart } from '../lesson/parts/build-from-tiles'
 import { NumberLineView } from '../lesson/parts/figures/NumberLineView'
+import { DrawingFigure } from '../lesson/parts/drawing/DrawingView'
+import { TakeHoldPage } from '../lesson/parts/drawing/TakeHoldPage'
 import { DesignedGraph } from '../lesson/DesignedGraph'
 import { LOOK_OF, type AnswerLook, type PageAnswer, type PageContext } from './pageTypes'
 import { siteCourseKinds } from './kinds'
@@ -46,13 +48,14 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
     return (
       <>
         {before.map((item, i) => (item === lights ? null : <Content key={i} item={item} drawn={STILL} />))}
-        <PartTokens><SaidParts parts={input.parts} onTurn={context.onTurn} title={title} figure={lights?.figure} picture={lights && (lit => <Content item={lights} drawn={{ ...STILL, lit }} />)} /></PartTokens>
+        <PartTokens><SaidParts parts={input.parts} onTurn={context.onTurn} title={title} figure={lights?.figure} picture={lights && (lit => <Roomy item={lights}><Content item={lights} drawn={{ ...STILL, lit }} /></Roomy>)} /></PartTokens>
+
       </>
     )
   }
   return (
     <>
-      {before.map((item, i) => <Content key={i} item={item} drawn={STILL} />)}
+      {before.map((item, i) => <Roomy key={i} item={item}><Content item={item} drawn={STILL} /></Roomy>)}
       <div className="sx-page-text" data-testid="page-text">
         {title}
         <Paragraphs text={input.body ?? ''} />
@@ -172,7 +175,7 @@ interface Drawing {
   asks?: true
 }
 
-const DRAWINGS: Record<string, Drawing> = {
+export const DRAWINGS: Record<string, Drawing> = {
   text: { draw: (page, context) => <TextPage page={page} context={context} />, placesBefore: true },
   passage: { draw: (page, context) => <PassagePage input={page.input as PassageInput} context={context} /> },
   'choose-one': { draw: (page, context) => <ChooseOnePage page={page} context={context} />, placesBefore: true },
@@ -186,6 +189,7 @@ const DRAWINGS: Record<string, Drawing> = {
   'read-code': { draw: page => <PartTokens><ReadCodePage input={page.input as ReadCodeInput} /></PartTokens>, wide: true },
   'run-code': { draw: (page, context) => <PartTokens><RunCodePage page={page} context={context} /></PartTokens>, wide: true, asks: true },
   'write-code': { draw: (page, context) => <PartTokens><WriteCodePage page={page} context={context} /></PartTokens>, wide: true },
+  'take-hold': { draw: (page, context) => <TakeHoldPage page={page} context={context} />, wide: true },
   keypad: { draw: (page, context) => <PartPage page={page} context={context} part={keypadPart} />, asks: true },
   'build-from-tiles': { draw: (page, context) => <PartPage page={page} context={context} part={buildFromTilesPart} />, asks: true },
 }
@@ -252,11 +256,16 @@ function Content({ item, drawn }: { item: PageContent; drawn: Drawn }) {
   if ('picture' in item) return <img className="sx-page-picture" src={item.picture} alt={item.alt} />
   if ('figure' in item) {
     const { figure } = item
+    if (figure.type === 'drawing') return <DrawingFigure picture={figure} {...drawn} />
     if (figure.type === 'program') return <PartTokens><ProgramView figure={figure} lit={drawn.lit} /></PartTokens>
     return figure.type === 'number-line' ? <NumberLineView line={figure} {...drawn} /> : <PartTokens><FigureView figure={figure} {...drawn} /></PartTokens>
   }
   return <PlotPage raw={item.plot} context={{ answer, setAnswer }} />
 }
+
+/** A drawing fills the room it is given, so it has to be given one. */
+const Roomy = ({ item, children }: { item: PageContent; children: ReactNode }) =>
+  'figure' in item && item.figure.type === 'drawing' ? <div className="sx-page-view sx-lesson-view">{children}</div> : children
 
 /** Something to look at, which takes all the room there is. Code is read, and is as tall as its lines. */
 const isSeen = (item: PageContent) => 'picture' in item || ('figure' in item && item.figure.type !== 'code' && item.figure.type !== 'program')
@@ -280,7 +289,7 @@ export function renderPage(page: PageDoc, context: PageContext): ReactNode {
   if (drawing?.asks) return <Above value={aboveOf(page, context)}>{drawing.draw(page, context)}</Above>
   return (
     <>
-      {page.before?.map((item, i) => <Content key={i} item={item} drawn={drawnAnswer(page, context)} />)}
+      {page.before?.map((item, i) => <Roomy key={i} item={item}><Content item={item} drawn={drawnAnswer(page, context)} /></Roomy>)}
       {drawing ? drawing.draw(page, context) : (
         <p className="sx-page-note" role="status">
           This page is a "{page.kind}" page, which this version of Syntax cannot show yet. Continue to the next page.

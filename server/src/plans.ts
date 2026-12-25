@@ -2,7 +2,7 @@
 // and not in the course: it is the AI's working paper, and a learner never sees it.
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
-import { asPassage, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
+import { asPassage, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
 import { afterLesson, checkPlan, closedPlan, cluesMended, courseOf, howToMend, howToPlan, keyOf, lessonProblems, levelOf, mendPages, nextLesson, pagesNamed, planGoesOn, planKept, tidyPages, withoutExtras, wordsMet, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { applyCourseOps, checkWholeCourse, createCourse, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
@@ -128,6 +128,9 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   if (!Array.isArray(pages) || !pages.length) return fail(422, 'Send "pages": every page of this lesson, in order.')
   const whole = mendPages(draft, pages)
   if ('fix' in whole) return fail(422, `Nothing was saved. ${whole.fix}`)
+  const drawn = withPicturesLike(whole.pages)
+  if ('fix' in drawn) return fail(422, `Nothing was saved. ${drawn.fix}`)
+  whole.pages = drawn.pages
   const words = whole.mended ? [...draft!.words.filter(old => !sent.some(({ word }) => word === old.word)), ...sent] : sent
 
   const lesson = { id: lessonId, name: planned.name, pages: withoutExtras(tidyPages(whole.pages, `${plan.topic} ${plan.name}`), kinds) as LessonDoc['pages'] }

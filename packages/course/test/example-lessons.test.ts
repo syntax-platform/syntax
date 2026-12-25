@@ -13,7 +13,9 @@ describe.each([...SUBJECT_KEYS, 'puzzles'] as const)('the whole lesson shown for
   const { name, pages } = EXAMPLE_LESSONS[way]
   const subject: Teaching = way === 'puzzles' ? 'maths' : way
   const topic = way === 'puzzles' ? 'logic puzzles' : way
-  const planned = checkPlan({ subject, topic, learner: 'a beginner', name: `Try ${topic}`, goal: 'Do what this one lesson is about, alone.', lessons: [{ name, can: 'do it', teach: 'it', words: [], trap: 'it' }] })
+  // The name on the text page comes from the plan, in bold.
+  const words = pages.flatMap(({ kind, input }) => kind === 'text' ? [...String(input.body).matchAll(/\*\*(.+?)\*\*/g)].map(([, word]) => ({ word: word!, means: 'it' })) : [])
+  const planned = checkPlan({ subject, topic, learner: 'a beginner', name: `Try ${topic}`, goal: 'Do what this one lesson is about, alone.', lessons: [{ name, can: 'do it', asks: 'Why is it so?', teach: 'it', words, trap: 'it' }] })
   if (!planned.ok) throw new Error(planned.problems[0]!.message)
   const lesson = { id: planned.plan.lessons[0]!.id, name, pages: tidyPages(pages.map(page => ({ ...page, input: asSent(page.kind, page.input) }))) } as LessonDoc
   const course = { schemaVersion: 1, kind: 'course', id: 'example', name, description: 'One lesson.', subject: 'Other', lessons: [lesson] } as unknown as CourseDoc

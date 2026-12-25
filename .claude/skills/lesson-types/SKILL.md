@@ -16,7 +16,7 @@ so that the learner sees why.
 | Tap | press what is right | `choose-one`, `choose-many` |
 | Drag | pick it up, put it where it belongs | `build-from-tiles`, `fill-gaps`, `put-in-order`, `match-pairs` |
 | Type | a number or a formula, large, where it belongs | `keypad` |
-| Take hold | a point, a line or an end of the picture itself | `plot` |
+| Take hold | a point, a line or an end of the picture itself | `plot`, `take-hold` |
 | Code | write it, run it, see it | `write-code` |
 
 Every other way the best lessons use comes one after the other, the most used first. An AI is offered only those that are done.

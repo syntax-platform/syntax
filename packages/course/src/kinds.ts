@@ -15,6 +15,7 @@ import { readCodeKind } from './kinds/read-code.js'
 import { changeAndSeeKind } from './kinds/change-and-see.js'
 import { solveCluesKind } from './kinds/solve-clues.js'
 import { passageKind } from './kinds/passage.js'
+import { takeHoldKind } from './kinds/take-hold.js'
 
 export { judge as judgeChooseMany } from './kinds/choose-many.js'
 export { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput } from './kinds/fill-gaps.js'
@@ -88,6 +89,8 @@ export interface KindDeclaration<Input = unknown, Answer = unknown> {
   task: string
   /** The page's input. */
   input: z.ZodType<Input>
+  /** The input told in words, for a kind whose JSON Schema is too long to send. */
+  inWords?(): string
   /** A complete, correct input, used in the reference and as the starting point for a new page. */
   example: Input
   /** Short rules an author (or a small model) follows to use this kind well. */
@@ -255,6 +258,7 @@ export function builtInKinds(): KindRegistry {
     .register(changeAndSeeKind)
     .register(solveCluesKind)
     .register(passageKind)
+    .register(takeHoldKind)
 }
 
 export type { ChooseManyInput } from './kinds/choose-many.js'

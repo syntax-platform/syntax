@@ -75,8 +75,8 @@ it('takes an AI from its request to a finished course, telling it each next step
   const about = { subject: 'maths', topic: 'Counting rusty nails', learner: 'a 12 year old', asked: 'Why does my bike rust?' }
   const key = /key "([^"]+)"/.exec((await call('plan_course', about)).text)![1]
   const plan = { ...about, key, name: 'Why Things Rust', goal: 'Say what makes iron rust, and how to stop it.', lessons: [
-    { name: 'The Orange Bike', can: 'say what rust needs', teach: 'rust needs iron, water and air', trap: 'dry iron rusts too', words: [{ word: 'rust', means: 'the orange crust iron grows when wet' }] },
-    { name: 'Keep It Out', can: 'choose a way to stop it', teach: 'paint and oil keep water off', trap: 'wiping it once is enough', words: [] },
+    { name: 'The Orange Bike', can: 'say what rust needs', asks: 'Why does only one bike rust?', teach: 'rust needs iron, water and air', trap: 'dry iron rusts too', words: [{ word: 'rust', means: 'the orange crust iron grows when wet' }] },
+    { name: 'Keep It Out', can: 'choose a way to stop it', asks: 'Why does paint stop it?', teach: 'paint and oil keep water off', trap: 'wiping it once is enough', words: [] },
   ] }
   const kept = await call('plan_course', plan)
   const courseId = /courseId "([^"]+)"/.exec(kept.text)![1]

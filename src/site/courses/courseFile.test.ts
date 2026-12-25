@@ -1,6 +1,6 @@
 import { newCourse } from '@syntax-platform/course'
 import { expect, it } from 'vitest'
-import { readCourse } from './courseFile'
+import { readAddedCourse, readCourse } from './courseFile'
 
 const file = (body: string) => ({ ...newCourse('a-file', 'A File'), lessons: [{ id: 'one', name: 'One', pages: [{ id: 'read', kind: 'text', input: { body } }] }] })
 
@@ -16,5 +16,10 @@ it('adds a course with a passage or a long answer', () => {
     { id: 'q', kind: 'choose-one', input: { prompt: 'Which?', choices: [{ id: 'a', label: 'a'.repeat(121) }, { id: 'b', label: 'No.' }], answer: 'a' } },
     { id: 'p', kind: 'passage', input: { text: 'A short tale.' } },
   ]
-  expect(readCourse({ ...file(''), lessons: [{ id: 'one', name: 'One', pages }] }).ok).toBe(true)
+  expect(readAddedCourse({ ...file(''), lessons: [{ id: 'one', name: 'One', pages }] }).ok).toBe(true)
+})
+
+it('refuses a course with a drawing until the server can save one', () => {
+  const pages = [{ id: 'q', kind: 'text', before: [{ figure: { type: 'drawing', says: 'A dot.', draw: [{ type: 'point', at: [0, 0] }] } }], input: { body: 'A dot.' } }]
+  expect(readAddedCourse({ ...file(''), lessons: [{ id: 'one', name: 'One', pages }] })).toEqual({ ok: false, errors: ['This course needs a newer Syntax server to be saved.'] })
 })

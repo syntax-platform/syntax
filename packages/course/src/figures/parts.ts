@@ -2,6 +2,7 @@
 // one line in PARTS: the names it has, and how one is said to a listener. Its drawing is given the name as `lit`.
 import { z } from 'zod'
 import type { PageContent, PageDoc } from '../doc.js'
+import { drawingParts } from '../drawing/lights.js'
 import { programParts } from './program.js'
 
 export interface PartName { on: string; nth?: number }
@@ -26,12 +27,13 @@ export const byName = <F>(names: (figure: F) => readonly string[]): PartsOf<F> =
 
 const PARTS: { [T in Figure['type']]?: PartsOf<Extract<Figure, { type: T }>> } = {
   program: programParts,
+  drawing: drawingParts,
 }
 const partsOf = (figure: Figure) => PARTS[figure.type] as PartsOf<Figure> | undefined
 
 export const TextParts = z.array(z.strictObject({
   say: z.string().trim().min(1, 'A part needs words.').max(220, 'A part is at most 220 characters.').describe('One idea, in one or two short sentences.'),
-  on: z.string().trim().min(1).max(120).optional().describe('The part of the picture it speaks of, which is lit: a piece of the program copied exactly, or a name the picture has. Only the last part may leave it out.'),
+  on: z.string().trim().min(1).max(120).optional().describe('The part of the picture it speaks of, which is lit: a piece of the program copied exactly, words copied from a drawing, or a name the picture has. Only the last part may leave it out.'),
   nth: z.int().min(1).max(50).optional().describe('Where that piece stands more than once, all of them are lit. This picks one: 1 for the first.'),
 })).min(2, 'Give two or three parts. One alone is a "body".').max(3, 'Give at most 3 parts.')
   .superRefine((parts, ctx) => parts.forEach(({ on, nth }, i) => {
@@ -65,9 +67,12 @@ export const partInWords = (figure: Figure, part: PartName): string | null =>
 export const saysOf = ({ body, parts }: { body?: unknown; parts?: unknown }): string =>
   typeof body === 'string' ? body : Array.isArray(parts) ? parts.map(part => String(part?.say ?? '')).join('\n') : ''
 
-/** A page as a Syntax that knows no parts can show it: the same words as plain text, and a program as code. */
+const asOlder = (figure: Figure): PageContent | null =>
+  figure?.type === 'program' ? { figure: { type: 'code', language: figure.language, code: figure.code } } : figure?.type === 'drawing' ? { text: figure.says } : null
+
+/** A page as a Syntax that knows no parts can show it: the same words as plain text, a program as code, a drawing as what it says. */
 export function withoutParts<P extends { kind?: unknown; before?: unknown; input?: unknown }>(page: P): P {
-  const before = Array.isArray(page?.before) ? page.before.map(item => (item?.figure?.type === 'program' ? { figure: { type: 'code', language: item.figure.language, code: item.figure.code } } : item)) : undefined
+  const before = Array.isArray(page?.before) ? page.before.map(item => asOlder(item?.figure) ?? item) : undefined
   const { parts, ...input } = (page?.input ?? {}) as { parts?: unknown }
   const said = page?.kind === 'text' && Array.isArray(parts)
   if (!said && !before?.some((item, i) => item !== (page.before as unknown[])[i])) return page

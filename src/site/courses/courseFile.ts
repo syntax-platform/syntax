@@ -35,10 +35,17 @@ export function readCourse(raw: unknown): Read {
   }
 }
 
-/** A course a person adds. The server everyone has does not save words in parts yet, so they are added as plain text. */
+/** Pages that the server everyone has does not save yet. */
+const UNSAVED = ['take-hold', 'run-code']
+const needsNewerServer = (doc: CourseDoc) => doc.lessons.some(lesson => lesson.pages.some(({ kind, before = [] }) =>
+  UNSAVED.includes(kind) || before.some(item => 'figure' in item && item.figure.type === 'drawing')))
+
+/** A course a person adds. One the server would refuse is refused here, or it would stay on this device and nobody would say so. */
 export function readAddedCourse(raw: unknown): Read {
   const read = readCourse(raw)
-  if (read.ok) read.course.doc = { ...read.course.doc, lessons: read.course.doc.lessons.map(lesson => ({ ...lesson, pages: lesson.pages.map(withoutParts) })) }
+  if (!read.ok) return read
+  if (needsNewerServer(read.course.doc)) return { ok: false, errors: ['This course needs a newer Syntax server to be saved.'] }
+  read.course.doc = { ...read.course.doc, lessons: read.course.doc.lessons.map(lesson => ({ ...lesson, pages: lesson.pages.map(withoutParts) })) }
   return read
 }
 
