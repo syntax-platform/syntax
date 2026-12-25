@@ -7,6 +7,7 @@ import { coverOfDoc } from '../../courses/fromDoc'
 import { courseColorVars } from '../../home/HomeDecor'
 import { LessonObject } from '../../pixelCards/LessonTile'
 import { Key } from '../../ui/key'
+import { AgeWarning } from './AgeWarning'
 import { LessonPlayer } from './LessonPlayer'
 import { codeRuns, textOf, type McpAppBridge } from './mcpBridge'
 import { useCourseCard } from './useCourseCard'
@@ -21,6 +22,8 @@ export function CourseCard({ app }: { app: McpAppBridge }) {
   const course = card.draft?.course ?? card.course
   const lessons = course?.lessons ?? []
   const ai = snapshot?.aiName ?? 'Your AI'
+  // Before the first answer only the chat itself can say which AI this is.
+  const inClaude = /claude/i.test(snapshot?.aiName ?? app.getHostVersion?.()?.name ?? '')
   const published = snapshot?.courseStatus === 'published'
 
   const [chosen, setChosen] = useState<string | null>(null)
@@ -130,7 +133,10 @@ export function CourseCard({ app }: { app: McpAppBridge }) {
     </header>
   )
   const shell = (body: React.ReactNode) => (
-    <article className="sx-card" style={colours} data-stage={stage} data-coloured={cover ? '' : undefined} data-testid="course-card">{body}</article>
+    <article className="sx-card" style={colours} data-stage={stage} data-coloured={cover ? '' : undefined} data-testid="course-card">
+      {inClaude && !newer ? <AgeWarning /> : null}
+      {body}
+    </article>
   )
 
   if (!course || (arriving && !lesson && !card.draft?.writing)) {

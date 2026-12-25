@@ -23,6 +23,7 @@ export interface McpAppBridge {
   onerror: ((err: unknown) => void) | null
   callServerTool(opts: { name: string; arguments: Record<string, unknown> }): Promise<ToolResultPayload>
   getHostContext(): HostContext | undefined
+  getHostVersion?(): { name: string } | undefined
   openLink(opts: { url: string }): Promise<{ isError?: boolean } | void>
   sendMessage(opts: { role: 'user'; content: Array<{ type: 'text'; text: string }> }): Promise<{ isError?: boolean }>
   updateModelContext(opts: { content: Array<{ type: 'text'; text: string }> }): Promise<unknown>
