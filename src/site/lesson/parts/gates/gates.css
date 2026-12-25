@@ -12,7 +12,7 @@
   --gate-and: #8268ea; --gate-or: #e0702c; --gate-not: #229a8c; --gate-xor: #cf4a9e;
   --nought: #e9ebf0; --nought-side: #9298a5; --nought-ink: #14161b;
 }
-.sx-gates-card { border: 2px solid var(--edge); border-radius: 12px; padding: 24px 10px 20px; }
+.sx-gates-card { border: 2px solid var(--edge); border-radius: 12px; padding: 24px 8px 20px; }
 .sx-gates[data-mark='right'] .sx-gates-card { border-color: var(--good); }
 .sx-gates[data-mark='wrong'] .sx-gates-card { border-color: var(--wrong); }
 .sx-gates-sheet { position: relative; width: 100%; perspective: 700px; }
@@ -24,8 +24,8 @@
 .sx-wire-dot { fill: color-mix(in srgb, var(--sx-ink) 26%, var(--sx-bg)); }
 .sx-wire-lit { stroke: color-mix(in srgb, var(--sx-ink) 62%, var(--sx-bg)); stroke-width: 5; stroke-dasharray: 1 1; }
 [data-bit='1'] > .sx-wire-lit { stroke: var(--one); stroke-width: 7; }
-.sx-gates:not([data-phase='still']) .sx-wire-dot { fill: color-mix(in srgb, var(--sx-ink) 62%, var(--sx-bg)); }
-.sx-gates:not([data-phase='still']) [data-bit='1'] > .sx-wire-dot { fill: var(--one); r: 7px; }
+.sx-wire-dot-lit { fill: color-mix(in srgb, var(--sx-ink) 62%, var(--sx-bg)); }
+[data-bit='1'] > .sx-wire-dot-lit { fill: var(--one); }
 
 /* A gate: its side is seen below its face. */
 .sx-gates-gate { position: absolute; transform: translate(-50%, -50%); }
@@ -51,8 +51,8 @@ button.sx-bit::after { content: ''; position: absolute; inset: -5px; }
 .sx-bit > i { transition: transform 90ms ease-out; }
 button.sx-bit:active:not(:disabled) > i { transform: translateY(4px); }
 @media (hover: hover) { .sx-bit[data-bit='?']:hover:not(:disabled) > i { background: var(--step-2); } }
-/* It is turned over to its other number. */
-.sx-bit > i[data-turned] { animation: sx-bit-turn 260ms cubic-bezier(0.2, 1.3, 0.4, 1); }
+/* It is turned over to its other number. The turn stays in the list below too: taken out and put back, it would run again. */
+.sx-bit > i[data-turned] { --turn: sx-bit-turn 260ms cubic-bezier(0.2, 1.3, 0.4, 1); animation: var(--turn); }
 @keyframes sx-bit-turn { from { transform: rotateX(-96deg); } }
 
 /* What has to come out is a hollow, until it does. */
@@ -65,8 +65,10 @@ button.sx-bit:active:not(:disabled) > i { transform: translateY(4px); }
 .sx-gates .sx-space { display: grid; width: 100%; height: 100%; }
 .sx-gates.sx-gates .sx-space::before { border-radius: 14px; background: color-mix(in srgb, var(--sx-ink) 10%, var(--sx-bg)); }
 .sx-gates.sx-gates :is(.sx-tile, .sx-space) > .sx-tile-face, .sx-gates.sx-gates .sx-tile-carried > .sx-tile-face { height: auto; min-width: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.sx-gates.sx-gates .sx-tile[data-away] > .sx-tile-face { background: none; }
 .sx-gates .sx-tile[data-away] .sx-gate { opacity: 0.16; filter: grayscale(1); }
 .sx-gates .sx-tile { margin: 5px 8px; }
+.sx-gates.sx-gates.sx-gates :is(.sx-tile, .sx-space[data-holds]):active > .sx-tile-face { transform: none; clip-path: none; }
 .sx-gates :is(.sx-tile, .sx-space[data-holds]):active:not(:disabled, [data-away]) .sx-gate-top { transform: translateY(4px); }
 .sx-gate-top { transition: transform 90ms ease-out; }
 .sx-gates .sx-tile-carried .sx-gate { filter: drop-shadow(0 12px 10px rgb(0 0 0 / 0.3)); }
@@ -74,15 +76,18 @@ button.sx-bit:active:not(:disabled) > i { transform: translateY(4px); }
 /* The signal runs. */
 .sx-gates[data-phase='run'] .sx-wire-lit { animation: sx-wire-run 400ms var(--wait) linear both; }
 @keyframes sx-wire-run { from { stroke-dashoffset: 1; opacity: 1; } to { stroke-dashoffset: 0; } }
-.sx-gates[data-phase='run'] .sx-wire-dot { animation: sx-wire-dot 1ms calc(var(--wait) + 200ms) both; }
-@keyframes sx-wire-dot { from { fill: color-mix(in srgb, var(--sx-ink) 26%, var(--sx-bg)); r: 5px; } }
+.sx-gates[data-phase='run'] .sx-wire-dot-lit { animation: sx-wire-dot 90ms calc(var(--wait) + 90ms) linear both; }
+@keyframes sx-wire-dot { from { opacity: 0; } }
 .sx-gates[data-phase='run'] .sx-gates-gate .sx-gate-top { animation: sx-gate-press 300ms var(--wait) cubic-bezier(0.3, 0, 0.3, 1); }
 @keyframes sx-gate-press { 35% { transform: translateY(5px); } 75% { transform: translateY(-2px); } }
 .sx-gates[data-phase='run'] .sx-bit[data-reached] > i { animation: sx-bit-reach 340ms var(--wait) cubic-bezier(0.3, 0, 0.3, 1) backwards; }
+.sx-gates[data-phase='run'] .sx-bit[data-reached] > i[data-turned] { animation: var(--turn), sx-bit-reach 340ms var(--wait) cubic-bezier(0.3, 0, 0.3, 1) backwards; }
 @keyframes sx-bit-reach { from { background: var(--nought); color: var(--nought-ink); box-shadow: 0 var(--deep) 0 var(--nought-side); } 35% { transform: translateY(5px); } 70% { transform: translateY(-3px); } }
 .sx-gates[data-phase='run'] .sx-bit[data-bit='1'][data-reached] > i { animation-name: sx-bit-reach-one; }
+.sx-gates[data-phase='run'] .sx-bit[data-bit='1'][data-reached] > i[data-turned] { animation-name: sx-bit-turn, sx-bit-reach-one; }
 @keyframes sx-bit-reach-one { from { background: var(--one); color: var(--one-ink); box-shadow: 0 var(--deep) 0 color-mix(in srgb, var(--one), #000 38%); } 35% { transform: translateY(5px); } 70% { transform: translateY(-3px); } }
 
-@media (min-width: 640px) { .sx-gates { --draw-number: 17px; } .sx-gates-card { padding: 30px 28px 26px; } }
-@media (min-width: 1200px) and (min-height: 760px) { .sx-gates { --draw-number: 21px; } .sx-gates-card { padding: 38px 40px 34px; } }
+@media (min-width: 640px) { .sx-gates { --draw-number: 19px; } .sx-gates-card { padding: 28px 28px 24px; } }
+@media (min-width: 1200px) and (min-height: 760px) { .sx-gates { --draw-number: 25px; } .sx-gates-card { padding: 42px 40px 38px; } }
+@media (min-width: 1200px) and (min-height: 760px) and (max-height: 860px) { .sx-gates[data-tall] { --draw-number: 21px; } .sx-gates[data-tall] .sx-gates-card { padding-block: 30px 26px; } }
 @media (prefers-reduced-motion: reduce) { .sx-gates * { transition: none !important; animation: none !important; } }

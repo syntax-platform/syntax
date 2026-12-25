@@ -118,6 +118,10 @@ function types(): Type[] {
       gates: [{ name: 'flip', is: 'NOT', of: ['B'] }, { name: 'top', is: 'AND', of: ['A', 'flip'] }, { name: 'end', is: 'XOR', of: ['top', 'C'] }],
       outputs: [{ from: 'top', is: 1 }, { from: 'end', is: 0 }], why: 'The NOT gate turns the 0 into 1, so the AND gate only waits for the top input. Two 1s make an XOR gate give 0.',
     } }, answers: { chosen: held(['1:1', null]), right: right(['1:1', '2:1']), wrong: wrong(['1:0', '2:1']) } },
+    { id: 'gates-big', name: 'Logic Gates, Five Inputs', page: { id: 'gates-big', kind: 'logic-gates', input: {
+      prompt: 'The alarm has five sensors. What does each lamp show?', inputs: [{ name: 'A', is: 1 }, { name: 'B', is: 0 }, { name: 'C', is: 1 }, { name: 'D', is: 1 }, { name: 'E', is: 0 }],
+      gates: [{ name: 'a', is: 'NAND', of: ['A', 'B'] }, { name: 'b', is: 'XOR', of: ['C', 'D'] }, { name: 'c', is: 'NOT', of: ['E'] }, { name: 'd', is: 'OR', of: ['a', 'b'] }, { name: 'e', is: 'AND', of: ['b', 'c'] }, { name: 'f', is: 'NOR', of: ['d', 'e'] }], outputs: [{ from: 'f', is: '?' }, { from: 'e', is: '?' }], why: 'The two 1s cancel in the XOR gate, so its wire carries 0.',
+    } }, answers: { chosen: held(['1:0', null]), right: right(['1:0', '2:0']), wrong: wrong(['1:1', '2:0']) } },
     { id: 'gates-pick', name: 'Logic Gates, Missing Gates', page: { id: 'gates-pick', kind: 'logic-gates', input: {
       prompt: 'Choose the gates that turn the output on.', inputs: [{ name: 'A', is: 1 }, { name: 'B', is: 0 }, { name: 'C', is: 1 }],
       gates: [{ name: 'first', is: '?', of: ['A', 'B'] }, { name: 'last', is: '?', of: ['first', 'C'] }], outputs: [{ from: 'last', is: 1 }], choices: ['AND', 'OR', 'NOR'], why: 'Two 1s pass through an AND gate. One 1 is enough for an OR gate.',

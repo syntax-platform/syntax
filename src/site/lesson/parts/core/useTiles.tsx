@@ -23,6 +23,11 @@ interface Carry { id: string; from: From; w: number; h: number }
 
 /** How far outside a space its pull is still felt. */
 const REACH = 26
+/** A carried tile is held a little over the finger, so the space under it stays in sight. */
+const LIFTED = 8
+/** How long a pressed tile travels, and one that is let go. Slow at both ends, and it does not bounce. */
+const PRESSED = 200
+const LET_GO = 170
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
 export interface TilesInHand {
@@ -60,7 +65,7 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
   const hand = useRef('')
   const drag = useDrag()
   /** Tiles that should be seen to travel after the next drawing: where to, and where from. */
-  const flights = useRef<{ to: string; from: DOMRect }[]>([])
+  const flights = useRef<{ to: string; from: DOMRect; ms: number }[]>([])
 
   // The space the next pressed tile goes to: the one chosen, or the first empty one.
   // Where there is only one, another tile takes the place of the one in it.
@@ -77,13 +82,13 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
   const say = (text: string) => setSaid(s => ({ text, turn: s.turn + 1 }))
 
   const rectOf = (from: From, id: string) => (from === 'tray' ? trayEls.current.get(id) : spaceEls.current[from])?.getBoundingClientRect()
-  const fly = (to: string, from: DOMRect | undefined) => { if (from) flights.current.push({ to, from }) }
+  const fly = (to: string, from: DOMRect | undefined, ms = PRESSED) => { if (from) flights.current.push({ to, from, ms }) }
 
   useLayoutEffect(() => {
     const list = flights.current
     flights.current = []
     if (!list.length || prefersReducedMotion()) return
-    for (const { to, from } of list) {
+    for (const { to, from, ms } of list) {
       const el = to.startsWith('space:') ? spaceEls.current[Number(to.slice(6))] : trayEls.current.get(to.slice(5))
       const tile = el?.querySelector<HTMLElement>('.sx-tile-face[data-live]')
       if (!tile || typeof tile.animate !== 'function') continue
@@ -92,7 +97,7 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
       const dy = from.top + from.height / 2 - (now.top + now.height / 2)
       if (Math.abs(dx) + Math.abs(dy) < 2) continue
       el!.style.zIndex = '3'
-      const flight = tile.animate([{ transform: `translate(${dx}px, ${dy}px)`, easing: 'cubic-bezier(.22, 1, .36, 1)' }, { transform: 'translate(0, 0)', offset: 0.7 }, { transform: 'translate(0, 3px)', offset: 0.84 }, { transform: 'translate(0, 0)' }], { duration: 270 })
+      const flight = tile.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.45, 0, .55, 1)' })
       flight.onfinish = flight.oncancel = () => { el!.style.zIndex = '' }
     }
   })
@@ -104,7 +109,7 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
     if (at < 0) at = last
     setLast(at)
     const there = spaces[at] ?? null
-    fly(`space:${at}`, from ?? rectOf('tray', id))
+    fly(`space:${at}`, from ?? rectOf('tray', id), from && LET_GO)
     if (there && once) fly(`tray:${there}`, rectOf(at, there))
     act({ action: 'place', tile: id, space: String(at + 1) })
     setChosen(null)
@@ -117,7 +122,7 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
   const takeOut = (at: number, from?: DOMRect) => {
     const id = spaces[at] ?? null
     if (locked || !id) return
-    if (once) fly(`tray:${id}`, from ?? rectOf(at, id))
+    if (once) fly(`tray:${id}`, from ?? rectOf(at, id), from && LET_GO)
     act({ action: 'take-out', space: String(at + 1) })
     setChosen(at)
     say(`${word(id)} taken out of space ${at + 1}.`)
@@ -126,11 +131,11 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
     const id = spaces[from] ?? null
     if (locked || !id || to < 0 || to >= n) return false
     if (from === to) {
-      fly(`space:${to}`, fromRect) // Put back where it came from.
+      fly(`space:${to}`, fromRect, LET_GO) // Put back where it came from.
       return false
     }
     const other = spaces[to] ?? null
-    fly(`space:${to}`, fromRect ?? rectOf(from, id))
+    fly(`space:${to}`, fromRect ?? rectOf(from, id), fromRect && LET_GO)
     setLast(to)
     if (other) fly(`space:${from}`, rectOf(to, other))
     act({ action: 'move', from: String(from + 1), to: String(to + 1) })
@@ -165,7 +170,7 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
       lift(x, y) {
         box = root.current!.getBoundingClientRect()
         home = (pressed.querySelector('.sx-tile-face[data-live]') ?? pressed).getBoundingClientRect()
-        grab = { x: x - home.left, y: y - home.top }
+        grab = { x: x - home.left, y: y - home.top + LIFTED }
         now = home
         boxes = spaceEls.current.map(el => el?.getBoundingClientRect())
         hand.current = `translate3d(${home.left - box.left}px, ${home.top - box.top}px, 0)`
@@ -197,7 +202,7 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
           if (from === 'tray') place(id, target, now)
           else move(from, target, now)
         } else if (dropped && from !== 'tray') takeOut(from, now)
-        else fly(from === 'tray' ? `tray:${id}` : `space:${from}`, now) // Let go over nothing: the tile goes home.
+        else fly(from === 'tray' ? `tray:${id}` : `space:${from}`, now, LET_GO) // Let go over nothing: the tile goes home.
       },
     })
   }
@@ -282,7 +287,7 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
       </div>
 
       {carry && (
-        <span ref={carried} className="sx-tile sx-tile-carried" aria-hidden="true" style={{ transform: hand.current, width: carry.w, height: carry.h }}>
+        <span ref={carried} className="sx-tile sx-tile-carried" aria-hidden="true" style={{ transform: hand.current, width: carry.w, height: carry.h, margin: 0, padding: 0 }}>
           {face(carry.id)}
         </span>
       )}

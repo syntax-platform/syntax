@@ -32,7 +32,7 @@ export function LogicGatesPage({ input, context }: { input: LogicGatesInput; con
 
   const [sheetRef, sheet] = useSheet()
   const size = sheet?.text ?? 18
-  const circuit = useMemo(() => wiringOf(input, { width: sheet?.width ?? 600, bit: size * 2.4, asked: size * 3, gate: [size * 5.2, size * 3.4], between: size, apart: size * (input.inputs.length > 4 ? 1.2 : 2) }), [input, sheet?.width, size])
+  const circuit = useMemo(() => wiringOf(input, { width: sheet?.width ?? 600, bit: size * 2.4, asked: size * 3, gate: [size * 5.2, size * 3.4], between: size, apart: size * (input.inputs.length > 4 ? 1.2 : 2.2) }), [input, sheet?.width, size])
   const long = circuit.columns * STEP + REST
 
   useEffect(() => {
@@ -89,17 +89,19 @@ export function LogicGatesPage({ input, context }: { input: LogicGatesInput; con
   return (
     <div className="sx-gates-page" data-testid="page-logic-gates">
       <Question id={id} text={input.prompt} />
-      <div ref={root} className="sx-tiles sx-tiles-maths sx-part sx-gates" data-mark={mark} data-phase={run ? 'run' : running ? 'lit' : 'still'} data-carrying={carrying} role="group" aria-labelledby={id}>
+      <div ref={root} className="sx-tiles sx-tiles-maths sx-part sx-gates" data-mark={mark} data-tall={input.inputs.length > 4 || undefined} data-phase={run ? 'run' : running ? 'lit' : 'still'} data-carrying={carrying} role="group" aria-labelledby={id}>
         <p className="sx-page-said">{inWords(input)}</p>
         <div className="sx-gates-card">
           <div ref={sheetRef} className="sx-gates-sheet" style={{ height: circuit.height + 6 }}>
             <svg className="sx-gates-wires" width={circuit.width} height={circuit.height + 6} aria-hidden="true">
-              {circuit.wires.map(({ from, gap, paths, dots }) => (
+              {/* A wire goes on under the end of the one before it, so where they meet is not seen. */}
+              {[...circuit.wires].reverse().map(({ from, gap, paths, dots }) => (
                 <g key={`${from}${gap}`} style={wait(gap * STEP)} data-bit={signals[from] ?? undefined}>
                   {paths.map(d => <path key={d} className="sx-wire-clear" d={d} />)}
                   {paths.map(d => <path key={d} className="sx-wire" d={d} />)}
                   {running && signals[from] !== null ? paths.map(d => <path key={d} className="sx-wire-lit" pathLength={1} d={d} />) : null}
                   {dots.map(([x, y]) => <circle key={y} className="sx-wire-dot" cx={x} cy={y} r={5} />)}
+                  {running && signals[from] !== null ? dots.map(([x, y]) => <circle key={y} className="sx-wire-dot-lit" cx={x} cy={y} r={signals[from] ? 7 : 5.5} />) : null}
                 </g>
               ))}
             </svg>

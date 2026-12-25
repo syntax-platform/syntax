@@ -8,8 +8,9 @@ export interface Wire { from: string; gap: number; paths: string[]; dots: [x: nu
 export interface Circuit { width: number; height: number; columns: number; inputs: Box[]; gates: (Box & { column: number })[]; outputs: Box[]; wires: Wire[] }
 export interface Sizes { width: number; bit: number; asked: number; gate: readonly [w: number, h: number]; /** The least room between two that stand over one another, and what the inputs get. */ between: number; apart: number }
 
-/** Room for a wire to turn in, on each side of a gate. */
-const TURN = 22
+/** The least a gap can be, and what each turn in it takes. */
+const GAP = 8
+const TURN = 9
 const ROUND = 8
 interface Node { key: string; w: number; h: number; from: string[]; y: number }
 /** A wire that passes a column has a place in it as a gate does, only thinner. */
@@ -54,20 +55,15 @@ export function wiringOf(q: LogicGatesInput, { width, bit, asked, gate: [most, h
   const deep = Math.max(...q.gates.map(({ name }) => depth[name]!))
   const sizeOf = (is: unknown) => (is === '?' ? asked : bit)
   const [left, right] = [Math.max(...q.inputs.map(({ is }) => sizeOf(is))), Math.max(...q.outputs.map(({ is }) => sizeOf(is)))]
-  const wide = Math.min(most, (width - left - right - (deep + 1) * TURN) / deep)
-  const gap = Math.min(110, (width - left - right - deep * wide) / (deep + 1))
-  // Narrower than the page lets it be, it stands in the middle.
-  const used = left + right + deep * wide + (deep + 1) * gap
-  const start = (width - used) / 2
 
   const columns: Node[][] = Array.from({ length: deep + 2 }, () => [])
   q.inputs.forEach(({ is }, i) => columns[0]!.push({ key: q.inputs[i]!.name, w: sizeOf(is), h: sizeOf(is), from: [], y: 0 }))
-  q.gates.forEach(({ name, of }) => columns[depth[name]!]!.push({ key: name, w: wide, h: high, from: [...of], y: 0 }))
+  q.gates.forEach(({ name, of }) => columns[depth[name]!]!.push({ key: name, w: 0, h: high, from: [...of], y: 0 }))
   q.outputs.forEach(({ from, is }, i) => columns[deep + 1]!.push({ key: `out ${i}`, w: sizeOf(is), h: sizeOf(is), from: [from], y: 0 }))
   // What a wire goes past, it goes past in a place of its own.
   for (const [name, at] of Object.entries(depth)) {
     const last = Math.max(...columns.flatMap((column, c) => (column.some(({ from }) => from.includes(name)) ? [c] : [])))
-    for (let c = at + 1; c < last; c++) columns[c]!.push({ key: `${name} past ${c}`, w: wide, h: PASSING, from: [name], y: 0 })
+    for (let c = at + 1; c < last; c++) columns[c]!.push({ key: `${name} past ${c}`, w: 0, h: PASSING, from: [name], y: 0 })
   }
   /** The thing in column c that carries this signal on. */
   const carrier = (name: string, c: number) => columns[c]!.find(({ key }) => key === name || key === `${name} past ${c}`)!
@@ -93,6 +89,12 @@ export function wiringOf(q: LogicGatesInput, { width, bit, asked, gate: [most, h
     }
     settle(columns[c]!, between)
   }
+  // An input that only goes past the first gates is level with its wire.
+  for (const node of columns[0]!) {
+    const goes = columns[1]!.filter(({ from }) => from.includes(node.key))
+    if (goes.length === 1 && goes[0]!.h === PASSING) node.y = goes[0]!.y
+  }
+  settle(columns[0]!, between)
   for (const node of columns[deep + 1]!) node.y = carrier(node.from[0]!, deep).y
   settle(columns[deep + 1]!, between)
 
@@ -100,7 +102,6 @@ export function wiringOf(q: LogicGatesInput, { width, bit, asked, gate: [most, h
   const above = Math.min(...all.map(({ y, h }) => y - h / 2))
   for (const node of all) node.y = Math.round(node.y - above)
   const height = Math.max(...all.map(({ y, h }) => y + h / 2))
-  const xOf = (c: number) => (c === 0 ? start + left / 2 : c === deep + 1 ? start + used - right / 2 : start + left + c * gap + (c - 0.5) * wide)
 
   /** Two wires that go into a gate do so over one another, the higher one above. */
   const portsOf = (node: Node, c: number): { name: string; y: number }[] => {
@@ -109,15 +110,17 @@ export function wiringOf(q: LogicGatesInput, { width, bit, asked, gate: [most, h
     return [{ name: a!, y: node.y - high * 0.23 }, { name: b!, y: node.y + high * 0.23 }]
   }
 
-  const wires: Wire[] = []
-  for (let c = 0; c <= deep; c++) {
-    const ends = columns[c + 1]!.flatMap(node => portsOf(node, c + 1).map(port => ({ ...port, x: xOf(c + 1) - node.w / 2, passes: node.h === PASSING })))
+  const gaps = Array.from({ length: deep + 1 }, (_, c) => {
+    // Where a wire is nearly level it is level: a turn of a few pixels looks like a slip.
+    const level = (from: number, y: number) => (Math.abs(from - y) < 7 ? from : y)
+    for (const node of columns[c + 1]!) if (node.h === PASSING) node.y = level(carrier(node.from[0]!, c).y, node.y)
+    const ends = columns[c + 1]!.flatMap(node => portsOf(node, c + 1).map(port => ({ ...port, y: level(carrier(port.name, c).y, port.y), node, passes: node.h === PASSING })))
     const names = [...new Set(ends.map(({ name }) => name))]
     const nets = names.map(name => {
       const node = carrier(name, c)
       const to = ends.filter(end => end.name === name)
       const ys = [node.y, ...to.map(({ y }) => y)]
-      return { name, y: node.y, x: xOf(c) + (node.h === PASSING ? wide : node.w) / 2, to, low: Math.min(...ys), high: Math.max(...ys) }
+      return { name, y: node.y, node, to, low: Math.min(...ys), high: Math.max(...ys) }
     })
     const turning = nets.filter(({ low, high: up }) => up - low > 0.5)
     /** Crossings, and far worse, wires that would run along each other. */
@@ -140,18 +143,33 @@ export function wiringOf(q: LogicGatesInput, { width, bit, asked, gate: [most, h
       if (last?.every(other => other.high < net.low - 6 || other.low > net.high + 6)) last.push(net)
       else lanes.push([net])
     })
-    const [from, to] = [xOf(c) + (c ? wide : left) / 2, xOf(c + 1) - (c === deep ? right : wide) / 2]
-    const laneOf = (net: (typeof nets)[number]) => { const at = lanes.findIndex(lane => lane.includes(net)); return from + ((at + 1) * (to - from)) / (lanes.length + 1) }
-    for (const net of nets) {
-      const x = turning.includes(net) ? laneOf(net) : 0
+    return { nets, turning, lanes }
+  })
+
+  // The gates get what the wires leave them, up to their full size, and every gap an equal share of the rest.
+  const need = gaps.map(({ lanes }) => GAP + TURN * Math.max(1, lanes.length))
+  const free = width - left - right - need.reduce((sum, one) => sum + one, 0)
+  const wide = Math.min(most, free / deep)
+  const more = Math.min(128, (free - deep * wide) / (deep + 1))
+  const ends = [left, ...Array<number>(deep).fill(wide), right]
+  let edge = (width - left - right - deep * wide - need.reduce((sum, one) => sum + one + more, 0)) / 2
+  const xs = ends.map((w, c) => { const x = edge + w / 2; edge += w + (need[c] ?? 0) + more; return x })
+  columns.forEach((column, c) => { if (c && c <= deep) for (const node of column) node.w = wide })
+
+  const wires = gaps.flatMap(({ nets, turning, lanes }, c): Wire[] => {
+    const [from, to] = [xs[c]! + ends[c]! / 2, xs[c + 1]! - ends[c + 1]! / 2]
+    return nets.map(net => {
+      const lane = lanes.findIndex(one => one.includes(net))
+      const x = turning.includes(net) ? from + ((lane + 1) * (to - from)) / (lanes.length + 1) : 0
       const places = [...new Set(net.to.map(({ y }) => y))]
       const splits = [...new Set([net.y, ...places])].filter(y => (y > net.low + 0.5 && y < net.high - 0.5) || (y === net.y && places.includes(y) && places.length > 1))
       // A little under what it comes out of and goes into, so no end of it is seen.
-      wires.push({ from: net.name, gap: c, paths: net.to.map(end => bend(net.x - 4, net.y, x, end.x + (end.passes ? wide + 1 : 12), end.y)), dots: splits.map(y => [x, y]) })
-    }
-  }
+      const paths = net.to.map(end => bend(xs[c]! + net.node.w / 2 - 4, net.y, x, xs[c + 1]! - end.node.w / 2 + (end.passes ? wide + 5 : 12), end.y))
+      return { from: net.name, gap: c, paths, dots: splits.map(y => [x, y]) }
+    })
+  })
 
-  const boxOf = (node: Node, c: number): Box => ({ x: xOf(c), y: node.y, w: node.w, h: node.h })
+  const boxOf = (node: Node, c: number): Box => ({ x: xs[c]!, y: node.y, w: node.w, h: node.h })
   return {
     width, height, columns: deep + 1, wires,
     inputs: q.inputs.map((_, i) => boxOf(columns[0]![i]!, 0)),

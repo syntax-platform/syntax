@@ -6,7 +6,6 @@
 .sx-gaps .sx-space { vertical-align: middle; margin: 4px 3px; }
 .sx-gaps .sx-space-room { min-width: 0; }
 .sx-gaps .sx-space .sx-tile-face { min-width: 44px; height: 42px; padding: 0 10px; border-bottom-width: 4px; }
-.sx-gaps .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { height: 40px; margin-top: 2px; border-bottom-width: 2px; }
 /* The sentence stands in a card, and its words lie in a tray of the same width under it. */
 .sx-gaps:not([data-code]) .sx-tiles { --tile: 38px; gap: 12px; }
 .sx-gaps-text { box-sizing: border-box; margin: 0; padding: 14px 16px; border: 2px solid var(--edge); border-radius: 12px; font-size: var(--story, 18px); line-height: 46px; text-wrap: pretty; white-space: pre-wrap; overflow-wrap: break-word; }
@@ -29,7 +28,7 @@
 .sx-gaps[data-code] .sx-code-panel { --code-ground: #07090d; --code-line: 32px; --tok-word: #ff8fd0; --tok-text: #dcf06a; --tok-number: #bd9bff; --tok-name: #ff8fd0; --tok-quiet: #949ba9; --tok-sign: #d5dae4; border-radius: 0; color: #f2f5fb; }
 .sx-gaps[data-code] .sx-code-body { padding: 8px 0; font-weight: 600; font-size: 15px; }
 .sx-gaps[data-code] .sx-tile-face { min-width: 34px; height: 34px; padding: 0 9px; border: 0; border-radius: 5px; background: #2e3440; box-shadow: 0 2px 0 #14181f; color: #f2f5fb; font: 600 15px/1 var(--mono); }
-.sx-gaps[data-code] .sx-tile:active:not(:disabled):not([data-away]) > .sx-tile-face { height: 34px; margin-top: 0; transform: translateY(2px); box-shadow: none; }
+.sx-gaps[data-code] .sx-tile:active:not(:disabled):not([data-away]) > .sx-tile-face { clip-path: none; box-shadow: none; }
 .sx-gaps[data-code] .sx-tile[data-away] > .sx-tile-face { border: 0; background: rgb(255 255 255 / .06); box-shadow: none; color: transparent; }
 .sx-gaps[data-code] .sx-tiles-tray { box-sizing: border-box; min-height: 58px; padding: 7px 8px 11px; border-radius: 0; background: #434a58; text-align: left; }
 .sx-gaps[data-code] .sx-tiles-tray > .sx-tile { position: relative; margin: 4px; }
@@ -38,7 +37,7 @@
 .sx-gaps[data-code] .sx-space { text-indent: 0; margin: 0 2px; top: -1px; }
 .sx-gaps[data-code] .sx-space .sx-tile-face { min-width: 24px; height: 28px; padding: 0 5px; box-shadow: none; }
 .sx-gaps[data-code] .sx-space > .sx-tile-face[data-live] { border: 2px solid var(--edge); background: #0c1330; }
-.sx-gaps[data-code] .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { height: 28px; margin-top: 0; border-bottom-width: 2px; }
+.sx-gaps[data-code] .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { clip-path: none; }
 .sx-gaps[data-code] .sx-space-room { display: none; }
 .sx-gaps[data-code] .sx-space::before { min-width: 24px; height: 28px; border-style: solid; }
 .sx-gaps[data-code] .sx-space, .sx-gaps[data-code] .sx-space::before { border-radius: 4px; }

@@ -9,14 +9,14 @@ const SHAPE: Record<GateName, (w: number, h: number) => string> = { AND: and, NA
 
 export function GateFace({ gate, w, h }: { gate: GateName; w: number; h: number }) {
   const turns = gate === 'NOT' || gate === 'NAND' || gate === 'NOR'
-  const ring = h * 0.14
-  const back = gate === 'XOR' ? w * 0.11 : 0
+  const ring = Math.min(h * 0.14, w * 0.11)
+  const back = gate === 'XOR' ? Math.max(9, w * 0.11) : 0
   // The corners are round because the pen is, so the shape keeps half a pen away from its edges.
   const pen = 3
   const [across, down] = [w - pen * 2 - back - (turns ? ring * 2 : 0), h - pen * 2]
   const shape = SHAPE[gate](across, down)
   const bow = back ? `M0 0Q${across * 0.17} ${down / 2} 0 ${down}` : ''
-  const middle = { AND: 0.46, NAND: 0.46, OR: 0.52, NOR: 0.52, XOR: 0.52, NOT: 0.36 }[gate] * across
+  const middle = { AND: 0.46, NAND: 0.46, OR: 0.52, NOR: 0.52, XOR: 0.52, NOT: 0.37 }[gate] * across
   const layer = (name: string, y: number) => (
     <g className={name} transform={`translate(${pen + back} ${pen + y})`}>
       {bow ? <path className="sx-gate-bow" d={bow} transform={`translate(${-back} 0)`} /> : null}
@@ -29,7 +29,7 @@ export function GateFace({ gate, w, h }: { gate: GateName; w: number; h: number 
       {layer('sx-gate-side', DEEP)}
       <g className="sx-gate-top">
         {layer('sx-gate-face', 0)}
-        <text x={pen + back + middle} y={h / 2} fontSize={Math.min(h * 0.33, (across * (gate === 'NOT' ? 0.7 : 0.74)) / (gate.length * 0.68))}>{gate}</text>
+        <text x={pen + back + middle} y={h / 2} fontSize={Math.min(h * 0.33, (across * (gate === 'NOT' ? 0.62 : gate === 'XOR' ? 0.64 : 0.7)) / (gate.length * 0.68))}>{gate}</text>
       </g>
     </svg>
   )

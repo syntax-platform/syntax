@@ -14,7 +14,6 @@
 .sx-clues-place { font-size: 16px; line-height: 20px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .sx-clues .sx-space { width: 100%; }
 .sx-clues .sx-space .sx-tile-face { min-width: 0; height: calc(var(--lesson-tile) - 4px); }
-.sx-clues .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { height: calc(var(--lesson-tile) - 7px); }
 /* Names too long for one line are set smaller, over two. */
 .sx-clues[data-long] .sx-tile-face { padding: 0 10px; font-size: 15px; line-height: 17px; white-space: normal; text-wrap: balance; text-align: center; }
 .sx-clues[data-long] .sx-tiles-tray .sx-tile-face { max-width: 200px; }
