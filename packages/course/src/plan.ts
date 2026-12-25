@@ -48,7 +48,7 @@ export const PlannedLesson = z.object({
   source: z.string().trim().max(300).optional().describe('The page you read for it.'),
 })
 export const PlanInput = z.object({
-  subject: z.enum(SUBJECT_KEYS).describe(`The type. Only ${SUBJECT_KEYS.filter(key => Object.hasOwn(OPEN_TYPES, SUBJECT_NAMES[key])).join(' and ')} can be made for now.`),
+  subject: z.enum(SUBJECT_KEYS).describe(`Its type. A new one: only ${SUBJECT_KEYS.filter(key => Object.hasOwn(OPEN_TYPES, SUBJECT_NAMES[key])).join(' and ')} for now.`),
   topic: z.string().trim().min(1).max(80).describe('Like "Java".'),
   subtype: z.string().max(40).optional().describe('Only when one truly fits, like Algebra or Python.'),
   level: z.enum(LEVELS).optional().describe('Required. What they said, or what their request shows.'),
@@ -217,7 +217,7 @@ export function howToPlan({ subject, topic, request, learner, ...sent }: Pick<Pl
   const way = wayOf(subject, topic)
   const level = levelOf({ subject, learner, ...sent })
   return [
-    `Nothing is saved yet. Read this, then call plan_course again with key "${keyOf(subject, level)}", level "${level}", name, picture, goal and lessons. Look nothing else up: that answer shows every kind of page and a whole lesson.`,
+    `Nothing is saved yet. Read this, then call plan_course again with the same subject, topic and learner, key "${keyOf(subject, level)}", level "${level}", name, picture, goal and lessons. Look nothing else up: that answer shows every kind of page and a whole lesson.`,
     ...(request ? [] : [askPart(app)]),
     wordsFor(part('Plan'), offers),
     `## This level: ${LEVEL_NAMES[level]}\n\n${sent.level ? '' : `You did not say a level, so Syntax took this one. If it is another (${LEVELS.join(', ')}), call plan_course again with it and no lessons.\n\n`}The first lesson starts here. Nothing from the years before it, unless they asked for the basics.\n\n${levelNotes(level).ways}`,

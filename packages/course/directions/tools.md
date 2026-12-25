@@ -39,7 +39,7 @@ Check a whole course without saving.
 
 ## plan_course
 
-Start here for any new course, or to add lessons to one (send courseId). Type first: only maths and computer science can be made now. For any other do not call this: say so kindly and offer one of these near what they like, never the same course under another type. Call it first with only subject, topic, level, learner and request: the answer says how to teach it and gives a key. Then again with the key, level, name, goal and lessons.
+Start here for any new course, or to add lessons to one of any type (send courseId). Only maths and computer science can be made now. For a new one of another type do not call this: say so kindly and offer one of these near what they like, never the same course under another type. Call it first with only subject, topic, level, learner and request. The answer says how to teach it, and what to add for the second call.
 
 ## write_lesson
 
