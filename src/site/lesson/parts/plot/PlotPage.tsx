@@ -11,7 +11,7 @@ import { Handles, type Hand } from './Handles'
 import { between, canHold, handlesFor, isStraight, placeOf, stopsOf, valueAt } from './grips'
 import { around, placeLabels, type Blot, type Label } from './labels'
 import { Landed, type Drop } from './Landed'
-import { Plane } from './Plane'
+import { Numbers, Plane } from './Plane'
 import { blotsAlong, drawShape } from './shapes'
 import { useSprings } from './springs'
 import { clamp, format, pathOf, round, rulesOf, ruling, stepsBetween, viewOf, type Sheet, type View } from './view'
@@ -175,10 +175,10 @@ export function Plot({ input, context, large, fills, landing }: {
   const [keyed, setKeyed] = useState<ReadonlySet<string>>(() => new Set())
   const drag = useDrag()
 
-  const handles = useMemo(() => handlesFor(input, start, ruling(input.x, 340 / (input.x.max - input.x.min)).lines), [input, start])
-  // A page that speaks of its sliders keeps them.
+  // A page that speaks of its sliders keeps them, and any other is worked on the curve itself. Never both for one amount.
   const spoken = SLIDERS.test(`${input.prompt} ${input.hint ?? ''} ${input.why ?? ''}`)
-  const onPlane = useMemo(() => new Set(handles.filter(handle => !spoken && canHold(input, start, handle, view.scale)).map(handle => handle.slider)), [handles, input, start, view, spoken])
+  const handles = useMemo(() => (spoken ? [] : handlesFor(input, start, ruling(input.x, 340 / (input.x.max - input.x.min)).lines).filter(handle => canHold(input, start, handle, view.scale))), [input, start, view, spoken])
+  const onPlane = new Set(handles.map(handle => handle.slider))
   // A point that was right at a check stays where it is, and the rest are still in the hand.
   const checked = [...(context.tried ?? []), ...(evaluation === 'incorrect-retry' ? [values] : [])] as Values[]
   const done = new Set(checked.flatMap(one => pointsMet(input, one)))
@@ -247,7 +247,7 @@ export function Plot({ input, context, large, fills, landing }: {
         label: `Point ${point.label ?? point.name}, at ${format(values[`${name}.x`]!)}, ${format(values[`${name}.y`]!)}. Arrow keys move it.`,
         now: `${format(values[`${name}.x`]!)}, ${format(values[`${name}.y`]!)}`,
         onKey: onPointKey(name, point.step),
-      } : handle && onPlane.has(handle.slider) ? {
+      } : handle ? {
         label: input.sliders.find(slider => slider.name === handle.slider)!.label,
         now: format(values[handle.slider]!),
         onKey: onHandleKey(handle.slider),
@@ -367,7 +367,7 @@ export function Plot({ input, context, large, fills, landing }: {
     ...(drop?.tag ?? []),
     ...(inHand && inHandPoint ? [byHand('in hand', `${inHandPoint.label && inHandPoint.label.length <= 8 ? `${inHandPoint.label} ` : ''}(${format(values[`${shown}.x`]!)}, ${format(values[`${shown}.y`]!)})`, inHand)] : []),
     // What a handle changes, and how much it is now, is written where the hand is.
-    ...handles.filter(handle => onPlane.has(handle.slider)).map(handle => {
+    ...handles.map(handle => {
       const place = standing(`on ${handle.slider}`, drawn)
       return byHand(`h ${handle.slider}`, `${input.sliders.find(slider => slider.name === handle.slider)!.label} = ${format(values[handle.slider]!)}`, { x: sx(place.x), y: sy(place.y) })
     }),
@@ -418,7 +418,7 @@ export function Plot({ input, context, large, fills, landing }: {
     ...rules.across.numbered.map(x => ({ x: sx(x), y: axisY + size, r: size * 0.5, weight: 5 })),
     ...rules.up.numbered.map(y => ({ x: axisX - 11 - size * 0.5, y: sy(y), r: size * 0.5, weight: 5 })),
     ...(words(input.y.label) ? [] : [{ x: axisX - 14, y: view.top - 12, r: 9, weight: 40 }]),
-    ...[...blotsAlong([view.left, axisY], [view.right, axisY]), ...blotsAlong([axisX, view.top], [axisX, view.bottom])].map(blot => ({ ...blot, weight: 0.8 })),
+    ...[...blotsAlong([view.left, axisY], [view.right, axisY]), ...blotsAlong([axisX, view.top], [axisX, view.bottom])].map(blot => ({ ...blot, weight: 1.6 })),
   ]
   const spots = placeLabels(labels, blots, { x1: 4, x2: view.width - 4, y1: 6, y2: view.bottom - 4 }, kept.current)
   const lost = input.curves.filter(curve => (spots[`c ${curve.name}`]?.crowded ?? 0) > CROWDED).map(curve => curve.name)
@@ -480,7 +480,7 @@ export function Plot({ input, context, large, fills, landing }: {
               </g>
             ) : null)}
           </g>
-          <Plane view={view} grid={input.grid !== false} across={words(input.x.label) ? '' : input.x.label ?? 'x'} up={words(input.y.label) ? '' : input.y.label ?? 'y'} />
+          <Plane view={view} grid={input.grid !== false} />
           {stops.length ? (
             <g className="sx-plot-stops" aria-hidden="true">
               {stops.map((place, i) => <circle key={i} cx={sx(place.x)} cy={sy(place.y)} r={2} />)}
@@ -504,6 +504,8 @@ export function Plot({ input, context, large, fills, landing }: {
               )
             })}
           </g>
+          {/* A curve that crosses a number passes behind it. */}
+          <Numbers view={view} across={words(input.x.label) ? '' : input.x.label ?? 'x'} up={words(input.y.label) ? '' : input.y.label ?? 'y'} />
           {fixed.map(({ name, given, done, at, x, y }) => {
             const met = mark && given && input.curves.some(curve => Math.abs(sy(curves[curve.name]?.(at) ?? NaN) - y) < 3)
             return (

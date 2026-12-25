@@ -452,7 +452,8 @@ export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
     canCheck: (q, a) => Object.entries(startValues(q)).some(([key, value]) => a[key] !== value),
     judge(q, a) {
       const result = judgePlot(q, a)
-      const count = result.of > 1 ? `${result.met} of ${result.of} parts of the goal are met.` : ''
+      const stay = pointsMet(q, a).length
+      const count = stay ? `${stay === 1 ? 'One point is' : `${stay} points are`} right and stay${stay === 1 ? 's' : ''} there.` : result.of > 1 ? `${result.met} of ${result.of} parts of the goal are met.` : ''
       return result.right ? { outcome: 'right' } : { outcome: 'wrong', note: [count, q.hint].filter(Boolean).join(' ') }
     },
     reveal: (q, a) => solvePlot(q).values ?? a,

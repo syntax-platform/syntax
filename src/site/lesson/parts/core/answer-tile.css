@@ -34,11 +34,12 @@
   .sx-page-view:has(~ .sx-page-choices:not([data-pair])) { --below: calc(var(--rows) * 63px + (var(--rows) - 1) * var(--lesson-near) + var(--lesson-between)); }
   .sx-page-view ~ .sx-page-choices:not([data-pair]) { width: 100%; max-width: var(--lesson-w); margin-inline: auto; --lesson-tall: 63px; }
 }
-/* Over a list a picture would be a strip, so where there is the width they stand side by side under the question. */
+/* Over a list a picture would be a strip, so where there is the width they stand side by side under the question.
+   A number line is wide and low, and stays over it. */
 @media (min-width: 900px) {
-  .sx-page-choose:has(> .sx-page-view ~ .sx-page-choices:not([data-pair])) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lesson-between) 40px; align-items: center; width: 100%; max-width: var(--lesson-wide); margin-inline: auto; }
-  .sx-page-choose:has(> .sx-page-view ~ .sx-page-choices:not([data-pair])) > .sx-question { grid-column: 1 / -1; }
-  .sx-page-view:has(~ .sx-page-choices:not([data-pair])) { height: min(400px, var(--lesson-hold)); }
+  .sx-page-choose:has(> .sx-page-view:not([data-low]) ~ .sx-page-choices:not([data-pair])) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lesson-between) 40px; align-items: center; width: 100%; max-width: var(--lesson-wide); margin-inline: auto; }
+  .sx-page-choose:has(> .sx-page-view:not([data-low]) ~ .sx-page-choices:not([data-pair])) > .sx-question { grid-column: 1 / -1; }
+  .sx-page-view:not([data-low]):has(~ .sx-page-choices:not([data-pair])) { height: min(400px, var(--lesson-hold)); }
 }
 .sx-page-view { container-type: size; width: 100%; }
 .sx-page-view > * { height: 100%; }

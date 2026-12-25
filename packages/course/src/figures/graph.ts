@@ -58,7 +58,7 @@ export function landsOnGraph(plot: PlotInput, answer: GraphAnswer, said: Said): 
     const used = namesIn(parseFormula(formula))
     if ([...used.names].some(name => name !== 'x' && !Object.hasOwn(values, name) && !Object.hasOwn(CONSTANTS, name))) return null
     if ([...used.calls].some(name => !Object.hasOwn(FUNCTIONS, name) && !Object.hasOwn(curves, name))) return null
-    return { curve: x => valueOf(formula, { ...values, x }, curves), says: typeof said === 'number' ? sayNumber(said) : said.replace(/[$`]/g, '') }
+    return { curve: x => valueOf(formula, { ...values, x }, curves), says: typeof said === 'number' ? sayNumber(said) : said.replace(/[$`]/g, '').replace(/(^|[^A-Za-z}_^])\{([^{}]*)\}\s?/g, '$1$2').trim() }
   } catch { return null }
 }
 

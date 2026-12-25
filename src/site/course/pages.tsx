@@ -70,6 +70,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   // One stop for Tab: the picked answer, else the first that can still be picked.
   const stop = Math.max(0, looks.includes('picked') ? looks.indexOf('picked') : closed.indexOf(false))
   const seen = figures.some(isSeen)
+  const low = figures.some(item => 'figure' in item && item.figure.type === 'number-line')
   const pair = pairing(input.choices, seen)
   const glad = useGlad(context.answer.evaluation === 'correct')
   const phone = usePhone()
@@ -107,7 +108,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   return (
     <div className="sx-page-choose" data-testid="page-choose-one" data-figure={figures.length && !seen ? '' : undefined}>
       <Question id={id} text={input.prompt} before={wordsOf(before)} />
-      {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} style={{ '--rows': input.choices.length } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} />)}</div> : null}
+      {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} data-low={low || undefined} style={{ '--rows': input.choices.length } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} />)}</div> : null}
       <div ref={group} className={pair['data-pair'] || seen ? 'sx-page-choices' : 'sx-page-choices sx-lesson-rows'} {...pair} style={{ ...pair.style, ...glad }} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
           const look = looks[index]

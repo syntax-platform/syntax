@@ -25,6 +25,7 @@ describe('an answer on a graph', () => {
     expect(landingOnGraphInWords(plot, { point: [2, 'answer'] }, 3)).toBe('This answer is at (2, 3), below the graph.')
     expect(landingOnGraphInWords(plot, { point: [2, 'answer'] }, 5)).toBe('This answer is at (2, 5), on the graph.')
     expect(landingOnGraphInWords(plot, { curve: 'answer' }, 'y = 3x + 1')).toBe('At x = 1, y = 3x + 1 is at 4, and the graph is at 3.')
+    expect(landingOnGraphInWords(plot, { curve: 'answer' }, 'y = {3} x + {1}')).toBe('At x = 1, y = 3x + 1 is at 4, and the graph is at 3.')
     expect(landingOnGraphInWords(plot, { curve: 'answer * x + 1' }, 2)).toBe('2 draws the same line.')
   })
 })

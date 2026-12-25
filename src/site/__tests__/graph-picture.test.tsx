@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { withDoc } from '../courses/fromDoc'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
-const choices = [['a', '3'], ['b', '5']].map(([id, label]) => ({ id, label, hint: 'Go up from 2.' }))
+const choices = [['a', '3'], ['b', '5'], ['c', '7']].map(([id, label]) => ({ id, label, hint: 'Go up from 2.' }))
 const open = (before: object) => render(<CourseRemakePage onBack={() => {}} courseId="graph" lessonId="one" onNavigate={vi.fn()} course={withDoc({
   id: 'graph', name: 'Graph', subject: 'Maths', author: 'Syntax', quietLine: 'A graph.',
   cover: { hue: 'blue', art: 'arc', description: 'An arc' }, lessons: [{ id: 'one', name: 'One', pages: [{ id: 'high', kind: 'choose-one', before: [before], input: { prompt: 'How high is it at 2?', choices, answer: 'b', why: 'Two twos and one.' } }] }],

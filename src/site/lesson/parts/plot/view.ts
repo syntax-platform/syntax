@@ -80,7 +80,7 @@ export function ruling(range: Range, scale: number, room: (letters: number) => n
   const named = steps.find(size => size * scale >= room(long(size))) ?? steps.at(-1)!
   const half = Number((named / 2).toPrecision(3))
   // Between two numbers there is one line at most, and only where it falls on a half that can be counted.
-  const step = half * scale >= 24 && /^[125]$/.test(String(half).replace(/[0.]/g, '')) ? half : named
+  const step = half * scale >= 24 && (half >= 1 || reach < 3) && /^[125]$/.test(String(half).replace(/[0.]/g, '')) ? half : named
   const lines = stepsBetween(range.min, range.max, step)
   return { step, lines, numbered: lines.filter(line => line !== 0 && Math.abs(line / named - Math.round(line / named)) < 1e-6) }
 }

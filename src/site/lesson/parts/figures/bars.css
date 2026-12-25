@@ -4,6 +4,8 @@
 .sx-figure-bars[data-look='right'] { --said: var(--sx-right-face); }
 .sx-figure-plot, .sx-figure-col { position: relative; }
 .sx-figure-col { --bar: min(56px, 58%); }
+/* A number stays whole where a level passes behind it. */
+.sx-figure-value { position: relative; z-index: 1; padding-inline: 4px; background: var(--sx-bg); }
 .sx-figure-bar { width: var(--bar); height: max(2px, calc(var(--reach) * var(--part))); }
 .sx-figure-bar, .sx-figure-piece { display: grid; place-content: center; overflow: hidden; color: #fff; font-size: var(--words); font-weight: 600; font-variant-numeric: tabular-nums; }
 :root[data-theme='dark'] :is(.sx-figure-bar, .sx-figure-piece) { color: #10131a; }

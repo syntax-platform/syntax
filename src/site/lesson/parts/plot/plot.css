@@ -43,7 +43,6 @@
 .sx-plot-grid path { stroke: var(--draw-faint); stroke-width: var(--draw-grid); }
 .sx-plot-axes path { fill: none; stroke: var(--sx-ink); stroke-width: var(--draw-frame, 3px); stroke-linecap: round; }
 .sx-plot-axes .sx-plot-arrow { fill: var(--sx-ink); stroke-width: 1; stroke-linejoin: round; }
-.sx-plot-axis-name { fill: var(--sx-ink); font-weight: 700; }
 
 .sx-plot-numbers text, .sx-plot-labels text {
   font-variant-numeric: tabular-nums;
@@ -52,7 +51,9 @@
   stroke-width: 4.5px;
   stroke-linejoin: round;
 }
+.sx-plot-numbers { pointer-events: none; }
 .sx-plot-numbers text { fill: var(--sx-ink); font-weight: 500; }
+.sx-plot-numbers .sx-plot-axis-name { font-weight: 700; }
 .sx-plot-labels { pointer-events: none; }
 .sx-plot-labels text { fill: var(--line, var(--sx-ink)); font-weight: 600; transition: opacity 160ms ease, fill 300ms ease; animation: sx-plot-in 160ms ease-out; }
 .sx-plot-labels text[data-hand] { font-weight: 700; }
@@ -127,6 +128,8 @@
 .sx-plot-sliders { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 36px; width: 100%; align-self: center; }
 
 @media (min-width: 640px) {
+  /* It has a page to itself, so its height is the one the page works out (--lesson-hold). */
+  .sx-lesson .sx-plot-page .sx-plot > .sx-plot-figure.sx-lesson-view { flex: none; }
   .sx-plot-page .sx-plot-sliders { max-width: var(--lesson-w); }
   .sx-plot-page .sx-plot-sliders:has(> :nth-child(2)) { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 48px; }
 }
