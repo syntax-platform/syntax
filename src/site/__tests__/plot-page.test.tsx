@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { builtInKinds } from '@syntax-platform/course'
-import { taskFor } from '../course/pages'
+import { builtInKinds, taskOf } from '@syntax-platform/course'
+import { siteCourseKinds } from '../course/kinds'
 import { readCourse } from '../courses/courseFile'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
@@ -79,6 +79,6 @@ describe('the plot page', () => {
     const course = lesson([page])
     render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
     expect(action().textContent).toBe('Continue')
-    expect(taskFor(course.lessons[0]!.pages![0]! as never)).toBe('Move it until it fits')
+    expect(taskOf(course.lessons[0]!.pages![0]! as never, siteCourseKinds)).toBe('Move it until it fits')
   })
 })

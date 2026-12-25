@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { LessonEngine, type LessonAction, type PageDoc } from '@syntax-platform/course'
 import { siteCourseKinds } from '../site/course/kinds'
-import { canDrawPage, pageContext, renderPage, taskLine } from '../site/course/pages'
+import { canDrawPage, pageContext, renderPage } from '../site/course/pages'
 import { Note, noteFor } from '../site/lesson/screen/Note'
 import { Key } from '../site/ui/key'
 import '../site/lesson/screen/lesson.css'
@@ -37,7 +37,6 @@ export function LivePage({ page, name }: { page: PageDoc; name: string }) {
       <div className="sx-lesson-frame">
         <div className="sx-lesson-stage">
           <div className="sx-lesson-column">
-            {reading.page && taskLine(reading.page) ? <p className="sx-lesson-task">{taskLine(reading.page)}</p> : null}
             <div className="sx-lesson-page" key={`${round}-${reading.visit}`} data-kind={page.kind}>
               {reading.page ? renderPage(reading.page, pageContext(reading, send)) : null}
             </div>

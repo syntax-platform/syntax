@@ -3,7 +3,7 @@ import { noteFor } from '../lesson/screen/Note'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { taskFor } from '../course/pages'
+import { taskOf } from '@syntax-platform/course'
 import { siteCourseKinds } from '../course/kinds'
 import type { SiteCourse } from '../courses'
 import { readCourse } from '../courses/courseFile'
@@ -108,7 +108,7 @@ describe('the three new questions', () => {
     ])
     const first = render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
     fireEvent.click(screen.getByTestId('lesson-action'))
-    expect(screen.getByTestId('lesson-task').textContent).toBe('Choose all that apply')
+    expect(screen.getByText('Choose all that apply')).toBeTruthy()
     const action = () => screen.getByTestId('lesson-action') as HTMLButtonElement
     expect(action().getAttribute('aria-disabled')).toBe('true')
     fireEvent.click(screen.getByTestId('many-two'))
@@ -360,6 +360,6 @@ describe('the three new questions', () => {
     fireEvent.click(live.querySelector('[data-testid="many-four"]')!)
     fireEvent.click(live.querySelector('.sx-key')!)
     expect(live.textContent).toContain('Correct')
-    expect(taskFor({ id: 'q', kind: 'choose-many', input: many })).toBe('Choose all that apply')
+    expect(taskOf({ kind: 'choose-many' }, siteCourseKinds)).toBe('Choose all that apply')
   })
 })

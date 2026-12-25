@@ -1,6 +1,6 @@
 import { useLab } from '../core/labs'
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { taskOf, ViewRegistry, type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput,
+import { ViewRegistry, type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput,
   type LessonAction, type LessonReading } from '@syntax-platform/course'
 import { Question, Setting } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
@@ -138,19 +138,6 @@ const sitePageViews = new ViewRegistry<PageRender>()
   .registerPage('write-code', page => context => <PartTokens><WriteCodePage page={page} context={context} /></PartTokens>)
   .registerPage('keypad', page => context => <PartPage page={page} context={context} part={keypadPart} />)
   .registerPage('build-from-tiles', page => context => <PartPage page={page} context={context} part={buildFromTilesPart} />)
-
-/** Kinds whose control does not show how to answer. The others need no task line. */
-const SAYS_HOW = new Set(['choose-many'])
-
-/** One short line above the question, only where it is needed. */
-export function taskLine(page: PageDoc): string | null {
-  return SAYS_HOW.has(page.kind) ? taskFor(page) : null
-}
-
-/** What to do on a page, in one short line. */
-export function taskFor(page: PageDoc): string {
-  return taskOf(page, siteCourseKinds) || 'Do this'
-}
 
 export function canDrawPage(kind: string): boolean {
   return sitePageViews.hasPage(kind)
