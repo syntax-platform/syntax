@@ -8,7 +8,7 @@ const line: NumberLine = { type: 'number-line', low: -5, high: 6, step: 1, marks
 
 describe('what an answer says', () => {
   it.each([
-    ['7 degrees', 7], ['−3', -3], ['$-3$', -3], ['1,200 people', 1200], ['0.5', 0.5], ['1/2', 0.5], ['$\\frac{3}{4}$', 0.75], ['7°', 7], ['5cm', 5], ['Apollo-7', 7],
+    ['7 degrees', 7], ['12 degrees', 12], ['−3', -3], ['$-3$', -3], ['1,200 people', 1200], ['0.5', 0.5], ['1/2', 0.5], ['$\\frac{3}{4}$', 0.75], ['7°', 7], ['5cm', 5], ['Apollo-7', 7],
     ['7 or 8', null], ['3x', null], ['x2', null], ['seven', null], ['3 + 4', null], ['3-4', null], ['', null],
   ])('%s says %s', (label, value) => expect(numberIn(label)).toBe(value))
 
@@ -36,7 +36,7 @@ describe('the number line', () => {
 
   const course = (figure: object, labels = ['1 degree', '4 degrees', '7 degrees']): CourseDoc => {
     const input = { prompt: 'How much warmer did it get?', choices: labels.map((label, i) => ({ id: `c${i}`, label, hint: 'Start at dawn.' })), answer: `c${labels.length - 1}`, why: 'Three to zero, then four.' }
-    const checked = checkCourse({ id: 'c', kind: 'course', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind: 'choose-one', before: [{ figure }], input }] }] }, kinds)
+    const checked = checkCourse({ schemaVersion: 1, id: 'c', kind: 'course', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind: 'choose-one', before: [{ figure }], input }] }] }, kinds)
     if (!checked.ok) throw new Error(JSON.stringify(checked.problems))
     return checked.course
   }

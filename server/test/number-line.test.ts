@@ -5,7 +5,7 @@ import type { CourseDoc } from '@syntax-platform/course'
 import { linesNotShown } from '../src/tools.ts'
 
 const course = (...ids: string[]) => ({
-  id: 'c', kind: 'course', name: 'C',
+  schemaVersion: 1, levelSize: 5, id: 'c', kind: 'course', name: 'C',
   lessons: [{ id: 'l', name: 'L', pages: ids.map(id => ({ id, kind: 'choose-one', input: {}, before: [{ figure: { type: 'number-line', low: 0, high: 5, step: 1, marks: [] } }] })) }],
 }) as CourseDoc
 

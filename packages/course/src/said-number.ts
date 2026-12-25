@@ -3,7 +3,7 @@ export const sayNumber = (value: number) => value.toLocaleString('en-US', { maxi
 
 const LATEX = /\\d?frac\{(-?\d+)\}\{(\d+)\}/g
 /** A number, with the sign or the letter right before it and what stands right after. */
-const NUMBER = /([\p{L}\d]?)([-−]?)(\d+(?:\.\d+)?)(?:\s?\/\s?(\d+))?(\p{L}*)/gu
+const NUMBER = /(\p{L}?)([-−]?)(\d+(?:\.\d+)?)(?:\s?\/\s?(\d+))?(\p{L}*)/gu
 
 /** The one number that an answer says: 7 for "7 degrees". Null for "7 or 8", "3x" and "seven". */
 export function numberIn(label: string): number | null {

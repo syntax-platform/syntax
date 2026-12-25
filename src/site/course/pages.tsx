@@ -198,8 +198,10 @@ function Content({ item, drawn, lit }: { item: PageContent; drawn: Drawn; lit?: 
     <div data-testid="page-graph"><DesignedGraph id={item.motion} /></div>
   )
   if ('picture' in item) return <img className="sx-page-picture" src={item.picture} alt={item.alt} />
-  if ('figure' in item && item.figure.type === 'number-line') return <NumberLineView line={item.figure} {...drawn} />
-  if ('figure' in item) return <PartTokens><FigureView figure={item.figure} lit={lit} /></PartTokens>
+  if ('figure' in item) {
+    const { figure } = item
+    return figure.type === 'number-line' ? <NumberLineView line={figure} {...drawn} /> : <PartTokens><FigureView figure={figure} lit={lit} /></PartTokens>
+  }
   return <PlotPage raw={item.plot} context={{ answer, setAnswer }} />
 }
 

@@ -32,7 +32,7 @@ export function NumberLineView({ line, said, look }: { line: NumberLine; said: S
           <div className="sx-line-room">
             <div className="sx-line-gap" style={span(hop.from, hop.to)}><b>?</b></div>
             {drawn ? (
-              <div className="sx-line-piece" key={`${drawn.said} ${drawn.look}`} data-look={drawn.look} data-gone={now ? undefined : ''} data-none={drawn.said === 0 || undefined} style={span(hop.from, drawn.landed)}>
+              <div className="sx-line-piece" key={`${drawn.said} ${drawn.look}`} data-look={drawn.look} data-gone={now ? undefined : ''} data-none={drawn.said === 0 || undefined} style={{ ...span(hop.from, drawn.landed), ...where({ '--n': sayNumber(drawn.said).length * 0.62 + 0.44 }) }}>
                 {cells > 1 && cells <= 20 ? <span className="sx-line-cells">{Array.from({ length: cells - 1 }, (_, i) => <i key={i} style={where({ '--c': (i + 1) / cells })} />)}</span> : null}
                 <b>{sayNumber(drawn.said)}</b>
               </div>
