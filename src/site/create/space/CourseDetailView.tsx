@@ -150,7 +150,6 @@ export function CourseDetailView({
                 hue: cover.hue,
                 art: cover.art,
               }}
-              showBadgeSlot={false}
               showProgressLine={false}
             />
           </div>

@@ -3,7 +3,6 @@ import { Check } from 'lucide-react'
 import { useShownTheme } from '../core/theme/colorMode'
 import type { CourseCoverCourse } from '../components/CourseCover'
 import { courseColorVars, LessonSteps } from '../home/HomeDecor'
-import { Slot } from '../slots/Part'
 import { PressFace, PressName } from '../ui/key'
 import { OfficialMark } from '../components/OfficialMark'
 import { sceneForLesson } from './courseSceneMap'
@@ -94,7 +93,7 @@ export function LessonTile({ lesson, line, next, href, onClick, ariaLabel, muted
         <span className="sx-lesson-tile-scene">
           <PixelSceneCanvas scene={sceneForLesson(lesson.id, lesson.art)} hue={lesson.hue} dark={dark} still={muted || added} priority={held} />
         </span>
-        {badge ? <span className="sx-lesson-tile-mark">{badge}</span> : <Slot id="library.card.badge@1" model={{ course: lesson }} className="sx-lesson-tile-badge" />}
+        {badge && <span className="sx-lesson-tile-mark">{badge}</span>}
         {finished && (
           <span className="sx-lesson-tile-done" data-testid="course-done-tick">
             <Check size={14} strokeWidth={3.2} aria-hidden="true" />

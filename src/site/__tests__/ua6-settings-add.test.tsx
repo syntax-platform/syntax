@@ -5,7 +5,6 @@ import { resetSiteExtensionsForTest } from '../courses'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { SiteApp } from './site-app-warm'
 import { SiteWithCourses } from './testCourses'
-import { resetPartsRegistry } from '../slots/registry'
 import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
@@ -37,14 +36,12 @@ beforeEach(() => {
   resetHasEverHadCourseForTest()
   resetSiteExtensionsForTest()
   window.scrollTo = vi.fn()
-  resetPartsRegistry()
   syncClerkUser({ uid: 'u-ua6', displayName: 'Test Student', firstName: 'Test', provider: 'clerk' })
 })
 
 afterEach(() => {
   cleanup()
   resetAccountStoreForTest()
-  resetPartsRegistry()
   vi.restoreAllMocks()
 })
 

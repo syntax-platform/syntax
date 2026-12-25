@@ -22,7 +22,7 @@ export interface SettingsPageProps {
   onResetAllSettings: () => boolean | void
   onNotice?: (message: string) => void
   onNavigate: (path: string) => void
-  /** What Add Lessons shows when it opens (the Add screen), and whether it is open. */
+  /** The Add a Course screen, and whether it is open. */
   addSheet: ReactNode
   addOpen: boolean
   onAddOpen: (open: boolean) => void

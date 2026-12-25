@@ -71,10 +71,6 @@
   min-width: 0;
 }
 
-.sx-set-slot:empty {
-  display: none;
-}
-
 /* Sema: standing beside its choices, above them on a phone ------------------ */
 
 .sx-set-sema[data-showing] {
@@ -103,16 +99,6 @@
 .sx-set-cover {
   display: block;
   width: 56px;
-}
-
-.sx-set-tool {
-  display: grid;
-  width: 48px;
-  height: 40px;
-  place-items: center;
-  border-radius: var(--sx-radius-sm);
-  background-color: var(--sx-tint-1);
-  color: var(--sx-ink-muted);
 }
 
 .sx-set-grip {

@@ -84,16 +84,7 @@ html[data-fits] {
 }
 
 /* --------------------------------------------------------------------------
-   Slots
-   -------------------------------------------------------------------------- */
-.sx-slot {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sx-space-2);
-}
-
-/* --------------------------------------------------------------------------
-   Status Strips (offline, safe mode)
+   Status Strips (offline)
    -------------------------------------------------------------------------- */
 .sx-status-strip {
   background-color: var(--sx-tint-1);
@@ -110,12 +101,6 @@ html[data-fits] {
   gap: var(--sx-space-3);
   font-size: var(--sx-text-meta);
   color: var(--sx-ink-muted);
-}
-
-.sx-status-strip-action {
-  color: var(--sx-ink);
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 /* --------------------------------------------------------------------------

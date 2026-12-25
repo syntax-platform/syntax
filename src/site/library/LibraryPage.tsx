@@ -10,7 +10,6 @@ import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { useOpenLesson } from '../home/useOpenLesson'
 import { siteCourseToHomeItem } from '../home/homeData'
 import { courseHas } from '../search/find'
-import { Part, Slot } from '../slots/Part'
 import { Key } from '../ui/key'
 import { Arrive } from '../ui/loading'
 import { useMedia } from '../ui/useMedia'
@@ -180,7 +179,6 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
     )
   }
 
-  const model = { count: listed.length, total: lessons.length, activeState: yours.filters.progress, activeSubject: yours.filters.subject, searchValue: query }
   const elsewhere = searching ? communityCourses.filter(item => courseHas(item.site, query) && !listed.some(shown => shown.course.id === item.course.id) && !isYours(item.course.id)).length : 0
   const clear = () => {
     choose(NO_FILTERS)
@@ -191,54 +189,49 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
     <div className="sx-library" data-beside={beside || undefined} data-testid="page-library">
       <h1 className="sx-sr-only">Library</h1>
       <div className="sx-library-side">
-        <Part id="library.strip@1" model={{ states: yours.states, subjects: yours.subjects, activeState: yours.filters.progress, activeSubject: yours.filters.subject, onSelect: progress => choose({ progress }) }}>
-          <LibraryTools
-            query={query}
-            onQuery={setQuery}
-            onSearchKey={onSearchKey}
-            narrowings={yours.narrowings}
-            onClear={() => choose(NO_FILTERS)}
-            sort={{ value: order, options: ORDER_OPTIONS, onPick: id => { setOrder(id as LibraryOrder); saveOrder(id as LibraryOrder) } }}
-            onNavigate={onNavigate}
-          />
-        </Part>
+        <LibraryTools
+          query={query}
+          onQuery={setQuery}
+          onSearchKey={onSearchKey}
+          narrowings={yours.narrowings}
+          onClear={() => choose(NO_FILTERS)}
+          sort={{ value: order, options: ORDER_OPTIONS, onPick: id => { setOrder(id as LibraryOrder); saveOrder(id as LibraryOrder) } }}
+          onNavigate={onNavigate}
+        />
         <p className="sx-sr-only" role="status">{query.trim() || yours.filterCount > 0 ? `${listed.length} ${listed.length === 1 ? 'Course' : 'Courses'}` : ''}</p>
-        <Slot id="library.before-grid@1" model={model} />
-        <Part id="library.grid@1" model={model}>
-          <div ref={list} className="sx-library-list" onKeyDown={onListKey} data-testid="library-list" >
-            <Arrive state={state} label="Loading Your Library" testId="library-waiting" shape={LIST_SHAPE} onTryAgain={refresh}>{!canReadSavedLessons() ? (
-              <UnreadableLibrary onTryAgain={refresh} />
-            ) : listed.length === 0 ? (
-              <NothingFound query={query} communityMatches={elsewhere} onSeeCommunity={() => onNavigate('/community')} onClear={clear} />
-            ) : (
-              groups.map(group => (
-                <section key={group.state} aria-labelledby={`library-group-${group.state}`} data-testid={`library-group-${group.state}`}>
-                  <h2 id={`library-group-${group.state}`} className="sx-library-heading">{group.title}</h2>
-                  <ul role="list">
-                    {group.lessons.map(lesson => (
-                      <CourseRow
-                        key={lesson.course.id}
-                        lesson={lesson}
-                        open={lesson.course.id === openId}
-                        beside={beside}
-                        isOffline={isOffline}
-                        justAdded={lesson.course.id === justAddedId}
-                        onPress={press}
-                      >
-                        {!beside && lesson.course.id === openId && opened(lesson)}
-                      </CourseRow>
-                    ))}
-                  </ul>
-                </section>
-              ))
-            )}</Arrive>
-            {listed.length > 0 && elsewhere > 0 && (
-              <button type="button" className="sx-library-elsewhere" data-testid="library-see-community" onClick={() => onNavigate('/community')}>
-                {elsewhere} More on Community
-              </button>
-            )}
-          </div>
-        </Part>
+        <div ref={list} className="sx-library-list" onKeyDown={onListKey} data-testid="library-list" >
+          <Arrive state={state} label="Loading Your Library" testId="library-waiting" shape={LIST_SHAPE} onTryAgain={refresh}>{!canReadSavedLessons() ? (
+            <UnreadableLibrary onTryAgain={refresh} />
+          ) : listed.length === 0 ? (
+            <NothingFound query={query} communityMatches={elsewhere} onSeeCommunity={() => onNavigate('/community')} onClear={clear} />
+          ) : (
+            groups.map(group => (
+              <section key={group.state} aria-labelledby={`library-group-${group.state}`} data-testid={`library-group-${group.state}`}>
+                <h2 id={`library-group-${group.state}`} className="sx-library-heading">{group.title}</h2>
+                <ul role="list">
+                  {group.lessons.map(lesson => (
+                    <CourseRow
+                      key={lesson.course.id}
+                      lesson={lesson}
+                      open={lesson.course.id === openId}
+                      beside={beside}
+                      isOffline={isOffline}
+                      justAdded={lesson.course.id === justAddedId}
+                      onPress={press}
+                    >
+                      {!beside && lesson.course.id === openId && opened(lesson)}
+                    </CourseRow>
+                  ))}
+                </ul>
+              </section>
+            ))
+          )}</Arrive>
+          {listed.length > 0 && elsewhere > 0 && (
+            <button type="button" className="sx-library-elsewhere" data-testid="library-see-community" onClick={() => onNavigate('/community')}>
+              {elsewhere} More on Community
+            </button>
+          )}
+        </div>
       </div>
       {beside && <div className="sx-library-beside">{openLesson && state === 'here' && opened(openLesson)}</div>}
       {card && <MedalOverlay course={card} open celebrating={false} actionLabel="Done" onClose={() => setCard(null)} />}

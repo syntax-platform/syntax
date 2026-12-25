@@ -174,11 +174,6 @@
   color: inherit;
 }
 
-/* Nothing of an extension is on it. */
-.sx-bar-end-slot:empty {
-  display: none;
-}
-
 /* Signed out this is all there is at the end of the bar: words on the ground, as the places are. */
 .sx-shell-sign-in {
   --line-in: 12px;

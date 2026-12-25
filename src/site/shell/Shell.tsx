@@ -9,7 +9,6 @@ import { SiteStatusStrips } from '../frame/StatusStrips'
 import { useStillPage } from '../frame/useStillPage'
 import { Home } from '../home/Home'
 import { SiteToaster } from '../notice/SiteToaster'
-import { ModStatusBar } from '../slots/Part'
 import { WhatsNew } from '../whatsNew/WhatsNew'
 import { LessonCover } from './LessonCover'
 import { openHome, useHomeOpen, usePageUnder, type NavigateOptions } from './place'
@@ -27,12 +26,10 @@ import './sheet.css'
 export interface ShellProps {
   route: RouteState
   account: SiteAccount | null
-  firstName: string | null
   channel: SyntaxChannel
   menu: ShellMenuModel
   profileMenu: ProfileMenuModel
   doings: readonly Doing[]
-  startedWithoutExtensions?: boolean
   onNavigate: (path: string, options?: NavigateOptions) => void
   /** To where you came from, or to the page above this one. */
   onBack: () => void
@@ -59,12 +56,10 @@ const groundOf = (path: string | null | undefined) => (!path ? 'none' : path ===
 export function Shell({
   route,
   account,
-  firstName,
   channel,
   menu,
   profileMenu,
   doings,
-  startedWithoutExtensions = false,
   onNavigate,
   onBack,
   onRetryError,
@@ -127,7 +122,7 @@ export function Shell({
           onBack={onBack}
         />
       )}
-      {!alone && <SiteStatusStrips startedWithoutExtensions={startedWithoutExtensions} onNavigate={onNavigate} />}
+      {!alone && <SiteStatusStrips />}
 
       <main
         id="site-main-content"
@@ -135,7 +130,6 @@ export function Shell({
         inert={home || undefined}
         className={alone ? 'sx-site-main-fullscreen' : 'sx-site-main'}
       >
-        {!alone && <ModStatusBar hideSafeModeNotice={startedWithoutExtensions} />}
         <SitePageErrorBoundary
           resetKey={route.pageKey}
           channel={channel}
@@ -148,7 +142,7 @@ export function Shell({
         </SitePageErrorBoundary>
       </main>
 
-      <Home open={home} signedIn={Boolean(account)} firstName={firstName} onNavigate={onNavigate} />
+      <Home open={home} signedIn={Boolean(account)} onNavigate={onNavigate} />
       {!alone && <Row path={route.cleanPath} open={homeOpen} onOpen={openHome} onNavigate={onNavigate} />}
       {!alone && <SiteToaster />}
       {!alone && <WhatsNew mayOpenNow={home || library} />}

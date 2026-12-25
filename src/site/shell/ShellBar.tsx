@@ -7,7 +7,6 @@ import type { RouteState } from '../frame/routeState'
 import { YourPicture } from '../profile/YourPicture'
 import { Search } from '../search/Search'
 import type { Doing } from '../search/useDoings'
-import { Slot } from '../slots/Part'
 import { Sheet } from '../ui/sheet'
 import { quietFocus } from '../ui/quietFocus'
 import { useMedia } from '../ui/useMedia'
@@ -152,7 +151,6 @@ export function ShellBar({
         {account ? (
           <>
             <Search path={route.cleanPath} doings={doings} onNavigate={onNavigate} />
-            <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
             {!hand && <MenuButton />}
             <ProfileButton account={account} ariaLabel={hand ? 'Menu' : 'Profile'} picture={<YourPicture account={account} />} />
             <BarPanel account={account} hand={hand} menu={menu} profileMenu={profileMenu} route={route} onNavigate={onNavigate} />

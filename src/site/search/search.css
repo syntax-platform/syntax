@@ -266,10 +266,6 @@
   font-weight: 600;
 }
 
-.sx-find-slot:empty {
-  display: none;
-}
-
 /* ---- The glass ----
    Its button stays where it is and becomes the way to close; the glass itself rides to the start of the field. Both stand
    in the very middle of it, and the circle under the pointer is only there round one that has arrived. */

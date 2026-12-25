@@ -3,7 +3,6 @@ import { ChevronRight } from 'lucide-react'
 import { useLab } from '../../core/labs'
 import { logInfo, logWarn } from '../../core/log'
 import { ThemeChoice } from '../../core/theme/ThemeChoice'
-import { Slot } from '../../slots/Part'
 import { Button, Switch } from '../../ui/action'
 import { ConfirmDialog } from '../../ui/dialog'
 import { Row, RowList } from '../../ui/page'
@@ -117,7 +116,6 @@ export function GeneralSection({
             testId="settings-account"
           />
         </RowList>
-        <Slot id="settings.end@1" model={{}} className="sx-set-slot" />
         <RowList className="sx-set-last">
           <Row
             title="Reset All Settings"
