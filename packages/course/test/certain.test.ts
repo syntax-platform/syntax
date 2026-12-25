@@ -89,6 +89,21 @@ describe('certainFaults', () => {
     expect(pick('Some is warm on your wrist, some too hot to touch.')).toBe(false)
   })
 
+  it('finds a program that cannot start, unless that is what the page is about', () => {
+    const shows = (code: string, answer = 'Hi, once') => codes(page('choose-one', { prompt: 'What does the screen show?', answer: 'a', choices: [{ id: 'a', label: answer }] }, [{ figure: { type: 'code', language: 'python', code } }]))
+    expect(shows('for i in range(3):\nprint("Hi")')).toEqual(['before python-error'])
+    expect(shows('for i in range(3):\nprint("Hi")', 'An IndentationError')).toEqual([])
+    for (const code of ['for i in range(3):\n    # say it\n    print("Hi")\nprint("Done")', 'if x > 3: print("Hi")\nprint("Done")', 'for i in range(3):', 'if a:\n  b = 1\nelse:\n  b = 2']) expect(shows(code), code).toEqual([])
+    // An order is read as it stands when it is right, and gaps with their answers in them.
+    const order = (...labels: string[]) => codes(page('put-in-order', { prompt: 'Build it.', items: labels.map((label, n) => ({ id: `${n}`, label })) }))
+    expect(order('`for i in range(2):`', '`print("Hi")`')).toEqual(['items python-error'])
+    expect(order('`for i in range(2):`', '`    print("Hi")`', '`print("Done")`')).toEqual([])
+    expect(order('Wait for this:', 'Then go.')).toEqual([])
+    const gaps = (text: string) => codes(page('fill-gaps', { prompt: 'Finish it.', language: 'python', text, answers: ['for', 'in'] }))
+    expect(gaps('___ i ___ range(4):\nprint(i)')).toEqual(['text python-error'])
+    expect(gaps('___ i ___ range(4):\n    print(i)')).toEqual([])
+  })
+
   it('finds the writer thinking aloud, not the ordinary words', () => {
     const why = (said: string) => codes(page('choose-one', { prompt: 'Who?', why: said, choices: [] }))
     expect(why('D is earliest 4th. Wait, A is 1st.')).toEqual(['why thinking-aloud'])

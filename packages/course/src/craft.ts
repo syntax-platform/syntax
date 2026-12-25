@@ -36,7 +36,7 @@ export const craftFixes = {
   'wrong-reply': 'Say what really gives this answer, or put the answer that mistake gives.',
   'thinking-aloud': 'Work it out again before you send it, and say only what is so.',
   'asked-twice': 'Change what has to be done, not only the words or the numbers: ask it backwards, leave out a step, or bring in the next thing. Or drop it.',
-  'python-error': 'Say SyntaxError, or show code that Python can read.',
+  'python-error': 'Show code that Python can read, or give the error it really answers with.',
   'not-code': 'Give each program its own code figure, with a text part before it for its name.',
   'kind-not-offered': 'Send this page whole as another kind: {asks}.',
   'crowded-name': 'Name what happens in it, one thing: "Stop One Early". If it holds several subjects, make each its own lesson.',

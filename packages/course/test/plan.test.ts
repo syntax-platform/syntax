@@ -517,6 +517,8 @@ describe('the level of a course', () => {
     expect(codes(told('word '.repeat(61)))).toEqual(['telling-long'])
     expect(codes(told('word '.repeat(61)), 'university')).toEqual(['telling-long'])
     expect(codes({ id: 'a', kind: 'keypad', input: { prompt: 'How many?', sameAs: '3' } } as PageDoc)).toEqual(['not-explained'])
+    // The one who mends it no longer has the plan before them.
+    expect(lessonProblems(plan(), null, { id: 'make-it-talk', name: 'x', pages: [ask()] } as LessonDoc).find(({ code }) => code === 'not-explained')!.message).toContain('Why does the text show without its quotes?')
   })
 
   it('wants two new words at most on a page that tells', () => {
