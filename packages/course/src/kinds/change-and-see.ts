@@ -571,10 +571,13 @@ export function widened(sent: unknown, above = ''): unknown {
   } catch { return sent }
 }
 
+/** Words that say a question is in English, so that an English sentence is not put into a Spanish course. */
+const ENGLISH = /\b(?:the|until|with|your|what|how|which|this|makes?|find|set|turn|get)\b/i
 /** The goal in the question's own words, where the author forgot to say it: Stop when "Current" shows 2 A. */
 export function goalSaid(sent: unknown): unknown {
   if (!poorToTry(sent).some(({ code }) => code === 'goal-unsaid')) return sent
   const input = changeAndSeeInput.parse(sent)
+  if (!ENGLISH.test(input.prompt)) return sent
   const aims = aimsOf(input)
   if (aims.length > 2 || aims.some(aim => !aim || aim.best || !isLamp(input, aim.name))) return sent
   const asked = aims.map(aim => `"${labelOf(named(input, aim!.name))}" ${typeof aim!.value === 'boolean' ? 'is' : 'shows'} ${sayAim(input, aim!)}`).join(' and ')

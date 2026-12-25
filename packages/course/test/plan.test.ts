@@ -255,6 +255,8 @@ it('takes an edit in the form a page was written in, and keeps what an edit does
 it('says a goal the question forgot, and gives a slider room past its answer', () => {
   const amps = (prompt: string, max: number, goal: string, above?: string) => (tidyPages([{ kind: 'change-and-see', ...(above ? { before: above } : {}), prompt, why: 'More push.', controls: [{ name: 'lamps', min: 1, max }], results: [{ name: 'amps', label: 'Current', formula: 'lamps * 0.5', unit: 'A' }], goal }]) as PageDoc[])[0]!.input
   expect(amps('Raise the current', 6, 'amps = 1.5')).toMatchObject({ prompt: 'Raise the current. Stop when "Current" shows 1.5 A.' })
+  // A course in another language is sent back to its author instead.
+  expect(amps('Augmente le courant', 6, 'amps = 1.5')).toMatchObject({ prompt: 'Augmente le courant' })
   expect(amps('Make 1.5 A flow.', 6, 'amps = 1.5')).toMatchObject({ prompt: 'Make 1.5 A flow.' })
   expect(amps('Make 2 A flow.', 4, 'amps = 2')).toMatchObject({ controls: [{ max: 6 }] })
   expect(amps('Make 2 A flow.', 4, 'amps = 2', 'You have 4 lamps.')).toMatchObject({ controls: [{ max: 4 }] })
