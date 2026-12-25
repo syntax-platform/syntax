@@ -1,13 +1,14 @@
-// The way back to a passage from a question after it. On a computer it stands beside the question; on a phone it is a
-// sheet. It scrolls, because finding a line again is easier in one long text than in pages.
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+// The way back to a passage from a question after it. On a computer it stays where it was read, as the left page of an
+// open book, with the question facing it. On a phone it is a sheet, which scrolls. In both a line has the words it had.
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
-import { BookOpen, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen } from 'lucide-react'
 import { findWords, isStudied, marksOf, passageBefore, readPassage, type MarkedPart, type PageDoc, type PassageInput } from '@syntax-platform/course'
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { Sheet } from '../../../ui/sheet'
 import { useMedia } from '../../../ui/useMedia'
 import { Rich } from '../core/Rich'
+import { Leaves, placeSaid, type Opened } from './Leaves'
 import { PassageHead, PassageText, Words } from './PassageText'
 import './passage.css'
 
@@ -17,8 +18,14 @@ const WIDE = new Set(['plot', 'change-and-see', 'solve-clues', 'write-code', 're
 interface Book { id: string; input: PassageInput; passage: ReturnType<typeof readPassage>; marked: MarkedPart[] }
 type Places = RefObject<Map<string, number>>
 
-/** Asked of the words themselves: they are in the page before the box round them has its ref. */
-const scrollerOf = (words: HTMLElement | null) => words?.closest<HTMLElement>('.sx-passage-scroll, .sx-sheet-scroll') ?? null
+/** A question opens the passage at its marked words once, and after that where it was left. */
+function firstAsk(places: Map<string, number>, { id, marked }: Book): boolean {
+  if (!marked.length) return false
+  const asked = `${id} ${marked.map(part => `${part.piece}:${part.from}`).join()}`
+  const first = !places.has(asked)
+  places.set(asked, 1)
+  return first
+}
 
 /** `leaving` notes the place. A sheet asks for it as it closes, because it is hidden before its words are taken away. */
 type Leaving = RefObject<() => void>
@@ -26,15 +33,11 @@ type Leaving = RefObject<() => void>
 function Reading({ book, open, places, leaving }: { book: Book; open: boolean; places: Places; leaving: Leaving }) {
   const words = useRef<HTMLDivElement>(null)
   const { id, input, passage, marked } = book
-  const first = marked[0]?.piece
   const shown = useRef(false)
   useLayoutEffect(() => {
-    const box = scrollerOf(words.current)
+    const box = words.current?.closest<HTMLElement>('.sx-sheet-scroll')
     if (!open || !box || !words.current) { shown.current = false; return }
-    // A question opens it at its marked words once, and after that where it was left.
-    const asked = `${id} ${marked.map(part => `${part.piece}:${part.from}`).join()}`
-    const atMark = first !== undefined && !places.current.has(asked)
-    if (atMark) places.current.set(asked, first)
+    const atMark = firstAsk(places.current, book)
     const piece = shown.current && !atMark ? undefined : places.current.get(id)
     const target = atMark ? words.current.querySelector('mark') : piece === undefined ? null : words.current.querySelector(`[data-piece="${piece}"]`)
     if (target) {
@@ -46,9 +49,9 @@ function Reading({ book, open, places, leaving }: { book: Book; open: boolean; p
       else box.scrollTop = top
     }
     shown.current = true
-  }, [open, id, first, marked, places])
+  }, [open, id, book, places])
   useLayoutEffect(() => {
-    const [box, text, kept] = [scrollerOf(words.current), words.current, places.current]
+    const [box, text, kept] = [words.current?.closest<HTMLElement>('.sx-sheet-scroll'), words.current, places.current]
     if (!open || !box) return
     const keep = () => {
       const top = box.getBoundingClientRect().top
@@ -60,21 +63,40 @@ function Reading({ book, open, places, leaving }: { book: Book; open: boolean; p
   }, [open, id, places, leaving])
   return (
     <div ref={words} className="sx-passage-text sx-passage-whole" data-form={passage.form}>
-      <PassageHead input={input} as="p" />
+      <PassageHead input={input} untitled />
       <PassageText passage={passage} marked={marked} />
     </div>
   )
 }
 
-function Beside({ book, places, leaving, onClose }: { book: Book; places: Places; leaving: Leaving; onClose: () => void }) {
+function Beside({ book, places, onClose }: { book: Book; places: Places; onClose: () => void }) {
+  const { id, input, passage, marked } = book
+  const [at, setAt] = useState(() => places.current.get(id) ?? 0)
+  const [opened, setOpened] = useState<Opened | null>(null)
+  const goTo = (piece: number) => {
+    places.current.set(id, piece)
+    setAt(piece)
+  }
+  useLayoutEffect(() => { if (firstAsk(places.current, book)) goTo(book.marked[0]!.piece) }, [book])
+  const onKeyDown = (event: KeyboardEvent) => {
+    const way = event.key === 'ArrowRight' || event.key === 'PageDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'PageUp' ? -1 : 0
+    if (!way || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    event.preventDefault()
+    opened?.turn(way, !(event.target as Element).closest('.sx-leaf'))
+  }
+  const many = opened !== null && opened.of > 1
   return (
-    <aside className="sx-passage-beside" aria-label="Passage" data-testid="passage-beside">
-      <button type="button" className="sx-key-tool sx-passage-close" aria-label="Close the Passage" data-testid="passage-close" onClick={onClose}>
-        <span><X strokeWidth={2.4} aria-hidden="true" /></span>
-      </button>
-      {/* It takes the keyboard, so the arrow keys can scroll it. */}
-      <div className="sx-passage-scroll" role="region" aria-label={book.input.title ?? 'The Passage'} tabIndex={0}>
-        <Reading book={book} open places={places} leaving={leaving} />
+    <aside className="sx-passage-beside" aria-label={input.title ?? 'The Passage'} data-testid="passage-beside" onKeyDown={onKeyDown}>
+      <Leaves input={input} passage={passage} marked={marked} across={1} place={at} onPlace={goTo} onOpen={setOpened} />
+      <div className="sx-beside-foot">
+        {many ? (
+          <>
+            <button type="button" className="sx-key-tool" aria-label="Page Before" aria-disabled={!opened.canGoBack} data-testid="beside-back" onClick={() => opened.turn(-1, true)}><span><ArrowLeft strokeWidth={2.4} aria-hidden="true" /></span></button>
+            <button type="button" className="sx-key-tool" aria-label="Next Page" aria-disabled={!opened.canGoOn} data-testid="beside-next" onClick={() => opened.turn(1, true)}><span><ArrowRight strokeWidth={2.4} aria-hidden="true" /></span></button>
+            <p className="sx-beside-place" role="status"><span className="sx-sr-only">Page </span>{placeSaid(opened)}</p>
+          </>
+        ) : null}
+        <button type="button" className="sx-lesson-quiet" data-testid="passage-close" onClick={onClose}>Hide the Text</button>
       </div>
     </aside>
   )
@@ -141,18 +163,19 @@ export function useLookBack(pages: readonly PageDoc[] | undefined, page: PageDoc
   if (!book || !page) return { beside: null, link: null }
 
   const stands = roomy && !WIDE.has(page.kind) && (chosen ?? (book.marked.length > 0 || isStudied(book.input)))
+  const { title } = book.input
   /** What was pressed goes away, so the keyboard goes on to the passage, or back to the question. */
   const stand = (on: boolean) => {
     flushSync(() => setChosen(on))
-    document.querySelector<HTMLElement>(on ? '.sx-passage-scroll' : '.sx-lesson-page :is(.sx-page-prompt, .sx-prompt)')?.focus({ preventScroll: true })
+    document.querySelector<HTMLElement>(on ? '.sx-passage-beside [data-open]' : '.sx-lesson-page :is(.sx-page-prompt, .sx-prompt)')?.focus({ preventScroll: true })
   }
   const open = () => (roomy && !WIDE.has(page.kind) ? stand(true) : setSheetOn(pageKey))
   return {
-    beside: stands ? <Beside key={book.id} book={book} places={places} leaving={leaving} onClose={() => stand(false)} /> : null,
+    beside: stands ? <Beside key={book.id} book={book} places={places} onClose={() => stand(false)} /> : null,
     link: stands ? null : (
       <>
         <Card book={book} onOpen={open} />
-        <Sheet open={sheetOn === pageKey} onClose={() => { leaving.current(); setSheetOn(null) }} title="The Passage" width="reading" testId="passage-sheet">
+        <Sheet open={sheetOn === pageKey} onClose={() => { leaving.current(); setSheetOn(null) }} title={title ?? 'The Passage'} width="reading" testId="passage-sheet">
           <Reading book={book} open={sheetOn === pageKey} places={places} leaving={leaving} />
         </Sheet>
       </>

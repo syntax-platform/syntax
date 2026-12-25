@@ -23,6 +23,7 @@ import { whenIdle } from '../../core/whenIdle'
 import { fetchCodeTools } from '../parts/code/WriteCode'
 import type { PageTurn, PageWork } from '../../course/pageTypes'
 import { useLookBack } from '../parts/passage/LookBack'
+import { TurnFoot } from '../parts/passage/TurnFoot'
 import { useKeyboardRoom } from '../../ui/useKeyboardRoom'
 import { SiteToaster } from '../../notice/SiteToaster'
 import { playLessonSound } from './sound'
@@ -165,7 +166,7 @@ export function LessonScreen({
     }
     const keypadSlot = column.current?.querySelector<HTMLElement>('.sx-keypad-slot:not([aria-readonly="true"])')
     const target = keypadSlot
-      ?? column.current?.querySelector<HTMLElement>('.sx-page-prompt, .sx-prompt, .sx-page-title, .sx-page-text, .sx-passage-text, h1')
+      ?? column.current?.querySelector<HTMLElement>('.sx-page-prompt, .sx-prompt, .sx-page-title, .sx-page-text, .sx-leaf[data-open], h1')
       ?? column.current
     if (target && !target.hasAttribute('tabindex')) target.tabIndex = -1
     target?.focus({ preventScroll: true })
@@ -231,9 +232,9 @@ export function LessonScreen({
       }
       return
     }
-    if (turn && now.button === 'Continue') {
+    if (turn?.next && now.button === 'Continue') {
       playLessonSound('press', soundOn)
-      return turn.press()
+      return turn.next()
     }
     if (now.button === 'Try Again' || now.button === 'Continue') {
       const next = send({ type: now.button === 'Try Again' ? 'try-again' : 'continue' })
@@ -301,7 +302,7 @@ export function LessonScreen({
   const label = retryFinish ? 'Try Saving Again'
     : empty || (button === 'Finish Course' && !allFinished) ? backLabel
     : button === 'Finish Course' ? 'See Your Card'
-    : turn && button === 'Continue' ? turn.label
+    : turn?.next && button === 'Continue' ? 'Next Page'
     : runs && (button === 'Check' || button === 'Try Again') ? runs : button
   const waiting = button === 'Check' && !reading.canCheck && runs !== 'Run'
   const canHint = hints.length > 0 && (phase === 'ask' || phase === 'hint')
@@ -369,6 +370,7 @@ export function LessonScreen({
                 key.current?.focus({ preventScroll: true })
               } } : null} />
           )}
+          <TurnFoot turn={turn} />
           <Key
             ref={key as React.Ref<HTMLButtonElement>}
             tone={ended ? 'white' : phase === 'right' ? 'right' : 'ink'}

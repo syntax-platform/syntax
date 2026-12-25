@@ -165,7 +165,7 @@ export function cutPages(passage: Passage, fits: (from: number, to: number) => b
     guess = Math.max(4, low - from)
     let to = low
     if (to < count) {
-      const near = form === 'poem' ? 0.45 : 0.8
+      const near = form === 'poem' ? 0.45 : 0.88
       const breaks = Array.from({ length: to - from }, (_, i) => to - i).filter(at => mayStart(passage, at))
       to = breaks.find(at => startsBlock(passage, at) && share(from, at, low) >= near) ?? breaks[0] ?? to
       starts.push(to)

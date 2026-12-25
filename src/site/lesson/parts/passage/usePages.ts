@@ -1,74 +1,88 @@
-// Cuts a passage to the room it has, by showing it a piece at a time where it stands and measuring. The text is in the
-// page once: a page of it is the pieces that are not hidden, so what is measured is what is seen.
+// Cuts a passage to the room a page has, by showing it a piece at a time in a copy nobody sees and measuring. The copy
+// has the width and the type of the pages themselves, so a page always fits, and is the same page wherever it stands.
 import { useLayoutEffect, useState, type RefObject } from 'react'
 import { cutPages, type Passage } from '@syntax-platform/course'
 
-/** Lines on a page: more than this on a tall screen is a wall of text again, and fewer is no page. */
-const LINES = { most: 19, least: 6, chat: 12 }
+/** Room for two pages that face each other. In em, so a reader with larger letters gets one page of a good width. */
+export const FACING = '(min-width: 80em) and (min-height: 36em)'
+/** Lines on a page: more is a wall of words even on a very tall screen, and fewer is no page. A chat gives no height. */
+const LINES = { most: 24, least: 6, chat: 12 }
 
-export interface PageCut { starts: number[]; room: number }
+/** The size of letter a reader set in their browser. The app has a fixed one, and what is long to read should not. */
+function tellLetter() {
+  const letter = document.body.appendChild(document.createElement('span'))
+  letter.style.fontSize = 'medium'
+  const size = parseFloat(getComputedStyle(letter).fontSize)
+  letter.remove()
+  if (size) document.documentElement.style.setProperty('--letter', `${size}px`)
+}
+tellLetter()
 
-export function showPieces(words: HTMLElement, passage: Passage, from: number, to: number): void {
-  for (const piece of words.querySelectorAll<HTMLElement>('[data-piece]')) {
+export interface PageCut {
+  starts: number[]
+  /** A page is a whole number of lines, so two that face each other end level. */
+  height: number
+  /** The title and what is under it. Where pages face each other it is made up to whole lines. */
+  head: number
+  /** Pages with one sentence that is taller than they are. They scroll. */
+  long: ReadonlySet<number>
+}
+
+function showPieces(copy: HTMLElement, passage: Passage, from: number, to: number): void {
+  for (const piece of copy.querySelectorAll<HTMLElement>('[data-piece]')) {
     const n = Number(piece.dataset.piece)
     piece.hidden = n < from || n >= to
   }
-  for (const block of words.querySelectorAll<HTMLElement>('[data-block]')) {
+  for (const block of copy.querySelectorAll<HTMLElement>('[data-block]')) {
     const { from: first, to: end } = passage.blocks[Number(block.dataset.block)]!
     block.hidden = end <= from || first >= to
-    // A paragraph that began on the page before has no space over it.
     block.toggleAttribute('data-goes-on', first < from)
+    block.toggleAttribute('data-first', first <= from && from < end)
   }
-  const head = words.querySelector<HTMLElement>('[data-passage-head]')
+  const head = copy.querySelector<HTMLElement>('[data-passage-head]')
   if (head) head.hidden = from > 0
 }
 
-/** The height a page of words may have: what the lesson's stage leaves after all else on it. */
-function roomFor(root: HTMLElement, words: HTMLElement, foot: HTMLElement): number {
-  const line = parseFloat(getComputedStyle(words).lineHeight) || 30
-  const stage = root.closest<HTMLElement>('.sx-lesson-stage')
-  // In a chat or in Create the lesson is as tall as its page, so there is no room to fill.
-  if (!stage || stage.closest('.sx-player')) return line * LINES.chat
-  const { paddingTop, paddingBottom } = getComputedStyle(stage)
-  const page = root.closest<HTMLElement>('.sx-lesson-page') ?? root
-  const over = root.getBoundingClientRect().top - page.getBoundingClientRect().top
-  const gap = parseFloat(getComputedStyle(root).rowGap) || 0
-  const left = stage.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom) - over - foot.offsetHeight - gap
-  return Math.floor(Math.max(line * LINES.least, Math.min(left, line * LINES.most)))
-}
-
-export function usePages(passage: Passage, root: RefObject<HTMLElement | null>, words: RefObject<HTMLElement | null>, foot: RefObject<HTMLElement | null>): PageCut | null {
+export function usePages(passage: Passage, view: RefObject<HTMLElement | null>, copy: RefObject<HTMLElement | null>): PageCut | null {
   const [cut, setCut] = useState<PageCut | null>(null)
   useLayoutEffect(() => {
-    const [el, text, bar] = [root.current, words.current, foot.current]
-    if (!el || !text || !bar) return
+    const [box, text] = [view.current, copy.current]
+    if (!box || !text) return
+    const inChat = box.closest('.sx-player') !== null
+    const facing = inChat ? null : window.matchMedia?.(FACING)
     let was = ''
     const measure = () => {
       const style = getComputedStyle(text)
-      const room = roomFor(el, text, bar)
-      const now = [room, text.clientWidth, style.fontSize, style.lineHeight, document.fonts?.status].join()
+      const line = parseFloat(style.lineHeight) || 30
+      const { paddingTop, paddingBottom } = getComputedStyle(box)
+      const room = box.clientHeight - (parseFloat(paddingTop) || 0) - (parseFloat(paddingBottom) || 0)
+      const lines = inChat ? LINES.chat : Math.max(LINES.least, Math.min(LINES.most, Math.floor(room / line + 0.02)))
+      const now = [lines, text.clientWidth, style.fontSize, line, facing?.matches, document.fonts?.status].join()
       if (now === was) return
       was = now
-      const held = text.style.minHeight
-      text.style.minHeight = '0'
-      const starts = cutPages(passage, (from, to) => {
+      const title = text.querySelector<HTMLElement>('[data-passage-head]')
+      if (title) { title.hidden = false; title.style.minHeight = '0' }
+      const tall = title?.offsetHeight ?? 0
+      const head = facing?.matches ? Math.ceil(tall / line - 0.02) * line : tall
+      if (title) title.style.minHeight = `${head}px`
+      const height = lines * line
+      const fits = (from: number, to: number) => {
         showPieces(text, passage, from, to)
-        return text.offsetHeight <= room
-      })
-      text.style.minHeight = held
-      setCut({ starts, room })
+        return text.offsetHeight <= height + 1
+      }
+      const starts = cutPages(passage, fits)
+      const long = new Set(starts.filter((from, i) => !fits(from, starts[i + 1] ?? passage.pieces.length)))
+      // One page in a chat is only as tall as its words.
+      setCut({ starts, height: inChat && starts.length === 1 ? Math.min(height, text.offsetHeight) : height, head, long })
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
     let frame = 0
     const later = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure) }
     const watch = new ResizeObserver(later)
-    watch.observe(el.closest('.sx-lesson-stage') ?? el)
-    // It is as wide as one letter, so it changes when the reader asks for larger words.
-    const letter = el.querySelector('[data-letter]')
-    if (letter) watch.observe(letter)
+    watch.observe(box)
     void document.fonts?.ready.then(later)
     return () => { cancelAnimationFrame(frame); watch.disconnect() }
-  }, [passage, root, words, foot])
+  }, [passage, view, copy])
   return cut
 }

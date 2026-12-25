@@ -6,6 +6,7 @@ import { logWarn } from '../../core/log'
 import { AnswerTile } from '../../lesson/parts/core/AnswerTile'
 import { Rich } from '../../lesson/parts/core/Rich'
 import { PassageCard } from '../../lesson/parts/passage/LookBack'
+import { TurnFoot } from '../../lesson/parts/passage/TurnFoot'
 import { LessonEnd } from '../../lesson/screen/LessonEnd'
 import { ownsEnter } from '../../lesson/screen/ownEnter'
 import { pageArrives } from '../../lesson/screen/moves'
@@ -97,7 +98,7 @@ export function LessonPlayer({
     pageArrives(column.current)
     // Only a person already in the lesson is moved with it: a chat's own typing is never interrupted.
     if (!root.current?.contains(document.activeElement)) return
-    const target = column.current?.querySelector<HTMLElement>('.sx-page-prompt, .sx-prompt, .sx-page-title, .sx-page-text, .sx-passage-text, h1') ?? column.current
+    const target = column.current?.querySelector<HTMLElement>('.sx-page-prompt, .sx-prompt, .sx-page-title, .sx-page-text, .sx-leaf[data-open], h1') ?? column.current
     if (target && !target.hasAttribute('tabindex')) target.tabIndex = -1
     target?.focus({ preventScroll: true })
   }, [pageKey])
@@ -132,7 +133,7 @@ export function LessonPlayer({
   }
   const press = () => {
     if (working || arriving) return
-    if (turn && button === 'Continue') return turn.press()
+    if (turn?.next && button === 'Continue') return turn.next()
     // Written code is run before it is judged.
     const work = asks ? beforeCheck.current?.() : null
     if (!work) return act()
@@ -175,7 +176,7 @@ export function LessonPlayer({
       send({ type: 'show-answer' })
       key.current?.focus({ preventScroll: true })
     } } : null
-  const label = arriving ? 'Check' : ended && !onNextLesson ? end?.label : turn && button === 'Continue' ? turn.label : runs && asks ? runs : button
+  const label = arriving ? 'Check' : ended && !onNextLesson ? end?.label : turn?.next && button === 'Continue' ? 'Next Page' : runs && asks ? runs : button
   const task = page && taskLine(page)
 
   return (
@@ -235,6 +236,7 @@ export function LessonPlayer({
         <div className="sx-lesson-shelf" data-tone={words?.tone}>
           {words ? <div className="sx-lesson-band" key={saying} /> : null}
           <Note words={words} saying={saying} link={link} />
+          <TurnFoot turn={turn} />
           {label ? (
             <Key ref={key} tone={phase === 'right' ? 'right' : 'ink'} waiting={arriving || (button === 'Check' && !reading.canCheck && runs !== 'Run')} aria-busy={working || undefined} data-testid="lesson-action" onClick={press}>
               {label}
