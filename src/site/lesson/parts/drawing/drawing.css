@@ -5,7 +5,7 @@
 :where(.sx-draw :is(path, line, circle, rect, polygon, polyline):not(.sx-grip *)) { fill: none; stroke: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .sx-draw .d-line { stroke: var(--c, var(--draw-ink)); stroke-width: var(--draw-line); }
 .sx-draw .d-frame { stroke: var(--c, var(--draw-ink)); stroke-width: var(--frame); }
-.sx-draw .d-grid { stroke: var(--draw-faint); stroke-width: var(--draw-grid); }
+.sx-draw .d-grid { stroke: color-mix(in srgb, var(--sx-ink-muted) 46%, var(--sx-bg)); stroke-width: var(--draw-grid); }
 .sx-draw .d-dash { stroke-dasharray: 7 8; }
 .sx-draw .d-soft { fill: var(--soft, var(--sx-tint-1)); }
 .sx-draw .d-full { fill: var(--c, var(--draw-ink)); }
