@@ -15,7 +15,7 @@ import {
   buildCalendarModel,
   buildChartModel,
   computeIntensityLevels,
-} from '../ui/activity/activityModel'
+} from '../profile/activity/model'
 
 /**
  * A dense year of finishes in three courses, for the timeline's interaction
@@ -116,9 +116,8 @@ describe('Activity calendar math and deduplication', () => {
     })
     const calSunday = buildCalendarModel({
       index: indexSunday,
-      yearChoice: 'rolling',
-      courseFilterId: null,
-      locale: 'en-US',
+      year: 'rolling',
+      courseId: null,
     })
 
     expect(calSunday.days.length).toBe(365)
@@ -138,9 +137,8 @@ describe('Activity calendar math and deduplication', () => {
     })
     const calMonday = buildCalendarModel({
       index: indexMonday,
-      yearChoice: 'rolling',
-      courseFilterId: null,
-      locale: 'en-US',
+      year: 'rolling',
+      courseId: null,
     })
     expect(calMonday.days.length).toBe(366)
     expect(calMonday.weeks).toBe(53)
@@ -150,9 +148,8 @@ describe('Activity calendar math and deduplication', () => {
     // Explicit year 2026 starts on Thursday Jan 1 (row 4) and ends Dec 31.
     const cal2026 = buildCalendarModel({
       index: indexMonday,
-      yearChoice: 2026,
-      courseFilterId: null,
-      locale: 'en-US',
+      year: 2026,
+      courseId: null,
     })
     expect(cal2026.days.length).toBe(365)
     expect(cal2026.leadingSlots).toBe(4)

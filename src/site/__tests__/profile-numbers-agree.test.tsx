@@ -7,7 +7,7 @@ import {
   type SiteCourse,
 } from '../courses'
 import { finishLog, placedCourses, TODAY } from './testCourses'
-import { buildActivityIndex, buildChartModel } from '../ui/activity/activityModel'
+import { buildActivityIndex, buildChartModel } from '../profile/activity/model'
 import { siteCourseToHomeItem } from '../home/homeData'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 
@@ -23,7 +23,7 @@ function profileNumbers(courses: SiteCourse[], log = finishLog(courses, TODAY)) 
   const hints = courses.map(c => ({ id: c.id, name: c.name, hue: c.cover.hue }))
   const index = buildActivityIndex({ records, courseHints: hints, todayKey })
   const chart = buildChartModel({ index, period: 'year' })
-  const chartTotal = chart.buckets.reduce((sum, b) => sum + b.total, 0)
+  const chartTotal = chart.reduce((sum, b) => sum + b.total, 0)
   return { records, stats, index, chartTotal }
 }
 

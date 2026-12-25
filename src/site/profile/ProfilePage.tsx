@@ -1,690 +1,139 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { Download, PenLine, Trash2, UserRound } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { PenLine, UserRound } from 'lucide-react'
 import { useLocation } from 'wouter'
-import { profileTabOf } from '../frame/routeState'
-import { useAuthActions } from '../core/auth/clerkAuth'
-import { useCloudSync } from '../core/sync/syncState'
-import { useLearned } from '../courses/learned'
-import { resolveCourseChartColor } from '../components/courseColors'
-import { ProgressDonut, type ProgressDonutProps } from '../components/ProgressDonut'
-import {
-  computeLearningStats,
-  deleteCourseProgress,
-  finishedLessonCount,
-  finishedLessonRecords,
-  readAllCourseProgress,
-  readLeftLibrary,
-  siteCoursesToStatInputs,
-  toLocalDayKey,
-  isOfficial,
-  useSiteCourses,
-} from '../courses'
-import { computeStreakStats, lastSevenDayCounts } from '../courses/streak'
-import { siteCourseToLibraryCourse } from '../library/libraryData'
-import { logInfo, logWarn } from '../core/log'
-import { downloadSyntaxBackup } from '../core/storage/deviceBackup'
-import { RestoreBackupButton } from './RestoreBackupButton'
-import { InitialPicture } from './InitialPicture'
-import { DEFAULT_SITE_PREFS, type SitePrefs } from '../settings/settingsModel'
-import {
-  ActivityDailyPart,
-  ActivityLessonsOverTimePart,
-  ActivityProvider,
-  ActivitySessionsPart,
-} from '../ui/activity/ActivityParts'
-import { LessonTile } from '../pixelCards/LessonTile'
-import { ConfirmDialog } from '../ui/dialog'
-import { Island, IslandHeader } from '../ui/island'
-import { Key } from '../ui/key/Key'
-import { Lane } from '../ui/lane'
-import { useLasting } from '../ui/loading'
-import { resolveCategory } from '../ui/planet'
-import {
-  formatBytes,
-  measureLocalStorageBytes,
-  type StudiedCategoryPlanet,
-} from './ProfileOrbit'
-import { EditProfile } from './EditProfile'
-import { useProfileCard } from './profileCard'
-import { shownPicture } from './profilePicture'
-import { ProfileHead } from './ProfileHead'
-import { SubjectLight, useSubjectLight } from './subjectLight'
-import { MadeCoursesIsland } from './MadeCoursesIsland'
+import { useAccoladeCount } from '../accolades/AccoladesButton'
+import { AccoladesSheet } from '../accolades/AccoladesSheet'
+import { AccoladeGlyph } from '../accolades/Glyphs'
 import { useAccount } from '../account'
 import { AdminTab } from '../admin/AdminTab'
 import { useAdminPower } from '../admin/adminPower'
-import { ProfileBar, ProfilePanel, useProfileTab } from './ProfileTabs'
-import { AccountWindow } from './AccountWindow'
-import { AccoladesSheet } from '../accolades/AccoladesSheet'
-import { useAccoladeCount } from '../accolades/AccoladesButton'
-import { AccoladeGlyph } from '../accolades/Glyphs'
+import { useAuthActions } from '../core/auth/clerkAuth'
+import { finishedLessonCount, useSiteCourses, type SiteCourse } from '../courses'
+import { useLearned } from '../courses/learned'
+import { profileTabOf } from '../frame/routeState'
+import { Key } from '../ui/key/Key'
+import { resolveCategory } from '../ui/planet'
 import { usePhone } from '../ui/useMedia'
-import { StartHere } from '../welcome/StartHere'
+import { AccountStatus } from './AccountStatus'
+import { AccountWindow } from './AccountWindow'
+import { ActivityProvider } from './activity/Activity'
+import { EditProfile } from './EditProfile'
+import { InitialPicture } from './InitialPicture'
+import { Overview } from './Overview'
+import { useProfileCard } from './profileCard'
+import { ProfileHead } from './ProfileHead'
+import type { StudiedCategoryPlanet } from './ProfileOrbit'
+import { shownPicture } from './profilePicture'
+import { ProfileBar, ProfilePanel, useProfileTab } from './ProfileTabs'
+import { Statistics } from './Statistics'
+import { SubjectLight } from './subjectLight'
 import './profile.css'
 
-/** Browsers give a site about 5 MB of localStorage. */
-const STORAGE_BUDGET_BYTES = 5 * 1024 * 1024
-export interface ProfilePageProps {
-  prefs?: SitePrefs
-  onNavigate: (path: string) => void
-  onNotice?: (message: string) => void
-  /** Opens Sign in (the dialog on Dev, the account service elsewhere). */
-  onRequestSignIn?: () => void
+const categoryOf = (course: SiteCourse) => resolveCategory(course.subject?.trim() || 'General')
+
+/** The orbit's planets: one for each subject with a finished lesson. */
+function studiedCategories(courses: readonly SiteCourse[]): StudiedCategoryPlanet[] {
+  const studied = new Map<string, StudiedCategoryPlanet>()
+  for (const course of courses) {
+    const done = course.enabled ? finishedLessonCount(course) : 0
+    if (done === 0) continue
+    const { id, name } = categoryOf(course)
+    studied.set(id, { categoryId: id, name, lessons: done + (studied.get(id)?.lessons ?? 0) })
+  }
+  return [...studied.values()]
 }
 
-/**
- * Profile (EXPERIENCE.md section 7b): the signed-out Profile page no longer exists
- * because Syntax is only for people with an account.
- */
-export function ProfilePage({
-  prefs = DEFAULT_SITE_PREFS,
-  onNavigate,
-  onNotice,
-}: ProfilePageProps) {
+export interface ProfilePageProps {
+  onNavigate: (path: string) => void
+  onNotice?: (message: string) => void
+}
+
+/** Your profile: the head, then a row of tabs. Only for a person with an account, as all of Syntax is. */
+export function ProfilePage({ onNavigate, onNotice }: ProfilePageProps) {
   const isPhone = usePhone()
+  const account = useAccount()
+  const auth = useAuthActions()
   const card = useProfileCard()
+  const picture = shownPicture(account, card.picture)
   const accolades = useAccoladeCount()
+  const { courses } = useSiteCourses()
+  const { todayKey, records, stats } = useLearned()
   const [editing, setEditing] = useState(false)
+  const [accoladesOpen, setAccoladesOpen] = useState(false)
+  const accountOpen = profileTabOf(useLocation()[0]) === 'account'
+  const runsSyntax = Boolean(useAdminPower(account?.uid ?? null, true))
+  const { tab, from, pick } = useProfileTab(onNavigate, runsSyntax)
+
   // Edit Profile's choices show on the head of the page, so the whole head is brought into view above or beside it.
   const hasBio = card.bio !== ''
   useEffect(() => {
     if (editing) document.querySelector('.sx-profile-head')?.scrollIntoView?.({ block: 'end' })
   }, [editing, hasBio])
-  const { courses, allKnown, state: coursesState } = useSiteCourses()
-  const account = useAccount()
-  const picture = shownPicture(account, card.picture)
-  const auth = useAuthActions()
-  const cloudSync = useCloudSync()
-  const [deleteProgressCourseId, setDeleteProgressCourseId] = useState<string | null>(null)
-  const [confirmDeleteAccountOpen, setConfirmDeleteAccountOpen] = useState(false)
-  const [deletingAccountData, setDeletingAccountData] = useState(false)
-  const [accoladesOpen, setAccoladesOpen] = useState(false)
-  const [profileLocation] = useLocation()
-  const accountOpen = profileTabOf(profileLocation) === 'account'
 
-  const { todayKey, records: activityRecords, stats, streaks } = useLearned()
-
-  // The last seven days, today last (the same seven days as Home's days in a
-  // row tile), each with the name of its day.
-  const week = useMemo(() => {
-    const counts = lastSevenDayCounts(activityRecords, todayKey)
-    return counts.map((count, i) => {
-      const date = new Date(`${todayKey}T12:00`)
-      date.setDate(date.getDate() - (counts.length - 1 - i))
-      return { count, day: date.toLocaleDateString('en-US', { weekday: 'long' }) }
-    })
-  }, [activityRecords, todayKey])
-  const lessonsThisWeek = week.reduce((sum, item) => sum + item.count, 0)
-
-  const finishedCourses = useMemo(
-    () =>
-      courses.filter(
-        course => course.lessons.length > 0 && finishedLessonCount(course) >= course.lessons.length,
-      ),
-    [courses],
-  )
-
-  const timelineCourses = useMemo(
-    () =>
-      courses.map(course => ({
-        id: course.id,
-        name: course.name,
-        hue: course.cover.hue,
-      })),
-    [courses],
-  )
-
-  // Studied categories for Orbit Planets (one per category with at least 1 finished lesson)
-  const studiedCategories = useMemo<StudiedCategoryPlanet[]>(() => {
-    const byCat = new Map<string, { name: string; lessons: number }>()
-    for (const course of courses) {
-      if (course.enabled === false) continue
-      const done = finishedLessonCount(course)
-      if (done <= 0) continue
-      const resolved = resolveCategory(course.subject?.trim() || 'General')
-      const existing = byCat.get(resolved.id)
-      if (existing) {
-        existing.lessons += done
-      } else {
-        byCat.set(resolved.id, { name: resolved.name, lessons: done })
-      }
-    }
-    return Array.from(byCat, ([categoryId, { name, lessons }]) => ({ categoryId, name, lessons }))
-  }, [courses])
-
+  const categories = useMemo(() => studiedCategories(courses), [courses])
   // Which planet a course belongs to, for the ring when it counts by course.
-  const courseCategoryById = useMemo(() => {
-    const map = new Map<string, string>()
-    for (const course of courses) {
-      map.set(course.id, resolveCategory(course.subject?.trim() || 'General').id)
-    }
-    return map
-  }, [courses])
+  const categoryOfCourse = useMemo(() => new Map(courses.map(course => [course.id, categoryOf(course).id])), [courses])
+  const charted = useMemo(() => courses.map(({ id, name, cover }) => ({ id, name, hue: cover.hue })), [courses])
 
-  const savedProgressRows = useMemo(() => {
-    // Nothing on this device is this person's yet, so nothing of it is listed either.
-    if (allKnown.length === 0) return []
-    const map = readAllCourseProgress()
-    const left = readLeftLibrary()
-    const inLibrary = new Set(courses.map(course => course.id))
-    const courseById = new Map(allKnown.map(c => [c.id, c]))
-    const ids = new Set<string>([...Object.keys(map), ...left])
-    const rows: {
-      courseId: string
-      name: string
-      progressText: string
-      hasSaved: boolean
-      path: string | null
-    }[] = []
-    for (const courseId of ids) {
-      const entry = map[courseId]
-      const course = courseById.get(courseId)
-      const hasSaved = Boolean(entry && (entry.completedLessonIds.length > 0 || entry.lastOpenedAt !== null))
-      const leftOut = left.has(courseId) || (!inLibrary.has(courseId) && hasSaved)
-      if (!hasSaved && !left.has(courseId)) continue
-      if (!course && !hasSaved) continue
-      const total = course?.lessons.length ?? 0
-      const done = course
-        ? finishedLessonCount({
-            lessons: course.lessons,
-            progress: entry ?? course.progress,
-          })
-        : (entry?.completedLessonIds.length ?? 0)
-      const countText =
-        total > 0
-          ? `${done} of ${total} ${total === 1 ? 'lesson' : 'lessons'} finished`
-          : done > 0
-            ? `${done} ${done === 1 ? 'lesson' : 'lessons'} finished`
-            : ''
-      const progressText = leftOut
-        ? countText
-          ? `Not in your Library yet. ${countText}`
-          : 'Not in your Library yet.'
-        : countText || 'Opened on this device'
-      rows.push({
-        courseId,
-        name: course?.name ?? courseId,
-        progressText,
-        hasSaved,
-        path: leftOut && course ? `/course/${encodeURIComponent(courseId)}` : null,
-      })
-    }
-    return rows
-  }, [allKnown, courses])
-
-  const storageBytes = useMemo(() => {
-    return measureLocalStorageBytes()
-  }, [courses])
-
-  const deleteProgressRow =
-    savedProgressRows.find(row => row.courseId === deleteProgressCourseId) ?? null
-
-  // An account without a name shows its progress as the title, in the map's
-  // one way to say it ("4 of 16 lessons"; map 7: never "Guest learner").
-  const progressTitle =
-    stats.totalLessons > 0
-      ? `${stats.lessonsFinished} of ${stats.totalLessons} ${
-          stats.totalLessons === 1 ? 'lesson' : 'lessons'
-        }`
-      : 'Profile'
-  const displayName = account?.displayName ?? progressTitle
-
-  // Every visit saves something, so the word is only there for a save that takes long.
-  const saving = useLasting(cloudSync.status === 'syncing')
-  // Where this account stands, under the name and in Account.
-  const identityStatus = useMemo((): { label: string; tone: 'ok' | 'note' | 'plain' } => {
-    if (!account) return { label: 'On This Device', tone: 'plain' }
-    if (saving) return { label: 'Saving', tone: 'ok' }
-    if (cloudSync.status === 'error') return { label: 'Not Saved Yet', tone: 'note' }
-    return { label: 'Saved to Your Account', tone: 'ok' }
-  }, [account, cloudSync.status, saving])
-
-  const statusLine = (
-    <p className="sx-profile-id-status sx-pt-who" data-tone={identityStatus.tone} data-testid="profile-status">
-      <span className="sx-profile-id-dot" aria-hidden="true" />
-      <span>{identityStatus.label}</span>
-    </p>
-  )
-
-  const signOut = () => {
-    void auth.signOut().then(done =>
-      onNotice?.(done ? 'Signed out. Your progress stays on this device.' : 'Could not sign you out. Check your connection, then try again.'),
-    )
-  }
-
-  const handleConfirmDeleteAccountData = async () => {
-    if (deletingAccountData) return
-    setDeletingAccountData(true)
-    try {
-      await auth.deleteAccountData()
-      setConfirmDeleteAccountOpen(false)
-      onNotice?.(account ? 'Account and device data deleted' : 'Saved data deleted')
-    } catch {
-      onNotice?.('Could not clear cloud data right now. Try again when online.')
-    } finally {
-      setDeletingAccountData(false)
-    }
-  }
-
-  const donutSubtitle =
-    stats.donut.total > 0
-      ? stats.donut.mode === 'subject'
-        ? 'Lessons finished by subject'
-        : 'Lessons finished by course'
-      : 'Lessons Finished'
-
-  // Overview leads with these numbers, each said once on Profile.
-  const figures = [
-    { key: 'lessonsFinished', value: stats.lessonsFinished, one: 'Lesson', many: 'Lessons' },
-    { key: 'coursesFinished', value: stats.coursesFinished, one: 'Course', many: 'Courses' },
-    { key: 'subjects', value: studiedCategories.length, one: 'Subject', many: 'Subjects' },
-    { key: 'daysActive', value: stats.daysActive, one: 'Day Learned', many: 'Days Learned' },
-    { key: 'currentStreak', value: streaks.currentStreak, one: 'Day in a Row', many: 'Days in a Row' },
-    { key: 'bestStreak', value: streaks.bestStreak, one: 'Longest Run', many: 'Longest Run' },
-  ] as const
-
-  // How far into each course it is, furthest first. Overview's ring already
-  // compares the subjects with each other.
-  const courseRows = useMemo(
-    () =>
-      courses
-        .filter(course => course.lessons.length > 0 && finishedLessonCount(course) > 0)
-        .map(course => ({
-          course,
-          done: Math.min(finishedLessonCount(course), course.lessons.length),
-          color: resolveCourseChartColor({ courseId: course.id, hue: course.cover.hue }),
-        }))
-        .sort((a, b) => b.done / b.course.lessons.length - a.done / a.course.lessons.length),
-    [courses],
-  )
-
-  const avatarNode = (
-    <div
-      className="sx-profile-avatar-shell"
-      data-testid="profile-avatar-shell"
-    >
-      {picture.kind === 'photo' ? (
-        <img
-          src={picture.url}
-          alt={displayName}
-          className="sx-profile-avatar-img"
-          data-testid="profile-avatar-image"
-        />
-      ) : (
-        <InitialPicture name={displayName} testId="profile-initial-avatar" />
-      )}
-    </div>
-  )
-
-  const runsSyntax = Boolean(useAdminPower(account?.uid ?? null, true))
-  const profileTab = useProfileTab(onNavigate, runsSyntax)
-
-  const head = (
-    <ProfileHead
-      picture={avatarNode}
-      banner={card.banner}
-      categories={studiedCategories}
-      isPhone={isPhone}
-    >
-      <div className="sx-profile-words">
-        <div className="sx-profile-name-row" data-testid="profile-identity">
-          <h1 className="sx-profile-id-name" data-testid="profile-display-name">
-            {displayName}
-          </h1>
-          {statusLine}
-        </div>
-        <ul className="sx-profile-badges">
-          <li>
-            <button
-              type="button"
-              className="sx-profile-badge"
-              data-testid="profile-open-accolades"
-              data-has-new={accolades.hasNew || undefined}
-              aria-label={accolades.hasNew ? 'Accolades, new card earned' : 'Accolades'}
-              onClick={() => setAccoladesOpen(true)}
-            >
-              <AccoladeGlyph size={16} />
-              {accolades.earned === 0 ? 'Accolades' : `${accolades.earned} ${accolades.earned === 1 ? 'Accolade' : 'Accolades'}`}
-            </button>
-          </li>
-          {studiedCategories.slice(0, isPhone ? 2 : 4).map(category => (
-            <li key={category.categoryId} className={`sx-profile-badge sx-lib-hue-${resolveCategory(category.categoryId).hue}`} data-subject>
-              {category.name}
-            </li>
-          ))}
-        </ul>
-      </div>
-      {card.bio ? (
-        <p className="sx-profile-bio" data-testid="profile-bio">{card.bio}</p>
-      ) : studiedCategories.length === 0 && (
-        <p className="sx-profile-bio" data-quiet>Finish a lesson, and its subject joins your orbit as a planet.</p>
-      )}
-    </ProfileHead>
-  )
-
-  const progressIsland = (
-    <Island
-      as="section"
-      className="sx-profile-progress-island"
-      aria-labelledby="profile-progress-heading"
-      data-testid="profile-stats-island"
-    >
-      <IslandHeader
-        title="Your Progress"
-        titleId="profile-progress-heading"
-        subtitle={donutSubtitle}
-      />
-      <div className="sx-profile-progress-body">
-        <div className="sx-profile-donut-col">
-          <SubjectRing donut={stats.donut} lessonsInAll={stats.totalLessons} />
-        </div>
-      </div>
-    </Island>
-  )
-
-  const weekIsland = (
-    <Island as="section" className="sx-pt-week-island" aria-labelledby="profile-week-heading" data-testid="profile-week">
-      <IslandHeader
-        title="This Week"
-        titleId="profile-week-heading"
-        subtitle={
-          lessonsThisWeek === 0
-            ? 'Finish a lesson and the day fills in.'
-            : `+${lessonsThisWeek} ${lessonsThisWeek === 1 ? 'lesson' : 'lessons'} in the last 7 days`
-        }
-      />
-      <ol className="sx-pt-week">
-        {week.map((item, i) => (
-          <li
-            key={item.day}
-            className="sx-pt-day"
-            data-done={item.count > 0 || undefined}
-            data-today={i === week.length - 1 || undefined}
-          >
-            <b aria-hidden="true">{item.count ? `+${item.count}` : '0'}</b>
-            <span aria-hidden="true">{item.day.slice(0, 3)}</span>
-            <span className="sx-sr-only">{`${item.day}: ${item.count} ${item.count === 1 ? 'lesson' : 'lessons'}`}</span>
-          </li>
-        ))}
-      </ol>
-    </Island>
-  )
-
-  const finishedIsland = (
-    <Island
-      as="section"
-      className="sx-profile-section"
-      aria-labelledby="profile-finished-heading"
-      data-testid="profile-finished"
-    >
-      <IslandHeader title="Lessons You Finished" titleId="profile-finished-heading" />
-      {finishedCourses.length > 0 ? (
-        <Lane ariaLabel="Lessons You Finished" size="compact" testId="profile-finished-lane">
-          {finishedCourses.map(course => (
-            <div key={course.id} className="sx-profile-lane-item">
-              <LessonTile
-                lesson={siteCourseToLibraryCourse(course)}
-                href={`/course/${encodeURIComponent(course.id)}`}
-                line={`${course.lessons.length} ${course.lessons.length === 1 ? 'Lesson' : 'Lessons'}`}
-                progress
-                official={isOfficial(course)}
-                onClick={event => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                  event.preventDefault()
-                  logInfo('course', 'course.opened', `Opened course "${course.name}" from Profile.`, {
-                    courseId: course.id,
-                    courseName: course.name,
-                    source: 'profile',
-                  })
-                  onNavigate(`/course/${encodeURIComponent(course.id)}`)
-                }}
-              />
-            </div>
-          ))}
-        </Lane>
-      ) : (
-        <p className="sx-pt-none">Finish every lesson in a course and it stands here.</p>
-      )}
-    </Island>
-  )
-
-  const figuresRow = (
-    <dl className="sx-pt-figures" aria-label="In Numbers" data-testid="profile-summary-stats">
-      {figures.map(item => (
-        <div key={item.key} className="sx-pt-figure">
-          <dt>{item.value === 1 ? item.one : item.many}</dt>
-          <dd data-testid={`stat-value-${item.key}`}>{item.value}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-
-  const byCourseIsland = (
-    <Island as="section" aria-labelledby="profile-by-course-heading" data-testid="profile-by-course">
-      <IslandHeader title="Progress by Course" titleId="profile-by-course-heading" />
-      {courseRows.length > 0 ? (
-        <ol className="sx-pt-courses">
-          {courseRows.map(({ course, done, color }) => (
-            <li
-              key={course.id}
-              className="sx-pt-course"
-              style={{ '--course-color-light': color.light, '--course-color-dark': color.dark } as CSSProperties}
-            >
-              <span className="sx-pt-course-name">{course.name}</span>
-              <span className="sx-pt-course-count">
-                {`${done} of ${course.lessons.length}`}
-                <span className="sx-sr-only"> lessons finished</span>
-              </span>
-              <span className="sx-pt-course-bar" aria-hidden="true">
-                <span style={{ transform: `scaleX(${done / course.lessons.length})` }} />
-              </span>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p className="sx-pt-none">Finish a lesson to see it here.</p>
-      )}
-    </Island>
-  )
-
-  // Before the first lesson every number is nought, so the way to one stands in their place.
-  const nothingYet = coursesState === 'here' && stats.lessonsFinished === 0 && activityRecords.length === 0
-
-  const activityIsland = (
-    <Island
-      as="section"
-      className="sx-profile-activity-island"
-      aria-labelledby="sx-activity-daily-title"
-      data-testid="profile-activity-island"
-    >
-      <ActivityDailyPart />
-    </Island>
-  )
-
-  const lessonsOverTimeIsland = (
-    <Island
-      as="section"
-      className="sx-profile-activity-island"
-      aria-labelledby="sx-activity-trend-title"
-      data-testid="profile-lessons-over-time-island"
-    >
-      <ActivityLessonsOverTimePart />
-    </Island>
-  )
-
-  const sessionsIsland = (
-    <Island
-      as="section"
-      className="sx-profile-activity-island"
-      aria-labelledby="sx-activity-sessions-title"
-      data-testid="profile-sessions-island"
-    >
-      <ActivitySessionsPart />
-    </Island>
-  )
-
-  // This Device: what this browser holds, and a backup of it.
-  const deviceIsland = (
-    <Island as="section" aria-labelledby="profile-storage-heading" data-testid="profile-storage-section">
-      <IslandHeader
-        title="This Device"
-        titleId="profile-storage-heading"
-        subtitle="Progress, settings and added courses are kept in this browser."
-      />
-      {storageBytes !== null && storageBytes > 0 && (
-        <div className="sx-profile-meter" data-testid="profile-storage-meter">
-          <span className="sx-profile-meter-track" aria-hidden="true">
-            <span
-              className="sx-profile-meter-fill"
-              style={{
-                transform: `scaleX(${Math.min(1, Math.max(0.01, storageBytes / STORAGE_BUDGET_BYTES))})`,
-              }}
-            />
-          </span>
-          <span className="sx-profile-meter-label">
-            {formatBytes(storageBytes)} of about {formatBytes(STORAGE_BUDGET_BYTES)}
-          </span>
-        </div>
-      )}
-      <div className="sx-pt-actions">
-        <Key
-          size="small"
-          width="words"
-          tone="quiet"
-          data-testid="profile-download-backup"
-          onClick={() => {
-            if (downloadSyntaxBackup()) {
-              onNotice?.('Backup downloaded')
-            } else {
-              const message = 'Could not make a backup. Check your browser settings and try again.'
-              logWarn('course', 'course.backup_failed', message)
-              onNotice?.(message)
-            }
-          }}
-        >
-          <Download strokeWidth={2} aria-hidden="true" />
-          Download a Backup
-        </Key>
-        <RestoreBackupButton onNotice={onNotice} />
-      </div>
-    </Island>
-  )
-
-  // Saved Progress: each course's progress, kept when the course leaves the
-  // Library, and deleted here.
-  const savedIsland = (
-    <Island as="section" aria-labelledby="profile-saved-heading" data-testid="profile-saved">
-      <div className="sx-pt-head">
-        <IslandHeader
-          title="Saved Progress"
-          titleId="profile-saved-heading"
-          subtitle="Removing a course from your Library keeps its progress. Delete it here."
-        />
-        <Key
-          size="small"
-          width="words"
-          tone="quiet"
-          data-testid="profile-open-extensions"
-          onClick={() => onNavigate('/settings/courses')}
-        >
-          Your Courses
-        </Key>
-      </div>
-      {savedProgressRows.length > 0 ? (
-        <div className="sx-profile-rows">
-          {savedProgressRows.map(row => (
-            <div key={row.courseId} className="sx-profile-row" data-testid={`profile-saved-course-${row.courseId}`}>
-              {row.path ? (
-                <a
-                  href={row.path}
-                  className="sx-profile-row-copy"
-                  data-testid={`profile-saved-open-${row.courseId}`}
-                  onClick={event => {
-                    event.preventDefault()
-                    onNavigate(row.path!)
-                  }}
-                >
-                  <span className="sx-profile-row-title">{row.name}</span>
-                  <span className="sx-profile-row-meta">{row.progressText}</span>
-                </a>
-              ) : (
-                <div className="sx-profile-row-copy">
-                  <p className="sx-profile-row-title">{row.name}</p>
-                  <span className="sx-profile-row-meta">{row.progressText}</span>
-                </div>
-              )}
-              {row.hasSaved && (
-                <Key
-                  size="small"
-                  width="words"
-                  tone="quiet"
-                  aria-label={`Delete saved progress for ${row.name}`}
-                  data-testid={`profile-delete-${row.courseId}`}
-                  onClick={() => setDeleteProgressCourseId(row.courseId)}
-                >
-                  Delete
-                </Key>
-              )}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="sx-pt-none">Nothing saved yet. Open a lesson and it shows up here.</p>
-      )}
-    </Island>
-  )
-
-  // Delete Everything stands alone at the end.
-  const dangerIsland = (
-    <Island
-      as="section"
-      className="sx-pt-danger"
-      aria-labelledby="profile-danger-heading"
-      data-testid="profile-danger-zone"
-    >
-      <IslandHeader
-        title="Delete Everything"
-        titleId="profile-danger-heading"
-        subtitle={
-          account
-            ? 'Clears your courses, progress, activity and settings from your account and this device. It cannot be undone.'
-            : 'Clears your courses, progress, activity and settings. It cannot be undone.'
-        }
-      />
-      <Key
-        size="small"
-        width="words"
-        tone="danger"
-        data-testid="profile-delete-account-data"
-        disabled={deletingAccountData}
-        onClick={() => setConfirmDeleteAccountOpen(true)}
-      >
-        <Trash2 strokeWidth={2} aria-hidden="true" />
-        Delete Account Data
-      </Key>
-    </Island>
-  )
-
-  const chartPair = (
-    <div className="sx-profile-chart-pair" data-testid="profile-chart-pair">
-      {lessonsOverTimeIsland}
-      {sessionsIsland}
-    </div>
-  )
+  // An account without a name shows its progress as the title ("4 of 16 lessons"; never "Guest learner").
+  const { lessonsFinished, totalLessons } = stats
+  const name = account?.displayName ?? (totalLessons > 0 ? `${lessonsFinished} of ${totalLessons} ${totalLessons === 1 ? 'lesson' : 'lessons'}` : 'Profile')
 
   return (
     <section className="sx-profile-page" aria-label="Profile" data-testid="page-profile">
-      <SubjectLight donut={stats.donut} categories={studiedCategories} categoryOfCourse={courseCategoryById}>
-      <ActivityProvider
-        courses={timelineCourses}
-        todayKey={todayKey}
-        records={activityRecords}
-      >
-        {head}
+      <SubjectLight donut={stats.donut} categories={categories} categoryOfCourse={categoryOfCourse}>
+        <ProfileHead
+          picture={
+            <div className="sx-profile-avatar-shell">
+              {picture.kind === 'photo' ? (
+                <img src={picture.url} alt={name} className="sx-profile-avatar-img" data-testid="profile-avatar-image" />
+              ) : (
+                <InitialPicture name={name} testId="profile-initial-avatar" />
+              )}
+            </div>
+          }
+          banner={card.banner}
+          categories={categories}
+          isPhone={isPhone}
+        >
+          <div className="sx-profile-words">
+            <div className="sx-profile-name-row" data-testid="profile-identity">
+              <h1 className="sx-profile-id-name" data-testid="profile-display-name">
+                {name}
+              </h1>
+              <AccountStatus testId="profile-status" />
+            </div>
+            <ul className="sx-profile-badges">
+              <li>
+                <button
+                  type="button"
+                  className="sx-profile-badge"
+                  data-testid="profile-open-accolades"
+                  data-has-new={accolades.hasNew || undefined}
+                  aria-label={accolades.hasNew ? 'Accolades, new card earned' : 'Accolades'}
+                  onClick={() => setAccoladesOpen(true)}
+                >
+                  <AccoladeGlyph size={16} />
+                  {accolades.earned === 0 ? 'Accolades' : `${accolades.earned} ${accolades.earned === 1 ? 'Accolade' : 'Accolades'}`}
+                </button>
+              </li>
+              {categories.slice(0, isPhone ? 2 : 4).map(category => (
+                <li key={category.categoryId} className={`sx-profile-badge sx-lib-hue-${resolveCategory(category.categoryId).hue}`} data-subject>
+                  {category.name}
+                </li>
+              ))}
+            </ul>
+          </div>
+          {card.bio ? (
+            <p className="sx-profile-bio" data-testid="profile-bio">{card.bio}</p>
+          ) : categories.length === 0 && (
+            <p className="sx-profile-bio" data-quiet>Finish a lesson, and its subject joins your orbit as a planet.</p>
+          )}
+        </ProfileHead>
         <ProfileBar
-          tab={profileTab.tab}
+          tab={tab}
           admin={runsSyntax}
-          onPick={profileTab.pick}
+          onPick={pick}
           keys={
             <>
               <Key size="small" width="words" tone="quiet" aria-label="Edit Profile" data-testid="profile-edit" onClick={() => setEditing(true)}>
@@ -698,80 +147,24 @@ export function ProfilePage({
             </>
           }
         />
-        <ProfilePanel tab={profileTab.tab} from={profileTab.from}>
-          {profileTab.tab === 'admin' ? <AdminTab onNavigate={onNavigate} /> : profileTab.tab === 'statistics' ? (
-              <div className="sx-pt-stack">
-                {activityIsland}
-                {chartPair}
-                {byCourseIsland}
-                {savedIsland}
-              </div>
+        <ActivityProvider courses={charted} todayKey={todayKey} records={records}>
+          <ProfilePanel tab={tab} from={from}>
+            {tab === 'admin' ? (
+              <AdminTab onNavigate={onNavigate} />
+            ) : tab === 'statistics' ? (
+              <Statistics onNavigate={onNavigate} onNotice={onNotice} />
             ) : (
-              <div className="sx-pt-stack">
-                {nothingYet ? (
-                  <section className="sx-pt-first" aria-labelledby="profile-first-heading" data-testid="profile-first">
-                    <h2 id="profile-first-heading">Pick Your First Lesson</h2>
-                    <StartHere onNavigate={onNavigate} />
-                  </section>
-                ) : (
-                  <>
-                    {figuresRow}
-                    <div className="sx-pt-overview">
-                      {progressIsland}
-                      {weekIsland}
-                    </div>
-                    {finishedIsland}
-                  </>
-                )}
-                <MadeCoursesIsland
-                  userId={account?.uid ?? 'me'}
-                  isOwner
-                  makerName={displayName}
-                  onNavigate={onNavigate}
-                />
-              </div>
+              <Overview subjects={categories.length} userId={account?.uid ?? 'me'} name={name} onNavigate={onNavigate} />
             )}
-        </ProfilePanel>
-      </ActivityProvider>
+          </ProfilePanel>
+        </ActivityProvider>
       </SubjectLight>
 
-      <AccountWindow
-        open={accountOpen}
-        onClose={() => onNavigate('/profile')}
-        name={displayName}
-        picture={
-          picture.kind === 'photo' ? (
-            <img src={picture.url} alt="" className="sx-aw-img" />
-          ) : (
-            <span className="sx-aw-initial"><InitialPicture name={displayName} /></span>
-          )
-        }
-        details={account?.email ?? account?.handle ?? 'Signed in'}
-        status={
-          <p className="sx-profile-id-status sx-pt-who" data-tone={identityStatus.tone} data-testid="account-window-status">
-            <span className="sx-profile-id-dot" aria-hidden="true" />
-            <span>{identityStatus.label}</span>
-          </p>
-        }
-        canManage={Boolean(account && auth.isClerkActive)}
-        syncing={cloudSync.status === 'syncing'}
-        onManage={() => auth.openAccount()}
-        onSync={() => void auth.syncNow()}
-        onSignOut={() => {
-          onNavigate('/profile')
-          signOut()
-        }}
-      >
-        <div className="sx-aw-more">
-          {deviceIsland}
-          {dangerIsland}
-        </div>
-      </AccountWindow>
-
+      <AccountWindow open={accountOpen} name={name} onNavigate={onNavigate} onNotice={onNotice} />
       <EditProfile
         open={editing}
         onClose={() => setEditing(false)}
-        name={displayName}
+        name={name}
         photoUrl={account?.avatarUrl ?? null}
         onNotice={onNotice}
         onEditAccount={account && auth.isClerkActive ? () => {
@@ -779,61 +172,7 @@ export function ProfilePage({
           auth.openAccount()
         } : undefined}
       />
-
       <AccoladesSheet open={accoladesOpen} onClose={() => setAccoladesOpen(false)} onNavigate={onNavigate} />
-
-      <ConfirmDialog
-        open={deleteProgressRow !== null}
-        title="Delete progress?"
-        body={
-          deleteProgressRow
-            ? `Saved progress for ${deleteProgressRow.name} is deleted for good.`
-            : ''
-        }
-        confirmLabel="Delete Progress"
-        confirmTone="danger"
-        onConfirm={() => {
-          if (!deleteProgressRow) return
-          const row = deleteProgressRow
-          setDeleteProgressCourseId(null)
-          if (!deleteCourseProgress(row.courseId)) {
-            const message = 'Could not delete your progress. Check your browser settings and try again.'
-            logWarn('course', 'course.progress_delete_failed', message, { courseId: row.courseId })
-            onNotice?.(message)
-            return
-          }
-              logInfo(
-            'course',
-            'course.progress_cleared',
-            `Deleted saved progress for "${row.name}".`,
-            { courseId: row.courseId, courseName: row.name, source: 'profile' },
-          )
-          onNotice?.(`Deleted progress for ${row.name}`)
-        }}
-        onCancel={() => setDeleteProgressCourseId(null)}
-        testId="profile-delete-progress-dialog"
-      />
-
-      <ConfirmDialog
-        open={confirmDeleteAccountOpen}
-        title="Delete account data?"
-        body={
-          account
-            ? 'This deletes every course you made, published ones too, and your progress, activity and settings, from your account and this device. Your AI apps are disconnected. People who added a course you published keep their copy, but nobody else can add it. This cannot be undone.'
-            : 'This clears your saved courses, progress, activity, and settings from this device. This cannot be undone.'
-        }
-        confirmLabel={deletingAccountData ? 'Deleting...' : 'Delete Account Data'}
-        onConfirm={() => void handleConfirmDeleteAccountData()}
-        onCancel={() => {
-          if (!deletingAccountData) setConfirmDeleteAccountOpen(false)
-        }}
-        testId="delete-account-data-dialog"
-      />
     </section>
   )
-}
-
-function SubjectRing(props: Pick<ProgressDonutProps, 'donut' | 'lessonsInAll'>) {
-  const { sliceId, setSlice } = useSubjectLight()
-  return <ProgressDonut {...props} highlightedSliceId={sliceId} onActiveSliceChange={setSlice} />
 }

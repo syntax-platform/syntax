@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { LessonFinishRecord } from '../courses/courseStateStore'
-import { ActivityDailyPart, ActivityProvider } from '../ui/activity/ActivityParts'
-import { calendarMonthLabels, createActivityFormatters, DAY_MS } from '../ui/activity/activityModel'
+import { ActivityProvider } from '../profile/activity/Activity'
+import { LearningCalendar } from '../profile/activity/LearningCalendar'
+import { calendarMonthLabels, DAY_MS } from '../profile/activity/model'
 
 afterEach(() => cleanup())
 
@@ -21,7 +22,7 @@ const RECORDS: LessonFinishRecord[] = [
 function renderGrid() {
   render(
     <ActivityProvider courses={COURSES} todayKey={TODAY} records={RECORDS}>
-      <ActivityDailyPart />
+      <LearningCalendar />
     </ActivityProvider>,
   )
   const grid = screen.getByTestId('activity-calendar-grid')
@@ -103,7 +104,6 @@ describe('Learning Activity behaves like GitHub and GitLab contribution calendar
 })
 
 describe('calendarMonthLabels', () => {
-  const fmt = createActivityFormatters('en-US').shortMonth
   const daysFrom = (first: string, count: number, leading: number) => {
     const firstUtc = Date.parse(`${first}T00:00:00Z`)
     return Array.from({ length: count }, (_, idx) => {
@@ -116,7 +116,7 @@ describe('calendarMonthLabels', () => {
   it('names each month over the first week whose first day is in it', () => {
     // 2026-01-04 is a Sunday; 2026-02-01 is a Sunday, the first day of week 4.
     const days = daysFrom('2026-01-04', 12 * 7, 0)
-    const labels = calendarMonthLabels(days, 12, fmt)
+    const labels = calendarMonthLabels(days, 12)
     expect(labels.map(l => [l.label, l.column])).toEqual([
       ['Jan', 0],
       ['Feb', 4],
@@ -127,10 +127,10 @@ describe('calendarMonthLabels', () => {
   it('drops a first label with fewer than three weeks before the next, and a last label near the edge', () => {
     // Starts Thursday 2026-01-22 (four leading blanks): Jan has two columns.
     const days = daysFrom('2026-01-22', 7 * 7 - 4, 4)
-    const labels = calendarMonthLabels(days, 7, fmt)
+    const labels = calendarMonthLabels(days, 7)
     expect(labels.map(l => l.label)).toEqual(['Feb'])
     // A month that starts in the last two columns is not named.
-    const end = calendarMonthLabels(daysFrom('2026-02-01', 6 * 7, 0), 6, fmt)
+    const end = calendarMonthLabels(daysFrom('2026-02-01', 6 * 7, 0), 6)
     expect(end.map(l => l.label)).toEqual(['Feb'])
   })
 })
