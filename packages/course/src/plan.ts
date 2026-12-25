@@ -38,9 +38,9 @@ export const PlannedWord = z.object({ word: z.string().trim().min(1).max(60), me
 export type PlannedWord = z.infer<typeof PlannedWord>
 export const PlannedLesson = z.object({
   name: z.string().trim().min(1).max(80),
-  can: z.string().trim().min(1).max(200).describe('One thing they can do after it: "predict what a loop prints".'),
+  can: z.string().trim().min(1).max(200).describe('What they can do after it: "predict what a loop prints".'),
   teach: z.string().trim().min(1).max(600).describe('What they try first, what they notice, then its name.'),
-  by: z.string().trim().max(300).optional().describe('Required. The page they find it out on, its kind first: "change-and-see: add bulbs until the light is too dim to read by".'),
+  by: z.string().trim().max(300).optional().describe('Required. The page they find it out on, its kind first: "change-and-see: add bulbs until it is too dim to read by".'),
   words: z.array(PlannedWord).max(12).default([]).describe('New words it needs, with plain meanings.'),
   trap: z.string().trim().max(240).optional().describe('Required. The usual mistake, and the answer it gives.'),
   source: z.string().trim().max(300).optional().describe('The page you read for it.'),
@@ -48,15 +48,15 @@ export const PlannedLesson = z.object({
 export const PlanInput = z.object({
   subject: z.enum(SUBJECT_KEYS),
   topic: z.string().trim().min(1).max(80).describe('Like "Java".'),
-  learner: z.string().trim().min(1).max(300).describe('Who it is for, and what they know already.'),
+  learner: z.string().trim().min(1).max(300).describe('Who it is for and what they know.'),
   request: z.enum(['ready', 'open', 'school']).optional().describe('ready: they said what they want from it or how much they know, or you asked already, or they want to begin. open: a bare subject and nothing else. school: for a test, class or assignment, and you have not asked for the task sheet.'),
-  key: z.string().max(40).optional().describe('From the first answer. Sent with name, picture, goal and lessons.'),
+  key: z.string().max(40).optional().describe('From the first answer, for the second call.'),
   name: z.string().trim().min(1).max(80).optional(),
   picture: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
   goal: z.string().trim().min(20).max(280).optional().describe('What they can do at the end.'),
-  knows: z.array(z.string().max(60)).max(40).optional().describe('Special words this learner uses already.'),
+  knows: z.array(z.string().max(60)).max(40).optional().describe('Special words they know already.'),
   lessons: z.array(PlannedLesson).optional(),
-  later: z.array(z.string().max(80)).max(12).optional().describe('Parts to make afterwards, by name.'),
+  later: z.array(z.string().max(80)).max(12).optional().describe('Parts to make later, by name.'),
 })
 export type PlanInput = z.infer<typeof PlanInput>
 
