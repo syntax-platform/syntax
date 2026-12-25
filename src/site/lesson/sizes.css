@@ -17,6 +17,9 @@
   --lesson-key: 54px;
   --lesson-slot: 72px;
   --lesson-tile: 50px;
+  /* A switch that is turned on and off, and between several things to change. */
+  --lesson-switch: 58px;
+  --lesson-apart: 14px;
   /* The bars of a bar chart, with the numbers over them. */
   --lesson-bars: 112px;
 }
@@ -39,6 +42,8 @@
     --lesson-key: calc(44px + var(--fit) * 3.75px);
     --lesson-slot: calc(52px + var(--fit) * 5px);
     --lesson-tile: calc(44px + var(--fit) * 3px);
+    --lesson-switch: calc(48px + var(--fit) * 2px);
+    --lesson-apart: calc(6px + var(--fit) * 1px);
     /* Bars, a picture, and the plane of a graph. */
     --lesson-bars: calc(64px + var(--fit) * 8px);
     --lesson-figure: calc(110px + var(--fit) * 40px);

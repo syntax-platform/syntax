@@ -10,12 +10,18 @@ import { matchPairsKind } from './kinds/match-pairs.js'
 import { putInOrderKind } from './kinds/put-in-order.js'
 import { plotKind } from './kinds/plot.js'
 import { readCodeKind } from './kinds/read-code.js'
+import { changeAndSeeKind } from './kinds/change-and-see.js'
+import { solveCluesKind } from './kinds/solve-clues.js'
 
 export { judge as judgeChooseMany } from './kinds/choose-many.js'
 export { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput } from './kinds/fill-gaps.js'
 export { judge as judgeMatchPairs } from './kinds/match-pairs.js'
 export { judge as judgePutInOrder, shuffled } from './kinds/put-in-order.js'
 export { captionAt, curvesAt, judgePlot, movesOf, parseFormula, settled, shapesAt, solvePlot, startValues, plotInput, type PlacedShape, type PlotInput } from './kinds/plot.js'
+
+export { drawCircuit, FOOT as CIRCUIT_FOOT, type Drawing, type Net } from './kinds/circuit.js'
+export { aimsOf, answerTo, circuitOf, kindOfControl, labelOf, resultsAt, meets, sayAim, sayValue, spanOf, startSetting, stopsOfControl, type ChangeAndSeeControl, type ChangeAndSeeInput, type Setting } from './kinds/change-and-see.js'
+export { brokenClues, thingTiles, type SolveCluesAnswer, type SolveCluesInput } from './kinds/solve-clues.js'
 
 import type { Verdict, ActionCall, ActionOffer, Outcome } from './parts/core/contract.js'
 
@@ -35,6 +41,8 @@ export interface Question<I, A> {
   patient?: true
   rightWords(input: I): string
   why(input: I): string
+  /** Hints worked out from the answer as it stands, for a kind that knows what is true of it. Easiest first. */
+  hints?(input: I, answer: A): string[]
   act?(input: I, answer: A, call: ActionCall): Outcome<A>
   offers?(input: I, answer: A): ActionOffer[]
 }
@@ -194,6 +202,8 @@ export function builtInKinds(): KindRegistry {
     .register(plotKind)
     .register(readCodeKind)
     .register(fillGapsKind)
+    .register(changeAndSeeKind)
+    .register(solveCluesKind)
 }
 
 export type { ChooseManyInput } from './kinds/choose-many.js'

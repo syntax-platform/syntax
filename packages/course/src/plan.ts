@@ -298,11 +298,13 @@ function kindsText(kinds: KindRegistry, subject: Teaching): string {
     text: 'to explain. Two or three sentences, then something to do', 'choose-one': 'to predict or judge',
     'choose-many': 'to find everything that fits', 'match-pairs': 'to tell similar things apart', 'put-in-order': 'to build from lines or steps where one order works',
     'fill-gaps': 'to write part of a line of code or a sentence', keypad: 'to work out a number or an expression', 'build-from-tiles': 'to build a line of maths',
+    'change-and-see': `to try out a circuit, a price, a force. Syntax works out the answer. A control with only a name is a switch, {"name": "gas", "choices": ["Oxygen", "Neon"]} tested as gas = 'Oxygen'. Names are one_word, labels are read. Formulas: + - * / ^ = != < > and or not if(test, this, that) sqrt min(a, b, c) sin(angle * pi / 180). Goals may be most(profit), least(cost). What follows is a result: customers = 100 - price / 2. No numbers in "why". A circuit: "circuit": true beside "goal", lamps as results: main and left`,
+    'solve-clues': 'to work out an order or a match. "things" stand in the right order; Syntax mixes them. True clues leave one answer. They say: is not, is 1st or 2nd, before, just before, next to, not next to. Never the answer a step at a time',
     plot: 'to move something and see what changes', 'read-code': 'to walk through a program note by note', 'write-code': 'to write and run JavaScript or TypeScript',
   }
   const leaveOut: Partial<Record<Teaching, string[]>> = {
-    code: ['plot', 'build-from-tiles'], maths: ['read-code', 'write-code'], science: ['read-code', 'write-code', 'build-from-tiles'],
-    language: ['plot', 'build-from-tiles', 'read-code', 'write-code'], history: ['plot', 'build-from-tiles', 'read-code', 'write-code'], writing: ['plot', 'build-from-tiles', 'read-code', 'write-code', 'keypad'],
+    code: ['plot', 'build-from-tiles', 'solve-clues'], maths: ['read-code', 'write-code'], science: ['read-code', 'write-code', 'build-from-tiles'],
+    language: ['plot', 'build-from-tiles', 'read-code', 'write-code', 'change-and-see', 'solve-clues'], history: ['plot', 'build-from-tiles', 'read-code', 'write-code'], writing: ['plot', 'build-from-tiles', 'read-code', 'write-code', 'keypad', 'change-and-see', 'solve-clues'],
   }
   return kinds.list().filter(kind => !leaveOut[subject]?.includes(kind.kind)).map(kind => {
     const { worked: _, ...input } = kind.example as Record<string, unknown>

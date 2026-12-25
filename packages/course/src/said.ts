@@ -1,7 +1,7 @@
 // The words of a page as a learner reads them, for the checks that count or look for words.
 import type { PageDoc } from './doc.js'
 
-const LISTS: Record<string, readonly string[]> = { choices: ['label'], pairs: ['left', 'right'], items: ['label'] }
+const LISTS: Record<string, readonly string[]> = { choices: ['label'], pairs: ['left', 'right'], items: ['label'], controls: ['label'], results: ['label'] }
 
 /** What stands on a page before it is answered. Replies are left out: the learner meets them only after trying. */
 export function saidIn(page: PageDoc): string {
@@ -12,6 +12,7 @@ export function saidIn(page: PageDoc): string {
   }
   if (page.kind === 'read-code') for (const note of input.notes ?? []) said.push(note?.say)
   if (page.kind === 'fill-gaps') said.push(...(input.language ? [`\`\`\`\n${input.text}\n\`\`\``] : [input.text, ...(input.answers ?? []), ...(input.extra ?? [])]))
+  if (page.kind === 'solve-clues') said.push(...(input.clues ?? []))
   return said.filter(one => typeof one === 'string').join('\n')
 }
 

@@ -13,6 +13,8 @@ const wrong = {
   'choose-one': 'two', 'choose-many': ['three'], 'put-in-order': ['run', 'rise', 'divide'],
   'match-pairs': { one: 'one', half: 'two', two: 'half' },
   'fill-gaps': ['t3', 't1'],
+  'change-and-see': { meal: 40, tip: 10, delivery: true },
+  'solve-clues': ['Zinc', 'Magnesium', 'Iron', 'Copper'],
   plot: { m: 1, b: 0, 'P.x': 2, 'P.y': 3 },
   keypad: { entry: ['3', '0'], cursor: { path: [], at: 2 }, tried: [] },
   'build-from-tiles': { spaces: ['t1', 't2'], tried: [] },

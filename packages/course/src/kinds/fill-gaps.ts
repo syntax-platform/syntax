@@ -4,7 +4,7 @@
 import { z } from 'zod'
 import { advice } from '../problems.js'
 import type { KindDeclaration } from '../kinds.js'
-import type { ActionCall, ActionOffer, Outcome } from '../parts/core/contract.js'
+import { actOnSpaces, eachOnce, offersForSpaces, type Spaces } from '../parts/core/spaces.js'
 import { CodeLanguage } from '../parts/core/code.js'
 
 export const fillGapsFixes = {
@@ -65,7 +65,7 @@ export const fillGapsInput = z
 
 export type FillGapsInput = z.infer<typeof fillGapsInput>
 /** The tile in each gap, by its id, or null for a gap that is still open. */
-export type FillGapsAnswer = (string | null)[]
+export type FillGapsAnswer = Spaces
 
 /** The tiles in the order they are offered. Sorted, so where a tile lies says nothing about where it goes. */
 export function gapTiles(q: Pick<FillGapsInput, 'answers' | 'extra'>): { id: string; says: string }[] {
@@ -90,51 +90,6 @@ export function wrongGaps(q: FillGapsInput, a: FillGapsAnswer): number[] {
     .reduce((best, next) => (next.length < best.length ? next : best))
 }
 
-function act(q: FillGapsInput, a: FillGapsAnswer, call: ActionCall): Outcome<FillGapsAnswer> {
-  const next = [...a]
-  const gap = (value: unknown) => {
-    const at = Number(value) - 1
-    return Number.isInteger(at) && at >= 0 && at < a.length ? at : -1
-  }
-  if (call.action === 'clear') return { ok: true, value: next.fill(null) }
-  if (call.action === 'place') {
-    const at = gap(call.space)
-    const id = String(call.tile)
-    if (at < 0) return { ok: false, fix: `"space" is a gap from 1 to ${a.length}.` }
-    if (!gapTiles(q).some(tile => tile.id === id)) return { ok: false, fix: `"tile" is one of: ${gapTiles(q).map(tile => tile.id).join(', ')}.` }
-    if (next.includes(id)) return { ok: false, fix: 'That tile is in a gap already. Use "move".' }
-    next[at] = id
-    return { ok: true, value: next }
-  }
-  if (call.action === 'take-out') {
-    const at = gap(call.space)
-    if (at < 0 || next[at] === null) return { ok: false, fix: 'Name a gap that holds a tile.' }
-    next[at] = null
-    return { ok: true, value: next }
-  }
-  if (call.action === 'move') {
-    const [from, to] = [gap(call.from), gap(call.to)]
-    if (from < 0 || to < 0 || next[from] === null) return { ok: false, fix: 'Move a tile "from" a gap that holds one "to" another gap.' }
-    ;[next[from], next[to]] = [next[to]!, next[from]!]
-    return { ok: true, value: next }
-  }
-  return { ok: false, fix: 'The actions are place, take-out, move and clear.' }
-}
-
-function offers(q: FillGapsInput, a: FillGapsAnswer): ActionOffer[] {
-  const free = gapTiles(q).filter(tile => !a.includes(tile.id))
-  const gaps = (holds: boolean) => a.flatMap((id, i) => ((id !== null) === holds ? [String(i + 1)] : []))
-  const place: ActionOffer = { action: 'place', purpose: 'Put a tile in an open gap.', args: {
-    tile: { purpose: `The tile: ${free.map(tile => `${tile.id} is "${tile.says}"`).join(', ')}.`, oneOf: free.map(tile => tile.id) },
-    space: { purpose: 'The gap, counted from 1.', oneOf: gaps(false) },
-  } }
-  const back: ActionOffer[] = [
-    { action: 'take-out', purpose: 'Take a tile back out.', args: { space: { purpose: 'The gap it is in.', oneOf: gaps(true) } } },
-    { action: 'clear', purpose: 'Empty every gap.', args: {} },
-  ]
-  return [...(a.includes(null) ? [place] : []), ...(gaps(true).length ? back : [])]
-}
-
 export const fillGapsKind: KindDeclaration<FillGapsInput, FillGapsAnswer> = {
   kind: 'fill-gaps',
   purpose: 'The learner fills the gaps in a line of code or a sentence by picking tiles.',
@@ -143,11 +98,7 @@ export const fillGapsKind: KindDeclaration<FillGapsInput, FillGapsAnswer> = {
   question: {
     answer: z.array(z.string().nullable()),
     begin: q => q.answers.map(() => null),
-    valid(q, a) {
-      const placed = a.filter(id => id !== null)
-      const tiles = gapTiles(q).map(tile => tile.id)
-      return a.length === q.answers.length && new Set(placed).size === placed.length && placed.every(id => tiles.includes(id))
-    },
+    valid: (q, a) => eachOnce(gapTiles(q), a, q.answers.length),
     canCheck: (_, a) => a.every(id => id !== null),
     judge(q, a) {
       const wrong = wrongGaps(q, a)
@@ -169,8 +120,8 @@ export const fillGapsKind: KindDeclaration<FillGapsInput, FillGapsAnswer> = {
     },
     rightWords: q => (q.language ? q.answers.map(tile => `\`${tile}\``) : q.answers).join(', '),
     why: q => q.why ?? '',
-    act,
-    offers,
+    act: (q, a, call) => actOnSpaces(gapTiles(q), a, call, 'gap'),
+    offers: (q, a) => offersForSpaces(gapTiles(q), a, 'gap'),
   },
   example: {
     prompt: 'Make Java print Hello.',

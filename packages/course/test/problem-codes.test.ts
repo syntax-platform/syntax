@@ -8,6 +8,8 @@ import { fillGapsFixes } from '../src/kinds/fill-gaps.js'
 import { matchPairsFixes } from '../src/kinds/match-pairs.js'
 import { putInOrderFixes } from '../src/kinds/put-in-order.js'
 import { plotFixes } from '../src/kinds/plot.js'
+import { changeAndSeeFixes, changeAndSeeKind } from '../src/kinds/change-and-see.js'
+import { solveCluesFixes, solveCluesKind } from '../src/kinds/solve-clues.js'
 import { courseKinds, workedFixes } from '../src/parts/index.js'
 import { keypadFixes, setWorker } from '../src/parts/keypad/declaration.js'
 import { tilesFixes, setSolver } from '../src/parts/build-from-tiles/declaration.js'
@@ -18,7 +20,7 @@ import { worker } from '../src/work/keypad.js'
 import { solver } from '../src/work/solve.js'
 
 const tables = [shapeFixes, courseFixes, chooseOneFixes, chooseManyFixes, matchPairsFixes, fillGapsFixes,
-  putInOrderFixes, plotFixes, workedFixes, keypadFixes, tilesFixes,
+  putInOrderFixes, plotFixes, changeAndSeeFixes, solveCluesFixes, workedFixes, keypadFixes, tilesFixes,
   codeNoteFixes, writeCodeFixes]
 const codes = tables.flatMap(table => Object.keys(table))
 const kinds = courseKinds()
@@ -96,6 +98,35 @@ it('returns a code and a fix for each broken example', () => {
   for (const [code, formula] of Object.entries({
     formula: 'x+', 'unknown-name': 'q', 'missing-product': 'm(x)', 'unknown-function': 'unknown(x)',
   })) plot(code, { curves: [{ ...curve, formula }] })
+
+  const [meal, tip, delivery] = changeAndSeeKind.example.controls
+  const [bill] = changeAndSeeKind.example.results
+  for (const [code, patch] of [
+    ['control', { controls: [{ ...meal, max: undefined }, tip, delivery] }],
+    ['start', { controls: [{ ...meal, start: 35 }, tip, delivery] }],
+    ['stops', { controls: [{ ...meal, step: 0.01 }, tip, delivery] }],
+    ['settings', { controls: [{ ...meal, step: 0.2 }, { ...tip, max: 50, step: 0.5 }, delivery] }],
+    ['name', { controls: [meal, meal, tip, delivery] }],
+    ['formula', { results: [{ ...bill, formula: 'meal + cost' }] }],
+    ['unused', { controls: [meal, tip, delivery, { name: 'spare' }] }],
+    ['no-value', { results: [{ ...bill, formula: 'meal / tip + delivery' }] }],
+    ['unit', { results: [{ ...bill, unit: '1 = yes' }] }],
+    ['goal', { goal: 'bill' }],
+    ['label', { controls: [meal, tip, { ...delivery, label: 'Tip' }] }],
+    ['goal-met', { controls: [{ ...meal, start: 30 }, { ...tip, start: 0 }, { ...delivery, start: false }], goal: 'bill < 60' }],
+    ['goal-most', { prompt: 'Make the biggest bill.', goal: 'bill > 60' }],
+    ['goal-end', { goal: 'most(bill)' }],
+    ['goal-unreachable', { goal: 'bill = 1' }],
+  ] as const) check('change-and-see-' + code, one('change-and-see', { ...changeAndSeeKind.example, ...patch }).problems)
+  const metals = solveCluesKind.example
+  for (const [code, patch] of [
+    ['count', { places: metals.places.slice(1) }],
+    ['same', { things: ['Iron', 'iron', 'Zinc', 'Copper'] }],
+    ['unread', { clues: ['Iron rusts', ...metals.clues] }],
+    ['false', { clues: ['Iron is 1st', ...metals.clues] }],
+    ['open', { clues: metals.clues.slice(1) }],
+    ['told', { clues: ['Iron is 3rd', 'Zinc is 2nd', 'Copper is 4th'] }],
+  ] as const) check('solve-clues-' + code, one('solve-clues', { ...metals, ...patch }).problems)
 
   const code = 'let a = 1\nlet b = a'
   const note = (name: string, patch: object) => check('code-note-' + name, one('read-code', { language: 'javascript', code, notes: [{ say: 'Here.', ...patch }] }).problems)

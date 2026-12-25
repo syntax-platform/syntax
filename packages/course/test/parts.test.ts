@@ -14,6 +14,7 @@ describe('question parts as page kinds', () => {
   it('registers keypad and build-from-tiles beside the core kinds', () => {
     expect(courseKinds().names()).toEqual([
       'build-from-tiles',
+      'change-and-see',
       'choose-many',
       'choose-one',
       'fill-gaps',
@@ -22,6 +23,7 @@ describe('question parts as page kinds', () => {
       'plot',
       'put-in-order',
       'read-code',
+      'solve-clues',
       'text',
       'write-code',
     ])
