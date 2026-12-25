@@ -16,7 +16,6 @@ import { useSlide } from '../core/slide'
 import { spoken } from '@syntax-platform/course/parts/core/text'
 import { seedOf } from '../questions/seed'
 import { useHeldPiece, type Point } from './hand'
-import { softened } from './longWords'
 import './match-pairs.css'
 
 type Side = 'left' | 'right'
@@ -223,7 +222,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
   }
 
   const long = useLongAnswers({
-    answers: useMemo(() => [...input.pairs.map(pair => softened(pair.left)), ...input.pairs.map(pair => softened(pair.right))], [input]),
+    answers: useMemo(() => [...input.pairs.map(pair => pair.left), ...input.pairs.map(pair => pair.right)], [input]),
     group: grid,
     lookOf(index) {
       const at = index % input.pairs.length

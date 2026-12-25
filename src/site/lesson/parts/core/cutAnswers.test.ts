@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { cuts as cutBeside, cutTo, unitsOf, type Laid } from './cutAnswers'
+import { codeLines, cuts as cutBeside, cutTo, unitsOf, type Laid } from './cutAnswers'
 
 const cuts = (answers: Laid[], most: number) => cutBeside(answers, answers, most)
 
@@ -23,6 +23,12 @@ it('cuts a longer one after a whole word, with room left for the dots', () => {
 it('never cuts through a formula or a piece of code, and drops a comma before the dots', () => {
   expect(unitsOf('Take $x + 3$, then `print(a, b)` twice')).toEqual(['Take ', '$x + 3$, ', 'then ', '`print(a, b)` ', 'twice'])
   expect(cutTo('Take $x + 3$, then stop', 2)).toBe('Take $x + 3$...')
+})
+
+it('cuts code between two lines and keeps the step in of each', () => {
+  const code = codeLines('`for i in x:\n  print(i)\nprint(2)`')
+  expect(unitsOf(code)).toEqual(['`for i in x:`\n', '`  print(i)`\n', '`print(2)`'])
+  expect(cutTo(code, 2)).toBe('`for i in x:`\n`  print(i)`...')
 })
 
 it('shows two answers that begin alike as far as they differ', () => {

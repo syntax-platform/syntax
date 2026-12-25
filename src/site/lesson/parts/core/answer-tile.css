@@ -11,6 +11,10 @@
   .sx-lesson-page .sx-page-choices[data-pair] .sx-page-choice { --tile-h: calc(var(--lesson-tall) * 1.45); font-size: calc(var(--words) * 1.3); }
 }
 
+/* Lines of code stay lines, with the step in of each. */
+.sx-page-choice-words, .sx-match-words, .sx-answer-large p { white-space: pre-wrap; }
+.sx-page-choice-words .sx-code[data-short], .sx-match-words .sx-code[data-short], .sx-answer-large .sx-code[data-short] { white-space: pre; }
+
 /* A tile and, beside it, the button that opens its answer. They are pressed apart and stand as one. */
 .sx-answer { position: relative; display: grid; min-width: 0; }
 .sx-lesson-page .sx-page-choices .sx-answer[data-cut] > .sx-page-choice.sx-key-tile { align-items: flex-start; padding-right: 54px; }
@@ -43,13 +47,13 @@
 .sx-page-choice[data-look='right'] + .sx-answer-open { color: var(--sx-right-text); animation: sx-key-rise 320ms cubic-bezier(0.2, 1.4, 0.4, 1); }
 .sx-page-choice[data-look='again'] + .sx-answer-open { color: var(--sx-again-text); animation: sx-key-shake 420ms linear; }
 
-/* The answer by itself, large and calm. On a computer the window is a canvas, with the words in the middle of it. */
-.sx-answer-large { display: flex; gap: 16px; width: 100%; max-width: 800px; margin: auto; padding-block: 8px 12px; }
-.sx-answer-large p { margin: 0; min-width: 0; font-size: calc(var(--say) - 2px); line-height: 1.42; font-weight: 500; letter-spacing: -0.012em; text-wrap: pretty; overflow-wrap: anywhere; white-space: pre-line; }
+/* The answer by itself, large and calm. On a computer the window is a canvas, with the words in the middle of its height. */
+.sx-answer-large { display: flex; gap: 16px; width: 100%; margin: auto 0; padding-block: 8px 12px; }
+.sx-answer-large p { margin: 0; min-width: 0; font-size: var(--say); line-height: 1.42; font-weight: 500; letter-spacing: -0.012em; text-wrap: pretty; overflow-wrap: anywhere; }
 .sx-answer-large[data-look='right'] p { color: var(--sx-right-text); }
 .sx-answer-large > .sx-key-mark { position: static; flex: none; margin-top: 0.4em; box-shadow: none; }
 @media (min-width: 640px) {
-  .sx-sheet:has(.sx-answer-large) .sx-sheet-body { min-height: min(400px, 46vh); }
+  .sx-sheet:has(.sx-answer-large) .sx-sheet-body { min-height: min(300px, 40vh); }
   .sx-sheet:has(.sx-answer-large) .sx-sheet-foot { justify-content: center; border: 0; padding-bottom: 28px; }
 }
 @media (max-width: 639px) {

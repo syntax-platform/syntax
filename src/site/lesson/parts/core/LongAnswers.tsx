@@ -6,7 +6,8 @@ import { Key } from '../../../ui/key'
 import { Sheet } from '../../../ui/sheet'
 import { usePhone } from '../../../ui/useMedia'
 import type { TileLook } from './AnswerTile'
-import { cuts, cutTo, unitsOf, type Laid } from './cutAnswers'
+import { codeLines, cuts, cutTo, unitsOf, type Laid } from './cutAnswers'
+import { softened } from './longWords'
 import { Rich } from './Rich'
 import { Sign } from './Sign'
 
@@ -25,7 +26,9 @@ function lay(words: HTMLElement, units: string[]): Laid {
   let at = 1
   let right = -Infinity
   let bottom = -Infinity
-  for (const unit of words.querySelectorAll('[data-unit]')) {
+  for (const [i, unit] of words.querySelectorAll('[data-unit]').entries()) {
+    const ends = units[i - 1]?.split('\n').length ?? 1
+    if (ends > 1) { at += ends - 1; right = -Infinity }
     for (const part of unit.getClientRects()) {
       if (!part.width) continue
       if (part.left < right - 1 && part.bottom > bottom + 2) at += 1
@@ -48,7 +51,7 @@ export interface LongAnswers {
 
 /** `group` holds the tiles, each with its words in `[data-answer="0"]` and so on. */
 export function useLongAnswers(
-  { answers, group, lookOf, onPick, lines = LINES }: {
+  { answers: written, group, lookOf, onPick, lines = LINES }: {
     answers: readonly string[]
     group: RefObject<HTMLElement | null>
     lookOf: (index: number) => TileLook | undefined
@@ -57,6 +60,7 @@ export function useLongAnswers(
     lines?: typeof LINES
   },
 ): LongAnswers {
+  const answers = written.map(answer => softened(codeLines(answer)))
   const phone = usePhone()
   const most = phone ? lines.phone : lines.desk
   const key = `${most}\n${answers.join('\n')}`
@@ -107,8 +111,8 @@ export function useLongAnswers(
       <Sheet
         open={opened !== null}
         onClose={() => setOpened(null)}
-        title={(shownLook && TITLES[shownLook]) || 'Full Answer'}
-        width="gallery"
+        title={(shownLook && TITLES[shownLook]) || 'Answer'}
+        width="large"
         testId="full-answer"
         footer={onPick && !settled ? (
           <Key data-testid="full-answer-choose" onClick={() => { onPick(last); setOpened(null) }}>Choose This Answer</Key>
