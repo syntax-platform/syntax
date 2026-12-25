@@ -723,6 +723,33 @@
 
 }
 
+/* In a hand the picture has the whole width, Open has a line, and what else there is to do shares the next. */
+@media (max-width: 639px) {
+  .sx-space-course-detail {
+    gap: 8px;
+  }
+
+  .sx-space-page:has(> .sx-space-course-detail) {
+    padding-top: 0;
+  }
+
+  .sx-space-course-hero + * {
+    margin-top: 12px;
+  }
+
+  .sx-space-art-big {
+    max-width: none;
+  }
+
+  .sx-space-actions > .sx-key {
+    flex: 1 1 auto;
+  }
+
+  .sx-space-actions > .sx-key:first-child {
+    flex-basis: 100%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sx-space-card {
     transition: none;

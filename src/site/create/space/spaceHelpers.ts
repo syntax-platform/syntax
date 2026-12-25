@@ -25,8 +25,9 @@ export function formatSince(at: number): string {
 
 import type { MadeCourse } from './createClient'
 
+/** Held on one line, so a narrow card never ends a line on half of "25 min ago". */
 export function formatChanged(at: number): string {
-  return `Changed ${whenInWords(at)}`
+  return `Changed ${whenInWords(at)}`.replaceAll(' ', '\u00a0')
 }
 
 export type CourseStatusKind = 'private' | 'changed' | 'published'
