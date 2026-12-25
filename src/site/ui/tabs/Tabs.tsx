@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useRef, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { createContext, useContext, useLayoutEffect, useRef, type HTMLAttributes, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { movePill } from './glide'
 import { Plate } from './Plate'
 import './tabs.css'
@@ -8,7 +8,6 @@ const ActiveTab = createContext<{ active: string | null; pillTestId?: string }>(
 export interface TabsProps extends HTMLAttributes<HTMLElement> {
   /** The tab you are on. Null when you are on none of them. */
   active: string | null
-  as?: 'div' | 'nav'
   rowRef?: RefObject<HTMLElement | null>
   pillTestId?: string
 }
@@ -31,7 +30,7 @@ function moveFocus(event: KeyboardEvent<HTMLElement>): void {
  * is under the right tab at any size, zoom or font without being measured. When `active` changes, the new one glides
  * in from where the old one was seen.
  */
-export function Tabs({ active, as: Row = 'div', rowRef, pillTestId, onKeyDown, children, ...rest }: TabsProps) {
+export function Tabs({ active, rowRef, pillTestId, onKeyDown, children, ...rest }: TabsProps) {
   const ownRef = useRef<HTMLElement>(null)
   const ref = rowRef ?? ownRef
   const last = useRef(active)
@@ -47,7 +46,7 @@ export function Tabs({ active, as: Row = 'div', rowRef, pillTestId, onKeyDown, c
 
   return (
     <ActiveTab value={{ active, pillTestId }}>
-      <Row
+      <div
         {...rest}
         ref={ref as RefObject<HTMLDivElement | null>}
         onKeyDown={event => {
@@ -56,53 +55,25 @@ export function Tabs({ active, as: Row = 'div', rowRef, pillTestId, onKeyDown, c
         }}
       >
         {children}
-      </Row>
+      </div>
     </ActiveTab>
   )
 }
 
 export interface TabProps extends Omit<HTMLAttributes<HTMLElement>, 'onClick'> {
   value: string
-  /** With an address it is a link, and a press with a modifier key is left to the browser. Without, it is a button. */
-  href?: string
   onPick: () => void
   disabled?: boolean
   children: ReactNode
 }
 
-export function Tab({ value, href, onPick, disabled, children, ...rest }: TabProps) {
+export function Tab({ value, onPick, disabled, children, ...rest }: TabProps) {
   const { active, pillTestId } = useContext(ActiveTab)
   const on = active === value
-  const inside = (
-    <>
+  return (
+    <button type="button" data-tab={value} data-active={on || undefined} aria-pressed={on} disabled={disabled} {...rest} onClick={onPick}>
       <Plate className="sx-tab-pill" data-testid={on ? pillTestId : undefined} />
       {children}
-    </>
-  )
-  if (href === undefined) {
-    return (
-      <button type="button" data-tab={value} data-active={on || undefined} aria-pressed={on} disabled={disabled} {...rest} onClick={onPick}>
-        {inside}
-      </button>
-    )
-  }
-  // A press already handled, or with a modifier key or another button (open in a new tab), is not ours.
-  const press = (event: MouseEvent) => {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
-    if (!disabled) onPick()
-  }
-  return (
-    <a
-      href={href}
-      data-tab={value}
-      data-active={on || undefined}
-      aria-current={on ? 'page' : undefined}
-      aria-disabled={disabled || undefined}
-      {...rest}
-      onClick={press}
-    >
-      {inside}
-    </a>
+    </button>
   )
 }

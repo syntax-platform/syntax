@@ -159,7 +159,6 @@ export interface OrbitLayoutInput {
   planetMax: number
   /** Clear space kept round the furthest a planet reaches. */
   clearance: number
-  /** Ring radii as fractions of the outer ring (default RING_RATIO). */
 }
 
 export interface OrbitLayout {
@@ -169,12 +168,6 @@ export interface OrbitLayout {
   stageH: number
   /** Distance from the stage's top to the orbit's centre (the near side reaches lower than the far side rises). */
   centerY: number
-  /** The larger of width and height. */
-  stageSize: number
-  /** Furthest any ring point lands from the centre: sideways, upward and downward (no planets). */
-  ringReachX: number
-  ringReachUp: number
-  ringReachDown: number
 }
 
 export interface SceneReach {
@@ -238,14 +231,5 @@ export function orbitLayout({ ringsSize, planetMax, clearance }: OrbitLayoutInpu
   // no empty band above the orbit or between it and the name.
   const up = Math.ceil(Math.max(reach.ringUp + planetMax * 0.3, reach.up - planetMax * 0.35) + clearance)
   const down = Math.ceil(Math.max(reach.ringDown + planetMax * 0.3, reach.down - planetMax * 0.35) + clearance)
-  const stageH = up + down
-  return {
-    stageW,
-    stageH,
-    centerY: up,
-    stageSize: Math.max(stageW, stageH),
-    ringReachX: reach.ringX,
-    ringReachUp: reach.ringUp,
-    ringReachDown: reach.ringDown,
-  }
+  return { stageW, stageH: up + down, centerY: up }
 }

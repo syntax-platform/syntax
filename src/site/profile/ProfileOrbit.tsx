@@ -469,8 +469,7 @@ function drawPixelRings(
   ink: RingInk,
   spins: readonly [number, number, number],
   occluders: readonly RingOccluder[],
-  grey: boolean,
-  phone = false,
+  phone: boolean,
 ): void {
   if (!backCanvas || !frontCanvas) return
   const backCtx = backCanvas.getContext('2d')
@@ -485,8 +484,8 @@ function drawPixelRings(
     grid.w,
     ringsSize / 2 / RING_ART_PX,
     bases,
-    alphaRange.far * (grey ? 0.75 : 1) * (phone ? 2.2 : 1),
-    alphaRange.near * (grey ? 0.75 : 1),
+    alphaRange.far * (phone ? 2.2 : 1),
+    alphaRange.near,
     spins,
     occluders,
     grid.h,
@@ -540,8 +539,6 @@ export interface ProfileOrbitStageProps {
   paused: boolean
   /** A planet is highlighted: the orbit eases down to a slow drift, never stops. */
   slowed?: boolean
-  /** Planets in grey, not pressable (signed out: nothing studied yet). The rings still spin. */
-  grey?: boolean
   onPlanetHover: (categoryId: string | null) => void
   onPlanetFocus: (categoryId: string | null) => void
   onPlanetToggle: (categoryId: string) => void
@@ -595,7 +592,6 @@ export function ProfileOrbitStage({
   activeTooltipCategoryId,
   paused,
   slowed = false,
-  grey = false,
   onPlanetHover,
   onPlanetFocus,
   onPlanetToggle,
@@ -718,9 +714,7 @@ export function ProfileOrbitStage({
         const light = planetLight(pos)
         const spin = planet.spinShift + (orbitElapsedRef.current * planet.spinRate) / TAU
         const spinQ = Math.floor(spin * TEX_W)
-        const haze = isHighlighted ? 0 : ink.dark
-            ? Math.min(0.6, depthHaze(pt.depth, 0.34) + (grey ? 0.12 : 0))
-            : Math.min(0.85, depthHaze(pt.depth) + (grey ? 0.18 : 0))
+        const haze = isHighlighted ? 0 : depthHaze(pt.depth, ink.dark ? 0.34 : 0.6)
         const ringQ = planet.ringed ? Math.floor(orbitElapsedRef.current * RING_STREAK_FPS) : 0
         const lq = `${Math.round(light[0] * 24)},${Math.round(light[1] * 24)},${Math.round(light[2] * 24)}`
         const key = `${sphereGrid}|${spinQ}|${lq}|${haze}|${ringQ}|${isHighlighted ? 1 : 0}|${ink.dark ? 1 : 0}|${ink.bg.join(',')}`
@@ -743,7 +737,7 @@ export function ProfileOrbitStage({
             initials: isHighlighted ? planet.initials : '',
             ambient: ink.dark,
           })
-          hazeArt(drawnArt, ink.bg, haze, grey ? 1 : 0)
+          hazeArt(drawnArt, ink.bg, haze)
           drawPlanetToCanvas(canvas, drawnArt)
           canvas.style.width = `${cssW}px`
           canvas.style.height = `${cssH}px`
@@ -799,9 +793,8 @@ export function ProfileOrbitStage({
       ringsSize,
       bases,
       ink,
-        spins,
+      spins,
       occluders,
-      grey,
       isPhone,
     )
   }
@@ -830,7 +823,7 @@ export function ProfileOrbitStage({
       draw()
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ringsSize, placed, paused, reducedMotion, onScreen, themeRev, grid, grey, hitMin, isPhone])
+  }, [ringsSize, placed, paused, reducedMotion, onScreen, themeRev, grid, hitMin, isPhone])
 
   // Keep highlights drawn even while paused.
   useEffect(() => {
@@ -876,7 +869,7 @@ export function ProfileOrbitStage({
         >
           {placed.map(planet => {
             const isHighlighted = highlightedCategoryIds?.has(planet.categoryId) ?? false
-            const showTooltip = !grey && activeTooltipCategoryId === planet.categoryId
+            const showTooltip = activeTooltipCategoryId === planet.categoryId
             const lessonWord = planet.lessons === 1 ? 'lesson' : 'lessons'
             const tooltipText = `${planet.name}: ${planet.lessons} ${lessonWord}`
             const canvas = (
@@ -907,54 +900,48 @@ export function ProfileOrbitStage({
                 className="sx-orbit-planet-anchor"
                 style={{ '--planet-stagger': planet.staggerIndex } as CSSProperties}
               >
-                {grey ? (
-                  <span className="sx-orbit-planet-btn is-still" aria-hidden="true">
-                    {canvas}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className={`sx-orbit-planet-btn${isHighlighted ? ' is-highlighted' : ''}`}
-                    aria-label={tooltipText}
-                    aria-pressed={pinnedCategoryId === planet.categoryId}
-                    data-testid={`profile-planet-${planet.categoryId}`}
-                    data-category-id={planet.categoryId}
-                    data-lessons={planet.lessons}
-                    data-highlighted={isHighlighted ? 'true' : 'false'}
-                    onPointerEnter={event => {
-                      if (event.pointerType === 'mouse') onPlanetHover(planet.categoryId)
-                    }}
-                    onPointerLeave={event => {
-                      if (event.pointerType === 'mouse') onPlanetHover(null)
-                    }}
-                    onPointerDown={event => {
-                      lastPointerTypeRef.current = event.pointerType
-                    }}
-                    onFocus={() => {
-                      // A press focuses the button too; only keyboard focus
-                      // shows the highlight. Mouse hover and a touch tap's
-                      // pin already show it, and a second tap must clear it.
-                      if (lastPointerTypeRef.current) return
-                      onPlanetFocus(planet.categoryId)
-                    }}
-                    onBlur={() => onPlanetFocus(null)}
-                    onClick={() => {
-                      lastPointerTypeRef.current = null
-                      onPlanetToggle(planet.categoryId)
-                    }}
-                  >
-                    {canvas}
-                    {showTooltip && (
-                      <span
-                        className="sx-orbit-planet-tooltip"
-                        role="tooltip"
-                        data-testid={`profile-planet-tooltip-${planet.categoryId}`}
-                      >
-                        {tooltipText}
-                      </span>
-                    )}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className={`sx-orbit-planet-btn${isHighlighted ? ' is-highlighted' : ''}`}
+                  aria-label={tooltipText}
+                  aria-pressed={pinnedCategoryId === planet.categoryId}
+                  data-testid={`profile-planet-${planet.categoryId}`}
+                  data-category-id={planet.categoryId}
+                  data-lessons={planet.lessons}
+                  data-highlighted={isHighlighted ? 'true' : 'false'}
+                  onPointerEnter={event => {
+                    if (event.pointerType === 'mouse') onPlanetHover(planet.categoryId)
+                  }}
+                  onPointerLeave={event => {
+                    if (event.pointerType === 'mouse') onPlanetHover(null)
+                  }}
+                  onPointerDown={event => {
+                    lastPointerTypeRef.current = event.pointerType
+                  }}
+                  onFocus={() => {
+                    // A press focuses the button too; only keyboard focus
+                    // shows the highlight. Mouse hover and a touch tap's
+                    // pin already show it, and a second tap must clear it.
+                    if (lastPointerTypeRef.current) return
+                    onPlanetFocus(planet.categoryId)
+                  }}
+                  onBlur={() => onPlanetFocus(null)}
+                  onClick={() => {
+                    lastPointerTypeRef.current = null
+                    onPlanetToggle(planet.categoryId)
+                  }}
+                >
+                  {canvas}
+                  {showTooltip && (
+                    <span
+                      className="sx-orbit-planet-tooltip"
+                      role="tooltip"
+                      data-testid={`profile-planet-tooltip-${planet.categoryId}`}
+                    >
+                      {tooltipText}
+                    </span>
+                  )}
+                </button>
               </div>
             )
           })}
@@ -963,26 +950,4 @@ export function ProfileOrbitStage({
 
     </div>
   )
-}
-
-/** Bytes this site keeps in localStorage, counted as UTF-16 (two bytes a character). */
-export function measureLocalStorageBytes(): number | null {
-  try {
-    if (typeof window === 'undefined' || !window.localStorage) return null
-    let chars = 0
-    for (let i = 0; i < window.localStorage.length; i += 1) {
-      const key = window.localStorage.key(i)
-      if (key === null) continue
-      chars += key.length + (window.localStorage.getItem(key)?.length ?? 0)
-    }
-    return chars * 2
-  } catch {
-    return null
-  }
-}
-
-export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} kB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }

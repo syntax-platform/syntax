@@ -3,7 +3,7 @@ import { useLocation, useSearch } from 'wouter'
 import { readCommunityCourses } from '../community/community'
 import { OpenCourse } from '../course/OpenCourse'
 import { lessonToFinishFirst, readCourse } from '../course/courseReading'
-import { clearLeftLibrary, markLeftLibrary, setSiteExtensionEnabled, useSiteCourses, type SiteCourse } from '../courses'
+import { clearLeftLibrary, markLeftLibrary, setCourseEnabled, useSiteCourses, type SiteCourse } from '../courses'
 import { useKept } from '../core/kept'
 import { logInfo } from '../core/log'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
@@ -21,7 +21,6 @@ import { NothingFound, UnreadableLibrary } from './LibraryStates'
 import { LibraryTools } from './LibraryTools'
 import { MedalOverlay } from './medal/MedalOverlay'
 import { NO_FILTERS, useLibraryVisit } from './useLibraryVisit'
-import { useOffline } from './useOffline'
 import { WasItRight } from './WasItRight'
 import { arrangeYours, readYourLessons, type YourLesson } from './yours'
 import './library.css'
@@ -46,8 +45,7 @@ function bringIn(row: HTMLElement, behavior: ScrollBehavior) {
  * beside the list where there is more. One press on its next lesson starts it.
  */
 export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
-  const { courses, available, extensions, refresh, state } = useSiteCourses()
-  const isOffline = useOffline()
+  const { courses, available, saved, refresh, state } = useSiteCourses()
   const beside = useMedia('(min-width: 900px)')
   const { filters, justAddedId, choose } = useLibraryVisit()
   const [order, setOrder] = useState<LibraryOrder>(readSavedOrder)
@@ -57,7 +55,7 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
 
   const [query, setQuery] = useKept('library.query', '')
 
-  const lessons = useMemo(() => readYourLessons(courses, extensions), [courses, extensions])
+  const lessons = useMemo(() => readYourLessons(courses, saved), [courses, saved])
   const yours = useMemo(
     () => arrangeYours({ lessons, filters, query, order, now: Date.now(), onChoose: choose }),
     [lessons, filters, query, order, choose],
@@ -171,7 +169,7 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
               {lesson.madeWithAi && <WasItRight courseId={site.id} />}
             </>
           ) : reading.standing === 'turned-off' ? (
-            <Key size="small" width="words" data-testid="open-course-turn-on" onClick={() => setSiteExtensionEnabled(site.id, true)}>Turn On</Key>
+            <Key size="small" width="words" data-testid="open-course-turn-on" onClick={() => setCourseEnabled(site.id, true)}>Turn On</Key>
           ) : undefined
         }
         onLesson={lessonId => start(site, lessonId)}
@@ -215,7 +213,6 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
                       lesson={lesson}
                       open={lesson.course.id === openId}
                       beside={beside}
-                      isOffline={isOffline}
                       justAdded={lesson.course.id === justAddedId}
                       onPress={press}
                     >

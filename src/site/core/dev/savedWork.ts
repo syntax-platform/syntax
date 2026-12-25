@@ -3,10 +3,10 @@
 // mode.
 import {
   COURSE_STATE_STORAGE_KEY,
-  SITE_EXTENSIONS_STORAGE_KEY,
+  SAVED_COURSES_KEY,
   finishedLessonRecords,
   formatUtcDayKey,
-  installSiteExtension,
+  saveCourse,
   parseLocalDayKey,
   readUnifiedCourseState,
   siteCourseFromDoc,
@@ -89,9 +89,9 @@ export function saveProgress(progress: Record<string, unknown>, activity?: Lesso
 export function saveCourses(places: Readonly<Record<string, Place>> = FULL_LIBRARY): SiteCourse[] {
   const courses = placedCourses(places)
   for (const course of courses) if (!installOfficialCourseById(course.id)) throw new Error(`${course.id} was not added.`)
-  const records = JSON.parse(localStorage.getItem(SITE_EXTENSIONS_STORAGE_KEY)!) as { id: string; installedAt: number }[]
+  const records = JSON.parse(localStorage.getItem(SAVED_COURSES_KEY)!) as { id: string; installedAt: number }[]
   for (const course of courses) records.find(record => record.id === course.id)!.installedAt = course.addedAt
-  localStorage.setItem(SITE_EXTENSIONS_STORAGE_KEY, JSON.stringify(records))
+  localStorage.setItem(SAVED_COURSES_KEY, JSON.stringify(records))
   saveProgress(Object.fromEntries(courses.map(course => [course.id, course.progress])), finishLog(courses))
   return courses
 }
@@ -99,9 +99,8 @@ export function saveCourses(places: Readonly<Record<string, Place>> = FULL_LIBRA
 /** A course an AI made a moment ago and nobody has opened yet: what the Library shows first, in Just Made. */
 export function saveJustMadeCourse(): void {
   const samplePages = realCourses().get('sample-orbits-and-gravity')?.lessons[0]?.pages?.slice(0, 2) ?? []
-  installSiteExtension({
+  saveCourse({
     id: 'just-made-tides',
-    kind: 'course',
     name: 'Why the Tides Turn',
     subject: 'Science',
     author: 'Made with AI',
@@ -149,9 +148,8 @@ export function saveLongLibrary(): void {
       id: `${item.id}-${index + 1}`,
       name: `Part ${index + 1}: ${item.name}`,
     }))
-    installSiteExtension({
+    saveCourse({
       id: item.id,
-      kind: 'course',
       name: item.name,
       subject: item.subject,
       author: 'You',

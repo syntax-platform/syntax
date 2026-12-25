@@ -424,7 +424,7 @@ section + section > .sx-library-heading {
     padding: 0;
   }
 
-  .sx-library-tools > :is(.sx-library-search, .sx-library-browse, [data-part='library.add-button@1']) {
+  .sx-library-tools > :is(.sx-library-search, .sx-library-browse) {
     display: none;
   }
 

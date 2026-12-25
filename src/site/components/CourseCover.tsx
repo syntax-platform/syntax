@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import type { CourseArtKind, CourseCoverHue, CourseProgressState } from '../library/libraryModel'
-import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { useShownTheme } from '../core/theme/colorMode'
 import { courseColorVars } from '../home/HomeDecor'
 import { sceneForLesson } from '../pixelCards/courseSceneMap'
@@ -23,11 +21,8 @@ export interface CourseCoverCourse {
 
 export interface CourseCoverProps {
   course: CourseCoverCourse
-  isOffline?: boolean
   justAdded?: boolean
-  size?: 'card' | 'lead'
   showProgressLine?: boolean
-  animateFromPercent?: number | null
 }
 
 function getCoverState(course: CourseCoverCourse): CourseProgressState {
@@ -42,11 +37,8 @@ function getCoverState(course: CourseCoverCourse): CourseProgressState {
 
 export function CourseCover({
   course,
-  isOffline = false,
   justAdded = false,
-  size = 'card',
   showProgressLine,
-  animateFromPercent = null,
 }: CourseCoverProps) {
   const state = getCoverState(course)
   const mutedArt = Boolean(course.disabled)
@@ -57,7 +49,7 @@ export function CourseCover({
       ? showProgressLine
       : state === 'in-progress' || state === 'finished'
 
-  const targetPercent =
+  const percent =
     state === 'finished'
       ? 100
       : state === 'in-progress'
@@ -66,34 +58,11 @@ export function CourseCover({
           : 12
         : 0
 
-  const [displayPercent, setDisplayPercent] = useState<number>(() =>
-    animateFromPercent !== null
-      ? Math.max(0, Math.min(100, animateFromPercent))
-      : targetPercent,
-  )
-
-  useEffect(() => {
-    if (animateFromPercent === null) {
-      setDisplayPercent(targetPercent)
-      return
-    }
-    if (prefersReducedMotion()) {
-      setDisplayPercent(targetPercent)
-      return
-    }
-    setDisplayPercent(Math.max(0, Math.min(100, animateFromPercent)))
-    const raf = requestAnimationFrame(() => {
-      setDisplayPercent(targetPercent)
-    })
-    return () => cancelAnimationFrame(raf)
-  }, [animateFromPercent, targetPercent])
-
   return (
     <div
-      className={`sx-lib-cover sx-lib-hue-${course.hue}${size === 'lead' ? ' sx-lib-cover-lead' : ''}${justAdded ? ' is-just-added' : ''}`}
+      className={`sx-lib-cover sx-lib-hue-${course.hue}${justAdded ? ' is-just-added' : ''}`}
       data-course-state={state}
       data-has-progress={shouldShowProgress || undefined}
-      data-testid={size === 'lead' ? 'lead-cover' : undefined}
       style={courseColorVars(course.hue)}
     >
       {/* The same pixel picture the Library's keys show, one still frame: a cover is small and often one of many. */}
@@ -120,7 +89,7 @@ export function CourseCover({
           <div className="sx-lib-prog-track">
             <span
               className="sx-lib-prog-fill"
-              style={{ transform: `scaleX(${displayPercent / 100})` }}
+              style={{ transform: `scaleX(${percent / 100})` }}
             />
           </div>
         </div>

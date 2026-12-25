@@ -34,7 +34,7 @@ export const ZOOM_STEP = 1.25
 export const FIT_PAD = 48
 
 /** How far the camera moves toward its target each frame while it glides. */
-export const GLIDE = 0.35
+const GLIDE = 0.35
 
 const clampZoom = (zoom: number) => Math.min(ZOOM.max, Math.max(ZOOM.min, zoom))
 

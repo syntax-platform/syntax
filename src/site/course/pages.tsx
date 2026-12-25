@@ -113,7 +113,7 @@ function ChooseOnePage({ input, before, context }: { input: ChooseOneInput; befo
   )
 }
 
-export const sitePageViews = new ViewRegistry<PageRender>()
+const sitePageViews = new ViewRegistry<PageRender>()
   .registerPage('text', page => () => <TextPage input={page.input as TextInput} />)
   .registerPage('choose-one', page => context => <ChooseOnePage input={page.input as ChooseOneInput} before={page.before ?? []} context={context} />)
   .registerPage('choose-many', page => context => <ChooseManyPage page={page} context={context} />)

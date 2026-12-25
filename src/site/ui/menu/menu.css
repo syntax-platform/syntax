@@ -283,31 +283,6 @@
   gap: 2px;
 }
 
-.sx-filter-group.is-compact {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px;
-}
-
-.sx-menu-item.is-compact {
-  min-height: 32px;
-  padding: 5px 8px;
-  gap: 8px;
-  font-size: var(--sx-text-meta);
-}
-
-.sx-menu-item.is-compact .sx-menu-item-icon,
-.sx-menu-item.is-compact .sx-menu-item-icon svg {
-  width: 14px;
-  height: 14px;
-}
-
-@media (max-width: 639px) {
-  .sx-menu-item.is-compact {
-    min-height: 40px;
-  }
-}
-
 /* While the trigger narrows the view and can be cleared, trigger and "x"
    read as one tinted control. */
 .sx-filter-menu.has-clear {

@@ -26,19 +26,6 @@
   color: var(--sx-ink);
 }
 
-.sx-section[data-size='small'] {
-  gap: var(--sx-space-2);
-}
-
-.sx-section[data-size='small'] > .sx-section-head {
-  min-height: 28px;
-}
-
-.sx-section[data-size='small'] .sx-section-title {
-  font-size: var(--sx-text-body);
-  letter-spacing: 0;
-}
-
 .sx-section-link {
   display: inline-flex;
   align-items: center;

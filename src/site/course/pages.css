@@ -37,7 +37,6 @@ p.sx-page-prompt { display: block; }
 .sx-page-said { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The question parts bring their own type. Here they use the page's. */
-.sx-page-part.sx { --font: var(--sx-font-sans); }
 .sx-page-part .sx-problem { container-type: inline-size; max-width: var(--lesson-w, 540px); margin: 0 auto; }
 .sx-page-part .sx-prompt { margin-bottom: 20px; }
 

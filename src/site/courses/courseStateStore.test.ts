@@ -5,7 +5,7 @@ import {
   deriveCourseOrigin,
   finishedLessonRecords,
   getSiteCourses,
-  installSiteExtension,
+  saveCourse,
   markCourseLessonFinished,
   readAllCourseProgress,
   readUnifiedCourseState,
@@ -28,9 +28,8 @@ describe('unified course state and activity store', () => {
   })
 
   it('distinguishes lastPlayedAt from viewing or adding a course', () => {
-    installSiteExtension({
+    saveCourse({
       id: 'ai-calculus',
-      kind: 'course',
       name: 'Calculus with AI',
       origin: 'madeWithAi',
       createdAt: 5000,

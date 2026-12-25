@@ -6,7 +6,7 @@ import { isRefresh, keep, readKept, saveKept } from './kept'
  * down each list was. index.html draws it as the very first frame, where the browser still shows the old page, and
  * `leaveBoot` (boot.ts) takes it away once the real page stands under it and has nothing left to wait for.
  */
-export const STILL_KEY = 'syntax.still.v1'
+const STILL_KEY = 'syntax.still.v1'
 
 /** A list that is scrolled, by its first class and which one of them it is. */
 type Depth = [name: string, index: number, top: number, left: number]

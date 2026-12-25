@@ -52,7 +52,7 @@ export interface LibraryCourse {
   disabled?: boolean
 }
 
-export const LIBRARY_ORDER_STORAGE_KEY = 'syntax.library.order.v1'
+const LIBRARY_ORDER_STORAGE_KEY = 'syntax.library.order.v1'
 
 export const STRIP_STATE_LABELS: Record<LibraryStripState, string> = {
   all: 'All',
@@ -210,7 +210,7 @@ export function saveOrder(order: LibraryOrder): void {
   }
 }
 
-export function formatLessonProgressLine(completed: number, total: number): string {
+function formatLessonProgressLine(completed: number, total: number): string {
   const unit = total === 1 ? 'lesson' : 'lessons'
   return `${completed} of ${total} ${unit}`
 }
@@ -221,7 +221,7 @@ export function truncateSearchQuote(rawQuery: string, maxChars = 20): string {
   return `${trimmed.slice(0, maxChars)}...`
 }
 
-export function formatCardAriaLabel(course: LibraryCourse, isOffline: boolean): string {
+export function formatCardAriaLabel(course: LibraryCourse): string {
   if (course.disabled) {
     return `${course.name}. Turned off.`
   }

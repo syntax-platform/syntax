@@ -1,28 +1,8 @@
-/* ==========================================================================
-   Learning Activity Timeline on Home (Slice 4)
-   Left-aligned on Home's content column, capped at 800px with container
-   queries, Slice 1 outlined capsule controls with raised sliding pill,
-   five theme-calibrated cobalt calendar shades, fixed weekday rail with
-   edge fog, stacked course bars with totals, and immediate popups.
-   ========================================================================== */
-
-:root {
-  --sx-act-day-0: var(--sx-activity-day-0);
-  --sx-act-day-1: var(--sx-activity-day-1);
-  --sx-act-day-2: var(--sx-activity-day-2);
-  --sx-act-day-3: var(--sx-activity-day-3);
-  --sx-act-day-4: var(--sx-activity-day-4);
-  --sx-act-popup-shadow: var(--sx-shadow-float);
-  /* One calm colour per bar chart; a course's own colour shows only on the
-     bar under the pointer and on the course chosen in Learning activity. */
-  --sx-act-bar: var(--sx-activity-day-3);
-  --sx-act-bar-quiet: var(--sx-activity-day-1);
-}
+/* Statistics' charts: the calendar of days, and the two bar charts. The shades are core/theme/tokens.css's. */
 
 .sx-activity {
   position: relative;
   width: 100%;
-  max-inline-size: 800px;
   scroll-margin-top: 80px;
   color: var(--sx-ink);
   container: sx-activity / inline-size;
@@ -76,9 +56,7 @@
   display: none;
 }
 
-/* --------------------------------------------------------------------------
-   Section header (Switch row sits 12px beside the heading, left-aligned, C21)
-   -------------------------------------------------------------------------- */
+/* Section header (Switch row sits 12px beside the heading, left-aligned, C21) */
 .sx-activity-section-top {
   display: flex;
   flex-direction: column;
@@ -95,8 +73,6 @@
   row-gap: var(--sx-space-2);
 }
 
-.sx-activity-square,
-.sx-activity-bucket,
 .sx-activity-square,
 .sx-activity-bucket {
   -webkit-tap-highlight-color: transparent;
@@ -138,9 +114,7 @@
   line-height: var(--sx-leading-snug);
 }
 
-/* --------------------------------------------------------------------------
-   Calendar Grid (7 rows Sunday-first, fixed weekday rail, fading scroll)
-   -------------------------------------------------------------------------- */
+/* Calendar Grid (7 rows Sunday-first, fixed weekday rail, fading scroll) */
 .sx-activity-calendar-layout {
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr);
@@ -241,34 +215,19 @@
   block-size: 100%;
   border-radius: 2px;
   padding: 0;
-  background: var(--fill, var(--sx-act-day-0));
+  background: var(--fill, var(--sx-activity-day-0));
   /* GitHub's cell edge: a hairline so faint it only separates the squares. */
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sx-ink) 6%, transparent);
-  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-.sx-activity-square[data-level='1'] {
-  --fill: var(--sx-act-day-1);
-}
-
-.sx-activity-square[data-level='2'] {
-  --fill: var(--sx-act-day-2);
-}
-
-.sx-activity-square[data-level='3'] {
-  --fill: var(--sx-act-day-3);
-}
-
-.sx-activity-square[data-level='4'] {
-  --fill: var(--sx-act-day-4);
-}
-
-.sx-activity-square {
   transition:
     background-color var(--sx-dur-fast) var(--sx-ease-out),
     transform 90ms var(--sx-ease-out),
     box-shadow 90ms var(--sx-ease-out);
 }
+
+.sx-activity-daily [data-level='1'] { --fill: var(--sx-activity-day-1) }
+.sx-activity-daily [data-level='2'] { --fill: var(--sx-activity-day-2) }
+.sx-activity-daily [data-level='3'] { --fill: var(--sx-activity-day-3) }
+.sx-activity-daily [data-level='4'] { --fill: var(--sx-activity-day-4) }
 
 /* A press, on any day, is only a pressed indent: the square sinks a little
    and its inside darkens at the top. No outline (owner, 2026-12-09). */
@@ -303,7 +262,7 @@
   line-height: var(--sx-leading-snug);
   color: var(--sx-bg);
   background: var(--sx-ink);
-  box-shadow: var(--sx-act-popup-shadow);
+  box-shadow: var(--sx-shadow-float);
 }
 
 .sx-activity-day-tooltip[hidden] {
@@ -333,24 +292,12 @@
   inline-size: 11px;
   block-size: 11px;
   border-radius: 2px;
-  background: var(--fill, var(--sx-act-day-0));
+  background: var(--fill, var(--sx-activity-day-0));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sx-ink) 6%, transparent);
 }
 
-.sx-activity-legend-cell[data-level='1'] { --fill: var(--sx-act-day-1) }
-.sx-activity-legend-cell[data-level='2'] { --fill: var(--sx-act-day-2) }
-.sx-activity-legend-cell[data-level='3'] { --fill: var(--sx-act-day-3) }
-.sx-activity-legend-cell[data-level='4'] { --fill: var(--sx-act-day-4) }
 
-/* --------------------------------------------------------------------------
-   Bar charts (Lessons over time, Sessions a day): one colour, calm, compact.
-   About 180px of plot on desk, 156px on phone; values over the bars only
-   while each bar has room; axis labels thinned by the component when crowded.
-   -------------------------------------------------------------------------- */
-.sx-activity-trend {
-  margin-block-start: 28px;
-}
-
+/* Bar charts (Lessons over time, Sessions a day): one colour, calm, compact. About 180px of plot on desk, 156px on phone; values over the bars only while each bar has room; axis labels thinned by the component when crowded. */
 .sx-activity-bars-wrap {
   position: relative;
   margin-block-start: 16px;
@@ -456,14 +403,14 @@
 .sx-activity-segment {
   flex: var(--segment-count) 1 0;
   min-block-size: 0;
-  background: var(--sx-act-bar);
+  background: var(--sx-activity-day-3);
   transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
 /* A course chosen in Learning activity keeps its own colour on every bar;
    the rest of each bar goes quiet. */
 .sx-activity-columns[data-selected-course] .sx-activity-segment {
-  background: var(--sx-act-bar-quiet);
+  background: var(--sx-activity-day-1);
 }
 
 .sx-activity-columns[data-selected-course] .sx-activity-segment[data-selected='true'],
@@ -518,9 +465,7 @@
   }
 }
 
-/* --------------------------------------------------------------------------
-   Shared Inspection Popup (no arrow, no delay, no animation)
-   -------------------------------------------------------------------------- */
+/* Shared Inspection Popup (no arrow, no delay, no animation) */
 .sx-activity-popup {
   position: absolute;
   z-index: 4;
@@ -534,7 +479,7 @@
   border-radius: 10px;
   color: var(--sx-ink);
   background: var(--sx-bg);
-  box-shadow: var(--sx-act-popup-shadow);
+  box-shadow: var(--sx-shadow-float);
 }
 
 .sx-activity-popup[hidden] {
@@ -604,9 +549,7 @@
   background: var(--course-color-dark);
 }
 
-/* --------------------------------------------------------------------------
-   Empty Notice
-   -------------------------------------------------------------------------- */
+/* Empty Notice */
 .sx-activity-notice {
   display: flex;
   flex-wrap: wrap;
@@ -619,19 +562,7 @@
   color: var(--sx-ink-muted);
 }
 
-.sx-activity-part {
-  max-inline-size: none;
-}
-
-.sx-activity-standalone {
-  margin-block-start: 0;
-  padding-block-start: 0;
-  border-block-start: 0;
-}
-
-/* --------------------------------------------------------------------------
-   Reduced Motion: stop all motion while keeping panning, keyboard & popups
-   -------------------------------------------------------------------------- */
+/* Reduced Motion: stop all motion while keeping panning, keyboard & popups */
 @media (prefers-reduced-motion: reduce) {
   .sx-activity-stack {
     animation: none !important;

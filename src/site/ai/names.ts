@@ -14,7 +14,7 @@ const DAY = 24 * HOUR
 /** The same words inside a sentence: "Changed yesterday", but never "Changed dec 11". */
 export const whenInWords = (at: number): string => whenWords(at).replace(/^(Just|Yesterday)/, word => word.toLowerCase())
 
-export function whenWords(at: number, now = Date.now()): string {
+function whenWords(at: number, now = Date.now()): string {
   const past = Math.max(0, now - at)
   if (past < MINUTE) return 'Just now'
   if (past < HOUR) return `${Math.floor(past / MINUTE)} min ago`

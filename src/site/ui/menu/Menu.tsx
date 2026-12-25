@@ -4,9 +4,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type FocusEvent as ReactFocusEvent,
   type KeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject,
 } from 'react'
@@ -67,7 +65,7 @@ export function MenuPanel(props: MenuPanelProps) {
   return isPhone ? <SheetMenu {...props} /> : <DeskMenu {...props} />
 }
 
-function SheetMenu({ open, onClose, ariaLabel, title = ariaLabel, id, align = 'end', testId, className, children }: MenuPanelProps) {
+function SheetMenu({ open, onClose, ariaLabel, title = ariaLabel, id, testId, className, children }: MenuPanelProps) {
   const rows = useRef<HTMLDivElement>(null)
   return (
     // The sheet gives focus back to the button itself.
@@ -216,8 +214,6 @@ export interface MenuItemProps {
   hint?: ReactNode
   disabled?: boolean
   onSelect: () => void
-  onPointerEnter?: (event: ReactPointerEvent<HTMLButtonElement>) => void
-  onFocus?: (event: ReactFocusEvent<HTMLButtonElement>) => void
   testId?: string
   /** A row that removes or leaves something reads in the danger colour. */
   danger?: boolean
@@ -229,8 +225,6 @@ export function MenuItem({
   hint,
   disabled,
   onSelect,
-  onPointerEnter,
-  onFocus,
   testId,
   danger = false,
   children,
@@ -243,8 +237,6 @@ export function MenuItem({
       className="sx-menu-item"
       data-tone={danger ? 'danger' : undefined}
       data-testid={testId}
-      onPointerEnter={onPointerEnter}
-      onFocus={onFocus}
       onClick={() => {
         if (!disabled) onSelect()
       }}
@@ -262,11 +254,8 @@ export function MenuItem({
 
 export interface MenuRadioItemProps {
   checked: boolean
-  disabled?: boolean
   onSelect: () => void
   testId?: string
-  /** A smaller row, for long lists such as the Library's subjects. */
-  compact?: boolean
   /** A quiet word or number at the right end. */
   hint?: ReactNode
   children: ReactNode
@@ -274,10 +263,8 @@ export interface MenuRadioItemProps {
 
 export function MenuRadioItem({
   checked,
-  disabled,
   onSelect,
   testId,
-  compact = false,
   hint,
   children,
 }: MenuRadioItemProps) {
@@ -286,12 +273,9 @@ export function MenuRadioItem({
       type="button"
       role="menuitemradio"
       aria-checked={checked}
-      disabled={disabled}
-      className={`sx-menu-item${compact ? ' is-compact' : ''}`}
+      className="sx-menu-item"
       data-testid={testId}
-      onClick={() => {
-        if (!disabled) onSelect()
-      }}
+      onClick={() => onSelect()}
     >
       <span className="sx-menu-item-icon" aria-hidden="true">
         {checked ? <Check size={16} strokeWidth={2} /> : null}

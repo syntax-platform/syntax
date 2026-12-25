@@ -1,17 +1,8 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { askAccountAgain, deviceCopyOf, isAccountAsked, type Arrival } from '../core/sync/syncState'
 import { SITE_COURSES_EVENT, readUnifiedCourseState } from './courseStateStore'
-import {
-  readInstalledExtensions,
-  readInstalledOrder,
-  readLeftLibrary,
-} from './deviceStore'
+import { progressIn, readInstalledOrder, readLeftLibrary, readSavedCourses, savedToSiteCourse } from './saved'
 import type { SiteCourse, SiteCourseProgress, SiteCourseSourceSnapshot } from './types'
-import {
-  progressIn,
-  readInstalledCourseRecords,
-  recordToSiteCourse,
-} from './courseSelectors'
 import { siteCourseFromDoc } from './fromDoc'
 import { SYNTAX_MAKER } from './maker'
 import { realCourses } from './realCourses'
@@ -22,8 +13,7 @@ export * from './maker'
 export * from './courseStateStore'
 export * from './days'
 export * from './finishedLessons'
-export * from './courseSelectors'
-export * from './deviceStore'
+export * from './saved'
 export * from './stats'
 export { siteCourseFromDoc } from './fromDoc'
 
@@ -55,7 +45,7 @@ function workedOut(source: object, progress: SiteCourseProgress | undefined, mak
   return course
 }
 
-const NOTHING: SiteCourseSourceSnapshot = { courses: [], available: [], allKnown: [], extensions: [], state: 'coming' }
+const NOTHING: SiteCourseSourceSnapshot = { courses: [], available: [], allKnown: [], saved: [], state: 'coming' }
 const FAILED: SiteCourseSourceSnapshot = { ...NOTHING, state: 'failed' }
 let nobodys: SiteCourseSourceSnapshot | null = null
 let lastSnapshot: { from: unknown[]; value: SiteCourseSourceSnapshot } | null = null
@@ -86,18 +76,18 @@ export function getSiteCourses(): SiteCourseSourceSnapshot {
     if (nobodys?.available.length !== realCourses().size) nobodys = { ...NOTHING, available: officialCourses(), allKnown: officialCourses(), state: 'here' }
     return nobodys!
   }
-  const extensions = readInstalledExtensions()
+  const saved = readSavedCourses()
   const { progress, activity } = readUnifiedCourseState()
   const left = readLeftLibrary()
   const order = readInstalledOrder()
   // The diary is not in here, but screens that count its days read it when these courses change.
-  const from = [extensions, progress, activity, realCourses(), [...left].join('\n'), order.join('\n'), state]
+  const from = [saved, progress, activity, realCourses(), [...left].join('\n'), order.join('\n'), state]
   if (lastSnapshot && from.every((part, i) => part === lastSnapshot!.from[i])) return lastSnapshot.value
 
   const coursesById = new Map<string, SiteCourse>()
-  for (const record of readInstalledCourseRecords()) {
+  for (const record of saved) {
     if (left.has(record.id)) continue
-    coursesById.set(record.id, workedOut(record, progress[record.id], () => recordToSiteCourse(record, progress)))
+    coursesById.set(record.id, workedOut(record, progress[record.id], () => savedToSiteCourse(record, progress)))
   }
   const rank = new Map(order.map((id, at) => [id, at]))
   const place = (course: SiteCourse) => rank.get(course.id) ?? Infinity
@@ -109,7 +99,7 @@ export function getSiteCourses(): SiteCourseSourceSnapshot {
     .map(course => workedOut(course, progress[course.id], () => ({ ...course, progress: progressIn(course.lessons, progress[course.id]) })))
 
   // What this device has of an account that did not answer is still theirs, and here.
-  const value = { courses, available, allKnown: [...courses, ...available], extensions, state: courses.length > 0 ? 'here' : state } satisfies SiteCourseSourceSnapshot
+  const value = { courses, available, allKnown: [...courses, ...available], saved, state: courses.length > 0 ? 'here' : state } satisfies SiteCourseSourceSnapshot
   lastSnapshot = { from, value }
   return value
 }

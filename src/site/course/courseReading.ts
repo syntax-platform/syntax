@@ -41,7 +41,7 @@ export interface CourseReading {
  * page not yet passed, the earliest visit first. Older saves name their page by its place in an
  * order. Null when nothing usable is saved; the page then shows the lesson's size instead.
  */
-export function savedPage(courseId: string, lessonId: string, pageIds: readonly string[]): number | null {
+function savedPage(courseId: string, lessonId: string, pageIds: readonly string[]): number | null {
   const raw = readLessonDraftFromState(courseId, lessonId)
   if (!raw || typeof raw !== 'object') return null
   const save = raw as { version?: unknown; visits?: unknown; state?: { order?: unknown; index?: unknown } }

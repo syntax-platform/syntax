@@ -2,7 +2,7 @@ import { siteCourseFromDoc } from '../courses/fromDoc'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readCourseProgress, resetSiteExtensionsForTest, type SiteCourse } from '../courses'
-import { validateExtensionPayload } from '../courses/extensionFile'
+import { readCourse } from '../courses/courseFile'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 import { siteCourseKinds } from '../course/kinds'
 import { workedKeypad } from './workedKeypad'
@@ -34,9 +34,9 @@ const file = {
 }
 
 function courseFrom(raw: unknown): SiteCourse {
-  const parsed = validateExtensionPayload(raw)
+  const parsed = readCourse(raw)
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
-  return siteCourseFromDoc(parsed.draft.doc!, { author: parsed.draft.author, quietLine: parsed.draft.quietLine, addedAt: 1 })
+  return siteCourseFromDoc(parsed.course.doc, { author: parsed.course.author, quietLine: parsed.course.quietLine, addedAt: 1 })
 }
 
 describe('course files read through the course core', () => {
@@ -103,7 +103,7 @@ describe('course files read through the course core', () => {
   it('refuses a keypad page that was never worked out, saying what to do', () => {
     const raw = { ...workedKeypad[0]!.input } as Record<string, unknown>
     delete raw.worked
-    const parsed = validateExtensionPayload({
+    const parsed = readCourse({
       schemaVersion: 1,
       kind: 'course',
       id: 'raw',
@@ -122,7 +122,7 @@ describe('course files read through the course core', () => {
   it('refuses a broken course file with where and what to write', () => {
     const broken = structuredClone(file) as any
     broken.lessons[0].pages[1].input.answer = 'three'
-    const parsed = validateExtensionPayload(broken)
+    const parsed = readCourse(broken)
     expect(parsed.ok).toBe(false)
     expect(!parsed.ok && parsed.errors).toEqual([
       'lessons[0].pages[1].input.answer: "answer" is "three", which is not a choice. Use one of: half, two.',

@@ -1,4 +1,4 @@
-import type { SiteCourse, SiteExtensionRecord } from '../courses'
+import type { SiteCourse, SavedCourse } from '../courses'
 import { isMadeWithAi } from './aiLessons'
 import { courseHas } from '../search/find'
 import { bundlesInLibrary } from '../community/bundles'
@@ -35,7 +35,7 @@ const GROUPS = [
 
 export function readYourLessons(
   courses: readonly SiteCourse[],
-  records: readonly SiteExtensionRecord[],
+  records: readonly SavedCourse[],
 ): YourLesson[] {
   const recordById = new Map(records.map(record => [record.id, record]))
   return courses.map(site => ({

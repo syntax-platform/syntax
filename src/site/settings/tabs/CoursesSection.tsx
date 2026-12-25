@@ -4,11 +4,10 @@ import { CourseCover } from '../../components/CourseCover'
 import { logInfo } from '../../core/log'
 import {
   markLeftLibrary,
+  moveCourse,
   officialCourses,
-  removeSiteExtension,
-  reorderInstalledCourse,
-  reorderInstalledCourseTo,
-  setSiteExtensionEnabled,
+  removeCourse,
+  setCourseEnabled,
   useSiteCourses,
 } from '../../courses'
 import { Button } from '../../ui/action'
@@ -18,8 +17,7 @@ import { Row, RowList } from '../../ui/page'
 import { Card as Section } from './Card'
 import { StateBlock } from '../../ui/state'
 import { installOfficialCourseById, installStarterCourses, STARTER_COURSE_IDS } from '../../courses/installCourse'
-import { buildCoverCourseForExtension, repairExtensionRecord } from '../extensionsData'
-import { readInstalledItems, type InstalledItem } from './installedItems'
+import { plainCover, readInstalledItems, type InstalledItem } from './installedItems'
 import { InstalledRow } from './InstalledRow'
 import type { SettingsPageProps } from './SettingsPage'
 import { useDragOrder } from './useDragOrder'
@@ -28,11 +26,11 @@ const coursePath = (id: string) => `/course/${encodeURIComponent(id)}`
 
 /** What is on this device: turn a course off, put courses in order, remove one, add more. */
 export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen }: SettingsPageProps) {
-  const { courses: libraryCourses, extensions } = useSiteCourses()
+  const { courses: libraryCourses, saved } = useSiteCourses()
   const account = useAccount()
   const [removing, setRemoving] = useState<InstalledItem | null>(null)
 
-  const courses = useMemo(() => readInstalledItems(libraryCourses, extensions), [libraryCourses, extensions])
+  const courses = useMemo(() => readInstalledItems(libraryCourses, saved), [libraryCourses, saved])
   const ids = useMemo(() => courses.map(course => course.id), [courses])
   const starters = useMemo(
     () => {
@@ -45,7 +43,7 @@ export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddO
   const reordered = (data: Record<string, string | number>) =>
     logInfo('extensions', 'extensions.reordered', 'Reordered installed lessons.', data)
   const order = useDragOrder(ids, (from, to) => {
-    reorderInstalledCourseTo(ids, from, to)
+    moveCourse(ids, ids.indexOf(from), ids.indexOf(to))
     reordered({ fromId: from, toId: to })
   })
 
@@ -63,13 +61,12 @@ export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddO
   }
 
   const turn = (row: InstalledItem, on: boolean) => {
-    setSiteExtensionEnabled(row.id, on)
+    setCourseEnabled(row.id, on)
     logInfo('extensions', on ? 'extensions.turned_on' : 'extensions.turned_off', `${row.name} turned ${on ? 'on' : 'off'}.`, { kind: 'course' }, { id: row.id })
   }
 
   const repair = (row: InstalledItem) => {
-    if (!row.item) return
-    repairExtensionRecord(row.item)
+    setCourseEnabled(row.id, true)
     logInfo('extensions', 'extensions.repaired', `Repaired ${row.name}.`, { kind: 'course' }, { id: row.id })
     onNotice?.(`${row.name} repaired`)
   }
@@ -77,7 +74,7 @@ export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddO
   const remove = (row: InstalledItem) => {
     setRemoving(null)
     markLeftLibrary(row.id)
-    removeSiteExtension(row.id)
+    removeCourse(row.id)
     logInfo('extensions', 'extensions.removed', `Removed ${row.name}.`, { kind: 'course' }, { id: row.id })
     onNotice?.(`${row.name} removed`)
   }
@@ -119,7 +116,7 @@ export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddO
                         first: index === 0,
                         last: index === courses.length - 1,
                         move: step => {
-                          reorderInstalledCourse(ids, row.id, step)
+                          moveCourse(ids, index, index + step)
                           reordered({ id: row.id, delta: step })
                         },
                       }
@@ -139,7 +136,7 @@ export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddO
                 key={course.id}
                 icon={
                   <span className="sx-set-cover">
-                    <CourseCover course={buildCoverCourseForExtension(course)} showProgressLine={false} />
+                    <CourseCover course={plainCover(course)} showProgressLine={false} />
                   </span>
                 }
                 title={course.name}

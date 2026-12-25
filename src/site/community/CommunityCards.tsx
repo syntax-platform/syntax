@@ -67,7 +67,7 @@ function By({ name, official }: { name: string; official: boolean }) {
 }
 
 /** Picked by hand for Community's front. The same mark wherever the course's card is. */
-export function Featured() {
+function Featured() {
   return (
     <span className="sx-community-featured-mark" title="Featured">
       <Star size={13} strokeWidth={2.6} aria-hidden="true" />
@@ -76,7 +76,7 @@ export function Featured() {
   )
 }
 
-export function Added() {
+function Added() {
   return (
     <span className="cp-added">
       <Check size={15} strokeWidth={2.6} aria-hidden="true" />
