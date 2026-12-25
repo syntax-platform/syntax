@@ -267,6 +267,11 @@ describe('Python', () => {
     expect(python(code, [{ prints: 'x' }]).note).toContain(says)
   })
 
+  it('is in the server that is deployed and in the package, not only here', () => {
+    expect(readFileSync(new URL('../../../Dockerfile', import.meta.url), 'utf8')).toContain('/app/packages/course/python/python.wasm ./packages/course/python/python.wasm')
+    expect((JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { files: string[] }).files).toContain('python/python.wasm')
+  })
+
   it('reaches nothing, and is stopped whatever it does', () => {
     const module = new WebAssembly.Module(readFileSync(new URL('../python/python.wasm', import.meta.url)))
     expect(WebAssembly.Module.imports(module).map(({ module: from, name }) => `${from}.${name}`).sort()).toEqual(['lesson.ask', 'lesson.late', 'lesson.say', 'lesson.seed'])
