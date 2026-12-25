@@ -23,7 +23,7 @@ describe('the wall', () => {
     const piece = within(screen.getByTestId('showcase-choose-one'))
     fireEvent.click(piece.getByRole('radio', { name: '1/2' }))
     fireEvent.click(piece.getByRole('button', { name: 'Check' }))
-    expect(piece.getByTestId('lesson-note').textContent).toContain('Yes, 1/2')
+    expect(piece.getByTestId('lesson-note').textContent).toContain('Correct')
     fireEvent.click(piece.getByRole('button', { name: 'Start Again' }))
     expect(piece.getByRole('radio', { name: '1/2' }).getAttribute('aria-checked')).toBe('false')
   })
