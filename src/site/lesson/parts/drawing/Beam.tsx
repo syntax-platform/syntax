@@ -7,6 +7,7 @@ import { Hold } from './Hold'
 import { clamp, QUICK, useDrawn, type Feel, type Numbers } from './hand'
 import { reach, someDoings } from './laid'
 import { colorOf, type PartProps } from './Scene'
+import { partQuiet } from './light'
 import { SYMBOLS } from './symbols'
 
 type Values = ReturnType<typeof worthOf>
@@ -23,7 +24,7 @@ const tipOf = (thing: BeamThing, worth: Values) => {
   return Math.abs(left - right) < 1e-6 ? 0 : Math.sign(right - left) * (4 + 14 * Math.abs(right - left) / Math.max(left, right))
 }
 
-export function Beam({ thing, room, picture, drawn, doing, look, handling }: PartProps & { thing: BeamThing; room: Room }) {
+export function Beam({ thing, room, picture, drawn, doing, look, handling, lights }: PartProps & { thing: BeamThing; room: Room }) {
   const { long, weights } = thing
   const checked = look !== 'asking'
   const now = worthOf(picture, drawn, { checked }), real = worthOf(picture, doing, { checked })
@@ -75,6 +76,7 @@ export function Beam({ thing, room, picture, drawn, doing, look, handling }: Par
     return <Hold {...handling} sheet={box} way="x" at={at} settled={checked} self={self} stops={{ [name]: { min: range.from, max: range.to, step: range.step } }} label={range.name ?? label} says={`${sayNumber(handling.values[name]!)}${range.unit ? ` ${range.unit}` : ''}`}
       read={finger => reach({ x: finger.x, y: 0 }, [name], picture, handling.values, (numbers: Numbers) => ({ x: X(amountOf(amount, worthOf(picture, { ...doing, ...numbers }, { checked: false }))), y: 0 }))} />
   }
+  const quiet = partQuiet(lights, thing)
   const held = [thing.hold].flat()[0]
 
   const sides = ([-1, 1] as const).map(side => {
@@ -89,18 +91,18 @@ export function Beam({ thing, room, picture, drawn, doing, look, handling }: Par
   return (
     <div ref={box} className="d-beam" style={{ width: w, height }}>
       <svg width={w} height={height} aria-hidden="true">
-        <path className="d-frame c-pale" d={`M${X(0) - over} 3H${X(long) + over}`} />
+        <path {...quiet} className="d-frame c-pale" d={`M${X(0) - over} 3H${X(long) + over}`} />
         {before && look === 'asking' ? <g className="d-before"><path className="d-frame" d={`M${X(before.hung)} 3V${y}`} /><path className="d-line" transform={bar(before.hung, before.tip)} d={`M${-before.hung * step - over} 0H${(long - before.hung) * step + over}`} /></g> : null}
         {[0, long].map(mark => { const side = mark ? 1 : -1, x = X(mark) + side * (over - 5); return <path key={mark} className="d-full d-peg" data-gone={checked || undefined} d={`M${x} ${y + 7}l${side * 9} 13h${side * -18}Z`} /> })}
-        <g className={held ? 'c-one c-answer' : undefined}><path className="d-frame" d={`M${X(hung)} 3V${y}`} /></g>
-        <g transform={bar(hung, tilt)}>
+        <g {...quiet} className={held ? 'c-one c-answer' : undefined}><path className="d-frame" d={`M${X(hung)} 3V${y}`} /></g>
+        <g {...quiet} transform={bar(hung, tilt)}>
           <path className="d-beambar" d={`M${-hung * step - over} 0H${(long - hung) * step + over}`} />
           {Array.from({ length: long + 1 }, (_, mark) => <circle key={mark} className="d-mark" cx={(mark - hung) * step} r={room.phone ? 3 : 3.6} />)}
         </g>
         {/* The lower ones first: their threads pass behind the others. */}
         {weights.map((one, i) => ({ one, i })).sort((a, b) => lows[b.i]! - lows[a.i]!).map(({ one, i }) => {
           const at = end(amountOf(one.at, now), tilt), s = size(one.weighs) / 64
-          return <g key={i} className={colorOf(one, false)} transform={`translate(${at.x} ${at.y})`}><path className="d-frame" d={`M0 0V${hang[i]! - 55 * s}`} /><g transform={`translate(0 ${hang[i]}) scale(${s})`}>{SYMBOLS.weight(true, sayNumber(one.weighs))}</g></g>
+          return <g key={i} {...partQuiet(lights?.has(thing) ? null : lights, one)} className={colorOf(one, false)} transform={`translate(${at.x} ${at.y})`}><path className="d-frame" d={`M0 0V${hang[i]! - 55 * s}`} /><g transform={`translate(0 ${hang[i]}) scale(${s})`}>{SYMBOLS.weight(true, sayNumber(one.weighs))}</g></g>
         })}
         <circle className="d-full" cx={X(hung)} cy={y} r={6} />
       </svg>

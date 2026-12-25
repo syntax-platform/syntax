@@ -1,6 +1,6 @@
 // A whole drawing: what has a place on one scale, and the parts that need none, one under the other.
 import { useMemo, useState, type ReactNode } from 'react'
-import { beginDoing, isTrue, partsOf, rangesOf, tapsOf, worthOf, type Beside, type Block, type Doing, type Picture, type Placed, type Said, type Thing } from '@syntax-platform/course'
+import { beginDoing, isTrue, lightsOn, partsOf, rangesOf, tapsOf, worthOf, type Beside, type Block, type Doing, type Picture, type Placed, type Said, type Thing } from '@syntax-platform/course'
 import type { AnswerLook } from '../../../course/pageTypes'
 import '../figures/hand.css'
 import './drawing.css'
@@ -8,6 +8,7 @@ import { BlockView, shopWide } from './Blocks'
 import { CALM, clamp, QUICK, useDrawn, useSheet, type Numbers } from './hand'
 import { Scene, type PartProps } from './Scene'
 import { isPlaced } from './laid'
+import { holdsLit, quietly } from './light'
 
 type Section = { placed: Placed[] } | { block: Block } | { beside: Beside }
 /** Things with a place that follow one another are one scene. */
@@ -36,10 +37,12 @@ export interface DrawingViewProps {
   /** What is moved and tapped cannot be moved any more. */
   locked: boolean
   onDo(doing: Doing): void
+  /** What the sentence being read beside it speaks of. Left out where there are none. */
+  lit?: { on: string; nth?: number } | null
   cue?: () => void
 }
 
-export function DrawingView({ picture, doing, look, said = null, locked, onDo, cue }: DrawingViewProps) {
+export function DrawingView({ picture, doing, look, said = null, locked, onDo, cue, lit }: DrawingViewProps) {
   const [ref, sheet] = useSheet()
   const sections = useMemo(() => sectionsOf(picture.draw), [picture])
   const names = useMemo(() => rangesOf(picture).map(([name]) => name), [picture])
@@ -62,7 +65,9 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
     cue?.()
     onDo({ ...doing, [name]: one.includes(name) ? (want ? [piece] : []) : want ? [...on, piece].sort((a, b) => a - b) : on.filter(other => other !== piece) })
   }
+  const lights = useMemo(() => (lit ? lightsOn(picture, lit.on, lit.nth) : lit), [picture, lit?.on, lit?.nth, lit === undefined])
   const part: PartProps = {
+    lights,
     picture, drawn: { ...doing, ...drawn }, doing, look, said, onTap,
     handling: { sheet: ref, values: numbers, locked, onDraw: hold, onRelease: release, onTake: () => cue?.(), onChange: next => onDo({ ...doing, ...next }) },
   }
@@ -86,9 +91,9 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
   const free = h - gap * (places.length - 1) - places.reduce((sum, place) => sum + most(place, section => fixedOf(section, phone, tight) * big) + barsNeed(place), 0)
   const shares = places.reduce((sum, place) => sum + most(place, shareOf), 0) || 1
   const roomOf = (place: Section[]) => Math.max(32, barsNeed(place) + (Math.max(0, free) * most(place, shareOf)) / shares)
-  const draw = (block: Block, key: number, wide: number, tall: number): ReactNode => {
+  const draw = (block: Block, key: number, wide: number, tall: number, source: Block = block): ReactNode => {
     const hidden = 'when' in block && !isTrue(block.when, worth)
-    return <div key={`${key}${hidden}`} className="d-block" data-type={block.type} data-hidden={hidden || undefined} aria-hidden={hidden || undefined}><BlockView {...part} thing={block} room={{ w: wide, h: tall, phone, names: nameWide, tight, column: column < w, big: phone ? undefined : big }} /></div>
+    return <div key={`${key}${hidden}`} className="d-block" data-type={block.type} data-hidden={hidden || undefined} aria-hidden={hidden || undefined} {...quietly(lights, holdsLit(lights, source))}><BlockView {...part} lit={lights?.get(source)} thing={block} room={{ w: wide, h: tall, phone, names: nameWide, tight, column: column < w, big: phone ? undefined : big }} /></div>
   }
   return (
     <div ref={ref} className="sx-draw" data-look={look} data-bars={bars || undefined} data-tight={tight || undefined} style={{ gap }}>
@@ -101,7 +106,7 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
           if ('block' in section) return draw(section.block, key, section.block.type === 'row' ? column : w, tall)
           const side = phone ? 12 : 28, hidden = !isTrue(section.beside.when, worth)
           const each = ((section.beside.draw.every(one => one.type === 'row') ? column : w) - side * (section.beside.draw.length - 1)) / section.beside.draw.length
-          return <div key={`${key}${hidden}`} className="d-beside" data-hidden={hidden || undefined} aria-hidden={hidden || undefined} style={{ gap: side, ...(section.beside.draw.every(one => one.type === 'row') ? { width: column } : {}) }}>{section.beside.draw.map((block, at) => draw((block.type === 'row' && section.beside.when ? { ...block, when: section.beside.when } : block) as Block, at, each, tall))}</div>
+          return <div key={`${key}${hidden}`} className="d-beside" data-hidden={hidden || undefined} aria-hidden={hidden || undefined} style={{ gap: side, ...(section.beside.draw.every(one => one.type === 'row') ? { width: column } : {}) }}>{section.beside.draw.map((block, at) => draw((block.type === 'row' && section.beside.when ? { ...block, when: section.beside.when } : block) as Block, at, each, tall, block as Block))}</div>
         })
         return parts.length > 1 ? <div key={i} className="d-turns">{parts}</div> : parts[0]
       }) : null}
@@ -110,7 +115,7 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
 }
 
 /** A drawing over another way to answer. What moves in it is there to be tried, and changes no answer. */
-export function DrawingFigure({ picture, said, look }: { picture: Picture; said: Said; look: AnswerLook }) {
+export function DrawingFigure({ picture, said, look, lit }: { picture: Picture; said: Said; look: AnswerLook; lit?: DrawingViewProps['lit'] }) {
   const [doing, setDoing] = useState(() => beginDoing(picture))
-  return <DrawingView picture={picture} doing={doing} look={look} said={said} locked={false} onDo={setDoing} />
+  return <DrawingView picture={picture} doing={doing} look={look} said={said} locked={false} onDo={setDoing} lit={lit} />
 }

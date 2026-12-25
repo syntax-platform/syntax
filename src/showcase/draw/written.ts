@@ -63,9 +63,9 @@ export const WRITTEN: Written = {
     prompt: 'Walk along a, then along b. Where do you end?',
     picture: {
       says: 'Two arrows from one point: a goes 4 across and 1 up, b goes 1 across and 3 up.',
-      values: { x: { from: 0, to: 8, start: 2, name: 'Across' }, y: { from: 0, to: 5, start: 2, name: 'Up' } },
+      values: { x: { from: 0, to: 6, start: 2, name: 'Across' }, y: { from: 0, to: 5, start: 2, name: 'Up' } },
       draw: [
-        { type: 'grid', from: [0, 0], to: [8, 5] },
+        { type: 'grid', from: [0, 0], to: [6, 5] },
         { type: 'arrow', from: [0, 0], to: [4, 1], name: 'a' },
         { type: 'arrow', from: [0, 0], to: [1, 3], color: 'pink', name: 'b' },
         { type: 'arrow', from: [4, 1], to: [5, 4], color: 'pink', name: 'b', when: 'checked' },
@@ -89,10 +89,10 @@ export const WRITTEN: Written = {
       says: 'A string 60 cm long. Above it, its wave when nothing is pressed, and its wave now.',
       values: { p: { from: 0, to: 48, step: 2, start: 12, name: 'Pressed at', unit: 'cm' }, waves: '60 / (60 - p)' },
       draw: [
-        { type: 'curve', y: '18 + 4 * sin(6 * x)', from: 0, to: 60, color: 'pink', dashed: true, name: 'whole' },
-        { type: 'curve', y: '18 + 4 * sin(6 * waves * x)', from: 0, to: 60, color: 'blue', name: 'yours' },
+        { type: 'curve', y: '32 + 7 * sin(6 * x)', from: 0, to: 60, color: 'pink', dashed: true, name: 'whole' },
+        { type: 'curve', y: '32 + 7 * sin(6 * waves * x)', from: 0, to: 60, color: 'blue', name: 'yours' },
         { type: 'ruler', from: [0, 0], to: [60, 0], low: 0, high: 60, step: 5 },
-        { type: 'curve', y: '4 * sin(180 * (x - p) / (60 - p))', from: 'p', to: 60, filled: true },
+        { type: 'curve', y: '8 * sin(180 * (x - p) / (60 - p))', from: 'p', to: 60, filled: true },
         { type: 'point', at: ['p', 0], hold: 'p' },
       ],
     },

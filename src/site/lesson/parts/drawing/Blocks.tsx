@@ -1,18 +1,19 @@
 // The parts of a drawing that need no place: rows of things, cards, bars, a balance, a line of maths and a table. They
 // stand one under the other and never touch, whatever numbers they are given.
 import { useMemo, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { amountOf, bracesIn, fillWords, isTrue, partsOf, pickedParts, rangesOf, sayNumber, tapsOf, worthOf, type Block, type Picture, type RowThing } from '@syntax-platform/course'
+import { amountOf, bracesIn, fillWords, isTrue, partsOf, pickedParts, rangesOf, sayNumber, tapsOf, worthOf, type Block, type Lit, type Picture, type RowThing } from '@syntax-platform/course'
 import { Rich } from '../core/Rich'
 import { Beam } from './Beam'
 import { Hold } from './Hold'
 import { CALM, clamp, useDrawn, type Numbers } from './hand'
 import { colorOf, movesWith, type PartProps } from './Scene'
 import { dependsOn, reach, someDoings } from './laid'
+import { inside as within, partQuiet, quietly } from './light'
 import { SYMBOLS } from './symbols'
 
 export interface Room { w: number; h: number; phone: boolean; /** Rows and bars with names stand in one column after them, this wide. */ names: number; tight?: boolean; /** It stands under a shop, and starts where the shop does. */ column?: boolean; /** How much larger than usual a shop is, where there is room. */ big?: number }
 export const shopWide = (big = 1) => Math.round(420 * big)
-type Props<T extends Block['type']> = PartProps & { thing: Extract<Block, { type: T }>; room: Room }
+type Props<T extends Block['type']> = PartProps & { thing: Extract<Block, { type: T }>; room: Room; /** What of it is spoken of. */ lit?: Lit }
 
 const useWorth = ({ picture, drawn, doing, look, said }: PartProps) => {
   const now = { checked: look !== 'asking', solved: look === 'right' || look === 'shown', said }
@@ -92,7 +93,7 @@ function leadOf(thing: RowThing, hold: string | null, picture: Picture) {
 }
 
 /** One bar cut into equal parts. */
-function Parted({ thing, room, ...part }: RowProps) {
+function Parted({ thing, room, lit, ...part }: RowProps) {
   const { picture, doing, look, handling, onTap } = part
   const { worth, real } = useWorth(part)
   const count = clamp(Math.round(amountOf(thing.count, worth)) || 1, 1, 60)
@@ -118,7 +119,7 @@ function Parted({ thing, room, ...part }: RowProps) {
             const full = thing.tap ? (on.includes(i) ? 1 : 0) : filled(i)
             const says = wordOn(thing.says, i, real)
             const inside = <><i style={{ transform: `scaleX(${full})` }} />{says ? <b data-on={full > 0.5 || undefined}>{says}</b> : null}</>
-            return tapped ? <button key={i} type="button" {...tapped(i, `Part ${i + 1} of ${count}`, count)}>{inside}</button> : <span key={i}>{inside}</span>
+            return tapped ? <button key={i} type="button" {...tapped(i, `Part ${i + 1} of ${count}`, count)}>{inside}</button> : <span key={i} {...within(part.lights, lit, i)}>{inside}</span>
           })}
         </div>
         {thing.arrow === undefined ? null : <Arrow x={(amountOf(thing.arrow, worth) - 0.5) * one} y={tall} held={lead.of === 'arrow'} />}
@@ -133,7 +134,7 @@ function Parted({ thing, room, ...part }: RowProps) {
 const acrossOf = (thing: RowThing, worth: ReturnType<typeof worthOf>) => (thing.across === undefined ? undefined : Math.max(1, Math.round(amountOf(thing.across, worth)) || 1))
 
 /** One sheet cut into squares: a bar of chocolate, a garden, or the panes of a window. */
-function Sheet({ thing, room, ...part }: RowProps) {
+function Sheet({ thing, room, lit, ...part }: RowProps) {
   const { picture, doing, look, handling, onTap } = part
   const { worth, real } = useWorth(part)
   const count = clamp(Math.round(amountOf(thing.count, worth)) || 1, 1, 100)
@@ -151,7 +152,7 @@ function Sheet({ thing, room, ...part }: RowProps) {
         {Array.from({ length: count }, (_, i) => {
           const full = thing.tap ? (on.includes(i) ? 1 : 0) : filled(i), says = wordOn(thing.says, i, real)
           const inside = <><i style={{ transform: `scaleX(${full})` }} />{glass ? <svg className="d-glint" viewBox="0 0 100 100" aria-hidden="true"><path d="M22 46L46 22M22 68L34 56" /></svg> : null}{says ? <b data-on={full > 0.5 || undefined}>{says}</b> : null}</>
-          return tapped ? <button key={i} type="button" {...tapped(i, `${glass ? 'Pane' : 'Part'} ${i + 1} of ${count}`, across)}>{inside}</button> : <span key={i}>{inside}</span>
+          return tapped ? <button key={i} type="button" {...tapped(i, `${glass ? 'Pane' : 'Part'} ${i + 1} of ${count}`, across)}>{inside}</button> : <span key={i} {...within(part.lights, lit, i)}>{inside}</span>
         })}
       </div>
     </div>
@@ -159,9 +160,10 @@ function Sheet({ thing, room, ...part }: RowProps) {
 }
 const Arrow = ({ x, y, held }: { x: number; y: number; held: boolean }) => <svg className={`d-pointer${held ? ' c-one c-answer' : ''}`} width={24} height={20} viewBox="0 0 24 20" aria-hidden="true" style={{ transform: `translate(${x - 12}px, ${y + 4}px)` }}><path className="d-full" d="M12 2L22 18H2Z" /></svg>
 
-function Pieces({ thing, room, taken, ...part }: RowProps) {
+function Pieces({ thing, room, taken, lit, ...part }: RowProps) {
   const { picture, doing, look, handling, onTap } = part
   const { worth, real } = useWorth(part)
+  const veil = (piece: number) => within(part.lights, lit, piece)
   const count = clamp(amountOf(thing.count, worth) || 0, 0, 200)
   const usual = useMemo(() => Math.max(1, Math.min(200, Math.ceil(mostOf(picture, [thing.count]) - 1e-9))), [picture, thing])
   const more = typeof thing.more === 'string' ? isTrue(thing.more, real) : !!thing.more
@@ -228,7 +230,7 @@ function Pieces({ thing, room, taken, ...part }: RowProps) {
               <g className="d-place" data-read={Array.isArray(thing.says) || undefined}><Piece of={thing.of} says={Array.isArray(thing.says) ? says : undefined} /></g><g className="d-piece"><Piece of={thing.of} says={says} slab={slab} /></g>
             </svg>
           )
-          return tapped ? <button key={i} type="button" className="d-cell" style={place} {...tapped(i, Array.isArray(thing.says) ? says ?? `${i + 1}` : `${says ?? thing.of} ${i + 1} of ${most}`, across, taken?.turned)}>{inside}</button> : <span key={i} className="d-cell" style={place}>{inside}</span>
+          return tapped ? <button key={i} type="button" className="d-cell" style={place} {...tapped(i, Array.isArray(thing.says) ? says ?? `${i + 1}` : `${says ?? thing.of} ${i + 1} of ${most}`, across, taken?.turned)}>{inside}</button> : <span key={i} className="d-cell" style={place}><span {...veil(i)}>{inside}</span></span>
         })}
         {points ? <Arrow x={(amountOf(thing.arrow!, worth) - 0.5) * stepX - gap / 2} y={cell * tall} held={lead.of === 'arrow'} /> : null}
         {hold && range && !more ? <Hold {...handling} sheet={box} way={pile ? 'y' : 'x'} settled={look !== 'asking'} at={lead.of === 'arrow' ? { x: (at - 0.5) * stepX - gap / 2, y: cell * tall + 44 } : { x: end.x * stepX + near, y: end.y * stepY + (cell * tall) / 2 }} stops={{ [hold]: { min: range.from, max: range.to, step: range.step } }} label={range.name ?? thing.name ?? `How many ${thing.of}s`}
@@ -239,7 +241,7 @@ function Pieces({ thing, room, taken, ...part }: RowProps) {
   )
 }
 
-export function Bars({ thing, room, ...part }: Props<'bars'>) {
+export function Bars({ thing, room, lit: _, ...part }: Props<'bars'>) {
   const { picture, doing, handling } = part
   const { worth, real } = useWorth(part)
   const usual = useMemo(() => mostOf(picture, thing.bars.map(bar => bar.value)) || 1, [picture, thing])
@@ -266,7 +268,7 @@ export function Bars({ thing, room, ...part }: Props<'bars'>) {
         const range = hold ? Object.fromEntries(rangesOf(picture))[hold] : undefined
         const y = i * lineOf + (over ? name - 4 : 6)
         return (
-          <div key={i} className={color}>
+          <div key={i} className={color} {...partQuiet(part.lights, bar)}>
             <span className="d-rowname" style={over ? { top: y - (pulled ? 32 : 28), left: 0 } : { top: y, left: 0, width: beside - 16, lineHeight: `${tall}px` }}>{bar.name}</span>
             <span className="d-bar" style={{ top: y, left: beside, height: tall, width: wide, clipPath: `inset(0 ${Math.max(0, wide - long)}px 0 0 round 10px)` }}><i style={{ transform: `translateX(${long - wide}px)` }} /></span>
             <b className="d-barend" style={{ transform: `translate(${beside + long + (hold ? 58 : 12)}px, ${y}px)`, lineHeight: `${tall}px` }}>{sayNumber(Math.round(number * 100) / 100)}{thing.unit ? ` ${thing.unit}` : ''}</b>
@@ -279,7 +281,7 @@ export function Bars({ thing, room, ...part }: Props<'bars'>) {
   )
 }
 
-export function Balance({ thing, room, ...part }: Props<'balance'>) {
+export function Balance({ thing, room, lit: _, ...part }: Props<'balance'>) {
   const { picture, doing } = part
   const { real } = useWorth(part)
   const weigh = (rows: RowThing[]) => rows.reduce((sum, row) => {
@@ -307,12 +309,12 @@ export function Balance({ thing, room, ...part }: Props<'balance'>) {
     .reduce((best, one) => (best[1].cell < 34 && one[1].cell > best[1].cell * 1.2 ? one : best))
   const load = (rows: RowThing[], side: -1 | 1) => (
     <div className="d-load" style={{ width: pan, left: w / 2 + side * arm - pan / 2, bottom: h - top + 16, transform: `translateY(${side * drop}px)` }}>
-      {rows.map((row, i) => <Row key={i} {...part} taken={taken} thing={{ ...row, across: acrossOf(row, real) ?? usual }} room={{ w: 4000, h: 4000, phone: room.phone, names: 0 }} />)}
+      {rows.map((row, i) => <div key={i} {...partQuiet(part.lights, row)}><Row {...part} lit={part.lights?.get(row)} taken={taken} thing={{ ...row, across: acrossOf(row, real) ?? usual }} room={{ w: 4000, h: 4000, phone: room.phone, names: 0 }} /></div>)}
     </div>
   )
   return (
     <div className="d-balance" style={{ width: w, height: h }} data-lean={Math.sign(off)}>
-      <svg width={w} height={h} aria-hidden="true">
+      <svg {...quietly(part.lights, false)} width={w} height={h} aria-hidden="true">
         <path className="d-frame d-paper" d={`M${w / 2} ${top + 6}L${w / 2 - foot * 0.42} ${h - 4}H${w / 2 + foot * 0.42}Z`} />
         <path className="d-frame" d={`M${w / 2 - foot * 0.8} ${h - 4}H${w / 2 + foot * 0.8}`} />
         <path className="d-line" d={`M${w / 2 - arm} ${top - drop}L${w / 2 + arm} ${top + drop}`} />
@@ -345,9 +347,15 @@ function Live({ text, ...part }: PartProps & { text: string }) {
   })
 }
 
-export function Sum({ thing, room: _, ...part }: Props<'sum'>) {
+/** The letters that are spoken of in the colour of what matters, the others quieter. */
+function Spelled({ text, letters, ...part }: PartProps & { text: string; letters: readonly [number, number][] }) {
+  const ends = [0, ...letters.flat(), text.length]
+  return ends.slice(1).map((to, i) => { const from = ends[i]!, piece = text.slice(from, to); return piece ? <span key={from} data-part="" data-quiet={i % 2 ? undefined : ''} className={i % 2 ? 'c-one d-live' : undefined}><Live {...part} text={piece} /></span> : null })
+}
+
+export function Sum({ thing, room: _, lit, ...part }: Props<'sum'>) {
   const { doing, handling, onTap } = part
-  if (!thing.tap) return <p className="d-sum"><Live {...part} text={thing.says} /></p>
+  if (!thing.tap) return <p className="d-sum">{lit && lit !== true && 'letters' in lit ? <Spelled {...part} text={thing.says} letters={lit.letters} /> : <Live {...part} text={thing.says} />}</p>
   const on = Array.isArray(doing[thing.tap]) ? doing[thing.tap] as number[] : []
   return (
     <p className="d-sum" role="radiogroup">
@@ -361,29 +369,29 @@ export function Sum({ thing, room: _, ...part }: Props<'sum'>) {
   )
 }
 
-export function Card({ thing, room, ...part }: Props<'card'>) {
+export function Card({ thing, room, lit, ...part }: Props<'card'>) {
   if (thing.looks === 'shop') return (
     <div className={`d-card d-shop ${thing.color ? colorOf(thing, false) : ''}`} data-looks="shop" style={{ ...(room.column ? { width: Math.min(room.w - (room.phone ? 24 : 0), shopWide(room.big)) } : {}), ...(room.big ? { fontSize: `calc(var(--draw-number) * ${room.big})`, width: `min(100%, ${shopWide(room.big)}px)` } : {}) }}>
-      {thing.title ? <p className="d-sign"><Live {...part} text={thing.title} /></p> : null}
+      {thing.title ? <p className="d-sign" {...within(part.lights, lit, -1)}><Live {...part} text={thing.title} /></p> : null}
       <div className="d-front">
-        <div className="d-prices">{thing.lines.map((line, i) => { const cut = line.search(/:\s/); return cut < 0 ? <p key={i}><Live {...part} text={line} /></p> : <p key={i}><span><Live {...part} text={line.slice(0, cut)} /></span><b><Live {...part} text={line.slice(cut + 1).trim()} /></b></p> })}</div>
-        <svg className="d-door" viewBox="0 0 64 104" aria-hidden="true"><path className="d-frame d-body" d="M4 102V8Q4 2 10 2H54Q60 2 60 8V102" /><path className="d-frame d-paper" d="M16 16H48V52H16Z" /><circle className="d-full" cx={48} cy={66} r={4} /></svg>
+        <div className="d-prices">{thing.lines.map((line, i) => { const cut = line.search(/:\s/); return cut < 0 ? <p key={i} {...within(part.lights, lit, i)}><Live {...part} text={line} /></p> : <p key={i} {...within(part.lights, lit, i)}><span><Live {...part} text={line.slice(0, cut)} /></span><b><Live {...part} text={line.slice(cut + 1).trim()} /></b></p> })}</div>
+        <svg {...within(part.lights, lit)} className="d-door" viewBox="0 0 64 104" aria-hidden="true"><path className="d-frame d-body" d="M4 102V8Q4 2 10 2H54Q60 2 60 8V102" /><path className="d-frame d-paper" d="M16 16H48V52H16Z" /><circle className="d-full" cx={48} cy={66} r={4} /></svg>
       </div>
     </div>
   )
   return (
     <div className="d-card" data-looks={thing.looks}>
-      {thing.title ? <p className="d-title"><Live {...part} text={thing.title} /></p> : null}
+      {thing.title ? <p className="d-title" {...within(part.lights, lit, -1)}><Live {...part} text={thing.title} /></p> : null}
       {thing.lines.map((line, i) => {
         const cut = thing.looks === 'speech' || thing.looks === 'code' ? -1 : line.search(/:\s/)
-        return cut < 0 ? <p key={i}><Live {...part} text={line} /></p> : <p key={i} className="d-split"><span><Live {...part} text={line.slice(0, cut)} /></span><b><Live {...part} text={line.slice(cut + 1).trim()} /></b></p>
+        return cut < 0 ? <p key={i} {...within(part.lights, lit, i)}><Live {...part} text={line} /></p> : <p key={i} className="d-split" {...within(part.lights, lit, i)}><span><Live {...part} text={line.slice(0, cut)} /></span><b><Live {...part} text={line.slice(cut + 1).trim()} /></b></p>
       })}
     </div>
   )
 }
 
 const Mark = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path className="d-line" d={d} /></svg>
-export function Table({ thing, room, ...part }: Props<'table'>) {
+export function Table({ thing, room, lit, ...part }: Props<'table'>) {
   const { doing, handling, onTap } = part
   const on = thing.tap && Array.isArray(doing[thing.tap]) ? doing[thing.tap] as number[] : []
   const tapped = usePainting(thing.tap, on, handling.locked, onTap)
@@ -393,15 +401,16 @@ export function Table({ thing, room, ...part }: Props<'table'>) {
   return (
     <div className="d-table" role="table" style={{ gridTemplateColumns: `${down ? 'auto ' : ''}repeat(${thing.across.length}, minmax(0, 1fr))`, gridAutoRows: tall, '--wide': `${thing.across.length * (tall * 1.75) + (down ? 120 : 0)}px` } as CSSProperties}>
       {down ? <span /> : null}
-      {thing.across.map((name, i) => <span key={i} className="d-head">{name}</span>)}
+      {thing.across.map((name, i) => <span key={i} className="d-head" {...within(part.lights, lit, i)}>{name}</span>)}
       {thing.cells.map((cells, y) => [
-        down ? <span key={`d${y}`} className="d-head" data-side="">{thing.down[y] ?? ''}</span> : null,
+        down ? <span key={`d${y}`} className="d-head" data-side="" {...within(part.lights, lit, 100 + y)}>{thing.down[y] ?? ''}</span> : null,
         ...thing.across.map((name, x) => {
           const cell = (cells[x] ?? '').trim()
           const key = `${x} ${y}`
-          if (/^[x✗×]$/i.test(cell)) return <span key={key} className="d-tablecell" role="img" aria-label="crossed out"><Mark d="M6 6L18 18M18 6L6 18" /></span>
-          if (/^(ok|✓|yes)$/i.test(cell)) return <span key={key} className="d-tablecell c-one" role="img" aria-label="ticked"><Mark d="M5 13L10 18L19 7" /></span>
-          if (cell || !tapped) return <span key={key} className="d-tablecell"><Live {...part} text={cell} /></span>
+          const quiet = within(part.lights, lit, x, 100 + y, 1000 + y * thing.across.length + x)
+          if (/^[x✗×]$/i.test(cell)) return <span key={key} {...quiet} className="d-tablecell" role="img" aria-label="crossed out"><Mark d="M6 6L18 18M18 6L6 18" /></span>
+          if (/^(ok|✓|yes)$/i.test(cell)) return <span key={key} {...quiet} className="d-tablecell c-one" role="img" aria-label="ticked"><Mark d="M5 13L10 18L19 7" /></span>
+          if (cell || !tapped) return <span key={key} {...quiet} className="d-tablecell"><Live {...part} text={cell} /></span>
           empty += 1
           return <button key={key} type="button" className="d-tablecell c-one c-answer" {...tapped(empty, `${thing.down[y] ? `${thing.down[y]}, ` : ''}${name}`, thing.across.length)}><i /></button>
         }),

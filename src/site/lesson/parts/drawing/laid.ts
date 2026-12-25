@@ -1,6 +1,6 @@
 // Where everything in a drawing stands. What has a place is on one scale, the largest on which all of it fits whatever
 // the learner does; what has a size of its own (a number, a lamp) keeps it on every screen. No page is measured here.
-import { amountOf, beginDoing, isRange, namesIn, isTrue, partsOf, placeOf, rangesOf, ruleOf, stopsOf, worthOf, type Doing, type Picture, type Place, type Placed, type Thing } from '@syntax-platform/course'
+import { amountOf, beginDoing, hangsOn, isTrue, partsOf, placeOf, rangesOf, stopsOf, worthOf, type Doing, type Picture, type Place, type Placed, type Thing } from '@syntax-platform/course'
 import type { Point } from './Hold'
 import { clamp, type Numbers } from './hand'
 
@@ -148,13 +148,8 @@ function hull(marks: Mark[]): Mark[] {
   return [...ends]
 }
 
-const uses = (amount: unknown, name: string, picture: Picture): boolean => {
-  if (typeof amount !== 'string') return false
-  const { names } = namesIn(ruleOf(amount))
-  if (names.has(name)) return true
-  return [...names].some(one => { const value = picture.values[one]; return value !== undefined && !isRange(value) && uses(value, name, picture) })
-}
-export const dependsOn = uses
+const uses = hangsOn
+export const dependsOn = hangsOn
 
 /** The far end of a thing, which the learner takes hold of. */
 export function endOf({ thing, ground }: Laid, picture: Picture, worth: Worth): [number, number] {

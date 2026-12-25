@@ -7,6 +7,7 @@ import { around, placeLabels, type Blot, type Label, type Spot } from '../plot/l
 import { Hold, type Point } from './Hold'
 import type { Numbers, Stops } from './hand'
 import { dependsOn, endOf, frameOf, lay, lookOf, onGround, reach, sampleCurve, STANDS, wayOf, type Laid } from './laid'
+import { partQuiet, type Spoken } from './light'
 import { SYMBOLS } from './symbols'
 
 export interface Handling {
@@ -27,6 +28,8 @@ export interface PartProps {
   said: Said
   handling: Handling
   onTap(name: string, piece: number, on?: boolean): void
+  /** What the sentence being read beside it speaks of. */
+  lights?: Spoken
 }
 
 const RAD = Math.PI / 180
@@ -53,7 +56,7 @@ function backOf(a: Point, b: Point): string {
   return Array.from({ length: Math.floor(long / 15) }, (_, i) => { const at = 12 + i * 15; return `M${ux * at} ${uy * at}l${-ux * 8 - uy * 11 * side} ${-uy * 8 + ux * 11 * side}` }).join('')
 }
 
-export function Scene({ things, w, h, picture, drawn, doing, look, said, handling, onTap }: PartProps & { things: readonly Placed[]; w: number; h: number }) {
+export function Scene({ things, w, h, picture, drawn, doing, look, said, handling, onTap, lights }: PartProps & { things: readonly Placed[]; w: number; h: number }) {
   const checked = look !== 'asking'
   const held = useMemo(() => [...partsOf(things)].flatMap(thing => ('hold' in thing && thing.hold ? [[thing.hold].flat()] : [])), [things])
   const names = useMemo(() => [...rangesOf(picture).map(([name]) => name), 'answer'], [picture])
@@ -68,13 +71,14 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
   const laid = lay(things, worth).filter(({ thing }) => !('when' in thing) || isTrue(thing.when, real))
   const truly = new Map(lay(things, real).map(one => [one.key, one]))
 
-  const grids: ReactNode[] = [], fills: ReactNode[] = [], lines: ReactNode[] = [], objects: ReactNode[] = [], labels: { label: Label; color: string; look?: string }[] = [], grips: ReactNode[] = [], late: ReactNode[] = []
+  const grids: ReactNode[] = [], fills: ReactNode[] = [], lines: ReactNode[] = [], objects: ReactNode[] = [], labels: { label: Label; color: string; look?: string; part: object }[] = [], grips: ReactNode[] = [], late: ReactNode[] = []
   const blots: Blot[] = []
   const alongLine = (a: Point, b: Point, r = 3, weight = 3) => {
     const count = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 14))
     for (let i = 0; i <= count; i += 1) blots.push({ x: a.x + ((b.x - a.x) * i) / count, y: a.y + ((b.y - a.y) * i) / count, r, weight })
   }
-  const say = (id: string, text: string, spots: Spot[], color: string, looks?: string, size = looks?.startsWith('d-value') ? style.number * 1.45 : style.number) => labels.push({ label: { id, text, size, spots }, color, look: looks })
+  let now: object = things
+  const say = (id: string, text: string, spots: Spot[], color: string, looks?: string, size = looks?.startsWith('d-value') ? style.number * 1.45 : style.number) => labels.push({ label: { id, text, size, spots }, color, look: looks, part: now })
   const beside = (a: Point, b: Point, far = style.number * 0.95): Spot[] => {
     const long = Math.hypot(b.x - a.x, b.y - a.y) || 1
     const [nx, ny] = [(b.y - a.y) / long, -(b.x - a.x) / long]
@@ -134,10 +138,11 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
     if (!self) blots.push({ x: place.x, y: place.y, r: 27, weight: 9 })
     const ranges = Object.fromEntries(rangesOf(picture))
     const said = hold.map(name => `${ranges[name]!.name ? `${ranges[name]!.name}: ` : hold.length > 1 ? `${name}: ` : ''}${sayNumber(handling.values[name]!)}${ranges[name]!.unit ? ` ${ranges[name]!.unit}` : ''}`).join(', ')
-    grips.push(<Hold key={key} {...handling} at={place} way={wayOf(hold, picture, ends)} stops={Object.fromEntries(hold.map(name => [name, { min: ranges[name]!.from, max: ranges[name]!.to, step: ranges[name]!.step } satisfies Stops]))}
+    now = thing
+    grips.push(<div key={key} {...partQuiet(lights, thing)}><Hold {...handling} at={place} way={wayOf(hold, picture, ends)} stops={Object.fromEntries(hold.map(name => [name, { min: ranges[name]!.from, max: ranges[name]!.to, step: ranges[name]!.step } satisfies Stops]))}
       label={hold.map(name => ranges[name]!.name).filter(Boolean).join(', ') || ('name' in thing && thing.name && !thing.name.includes('{') ? thing.name : 'What you move')} says={said} keys={hold as [string, string?]}
       settled={checked} {...(self ? { self: { w: Math.max(64, self.w), h: Math.max(64, self.h) }, onHeld: (now: boolean) => setInHand(now ? key : null) } : {})}
-      read={finger => reach({ x: finger.x - place.x + end.x, y: finger.y - place.y + end.y }, hold, picture, handling.values, ends)} />)
+      read={finger => reach({ x: finger.x - place.x + end.x, y: finger.y - place.y + end.y }, hold, picture, handling.values, ends)} /></div>)
     // Pulled over a grid, it shows how far across and how far up it is.
     const grid = laid.find(other => other.thing.type === 'grid')
     if (hold.length === 2 && grid && thing.type !== 'box') {
@@ -158,18 +163,20 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
 
   for (const one of laid) {
     const { thing, ground, key } = one
+    now = thing
+    const quiet = partQuiet(lights, thing)
     const mine = truly.get(key)?.thing
     const moved = movesWith(thing, picture, names)
     const color = colorOf(thing as { color?: keyof typeof COLORS }, moved)
     const fresh = 'when' in thing && !!thing.when && /\bchecked\b/.test(thing.when)
-    const push = (list: ReactNode[], node: ReactNode) => (fresh ? late : list).push(node)
+    const push = (list: ReactNode[], node: ReactNode) => (fresh ? late : list).push(lights === undefined ? node : <g key={`${key}part`} {...quiet}>{node}</g>)
     const put = (place: Parameters<typeof onGround>[0]) => at(onGround(place, worth, ground))
     const name = 'name' in thing && thing.name && mine ? fillWords(thing.name, real) : ''
     switch (thing.type) {
       case 'grid': {
         const [a, b] = [put(thing.from), put(thing.to)]
         const [nx, ny] = [Math.round(Math.abs(thing.to[0] - thing.from[0]) / thing.step), Math.round(Math.abs(thing.to[1] - thing.from[1]) / thing.step)]
-        grids.push(<path key={key} className="d-grid" d={Array.from({ length: nx + 1 }, (_, i) => `M${a.x + ((b.x - a.x) * i) / nx} ${a.y}V${b.y}`).join('') + Array.from({ length: ny + 1 }, (_, i) => `M${a.x} ${a.y + ((b.y - a.y) * i) / ny}H${b.x}`).join('')} />)
+        grids.push(<path key={key} {...quiet} className="d-grid" d={Array.from({ length: nx + 1 }, (_, i) => `M${a.x + ((b.x - a.x) * i) / nx} ${a.y}V${b.y}`).join('') + Array.from({ length: ny + 1 }, (_, i) => `M${a.x} ${a.y + ((b.y - a.y) * i) / ny}H${b.x}`).join('')} />)
         break
       }
       case 'point': {
@@ -285,7 +292,7 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
         const off = down.across ? style.number * (style.low ? 2.1 : 1.4) : style.number * 0.9
         const part = (value: number) => (value - thing.low) / (thing.high - thing.low)
         const ticks = count <= 60 ? Array.from({ length: count + 1 }, (_, i) => i) : Array.from({ length: Math.floor(count / every) + 1 }, (_, i) => i * every)
-        lines.push(<g key={key}><path className="d-frame" d={`M${a.x} ${a.y}L${b.x} ${b.y}${ticks.map(i => { const [p, q] = [spot(i / count, -7), spot(i / count, 7)]; return `M${p.x} ${p.y}L${q.x} ${q.y}` }).join('')}`} />
+        lines.push(<g key={key} {...quiet}><path className="d-frame" d={`M${a.x} ${a.y}L${b.x} ${b.y}${ticks.map(i => { const [p, q] = [spot(i / count, -7), spot(i / count, 7)]; return `M${p.x} ${p.y}L${q.x} ${q.y}` }).join('')}`} />
           {ticks.filter(i => (i - zero) % every === 0).map(i => ({ value: Number((thing.low + i * thing.step).toPrecision(12)), p: spot(i / count, off) }))
             .filter(({ value }) => now.every(one => Math.abs(part(value) - part(one.value)) * long > style.number * (down.across ? 1.5 : 1.2)))
             .map(({ value, p }) => <text key={value} x={p.x} y={p.y} textAnchor={down.across ? 'middle' : 'end'} style={down.across ? undefined : { textAnchor: 'end' }}>{sayNumber(value)}</text>)}
@@ -326,7 +333,7 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
         {fills}{grids}{lines}
         {late.length ? <g key={look} clipPath={`url(#${clip})`}>{late}</g> : null}
         {objects}
-        <g aria-hidden="true">{labels.map(({ label, color, look: looks }) => { const spot = spots[label.id]!; return <g key={label.id} className={color}><text className={looks} x={spot.x} y={spot.y} style={{ textAnchor: spot.anchor }}>{label.text}</text></g> })}</g>
+        <g aria-hidden="true">{labels.map(({ label, color, look: looks, part }) => { const spot = spots[label.id]!; return <g key={label.id} className={color} {...partQuiet(lights, part)}><text className={looks} x={spot.x} y={spot.y} style={{ textAnchor: spot.anchor }}>{label.text}</text></g> })}</g>
       </svg>
       {grips}
     </div>

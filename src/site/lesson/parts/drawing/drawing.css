@@ -155,6 +155,11 @@ button.d-cell:focus-visible { border-radius: 12px; box-shadow: 0 0 0 3px var(--s
 .d-load { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; }
 .d-balance > .d-rowname { position: absolute; white-space: nowrap; }
 
+/* A sentence beside it speaks of one part: the rest goes quieter, and nothing moves. */
+.sx-draw [data-part] { transition: opacity 240ms ease; }
+.sx-draw [data-quiet] { opacity: 0.26; }
+.sx-draw .d-block[data-hidden] { opacity: 0; }
+
 /* A bar on a thread. */
 .d-beam { position: relative; flex: none; }
 .sx-draw .d-beambar { stroke: var(--draw-ink); stroke-width: 12px; }
