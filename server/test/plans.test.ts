@@ -70,7 +70,7 @@ test('a refused lesson is mended with only the page that changes', async () => {
   const lessons = `/api/plans/${kept.courseId}/lessons`
   const refused = await send(lessons, { lessonId: 'make-it-talk', pages: [ask('Hi'), order, pages[2], { kind: 'choose-one', input: { ...ask('Yo').input, why: undefined } }, gaps] })
   assert.equal(refused.status, 422)
-  assert.match(refused.body.next, /each with its number: "at": 3\./)
+  assert.match(refused.body.next, /each with its number: "at": 3 /)
   assert.match((await send(lessons, { lessonId: 'make-it-talk', pages: [{ kind: 'choose-one', input: { why: 'x' } }] })).body.error, /from 0 to 4/)
   const mended = await send(lessons, { lessonId: 'make-it-talk', pages: [{ at: 3, kind: 'choose-one', input: { why: 'Quotes mark the text.' } }] })
   assert.equal(mended.status, 200, JSON.stringify(mended.body))
@@ -97,7 +97,7 @@ test('every problem of a lesson comes at once, and a plan is its owner\'s alone'
   const { body: kept } = await send('/api/plans', plan)
   const lessons = `/api/plans/${kept.courseId}/lessons`
   const { body } = await send(lessons, { lessonId: 'make-it-talk', pages: [text('The JVM runs it.'), { kind: 'choose-one', input: { ...ask('Hi').input, why: undefined } }] })
-  assert.deepEqual(body.problems.map((problem: any) => [problem.at, problem.code]), [['pages', 'lesson-short'], ['pages', 'only-picks'], ['pages[0]', 'word-unexplained'], ['pages[1].input.why', 'no-reason']])
+  assert.deepEqual(body.problems.map((problem: any) => [problem.at, problem.code]), [['pages', 'lesson-short'], ['pages', 'only-picks'], ['pages[0]', 'word-unexplained'], ['pages[1].why', 'no-reason']])
   const other = (await connect('u2')).tokens.access_token
   assert.equal((await send(lessons, { lessonId: 'make-it-talk', pages }, other)).status, 404)
   assert.equal((await send('/api/plans', { ...plan, courseId: kept.courseId }, other)).status, 404)
@@ -111,7 +111,7 @@ test('a page whose own words cannot be true is refused, with what is wrong, and 
   const sum = { kind: 'keypad', input: { prompt: 'Three tickets cost 4 each. What does it print?', sameAs: '12', form: 'number', whyRight: '3 × 4 = 14.', mistakes: [{ entry: '7', say: 'That adds. Each ticket costs 4.' }] } }
   const refused = await send(lessons, { lessonId: 'make-it-talk', pages: [...pages, sum] })
   assert.equal(refused.status, 422)
-  assert.deepEqual(refused.body.problems.map(({ at, code, message }: any) => [at, code, message]), [['pages[5].input.whyRight', 'false-sum', 'This says 3 × 4 = 14, and it is 12.']])
+  assert.deepEqual(refused.body.problems.map(({ at, code, message }: any) => [at, code, message]), [['pages[5].whyRight', 'false-sum', 'This says 3 × 4 = 14, and it is 12.']])
   assert.match(refused.body.next, /"at": 5/)
   assert.equal((await send(lessons, { lessonId: 'make-it-talk', pages: [{ at: 5, kind: 'keypad', input: { whyRight: '3 × 4 = 12.' } }] })).status, 200)
   await close()

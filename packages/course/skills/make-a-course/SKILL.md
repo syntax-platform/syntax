@@ -51,6 +51,7 @@ On every page:
 
 - At most three pages pick from a list (choose-one, choose-many). On the others the learner makes the answer.
 - The question is one sentence of about ten words, and the whole page under 40 with its choices. All it needs is on this page; the learner cannot see the last one.
+- A number they type is worked out, not read off the page: a total, what is left, what it is after a change.
 - Nobody can work out a foreign word, a date or a new symbol. Show it with its meaning in `before`, on the page that uses it.
 - Write `why` first: work the answer out there, only from what the page shows ("18 is not more than 20, so the fee is 4"). Then the choices.
 - A wrong choice is what somebody who half understands would say. Its `hint` says what they did and where to look, never the answer: "That counts the 5 too. Is 5 less than 5?" Where they type or fill in, `mistakes` does the same.

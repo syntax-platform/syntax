@@ -287,14 +287,17 @@ function trueClues({ things, places }: SolveCluesInput, answer: readonly number[
   ]
 }
 
+/** Places that stand in an order. "Next to" and "before" say nothing about causes, drinks or countries. */
+const IN_ORDER = /\d|\b(?:first|second|third|fourth|fifth|sixth|last|start|middle|end|earliest|latest|left|right|top|bottom|front|back|morning|noon|afternoon|evening|night|(?:mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|may|june|july|august|september|october|november|december|spring|summer|autumn|winter)\b/i
 const formOf = (clue: Clue) => (clue.t === 'at' ? (clue.not ? 'not' : 'either') : clue.relation === 'next to' ? (clue.not ? 'apart' : 'beside') : 'before')
 /** A few clues that leave only the answer. `like`: the clues already there, whose forms are taken first, because the
  *  lesson is about them. */
 function cluesFor(input: SolveCluesInput, answer: readonly number[], from: number[][], like: readonly Clue[] = []): string[] {
   const forms = new Set<string>(like.map(formOf))
+  const inOrder = input.places.some(place => IN_ORDER.test(place)) || like.some(({ t }) => t === 'pair')
   const all = trueClues(input, answer).flatMap(one => {
     const clue = readClue(one.text, input.things, input.places)
-    return clue ? [{ ...one, clue }] : []
+    return clue && (inOrder || clue.t === 'at') ? [{ ...one, clue }] : []
   })
   // The same puzzle with other names is no new puzzle, so which forms come first follows from what the page says.
   const seed = [...input.prompt, ...input.things.join(), ...input.clues.join()].reduce((sum, char) => (Math.imul(sum, 31) + char.codePointAt(0)!) >>> 0, 7)

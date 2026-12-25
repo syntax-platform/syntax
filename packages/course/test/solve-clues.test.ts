@@ -150,3 +150,11 @@ describe('a puzzle sent with only the clues it is about', () => {
     expect(whole.before).toEqual([{ text: 'Three clues are enough.' }])
   })
 })
+
+it('adds no clue about an order to places that have none', () => {
+  const things = ['Buyers want more', 'Buyers want less', 'Sellers offer more', 'Sellers offer less']
+  const clues = ['Buyers want more is Price up, sales up', 'Sellers offer less is Price up, sales down']
+  const [page] = tidyPages([{ kind: 'solve-clues', input: { prompt: 'Match each cause.', things, places: ['Price up, sales up', 'Price down, sales down', 'Price down, sales up', 'Price up, sales down'], clues } }]) as { input: { clues: string[] } }[]
+  expect(page!.input.clues.length).toBeGreaterThan(2)
+  expect(page!.input.clues.join()).not.toMatch(/next to|before|after/)
+})

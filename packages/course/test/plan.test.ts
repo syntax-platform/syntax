@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { LessonDoc, PageDoc } from '../src/index.js'
+import { applyOps } from '../src/ops.js'
 import { courseKinds } from '../src/parts/index.js'
 import { workPage } from '../src/work/index.js'
-import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, SUBJECT_KEYS, afterLesson, asSent, checkPlan, cluesMended, howToMend, howToPlan, keyOf, lessonProblems, mendPages, orderFor, planGoesOn, planKept, tidyPages, withoutExtras, wayOf, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
+import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, SUBJECT_KEYS, afterLesson, checkPlan, cluesMended, flatPage, howToMend, howToPlan, keyOf, laidOutOps, lessonProblems, mendPages, orderFor, planGoesOn, planKept, tidyPages, withoutExtras, wayOf, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
 
 const kinds = courseKinds()
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
@@ -189,6 +190,7 @@ describe('lessonProblems', () => {
 
   it('finds words nobody explained, wherever the plan puts them', () => {
     expect(found(written('make-it-talk', ask(), read('The compiler makes bytecode.'), ...good.slice(1)))).toEqual(['pages[1] word-unexplained', 'pages[1] word-unexplained'])
+    expect(found(written('make-it-talk', ask(), read('Text with f in front is an f-string.'), ...good.slice(1)))).toEqual([])
     expect(found(written('make-it-talk', ask(), read('Put it in a variable.'), ...good.slice(1)))).toEqual(['pages[1] word-unexplained'])
     // Said with the words beside it: it may stand in a choice, where nobody looks for it.
     expect(lessonProblems(plan(), { lessons: [] }, written('make-it-talk', ask(), read('Put it in a variable.'), ...good.slice(1))).map(problem => problem.message)).toEqual(['"variable" is not explained until "Give It a Name". It stands in "Put it in a variable.".'])
@@ -223,6 +225,40 @@ it('puts right what a small AI gets wrong in the shape of a page', () => {
     { id: 'text-1', kind: 'text', input: { body: 'x' } },
     { id: 'p', kind: 'keypad', input: { prompt: 'y' }, before: [{ text: 'Look here' }] },
   ])
+})
+
+it('takes a page written flat, and reads it as it reads the long form', () => {
+  const [flat] = tidyPages([{ kind: 'choose-one', before: 'A till shows 4.', prompt: 'What now?', why: 'So.', choices: [{ label: 'A', right: true }, { label: 'B', hint: 'Look.' }] }]) as PageDoc[]
+  const [long] = tidyPages([{ kind: 'choose-one', before: [{ text: 'A till shows 4.' }], input: { prompt: 'What now?', why: 'So.', choices: [{ label: 'A', right: true }, { label: 'B', hint: 'Look.' }] } }]) as PageDoc[]
+  expect(flat).toEqual(long)
+  const bars = { type: 'bars', title: 'Sold', bars: [{ label: 'Tea', value: 3 }] }
+  expect(tidyPages([{ id: 'k', kind: 'keypad', before: ['Look.', bars], sameAs: '3' }])).toMatchObject([{ before: [{ text: 'Look.' }, { figure: bars }], input: { sameAs: '3' } }])
+  // A change is flat too, and null takes out what was above the question.
+  const mended = mendPages({ pages: [flat, order] as never, words: [] }, [{ at: 0, before: null, prompt: 'And now?' }])
+  expect('pages' in mended && mended.pages[0]).toEqual({ id: flat!.id, kind: 'choose-one', input: { ...flat!.input as object, prompt: 'And now?' } })
+})
+
+it('takes an edit in the form a page was written in, and keeps what an edit does not send', () => {
+  const page = { id: 'q', kind: 'text', input: { body: 'Old.' } }
+  const course = { schemaVersion: 1, kind: 'course', id: 'c', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [page] }] }
+  const edited = (...ops: object[]) => { const done = applyOps(course as never, laidOutOps(ops) as never, kinds); return done.ok ? done.course.lessons[0]!.pages : done }
+  expect(edited({ op: 'page.set', args: { lessonId: 'l', pageId: 'q', before: 'A till.' } })).toEqual([{ ...page, before: [{ text: 'A till.' }] }])
+  expect(edited({ op: 'page.set', args: { lessonId: 'l', pageId: 'q', body: 'New.' } })).toEqual([{ ...page, input: { body: 'New.' } }])
+  expect(edited({ op: 'page.add', args: { lessonId: 'l', page: { id: 'r', kind: 'text', body: 'More.' } } })).toEqual([page, { id: 'r', kind: 'text', input: { body: 'More.' } }])
+  // A number page has a "before" of its own, beside the answer: an edit leaves it there.
+  const pounds = { op: 'page.set', args: { lessonId: 'l', pageId: 'q', input: { before: '£', sameAs: '4' } } }
+  expect(laidOutOps([pounds])).toEqual([pounds])
+  expect(laidOutOps([{ op: 'page.set', args: { lessonId: 'l', pageId: 'q', sameAs: '4', why: 'So.' } }])).toMatchObject([{ args: { input: { sameAs: '4', whyRight: 'So.' } } }])
+  expect(laidOutOps('no list')).toBe('no list')
+})
+
+it('says a goal the question forgot, and gives a slider room past its answer', () => {
+  const amps = (prompt: string, max: number, goal: string, above?: string) => (tidyPages([{ kind: 'change-and-see', ...(above ? { before: above } : {}), prompt, why: 'More push.', controls: [{ name: 'lamps', min: 1, max }], results: [{ name: 'amps', label: 'Current', formula: 'lamps * 0.5', unit: 'A' }], goal }]) as PageDoc[])[0]!.input
+  expect(amps('Raise the current', 6, 'amps = 1.5')).toMatchObject({ prompt: 'Raise the current. Stop when "Current" shows 1.5 A.' })
+  expect(amps('Make 1.5 A flow.', 6, 'amps = 1.5')).toMatchObject({ prompt: 'Make 1.5 A flow.' })
+  expect(amps('Make 2 A flow.', 4, 'amps = 2')).toMatchObject({ controls: [{ max: 6 }] })
+  expect(amps('Make 2 A flow.', 4, 'amps = 2', 'You have 4 lamps.')).toMatchObject({ controls: [{ max: 4 }] })
+  expect(amps('Make 6 A flow.', 12, 'amps = 6')).toMatchObject({ controls: [{ max: 12 }] })
 })
 
 it('makes a puzzle work, with every clue the AI wrote if it can, and says so', () => {
@@ -287,7 +323,7 @@ it('takes the short form an AI writes, and fills in the rest', () => {
   expect(tidy('choose-one', long as object)).toEqual(long)
   // Every example an AI is shown passes as it is shown.
   for (const { kind, example } of kinds.list()) {
-    const sent = tidyPages([{ id: 'p', kind, input: asSent(kind, example as Record<string, unknown>) }]) as PageDoc[]
+    const sent = tidyPages([{ id: 'p', ...flatPage(kind, example as Record<string, unknown>) }]) as PageDoc[]
     expect(workPage(kind, sent[0]!.input).ok || kinds.get(kind)!.input.safeParse(sent[0]!.input).success, kind).toBe(true)
   }
   // Choices sent again with their own right one leave nothing of the old answer.
@@ -330,7 +366,7 @@ it('mends a refused lesson from its changed pages alone', () => {
   // A lesson sent whole is that lesson, and so is one nothing was kept of.
   expect(mendPages(draft, pages.map((page, at) => ({ at, ...page })))).toEqual({ pages, mended: false })
   expect(mendPages(undefined, pages.slice(1))).toEqual({ pages: pages.slice(1), mended: false })
-  expect(howToMend([{ at: 'pages' }, { at: 'pages[1].input.body' }])).toMatch(/"at": 1\.[\s\S]*whole lesson only to add pages/)
+  expect(howToMend([{ at: 'pages' }, { at: 'pages[1].input.body' }])).toMatch(/"at": 1 [\s\S]*whole lesson only to add pages/)
   expect(howToMend([{ at: 'pages[1].input.body' }])).toContain('Do not send the other pages again.')
   expect(tidyPages([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['print', 'say'] } }])).toEqual([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['say'] } }])
   expect(tidyPages([{ id: 'q', kind: 'choose-one', input: { choices: [{ id: 'a', label: 'A', hint: '' }], hint: '' } }, { id: 'f', kind: 'fill-gaps', input: { mistakes: [{ put: '', say: 'x' }] } }])).toEqual([{ id: 'q', kind: 'choose-one', input: { choices: [{ id: 'a', label: 'A' }] } }, { id: 'f', kind: 'fill-gaps', input: { mistakes: [] } }])

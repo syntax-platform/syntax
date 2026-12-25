@@ -14,6 +14,7 @@ import { clearLearnerProgress, readLearnerProgress, syncLearnerProgress } from '
 import { allowPublish, publishAllowed, publishCourse, unpublishCourse } from './releases.ts'
 import { deleteAccount } from './users.ts'
 import { GUIDE_TOPICS } from '@syntax-platform/course/directions'
+import { laidOutOps } from '@syntax-platform/course/plan'
 
 /** What the guide says when it is asked for nothing in particular. */
 const STARTS_WITH = [
@@ -94,7 +95,7 @@ const WORK: Record<ActionName, Work> = {
     return settle(done)
   },
   edit_course: async (db, _caller, actor, { courseId, ops, baseVersion, summary, asked, requestId }) => {
-    const done = await courses.applyCourseOps(db, courseId, actor, ops, baseVersion, summary, requestId)
+    const done = await courses.applyCourseOps(db, courseId, actor, laidOutOps(ops), baseVersion, summary, requestId)
     if (done.ok) await noteAsked(db, courseId, actor, done.version, asked)
     return settle(done)
   },
