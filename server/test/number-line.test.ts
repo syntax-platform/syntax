@@ -13,3 +13,9 @@ test('a card that cannot draw a number line shows the words of its page', () => 
   assert.match(String((shown!.input as { body: string }).body), /^How far is it\?/)
   assert.deepEqual(pagesForCard([page], { kind: 'person' }), [page])
 })
+
+test('a card that does not know words in parts is given them as plain text, with the program as code', () => {
+  const said = { id: 'p', kind: 'text', before: [{ figure: { type: 'program', language: 'python', code: 'print(1)' } }], input: { parts: [{ say: 'One.', on: 'print' }, { say: 'Two.' }] } } as unknown as PageDoc
+  assert.deepEqual(pagesForCard([said], { kind: 'ai', tools: 'stable', runId: 'run' }),
+    [{ id: 'p', kind: 'text', before: [{ figure: { type: 'code', language: 'python', code: 'print(1)' } }], input: { body: 'One.\nTwo.' } }])
+})

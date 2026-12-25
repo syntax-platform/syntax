@@ -8,7 +8,7 @@ import { Rich } from '../../lesson/parts/core/Rich'
 import { PassageCard } from '../../lesson/parts/passage/LookBack'
 import { TurnFoot } from '../../lesson/parts/passage/TurnFoot'
 import { LessonEnd } from '../../lesson/screen/LessonEnd'
-import { ownsEnter } from '../../lesson/screen/ownEnter'
+import { ownsEnter, spaceGoesOn } from '../../lesson/screen/ownEnter'
 import { pageArrives } from '../../lesson/screen/moves'
 import { Note, noteFor, type NoteWords } from '../../lesson/screen/Note'
 import { Steps } from '../../lesson/screen/Steps'
@@ -166,7 +166,7 @@ export function LessonPlayer({
       if (!choice || choice.disabled || choice.getAttribute('aria-disabled') === 'true') return
       event.preventDefault()
       choice.click()
-    } else if (event.key === 'Enter' && !event.repeat && !ownsEnter(target) && target !== key.current) {
+    } else if (!event.repeat && target !== key.current && ((event.key === 'Enter' && !ownsEnter(target)) || (event.key === ' ' && turn?.place === null && spaceGoesOn(target)))) {
       event.preventDefault()
       dipKey(key.current)
       press()
@@ -184,7 +184,7 @@ export function LessonPlayer({
       send({ type: 'show-answer' })
       key.current?.focus({ preventScroll: true })
     } } : null
-  const label = arriving ? 'Check' : ended && !onNextLesson ? end?.label : turn?.next && button === 'Continue' ? 'Next Page' : runs && asks ? runs : button
+  const label = arriving ? 'Check' : ended && !onNextLesson ? end?.label : turn?.next && turn.place !== null && button === 'Continue' ? 'Next Page' : runs && asks ? runs : button
 
   return (
     <section

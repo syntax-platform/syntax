@@ -2,6 +2,7 @@
 // page made after it. Such a page is never left out, because what follows may ask about it. Its words stand there.
 import type { z } from 'zod'
 import { PageContent, type PageDoc } from './doc.js'
+import { saysOf, withoutParts } from './figures/parts.js'
 import type { KindRegistry } from './kinds.js'
 
 /** What a place knows: its kinds, and what it can show above a page. */
@@ -33,6 +34,13 @@ export function standInFor(page: PageDoc, hasButton = false): PageDoc {
   const input: Record<string, unknown> = page.input && typeof page.input === 'object' ? page.input as Record<string, unknown> : {}
   const before = Array.isArray(page.before) ? page.before.map(item => said((item as { text?: unknown } | null)?.text)) : []
   const title = said(input.title)
-  const words = short([...before, said(input.prompt), said(input.body), said(input.text)].filter(Boolean).join('\n\n'))
+  const words = short([...before, said(input.prompt), said(saysOf(input)), said(input.text)].filter(Boolean).join('\n\n'))
   return { id: page.id, kind: 'text', input: { ...(title && title.length <= TITLE ? { title } : {}), body: hasButton && words ? words : [words, CANNOT_PLAY].filter(Boolean).join('\n\n') } }
+}
+
+/** The most of a page that a place can show: the page, the same words without the lights it does not know, or only its words. */
+export function asShownIn(page: PageDoc, shows: Shows): PageDoc {
+  if (canShow(page, shows)) return page
+  const plain = withoutParts(page)
+  return canShow(plain, shows) ? plain : standInFor(page)
 }

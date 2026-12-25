@@ -1,5 +1,5 @@
 /* A program that runs: the program, large and whole, with the screen it prints on beside it, or under it on a phone. */
-.sx-lesson .sx-lesson-column:has(.sx-run, .sx-run-said) { max-width: var(--lesson-wide); }
+.sx-lesson .sx-lesson-column:has(.sx-run, .sx-said .sx-run-still) { max-width: var(--lesson-wide); }
 .sx-run { width: 100%; }
 .sx-run .sx-run-main { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; height: auto; margin-top: var(--lesson-between); }
 .sx-run-program { display: grid; align-items: center; border-radius: 20px; }
@@ -61,10 +61,14 @@
 
 /* On a computer the letters are as large as the window lets them be: --run is their size. */
 @media (min-width: 640px) {
-  .sx-run { --run: clamp(18px, min(2.1vw, (100dvh - 584px) / max(var(--lines), 4) / 1.65), 36px); }
-  .sx-run-said { --run: clamp(18px, min(1.75vw, (100dvh - 380px) / (max(var(--lines), 4) * 2.2 + 8)), 32px); }
-  .sx-run-program .sx-code-body { --code-line: clamp(1.6 * var(--run), (100dvh - 584px) / var(--lines), 2.4 * var(--run)); font-size: var(--run); }
-  .sx-run-said .sx-code-body { --code-line: calc(2.2 * var(--run)); }
+  .sx-run { --run: calc(clamp(18px, min(2.1vw, (100dvh - 584px) / max(var(--lines), 4) / 1.65), 36px) * var(--lesson-program)); }
+  .sx-run-still { --run: calc(clamp(18px, min(1.75vw, (100dvh - 380px) / (max(var(--lines), 4) * 2.2 + 8)), 32px) * var(--lesson-program)); }
+  .sx-run-program .sx-code-body { --code-line: clamp(1.6 * var(--run), (100dvh - 584px) * var(--lesson-program) / var(--lines), 2.4 * var(--run)); font-size: var(--run); }
+  .sx-run-still .sx-code-body { --code-line: calc(2.2 * var(--run)); }
+  /* Above a question the answers need their room too. */
+  .sx-run-still:not(.sx-said *) { --run: calc(clamp(15px, (100dvh - 580px) / (var(--lines) * 1.7 + 8), 24px) * var(--lesson-program)); gap: 8px; }
+  .sx-lesson-page .sx-run-still:not(.sx-said *) .sx-code-body { --code-line: calc(1.7 * var(--run)); padding: 10px 0; font-size: var(--run); }
+  .sx-run-still:not(.sx-said *) .sx-run-screen { padding-block: 8px; }
   .sx-run-program .sx-code-line { padding-right: 5.6em; }
   .sx-run-held { bottom: calc((var(--code-line) - min(1.75em, var(--code-line) - 7px)) / 2); height: min(1.75em, var(--code-line) - 7px); padding: 0 .55em; }
   .sx-run-held i { font-size: .64em; }
@@ -74,23 +78,17 @@
   .sx-run-screen ol { grid-template-rows: repeat(var(--rows), minmax(1.6em, 1fr)); height: 100%; }
   .sx-run-screen li { font-size: 1em; }
 }
-@media (min-width: 1000px) { .sx-lesson .sx-lesson-column:has(.sx-run, .sx-run-said) { max-width: 940px; } }
+@media (min-width: 1000px) { .sx-lesson .sx-lesson-column:has(.sx-run, .sx-said .sx-run-still) { max-width: 940px; } }
 @media (min-width: 640px) and (max-width: 767px) { .sx-run .sx-run-main { grid-template-columns: minmax(0, 1fr); } }
-@media (min-width: 640px) and (max-width: 999px) { .sx-lesson .sx-run-said { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
-@media (min-width: 1200px) { .sx-lesson .sx-lesson-column:has(.sx-run, .sx-run-said) { max-width: 1080px; } }
-@media (min-width: 1600px) and (min-height: 900px) { .sx-lesson .sx-lesson-column:has(.sx-run, .sx-run-said) { max-width: 1280px; } }
+@media (min-width: 1200px) { .sx-lesson .sx-lesson-column:has(.sx-run, .sx-said .sx-run-still) { max-width: 1080px; } }
+@media (min-width: 1600px) and (min-height: 900px) { .sx-lesson .sx-lesson-column:has(.sx-run, .sx-said .sx-run-still) { max-width: 1280px; } }
 
-/* The words after a program, beside it. The part that is read and the line it speaks of lie in the same pale band. */
-.sx-run-said { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: 32px; width: 100%; }
+/* A program that stands still once it has run. */
 .sx-run-still { display: grid; gap: 12px; }
-.sx-run-said .sx-page-text { gap: 6px; font-size: var(--words); line-height: 1.5; }
-.sx-run-part { padding: 14px 16px; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; line-height: inherit; text-align: left; cursor: pointer; }
-.sx-run-part[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 9%, transparent); }
-.sx-run-part:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 @media (max-width: 639px) {
   .sx-run .sx-run-main { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 18px; }
   .sx-run-program { border-radius: 16px; }
-  .sx-run-program .sx-code-body { --code-line: clamp(28px, 230px / var(--lines), 42px); padding: 8px 0; font-size: 16px; }
+  .sx-run-program .sx-code-body { --code-line: calc(clamp(28px, 230px / var(--lines), 42px) * var(--lesson-program)); padding: 8px 0; font-size: 16px; }
   .sx-run-program .sx-code-line { padding-right: 100px; }
   .sx-run-program .sx-code-line[data-loop] { padding-right: 76px; }
     .sx-run-program .sx-code-number { font-size: 12px; }
@@ -100,21 +98,20 @@
   .sx-run-held b { font-size: 18px; }
     .sx-run-hole { min-width: 42px; width: calc(var(--wide) * 1ch + 18px); height: min(34px, var(--code-line) - 2px); margin: 0 1px; }
   .sx-run-screen { min-height: 0; padding: 8px 12px; border-radius: 16px; }
-  .sx-run-screen ol { grid-template-rows: repeat(var(--rows), 28px); }
+  .sx-run-screen ol { grid-template-rows: repeat(var(--rows), calc(28px * var(--lesson-program))); }
   .sx-run-screen li { margin: 1px 3px; padding: 0 8px; border-radius: 7px; font-size: 17px; }
   .sx-run .sx-run-options { gap: 10px; margin-top: 14px; }
   .sx-lesson-page .sx-run-options.sx-page-choices .sx-page-choice.sx-key-tile { --tile-h: 58px; font-size: 22px; }
   .sx-run-steps { height: 58px; margin-top: 14px; }
-  .sx-run-said { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .sx-run-still { gap: 10px; }
-  .sx-run-said .sx-page-text { gap: 2px; font-size: var(--read); line-height: 1.42; }
-  .sx-run-part { padding: 9px 12px; border-radius: 12px; }
 }
 @media (max-width: 400px) {
   .sx-run-program .sx-code-body { font-size: 15px; }
   .sx-run-program .sx-code-line { padding-right: 90px; }
 }
 @media (max-width: 380px) {
+  .sx-run-program .sx-code-body { font-size: 14px; }
+  .sx-run-hole { min-width: 34px; width: calc(var(--wide) * 1ch + 14px); }
   .sx-run-program .sx-code-line { padding-right: 87px; }
   .sx-run-held { right: 6px; gap: 4px; padding: 0 7px; }
   .sx-run-held i { font-size: 11px; }

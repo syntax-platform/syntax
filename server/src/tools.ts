@@ -1,7 +1,7 @@
 // What the tools of a connection can show. Every released MCP is packed with the course rules its card was built from,
 // so those rules are asked, and nothing is kept by hand when a release moves up. The channel is what a connection
 // says of itself: an older copy of the MCP run on someone's own computer looks like the release of its channel.
-import { CANNOT_PLAY, canShow, KindRegistry, offeredOf, standInFor, type CourseDoc, type LessonDoc, type PageDoc, type Shows } from '@syntax-platform/course'
+import { asShownIn, CANNOT_PLAY, KindRegistry, offeredOf, type CourseDoc, type LessonDoc, type PageDoc, type Shows } from '@syntax-platform/course'
 import { courseKinds } from '@syntax-platform/course/parts'
 import type { McpChannel } from './db/schema.ts'
 import type { Actor } from './events.ts'
@@ -29,7 +29,7 @@ export const showsPassages = (actor?: Tools | null): boolean => !!kindsFor(actor
  *  by itself gets it as it is. */
 export function pagesForCard(pages: readonly PageDoc[], actor: Tools): PageDoc[] {
   const packed = actor.kind === 'ai' && actor.tools && actor.runId ? PACKED[actor.tools] : null
-  return pages.map(page => (!packed || canShow(page, packed) ? page : standInFor(page)))
+  return packed ? pages.map(page => asShownIn(page, packed)) : [...pages]
 }
 export const courseForCard = (course: CourseDoc, actor: Tools): CourseDoc =>
   ({ ...course, lessons: course.lessons.map(lesson => ({ ...lesson, pages: pagesForCard(lesson.pages, actor) })) })

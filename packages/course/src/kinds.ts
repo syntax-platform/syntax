@@ -2,6 +2,7 @@
 // to an author. The checker, the JSON Schema, the reference page and the MCP's tool descriptions all
 // come from that one declaration, and so do its name and what is said about it. A new kind is a declaration here and a
 // drawing in the app (src/site/course/pages.tsx). Nothing else in Syntax names a kind to know how it behaves.
+import { TextParts, type TextPart } from './figures/parts.js'
 import { z } from 'zod'
 import { advice } from './problems.js'
 import { numberIn } from './said-number.js'
@@ -124,7 +125,7 @@ export class KindRegistry {
 }
 
 /** Plain reading: a short title and the text. The smallest useful page. */
-export const textKind: KindDeclaration<{ title?: string; body: string }> = {
+export const textKind: KindDeclaration<{ title?: string; body?: string; parts?: TextPart[] }> = {
   kind: 'text',
   name: 'Read',
   does: null,
@@ -133,13 +134,19 @@ export const textKind: KindDeclaration<{ title?: string; body: string }> = {
   input: z
     .object({
       title: z.string().max(80).optional(),
-      body: z.string().min(1, 'A text page needs a body.').max(1200, 'Keep a text page under 1200 characters; split it into two pages.'),
+      body: z.string().min(1, 'A text page needs a body.').max(1200, 'Keep a text page under 1200 characters; split it into two pages.').optional(),
+      parts: TextParts.optional(),
     })
-    .strict(),
+    .strict()
+    .superRefine(({ body, parts }, ctx) => {
+      if (body === undefined && !parts) ctx.addIssue({ code: 'custom', path: ['body'], message: 'A text page needs its words: a "body", or "parts" that light a picture above.' })
+      if (body !== undefined && parts) ctx.addIssue({ code: 'custom', path: ['parts'], message: 'Give "body" or "parts", not both.' })
+    }),
   example: { title: 'Rise over run', body: 'Slope is how far a line rises for each step it runs.' },
   advice: [
     'One idea per page. If it needs a second paragraph, it is probably a second page.',
     'Follow a text page with a page where the learner does something.',
+    'Where the words explain a program the learner has just worked on, keep it in "before" as { "figure": { "type": "program", "language": "python", "code": "..." } } and write "parts" instead of "body": [{ "say": "Each run adds 5.", "on": "height + 5" }, ...]. About 35 words in all: what it does first, then the new word in bold.',
   ],
 }
 

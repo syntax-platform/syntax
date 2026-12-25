@@ -1,12 +1,13 @@
 // The words of a page as a learner reads them, for the checks that count or look for words.
 import type { PageDoc } from './doc.js'
+import { saysOf } from './figures/parts.js'
 
 const LISTS: Record<string, readonly string[]> = { choices: ['label'], pairs: ['left', 'right'], items: ['label'], controls: ['label'], results: ['label'] }
 
 /** What stands on a page before it is answered. Replies are left out: the learner meets them only after trying. */
 export function saidIn(page: PageDoc): string {
   const input = (page.input ?? {}) as Record<string, any>
-  const said: unknown[] = [...(page.before ?? []).map(part => ('text' in part ? part.text : '')), input.title, input.body, input.prompt]
+  const said: unknown[] = [...(page.before ?? []).map(part => ('text' in part ? part.text : '')), input.title, saysOf(input), input.prompt]
   for (const [list, fields] of Object.entries(LISTS)) {
     for (const entry of Array.isArray(input[list]) ? input[list] : []) said.push(...fields.map(field => entry?.[field]))
   }

@@ -42,6 +42,13 @@ built sum (`sum`). Asking none, it marks the places that the answers name. With 
 right answer falls elsewhere, or that knows only some of the answers. Where the author wrote no hint, `pictureReply`
 says what the figure shows of a wrong answer, and never the right one.
 It is not in the directions for AIs yet, and the server keeps it from tools whose card cannot draw it.
+
+A `text` page has a `body`, or two or three `parts` (`{ say, on?, nth? }`) that light what they speak of in the figure
+above. They come one after another with the lesson's own button; a last one without `on` comes with the one before it.
+A figure that can be lit has a line in `PARTS` (`src/figures/parts.ts`) with the names it has and how often each stands there, and its drawing is
+given `lit`. The first is `program`: a small program with the values and the screen it really ends with. `withoutParts`
+gives the same page as plain text and code, for a Syntax that does not know them.
+
 An entry can also hold a goal-free `plot`, or an HTTPS `picture` with `alt`.
 Use `[[rise|change in height]]` to define a word.
 

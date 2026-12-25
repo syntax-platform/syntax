@@ -16,6 +16,7 @@ function toldIn(page: PageDoc): [field: string, said: string][] {
   const input = page.input as Record<string, unknown>
   return ([
     ...['body', 'why', 'whyRight', 'hint'].map(field => [field, text(input[field])]),
+    ...list(input.parts).map((part, n) => [`parts[${n}].say`, text(part.say)]),
     ...list(input.choices).map((choice, n) => [`choices[${n}].hint`, text(choice.hint)]),
     ...list(input.mistakes).map((mistake, n) => [`mistakes[${n}].say`, text(mistake.say)]),
   ] as [string, string][]).filter(([, said]) => said)
@@ -34,7 +35,7 @@ const BOLD_IN_CODE = /^\s*\*\*[A-Za-z][^*]*\*\*:?\s*$/m
 const PYTHON_WORDS = /\b(?:not|and|or|in|is|if|else|for|lambda|await|yield)\b/
 
 const shownOn = (page: PageDoc) => [
-  ...(page.before ?? []).map(part => ('text' in part ? part.text : 'figure' in part ? (part.figure.type === 'code' ? part.figure.code : part.figure.type === 'bars' ? part.figure.bars.map(bar => bar.value).join(' ; ') : '') : '')),
+  ...(page.before ?? []).map(part => ('text' in part ? part.text : 'figure' in part ? (part.figure.type === 'code' || part.figure.type === 'program' ? part.figure.code : part.figure.type === 'bars' ? part.figure.bars.map(bar => bar.value).join(' ; ') : '') : '')),
   text((page.input as { prompt?: unknown }).prompt),
 ].join('\n')
 
@@ -47,7 +48,7 @@ export function certainFaults(page: PageDoc): Certain[] {
     if (sum) found.push({ code: 'false-sum', field, message: `This says ${sum.sum}, and it is ${sum.is}.` })
     const twice = sum ? null : PERCENT_TWICE.exec(said)
     if (twice && Math.abs(Number(twice[1]) / 100 - Number(twice[2])) < 1e-9) found.push({ code: 'false-sum', field, message: `${twice[1]}% already means ${twice[1]} out of 100, so ${twice[1]}% ÷ 100 is not ${twice[2]}. It is the number ${twice[1]} that is divided by 100.` })
-    const aloud = field === 'body' ? null : THINKING.exec(said)
+    const aloud = field === 'body' || field.startsWith('parts') ? null : THINKING.exec(said)
     if (aloud) found.push({ code: 'thinking-aloud', field, message: `"${aloud[1]!.trim()}" is you working it out, and the learner reads it.` })
   }
   const bold = page.before?.map(part => ('figure' in part && part.figure.type === 'code' ? BOLD_IN_CODE.exec(part.figure.code) : null)).find(Boolean)
