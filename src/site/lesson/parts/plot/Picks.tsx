@@ -24,6 +24,7 @@ export function Picks({ picks, places, closed }: { picks: PointPick[]; places: {
           className="sx-plot-pick"
           data-look={look}
           aria-pressed={!!look && look !== 'shown'}
+          data-leaves-enter=""
           aria-label={look === 'right' || look === 'shown' ? `${says}, right` : look === 'wrong' ? `${says}, not right` : says}
           disabled={closed}
           style={{ left: places[i]!.x, top: places[i]!.y }}

@@ -34,6 +34,17 @@ describe('the plot page', () => {
     expect(action().getAttribute('aria-disabled')).toBe(null)
   })
 
+  it('checks with Enter once a point is chosen, and does not let go of the point', () => {
+    const course = lesson([{ id: 'p', kind: 'choose-points', input: builtInKinds().get('choose-points')!.example }])
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
+    const point = document.querySelector<HTMLButtonElement>('.sx-plot-pick')!
+    fireEvent.click(point)
+    point.focus()
+    expect(fireEvent.keyDown(point, { key: 'Enter' })).toBe(false)
+    expect(point.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('lesson-note').textContent).toBeTruthy()
+  })
+
   it('says what each axis measures, beside the plot and to a screen reader', () => {
     const named = { ...line, x: { min: -5, max: 5, label: 'Time in seconds' }, y: { min: -5, max: 5, label: 'Height in metres' } }
     const course = lesson([{ id: 'p', kind: 'plot', input: named }])
