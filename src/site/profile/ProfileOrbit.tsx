@@ -622,6 +622,8 @@ export function ProfileOrbitStage({
   slowedRef.current = slowed
   const orbitSpeedRef = useRef(slowed ? ORBIT_SLOW_SPEED : 1)
   const frameRef = useRef<() => void>(() => {})
+  /** What the picture on the canvases was drawn from. */
+  const drawnFrom = useRef<{ look: readonly unknown[]; highlighted: ReadonlySet<string> | null } | null>(null)
 
   // Scrolled out of sight, the orbit stops (DECISIONS N41): it is drawn again the moment it returns.
   const onScreen = useInView(stageRef)
@@ -810,9 +812,15 @@ export function ProfileOrbitStage({
     let ink: RingInk | null = null
     paintKeys.current.clear()
     palettes.current.clear()
-    const draw = () => renderFrame((ink ??= resolveRingColor(stageRef.current)))
+    const theme = document.documentElement.dataset.theme
+    const look = [ringsSize, placed, reducedMotion, grid, grey, hitMin, isPhone, theme]
+    const draw = () => {
+      renderFrame((ink ??= resolveRingColor(stageRef.current)))
+      drawnFrom.current = { look, highlighted: highlightedRef.current }
+    }
     frameRef.current = draw
-    draw()
+    // Coming back to Profile, the picture is still there: the clock goes on with it once the page has stopped moving.
+    if (!look.every((part, i) => part === drawnFrom.current?.look[i])) draw()
 
     if (paused || !onScreen) return
 
@@ -834,7 +842,7 @@ export function ProfileOrbitStage({
 
   // Keep highlights drawn even while paused.
   useEffect(() => {
-    frameRef.current()
+    if (drawnFrom.current?.highlighted !== highlightedCategoryIds) frameRef.current()
   }, [highlightedCategoryIds])
 
   return (
