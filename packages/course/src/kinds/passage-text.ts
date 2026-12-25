@@ -59,7 +59,7 @@ function insideQuotes(sentences: readonly string[]): boolean[] {
         close = ({ '“': '”', '„': '“', '«': '»', '「': '」', '『': '』', '"': '"', '‘': '’' } as Record<string, string>)[mark] ?? ''
         if (close) { since = n; length = sentence.length - i }
       // The mark that closes ‘ is also the one in "don’t" and "the dogs’ tails".
-      } else if (mark === close && (mark !== '’' || /[.,!?…—-]/.test(sentence[i - 1] ?? ''))) {
+      } else if (mark === close && (mark !== '’' || /[.,!?…\u2014-]/.test(sentence[i - 1] ?? ''))) {
         close = ''
         if (length > LONGEST_QUOTE) for (let one = since + 1; one <= n; one++) inside[one] = false
       }
@@ -221,7 +221,7 @@ export function findWords({ pieces }: Passage, words: string): MarkedPart[] | nu
     for (let i = 0; i < text.length; i++) {
       const letter = text[i]!
       if (/[*`\u00ad]/.test(letter)) continue
-      const plain = /[“”„«»]/.test(letter) ? '"' : /[‘’]/.test(letter) ? "'" : /[–—-]/.test(letter) ? '-' : /[\s/]/.test(letter) ? ' ' : letter.toLowerCase()
+      const plain = /[“”„«»]/.test(letter) ? '"' : /[‘’]/.test(letter) ? "'" : /[–\u2014-]/.test(letter) ? '-' : /[\s/]/.test(letter) ? ' ' : letter.toLowerCase()
       if (plain === ' ' && (!letters.length || letters.at(-1) === ' ')) continue
       letters.push(plain[0]!)
       at.push(i)

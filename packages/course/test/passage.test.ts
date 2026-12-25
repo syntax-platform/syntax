@@ -98,7 +98,7 @@ describe('cutting into pages', () => {
 })
 
 describe('words a question points at', () => {
-  const passage = readPassage('She said, “I don’t know — not yet.” Then **nobody** spoke.\n\nThe end.')
+  const passage = readPassage('She said, “I don’t know \u2014 not yet.” Then **nobody** spoke.\n\nThe end.')
   it('finds them whatever marks they are written with', () => {
     expect(findWords(passage, '"I don\'t know - not yet."')).toEqual([{ piece: 0, from: 11, to: 35 }])
     expect(findWords(passage, 'nobody spoke')!.map(({ piece }) => piece)).toEqual([1])
