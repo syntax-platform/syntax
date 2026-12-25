@@ -221,7 +221,7 @@
   .sx-lesson-page:is([data-kind='text'], [data-kind='read-code']) > :last-child { flex: none; margin-block: auto; }
   /* A page with a picture gives it all the room there is, and the question goes up to the edge for it. */
   .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-column:has(.sx-lesson-view)::before { max-height: 0; }
-  .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-view { flex: 1000 0 170px; max-height: 600px; }
+  .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-view { flex: 1000 0 var(--lesson-seen); max-height: 600px; }
 }
 
 /* Roomier desktops scale the stage up so lessons keep presence without stretching line lengths. */

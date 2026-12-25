@@ -11,7 +11,7 @@ const STEPS = 8
 /** What a reply is given on a page that is too full for any: its title and a line. The rest of it scrolls. */
 const LEAST_SAID = 62
 /** What the bar, the frame and a reply of one line take from a computer's window, where sizes.css does not say. */
-const TAKEN = 348
+const TAKEN = 374
 /** More lines than this are a passage to read, so they are set as reading text is. */
 const QUESTION_LINES = 6
 const LEAST_PLANE = 200

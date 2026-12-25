@@ -2,7 +2,7 @@
 // screen reader hears the title and then the reason.
 import { memo, useLayoutEffect, useRef } from 'react'
 import { Eye, Info, Lightbulb, RotateCw, Check } from 'lucide-react'
-import { repliesOf, pictureReplies, type LessonReading, type PageDoc } from '@syntax-platform/course'
+import { repliesOf, type LessonReading, type PageDoc } from '@syntax-platform/course'
 import { logWarn } from '../../core/log'
 import { Rich } from '../parts/core/Rich'
 import { siteCourseKinds } from '../../course/kinds'
@@ -51,7 +51,7 @@ export function longestReplies(page: PageDoc | undefined): NoteWords[] {
   try {
     if (question && (question.graded?.(page.input) ?? true)) {
       const before = { page, phase: 'hint' as const, note: '', rightWords: '', canCheck: false, hint: null, why: '' }
-      const said = [...repliesOf(question, page.input), ...pictureReplies(page, question.says)].sort((a, b) => b.length - a.length).slice(0, MEASURED)
+      const said = repliesOf(question, page).slice(0, MEASURED)
       notes = [
         { ...before, phase: 'reveal' as const, rightWords: question.rightWords(page.input), why: question.why(page.input) },
         ...(said.length ? said.map(note => ({ ...before, note })) : [before]),
@@ -109,7 +109,9 @@ export function Note({ words, saying, link }: NoteProps) {
   useLayoutEffect(() => {
     const el = said.current
     if (!el) return
-    const more = el.scrollHeight > el.clientHeight + 1
+    // By where the last line stands and not by scrollHeight, which counts the way the words still have to come in.
+    const last = el.lastElementChild as HTMLElement | null
+    const more = !!last && last.offsetTop + last.offsetHeight - el.offsetTop > el.clientHeight + 1
     el.toggleAttribute('data-more', more)
     if (more) el.tabIndex = 0
     else el.removeAttribute('tabindex')

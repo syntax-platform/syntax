@@ -95,6 +95,8 @@ export interface Kind<Input, State, Value = unknown, InPlay = unknown> {
   answerInWords(input: Input): string
   /** What the answer says, for a picture above to draw. */
   says?(input: Input, state: State): Said
+  /** What a wrong answer could say, or the longest of each sort, so that there is room for the picture's reply. */
+  couldSay?(input: Input): Said[]
   /** What to do next, in a few words, while the learner is working. One short line. */
   nextStep(input: Input, state: State): string
   /** Every sentence a verdict could carry, so the page can keep room for the tallest. Left out: one that is almost never said. */

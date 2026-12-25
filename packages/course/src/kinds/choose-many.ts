@@ -69,14 +69,14 @@ export function judge(input: ChooseManyInput, answer: ReadonlySet<string>): { ri
   return { right, rightAnswer: listed(labels) }
 }
 
-const said = (choices: ChooseManyInput['choices']) => choices.map(({ label }) => numberIn(label) ?? label)
-
 function whatIsWrong(wrong: ChooseManyInput['choices'], missing: number): string {
   return [
     wrong.length ? wrong.find(c => c.hint)?.hint || `${wrong.length} ${wrong.length === 1 ? 'choice is' : 'choices are'} not right.` : '',
     missing ? `${missing} right ${missing === 1 ? 'choice is' : 'choices are'} missing.` : '',
   ].filter(Boolean).join(' ')
 }
+
+const said = (choices: ChooseManyInput['choices']) => choices.map(({ label }) => numberIn(label) ?? label)
 
 export const chooseManyKind: KindDeclaration<ChooseManyInput, string[]> = {
   kind: 'choose-many',

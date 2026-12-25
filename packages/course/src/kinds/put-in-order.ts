@@ -150,6 +150,10 @@ export const putInOrderKind: KindDeclaration<PutInOrderInput, string[]> = {
         against: at.flatMap((place, i) => (at[i + 1] !== undefined && at[i + 1]! < place ? [i] : [])),
       }
     },
+    couldSay(q) {
+      const names = q.items.map(({ label }) => numberIn(label) ?? label).sort((a, b) => String(b).length - String(a).length)
+      return [{ inTurn: names.slice(0, 2), against: [0] }]
+    },
     why: q => q.why ?? '',
     everyNote: q => [howMany(0, q.items.length)],
   },

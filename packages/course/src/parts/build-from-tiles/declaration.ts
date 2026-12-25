@@ -608,6 +608,8 @@ export const buildFromTiles: Kind<Q, TilesState, TilesValue, TilesInPlay> = {
     return at === 'ready' || at === 'tried' ? assemble(shape(q), fillOf(q, s)) : null
   },
 
+  couldSay: q => Object.keys(q.worked.table).map(key => assemble(shape(q), fillOfKey(q.tiles, key))),
+
   answerInWords(q) {
     const { right } = q.worked
     if (!right.length) return ''

@@ -131,8 +131,10 @@ function hintsOf({ doc, rules, visit }: Page): string[] {
 }
 
 /** All that a question can say before it is over, the longest first: its hints, and what it says to an answer. */
-export function repliesOf(question: Question<unknown, unknown>, input: unknown): string[] {
-  const all = [...(question.everyNote?.(input) ?? []), ...(question.hints ? [] : writtenHints(input))]
+export function repliesOf(question: Question<unknown, unknown>, page: PageDoc): string[] {
+  const { input } = page
+  const seen = (question.couldSay?.(input) ?? []).map(said => pictureReply(page, said) ?? '')
+  const all = [...(question.everyNote?.(input) ?? []), ...(question.hints ? [] : writtenHints(input)), ...seen]
   return [...new Set(all.filter(Boolean))].sort((a, b) => b.length - a.length)
 }
 

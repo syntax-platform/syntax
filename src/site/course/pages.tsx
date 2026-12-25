@@ -74,7 +74,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   const group = useRef<HTMLDivElement>(null)
   const figures = before.filter(item => !('text' in item))
   const lines = figures.flatMap(item => ('figure' in item && item.figure.type === 'code' ? item.figure.code.split('\n') : []))
-  const looks = input.choices.map(choice => (own && choice.id === last ? 'again' : choiceLook(choice.id, input, context)))
+  const looks = input.choices.map(choice => (own ? (choice.id === last ? 'again' : 'quiet') : choiceLook(choice.id, input, context)))
   const closed = looks.map(look => look !== undefined && look !== 'picked')
   // One stop for Tab: the picked answer, else the first that can still be picked.
   const stop = Math.max(0, looks.includes('picked') ? looks.indexOf('picked') : closed.indexOf(false))

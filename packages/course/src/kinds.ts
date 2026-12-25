@@ -57,6 +57,8 @@ export interface Question<I, A> {
   says?(input: I, answer: A): Said
   /** Which of several things that were said are wrong, where the page tells the learner so. */
   missed?(input: I, answer: A): readonly SaidOne[]
+  /** What a wrong answer could say, or the longest of each sort: a picture above may reply to it, and the page keeps room for that. */
+  couldSay?(input: I): Said[]
   /** The right answer, for the picture, where the learner's own answer stays on the page once it is over. */
   rightAnswer?(input: I): A
   why(input: I): string
@@ -174,6 +176,7 @@ export const chooseOneKind: KindDeclaration<{
       const choice = q.choices.find(c => c.id === a)
       return choice ? choice.shows ?? numberIn(choice.label) ?? choice.label : null
     },
+    couldSay: q => q.choices.map(choice => choice.shows ?? numberIn(choice.label) ?? choice.label),
     why: q => q.why ?? '',
     everyNote: q => q.choices.flatMap(c => c.hint ?? []),
   },

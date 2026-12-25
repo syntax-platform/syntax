@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkCourse, craftProblems, landingInWords, lineInWords, pictureReplies, standsOn, walkOn, type CourseDoc, type NumberLine, type PageDoc } from '../src/index.js'
+import { checkCourse, craftProblems, landingInWords, lineInWords, standsOn, walkOn, type CourseDoc, type NumberLine } from '../src/index.js'
 import { numberIn } from '../src/said-number.js'
 import { courseKinds } from '../src/parts/index.js'
 import { lineReply, lineTrouble } from '../src/figures/number-line.js'
@@ -71,14 +71,6 @@ describe('the number line', () => {
     expect(lineReply(cities, 'Rome')).toBe('Rome is at 3.')
     expect(lineReply(cities, { inTurn: ['Rome', 'Oslo'], against: [0] })).toBe('The step from Rome, 3, to Oslo, −4, goes the wrong way.')
     expect(lineReply({ ...cities, spot: { at: 2, shown: true } }, 3)).toBeNull()
-  })
-
-  it('says beforehand the longest it may reply, so its place is kept', () => {
-    const page = (figure: object, input: object) => ({ id: 'p', kind: 'choose-one', before: [{ figure }], input }) as unknown as PageDoc
-    expect(pictureReplies(page(line, { choices: [{ id: 'a' }] }), () => 3)).toContain(lineReply(line, 3))
-    expect(pictureReplies(page({ ...line, hop: undefined }, {}))).toContain(lineReply({ ...line, hop: undefined }, { inTurn: ['Dawn', 'Noon'], against: [0] }))
-    expect(pictureReplies(page({ type: 'number-line', low: 0, high: 12, step: 1, marks: [], sum: 5 }, {}))).toEqual(['12, then 11 back, ends at 1, 4 short of 5.'])
-    expect(pictureReplies({ id: 'p', kind: 'text' } as unknown as PageDoc)).toEqual([])
   })
 
   it('takes a built sum for an answer', () => {

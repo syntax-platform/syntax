@@ -616,6 +616,8 @@ export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
     return Number.isFinite(value) ? value : asTyped(s.entry)
   },
 
+  couldSay: () => [-12.345],
+
   answerInWords: q => (q.worked.shown.length ? `$${entryLatex(q.worked.shown)}$` : ''),
 
   nextStep(_q, s) {
