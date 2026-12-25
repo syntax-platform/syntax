@@ -183,9 +183,11 @@
 .sx-lesson-page .sx-key-tile { --tile-h: var(--lesson-tall); padding-block: var(--lesson-room); font-size: var(--words); line-height: 1.36; }
 
 /* ---- One composition for every page on a computer ----
-   What is asked stands at the same height on each page, and what is handled a little over the middle of the room under it, so
-   the two belong together. The room is the window's, not the shelf's, so nothing moves when the shelf says something. A kind whose own rules give
-   its box a display of its own is not touched. */
+   What is asked stands at the same height on each page, and what is handled
+   a little over the middle of the room under it, so the two belong together.
+   The room is the window's, not the shelf's, so nothing moves when the shelf
+   says something. A kind whose own rules give its box a display of its own is
+   not touched. */
 @media (min-width: 640px) and (min-height: 501px) {
   .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-column:not(:has(.sx-plot, .sx-code-write, .sx-lesson-end)) {
     display: flex;
