@@ -9,7 +9,7 @@
     "One gate meaning not-both can be wired to build AND, OR, and NOT.",
     "In base 2, 1 + 1 is written 10: a ones digit of 0 and a carry of 1."
   ],
-  "subject": "Computing",
+  "subject": "Logic",
   "colour": "emerald",
   "picture": "gate",
   "author": "Syntax",

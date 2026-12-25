@@ -570,7 +570,7 @@ export const buildFromTiles: Kind<Q, TilesState, TilesValue, TilesInPlay> = {
     // Never counted as wrong, never as right: the learner keeps the try and is told why.
     if (mark.is === 'undecided') return { outcome: 'undecided', note: `${mark.why} ${CANNOT_JUDGE}` }
     const named = q.mistakes.find(m => keyOf(q.tiles, m.tiles) === entry.key)
-    return { outcome: 'wrong', note: named ? named.say : differenceInWords(q, mark) }
+    return named ? { outcome: 'wrong', note: named.say } : { outcome: 'wrong', note: differenceInWords(q, mark), general: true }
   },
 
   whyNoCheck(q, s) {
