@@ -7,6 +7,7 @@ import { chooseManyFixes } from '../src/kinds/choose-many.js'
 import { choosePointsFixes } from '../src/kinds/choose-points.js'
 import { fillGapsFixes } from '../src/kinds/fill-gaps.js'
 import { matchPairsFixes } from '../src/kinds/match-pairs.js'
+import { moveShapeFixes } from '../src/kinds/move-shape.js'
 import { putInOrderFixes } from '../src/kinds/put-in-order.js'
 import { plotFixes } from '../src/kinds/plot.js'
 import { changeAndSeeFixes, changeAndSeeKind } from '../src/kinds/change-and-see.js'
@@ -20,7 +21,7 @@ import { workPage } from '../src/work/index.js'
 import { worker } from '../src/work/keypad.js'
 import { solver } from '../src/work/solve.js'
 
-const tables = [shapeFixes, courseFixes, chooseOneFixes, chooseManyFixes, choosePointsFixes, matchPairsFixes, fillGapsFixes,
+const tables = [shapeFixes, courseFixes, chooseOneFixes, chooseManyFixes, choosePointsFixes, moveShapeFixes, matchPairsFixes, fillGapsFixes,
   putInOrderFixes, plotFixes, changeAndSeeFixes, solveCluesFixes, workedFixes, keypadFixes, tilesFixes,
   codeNoteFixes, writeCodeFixes]
 const codes = tables.flatMap(table => Object.keys(table))
@@ -65,6 +66,10 @@ it('returns a code and a fix for each broken example', () => {
   check('choose-points-none-right', one('choose-points', { prompt, points: places }).problems)
   check('choose-points-all-right', one('choose-points', { prompt, points: places.map(place => ({ ...place, right: true })) }).problems)
   check('choose-points-same-place', one('choose-points', { prompt, points: [...places, { x: 0, y: 0, right: true }] }).problems)
+  const move = { prompt, x: { min: -4, max: 4 }, y: { min: -4, max: 4 }, shape: [[1, 1], [1, 3], [3, 1]] }
+  check('move-shape-off-graph', one('move-shape', { ...move, moves: [{ slide: [3, 0] }] }).problems)
+  check('move-shape-stays', one('move-shape', { ...move, moves: [{ turn: 180 }, { turn: 180 }] }).problems)
+  check('move-shape-nothing-to-fill', one('move-shape', { ...move, moves: [{ turn: 180, given: true }] }).problems)
   check('put-in-order-duplicate-item', one('put-in-order', { prompt, items: duplicate }).problems)
   for (const field of ['id', 'left', 'right']) {
     const pairs = choices.map(({ id }) => ({ id, left: id, right: id }))

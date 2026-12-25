@@ -162,7 +162,7 @@ const EXAMPLE = {
 const LEARNED_BY: Record<Way, readonly (readonly [kind: string, does?: string])[]> = {
   code: [['run-code', 'make it do this'], ['keypad', 'what does it print'], ['fill-gaps', 'finish the line'], ['put-in-order', 'build the program'], ['choose-one', 'what does the screen show']],
   language: [['fill-gaps', 'say it'], ['match-pairs', 'tell them apart'], ['put-in-order', 'build the talk'], ['choose-one', 'what does it mean here']],
-  maths: [['change-and-see', 'set amounts until a result is right; Syntax works it out'], ['take-hold', 'pull, tap or take apart the picture itself'], ['keypad'], ['plot', 'move a line or a point'], ['choose-points', 'find the place on a graph'], ['build-from-tiles'], ['choose-one', 'which is larger, what happens now']],
+  maths: [['change-and-see', 'set amounts until a result is right; Syntax works it out'], ['take-hold', 'pull, tap or take apart the picture itself'], ['keypad'], ['plot', 'move a line or a point'], ['choose-points', 'find the place on a graph'], ['move-shape', 'say how a shape moves, then watch it do so'], ['build-from-tiles'], ['choose-one', 'which is larger, what happens now']],
   puzzles: [['solve-clues', 'work out an order or a match'], ['choose-many', 'every place that is still open'], ['keypad', 'how many are left'], ['choose-one', 'what is sure']],
   science: [['change-and-see', 'set things up and watch what happens; Syntax works it out from your formula, and draws circuits'], ['solve-clues', 'work an order out from evidence'], ['plot'], ['keypad'], ['put-in-order'], ['choose-one', 'what happens now']],
   history: [['put-in-order', 'what led to what'], ['solve-clues', 'work it out from evidence'], ['choose-one', 'decide as they had to'], ['fill-gaps']],
@@ -890,7 +890,7 @@ const USEFUL: Record<string, string> = {
   'take-hold': 'to find the idea by hand: they pull, tap or take away parts of the picture until the goal is true. The best page there is for the main idea of a lesson, where it can be handled',
   text: 'to explain what they just did, {body} with an empty line between paragraphs',
   passage: 'for a text over 120 words, such as a story, poem or source, with about four questions after it: {title, author, source, text}. A question on some of its words copies them in mark, beside kind',
-  'choose-one': 'to predict or judge', 'choose-many': 'to find everything that fits: a choose-one with right: true on more than one', 'choose-points': 'to choose on a graph itself, one point or every one that fits: where it turns, where it falls, which month. {prompt, x: {min, max}, y: {min, max}, curves: [{formula}], points: [{x, y, right: true}, {x, y, hint}]}', 'match-pairs': 'to tell similar things apart, 3 to 5 of them, every right side different: {prompt, why, pairs: [{left, right}]}',
+  'choose-one': 'to predict or judge', 'choose-many': 'to find everything that fits: a choose-one with right: true on more than one', 'choose-points': 'to choose on a graph itself, one point or every one that fits: where it turns, where it falls, which month. {prompt, x: {min, max}, y: {min, max}, curves: [{formula}], points: [{x, y, right: true}, {x, y, hint}]}', 'move-shape': 'to slide, turn, mirror or stretch a shape: the learner fills in the move, and on Check the shape does it. {prompt, x: {min, max}, y: {min, max}, shape: [[1, 1], [1, 3], [4, 1]], moves: [{slide: [3, -2]}] or {turn: 90} or {mirror: ["x", 0]} or {stretch: 2}}', 'match-pairs': 'to tell similar things apart, 3 to 5 of them, every right side different: {prompt, why, pairs: [{left, right}]}',
   'put-in-order': 'for lines of code or causes, 3 to 6 items sent as texts in the right order, where each needs the one before it. The same line may come twice. Never a ranking, never steps that also work in another order',
   'fill-gaps': 'to write part of a line of code or a sentence', keypad: 'to work out a number', 'build-from-tiles': 'to build a line of maths from numbers and single letters, with one = sign; never f(a)',
   'change-and-see': `to try out a circuit, a price, a force. Syntax works out the answer. A control with only a name is a switch, {name: 'gas', choices: ['Oxygen', 'Neon']} tested as gas = 'Oxygen'. Names are one_word, labels are read. Formulas: + - * / ^ = != < > and or not if(test, this, that) sqrt min(a, b, c) sin(angle * pi / 180). The goal tests a result, never a control, and the prompt says its number: "Make the bill exactly £60". It may be most(profit) or least(cost). What follows is a result too: customers = 100 - price / 2. No numbers in why`,
@@ -898,17 +898,17 @@ const USEFUL: Record<string, string> = {
   plot: 'to move something and see what changes', 'read-code': 'to walk through a program note by note', 'run-code': 'to finish a Python program of 3 to 8 lines, one or two holes, and watch it run. Syntax runs it with every answer: each has to run, and a wrong one has to print something else. say tells what it then did', 'write-code': 'to write and run Python, JavaScript or TypeScript. when runs the same program with another value from above, so every branch is tested. Test a function with {run: "double(4)", gives: 8} instead',
 }
 /** Kinds whose line above says all there is to send. */
-const TOLD = ['choose-many', 'choose-points', 'match-pairs']
+const TOLD = ['choose-many', 'choose-points', 'move-shape', 'match-pairs']
 /** Kinds that would be the wrong tool for a subject, or that no course on it ever used. */
 const LEAVE_OUT: Partial<Record<Way, string[]>> = {
-  code: ['passage', 'plot', 'choose-points', 'build-from-tiles', 'solve-clues', 'change-and-see', 'read-code'], maths: ['passage', 'read-code', 'run-code', 'write-code', 'put-in-order', 'solve-clues'], science: ['read-code', 'run-code', 'write-code', 'build-from-tiles'],
-  language: ['plot', 'choose-points', 'build-from-tiles', 'read-code', 'run-code', 'write-code', 'change-and-see', 'solve-clues'], history: ['plot', 'choose-points', 'build-from-tiles', 'read-code', 'run-code', 'write-code'],
-  writing: ['plot', 'choose-points', 'build-from-tiles', 'read-code', 'run-code', 'write-code', 'keypad', 'change-and-see', 'solve-clues'], other: ['build-from-tiles', 'read-code', 'run-code', 'write-code'],
-  puzzles: ['passage', 'plot', 'choose-points', 'build-from-tiles', 'read-code', 'run-code', 'write-code', 'put-in-order', 'change-and-see'],
+  code: ['passage', 'plot', 'choose-points', 'move-shape', 'build-from-tiles', 'solve-clues', 'change-and-see', 'read-code'], maths: ['passage', 'read-code', 'run-code', 'write-code', 'put-in-order', 'solve-clues'], science: ['read-code', 'run-code', 'write-code', 'build-from-tiles'],
+  language: ['plot', 'choose-points', 'move-shape', 'build-from-tiles', 'read-code', 'run-code', 'write-code', 'change-and-see', 'solve-clues'], history: ['plot', 'choose-points', 'move-shape', 'build-from-tiles', 'read-code', 'run-code', 'write-code'],
+  writing: ['plot', 'choose-points', 'move-shape', 'build-from-tiles', 'read-code', 'run-code', 'write-code', 'keypad', 'change-and-see', 'solve-clues'], other: ['build-from-tiles', 'read-code', 'run-code', 'write-code'],
+  puzzles: ['passage', 'plot', 'choose-points', 'move-shape', 'build-from-tiles', 'read-code', 'run-code', 'write-code', 'put-in-order', 'change-and-see'],
 }
 /** Maths that is drawn, or written with letters. Percentages and chances need neither page. */
-const DRAWN = /algebra|equation|function|graph|slope|\blines?\b|quadratic|parabola|polynomial|factor|bracket|expand|calculus|derivative|integral|trig|\bsine|cosine|triangle|geometr|vector|\bangle/i
-const DRAWS = ['plot', 'choose-points', 'build-from-tiles']
+const DRAWN = /algebra|equation|function|graph|slope|\blines?\b|quadratic|parabola|polynomial|factor|bracket|expand|calculus|derivative|integral|trig|\bsine|cosine|triangle|geometr|vector|\bangle|transformation|rotat|reflect/i
+const DRAWS = ['plot', 'choose-points', 'move-shape', 'build-from-tiles']
 /** Kinds with a long example that few lessons need. They are named, and read_kind has the rest. */
 const LOOKED_UP: Partial<Record<Way, string[]>> = { other: ['plot', 'passage'], science: ['plot', 'passage'], history: ['change-and-see'] }
 /** A circuit is drawn from its formulas, which nobody guesses from a page about something else. */

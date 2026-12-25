@@ -3,7 +3,7 @@
 import { KindRegistry } from './kinds.js'
 
 export const OFFERED: readonly string[] = [
-  'text', 'passage', 'choose-one', 'choose-many', 'choose-points', 'match-pairs', 'put-in-order', 'fill-gaps', 'build-from-tiles', 'keypad',
+  'text', 'passage', 'choose-one', 'choose-many', 'choose-points', 'move-shape', 'match-pairs', 'put-in-order', 'fill-gaps', 'build-from-tiles', 'keypad',
   'plot', 'read-code', 'run-code', 'write-code', 'change-and-see', 'solve-clues', 'take-hold',
 ]
 
@@ -32,7 +32,7 @@ export const howAnswered = (offers: Offers): string => [...new Set(makingIn(offe
 
 /** Every kind that has a name no ordinary sentence would hold. "plot" and "text" are words too, so nothing we write in a
  *  sentence may name those kinds. */
-const NAMED = /\b(?:change-and-see|solve-clues|match-pairs|put-in-order|fill-gaps|build-from-tiles|choose-one|choose-many|choose-points|read-code|run-code|write-code|take-hold|keypad)\b/g
+const NAMED = /\b(?:change-and-see|solve-clues|match-pairs|put-in-order|fill-gaps|build-from-tiles|choose-one|choose-many|choose-points|move-shape|read-code|run-code|write-code|take-hold|keypad)\b/g
 const namesOther = (text: string, offers: Offers) => (text.match(NAMED) ?? []).some(kind => !offers.get(kind))
 
 const TELLS = ['text', 'passage', 'read-code']

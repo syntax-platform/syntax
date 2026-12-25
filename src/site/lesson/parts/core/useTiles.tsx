@@ -62,6 +62,8 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
   // The space the next pressed tile goes to: the one chosen, or the first empty one.
   // Where there is only one, another tile takes the place of the one in it.
   const next = locked ? -1 : n === 1 ? 0 : chosen !== null && (onlyFor || spaces[chosen] === null) ? chosen : spaces.indexOf(null)
+  /** Whose own tiles lie in the tray. With every space full it is the last one, so its tile can still be changed for another. */
+  const open = next >= 0 ? next : n - 1
   /** A tile was pressed from the open words, and the next space's words take their place: the keyboard goes along. */
   const follow = useRef(false)
   useLayoutEffect(() => {
@@ -257,7 +259,7 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
               data-away={away ? '' : undefined}
               disabled={locked}
               aria-label={where >= 0 ? `${word(id)}, in space ${where + 1}. Press to take it back.` : word(id)}
-              onClick={() => (where >= 0 ? takeOut(where) : place(id, next))}
+              onClick={() => (where >= 0 ? takeOut(where) : place(id, onlyFor?.(id) ?? next))}
               onKeyDown={e => { if (where < 0) onTileKey(e, id) }}
               onPointerDown={e => { if (where < 0) start(e, id, 'tray') }}
             >
@@ -268,9 +270,9 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
   // The words of every space lie on one another and only one lot is seen, so the tray is as tall as the tallest from the start.
   const tray = (
     <>
-      <div className="sx-tiles-tray" role="group" aria-label={onlyFor && next >= 0 ? `Words for space ${next + 1}` : 'Tiles'}>
+      <div className="sx-tiles-tray" role="group" aria-label={onlyFor ? `Words for space ${open + 1}` : 'Tiles'}>
         {onlyFor ? spaces.map((_, i) => (
-          <div key={i} className="sx-tiles-own" data-open={i === next ? '' : undefined} inert={i !== next}>{tiles.filter(id => onlyFor(id) === i).map(trayTile)}</div>
+          <div key={i} className="sx-tiles-own" data-open={i === open ? '' : undefined} inert={i !== open}>{tiles.filter(id => onlyFor(id) === i).map(trayTile)}</div>
         )) : tiles.map(trayTile)}
       </div>
 

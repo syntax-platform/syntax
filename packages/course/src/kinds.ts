@@ -11,6 +11,7 @@ import { choosePointsKind } from './kinds/choose-points.js'
 import { fillGapsKind } from './kinds/fill-gaps.js'
 import { matchPairsKind } from './kinds/match-pairs.js'
 import { putInOrderKind } from './kinds/put-in-order.js'
+import { moveShapeKind } from './kinds/move-shape.js'
 import { plotKind } from './kinds/plot.js'
 import { readCodeKind } from './kinds/read-code.js'
 import { changeAndSeeKind } from './kinds/change-and-see.js'
@@ -256,6 +257,7 @@ export function builtInKinds(): KindRegistry {
     .register(matchPairsKind)
     .register(putInOrderKind)
     .register(plotKind)
+    .register(moveShapeKind)
     .register(readCodeKind)
     .register(fillGapsKind)
     .register(changeAndSeeKind)
