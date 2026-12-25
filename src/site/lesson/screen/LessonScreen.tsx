@@ -19,6 +19,9 @@ import { Note, noteFor, type NoteWords } from './Note'
 import { useFittedPage } from './fit'
 import { pageLeaves, pageArrives, showAnswers, useHeldPlace } from './moves'
 import type { PageWork } from '../../course/pageTypes'
+import type { WriteCodeInput } from '@syntax-platform/course/parts/write-code/declaration'
+import { whenIdle } from '../../core/whenIdle'
+import { fetchCodeTools } from '../parts/code/WriteCode'
 import { useKeyboardRoom } from '../../ui/useKeyboardRoom'
 import { SiteToaster } from '../../notice/SiteToaster'
 import { playLessonSound } from './sound'
@@ -138,6 +141,11 @@ export function LessonScreen({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine])
+
+  useEffect(() => {
+    const code = lesson?.pages?.filter(item => item.kind === 'write-code').map(item => (item.input as WriteCodeInput).language) ?? []
+    return code.length ? whenIdle(() => new Set(code).forEach(fetchCodeTools)) : undefined
+  }, [lesson])
 
   useFittedPage(stage, column, pageKey)
 

@@ -86,8 +86,8 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
     const reg = await registerOfflineShell({ allowInDev: true })
     expect(reg).not.toBeNull()
-    expect(registerMock).toHaveBeenCalledWith('./sw.js', {
-      scope: './',
+    expect(registerMock).toHaveBeenCalledWith('/sw.js', {
+      scope: '/',
       updateViaCache: 'none',
     })
     expect(getLogEntries().some(entry => entry.event === 'offline.sw_registered')).toBe(true)

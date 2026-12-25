@@ -20,12 +20,20 @@ import { useTitle, WebView } from './WebView'
 type Editor = ComponentType<CodeEditorProps>
 let loaded: Editor | null = null
 
+const fetchEditor = () => import('./CodeEditor').then(module => { loaded = module.default }, () => undefined)
+
+/** Fetches what a page of code needs before its lesson reaches it, so losing the connection on the way does not stop it. */
+export function fetchCodeTools(language: WriteCodeInput['language']) {
+  void fetchEditor()
+  void import('./runner').then(all => all.warmUp(language), () => undefined)
+}
+
 /** The editor, once it is here. If it cannot be fetched, a plain box to write in takes its place, so the lesson goes on. */
 function useEditor(): Editor | null {
   const [editor, setEditor] = useState<Editor | null>(() => loaded)
   useEffect(() => {
     let gone = false
-    if (!loaded) import('./CodeEditor').then(module => { loaded = module.default }, () => undefined).then(() => { if (!gone) setEditor(() => loaded ?? BasicEditor) })
+    if (!loaded) void fetchEditor().then(() => { if (!gone) setEditor(() => loaded ?? BasicEditor) })
     return () => { gone = true }
   }, [])
   return editor
