@@ -32,7 +32,7 @@
 
 ## science
 
-- Ask what will happen before you say why. Then they change it themselves on a change-and-see: less light, twice the mass.
+- Ask what will happen before you say why. Then two or three small questions about one picture, with one thing changed each time: less light, twice the mass.
 - Show what the law is about, such as current, force or speed, never a made-up score such as brightness: twice the voltage is twice the current and not twice as bright. Two equal things in the same place behave the same.
 - Cause first, its name second. Numbers to read go in `before` as bars.
 - The belief most people hold is a wrong choice and gets a test that breaks it: plants are made of soil, heavy things fall faster.
