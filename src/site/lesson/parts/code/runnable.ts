@@ -1,11 +1,11 @@
 // Code put together from pieces, and whether it is a program that can be run as it stands.
 import type { RunLanguage } from '@syntax-platform/course/parts/code/run'
 
-const WHOLE = /^`([^`]+)`$/
+const WHOLE = /^(\s*)`([^`]+)`$/
 
 /** Lines to put in order are code when every one of them is. Their language is told by what only it has. */
 export function codeInOrder(labels: readonly string[]): { language: RunLanguage; lines: string[] } | null {
-  const lines = labels.map(label => WHOLE.exec(label)?.[1])
+  const lines = labels.map(label => WHOLE.exec(label)?.slice(1).join(''))
   if (!lines.every(line => line !== undefined)) return null
   const all = lines.join('\n')
   const language = lines.some(line => /^\s*<[a-z!]/i.test(line)) ? 'html' : /\bconsole\.log\(/.test(all) ? 'javascript' : /(?:^|[^.\w])(?:print|input)\(/.test(all) ? 'python' : null

@@ -238,6 +238,16 @@ it('keeps a place when the picture above a question comes, changes or goes, and 
   for (const [was, is] of [[under(), under(bars(1))], [under(bars(1)), under(bars(3))], [under(bars(1)), under()]] as const) expect(phase(is, answered(was))).toBe('right')
   expect(phase(under(code('b')), answered(under(code('a'))))).toBe('ask')
   expect(phase(under({ text: 'A ramp.' }), answered(under()))).toBe('ask')
+  const program = (code: string) => ({ figure: { type: 'program', language: 'python', code } })
+  expect(phase(under(program('print(2)')), answered(under(program('print(1)'))))).toBe('ask')
+})
+
+it('keeps a place saved while a line of code lost the spaces before it', () => {
+  const lines = (...labels: string[]): PageDoc => ({ id: 'q', kind: 'put-in-order', input: { prompt: 'Order it.', items: labels.map((label, i) => ({ id: `${i}`, label })) } })
+  const e = new LessonEngine([lines('for n in x:', 'print(n)', 'print("end")')], kinds)
+  e.send({ type: 'answer', value: ['0', '1', '2'] })
+  expect(e.send({ type: 'check' }).phase).toBe('right')
+  expect(new LessonEngine([lines('for n in x:', '    print(n)', 'print("end")')], kinds, { saved: e.save() }).read().phase).toBe('right')
 })
 
 it('keeps work on a page this version cannot draw', () => {
