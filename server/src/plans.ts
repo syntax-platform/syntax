@@ -10,7 +10,7 @@ import { coursePlans } from './db/schema.ts'
 import { fail, type Actor, type Change, type Done } from './events.ts'
 import { log } from './log.ts'
 import { noteAsked } from './notes.ts'
-import { kinds, kindsFor, showsPassages } from './tools.ts'
+import { kinds, kindsFor, OFFERED, showsPassages } from './tools.ts'
 import { ensureUser } from './users.ts'
 
 /** The course as it stands, or null when only its plan exists. */
@@ -55,7 +55,7 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...inp
   if (courseId && !course && old?.ownerId !== actor.id) return fail(404, 'There is no course with that id. Leave courseId out for a new course.')
   // What is written stays in the plan, with the words it explained. What is not makes way for the new lessons.
   const written = old?.plan.lessons.filter(lesson => course?.lessons.some(made => made.id === lesson.id)) ?? []
-  const checked = checkPlan(input, course?.lessons, [...old?.plan.knows ?? [], ...written.flatMap(lesson => lesson.words.map(({ word }) => word))], kindsFor(actor))
+  const checked = checkPlan(input, course?.lessons, [...old?.plan.knows ?? [], ...written.flatMap(lesson => lesson.words.map(({ word }) => word))], OFFERED)
   if (!checked.ok) {
     log('warn', 'plan.refused', { subject: input.subject, topic: input.topic, codes: [...new Set(checked.problems.map(problem => problem.code))] })
     return { ...fail(422, 'This plan would make a weak course.'), problems: checked.problems, next: 'Nothing was saved. Change every line above and send the whole plan again, with the same key.' }
@@ -134,7 +134,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   })
   // Everything at once: what is wrong inside a page, and what is wrong with it as a lesson, so one more try is enough.
   const readable = lesson.pages.every(page => page?.input && typeof page.input === 'object')
-  const poor = [...(readable ? lessonProblems(plan, course, lesson, words, kindsFor(actor)) : []), ...checkWholeCourse(courseOf(plan, [lesson]), actor).problems]
+  const poor = [...(readable ? lessonProblems(plan, course, lesson, words, OFFERED) : []), ...checkWholeCourse(courseOf(plan, [lesson]), actor).problems]
   const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '').replace(/^(pages\[\d+\])\.input\b/, '$1') || 'pages'
   const saved = poor.length
     ? { ...fail(422, 'This lesson is not ready for its learner.'), problems: onceEach(poor.map(problem => ({ ...problem, at: here(problem.at) }))) }

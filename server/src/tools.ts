@@ -15,11 +15,12 @@ const PACKED = { stable: await packedIn('mcp-stable'), beta: await packedIn('mcp
 
 export const kinds = courseKinds()
 /** The finished kinds (packages/course/src/offered.ts), and of those, what the tools of each channel know. */
-const OFFERED = offeredOf(kinds)
+export const OFFERED = offeredOf(kinds)
 const KNOWN = Object.fromEntries(Object.entries(PACKED).map(([channel, packed]) => [channel, offeredOf(OFFERED, packed.kinds.names())])) as Record<McpChannel, KindRegistry>
 
 type Tools = Pick<Actor, 'kind' | 'tools' | 'runId'>
-/** The kinds of page an AI may make; a person's own page may be of any: what is already in a course can always be read and changed. */
+/** The kinds of page these tools are told of; a person's own page may be of any. A page is refused only when its kind is not
+ *  in OFFERED: one that is finished and that only the tools do not know is kept, and their card shows its words. */
 export const kindsFor = (actor?: Tools | null): KindRegistry => (actor?.kind === 'person' ? kinds : actor?.kind === 'ai' && actor.tools ? KNOWN[actor.tools] : OFFERED)
 export const showsPassages = (actor?: Tools | null): boolean => !!kindsFor(actor).get('passage')
 
