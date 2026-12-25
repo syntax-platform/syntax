@@ -105,7 +105,7 @@ const EXAMPLE = {
 const LEARNED_BY: Record<Teaching, string> = {
   code: 'keypad (what does it print), fill-gaps (finish the line), put-in-order (build the program), choose-one (what does the screen show)',
   language: 'fill-gaps (say it), match-pairs (tell them apart), put-in-order (build the talk)',
-  maths: 'change-and-see (set amounts until a result is right; Syntax works it out), plot (move a line or a point), keypad, build-from-tiles',
+  maths: 'change-and-see (set amounts until a result is right; Syntax works it out), plot (move a line or a point), solve-clues (logic: work out an order from clues), keypad, build-from-tiles',
   science: 'change-and-see (set things up and watch what happens; Syntax works it out from your formula, and draws circuits), solve-clues (work an order out from evidence), plot, keypad, put-in-order',
   history: 'put-in-order (what led to what), solve-clues (work it out from evidence), choose-one (decide as they had to), fill-gaps',
   writing: 'fill-gaps (finish the sentence), put-in-order (build the paragraph), match-pairs, choose-one (which one works)',
@@ -138,7 +138,7 @@ export function howToPlan({ subject, topic, request }: Pick<PlanInput, 'subject'
     part('Plan'),
     `## This subject\n\n${SUBJECT_NOTES[subject]}`,
     ...(order ? [`${order}\n\nMake one part now and name the others in "later". Follow this order unless the learner needs another.`] : []),
-    `The pages it can be learned by: ${LEARNED_BY[subject]}.${BEHAVES.includes(subject) ? ' Half the lessons or more turn on one of the first two.' : ''}`,
+    `The pages it can be learned by: ${LEARNED_BY[subject]}.${BEHAVES.includes(subject) ? ' Half the lessons or more turn on change-and-see, plot or solve-clues.' : ''}`,
     `One lesson of a plan looks like this:\n${asWritten(EXAMPLE)}`,
   ].join('\n\n')
 }
@@ -157,7 +157,7 @@ export const planFixes = {
   'plan-crowded': `Split it. A lesson explains one thing and at most ${WORDS_A_LESSON} new words.`,
   'plan-no-trap': 'Send "trap": what people usually get wrong here, and the answer it gives them.',
   'plan-no-page': 'Send "by": the kind of page they find it out on, and what they do there.',
-  'plan-nothing-moves': 'Give more lessons a "by" where they set something up and see what comes of it: "change-and-see: ...", with what they set and what they are after.',
+  'plan-nothing-moves': 'Give more lessons a "by" where they set something up and see what comes of it: "change-and-see: ...", with what they set and what they are after. In a course on puzzles that page is "solve-clues: ...".',
   'plan-crowded-name': 'Name what happens in it, one thing: "Stop One Early". If it holds several subjects, make each its own lesson.',
   'plan-same-name': 'Give each lesson a name of its own.',
 } as const
@@ -330,7 +330,8 @@ export const lessonFixes = {
   'asks-meanings': 'Put a case on the left and what comes of it on the right: "The wire is cut" and "The bulb goes out". The text page has said what the words mean.',
   'nothing-to-find': 'Add a second control, or make this one a number with a range, so there is something to work out.',
   'goal-unsaid': 'Ask for what the goal tests, with its number: "Make the bill exactly £60."',
-  'not-drawn': 'Make every control a switch, {name: "wire"}, and every lamp what has to be on for it: "main and wire". Or take "circuit" out.',
+  'not-drawn': 'Every control is a switch with only a name, and every lamp says which must be on. Send "controls": [{"name": "key"}, {"name": "wire"}], "results": [{"name": "bulb", "formula": "key and wire"}], "goal": "bulb". For amounts, take "circuit" out.',
+  'yes-or-no': 'Give the formula of something real that changes: a price, a current, a time. A lamp that is on or off is a test by itself: key and wire. For clues, an order or a match use solve-clues.',
   'few-clues': 'Use 4 things or more, and clues that settle nothing alone: "is not next to", "is 2nd or 3rd".',
   'asking-long': 'Cut the scene to what the question needs, the question to ten words and each choice to a few.',
   'one-mould': craftFixes['one-mould'],
@@ -554,7 +555,7 @@ export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc
   const next = nextLesson(plan, course)
   const made = course.lessons
   if (next) {
-    return `${madeOf(plan, course)} lessons made. Write the next one now, without stopping, with write_lesson.\n\n${briefOf(next, made.length + 1, false)}\n\nOpen on the move they learned last, then the way in from your plan. Another order of kinds than last time, another first and last page, at most three that pick.`
+    return `${madeOf(plan, course)} lessons made. Write the next one now, without stopping, with write_lesson.\n\n${briefOf(next, made.length + 1, false)}\n\nThe first page needs what they learned last, and does not tell it again. Then the way in from your plan. Another order of kinds than last time, another first and last page, at most three that pick.`
   }
   return [
     `Every planned lesson is made. The courseId is "${courseId}".`,

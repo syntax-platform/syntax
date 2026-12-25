@@ -128,6 +128,7 @@ describe('lessonProblems', () => {
     expect(tried({ ...push, prompt: 'Raise the voltage and watch the current.' })).toEqual(['pages[4] goal-unsaid'])
     expect(tried({ ...push, prompt: 'Make more current flow.' })).toEqual(['pages[4] goal-unsaid'])
     expect(tried({ circuit: true, controls: [{ name: 'wire', choices: ['Off', 'On'] }, { name: 'key' }], results: [{ name: 'bulb', formula: "key and wire = 'On'" }] })).toEqual(['pages[4] not-drawn'])
+    expect(tried({ prompt: 'Make the score 1.', controls: [{ name: 'a' }, { name: 'b' }], results: [{ name: 'score', formula: 'if(a and b, 1, 0)' }], goal: 'score = 1' })).toEqual(['pages[4] yes-or-no'])
     expect(found(written('make-it-talk', ...good, { id: 'm', kind: 'match-pairs', input: { prompt: 'Match each word to its meaning.' } } as PageDoc))).toEqual(['pages[5] asks-meanings'])
   })
 

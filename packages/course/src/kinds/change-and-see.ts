@@ -506,13 +506,16 @@ export const changeAndSeeInput = shape.superRefine((input, ctx) => {
 })
 
 /** What makes a page that works a poor one to learn from. Only a new lesson is held to it. */
-export function poorToTry(sent: unknown): { code: 'nothing-to-find' | 'goal-unsaid' | 'not-drawn'; message: string }[] {
+export function poorToTry(sent: unknown): { code: 'nothing-to-find' | 'goal-unsaid' | 'not-drawn' | 'yes-or-no'; message: string }[] {
   const parsed = changeAndSeeInput.safeParse(sent)
   if (!parsed.success) return []
   const input = parsed.data
   const found: ReturnType<typeof poorToTry> = []
   if (input.controls.reduce((product, control) => product * stopsOfControl(control).length, 1) < 3) found.push({ code: 'nothing-to-find', message: 'One switch is all there is to change, so there is nothing to find.' })
   if (input.circuit && !circuitOf(input) && Object.values(resultsAt(input, startSetting(input))).every(value => typeof value !== 'number')) found.push({ code: 'not-drawn', message: 'Syntax cannot draw this circuit.' })
+  // 1 for yes and 0 for no is a mark for the learner, not something that happens.
+  const values = input.results.map(({ name }) => new Set([...settingsOf(input)].map(setting => resultsAt(input, setting)[name])))
+  if (values.every(seen => seen.size === 2 && seen.has(0) && [...seen].every(value => typeof value === 'number'))) found.push({ code: 'yes-or-no', message: `"${input.results[0]!.name}" is only ever ${[...values[0]!].join(' or ')}, which is a yes or a no and nothing to watch.` })
   const said = plainNumbers(input.prompt)
   const tested = aimsOf(input).filter(aim => typeof aim?.value === 'number' && !aim.best)
   if (LOOKS.test(input.prompt) || (tested.length && !tested.some(aim => said.has(Number(aim!.value))))) found.push({ code: 'goal-unsaid', message: `The learner is done when ${input.goal}, and the question never says so.` })
