@@ -1,6 +1,6 @@
 // A page is as large as its room lets it be, and the tallest reply it can give has its place kept free from the start, so
 // nothing moves when one comes. What is pressed and dragged is as large as it can be (--fit), a picture then takes all that
-// is left (--more), and what is still free stands over and under the page as one group (--top).
+// is left (--high), and what is still free stands over and under the page as one group (--top).
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Stand } from './LessonStage'
 import { USED } from './moves'
@@ -47,7 +47,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement): number | null {
   const phone = matchMedia(PHONE).matches
   if (phone) markLongQuestions(column)
   stage.style.removeProperty('--kept')
-  for (const name of ['--fit', '--tight', '--taken', '--more', '--top']) style.removeProperty(name)
+  for (const name of ['--fit', '--tight', '--taken', '--high', '--top']) style.removeProperty(name)
   const reply = measureReply(stage)
 
   const note = stage.hasAttribute('data-said') ? stage.closest('.sx-lesson-frame')?.querySelector<HTMLElement>('.sx-lesson-shelf > .sx-lesson-note') : null
@@ -83,12 +83,12 @@ function fitPage(stage: HTMLElement, column: HTMLElement): number | null {
     left = leftAt(step)
   }
   if (left > 0 && view) {
-    // As much as there is, and then less by what is too much. Twice, since a picture may be at its largest the first time.
-    for (let more = room, turn = 0; turn < 3; turn += 1) {
-      style.setProperty('--more', `${Math.max(0, Math.floor(more))}px`)
+    // As tall as it may be, and then less by what is too much.
+    style.setProperty('--high', `${room}px`)
+    left = leftNow()
+    if (left < 0) {
+      style.setProperty('--high', `${Math.floor(view.offsetHeight + left)}px`)
       left = leftNow()
-      if (left >= 0) break
-      more += left
     }
   }
   // In the middle of all the room there is, or as near to it as leaves the reply its place.

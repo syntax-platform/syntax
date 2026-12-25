@@ -203,14 +203,14 @@
 /* What is asked, the picture and what is handled, one under the other. */
 .sx-lesson-group { container-type: inline-size; display: flex; flex-direction: column; gap: var(--lesson-between); width: 100%; }
 /* A picture is as tall as the page can spare. */
-.sx-lesson-view { height: min(calc(var(--lesson-view) + var(--more, 0px)), var(--lesson-view-most)); }
+.sx-lesson-view { height: min(var(--high, var(--lesson-view)), var(--lesson-view-most)); }
 /* On a computer a picture stands at the left, as tall as the room, and what is asked and answered beside it. Only a number
    line, which is wide and never tall, stands between them. The right column is as wide as a hand reaches (--beside). */
 @media (min-width: 1000px) and (min-height: 501px) {
   .sx-lesson-column:has(.sx-lesson-group > .sx-lesson-view:not([data-low])) { max-width: var(--lesson-both); }
   .sx-lesson-group:has(> .sx-lesson-view:not([data-low])) { --wide: var(--beside); display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--beside); column-gap: var(--lesson-aside); }
   .sx-lesson-group:has(> .sx-lesson-view:not([data-low])) > * { grid-column: 2; align-self: start; }
-  .sx-lesson-group > .sx-lesson-view:not([data-low]) { grid-area: 1 / 1 / 3 / 2; align-self: stretch; height: auto; min-height: min(calc(var(--lesson-hold) + var(--more, 0px)), var(--lesson-view-most)); }
+  .sx-lesson-group > .sx-lesson-view:not([data-low]) { grid-area: 1 / 1 / 3 / 2; align-self: stretch; height: auto; min-height: min(var(--high, var(--lesson-hold)), var(--lesson-view-most)); }
   .sx-lesson-view:not([data-low]) ~ .sx-part { container-type: inline-size; }
   .sx-lesson-column:has(.sx-pad):not(:has(.sx-lesson-view)) { max-width: var(--lesson-keys); }
 }

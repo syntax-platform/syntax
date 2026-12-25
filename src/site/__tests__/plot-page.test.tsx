@@ -42,6 +42,24 @@ describe('the plot page', () => {
     expect(document.querySelector('.sx-plot-canvas')!.getAttribute('aria-label')).toContain('Across: Time in seconds. Up: Height in metres.')
   })
 
+  it('gives one line no name, and names several under the graph', () => {
+    const shown = (curves: unknown[]) => {
+      const course = lesson([{ id: 'p', kind: 'plot', input: { ...line, curves } }])
+      render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
+      const figure = document.querySelector('.sx-plot-figure')!
+      const said = { plane: figure.querySelector('.sx-plot-labels')!.textContent, under: [...figure.querySelectorAll('.sx-plot-sheet ~ .sx-plot-key span')].map(el => el.textContent) }
+      cleanup()
+      return said
+    }
+    const mine = { name: 'f', formula: 'm*x + b', label: 'Your line' }
+    const alone = shown([mine])
+    expect(alone.plane).not.toContain('Your line')
+    expect(alone.under).toEqual([])
+    const both = shown([mine, { name: 'g', formula: '3 - x', label: 'Ben' }])
+    expect(both.plane).not.toMatch(/Your line|Ben/)
+    expect(both.under).toEqual(['Your line', 'Ben'])
+  })
+
   it('a steep line stops at the edge of the plot', () => {
     const course = lesson([{ id: 'p', kind: 'plot', input: line }])
     render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
