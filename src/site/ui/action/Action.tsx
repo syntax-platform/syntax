@@ -5,7 +5,6 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
 } from 'react'
-import { Part } from '../../slots/Part'
 import './action.css'
 
 export type ButtonVariant = 'primary' | 'outline' | 'quiet' | 'danger' | 'danger-outline'
@@ -32,11 +31,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     .join(' ')
 
   return (
-    <Part id="ui.action@1" model={{ kind: 'button', variant }} asSpan={true}>
-      <button ref={ref} type={type} className={classes} {...rest}>
-        {children}
-      </button>
-    </Part>
+    <button ref={ref} type={type} className={classes} {...rest}>
+      {children}
+    </button>
   )
 })
 
@@ -51,11 +48,9 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
 ) {
   const classes = ['sx-icon-btn', className ?? ''].filter(Boolean).join(' ')
   return (
-    <Part id="ui.action@1" model={{ kind: 'icon-button' }} asSpan={true}>
-      <button ref={ref} type={type} className={classes} {...rest}>
-        {children}
-      </button>
-    </Part>
+    <button ref={ref} type={type} className={classes} {...rest}>
+      {children}
+    </button>
   )
 })
 
@@ -94,19 +89,15 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
     </button>
   )
 
-  return (
-    <Part id="ui.action@1" model={{ kind: 'switch', checked }} asSpan={true}>
-      {label ? (
-        <span className="sx-switch-field">
-          <span id={labelId} className="sx-switch-label" onClick={() => !disabled && onCheckedChange(!checked)}>
-            {label}
-          </span>
-          {button}
-        </span>
-      ) : (
-        button
-      )}
-    </Part>
+  return label ? (
+    <span className="sx-switch-field">
+      <span id={labelId} className="sx-switch-label" onClick={() => !disabled && onCheckedChange(!checked)}>
+        {label}
+      </span>
+      {button}
+    </span>
+  ) : (
+    button
   )
 })
 
@@ -118,8 +109,6 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function T
 ) {
   const classes = className ? `sx-input ${className}` : 'sx-input'
   return (
-    <Part id="ui.action@1" model={{ kind: 'input' }} asSpan={true}>
-      <input ref={ref} className={classes} {...rest} />
-    </Part>
+    <input ref={ref} className={classes} {...rest} />
   )
 })

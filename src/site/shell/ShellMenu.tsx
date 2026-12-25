@@ -89,7 +89,7 @@ export function MenuParts({ menu, onNavigate }: { menu: ShellMenuModel; onNaviga
       <nav className="sx-sm-part" aria-label="Menu">
         <MenuPlace path="/whats-new" icon={Newspaper} testId="shell-menu-whats-new" onNavigate={onNavigate}>What's New</MenuPlace>
         <MenuPlace path="/settings/courses" icon={BookOpen} testId="shell-menu-courses" onNavigate={onNavigate}>Your Courses</MenuPlace>
-        <MenuPlace path="/add" icon={Plus} testId="shell-menu-add" onNavigate={onNavigate}>Add Tools or Files</MenuPlace>
+        <MenuPlace path="/add" icon={Plus} testId="shell-menu-add" onNavigate={onNavigate}>Add a Course</MenuPlace>
       </nav>
       <QuickSettings menu={menu} onNavigate={onNavigate} />
       <BuilderTools menu={menu} />

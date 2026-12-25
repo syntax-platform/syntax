@@ -1,6 +1,5 @@
-import { GripVertical, Wrench } from 'lucide-react'
+import { GripVertical } from 'lucide-react'
 import { CourseCover } from '../../components/CourseCover'
-import { Slot } from '../../slots/Part'
 import { Button, Switch } from '../../ui/action'
 import { MenuItem } from '../../ui/menu'
 import { Row } from '../../ui/page'
@@ -20,7 +19,7 @@ export interface InstalledRowProps {
   order?: { first: boolean; last: boolean; move: (step: -1 | 1) => void }
 }
 
-/** One course or tool on this device: its picture and name, on or off, and what else can be done with it. */
+/** One course on this device: its picture and name, on or off, and what else can be done with it. */
 export function InstalledRow({ row, href, onOpen, onTurn, onRepair, onRemove, dropHere = false, order }: InstalledRowProps) {
   const icon = (
     <>
@@ -29,15 +28,9 @@ export function InstalledRow({ row, href, onOpen, onTurn, onRepair, onRemove, dr
           <GripVertical size={18} strokeWidth={2} />
         </span>
       )}
-      {row.cover ? (
-        <span className="sx-set-cover">
-          <CourseCover course={row.cover} showBadgeSlot={false} showProgressLine={false} />
-        </span>
-      ) : (
-        <span className="sx-set-tool">
-          <Wrench size={20} strokeWidth={2} aria-hidden="true" />
-        </span>
-      )}
+      <span className="sx-set-cover">
+        <CourseCover course={row.cover} showProgressLine={false} />
+      </span>
     </>
   )
 
@@ -51,13 +44,6 @@ export function InstalledRow({ row, href, onOpen, onTurn, onRepair, onRemove, dr
 
   const end = (
     <>
-      {row.item && (
-        <Slot
-          id="extensions.row.actions@1"
-          model={{ record: row.item.record, isBroken: Boolean(row.brokenReason) }}
-          className="sx-set-slot"
-        />
-      )}
       {row.brokenReason ? (
         <Button size="compact" data-testid={`extension-repair-${row.id}`} onClick={() => onRepair(row)}>
           Repair

@@ -9,7 +9,6 @@ import {
 import { SOUND_STORAGE_KEY } from '../settings/settingsModel'
 import { SiteApp } from './site-app-warm'
 import { SiteWithCourses } from './testCourses'
-import { add, defineMod, registerMod, resetPartsRegistry } from '../slots/registry'
 import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 
@@ -42,7 +41,6 @@ beforeEach(() => {
   resetHasEverHadCourseForTest()
   resetSiteExtensionsForTest()
   window.scrollTo = vi.fn()
-  resetPartsRegistry()
   // Settings sit behind sign-in, so every test here is signed in.
   syncClerkUser({ uid: 'u-settings', displayName: 'Test Student', firstName: 'Test', provider: 'clerk' })
 })
@@ -51,7 +49,6 @@ afterEach(() => {
   cleanup()
   // The Create pop-up's store outlives a render; one test opens it.
   resetAccountStoreForTest()
-  resetPartsRegistry()
   vi.restoreAllMocks()
 })
 
@@ -133,7 +130,7 @@ describe('Settings, General (/settings)', () => {
 })
 
 describe('Settings, Courses (/settings/courses)', () => {
-  it('shows one next step when nothing is added, Browse Community for lessons, and Add Tools or Files opens in place', () => {
+  it('shows one next step when nothing is added, Browse Community for lessons, and Add a Course opens in place', () => {
     const loc = openSettings('/settings/courses')
     expect(screen.getByTestId('extensions-state-empty')).toBeTruthy()
     fireEvent.click(screen.getByTestId('settings-browse-community'))
@@ -267,9 +264,6 @@ describe('Add screen (/add)', () => {
     expect(screen.getByTestId('page-add')).toBeTruthy()
     expect(screen.getByTestId('add-from-file-trigger')).toBeTruthy()
     expect(screen.getByTestId('add-from-link-trigger')).toBeTruthy()
-    expect(screen.queryByTestId('add-search-row')).toBeNull()
-    expect(screen.queryByTestId('add-kind-filter')).toBeNull()
-    expect(screen.queryByTestId('add-card-sample-charts-that-tell-truth')).toBeNull()
     fireEvent.click(screen.getByTestId('add-browse-community'))
     expect(screen.getByTestId('page-community')).toBeTruthy()
   })
@@ -313,7 +307,7 @@ describe('Add screen (/add)', () => {
     fireEvent.change(screen.getByTestId('add-file-input'), { target: { files: [file] } })
     await waitFor(() => {
       expect(screen.getByTestId('add-import-error').textContent).toBe(
-        "This file isn't a Syntax course or tool. Choose another file.",
+        "This file isn't a Syntax course. Choose another file.",
       )
     })
     expect(screen.queryByTestId('add-import-preview')).toBeNull()
@@ -333,7 +327,7 @@ describe('Add screen (/add)', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('add-import-error').textContent).toBe(
-        "This file isn't a Syntax course or tool. Choose another file.",
+        "This file isn't a Syntax course. Choose another file.",
       )
     })
 
@@ -349,109 +343,61 @@ describe('Add screen (/add)', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('add-import-error').textContent).toBe(
-        "Couldn't read a course or tool from that link. Check the link and try again.",
+        "Couldn't read a course from that link. Check the link and try again.",
       )
     })
     expect(warnSpy).toHaveBeenCalled()
   })
 
-  it('renders offline and failed-catalogue states with exact plain words', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
-
-    const locOffline = memoryLocation({ path: '/add' })
-    render(<SiteApp channelOverride="dev" routerHook={locOffline.hook} isOfflineOverride={true} />)
-    const offlineState = screen.getByTestId('add-state-offline')
-    expect(within(offlineState).getByText("You're offline")).toBeTruthy()
-    expect(
-      within(offlineState).getByText(
-        'Finding courses and tools needs a connection. You can still add one from a file.',
-      ),
-    ).toBeTruthy()
-
-    cleanup()
-
-    const locFailed = memoryLocation({ path: '/add' })
-    render(
-      <SiteApp channelOverride="dev" routerHook={locFailed.hook} catalogStatusOverride="failed" />,
-    )
-    const failedState = screen.getByTestId('add-state-failed')
-    expect(within(failedState).getByText("Can't reach the list right now")).toBeTruthy()
-    expect(
-      within(failedState).getByText(
-        'Your Courses and tools still work. You can still add one from a file.',
-      ),
-    ).toBeTruthy()
-    expect(within(failedState).getByText('Try Again')).toBeTruthy()
-    expect(warnSpy).toHaveBeenCalled()
+  it('offline, a file still adds and a link says what it needs', () => {
+    const loc = memoryLocation({ path: '/add' })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} isOfflineOverride={true} />)
+    fireEvent.click(screen.getByTestId('add-from-link-trigger'))
+    expect(screen.getByTestId('add-link-offline-note').textContent).toBe('Needs a connection')
+    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.click(screen.getByTestId('add-from-file-trigger'))
+    expect(screen.getByTestId('add-file-input')).toBeTruthy()
   })
-})
 
-describe('Slot isolation across Settings, Courses, and Add', () => {
-  it('isolates throwing entries in settings.end, extensions.row.actions, and add.end', () => {
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-
-    installSiteExtension({
-      id: 'slot-test-tool',
-      kind: 'tool',
-      name: 'Slot Test Tool',
-      author: 'Syntax',
-      quietLine: 'Helper for testing row slots.',
-    })
-
-    function BrokenSlot(): never {
-      throw new Error('slot boom')
+  it('adds a course from a link', async () => {
+    const course = {
+      schemaVersion: 1, kind: 'course', id: 'from-a-link', name: 'From a Link',
+      lessons: [{ id: 'a', name: 'A', pages: [{ id: 'p', kind: 'text', input: { body: 'Hello.' } }] }],
     }
-    function HealthySlot() {
-      return <span data-testid="healthy-s6-slot">Healthy addition</span>
-    }
-
-    const cases = [
-      { path: '/settings', slot: 'settings.end@1', pageTestId: 'page-settings', label: 'Broken settings extra' },
-      {
-        path: '/settings/courses',
-        slot: 'extensions.row.actions@1',
-        pageTestId: 'page-settings',
-        label: 'Broken row action',
-      },
-      { path: '/add', slot: 'add.end@1', pageTestId: 'page-add', label: 'Broken add extra' },
-    ] as const
-
-    for (const testCase of cases) {
-      resetPartsRegistry()
-      registerMod(
-        defineMod({
-          id: `broken-${testCase.slot}`,
-          name: testCase.label,
-          contributions: [add(testCase.slot, BrokenSlot, { order: 1 })],
-        }),
-      )
-      registerMod(
-        defineMod({
-          id: `healthy-${testCase.slot}`,
-          name: 'Healthy extra',
-          contributions: [add(testCase.slot, HealthySlot, { order: 2 })],
-        }),
-      )
-
-      const loc = memoryLocation({ path: testCase.path })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(course))))
+    try {
+      const loc = memoryLocation({ path: '/add', record: true })
       render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
-
-      expect(screen.getByTestId(testCase.pageTestId)).toBeTruthy()
-      expect(screen.getByTestId(`mod-fault-broken-${testCase.slot}`).textContent).toContain(
-        testCase.label,
-      )
-      expect(screen.getAllByTestId('healthy-s6-slot').length).toBeGreaterThan(0)
-      cleanup()
+      fireEvent.click(screen.getByTestId('add-from-link-trigger'))
+      fireEvent.change(screen.getByTestId('add-link-input'), { target: { value: 'https://example.org/course.syntax' } })
+      fireEvent.submit(screen.getByTestId('add-link-input').closest('form')!)
+      fireEvent.click(await screen.findByTestId('add-import-add-only'))
+      expect(readInstalledExtensions().map(record => record.name)).toContain('From a Link')
+      expect(loc.history?.some(path => path.startsWith('/library'))).toBe(true)
+    } finally {
+      vi.unstubAllGlobals()
     }
+  })
 
-    const hasSlotErrorLog = errSpy.mock.calls.some(call => {
-      try {
-        const parsed = JSON.parse(String(call[0]))
-        return parsed.area === 'mods' && parsed.event === 'mod.render_crash'
-      } catch {
-        return false
-      }
-    })
-    expect(hasSlotErrorLog).toBe(true)
+  it('refuses a tool file, and keeps a tool saved by an older Syntax without showing it', async () => {
+    installSiteExtension({ id: 'old-tool', kind: 'tool', name: 'Old Tool', author: 'Someone', quietLine: 'From before.' })
+    installSiteExtension({ id: 'sketch-pad', kind: 'course', name: 'Sketch Pad', subject: 'Math', author: 'Syntax', quietLine: 'Drawing.' })
+    openSettings('/settings/courses')
+    expect(screen.queryByText('Old Tool')).toBeNull()
+    fireEvent.click(screen.getByTestId('extension-open-sketch-pad'))
+    fireEvent.click(screen.getByTestId('extension-remove-sketch-pad'))
+    fireEvent.click(screen.getByTestId('extensions-remove-dialog-confirm'))
+    expect(readInstalledExtensions().find(record => record.id === 'old-tool')?.kind).toBe('tool')
+    expect(localStorage.getItem('syntax.site.extensions.v1')).toContain('old-tool')
+    cleanup()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const loc = memoryLocation({ path: '/add' })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
+    fireEvent.click(screen.getByTestId('add-from-file-trigger'))
+    const text = JSON.stringify({ kind: 'tool', id: 'new-tool', name: 'New Tool' })
+    const file = new File([text], 'new-tool.json')
+    Object.defineProperty(file, 'text', { value: async () => text })
+    fireEvent.change(screen.getByTestId('add-file-input'), { target: { files: [file] } })
+    expect((await screen.findByTestId('add-import-error')).textContent).toBe("This file isn't a Syntax course. Choose another file.")
   })
 })

@@ -3,7 +3,6 @@ import { openHome, useHomeOpen } from '../shell/place'
 import { moving } from '../shell/travel'
 import { PLACES } from '../shell/placeList'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
-import { Part, Slot } from '../slots/Part'
 import { Arrive } from '../ui/loading'
 import { quietFocus } from '../ui/quietFocus'
 import { siteCourseToHomeItem } from './homeData'
@@ -19,7 +18,6 @@ const theMark = () => document.querySelector<HTMLElement>('.sx-home-mark')
 export interface HomeProps {
   open: boolean
   signedIn: boolean
-  firstName: string | null
   onNavigate: (path: string) => void
 }
 
@@ -27,7 +25,7 @@ export interface HomeProps {
  * Home: the landscape and the S. Pressed, the S comes apart, its two halves stand either side of the places, and the
  * ground rises with your courses on it. Pressed again, or with the arrow, Escape or the land, it goes back the way it came.
  */
-export function Home({ open, signedIn, firstName, onNavigate }: HomeProps) {
+export function Home({ open, signedIn, onNavigate }: HomeProps) {
   // Made the first time it is opened, and there from then on.
   const [there, setThere] = useState(open)
   if (open && !there) setThere(true)
@@ -39,7 +37,7 @@ export function Home({ open, signedIn, firstName, onNavigate }: HomeProps) {
       inert={!open || undefined}
       data-testid="page-home"
     >
-      <HomeStage active={open} onNavigate={onNavigate}><HomeInside signedIn={signedIn} firstName={firstName} onNavigate={onNavigate} /></HomeStage>
+      <HomeStage active={open} onNavigate={onNavigate}><HomeInside signedIn={signedIn} onNavigate={onNavigate} /></HomeStage>
     </div>
   )
 }
@@ -102,7 +100,7 @@ function HomeStage({ active, onNavigate, children }: Pick<HomeProps, 'onNavigate
 }
 
 /** What stands on Home. How open Home is changes nothing in it, so opening, closing and leaving Home never draw it again. */
-const HomeInside = memo(function HomeInside({ signedIn, firstName, onNavigate }: Omit<HomeProps, 'open'>) {
+const HomeInside = memo(function HomeInside({ signedIn, onNavigate }: Omit<HomeProps, 'open'>) {
   const home = useHome(signedIn)
   const openLesson = useOpenLesson(onNavigate)
   const { plan, status } = home
@@ -111,37 +109,23 @@ const HomeInside = memo(function HomeInside({ signedIn, firstName, onNavigate }:
   const others = status === 'empty'
     ? home.lessonsToAdd.slice(1).map(course => siteCourseToHomeItem(course, false))
     : plan.courses.filter(course => course.id !== lead?.course.id)
-  const model = {
-    courseCount: home.installed.length,
-    inProgressCount: home.installed.filter(course => course.completedLessons > 0 && course.completedLessons < course.totalLessons).length,
-    signedIn,
-    firstName,
-    offline: home.offline,
-    isLoading: home.state === 'coming',
-    onNavigate,
-  }
 
   return (
     <>
         <div className="sx-home-first" data-status={home.state === 'here' ? status : home.state} data-testid="home-first" onClick={(event: MouseEvent) => event.target === event.currentTarget && openHome(false)}>
-          <Part id="home.lead@1" model={model}>
-            <Arrive state={home.state} onTryAgain={home.refresh} label="Loading Your Courses" testId="home-waiting" shape={<div className="sx-home-lead is-waiting" />}>{lead ? (
-              <HomeLead lead={lead} eyebrow={first ? 'Start Here' : undefined} onOpen={() => openLesson(lead.course)} />
-            ) : (
-              <button type="button" className="sx-home-lead is-done" data-testid="home-all-finished" onClick={() => onNavigate('/community')}>
-                <strong><span data-line="words">You Finished Everything</span></strong>
-                <span>Find your next course</span>
-              </button>
-            )}</Arrive>
-          </Part>
-          <Slot id="home.after-lead@1" model={{}} />
+          <Arrive state={home.state} onTryAgain={home.refresh} label="Loading Your Courses" testId="home-waiting" shape={<div className="sx-home-lead is-waiting" />}>{lead ? (
+            <HomeLead lead={lead} eyebrow={first ? 'Start Here' : undefined} onOpen={() => openLesson(lead.course)} />
+          ) : (
+            <button type="button" className="sx-home-lead is-done" data-testid="home-all-finished" onClick={() => onNavigate('/community')}>
+              <strong><span data-line="words">You Finished Everything</span></strong>
+              <span>Find your next course</span>
+            </button>
+          )}</Arrive>
         </div>
         <div className="sx-home-ground">
           <div className="sx-home-ground-in">
             {home.state === 'here' && <HomeCourses courses={others} mine={status !== 'empty'} onOpen={openLesson} onNavigate={onNavigate} />}
             <HomeProgress onOpenProfile={() => onNavigate('/profile')} />
-            <Slot id="home.islands@1" model={model} />
-            <Slot id="home.end@1" model={{}} />
           </div>
         </div>
     </>

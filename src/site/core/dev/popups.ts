@@ -2,7 +2,6 @@
 export const POPUPS: readonly { name: string; from: string; stacks: boolean; files: readonly string[] }[] = [
   { name: 'Your Account', from: 'Profile', stacks: true, files: ['profile/AccountWindow.tsx'] },
   { name: 'Report a Problem', from: 'The profile menu, an error', stacks: true, files: ['core/logReportSheet.tsx'] },
-  { name: 'A Tool\'s Details', from: 'Add, in Settings', stacks: true, files: ['settings/AddToolSheet.tsx'] },
   { name: 'What\'s New', from: 'Itself, after an update', stacks: false, files: ['whatsNew/WhatsNew.tsx'] },
   { name: 'Accolades', from: 'Profile', stacks: false, files: ['accolades/AccoladesSheet.tsx'] },
   { name: 'Edit Profile', from: 'Profile', stacks: false, files: ['profile/EditProfile.tsx'] },

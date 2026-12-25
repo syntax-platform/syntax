@@ -12,7 +12,6 @@ import {
 } from 'react'
 import { Check } from 'lucide-react'
 import { useEscape } from '../../core/escape'
-import { Part } from '../../slots/Part'
 import { useOverlayPresence } from '../overlayPresence'
 import { Sheet } from '../sheet'
 import { usePhone } from '../useMedia'
@@ -73,11 +72,9 @@ function SheetMenu({ open, onClose, ariaLabel, title = ariaLabel, id, align = 'e
   return (
     // The sheet gives focus back to the button itself.
     <Sheet open={open} onClose={() => onClose(false)} title={title} initialFocusRef={rows}>
-      <Part id="ui.menu@1" model={{ open, align }}>
-        <div ref={rows} tabIndex={-1} id={id} role="menu" aria-label={ariaLabel} className={`sx-menu-sheet${className ? ` ${className}` : ''}`} data-testid={testId} onKeyDown={moveInMenu}>
-          {children}
-        </div>
-      </Part>
+      <div ref={rows} tabIndex={-1} id={id} role="menu" aria-label={ariaLabel} className={`sx-menu-sheet${className ? ` ${className}` : ''}`} data-testid={testId} onKeyDown={moveInMenu}>
+        {children}
+      </div>
     </Sheet>
   )
 }
@@ -183,27 +180,25 @@ function DeskMenu({
   const style = maxHeightPx ? ({ '--sx-menu-room': `${maxHeightPx}px` } as CSSProperties) : undefined
 
   return (
-    <Part id="ui.menu@1" model={{ open, align }}>
-      <div
-        ref={node => {
-          panelRef.current = node
-          presence.setNode(node)
-        }}
-        id={id}
-        role={open ? 'menu' : undefined}
-        aria-label={ariaLabel}
-        tabIndex={-1}
-        className={classes}
-        style={style}
-        data-state={presence.state}
-        data-sx-portal="true"
-        data-testid={testId}
-        onKeyDown={moveInMenu}
-        onAnimationEnd={presence.onAnimationEnd}
-      >
-        {children}
-      </div>
-    </Part>
+    <div
+      ref={node => {
+        panelRef.current = node
+        presence.setNode(node)
+      }}
+      id={id}
+      role={open ? 'menu' : undefined}
+      aria-label={ariaLabel}
+      tabIndex={-1}
+      className={classes}
+      style={style}
+      data-state={presence.state}
+      data-sx-portal="true"
+      data-testid={testId}
+      onKeyDown={moveInMenu}
+      onAnimationEnd={presence.onAnimationEnd}
+    >
+      {children}
+    </div>
   )
 }
 

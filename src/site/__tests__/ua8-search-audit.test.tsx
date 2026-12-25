@@ -4,7 +4,6 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { memoryLocation } from 'wouter/memory-location'
 import { resetSiteExtensionsForTest } from '../courses'
 import { SiteWithCourses } from './testCourses'
-import { resetPartsRegistry } from '../slots/registry'
 import { CourseCard } from '../ui/card'
 import { MenuPanel, MenuRadioItem } from '../ui/menu'
 import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
@@ -38,12 +37,10 @@ beforeEach(() => {
   resetHasEverHadCourseForTest()
   resetSiteExtensionsForTest()
   window.scrollTo = vi.fn()
-  resetPartsRegistry()
 })
 
 afterEach(() => {
   cleanup()
-  resetPartsRegistry()
   vi.restoreAllMocks()
 })
 

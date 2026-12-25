@@ -10,7 +10,6 @@ import type { RouteState } from '../frame/routeState'
 import { lazyPage } from '../lazyPage'
 import { LibraryPage } from '../library/LibraryPage'
 import { DevSemaSizes, SEMA_ON } from '../semaSwitch'
-import type { CatalogStatus } from '../settings/AddPage'
 import { PageWait } from '../ui/loading'
 import { NotHerePage } from './Placeholders'
 
@@ -51,7 +50,6 @@ export interface PageProps {
   course: SiteCourse | null
   inLibrary: boolean
   coursesComing: boolean
-  catalogStatus: CatalogStatus
   onRefreshCourses: () => void
   onNavigate: (path: string) => void
   onBack: () => void
@@ -100,7 +98,7 @@ export function SitePage({ dev, ...props }: PageProps & { dev: boolean }) {
   return <NotHerePage path={cleanPath} onNavigate={props.onNavigate} />
 }
 
-function Settings({ route, channel, isOffline, settings, catalogStatus, onRefreshCourses, onNavigate, onNotice, onActionNotice }: PageProps) {
+function Settings({ route, channel, isOffline, settings, onNavigate, onNotice, onActionNotice }: PageProps) {
   return (
     <SettingsPage
       section={route.settingsTab ?? 'general'}
@@ -116,7 +114,7 @@ function Settings({ route, channel, isOffline, settings, catalogStatus, onRefres
       onNavigate={onNavigate}
       addOpen={route.cleanPath === '/add'}
       onAddOpen={open => onNavigate(open ? '/add' : '/settings/courses')}
-      addSheet={<AddPage catalogStatus={catalogStatus} isOffline={isOffline} onRetryCatalog={onRefreshCourses} onNavigate={onNavigate} onNotice={onActionNotice} />}
+      addSheet={<AddPage isOffline={isOffline} onNavigate={onNavigate} onNotice={onActionNotice} />}
     />
   )
 }

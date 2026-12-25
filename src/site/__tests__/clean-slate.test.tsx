@@ -7,7 +7,6 @@ import {
 } from '../courses'
 import { SiteApp } from './site-app-warm'
 import { SiteWithCourses } from './testCourses'
-import { resetPartsRegistry } from '../slots/registry'
 import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 
@@ -54,12 +53,10 @@ beforeEach(() => {
   resetHasEverHadCourseForTest()
   resetSiteExtensionsForTest()
   window.scrollTo = vi.fn()
-  resetPartsRegistry()
 })
 
 afterEach(() => {
   cleanup()
-  resetPartsRegistry()
   vi.restoreAllMocks()
 })
 
