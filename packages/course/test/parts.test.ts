@@ -20,6 +20,7 @@ describe('question parts as page kinds', () => {
       'choose-points',
       'fill-gaps',
       'keypad',
+      'logic-gates',
       'match-pairs',
       'move-shape',
       'passage',
