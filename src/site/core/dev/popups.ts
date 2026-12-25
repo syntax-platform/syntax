@@ -10,6 +10,7 @@ export const POPUPS: readonly { name: string; from: string; stacks: boolean; fil
   { name: 'The workspace\'s side lists, on a phone', from: 'The workspace', stacks: false, files: ['create/workspace/Workspace.tsx'] },
   { name: 'The Passage', from: 'A question about it, in a lesson', stacks: false, files: ['lesson/parts/passage/LookBack.tsx'] },
   { name: 'Keyboard Shortcuts', from: 'A lesson\'s menu', stacks: false, files: ['lesson/screen/LessonMenu.tsx'] },
+  { name: 'Answer', from: 'A long answer in a lesson', stacks: false, files: ['lesson/parts/core/LongAnswers.tsx'] },
   { name: 'The card you earned, on a phone', from: 'The end of a course, the Library', stacks: false, files: ['library/medal/MedalOverlay.tsx'] },
   { name: 'Menus and filters, on a phone', from: 'Their buttons', stacks: false, files: ['ui/menu/Menu.tsx', 'shell/ShellBar.tsx', 'create/flow/FlowPanel.tsx'] },
   { name: 'Questions, like Delete This?', from: 'Anywhere', stacks: false, files: ['ui/dialog/ConfirmDialog.tsx'] },

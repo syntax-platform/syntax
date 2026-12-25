@@ -12,7 +12,7 @@ import { ownsEnter } from '../../lesson/screen/ownEnter'
 import { pageArrives } from '../../lesson/screen/moves'
 import { Note, noteFor, type NoteWords } from '../../lesson/screen/Note'
 import { Steps } from '../../lesson/screen/Steps'
-import { pageContext, renderPage, taskLine, useCodeButton } from '../../course/pages'
+import { pageContext, renderPage, useCodeButton } from '../../course/pages'
 import type { PageTurn, PageWork } from '../../course/pageTypes'
 import { dipKey, Key } from '../../ui/key'
 import type { Writing } from './cardState'
@@ -177,7 +177,6 @@ export function LessonPlayer({
       key.current?.focus({ preventScroll: true })
     } } : null
   const label = arriving ? 'Check' : ended && !onNextLesson ? end?.label : turn?.next && button === 'Continue' ? 'Next Page' : runs && asks ? runs : button
-  const task = page && taskLine(page)
 
   return (
     <section
@@ -218,7 +217,7 @@ export function LessonPlayer({
                     <button type="button" className="sx-lesson-quiet" onClick={noCode.press}>{noCode.label}</button>
                   </p>
                 ) : null}
-                {reading.repeat || task ? <p className="sx-lesson-task">{reading.repeat ? 'One more go at this' : task}</p> : null}
+                {reading.repeat ? <p className="sx-lesson-task">One more go at this</p> : null}
                 <PassageCard pages={pages} page={page} onOpen={open} />
                 {old && showWas ? (
                   <div className="sx-lesson-page" key={`${pageKey}-was`} inert data-testid="page-before">
@@ -270,7 +269,7 @@ function Arriving({ writing }: { writing: Writing }) {
       </div>
       {writing.choices.length ? (
         <div className="sx-page-choices">
-          {writing.choices.map((label, i) => <AnswerTile key={i} role="radio" look={undefined} testId={`arriving-choice-${i}`} checked={false} onPress={() => {}}><Rich text={label} /></AnswerTile>)}
+          {writing.choices.map((label, i) => <AnswerTile key={i} role="radio" look={undefined} testId={`arriving-choice-${i}`} checked={false} onPress={() => {}} label={label} />)}
         </div>
       ) : null}
     </div>

@@ -1,0 +1,80 @@
+/* The answers of a question. A short answer is a big card and a longer one a line to read. */
+.sx-page-choice { user-select: none; -webkit-user-select: none; }
+
+/* The sign stands inside the tile, at the end of its line. Hung on the corner, a cross says "close". */
+.sx-page-choice > .sx-key-mark { box-shadow: none; }
+/* Its place is kept from the start, so no word moves to another line when the answer is judged. */
+.sx-lesson-page .sx-page-choices:not([data-pair]) .sx-page-choice.sx-key-tile { padding-right: 50px; }
+.sx-page-choices:not([data-pair]) .sx-page-choice > .sx-key-mark { top: calc(50% - 12px); right: 16px; }
+.sx-page-choices[data-pair] .sx-page-choice > .sx-key-mark { top: 8px; right: 8px; }
+
+@media (min-width: 640px) {
+  .sx-lesson-page .sx-page-choices:not([data-pair]) .sx-page-choice { padding-left: 24px; }
+  /* Five long ones still stand on one screen. */
+  .sx-page-choices:not([data-pair]):has(> :nth-child(5)) { --lesson-near: 8px; }
+  .sx-lesson-page .sx-page-choices:not([data-pair]):has(> :nth-child(5)) .sx-page-choice.sx-key-tile { padding-block: 10px; }
+  .sx-lesson-page .sx-page-choices[data-pair] .sx-page-choice { --tile-h: calc(var(--lesson-tall) * 1.45); font-size: calc(var(--words) * 1.3); }
+}
+
+/* Three cards stand in one row, or under each other on a phone, so none is left over. */
+.sx-page-choices[data-pair][data-pair='three'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 639px) {
+  .sx-page-choices[data-pair][data-pair='three'] { grid-template-columns: minmax(0, 1fr); }
+  .sx-lesson-page .sx-page-choices[data-pair='three'] .sx-page-choice.sx-key-tile { font-size: var(--say); }
+}
+
+/* Short answers of a list stand on the middle line. Beside a box to tick they start at the box. */
+.sx-page-choices[role='radiogroup'][data-middle] .sx-page-choice.sx-key-tile { padding-inline: 50px; text-align: center; }
+
+/* Lines of code stay lines, with the step in of each. */
+.sx-page-choice-words, .sx-match-words, .sx-answer-large p { white-space: pre-wrap; }
+.sx-page-choice-words .sx-code[data-short], .sx-match-words .sx-code[data-short], .sx-answer-large .sx-code[data-short] { white-space: pre; }
+
+/* A tile and, beside it, the button that opens its answer. They are pressed apart and stand as one. */
+.sx-answer { position: relative; display: grid; min-width: 0; }
+.sx-lesson-page .sx-page-choices .sx-answer[data-cut] > .sx-page-choice.sx-key-tile { align-items: flex-start; padding-right: 54px; }
+.sx-lesson-page .sx-page-choices[data-measuring] .sx-answer > .sx-page-choice.sx-key-tile { padding-right: 54px; }
+.sx-page-choices:not([data-pair]) .sx-answer[data-cut] > .sx-page-choice > .sx-key-mark { position: absolute; top: 12px; right: 14px; }
+.sx-answer-open {
+  position: absolute;
+  right: 4px;
+  bottom: 7px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--sx-ink-muted);
+  cursor: pointer;
+  transition: transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1);
+}
+.sx-answer-open svg { width: 19px; height: 19px; stroke-width: 2.2; transition: transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1); }
+@media (hover: hover) {
+  .sx-answer-open:hover { background: color-mix(in srgb, currentColor 12%, transparent); color: var(--sx-ink); }
+  .sx-answer-open:hover svg { transform: scale(1.14); }
+}
+.sx-answer-open:active svg { transform: scale(0.9); }
+.sx-answer-open:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: -2px; color: var(--sx-ink); }
+.sx-page-choice:not([aria-disabled='true']):active + .sx-answer-open { transform: translateY(3px); transition-duration: 60ms; }
+.sx-page-choice[data-look='right'] + .sx-answer-open { color: var(--sx-right-text); animation: sx-key-rise 320ms cubic-bezier(0.2, 1.4, 0.4, 1); }
+.sx-page-choice[data-look='again'] + .sx-answer-open { color: var(--sx-again-text); animation: sx-key-shake 420ms linear; }
+
+/* The answer by itself, large and calm. On a computer the window is a canvas, with the words in the middle of its height. */
+.sx-answer-large { display: flex; gap: 16px; width: 100%; margin: auto 0; padding-block: 8px 12px; }
+.sx-answer-large p { margin: 0; min-width: 0; font-size: var(--say); line-height: 1.42; font-weight: 500; letter-spacing: -0.012em; text-wrap: pretty; overflow-wrap: anywhere; }
+.sx-answer-large[data-look='right'] p { color: var(--sx-right-text); }
+.sx-answer-large > .sx-key-mark { position: static; flex: none; margin-top: 0.4em; box-shadow: none; }
+@media (min-width: 640px) {
+  .sx-sheet:has(.sx-answer-large) .sx-sheet-body { min-height: min(300px, 40vh); }
+  .sx-sheet:has(.sx-answer-large) .sx-sheet-foot { justify-content: center; border: 0; padding-bottom: 28px; }
+}
+@media (max-width: 639px) {
+  .sx-answer-large p { font-size: 22px; line-height: 1.48; }
+  .sx-sheet:has(.sx-answer-large) .sx-sheet-foot { border: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sx-answer-open, .sx-answer-open svg { transition: none; animation: none !important; }
+}

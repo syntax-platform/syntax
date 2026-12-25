@@ -147,7 +147,7 @@ export const chooseOneKind: KindDeclaration<{
     .object({
       prompt: z.string().min(1, 'The question cannot be empty.').max(400),
       choices: z
-        .array(z.object({ id: z.string().min(1), label: z.string().min(1).max(120), hint: z.string().min(1).max(200).optional() }).strict())
+        .array(z.object({ id: z.string().min(1), label: z.string().min(1).max(400, 'A choice is at most 400 characters. A few words is best.'), hint: z.string().min(1).max(200).optional() }).strict())
         .min(2, 'Give at least two choices.')
         .max(5, 'Give at most five choices.'),
       answer: z.string().min(1, 'Name the right choice by its id in "answer".'),
