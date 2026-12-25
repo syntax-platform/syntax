@@ -1,19 +1,16 @@
 /* A lesson's pages: the words and the answers. The answers' material is ui/key. */
 
-/* What is asked is the loudest thing on the page. Nothing small stands over it: the facts it needs are
-   under it, in the size a text is read in. */
+/* What is asked is a sentence at the left edge of what is handled, in the size a text is read in. The thing itself is loud. */
+.sx-lesson { --story: 18px; }
+@media (min-width: 640px) { .sx-lesson { --story: 21px; } }
 .sx-question { display: flex; flex-direction: column; gap: 10px; }
 .sx-page-prompt,
 .sx-page-facts,
 .sx-page-how,
 .sx-page-text p { margin: 0; }
-.sx-page-prompt { font-size: var(--say); line-height: 1.25; font-weight: 600; letter-spacing: -0.018em; text-align: center; text-wrap: balance; }
-.sx-page-prompt:is([data-long], [data-read]) { font-size: var(--read); line-height: 1.5; font-weight: 500; letter-spacing: normal; text-align: left; text-wrap: pretty; }
-:is(.sx-page-facts, .sx-page-how) { font-size: var(--read); line-height: 1.5; text-align: center; text-wrap: balance; }
-/* Words that start at one edge take the question over them along. */
+.sx-page-prompt { font-size: var(--story, 18px); line-height: 1.5; font-weight: 500; text-wrap: pretty; }
+:is(.sx-page-facts, .sx-page-how) { font-size: var(--story, 18px); line-height: 1.5; text-wrap: pretty; }
 .sx-page-how { color: color-mix(in srgb, var(--sx-ink-muted) 65%, var(--sx-ink)); }
-.sx-page-facts[data-read],
-.sx-question[data-read] > * { text-align: left; text-wrap: pretty; }
 .sx-page-text { display: flex; flex-direction: column; gap: 12px; margin: 0; font-size: var(--read); line-height: 1.55; text-wrap: pretty; }
 .sx-page-facts strong { font-weight: 600; }
 .sx-page-text strong { font-weight: 650; }

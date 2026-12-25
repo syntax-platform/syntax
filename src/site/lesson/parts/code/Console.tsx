@@ -1,6 +1,6 @@
 // The console: what a program prints, the program with its holes, and the keys that fill them, as one thing.
 // It only shows what it is given. RunCode.tsx and ProgramView.tsx decide what that is.
-import { useLayoutEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, ChevronLeft, ChevronRight, Delete, Play, X } from 'lucide-react'
 import { aroundHoles, holeOptions, type RunCodeInput, type RunCodePut } from '@syntax-platform/course'
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
@@ -46,10 +46,12 @@ interface OutputProps {
   /** Said on the screen in place of what was printed. */
   said?: string | null
   onLine?: (line: number) => void
+  /** How many lines it has room for. Left out where a learner's own program may print any number. */
+  rows?: number
   action?: ReactNode
 }
 
-export function Output({ open, printed, wanted = null, said, onLine, action }: OutputProps) {
+export function Output({ open, printed, wanted = null, said, onLine, rows, action }: OutputProps) {
   const screen = useRef<HTMLOListElement>(null)
   const off = wanted ? apart(printed, wanted) : Infinity
   const never = !!wanted && off === printed.length && off < wanted.length
@@ -64,7 +66,7 @@ export function Output({ open, printed, wanted = null, said, onLine, action }: O
       <p className="sx-output-name" aria-hidden="true">Output</p>
       {action}
       {open ? (
-        <ol ref={screen} className="sx-output-screen">
+        <ol ref={screen} className="sx-output-screen" style={rows ? { '--rows': Math.min(5, Math.max(1, rows)) } as CSSProperties : undefined}>
           {said ? <li className="sx-output-said">{said}</li> : null}
           {printed.map((line, i) => (
             <li key={i} data-off={i === off || undefined}>

@@ -18,7 +18,6 @@
 /* Names too long for one line are set smaller, over two. */
 .sx-clues[data-long] .sx-tile-face { padding: 0 10px; font-size: 15px; line-height: 17px; white-space: normal; text-wrap: balance; text-align: center; }
 .sx-clues[data-long] .sx-tiles-tray .sx-tile-face { max-width: 200px; }
-.sx-clues .sx-tiles-foot { margin-top: -10px; }
 
 .sx-clues .sx-tiles[data-mark='right'] .sx-space > .sx-tile-face[data-live] { border-color: var(--good); background: var(--good-wash); }
 .sx-clues .sx-tiles[data-mark='answer'] .sx-space > .sx-tile-face[data-live] { border-color: var(--ink); }
@@ -36,3 +35,6 @@
   .sx-clues .sx-tiles:not([data-mark='none'], [data-carrying]) .sx-tiles-tray { display: none; }
   .sx-clues .sx-tiles { gap: calc(var(--lesson-room) * 2 - 8px); }
 }
+/* The board and its tray are drawn as they are for a line of maths. */
+.sx-clues .sx-tile-face { height: 40px; border-bottom-width: 4px; border-radius: 7px; font-size: 17px; }
+.sx-clues :is(.sx-space, .sx-space::before, .sx-tile) { border-radius: 7px; }
