@@ -6,7 +6,7 @@ import { DESIGNED_GRAPHS, LessonEngine, motionPage, type DesignedGraph, type Les
 import { logInfo, logWarn } from '../../core/log'
 import { MedalOverlay } from '../../library/medal/MedalOverlay'
 import { siteCourseKinds } from '../../course/kinds'
-import { canDrawPage, pageContext, renderPage, taskLine } from '../../course/pages'
+import { canDrawPage, pageContext, renderPage, taskLine, useCodeButton } from '../../course/pages'
 import { courseColorVars } from '../../home/HomeDecor'
 import { recordCourseProgressOpened, type SiteCourse } from '../../courses'
 import { deviceProgress } from '../../courses/progress'
@@ -18,7 +18,6 @@ import { Note, noteFor, type NoteWords } from './Note'
 import { useFittedPage } from './fit'
 import { pageLeaves, pageArrives, showAnswers, useHeldPlace } from './moves'
 import type { PageWork } from '../../course/pageTypes'
-import { useLab } from '../../core/labs'
 import { useKeyboardRoom } from '../../ui/useKeyboardRoom'
 import { SiteToaster } from '../../notice/SiteToaster'
 import { playLessonSound } from './sound'
@@ -76,7 +75,7 @@ export function LessonScreen({
   const ended = phase === 'done'
   const empty = phase === 'empty'
   /** Code is run by the lesson's own button, and running it is how it is checked. */
-  const runs = useLab('oneRunButton') && page?.kind === 'write-code'
+  const runs = useCodeButton(page)
   const pageKey = `${page?.id ?? phase}-${reading.visit}`
   const hintOpen = hintAt !== null
   const openHint = (at: number | null) => {
@@ -283,8 +282,8 @@ export function LessonScreen({
   const label = retryFinish ? 'Try Saving Again'
     : empty || (button === 'Finish Course' && !allFinished) ? backLabel
     : button === 'Finish Course' ? 'See Your Card'
-    : runs && (button === 'Check' || button === 'Try Again') ? 'Run' : button
-  const waiting = button === 'Check' && !reading.canCheck && !runs
+    : runs && (button === 'Check' || button === 'Try Again') ? runs : button
+  const waiting = button === 'Check' && !reading.canCheck && runs !== 'Run'
   const canHint = hints.length > 0 && (phase === 'ask' || phase === 'hint')
 
   return (

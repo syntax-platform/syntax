@@ -3,9 +3,9 @@
 
 import { pythonInWords } from './python-words.js'
 
-export type RunLanguage = 'javascript' | 'typescript' | 'python'
+export type RunLanguage = 'javascript' | 'typescript' | 'python' | 'html'
 export type Given = Record<string, string | number | boolean>
-export interface CodeTest { when?: Given; types?: readonly string[]; run?: string; gives?: unknown; prints?: string; hint?: string }
+export interface CodeTest { when?: Given; types?: readonly string[]; run?: string; gives?: unknown; prints?: string; hint?: string; find?: string; count?: number; text?: string; has?: Record<string, string>; style?: Record<string, string> }
 
 /** The part of a write-code page that running it needs. */
 export interface CodeTask {
@@ -25,6 +25,8 @@ export interface RawTest {
   wanted: string | null
   printed: string | null
   stopped: Stopped | null
+  /** Why it did not pass, where what ran it can say so better than its numbers. */
+  said?: string
 }
 
 /** What the harness answers. A program that was cut off has the tests it finished and `stopped.name` "TimeLimit". */
@@ -67,7 +69,7 @@ export function stoppedInWords(stopped: Stopped, source = '', language: RunLangu
     const loops = source.split('\n').flatMap((text, i) => (/\b(while|for)\b/.test(text) ? [i + 1] : []))
     return `The program was still running, so it was stopped. ${loops.length === 1 ? `Does the loop on line ${loops[0]} ever end?` : 'Look for a loop that never ends.'}`
   }
-  if (name === 'NoRunner') return message
+  if (name === 'NoRunner' || name === 'Page') return message
   if (language === 'python') return pythonInWords(stopped, source)
   const missing = /^(?:Can't find variable: (\S+)|'?([\w$]+)'? is not defined)/.exec(message)
   if (missing) return `There is no ${tick(missing[1] ?? missing[2]!)}${where}. Check its spelling, or make it first with \`let\` or \`const\`.`
@@ -93,6 +95,7 @@ const printedText = (text: string) => text.split('\n').map(line => line.trimEnd(
 
 /** Why one test did not pass, in one or two sentences. */
 export function testInWords(test: CodeTest, result: RawTest, source = '', language: RunLanguage = 'javascript'): string {
+  if (result.said) return result.said
   if (result.stopped) return stoppedInWords(result.stopped, source, language)
   const when = Object.entries(test.when ?? {}).map(([name, value]) => `${tick(name)} is ${tick(written(value, language))}`).concat(test.types?.length ? `${test.types.map(tick).join(', then ')} is typed` : []).join(' and ')
   const what = test.run ? tick(test.run) : when ? 'the program' : 'The program'
@@ -129,7 +132,7 @@ export function readRun(task: CodeTask, code: string, raw: RawRun): CodeRun {
   else if (!right) {
     const at = raw.tests.findIndex(test => !test.ok)
     const words = task.tests[at]?.hint ?? (raw.tests[at] ? testInWords(task.tests[at]!, raw.tests[at], source, task.language) : '')
-    note = `${passed ? `${passed} of ${task.tests.length} tests pass. ` : ''}${words}`
+    note = `${passed && task.language !== 'html' ? `${passed} of ${task.tests.length} tests pass. ` : ''}${words}`
   }
   return { ...raw, code, right, passed, note }
 }

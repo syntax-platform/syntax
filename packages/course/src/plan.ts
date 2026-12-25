@@ -345,6 +345,7 @@ export const lessonFixes = {
   'not-drawn': 'Every control is a switch with only a name, and every lamp says which must be on. Send "controls": [{"name": "key"}, {"name": "wire"}], "results": [{"name": "bulb", "formula": "key and wire"}], "goal": "bulb". For amounts, take "circuit" out.',
   'slides-again': 'Add "cover": true to this page: the results stay hidden until Check, so the learner has to work it out.',
   'copies-number': 'Keep one such page. Make this one a number to work out: ask for the total, for what is left, or for what it is after something changes.',
+  'not-asked-for': 'Put the exact words or value in the prompt, in backticks. Or take them out of the test.',
   'one-case': 'Put the values in "above", one line each, such as let age = 8, or age = 8 in Python. Give one test for each case: {"prints": "Child"} and {"when": {"age": 30}, "prints": "Adult"}. A Python program that asks gets a test for each thing typed: {"types": ["Paris"], "prints": "Yes!"}.',
   'yes-or-no': 'Give the formula of something real that changes: a price, a current, a time. A lamp that is on or off is a test by itself: key and wire. For clues, an order or a match use solve-clues.',
   'told-not-held': 'Take that control out and write its number in the formula. Or leave its number out of the question, so the learner finds it.',
@@ -442,6 +443,10 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   })
   pages.forEach((page, n) => page.kind === 'change-and-see' && poorToTry(page.input).forEach(({ code, message }) => add(n, code, message)))
   pages.forEach((page, n) => page.kind === 'write-code' && triesOneCase(page.input) && add(n, 'one-case', 'Every test runs the program with the same values, so printing the answer passes without working it out.'))
+  pages.forEach((page, n) => {
+    const unsaid = page.kind === 'write-code' ? notAskedFor(page) : null
+    if (unsaid) add(n, 'not-asked-for', `A test wants "${unsaid}", and the learner is never told so.`)
+  })
   const copied = pages.filter(copiesNumber)
   for (const page of copied.slice(1)) add(pages.indexOf(page), 'copies-number', `The answer stands on the page already, as on page ${pages.indexOf(copied[0]!) + 1}, so the learner copies it.`)
   const slides = pages.filter(page => page.kind === 'change-and-see' && slidesTo(page.input))
@@ -516,9 +521,18 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   return problems
 }
 
+/** Something a test of a web page looks for that stands nowhere on the lesson page. */
+function notAskedFor(page: PageDoc): string | null {
+  const { prompt = '', above = '', code = '', below = '', tests = [] } = page.input as { prompt?: string; above?: string; code?: string; below?: string; tests?: { text?: string; has?: Record<string, string>; style?: Record<string, string> }[] }
+  const told = [prompt, above, code, below, JSON.stringify(page.before ?? [])].join('\n').toLowerCase().replace(/\s+/g, ' ')
+  const wanted = tests.flatMap(({ text = '', has = {}, style = {} }) => [text, ...Object.values(has), ...Object.values(style)])
+  return wanted.find(value => value.trim() && !told.includes(value.trim().toLowerCase().replace(/\s+/g, ' '))) ?? null
+}
+
 /** Code that decides, or uses a value it was given, tried with one set of values only. */
 function triesOneCase(input: unknown): boolean {
-  const { above = '', solution = '', tests = [] } = input as { above?: string; solution?: string; tests?: { when?: object; types?: string[]; run?: string }[] }
+  const { language, above = '', solution = '', tests = [] } = input as { language?: string; above?: string; solution?: string; tests?: { when?: object; types?: string[]; run?: string }[] }
+  if (language === 'html') return false
   if (tests.some(test => test.run || Object.keys(test.when ?? {}).length) || new Set(tests.map(({ types }) => types?.join('\n'))).size > 1) return false
   const names = solution.split(/[^\w$]+/)
   // One it only writes over, as in "price = 4", comes out the same whatever it was.
@@ -606,15 +620,25 @@ export const ASKING_PAGE = {
   tests: [{ types: ['Paris'], prints: 'Yes!' }, { types: ['Rome'], prints: 'No' }, { types: ['paris'], prints: 'No', hint: 'A small p is another letter to Python. Compare with "Paris".' }],
   why: '`==` compares what was typed with "Paris", and only one of the two blocks runs.',
 }
-const RUNS_HERE = /python|javascript|typescript|\b(?:js|ts|react|node)\b/i
+/** And a web page, which is looked at instead of run. */
+export const SITE_PAGE = {
+  prompt: 'Add a link that says `Our menu` and leads to `menu.html`.', language: 'html', above: '<h1>Daily Bread</h1>\n<p>Baked at 6 every morning.</p>', code: '<!-- Write the link here -->',
+  solution: '<a href="menu.html">Our menu</a>',
+  tests: [{ find: 'a', text: 'Our menu', hint: 'What people press goes between the two tags.' }, { find: 'a', has: { href: 'menu.html' }, hint: 'Where it leads goes in `href`, inside the first tag.' }],
+  why: 'The words between the tags are what people see, and `href` says where a press leads.',
+}
+const WRITES_SITE = 'to write a web page, HTML with its CSS in a <style>. The learner sees the page as they type. A test looks at it: find with text, has, count: 3, or style: {color: "brown"}. Every value a test wants stands in the prompt'
+const PROGRAMS = /python|javascript|typescript|\b(?:js|ts|react|node)\b/i
+const SITES = /\bhtml|\bcss\b|\bweb ?(?:page|site|dev)/i
 
 /** The kinds of page. The whole lesson beneath shows most of them in use, so only the others bring an example. */
 function kindsText(kinds: KindRegistry, { subject, topic }: Pick<Plan, 'subject' | 'topic'>): string {
   const shown = new Set(EXAMPLE_LESSONS[subject].pages.map(page => page.kind))
-  return kinds.list().filter(({ kind }) => !LEAVE_OUT[subject]?.includes(kind) && (kind !== 'write-code' || RUNS_HERE.test(topic))).map(({ kind, purpose, example }) => {
+  return kinds.list().filter(({ kind }) => !LEAVE_OUT[subject]?.includes(kind) && (kind !== 'write-code' || PROGRAMS.test(topic) || SITES.test(topic))).map(({ kind, purpose, example }) => {
     const line = `- ${kind}: ${USEFUL[kind] ?? purpose}`
     if (kind === 'change-and-see' && CIRCUITS.test(topic)) return `${line}\n${CIRCUIT_PAGES.map(input => `  ${asWritten({ kind, input })}`).join('\n')}`
     if (kind === 'change-and-see' && CHANCES.test(topic)) return `${line}. play tries a chance out 20 times\n  ${asWritten({ kind, input: CHANCE_PAGE })}`
+    if (kind === 'write-code' && !PROGRAMS.test(topic)) return `- ${kind}: ${WRITES_SITE}\n  ${asWritten({ kind, input: reasonFirst(SITE_PAGE) })}`
     if (kind === 'write-code') return `${line}\n  ${asWritten({ kind, input: reasonFirst(/python/i.test(topic) ? ASKING_PAGE : PROGRAM_PAGE) })}`
     if (shown.has(kind)) return line
     if (LOOKED_UP[subject]?.includes(kind)) return `${line}. Call read_kind before you use it`

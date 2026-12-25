@@ -1,5 +1,53 @@
 [
   {
+    "id": "v0.2.37",
+    "version": "v0.2.37",
+    "date": "2026-12-25",
+    "name": "Make a Web Page",
+    "intro": "Write a web page inside a lesson and watch it change as you type.",
+    "banner": {
+      "place": "desert-sun",
+      "word": "HTML"
+    },
+    "noPicture": "Web page lessons show inside courses that are made from now on.",
+    "parts": [
+      {
+        "title": "Code Lessons",
+        "points": [
+          {
+            "lead": "Your page, live.",
+            "text": "Every tag and color shows at once. Check tells you what is still missing."
+          },
+          {
+            "lead": "Yours to keep.",
+            "text": "Finish a whole page and save it as a real file."
+          },
+          {
+            "lead": "Mistakes in plain words.",
+            "text": "A tag left open or a missing quote is named, with its line."
+          },
+          {
+            "lead": "Wrong runs are free.",
+            "text": "Try as often as you like. Only getting it right counts."
+          },
+          {
+            "lead": "Where to find them.",
+            "text": "In courses an AI makes on the Beta site first."
+          }
+        ]
+      },
+      {
+        "title": "On iPhone",
+        "points": [
+          {
+            "lead": "Typing in a lesson.",
+            "text": "The empty strip over the keyboard is gone."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.36",
     "version": "v0.2.36",
     "date": "2026-12-25",

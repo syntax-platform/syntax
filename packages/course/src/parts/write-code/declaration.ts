@@ -6,12 +6,14 @@ import { advice } from '../../problems.js'
 import { checkNotes, CodeNotes } from '../core/code.js'
 import { inOrder, shortHash } from '../core/signature.js'
 import { wholeCode, type CodeTest as Test } from '../code/run.js'
+import { readSelector } from '../code/web.js'
 
-export const RUN_LANGUAGES = ['javascript', 'typescript', 'python'] as const
+export const RUN_LANGUAGES = ['javascript', 'typescript', 'python', 'html'] as const
 export const CODE_LIMIT = 6000
 
 export const writeCodeFixes = {
   'code-test-empty': 'Give the test "gives", "prints" or both.',
+  'page-test': 'Say what is on the finished page: {"find": "h1", "text": "Daily Bread"}, {"find": "ul li", "count": 3}, {"find": "a", "has": {"href": "menu.html"}} or {"find": "h1", "style": {"color": "brown"}}.',
   'code-test-no-run': 'Add "run": the expression whose value "gives" is compared with.',
   'code-when-not-above': 'Put a line such as `let age = 8`, or `age = 8` in Python, in "above". A test with "when": {"age": 30} then runs the program with 30 in its place.',
   'code-not-run': 'Run syntax-course work on the course. It runs the solution and writes "worked".',
@@ -29,8 +31,24 @@ export const CodeTest = z.strictObject({
   gives: z.unknown().optional().describe('The exact value "run" should give, as JSON: 8, "Hi", [1, 2], true or null.'),
   prints: z.string().max(1000).optional()
     .describe('What should be printed, with "\\n" between lines. With "run", only what that call prints; without it, all the program prints.'),
+  find: z.string().trim().min(1).max(80).optional()
+    .describe('For "html" only: what to look for on the page, such as "h1", "ul li" or ".price". Alone, it has to be there.'),
+  count: z.number().int().min(0).max(50).optional().describe('With "find": how many there should be.'),
+  text: z.string().max(200).optional().describe('With "find": what it says, exactly. Put it in the question too.'),
+  has: z.record(z.string(), z.string().max(200)).optional().describe('With "find": its attributes, such as {"href": "menu.html"}.'),
+  style: z.record(z.string(), z.string().max(80)).optional().describe('With "find": how CSS makes it look, such as {"color": "brown"}. Give the value the question asks for.'),
   hint: z.string().trim().min(1).max(200).optional().describe('What to tell a learner whose code does not pass this test. Name the likely mistake.'),
 }).superRefine((test, ctx) => {
+  if (test.find !== undefined) {
+    const mixed = (['when', 'types', 'run', 'gives', 'prints'] as const).find(name => name in test)
+    if (mixed) ctx.addIssue({ code: 'custom', params: advice(writeCodeFixes, 'page-test'), path: [mixed], message: `"${mixed}" is for a program. A test with "find" looks at a page.` })
+    if (test.find.split(',').some(one => !readSelector(one.trim()))) ctx.addIssue({ code: 'custom', params: advice(writeCodeFixes, 'page-test'), path: ['find'], message: '"find" takes tags, .classes, #ids and [attributes], one inside another: "ul li", ".price".' })
+    return
+  }
+  if (['count', 'text', 'has', 'style'].some(name => name in test)) {
+    ctx.addIssue({ code: 'custom', params: advice(writeCodeFixes, 'page-test'), path: ['find'], message: '"count", "text", "has" and "style" are about something on a page, and there is no "find".' })
+    return
+  }
   if (!('gives' in test) && test.prints === undefined) {
     ctx.addIssue({ code: 'custom', params: advice(writeCodeFixes, 'code-test-empty'), message: 'A test needs "gives" (the value) or "prints" (the text).' })
   }
@@ -42,8 +60,8 @@ export const CodeTest = z.strictObject({
 const shape = {
   prompt: z.string().min(1, 'The question cannot be empty.').max(600)
     .describe('What to write, in one to three short sentences. Name the function or variable in backticks.'),
-  language: z.enum(RUN_LANGUAGES, { message: 'write-code runs "javascript", "typescript" and "python". For another language use read-code, which shows and explains it.' })
-    .describe('"javascript", "typescript" or "python": the ones that run here. For another language use read-code, which shows and explains it.'),
+  language: z.enum(RUN_LANGUAGES, { message: 'write-code runs "javascript", "typescript", "python" and "html" (CSS goes in its <style>). For another language use read-code, which shows and explains it.' })
+    .describe('"javascript", "typescript", "python" or "html" (with CSS in a <style>): the ones that run here. For another language use read-code, which shows and explains it.'),
   above: z.string().max(2000).optional().describe('Code fixed above the learner\'s part. They see it and cannot change it.'),
   code: z.string().max(CODE_LIMIT).describe('What the learner starts with and may change. Leave a comment where they should write.'),
   below: z.string().max(2000).optional().describe('Code fixed below the learner\'s part.'),
@@ -65,6 +83,9 @@ export const startingCode = (input: Pick<Written, 'above' | 'code' | 'below'>) =
 const pointsRight = (input: Written, ctx: z.core.$RefinementCtx) => {
   checkNotes(startingCode(input), input.notes, ctx)
   input.tests.forEach((test, n) => {
+    if ((input.language === 'html') !== (test.find !== undefined)) {
+      ctx.addIssue({ code: 'custom', params: advice(writeCodeFixes, input.language === 'html' ? 'page-test' : 'code-test-empty'), path: ['tests', n], message: input.language === 'html' ? 'A page is tested with "find".' : '"find" looks at a web page, and this is a program.' })
+    }
     const missing = Object.keys(test.when ?? {}).find(name => !valuesIn(input.above).includes(name))
     if (missing) ctx.addIssue({ code: 'custom', params: advice(writeCodeFixes, 'code-when-not-above'), path: ['tests', n, 'when'], message: `"above" has no line that gives \`${missing}\` a plain value, so there is nothing to change.` })
   })
@@ -123,7 +144,7 @@ const example: Written = {
 
 export const writeCodeKind: KindDeclaration<WriteCodeInput, WriteCodeAnswer> = {
   kind: 'write-code',
-  purpose: 'The learner writes real Python, JavaScript or TypeScript in an editor and runs it. Tests say what works and what to fix.',
+  purpose: 'The learner writes real Python, JavaScript or TypeScript in an editor and runs it, or a web page and sees it as they type. Tests say what works and what to fix.',
   task: 'Write the code',
   warnWithoutWhy: true,
   input: writeCodeInput,
@@ -155,6 +176,7 @@ export const writeCodeKind: KindDeclaration<WriteCodeInput, WriteCodeAnswer> = {
     'A program that decides or works something out needs a test for each case: put the values in "above" and change them with "when", such as {"when": {"age": 30}, "prints": "Adult"}. Otherwise a learner can print the answer and pass.',
     'Point a "notes" entry at any name the learner has not met yet, so nothing in the code is unexplained.',
     'The code runs top to bottom with nothing around it: no page, no network, no timers, no files. Python can import math and random only.',
+    'A web page ("html", with its CSS in a <style>) is tested with "find": {"find": "h1", "text": "Daily Bread"}, {"find": "ul li", "count": 3}, {"find": "a", "has": {"href": "menu.html"}}, {"find": "h1", "style": {"color": "brown"}}. Say every value in the prompt.',
     'A Python program that uses input() needs "types" in each test: {"types": ["Ana"], "prints": "Hi, Ana!"}.',
   ],
 }

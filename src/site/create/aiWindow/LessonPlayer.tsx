@@ -9,9 +9,8 @@ import { LessonEnd } from '../../lesson/screen/LessonEnd'
 import { pageArrives } from '../../lesson/screen/moves'
 import { Note, noteFor, type NoteWords } from '../../lesson/screen/Note'
 import { Steps } from '../../lesson/screen/Steps'
-import { pageContext, renderPage, taskLine } from '../../course/pages'
+import { pageContext, renderPage, taskLine, useCodeButton } from '../../course/pages'
 import type { PageWork } from '../../course/pageTypes'
-import { useLab } from '../../core/labs'
 import { dipKey, Key } from '../../ui/key'
 import type { Writing } from './cardState'
 import { markChanges } from './changes'
@@ -119,7 +118,8 @@ export function LessonPlayer({
   useEffect(() => (old && !showWas ? markChanges(column.current, old) : undefined), [old, showWas, pageKey])
 
   /** Code is run by the lesson's own button, and running it is how it is checked. */
-  const runs = useLab('oneRunButton') && page?.kind === 'write-code' && !noCode
+  const codeButton = useCodeButton(page)
+  const runs = noCode && codeButton === 'Run' ? null : codeButton
   const asks = button === 'Check' || (runs && button === 'Try Again')
 
   const act = () => {
@@ -172,7 +172,7 @@ export function LessonPlayer({
       send({ type: 'show-answer' })
       key.current?.focus({ preventScroll: true })
     } } : null
-  const label = arriving ? 'Check' : ended && !onNextLesson ? end?.label : runs && asks ? 'Run' : button
+  const label = arriving ? 'Check' : ended && !onNextLesson ? end?.label : runs && asks ? runs : button
   const task = page && taskLine(page)
 
   return (
@@ -208,7 +208,7 @@ export function LessonPlayer({
                     </button>
                   </p>
                 ) : null}
-                {noCode && page.kind === 'write-code' ? (
+                {noCode && page.kind === 'write-code' && codeButton !== 'Check' ? (
                   <p className="sx-player-changed" data-testid="no-code">
                     <span>This chat does not let code run</span>
                     <button type="button" className="sx-lesson-quiet" onClick={noCode.press}>{noCode.label}</button>
@@ -232,7 +232,7 @@ export function LessonPlayer({
           {words ? <div className="sx-lesson-band" key={saying} /> : null}
           <Note words={words} saying={saying} link={link} />
           {label ? (
-            <Key ref={key} tone={phase === 'right' ? 'right' : 'ink'} waiting={arriving || (button === 'Check' && !reading.canCheck && !runs)} aria-busy={working || undefined} data-testid="lesson-action" onClick={press}>
+            <Key ref={key} tone={phase === 'right' ? 'right' : 'ink'} waiting={arriving || (button === 'Check' && !reading.canCheck && runs !== 'Run')} aria-busy={working || undefined} data-testid="lesson-action" onClick={press}>
               {label}
             </Key>
           ) : null}

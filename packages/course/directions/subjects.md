@@ -4,7 +4,7 @@
 
 - The learner reads, mends and builds real lines from the first page. Every question about code has the code in `before`.
 - The way up, never two steps at once: read it, say what it prints, change one value, fill a gap, mend a broken line, build the lines, write it all. Something broken to mend by lesson 2.
-- One program grows through the course. fill-gaps leaves out what this lesson taught; put-in-order builds whole lines; keypad for a number it prints; write-code runs Python, JavaScript and TypeScript, and in those a lesson ends with one.
+- One program grows through the course. fill-gaps leaves out what this lesson taught; put-in-order builds whole lines; keypad for a number it prints; write-code runs Python, JavaScript and TypeScript and shows a web page as it is written; in those a lesson ends with one.
 - Leave out a line the language demands but you cannot explain yet, and say so once. The last lesson shows the whole file.
 - Run each program in your head, line by line, before you say what it prints. Never send the learner to a terminal or an editor.
 

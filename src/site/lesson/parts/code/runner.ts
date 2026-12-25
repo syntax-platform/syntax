@@ -4,6 +4,7 @@
 import { HARNESS } from '@syntax-platform/course/parts/code/harness'
 import { PYTHON_HARNESS } from '@syntax-platform/course/parts/code/python-harness'
 import pythonFile from '@syntax-platform/course/python.wasm?url'
+import { runPage } from '@syntax-platform/course/parts/code/web'
 import { compile } from '@syntax-platform/course/parts/code/compile'
 import { asRun, readRun, TIME_LIMIT, wholeCode, type CodeRun, type CodeTask, type RawRun, type RawTest, type Stopped } from '@syntax-platform/course/parts/code/run'
 
@@ -78,6 +79,7 @@ const pythonBytes = () => (python ??= fetch(pythonFile).then(got => {
 
 /** Gets the frame ready before it is needed, so the first run is as quick as the rest. */
 export const warmUp = (language?: CodeTask['language']) => {
+  if (language === 'html') return
   void openFrame()
   if (language === 'python') pythonBytes().catch(() => undefined)
 }
@@ -116,6 +118,7 @@ async function runSource(source: string, tests: CodeTask['tests'], module: Array
 
 export async function runCode(task: CodeTask, code: string, onProgress: (step: RunProgress) => void = () => undefined, limit = LIMIT_MS): Promise<CodeRun> {
   const source = wholeCode(task, code)
+  if (task.language === 'html') return readRun(task, code, runPage(source, task.tests))
   if (task.language === 'python') return readRun(task, code, await runSource(source, task.tests, await pythonBytes(), onProgress, limit))
   const compiled = compile(task.language, source)
   const raw = compiled.ok ? await runSource(compiled.js, task.tests, null, onProgress, limit) : stoppedAt(compiled.stopped)

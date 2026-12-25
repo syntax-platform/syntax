@@ -3,7 +3,7 @@
 import { transform } from 'sucrase'
 import type { RunLanguage, Stopped } from './run.js'
 
-export function compile(language: Exclude<RunLanguage, 'python'>, source: string): { ok: true; js: string } | { ok: false; stopped: Stopped } {
+export function compile(language: Exclude<RunLanguage, 'python' | 'html'>, source: string): { ok: true; js: string } | { ok: false; stopped: Stopped } {
   try {
     const { code } = transform(source, { transforms: language === 'typescript' ? ['typescript'] : [], disableESTransforms: true })
     return { ok: true, js: code }
