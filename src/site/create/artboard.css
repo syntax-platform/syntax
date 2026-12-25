@@ -136,6 +136,13 @@
   color: var(--sx-ink-muted);
 }
 
+/* The size of the page's own words, so typing does not move them. */
+@media (min-width: 640px) {
+  .sx-paper-editor-host {
+    --sx-text-typed: 13.5px;
+  }
+}
+
 .sx-paper-editor-host .sx-edit-input {
   width: 100%;
   box-sizing: border-box;
@@ -145,7 +152,7 @@
   background: var(--pc-surface);
   color: var(--sx-ink);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--sx-text-typed);
   line-height: 1.45;
   resize: vertical;
   outline: none;

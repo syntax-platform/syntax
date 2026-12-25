@@ -587,7 +587,7 @@
   background: var(--sx-bg);
   color: var(--sx-ink);
   font: inherit;
-  font-size: var(--sx-text-body);
+  font-size: var(--sx-text-typed);
   line-height: 1.5;
   resize: vertical;
 }

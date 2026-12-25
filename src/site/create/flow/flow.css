@@ -320,6 +320,11 @@
   cursor: pointer;
 }
 
+.sx-flow-pop button:disabled {
+  color: var(--sx-disabled-ink);
+  cursor: not-allowed;
+}
+
 .sx-flow-pop button[aria-pressed='true'] {
   background: var(--sx-tint-1);
 }
@@ -343,7 +348,7 @@
   background: var(--sx-bg);
   color: var(--sx-ink);
   font: inherit;
-  font-size: var(--sx-text-body);
+  font-size: var(--sx-text-typed);
   font-weight: 400;
 }
 
@@ -442,7 +447,7 @@
   background: var(--sx-bg);
   color: var(--sx-ink);
   font: inherit;
-  font-size: var(--sx-text-body);
+  font-size: var(--sx-text-typed);
   font-weight: 400;
   line-height: var(--sx-leading-body);
   resize: vertical;
@@ -452,10 +457,11 @@
   position: fixed;
   z-index: calc(var(--sx-z-popover) + 1);
   left: 50%;
-  bottom: var(--sx-space-6);
+  bottom: calc(var(--sx-row-room, 0px) + var(--sx-space-4));
   display: flex;
   align-items: center;
   gap: var(--sx-space-4);
+  width: max-content;
   max-width: min(520px, calc(100vw - 32px));
   padding: var(--sx-space-3) var(--sx-space-4);
   border: 1px solid var(--sx-float-border);
@@ -543,8 +549,10 @@
 }
 
 @media (max-width: 700px) {
+  /* The page around it already keeps its own room at the sides. */
+  .sx-create:has(> .sx-flow),
   .sx-flow {
-    padding-inline: var(--sx-space-3);
+    padding-inline: 0;
   }
 
   .sx-flow-head {
@@ -552,7 +560,13 @@
   }
 
   .sx-flow-actions {
+    align-self: stretch;
     justify-content: flex-start;
+  }
+
+  .sx-flow-actions > :last-child {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 
   .sx-flow-body {
@@ -564,11 +578,18 @@
     position: static;
     flex-direction: row;
     gap: var(--sx-space-4);
+    margin-inline: calc(-1 * var(--sx-gutter));
+    padding-inline: var(--sx-gutter);
     overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .sx-flow-outline li {
     flex: none;
+  }
+
+  .sx-flow-outline a {
+    padding-block: 13px;
   }
 
   .sx-flow-board,
@@ -586,13 +607,21 @@
   .sx-flow-pop[data-in-sheet] {
     position: static;
     min-width: 0;
+    margin-inline: -12px;
     padding: 0;
     border: 0;
     box-shadow: none;
   }
 
   .sx-flow-pop[data-in-sheet] button {
-    min-height: 48px;
+    min-height: 52px;
+    padding-inline: 12px;
+    font-size: 1rem;
+    font-weight: 500;
+  }
+
+  .sx-flow-pop[data-in-sheet] .sx-flow-note {
+    padding-inline: 12px;
   }
 
   .sx-flow-stage {

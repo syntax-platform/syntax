@@ -253,7 +253,7 @@
   background-color: var(--sx-bg);
   color: var(--sx-ink);
   font-family: inherit;
-  font-size: var(--sx-text-body);
+  font-size: var(--sx-text-typed);
   line-height: var(--sx-leading-body);
   transition: border-color var(--sx-dur-fast) var(--sx-ease-out);
 }

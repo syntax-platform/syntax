@@ -91,6 +91,11 @@ html[data-fits] {
   transform-origin: top right;
 }
 
+/* In the phone's sheet its plates line up with the title. */
+.sx-menu-sheet.sx-profile-panel {
+  margin-inline: 0;
+}
+
 /* Who you are. It is not a row: it does not light up and cannot be chosen. */
 .sx-profile-menu-head {
   display: flex;

@@ -140,6 +140,7 @@ export function ProfileMenu({
         open={open}
         onClose={restoreFocus => close(restoreFocus ? 'escape' : 'dismiss', Boolean(restoreFocus))}
         ariaLabel={`Profile, ${name}`}
+        title="Profile"
         id={menuId}
         align="end"
         initialFocus={focusOnOpen}

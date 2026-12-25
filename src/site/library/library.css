@@ -47,7 +47,7 @@
   border-radius: 14px;
   background: color-mix(in srgb, var(--sx-tint-1) 91%, transparent);
   color: var(--sx-ink-muted);
-  font-size: var(--sx-text-body);
+  font-size: var(--sx-text-typed);
   font-weight: 500;
   transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
 }

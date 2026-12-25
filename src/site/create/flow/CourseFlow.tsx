@@ -255,11 +255,12 @@ export function CourseFlow({ draft, onChange, onAddToLibrary }: CourseFlowProps)
     else document.querySelector(`[data-flow-card="${id}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
 
-  function beginDrag(event: ReactPointerEvent, start: () => DragSession) {
+  /** `byHandle`: pressed on Move, which never scrolls the page, so a finger drags at once instead of holding first. */
+  function beginDrag(event: ReactPointerEvent, start: () => DragSession, byHandle = false) {
     if (event.button !== 0) return
     event.stopPropagation()
     const pointerId = event.pointerId
-    const pointerType = event.pointerType
+    const holdFirst = event.pointerType === 'touch' && !byHandle
     const startX = event.clientX
     const startY = event.clientY
     let dragging = false
@@ -271,12 +272,12 @@ export function CourseFlow({ draft, onChange, onAddToLibrary }: CourseFlowProps)
       dragRef.current = session
       setDrag(session)
     }
-    if (pointerType === 'touch') timer = window.setTimeout(go, 420)
+    if (holdFirst) timer = window.setTimeout(go, 420)
     const move = (ev: PointerEvent) => {
       if (ev.pointerId !== pointerId) return
       const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY)
       if (!dragging) {
-        if (pointerType === 'touch') {
+        if (holdFirst) {
           if (dist > 12) window.clearTimeout(timer)
           return
         }
@@ -302,6 +303,8 @@ export function CourseFlow({ draft, onChange, onAddToLibrary }: CourseFlowProps)
       const hint = hintRef.current
       if (dragging && session && hint) {
         suppressClick.current = true
+        // A finger let go elsewhere sends no click, and the next tap must not be the one swallowed.
+        window.setTimeout(() => { suppressClick.current = false }, 350)
         const current = draftRef.current
         if (current.course && session.kind === 'page' && hint.kind === 'page') {
           const call = dropPage(current.course, session.lessonId, session.pageId, hint.lessonId, hint.hover)
@@ -794,19 +797,21 @@ export function CourseFlow({ draft, onChange, onAddToLibrary }: CourseFlowProps)
                             <button
                               type="button"
                               className="sx-flow-quiet sx-flow-move"
+                              data-flow-panel-anchor={panel?.pageId === page.id && panel.which === 'more' ? 'true' : undefined}
+                              aria-haspopup="menu"
                               data-testid={`flow-move-${page.id}`}
                               aria-label={`Move ${caption.replace(/[.]+$/g, '')}. Drag it, or use Alt and the arrow keys.`}
                               onPointerDown={event => {
                                 const pageId = page.id
                                 const lessonId = lesson.id
-                                beginDrag(event, () => ({ kind: 'page', pageId, lessonId, x: event.clientX, y: event.clientY }))
+                                beginDrag(event, () => ({ kind: 'page', pageId, lessonId, x: event.clientX, y: event.clientY }), true)
                               }}
                               onClick={() => {
                                 if (suppressClick.current) {
                                   suppressClick.current = false
                                   return
                                 }
-                                setNotice({ say: 'Drag the page, or select it and press Alt and an arrow key.', canUndo: false })
+                                setPanel({ pageId: page.id, which: 'more' })
                               }}
                               onKeyDown={event => {
                                 if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return
@@ -830,6 +835,26 @@ export function CourseFlow({ draft, onChange, onAddToLibrary }: CourseFlowProps)
                           ) : null}
                           {panel?.pageId === page.id && panel.which === 'more' ? (
                             <FlowPanel role="menu" label="This Page" onClose={() => setPanel(null)} testId={`flow-menu-${page.id}`}>
+                              {([['Move Up', -1], ['Move Down', 1]] as const).map(([name, delta]) => {
+                                const call = nudgePage(course, lesson.id, page.id, delta)
+                                return (
+                                  <button
+                                    key={name}
+                                    type="button"
+                                    role="menuitem"
+                                    disabled={!call}
+                                    data-testid={`flow-move-${delta < 0 ? 'up' : 'down'}-${page.id}`}
+                                    onClick={() => {
+                                      setPanel(null)
+                                      if (!call) return
+                                      commit(call, 'Moved the page.')
+                                      requestAnimationFrame(() => document.querySelector(`[data-flow-card="${page.id}"]`)?.scrollIntoView({ block: 'center' }))
+                                    }}
+                                  >
+                                    {name}
+                                  </button>
+                                )
+                              })}
                               <button
                                 type="button"
                                 role="menuitem"

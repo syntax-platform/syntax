@@ -384,7 +384,7 @@
   background: var(--sx-tint-1);
   color: var(--sx-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 13px;
+  font-size: var(--sx-text-typed);
 }
 
 .sx-create-held textarea {
