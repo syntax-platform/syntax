@@ -156,6 +156,19 @@ const SIGN: Record<string, string> = { adds: '+', multiplies: '×', subtracts: '
 /** A rounded entry stands for the whole number of places it leaves out: 0.33 for 4 ÷ 12. */
 const lastPlace = (entry: string) => { const places = /\.(\d+)$/.exec(entry.trim())?.[1]?.length; return places ? 10 ** -places : 0 }
 
+const TAKES_OFF = /^(?:that|this|you|it)(?: just| only)? (?:takes?|took)(?: just| only)? (?:(?:off|away) (\d+(?:\.\d+)?)(%?)|(\d+(?:\.\d+)?)(%?) (?:off|away))(?! (?:both|each|every|twice)\b)/i
+/** "That takes 5 off", said of the 95 that is 120 with 25 taken off. Only when another number on the page is what was taken. */
+function tookOff(wrong: number, say: string, seen: readonly number[], ways: ReadonlySet<number>): string | null {
+  const [, after, afterSign, before, beforeSign] = TAKES_OFF.exec(plain(say).trim()) ?? []
+  const said = Number(after ?? before)
+  if (!Number.isFinite(said)) return null
+  const near = (a: number) => Math.abs(a - wrong) < 0.006
+  const left = (from: number, off: number, share: boolean) => (share ? from * (1 - off / 100) : from - off)
+  if ([...ways].some(from => near(left(from, said, !!(afterSign || beforeSign))))) return null
+  for (const from of seen) for (const off of seen) if (from !== off && off !== said && near(left(from, off, false))) return `${from} with ${said}${afterSign || beforeSign || ''} off is not that. It is ${from} - ${off}.`
+  return null
+}
+
 /** A reply that says a wrong answer comes from one kind of sum, when it comes from another. `shown`: what the page says. */
 export function wrongReply(entry: string, say: string, shown: string): string | null {
   const wrong = valueOf(entry)
@@ -166,16 +179,16 @@ export function wrongReply(entry: string, say: string, shown: string): string | 
   const own = named && work(tokens(named[1]!).filter(token => token.is !== 'stop'))
   if (own?.ops && !/[=]/.test(named![1]!) && !same(own.value) && !same(own.value * 100) && Math.abs(own.value - wrong) > Math.max(0.01 * Math.abs(wrong), lastPlace(entry))) return `${written(own.text)} is ${own.percent ? `${Number((own.value * 100).toFixed(4))}%` : Number(own.value.toFixed(4))}.`
   const says = Object.keys(SAYS).find(kind => SAYS[kind]!.test(say.trim()))
-  if (!says) return null
   const all = numbersIn(shown)
   const seen = [...new Set(all)]
   if (seen.length < 2 || seen.length > 6) return null
+  const ways = new Set(seen)
+  for (let step = 0; step < 2; step++) for (const a of [...ways]) for (const b of seen) for (const each of Object.values(DOES)) if (ways.size < 4000) ways.add(each(a, b))
+  if (!says) return tookOff(wrong, say, seen, ways)
   const makes = (kind: string) => {
     for (const a of seen) for (const b of seen) if ((a !== b || all.filter(one => one === a).length > 1) && same(DOES[kind]!(a, b))) return [a, b]
     return null
   }
-  const ways = new Set(seen)
-  for (let step = 0; step < 2; step++) for (const a of [...ways]) for (const b of seen) for (const each of Object.values(DOES)) if (ways.size < 4000) ways.add(each(a, b))
   // "You added the three rises", and "you added the percentages to 100", where the 100 is only a % sign on the page.
   const together = /%/.test(shown) && !seen.includes(100) ? [...seen, 100] : seen
   const whole = (says === 'adds' || says === 'multiplies') && together.reduce<{ made: number; of: number }[]>((sets, number) => [...sets, ...sets.map(({ made, of }) => ({ made: of ? DOES[says]!(made, number) : number, of: of + 1 }))], [{ made: 0, of: 0 }]).some(({ made, of }) => of > 1 && same(made))

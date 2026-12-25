@@ -1,7 +1,7 @@
 // What makes a course poor to learn from, found by reading it. checkCourse says whether a course works; this
 // says whether it teaches. An AI's course is refused for these, each with a sentence that says how to fix it.
 // A person's own course never is.
-import { answerOf, askedAgain, askedTwice, certainFaults, onlyPress, pointsBack, TIMES_ASKED } from './certain.js'
+import { answerOf, askedAgain, askedTwice, certainFaults, onlyPress, pointsBack, TIMES_ASKED, toldAbove } from './certain.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
 import type { KindRegistry } from './kinds.js'
 import { lostMarks } from './kinds/passage.js'
@@ -22,6 +22,7 @@ export const craftFixes = {
   'asks-about-the-text': 'Ask about the thing itself, with a case the learner has not seen.',
   'not-on-the-page': 'Put the thing itself, or its number, in "before" on this page. The learner sees one page at a time.',
   'only-press': 'Leave the answer out of the question, and ask for something they have to find out from what they see.',
+  'told-above': 'Take the answer out of "before". Leave what they need to find it.',
   'code-not-shown': 'Put the code above the question: "before": [{ "figure": { "type": "code", "language": "...", "code": "..." } }], beside "input".',
   'about-the-course': 'Leave the course out of it. Ask about the subject, or start teaching it.',
   'sends-away': 'Keep the learner here: show the code or the thing, and ask about it. They can try it elsewhere afterwards.',
@@ -112,6 +113,7 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
   else if (page.kind !== 'plot' && !page.before?.length && FROM_BEFORE.test(prompt)) found.push({ code: 'not-on-the-page', field: 'prompt', message: 'This asks about something from an earlier page, and it is not on this one.' })
 
   if ((page.kind === 'choose-one' || page.kind === 'keypad') && onlyPress(prompt, answerOf(page))) found.push({ code: 'only-press', field: 'prompt', message: `This tells them to press "${answerOf(page)}", and that is the answer.` })
+  else if ((page.kind === 'choose-one' || page.kind === 'keypad') && toldAbove(page)) found.push({ code: 'told-above', field: 'before', message: `"${answerOf(page)}" already stands above the question.` })
   if (page.kind === 'choose-one' || page.kind === 'choose-many') {
     const right = new Set<string>(page.kind === 'choose-one' ? [input.answer] : input.answers)
     const choices = input.choices as Choice[]

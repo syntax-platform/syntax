@@ -70,7 +70,7 @@ On every page:
 - A wrong choice is what somebody who half understands would say. Its `hint` says what their answer did, never the right one: "You counted the 5 too. Is 5 less than 5?" Where they type or fill in, `mistakes` does the same.
 - Show a new symbol with its meaning in `before`.
 - What has to be seen stands in a figure. If none can show it, take another case.
-- A rule says when it holds: "when every side is as likely". Before "all", "always" or "nothing", try an odd case.
+- A rule says when it holds: "when every side is as likely". Before "all", "always", "never" or "nothing", try an odd case.
 
 ## Look back
 
