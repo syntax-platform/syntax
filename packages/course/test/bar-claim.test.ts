@@ -35,9 +35,9 @@ describe('a claim about the bars', () => {
 })
 
 describe('the checker', () => {
-  const found = (right?: string, wrong?: string, chart = true) => craftProblems({
+  const found = (right?: string, wrong?: string, figure: object | false = { type: 'bars', title: 'Cups', bars: week }) => craftProblems({
     schemaVersion: 1, levelSize: 5, id: 'c', kind: 'course', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{
-      id: 'p', kind: 'choose-one', ...(chart ? { before: [{ figure: { type: 'bars', title: 'Cups', bars: week } }] } : {}),
+      id: 'p', kind: 'choose-one', ...(figure ? { before: [{ figure }] } : {}),
       input: { prompt: 'Did Wednesday sell more than Monday and Thursday together?', choices: [{ id: 'y', label: 'Yes', shows: right }, { id: 'n', label: 'No', hint: 'Add them.', shows: wrong }], answer: 'y', why: 'It did.' },
     }] }],
   } as CourseDoc, courseKinds()).filter(problem => problem.code === 'picture-claim').map(problem => problem.message)
@@ -48,5 +48,10 @@ describe('the checker', () => {
     expect(found('Wed > Mon', 'Tue > Mon')[0]).toMatch(/wrong answer/i)
     expect(found('Fri > Mon')[0]).toMatch(/bars are Mon, Tue, Wed, Thu/)
     expect(found('Wed > Mon', undefined, false)[0]).toMatch(/no bar chart/)
+  })
+  it('takes the name of a place under a number line, and no other', () => {
+    const line = { type: 'number-line', low: -5, high: 5, step: 1, marks: [{ at: -4, name: 'A' }, { at: 3, name: 'B' }] }
+    expect(found('B', 'A', line)).toEqual([])
+    expect(found('B', 'C', line)[0]).toMatch(/places are A, B/)
   })
 })
