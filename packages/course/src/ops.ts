@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { Course, Fact, Id, Page, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
 import { checkCourse, type Problem } from './check.js'
 import type { KindRegistry } from './kinds.js'
+import { asPassage } from './kinds/passage.js'
 
 export interface OpCall {
   op: string
@@ -242,12 +243,13 @@ const OPS = [
         lessonId: z.string(),
         pageId: z.string(),
         before: Page.shape.before.nullable(),
+        mark: Page.shape.mark.nullable(),
         kind: z.string().min(1).optional(),
         task: z.string().trim().max(60, 'A task line is at most 60 characters.').optional(),
         input: z.unknown().optional(),
       })
       .strict(),
-    apply(course, { lessonId, pageId, kind, task, input, before: content }) {
+    apply(course, { lessonId, pageId, kind, task, input, before: content, mark }) {
       const index = lessonIndex(course, lessonId)
       if (index < 0) return noLesson(course, lessonId)
       const lesson = course.lessons[index]!
@@ -257,6 +259,8 @@ const OPS = [
       const next: PageDoc = { ...before, kind: kind ?? before.kind, input: input === undefined && !kind ? before.input : input }
       if (content === null) delete next.before
       else if (content) next.before = content
+      if (mark === null) delete next.mark
+      else if (mark) next.mark = mark
       if (task !== undefined) {
         if (task) next.task = task
         else delete next.task
@@ -264,6 +268,7 @@ const OPS = [
       const pages = lesson.pages.map((page, i) => (i === at ? next : page))
       const undoArgs: Record<string, unknown> = { lessonId, pageId, kind: before.kind, input: before.input }
       if (content !== undefined) undoArgs.before = before.before ?? null
+      if (mark !== undefined) undoArgs.mark = before.mark ?? null
       if (task !== undefined) undoArgs.task = before.task ?? ''
       return {
         ok: true,
@@ -356,7 +361,7 @@ function problemKey(problem: Problem, course: CourseDoc): string {
 
 const COURSE_KEYS = ['schemaVersion', 'kind', 'id', 'name', 'description', 'facts', 'subject', 'level', 'author', 'colour', 'picture', 'levelSize', 'freeOrder', 'lessons']
 const LESSON_KEYS = ['id', 'name', 'pages']
-const PAGE_KEYS = ['id', 'before', 'kind', 'task', 'input']
+const PAGE_KEYS = ['id', 'before', 'mark', 'kind', 'task', 'input']
 
 function inOrder<T extends object>(value: T, keys: readonly string[]): T {
   const source = value as Record<string, unknown>
@@ -427,6 +432,29 @@ export function spellOut(calls: readonly OpCall[]): OpCall[] {
     const [firstPage, ...rest] = pages
     return [{ op: 'lesson.add', args: { ...args, firstPage } }, ...rest.map(page => ({ op: 'page.add', args: { lessonId: args.id, page } }))]
   })
+}
+
+/** The edits as sent, with each long text page they write turned into a passage. */
+export function passagesInOps(course: CourseDoc, calls: readonly OpCall[]): { calls: OpCall[]; notes: string[] } {
+  const notes: string[] = []
+  const turned = <P extends object>(page: P): P => {
+    const passage = asPassage(page)
+    if (passage) notes.push(passage.note)
+    return passage?.page ?? page
+  }
+  const kindOf = (lessonId: unknown, pageId: unknown) => course.lessons.find(lesson => lesson.id === lessonId)?.pages.find(page => page.id === pageId)
+  return {
+    calls: calls.map(call => {
+      const args = (call.args ?? {}) as Record<string, any>
+      if (call.op === 'page.add' && args.page) return { op: call.op, args: { ...args, page: turned(args.page) } }
+      if (call.op === 'lesson.add' && args.firstPage) return { op: call.op, args: { ...args, firstPage: turned(args.firstPage) } }
+      if (call.op !== 'page.set' || !args.input) return call
+      const now = kindOf(args.lessonId, args.pageId)
+      const page = turned({ id: args.pageId, kind: args.kind ?? now?.kind, before: args.before === undefined ? now?.before : args.before, input: args.input })
+      return page.input === args.input ? call : { op: call.op, args: { ...args, kind: page.kind, input: page.input } }
+    }),
+    notes,
+  }
 }
 
 /** Apply several operations in order. Stops at the first refusal and says which step it was. */

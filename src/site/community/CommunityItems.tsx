@@ -16,7 +16,7 @@ import { ItemPage } from './ItemPage'
 
 const OPEN_WORDS = { 'not-started': 'Start', 'in-progress': 'Continue', finished: 'Open Again' } as const
 
-/** What a learner does on each kind of page, in their own words. Reading is in every lesson, so it is not listed. */
+/** What a learner does on each kind of page, in their own words. A page of text is in every lesson, so it is not listed. */
 const DOES: Record<string, string> = {
   'choose-one': 'Choose an Answer',
   'choose-many': 'Choose Several',
@@ -28,6 +28,7 @@ const DOES: Record<string, string> = {
   plot: 'Move a Graph',
   'change-and-see': 'Change and See',
   'solve-clues': 'Solve the Clues',
+  passage: 'Read a Passage',
 }
 
 export function CommunityCoursePage({ id }: { id: string }) {

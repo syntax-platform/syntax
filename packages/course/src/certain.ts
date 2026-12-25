@@ -114,10 +114,8 @@ function answerOf({ input }: PageDoc): string {
   return choices && answer ? text(list(choices).find(choice => choice.id === answer)?.label) : text(sameAs) || JSON.stringify(answers ?? items ?? '')
 }
 const ALIKE = 0.7
-/** Fewer words and numbers than this is only a sum: "What is 7 - 4?" and then "What is 4 - 7?" may well be two questions. */
-const A_SCENE = 8
 
-/** Whether a page asks what the one before it asked: the same thing in other words, or word for word with other numbers. */
+/** Whether a page asks what the one before it asked: the same thing in other words, with the same answer. */
 export function askedTwice(before: PageDoc | undefined, page: PageDoc): boolean {
   if (!before || NOT_ASKED.has(before.kind) || NOT_ASKED.has(page.kind)) return false
   // Picked from a list and then typed is still the same question. Other pairs of kinds ask for other things.
@@ -126,7 +124,17 @@ export function askedTwice(before: PageDoc | undefined, page: PageDoc): boolean 
   if (codeOf(before) !== codeOf(page)) return false
   const [one, two] = [askedIn(before), askedIn(page)]
   const [a, b] = [wordsOf(one), wordsOf(two)]
-  if (page.kind === 'keypad' && before.kind === 'keypad' && (two.match(/[\p{L}\d.]+/gu)?.length ?? 0) >= A_SCENE && numbersOf(one) !== numbersOf(two) && one.replace(/\d+(?:\.\d+)?/g, '#') === two.replace(/\d+(?:\.\d+)?/g, '#')) return true
   const both = [...a].filter(word => b.has(word)).length
   return both / (a.size + b.size - both || 1) >= ALIKE && numbersOf(one) === numbersOf(two) && answerOf(before) === answerOf(page)
+}
+
+const withoutNumbers = (page: PageDoc) => askedIn(page).replace(/\d+(?:\.\d+)?/g, '#')
+/** The same question with one thing changed is how an idea is found out: 1 pump, then 2, then 4. After that it is a drill. */
+export const TIMES_ASKED = 3
+/** Shorter than this, only a sum or "What does line 3 print?", and four of those may well be four questions. */
+const A_SCENE = 8
+export function askedAgain(earlier: readonly PageDoc[], page: PageDoc): boolean {
+  if (NOT_ASKED.has(page.kind) || (askedIn(page).match(/[\p{L}\d.]+/gu)?.length ?? 0) < A_SCENE) return false
+  const asking = earlier.filter(one => !NOT_ASKED.has(one.kind)).slice(-TIMES_ASKED)
+  return asking.length === TIMES_ASKED && asking.every(one => one.kind === page.kind && codeOf(one) === codeOf(page) && withoutNumbers(one) === withoutNumbers(page) && numbersOf(askedIn(one)) !== numbersOf(askedIn(page)))
 }

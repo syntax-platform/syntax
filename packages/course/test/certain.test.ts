@@ -97,7 +97,8 @@ describe('certainFaults', () => {
 it('knows a question that was just asked', () => {
   const pad = (prompt: string, sameAs: string, text: string) => page('keypad', { prompt, sameAs }, [{ text }])
   const first = pad('Find 47% of £200.', '94', '10% of £200 = £20\n1% of £200 = £2')
-  expect(askedTwice(first, pad('Find 63% of £500.', '315', '10% of £500 = £50\n1% of £500 = £5'))).toBe(true)
+  // One thing changed each time is how an idea is found out. The fourth in a row is a drill (offered.test.ts).
+  expect(askedTwice(first, pad('Find 63% of £500.', '315', '10% of £500 = £50\n1% of £500 = £5'))).toBe(false)
   expect(askedTwice(first, pad('94 is 47% of what number?', '200', '10% of £200 = £20\n1% of £200 = £2'))).toBe(false)
   expect(askedTwice(page('keypad', { prompt: 'What is 7 - 4?', sameAs: '3' }), page('keypad', { prompt: 'What is 4 - 7?', sameAs: '-3' }))).toBe(false)
   const bag = (coins: string, prompt: string) => pad(prompt, '8', `A bag has ${coins} coins.`)

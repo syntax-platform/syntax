@@ -9,7 +9,7 @@ let t: Awaited<ReturnType<typeof setupHttp>>
 before(async () => (t = await setupHttp()))
 after(() => t.close())
 
-const read = (id: string) => ({ id, kind: 'text', input: { body: 'A loop runs its body again. When it reaches the last line it goes back to the first one, because its question is still answered with yes. As soon as the answer is no, it stops, and the program goes on below it.\n\nThat is why something inside has to change each time round. If nothing changes, the answer never does, so the loop never ends and nothing below it is ever reached.' } })
+const read = (id: string) => ({ id, kind: 'text', input: { body: 'A loop asks its question again after every round, and runs once more while the answer is yes. So something inside has to change each time, because an answer that never changes never lets the loop end.' } })
 const ask = (id: string, hint?: string, prompt = 'What is printed last?') => ({
   id, kind: 'choose-one',
   input: { prompt, answer: 'four', why: 'At 5 the test fails.', choices: [{ id: 'four', label: 'The four' }, { id: 'five', label: 'The five', ...(hint ? { hint } : {}) }] },

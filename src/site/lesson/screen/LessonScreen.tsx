@@ -6,7 +6,7 @@ import { DESIGNED_GRAPHS, LessonEngine, motionPage, type DesignedGraph, type Les
 import { logInfo, logWarn } from '../../core/log'
 import { MedalOverlay } from '../../library/medal/MedalOverlay'
 import { siteCourseKinds } from '../../course/kinds'
-import { canDrawPage, pageContext, renderPage, taskLine, useCodeButton } from '../../course/pages'
+import { canDrawPage, pageContext, renderPage, useCodeButton } from '../../course/pages'
 import { courseColorVars } from '../../home/HomeDecor'
 import { recordCourseProgressOpened, type SiteCourse } from '../../courses'
 import { deviceProgress } from '../../courses/progress'
@@ -18,10 +18,12 @@ import { LessonMenu } from './LessonMenu'
 import { Note, noteFor, type NoteWords } from './Note'
 import { useFittedPage } from './fit'
 import { pageLeaves, pageArrives, showAnswers, useHeldPlace } from './moves'
-import type { PageWork } from '../../course/pageTypes'
 import type { WriteCodeInput } from '@syntax-platform/course/parts/write-code/declaration'
 import { whenIdle } from '../../core/whenIdle'
 import { fetchCodeTools } from '../parts/code/WriteCode'
+import type { PageTurn, PageWork } from '../../course/pageTypes'
+import { useLookBack } from '../parts/passage/LookBack'
+import { TurnFoot } from '../parts/passage/TurnFoot'
 import { useKeyboardRoom } from '../../ui/useKeyboardRoom'
 import { SiteToaster } from '../../notice/SiteToaster'
 import { playLessonSound } from './sound'
@@ -81,6 +83,9 @@ export function LessonScreen({
   const runs = useCodeButton(page)
   const pageKey = `${page?.id ?? phase}-${reading.visit}`
   const hintOpen = hintAt !== null
+  /** A long text is read in pages, and the button turns them. */
+  const [turn, setTurn] = useState<PageTurn | null>(null)
+  const lookBack = useLookBack(lesson?.pages, page, pageKey)
   const openHint = (at: number | null) => {
     setHintAt(at)
     if (at !== null) setLastHint(at)
@@ -161,7 +166,7 @@ export function LessonScreen({
     }
     const keypadSlot = column.current?.querySelector<HTMLElement>('.sx-keypad-slot:not([aria-readonly="true"])')
     const target = keypadSlot
-      ?? column.current?.querySelector<HTMLElement>('.sx-page-prompt, .sx-prompt, .sx-page-title, .sx-page-text, h1')
+      ?? column.current?.querySelector<HTMLElement>('.sx-page-settings, .sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, .sx-leaf[data-open], h1')
       ?? column.current
     if (target && !target.hasAttribute('tabindex')) target.tabIndex = -1
     target?.focus({ preventScroll: true })
@@ -183,6 +188,7 @@ export function LessonScreen({
   const [host] = useState(() => ({
     cue: () => playCue.current(),
     beforeCheck: (work: PageWork | null) => { beforeCheck.current = work },
+    onTurn: setTurn,
   }))
   const pressNow = useRef(() => {})
   const pressKey = () => {
@@ -226,6 +232,10 @@ export function LessonScreen({
       }
       return
     }
+    if (turn?.next && now.button === 'Continue') {
+      playLessonSound('press', soundOn)
+      return turn.next()
+    }
     if (now.button === 'Try Again' || now.button === 'Continue') {
       const next = send({ type: now.button === 'Try Again' ? 'try-again' : 'continue' })
       playLessonSound(next.phase === 'done' ? 'finish' : 'press', soundOn)
@@ -253,6 +263,8 @@ export function LessonScreen({
       if (!choice || choice.disabled || choice.getAttribute('aria-disabled') === 'true') return
       event.preventDefault()
       choice.click()
+      // The passage's card had the keyboard back from its sheet. Enter is now for the answer.
+      target?.closest<HTMLElement>('.sx-passage-link')?.blur()
       return
     }
     if (event.key !== 'Enter' || event.repeat || ownsEnter(target)) return
@@ -290,6 +302,7 @@ export function LessonScreen({
   const label = retryFinish ? 'Try Saving Again'
     : empty || (button === 'Finish Course' && !allFinished) ? backLabel
     : button === 'Finish Course' ? 'See Your Card'
+    : turn?.next && button === 'Continue' ? 'Next Page'
     : runs && (button === 'Check' || button === 'Try Again') ? runs : button
   const waiting = button === 'Check' && !reading.canCheck && runs !== 'Run'
   const canHint = hints.length > 0 && (phase === 'ask' || phase === 'hint')
@@ -317,6 +330,7 @@ export function LessonScreen({
       <SiteToaster lesson />
       <div className={ended ? 'sx-lesson-frame sx-course-colors' : 'sx-lesson-frame'} style={ended ? courseColorVars(course.cover.hue) : undefined}>
         {ended && <div className="sx-lesson-ground" />}
+        {lookBack.beside}
         <div className="sx-lesson-stage" ref={stage}>
           <div className="sx-lesson-column" ref={column}>
             {empty ? (
@@ -328,9 +342,10 @@ export function LessonScreen({
               <LessonEnd reading={reading} finishedLessons={finished} lessons={course.lessons.length} course={course} more={button === 'Next Lesson'} />
             ) : page ? (
               <>
-                {reading.repeat || taskLine(page) ? (
-                  <p className="sx-lesson-task" data-testid="lesson-task">{reading.repeat ? 'One more go at this' : taskLine(page)}</p>
+                {reading.repeat ? (
+                  <p className="sx-lesson-task" data-testid="lesson-task">One more go at this</p>
                 ) : null}
+                {lookBack.link}
                 <div className="sx-lesson-page" key={pageKey} data-testid="lesson-page" data-kind={page.kind}>
                   {renderPage(page, pageContext(reading, send, runs ? { ...host, press: pressKey } : host))}
                 </div>
@@ -355,6 +370,7 @@ export function LessonScreen({
                 key.current?.focus({ preventScroll: true })
               } } : null} />
           )}
+          <TurnFoot turn={turn} />
           <Key
             ref={key as React.Ref<HTMLButtonElement>}
             tone={ended ? 'white' : phase === 'right' ? 'right' : 'ink'}

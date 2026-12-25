@@ -47,6 +47,8 @@ export const Page = z
   .object({
     id: Id,
     before: z.array(PageContent).optional(),
+    /** Words of the passage before this page that it asks about, copied exactly. They are shown marked. */
+    mark: z.union([z.string().trim().min(1).max(600), z.array(z.string().trim().min(1).max(600)).min(1).max(4)]).optional(),
     /** The component kind, as declared in the kind registry: "text", "choose-one", "keypad". */
     kind: z.string().min(1, 'A page needs a kind.'),
     /** One line telling the learner what to do. Left out, the kind's usual line is used. */

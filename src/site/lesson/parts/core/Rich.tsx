@@ -18,13 +18,14 @@ export function keepNumbers(words: string): string {
   return words.replace(UNIT, '$1\u00a0').replace(LEAD, '$1$2\u00a0')
 }
 
-export function Rich({ text }: { text: string }) {
+/** `full` is for words that stand alone on a tile: a formula there is drawn at its full height, not squeezed into a line. */
+export function Rich({ text, full }: { text: string; full?: boolean }) {
   return (
     <>
       {pieces(text).map((piece, i) => {
         if (piece.kind === 'maths') {
           // KaTeX writes both what is seen and MathML, so a screen reader is given the maths too.
-          const html = katex.renderToString(piece.body, { throwOnError: false, output: 'htmlAndMathml' })
+          const html = katex.renderToString(full ? `\\displaystyle ${piece.body}` : piece.body, { throwOnError: false, output: 'htmlAndMathml' })
           return <span key={i} className="sx-maths" dangerouslySetInnerHTML={{ __html: html }} />
         }
         if (piece.kind === 'bold') return <strong key={i}>{keepNumbers(piece.body)}</strong>
