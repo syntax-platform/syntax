@@ -31,13 +31,28 @@ Starting Stable is the owner's decision. Agents never start it, push a `v` tag, 
 
 ## Write what is new
 
-What's New has one entry for each version, in `src/site/whatsNew/updates.json`, newest first: the version, a name of up to 6 words, one sentence, 1 to 8 points of up to 20 words, and a picture of the real app by day and by night.
+What's New has one entry for each version, in `src/site/whatsNew/updates.json`, newest first: the version, a name of up to 6 words, one sentence, and 1 to 8 points of up to 20 words.
 
 1. Add the entry for the next version (the number in the newest Beta, such as `v0.2.4`) with the change it is about, and add to it as more comes. Until that version is on Stable it is marked Beta by itself.
-2. With Dev open, take both pictures: `npm run whats-new -- picture v0.2.4 /library`. `--press <selector>` presses something first, and `--at <address>` is for a Dev on another port. Look at them: nothing private, nothing half loaded, and the change is what the eye goes to.
+2. If the change can be seen, take its picture with Dev open: `npm run whats-new -- picture v0.2.4 /library`. Add `--phone` for a change on phones, `--press <selector>` to press something first, and `--at <address>` for a Dev on another port. Look at both: nothing private, nothing half loaded, and the change is what the eye goes to.
 3. `npm run whats-new -- check v0.2.4` says what is missing. A Stable release runs the same check.
+4. `npm run whats-new -- banner v0.2.4` takes its banner as it will look, on a phone and a computer, by day and by night, and says where the four pictures are.
 
-An update with nothing to see gets `"small": true` instead of a picture. A version nobody wrote about shows the lines of its release notes.
+A version nobody wrote about shows the lines of its release notes.
+
+**The banner.** Every version has one without any work: a place in the pixel worlds behind Syntax, chosen by its number, with the whole version set large. The app, the pop-up and the website show the same one. An entry may choose any part of it:
+
+```json
+"big": true,
+"banner": { "place": "sea-moon", "word": "Graphs", "mood": "rocks" }
+```
+
+- `place`: where in the pixel worlds. `sea-` with `moon`, `shore`, `clouds` or `storm`; `desert-` with `arch`, `planet`, `sun` or `ring`; `gold-`, `green-` or `ice-` with `crown`, `dawn`, `storm` or `stars`; `star-` with `light`, `edge` or `clouds`; `rings-` with `far`, `planet` or `dust`.
+- `word`: one word of up to 9 letters, or the version, such as `0.3.0`.
+- `mood`: `calm`, or `rocks` for asteroids before it.
+- `"big": true` gives it a large banner, as a picture does. A new minor or major version (`v0.3.0`) is always big. A big version must choose its place and word.
+
+**When a picture is required.** For every big version, and whenever the screens changed a lot since the last Stable: 100 new lines of styles and components in one part of `src/site`, or 150 in all. The check measures that from git, so it needs the tags (`git fetch --tags`). If there is truly nothing to see, the entry says why, in 5 words or more, and the release log shows it: `"noPicture": "Only how fast pages open changed."`
 
 **Who sees it.** After an update, What's New opens once by itself on Home or in the Library, with everything since the version that person last saw, small ones too, in one pop-up. It waits until nothing else is open, and counts as seen after a second on screen. `/whats-new` has every version, a day at a time.
 

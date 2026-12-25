@@ -205,7 +205,7 @@ Astro (MIT) builds the website. It is used as an installed package and is not co
 
 ## The pictures behind Syntax
 
-Pixel art by the artists below, in `src/site/shell/space/art/`, downloaded from OpenGameArt on 2026-12-24. We saved it as WebP, cut single asteroids out of their sheet and cut off parts that are never seen, and we move the artists' layers; the drawings themselves are unchanged.
+Pixel art by the artists below, in `src/site/shell/space/art/`, downloaded from OpenGameArt on 2026-12-24. We saved it as WebP, cut single asteroids out of their sheet and cut off parts that are never seen, and we move the artists' layers; the drawings themselves are unchanged. The banners of What's New and of the website's changelog show parts of the same pictures, standing still.
 
 - **Warped Space Shooter** (`star-*`) and **Space Background** (`rings-*`) by Luis Zuno, @ansimuz (https://opengameart.org/content/warped-space-shooter, https://opengameart.org/content/space-background-3), CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/).
 - **Super Dead Space Gunner Merc Redux: Space Junkyard Environment** (`giant-*`, `rock-*`) by Emcee Flesher (https://opengameart.org/content/super-dead-space-gunner-merc-redux-space-junkyard-environment), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Its stars are from art by Daniel Cook (CC BY, https://opengameart.org/content/iron-plague-nebula1bmp), its asteroids from art by Varkalandar, Hansjörg Malthaner (CC BY, https://opengameart.org/content/four-asteroids-in-four-variants), its planet from an image of Jupiter enhanced by Gabriel Fiset (CC BY, https://photojournal.jpl.nasa.gov/catalog/PIA21390) based on images provided courtesy of NASA/JPL-Caltech/SwRI/MSSS.

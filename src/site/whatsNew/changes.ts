@@ -1,4 +1,5 @@
 import type { SyntaxChannel } from '../core/channel'
+import { isBig, type Banner } from './banner/choose'
 import generatedReleases from './generatedReleases.json'
 import writtenUpdates from './updates.json'
 
@@ -32,16 +33,22 @@ export interface Change {
   /** What the update is about, in a few words, and in one sentence. */
   name?: string
   intro?: string
-  /** The real app, by day and by night. */
-  picture?: { day: string; night: string }
+  /** A version that stands out: it gets a large banner, and chooses it itself. */
+  big?: boolean
+  /** Any part of its banner that it chooses itself (banner/choose.ts). */
+  banner?: Partial<Banner>
+  /** The real app, by day and by night, in the shape of a computer or a phone. */
+  picture?: { day: string; night: string; phone: boolean }
   parts: ReadonlyArray<{ title: string; points: readonly ChangePoint[] }>
 }
 
 const files = import.meta.glob<string>('./pictures/*.webp', { query: '?url', import: 'default', eager: true })
 
 function pictureOf(id: string): Change['picture'] {
-  const day = files[`./pictures/${id}-day.webp`], night = files[`./pictures/${id}-night.webp`]
-  return day && night ? { day, night } : undefined
+  const [phone] = [false, true].filter(phone => files[`./pictures/${id}${phone ? '-phone' : ''}-day.webp`])
+  if (phone === undefined) return undefined
+  const of = (time: string) => files[`./pictures/${id}${phone ? '-phone' : ''}-${time}.webp`]!
+  return { day: of('day'), night: of('night'), phone }
 }
 
 type Version = readonly [number, number, number]
@@ -80,6 +87,9 @@ export function oneForEachVersion(releases: readonly Change[], written: readonly
 
 export const CHANGES: readonly Change[] = oneForEachVersion(generatedReleases as readonly Change[], writtenUpdates as readonly Change[])
   .map(change => ({ ...change, picture: pictureOf(change.id) }))
+
+/** Its banner is a large one. */
+export const isLarge = (change: Change): boolean => isBig(change) || !!change.picture
 
 export function isBetaChange(change: Change): boolean {
   return change.channel === 'beta'

@@ -1,0 +1,346 @@
+/* The banner of a version (Banner.tsx), in art pixels of --px. Those are whole pixels of the screen, as in world.css, and
+   nothing in it moves by itself: a row of thirty is only painted. */
+.sx-banner {
+  --whole: 1px;
+  --px: 3px;
+  --tall: 160px;
+  /* What is worth seeing stands at the right, clear of the words at the left. */
+  --look: 80cqw;
+  --most: calc(var(--spare) * var(--px));
+  /* As far to each side as the picture goes, with its spot where it is looked at. */
+  --at-x: round(clamp(100cqw - var(--across) * var(--px), var(--look) - var(--x) * var(--px), var(--most)), var(--whole));
+  --at-y: round(clamp(var(--tall) - var(--down) * var(--px), var(--tall) / 2 - var(--y) * var(--px), 0px), var(--whole));
+  position: relative;
+  display: block;
+  height: var(--tall);
+  border-radius: inherit;
+  container-type: inline-size;
+}
+
+.sx-banner-place {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: inherit;
+}
+
+.sx-banner-place > i {
+  position: absolute;
+  inset: 0;
+  image-rendering: pixelated;
+}
+
+/* They come up out of the banner, at its edges, so the word can be read. */
+.sx-banner-rock {
+  position: absolute;
+  top: 44%;
+  left: -8px;
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+}
+
+.sx-banner-rock + .sx-banner-rock {
+  top: 38%;
+  right: 3%;
+  left: auto;
+}
+
+.sx-banner-place > b {
+  position: absolute;
+  top: 0.16em;
+  left: 0;
+  width: 100%;
+  color: #fff;
+  -webkit-text-stroke: 0.09em #0b0c10;
+  paint-order: stroke fill;
+  font-size: min(230px, 78cqw / var(--wide));
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* The real app comes up from the foot of the place. */
+.sx-banner-place > img {
+  position: absolute;
+  top: 34%;
+  left: 14%;
+  box-sizing: border-box;
+  width: 72%;
+  height: auto;
+  aspect-ratio: 1280 / 800;
+  border: 4px solid #0b0c10;
+  border-radius: 18px;
+  background: #0b0c10;
+}
+
+.sx-banner-place > img[data-phone] {
+  top: 26%;
+  left: 50%;
+  width: 280px;
+  margin-left: -140px;
+  aspect-ratio: 414 / 780;
+  border-radius: 34px;
+}
+
+/* Under a word it hides no more than the word's foot. */
+.sx-banner-place > b ~ img[data-phone],
+.sx-banner-place > b ~ img {
+  top: calc(0.92 * min(230px, 78cqw / var(--wide)));
+}
+
+.sx-banner[data-large] {
+  --look: 50cqw;
+  --most: 0px;
+  --tall: 400px;
+}
+
+@media (min-resolution: 2dppx) {
+  .sx-banner {
+    --whole: 0.5px;
+  }
+}
+
+@media (max-width: 899px) {
+  .sx-banner {
+    --px: 2px;
+    --tall: 128px;
+  }
+
+  .sx-banner[data-large] {
+    --px: 2px;
+    --tall: 270px;
+  }
+
+  .sx-banner-place > img {
+    left: 6%;
+    width: 88%;
+    border-width: 3px;
+    border-radius: 12px;
+  }
+
+  .sx-banner-place > img[data-phone] {
+    left: 50%;
+    width: 190px;
+    margin-left: -95px;
+    border-radius: 24px;
+  }
+}
+
+@media (max-width: 899px) and (min-resolution: 2dppx) {
+  .sx-banner {
+    --px: 1.5px;
+  }
+}
+
+@media (max-width: 899px) and (min-resolution: 3dppx) {
+  .sx-banner {
+    --whole: calc(1px / 3);
+    --px: calc(5px / 3);
+  }
+}
+
+/* The versions of one day lie on each other like cards, each with the round shoulders of a page of Syntax. One that is
+   opened has its words on a sheet over its own foot. */
+.sx-deck {
+  --shoulder: 26px;
+  --row: 128px;
+  --line: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-deck > li {
+  position: relative;
+}
+
+.sx-deck > li + li {
+  margin-top: calc(-1 * var(--shoulder));
+}
+
+/* A large one begins with the same line as the others, and its word and the app stand under that. */
+.sx-deck .sx-banner[data-large] {
+  --tall: 480px;
+}
+
+.sx-deck .sx-banner[data-large]:has(b) {
+  --tall: 560px;
+}
+
+.sx-deck .sx-banner-place > b {
+  top: calc(var(--row) - var(--shoulder));
+  font-size: min(170px, 74cqw / var(--wide));
+}
+
+.sx-deck .sx-banner-place > img {
+  top: calc(var(--row) - 10px);
+}
+
+.sx-deck .sx-banner-place > b ~ img {
+  top: 50%;
+}
+
+.sx-deck summary {
+  position: relative;
+  display: block;
+  border-radius: var(--shoulder) var(--shoulder) 0 0;
+  box-shadow: 0 calc(-1 * var(--line)) 0 #0b0c10;
+  list-style: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sx-deck > li:last-child > details:not([open]) > summary {
+  border-radius: var(--shoulder);
+}
+
+.sx-deck summary::-webkit-details-marker {
+  display: none;
+}
+
+.sx-deck summary:focus-visible {
+  z-index: 1;
+  outline: 3px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+
+/* "0.2.28 Nothing Missed": every number and every name begins at one edge, so a list of them is read straight down. */
+.sx-deck-line {
+  position: absolute;
+  inset: 0 16px auto 20px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  height: calc(var(--row) - var(--shoulder));
+  color: #fff;
+}
+
+.sx-deck-words {
+  flex: 1;
+  min-width: 0;
+  -webkit-text-stroke: 5px #0b0c10;
+  paint-order: stroke fill;
+}
+
+.sx-deck-version {
+  display: block;
+  font-size: 2.75rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+
+.sx-deck-words small {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.sx-deck-words h3 {
+  margin: 3px 0 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.sx-deck-line > svg {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  transition: transform 260ms var(--sx-ease-out-quint);
+}
+
+.sx-deck details[open] .sx-deck-line > svg {
+  transform: rotate(180deg);
+}
+
+.sx-deck-more {
+  position: relative;
+  margin-top: calc(-1 * var(--shoulder));
+  padding: 24px 20px calc(var(--shoulder) + 32px);
+  border-radius: var(--shoulder) var(--shoulder) 0 0;
+  background: var(--sx-bg);
+}
+
+@media (max-width: 899px) {
+  .sx-deck .sx-banner[data-large] {
+    --tall: 330px;
+  }
+
+  .sx-deck .sx-banner[data-large]:has(b) {
+    --tall: 400px;
+  }
+}
+
+@media (min-width: 900px) {
+  .sx-deck {
+    --shoulder: 32px;
+    --row: 160px;
+  }
+
+  .sx-deck-line {
+    inset-inline: 32px 28px;
+  }
+
+  .sx-deck-words {
+    -webkit-text-stroke-width: 6px;
+  }
+
+  .sx-deck-version {
+    font-size: 4rem;
+  }
+
+  .sx-deck-words small {
+    font-size: 1.25rem;
+  }
+
+  .sx-deck-words h3 {
+    margin-top: 5px;
+    font-size: 1.5rem;
+  }
+
+  .sx-deck-more {
+    padding: 32px 32px calc(var(--shoulder) + 40px);
+  }
+}
+
+/* The words answer a mouse, and what the newest shows comes up into its place once, as it is first seen. */
+.sx-deck-words {
+  transition: transform 260ms var(--sx-ease-out-quint);
+}
+
+@media (hover: hover) {
+  .sx-deck summary:hover .sx-deck-words {
+    transform: translateX(6px);
+  }
+}
+
+:is(.sx-news-latest, .sx-sheet-art) .sx-banner-place > :is(b, img) {
+  animation: sx-banner-rise 800ms var(--sx-ease-out-quint) backwards;
+}
+
+:is(.sx-news-latest, .sx-sheet-art) .sx-banner-place > b ~ img {
+  animation-delay: 120ms;
+}
+
+@keyframes sx-banner-rise {
+  from {
+    transform: translateY(60%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-deck-words,
+  .sx-deck-line > svg {
+    transition: none;
+  }
+
+  :is(.sx-news-latest, .sx-sheet-art) .sx-banner-place > :is(b, img) {
+    animation: none;
+  }
+}
