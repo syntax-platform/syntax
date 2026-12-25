@@ -23,7 +23,7 @@ export type Undo = 'nothing' | 'clear' | 'retry'
 
 export type Verdict =
   /** One sentence for the learner may come with it, when the kind has one. */
-  | { outcome: 'right' | 'wrong'; note?: string }
+  | { outcome: 'right' | 'wrong'; note?: string; /** The sentence is the kind's own, for want of one by the author: a picture that shows more may speak instead. */ general?: true }
   /**
    * The kind could not tell. This is its own outcome: it is never counted as right and never as
    * wrong, it costs no try, and the learner is told plainly why. It always carries its sentence.

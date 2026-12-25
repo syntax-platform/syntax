@@ -200,8 +200,8 @@ function drawnAnswer(page: PageDoc, { answer }: PageContext): Drawn {
   const value = look === 'shown' && question.rightAnswer ? question.rightAnswer(page.input) : answer.value
   return { look, said: question.says(page.input, value), missed: look === 'again' ? question.missed?.(page.input, value) : undefined }
 }
-/** `may` is all that could be answered, so a picture has room for it before it is. `missed` are the wrong ones among several, and `past` is the last wrong try. */
-type Drawn = { said: Said; look: AnswerLook; may?: readonly Said[]; missed?: readonly SaidOne[]; past?: Said }
+/** `may` is all that could be answered, so a picture has room for it before it is. `past` is the last wrong try, and `missed` are the wrong ones among several. */
+type Drawn = { said: Said; look: AnswerLook; may?: readonly Said[]; past?: Said; missed?: readonly SaidOne[] }
 
 const OWN_FOR = 1600
 /** Whether the picture still shows the learner's own answer. Where one miss ends the question, such as yes or no, it is

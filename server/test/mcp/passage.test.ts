@@ -15,7 +15,7 @@ after(() => t.close())
 
 const LONG = Array.from({ length: 20 }, (_, i) => `The river moves stone number ${i + 1} a little further down.`).join(' ')
 const lessons = ['First Look', 'Second Look'].map(name => ({ name, can: 'find a fact in a text', teach: 'how to look back', trap: 'reading too fast', words: [] }))
-const plan = { subject: 'writing', topic: 'Reading a story', learner: 'reads well', key: keyOf('writing'), name: 'Reading a River Story', goal: 'Read a short text closely and find what it says.', lessons }
+const plan = { subject: 'maths', topic: 'word problems', learner: 'reads well', key: keyOf('maths'), name: 'Crack Long Word Problems', goal: 'Read a long word problem closely and find what it asks.', lessons }
 
 for (const channel of ['stable', 'beta'] as const) {
   const card = readFileSync(fileURLToPath(new URL('../card.html', import.meta.resolve(`mcp-${channel}`))), 'utf8')
@@ -30,7 +30,7 @@ for (const channel of ['stable', 'beta'] as const) {
 
     assert.equal(/passage/.test(await told('list_kinds', {})), shown, 'list_kinds')
     assert.equal(/- passage:/.test(await told('plan_course', plan)), shown, 'the kinds in a plan')
-    assert.doesNotMatch(await told('plan_course', { subject: 'writing', topic: 'Reading a story', learner: 'reads well', request: 'ready' }), /`passage`|"passage"/)
+    assert.doesNotMatch(await told('plan_course', { subject: 'maths', topic: 'word problems', learner: 'reads well', request: 'ready' }), /`passage`|"passage"/)
 
     const { body: made } = await t.call('POST', '/api/courses', user, { course: sampleCourse(`river-${channel}`) })
     const page = { id: 'long', kind: 'text', input: { title: 'The River', body: LONG } }
