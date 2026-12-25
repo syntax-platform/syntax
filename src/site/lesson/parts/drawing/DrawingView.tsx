@@ -78,7 +78,7 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
   // What stands under a single shop is as wide as the shop, and a shop is larger where there is room for it.
   const shop = picture.draw.some(thing => thing.type === 'card' && thing.looks === 'shop')
   const besides = picture.draw.flatMap(thing => (thing.type === 'beside' && thing.draw.some(one => one.type === 'card' && one.looks === 'shop') ? [thing.draw.length] : []))
-  const big = phone ? 1 : clamp(Math.min((shop ? w / 420 : (w / Math.max(1, ...besides)) / 290), h / (110 + 105 * places.length)), 1, 1.4)
+  const big = phone ? 1 : clamp(Math.min((shop ? w / 420 : (w / Math.max(1, ...besides)) / 290), h / (110 + 105 * places.length)), 1, 1.5)
   const column = shop ? Math.min(w - (phone ? 24 : 0), shopWide(big)) : w
   const most = (place: Section[], of: (section: Section) => number) => Math.max(...place.map(of))
   const free = h - gap * (places.length - 1) - places.reduce((sum, place) => sum + most(place, section => fixedOf(section, phone, tight) * big), 0)

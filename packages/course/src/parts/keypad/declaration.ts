@@ -585,7 +585,8 @@ export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
       const note = rightNote(q, same)
       return note ? { outcome: 'right', note } : { outcome: 'right' }
     }
-    return { outcome: 'wrong', note: namedMistake(q, entry.node, entry.text, false) ?? differenceInWords(same.witness) }
+    const named = namedMistake(q, entry.node, entry.text, false)
+    return named ? { outcome: 'wrong', note: named } : { outcome: 'wrong', note: differenceInWords(same.witness), general: true }
   },
 
   whyNoCheck(_q, s) {

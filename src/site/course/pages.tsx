@@ -1,7 +1,7 @@
 import { useLab } from '../core/labs'
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput, type PassageInput,
-  type LessonAction, type LessonReading, type Said, type SaidOne } from '@syntax-platform/course'
+  type LessonAction, type LessonReading, type Said, type SaidOne, pictureReply } from '@syntax-platform/course'
 import { Above, Question, Setting, type AboveParts } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
 import { AnswerTile, pairing, type TileLook } from '../lesson/parts/core/AnswerTile'
@@ -63,11 +63,16 @@ function choiceLook(id: string, input: ChooseOneInput, { answer, tried }: PageCo
 function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext }) {
   const { input, before = [] } = page as { input: ChooseOneInput; before?: PageContent[] }
   const says = siteCourseKinds.get('choose-one')!.question!.says!
-  const drawn = { ...drawnAnswer(page, context), may: input.choices.map(choice => says(input, choice.id)) }
+  const last = context.tried?.at(-1)
+  const past = typeof last === 'string' ? says(input, last) : null
+  const own = useOwnFirst(context.answer.evaluation, past !== null && pictureReply(page, past) !== null)
+  const drawn: Drawn = { ...(own ? { said: past, look: 'again' } : drawnAnswer(page, context)), past, may: input.choices.map(choice => says(input, choice.id)) }
+  const answers = drawn.look !== 'asking' && pictureReply(page, drawn.said) !== null
   const id = useId()
   const group = useRef<HTMLDivElement>(null)
   const figures = before.filter(item => !('text' in item))
-  const looks = input.choices.map(choice => choiceLook(choice.id, input, context))
+  const lines = figures.flatMap(item => ('figure' in item && item.figure.type === 'code' ? item.figure.code.split('\n') : []))
+  const looks = input.choices.map(choice => (own && choice.id === last ? 'again' : choiceLook(choice.id, input, context)))
   const closed = looks.map(look => look !== undefined && look !== 'picked')
   // One stop for Tab: the picked answer, else the first that can still be picked.
   const stop = Math.max(0, looks.includes('picked') ? looks.indexOf('picked') : closed.indexOf(false))
@@ -77,7 +82,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   const glad = useGlad(context.answer.evaluation === 'correct')
   const phone = usePhone()
   // The arrows follow what is seen: up and down cross a row where there are two.
-  const across = pair['data-pair'] === 'two' && (phone ? input.choices.length === 4 : pair['data-rows'] === 2) ? 2 : 1
+  const across = pair['data-pair'] === 'two' && (phone ? input.choices.length === 4 && !pair['data-under'] : pair['data-rows'] === 2) ? 2 : 1
   const pick = (index: number) => {
     if (!closed[index]) context.setAnswer({ value: input.choices[index]!.id, evaluation: 'unsubmitted' })
   }
@@ -110,7 +115,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   return (
     <div className="sx-page-choose" data-testid="page-choose-one" data-figure={figures.length && !seen ? '' : undefined}>
       <Question id={id} text={input.prompt} before={before.flatMap(item => ('text' in item ? [item.text] : [])).join('\n')} />
-      {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} data-low={low || undefined} style={{ '--rows': input.choices.length } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} />)}</div> : null}
+      {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} data-low={low || undefined} data-answers={answers || undefined} style={{ '--rows': input.choices.length, '--code-letters': lines.length ? Math.max(12, ...lines.map(line => line.length)) : undefined } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} />)}</div> : null}
       <div ref={group} className={pair['data-pair'] || seen ? 'sx-page-choices' : 'sx-page-choices sx-lesson-rows'} {...pair} style={{ ...pair.style, ...glad }} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
           const look = looks[index]
@@ -198,8 +203,23 @@ function drawnAnswer(page: PageDoc, { answer }: PageContext): Drawn {
   const value = look === 'shown' && question.rightAnswer ? question.rightAnswer(page.input) : answer.value
   return { look, said: question.says(page.input, value), missed: look === 'again' ? question.missed?.(page.input, value) : undefined }
 }
-/** `may` is all that could be answered, so a picture has room for it before it is. `missed` are the wrong ones among several. */
-type Drawn = { said: Said; look: AnswerLook; may?: readonly Said[]; missed?: readonly SaidOne[] }
+/** `may` is all that could be answered, so a picture has room for it before it is. `past` is the last wrong try, and `missed` are the wrong ones among several. */
+type Drawn = { said: Said; look: AnswerLook; may?: readonly Said[]; past?: Said; missed?: readonly SaidOne[] }
+
+const OWN_FOR = 1600
+/** Whether the picture still shows the learner's own answer. Where one miss ends the question, such as yes or no, it is
+ *  drawn for a moment before the right one takes its place. */
+function useOwnFirst(evaluation: PageAnswer['evaluation'], drawable: boolean): boolean {
+  const [settled, setSettled] = useState(evaluation)
+  const own = drawable && evaluation === 'revealed' && settled === 'unsubmitted'
+  if (!own && settled !== evaluation) setSettled(evaluation)
+  useEffect(() => {
+    if (!own) return
+    const timer = setTimeout(() => setSettled('revealed'), OWN_FOR)
+    return () => clearTimeout(timer)
+  }, [own])
+  return own
+}
 
 function Content({ item, drawn }: { item: PageContent; drawn: Drawn }) {
   const [answer, setAnswer] = useState<PageAnswer>({ evaluation: 'unsubmitted' })

@@ -75,14 +75,14 @@
 .sx-draw .d-tap:focus-visible > g > rect { stroke: var(--draw-one); stroke-width: 3px; }
 
 /* The small objects. A body is what they are made of, and only what matters in them is coloured. */
-.sx-draw .d-body { fill: var(--sx-tint-2); stroke: var(--c, var(--draw-ink)); stroke-width: var(--frame); }
+.sx-draw .d-body { fill: var(--draw-body, var(--sx-tint-2)); stroke: var(--c, var(--draw-ink)); stroke-width: var(--frame); }
 .sx-draw .d-solid { fill: var(--c, var(--draw-ink)); }
 .sx-draw .d-side { fill: var(--side, color-mix(in srgb, var(--draw-ink) 70%, #000)); }
 .sx-draw .d-ring { stroke: var(--on, var(--sx-bg)); stroke-width: 2px; opacity: 0.55; }
 .sx-draw .d-tear { stroke: var(--on, var(--sx-bg)); stroke-width: 2px; stroke-dasharray: 1 6; }
 .sx-draw .d-rays { stroke: var(--c, var(--draw-ink)); stroke-width: var(--frame); opacity: 0; transition: opacity 160ms ease; }
 .sx-draw .is-on .d-rays { opacity: 1; }
-.sx-draw .d-glass { fill: var(--sx-tint-2); stroke: var(--c, var(--draw-ink)); stroke-width: var(--frame); transition: fill 160ms ease; }
+.sx-draw .d-glass { fill: var(--draw-body, var(--sx-tint-2)); stroke: var(--c, var(--draw-ink)); stroke-width: var(--frame); transition: fill 160ms ease; }
 .sx-draw .is-on .d-glass { fill: var(--c, var(--sx-bg)); }
 .sx-draw .d-light { stroke: var(--c, var(--draw-ink)); stroke-width: 18px; opacity: 0.16; }
 .sx-draw .d-back { opacity: 0.45; }
