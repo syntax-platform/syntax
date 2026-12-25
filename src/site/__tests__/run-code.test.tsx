@@ -6,6 +6,7 @@ import { siteCourseKinds } from '../course/kinds'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { readCourse } from '../courses/courseFile'
 import type { Told } from '../lesson/parts/code/steps'
+import { roomFor } from '../lesson/parts/code/RunCode'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
 const stepsOf = vi.hoisted(() => vi.fn())
@@ -168,5 +169,57 @@ describe('a program that runs', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: /Each run adds/ }), { key: 'ArrowDown' })
     expect(lit()).toEqual([])
     expect(screen.getByRole('button', { name: 'That is a loop.' }).getAttribute('aria-pressed')).toBe('true')
+  })
+})
+
+it('keeps as much room on the screen as the program can fill', () => {
+  expect(roomFor('if a > 1:\n    print("x")\nprint("y")')).toBe(2)
+  expect(roomFor('if a > 1:\n    print("x")\nelse:\n    print("y")')).toBe(1)
+  expect(roomFor('if a > 1:\n    print("x")\nelif a:\n    print("y")\n    print("z")\nelse:\n    b = 1\nprint(b)')).toBe(3)
+  expect(roomFor('for i in range(3):\n    print(i)')).toBe(5)
+})
+
+describe('a program above a question', () => {
+  const CODE = 'total = 12\nif total > 20:\n    print("Free delivery")\nprint("Thank you")'
+  const ran = { steps: [{ line: 1, values: {}, printed: '' }, { line: 2, values: { total: '12' }, printed: '' }, { line: 4, values: { total: '12' }, printed: '' }], last: { total: '12' }, printed: 'Thank you\n', stopped: null } as Told
+  const ask = () => {
+    const parsed = readCourse({
+      schemaVersion: 1, kind: 'course', id: 'ask', name: 'Ask',
+      lessons: [{ id: 'l', name: 'L', pages: [{ id: 'q', kind: 'choose-one', before: [{ figure: { type: 'program', language: 'python', code: CODE } }], input: {
+        prompt: 'What does the screen show?', answer: 'one', why: 'The last line always runs.',
+        choices: [{ id: 'one', label: 'One line' }, { id: 'two', label: 'Two lines', hint: 'Is 12 more than 20?' }, { id: 'none', label: 'Nothing', hint: 'The last line is not pushed in.' }],
+      } }] }],
+    })
+    if (!parsed.ok) throw new Error(parsed.errors.join(' '))
+    render(<CourseRemakePage onBack={() => {}} courseId="ask" lessonId="l" course={siteCourseFromDoc(parsed.course.doc, { author: '', quietLine: '', addedAt: 1 })} onNavigate={vi.fn()} />)
+  }
+  beforeEach(() => { localStorage.clear(); stepsOf.mockReset(); stepsOf.mockResolvedValue(ran) })
+  afterEach(() => cleanup())
+
+  it('gives nothing away before Check, runs when it is checked, and is empty again for another try', async () => {
+    ask()
+    answer('Two lines')
+    await waitFor(() => expect(stepsOf).toHaveBeenCalled())
+    expect(onScreen()).toEqual([])
+    expect(document.querySelector('.sx-run-held')).toBeNull()
+    fireEvent.click(action())
+    await waitFor(() => expect(action().textContent).toContain('Try Again'))
+    expect(onScreen()).toEqual(['Thank you'])
+    expect(document.querySelector('.sx-run-held')?.textContent).toBe('total12')
+    fireEvent.click(action())
+    await waitFor(() => expect(onScreen()).toEqual([]))
+    answer('One line')
+    fireEvent.click(action())
+    await waitFor(() => expect(action().textContent).toContain('Continue'))
+    expect(onScreen()).toEqual(['Thank you'])
+  })
+
+  it('is judged all the same where no program can run, and says so', async () => {
+    stepsOf.mockRejectedValue(new Error('no runner'))
+    ask()
+    answer('One line')
+    fireEvent.click(action())
+    await waitFor(() => expect(action().textContent).toContain('Continue'))
+    expect(await screen.findByText(/could not run/)).toBeTruthy()
   })
 })

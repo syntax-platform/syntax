@@ -209,7 +209,7 @@ export const isCrowdedName = (name: string) => LISTS_SUBJECTS.test(name)
 
 const showsCode = (page: PageDoc) => page.kind === 'read-code' || page.kind === 'write-code' || !!(page.input as { language?: unknown }).language
   || !!page.before?.some(part => 'figure' in part && (part.figure.type === 'code' || part.figure.type === 'program')) || /```/.test(String((page.input as { body?: unknown }).body ?? ''))
-const writesCode = (page: PageDoc) => page.kind === 'fill-gaps' || page.kind === 'write-code'
+const writesCode = (page: PageDoc) => page.kind === 'fill-gaps' || page.kind === 'run-code' || page.kind === 'write-code'
 
 /** The kinds a learner goes through, each run of one kind counted once. */
 const wayOf = (lesson: LessonDoc) => lesson.pages.map(page => page.kind).filter((kind, i, all) => kind !== all[i - 1]).join(', ')
@@ -227,7 +227,7 @@ function newLessonProblems(lesson: LessonDoc, earlier: readonly LessonDoc[], off
   const found: { code: Code; page?: number; message: string }[] = []
   if (isCrowdedName(name) || NUMBERED.test(name)) found.push({ code: 'crowded-name', message: `"${name}" is a ${NUMBERED.test(name) ? 'numbered heading' : 'list of subjects'}, not a lesson.` })
   if (pages.length >= 3 && pages[0]!.kind === 'text') found.push({ code: 'starts-telling', page: 0, message: 'The lesson starts by telling, and the learner has not tried anything yet.' })
-  if (pages.filter(showsCode).length >= 2 && !pages.some(writesCode) && (offers.get('fill-gaps') || offers.get('write-code'))) found.push({ code: 'only-picks', message: 'The learner looks at code in this lesson, and never writes any.' })
+  if (pages.filter(showsCode).length >= 2 && !pages.some(writesCode) && (offers.get('fill-gaps') || offers.get('run-code') || offers.get('write-code'))) found.push({ code: 'only-picks', message: 'The learner looks at code in this lesson, and never writes any.' })
   const same = sameWay(earlier, lesson)
   if (same) found.push({ code: 'one-mould', message: same })
   return found

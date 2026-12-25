@@ -26,7 +26,7 @@ import { GraphPicture, PlotPage } from '../lesson/parts/plot/PlotPage'
 import { ChangeAndSeePage } from '../lesson/parts/change-and-see/ChangeAndSee'
 import { SolveCluesPage } from '../lesson/parts/solve-clues/SolveClues'
 import { RunCodePage } from '../lesson/parts/code/RunCode'
-import { ProgramView } from '../lesson/parts/code/ProgramView'
+import { AskedProgram, ProgramView } from '../lesson/parts/code/ProgramView'
 import { SaidParts } from '../lesson/parts/core/SaidParts'
 import { ReadCodePage } from '../lesson/parts/code/ReadCode'
 import { PassagePage } from '../lesson/parts/passage/PassagePage'
@@ -143,7 +143,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   return (
     <div className="sx-page-choose" data-testid="page-choose-one" data-figure={figures.length && !seen ? '' : undefined}>
       <Question id={id} text={input.prompt} before={wordsOf(before)} />
-      {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} data-low={low || undefined} data-answers={answers || undefined} style={{ '--rows': input.choices.length, '--code-letters': lines.length ? Math.max(12, ...lines.map(line => line.length)) : undefined } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} />)}</div> : null}
+      {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} data-low={low || undefined} data-answers={answers || undefined} style={{ '--rows': input.choices.length, '--code-letters': lines.length ? Math.max(12, ...lines.map(line => line.length)) : undefined } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} asked={context} />)}</div> : null}
       <div ref={group} className={pair['data-pair'] || seen ? 'sx-page-choices' : 'sx-page-choices sx-lesson-rows'} {...pair} style={{ ...pair.style, ...glad }} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
           const look = looks[index]
@@ -252,7 +252,8 @@ function useOwnFirst(evaluation: PageAnswer['evaluation'], drawable: boolean): b
   return own
 }
 
-function Content({ item, drawn }: { item: PageContent; drawn: Drawn }) {
+/** `asked` is the question it stands above, where a program waits for Check. */
+function Content({ item, drawn, asked }: { item: PageContent; drawn: Drawn; asked?: PageContext }) {
   if ('text' in item) return <Facts text={item.text} />
   if ('motion' in item) return (
     <div data-testid="page-graph"><DesignedGraph id={item.motion} /></div>
@@ -261,7 +262,7 @@ function Content({ item, drawn }: { item: PageContent; drawn: Drawn }) {
   if ('figure' in item) {
     const { figure } = item
     if (figure.type === 'drawing') return <DrawingFigure picture={figure} {...drawn} />
-    if (figure.type === 'program') return <PartTokens><ProgramView figure={figure} lit={drawn.lit} /></PartTokens>
+    if (figure.type === 'program') return <PartTokens>{asked ? <AskedProgram figure={figure} context={asked} /> : <ProgramView figure={figure} lit={drawn.lit} />}</PartTokens>
     return figure.type === 'number-line' ? <NumberLineView line={figure} {...drawn} /> : <PartTokens><FigureView figure={figure} {...drawn} /></PartTokens>
   }
   return <GraphPicture plot={item.plot} answer={item.answer} {...drawn} />
@@ -276,6 +277,9 @@ const wordsOf = (items: readonly PageContent[] = []) => items.flatMap(item => ('
 /** Something to look at, which takes all the room there is. Code is read, and is as tall as its lines. */
 const isSeen = (item: PageContent) => 'picture' in item || 'plot' in item || ('figure' in item && item.figure.type !== 'code' && item.figure.type !== 'program')
 
+/** Where the learner's own code is what Check runs, a program above it only stands there. */
+const askedOver = (page: PageDoc, context: PageContext) => (siteCourseKinds.get(page.kind)?.question && page.kind !== 'run-code' && page.kind !== 'write-code' ? context : undefined)
+
 /** What a page puts before its question, for `Question` to place: its words with it, and its picture under it. */
 function aboveOf(page: PageDoc, context: PageContext): AboveParts {
   const { figure } = page.input as { figure?: Extract<PageContent, { figure: unknown }>['figure'] }
@@ -283,9 +287,10 @@ function aboveOf(page: PageDoc, context: PageContext): AboveParts {
   const pictures = items.filter(item => !('text' in item))
   const all = drawnAnswer(page, context)
   const drawn = page.kind === 'fill-gaps' ? { ...all, said: knownTo(page, all.said) } : all
+  const asked = askedOver(page, context)
   return {
     words: wordsOf(items),
-    picture: pictures.length ? <div className={pictures.some(isSeen) ? 'sx-page-view sx-lesson-view' : 'sx-page-read'}>{pictures.map((item, i) => <Content key={i} item={item} drawn={drawn} />)}</div> : null,
+    picture: pictures.length ? <div className={pictures.some(isSeen) ? 'sx-page-view sx-lesson-view' : 'sx-page-read'}>{pictures.map((item, i) => <Content key={i} item={item} drawn={drawn} asked={asked} />)}</div> : null,
   }
 }
 
@@ -298,7 +303,7 @@ export function renderPage(page: PageDoc, context: PageContext): ReactNode {
   const words = drawing && page.kind !== 'passage' ? wordsOf(page.before) : ''
   return (
     <>
-      {page.before?.map((item, i) => ('text' in item && words ? null : <Roomy key={i} item={item}><Content item={item} drawn={drawnAnswer(page, context)} /></Roomy>))}
+      {page.before?.map((item, i) => ('text' in item && words ? null : <Roomy key={i} item={item}><Content item={item} drawn={drawnAnswer(page, context)} asked={askedOver(page, context)} /></Roomy>))}
       {drawing ? <Above value={{ words, picture: null }}>{drawing.draw(page, context)}</Above> : (
         <p className="sx-page-note" role="status">
           This page is a "{page.kind}" page, which this version of Syntax cannot show yet. Continue to the next page.

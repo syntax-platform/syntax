@@ -5,7 +5,7 @@
 // A learner's page never imports it.
 import type { Problem } from '../check.js'
 import type { Checked } from '../parts/core/check-input.js'
-import { checkCode } from './code.js'
+import { checkCode, checkHoles } from './code.js'
 import { checkKeypad } from './keypad.js'
 import { checkTiles } from './tiles.js'
 
@@ -17,6 +17,7 @@ const WORKERS: Record<string, (raw: unknown) => Checked<unknown>> = {
   keypad: checkKeypad,
   'build-from-tiles': checkTiles,
   'write-code': checkCode,
+  'run-code': checkHoles,
 }
 
 /** The page kinds whose questions are worked out here. */
@@ -63,7 +64,7 @@ export function workCourse(input: unknown): WorkedCourse {
       if (!page || typeof page !== 'object') return
       const { kind, input: pageInput } = page as { kind?: unknown; input?: unknown }
       if (typeof kind !== 'string' || !WORKED_KINDS.includes(kind)) return
-      if (kind === 'write-code' && Date.now() - began > COURSE_MS) {
+      if ((kind === 'write-code' || kind === 'run-code') && Date.now() - began > COURSE_MS) {
         problems.push({ at: `lessons[${li}].pages[${pi}].input.solution`, code: 'code-solution-fails', fix: 'Make the solutions finish quickly, then send the course again.', message: 'The solutions before this one took too long to run, so it was not tried.' })
         return
       }

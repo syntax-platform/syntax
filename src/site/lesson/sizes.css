@@ -50,6 +50,8 @@
   --lesson-low: calc(48px + var(--fit) * 3px);
   /* A program that runs: the share of its full size. */
   --lesson-program: calc(.72 + var(--fit) * .035);
+  /* One above a question, which leaves room for its answers and the reply. */
+  --lesson-asked: calc(.5 + var(--fit) * .0625);
   /* What a program printed. More of it scrolls. */
   --lesson-output: calc(68px + var(--fit) * 20px);
   --lesson-code-line: calc(26px + var(--fit) * 0.75px);
@@ -123,12 +125,12 @@
   :root, .sx-lesson-column { --lesson-card: calc(60px + var(--fit) * 10.5px); --lesson-under: calc(50px + var(--fit) * 4px); }
   .sx-lesson-view { height: calc(108px + var(--fit) * 32px); }
   .sx-lesson-column:has(.sx-pad) .sx-lesson-view { height: calc(122px + var(--fit) * 14px); }
-  .sx-lesson-column:has(.sx-lesson-view):has(.sx-pad) { --lesson-key: calc(43px + var(--fit) * 1px); --lesson-slot: calc(46px + var(--fit) * 2px); }
+  .sx-lesson-column:has(.sx-lesson-view, .sx-run-asked):has(.sx-pad) { --lesson-key: calc(43px + var(--fit) * 1px); --lesson-slot: calc(46px + var(--fit) * 2px); }
 }
 /* A picture, a question and keys are more than a short phone holds. The keys stay where they are, and once the answer is
    checked its reply lies over the last of them. */
 @media (max-width: 639px) and (max-height: 760px) {
-  .sx-lesson:not([data-phase='ask']) .sx-lesson-column:has(.sx-lesson-view) .sx-pad { margin-bottom: calc(var(--lesson-key) * -3); }
+  .sx-lesson:not([data-phase='ask']) .sx-lesson-column:has(.sx-lesson-view, .sx-run-asked) .sx-pad { margin-bottom: calc(var(--lesson-key) * -3); }
 }
 /* In a chat or in Create a lesson is as wide as it is given, whatever the window is. */
 .sx-player .sx-lesson-column { --lesson-leaf: min(100%, 32 * var(--lesson-read)); --lesson-read-line: 1.54; }
