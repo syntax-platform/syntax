@@ -26,8 +26,15 @@ describe('a page the learner tries out', () => {
   })
 
   it('can work the circuits an AI is shown', () => {
-    expect(CIRCUIT_PAGES.map(refusals)).toEqual([[], []])
-    expect(CIRCUIT_PAGES.map(page => answerTo(read(page)))).toEqual([{ main: true, left: false, right: true }, { battery: 9, bulbs: 3 }])
+    expect(CIRCUIT_PAGES.map(refusals)).toEqual([[], [], []])
+    expect(CIRCUIT_PAGES.map(page => answerTo(read(page)))).toEqual([{ main: true, left: false, right: true }, { battery: 9, bulbs: 3 }, { batteries: 4, key: true }])
+  })
+
+  it('says how two results stand to each other when the goal compares them', () => {
+    const wires = read({ prompt: 'Make B give off twice as much heat as A.', controls: [{ name: 'a_ohms', min: 1, max: 4 }, { name: 'b_ohms', min: 1, max: 9 }], results: [{ name: 'a', label: 'Heat in A', formula: '4 * a_ohms', unit: 'W' }, { name: 'b', label: 'Heat in B', formula: '4 * b_ohms', unit: 'W' }], goal: 'b = 2 * a' })
+    expect(q.judge(wires, { a_ohms: 2, b_ohms: 3 })?.note).toBe('While Heat in A is 8 W, Heat in B should be 16 W, and it is 12 W.')
+    expect(q.judge(read({ ...wires, goal: '2 * a < b' }), { a_ohms: 2, b_ohms: 3 })?.note).toBe('While Heat in A is 8 W, Heat in B should be more than 16 W, and it is 12 W.')
+    expect(q.judge(read({ ...wires, goal: 'a = 16 or b = 36' }), { a_ohms: 2, b_ohms: 3 })?.note).toBe('Now Heat in A is 8 W and Heat in B is 12 W.')
   })
 
   it('says what is still wrong from the setting in front of the learner', () => {

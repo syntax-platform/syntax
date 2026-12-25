@@ -329,16 +329,33 @@ export function meets({ op, value, near }: Aim, now: Value): boolean {
   return evaluate({ t: 'is', op, near, a: literal(now), b: literal(value) }, {}) === true
 }
 
+/** The goal's parts, taken apart at each "and". */
+const partsOf = (node: Formula): Formula[] => (node.t === 'and' ? [...partsOf(node.a), ...partsOf(node.b)] : [node])
+
 /** What is still wrong with a setting: worked out, so it is always true. */
 function whatIsWrong(input: ChangeAndSeeInput, setting: Setting): string {
   const values = resultsAt(input, setting)
-  const wrong = aimsOf(input).flatMap(aim => {
-    if (!aim || meets(aim, values[aim.name]!)) return []
-    const now = values[aim.name]!
-    const is = typeof now === 'boolean' ? sayAim(input, { name: aim.name, op: '=', value: now }) : inSentence(now, named(input, aim.name).unit)
-    return [`${labelOf(named(input, aim.name))} should be ${sayAim(input, aim, inSentence)}, and it is ${is}.`]
+  const label = (name: string) => labelOf(named(input, name))
+  const now = (name: string) => {
+    const value = values[name]!
+    return typeof value === 'boolean' ? sayAim(input, { name, op: '=', value }) : inSentence(value, named(input, name).unit)
+  }
+  const wrong = partsOf(triedOf(input).goal).filter(part => evaluate(part, values) !== true).map(part => {
+    const [aim] = aimsIn(part)
+    if (aim) return `${label(aim.name)} should be ${sayAim(input, aim, inSentence)}, and it is ${now(aim.name)}.`
+    const names = [...namesIn(part).names].filter(name => Object.hasOwn(values, name))
+    // One thing measured against another: "B should be 18 W while A is 9 W".
+    if (part.t === 'is') {
+      const [name, op, other] = part.a.t === 'name' && Object.hasOwn(values, part.a.name) ? [part.a.name, part.op, part.b] : part.b.t === 'name' && Object.hasOwn(values, part.b.name) ? [part.b.name, TURNED[part.op], part.a] : []
+      const against = names.filter(one => one !== name)
+      const value = other && evaluate(other, values)
+      if (name && op && typeof value === 'number' && Number.isFinite(value) && against.length && !namesIn(other!).names.has(name)) {
+        return `While ${against.map(one => `${label(one)} is ${now(one)}`).join(' and ')}, ${label(name)} should be ${sayAim(input, { name, op, value }, inSentence)}, and it is ${now(name)}.`
+      }
+    }
+    return `Now ${names.map(name => `${label(name)} is ${now(name)}`).join(' and ')}.`
   })
-  return wrong.slice(0, 2).join(' ') || 'Not everything the question asks is true yet.'
+  return wrong.slice(0, 2).join(' ')
 }
 
 /** One true thing about what has to change, found by looking at every setting that works. */

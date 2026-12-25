@@ -557,6 +557,7 @@ const CIRCUITS = /circuit|electric|voltage|\bohm/i
 export const CIRCUIT_PAGES = [
   { prompt: 'Light the hall and leave the kitchen dark.', circuit: true, controls: [{ name: 'main' }, { name: 'left' }, { name: 'right' }], results: [{ name: 'kitchen', formula: 'main and left' }, { name: 'hall', formula: 'main and right' }], goal: 'hall and not kitchen', why: 'Each lamp needs a whole loop, and both loops pass through main.' },
   { prompt: 'Make exactly 1 A flow through two or more 3 Ω bulbs in a row.', controls: [{ name: 'battery', min: 3, max: 12, step: 3, unit: 'V' }, { name: 'bulbs', min: 1, max: 4 }], results: [{ name: 'current', formula: 'battery / (3 * bulbs)', unit: 'A' }], goal: 'current = 1 and bulbs >= 2', why: 'Every bulb in the row adds its resistance, so the battery has to push harder.' },
+  { prompt: 'Make the thin wire give off exactly 8 W of heat.', controls: [{ name: 'batteries', min: 1, max: 9 }, { name: 'key', label: 'Switch' }], results: [{ name: 'amps', label: 'Current in both', formula: 'if(key, batteries / 3, 0)', unit: 'A' }, { name: 'copper', label: 'Heat in the copper', formula: 'amps ^ 2 * 0.01', unit: 'W' }, { name: 'thin', label: 'Heat in the thin wire', formula: 'amps ^ 2 * 4.5', unit: 'W' }], goal: 'thin = 8', why: 'The same current runs through both. The thin wire holds it back far more, so the heat comes out there.' },
 ]
 /** Luck has to be seen to be believed, and "play" is easy to miss in a list of options. */
 const CHANCES = /probabilit|chance|\bodds\b|\bdice\b/i
