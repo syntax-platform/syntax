@@ -61,22 +61,23 @@
 
 /* On a computer the letters are as large as the window lets them be: --run is their size. */
 @media (min-width: 640px) {
-  .sx-run { --run: clamp(18px, min(2.1vw, (100dvh - 584px) / max(var(--lines), 4) / 2.4), 36px); }
+  .sx-run { --run: clamp(18px, min(2.1vw, (100dvh - 584px) / max(var(--lines), 4) / 1.65), 36px); }
   .sx-run-said { --run: clamp(18px, min(1.75vw, (100dvh - 380px) / (max(var(--lines), 4) * 2.2 + 8)), 32px); }
   .sx-run-program .sx-code-body { --code-line: clamp(1.6 * var(--run), (100dvh - 584px) / var(--lines), 2.4 * var(--run)); font-size: var(--run); }
   .sx-run-said .sx-code-body { --code-line: calc(2.2 * var(--run)); }
   .sx-run-program .sx-code-line { padding-right: 5.6em; }
-  .sx-run-held { bottom: calc((var(--code-line) - 1.75em) / 2); height: 1.75em; padding: 0 .55em; }
+  .sx-run-held { bottom: calc((var(--code-line) - min(1.75em, var(--code-line) - 7px)) / 2); height: min(1.75em, var(--code-line) - 7px); padding: 0 .55em; }
   .sx-run-held i { font-size: .64em; }
   .sx-run-held b { font-size: 1em; }
-  .sx-run-hole { height: 1.75em; }
+  .sx-run-hole { height: min(1.75em, var(--code-line) - 6px); }
   .sx-run-screen { min-height: 0; font-size: var(--run); }
   .sx-run-screen ol { grid-template-rows: repeat(var(--rows), minmax(1.6em, 1fr)); height: 100%; }
   .sx-run-screen li { font-size: 1em; }
 }
-@media (min-width: 1000px) { .sx-lesson .sx-lesson-column:has(.sx-run-said) { max-width: 940px; } }
+@media (min-width: 1000px) { .sx-lesson .sx-lesson-column:has(.sx-run, .sx-run-said) { max-width: 940px; } }
+@media (min-width: 640px) and (max-width: 767px) { .sx-run .sx-run-main { grid-template-columns: minmax(0, 1fr); } }
 @media (min-width: 640px) and (max-width: 999px) { .sx-lesson .sx-run-said { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
-@media (min-width: 1200px) and (min-height: 840px) { .sx-lesson .sx-lesson-column:has(.sx-run, .sx-run-said) { max-width: 1080px; } }
+@media (min-width: 1200px) { .sx-lesson .sx-lesson-column:has(.sx-run, .sx-run-said) { max-width: 1080px; } }
 @media (min-width: 1600px) and (min-height: 900px) { .sx-lesson .sx-lesson-column:has(.sx-run, .sx-run-said) { max-width: 1280px; } }
 
 /* The words after a program, beside it. The part that is read and the line it speaks of lie in the same pale band. */
@@ -94,7 +95,7 @@
   .sx-run-program .sx-code-line[data-loop] { padding-right: 76px; }
     .sx-run-program .sx-code-number { font-size: 12px; }
   .sx-run-light::before { left: 10px; top: calc(50% - 7px); width: 12px; height: 14px; }
-  .sx-run-held { right: 8px; bottom: calc((var(--code-line) - min(32px, var(--code-line) - 3px)) / 2); gap: 6px; height: min(32px, var(--code-line) - 3px); padding: 0 9px; border-radius: 9px; }
+  .sx-run-held { right: 8px; bottom: calc((var(--code-line) - max(21px, min(32px, var(--code-line) - 7px))) / 2); gap: 6px; height: max(21px, min(32px, var(--code-line) - 7px)); padding: 0 9px; border-radius: 9px; }
   .sx-run-held i { font-size: 12px; }
   .sx-run-held b { font-size: 18px; }
     .sx-run-hole { min-width: 42px; width: calc(var(--wide) * 1ch + 18px); height: min(34px, var(--code-line) - 2px); margin: 0 1px; }

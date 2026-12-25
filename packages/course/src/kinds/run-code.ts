@@ -31,7 +31,9 @@ export const runCodeInput = z
 
 export type RunCodeInput = z.infer<typeof runCodeInput>
 /** What stands in each hole, or null for one that is still open. */
-export type RunCodeAnswer = (string | null)[]
+export type RunCodePut = (string | null)[]
+/** `first` is the hole whose mistake is the first to be seen when the program runs, where more than one is wrong. */
+export interface RunCodeAnswer { put: RunCodePut; first?: number }
 
 /** The answers for one hole, in an order that says nothing about which is right. */
 export const holeOptions = ({ answer, others }: RunCodeInput['holes'][number]): string[] =>
@@ -40,7 +42,7 @@ export const holeOptions = ({ answer, others }: RunCodeInput['holes'][number]): 
 /** The program cut at its holes: one more piece than there are holes. */
 export const aroundHoles = (code: string): string[] => code.split(HOLE)
 
-export const withHoles = (q: Pick<RunCodeInput, 'code'>, put: RunCodeAnswer): string =>
+export const withHoles = (q: Pick<RunCodeInput, 'code'>, put: RunCodePut): string =>
   aroundHoles(q.code).map((piece, i) => piece + (put[i] ?? '')).join('')
 
 export const runCodeKind: KindDeclaration<RunCodeInput, RunCodeAnswer> = {
@@ -49,17 +51,18 @@ export const runCodeKind: KindDeclaration<RunCodeInput, RunCodeAnswer> = {
   task: 'Fill the holes and run it',
   input: runCodeInput,
   question: {
-    answer: z.array(z.string().nullable()),
-    begin: q => q.holes.map(() => null),
-    valid: (q, a) => a.length === q.holes.length && a.every((put, i) => put === null || holeOptions(q.holes[i]!).includes(put)),
-    canCheck: (_, a) => a.every(put => put !== null),
+    answer: z.strictObject({ put: z.array(z.string().nullable()), first: z.number().int().min(0).optional() }),
+    begin: q => ({ put: q.holes.map(() => null) }),
+    valid: (q, { put: all }) => all.length === q.holes.length && all.every((put, i) => put === null || holeOptions(q.holes[i]!).includes(put)),
+    canCheck: (_, a) => a.put.every(put => put !== null),
     judge(q, a) {
-      const wrong = q.holes.findIndex((hole, i) => a[i] !== hole.answer)
-      if (wrong < 0) return { outcome: 'right' }
-      return { outcome: 'wrong', note: q.holes[wrong]!.others.find(one => one.put === a[wrong])?.say ?? 'That is not what was asked. Watch it run once more.' }
+      const missed = q.holes.flatMap((hole, i) => (a.put[i] === hole.answer ? [] : [i]))
+      if (!missed.length) return { outcome: 'right' }
+      const wrong = missed.includes(a.first ?? -1) ? a.first! : missed[0]!
+      return { outcome: 'wrong', note: q.holes[wrong]!.others.find(one => one.put === a.put[wrong])?.say ?? 'That is not what was asked. Watch it run once more.' }
     },
-    retry: (q, a) => a.map((put, i) => (put === q.holes[i]!.answer ? put : null)),
-    reveal: q => q.holes.map(hole => hole.answer),
+    retry: (q, a) => ({ put: a.put.map((put, i) => (put === q.holes[i]!.answer ? put : null)) }),
+    reveal: q => ({ put: q.holes.map(hole => hole.answer) }),
     rightWords: q => q.holes.map(hole => `\`${hole.answer}\``).join(', '),
     why: q => q.why ?? '',
   },

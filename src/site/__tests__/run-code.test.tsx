@@ -60,6 +60,7 @@ describe('a program that runs', () => {
     answer('10')
     fireEvent.click(action())
     await screen.findByText('Ran 10 times')
+    await waitFor(() => expect(action().textContent).toContain('Continue'))
     expect(onScreen()).toHaveLength(10)
     fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
     fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
@@ -81,6 +82,7 @@ describe('a program that runs', () => {
     stepsOf.mockImplementation(async (code: string) => told(code))
     fireEvent.click(screen.getByRole('button', { name: 'Run It' }))
     await screen.findByText('Ran 10 times')
+    await waitFor(() => expect(action().textContent).toContain('Continue'))
     expect(onScreen()).toHaveLength(10)
   })
 
@@ -89,6 +91,7 @@ describe('a program that runs', () => {
     answer('10')
     fireEvent.click(action())
     await screen.findByText('Ran 10 times')
+    await waitFor(() => expect(action().textContent).toContain('Continue'))
     fireEvent.click(screen.getByRole('button', { name: '15. Go to where it was printed' }))
     expect(screen.getByText('Run 3 of 10')).toBeTruthy()
     expect(onScreen()).toEqual(['5', '10', '15'])

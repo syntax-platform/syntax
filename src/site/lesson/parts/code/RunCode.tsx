@@ -2,7 +2,7 @@
 // line that sets it, and each thing printed lands on the screen. Then the learner goes through it by hand.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Check, ChevronLeft, ChevronRight, RotateCcw, X } from 'lucide-react'
-import { aroundHoles, holeOptions, withHoles, type PageDoc, type RunCodeAnswer, type RunCodeInput } from '@syntax-platform/course'
+import { aroundHoles, holeOptions, withHoles, type PageDoc, type RunCodeAnswer, type RunCodePut, type RunCodeInput } from '@syntax-platform/course'
 import { logWarn } from '../../../core/log'
 import type { PageContext } from '../../../course/pageTypes'
 import { Key } from '../../../ui/key'
@@ -25,12 +25,18 @@ const recorder = () => (steps ??= import('./steps').catch(error => { steps = nul
 const ROWS = 5
 /** The same on a low phone. */
 const LOW_ROWS = 4
+const printedLines = ({ printed }: { printed: string }) => (printed ? printed.replace(/\n$/, '').split('\n') : [])
+/** The first line that is not what it should be, or Infinity where all are. */
+const apart = (lines: string[], wanted: string[]) => {
+  const at = Array.from({ length: Math.max(lines.length, wanted.length) }).findIndex((_, i) => lines[i] !== wanted[i])
+  return at < 0 ? Infinity : at
+}
 const OVER = '[role="menu"], [role="dialog"], input, textarea, [contenteditable="true"], [role="radio"]'
 
 export function RunCodePage({ page, context }: { page: PageDoc; context: PageContext }) {
   const input = page.input as RunCodeInput
   const { evaluation, value } = context.answer
-  const put = (value as RunCodeAnswer | undefined) ?? input.holes.map(() => null)
+  const put = (value as RunCodeAnswer | undefined)?.put ?? input.holes.map(() => null)
   const right = withHoles(input, input.holes.map(hole => hole.answer))
   const code = put.includes(null) ? null : withHoles(input, put)
   const judged = evaluation !== 'unsubmitted'
@@ -93,7 +99,7 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
       const wanted = await goodSteps()
       const mine = source === right ? wanted : await (await recorder()).stepsOf(source)
       if (mine.stopped?.name === 'NoRunner') throw new Error(mine.stopped.message)
-      const next = { code: source, replay: replayOf(source, mine), wanted: wanted.printed ? wanted.printed.replace(/\n$/, '').split('\n') : [] }
+      const next = { code: source, replay: replayOf(source, mine), wanted: printedLines(wanted) }
       setFailed(false)
       setRan(next)
       setStarting(false)
@@ -106,6 +112,21 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
       setStarting(false)
     }
   }
+  /** The hole whose mistake is seen first, where more than one is wrong: each mistake runs alone, with the rest right. */
+  const firstSeen = async (): Promise<number | undefined> => {
+    const missed = input.holes.flatMap((hole, i) => (put[i] === hole.answer ? [] : [i]))
+    if (missed.length < 2) return undefined
+    const wanted = printedLines(await goodSteps())
+    let [first, soonest] = [missed[0]!, Infinity]
+    for (const one of missed) {
+      const alone = withHoles(input, input.holes.map((hole, i) => (i === one ? put[i]! : hole.answer)))
+      const at = apart(printedLines(await (await recorder()).stepsOf(alone)), wanted)
+      if (at < soonest) [first, soonest] = [one, at]
+    }
+    return first
+  }
+  const firstNow = useRef(firstSeen)
+  firstNow.current = firstSeen
   const goodNow = useRef(goodSteps)
   goodNow.current = goodSteps
   const begun = put.some(one => one !== null)
@@ -116,8 +137,17 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
   runNow.current = run
 
   const { beforeCheck } = context
+  const answerNow = useRef(context.setAnswer)
+  answerNow.current = context.setAnswer
+  const putNow = useRef(put)
+  putNow.current = put
   useEffect(() => {
-    beforeCheck?.(() => (code === null ? null : runNow.current(code).then(() => true)))
+    beforeCheck?.(() => (code === null ? null : (async () => {
+      // Found while the learner's own program plays, so the reply waits for nothing.
+      const [first] = await Promise.all([firstNow.current().catch(() => undefined), runNow.current(code)])
+      if (first !== undefined) answerNow.current({ value: { put: putNow.current, first } satisfies RunCodeAnswer, evaluation: 'unsubmitted' })
+      return true
+    })()))
     return () => beforeCheck?.(null)
   }, [beforeCheck, code])
 
@@ -158,7 +188,7 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
   const options = holeOptions(input.holes[hole]!)
   const pick = (says: string) => {
     const next = put.map((one, i) => (i === hole ? says : one))
-    context.setAnswer({ value: next, evaluation: 'unsubmitted' })
+    context.setAnswer({ value: { put: next } satisfies RunCodeAnswer, evaluation: 'unsubmitted' })
     setChosen(next.includes(null) ? null : hole)
   }
 
@@ -229,7 +259,7 @@ function Options({ options, picked, name, onPick }: { options: string[]; picked:
 
 interface ProgramProps {
   input: Pick<RunCodeInput, 'language' | 'code' | 'holes'>
-  put: RunCodeAnswer
+  put: RunCodePut
   /** The hole that is being filled. */
   hole: number | null
   mark: string | null
@@ -303,7 +333,7 @@ function Value({ says, quick }: { says: string; quick: boolean }) {
   return <b data-still={still || undefined}>{says}</b>
 }
 
-const lookOf = (input: ProgramProps['input'], put: RunCodeAnswer, at: number, mark: string | null) =>
+const lookOf = (input: ProgramProps['input'], put: RunCodePut, at: number, mark: string | null) =>
   !mark ? undefined : mark === 'revealed' ? 'shown' : put[at] === input.holes[at]!.answer ? 'right' : 'again'
 
 function Hole({ at, input, put, active, mark, onPress }: { at: number; input: ProgramProps['input']; put: string | null; active: boolean; mark: string | null; onPress?: (hole: number) => void }) {
@@ -323,17 +353,18 @@ export function Screen({ printed, fresh, wanted, count, over, idle, onLine }: { 
   const all = Math.max(count, wanted?.length ?? 0)
   const box = useRef<HTMLOListElement>(null)
   useLayoutEffect(() => { if (box.current && all > ROWS * 4) box.current.scrollLeft = box.current.scrollWidth }, [all, printed.length])
-  const missing = over && wanted ? Math.max(0, wanted.length - printed.length) : 0
+  // Only the first place that is not as it should be is marked. What comes after it follows from it.
+  const off = over && wanted ? apart(printed, wanted) : Infinity
   return (
     <div className="sx-run-screen" role="group" aria-label="The screen" data-idle={!!idle || undefined}>
       {idle ? <p className="sx-run-idle">{idle}</p> : null}
       <ol ref={box} style={{ '--rows': ROWS, '--across': Math.max(1, Math.ceil(all / ROWS)), '--across-low': Math.max(1, Math.ceil(all / LOW_ROWS)) } as CSSProperties}>
         {printed.map((line, i) => (
-          <li key={i} data-new={(fresh && i === printed.length - 1) || undefined} data-off={(over && !!wanted && line !== wanted[i]) || undefined}>
+          <li key={i} data-new={(fresh && i === printed.length - 1) || undefined} data-off={i === off || undefined}>
             {onLine ? <button type="button" aria-label={`${line}. Go to where it was printed`} onClick={() => onLine(i)}>{line || ' '}</button> : line || ' '}
           </li>
         ))}
-        {Array.from({ length: missing }, (_, i) => <li key={`never-${i}`} data-never><span className="sx-sr">Never printed</span></li>)}
+        {off === printed.length && off < all ? <li data-never><span className="sx-sr">Never printed</span></li> : null}
       </ol>
     </div>
   )
