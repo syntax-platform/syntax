@@ -1,17 +1,20 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { SiteAccount } from '../account'
 import { useAccountState } from '../account/accountState'
 import { ProfileMenu, type ProfileMenuModel } from '../frame/ProfileMenu'
+import { paintStrip } from '../core/theme/colorMode'
 import { SyntaxWord } from '../components/SyntaxWord'
 import type { RouteState } from '../frame/routeState'
-import { InitialPicture } from '../profile/InitialPicture'
-import { useShownPicture } from '../profile/profilePicture'
+import { YourPicture } from '../profile/YourPicture'
 import { Search } from '../search/Search'
 import type { Doing } from '../search/useDoings'
 import { Slot } from '../slots/Part'
 import { quietFocus } from '../ui/quietFocus'
+import { useMedia } from '../ui/useMedia'
 import { keepArrivalRoute } from '../welcome/returnPath'
+import { BackArrow } from './BackArrow'
 import { showAtEnd } from './barEnd'
+import { HAND } from './hand'
 import { openHome, useHomeOpen, usePageUnder, type NavigateOptions } from './place'
 import { PLACES } from './placeList'
 import { ShellMenu, type ShellMenuModel } from './ShellMenu'
@@ -24,6 +27,8 @@ export interface ShellBarProps {
   profileMenu: ProfileMenuModel
   doings: readonly Doing[]
   onNavigate: (path: string, options?: NavigateOptions) => void
+  /** To where you came from, or to the page above this one. */
+  onBack: () => void
 }
 
 /** What a page is called in the bar. */
@@ -33,8 +38,7 @@ function placeName(route: RouteState): string {
 }
 
 /**
- * On an open Home the name of Syntax, which closes it (in a hand the S, which Row.tsx draws there); on a page the S, which leads to the very
- * beginning. The places of the row have the S alone: the marked name says where you are and leads everywhere, and Create's
+ * On an open Home the name of Syntax, which closes it; on a page the S, which leads to the very beginning. The places of the row have the S alone: the marked name says where you are and leads everywhere, and Create's
  * steps have their own way back. Every page further in has its own name beside the S, which only says where you are. They are two grounds
  * in one corner, so one can fade into the other on the way (sheet.css); a page's stays until its page has gone.
  */
@@ -81,6 +85,24 @@ function Start({ route, onNavigate }: Pick<ShellBarProps, 'route' | 'onNavigate'
   )
 }
 
+/** Pages with a tab of their own. Every other page was gone into from one of them, and has the way back. */
+const TOPS: Record<string, string> = { '/library': 'Library', '/community': 'Community', '/create': 'Create', '/profile': 'Profile' }
+const TOP_STEPS = /^\/(community\/(courses|bundles|makers)|create\/(courses|ai|connect)|profile\/[a-z]+)$/
+
+/** In a hand: the name of the page, large, and before it the way back where there is one. The S and the places are in the tabs (row/Tabs.tsx). */
+function HandStart({ route, onBack }: Pick<ShellBarProps, 'route' | 'onBack'>) {
+  const path = route.cleanPath
+  if (path === '/') return null
+  const top = TOPS[path] ?? (TOP_STEPS.test(path) ? TOPS[`/${path.split('/')[1]}`] : undefined)
+  return (
+    <div className="sx-hand-start" data-top={top ? '' : undefined}>
+      {!top && <BackArrow onBack={onBack} />}
+      {/* What's New says its own name, as large as the sky. */}
+      {path !== '/whats-new' && <span className="sx-hand-name" aria-hidden="true">{top ?? placeName(route)}</span>}
+    </div>
+  )
+}
+
 /** To the sign-in screen, and back to this page once signed in. */
 function signInFrom(path: string, onNavigate: ShellBarProps['onNavigate']) {
   keepArrivalRoute(path)
@@ -95,34 +117,31 @@ export function ShellBar({
   profileMenu,
   doings,
   onNavigate,
+  onBack,
 }: ShellBarProps) {
-  const picture = useShownPicture(account)
+  const hand = useMedia(HAND)
   const { settled } = useAccountState()
+  const sky = route.cleanPath === '/' || !hand
+  useLayoutEffect(() => paintStrip(sky ? 'sky' : 'page'), [sky])
   // Another page is another place: nothing stays open over it.
   useEffect(() => () => showAtEnd(null), [route.cleanPath])
   return (
-    <header className="sx-shell-bar" data-testid="shell-bar">
-      <Start route={route} onNavigate={onNavigate} />
+    <header className="sx-shell-bar" data-testid="shell-bar" data-at={route.cleanPath === '/' ? 'home' : 'page'}>
+      {hand ? <HandStart route={route} onBack={onBack} /> : <Start route={route} onNavigate={onNavigate} />}
       <div className="sx-shell-tools sx-notch">
         {account ? (
           <>
             <Search path={route.cleanPath} doings={doings} onNavigate={onNavigate} />
             <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
-            <ShellMenu menu={menu} onNavigate={onNavigate} />
-            <ProfileMenu
+            {(!hand || /^\/profile/.test(route.cleanPath)) && <ShellMenu menu={menu} account={account} onSignOut={hand ? profileMenu.onSignOut : undefined} onNavigate={onNavigate} />}
+            {!hand && <ProfileMenu
               {...profileMenu}
               account={account}
               path={route.cleanPath}
               onNavigate={onNavigate}
               ariaLabel="Profile"
-              picture={
-                picture.kind === 'photo' ? (
-                  <img src={picture.url} alt="" className="sx-profile-avatar" />
-                ) : (
-                  <InitialPicture name={account?.displayName ?? 'Syntax'} />
-                )
-              }
-            />
+              picture={<YourPicture account={account} />}
+            />}
           </>
         ) : (
           settled && (

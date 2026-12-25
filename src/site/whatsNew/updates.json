@@ -1,5 +1,32 @@
 [
   {
+    "id": "v0.2.12",
+    "version": "v0.2.12",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "The S Under Your Thumb",
+    "intro": "Syntax on a phone has a new layout, with the S in the middle of the bar.",
+    "parts": [
+      {
+        "title": "On a Phone",
+        "points": [
+          {
+            "lead": "The S is Home.",
+            "text": "It drops into the bar at the bottom, with Library, Community, Create and Profile around it."
+          },
+          {
+            "lead": "Slide to choose.",
+            "text": "Run a finger along the bar and let go on the page you want."
+          },
+          {
+            "lead": "More room.",
+            "text": "Each page has its name in large letters and one search. Settings and the menu are on Profile."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.11",
     "version": "v0.2.11",
     "date": "2026-12-24",

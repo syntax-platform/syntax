@@ -32,14 +32,21 @@ export function resolveColorMode(pref: ColorModePreference): ResolvedColorMode {
   return getSystemColorMode()
 }
 
+/** The phone's own strip over the page is one with what is under it: the sky's bar (--sx-notch), or in a hand a page (--sx-bg). */
+export function paintStrip(on?: 'sky' | 'page'): void {
+  const root = document.documentElement
+  if (on) root.dataset.strip = on
+  const dark = root.dataset.strip === 'page' ? '#111215' : '#0d0a26'
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', root.dataset.theme === 'dark' ? dark : '#ffffff')
+}
+
 export function applyColorMode(pref: ColorModePreference): ResolvedColorMode {
   const resolved = resolveColorMode(pref)
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.theme = resolved
     document.documentElement.dataset.colorMode = pref
     document.documentElement.style.colorScheme = resolved
-    // The phone's own strip over the page is one with the bar under it (--sx-notch).
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#0d0a26' : '#ffffff')
+    paintStrip()
   }
   return resolved
 }

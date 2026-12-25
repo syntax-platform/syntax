@@ -1,6 +1,8 @@
-import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { routePreloadProps } from '../../frame/routePreload'
+import type { SiteAccount } from '../../account'
 import { useMedia } from '../../ui/useMedia'
+import { YourPicture } from '../../profile/YourPicture'
 import { HAND } from '../hand'
 import type { NavigateOptions } from '../place'
 import { PLACES } from '../placeList'
@@ -15,16 +17,17 @@ import './mark.css'
 export interface RowProps {
   path: string
   open: boolean
+  account: SiteAccount | null
   onOpen: (open: boolean) => void
   onNavigate: (path: string, options?: NavigateOptions) => void
 }
 
 /**
  * The S and the row of places, over every page. Home closed is only the S; open, the row between its halves; on a page,
- * the row with the house beside it. In a hand the places are tabs, always there, and the S of an open Home goes to its
- * corner of the bar. `data-home` is how Home is, or how it was left under the page.
+ * the row with the house beside it. In a hand the places are tabs, always there, and the S of an open Home goes to the
+ * middle of them. `data-home` is how Home is, or how it was left under the page.
  */
-export function Row({ path, open, onOpen, onNavigate }: RowProps) {
+export function Row({ path, open, account, onOpen, onNavigate }: RowProps) {
   const at = path !== '/' ? 'page' : open ? 'open' : 'closed'
   const [home, setHome] = useState(at === 'closed' ? 'closed' : 'open')
   if (at !== 'page' && home !== at) setHome(at)
@@ -56,6 +59,12 @@ export function Row({ path, open, onOpen, onNavigate }: RowProps) {
     }
   }, [hand])
 
+  // In a hand the bar moves with the browser's own, so where the S goes is read again as it sets out.
+  useLayoutEffect(() => {
+    if (hand) placeHalves(root.current!)
+  }, [hand, open])
+  const you = useMemo(() => account && <YourPicture account={account} />, [account])
+
   const press = (to: string) => (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
@@ -67,7 +76,7 @@ export function Row({ path, open, onOpen, onNavigate }: RowProps) {
       {hand ? (
         <>
           <i className="sx-corner" />
-          <Tabs path={path} onNavigate={onNavigate} />
+          <Tabs path={path} open={open} you={you} onNavigate={onNavigate} />
         </>
       ) : (
         <nav className="sx-places" aria-label="Places" inert={at === 'closed' || undefined}>
