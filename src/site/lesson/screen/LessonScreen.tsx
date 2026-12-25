@@ -13,7 +13,7 @@ import { deviceProgress } from '../../courses/progress'
 import { dipKey, Key } from '../../ui/key'
 import { LessonBar } from './LessonBar'
 import { LessonEnd } from './LessonEnd'
-import { ownsEnter } from './ownEnter'
+import { ownsEnter, spaceGoesOn } from './ownEnter'
 import { LessonMenu } from './LessonMenu'
 import { Note, noteFor, type NoteWords } from './Note'
 import { LessonStage } from './LessonStage'
@@ -285,7 +285,8 @@ export function LessonScreen({
       target?.closest<HTMLElement>('.sx-passage-link')?.blur()
       return
     }
-    if (event.key !== 'Enter' || event.repeat || ownsEnter(target)) return
+    const space = event.key === ' ' && turn?.place === null && spaceGoesOn(target)
+    if (event.repeat || !(space || (event.key === 'Enter' && !ownsEnter(target)))) return
     event.preventDefault()
     event.stopPropagation()
     dipKey(key.current)
@@ -320,7 +321,7 @@ export function LessonScreen({
   const label = retryFinish ? 'Try Saving Again'
     : empty || (button === 'Finish Course' && !allFinished) ? backLabel
     : button === 'Finish Course' ? 'See Your Card'
-    : turn?.next && button === 'Continue' ? 'Next Page'
+    : turn?.next && turn.place !== null && button === 'Continue' ? 'Next Page'
     : runs && (button === 'Check' || button === 'Try Again') ? runs : button
   const waiting = button === 'Check' && !reading.canCheck && runs !== 'Run'
   const canHint = hints.length > 0 && (phase === 'ask' || phase === 'hint')

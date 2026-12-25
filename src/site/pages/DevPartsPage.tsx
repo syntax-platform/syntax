@@ -131,7 +131,7 @@ function Live({ doc }: { doc: PageDoc }) {
       setReading(fresh.read())
     }
   }
-  const label = turn?.next ? 'Next Page' : reading.button === 'Check' || reading.button === 'Try Again' ? reading.button : 'Start Again'
+  const label = turn?.next ? (turn.place === null ? 'Continue' : 'Next Page') : reading.button === 'Check' || reading.button === 'Try Again' ? reading.button : 'Start Again'
   return (
     <>
       <div className="sx-lesson-page" key={reading.visit}>{reading.page ? renderPage(reading.page, pageContext(reading, send, host)) : null}</div>

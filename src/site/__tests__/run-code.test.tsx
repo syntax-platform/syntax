@@ -99,6 +99,49 @@ describe('a program that runs', () => {
     expect(onScreen()).toEqual(['5', '10', '15'])
   })
 
+  const loop = (id: string, parts: unknown[]) => ({ id, kind: 'text', before: [{ figure: { type: 'program', language: 'python', code: 'height = 0\nfor turn in range(3):\n    height = height + 5\n    print(height)' } }], input: { parts } })
+  const litLines = () => [...document.querySelectorAll('[data-stand=here] .sx-run-line[data-lit]')].map(line => line.textContent?.slice(0, 1))
+  const hidden = () => [...document.querySelectorAll('[data-stand=here] .sx-said-part')].filter(part => part.hasAttribute('data-coming')).length
+  function openPages(id: string, pages: unknown[]) {
+    const parsed = readCourse({ schemaVersion: 1, kind: 'course', id, name: 'Said', lessons: [{ id: 'l', name: 'L', pages }] })
+    if (!parsed.ok) throw new Error(parsed.errors.join(' '))
+    const lesson = <CourseRemakePage onBack={() => {}} courseId={id} lessonId="l" course={siteCourseFromDoc(parsed.course.doc, { author: '', quietLine: '', addedAt: 1 })} onNavigate={vi.fn()} />
+    return { lesson, ...render(lesson) }
+  }
+
+  it('brings the sentences one after another, with the light, and only then goes on', async () => {
+    const { lesson, unmount } = openPages('said-turns', [loop('a', [{ say: 'First one.', on: 'print' }, { say: 'Second one.', on: 'range' }, { say: 'The name.' }]), { id: 'b', kind: 'text', input: { body: 'The page after.' } }])
+    await waitFor(() => expect(litLines()).toEqual(['4']))
+    expect(hidden()).toBe(2)
+    expect(action().textContent).toContain('Continue')
+    fireEvent.keyDown(document.body, { key: ' ' })
+    await waitFor(() => expect(litLines()).toEqual(['2']))
+    expect(hidden()).toBe(0)
+    expect(document.querySelector('[data-stand=here] [role=status]')?.textContent).toMatch(/Second one\..*The name\./)
+    // Opened again, a page that was read has all its words at once.
+    unmount()
+    render(lesson)
+    await waitFor(() => expect(litLines()).toEqual(['4']))
+    expect(hidden()).toBe(0)
+    fireEvent.keyDown(document.body, { key: 'Enter' })
+    await waitFor(() => expect(document.querySelector('[data-stand=here]')?.textContent).toContain('The page after.'))
+  })
+
+  it('needs a press for each sentence that names a part, and none for a last one that does not', async () => {
+    openPages('said-three', [loop('a', [{ say: 'One.', on: 'print' }, { say: 'Two.', on: 'range' }, { say: 'Three.', on: 'height = 0' }])])
+    await waitFor(() => expect(litLines()).toEqual(['4']))
+    fireEvent.click(action())
+    await waitFor(() => expect(litLines()).toEqual(['2']))
+    expect(hidden()).toBe(1)
+    fireEvent.keyDown(document.querySelector('[data-stand=here] .sx-said-part')!, { key: 'Enter' })
+    await waitFor(() => expect(litLines()).toEqual(['1']))
+    expect(hidden()).toBe(0)
+    cleanup()
+    openPages('said-two', [loop('a', [{ say: 'Only one.', on: 'print' }, { say: 'The name of it.' }])])
+    await waitFor(() => expect(litLines()).toEqual(['4']))
+    expect(hidden()).toBe(0)
+  })
+
   it('prints nothing for a wrong answer that is given again until Check', async () => {
     open()
     answer('9')

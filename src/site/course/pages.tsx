@@ -37,7 +37,7 @@ import './pages.css'
 export { EMPTY_ANSWER } from './pageTypes'
 export type { PageAnswer, PageContext } from './pageTypes'
 
-function TextPage({ page }: { page: PageDoc }) {
+function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
   const input = page.input as TextInput
   const { before = [] } = page
   const title = input.title ? <h2 className="sx-page-title"><Rich text={input.title} /></h2> : null
@@ -46,7 +46,7 @@ function TextPage({ page }: { page: PageDoc }) {
     return (
       <>
         {before.map((item, i) => (item === lights ? null : <Content key={i} item={item} drawn={STILL} />))}
-        <PartTokens><SaidParts parts={input.parts} title={title} figure={lights?.figure} picture={lights && (lit => <Content item={lights} drawn={{ ...STILL, lit }} />)} /></PartTokens>
+        <PartTokens><SaidParts parts={input.parts} onTurn={context.onTurn} title={title} figure={lights?.figure} picture={lights && (lit => <Content item={lights} drawn={{ ...STILL, lit }} />)} /></PartTokens>
       </>
     )
   }
@@ -173,7 +173,7 @@ interface Drawing {
 }
 
 const DRAWINGS: Record<string, Drawing> = {
-  text: { draw: page => <TextPage page={page} />, placesBefore: true },
+  text: { draw: (page, context) => <TextPage page={page} context={context} />, placesBefore: true },
   passage: { draw: (page, context) => <PassagePage input={page.input as PassageInput} context={context} /> },
   'choose-one': { draw: (page, context) => <ChooseOnePage page={page} context={context} />, placesBefore: true },
   'choose-many': { draw: (page, context) => <ChooseManyPage page={page} context={context} />, asks: true },

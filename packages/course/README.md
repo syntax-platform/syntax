@@ -42,7 +42,8 @@ says what the figure shows of a wrong answer, and never the right one.
 It is not in the directions for AIs yet, and the server keeps it from tools whose card cannot draw it.
 
 A `text` page has a `body`, or two or three `parts` (`{ say, on?, nth? }`) that light what they speak of in the figure
-above. A figure that can be lit has a line in `PARTS` (`src/figures/parts.ts`) with the names it has and how often each stands there, and its drawing is
+above. They come one after another with the lesson's own button; a last one without `on` comes with the one before it.
+A figure that can be lit has a line in `PARTS` (`src/figures/parts.ts`) with the names it has and how often each stands there, and its drawing is
 given `lit`. The first is `program`: a small program with the values and the screen it really ends with. `withoutParts`
 gives the same page as plain text and code, for a Syntax that does not know them.
 
