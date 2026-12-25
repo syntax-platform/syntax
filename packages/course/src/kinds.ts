@@ -12,6 +12,7 @@ import { plotKind } from './kinds/plot.js'
 import { readCodeKind } from './kinds/read-code.js'
 import { changeAndSeeKind } from './kinds/change-and-see.js'
 import { solveCluesKind } from './kinds/solve-clues.js'
+import { passageKind } from './kinds/passage.js'
 
 export { judge as judgeChooseMany } from './kinds/choose-many.js'
 export { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput } from './kinds/fill-gaps.js'
@@ -146,7 +147,7 @@ export const chooseOneKind: KindDeclaration<{
     .object({
       prompt: z.string().min(1, 'The question cannot be empty.').max(400),
       choices: z
-        .array(z.object({ id: z.string().min(1), label: z.string().min(1).max(120), hint: z.string().min(1).max(200).optional() }).strict())
+        .array(z.object({ id: z.string().min(1), label: z.string().min(1).max(400, 'A choice is at most 400 characters. A few words is best.'), hint: z.string().min(1).max(200).optional() }).strict())
         .min(2, 'Give at least two choices.')
         .max(5, 'Give at most five choices.'),
       answer: z.string().min(1, 'Name the right choice by its id in "answer".'),
@@ -204,6 +205,7 @@ export function builtInKinds(): KindRegistry {
     .register(fillGapsKind)
     .register(changeAndSeeKind)
     .register(solveCluesKind)
+    .register(passageKind)
 }
 
 export type { ChooseManyInput } from './kinds/choose-many.js'

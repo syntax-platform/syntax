@@ -1,9 +1,12 @@
 // One answer a learner presses. Every kind that offers answers to press draws them with this, so a
 // chosen, right, not yet or shown answer looks the same in every question. The material is the
 // raised tile of ui/key (`sx-key-tile`); this file only says which state it is in, in words too.
-import type { CSSProperties, ReactNode } from 'react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
+import { Rich } from './Rich'
 import { Sign } from './Sign'
-import { plain } from '@syntax-platform/course/parts/core/text'
+import './answer-tile.css'
+import { OpenAnswer, type LongAnswers } from './LongAnswers'
+import { plain, spoken } from '@syntax-platform/course/parts/core/text'
 
 /** picked: chosen, not yet checked. again: checked and not right. tried: not right on an earlier go.
  *  right: checked and right. shown: the answer, shown after the tries. quiet: left over once it is settled. */
@@ -19,17 +22,23 @@ const SAID: Partial<Record<TileLook, string>> = {
 
 const SIGN: Partial<Record<TileLook, 'tick' | 'cross'>> = { right: 'tick', shown: 'tick', again: 'cross', tried: 'cross' }
 
-/** Two or four short answers stand side by side. More, or longer ones, make a list. */
-export function standInPairs(choices: readonly { label: string }[]): boolean {
-  return (choices.length === 2 || choices.length === 4) && choices.every(choice => plain(choice.label).length <= 14)
+// A formula is as long as what it draws, not as the letters that spell it.
+const drawn = (label: string) => (label.includes('$') ? plain(label).replace(/\\[a-z]+|[{}^_\\\s]/gi, '') : plain(label))
+
+/** Two, three or four short answers are big cards, side by side. More, or longer ones, make a list. */
+export function cards(choices: readonly { label: string }[]): 'two' | 'three' | undefined {
+  if (choices.length > 4 || choices.some(choice => plain(choice.label).length > 14)) return undefined
+  return choices.length === 3 ? 'three' : 'two'
 }
 
-/** What the box round the answers is given: whether they stand in pairs, and the length of the longest word, so a phone
- *  can draw them as large as that word allows and never break it. */
-export function pairing(choices: readonly { label: string }[]): { 'data-pair'?: true; style?: CSSProperties } {
-  if (!standInPairs(choices)) return {}
-  const longest = Math.max(1, ...choices.flatMap(choice => plain(choice.label).split(/\s+/)).map(word => word.length))
-  return { 'data-pair': true, style: { '--longest': longest } as CSSProperties }
+/** What the box round the answers is given: whether they are cards, with the length of the longest word, so a phone can
+ *  draw them as large as that word allows and never break it. In a list, whether all are short enough for the middle line. */
+export function pairing(choices: readonly { label: string }[]): { 'data-pair'?: 'two' | 'three'; 'data-count'?: number; 'data-middle'?: true; style?: CSSProperties } {
+  const pair = cards(choices)
+  if (!pair) return choices.every(({ label }) => drawn(label).length <= 34 && !label.includes('`')) ? { 'data-middle': true } : {}
+  const longest = Math.max(1, ...choices.flatMap(choice => drawn(choice.label).split(/\s+/)).map(word => word.length))
+  const letters = Math.max(1, ...choices.map(choice => drawn(choice.label).length))
+  return { 'data-pair': pair, 'data-count': choices.length, style: { '--longest': longest, '--letters': letters } as CSSProperties }
 }
 
 export interface AnswerTileProps {
@@ -45,13 +54,18 @@ export interface AnswerTileProps {
   lead?: ReactNode
   testId: string
   onPress: () => void
-  children: ReactNode
+  /** Its words. `long` draws them cut where they are too long, with a button that opens the whole answer. */
+  label: string
+  long?: { answers: LongAnswers; index: number }
 }
 
-export function AnswerTile({ look, closed, role, checked, tabIndex, said, lead, testId, onPress, children }: AnswerTileProps) {
+export function AnswerTile({ look, closed, role, checked, tabIndex, said, lead, testId, onPress, label, long }: AnswerTileProps) {
   const sign = look ? SIGN[look] : undefined
   const words = said ?? (look ? SAID[look] : undefined)
+  const cut = long?.answers.isCut(long.index)
+  const id = useId()
   return (
+    <div className="sx-answer" data-cut={cut || undefined}>
     <button
       type="button"
       role={role}
@@ -64,9 +78,12 @@ export function AnswerTile({ look, closed, role, checked, tabIndex, said, lead, 
       onClick={() => { if (!closed) onPress() }}
     >
       {lead}
-      <span className="sx-page-choice-words">{children}</span>
+      <span className="sx-page-choice-words" data-answer={long?.index} aria-hidden={cut || undefined}>{long ? long.answers.words(long.index) : <Rich text={label} full />}</span>
+      {cut ? <span id={id} className="sx-page-said">{spoken(label)}</span> : null}
       {words ? <span className="sx-page-said">{words}</span> : null}
       {sign ? <Sign of={sign} /> : null}
     </button>
+    {cut ? <OpenAnswer describedBy={id} onOpen={() => long!.answers.open(long!.index)} /> : null}
+    </div>
   )
 }

@@ -1,9 +1,9 @@
 import type { LessonReading } from '@syntax-platform/course'
 import { noteFor } from '../lesson/screen/Note'
 import { siteCourseFromDoc } from '../courses/fromDoc'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { taskFor } from '../course/pages'
+import { taskOf } from '@syntax-platform/course'
 import { siteCourseKinds } from '../course/kinds'
 import type { SiteCourse } from '../courses'
 import { readCourse } from '../courses/courseFile'
@@ -108,7 +108,7 @@ describe('the three new questions', () => {
     ])
     const first = render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
     fireEvent.click(screen.getByTestId('lesson-action'))
-    expect(screen.getByTestId('lesson-task').textContent).toBe('Choose all that apply')
+    expect(screen.getByText('Choose all that apply')).toBeTruthy()
     const action = () => screen.getByTestId('lesson-action') as HTMLButtonElement
     expect(action().getAttribute('aria-disabled')).toBe('true')
     fireEvent.click(screen.getByTestId('many-two'))
@@ -283,6 +283,36 @@ describe('the three new questions', () => {
     expect(enter(shown().at(-1)!)).toBe(false)
   })
 
+  it('makes the next page ready under the note, out of reach, and goes on to that same page', async () => {
+    const high = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600)
+    const choice = (id: string) => ({ id, kind: 'choose-one', input: { prompt: `Question ${id}`, choices: [{ id: 'a', label: 'Yes' }, { id: 'b', label: 'No' }], answer: 'a', why: 'It is.' } })
+    const two = lesson([choice('one'), choice('two')])
+    render(<CourseRemakePage onBack={() => {}} courseId={two.id} lessonId="rise" course={two} onNavigate={vi.fn()} />)
+    const press = () => fireEvent.click(screen.getByTestId('lesson-action'))
+    const waiting = () => document.querySelector<HTMLElement>('[data-stand=ready]')
+    fireEvent.keyDown(document.body, { key: '1' })
+    expect(waiting()).toBeNull()
+    press()
+    await waitFor(() => expect(waiting()?.textContent).toContain('Question two'), { timeout: 3000 })
+    const page = waiting()!
+    expect(page.getAttribute('aria-hidden')).toBe('true')
+    fireEvent.keyDown(document.body, { key: 'Tab' })
+    expect(page.inert).toBe(true)
+    fireEvent.click(page.querySelector('.sx-page-choice')!)
+    press()
+    expect(screen.getByTestId('lesson-page').closest('.sx-lesson-stage')).toBe(page)
+    expect(page.inert).toBe(false)
+    expect(page.querySelector('[aria-checked=true]')).toBeNull()
+    expect(screen.getByTestId('lesson-action').textContent).toBe('Check')
+    fireEvent.keyDown(document.body, { key: '1' })
+    press()
+    await waitFor(() => expect(waiting()?.querySelector('.sx-lesson-end')).toBeTruthy(), { timeout: 3000 })
+    expect(screen.queryByTestId('lesson-end')).toBeNull()
+    press()
+    expect(screen.getByTestId('lesson-end')).toBeTruthy()
+    high.mockRestore()
+  })
+
   it('keeps covered results to itself until Check, and covers them again for the next try', () => {
     const input = { prompt: 'Make the bill £46.', cover: true, controls: [{ name: 'tip', min: 0, max: 30, step: 5, unit: '%' }], results: [{ name: 'bill', formula: '40 * (1 + tip / 100)', unit: '£' }], goal: 'bill = 46' }
     const course = lesson([{ id: 'q', kind: 'change-and-see', input }])
@@ -325,12 +355,13 @@ describe('the three new questions', () => {
   it('says only the way into a puzzle, since the board shows the rest', () => {
     const at = (phase: string, kind: string, rightWords: string, why: string) => noteFor({ phase, why, rightWords, note: '', page: { kind } } as unknown as LessonReading)
     const steps = '**Kit: 2nd.** A clue says so.\nThat leaves **Lee: 1st**.'
-    expect(at('right', 'solve-clues', '1st Lee, 2nd Kit', steps)).toMatchObject({ title: 'Yes', body: 'The way in: **Kit: 2nd.** A clue says so.' })
+    expect(at('right', 'solve-clues', '1st Lee, 2nd Kit', steps)).toMatchObject({ title: 'Correct', body: 'The way in: **Kit: 2nd.** A clue says so.' })
     const long = '**Jess: 2nd.** Not 3rd: “Jess is 1st or 2nd”. Not 1st: “Kofi is next to Jess” and “Ivo is 1st or 5th”.'
     expect(at('right', 'solve-clues', '1st Lee, 2nd Kit', long)?.body).toBe('The way in: **Jess: 2nd.** Start with “Jess is 1st or 2nd”.')
     expect(at('reveal', 'solve-clues', '1st Lee, 2nd Kit', steps)?.body).toBe("The way in: **Kit: 2nd.** A clue says so.\nYou'll see this one again at the end.")
-    expect(at('right', 'fill-gaps', '`back`, `loop`', 'Why.')?.title).toBe('Yes')
-    expect(at('right', 'fill-gaps', '`back`', 'Why.')?.title).toBe('Yes, `back`')
+    expect(at('right', 'fill-gaps', '`back`', 'Why.')?.title).toBe('Correct')
+    expect(at('reveal', 'fill-gaps', '`back`', 'Why.')?.title).toBe('The Answer Is `back`')
+    expect(at('reveal', 'match-pairs', 'A matches B', 'Why.')).toMatchObject({ body: "Why. You'll see this one again at the end.", heard: 'A matches B' })
   })
 
   it('marks the clue a full board breaks, and no other', () => {
@@ -358,7 +389,7 @@ describe('the three new questions', () => {
     fireEvent.click(live.querySelector('[data-testid="many-two"]')!)
     fireEvent.click(live.querySelector('[data-testid="many-four"]')!)
     fireEvent.click(live.querySelector('.sx-key')!)
-    expect(live.textContent).toContain('Yes')
-    expect(taskFor({ id: 'q', kind: 'choose-many', input: many })).toBe('Choose all that apply')
+    expect(live.textContent).toContain('Correct')
+    expect(taskOf({ kind: 'choose-many' }, siteCourseKinds)).toBe('Choose all that apply')
   })
 })

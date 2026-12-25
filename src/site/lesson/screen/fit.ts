@@ -1,6 +1,7 @@
 // On a phone the words are one size on every page, and the question starts in one place: lesson.css sets both from
 // the phone alone. Only what is pressed, dragged or looked at grows into the room a page has. This finds how much.
-import { useLayoutEffect, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
+import type { Stand } from './LessonStage'
 
 const PHONE = '(max-width: 639px)'
 const STEPS = 8
@@ -72,15 +73,20 @@ function fitPlane(stage: HTMLElement, column: HTMLElement): void {
   column.style.setProperty('--plane', `${Math.max(200, Math.floor(room - rest))}px`)
 }
 
-export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefObject<HTMLElement | null>, pageKey: string): void {
+export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefObject<HTMLElement | null>, stand: Stand): void {
+  const now = useRef(stand)
+  now.current = stand
+  const again = useRef<(() => void) | null>(null)
   useLayoutEffect(() => {
     const page = column.current
     const frame = stage.current
     if (!page || !frame || typeof matchMedia !== 'function' || typeof ResizeObserver === 'undefined') return
     const phone = matchMedia(PHONE)
     let width = 0
+    let height = 0
     const fit = () => {
       width = window.innerWidth
+      height = frame.clientHeight
       if (phone.matches) return fitPage(frame, page)
       page.style.removeProperty('--fit')
       page.style.removeProperty('--drop')
@@ -90,17 +96,20 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
     // Fonts, figures and code arrive late. Once anything is touched, the button too, the page keeps its sizes.
     const late = new ResizeObserver(fit)
     for (const part of page.querySelectorAll('.sx-lesson-page > *, .sx-lesson-page > * > *')) late.observe(part)
-    const settle = () => late.disconnect()
+    const settle = () => { if (now.current !== 'ready') late.disconnect() }
     // A keyboard changes only the height, and must not make the page under it smaller.
     const turned = () => { if (window.innerWidth !== width || !document.activeElement?.closest('input, textarea, [contenteditable="true"]')) fit() }
     window.addEventListener('pointerdown', settle, true)
     window.addEventListener('keydown', settle, true)
     window.addEventListener('resize', turned)
+    // A page made ready for a window that has changed since is fitted once more.
+    again.current = () => { if (window.innerWidth !== width || frame.clientHeight !== height) fit() }
     return () => {
-      settle()
+      late.disconnect()
       window.removeEventListener('pointerdown', settle, true)
       window.removeEventListener('keydown', settle, true)
       window.removeEventListener('resize', turned)
     }
-  }, [stage, column, pageKey])
+  }, [stage, column])
+  useLayoutEffect(() => { if (stand === 'here') again.current?.() }, [stand])
 }

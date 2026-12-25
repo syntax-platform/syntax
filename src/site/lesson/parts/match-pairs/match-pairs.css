@@ -1,96 +1,100 @@
-/* Two columns, each as wide as what it says, with a port on every inner edge. A wire is drawn across the room between
-   them; once a pair is joined its two tiles stand side by side and the wire is a short straight bar. */
+/* Two columns of pieces, all one size. A left piece has a socket and a right one a knob that fills it, drawn with the
+   tile's own line, face and side. Joined, each comes in by half the gap, so the pair is one block on the middle line. */
 
 .sx-match { display: flex; flex-direction: column; gap: var(--lesson-between); }
 .sx-match-grid {
+  --gap: 72px;
+  --bit: 30px;
+  --deep: 16px;
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: auto auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: 1fr;
-  gap: var(--lesson-near) 96px;
+  gap: var(--lesson-near) var(--gap);
   user-select: none;
   -webkit-user-select: none;
 }
 .sx-match-col { display: contents; }
 
-/* A sideways swipe on a tile draws a wire and an up or down one still scrolls. On the port every direction draws. */
-.sx-match-side {
+/* On a page that scrolls, a sideways swipe on a piece picks it up and an up or down one still scrolls. */
+.sx-match-side.sx-key-tile {
+  left: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 104px;
-  padding-inline: 22px;
-  font-size: 17px;
-  /* The column is at least as wide as its longest word. */
   overflow-wrap: break-word;
   touch-action: pan-y;
   -webkit-touch-callout: none;
 }
-.sx-match-words { text-wrap: balance; }
+.sx-match-words { display: block; min-width: 0; text-wrap: balance; }
+/* The whole piece is the button, and what is over it is pressed by itself. */
+.sx-match-press { min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-align: inherit; cursor: inherit; }
+.sx-match-press::after { content: ''; position: absolute; inset: -2px; }
+.sx-match-press:focus-visible { outline: none; }
+.sx-match-side.sx-key-tile:has(> .sx-match-press:focus-visible) { outline: 2px solid var(--sx-accent); outline-offset: 3px; z-index: 4; }
+.sx-match-side.sx-key-tile[data-cut] { justify-content: flex-start; align-items: flex-start; padding-bottom: 40px; text-align: left; }
+.sx-match-side[data-cut] .sx-match-words { text-wrap: wrap; }
+.sx-match-side > .sx-answer-open { z-index: 1; right: 2px; bottom: 0; }
+.sx-match-side.sx-key-tile:has(> .sx-answer-open:active) { transform: none; box-shadow: 0 3px 0 var(--tile-side); }
 .sx-match-side:not([aria-disabled='true']) { cursor: grab; }
 .sx-match-grid[data-holding], .sx-match-grid[data-holding] * { cursor: grabbing; }
-/* The tile a wire is drawn from stands up again, so its port stays where the wire begins. */
-.sx-match-grid[data-holding] .sx-match-side.sx-key-tile:active { min-height: var(--tile-h, 63px); margin-top: 0; border-bottom-width: 5px; }
 
-.sx-match-port {
-  position: absolute;
-  z-index: 2;
-  top: calc(50% + 1.5px);
-  width: 16px;
-  height: 16px;
-  margin: -8px;
-  border: 3px solid var(--sx-control-border);
-  border-radius: 50%;
-  background: var(--sx-bg);
-  touch-action: none;
-  transition: transform 200ms cubic-bezier(0.2, 1.4, 0.36, 1), background-color 120ms ease, border-color 120ms ease;
-}
-[data-side='left'] > .sx-match-port { right: -1px; }
-[data-side='right'] > .sx-match-port { left: -1px; }
-.sx-match-port::before { content: ''; position: absolute; inset: -17px; border-radius: 50%; }
-.sx-match-port::after {
+/* The socket and the knob. */
+.sx-match-side::before {
   content: '';
+  box-sizing: border-box;
   position: absolute;
-  inset: -3px;
-  border-radius: 50%;
-  background: var(--sx-accent);
-  opacity: 0;
-  transition: transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1), opacity 140ms ease;
+  top: calc(50% - var(--bit) / 2);
+  width: calc(var(--deep) + 2px);
+  height: var(--bit);
+  border: 2px solid var(--tile-line);
+  border-right: 0;
+  border-radius: 99px 0 0 99px;
 }
-@media (hover: hover) {
-  .sx-match-side:not([data-look], [aria-disabled='true']):hover > .sx-match-port { border-color: var(--sx-accent); transform: scale(1.2); }
+[data-side='left']::before { right: -2px; background: var(--sx-bg); }
+[data-side='right']::before { left: calc(-2px - var(--deep)); background: var(--tile-face); box-shadow: 0 2px 0 var(--tile-side); }
+
+.sx-match-side[data-joined] { z-index: 1; }
+[data-side='left'][data-joined] { left: calc(var(--gap) / 2 + 1px); border-radius: 14px 0 0 14px; }
+[data-side='right'][data-joined] { left: calc(var(--gap) / -2 - 1px); border-radius: 0 14px 14px 0; z-index: 2; }
+
+/* Filled, the socket is not drawn: the knob in it is. */
+[data-side='left'][data-joined]:not([data-apart])::before { opacity: 0; }
+[data-side='right'][data-joined]:not([data-held])::before { box-shadow: none; }
+
+/* What the piece in the hand, or the chosen one, can go to. */
+.sx-match-side[data-aim]:not([data-look])::before { border-color: var(--sx-accent); }
+[data-side='right'][data-aim]:not([data-look])::before { background: var(--sx-pick-tint); }
+.sx-match-side.sx-key-tile[data-held] { z-index: 5; box-shadow: 0 3px 0 var(--tile-side), 0 20px 34px -8px rgba(17, 19, 24, 0.32); transition: box-shadow 160ms ease; }
+:root[data-theme='dark'] .sx-match-side.sx-key-tile[data-held] { box-shadow: 0 3px 0 var(--tile-side), 0 20px 34px -4px rgba(0, 0, 0, 0.75); }
+
+/* One sign for each pair, on the joint. */
+.sx-match-side > .sx-key-mark { z-index: 1; left: calc(var(--deep) / -2 - 14px); right: auto; top: calc(50% - 13px); box-shadow: 0 0 0 4px var(--tile-face); }
+
+@media (min-width: 640px) {
+  .sx-match-side.sx-key-tile { padding-inline: 26px; }
+  /* Long ones use the width there is before they use more height. */
+  .sx-match-grid[data-wide] { --lesson-near: 10px; --across: min(1040px, 100vw - 140px); width: var(--across); margin-inline: calc((100% - var(--across)) / 2); }
+  .sx-match-grid[data-wide] > .sx-match-side.sx-key-tile { padding-block: 9px; }
+  .sx-match-grid[data-wide] > .sx-match-side.sx-key-tile[data-cut] { align-items: center; padding-right: 54px; }
 }
-.sx-match-side[data-joined] > .sx-match-port,
-.sx-match-side[data-armed] > .sx-match-port { border-color: var(--tile-line); background: var(--tile-line); }
 
-/* Places the wire can go open up; the one it is drawn to is unmistakable. */
-.sx-match-side[data-aim]:not([data-joined]) > .sx-match-port { border-color: var(--sx-accent); transform: scale(1.25); }
-.sx-match-side[data-over] > .sx-match-port { background: var(--sx-accent); border-color: var(--sx-accent); transform: scale(1.35); }
-.sx-match-side[data-over] > .sx-match-port::after,
-.sx-match-side[data-armed] > .sx-match-port::after { opacity: 0.22; transform: scale(2.2); }
-
-.sx-match-wires { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.sx-match-hand { z-index: 4; }
-.sx-match-wires g { color: var(--sx-accent); }
-.sx-match-wires g[data-look='right'] { color: var(--sx-right-line); }
-.sx-match-wires g[data-look='again'] { color: var(--sx-again-fill); }
-.sx-match-wires g[data-look='shown'] { color: var(--sx-ink); }
-.sx-match-wires path { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; }
-.sx-match-wires g[data-look='again'] path { stroke-dasharray: 1 11; }
-.sx-match-hand circle { fill: currentColor; stroke: var(--sx-bg); stroke-width: 3; }
-
-.sx-match-sign { position: absolute; z-index: 3; }
-.sx-match-sign > .sx-key-mark { left: -13px; top: -13px; right: auto; }
-
-@media (min-width: 1600px) and (min-height: 900px) {
-  .sx-match-grid { column-gap: 116px; }
-  .sx-match-side { min-width: 140px; padding-inline: 28px; font-size: 18px; }
+/* Right: the two halves draw apart a little and click together, one pair after the other. */
+.sx-match-side.sx-key-tile[data-joined][data-look='right'] { animation: sx-match-click 250ms calc(var(--row, 0) * 30ms) ease-in-out; }
+[data-side='left'] { --out: -1; }
+[data-side='right'] { --out: 1; }
+@keyframes sx-match-click {
+  45% { transform: translateX(calc(7px * var(--out) * var(--glad, 1))); animation-timing-function: ease-in; }
+  78% { transform: translateX(calc(-1px * var(--out) * var(--glad, 1))); }
+}
+/* Five pairs still stand on one screen. */
+@media (min-width: 640px) {
+  .sx-match-grid:has(> :nth-child(10)) { --lesson-near: 8px; }
+  .sx-match-grid:has(> :nth-child(10)) > .sx-match-side.sx-key-tile:not([data-cut]) { padding-block: 9px; }
 }
 @media (max-width: 639px) {
-  .sx-match-grid { column-gap: 44px; }
-  .sx-match-side { min-width: 96px; padding-inline: 13px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sx-match-port, .sx-match-port::after { transition: none; }
+  .sx-match-grid { --gap: 32px; --bit: 26px; --deep: 13px; }
+  .sx-match-side.sx-key-tile { padding-inline: 10px; }
+  [data-side="left"].sx-key-tile { padding-right: 18px; }
 }

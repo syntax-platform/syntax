@@ -38,7 +38,7 @@ export function SolveCluesPage({ page, context }: { page: PageDoc; context: Page
           </li>
         ))}
       </ul>
-      <div ref={root} className="sx-tiles" data-mark={mark} data-carrying={carrying} role="group" aria-labelledby={id}>
+      <div ref={root} className="sx-tiles sx-part" data-mark={mark} data-carrying={carrying} role="group" aria-labelledby={id}>
         <p className="sx-page-said">Press a tile to put it in the next open place. Press a place to choose it, or to take its tile out.</p>
         <ol className="sx-clues-board" style={{ '--place': `${Math.max(3, ...input.places.map(place => place.length))}ch` } as CSSProperties}>
           {input.places.map((place, i) => {

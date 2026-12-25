@@ -3,7 +3,7 @@ import { after, before, it } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { ACTIONS, MCP_APP_MIME_TYPE, MCP_APP_RESOURCE_URI, type CourseJobSnapshot } from '@syntax-platform/course/actions'
-import { courseKinds } from '@syntax-platform/course/parts'
+import { kindsFor } from '../../src/tools.ts'
 import { sampleCourse, setupHttp } from './setup.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
@@ -82,7 +82,7 @@ it('connects a real MCP client, lists ~8 KB of tools, builds a course with every
 
     // 2. Discover every page kind via list_kinds + read_kind and build a course with one page of every kind.
     const kindsAnswer = parseJson(await mcpAnn.client.callTool({ name: 'list_kinds', arguments: {} }))
-    const allKindNames = courseKinds().names()
+    const allKindNames = kindsFor({ kind: 'ai', tools: 'beta' }).names()
     assert.deepEqual(kindsAnswer.kinds.map((k: { kind: string }) => k.kind).sort(), [...allKindNames].sort())
 
     const pages: any[] = []

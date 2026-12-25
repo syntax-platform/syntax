@@ -1,7 +1,10 @@
+import { useRef } from 'react'
 import type { ChooseManyInput, PageDoc } from '@syntax-platform/course'
 import type { PageAnswer, PageContext } from '../../../course/pageTypes'
 import { AnswerTile, pairing, type TileLook } from '../core/AnswerTile'
-import { Rich } from '../core/Rich'
+import { useGlad } from '../core/glad'
+import { useLongAnswers } from '../core/LongAnswers'
+import { Question } from '../core/Question'
 import './choose-many.css'
 
 /**
@@ -29,11 +32,25 @@ export function ChooseManyPage({ page, context }: { page: PageDoc; context: Page
     setAnswer({ value: next, evaluation: 'unsubmitted' })
   }
 
+  const pair = pairing(input.choices)
+  const glad = useGlad(answer.evaluation === 'correct')
+  const group = useRef<HTMLDivElement>(null)
+  const long = useLongAnswers({
+    answers: input.choices.map(choice => choice.label),
+    group,
+    lookOf: index => lookOf(input.choices[index]!.id, input, answer),
+    onPick(index) {
+      context.cue?.('select')
+      const { id } = input.choices[index]!
+      if (!picked.includes(id)) toggle(id)
+    },
+  })
+
   return (
     <div className="sx-many" data-testid="page-choose-many">
-      <p className="sx-page-prompt" id={`${page.id}-prompt`}><Rich text={input.prompt} /></p>
-      <div className="sx-page-choices" {...pairing(input.choices)} role="group" aria-labelledby={`${page.id}-prompt`}>
-        {input.choices.map(choice => {
+      <Question id={`${page.id}-prompt`} text={input.prompt} how="Choose all that apply" />
+      <div ref={group} className="sx-page-choices" {...pair} style={{ ...pair.style, ...glad }} role="group" aria-labelledby={`${page.id}-prompt`}>
+        {input.choices.map((choice, index) => {
           const look = lookOf(choice.id, input, answer)
           const on = picked.includes(choice.id)
           return (
@@ -47,12 +64,13 @@ export function ChooseManyPage({ page, context }: { page: PageDoc; context: Page
               lead={<span className="sx-many-box" data-on={on || undefined} aria-hidden="true"><svg viewBox="0 0 16 16"><path d={look === 'again' || look === 'tried' ? 'M4.5 4.5 11.5 11.5 M11.5 4.5 4.5 11.5' : 'M3.5 8.5 6.5 11.5 12.5 4.5'} /></svg></span>}
               testId={`many-${choice.id}`}
               onPress={() => toggle(choice.id)}
-            >
-              <Rich text={choice.label} />
-            </AnswerTile>
+              long={{ answers: long, index }}
+              label={choice.label}
+            />
           )
         })}
       </div>
+      {long.window}
     </div>
   )
 }

@@ -31,9 +31,24 @@ export function readCourse(raw: unknown): Read {
   }
 }
 
+/** What the server everyone has does not save yet: passages, and the longer answers. */
+function needsNewerServer(doc: CourseDoc): boolean {
+  return doc.lessons.some(lesson => lesson.pages?.some(({ kind, mark, input }) => {
+    const { choices = [], pairs = [], items = [] } = input as { choices?: { label: string }[]; pairs?: { left: string; right: string }[]; items?: { label: string }[] }
+    const longest = Math.max(0, ...[...choices, ...items].map(one => one.label.length), ...pairs.flatMap(pair => [pair.left.length, pair.right.length]))
+    return kind === 'passage' || mark !== undefined || longest > (kind === 'choose-one' ? 120 : 60)
+  }))
+}
+
+/** A course a person adds. One the server would refuse is refused here, or it would stay on this device and nobody would say so. */
+export function readAddedCourse(raw: unknown): Read {
+  const read = readCourse(raw)
+  return read.ok && needsNewerServer(read.course.doc) ? { ok: false, errors: ['This course needs a newer Syntax server to be saved.'] } : read
+}
+
 export async function readCourseFile(file: File): Promise<Read> {
   try {
-    return readCourse(JSON.parse(await file.text()))
+    return readAddedCourse(JSON.parse(await file.text()))
   } catch {
     return { ok: false, errors: ['File could not be parsed as JSON.'] }
   }

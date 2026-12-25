@@ -7,7 +7,7 @@ import { Rich } from '../parts/core/Rich'
 import { plain } from '@syntax-platform/course/parts/core/text'
 
 type NoteTone = 'right' | 'wrong' | 'shown' | 'quiet'
-export interface NoteWords { tone: NoteTone; title: string; body: string; icon: 'tick' | 'turn' | 'eye' | 'lamp' | 'info' }
+export interface NoteWords { tone: NoteTone; title: string; body: string; /** What the board already shows, for who cannot see it. */ heard?: string; icon: 'tick' | 'turn' | 'eye' | 'lamp' | 'info' }
 
 const FIRST: Record<string, string> = {
   'choose-one': 'Pick an Answer First',
@@ -25,9 +25,9 @@ const FIRST: Record<string, string> = {
 const NO_HINT = "That's not it. Read the question once more."
 const COMES_BACK = "You'll see this one again at the end."
 const SHORT = 24
-/** A few words with a capital of their own read wrong inside a title: "Yes, A fast shake". */
+/** A few words with a capital of their own read wrong inside a title: "The Answer Is A fast shake". */
 const PHRASE = /^\p{Lu}\S*\s/u
-/** Kinds whose answer has several parts. A list of them reads wrong inside a title: "Yes, 9, 20, 45%". */
+/** Kinds whose answer has several parts. A list of them reads wrong inside a title: "The Answer Is 9, 20, 45%". */
 const PARTS = new Set(['fill-gaps', 'choose-many', 'put-in-order', 'match-pairs', 'solve-clues'])
 
 /** The first step of a puzzle. One that rests on many clues says what it finds and which clue to start with, no more. */
@@ -45,16 +45,13 @@ export function noteFor(reading: LessonReading): NoteWords | null {
   const words = rightWords ? plain(rightWords) : ''
   const answer = rightWords && words.length <= SHORT && !PHRASE.test(words) && !(PARTS.has(page.kind) && /, | and /.test(words)) ? rightWords : ''
   // Somebody who worked a puzzle out needs the first step of it, not all of them over their board.
-  if (phase === 'right' && page.kind === 'solve-clues') return { tone: 'right', icon: 'tick', title: 'Yes', body: wayIn(why) }
-  if (phase === 'right') return { tone: 'right', icon: 'tick', title: answer ? `Yes, ${answer}` : 'Yes', body: why || note }
+  if (phase === 'right' && page.kind === 'solve-clues') return { tone: 'right', icon: 'tick', title: 'Correct', body: wayIn(why) }
+  if (phase === 'right') return { tone: 'right', icon: 'tick', title: 'Correct', body: why || note }
   if (phase === 'hint') return { tone: 'wrong', icon: 'turn', title: 'Not Yet', body: note || hint || NO_HINT }
   if (phase === 'reveal') {
-    // The board already shows the order.
     if (page.kind === 'solve-clues') return { tone: 'shown', icon: 'eye', title: "Here's the Answer", body: `${wayIn(why)}\n${COMES_BACK}` }
-    // Reasons told a line at a time stand under the answer.
     const next = why?.includes('\n') ? '\n' : ' '
-    const body = answer || !rightWords ? why : `${rightWords}.${next}${why}`
-    return { tone: 'shown', icon: 'eye', title: answer ? `The Answer Is ${answer}` : "Here's the Answer", body: `${body}${next}${COMES_BACK}`.trim() }
+    return { tone: 'shown', icon: 'eye', title: answer ? `The Answer Is ${answer}` : "Here's the Answer", body: `${why}${next}${COMES_BACK}`.trim(), heard: answer ? undefined : words }
   }
   if (phase !== 'ask' || !note) return null
   return canCheck
@@ -76,12 +73,15 @@ export function Note({ words, saying, link }: NoteProps) {
   const Icon = words ? ICONS[words.icon] : null
   return (
     <div className="sx-lesson-note" data-empty={words ? undefined : ''}>
-      {Icon ? <span key={saying} className="sx-lesson-sign" aria-hidden="true"><Icon strokeWidth={2.6} /></span> : null}
       <div className="sx-lesson-say">
         <div className="sx-lesson-said" role="status" data-testid="lesson-note" data-link={link ? '' : undefined}>
           {words ? (
             <Fragment key={saying}>
-              <p className="sx-lesson-said-title"><Rich text={words.title} /></p>
+              <p className="sx-lesson-said-title">
+                {Icon ? <span className="sx-lesson-sign" aria-hidden="true"><Icon strokeWidth={3} /></span> : null}
+                <Rich text={words.title} />
+              </p>
+              {words.heard ? <p className="sx-page-said">{words.heard}.</p> : null}
               {words.body ? (
                 <p className="sx-lesson-said-body" data-testid={words.tone === 'wrong' ? 'page-hint' : 'page-why'}><Rich text={words.body} /></p>
               ) : null}

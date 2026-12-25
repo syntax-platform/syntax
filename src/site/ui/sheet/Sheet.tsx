@@ -14,10 +14,10 @@ export interface SheetProps {
   description?: string
   testId?: string
   /**
-   * On a desk, while it is open alone: 'reading' for a sheet of words, 'wide' for a whole screen's worth, 'gallery' for wide
+   * On a desk, while it is open alone: 'reading' for a sheet of words, 'wide' for a whole screen's worth, 'large' for one long answer, 'gallery' for wide
    * collections like Accolades, and 'side' for one that slides out from the top right. In a pile all are one size.
    */
-  width?: 'normal' | 'reading' | 'wide' | 'gallery' | 'side'
+  width?: 'normal' | 'reading' | 'wide' | 'large' | 'gallery' | 'side'
   /** For a sheet whose choices show on the page behind it: it stands aside and the page stays bright. */
   aside?: boolean
   /**
@@ -25,6 +25,8 @@ export interface SheetProps {
    * over what is open and closes back to it. Which do is chosen in core/dev/popups.ts, and a test holds it.
    */
   stacks?: boolean
+  /** What on the page it is the larger form of. On a computer it grows out of that and goes back into it. */
+  from?: () => Element | null
   /** A question to answer before anything else (ConfirmDialog). */
   question?: boolean
   /** The id of the words that say more than its title does. */
@@ -54,7 +56,7 @@ export function Sheet(props: SheetProps) {
 }
 
 function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: boolean; gone: () => void }) {
-  const { open, onClose, width = 'normal', aside, stacks = false, question = false, testId, describedById, initialFocusRef } = props
+  const { open, onClose, width = 'normal', aside, stacks = false, question = false, from, testId, describedById, initialFocusRef } = props
   // What it last showed stays on it while it leaves.
   const last = useRef(props)
   if (open || held) last.current = props
@@ -71,10 +73,10 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
   const [left, setLeft] = useState(false)
   const opener = useRef<Element | null>(null)
 
-  const now = useRef({ onClose, gone })
-  now.current = { onClose, gone }
+  const now = useRef({ onClose, gone, from })
+  now.current = { onClose, gone, from }
   useLayoutEffect(() => { if (open) holdPage(true) }, [open])
-  useLayoutEffect(() => attach(id, el.current!, () => setLeft(true)), [id])
+  useLayoutEffect(() => attach(id, el.current!, () => setLeft(true), () => now.current.from?.() ?? null), [id])
   useLayoutEffect(() => () => forgetCard(id), [id])
   useLayoutEffect(() => {
     if (!open) return
@@ -106,6 +108,7 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
       data-stacks={stacks || undefined}
       data-side={width === 'side' || undefined}
       data-aside={aside || undefined}
+      data-grows={from ? '' : undefined}
       data-behind={(behind && stacks && stackOf(pile).at(-1)?.id !== id) || undefined}
       data-art={art ? '' : undefined}
       data-sheet-mode={phone ? 'phone' : 'desk'}

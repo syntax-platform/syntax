@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { readCourse, readCourseFile, type CourseFromFile } from '../courses/courseFile'
+import { readAddedCourse, readCourseFile, type CourseFromFile } from '../courses/courseFile'
 import { CourseCover } from '../components/CourseCover'
 import { logWarn } from '../core/log'
 import { Key } from '../ui/key'
@@ -81,7 +81,7 @@ export function AddImportPanel({
         throw new Error(`HTTP ${response.status}`)
       }
       const parsed = (await response.json()) as unknown
-      const check = readCourse(parsed)
+      const check = readAddedCourse(parsed)
       if (!check.ok) {
         logWarn('add', 'add.link_invalid_manifest', 'Link JSON failed course validation.', {
           errors: check.errors,

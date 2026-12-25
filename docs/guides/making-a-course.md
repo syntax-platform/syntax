@@ -36,6 +36,7 @@ You may leave a warning. An AI connected to Syntax may not: its page is refused 
 | Kind | The learner |
 |---|---|
 | `text` | Reads a short page |
+| `passage` | Reads a long text a page at a time, and can open it again from every question after it |
 | `choose-one` | Picks one answer |
 | `choose-many` | Picks every answer that fits |
 | `match-pairs` | Matches each item with its partner |
@@ -48,6 +49,8 @@ You may leave a warning. An AI connected to Syntax may not: its page is refused 
 | `build-from-tiles` | Fills the spaces in a line of maths with tiles |
 | `read-code` | Steps through code, with each note opening under the part it explains |
 | `write-code` | Writes real Python, JavaScript or TypeScript, or a web page, and passes tests. A Python program that asks can be played once it is right. |
+
+A `text` page holds 120 words. When a longer one is sent, Syntax makes it a `passage` and says so. Shorten or split it to keep text pages. A question after a passage can point at words in it with `"mark"`, copied exactly.
 
 `syntax-course kinds` lists the kinds, and `syntax-course kinds plot` shows one whole, with an example and advice. `syntax-course schema` prints the JSON Schema for a whole course.
 

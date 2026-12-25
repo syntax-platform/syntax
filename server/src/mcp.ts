@@ -58,7 +58,7 @@ export function mountMcp(app: Pick<Hono<any>, 'all' | 'get'>, db: Db, auth: Auth
         else connectionSeen(connectionId, userId)
       },
       async act(action, input, by, runId) {
-        const ai: Actor = { kind: 'ai', id: userId, connectionId, aiName, runId }
+        const ai: Actor = { kind: 'ai', id: userId, connectionId, aiName, runId, tools: caller.channel }
         // What the person does in the card is theirs and outside the AI's run, so undo_run never takes it
         // back. Allowing publishing names the connection the permission is for.
         const person: Actor = { kind: 'person', id: userId, ...(action === 'allow_publish' ? { connectionId } : {}) }

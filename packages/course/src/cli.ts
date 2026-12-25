@@ -8,6 +8,7 @@ import { craftProblems } from './craft.js'
 import { playInLines, type Saves } from './cli/play.js'
 import { count, reportInLines } from './cli/report.js'
 import { newCourse, type CourseDoc } from './doc.js'
+import { withPassages } from './kinds/passage.js'
 import { applyOps, listOps, type OpCall } from './ops.js'
 import { courseKinds } from './parts/index.js'
 import { courseJsonSchema, listKinds, readKind } from './schema.js'
@@ -103,7 +104,7 @@ function check(files: string[]) {
   needs('check', files[0])
   let ok = true
   for (const file of files) {
-    const { input, notes } = upgradeCourse(readJson(file, 'course file'))
+    const { input, notes } = sentCourse(file)
     const result = checkCourse(input, kinds)
     if (result.ok) result.warnings.push(...craftProblems(result.course, kinds))
     ok &&= result.ok
@@ -114,8 +115,15 @@ function check(files: string[]) {
   if (!ok) process.exitCode = 1
 }
 
+/** A course file as Syntax takes it: brought up to date, with a text page that holds too much as a passage. */
+function sentCourse(file: string): { input: unknown; notes: string[] } {
+  const upgraded = upgradeCourse(readJson(file, 'course file'))
+  const { course, notes } = withPassages(upgraded.input)
+  return { input: course, notes: [...upgraded.notes, ...notes] }
+}
+
 function openCourse(file: string): CourseDoc {
-  const { input } = upgradeCourse(readJson(file, 'course file'))
+  const { input } = sentCourse(file)
   const checked = checkCourse(input, kinds)
   if (!checked.ok) fail(`${reportInLines({ file, course: input, notes: [], problems: checked.problems, warnings: [] })}Fix these, then play it.`)
   return checked.course
@@ -141,15 +149,15 @@ async function play([given, lessonId, saveFile]: string[]) {
 
 async function work([given]: string[]) {
   const file = needs('work', given)
-  const { input } = upgradeCourse(readJson(file, 'course file'))
+  const { input, notes } = sentCourse(file)
   // The maths library and the code runner load only for this command.
   const { workCourse } = await import('./work/index.js')
   const worked = workCourse(input)
   const checked = worked.problems.length ? null : checkCourse(worked.course, kinds)
   if (checked?.ok) {
     save(file, checked.course)
-    if (asJson) return json({ file, worked: worked.worked, ok: true, problems: [] })
-    return print(`Worked out ${count(worked.worked, 'question')} in ${file}. No problems. Next: ${ME} check ${file}`)
+    if (asJson) return json({ file, worked: worked.worked, ok: true, problems: [], notes })
+    return print(`${notes.map(note => `${note}\n`).join('')}Worked out ${count(worked.worked, 'question')} in ${file}. No problems. Next: ${ME} check ${file}`)
   }
   process.exitCode = 1
   const problems = checked?.problems ?? worked.problems

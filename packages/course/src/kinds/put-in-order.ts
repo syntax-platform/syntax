@@ -7,7 +7,7 @@ export const putInOrderFixes = {
   'put-in-order-duplicate-item': 'Give each item a unique id.',
 }
 
-const Label = z.string().trim().min(1, 'An item needs a label.').max(60, 'A label is at most 60 characters.')
+const Label = z.string().trim().min(1, 'An item needs a label.').max(160, 'An item is at most 160 characters. A few words is best.')
 const ItemId = z.string().trim().min(1, 'Give this item an id.')
 
 function listed(parts: readonly string[]): string {
