@@ -1,0 +1,111 @@
+/**
+ * The banner of a version: which one it gets, and what may be written about it (docs/running/releases.md). Every version
+ * has one, made from its number, so it is always the same and never needs any work. An entry in updates.json may choose
+ * any part of it instead. No picture is imported here, so the app, the website and `npm run whats-new` all ask this file.
+ */
+type Spot = readonly [x: number, y: number]
+
+/**
+ * Where a banner can look: a picture of space/scenes.ts and the spot in the middle of it, in art pixels.
+ */
+export const PLACES = {
+  'sea-moon': ['sea', [318, 96]],
+  'sea-shore': ['sea', [330, 226]],
+  'sea-clouds': ['sea', [252, 142]],
+  'sea-storm': ['sea', [470, 96]],
+  'desert-arch': ['desert', [236, 246]],
+  'desert-planet': ['desert', [300, 150]],
+  'desert-sun': ['desert', [84, 236]],
+  'desert-ring': ['desert', [350, 86]],
+  'gold-crown': ['gold', [192, 92]],
+  'gold-dawn': ['gold', [112, 190]],
+  'gold-storm': ['gold', [150, 128]],
+  'gold-stars': ['gold', [104, 50]],
+  'star-light': ['star', [128, 76]],
+  'star-edge': ['star', [214, 112]],
+  'star-clouds': ['star', [84, 40]],
+  'green-crown': ['green', [192, 92]],
+  'green-dawn': ['green', [112, 190]],
+  'green-storm': ['green', [150, 128]],
+  'green-stars': ['green', [104, 50]],
+  'rings-far': ['rings', [80, 76]],
+  'rings-planet': ['rings', [204, 78]],
+  'rings-dust': ['rings', [140, 112]],
+  'ice-crown': ['ice', [192, 92]],
+  'ice-dawn': ['ice', [112, 190]],
+  'ice-storm': ['ice', [150, 128]],
+  'ice-stars': ['ice', [104, 50]],
+} as const satisfies Record<string, readonly [SceneName, Spot]>
+
+/** In an order in which each looks unlike the one before it. */
+export const SCENE_NAMES = ['desert', 'sea', 'gold', 'star', 'green', 'rings', 'ice'] as const
+export type SceneName = (typeof SCENE_NAMES)[number]
+export type Place = keyof typeof PLACES
+
+/** What passes before the place: nothing, or the asteroids that Emcee Flesher drew. */
+export const MOODS = ['calm', 'rocks'] as const
+export type Mood = (typeof MOODS)[number]
+
+const PLACES_OF = SCENE_NAMES.map(scene => (Object.keys(PLACES) as Place[]).filter(place => PLACES[place][0] === scene))
+
+export interface Banner {
+  place: Place
+  /** Stands large in the place. */
+  word: string
+  mood: Mood
+}
+
+/** What a banner is made from: an entry of updates.json, or a release nobody wrote about. */
+export interface Versioned {
+  id: string
+  version?: string
+  big?: boolean
+  banner?: Partial<Banner>
+}
+
+/** The numbers of "v0.2.4" and "v0.2.4-beta.20261224.7", and of "v0.1", which had no last one yet. */
+const numbersOf = (version = '') => /^v(\d+)\.(\d+)(?:\.(\d+))?/.exec(version)?.slice(1).map(part => Number(part ?? 0))
+
+/** The version's place in the row of all versions. One without a number is told by its name. */
+function stepOf({ id, version }: Versioned): number {
+  const numbers = numbersOf(version)
+  if (numbers) return numbers[0]! * 5 + numbers[1]! * 4 + numbers[2]!
+  return [...id].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 5)
+}
+
+/** The version as it is written on its banner: 0.2.28 for v0.2.28, and for a Beta that leads to it. */
+export const labelOf = ({ version }: Versioned): string => /^v(\d+(?:\.\d+)*)/.exec(version ?? '')?.[1] ?? ''
+
+/** A new minor or major version, or one marked `big`. */
+export const isBig = (one: Versioned): boolean => one.big === true || numbersOf(one.version)?.[2] === 0
+
+export function bannerOf(one: Versioned): Banner {
+  const step = stepOf(one)
+  const scene = step % PLACES_OF.length
+  const places = PLACES_OF[scene]!
+  return {
+    place: places[(Math.floor(step / PLACES_OF.length) + scene) % places.length]!,
+    word: labelOf(one),
+    mood: 'calm',
+    ...one.banner,
+  }
+}
+
+const MOST_LETTERS = 9
+const list = (names: readonly string[]) => names.join(', ')
+
+/** Everything wrong with what an entry says about its banner, each in words that say what to write instead. */
+export function bannerProblems(one: Versioned): string[] {
+  const banner: unknown = one.banner
+  const example = '"banner": { "place": "sea-moon", "word": "Graphs", "mood": "rocks" }'
+  if (banner === undefined) return isBig(one) ? [`banner: a big version chooses its own, like ${example}.`] : []
+  if (typeof banner !== 'object' || banner === null || Array.isArray(banner)) return [`banner: write it like ${example}.`]
+  const { place, word, mood, ...others } = banner as Record<string, unknown>
+  const problems = Object.keys(others).map(name => `banner.${name}: there is no such thing. A banner has place, word and mood.`)
+  if (place === undefined ? isBig(one) : !Object.hasOwn(PLACES, String(place))) problems.push(`banner.place: ${place === undefined ? 'a big version chooses one' : `"${place}" is not a place`}. Choose from ${list(Object.keys(PLACES))}.`)
+  if (word === undefined ? isBig(one) : typeof word !== 'string' || !/^[\p{L}\d.!]+$/u.test(word) || word.length > MOST_LETTERS) {
+    problems.push(`banner.word: one word of up to ${MOST_LETTERS} letters, such as "Graphs", or the version, such as "0.3.0".`)
+  }
+  if (mood !== undefined && !MOODS.includes(mood as Mood)) problems.push(`banner.mood: "${mood}" is not a mood. Choose from ${list(MOODS)}, or leave it out.`)
+  return problems
+}

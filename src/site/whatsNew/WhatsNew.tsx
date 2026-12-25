@@ -2,17 +2,16 @@ import { useEffect, useState, type MouseEvent } from 'react'
 import { useLocation } from 'wouter'
 import { getSiteAccount } from '../account'
 import { logInfo } from '../core/log'
-import { FramedWorld } from '../shell/World'
 import { Key } from '../ui/key'
 import { Sheet } from '../ui/sheet'
 import { readPile } from '../ui/sheet/pile'
 import { nameOf, type Change } from './changes'
-import { UpdateLine, UpdateMeta, UpdateParts, UpdatePicture } from './Update'
+import { UpdateBanner, UpdateMeta, UpdateParts, UpdateRow } from './Update'
 import { markWhatsNewSeen, unseenChanges, useSeenOnScreen } from './whatsNewState'
 import './whatsNew.css'
 
 export const OPEN_AFTER_MS = 1200
-const LINES = 4
+const ROWS = 4
 
 /** Nothing else is open, moving or being typed in, and the first screen has gone. */
 const isClear = () =>
@@ -75,7 +74,7 @@ export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
       title="What's New"
       testId="whats-new"
       width="reading"
-      art={<FramedWorld />}
+      art={headline && <UpdateBanner change={headline} large titled />}
       footer={
         <>
           <Key size="small" width="words" tone="quiet" href="/whats-new" data-testid="whats-new-all" onClick={seeAll}>
@@ -90,7 +89,6 @@ export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
       {headline && (
         <div className="sx-whats-new" data-testid="whats-new-list">
           <article data-testid="whats-new-headline">
-            <UpdatePicture change={headline} />
             <UpdateMeta change={headline} day />
             <h2 className="sx-news-name">{nameOf(headline)}</h2>
             {headline.intro && <p className="sx-news-intro">{headline.intro}</p>}
@@ -99,8 +97,8 @@ export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
           {others.length > 0 && (
             <section>
               <h3 className="sx-news-also">{others.length} More Since Your Last Visit</h3>
-              <ul className="sx-news-lines">
-                {others.slice(0, LINES).map(change => <UpdateLine key={change.id} change={change} onGo={close} />)}
+              <ul className="sx-deck">
+                {others.slice(0, ROWS).map(change => <UpdateRow key={change.id} change={change} onGo={close} />)}
               </ul>
             </section>
           )}

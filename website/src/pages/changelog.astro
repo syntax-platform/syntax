@@ -1,6 +1,11 @@
 ---
-// Every change to Syntax, a day at a time, on a sheet over the landscape, as every page in the app is. A release with a
-// picture is told in full; a small one is a line that opens, and the newest is open already.
+// Every change to Syntax, a day at a time, on a sheet over the landscape, as every page in the app is. Each version has the
+// banner it has in the app (src/site/whatsNew/banner), which opens to what changed. The newest is told in full.
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { Banner } from '../../../src/site/whatsNew/banner/Banner'
+import { BannerLine } from '../../../src/site/whatsNew/banner/BannerLine'
+import { isLarge, nameOf, type Change } from '../../../src/site/whatsNew/changes'
 import Head from '../components/Head.astro'
 import Points from '../components/Points.astro'
 import Layout from '../layouts/Layout.astro'
@@ -8,6 +13,15 @@ import { changeDays } from '../lib/changelog'
 
 const days = changeDays()
 const newest = days[0]?.changes[0]
+
+function banner(change: Change, latest: boolean) {
+  const { picture } = change
+  const screens = picture && [
+    { src: picture.day, phone: picture.phone, className: 'when-light' },
+    { src: picture.night, phone: picture.phone, className: 'when-dark' },
+  ]
+  return renderToStaticMarkup(createElement(Banner, { of: change, large: latest || isLarge(change), titled: !latest && !change.banner?.word, screens }))
+}
 ---
 
 <Layout title="Changelog | Syntax" description="What is new in Syntax." current="changelog">
@@ -16,58 +30,47 @@ const newest = days[0]?.changes[0]
     {days.map(day => (
       <li>
         <h2><time datetime={day.date}>{day.label}</time></h2>
-        <div class="day">
-          {day.changes.map(change => change.name && !change.picture ? (
-            <details open={change === newest}>
-              <summary><h3>{change.name}</h3><span>{change.version}</span><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7.5 5 5 5-5" /></svg></summary>
-              <div class="points"><Points parts={change.parts} /></div>
-            </details>
-          ) : (
-            <article>
-              {change.name && (
-                <header>
-                  <p>{change.version}</p>
-                  <h3>{change.name}</h3>
-                  {change.intro && <p>{change.intro}</p>}
-                  {change.picture && <img src={change.picture.night} width="1280" height="800" alt="" loading="lazy" />}
-                </header>
-              )}
-              <Points parts={change.parts} />
-            </article>
-          ))}
-        </div>
+        <ul class="sx-deck">
+          {day.changes.map(change => change === newest ? (
+              <li>
+                <article>
+                  <Fragment set:html={banner(change, true)} />
+                  <div class="sx-deck-more">
+                    <p>{change.version}</p>
+                    <h3>{nameOf(change)}</h3>
+                    {change.intro && <p>{change.intro}</p>}
+                    <div class="points"><Points parts={change.parts} /></div>
+                  </div>
+                </article>
+              </li>
+            ) : (
+              <li>
+                <details>
+                  <summary>
+                    <Fragment set:html={banner(change, false)} />
+                    <Fragment set:html={renderToStaticMarkup(createElement(BannerLine, { of: change, name: nameOf(change) }))} />
+                  </summary>
+                  <div class="sx-deck-more">
+                    {change.intro && <p>{change.intro}</p>}
+                    <div class="points"><Points parts={change.parts} /></div>
+                  </div>
+                </details>
+              </li>
+            ))}
+        </ul>
       </li>
     ))}
   </ol>
 </Layout>
 
 <style>
-  .day { min-width: 0; margin-top: 16px; }
-
-  details { border-bottom: 1px solid var(--sx-border); }
-  summary { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 0; list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  summary::-webkit-details-marker { display: none; }
-  summary h3 { flex: 1; min-width: 0; font-size: 19px; font-weight: 700; line-height: 1.2; letter-spacing: -0.025em; }
-  summary :is(span, svg) { flex: none; color: var(--sx-ink-muted); }
-  summary span { font-size: 15px; font-variant-numeric: tabular-nums; }
-  summary svg { transition: transform 0.18s ease; }
-  [open] > summary svg { transform: rotate(180deg); }
-  .points { padding: 4px 0 26px; }
-
-  article + article, details + article { margin-top: 56px; }
-  article + details { margin-top: 32px; }
-  header { margin-bottom: 32px; }
-  header p { color: var(--sx-ink-muted); font-size: 17px; line-height: 1.45; text-wrap: pretty; }
-  header h3 { margin: 4px 0 8px; font-size: clamp(28px, 4vw, 40px); font-weight: 800; line-height: 1.06; letter-spacing: -0.04em; }
-  header img { width: 100%; height: auto; margin-top: 24px; border-radius: 20px; }
-
+  .sx-deck { min-width: 0; margin-top: 20px; }
+  article { border-radius: var(--shoulder); }
+  .sx-deck-more p { color: var(--sx-ink-muted); font-size: 18px; line-height: 1.45; text-wrap: pretty; }
+  .sx-deck-more h3 { margin: 4px 0 8px; font-size: clamp(28px, 4vw, 40px); font-weight: 800; line-height: 1.06; letter-spacing: -0.04em; }
+  .points { margin-top: 26px; }
   @media (min-width: 1040px) {
-    .day { margin-top: 0; }
-    summary { min-height: 72px; }
-    summary h3 { font-size: 24px; }
-    summary span { font-size: 17px; }
-    header p { font-size: 20px; }
-    article + article, details + article { margin-top: 80px; }
+    .sx-deck { margin-top: 0; }
+    .sx-deck-more p { font-size: 20px; }
   }
-  @media (prefers-reduced-motion: reduce) { summary svg { transition: none; } }
 </style>

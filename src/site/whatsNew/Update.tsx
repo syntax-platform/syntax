@@ -1,7 +1,8 @@
-import { ChevronDown } from 'lucide-react'
 import { Link } from 'wouter'
 import { useShownTheme } from '../core/theme/colorMode'
-import { isBetaChange, nameOf, type Change } from './changes'
+import { Banner } from './banner/Banner'
+import { BannerLine } from './banner/BannerLine'
+import { isBetaChange, isLarge, nameOf, type Change } from './changes'
 
 const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 const DAY_AND_YEAR = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -23,11 +24,11 @@ export function UpdateMeta({ change, day = false }: { change: Change; day?: bool
   )
 }
 
-/** The update in the real app, by day or by night as the page is. */
-export function UpdatePicture({ change }: { change: Change }) {
+/** Its banner, with the real app in it by day or by night, as the page is. */
+export function UpdateBanner({ change, large = isLarge(change), titled }: { change: Change; large?: boolean; titled?: boolean }) {
   const dark = useShownTheme() === 'dark'
-  if (!change.picture) return null
-  return <img className="sx-news-picture" src={dark ? change.picture.night : change.picture.day} width={1280} height={800} alt="" loading="lazy" decoding="async" />
+  const { picture } = change
+  return <Banner of={change} large={large} titled={titled} screens={picture && [{ src: dark ? picture.night : picture.day, phone: picture.phone }]} />
 }
 
 /** From Stable to Beta, for what is only there. */
@@ -40,19 +41,17 @@ export function TryBeta({ change, onTryBeta }: { change: Change; onTryBeta?: () 
   )
 }
 
-/** One small update: its name, which folds out to what changed. */
-export function UpdateLine({ change, onGo, onTryBeta }: { change: Change; onGo?: () => void; onTryBeta?: () => void }) {
+/** One version: its banner, which opens to what changed. */
+export function UpdateRow({ change, onGo, onTryBeta }: { change: Change; onGo?: () => void; onTryBeta?: () => void }) {
   return (
-    <li data-testid="whats-new-update">
-      <details className="sx-news-line">
+    <li data-testid="whats-new-update" data-version={change.version}>
+      <details>
         <summary>
-          <span className="sx-news-line-name">{nameOf(change)}</span>
-          <UpdateMeta change={change} />
-          <ChevronDown size={18} strokeWidth={2.2} aria-hidden="true" />
+          <UpdateBanner change={change} titled={!change.banner?.word} />
+          <BannerLine of={change} name={nameOf(change)} beta={isBetaChange(change)} />
         </summary>
-        <div className="sx-news-line-more">
+        <div className="sx-deck-more">
           {change.intro && <p className="sx-news-intro">{change.intro}</p>}
-          <UpdatePicture change={change} />
           <UpdateParts change={change} onGo={onGo} />
           <TryBeta change={change} onTryBeta={onTryBeta} />
         </div>

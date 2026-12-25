@@ -168,7 +168,7 @@ describe("the What's New page", () => {
     expect(screen.getByTestId('whats-new-latest').textContent).toContain(nameOf(newest))
     expect(screen.getAllByTestId('whats-new-day')).toHaveLength(byDay(others).length)
     for (const more of screen.getAllByTestId('whats-new-day-all')) fireEvent.click(more)
-    expect(screen.getAllByTestId('whats-new-update').length + screen.getAllByTestId('whats-new-headline').length).toBe(others.length)
+    expect(screen.getAllByTestId('whats-new-update')).toHaveLength(others.length)
     fireEvent.click(screen.getAllByTestId('whats-new-try-beta')[0]!)
     expect(onTryBeta.mock.calls[0]?.[0]).toContain('?channel=beta')
   })

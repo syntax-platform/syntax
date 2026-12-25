@@ -1,0 +1,19 @@
+import { labelOf, type Versioned } from './choose'
+
+/** What is written on a version's banner in the list: its number, and its name under that. The arrow says that it opens. */
+export function BannerLine({ of, name, beta = false }: { of: Versioned; name: string; beta?: boolean }) {
+  const label = labelOf(of)
+  const mark = beta && <small data-testid="whats-new-beta"> Beta</small>
+  return (
+    <span className="sx-deck-line">
+      <span className="sx-deck-words">
+        {label && <span className="sx-deck-version">{label}{mark}</span>}
+        <h3>{name}{!label && mark}</h3>
+      </span>
+      <svg viewBox="0 0 32 32" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="m8 12.5 8 8 8-8" stroke="#0b0c10" strokeWidth="11" />
+        <path d="m8 12.5 8 8 8-8" stroke="#fff" strokeWidth="4.5" />
+      </svg>
+    </span>
+  )
+}
