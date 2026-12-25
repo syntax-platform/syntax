@@ -4,7 +4,7 @@ import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, ty
   type LessonAction, type LessonReading, type Said, type SaidOne, type PartName, knownTo, litPicture, pictureReply } from '@syntax-platform/course'
 import { Above, Facts, Question, type AboveParts } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
-import { AnswerTile, pairing, type TileLook } from '../lesson/parts/core/AnswerTile'
+import { AnswerTile, lineOf, pairing, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { stacked } from '../lesson/parts/core/fractions'
 import { useGlad } from '../lesson/parts/core/glad'
 import { useLongAnswers } from '../lesson/parts/core/LongAnswers'
@@ -35,6 +35,7 @@ import { usePhone } from '../ui/useMedia'
 import '../ui/key/key.css'
 import '../lesson/sizes.css'
 import './pages.css'
+import '../lesson/parts/core/choose-one.css'
 
 export { EMPTY_ANSWER } from './pageTypes'
 export type { PageAnswer, PageContext } from './pageTypes'
@@ -71,6 +72,8 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
 function Paragraphs({ text }: { text: string }) {
   return <>{text.split(/\n+/).filter(line => line.trim()).map((line, index) => <p key={index}><Rich text={line} /></p>)}</>
 }
+
+const longestOf = (choices: readonly { label: string }[]) => choices.map(choice => choice.label).reduce((a, b) => (lineOf(b) > lineOf(a) ? b : a))
 
 function choiceLook(id: string, input: ChooseOneInput, { answer, tried }: PageContext): TileLook | undefined {
   const { evaluation, value } = answer
@@ -109,7 +112,8 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   const glad = useGlad(context.answer.evaluation === 'correct')
   const phone = usePhone()
   // The arrows follow what is seen: up and down cross a row where there are two.
-  const across = pair['data-pair'] === 'two' && (phone ? input.choices.length === 4 && !pair['data-under'] && !(seen && pair['data-tiny']) : pair['data-rows'] === 2) ? 2 : 1
+  const inRow = !pair['data-pair'] ? 1 : input.choices.length !== 3 ? 2 : lineOf(longestOf(input.choices)) <= 8 ? 3 : 1
+  const across = seen ? inRow : pair['data-pair'] === 'two' && (phone ? input.choices.length === 4 && !pair['data-under'] && !(seen && pair['data-tiny']) : pair['data-rows'] === 2) ? 2 : 1
   const pick = (index: number) => {
     if (!closed[index]) context.setAnswer({ value: input.choices[index]!.id, evaluation: 'unsubmitted' })
   }
@@ -140,10 +144,10 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   }
 
   return (
-    <div className="sx-page-choose sx-lesson-group" data-testid="page-choose-one" data-figure={figures.length && !seen ? '' : undefined}>
+    <div className={seen ? 'sx-page-choose sx-lesson-group sx-one' : 'sx-page-choose sx-lesson-group'} data-testid="page-choose-one" data-figure={figures.length && !seen ? '' : undefined}>
       <Question id={id} text={input.prompt} before={wordsOf(before)} />
       {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} data-low={low || undefined} data-answers={answers || undefined} style={{ '--rows': input.choices.length, '--code-letters': lines.length ? Math.max(12, ...lines.map(line => line.length)) : undefined } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} asked={context} />)}</div> : null}
-      <div ref={group} className={pair['data-pair'] || seen ? 'sx-page-choices' : 'sx-page-choices sx-lesson-rows'} {...pair} style={{ ...pair.style, ...glad }} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
+      <div ref={group} className={seen ? 'sx-page-choices sx-one-answers' : pair['data-pair'] ? 'sx-page-choices' : 'sx-page-choices sx-lesson-rows'} {...(seen ? { 'data-in': inRow } : pair)} style={{ ...pair.style, ...glad, '--in': inRow } as CSSProperties} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
           const look = looks[index]
           return (

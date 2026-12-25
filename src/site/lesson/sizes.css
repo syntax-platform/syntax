@@ -54,6 +54,9 @@
   --lesson-view-most: 640px;
   --lesson-listed: calc(47px + var(--fit) * 3px);
   --lesson-low: calc(48px + var(--fit) * 3px);
+  /* An answer under a picture, and the air between the sentence, the picture and the answers. */
+  --lesson-one: calc(52px + var(--fit) * 1px);
+  --lesson-one-air: calc(14px + var(--fit) * 1.25px);
   /* A program that runs: the share of its full size. */
   --lesson-program: calc(.72 + var(--fit) * .035);
   /* One above a question, which leaves room for its answers and the reply. */
