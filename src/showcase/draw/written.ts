@@ -28,8 +28,8 @@ export const WRITTEN: Written = {
       draw: [
         { type: 'line', from: [0, 0], to: [16, 0], looks: 'mirror' },
         { type: 'ruler', from: [0, 0], to: [16, 0], low: 0, high: 16, unit: 'm' },
-        { type: 'line', from: [2, 0], to: [2, 3], dashed: true, color: 'gray', name: '3 m high' },
-        { type: 'line', from: [14, 0], to: [14, 6], dashed: true, color: 'gray', name: '6 m high' },
+        { type: 'line', from: [2, 0], to: [2, 3], dashed: true, color: 'gray', name: '3 m' },
+        { type: 'line', from: [14, 0], to: [14, 6], dashed: true, color: 'gray', name: '6 m' },
         { type: 'line', from: [2, 3], to: ['m', 0], hold: 'm', looks: 'light' },
         { type: 'line', from: ['m', 0], to: ['3 * m - 4', 6], when: 'checked', looks: 'light', color: 'blue' },
         { type: 'thing', what: 'lamp', at: [2, 3] },
@@ -67,7 +67,8 @@ export const WRITTEN: Written = {
       draw: [
         { type: 'grid', from: [0, 0], to: [6, 5] },
         { type: 'arrow', from: [0, 0], to: [4, 1], name: 'a' },
-        { type: 'arrow', from: [0, 0], to: [1, 3], color: 'pink', name: 'b' },
+        { type: 'arrow', from: [0, 0], to: [1, 3], color: 'pink', name: 'b', when: 'not checked' },
+        { type: 'arrow', from: [0, 0], to: [1, 3], color: 'gray', when: 'checked' },
         { type: 'arrow', from: [4, 1], to: [5, 4], color: 'pink', name: 'b', when: 'checked' },
         { type: 'line', from: [0, 0], to: ['x', 'y'], hold: ['x', 'y'] },
       ],
@@ -77,7 +78,7 @@ export const WRITTEN: Written = {
     why: 'a goes 4 across and b 1 more. a goes 1 up and b 3 more. That is 5 across and 4 up.',
   },
   'w-panes': {
-    prompt: 'Colour 3/4 of the window.',
+    prompt: 'Colour $\\frac{3}{4}$ of the window.',
     picture: { says: 'A window of 8 equal panes.', draw: [{ type: 'row', of: 'pane', count: 8, across: 4, tap: 'n' }] },
     goal: 'n = 6',
     wrong: [{ say: 'You have coloured {n} of 8 panes. A quarter of the window is 2 panes.' }],

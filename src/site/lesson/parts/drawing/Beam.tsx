@@ -33,7 +33,6 @@ export function Beam({ thing, room, picture, drawn, doing, look, handling, light
   // What a wrong try did stays behind it, pale, while the next one is made.
   const [before, setBefore] = useState<{ hung: number; tip: number } | null>(null)
   if (look === 'again' && before?.hung !== amountOf(thing.hung, real)) setBefore({ hung: amountOf(thing.hung, real), tip })
-  const box = useRef<HTMLDivElement>(null)
 
   const w = Math.min(room.w, room.phone ? 400 : 700)
   const heavy = Math.max(...weights.map(one => one.weighs))
@@ -73,7 +72,7 @@ export function Beam({ thing, room, picture, drawn, doing, look, handling, light
   const grip = (name: string | undefined, amount: typeof thing.hung, at: { x: number; y: number }, label: string, self?: { w: number; h: number }) => {
     const range = name && ranges[name]
     if (!range) return null
-    return <Hold {...handling} sheet={box} way="x" at={at} settled={checked} self={self} stops={{ [name]: { min: range.from, max: range.to, step: range.step } }} label={range.name ?? label} says={`${sayNumber(handling.values[name]!)}${range.unit ? ` ${range.unit}` : ''}`}
+    return <Hold {...handling} way="x" at={at} settled={checked} self={self} stops={{ [name]: { min: range.from, max: range.to, step: range.step } }} label={range.name ?? label} says={`${sayNumber(handling.values[name]!)}${range.unit ? ` ${range.unit}` : ''}`}
       read={finger => reach({ x: finger.x, y: 0 }, [name], picture, handling.values, (numbers: Numbers) => ({ x: X(amountOf(amount, worthOf(picture, { ...doing, ...numbers }, { checked: false }))), y: 0 }))} />
   }
   const quiet = partQuiet(lights, thing)
@@ -89,7 +88,7 @@ export function Beam({ thing, room, picture, drawn, doing, look, handling, light
   const under = above + Math.max(...weights.map((one, i) => hang[i]! + (amountOf(one.at, real) - amountOf(thing.hung, real)) * step * Math.sin(tip * RAD))) + 14
   const most = Math.max(...sides.map(one => one.sum))
   return (
-    <div ref={box} className="d-beam" style={{ width: w, height }}>
+    <div className="d-beam" style={{ width: w, height }}>
       <svg width={w} height={height} aria-hidden="true">
         <path {...quiet} className="d-frame c-pale" d={`M${X(0) - over} 3H${X(long) + over}`} />
         {before && look === 'asking' ? <g className="d-before"><path className="d-frame" d={`M${X(before.hung)} 3V${y}`} /><path className="d-line" transform={bar(before.hung, before.tip)} d={`M${-before.hung * step - over} 0H${(long - before.hung) * step + over}`} /></g> : null}

@@ -1,5 +1,5 @@
 // A whole drawing: what has a place on one scale, and the parts that need none, one under the other.
-import { useMemo, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { beginDoing, isTrue, lightsOn, partsOf, rangesOf, tapsOf, worthOf, type Beside, type Block, type Doing, type Picture, type Placed, type Said, type Thing } from '@syntax-platform/course'
 import type { AnswerLook } from '../../../course/pageTypes'
 import '../figures/hand.css'
@@ -29,6 +29,25 @@ const fixedOf = (section: Section, phone: boolean, tight: boolean): number => ('
 
 const squash = (text: string) => text.replace(/[\s()]/g, '')
 
+/** How much smaller all of it is drawn where it asks for more room than there is, so that nothing ever lies on anything else. */
+function useSmaller(sheet: { w: number; h: number } | null, picture: Picture, state: string) {
+  const all = useRef<HTMLDivElement>(null)
+  const room = sheet && `${sheet.w} ${sheet.h}`
+  const [now, setNow] = useState({ room, picture, small: 1 })
+  const small = now.room === room && now.picture === picture ? now.small : 1
+  useLayoutEffect(() => {
+    const box = all.current
+    if (!sheet || !box) return
+    const parts = [...box.children] as HTMLElement[]
+    const tall = parts.reduce((sum, one) => sum + one.offsetHeight, (parts.length - 1) * (parseFloat(getComputedStyle(box).rowGap) || 0))
+    const long = Math.max(1, ...[...box.querySelectorAll<HTMLElement>('.d-prices p, .d-sum')].map(line => (line.clientWidth ? line.scrollWidth / line.clientWidth : 1)))
+    const over = Math.max((tall * small) / sheet.h, long)
+    if (over > 1.01 && small > LEAST) setNow({ room, picture, small: Math.max(LEAST, small / over) })
+  }, [room, picture, small, state])
+  return [all, small] as const
+}
+const LEAST = 0.45
+
 export interface DrawingViewProps {
   picture: Picture
   doing: Doing
@@ -49,8 +68,10 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
   const numbers = Object.fromEntries(names.map(name => [name, doing[name] as number])) as Numbers
   // What an answer says comes into the drawing the way something is put in, not all at once.
   const { drawn, hold, release } = useDrawn(numbers, look === 'shown' ? CALM : QUICK)
-  const [phone, w, h] = [(sheet?.w ?? 900) < 560, sheet?.w ?? 0, sheet?.h ?? 0]
-  const tight = phone && h > 0 && h < 270
+  const [all, small] = useSmaller(sheet, picture, `${look}${said}`)
+  const phone = (sheet?.w ?? 900) < 560
+  const [w, h] = [(sheet?.w ?? 0) / small, (sheet?.h ?? 0) / small]
+  const tight = phone && !!sheet && sheet.h < 270
   const gap = tight ? 9 : phone ? 14 : 22
   const longest = Math.max(0, ...[...partsOf(picture.draw)].flatMap(thing => (thing.type === 'bars' ? thing.bars.map(bar => bar.name.length) : thing.type === 'row' && thing.name ? [thing.name.replace(/\{[^}]*\}/g, '00').length] : [])))
   // On a phone long names stand over their bars instead.
@@ -66,10 +87,14 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
     onDo({ ...doing, [name]: one.includes(name) ? (want ? [piece] : []) : want ? [...on, piece].sort((a, b) => a - b) : on.filter(other => other !== piece) })
   }
   const lights = useMemo(() => (lit ? lightsOn(picture, lit.on, lit.nth) : lit), [picture, lit?.on, lit?.nth, lit === undefined])
+  // Where a number is tapped after something is pulled, the pull comes first: it is what shows the answer.
+  const [pulled, setPulled] = useState(false)
+  const begun = beginDoing(picture)
+  if (!pulled && (!names.length || [...names, ...one].some(name => JSON.stringify(doing[name]) !== JSON.stringify(begun[name])))) setPulled(true)
   const part: PartProps = {
-    lights,
+    lights, waits: !pulled,
     picture, drawn: { ...doing, ...drawn }, doing, look, said, onTap,
-    handling: { sheet: ref, values: numbers, locked, onDraw: hold, onRelease: release, onTake: () => cue?.(), onChange: next => onDo({ ...doing, ...next }) },
+    handling: { values: numbers, locked, onDraw: hold, onRelease: release, onTake: () => cue?.(), onChange: next => onDo({ ...doing, ...next }) },
   }
   const worth = worthOf(picture, doing, { checked: look !== 'asking', solved: look === 'right' || look === 'shown', said })
   const whenOf = (section: Section) => ('block' in section ? 'when' in section.block ? section.block.when : undefined : 'beside' in section ? section.beside.when : undefined)
@@ -96,8 +121,9 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
     return <div key={`${key}${hidden}`} className="d-block" data-type={block.type} data-hidden={hidden || undefined} aria-hidden={hidden || undefined} {...quietly(lights, holdsLit(lights, source))}><BlockView {...part} lit={lights?.get(source)} thing={block} room={{ w: wide, h: tall, phone, names: nameWide, tight, column: column < w, big: phone ? undefined : big }} /></div>
   }
   return (
-    <div ref={ref} className="sx-draw" data-look={look} data-bars={bars || undefined} data-tight={tight || undefined} style={{ gap }}>
+    <div ref={ref} className="sx-draw" data-look={look} data-bars={bars || undefined} data-tight={tight || undefined} >
       <span className="sx-page-said" role="img" aria-label={picture.says} />
+      <div ref={all} className="d-all" style={{ gap, ...(small < 1 ? { width: w, height: h, transform: `scale(${small})` } : {}) }}>
       {sheet ? places.map((place, i) => {
         const tall = roomOf(place)
         const parts = place.map((section, n) => {
@@ -110,6 +136,7 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
         })
         return parts.length > 1 ? <div key={i} className="d-turns">{parts}</div> : parts[0]
       }) : null}
+      </div>
     </div>
   )
 }

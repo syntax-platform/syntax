@@ -79,3 +79,28 @@ test('the sentence that is read leaves what it speaks of alone, and the rest goe
   expect([...letter.querySelectorAll<HTMLElement>('.d-sum [data-part]')].filter(one => !('quiet' in one.dataset)).map(one => one.textContent)).toEqual(['x'])
   expect(quiet(at(2))).toEqual([])
 })
+
+test('the number that changes is not told apart before the row is pulled, and only then can it be tapped', () => {
+  const page = GYM.pages.find(one => one.id === 'bill')!
+  const setAnswer = show(page.input)
+  const picks = () => screen.getAllByRole('radio') as HTMLButtonElement[]
+  expect(picks().map(one => one.disabled)).toEqual([true, true, true])
+  expect(document.querySelector('.d-sum .d-live')).toBeNull()
+  fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' })
+  expect(setAnswer).toHaveBeenCalledWith({ value: { n: 4, part: [] }, evaluation: 'unsubmitted' })
+  cleanup()
+  show(page.input, { evaluation: 'unsubmitted', value: { n: 4, part: [] } } as PageAnswer)
+  expect(picks().map(one => one.disabled)).toEqual([false, false, false])
+})
+
+test('Check waits for what the goal asks about, not for a row that is only tried', () => {
+  const input = takeHoldKind.input.parse(GYM.pages.find(one => one.id === 'bill')!.input)
+  const { canCheck } = takeHoldKind.question!
+  expect(canCheck(input, { n: 7, part: [] })).toBe(false)
+  expect(canCheck(input, { n: 3, part: [1] })).toBe(true)
+})
+
+test('a wrong worth for x tips the scale', () => {
+  const lean = (said: number) => { const { container } = render(<DrawingFigure picture={figureOf('again')} said={said} look="again" />); return container.querySelector<HTMLElement>('.d-balance')!.dataset.lean }
+  expect([lean(10), lean(6), lean(3)]).toEqual(['-1', '0', '1'])
+})

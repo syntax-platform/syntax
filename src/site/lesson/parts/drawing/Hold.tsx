@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { useDrag } from '../core/drag'
 import { Grip } from '../figures/Grip'
 import { notch, snap, type Numbers, type Stops } from './hand'
@@ -6,7 +6,6 @@ import { notch, snap, type Numbers, type Stops } from './hand'
 export interface Point { x: number; y: number }
 
 export interface HoldProps {
-  sheet: RefObject<HTMLDivElement | null>
   /** Where it is drawn now. */
   at: Point
   way: 'x' | 'y' | 'both'
@@ -32,7 +31,7 @@ export interface HoldProps {
 }
 
 /** Something to take hold of in a drawing. Taking it never moves it: it keeps its distance from the finger. */
-export function Hold({ sheet, at, way, stops, values, read, label, says, keys, locked, settled, self, onHeld, onDraw, onChange, onRelease, onTake }: HoldProps) {
+export function Hold({ at, way, stops, values, read, label, says, keys, locked, settled, self, onHeld, onDraw, onChange, onRelease, onTake }: HoldProps) {
   const drag = useDrag()
   const [held, setHeld] = useState(false)
   const take = (now: boolean) => { setHeld(now); onHeld?.(now) }
@@ -72,13 +71,15 @@ export function Hold({ sheet, at, way, stops, values, read, label, says, keys, l
       onPointerUp={() => take(false)}
       onPointerDown={event => {
         if (locked) return
-        const box = sheet.current!.getBoundingClientRect()
-        const off = { x: at.x - (event.clientX - box.left), y: at.y - (event.clientY - box.top) }
+        const { clientX, clientY, currentTarget } = event
+        const all = currentTarget.closest<HTMLElement>('.d-all')
+        // A drawing that was made smaller to fit moves less than the finger does.
+        const small = all?.offsetWidth ? all.getBoundingClientRect().width / all.offsetWidth || 1 : 1
         take(true)
         drag(event, {
           lift() { onTake?.() },
           move(x, y) {
-            const raw = read({ x: x - box.left + off.x, y: y - box.top + off.y })
+            const raw = read({ x: at.x + (x - clientX) / small, y: at.y + (y - clientY) / small })
             onDraw(Object.fromEntries(names.map(name => [name, notch(raw[name]!, stops[name]!)])))
             put(Object.fromEntries(names.map(name => [name, snap(raw[name]!, stops[name]!)])))
           },

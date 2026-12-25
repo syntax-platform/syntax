@@ -1,9 +1,10 @@
 // Take hold of a drawing: the learner brings it to a state, and whatever meets the goal is right.
 import { z } from 'zod'
-import { evaluate } from './formula.js'
+import { evaluate, namesIn } from './formula.js'
 import type { KindDeclaration } from '../kinds.js'
 import { drawingFaults } from '../drawing/check.js'
 import { beginDoing, fillWords, meetsGoal, rangesOf, ruleOf, solve, stopsOf, tapsOf, worthOf, type Doing, type Found } from '../drawing/machine.js'
+import { hangsOn } from '../drawing/lights.js'
 import { drawingShape } from '../drawing/schema.js'
 import { drawingInWords } from '../drawing/words.js'
 import { sayNumber } from '../said-number.js'
@@ -34,6 +35,12 @@ function solvedOf(page: TakeHoldInput): Found {
   let found = solved.get(page)
   if (!found) solved.set(page, found = solve(page.picture, page.goal))
   return found
+}
+/** What the goal asks about. A row that is only there to be tried answers nothing by itself. */
+function askedOf({ picture, goal }: TakeHoldInput, doing: Doing): Doing {
+  const { names } = namesIn(ruleOf(goal))
+  const asked = Object.entries(doing).filter(([name]) => [...names].some(one => one === name || one.replace(/_\d+$/, '') === name || (one in picture.values && hangsOn(one, name, picture))))
+  return asked.length ? Object.fromEntries(asked) : doing
 }
 const said = (page: TakeHoldInput, doing: Doing, text: string) => fillWords(text, worthOf(page.picture, doing, { checked: true }))
 
@@ -78,7 +85,7 @@ export const takeHoldKind: KindDeclaration<TakeHoldInput, Doing> = {
         && taps.every(({ name, count, one }) => Array.isArray(doing[name]) && (doing[name] as number[]).every(piece => piece < count) && (!one || (doing[name] as number[]).length <= 1))
     },
     // Where a beam is held at first is an answer like any other: the check lets it go.
-    canCheck: (page, doing) => page.picture.draw.some(thing => thing.type === 'beam') || JSON.stringify(doing) !== JSON.stringify(beginDoing(page.picture)),
+    canCheck: (page, doing) => page.picture.draw.some(thing => thing.type === 'beam') || JSON.stringify(askedOf(page, doing)) !== JSON.stringify(askedOf(page, beginDoing(page.picture))),
     judge(page, doing) {
       if (meetsGoal(page.picture, page.goal, doing)) return { outcome: 'right' }
       const worth = worthOf(page.picture, doing, { checked: true })

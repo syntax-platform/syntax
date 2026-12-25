@@ -25,7 +25,7 @@ export const GYM = {
           { entry: '75', say: 'That pays the 20 at every visit. The board says you join once.' },
           { entry: '25', say: 'That pays for joining and 1 visit. You have 3 tickets.' },
         ],
-        whyRight: 'You pay 5 again at every visit, but 20 only once.\n5 × 3 + 20 = 35',
+        whyRight: 'The 20 is paid only once.\n5 × 3 + 20 = 35',
       },
     },
     {
@@ -37,7 +37,7 @@ export const GYM = {
           { entry: '50', say: 'That pays for the 10 visits and leaves out joining.' },
           { entry: '250', say: 'That pays the 20 at every visit. The board says you join once.' },
         ],
-        whyRight: '7 visits more cost 7 × 5 = 35 more. The 20 for joining is paid already.\n5 × 10 + 20 = 70',
+        whyRight: 'Joining is still paid only once.\n5 × 10 + 20 = 70',
       },
     },
     {
@@ -60,7 +60,7 @@ export const GYM = {
           { if: 'part_3 = 1', say: 'You tapped the price of joining. You pay it once, so it stays 20.' },
           { say: 'Now tap the number in the bill that changed with the row.' },
         ],
-        why: 'Each ticket adds one more 5, and nothing else in the bill moves.\nThis number can be anything, so a letter stands for it: **x**.',
+        why: 'Only the number of visits changes.\n**x** stands for any number of them.',
       },
     },
     {
@@ -73,20 +73,26 @@ export const GYM = {
       ] },
     },
     {
-      id: 'one', kind: 'keypad',
-      before: [{ figure: { type: 'drawing', says: 'Hill Gym costs 20 to join and 5 a visit. Lake Gym is free to join and costs 10 a visit. There is one ticket for each.', draw: [
-        { type: 'beside', draw: [hill, lake] },
-        { type: 'beside', draw: [{ type: 'row', of: 'ticket', count: 1, color: 'blue' }, { type: 'row', of: 'ticket', count: 1, color: 'pink' }] },
-      ] } }],
+      id: 'one', kind: 'take-hold',
       input: {
-        prompt: 'For 1 visit, how many dollars cheaper is Lake Gym?', sameAs: '(20 + 5) - 10', form: 'number',
-        mistakes: [
-          { entry: '20', say: 'That compares joining alone. The visit costs money at both.' },
-          { entry: '5', say: 'That compares one visit alone. Hill Gym also asks 20 for joining.' },
-          { entry: '10', say: 'That is the price at Lake Gym. The question asks for the difference.' },
-          { entry: '25', say: 'That is the price at Hill Gym. The question asks for the difference.' },
+        prompt: 'You go once. Tap the money you save at Lake Gym.',
+        picture: {
+          says: 'Hill Gym costs 20 to join and 5 a visit. Lake Gym is free to join and costs 10 a visit. One visit costs five coins of 5 at Hill Gym, and two at Lake Gym.',
+          draw: [
+            { type: 'beside', draw: [hill, lake] },
+            { type: 'row', of: 'coin', name: 'Hill Gym', count: 5, says: ['5', '5', '5', '5', '5'], tap: 'd', color: 'blue' },
+            { type: 'row', of: 'coin', name: 'Lake Gym', count: 2, across: 5, says: ['5', '5'], color: 'pink' },
+            { type: 'sum', says: '25 − 10 = 15', when: 'solved' },
+          ],
+        },
+        goal: 'd = 3',
+        wrong: [
+          { if: 'd = 5', say: 'That is all you pay at Hill Gym. You pay something at Lake Gym too.' },
+          { if: 'd = 4', say: 'That is joining alone. A visit costs 5 more at Lake Gym.' },
+          { if: 'd = 2', say: 'That is what you pay at Lake Gym. How much more is Hill Gym?' },
+          { say: 'That is 5. Hill Gym costs 25 for one visit, and Lake Gym costs 10.' },
         ],
-        whyRight: 'Joining puts Hill Gym 20 behind, and one visit there wins back 5.\n20 − 5 = 15',
+        why: 'For one visit Lake Gym is 15 cheaper.',
       },
     },
     {
@@ -107,7 +113,7 @@ export const GYM = {
           { if: 'n < 4', say: 'Hill Gym still costs more here. The visits have not made up for the 20 yet.' },
           { say: 'Lake Gym costs more here. The two bars were level before this.' },
         ],
-        why: 'Each visit wins back 5 of the 20.\n20 ÷ 5 = 4',
+        why: 'At Hill Gym you save 5 on every visit.\n20 ÷ 5 = 4',
       },
     },
     {
@@ -129,23 +135,25 @@ export const GYM = {
           { if: 'a != b', say: 'You took more from one side than from the other. Take the same from both.' },
           { say: 'It is level. There is still an x on the right.' },
         ],
-        why: 'The same came off both sides, so it is still level: 5x = 20\nFive x share the 20, so x = 4. The same 4 visits as before.',
+        why: 'The same came off both sides, so it is still level:\n5x = 20',
       },
     },
     {
       id: 'again', kind: 'keypad',
       before: [{ figure: { type: 'drawing', says: 'A scale in balance. On the left eight blocks of x. On the right three blocks of x, and one block of 30.', draw: [
-        { type: 'balance', left: [{ type: 'row', count: 8, across: 4, says: 'x', worth: 6, color: 'pink' }], right: [{ type: 'row', count: 3, says: 'x', worth: 6, color: 'blue' }, { type: 'row', count: 1, says: '30', worth: 30, color: 'blue' }] },
-        { type: 'sum', says: '8x = 3x + 30' },
+        { type: 'balance', left: [{ type: 'row', count: 8, across: 4, says: 'x', worth: 'if(checked, answer, 6)', color: 'pink' }], right: [{ type: 'row', count: 3, says: 'x', worth: 'if(checked, answer, 6)', color: 'blue' }, { type: 'row', count: 1, says: '30', worth: 30, color: 'blue' }] },
+        { type: 'sum', says: '8x = 3x + 30', when: 'not checked' },
+        { type: 'sum', says: "{8 * answer} {if(level, '=', if(answer > 6, '>', '<'))} {3 * answer} + 30", when: 'checked' },
       ] } }],
       input: {
         prompt: 'What is one x worth?', sameAs: '30 \\div (8 - 3)', form: 'number',
         mistakes: [
+          { entry: '10', say: 'That shares 30 between the 3 x on the right. There are x on the left too.' },
           { entry: '30', say: 'That is what five x blocks are worth together.' },
           { entry: '30/11', say: 'You added the three x on the right to the eight. Take three from both sides instead.' },
           { entry: '30/8', say: 'You shared 30 among all eight x. Three of them stand against the three on the right.' },
         ],
-        whyRight: '3x is on both sides, so it can go from both: 5x = 30\nFive x share the 30: x = 6',
+        whyRight: '3x came off both sides, so 5x = 30.\n30 ÷ 5 = 6',
       },
     },
     {
@@ -164,7 +172,7 @@ export const GYM = {
           { entry: '15/7', say: 'You added the 2 and the 5. They belong to different plans.' },
           { entry: '15/2', say: 'You divided 15 by 2. Plan B asks 5 for each gigabyte as well.' },
         ],
-        whyRight: 'Plan A starts 15 behind, and each gigabyte wins back 3, because it costs 2 and not 5.\n15 ÷ 3 = 5',
+        whyRight: 'With Plan A you save 3 on every gigabyte.\n15 ÷ 3 = 5',
       },
     },
   ],

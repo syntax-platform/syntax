@@ -11,7 +11,6 @@ import { partQuiet, type Spoken } from './light'
 import { SYMBOLS } from './symbols'
 
 export interface Handling {
-  sheet: RefObject<HTMLDivElement | null>
   values: Numbers
   locked: boolean
   onDraw(numbers: Numbers): void
@@ -30,6 +29,8 @@ export interface PartProps {
   onTap(name: string, piece: number, on?: boolean): void
   /** What the sentence being read beside it speaks of. */
   lights?: Spoken
+  /** Something is to be moved first, before a part can be tapped. */
+  waits?: boolean
 }
 
 const RAD = Math.PI / 180
