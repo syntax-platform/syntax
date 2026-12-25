@@ -1,5 +1,5 @@
 import { useLab } from '../core/labs'
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { ViewRegistry, type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput,
   type LessonAction, type LessonReading } from '@syntax-platform/course'
 import { Question, Setting } from '../lesson/parts/core/Question'
@@ -23,6 +23,7 @@ import { ChangeAndSeePage } from '../lesson/parts/change-and-see/ChangeAndSee'
 import { SolveCluesPage } from '../lesson/parts/solve-clues/SolveClues'
 import { ReadCodePage } from '../lesson/parts/code/ReadCode'
 import { WriteCodePage } from '../lesson/parts/code/WriteCode'
+import { usePhone } from '../ui/useMedia'
 import '../ui/key/key.css'
 import '../lesson/sizes.css'
 import './pages.css'
@@ -64,9 +65,12 @@ function ChooseOnePage({ input, before, context }: { input: ChooseOneInput; befo
   const closed = looks.map(look => look !== undefined && look !== 'picked')
   // One stop for Tab: the picked answer, else the first that can still be picked.
   const stop = Math.max(0, looks.includes('picked') ? looks.indexOf('picked') : closed.indexOf(false))
-  const pair = pairing(input.choices)
+  const seen = figures.some(item => 'picture' in item || ('figure' in item && item.figure.type !== 'code'))
+  const pair = pairing(input.choices, seen)
   const glad = useGlad(context.answer.evaluation === 'correct')
-  const across = pair['data-pair'] === 'two' ? 2 : 1
+  const phone = usePhone()
+  // The arrows follow what is seen: up and down cross a row where there are two.
+  const across = pair['data-pair'] === 'two' && (phone ? input.choices.length === 4 : pair['data-rows'] === 2) ? 2 : 1
   const pick = (index: number) => {
     if (!closed[index]) context.setAnswer({ value: input.choices[index]!.id, evaluation: 'unsubmitted' })
   }
@@ -97,10 +101,10 @@ function ChooseOnePage({ input, before, context }: { input: ChooseOneInput; befo
   }
 
   return (
-    <div className="sx-page-choose" data-testid="page-choose-one" data-figure={figures.length ? '' : undefined}>
+    <div className="sx-page-choose" data-testid="page-choose-one" data-figure={figures.length && !seen ? '' : undefined}>
       <Question id={id} text={input.prompt} before={before.flatMap(item => ('text' in item ? [item.text] : [])).join('\n')} />
-      {figures.length ? <div className="sx-page-figure">{figures.map((item, index) => <Content key={index} item={item} />)}</div> : null}
-      <div ref={group} className="sx-page-choices" {...pair} style={{ ...pair.style, ...glad }} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
+      {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} style={{ '--rows': input.choices.length } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} />)}</div> : null}
+      <div ref={group} className={pair['data-pair'] || seen ? 'sx-page-choices' : 'sx-page-choices sx-lesson-rows'} {...pair} style={{ ...pair.style, ...glad }} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
           const look = looks[index]
           return (
