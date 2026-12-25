@@ -647,7 +647,9 @@ export function kindOf(name: string): Done<{ version: string }> {
   }
   const kind = readKind(kinds, name)
   if (!kind) return fail(404, `There is no page kind "${name}". The kinds are: ${kinds.names().join(', ')}.`)
-  return { ok: true, version: referenceVersion, ...kind }
+  // What a learner's answer looks like is no help to whoever writes the page.
+  const { answer: _, ...taken } = kind
+  return { ok: true, version: referenceVersion, ...taken }
 }
 
 export async function restoreCourse(db: Db, id: string, userId: string): Promise<Done<{ id: string }>> {

@@ -1,7 +1,7 @@
 // One whole lesson for each way of teaching, handed out before an AI writes its first. A rule says what to do; a small
 // AI follows what it has seen done. Each is about something few people ask for, so that it is not copied for its words.
 // test/example-lessons.test.ts holds them to the rules every course is held to, and stricter: not one remark.
-import type { Teaching } from './plan.js'
+import type { Way } from './plan.js'
 
 interface ExampleLesson { name: string; pages: { kind: string; input: Record<string, unknown>; before?: Record<string, unknown>[] }[] }
 
@@ -106,15 +106,13 @@ const maths: ExampleLesson = { name: 'Which Gym Is Cheaper?', pages: [
     mistakes: [{ entry: '50', say: 'That is the visits alone. What else do you pay, once?' }, { entry: '250', say: 'That pays the 20 again at every visit. You join once.' }],
     whyRight: '$5 \\times 10 = 50$ for the visits, and 20 once: 70.' } },
   text('You did the same thing twice: 5 times the visits, and then 20. Write $x$ for the number of visits, and it works for any number: $5x + 20$.'),
-  { kind: 'plot', input: {
-    prompt: 'Another gym is free to join and asks 10 a visit. Slide to where both cost the same.',
-    x: { min: 0, max: 8, label: 'visits' }, y: { min: 0, max: 80, label: 'dollars' },
-    curves: [{ name: 'f', formula: '5*x + 20', label: 'join for 20' }, { name: 'g', formula: '10*x', label: 'free to join' }],
-    sliders: [{ name: 'v', label: 'Visits', min: 0, max: 8, step: 1, start: 1 }],
-    shapes: [{ shape: 'segment', of: [['v', 'f(v)'], ['v', 'g(v)']] }],
-    goal: { say: 'At 4 visits both gyms cost 40 dollars.', all: [{ value: 'f(v) - g(v)', equals: 0 }] },
-    why: 'Before 4 visits the free one is cheaper. After 4, joining pays off.', hint: 'The line between the two shows the difference. Where does it shrink to nothing?' } },
-  { kind: 'keypad', before: scene('Without a picture, one step a line:\n\n$10x = 5x + 20$\n\nTake $5x$ from both sides: $5x = 20$\n\nDivide both sides by 5: $x = 4$'), input: {
+  { kind: 'change-and-see', before: scene('Another gym is free to join and asks 10 a visit.'), input: {
+    prompt: 'Slide to where both gyms cost the same.',
+    controls: [{ name: 'visits', min: 0, max: 8 }],
+    results: [{ name: 'joined', label: 'Join for 20, then 5', formula: '20 + 5 * visits', unit: '$' }, { name: 'free', label: 'Free to join, then 10', formula: '10 * visits', unit: '$' }],
+    goal: 'joined = free',
+    why: 'The free one starts lower and climbs faster, so it catches up. After that, joining pays off.' } },
+  { kind: 'keypad', before: scene('Without sliding, one step a line:\n\n$10x = 5x + 20$\n\nTake $5x$ from both sides: $5x = 20$\n\nDivide both sides by 5: $x = 4$'), input: {
     prompt: 'Now you: $8x = 3x + 30$. What is $x$?', sameAs: '6', form: 'number',
     mistakes: [{ entry: '30/11', say: 'That adds $3x$ to $8x$. What do you do to both sides to clear it from the right?' }, { entry: '30', say: 'That is $5x$. How many is one $x$?' }],
     whyRight: 'Take $3x$ from both sides: $5x = 30$. Divide by 5: $x = 6$. Check: $48 = 18 + 30$.' } },
@@ -129,6 +127,40 @@ const maths: ExampleLesson = { name: 'Which Gym Is Cheaper?', pages: [
     prompt: 'At how many gigabytes do they cost the same?', sameAs: '5', form: 'number',
     mistakes: [{ entry: '3', say: 'That is 15 divided by 5. Plan A also asks 2 for each gigabyte: write both costs with $x$ first.' }, { entry: '15/7', say: 'That adds the 2 to the 5. Which side does each one stand on?' }],
     whyRight: '$5x = 2x + 15$, so $3x = 15$ and $x = 5$. Both cost 25 dollars.' } },
+] }
+
+const puzzles: ExampleLesson = { name: 'Cross It Out', pages: [
+  { kind: 'choose-one', before: scene('Four friends water a garden, one day each, Monday to Thursday.\n\nAmir is not on Monday. Amir is not on Thursday.'), input: {
+    prompt: 'What is sure about Amir?', answer: 'two',
+    choices: [
+      { id: 'one', label: 'It is Tuesday', hint: 'Try Wednesday. Does either clue say no?' },
+      { id: 'two', label: 'It is Tuesday or Wednesday' },
+      { id: 'none', label: 'Nothing yet', hint: 'Two of the four days are crossed out. How many are left?' },
+    ],
+    why: 'Two of four days are out, so two are left. Nothing says which one yet.' } },
+  { kind: 'solve-clues', input: {
+    prompt: 'Now find the day of each friend.', things: ['Cleo', 'Amir', 'Dov', 'Bea'], places: ['Monday', 'Tuesday', 'Wednesday', 'Thursday'],
+    clues: ['Amir is not Monday or Thursday', 'Cleo is not next to Dov'] } },
+  text('No clue named the last days. You crossed out days until one was left, and then it was sure. Four places need three crosses.'),
+  { kind: 'keypad', before: scene('Seven seats in a row, 1 to 7. Ida is not in 1, 2 or 3. She is not in 6.'), input: {
+    prompt: 'How many seats can Ida still have?', sameAs: '3', form: 'number',
+    mistakes: [{ entry: '4', say: 'That counts the seats crossed out. How many of the seven are left?' }],
+    whyRight: 'Seats 1, 2, 3 and 6 are out. Seats 4, 5 and 7 are left, and that is 3.' } },
+  { kind: 'choose-many', before: scene('Four talks, 1st to 4th. Kai speaks before Lena.'), input: {
+    prompt: 'Which places can Lena have?', answers: ['b', 'c', 'd'],
+    choices: [{ id: 'a', label: '1st', hint: 'Who would speak before her then?' }, { id: 'b', label: '2nd' }, { id: 'c', label: '3rd' }, { id: 'd', label: '4th' }],
+    why: 'Somebody is before her, so 1st is out. Kai can always stand ahead in the others.' } },
+  { kind: 'solve-clues', input: {
+    prompt: 'Five shops, one on each floor. Which is where?', things: ['Books', 'Shoes', 'Toys', 'Hats', 'Tea'], places: ['Floor 1', 'Floor 2', 'Floor 3', 'Floor 4', 'Floor 5'],
+    clues: ['Toys is not next to Books', 'Tea is after Hats'] } },
+  { kind: 'choose-one', before: scene('Four runners, 1st to 4th, no ties.\n\nNoor is not 1st. Noor is not 2nd. Otto is 4th.'), input: {
+    prompt: 'What is sure about Noor?', answer: 'third',
+    choices: [
+      { id: 'either', label: '3rd or 4th', hint: 'Her own two clues leave those. Who has 4th?' },
+      { id: 'third', label: '3rd' },
+      { id: 'none', label: 'Nothing yet', hint: 'Cross out each place that is taken or forbidden. What is left?' },
+    ],
+    why: 'Her own clues cross out 1st and 2nd, and Otto takes 4th. Only 3rd is left.' } },
 ] }
 
 const science: ExampleLesson = { name: 'Cold After a Warm Swim', pages: [
@@ -207,4 +239,4 @@ const history: ExampleLesson = { name: 'The Street Cut in Two', pages: [
     why: 'Force can close a street in a night. That people had to be kept in is the sign of what was missing.' } },
 ] }
 
-export const EXAMPLE_LESSONS: Record<Teaching, ExampleLesson> = { code, language, maths, science, history, writing: history, other: science }
+export const EXAMPLE_LESSONS: Record<Way, ExampleLesson> = { code, language, maths, puzzles, science, history, writing: history, other: science }

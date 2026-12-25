@@ -15,6 +15,12 @@ import { allowPublish, publishAllowed, publishCourse, unpublishCourse } from './
 import { deleteAccount } from './users.ts'
 import { GUIDE_TOPICS } from '@syntax-platform/course/directions'
 
+/** What the guide says when it is asked for nothing in particular. */
+const STARTS_WITH = [
+  '# Syntax courses\n\nFor a new course, or new lessons, call plan_course: its answers hold all the rest, each part when it is needed. There is nothing to read first.',
+  /^## Change\n[\s\S]*?(?=\n## |$(?![\s\S]))/m.exec(GUIDE_TOPICS[0]!.text)![0].trim(),
+].join('\n\n')
+
 type Answer = Record<string, unknown>
 /** An action's answer is kept apart from `ok`, because a course check's own answer has an `ok` of its own. */
 export type Result = { ok: true; answer: Answer } | Fail
@@ -68,10 +74,12 @@ const WORK: Record<ActionName, Work> = {
     return settle(courses.lessonOf(row.document, row.version, lessonId))
   },
   list_kinds: () => answer(courses.kindList()),
-  // The skills, for the AI apps that do not read skills. With no topic: the one that starts the work.
+  // The skills, for the AI apps that do not read skills. With no topic: how to change a course, because plan_course hands
+  // out the rest a step at a time, and an AI that reads all of it first pays for every word twice.
   guide: (_db, _caller, _actor, { topic }) => {
     const topics = GUIDE_TOPICS.map(({ topic, title }) => ({ topic, title }))
-    const asked = topic === undefined ? [GUIDE_TOPICS[0]!.topic] : [...new Set(String(topic).split(',').map(part => part.trim()).filter(Boolean))]
+    if (topic === undefined) return answer({ topics, text: STARTS_WITH })
+    const asked = [...new Set(String(topic).split(',').map(part => part.trim()).filter(Boolean))]
     const unknown = asked.filter(name => !topics.some(t => t.topic === name))
     if (unknown.length || !asked.length) return { ok: false, status: 404, error: `No guide topic "${unknown.join(', ')}". The topics are: ${topics.map(t => t.topic).join(', ')}.` }
     return answer({ topics, text: asked.map(name => GUIDE_TOPICS.find(entry => entry.topic === name)!.text).join('\n\n') })

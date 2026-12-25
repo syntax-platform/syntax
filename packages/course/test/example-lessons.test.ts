@@ -4,15 +4,16 @@ import { craftProblems } from '../src/craft.js'
 import { EXAMPLE_LESSONS } from '../src/example-lessons.js'
 import { courseKinds } from '../src/parts/index.js'
 import { workCourse } from '../src/work/index.js'
-import { checkPlan, lessonProblems, planKept, SUBJECT_KEYS, tidyPages } from '../src/plan.js'
+import { asSent, checkPlan, lessonProblems, planKept, SUBJECT_KEYS, tidyPages, type Teaching } from '../src/plan.js'
 
 const kinds = courseKinds()
 
-describe.each(SUBJECT_KEYS)('the whole lesson shown for %s', subject => {
-  const { name, pages } = EXAMPLE_LESSONS[subject]
+describe.each([...SUBJECT_KEYS, 'puzzles'] as const)('the whole lesson shown for %s', way => {
+  const { name, pages } = EXAMPLE_LESSONS[way]
+  const subject: Teaching = way === 'puzzles' ? 'maths' : way
   const planned = checkPlan({ subject, topic: name, learner: 'a beginner', name, goal: 'Do what this one lesson is about, alone.', lessons: [{ name, can: 'do it', teach: 'it', words: [], trap: 'it' }] })
   if (!planned.ok) throw new Error(planned.problems[0]!.message)
-  const lesson = { id: planned.plan.lessons[0]!.id, name, pages: tidyPages(pages) } as LessonDoc
+  const lesson = { id: planned.plan.lessons[0]!.id, name, pages: tidyPages(pages.map(page => ({ ...page, input: asSent(page.kind, page.input) }))) } as LessonDoc
   const course = { schemaVersion: 1, kind: 'course', id: 'example', name, description: 'One lesson.', subject: 'Other', lessons: [lesson] } as unknown as CourseDoc
 
   const worked = workCourse(course)

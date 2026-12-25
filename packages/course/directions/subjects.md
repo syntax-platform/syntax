@@ -19,9 +19,16 @@
 
 - Use the letters, terms and method of the learner's school year, and the kinds of question its tests ask.
 - A case small enough to do by eye, then the same with harder numbers, then the rule. Work one case, a step a line, before they do it alone.
-- keypad for most answers, with `form`: "number", "factored" or "expanded". plot to see it, and somebody's work with one slip in it. They do the steps; they never sort them.
+- keypad for most answers, and somebody's work with one slip in it. They do the steps; they never sort them.
 - `mistakes` holds what a slip gives: the sign left behind, the half forgotten. A minus is a case of its own.
 - Work every answer out and put it back into the question. Maths goes in `$...$`.
+
+## puzzles
+
+- They solve, on every page. No page asks for the steps of solving, or for the name of a method.
+- Each page says how many places there are and names everybody. Every puzzle has other things and places than the last: days, seats, floors, talks.
+- Start where a clue leaves one place, never with the one who is named most.
+- Before you ask what is sure, try every other place. If one works, it is not sure.
 
 ## science
 

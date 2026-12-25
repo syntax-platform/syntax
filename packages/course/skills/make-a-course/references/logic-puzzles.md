@@ -9,9 +9,3 @@
 7. Suppose It Is. Try one place. If a clue breaks, it is not there. Trap: "nothing broke, so it is right".
 8. Enough Clues? Find a second answer, then the clue that shuts it out.
 9. The Whole Puzzle. Five things and clues that settle nothing alone.
-
-Say it right:
-- No person is the one to start with because they are named most. Start where a clue leaves one place.
-- Each page says how many places there are and names everybody.
-- Before you ask what is sure, try every other place. If one works, it is not sure.
-- They solve. No page asks for the steps of solving, or for a name of a method.
