@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import type { CourseDoc, LessonDoc } from '@syntax-platform/course'
-import { afterLesson, checkPlan, courseOf, howToPlan, keyOf, lessonProblems, nextLesson, planKept, tidyPages, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { afterLesson, checkPlan, courseOf, howToPlan, keyOf, lessonProblems, nextLesson, planGoesOn, planKept, tidyPages, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { applyCourseOps, checkWholeCourse, createCourse, kinds, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { coursePlans } from './db/schema.ts'
@@ -26,6 +26,12 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...inp
   // The teaching is in the first answer, and the key shows it was seen.
   if (!input.lessons?.length || input.key !== keyOf(input.subject)) {
     log('info', 'plan.asked', { subject: input.subject, topic: input.topic, early: !!input.lessons?.length })
+    // In a new chat the AI knows only the course. A plan that is not finished says what is left.
+    if (courseId && !input.lessons?.length) {
+      const [now, kept] = [await courseNow(db, courseId, actor.id), await planOf(db, courseId)]
+      if (!now.ok) return now
+      if (kept && (now.course || kept.ownerId === actor.id) && nextLesson(kept.plan, now.course)) return { ok: true, courseId, text: planGoesOn(kept.plan, courseId, now.course, kinds) }
+    }
     // Whoever sends lessons, or adds to a course that exists, is past the asking.
     const request = input.lessons?.length || courseId ? 'ready' : input.request
     return { ok: true, courseId: null, text: howToPlan({ ...input, request }) }
@@ -65,9 +71,24 @@ function placeOf(plan: Plan, course: CourseDoc, lessonId: string): number {
   return planned < 0 ? course.lessons.length : planned
 }
 
+/** The whole lesson, when only the pages that changed since a refusal were sent, each with its number "at". */
+function wholeOf(pages: unknown[], tried: unknown[] | undefined): { pages: unknown[] } | { fix: string } {
+  const numbers = pages.map(page => (page as { at?: unknown } | null)?.at)
+  const bare = pages.map(page => {
+    if (!page || typeof page !== 'object') return page
+    const { at: _, ...rest } = page as { at?: unknown }
+    return rest
+  })
+  if (!tried) return { pages: bare }
+  if (numbers.every(at => at === undefined)) return pages.length * 2 > tried.length ? { pages: bare } : { fix: 'Say which page each of these is, with "at": its number in the refusal. Or send the whole lesson.' }
+  if (pages.length >= tried.length) return { pages: bare }
+  if (!numbers.every(at => Number.isInteger(at) && (at as number) >= 0 && (at as number) < tried.length)) return { fix: `Every page needs "at", a number from 0 to ${tried.length - 1}. Or send the whole lesson without it.` }
+  return { pages: tried.map((page, n) => { const sent = numbers.lastIndexOf(n); return sent < 0 ? page : bare[sent] }) }
+}
+
 interface Written { courseId: string; lessonId: string; pages?: unknown; words?: PlannedWord[] }
 
-export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pages, words = [] }: Written): Promise<Done<{ courseId: string; version: number; text: string; change?: Change }>> {
+export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pages, words: sentWords = [] }: Written): Promise<Done<{ courseId: string; version: number; text: string; change?: Change }>> {
   const kept = await planOf(db, courseId)
   const now = await courseNow(db, courseId, actor.id)
   if (!now.ok) return now
@@ -80,21 +101,27 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   if (course?.lessons.some(lesson => lesson.id === lessonId)) return fail(422, `"${planned.name}" is written. Change its pages with edit_course.${next ? ` The next lesson is "${next.id}".` : ''}`)
   if (!Array.isArray(pages) || !pages.length) return fail(422, 'Send "pages": every page of this lesson, in order.')
 
-  const lesson = { id: lessonId, name: planned.name, pages: tidyPages(pages) as LessonDoc['pages'] }
+  const tried = plan.tried?.lessonId === lessonId ? plan.tried : undefined
+  const whole = wholeOf(pages, tried?.pages)
+  if ('fix' in whole) return fail(422, `Nothing was saved. ${whole.fix}`)
+  const words = [...(tried?.words ?? []).filter(old => !sentWords.some(({ word }) => word === old.word)), ...sentWords]
+
+  const lesson = { id: lessonId, name: planned.name, pages: tidyPages(whole.pages) as LessonDoc['pages'] }
   // Everything at once: what is wrong inside a page, and what is wrong with it as a lesson, so one more try is enough.
   const readable = lesson.pages.every(page => page?.input && typeof page.input === 'object')
   const poor = [...(readable ? lessonProblems(plan, course, lesson, words) : []), ...checkWholeCourse(courseOf(plan, [lesson]), actor).problems]
   const saved = poor.length
-    ? { ...fail(422, 'This lesson is not ready for its learner.'), problems: poor, next: 'Nothing was saved. Change every line above and send the whole lesson again.' }
+    ? { ...fail(422, 'This lesson is not ready for its learner.'), problems: poor, next: 'The course is as it was. Change every line above. Call write_lesson again with only the pages that change, each with "at": its number, so pages[3] is "at": 3. The others are kept for you. To add, remove or move pages, send the whole lesson.' }
     : course
       ? await applyCourseOps(db, courseId, actor, [{ op: 'lesson.add', args: { ...lesson, at: placeOf(plan, course, lessonId) } }], undefined, `Wrote "${planned.name}"`)
       : await createCourse(db, actor, courseOf(plan, [lesson]), undefined, courseId)
   if (!saved.ok) {
     log('warn', 'plan.lesson_refused', { courseId, lessonId, codes: [...new Set((saved.problems ?? []).map(problem => (problem as { code?: string }).code))] })
+    await db.update(coursePlans).set({ plan: { ...plan, tried: { lessonId, pages: whole.pages, words } }, updatedAt: new Date() }).where(eq(coursePlans.courseId, courseId))
     // Where a problem is, as the one who wrote the lesson knows it.
     return { ...saved, ...(saved.problems ? { problems: saved.problems.map(problem => ({ ...problem, at: problem.at.replace(/^lessons\[\d+\]\.?/, '') || 'pages' })) } : {}) }
   }
-  if (words.length) await db.update(coursePlans).set({ plan: { ...plan, lessons: plan.lessons.map(one => (one.id === lessonId ? { ...one, words: [...one.words, ...words] } : one)) }, updatedAt: new Date() }).where(eq(coursePlans.courseId, courseId))
+  if (words.length || plan.tried) await db.update(coursePlans).set({ plan: { ...plan, tried: undefined, lessons: plan.lessons.map(one => (one.id === lessonId ? { ...one, words: [...one.words, ...words] } : one)) }, updatedAt: new Date() }).where(eq(coursePlans.courseId, courseId))
   await noteAsked(db, courseId, actor, saved.version, kept.asked)
   const after = (await readCourse(db, courseId))!.document
   return { ok: true, courseId, version: saved.version, text: afterLesson(plan, courseId, after), ...('change' in saved ? { change: saved.change } : {}) }

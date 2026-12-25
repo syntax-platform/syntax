@@ -57,6 +57,8 @@ export interface Plan {
   knows: string[]
   later: string[]
   lessons: (z.infer<typeof PlannedLesson> & { id: string })[]
+  /** The lesson that was refused last, so that only the pages that change are sent again. */
+  tried?: { lessonId: string; pages: unknown[]; words: PlannedWord[] }
 }
 
 /** Whether a word that a later lesson explains may not be used before it. Code borrows everyday words ("double", "text"),
@@ -333,11 +335,22 @@ const briefOf = (plan: Plan, lesson: Plan['lessons'][number], number: number) =>
   ...(lesson.source ? [`Read ${lesson.source} first, if you can open it, for the facts. Use your own words.`] : []),
 ].join('\n')
 
+/** "3 of 10" */
+const madeOf = (plan: Plan, course: Pick<CourseDoc, 'lessons'> | null) =>
+  `${plan.lessons.filter(lesson => course?.lessons.some(made => made.id === lesson.id)).length} of ${plan.lessons.length}`
+
 /** The answer to a plan that was kept: how a page is written, and the first lesson. */
-export function planKept(plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'> | null, kinds: KindRegistry): string {
+export const planKept = (plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'> | null, kinds: KindRegistry): string =>
+  howToWrite(plan, course, kinds, `The plan is saved: "${plan.name}", ${plan.lessons.length} lessons, courseId "${courseId}". Tell the person in one sentence what you will make, then write the lessons one at a time with write_lesson.`)
+
+/** The answer in a new chat about a course whose plan is not finished: all it takes to write the next lesson, and nothing to read again. */
+export const planGoesOn = (plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'> | null, kinds: KindRegistry): string =>
+  howToWrite(plan, course, kinds, `This course has a plan: "${plan.name}", courseId "${courseId}", ${madeOf(plan, course)} lessons made. Go on with it now, one lesson at a time with write_lesson. There is no need to read the course or to plan it again. Only if the person wants other lessons than the ones left, call plan_course with this courseId, key "${keyOf(plan.subject)}", name, goal and the new lessons.`)
+
+function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, kinds: KindRegistry, start: string): string {
   const next = nextLesson(plan, course)
   return [
-    `The plan is saved: "${plan.name}", ${plan.lessons.length} lessons, courseId "${courseId}". Tell the person in one sentence what you will make, then write the lessons one at a time with write_lesson.`,
+    start,
     part('Write'),
     `# The kinds of page\n\n${kindsText(kinds, plan.subject)}\n\nAbove any page that asks, "before" shows something: [{ "text": "..." }] or [{ "figure": { "type": "code", "language": "java", "code": "..." } }] or [{ "figure": { "type": "bars", "title": "...", "bars": [{ "label": "...", "value": 3 }] } }]. It stands beside "input", not inside it.`,
     `# One whole lesson\n\nThis is how good a lesson should be. Take its shape and its care, not its words.\n\n${JSON.stringify(EXAMPLE_LESSONS[plan.subject])}`,
@@ -350,7 +363,7 @@ export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc
   const next = nextLesson(plan, course)
   const made = course.lessons
   if (next) {
-    return `${plan.lessons.filter(lesson => made.some(one => one.id === lesson.id)).length} of ${plan.lessons.length} lessons made. Write the next one now, with write_lesson and courseId "${courseId}".\n\n${briefOf(plan, next, made.length + 1)}\n\nThe same shape as before: try, name it, again a step harder, and last where the trap wins. Bring back something from an earlier lesson.`
+    return `${madeOf(plan, course)} lessons made. Write the next one now, with write_lesson and courseId "${courseId}".\n\n${briefOf(plan, next, made.length + 1)}\n\nThe same shape as before: try, name it, again a step harder, and last where the trap wins. Bring back something from an earlier lesson.`
   }
   return [
     `Every planned lesson is made. The courseId is "${courseId}".`,
