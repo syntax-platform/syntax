@@ -49,6 +49,8 @@
 .sx-lesson-stages { position: relative; z-index: 0; flex: 1; min-height: 0; color: var(--sx-ink); }
 .sx-lesson-stages > .sx-lesson-stage { position: absolute; inset: 0; }
 .sx-lesson-stage[data-stand='gone'] { z-index: 1; }
+/* Under the page that is read, or it would take what is pressed there. */
+.sx-lesson-stages > .sx-lesson-stage[data-stand='ready'] { z-index: -1; }
 .sx-lesson-stage[data-stand='ready'] > .sx-lesson-column { opacity: 0; will-change: transform, opacity; }
 /* A line that has scrolled under the bar fades there instead of being cut. At rest this covers only the page's own room. */
 .sx-lesson-frame::before {

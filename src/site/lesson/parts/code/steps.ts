@@ -127,7 +127,6 @@ async function tell(code: string): Promise<Told> {
 
 /** What programs did, so that a page about the same program has it at once. */
 const known = new Map<string, Told>()
-export const knownSteps = (code: string) => known.get(code)
 let before: Promise<unknown> = Promise.resolve()
 
 /** The place programs run in holds one at a time, so each waits for the one before it. */

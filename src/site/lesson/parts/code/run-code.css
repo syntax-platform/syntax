@@ -61,9 +61,9 @@
 
 /* On a computer the letters are as large as the window lets them be: --run is their size. */
 @media (min-width: 640px) {
-  .sx-run { --run: clamp(18px, min(2.1vw, (100dvh - 576px) / max(var(--lines), 4) / 2.4), 36px); }
+  .sx-run { --run: clamp(18px, min(2.1vw, (100dvh - 584px) / max(var(--lines), 4) / 2.4), 36px); }
   .sx-run-said { --run: clamp(18px, min(1.75vw, (100dvh - 380px) / (max(var(--lines), 4) * 2.2 + 8)), 32px); }
-  .sx-run-program .sx-code-body { --code-line: clamp(1.6 * var(--run), (100dvh - 576px) / var(--lines), 2.4 * var(--run)); font-size: var(--run); }
+  .sx-run-program .sx-code-body { --code-line: clamp(1.6 * var(--run), (100dvh - 584px) / var(--lines), 2.4 * var(--run)); font-size: var(--run); }
   .sx-run-said .sx-code-body { --code-line: calc(2.2 * var(--run)); }
   .sx-run-program .sx-code-line { padding-right: 5.6em; }
   .sx-run-held { bottom: calc((var(--code-line) - 1.75em) / 2); height: 1.75em; padding: 0 .55em; }
@@ -114,6 +114,8 @@
   .sx-run-program .sx-code-line { padding-right: 90px; }
 }
 @media (max-width: 380px) {
+  .sx-run-program .sx-code-line { padding-right: 87px; }
+  .sx-run-held { right: 6px; gap: 4px; padding: 0 7px; }
   .sx-run-held i { font-size: 11px; }
 }
 /* On a low phone the answers are in sight before anything else: the screen is a strip until the program runs. */

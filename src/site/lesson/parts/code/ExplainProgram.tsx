@@ -28,7 +28,7 @@ export function ExplainProgramPage({ input }: { input: ExplainProgramInput }) {
   useEffect(() => {
     if (!here) return
     let gone = false
-    import('./steps').then(({ knownSteps, stepsOf }) => knownSteps(input.code) ?? stepsOf(input.code)).then(
+    import('./steps').then(({ stepsOf }) => stepsOf(input.code)).then(
       done => { if (!gone) setTold(done) },
       error => { logWarn('lesson', 'lesson.run_failed', String(error)); if (!gone) setFailed(true) },
     )

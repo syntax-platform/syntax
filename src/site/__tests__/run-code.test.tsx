@@ -20,10 +20,10 @@ function told(code: string): Told {
   return { steps, last: { height: `${turns * 5}` }, printed: printed(turns), stopped: null } as Told
 }
 
-function open() {
+function open(kind = 'run-code') {
   const parsed = readCourse({
     schemaVersion: 1, kind: 'course', id: 'run', name: 'Run',
-    lessons: [{ id: 'l', name: 'L', pages: [{ id: 'q', kind: 'run-code', input: structuredClone(siteCourseKinds.get('run-code')!.example) }] }],
+    lessons: [{ id: 'l', name: 'L', pages: [{ id: 'q', kind, input: structuredClone(siteCourseKinds.get(kind)!.example) }] }],
   })
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
   render(<CourseRemakePage onBack={() => {}} courseId="run" lessonId="l" course={siteCourseFromDoc(parsed.course.doc, { author: '', quietLine: '', addedAt: 1 })} onNavigate={vi.fn()} />)
@@ -82,5 +82,23 @@ describe('a program that runs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Run It' }))
     await screen.findByText('Ran 10 times')
     expect(onScreen()).toHaveLength(10)
+  })
+
+  it('goes to the run that printed a line when the line is pressed', async () => {
+    open()
+    answer('10')
+    fireEvent.click(action())
+    await screen.findByText('Ran 10 times')
+    fireEvent.click(screen.getByRole('button', { name: '15. Go to where it was printed' }))
+    expect(screen.getByText('Run 3 of 10')).toBeTruthy()
+    expect(onScreen()).toEqual(['5', '10', '15'])
+  })
+
+  it('lights the line that the words after a program speak of', async () => {
+    open('explain-program')
+    await waitFor(() => expect(onScreen()).toHaveLength(10))
+    expect(document.querySelector('.sx-run-line[data-lit]')?.textContent).toContain('range(10)')
+    fireEvent.click(screen.getByRole('button', { name: /Each run starts/ }))
+    expect(document.querySelector('.sx-run-line[data-lit]')?.textContent).toContain('height + 5')
   })
 })
