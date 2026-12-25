@@ -17,9 +17,12 @@ export function NumberLineView({ line, said, look, missed = [] }: { line: Number
   if (now && (now.said !== last?.said || now.look !== last.look)) setLast(now)
   const drawn = now ?? last
 
+  const onLine = (p: number) => Math.max(0, Math.min(1, p))
+  /** The end of the line that an answer runs over. */
+  const offAt = (...ends: number[]) => (ends.some(at => at > high) ? 'high' : ends.some(at => at < low) ? 'low' : undefined)
   const span = (from: number, to: number) => {
-    const [a, b] = [part(from), part(to)].sort((one, two) => one - two) as [number, number]
-    return where({ '--p': Math.max(-0.02, a), '--w': Math.min(1.02, b) - Math.max(-0.02, a) })
+    const [a, b] = [part(from), part(to)].sort((one, two) => one - two).map(onLine) as [number, number]
+    return where({ '--p': a, '--w': b - a })
   }
   const between = spot?.between
   const asked = hop ?? between ?? (sum === undefined ? null : { from: 0, to: sum })
@@ -78,11 +81,11 @@ export function NumberLineView({ line, said, look, missed = [] }: { line: Number
                   const before = drawn.pieces.slice(0, n).reduce((all, one) => all + sizeOf(one), 0) / long
                   const away = !hop && goesBack(piece)
                   return (
-                    <div key={n} className="sx-line-piece" data-none={size === 0 || undefined} data-away={away || undefined} data-over={over(piece)} data-low={Math.abs(part(piece.to) - part(piece.from)) * TALL < 30 || undefined} data-beside={hop ? piece.to < piece.from ? 'left' : 'right' : undefined} style={{ ...span(piece.from, piece.to), ...where({ '--ends': before + size / long * (1 - 1 / Math.max(1, stepsOf(size).length)) }) }}>
+                    <div key={n} className="sx-line-piece" data-none={size === 0 || undefined} data-away={away || undefined} data-over={over(piece)} data-off={offAt(piece.from, piece.to)} data-low={Math.abs(part(piece.to) - part(piece.from)) * TALL < 30 || undefined} data-beside={hop ? piece.to < piece.from ? 'left' : 'right' : undefined} style={{ ...span(piece.from, piece.to), ...where({ '--ends': before + size / long * (1 - 1 / Math.max(1, stepsOf(size).length)) }) }}>
                       <span className="sx-line-steps" data-back={piece.to < piece.from || undefined}>
                         {stepsOf(size).map(({ at, wide, few }, i, all) => <i key={i} data-first={i === 0 || !few || undefined} style={where({ '--at': at, '--wide': wide, '--late': before + i / all.length * size / long })} />)}
                       </span>
-                      <b>{away && sum !== undefined ? '−' : ''}{hop ? sayNumber(drawn.said as number) : sayNumber(size)}</b>
+                      <b>{away && sum !== undefined ? '−' : n && over(piece) === 'back' ? '+' : ''}{hop ? sayNumber(drawn.said as number) : sayNumber(size)}</b>
                     </div>
                   )
                 })}
@@ -90,7 +93,7 @@ export function NumberLineView({ line, said, look, missed = [] }: { line: Number
             ) : null}
             {now && sum !== undefined ? <div className="sx-line-end" style={where({ '--p': part(sum) })}><b>{sayNumber(sum)}</b></div> :
               now?.look === 'again' && hop && goesPast(now.landed) ? <div className="sx-line-end" style={where({ '--p': part(hop.to) })} /> :
-              now && between ? <div className="sx-line-end is-said" data-look={now.look} style={where({ '--p': part(now.landed) })}><b>{sayNumber(now.landed)}</b></div> : null}
+              now && between ? <div className="sx-line-end is-said" data-look={now.look} style={where({ '--p': onLine(part(now.landed)) })}><b>{sayNumber(now.landed)}</b></div> : null}
           </div>
         ) : null}
         {open ? (
@@ -108,7 +111,7 @@ export function NumberLineView({ line, said, look, missed = [] }: { line: Number
         {spot && !between ? (
           <div className="sx-line-room">
             {spot.shown ? <div className="sx-line-pin is-asked" style={where({ '--p': part(spot.at) })}><b>?</b></div> : null}
-            {drawn ? <div className="sx-line-pin" key={`${drawn.said} ${drawn.look}`} data-look={drawn.look} data-gone={now ? undefined : ''} style={where({ '--p': Math.max(-0.02, Math.min(1.02, part(drawn.landed))) })}><b>{sayNumber(drawn.landed)}</b></div> : null}
+            {drawn ? <div className="sx-line-pin" key={`${drawn.said} ${drawn.look}`} data-look={drawn.look} data-gone={now ? undefined : ''} data-off={offAt(drawn.landed)} style={where({ '--p': onLine(part(drawn.landed)) })}><b>{sayNumber(drawn.landed)}</b></div> : null}
           </div>
         ) : null}
       </Ruler>
