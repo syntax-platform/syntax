@@ -12,6 +12,13 @@
   padding-top: 0;
 }
 
+/* The bar over it already leaves room on a phone. */
+@media (max-width: 899px) {
+  .sx-create:not([data-space]) {
+    padding-top: var(--sx-space-2);
+  }
+}
+
 .sx-create-trouble {
   display: flex;
   align-items: center;

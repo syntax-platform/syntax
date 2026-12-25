@@ -396,43 +396,224 @@
           transform: translateY(30%);
         }
       }
+      .boot-hand {
+        display: none;
+      }
+      /* In a hand: the page's name and search over it, and the tabs under the thumb (shell.css, row/tabs.css). */
       @media (max-width: 899px) {
-        #boot {
-          --name: min(5.35vw, 1.85rem);
-          --gap: min(1.4vw, 14px);
+        html[data-boot='bar'] #boot {
+          --y: calc(50svh + var(--bar) / 2 - 90px);
+          --high: calc(var(--bar) + var(--top));
           --safe: max(0px, env(safe-area-inset-bottom, 0px) - 12px);
-          --line: 12px;
+          --line: color-mix(in srgb, var(--full) 15%, transparent);
+          --side: max(4px, (100vw - 560px) / 2, env(safe-area-inset-left, 0px));
         }
-        /* In a hand the row stands on the bottom edge, a little to the right for the house beside it. */
-        .boot-row > * {
+        .boot-bar {
+          background: none;
+          color: var(--on);
+        }
+        .boot-bar > :is(.boot-start, .boot-row) {
+          display: none;
+        }
+        .boot-bar > .boot-tools {
+          width: 61px;
+          background: none;
+        }
+        .boot-bar > .boot-tools::before,
+        .boot-bar > .boot-tools > :not(svg:first-child) {
+          display: none;
+        }
+        .boot-bar > .boot-tools > svg:first-child {
+          right: calc(var(--pad) + 3px);
+        }
+        html[data-boot-menu] .boot-bar > .boot-tools {
+          width: 105px;
+        }
+        html[data-boot-menu] .boot-bar > .boot-tools > svg:first-child {
+          right: calc(var(--pad) + 47px);
+        }
+        html[data-boot-menu] .boot-bar > .boot-tools > svg:nth-child(2) {
+          display: block;
+          right: calc(var(--pad) + 3px);
+        }
+        .boot-hand {
+          display: block;
+        }
+        .boot-name {
+          display: flex;
+          align-items: center;
+          box-sizing: border-box;
+          height: var(--high);
+          padding: var(--top) 70px 0 var(--pad);
+          overflow: hidden;
+          font-size: 1.25rem;
+          font-weight: 700;
+          letter-spacing: -0.025em;
+          white-space: nowrap;
+        }
+        html:not([data-boot-back]) .boot-name {
+          font-size: 1.875rem;
+          font-weight: 750;
+          letter-spacing: -0.04em;
+        }
+        .boot-name > svg {
+          display: none;
+          flex: none;
+          width: 22px;
+          height: 22px;
+          margin-right: 15px;
+        }
+        html[data-boot-back] .boot-name > svg {
+          display: block;
+        }
+        .boot-tabs {
           position: fixed;
-          top: auto;
+          right: 0;
           bottom: 0;
-          height: calc(74px + var(--safe));
-          padding: 0 0 var(--safe);
+          left: 0;
+          display: flex;
+          height: calc(84px + var(--safe));
+          margin: 0 var(--side);
+          padding-bottom: var(--safe);
+          box-sizing: border-box;
         }
-        .boot-row > .boot-names {
-          left: calc(50% + 0.5em + 19px);
-          padding-inline: 12px;
-          border-radius: 24px 24px 0 0;
+        .boot-tabs::before {
+          content: '';
+          position: absolute;
+          inset: 0 calc(-1 * var(--side));
+          border-radius: 26px 26px 0 0;
+          background: var(--notch);
+          box-shadow: 0 0 0 1px var(--line);
         }
-        .boot-row > .boot-house {
-          right: calc(50% + 5.329em + 3 * var(--gap) + 1px);
-          width: calc(1em + 30px);
-          border-radius: 24px 24px 0 0;
+        .boot-tabs::after {
+          content: '';
+          position: absolute;
+          top: -1px;
+          left: calc(50% - 68px);
+          width: 136px;
+          height: 3px;
+          background: var(--notch);
         }
-        .boot-row > :is(*, *)::before,
-        .boot-row > :is(*, *)::after {
-          --foot: 0;
-          top: auto;
-          bottom: 0;
+        .boot-hill {
+          position: absolute;
+          bottom: calc(100% - 1.5px);
+          left: calc(50% - 88px);
+          width: 176px;
+          height: 30px;
+          fill: var(--notch);
+          stroke: var(--line);
         }
-        .boot-house > svg {
-          width: 1.25em;
-          height: 1.25em;
+        .boot-tabs > a {
+          position: relative;
+          z-index: 1;
+          display: flex;
+          flex: 1 1 0;
+          flex-direction: column;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 4px;
+          min-width: 0;
+          padding-bottom: 14px;
+          color: var(--rest);
+          font-size: clamp(11px, 3.15vw, 13.5px);
+          font-weight: 650;
+          letter-spacing: -0.015em;
+          line-height: 16px;
+          white-space: nowrap;
         }
-        .boot-row > * {
-          filter: drop-shadow(0 0 0.8px color-mix(in srgb, var(--full) 55%, transparent));
+        .boot-tabs > a > :is(svg, i) {
+          flex: none;
+          box-sizing: border-box;
+          width: 40px;
+          height: 40px;
+          transform: scale(0.86);
+        }
+        .boot-tabs > a > i {
+          display: none;
+          border: 3px solid transparent;
+          border-radius: 50%;
+          background: color-mix(in srgb, var(--ink) 14%, var(--notch)) padding-box;
+        }
+        html:not([data-boot-out]) .boot-tabs > a:last-child > i {
+          display: block;
+        }
+        html:not([data-boot-out]) .boot-tabs > a:last-child > svg {
+          display: none;
+        }
+        .boot-tabs > a:nth-of-type(3) > svg {
+          width: 56px;
+          height: 56px;
+          margin-bottom: 4px;
+          opacity: 0.78;
+          transform: none;
+        }
+        .boot-tabs > a[aria-current] {
+          color: var(--full);
+        }
+        .boot-tabs > a[aria-current] > :is(svg, i) {
+          transform: none;
+        }
+        .boot-tabs > a[aria-current] > i {
+          background-color: color-mix(in srgb, var(--full) 26%, var(--notch));
+        }
+        .boot-tabs > a[aria-current]::before {
+          content: '';
+          position: absolute;
+          z-index: -1;
+          inset: 7px 2px;
+          border-radius: 20px;
+          background: color-mix(in srgb, var(--full) 11%, var(--notch));
+          box-shadow: inset 0 1px 0 color-mix(in srgb, var(--full) 14%, transparent);
+        }
+        .boot-tabs [data-ink] {
+          fill: currentColor;
+        }
+        .boot-tabs [data-ink='w'] { fill-opacity: 0.42; }
+        .boot-tabs [data-ink='c'] { fill-opacity: 0.6; }
+        .boot-tabs [data-ink='Y'] { fill-opacity: 0.72; }
+        .boot-tabs [data-ink='R'] { fill-opacity: 0.62; }
+        .boot-tabs [data-ink='B'] { fill-opacity: 0.62; }
+        .boot-tabs [data-ink='o'] { fill-opacity: 0.5; }
+        .boot-tabs [aria-current] [data-ink] { fill-opacity: 1; }
+        .boot-tabs [aria-current] [data-ink='r'] { fill: #ff5d62; }
+        .boot-tabs [aria-current] [data-ink='R'] { fill: #c4304f; }
+        .boot-tabs [aria-current] [data-ink='y'] { fill: #ffc93c; }
+        .boot-tabs [aria-current] [data-ink='Y'] { fill: #eda427; }
+        .boot-tabs [aria-current] [data-ink='o'] { fill: #c97a16; }
+        .boot-tabs [aria-current] [data-ink='b'] { fill: #4c93ff; }
+        .boot-tabs [aria-current] [data-ink='B'] { fill: #2a5fd6; }
+        .boot-tabs [aria-current] [data-ink='c'] { fill: #ffdcb0; }
+        .boot-tabs [aria-current] [data-ink='w'] { fill: #fff4dc; }
+      }
+      @media (min-width: 560px) and (max-width: 899px) and (max-height: 500px) {
+        html[data-boot='bar'] #boot {
+          --side: max(4px, (100vw - 720px) / 2, env(safe-area-inset-left, 0px));
+        }
+        .boot-hill,
+        .boot-tabs::after {
+          display: none;
+        }
+        .boot-tabs {
+          height: calc(54px + var(--safe));
+        }
+        .boot-tabs > a {
+          flex-direction: row;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding-bottom: 0;
+        }
+        .boot-tabs > a > :is(svg, i) {
+          width: 32px;
+          height: 32px;
+        }
+        .boot-tabs > a:nth-of-type(3) > svg {
+          width: 34px;
+          height: 34px;
+          margin: 0;
+        }
+        .boot-tabs > a[aria-current]::before {
+          inset: 5px 2px;
         }
       }
       @media (min-width: 900px) and (max-width: 1079px) {
@@ -445,49 +626,6 @@
           --bar: 56px;
           --pad: 16px;
           --mark: 30px;
-        }
-        html[data-boot='bar'] #boot {
-          --y: calc(50svh + var(--bar) / 2 - 82px);
-        }
-        .boot-back {
-          font-size: 1.0625rem;
-        }
-        .boot-tools {
-          width: calc(142px + var(--pad));
-        }
-        .boot-tools > svg:first-child {
-          right: calc(var(--pad) + 100px);
-        }
-        .boot-tools > svg:nth-child(2) {
-          right: calc(var(--pad) + 62px);
-        }
-        /* One ground at the top and one at the bottom, from side to side (shell.css, row.css). */
-        .boot-bar {
-          --high: calc(var(--bar) + var(--top));
-          border-radius: 0 0 22px 22px;
-          background: var(--notch);
-        }
-        .boot-bar :is(.boot-start, .boot-tools, .boot-names, .boot-house) {
-          background: none;
-        }
-        .boot-bar :is(.boot-start, .boot-tools, .boot-names, .boot-house)::before,
-        .boot-bar :is(.boot-start, .boot-tools, .boot-names, .boot-house)::after {
-          display: none;
-        }
-        .boot-row > * {
-          height: calc(62px + var(--safe));
-          filter: none;
-        }
-        .boot-row::before {
-          content: '';
-          position: fixed;
-          right: 0;
-          bottom: 0;
-          left: 0;
-          height: calc(62px + var(--safe));
-          border-radius: 22px 22px 0 0;
-          background: var(--notch);
-          box-shadow: 0 0 0 0.8px color-mix(in srgb, var(--full) 14%, transparent);
         }
       }
       @media (min-width: 1600px) and (min-height: 860px) {
@@ -538,16 +676,21 @@
         root.dataset.theme = theme
         root.dataset.day = String(new Date().getDay())
         root.style.colorScheme = theme
-        var meta = document.querySelector('meta[name="theme-color"]')
-        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0d0a26' : '#ffffff')
         // What stands there while `path` is on its way. Signed out only Community and the way into Create are open;
         // everywhere else is the sign-in screen.
         window.bootFor = function (path) {
           var open = account || /^\/(community(\/.*)?|create(\/connect.*)?)$/.test(path)
           var place = /^\/(library|community|create)$|^\/create\/connect/.test(path)
+          // In a hand these have a tab, and so have the pages beside them in one place (ShellBar.tsx).
+          if (window.innerWidth < 900) place = place || /^\/(community\/(courses|bundles|makers)|create\/(courses|ai)|profile(\/[a-z]+)?)$/.test(path)
           root.dataset.boot = !open || path === '/' || path === '/welcome' ? 'middle' : /\/lesson\/|^\/create\/edit\/|^\/connect$/.test(path) ? 'alone' : 'bar'
           root.toggleAttribute('data-boot-back', !place)
           root.toggleAttribute('data-boot-out', !account)
+          root.toggleAttribute('data-boot-menu', /^\/profile(\/|$)/.test(path))
+          // The phone's own strip has the colour of what is under it (core/theme/colorMode.ts).
+          root.dataset.strip = window.innerWidth < 900 && !(account && path === '/') ? 'page' : 'sky'
+          var meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) meta.setAttribute('content', theme !== 'dark' ? '#ffffff' : root.dataset.strip === 'page' ? '#111215' : '#0d0a26')
         }
         window.bootFor(path)
       })()
@@ -577,6 +720,17 @@
           <svg width="16" height="12" viewBox="0 0 16 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 1H15M1 6H10.2M1 11H15" /></svg>
           <i></i>
         </div>
+        <div class="boot-hand">
+          <div class="boot-name"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 10.2H22.5V13.8H5z" /><path d="M9.6 3.6H14.6L6.6 12L14.6 20.4H9.6L1.6 12z" /></svg><span></span></div>
+          <nav class="boot-tabs" aria-label="Places">
+            <svg class="boot-hill" viewBox="0 0 176 30"><path d="M0 30C40 30 46 1 88 1S136 30 176 30" /></svg>
+            <a href="/library" data-open><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path data-ink="r" d="M2 1h3v1h-3zM2 2h3v1h-3zM2 4h3v1h-3zM2 5h3v1h-3zM2 6h1v1h-1zM4 6h1v1h-1zM2 7h1v1h-1zM4 7h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM2 9h1v1h-1zM4 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM2 12h1v1h-1zM4 12h1v1h-1z" /><path data-ink="b" d="M6 2h3v1h-3zM6 3h3v1h-3zM7 4h1v1h-1zM6 5h3v1h-3zM6 6h3v1h-3zM6 7h1v1h-1zM8 7h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM7 11h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1z" /><path data-ink="y" d="M2 3h1v1h-1zM4 3h1v1h-1zM11 3h3v1h-3zM11 4h3v1h-3zM11 5h1v1h-1zM10 6h3v1h-3zM10 7h2v1h-2zM10 8h1v1h-1zM12 8h1v1h-1zM10 9h3v1h-3zM9 10h2v1h-2zM2 11h1v1h-1zM4 11h1v1h-1zM9 11h2v1h-2zM9 12h1v1h-1z" /><path data-ink="w" d="M3 3h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM12 5h2v1h-2zM3 11h1v1h-1zM6 11h1v1h-1zM8 11h1v1h-1zM10 12h2v1h-2z" /><path data-ink="o" d="M14 4h1v1h-1zM14 5h1v1h-1zM13 6h1v1h-1zM13 7h1v1h-1zM13 8h1v1h-1zM13 9h1v1h-1zM12 10h1v1h-1zM12 11h1v1h-1zM12 12h1v1h-1zM12 13h1v1h-1z" /><path data-ink="R" d="M3 6h1v1h-1zM3 7h1v1h-1zM3 8h1v1h-1zM3 9h1v1h-1zM3 10h1v1h-1zM3 12h1v1h-1zM2 13h3v1h-3z" /><path data-ink="B" d="M7 7h1v1h-1zM7 8h1v1h-1zM7 9h1v1h-1zM7 10h1v1h-1zM7 12h1v1h-1zM6 13h3v1h-3z" /><path data-ink="Y" d="M12 7h1v1h-1zM11 8h1v1h-1zM11 10h1v1h-1zM11 11h1v1h-1zM9 13h3v1h-3z" /></svg>Library</a>
+            <a href="/community" data-open><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path data-ink="r" d="M5 2h5v1h-5zM4 3h2v1h-2zM8 3h3v1h-3zM3 4h2v1h-2zM7 4h4v1h-4zM3 5h2v1h-2zM6 5h4v1h-4zM11 5h1v1h-1zM3 6h7v1h-7zM3 7h5v1h-5zM3 8h3v1h-3zM3 9h1v1h-1zM7 9h1v1h-1zM5 10h3v1h-3zM4 11h1v1h-1z" /><path data-ink="w" d="M6 3h2v1h-2zM5 4h2v1h-2zM5 5h1v1h-1z" /><path data-ink="y" d="M13 3h2v1h-2zM11 4h4v1h-4zM12 5h2v1h-2zM10 6h1v1h-1zM12 6h1v1h-1zM8 7h3v1h-3zM2 8h1v1h-1zM6 8h3v1h-3zM1 9h2v1h-2zM4 9h3v1h-3zM1 10h1v1h-1zM3 10h2v1h-2zM1 11h3v1h-3zM2 12h1v1h-1z" /><path data-ink="R" d="M10 5h1v1h-1zM11 6h1v1h-1zM11 7h1v1h-1zM9 8h3v1h-3zM8 9h4v1h-4zM8 10h3v1h-3zM5 11h5v1h-5zM5 12h4v1h-4z" /></svg>Community</a>
+            <a href="/" data-open><svg viewBox="13 13 38 38" fill="none"><path d="M46 17.5H25.25a7.25 7.25 0 0 0 0 14.5H38.75a7.25 7.25 0 0 1 0 14.5H18" stroke="currentColor" stroke-width="8.5" /></svg>Home</a>
+            <a href="/create" data-open><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path data-ink="r" d="M11 1h2v1h-2zM10 2h4v1h-4zM11 3h4v1h-4zM12 4h3v1h-3zM13 5h1v1h-1z" /><path data-ink="w" d="M9 3h2v1h-2zM10 4h2v1h-2zM11 5h2v1h-2zM12 6h1v1h-1z" /><path data-ink="y" d="M8 4h2v1h-2zM7 5h4v1h-4zM6 6h4v1h-4zM5 7h4v1h-4zM4 8h4v1h-4zM3 9h4v1h-4zM4 10h2v1h-2z" /><path data-ink="Y" d="M10 6h2v1h-2zM9 7h2v1h-2zM8 8h2v1h-2zM7 9h2v1h-2zM6 10h2v1h-2zM5 11h2v1h-2z" /><path data-ink="o" d="M11 7h1v1h-1zM10 8h1v1h-1zM9 9h1v1h-1zM8 10h1v1h-1zM7 11h1v1h-1zM6 12h1v1h-1z" /><path data-ink="c" d="M3 10h1v1h-1zM2 11h3v1h-3zM2 12h4v1h-4zM3 13h2v1h-2z" /><path data-ink="b" d="M2 13h1v1h-1zM2 14h1v1h-1z" /></svg>Create</a>
+            <a href="/profile" data-open><i></i><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path data-ink="w" d="M5 1h6v1h-6zM4 2h8v1h-8zM3 3h2v1h-2zM11 3h2v1h-2zM3 4h1v1h-1zM12 4h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM3 7h2v1h-2zM11 7h2v1h-2zM4 8h8v1h-8zM3 10h10v1h-10zM2 11h4v1h-4zM8 11h6v1h-6zM2 12h4v1h-4zM8 12h2v1h-2zM11 12h3v1h-3zM2 13h12v1h-12z" /><path data-ink="B" d="M5 3h6v1h-6zM4 4h1v1h-1zM11 4h1v1h-1zM4 5h1v1h-1zM11 5h1v1h-1zM4 6h1v1h-1zM11 6h1v1h-1zM5 7h6v1h-6z" /><path data-ink="b" d="M5 4h6v1h-6zM5 5h1v1h-1zM7 5h4v1h-4zM5 6h6v1h-6zM10 12h1v1h-1z" /><path data-ink="c" d="M6 5h1v1h-1z" /><path data-ink="y" d="M5 9h6v1h-6z" /><path data-ink="r" d="M6 11h2v1h-2zM6 12h2v1h-2z" /></svg>Profile</a>
+          </nav>
+        </div>
       </header>
       <p class="boot-slow"><span class="is-slow">This is taking longer than usual.</span><span class="is-failed">Syntax could not load. Check your connection, then <a href="">try again</a>.</span></p>
     </div>
@@ -590,12 +744,20 @@
           if (visit && visit.type === 'reload') still = JSON.parse(sessionStorage.getItem('syntax.still.v1'))
         } catch (e) {}
         var steps = (history.state && history.state.steps) || 0
-        var names = { settings: 'Settings', profile: 'Profile', community: 'Community', 'whats-new': "What's New", add: 'Add Lessons', maker: 'Maker', get: 'Your Library' }
+        var names = { library: 'Library', create: 'Create', settings: 'Settings', profile: 'Profile', community: 'Community', 'whats-new': "What's New", add: 'Add Lessons', maker: 'Maker', get: 'Your Library' }
         // The bar says where the address says you are, also after a press on it.
         function dress() {
           var path = location.pathname
           if (root.dataset.boot !== 'still') window.bootFor(path)
           boot.querySelector('.boot-back span').textContent = path === '/settings/courses' ? 'Your Courses' : names[path.split('/')[1]] || ''
+          // What's New says its own name (ShellBar.tsx).
+          boot.querySelector('.boot-name span').textContent = path === '/whats-new' ? '' : boot.querySelector('.boot-back span').textContent
+          var under = { course: '/library', maker: '/community', settings: '/profile', add: '/profile', 'whats-new': '/profile' }[path.split('/')[1]]
+          boot.querySelectorAll('.boot-tabs a').forEach(function (tab) {
+            var to = tab.getAttribute('href')
+            if (to === '/' ? path === '/' : path === to || path.indexOf(to + '/') === 0 || under === to) tab.setAttribute('aria-current', 'page')
+            else tab.removeAttribute('aria-current')
+          })
           boot.querySelectorAll('.boot-names a').forEach(function (name) {
             var to = name.getAttribute('href')
             var here = path === to || (to !== '/library' && path.indexOf(to + '/') === 0) || (to === '/community' && path.indexOf('/maker/') === 0)

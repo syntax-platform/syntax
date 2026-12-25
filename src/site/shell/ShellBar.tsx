@@ -1,8 +1,7 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { SiteAccount } from '../account'
 import { useAccountState } from '../account/accountState'
 import { ProfileMenu, type ProfileMenuModel } from '../frame/ProfileMenu'
-import { paintStrip } from '../core/theme/colorMode'
 import { SyntaxWord } from '../components/SyntaxWord'
 import type { RouteState } from '../frame/routeState'
 import { YourPicture } from '../profile/YourPicture'
@@ -121,8 +120,6 @@ export function ShellBar({
 }: ShellBarProps) {
   const hand = useMedia(HAND)
   const { settled } = useAccountState()
-  const sky = route.cleanPath === '/' || !hand
-  useLayoutEffect(() => paintStrip(sky ? 'sky' : 'page'), [sky])
   // Another page is another place: nothing stays open over it.
   useEffect(() => () => showAtEnd(null), [route.cleanPath])
   return (

@@ -1,5 +1,28 @@
 [
   {
+    "id": "v0.2.14",
+    "version": "v0.2.14",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "Nothing Jumps",
+    "intro": "On a phone, Syntax opens with the bar already in its place.",
+    "parts": [
+      {
+        "title": "On a Phone",
+        "points": [
+          {
+            "lead": "A steady start.",
+            "text": "The page's name, the search and the bar stand where they stay while Syntax loads."
+          },
+          {
+            "lead": "Tidier pages.",
+            "text": "Create's tabs fill the screen's width, and a course's page has round corners."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.13",
     "version": "v0.2.13",
     "date": "2026-12-24",

@@ -10,22 +10,20 @@ const ART = {
 
 export type TabArtName = keyof typeof ART
 
-const COLOURS: Record<string, string> = { r: '#ff5d62', R: '#c4304f', y: '#ffc93c', Y: '#eda427', o: '#c97a16', b: '#4c93ff', B: '#2a5fd6', c: '#ffdcb0', w: '#fff4dc' }
-/** The same picture at rest: how strongly each colour shows in the one colour of the bar. */
-const STRENGTH: Record<string, number> = { w: 0.42, c: 0.6, y: 1, r: 1, b: 1, Y: 0.72, R: 0.62, B: 0.62, o: 0.5 }
+/** Each colour of a picture as one shape: neighbours of one colour are one rectangle, so there are no seams. tabs.css colours them. */
+export function tabInks(name: TabArtName): { ink: string; d: string }[] {
+  const inks = new Map<string, string>()
+  ART[name].forEach((row, y) => {
+    for (const { 0: run, 1: ink, index: x } of row.matchAll(/([a-zA-Z])\1*/g)) inks.set(ink!, `${inks.get(ink!) ?? ''}M${x} ${y}h${run.length}v1h-${run.length}z`)
+  })
+  return [...inks].map(([ink, d]) => ({ ink, d }))
+}
 
-/** Neighbours of one colour are one rectangle, so there are few of them and no seams. */
-const drawn = (name: TabArtName, lit: boolean) =>
-  ART[name].flatMap((row, y) =>
-    [...row.matchAll(/([a-zA-Z])\1*/g)].map(({ 0: run, 1: letter, index: x }) => (
-      <rect key={`${x} ${y}`} x={x} y={y} width={run.length} height={1} {...(lit ? { fill: COLOURS[letter!] } : { fill: 'currentColor', fillOpacity: STRENGTH[letter!] })} />
-    )),
-  )
-
-export const TabArt = memo(function TabArt({ name, lit }: { name: TabArtName; lit: boolean }) {
+/** The first frame (index.html) has the same pictures, drawn before any of this is there. */
+export const TabArt = memo(function TabArt({ name }: { name: TabArtName }) {
   return (
-    <svg className={lit ? 'sx-tab-art is-lit' : 'sx-tab-art'} viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
-      {drawn(name, lit)}
+    <svg className="sx-tab-art" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+      {tabInks(name).map(({ ink, d }) => <path key={ink} data-ink={ink} d={d} />)}
     </svg>
   )
 })

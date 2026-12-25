@@ -116,7 +116,7 @@ export const Tabs = memo(function Tabs({ path, open, you, onNavigate }: TabsProp
           onClick={press(id)}
         >
           <span className="sx-tab-icon">
-            {id === 'profile' && you ? <span className="sx-tab-you">{you}</span> : art ? <><TabArt name={art} lit={false} /><TabArt name={art} lit /></> : <TheS />}
+            {id === 'profile' && you ? <span className="sx-tab-you">{you}</span> : art ? <TabArt name={art} /> : <TheS />}
           </span>
           <span className="sx-tab-name">{label}</span>
         </a>

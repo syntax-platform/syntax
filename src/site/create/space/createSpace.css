@@ -77,10 +77,37 @@
     max-width: 100%;
   }
 
+  /* What is connected stands level with the face of the key beside it, not with its side as well. */
+  .sx-space-bar-left {
+    align-self: center;
+    margin-bottom: 4px;
+  }
+
+  .sx-space-page {
+    padding-top: 20px;
+  }
+
   /* A box of its own would leave an empty line where a tab has nothing to say. */
   .sx-space-bar-left:empty,
   .sx-space-bar-right:empty {
     display: none;
+  }
+}
+
+/* As Community's: all of them across a phone. */
+@media (max-width: 639px) {
+  .sx-space-bar-mid {
+    justify-self: stretch;
+  }
+
+  .sx-space-bar-mid :is(.sx-capsule, .sx-capsule-track) {
+    width: 100%;
+  }
+
+  .sx-space-bar-mid .sx-capsule-item {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 4px;
   }
 }
 

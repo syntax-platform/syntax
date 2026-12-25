@@ -160,16 +160,69 @@
   height: 100%;
 }
 
-.sx-tab-art.is-lit {
-  opacity: 0;
+/* At rest every colour is a strength of the bar's own; where you are they are themselves. */
+.sx-tab-art path {
+  fill: currentColor;
 }
 
-.sx-tab[data-lit] .sx-tab-art {
-  opacity: 0;
+.sx-tab-art [data-ink='w'] {
+  fill-opacity: 0.42;
 }
 
-.sx-tab[data-lit] .sx-tab-art.is-lit {
-  opacity: 1;
+.sx-tab-art [data-ink='o'] {
+  fill-opacity: 0.5;
+}
+
+.sx-tab-art [data-ink='c'] {
+  fill-opacity: 0.6;
+}
+
+.sx-tab-art :is([data-ink='R'], [data-ink='B']) {
+  fill-opacity: 0.62;
+}
+
+.sx-tab-art [data-ink='Y'] {
+  fill-opacity: 0.72;
+}
+
+.sx-tab[data-lit] .sx-tab-art path {
+  fill-opacity: 1;
+}
+
+.sx-tab[data-lit] .sx-tab-art [data-ink='r'] {
+  fill: #ff5d62;
+}
+
+.sx-tab[data-lit] .sx-tab-art [data-ink='R'] {
+  fill: #c4304f;
+}
+
+.sx-tab[data-lit] .sx-tab-art [data-ink='y'] {
+  fill: #ffc93c;
+}
+
+.sx-tab[data-lit] .sx-tab-art [data-ink='Y'] {
+  fill: #eda427;
+}
+
+.sx-tab[data-lit] .sx-tab-art [data-ink='o'] {
+  fill: #c97a16;
+}
+
+.sx-tab[data-lit] .sx-tab-art [data-ink='b'] {
+  fill: #4c93ff;
+}
+
+.sx-tab[data-lit] .sx-tab-art [data-ink='B'] {
+  fill: #2a5fd6;
+}
+
+.sx-tab[data-lit] .sx-tab-art [data-ink='c'] {
+  fill: #ffdcb0;
+}
+
+.sx-tab[data-lit] .sx-tab-art [data-ink='w'] {
+  fill: #fff4dc;
 }
 
 /* You: your own picture, with a ring round it when you are there. */
