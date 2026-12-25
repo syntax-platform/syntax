@@ -46,7 +46,7 @@ export function noteFor(reading: LessonReading): NoteWords | null {
   const answer = rightWords && words.length <= SHORT && !PHRASE.test(words) && !(PARTS.has(page.kind) && /, | and /.test(words)) ? rightWords : ''
   // Somebody who worked a puzzle out needs the first step of it, not all of them over their board.
   if (phase === 'right' && page.kind === 'solve-clues') return { tone: 'right', icon: 'tick', title: 'Yes', body: wayIn(why) }
-  if (phase === 'right') return { tone: 'right', icon: 'tick', title: answer ? `Yes, ${answer}` : 'Yes', body: why || note }
+  if (phase === 'right') return { tone: 'right', icon: 'tick', title: answer && !/^(yes|no|true|false)$/i.test(words) ? `Yes, ${answer}` : 'Yes', body: why || note }
   if (phase === 'hint') return { tone: 'wrong', icon: 'turn', title: 'Not Yet', body: note || hint || NO_HINT }
   if (phase === 'reveal') {
     if (page.kind === 'solve-clues') return { tone: 'shown', icon: 'eye', title: "Here's the Answer", body: `${wayIn(why)}\n${COMES_BACK}` }
