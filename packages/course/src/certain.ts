@@ -53,6 +53,7 @@ export function certainFaults(page: PageDoc): Certain[] {
 }
 
 const NOT_ASKED = new Set(['text', 'read-code', 'plot', 'write-code'])
+const ONE_ANSWER = new Set(['choose-one', 'keypad'])
 const askedIn = (page: PageDoc) => `${shownOn(page)}\n${saidIn({ ...page, before: [], input: { ...page.input as object, choices: [], title: undefined } } as unknown as PageDoc)}`.toLowerCase()
 const codeOf = (page: PageDoc) => JSON.stringify([(page.before ?? []).filter(part => 'figure' in part && part.figure.type === 'code'), (page.input as { language?: unknown }).language ? (page.input as { text?: unknown }).text : null])
 const wordsOf = (said: string) => new Set(said.replace(/\d+(?:\.\d+)?/g, ' ').match(/\p{L}+/gu) ?? [])
@@ -67,12 +68,14 @@ const A_SCENE = 8
 
 /** Whether a page asks what the one before it asked: the same thing in other words, or word for word with other numbers. */
 export function askedTwice(before: PageDoc | undefined, page: PageDoc): boolean {
-  if (!before || before.kind !== page.kind || NOT_ASKED.has(page.kind)) return false
+  if (!before || NOT_ASKED.has(before.kind) || NOT_ASKED.has(page.kind)) return false
+  // Picked from a list and then typed is still the same question. Other pairs of kinds ask for other things.
+  if (before.kind !== page.kind && !(ONE_ANSWER.has(before.kind) && ONE_ANSWER.has(page.kind))) return false
   // The same scene around another program is another question, however small the change.
   if (codeOf(before) !== codeOf(page)) return false
   const [one, two] = [askedIn(before), askedIn(page)]
   const [a, b] = [wordsOf(one), wordsOf(two)]
-  if (page.kind === 'keypad' && (two.match(/[\p{L}\d.]+/gu)?.length ?? 0) >= A_SCENE && numbersOf(one) !== numbersOf(two) && one.replace(/\d+(?:\.\d+)?/g, '#') === two.replace(/\d+(?:\.\d+)?/g, '#')) return true
+  if (page.kind === 'keypad' && before.kind === 'keypad' && (two.match(/[\p{L}\d.]+/gu)?.length ?? 0) >= A_SCENE && numbersOf(one) !== numbersOf(two) && one.replace(/\d+(?:\.\d+)?/g, '#') === two.replace(/\d+(?:\.\d+)?/g, '#')) return true
   const both = [...a].filter(word => b.has(word)).length
   return both / (a.size + b.size - both || 1) >= ALIKE && numbersOf(one) === numbersOf(two) && answerOf(before) === answerOf(page)
 }
