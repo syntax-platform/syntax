@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { WEBSITE_URL } from '../core/addresses'
+import { useNoBar } from '../core/theme/colorMode'
 import { TheS } from '../shell/TheS'
 import { FramedWorld } from '../shell/World'
 import { useWideDesk } from '../ui/useMedia'
@@ -10,6 +11,7 @@ import './welcome.css'
 /** The one calm column every sign-in state is drawn in, so nothing moves when the state changes. On a desk one picture stands beside it. */
 export function WelcomeLayout({ children, waiting = false, signedIn = false }: { children: ReactNode; waiting?: boolean; signedIn?: boolean }) {
   const wide = useWideDesk()
+  useNoBar()
   return (
     <main className="sx-wel" data-signed-in={signedIn || undefined} data-testid="welcome">
       {!signedIn && (

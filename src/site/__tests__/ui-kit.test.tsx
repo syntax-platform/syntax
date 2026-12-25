@@ -2,8 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { SiteWithCourses } from './testCourses'
-import { defineMod, registerMod, resetPartsRegistry, tokens, wrap } from '../slots/registry'
-import { TARGETS } from '../slots/targets'
 import { Button, IconButton, Switch, TextInput } from '../ui/action'
 import { CourseCard } from '../ui/card'
 import { CountMark } from '../ui/countMark'
@@ -34,7 +32,6 @@ beforeEach(() => {
   mockMatchMedia()
   localStorage.clear()
   sessionStorage.clear()
-  resetPartsRegistry()
   window.scrollTo = vi.fn()
   vi.spyOn(console, 'info').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -43,11 +40,10 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
-  resetPartsRegistry()
   vi.restoreAllMocks()
 })
 
-describe('Island and CountMark components + part targets', () => {
+describe('Island and CountMark components', () => {
   it('renders Island and IslandHeader with interactive and flush flags', () => {
     render(
       <Island interactive={true} data-testid="test-island">
@@ -61,38 +57,6 @@ describe('Island and CountMark components + part targets', () => {
     expect(el.className).toContain('is-interactive')
     expect(screen.getByText('Section')).toBeTruthy()
     expect(screen.getByText('12').className).toContain('sx-count-mark')
-  })
-
-  it('registers ui.island@1 and ui.count-mark@1 as moddable part targets', () => {
-    expect(TARGETS['ui.island@1']).toBeDefined()
-    expect(TARGETS['ui.island@1'].kind).toBe('part')
-    expect(TARGETS['ui.island@1'].allowTokens).toBe(true)
-    expect(TARGETS['ui.count-mark@1']).toBeDefined()
-    expect(TARGETS['ui.count-mark@1'].kind).toBe('part')
-    expect(TARGETS['ui.count-mark@1'].allowTokens).toBe(true)
-
-    registerMod(
-      defineMod({
-        id: 'mod.ui-restyle',
-        name: 'UI Restyle',
-        contributions: [
-          tokens('ui.island@1', { '--sx-tab-line': 'rgb(20, 40, 80)' }),
-          wrap('ui.count-mark@1', ({ children }) => (
-            <span data-testid="wrapped-count">{children}</span>
-          )),
-        ],
-      }),
-    )
-
-    render(
-      <Island data-testid="modded-island">
-        <CountMark>39</CountMark>
-      </Island>,
-    )
-
-    const partScope = screen.getByTestId('modded-island').closest('[data-part-id="ui.island@1"]')
-    expect(partScope).toBeTruthy()
-    expect(screen.getByTestId('wrapped-count').textContent).toBe('39')
   })
 })
 
@@ -118,20 +82,6 @@ describe('Dev-only #/dev/ui route', () => {
 })
 
 describe('UA1 shared parts (action, menu, card, state, lane, countMark, dialog)', () => {
-  it('registers all new ui.*@1 part targets with token support', () => {
-    for (const id of [
-      'ui.action@1',
-      'ui.menu@1',
-      'ui.card@1',
-      'ui.state@1',
-      'ui.lane@1',
-    ] as const) {
-      expect(TARGETS[id]).toBeDefined()
-      expect(TARGETS[id].kind).toBe('part')
-      expect(TARGETS[id].allowTokens).toBe(true)
-    }
-  })
-
   it('renders CountMark with numeric value, accessible label, and 1.5px SVG outline', () => {
     render(<CountMark value={37} label="37 courses" data-testid="cm-37" />)
     const el = screen.getByTestId('cm-37')

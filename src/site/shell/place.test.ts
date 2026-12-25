@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cameByHand, goBack, openHome, parentOf, setMover, useHomeOpen, useSitePlace } from './place'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { goBack, openHome, parentOf, useHomeOpen, useSitePlace } from './place'
 import { wayBetween } from './travel'
 
 const here = () => renderHook(() => ({ path: useSitePlace()[0], go: useSitePlace()[1] as (to: string, options?: object) => void, open: useHomeOpen() })).result
@@ -63,54 +63,6 @@ describe('The way back', () => {
     expect(parentOf('/community/course/a')).toBe('/community')
     expect(parentOf('/community')).toBe('/')
     expect(parentOf('/library')).toBe('/')
-  })
-})
-
-describe('A step the browser has drawn itself', () => {
-  const mover = vi.fn((_to: string, show: () => void) => show())
-  /** A step back to the Library, as the browser tells of it. */
-  const step = (drawn?: boolean) => act(() => {
-    // Not the page's own one, which tells of itself.
-    History.prototype.replaceState.call(window.history, { steps: 0 }, '', '/library')
-    const event = new PopStateEvent('popstate')
-    if (drawn !== undefined) Object.defineProperty(event, 'hasUAVisualTransition', { value: drawn })
-    window.dispatchEvent(event)
-  })
-  beforeEach(() => {
-    act(() => window.history.replaceState({ steps: 0 }, '', '/library'))
-    setMover(mover)
-  })
-  afterEach(() => {
-    setMover(null)
-    vi.unstubAllGlobals()
-  })
-
-  it('is shown at once, and any other one moves', () => {
-    const place = here()
-    act(() => place.current.go('/community'))
-    mover.mockClear()
-    step(true)
-    expect(place.current.path).toBe('/library')
-    expect(mover).not.toHaveBeenCalled()
-    expect(cameByHand()).toBe(true)
-    act(() => place.current.go('/community'))
-    expect(cameByHand()).toBe(false)
-    step(false)
-    expect(mover).toHaveBeenCalledOnce()
-  })
-
-  it('in a Safari that does not say so is every step but the ones Syntax asked for', async () => {
-    vi.stubGlobal('GestureEvent', class {})
-    const place = here()
-    act(() => place.current.go('/community'))
-    mover.mockClear()
-    step()
-    expect(place.current.path).toBe('/library')
-    expect(mover).not.toHaveBeenCalled()
-    act(() => place.current.go('/community'))
-    act(() => goBack(vi.fn()))
-    await waitFor(() => expect(place.current.path).toBe('/library'))
-    expect(mover).toHaveBeenCalledOnce()
   })
 })
 

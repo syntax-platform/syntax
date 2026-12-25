@@ -1,23 +1,13 @@
-import { useId, useRef } from 'react'
-import { BookOpen, Bug, Layers, Newspaper, Plus, Settings, Terminal, type LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { BookOpen, Bug, ChevronRight, Layers, Newspaper, Plus, Settings, Terminal, type LucideIcon } from 'lucide-react'
 import { setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
 import { openLogViewer } from '../core/dev/logViewerControl'
 import { routePreloadProps } from '../frame/routePreload'
 import type { ColorModePreference } from '../core/theme/colorMode'
-import { IconButton } from '../ui/action'
-import { MenuItem, MenuPanel } from '../ui/menu'
-import { quietFocus } from '../ui/quietFocus'
+import { ThemeChoice } from '../core/theme/ThemeChoice'
+import { IconButton, Switch } from '../ui/action'
 import { hideAtEnd, showAtEnd, useAtEnd } from './barEnd'
-import { QuickSettings } from './QuickSettings'
-import './barPanel.css'
-
-const PLACES: ReadonlyArray<{ path: string; label: string; icon: LucideIcon }> = [
-  { path: '/whats-new', label: "What's New", icon: Newspaper },
-  { path: '/settings/courses', label: 'Your Courses', icon: BookOpen },
-  { path: '/add', label: 'Add Tools or Files', icon: Plus },
-  { path: '/settings', label: 'All Settings', icon: Settings },
-]
-const ICON = { size: 18, strokeWidth: 1.9, 'aria-hidden': true } as const
+import './shellMenu.css'
 
 export interface ShellMenuModel {
   colorMode: ColorModePreference
@@ -30,78 +20,101 @@ export interface ShellMenuModel {
   showStates?: boolean
 }
 
-type Then = (act: () => void) => () => void
+/** Closes the panel, then does it. */
+export const andClose = (act: () => void) => () => {
+  showAtEnd(null)
+  act()
+}
 
-/** What only a builder sees at the foot of a menu. */
-export function BuilderTools({ menu, then }: { menu: ShellMenuModel; then: Then }) {
+export type Navigate = (path: string) => void
+
+export function MenuPlace({ path, icon: Icon, testId, onNavigate, all = false, children }: {
+  path: string
+  icon: LucideIcon
+  testId: string
+  onNavigate: Navigate
+  /** The way to all of what stands over it. */
+  all?: boolean
+  children: ReactNode
+}) {
+  return (
+    <button type="button" className={`sx-sm-item${all ? ' is-all' : ''}`} data-testid={testId} {...routePreloadProps(path)} onClick={andClose(() => onNavigate(path))}>
+      <Icon size={20} strokeWidth={1.9} aria-hidden="true" />
+      {children}
+      {all && <ChevronRight size={18} strokeWidth={2.2} aria-hidden="true" />}
+    </button>
+  )
+}
+
+/** The settings changed most, with the way to all of them. */
+export function QuickSettings({ menu, onNavigate }: { menu: ShellMenuModel; onNavigate: Navigate }) {
+  return (
+    <section className="sx-sm-part" aria-label="Quick Settings" data-testid="quick-settings">
+      <h3 className="sx-sm-title">Quick Settings</h3>
+      <div className="sx-sm-choice">
+        <span className="sx-sm-label">Theme</span>
+        <ThemeChoice wide value={menu.colorMode} onChange={menu.onColorMode} testId="quick-theme" />
+      </div>
+      <label className="sx-sm-row">
+        <span className="sx-sm-label">Sounds</span>
+        <Switch checked={menu.soundOn} onCheckedChange={menu.onSound} ariaLabel="Sounds" data-testid="quick-sound" />
+      </label>
+      <MenuPlace path="/settings" icon={Settings} testId="quick-all-settings" onNavigate={onNavigate} all>All Settings</MenuPlace>
+    </section>
+  )
+}
+
+/** What only a builder sees, at the foot. */
+export function BuilderTools({ menu }: { menu: ShellMenuModel }) {
+  if (!menu.showStates && !menu.showLogs) return null
+  const tool = (label: string, Icon: LucideIcon, act: () => void, testId?: string) => (
+    <button type="button" data-testid={testId} onClick={andClose(act)}>
+      <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
+      {label}
+    </button>
+  )
+  return (
+    <div className="sx-sm-part sx-sm-tools">
+      {import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && tool('Report', Bug, () => window.dispatchEvent(new Event('syntax-report')))}
+      {menu.showStates && tool('States', Layers, () => setDevStatesMenuOpen(true), 'site-menu-states')}
+      {menu.showLogs && tool('Logs', Terminal, openLogViewer, 'site-menu-logs')}
+    </div>
+  )
+}
+
+/** A computer's menu: the places nothing else on the screen leads to, and under them the settings changed most. */
+export function MenuParts({ menu, onNavigate }: { menu: ShellMenuModel; onNavigate: Navigate }) {
   return (
     <>
-      {import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && <MenuItem icon={<Bug {...ICON} />} onSelect={then(() => window.dispatchEvent(new Event('syntax-report')))}>Report</MenuItem>}
-      {menu.showStates && <MenuItem icon={<Layers {...ICON} />} testId="site-menu-states" onSelect={then(() => setDevStatesMenuOpen(true))}>States</MenuItem>}
-      {menu.showLogs && <MenuItem icon={<Terminal {...ICON} />} testId="site-menu-logs" onSelect={then(openLogViewer)}>Logs</MenuItem>}
+      <nav className="sx-sm-part" aria-label="Menu">
+        <MenuPlace path="/whats-new" icon={Newspaper} testId="shell-menu-whats-new" onNavigate={onNavigate}>What's New</MenuPlace>
+        <MenuPlace path="/settings/courses" icon={BookOpen} testId="shell-menu-courses" onNavigate={onNavigate}>Your Courses</MenuPlace>
+        <MenuPlace path="/add" icon={Plus} testId="shell-menu-add" onNavigate={onNavigate}>Add a Course</MenuPlace>
+      </nav>
+      <QuickSettings menu={menu} onNavigate={onNavigate} />
+      <BuilderTools menu={menu} />
     </>
   )
 }
 
-/**
- * A computer's menu, on the bar's own ground (barPanel.css): the places nothing else on the screen leads to, and the
- * settings changed most.
- */
-export function ShellMenu({ menu, onNavigate }: {
-  menu: ShellMenuModel
-  onNavigate: (path: string) => void
-}) {
+export function MenuButton() {
   const open = useAtEnd('menu')
-  const button = useRef<HTMLButtonElement>(null)
-  const id = useId()
-  const then: Then = act => () => {
-    hideAtEnd('menu')
-    act()
-  }
   return (
-    <>
-      <IconButton
-        ref={button}
-        className="sx-site-menu-trigger"
-        data-line=""
-        aria-label="Menu"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        data-open={open || undefined}
-        data-testid="site-menu-trigger"
-        onClick={() => (open ? hideAtEnd('menu') : showAtEnd('menu'))}
-      >
-        <span className="sx-pancake" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </span>
-      </IconButton>
-      <MenuPanel
-        open={open}
-        onClose={back => {
-          hideAtEnd('menu')
-          if (back) quietFocus(button.current)
-        }}
-        ariaLabel="Menu"
-        id={id}
-        initialFocus="panel"
-        anchorRef={button}
-        testId="shell-menu"
-        className="sx-bar-panel"
-        drops
-      >
-        <QuickSettings menu={menu} />
-        <div className="sx-bar-keys is-list">
-          {PLACES.map(place => (
-            <MenuItem key={place.path} icon={<place.icon {...ICON} />} testId={`shell-menu-${place.path.split('/').pop()}`} onSelect={then(() => onNavigate(place.path))} {...routePreloadProps(place.path)}>
-              {place.label}
-            </MenuItem>
-          ))}
-        </div>
-        {(menu.showStates || menu.showLogs) && <div className="sx-bar-foot"><BuilderTools menu={menu} then={then} /></div>}
-      </MenuPanel>
-    </>
+    <IconButton
+      className="sx-site-menu-trigger"
+      data-line=""
+      aria-label="Menu"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      data-open={open || undefined}
+      data-testid="site-menu-trigger"
+      onClick={() => (open ? hideAtEnd('menu') : showAtEnd('menu'))}
+    >
+      <span className="sx-pancake" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </span>
+    </IconButton>
   )
 }

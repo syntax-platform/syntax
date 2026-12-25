@@ -4,7 +4,7 @@
   --notch-round: 22px;
   --notch-ear: 14px;
   /* Never so large, whatever the size of text is set to, that the row would reach the ends of the bar. */
-  --place-size: min(clamp(1.5rem, 0.95rem + 0.9vw, 2.125rem), 2.45vw);
+  --place-size: min(clamp(1.5rem, 0.95rem + 0.9vw, 2.125rem), 2.72vw);
   padding-top: var(--sx-bar-room);
 }
 
@@ -61,110 +61,91 @@
   pointer-events: auto;
 }
 
-/* ---- Its start: the name of Syntax, the same everywhere, and further in the page's own name beside it ---- */
+/* ---- Its start: the name of Syntax on an open Home, the S on a page, and further in the way back with the page's name ---- */
 .sx-shell-start {
+  gap: 6px;
+  padding-inline: calc(var(--sx-shell-pad) - 7px);
+  border-bottom-left-radius: 0;
+}
+
+.sx-shell-start:is([data-at='open'], [data-at='closed'], [data-at='away']) {
   position: absolute;
   left: 0;
-  /* The name draws its own ground, so that a page's name can come out from under it. */
-  padding: 0;
-  background: none;
-  transition: transform var(--sx-move);
+  transition: transform var(--sx-travel) var(--sx-ease-place);
+}
+
+.sx-shell-start[data-at='away'] {
+  visibility: hidden;
 }
 
 .sx-shell-start::before,
-.sx-shell-start::after,
 .sx-shell-tools::after {
   display: none;
 }
 
 /* Home is closed: it goes out by the side it stands on. */
 .sx-shell-start[data-at='closed'] {
-  visibility: hidden;
+  opacity: 0;
   transform: translateX(calc(-100% - var(--notch-ear)));
+  transition: transform var(--sx-travel) var(--sx-ease-place), opacity 0s var(--sx-travel);
 }
 
-:root:is([data-travel='sheet'], [data-travel='turn']) .sx-shell-start {
-  visibility: visible;
-}
-
-/* Its S is as high as the capitals of the row, and stands on their line. */
-.sx-shell-word {
-  --mark-size: 0.74em;
-  --line-in: var(--sx-shell-pad);
+.sx-shell-start > :is(a, button) {
   display: flex;
+  flex: none;
+  gap: 9px;
   align-items: center;
-  height: var(--notch-high);
-  margin-top: calc(-1 * env(safe-area-inset-top, 0px));
-  padding: env(safe-area-inset-top, 0px) var(--sx-shell-pad) 0;
-  border-bottom-left-radius: 0;
+  align-self: stretch;
+  width: auto;
+  height: auto;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
   color: var(--sx-world-ink);
-  font-size: var(--place-size);
-  line-height: 1.2;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-.sx-shell-word > .sx-shell-edge,
-.sx-shell-name > .sx-shell-edge {
-  position: absolute;
-  top: 0;
-  left: 100%;
-  width: var(--notch-ear);
-  height: var(--notch-ear);
-  background: radial-gradient(circle at 100% 100%, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
+.sx-shell-start > :is(a, button):focus-visible,
+.sx-dock :is(.sx-place, .sx-dock-house):focus-visible {
+  outline: 3px solid var(--sx-accent);
+  outline-offset: -7px;
+}
+
+.sx-shell-mark {
+  --mark-size: 34px;
+  --line-in: 7px;
+}
+
+/* A name beside the names of the row: their size, their line, its S as high as their capitals. */
+.sx-shell-word {
+  --mark-size: 0.74em;
+  --line-in: 9px;
+  font-size: var(--place-size);
+  line-height: 1.2;
 }
 
 .sx-shell-word > .sx-word {
   position: relative;
   /* From the middle of a line of text to its baseline. */
   top: 0.055em;
-}
-
-.sx-shell-word:focus-visible,
-.sx-dock .sx-places > a:focus-visible {
-  outline: 3px solid var(--sx-accent);
-  outline-offset: -7px;
+  margin-inline: 2px;
 }
 
 .sx-shell-name {
-  /* As far under the name of Syntax as the corner of that is round. */
-  --under: var(--notch-round);
-  position: absolute;
-  z-index: -1;
-  top: 0;
-  left: calc(100% - var(--under));
-  display: flex;
-  align-items: center;
-  height: var(--notch-high);
-  padding: env(safe-area-inset-top, 0px) 20px 0 calc(var(--under) + 4px);
-  border-radius: 0 0 var(--notch-round);
-  background: var(--sx-notch);
-  color: var(--sx-notch-rest);
+  align-self: center;
+  padding: 0 10px 0 7px;
+  overflow: hidden;
   font-size: 1.1875rem;
   font-weight: 650;
   letter-spacing: -0.02em;
-  white-space: nowrap;
-  transition: transform var(--sx-move);
-}
-
-.sx-shell-name > span {
-  max-width: calc(50vw - 9.2 * var(--place-size) - 260px);
-  overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* Nothing of it is left to see but its round corner, which lies on the other's. */
-.sx-shell-name[data-in] {
-  visibility: hidden;
-  transform: translateX(calc(-100% + var(--under)));
-}
-
-:root[data-travel='sheet'] .sx-shell-name {
-  visibility: visible;
-}
-
-/* Between the name of Syntax and the row there is no room for the page's. */
-@media (min-width: 900px) and (max-width: 1199px) {
+/* Between the S and the row there is no room for the page's name. */
+@media (min-width: 900px) and (max-width: 1079px) {
   .sx-shell-name {
     display: none;
   }
@@ -191,11 +172,6 @@
   background: none;
   box-shadow: none;
   color: inherit;
-}
-
-/* Nothing of an extension is on it. */
-.sx-bar-end-slot:empty {
-  display: none;
 }
 
 /* Signed out this is all there is at the end of the bar: words on the ground, as the places are. */
@@ -252,43 +228,23 @@
     background-color: var(--sx-notch);
   }
 
-  /* On a page so little would show between the two ends that they are one ground, across the window. It and the page's name
-     hang from the top edge: on the way to Home they go out by it, and leave the end that is always there. */
-  .sx-shell-bar::before {
+  /* On a page so little would show between the two ends that they are one ground, across the window. */
+  .sx-shell-bar[data-at='page']::before {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: 0 0 var(--notch-round) var(--notch-round);
     background: var(--sx-notch);
     box-shadow: 0 0 0 0.8px color-mix(in srgb, var(--sx-notch-full) 10%, transparent);
-  }
-
-  .sx-shell-bar[data-at='page']::before {
     pointer-events: auto;
   }
 
-  .sx-shell-bar::before,
-  .sx-hand-start {
-    transition: transform var(--sx-move);
-  }
-
-  .sx-shell-bar[data-at='home']::before,
-  .sx-shell-bar[data-at='home'] > .sx-hand-start {
-    visibility: hidden;
-    transform: translateY(calc(-100% - 2px));
-  }
-
-  :root[data-travel='sheet'] .sx-shell-bar[data-at='home']::before,
-  :root[data-travel='sheet'] .sx-shell-bar[data-at='home'] > .sx-hand-start {
-    visibility: visible;
-  }
-
-  /* The name stays where it is while search or a menu comes down behind it. */
-  :root:not([data-travel='sheet']) .sx-shell-bar[data-at='page'] > .sx-shell-tools {
+  /* The name stays where it is while search comes down behind it. */
+  .sx-shell-bar[data-at='page'] > .sx-shell-tools {
     background: none;
   }
 
-  :root:not([data-travel='sheet']) .sx-shell-bar[data-at='page'] > .sx-shell-tools::before {
+  .sx-shell-bar[data-at='page'] > .sx-shell-tools::before {
     display: none;
   }
 
@@ -353,5 +309,11 @@
 
   .sx-shell .sx-library-list {
     padding-bottom: calc(var(--sx-row-room) + 36px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-shell-start[data-at] {
+    transition: none;
   }
 }

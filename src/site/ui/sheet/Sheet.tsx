@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
-import { Part } from '../../slots/Part'
 import { usePhone } from '../useMedia'
 import { bringToFront, closeCard, forgetCard, holds, openCard, stackOf, usePile } from './pile'
 import { holdPage, openerNow, pileHost } from './pileHost'
@@ -16,9 +15,9 @@ export interface SheetProps {
   testId?: string
   /**
    * On a desk, while it is open alone: 'reading' for a sheet of words, 'wide' for a whole screen's worth, 'gallery' for wide
-   * collections like Accolades. In a pile all are one size.
+   * collections like Accolades, and 'side' for one that slides out from the top right. In a pile all are one size.
    */
-  width?: 'normal' | 'reading' | 'wide' | 'gallery'
+  width?: 'normal' | 'reading' | 'wide' | 'gallery' | 'side'
   /** For a sheet whose choices show on the page behind it: it stands aside and the page stays bright. */
   aside?: boolean
   /**
@@ -107,6 +106,7 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
       data-sheet-id={id}
       data-width={question ? undefined : width}
       data-stacks={stacks || undefined}
+      data-side={width === 'side' || undefined}
       data-aside={aside || undefined}
       data-behind={(behind && stacks && stackOf(pile).at(-1)?.id !== id) || undefined}
       data-art={art ? '' : undefined}
@@ -116,7 +116,7 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
       <div className="sx-sheet-box">
         <div className="sx-sheet-inside" inert={behind}>
           <div className="sx-sheet-handle" data-testid="sheet-handle" />
-          <Part id={question ? 'ui.dialog@1' : 'ui.sheet@1'} model={{ open, title, isPhone: phone }} className="sx-part-token-scope sx-sheet-part">
+          <div className="sx-sheet-part">
             <div className="sx-sheet-head">
               {art && <div className="sx-sheet-art" aria-hidden="true">{art}</div>}
               <h2 id={titleId} className="sx-sheet-title">{title}</h2>
@@ -132,7 +132,7 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
               </div>
             </div>
             {footer && <div className="sx-sheet-foot">{footer}</div>}
-          </Part>
+          </div>
         </div>
         {open && stacks && (
           <button

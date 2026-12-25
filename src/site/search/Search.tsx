@@ -7,7 +7,6 @@ import { logInfo, logWarn } from '../core/log'
 import { getNextLessonForCourse, useSiteCourses } from '../courses'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { LessonPicture } from '../pixelCards/LessonTile'
-import { Slot } from '../slots/Part'
 import { hideAtEnd, showAtEnd, useAtEnd } from '../shell/barEnd'
 import { moving } from '../shell/travel'
 import { quietFocus } from '../ui/quietFocus'
@@ -24,7 +23,7 @@ const PLACES: ReadonlyArray<{ id: string; title: string; path: string; also: str
   { id: 'profile', title: 'Profile', path: '/profile', also: 'progress statistics accolades streak account name picture', icon: UserRound },
   { id: 'settings', title: 'Settings', path: '/settings', also: 'preferences options sound colours', icon: Settings },
   { id: 'courses', title: 'Your Courses', path: '/settings/courses', also: 'manage turn off remove tools extensions', icon: Blocks },
-  { id: 'add', title: 'Add Tools or Files', path: '/add', also: 'course file link install import upload', icon: Plus },
+  { id: 'add', title: 'Add a Course', path: '/add', also: 'course file link install import upload', icon: Plus },
 ]
 const ICONS = new Map(PLACES.map(place => [place.id, place.icon]))
 
@@ -229,7 +228,6 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
                 <button type="button" onClick={() => choose({ kind: 'place', id: 'community', title: 'Community', path: '/community' })}>Look on Community</button>
               </div>
             )}
-            <Slot id="search.results.end@1" model={{ query: words.trim() }} className="sx-find-slot" />
             </div>
           </div>
         </div>

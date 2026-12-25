@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { logInfo, logWarn } from '../core/log'
 
-/** The lines under the bar that say something is off: no connection, or Syntax started without its tools. */
-export function SiteStatusStrips({ startedWithoutExtensions, onNavigate }: { startedWithoutExtensions: boolean; onNavigate: (path: string) => void }) {
+/** The line under the bar that says something is off: no connection. */
+export function SiteStatusStrips() {
   const [isOffline, setIsOffline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine === false : false,
   )
@@ -25,33 +25,12 @@ export function SiteStatusStrips({ startedWithoutExtensions, onNavigate }: { sta
     }
   }, [])
 
+  if (!isOffline) return null
   return (
-    <>
-      {isOffline && (
-        <div className="sx-status-strip" role="status" data-testid="offline-strip">
-          <div className="sx-status-strip-inner">
-            <span>You&apos;re offline. Courses on this device still work.</span>
-          </div>
-        </div>
-      )}
-
-      {startedWithoutExtensions && (
-        <div className="sx-status-strip" role="status" data-testid="safe-mode-strip">
-          <div className="sx-status-strip-inner">
-            <span>Syntax couldn&apos;t start with your tools, so it started without them.</span>
-            <a
-              href="/settings/courses"
-              className="sx-status-strip-action"
-              onClick={event => {
-                event.preventDefault()
-                onNavigate('/settings/courses')
-              }}
-            >
-              See Your Courses
-            </a>
-          </div>
-        </div>
-      )}
-    </>
+    <div className="sx-status-strip" role="status" data-testid="offline-strip">
+      <div className="sx-status-strip-inner">
+        <span>You&apos;re offline. Courses on this device still work.</span>
+      </div>
+    </div>
   )
 }

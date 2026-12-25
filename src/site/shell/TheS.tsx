@@ -63,15 +63,6 @@ const drawn = (grows: boolean) => (
 const PLAIN = drawn(false)
 const GROWS = drawn(true)
 
-/** The lower half alone, in the box of the whole S: in a hand it is what makes the way to Home whole (row/Row.tsx). */
-export function LowerHalf() {
-  return (
-    <span className="sx-lower-half" aria-hidden="true">
-      <Ink side="right" />
-    </span>
-  )
-}
-
 /**
  * The S on its own thin ground (places.css), which goes with it everywhere, so it reads on any part of the landscape. It
  * is two halves, so it can open: Home slides them apart and its places stand between them. `--mark-size` is its width.

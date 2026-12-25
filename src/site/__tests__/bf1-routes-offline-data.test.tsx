@@ -133,9 +133,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     const onNavigate = vi.fn()
     render(
       <AddPage
-        catalogStatus="ready"
         isOffline={false}
-        onRetryCatalog={() => {}}
         onNavigate={onNavigate}
       />,
     )

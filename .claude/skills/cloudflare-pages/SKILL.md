@@ -11,7 +11,7 @@ license: Apache-2.0
 
 # Cloudflare Pages in Syntax
 
-Adapted from the official Cloudflare agent skill (`cloudflare/skills`: `wrangler`, Apache-2.0 License). Tailored to Syntax's Cloudflare Pages projects and `syntax1.one` domain setup.
+Adapted from the official Cloudflare agent skill (`cloudflare/skills`: `wrangler`, Apache-2.0 License). Tailored to Syntax's Cloudflare Pages projects and `syntax1.one` domain setup. For anything not covered here, get Cloudflare's own skills from https://github.com/cloudflare/skills.
 
 ## Syntax Cloudflare Pages projects
 

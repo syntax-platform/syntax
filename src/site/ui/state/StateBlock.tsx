@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { Part } from '../../slots/Part'
 import { Key } from '../key'
 import './state.css'
 
@@ -66,27 +65,25 @@ export function StateBlock({
     .join(' ')
 
   return (
-    <Part id="ui.state@1" model={{ kind: typeof art === 'string' ? art : 'custom', compact }}>
-      <div className={classes} role={role} data-testid={testId}>
-        {artNode}
-        <h2 className="sx-state-title">{title}</h2>
-        {description && <p className="sx-state-description">{description}</p>}
-        {(primaryAction || secondaryAction) && (
-          <div className="sx-state-actions">
-            {/* Raised keys, as everywhere else: the one way forward in ink, a second one quiet beside it. */}
-            {primaryAction && (
-              <Key size="small" width="words" data-testid={primaryAction.testId} onClick={primaryAction.onClick}>
-                {primaryAction.label}
-              </Key>
-            )}
-            {secondaryAction && (
-              <Key size="small" width="words" tone="quiet" data-testid={secondaryAction.testId} onClick={secondaryAction.onClick}>
-                {secondaryAction.label}
-              </Key>
-            )}
-          </div>
-        )}
-      </div>
-    </Part>
+    <div className={classes} role={role} data-testid={testId}>
+      {artNode}
+      <h2 className="sx-state-title">{title}</h2>
+      {description && <p className="sx-state-description">{description}</p>}
+      {(primaryAction || secondaryAction) && (
+        <div className="sx-state-actions">
+          {/* Raised keys, as everywhere else: the one way forward in ink, a second one quiet beside it. */}
+          {primaryAction && (
+            <Key size="small" width="words" data-testid={primaryAction.testId} onClick={primaryAction.onClick}>
+              {primaryAction.label}
+            </Key>
+          )}
+          {secondaryAction && (
+            <Key size="small" width="words" tone="quiet" data-testid={secondaryAction.testId} onClick={secondaryAction.onClick}>
+              {secondaryAction.label}
+            </Key>
+          )}
+        </div>
+      )}
+    </div>
   )
 }

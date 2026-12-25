@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { logWarn } from '../log'
 
 export type ColorModePreference = 'system' | 'light' | 'dark'
@@ -38,10 +38,28 @@ export function applyColorMode(pref: ColorModePreference): ResolvedColorMode {
     document.documentElement.dataset.theme = resolved
     document.documentElement.dataset.colorMode = pref
     document.documentElement.style.colorScheme = resolved
-    // The phone's own strip over the page is one with the bar under it (--sx-notch).
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#0d0a26' : '#ffffff')
+    paintStrip()
   }
   return resolved
+}
+
+/** The phone's own strip over the page is one with what is under it: the bar (--sx-notch), or the page where there is none. */
+function paintStrip(): void {
+  const { theme, noBar } = document.documentElement.dataset
+  const color = theme !== 'dark' ? '#ffffff' : noBar === undefined ? '#0d0a26' : '#111215'
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
+}
+
+/** For a screen that stands without the bar, for as long as it is there. */
+export function useNoBar(): void {
+  useLayoutEffect(() => {
+    document.documentElement.dataset.noBar = ''
+    paintStrip()
+    return () => {
+      delete document.documentElement.dataset.noBar
+      paintStrip()
+    }
+  }, [])
 }
 
 export function writeColorModePreference(next: ColorModePreference): boolean {

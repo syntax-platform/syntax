@@ -3,7 +3,7 @@ title: How Syntax Is Built
 description: The parts of the code and the rules between them.
 ---
 
-Syntax is one repository with four parts. Each has one job.
+This repository has four parts. Each has one job.
 
 | Folder | What it is |
 |---|---|
@@ -12,7 +12,7 @@ Syntax is one repository with four parts. Each has one job.
 | `server` | The course server: keeps each course as one checked document with a log of changes, and lets people and AIs sign in. |
 | `website` | The website: the landing page and the changelog. Astro, with almost no script. |
 
-Syntax's own courses are files in `courses/`. These docs are in `docs/`.
+Syntax's own courses are files in `courses/`, fetched by `npm ci`. How an AI app reaches Syntax (the MCP) is written in a repository of its own, and the server runs its two released versions from `server/mcp/`.
 
 ## One Way to Do Each Thing
 
@@ -26,14 +26,10 @@ Syntax's own courses are files in `courses/`. These docs are in `docs/`.
 
 **One list of changes.** `src/site/whatsNew/updates.json` is the app's What's New and the website's changelog, one entry for each version ([how to write one](../running/releases.md#write-what-is-new)).
 
-## Extensions
-
-A course, a tool or a change to Syntax is real code, like a mod in a game. The places an extension can plug into are in `src/site/slots`. Whatever an extension does, core Syntax keeps working: a part that breaks is replaced by what Syntax would have shown there, and the failure is reported.
-
 ## Pop-ups on a Phone
 
 Every sheet, menu and dialog closes with a swipe down on a phone. Use `Sheet`, `MenuPanel`, `Dialog` or `ConfirmDialog` from `src/site/ui`, which already do it. A test fails on a pop-up drawn any other way.
 
 ## Where Decisions Are Kept
 
-`plan/` holds the vision and the decisions that still bind, each with its reason. `AGENTS.md` is the short version for anyone, person or AI, about to change the code.
+`plan/` holds the vision and the decisions that still bind, each with its reason. [Words](../words.md) says what the owner's words mean on screen. `AGENTS.md` is the short version for anyone, person or AI, about to change the code.

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
-import { Slot } from '../slots/Part'
 import type { CourseArtKind, CourseCoverHue, CourseProgressState } from '../library/libraryModel'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { useShownTheme } from '../core/theme/colorMode'
@@ -27,7 +26,6 @@ export interface CourseCoverProps {
   isOffline?: boolean
   justAdded?: boolean
   size?: 'card' | 'lead'
-  showBadgeSlot?: boolean
   showProgressLine?: boolean
   animateFromPercent?: number | null
 }
@@ -47,7 +45,6 @@ export function CourseCover({
   isOffline = false,
   justAdded = false,
   size = 'card',
-  showBadgeSlot = true,
   showProgressLine,
   animateFromPercent = null,
 }: CourseCoverProps) {
@@ -107,16 +104,6 @@ export function CourseCover({
         still
         className={mutedArt ? 'sx-lib-cover-art is-muted' : 'sx-lib-cover-art'}
       />
-
-      {showBadgeSlot && (
-        <div className="sx-lib-card-badge-anchor">
-          <Slot
-            id="library.card.badge@1"
-            model={{ course }}
-            className="sx-lib-card-badge-slot"
-          />
-        </div>
-      )}
 
       {state === 'finished' && (
         <span className="sx-lib-done-badge" aria-hidden="true" data-testid="course-done-tick">

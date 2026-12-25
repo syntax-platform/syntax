@@ -61,18 +61,13 @@ let closing = false
 let mover: Mover | null = null
 /** The last move went through the history, so the page returns to how far down it was. */
 let returned = false
-/** The last move was a swipe that the browser drew itself, so nothing of ours may play on top of it. */
-let byHand = false
-/** The way back was asked for by Syntax, such as with the arrow in the bar, and not by the browser. */
-let asked = false
 /** The page that stays under Home while its ground goes down (travel.ts). */
 let under: UnderPlace | null = null
 const depths = new Map<number, number>()
 const watchers = new Set<() => void>()
 
-function show(next: Place, back = false, hand = false) {
+function show(next: Place, back = false) {
   returned = back
-  byHand = hand
   if (next.path !== '/') under = null
   shown = next
   for (const watch of watchers) watch()
@@ -110,39 +105,26 @@ export function openHome(open: boolean): void {
   if (open) pushOpenHome()
   else if (entry().opened) {
     closing = true
-    asked = true
     window.history.back()
   } else window.history.replaceState({ steps: shown.steps } satisfies Entry, '', window.location.href)
-}
-
-export const cameByHand = (): boolean => byHand
-
-/**
- * Whether the browser has already drawn this step back or forward. An older Safari does not say, so there every one that
- * Syntax did not ask for counts as a swipe.
- */
-function drawnByBrowser(event: PopStateEvent): boolean {
-  const ours = asked
-  asked = false
-  return !ours && ((event.hasUAVisualTransition as boolean | undefined) ?? 'GestureEvent' in window)
 }
 
 export const useHomeOpen = (): boolean => useSyncExternalStore(watch, () => shown.open, () => false)
 
 function onAddress(event: Event) {
   const next = read()
-  const drawn = event.type === 'popstate' && drawnByBrowser(event as PopStateEvent)
   if (closing && event.type === 'popstate') {
     closing = false
     if (shown.open && next.path === '/') return pushOpenHome()
   }
   // Whatever else writes the address keeps count of the way back too.
   if (event.type !== 'popstate' && entry().steps === undefined) next.steps = shown.steps + (event.type === 'pushState' ? 1 : 0)
-  if (event.type !== 'popstate' || next.path === shown.path) return show(next, false, drawn)
+  if (event.type !== 'popstate' || next.path === shown.path) return show(next)
   const back = next.steps < shown.steps
   depths.set(shown.steps, window.scrollY)
-  const arrive = () => show(next, true, drawn)
-  if (!mover || drawn) arrive()
+  const arrive = () => show(next, true)
+  // A swipe on an iPhone has already shown the move by the time the page hears of it.
+  if (!mover || (event as PopStateEvent).hasUAVisualTransition) arrive()
   else mover(next.path + next.search, arrive, back)
 }
 
@@ -181,10 +163,8 @@ export const usePageUnder = (): string | null => useSyncExternalStore(watch, () 
 
 /** Back to the page of Syntax you came from, or `otherwise` when this is the first one. */
 export function goBack(otherwise: () => void): void {
-  if (shown.steps > 0) {
-    asked = true
-    window.history.back()
-  } else otherwise()
+  if (shown.steps > 0) window.history.back()
+  else otherwise()
 }
 
 /** How far down this page was when it was left, when Back or Forward brought you to it again. */

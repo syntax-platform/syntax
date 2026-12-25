@@ -1,5 +1,59 @@
 [
   {
+    "id": "v0.2.32",
+    "version": "v0.2.32",
+    "date": "2026-12-25",
+    "name": "The Menu Is Back",
+    "intro": "Menu is the calm panel at the side again, and Profile matches it.",
+    "banner": {
+      "place": "green-dawn",
+      "word": "Menu"
+    },
+    "noPicture": "The panel is the one from before v0.2.27, not a new screen.",
+    "parts": [
+      {
+        "title": "Menu and Profile",
+        "points": [
+          {
+            "lead": "Menu.",
+            "text": "Your places, theme and sounds slide in from the side, as they did before."
+          },
+          {
+            "lead": "Profile.",
+            "text": "It opens in the same panel. On a phone it rises from the bottom, and a swipe down closes it."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "v0.2.31",
+    "version": "v0.2.31",
+    "date": "2026-12-24",
+    "name": "The Bar Is Back",
+    "intro": "The last update changed the bar for the worse. It is as it was.",
+    "banner": {
+      "place": "desert-arch",
+      "word": "Back"
+    },
+    "noPicture": "The bar is the one from v0.2.29, not a new screen.",
+    "parts": [
+      {
+        "title": "The Bar",
+        "points": [
+          {
+            "lead": "Home.",
+            "text": "The house takes you there again, and only Home has the big S."
+          },
+          {
+            "lead": "Signing in on a phone.",
+            "text": "The strip behind the clock now matches the page."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.30",
     "version": "v0.2.30",
     "date": "2026-12-24",
