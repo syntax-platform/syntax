@@ -162,11 +162,11 @@
   --tile-ink: var(--sx-ink);
   position: relative;
   min-width: 0;
-  min-height: var(--tile-h);
-  margin: 0;
+  min-height: calc(var(--tile-h) - 3px);
+  margin: 0 0 3px;
   padding: 14px 16px;
   border: 2px solid var(--tile-line);
-  border-bottom: 5px solid var(--tile-side);
+  border-bottom-color: var(--tile-side);
   border-radius: 14px;
   background: var(--tile-face);
   color: var(--tile-ink);
@@ -177,15 +177,18 @@
   text-align: center;
   overflow-wrap: anywhere;
   cursor: pointer;
+  box-shadow: 0 3px 0 var(--tile-side);
+  transition: transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1), box-shadow 220ms cubic-bezier(0.2, 1.4, 0.36, 1);
 }
 @media (hover: hover) {
   .sx-key-tile:not([data-look], [aria-disabled='true']):hover { --tile-line: var(--sx-control-border); }
 }
-/* The face goes down 3; what it loses at the foot it takes as room on top, so nothing beside it moves. */
+/* The face goes all the way down over its side, and springs back up when it is let go, as the main button does. */
 .sx-key-tile:not([aria-disabled='true']):active {
-  min-height: calc(var(--tile-h) - 3px);
-  margin-top: 3px;
-  border-bottom-width: 2px;
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--tile-side);
+  transition-duration: 60ms;
+  transition-timing-function: ease-out;
 }
 .sx-key-tile[data-look='picked'] { --tile-line: var(--sx-accent); --tile-side: var(--sx-pick-side); --tile-face: var(--sx-pick-tint); }
 .sx-key-tile[data-look='again'] { --tile-line: var(--sx-again-fill); --tile-side: var(--sx-again-piece); --tile-face: var(--sx-again-tint); }
@@ -356,6 +359,7 @@
   .sx-key-tile[data-look='again'],
   [data-look='right'] > .sx-key-mark path { animation: none; }
   .sx-key-groove > i { transition: none; }
+  .sx-key-tile { transition: none; }
   .sx-key-face,
   .sx-key-tool > span { transition: background-color 200ms ease, border-color 160ms ease; }
   .sx-key:not([aria-disabled='true'], :disabled):hover .sx-key-face { transform: none; }

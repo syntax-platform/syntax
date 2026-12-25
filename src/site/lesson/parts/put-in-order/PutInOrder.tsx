@@ -149,7 +149,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
     <div className="sx-order sx-part" data-testid="page-put-in-order">
       <p className="sx-page-prompt"><Rich text={input.prompt} /></p>
       {closed ? null : <p className="sx-page-said">On an item, the up and down arrow keys move it.</p>}
-      <div className="sx-order-bed" data-holding={lifted ? '' : undefined} data-placing={picked ? '' : undefined}>
+      <div className="sx-order-bed sx-part" data-holding={lifted ? '' : undefined} data-placing={picked ? '' : undefined}>
         <div className="sx-order-slot" ref={slot} aria-hidden="true" />
         {/* The places stay put while the tiles change over them. Once judged, a place says how it went. */}
         <div className="sx-order-places" aria-hidden="true">
