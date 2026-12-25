@@ -12,7 +12,7 @@ import { Rich } from './Rich'
 import { Sign } from './Sign'
 
 /** The lines an answer may have before it is cut. */
-const LINES = { phone: 3, desk: 2 }
+const LINES = { phone: 3, desk: 3 }
 /** Lines of code are short, and two of them say little. */
 const CODE_LINES = 5
 const DOTS = 1.1
@@ -117,6 +117,7 @@ export function useLongAnswers(
         onClose={() => setOpened(null)}
         title={(shownLook && TITLES[shownLook]) || 'Answer'}
         width="large"
+        from={() => group.current?.querySelector(`[data-answer="${last}"]`)?.closest('.sx-key-tile') ?? null}
         testId="full-answer"
         footer={onPick && !settled ? (
           <Key data-testid="full-answer-choose" onClick={() => { onPick(last); setOpened(null) }}>Choose This Answer</Key>
