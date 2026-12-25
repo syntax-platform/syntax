@@ -38,3 +38,19 @@ describe('The room a graph takes', () => {
     expect(round.bottom).toBeLessThanOrEqual(DESK.height)
   })
 })
+
+describe('A graph with the height of a page', () => {
+  const beside = { width: 600, height: 520 }
+  it('writes every whole number where there are twelve or fewer, on a desk and a phone', () => {
+    for (const [sheet, text] of [[beside, 22], [{ width: 390, height: 400 }, 18]] as const) {
+      const { across, up } = rulesOf(viewOf({ min: -4, max: 4 }, { min: -3, max: 8 }, { ...sheet, text }, true, {}, true))
+      expect(across.numbered).toEqual([-4, -3, -2, -1, 1, 2, 3, 4])
+      expect(up.numbered).toEqual([-3, -2, -1, 1, 2, 3, 4, 5, 6, 7, 8])
+    }
+  })
+
+  it('makes a step across no wider than two steps up', () => {
+    const [across, up] = viewOf({ min: -1, max: 5 }, { min: -3, max: 8 }, { width: 1000, height: 420 }, true, {}, true).scale
+    expect(across).toBeCloseTo(up * 2)
+  })
+})

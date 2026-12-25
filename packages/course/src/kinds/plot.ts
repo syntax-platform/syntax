@@ -292,6 +292,32 @@ export function curveNames(input: PlotInput, values: Record<string, number>): st
   })
 }
 
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+const listed = (all: string[]) => (all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0] ?? '')
+const letterOf = ({ label, name }: PlotInput['points'][number]) => label ?? name
+
+/** How a line that two points hold runs between them, where that is what is still wrong. */
+function climbInWords(input: PlotInput, at: Record<string, number>, right: Record<string, number>): string | null {
+  const curves = curvesAt(input, at)
+  const moved = input.points.filter(({ drag }) => drag !== 'none')
+  if (moved.length !== 2) return null
+  const [a, b] = [...moved].sort((one, two) => at[`${one.name}.x`]! - at[`${two.name}.x`]!) as [typeof moved[0], typeof moved[0]]
+  const line = input.curves.find(curve => !curve.after && runsStraight(input, curves[curve.name]!) && moved.every(({ name }) =>
+    handsOf(input, curve.formula).has(name) && Math.abs(curves[curve.name]!(at[`${name}.x`]!) - at[`${name}.y`]!) < (input.y.max - input.y.min) * 1e-6))
+  const run = (values: Record<string, number>) => [values[`${b.name}.x`]! - values[`${a.name}.x`]!, values[`${b.name}.y`]! - values[`${a.name}.y`]!] as const
+  const [across, up] = run(at)
+  const [there, rise] = run(right)
+  if (!line || across <= 0 || Math.abs(up * there - rise * across) < 1e-6) return null
+  const steps = `${COUNT[across] ?? placed(across)} step${across === 1 ? '' : 's'}`
+  return `From ${letterOf(a)} to ${letterOf(b)} your line ${up === 0 ? 'stays level' : `${up > 0 ? 'climbs' : 'falls'} ${placed(Math.abs(up))} in ${steps}`}.`
+}
+
+/** The points that are right, which stay: "A is right." */
+export function rightInWords(input: PlotInput, values: Record<string, number>): string {
+  const met = pointsMet(input, values)
+  return met.length ? `${listed(input.points.filter(({ name }) => met.includes(name)).map(letterOf))} ${met.length > 1 ? 'are' : 'is'} right.` : ''
+}
+
 /** What the graph shows of a point that stands wrong: which lines it is on, or where it is and what the rule asks. It
  *  leads to the right place and does not say it. Null where the goal is about something else. */
 export function missInWords(input: PlotInput, values: Record<string, number>): string | null {
@@ -300,6 +326,8 @@ export function missInWords(input: PlotInput, values: Record<string, number>): s
   const point = input.points.find(({ name, drag }) => drag !== 'none' && !met.includes(name))
   const right = point && solvePlot(input).values
   if (!point || !right || point.on) return null
+  const climb = climbInWords(input, at, right)
+  if (climb) return climb
   const curves = curvesAt(input, at)
   const conditions = (input.goal?.all ?? []).map(({ value }) => value.replace(/\s/g, ''))
   const [x, y] = [at[`${point.name}.x`]!, at[`${point.name}.y`]!]
@@ -310,20 +338,21 @@ export function missInWords(input: PlotInput, values: Record<string, number>): s
   const asked = still.filter(curve => near(curves[curve.name]!(right[`${point.name}.x`]!), right[`${point.name}.y`]!) &&
     (pinned || conditions.some(value => value.includes(`${curve.name}(`) && value.includes(`${point.name}.`))))
   const seen = asked.filter(curve => !curve.after)
+  const several = input.points.filter(({ drag }) => drag !== 'none').length > 1
+  const who = point.label ?? (several ? point.name : 'Your point')
   if (!moves.x) {
     const curve = seen[0] ?? asked[0]
     if (!curve) return null
     const height = curves[curve.name]!(x)
     if (near(height, y)) return null
-    if (!curve.after) return `At ${placed(x)}, ${point.label ?? 'your point'} is ${y > height ? 'above' : 'below'} ${curveNames(input, at)[input.curves.indexOf(curve)]!}.`
+    if (!curve.after) return `At ${placed(x)}, ${who === 'Your point' ? 'your point' : who} is ${y > height ? 'above' : 'below'} ${curveNames(input, at)[input.curves.indexOf(curve)]!}.`
     const sum = putIn(curve.formula, x)
-    return sum && `At ${placed(x)}, your point is at ${placed(y)}. The rule gives ${sum}.`
+    return sum && `${who} is at height ${placed(y)}. When ${input.x.label ?? 'x'} is ${placed(x)}, the rule gives ${sum}.`
   }
   if (!seen.length) return null
   const names = curveNames(input, at)
   const name = (curve: PlotInput['curves'][number]) => names[input.curves.indexOf(curve)]!
   const [on, off] = [seen.filter(curve => near(curves[curve.name]!(x), y)), seen.filter(curve => !near(curves[curve.name]!(x), y))]
-  const who = point.label ?? (input.points.filter(({ drag }) => drag !== 'none').length > 1 ? point.name : 'Your point')
   if (!off.length) return null
   if (!on.length && off.length === 2 && !off.some(curve => curve.label)) return `${who} is on neither line.`
   return on.length ? `${who} is on ${on.map(name).join(' and ')}, and not on ${off.map(name).join(' or ')}.` : `${who} is not on ${off.map(name).join(' or ')}.`
@@ -529,9 +558,8 @@ export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
     canCheck: (q, a) => Object.entries(startValues(q)).some(([key, value]) => a[key] !== value),
     judge(q, a) {
       const result = judgePlot(q, a)
-      const stay = pointsMet(q, a).length
       const movers = q.sliders.length + q.points.filter(point => point.drag !== 'none').length
-      const count = stay ? `${stay === 1 ? 'One point is' : `${stay} points are`} right and stay${stay === 1 ? 's' : ''} there.` : result.met > 0 && movers > 1 ? `${result.met} of ${result.of} ${result.met === 1 ? 'is' : 'are'} right so far.` : ''
+      const count = rightInWords(q, a) || (result.met > 0 && movers > 1 ? `${result.met} of ${result.of} ${result.met === 1 ? 'is' : 'are'} right so far.` : '')
       return result.right ? { outcome: 'right' } : { outcome: 'wrong', note: [count, missInWords(q, a) ?? q.hint].filter(Boolean).join(' ') }
     },
     reveal: (q, a) => solvePlot(q).values ?? a,

@@ -124,9 +124,16 @@ describe('what the graph shows of a wrong point', () => {
   })
   const rule = (formula: string, goal: number, after = true) => place({ y: { min: -4, max: 12 }, curves: [{ formula, after }], points: [{ name: 'A', x: 2, y: 0, drag: 'y', step: 1 }], goal: { say: 's', all: [{ value: 'A.y', equals: goal }] } })
   it('puts the number into a rule and does not work it out', () => {
-    expect(missInWords(rule('2x - 1', 3), { 'A.x': 2, 'A.y': 2 })).toBe('At 2, your point is at 2. The rule gives 2 × 2 − 1.')
+    expect(missInWords(rule('2x - 1', 3), { 'A.x': 2, 'A.y': 2 })).toBe('Your point is at height 2. When x is 2, the rule gives 2 × 2 − 1.')
     expect(missInWords(rule('2x - 1', 3, false), { 'A.x': 2, 'A.y': 2 })).toBe('At 2, your point is below the line.')
     expect(missInWords(rule('2x - 1', 5), { 'A.x': 2, 'A.y': 2 })).toBeNull()
+  })
+  it('calls points by their letters, and says how a line runs between two', () => {
+    const line = place({ y: { min: -2, max: 8 }, curves: [{ formula: 'A.y + (B.y - A.y) / 2 * x' }], points: [{ name: 'A', x: 0, y: 3, drag: 'y', step: 1 }, { name: 'B', x: 2, y: 3, drag: 'y', step: 1 }], goal: { say: 's', all: [{ value: 'A.y', equals: 1 }, { value: 'B.y', equals: 5 }] } })
+    const says = (a: number, b: number) => kinds.get('plot')!.question!.judge(line, { 'A.x': 0, 'A.y': a, 'B.x': 2, 'B.y': b })
+    expect(says(1, 4)).toEqual({ outcome: 'wrong', note: 'A is right. From A to B your line climbs 3 in two steps.' })
+    expect(says(3, 3)).toEqual({ outcome: 'wrong', note: 'From A to B your line stays level.' })
+    expect(says(2, 6)).toEqual({ outcome: 'wrong', note: '' })
   })
   it.each([['2x - 1', 2, '2 × 2 − 1'], ['(x-3)^2+1', 1, '(1 − 3)² + 1'], ['x^2', -3, '(−3)²'], ['-x + 4', 2, '−2 + 4'], ['3*x', -1, '3 × (−1)'], ['x', 2, null], ['sin(x)', 2, null], ['x^5', 2, null], ['4', 2, null]])('%s at %i', (formula, x, said) => expect(putIn(formula, x)).toBe(said))
 })

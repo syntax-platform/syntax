@@ -52,12 +52,12 @@
   stroke-linejoin: round;
 }
 .sx-plot-numbers { pointer-events: none; }
-.sx-plot-numbers text { stroke-width: 9px; fill: var(--sx-ink); font-weight: 500; }
+.sx-plot-numbers text { stroke-width: 6px; fill: var(--sx-ink); font-weight: 500; }
 .sx-plot-numbers .sx-plot-axis-name { font-weight: 700; }
 .sx-plot-labels { pointer-events: none; }
 .sx-plot-labels text { fill: var(--line, var(--sx-ink)); font-weight: 600; transition: opacity 160ms ease, fill 300ms ease; animation: sx-plot-in 160ms ease-out; }
 .sx-plot-labels text[data-hand] { font-weight: 700; }
-.sx-plot-labels text[data-hand='now'] { fill: var(--plot-one); }
+.sx-plot-labels text[data-hand='now'] { fill: var(--plot-one); stroke-width: 11px; }
 .sx-plot-labels text[data-away] { opacity: 0; }
 
 .sx-plot :is([data-color='blue']) { --line: var(--plot-one); }
@@ -86,6 +86,8 @@
 
 .sx-plot-hands { position: absolute; inset: 0; pointer-events: none; }
 .sx-plot-hand { position: absolute; top: -32px; left: -32px; pointer-events: auto; cursor: grab; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+/* The handle has a ring of its own. */
+.sx-plot .sx-plot-hand:focus-visible { outline: none; }
 .sx-plot-hand[data-held] { z-index: 1; cursor: grabbing; }
 
 /* A place to reach is ink: it does not look like something to hold. */
@@ -104,6 +106,9 @@
 .sx-plot-landed[data-still] :is(.sx-plot-drop, .sx-plot-miss) { animation: none; }
 @keyframes sx-plot-drop { from { opacity: 0; transform: translateY(-46px); } 35% { opacity: 1; } }
 .sx-plot-labels text[data-landed] { fill: var(--sx-ink); font-weight: 800; }
+
+/* How far across and how far up two lines meet. */
+.sx-plot-meeting { fill: none; stroke: var(--sx-ink-muted); stroke-width: calc(var(--draw-grid) * 1.4); stroke-dasharray: 5 6; pointer-events: none; animation: sx-plot-in var(--draw-move) 200ms backwards; }
 
 /* Placed right and checked, it is part of the drawing. */
 .sx-plot-point[data-done] .sx-plot-dot { fill: var(--sx-ink); }
@@ -134,7 +139,7 @@
   .sx-plot-page .sx-plot-sliders:has(> :nth-child(2)) { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 48px; }
 }
 
-/* A square plane beside its question has the height of the page, and is a third larger than under it. */
+/* A plane as tall as it is wide, or taller, stands beside its question with the height of the page. */
 @media (min-width: 1000px) {
   .sx-lesson-page .sx-plot-page[data-beside] { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); column-gap: 40px; align-content: center; }
   .sx-lesson-page .sx-plot-page[data-beside]::after { display: none; }

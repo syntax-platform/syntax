@@ -14,7 +14,8 @@ import { Landed, type Drop } from './Landed'
 import { Numbers, Plane } from './Plane'
 import { blotsAlong, drawShape } from './shapes'
 import { useSprings } from './springs'
-import { clamp, format, isSquare, pathOf, round, rulesOf, ruling, stepsBetween, viewOf, type Sheet, type View } from './view'
+import { numbersOf, type AxisNumber } from './numbers'
+import { clamp, format, pathOf, round, ruling, stepsBetween, viewOf, type Sheet, type View } from './view'
 import './plot.css'
 
 type Values = Record<string, number>
@@ -99,7 +100,7 @@ export function PlotPage({ raw, context }: { raw: unknown; context: PageContext 
     )
   }
   return (
-    <div className="sx-plot-page" data-beside={isSquare(input.x, input.y, isEven(input)) && (input.y.max - input.y.min) / (input.x.max - input.x.min) >= 0.84 ? '' : undefined}>
+    <div className="sx-plot-page" data-beside={isEven(input) && (input.y.max - input.y.min) / (input.x.max - input.x.min) >= 0.84 ? '' : undefined}>
       <Question text={input.prompt} />
       <Plot input={input} context={context} large />
     </div>
@@ -180,8 +181,8 @@ export function Plot({ input, context, large, fills, landing }: {
   const view = useMemo(() => {
     const starts = [...input.points.filter(point => point.drag !== 'none').map(({ name }) => ({ x: start[`${name}.x`]!, y: start[`${name}.y`]! })), ...offered.map(handle => placeOf(input, start, handle))]
     const on = (axis: 'x' | 'y', at: number) => Math.abs(at - clamp(0, input[axis].min, input[axis].max)) < (input[axis].max - input[axis].min) * 0.06
-    return viewOf(input.x, input.y, sheet, isEven(input), { x: starts.some(({ y }) => on('y', y)), y: starts.some(({ x }) => on('x', x)) })
-  }, [input, sheet, start, offered])
+    return viewOf(input.x, input.y, sheet, isEven(input), { x: starts.some(({ y }) => on('y', y)), y: starts.some(({ x }) => on('x', x)) }, large)
+  }, [input, sheet, start, offered, large])
   const { sx, sy } = view
   const handles = useMemo(() => offered.filter(handle => canHold(input, start, handle, view.scale)), [input, start, view, offered])
   const onPlane = new Set(handles.map(handle => handle.slider))
@@ -350,6 +351,18 @@ export function Plot({ input, context, large, fills, landing }: {
     // Judged, a handle lets go and leaves its point behind.
     ...(locked ? handles.map(handle => ({ name: `on ${handle.slider}`, given: false, done: false, ...standing(`on ${handle.slider}`, drawn) })) : []),
   ].map(point => ({ ...point, at: point.x, x: sx(point.x), y: sy(point.y) }))
+  /** Where lines meet at the learner's point, thin lines show how far across and how far up that is. */
+  const meeting = useMemo(() => {
+    const point = input.points.find(({ drag }) => drag !== 'none')
+    if (!over || !point || input.points.filter(({ drag }) => drag !== 'none').length > 1) return null
+    const moves = movesOf(point)
+    const [x, y] = [values[`${point.name}.x`]!, values[`${point.name}.y`]!]
+    const now = curvesAt(input, values)
+    const through = input.curves.filter(curve => Math.abs((now[curve.name]?.(x) ?? NaN) - y) < 1e-6)
+    if (!moves.x || !moves.y || through.length < 2) return null
+    const [px, py] = [sx(x), sy(y)]
+    return [[[px, py], [px, clamp(sy(0), view.top, view.bottom)]], [[px, py], [clamp(sx(0), view.left, view.right), py]]] as [number, number][][]
+  }, [input, values, over, view, sx, sy])
   const size = view.text
   const drop = ((): (Drop & { tag: Label[] }) | null => {
     if (!landing?.lands) return null
@@ -412,23 +425,43 @@ export function Plot({ input, context, large, fills, landing }: {
       }]
     }),
   ]
+  const acrossName = words(input.x.label) ? '' : input.x.label ?? 'x'
+  const upName = words(input.y.label) ? '' : input.y.label ?? 'y'
+  // They step aside for a line that has come to rest, and stay where they are while one is moved over them.
+  const rested = useRef<AxisNumber[] | null>(null)
+  const numbers = useMemo(() => {
+    if (held && rested.current) return rested.current
+    const now = curvesAt(input, values)
+    const tracks = input.curves.filter(curve => !curve.after || over).flatMap(curve => sampled(now[curve.name] ?? (() => NaN), view))
+    const points = input.points.map(({ name }) => ({ x: sx(values[`${name}.x`]!), y: sy(values[`${name}.y`]!) }))
+    rested.current = numbersOf(view, [...tracks, ...(meeting ?? [])], points)
+    return rested.current
+  }, [input, view, values, held, over, meeting, sx, sy])
+  const [behind, clear] = useMemo(() => [numbers.filter(one => one.behind), numbers.filter(one => !one.behind)], [numbers])
   const axisX = clamp(sx(0), view.left, view.right)
   const axisY = clamp(sy(0), view.top, view.bottom)
-  const rules = useMemo(() => rulesOf(view), [view])
   const blots: Blot[] = [
     ...samples.flat().flatMap(run => run.slice(1).flatMap((to, i) => (i % 2 && Math.abs(to[1] - run[i]![1]) < 7 ? [] : blotsAlong(run[i]!, to).slice(1)))),
     ...shapes.flatMap(item => item.art.blots),
     ...grips.map(grip => ({ x: grip.x, y: grip.y, r: 23, weight: 8 })),
     ...fixed.map(({ x, y }) => ({ x, y, r: 9, weight: 6 })),
     ...(drop?.at ? [{ x: drop.at.x, y: drop.at.y, r: 11, weight: 8 }, ...(drop.miss === undefined ? [] : blotsAlong([drop.at.x, drop.at.y], [drop.at.x, drop.miss]))] : []),
-    ...rules.across.numbered.map(x => ({ x: sx(x), y: axisY + view.under - size * 0.36, r: size * 0.5, weight: 5 })),
-    ...rules.up.numbered.map(y => ({ x: axisX - view.beside - size * 0.5, y: sy(y), r: size * 0.5, weight: 5 })),
-    ...(words(input.y.label) ? [] : [{ x: axisX - 14, y: view.top - 12, r: 9, weight: 40 }]),
+    ...numbers.map(({ x, y, anchor }) => ({ x: anchor === 'end' ? x - size * 0.5 : anchor === 'start' ? x + size * 0.5 : x, y: y - size * 0.36, r: size * 0.5, weight: 5 })),
+    ...(words(input.y.label) ? [] : [{ x: axisX + 18, y: view.top - 12, r: 9, weight: 40 }]),
+    ...(words(input.x.label) ? [] : [{ x: view.right + 8, y: axisY - 18, r: 9, weight: 40 }]),
     ...[...blotsAlong([view.left, axisY], [view.right, axisY]), ...blotsAlong([axisX, view.top], [axisX, view.bottom])].map(blot => ({ ...blot, weight: 1.6 })),
   ]
   const spots = placeLabels(labels, blots, { x1: 4, x2: view.width - 4, y1: 6, y2: view.bottom - 4 }, kept.current)
   const lost = input.curves.filter(curve => (spots[`c ${curve.name}`]?.crowded ?? 0) > CROWDED).map(curve => curve.name)
   useLayoutEffect(() => { if (lost.length) setKeyed(old => new Set([...old, ...lost])) })
+  /** A dot under the place in the hand would read as part of it. */
+  const told = spots['in hand']
+  const wide = (labels.find(({ id }) => id === 'in hand')?.text.length ?? 0) * size * 0.56
+  const inWords = (x: number, y: number) => {
+    if (!told) return false
+    const from = told.x - (told.anchor === 'start' ? 0 : told.anchor === 'end' ? wide : wide / 2)
+    return x > from - 4 && x < from + wide + 4 && Math.abs(y - told.y) < size * 0.8
+  }
   /** What a label names says its colour, and whether it steps back for the line under the mouse. */
   const lineOf = (label: string) => {
     const curve = input.curves.findIndex(item => label === `c ${item.name}`)
@@ -487,12 +520,14 @@ export function Plot({ input, context, large, fills, landing }: {
             ) : null)}
           </g>
           <Plane view={view} grid={input.grid !== false} />
+          <Numbers view={view} numbers={behind} />
           {stops.length ? (
             <g className="sx-plot-stops" aria-hidden="true">
-              {stops.map((place, i) => <circle key={i} cx={sx(place.x)} cy={sy(place.y)} r={2} />)}
+              {stops.map((place, i) => inWords(sx(place.x), sy(place.y)) ? null : <circle key={i} cx={sx(place.x)} cy={sy(place.y)} r={2} />)}
               {target ? <circle data-target="" cx={sx(target.x)} cy={sy(target.y)} r={3.2} /> : null}
             </g>
           ) : null}
+          {meeting ? <path className="sx-plot-meeting" d={meeting.map(pathOf).join('')} aria-hidden="true" /> : null}
           {/* A steep curve stops at the plane's edge instead of running over the numbers. */}
           <g clipPath={`url(#${id}clip)`}>
             {shapes.map(({ key, color, art, shape }) => (
@@ -511,7 +546,7 @@ export function Plot({ input, context, large, fills, landing }: {
             })}
           </g>
           {/* A curve that crosses a number passes behind it. */}
-          <Numbers view={view} across={words(input.x.label) ? '' : input.x.label ?? 'x'} up={words(input.y.label) ? '' : input.y.label ?? 'y'} />
+          <Numbers view={view} numbers={clear} across={acrossName} up={upName} />
           {fixed.map(({ name, given, done, at, x, y }) => {
             const met = mark && given && input.curves.some(curve => Math.abs(sy(curves[curve.name]?.(at) ?? NaN) - y) < 3)
             return (
