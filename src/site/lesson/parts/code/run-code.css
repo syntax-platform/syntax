@@ -1,0 +1,71 @@
+/* A program that runs: the program, large and whole, with the screen it prints on beside it, or under it on a phone. */
+.sx-lesson-column:has(.sx-run) { max-width: var(--lesson-wide); }
+.sx-run { width: 100%; }
+.sx-run .sx-run-main { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; height: auto; margin-top: var(--lesson-between); }
+.sx-run-program { --code-line: 50px; display: grid; align-items: center; border-radius: 20px; }
+.sx-run-program .sx-code-body { padding: 18px 0; font-size: 21px; }
+.sx-run-program .sx-code-line { padding-right: 132px; }
+.sx-run-program .sx-code-number { font-size: 14px; }
+.sx-run-line > code { position: relative; }
+
+/* The line that runs. */
+.sx-run-light { position: absolute; top: 0; left: 0; right: 0; background: color-mix(in srgb, var(--accent) 13%, transparent); transition: transform 130ms var(--ease); }
+.sx-run-light::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 5px; border-radius: 0 3px 3px 0; background: var(--accent); }
+[data-quick] > .sx-run-light { transition-duration: 40ms; }
+.sx-run-line[data-lit] { background: none; }
+
+/* A name and its value, beside the line that set it. */
+.sx-run-held { position: absolute; right: 14px; bottom: 6px; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border-radius: 11px; background: var(--tile); box-shadow: 0 0 0 2px var(--accent); color: var(--accent); text-indent: 0; white-space: nowrap; overflow: hidden; }
+.sx-run-held i { font: 500 14px/1 var(--mono); color: var(--ink-2); }
+.sx-run-held b { font: 700 21px/1 var(--mono); font-variant-numeric: tabular-nums; animation: sx-run-turn 150ms var(--ease) backwards; }
+.sx-run-held[data-turn] { background: none; box-shadow: none; }
+.sx-run-held[data-turn] :is(i, b) { font-family: var(--sx-font-sans); font-size: 17px; color: var(--ink-2); }
+.sx-run-held[data-turn] b { color: var(--ink); }
+@keyframes sx-run-turn { from { opacity: 0; transform: translateY(70%); } }
+
+/* A hole is as wide as its longest answer from the start, so nothing in the line moves. */
+.sx-run-hole { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 48px; width: calc(var(--wide) * 1ch + 24px); height: 38px; margin: 0 3px; padding: 0; border: 2px dashed var(--edge); border-radius: 10px; background: none; color: var(--ink); font: 600 1em/1 var(--mono); text-indent: 0; vertical-align: middle; cursor: pointer; }
+.sx-run-hole:disabled { color: var(--ink); cursor: default; }
+.sx-run-hole > span { animation: sx-run-turn 150ms var(--ease) backwards; }
+.sx-run-hole:not([aria-label$='empty']) { border-style: solid; background: var(--tile); }
+.sx-run-hole[data-open] { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--tile)); }
+.sx-run-hole[data-look='right'] { border-color: var(--good); }
+.sx-run-hole[data-look='again'] { border-color: var(--wrong); }
+.sx-run-hole[data-look='shown'] { border-color: var(--accent); }
+
+/* The screen is dark in both themes, as screens are. */
+.sx-run-screen { --lit: #f2f5fb; --dim: #97a1b5; --warm: #ffb84d; position: relative; display: grid; align-items: center; min-height: 236px; padding: 18px 20px; border-radius: 20px; background: #161b26; color: var(--lit); overflow: hidden; }
+.sx-run-idle { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 0 24px; text-align: center; color: var(--dim); font-size: 16px; line-height: 22px; }
+.sx-run-screen ol { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), 40px); grid-template-columns: repeat(var(--across), minmax(0, 1fr)); grid-auto-columns: minmax(48px, 1fr); margin: 0; padding: 0; list-style: none; overflow-x: auto; }
+.sx-run-screen li { display: flex; align-items: center; box-sizing: border-box; margin: 2px 4px; padding: 0 10px; border: 2px solid transparent; border-radius: 9px; font: 600 21px/1 var(--mono); font-variant-numeric: tabular-nums; white-space: pre; animation: sx-run-print 160ms var(--ease) backwards; }
+.sx-run-screen li[data-off] { border-color: var(--warm); color: var(--warm); }
+.sx-run-screen li[data-never] { border: 2px dashed var(--warm); background: rgb(255 184 77 / .1); }
+@keyframes sx-run-print { from { opacity: 0; transform: translateY(8px); } }
+
+.sx-run .sx-run-options { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); gap: 12px; max-width: 560px; margin: 20px auto 0; width: 100%; }
+.sx-lesson-page .sx-run-options.sx-page-choices .sx-page-choice.sx-key-tile { --tile-h: 64px; padding: 0 12px; text-align: center; font-size: 24px; }
+.sx-run-options .sx-page-choice-words { width: 100%; }
+/* As tall as the answers it takes the place of. */
+.sx-run-steps { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; height: 64px; margin-top: 20px; }
+.sx-run-place { min-width: 128px; text-align: center; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sx-run-steps .sx-key-tool[aria-disabled='true'] { opacity: .38; cursor: default; }
+
+@media (max-width: 639px) {
+  .sx-run .sx-run-main { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 18px; }
+  .sx-run-program { --code-line: 42px; border-radius: 16px; }
+  .sx-run-program .sx-code-body { padding: 8px 0; font-size: 16px; }
+  .sx-run-program .sx-code-line { padding-right: 104px; }
+  .sx-run-program .sx-code-number { font-size: 12px; }
+  .sx-run-held { right: 8px; bottom: 5px; gap: 6px; height: 32px; padding: 0 9px; border-radius: 9px; }
+  .sx-run-held i { font-size: 12px; }
+  .sx-run-held b { font-size: 18px; }
+  .sx-run-held[data-turn] :is(i, b) { font-size: 15px; }
+  .sx-run-hole { height: 34px; margin: 0 2px; }
+  .sx-run-screen { min-height: 0; padding: 8px 12px; border-radius: 16px; }
+  .sx-run-screen ol { grid-template-rows: repeat(var(--rows), 28px); }
+  .sx-run-screen li { margin: 1px 3px; padding: 0 8px; border-radius: 7px; font-size: 17px; }
+  .sx-run .sx-run-options { gap: 10px; margin-top: 14px; }
+  .sx-lesson-page .sx-run-options.sx-page-choices .sx-page-choice.sx-key-tile { --tile-h: 58px; font-size: 22px; }
+  .sx-run-steps { height: 58px; margin-top: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .sx-run-light { transition: none; } }

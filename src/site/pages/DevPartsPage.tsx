@@ -1,6 +1,6 @@
 // Every kind of question in every state, beside the graph, so each can be judged against it. The
 // first frame of each row is the real thing with the lesson's own rules; the others are held still.
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LessonEngine, newCourse, startValues, type PageDoc, type PlotInput } from '@syntax-platform/course'
 import { canDrawPage, pageContext, renderPage } from '../course/pages'
 import { EMPTY_ANSWER, type PageAnswer } from '../course/pageTypes'
@@ -17,7 +17,7 @@ import './devParts.css'
 
 type State = 'chosen' | 'right' | 'wrong'
 /** A page with nothing to answer has no states to hold still. */
-interface Type { id: string; name: string; page: PageDoc; answers?: Record<State, PageAnswer> }
+interface Type { id: string; name: string; page: PageDoc; answers?: Record<State, PageAnswer>; after?: PageDoc[] }
 
 const example = (kind: string) => structuredClone(siteCourseKinds.get(kind)!.example)
 const page = (kind: string): PageDoc => ({ id: `parts-${kind}`, kind, input: example(kind) })
@@ -49,6 +49,10 @@ const CHANCE = {
   why: 'The share of red sets the chance. The chance holds still, and the count still changes from one go to the next.',
 }
 
+const FOR_LOOP = `A **\`for\` loop** runs the lines under it once for each number that \`range(10)\` hands out.
+
+Each turn starts with the \`height\` the last turn left behind. That's why it climbs by 5 every time.`
+
 function types(): Type[] {
   const plot = page('plot')
   const start = startValues(plot.input as PlotInput)
@@ -74,6 +78,7 @@ function types(): Type[] {
     { id: 'tiles', name: 'Build From Tiles', page: tile, answers: { chosen: held(tiles(tileInput, tileInput.worked.right[0]!.split('.')[0]!)), right: right(tiles(tileInput, tileInput.worked.right[0]!)), wrong: wrong(tiles(tileInput, miss)) } },
     { id: 'keypad', name: 'Keypad', page: pad, answers: { chosen: held(typed(padInput, ['2', '1'])), right: right(typed(padInput, padInput.worked.shown as string[])), wrong: wrong(typed(padInput, ['3', '0'])) } },
     { id: 'write', name: 'Write Code', page: write, answers: { chosen: held({ code: solution }), right: right({ code: solution, ran: { code: solution, right: true, note: '' } }), wrong: wrong({ code: slip, ran: { code: slip, right: false, note: '' } }) } },
+    { id: 'run', name: 'Read a Program', page: page('run-code'), after: [{ id: 'run-say', kind: 'text', input: { body: FOR_LOOP } }] },
     { id: 'see', name: 'Change and See', page: page('change-and-see'), answers: { chosen: held({ meal: 40, tip: 10, delivery: true }), right: right({ meal: 50, tip: 10, delivery: true }), wrong: wrong({ meal: 40, tip: 10, delivery: true }) } },
     { id: 'circuit', name: 'A Circuit', page: { id: 'circuit', kind: 'change-and-see', input: CIRCUIT }, answers: { chosen: held({ main: true, left: false, right: false }), right: right({ main: true, left: true, right: false }), wrong: wrong({ main: true, left: true, right: true }) } },
     { id: 'chance', name: 'A Chance', page: { id: 'chance', kind: 'change-and-see', input: CHANCE }, answers: { chosen: held({ red: 2, blue: 3 }), right: right({ red: 2, blue: 6 }), wrong: wrong({ red: 2, blue: 3 }) } },
@@ -125,14 +130,19 @@ const STATES: { id: 'rest' | State; name: string }[] = [
 
 /** Puts every kind in one course, the one asked for first, and opens it as a learner meets it. */
 function openLesson(all: Type[], first: Type) {
-  const lessons = [first, ...all.filter(type => type !== first)].map(type => ({ id: type.id, name: type.name, pages: [type.page] }))
+  const lessons = [first, ...all.filter(type => type !== first)].map(type => ({ id: type.id, name: type.name, pages: [type.page, ...type.after ?? []] }))
   const doc = { ...newCourse('every-question', 'Every Question'), lessons }
   const saved = saveCourse({ id: doc.id, name: doc.name, doc })
-  if (saved.ok) window.location.assign(`/course/${doc.id}/lesson/${first.id}`)
+  if (saved.ok) window.location.replace(`/course/${doc.id}/lesson/${first.id}`)
 }
 
 export function DevPartsPage() {
   const [all] = useState(types)
+  // `/dev/parts?lesson=run` is an address for one kind, open as a learner meets it.
+  useEffect(() => {
+    const asked = all.find(type => type.id === new URLSearchParams(window.location.search).get('lesson'))
+    if (asked) openLesson(all, asked)
+  }, [all])
   return (
     <main className="sx-parts" data-testid="page-dev-parts">
       <h1>Questions</h1>

@@ -14,6 +14,7 @@ it('tells every line of a loop as it runs, with what each name holds', () => {
   expect(said('total = 0\nfor n in [2, 3]:\n    total += n\nprint(total)')).toEqual([
     '1', '2 total=0', '3 total=0 n=2', '2 total=2 n=2', '3 total=2 n=3', '2 total=5 n=3', '4 total=5 n=3',
   ])
+  expect(steps('total = 0\nfor n in [2, 3]:\n    total += n').last).toEqual({ total: '5', n: '3' })
 })
 
 it('goes into a function with the names it has, and says what is printed by then', () => {

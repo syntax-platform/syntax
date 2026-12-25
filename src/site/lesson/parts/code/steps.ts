@@ -14,14 +14,15 @@ export interface Step {
   /** All that is printed before the line runs. */
   printed: string
 }
-export interface Told { steps: Step[]; printed: string; stopped: CodeRun['stopped'] }
+/** `last` is what each name holds when it is all over, where the program came to its end. */
+export interface Told { steps: Step[]; last: Record<string, string> | null; printed: string; stopped: CodeRun['stopped'] }
 
 const MOST_STEPS = 160
 const [OPEN, CLOSE] = ['\x1e', '\x1f']
 const PRELUDE = [
   'def lesson_at(line, names, count=[0]):',
   '    count[0] += 1',
-  `    if count[0] > ${MOST_STEPS}: return`,
+  `    if line and count[0] > ${MOST_STEPS}: return`,
   '    held = []',
   '    for name, get in names:',
   '        try: value = get()',
@@ -97,18 +98,21 @@ export function telling(code: string): string {
   visit(top, listed(namesIn(top, code)))
   let told = code
   for (const { at, text } of puts.map((put, i) => ({ ...put, i })).sort((a, b) => b.at - a.at || b.i - a.i)) told = told.slice(0, at) + text + told.slice(at)
-  return [...PRELUDE, told].join('\n')
+  return [...PRELUDE, told, `lesson_at(0, ${listed(namesIn(top, code))})`].join('\n')
 }
 
 /** What was printed, taken apart again into steps and words. */
-export function heard(lines: readonly string[]): { steps: Step[]; printed: string } {
+export function heard(lines: readonly string[]): Omit<Told, 'stopped'> {
   const steps: Step[] = []
   let printed = ''
   let rest = lines.length ? `${lines.join('\n')}\n` : ''
   for (;;) {
     const open = rest.indexOf(OPEN)
     const close = rest.indexOf(CLOSE, open)
-    if (open < 0 || close < 0) return { steps, printed: printed + rest }
+    if (open < 0 || close < 0) {
+      const over = steps.at(-1)?.line === 0 ? steps.pop()! : null
+      return { steps, last: over?.values ?? null, printed: printed + rest }
+    }
     printed += rest.slice(0, open)
     const [line, ...held] = rest.slice(open + 1, close).split('\x1c')
     steps.push({ line: Number(line), printed, values: Object.fromEntries(held.map(one => one.split('\x1d') as [string, string])) })
