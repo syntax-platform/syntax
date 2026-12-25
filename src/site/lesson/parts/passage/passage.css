@@ -122,12 +122,12 @@
   .sx-lesson-stage[data-beside] .sx-lesson-column { margin: 0; }
 }
 /* The big button there is taller, and the page beside a question ends where it did. */
-@media (min-width: 1200px) and (min-height: 760px) { .sx-beside-foot { margin-top: 20px; } }
+@media (min-width: 1200px) and (min-height: 800px) { .sx-beside-foot { margin-top: 20px; } }
 @media not all and (min-width: 80em) and (min-height: 36em) {
   /* Never so near that Back goes under the button. */
   .sx-lesson { --row: min(50% - 24px, max(var(--lesson-leaf) / 2, 290px)); }
 }
-@media (min-width: 900px) and (max-height: 759px) {
+@media (min-width: 900px) and (max-height: 799px) {
   .sx-lesson-frame { --note-room: 12px; }
   .sx-lesson-stage:has(.sx-passage) { padding-top: 40px; }
   .sx-lesson-stages > .sx-lesson-stage[data-beside], .sx-passage-beside { padding-top: 40px; }

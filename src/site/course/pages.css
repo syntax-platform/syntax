@@ -44,7 +44,7 @@
 }
 
 /* A short, wide window puts the figure beside the question, so nothing has to scroll. */
-@media (min-width: 900px) and (max-height: 759px) {
+@media (min-width: 900px) and (max-height: 799px) {
   .sx-page-choose[data-figure] { display: grid; grid-template: 'say figure' auto 'answers figure' auto / minmax(0, 1fr) 400px; gap: 20px 48px; }
   .sx-page-choose[data-figure] .sx-question { grid-area: say; align-self: end; }
   .sx-page-choose[data-figure] .sx-page-figure { grid-area: figure; align-self: center; }

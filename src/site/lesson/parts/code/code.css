@@ -365,7 +365,7 @@
   .sx-code-write[data-one] .cm-scroller { font-size: 18px; }
   .sx-code-write[data-one] .sx-code-shown { --shown-line: 28px; font-size: 17px; line-height: 28px; }
 }
-@media (min-width: 1200px) and (min-height: 760px) {
+@media (min-width: 1200px) and (min-height: 800px) {
   .sx-code-panel,
   .sx-code-edit { --code-line: 29px; }
   .sx-code-edit .cm-scroller,

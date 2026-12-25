@@ -19,7 +19,7 @@
   --lesson-keys: 360px;
 }
 :root { --fit: 8; }
-@media (min-width: 1200px) and (min-height: 760px) { :root, .sx-lesson { --say: 28px; --words: 21px; --read: 20px; --lesson-w: 720px; --lesson-wide: 900px; } }
+@media (min-width: 1200px) and (min-height: 800px) { :root, .sx-lesson { --say: 28px; --words: 21px; --read: 20px; --lesson-w: 720px; --lesson-wide: 900px; } }
 @media (min-width: 1600px) and (min-height: 900px) { :root, .sx-lesson { --taken: 390px; --say: 34px; --words: 25px; --lesson-both: 1320px; --lesson-keys: 420px; --read: 23px; --lesson-w: 840px; --lesson-wide: 1080px; } }
 @media (max-width: 639px) {
   :root, .sx-lesson {
@@ -72,7 +72,7 @@
   :root, .sx-lesson-column { --lesson-hold: max(200px, calc((100dvh - var(--taken, 374px) - 148px) * (0.4 + var(--fit) * 0.075))); --lesson-pair: calc(var(--lesson-hold) * 0.35 - var(--lesson-near) / 2); --lesson-card: calc(var(--lesson-hold) * 0.42); --lesson-under: calc(clamp(64px, 9.4dvh, 100px) * (0.68 + var(--fit) * 0.04)); }
   .sx-lesson-rows { --lesson-tall: clamp(calc(46px + var(--fit) * 1px), calc((var(--lesson-hold) - (var(--rows, 4) - 1) * var(--lesson-near)) / var(--rows, 4)), 88px); }
 }
-@media (min-width: 640px) and (max-height: 759px) {
+@media (min-width: 640px) and (max-height: 799px) {
   .sx-lesson-column { --lesson-between: calc(12px + var(--fit) * 0.75px); --lesson-near: calc(6px + var(--fit) * 0.25px); --lesson-tall: calc(45px + var(--fit) * 0.75px); --lesson-room: calc(5px + var(--fit) * 0.375px); --lesson-hold: max(180px, calc((100dvh - var(--taken, 318px) - 112px) * (0.4 + var(--fit) * 0.075))); }
   .sx-lesson-rows { --lesson-tall: clamp(calc(44px + var(--fit) * 0.5px), calc((var(--lesson-hold) - (var(--rows, 4) - 1) * var(--lesson-near)) / var(--rows, 4)), 72px); }
 }
@@ -80,7 +80,7 @@
 @media (min-width: 640px) and (max-height: 709px) {
   .sx-lesson-column:has(.sx-lesson-view):has(.sx-pad) { --lesson-key: calc(42px + var(--fit) * 1.5px); }
 }
-@media (min-width: 1200px) and (min-height: 760px) {
+@media (min-width: 1200px) and (min-height: 800px) {
   .sx-lesson-column { --lesson-tall: calc(48px + var(--fit) * 3.5px); }
   /* Beside a picture the keys end where it does. */
   .sx-lesson-column:has(.sx-lesson-view):has(.sx-pad) { --lesson-key: calc(48px + var(--fit) * 2.5px); }

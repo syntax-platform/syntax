@@ -218,7 +218,7 @@
 }
 
 /* Roomier desktops scale the stage up so lessons keep presence without stretching line lengths. */
-@media (min-width: 1200px) and (min-height: 760px) {
+@media (min-width: 1200px) and (min-height: 800px) {
   .sx-lesson-bar { grid-template-columns: 1fr minmax(0, 680px) 1fr; }
   .sx-lesson-shelf > .sx-key:not([data-size='small']) { width: 400px; height: 60px; border-radius: 28px; }
   .sx-lesson-shelf > .sx-key:not([data-size='small']) > .sx-key-face { height: 56px; border-radius: 28px; font-size: 19px; line-height: 24px; }
@@ -232,7 +232,7 @@
 }
 
 /* A short, wide window puts the figure beside the question, so nothing has to scroll. */
-@media (min-width: 900px) and (max-height: 759px) {
+@media (min-width: 900px) and (max-height: 799px) {
   .sx-lesson-frame { margin-bottom: 20px; }
   .sx-lesson { --over: 20px; }
   .sx-lesson-stage { padding: 20px 32px; }
