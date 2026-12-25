@@ -88,10 +88,6 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
   const optionId = (index: number) => `${id}-${index}`
 
   const show = () => {
-    const tools = root.current?.parentElement
-    if (!tools) return
-    // How big the ground is before it grows, which the style sheet starts from and goes back to.
-    root.current!.style.setProperty('--from-wide', `${tools.offsetWidth}px`)
     // A phone only brings its keyboard up for a field that is focused while the press is still going on.
     flushSync(() => {
       setQuery('')
@@ -106,11 +102,6 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
     hideAtEnd('search')
     if (!keepFocus) quietFocus(trigger.current)
   }
-  const was = useRef(open)
-  useLayoutEffect(() => {
-    if (was.current !== open) moving(OPENS_MS)
-    was.current = open
-  }, [open])
   useEscape(open, () => close())
   const latest = useRef({ open, show, close, choose })
   const chooseNow = useCallback((item: Find) => latest.current.choose(item), [])
@@ -137,12 +128,28 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
     }
   }, [])
 
+  // How wide the ground is before it grows, which the style sheet starts from and goes back to. Known before the press:
+  // set during one, it began a movement of its own, and the glass set off a picture after the ground.
+  useEffect(() => {
+    const tools = root.current?.parentElement
+    if (!tools || typeof ResizeObserver === 'undefined') return
+    const sizes = new ResizeObserver(() => root.current?.style.setProperty('--from-wide', `${tools.offsetWidth}px`))
+    sizes.observe(tools)
+    return () => sizes.disconnect()
+  }, [])
+
   useKeyboardRoom(root)
   // The ground is as tall as what stands on it.
   useLayoutEffect(() => {
     const found = list.current?.firstElementChild as HTMLElement | null | undefined
     if (open && found && root.current) root.current.style.setProperty('--results', `${found.offsetHeight}px`)
   }, [open, groups])
+  // After the ground knows how tall it will be, or it sets off again by itself and leaves the glass behind.
+  const was = useRef(open)
+  useLayoutEffect(() => {
+    if (was.current !== open) moving(OPENS_MS)
+    was.current = open
+  }, [open])
   useLayoutEffect(() => {
     if (!open || !list.current) return
     if (at <= 0) list.current.scrollTop = 0
