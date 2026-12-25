@@ -94,7 +94,6 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   // Before anything is painted, so that the right answer is never read first.
   useLayoutEffect(() => { onOwn?.(own ? reply : null) }, [onOwn, own, reply])
   const drawn: Drawn = { ...(own ? { said: past, look: 'again' } : drawnAnswer(page, context)), past, may: input.choices.map(choice => says(input, choice.id)) }
-  const answers = drawn.look !== 'asking' && pictureReply(page, drawn.said) !== null
   const id = useId()
   const group = useRef<HTMLDivElement>(null)
   const figures = before.filter(item => !('text' in item))
@@ -141,7 +140,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   return (
     <div className="sx-page-choose sx-lesson-group sx-one" data-testid="page-choose-one">
       <Question id={id} text={input.prompt} before={wordsOf(before)} />
-      {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} data-low={low || undefined} data-answers={answers || undefined} style={{ '--code-letters': lines.length ? Math.max(12, ...lines.map(line => line.length)) : undefined } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} asked={context} />)}</div> : null}
+      {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} data-low={low || undefined} style={{ '--code-letters': lines.length ? Math.max(12, ...lines.map(line => line.length)) : undefined } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} asked={context} />)}</div> : null}
       <div ref={group} className="sx-page-choices" data-in={across} style={glad} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
           const look = looks[index]
