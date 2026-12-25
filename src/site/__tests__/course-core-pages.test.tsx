@@ -92,8 +92,15 @@ describe('course files read through the course core', () => {
     expect(screen.getByTestId('lesson-action').getAttribute('data-label')).toBe('Check')
 
     // The wrong entry stays after Try again, so the learner can mend it.
-    // A press anywhere on it goes to its end, so delete takes it away.
-    fireEvent.pointerDown(document.querySelector('.sx-keypad-slot')!)
+    // Typed on the lesson's button, the first digit takes its place.
+    const slot = document.querySelector('.sx-keypad-slot')!
+    fireEvent.keyDown(screen.getByTestId('lesson-action'), { key: '7' })
+    expect(slot.getAttribute('aria-label') ?? slot.textContent).toContain('7')
+    expect(slot.getAttribute('aria-label') ?? slot.textContent).not.toContain('30')
+    // A press anywhere on an answer that was tried goes to its end, so delete takes it away.
+    fireEvent.keyDown(slot, { key: 'Backspace' })
+    for (const key of ['3', '0']) fireEvent.keyDown(slot, { key })
+    fireEvent.pointerDown(slot)
     for (let i = 0; i < 2; i += 1) fireEvent.click(screen.getByRole('button', { name: 'delete' }))
     for (const key of ['2', '1', '6']) fireEvent.click(screen.getByRole('button', { name: key }))
     fireEvent.click(screen.getByTestId('lesson-action'))
