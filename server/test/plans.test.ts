@@ -82,7 +82,7 @@ test('a course begun in one chat goes on in another, and is never sent whole aga
   const { body: kept } = await send('/api/plans', plan)
   await send(`/api/plans/${kept.courseId}/lessons`, { lessonId: 'make-it-talk', pages })
   const { body: outline } = await call('GET', `/api/courses/${kept.courseId}/outline`, as)
-  assert.match(outline.next, /1 planned lesson is not written yet: Say Two Things/)
+  assert.match(outline.warnings[0].message, /1 planned lesson is not written yet: Say Two Things/)
   const on = await send('/api/plans', { ...base, courseId: kept.courseId })
   assert.equal(on.body.courseId, kept.courseId)
   assert.match(on.body.text, /lessonId "say-two-things"/)

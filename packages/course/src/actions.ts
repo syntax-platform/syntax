@@ -223,7 +223,6 @@ export const ACTIONS = {
         lessonId: z.string().optional(), pageId: z.string().optional(), field: z.string().optional(),
         code: z.string(), message: z.string(), fix: z.string(),
       })),
-      next: z.string().optional().describe('Planned lessons that are not written yet, and how to go on.'),
     }),
   },
   read_lesson: {

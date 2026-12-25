@@ -68,14 +68,19 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...inp
   return { ok: true, courseId: id, text: planKept(plan, id, course, kinds) }
 }
 
-/** What an AI reads with the outline of a course whose plan is not finished, so any chat can go on with it. */
-export async function leftToWrite(db: Db, courseId: string, userId: string, course: CourseDoc): Promise<string | undefined> {
+/** What the outline of a course says when its plan is not finished, so any chat can go on with it. A warning, because
+ *  every released MCP passes those on. */
+export async function leftToWrite(db: Db, courseId: string, userId: string, course: CourseDoc) {
   const kept = await planOf(db, courseId)
-  if (!kept || kept.ownerId !== userId) return undefined
+  if (!kept || kept.ownerId !== userId) return []
   const left = kept.plan.lessons.filter(lesson => !course.lessons.some(made => made.id === lesson.id))
-  if (!left.length) return undefined
+  if (!left.length) return []
   const { subject, topic } = kept.plan
-  return `${left.length} planned ${left.length === 1 ? 'lesson is' : 'lessons are'} not written yet: ${left.map(lesson => lesson.name).join(', ')}. To write them, call plan_course with this courseId, subject "${subject}", topic "${topic}", request "ready", and no lessons.`
+  return [{
+    code: 'plan-not-finished',
+    message: `${left.length} planned ${left.length === 1 ? 'lesson is' : 'lessons are'} not written yet: ${left.map(lesson => lesson.name).join(', ')}.`,
+    fix: `To write them, call plan_course with this courseId, subject "${subject}", topic "${topic}", request "ready", and no lessons.`,
+  }]
 }
 
 /** Where a lesson goes: after the last one the plan has before it. Some AIs send several lessons at once, and one of them

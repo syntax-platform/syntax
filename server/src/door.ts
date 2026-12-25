@@ -54,8 +54,8 @@ const WORK: Record<ActionName, Work> = {
   read_outline: async (db, _caller, actor, { courseId }) => {
     const row = await live(db, courseId)
     if (!row) return removed()
-    const next = await leftToWrite(db, courseId, actor.id, row.document)
-    return answer({ ...courses.outlineOf(row.document, row.version), ...(next ? { next } : {}) })
+    const outline = courses.outlineOf(row.document, row.version)
+    return answer({ ...outline, warnings: [...await leftToWrite(db, courseId, actor.id, row.document), ...outline.warnings] })
   },
   read_lesson: async (db, _caller, actor, { courseId, lessonId }, role) => {
     const row = await live(db, courseId)
