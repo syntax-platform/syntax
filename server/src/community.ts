@@ -1,6 +1,7 @@
 // The Community catalogue: each published course at its latest release, with its maker. Postgres does the searching and
 // the paging from columns it keeps beside each release, so no course is opened to list it.
-import { and, count, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
+import { wordsBeside } from '@syntax-platform/course'
+import { and, count, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { Db } from './db/index.ts'
 import { courses, releases, users } from './db/schema.ts'
 import { toMs } from './db/time.ts'
@@ -30,10 +31,10 @@ export async function listCommunityCourses(db: Db, query: CommunityQuery = {}) {
     .orderBy(releases.docId, desc(releases.number))
     .as('latest')
 
-  const subject = query.subject?.trim().toLowerCase()
+  const subject = query.subject?.trim()
   const words = query.q?.trim()
   const asked = and(
-    subject ? eq(sql`lower(${latest.subject})`, subject) : undefined,
+    subject ? inArray(sql`lower(${latest.subject})`, wordsBeside(subject)) : undefined,
     words ? sql`concat_ws(' ', ${latest.name}, ${latest.subject}, btrim(${latest.description}), ${users.displayName}) ilike ${containing(words)}` : undefined,
   )
   const [rows, [found], subjects] = await Promise.all([

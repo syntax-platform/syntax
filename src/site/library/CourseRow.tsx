@@ -1,4 +1,5 @@
 import { memo, type ReactNode } from 'react'
+import { NO_SUBTYPE, subtypeOf, typeOf } from '@syntax-platform/course'
 import { BadgeCheck, Check, ChevronDown } from 'lucide-react'
 import { byLine, getNextLessonForCourse } from '../courses'
 import { CourseGround, courseColorVars, LessonSteps } from '../home/HomeDecor'
@@ -21,6 +22,12 @@ function where({ site, course, madeWithAi }: YourLesson): string {
 /** Subject, or who made it when it has none. */
 export function kindOf({ course, origin, madeWithAi }: YourLesson): string {
   return course.subject ?? (madeWithAi ? 'Made With AI' : origin === 'you' ? 'Made by You' : byLine(course.author))
+}
+
+/** The same over an open course, where there is room for the subtype beside the type. */
+export function typeLine(lesson: YourLesson): string {
+  const { subject } = lesson.course
+  return subject ? `${typeOf(subject)} · ${subtypeOf(subject) ?? NO_SUBTYPE}` : kindOf(lesson)
 }
 
 /**

@@ -121,7 +121,7 @@ test('Claude is never handed a question about the level, and another app is', as
   const t = await setup()
   const asked = async (name: string) => {
     const { tokens } = await t.connect('u1', name)
-    return (await t.call('POST', '/api/plans', tokens.access_token as string, { subject: 'other', topic: 'guitar', learner: 'not said', request: 'open' })).body.text as string
+    return (await t.call('POST', '/api/plans', tokens.access_token as string, { subject: 'maths', topic: 'fractions', learner: 'not said', request: 'open' })).body.text as string
   }
   assert.doesNotMatch(await asked('Claude'), /\*\*Level/)
   assert.match(await asked('ChatGPT'), /\*\*Level:\*\*/)

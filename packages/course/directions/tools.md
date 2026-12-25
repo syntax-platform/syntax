@@ -39,7 +39,7 @@ Check a whole course without saving.
 
 ## plan_course
 
-Start here for any new course, or to add lessons to one (send courseId). Call it first with only subject, topic, level, learner and request: the answer says how that subject is taught at that level and gives a key. Then call it again with the key, level, name, goal and lessons.
+Start here for any new course, or to add lessons to one (send courseId). Type first: only maths and computer science can be made now. For any other do not call this: say so kindly and offer one of these near what they like, never the same course under another type. Call it first with only subject, topic, level, learner and request: the answer says how to teach it and gives a key. Then again with the key, level, name, goal and lessons.
 
 ## write_lesson
 

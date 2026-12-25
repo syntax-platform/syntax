@@ -277,7 +277,7 @@ export function arrangeCommunity(input: {
   const groups: ChoiceGroup[] = [
     {
       key: 'subject',
-      heading: 'Subject',
+      heading: 'Type',
       active: subject ?? maker ? subject : 'all',
       items: [
         { key: 'all', label: 'Everything', count: countWith({ subject: null, maker: null }) },

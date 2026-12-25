@@ -29,8 +29,10 @@ for (const channel of ['stable', 'beta'] as const) {
     const told = async (name: string, input: Record<string, unknown>) => JSON.stringify((await client.callTool({ name, arguments: input })).content)
 
     assert.equal(/passage/.test(await told('list_kinds', {})), shown, 'list_kinds')
-    assert.equal(/- passage:/.test(await told('plan_course', plan)), shown, 'the kinds in a plan')
-    assert.doesNotMatch(await told('plan_course', { subject: 'writing', topic: 'Reading a story', learner: 'reads well', request: 'ready' }), /`passage`|"passage"/)
+    // Its type cannot be made new for now, and a course that exists can still be added to.
+    const { body: stories } = await t.call('POST', '/api/courses', user, { course: { ...sampleCourse(`stories-${channel}`), subject: 'English' } })
+    assert.equal(/- passage:/.test(await told('plan_course', { ...plan, courseId: stories.id })), shown, 'the kinds in a plan')
+    assert.doesNotMatch(await told('plan_course', { courseId: stories.id, subject: 'writing', topic: 'Reading a story', learner: 'reads well', request: 'ready' }), /`passage`|"passage"/)
 
     const { body: made } = await t.call('POST', '/api/courses', user, { course: sampleCourse(`river-${channel}`) })
     const page = { id: 'long', kind: 'text', input: { title: 'The River', body: LONG } }

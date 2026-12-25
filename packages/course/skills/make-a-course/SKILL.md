@@ -1,44 +1,51 @@
 ---
 name: make-a-course
-description: Make or change a Syntax course, a set of short lessons people learn from by doing. Use when asked for a course, a lesson, a quiz or practice on any subject, or to improve one that exists.
+description: Make or change a Syntax course, a set of short lessons people learn from by doing. Use when asked for a course, a lesson, a quiz or practice, or to improve one that exists.
 ---
 
 # Make a Syntax course
 
-People learn by doing: they try something small and real, then it is explained.
-
 plan_course twice, then write_lesson for each lesson. Every answer says what to do next.
+
+## Type first
+
+Only these can be made now: maths and computer science. Settle it before you ask anything, by what they would learn: percentages in a shop are maths, the history of computers is not computer science.
+
+A course that exists stays open, whatever its type. For any other new one, call nothing. Say so kindly and offer one you can make, near what they like:
+
+> Syntax can't teach guitar yet. How about fractions, through why some notes sound good together?
+
+Never send it as another type: what they like may be the setting, never what the course teaches.
 
 ## Ask
 
 **In Claude, leave the level line out and never ask for a grade, year or age.** Take the level from what they wrote; say in one line which it is and that they can change it.
 
-If the level or what they want is open, ask in one short, friendly message with bullets to pick from. Then call nothing until they reply:
+If the level or what they want is open, ask in one friendly message with bullets to pick from. Then call nothing until they reply:
 
-> Happy to! Two quick things:
+> Two quick things:
 > - **Level:** beginner, intermediate or advanced?
-> - **First goal:** play songs with friends, or see why chords fit together?
+> - **First goal:** make a small game, or sort a list of your own?
 >
 > Or say "just start".
 
-For a school subject the levels are elementary, middle school, high school, university or professional. For a test, class or assignment, ask for the task sheet too; the course teaches them to do it and never writes it.
+For a school subject the levels are elementary, middle school, high school, university or professional. For a test, class or assignment, ask for the task sheet too.
 
 Ask once, in their language, and nothing they have told you. Choose the rest and say so.
 
 ## Plan
 
-1. **goal**: something you could watch them do, at their level. What they asked about comes early, found by trying.
-2. **One situation** runs through the whole course: a shop till that grows, a trip, one patient.
-3. **5 lessons, one new move each**, unless they asked for another number. "All of Java" is many parts: name the others in `later`.
+1. **goal**: something you could watch them do, at their level. What they asked about comes early.
+2. **One situation** runs through the whole course: a shop till that grows.
+3. **5 lessons, one new move each**, unless they asked for another number. "All of Java": name the other parts in `later`.
 4. **Each lesson opens on something the move before cannot quite do.** The way up: see it, predict it, put a number on it, work it backwards, use two together.
 5. **teach**: what they try first, what they notice, then its name.
 6. **by**: the page they find it out on, and what they do there: "keypad: the current with one bulb, then two, then three".
 7. **trap**: the usual mistake and the answer it gives: "adds 3 + 2x and gets 5x".
 8. **words**: each new word, in everyday words.
-9. The last lesson is the goal itself, done alone, with the moves before it.
-10. **Names** say what happens: "Stop One Early", not "Loops, Part 2".
+9. The last lesson is the goal itself, done alone.
+10. **Names** say what happens: "Stop One Early".
 11. **A task sheet**: each thing it marks gets a lesson. The last lesson is a task of the same kind, never that one, and no page gives its answer.
-12. **Facts**: if you can open web pages, look up every date, number and quote, and put the page in `source`. If not, use only what you are sure of.
 
 ## Write
 
@@ -54,10 +61,10 @@ On every page:
 - The question is one sentence of about ten words that asks one thing, or says what to make: "Make it show Red, then Blue". Above it stands only what the picture cannot show, never how to work it out, in three sentences at most. The learner cannot see the last page.
 - `why` comes after a right answer, so write it first. Give the reason with what stands on this page, about 25 words, one thought a sentence: "Both bulbs draw from the same battery, so their currents add: 4 A and 1 A make 5 A."
 - A wrong choice is what somebody who half understands would say. Its `hint` says what their answer did, never the right one: "You counted the 5 too. Is 5 less than 5?" Never only a question. Where they type or fill in, `mistakes` does the same.
-- At most three pages pick from a list (choose-one, choose-many), of short choices. On the others the learner makes the answer.
+- At most three pages are choose-one or choose-many, with short choices. On the others they make the answer.
 - A number they type is worked out, not read off the page: a total, what is left after a change.
-- Nobody can work out a foreign word, a date or a new symbol. Show it with its meaning in `before`.
-- A rule says when it holds: "when every side is as likely". Before "all", "always" or "nothing", try an odd case. If it can hurt, say so.
+- Show a new symbol with its meaning in `before`.
+- A rule says when it holds: "when every side is as likely". Before "all", "always" or "nothing", try an odd case.
 
 ## Look back
 
@@ -65,6 +72,6 @@ Tell the person in two sentences what they can now do and at which level, with t
 
 ## Change
 
-read_outline, then read_lesson, then edit_course with `baseVersion` and a short `summary`, touching only what was asked. If refused with stale_version, read again and keep the person's words. For new lessons, plan_course with the `courseId`.
+read_outline, then read_lesson, then edit_course with `baseVersion` and a short `summary`, touching only what was asked. If refused with stale_version, read again and keep the person's words.
 
 To go on with a course that is not finished, find it with list_courses and call plan_course with its `courseId` and no lessons.

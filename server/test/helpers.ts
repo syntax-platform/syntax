@@ -142,6 +142,7 @@ export function sampleCourse(id = `slopes-${++samples}`) {
     kind: 'course',
     id,
     name: 'Slopes',
+    subject: 'Math',
     lessons: [
       { id: 'rise-over-run', name: 'Rise over run', pages: [{ id: 'intro', kind: 'text', input: { body: 'A slope is rise over run.' } }] },
       { id: 'steeper', name: 'Steeper', pages: [{ id: 'compare', kind: 'text', input: { body: 'Bigger slope, steeper line.' } }] },

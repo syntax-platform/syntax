@@ -13,6 +13,8 @@ The `syntax-course` command is on npm as `@syntax-platform/course`. Install it o
 
 To have an AI make the course, connect it to Syntax, which gives it the skills itself, or give it the ones that come with the command, in [skills](https://github.com/syntax-platform/syntax/tree/main/packages/course/skills). Start it with `make-a-course`, which names the others: planning, writing a page, answering mistakes, reviewing, and one for each subject (code, a language, maths, science, history, writing, or a skill of the hands). A subject's skill keeps a good order of lessons for the topics asked for most, such as Java or fractions.
 
+A connected AI settles the type of course first. For now it can only make maths and computer science courses; the other types open one by one when their lessons are good enough. A course's `subject` is its type, such as `Math`, or its subtype, such as `Algebra`, when one truly fits. A course with only a type shows its subtype as Unknown.
+
 ```sh
 syntax-course new my-course "My Course"
 syntax-course check my-course.syntax

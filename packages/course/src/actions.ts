@@ -37,9 +37,9 @@ export type JobState = (typeof JOB_STATES)[number]
 export const COURSE_STATUSES = ['draft', 'published'] as const
 export type CourseStatus = (typeof COURSE_STATUSES)[number]
 
-export const MCP_APP_RESOURCE_URI = 'ui://syntax/course-window-2.html'
-/** Chats made before the card was redrawn ask for it here. They get today's card. */
-export const MCP_APP_OLDER_URIS = ['ui://syntax/course-window-1.html']
+export const MCP_APP_RESOURCE_URI = 'ui://syntax/course-window-3.html'
+/** Chats made before the card last changed ask for it here. They get today's card. */
+export const MCP_APP_OLDER_URIS = ['ui://syntax/course-window-1.html', 'ui://syntax/course-window-2.html']
 export const MCP_APP_MIME_TYPE = 'text/html;profile=mcp-app'
 
 export interface JobPlace {

@@ -117,6 +117,22 @@ describe('auth', () => {
   })
 })
 
+it('makes only the types of course that are open, and leaves the others that exist alone', async () => {
+  const ai = (await t.connect('user_ann')).tokens.access_token
+  const tides = { subject: 'science', topic: 'Tides', learner: 'a sailor', request: 'open' }
+  const closed = await t.call('POST', '/api/plans', ai, tides)
+  assert.equal(closed.status, 422)
+  assert.match(closed.body.error, /only makes maths and computer science/)
+  assert.match(closed.body.next, /Tell the person/)
+  assert.equal((await t.call('POST', '/api/plans', ai, { ...tides, subject: 'maths', topic: 'Percentages' })).status, 200)
+  assert.equal((await t.call('POST', '/api/courses', ai, { course: { ...sampleCourse(), subject: 'Science' } })).status, 422)
+
+  // The person's own science course, made before: they may keep it, and their AI may add to it.
+  const own = await t.call('POST', '/api/courses', 'user_ann', { course: { ...sampleCourse(), subject: 'Science' } })
+  assert.equal(own.status, 201)
+  assert.equal((await t.call('POST', '/api/plans', ai, { ...tides, courseId: own.body.id })).status, 200)
+})
+
 describe('request ids', () => {
   it('repeats creation and a page move without repeating a write, even after later changes', async () => {
     const course = sampleCourse()
@@ -165,7 +181,7 @@ describe('request ids', () => {
   it('lets the same connection retry but keeps its answer private from another connection', async () => {
     const first = (await t.connect('user_ann')).tokens.access_token
     const second = (await t.connect('user_ann')).tokens.access_token
-    const create = { requestId: 'from-a-tool', course: sampleCourse() }
+    const create = { requestId: 'from-a-tool', course: { ...sampleCourse(), subject: 'Math' } }
     const made = await t.call('POST', '/api/courses', first, create)
     assert.equal(made.status, 201)
     assert.deepEqual((await t.call('POST', '/api/courses', first, create)).body, made.body)
