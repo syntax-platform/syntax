@@ -140,6 +140,7 @@
   .sx-lesson-shelf:has(> .sx-turn-place) > .sx-key { width: calc(100% - 136px); }
   /* As wide as the page was. */
   .sx-sheet .sx-passage-whole { margin-inline: -4px; }
+  .sx-sheet:has(.sx-passage-whole) .sx-sheet-title { margin-left: -4px; }
 }
 .sx-sheet .sx-passage-whole { padding-bottom: 24px; }
 
