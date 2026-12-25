@@ -1,0 +1,97 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { LessonPlayer } from '../create/aiWindow/LessonPlayer'
+import { withDoc } from '../courses/fromDoc'
+import { CourseRemakePage } from '../pages/CourseRemakePage'
+
+const sentences = Array.from({ length: 6 }, (_, i) => `Sentence ${i + 1} is here for the reader to read slowly.`)
+const passage = { id: 'read', kind: 'passage', input: { title: 'Six', author: 'Nobody', text: sentences.join(' ') } }
+const ask = (id: string, mark?: string) => ({
+  id, kind: 'choose-one', ...(mark ? { mark } : {}),
+  input: { prompt: `Question ${id}?`, choices: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B', hint: 'No.' }], answer: 'a', why: 'Because.' },
+})
+const pages = [passage, ask('one', 'Sentence 4 is here'), ask('two')]
+
+function open(lesson = pages) {
+  const course = withDoc({
+    id: 'reading', name: 'Reading', subject: 'English', author: 'Syntax', quietLine: 'A line.',
+    cover: { hue: 'blue', art: 'arc', description: 'An arc' }, lessons: [{ id: 'one', name: 'One', pages: lesson }],
+    progress: { completedLessonIds: [], lastOpenedLessonId: null, lastOpenedAt: null, finishedAt: null }, addedAt: 1, enabled: true, isSample: false,
+  })
+  return render(<CourseRemakePage onBack={() => {}} courseId="reading" lessonId="one" course={course} onNavigate={vi.fn()} />)
+}
+const count = () => screen.getByTestId('passage-count').textContent
+const shown = () => [...document.querySelectorAll<HTMLElement>('.sx-passage [data-piece]')].filter(piece => !piece.hidden).map(piece => piece.textContent!.trim())
+const next = () => fireEvent.click(screen.getByTestId('lesson-action'))
+
+describe('A passage in a lesson', () => {
+  beforeEach(() => {
+    // Nothing has a height here, so each sentence that shows is given one: two of them fill a page.
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.matches('.sx-passage-text') ? [...this.querySelectorAll<HTMLElement>('[data-piece]')].filter(piece => !piece.hidden).length * 80 : 0
+    })
+  })
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); localStorage.clear() })
+
+  it('is read in pages, on with the button and the keys and back with Back and the keys', () => {
+    open()
+    expect(count()).toBe('Page 1 of 3')
+    expect(shown()).toEqual(sentences.slice(0, 2))
+    expect(screen.getByTestId('lesson-action').textContent).toBe('Next Page')
+    next()
+    expect(shown()).toEqual(sentences.slice(2, 4))
+    fireEvent.click(screen.getByTestId('passage-back'))
+    expect(count()).toBe('Page 1 of 3')
+    fireEvent.click(screen.getByTestId('passage-back'))
+    expect(count()).toBe('Page 1 of 3')
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+    fireEvent.keyDown(document.body, { key: 'PageDown' })
+    expect(count()).toBe('Page 3 of 3')
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+    expect(screen.getByTestId('lesson-action').textContent).toBe('Continue')
+    fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
+    expect(count()).toBe('Page 2 of 3')
+  })
+
+  it('opens at the place it was left', () => {
+    const { unmount } = open()
+    next()
+    unmount()
+    open()
+    expect(count()).toBe('Page 2 of 3')
+    expect(shown()).toEqual(sentences.slice(2, 4))
+  })
+
+  it('is one press away from every question after it, with the words it points at marked', async () => {
+    open()
+    for (let i = 0; i < 3; i++) next()
+    expect(screen.getByTestId('passage-open').textContent).toContain(sentences[3])
+    fireEvent.click(screen.getByTestId('passage-open'))
+    const sheet = await screen.findByTestId('passage-sheet')
+    expect(sheet.querySelector('mark')?.textContent).toBe('Sentence 4 is here')
+    expect(sheet.querySelectorAll('[data-piece]')).toHaveLength(6)
+    fireEvent.keyDown(document.activeElement ?? sheet, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByTestId('passage-sheet')?.getAttribute('data-state') ?? 'closed').toBe('closed'))
+    fireEvent.click(screen.getByTestId('page-choice-a'))
+    next()
+    next()
+    expect(screen.getByText('Question two?')).toBeTruthy()
+    expect(screen.getByTestId('passage-open').textContent).toBe('SixOpen')
+  })
+
+  it('has its own Next in the chat card, whose card goes back to the passage', () => {
+    render(<LessonPlayer lessonId="one" lessonName="One" pages={pages} lessonNumber={1} lessons={1} />)
+    fireEvent.click(screen.getByTestId('passage-next'))
+    expect(count()).toBe('Page 2 of 3')
+    next()
+    fireEvent.click(screen.getByTestId('passage-open'))
+    expect(screen.getByTestId('page-passage')).toBeTruthy()
+  })
+
+  it('leaves a lesson with no passage as it was', () => {
+    open([{ id: 'read', kind: 'text', input: { body: sentences.join(' ') } } as never, ask('one', 'Sentence 4 is here')])
+    expect(screen.getByTestId('page-text')).toBeTruthy()
+    next()
+    expect(screen.queryByTestId('passage-open')).toBeNull()
+  })
+})

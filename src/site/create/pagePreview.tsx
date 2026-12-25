@@ -2,6 +2,7 @@
 
 export const KIND_NAMES: Record<string, string> = {
   text: 'Read',
+  passage: 'Read a Passage',
   'read-code': 'Read Code',
   'write-code': 'Write Code',
   'choose-one': 'Choose One',
@@ -21,7 +22,7 @@ export function kindName(kind: string): string {
 }
 
 export function previewLine(input: Record<string, unknown>, fallback = ''): string {
-  for (const key of ['prompt', 'title', 'body', 'why']) {
+  for (const key of ['prompt', 'title', 'body', 'text', 'why']) {
     const value = input[key]
     if (typeof value === 'string' && value.trim()) {
       const clean = value.trim().replace(/\s+/g, ' ')

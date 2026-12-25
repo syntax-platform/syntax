@@ -5,6 +5,7 @@ import type { LessonAction, PageDoc } from '@syntax-platform/course'
 import { logWarn } from '../../core/log'
 import { AnswerTile } from '../../lesson/parts/core/AnswerTile'
 import { Rich } from '../../lesson/parts/core/Rich'
+import { PassageCard } from '../../lesson/parts/passage/LookBack'
 import { LessonEnd } from '../../lesson/screen/LessonEnd'
 import { ownsEnter } from '../../lesson/screen/ownEnter'
 import { pageArrives } from '../../lesson/screen/moves'
@@ -95,7 +96,7 @@ export function LessonPlayer({
     pageArrives(column.current)
     // Only a person already in the lesson is moved with it: a chat's own typing is never interrupted.
     if (!root.current?.contains(document.activeElement)) return
-    const target = column.current?.querySelector<HTMLElement>('.sx-page-prompt, .sx-prompt, .sx-page-title, .sx-page-text, h1') ?? column.current
+    const target = column.current?.querySelector<HTMLElement>('.sx-page-prompt, .sx-prompt, .sx-page-title, .sx-page-text, .sx-passage-text, h1') ?? column.current
     if (target && !target.hasAttribute('tabindex')) target.tabIndex = -1
     target?.focus({ preventScroll: true })
   }, [pageKey])
@@ -215,6 +216,7 @@ export function LessonPlayer({
                   </p>
                 ) : null}
                 {reading.repeat || task ? <p className="sx-lesson-task">{reading.repeat ? 'One more go at this' : task}</p> : null}
+                <PassageCard pages={pages} page={page} onOpen={open} />
                 {old && showWas ? (
                   <div className="sx-lesson-page" key={`${pageKey}-was`} inert data-testid="page-before">
                     {renderPage(old, pageContext(new LessonPlay([old]).read(), () => {}))}

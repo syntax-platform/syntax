@@ -1,0 +1,97 @@
+/* A long text. The words are the page: one size, one measure of about 66 letters, room between the lines, and nothing
+   round them. Sizes are in rem, so they grow with the text size the reader has set. */
+.sx-passage { --passage-size: var(--lesson-read); --passage-line: var(--lesson-read-line); position: relative; display: flex; flex-direction: column; gap: 12px; }
+.sx-lesson-column:has(.sx-passage) { max-width: 41rem; }
+.sx-passage-text {
+  color: var(--sx-ink);
+  font-size: var(--passage-size);
+  line-height: var(--passage-line);
+  font-weight: 400;
+  letter-spacing: -0.003em;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+  touch-action: pan-y pinch-zoom;
+}
+.sx-passage-text:focus { outline: none; }
+.sx-passage-text [hidden], .sx-passage-foot[hidden] { display: none; }
+/* Not a margin at the top or the foot, which would stick out of the page that is measured. */
+.sx-passage-text { display: flow-root; }
+.sx-passage[data-form='poem'] { --passage-size: var(--lesson-verse); }
+.sx-passage-text p { margin: 0; }
+.sx-passage-text [data-block] + [data-block] { margin-top: 0.7em; }
+.sx-passage-text [data-block][hidden] + [data-block]:not([hidden]), .sx-passage-text [data-goes-on] { margin-top: 0; }
+.sx-passage-text .sx-passage-heading { margin: 0; font-size: 1.15em; line-height: 1.4; font-weight: 650; letter-spacing: -0.01em; text-wrap: balance; }
+.sx-passage-text [data-block] + .sx-passage-heading { margin-top: 1.2em; }
+.sx-passage-text .sx-passage-heading + [data-block] { margin-top: 0.3em; }
+.sx-passage-text strong { font-weight: 650; }
+
+.sx-passage-head { padding-bottom: 1em; }
+.sx-passage-title { margin: 0; font-size: 1.5em; line-height: 1.22; font-weight: 650; letter-spacing: -0.018em; text-wrap: balance; }
+.sx-passage-text .sx-passage-by { display: flex; flex-wrap: wrap; gap: 0 0.7em; margin-top: 0.4em; color: var(--sx-ink-muted); font-size: 0.8em; line-height: 1.5; }
+.sx-passage-title + .sx-passage-by { margin-top: 0.5em; }
+.sx-passage-author { color: var(--sx-ink); font-weight: 600; }
+
+/* A line keeps its place. One too long for the screen goes on a little further in. */
+.sx-passage-line { position: relative; display: block; padding-left: 1.4em; text-indent: -1.4em; white-space: pre-wrap; text-wrap: wrap; }
+[data-form='poem'] .sx-passage-line { padding-left: 3.4em; }
+[data-form='poem'].sx-passage .sx-passage-head, .sx-passage-whole[data-form='poem'] .sx-passage-head { padding-left: 2em; }
+.sx-passage-number { position: absolute; left: 0; width: 1.6em; color: var(--sx-ink-subtle); font-size: 0.75em; line-height: calc(var(--passage-line) * 1em / 0.75); text-align: right; text-indent: 0; font-variant-numeric: tabular-nums; user-select: none; }
+
+:is(.sx-passage-text, .sx-passage-quote) mark { padding: 0.12em 0; border-radius: 3px; background: color-mix(in srgb, var(--sx-accent) 17%, transparent); color: inherit; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+:root[data-theme='dark'] :is(.sx-passage-text, .sx-passage-quote) mark { background: color-mix(in srgb, var(--sx-accent) 34%, transparent); }
+
+.sx-passage-letter { position: absolute; font-size: var(--passage-size); visibility: hidden; pointer-events: none; }
+.sx-passage-foot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 46px; }
+.sx-passage-foot > :first-child { justify-self: start; }
+.sx-passage-foot > :last-child { justify-self: end; }
+.sx-passage-foot [aria-disabled='true'] { opacity: 0.35; cursor: default; }
+.sx-passage-count { margin: 0; color: var(--sx-ink-muted); font-size: 15px; line-height: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* ---- From a question ---- */
+.sx-passage-link {
+  display: block;
+  width: 100%;
+  margin: 0 0 var(--lesson-between);
+  padding: 0;
+  border: 2px solid var(--sx-tint-3);
+  border-radius: 16px;
+  background: none;
+  color: var(--sx-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+.sx-passage-link:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 3px; }
+.sx-passage-name { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px; color: var(--sx-ink-muted); font-size: 15px; line-height: 20px; font-weight: 600; }
+.sx-passage-name > :nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx-passage-name svg { flex: none; width: 18px; height: 18px; }
+.sx-passage-do { color: var(--sx-ink); text-decoration: underline; text-underline-offset: 3px; }
+.sx-passage-quote { display: -webkit-box; overflow: hidden; margin: 12px 14px 4px; font-size: 1rem; line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
+.sx-passage-quote[data-form] .sx-passage-line { padding-left: 1.4em; }
+@media (hover: hover) { .sx-passage-link:hover { background: var(--sx-tint-1); } }
+
+/* On a computer it stands beside the question, as tall as the frame. */
+.sx-lesson-frame:has(> .sx-passage-beside) { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1.04fr) minmax(0, 1fr); }
+.sx-lesson-frame:has(> .sx-passage-beside) > .sx-lesson-stage { grid-area: 1 / 2; }
+.sx-lesson-frame:has(> .sx-passage-beside) > .sx-lesson-shelf { grid-area: 2 / 2; }
+.sx-passage-beside { position: relative; z-index: 3; grid-area: 1 / 1 / 3 / 2; min-width: 0; min-height: 0; border-right: 2px solid var(--sx-tint-3); background: var(--sx-bg); animation: sx-lesson-fade 160ms ease-out backwards; }
+.sx-passage-scroll { height: 100%; box-sizing: border-box; padding: 40px 56px 56px 48px; overflow: hidden auto; overscroll-behavior: contain; }
+.sx-passage-scroll:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: -4px; border-radius: 22px 0 0 22px; }
+.sx-passage-close { position: absolute; z-index: 1; top: 12px; right: 14px; }
+.sx-passage-whole { --passage-size: var(--lesson-whole); --passage-line: var(--lesson-read-line); max-width: 37rem; margin: 0 auto; }
+.sx-sheet .sx-passage-whole { padding-bottom: 24px; }
+
+@media (min-width: 1600px) and (min-height: 900px) {
+  .sx-lesson-column:has(.sx-passage) { max-width: 45rem; }
+  .sx-passage-whole { max-width: 41rem; }
+}
+@media (max-width: 639px) {
+  .sx-passage { gap: 6px; }
+  .sx-lesson-column:has(.sx-passage) { max-width: none; padding-top: 0; }
+  .sx-lesson-page > .sx-passage:last-child { flex: none; }
+  .sx-passage-title { font-size: 1.4em; }
+  [data-form='poem'] .sx-passage-line { padding-left: 2.9em; }
+  [data-form='poem'].sx-passage .sx-passage-head, .sx-passage-whole[data-form='poem'] .sx-passage-head { padding-left: 1.5em; }
+}
