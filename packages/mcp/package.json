@@ -1,0 +1,35 @@
+{
+  "name": "@syntax-platform/mcp",
+  "version": "1.2.0-beta",
+  "description": "Syntax's MCP: connect ChatGPT, Claude or another AI app to Syntax and it can make interactive courses for you.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/syntax-platform/syntax.git",
+    "directory": "packages/mcp"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./local": "./src/local.ts"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@syntax-platform/course": "file:../course",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  },
+  "private": true
+}

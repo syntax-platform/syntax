@@ -53,7 +53,7 @@ async function main() {
       run('website', process.execPath, ['website/scripts/astro.mjs', 'build', '--root', 'website', '--outDir', websiteStage]),
       run('app', process.execPath, [viteBin, 'build']),
       run('mcp-app', process.execPath, [viteBin, 'build', '--config', 'vite.mcp-app.config.ts']).then(() => {
-        renameSync(path.join(distDir, 'mcp-app', 'app.html'), path.join(distDir, 'mcp-app', 'course-window-1.html'))
+        renameSync(path.join(distDir, 'mcp-app', 'app.html'), path.join(root, 'packages/mcp/card.html'))
       }),
     ])
 

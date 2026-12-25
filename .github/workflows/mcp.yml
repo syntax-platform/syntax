@@ -1,15 +1,16 @@
 name: MCP
 
-# The MCP lives in syntax-platform/syntax-mcp, and the server runs two released versions of it (server/mcp).
-# - A pull request that touches the server or the rules proves that Stable's callers still work, and that both
-#   versions make a course on this server.
-# - A merge to main also sends the rules and the card, which are made here, to that repository's `main`, once the MCP
-#   there passes its tests with them. It pushes with a deploy key that can write to that one repository.
+# The MCP is packages/mcp. The server runs it for Beta's website, and the last proven one for Stable's (server/mcp).
+# - A pull request that touches the server, the rules or the MCP proves that Stable's callers still work, and that both
+#   make a course on this server.
+# - A merge to main also copies it, with the rules and the card, to syntax-platform/syntax-mcp, once it passes its tests
+#   there by itself. It pushes with a deploy key that can write to that one repository.
 on:
   pull_request:
     branches: [main]
     paths: &paths
       - packages/course/**
+      - packages/mcp/**
       - server/**
       - src/site/create/aiWindow/**
       - scripts/mcp/**
@@ -28,7 +29,7 @@ concurrency:
 
 jobs:
   mcp:
-    name: Prove, and send the rules
+    name: Prove, and copy it out
     if: github.repository == 'syntax-platform/syntax'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -49,14 +50,14 @@ jobs:
           node-version: 26
           cache: npm
           cache-dependency-path: '**/package-lock.json'
-      - run: npm ci --prefix packages/course && npm ci --prefix server
+      - run: npm ci --prefix packages/course && npm ci --prefix packages/mcp && npm ci --prefix server
       - run: npm ci --prefix .stable/packages/course
       - name: What Stable's callers send still works
         run: node scripts/mcp/compat.mjs .stable .
       - name: A real MCP client makes a course through both versions
         run: |
           node scripts/mcp/prove.mjs server/node_modules/mcp-stable server
-          node scripts/mcp/prove.mjs server/node_modules/mcp-beta server
+          node scripts/mcp/prove.mjs packages/mcp server
 
       - name: Fetch syntax-mcp
         if: github.event_name == 'push'
@@ -71,13 +72,13 @@ jobs:
           export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/mcp_key -o IdentitiesOnly=yes"
           git clone -q git@github.com:syntax-platform/syntax-mcp.git ../syntax-mcp
           git -C ../syntax-mcp config core.sshCommand "$GIT_SSH_COMMAND"
-      - name: Try today's rules and card in it, and send them
+      - name: Try it by itself there, and send it
         if: github.event_name == 'push'
         run: |
           npm ci && npm run build:mcp-app
-          node scripts/mcp/send-rules.mjs ../syntax-mcp
+          node scripts/mcp/alone.mjs ../syntax-mcp
           (cd ../syntax-mcp && npm ci && npm run typecheck && npm test)
-          node scripts/mcp/send-rules.mjs ../syntax-mcp --push | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/mcp/alone.mjs ../syntax-mcp --push | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/mcp_key"
