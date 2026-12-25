@@ -86,6 +86,13 @@ function wholeOf(pages: unknown[], tried: unknown[] | undefined): { pages: unkno
   return { pages: tried.map((page, n) => { const sent = numbers.lastIndexOf(n); return sent < 0 ? page : bare[sent] }) }
 }
 
+/** What to send after a refusal. A weak AI counts pages from 1, so the number is given as it must be sent. */
+function sendAgain(problems: readonly { at: string }[]): string {
+  const numbers = [...new Set(problems.flatMap(({ at }) => /pages\[(\d+)\]/.exec(at)?.[1] ?? []))]
+  const which = numbers.length ? `, each with its number: ${numbers.map(n => `"at": ${n}`).join(', ')}` : ', each with "at": its number, counted from 0'
+  return `The course is as it was. Change every line above. Call write_lesson again with only the pages that change${which}. The others are kept for you. To add, remove or move pages, send the whole lesson.`
+}
+
 interface Written { courseId: string; lessonId: string; pages?: unknown; words?: PlannedWord[] }
 
 export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pages, words: sentWords = [] }: Written): Promise<Done<{ courseId: string; version: number; text: string; change?: Change }>> {
@@ -111,7 +118,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   const readable = lesson.pages.every(page => page?.input && typeof page.input === 'object')
   const poor = [...(readable ? lessonProblems(plan, course, lesson, words) : []), ...checkWholeCourse(courseOf(plan, [lesson]), actor).problems]
   const saved = poor.length
-    ? { ...fail(422, 'This lesson is not ready for its learner.'), problems: poor, next: 'The course is as it was. Change every line above. Call write_lesson again with only the pages that change, each with "at": its number, so pages[3] is "at": 3. The others are kept for you. To add, remove or move pages, send the whole lesson.' }
+    ? { ...fail(422, 'This lesson is not ready for its learner.'), problems: poor, next: sendAgain(poor) }
     : course
       ? await applyCourseOps(db, courseId, actor, [{ op: 'lesson.add', args: { ...lesson, at: placeOf(plan, course, lessonId) } }], undefined, `Wrote "${planned.name}"`)
       : await createCourse(db, actor, courseOf(plan, [lesson]), undefined, courseId)
