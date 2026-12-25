@@ -120,7 +120,7 @@ const maths: ExampleLesson = { name: 'Which Gym Is Cheaper?', level: 'middle-sch
   { kind: 'keypad', before: scene('The same two gyms: 20 to join and 5 a visit, or free to join and 10 a visit.'), input: {
     prompt: 'At how many visits do both cost the same?', sameAs: '4', form: 'number',
     mistakes: [{ entry: '2', say: 'At 2 visits the free gym costs 20, which pays only for joining the other one.' }],
-    whyRight: 'The first gym costs 20 more at the start and 5 less at each visit. After 4 visits that is even, and both cost 40.' } },
+    whyRight: 'The free gym starts 20 cheaper. With each visit, the first one catches up by 5. After 4 visits they are even, at 40.' } },
   { kind: 'keypad', before: scene('The same two gyms with letters, one step a line:\n\n$10x = 5x + 20$\n\nTake $5x$ from both sides: $5x = 20$\n\nDivide both sides by 5: $x = 4$'), input: {
     prompt: 'Now you: $8x = 3x + 30$. What is $x$?', sameAs: '6', form: 'number',
     mistakes: [{ entry: '30/11', say: 'You added $3x$ to the left, and it still stands on the right.' }, { entry: '30', say: 'That is $5x$. You want one $x$.' }],
