@@ -343,6 +343,7 @@ export const lessonFixes = {
   'goal-unsaid': 'Ask for what the goal tests, with its number: "Make the bill exactly £60."',
   'not-drawn': 'Every control is a switch with only a name, and every lamp says which must be on. Send "controls": [{"name": "key"}, {"name": "wire"}], "results": [{"name": "bulb", "formula": "key and wire"}], "goal": "bulb". For amounts, take "circuit" out.',
   'slides-again': 'Add "cover": true to this page: the results stay hidden until Check, so the learner has to work it out.',
+  'copies-number': 'Keep one such page. Make this one a number to work out: ask for the total, for what is left, or for what it is after something changes.',
   'yes-or-no': 'Give the formula of something real that changes: a price, a current, a time. A lamp that is on or off is a test by itself: key and wire. For clues, an order or a match use solve-clues.',
   'told-not-held': 'Take that control out and write its number in the formula. Or leave its number out of the question, so the learner finds it.',
   'idle-line': 'Take that line out: every line has to matter, and only one order may be right.',
@@ -438,6 +439,8 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     if (page.kind === 'match-pairs' && MEANINGS.test(String((page.input as { prompt?: string }).prompt))) add(n, 'asks-meanings', 'This asks which words go with which meaning, and nobody has to think about the thing itself.')
   })
   pages.forEach((page, n) => page.kind === 'change-and-see' && poorToTry(page.input).forEach(({ code, message }) => add(n, code, message)))
+  const copied = pages.filter(copiesNumber)
+  for (const page of copied.slice(1)) add(pages.indexOf(page), 'copies-number', `The answer stands on the page already, as on page ${pages.indexOf(copied[0]!) + 1}, so the learner copies it.`)
   const slides = pages.filter(page => page.kind === 'change-and-see' && slidesTo(page.input))
   for (const page of slides.slice(1)) if (!(page.input as { cover?: boolean }).cover) add(pages.indexOf(page), 'slides-again', `The learner slides until the number fits, as on page ${pages.indexOf(slides[0]!) + 1}, and works nothing out.`)
   pages.forEach((page, n) => {
@@ -508,6 +511,17 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     if (first >= 0 && !explains(pages[first]!)) add(first, 'word-asked-first', `This asks about "${word}" before anything has explained it.`)
   }
   return problems
+}
+
+/** A typed number that the page shows, with hardly another beside it. Once it can catch "the lamp uses some up"; twice is copying. */
+function copiesNumber(page: PageDoc): boolean {
+  if (page.kind !== 'keypad') return false
+  const { prompt = '', sameAs } = page.input as { prompt?: string; sameAs?: string }
+  const answer = String(sameAs ?? '').trim()
+  if (!/^\d+(?:\.\d+)?$/.test(answer)) return false
+  const said = [prompt, ...(page.before ?? []).map(part => ('text' in part ? part.text : JSON.stringify(part)))].join('\n').replace(/(\d),(?=\d{3})/g, '$1')
+  const shown = new Set([...said.matchAll(/\d+(?:\.\d+)?/g)].map(([number]) => Number(number)))
+  return shown.size <= 2 && shown.has(Number(answer))
 }
 
 /** The words a lesson really brought. One that its plan names and its pages do not is still new to the learner. */
