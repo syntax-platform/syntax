@@ -1,3 +1,4 @@
+import { typeOf } from '@syntax-platform/course'
 import { lessonToFinishFirst } from '../course/courseReading'
 import type { SiteCourse, SiteCourseLesson } from '../courses'
 import { normalizeSearchText } from '../library/libraryModel'
@@ -39,7 +40,7 @@ function wordsIn(lesson: SiteCourseLesson): string {
   return text
 }
 
-const aboutCourse = (course: SiteCourse) => normalizeSearchText([course.subject, course.author, course.quietLine, course.cover.description].filter(Boolean).join(' '))
+const aboutCourse = (course: SiteCourse) => normalizeSearchText([course.subject, typeOf(course.subject), course.author, course.quietLine, course.cover.description].filter(Boolean).join(' '))
 
 /** Whether a word starts with it. In the middle of a word it only counts in a name, where it is what someone half remembers. */
 function starts(text: string, word: string): boolean {

@@ -1,5 +1,49 @@
 [
   {
+    "id": "v0.2.39",
+    "version": "v0.2.39",
+    "date": "2026-12-25",
+    "name": "Every Course Has a Type",
+    "intro": "Your AI picks the type first. Maths and computer science can be made now.",
+    "banner": {
+      "place": "star-edge",
+      "word": "TYPE"
+    },
+    "noPicture": "The type is settled in your AI, before the course is made.",
+    "parts": [
+      {
+        "title": "Courses Made by AI",
+        "points": [
+          {
+            "lead": "Two types for now.",
+            "text": "The others open when their lessons are good enough. Courses you have still open and change."
+          },
+          {
+            "lead": "Subtypes.",
+            "text": "Algebra, Python and more, when one fits. If none does, it says Unknown."
+          }
+        ]
+      },
+      {
+        "title": "Every Lesson",
+        "points": [
+          {
+            "lead": "Better hints.",
+            "text": "A puzzle hint starts with one clue, and says what to find first."
+          },
+          {
+            "lead": "Enter does the next thing.",
+            "text": "It places a tile, and checks once the last one is in."
+          },
+          {
+            "lead": "Works offline.",
+            "text": "A lesson you open by its link still opens with no internet."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.38",
     "version": "v0.2.38",
     "date": "2026-12-25",
