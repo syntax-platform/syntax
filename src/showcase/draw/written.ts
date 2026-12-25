@@ -373,4 +373,15 @@ export const WRITTEN: Written = {
     wrong: [{ say: 'Five steps bring you back to 0. There are 2 more.' }],
     why: 'Once round is 5, and 2 are left.',
   },
+  'd-robot': {
+    prompt: 'Bring the robot to the ball.',
+    picture: {
+      says: 'A grid of 6 by 4 squares. A robot stands in the lower left square, a ball in the fifth square of the third line.',
+      values: { x: { from: 1, to: 6, start: 1, name: 'Across' }, y: { from: 1, to: 4, start: 1, name: 'Up' } },
+      draw: [{ type: 'grid', from: [0, 0], to: [6, 4] }, { type: 'thing', what: 'ball', at: [4.5, 2.5], size: 0.8, color: 'pink' }, { type: 'thing', what: 'robot', at: ['x - 0.5', 'y - 0.5'], size: 0.8, hold: ['x', 'y'] }],
+    },
+    goal: 'x = 5 and y = 3',
+    wrong: [{ if: 'x != 5', say: 'Count the squares across. The ball is in the fifth.' }, { say: 'Count the squares up. The ball is in the third.' }],
+    why: 'From its square it goes 4 to the right and 2 up.',
+  },
 }

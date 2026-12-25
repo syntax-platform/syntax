@@ -113,3 +113,9 @@ test('the hand of a clock turns the short way to the answer, and back when it is
   expect(turned()).toEqual(['rotate(300deg)', 'rotate(300deg)'])
   expect([...document.querySelectorAll('.d-dialnumber')].map(one => one.textContent)).toEqual(Array.from({ length: 12 }, (_, i) => `${i + 1}`))
 })
+
+test('what stands inside a square of a grid is not measured from the edge', () => {
+  show(WRITTEN['d-robot'])
+  expect(document.querySelectorAll('.d-now')).toHaveLength(0)
+  expect(screen.getByRole('slider')).toBeTruthy()
+})
