@@ -1,29 +1,22 @@
 /* A lesson's pages: the words and the answers. The answers' material is ui/key. */
 
-/* Setting, question and reading text are one size, well above the answers', so the words
-   lead the page and the answers stay on one line. No headline on a question. */
-.sx-page-text,
+/* What is asked is the loudest thing on the page. The setting over it and a passage are quieter, and one size. */
+.sx-question,
+.sx-page-settings { display: flex; flex-direction: column; gap: 10px; }
 .sx-page-prompt,
-.sx-page-part .sx-prompt {
-  margin: 0;
-  font-size: 20px;
-  line-height: 30px;
-  font-weight: 400;
-  letter-spacing: -0.005em;
-  text-wrap: pretty;
-}
-.sx-page-text,
-.sx-page-prompt { display: flex; flex-direction: column; gap: 10px; }
-.sx-page-text p,
-.sx-page-prompt p { margin: 0; }
-p.sx-page-prompt { display: block; }
-/* A question is what the learner acts on, so it stands a little firmer than reading text. */
-.sx-page-prompt,
-.sx-page-part .sx-prompt { font-weight: 500; }
-.sx-page-text strong,
-.sx-page-prompt strong,
-.sx-page-part .sx-prompt strong { font-weight: 650; }
-.sx-page-title { margin: 0; font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+.sx-page-setting,
+.sx-page-how,
+.sx-page-text p { margin: 0; }
+.sx-page-prompt { font-size: var(--say); line-height: 1.25; font-weight: 600; letter-spacing: -0.018em; text-align: center; text-wrap: balance; }
+.sx-page-prompt[data-long] { font-size: var(--read); line-height: 1.5; font-weight: 500; letter-spacing: normal; text-align: left; text-wrap: pretty; }
+.sx-page-setting { color: var(--sx-ink-muted); font-size: var(--read); line-height: 1.5; text-align: center; text-wrap: balance; }
+.sx-page-how { margin-top: -4px; color: var(--sx-ink-muted); font-size: var(--read); line-height: 1.5; text-align: center; }
+.sx-page-setting[data-read] { text-align: left; text-wrap: pretty; }
+.sx-page-text { display: flex; flex-direction: column; gap: 12px; margin: 0; font-size: var(--read); line-height: 1.55; text-wrap: pretty; }
+.sx-page-setting strong { color: var(--sx-ink); font-weight: 600; }
+.sx-page-text strong { font-weight: 650; }
+.sx-page-prompt strong { font-weight: 750; }
+.sx-page-title { margin: 0; font-size: var(--say); line-height: 1.2; font-weight: 600; letter-spacing: -0.018em; text-wrap: balance; }
 
 .sx-page-choose { display: flex; flex-direction: column; gap: var(--lesson-between); }
 .sx-page-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lesson-near); }
@@ -37,21 +30,9 @@ p.sx-page-prompt { display: block; }
 .sx-page-said { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The question parts bring their own type. Here they use the page's. */
-.sx-page-part .sx-problem { container-type: inline-size; max-width: var(--lesson-w, 540px); margin: 0 auto; }
-.sx-page-part .sx-prompt { margin-bottom: 20px; }
+.sx-page-part .sx-problem { container-type: inline-size; display: flex; flex-direction: column; gap: var(--lesson-between); width: 100%; max-width: var(--lesson-w); margin: 0 auto; }
 
 .sx-page-note { margin: 0; padding: 12px 16px; border-radius: 14px; background: var(--sx-tint-1); color: var(--sx-ink); font-size: 17px; line-height: 24px; }
-
-@media (min-width: 1200px) and (min-height: 760px) {
-  .sx-lesson-page :is(.sx-page-text, .sx-page-prompt),
-  .sx-lesson-page .sx-page-part .sx-prompt { font-size: 22px; line-height: 32px; }
-  .sx-lesson-page .sx-page-title { font-size: 28px; line-height: 35px; }
-}
-@media (min-width: 1600px) and (min-height: 900px) {
-  .sx-lesson-page :is(.sx-page-text, .sx-page-prompt),
-  .sx-lesson-page .sx-page-part .sx-prompt { font-size: 24px; line-height: 35px; }
-  .sx-lesson-page .sx-page-title { font-size: 30px; line-height: 38px; }
-}
 
 @media (max-width: 639px) {
   /* A short value in a tile of its own is as large as the question, or as its longest word allows: half the page less
@@ -60,14 +41,13 @@ p.sx-page-prompt { display: block; }
     padding-inline: 10px;
     font-size: clamp(15px, calc((50vw - var(--side) - 30px) / (var(--longest, 1) * 0.7)), var(--say));
   }
-  .sx-page-part .sx-prompt { margin-bottom: var(--lesson-between); }
   .sx-page-figure :is(svg, img) { max-height: var(--lesson-figure); }
 }
 
 /* A short, wide window puts the figure beside the question, so nothing has to scroll. */
 @media (min-width: 900px) and (max-height: 759px) {
   .sx-page-choose[data-figure] { display: grid; grid-template: 'say figure' auto 'answers figure' auto / minmax(0, 1fr) 400px; gap: 20px 48px; }
-  .sx-page-choose[data-figure] .sx-page-prompt { grid-area: say; align-self: end; }
+  .sx-page-choose[data-figure] .sx-question { grid-area: say; align-self: end; }
   .sx-page-choose[data-figure] .sx-page-figure { grid-area: figure; align-self: center; }
   .sx-page-choose[data-figure] .sx-page-choices { grid-area: answers; align-self: start; }
 }
