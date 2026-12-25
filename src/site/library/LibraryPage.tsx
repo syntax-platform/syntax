@@ -14,7 +14,7 @@ import { Key } from '../ui/key'
 import { Arrive } from '../ui/loading'
 import { useMedia } from '../ui/useMedia'
 import { CourseMenu } from './CourseMenu'
-import { CourseRow, kindOf } from './CourseRow'
+import { CourseRow, typeLine } from './CourseRow'
 import { canReadSavedLessons } from './libraryData'
 import { ORDER_OPTIONS, readSavedOrder, saveOrder, type LibraryOrder } from './libraryModel'
 import { NothingFound, UnreadableLibrary } from './LibraryStates'
@@ -160,7 +160,7 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
         course={site}
         reading={reading}
         inRow={!beside}
-        line={kindOf(lesson)}
+        line={typeLine(lesson)}
         menu={isYours(site.id) && <CourseMenu name={site.name} mine={lesson.origin === 'you'} onChange={() => onNavigate(`/create?course=${encodeURIComponent(site.id)}`)} onRemove={() => remove(site)} />}
         after={
           reading.standing === 'finished' ? (

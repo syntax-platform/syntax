@@ -11,6 +11,8 @@ import { goalSaid, poorToTry, slidesTo, widened } from './kinds/change-and-see.j
 import { mendedPuzzle, withoutClues } from './kinds/solve-clues.js'
 import type { KindRegistry } from './kinds.js'
 import { courseNameProblem, subjectWords } from './names.js'
+import { closedType } from './course-types.js'
+import { shelfOf, subtypeIn, subtypeOf, subtypesOf } from './subjects.js'
 import { lookFor, PICTURE_ASK, pictureFor } from './pictures.js'
 import { valuesIn } from './parts/write-code/declaration.js'
 import type { Problem } from './problems.js'
@@ -46,8 +48,9 @@ export const PlannedLesson = z.object({
   source: z.string().trim().max(300).optional().describe('The page you read for it.'),
 })
 export const PlanInput = z.object({
-  subject: z.enum(SUBJECT_KEYS),
+  subject: z.enum(SUBJECT_KEYS).describe('The type of course, settled first. Only maths and code can be made for now.'),
   topic: z.string().trim().min(1).max(80).describe('Like "Java".'),
+  subtype: z.string().max(40).optional().describe(`Only when one truly fits, else left out. maths: ${subtypesOf('Math').join(', ')}. code: ${subtypesOf('Computing').join(', ')}.`),
   learner: z.string().trim().min(1).max(300).describe('Who it is for and what they know.'),
   request: z.enum(['ready', 'open', 'school']).optional().describe('ready: they said what they want from it or how much they know, or you asked already, or they want to begin. open: a bare subject and nothing else. school: for a test, class or assignment, and you have not asked for the task sheet.'),
   key: z.string().max(40).optional().describe('From the first answer, for the second call.'),
@@ -63,6 +66,7 @@ export type PlanInput = z.infer<typeof PlanInput>
 export interface Plan {
   subject: Teaching
   topic: string
+  subtype?: string
   learner: string
   name: string
   picture?: string[]
@@ -87,9 +91,13 @@ function part(name: 'Ask' | 'Plan' | 'Write' | 'Look back'): string {
 /** How a topic is taught. Clue puzzles have a way of their own under any subject: letters, terms and sums are no use there. */
 export type Way = Teaching | 'puzzles'
 const CLUE_PUZZLES = /\b(?:(?:logic|clue|deduction|ordering) (?:puzzles?|grids?|problems?)|riddles?|clues|deduction)\b/i
-const PROVED = /gates?|formal|symbolic|proposition|predicate|boolean|truth|proofs?|program|fallac|argument/i
+const PROVED = /gates?|circuits?|formal|symbolic|proposition|predicate|boolean|truth|proofs?|program|fallac|argument/i
 export const wayOf = (subject: Teaching, topic: string): Way =>
   ((subject === 'maths' || subject === 'other') && (CLUE_PUZZLES.test(topic) || (/\blogic(?:al)?\b/i.test(topic) && !PROVED.test(topic))) ? 'puzzles' : subject)
+
+/** Why a new course cannot be planned, or null. Clue puzzles are a type of their own, and not open yet. */
+export const closedPlan = ({ subject, topic }: Pick<PlanInput, 'subject' | 'topic'>) =>
+  closedType(wayOf(subject, topic) === 'puzzles' ? 'Puzzles' : SUBJECT_NAMES[subject], topic)
 
 const BEGINS = /\b(?:beginn\w*|never|new to|no (?:experience|background|knowledge)|from (?:scratch|zero|nothing|the start)|first time|knows? nothing|not (?:yet )?(?:written|coded))\b/i
 /** The lessons of a topic in a good order, for the topics asked for most. A beginner's plan is about the first part, so
@@ -225,16 +233,22 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
   return {
     ok: true,
     plan: {
-      subject: input.subject, topic: input.topic, learner: input.learner, name: input.name!, ...(input.picture ? { picture: input.picture } : {}), goal: input.goal!,
+      subject: input.subject, topic: input.topic, ...(input.subtype ? { subtype: input.subtype } : {}), learner: input.learner, name: input.name!, ...(input.picture ? { picture: input.picture } : {}), goal: input.goal!,
       knows: [...new Set([...known, ...input.knows ?? []])], later: input.later ?? [], lessons: planned,
     },
   }
 }
 
+/** A course's subject says its subtype when one fits, else only its type. */
+function subjectOf({ subject, subtype, topic }: Plan): string {
+  const type = shelfOf(SUBJECT_NAMES[subject])
+  if (type === 'Other') return topic.slice(0, 40)
+  return (shelfOf(subtype) === type && subtypeOf(subtype)) || subtypeIn(type, topic) || type
+}
 /** The course a plan starts, before its first lesson is written. */
 export const courseOf = (plan: Plan, lessons: LessonDoc[]) => ({
   id: slug(plan.name) || 'course', name: plan.name, description: plan.goal, ...lookFor(plan.picture ?? [], plan.name, plan.topic),
-  subject: SUBJECT_NAMES[plan.subject] === 'Other' ? plan.topic.slice(0, 40) : SUBJECT_NAMES[plan.subject], lessons,
+  subject: subjectOf(plan), lessons,
 })
 
 /** The first planned lesson the course does not have. */

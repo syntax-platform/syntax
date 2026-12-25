@@ -40,7 +40,7 @@ export function MakerProfile({ id }: { id: string }) {
         <dl className="cp-figures">
           <div><dt>{maker.courses.length === 1 ? 'Course' : 'Courses'}</dt><dd>{maker.courses.length}</dd></div>
           <div><dt>Lessons</dt><dd>{lessons}</dd></div>
-          <div><dt>{subjects.length === 1 ? 'Subject' : 'Subjects'}</dt><dd>{subjects.length}</dd></div>
+          <div><dt>{subjects.length === 1 ? 'Type' : 'Types'}</dt><dd>{subjects.length}</dd></div>
         </dl>
       </aside>
       <div className="cp-page cp-made">
