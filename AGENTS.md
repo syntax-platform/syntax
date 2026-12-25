@@ -47,8 +47,8 @@ The usual fault here is a change that works only on the path you tried. Walk thi
 
 ## Run and check
 
-- `npm ci`, then `npm run dev`: the app and its server together, signed in as Dev's own account. The main checkout is port 5189; a worktree gets its own. **States** in the menu (or Ctrl and the full stop) opens any screen. `npm run dev:website` is the landing page.
-- While working: `npm run test:changed` and `npx tsc -b`.
+- `npm run setup` (what a new copy needs, quickly, from another copy on this computer when it can), then `npm run dev`: the app and its server together, signed in as Dev's own account. The main checkout is port 5189; a worktree gets its own. **States** in the menu (or Ctrl and the full stop) opens any screen. `npm run dev:website` is the landing page.
+- While working: `npm run test:changed` and `npx tsc -b`. Before handing over: `npm run check`, everything your change touches in one go.
 - Before a pull request: `npx tsc -b`, `npm test`, `npm run build`, and `cd server && npm ci && npm run typecheck && npm test` when `server/` or `packages/course/` changed.
 - Look at it in a real browser: [test-syntax](.claude/skills/test-syntax/SKILL.md), or [test-syntax-phone](.claude/skills/test-syntax-phone/SKILL.md) for Safari's bars, swipes and keyboard.
 - Test behaviour, not wiring.
