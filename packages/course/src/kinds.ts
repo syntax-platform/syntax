@@ -1,9 +1,11 @@
 // The kinds a page can be. Each kind is declared once: its input schema, one example, and its advice
 // to an author. The checker, the JSON Schema, the reference page and the MCP's tool descriptions all
-// come from that one declaration. Courses and extensions are separate systems: a mod adds a kind by
-// registering a declaration here (and a renderer in the view registry), and nothing else.
+// come from that one declaration, and so do its name and what is said about it. A new kind is a declaration here and a
+// drawing in the app (src/site/course/pages.tsx). Nothing else in Syntax names a kind to know how it behaves.
+import { TextParts, type TextPart } from './figures/parts.js'
 import { z } from 'zod'
 import { advice } from './problems.js'
+import { numberIn } from './said-number.js'
 import { chooseManyKind } from './kinds/choose-many.js'
 import { fillGapsKind } from './kinds/fill-gaps.js'
 import { matchPairsKind } from './kinds/match-pairs.js'
@@ -26,7 +28,18 @@ export { brokenClues, thingTiles, type SolveCluesAnswer, type SolveCluesInput } 
 
 import type { Verdict, ActionCall, ActionOffer, Outcome } from './parts/core/contract.js'
 
+/** One thing an answer says: a number, or words that a picture may know, such as the name of a bar. */
+export type SaidOne = number | string
+/** `against` are the steps that go against the right order, each by the place in the list it leaves. */
+export interface SaidInTurn { readonly inTurn: readonly SaidOne[]; readonly against?: readonly number[] }
+/** What an answer says: one thing, several at once, several in turn, or numbers by name. */
+export type Said = SaidOne | readonly SaidOne[] | SaidInTurn | Readonly<Record<string, number>> | null
+
 export interface Question<I, A> {
+  /** Said when Check is pressed before there is an answer: "Match Every Pair First". Left out, "Answer First". */
+  first?: string
+  /** The answer has several parts, so a list of them never goes into a title. */
+  inParts?: true
   answer: z.ZodType<A>
   begin(input: I): A
   graded?(input: I): boolean
@@ -41,7 +54,15 @@ export interface Question<I, A> {
   /** The learner may check as often as they like, as when writing code. The answer is shown only when they ask. */
   patient?: true
   rightWords(input: I): string
+  /** What this answer says. A picture above draws it once it is checked, so that a wrong one shows why. */
+  says?(input: I, answer: A): Said
+  /** Which of several things that were said are wrong, where the page tells the learner so. */
+  missed?(input: I, answer: A): readonly SaidOne[]
+  /** The right answer, for the picture, where the learner's own answer stays on the page once it is over. */
+  rightAnswer?(input: I): A
   why(input: I): string
+  /** What to say once it is over, where the whole reason is too long for it. Left out, the reason. */
+  after?(why: string): string
   /** Hints worked out from the answer as it stands, for a kind that knows what is true of it. Easiest first. */
   hints?(input: I, answer: A): string[]
   act?(input: I, answer: A, call: ActionCall): Outcome<A>
@@ -52,6 +73,10 @@ export interface KindDeclaration<Input = unknown, Answer = unknown> {
   question?: Question<Input, Answer>
   /** The name a page uses in its `kind` field. */
   kind: string
+  /** What a person calls it: "Match Pairs". */
+  name: string
+  /** What a learner does in it, where a course is described. Left out, its name. Null where it is not worth naming. */
+  does?: string | null
   /** One sentence: what the learner does on this page. */
   purpose: string
   /** The usual one-line instruction. A page can replace it with its own `task`. */
@@ -95,20 +120,28 @@ export class KindRegistry {
 }
 
 /** Plain reading: a short title and the text. The smallest useful page. */
-export const textKind: KindDeclaration<{ title?: string; body: string }> = {
+export const textKind: KindDeclaration<{ title?: string; body?: string; parts?: TextPart[] }> = {
   kind: 'text',
+  name: 'Read',
+  does: null,
   purpose: 'The learner reads a short piece of explanation.',
   task: 'Read this',
   input: z
     .object({
       title: z.string().max(80).optional(),
-      body: z.string().min(1, 'A text page needs a body.').max(1200, 'Keep a text page under 1200 characters; split it into two pages.'),
+      body: z.string().min(1, 'A text page needs a body.').max(1200, 'Keep a text page under 1200 characters; split it into two pages.').optional(),
+      parts: TextParts.optional(),
     })
-    .strict(),
+    .strict()
+    .superRefine(({ body, parts }, ctx) => {
+      if (body === undefined && !parts) ctx.addIssue({ code: 'custom', path: ['body'], message: 'A text page needs its words: a "body", or "parts" that light a picture above.' })
+      if (body !== undefined && parts) ctx.addIssue({ code: 'custom', path: ['parts'], message: 'Give "body" or "parts", not both.' })
+    }),
   example: { title: 'Rise over run', body: 'Slope is how far a line rises for each step it runs.' },
   advice: [
     'One idea per page. If it needs a second paragraph, it is probably a second page.',
     'Follow a text page with a page where the learner does something.',
+    'Where the words explain a program the learner has just worked on, keep it in "before" as { "figure": { "type": "program", "language": "python", "code": "..." } } and write "parts" instead of "body": [{ "say": "Each run adds 5.", "on": "height + 5" }, ...]. About 35 words in all: what it does first, then the new word in bold.',
   ],
 }
 
@@ -120,13 +153,16 @@ export const chooseOneFixes = {
 /** One question, a few answers, exactly one right. */
 export const chooseOneKind: KindDeclaration<{
   prompt: string
-  choices: { id: string; label: string; hint?: string }[]
+  choices: { id: string; label: string; hint?: string; shows?: string }[]
   answer: string
   why?: string
   hint?: string
 }, string> = {
   kind: 'choose-one',
+  name: 'Choose One',
+  does: 'Choose an Answer',
   question: {
+    first: 'Pick an Answer First',
     answer: z.string(),
     begin: () => '',
     valid: (q, a) => !a || q.choices.some(c => c.id === a),
@@ -138,6 +174,10 @@ export const chooseOneKind: KindDeclaration<{
     reveal: q => q.answer,
     spent: (q, tried) => q.choices.length - new Set(tried).size <= 1,
     rightWords: q => q.choices.find(c => c.id === q.answer)!.label,
+    says: (q, a) => {
+      const choice = q.choices.find(c => c.id === a)
+      return choice ? choice.shows ?? numberIn(choice.label) ?? choice.label : null
+    },
     why: q => q.why ?? '',
   },
   purpose: 'The learner picks the one right answer from two to five choices.',
@@ -147,7 +187,8 @@ export const chooseOneKind: KindDeclaration<{
     .object({
       prompt: z.string().min(1, 'The question cannot be empty.').max(400),
       choices: z
-        .array(z.object({ id: z.string().min(1), label: z.string().min(1).max(400, 'A choice is at most 400 characters. A few words is best.'), hint: z.string().min(1).max(200).optional() }).strict())
+        .array(z.object({ id: z.string().min(1), label: z.string().min(1).max(400, 'A choice is at most 400 characters. A few words is best.'), hint: z.string().min(1).max(200).optional(),
+          shows: z.string().trim().min(1).max(80).optional().describe('What this answer claims about the picture above, drawn into it after a check. Over a number line, the name of a place on it. Over a bar chart, one bar or a claim: "Wed > Mon + Thu", "Mon < Tue < Wed", "Tue = 2 x Thu". Leave it out where the label says it already.') }).strict())
         .min(2, 'Give at least two choices.')
         .max(5, 'Give at most five choices.'),
       answer: z.string().min(1, 'Name the right choice by its id in "answer".'),
@@ -182,6 +223,7 @@ export const chooseOneKind: KindDeclaration<{
     'Every wrong choice should be a mistake a real learner makes, not a joke.',
     'Say why in "why"; the learner sees it after answering.',
     'Give each wrong choice a "hint" about that mistake. The page hint is the fallback.',
+    'Under a bar chart, give an answer such as "Yes" or a sentence a "shows" with what it claims, such as "Wed > Mon + Thu". The chart then shows why it is right or wrong.',
   ],
 }
 

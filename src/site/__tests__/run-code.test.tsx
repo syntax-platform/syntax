@@ -1,5 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { PageDoc } from '@syntax-platform/course'
+import { renderPage } from '../course/pages'
 import { siteCourseKinds } from '../course/kinds'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { readCourse } from '../courses/courseFile'
@@ -97,11 +99,19 @@ describe('a program that runs', () => {
     expect(onScreen()).toEqual(['5', '10', '15'])
   })
 
-  it('lights the line that the words after a program speak of', async () => {
-    open('explain-program')
+  it('lights what each part of the words speaks of, and nothing for a last part that names nothing', async () => {
+    const said: PageDoc = { id: 'said', kind: 'text', before: [{ figure: { type: 'program', language: 'python', code: 'height = 0\nfor turn in range(10):\n    height = height + 5\n    print(height)' } }], input: { parts: [
+      { say: 'It runs ten times.', on: 'range(10)' }, { say: 'Each run adds to height.', on: 'height' }, { say: 'That is a loop.' },
+    ] } }
+    render(<>{renderPage(said, { answer: { evaluation: 'unsubmitted' }, setAnswer() {} })}</>)
+    const lit = () => [...document.querySelectorAll('.sx-run-line[data-lit]')].map(line => line.textContent?.slice(0, 3).trim())
     await waitFor(() => expect(onScreen()).toHaveLength(10))
-    expect(document.querySelector('.sx-run-line[data-lit]')?.textContent).toContain('range(10)')
-    fireEvent.click(screen.getByRole('button', { name: /Each run starts/ }))
-    expect(document.querySelector('.sx-run-line[data-lit]')?.textContent).toContain('height + 5')
+    expect(lit()).toEqual(['2fo'])
+    expect(screen.getByRole('button', { name: /^Line 2: range\(10\)\. ?It runs ten times/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Each run adds/ }))
+    expect(lit()).toHaveLength(3)
+    fireEvent.keyDown(screen.getByRole('button', { name: /Each run adds/ }), { key: 'ArrowDown' })
+    expect(lit()).toEqual([])
+    expect(screen.getByRole('button', { name: 'That is a loop.' }).getAttribute('aria-pressed')).toBe('true')
   })
 })

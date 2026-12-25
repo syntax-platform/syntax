@@ -7,7 +7,7 @@ import { Tex } from '../core/Rich'
 import { mathsInWords } from '@syntax-platform/course/parts/core/say-maths'
 import { useTiles } from '../core/useTiles'
 import type { ViewProps } from '../core/view'
-import { entryOf, says, shapeOf, tileId } from '@syntax-platform/course/parts/build-from-tiles/declaration'
+import { canComeTo, comesTo, entryOf, says, shapeOf, tileId } from '@syntax-platform/course/parts/build-from-tiles/declaration'
 import type { BuildFromTilesInput, TilesState } from '@syntax-platform/course/parts/build-from-tiles/declaration'
 import { wrapGroups } from './line-breaks'
 
@@ -30,6 +30,7 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
   const n = shape.spaces
   const locked = isSettled(standing) || standing === 'checking'
   const mark = standing === 'right' ? 'right' : standing === 'wrong-retry' || standing === 'wrong-final' ? 'wrong' : standing === 'shown' ? 'answer' : entryOf(q, state).at === 'tried' ? 'tried' : 'none'
+  const sum = mark === 'wrong' ? comesTo(q, state) : null
   const word = (id: string | null) => mathsInWords(says(q, id) ?? '')
   const { root, space, tray, carrying } = useTiles({
     spaces: state.spaces, tiles: q.tiles.map((_, i) => tileId(i)), once: q.copies === 'one', locked, judged: standing !== 'working',
@@ -48,7 +49,7 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
     .replace(/,$/, '')
 
   return (
-    <div ref={root} className="sx-tiles" role="group" aria-label="Build the line from the tiles" data-mark={mark} data-carrying={carrying}>
+    <div ref={root} className="sx-tiles sx-tiles-maths" role="group" aria-label="Build the line from the tiles" data-mark={mark} data-carrying={carrying}>
       <p className="sx-sr">
         The line{MARK_WORDS[mark]}: {lineInWords}. {locked ? '' : 'Press a tile to put it in the next empty space. Press a space to choose it, or to take its tile out. On a tile in the line, the arrow keys move it.'}
       </p>
@@ -74,6 +75,8 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
             })}
           </span>
         ))}
+        {/* What the learner's own numbers come to. The reply says it in words. */}
+        {canComeTo(q) ? <span className="sx-tiles-sum" aria-hidden="true">{sum ? <Tex latex={sum} /> : null}</span> : null}
       </div>
 
       {tray}

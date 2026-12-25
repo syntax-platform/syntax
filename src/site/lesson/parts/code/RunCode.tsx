@@ -48,6 +48,8 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
   const [playing, setPlaying] = useState(false)
   const [failed, setFailed] = useState(false)
   const [chosen, setChosen] = useState<number | null>(null)
+  // A hole that is open again starts over: what was printed before never stands there ahead of Check.
+  if (ran && code === null) setRan(null)
   const seen = ran && ran.code === code ? ran : null
   const frames = seen?.replay.frames ?? []
   const over = !!seen && at >= frames.length
@@ -264,6 +266,8 @@ interface ProgramProps {
   hole: number | null
   mark: string | null
   line: number | null
+  /** Lines that are spoken of, where the program stands still. */
+  also?: readonly number[]
   beside: Replay['frames'][number]['beside']
   quick: boolean
   /** The lines the light lies over, where it is not one. */
@@ -271,7 +275,7 @@ interface ProgramProps {
   onHole?: (hole: number) => void
 }
 
-export function Program({ input, put, hole, mark, line, beside, quick, band, onHole }: ProgramProps) {
+export function Program({ input, put, hole, mark, line, also, beside, quick, band, onHole }: ProgramProps) {
   const read = useReader(input.language)
   const source = input.code.split('\n')
   const lines = useMemo(() => {
@@ -304,13 +308,14 @@ export function Program({ input, put, hole, mark, line, beside, quick, band, onH
     <div className="sx-code-panel sx-run-program" role="group" aria-label="The program" style={{ '--digits': 1 } as CSSProperties}>
       <div ref={body} className="sx-code-body" data-quick={quick || undefined}>
         {lit ? <span className="sx-run-light" data-wide={!!band || undefined} aria-hidden="true" style={{ height: lit.height, transform: `translateY(${lit.top}px)` }} /> : null}
+        {also?.map(number => places[number - 1] && <span key={`also-${number}`} className="sx-run-light" aria-hidden="true" style={{ height: places[number - 1]!.height, transform: `translateY(${places[number - 1]!.top}px)` }} />)}
         {lines.map(({ number, indent, runs, empty }) => {
           const held = beside[number]
           // After Check the line of a hole is marked where its number stood.
           const holes = runs.flatMap(run => (run.mark === undefined ? [] : [lookOf(input, put, run.mark, mark)]))
           const look = holes.includes('again') ? 'again' : holes[0]
           return (
-            <div key={number} className="sx-code-line sx-run-line" data-loop={LOOP.test(source[number - 1]!) || undefined} data-lit={(!band && number === line) || undefined} style={{ '--indent': indent } as CSSProperties}>
+            <div key={number} className="sx-code-line sx-run-line" data-loop={LOOP.test(source[number - 1]!) || undefined} data-lit={(!band && number === line) || also?.includes(number) || undefined} style={{ '--indent': indent } as CSSProperties}>
               <span className="sx-code-number" aria-hidden="true" data-look={look}>{look === 'again' ? <X /> : look ? <Check /> : number}</span>
               <code>
                 {runs.map((run, i) => run.mark === undefined

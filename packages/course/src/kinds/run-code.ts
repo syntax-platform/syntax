@@ -47,6 +47,7 @@ export const withHoles = (q: Pick<RunCodeInput, 'code'>, put: RunCodePut): strin
 
 export const runCodeKind: KindDeclaration<RunCodeInput, RunCodeAnswer> = {
   kind: 'run-code',
+  name: 'Read a Program',
   purpose: 'The learner fills the holes in a small program, and watches their own program run line by line.',
   task: 'Fill the holes and run it',
   input: runCodeInput,

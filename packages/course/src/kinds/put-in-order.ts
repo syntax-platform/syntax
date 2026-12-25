@@ -2,6 +2,7 @@
 import { z } from 'zod'
 import { advice } from '../problems.js'
 import type { KindDeclaration } from '../kinds.js'
+import { numberIn } from '../said-number.js'
 
 export const putInOrderFixes = {
   'put-in-order-duplicate-item': 'Give each item a unique id.',
@@ -121,11 +122,14 @@ export const placesRight = (input: PutInOrderInput, answer: readonly string[]): 
 
 export const putInOrderKind: KindDeclaration<PutInOrderInput, string[]> = {
   kind: 'put-in-order',
+  name: 'Put in Order',
   purpose: 'The learner puts the items in order. They are stored in the right order and shuffled for play.',
   task: 'Put these in order',
   warnWithoutWhy: true,
   input: putInOrderInput,
   question: {
+    first: 'Finish the Order First',
+    inParts: true,
     answer: z.array(z.string()),
     begin: () => [],
     valid: (q, a) => !a.length || (a.length === q.items.length && q.items.every(item => a.includes(item.id))),
@@ -133,9 +137,17 @@ export const putInOrderKind: KindDeclaration<PutInOrderInput, string[]> = {
     judge(q, a) {
       const placed = placesRight(q, a).filter(Boolean).length
       return judge(q, a).right ? { outcome: 'right' } :
-        { outcome: 'wrong', note: `${placed} of ${q.items.length} are in the right place.` }
+        { outcome: 'wrong', note: `${placed} of ${q.items.length} are in the right place.`, general: true }
     },
     rightWords: q => judge(q, []).rightAnswer,
+    rightAnswer: q => q.items.map(item => item.id),
+    says(q, a) {
+      const at = a.map(id => q.items.findIndex(item => item.id === id)).filter(place => place >= 0)
+      return {
+        inTurn: at.map(place => numberIn(q.items[place]!.label) ?? q.items[place]!.label),
+        against: at.flatMap((place, i) => (at[i + 1] !== undefined && at[i + 1]! < place ? [i] : [])),
+      }
+    },
     why: q => q.why ?? '',
   },
   example: {

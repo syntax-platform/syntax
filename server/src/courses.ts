@@ -8,7 +8,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, craftProblems, craftProblemsAdded, kindInShort, listKinds, listOps, mixChoices, passagesInOps, readKind, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
+import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, kindInShort, listKinds, listOps, mixChoices, passagesInOps, readKind, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { pictureFor } from '@syntax-platform/course/pictures'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
 import { shownCodeProblems, workCourse } from '@syntax-platform/course/work'
@@ -21,7 +21,7 @@ import { makersOf } from './makers.ts'
 import { claimRun, connectionActive, connectionRevoked, placeFromOps, wrongRun } from './runs.ts'
 import { log } from './log.ts'
 import { lastRunByCourse } from './notes.ts'
-import { kinds, kindsFor, showsPassages } from './tools.ts'
+import { kinds, kindsFor, linesNotShown, showsPassages } from './tools.ts'
 import { ensureUser } from './users.ts'
 
 export { events, type Actor, type Change, type CourseEvent, type Done, type Fail, type RunStatus, type RunSummary } from './events.ts'
@@ -220,6 +220,15 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
   }
   const long = tooMuchAtOnce(actor, (input as { lessons?: unknown[] } | null)?.lessons?.length ?? 0)
   if (long) return long
+  // What a person adds is their own course, and may have been made long ago.
+  if (actor.kind !== 'person') {
+    const { subject, name } = (input ?? {}) as { subject?: unknown; name?: unknown }
+    const closed = closedType(typeof subject === 'string' ? subject : null, String(name ?? ''))
+    if (closed) {
+      log('info', 'course.type_closed', { subject, name })
+      return { ...fail(422, closed.error), next: closed.next }
+    }
+  }
   const checked = prepareCourse(input, actor)
   if (!checked.ok) {
     const first = checked.problems[0]!
@@ -424,7 +433,7 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
     return {
       ops: mixNewChoices(prepared.ops), ...plan,
       review(after) {
-        const problems = craftProblemsAdded(current.course, after, kinds)
+        const problems = [...linesNotShown(actor, after, current.course), ...craftProblemsAdded(current.course, after, kinds)]
         if (!problems.length) return null
         log('warn', 'course.craft_refused', { courseId, codes: [...new Set(problems.map(p => p.code))], problems: problems.length })
         return { ...fail(422, 'This would work, but the learner would not learn much from it.'), problems, next: 'Nothing was saved. Fix every line above and send the edit again.' }
@@ -631,7 +640,7 @@ function prepareCourse(input: unknown, actor?: Pick<Actor, 'kind' | 'tools'>) {
   const worked = workCourse(upgraded.input)
   const checked = worked.problems.length ? { ok: false as const, problems: worked.problems, warnings: [] } : checkCourse(worked.course, kinds)
   if (checked.ok && actor && actor.kind !== 'person') {
-    const problems = [...shownCodeProblems(checked.course), ...craftProblems(checked.course, kinds)]
+    const problems = [...linesNotShown(actor, checked.course), ...shownCodeProblems(checked.course), ...craftProblems(checked.course, kinds)]
     if (problems.length) return { ok: false as const, problems, warnings: checked.warnings, notes: upgraded.notes }
     checked.course.lessons = checked.course.lessons.map(lesson => ({ ...lesson, pages: lesson.pages.map(mixChoices) }))
   }

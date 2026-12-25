@@ -9,7 +9,6 @@ import {
   listOps,
   newCourse,
   upgradeCourse,
-  ViewRegistry,
   type CourseDoc,
 } from '../src/index.js'
 
@@ -211,15 +210,7 @@ describe('older graphs', () => {
   })
 })
 
-describe('views and schema', () => {
-  it('draws a page through the renderer of its kind, or the fallback', () => {
-    const views = new ViewRegistry<string>()
-      .registerPage('text', page => `text:${page.id}`)
-    const page = sample().lessons[0]!.pages[1]!
-    expect(views.renderPage(page, p => `missing:${p.kind}`)).toBe('missing:choose-one')
-    expect(() => views.registerPage('text', () => '')).toThrow(/already has a renderer/)
-  })
-
+describe('schema', () => {
   it('emits JSON Schema with every kind in $defs', () => {
     const schema = courseJsonSchema(kinds) as any
     expect(schema.properties.lessons.type).toBe('array')

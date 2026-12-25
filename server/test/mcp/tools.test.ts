@@ -103,6 +103,7 @@ it('connects a real MCP client, lists ~8 KB of tools, builds a course with every
         course: {
           id: 'all-kinds-mcp',
           name: 'All Kinds Course',
+          subject: 'Math',
           lessons: [{ id: 'lesson-all', name: 'Every Kind', pages }],
         },
       },
@@ -233,7 +234,7 @@ it('gives a small AI actionable refusals on the first try across two independent
       // Bad course id: refusal does not repeat the same sentence twice on one bullet.
       const badCreate = await mcp.client.callTool({
         name: 'create_course',
-        arguments: { course: { id: 'Bad ID!', name: 'Walk', lessons: [] } },
+        arguments: { course: { id: 'Bad ID!', name: 'Walk', subject: 'Math', lessons: [] } },
       })
       assert.equal(badCreate.isError, true)
       const badText = (badCreate.content as any)[0].text as string
@@ -251,6 +252,7 @@ it('gives a small AI actionable refusals on the first try across two independent
           course: {
             id: `small-ai-walk-${pass}`,
             name: `Small AI Walk ${pass}`,
+            subject: 'Math',
             lessons: [{ id: 'start', name: 'Start', pages: [{ id: 'p1', kind: firstKind, task: kindInfo.task, input: kindInfo.example }] }],
           },
         },

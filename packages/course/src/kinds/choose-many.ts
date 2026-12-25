@@ -2,6 +2,7 @@
 import { z } from 'zod'
 import { advice } from '../problems.js'
 import type { KindDeclaration } from '../kinds.js'
+import { numberIn } from '../said-number.js'
 
 export const chooseManyFixes = {
   'choose-many-duplicate-choice': 'Give each choice a unique id.',
@@ -68,13 +69,19 @@ export function judge(input: ChooseManyInput, answer: ReadonlySet<string>): { ri
   return { right, rightAnswer: listed(labels) }
 }
 
+const said = (choices: ChooseManyInput['choices']) => choices.map(({ label }) => numberIn(label) ?? label)
+
 export const chooseManyKind: KindDeclaration<ChooseManyInput, string[]> = {
   kind: 'choose-many',
+  name: 'Choose Many',
+  does: 'Choose Several',
   purpose: 'The learner selects every right choice. They are told "Choose all that apply".',
   task: 'Choose all that apply',
   warnWithoutWhy: true,
   input: chooseManyInput,
   question: {
+    first: 'Pick an Answer First',
+    inParts: true,
     answer: z.array(z.string()),
     begin: () => [],
     valid: (q, a) => new Set(a).size === a.length && a.every(id => q.choices.some(c => c.id === id)),
@@ -90,6 +97,9 @@ export const chooseManyKind: KindDeclaration<ChooseManyInput, string[]> = {
       return { outcome: 'wrong', note: notes.filter(Boolean).join(' ') }
     },
     rightWords: q => judge(q, new Set(q.answers)).rightAnswer,
+    rightAnswer: q => q.answers,
+    says: (q, a) => said(q.choices.filter(choice => a.includes(choice.id))),
+    missed: (q, a) => said(q.choices.filter(choice => a.includes(choice.id) && !q.answers.includes(choice.id))),
     why: q => q.why ?? '',
   },
   example: {

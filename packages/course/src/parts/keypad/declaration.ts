@@ -13,7 +13,7 @@ import { Figure } from '../core/figure.js'
 import { markTrouble } from '../core/text.js'
 import { DIVIDE, TIMES, allPlaces, cursorLast, backspace, cursorFits, cursorWords, empty, end, entryLatex, entryWords, home, left, makeFraction, makePower, makeRoot, placeOf, readTyped, right, size, typeChar, asTyped, betweenRows } from './entry.js'
 import type { Cursor, Row, Typed } from './entry.js'
-import { MOST_LETTERS, TROUBLE_WORDS, aboveOrBelow, formTrouble, lettersOf, readEntry, sameForEveryValue, valueAt, valueLatexOf } from './judge.js'
+import { MOST_LETTERS, TROUBLE_WORDS, aboveOrBelow, decimalOf, formTrouble, lettersOf, readEntry, sameForEveryValue, valueAt, valueLatexOf } from './judge.js'
 import type { Form, Node, Point, Same, Value } from './judge.js'
 import { ratioLatex, decimalOfExact } from './exact.js'
 import type { Ratio } from './exact.js'
@@ -585,7 +585,8 @@ export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
       const note = rightNote(q, same)
       return note ? { outcome: 'right', note } : { outcome: 'right' }
     }
-    return { outcome: 'wrong', note: namedMistake(q, entry.node, entry.text, false) ?? differenceInWords(same.witness) }
+    const named = namedMistake(q, entry.node, entry.text, false)
+    return named ? { outcome: 'wrong', note: named } : { outcome: 'wrong', note: differenceInWords(same.witness), general: true }
   },
 
   whyNoCheck(_q, s) {
@@ -606,6 +607,13 @@ export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
   reveal(q, s) {
     const t = cursorLast(q.worked.shown)
     return { entry: t.entry, cursor: t.cursor, tried: s.tried }
+  },
+
+  says(_q, s) {
+    const { node } = readEntry(s.entry)
+    if (!node) return null
+    const value = decimalOf(valueAt(node, {}))
+    return Number.isFinite(value) ? value : asTyped(s.entry)
   },
 
   answerInWords: q => (q.worked.shown.length ? `$${entryLatex(q.worked.shown)}$` : ''),

@@ -12,10 +12,10 @@ describe('the wall', () => {
     await act(async () => { await import('../../site/courses/realCourses') })
   })
 
-  it('hangs a newly registered kind by itself, under a readable name', () => {
-    const newer = { ...siteCourseKinds.get('choose-one')!, kind: 'code-writer' }
+  it('hangs a newly registered kind by itself, under its name', () => {
+    const newer = { ...siteCourseKinds.get('choose-one')!, kind: 'code-writer', name: 'Code Writer' }
     const shown = exhibits([newer, ...siteCourseKinds.list()], () => true)
-    expect(shown.at(-1)).toMatchObject({ id: 'code-writer', name: 'Code Writer' })
+    expect(shown[0]).toMatchObject({ id: 'code-writer', name: 'Code Writer' })
   })
 
   it('plays a page with the lesson rules', () => {

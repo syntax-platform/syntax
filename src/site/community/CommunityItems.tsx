@@ -1,4 +1,4 @@
-import { shelfOf } from '@syntax-platform/course'
+import { NO_SUBTYPE, shelfOf, subtypeOf, typeOf } from '@syntax-platform/course'
 import { Check } from 'lucide-react'
 import { getNextLessonForCourse, isOfficial } from '../courses'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
@@ -9,6 +9,7 @@ import { COMMUNITY_BUNDLES, missingFrom } from './bundles'
 import { ARRIVED_ON, bundleMaker, countOf, dayOf, type CommunityCourse } from './community'
 import { OfficialMark } from '../components/OfficialMark'
 import { BundleCards, BundlePics, CourseRows, SideCard } from './CommunityCards'
+import { siteCourseKinds } from '../course/kinds'
 import { useCommunity } from './communityHost'
 import { COMMUNITY } from './communityPath'
 import { CommunityMissing } from './CommunityStates'
@@ -16,19 +17,11 @@ import { ItemPage } from './ItemPage'
 
 const OPEN_WORDS = { 'not-started': 'Start', 'in-progress': 'Continue', finished: 'Open Again' } as const
 
-/** What a learner does on each kind of page, in their own words. A page of text is in every lesson, so it is not listed. */
-const DOES: Record<string, string> = {
-  'choose-one': 'Choose an Answer',
-  'choose-many': 'Choose Several',
-  keypad: 'Work It Out',
-  'match-pairs': 'Match Pairs',
-  'fill-gaps': 'Fill the Gaps',
-  'put-in-order': 'Put in Order',
-  'build-from-tiles': 'Build From Tiles',
-  plot: 'Move a Graph',
-  'change-and-see': 'Change and See',
-  'solve-clues': 'Solve the Clues',
-  passage: 'Read a Passage',
+/** What a learner does on a kind of page, in their own words. */
+function doesOn(kind: string): string[] {
+  const found = siteCourseKinds.get(kind)
+  const does = found?.does === undefined ? found?.name : found.does
+  return does ? [does] : []
 }
 
 export function CommunityCoursePage({ id }: { id: string }) {
@@ -41,7 +34,7 @@ export function CommunityCoursePage({ id }: { id: string }) {
   const course = added ? siteCourseToLibraryCourse(added) : item.course
   const finished = new Set(added?.progress.completedLessonIds)
   const pages = site.lessons.reduce((sum, step) => sum + (step.pages?.length ?? 0), 0)
-  const does = [...new Set(site.lessons.flatMap(step => step.pages?.map(page => page.kind) ?? []))].flatMap(kind => DOES[kind] ?? [])
+  const does = [...new Set(site.lessons.flatMap(step => step.pages?.map(page => page.kind) ?? []))].flatMap(doesOn)
   const bundles = COMMUNITY_BUNDLES.filter(bundle => bundle.courseIds.includes(id))
   const arrived = ARRIVED_ON.get(id)
   const more = alike(item, courses)
@@ -56,7 +49,7 @@ export function CommunityCoursePage({ id }: { id: string }) {
       badge={isOfficial(site) && <OfficialMark />}
       maker={maker}
       about={site.quietLine}
-      facts={[site.subject, countOf(site.lessons.length, 'Lesson')].filter((fact): fact is string => Boolean(fact))}
+      facts={[typeOf(site.subject), subtypeOf(site.subject), countOf(site.lessons.length, 'Lesson')].filter((fact): fact is string => Boolean(fact))}
       action={
         added && start ? (
           <Key size="small" width="words" data-testid="community-start" onClick={() => start(added, getNextLessonForCourse(added).lessonId)}>
@@ -78,7 +71,8 @@ export function CommunityCoursePage({ id }: { id: string }) {
           <SideCard title="Details">
             <Facts
               rows={[
-                ['Subject', site.subject],
+                ['Type', typeOf(site.subject)],
+                ['Subtype', subtypeOf(site.subject) ?? NO_SUBTYPE],
                 ['Lessons', String(site.lessons.length)],
                 ['Pages', pages > 0 ? String(pages) : null],
                 ['Made By', site.author || null],
@@ -140,7 +134,7 @@ export function CommunityBundlePage({ id }: { id: string }) {
   if (!bundle) return <CommunityMissing what="Bundle" />
 
   const inside = bundle.courseIds.flatMap(courseId => courses.find(other => other.course.id === courseId) ?? [])
-  const subjects = [...new Set(inside.flatMap(other => other.course.subject ?? []))]
+  const subjects = [...new Set(inside.flatMap(other => typeOf(other.course.subject) ?? []))]
   const missing = missingFrom(bundle, inLibrary).length
   const total = bundle.courseIds.length
   const maker = bundleMaker(bundle)
@@ -172,7 +166,7 @@ export function CommunityBundlePage({ id }: { id: string }) {
         <SideCard title="Details">
           <Facts
             rows={[
-              [subjects.length === 1 ? 'Subject' : 'Subjects', subjects.join(', ')],
+              [subjects.length === 1 ? 'Type' : 'Types', subjects.join(', ')],
               ['Courses', String(total)],
               ['Made By', maker],
               ['In Your Library', !seeBundle ? null : missing === 0 ? 'All of It' : missing === total ? 'Not Yet' : `${total - missing} of ${total}`],

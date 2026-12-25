@@ -14,7 +14,7 @@ const ask = (id: string, hint?: string, prompt = 'What is printed last?') => ({
   id, kind: 'choose-one',
   input: { prompt, answer: 'four', why: 'At 5 the test fails.', choices: [{ id: 'four', label: 'The four' }, { id: 'five', label: 'The five', ...(hint ? { hint } : {}) }] },
 })
-const course = (id: string, pages: object[]) => ({ id, name: 'Loops', lessons: [{ id: 'one', name: 'One', pages }] })
+const course = (id: string, pages: object[]) => ({ id, name: 'Loops', subject: 'Computing', lessons: [{ id: 'one', name: 'One', pages }] })
 
 it('refuses a poor course and a poor edit with every line to fix, and saves a good one lesson at a time', async () => {
   const ann = 'user_craft_ann'
@@ -72,7 +72,7 @@ it('takes an AI from its request to a finished course, telling it each next step
     const result = await client.callTool({ name, arguments: args as any }) as any
     return { refused: !!result.isError, text: result.content[0].text as string, next: result.structuredContent?.next as string | undefined, card: result._meta?.syntax }
   }
-  const about = { subject: 'science', topic: 'Rust', learner: 'a 12 year old', asked: 'Why does my bike rust?' }
+  const about = { subject: 'maths', topic: 'Counting rusty nails', learner: 'a 12 year old', asked: 'Why does my bike rust?' }
   const key = /key "([^"]+)"/.exec((await call('plan_course', about)).text)![1]
   const plan = { ...about, key, name: 'Why Things Rust', goal: 'Say what makes iron rust, and how to stop it.', lessons: [
     { name: 'The Orange Bike', can: 'say what rust needs', teach: 'rust needs iron, water and air', trap: 'dry iron rusts too', words: [{ word: 'rust', means: 'the orange crust iron grows when wet' }] },

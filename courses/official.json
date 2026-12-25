@@ -1,15 +1,15 @@
 {
   "repository": "syntax-platform/syntax-official-extensions",
-  "commit": "5652eaf4ae066cda038c14c03f1edbf9cf0259c8",
+  "commit": "d723f2c118f0ec267c3c4bf4a671e3d444f286af",
   "files": {
-    "sample-boolean-circuits.syntax": "ac250277dfb3401e9c4e8e00b98e63c1a999864f00a762453e39e5f40ae4c7c3",
+    "sample-boolean-circuits.syntax": "b4cdd90a95e4d08f0261dcb175151f7921abed76cea8c2d466d5de4ba1c56816",
     "sample-charts-that-tell-truth.syntax": "67fff448b1daa46dfdfd76e99f72aa82ebf8b316d490ce85d11c6de0b3b404d5",
     "sample-counting-arrangements.syntax": "46f08593a0794311da5f6749837aa8a326ef8a117798b3306d2b48d51c8172fa",
-    "sample-modular-clocks.syntax": "2c033e2fdb9908fcb022482f4028f63e88cabb4b37be9e569bb5974ff291f715",
-    "sample-orbits-and-gravity.syntax": "cb45cc96a236a1bf68aef63badc79064e899071d1be53aa785bdc44c935f0b98",
-    "sample-patterns-in-sound.syntax": "7aea2b01afabd45d167fb97444b7de51851cf6d899d0f63d4aaa657376f301de",
-    "sample-sorting-and-order.syntax": "7a58cabf4c3c53750b0c20d595ee1097cdad4845cec467d33ce8f669770192e3",
-    "sample-springs-and-pendulums.syntax": "fec32cd651c35b1448af4be966497d71131d5f3f5de5b6beb0269f81ed855075",
-    "starters/unit-circle.syntax": "6a9c0da015959631c62d1eb071fb3a2e102d891396553b35e3f40f8076a01941"
+    "sample-modular-clocks.syntax": "dc1f1538bd352479d331a6c07a7032ff7024790ffacdd1703b8f8f2f3bb43848",
+    "sample-orbits-and-gravity.syntax": "8925121aeec63174964c65e4b505ab48c0cd37fc4063744b50feaa09e5871005",
+    "sample-patterns-in-sound.syntax": "da8ed0ee3541fe3ae3ae4eebaab7c4f7562aa08b87b4e5554c731698793b0b48",
+    "sample-sorting-and-order.syntax": "7abb8da68c89b9f3dfc47aa61dc7d30b72161677fca14f7d287df21ef5a5994d",
+    "sample-springs-and-pendulums.syntax": "cbaa3a251658fbb0184f450cce18e12e9934731705c8740c23cc278cfac3b12b",
+    "starters/unit-circle.syntax": "0fa71cbc1b9a7e654ab519b89aa059b1d539101398caacb4436b9fa85f4e8b2a"
   }
 }

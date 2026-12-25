@@ -4,6 +4,7 @@
 import { ACTIONS, ROLES, type ActionName, type Role } from '@syntax-platform/course/actions'
 import * as courses from './courses.ts'
 import type { Actor, Done, Fail } from './courses.ts'
+import { asShownTo } from './tools.ts'
 import type { Caller } from './auth.ts'
 import type { Db } from './db/index.ts'
 import { checkLessonUnlocked } from './locks.ts'
@@ -49,12 +50,12 @@ async function live(db: Db, courseId: string) {
 
 const WORK: Record<ActionName, Work> = {
   list_courses: async (db, _caller, actor) => answer({ courses: await courses.listCourses(db, actor.id) }),
-  read_course: async (db, _caller, _actor, { courseId }, role) => {
+  read_course: async (db, _caller, actor, { courseId }, role) => {
     const row = await live(db, courseId)
     if (!row) return removed()
     const maker = await courses.makerForOwner(db, row.ownerId)
     return answer({
-      id: row.id, version: row.version, course: row.document, role, linkAccess: row.linkAccess,
+      id: row.id, version: row.version, course: asShownTo(actor, row.document), role, linkAccess: row.linkAccess,
       status: row.listed ? 'published' : 'draft', listed: row.listed, publishedVersion: row.publishedVersion, maker,
     })
   },
@@ -72,7 +73,7 @@ const WORK: Record<ActionName, Work> = {
       const locked = await checkLessonUnlocked(db, row.id, lessonId, row.document, actor.id, false)
       if (locked) return locked
     }
-    return settle(courses.lessonOf(row.document, row.version, lessonId))
+    return settle(courses.lessonOf(asShownTo(actor, row.document), row.version, lessonId))
   },
   list_kinds: (_db, _caller, actor) => answer(courses.kindList(actor)),
   // The skills, for the AI apps that do not read skills. With no topic: how to change a course, because plan_course hands

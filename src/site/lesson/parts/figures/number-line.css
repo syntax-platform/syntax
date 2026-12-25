@@ -1,0 +1,182 @@
+/* What is asked for is a gap over the line. An answer is a solid piece as long as it says, dropped in where the gap starts. */
+.sx-line { --foot: 126px; container: sx-line / size; display: grid; align-content: center; width: 100%; height: 100%; min-height: 190px; margin: 0; }
+.sx-line[data-names] { --foot: 158px; }
+.sx-line:has(.is-name) { --foot: 88px; }
+.sx-line-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sx-line-room { position: relative; height: clamp(60px, calc(100cqh - var(--foot)), 300px); margin-bottom: 14px; }
+.sx-line-gap, .sx-line-piece { position: absolute; inset-block: 0; left: calc(var(--p) * 100%); width: calc(var(--w) * 100%); box-sizing: border-box; display: grid; place-items: center; border-radius: var(--draw-round); }
+.sx-line-room b { position: relative; font-size: clamp(30px, calc((100cqh - 130px) * 0.5), calc(var(--say) * 1.9)); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sx-line-piece b { padding-inline: 0.22em; background: var(--face); }
+/* A number that has no room in its piece stands over it. */
+.sx-line-piece:is([data-over='all'], [data-over='back']) b { position: absolute; bottom: calc(100% + 5px); padding: 0; background: none; color: var(--sx-ink); font-size: calc(var(--say) * 1.15); }
+/* What is partly taken back has its number at the end of its own length, over the place it reached. */
+.sx-line .sx-line-piece[data-over='back'] b { position: absolute; inset: auto -1.5em calc(100% + 5px) auto; width: 3em; padding: 0; text-align: center; }
+/* A length alone has the rest of its gap beside it. */
+.sx-line .sx-line-piece[data-over='all'][data-beside] b { bottom: auto; left: calc(100% + 10px); }
+.sx-line .sx-line-piece[data-over='all'][data-beside='left'] b { left: auto; right: calc(100% + 10px); }
+.sx-line-gap { background: var(--draw-one-soft); box-shadow: inset 0 0 0 var(--draw-frame) color-mix(in srgb, var(--draw-one) 45%, var(--sx-bg)); color: var(--draw-one); }
+.sx-line-gap b { transition: opacity 120ms ease; }
+.sx-line:not([data-look='asking']) .sx-line-gap b { opacity: 0; }
+.sx-line:is([data-look='right'], [data-look='shown']) .sx-line-gap { opacity: 0; transition: opacity 160ms 700ms; }
+
+/* The colours of an answer, whether it is a length or a place. */
+.sx-line-laid, .sx-line-pin { --face: var(--draw-again); --side: var(--draw-again-side); --words: var(--draw-again-ink); color: var(--words); transition: opacity 160ms ease; }
+.sx-line-laid { position: absolute; inset: 0; }
+.sx-line-piece { padding-bottom: var(--draw-deep); }
+.sx-line-piece + .sx-line-piece { border-left: 3px solid var(--sx-bg); border-start-start-radius: 0; border-end-start-radius: 0; }
+.sx-line-piece:not(:last-child) { border-start-end-radius: 0; border-end-end-radius: 0; }
+/* What is taken away lies over the piece it takes from, and the bare part left of it is what remains. */
+
+.sx-line-piece[data-away] { z-index: 1; border-radius: 0; --face: color-mix(in srgb, var(--draw-again) 30%, var(--sx-bg)); --words: var(--sx-ink); color: var(--words); }
+.sx-line-laid[data-look='right'] .sx-line-piece[data-away] { --face: var(--sx-right-tint); }
+.sx-line-laid[data-look='shown'] .sx-line-piece[data-away] { --face: var(--draw-one-soft); }
+:is(.sx-line-laid, .sx-line-pin)[data-look='right'] { --face: var(--sx-right-face); --side: var(--sx-right-side); --words: var(--sx-right-ink); }
+:is(.sx-line-laid, .sx-line-pin)[data-look='shown'] { --face: var(--draw-one); --side: var(--draw-one-side); --words: var(--draw-one-ink); }
+/* After Try Again the last answer is a pale trace. */
+:is(.sx-line-laid, .sx-line-pin)[data-gone] { opacity: 0.22; }
+:is(.sx-line-laid, .sx-line-pin)[data-gone] b { opacity: 0; }
+.sx-line-piece[data-none] { min-width: 6px; }
+.sx-line-piece[data-none] b { position: absolute; left: 18px; color: var(--sx-ink); }
+/* An answer that runs over the end of the line goes on past it, and is torn there. */
+.sx-line-piece[data-off='high'] { width: calc(var(--w) * 100% + var(--edge) - 2px); --torn: polygon(0 0, 100% 0, calc(100% - 9px) 12.5%, 100% 25%, calc(100% - 9px) 37.5%, 100% 50%, calc(100% - 9px) 62.5%, 100% 75%, calc(100% - 9px) 87.5%, 100% 100%, 0 100%); }
+.sx-line-piece[data-off='low'] { left: calc(var(--p) * 100% - var(--edge) + 2px); width: calc(var(--w) * 100% + var(--edge) - 2px); --torn: polygon(100% 0, 0 0, 9px 12.5%, 0 25%, 9px 37.5%, 0 50%, 9px 62.5%, 0 75%, 9px 87.5%, 0 100%, 100% 100%); }
+.sx-line-piece[data-off] .sx-line-steps { clip-path: var(--torn); }
+.sx-line-pin[data-off]::after { border: 0; border-radius: 0; background: var(--side); clip-path: polygon(0 12%, 100% 50%, 0 88%); }
+.sx-line-pin[data-off='low']::after { clip-path: polygon(100% 12%, 0 50%, 100% 88%); }
+/* The steps of a piece, laid one after the other from where it starts. */
+.sx-line-steps { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+.sx-line-steps i { position: absolute; inset-block: 0; left: calc(var(--at) * 100%); width: calc(var(--wide) * 100% + 0.5px); background: var(--face); box-shadow: inset 0 calc(var(--draw-deep) * -1) 0 var(--side); animation: sx-line-step 200ms calc(var(--late) * 620ms) cubic-bezier(0.2, 1.3, 0.5, 1) backwards; }
+.sx-line-steps[data-back] i { left: auto; right: calc(var(--at) * 100%); }
+.sx-line-steps i:not([data-first])::before { content: ''; position: absolute; inset-block: 0; left: -1px; width: 2px; background: var(--side); opacity: 0.55; }
+.sx-line-steps[data-back] i:not([data-first])::before { left: auto; right: -1px; }
+
+.sx-line-piece b { animation: sx-line-number 280ms calc(var(--ends) * 620ms + 40ms) cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
+
+/* A pin: its number on a flag, and a ball on the line where it stands. */
+.sx-line-pin { position: absolute; top: 0; bottom: calc(-14px - var(--draw-frame) / 2); left: calc(var(--p) * 100%); display: grid; justify-items: center; align-content: start; transform: translateX(-50%); color: var(--words); transition: opacity 160ms ease; animation: sx-line-pin var(--draw-drop) backwards; }
+.sx-line-pin b { font-size: calc(var(--say) * 1.3); z-index: 1; min-width: 76px; height: 62px; padding: 0 16px var(--draw-deep); box-sizing: border-box; display: grid; place-items: center; border-radius: var(--draw-round); background: var(--face); box-shadow: inset 0 calc(var(--draw-deep) * -1) 0 var(--side); }
+.sx-line-pin::before { content: ''; position: absolute; top: 40px; bottom: 0; width: var(--draw-frame); background: var(--side); }
+.sx-line-pin::after { content: ''; position: absolute; bottom: calc(var(--draw-goal) / -2); width: var(--draw-goal); height: var(--draw-goal); box-sizing: border-box; border: var(--draw-frame) solid var(--side); border-radius: 50%; background: var(--face); }
+.sx-line-pin.is-asked { --face: var(--draw-one-soft); --side: var(--draw-one); --words: var(--draw-one); animation: none; }
+.sx-line-pin.is-asked b { padding-bottom: 0; box-shadow: inset 0 0 0 var(--draw-frame) color-mix(in srgb, var(--draw-one) 45%, var(--sx-bg)); }
+.sx-line-pin.is-asked::after { background: var(--sx-bg); }
+.sx-line-pin.is-asked b, .sx-line-pin.is-asked::before { transition: opacity 120ms ease; }
+.sx-line:not([data-look='asking']) .is-asked :is(b), .sx-line:not([data-look='asking']) .is-asked::before { opacity: 0; }
+/* Where the goal ends, seen over an answer that goes past it. */
+.sx-line-end { position: absolute; top: -14px; bottom: calc(-14px - var(--draw-frame)); left: calc(var(--p) * 100%); width: var(--draw-line); margin-left: calc(var(--draw-line) / -2); border-radius: 2px; background: var(--draw-one); box-shadow: 0 0 0 2px var(--sx-bg); }
+
+/* Its number stands on it: the goal's, or that of a place that cuts a stretch in two. */
+.sx-line .sx-line-end b { position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%); font-size: var(--say); color: var(--draw-one); }
+.sx-line-end.is-said { background: var(--draw-again-side); }
+.sx-line .sx-line-end.is-said b { color: var(--sx-again-text); }
+.sx-line-end.is-said[data-look='right'] { background: var(--sx-right-side); }
+.sx-line .sx-line-end.is-said[data-look='right'] b { color: var(--sx-right-text); }
+.sx-line-end.is-said[data-look='shown'] { background: var(--draw-one-side); }
+.sx-line .sx-line-end.is-said[data-look='shown'] b { color: var(--draw-one); }
+
+/* A named place is only given, so it is quiet until an answer says it. */
+.sx-line-pin.is-name { --face: var(--sx-bg); --side: var(--draw-ink); --words: var(--sx-ink); top: calc(var(--row-wide) * 38px); animation: none; }
+.sx-line-pin.is-name b { display: block; line-height: 36px; white-space: nowrap; min-width: 0; height: 36px; padding: 0 12px; font-size: var(--draw-name); font-weight: 600; color: var(--sx-ink-muted); border-radius: 10px; background: var(--face); box-shadow: none; }
+.sx-line-pin.is-name b span { margin-left: 0.15em; font-weight: 700; color: var(--sx-ink); }
+.sx-line-pin.is-name[data-look] :is(b, b span) { color: var(--words); }
+.sx-line-pin.is-name::before { top: 32px; width: var(--draw-grid); }
+.sx-line-pin.is-name[data-look] { --face: var(--draw-one); --side: var(--draw-one-side); --words: var(--draw-one-ink); }
+.sx-line-pin.is-name[data-look='again'] { --face: var(--draw-again); --side: var(--draw-again-side); --words: var(--draw-again-ink); }
+.sx-line-pin.is-name[data-look='right'] { --face: var(--sx-right-face); --side: var(--sx-right-side); --words: var(--sx-right-ink); }
+.sx-line-pin.is-name[data-look] b { line-height: 32px; padding-bottom: 4px; box-shadow: inset 0 -4px 0 var(--side); }
+.sx-line-pin.is-name[data-look]::before { width: var(--draw-frame); }
+.sx-line-pin.is-name[data-side='left'] b { justify-self: start; transform: translateX(calc(50% - 20px)); }
+.sx-line-pin.is-name[data-side='right'] b { justify-self: end; transform: translateX(calc(20px - 50%)); }
+
+/* An order is walked: one arrow for each step, the first at the top. */
+.sx-line-turns { --face: color-mix(in srgb, var(--draw-ink) 38%, var(--sx-bg)); position: absolute; inset: 42px 0 6px; display: grid; grid-auto-rows: minmax(0, 1fr); align-items: center; }
+.sx-line-turns [data-wrong] { --face: var(--draw-again); }
+.sx-line-turns[data-look='right'] { --face: var(--sx-right-face); }
+.sx-line-turns[data-look='shown'] { --face: var(--draw-one); }
+.sx-line-turns i { height: 18px; margin-left: calc(var(--p) * 100%); width: calc(var(--w) * 100%); background: var(--face); clip-path: polygon(0 28%, calc(100% - 14px) 28%, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, calc(100% - 14px) 72%, 0 72%); transform-origin: left; animation: sx-line-turn 240ms calc(var(--turn) * 200ms) cubic-bezier(0.3, 0, 0.2, 1) backwards; }
+.sx-line-turns [data-back] { transform-origin: right; clip-path: polygon(100% 28%, 14px 28%, 14px 0, 0 50%, 14px 100%, 14px 72%, 100% 72%); }
+@keyframes sx-line-turn { from { opacity: 0; transform: scaleX(0.1); } }
+/* One thing moves at a time: the picture answers, so the tile keeps still. */
+.sx-page-view:has(.sx-line) ~ * .sx-key-tile[data-look='again'] { animation: none; }
+@keyframes sx-line-pin { from { opacity: 0; transform: translateX(-50%) translateY(-46px); } 35% { opacity: 1; } }
+@keyframes sx-line-step { from { opacity: 0; transform: translateY(-22px); } }
+@keyframes sx-line-number { from { opacity: 0; transform: scale(0.6); } }
+.sx-line[data-still] :is(.sx-line-pin, .sx-line-turns i, .sx-line-piece *) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sx-line-pin, .sx-line-turns i, .sx-line-piece * { animation: none; } .sx-line-laid, .sx-line-pin { transition: none; } .sx-line-gap b, .sx-line-pin b, .sx-line-pin::before { transition: none; } }
+
+/* Beside what is handled the line is narrow on a computer too, and writes the numbers it has room for. */
+@container sx-line (max-width: 620px) {
+  .sx-line .sx-ruler-line [data-quiet] { height: 10px; margin-top: -5px; }
+  .sx-line .sx-ruler [data-not] { display: inline; }
+  .sx-line .sx-ruler [data-not~='narrow'] { display: none; }
+  .sx-line .sx-line-piece[data-over] b { position: absolute; bottom: calc(100% + 4px); padding: 0; background: none; color: var(--sx-ink); font-size: calc(var(--say) * 1.15); }
+  .sx-line .sx-line-piece[data-over='back'] b { inset: auto -1.5em calc(100% + 4px) auto; }
+  .sx-line .sx-line-piece[data-over][data-beside] b { bottom: auto; left: calc(100% + 8px); }
+  .sx-line .sx-line-piece[data-over][data-beside='left'] b { left: auto; right: calc(100% + 8px); }
+}
+@media (min-width: 640px) and (max-height: 759px) {
+  .sx-line { --foot: 100px; min-height: 140px; }
+  .sx-line[data-names] { --foot: 128px; min-height: 160px; }
+  .sx-line-room { height: clamp(44px, calc(100cqh - var(--foot)), 190px); }
+}
+@media (max-width: 639px) {
+  .sx-line-pin { bottom: calc(-12px - var(--draw-frame) / 2); }
+  .sx-line { --foot: 110px; min-height: 124px; }
+  .sx-line[data-names] { --foot: 140px; }
+  .sx-line:has(.is-name) { --foot: 72px; }
+  .sx-line-room { height: clamp(40px, calc(100cqh - var(--foot)), 120px); margin-bottom: 12px; }
+  .sx-line-pin b { min-width: 58px; height: 50px; }
+  .sx-line-pin.is-name { top: calc(var(--row) * 30px); }
+  .sx-line-pin.is-name b { height: 32px; line-height: 32px; padding-inline: 5px; font-size: min(var(--draw-name), 16px); }
+  .sx-line-pin.is-name[data-look] b { line-height: 28px; }
+  .sx-line-pin.is-name::before { top: 28px; }
+  .sx-line-turns { inset: 36px 0 5px; }
+}
+
+/* Standing up, for heights and depths: the same line on its end. It stands only where it is given the height, and lies elsewhere. */
+@container sx-line (min-height: 250px) {
+  .sx-line[data-upright] .sx-ruler { height: 100cqh; padding: 24px 0; display: grid; grid-template: minmax(0, 1fr) / minmax(90px, clamp(200px, 34cqw, 320px)) var(--draw-frame) 46px auto; justify-content: center; }
+  .sx-line[data-upright] .sx-ruler-on { margin-right: 18px; }
+  .sx-line[data-upright] .sx-line-room { height: 100%; margin: 0; }
+  .sx-line[data-upright] .sx-ruler-line { width: var(--draw-frame); height: auto; margin: -20px 0; }
+  .sx-line[data-upright] .sx-ruler-line i { top: auto; left: calc(50% - 8px); bottom: calc(20px + var(--p) * (100% - 40px) - var(--draw-frame) / 2); width: 16px; height: var(--draw-frame); margin: 0; }
+  .sx-line[data-upright] .sx-ruler-line [data-zero] { left: calc(50% - 12px); width: 24px; }
+  .sx-line[data-upright] .sx-ruler-numbers, .sx-line[data-upright] .sx-ruler-names { height: auto; margin: 0; }
+  .sx-line[data-upright] .sx-ruler-names { width: calc(var(--long) * 0.5em + 6px); }
+  .sx-line[data-upright] .sx-ruler-numbers span, .sx-line[data-upright] .sx-ruler-names span { top: auto; bottom: calc(var(--p) * 100%); transform: translateY(50%); }
+  .sx-line[data-upright] .sx-ruler-numbers span { left: auto; right: 8px; }
+  .sx-line[data-upright] .sx-ruler-names span { left: 6px; }
+  .sx-line[data-upright] .sx-ruler [data-not] { display: inline; }
+  .sx-line[data-upright] .sx-ruler [data-not~='up'] { display: none; }
+
+  .sx-line[data-upright] :is(.sx-line-gap, .sx-line-piece) { inset: auto 0 calc(var(--p) * 100%); width: auto; height: calc(var(--w) * 100%); }
+  .sx-line[data-upright] .sx-line-piece + .sx-line-piece { border-left: 0; border-bottom: 3px solid var(--sx-bg); border-radius: var(--draw-round) var(--draw-round) 0 0; }
+  .sx-line[data-upright] .sx-line-piece:not(:last-child) { border-radius: 0 0 var(--draw-round) var(--draw-round); }
+  .sx-line[data-upright] .sx-line-piece[data-away] { border-radius: 0; }
+  .sx-line[data-upright] .sx-line-steps i { inset: auto 0 calc(var(--at) * 100%); width: auto; height: calc(var(--wide) * 100% + 0.5px); }
+  .sx-line[data-upright] .sx-line-steps[data-back] i { inset: calc(var(--at) * 100%) 0 auto; }
+  .sx-line[data-upright] .sx-line-steps i::before { display: none; }
+  .sx-line[data-upright] .sx-line-steps i { box-shadow: inset 0 -3px 0 var(--side); }
+  .sx-line[data-upright] .sx-line-piece b { position: relative; inset: auto; padding-inline: 0.22em; background: var(--face); color: inherit; font-size: clamp(26px, 9cqh, calc(var(--say) * 1.9)); }
+  .sx-line[data-upright] .sx-line-piece[data-low] b { position: absolute; inset: auto calc(100% + 12px) auto auto; padding: 0; background: none; color: var(--sx-ink); font-size: calc(var(--say) * 1.15); }
+  .sx-line[data-upright] .sx-line-piece[data-low][data-beside='right'] b { inset: auto auto calc(100% + 6px); }
+  .sx-line[data-upright] .sx-line-piece[data-low][data-beside='left'] b { inset: calc(100% + 6px) auto auto; }
+  .sx-line[data-upright] .sx-line-piece[data-over='back'] b { position: absolute; inset: auto calc(100% + 12px) calc(100% - 0.5em) auto; width: auto; padding: 0; background: none; color: var(--sx-ink); font-size: calc(var(--say) * 1.15); }
+  .sx-line[data-upright] .sx-line-piece[data-off] { height: calc(var(--w) * 100% + 18px); --torn: polygon(0 0, 12.5% 9px, 25% 0, 37.5% 9px, 50% 0, 62.5% 9px, 75% 0, 87.5% 9px, 100% 0, 100% 100%, 0 100%); }
+  .sx-line[data-upright] .sx-line-piece[data-off='low'] { bottom: calc(var(--p) * 100% - 18px); --torn: polygon(0 100%, 12.5% calc(100% - 9px), 25% 100%, 37.5% calc(100% - 9px), 50% 100%, 62.5% calc(100% - 9px), 75% 100%, 87.5% calc(100% - 9px), 100% 100%, 100% 0, 0 0); }
+  .sx-line[data-upright] .sx-line-pin[data-off]::after { clip-path: polygon(12% 100%, 50% 0, 88% 100%); }
+  .sx-line[data-upright] .sx-line-pin[data-off='low']::after { clip-path: polygon(12% 0, 50% 100%, 88% 0); }
+  .sx-line[data-upright] .sx-line-end { inset: auto calc(-18px - var(--draw-frame)) calc(var(--p) * 100%) -14px; width: auto; height: var(--draw-line); margin: 0 0 calc(var(--draw-line) / -2); }
+  .sx-line[data-upright] .sx-line-end b { inset: auto calc(100% + 8px) auto auto; top: 50%; transform: translateY(-50%); }
+
+  .sx-line[data-upright] .sx-line-pin { inset: auto calc(-18px - var(--draw-frame) / 2) calc(var(--p) * 100%) 0; justify-items: start; align-content: center; transform: translateY(50%); animation-name: sx-line-pin-up; }
+  .sx-line[data-upright] .sx-line-pin b { justify-self: start; transform: none; }
+  .sx-line[data-upright] .sx-line-pin::before { inset: calc(50% - var(--draw-frame) / 2) 0 auto 60px; width: auto; height: var(--draw-frame); }
+  .sx-line[data-upright] .sx-line-pin::after { bottom: calc(50% - var(--draw-goal) / 2); right: calc(var(--draw-goal) / -2); }
+
+  .sx-line[data-upright] .sx-line-turns { inset: 0 6px 0 45%; grid: minmax(0, 1fr) / auto-flow minmax(0, 1fr); align-items: end; justify-items: center; }
+  .sx-line[data-upright] .sx-line-turns i { width: 18px; height: calc(var(--w) * 100%); margin: 0; position: relative; bottom: calc(var(--p) * 100%); transform-origin: bottom; animation-name: sx-line-turn-up; clip-path: polygon(28% 100%, 28% 14px, 0 14px, 50% 0, 100% 14px, 72% 14px, 72% 100%); }
+  .sx-line[data-upright] .sx-line-turns [data-back] { transform-origin: top; clip-path: polygon(28% 0, 28% calc(100% - 14px), 0 calc(100% - 14px), 50% 100%, 100% calc(100% - 14px), 72% calc(100% - 14px), 72% 0); }
+}
+@keyframes sx-line-pin-up { from { opacity: 0; transform: translateY(50%) translateX(-46px); } 35% { opacity: 1; } }
+@keyframes sx-line-turn-up { from { opacity: 0; transform: scaleY(0.1); } }
