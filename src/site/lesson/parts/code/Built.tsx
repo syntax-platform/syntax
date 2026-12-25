@@ -4,10 +4,14 @@ import { useEffect, useRef, useState } from 'react'
 import { readPage } from '@syntax-platform/course/parts/code/web'
 import { stoppedInWords, type CodeRun, type RunLanguage } from '@syntax-platform/course/parts/code/run'
 import { useLab } from '../../../core/labs'
+import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { Rich } from '../core/Rich'
 import { runnable } from './runnable'
 import { useTitle, WebView } from './WebView'
 import './code.css'
+
+/** The footer has just opened over this place, so it is brought into view. */
+const bringIn = (panel: HTMLElement | null) => panel?.scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
 
 const says = (run: CodeRun) => !run.stopped && run.printed.some(line => line.trim())
 
@@ -24,7 +28,7 @@ function BuiltPage({ right, code }: { right: string; code: string | null }) {
   const page = readPage(right)
   const seen = !page.stopped && page.all.some(tag => tag.tag === 'img' || (tag.tag !== 'title' && tag.inside.some(one => typeof one === 'string' && one.trim())))
   return code === null || !seen ? null : (
-    <section className="sx-code-built sx-code-site" aria-label="Your Page" data-testid="code-built">
+    <section ref={bringIn} className="sx-code-built sx-code-site" aria-label="Your Page" data-testid="code-built">
       <header><h3>{title || 'Your Page'}</h3></header>
       <WebView source={code} />
     </section>
@@ -49,7 +53,7 @@ function BuiltProgram({ language, right, code }: { language: RunLanguage; right:
   if (code === null || ran?.code !== code) return null
   const { run } = ran
   return (
-    <section className="sx-code-built" aria-label="Output" data-testid="code-built">
+    <section ref={bringIn} className="sx-code-built" aria-label="Output" data-testid="code-built">
       <header><h3>{run.printed.length || !run.stopped ? 'It Prints' : 'It Stops'}</h3></header>
       <div className="sx-code-shown" role="log">
         {run.printed.length ? <pre>{run.printed.join('\n')}</pre> : run.stopped ? null : <p className="sx-code-idle">Nothing</p>}

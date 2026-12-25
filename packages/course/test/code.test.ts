@@ -265,6 +265,7 @@ describe('Python', () => {
     ['if 3 > 2\n    print("yes")', 'Line 1 needs a colon'], ['if 3 > 2:\nprint("yes")', 'Line 2 belongs to line 1'], ['x = 3\nif x = 3:\n    print(x)', 'write `==`'],
     ['x = 5\n  print(x)', 'Line 2 has spaces in front'], ['if True:\n    x = 1\n  y = 2', 'The spaces in front of line 3'], ['print("a" + 5)', 'is given text and a number'],
     ['int("seven")', "is given `'seven'`"], ['print("a" 5)', 'Something is missing between two parts of line 1'], ['x = 1\nx++', 'Write `+= 1`'], ['input()', 'nobody left to answer'],
+    ['print(pet)\npet = "Cat"', '`pet` is used on line 1, but it only gets its value on line 2.'],
     ['while True:\n    pass', 'Does the loop on line 1 ever end?'], ['def go(n):\n    return go(n)\ngo(1)', 'keeps calling itself on line 2'],
   ])('says what is wrong with %j', (code, says) => {
     expect(python(code, [{ prints: 'x' }]).note).toContain(says)

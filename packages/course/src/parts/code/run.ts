@@ -74,6 +74,8 @@ export function stoppedInWords(stopped: Stopped, source = '', language: RunLangu
   const missing = /^(?:Can't find variable: (\S+)|'?([\w$]+)'? is not defined)/.exec(message)
   if (missing) return `There is no ${tick(missing[1] ?? missing[2]!)}${where}. Check its spelling, or make it first with \`let\` or \`const\`.`
   if (/constant variable|readonly property|read-only|invalid assignment to const/i.test(message)) return `Something made with \`const\` is changed${where}. A \`const\` keeps its first value; use \`let\` for one that changes.`
+  const early = /^(?:Cannot access '([\w$]+)' before initialization|can't access lexical declaration '([\w$]+)'|(?:Cannot access )?'?([\w$]+)'? is not initialized)/.exec(message)
+  if (early) return `${tick(early[1] ?? early[2] ?? early[3]!)} is used${where}, before the line that makes it.`
   const notCallable = /^(.+?) is not a function/.exec(message)
   if (notCallable) return `${tick(notCallable[1]!)} is used like a function${where}, and it is not one.`
   if (/not a function/.test(message)) return `Something is used like a function${where}, and it is not one.`

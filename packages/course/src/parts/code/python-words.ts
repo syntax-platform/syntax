@@ -86,6 +86,8 @@ export function pythonInWords({ name, message, line }: Stopped, source: string):
     const missing = /name '([^']+)'/.exec(message)?.[1]
     if (!missing) return `A name is used${where} before it has a value.`
     if (missing === 'open') return `There are no files here, so \`open\`${where} has nothing to open.`
+    const later = lines.findIndex((text, i) => line !== null && i >= line && new RegExp(`^\\s*${missing}\\s*=(?!=)`).test(text))
+    if (later >= 0) return `\`${missing}\` is used${where}, but it only gets its value on line ${later + 1}.`
     const near = [...KNOWN, ...(source.match(/^\s*[A-Za-z_]\w*(?=\s*=(?!=))/gm) ?? []).map(found => found.trim())].find(known => known !== missing && nearly(known, missing))
     if (near && near.toLowerCase() !== missing.toLowerCase()) return `Python does not know \`${missing}\`${where}. Did you mean \`${near}\`?`
     if (near) return `Python sees capitals and small letters as different. \`${missing}\`${where} should be \`${near}\`.`
