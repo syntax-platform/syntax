@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import type { CourseDoc, LessonDoc, Problem } from '@syntax-platform/course'
-import { afterLesson, checkPlan, courseOf, howToMend, howToPlan, keyOf, lessonProblems, mendPages, nextLesson, pagesNamed, planGoesOn, planKept, tidyPages, wordsMet, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { afterLesson, checkPlan, cluesMended, courseOf, howToMend, howToPlan, keyOf, lessonProblems, mendPages, nextLesson, pagesNamed, planGoesOn, planKept, tidyPages, wordsMet, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { applyCourseOps, checkWholeCourse, createCourse, kinds, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { coursePlans } from './db/schema.ts'
@@ -123,6 +123,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   const words = whole.mended ? [...draft!.words.filter(old => !sent.some(({ word }) => word === old.word)), ...sent] : sent
 
   const lesson = { id: lessonId, name: planned.name, pages: tidyPages(whole.pages) as LessonDoc['pages'] }
+  const mended = cluesMended(whole.pages, lesson.pages)
   // Everything at once: what is wrong inside a page, and what is wrong with it as a lesson, so one more try is enough.
   const readable = lesson.pages.every(page => page?.input && typeof page.input === 'object')
   const poor = [...(readable ? lessonProblems(plan, course, lesson, words) : []), ...checkWholeCourse(courseOf(plan, [lesson]), actor).problems]
@@ -146,5 +147,5 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   })
   await noteAsked(db, courseId, actor, saved.version, kept.asked)
   const after = (await readCourse(db, courseId))!.document
-  return { ok: true, courseId, version: saved.version, text: afterLesson(plan, courseId, after), ...('change' in saved ? { change: saved.change } : {}) }
+  return { ok: true, courseId, version: saved.version, text: [...(mended ? [mended] : []), afterLesson(plan, courseId, after)].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
 }

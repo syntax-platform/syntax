@@ -160,7 +160,9 @@ function lessonProblems(lesson: LessonDoc): { code: Code; page?: number; message
   const doing = pages.filter(page => !isReading(page) && page.kind !== 'read-code')
   pages.forEach((page, i) => {
     if (i >= READING_RUN && pages.slice(i - READING_RUN, i + 1).every(isReading)) found.push({ code: 'reading-run', page: i, message: `This is page ${READING_RUN + 1} of reading in a row.` })
-    if (askedTwice(pages[i - 1], page)) found.push({ code: 'asked-twice', page: i, message: 'This asks what the page before it asked, and the learner has just done that.' })
+    // A page that names the idea often stands between, and the same question after it is still the same question.
+    const asked = pages.slice(Math.max(0, i - 2), i).reverse().find(one => askedTwice(one, page))
+    if (asked) found.push({ code: 'asked-twice', page: i, message: `This asks what the page ${asked === pages[i - 1] ? '' : 'but one '}before it asked, and the learner has just done that.` })
   })
   if (pages.length >= 3 && !doing.length) found.push({ code: 'nothing-to-do', message: `"${lesson.name}" has ${pages.length} pages and nothing for the learner to do.` })
   else if (pages.length >= 4 && reading / pages.length > READING_SHARE) found.push({ code: 'reading-most', message: `${reading} of the ${pages.length} pages of "${lesson.name}" are only for reading.` })

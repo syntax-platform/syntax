@@ -7,6 +7,8 @@ import { REFERENCES, SKILLS, SUBJECT_NOTES } from './directions.js'
 import { craftFixes, isCrowdedName, NUMBERED, sameWay } from './craft.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
 import { EXAMPLE_LESSONS } from './example-lessons.js'
+import { poorToTry } from './kinds/change-and-see.js'
+import { mendedClues } from './kinds/solve-clues.js'
 import type { KindRegistry } from './kinds.js'
 import type { Problem } from './problems.js'
 import { proseOf, saidIn, wordCount } from './said.js'
@@ -217,6 +219,7 @@ export const nextLesson = (plan: Plan, course: Pick<CourseDoc, 'lessons'> | null
 
 // What a weak AI gets wrong in the shape of a page although what it means is plain, put right instead of refused.
 const SAME_FORM: Record<string, string> = { expression: 'any', simplified: 'any', factorised: 'factored', factorized: 'factored', integer: 'number' }
+const KNOWS_WHY = new Set(['choose-one', 'choose-many', 'match-pairs', 'put-in-order', 'fill-gaps', 'change-and-see'])
 /** Also names every page, so that one can be mended alone. */
 export function tidyPages(pages: unknown): unknown {
   if (!Array.isArray(pages)) return pages
@@ -243,6 +246,12 @@ export function tidyPages(pages: unknown): unknown {
       const typed = tidy.kind === 'keypad' && tidy.input.form === 'number' ? named.filter(mistake => !/[+*×÷]/.test(String(mistake.entry))) : named
       tidy.input = { ...tidy.input, mistakes: typed.filter(mistake => mistake.say !== '' && mistake[name] !== '') }
     }
+    // The reason has another name on a page that asks for a number, and the two are easily swapped.
+    if (tidy.kind === 'keypad' && tidy.input?.why !== undefined) { const { why, ...input } = tidy.input; tidy.input = { whyRight: why, ...input } }
+    if (tidy.kind !== 'keypad' && KNOWS_WHY.has(tidy.kind) && tidy.input?.whyRight !== undefined) { const { whyRight, ...input } = tidy.input; tidy.input = { why: whyRight, ...input } }
+    // Syntax can work clues out, so nobody is asked to send them again.
+    const clues = tidy.kind === 'solve-clues' && mendedClues(tidy.input)
+    if (clues) tidy.input = { ...tidy.input, clues }
     // A tile that is also an answer is there already.
     if (tidy.kind === 'fill-gaps' && Array.isArray(tidy.input?.answers) && Array.isArray(tidy.input.extra)) {
       tidy.input = { ...tidy.input, extra: tidy.input.extra.filter((tile: unknown) => !tidy.input.answers.includes(tile)) }
@@ -257,6 +266,13 @@ export function tidyPages(pages: unknown): unknown {
     }
     return tidy
   })
+}
+
+/** Says which clues Syntax changed: another page may speak of them. */
+export function cluesMended(sent: readonly unknown[], pages: readonly PageDoc[]): string | undefined {
+  const clues = (page: unknown) => JSON.stringify((page as PageDoc | undefined)?.kind === 'solve-clues' ? ((page as PageDoc).input as { clues?: unknown })?.clues : undefined)
+  const changed = pages.flatMap((page, n) => (clues(page) === clues(sent[n]) ? [] : [`${page.id}: ${clues(page)}`]))
+  return changed.length ? `Saved. Syntax changed clues that did not lead to your one answer: ${changed.join('; ')}. If another page speaks of the old ones, mend it with edit_course.` : undefined
 }
 
 type Draft = NonNullable<Plan['drafts']>[string]
@@ -311,6 +327,10 @@ export const lessonFixes = {
   'not-learned-by': 'Make page 1 or 2 that page, sent whole with its "kind". The learner finds the idea out on it, before the text page names it.',
   'same-start': 'Open on another kind: something to set up, a number to work out, an order to find.',
   'same-end': 'Send the last page whole as another kind, on which the learner types, sets or builds the answer. The usual mistake must still lead to a wrong one.',
+  'asks-meanings': 'Put a case on the left and what comes of it on the right: "The wire is cut" and "The bulb goes out". The text page has said what the words mean.',
+  'nothing-to-find': 'Add a second control, or make this one a number with a range, so there is something to work out.',
+  'goal-unsaid': 'Ask for what the goal tests, with its number: "Make the bill exactly £60."',
+  'not-drawn': 'Make every control a switch, {name: "wire"}, and every lamp what has to be on for it: "main and wire". Or take "circuit" out.',
   'few-clues': 'Use 4 things or more, and clues that settle nothing alone: "is not next to", "is 2nd or 3rd".',
   'asking-long': 'Cut the scene to what the question needs, the question to ten words and each choice to a few.',
   'one-mould': craftFixes['one-mould'],
@@ -340,6 +360,8 @@ function around(said: string, word: string): string {
 /** The pages where a learner writes some of it. Subjects not named here have other ways to be done by hand. */
 const MAKES: Partial<Record<Teaching, readonly string[]>> = { code: ['fill-gaps', 'write-code'], language: ['fill-gaps'] }
 const PICTURED = /\b(?:look(?:ing)? at|see|find [^.?!]{1,40} on) (?:the|a|this) (?:map|picture|diagram|photo|chart|drawing)\b/i
+
+const MEANINGS = /\bmatch (?:each|the|every) (?:words?|terms?|names?|quantit(?:y|ies)|descriptions?|meanings?|definitions?)\b/i
 
 const explains = (page: PageDoc) => page.kind === 'text' || page.kind === 'read-code' || !!page.before?.some(part => 'text' in part)
 
@@ -386,6 +408,10 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     if ([...before, lesson].every(one => picksAt(one, 0))) add(0, 'same-start', 'The two lessons before this one opened on a choice too.')
     if ([...before, lesson].every(one => picksAt(one, -1))) add(pages.length - 1, 'same-end', 'The two lessons before this one ended on a choice too.')
   }
+  if (plan.subject !== 'language') pages.forEach((page, n) => {
+    if (page.kind === 'match-pairs' && MEANINGS.test(String((page.input as { prompt?: string }).prompt))) add(n, 'asks-meanings', 'This asks which words go with which meaning, and nobody has to think about the thing itself.')
+  })
+  pages.forEach((page, n) => page.kind === 'change-and-see' && poorToTry(page.input).forEach(({ code, message }) => add(n, code, message)))
   const puzzles = (one: LessonDoc) => one.pages.filter(page => page.kind === 'solve-clues')
   const small = puzzles(lesson).filter(page => ((page.input as { things?: unknown[] }).things?.length ?? 4) < 4)
   // The first of a course may be small, to show how one works.

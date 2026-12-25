@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LessonDoc, PageDoc } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
-import { SUBJECT_KEYS, afterLesson, checkPlan, howToMend, howToPlan, keyOf, lessonProblems, mendPages, orderFor, planGoesOn, planKept, tidyPages, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
+import { SUBJECT_KEYS, afterLesson, checkPlan, cluesMended, howToMend, howToPlan, keyOf, lessonProblems, mendPages, orderFor, planGoesOn, planKept, tidyPages, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
 
 const kinds = courseKinds()
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
@@ -120,6 +120,17 @@ describe('lessonProblems', () => {
     expect(codesOf()).toEqual([])
   })
 
+  it('wants something to find on a page to try out, and a question that says when it is done', () => {
+    const tried = (input: object) => found(written('make-it-talk', ...good.slice(0, 4), { id: 't', kind: 'change-and-see', input: { prompt: 'Make the bulb light.', results: [{ name: 'bulb', formula: 'wire' }], controls: [{ name: 'wire' }], goal: 'bulb', ...input } } as PageDoc))
+    const push = { controls: [{ name: 'volts', min: 0, max: 9 }], results: [{ name: 'amps', formula: 'volts / 3' }], goal: 'amps = 2' }
+    expect(tried({})).toEqual(['pages[4] nothing-to-find'])
+    expect(tried({ ...push, prompt: 'Make 2 A flow.' })).toEqual([])
+    expect(tried({ ...push, prompt: 'Raise the voltage and watch the current.' })).toEqual(['pages[4] goal-unsaid'])
+    expect(tried({ ...push, prompt: 'Make more current flow.' })).toEqual(['pages[4] goal-unsaid'])
+    expect(tried({ circuit: true, controls: [{ name: 'wire', choices: ['Off', 'On'] }, { name: 'key' }], results: [{ name: 'bulb', formula: "key and wire = 'On'" }] })).toEqual(['pages[4] not-drawn'])
+    expect(found(written('make-it-talk', ...good, { id: 'm', kind: 'match-pairs', input: { prompt: 'Match each word to its meaning.' } } as PageDoc))).toEqual(['pages[5] asks-meanings'])
+  })
+
   it('wants lessons that do not all open and end on a choice, and puzzles worth solving', () => {
     const two = [written('a', ask(), order, ask()), written('b', ask(), gaps, ask())]
     expect(found(written('make-it-talk', ...good), two)).toEqual(['pages[0] same-start', 'pages[4] same-end'])
@@ -166,6 +177,28 @@ it('puts right what a small AI gets wrong in the shape of a page', () => {
     { id: 'text-1', kind: 'text', input: { body: 'x' } },
     { id: 'p', kind: 'keypad', input: { prompt: 'y' }, before: [{ text: 'Look here' }] },
   ])
+})
+
+it('works out clues that do not lead to one answer, and says so', () => {
+  const page = (...clues: string[]) => ({ id: 'race', kind: 'solve-clues', input: { prompt: 'Who came where?', things: ['Ana', 'Ben', 'Caro', 'Dev'], places: ['1st', '2nd', '3rd', '4th'], clues } })
+  const tidy = (...clues: string[]) => (tidyPages([page(...clues)]) as ReturnType<typeof page>[])[0]!
+  const works = (one: ReturnType<typeof page>) => kinds.get('solve-clues')!.input.safeParse(one.input).success
+  const fine = ['Ana is not next to Caro', 'Ben is 2nd or 3rd', 'Caro is before Dev', 'Ana is before Ben']
+  // Open, read out a step at a time, and one that is not true.
+  for (const clues of [['Ben is 2nd or 3rd', 'Ana is before Dev'], ['Ana is before Ben', 'Ben is before Caro', 'Caro is before Dev'], ['Dev is before Ana', 'Ben is 2nd or 3rd']]) {
+    expect(works(page(...clues)), clues[0]).toBe(false)
+    expect(works(tidy(...clues)), clues[0]).toBe(true)
+    expect(cluesMended([page(...clues)], [tidy(...clues)] as never)).toMatch(/^Saved\. .*race: /)
+  }
+  expect(tidy(...fine).input.clues).toEqual(works(page(...fine)) ? fine : expect.anything())
+  // Two untrue clues may mean that the order is the slip, so the AI is asked.
+  expect(tidy('Dev is before Ana', 'Caro is before Ben').input.clues).toEqual(['Dev is before Ana', 'Caro is before Ben'])
+  expect(cluesMended([order], [order])).toBeUndefined()
+})
+
+it('takes the reason under either of its names', () => {
+  expect(tidyPages([{ id: 'k', kind: 'keypad', input: { sameAs: '4', why: 'Two and two.' } }])).toEqual([{ id: 'k', kind: 'keypad', input: { whyRight: 'Two and two.', sameAs: '4' } }])
+  expect(tidyPages([{ id: 'c', kind: 'choose-one', input: { whyRight: 'So.' } }])).toEqual([{ id: 'c', kind: 'choose-one', input: { why: 'So.' } }])
 })
 
 it('mends a refused lesson from its changed pages alone', () => {

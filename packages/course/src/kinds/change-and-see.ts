@@ -355,6 +355,10 @@ const nearestTo = (input: ChangeAndSeeInput, { name, value }: Aim, among: Settin
   return among.reduce((best, next) => (far(next) < far(best) ? next : best))
 }
 
+/** A question that sends the learner off to look, and leaves out what to bring about. */
+const LOOKS = /\b(?:watch|see (?:what|how)|what happens|try (?:different|out)|notice|observe|explore)\b/i
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+const plainNumbers = (text: string) => new Set([...(text.replace(/(?<=\d),(?=\d{3})/g, '').match(/\d+(?:\.\d+)?/g) ?? []).map(Number), ...NUMBER_WORDS.flatMap((word, n) => (new RegExp(`\\b${word}\\b`, 'i').test(text) ? [n] : []))])
 const SUPERLATIVE = /\b(most|highest|greatest|largest|biggest|maximum|maximi[sz]e|longest|fastest|best|least|lowest|smallest|minimum|minimi[sz]e|cheapest|shortest|slowest)\b/i
 
 export const changeAndSeeInput = shape.superRefine((input, ctx) => {
@@ -387,7 +391,7 @@ export const changeAndSeeInput = shape.superRefine((input, ctx) => {
     } else if (kind === 'number') {
       types.set(control.name, 'number')
       if (min === undefined || max === undefined) fault('change-and-see-control', at(min === undefined ? 'min' : 'max'), `"${control.name}" has ${min === undefined ? 'max' : 'min'} and no ${min === undefined ? 'min' : 'max'}.`, 'Give both "min" and "max".')
-      else if (max <= min) fault('change-and-see-control', at('max'), '"max" must be more than "min".', `Give a "max" above ${min}.`)
+      else if (max <= min) fault('change-and-see-control', at('max'), '"max" must be more than "min".', `Give a "max" above ${min}. Something that stays at ${min} is no control: write ${min} in the formula.`)
       else if ((max - min) / step > MOST_STOPS + 1e-6) {
         fault('change-and-see-stops', at('step'), `"${control.name}" has more than ${MOST_STOPS} stops.`, `Use "step": ${niceStep((max - min) / MOST_STOPS)}.`)
       } else if (step > max - min) fault('change-and-see-stops', at('step'), `One step of ${step} is past the end of the range.`, `Use a step of ${clean(max - min)} or less.`)
@@ -500,6 +504,20 @@ export const changeAndSeeInput = shape.superRefine((input, ctx) => {
     say('change-and-see-goal-most', ['goal'], `The question asks for the ${wants}, and this goal is met by ${right.length} settings.`, `Use "goal": "${ask}": Syntax finds the ${ask.split('(')[0]}. Or put the number ${loose.value} in the question.`)
   }
 })
+
+/** What makes a page that works a poor one to learn from. Only a new lesson is held to it. */
+export function poorToTry(sent: unknown): { code: 'nothing-to-find' | 'goal-unsaid' | 'not-drawn'; message: string }[] {
+  const parsed = changeAndSeeInput.safeParse(sent)
+  if (!parsed.success) return []
+  const input = parsed.data
+  const found: ReturnType<typeof poorToTry> = []
+  if (input.controls.reduce((product, control) => product * stopsOfControl(control).length, 1) < 3) found.push({ code: 'nothing-to-find', message: 'One switch is all there is to change, so there is nothing to find.' })
+  if (input.circuit && !circuitOf(input) && Object.values(resultsAt(input, startSetting(input))).every(value => typeof value !== 'number')) found.push({ code: 'not-drawn', message: 'Syntax cannot draw this circuit.' })
+  const said = plainNumbers(input.prompt)
+  const tested = aimsOf(input).filter(aim => typeof aim?.value === 'number' && !aim.best)
+  if (LOOKS.test(input.prompt) || (tested.length && !tested.some(aim => said.has(Number(aim!.value))))) found.push({ code: 'goal-unsaid', message: `The learner is done when ${input.goal}, and the question never says so.` })
+  return found
+}
 
 export const changeAndSeeKind: KindDeclaration<ChangeAndSeeInput, Setting> = {
   kind: 'change-and-see',

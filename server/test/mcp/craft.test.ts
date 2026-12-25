@@ -10,9 +10,9 @@ before(async () => (t = await setupHttp()))
 after(() => t.close())
 
 const read = (id: string) => ({ id, kind: 'text', input: { body: 'A loop runs its body again.' } })
-const ask = (id: string, hint?: string) => ({
+const ask = (id: string, hint?: string, prompt = 'What is printed last?') => ({
   id, kind: 'choose-one',
-  input: { prompt: 'What is printed last?', answer: 'four', why: 'At 5 the test fails.', choices: [{ id: 'four', label: 'The four' }, { id: 'five', label: 'The five', ...(hint ? { hint } : {}) }] },
+  input: { prompt, answer: 'four', why: 'At 5 the test fails.', choices: [{ id: 'four', label: 'The four' }, { id: 'five', label: 'The five', ...(hint ? { hint } : {}) }] },
 })
 const course = (id: string, pages: object[]) => ({ id, name: 'Loops', lessons: [{ id: 'one', name: 'One', pages }] })
 
@@ -40,7 +40,7 @@ it('refuses a poor course and a poor edit with every line to fix, and saves a go
   assert.equal(badLesson.refused, true)
   assert.equal(badLesson.text.match(/nothing tells the learner why/g)!.length, 2, 'both pages at once, not one a try')
 
-  const added = await call('edit_course', { courseId, ops: [{ op: 'lesson.add', args: { id: 'two', name: 'Two', pages: [ask('a', 'Follow it.'), read('b'), ask('c', 'Look at 5.')] } }] })
+  const added = await call('edit_course', { courseId, ops: [{ op: 'lesson.add', args: { id: 'two', name: 'Two', pages: [ask('a', 'Follow it.'), read('b'), ask('c', 'Look at 5.', 'What is the biggest number shown?')] } }] })
   assert.equal(added.refused, false, added.text)
   const saved = (await t.call('GET', `/api/courses/${courseId}`, ann)).body.course
   assert.deepEqual(saved.lessons[1].pages.map((p: { id: string }) => p.id), ['a', 'b', 'c'])
@@ -80,9 +80,9 @@ it('takes an AI from its request to a finished course, telling it each next step
   ] }
   const kept = await call('plan_course', plan)
   const courseId = /courseId "([^"]+)"/.exec(kept.text)![1]
-  const shed = (id: string) => ({ ...ask(id, 'Where is the water?'), before: [{ text: 'A bike stands in a wet shed. Orange rust grows on iron that is wet.' }] })
+  const shed = (id: string, prompt?: string, scene = 'A bike stands in a wet shed.') => ({ ...ask(id, 'Where is the water?', prompt), before: [{ text: `${scene} Orange rust grows on iron that is wet.` }] })
   const steps = { id: 'steps', kind: 'put-in-order', input: { prompt: 'How does it happen?', items: ['Rain falls', 'Iron stays wet', 'Rust grows'].map((label, n) => ({ id: `s${n}`, label })), why: 'Water comes first.' } }
-  const first = await call('write_lesson', { courseId, lessonId: 'the-orange-bike', pages: [shed('a'), steps, shed('b'), read('c'), { ...steps, id: 'd' }] })
+  const first = await call('write_lesson', { courseId, lessonId: 'the-orange-bike', pages: [shed('a'), steps, shed('b', 'Which nail stays grey longest?', 'Two nails lie in a dry box and two in a full bucket.'), read('c'), { ...steps, id: 'd' }] })
   assert.equal(first.refused, false, first.text)
   assert.match(first.next!, /lessonId "keep-it-out"/)
   assert.ok(first.text.includes(first.next!))

@@ -271,6 +271,26 @@ function cluesFor(input: SolveCluesInput, answer: readonly number[], from: numbe
   return used.map(({ text }) => text)
 }
 
+/** The same page with clues that work, when only the clues are at fault: one that is not true goes, clues that read the
+ *  answer out are changed, and what is missing is added. Null when they are fine, or when it is not plain what was meant. */
+export function mendedClues(sent: unknown): string[] | null {
+  const parsed = shape.safeParse(sent)
+  if (!parsed.success || solveCluesInput.safeParse(sent).success) return null
+  const input = parsed.data
+  const { things, places, clues } = input
+  if (things.length !== places.length || new Set([...things, ...places].map(name => without(plainly(name)))).size < things.length * 2) return null
+  const answer = things.map((_, i) => i)
+  const read = clues.map(text => ({ text, clue: readClue(text, things, places) }))
+  const kept = read.filter(({ clue }) => clue && holds(clue, answer))
+  // Two that are not true may mean that the order is the slip, and then the clues are what to go by.
+  if (read.length - kept.length > 1) return null
+  const fits = ordersOf(things.length).filter(at => kept.every(({ clue }) => holds(clue!, at)))
+  for (const mended of [[...kept.map(({ text }) => text), ...(fits.length > 1 ? cluesFor(input, answer, fits) : [])], cluesFor(input, answer, ordersOf(things.length))]) {
+    if (solveCluesInput.safeParse({ ...input, clues: mended }).success) return mended
+  }
+  return null
+}
+
 export const solveCluesInput = shape.superRefine((input, ctx) => {
   const say = (code: Code, path: (string | number)[], message: string, fix?: string) =>
     ctx.addIssue({ code: 'custom', path, message, params: fix ? { code, fix } : advice(solveCluesFixes, code) })
