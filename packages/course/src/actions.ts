@@ -283,7 +283,7 @@ export const ACTIONS = {
       pages: z.unknown().optional().describe('The pages in order.'),
       words: z.array(PlannedWord).max(12).optional().describe('New words this lesson explains that the plan did not have.'),
     }),
-    answer: z.object({ courseId: z.string(), version: Version, text: z.string(), left: z.number().int().optional().describe('Planned lessons still to write.'), change: Change.optional() }),
+    answer: z.object({ courseId: z.string(), version: Version, text: z.string(), change: Change.optional() }),
   },
   create_course: {
     does: DOES.create_course,

@@ -105,7 +105,7 @@ function onceEach(problems: Problem[]): Problem[] {
 
 interface Written { courseId: string; lessonId: string; pages?: unknown; words?: PlannedWord[] }
 
-export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pages, words: sent = [] }: Written): Promise<Done<{ courseId: string; version: number; text: string; left: number; change?: Change }>> {
+export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pages, words: sent = [] }: Written): Promise<Done<{ courseId: string; version: number; text: string; change?: Change }>> {
   const kept = await planOf(db, courseId)
   const now = await courseNow(db, courseId, actor.id)
   if (!now.ok) return now
@@ -147,6 +147,5 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   })
   await noteAsked(db, courseId, actor, saved.version, kept.asked)
   const after = (await readCourse(db, courseId))!.document
-  const left = plan.lessons.filter(one => !after.lessons.some(made => made.id === one.id)).length
-  return { ok: true, courseId, version: saved.version, left, text: [...(mended ? [mended] : []), afterLesson(plan, courseId, after)].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
+  return { ok: true, courseId, version: saved.version, text: [...(mended ? [mended] : []), afterLesson(plan, courseId, after)].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
 }

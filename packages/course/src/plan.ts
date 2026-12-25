@@ -860,13 +860,18 @@ const otherEnds = (last: LessonDoc | undefined) => {
   return first && end ? `Last time it opened on ${first} and ended on ${end}: this one ${first === end ? 'does neither' : 'opens and ends on others'}. ` : ''
 }
 
+/** In the answer to every planned lesson but the last. */
+const GO_ON = 'Write the next one now, without stopping, with write_lesson.'
+/** Whether that answer asks for another lesson. An older MCP or server never meets a field it does not know. */
+export const asksForNext = (text: unknown): boolean => String(text).includes(GO_ON)
+
 /** What to do after a lesson is saved: the next one, or the last look. */
 export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'>): string {
   const next = nextLesson(plan, course)
   const made = course.lessons
   if (next) {
     const ending = ownEnding(plan, next)
-    return `${madeOf(plan, course)} lessons made. Write the next one now, without stopping, with write_lesson.\n\n${briefOf(next, made.length + 1, false)}\n\nThe first page needs what they learned last, and does not tell it again. Then the way in from your plan. ${otherEnds(made.at(-1))}At most three pages pick.${ending && `\n\n${ending}`}`
+    return `${madeOf(plan, course)} lessons made. ${GO_ON}\n\n${briefOf(next, made.length + 1, false)}\n\nThe first page needs what they learned last, and does not tell it again. Then the way in from your plan. ${otherEnds(made.at(-1))}At most three pages pick.${ending && `\n\n${ending}`}`
   }
   return [
     `Every planned lesson is made. The courseId is "${courseId}".`,
