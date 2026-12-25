@@ -117,6 +117,7 @@ it('returns a code and a fix for each broken example', () => {
     ['goal-most', { prompt: 'Make the biggest bill.', goal: 'bill > 60' }],
     ['goal-end', { goal: 'most(bill)' }],
     ['goal-unreachable', { goal: 'bill = 1' }],
+    ['play', { play: 'meal' }],
   ] as const) check('change-and-see-' + code, one('change-and-see', { ...changeAndSeeKind.example, ...patch }).problems)
   const metals = solveCluesKind.example
   for (const [code, patch] of [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { answerTo, circuitOf, drawCircuit, resultsAt, sayValue, startSetting, stopsOfControl, type ChangeAndSeeInput } from '../src/index.js'
-import { CIRCUIT_PAGES } from '../src/plan.js'
+import { answerTo, chanceAt, circuitOf, drawCircuit, resultsAt, sayValue, startSetting, stopsOfControl, type ChangeAndSeeInput } from '../src/index.js'
+import { CHANCE_PAGE, CIRCUIT_PAGES } from '../src/plan.js'
 import { changeAndSeeInput, changeAndSeeKind, MOST_SETTINGS } from '../src/kinds/change-and-see.js'
 
 const { question, example } = changeAndSeeKind
@@ -134,6 +134,23 @@ describe('a page the learner tries out', () => {
     expect(refusals(heavy)).toMatchObject([{ code: 'change-and-see-goal-unreachable' }])
     expect(performance.now() - start).toBeLessThan(10_000)
   }, 20_000)
+})
+
+describe('a chance to try out', () => {
+  it('is read from the setting, as a part of 1', () => {
+    const bag = read(CHANCE_PAGE)
+    expect(answerTo(bag)).toEqual({ red: 2, blue: 6 })
+    expect(chanceAt(bag, { red: 2, blue: 6 })).toBe(0.25)
+    expect(chanceAt(read({ ...CHANCE_PAGE, results: [{ name: 'win', formula: 'red / (red + blue)' }], goal: 'win = 0.25' }), { red: 1, blue: 1 })).toBe(0.5)
+    expect(chanceAt(read(example), { meal: 30, tip: 0, delivery: true })).toBeNull()
+  })
+
+  it('has to be a chance', () => {
+    const fault = (patch: Raw) => refusals({ ...CHANCE_PAGE, ...patch }).map(({ code, says, fix }) => [code, says, fix])
+    expect(fault({ play: 'red' })).toEqual([['change-and-see-play', '"red" is not a result on this page.', 'Use the name of the result that is a chance: win.']])
+    expect(fault({ results: [{ name: 'win', formula: '100 * red / (red + blue)' }] })).toEqual([['change-and-see-play', '"win" goes from 10 to 83.33, so it is not a chance.', 'If it is a percentage, give that result "unit": "%".']])
+    expect(fault({ results: [{ name: 'win', formula: 'red > blue' }], goal: 'win' })[0]?.[1]).toBe('"win" is not a number, so it is not a chance.')
+  })
 })
 
 describe('the circuit', () => {

@@ -40,7 +40,7 @@ You may leave a warning. An AI connected to Syntax may not: its page is refused 
 | `fill-gaps` | Fills the gaps in a line of code or a sentence with tiles |
 | `put-in-order` | Puts items in order |
 | `plot` | Moves points, lines, curves and shapes on a graph |
-| `change-and-see` | Changes switches, numbers or choices, sees what follows, and reaches a goal. Can be a real circuit |
+| `change-and-see` | Changes switches, numbers or choices, sees what follows, and reaches a goal. Can be a real circuit, or a chance to try out |
 | `solve-clues` | Works out from clues where each thing goes |
 | `keypad` | Types a number or an expression |
 | `build-from-tiles` | Fills the spaces in a line of maths with tiles |

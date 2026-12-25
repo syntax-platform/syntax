@@ -208,6 +208,26 @@ describe('the three new questions', () => {
     expect(screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')).toBe('right')
   })
 
+  it('tries a chance out for real, adds the goes up, and starts again when the chance changes', () => {
+    const input = { prompt: 'Make red exactly 50% likely.', controls: [{ name: 'red', min: 1, max: 4, start: 3 }], results: [{ name: 'win', formula: '25 * red', unit: '%' }], play: 'win', goal: 'win = 50' }
+    const course = lesson([{ id: 'q', kind: 'change-and-see', input }])
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
+    const said = () => document.querySelector('.sx-see-came')!.textContent
+    const luck = vi.spyOn(Math, 'random')
+    const go = (number: number) => {
+      luck.mockReturnValue(number)
+      fireEvent.click(screen.getByRole('button', { name: 'Try It 20 Times' }))
+    }
+    expect(said()).toBe('')
+    go(0.7)
+    expect(said()).toBe('20 of 20')
+    go(0.8)
+    expect(said()).toBe('0 of 2020 of 40 in all, 50%')
+    luck.mockRestore()
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '1' } })
+    expect(said()).toBe('')
+  })
+
   it('marks the clue a full board breaks, and no other', () => {
     const input = { prompt: 'Most reactive first.', things: ['Magnesium', 'Zinc', 'Iron', 'Copper'], places: ['1st', '2nd', '3rd', '4th'], clues: ['Iron is 3rd or 4th', 'Iron is before Copper', 'Zinc is not 1st'] }
     const course = lesson([{ id: 'q', kind: 'solve-clues', input }])
@@ -222,7 +242,7 @@ describe('the three new questions', () => {
   it('draws every question in every state, beside the graph', () => {
     render(<DevPartsPage />)
     expect(screen.getByTestId('page-dev-parts')).toBeTruthy()
-    for (const type of ['graph', 'one', 'many', 'match', 'order', 'tiles', 'keypad', 'write', 'see', 'circuit', 'clues']) {
+    for (const type of ['graph', 'one', 'many', 'match', 'order', 'tiles', 'keypad', 'write', 'see', 'circuit', 'chance', 'clues']) {
       for (const state of ['live', 'rest', 'chosen', 'right', 'wrong']) expect(screen.getByTestId(`parts-${type}-${state}`)).toBeTruthy()
     }
     expect(screen.getByTestId('parts-many-wrong').textContent).toContain('not this one')

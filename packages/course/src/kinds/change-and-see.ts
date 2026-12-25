@@ -23,6 +23,7 @@ export const changeAndSeeFixes = {
   'change-and-see-goal-most': 'Ask for the most with most( ), or for the least with least( ).',
   'change-and-see-goal-end': 'Let one thing pull against another in the formulas.',
   'change-and-see-goal-unreachable': 'Change the goal, or the ranges and steps.',
+  'change-and-see-play': 'Name a result that is a chance: a number from 0 to 1, or from 0 to 100 with "unit": "%".',
 }
 type Code = keyof typeof changeAndSeeFixes
 
@@ -67,6 +68,7 @@ const shape = z.strictObject({
     .describe('What the learner changes. With only a name it is a switch, true when on.'),
   results: z.array(Result).min(1, 'Give at least one result.').max(6, 'Give at most 6 results.').describe('What follows. Syntax works each one out as the learner changes things.'),
   circuit: z.boolean().optional().describe('True draws the wires, for a real electric circuit: every control a switch and every result a lamp, such as main and (left or right).'),
+  play: z.string().optional().describe('For luck: the name of a result that is a chance, 0 to 1 or 0 to 100 with the unit "%". A button tries it 20 times for real, and it comes out differently each time.'),
   goal: Rule.describe('A test that is true when the learner has done it: bill = 60 and delivery. Use =, !=, <, >, <=, >=, and, or, not. most(profit) or least(cost) asks for the best there is.'),
   why: z.string().max(400).optional().describe('Shown after: the idea behind it, without numbers. Syntax shows the setting.'),
 })
@@ -125,6 +127,15 @@ export const resultsAt = (input: ChangeAndSeeInput, setting: Setting): Values =>
 /** The circuit to draw, when the page asks for one and its lamps make one. */
 export const circuitOf = (input: ChangeAndSeeInput): Net | null =>
   input.circuit && input.controls.every(control => kindOfControl(control) === 'switch') ? circuitFor(machineOf(input).results, input.controls.map(control => control.name)) : null
+
+/** How many tries one press of the button makes. */
+export const TRIES = 20
+/** The chance the learner can try out, from 0 to 1, or null when the page has none. */
+export function chanceAt(input: ChangeAndSeeInput, setting: Setting): number | null {
+  const result = input.results.find(({ name }) => name === input.play)
+  if (!result) return null
+  return Number(resultsAt(input, setting)[result.name]) / (result.unit === '%' ? 100 : 1)
+}
 
 const plainStart = (input: ChangeAndSeeInput): Setting =>
   Object.fromEntries(input.controls.map(control => [control.name, control.start ?? stopsOfControl(control)[0]!]))
@@ -471,6 +482,15 @@ export const changeAndSeeInput = shape.superRefine((input, ctx) => {
     say('change-and-see-no-value', ['results', broken.result, 'formula'], `"${name}" cannot be worked out when ${saySetting(input, broken.setting)}. Is something divided by 0?`)
     return
   }
+  if (input.play !== undefined) {
+    const played = input.results.findIndex(({ name }) => name === input.play)
+    const [low, high] = spanOf(input, input.play) ?? [0, Infinity]
+    if (played < 0) say('change-and-see-play', ['play'], `"${input.play}" is not a result on this page.`, `Use the name of the result that is a chance: ${input.results.map(({ name }) => name).join(', ')}.`)
+    else if (low < -1e-9 || high > (input.results[played]!.unit === '%' ? 100 : 1) + 1e-9) {
+      say('change-and-see-play', ['play'], Number.isFinite(high) ? `"${input.play}" goes from ${shown(low)} to ${shown(high)}${input.results[played]!.unit === '%' ? '%' : ''}, so it is not a chance.` : `"${input.play}" is not a number, so it is not a chance.`,
+        low >= 0 && high <= 100 ? 'If it is a percentage, give that result "unit": "%".' : undefined)
+    }
+  }
   if (!right.length) {
     const values = resultsAt(input, nearest)
     const names = [...namesIn(goal!.node).names].filter(name => name in values)
@@ -566,6 +586,7 @@ export const changeAndSeeKind: KindDeclaration<ChangeAndSeeInput, Setting> = {
     'Use it when the learner should find out how something behaves: circuits, prices, chances, doses, forces, mixtures.',
     'A control with only a name is a switch: {"name": "main"}. A choice is {"name": "gas", "choices": ["Oxygen", "Neon"]}, tested as gas = \'Oxygen\'.',
     'For a real circuit add "circuit": true and Syntax draws its wires: {"name": "kitchen", "formula": "main and (left or right)"}. "and" is one after the other, "or" is side by side.',
+    'For chance, name the result that is one: "play": "win". A button then tries it 20 times, so the learner sees luck come out differently each time.',
     'A formula uses the names on the page, + - * / ^, =, !=, <, >, and, or, not, if(test, this, that), and min, max, sqrt, abs, round, floor.',
     'Never write the answer or where it starts. Syntax tries every setting, finds both and says what is still wrong.',
     'For the best there is, the goal is most(profit) or least(cost). What follows from a control is a result, never another control: customers = 100 - price / 2.',

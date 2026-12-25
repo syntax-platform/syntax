@@ -555,6 +555,13 @@ export const CIRCUIT_PAGES = [
   { prompt: 'Light the hall and leave the kitchen dark.', circuit: true, controls: [{ name: 'main' }, { name: 'left' }, { name: 'right' }], results: [{ name: 'kitchen', formula: 'main and left' }, { name: 'hall', formula: 'main and right' }], goal: 'hall and not kitchen', why: 'Each lamp needs a whole loop, and both loops pass through main.' },
   { prompt: 'Make exactly 1 A flow through two or more 3 Ω bulbs in a row.', controls: [{ name: 'battery', min: 3, max: 12, step: 3, unit: 'V' }, { name: 'bulbs', min: 1, max: 4 }], results: [{ name: 'current', formula: 'battery / (3 * bulbs)', unit: 'A' }], goal: 'current = 1 and bulbs >= 2', why: 'Every bulb in the row adds its resistance, so the battery has to push harder.' },
 ]
+/** Luck has to be seen to be believed, and "play" is easy to miss in a list of options. */
+const CHANCES = /probabilit|chance|\bodds\b|\bdice\b/i
+export const CHANCE_PAGE = {
+  prompt: 'Put in 2 red balls or more, and make red exactly 25% likely.', controls: [{ name: 'red', min: 1, max: 5 }, { name: 'blue', min: 1, max: 9 }],
+  results: [{ name: 'win', label: 'Chance of red', formula: '100 * red / (red + blue)', unit: '%' }], play: 'win', goal: 'win = 25 and red >= 2',
+  why: 'The share of red sets the chance. The chance holds still, and the count still changes from one go to the next.',
+}
 const RUNS_HERE = /javascript|typescript|\b(?:js|ts|web|react|node)\b/i
 
 /** The kinds of page. The whole lesson beneath shows most of them in use, so only the others bring an example. */
@@ -563,6 +570,7 @@ function kindsText(kinds: KindRegistry, { subject, topic }: Pick<Plan, 'subject'
   return kinds.list().filter(({ kind }) => !LEAVE_OUT[subject]?.includes(kind) && (kind !== 'write-code' || RUNS_HERE.test(topic))).map(({ kind, purpose, example }) => {
     const line = `- ${kind}: ${USEFUL[kind] ?? purpose}`
     if (kind === 'change-and-see' && CIRCUITS.test(topic)) return `${line}\n${CIRCUIT_PAGES.map(input => `  ${asWritten({ kind, input })}`).join('\n')}`
+    if (kind === 'change-and-see' && CHANCES.test(topic)) return `${line}. play tries a chance out 20 times\n  ${asWritten({ kind, input: CHANCE_PAGE })}`
     if (shown.has(kind)) return line
     if (LOOKED_UP[subject]?.includes(kind)) return `${line}. Call read_kind before you use it`
     return `${line}\n  ${asWritten({ kind, input: reasonFirst(kind === 'fill-gaps' && subject !== 'code' ? SENTENCE : example as Record<string, unknown>) })}`
