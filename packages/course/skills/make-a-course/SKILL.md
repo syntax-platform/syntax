@@ -43,17 +43,17 @@ Ask once, in their language, and nothing they have told you. Choose the rest and
 A lesson is 7 to 9 pages:
 
 1. **Find it: two or three small questions about one picture or case.** One thing changes each time. Looking is enough for the first. One of them is the page in `by`.
-2. **Then one text page, 45 words at most.** Before you write it:
+2. **Then one text page, 45 words at most.** First:
    - Go through what happens, step by step: which thing does what to which, by the names on the screen.
    - Cross out what they could already say from the pages before.
-   - Write what is left, so that one thing leads to the next. The new word is bold where it gets its meaning, ideas have an empty line between them, and a sum has its own line.
+   - Write what is left, so one thing leads to the next. The new word is bold where it gets its meaning, ideas have an empty line between them, and a sum has its own line.
 
 > A **`for` loop** runs the line under it once for each number that `range(30)` hands out.
 >
 > Before each run, the next number goes into `second`, so `print(second)` shows a different number every time.
 
 3. **Again, harder each time, in new cases:** turned round, half built, broken, built alone.
-4. **Last page: the hardest, and the trap wins.** The usual mistake gives a tempting answer.
+4. **Last page: the hardest.** The usual mistake gives a tempting answer.
 
 On every page:
 
@@ -61,7 +61,7 @@ On every page:
 - `why` comes after a right answer and is made the same way, in 25 words at most: what made it come out so, not what they just did. "Both are half, but the cut is half of a bigger number." A sum has a step on each line.
 - A wrong choice is what somebody who half understands would say. Its `hint` says what their answer did, never the right one: "You counted the 5 too. Is 5 less than 5?" Never only a question. Where they type or fill in, `mistakes` does the same.
 - At most three pages are choose-one or choose-many, with short choices.
-- Nobody can work out a foreign word, a date or a new symbol. Show it with its meaning in `before`.
+- Show a foreign word, a date or a new symbol with its meaning in `before`.
 - What has to be seen is shown in a figure. If none can show it, take another case.
 - A rule says when it holds: "when every side is as likely". Before "all", "always" or "nothing", try an odd case. If it can hurt, say so.
 

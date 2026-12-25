@@ -51,13 +51,13 @@ Every weight brings one $m$, so $3m = 2 + 3 + 10$: add the values, then divide b
 - The reason is an argument: from the definition, saying where each condition is used, and what goes wrong without it.
 - They choose the method, find the flaw in an argument, try the limiting case. The last lesson is a problem they have not seen, and it takes an argument and not only a value.
 
-They drew two cards without putting the first back, and worked out the expected number of aces from every pair of cards: $\frac{2}{13}$.
+They drew two cards without putting the first back, and found the expected number of aces from every pair: $\frac{2}{13}$.
 
-Let $X$ and $Y$ be 1 when the first and the second card is an ace, and 0 otherwise. The sum over all pairs splits at the plus sign. In the part with $X$, adding up over the second card leaves only $P(X = x)$, so how $Y$ depends on $X$ drops out:
+Let $X$ and $Y$ be 1 for an ace on the first and second card, else 0. The sum over pairs splits at the plus sign. In the part with $X$, adding up over the second card leaves $P(X = x)$, however $Y$ depends on $X$:
 
 $E[X + Y] = E[X] + E[Y]$
 
-This is **linearity of expectation**. Here it gives $\frac{1}{13} + \frac{1}{13}$ without a single pair.
+This is **linearity of expectation**.
 
 ## professional
 

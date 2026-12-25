@@ -246,8 +246,8 @@ const history: ExampleLesson = { name: 'The Street Cut in Two', level: 'middle-s
     ],
     why: 'Hospitals need the doctors and factories need the engineers, and both are leaving.' } },
   text(
-    'East Germany had shut its long border in 1952. But half of Berlin belonged to the West, so crossing a street there still got you out.',
-    'So on 13 August 1961 the government had barbed wire run through the city. It grew into the **Berlin Wall**.',
+    'East Germany shut its border in 1952. But half of Berlin was the West\'s, so crossing a street still got you out.',
+    'So on 13 August 1961 the government ran barbed wire through the city. It became the **Berlin Wall**.',
   ),
   { kind: 'fill-gaps', input: {
     prompt: 'Say why the government acted that summer.', text: 'So many ___ were leaving that East Germany ___, so it closed the way ___.',
