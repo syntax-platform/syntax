@@ -164,28 +164,64 @@ function clash({ puzzle }: ReturnType<typeof solved>, placed: ReadonlyMap<number
 
 // ---- In words -------------------------------------------------------------------------------------------------------
 
-const and = (parts: readonly string[]) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`)
+const and = (parts: readonly string[], word = 'and') => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} ${word} ${parts.at(-1)}`)
 const quote = (input: SolveCluesInput, clues: readonly number[]) => and(clues.map(i => `“${input.clues[i]!.replace(/[.]$/, '')}”`))
 
+/** The next step as somebody would tell it: the one that takes the fewest clues. Either a thing has one place left, or
+ *  a place has one thing left for it. */
+function tellStep(input: SolveCluesInput, { puzzle, answer }: ReturnType<typeof solved>, known: ReadonlySet<number>): { thing: number; says: string } | null {
+  const n = puzzle.clues.length
+  const masks = masksOf(n)
+  const left = puzzle.orders.flatMap((at, i) => ([...known].every(thing => at[thing] === answer[thing]) ? [{ at, keeps: puzzle.keeps[i]! }] : []))
+  const open = answer.map((_, thing) => thing).filter(thing => !known.has(thing))
+  /** The fewest clues that keep a thing out of a place. */
+  const why = open.map(thing => open.map(other => {
+    if (other === thing) return []
+    const there = left.filter(({ at }) => at[thing] === answer[other])
+    return bitsOf(masks.find(mask => !there.some(({ keeps }) => (keeps & mask) === mask))!, n)
+  }))
+  const count = (lists: number[][]) => lists.reduce((sum, list) => sum + list.length ** 2, 0)
+  const steps = open.flatMap((thing, i) => [
+    { thing, cost: count(why[i]!), out: why[i]!, byThing: true },
+    { thing, cost: count(why.map(row => row[i]!)) + 0.5, out: why.map(row => row[i]!), byThing: false },
+  ]).sort((a, b) => a.cost - b.cost)
+  const step = steps[0]
+  if (!step) return null
+  const [name, place] = [input.things[step.thing]!, input.places[answer[step.thing]!]!]
+  const answerIs = `**${name}: ${place}.**`
+  if (!step.byThing) {
+    const others = open.filter(other => other !== step.thing).map(other => input.things[other]!)
+    const clues = [...new Set(step.out.flat())]
+    return { thing: step.thing, says: `${answerIs} ${quote(input, clues)} ${clues.length > 1 ? 'rule' : 'rules'} out ${and(others)} there.` }
+  }
+  const groups = new Map<string, number[]>()
+  step.out.forEach((clues, k) => { if (clues.length) groups.set(clues.join(), [...groups.get(clues.join()) ?? [], answer[open[k]!]!]) })
+  const told = [...groups].sort(([a], [b]) => a.length - b.length).map(([list, places]) => `Not ${and(places.sort((a, b) => a - b).map(one => input.places[one]!), 'or')}: ${quote(input, list.split(',').map(Number))}.`)
+  return { thing: step.thing, says: `${answerIs} ${told.join(' ')}` }
+}
+
+/** Steps told with their clues. After these the way is plain, and the rest is only said. */
+const STEPS_TOLD = 3
 /** The way to the answer, each step from the clues that force it. */
 function reasons(input: SolveCluesInput): string {
   const found = solved(input)
   const known = new Set<number>()
   const said: string[] = []
-  for (let step = nextStep(found, known); step; step = nextStep(found, known)) {
-    if (said.length === 2 && known.size < input.things.length - 1) {
-      said.push('The rest follow in the same way.')
+  found.puzzle.clues.forEach((clue, i) => {
+    if (clue.t !== 'at' || clue.not || clue.places.length > 1 || known.has(clue.thing)) return
+    known.add(clue.thing)
+    said.push(`**${input.things[clue.thing]}: ${input.places[clue.places[0]!]}.** A clue says so.`)
+  })
+  while (known.size < input.things.length) {
+    const step = known.size < input.things.length - 1 && said.length < STEPS_TOLD ? tellStep(input, found, known) : null
+    if (!step) {
+      said.push(`That leaves ${and(input.things.flatMap((name, i) => (known.has(i) ? [] : [`**${name}: ${input.places[i]!}**`])))}.`)
       break
     }
     known.add(step.thing)
-    const [thing, place] = [input.things[step.thing]!, input.places[step.place]!]
-    const only = step.clues.length === 1 ? found.puzzle.clues[step.clues[0]!]! : null
-    const says = only?.t === 'at' && !only.not && only.places.length === 1
-    said.push(!step.clues.length ? `${thing} takes what is left: ${place}.`
-      : says ? `${quote(input, step.clues)} places ${thing}.`
-        : `${said.length ? 'Then ' : ''}${thing} is ${place}: anywhere else, ${quote(input, step.clues)} could not ${step.clues.length > 1 ? `${step.clues.length > 2 ? 'all' : 'both'} ` : ''}be true.`)
+    said.push(step.says)
   }
-  return said.join(' ')
+  return said.join('\n')
 }
 
 const placedOn = (input: SolveCluesInput, board: SolveCluesAnswer) =>

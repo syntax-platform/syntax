@@ -41,7 +41,7 @@ describe('solving', () => {
     const input = read(solveCluesKind.example)
     expect(q.judge(input, input.things)?.outcome).toBe('right')
     expect(thingTiles(input).map(tile => tile.says)).toEqual(['Copper', 'Iron', 'Magnesium', 'Zinc'])
-    expect(q.why(input)).toBe('Iron is 3rd: anywhere else, “Iron is 3rd or 4th” and “Iron is before Copper” could not both be true. Then Copper is 4th: anywhere else, “Iron is before Copper” could not be true. The rest follow in the same way.')
+    expect(q.why(input)).toBe("**Iron: 3rd.** Not 1st or 2nd: “Iron is 3rd or 4th”. Not 4th: “Iron is before Copper”.\n**Zinc: 2nd.** Not 1st: “Zinc is not 1st”. Not 4th: “Iron is before Copper”.\n**Magnesium: 1st.** Not 4th: “Iron is before Copper”.\nThat leaves **Copper: 4th**.")
   })
 
   it('refuses a clue that is not true of the order, and says where the things are', () => {
@@ -133,6 +133,10 @@ describe('a puzzle sent with only the clues it is about', () => {
       expect(solveCluesInput.safeParse(input).success, JSON.stringify(input)).toBe(true)
       expect(input.clues[0]).toBe(one)
       expect(input.clues.filter(clue => / is \d\w\w$/.test(clue)), JSON.stringify(input)).toEqual([])
+      // Every place the explanation names is the right one.
+      const told = [...q.why(input).matchAll(/\*\*(\w+): (\w+)\.?\*\*/g)]
+      expect(told.length).toBe(things.length)
+      for (const [, thing, place] of told) expect(input.places[input.things.indexOf(thing!)], q.why(input)).toBe(place)
       const either = input.clues.filter(clue => / or /.test(clue)).map(clue => clue.split(' ')[0])
       expect(input.clues.filter(clue => / is not \d/.test(clue) && either.includes(clue.split(' ')[0])), JSON.stringify(input)).toEqual([])
     }
