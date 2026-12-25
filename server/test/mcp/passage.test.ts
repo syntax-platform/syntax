@@ -71,6 +71,10 @@ for (const channel of ['stable', 'beta'] as const) {
       assert.equal(back.isError, true)
       assert.match(back.content[0]!.text, /Leave it out/)
     } else assert.equal(read.asSaved, undefined)
+    // A finished kind that Stable's tools have never heard of is kept, not refused.
+    const gap = { id: 'gap', kind: 'fill-gaps', input: { prompt: 'Say where it goes.', text: 'The stone goes ___ the river.', answers: ['down'], extra: ['up'], mistakes: [{ put: 'up', say: 'Water runs the other way.' }], why: 'The water pushes it along.' } }
+    const added = await call('edit_course', { courseId: made.id, ops: [{ op: 'page.add', args: { lessonId: 'rise-over-run', page: gap } }] })
+    assert.ok(!added.isError, added.content[0]!.text)
     const { pages } = (await t.call('GET', `/api/courses/${made.id}`, user)).body.course.lessons[0]
     assert.equal(pages.find((page: { id: string }) => page.id === 'story').input.text, LONG)
     await client.close()

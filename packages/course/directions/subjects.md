@@ -14,6 +14,7 @@
 - Let the scene show what a phrase means, then have them say it. Give the sound in plain English: **merci** (mehr-SEE).
 - fill-gaps for what they would really say. Wrong tiles are words they have met. End on a short talk where they answer.
 - Check gender, accents and word order twice. If two answers are natural, ask another way.
+- Nobody can work out a foreign word. Show it with its meaning in `before`, on the page that uses it.
 
 ## maths
 
@@ -37,6 +38,7 @@
 - Cause first, its name second. Numbers to read go in `before` as bars.
 - The belief most people hold is a wrong choice and gets a test that breaks it: plants are made of soil, heavy things fall faster.
 - Use the words and depth of the learner's school year.
+- Look a number up if you can open web pages. If a thing can hurt, say so.
 
 ## history
 
@@ -44,6 +46,7 @@
 - Ask why and what followed, never a date alone. put-in-order for a chain of causes, fill-gaps for the sentence that says why.
 - End on weighing: which fact speaks against this claim? One choice is clearly best on what the page shows.
 - Say who a person is each time they matter. A source to read says who wrote it and when. Quote only what you are sure of. Be fair to all sides and plain about cruelty.
+- Look up every date, number and quote if you can open web pages, and put the page in `source`. If not, use only what you are sure of.
 
 ## writing
 

@@ -114,9 +114,9 @@ const maths: ExampleLesson = { name: 'Which Gym Is Cheaper?', level: 'middle-sch
     'For $x$ visits you pay $5x + 20$: 5 for every visit, and 20 once, however often you go.',
   ),
   { kind: 'keypad', before: scene('Another gym is free to join and asks 10 a visit. The first one still asks 20 to join, then 5 a visit.'), input: {
-    prompt: 'For 3 visits, how many dollars cheaper is the free gym?', sameAs: '5', form: 'number',
-    mistakes: [{ entry: '15', say: 'You left out the 20 that the first gym asks for joining.' }, { entry: '30', say: 'That is what the free gym costs. How much is the other one?' }],
-    whyRight: 'The free gym costs $10 \\times 3 = 30$ and the first one $20 + 15 = 35$.' } },
+    prompt: 'For 1 visit, how many dollars cheaper is the free gym?', sameAs: '15', form: 'number',
+    mistakes: [{ entry: '5', say: 'That compares one visit alone. The first gym also asks 20 for joining.' }, { entry: '10', say: 'That is what the free gym costs. How much is the other one?' }],
+    whyRight: 'The first gym costs $20 + 5 = 25$ for one visit. The free one costs 10, which is 15 less.' } },
   { kind: 'keypad', before: scene('The same two gyms: 20 to join and 5 a visit, or free to join and 10 a visit.'), input: {
     prompt: 'At how many visits do both cost the same?', sameAs: '4', form: 'number',
     mistakes: [{ entry: '2', say: 'At 2 visits the free gym costs 20, which pays only for joining the other one.' }],
