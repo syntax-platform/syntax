@@ -28,8 +28,8 @@ const code: ExampleLesson = { name: 'Free Delivery', level: 'beginner', pages: [
     ],
     why: '12 is not more than 20, so Python skips the line under `if` and goes on to the last one.' } },
   text(
-    'An **`if`** asks about `total`. On yes, Python goes into the lines pushed in under it. On no, it jumps to the next line at the edge.',
-    '`print("Thank you")` stands at the edge, so both ways lead to it.',
+    'Both people saw Thank you, but only one saw Free delivery. That line is pushed in under `if`, so Python runs it only when `total > 20` is true.',
+    'That is an **`if` statement**.',
   ),
   { kind: 'keypad', before: python('total = 18\nif total > 20:\n    fee = 0\nelse:\n    fee = 4\nprint(total + fee)', '`else` is for every other time.'), input: {
     prompt: 'What number does this print?', sameAs: '22', form: 'number',
@@ -113,8 +113,7 @@ const maths: ExampleLesson = { name: 'Which Gym Is Cheaper?', level: 'middle-sch
     mistakes: [{ entry: '50', say: 'That pays for the 10 visits and leaves out joining.' }, { entry: '250', say: 'That pays the 20 at every visit. You join once.' }],
     whyRight: '7 visits more cost $7 \\times 5 = 35$ more. The 20 for joining is paid already.\n$5 \\times 10 + 20 = 70$' } },
   text(
-    'Write $x$ for the number of visits, whatever it turns out to be.',
-    'Each visit adds 5, so $x$ visits add $5x$. You join once, so 20 is added once:',
+    'You did the same sum twice, and only the number of visits changed. So let a letter stand for it, a **variable**, and one line does for any number:',
     '$5x + 20$',
   ),
   { kind: 'keypad', before: scene('Another gym is free to join and asks 10 a visit. The first one still asks 20 to join, then 5 a visit.'), input: {
@@ -160,8 +159,8 @@ const puzzles: ExampleLesson = { name: 'Cross It Out', level: 'beginner', pages:
     pairs: [{ id: 'cleo', left: 'Cleo', right: 'Thursday' }, { id: 'amir', left: 'Amir', right: 'Tuesday' }, { id: 'dov', left: 'Dov', right: 'Monday' }, { id: 'bea', left: 'Bea', right: 'Wednesday' }],
     why: 'Monday and Thursday are left, and Cleo cannot have Monday. So Cleo has Thursday, and Monday goes to Dov.' } },
   text(
-    'No two friends share a day. So the day you give to one is crossed out for all the others, and that can leave one of them with a single day.',
-    'That\'s how a clue about Bea settled Amir. After each day you give away, look at the others again.',
+    'A clue about Bea told you Amir\'s day. No two friends share one, so giving Bea hers crossed it out for him.',
+    'After each day you give away, look at the others again.',
   ),
   { kind: 'keypad', before: scene('Seven seats in a row, 1 to 7. Ida is not in 1, 2 or 3. She is not in 6.'), input: {
     prompt: 'How many seats can Ida still have?', sameAs: '3', form: 'number',
@@ -205,8 +204,8 @@ const science: ExampleLesson = { name: 'Cold After a Warm Swim', level: 'middle-
     items: [{ id: 'both', label: 'Wet, with a fan' }, { id: 'wet', label: 'Wet, no fan' }, { id: 'dry', label: 'Dry, with a fan' }],
     why: 'The dry one stays at 25 °C. Both wet ones fall below it, and the fan makes the wet one colder still.' } },
   text(
-    'Some particles in the water move faster than others, and only the fastest break away as a gas. That is **evaporation**.',
-    'The slow ones stay, so the water gets colder and takes heat from the skin. Wind carries the gas off before it can fall back, so more gets away.',
+    'Only the fastest particles in the water break away as a gas. The slow ones stay, so the water left behind is colder and takes heat from your skin.',
+    'That is cooling by **evaporation**.',
   ),
   { kind: 'put-in-order', input: {
     prompt: 'What happens to one drop on a warm arm?',
@@ -246,8 +245,8 @@ const history: ExampleLesson = { name: 'The Street Cut in Two', level: 'middle-s
     ],
     why: 'Hospitals need the doctors and factories need the engineers, and both are leaving.' } },
   text(
-    'East Germany shut its border in 1952. But half of Berlin was the West\'s, so crossing a street still got you out.',
-    'So on 13 August 1961 the government ran barbed wire through the city. It became the **Berlin Wall**.',
+    'The border had been shut since 1952, but in Berlin you could still cross a street into the West.',
+    'On 13 August 1961 barbed wire closed that way too. It became the **Berlin Wall**.',
   ),
   { kind: 'fill-gaps', input: {
     prompt: 'Say why the government acted that summer.', text: 'So many ___ were leaving that East Germany ___, so it closed the way ___.',
