@@ -205,6 +205,8 @@ Icons made by Lorc, Delapouite, John Colburn, Felbrigg, John Redman, Carl Olsen,
 
 Changes: `scripts/shapes.mjs` leaves some out, trims the rest and makes them 52 pixels wide, and `sculpture.ts` draws them as solid objects in Syntax's pixel style.
 
+The signs and everyday things that set lacks are made from [Material Design Icons](https://github.com/Templarian/MaterialDesign) by Pictogrammers (Austin Andrews and contributors), taken from the npm package `@iconify-json/mdi` 1.2.3 and licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They are the ones named in `SIGNS` in `scripts/shapes.mjs`; none is a company's logo. Changes: the same as above.
+
 ## Tools the website is built with
 
 Astro (MIT) builds the website. It is used as an installed package and is not copied into this repository.
