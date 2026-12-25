@@ -8,7 +8,7 @@ Syntax is a learning site where a lesson is something you do: you touch an idea,
 
 ## What we never compromise on
 
-1. **The lesson is the product.** Anything tuned by hand (forgiving answers, how a graph moves, the keyboard) never gets worse. A few ways to answer, each perfect, and none is touched before you have looked at how the best lessons do it: [lesson-types](.claude/skills/lesson-types/SKILL.md).
+1. **The lesson is the product.** Anything tuned by hand (forgiving answers, how a graph moves, the keyboard) never gets worse. Every way to answer is perfect before it ships, and is held against how the best lessons do it: [lesson-types](.claude/skills/lesson-types/SKILL.md).
 2. **Fast, calm and finished**, on a computer and a phone, in light and dark. Nothing kept may look generated.
 3. **A small AI succeeds on its first or second try.** Every door uses the same checked actions.
 4. **Only our own work ships.** Never another product's code, fonts, art, sounds or words. Openly licensed work comes with its credit in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). That includes osu! code (MIT) and osu! resources (CC BY-NC 4.0, with a note of changes); never the osu! or ppy name or logo on screen.
