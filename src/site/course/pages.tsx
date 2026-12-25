@@ -2,7 +2,7 @@ import { useLab } from '../core/labs'
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput, type PassageInput,
   type LessonAction, type LessonReading, type Said } from '@syntax-platform/course'
-import { Question, Setting } from '../lesson/parts/core/Question'
+import { Above, Question, Setting, type AboveParts } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
 import { AnswerTile, pairing, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { barOf } from '../lesson/parts/core/barOf'
@@ -76,7 +76,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   const closed = looks.map(look => look !== undefined && look !== 'picked')
   // One stop for Tab: the picked answer, else the first that can still be picked.
   const stop = Math.max(0, looks.includes('picked') ? looks.indexOf('picked') : closed.indexOf(false))
-  const seen = figures.some(item => 'picture' in item || ('figure' in item && item.figure.type !== 'code'))
+  const seen = figures.some(isSeen)
   const pair = pairing(input.choices, seen)
   const glad = useGlad(context.answer.evaluation === 'correct')
   const phone = usePhone()
@@ -147,23 +147,25 @@ interface Drawing {
   wide?: true
   /** It puts what comes before the question in its own place. */
   placesBefore?: true
+  /** It says its question with `Question`, which puts the picture between the question and what is handled. */
+  asks?: true
 }
 
 export const DRAWINGS: Record<string, Drawing> = {
   text: { draw: page => <TextPage input={page.input as TextInput} /> },
   passage: { draw: (page, context) => <PassagePage input={page.input as PassageInput} context={context} /> },
   'choose-one': { draw: (page, context) => <ChooseOnePage page={page} context={context} />, placesBefore: true },
-  'choose-many': { draw: (page, context) => <ChooseManyPage page={page} context={context} /> },
-  'match-pairs': { draw: (page, context) => <MatchPairsPage page={page} context={context} /> },
-  'fill-gaps': { draw: (page, context) => <PartTokens className="sx-page-part"><FillGapsPage page={page} context={context} /></PartTokens> },
-  'put-in-order': { draw: (page, context) => <PutInOrderPage page={page} context={context} /> },
+  'choose-many': { draw: (page, context) => <ChooseManyPage page={page} context={context} />, asks: true },
+  'match-pairs': { draw: (page, context) => <MatchPairsPage page={page} context={context} />, asks: true },
+  'fill-gaps': { draw: (page, context) => <PartTokens className="sx-page-part"><FillGapsPage page={page} context={context} /></PartTokens>, asks: true },
+  'put-in-order': { draw: (page, context) => <PutInOrderPage page={page} context={context} />, asks: true },
   plot: { draw: (page, context) => <PlotPage raw={page.input} context={context} />, wide: true },
   'change-and-see': { draw: (page, context) => <ChangeAndSeePage page={page} context={context} />, wide: true },
   'solve-clues': { draw: (page, context) => <PartTokens><SolveCluesPage page={page} context={context} /></PartTokens>, wide: true },
   'read-code': { draw: page => <PartTokens><ReadCodePage input={page.input as ReadCodeInput} /></PartTokens>, wide: true },
   'write-code': { draw: (page, context) => <PartTokens><WriteCodePage page={page} context={context} /></PartTokens>, wide: true },
-  keypad: { draw: (page, context) => <PartPage page={page} context={context} part={keypadPart} /> },
-  'build-from-tiles': { draw: (page, context) => <PartPage page={page} context={context} part={buildFromTilesPart} /> },
+  keypad: { draw: (page, context) => <PartPage page={page} context={context} part={keypadPart} />, asks: true },
+  'build-from-tiles': { draw: (page, context) => <PartPage page={page} context={context} part={buildFromTilesPart} />, asks: true },
 }
 
 export const canDrawPage = (kind: string): boolean => Object.hasOwn(DRAWINGS, kind)
@@ -213,10 +215,26 @@ function Content({ item, drawn, lit }: { item: PageContent; drawn: Drawn; lit?: 
   return <PlotPage raw={item.plot} context={{ answer, setAnswer }} />
 }
 
+/** Something to look at, which takes all the room there is. Code is read, and is as tall as its lines. */
+const isSeen = (item: PageContent) => 'picture' in item || ('figure' in item && item.figure.type !== 'code')
+
+/** What a page puts before its question, for `Question` to place: its words as a setting, and its picture under it. */
+function aboveOf(page: PageDoc, context: PageContext): AboveParts {
+  const { figure } = page.input as { figure?: Extract<PageContent, { figure: unknown }>['figure'] }
+  const items: PageContent[] = [...page.before ?? [], ...(figure ? [{ figure }] : [])]
+  const pictures = items.filter(item => !('text' in item))
+  const drawn = drawnAnswer(page, context)
+  return {
+    words: items.flatMap(item => ('text' in item ? [item.text] : [])).join('\n'),
+    picture: pictures.length ? <div className={pictures.some(isSeen) ? 'sx-page-view sx-lesson-view' : 'sx-page-read'}>{pictures.map((item, i) => <Content key={i} item={item} drawn={drawn} />)}</div> : null,
+  }
+}
+
 /** Draws a page. A kind with no renderer says so plainly instead of breaking the lesson. */
 export function renderPage(page: PageDoc, context: PageContext): ReactNode {
   const drawing = canDrawPage(page.kind) ? DRAWINGS[page.kind] : undefined
   if (drawing?.placesBefore) return drawing.draw(page, context)
+  if (drawing?.asks) return <Above value={aboveOf(page, context)}>{drawing.draw(page, context)}</Above>
   return (
     <>
       {page.before?.map((item, i) => <Content key={i} item={item} drawn={drawnAnswer(page, context)} />)}

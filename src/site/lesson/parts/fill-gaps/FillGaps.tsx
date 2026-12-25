@@ -7,6 +7,7 @@ import { Built } from '../code/Built'
 import { useReader } from '../code/CodeView'
 import { linesOf } from '../code/lines'
 import { Cross, Tick } from '../core/Marks'
+import { Question } from '../core/Question'
 import { Rich } from '../core/Rich'
 import { useTiles } from '../core/useTiles'
 import '../code/code.css'
@@ -48,7 +49,7 @@ export function FillGapsPage({ page, context }: { page: PageDoc; context: PageCo
 
   return (
     <div className="sx-gaps" data-code={input.language ? '' : undefined} data-testid="page-fill-gaps">
-      <p className="sx-page-prompt" id={id}><Rich text={input.prompt} /></p>
+      <Question id={id} text={input.prompt} />
       <div ref={root} className="sx-tiles sx-part" data-mark={mark} data-carrying={carrying} role="group" aria-labelledby={id}>
       <p className="sx-page-said">Press a tile to put it in the next open gap. Press a gap to choose it, or to take its tile out.</p>
       {input.language ? <Code input={input} gap={gap} /> : (

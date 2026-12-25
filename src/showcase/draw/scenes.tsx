@@ -1,5 +1,5 @@
 // The first pages, each drawn by hand, before there is any language for them.
-import type { ReactNode, RefObject } from 'react'
+import { useRef, type ReactNode, type RefObject } from 'react'
 import { Hold, type HoldProps } from '../../site/lesson/parts/drawing/Hold'
 import type { Numbers, Stops } from '../../site/lesson/parts/drawing/hold'
 
@@ -142,4 +142,200 @@ const mirror: Scene = {
   },
 }
 
-export const SCENES: Record<string, Scene> = { angles, mirror }
+// ---- A beam that tips -----------------------------------------------------------------------------------------------
+const beam: Scene = {
+  prompt: 'Slide the 2 kg weight until the beam is level.',
+  start: { x: 2 },
+  stops: { x: { min: 1, max: 7, step: 1 } },
+  answer: { x: 6 },
+  right: v => v.x === 6,
+  wrong: v => `Your side pulls with 2 × ${v.x} = ${2 * v.x!}. The other side pulls with 4 × 3 = 12.`,
+  why: 'A weight pulls more the further out it sits. 2 × 6 and 4 × 3 are both 12.',
+  tall: 0.86,
+  Draw({ sheet: { w, h, phone }, d, v, hold }) {
+    const u = Math.min((w - 24) / 14.6, 62)
+    const [cx, cy] = [w / 2, h * 0.5]
+    const tilt = Math.max(-12, Math.min(12, (2 * d.x! - 12) * 1.15))
+    const [c, s] = [Math.cos(tilt * RAD), Math.sin(tilt * RAD)]
+    /** A place on the beam: so far along, so far over it. */
+    const on = (x: number, up: number) => ({ x: cx + x * u * c + up * s, y: cy + x * u * s - up * c })
+    const block = (x: number, kg: number, color: string) => {
+      const side = (phone ? 23 : 38) * Math.sqrt(kg)
+      const p = on(x, 6)
+      return (
+        <g className={color} transform={`translate(${p.x} ${p.y}) rotate(${tilt})`}>
+          <rect x={-side / 2} y={-side} width={side} height={side} rx={phone ? 8 : 11} style={{ fill: 'var(--side)' }} />
+          <rect x={-side / 2} y={-side} width={side} height={side - 6} rx={phone ? 8 : 11} className="d-full" />
+          <text className="d-flat" y={-side / 2 - 3} style={{ fill: 'var(--on)', stroke: 'none', fontWeight: 700 }}>{kg} kg</text>
+        </g>
+      )
+    }
+    const [a, b] = [on(-7.2, 0), on(7.2, 0)]
+    const grip = on(d.x!, phone ? -62 : -78)
+    const foot = phone ? 118 : 150
+    return (
+      <>
+        <svg aria-hidden="true">
+          <path className="d-frame d-paper" d={`M${cx} ${cy + 5}L${cx - foot * 0.36} ${cy + foot}H${cx + foot * 0.36}Z`} />
+          <path className="d-frame" d={`M${cx - foot * 0.7} ${cy + foot}H${cx + foot * 0.7}`} />
+          {Array.from({ length: 15 }, (_, i) => i - 7).filter(i => i).map(i => { const [p, q, t] = [on(i, -4), on(i, -11), on(i, phone ? -26 : -30)]; return <g key={i}><path className="d-frame" d={`M${p.x} ${p.y}L${q.x} ${q.y}`} />{phone && i % 2 === 0 && Math.abs(i) !== v.x ? null : <g className={i === v.x ? 'c-one c-answer' : i === -3 ? 'c-two' : ''}><text x={t.x} y={t.y} style={i === v.x || i === -3 ? { fontWeight: 700 } : undefined}>{Math.abs(i)}</text></g>}</g> })}
+          <path className="d-line" style={{ strokeWidth: 10 }} d={`M${a.x} ${a.y}L${b.x} ${b.y}`} />
+          <circle cx={cx} cy={cy} r={9} className="d-frame d-paper" />
+          {block(-3, 4, 'c-two')}
+          {block(d.x!, 2, 'c-one')}
+        </svg>
+        <Hold {...hold} at={grip} way="x" stops={beam.stops} label="The 2 kg weight" says={`${v.x} from the middle. ${v.x! < 6 ? 'The other side is down.' : v.x! > 6 ? 'This side is down.' : 'The beam is level.'}`} read={p => ({ x: ((p.x - cx) * c + (p.y - cy) * s) / u })} />
+      </>
+    )
+  },
+}
+
+// ---- Two arrows, one after the other ---------------------------------------------------------------------------------
+const A = [4, 1] as const, B = [1, 3] as const
+const arrows: Scene = {
+  prompt: 'Walk along a, then along b. Where do you end?',
+  start: { x: 2, y: 2 },
+  stops: { x: { min: 0, max: 8, step: 1 }, y: { min: 0, max: 5, step: 1 } },
+  answer: { x: 5, y: 4 },
+  right: v => v.x === 5 && v.y === 4,
+  wrong: () => 'Start b where a ends. Then count how far you are from the start.',
+  why: 'a goes 4 across and b 1 more. a goes 1 up and b 3 more. That is 5 across and 4 up.',
+  tall: 0.76,
+  Draw({ sheet: { w, h, phone }, d, v, look, hold }) {
+    const u = Math.min((w - 20) / 8.6, (h - 24) / 5.7)
+    const [x0, y0] = [(w - 8 * u) / 2, (h + 5 * u) / 2]
+    const X = (x: number) => x0 + x * u, Y = (y: number) => y0 - y * u
+    const head = phone ? 13 : 17
+    const arrow = (from: readonly [number, number], to: readonly [number, number], short = 0) => {
+      const [p, q] = [{ x: X(from[0]), y: Y(from[1]) }, { x: X(to[0]), y: Y(to[1]) }]
+      const long = Math.hypot(q.x - p.x, q.y - p.y) || 1
+      const [ex, ey] = [(q.x - p.x) / long, (q.y - p.y) / long]
+      const tip = { x: q.x - ex * short, y: q.y - ey * short }
+      const base = { x: tip.x - ex * head, y: tip.y - ey * head }
+      return <><path className="d-line" d={`M${p.x} ${p.y}L${base.x} ${base.y}`} /><path className="d-full d-line" d={`M${tip.x} ${tip.y}L${base.x - ey * head * 0.52} ${base.y + ex * head * 0.52}L${base.x + ey * head * 0.52} ${base.y - ex * head * 0.52}Z`} /></>
+    }
+    const out = look !== 'asking'
+    const name = (text: string, x: number, y: number) => <text className="d-value" x={X(x)} y={Y(y)} style={{ fontStyle: 'italic', fontWeight: 600 }}>{text}</text>
+    return (
+      <>
+        <svg aria-hidden="true">
+          <path className="d-grid" d={Array.from({ length: 9 }, (_, i) => `M${X(i)} ${Y(0)}V${Y(5)}`).join('') + Array.from({ length: 6 }, (_, i) => `M${X(0)} ${Y(i)}H${X(8)}`).join('')} />
+          <g className="c-one c-answer">
+            <path className="d-frame d-dash" style={{ opacity: 0.55 }} d={`M${X(0)} ${Y(0)}H${X(d.x!)}V${Y(d.y!)}`} />
+            <path className="d-line" d={`M${X(0)} ${Y(0)}L${X(d.x!)} ${Y(d.y!)}`} />
+          </g>
+          {arrow([0, 0], A)}
+          <g className="c-two">{out ? <g key={look} className="d-slide" style={{ '--x': `${-A[0] * u}px`, '--y': `${A[1] * u}px` } as React.CSSProperties}>{arrow(A, [A[0] + B[0], A[1] + B[1]])}</g> : arrow([0, 0], B)}</g>
+          {out ? <g className="c-two" style={{ opacity: 0.28 }}>{arrow([0, 0], B)}</g> : null}
+          {name('a', 2.45, 0.28)}
+          <g className="c-two">{name('b', 0.12, 2.1)}</g>
+          <circle className="d-full" cx={X(0)} cy={Y(0)} r={phone ? 7 : 9} />
+          <g className="c-one c-answer">
+            {v.x ? <text x={X(d.x! / 2)} y={Y(0) + (phone ? 0 : 0)} style={{ fontWeight: 700 }}>{v.x}</text> : null}
+            {v.y ? <text x={X(d.x!)} y={Y(d.y! / 2)} style={{ fontWeight: 700 }}>{v.y}</text> : null}
+          </g>
+        </svg>
+        <Hold {...hold} at={{ x: X(d.x!), y: Y(d.y!) }} way="both" stops={arrows.stops} label="Where you end" says={`${v.x} across, ${v.y} up`} read={p => ({ x: (p.x - x0) / u, y: (y0 - p.y) / u })} />
+      </>
+    )
+  },
+}
+
+// ---- Three quarters of a window ----------------------------------------------------------------------------------------
+const PANES = Array.from({ length: 8 }, (_, i) => `p${i + 1}`)
+const lit = (v: Numbers) => PANES.filter(name => v[name]).length
+const panes: Scene = {
+  prompt: 'Colour 3/4 of the window.',
+  start: Object.fromEntries(PANES.map((name, i) => [name, i < 1 ? 1 : 0])),
+  stops: {},
+  answer: Object.fromEntries(PANES.map((name, i) => [name, i % 4 < 3 ? 1 : 0])),
+  right: v => lit(v) === 6,
+  wrong: v => `Four quarters of 2 panes make the window. You have coloured ${lit(v)} ${lit(v) === 1 ? 'pane' : 'panes'}, not three quarters.`,
+  why: 'A quarter of 8 panes is 2 panes. Three quarters are 6, and any 6 will do.',
+  tall: 0.62,
+  Draw({ sheet: { w, h }, v, look, hold }) {
+    const gap = 10
+    const u = Math.min((w - 40) / 4, (h - 56) / 2)
+    const [x0, y0] = [(w - 4 * u) / 2, (h - 2 * u) / 2]
+    return (
+      <>
+        <svg aria-hidden="true">
+          <rect className="d-frame" x={x0 - gap} y={y0 - gap} width={4 * u + 2 * gap} height={2 * u + 2 * gap} rx={20} />
+          {look === 'again' || look === 'right' ? <g className="d-come">{[0, 1, 2, 3].map(i => <rect key={i} className="d-frame d-dash" x={x0 + i * u + 1} y={y0 + 1} width={u - 2} height={2 * u - 2} rx={14} />)}</g> : null}
+        </svg>
+        <Panes names={PANES} across={4} v={v} hold={hold} box={i => ({ x: x0 + (i % 4) * u + gap / 2 + 2, y: y0 + Math.floor(i / 4) * u + gap / 2 + 2, w: u - gap - 4, h: u - gap - 4 })} />
+      </>
+    )
+  },
+}
+
+/** Parts to tap. A finger that slides over them goes on with what the first one began: colouring, or taking it away. */
+function Panes({ names, across, v, hold, box }: { names: string[]; across: number; v: Numbers; hold: SceneProps['hold']; box(i: number): { x: number; y: number; w: number; h: number } }) {
+  const latest = useRef(v)
+  latest.current = v
+  const painting = useRef<number | null>(null)
+  const put = (name: string, to: number) => {
+    if (hold.locked || latest.current[name] === to) return
+    latest.current = { ...latest.current, [name]: to }
+    hold.onChange(latest.current)
+    hold.onTake?.()
+  }
+  return names.map((name, i) => {
+    const { x, y, w, h } = box(i)
+    return (
+      <button key={name} type="button" className="sx-part-tap" role="checkbox" aria-checked={!!v[name]} aria-label={`Pane ${i + 1}`} data-leaves-enter="" data-part={name} disabled={hold.locked} tabIndex={i ? -1 : 0}
+        style={{ left: x, top: y, width: w, height: h }}
+        onPointerDown={event => { event.currentTarget.releasePointerCapture?.(event.pointerId); painting.current = v[name] ? 0 : 1; put(name, painting.current) }}
+        onPointerMove={event => { if (painting.current === null || !event.buttons) return; const over = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-part]')?.dataset.part; if (over) put(over, painting.current) }}
+        onPointerUp={() => { painting.current = null }}
+        onClick={event => { if (!event.detail) put(name, v[name] ? 0 : 1) }}
+        onKeyDown={event => { const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -across, ArrowDown: across }[event.key]; if (!by) return; event.preventDefault(); (event.currentTarget.parentElement!.querySelectorAll<HTMLElement>('[data-part]')[i + by])?.focus() }}
+      ><i /></button>
+    )
+  })
+}
+
+// ---- A string that sounds ------------------------------------------------------------------------------------------------
+const string: Scene = {
+  prompt: 'Press the string where it sounds an octave higher: two waves for one.',
+  start: { p: 12 },
+  stops: { p: { min: 0, max: 48, step: 2 } },
+  answer: { p: 30 },
+  right: v => v.p === 30,
+  wrong: v => `${60 - v.p!} cm still swing. That makes ${(60 / (60 - v.p!)).toFixed(1)} waves where the whole string makes 1.`,
+  why: 'Half the string swings twice as fast. Twice as fast is what we hear as an octave higher.',
+  tall: 0.9,
+  Draw({ sheet: { w, h, phone }, d, v, hold }) {
+    const edge = phone ? 18 : 40
+    const u = (w - 2 * edge) / 60
+    const X = (x: number) => edge + x * u
+    const under = phone ? 96 : 108
+    const ys = h - under
+    const top = phone ? 20 : 24
+    const mid = top + (ys - top) * 0.27, tall = (ys - top) * 0.21
+    const wave = (times: number) => 'M' + Array.from({ length: 121 }, (_, i) => `${X(i / 2).toFixed(1)} ${(mid - tall * Math.sin((i / 120) * times * 2 * Math.PI)).toFixed(1)}`).join('L')
+    const p = d.p!
+    const swing = (ys - top) * 0.13 * Math.sqrt((60 - p) / 60)
+    const bow = (sign: number) => `M${X(p)} ${ys}Q${X((p + 60) / 2)} ${ys - sign * 2 * swing} ${X(60)} ${ys}`
+    const every = phone ? 20 : 10
+    return (
+      <>
+        <svg aria-hidden="true">
+          <path className="d-grid" d={`M${X(0)} ${mid}H${X(60)}`} />
+          <g className="c-two"><path className="d-line d-dash" d={wave(1)} /></g>
+          <g className="c-one c-answer"><path className="d-line" d={wave(60 / (60 - p))} /></g>
+          <g className="c-one"><path className="d-soft" d={`${bow(1)}Q${X((p + 60) / 2)} ${ys + 2 * swing} ${X(p)} ${ys}Z`} /><path className="d-line" d={bow(1)} /><path className="d-line" style={{ opacity: 0.35 }} d={bow(-1)} /></g>
+          <path className="d-frame" d={`M${X(0)} ${ys}H${X(p)}`} />
+          <path className="d-frame" d={Array.from({ length: 13 }, (_, i) => `M${X(i * 5)} ${ys + 26}v${i % 2 ? 7 : 11}`).join('')} />
+          <path className="d-frame" d={`M${X(0)} ${ys + 26}H${X(60)}`} />
+          <path className="d-line" d={`M${X(0)} ${ys - 16}V${ys + 26}M${X(60)} ${ys - 16}V${ys + 26}`} />
+          {Array.from({ length: 60 / every + 1 }, (_, i) => i * every).filter(i => Math.abs(i - v.p!) * u > (phone ? 28 : 36)).map(i => <text key={i} x={X(i)} y={ys + 54}>{i}</text>)}
+          <g className="c-one c-answer"><circle className="d-full" cx={X(p)} cy={ys} r={7} /><text x={X(p)} y={ys + 54} style={{ fontWeight: 700 }}>{v.p}</text></g>
+        </svg>
+        <Hold {...hold} at={{ x: X(p), y: ys + (phone ? 82 : 90) }} way="x" stops={string.stops} label="Where the string is pressed" says={`${v.p} centimetres from the left. ${60 - v.p!} centimetres swing.`} read={q => ({ p: (q.x - edge) / u })} />
+      </>
+    )
+  },
+}
+
+export const SCENES: Record<string, Scene> = { angles, mirror, beam, arrows, panes, string }

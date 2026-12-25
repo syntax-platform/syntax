@@ -2,7 +2,7 @@
    drawing reads these and has none of its own. Green and amber are not here: they only ever say right and not yet. */
 :root {
   --draw-line: 4px;
-  --draw-side: 3px;
+  --draw-frame: 3px;
   --draw-grid: 1.5px;
   --draw-ink: var(--sx-ink);
   --draw-faint: var(--sx-tint-3);
@@ -36,11 +36,11 @@
   --draw-move: 420ms cubic-bezier(0.3, 0.1, 0.2, 1);
 }
 :root[data-theme='dark'] { --draw-two: #f472b6; --draw-two-ink: #2b0a1e; }
-@media (max-width: 639px) { :root { --draw-line: 3.5px; --draw-number: 18px; --draw-dot: 16px; --draw-goal: 26px; --draw-round: 10px; --draw-deep: 5px; --draw-grip: 40px; } }
+@media (max-width: 639px) { :root { --draw-number: 18px; --draw-dot: 16px; --draw-goal: 26px; --draw-round: 10px; --draw-deep: 5px; --draw-grip: 40px; } }
 
-/* The one handle: a ball that says with its arrows which way it goes. What moves it is the drawing's own. */
+/* The one handle: a key like all our keys, that says with its arrows which way it goes. What moves it is the drawing's own. */
 .sx-grip { position: relative; display: grid; place-items: center; width: 64px; height: 64px; }
-.sx-grip i { display: grid; place-items: center; width: var(--draw-grip); height: var(--draw-grip); border-radius: 50%; background: var(--draw-one); box-shadow: 0 4px 0 var(--draw-one-side), 0 0 0 3px var(--sx-bg), 0 4px 0 3px var(--sx-bg); transition: transform 240ms cubic-bezier(0.2, 1.4, 0.36, 1), box-shadow 200ms ease-out; }
+.sx-grip i { display: grid; place-items: center; width: var(--draw-grip); height: var(--draw-grip); border-radius: 13px; background: var(--draw-one); box-shadow: 0 4px 0 var(--draw-one-side), 0 0 0 3px var(--sx-bg), 0 4px 0 3px var(--sx-bg); transition: transform 240ms cubic-bezier(0.2, 1.4, 0.36, 1), box-shadow 200ms ease-out; }
 .sx-grip svg { width: 24px; height: 24px; fill: none; stroke: var(--draw-one-ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .sx-grip[data-held] i { transform: translateY(3px) scale(1.08); box-shadow: 0 1px 0 var(--draw-one-side), 0 0 0 3px var(--sx-bg), 0 1px 0 3px var(--sx-bg); transition-duration: 70ms; }
 @media (hover: hover) { .sx-grip:hover:not([data-held], [data-locked]) i { transform: translateY(-1px); } }
