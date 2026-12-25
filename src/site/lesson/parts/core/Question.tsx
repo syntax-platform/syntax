@@ -17,9 +17,9 @@ export function Setting({ text }: { text: string }) {
 export function Question({ text, before = '', how, id }: { text: string; before?: string; how?: string; id?: string }) {
   const { setting, ask, after } = askedOf(text)
   return (
-    <div className="sx-question" id={id}>
+    <div className="sx-question" id={id} data-read={before.length + setting.length > READ || undefined}>
       {[before, setting].map((words, at) => <Fragment key={at}>{words ? <Setting text={words} /> : null}</Fragment>)}
-      <p className="sx-page-prompt" data-read={ask.length > LONG_ASK || undefined}><Rich text={ask} /></p>
+      <p className="sx-page-prompt" data-read={ask.length > LONG_ASK || undefined}><Rich text={ask} full /></p>
       {after ? <Setting text={after} /> : null}
       {how ? <p className="sx-page-how">{how}</p> : null}
     </div>

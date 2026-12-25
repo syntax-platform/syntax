@@ -119,6 +119,7 @@
 .sx-lesson-said-title { color: var(--shelf-ink); font-size: calc(var(--read) + 2px); line-height: 1.35; font-weight: 700; letter-spacing: -0.01em; }
 .sx-lesson-said[data-link] .sx-lesson-said-title { padding-inline: 112px; }
 .sx-lesson-said > .sx-lesson-said-body { margin-top: 4px; white-space: pre-line; font-size: var(--read); line-height: 1.42; text-wrap: balance; }
+.sx-lesson-said-body[data-long] { text-wrap: pretty; }
 /* Level with the title, 44 tall to press. */
 .sx-lesson-link {
   position: absolute;

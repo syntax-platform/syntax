@@ -83,7 +83,7 @@ export function Note({ words, saying, link }: NoteProps) {
               </p>
               {words.heard ? <p className="sx-page-said">{words.heard}.</p> : null}
               {words.body ? (
-                <p className="sx-lesson-said-body" data-testid={words.tone === 'wrong' ? 'page-hint' : 'page-why'}><Rich text={words.body} /></p>
+                <p className="sx-lesson-said-body" data-long={words.body.length > 130 || undefined} data-testid={words.tone === 'wrong' ? 'page-hint' : 'page-why'}><Rich text={words.body} /></p>
               ) : null}
             </Fragment>
           ) : null}
