@@ -118,7 +118,7 @@ try {
     choices: [{ id: 'nine', label: '9' }, { id: 'ten', label: '10', hint: 'That rounds up. A cut never rounds.' }],
   } })
   const made = (await use('create_course', { asked: 'A small course to prove this works.', course: {
-    id: 'cutting-numbers', name: 'Cutting Numbers', lessons: [{ id: 'the-cut', name: 'The Cut', pages: [question('first', 'What does `(int) 9.78` give?')] }],
+    id: 'cutting-numbers', name: 'Cutting Numbers', subject: 'Computing', lessons: [{ id: 'the-cut', name: 'The Cut', pages: [question('first', 'What does `(int) 9.78` give?')] }],
   } })).structuredContent
   await use('edit_course', { courseId: made.courseId, baseVersion: 1, summary: 'Add a lesson', ops: [
     { op: 'lesson.add', args: { id: 'more-cuts', name: 'More Cuts', pages: [question('second', 'What does `(int) 9.2` give?'), question('third', 'What does `(int) 9.99` give?')] } },
