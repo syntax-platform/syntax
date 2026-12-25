@@ -13,8 +13,9 @@ export const EMPTY_ANSWER: PageAnswer = { evaluation: 'unsubmitted' }
 
 export type PageWork = () => Promise<boolean> | null
 
-/** A page read in parts: where the reader is, in words, and the ways on and back from there. */
-export interface PageTurn { place: string; next: (() => void) | null; back: ((quietly: boolean) => void) | null }
+/** A page read in parts: where the reader is, in words, and the ways on and back from there. A page whose parts come one
+ *  after another has no place to say. */
+export interface PageTurn { place: string | null; next: (() => void) | null; back: ((quietly: boolean) => void) | null }
 
 export interface PageContext {
   answer: PageAnswer

@@ -65,6 +65,10 @@
   .sx-run-still { --run: clamp(18px, min(1.75vw, (100dvh - 380px) / (max(var(--lines), 4) * 2.2 + 8)), 32px); }
   .sx-run-program .sx-code-body { --code-line: clamp(1.6 * var(--run), (100dvh - 584px) / var(--lines), 2.4 * var(--run)); font-size: var(--run); }
   .sx-run-still .sx-code-body { --code-line: calc(2.2 * var(--run)); }
+  /* Above a question the answers need their room too. */
+  .sx-run-still:not(.sx-said *) { --run: clamp(15px, (100dvh - 580px) / (var(--lines) * 1.7 + 8), 24px); gap: 8px; }
+  .sx-lesson-page .sx-run-still:not(.sx-said *) .sx-code-body { --code-line: calc(1.7 * var(--run)); padding: 10px 0; font-size: var(--run); }
+  .sx-run-still:not(.sx-said *) .sx-run-screen { padding-block: 8px; }
   .sx-run-program .sx-code-line { padding-right: 5.6em; }
   .sx-run-held { bottom: calc((var(--code-line) - min(1.75em, var(--code-line) - 7px)) / 2); height: min(1.75em, var(--code-line) - 7px); padding: 0 .55em; }
   .sx-run-held i { font-size: .64em; }
