@@ -24,11 +24,25 @@ const recorder = () => (steps ??= import('./steps').catch(error => { steps = nul
 
 /** How many lines of the screen stand under each other before the next ones stand beside them. */
 const ROWS = 5
-/** The most lines a program can print, read from it before it runs, so its screen has the room from the start. */
+/** The most lines a program can print, read from it before it runs, so its screen has the room from the start. Of the
+ *  ways an `if` can go only one is taken, so only the longest counts. */
 export const roomFor = (code: string) => {
-  const lines = code.split('\n')
+  const lines = code.split('\n').filter(line => line.trim())
   if (lines.some(line => LOOP.test(line) || /^\s*def\b|\\n/.test(line))) return ROWS
-  return Math.min(ROWS, Math.max(1, lines.filter(line => /\bprint\(/.test(line)).length))
+  const deep = (line: string) => line.length - line.trimStart().length
+  const most = (part: string[]): number => {
+    let [before, way] = [0, 0]
+    for (let i = 0; i < part.length;) {
+      let end = i + 1
+      while (end < part.length && deep(part[end]!) > deep(part[i]!)) end += 1
+      const here = (/\bprint\(/.test(part[i]!) ? 1 : 0) + most(part.slice(i + 1, end))
+      if (/^\s*(?:elif|else)\b/.test(part[i]!)) way = Math.max(way, here)
+      else [before, way] = [before + way, here]
+      i = end
+    }
+    return before + way
+  }
+  return Math.min(ROWS, Math.max(1, most(lines)))
 }
 /** The same on a low phone. */
 const LOW_ROWS = 4

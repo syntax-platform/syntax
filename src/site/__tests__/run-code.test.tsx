@@ -6,6 +6,7 @@ import { siteCourseKinds } from '../course/kinds'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { readCourse } from '../courses/courseFile'
 import type { Told } from '../lesson/parts/code/steps'
+import { roomFor } from '../lesson/parts/code/RunCode'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
 const stepsOf = vi.hoisted(() => vi.fn())
@@ -169,6 +170,13 @@ describe('a program that runs', () => {
     expect(lit()).toEqual([])
     expect(screen.getByRole('button', { name: 'That is a loop.' }).getAttribute('aria-pressed')).toBe('true')
   })
+})
+
+it('keeps as much room on the screen as the program can fill', () => {
+  expect(roomFor('if a > 1:\n    print("x")\nprint("y")')).toBe(2)
+  expect(roomFor('if a > 1:\n    print("x")\nelse:\n    print("y")')).toBe(1)
+  expect(roomFor('if a > 1:\n    print("x")\nelif a:\n    print("y")\n    print("z")\nelse:\n    b = 1\nprint(b)')).toBe(3)
+  expect(roomFor('for i in range(3):\n    print(i)')).toBe(5)
 })
 
 describe('a program above a question', () => {
