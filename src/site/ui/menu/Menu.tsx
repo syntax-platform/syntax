@@ -9,6 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject,
+  type TouchEvent,
 } from 'react'
 import { Check } from 'lucide-react'
 import { useEscape } from '../../core/escape'
@@ -37,6 +38,8 @@ export interface MenuPanelProps {
   anchorRef?: RefObject<HTMLElement | null>
   testId?: string
   className?: string
+  /** On a phone too it hangs from its button and is no sheet. A swipe any way closes it. */
+  drops?: boolean
   children: ReactNode
 }
 
@@ -62,10 +65,10 @@ function moveInMenu(event: KeyboardEvent<HTMLDivElement>) {
   }
 }
 
-/** A menu under its button on a desk. On a phone it is the shared sheet, so it closes with a swipe down like every pop-up. */
+/** A menu under its button on a desk. On a phone it is the shared sheet, or hangs from its button too; a swipe down closes both, like every pop-up. */
 export function MenuPanel(props: MenuPanelProps) {
   const isPhone = usePhone()
-  return isPhone ? <SheetMenu {...props} /> : <DeskMenu {...props} />
+  return isPhone && !props.drops ? <SheetMenu {...props} /> : <DeskMenu {...props} />
 }
 
 function SheetMenu({ open, onClose, ariaLabel, title = ariaLabel, id, align = 'end', testId, className, children }: MenuPanelProps) {
@@ -92,12 +95,15 @@ function DeskMenu({
   anchorRef,
   testId,
   className,
+  drops = false,
   children,
 }: MenuPanelProps) {
   const panelRef = useRef<HTMLDivElement | null>(null)
   const presence = useOverlayPresence<HTMLDivElement>(open)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+  const scrimRef = useRef<HTMLDivElement>(null)
+  const touched = useRef<{ x: number; y: number } | null>(null)
   const [maxHeightPx, setMaxHeightPx] = useState<number | null>(null)
 
   useIsomorphicLayoutEffect(() => {
@@ -144,7 +150,7 @@ function DeskMenu({
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node | null
       if (!target) return
-      if (panelRef.current?.contains(target)) return
+      if (panelRef.current?.contains(target) || target === scrimRef.current) return
       if (anchorRef?.current?.contains(target)) return
       onCloseRef.current(false)
     }
@@ -171,6 +177,19 @@ function DeskMenu({
 
   if (!presence.present) return null
 
+  const swipe = drops && {
+    onTouchStart: ({ touches }: TouchEvent) => {
+      touched.current = touches.length === 1 ? { x: touches[0]!.clientX, y: touches[0]!.clientY } : null
+    },
+    onTouchEnd: ({ changedTouches }: TouchEvent) => {
+      const [from, to, panel] = [touched.current, changedTouches[0], panelRef.current]
+      touched.current = null
+      // A menu taller than its room scrolls under the finger instead.
+      if (!from || !to || !panel || panel.scrollHeight > panel.clientHeight + 1) return
+      if (Math.hypot(to.clientX - from.x, to.clientY - from.y) > 40) onCloseRef.current(false)
+    },
+  }
+
   const classes = [
     'sx-menu-panel',
     align === 'start' ? 'is-align-start' : 'is-align-end',
@@ -184,7 +203,10 @@ function DeskMenu({
 
   return (
     <Part id="ui.menu@1" model={{ open, align }}>
+      {/* It takes the touch that closes the menu, so nothing behind it is pressed. */}
+      {drops && <div ref={scrimRef} className="sx-menu-scrim" data-state={presence.state} aria-hidden="true" onClick={() => onCloseRef.current(false)} {...swipe} />}
       <div
+        {...swipe}
         ref={node => {
           panelRef.current = node
           presence.setNode(node)

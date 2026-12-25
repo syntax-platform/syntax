@@ -34,6 +34,33 @@
   animation: sx-overlay-out var(--sx-dur-exit) var(--sx-ease-in) both;
 }
 
+/* Behind a menu that hangs from its button on a phone. */
+.sx-menu-scrim {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .sx-menu-scrim {
+    position: fixed;
+    z-index: var(--sx-z-popover);
+    inset: 0;
+    display: block;
+    background: rgb(8 9 14 / 34%);
+    touch-action: none;
+    animation: sx-menu-scrim-in 160ms ease-out both;
+  }
+
+  .sx-menu-scrim[data-state='closed'] {
+    opacity: 0;
+    animation: none;
+    transition: opacity 120ms ease-in;
+  }
+}
+
+@keyframes sx-menu-scrim-in {
+  from { opacity: 0; }
+}
+
 .sx-menu-panel.is-align-start {
   left: 0;
 }

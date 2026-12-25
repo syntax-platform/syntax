@@ -108,6 +108,7 @@
         --notch: #fff;
         --page: #fff;
         --full: #000;
+        --lit: #eaecef;
         --ink: #1b1d24;
         --rest: #575b67;
       }
@@ -115,6 +116,7 @@
         --notch: #0d0a26;
         --page: #111215;
         --full: #fff;
+        --lit: #24272e;
         --ink: #dedde8;
         --rest: #aeabc2;
       }
@@ -408,7 +410,6 @@
           --high: calc(var(--bar) + var(--top));
           --safe: max(0px, env(safe-area-inset-bottom, 0px) - 12px);
           --line: color-mix(in srgb, var(--full) 12%, transparent);
-          --side: max(4px, (100vw - 560px) / 2, env(safe-area-inset-left, 0px));
         }
         .boot-bar {
           background: none;
@@ -418,25 +419,19 @@
           display: none;
         }
         .boot-bar > .boot-tools {
-          width: 61px;
+          width: 107px;
           background: none;
         }
         .boot-bar > .boot-tools::before,
-        .boot-bar > .boot-tools > :not(svg:first-child) {
+        .boot-bar > .boot-tools > svg:nth-child(2) {
           display: none;
         }
         .boot-bar > .boot-tools > svg:first-child {
-          right: calc(var(--pad) + 3px);
+          right: calc(var(--pad) + 53px);
         }
-        html[data-boot-menu] .boot-bar > .boot-tools {
-          width: 105px;
-        }
-        html[data-boot-menu] .boot-bar > .boot-tools > svg:first-child {
-          right: calc(var(--pad) + 47px);
-        }
-        html[data-boot-menu] .boot-bar > .boot-tools > svg:nth-child(2) {
-          display: block;
-          right: calc(var(--pad) + 3px);
+        .boot-bar > .boot-tools > i {
+          width: 34px;
+          height: 34px;
         }
         .boot-hand {
           display: block;
@@ -475,84 +470,52 @@
           left: 0;
           display: flex;
           box-sizing: border-box;
-          height: calc(50px + var(--safe));
-          padding: 0 var(--side) var(--safe);
+          height: calc(52px + var(--safe));
+          padding: 5px max(6px, (100vw - 480px) / 2, env(safe-area-inset-left, 0px)) calc(var(--safe) + 5px);
           border-top: 1px solid var(--line);
           background: var(--page);
         }
         .boot-tabs > a {
           display: flex;
           flex: 1 1 0;
-          flex-direction: column;
           align-items: center;
-          gap: 2px;
-          min-width: 0;
-          padding-top: 6px;
-          color: var(--rest);
-          font-size: 11px;
-          font-weight: 600;
-          line-height: 13px;
-          white-space: nowrap;
-        }
-        .boot-tabs > a > :is(svg, i) {
-          flex: none;
-          box-sizing: border-box;
-          width: 24px;
-          height: 24px;
-        }
-        .boot-tabs path {
-          fill: none;
-          stroke: currentColor;
-          stroke-width: 2;
-          stroke-linecap: round;
-          stroke-linejoin: round;
-        }
-        .boot-tabs .is-gap {
-          stroke: none;
-        }
-        .boot-tabs > a:nth-of-type(3) > svg {
-          padding: 2px;
-        }
-        .boot-tabs > a:nth-of-type(3) path {
-          stroke-width: 8.5;
-          stroke-linecap: butt;
-        }
-        .boot-tabs > a > i {
-          display: none;
-          border-radius: 50%;
-          background: color-mix(in srgb, var(--ink) 14%, var(--page));
-        }
-        html:not([data-boot-out]) .boot-tabs > a:last-child > i {
-          display: block;
-        }
-        html:not([data-boot-out]) .boot-tabs > a:last-child > svg {
-          display: none;
-        }
-        .boot-tabs > a[aria-current] {
-          color: var(--full);
-        }
-        .boot-tabs > a[aria-current] .is-solid {
-          fill: currentColor;
-        }
-        .boot-tabs > a[aria-current] .is-gap {
-          stroke: var(--page);
-        }
-        .boot-tabs > a[aria-current] > i {
-          padding: 1px;
-          border: 2px solid var(--full);
-          background-clip: content-box;
-        }
-      }
-      @media (min-width: 560px) and (max-width: 899px) and (max-height: 500px) {
-        .boot-tabs {
-          height: calc(44px + var(--safe));
-        }
-        .boot-tabs > a {
-          flex-direction: row;
           justify-content: center;
           gap: 8px;
-          padding: 0;
-          font-size: 13px;
+          min-width: 0;
+          border-radius: 13px;
+          color: var(--rest);
+          font-size: 15px;
+          font-weight: 650;
+          letter-spacing: -0.015em;
+          line-height: 20px;
+          white-space: nowrap;
+        }
+        .boot-tabs svg {
+          flex: none;
+          box-sizing: border-box;
+          width: 22px;
+          height: 22px;
+          overflow: visible;
+          fill: none;
+          stroke: currentColor;
+          stroke-width: 2.2;
+          stroke-linejoin: round;
+        }
+        .boot-tabs > a:first-child > svg {
+          padding: 1px;
+          stroke-width: 8.5;
+        }
+        .boot-tabs > a[aria-current] {
+          background: var(--lit);
+          color: var(--full);
+        }
+        .boot-tabs > a[aria-current]:last-child > svg {
+          fill: currentColor;
+        }
+      }
+      @media (max-width: 899px) and (max-height: 500px) {
+        .boot-tabs {
+          height: calc(46px + var(--safe));
         }
       }
       @media (min-width: 900px) and (max-width: 1079px) {
@@ -620,12 +583,11 @@
         window.bootFor = function (path) {
           var open = account || /^\/(community(\/.*)?|create(\/connect.*)?)$/.test(path)
           var place = /^\/(library|community|create)$|^\/create\/connect/.test(path)
-          // In a hand these have a tab, and so have the pages beside them in one place (ShellBar.tsx).
+          // In a hand these are first pages, and so are the ones beside them in one place (ShellBar.tsx).
           if (window.innerWidth < 900) place = place || /^\/(community\/(courses|bundles|makers)|create\/(courses|ai)|profile(\/[a-z]+)?)$/.test(path)
           root.dataset.boot = !open || path === '/' || path === '/welcome' ? 'middle' : /\/lesson\/|^\/create\/edit\/|^\/connect$/.test(path) ? 'alone' : 'bar'
           root.toggleAttribute('data-boot-back', !place)
           root.toggleAttribute('data-boot-out', !account)
-          root.toggleAttribute('data-boot-menu', /^\/profile(\/|$)/.test(path))
           // The phone's own strip has the colour of what is under it (core/theme/colorMode.ts).
           root.dataset.strip = window.innerWidth < 900 && !(account && path === '/') ? 'page' : 'sky'
           var meta = document.querySelector('meta[name="theme-color"]')
@@ -662,11 +624,8 @@
         <div class="boot-hand">
           <div class="boot-name"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 10.2H22.5V13.8H5z" /><path d="M9.6 3.6H14.6L6.6 12L14.6 20.4H9.6L1.6 12z" /></svg><span></span></div>
           <nav class="boot-tabs" aria-label="Places">
-            <a href="/library" data-open><svg viewBox="0 0 24 24"><path class="is-solid" d="M3.5 4.5h4.4v15H3.5zM10 4.5h4.4v15H10zM16.4 5.6l3-.8 3.3 13.9-3 .8z" /></svg>Library</a>
-            <a href="/community" data-open><svg viewBox="0 0 24 24"><path class="is-solid" d="M12 5.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4z" /><path class="is-gap" d="M20 10.7c-1.5 1.4-3.8 3-6.5 4.2s-5.3 2-7.4 2.3" /><path d="M17.4 7.9c2.7-.5 4.6-.3 5 .6c.8 1.7-3.2 5-8.9 7.5S2.4 19.2 1.6 17.5c-.4-.9.5-2.4 2.4-4" /></svg>Community</a>
             <a href="/" data-open><svg viewBox="13 13 38 38"><path d="M46 17.5H25.25a7.25 7.25 0 0 0 0 14.5H38.75a7.25 7.25 0 0 1 0 14.5H18" /></svg>Home</a>
-            <a href="/create" data-open><svg viewBox="0 0 24 24"><path class="is-solid" d="M4 20l1.1-4.9L16.3 3.9a1.9 1.9 0 0 1 2.7 0l1.1 1.1a1.9 1.9 0 0 1 0 2.7L8.9 18.9z" /><path class="is-gap" d="M13.6 6.6l3.8 3.8" /></svg>Create</a>
-            <a href="/profile" data-open><i></i><svg viewBox="0 0 24 24"><path class="is-solid" d="M12 3.8a4.1 4.1 0 1 0 0 8.2a4.1 4.1 0 1 0 0-8.2zM4.2 20.2c.6-3.6 3.7-5.4 7.8-5.4s7.2 1.8 7.8 5.4z" /></svg>Profile</a>
+            <a href="/library" data-open><svg viewBox="0 0 24 24"><path d="M3.5 4.5h4.4v15H3.5zM10 4.5h4.4v15H10zM16.4 5.6l3-.8 3.3 13.9-3 .8z" /></svg>Library</a>
           </nav>
         </div>
       </header>
@@ -690,10 +649,9 @@
           boot.querySelector('.boot-back span').textContent = path === '/settings/courses' ? 'Your Courses' : names[path.split('/')[1]] || ''
           // What's New says its own name (ShellBar.tsx).
           boot.querySelector('.boot-name span').textContent = path === '/whats-new' ? '' : boot.querySelector('.boot-back span').textContent
-          var under = { course: '/library', maker: '/community', settings: '/profile', add: '/profile', 'whats-new': '/profile' }[path.split('/')[1]]
           boot.querySelectorAll('.boot-tabs a').forEach(function (tab) {
             var to = tab.getAttribute('href')
-            if (to === '/' ? path === '/' : path === to || path.indexOf(to + '/') === 0 || under === to) tab.setAttribute('aria-current', 'page')
+            if (path === to || (to === '/library' && path.indexOf('/course/') === 0)) tab.setAttribute('aria-current', 'page')
             else tab.removeAttribute('aria-current')
           })
           boot.querySelectorAll('.boot-names a').forEach(function (name) {

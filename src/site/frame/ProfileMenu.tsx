@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { LogOut, Settings, ShieldCheck, User } from 'lucide-react'
+import { Bug, ChevronRight, Compass, Layers, LogOut, Newspaper, PenLine, Settings, ShieldCheck, Terminal, User, Volume2, type LucideIcon } from 'lucide-react'
 import type { SiteAccount } from '../account'
 import { useAdminPower } from '../admin/adminPower'
+import { setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
+import { openLogViewer } from '../core/dev/logViewerControl'
+import { ThemeChoice } from '../core/theme/ThemeChoice'
+import { Switch } from '../ui/action'
 import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
 import { logInfo } from '../core/log'
 import { hideAtEnd, showAtEnd, useAtEnd } from '../shell/barEnd'
+import type { ShellMenuModel } from '../shell/ShellMenu'
 import { routePreloadProps } from './routePreload'
 
 /**
@@ -28,6 +33,8 @@ export interface ProfileMenuProps extends ProfileMenuModel {
   ariaLabel: string
   /** Your picture: the photo or your initial. The round button shows it, and the header larger. */
   picture: ReactNode
+  /** In a hand it is the one menu: every place without a tab, and what the desk's own menu holds. */
+  hand?: ShellMenuModel
 }
 
 type FocusOnOpen = 'first' | 'last' | 'panel'
@@ -43,6 +50,7 @@ export function ProfileMenu({
   stats,
   onSignOut,
   picture,
+  hand,
 }: ProfileMenuProps) {
   const open = useAtEnd('profile')
   const openRef = useRef(open)
@@ -99,14 +107,41 @@ export function ProfileMenu({
     }
   }
 
-  const choose = (to: '/profile' | '/settings' | '/admin' | 'leave') => {
+  const then = (act: () => void) => () => {
     close('select', false)
-    if (to === 'leave') onSignOut?.()
-    else onNavigate(to)
+    act()
   }
+  const place = (to: string, label: string, Icon: LucideIcon) => (
+    <MenuItem icon={<Icon {...ICON} />} testId={`profile-menu-${to.slice(1)}`} onSelect={then(() => onNavigate(to))} {...routePreloadProps(to)}>
+      {label}
+    </MenuItem>
+  )
 
   const name = account?.displayName?.trim() || 'Your Account'
   const subline = account?.email ?? null
+
+  const who = (
+    <>
+      <span className="sx-profile-menu-head-picture" aria-hidden="true" data-testid="profile-header-picture">
+        {picture}
+      </span>
+      <span className="sx-profile-menu-head-who">
+        <span className="sx-profile-menu-head-name" data-testid="profile-panel-name">
+          {name}
+        </span>
+        {subline && (
+          <span className="sx-profile-menu-head-line" data-testid="profile-panel-sub">
+            {subline}
+          </span>
+        )}
+        {stats && (
+          <span className="sx-profile-menu-head-line" data-testid="profile-panel-summary">
+            {profileSummary(stats.lessons)}
+          </span>
+        )}
+      </span>
+    </>
+  )
 
   return (
     <div ref={wrapRef} className="sx-profile-menu" data-testid="profile-menu" data-open={open || undefined}>
@@ -147,62 +182,62 @@ export function ProfileMenu({
         anchorRef={buttonRef}
         testId="profile-panel"
         className="sx-profile-panel"
+        drops
       >
-        <div className="sx-profile-menu-head" data-testid="profile-panel-head">
-          <span className="sx-profile-menu-head-picture" aria-hidden="true" data-testid="profile-header-picture">
-            {picture}
-          </span>
-          <span className="sx-profile-menu-head-who">
-            <span className="sx-profile-menu-head-name" data-testid="profile-panel-name">
-              {name}
-            </span>
-            {subline && (
-              <span className="sx-profile-menu-head-line" data-testid="profile-panel-sub">
-                {subline}
-              </span>
-            )}
-            {stats && (
-              <span className="sx-profile-menu-head-line" data-testid="profile-panel-summary">
-                {profileSummary(stats.lessons)}
-              </span>
-            )}
-          </span>
-        </div>
+        {hand ? (
+          <button type="button" role="menuitem" className="sx-profile-menu-head" data-testid="profile-panel-head" {...routePreloadProps('/profile')} onClick={then(() => onNavigate('/profile'))}>
+            {who}
+            <ChevronRight {...ICON} />
+          </button>
+        ) : (
+          <div className="sx-profile-menu-head" data-testid="profile-panel-head">{who}</div>
+        )}
         <MenuSeparator />
         <div className="sx-site-menu-group">
-          <MenuItem
-            icon={<User {...ICON} />}
-            testId="profile-menu-profile"
-            onSelect={() => choose('/profile')}
-            {...routePreloadProps('/profile')}
-          >
-            Your Profile
-          </MenuItem>
-          <MenuItem
-            icon={<Settings {...ICON} />}
-            testId="profile-menu-settings"
-            onSelect={() => choose('/settings')}
-            {...routePreloadProps('/settings')}
-          >
-            Settings
-          </MenuItem>
-          {power && !path.startsWith('/admin') && (
-            <MenuItem icon={<ShieldCheck {...ICON} />} testId="profile-menu-admin" onSelect={() => choose('/admin')} {...routePreloadProps('/admin')}>
-              Admin
-            </MenuItem>
+          {hand ? (
+            <>
+              {place('/create', 'Create', PenLine)}
+              {place('/community', 'Community', Compass)}
+              {place('/whats-new', "What's New", Newspaper)}
+            </>
+          ) : (
+            place('/profile', 'Your Profile', User)
           )}
+          {place('/settings', 'Settings', Settings)}
+          {power && !path.startsWith('/admin') && place('/admin', 'Admin', ShieldCheck)}
         </div>
+        {hand && (
+          <>
+            <MenuSeparator />
+            <div className="sx-site-menu-group">
+              <ThemeChoice wide value={hand.colorMode} onChange={hand.onColorMode} testId="quick-theme" />
+              <div className="sx-menu-item">
+                <span className="sx-menu-item-icon" aria-hidden="true"><Volume2 {...ICON} /></span>
+                <span className="sx-menu-item-label">Sounds</span>
+                <Switch checked={hand.soundOn} onCheckedChange={hand.onSound} ariaLabel="Sounds" data-testid="quick-sound" />
+              </div>
+            </div>
+          </>
+        )}
         {onSignOut && (
           <>
             <MenuSeparator />
             <div className="sx-site-menu-group">
-              <MenuItem
-                icon={<LogOut {...ICON} />}
-                testId="profile-menu-sign-out"
-                onSelect={() => choose('leave')}
-              >
+              <MenuItem icon={<LogOut {...ICON} />} testId="profile-menu-sign-out" onSelect={then(onSignOut)}>
                 Sign Out
               </MenuItem>
+            </div>
+          </>
+        )}
+        {(hand?.showStates || hand?.showLogs) && (
+          <>
+            <MenuSeparator />
+            <div className="sx-site-menu-group is-tools">
+              {import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && (
+                <MenuItem icon={<Bug {...ICON} />} onSelect={then(() => window.dispatchEvent(new Event('syntax-report')))}>Report</MenuItem>
+              )}
+              {hand.showStates && <MenuItem icon={<Layers {...ICON} />} testId="site-menu-states" onSelect={then(() => setDevStatesMenuOpen(true))}>States</MenuItem>}
+              {hand.showLogs && <MenuItem icon={<Terminal {...ICON} />} testId="site-menu-logs" onSelect={then(openLogViewer)}>Logs</MenuItem>}
             </div>
           </>
         )}

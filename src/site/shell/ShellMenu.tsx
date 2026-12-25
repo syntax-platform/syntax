@@ -1,6 +1,4 @@
-import { BookOpen, Bug, ChevronRight, Layers, LogOut, Newspaper, Plus, Settings, ShieldCheck, Terminal, type LucideIcon } from 'lucide-react'
-import type { SiteAccount } from '../account'
-import { useAdminPower } from '../admin/adminPower'
+import { BookOpen, Bug, ChevronRight, Layers, Newspaper, Plus, Settings, Terminal, type LucideIcon } from 'lucide-react'
 import { setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
 import { openLogViewer } from '../core/dev/logViewerControl'
 import { routePreloadProps } from '../frame/routePreload'
@@ -32,16 +30,12 @@ export interface ShellMenuModel {
  * The full-screen Syntax's one menu: the places nothing else on the screen leads to, and under them the settings changed
  * most, with the way to all of them. It slides out from the right and the screen behind moves over for it (shell.css).
  */
-export function ShellMenu({ menu, account, onSignOut, onNavigate }: {
+export function ShellMenu({ menu, onNavigate }: {
   menu: ShellMenuModel
-  account: SiteAccount | null
-  /** Given where your picture is a tab and has no menu of its own (in a hand). */
-  onSignOut?: () => void
   onNavigate: (path: string) => void
 }) {
   const open = useAtEnd('menu')
   const close = () => hideAtEnd('menu')
-  const power = useAdminPower(account?.uid ?? null, open && Boolean(onSignOut))
   const then = (act: () => void) => () => {
     close()
     act()
@@ -104,21 +98,6 @@ export function ShellMenu({ menu, account, onSignOut, onNavigate }: {
               <ChevronRight size={18} strokeWidth={2.2} aria-hidden="true" />
             </button>
           </section>
-
-          {onSignOut && (
-            <section className="sx-sm-part" aria-label="Your Account">
-              {power && (
-                <button type="button" className="sx-sm-item" data-testid="shell-menu-admin" {...routePreloadProps('/admin')} onClick={then(() => onNavigate('/admin'))}>
-                  <ShieldCheck size={20} strokeWidth={1.9} aria-hidden="true" />
-                  Admin
-                </button>
-              )}
-              <button type="button" className="sx-sm-item" data-testid="shell-menu-sign-out" onClick={then(onSignOut)}>
-                <LogOut size={20} strokeWidth={1.9} aria-hidden="true" />
-                Sign Out
-              </button>
-            </section>
-          )}
 
           {(menu.showStates || menu.showLogs) && (
             <div className="sx-sm-part sx-sm-tools">

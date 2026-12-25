@@ -1,5 +1,32 @@
 [
   {
+    "id": "v0.2.19",
+    "version": "v0.2.19",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "Two Tabs and a Menu",
+    "intro": "On a phone the bar is only Home and Library. Your picture opens everything else.",
+    "parts": [
+      {
+        "title": "On a Phone",
+        "points": [
+          {
+            "lead": "The bar.",
+            "text": "Two tabs, with a light that slides to where you are."
+          },
+          {
+            "lead": "Your picture.",
+            "text": "Press it, top right, for Create, Community, What's New, Settings, colours and sounds. Swipe it away."
+          },
+          {
+            "lead": "Library.",
+            "text": "A course you open stays under your finger, then moves up so you see all of it."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.18",
     "version": "v0.2.18",
     "date": "2026-12-24",

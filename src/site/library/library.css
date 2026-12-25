@@ -29,6 +29,8 @@
 
 .sx-library-side,
 .sx-library-list {
+  /* The page holds a pressed course in its place itself, the same in every browser (LibraryPage.tsx). */
+  overflow-anchor: none;
   --row-pad: 16px;
 }
 
@@ -142,6 +144,7 @@ section + section > .sx-library-heading {
 
 .sx-crow {
   position: relative;
+  scroll-margin: calc(var(--sx-bar-room) + 8px) 0 calc(var(--sx-row-room, 0px) + 12px);
   border-radius: 20px;
   background: var(--sx-bg);
 }

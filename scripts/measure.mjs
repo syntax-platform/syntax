@@ -80,13 +80,15 @@ function watch() {
 
 const shown = id => `[data-testid="${id}"]:not([inert] *)`
 /** Each movement: what is pressed. They follow each other as a person would. */
-const POP_UPS = [
+const DESK_MENU = [
   ['menu opens', shown('site-menu-trigger')],
   ['menu closes', 'Escape'],
+]
+const POP_UPS = [
   ['search opens', shown('search-open')],
   ['search closes', 'Escape'],
   ['you opens', shown('profile-button')],
-  ['Home to Profile', '[role=menuitem]:has-text("Your Profile")'],
+  ['Home to Profile', '[data-testid="profile-menu-profile"], button[data-testid="profile-panel-head"]'],
   ['Profile to Home', shown('place-home')],
   ['Home to Library again', shown('place-library')],
   ['lesson opens', '[data-testid^="open-lesson-"]:not([inert] *)'],
@@ -107,12 +109,13 @@ const CREATE_DESK = [
 ]
 const CREATE_PHONE = [
   ['closed Home to open Home', shown('home-mark')],
-  ['Home to Create', shown('place-create')],
+  ['places open again', shown('profile-button')],
+  ['Home to Create', shown('profile-menu-create')],
   ['Create Next', shown('create-next')],
   ['Create Claude', shown('create-ai-claude')],
   ['Create All AIs', shown('create-back')],
   ['Create Back', shown('create-back')],
-  ['Create to Home', shown('shell-mark')],
+  ['Create to Home', shown('place-home')],
 ]
 const ON_A_DESK = [
   ['S opens', shown('home-mark')],
@@ -123,15 +126,17 @@ const ON_A_DESK = [
   ['Library to Home', shown('place-home')],
   ['Home to Community', shown('place-community')],
   ['back to Home', 'Back'],
+  ...DESK_MENU,
   ...POP_UPS,
 ]
-/** In a hand only Home has the names of the places, and every page leads back to it. */
+/** In a hand Home and Library are tabs, and your picture's menu has the other places. */
 const IN_A_HAND = [
   ['S opens', shown('home-mark')],
   ['Home to Library', shown('place-library')],
   ['course opens', `${shown('library-course-row')}:nth(1)`],
   ['Library to Home', shown('place-home')],
-  ['Home to Community', shown('place-community')],
+  ['places open', shown('profile-button')],
+  ['Home to Community', shown('profile-menu-community')],
   ['back to Home', 'Back'],
   ...POP_UPS,
 ]
@@ -150,7 +155,7 @@ const FIRST = [
   ['menu opens', '/library', 'site-menu-trigger'],
   ['search opens', '/library', 'search-open'],
   ['you opens', '/library', 'profile-button'],
-].filter(([, , id]) => !options.phone || !['place-library', 'place-community'].includes(id))
+].filter(([, , id]) => !options.phone || !['place-community', 'site-menu-trigger'].includes(id))
 const WATCHED = 1400
 const TRACED = name => ({ path: `trace-${name.replaceAll(' ', '-')}.json`, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.invalidationTracking', 'disabled-by-default-v8.cpu_profiler', 'v8.execute', 'blink.user_timing'] })
 
