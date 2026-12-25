@@ -22,7 +22,7 @@ describe('a program tried with other values', () => {
     expect(runCode(page, PROGRAM_PAGE.solution)).toMatchObject({ right: true, passed: 3, printed: ['Child'] })
     const printed = runCode(page, 'console.log("Child")')
     expect(printed).toMatchObject({ right: false, passed: 1 })
-    expect(printed.note).toBe('1 of 3 tests pass. When `age` is `30`, the program prints something else. Compare the two line by line.')
+    expect(printed.note).toBe('1 of 3 tests pass. When `age` is `30`, the program prints something else. Compare the two.')
     expect(runCode(page, PROGRAM_PAGE.solution.replace('<', '<=')).note).toContain('12 is not under 12')
   })
 

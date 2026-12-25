@@ -109,7 +109,7 @@ export function testInWords(test: CodeTest, result: RawTest, source = '', langua
   const heard = result.printed ?? ''
   if (!heard) return `${call} prints nothing yet. Use \`${language === 'python' ? 'print()' : 'console.log'}\` to print.`
   if (nearly(heard, test.prints ?? '')) return 'Almost. Check the spaces and the capital letters in what is printed.'
-  return `${call} prints something else. Compare the two line by line.`
+  return `${call} prints something else. ${`${heard}${test.prints}`.includes('\n') ? 'Compare the two line by line.' : 'Compare the two.'}`
 }
 
 /** What a host was handed back, if it is a run. A program can meddle with the very things that report on it. */
