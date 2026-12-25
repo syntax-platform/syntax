@@ -130,6 +130,11 @@ describe('lessonProblems', () => {
     expect(tried({ circuit: true, controls: [{ name: 'wire', choices: ['Off', 'On'] }, { name: 'key' }], results: [{ name: 'bulb', formula: "key and wire = 'On'" }] })).toEqual(['pages[4] not-drawn'])
     expect(tried({ prompt: 'Make the score 1.', controls: [{ name: 'a' }, { name: 'b' }], results: [{ name: 'score', formula: 'if(a and b, 1, 0)' }], goal: 'score = 1' })).toEqual(['pages[4] yes-or-no'])
     expect(tried({ prompt: 'Make 70 wins by setting games to 100.', controls: [{ name: 'games', min: 10, max: 200, step: 10 }, { name: 'chance', min: 0.1, max: 0.9, step: 0.1 }], results: [{ name: 'wins', formula: 'games * chance' }], goal: 'wins = 70' })).toEqual(['pages[4] told-not-held'])
+    // A number to copy once may catch a wrong idea. Twice is copying.
+    const meter = (id: string, text: string, sameAs: string): PageDoc => ({ id, kind: 'keypad', before: [{ text }], input: { prompt: 'What does the last meter read?', form: 'number', sameAs, why: 'It is the same all round.' } })
+    expect(found(written('make-it-talk', ...good, meter('a', 'The first meter reads 3 A.', '3')))).toEqual([])
+    expect(found(written('make-it-talk', ...good, meter('a', 'The first meter reads 3 A.', '3'), meter('b', 'The wire carries 0.5 A.', '0.5')))).toEqual(['pages[6] copies-number'])
+    expect(found(written('make-it-talk', ...good, meter('a', 'The first meter reads 3 A.', '3'), meter('b', 'One branch has 2 A and the other 4 A.', '6')))).toEqual([])
     // Sliding until the number shows is watching. Once is right; after that they work it out first.
     const slide = (id: string, cover?: boolean): PageDoc => ({ id, kind: 'change-and-see', input: { prompt: 'Make the bill £46.', ...(cover ? { cover } : {}), controls: [{ name: 'tip', min: 0, max: 30, step: 5 }], results: [{ name: 'bill', formula: '40 * (1 + tip / 100)' }], goal: 'bill = 46' } })
     expect(found(written('make-it-talk', ...good, slide('a'), slide('b')))).toEqual(['pages[6] slides-again'])
