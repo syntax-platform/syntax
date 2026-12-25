@@ -11,8 +11,8 @@ import { CreateMoreButton } from './CreateMoreButton'
 import { connectPath, type ConnectAi } from './createPlace'
 import './firstTime.css'
 
-export const MAKE_TITLE = 'Make Your Own Course'
-export const MAKE_LINE = 'Make a course in minutes, right here in Syntax.'
+const MAKE_TITLE = 'Make Your Own Course'
+const MAKE_LINE = 'Make a course in minutes, right here in Syntax.'
 
 export function FirstTime({ connecting, ai, onNavigate, children }: {
   connecting: boolean

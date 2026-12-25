@@ -69,11 +69,11 @@ import {
 import { resetCloudSyncState, setAccountAnswer } from '../core/sync/syncState'
 import { installOfficialCourseById } from '../courses/installCourse'
 import {
-  installSiteExtension,
+  saveCourse,
   markCourseLessonFinished,
   officialCourses,
   readCourseProgress,
-  readInstalledExtensions,
+  readSavedCourses,
   type SiteCourse,
 } from '../courses'
 import { readReturnRoute } from '../welcome/returnPath'
@@ -337,9 +337,8 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
   })
 
   it('uninstalling a course removes it from the library without deleting progress', () => {
-    installSiteExtension({
+    saveCourse({
       id: 'keep-progress-course',
-      kind: 'course',
       name: 'Analytic Geometry',
       subject: 'Math',
       author: 'Syntax',
@@ -369,7 +368,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     fireEvent.click(screen.getByTestId('extensions-remove-dialog-confirm'))
 
     // Removed from installed extensions, but progress stays intact.
-    expect(readInstalledExtensions().some(e => e.id === 'keep-progress-course')).toBe(false)
+    expect(readSavedCourses().some(e => e.id === 'keep-progress-course')).toBe(false)
     expect(readCourseProgress('keep-progress-course').completedLessonIds).toEqual(['ag-1'])
   })
 
@@ -393,9 +392,8 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     }
     clerkMock.isSignedIn = true
 
-    installSiteExtension({
+    saveCourse({
       id: 'wipe-test-course',
-      kind: 'course',
       name: 'Logic 101',
       subject: 'Math',
       author: 'Syntax',
@@ -443,7 +441,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
       })
     })
     expect(server.calls[0]).toBe('DELETE /api/account')
-    await waitFor(() => expect(readInstalledExtensions()).toEqual([]))
+    await waitFor(() => expect(readSavedCourses()).toEqual([]))
     expect(readCourseProgress('wipe-test-course').completedLessonIds).toEqual([])
   })
 })
@@ -462,9 +460,8 @@ describe('Account states with Clerk: edge cases', () => {
   }
 
   function addLocalCourse() {
-    installSiteExtension({
+    saveCourse({
       id: 'local-edge',
-      kind: 'course',
       name: 'Edge Course',
       subject: 'Math',
       author: 'You',
@@ -577,7 +574,7 @@ describe('Account states with Clerk: edge cases', () => {
       </SyntaxAuthProvider>,
     )
     // Already on the first frame: the course sync starts in the same pass, so it must find nothing to send.
-    expect(readInstalledExtensions().some(record => record.id === 'local-edge')).toBe(false)
+    expect(readSavedCourses().some(record => record.id === 'local-edge')).toBe(false)
     expect(readCourseProgress('local-edge').completedLessonIds).toEqual([])
     expect(localStorage.getItem('syntax.device.owner.v1')).toBe('user_edge_1')
     expect(getLogEntries().some(e => e.event === 'sync.other_account_cleared')).toBe(true)
@@ -609,7 +606,7 @@ describe('Account states with Clerk: edge cases', () => {
     act(() => loc.navigate('/course/local-edge/lesson/e2'))
     rerender(app())
     await waitFor(() => expect(screen.getByTestId('page-not-here')).toBeTruthy())
-    expect(readInstalledExtensions().some(record => record.id === 'local-edge')).toBe(false)
+    expect(readSavedCourses().some(record => record.id === 'local-edge')).toBe(false)
     expect(localStorage.getItem('syntax.device.owner.v1')).toBe('user_edge_2')
   })
 
@@ -637,7 +634,7 @@ describe('Account states with Clerk: edge cases', () => {
     rerender(app())
     await waitFor(() => expect(screen.getByTestId('page-library')).toBeTruthy())
     expect(document.body.textContent).not.toContain(course.name)
-    expect(readInstalledExtensions().some(record => record.id === course.id)).toBe(false)
+    expect(readSavedCourses().some(record => record.id === course.id)).toBe(false)
     expect(getLogEntries().some(e => e.event === 'courses.library_matched')).toBe(true)
   })
 
@@ -695,7 +692,7 @@ describe('Account states with Clerk: edge cases', () => {
     expect(getLogEntries().some(e => e.event === 'course.lesson_not_in_library')).toBe(true)
 
     fireEvent.click(screen.getByTestId('lesson-not-in-library-add'))
-    expect(readInstalledExtensions().some(record => record.id === official.id)).toBe(true)
+    expect(readSavedCourses().some(record => record.id === official.id)).toBe(true)
     await waitFor(() => expect(screen.queryByTestId('page-lesson-not-in-library')).toBeNull())
     expect(loc.history!.at(-1)).toBe(`/course/${official.id}/lesson/${lesson.id}`)
   })

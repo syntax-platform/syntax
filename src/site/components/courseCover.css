@@ -105,22 +105,11 @@
   z-index: 2;
 }
 
-.sx-lib-cover-lead .sx-lib-prog-plate {
-  left: 14px;
-  right: 14px;
-  bottom: 12px;
-  padding: 5px;
-}
-
 .sx-lib-prog-track {
   height: 5px;
   border-radius: var(--sx-radius-pill);
   background-color: rgb(255 255 255 / 0.28);
   overflow: hidden;
-}
-
-.sx-lib-cover-lead .sx-lib-prog-track {
-  height: 6px;
 }
 
 .sx-lib-prog-fill {

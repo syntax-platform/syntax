@@ -1,4 +1,3 @@
-import type { CourseCoverHue } from '../components/CourseCover'
 import { installOfficialCourseById } from '../courses/installCourse'
 
 /** A few of Syntax's own lessons, put together to add at once. */
@@ -7,7 +6,6 @@ export interface Bundle {
   name: string
   description: string
   maker: 'Syntax'
-  colour: CourseCoverHue
   courseIds: readonly string[]
 }
 
@@ -18,7 +16,6 @@ export const COMMUNITY_BUNDLES: readonly Bundle[] = [
     name: 'Counting, Clocks and Charts',
     description: 'Counting, clocks and reading charts, in one review.',
     maker: 'Syntax',
-    colour: 'blue',
     courseIds: ['sample-counting-arrangements', 'sample-modular-clocks', 'sample-charts-that-tell-truth'],
   },
   {
@@ -26,7 +23,6 @@ export const COMMUNITY_BUNDLES: readonly Bundle[] = [
     name: 'Waves and Motion',
     description: 'Springs, orbits and sound, collected together.',
     maker: 'Syntax',
-    colour: 'orange',
     courseIds: ['sample-springs-and-pendulums', 'sample-orbits-and-gravity', 'sample-patterns-in-sound'],
   },
 ]

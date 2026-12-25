@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
 import { FileUp, Link2 } from 'lucide-react'
-import { installSiteExtension } from '../courses'
+import { saveCourse } from '../courses'
 import { courseIdToAdd } from '../courses/courseIds'
-import type { ParsedExtensionDraft } from '../courses/extensionFile'
+import type { CourseFromFile } from '../courses/courseFile'
 import { logInfo, logWarn } from '../core/log'
 import { Key } from '../ui/key'
 import { markHasHadCourse } from '../welcome/hadCourse'
@@ -21,11 +21,11 @@ export function AddPage({ isOffline, onNavigate, onNotice }: AddPageProps) {
 
   const handleInstallDraft = useCallback(
     (
-      draft: ParsedExtensionDraft,
+      draft: CourseFromFile,
       source: 'file' | 'link',
       startAfter: boolean,
     ): { ok: true } | { ok: false; error: string } => {
-      const result = installSiteExtension({
+      const result = saveCourse({
         ...draft,
         id: courseIdToAdd(draft.doc),
         source,
@@ -37,9 +37,9 @@ export function AddPage({ isOffline, onNavigate, onNotice }: AddPageProps) {
       }
 
       markHasHadCourse()
-      const { id, lessons } = result.record
+      const { id } = result.record
       logInfo('add', 'add.item_added', `Added ${draft.name}.`, { id, kind: 'course', source })
-      const firstLessonId = lessons?.[0]?.id ?? draft.lessons[0]?.id ?? 'lesson-1'
+      const firstLessonId = draft.doc.lessons[0]?.id ?? 'lesson-1'
       const firstLessonPath = `/course/${encodeURIComponent(id)}/lesson/${encodeURIComponent(firstLessonId)}`
       if (startAfter) {
         onNotice?.(`${draft.name} added`)

@@ -111,7 +111,7 @@ export function siteCoursesToStatInputs(courses: readonly SiteCourse[]): Learnin
  * largest-remainder method. Every positive count receives at least 1% when
  * there are 100 or fewer non-zero buckets.
  */
-export function computeIntegerPercentages(counts: readonly number[]): number[] {
+function computeIntegerPercentages(counts: readonly number[]): number[] {
   if (counts.length === 0) return []
   const sanitized = counts.map(c => (Number.isFinite(c) && c > 0 ? c : 0))
   const total = sanitized.reduce((sum, c) => sum + c, 0)

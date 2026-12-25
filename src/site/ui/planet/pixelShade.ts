@@ -1,11 +1,6 @@
 export type V3 = [number, number, number]
 
 export const clamp = (n: number, a = 0, b = 1) => Math.max(a, Math.min(b, n))
-const norm = (v: V3): V3 => {
-  const l = Math.hypot(v[0], v[1], v[2]) || 1
-  return [v[0] / l, v[1] / l, v[2] / l]
-}
-const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
 type RGBA = [number, number, number, number]
 const table = new Map<string, RGBA>()
@@ -133,37 +128,9 @@ export interface ShadePalette {
   rim: string
 }
 
-const KEY = norm([-0.5, -0.66, 0.68])
-const FILL = norm([0.35, 0.75, 0.45])
-const RIM = norm([0.86, -0.1, -0.28])
-const HALF = norm([-0.46, -0.6, 0.66])
 export const SPEC = 100,
   BOUNCE = 101,
   RIMTONE = 102
-
-export function tone(n: V3, ao: number, glossy: boolean, rim = true): number {
-  const d = dot(n, KEY)
-  const key = Math.pow(clamp((d + 0.28) / 1.28), 1.25)
-  const light = (key * 0.88 + (0.5 - 0.5 * n[1]) * 0.12) * (1 - ao * 0.74)
-  if (glossy) {
-    const shine = dot(n, HALF)
-    if (shine > 0.98 && Math.pow(clamp(shine), 70) > 0.52) return SPEC
-  }
-  const edge = 1 - clamp(n[2])
-  if (rim && d < 0.12 && edge > 0.74 && dot(n, RIM) > 0.66) return RIMTONE
-  if (d < -0.1 && edge > 0.42 && edge < 0.86 && dot(n, FILL) > 0.8 && ao < 0.3) return BOUNCE
-  return light > 0.885
-    ? 5
-    : light > 0.68
-      ? 4
-      : light > 0.29
-        ? 3
-        : light > 0.155
-          ? 2
-          : light > 0.05
-            ? 1
-            : 0
-}
 
 export const toneColor = (palette: ShadePalette, t: number) =>
   t === SPEC

@@ -1,6 +1,6 @@
 import type { CourseDoc } from '@syntax-platform/course'
 import { starterCourses, syntaxCourse } from './realCourses'
-import { officialCourses, readInstalledCourseIds, siteCourseFromDoc, SYNTAX_MAKER, upsertInstalledCourse, type SiteCourse } from '.'
+import { savedCourseIds, siteCourseFromDoc, SYNTAX_MAKER, saveCourse, type SiteCourse } from '.'
 import { logInfo } from '../core/log'
 import { markHasHadCourse } from '../welcome/hadCourse'
 
@@ -28,7 +28,7 @@ export function getUnitCircleStarterCourse(): SiteCourse {
 export function installOfficialCourseById(courseId: string): boolean {
   const doc = syntaxCourse(courseId)
   if (!doc) return false
-  const result = upsertInstalledCourse({ id: doc.id, name: doc.name, doc, source: 'sample', isSample: true, origin: 'builtin' })
+  const result = saveCourse({ id: doc.id, name: doc.name, doc, source: 'sample', isSample: true, origin: 'builtin' })
   if (result.ok) markHasHadCourse()
   return result.ok
 }
@@ -38,14 +38,11 @@ export function installOfficialCourseById(courseId: string): boolean {
  * way a course page or a lesson's "isn't in your Library" state adds what it shows.
  */
 export function addCourseToLibrary(course: SiteCourse): { ok: true } | { ok: false; error: string } {
-  const result = upsertInstalledCourse({
+  const result = saveCourse({
     id: course.id,
     name: course.name,
-    subject: course.subject,
     author: course.author,
     quietLine: course.quietLine,
-    cover: course.cover,
-    lessons: course.lessons,
     doc: course.doc,
     source: course.isSample ? 'sample' : 'device',
     isSample: course.isSample,
@@ -66,7 +63,7 @@ export const STARTER_COURSE_IDS = [
 
 /** Adds the named starter courses that are not already here. Returns how many were added. */
 export function installStarterCourses(courseIds: readonly string[] = STARTER_COURSE_IDS): number {
-  const here = readInstalledCourseIds()
+  const here = savedCourseIds()
   const added = courseIds.filter(id => !here.has(id) && installOfficialCourseById(id)).length
   logInfo('courses', 'courses.starters_installed', `Added ${added} starter courses.`, { added, courseIds })
   return added

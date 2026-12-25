@@ -3,7 +3,6 @@ import { useSyncExternalStore } from 'react'
 
 export interface Card {
   id: string
-  title: string
   /** Whether it joins the stack. One that does not stands over what is open, and closes back to it. */
   stacks: boolean
   /** A question must be answered before anything else. */

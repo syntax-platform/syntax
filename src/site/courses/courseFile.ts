@@ -1,0 +1,40 @@
+import type { CourseDoc } from '@syntax-platform/course'
+import { checkSiteCourse } from './checkSiteCourse'
+import { makerName } from './maker'
+
+export interface CourseFromFile {
+  id: string
+  name: string
+  author: string
+  quietLine: string
+  /** The checked document. */
+  doc: CourseDoc
+}
+
+type Read = { ok: true; course: CourseFromFile } | { ok: false; errors: string[] }
+
+/** A course file a person adds. Older course files are upgraded, and every problem comes back with where it is and what to write. */
+export function readCourse(raw: unknown): Read {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, errors: ['Expected a JSON object.'] }
+  const checked = checkSiteCourse(raw)
+  if (!checked.ok) return { ok: false, errors: checked.problems.slice(0, 8).map(problem => `${problem.at}: ${problem.message}`) }
+  const doc = checked.course
+  return {
+    ok: true,
+    course: {
+      id: doc.id,
+      name: doc.name,
+      author: makerName(null, doc.author),
+      quietLine: doc.description ?? 'Interactive lessons on this device.',
+      doc,
+    },
+  }
+}
+
+export async function readCourseFile(file: File): Promise<Read> {
+  try {
+    return readCourse(JSON.parse(await file.text()))
+  } catch {
+    return { ok: false, errors: ['File could not be parsed as JSON.'] }
+  }
+}

@@ -91,21 +91,6 @@
   }
 }
 
-.sx-tab-window {
-  position: relative;
-  z-index: 1;
-  display: block;
-  block-size: 100%;
-  overflow: hidden;
-}
-
-[data-tab][data-leaving] {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  pointer-events: none;
-}
-
 .sx-capsule {
   position: relative;
   display: inline-flex;

@@ -5,7 +5,7 @@ import type { CodeRun, CodeTask } from '@syntax-platform/course/parts/code/run'
 import { checkCode } from '@syntax-platform/course/work'
 import { siteCourseKinds } from '../course/kinds'
 import { siteCourseFromDoc } from '../courses/fromDoc'
-import { validateExtensionPayload } from '../courses/extensionFile'
+import { readCourse } from '../courses/courseFile'
 import { linesOf, marksShown, withChange } from '../lesson/parts/code/lines'
 import { difference } from '../lesson/parts/code/Output'
 import { Tests } from '../lesson/parts/code/Tests'
@@ -27,12 +27,12 @@ const result = (code: string, right: boolean): CodeRun => ({
 } as unknown as CodeRun)
 
 function open(kind: string, input: unknown = siteCourseKinds.get(kind)!.example) {
-  const parsed = validateExtensionPayload({
+  const parsed = readCourse({
     schemaVersion: 1, kind: 'course', id: 'code', name: 'Code',
     lessons: [{ id: 'l', name: 'L', pages: [{ id: 'q', kind, input: structuredClone(input) }] }],
   })
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
-  const course = siteCourseFromDoc(parsed.draft.doc!, { author: '', quietLine: '', addedAt: 1 })
+  const course = siteCourseFromDoc(parsed.course.doc, { author: '', quietLine: '', addedAt: 1 })
   return render(<CourseRemakePage onBack={() => {}} courseId="code" lessonId="l" course={course} onNavigate={vi.fn()} />)
 }
 

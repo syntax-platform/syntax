@@ -1,17 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  parseExtensionFile,
-  validateExtensionPayload,
-  type ParsedExtensionDraft,
-} from '../courses/extensionFile'
+import { readCourse, readCourseFile, type CourseFromFile } from '../courses/courseFile'
 import { CourseCover } from '../components/CourseCover'
 import { logWarn } from '../core/log'
 import { Key } from '../ui/key'
 import { Sheet } from '../ui/sheet'
-import {
-  buildCoverCourseForExtension,
-  formatExtensionAuthor,
-} from './extensionsData'
+import { plainCover } from './tabs/installedItems'
 
 export type AddImportMode = 'file' | 'link' | null
 
@@ -20,7 +13,7 @@ export interface AddImportPanelProps {
   isOffline: boolean
   onClose: () => void
   onInstallDraft: (
-    draft: ParsedExtensionDraft,
+    draft: CourseFromFile,
     source: 'file' | 'link',
     startAfter: boolean,
   ) => { ok: true } | { ok: false; error: string }
@@ -42,7 +35,7 @@ export function AddImportPanel({
   const [linkUrl, setLinkUrl] = useState('')
   const [checking, setChecking] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [previewDraft, setPreviewDraft] = useState<ParsedExtensionDraft | null>(null)
+  const [previewDraft, setPreviewDraft] = useState<CourseFromFile | null>(null)
 
   useEffect(() => {
     setErrorMessage(null)
@@ -57,7 +50,7 @@ export function AddImportPanel({
     if (!file) return
     setErrorMessage(null)
     setPreviewDraft(null)
-    const result = await parseExtensionFile(file)
+    const result = await readCourseFile(file)
     if (!result.ok) {
       logWarn('add', 'add.file_invalid', 'Selected file is not a valid Syntax course.', {
         errors: result.errors,
@@ -65,7 +58,7 @@ export function AddImportPanel({
       setErrorMessage("This file isn't a Syntax course. Choose another file.")
       return
     }
-    setPreviewDraft(result.draft)
+    setPreviewDraft(result.course)
   }
 
   const handleCheckLink = async (event: React.FormEvent) => {
@@ -88,17 +81,17 @@ export function AddImportPanel({
         throw new Error(`HTTP ${response.status}`)
       }
       const parsed = (await response.json()) as unknown
-      const check = validateExtensionPayload(parsed)
+      const check = readCourse(parsed)
       if (!check.ok) {
-        logWarn('add', 'add.link_invalid_manifest', 'Link JSON failed extension validation.', {
+        logWarn('add', 'add.link_invalid_manifest', 'Link JSON failed course validation.', {
           errors: check.errors,
         })
         setErrorMessage("Couldn't read a course from that link. Check the link and try again.")
         return
       }
-      setPreviewDraft(check.draft)
+      setPreviewDraft(check.course)
     } catch (err) {
-      logWarn('add', 'add.link_fetch_failed', 'Failed to fetch extension from link.', {
+      logWarn('add', 'add.link_fetch_failed', 'Failed to fetch a course from link.', {
         reason: err instanceof Error ? err.message : String(err),
       })
       setErrorMessage("Couldn't read a course from that link. Check the link and try again.")
@@ -120,7 +113,7 @@ export function AddImportPanel({
 
   const previewName = previewDraft?.name ?? ''
   const previewMeta = previewDraft
-    ? `Course, ${formatExtensionAuthor(previewDraft.author)}`
+    ? `Course, ${previewDraft.author ? `by ${previewDraft.author}` : 'no maker named'}`
     : ''
 
   return (
@@ -210,11 +203,7 @@ export function AddImportPanel({
           <div className="sx-import-preview-head">
             <div className="sx-import-preview-thumb">
               <CourseCover
-                course={buildCoverCourseForExtension({
-                  id: previewDraft.id,
-                  name: previewDraft.name,
-                  cover: previewDraft.cover,
-                })}
+                course={plainCover({ id: previewDraft.id, name: previewDraft.name })}
                 showProgressLine={false}
               />
             </div>

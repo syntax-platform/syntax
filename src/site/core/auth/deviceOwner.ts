@@ -2,7 +2,7 @@
 // played by, or uploaded for another account. It is claimed before anything reads or sends it.
 import {
   COURSE_STATE_STORAGE_KEY,
-  SITE_EXTENSIONS_STORAGE_KEY,
+  SAVED_COURSES_KEY,
   clearAllDeviceCoursesAndProgress,
   readUnifiedCourseState,
 } from '../../courses'
@@ -42,7 +42,7 @@ function unsentWork(): string | null {
   if (!holdsUnsentWork()) return null
   return JSON.stringify({
     [COURSE_STATE_STORAGE_KEY]: JSON.stringify(readUnifiedCourseState()),
-    [SITE_EXTENSIONS_STORAGE_KEY]: localStorage.getItem(SITE_EXTENSIONS_STORAGE_KEY),
+    [SAVED_COURSES_KEY]: localStorage.getItem(SAVED_COURSES_KEY),
   })
 }
 
@@ -59,7 +59,7 @@ function returnUnsentWork(uid: string): void {
   const raw = localStorage.getItem(UNSENT_WORK + uid)
   if (raw === null) return
   const work = JSON.parse(raw) as Record<string, string | null>
-  for (const key of [COURSE_STATE_STORAGE_KEY, SITE_EXTENSIONS_STORAGE_KEY]) {
+  for (const key of [COURSE_STATE_STORAGE_KEY, SAVED_COURSES_KEY]) {
     if (typeof work[key] === 'string') localStorage.setItem(key, work[key])
   }
   localStorage.removeItem(UNSENT_WORK + uid)

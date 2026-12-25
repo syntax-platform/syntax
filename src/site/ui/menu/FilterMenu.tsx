@@ -18,8 +18,6 @@ export interface FilterMenuGroup<T extends string> {
   onSelect: (next: T) => void
   /** Optional test id prefix for each radio item (`${prefix}-${value}`). */
   itemTestIdPrefix?: string
-  /** Smaller rows, for a long list (the Library's subjects). */
-  compact?: boolean
 }
 
 export interface FilterMenuProps {
@@ -34,9 +32,7 @@ export interface FilterMenuProps {
   // Each group keeps its own value type.
   groups: readonly FilterMenuGroup<any>[]
   align?: 'start' | 'end'
-  disabled?: boolean
   className?: string
-  triggerClassName?: string
   testId?: string
   triggerTestId?: string
   panelTestId?: string
@@ -81,9 +77,7 @@ export function FilterMenu({
   ariaLabel,
   groups,
   align = 'end',
-  disabled = false,
   className,
-  triggerClassName,
   testId,
   triggerTestId,
   panelTestId,
@@ -135,14 +129,11 @@ export function FilterMenu({
       <button
         ref={triggerRef}
         type="button"
-        className={`sx-filter-trigger sx-pressable${filtered ? ' is-filtered' : ''}${
-          triggerClassName ? ` ${triggerClassName}` : ''
-        }`}
+        className={`sx-filter-trigger sx-pressable${filtered ? ' is-filtered' : ''}`}
         aria-label={triggerAriaLabel}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        disabled={disabled}
         data-testid={triggerTestId}
         onClick={() => {
           if (open) {
@@ -197,12 +188,11 @@ export function FilterMenu({
             <div
               role="group"
               aria-label={group.label}
-              className={`sx-filter-group${group.compact ? ' is-compact' : ''}`}
+              className="sx-filter-group"
             >
             {group.options.map(option => (
               <MenuRadioItem
                 key={`${group.label}:${option.value}`}
-                compact={group.compact}
                 hint={option.count}
                 checked={group.value === option.value}
                 testId={group.itemTestIdPrefix ? `${group.itemTestIdPrefix}-${option.value}` : undefined}

@@ -52,11 +52,10 @@ export interface SiteCourse {
   doc: CourseDoc
 }
 
-export type SiteExtensionKind = 'course' | 'tool'
-
-export interface SiteExtensionRecord {
+/** A course as this device saves it. Older builds read this too, so its fields stay. */
+export interface SavedCourse {
   id: string
-  kind: SiteExtensionKind
+  kind: 'course'
   name: string
   subject: string | null
   author: string
@@ -87,9 +86,8 @@ export interface SiteCourseSourceSnapshot {
   available: SiteCourse[]
   /** All known courses (installed and available), for resolving routes and titles. */
   allKnown: SiteCourse[]
-  /** Extensions installed through the new system on this device. */
-  extensions: SiteExtensionRecord[]
-  /** The signed-in account has not yet said what is in its Library: screens show they are loading. */
+  /** The same courses as they are saved on this device. */
+  saved: SavedCourse[]
   /** Whether all of this is here (index.ts). */
   state: Arrival
 }

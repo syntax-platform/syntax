@@ -48,7 +48,7 @@ export function InstalledRow({ row, href, onOpen, onTurn, onRepair, onRemove, dr
         <Button size="compact" data-testid={`extension-repair-${row.id}`} onClick={() => onRepair(row)}>
           Repair
         </Button>
-      ) : row.item ? (
+      ) : row.saved ? (
         <Switch
           ariaLabel={row.name}
           checked={row.enabled}

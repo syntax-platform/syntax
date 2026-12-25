@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { resetAccountStoreForTest } from '../account'
-import { readInstalledExtensions, resetSiteExtensionsForTest } from '../courses'
+import { readSavedCourses, resetSiteExtensionsForTest } from '../courses'
 import { FirstLesson } from '../welcome/FirstLesson'
 import { isWelcomeDone } from '../welcome/welcomeDone'
 
@@ -26,7 +26,7 @@ describe('The first screen of a new account', () => {
       ['/', { replace: true }],
       [expect.stringMatching(/^\/course\/sample-orbits-and-gravity\/lesson\/./)],
     ])
-    expect(readInstalledExtensions().map(record => record.id)).toEqual(['sample-orbits-and-gravity'])
+    expect(readSavedCourses().map(record => record.id)).toEqual(['sample-orbits-and-gravity'])
     expect(isWelcomeDone()).toBe(true)
   })
 
@@ -37,7 +37,7 @@ describe('The first screen of a new account', () => {
     render(<FirstLesson onNavigate={onNavigate} />)
     fireEvent.click(screen.getByTestId('first-lesson-skip'))
     expect(onNavigate.mock.calls).toEqual([['/', { replace: true }]])
-    expect(readInstalledExtensions()).toEqual([])
+    expect(readSavedCourses()).toEqual([])
     expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ ...before, onboardingDone: true })
   })
 

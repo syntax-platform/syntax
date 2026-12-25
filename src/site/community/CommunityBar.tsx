@@ -7,7 +7,7 @@ import type { CommunityPlace, CommunityScreen } from './communityPath'
 const PLACE_OF = { course: 'courses', bundle: 'bundles', maker: 'makers' } as const
 const SEARCH = { discover: 'Search Community', courses: 'Search Courses', bundles: 'Search Bundles', makers: 'Search Makers' } as const
 
-export const placeOf = (screen: CommunityScreen | null): CommunityPlace =>
+const placeOf = (screen: CommunityScreen | null): CommunityPlace =>
   !screen ? 'discover' : screen.kind === 'place' ? screen.view : PLACE_OF[screen.kind]
 
 /** Community's tabs and what you look for, held under the site's bar while the page scrolls. `edge` marks where it stands, for the scroll a new screen opens at. */

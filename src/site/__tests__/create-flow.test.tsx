@@ -1,4 +1,4 @@
-import { installSiteExtension } from '../courses/deviceStore'
+import { saveCourse } from '../courses/saved'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
@@ -118,7 +118,7 @@ function Host({
         onAddToLibrary={() => {
           onAdd()
           const course = draft.course!
-          installSiteExtension({ id: course.id, name: course.name, kind: 'course', doc: course })
+          saveCourse({ id: course.id, name: course.name, doc: course })
           setDraft(current => ({ ...current, libraryId: current.course?.id ?? current.id }))
         }}
       />
@@ -329,7 +329,7 @@ describe('the dev route', () => {
 it('offers Update again when saving the edited copy failed', () => {
   const initial = tiny()
   const course = initial.course!
-  installSiteExtension({ id: course.id, kind: 'course', name: course.name, doc: course })
+  saveCourse({ id: course.id, name: course.name, doc: course })
   const draft = { ...initial, libraryId: course.id, course: { ...course, name: 'Changed' } }
   render(<CourseFlow draft={draft} onChange={vi.fn()} onAddToLibrary={vi.fn()} />)
   const button = screen.getByTestId('flow-library')

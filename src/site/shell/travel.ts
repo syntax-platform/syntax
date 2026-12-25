@@ -36,7 +36,7 @@ export function wayBetween(from: string, to: string): Way | null {
 }
 
 /** A page comes in from its own side of the row, or else from the right going on and from the left going back. */
-export function sideOf(from: string, to: string, back: boolean): 1 | -1 {
+function sideOf(from: string, to: string, back: boolean): 1 | -1 {
   const [here, there] = [from, to].map(address => PLACES.findIndex(place => place.within.test(pathOf(address))))
   if (here! >= 0 && there! >= 0) return there! > here! ? 1 : -1
   return back ? -1 : 1

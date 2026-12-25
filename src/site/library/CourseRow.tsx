@@ -26,12 +26,11 @@ export function kindOf({ course, origin, madeWithAi }: YourLesson): string {
  * One course in the Library: its picture, its name and where you are. The whole row is one press, which opens the course:
  * inside the row in a narrow window (`children`), beside the list in a wide one.
  */
-export const CourseRow = memo(function CourseRow({ lesson, open, beside, isOffline, justAdded, onPress, children }: {
+export const CourseRow = memo(function CourseRow({ lesson, open, beside, justAdded, onPress, children }: {
   lesson: YourLesson
   open: boolean
   /** The open course stands beside the list, so the row does not unfold. */
   beside: boolean
-  isOffline: boolean
   justAdded: boolean
   onPress: (courseId: string) => void
   children?: ReactNode
@@ -45,7 +44,7 @@ export const CourseRow = memo(function CourseRow({ lesson, open, beside, isOffli
       <button
         type="button"
         className="sx-crow-press"
-        aria-label={formatCardAriaLabel(course, isOffline)}
+        aria-label={formatCardAriaLabel(course)}
         aria-expanded={beside ? undefined : open}
         aria-controls={unfolded ? inside : undefined}
         aria-current={beside && open ? 'true' : undefined}

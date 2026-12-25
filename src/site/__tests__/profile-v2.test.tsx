@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
-import { installSiteExtension, markCourseLessonFinished } from '../courses'
+import { saveCourse, markCourseLessonFinished } from '../courses'
 import { SiteApp } from './site-app-warm'
 import { saveCourses, SiteWithCourses } from './testCourses'
 import { PROFILE_TABS, parseSiteRoute, profilePath, profileTabOf } from '../frame/routeState'
@@ -183,9 +183,8 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
   // A long walk through hover, focus, pin and clear: under a full parallel run
   // it takes 6 to 8 s, past the 5 s default.
   it('supports bidirectional highlight between Orbit Planets and ProgressDonut slices', () => {
-    installSiteExtension({
+    saveCourse({
       id: 'bio-math',
-      kind: 'course',
       name: 'Linear Algebra',
       subject: 'Math',
       author: 'Syntax',
@@ -198,9 +197,8 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
       source: 'device',
       isSample: false,
     })
-    installSiteExtension({
+    saveCourse({
       id: 'bio-physics',
-      kind: 'course',
       name: 'Wave Motion',
       subject: 'Physics',
       author: 'Syntax',
@@ -290,9 +288,8 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
     ]
     for (const [index, subject] of subjects.entries()) {
       const id = `course-${index}`
-      installSiteExtension({
+      saveCourse({
         id,
-        kind: 'course',
         name: `${subject} basics`,
         subject,
         author: 'Syntax',
@@ -353,9 +350,8 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
     expect(screen.getByTestId('profile-saved').textContent).toContain('Nothing saved yet.')
     unmount()
 
-    installSiteExtension({
+    saveCourse({
       id: 'saved-geo',
-      kind: 'course',
       name: 'Paused Geometry',
       subject: 'Math',
       author: 'Syntax',

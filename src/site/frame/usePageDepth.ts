@@ -3,7 +3,7 @@ import { returnedDepth } from '../shell/place'
 import { PLACES } from '../shell/placeList'
 
 /** A page still filling up is too short to be as far down as it was. It is put there as it grows, until it is touched. */
-export function holdDepth(top: number): (() => void) | undefined {
+function holdDepth(top: number): (() => void) | undefined {
   if (top === 0 || window.scrollY >= top - 1 || typeof ResizeObserver === 'undefined') return
   const grown = new ResizeObserver(() => {
     window.scrollTo({ top })

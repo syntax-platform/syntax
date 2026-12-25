@@ -72,7 +72,7 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
   const { account } = useAccountState()
   const signedIn = Boolean(account)
   const auth = useAuthActions()
-  const { courses, allKnown, state: coursesState, refresh: refreshCourses } = useSiteCourses()
+  const { courses, allKnown, state: coursesState } = useSiteCourses()
   const coursesComing = coursesState === 'coming'
   const lessonsFinished = useLearned().stats.lessonsFinished
   const settings = useSitePreferences(courses.length)
@@ -183,7 +183,6 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
         course={course}
         inLibrary={courses.some(item => item.id === course?.id)}
         coursesComing={coursesComing}
-        onRefreshCourses={refreshCourses}
         onNavigate={go}
         onBack={back}
         onNotice={pushNotice}
@@ -196,7 +195,7 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
         {showingPage ? draw(page, left ? left.search : search) : null}
       </KeptPages>
     )
-  }, [page, showingPage, readyPlaces, routeOf, dev, left, search, signedIn, channel, isOffline, settings, courses, coursesComing, refreshCourses, go, back])
+  }, [page, showingPage, readyPlaces, routeOf, dev, left, search, signedIn, channel, isOffline, settings, courses, coursesComing, go, back])
 
   if (route.cleanPath === '/welcome') {
     // A new account's first screen stands alone: no bar, nothing over it.

@@ -3,8 +3,8 @@ import { memoryLocation } from 'wouter/memory-location'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SiteWithCourses } from './testCourses'
 import {
-  installSiteExtension,
-  setSiteExtensionEnabled,
+  saveCourse,
+  setCourseEnabled,
 } from '../courses'
 import { lazyPage } from '../lazyPage'
 import { clearLogEntries, getLogEntries } from '../core/log'

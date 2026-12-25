@@ -10,7 +10,7 @@ import {
   signInProblem,
 } from '../account/accountState'
 import {
-  installSiteExtension,
+  saveCourse,
   markCourseLessonFinished,
 } from '../courses'
 import { clearLogEntries } from '../core/log'
@@ -33,9 +33,8 @@ function mockMatchMedia() {
 }
 
 function addLocalCourse(finished: number) {
-  installSiteExtension({
+  saveCourse({
     id: 'local-slopes',
-    kind: 'course',
     name: 'Slopes and Lines',
     subject: 'Math',
     author: 'You',

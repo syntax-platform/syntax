@@ -28,7 +28,7 @@ const SIZE_MS = 320
 /** The one step from each window to the one behind it. On a computer its name stands in the strip that shows. */
 const SMALLER = 0.05
 const PHONE_STEP = { x: 0, y: 16 }
-export const STEPS = { back: { x: 0, y: 34 }, diagonal: { x: 34, y: 34 } }
+const STEPS = { back: { x: 0, y: 34 }, diagonal: { x: 34, y: 34 } }
 let deskStep = STEPS.back
 /** For the dev page, until one of the two is chosen. */
 export function chooseStep(which: keyof typeof STEPS): void {

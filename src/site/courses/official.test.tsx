@@ -2,8 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { newCourse } from '@syntax-platform/course'
-import { getSiteCourses, installSiteExtension, isOfficial, rememberMaker, resetSiteExtensionsForTest, siteCourseFromDoc } from '.'
-import { validateExtensionPayload } from './extensionFile'
+import { getSiteCourses, saveCourse, isOfficial, rememberMaker, resetSiteExtensionsForTest, siteCourseFromDoc } from '.'
+import { readCourse } from './courseFile'
 import { installOfficialCourseById } from './installCourse'
 import { realCourses } from './realCourses'
 import { originOf } from '../library/lessonOrigin'
@@ -20,16 +20,16 @@ afterEach(cleanup)
 
 const claiming = (author: string) => {
   const doc = { ...newCourse('pretender', 'Pretender'), author, lessons: [{ id: 'one', name: 'One', pages: [{ id: 'a', kind: 'text', input: { body: 'Hello.' } }] }] }
-  const read = validateExtensionPayload(doc)
+  const read = readCourse(doc)
   if (!read.ok) throw new Error(read.errors.join(' '))
-  return read.draft
+  return read.course
 }
 const mine = (id: string) => getSiteCourses().courses.find(course => course.id === id)!
 
 describe('The official check', () => {
   it.each(['Syntax', ' syntax ', 'Ｓｙｎｔａｘ'])('a course that says it is by "%s" gets no check, and no such name', author => {
     const draft = claiming(author)
-    installSiteExtension({ ...draft, source: 'file' })
+    saveCourse({ ...draft, source: 'file' })
     const course = mine('pretender')
     expect(isOfficial(course)).toBe(false)
     expect(course.author).toBe('')
@@ -60,7 +60,7 @@ describe('The official check', () => {
   })
 
   it('follows the account: given and taken away by the server, on a course already in the Library', () => {
-    installSiteExtension({ ...claiming('Ana'), source: 'device', serverId: 'srv', serverVersion: 1, maker: { id: 'a', name: 'Ana', official: false } })
+    saveCourse({ ...claiming('Ana'), source: 'device', serverId: 'srv', serverVersion: 1, maker: { id: 'a', name: 'Ana', official: false } })
     expect(isOfficial(mine('pretender'))).toBe(false)
     rememberMaker('srv', { id: 'a', name: 'Ana', official: true })
     expect(isOfficial(mine('pretender'))).toBe(true)

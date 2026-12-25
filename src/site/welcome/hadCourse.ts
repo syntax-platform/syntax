@@ -1,4 +1,4 @@
-export const HAD_COURSE_STORAGE_KEY = 'syntax.site.had-course.v1'
+const HAD_COURSE_STORAGE_KEY = 'syntax.site.had-course.v1'
 
 /** Whether this device has ever had a course. */
 export function readHasEverHadCourse(): boolean {

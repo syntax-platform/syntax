@@ -4,7 +4,7 @@ import { tellCoursesChanged } from '../../courses/courseStateStore'
 
 export const CLOUD_SYNC_APPLIED_EVENT = 'syntax:cloud-sync-applied'
 export const CLOUD_SYNC_DIRTY_EVENT = 'syntax:cloud-dirty'
-export const PREFS_UPDATED_AT_KEY = 'syntax.prefs.updated-at.v1'
+const PREFS_UPDATED_AT_KEY = 'syntax.prefs.updated-at.v1'
 
 export type CloudSyncStatus = 'local-only' | 'idle' | 'syncing' | 'synced' | 'error'
 

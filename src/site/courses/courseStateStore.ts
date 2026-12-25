@@ -4,8 +4,7 @@ import { logWarn } from '../core/log'
 import { writeText } from '../core/storage/device'
 import { setAside } from '../core/storage/setAside'
 import { DAY_KEY_RE, toLocalDayKey } from './days'
-import { syntaxCourse } from './realCourses'
-import type { CourseOrigin, SiteCourseProgress, SiteExtensionRecord } from './types'
+import type { SiteCourseProgress } from './types'
 
 export const COURSE_STATE_STORAGE_KEY = 'syntax.course.state.v1'
 /** Something this person has or did changed on this device. Every screen reads again from here (index.ts). */
@@ -486,15 +485,4 @@ export function clearUnifiedCourseState(): void {
   lastRead = null
   saidUnreadable = false
   tellCoursesChanged()
-}
-
-/** Derives a course's origin from its extension record so Library and Home can prioritize cleanly. */
-export function deriveCourseOrigin(
-  record: Pick<SiteExtensionRecord, 'id' | 'origin' | 'isSample' | 'source' | 'serverId'>,
-): CourseOrigin {
-  if (record.origin) return record.origin
-  if (record.isSample || record.source === 'sample' || syntaxCourse(record.id)) return 'builtin'
-  if (record.source === 'link') return 'community'
-  if (record.serverId) return 'madeWithAi'
-  return 'imported'
 }

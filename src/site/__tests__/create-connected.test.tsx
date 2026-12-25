@@ -5,7 +5,7 @@ import { resetAccountStoreForTest } from '../account'
 import { SiteApp } from './site-app-warm'
 import { courseStatusOf } from '../create/space/spaceHelpers'
 import { ensureCourseOpenable, type MadeCourse } from '../create/space/createClient'
-import { readInstalledExtensions } from '../courses/deviceStore'
+import { readSavedCourses } from '../courses/saved'
 import { PageWordsEditor } from '../create/PageWordsEditor'
 import { resetDevCreateMemory, setDevCreatePreset } from '../core/dev/devCreatePresets'
 import { MadeCoursesIsland } from '../profile/MadeCoursesIsland'
@@ -236,11 +236,11 @@ describe('Create once connected', () => {
     }
     const first = await ensureCourseOpenable(v1)
     expect(first.ok).toBe(true)
-    expect(readInstalledExtensions().find(ext => ext.id === v1Doc.id)?.name).toBe('Original Title')
+    expect(readSavedCourses().find(ext => ext.id === v1Doc.id)?.name).toBe('Original Title')
 
     const second = await ensureCourseOpenable({ ...v1, name: v2Doc.name, version: 2, doc: v2Doc })
     expect(second.ok).toBe(true)
-    const installed = readInstalledExtensions().find(ext => ext.id === v1Doc.id)
+    const installed = readSavedCourses().find(ext => ext.id === v1Doc.id)
     expect(installed?.name).toBe('Updated Title')
     expect(installed?.serverVersion).toBe(2)
     expect((installed?.doc?.lessons[0]?.pages[0]?.input as { body: string })?.body).toBe('Version 2 body')

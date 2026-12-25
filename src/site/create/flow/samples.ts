@@ -22,7 +22,7 @@ const choose = (id: string, prompt: string): PageDoc => ({
   },
 })
 
-export function everyKindCourse(): CourseDoc {
+function everyKindCourse(): CourseDoc {
   return {
     ...newCourse('every-kind', LONG_NAME),
     description: 'A short course that tries every kind of page.',
@@ -55,7 +55,7 @@ export function everyKindCourse(): CourseDoc {
   }
 }
 
-export function onePageCourse(): CourseDoc {
+function onePageCourse(): CourseDoc {
   return {
     ...newCourse('one-page', 'One Question'),
     lessons: [
@@ -68,7 +68,7 @@ export function onePageCourse(): CourseDoc {
   }
 }
 
-export function eightyPageCourse(): CourseDoc {
+function eightyPageCourse(): CourseDoc {
   const lessons = Array.from({ length: 8 }, (_, lessonIndex) => {
     const number = lessonIndex + 1
     const pages: PageDoc[] = Array.from({ length: 10 }, (_, pageIndex) => {
@@ -88,7 +88,7 @@ export function eightyPageCourse(): CourseDoc {
 
 export type SampleId = 'every' | 'eighty' | 'one'
 
-export function sampleCourse(which: SampleId): CourseDoc {
+function sampleCourse(which: SampleId): CourseDoc {
   if (which === 'eighty') return eightyPageCourse()
   if (which === 'one') return onePageCourse()
   return everyKindCourse()

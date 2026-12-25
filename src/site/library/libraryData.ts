@@ -1,5 +1,5 @@
 import {
-  SITE_EXTENSIONS_STORAGE_KEY,
+  SAVED_COURSES_KEY,
   finishedLessonCount,
   type SiteCourse,
 } from '../courses'
@@ -34,7 +34,7 @@ export function siteCourseToLibraryCourse(course: SiteCourse): LibraryCourse {
 /** False when the browser refuses to read this device's saved lessons, so an empty Library would be a lie. */
 export function canReadSavedLessons(): boolean {
   try {
-    localStorage.getItem(SITE_EXTENSIONS_STORAGE_KEY)
+    localStorage.getItem(SAVED_COURSES_KEY)
     return true
   } catch {
     return false

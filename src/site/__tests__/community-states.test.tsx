@@ -197,6 +197,7 @@ describe('The top of Discover', () => {
     discover(new Set(FEATURED_IDS))
     expect(screen.queryByTestId('library-community-featured')).toBeNull()
     const next = within(screen.getByTestId('community-discover-next'))
+    for (const place of ['bundles', 'makers']) expect(screen.getByRole('link', { name: new RegExp(`^${place}$`, 'i') }).getAttribute('href')).toBe(`/community/${place}`)
     expect(next.getAllByRole('button', { name: 'Add to Library' })).toHaveLength(2)
     for (const id of FEATURED_IDS) expect(next.queryByTestId(`community-next-${id}`)).toBeNull()
   })
