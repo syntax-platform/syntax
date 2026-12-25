@@ -68,6 +68,7 @@ const shape = z.strictObject({
     .describe('What the learner changes. With only a name it is a switch, true when on.'),
   results: z.array(Result).min(1, 'Give at least one result.').max(6, 'Give at most 6 results.').describe('What follows. Syntax works each one out as the learner changes things.'),
   circuit: z.boolean().optional().describe('True draws the wires, for a real electric circuit: every control a switch and every result a lamp, such as main and (left or right).'),
+  cover: z.boolean().optional().describe('True hides the results until Check, so the learner works it out and cannot slide until the number fits. For every page after the first one like it.'),
   play: z.string().optional().describe('For luck: the name of a result that is a chance, 0 to 1 or 0 to 100 with the unit "%". A button tries it 20 times for real, and it comes out differently each time.'),
   goal: Rule.describe('A test that is true when the learner has done it: bill = 60 and delivery. Use =, !=, <, >, <=, >=, and, or, not. most(profit) or least(cost) asks for the best there is.'),
   why: z.string().max(400).optional().describe('Shown after: the idea behind it, without numbers. Syntax shows the setting.'),
@@ -528,6 +529,12 @@ export const changeAndSeeInput = shape.superRefine((input, ctx) => {
   }
 })
 
+/** Whether the goal is a number the learner can reach by sliding until it shows. */
+export function slidesTo(sent: unknown): boolean {
+  const parsed = changeAndSeeInput.safeParse(sent)
+  return parsed.success && aimsOf(parsed.data).some(aim => aim && !aim.best && typeof aim.value === 'number' && isLamp(parsed.data, aim.name))
+}
+
 /** What makes a page that works a poor one to learn from. Only a new lesson is held to it. */
 export function poorToTry(sent: unknown): { code: 'nothing-to-find' | 'goal-unsaid' | 'not-drawn' | 'yes-or-no' | 'told-not-held'; message: string }[] {
   const parsed = changeAndSeeInput.safeParse(sent)
@@ -586,6 +593,7 @@ export const changeAndSeeKind: KindDeclaration<ChangeAndSeeInput, Setting> = {
     'Use it when the learner should find out how something behaves: circuits, prices, chances, doses, forces, mixtures.',
     'A control with only a name is a switch: {"name": "main"}. A choice is {"name": "gas", "choices": ["Oxygen", "Neon"]}, tested as gas = \'Oxygen\'.',
     'For a real circuit add "circuit": true and Syntax draws its wires: {"name": "kitchen", "formula": "main and (left or right)"}. "and" is one after the other, "or" is side by side.',
+    '"cover": true hides the results until Check. The first page lets them watch; the next ones are covered, so they work it out.',
     'For chance, name the result that is one: "play": "win". A button then tries it 20 times, so the learner sees luck come out differently each time.',
     'A formula uses the names on the page, + - * / ^, =, !=, <, >, and, or, not, if(test, this, that), and min, max, sqrt, abs, round, floor.',
     'Never write the answer or where it starts. Syntax tries every setting, finds both and says what is still wrong.',

@@ -208,6 +208,25 @@ describe('the three new questions', () => {
     expect(screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')).toBe('right')
   })
 
+  it('keeps covered results to itself until Check, and covers them again for the next try', () => {
+    const input = { prompt: 'Make the bill £46.', cover: true, controls: [{ name: 'tip', min: 0, max: 30, step: 5, unit: '%' }], results: [{ name: 'bill', formula: '40 * (1 + tip / 100)', unit: '£' }], goal: 'bill = 46' }
+    const course = lesson([{ id: 'q', kind: 'change-and-see', input }])
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
+    const board = () => screen.getByTestId('page-change-and-see').textContent
+    const slide = (stop: string) => fireEvent.change(screen.getByRole('slider'), { target: { value: stop } })
+    const bill = () => document.querySelector('.sx-see-value')!.textContent
+    slide('2')
+    expect(bill()).toBe('?')
+    expect(board()).not.toContain('£44')
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect(bill()).toBe('£44')
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    slide('3')
+    expect(bill()).toBe('?')
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect(bill()).toBe('£46')
+  })
+
   it('tries a chance out for real, adds the goes up, and starts again when the chance changes', () => {
     const input = { prompt: 'Make red exactly 50% likely.', controls: [{ name: 'red', min: 1, max: 4, start: 3 }], results: [{ name: 'win', formula: '25 * red', unit: '%' }], play: 'win', goal: 'win = 50' }
     const course = lesson([{ id: 'q', kind: 'change-and-see', input }])
