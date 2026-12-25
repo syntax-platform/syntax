@@ -1,5 +1,28 @@
 [
   {
+    "id": "v0.2.22",
+    "version": "v0.2.22",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "Charts on iPhone",
+    "intro": "The charts in your statistics now show on an iPhone.",
+    "parts": [
+      {
+        "title": "Fixed",
+        "points": [
+          {
+            "lead": "The bars.",
+            "text": "In Safari the charts were empty. Every bar is there now."
+          },
+          {
+            "lead": "The numbers.",
+            "text": "What pops up when you press a bar goes away as you scroll."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.21",
     "version": "v0.2.21",
     "date": "2026-12-24",
