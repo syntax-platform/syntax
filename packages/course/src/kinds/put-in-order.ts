@@ -2,6 +2,7 @@
 import { z } from 'zod'
 import { advice } from '../problems.js'
 import type { KindDeclaration } from '../kinds.js'
+import { numberIn } from '../said-number.js'
 
 export const putInOrderFixes = {
   'put-in-order-duplicate-item': 'Give each item a unique id.',
@@ -139,6 +140,8 @@ export const putInOrderKind: KindDeclaration<PutInOrderInput, string[]> = {
         { outcome: 'wrong', note: `${placed} of ${q.items.length} are in the right place.` }
     },
     rightWords: q => judge(q, []).rightAnswer,
+    rightAnswer: q => q.items.map(item => item.id),
+    says: (q, a) => ({ inTurn: a.flatMap(id => q.items.filter(item => item.id === id)).map(({ label }) => numberIn(label) ?? label) }),
     why: q => q.why ?? '',
   },
   example: {
