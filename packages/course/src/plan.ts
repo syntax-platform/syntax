@@ -786,7 +786,7 @@ function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, kinds
   return [
     start,
     part('Write'),
-    `# The kinds of page\n\n${kindsText(kinds, plan)}\n\nAbove any page that asks, "before" shows something. It stands beside "input", not inside it: [{text:'...'}] or ${plan.subject === 'code' ? "[{figure:{type:'code',language:'java',code:'...'}}]" : "[{figure:{type:'bars',title:'...',bars:[{label:'...',value:3}]}}]"}.`,
+    `# The kinds of page\n\nThis is all you need of them; there is nothing to look up.\n\n${kindsText(kinds, plan)}\n\nAbove any page that asks, "before" shows something. It stands beside "input", not inside it: [{text:'...'}] or ${plan.subject === 'code' ? "[{figure:{type:'code',language:'java',code:'...'}}]" : "[{figure:{type:'bars',title:'...',bars:[{label:'...',value:3}]}}]"}.`,
     `# One whole lesson\n\nThis is how good a lesson should be. Take its shape and its care, not its words. It is written short here; send yours as JSON, with the same fields and no more: Syntax gives the ids.\n\n${example.pages.map(({ kind, before, input }) => shownPage(kind, input, before)).join('\n')}`,
     ...(next ? [`# Write this now\n\n${briefOf(next, (course?.lessons.length ?? 0) + 1, whole)}\n\nAt most three of its pages pick from a list. On the others the answer is typed, built, set up or put in order. Lessons beside each other open and end on different kinds.${ownEnding(plan, next) && `\n\n${ownEnding(plan, next)}`}`] : []),
   ].join('\n\n')

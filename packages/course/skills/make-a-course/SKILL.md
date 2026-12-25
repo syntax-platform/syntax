@@ -34,7 +34,7 @@ Ask once, then go on. What they left open, you choose, and say so in one line.
 7. **trap**: the usual mistake and the answer it gives: "adds 3 + 2x and gets 5x".
 8. **words**: each new word, in everyday words.
 9. The last lesson is the goal itself, done alone, with the moves before it.
-10. **Names** say what happens: "Stop One Early", not "Loops, Part 2" or "Operators, Strings and Logic".
+10. **Names** say what happens: "Stop One Early", not "Operators, Strings and Logic".
 11. **A task sheet**: each thing it marks gets a lesson. The last lesson is a task of the same kind, never that one, and no page gives its answer.
 12. **Facts**: if you can open web pages, look up every date, number and quote, and put the page in `source`. If not, use only what you are sure of.
 
@@ -45,7 +45,7 @@ A lesson is 7 or 8 pages, of other kinds than the last one:
 1. **Try, two or three pages.** The first page asks about something in `before`, and looking at it is enough. One of them is the page in `by`, where the learner finds the idea out alone.
 2. **Name it, one text page, under 40 words.** What they just did, why it works, what it is called. A surprise is never told: the page before asks what they expect.
 3. **Again, a step harder each time.** Turned round, half built, broken, built alone. Always a new case.
-4. **Last page: the hardest, and the trap wins.** The usual mistake gives a tempting answer. On a choice it is one of the wrong ones; where they type it, `mistakes` holds it.
+4. **Last page: the hardest, and the trap wins.** The usual mistake gives a tempting answer. On a choice it is one of the wrong ones.
 
 On every page:
 
@@ -53,7 +53,7 @@ On every page:
 - The question is one sentence of about ten words, and the whole page under 40 with its choices. All it needs is on this page; the learner cannot see the last one.
 - Nobody can work out a foreign word, a date or a new symbol. Show it with its meaning in `before`, on the page that uses it.
 - Write `why` first: work the answer out there, only from what the page shows ("18 is not more than 20, so the fee is 4"). Then the choices.
-- A wrong choice is what somebody who half understands would say. Its `hint` says what they did and where to look, never the answer: "That counts the 5 too. Is 5 less than 5?"
+- A wrong choice is what somebody who half understands would say. Its `hint` says what they did and where to look, never the answer: "That counts the 5 too. Is 5 less than 5?" Where they type or fill in, `mistakes` does the same.
 - A rule says when it holds: "when every side is as likely". Before "all", "always" or "nothing", try an odd case. If a thing can hurt, say so.
 - Short everyday words; choices under 60 characters.
 

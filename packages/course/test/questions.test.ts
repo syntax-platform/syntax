@@ -1,3 +1,4 @@
+import { judge as judgeOrder } from '../src/kinds/put-in-order.js'
 import { describe, expect, it } from 'vitest'
 import { applyOp, builtInKinds, checkCourse, newCourse, taskOf, type CourseDoc } from '../src/index.js'
 import { chooseManyKind, judge as judgeChooseMany } from '../src/kinds/choose-many.js'
@@ -299,4 +300,15 @@ describe('task lines', () => {
     expect(tooLong.ok).toBe(false)
     if (!tooLong.ok) expect(tooLong.fix).toMatch(/at most 60 characters/)
   })
+})
+
+it('takes any order of a program that does the same', () => {
+  const right = (labels: string[], order: number[]) => judgeOrder({ prompt: 'Build it.', items: labels.map((label, n) => ({ id: `${n}`, label })) }, order.map(String)).right
+  const greets = ['`print("Hello")`', '`player = "Mia"`', '`print(player)`']
+  expect(right(greets, [1, 0, 2])).toBe(true)
+  expect(right(greets, [0, 2, 1])).toBe(false)
+  expect(right(greets, [1, 2, 0])).toBe(false)
+  // An f-string shows what is stored, and `input` shows its question, so neither may move.
+  expect(right(['`who = "Max"`', '`print(f"Go, {who}!")`', '`print("Bye")`'], [1, 0, 2])).toBe(false)
+  expect(right(['`print("Hello")`', '`pet = input("Name? ")`', '`print(pet)`'], [1, 0, 2])).toBe(false)
 })
