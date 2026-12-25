@@ -35,6 +35,12 @@ const LABS = {
       'The first time Syntax opens, the S opens and says welcome. Settings, General can play it now, or every time.',
     rollout: 'beta',
   },
+  oneRunButton: {
+    id: 'oneRunButton',
+    title: 'New Code Screen',
+    description: 'Where you write code there is one button, Run, and one place that shows what you got and what it should be.',
+    rollout: 'beta',
+  },
 } as const satisfies Record<string, Omit<LabDefinition, 'id'> & { readonly id: string }>
 
 export type LabId = keyof typeof LABS

@@ -308,6 +308,34 @@
   .sx-code-pieces .sx-key-tool { touch-action: manipulation; }
   .sx-code-pieces .sx-key-tool > span { font-family: var(--mono); font-weight: 500; }
 }
+/* ---- One button: the lesson's own runs the code, and what came of it has one place under it. ---- */
+.sx-code-result { border-top: 1px solid var(--hair); }
+.sx-code-result header { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 8px 0 18px; }
+.sx-code-result h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 650; }
+.sx-code-result header .sx-code-plain { margin-left: auto; }
+.sx-code-cases { display: flex; }
+.sx-code-cases button { display: grid; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; background: none; color: var(--ink-2); cursor: pointer; }
+.sx-code-cases span { display: grid; place-items: center; box-sizing: border-box; width: 28px; height: 28px; border: 2px solid var(--sx-tile-line); border-radius: 14px; font: 650 14px/1 var(--sx-font-sans); }
+.sx-code-cases svg { width: 15px; height: 15px; stroke-width: 3; }
+.sx-code-cases [data-look='pass'] span { border-color: var(--sx-right-face); background: var(--sx-right-face); color: var(--sx-right-ink); }
+.sx-code-cases [data-look='not-yet'] span { border-color: var(--sx-again-fill); background: var(--sx-again-fill); color: #2a1e00; }
+.sx-code-cases [aria-pressed='true'] span { box-shadow: 0 0 0 2px var(--code-ground), 0 0 0 4px var(--ink); }
+.sx-code-shown { min-height: 84px; padding: 6px 18px 18px; font: 16px/26px var(--mono); transition: opacity 200ms ease; }
+.sx-code-result[data-stale] .sx-code-shown { opacity: .55; }
+.sx-code-shown :is(p, h4, pre) { margin: 0; }
+.sx-code-shown :is(p, h4) { font-family: var(--sx-font-sans); }
+.sx-code-shown p code { font: 500 15px/24px var(--mono); }
+.sx-code-shown h4 { color: var(--ink-2); font-size: 15px; line-height: 24px; font-weight: 500; }
+.sx-code-shown pre { max-height: 288px; overflow: auto; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sx-code-shown mark { border-radius: 4px; background: var(--sx-again-tint); color: var(--sx-again-text); box-shadow: 0 0 0 1.5px var(--sx-again-fill); }
+.sx-code-shown mark[data-right] { background: var(--sx-right-tint); color: var(--sx-right-text); box-shadow: 0 0 0 1.5px var(--sx-right-line); }
+.sx-code-case { padding-bottom: 6px; }
+.sx-code-own { padding-bottom: 10px; }
+.sx-code-two { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 18px; }
+.sx-code-two h4 { line-height: 26px; }
+.sx-code-wait { animation: sx-code-pulse 900ms ease-in-out infinite alternate; }
+@keyframes sx-code-pulse { to { opacity: .45; } }
+
 @keyframes sx-code-pop { from { transform: scale(.4); opacity: 0; } }
 
 /* On a wide container the question and its tests stand beside the code. */
@@ -316,9 +344,17 @@
   .sx-code-write > .sx-page-prompt { grid-area: say; }
   .sx-code-write > .sx-code-edit { grid-area: code; }
   .sx-code-write > .sx-code-tests { grid-area: tests; }
+  .sx-code-write[data-one] { grid-template: 'say code' 1fr / minmax(0, 340px) minmax(0, 1fr); }
 }
 @container (min-width: 1120px) {
-  .sx-code-write { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 32px 48px; }
+  .sx-code-write,
+  .sx-code-write[data-one] { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 32px 48px; }
+}
+/* The code is the page, so it is larger. */
+@container (min-width: 860px) {
+  .sx-code-write[data-one] .sx-code-edit { --code-line: 32px; }
+  .sx-code-write[data-one] .cm-scroller { font-size: 18px; }
+  .sx-code-write[data-one] .sx-code-shown { font-size: 17px; line-height: 28px; min-height: 108px; }
 }
 @media (min-width: 1200px) and (min-height: 760px) {
   .sx-code-panel,

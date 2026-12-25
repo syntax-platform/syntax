@@ -7,6 +7,8 @@ export interface PageAnswer {
 
 export const EMPTY_ANSWER: PageAnswer = { evaluation: 'unsubmitted' }
 
+export type PageWork = () => Promise<boolean> | null
+
 export interface PageContext {
   answer: PageAnswer
   /** Wrong answers already given on this page, oldest first. */
@@ -16,6 +18,9 @@ export interface PageContext {
   showAnswer?(): void
   /** A small sound for something the learner did inside the page. Silent where the host has no sound. */
   cue?(name: 'select'): void
-  /** Work the page does before it is judged, such as running a program. It gives null when there is nothing to do. */
-  beforeCheck?(work: (() => Promise<void> | null) | null): void
+  /** Work the page does before it is judged, such as running a program. It gives null when there is nothing to do, and
+      answers false when what came of it is not to be judged. */
+  beforeCheck?(work: PageWork | null): void
+  /** The lesson's own button. A page that is given it has no button of its own for the same thing. */
+  press?(): void
 }

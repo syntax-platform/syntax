@@ -10,6 +10,8 @@ import { pageArrives } from '../../lesson/screen/moves'
 import { Note, noteFor, type NoteWords } from '../../lesson/screen/Note'
 import { Steps } from '../../lesson/screen/Steps'
 import { pageContext, renderPage, taskLine } from '../../course/pages'
+import type { PageWork } from '../../course/pageTypes'
+import { useLab } from '../../core/labs'
 import { dipKey, Key } from '../../ui/key'
 import type { Writing } from './cardState'
 import { markChanges } from './changes'
@@ -62,8 +64,8 @@ export function LessonPlayer({
   const column = useRef<HTMLDivElement>(null)
   const key = useRef<HTMLButtonElement>(null)
   const root = useRef<HTMLElement>(null)
-  const beforeCheck = useRef<(() => Promise<void> | null) | null>(null)
-  const [host] = useState(() => ({ cue: () => {}, beforeCheck: (work: (() => Promise<void> | null) | null) => { beforeCheck.current = work } }))
+  const beforeCheck = useRef<PageWork | null>(null)
+  const [host] = useState(() => ({ cue: () => {}, beforeCheck: (work: PageWork | null) => { beforeCheck.current = work } }))
   const [working, setWorking] = useState(false)
   const [hintAt, setHintAt] = useState<number | null>(null)
   const [showWas, setShowWas] = useState(false)
@@ -116,6 +118,10 @@ export function LessonPlayer({
 
   useEffect(() => (old && !showWas ? markChanges(column.current, old) : undefined), [old, showWas, pageKey])
 
+  /** Code is run by the lesson's own button, and running it is how it is checked. */
+  const runs = useLab('oneRunButton') && page?.kind === 'write-code' && !noCode
+  const asks = button === 'Check' || (runs && button === 'Try Again')
+
   const act = () => {
     const now = play.read(!!onNextLesson)
     if (now.phase === 'done') return onNextLesson ? onNextLesson() : end?.press()
@@ -125,14 +131,19 @@ export function LessonPlayer({
   const press = () => {
     if (working || arriving) return
     // Written code is run before it is judged.
-    const work = button === 'Check' ? beforeCheck.current?.() : null
+    const work = asks ? beforeCheck.current?.() : null
     if (!work) return act()
     const asked = pageKey
     setWorking(true)
-    void work.catch(error => logWarn('lesson', 'lesson.work_failed', String(error), { lessonId, pageId: page?.id })).then(() => {
+    void work.catch(error => logWarn('lesson', 'lesson.work_failed', String(error), { lessonId, pageId: page?.id })).then(judge => {
       setWorking(false)
-      if (shown.current === asked) act()
+      if (judge !== false && shown.current === asked) act()
     })
+  }
+
+  const pressKey = () => {
+    dipKey(key.current)
+    press()
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -161,7 +172,7 @@ export function LessonPlayer({
       send({ type: 'show-answer' })
       key.current?.focus({ preventScroll: true })
     } } : null
-  const label = arriving ? 'Check' : ended && !onNextLesson ? end?.label : button
+  const label = arriving ? 'Check' : ended && !onNextLesson ? end?.label : runs && asks ? 'Run' : button
   const task = page && taskLine(page)
 
   return (
@@ -210,7 +221,7 @@ export function LessonPlayer({
                   </div>
                 ) : (
                   <div className="sx-lesson-page" key={pageKey} data-testid="lesson-page" data-kind={page.kind}>
-                    {renderPage(page, pageContext(reading, send, host))}
+                    {renderPage(page, pageContext(reading, send, runs ? { ...host, press: pressKey } : host))}
                   </div>
                 )}
               </>
@@ -221,7 +232,7 @@ export function LessonPlayer({
           {words ? <div className="sx-lesson-band" key={saying} /> : null}
           <Note words={words} saying={saying} link={link} />
           {label ? (
-            <Key ref={key} tone={phase === 'right' ? 'right' : 'ink'} waiting={arriving || (button === 'Check' && !reading.canCheck)} aria-busy={working || undefined} data-testid="lesson-action" onClick={press}>
+            <Key ref={key} tone={phase === 'right' ? 'right' : 'ink'} waiting={arriving || (button === 'Check' && !reading.canCheck && !runs)} aria-busy={working || undefined} data-testid="lesson-action" onClick={press}>
               {label}
             </Key>
           ) : null}

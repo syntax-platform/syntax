@@ -15,7 +15,18 @@ export function useKeyboardRoom(el: RefObject<HTMLElement | null>, { alone = fal
       el.current?.style.setProperty('--keyboard', `${covered > 100 ? covered : 0}px`)
       if (alone && covered > 100 && seen.offsetTop > 0) window.scrollTo(0, 0)
     }
+    // Safari also slides the page up while someone types near the keyboard. It is put back once that has stopped.
+    let still = 0
+    const slid = () => {
+      window.clearTimeout(still)
+      still = window.setTimeout(fit, 80)
+    }
     seen.addEventListener('resize', fit)
-    return () => seen.removeEventListener('resize', fit)
+    if (alone) seen.addEventListener('scroll', slid)
+    return () => {
+      window.clearTimeout(still)
+      seen.removeEventListener('resize', fit)
+      seen.removeEventListener('scroll', slid)
+    }
   }, [el, alone])
 }

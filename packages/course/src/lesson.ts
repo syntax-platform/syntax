@@ -102,8 +102,12 @@ function hintsOf({ doc, rules, visit }: Page): string[] {
   return (Array.isArray(hints) ? hints : [hint]).filter((text): text is string => typeof text === 'string' && !!text.trim())
 }
 
-function outcomeOf({ visit: v }: Page): PageOutcome {
-  if (v.phase === 'right' || v.phase === 'passed') return v.misses || v.repeat ? 'miss' : 'first'
+/** Whether a wrong try counts. Where many tries are how the work is done, such as running code, none does. */
+const missed = ({ visit: v, rules }: Page) => (!rules?.patient && v.misses > 0) || v.repeat > 0
+
+function outcomeOf(page: Page): PageOutcome {
+  const { visit: v } = page
+  if (v.phase === 'right' || v.phase === 'passed') return missed(page) ? 'miss' : 'first'
   return v.phase === 'reveal' || v.repeat ? 'shown' : 'none'
 }
 
@@ -207,7 +211,7 @@ export class LessonEngine {
     const phase = v?.phase ?? (this.pages.length ? 'done' : 'empty')
     const graded = this.pages.filter(p => p.graded)
     const solved = graded.filter(p => ['right', 'passed'].includes(p.visit.phase))
-    const firstRight = solved.filter(p => !p.visit.misses && !p.visit.repeat)
+    const firstRight = solved.filter(p => !missed(p))
     const button = phase === 'empty' ? 'Back' : phase === 'done' ? (this.options.hasNext ? 'Next Lesson' : 'Finish Course')
       : phase === 'hint' ? 'Try Again' : phase === 'ask' ? 'Check' : 'Continue'
     const over = phase === 'right' || phase === 'reveal'
@@ -217,7 +221,7 @@ export class LessonEngine {
       index: page ? this.pages.indexOf(page) : this.pages.length, count: this.pages.length,
       graded: graded.map(p => p.doc.id), mastered: solved.map(p => p.doc.id), firstRight: firstRight.map(p => p.doc.id),
       steps: this.pages.map(p => this.step(p, page)),
-      missedPages: graded.filter(p => p.visit.misses || p.visit.repeat).map(p => p.doc.id),
+      missedPages: graded.filter(missed).map(p => p.doc.id),
       tried: structuredClone(v?.tried ?? []),
       canShowAnswer: phase === 'hint' && (v?.misses ?? 0) >= 2,
     }

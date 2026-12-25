@@ -6,7 +6,9 @@ import { siteCourseKinds } from '../course/kinds'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { validateExtensionPayload } from '../courses/extensionFile'
 import { linesOf, marksShown, withChange } from '../lesson/parts/code/lines'
+import { difference } from '../lesson/parts/code/Output'
 import { Tests } from '../lesson/parts/code/Tests'
+import { setLabEnabled } from '../core/labs'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
 // The editor cannot be fetched here, so these pages also prove that a lesson goes on without it.
@@ -129,5 +131,56 @@ describe('code pages in a lesson', () => {
     await screen.findByTestId('code-input')
     const pieces = [...document.querySelectorAll('.sx-code-pieces button')].map(button => button.textContent)
     expect(pieces.slice(0, 3)).toEqual(['double', 'n', 'return'])
+  })
+})
+
+describe('code with one button', () => {
+  beforeEach(() => { localStorage.clear(); setLabEnabled('oneRunButton', true) })
+  afterEach(() => { setLabEnabled('oneRunButton', false) })
+  const tried = (code: string, got: string): CodeRun => ({
+    code, right: got === '8', note: got === '8' ? '' : 'Multiply.', passed: 0, printed: [], more: false, stopped: null,
+    tests: [{ ok: got === '8', got, wanted: '8', type: 'number', printed: null, stopped: null }, { ok: true, got: '0', wanted: '0', type: 'number', printed: null, stopped: null }],
+  })
+  const verdict = () => screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')
+  const output = () => screen.getByTestId('code-output').textContent
+  const run = () => act(async () => { fireEvent.click(screen.getByTestId('lesson-action')) })
+  const write = async (value: string) => { fireEvent.change(await screen.findByTestId('code-input'), { target: { value } }) }
+
+  it('runs the start without judging it, then shows what is different, then goes on', async () => {
+    ran.mockImplementation((_, code) => tried(code, code.includes('n * 2') ? '8' : code.includes('n + 2') ? '6' : 'undefined'))
+    open('write-code')
+    await screen.findByTestId('code-input')
+    expect(screen.queryByTestId('code-run')).toBeNull()
+    expect(screen.getByTestId('lesson-action').textContent).toBe('Run')
+    expect(output()).toContain('It should give8')
+    await run()
+    expect(output()).toContain('You gotNothing')
+    expect(verdict()).toBeFalsy()
+    await write('function double(n) {\n  return n + 2\n}')
+    await run()
+    expect(output()).toContain('You got6It should be8')
+    expect(verdict()).toBe('wrong')
+    expect(screen.getByTestId('lesson-action').textContent).toBe('Run')
+    await write('function double(n) {\n  return n * 2\n}')
+    await run()
+    expect(verdict()).toBe('right')
+    expect(screen.getByTestId('lesson-action').textContent).toBe('Continue')
+  })
+
+  it('judges nothing when the code could not be run', async () => {
+    ran.mockImplementation(() => { throw new Error('offline') })
+    open('write-code')
+    await write('function double(n) {\n  return n * 2\n}')
+    await run()
+    expect(output()).toContain('Check your connection')
+    expect(verdict()).toBeFalsy()
+    expect(screen.getByTestId('lesson-note').textContent).toBe('')
+  })
+
+  it('marks only the part that is different, and nothing where all of it is', () => {
+    expect(difference('Total: 7', 'Total: 12')).toEqual({ from: 7, got: 8, wanted: 9 })
+    expect(difference('Yes', 'Yes!')).toEqual({ from: 3, got: 3, wanted: 4 })
+    expect(difference('aa', 'aaa')).toEqual({ from: 2, got: 2, wanted: 3 })
+    expect(difference('No', 'Yes!')).toBeNull()
   })
 })

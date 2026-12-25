@@ -144,7 +144,7 @@ export function canDrawPage(kind: string): boolean {
   return sitePageViews.hasPage(kind)
 }
 
-export function pageContext(state: LessonReading, send: (action: LessonAction) => void, host: Pick<PageContext, 'cue' | 'beforeCheck'> = {}): PageContext {
+export function pageContext(state: LessonReading, send: (action: LessonAction) => void, host: Pick<PageContext, 'cue' | 'beforeCheck' | 'press'> = {}): PageContext {
   return {
     ...host,
     answer: {
