@@ -13,7 +13,7 @@ import { Figure } from '../core/figure.js'
 import { markTrouble } from '../core/text.js'
 import { DIVIDE, TIMES, allPlaces, cursorLast, backspace, cursorFits, cursorWords, empty, end, entryLatex, entryWords, home, left, makeFraction, makePower, makeRoot, placeOf, readTyped, right, size, typeChar, asTyped, betweenRows } from './entry.js'
 import type { Cursor, Row, Typed } from './entry.js'
-import { MOST_LETTERS, TROUBLE_WORDS, aboveOrBelow, formTrouble, lettersOf, readEntry, sameForEveryValue, valueAt, valueLatexOf } from './judge.js'
+import { MOST_LETTERS, TROUBLE_WORDS, aboveOrBelow, decimalOf, formTrouble, lettersOf, readEntry, sameForEveryValue, valueAt, valueLatexOf } from './judge.js'
 import type { Form, Node, Point, Same, Value } from './judge.js'
 import { ratioLatex, decimalOfExact } from './exact.js'
 import type { Ratio } from './exact.js'
@@ -606,6 +606,12 @@ export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
   reveal(q, s) {
     const t = cursorLast(q.worked.shown)
     return { entry: t.entry, cursor: t.cursor, tried: s.tried }
+  },
+
+  says(_q, s) {
+    const { node } = readEntry(s.entry)
+    const value = node ? decimalOf(valueAt(node, {})) : NaN
+    return Number.isFinite(value) ? value : null
   },
 
   answerInWords: q => (q.worked.shown.length ? `$${entryLatex(q.worked.shown)}$` : ''),

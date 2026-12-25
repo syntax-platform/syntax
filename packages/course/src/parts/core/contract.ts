@@ -5,6 +5,7 @@
 // answer leads to, or what the screen says about it. The player knows those. One readable object
 // per problem (ProblemReading in problem.ts) holds both halves.
 import type { z } from 'zod'
+import type { Said } from '../../kinds.js'
 
 /** Where a problem stands. The player keeps this; a kind is only told it, to draw itself. */
 export type Standing =
@@ -92,6 +93,8 @@ export interface Kind<Input, State, Value = unknown, InPlay = unknown> {
   reveal(input: Input, state: State): State
   /** The answer in words, as rich text, for the sentence under a shown answer. */
   answerInWords(input: Input): string
+  /** What the answer says, for a picture above to draw. */
+  says?(input: Input, state: State): Said
   /** What to do next, in a few words, while the learner is working. One short line. */
   nextStep(input: Input, state: State): string
   /** Every sentence a verdict could carry, so the player can keep room for the longest. */

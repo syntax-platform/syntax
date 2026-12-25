@@ -1,0 +1,42 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { NumberLine } from '@syntax-platform/course'
+import { withDoc } from '../courses/fromDoc'
+import { CourseRemakePage } from '../pages/CourseRemakePage'
+
+const line: NumberLine = { type: 'number-line', low: -5, high: 6, step: 1, marks: [{ at: -3, name: 'Dawn' }, { at: 4, name: 'Noon' }], hop: { from: -3, to: 4 } }
+const choices = [['a', '1 degree'], ['b', '4 degrees'], ['c', '7 degrees']].map(([id, label]) => ({ id, label, hint: 'Start at dawn.' }))
+const page = { id: 'warmer', kind: 'choose-one', before: [{ figure: line }], input: { prompt: 'How much warmer did it get?', choices, answer: 'c', why: 'Three to zero, then four.' } }
+
+const open = () => render(<CourseRemakePage onBack={() => {}} courseId="line" lessonId="one" onNavigate={vi.fn()} course={withDoc({
+  id: 'line', name: 'Line', subject: 'Maths', author: 'Syntax', quietLine: 'A line.',
+  cover: { hue: 'blue', art: 'arc', description: 'An arc' }, lessons: [{ id: 'one', name: 'One', pages: [page] }],
+  progress: { completedLessonIds: [], lastOpenedLessonId: null, lastOpenedAt: null, finishedAt: null }, addedAt: 1, enabled: true, isSample: false,
+})} />)
+const picture = () => screen.getByTestId('number-line')
+const heard = () => picture().querySelector('[role="status"]')!.textContent
+const piece = () => picture().querySelector<HTMLElement>('.sx-line-piece:not([data-gone])')
+const pick = (id: string) => fireEvent.click(screen.getByTestId(`page-choice-${id}`))
+const press = () => fireEvent.click(screen.getByTestId('lesson-action'))
+
+describe('A picture above a question', () => {
+  afterEach(() => { cleanup(); localStorage.clear() })
+
+  it('draws an answer once it is checked, and never before', () => {
+    open()
+    pick('a')
+    expect(piece()).toBeNull()
+    expect(heard()).toBe('')
+    press()
+    expect(piece()!.textContent).toBe('1')
+    expect(picture().dataset.look).toBe('again')
+    expect(heard()).toBe('A hop of 1 from Dawn lands on −2, 6 short of Noon.')
+    press()
+    expect(piece()).toBeNull()
+    pick('c')
+    press()
+    expect(picture().dataset.look).toBe('right')
+    expect(piece()!.textContent).toBe('7')
+    expect(heard()).toBe('A hop of 7 from Dawn lands on Noon.')
+  })
+})
