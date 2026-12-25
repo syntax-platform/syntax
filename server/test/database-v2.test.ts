@@ -160,6 +160,7 @@ it('migrates 0012 production-like data to Database v2 with zero data loss, real 
     await execMigration(client, '0013_database_v2')
     await execMigration(client, '0014_progress_cleared_at')
     await execMigration(client, '0015_admin')
+    await execMigration(client, '0017_course_level')
 
     const db = drizzle(client, { schema }) as unknown as Db
 
@@ -357,6 +358,7 @@ it('odd old values never stop the migration: the good parts move and the row sta
     await execMigration(client, '0013_database_v2')
     await execMigration(client, '0014_progress_cleared_at')
     await execMigration(client, '0015_admin')
+    await execMigration(client, '0017_course_level')
     const db = drizzle(client, { schema }) as unknown as Db
     const read = await readLearnerProgress(db, 'odd')
     assert.deepEqual(read.library, ['b', 'a'])

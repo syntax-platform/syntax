@@ -75,7 +75,7 @@ export async function readPublicProfile(db: Db, makerId: string) {
   const latest = await db
     .selectDistinctOn([releases.docId], {
       id: releases.docId, name: releases.name, description: releases.description, lessons: releases.lessons,
-      picture: releases.picture, colour: releases.colour, subject: releases.subject,
+      picture: releases.picture, colour: releases.colour, level: releases.level, subject: releases.subject,
       number: releases.number, publishedAt: releases.publishedAt,
     })
     .from(releases)

@@ -120,6 +120,13 @@
       "when": 1798071600000,
       "tag": "0016_course_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798221600000,
+      "tag": "0017_course_level",
+      "breakpoints": true
     }
   ]
 }

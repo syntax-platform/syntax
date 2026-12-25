@@ -1,6 +1,7 @@
 // The one door for the course server's actions (packages/course/src/actions.ts). HTTP comes in here,
 // and the MCP does too: the input is checked against the action's schema, the caller's channel and
 // role on the course are checked, then the action's work runs. Nothing else decides who may do what.
+import { besideCourse, withLevel } from '@syntax-platform/course'
 import { ACTIONS, ROLES, type ActionName, type Role } from '@syntax-platform/course/actions'
 import * as courses from './courses.ts'
 import type { Actor, Done, Fail } from './courses.ts'
@@ -12,6 +13,7 @@ import { leftToWrite, planCourse, writeLesson } from './plans.ts'
 import { noteAsked, readSession } from './notes.ts'
 import { clearLearnerProgress, readLearnerProgress, syncLearnerProgress } from './progress.ts'
 import { allowPublish, publishAllowed, publishCourse, unpublishCourse } from './releases.ts'
+import { courseForCard, lessonForCard } from './tools.ts'
 import { deleteAccount } from './users.ts'
 import { GUIDE_TOPICS } from '@syntax-platform/course/directions'
 import { laidOutOps } from '@syntax-platform/course/plan'
@@ -49,12 +51,13 @@ async function live(db: Db, courseId: string) {
 
 const WORK: Record<ActionName, Work> = {
   list_courses: async (db, _caller, actor) => answer({ courses: await courses.listCourses(db, actor.id) }),
-  read_course: async (db, _caller, _actor, { courseId }, role) => {
+  read_course: async (db, _caller, actor, { courseId, knows }, role) => {
     const row = await live(db, courseId)
     if (!row) return removed()
     const maker = await courses.makerForOwner(db, row.ownerId)
+    const { course, level } = besideCourse(row.document)
     return answer({
-      id: row.id, version: row.version, course: row.document, role, linkAccess: row.linkAccess,
+      id: row.id, version: row.version, course: actor ? courseForCard(course, actor) : course, ...(knows && level ? { level } : {}), role, linkAccess: row.linkAccess,
       status: row.listed ? 'published' : 'draft', listed: row.listed, publishedVersion: row.publishedVersion, maker,
     })
   },
@@ -72,7 +75,8 @@ const WORK: Record<ActionName, Work> = {
       const locked = await checkLessonUnlocked(db, row.id, lessonId, row.document, actor.id, false)
       if (locked) return locked
     }
-    return settle(courses.lessonOf(row.document, row.version, lessonId))
+    const read = courses.lessonOf(row.document, row.version, lessonId)
+    return settle(read.ok ? { ...read, ...lessonForCard(read.lesson, actor) } : read)
   },
   list_kinds: (_db, _caller, actor) => answer(courses.kindList(actor)),
   // The skills, for the AI apps that do not read skills. With no topic: how to change a course, because plan_course hands
@@ -89,13 +93,13 @@ const WORK: Record<ActionName, Work> = {
   check_course: (_db, _caller, actor, { course }) => answer(courses.checkWholeCourse(course, actor)),
   plan_course: async (db, _caller, actor, input) => settle(await planCourse(db, actor, input as Parameters<typeof planCourse>[2])),
   write_lesson: async (db, _caller, actor, input) => settle(await writeLesson(db, actor, input as Parameters<typeof writeLesson>[2])),
-  create_course: async (db, _caller, actor, { course, asked, requestId }) => {
-    const done = await courses.createCourse(db, actor, course, requestId)
+  create_course: async (db, _caller, actor, { course, level, asked, requestId }) => {
+    const done = await courses.createCourse(db, actor, withLevel(course, level), requestId)
     if (done.ok) await noteAsked(db, done.id, actor, done.version, asked)
     return settle(done)
   },
   edit_course: async (db, _caller, actor, { courseId, ops, baseVersion, summary, asked, requestId }) => {
-    const done = await courses.applyCourseOps(db, courseId, actor, laidOutOps(ops), baseVersion, summary, requestId)
+    const done = await courses.applyCourseOps(db, courseId, actor, laidOutOps(ops, actor.kind !== 'person'), baseVersion, summary, requestId)
     if (done.ok) await noteAsked(db, courseId, actor, done.version, asked)
     return settle(done)
   },

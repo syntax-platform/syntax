@@ -33,6 +33,8 @@ export interface SiteCourse {
   id: string
   name: string
   subject: string | null
+  /** Who it is for, in the words on the screen: "High School". */
+  level?: string | null
   /** The maker's name to show. Empty when nobody is named. */
   author: string
   /** The account that made it. Null when only the file says who did. */

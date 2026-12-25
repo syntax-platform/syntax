@@ -1,7 +1,7 @@
 // What makes a course poor to learn from, found by reading it. checkCourse says whether a course works; this
 // says whether it teaches. An AI's course is refused for these, each with a sentence that says how to fix it.
 // A person's own course never is.
-import { askedTwice, certainFaults } from './certain.js'
+import { answerOf, askedAgain, askedTwice, certainFaults, onlyPress, pointsBack, TIMES_ASKED } from './certain.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
 import { claimTrouble } from './figures/bar-claim.js'
 import { assemble, fillOfKey, shapeOf, type BuildFromTilesInput } from './parts/build-from-tiles/declaration.js'
@@ -9,20 +9,22 @@ import { lineTrouble } from './figures/number-line.js'
 import type { KindRegistry } from './kinds.js'
 import { lostMarks } from './kinds/passage.js'
 import type { Problem } from './problems.js'
-import { saidIn, wordCount } from './said.js'
+import { ALL_OFFERED, somethingToMake, wordsFor, type Offers } from './offered.js'
+import { saidIn, TELLING, wordCount } from './said.js'
 
 export const craftFixes = {
   'reading-run': 'Put a page to do after the first or second of them, so the learner uses each thing as they meet it.',
   'reading-most': 'Add pages where the learner uses what was just explained.',
-  'reading-long': 'Say one thing on this page, in two or three short sentences. Give the next thing its own page after a question, or leave it out.',
+  'reading-long': 'Say what it is and why, about the case they just did, and stop there. Give the next thing a page to do.',
   'page-heavy': 'Shorten the choices to a few words each, and the question to one sentence. A text to read goes on a page of its own before the questions.',
   'mark-not-there': 'Copy the words of "mark" exactly from the passage page before it, or leave "mark" out.',
-  'reading-list': 'Ask with it instead: match-pairs for names and meanings, put-in-order for steps, choose-many for what belongs.',
+  'reading-list': 'Ask with it instead, one question for what matters most. For names and meanings there is match-pairs; for steps, put-in-order; for what belongs, choose-many.',
   'nothing-to-do': 'Add pages where the learner answers, builds, orders or moves something.',
-  'only-choosing': 'Let the learner make something in this lesson: put-in-order for lines or steps, keypad for a value to work out, or another page where the answer is built.',
-  'one-kind-only': 'Change some to another kind: put-in-order for steps or lines of code, match-pairs, keypad for a number to work out, plot, change-and-see, solve-clues, write-code.',
+  'only-choosing': 'Let the learner make the answer on some of them: {makes}.',
+  'one-kind-only': 'Change some to another kind: {makes}.',
   'asks-about-the-text': 'Ask about the thing itself, with a case the learner has not seen.',
-  'not-on-the-page': 'Put it in "before" again, changed as the question says. The learner sees one page at a time.',
+  'not-on-the-page': 'Put the thing itself, or its number, in "before" on this page. The learner sees one page at a time.',
+  'only-press': 'Leave the answer out of the question, and ask for something they have to find out from what they see.',
   'code-not-shown': 'Put the code above the question: "before": [{ "figure": { "type": "code", "language": "...", "code": "..." } }], beside "input".',
   'about-the-course': 'Leave the course out of it. Ask about the subject, or start teaching it.',
   'sends-away': 'Keep the learner here: show the code or the thing, and ask about it. They can try it elsewhere afterwards.',
@@ -30,7 +32,7 @@ export const craftFixes = {
   'hint-gives-answer': 'Point at what to look at. The learner still has to find the answer.',
   'no-reason': 'Add "why": one or two sentences on why the right answer is right.',
   'starts-telling': 'Start with a question. Put the scene or the code of this page in its "before", and ask something that looking at it answers.',
-  'only-picks': 'Turn one or two of the questions into fill-gaps, so the learner writes part of it from tiles.',
+  'only-picks': 'Turn one or two of the questions into fill-gaps, so the learner writes part of it from tiles. For a program, write-code does it too.',
   'one-mould': 'Build this lesson another way: start with a broken example, a number to work out, or something to put together, and end on another kind.',
   'false-sum': 'Work it out again, then put right every number on this page that came from it.',
   'wrong-reply': 'Say what really gives this answer, or put the answer that mistake gives.',
@@ -41,12 +43,12 @@ export const craftFixes = {
   'answers-unalike': 'Write them all the same way: only the numbers, with the unit in the question, or the unit on every one.',
   'picture-false': 'Change the numbers of the line or its hop until the right answer lands where the question asks and every wrong one lands on the line.',
   'picture-claim': 'Write in "shows" what that answer claims about the bars, so that the right one is true and a wrong one is not, or leave "shows" out.',
+  'kind-not-offered': 'Send this page whole as another kind: {asks}.',
   'crowded-name': 'Name what happens in it, one thing: "Stop One Early". If it holds several subjects, make each its own lesson.',
 }
 type Code = keyof typeof craftFixes
 
-/** The most words on a page of reading, code left out: one idea with its example. */
-export const READING_WORDS = 70
+/** The most words on a page of reading, code left out: one idea explained whole, with its example. */
 /** The most words on a page that asks something, choices included. */
 export const ASKING_WORDS = 95
 /** Of a lesson's pages, the share that may be only for reading. Explaining is not the fault: the course its learner
@@ -136,7 +138,7 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
     const items = body.match(LIST_LINE)?.length ?? 0
     if (items >= 3 && (page.kind === 'text' || items > body.split('\n').filter(line => line.trim()).length / 2)) found.push({ code: 'reading-list', field, message: `This is a list of ${items} things to read. Nobody learns from a list they only look at.` })
     const long = wordCount(body)
-    if (page.kind === 'text' && long > READING_WORDS) found.push({ code: 'reading-long', field: 'body', message: `This is ${long} words to read, and ${READING_WORDS} is the most.` })
+    if (page.kind === 'text' && long > TELLING.everMost) found.push({ code: 'reading-long', field: 'body', message: `This is ${long} words to read, and ${TELLING.everMost} is the most.` })
     if (ABOUT_THE_COURSE.test(body)) found.push({ code: 'about-the-course', field, message: 'This talks about the course instead of the subject.' })
     if (SENDS_AWAY.test(body)) found.push({ code: 'sends-away', field, message: 'This sends the learner out of the lesson to work somewhere else.' })
     return found
@@ -153,8 +155,11 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
   const heavy = page.kind === 'read-code' ? 0 : wordCount(saidIn(page))
   if (heavy > ASKING_WORDS) found.push({ code: 'page-heavy', field: 'prompt', message: `This page is ${heavy} words to read before answering, and ${ASKING_WORDS} is the most.` })
 
-  if (page.kind !== 'plot' && !page.before?.length && FROM_BEFORE.test(prompt)) found.push({ code: 'not-on-the-page', field: 'prompt', message: 'This asks about something from an earlier page, and it is not on this one.' })
+  const back = pointsBack(page)
+  if (back) found.push({ code: 'not-on-the-page', field: 'prompt', message: `"${back}" points to something the learner can no longer see.` })
+  else if (page.kind !== 'plot' && !page.before?.length && FROM_BEFORE.test(prompt)) found.push({ code: 'not-on-the-page', field: 'prompt', message: 'This asks about something from an earlier page, and it is not on this one.' })
 
+  if ((page.kind === 'choose-one' || page.kind === 'keypad') && onlyPress(prompt, answerOf(page))) found.push({ code: 'only-press', field: 'prompt', message: `This tells them to press "${answerOf(page)}", and that is the answer.` })
   if (page.kind === 'choose-one' || page.kind === 'choose-many') {
     const right = new Set<string>(page.kind === 'choose-one' ? [input.answer] : input.answers)
     const choices = input.choices as Choice[]
@@ -199,18 +204,18 @@ export function sameWay(earlier: readonly LessonDoc[], lesson: LessonDoc): strin
 
 /** What only a new lesson is held to, so a small change to somebody's own lesson is never refused for it. */
 const NEW_LESSON = new Set<string>(['starts-telling', 'only-picks', 'one-mould', 'crowded-name'])
-function newLessonProblems(lesson: LessonDoc, earlier: readonly LessonDoc[]): { code: Code; page?: number; message: string }[] {
+function newLessonProblems(lesson: LessonDoc, earlier: readonly LessonDoc[], offers: Offers): { code: Code; page?: number; message: string }[] {
   const { pages, name } = lesson
   const found: { code: Code; page?: number; message: string }[] = []
   if (isCrowdedName(name) || NUMBERED.test(name)) found.push({ code: 'crowded-name', message: `"${name}" is a ${NUMBERED.test(name) ? 'numbered heading' : 'list of subjects'}, not a lesson.` })
   if (pages.length >= 3 && pages[0]!.kind === 'text') found.push({ code: 'starts-telling', page: 0, message: 'The lesson starts by telling, and the learner has not tried anything yet.' })
-  if (pages.filter(showsCode).length >= 2 && !pages.some(writesCode)) found.push({ code: 'only-picks', message: 'The learner looks at code in this lesson, and never writes any.' })
+  if (pages.filter(showsCode).length >= 2 && !pages.some(writesCode) && (offers.get('fill-gaps') || offers.get('write-code'))) found.push({ code: 'only-picks', message: 'The learner looks at code in this lesson, and never writes any.' })
   const same = sameWay(earlier, lesson)
   if (same) found.push({ code: 'one-mould', message: same })
   return found
 }
 
-function lessonProblems(lesson: LessonDoc): { code: Code; page?: number; message: string }[] {
+function lessonProblems(lesson: LessonDoc, offers: Offers): { code: Code; page?: number; message: string }[] {
   const { pages } = lesson
   const found: { code: Code; page?: number; message: string }[] = []
   const reading = pages.filter(isReading).length
@@ -221,25 +226,28 @@ function lessonProblems(lesson: LessonDoc): { code: Code; page?: number; message
     // A page that names the idea often stands between, and the same question after it is still the same question.
     const asked = pages.slice(Math.max(0, i - 2), i).reverse().find(one => askedTwice(one, page))
     if (asked) found.push({ code: 'asked-twice', page: i, message: `This asks what the page ${asked === pages[i - 1] ? '' : 'but one '}before it asked, and the learner has just done that.` })
+    else if (askedAgain(pages.slice(0, i), page)) found.push({ code: 'asked-twice', page: i, message: `This asks the same a ${TIMES_ASKED + 1}th time, with other numbers.` })
   })
   if (pages.length >= 3 && !doing.length) found.push({ code: 'nothing-to-do', message: `"${lesson.name}" has ${pages.length} pages and nothing for the learner to do.` })
   else if (pages.length >= 4 && reading / pages.length > READING_SHARE) found.push({ code: 'reading-most', message: `${reading} of the ${pages.length} pages of "${lesson.name}" are only for reading.` })
+  if (!somethingToMake(offers)) return found
   if (doing.length >= 4 && doing.every(page => page.kind === 'choose-one')) found.push({ code: 'one-kind-only', message: `All ${doing.length} questions in "${lesson.name}" are choose-one.` })
   else if (doing.length >= 4 && doing.every(page => ONLY_CHOOSING.has(page.kind))) found.push({ code: 'only-choosing', message: `The learner only picks answers in "${lesson.name}".` })
   return found
 }
 
 /** Every reason this course would be poor to learn from. The course has passed checkCourse. */
-export function craftProblems(course: Pick<CourseDoc, 'lessons'>, kinds: KindRegistry): Problem[] {
-  const problem = (at: string, code: Code, message: string): Problem => ({ at, code, message, fix: craftFixes[code] })
+export function craftProblems(course: Pick<CourseDoc, 'lessons'>, kinds: KindRegistry, offers: Offers = ALL_OFFERED): Problem[] {
+  const problem = (at: string, code: Code, message: string): Problem => ({ at, code, message, fix: wordsFor(craftFixes[code], offers) })
   return course.lessons.flatMap((lesson, li) => [
-    ...[...newLessonProblems(lesson, course.lessons.slice(0, li)), ...lessonProblems(lesson)].map(({ code, page, message }) => problem(`lessons[${li}]${page === undefined ? '' : `.pages[${page}]`}`, code, message)),
+    ...[...newLessonProblems(lesson, course.lessons.slice(0, li), offers), ...lessonProblems(lesson, offers)].map(({ code, page, message }) => problem(`lessons[${li}]${page === undefined ? '' : `.pages[${page}]`}`, code, message)),
+    ...lesson.pages.flatMap((page, pi) => (offers.get(page.kind) ? [] : [problem(`lessons[${li}].pages[${pi}]`, 'kind-not-offered', `New pages are not made as ${page.kind}.`)])),
     ...lesson.pages.flatMap((page, pi) => pageProblems(page, kinds).map(({ code, field, message }) => problem(`lessons[${li}].pages[${pi}].${field === 'before' ? field : `input.${field}`}`, code, message))),
   ])
 }
 
 /** The new reasons an edit brings, by lesson and page rather than position, so old ones never block an edit. */
-export function craftProblemsAdded(before: CourseDoc, after: CourseDoc, kinds: KindRegistry): Problem[] {
+export function craftProblemsAdded(before: CourseDoc, after: CourseDoc, kinds: KindRegistry, offers: Offers = ALL_OFFERED): Problem[] {
   const keyOf = (course: CourseDoc, { at, code }: Problem) => {
     const [, li, pi] = /^lessons\[(\d+)\](?:\.pages\[(\d+)\])?/.exec(at)!
     const lesson = course.lessons[Number(li)]!
@@ -256,8 +264,8 @@ export function craftProblemsAdded(before: CourseDoc, after: CourseDoc, kinds: K
   }
   const had = new Set(before.lessons.map(lesson => lesson.id))
   const ofOld = ({ at, code }: Problem) => NEW_LESSON.has(code) && had.has(after.lessons[Number(/\d+/.exec(at)![0])]!.id)
-  const known = new Set(craftProblems(before, kinds).map(problem => keyOf(before, problem)))
-  return craftProblems(after, kinds).filter(problem => !known.has(keyOf(after, problem)) && !ofOld(problem) && !better(problem))
+  const known = new Set(craftProblems(before, kinds, offers).map(problem => keyOf(before, problem)))
+  return craftProblems(after, kinds, offers).filter(problem => !known.has(keyOf(after, problem)) && !ofOld(problem) && !better(problem))
 }
 
 /**

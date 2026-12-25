@@ -1,6 +1,6 @@
 // One typed client for Create once connected: listing, reading, renaming, editing words, publishing,
 // unpublishing, removing with undo, and reading a maker's public profile from Syntax's course server.
-import type { CourseDoc } from '@syntax-platform/course'
+import { besideCourse, withLevel, type CourseDoc } from '@syntax-platform/course'
 import { getSiteAccount } from '../../account'
 import { openAccountLiveRoom, type LiveRoom } from '../../ai/liveRoom'
 import type { Activity, AiConnection, ProblemKind, Result } from '../../ai/types'
@@ -225,9 +225,9 @@ export async function readMadeCourseById(courseId: string): Promise<Result<MadeC
   if (!serverUrl()) return { ok: false, why: 'not-set-up', say: 'This copy of Syntax has no course server yet.' }
   if (!getSiteAccount()) return { ok: false, why: 'signed-out', say: 'Sign in to open or publish this course.' }
 
-  const reply = await callAction('read_course', { courseId })
+  const reply = await callAction('read_course', { courseId, knows: 'level' })
   if (!reply.ok) return { ok: false, why: reply.why, say: reply.say }
-  const doc = reply.value.course as unknown as CourseDoc
+  const doc = withLevel(reply.value.course as unknown as CourseDoc, reply.value.level)
   const listed = reply.value.status === 'published' || reply.value.listed
   return {
     ok: true,
@@ -255,9 +255,9 @@ export async function readMadeCourseDoc(course: MadeCourse): Promise<Result<Cour
   if (course.doc) return { ok: true, value: course.doc }
   if (devBridge?.active()) return devBridge.readDoc(course)
   if (course.serverId) {
-    const reply = await callAction('read_course', { courseId: course.serverId })
+    const reply = await callAction('read_course', { courseId: course.serverId, knows: 'level' })
     if (!reply.ok) return { ok: false, why: reply.why, say: reply.say }
-    return { ok: true, value: reply.value.course as unknown as CourseDoc }
+    return { ok: true, value: withLevel(reply.value.course as unknown as CourseDoc, reply.value.level) }
   }
   return { ok: false, why: 'failed', say: 'This course has no pages yet.' }
 }
@@ -311,7 +311,7 @@ export async function saveCourseWords(course: MadeCourse, nextDoc: CourseDoc): P
     const reply = await callAction('edit_course', {
       courseId: course.serverId,
       baseVersion: course.version,
-      ops: [{ op: 'course.replace', args: { course: nextDoc } }],
+      ops: [{ op: 'course.replace', args: { course: besideCourse(nextDoc).course } }],
       summary: 'Edited words in Syntax Create',
     })
     if (!reply.ok) return { ok: false, why: reply.why, say: reply.say }
