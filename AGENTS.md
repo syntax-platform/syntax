@@ -125,8 +125,8 @@ Most code changes do not need a documentation update. Agents can read the code.
 - `courses/` - Built-in official courses synced by `scripts/courses.mjs`.
 - `website/` - Astro landing site and changelog.
 - `docs/` - Learner, author, and operations guides (`docs/running/`).
-- `plan/` - [plan/VISION.md](plan/VISION.md) and [plan/DECISIONS.md](plan/DECISIONS.md) (what still binds, and why). `plan/archive/` holds only what the review service reads.
-- `.claude/skills/` (mirrored at `.agents/skills/`) - Project skills (`deploy-syntax`, `test-syntax`, `test-syntax-phone`, `review-a-change`, `council`, `record-feature-clip`, `launch-video`), Syntax-specific guides to our hosting (`clerk`, `railway`, `cloudflare-pages`), and the official vendor skills unchanged: Clerk (`clerk-cli`, `clerk-react-patterns`, `clerk-custom-ui`, `clerk-mcp-server`, `clerk-testing`), Railway (`use-railway`), and Cloudflare (`wrangler`, `frameworks-on-cloudflare`).
+- `plan/` - [plan/VISION.md](plan/VISION.md) and [plan/DECISIONS.md](plan/DECISIONS.md) (what still binds, and why).
+- `.claude/skills/` (mirrored at `.agents/skills/`) - Project skills (`deploy-syntax`, `test-syntax`, `test-syntax-phone`, `council`, `record-feature-clip`, `launch-video`), Syntax-specific guides to our hosting (`clerk`, `railway`, `cloudflare-pages`), and the official vendor skills unchanged: Clerk (`clerk-cli`, `clerk-react-patterns`, `clerk-custom-ui`, `clerk-mcp-server`, `clerk-testing`), Railway (`use-railway`), and Cloudflare (`wrangler`, `frameworks-on-cloudflare`).
 
 ### Docs and entry points by area
 
