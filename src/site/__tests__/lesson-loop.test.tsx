@@ -152,7 +152,7 @@ describe('lesson loop', () => {
     render(<CourseRemakePage onBack={() => {}} courseId="loop-course" lessonId="one" course={sample} onNavigate={vi.fn()} />)
     fireEvent.click(screen.getByTestId('lesson-action'))
     fireEvent.click(screen.getByTestId('lesson-action'))
-    expect(screen.getByRole('heading', { name: /^Lesson Finished/ })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /Lesson Finished$/ })).toBeTruthy()
     expect(screen.getByTestId('lesson-action').textContent).toBe('Next Lesson')
   })
 
@@ -178,7 +178,7 @@ describe('lesson loop', () => {
 
     it('says the name of the lesson, and the words it gave, three at most and each once', () => {
       const end = play([names], 0)
-      expect(screen.getByRole('heading', { name: 'Lesson Finished First try' })).toBeTruthy()
+      expect(screen.getByRole('heading', { name: 'First try Lesson Finished' })).toBeTruthy()
       expect([...end.querySelectorAll('li')].map(one => one.textContent)).toEqual(['variable', 'for loop', 'type'])
     })
 

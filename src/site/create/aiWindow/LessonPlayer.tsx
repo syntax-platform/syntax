@@ -106,7 +106,7 @@ export function LessonPlayer({
     pageArrives(column.current)
     // Only a person already in the lesson is moved with it: a chat's own typing is never interrupted.
     if (!root.current?.contains(document.activeElement)) return
-    const target = column.current?.querySelector<HTMLElement>('.sx-page-settings, .sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, .sx-leaf[data-open], h1') ?? column.current
+    const target = column.current?.querySelector<HTMLElement>('.sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, .sx-leaf[data-open], h1') ?? column.current
     if (target && !target.hasAttribute('tabindex')) target.tabIndex = -1
     target?.focus({ preventScroll: true })
   }, [pageKey])
@@ -231,7 +231,7 @@ export function LessonPlayer({
                     {end ? <button type="button" className="sx-lesson-quiet" onClick={end.press}>{end.label}</button> : null}
                   </p>
                 ) : null}
-                {reading.repeat ? <p className="sx-lesson-task">One more go at this</p> : null}
+                {reading.repeat ? <p className="sx-sr">One more go at this</p> : null}
                 <WhenBroken key={`${pageKey}${showWas ? '-was' : ''}`} then={cannotDraw}>
                 <PassageCard pages={pages} page={page} onOpen={open} />
                 {old && showWas ? (

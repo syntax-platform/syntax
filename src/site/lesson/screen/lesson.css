@@ -69,7 +69,7 @@
 }
 .sx-lesson-column { width: 100%; max-width: var(--lesson-w); margin: auto; }
 .sx-lesson-column:has(.sx-lesson-wide, .sx-lesson-view) { max-width: var(--lesson-wide); }
-.sx-lesson-column :is(.sx-page-settings, .sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, h1):focus { outline: none; }
+.sx-lesson-column :is(.sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, h1):focus { outline: none; }
 .sx-lesson-column:focus { outline: none; }
 /* Code needs longer lines than words do. */
 .sx-lesson-column:has(.sx-code-page) { max-width: 720px; }
@@ -77,10 +77,7 @@
 /* It grows as it is written, so it hangs from the top instead of moving about the middle. */
 .sx-lesson-column:has(.sx-code-write) { max-width: 1080px; margin-top: 0; }
 @media (min-width: 1000px) { .sx-lesson-column:has(.sx-code-write) { margin-top: clamp(20px, 6vh, 64px); } }
-.sx-lesson-task { margin: 0 0 8px; color: var(--sx-ink-muted); font-size: var(--read); line-height: 1.5; font-weight: 500; text-align: center; }
 .sx-lesson-page { container-type: inline-size; display: flex; flex-direction: column; gap: var(--lesson-between); }
-/* A setting the page brings stands as close to its question as one written with it. */
-.sx-lesson-page > .sx-page-settings:nth-last-child(2) { margin-bottom: calc(10px - var(--lesson-between)); }
 
 /* ---- The shelf: one solid band across the foot of the frame, in the verdict's colour ---- */
 .sx-lesson-shelf {

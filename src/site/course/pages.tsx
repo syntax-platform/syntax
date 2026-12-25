@@ -2,7 +2,7 @@ import { useLab } from '../core/labs'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput, type PassageInput,
   type LessonAction, type LessonReading, type Said, type SaidOne, type PartName, knownTo, litPicture, pictureReply } from '@syntax-platform/course'
-import { Above, Question, Setting, type AboveParts } from '../lesson/parts/core/Question'
+import { Above, Facts, NOTHING_ABOVE, Question, type AboveParts } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
 import { AnswerTile, pairing, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { stacked } from '../lesson/parts/core/fractions'
@@ -39,8 +39,13 @@ export type { PageAnswer, PageContext } from './pageTypes'
 
 function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
   const input = page.input as TextInput
-  const { before = [] } = page
-  const title = input.title ? <h2 className="sx-page-title"><Rich text={input.title} /></h2> : null
+  const before = (page.before ?? []).filter(item => !('text' in item))
+  const title = (
+    <>
+      {input.title ? <h2 className="sx-page-title"><Rich text={input.title} /></h2> : null}
+      <Paragraphs text={wordsIn(page.before)} />
+    </>
+  )
   if (input.parts) {
     const lights = litPicture(before)
     return (
@@ -61,7 +66,7 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
   )
 }
 
-/** Setting and question are separate paragraphs. A new line in the file starts a new one. */
+/** A new line in the file starts a new paragraph. */
 function Paragraphs({ text }: { text: string }) {
   return <>{text.split(/\n+/).filter(line => line.trim()).map((line, index) => <p key={index}><Rich text={line} /></p>)}</>
 }
@@ -134,7 +139,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
 
   return (
     <div className="sx-page-choose" data-testid="page-choose-one" data-figure={figures.length && !seen ? '' : undefined}>
-      <Question id={id} text={input.prompt} before={before.flatMap(item => ('text' in item ? [item.text] : [])).join('\n')} />
+      <Question id={id} text={input.prompt} before={wordsIn(before)} />
       {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} data-low={low || undefined} data-answers={answers || undefined} style={{ '--rows': input.choices.length, '--code-letters': lines.length ? Math.max(12, ...lines.map(line => line.length)) : undefined } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} />)}</div> : null}
       <div ref={group} className={pair['data-pair'] || seen ? 'sx-page-choices' : 'sx-page-choices sx-lesson-rows'} {...pair} style={{ ...pair.style, ...glad }} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
@@ -245,7 +250,7 @@ function useOwnFirst(evaluation: PageAnswer['evaluation'], drawable: boolean): b
 
 function Content({ item, drawn }: { item: PageContent; drawn: Drawn }) {
   const [answer, setAnswer] = useState<PageAnswer>({ evaluation: 'unsubmitted' })
-  if ('text' in item) return <div className="sx-page-settings"><Setting text={item.text} /></div>
+  if ('text' in item) return <Facts text={item.text} />
   if ('motion' in item) return (
     <div data-testid="page-graph"><DesignedGraph id={item.motion} /></div>
   )
@@ -255,13 +260,15 @@ function Content({ item, drawn }: { item: PageContent; drawn: Drawn }) {
     if (figure.type === 'program') return <PartTokens><ProgramView figure={figure} lit={drawn.lit} /></PartTokens>
     return figure.type === 'number-line' ? <NumberLineView line={figure} {...drawn} /> : <PartTokens><FigureView figure={figure} {...drawn} /></PartTokens>
   }
-  return <PlotPage raw={item.plot} context={{ answer, setAnswer }} />
+  return <Above value={NOTHING_ABOVE}><PlotPage raw={item.plot} context={{ answer, setAnswer }} /></Above>
 }
 
 /** Something to look at, which takes all the room there is. Code is read, and is as tall as its lines. */
 const isSeen = (item: PageContent) => 'picture' in item || ('figure' in item && item.figure.type !== 'code' && item.figure.type !== 'program')
 
-/** What a page puts before its question, for `Question` to place: its words as a setting, and its picture under it. */
+const wordsIn = (items: readonly PageContent[] = []) => items.flatMap(item => ('text' in item ? [item.text] : [])).join('\n')
+
+/** What a page puts before its question, for `Question` to place: its words with it, and its picture under it. */
 function aboveOf(page: PageDoc, context: PageContext): AboveParts {
   const { figure } = page.input as { figure?: Extract<PageContent, { figure: unknown }>['figure'] }
   const items: PageContent[] = [...page.before ?? [], ...(figure ? [{ figure }] : [])]
@@ -269,7 +276,7 @@ function aboveOf(page: PageDoc, context: PageContext): AboveParts {
   const all = drawnAnswer(page, context)
   const drawn = page.kind === 'fill-gaps' ? { ...all, said: knownTo(page, all.said) } : all
   return {
-    words: items.flatMap(item => ('text' in item ? [item.text] : [])).join('\n'),
+    words: wordsIn(items),
     picture: pictures.length ? <div className={pictures.some(isSeen) ? 'sx-page-view sx-lesson-view' : 'sx-page-read'}>{pictures.map((item, i) => <Content key={i} item={item} drawn={drawn} />)}</div> : null,
   }
 }
@@ -279,10 +286,12 @@ export function renderPage(page: PageDoc, context: PageContext): ReactNode {
   const drawing = canDrawPage(page.kind) ? DRAWINGS[page.kind] : undefined
   if (drawing?.placesBefore) return drawing.draw(page, context)
   if (drawing?.asks) return <Above value={aboveOf(page, context)}>{drawing.draw(page, context)}</Above>
+  // A kind without a question of its own to put them in has its words as they stand.
+  const words = drawing && page.kind !== 'passage' ? wordsIn(page.before) : ''
   return (
     <>
-      {page.before?.map((item, i) => <Content key={i} item={item} drawn={drawnAnswer(page, context)} />)}
-      {drawing ? drawing.draw(page, context) : (
+      {page.before?.map((item, i) => ('text' in item && words ? null : <Content key={i} item={item} drawn={drawnAnswer(page, context)} />))}
+      {drawing ? <Above value={{ words, picture: null }}>{drawing.draw(page, context)}</Above> : (
         <p className="sx-page-note" role="status">
           This page is a "{page.kind}" page, which this version of Syntax cannot show yet. Continue to the next page.
         </p>

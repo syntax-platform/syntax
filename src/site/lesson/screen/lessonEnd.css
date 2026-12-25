@@ -71,10 +71,10 @@
   text-wrap: balance;
 }
 
-/* What happened stands small over the lesson's own name, which is what the learner can now answer. */
+/* The lesson's own name is what the learner can now answer. What happened stands small under it. */
 .sx-lesson-end h1 > small {
   display: block;
-  margin-bottom: 6px;
+  margin-top: 6px;
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0;

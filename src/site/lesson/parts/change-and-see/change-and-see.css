@@ -126,11 +126,9 @@
 /* With room for it, what follows stands beside the question, as a graph does. */
 @container (min-width: 860px) {
   .sx-see { display: grid; grid-template: 'say results' 1fr 'controls results' 1fr / minmax(0, 1fr) minmax(0, 1.2fr); gap: 28px 64px; }
-  .sx-see > .sx-page-prompt { grid-area: say; align-self: end; }
+  .sx-see > .sx-question { grid-area: say; align-self: end; }
   .sx-see:not(:has(.sx-see-controls)) { grid-template: 'say results' auto / minmax(0, 1fr) minmax(0, 1.45fr); }
-  .sx-see:not(:has(.sx-see-controls)) > .sx-page-prompt { align-self: center; }
-  /* Under a few words that lead to it, the question stays with them. */
-  .sx-see:has(.sx-see-controls):not(:first-child) { grid-template-rows: auto 1fr; }
+  .sx-see:not(:has(.sx-see-controls)) > .sx-question { align-self: center; }
   .sx-see > .sx-see-results { grid-area: results; align-self: center; padding: 32px; gap: 28px; }
   .sx-see > .sx-see-results[data-circuit] { padding: 24px 16px; }
   .sx-see > .sx-see-controls { grid-area: controls; align-self: start; gap: 18px; }

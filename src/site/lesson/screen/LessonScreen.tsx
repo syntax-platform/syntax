@@ -342,7 +342,7 @@ export function LessonScreen({
     const context = pageContext(at, action => { if (keyOf(latest.current) === own) send(action) }, (live ? runs : readyRuns) ? { ...hostOf(own), press: pressKey } : hostOf(own))
     return (
       <>
-        {at.repeat ? <p className="sx-lesson-task" data-testid={live ? 'lesson-task' : undefined}>One more go at this</p> : null}
+        {at.repeat ? <p className="sx-sr" data-testid={live ? 'lesson-task' : undefined}>One more go at this</p> : null}
         {lookBack[live ? 'here' : 'ready'].link}
         <div className="sx-lesson-page" data-testid={live ? 'lesson-page' : undefined} data-kind={at.page.kind}>{renderPage(at.page, context)}</div>
       </>

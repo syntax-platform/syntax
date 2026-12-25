@@ -74,7 +74,7 @@ export function LessonEnd({ reading, name, pages = [], live = true, finishedLess
           <LessonObject lesson={{ id: course.id, hue: course.cover.hue, art: course.cover.art }} />
         </div>
       )}
-      <h1 tabIndex={-1}><small>{title}</small> <span>{name}</span></h1>
+      <h1 tabIndex={-1}><span>{name}</span> <small>{title}</small></h1>
       {names.length ? <ul className="sx-lesson-names" aria-label="New Words">{names.map(one => <li key={one}><Rich text={one} /></li>)}</ul> : null}
       {course && <LessonSteps total={lessons} done={finishedLessons} animate />}
       {course && <p className="sx-sr">{finishedLessons} of {lessons} lessons finished</p>}
