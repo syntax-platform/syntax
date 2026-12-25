@@ -122,7 +122,12 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
       if (gone !== null) frame = requestAnimationFrame(follow)
     }
     follow()
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(frame)
+      // Another join can cut this one short, and React does not know the wire was moved by hand.
+      const end = portOf(partner)
+      for (const line of lines) line.setAttribute('d', wirePath(from, end, true))
+    }
     // Only a new join starts a wire moving.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(links)])
