@@ -26,6 +26,9 @@ const CLOSES = /^[,.;:!?)\]”"]+/
 /** A formula or code longer than this may still break, or it would run out of its line. */
 const HELD = 24
 
+/** A new word can be code itself: "a **`for` loop**". */
+const codeIn = (words: string) => words.split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={i} className="sx-code" data-short>{part}</code> : keepNumbers(part)))
+
 /** `full` is for words that stand alone on a tile: a formula there is drawn at its full height, not squeezed into a line. */
 export function Rich({ text, full }: { text: string; full?: boolean }) {
   const all = pieces(text)
@@ -43,7 +46,7 @@ export function Rich({ text, full }: { text: string; full?: boolean }) {
           const html = katex.renderToString(full ? `\\displaystyle ${piece.body}` : piece.body, { throwOnError: false, output: 'htmlAndMathml' })
           return held(i, <span key={i} className="sx-maths" dangerouslySetInnerHTML={{ __html: html }} />)
         }
-        if (piece.kind === 'bold') return <strong key={i}>{keepNumbers(piece.body)}</strong>
+        if (piece.kind === 'bold') return <strong key={i}>{codeIn(piece.body)}</strong>
         if (piece.kind === 'stress') return <em key={i}>{keepNumbers(piece.body)}</em>
         if (piece.kind === 'term') return <dfn key={i} title={piece.definition} aria-label={`${piece.body}. ${piece.definition}`}>{piece.body}</dfn>
         if (piece.kind === 'code') return held(i, <code key={i} className="sx-code" data-short={piece.body.length <= 24 || undefined}>{piece.body}</code>)
