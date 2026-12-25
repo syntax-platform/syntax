@@ -14,6 +14,7 @@ import { Landed, type Drop } from './Landed'
 import { Numbers, Plane } from './Plane'
 import { blotsAlong, drawShape } from './shapes'
 import { useSprings } from './springs'
+import { blotsOf, byHand, nameOf, sampled, useKeyed } from './names'
 import { numbersOf, type AxisNumber } from './numbers'
 import { clamp, format, pathOf, round, ruling, stepsBetween, viewOf, type Sheet, type View } from './view'
 import './plot.css'
@@ -41,8 +42,6 @@ function colorsOf(input: PlotInput) {
   const ink = (color: string) => (color === 'gray' ? 'gray' : ONE_BY_ONE[Math.min(2, order.indexOf(color))]!)
   return { curves: own.map(ink), shapes: drawn.map(ink) }
 }
-/** A name this crowded lies on something else that has to be read. */
-const CROWDED = 30
 const SLIDERS = /\bslid(?:e|er|ers|ing)\b/i
 /** Longer than this, an axis's name is a line of words beside the plane instead of a letter at its arrow. */
 const LETTERS = 3
@@ -53,41 +52,6 @@ const words = (label?: string) => (label && label.length > LETTERS ? label : nul
 function readPlot(raw: unknown): PlotInput | null {
   const parsed = plotInput.safeParse(raw)
   return parsed.success ? parsed.data : null
-}
-
-/** The last stretch of a curve that stops between two samples (half a circle), out to where it stops, in the order it is drawn. */
-function endOf(drawn: (x: number) => boolean, inside: number, outside: number): number[] {
-  let on = inside, off = outside
-  for (let i = 0; i < 40; i += 1) {
-    const middle = (on + off) / 2
-    if (drawn(middle)) on = middle
-    else off = middle
-  }
-  // A curve can stop very steeply, so the samples crowd towards the end.
-  const steps = [0.64, 0.36, 0.16, 0.04, 0].map(part => on + (inside - on) * part)
-  return outside < inside ? steps.reverse() : steps
-}
-
-/** A curve in the drawing's own places, in as many runs as it has pieces. */
-function sampled(fn: (x: number) => number, { x: across, y: up, sx, sy }: View): [number, number][][] {
-  const span = up.max - up.min
-  const runs: [number, number][][] = []
-  // A jump bigger than the plane (1/x near 0) lifts the pen instead of drawing a wall.
-  const breaks = (y: number) => !Number.isFinite(y) || Math.abs(y) > span * 50
-  let last = NaN
-  const draw = (x: number, y = fn(x)) => {
-    const here = !breaks(y)
-    if (here && (!runs.length || !Number.isFinite(last) || Math.abs(y - last) > span * 2)) runs.push([])
-    if (here) runs.at(-1)!.push([sx(x), sy(y)])
-    last = here ? y : NaN
-  }
-  const at = (i: number) => across.min + ((across.max - across.min) * i) / 220
-  for (let i = 0; i <= 220; i += 1) {
-    const x = at(i), y = fn(x), here = !breaks(y)
-    if (i > 0 && here !== Number.isFinite(last)) endOf(value => !breaks(fn(value)), here ? x : at(i - 1), here ? at(i - 1) : x).forEach(value => draw(value))
-    draw(x, y)
-  }
-  return runs
 }
 
 export function PlotPage({ raw, context }: { raw: unknown; context: PageContext }) {
@@ -171,8 +135,6 @@ export function Plot({ input, context, large, fills, landing }: {
   /** The one of several lines under the mouse, which the others step back for. */
   const [near, setNear] = useState<string | null>(null)
   const kept = useRef(new Map<string, number>())
-  /** Curves with no clear place for their name. They are named over the plane, and stay there. */
-  const [keyed, setKeyed] = useState<ReadonlySet<string>>(() => new Set())
   const drag = useDrag()
 
   // A page that speaks of its sliders keeps them, and any other is worked on the curve itself. Never both for one amount.
@@ -185,6 +147,7 @@ export function Plot({ input, context, large, fills, landing }: {
   }, [input, sheet, start, offered, large])
   const { sx, sy } = view
   const handles = useMemo(() => offered.filter(handle => canHold(input, start, handle, view.scale)), [input, start, view, offered])
+  const keyed = useKeyed(input, view, handles)
   const onPlane = new Set(handles.map(handle => handle.slider))
   // A point that was right at a check stays where it is, and the rest are still in the hand.
   const checked = [...(context.tried ?? []), ...(evaluation === 'incorrect-retry' ? [values] : [])] as Values[]
@@ -378,17 +341,13 @@ export function Plot({ input, context, large, fills, landing }: {
       tag: [{ id: 'landed', text: typeof says === 'number' ? format(says) : `(${format(x)}, ${format(y)})`, size: size * 1.15, spots: around(place.x, place.y, 30) }],
     }
   })()
-  const byHand = (id: string, text: string, { x, y }: { x: number; y: number }): Label => ({
-    id, text, size,
-    spots: [{ x, y: y - 40, anchor: 'middle', cost: -12 }, { x: x + 18, y: y - 38, anchor: 'start', cost: -9 }, { x: x - 18, y: y - 38, anchor: 'end', cost: -8 }, { x: x + 34, y, anchor: 'start', cost: -4 }, { x: x - 34, y, anchor: 'end', cost: -4 }, { x, y: y + 44, anchor: 'middle' }, { x: x + 18, y: y + 42, anchor: 'start' }, { x: x - 18, y: y + 42, anchor: 'end' }],
-  })
   const labels: Label[] = [
     ...(drop?.tag ?? []),
-    ...(inHand && inHandPoint ? [byHand('in hand', `${inHandPoint.label && inHandPoint.label.length <= 8 ? `${inHandPoint.label} ` : ''}(${format(values[`${shown}.x`]!)}, ${format(values[`${shown}.y`]!)})`, inHand)] : []),
+    ...(inHand && inHandPoint ? [byHand('in hand', size, `${inHandPoint.label && inHandPoint.label.length <= 8 ? `${inHandPoint.label} ` : ''}(${format(values[`${shown}.x`]!)}, ${format(values[`${shown}.y`]!)})`, inHand)] : []),
     // What a handle changes, and how much it is now, is written where the hand is.
     ...handles.map(handle => {
       const place = standing(`on ${handle.slider}`, drawn)
-      return byHand(`h ${handle.slider}`, `${input.sliders.find(slider => slider.name === handle.slider)!.label} = ${format(values[handle.slider]!)}`, { x: sx(place.x), y: sy(place.y) })
+      return byHand(`h ${handle.slider}`, size, `${input.sliders.find(slider => slider.name === handle.slider)!.label} = ${format(values[handle.slider]!)}`, { x: sx(place.x), y: sy(place.y) })
     }),
     ...input.points.flatMap((point): Label[] => {
       const grip = grips.find(item => item.id === point.name)
@@ -396,34 +355,7 @@ export function Plot({ input, context, large, fills, landing }: {
       return [{ id: `p ${point.name}`, text: point.label ?? point.name, size, spots: grip ? around(grip.x, grip.y, 38) : around(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!), 24) }]
     }),
     ...shapes.flatMap(item => item.art.labels),
-    ...input.curves.flatMap((curve, i): Label[] => {
-      const run = samples[i]!.flat().filter(([, y]) => y > view.top && y < view.bottom)
-      if (!curve.label || run.length < 8 || keyed.has(curve.name)) return []
-      return [{
-        id: `c ${curve.name}`,
-        text: curve.label,
-        size,
-        // Best at the end of its line, set against the plane's own edge, then along it, then a little further off.
-        spots: [...[1, -1].flatMap(side => {
-          const [[ex, ey], [fx, fy]] = [run.at(-1)!, run.at(-Math.min(run.length, 60))!]
-          return Math.abs(ey - fy) < (ex - fx) * 0.5 ? [{ x: Math.min(ex, view.right) - 4, y: (side > 0 ? Math.min(ey, fy) : Math.max(ey, fy)) - size * side, anchor: 'end' as const, cost: -2 }] : []
-        }), ...[size, size * 1.8].flatMap((off, further) => [0.9, 0.1, 0.8, 0.2, 0.7, 0.3, 0.6, 0.4, 0.5].flatMap((part, order) => {
-          const at = Math.round(part * (run.length - 5)) + 2
-          const [x, y] = run[at]!
-          const [ax, ay] = run[at - 2]!
-          const [bx, by] = run[at + 2]!
-          const far = Math.hypot(bx - ax, by - ay) || 1
-          return [1, -1].flatMap(side => {
-            const nx = ((by - ay) / far) * side
-            const ny = (-(bx - ax) / far) * side
-            const spot = { x: x + nx * off, y: y + ny * off, cost: order * 1.5 + further * 5 }
-            const beside = { ...spot, anchor: nx > 0 ? 'start' as const : 'end' as const }
-            // Along a gentle slope a long name in the middle would run into its own line.
-            return Math.abs(nx) >= 0.4 ? [beside] : Math.abs(nx) > 0.1 ? [{ ...spot, anchor: 'middle' as const }, { ...beside, cost: spot.cost + 0.5 }] : [{ ...spot, anchor: 'middle' as const }]
-          })
-        }))],
-      }]
-    }),
+    ...input.curves.flatMap((curve, i) => (keyed.has(curve.name) ? [] : nameOf(curve, samples[i]!, view))),
   ]
   const acrossName = words(input.x.label) ? '' : input.x.label ?? 'x'
   const upName = words(input.y.label) ? '' : input.y.label ?? 'y'
@@ -441,7 +373,7 @@ export function Plot({ input, context, large, fills, landing }: {
   const axisX = clamp(sx(0), view.left, view.right)
   const axisY = clamp(sy(0), view.top, view.bottom)
   const blots: Blot[] = [
-    ...samples.flat().flatMap(run => run.slice(1).flatMap((to, i) => (i % 2 && Math.abs(to[1] - run[i]![1]) < 7 ? [] : blotsAlong(run[i]!, to).slice(1)))),
+    ...samples.flatMap(blotsOf),
     ...shapes.flatMap(item => item.art.blots),
     ...grips.map(grip => ({ x: grip.x, y: grip.y, r: 23, weight: 8 })),
     ...fixed.map(({ x, y }) => ({ x, y, r: 9, weight: 6 })),
@@ -452,8 +384,6 @@ export function Plot({ input, context, large, fills, landing }: {
     ...[...blotsAlong([view.left, axisY], [view.right, axisY]), ...blotsAlong([axisX, view.top], [axisX, view.bottom])].map(blot => ({ ...blot, weight: 1.6 })),
   ]
   const spots = placeLabels(labels, blots, { x1: 4, x2: view.width - 4, y1: 6, y2: view.bottom - 4 }, kept.current)
-  const lost = input.curves.filter(curve => (spots[`c ${curve.name}`]?.crowded ?? 0) > CROWDED).map(curve => curve.name)
-  useLayoutEffect(() => { if (lost.length) setKeyed(old => new Set([...old, ...lost])) })
   /** A dot under the place in the hand would read as part of it. */
   const told = spots['in hand']
   const wide = (labels.find(({ id }) => id === 'in hand')?.text.length ?? 0) * size * 0.56
