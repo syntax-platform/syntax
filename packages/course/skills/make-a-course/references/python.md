@@ -9,8 +9,8 @@ One new thing a lesson. A small quiz grows through part 1: each lesson adds the 
 2. Give It a Name. Store text, print it, change it. Trap: `name` against `"name"`. (Python Variables)
 3. Ask the Player. `name = input("Your name? ")` waits, and stores what they type. Say on the page what the player types. Trap: `input()` without a name for the answer. (Python User Input)
 4. Say It in a Sentence. `print(f"Hello, {name}!")`. It takes text and numbers alike, so no `str()`. Trap: the missing `f`. (Python Format Strings)
-5. Is It Right? `answer == "Paris"` is `True` or `False`; then `!=`. Trap: `=` for `==`, and `"paris"` is not `"Paris"`. (Python Booleans)
-6. Decide. `if` and `else`, the colon and the indent. Trap: the line outside the indent always runs. (Python If Else)
+5. Is It Right? `answer == "Paris"` is `True` or `False`. Trap: `=` for `==`, and `"paris"` is not `"Paris"`. (Python Booleans)
+6. Decide. `if` and `else`, the colon and the indent. First they guess what a finished `if` and `else` shows, for a right answer and a wrong one; they build one after that. Trap: the line outside the indent always runs. (Python If Else)
 7. Keep Score. `+ - *`, and `score = score + 10` inside the `if`. Trap: `score + 10` alone changes nothing. (Python Numbers)
 8. Text or Number? They guess what `"2" + "3"` shows, then what `"2" + 3` does, and only then meet `int(input())`, with `<` and `>`. (Python Casting)
 9. Share It Out. `//` for each share, then `%` for what is left. `/` gives a decimal: a lesson of its own, or none. (Python Operators)
@@ -19,7 +19,7 @@ One new thing a lesson. A small quiz grows through part 1: each lesson adds the 
 The last lesson of a course, short or long, is the whole program with every line met so far, in the learner's hands: they order it, fill it and mend it. Its last question shows the finished program in `before`, says to copy it into a free online Python editor, and asks what one run of it shows.
 
 ## Part 2: Many things
-1. Both, Either, Not. `and`, `or`, `not`, `elif`. Trap: `if x == 1 or 2`. (Python Booleans)
+1. Both, Either, Not. `!=`, `and`, `or`, `not`, `elif`. Trap: `if x == 1 or 2`. (Python Booleans)
 2. Hold Many. Lists: read, change, `append`, counting from 0. (Python Lists)
 3. Go Through Them. `for item in list`. Trap: the line outside the indent runs once. (Python For Loops)
 4. Count With Range. `range(5)` stops at 4. (Python For Loops)
