@@ -1,0 +1,35 @@
+/* A drawing. Its lines, numbers and colours are the hand's (figures/hand.css). */
+.sx-draw-page { display: flex; flex-direction: column; gap: var(--lesson-between); }
+.sx-draw { --frame: var(--draw-frame, var(--draw-side, 3px)); position: relative; width: 100%; margin: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.sx-draw > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: block; }
+.sx-draw :is(path, line, circle, rect, polygon, polyline) { fill: none; stroke: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.sx-draw .d-line { stroke: var(--c, var(--draw-ink)); stroke-width: var(--draw-line); }
+.sx-draw .d-frame { stroke: var(--c, var(--draw-ink)); stroke-width: var(--frame); }
+.sx-draw .d-grid { stroke: var(--draw-faint); stroke-width: var(--draw-grid); }
+.sx-draw .d-dash { stroke-dasharray: 7 8; }
+.sx-draw .d-soft { fill: var(--soft, var(--sx-tint-1)); }
+.sx-draw .d-full { fill: var(--c, var(--draw-ink)); }
+.sx-draw .d-paper { fill: var(--sx-bg); }
+.sx-draw text { fill: var(--c, var(--draw-ink)); font-size: var(--draw-number); font-weight: 500; font-variant-numeric: tabular-nums; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--sx-bg); stroke-width: 6px; stroke-linejoin: round; }
+.sx-draw .d-value { font-size: var(--draw-value); font-weight: 700; letter-spacing: -0.02em; }
+.sx-draw .d-name { font-size: var(--draw-name); fill: var(--sx-ink-muted); font-weight: 600; }
+.sx-draw .d-flat { stroke: none; }
+.sx-draw .c-one { --c: var(--draw-one); --soft: var(--draw-one-soft); --side: var(--draw-one-side); --on: var(--draw-one-ink); }
+.sx-draw .c-two { --c: var(--draw-two); --soft: var(--draw-two-soft); --side: var(--draw-two-side); --on: var(--draw-two-ink); }
+.sx-draw .c-pale { --c: var(--sx-control-border); --soft: var(--sx-tint-2); --side: var(--sx-tint-3); }
+/* What a check says is said on the answer itself. */
+.sx-draw[data-look='again'] .c-answer { --c: var(--sx-again-line); --soft: var(--sx-again-tint); }
+.sx-draw[data-look='right'] .c-answer { --c: var(--sx-right-line); --soft: var(--sx-right-tint); }
+.sx-draw .c-answer, .sx-draw .c-answer * { transition: fill 200ms ease, stroke 200ms ease; }
+
+.sx-hold { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; touch-action: none; cursor: grab; outline: none; will-change: transform; }
+.sx-hold[data-held] { cursor: grabbing; }
+.sx-hold[aria-disabled] { cursor: default; }
+
+/* A ray sets out from where it starts. */
+.sx-draw .d-go { animation: sx-draw-go 520ms cubic-bezier(0.35, 0, 0.35, 1) backwards; }
+.sx-draw .d-come { animation: sx-draw-come 260ms 420ms ease-out backwards; }
+@keyframes sx-draw-go { from { transform: scale(0); } }
+@keyframes sx-draw-come { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sx-draw * { animation: none !important; transition: none !important; } }
+@media (max-width: 639px) { .sx-draw-page .sx-lesson-view { height: min(calc(180px + var(--fit) * 36px), var(--tall, 600px)); } }

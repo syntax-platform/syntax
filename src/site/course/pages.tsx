@@ -149,7 +149,7 @@ interface Drawing {
   placesBefore?: true
 }
 
-const DRAWINGS: Record<string, Drawing> = {
+export const DRAWINGS: Record<string, Drawing> = {
   text: { draw: page => <TextPage input={page.input as TextInput} /> },
   passage: { draw: (page, context) => <PassagePage input={page.input as PassageInput} context={context} /> },
   'choose-one': { draw: (page, context) => <ChooseOnePage page={page} context={context} />, placesBefore: true },
