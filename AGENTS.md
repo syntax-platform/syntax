@@ -117,7 +117,7 @@ Most code changes do not need a documentation update. Agents can read the code.
 
 ## Where code lives
 
-- `src/site/` - React/Vite web app: screens (`home/`, `library/`, `community/`, `profile/`, `search/`, `settings/`, `welcome/`, `create/`, `whatsNew/`, `pages/`), frame (`frame/`), shared controls (`ui/`, catalog at `/dev/ui`), core services (`core/`), courses, and auth.
+- `src/site/` - React/Vite web app: screens (`home/`, `library/`, `community/`, `profile/`, `search/`, `settings/`, `welcome/`, `create/`, `whatsNew/`, `pages/`), frame (`frame/`), shared controls (`ui/`, catalog at `/dev/ui`), core services (`core/`), courses, auth, and extension slots (`slots/`).
 - `src/showcase/` - The live page of every lesson component (`/showcase`).
 - `packages/course/` - Shared course rulebook: document schema, checker, checked edits, interactive page kinds, server action contracts, and `syntax-course` CLI.
 - `server/` - Hono + Drizzle + Postgres course server, migrations (`server/drizzle/`), live WebSocket rooms and OAuth. `server/src/admin/` runs Syntax: one door for the portal (`/admin`) and the admin MCP (`/mcp/admin`).
