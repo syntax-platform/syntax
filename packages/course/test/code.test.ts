@@ -113,7 +113,13 @@ describe('running code', () => {
   it('compares what is printed, without the spaces at the end of a line', () => {
     const prints = (code: string, text: string) => runCode({ language: 'javascript', tests: [{ prints: text }] }, code)
     expect(prints('console.log("a ")\nconsole.log(1, [2])', 'a\n1 [2]').right).toBe(true)
-    expect(prints('console.log("A")', 'a').note).toContain('capital letters')
+    expect(prints('console.log("A")', 'a').note).toBe('Almost. It shows `A`, and it should show `a`.')
+    // The slip that was made comes before a hint that has to cover them all.
+    const hinted = (code: string, hint: string, text = 'Go!\nHi, Ana!') => runCode({ language: 'javascript', tests: [{ prints: text, hint }] }, code).note
+    expect(hinted('console.log("Go!")\nconsole.log("Hi Ana!")', 'Check the quotes and the signs.')).toBe('Almost. It shows `Hi Ana!`, and it should show `Hi, Ana!`.')
+    expect(hinted('console.log("Go!")', 'Check the quotes and the signs.')).toBe('Check the quotes and the signs.')
+    expect(hinted('console.log("go!")\nconsole.log("Hi, Ana!")', 'Revisa las comillas.')).toBe('Revisa las comillas.')
+    for (const [got, wanted] of [['-5', '5'], ['3.5', '35']]) expect(hinted(`console.log("${got}")`, 'Work the number out again.', wanted)).toBe('Work the number out again.')
     expect(prints('', 'a').note).toContain('prints nothing yet')
   })
 

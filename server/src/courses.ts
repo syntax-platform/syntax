@@ -21,7 +21,7 @@ import { makersOf } from './makers.ts'
 import { claimRun, connectionActive, connectionRevoked, placeFromOps, wrongRun } from './runs.ts'
 import { log } from './log.ts'
 import { lastRunByCourse } from './notes.ts'
-import { kinds, kindsFor, showsPassages } from './tools.ts'
+import { KEEP_PAGE, kinds, kindsFor, OFFERED, sendsStandIn, showsPassages } from './tools.ts'
 import { ensureUser } from './users.ts'
 
 export { events, type Actor, type Change, type CourseEvent, type Done, type Fail, type RunStatus, type RunSummary } from './events.ts'
@@ -401,6 +401,10 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
   return commit(db, courseId, actor, requestId, async current => {
     if (!Array.isArray(ops) || ops.length === 0)
       return fail(422, 'Send "ops": a list of operations, like [{ "op": "course.rename", "args": { "name": "Slopes" } }].')
+    if (actor.kind === 'ai' && sendsStandIn(ops)) {
+      log('warn', 'course.stand_in_refused', { courseId, actor })
+      return fail(422, KEEP_PAGE)
+    }
     // A null or a bare string used to throw inside the course core and come back as a server error.
     if (!ops.every(isOp)) {
       log('warn', 'course.ops_refused', { courseId, fix: 'An operation was not an object with a name.' })
@@ -433,7 +437,7 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
     return {
       ops: mixNewChoices(prepared.ops), ...plan,
       review(after) {
-        const problems = craftProblemsAdded(current.course, after, kinds)
+        const problems = craftProblemsAdded(current.course, after, kinds, OFFERED)
         if (!problems.length) return null
         log('warn', 'course.craft_refused', { courseId, codes: [...new Set(problems.map(p => p.code))], problems: problems.length })
         return { ...fail(422, 'This would work, but the learner would not learn much from it.'), problems, next: 'Nothing was saved. Fix every line above and send the edit again.' }
@@ -589,7 +593,7 @@ export async function setLinkAccess(db: Db, courseId: string, access: unknown): 
 /** A course to read in pieces: its fields, each lesson and page by id, kind and task, and the
  *  checker's warnings by lesson and page id. No page inputs, so a long course stays short. */
 export function outlineOf(course: CourseDoc, version: number) {
-  const { lessons, ...fields } = course
+  const { lessons, level: _, ...fields } = course
   const checked = checkCourse(course, kinds)
   const warnings = checked.warnings.map(w => {
     const [, li, pi, rest] = /^lessons\[(\d+)\](?:\.pages\[(\d+)\])?\.?(.*)$/.exec(w.at) ?? []
@@ -640,7 +644,7 @@ function prepareCourse(input: unknown, actor?: Pick<Actor, 'kind' | 'tools'>) {
   const worked = workCourse(upgraded.input)
   const checked = worked.problems.length ? { ok: false as const, problems: worked.problems, warnings: [] } : checkCourse(worked.course, kinds)
   if (checked.ok && actor && actor.kind !== 'person') {
-    const problems = [...shownCodeProblems(checked.course), ...craftProblems(checked.course, kinds)]
+    const problems = [...shownCodeProblems(checked.course), ...craftProblems(checked.course, kinds, OFFERED)]
     if (problems.length) return { ok: false as const, problems, warnings: checked.warnings, notes: upgraded.notes }
     checked.course.lessons = checked.course.lessons.map(lesson => ({ ...lesson, pages: lesson.pages.map(mixChoices) }))
   }
@@ -668,10 +672,11 @@ export const kindList = (actor?: Actor | null) => ({ version: referenceVersion, 
 export function kindOf(name: string, actor?: Actor | null): Done<{ version: string }> {
   const names = [...new Set(name.split(',').map(part => part.trim()).filter(Boolean))]
   if (names.length > 1) {
-    const missing = names.find(one => !kinds.get(one))
+    const missing = names.find(one => !kindsFor(actor).get(one))
     if (missing) return kindOf(missing, actor)
     return { ok: true, version: referenceVersion, kinds: names.map(one => kindInShort(kinds, one)), more: 'Ask for one kind alone to read what each field is for.' } as Done<{ version: string }>
   }
+  if (kinds.get(name) && !kindsFor(actor).get(name)) return fail(404, `New pages are not made as ${name}. To change one that exists, keep its fields as read_lesson shows them. For a new page: ${kindsFor(actor).names().join(', ')}.`)
   const kind = readKind(kinds, name)
   if (!kind) return fail(404, `There is no page kind "${name}". The kinds are: ${kindsFor(actor).names().join(', ')}.`)
   return { ok: true, version: referenceVersion, ...kind }

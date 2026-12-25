@@ -78,6 +78,14 @@
   height: 8px;
 }
 
+.sx-open-level {
+  padding: 3px 10px;
+  border: 1.5px solid rgb(255 255 255 / 0.45);
+  border-radius: 999px;
+  font-size: var(--sx-text-meta);
+  white-space: nowrap;
+}
+
 .sx-open-menu {
   position: absolute;
   z-index: 2;

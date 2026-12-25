@@ -115,6 +115,7 @@ const CourseRow = memo(function CourseRow({ item, about, byline }: { item: Commu
         {added ? <Added /> : (
           <span className="cp-facts">
             {byline && <span>{shelfOf(course.subject)}</span>}
+            {site.level && <span>{site.level}</span>}
             <span>{countOf(course.totalLessons, 'Lesson')}</span>
           </span>
         )}

@@ -113,6 +113,7 @@ export const releases = pgTable(
     subject: text('subject').generatedAlwaysAs(sql.raw(`nullif(btrim("document" ->> 'subject'), '')`)),
     colour: text('colour').generatedAlwaysAs(fromCourse('colour')),
     picture: text('picture').generatedAlwaysAs(fromCourse('picture')),
+    level: text('level').generatedAlwaysAs(fromCourse('level')),
     lessons: integer('lessons').generatedAlwaysAs(sql.raw(`jsonb_array_length(jsonb_path_query_array("document", '$.lessons[*]'))`)),
     pages: integer('pages').generatedAlwaysAs(sql.raw(`jsonb_array_length(jsonb_path_query_array("document", '$.lessons[*].pages[*]'))`)),
     note: text('note'),
