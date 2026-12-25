@@ -99,6 +99,18 @@ describe('a program that runs', () => {
     expect(onScreen()).toEqual(['5', '10', '15'])
   })
 
+  it('prints nothing for a wrong answer that is given again until Check', async () => {
+    open()
+    answer('9')
+    fireEvent.click(action())
+    await waitFor(() => expect(action().textContent).toContain('Try Again'))
+    expect(onScreen().length).toBeGreaterThan(8)
+    fireEvent.click(action())
+    answer('10')
+    answer('9')
+    expect(onScreen()).toEqual([])
+  })
+
   it('lights what each part of the words speaks of, and nothing for a last part that names nothing', async () => {
     const said: PageDoc = { id: 'said', kind: 'text', before: [{ figure: { type: 'program', language: 'python', code: 'height = 0\nfor turn in range(10):\n    height = height + 5\n    print(height)' } }], input: { parts: [
       { say: 'It runs ten times.', on: 'range(10)' }, { say: 'Each run adds to height.', on: 'height' }, { say: 'That is a loop.' },

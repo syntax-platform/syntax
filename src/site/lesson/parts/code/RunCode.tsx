@@ -48,8 +48,8 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
   const [playing, setPlaying] = useState(false)
   const [failed, setFailed] = useState(false)
   const [chosen, setChosen] = useState<number | null>(null)
-  // A hole that is open again starts over: what was printed before never stands there ahead of Check.
-  if (ran && code === null) setRan(null)
+  // Another answer starts over: what was printed before never stands there ahead of Check.
+  if (ran && ran.code !== code) setRan(null)
   const seen = ran && ran.code === code ? ran : null
   const frames = seen?.replay.frames ?? []
   const over = !!seen && at >= frames.length

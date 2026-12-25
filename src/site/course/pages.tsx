@@ -46,7 +46,7 @@ function TextPage({ page }: { page: PageDoc }) {
     return (
       <>
         {before.map((item, i) => (item === lights ? null : <Content key={i} item={item} drawn={STILL} />))}
-        <SaidParts parts={input.parts} title={title} figure={lights?.figure} picture={lights && (lit => <Content item={lights} drawn={{ ...STILL, lit }} />)} />
+        <PartTokens><SaidParts parts={input.parts} title={title} figure={lights?.figure} picture={lights && (lit => <Content item={lights} drawn={{ ...STILL, lit }} />)} /></PartTokens>
       </>
     )
   }
