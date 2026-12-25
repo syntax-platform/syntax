@@ -99,7 +99,7 @@ const WORK: Record<ActionName, Work> = {
     return settle(done)
   },
   edit_course: async (db, _caller, actor, { courseId, ops, baseVersion, summary, asked, requestId }) => {
-    const done = await courses.applyCourseOps(db, courseId, actor, laidOutOps(ops), baseVersion, summary, requestId)
+    const done = await courses.applyCourseOps(db, courseId, actor, laidOutOps(ops, actor.kind !== 'person'), baseVersion, summary, requestId)
     if (done.ok) await noteAsked(db, courseId, actor, done.version, asked)
     return settle(done)
   },

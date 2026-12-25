@@ -13,6 +13,7 @@ import { mendedPuzzle, withoutClues } from './kinds/solve-clues.js'
 import type { KindRegistry } from './kinds.js'
 import { isLevel, LEVEL_NAMES, LEVELS, type Level } from './level.js'
 import { courseNameProblem, subjectWords } from './names.js'
+import { moneySaid } from './money.js'
 import { closedType, OPEN_TYPES } from './course-types.js'
 import { shelfOf, subtypeIn, subtypeOf } from './subjects.js'
 import { lookFor, PICTURE_ASK, pictureFor } from './pictures.js'
@@ -396,8 +397,9 @@ export function laidOut(sent: unknown): unknown {
 }
 
 /** An AI edits a page in the form it wrote it in: flat, and with plain text above the question. */
-export function laidOutOps(ops: unknown): unknown {
-  if (!Array.isArray(ops)) return ops
+export function laidOutOps(sent: unknown, byAnAi = false): unknown {
+  if (!Array.isArray(sent)) return sent
+  const ops = byAnAi ? sent.map(call => (call?.op === 'page.add' || call?.op === 'page.set' ? moneySaid(call) : call)) : sent
   return ops.map(call => {
     if (call?.op === 'page.add') return { ...call, args: { ...call.args, page: laidOut(call.args?.page) } }
     if (call?.op !== 'page.set' || !call.args) return call
@@ -413,7 +415,7 @@ export function laidOutOps(ops: unknown): unknown {
 /** Also names every page, so that one can be mended alone. */
 export function tidyPages(sent: unknown, topic = ''): unknown {
   if (!Array.isArray(sent)) return sent
-  const pages: any[] = sent.map(page => {
+  const pages: any[] = sent.map(moneySaid).map(page => {
     if (!page?.input || typeof page.input !== 'object' || !('before' in page.input)) return laidOut(page)
     const { before, ...input } = page.input
     return laidOut({ ...page, before: page.before ?? before, input })
