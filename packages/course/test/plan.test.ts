@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { LessonDoc, PageDoc } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
 import { workPage } from '../src/work/index.js'
-import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, SUBJECT_KEYS, afterLesson, checkPlan, cluesMended, howToMend, howToPlan, keyOf, lessonProblems, mendPages, orderFor, planGoesOn, planKept, tidyPages, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
+import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, SUBJECT_KEYS, afterLesson, checkPlan, cluesMended, howToMend, howToPlan, keyOf, lessonProblems, mendPages, orderFor, planGoesOn, planKept, tidyPages, withoutExtras, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
 
 const kinds = courseKinds()
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
@@ -265,6 +265,7 @@ it('mends a refused lesson from its changed pages alone', () => {
   const draft = { pages, words: [] }
   const mended = [{ id: 'a', kind: 'choose-one', input: { prompt: 'One?', why: 'Because.' } }, { kind: 'fill-gaps', input: { text: '___' } }]
   expect(mendPages(draft, [{ at: 0, kind: 'choose-one', input: { why: 'Because.' } }, { at: 1, kind: 'fill-gaps', input: { text: '___' } }])).toEqual({ pages: [...mended, pages[2]], mended: true })
+  expect(mendPages(draft, [{ at: 0, input: { why: null } }])).toMatchObject({ pages: [{ input: expect.not.objectContaining({ why: null }) }, {}, {}] })
   expect(mendPages(draft, [{ id: 'c', drop: true }])).toEqual({ pages: pages.slice(0, 2), mended: true })
   expect(mendPages(draft, [{ at: 3, kind: 'text', input: {} }])).toEqual({ fix: expect.stringContaining('from 0 to 2') })
   // Told of page 1, it sent 2: it counts from one. Whoever names the right page, or no number, is taken at its word.
@@ -280,6 +281,15 @@ it('mends a refused lesson from its changed pages alone', () => {
   expect(tidyPages([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['print', 'say'] } }])).toEqual([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['say'] } }])
   expect(tidyPages([{ id: 'q', kind: 'choose-one', input: { choices: [{ id: 'a', label: 'A', hint: '' }], hint: '' } }, { id: 'f', kind: 'fill-gaps', input: { mistakes: [{ put: '', say: 'x' }] } }])).toEqual([{ id: 'q', kind: 'choose-one', input: { choices: [{ id: 'a', label: 'A' }] } }, { id: 'f', kind: 'fill-gaps', input: { mistakes: [] } }])
   expect(tidyPages([{ id: 'k', kind: 'keypad', input: { form: 'number', mistakes: [{ put: '7', say: 'x' }, { entry: '4*3', say: 'y' }] } }])).toEqual([{ id: 'k', kind: 'keypad', input: { form: 'number', mistakes: [{ entry: '7', say: 'x' }] } }])
+})
+
+it('leaves out a field that does not exist, unless something is missing that it may stand for', () => {
+  const page = (input: object) => withoutExtras([{ kind: 'put-in-order', input }], kinds) as { input: object }[]
+  const good = order.input as { items: object[]; prompt: string }
+  expect(page({ ...good, distinct: true })).toEqual([{ kind: 'put-in-order', input: good }])
+  expect(page({ prompt: 'Order these.', things: good.items })[0]!.input).toHaveProperty('things')
+  const code = { ...OWN_QUIZ, level: 'easy' }
+  expect(withoutExtras([{ kind: 'write-code', input: code }], kinds)).toEqual([{ kind: 'write-code', input: OWN_QUIZ }])
 })
 
 it('hands out the next lesson each time, and the last look at the end', () => {
