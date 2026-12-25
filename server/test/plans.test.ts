@@ -71,7 +71,7 @@ test('a refused lesson is mended with only the page that changes', async () => {
   const refused = await send(lessons, { lessonId: 'make-it-talk', pages: [ask('Hi'), order, pages[2], { kind: 'choose-one', input: { ...ask('Yo').input, why: undefined } }, gaps] })
   assert.equal(refused.status, 422)
   assert.match(refused.body.next, /each with its number: "at": 3 /)
-  assert.match((await send(lessons, { lessonId: 'make-it-talk', pages: [{ kind: 'choose-one', input: { why: 'x' } }] })).body.error, /from 0 to 4/)
+  assert.match((await send(lessons, { lessonId: 'make-it-talk', pages: [{ kind: 'text', input: { body: 'x' } }] })).body.error, /from 0 to 4/)
   const mended = await send(lessons, { lessonId: 'make-it-talk', pages: [{ at: 3, kind: 'choose-one', input: { why: 'Quotes mark the text.' } }] })
   assert.equal(mended.status, 200, JSON.stringify(mended.body))
   await close()

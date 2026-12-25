@@ -86,8 +86,9 @@ export interface Plan {
 }
 
 /** Whether a word that a later lesson explains may not be used before it. An everyday word ("battery", "double", "text")
- *  is fair at any time, so only the ones on the subject's own list wait. */
-const waitsItsTurn = (subject: Teaching, word: string) => subject !== 'language' && specialOf(subject).includes(word.toLowerCase())
+ *  is fair at any time, so only the ones on the subject's own list wait, and names made of capitals, like DNS. */
+const waitsItsTurn = (subject: Teaching, word: string) => subject !== 'language' && (CAPITALS.test(word) || specialOf(subject).includes(word.toLowerCase()))
+const CAPITALS = /^[A-Z][A-Z0-9]{1,5}$/
 
 /** One part of the skill, by its heading, so that an AI is given each at the moment it is needed. */
 function part(name: 'Ask' | 'Plan' | 'Write' | 'Look back'): string {
@@ -174,7 +175,7 @@ const MOVING = ['change-and-see', 'take-hold', 'plot', 'solve-clues']
 const turnsOn = (way: Way, offers: Offers): string[] =>
   MOVING.filter(kind => offers.get(kind) && (kind !== 'take-hold' || way === 'maths') && (way === 'puzzles' ? kind === 'solve-clues' : (way === 'science' || way === 'maths') && offers.get('change-and-see')))
 const byAsking = (way: Way, offers: Offers) => LEARNED_BY[way][0]![0] in { 'change-and-see': 1, 'solve-clues': 1 } && !offers.get(LEARNED_BY[way][0]![0])
-const FOUND_BY_ASKING = 'They find an idea out on two or three small questions about one picture or case, with one thing changed each time: 1 pump, then 2, then 4. Then one text page says what is true of every case, and because of what.'
+const FOUND_BY_ASKING = 'They find an idea out on two or three small questions about one picture or case, with one thing changed each time: 1 pump, then 2, then 4. Then one text page answers the one thing they ask now.'
 function foundOn(way: Way, topic: string, offers: Offers): string {
   const pages = LEARNED_BY[way].filter(([kind]) => offers.get(kind) && !(way === 'maths' && DRAWS.includes(kind) && !DRAWN.test(topic)))
   const turns = turnsOn(way, offers).join(', ').replace(/, ([^,]+)$/, ' or $1')
@@ -539,6 +540,9 @@ export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): {
   const refused = draft.refused ?? []
   const names = (by: number) => refused.length > 0 && refused.every(at => changes.some(({ n, said }) => said && n === at + by))
   if (!names(0) && names(1) && changes.every(({ n = 0, said }) => said && n > 0)) for (const change of changes) change.n! -= 1
+  // Just the refused pages again, in their order and of their kinds, with no number or with it in the wrong place.
+  const again = [...refused].sort((a, b) => a - b)
+  if (again.length === changes.length && changes.every(({ n, page, said }, i) => !said && n === -1 && (page as Loose | null)?.kind === draft.pages[again[i]!]?.kind)) changes.forEach((change, i) => { change.n = again[i]! })
   if (!changes.every(({ n = -1 }) => n >= 0 && n in draft.pages)) {
     if (!changes.some(({ said }) => said) && sent.length * 2 > draft.pages.length) return whole
     return { fix: `Say which page each of these is, with "at", a number from 0 to ${draft.pages.length - 1}. Or send the whole lesson without it.` }
@@ -572,8 +576,8 @@ export function howToMend(problems: readonly { at: string }[]): string {
 export const lessonFixes = {
   'lesson-short': `Let them try it two or three times, name it, then have them use it a step harder each time. ${LESSON_PAGES.least} to ${LESSON_PAGES.most} pages.`,
   'ends-telling': 'End on a question: a new case where the usual mistake gives a tempting answer. The last thing said goes in its "why".',
-  'telling-long': 'Cut what they could already say from the pages before. Keep what does what to which, and what that makes happen. Add nothing.',
-  'not-explained': 'Add a text page after the first two or three questions, 45 words at most: what does what to which, so that one thing leads to the next, and nothing they could already say.',
+  'telling-long': 'Keep the one thing they ask after those questions, its answer and its name. A second why is another page, with something to do in between. Add nothing.',
+  'not-explained': 'Add a text page after the first two or three questions, 35 words at most: the one thing they ask then, its answer, and its name if a beginner\'s book has one.',
   'opens-telling': 'Start with the page after it, so they try first. What they need to try it goes in "before".',
   'many-new-words': 'Keep the word this page is about. Take the others out of it, and give each to the page where it is first used, with its meaning in "before".',
   'tells-more': `Leave a text page out, or make it a page to do: ${DOING_FOR_EACH} pages to do for each page to read.`,
@@ -789,7 +793,7 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   }
   pages.forEach((page, n) => {
     const said = proseOf(saidIn(page))
-    for (const { word, lesson: name } of later) if (has(said, word)) flag(n, word, `"${word}" is not explained until "${name}". It stands in ${around(said, word)}.`)
+    for (const { word, lesson: name } of later) if (CAPITALS.test(word) ? new RegExp(`\\b${word}s?\\b`).test(said) : has(said, word)) flag(n, word, `"${word}" is not explained until "${name}". It stands in ${around(said, word)}.`)
     // An f-string is a word of its own, and the page that names it says what it is.
     const alone = said.replace(/\bf-strings?\b/gi, '')
     for (const word of special) if (has(alone, word)) flag(n, word, `"${word}" is used in ${around(said, word)}, and nothing has said what it means.`)

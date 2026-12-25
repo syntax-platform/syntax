@@ -1,7 +1,7 @@
-// What the tools of a connection can show. Every released MCP is packed with the course rules its card was built from,
-// so those rules are asked, and nothing is kept by hand when a release moves up. The channel is what a connection
+// What the tools of a connection can show. Stable's MCP is packed with the course rules its card was built from, so those
+// rules are asked, and nothing is kept by hand when it moves up. Beta's uses the rules of this server. The channel is what a connection
 // says of itself: an older copy of the MCP run on someone's own computer looks like the release of its channel.
-import { asShownIn, CANNOT_PLAY, KindRegistry, offeredOf, type CourseDoc, type LessonDoc, type PageDoc, type Shows } from '@syntax-platform/course'
+import { asShownIn, CANNOT_PLAY, KindRegistry, offeredOf, PageContent, type CourseDoc, type LessonDoc, type PageDoc, type Shows } from '@syntax-platform/course'
 import { courseKinds } from '@syntax-platform/course/parts'
 import type { McpChannel } from './db/schema.ts'
 import type { Actor } from './events.ts'
@@ -11,9 +11,9 @@ const packedIn = async (release: string): Promise<Shows & { kinds: KindRegistry 
   const [parts, doc] = await Promise.all([rules('parts/index.js'), rules('doc.js')])
   return { kinds: parts.courseKinds(), content: doc.PageContent }
 }
-const PACKED = { stable: await packedIn('mcp-stable'), beta: await packedIn('mcp-beta') } satisfies Record<McpChannel, Shows & { kinds: KindRegistry }>
 
 export const kinds = courseKinds()
+const PACKED = { stable: await packedIn('mcp-stable'), beta: { kinds, content: PageContent } } satisfies Record<McpChannel, Shows & { kinds: KindRegistry }>
 /** The finished kinds (packages/course/src/offered.ts), and of those, what the tools of each channel know. */
 export const OFFERED = offeredOf(kinds)
 const KNOWN = Object.fromEntries(Object.entries(PACKED).map(([channel, packed]) => [channel, offeredOf(OFFERED, packed.kinds.names())])) as Record<McpChannel, KindRegistry>

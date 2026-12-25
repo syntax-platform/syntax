@@ -47,8 +47,8 @@ The usual fault here is a change that works only on the path you tried. Walk thi
 
 ## Run and check
 
-- `npm ci`, then `npm run dev`: the app and its server together, signed in as Dev's own account. The main checkout is port 5189; a worktree gets its own. **States** in the menu (or Ctrl and the full stop) opens any screen. `npm run dev:website` is the landing page.
-- While working: `npm run test:changed` and `npx tsc -b`.
+- `npm run setup` (what a new copy needs, quickly, from another copy on this computer when it can), then `npm run dev`: the app and its server together, signed in as Dev's own account. The main checkout is port 5189; a worktree gets its own. **States** in the menu (or Ctrl and the full stop) opens any screen. `npm run dev:website` is the landing page.
+- While working: `npm run test:changed` and `npx tsc -b`. Before handing over: `npm run check`, everything your change touches in one go.
 - Before a pull request: `npx tsc -b`, `npm test`, `npm run build`, and `cd server && npm ci && npm run typecheck && npm test` when `server/` or `packages/course/` changed.
 - Look at it in a real browser: [test-syntax](.claude/skills/test-syntax/SKILL.md), or [test-syntax-phone](.claude/skills/test-syntax-phone/SKILL.md) for Safari's bars, swipes and keyboard.
 - Test behaviour, not wiring.
@@ -66,7 +66,7 @@ Only when asked. One concern each, with a title like `fix(lesson): keep graph sl
 | Anything a learner sees, handles or reads in a lesson | [lesson-types](.claude/skills/lesson-types/SKILL.md) |
 | Courses: format, checker, page kinds, actions | [packages/course](packages/course/README.md), [actions.ts](packages/course/src/actions.ts) |
 | Server, sign-in for AIs, live updates | [server](server/README.md), [door.ts](server/src/door.ts) |
-| MCP | [mcp.ts](server/src/mcp.ts). Its code is in [syntax-mcp](https://github.com/syntax-platform/syntax-mcp); `server/mcp/` holds its releases, never edited here |
+| MCP | [packages/mcp](packages/mcp/README.md), mounted by [mcp.ts](server/src/mcp.ts). What AIs are taught is in `packages/course/skills` and `directions`. `server/mcp/` is Stable's packed copy, and syntax-mcp on GitHub is a copy too: never edited |
 | Admins | [admin.md](docs/running/admin.md), [admin.ts](server/src/admin.ts) |
 | The app's shared controls | [ui](src/site/ui/README.md), live at `/dev/ui` |
 | Lesson components, live | `src/showcase/`, at `/showcase` |

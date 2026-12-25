@@ -8,11 +8,11 @@
 - One small change at a time, with numbers they can do in their head.
 - The last lesson: a new everyday thing, and which of two answers is right.
 
-They moved apples between three plates of 2, 3 and 7 until all the plates had the same.
+They moved apples between three plates of 2, 3 and 7 until all the plates had the same: 4.
 
-4 is the **average** of 2, 3 and 7: what each plate gets when all the apples are shared out equally.
+You only moved apples, so there are still 12. Shared equally on 3 plates, that makes 4 each.
 
-Moving apples never changes how many there are. So you can also put all 12 together and deal them out to the 3 plates.
+4 is the **average** of 2, 3 and 7.
 
 ## middle-school
 
@@ -21,43 +21,39 @@ Moving apples never changes how many there are. So you can also put all 12 toget
 - The reason goes from one case with numbers to why it works every time.
 - Two steps to an answer. The last lesson is a problem told in words, where they choose what to do.
 
-Their quiz scores were 6, 7 and 11, and they slid three equal scores until they made the same number of points: 8.
+They laid squares side by side out of matches, and counted 4 matches, then 7, then 10.
 
-8 is the **average**: the one score that makes the same points when every quiz goes alike.
+The first square takes 4 matches, but each one after it only 3. It borrows a side from its neighbour.
 
-The three quizzes made 24 points together, so three equal scores have to share 24, and each gets a third of it:
-
-average = all the points ÷ the number of quizzes
+A pattern that grows by the same amount every time is **linear**.
 
 ## high-school
 
 - They know algebra, functions and their graphs, percentages, and how to read a chart. Start past these.
 - Write as their textbook does: $f(x)$, units, the proper terms, each said exactly once in plain words.
-- The reason is worked out in a few lines from what they know, with letters and not only numbers, and says where it stops being true.
+- The reason is worked out from what they know, first with the numbers in front of them. The same with letters, and where it stops being true, are pages of their own.
 - Two or three steps to an answer, with values that do not come out by eye. The last lesson is like the hard question of a final exam: parts put together, and no word on which method.
 
-They put weights at 2, 3 and 10 on a beam and slid the support under it until it balanced, at 5.
+They put 200 dollars in a bank at 5% a year, pressed Next Year three times, and saw 210, 220.50 and 231.53.
 
-Each weight turns the beam by its distance from the support. At the **mean**, $m$, the turns cancel:
+You got 10 dollars the first year, but 10.50 the second. The bank pays 5% on last year's 10 too.
 
-$(2 - m) + (3 - m) + (10 - m) = 0$
+So every year multiplies by 1.05, which is **exponential growth**. After three years:
 
-Every weight brings one $m$, so $3m = 2 + 3 + 10$: add the values, then divide by how many there are.
+$200 \cdot 1.05^3$
 
 ## university
 
 - They know all of school, and what the course before this one teaches. Name it and use it; never explain it again.
 - Definitions are exact, with their conditions, in the notation of the field. An intuition comes with each one.
-- The reason is an argument: from the definition, saying where each condition is used, and what goes wrong without it.
+- The text page says what the picture shows, in a student's own words. The theorem, where each condition is used and what goes wrong without it are later pages, each with something to do.
 - They choose the method, find the flaw in an argument, try the limiting case. The last lesson is a problem they have not seen, and it takes an argument and not only a value.
 
-They drew two cards without putting the first back, and found the expected number of aces from every pair: $\frac{2}{13}$.
+They wrote $\frac{1}{k(k+1)}$ as $\frac{1}{k} - \frac{1}{k+1}$, added the first $n$ terms, and all but $1 - \frac{1}{n+1}$ cancelled.
 
-Let $X$ and $Y$ be 1 for an ace on the first and second card, else 0. The sum over pairs splits at the plus sign. In the part with $X$, adding up over the second card leaves $P(X = x)$, however $Y$ depends on $X$:
+However many terms you add, only two numbers are left. Each term takes $\frac{1}{k+1}$ away, and the next one adds it back.
 
-$E[X + Y] = E[X] + E[Y]$
-
-This is **linearity of expectation**.
+Such a sum is **telescoping**.
 
 ## professional
 
@@ -70,7 +66,7 @@ They had 100 response times, 95 of 60 ms and five of 1.3 s, and worked out what 
 
 The average spreads the five slow requests over all 100, so it says 122 ms, a time nobody waited.
 
-The **99th percentile** puts the times in order and reads the 99th of 100. The slow ones stand at that end, so it says 1.3 s. Set the alert on it.
+In order, the 99th time is 1.3 s. Set the alert on that, the **99th percentile**.
 
 ## beginner
 
@@ -81,9 +77,9 @@ The **99th percentile** puts the times in order and reads the 99th of 100. The s
 
 They let a drop of water fall into two pans and chose the one that was ready for the chicken.
 
-In a very hot pan the underside of the drop turns to steam at once, and the steam holds the drop up. So it dances.
+In a very hot pan the underside of a drop turns to steam at once, and the steam holds it up.
 
-Chicken is wet too. A pan that hot boils the water off as fast as it comes out, and only then can the meat brown.
+So when a drop dances, the pan is ready.
 
 ## intermediate
 
@@ -93,9 +89,9 @@ Chicken is wet too. A pan that hot boils the water off as fast as it comes out, 
 
 They put pieces of meat into a pan one at a time and watched its temperature. The fourth took it below 100 °C.
 
-Meat lets out juice as it cooks. Above 100 °C the juice boils away at once, so the outside stays dry and browns.
+The fourth piece took more heat than the flame could put back. Below 100 °C the juice no longer boils away, so the meat lies in it.
 
-The fourth piece took more heat than the flame could put back. Now the juice stays in the pan, and the meat stews in it.
+It is **stewing** now, not browning.
 
 ## advanced
 
@@ -105,6 +101,6 @@ The fourth piece took more heat than the flame could put back. Now the juice sta
 
 They seared two steaks, one wet from the pack and one dried overnight in the fridge, and timed how long each took to brown: three minutes and one.
 
-As long as there is water on the steak, the heat goes into boiling it, and the surface stays near 100 °C. Browning starts at about 140, so the wet steak has to wait.
+The wet steak took three times as long. Its heat first boiled off water, and that holds the surface near 100 °C.
 
-The inside doesn't wait. Heat keeps moving in, so the grey band under the crust gets thicker.
+Browning, the **Maillard reaction**, starts at about 140. So dry the steak first.
