@@ -279,7 +279,7 @@ async function run(browser, origin, trace) {
       await attempt(name, async () => {
         const traced = trace && name.includes(options.trace)
         if (traced) await browser.startTracing(page, TRACED(name))
-        await page.evaluate(() => { Object.assign(window.measured, { commits: 0, frames: [], late: 0 }) })
+        await page.evaluate(() => { Object.assign(window.measured, { commits: 0, frames: [], blocked: 0, late: 0 }) })
         const before = await spent(cdp)
         await press(what, page, to)
         await wait(WATCHED)

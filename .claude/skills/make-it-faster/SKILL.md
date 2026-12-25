@@ -31,6 +31,8 @@ taking away a feature, a movement or a look.
 
 - **A page shown again was styled and laid out from nothing.** `display: none` throws both away. A kept page uses
   `content-visibility: hidden` instead (`src/site/pages/`).
+- **A field outside any form was focused.** The browser looks through every field on the page for the next one, and lays out
+  the pages kept out of sight to do it. Put the field in a `<form>` of its own.
 - **A size was asked for while something closed** (`ui/sheet/`), which styled the whole page once more for nothing.
 - **One attribute restyled the whole document.** `:has()` and `> *` high up the page make the browser check everything under
   them. Put an attribute on the element that changes.
