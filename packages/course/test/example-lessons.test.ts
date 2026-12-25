@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { checkCourse, type CourseDoc, type LessonDoc } from '../src/index.js'
+import { checkCourse, withPicturesLike, type CourseDoc, type LessonDoc } from '../src/index.js'
 import { craftProblems } from '../src/craft.js'
-import { EXAMPLE_LESSONS } from '../src/example-lessons.js'
+import { EXAMPLE_LESSONS, PLAIN_MATHS } from '../src/example-lessons.js'
 import { courseKinds } from '../src/parts/index.js'
 import { workCourse } from '../src/work/index.js'
 import { asSent, checkPlan, lessonProblems, planKept, SUBJECT_KEYS, tidyPages, type Teaching } from '../src/plan.js'
 
 const kinds = courseKinds()
 
-describe.each([...SUBJECT_KEYS, 'puzzles'] as const)('the whole lesson shown for %s', way => {
-  const { name, pages } = EXAMPLE_LESSONS[way]
+const SHOWN = [...[...SUBJECT_KEYS, 'puzzles' as const].map(way => ({ way, from: 'every tool', example: EXAMPLE_LESSONS[way] })), { way: 'maths' as const, from: 'tools that cannot draw', example: PLAIN_MATHS }]
+describe.each(SHOWN)('the whole lesson shown for $way to $from', ({ way, example: { name, pages } }) => {
   const subject: Teaching = way === 'puzzles' ? 'maths' : way
   const topic = way === 'puzzles' ? 'logic puzzles' : way
   const planned = checkPlan({ subject, topic, learner: 'a beginner', name: `Try ${topic}`, goal: 'Do what this one lesson is about, alone.', lessons: [{ name, can: 'do it', teach: 'it', words: [], trap: 'it' }] })
   if (!planned.ok) throw new Error(planned.problems[0]!.message)
-  const lesson = { id: planned.plan.lessons[0]!.id, name, pages: tidyPages(pages.map(page => ({ ...page, input: asSent(page.kind, page.input) }))) } as LessonDoc
+  const lesson = { id: planned.plan.lessons[0]!.id, name, pages: tidyPages((withPicturesLike(pages) as { pages: typeof pages }).pages.map(page => ({ ...page, input: asSent(page.kind, page.input) }))) } as LessonDoc
   const course = { schemaVersion: 1, kind: 'course', id: 'example', name, description: 'One lesson.', subject: 'Other', lessons: [lesson] } as unknown as CourseDoc
 
   const worked = workCourse(course)

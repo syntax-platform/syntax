@@ -193,14 +193,16 @@ function Pieces({ thing, room, taken, lit, ...part }: RowProps) {
   const lengths = useMemo(() => (flows ? someDoings(picture).map(doing => acrossOf(thing, worthOf(picture, doing, { checked: false }))!) : []), [flows, picture, thing])
   const near = room.phone ? 20 : 17
   // Money is one size whether there is little of it or much.
-  const largest = thing.of === 'coin' ? (room.tight ? 34 : room.phone ? 44 : 54) : room.phone ? 70 : 88
+  const tappedToo = [...partsOf(picture.draw)].some(one => one.type === 'row' && one.of === thing.of && one.tap)
+  const largest = thing.of === 'coin' ? (room.tight ? 34 : room.phone ? 44 : 54) + (tappedToo ? 8 : 0) : room.phone ? 70 : 88
   const cell = Math.max(16, Math.min(largest, taken ? Math.min(taken.cell, room.phone ? 56 : 78) : flows ? Math.min(...lengths.map(one => Math.min(wide / one - gap, ((room.h - under) / Math.ceil(most / one) - gap) / tall))) : Math.min(wide / across - gap, ((room.h - under) / lines - gap) / tall)))
   // A pile grows up from where it stands.
   const pile = !taken && across === 1 && lines > 1 && !flows && !points && !thing.tap && !Array.isArray(thing.says)
   // Stood on end, a row of five is a pile of five.
   const spot = (i: number) => (taken?.turned ? [Math.floor(i / across), i % across] : pile ? [0, lines - 1 - i] : [i % across, Math.floor(i / across)]) as [number, number]
   // On a balance what there is stands on the pan, with no room kept over it.
-  const [columns, rows] = taken?.turned ? [lines, across] : [across, taken && !thing.tap ? Math.max(1, Math.ceil((count - 1e-6) / across)) : lines]
+  // Rows with names are held against each other, so a short one starts where a long one does.
+  const [columns, rows] = taken?.turned ? [lines, across] : [thing.name && !taken && typeof thing.across === 'number' ? clamp(thing.across, across, fits) : across, taken && !thing.tap ? Math.max(1, Math.ceil((count - 1e-6) / across)) : lines]
   const [stepX, stepY] = [cell + gap, cell * tall + gap]
   const on = thing.tap && Array.isArray(doing[thing.tap]) ? doing[thing.tap] as number[] : []
   const tapped = usePainting(thing.tap, on, handling.locked, onTap)

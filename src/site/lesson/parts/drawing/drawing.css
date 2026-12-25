@@ -63,7 +63,8 @@
 
 /* The parts of a drawing written as data: one scene on its own scale, and what stands under or over it. */
 .sx-lesson-view .sx-draw { height: 100%; }
-.d-all { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; transform-origin: 0 0; }
+/* Out of the flow: its own size never changes the room it is measured in. */
+.d-all { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; transform-origin: 0 0; }
 .d-all > * { flex: none; }
 .d-scene { position: relative; flex: none; }
 .sx-draw .d-point { fill: var(--c, var(--draw-ink)); stroke: var(--sx-bg); stroke-width: 3px; }

@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { REFERENCES, SKILLS, SUBJECT_NOTES } from './directions.js'
 import { craftFixes, isCrowdedName, isReading, NUMBERED, sameWay } from './craft.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
-import { EXAMPLE_LESSONS } from './example-lessons.js'
+import { EXAMPLE_LESSONS, PLAIN_MATHS } from './example-lessons.js'
 import { goalSaid, poorToTry, slidesTo, widened } from './kinds/change-and-see.js'
 import { mendedPuzzle, withoutClues } from './kinds/solve-clues.js'
 import type { KindRegistry } from './kinds.js'
@@ -737,7 +737,10 @@ export function asWritten(value: unknown): string {
   return String(value)
 }
 
+const DRAWN_ABOVE = `Better still is a drawing, as in the lesson beneath: one picture that runs through the lesson, and stands in words nowhere else. like: 0 takes the picture of the first page, and sends only what changes in it. In formulas checked, solved and answer say how the question stands, so a wrong answer can be drawn. Rows are of block, ticket, coin, dot, person, cup, part or pane. For angles, arrows, curves, bars that hang and all else a drawing can hold, call read_kind with take-hold`
+
 const USEFUL: Record<string, string> = {
+  'take-hold': 'to pull, tap or take away parts of the picture itself until the goal is true: the best page there is where the idea can be handled',
   text: 'to name what they just did',
   passage: 'for a text over 120 words, such as a story, poem or source, with about four questions after it: {title, author, source, text}. A question on some of its words copies them in mark, beside kind',
   'choose-one': 'to predict or judge', 'choose-many': 'to find everything that fits: a choose-one with right: true on more than one', 'match-pairs': 'to tell similar things apart, 3 to 5 of them, every right side different: {prompt, why, pairs: [{left, right}]}',
@@ -817,14 +820,15 @@ const WRITES_SITE = 'to write a web page, HTML with its CSS in a <style>. The le
 const PROGRAMS = /python|javascript|typescript|\b(?:js|ts|react|node)\b/i
 const SITES = /\bhtml|\bcss\b|\bweb ?(?:page|site|dev)/i
 
-/** Left out until the guide teaches it. read_kind has all of it for whoever asks. */
-const NOT_TAUGHT = ['take-hold']
+/** Drawings are taught where the whole lesson shows them, and only to tools that can draw them. */
+const drawsIn = (way: Way, kinds: KindRegistry) => way === 'maths' && !!kinds.get('take-hold')
+const exampleOf = (way: Way, kinds: KindRegistry) => (way === 'maths' && !drawsIn(way, kinds) ? PLAIN_MATHS : EXAMPLE_LESSONS[way])
 
 /** The kinds of page. The whole lesson beneath shows most of them in use, so only the others bring an example. */
 function kindsText(kinds: KindRegistry, { subject, topic }: Pick<Plan, 'subject' | 'topic'>): string {
   const way = wayOf(subject, topic)
-  const shown = new Set(EXAMPLE_LESSONS[way].pages.map(page => page.kind))
-  return kinds.list().filter(({ kind }) => !NOT_TAUGHT.includes(kind) && !LEAVE_OUT[way]?.includes(kind) && !(way === 'maths' && DRAWS.includes(kind) && !DRAWN.test(topic)) && !(CIRCUITS.test(topic) && NO_CIRCUIT.includes(kind)) && (kind !== 'write-code' || PROGRAMS.test(topic) || SITES.test(topic))).map(({ kind, purpose, example }) => {
+  const shown = new Set(exampleOf(way, kinds).pages.map(page => page.kind))
+  return kinds.list().filter(({ kind }) => (kind !== 'take-hold' || drawsIn(way, kinds)) && !LEAVE_OUT[way]?.includes(kind) && !(way === 'maths' && DRAWS.includes(kind) && !DRAWN.test(topic)) && !(CIRCUITS.test(topic) && NO_CIRCUIT.includes(kind)) && (kind !== 'write-code' || PROGRAMS.test(topic) || SITES.test(topic))).map(({ kind, purpose, example }) => {
     const line = `- ${kind}: ${USEFUL[kind] ?? purpose}`
     if (kind === 'change-and-see' && CIRCUITS.test(topic)) return `${line}\n${CIRCUIT_PAGES.map(input => `  ${shownPage(kind, input)}`).join('\n')}`
     if (kind === 'change-and-see' && CHANCES.test(topic)) return `${line}. play tries a chance out 20 times\n  ${shownPage(kind, CHANCE_PAGE)}`
@@ -863,11 +867,11 @@ export const planGoesOn = (plan: Plan, courseId: string, course: Pick<CourseDoc,
 
 function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, kinds: KindRegistry, start: string, whole: boolean): string {
   const next = nextLesson(plan, course)
-  const example = EXAMPLE_LESSONS[wayOf(plan.subject, plan.topic)]
+  const way = wayOf(plan.subject, plan.topic), example = exampleOf(way, kinds)
   return [
     start,
     part('Write'),
-    `# The kinds of page\n\nThis is all you need of them; there is nothing to look up.\n\n${kindsText(kinds, plan)}\n\nAbove any page that asks, "before" shows something: a text, or ${plan.subject === 'code' ? "[{type:'code',language:'java',code:'...'}]" : "[{type:'bars',title:'...',bars:[{label:'...',value:3}]}]"}, or a list of both${plan.subject === 'code' ? '' : '. A bar has a label of 12 letters at most'}.`,
+    `# The kinds of page\n\nThis is all you need of them; there is nothing to look up.\n\n${kindsText(kinds, plan)}\n\nAbove any page that asks, "before" shows something: a text, or ${plan.subject === 'code' ? "[{type:'code',language:'java',code:'...'}]" : "[{type:'bars',title:'...',bars:[{label:'...',value:3}]}]"}, or a list of both${plan.subject === 'code' ? '' : '. A bar has a label of 12 letters at most'}.${drawsIn(way, kinds) ? ` ${DRAWN_ABOVE}` : ''}`,
     `# One whole lesson\n\nThis is how good a lesson should be. Take its shape and its care, not its words. It is written short here; send yours as JSON, with the same fields and no more: Syntax gives the ids.\n\n${example.pages.map(({ kind, before, input }) => shownPage(kind, input, before)).join('\n')}`,
     ...(next ? [`# Write this now\n\n${briefOf(next, (course?.lessons.length ?? 0) + 1, whole)}\n\nAt most three of its pages pick from a list. On the others the answer is typed, built, set up or put in order. Lessons beside each other open and end on different kinds.${ownEnding(plan, next) && `\n\n${ownEnding(plan, next)}`}`] : []),
   ].join('\n\n')

@@ -156,9 +156,10 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
       const [right, up] = [end.x >= from.x, end.y <= from.y]
       alongLine(from, { x: end.x, y: from.y }, 2)
       alongLine({ x: end.x, y: from.y }, end, 2)
-      // Outside the corner that the two steps make.
-      if (ex !== fx) say(`${key}x`, sayNumber(Math.round((ex - fx) * 100) / 100), [{ x: (from.x + end.x) / 2, y: from.y + style.number * (up ? 0.95 : -0.95), anchor: 'middle' }], color, 'd-now')
-      if (ey !== fy) say(`${key}y`, sayNumber(Math.round((ey - fy) * 100) / 100), [{ x: end.x + (right ? 10 : -10), y: (from.y + end.y) / 2, anchor: right ? 'start' : 'end' }], color, 'd-now')
+      // Outside the corner that the two steps make, and along the step or inside where something else is drawn there.
+      const places = [{ part: 0.5, out: 1, cost: 0 }, { part: 0.78, out: 1, cost: 2 }, { part: 0.22, out: 1, cost: 2 }, { part: 0.5, out: -1, cost: 5 }, { part: 0.78, out: -1, cost: 6 }]
+      if (ex !== fx) say(`${key}x`, sayNumber(Math.round((ex - fx) * 100) / 100), places.map(({ part, out, cost }) => ({ x: from.x + (end.x - from.x) * part, y: from.y + style.number * (up ? 0.95 : -0.95) * out, anchor: 'middle', cost })), color, 'd-now')
+      if (ey !== fy) say(`${key}y`, sayNumber(Math.round((ey - fy) * 100) / 100), places.map(({ part, out, cost }) => { const side = right === out > 0; return { x: end.x + (side ? 10 : -10), y: from.y + (end.y - from.y) * part, anchor: side ? 'start' : 'end', cost } }), color, 'd-now')
     }
   })
 

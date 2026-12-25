@@ -83,3 +83,9 @@ test('a listener hears what a value lights by its name', () => {
 test('a Syntax that knows no drawing is given what it says', () => {
   expect(withoutParts({ kind: 'keypad', before: [{ figure: board }], input: { prompt: 'How much?' } }).before).toEqual([{ text: board.says }])
 })
+
+test('a picture sent flat above a question can be like another', () => {
+  const flat = [{ kind: 'keypad', before: [{ type: 'drawing', says: 'A.', draw: [door, { type: 'row', count: 3 }] }] }, { kind: 'keypad', before: { type: 'drawing', like: 0, says: 'B.', draw: { 1: { count: 5 } } } }]
+  const { pages } = withPicturesLike(flat) as { pages: any[] }
+  expect(pages[1].before).toEqual({ type: 'drawing', says: 'B.', draw: [door, { type: 'row', count: 5 }] })
+})

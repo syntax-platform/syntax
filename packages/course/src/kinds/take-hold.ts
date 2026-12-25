@@ -102,5 +102,6 @@ export const takeHoldKind: KindDeclaration<TakeHoldInput, Doing> = {
       return words.length === 1 && !tapsOf(page.picture).length ? words[0]! : [...words, ...tapsOf(page.picture).map(({ name }) => `${(right[name] as number[]).length} tapped`)].join(', ')
     },
     why: page => page.why ?? '',
+    everyNote: page => [...(page.wrong ?? []).flatMap(({ say }) => [beginDoing(page.picture), solvedOf(page).right].flatMap(doing => (doing ? said(page, doing, say) : []))), page.hint ?? ''],
   },
 }

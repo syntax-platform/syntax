@@ -22,7 +22,7 @@ function drawnAgain(old: Loose, { like: _, draw, ...rest }: Loose): Loose {
 }
 
 const pictureOf = (page: Loose | undefined): Loose | undefined =>
-  (Array.isArray(page?.before) ? page.before : [page?.before]).map((part: Loose) => part?.figure).find((figure: Loose) => figure?.type === 'drawing') ?? page?.input?.picture ?? page?.picture
+  (Array.isArray(page?.before) ? page.before : [page?.before]).map((part: Loose) => part?.figure ?? part).find((figure: Loose) => figure?.type === 'drawing') ?? page?.input?.picture ?? page?.picture
 
 /** The pages with every {"like": 0} written out from the page it names. `fix` when there is no such picture. */
 export function withPicturesLike(pages: readonly unknown[]): { pages: unknown[] } | { fix: string } {
@@ -37,7 +37,7 @@ export function withPicturesLike(pages: readonly unknown[]): { pages: unknown[] 
   }
   for (const [at, page] of pages.entries()) {
     if (!isObject(page)) { out.push(page); continue }
-    const inBefore = (part: unknown) => (isObject(part) && isObject(part.figure) && 'like' in part.figure ? { ...part, figure: whole({ type: 'drawing', ...part.figure }, at) } : part)
+    const inBefore = (part: unknown): unknown => isObject(part) && part.type === 'drawing' && 'like' in part ? whole(part, at) : (isObject(part) && isObject(part.figure) && 'like' in part.figure ? { ...part, figure: whole({ type: 'drawing', ...part.figure }, at) } : part)
     const { type: _, ...held } = (isObject(page.input?.picture) && 'like' in page.input.picture ? whole(page.input.picture, at) : {}) as Loose
     const { type: __, ...flat } = (isObject(page.picture) && 'like' in page.picture ? whole(page.picture, at) : {}) as Loose
     out.push({
