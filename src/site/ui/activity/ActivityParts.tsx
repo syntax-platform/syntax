@@ -164,6 +164,20 @@ function useAnchoredPopup(containerRef: MutableRefObject<HTMLDivElement | null>)
 
   useEscape(popup !== null, hide)
 
+  // A touch that turned out to scroll the page asked for nothing.
+  useEffect(() => {
+    if (!popup) return
+    const onScroll = () => {
+      if (!popup.keyboard) hide()
+    }
+    window.addEventListener('pointercancel', hide)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('pointercancel', hide)
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [popup, hide])
+
   useEffect(() => {
     if (!popup) return
     const onPointerDown = (event: globalThis.PointerEvent) => {
