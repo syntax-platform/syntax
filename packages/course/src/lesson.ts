@@ -107,8 +107,13 @@ function accepts({ rules, doc }: Page, answer: unknown): boolean {
   return rules ? rules.answer.safeParse(answer).success && (rules.valid?.(doc.input, answer) ?? true) : answer === null
 }
 
+/**
+ * A question the learner has moved past stays finished when its words change, as long as their answer is still right.
+ * One they are still on is asked again, and words that are only read are read again.
+ */
 function fits(page: Page, v: Visit): boolean {
-  if (![page.visit.signature, ...oldMarksOf(page.doc)].includes(v.signature) || !accepts(page, v.answer)) return false
+  const same = [page.visit.signature, ...oldMarksOf(page.doc)].includes(v.signature)
+  if ((!same && !(page.graded && v.phase === 'passed')) || !accepts(page, v.answer)) return false
   if (!page.graded) return (v.phase === 'read' || v.phase === 'passed') && !v.misses && !v.repeat
   if (v.phase === 'read' || (v.phase !== 'reveal' && v.misses >= 3)) return false
   if (v.phase === 'hint' && !v.misses) return false
