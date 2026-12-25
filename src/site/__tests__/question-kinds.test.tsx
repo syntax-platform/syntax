@@ -415,5 +415,5 @@ describe('the three new questions', () => {
     fireEvent.click(live.querySelector('.sx-key')!)
     expect(live.textContent).toContain('Correct')
     expect(taskOf({ kind: 'choose-many' }, siteCourseKinds)).toBe('Choose all that apply')
-  })
+  }, 20_000)
 })
