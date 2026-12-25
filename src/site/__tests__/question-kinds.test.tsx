@@ -61,7 +61,7 @@ function lesson(pages: unknown[]) {
 }
 
 describe('the three new questions', () => {
-  afterEach(() => cleanup())
+  afterEach(() => { cleanup(); localStorage.clear() })
 
   it('lets the checker accept them, and refuse a pair that repeats a side', () => {
     expect(siteCourseKinds.names()).toEqual(expect.arrayContaining(['choose-many', 'match-pairs', 'put-in-order']))
@@ -148,6 +148,20 @@ describe('the three new questions', () => {
     left().focus()
     fireEvent.keyDown(left(), { key: 'Delete' })
     expect(left().getAttribute('aria-label')).not.toContain('joined')
+  })
+
+  it('checks with Enter once the last pair is joined, and does not take it apart', () => {
+    const only = lesson([{ id: 'q', kind: 'match-pairs', input: pairs }])
+    render(<CourseRemakePage onBack={() => {}} courseId={only.id} lessonId="rise" course={only} onNavigate={vi.fn()} />)
+    for (const { id } of pairs.pairs) {
+      for (const side of ['left', 'right']) {
+        const tile = screen.getByTestId(`match-${side}-${id}`)
+        tile.focus()
+        fireEvent.click(tile)
+      }
+    }
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
+    expect(screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')).toBe('right')
   })
 
   it('keeps the pairs that were right after a miss, and marks only the others', () => {
