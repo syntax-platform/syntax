@@ -54,6 +54,8 @@
 .sx-lesson:not(.sx-player) .sx-lesson-frame .sx-lesson-column:has(.sx-passage) { align-self: stretch; min-height: 0; }
 .sx-lesson-column:has(.sx-passage) .sx-lesson-page, .sx-passage { flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; }
 .sx-lesson-frame:has([data-stand='here'] .sx-passage) .sx-lesson-note[data-empty] { min-height: 0; padding: 0; }
+/* Made ready under a question, it is cut for the room it will have: that note's too. */
+@media (min-width: 640px) { .sx-lesson-frame:not(:has([data-stand='here'] .sx-passage)) [data-stand='ready'] .sx-lesson-column:has(.sx-passage) { margin-bottom: calc(var(--note-room, 20px) * -1); } }
 /* On a computer a text of one page stands a little over the middle. */
 @media (min-width: 640px) { .sx-passage > .sx-leaves[data-one] { display: grid; align-content: safe center; padding-bottom: 6svh; } }
 [data-one][data-form='poem'] .sx-leaf-page:not(.sx-leaf-copy) { flex: 0 1 auto; width: auto; }
@@ -127,6 +129,7 @@
   .sx-lesson { --row: min(50% - 24px, max(var(--lesson-leaf) / 2, 290px)); }
 }
 @media (min-width: 900px) and (max-height: 759px) {
+  .sx-lesson-frame { --note-room: 12px; }
   .sx-lesson-stage:has(.sx-passage) { padding-top: 40px; }
   .sx-lesson-stages > .sx-lesson-stage[data-beside], .sx-passage-beside { padding-top: 40px; }
   .sx-lesson-stages > .sx-lesson-stage[data-beside] { --taken: 306px; }

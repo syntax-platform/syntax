@@ -110,6 +110,39 @@ describe('A passage in a lesson', () => {
     expect(screen.getByTestId('page-passage')).toBeTruthy()
   })
 
+  it('has the question after it ready once its last page is read, with its card, and goes on to that same page', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) { return this.matches('.sx-lesson-stage') ? 600 : 0 })
+    open()
+    const waiting = () => document.querySelector<HTMLElement>('[data-stand=ready]')
+    next()
+    await new Promise(resolve => setTimeout(resolve, 600))
+    expect(waiting()).toBeNull()
+    next()
+    await waitFor(() => expect(waiting()?.textContent).toContain('Question one?'), { timeout: 3000 })
+    const page = waiting()!
+    expect(page.querySelector('.sx-passage-link')?.textContent).toContain(sentences[3])
+    next()
+    expect(screen.getByTestId('passage-open').closest('.sx-lesson-stage')).toBe(page)
+    fireEvent.click(screen.getByTestId('passage-open'))
+    expect(await screen.findByTestId('passage-sheet')).toBeTruthy()
+  })
+
+  it('is itself ready under the question before it, at its first page, and is then turned as ever', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) { return this.matches('.sx-lesson-stage') ? 600 : 0 })
+    open([ask('zero') as never, ...pages])
+    fireEvent.click(screen.getByTestId('page-choice-a'))
+    next()
+    const waiting = () => document.querySelector<HTMLElement>('[data-stand=ready]')
+    await waitFor(() => expect(waiting()?.querySelector('.sx-passage')).toBeTruthy(), { timeout: 3000 })
+    const page = waiting()!
+    expect(screen.getByTestId('lesson-action').textContent).toBe('Continue')
+    next()
+    expect(screen.getByTestId('page-passage').closest('.sx-lesson-stage')).toBe(page)
+    expect(count()).toBe('Page 1 of 3')
+    next()
+    expect(count()).toBe('Page 2 of 3')
+  })
+
   it('leaves a lesson with no passage as it was', () => {
     open([{ id: 'read', kind: 'text', input: { body: sentences.join(' ') } } as never, ask('one', 'Sentence 4 is here')])
     expect(screen.getByTestId('page-text')).toBeTruthy()
