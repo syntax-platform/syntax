@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { readAddedCourse, readCourseFile, type CourseFromFile } from '../courses/courseFile'
+import { readCourse, readCourseFile, type CourseFromFile } from '../courses/courseFile'
 import { CourseCover } from '../components/CourseCover'
 import { logWarn } from '../core/log'
 import { Key } from '../ui/key'
@@ -81,7 +81,7 @@ export function AddImportPanel({
         throw new Error(`HTTP ${response.status}`)
       }
       const parsed = (await response.json()) as unknown
-      const check = readAddedCourse(parsed)
+      const check = readCourse(parsed)
       if (!check.ok) {
         logWarn('add', 'add.link_invalid_manifest', 'Link JSON failed course validation.', {
           errors: check.errors,
@@ -213,6 +213,7 @@ export function AddImportPanel({
             </div>
           </div>
           <p className="sx-import-preview-desc">{previewDraft.quietLine}</p>
+          {previewDraft.changed ? <p className="sx-import-preview-desc" data-testid="add-import-changed">{previewDraft.changed}</p> : null}
 
           <div className="sx-set-dialog-actions">
             <Key

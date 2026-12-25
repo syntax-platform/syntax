@@ -1,18 +1,30 @@
 // What the learner put together, run for real once it is checked: a wrong order shows what it does, not only that it is
 // wrong. Nothing is shown for a piece of code that cannot run by itself, which the author's own answer tells.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { readPage } from '@syntax-platform/course/parts/code/web'
 import { stoppedInWords, type CodeRun, type RunLanguage } from '@syntax-platform/course/parts/code/run'
 import { useLab } from '../../../core/labs'
 import { Rich } from '../core/Rich'
 import { Asking } from './Asking'
-import { bringIn } from './bringIn'
 import { runnable } from './runnable'
 import { useTitle, WebView } from './WebView'
 import './code.css'
 
 const asks = (run: CodeRun) => run.stopped?.name === 'EOFError'
 const says = (run: CodeRun) => asks(run) || (!run.stopped && run.printed.some(line => line.trim()))
+
+/** Its place is there from the start, as tall as what the right answer prints, so nothing moves when it comes. More than
+ *  that scrolls in it. */
+function Place({ lines, title, label, site, children }: { lines?: number; title: string; label: string; site?: true; children?: ReactNode }) {
+  const waits = children === undefined
+  return (
+    <section className={site ? 'sx sx-code-built sx-code-site' : 'sx sx-code-built'} style={{ '--lines': lines } as CSSProperties} aria-label={label}
+      aria-hidden={waits || undefined} data-waits={waits || undefined} data-testid={waits ? undefined : 'code-built'}>
+      <header><h3>{title}</h3></header>
+      {children ?? <div className={site ? 'sx-code-web' : 'sx-code-shown'} />}
+    </section>
+  )
+}
 
 /** `code` is what was built, once it is judged, and null until then. */
 export function Built({ language, right, code }: { language: string | undefined; right: string; code: string | null }) {
@@ -26,34 +38,33 @@ function BuiltPage({ right, code }: { right: string; code: string | null }) {
   const title = useTitle(code ?? right)
   const page = readPage(right)
   const seen = !page.stopped && page.all.some(tag => tag.tag === 'img' || (tag.tag !== 'title' && tag.inside.some(one => typeof one === 'string' && one.trim())))
-  return code === null || !seen ? null : (
-    <section ref={bringIn} className="sx sx-code-built sx-code-site" aria-label="Your Page" data-testid="code-built">
-      <header><h3>{title || 'Your Page'}</h3></header>
-      <WebView source={code} />
-    </section>
-  )
+  return seen ? <Place site title={title || 'Your Page'} label="Your Page">{code === null ? undefined : <WebView source={code} />}</Place> : null
 }
 
 function BuiltProgram({ language, right, code }: { language: RunLanguage; right: string; code: string | null }) {
   const [ran, setRan] = useState<{ code: string; run: CodeRun } | null>(null)
   const good = useRef<Promise<CodeRun> | null>(null)
+  /** How many lines the right answer prints, once it is known that it prints any. */
+  const [lines, setLines] = useState(0)
   useEffect(() => {
     let gone = false
     const go = async (source: string) => (await import('./runner')).runCode({ language, tests: [] }, source)
     good.current ??= go(right)
     // Without a connection there is nothing to add, and the page is as good as it was.
     good.current.then(async first => {
-      if (code === null || !says(first)) return
+      if (gone || !says(first)) return
+      setLines(first.printed.length + (asks(first) ? 1 : 0))
+      if (code === null) return
       const run = code === right ? first : await go(code)
       if (!gone && run.stopped?.name !== 'NoRunner') setRan({ code, run })
     }).catch(() => { good.current = null })
     return () => { gone = true }
   }, [language, right, code])
-  if (code === null || ran?.code !== code) return null
+  if (!lines) return null
+  if (code === null || ran?.code !== code) return <Place lines={lines} title="It Prints" label="Output" />
   const { run } = ran
   return (
-    <section ref={bringIn} className="sx sx-code-built" aria-label="Output" data-testid="code-built">
-      <header><h3>{asks(run) ? 'Your Program' : run.printed.length || !run.stopped ? 'It Prints' : 'It Stops'}</h3></header>
+    <Place lines={lines} title={asks(run) ? 'Your Program' : run.printed.length || !run.stopped ? 'It Prints' : 'It Stops'} label="Output">
       <div className="sx-code-shown" role="log">
         {asks(run) ? <Asking code={code} /> : (
           <>
@@ -62,6 +73,6 @@ function BuiltProgram({ language, right, code }: { language: RunLanguage; right:
           </>
         )}
       </div>
-    </section>
+    </Place>
   )
 }

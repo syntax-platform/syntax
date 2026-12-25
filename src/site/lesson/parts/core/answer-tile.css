@@ -30,7 +30,7 @@
 @media (min-width: 640px) {
   .sx-lesson-page .sx-page-view ~ .sx-page-choices.sx-page-choices[data-pair] { --wide: var(--lesson-wide); max-width: var(--lesson-wide); --lesson-tall: var(--lesson-under); --large: 1.3; }
   .sx-lesson-page .sx-page-view ~ .sx-page-choices[data-pair] .sx-page-choice.sx-key-tile { padding-block: 6px; }
-  .sx-page-view ~ .sx-page-choices:not([data-pair]) { width: 100%; max-width: var(--lesson-w); margin-inline: auto; --lesson-tall: 63px; }
+  .sx-page-view ~ .sx-page-choices:not([data-pair]) { width: 100%; max-width: var(--lesson-w); margin-inline: auto; --lesson-tall: var(--lesson-listed); }
 }
 /* Over a list a picture would be a strip, so where there is the width they stand side by side under the question.
    A number line is wide and low, and stays over it. */
@@ -71,7 +71,7 @@
 .sx-page-choose .sx-page-figure .sx-code-body { --code-say: clamp(15px, calc((100cqw - 90px) / (var(--code-letters, 40) * 0.61)), calc(var(--say) * 0.85)); --code-line: calc(var(--code-say) * 1.6); font-size: var(--code-say); }
 .sx-page-choose:has([data-code]) .sx-page-setting .sx-code[data-short] { font-size: 1.15em; }
 @media (min-width: 640px) { .sx-page-choose:has([data-code]) .sx-page-setting .sx-code[data-short] { font-size: 1.36em; } }
-.sx-lesson-page .sx-page-choices.sx-page-choices[data-pair]:is([data-code], .sx-page-figure ~ *) { --lesson-tall: 72px; --most: calc(var(--say) * 0.85); }
+.sx-lesson-page .sx-page-choices.sx-page-choices[data-pair]:is([data-code], .sx-page-figure ~ *) { --lesson-tall: var(--lesson-low); --most: calc(var(--say) * 0.85); }
 .sx-page-choices[data-pair] .sx-page-choice :is(.sx-maths, .sx-code) { white-space: nowrap; }
 
 /* A low card has a small sign, close in its corner, so it keeps clear of the word. */

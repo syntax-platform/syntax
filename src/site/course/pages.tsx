@@ -23,6 +23,9 @@ import { PutInOrderPage } from '../lesson/parts/put-in-order/PutInOrder'
 import { PlotPage } from '../lesson/parts/plot/PlotPage'
 import { ChangeAndSeePage } from '../lesson/parts/change-and-see/ChangeAndSee'
 import { SolveCluesPage } from '../lesson/parts/solve-clues/SolveClues'
+import { RunCodePage } from '../lesson/parts/code/RunCode'
+import { ExplainProgramPage } from '../lesson/parts/code/ExplainProgram'
+import type { ExplainProgramInput } from '@syntax-platform/course'
 import { ReadCodePage } from '../lesson/parts/code/ReadCode'
 import { PassagePage } from '../lesson/parts/passage/PassagePage'
 import { WriteCodePage } from '../lesson/parts/code/WriteCode'
@@ -166,6 +169,8 @@ const DRAWINGS: Record<string, Drawing> = {
   'change-and-see': { draw: (page, context) => <ChangeAndSeePage page={page} context={context} />, wide: true },
   'solve-clues': { draw: (page, context) => <PartTokens><SolveCluesPage page={page} context={context} /></PartTokens>, wide: true },
   'read-code': { draw: page => <PartTokens><ReadCodePage input={page.input as ReadCodeInput} /></PartTokens>, wide: true },
+  'run-code': { draw: (page, context) => <PartTokens><RunCodePage page={page} context={context} /></PartTokens>, wide: true, asks: true },
+  'explain-program': { draw: page => <PartTokens><ExplainProgramPage input={page.input as ExplainProgramInput} /></PartTokens>, wide: true },
   'write-code': { draw: (page, context) => <PartTokens><WriteCodePage page={page} context={context} /></PartTokens>, wide: true },
   keypad: { draw: (page, context) => <PartPage page={page} context={context} part={keypadPart} />, asks: true },
   'build-from-tiles': { draw: (page, context) => <PartPage page={page} context={context} part={buildFromTilesPart} />, asks: true },

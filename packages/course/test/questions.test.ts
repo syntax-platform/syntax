@@ -328,6 +328,13 @@ describe('a sentence whose gaps have words of their own', () => {
   it('says the wrong part of the sentence back', () => {
     expect(rules.judge(q, [id('rose', 0), id('Wed', 1), id('rose', 2)])).toMatchObject({ outcome: 'wrong', note: '"then they rose below Monday"? That is not so.' })
   })
+  it('tells the page beforehand all that it can say back', () => {
+    const all = rules.everyNote!(q)
+    for (const only of [0, 1, 2]) {
+      const put = right.map((one, at) => (at === only ? gapTiles(q).find(tile => tile.only === at && tile.id !== one)!.id : one))
+      expect(Math.max(...all.map(note => note.length))).toBeGreaterThanOrEqual(rules.judge(q, put)!.note!.length)
+    }
+  })
   it('needs one list for each gap, and no shared tiles beside them', () => {
     expect(fillGapsKind.input.safeParse({ ...q, instead: [['fell']] }).success).toBe(false)
     expect(fillGapsKind.input.safeParse({ ...q, extra: ['stayed'] }).success).toBe(false)
