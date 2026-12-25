@@ -72,7 +72,7 @@ const nameOf = (plot: PlotInput, i: number) => plot.curves[i]!.label ?? (plot.cu
 
 /** Places across the plane, whole ones first, where two curves can be held against each other. */
 function across({ x }: PlotInput): number[] {
-  const whole = Array.from({ length: Math.min(200, Math.floor(x.max) - Math.ceil(x.min) + 1) }, (_, i) => Math.ceil(x.min) + i).sort((a, b) => Math.abs(a) - Math.abs(b))
+  const whole = Array.from({ length: Math.min(200, Math.floor(x.max) - Math.ceil(x.min) + 1) }, (_, i) => Math.ceil(x.min) + i).sort((a, b) => Math.abs(a) - Math.abs(b) || b - a)
   return [...whole, ...Array.from({ length: 41 }, (_, i) => x.min + ((x.max - x.min) * i) / 40)]
 }
 const parts = (plot: PlotInput, a: (x: number) => number, b: (x: number) => number) =>
