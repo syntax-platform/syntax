@@ -5,15 +5,6 @@
   gap: clamp(16px, 3svh, 28px);
 }
 
-.sx-first-lessons {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .sx-first > .sx-wel-title:focus {
   outline: none;
 }
@@ -31,19 +22,9 @@
   --mark-size: clamp(48px, 7.5svh, 80px);
 }
 
-/* The question is why someone picks it, so it is never cut short. */
-.sx-first-lessons .sx-press-name {
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-}
-
 /* A phone on its side: all four in one row. */
 @media (max-height: 500px) and (min-width: 640px) {
   .sx-wel[data-signed-in] .sx-wel-column {
     max-width: 760px;
-  }
-
-  .sx-first-lessons {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

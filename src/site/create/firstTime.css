@@ -22,13 +22,23 @@
 /* Both steps share one grid cell while sliding so there is never a blank frame between them. */
 
 @media (max-width: 639px) {
-  .sx-create:has(.sx-make) {
+  .sx-kept-page > .sx-create:has(.sx-make) {
     padding: 0;
   }
 
   .sx-make {
     width: 100%;
     gap: 14px;
+  }
+
+  /* The room under it goes to the picture, whose sheet grows with the window. */
+  .sx-make-picture {
+    padding-block: clamp(14px, calc(14svh - 68px), 48px) clamp(12px, 3svh, 28px);
+    gap: clamp(10px, calc(8svh - 36px), 28px);
+  }
+
+  .sx-make-sheet {
+    zoom: clamp(0.8, calc(1 + (100svh - 680px) / 400px), 1.35);
   }
 }
 

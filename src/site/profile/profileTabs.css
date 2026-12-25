@@ -83,6 +83,14 @@
   gap: 24px;
   min-width: 0;
 }
+/* In the place of the numbers until there are some. */
+.sx-pt-first > h2 {
+  margin: 0 0 14px;
+  font-size: var(--sx-text-title);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
 .sx-pt-none {
   margin: 10px 0 0;
   color: var(--sx-ink-muted);

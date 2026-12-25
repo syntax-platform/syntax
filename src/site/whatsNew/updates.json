@@ -1,5 +1,28 @@
 [
   {
+    "id": "v0.2.18",
+    "version": "v0.2.18",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "Something to Start With",
+    "intro": "A new Profile leads to a lesson, and Create fits a phone better.",
+    "parts": [
+      {
+        "title": "Starting Out",
+        "points": [
+          {
+            "lead": "Profile.",
+            "text": "Before your first lesson it shows four to pick from. Your numbers come once there are some."
+          },
+          {
+            "lead": "Create.",
+            "text": "On a phone its first page starts at the top, and its button is in sight."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.17",
     "version": "v0.2.17",
     "date": "2026-12-24",
