@@ -44,17 +44,28 @@ function pictureOf(id: string): Change['picture'] {
   return day && night ? { day, night } : undefined
 }
 
-const coreOf = (version = '') => version.replace(/-.*/, '')
+type Version = readonly [number, number, number]
+
+/** The version in a label or an id: v0.2.4 in "v0.2.4", "release-v0.2.4" and "v0.2.4-beta.20261224.7". */
+function versionOf(text = ''): Version | undefined {
+  const found = /(?:^|-)v(\d+)\.(\d+)(?:\.(\d+))?/.exec(text)
+  return found ? [Number(found[1]), Number(found[2]), Number(found[3] ?? 0)] : undefined
+}
+
+const compare = (a?: Version, b?: Version) =>
+  a && b ? a[0] - b[0] || a[1] - b[1] || a[2] - b[2] : Number(!!a) - Number(!!b)
 
 /** One entry for each version: the written one, or else everything the release notes of that version and its Betas said. */
 export function oneForEachVersion(releases: readonly Change[], written: readonly Change[]): readonly Change[] {
-  const onStable = new Set(releases.filter(release => !release.channel).map(release => release.version))
-  const told = new Set(written.map(update => update.version))
-  const updates = written.map((update): Change => (/^v\d+\.\d+\.\d+$/.test(update.version ?? '') && !onStable.has(update.version) ? { ...update, channel: 'beta' } : update))
+  // Stable has every version up to its newest, also one whose notes never arrived.
+  const stable = releases.filter(release => !release.channel).map(release => versionOf(release.version)).sort(compare).at(-1)
+  const told = new Set(written.map(update => versionOf(update.version)?.join('.')))
+  const updates = written.map((update): Change => (/^v\d+\.\d+\.\d+$/.test(update.version ?? '') && compare(versionOf(update.version), stable) > 0 ? { ...update, channel: 'beta' } : update))
   const others = new Map<string, Change>()
   for (const release of releases) {
-    const version = coreOf(release.version)
-    if (told.has(version)) continue
+    const points = release.parts[0]?.points
+    const version = `v${versionOf(release.version)?.join('.')}`
+    if (!points?.length || told.has(version.slice(1))) continue
     const was = others.get(version)
     if (was && !was.channel) continue
     if (!was || !release.channel) {
@@ -62,9 +73,9 @@ export function oneForEachVersion(releases: readonly Change[], written: readonly
       continue
     }
     const leads = new Set(was.parts[0]!.points.map(point => point.lead))
-    others.set(version, { ...was, parts: [{ ...was.parts[0]!, points: [...was.parts[0]!.points, ...release.parts[0]!.points.filter(point => !leads.has(point.lead))] }] })
+    others.set(version, { ...was, parts: [{ ...was.parts[0]!, points: [...was.parts[0]!.points, ...points.filter(point => !leads.has(point.lead))] }] })
   }
-  return [...updates, ...others.values()].sort((a, b) => b.date.localeCompare(a.date) || Number(!!b.channel) - Number(!!a.channel))
+  return [...updates, ...others.values()].sort((a, b) => b.date.localeCompare(a.date) || compare(versionOf(b.version), versionOf(a.version)))
 }
 
 export const CHANGES: readonly Change[] = oneForEachVersion(generatedReleases as readonly Change[], writtenUpdates as readonly Change[])
@@ -83,7 +94,36 @@ export function latestChangeForChannel(channel: SyntaxChannel): Change | undefin
   return changesForChannel(channel)[0]
 }
 
-/** The newest update with something to show. Only that opens by itself; the small ones wait on the page. */
-export function latestStoryForChannel(channel: SyntaxChannel): Change | undefined {
-  return changesForChannel(channel).find(change => change.picture)
+/**
+ * What came after the one with this id. Its entry may be gone or renamed (a Beta's becomes Stable's), so its version
+ * counts too. After an id that says nothing it is only the newest.
+ */
+export function changesSince(id: string, changes: readonly Change[]): readonly Change[] {
+  const at = changes.findIndex(change => change.id === id)
+  if (at >= 0) return changes.slice(0, at)
+  const seen = versionOf(id)
+  return seen ? changes.filter(change => change.version && compare(versionOf(change.version), seen) > 0) : changes.slice(0, 1)
+}
+
+/** What an update is called. One nobody named is told by what it touched. */
+export function nameOf(change: Change): string {
+  if (change.name) return change.name
+  const [first] = change.parts
+  const touched = change.parts.length > 1 ? change.parts.map(part => part.title) : (first?.points ?? []).map(point => point.lead.replace(/\.$/, ''))
+  return [...new Set(touched)].slice(0, 3).join(', ')
+}
+
+export interface ChangeDay {
+  date: string
+  changes: Change[]
+}
+
+/** A day at a time, in the order they come. */
+export function byDay(changes: readonly Change[]): ChangeDay[] {
+  const days: ChangeDay[] = []
+  for (const change of changes) {
+    if (days.at(-1)?.date === change.date) days.at(-1)!.changes.push(change)
+    else days.push({ date: change.date, changes: [change] })
+  }
+  return days
 }

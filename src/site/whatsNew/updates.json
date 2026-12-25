@@ -1,5 +1,33 @@
 [
   {
+    "id": "v0.2.28",
+    "version": "v0.2.28",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "Nothing Missed",
+    "intro": "What's New shows everything since your last visit, once.",
+    "parts": [
+      {
+        "title": "What's New",
+        "points": [
+          {
+            "lead": "One pop-up.",
+            "text": "However many updates you missed, they come together, small ones too."
+          },
+          {
+            "lead": "A tidier page.",
+            "text": "The newest update comes first, then a day at a time.",
+            "to": "/whats-new"
+          },
+          {
+            "lead": "Search.",
+            "text": "Find an update by a word, a version or a day."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.27",
     "version": "v0.2.27",
     "date": "2026-12-24",

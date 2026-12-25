@@ -36,6 +36,8 @@ export interface SheetProps {
   footer?: ReactNode
   /** Buttons in the head, just before its X, drawn as the same round button. */
   headActions?: ReactNode
+  /** A picture to stand in the head, with its title large on it (What's New). */
+  art?: ReactNode
   children: ReactNode
 }
 
@@ -59,7 +61,7 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
   // What it last showed stays on it while it leaves.
   const last = useRef(props)
   if (open || held) last.current = props
-  const { title, description, footer, headActions, children } = last.current
+  const { title, description, footer, headActions, art, children } = last.current
 
   const parent = useContext(Inside)
   const phone = usePhone()
@@ -107,6 +109,7 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
       data-stacks={stacks || undefined}
       data-aside={aside || undefined}
       data-behind={(behind && stacks && stackOf(pile).at(-1)?.id !== id) || undefined}
+      data-art={art ? '' : undefined}
       data-sheet-mode={phone ? 'phone' : 'desk'}
       data-testid={testId}
     >
@@ -115,6 +118,7 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
           <div className="sx-sheet-handle" data-testid="sheet-handle" />
           <Part id={question ? 'ui.dialog@1' : 'ui.sheet@1'} model={{ open, title, isPhone: phone }} className="sx-part-token-scope sx-sheet-part">
             <div className="sx-sheet-head">
+              {art && <div className="sx-sheet-art" aria-hidden="true">{art}</div>}
               <h2 id={titleId} className="sx-sheet-title">{title}</h2>
               {headActions}
               <button type="button" className="sx-icon-btn sx-sheet-close" aria-label="Close" onClick={onClose}>

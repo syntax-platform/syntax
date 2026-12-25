@@ -155,6 +155,8 @@ it('selects the in-flight release, all Stable releases, and only Betas newer tha
   })
   expect(promoted.map(item => item.id)).toEqual(['release-v0.2.0', 'release-v0.1.0'])
   expect(releaseToChange(rel('v0.2.0-beta.20261221.74', ''))).toBeNull()
+  // Without notes a Stable release still counts as out.
+  expect(releaseToChange(rel('v0.2.0', ''))).toMatchObject({ version: 'v0.2.0', parts: [{ points: [] }] })
 })
 
 it('includes fix and perf commits in deterministic Beta summaries so Beta pop-ups explain what changed', () => {
