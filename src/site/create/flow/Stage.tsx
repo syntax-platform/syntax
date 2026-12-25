@@ -69,7 +69,7 @@ export function Stage({
   function onPageClick(event: ReactMouseEvent) {
     const target = event.target as HTMLElement
     if (target.closest('button, a, input, textarea')) return
-    const node = target.closest('.sx-page-title, .sx-page-text p, .sx-page-prompt, .sx-prompt')
+    const node = target.closest('.sx-page-title, .sx-page-text p, .sx-question, .sx-page-prompt')
     if (!node) return
     const hit: WordsKey = node.matches('.sx-page-title') ? 'title' : node.closest('.sx-page-text') ? 'body' : 'prompt'
     const key = wordsKey(page, hit)

@@ -50,7 +50,8 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
 
     // The arrow stays in the top row. The stage is the lesson's first page, with no course cover.
     const page = screen.getByTestId('page-lesson-remake')
-    expect(page.textContent).toContain((firstLesson.pages![0]!.input as { prompt?: string; body?: string }).prompt ?? '')
+    const bare = (words: string) => words.replace(/\s+/g, '')
+    expect(bare(page.textContent!)).toContain(bare((firstLesson.pages![0]!.input as { prompt?: string; body?: string }).prompt ?? ''))
     expect(page.querySelector('.sx-remake-cover')).toBeNull()
     expect(page.querySelectorAll('[data-testid="remake-back-course"]')).toHaveLength(1)
 

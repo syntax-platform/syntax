@@ -21,6 +21,9 @@ export interface DragHandlers {
  *  or move sideways. A mouse never has to. */
 export type TouchStart = 'now' | 'rest' | 'sideways'
 
+/** Whether what this stands in has anything to scroll. If not, a finger can lift it in any direction. */
+export const canScroll = (element: Element): boolean => scrollerOf(element) !== null
+
 function scrollerOf(element: Element): HTMLElement | null {
   for (let node = element.parentElement; node; node = node.parentElement) {
     if (node.scrollHeight > node.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(node).overflowY)) return node

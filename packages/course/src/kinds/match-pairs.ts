@@ -9,7 +9,7 @@ export const matchPairsFixes = {
   'match-pairs-duplicate-right': 'Make each right side different.',
 }
 
-const Label = z.string().trim().min(1, 'This side needs words.').max(60, 'A label is at most 60 characters.')
+const Label = z.string().trim().min(1, 'This side needs words.').max(160, 'A side is at most 160 characters. A few words is best.')
 const PairId = z.string().trim().min(1, 'Give this pair an id.')
 
 function listed(parts: readonly string[]): string {

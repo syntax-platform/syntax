@@ -1,6 +1,6 @@
-// Join each thing on the left to its partner on the right. A joined partner slides across from its own tile, so
-// the pair reads as one row and no two wires ever cross.
-//   pointer or finger  drag from any tile to one on the other side. Drag a joined tile into the open to part it.
+// Join each thing on the left to its partner on the right. The left pieces have a socket and the right ones a knob, so
+// their shape says that they fit. Joined, the two click together and are one block in the middle of the page.
+//   pointer or finger  pick a piece up and put it to one on the other side. Pull a joined one away to part it.
 //   press              press one, then its partner. Press a joined tile to part it and choose again.
 //   keyboard           the arrow keys go between tiles, Enter presses, Delete parts, Escape lets go of a choice.
 import { useEscape } from '../../../core/escape'
@@ -8,23 +8,28 @@ import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type Po
 import { shuffled, type MatchPairsInput, type PageDoc } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import type { TileLook } from '../core/AnswerTile'
-import { useDrag } from '../core/drag'
-import { Rich } from '../core/Rich'
+import { canScroll, useDrag } from '../core/drag'
+import { OpenAnswer, useLongAnswers } from '../core/LongAnswers'
+import { Question } from '../core/Question'
 import { Sign } from '../core/Sign'
 import { useSlide } from '../core/slide'
 import { spoken } from '@syntax-platform/course/parts/core/text'
 import { seedOf } from '../questions/seed'
-import { useHeldWire, wirePath, type Point } from './wire'
+import { useHeldPiece, type Point } from './hand'
 import './match-pairs.css'
 
 type Side = 'left' | 'right'
 type Links = Record<string, string>
 interface End { side: Side; id: string }
-interface Place extends End { port: Point; left: number; right: number; top: number; bottom: number }
+interface Place extends End { left: number; right: number; top: number; bottom: number }
 
-/** How near the end of a wire must come to a port before it is drawn in. */
-const REACH = 40
-const portOf = (tile: HTMLElement): Point => ({ x: tile.offsetLeft + (tile.dataset.side === 'left' ? tile.offsetWidth : 0), y: tile.offsetTop + tile.offsetHeight / 2 })
+/** How far from its place beside a partner a piece starts to be drawn in, and how much further it is held. */
+const REACH = 48
+const HOLD = 20
+/** The lines a piece may have before it is cut. */
+const LINES = { phone: 4, desk: 3 }
+/** The two edges of a joined pair are drawn as one line. */
+const SEAM = 2
 const same = (a: End | null, b: End | null) => a?.side === b?.side && a?.id === b?.id
 
 /** The right sides, each joined one opposite its partner. */
@@ -72,65 +77,16 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
   const [held, setHeld] = useState<End | null>(null)
   const [over, setOver] = useState<End | null>(null)
   const [said, setSaid] = useState('')
-  const [ports, setPorts] = useState<Record<string, Point>>({})
   const grid = useRef<HTMLDivElement>(null)
-  const wire = useRef<SVGGElement>(null)
-  const hand = useHeldWire(wire)
+  const hand = useHeldPiece()
   const drag = useDrag()
-  const slide = useSlide(grid, '[data-side="right"]')
-  /** The pair just joined, and where its right port was: the wire shortens as the tile comes across. */
-  const fresh = useRef<{ left: string; right: string; from: Point } | null>(null)
+  const slide = useSlide(grid, '[data-side]')
   /** Changing places takes the keyboard off a tile, so it is given back. */
   const focused = useRef<HTMLElement | null>(null)
   useLayoutEffect(() => {
     if (focused.current?.isConnected && document.activeElement !== focused.current) focused.current.focus({ preventScroll: true })
     focused.current = null
   })
-
-  useLayoutEffect(() => {
-    const root = grid.current
-    if (!root) return
-    const measure = () => {
-      const next: Record<string, Point> = {}
-      for (const tile of root.querySelectorAll<HTMLElement>('[data-side]')) {
-        const { side, id } = tile.dataset as { side: Side; id: string }
-        next[`${side}:${id}`] = portOf(tile)
-      }
-      setPorts(before => (JSON.stringify(before) === JSON.stringify(next) ? before : next))
-    }
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const watch = new ResizeObserver(measure)
-    watch.observe(root)
-    return () => watch.disconnect()
-  }, [page.id, rights.join()])
-
-  useLayoutEffect(() => {
-    const joined = fresh.current
-    fresh.current = null
-    const root = grid.current
-    const lines = joined && root?.querySelectorAll(`[data-wire="${CSS.escape(joined.left)}"] path`)
-    const partner = joined && root?.querySelector<HTMLElement>(`[data-side="right"][data-id="${CSS.escape(joined.right)}"]`)
-    if (!joined || !lines?.length || !partner) return
-    const from = portOf(root!.querySelector<HTMLElement>(`[data-side="left"][data-id="${CSS.escape(joined.left)}"]`)!)
-    const home = portOf(partner)
-    let frame = 0
-    const follow = () => {
-      const gone = slide.progress(partner)
-      const y = joined.from.y + (home.y - joined.from.y) * (gone ?? 1)
-      for (const line of lines) line.setAttribute('d', wirePath(from, { x: home.x, y }, true))
-      if (gone !== null) frame = requestAnimationFrame(follow)
-    }
-    follow()
-    return () => {
-      cancelAnimationFrame(frame)
-      // Another join can cut this one short, and React does not know the wire was moved by hand.
-      const end = portOf(partner)
-      for (const line of lines) line.setAttribute('d', wirePath(from, end, true))
-    }
-    // Only a new join starts a wire moving.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(links)])
 
   const write = (value: Links) => setAnswer({ value, evaluation: 'unsubmitted' })
   const part = (end: End) => {
@@ -143,8 +99,6 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
     const [left, right] = a.side === 'left' ? [a.id, b.id] : [b.id, a.id]
     const next = Object.fromEntries(Object.entries(kept).filter(([l, r]) => l !== left && r !== right))
     next[left] = right
-    const from = ports[`right:${right}`]
-    if (from && links[left] !== right) fresh.current = { left, right, from }
     const rest = input.pairs.length - Object.keys(next).length
     const tile = grid.current?.contains(document.activeElement) ? document.activeElement as HTMLElement : null
     // With every pair joined, the next Enter is Check. On the tile it would take the pair apart.
@@ -170,53 +124,60 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
     context.cue?.('select')
   }
 
-  const start = (event: PointerEvent<HTMLButtonElement>, end: End) => {
-    if (closed || locked(leftOf(end))) return
+  const start = (event: PointerEvent<HTMLElement>, end: End) => {
+    if ((event.target as Element).closest('.sx-answer-open') || closed || locked(leftOf(end))) return
     const root = grid.current!
+    const piece = event.currentTarget
     let places: Place[] = []
-    let from: Place | undefined
-    let box = root.getBoundingClientRect()
+    let home: Place
+    let from: Point = { x: 0, y: 0 }
     let scale = 1
+    let gap = 1
     let target: End | null = null
     drag(event, {
-      lift() {
-        box = root.getBoundingClientRect()
-        scale = box.width / root.offsetWidth || 1
+      lift(x, y) {
+        from = { x, y }
+        scale = root.getBoundingClientRect().width / root.offsetWidth || 1
+        gap = parseFloat(getComputedStyle(root).columnGap) || 1
         places = [...root.querySelectorAll<HTMLElement>('[data-side]')].map(tile => {
           const { side, id } = tile.dataset as { side: Side; id: string }
           const left = tile.offsetLeft
-          const right = left + tile.offsetWidth
           const top = tile.offsetTop
-          const bottom = top + tile.offsetHeight
-          return { side, id, left, right, top, bottom, port: portOf(tile) }
+          return { side, id, left, right: left + tile.offsetWidth, top, bottom: top + tile.offsetHeight }
         })
-        from = places.find(place => same(place, end))
+        home = places.find(place => same(place, end))!
         places = places.filter(place => place.side !== end.side && !locked(leftOf(place)))
         setArmed(null)
         setHeld(end)
-        if (from) hand.lift(from.port, end.side === 'left')
+        hand.lift(piece)
+        context.cue?.('select')
       },
       move(clientX, clientY, scrolled) {
-        const at = { x: (clientX - box.left) / scale, y: (clientY - box.top + scrolled) / scale }
+        const by = { x: (clientX - from.x) / scale, y: (clientY - from.y + scrolled) / scale }
         let best = Infinity
         let next: Place | null = null
+        let seat: Point | null = null
         for (const place of places) {
-          const inside = at.x > place.left - 10 && at.x < place.right + 10 && at.y > place.top - 5 && at.y < place.bottom + 5
-          const far = Math.hypot(at.x - place.port.x, at.y - place.port.y)
-          // The one it already holds has a little more reach, so it does not flicker between two.
-          const reach = inside ? 0 : far < REACH + (same(target, place) ? 16 : 0) ? far : Infinity
-          if (reach < best) { best = reach; next = place }
+          const beside = {
+            x: (end.side === 'right' ? place.right - SEAM - home.left : place.left + SEAM - home.right),
+            y: place.top - home.top,
+          }
+          // Carried right over its partner it has crossed the gap, however far past it the hand is.
+          const short = Math.max(0, (by.x - beside.x) * (end.side === 'right' ? 1 : -1))
+          const far = Math.hypot(short / gap * REACH * 1.6, by.y - beside.y)
+          if (far < best && far < REACH + (same(target, place) ? HOLD : 0)) { best = far; next = place; seat = beside }
         }
-        hand.move(at, next?.port ?? null)
+        hand.move(by, seat)
         if (same(target, next)) return
         target = next && { side: next.side, id: next.id }
         setOver(target)
         if (target) navigator.vibrate?.(6)
       },
       end(dropped) {
+        hand.drop()
+        slide.settle()
         setHeld(null)
         setOver(null)
-        hand.drop(dropped && !!target)
         if (!dropped) return
         if (target) return join(end, target)
         const partner = partnerOf(end)
@@ -224,19 +185,19 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
         part(end)
         setSaid(`${say(end)} parted from ${say(partner)}.`)
       },
-    }, (event.target as Element).closest('.sx-match-port') ? 'now' : 'sideways')
+    }, canScroll(root) ? 'sideways' : 'now')
   }
 
   useEscape(Boolean(armed), () => { setArmed(null); setSaid('Let go.') })
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const tile = (event.target as HTMLElement).closest<HTMLElement>('[data-side]')
-    if (!tile || event.altKey || event.ctrlKey || event.metaKey) return
+    if (!tile || (event.target as Element).closest('.sx-answer-open') || event.altKey || event.ctrlKey || event.metaKey) return
     const end = { side: tile.dataset.side as Side, id: tile.dataset.id! }
     const row = order[end.side].indexOf(end.id)
     const go = (side: Side, at: number) => {
       const next = order[side][(at + order[side].length) % order[side].length]!
-      grid.current?.querySelector<HTMLElement>(`[data-side="${side}"][data-id="${CSS.escape(next)}"]`)?.focus()
+      grid.current?.querySelector<HTMLElement>(`[data-side="${side}"][data-id="${CSS.escape(next)}"] > .sx-match-press`)?.focus()
     }
     if (event.key === 'ArrowUp') go(end.side, row - 1)
     else if (event.key === 'ArrowDown') go(end.side, row + 1)
@@ -260,77 +221,70 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
     return left ? 'picked' : undefined
   }
 
+  const long = useLongAnswers({
+    answers: useMemo(() => [...input.pairs.map(pair => pair.left), ...input.pairs.map(pair => pair.right)], [input]),
+    group: grid,
+    lookOf(index) {
+      const at = index % input.pairs.length
+      return lookOf({ side: index === at ? 'left' : 'right', id: input.pairs[at]!.id })
+    },
+    lines: LINES,
+    narrow: true,
+  })
+
   const reaching = held ?? armed
   const tile = (end: End, row: number) => {
     const look = lookOf(end)
     const partner = partnerOf(end)
     const done = closed || locked(leftOf(end))
+    const index = lefts.indexOf(end.id) + (end.side === 'left' ? 0 : lefts.length)
+    const cut = long.isCut(index)
     const verdict = look === 'right' ? ', right' : look === 'shown' ? ', the answer' : look === 'again' ? ', not this one' : ''
     return (
-      <button
+      <div
         key={end.id}
-        type="button"
         className="sx-match-side sx-key-tile"
         style={{ gridColumn: end.side === 'left' ? 1 : 2, gridRow: row + 1 }}
         data-side={end.side}
         data-id={end.id}
         data-look={look}
-        data-armed={same(armed, end) || same(held, end) || undefined}
+        data-armed={same(armed, end) || undefined}
+        data-held={same(held, end) || undefined}
         data-joined={!!partner || undefined}
+        data-apart={(partner && same(held, partner)) || undefined}
         data-over={same(over, end) || undefined}
         data-aim={(reaching && reaching.side !== end.side && !done) || undefined}
-        data-testid={`match-${end.side}-${end.id}`}
-        aria-pressed={same(armed, end)}
+        data-cut={cut || undefined}
         aria-disabled={done || undefined}
-        aria-label={`${say(end)}${partner ? `, joined to ${say(partner)}` : ''}${partner ? verdict : ''}`}
-        onClick={() => press(end)}
         onPointerDown={event => start(event, end)}
       >
-        <span className="sx-match-words"><Rich text={words.get(end.id)![end.side]} /></span>
-        <span className="sx-match-port" aria-hidden="true" />
-      </button>
+        <button
+          type="button"
+          className="sx-match-press"
+          data-look={look}
+          data-testid={`match-${end.side}-${end.id}`}
+          aria-pressed={same(armed, end)}
+          aria-disabled={done || undefined}
+          aria-label={`${say(end)}${partner ? `, joined to ${say(partner)}` : ''}${partner ? verdict : ''}`}
+          onClick={() => press(end)}
+        >
+          <span className="sx-match-words" data-answer={index}>{long.words(index)}</span>
+        </button>
+        {cut ? <OpenAnswer onOpen={() => long.open(index)} /> : null}
+        {/* One sign for each pair, on the joint: the pair is what was right or not, never each half of it. */}
+        {judged && partner && end.side === 'right' ? <Sign of={look === 'again' ? 'cross' : 'tick'} /> : null}
+      </div>
     )
   }
 
   return (
-    <div className="sx-match sx-part" data-testid="page-match-pairs">
-      <p className="sx-page-prompt"><Rich text={input.prompt} /></p>
-      <div className="sx-match-grid" ref={grid} data-holding={held ? '' : undefined} onKeyDown={onKeyDown}>
-        <svg className="sx-match-wires" aria-hidden="true">
-          {Object.entries(links).map(([left, right]) => {
-            const from = ports[`left:${left}`]
-            const to = ports[`right:${right}`]
-            if (!from || !to || (held && (held.side === 'left' ? held.id === left : held.id === right))) return null
-            const path = wirePath(from, to, true)
-            const look = lookOf({ side: 'left', id: left })
-            return (
-              <g key={`${left}:${right}`} data-testid={`match-wire-${left}`} data-wire={left} data-to={right} data-look={look}>
-                <path d={path} />
-              </g>
-            )
-          })}
-        </svg>
+    <div className="sx-match" data-testid="page-match-pairs">
+      <Question text={input.prompt} />
+      <div className="sx-match-grid sx-part" ref={grid} data-holding={held ? '' : undefined} onKeyDown={onKeyDown}>
         <div className="sx-match-col" role="group" aria-label="Left side">{order.left.map((id, row) => tile({ side: 'left', id }, row))}</div>
         <div className="sx-match-col" role="group" aria-label="Right side">{order.right.map((id, row) => tile({ side: 'right', id }, row))}</div>
-        {/* One sign for each pair, on the wire: the pair is what was right or not, never each half of it. */}
-        {judged ? Object.keys(links).map(left => {
-          const from = ports[`left:${left}`]
-          const to = ports[`right:${links[left]}`]
-          if (!from || !to) return null
-          const look = lookOf({ side: 'left', id: left })
-          return (
-            <span key={left} className="sx-match-sign" data-look={look} style={{ left: (from.x + to.x) / 2, top: from.y }}>
-              <Sign of={look === 'again' ? 'cross' : 'tick'} />
-            </span>
-          )
-        }) : null}
-        <svg className="sx-match-wires sx-match-hand" aria-hidden="true">
-          <g ref={wire} visibility="hidden">
-            <path />
-            <circle r="7" />
-          </g>
-        </svg>
       </div>
+      {long.window}
       <p className="sx-page-said" role="status" aria-live="polite">{judged ? '' : said}</p>
     </div>
   )

@@ -10,7 +10,7 @@ export const chooseManyFixes = {
   'choose-many-all-right': 'Leave at least one choice out of answers.',
 }
 
-const Label = z.string().trim().min(1, 'A choice needs a label.').max(60, 'A label is at most 60 characters.')
+const Label = z.string().trim().min(1, 'A choice needs a label.').max(400, 'A choice is at most 400 characters. A few words is best.')
 const ChoiceId = z.string().trim().min(1, 'Give this choice an id.')
 
 function listed(parts: readonly string[]): string {
