@@ -109,8 +109,20 @@ it("saves a person's edit from the card through the app-only person_edit tool, a
     assert.equal(stale.isError, true)
     assert.match((stale.content as any)[0].text, /version 2/)
 
-    // Undoing the AI's run keeps the course, because the person's work is in it.
-    const undone = await host.client.callTool({ name: 'undo_run', arguments: {} })
+    // It may change another page, and taking that back leaves the person's words alone.
+    const edited = await host.client.callTool({ name: 'edit_course', arguments: { courseId, baseVersion: 2, ops: [setText('rise-over-run', 'intro', 'AI edit')] } })
+    assert.notEqual(edited.isError, true, JSON.stringify(edited.content))
+    const back = await host.client.callTool({ name: 'undo_run', arguments: { runId: (edited.structuredContent as any).runId } })
+    assert.match((back.content as any)[0].text, /Undid 1 course/)
+    const kept = (await t.call('GET', `/api/courses/${courseId}`, ann)).body.course
+    assert.notEqual(kept.lessons[0].pages[0].input.body, 'AI edit')
+    assert.equal(kept.lessons[1].pages[0].input.body, 'Person words from card')
+
+    // Undoing never guesses a run. Undoing the one that made the course keeps it, because the person's work is in it.
+    const unnamed = await host.client.callTool({ name: 'undo_run', arguments: {} })
+    assert.equal(unnamed.isError, true)
+    assert.match((unnamed.content as any)[0].text, /Send the runId/)
+    const undone = await host.client.callTool({ name: 'undo_run', arguments: { runId: (made.structuredContent as any).runId } })
     assert.match((undone.content as any)[0].text, /Kept 1/)
     const final = (await t.call('GET', `/api/courses/${courseId}`, ann)).body
     assert.equal(final.course.lessons[1].pages[0].input.body, 'Person words from card')
