@@ -77,3 +77,12 @@ test('two handles on one spot, and a drawing that has to start tiny, are refused
   expect(faults(one)).toContainEqual(expect.stringContaining('tiny at first'))
   expect(faults({ ...one, picture: { ...one.picture, values: { a: { from: 40, to: 70, step: 5, start: 45 }, b: { from: 40, to: 70, step: 5, start: 50 } } } })).toEqual([])
 })
+
+test('a second handle beside an arrow, and a row whose pull changes nothing to see, are refused', () => {
+  const values = { m: { from: 1, to: 3, start: 1 } }
+  const row = { type: 'row', count: 3, says: ['a', 'b', 'c'], arrow: 'm' }
+  const page = (draw: object[]) => ({ prompt: 'Point at b.', goal: 'm = 2', picture: { says: 'Three.', values, draw } })
+  expect(faults(page([row, { type: 'point', at: ['m', 0], hold: 'm' }]))).toContainEqual(expect.stringContaining('Put "hold": "m" on the row itself'))
+  expect(faults(page([{ ...row, hold: 'm' }]))).toEqual([])
+  expect(faults(page([{ type: 'row', count: 3, worth: 'm', hold: 'm' }]))).toContainEqual(expect.stringContaining('"count", "filled" or "arrow"'))
+})

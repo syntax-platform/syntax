@@ -5,8 +5,10 @@ const lake = { type: 'card', looks: 'shop', title: 'Lake Gym', lines: ['Join: fr
 
 /** What was paid, laid out in coins once it is checked: what was left out stays empty, what was paid twice stands twice. */
 const paid = (visits: number) => [
-  { type: 'row', of: 'coin', count: `if(answer = ${20 * visits + 5 * visits}, ${visits}, 1)`, across: visits, filled: `if(answer = ${5 * visits}, 0, 99)`, says: '20', name: 'Join', color: 'blue', when: 'checked' },
-  { type: 'row', of: 'coin', count: visits, filled: `if(answer = 25, 1, ${visits})`, says: '5', name: 'Visits', color: 'blue', when: 'checked' },
+  { type: 'beside', when: 'checked', draw: [
+    { type: 'row', of: 'coin', count: `if(answer = ${20 * visits + 5 * visits}, ${visits}, 1)`, across: 5, filled: `if(answer = ${5 * visits}, 0, 99)`, says: '20', color: 'blue' },
+    { type: 'row', of: 'coin', count: visits, across: 5, filled: `if(answer = 25, 1, ${visits})`, says: '5', color: 'blue' },
+  ] },
 ]
 
 export const GYM = {
@@ -64,7 +66,7 @@ export const GYM = {
     {
       id: 'price', kind: 'text',
       before: [{ figure: { type: 'drawing', says: 'The board of Hill Gym, a row of tickets that goes on, and the bill: 5x + 20.', draw: [hill, { type: 'row', of: 'ticket', count: 3, more: true, color: 'ink' }, { type: 'sum', says: '5x + 20' }] } }],
-      input: { body: 'Each visit adds 5, so x visits add 5x.\n\nYou join once, so 20 is added once:\n\n**5x + 20**' },
+      input: { body: 'Each visit adds 5, so x visits add 5x.\n\nYou join once, so 20 is added once.' },
     },
     {
       id: 'one', kind: 'keypad',
@@ -101,7 +103,7 @@ export const GYM = {
           { if: 'n < 4', say: 'Hill Gym still costs more here. The visits have not made up for the 20 yet.' },
           { say: 'Lake Gym costs more here. The two bars were level before this.' },
         ],
-        why: 'Hill Gym starts 20 behind, and each visit wins back 5, because it costs 5 and not 10.\n20 ÷ 5 = 4',
+        why: 'Each visit wins back 5 of the 20.\n20 ÷ 5 = 4',
       },
     },
     {
@@ -145,9 +147,9 @@ export const GYM = {
     {
       id: 'phone', kind: 'keypad',
       before: [{ figure: { type: 'drawing', says: 'Plan A costs 15 a month and 2 for each gigabyte. Plan B has no monthly price and costs 5 for each gigabyte.', draw: [
-        { type: 'beside', when: 'not checked', draw: [
-          { type: 'card', title: 'Plan A', lines: ['Each month: 15', 'Each gigabyte: 2'], color: 'blue' },
-          { type: 'card', title: 'Plan B', lines: ['Each month: free', 'Each gigabyte: 5'], color: 'pink' },
+        { type: 'beside', draw: [
+          { type: 'card', looks: 'shop', title: 'Plan A', lines: ['Each month: 15', 'Each gigabyte: 2'], color: 'blue' },
+          { type: 'card', looks: 'shop', title: 'Plan B', lines: ['Each month: free', 'Each gigabyte: 5'], color: 'pink' },
         ] },
         { type: 'bars', when: 'checked', bars: [{ name: 'Plan A', value: '15 + 2 * max(0, min(40, answer))', color: 'blue' }, { name: 'Plan B', value: '5 * max(0, min(40, answer))', color: 'pink' }] },
       ] } }],

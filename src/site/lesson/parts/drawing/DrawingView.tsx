@@ -24,7 +24,7 @@ function sectionsOf(draw: readonly Thing[]): Section[] {
 const SHARE: Record<Block['type'], number> = { row: 1, bars: 1.3, balance: 2.6, table: 2, card: 0, sum: 0 }
 const shareOf = (section: Section): number => ('placed' in section ? 2.6 : 'block' in section ? SHARE[section.block.type] : Math.max(...section.beside.draw.map(one => SHARE[one.type])))
 const tallOf = (block: Block, phone: boolean, tight: boolean): number => (block.type === 'card' && block.looks === 'shop' ? (tight ? 88 : phone ? 138 : 184) : block.type === 'card' ? (block.title ? 44 : 16) + block.lines.length * (phone ? 32 : 40) + 20 : block.type === 'sum' ? (phone ? 44 : 60) : 0)
-const fixedOf = (section: Section, phone: boolean, tight: boolean): number => ('block' in section ? tallOf(section.block, phone, tight) : 'beside' in section ? Math.max(...section.beside.draw.map(one => tallOf(one as Block, phone, false) - (tight ? 14 : 0))) : 0)
+const fixedOf = (section: Section, phone: boolean, tight: boolean): number => ('block' in section ? tallOf(section.block, phone, tight) : 'beside' in section ? Math.max(...section.beside.draw.map(one => tight && one.type === 'card' && one.looks === 'shop' ? 92 : tallOf(one as Block, phone, false))) : 0)
 
 const squash = (text: string) => text.replace(/[\s()]/g, '')
 
@@ -67,32 +67,39 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
     handling: { sheet: ref, values: numbers, locked, onDraw: hold, onRelease: release, onTake: () => cue?.(), onChange: next => onDo({ ...doing, ...next }) },
   }
   const worth = worthOf(picture, doing, { checked: look !== 'asking', solved: look === 'right' || look === 'shown', said })
-  const whens = new Set(picture.draw.flatMap(thing => ('when' in thing && thing.when ? [squash(thing.when)] : [])))
-  /** Its room is there from the start, unless another part stands in it when this one does not. */
-  const standsIn = (when: string | undefined): 'here' | 'away' | 'hidden' => {
-    if (isTrue(when, worth)) return 'here'
-    const said = squash(when!)
-    return whens.has(`not${said}`) || (said.startsWith('not') && whens.has(said.slice(3))) ? 'away' : 'hidden'
-  }
-
   const whenOf = (section: Section) => ('block' in section ? 'when' in section.block ? section.block.when : undefined : 'beside' in section ? section.beside.when : undefined)
-  const shown = sections.filter(section => standsIn(whenOf(section)) !== 'away')
-  const free = h - gap * (shown.length - 1) - shown.reduce((sum, section) => sum + fixedOf(section, phone, tight), 0)
-  const shares = shown.reduce((sum, section) => sum + shareOf(section), 0) || 1
-  const roomOf = (section: Section) => Math.max(32, (free * shareOf(section)) / shares)
+  const against = (a: string | undefined, b: string | undefined) => !!a && !!b && (squash(a) === `not${squash(b)}` || squash(b) === `not${squash(a)}`)
+  // Two parts that take turns share one place, as tall as the taller, so nothing else moves when they change.
+  const places = sections.reduce<Section[][]>((all, section) => {
+    const last = all.at(-1)
+    if (last?.length === 1 && against(whenOf(last[0]!), whenOf(section))) last.push(section); else all.push([section])
+    return all
+  }, [])
+  const most = (place: Section[], of: (section: Section) => number) => Math.max(...place.map(of))
+  const free = h - gap * (places.length - 1) - places.reduce((sum, place) => sum + most(place, section => fixedOf(section, phone, tight)), 0)
+  const shares = places.reduce((sum, place) => sum + most(place, shareOf), 0) || 1
+  const roomOf = (place: Section[]) => Math.max(32, (free * most(place, shareOf)) / shares)
+  // What stands under a single shop is as wide as the shop.
+  const shop = picture.draw.some(thing => thing.type === 'card' && thing.looks === 'shop')
+  const column = shop ? Math.min(w - (phone ? 24 : 0), 420) : w
   const draw = (block: Block, key: number, wide: number, tall: number): ReactNode => {
-    const hidden = 'when' in block && standsIn(block.when) === 'hidden'
-    return <div key={`${key}${hidden}`} className="d-block" data-type={block.type} data-hidden={hidden || undefined} aria-hidden={hidden || undefined}><BlockView {...part} thing={block} room={{ w: wide, h: tall, phone, names: nameWide }} /></div>
+    const hidden = 'when' in block && !isTrue(block.when, worth)
+    return <div key={`${key}${hidden}`} className="d-block" data-type={block.type} data-hidden={hidden || undefined} aria-hidden={hidden || undefined}><BlockView {...part} thing={block} room={{ w: wide, h: tall, phone, names: nameWide, tight, column: column < w }} /></div>
   }
   return (
     <div ref={ref} className="sx-draw" data-look={look} data-bars={bars || undefined} data-tight={tight || undefined} style={{ gap }}>
       <span className="sx-page-said" role="img" aria-label={picture.says} />
-      {sheet ? shown.map((section, i) => {
-        if ('placed' in section) return <Scene key={i} {...part} things={section.placed} w={w} h={roomOf(section)} />
-        if ('block' in section) return draw(section.block, i, w, roomOf(section))
-        const side = phone ? 12 : 28
-        const each = (w - side * (section.beside.draw.length - 1)) / section.beside.draw.length
-        return <div key={i} className="d-beside" data-hidden={standsIn(section.beside.when) === 'hidden' || undefined} style={{ gap: side }}>{section.beside.draw.map((block, at) => draw(block as Block, at, each, roomOf(section)))}</div>
+      {sheet ? places.map((place, i) => {
+        const tall = roomOf(place)
+        const parts = place.map((section, n) => {
+          const key = i * 2 + n
+          if ('placed' in section) return <Scene key={key} {...part} things={section.placed} w={w} h={tall} />
+          if ('block' in section) return draw(section.block, key, section.block.type === 'row' ? column : w, tall)
+          const side = phone ? 12 : 28, hidden = !isTrue(section.beside.when, worth)
+          const each = ((section.beside.draw.every(one => one.type === 'row') ? column : w) - side * (section.beside.draw.length - 1)) / section.beside.draw.length
+          return <div key={`${key}${hidden}`} className="d-beside" data-hidden={hidden || undefined} aria-hidden={hidden || undefined} style={{ gap: side, ...(section.beside.draw.every(one => one.type === 'row') ? { width: column } : {}) }}>{section.beside.draw.map((block, at) => draw((block.type === 'row' && section.beside.when ? { ...block, when: section.beside.when } : block) as Block, at, each, tall))}</div>
+        })
+        return parts.length > 1 ? <div key={i} className="d-turns">{parts}</div> : parts[0]
       }) : null}
     </div>
   )

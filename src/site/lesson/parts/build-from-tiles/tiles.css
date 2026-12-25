@@ -97,14 +97,17 @@
 }
 
 /* A line of maths is the thing itself, so it is set as large as an answer, and its tiles with it. */
-.sx-tiles-maths .sx-tiles-line { font-size: var(--say); line-height: 1.4; }
-.sx-tiles-maths .sx-tile-face { height: var(--tile, var(--lesson-tile)); min-width: calc(var(--tile, var(--lesson-tile)) + 2px); font-size: calc(var(--say) * 0.92); border-radius: 14px; }
+.sx-tiles-maths { --tile: calc(var(--say) * 1.9); }
+.sx-tiles-maths .sx-tiles-line { font-size: var(--say); line-height: 1.4; padding-bottom: 14px; }
+.sx-tiles-maths .sx-tile-face { height: var(--tile); min-width: calc(var(--tile) + 2px); font-size: calc(var(--say) * 0.92); border-radius: 14px; }
 .sx-tiles-maths .sx-space, .sx-tiles-maths .sx-space::before, .sx-tiles-maths .sx-tile { border-radius: 14px; }
-.sx-tiles-maths .sx-tile:active:not(:disabled):not([data-away]) > .sx-tile-face, .sx-tiles-maths .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { height: calc(var(--tile, var(--lesson-tile)) - 3px); }
+.sx-tiles-maths .sx-tile:active:not(:disabled):not([data-away]) > .sx-tile-face, .sx-tiles-maths .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { height: calc(var(--tile) - 3px); }
 @container (min-width: 500px) {
-  .sx-tiles-maths { --tile: calc(var(--say) * 1.9); gap: 20px; }
+  .sx-tiles-maths { gap: 24px; }
   .sx-tiles-maths .sx-tiles-step { gap: 10px; }
 }
-.sx-tiles-sum { display: block; height: 1.5em; color: var(--sx-again-text); font-size: 0.8em; line-height: 1.5; font-weight: 600; }
-.sx-tiles-sum > * { display: inline-block; animation: sx-arrive 240ms 120ms ease-out both; }
+/* On the lower edge of the line's box, as its mark is on the upper one, so it takes no room of its own. */
+.sx-tiles-sum { position: absolute; bottom: -1em; left: 0; right: 0; height: 1.6em; color: var(--sx-again-text); font-size: calc(var(--say) * 0.72); line-height: 1.6; font-weight: 600; pointer-events: none; }
+.sx-tiles-sum > * { display: inline-block; padding-inline: 0.5em; border-radius: 999px; background: var(--sx-bg); animation: sx-arrive 240ms 120ms ease-out both; }
 @media (prefers-reduced-motion: reduce) { .sx-tiles-sum > * { animation: none; } }
+@container (min-width: 500px) { .sx-tiles-maths .sx-tiles-tray { padding: 0; background: none; } }

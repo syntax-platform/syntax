@@ -30,8 +30,10 @@ function fitPage(stage: HTMLElement, column: HTMLElement): void {
   const room = stage.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom)
   // A graph is worth more than an empty foot.
   const graph = column.querySelector('.sx-plot') !== null
+  // Keys under a picture have what they act on in sight, so the reply's place is free before anything grows.
+  const keys = column.querySelector('.sx-lesson-view') !== null && column.querySelector('.sx-pad') !== null
   const keptAt = (s: number) =>
-    graph ? (24 * s) / STEPS : s <= SNUG ? (VERDICT * s) / SNUG : VERDICT + ((LONG_VERDICT - VERDICT) * (s - SNUG)) / (STEPS - SNUG)
+    graph ? (24 * s) / STEPS : s <= SNUG ? (keys ? VERDICT : (VERDICT * s) / SNUG) : VERDICT + ((LONG_VERDICT - VERDICT) * (s - SNUG)) / (STEPS - SNUG)
   style.setProperty('--drop', '0px')
   style.minHeight = '0'
   const fitsAt = (s: number) => {

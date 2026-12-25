@@ -258,12 +258,13 @@ export function useTiles({ spaces, tiles, once, locked, judged, word, face, act 
         })}
       </div>
 
-      <div className="sx-tiles-foot">
+      {/* One space is emptied by pressing it. */}
+      {n > 1 ? <div className="sx-tiles-foot">
         <button type="button" className="sx-tiles-clear" disabled={locked} aria-disabled={!spaces.some(Boolean) || undefined} onClick={clear}>
           <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7.5 4.5 4 8l3.5 3.5M4.5 8h7.2a3.8 3.8 0 0 1 0 7.6H8.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
           Clear
         </button>
-      </div>
+      </div> : null}
 
       {carry && (
         <span ref={carried} className="sx-tile sx-tile-carried" aria-hidden="true" style={{ transform: hand.current, width: carry.w, height: carry.h }}>

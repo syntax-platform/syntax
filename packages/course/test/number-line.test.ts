@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { checkCourse, craftProblems, landingInWords, lineInWords, walkOn, type CourseDoc, type NumberLine } from '../src/index.js'
+import { checkCourse, craftProblems, landingInWords, lineInWords, standsOn, walkOn, type CourseDoc, type NumberLine } from '../src/index.js'
 import { numberIn } from '../src/said-number.js'
 import { courseKinds } from '../src/parts/index.js'
+import { lineTrouble } from '../src/figures/number-line.js'
 
 const kinds = courseKinds()
 const line: NumberLine = { type: 'number-line', low: -5, high: 6, step: 1, marks: [{ at: -3, name: 'Dawn' }, { at: 4, name: 'Noon' }], hop: { from: -3, to: 4 } }
@@ -40,6 +41,26 @@ describe('the number line', () => {
     expect(landingInWords(line, 9)).toBe('A hop of 9 from Dawn lands on 6, 2 past Noon.')
     expect(landingInWords({ ...line, hop: { from: 4, to: -3 } }, 3)).toBe('A hop of 3 from Noon lands on 1, 4 short of Dawn.')
     expect(landingInWords(line, null)).toBe('')
+  })
+
+  it('knows the places that several answers say', () => {
+    const cities: NumberLine = { type: 'number-line', low: -5, high: 5, step: 1, marks: [{ at: -4, name: 'Oslo' }, { at: 3, name: 'Rome' }] }
+    expect(standsOn(cities, ['Rome', 2])).toEqual({ stands: [{ at: 3, name: 'Rome' }, { at: 2 }], inTurn: false })
+    expect(standsOn(cities, ['Rome', 'Lima'])).toBeNull()
+    expect(standsOn(cities, 3)).toBeNull()
+    expect(landingInWords(cities, { inTurn: ['Rome', 'Oslo'] })).toBe('On the line you go from Rome at 3, then to Oslo at −4.')
+    expect(lineTrouble(cities, { inTurn: ['Rome', 'Oslo'] })).toBeNull()
+    expect(lineTrouble(cities, ['Rome', 'Lima'])).toBe('The line has a place for some of the answers, and none for "Lima".')
+    expect(lineTrouble(cities, ['red', 'blue'])).toBeNull()
+  })
+
+  it('draws a place between two others as a length to each', () => {
+    const halfway: NumberLine = { type: 'number-line', low: -5, high: 5, step: 1, marks: [], spot: { at: -1, shown: false, between: { from: -4, to: 2 } } }
+    expect(walkOn(halfway, -2)).toEqual({ pieces: [{ from: -4, to: -2 }, { from: -2, to: 2 }], end: -2 })
+    expect(landingInWords(halfway, -2)).toBe('−2 is 2 from −4 and 4 from 2.')
+    expect(landingInWords(halfway, -1)).toBe('−1 is 3 from both −4 and 2.')
+    expect(lineTrouble(halfway, -1, [-2, 3])).toBeNull()
+    expect(lineTrouble({ ...halfway, spot: { at: 4, shown: false, between: { from: -4, to: 2 } } }, 4)).toBe('4 does not lie between −4 and 2.')
   })
 
   it('takes a built sum for an answer', () => {

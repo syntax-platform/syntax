@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { asPassage, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
-import { afterLesson, checkPlan, cluesMended, courseOf, howToMend, howToPlan, keyOf, lessonProblems, mendPages, nextLesson, pagesNamed, planGoesOn, planKept, tidyPages, withoutExtras, wordsMet, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { afterLesson, checkPlan, closedPlan, cluesMended, courseOf, howToMend, howToPlan, keyOf, lessonProblems, mendPages, nextLesson, pagesNamed, planGoesOn, planKept, tidyPages, withoutExtras, wordsMet, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { applyCourseOps, checkWholeCourse, createCourse, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { coursePlans } from './db/schema.ts'
@@ -36,6 +36,12 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...inp
     if (!now.ok) return now
     const old = await planOf(db, courseId)
     if (old && (now.course || old.ownerId === actor.id) && nextLesson(old.plan, now.course)) return { ok: true, courseId, text: planGoesOn(old.plan, courseId, now.course, kindsFor(actor)) }
+  }
+  // A course that exists can be finished and added to, whatever its type.
+  const closed = !(courseId && await readCourse(db, courseId)) && closedPlan(input)
+  if (closed) {
+    log('info', 'plan.type_closed', { subject: input.subject, topic: input.topic })
+    return { ...fail(422, closed.error), next: closed.next }
   }
   // The teaching is in the first answer, and the key shows it was seen.
   if (!input.lessons?.length || input.key !== keyOf(input.subject)) {

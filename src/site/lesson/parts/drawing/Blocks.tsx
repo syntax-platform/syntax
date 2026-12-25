@@ -9,7 +9,7 @@ import { colorOf, movesWith, type PartProps } from './Scene'
 import { dependsOn, reach, someDoings } from './laid'
 import { SYMBOLS } from './symbols'
 
-export interface Room { w: number; h: number; phone: boolean; /** Rows and bars with names stand in one column after them, this wide. */ names: number }
+export interface Room { w: number; h: number; phone: boolean; /** Rows and bars with names stand in one column after them, this wide. */ names: number; tight?: boolean; /** It stands under a shop, and starts where the shop does. */ column?: boolean }
 type Props<T extends Block['type']> = PartProps & { thing: Extract<Block, { type: T }>; room: Room }
 
 const useWorth = ({ picture, drawn, doing, look, said }: PartProps) => {
@@ -22,13 +22,16 @@ export function mostOf(picture: Picture, amounts: readonly (number | string)[]):
   return Math.max(...someDoings(picture).flatMap(doing => { const worth = worthOf(picture, doing, { checked: true, solved: true, said: 0 }); return amounts.map(one => amountOf(one, worth)) }).filter(Number.isFinite), 0)
 }
 
+/** Words on a piece are as large as it has room for. */
+const fitted = (says: string | undefined, room = 50) => (says && says.length > 2 ? { fontSize: Math.min(26, room / (says.length * 0.6)) } : undefined)
+
 /** One piece in a row, 64 across. */
 function Piece({ of, says, slab }: { of: RowThing['of']; says?: string; slab?: boolean }): ReactNode {
   if (of === 'part') return null
   if (slab) return <><rect className="d-side" x={-78} y={-27} width={156} height={58} rx={10} /><rect className="d-solid" x={-78} y={-31} width={156} height={56} rx={10} /><text className="d-on" y={-3}>{says}</text></>
-  if (of === 'block') return <><rect className="d-side" x={-29} y={-26} width={58} height={58} rx={11} /><rect className="d-solid" x={-29} y={-29} width={58} height={55} rx={11} />{says ? <text className="d-on" y={-1}>{says}</text> : null}</>
-  if (of === 'dot') return <><circle className="d-solid" r={26} />{says ? <text className="d-on">{says}</text> : null}</>
-  if (of === 'ticket') return <><path className="d-side" d="M-30 -15Q-30 -19 -26 -19H26Q30 -19 30 -15V-6A7 7 0 0 0 30 8V19Q30 23 26 23H-26Q-30 23 -30 19V8A7 7 0 0 0 -30 -6Z" /><path className="d-solid" d="M-30 -19Q-30 -23 -26 -23H26Q30 -23 30 -19V-8A7 7 0 0 0 30 6V14Q30 18 26 18H-26Q-30 18 -30 14V6A7 7 0 0 0 -30 -8Z" /><path className="d-tear" d="M13 -16V12" />{says ? <text className="d-on" x={-8} y={-2}>{says}</text> : null}</>
+  if (of === 'block') return <><rect className="d-side" x={-29} y={-26} width={58} height={58} rx={11} /><rect className="d-solid" x={-29} y={-29} width={58} height={55} rx={11} />{says ? <text className="d-on" y={-1} style={fitted(says)}>{says}</text> : null}</>
+  if (of === 'dot') return <><circle className="d-solid" r={26} />{says ? <text className="d-on" style={fitted(says, 44)}>{says}</text> : null}</>
+  if (of === 'ticket') return <><path className="d-side" d="M-30 -15Q-30 -19 -26 -19H26Q30 -19 30 -15V-6A7 7 0 0 0 30 8V19Q30 23 26 23H-26Q-30 23 -30 19V8A7 7 0 0 0 -30 -6Z" /><path className="d-solid" d="M-30 -19Q-30 -23 -26 -23H26Q30 -23 30 -19V-8A7 7 0 0 0 30 6V14Q30 18 26 18H-26Q-30 18 -30 14V6A7 7 0 0 0 -30 -8Z" /><path className="d-tear" d="M13 -16V12" />{says ? <text className="d-on" x={-8} y={-2} style={fitted(says, 36)}>{says}</text> : null}</>
   const stands = of === 'person' || of === 'cup'
   return <g transform={stands ? `translate(0 ${of === 'cup' ? 21 : 31})` : undefined}>{SYMBOLS[of](true, says)}</g>
 }
@@ -146,11 +149,16 @@ function Pieces({ thing, room, taken, ...part }: RowProps) {
   const least = points ? 24 : room.phone ? (thing.hold && most <= 12 ? 44 : 30) : 40
   const wide = room.w - grip - named
   // What does not fit on one line is cut into lines as long as each other.
-  const want = Math.min(thing.across ?? (points ? most : Math.min(10, most)), most), fits = Math.max(1, Math.floor(wide / least))
+  const fits = Math.max(1, Math.floor(wide / least))
+  // Lines of ten, unless they would be so low that a longer line is better.
+  const tens = Math.min(10, most), low = !taken && (room.h - under) / Math.ceil(most / tens) < 44 && fits > tens
+  const want = Math.min(thing.across ?? (points || low ? most : tens), most)
   const across = want <= fits ? want : Math.ceil(want / Math.ceil(want / fits))
   const lines = Math.ceil(most / across)
   const near = room.phone ? 20 : 17
-  const cell = Math.max(16, Math.min(room.phone ? 70 : 88, taken ? Math.min(taken.cell, room.phone ? 56 : 78) : Math.min(wide / across - gap, ((room.h - under) / lines - gap) / tall)))
+  // Money is one size whether there is little of it or much.
+  const largest = thing.of === 'coin' ? (room.tight ? 34 : room.phone ? 44 : 54) : room.phone ? 70 : 88
+  const cell = Math.max(16, Math.min(largest, taken ? Math.min(taken.cell, room.phone ? 56 : 78) : Math.min(wide / across - gap, ((room.h - under) / lines - gap) / tall)))
   // Stood on end, a row of five is a pile of five.
   const spot = (i: number) => (taken?.turned ? [Math.floor(i / across), i % across] : [i % across, Math.floor(i / across)]) as [number, number]
   // On a balance what there is stands on the pan, with no room kept over it.
@@ -169,8 +177,8 @@ function Pieces({ thing, room, taken, ...part }: RowProps) {
   const range = hold ? Object.fromEntries(rangesOf(picture))[hold] : undefined
   const countAt = (numbers: Numbers) => amountOf(lead.amount, worthOf(picture, { ...doing, ...numbers }, { checked: false }))
   return (
-    <div className="d-row" data-look={look} data-named={thing.name ? '' : undefined}>
-      {thing.name ? <span className="d-rowname" style={{ width: named || undefined, lineHeight: `${cell * tall}px` }}>{fillWords(thing.name, real)}</span> : null}
+    <div className="d-row" data-look={look} data-named={thing.name ? '' : undefined} style={room.column && hold ? { width: room.w, justifyContent: 'flex-start' } : undefined}>
+      {thing.name && !taken ? <span className="d-rowname" style={{ width: named || undefined, lineHeight: `${cell * tall}px` }}>{fillWords(thing.name, real)}</span> : null}
       <div ref={box} className={`d-pieces ${color}`} style={{ width: columns * stepX - gap + grip, height: rows * stepY - gap + under }}>
         {Array.from({ length: Math.max(shown, thing.tap ? most : 0) }, (_, i) => {
           const beyond = more && i >= count
@@ -311,9 +319,9 @@ export function Sum({ thing, room: _, ...part }: Props<'sum'>) {
   )
 }
 
-export function Card({ thing, room: _, ...part }: Props<'card'>) {
+export function Card({ thing, room, ...part }: Props<'card'>) {
   if (thing.looks === 'shop') return (
-    <div className={`d-card d-shop ${thing.color ? colorOf(thing, false) : ''}`} data-looks="shop">
+    <div className={`d-card d-shop ${thing.color ? colorOf(thing, false) : ''}`} data-looks="shop" style={room.column ? { width: Math.min(room.w - (room.phone ? 24 : 0), 420) } : undefined}>
       {thing.title ? <p className="d-sign"><Live {...part} text={thing.title} /></p> : null}
       <div className="d-front">
         <div className="d-prices">{thing.lines.map((line, i) => { const cut = line.search(/:\s/); return cut < 0 ? <p key={i}><Live {...part} text={line} /></p> : <p key={i}><span><Live {...part} text={line.slice(0, cut)} /></span><b><Live {...part} text={line.slice(cut + 1).trim()} /></b></p> })}</div>

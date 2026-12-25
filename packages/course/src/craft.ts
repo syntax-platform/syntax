@@ -103,20 +103,27 @@ function falsePicture(page: PageDoc, kinds: KindRegistry): string | null {
   const { data: input } = kind?.input.safeParse(page.input) ?? {}
   if (!kind || input === undefined) return null
   const { question } = kind
-  const right = question?.says && question.reveal ? question.says(input, question.reveal(input, question.begin(input))) : null
+  const ideal = question?.rightAnswer?.(input) ?? question?.reveal?.(input, question.begin(input))
+  const right = question?.says && ideal !== undefined ? question.says(input, ideal) : null
   const { answer, choices } = page.input as { answer?: string; choices?: Choice[] }
   const wrong = page.kind === 'choose-one' ? choices!.filter(choice => choice.id !== answer).map(choice => question!.says!(page.input, choice.id)) : []
+  const all = page.kind === 'choose-many' ? [question!.says!(input, choices!.map(choice => choice.id))] : []
   const built = page.kind === 'build-from-tiles' ? everyLine(input as BuildFromTilesInput) : []
-  return lineTrouble(line, right, [...wrong, ...built])
+  return lineTrouble(line, right, [...wrong, ...all, ...built])
 }
 
-/** What the bars above would show falsely, or cannot show, of what the answers claim. */
+/** What the picture above would show falsely, or cannot show, of what the answers claim. */
 function falseClaim(page: PageDoc): string | null {
   if (page.kind !== 'choose-one') return null
   const { answer, choices } = page.input as { answer: string; choices: Choice[] }
   if (!choices.some(choice => choice.shows)) return null
   const chart = page.before?.map(part => ('figure' in part && part.figure.type === 'bars' ? part.figure : null)).find(Boolean)
-  if (!chart) return 'An answer has "shows", and there is no bar chart above to draw it into.'
+  const line = page.before?.map(part => ('figure' in part && part.figure.type === 'number-line' ? part.figure : null)).find(Boolean)
+  if (line) {
+    const lost = choices.find(choice => choice.shows && !line.marks.some(mark => mark.name === choice.shows))
+    return lost ? `"${lost.shows}" is not a place with a name on this line. Its places are ${line.marks.map(mark => mark.name).join(', ') || 'none'}.` : null
+  }
+  if (!chart) return 'An answer has "shows", and there is no bar chart or number line above to draw it into.'
   return claimTrouble(chart.bars, choices.find(choice => choice.id === answer)?.shows, choices.filter(choice => choice.id !== answer).map(choice => choice.shows))
 }
 

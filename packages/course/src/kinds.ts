@@ -28,8 +28,10 @@ export { brokenClues, thingTiles, type SolveCluesAnswer, type SolveCluesInput } 
 
 import type { Verdict, ActionCall, ActionOffer, Outcome } from './parts/core/contract.js'
 
-/** What an answer says: a number, several by name, or words that a picture may know, such as the name of a bar. */
-export type Said = number | string | Readonly<Record<string, number>> | null
+/** One thing an answer says: a number, or words that a picture may know, such as the name of a bar. */
+export type SaidOne = number | string
+/** What an answer says: one thing, several at once, several in turn, or numbers by name. */
+export type Said = SaidOne | readonly SaidOne[] | { readonly inTurn: readonly SaidOne[] } | Readonly<Record<string, number>> | null
 
 export interface Question<I, A> {
   /** Said when Check is pressed before there is an answer: "Match Every Pair First". Left out, "Answer First". */
@@ -52,6 +54,10 @@ export interface Question<I, A> {
   rightWords(input: I): string
   /** What this answer says. A picture above draws it once it is checked, so that a wrong one shows why. */
   says?(input: I, answer: A): Said
+  /** Which of several things that were said are wrong, where the page tells the learner so. */
+  missed?(input: I, answer: A): readonly SaidOne[]
+  /** The right answer, for the picture, where the learner's own answer stays on the page once it is over. */
+  rightAnswer?(input: I): A
   why(input: I): string
   /** What to say once it is over, where the whole reason is too long for it. Left out, the reason. */
   after?(why: string): string
@@ -176,7 +182,7 @@ export const chooseOneKind: KindDeclaration<{
       prompt: z.string().min(1, 'The question cannot be empty.').max(400),
       choices: z
         .array(z.object({ id: z.string().min(1), label: z.string().min(1).max(400, 'A choice is at most 400 characters. A few words is best.'), hint: z.string().min(1).max(200).optional(),
-          shows: z.string().trim().min(1).max(80).optional().describe('What this answer claims about the bar chart above, drawn into it after a check: "Wed > Mon + Thu", "Mon < Tue < Wed", "Tue = 2 x Thu", or one bar. Leave it out where the label is a bar or its number.') }).strict())
+          shows: z.string().trim().min(1).max(80).optional().describe('What this answer claims about the picture above, drawn into it after a check. Over a number line, the name of a place on it. Over a bar chart, one bar or a claim: "Wed > Mon + Thu", "Mon < Tue < Wed", "Tue = 2 x Thu". Leave it out where the label says it already.') }).strict())
         .min(2, 'Give at least two choices.')
         .max(5, 'Give at most five choices.'),
       answer: z.string().min(1, 'Name the right choice by its id in "answer".'),

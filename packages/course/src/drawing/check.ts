@@ -15,6 +15,7 @@ export const drawingFixes = {
   'drawing-flat': 'Write the numbers so that it is about as wide as it is high, or up to three times as wide.',
   'drawing-together': 'Let one thing be held for both, such as a point there: "hold": ["a", "b"].',
   'drawing-small': 'Let the values move less far.',
+  'drawing-twice': 'Put "hold" on the row itself and leave the other thing out.',
   'drawing-row': 'Give "says" one for each piece.',
   'drawing-goal': 'Write the goal as a test that something the learner does can meet, such as "a = 90".',
   'drawing-goal-met': 'Give the value another "start".',
@@ -115,11 +116,13 @@ export function drawingFaults(picture: Picture, goal?: string, texts: { path: (s
   const start = beginDoing(picture)
   const tries: Doing[] = [start, ...ranges.flatMap(([name, range]) => { const stops = stopsOf(range); return [stops[0]!, stops[Math.floor(stops.length / 2)]!, stops.at(-1)!].map(value => ({ ...start, [name]: value })) })]
   for (const { names, thing, path } of holds) for (const name of names) {
-    const [low, high] = [0, 1].map(end => { const range = ranges.find(([one]) => one === name)![1]; const worth = worthOf(picture, { ...start, [name]: end ? stopsOf(range).at(-1)! : range.from }, { checked: false }); return [...amountsIn(thing, [])].map(({ amount }) => amountOf(amount, worth)).join() })
-    if (low === high) say('drawing-still', path, `"${name}" is held here, and nothing of this thing moves with it.`, `Write "${name}" into its place or its size.`)
+    const [low, high] = [0, 1].map(end => { const range = ranges.find(([one]) => one === name)![1]; const worth = worthOf(picture, { ...start, [name]: end ? stopsOf(range).at(-1)! : range.from }, { checked: false }); return [...amountsIn({ ...thing, worth: undefined }, [])].map(({ amount }) => amountOf(amount, worth)).join() })
+    if (low === high) say('drawing-still', path, `"${name}" is held here, and nothing of this thing moves with it.`, (thing as { type?: string }).type === 'row' ? `Pulling a row changes how many there are, so write "${name}" into "count", "filled" or "arrow".` : `Write "${name}" into its place or its size.`)
   }
   for (const [name] of ranges) if (!holds.some(hold => hold.names.includes(name))) say('drawing-hold', [...at, 'values', name], `Nothing can be taken hold of to change "${name}".`, `Add "hold": "${name}" to the thing that moves with it.`)
 
+  const pointed = [...partsOf(picture.draw)].flatMap(thing => (thing.type === 'row' && typeof thing.arrow === 'string' && !thing.hold ? [...namesIn(ruleOf(thing.arrow)).names] : []))
+  for (const { names, thing, path } of holds) if ((thing as { type?: string }).type !== 'row' && names.some(name => pointed.includes(name))) say('drawing-twice', [...path, 'hold'], `"${names[0]}" already moves the arrow of a row, and here is a second thing for it that stands apart.`, `Put "hold": "${names[0]}" on the row itself and leave this one out.`)
   const heldAt = holds.flatMap(({ names, thing, path }) => {
     const place = ((thing as { type?: string }).type === 'line' || (thing as { type?: string }).type === 'arrow' ? (thing as { to?: Place }).to : (thing as { at?: Place }).at)
     return place ? [{ names, path, at: placeOf(place, worthOf(picture, start, { checked: false })) }] : []

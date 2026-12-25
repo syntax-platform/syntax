@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { sayNumber } from '../said-number.js'
-import type { Said } from '../kinds.js'
+import type { Said, SaidOne } from '../kinds.js'
 import { sumIn, sumInWords, type Walk } from './sum-line.js'
 
 /** So many places still stand apart on a phone. */
@@ -17,7 +17,11 @@ export const NumberLine = z.strictObject({
   })).max(4, 'At most 4 places have a name.').default([]).describe('Places with a name of their own, such as Dawn at -3.'),
   hop: z.strictObject({ from: z.number(), to: z.number() }).optional()
     .describe('The hop that is asked for. The answer is how long it is, and what the learner answers is drawn from the same place.'),
-  spot: z.strictObject({ at: z.number(), shown: z.boolean().default(true) }).optional()
+  spot: z.strictObject({
+    at: z.number(),
+    shown: z.boolean().default(true),
+    between: z.strictObject({ from: z.number(), to: z.number() }).optional().describe('Two places it lies between, as in "What is halfway?". An answer is drawn as its two lengths, one to each.'),
+  }).optional()
     .describe('The place that is asked for, when the answer is a place and not a length. "shown": false leaves it out of the picture until it is found.'),
   sum: z.number().optional().describe('What a sum that the learner builds must come to. Its numbers are laid end to end from 0.'),
   numbers: z.array(z.number()).max(MOST + 1).optional().describe('The only numbers written under the line, such as 0 and 5. Left out, as many are written as there is room for.'),
@@ -26,8 +30,9 @@ export const NumberLine = z.strictObject({
 export type NumberLine = z.infer<typeof NumberLine>
 
 /** An answer as lengths on the line, from where the question starts, or null where the line asks for no length. */
-export function walkOn({ hop, sum }: NumberLine, said: Said): Walk | null {
+export function walkOn({ hop, sum, spot }: NumberLine, said: Said): Walk | null {
   if (sum !== undefined) return sumIn(said)
+  if (spot?.between) return typeof said === 'number' ? { pieces: [{ from: spot.between.from, to: said }, { from: said, to: spot.between.to }], end: said } : null
   if (!hop || typeof said !== 'number') return null
   const end = Number((hop.from + Math.sign(hop.to - hop.from) * said).toPrecision(12))
   return { pieces: [{ from: hop.from, to: end }], end }
@@ -36,6 +41,25 @@ export function walkOn({ hop, sum }: NumberLine, said: Said): Walk | null {
 /** Where an answer lands on the line, or null where the line has nothing to draw it with. */
 export function lands(line: NumberLine, said: Said): number | null {
   return walkOn(line, said)?.end ?? (line.spot && typeof said === 'number' ? said : null)
+}
+
+export interface Stand { at: number; name?: string }
+const asksOnLine = ({ hop, spot, sum }: NumberLine) => hop !== undefined || spot !== undefined || sum !== undefined
+
+function standOf(line: NumberLine, said: SaidOne): Stand | null {
+  const named = line.marks.find(mark => mark.name === said || mark.at === said)
+  if (named) return named
+  return typeof said === 'number' && said >= line.low && said <= line.high ? { at: said } : null
+}
+
+/** The places an answer says, and whether it says them in turn. Null where the line asks something itself, or does not know them all. */
+export function standsOn(line: NumberLine, said: Said): { stands: Stand[]; inTurn: boolean } | null {
+  // A number alone may be a count or a length, which has no place of its own.
+  if (asksOnLine(line) || said === null || typeof said === 'number') return null
+  const turn = typeof said === 'object' && 'inTurn' in said && Array.isArray(said.inTurn) ? said.inTurn as readonly SaidOne[] : null
+  const all = turn ?? (typeof said === 'string' ? [said] : Array.isArray(said) ? said as readonly SaidOne[] : [])
+  const stands = all.flatMap(one => standOf(line, one) ?? [])
+  return all.length && stands.length === all.length ? { stands, inTurn: turn !== null } : null
 }
 
 const nameAt = ({ marks }: NumberLine, at: number) => marks.find(mark => mark.at === at)?.name ?? sayNumber(at)
@@ -47,14 +71,26 @@ export function lineInWords(line: NumberLine): string {
     ...marks.map(({ at, name }) => `${name} is at ${sayNumber(at)}.`),
     ...(hop ? [`A hop goes from ${nameAt(line, hop.from)} to ${nameAt(line, hop.to)}.`] : []),
     ...(sum === undefined ? [] : [`The sum has to come to ${sayNumber(sum)}.`]),
+    ...(spot?.between ? [`A stretch goes from ${nameAt(line, spot.between.from)} to ${nameAt(line, spot.between.to)}.`] : []),
     ...(spot?.shown ? ['One place on it is marked with a question mark.'] : []),
   ].join(' ')
 }
 
 /** What the picture shows once an answer is drawn into it, for a learner who hears it. */
 export function landingInWords(line: NumberLine, said: Said): string {
+  const placed = standsOn(line, said)
+  if (placed) {
+    const each = placed.stands.map(({ at, name }) => (name ? `${name} at ${sayNumber(at)}` : sayNumber(at)))
+    return placed.inTurn ? `On the line you go from ${each.join(', then to ')}.` : `Marked on the line: ${each.join(', ')}.`
+  }
   const at = lands(line, said)
   if (at === null) return ''
+  if (line.spot?.between) {
+    const { from, to } = line.spot.between
+    const [one, other] = [from, to].map(end => Number(Math.abs(at - end).toPrecision(12))) as [number, number]
+    return one === other ? `${sayNumber(at)} is ${sayNumber(one)} from both ${nameAt(line, from)} and ${nameAt(line, to)}.` :
+      `${sayNumber(at)} is ${sayNumber(one)} from ${nameAt(line, from)} and ${sayNumber(other)} from ${nameAt(line, to)}.`
+  }
   if (line.sum !== undefined) return sumInWords(walkOn(line, said)!, line.sum)
   if (!line.hop) {
     const off = Number((at - line.spot!.at).toPrecision(12))
@@ -71,11 +107,21 @@ export function landingInWords(line: NumberLine, said: Said): string {
 /** Why this line would show a learner something false, or null. For the maker of a course, never for the reader of one. */
 export function lineTrouble(line: NumberLine, right: Said, others: readonly Said[] = []): string | null {
   const on = (at: number) => at >= line.low && at <= line.high && Math.abs((at - line.low) / line.step - Math.round((at - line.low) / line.step)) < 1e-6
-  const off = [...line.marks.map(mark => mark.at), ...(line.hop ? [line.hop.from, line.hop.to] : []), ...(line.spot ? [line.spot.at] : []), ...(line.sum === undefined ? [] : [0, line.sum]), ...line.numbers ?? []].find(at => !on(at))
+  const off = [...line.marks.map(mark => mark.at), ...(line.hop ? [line.hop.from, line.hop.to] : []), ...(line.spot ? [line.spot.at, ...(line.spot.between ? [line.spot.between.from, line.spot.between.to] : [])] : []), ...(line.sum === undefined ? [] : [0, line.sum]), ...line.numbers ?? []].find(at => !on(at))
   if (off !== undefined) return `${sayNumber(off)} is not a place on this line from ${sayNumber(line.low)} to ${sayNumber(line.high)} in steps of ${sayNumber(line.step)}.`
   const { hop, spot, sum, numbers } = line
   if ([hop, spot, sum].filter(one => one !== undefined).length > 1) return 'This line asks for more than one of a hop, a place and a sum. A page asks one thing.'
-  if (!hop && !spot && sum === undefined) return null
+  if (!asksOnLine(line)) {
+    // Several answers are all on the line or none of them is: a line that knows only some would say nothing.
+    for (const said of [right, ...others]) {
+      if (said === null || typeof said !== 'object') continue
+      const all = Array.isArray(said) ? said as readonly SaidOne[] : 'inTurn' in said ? said.inTurn as readonly SaidOne[] : []
+      const lost = all.find(one => !standOf(line, one))
+      if (lost !== undefined && all.some(one => standOf(line, one))) return `The line has a place for some of the answers, and none for "${lost}".`
+    }
+    return null
+  }
+  if (spot?.between && (spot.at - spot.between.from) * (spot.between.to - spot.at) <= 0) return `${sayNumber(spot.at)} does not lie between ${sayNumber(spot.between.from)} and ${sayNumber(spot.between.to)}.`
   if (sum === 0) return 'A sum that comes to 0 leaves nothing to see.'
   if (hop && hop.from === hop.to) return 'The hop starts where it ends.'
   const at = lands(line, right)

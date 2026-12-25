@@ -1,7 +1,7 @@
 import { useLab } from '../core/labs'
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ReadCodeInput, type PassageInput,
-  type LessonAction, type LessonReading, type Said } from '@syntax-platform/course'
+  type LessonAction, type LessonReading, type Said, type SaidOne } from '@syntax-platform/course'
 import { Above, Question, Setting, type AboveParts } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
 import { AnswerTile, pairing, type TileLook } from '../lesson/parts/core/AnswerTile'
@@ -194,10 +194,12 @@ export function pageContext(state: LessonReading, send: (action: LessonAction) =
 function drawnAnswer(page: PageDoc, { answer }: PageContext): Drawn {
   const look = LOOK_OF[answer.evaluation]
   const question = siteCourseKinds.get(page.kind)?.question
-  return { look, said: look === 'asking' ? null : question?.says?.(page.input, answer.value) ?? null }
+  if (look === 'asking' || !question?.says) return { look, said: null }
+  const value = look === 'shown' && question.rightAnswer ? question.rightAnswer(page.input) : answer.value
+  return { look, said: question.says(page.input, value), missed: look === 'again' ? question.missed?.(page.input, value) : undefined }
 }
-/** `may` is all that could be answered, so a picture has room for it before it is. */
-type Drawn = { said: Said; look: AnswerLook; may?: readonly Said[] }
+/** `may` is all that could be answered, so a picture has room for it before it is. `missed` are the wrong ones among several. */
+type Drawn = { said: Said; look: AnswerLook; may?: readonly Said[]; missed?: readonly SaidOne[] }
 
 function Content({ item, drawn }: { item: PageContent; drawn: Drawn }) {
   const [answer, setAnswer] = useState<PageAnswer>({ evaluation: 'unsubmitted' })
