@@ -12,7 +12,7 @@ import {
 } from 'react'
 import { LayoutGroup, motion, useReducedMotion } from 'framer-motion'
 import { type CourseDoc, type OpCall, type PageDoc } from '@syntax-platform/course'
-import { readInstalledExtensions, SITE_COURSES_EVENT } from '../../courses'
+import { readSavedCourses, SITE_COURSES_EVENT } from '../../courses'
 import { useEscape } from '../../core/escape'
 import { logInfo, logWarn } from '../../core/log'
 import { EMPTY_ANSWER, canDrawPage, renderPage } from '../../course/pages'
@@ -374,7 +374,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary }: CourseFlowProps)
 
   useLayoutEffect(() => {
     const refresh = () => {
-      const saved = draft.libraryId && readInstalledExtensions().find(item => item.id === draft.libraryId)
+      const saved = draft.libraryId && readSavedCourses().find(item => item.id === draft.libraryId)
       setLibraryCopy(saved && saved.doc ? JSON.stringify(saved.doc) : null)
     }
     refresh()

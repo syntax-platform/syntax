@@ -2,16 +2,16 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { builtInKinds } from '@syntax-platform/course'
 import { taskFor } from '../course/pages'
-import { validateExtensionPayload } from '../courses/extensionFile'
+import { readCourse } from '../courses/courseFile'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
 const line = builtInKinds().get('plot')!.example as Record<string, unknown>
 
 function lesson(pages: unknown[]) {
-  const parsed = validateExtensionPayload({ schemaVersion: 1, kind: 'course', id: 'lines', name: 'Lines', lessons: [{ id: 'one', name: 'One', pages }] })
+  const parsed = readCourse({ schemaVersion: 1, kind: 'course', id: 'lines', name: 'Lines', lessons: [{ id: 'one', name: 'One', pages }] })
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
-  return siteCourseFromDoc(parsed.draft.doc!, { addedAt: 1 })
+  return siteCourseFromDoc(parsed.course.doc, { addedAt: 1 })
 }
 
 const sliders = () => screen.getAllByRole('slider').filter(el => el.tagName === 'INPUT') as HTMLInputElement[]

@@ -5,19 +5,19 @@ import {
 import {
   deleteCourseProgress,
   getSiteCourses,
-  installSiteExtension,
+  saveCourse,
   markCourseLessonFinished,
   officialCourses,
   readAllCourseProgress,
   readCourseProgress,
-  readInstalledCourseIds,
-  readInstalledExtensions,
+  savedCourseIds,
+  readSavedCourses,
   readLocalLessonActivityRecords,
-  removeSiteExtension,
+  removeCourse,
   resetSiteExtensionsForTest,
 } from '../../courses'
 import { syntaxCourse } from '../../courses/realCourses'
-import { mergeLibrary } from '../../courses/accountLibrary'
+import { mergeLibrary } from '../../courses/account'
 import { claimDevice, clearAllLocalAccountData } from '../auth/deviceOwner'
 import { setSessionTokenGetter } from '../auth/sessionToken'
 import { clearLogEntries, getLogEntries } from '../log'
@@ -111,7 +111,7 @@ describe('saving with the account', () => {
   it('a new device takes the Library and never empties the one on the account', async () => {
     const server = account({ library: [first], updatedAt: 1 })
     await syncWithAccount('ada')
-    expect([...readInstalledCourseIds()]).toEqual([first])
+    expect([...savedCourseIds()]).toEqual([first])
     expect(server.row.library).toEqual([first])
   })
 
@@ -122,14 +122,14 @@ describe('saving with the account', () => {
     server.row.library = [first, 'from-a-newer-syntax']
     server.hooks.whileAnswering = () => { installOfficialCourseById(second) }
     await syncWithAccount('ada')
-    expect([...readInstalledCourseIds()].sort()).toEqual([first, second].sort())
+    expect([...savedCourseIds()].sort()).toEqual([first, second].sort())
     expect(server.row.library.sort()).toEqual([first, second, 'from-a-newer-syntax'].sort())
   })
 
   it('sends a course removed here, and takes one removed elsewhere', async () => {
     const server = account({ library: [first, second] })
     await syncWithAccount('ada')
-    removeSiteExtension(first)
+    removeCourse(first)
     await syncWithAccount('ada')
     expect(server.row.library).toEqual([second])
     expect(mergeLibrary([first, second], [first], [first, second])).toEqual([first])
@@ -304,7 +304,7 @@ describe('keeping at it', () => {
     const server = account()
     const sync = startAccountSync('ada', () => noClerk)
     await sync.now()
-    const make = (id: string) => installSiteExtension({ id, name: id, kind: 'course', doc: { ...syntaxCourse(first)!, id } })
+    const make = (id: string) => saveCourse({ id, name: id, doc: { ...syntaxCourse(first)!, id } })
     make('tides')
     await vi.advanceTimersByTimeAsync(1_100)
     expect(server.made.map(course => course.id)).toEqual(['tides'])
@@ -393,7 +393,7 @@ describe('deleting the account while a made course is being saved', () => {
       return new Response('{"progress":{},"activity":[],"library":[],"preferences":null,"firstLessonDay":null,"updatedAt":1}')
     }))
     const sync = startAccountSync('ada', () => noClerk)
-    installSiteExtension({ id: 'made', name: 'Made', kind: 'course', doc: { ...syntaxCourse(first)!, id: 'made' } })
+    saveCourse({ id: 'made', name: 'Made', doc: { ...syntaxCourse(first)!, id: 'made' } })
     await vi.advanceTimersByTimeAsync(1_500)
     expect(asked).toContain('POST /api/courses')
 
@@ -405,7 +405,7 @@ describe('deleting the account while a made course is being saved', () => {
     window.dispatchEvent(new Event('online'))
     await vi.advanceTimersByTimeAsync(600_000)
     expect(asked.slice(asked.indexOf('DELETE /api/account') + 1).filter(what => what === 'POST /api/courses')).toEqual([])
-    expect(readInstalledExtensions()).toEqual([])
+    expect(readSavedCourses()).toEqual([])
     sync.stop()
   })
 })
@@ -416,17 +416,17 @@ describe('someone else on this device', () => {
     markCourseLessonFinished('sent', 'l1', 9)
     await syncWithAccount('ada')
     markCourseLessonFinished('unsent', 'l1', 9)
-    installSiteExtension({ id: 'made', name: 'Made', kind: 'course', lessons: [{ id: 'l1', name: 'One' }] })
+    saveCourse({ id: 'made', name: 'Made', lessons: [{ id: 'l1', name: 'One' }] })
 
     claimDevice('grace')
     expect(readAllCourseProgress()).toEqual({})
-    expect(readInstalledExtensions()).toEqual([])
+    expect(readSavedCourses()).toEqual([])
     expect(JSON.stringify(readBackupKeys())).not.toContain('unsent')
     clearAllLocalAccountData()
 
     claimDevice('ada')
     expect(readCourseProgress('unsent').completedLessonIds).toEqual(['l1'])
-    expect(readInstalledExtensions().map(record => record.id)).toEqual(['made'])
+    expect(readSavedCourses().map(record => record.id)).toEqual(['made'])
     expect(Object.keys(localStorage).filter(key => key.startsWith('syntax.unsent-work'))).toEqual([])
   })
 
@@ -474,7 +474,7 @@ describe('what is on this device, before the account answers (N192)', () => {
     signIn('grace')
     if (why === 'offline') vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     else setSessionStatus('unavailable')
-    const nothing = { courses: [], available: [], allKnown: [], extensions: [], state: 'failed' }
+    const nothing = { courses: [], available: [], allKnown: [], saved: [], state: 'failed' }
     expect(getSiteCourses()).toEqual(nothing)
     // Made before any account: it joins the one that signs in, and shows once it carries that name.
     localStorage.removeItem('syntax.device.owner.v1')
@@ -492,7 +492,7 @@ describe('what is on this device, before the account answers (N192)', () => {
     await syncWithAccount('ada')
     markCourseLessonFinished(first, officialCourses()[0]!.lessons[0]!.id, 4)
     server.row.library = [first, second]
-    server.hooks.whileAnswering = () => { installSiteExtension({ id: 'made', name: 'Made', kind: 'course', lessons: [{ id: 'l1', name: 'One' }] }) }
+    server.hooks.whileAnswering = () => { saveCourse({ id: 'made', name: 'Made', lessons: [{ id: 'l1', name: 'One' }] }) }
     const before = getSiteCourses()
     expect(before.state).toBe('here')
     await syncWithAccount('ada')

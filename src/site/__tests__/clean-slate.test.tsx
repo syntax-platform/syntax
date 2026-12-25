@@ -93,7 +93,7 @@ describe("A new account shows each screen's empty state", () => {
     // Syntax's own courses are there to add for everyone.
     expect(snapshot.available.length).toBeGreaterThan(0)
     expect(snapshot.available.every(course => course.isSample)).toBe(true)
-    expect(snapshot.extensions).toEqual([])
+    expect(snapshot.saved).toEqual([])
   })
 
   it("points Add to Community for lessons, and shows designed empty states on Home, Library and Extensions", () => {

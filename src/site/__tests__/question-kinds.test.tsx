@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { taskFor } from '../course/pages'
 import { siteCourseKinds } from '../course/kinds'
 import type { SiteCourse } from '../courses'
-import { validateExtensionPayload } from '../courses/extensionFile'
+import { readCourse } from '../courses/courseFile'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 import { DevPartsPage } from '../pages/DevPartsPage'
 
@@ -43,9 +43,9 @@ const order = {
 }
 
 function courseFrom(raw: unknown): SiteCourse {
-  const parsed = validateExtensionPayload(raw)
+  const parsed = readCourse(raw)
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
-  return siteCourseFromDoc(parsed.draft.doc!, { author: parsed.draft.author, quietLine: parsed.draft.quietLine, addedAt: 1 })
+  return siteCourseFromDoc(parsed.course.doc, { author: parsed.course.author, quietLine: parsed.course.quietLine, addedAt: 1 })
 }
 
 function lesson(pages: unknown[]) {
@@ -63,7 +63,7 @@ describe('the three new questions', () => {
 
   it('lets the checker accept them, and refuse a pair that repeats a side', () => {
     expect(siteCourseKinds.names()).toEqual(expect.arrayContaining(['choose-many', 'match-pairs', 'put-in-order']))
-    const ok = validateExtensionPayload({
+    const ok = readCourse({
       schemaVersion: 1,
       kind: 'course',
       id: 'slope',
@@ -71,9 +71,9 @@ describe('the three new questions', () => {
       lessons: [{ id: 'rise', name: 'Rise', pages: [{ id: 'q', kind: 'choose-many', task: 'Tick the evens', input: many }] }],
     })
     expect(ok.ok).toBe(true)
-    if (ok.ok) expect(ok.draft.lessons![0]!.pages![0]!.task).toBe('Tick the evens')
+    if (ok.ok) expect(ok.course.doc.lessons[0]!.pages![0]!.task).toBe('Tick the evens')
 
-    const bad = validateExtensionPayload({
+    const bad = readCourse({
       schemaVersion: 1,
       kind: 'course',
       id: 'slope',

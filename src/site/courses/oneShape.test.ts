@@ -1,7 +1,7 @@
 // One course shape: a course is stored as its course document, and the site's course is worked out from it.
 import { describe, expect, it, beforeEach } from 'vitest'
 import { SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
-import { getSiteCourses, installSiteExtension, readInstalledExtensions, resetSiteExtensionsForTest, SITE_EXTENSIONS_STORAGE_KEY } from './index'
+import { getSiteCourses, saveCourse, readSavedCourses, resetSiteExtensionsForTest, SAVED_COURSES_KEY } from './index'
 import { installOfficialCourseById } from './installCourse'
 
 const doc: CourseDoc = {
@@ -28,16 +28,16 @@ describe('one course shape', () => {
   })
 
   it('stores the document itself and nothing worked out from it', () => {
-    const saved = installSiteExtension({ id: doc.id, kind: 'course', name: doc.name, doc })
+    const saved = saveCourse({ id: doc.id, name: doc.name, doc })
     expect(saved.ok).toBe(true)
-    const [record] = readInstalledExtensions()
+    const [record] = readSavedCourses()
     expect(record!.doc).toEqual(doc)
     expect(record!.lessons).toBeUndefined()
     expect(record!.cover).toBeUndefined()
   })
 
   it('every field the screens read comes from the document', () => {
-    installSiteExtension({ id: doc.id, kind: 'course', name: 'Ignored Name', doc })
+    saveCourse({ id: doc.id, name: 'Ignored Name', doc })
     const course = getSiteCourses().courses.find(item => item.id === doc.id)!
     expect(course.name).toBe('Tide Tables')
     expect(course.subject).toBe('Science')
@@ -53,14 +53,14 @@ describe('one course shape', () => {
   it("adds Syntax's own course as one record however it is added: it reads the current file", () => {
     expect(installOfficialCourseById('sample-unit-circle')).toBe(true)
     expect(installOfficialCourseById('sample-boolean-circuits')).toBe(true)
-    for (const record of readInstalledExtensions()) expect(record).toMatchObject({ isSample: true, source: 'sample' })
+    for (const record of readSavedCourses()) expect(record).toMatchObject({ isSample: true, source: 'sample' })
     const courses = getSiteCourses().courses
     expect(courses.map(course => course.isSample)).toEqual([true, true])
   })
 
   it('a course saved before documents were stored still opens, with its lesson ids', () => {
     localStorage.setItem(
-      SITE_EXTENSIONS_STORAGE_KEY,
+      SAVED_COURSES_KEY,
       JSON.stringify([
         {
           id: 'old-course',

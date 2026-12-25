@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { SiteApp } from './site-app-warm'
-import { installSiteExtension } from '../courses'
+import { saveCourse } from '../courses'
 import { ConfirmDialog } from '../ui/dialog'
 
 function mockMatchMedia() {
@@ -138,9 +138,8 @@ describe('BF2 B6: shared accessible ConfirmDialog (focus trap, inert, Escape, re
 
 describe('BF2 B18: turned-off extension visual state and Off label', () => {
   it('renders a persistent Off label when an extension is turned off and removes it when turned on', () => {
-    installSiteExtension({
+    saveCourse({
       id: 'small-machines',
-      kind: 'course',
       name: 'Small Machines',
       subject: 'Physics',
       author: 'Syntax',

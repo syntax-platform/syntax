@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
-import { getSiteCourses, readCourseProgress, resetSiteExtensionsForTest, setSiteExtensionEnabled } from '../courses'
+import { getSiteCourses, readCourseProgress, resetSiteExtensionsForTest, setCourseEnabled } from '../courses'
 import { SiteApp } from '../__tests__/site-app-warm'
 import { saveCourses, signInTestPerson, SiteWithCourses } from '../__tests__/testCourses'
 
@@ -65,7 +65,7 @@ describe('The Library', () => {
 
   it('a course that is turned off shows no lessons, and turns back on', () => {
     saveCourses()
-    setSiteExtensionEnabled(PART_WAY, false)
+    setCourseEnabled(PART_WAY, false)
     open()
     fireEvent.click(row(PART_WAY))
     if (opened() !== PART_WAY) fireEvent.click(row(PART_WAY))

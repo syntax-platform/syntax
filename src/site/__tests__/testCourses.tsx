@@ -1,7 +1,7 @@
 // The whole site with saved work, for tests. What is saved is in savedCourses.ts.
 import { useState, type ComponentProps } from 'react'
 import { getSiteAccount, syncClerkUser } from '../account'
-import { SITE_EXTENSIONS_STORAGE_KEY } from '../courses'
+import { SAVED_COURSES_KEY } from '../courses'
 import { siteCourseToHomeItem, type HomeCourseItem } from '../home/homeData'
 import { placedCourses, saveCourses, THREE_COURSES } from './savedCourses'
 import { SiteApp } from './site-app-warm'
@@ -19,7 +19,7 @@ export function signInTestPerson(name = 'Ada'): void {
 export function SiteWithCourses(props: ComponentProps<typeof SiteApp>) {
   useState(() => {
     signInTestPerson()
-    if (localStorage.getItem(SITE_EXTENSIONS_STORAGE_KEY) === null) saveCourses()
+    if (localStorage.getItem(SAVED_COURSES_KEY) === null) saveCourses()
   })
   return <SiteApp {...props} />
 }

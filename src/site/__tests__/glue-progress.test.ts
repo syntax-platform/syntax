@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { COURSE_STATE_STORAGE_KEY, deleteCourseProgress, mergeAccountState, readUnifiedCourseState } from '../courses'
 import { writeLessonDraftInState } from '../courses/courseStateStore'
-import { getSiteCourses, installSiteExtension, markCourseLessonFinished, readCourseProgress, readAllCourseProgress, finishedLessonCount, removeSiteExtension } from '../courses'
+import { getSiteCourses, saveCourse, markCourseLessonFinished, readCourseProgress, readAllCourseProgress, finishedLessonCount, removeCourse } from '../courses'
 
 afterEach(() => localStorage.clear())
 
@@ -54,10 +54,10 @@ it('counts only current lessons across edits, removal, re-add and replay', () =>
     const action = random(5)
     if (!installed || action === 0) {
       ids = random(2) ? ['a', 'b'] : ['a', 'c']
-      installSiteExtension({ id: 'test', name: 'Test', kind: 'course', lessons: ids.map(id => ({ id, name: id })) })
+      saveCourse({ id: 'test', name: 'Test', lessons: ids.map(id => ({ id, name: id })) })
       installed = true
     } else if (action === 1) {
-      removeSiteExtension('test')
+      removeCourse('test')
       installed = false
     } else {
       const id = ids[random(ids.length)]!

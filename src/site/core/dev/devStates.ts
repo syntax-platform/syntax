@@ -3,7 +3,7 @@ import { keepSignedIn, startNewDevAccount } from '../auth/devAccount'
 import { chooseDevHome, inDevHome, usingRealAccount } from './devHome'
 import { OFFLINE_KEY } from './devHomeKeys'
 import { newCourse } from '@syntax-platform/course'
-import { installSiteExtension, setSiteExtensionEnabled } from '../../courses'
+import { saveCourse, setCourseEnabled } from '../../courses'
 import { installOfficialCourseById, UNIT_CIRCLE_STARTER_DOC } from '../../courses/installCourse'
 import { draftStore } from '../../create/drafts'
 import { resetDevCreateMemory, setDevCreatePreset, type DevCreatePreset } from './devCreatePresets'
@@ -132,12 +132,12 @@ export const DEV_STATES: readonly DevState[] = [
   { group: 'Course', id: 'course-finished', label: 'Finished', shows: 'course:finished', open: () => (withCourses(at('all')), `/course/${STATE_COURSE}`) },
   {
     group: 'Course', id: 'course-turned-off', label: 'Turned Off', shows: 'course:turned-off',
-    open: () => (withCourses(at(1)), setSiteExtensionEnabled(STATE_COURSE, false), `/course/${STATE_COURSE}`),
+    open: () => (withCourses(at(1)), setCourseEnabled(STATE_COURSE, false), `/course/${STATE_COURSE}`),
   },
   {
     group: 'Course', id: 'course-no-lessons', label: 'No Lessons Yet', shows: 'course:no-lessons',
     // A course of your own, just begun, as Create makes it before any lesson is written.
-    open: () => (fresh(), installSiteExtension({ kind: 'course', id: 'dev-empty-course', name: 'A Course With No Lessons', doc: newCourse('dev-empty-course', 'A Course With No Lessons'), source: 'device' }), '/course/dev-empty-course'),
+    open: () => (fresh(), saveCourse({ id: 'dev-empty-course', name: 'A Course With No Lessons', doc: newCourse('dev-empty-course', 'A Course With No Lessons'), source: 'device' }), '/course/dev-empty-course'),
   },
   { group: 'Course', id: 'lesson', label: 'In a Lesson', shows: 'course:lesson', open: () => (withCourses(at(1)), `/course/${STATE_COURSE}/lesson/${realCourses().get(STATE_COURSE)!.lessons[1]!.id}`) },
 

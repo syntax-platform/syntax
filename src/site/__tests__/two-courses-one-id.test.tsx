@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CourseDoc } from '@syntax-platform/course'
-import { getSiteCourses, installSiteExtension, markCourseLessonFinished, readCourseProgress, readInstalledExtensions, removeSiteExtension } from '../courses'
+import { getSiteCourses, saveCourse, markCourseLessonFinished, readCourseProgress, readSavedCourses, removeCourse } from '../courses'
 import { courseIdToAdd } from '../courses/courseIds'
 import { deviceProgress } from '../courses/progress'
 import { CreateApp } from '../create/CreateApp'
@@ -77,14 +77,14 @@ describe('two made courses with the same name', () => {
     store.save({ ...current, course: { ...current.course!, name: 'All About Cells' } })
     await add(store, 'first')
     expect(lessons()).toEqual([['new-course', 'Cells Introduction', ['introduction']]])
-    expect(readInstalledExtensions()[0]!.name).toBe('All About Cells')
+    expect(readSavedCourses()[0]!.name).toBe('All About Cells')
   })
 
   it('a new course does not start with the progress of one that was removed', async () => {
     const store = storeOf(draft('first', course('Cells')), draft('second', course('Tides')))
     await add(store, 'first')
     markCourseLessonFinished('new-course', 'introduction', 1)
-    removeSiteExtension('new-course')
+    removeCourse('new-course')
     await add(store, 'second')
     expect(lessons()).toEqual([['new-course-2', 'Tides Introduction', []]])
     expect(readCourseProgress('new-course').completedLessonIds).toEqual(['introduction'])
@@ -95,7 +95,7 @@ describe('two made courses with the same name', () => {
       draft('first', course('Cells'), { libraryId: 'new-course' }),
       draft('second', course('Tides'), { libraryId: 'new-course' }),
     )
-    installSiteExtension({ id: 'new-course', kind: 'course', name: 'New Course', doc: course('Tides') })
+    saveCourse({ id: 'new-course', name: 'New Course', doc: course('Tides') })
     markCourseLessonFinished('new-course', 'introduction', 1)
     await add(store, 'first')
     expect(lessons()).toEqual([
@@ -107,7 +107,7 @@ describe('two made courses with the same name', () => {
 
 describe('a course file whose id is taken', () => {
   it('gets its own id when it is another course, and keeps the id when it is a newer copy', () => {
-    installSiteExtension({ id: 'new-course', kind: 'course', name: 'Cells', doc: { ...course('Cells'), name: 'Cells' } })
+    saveCourse({ id: 'new-course', name: 'Cells', doc: { ...course('Cells'), name: 'Cells' } })
     expect(courseIdToAdd({ ...course('Tides'), name: 'Tides' })).toBe('new-course-2')
     expect(courseIdToAdd({ ...course('Cells'), name: 'Cells, Second Edition' })).toBe('new-course')
     expect(courseIdToAdd({ ...course('Rewritten'), name: 'Cells' })).toBe('new-course')

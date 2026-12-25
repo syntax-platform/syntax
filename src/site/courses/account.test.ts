@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
 import { setSessionTokenGetter } from '../core/auth/sessionToken'
 import { markCourseLessonFinished, readCourseProgress } from './courseStateStore'
-import { installSiteExtension, readInstalledExtensions, removeSiteExtension, resetSiteExtensionsForTest } from './deviceStore'
-import { saveCourseOnServer, syncCoursesWithServer } from './serverCourses'
+import { saveCourse, readSavedCourses, removeCourse, resetSiteExtensionsForTest } from './saved'
+import { saveCourseOnServer, syncCoursesWithServer } from './account'
 
 const doc = (id: string, name: string): CourseDoc => ({
   schemaVersion: SCHEMA_VERSION,
@@ -58,7 +58,7 @@ describe('made courses on the course server', () => {
   it('does nothing for someone signed out', async () => {
     const server = fakeServer()
     vi.stubGlobal('fetch', server.fetcher)
-    const saved = installSiteExtension({ id: 'tides', kind: 'course', name: 'Tides', doc: doc('tides', 'Tides') })
+    const saved = saveCourse({ id: 'tides', name: 'Tides', doc: doc('tides', 'Tides') })
     expect(await saveCourseOnServer(saved.ok ? saved.record : (null as never))).toBeNull()
     expect(server.calls).toEqual([])
   })
@@ -74,33 +74,33 @@ describe('made courses on the course server', () => {
     setSessionTokenGetter(async () => 'token')
     const syncing = syncCoursesWithServer()
     await vi.waitFor(() => expect(answerList).not.toBeNull())
-    const made = installSiteExtension({ id: 'tides', kind: 'course', name: 'Tides', doc: doc('tides', 'Tides') })
+    const made = saveCourse({ id: 'tides', name: 'Tides', doc: doc('tides', 'Tides') })
     expect(await saveCourseOnServer(made.ok ? made.record : (null as never))).toBe('srv-1')
     answerList!()
     await syncing
-    expect(readInstalledExtensions().map(record => record.id)).toEqual(['tides'])
+    expect(readSavedCourses().map(record => record.id)).toEqual(['tides'])
   })
 
   it.each([401, 403, 429, 500, 503])('keeps every course when the list is refused with %i', async status => {
     const server = fakeServer()
     setSessionTokenGetter(async () => 'token')
     vi.stubGlobal('fetch', server.fetcher)
-    const made = installSiteExtension({ id: 'tides', kind: 'course', name: 'Tides', doc: doc('tides', 'Tides') })
+    const made = saveCourse({ id: 'tides', name: 'Tides', doc: doc('tides', 'Tides') })
     await saveCourseOnServer(made.ok ? made.record : (null as never))
     vi.stubGlobal('fetch', async () => new Response('{"error":"no"}', { status }))
     await syncCoursesWithServer()
-    expect(readInstalledExtensions().map(record => record.id)).toEqual(['tides'])
+    expect(readSavedCourses().map(record => record.id)).toEqual(['tides'])
   })
 
   it('saves a made course once, then replaces the server copy when it is made again', async () => {
     const server = fakeServer()
     vi.stubGlobal('fetch', server.fetcher)
     setSessionTokenGetter(async () => 'token')
-    const first = installSiteExtension({ id: 'tides', kind: 'course', name: 'Tides', doc: doc('tides', 'Tides') })
+    const first = saveCourse({ id: 'tides', name: 'Tides', doc: doc('tides', 'Tides') })
     expect(await saveCourseOnServer(first.ok ? first.record : (null as never))).toBe('srv-1')
-    expect(readInstalledExtensions()[0]!.serverId).toBe('srv-1')
+    expect(readSavedCourses()[0]!.serverId).toBe('srv-1')
 
-    const again = installSiteExtension({ id: 'tides', kind: 'course', name: 'Tides', doc: doc('tides', 'Tides Made Again') })
+    const again = saveCourse({ id: 'tides', name: 'Tides', doc: doc('tides', 'Tides Made Again') })
     expect(again.ok && again.record.serverId).toBe('srv-1')
     expect(await saveCourseOnServer(again.ok ? again.record : (null as never))).toBe('srv-1')
     expect(server.stored.get('srv-1')!.name).toBe('Tides Made Again')
@@ -115,7 +115,7 @@ describe('made courses on the course server', () => {
       return new Response(JSON.stringify({ id: 'srv-1', version: 1 }), { status: 201 })
     }))
     setSessionTokenGetter(async () => 'token')
-    const made = installSiteExtension({ id: 'tides', kind: 'course', name: 'Tides', doc: doc('tides', 'Tides') })
+    const made = saveCourse({ id: 'tides', name: 'Tides', doc: doc('tides', 'Tides') })
     if (!made.ok) throw new Error(made.error)
     expect(await saveCourseOnServer(made.record)).toBeNull()
     expect(await saveCourseOnServer(made.record)).toBe('srv-1')
@@ -127,17 +127,17 @@ describe('made courses on the course server', () => {
     const server = fakeServer()
     server.stored.set('srv-9', doc('from-phone', 'Made on My Phone'))
     vi.stubGlobal('fetch', server.fetcher)
-    installSiteExtension({ id: 'tides', kind: 'course', name: 'Tides', doc: doc('tides', 'Tides') })
+    saveCourse({ id: 'tides', name: 'Tides', doc: doc('tides', 'Tides') })
     setSessionTokenGetter(async () => 'token')
     await syncCoursesWithServer()
-    const byId = new Map(readInstalledExtensions().map(record => [record.id, record]))
+    const byId = new Map(readSavedCourses().map(record => [record.id, record]))
     expect(byId.get('tides')!.serverId).toBe('srv-1')
     expect(byId.get('from-phone')!.serverId).toBe('srv-9')
     expect(byId.get('from-phone')!.doc!.name).toBe('Made on My Phone')
   })
 
   function install(name = 'Tides') {
-    const saved = installSiteExtension({ id: 'tides', name, kind: 'course', doc: doc('tides', name) })
+    const saved = saveCourse({ id: 'tides', name, doc: doc('tides', name) })
     if (!saved.ok) throw Error(saved.error)
     return saved.record
   }
@@ -167,9 +167,9 @@ describe('made courses on the course server', () => {
     vi.stubGlobal('fetch', server.fetcher)
     setSessionTokenGetter(async () => 'token')
     await saveCourseOnServer(install())
-    removeSiteExtension('tides')
+    removeCourse('tides')
     await syncCoursesWithServer()
-    expect(readInstalledExtensions()).toEqual([])
+    expect(readSavedCourses()).toEqual([])
   })
 
   it('does not install a download after sign-out', async () => {
@@ -182,7 +182,7 @@ describe('made courses on the course server', () => {
       return reply
     })
     await syncCoursesWithServer()
-    expect(readInstalledExtensions()).toEqual([])
+    expect(readSavedCourses()).toEqual([])
   })
 
   it('keeps a different document with the same local id', async () => {
@@ -192,7 +192,7 @@ describe('made courses on the course server', () => {
     setSessionTokenGetter(async () => 'token')
     await saveCourseOnServer(install())
     await syncCoursesWithServer()
-    expect(readInstalledExtensions().find(item => item.id === 'tides')?.name).toBe('Tides')
+    expect(readSavedCourses().find(item => item.id === 'tides')?.name).toBe('Tides')
   })
 
   it('takes a course the account no longer has out of the Library, keeping its progress', async () => {
@@ -203,11 +203,11 @@ describe('made courses on the course server', () => {
     markCourseLessonFinished('tides', 'first', 1)
     server.stored.delete('srv-1')
     await syncCoursesWithServer()
-    expect(readInstalledExtensions()).toEqual([])
+    expect(readSavedCourses()).toEqual([])
     expect(readCourseProgress('tides').completedLessonIds).toContain('first')
     server.stored.set('srv-1', doc('tides', 'Tides'))
     await syncCoursesWithServer()
-    expect(readInstalledExtensions().map(record => record.id)).toEqual(['tides'])
+    expect(readSavedCourses().map(record => record.id)).toEqual(['tides'])
   })
 
   it('keeps an unsaved change to a course the account no longer lists', async () => {
@@ -218,7 +218,7 @@ describe('made courses on the course server', () => {
     server.stored.delete('srv-1')
     install('Changed Offline')
     await syncCoursesWithServer()
-    expect(readInstalledExtensions().map(record => record.name)).toEqual(['Changed Offline'])
+    expect(readSavedCourses().map(record => record.name)).toEqual(['Changed Offline'])
   })
 
   it('survives an unreadable list', async () => {
@@ -250,7 +250,7 @@ describe('made courses on the course server', () => {
     const localEdit = install('Tides Local Edit')
     await saveCourseOnServer(localEdit)
 
-    const all = readInstalledExtensions()
+    const all = readSavedCourses()
     expect(all.length).toBe(2)
     const original = all.find(r => r.id === 'tides')!
     const copy = all.find(r => r.id === 'tides-copy')!

@@ -3,10 +3,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { memoryLocation } from 'wouter/memory-location'
 import { ErrorScreen, formatErrorReport } from '../components/ErrorScreen'
 import {
-  installSiteExtension,
+  saveCourse,
   markCourseLessonFinished,
   readCourseProgress,
-  removeSiteExtension,
+  removeCourse,
 } from '../courses'
 import { LogViewer, shouldShowLogViewer } from '../core/dev/LogViewer'
 import { openLogViewer } from '../core/dev/logViewerControl'
@@ -66,9 +66,8 @@ afterEach(() => {
 
 describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local stores', () => {
   it('renders hero, summary stats, reused ProgressDonut, ActivityTimeline, installed items, and clears local progress', async () => {
-    installSiteExtension({
+    saveCourse({
       id: 'profile-test-course',
-      kind: 'course',
       name: 'Linear Algebra',
       subject: 'Math',
       author: 'Syntax',
@@ -134,7 +133,7 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
 
   it('lists a course that left the Library under Saved on this device and opens it', () => {
     saveCourses()
-    removeSiteExtension('sample-boolean-circuits')
+    removeCourse('sample-boolean-circuits')
     const loc = memoryLocation({ path: '/profile/statistics', record: true })
     render(<SiteWithCourses channelOverride="stable" routerHook={loc.hook} />)
 

@@ -6,9 +6,9 @@ import { openAccountLiveRoom, type LiveRoom } from '../../ai/liveRoom'
 import type { Activity, AiConnection, ProblemKind, Result } from '../../ai/types'
 import { logInfo, logWarn } from '../../core/log'
 import { callAction, callServer, serverUrl } from '../../core/server'
-import { installSiteExtension, readInstalledExtensions, removeSiteExtension } from '../../courses/deviceStore'
+import { saveCourse, readSavedCourses, removeCourse } from '../../courses/saved'
 import { coverOfDoc } from '../../courses/fromDoc'
-import { syncCoursesWithServer } from '../../courses/serverCourses'
+import { syncCoursesWithServer } from '../../courses/account'
 import { draftStore } from '../drafts'
 
 export interface MakerInfo {
@@ -164,7 +164,7 @@ export async function listMadeCourses(): Promise<Result<MadeCourse[]>> {
   }
 
   const serverItems: MadeCourse[] = reply.value.courses.map(item => {
-    const localCopy = readInstalledExtensions().find(ext => ext.serverId === item.id)
+    const localCopy = readSavedCourses().find(ext => ext.serverId === item.id)
     const listed = item.status === 'published' || item.listed
     return {
       id: item.id,
@@ -412,8 +412,8 @@ export async function removeMadeCourse(course: MadeCourse): Promise<Result<{ und
       logWarn('create', 'create.remove_failed', reply.say, { id: course.id })
       return { ok: false, why: reply.why, say: reply.say }
     }
-    const localCopy = readInstalledExtensions().find(ext => ext.serverId === course.serverId)
-    if (localCopy) removeSiteExtension(localCopy.id)
+    const localCopy = readSavedCourses().find(ext => ext.serverId === course.serverId)
+    if (localCopy) removeCourse(localCopy.id)
     emit()
     logInfo('create', 'create.course_removed', `Removed "${course.name}".`, { id: course.id })
     return {
@@ -438,7 +438,7 @@ export async function removeMadeCourse(course: MadeCourse): Promise<Result<{ und
 
 /** Ensures a made course is installed and up to date on this device so pressing Open launches the latest version. */
 export async function ensureCourseOpenable(course: MadeCourse): Promise<Result<string>> {
-  const existing = readInstalledExtensions().find(
+  const existing = readSavedCourses().find(
     ext => ext.id === course.id || (course.serverId && ext.serverId === course.serverId),
   )
   const needsUpdate =
@@ -451,15 +451,11 @@ export async function ensureCourseOpenable(course: MadeCourse): Promise<Result<s
   const loaded = await readMadeCourseDoc(course)
   if (!loaded.ok) return existing ? { ok: true, value: existing.id } : loaded
   const doc = loaded.value
-  const cover = coverOfMade({ ...course, doc })
-  const saved = installSiteExtension({
+  const saved = saveCourse({
     id: existing?.id ?? doc.id,
-    kind: 'course',
     name: course.name,
-    subject: doc.subject ?? null,
     author: course.maker?.name ?? getSiteAccount()?.displayName ?? 'You',
     quietLine: doc.description?.trim() || 'A course you made.',
-    cover: { ...cover, description: 'Cover for a course you made' },
     doc: { ...doc, name: course.name },
     source: 'device',
     serverId: course.serverId,

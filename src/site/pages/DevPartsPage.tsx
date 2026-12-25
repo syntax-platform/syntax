@@ -6,7 +6,7 @@ import { canDrawPage, pageContext, renderPage } from '../course/pages'
 import { EMPTY_ANSWER, type PageAnswer } from '../course/pageTypes'
 import { siteCourseKinds } from '../course/kinds'
 import type { PageContext, PageWork } from '../course/pageTypes'
-import { installSiteExtension } from '../courses/deviceStore'
+import { saveCourse } from '../courses/saved'
 import { noteFor } from '../lesson/screen/Note'
 import { buildFromTiles, tileId, type BuildFromTilesInput } from '../lesson/parts/build-from-tiles'
 import { keypadEntry, type KeypadInput } from '../lesson/parts/keypad'
@@ -122,7 +122,7 @@ const STATES: { id: 'rest' | State; name: string }[] = [
 function openLesson(all: Type[], first: Type) {
   const lessons = [first, ...all.filter(type => type !== first)].map(type => ({ id: type.id, name: type.name, pages: [type.page] }))
   const doc = { ...newCourse('every-question', 'Every Question'), lessons }
-  const saved = installSiteExtension({ id: doc.id, kind: 'course', name: doc.name, doc })
+  const saved = saveCourse({ id: doc.id, name: doc.name, doc })
   if (saved.ok) window.location.assign(`/course/${doc.id}/lesson/${first.id}`)
 }
 

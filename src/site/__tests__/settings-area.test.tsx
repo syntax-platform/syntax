@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import {
-  installSiteExtension,
-  readInstalledExtensions,
+  saveCourse,
+  readSavedCourses,
   resetSiteExtensionsForTest,
 } from '../courses'
 import { SOUND_STORAGE_KEY } from '../settings/settingsModel'
@@ -146,7 +146,7 @@ describe('Settings, Courses (/settings/courses)', () => {
   it('gets the starter courses in one press when there are none, and lists them like the Library', () => {
     openSettings('/settings/courses')
     fireEvent.click(screen.getByTestId('settings-get-starters'))
-    const ids = readInstalledExtensions().map(r => r.id)
+    const ids = readSavedCourses().map(r => r.id)
     expect(ids).toEqual(expect.arrayContaining(['sample-counting-arrangements', 'sample-orbits-and-gravity', 'sample-boolean-circuits']))
     expect(screen.getByTestId('extension-row-sample-orbits-and-gravity')).toBeTruthy()
     expect(screen.queryByTestId('extensions-state-empty')).toBeNull()
@@ -170,17 +170,15 @@ describe('Settings, Courses (/settings/courses)', () => {
   })
 
   it('turns a course off and on, repairs a broken one, and asks before removing', () => {
-    installSiteExtension({
+    saveCourse({
       id: 'sketch-pad',
-      kind: 'course',
       name: 'Sketch Pad',
       subject: 'Math',
       author: 'Syntax',
       quietLine: 'A drawing space for working out problems.',
     })
-    installSiteExtension({
+    saveCourse({
       id: 'curves-local',
-      kind: 'course',
       name: 'Curves Local',
       subject: 'Math',
       author: 'Syntax',
@@ -194,11 +192,11 @@ describe('Settings, Courses (/settings/courses)', () => {
     expect(toggle.getAttribute('role')).toBe('switch')
     expect(toggle.getAttribute('aria-checked')).toBe('true')
     fireEvent.click(toggle)
-    expect(readInstalledExtensions().find(r => r.id === 'sketch-pad')?.enabled).toBe(false)
+    expect(readSavedCourses().find(r => r.id === 'sketch-pad')?.enabled).toBe(false)
     expect(screen.getByTestId('extension-toggle-sketch-pad').getAttribute('aria-checked')).toBe('false')
     expect(screen.getByTestId('extension-off-label-sketch-pad').textContent).toBe('Off')
     fireEvent.click(screen.getByTestId('extension-toggle-sketch-pad'))
-    expect(readInstalledExtensions().find(r => r.id === 'sketch-pad')?.enabled).toBe(true)
+    expect(readSavedCourses().find(r => r.id === 'sketch-pad')?.enabled).toBe(true)
     expect(screen.queryByTestId('extension-off-label-sketch-pad')).toBeNull()
 
     expect(screen.getByTestId('extension-broken-curves-local').textContent).toBe('Stopped working on this device.')
@@ -211,12 +209,12 @@ describe('Settings, Courses (/settings/courses)', () => {
     const dialog = screen.getByTestId('extensions-remove-dialog')
     expect(within(dialog).getByText('Remove Curves Local?')).toBeTruthy()
     fireEvent.click(screen.getByTestId('extensions-remove-dialog-cancel'))
-    expect(readInstalledExtensions().some(r => r.id === 'curves-local')).toBe(true)
+    expect(readSavedCourses().some(r => r.id === 'curves-local')).toBe(true)
 
     fireEvent.click(screen.getByTestId('extension-open-curves-local'))
     fireEvent.click(screen.getByTestId('extension-remove-curves-local'))
     fireEvent.click(screen.getByTestId('extensions-remove-dialog-confirm'))
-    expect(readInstalledExtensions().some(r => r.id === 'curves-local')).toBe(false)
+    expect(readSavedCourses().some(r => r.id === 'curves-local')).toBe(false)
     expect(screen.queryByTestId('extension-row-curves-local')).toBeNull()
   })
 
@@ -372,7 +370,7 @@ describe('Add screen (/add)', () => {
       fireEvent.change(screen.getByTestId('add-link-input'), { target: { value: 'https://example.org/course.syntax' } })
       fireEvent.submit(screen.getByTestId('add-link-input').closest('form')!)
       fireEvent.click(await screen.findByTestId('add-import-add-only'))
-      expect(readInstalledExtensions().map(record => record.name)).toContain('From a Link')
+      expect(readSavedCourses().map(record => record.name)).toContain('From a Link')
       expect(loc.history?.some(path => path.startsWith('/library'))).toBe(true)
     } finally {
       vi.unstubAllGlobals()
@@ -380,14 +378,14 @@ describe('Add screen (/add)', () => {
   })
 
   it('refuses a tool file, and keeps a tool saved by an older Syntax without showing it', async () => {
-    installSiteExtension({ id: 'old-tool', kind: 'tool', name: 'Old Tool', author: 'Someone', quietLine: 'From before.' })
-    installSiteExtension({ id: 'sketch-pad', kind: 'course', name: 'Sketch Pad', subject: 'Math', author: 'Syntax', quietLine: 'Drawing.' })
+    localStorage.setItem('syntax.site.extensions.v1', JSON.stringify([{ id: 'old-tool', kind: 'tool', name: 'Old Tool', subject: null, author: 'Someone', quietLine: 'From before.', enabled: true, installedAt: 1, source: 'device', isSample: false }]))
+    saveCourse({ id: 'sketch-pad', name: 'Sketch Pad', subject: 'Math', author: 'Syntax', quietLine: 'Drawing.' })
     openSettings('/settings/courses')
     expect(screen.queryByText('Old Tool')).toBeNull()
     fireEvent.click(screen.getByTestId('extension-open-sketch-pad'))
     fireEvent.click(screen.getByTestId('extension-remove-sketch-pad'))
     fireEvent.click(screen.getByTestId('extensions-remove-dialog-confirm'))
-    expect(readInstalledExtensions().find(record => record.id === 'old-tool')?.kind).toBe('tool')
+    expect(readSavedCourses()).toEqual([])
     expect(localStorage.getItem('syntax.site.extensions.v1')).toContain('old-tool')
     cleanup()
     vi.spyOn(console, 'warn').mockImplementation(() => {})

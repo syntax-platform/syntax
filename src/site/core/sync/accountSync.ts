@@ -4,11 +4,17 @@
 import {
   SITE_COURSES_EVENT,
   mergeAccountState,
-  readInstalledCourseRecords,
+  readSavedCourses,
   readUnifiedCourseState,
 } from '../../courses'
-import { hasUnsavedCourses, holdCourseSaves, syncCoursesWithServer } from '../../courses/serverCourses'
-import { matchAccountLibrary, mergeLibrary, officialLibraryIds } from '../../courses/accountLibrary'
+import {
+  hasUnsavedCourses,
+  holdCourseSaves,
+  matchAccountLibrary,
+  mergeLibrary,
+  officialLibraryIds,
+  syncCoursesWithServer,
+} from '../../courses/account'
 import {
   loadSitePrefs,
   readSoundPreference,
@@ -109,7 +115,7 @@ function readConfirmed(): { library: string[]; work: string } | null {
 
 /** Whether this device holds work its account has not confirmed: progress, or a course made here. */
 export function holdsUnsentWork(): boolean {
-  if (readInstalledCourseRecords().some(record => record.doc && !record.isSample && (!record.serverId || record.pendingSave))) return true
+  if (readSavedCourses().some(record => record.doc && !record.isSample && (!record.serverId || record.pendingSave))) return true
   const work = localWork()
   return Object.keys(work.progress).length > 0 && readConfirmed()?.work !== markOf(work)
 }

@@ -1,11 +1,10 @@
 import type { NavigateOptions } from '../shell/place'
-import { saveCourseOnServer } from '../courses/serverCourses'
+import { saveCourseOnServer } from '../courses/account'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LayoutGroup } from 'framer-motion'
 import { useLocation, useSearch } from 'wouter'
 import { newCourseId, sharesLesson } from '../courses/courseIds'
-import { installSiteExtension, readInstalledExtensions } from '../courses/deviceStore'
-import { resolveSharedCourseCoverStyle } from '../components/courseColors'
+import { saveCourse, readSavedCourses } from '../courses/saved'
 import { logInfo, logWarn } from '../core/log'
 import { notify } from '../notice/notify'
 import { markHasHadCourse } from '../welcome/hadCourse'
@@ -73,7 +72,7 @@ export function CreateApp({
 
   /** The Library copy this draft made. Two drafts could once be saved over each other under one id. */
   function libraryIdOf(current: Draft): string | null {
-    const copyOf = (id: string) => readInstalledExtensions().find(item => item.id === id)?.doc
+    const copyOf = (id: string) => readSavedCourses().find(item => item.id === id)?.doc
     const id = current.libraryId
     // A press that added the course but could not note it in the draft is not a second course.
     if (!id) return JSON.stringify(copyOf(current.course!.id)) === JSON.stringify(current.course) ? current.course!.id : null
@@ -88,20 +87,11 @@ export function CreateApp({
     // Same id both times: a second press replaces the Library copy with this version.
     const updating = Boolean(current.libraryId) && libraryId !== null
     const course = { ...current.course, id: libraryId ?? newCourseId(current.course.id) }
-    const cover = resolveSharedCourseCoverStyle(course.id)
-    const saved = installSiteExtension({
+    const saved = saveCourse({
       id: course.id,
-      kind: 'course',
       name: course.name,
-      subject: course.subject ?? null,
       author: course.author?.trim() || 'You',
       quietLine: course.description?.trim() || 'A course you made.',
-      cover: { ...cover, description: 'Cover for a course you made' },
-      lessons: course.lessons.map(lesson => ({
-        id: lesson.id,
-        name: lesson.name,
-        pages: lesson.pages.map(page => ({ id: page.id, kind: page.kind, ...(page.task ? { task: page.task } : {}), input: page.input })),
-      })),
       doc: course,
       source: 'device',
     })

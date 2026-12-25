@@ -1,30 +1,41 @@
-import type { SiteCourse, SiteExtensionRecord } from '../../courses'
+import type { SavedCourse, SiteCourse, SiteCourseCover } from '../../courses'
 import type { CourseCoverCourse } from '../../components/CourseCover'
-import { buildCoverCourseForExtension, buildExtensionItems, type ExtensionItemView } from '../extensionsData'
 
 /** One row of Settings' Courses: a course on this device. */
 export interface InstalledItem {
   id: string
   name: string
   enabled: boolean
+  /** Whether this device saved it, so it can be turned on and off. */
+  saved: boolean
   brokenReason: string | null
   cover: CourseCoverCourse
-  /** What is saved for it. */
-  item: ExtensionItemView | null
 }
 
-/** The courses in the order the Library shows them. A tool saved by an older Syntax stays saved and is not listed. */
-export function readInstalledItems(courses: readonly SiteCourse[], records: readonly SiteExtensionRecord[]): InstalledItem[] {
-  const items = new Map(buildExtensionItems(records).map(item => [item.id, item]))
+/** A course's picture with no progress on it. */
+export const plainCover = (course: { id: string; name: string; cover?: SiteCourseCover }): CourseCoverCourse => ({
+  id: course.id,
+  name: course.name,
+  completedLessons: 0,
+  totalLessons: 0,
+  hasOpenedLesson: false,
+  hue: course.cover?.hue ?? 'blue',
+  art: course.cover?.art ?? 'letter',
+  disabled: false,
+})
+
+/** The courses in the order the Library shows them. */
+export function readInstalledItems(courses: readonly SiteCourse[], saved: readonly SavedCourse[]): InstalledItem[] {
+  const records = new Map(saved.map(record => [record.id, record]))
   return courses.map(course => {
-    const item = items.get(course.id) ?? null
+    const record = records.get(course.id)
     return {
       id: course.id,
       name: course.name,
-      enabled: item ? item.record.enabled : course.enabled,
-      brokenReason: item?.brokenReason ?? null,
-      cover: buildCoverCourseForExtension(course),
-      item,
+      enabled: record?.enabled ?? course.enabled,
+      saved: Boolean(record),
+      brokenReason: record?.brokenReason ?? null,
+      cover: plainCover(course),
     }
   })
 }
