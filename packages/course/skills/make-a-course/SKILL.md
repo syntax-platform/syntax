@@ -38,7 +38,7 @@ Plan in the tool: the chat has a limit, and the lessons need it.
 9. The last lesson is the goal itself, done alone, with the moves before it.
 10. **Names** say what happens: "Stop One Early", not "Loops, Part 2" or "Operators, Strings and Logic".
 11. **A task sheet**: each thing it marks gets a lesson. Use other examples than the task's. The last lesson is a task of the same kind, never that one, and no page gives its answer.
-12. **Facts**: if you can open web pages, look up every date, number and quote, and put the page in `source`. If you cannot, use only what you are sure of.
+12. **Facts**: if you can open web pages, look up every date, number and quote, and put the page in `source`. If not, use only what you are sure of.
 
 ## Write
 
@@ -47,7 +47,7 @@ A lesson is 7 or 8 pages, of other kinds than the last one:
 1. **Try, two or three pages.** The first page asks about something in `before`, and looking at it is enough. One of them is the page in `by`, where the learner finds the idea out alone.
 2. **Name it, one text page, under 40 words.** What they just did, why it works, what it is called. A surprise is never told: the page before asks what they expect.
 3. **Again, a step harder each time.** Turned round, half built, broken, built alone. Always a new case, never the same sum with other numbers.
-4. **Last page, where the trap wins.** A new case in which the usual mistake gives a tempting answer. On a choice it is one of the wrong ones; where they type it, `mistakes` holds it.
+4. **Last page: the hardest, and the trap wins.** A new case in which the usual mistake gives a tempting answer. On a choice it is one of the wrong ones; where they type it, `mistakes` holds it.
 
 On every page:
 

@@ -1,5 +1,53 @@
 [
   {
+    "id": "v0.2.34",
+    "version": "v0.2.34",
+    "date": "2026-12-25",
+    "name": "Try It and See",
+    "intro": "Lessons have new things to play with, and marking is fairer.",
+    "banner": {
+      "place": "gold-stars",
+      "word": "Luck"
+    },
+    "noPicture": "The new pages show inside courses that are made from now on.",
+    "parts": [
+      {
+        "title": "New Pages",
+        "points": [
+          {
+            "lead": "Chances.",
+            "text": "Try one 20 times. Luck comes out differently every time."
+          },
+          {
+            "lead": "Circuits.",
+            "text": "Close the switches and see which lamps light."
+          },
+          {
+            "lead": "Clues.",
+            "text": "Work out who goes where, with each step explained after."
+          },
+          {
+            "lead": "Predict first.",
+            "text": "Some results stay hidden until you press Check."
+          },
+          {
+            "lead": "Where to find them.",
+            "text": "In courses an AI makes on the Beta site first."
+          }
+        ]
+      },
+      {
+        "title": "Fairer",
+        "points": [
+          {
+            "lead": "Putting things in order.",
+            "text": "When two lines can swap, both ways are right."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.33",
     "version": "v0.2.33",
     "date": "2026-12-25",
