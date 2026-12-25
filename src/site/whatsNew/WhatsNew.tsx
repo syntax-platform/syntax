@@ -2,6 +2,7 @@ import { useEffect, useState, type MouseEvent } from 'react'
 import { useLocation } from 'wouter'
 import { getSiteAccount } from '../account'
 import { logInfo } from '../core/log'
+import { FramedWorld } from '../shell/World'
 import { Key } from '../ui/key'
 import { Sheet } from '../ui/sheet'
 import { readPile } from '../ui/sheet/pile'
@@ -74,6 +75,7 @@ export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
       title="What's New"
       testId="whats-new"
       width="reading"
+      art={<FramedWorld />}
       footer={
         <>
           <Key size="small" width="words" tone="quiet" href="/whats-new" data-testid="whats-new-all" onClick={seeAll}>
