@@ -203,7 +203,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
   )
 
   return (
-    <div className="sx-code-page sx-code-write" data-testid="page-write-code" data-one={web || lessonRuns ? '' : undefined} data-typing={(typing && !over) || undefined}>
+    <div className="sx-code-page sx-code-write" data-testid="page-write-code" data-one={web ? 'web' : lessonRuns ? '' : undefined} data-typing={(typing && !over) || undefined}>
       <div className="sx-page-prompt" id={id}><p><Rich text={input.prompt} /></p></div>
       <div className="sx-code-edit" data-mark={evaluation === 'incorrect-retry' ? 'again' : evaluation === 'correct' ? 'right' : undefined}>
         {CodeEditor ? (
@@ -211,7 +211,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
             readOnly={over} stopped={stopped} sayWhy={evaluation !== 'incorrect-retry'} labelledBy={id}
             onChange={onCode} onRun={press} onFocus={setTyping} />
         ) : <CodeView code={source} language={input.language} />}
-        {web ? <WebOutput source={source}>{reset}</WebOutput> : lessonRuns ? (
+        {web ? null : lessonRuns ? (
           <Output language={input.language} tests={input.tests} run={run} live={live?.printed ?? null} over={over} stale={stale} failed={failed} line={line} why={why}>{reset}</Output>
         ) : (
           <>
@@ -238,7 +238,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
           </>
         )}
       </div>
-      {web || lessonRuns ? null : <Tests language={input.language} tests={input.tests} results={shown?.tests ?? []} allPass={over} stale={stale && !live && !over} />}
+      {web ? <WebOutput source={source}>{reset}</WebOutput> : lessonRuns ? null : <Tests language={input.language} tests={input.tests} results={shown?.tests ?? []} allPass={over} stale={stale && !live && !over} />}
       {over ? null : (
         <div className="sx-code-thumb">
           <div className="sx-code-pieces" role="toolbar" aria-label="Pieces of Code">
@@ -263,7 +263,7 @@ const NONE: [] = []
 function WebOutput({ source, children }: { source: string; children: ReactNode }) {
   const title = useTitle(source)
   return (
-    <section className="sx-code-result" aria-label="Your Page" data-testid="code-output">
+    <section className="sx-code-result sx-code-site" aria-label="Your Page" data-testid="code-output">
       <header><h3>{title || 'Your Page'}</h3>{children}</header>
       <WebView source={source} />
     </section>

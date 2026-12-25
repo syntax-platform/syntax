@@ -132,7 +132,7 @@ export function readRun(task: CodeTask, code: string, raw: RawRun): CodeRun {
   else if (!right) {
     const at = raw.tests.findIndex(test => !test.ok)
     const words = task.tests[at]?.hint ?? (raw.tests[at] ? testInWords(task.tests[at]!, raw.tests[at], source, task.language) : '')
-    note = `${passed ? `${passed} of ${task.tests.length} tests pass. ` : ''}${words}`
+    note = `${passed && task.language !== 'html' ? `${passed} of ${task.tests.length} tests pass. ` : ''}${words}`
   }
   return { ...raw, code, right, passed, note }
 }

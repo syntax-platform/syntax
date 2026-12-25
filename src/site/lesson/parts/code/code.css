@@ -333,7 +333,9 @@
 .sx-code-own { padding-bottom: 10px; }
 .sx-code-two { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 18px; }
 .sx-code-two h4 { line-height: 26px; }
-.sx-code-web { display: block; width: 100%; height: clamp(190px, 30svh, 340px); border: 0; border-top: 1px solid var(--hair); background: #fff; color-scheme: light; }
+.sx-code-site { border: 2px solid var(--sx-tile-line); border-radius: 18px; background: var(--sx-tint-1); overflow: clip; }
+.sx-code-web { display: block; width: 100%; height: clamp(170px, 28svh, 340px); border: 0; border-top: 1px solid var(--hair); background: #fff; color-scheme: light; }
+.sx-code-write[data-one='web'] { gap: 14px; }
 .sx-code-wait { animation: sx-code-pulse 900ms ease-in-out infinite alternate; }
 @keyframes sx-code-pulse { to { opacity: .45; } }
 
@@ -346,6 +348,10 @@
   .sx-code-write > .sx-code-edit { grid-area: code; }
   .sx-code-write > .sx-code-tests { grid-area: tests; }
   .sx-code-write[data-one] { grid-template: 'say code' 1fr / minmax(0, 340px) minmax(0, 1fr); }
+  /* The page stands under the question, so it and the code are both in sight however long the code gets. */
+  .sx-code-write[data-one='web'] { grid-template-areas: 'say code' 'site code'; grid-template-rows: auto 1fr; gap: 24px 40px; }
+  .sx-code-site { grid-area: site; }
+  .sx-code-web { height: clamp(220px, 38svh, 460px); }
 }
 @container (min-width: 1120px) {
   .sx-code-write,
