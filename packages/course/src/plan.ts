@@ -287,6 +287,19 @@ export function cluesMended(sent: readonly unknown[], pages: readonly PageDoc[])
   return changed.length ? `Saved. Syntax worked these puzzles out, so that one order is right: ${changed.join('; ')}. If another page says something else about one, mend it with edit_course.` : undefined
 }
 
+/** A field the kind of page does not have is left out, not refused: it changes nothing, and asking for it back costs a
+ *  whole answer. Where something is missing too it may be that thing under another name, so then it is said. */
+export function withoutExtras(pages: unknown, kinds: KindRegistry): unknown {
+  if (!Array.isArray(pages)) return pages
+  return pages.map(page => {
+    const read = kinds.get(page?.kind)?.input.safeParse(page.input)
+    if (!read || read.success) return page
+    const extras = read.error.issues.flatMap(issue => (issue.code === 'unrecognized_keys' && !issue.path.length ? issue.keys : []))
+    const lacks = read.error.issues.some(({ path }) => path.length === 1 && path[0] !== 'worked' && page.input[path[0]!] === undefined)
+    return !extras.length || lacks ? page : { ...page, input: Object.fromEntries(Object.entries(page.input).filter(([name]) => !extras.includes(name))) }
+  })
+}
+
 type Draft = NonNullable<Plan['drafts']>[string]
 /** The whole lesson, when only what changed since its refusal was sent: each page says "at", its number in the refusal,
  *  and brings the fields that differ. `fix` when it is not plain which pages are meant. */
@@ -312,7 +325,7 @@ export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): {
     const change = byNumber.get(n)
     if (!change) return [page]
     if (change.drop) return []
-    return [change.kind && change.kind !== page.kind ? change : { ...page, ...change, input: { ...page.input as object, ...change.input } }]
+    return [change.kind && change.kind !== page.kind ? change : { ...page, ...change, input: Object.fromEntries(Object.entries({ ...page.input as object, ...change.input }).filter(([, value]) => value !== null)) }]
   })
   return { pages, mended: true }
 }
@@ -324,7 +337,7 @@ export const pagesNamed = (problems: readonly { at: string }[]) => [...new Set(p
 export function howToMend(problems: readonly { at: string }[]): string {
   const numbers = pagesNamed(problems)
   const which = numbers.length ? `, each with its number: ${numbers.map(n => `"at": ${n}`).join(', ')}` : ', each with "at": its number, counted from 0'
-  return `Your other pages are kept. Call write_lesson again with only the pages that change${which}. The first page is 0. In "input" send only the fields that change; the rest is kept. "drop": true takes a page out. ${problems.some(({ at }) => at === 'pages') ? 'Send the whole lesson only to add pages.' : 'Do not send the other pages again.'}`
+  return `Your other pages are kept. Call write_lesson again with only the pages that change${which}. The first page is 0. In "input" send only the fields that change; the rest is kept, and null takes a field out. "drop": true takes a page out. ${problems.some(({ at }) => at === 'pages') ? 'Send the whole lesson only to add pages.' : 'Do not send the other pages again.'}`
 }
 
 export const lessonFixes = {
