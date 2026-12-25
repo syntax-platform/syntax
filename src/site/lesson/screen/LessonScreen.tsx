@@ -15,7 +15,7 @@ import { LessonBar } from './LessonBar'
 import { LessonEnd } from './LessonEnd'
 import { ownsEnter } from './ownEnter'
 import { LessonMenu } from './LessonMenu'
-import { Note, noteFor, type NoteWords } from './Note'
+import { longestReplies, Note, noteFor, type NoteWords } from './Note'
 import { LessonStage } from './LessonStage'
 import type { WriteCodeInput } from '@syntax-platform/course/parts/write-code/declaration'
 import { whenIdle } from '../../core/whenIdle'
@@ -352,8 +352,8 @@ export function LessonScreen({
   const shared = { arrives: true, onRest, onGone: () => setGone(null) }
   const stages = [
     ...(gone && gone.key !== pageKey ? [{ ...shared, key: gone.key, stand: 'gone' as const, height: gone.height, said: gone.said, beside: gone.beside, children: gone.body }] : []),
-    { ...shared, key: pageKey, stand: 'here' as const, arrives: turned.current, said, beside: !!lookBack.here.beside, end: ended ? colors : undefined, children: body.current },
-    ...(ready ? [{ ...shared, key: keyOf(ready.reading), stand: 'ready' as const, height: ready.height, said: '', beside: !!lookBack.ready.beside, end: ready.reading.phase === 'done' ? colors : undefined, children: draw(ready.reading, false) }] : []),
+    { ...shared, key: pageKey, stand: 'here' as const, arrives: turned.current, said, replies: longestReplies(page), beside: !!lookBack.here.beside, end: ended ? colors : undefined, children: body.current },
+    ...(ready ? [{ ...shared, key: keyOf(ready.reading), stand: 'ready' as const, height: ready.height, said: '', replies: longestReplies(ready.reading.page), beside: !!lookBack.ready.beside, end: ready.reading.phase === 'done' ? colors : undefined, children: draw(ready.reading, false) }] : []),
   ]
 
   return (

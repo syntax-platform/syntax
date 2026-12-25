@@ -20,11 +20,15 @@ export function hangsOn(amount: unknown, name: string, picture: Picture): boolea
   return names.has(name) || [...names].some(one => { const value = picture.values[one]; return value !== undefined && !isRange(value) && hangsOn(value, name, picture) })
 }
 
-/** Where words stand in a text, never in the middle of a longer word or number. */
+/** Where words stand in a text, never in the middle of a longer word or number. No look behind: Safari before 16.4 cannot read it. */
 function foundIn(text: string, on: string): [number, number][] {
-  const before = /^\p{L}/u.test(on) ? '(?<!\\p{L})' : /^\d/.test(on) ? '(?<![\\d.])' : ''
-  const after = /\p{L}$/u.test(on) ? '(?!\\p{L})' : /\d$/.test(on) ? '(?!\\.?\\d)' : ''
-  return on ? [...text.matchAll(new RegExp(`${before}${on.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${after}`, 'gu'))].map(({ index }) => [index, index + on.length]) : []
+  const found: [number, number][] = []
+  for (let at = text.indexOf(on); on && at >= 0; at = text.indexOf(on, at + on.length)) {
+    const [before, after] = [text.slice(0, at), text.slice(at + on.length)]
+    const cut = (/^\p{L}/u.test(on) && /\p{L}$/u.test(before)) || (/^\d/.test(on) && /[\d.]$/.test(before)) || (/\p{L}$/u.test(on) && /^\p{L}/u.test(after)) || (/\d$/.test(on) && /^\.?\d/.test(after))
+    if (!cut) found.push([at, at + on.length])
+  }
+  return found
 }
 
 interface Told { part: object; text: string; line?: number; /** A line of maths is lit letter by letter. */ letters?: true }

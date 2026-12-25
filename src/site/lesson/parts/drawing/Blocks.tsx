@@ -172,7 +172,7 @@ function Pieces({ thing, room, taken, lit, ...part }: RowProps) {
   const tall = TALL[thing.of] ?? 1
   // On a balance one block with a number of its own is larger than the rest.
   const slab = !!taken && thing.of === 'block' && most === 1 && typeof thing.says === 'string' && thing.says.length > 1
-  const fresh = /(?<!not )\bchecked\b/.test(thing.when ?? '')
+  const fresh = /\bchecked\b/.test((thing.when ?? '').replace(/not checked/g, ''))
   const hold = thing.hold ? [thing.hold].flat()[0] as string : null
   const lead = leadOf(thing, hold, picture)
   const points = thing.arrow !== undefined

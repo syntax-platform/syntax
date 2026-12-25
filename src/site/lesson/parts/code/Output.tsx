@@ -1,6 +1,6 @@
 // What the program did, in one place: what it should print before a run, what it printed after one, and what is
 // different when they do not agree. A program tried with several cases shows one at a time, the first that fails.
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, useState, type CSSProperties, type ReactNode } from 'react'
 import { Check, RotateCw } from 'lucide-react'
 import { written, type CodeRun, type CodeTest, type RawTest, type RunLanguage } from '@syntax-platform/course/parts/code/run'
 import { Rich } from '../core/Rich'
@@ -37,11 +37,18 @@ function Case({ test, language }: { test: CodeTest; language?: RunLanguage }) {
   )
 }
 
+const wantedOf = (test: CodeTest, language?: RunLanguage) =>
+  [test.prints, test.gives === undefined ? undefined : written(test.gives, language)].filter(text => text !== undefined).join('\n')
+
+/** The most lines a case takes: what it is about, what came out and what should have. They have their place before a run. */
+const mostLines = (tests: readonly CodeTest[], language?: RunLanguage) =>
+  Math.max(...tests.map(test => (test.when || test.types?.length || test.run ? 1 : 0) + 2 * wantedOf(test, language).split('\n').length))
+
 const stoppedAt = (line: number | null | undefined) => (line ? `It stopped on line ${line}.` : 'It stopped before it was done.')
 
 function Body({ test, result, first, run, language }: { test: CodeTest; result?: RawTest; first: boolean; run: CodeRun | null; language?: RunLanguage }) {
   const gives = test.gives !== undefined
-  const wanted = [test.prints, gives ? written(test.gives, language) : undefined].filter(text => text !== undefined).join('\n')
+  const wanted = wantedOf(test, language)
   if (isOwn(test) && !result?.stopped) {
     const often = test.types?.length ?? 0
     return result ? <Text text={run?.printed.join('\n') || result.printed || ''} /> : <p className="sx-code-idle">It should ask {often === 1 ? 'one question' : `${often} questions`}, and say something back.</p>
@@ -106,7 +113,7 @@ export function Output({ language, tests, run, live, over, stale, failed, line, 
         ) : null}
         {children}
       </header>
-      <div className="sx-code-shown" role="log">
+      <div className="sx-code-shown" role="log" style={{ '--lines': mostLines(tests, language) } as CSSProperties}>
         {played ? played : failed && !live ? <p className="sx-code-end">The code could not be run. Check your connection, then press Run again.</p>
           : live ? (live.length ? <pre>{live.join('\n')}</pre> : <p className="sx-code-idle sx-code-wait">Running</p>)
           : run?.stopped && !over ? <>{run.printed.length ? <pre>{run.printed.join('\n')}</pre> : null}<p className="sx-code-end">{line ? stoppedAt(line) : <Rich text={why} />}</p><div className="sx-code-aim"><Case test={test} language={language} /><Body test={test} first={false} run={null} language={language} /></div></>

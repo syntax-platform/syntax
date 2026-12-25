@@ -639,6 +639,14 @@ export const changeAndSeeKind: KindDeclaration<ChangeAndSeeInput, Setting> = {
       return triedOf(q).right.length === 1 ? saySetting(q, answerTo(q)) : `One way: ${saySetting(q, answerTo(q))}`
     },
     why: q => q.why ?? '',
+    everyNote(q) {
+      const start = startSetting(q)
+      const near = q.controls.flatMap(control => {
+        const stops = stopsOfControl(control)
+        return [stops[0]!, stops[stops.length >> 1]!, stops.at(-1)!].map(stop => ({ ...start, [control.name]: stop }))
+      })
+      return [start, ...near].flatMap(setting => [whatIsWrong(q, setting), ...whatToChange(q, setting)])
+    },
   },
   example: {
     prompt: 'Have the meal delivered for exactly £60.',
