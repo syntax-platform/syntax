@@ -25,7 +25,7 @@
 }
 
 /* In a hand the bar is one ground from side to side, and there is none of it to see. */
-@media (max-width: 639px) {
+@media (max-width: 899px) {
   .sx-world-strip {
     display: none;
   }
@@ -106,10 +106,6 @@ html[data-travel='sheet'] .sx-shell .sx-dock[data-home='open'] .sx-home-mark {
 
 .sx-shell[data-place='home'] .sx-shell-start:is([data-at='place'], [data-at='page']):not(:has(+ [data-at='closed']))::after {
   opacity: 0;
-}
-
-html[data-travel='sheet'] .sx-shell-bar::before {
-  transition: transform var(--sheet);
 }
 
 html[data-travel='sheet'] .sx-shell .sx-shell-start:not([data-at='closed']) {

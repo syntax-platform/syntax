@@ -124,6 +124,7 @@ export function Shell({
           profileMenu={profileMenu}
           doings={doings}
           onNavigate={onNavigate}
+          onBack={onBack}
         />
       )}
       {!alone && <SiteStatusStrips startedWithoutExtensions={startedWithoutExtensions} onNavigate={onNavigate} />}
@@ -148,7 +149,7 @@ export function Shell({
       </main>
 
       <Home open={home} signedIn={Boolean(account)} firstName={firstName} onNavigate={onNavigate} />
-      {!alone && <Row path={route.cleanPath} open={homeOpen} onOpen={openHome} onNavigate={onNavigate} />}
+      {!alone && <Row path={route.cleanPath} open={homeOpen} account={account} onOpen={openHome} onNavigate={onNavigate} />}
       {!alone && <SiteToaster />}
       {!alone && <WhatsNew mayOpenNow={home || library} />}
       <LessonCover />

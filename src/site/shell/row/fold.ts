@@ -11,7 +11,7 @@ const MIDDLE = { left: { x: 16.875, y: 11.75 }, right: { x: 21.125, y: 26.25 } }
 export function placeHalves(root: HTMLElement): void {
   const [mark, corner] = [root.querySelector<HTMLElement>('.sx-home-mark')!, root.querySelector<HTMLElement>('.sx-corner')]
   if (!mark.offsetWidth) return
-  // In a hand the S stays whole and goes to the corner where it stands on every page.
+  // In a hand the S stays whole and goes to the middle of the tabs, where it stands on every page.
   if (corner) {
     const whole = `translate(${corner.offsetLeft - mark.offsetLeft}px, ${corner.offsetTop - mark.offsetTop}px) scale(${(corner.offsetWidth / mark.offsetWidth).toFixed(4)})`
     for (const side of ['left', 'right']) root.style.setProperty(`--half-${side}`, whole)

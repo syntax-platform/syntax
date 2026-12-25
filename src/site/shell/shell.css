@@ -144,24 +144,6 @@
   white-space: nowrap;
 }
 
-/* In a hand the S of Home itself comes to stand here (row/fold.ts); this is what is pressed under it. */
-@media (max-width: 899px) {
-  .sx-shell-start > .sx-shell-word {
-    width: 44px;
-    margin-inline: 0;
-  }
-
-  .sx-shell-word > .sx-word {
-    visibility: hidden;
-  }
-
-  .sx-shell-start:is([data-at='open'], [data-at='closed'], [data-at='away']) {
-    background: none;
-    transform: none;
-    transition: none;
-  }
-}
-
 /* Between the S and the row there is no room for the page's name. */
 @media (min-width: 900px) and (max-width: 1079px) {
   .sx-shell-name {
@@ -240,75 +222,96 @@
   padding: 0;
 }
 
-@media (max-width: 639px) {
-  /* The phone paints its own strip above the page in this colour, so the bar hangs from it. */
-  body:has(> #root > .sx-shell[data-ground='none']) {
-    background-color: var(--sx-notch);
-  }
-
-  .sx-shell-bar {
-    gap: 8px;
-  }
-
-  .sx-shell-mark {
-    --mark-size: 30px;
-  }
-
-  .sx-shell-tools {
-    gap: 2px;
-    padding-left: 10px;
-  }
-
+/* ---- In a hand: the name of the page, large, and search. The S and the places are under the thumb (row/tabs.css) ---- */
+@media (max-width: 899px) {
   .sx-shell {
     --notch-high: var(--sx-bar-room);
   }
 
-  /* So little of the land would show between the two ends that they are one, across the window. */
-  .sx-shell-bar::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 0 0 var(--notch-round) var(--notch-round);
-    background: var(--sx-notch);
+  .sx-shell-bar[data-at='page'] {
+    --sx-notch: var(--sx-bg);
+    background: var(--sx-bg);
     pointer-events: auto;
-    transition: transform var(--sx-travel) var(--sx-ease-place);
   }
 
-  .sx-shell-bar:has([data-at='closed'])::before {
-    transform: translateY(-100%);
+  /* What scrolls away under it goes softly. */
+  .sx-shell-bar[data-at='page']::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 14px;
+    background: linear-gradient(var(--sx-bg), transparent);
+    pointer-events: none;
+  }
+
+  .sx-hand-start {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+    height: 100%;
+    padding: env(safe-area-inset-top, 0px) 0 0 var(--sx-shell-pad);
+  }
+
+  .sx-hand-start > .sx-back-button {
+    margin: 0 4px 0 -11px;
+  }
+
+  .sx-hand-name {
+    overflow: hidden;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sx-hand-start[data-top] > .sx-hand-name {
+    font-size: 1.875rem;
+    font-weight: 750;
+    letter-spacing: -0.04em;
   }
 
   .sx-shell-tools {
-    border-bottom-right-radius: var(--notch-round);
+    gap: 4px;
+    padding-right: calc(var(--sx-shell-pad) - 9px);
+    padding-left: 10px;
   }
 
-  .sx-shell-start {
-    border-bottom-left-radius: var(--notch-round);
+  /* How wide this end is with search alone, and with the menu beside it (search.css). */
+  .sx-shell-tools > .sx-find {
+    --from-wide: 61px;
   }
 
-  .sx-shell-name {
-    font-size: 1.0625rem;
+  .sx-shell-tools:has(> .sx-site-menu-trigger) > .sx-find {
+    --from-wide: 105px;
+  }
+
+  .sx-shell-tools > .sx-site-menu-trigger {
+    margin: 0;
+  }
+
+  .sx-shell-sign-in {
+    margin-right: 0;
   }
 
   .sx-shell[data-ground='page'] .sx-site-main {
-    padding-top: var(--sx-space-6);
+    padding-top: var(--sx-space-4);
+    /* The end of every page comes clear of the tabs. */
+    padding-bottom: calc(var(--sx-row-room) + 40px);
   }
-}
 
-/* The end of every page comes clear of the row at the bottom (row/tabs.css). */
-@media (max-width: 899px) {
-  .sx-shell[data-ground='page'] .sx-site-main {
-    padding-bottom: calc(var(--sx-row-room) + 32px);
+  .sx-shell .sx-site-main {
+    border-radius: 0;
   }
 
   .sx-shell .sx-library-list {
-    padding-bottom: calc(var(--sx-row-room) + 28px);
+    padding-bottom: calc(var(--sx-row-room) + 36px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-shell-start[data-at],
-  .sx-shell-bar::before {
+  .sx-shell-start[data-at] {
     transition: none;
   }
 }

@@ -33,7 +33,7 @@ export function CommunityBar({ screen, query, onQuery, edge }: {
   return (
     <>
       <span ref={edge} className="cp-edge" aria-hidden="true" />
-      <div className="cp-bar" data-stuck={stuck || undefined}>
+      <div className="cp-bar" data-view={view} data-stuck={stuck || undefined}>
         <div className="cp-bar-tabs"><CommunityPlaces className="cp-tabs" view={view} /></div>
         <div className="cp-bar-row">
           <div className="cp-bar-look">

@@ -566,6 +566,17 @@
   }
 }
 
+/* In a hand Discover is looked through with the search in the bar. */
+@media (max-width: 899px) {
+  .cp-bar[data-view='discover'] .cp-bar-row {
+    display: none;
+  }
+
+  .cp-bar[data-view='discover'] .cp-bar-tabs {
+    margin-bottom: 14px;
+  }
+}
+
 @media (max-width: 639px) {
   /* All four places fit, so nobody has to find Makers behind an arrow. */
   .cp-bar-tabs .cp-tabs,

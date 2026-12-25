@@ -408,41 +408,36 @@ section + section > .sx-library-heading {
 }
 
 /* ---- In a hand ---- */
-@container library (max-width: 639px) {
-  .sx-library-tools {
-    gap: 8px;
-    padding: 12px 12px 8px;
-  }
-
+/* Search is the one in the bar and Community has its own tab, so only the filter is left: it stands at the end of the first heading. */
+@media (max-width: 899px) {
   .sx-library-side {
-    overflow: clip;
-    border-radius: 22px 22px 0 0;
+    position: relative;
   }
 
-  /* Up behind the bar's round corners, so the list never shows between the two. */
-  .sx-library-tools::before {
-    content: '';
+  .sx-library-tools {
     position: absolute;
-    z-index: -1;
-    inset: -24px 0 0;
-    background: linear-gradient(var(--sx-bg) calc(100% - 8px), transparent);
-  }
-
-  .sx-library-tools :is(.sx-searchbox .sx-input, .sx-filter-trigger, .sx-library-browse, .sx-filter-menu.has-clear .sx-filter-trigger) {
-    background: var(--sx-tint-1);
-    font-size: 1.0625rem;
-  }
-
-  .sx-library-tools .sx-filter-trigger {
-    justify-content: center;
-    width: 44px;
+    top: 4px;
+    right: 12px;
     padding: 0;
   }
 
-  .sx-library-tools :is(.sx-filter-trigger-label, .sx-filter-chev) {
+  .sx-library-tools > :is(.sx-library-search, .sx-library-browse, [data-part='library.add-button@1']) {
     display: none;
   }
 
+  .sx-library-tools :is(.sx-filter-trigger, .sx-filter-menu.has-clear, .sx-filter-menu.has-clear .sx-filter-trigger) {
+    background: none;
+    color: var(--sx-ink-2);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  section:first-of-type > .sx-library-heading {
+    min-height: 44px;
+  }
+}
+
+@container library (max-width: 639px) {
   .sx-library-list {
     padding-top: 2px;
   }
