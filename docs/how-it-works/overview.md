@@ -12,7 +12,7 @@ This repository has four parts. Each has one job.
 | `server` | The course server: keeps each course as one checked document with a log of changes, and lets people and AIs sign in. |
 | `website` | The website: the landing page and the changelog. Astro, with almost no script. |
 
-Syntax's own courses are files in `courses/`, fetched by `npm ci`. How an AI app reaches Syntax (the MCP) is written in a repository of its own, and the server runs its two released versions from `server/mcp/`.
+Syntax's own courses are files in `courses/`, fetched by `npm ci`. How an AI app reaches Syntax (the MCP) is `packages/mcp`; the server also holds the last one that proved itself, for people who connected on Stable's website.
 
 ## One Way to Do Each Thing
 
