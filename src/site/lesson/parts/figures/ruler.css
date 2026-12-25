@@ -7,6 +7,8 @@
 .sx-ruler-numbers { position: relative; height: 34px; margin-top: 22px; font-size: var(--mark); line-height: 30px; font-weight: 500; color: var(--sx-ink); }
 .sx-ruler-numbers span, .sx-ruler-names span { position: absolute; top: 0; left: calc(var(--p) * 100%); transform: translateX(-50%); }
 .sx-ruler-numbers [data-named] { font-weight: 800; }
+.sx-ruler-numbers [data-now] { font-weight: 800; color: var(--sx-accent); }
+.sx-ruler-under { position: relative; }
 .sx-ruler-numbers [data-only='narrow'] { display: none; }
 .sx-ruler-names { position: relative; height: 30px; font-size: var(--words); line-height: 28px; font-weight: 600; color: var(--sx-ink-muted); }
 .sx-ruler-names[data-two] { height: 56px; }
