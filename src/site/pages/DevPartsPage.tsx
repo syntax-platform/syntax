@@ -57,9 +57,9 @@ const LOOP_SAID: PageDoc = {
   id: 'run-said', kind: 'text',
   before: [{ figure: { type: 'program', language: 'python', code: 'height = 0\nfor turn in range(10):\n    height = height + 5\n    print(height)' } }],
   input: { parts: [
-    { say: 'There is one `print`, but ten numbers came out.', on: 'print(height)' },
-    { say: '`range(10)` hands out ten numbers, and the lines pushed in under `for` run once for each.', on: 'for turn in range(10):' },
-    { say: 'That is a **`for` loop**.' },
+    { say: 'A **`for` loop** runs the lines inside it again and again.', on: 'for turn in range(10):\n    height = height + 5\n    print(height)' },
+    { say: 'Here, lines 3 and 4 run 10 times.', on: 'height = height + 5\n    print(height)' },
+    { say: 'The loop also makes a **loop variable**, `turn`. It starts at 0 and stops at 9.', on: 'for turn in range(10):' },
   ] },
 }
 
