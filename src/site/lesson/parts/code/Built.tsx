@@ -28,7 +28,7 @@ function BuiltPage({ right, code }: { right: string; code: string | null }) {
   const page = readPage(right)
   const seen = !page.stopped && page.all.some(tag => tag.tag === 'img' || (tag.tag !== 'title' && tag.inside.some(one => typeof one === 'string' && one.trim())))
   return code === null || !seen ? null : (
-    <section ref={bringIn} className="sx-code-built sx-code-site" aria-label="Your Page" data-testid="code-built">
+    <section ref={bringIn} className="sx sx-code-built sx-code-site" aria-label="Your Page" data-testid="code-built">
       <header><h3>{title || 'Your Page'}</h3></header>
       <WebView source={code} />
     </section>
@@ -53,7 +53,7 @@ function BuiltProgram({ language, right, code }: { language: RunLanguage; right:
   if (code === null || ran?.code !== code) return null
   const { run } = ran
   return (
-    <section ref={bringIn} className="sx-code-built" aria-label="Output" data-testid="code-built">
+    <section ref={bringIn} className="sx sx-code-built" aria-label="Output" data-testid="code-built">
       <header><h3>{run.printed.length || !run.stopped ? 'It Prints' : 'It Stops'}</h3></header>
       <div className="sx-code-shown" role="log">
         {run.printed.length ? <pre>{run.printed.join('\n')}</pre> : run.stopped ? null : <p className="sx-code-idle">Nothing</p>}
