@@ -167,7 +167,12 @@
   text-wrap: balance;
 }
 
+.sx-community-item-last {
+  white-space: nowrap;
+}
+
 .sx-community-item-words h1 .sx-official-check{
+  display: inline-block;
   width: 22px;
   height: 22px;
   margin-left: 8px;

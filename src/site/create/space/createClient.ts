@@ -515,6 +515,7 @@ export async function listMakerPublishedCourses(userId: string): Promise<Result<
       ok: false,
       why: reply.why,
       say: reply.why === 'failed' ? (reply.say || 'That maker profile could not be found.') : reply.say,
+      missing: reply.status === 404,
     }
   }
   const data = reply.value

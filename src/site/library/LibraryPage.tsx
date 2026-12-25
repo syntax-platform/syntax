@@ -32,6 +32,16 @@ export interface LibraryPageProps {
   onNotice?: (message: string, onUndo?: () => void, actionLabel?: string) => void
 }
 
+/** Scrolls no further than it takes to see all of it, or its top when it is taller than the room. Safari's own scrollIntoView stops short right after another scroll. */
+function bringIn(row: HTMLElement, behavior: ScrollBehavior) {
+  const { top, bottom } = row.getBoundingClientRect()
+  const { scrollMarginTop, scrollMarginBottom } = getComputedStyle(row)
+  const above = top - (parseFloat(scrollMarginTop) || 0)
+  const below = bottom + (parseFloat(scrollMarginBottom) || 0) - window.innerHeight
+  const by = above < 0 ? above : Math.min(above, Math.max(0, below))
+  if (by) window.scrollBy({ top: by, behavior })
+}
+
 /**
  * Every course you have, in one list. Pressing a course opens it: under its own row where there is only room for the list,
  * beside the list where there is more. One press on its next lesson starts it.
@@ -102,14 +112,15 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
     if (!row) return
     opening.current = null
     window.scrollBy({ top: row.getBoundingClientRect().top - from.top!, behavior: 'instant' })
-    row.scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion() ? 'instant' : 'smooth' })
+    bringIn(row, prefersReducedMotion() ? 'instant' : 'smooth')
   }, [openId])
   // After the page has been put at its own depth (usePageDepth).
   useEffect(() => {
     const from = opening.current
     if (!from || from.top !== null || beside || from.id !== openId || state !== 'here') return
     opening.current = null
-    rowOf(from.id)?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' })
+    const row = rowOf(from.id)
+    if (row) bringIn(row, 'instant')
   }, [asked, openId, beside, state])
 
   const isYours = (id: string) => lessons.some(lesson => lesson.course.id === id)

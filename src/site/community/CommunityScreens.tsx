@@ -63,7 +63,8 @@ export function CommunityScreens({ screen }: { screen: CommunityScreen | null })
     keptFor(standing.current).scroll = left
     standing.current = key
     if (pressed.current) {
-      const top = edge.current ? edge.current.getBoundingClientRect().top + left : 0
+      // The bar is held under the site's own, which the marker leaves room for.
+      const top = edge.current ? edge.current.getBoundingClientRect().top + left - (parseFloat(getComputedStyle(edge.current).scrollMarginTop) || 0) : 0
       keptFor(key).scroll = Math.max(0, Math.min(left, top))
     }
     pressed.current = false

@@ -1,6 +1,7 @@
 // Visitor view of another maker's profile (/maker/:id), using Profile's exact existing head and Island style.
 import { useEffect, useState } from 'react'
 import { listMakerPublishedCourses, type MakerInfo } from '../create/space/createClient'
+import { NotHerePage } from '../pages/Placeholders'
 import { usePhone } from '../ui/useMedia'
 import { InitialPicture } from './InitialPicture'
 import { MadeCoursesIsland } from './MadeCoursesIsland'
@@ -15,7 +16,7 @@ export function MakerProfilePage({
   onNavigate: (path: string) => void
 }) {
   const isPhone = usePhone()
-  const [maker, setMaker] = useState<MakerInfo | null>(null)
+  const [maker, setMaker] = useState<MakerInfo | 'nobody' | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -23,13 +24,14 @@ export function MakerProfilePage({
     void listMakerPublishedCourses(makerId).then(reply => {
       if (cancelled) return
       // The courses below say what went wrong; the name is only not known.
-      setMaker(reply.ok ? reply.value.maker : { id: makerId, name: 'Course Maker', official: false })
+      setMaker(reply.ok ? reply.value.maker : reply.missing ? 'nobody' : { id: makerId, name: 'Course Maker', official: false })
     })
     return () => {
       cancelled = true
     }
   }, [makerId])
 
+  if (maker === 'nobody') return <NotHerePage path={`/maker/${makerId}`} onNavigate={onNavigate} />
   const displayName = maker?.name ?? ''
 
   return (

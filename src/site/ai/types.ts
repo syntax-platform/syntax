@@ -69,7 +69,7 @@ export interface Activity {
 }
 
 export type ProblemKind = 'not-set-up' | 'signed-out' | 'offline' | 'failed'
-export type Result<T> = { ok: true; value: T } | { ok: false; why: ProblemKind; say: string }
+export type Result<T> = { ok: true; value: T } | { ok: false; why: ProblemKind; say: string; missing?: boolean }
 
 export interface UndoOutcome {
   undone: number

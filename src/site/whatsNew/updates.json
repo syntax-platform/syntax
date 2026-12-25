@@ -1,5 +1,32 @@
 [
   {
+    "id": "v0.2.20",
+    "version": "v0.2.20",
+    "date": "2026-12-24",
+    "small": true,
+    "name": "In Full View",
+    "intro": "Courses open where you can see them.",
+    "parts": [
+      {
+        "title": "Fixed",
+        "points": [
+          {
+            "lead": "Community.",
+            "text": "A course, bundle or maker opens with its name in sight, however far down you were."
+          },
+          {
+            "lead": "Library.",
+            "text": "On an iPhone, a course opened low on the page now shows its last lesson too."
+          },
+          {
+            "lead": "Old links.",
+            "text": "A link to a maker who is not here says so, with a way home."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.19",
     "version": "v0.2.19",
     "date": "2026-12-24",

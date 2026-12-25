@@ -62,8 +62,9 @@ export function ItemPage({
         {cover ? <Cover course={cover} /> : <div className="sx-community-item-picture">{picture}</div>}
         <div className="sx-community-item-words">
           <h1>
-            {name}
-            {badge}
+            {/* The mark stays on the line of the last word. */}
+            {name.slice(0, name.lastIndexOf(' ') + 1)}
+            <span className="sx-community-item-last">{name.slice(name.lastIndexOf(' ') + 1)}{badge}</span>
           </h1>
           {about && <p className="sx-community-item-about">{about}</p>}
           <p className="sx-community-item-facts">
