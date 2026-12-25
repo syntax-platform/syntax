@@ -146,7 +146,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
   }
 
   return (
-    <div className="sx-order sx-part" data-testid="page-put-in-order">
+    <div className="sx-order" data-testid="page-put-in-order">
       <p className="sx-page-prompt"><Rich text={input.prompt} /></p>
       {closed ? null : <p className="sx-page-said">On an item, the up and down arrow keys move it.</p>}
       <div className="sx-order-bed sx-part" data-holding={lifted ? '' : undefined} data-placing={picked ? '' : undefined}>

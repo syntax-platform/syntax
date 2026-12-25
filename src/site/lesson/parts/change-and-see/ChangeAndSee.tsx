@@ -53,7 +53,7 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
     <div className="sx-see" data-testid="page-change-and-see" data-mark={mark} role="group" aria-labelledby={id}>
       <p className="sx-page-prompt" id={id}><Rich text={input.prompt} /></p>
 
-      <div className="sx-see-results" data-circuit={net ? '' : undefined}>
+      <div className="sx-see-results sx-part" data-circuit={net ? '' : undefined}>
         {net ? <Circuit input={input} net={net} setting={setting} locked={locked} mark={mark} covered={covered} asked={asked} onFlip={flip} /> : null}
         {lamps.length ? (
           <div className="sx-see-lamps">
@@ -76,7 +76,7 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
       </div>
 
       {switches.length || others.length ? (
-        <div className="sx-see-controls">
+        <div className="sx-see-controls sx-part">
           {switches.length ? (
             <div className="sx-see-switches" data-many={switches.length > 2 ? '' : undefined}>
               {switches.map(control => (

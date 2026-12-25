@@ -49,7 +49,7 @@ export function FillGapsPage({ page, context }: { page: PageDoc; context: PageCo
   return (
     <div className="sx-gaps" data-code={input.language ? '' : undefined} data-testid="page-fill-gaps">
       <p className="sx-page-prompt" id={id}><Rich text={input.prompt} /></p>
-      <div ref={root} className="sx-tiles" data-mark={mark} data-carrying={carrying} role="group" aria-labelledby={id}>
+      <div ref={root} className="sx-tiles sx-part" data-mark={mark} data-carrying={carrying} role="group" aria-labelledby={id}>
       <p className="sx-page-said">Press a tile to put it in the next open gap. Press a gap to choose it, or to take its tile out.</p>
       {input.language ? <Code input={input} gap={gap} /> : (
         <p className="sx-gaps-text">

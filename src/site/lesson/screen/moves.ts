@@ -51,11 +51,11 @@ export function useHeldPlace(column: RefObject<HTMLElement | null>, seen: boolea
   }, [column, seen, resting, onRest])
 }
 
-/** Scrolls the page until its lowest answer is clear of the shelf. Returns a way to stop. */
+/** Scrolls the page until all that is handled (`sx-part`) is clear of the shelf. Returns a way to stop. */
 export function showAnswers(stage: HTMLElement | null, column: HTMLElement | null): (() => void) | undefined {
-  const answers = column?.querySelector('.sx-page-choices, .sx-part') ?? column?.querySelector('.sx-lesson-page')
-  if (!stage || !answers) return
-  const hidden = answers.getBoundingClientRect().bottom + CLEAR - stage.getBoundingClientRect().bottom
+  const parts = column?.querySelectorAll('.sx-page-choices, .sx-part') ?? []
+  if (!stage || !parts.length) return
+  const hidden = Math.max(...[...parts].map(part => part.getBoundingClientRect().bottom)) + CLEAR - stage.getBoundingClientRect().bottom
   if (hidden <= 0) return
   const from = stage.scrollTop
   if (prefersReducedMotion()) {
