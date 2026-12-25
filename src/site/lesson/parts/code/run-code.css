@@ -9,10 +9,16 @@
 .sx-run-line > code { position: relative; }
 
 /* The line that runs. */
-.sx-run-light { position: absolute; top: 0; left: 0; right: 0; background: color-mix(in srgb, var(--accent) 13%, transparent); transition: transform 130ms var(--ease); }
-.sx-run-light::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 5px; border-radius: 0 3px 3px 0; background: var(--accent); }
+.sx-run-light { position: absolute; top: 0; left: 0; right: 0; background: color-mix(in srgb, var(--accent) 9%, transparent); transition: transform 130ms var(--ease); }
+/* It points at the line from where the number stood. */
+.sx-run-light::before { content: ''; position: absolute; left: 14px; top: calc(50% - 8px); width: 14px; height: 16px; background: var(--accent); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 [data-quick] > .sx-run-light { transition-duration: 40ms; }
 .sx-run-line[data-lit] { background: none; }
+.sx-run-line[data-lit] .sx-code-number { visibility: hidden; }
+.sx-run-line .sx-code-number svg { width: 18px; height: 18px; stroke-width: 3; margin-right: -4px; vertical-align: middle; }
+.sx-run-line .sx-code-number[data-look='right'] { color: var(--good); }
+.sx-run-line .sx-code-number[data-look='again'] { color: var(--wrong); }
+.sx-run-line .sx-code-number[data-look='shown'] { color: var(--accent); }
 
 /* A name and its value, beside the line that set it. */
 .sx-run-held { position: absolute; right: 14px; bottom: 6px; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border-radius: 11px; background: var(--tile); box-shadow: 0 0 0 2px var(--accent); color: var(--accent); text-indent: 0; white-space: nowrap; overflow: hidden; }
@@ -21,6 +27,7 @@
 .sx-run-held[data-turn] { background: none; box-shadow: none; }
 .sx-run-held[data-turn] :is(i, b) { font-family: var(--sx-font-sans); font-size: 17px; color: var(--ink-2); }
 .sx-run-held[data-turn] b { color: var(--ink); }
+.sx-run-held b[data-still] { animation: none; }
 @keyframes sx-run-turn { from { opacity: 0; transform: translateY(70%); } }
 
 /* A hole is as wide as its longest answer from the start, so nothing in the line moves. */
@@ -69,6 +76,7 @@
   .sx-run-program .sx-code-line[data-loop] { padding-right: 62px; }
   .sx-run-held[data-turn] { padding: 0; gap: 4px; }
   .sx-run-program .sx-code-number { font-size: 12px; }
+  .sx-run-light::before { left: 10px; top: calc(50% - 7px); width: 12px; height: 14px; }
   .sx-run-held { right: 8px; bottom: 5px; gap: 6px; height: 32px; padding: 0 9px; border-radius: 9px; }
   .sx-run-held i { font-size: 12px; }
   .sx-run-held b { font-size: 18px; }

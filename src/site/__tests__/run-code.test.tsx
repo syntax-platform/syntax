@@ -7,7 +7,7 @@ import type { Told } from '../lesson/parts/code/steps'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
 const stepsOf = vi.hoisted(() => vi.fn())
-vi.mock('../lesson/parts/code/steps', () => ({ stepsOf, ready: () => undefined }))
+vi.mock('../lesson/parts/code/steps', () => ({ stepsOf }))
 vi.mock('../lesson/parts/code/replay', async load => ({ ...await load<object>(), beatsOf: ({ frames }: { frames: unknown[] }) => [...frames, 0].map(() => 0) }))
 
 /** What the example does with this many turns. */
@@ -44,10 +44,11 @@ describe('a program that runs', () => {
   }) })
   afterEach(() => cleanup())
 
-  it('runs nothing before Check, then runs what the learner made and leaves the turn that never came empty', async () => {
+  it('shows nothing before Check, then runs what the learner made and leaves the turn that never came empty', async () => {
     open()
     answer('9')
-    expect(stepsOf).not.toHaveBeenCalled()
+    expect(onScreen()).toEqual([])
+    expect(stepsOf).not.toHaveBeenCalledWith(expect.stringContaining('range(9)'))
     fireEvent.click(action())
     expect(await screen.findByText(/Turn 10 never came/)).toBeTruthy()
     expect(onScreen()).toHaveLength(9)
@@ -70,11 +71,16 @@ describe('a program that runs', () => {
     expect(onScreen()).toHaveLength(10)
   })
 
-  it('is still judged where no program can run', async () => {
+  it('is still judged where no program can run, says so, and can be run again', async () => {
     stepsOf.mockResolvedValue({ steps: [], last: null, printed: '', stopped: { name: 'NoRunner', message: '' } })
     open()
     answer('10')
     fireEvent.click(action())
     await waitFor(() => expect(action().textContent).toContain('Continue'))
+    expect(screen.getByText(/could not run/)).toBeTruthy()
+    stepsOf.mockImplementation(async (code: string) => told(code))
+    fireEvent.click(screen.getByRole('button', { name: 'Run It' }))
+    await screen.findByText('The end')
+    expect(onScreen()).toHaveLength(10)
   })
 })
