@@ -62,7 +62,7 @@ export function LessonStage({ stand, height, arrives, said, replies = NONE, besi
     if (stand !== 'here' || !page) return
     if (arrives) pageArrives(page)
     const target = page.querySelector<HTMLElement>('.sx-keypad-slot:not([aria-readonly="true"])')
-      ?? page.querySelector<HTMLElement>('.sx-page-settings, .sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, .sx-leaf[data-open], h1')
+      ?? page.querySelector<HTMLElement>('.sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, .sx-leaf[data-open], h1')
       ?? page
     if (!target.hasAttribute('tabindex')) target.tabIndex = -1
     target.focus({ preventScroll: true })

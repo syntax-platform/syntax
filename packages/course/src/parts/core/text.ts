@@ -31,6 +31,9 @@ export function plain(text: string): string {
   return pieces(text).map(p => p.body).join('').replace(/\s+/g, ' ').trim()
 }
 
+/** What leads to a question and the question itself are one block, all as large, up to this many letters without their marks. */
+export const QUESTION_HOLDS = 110
+
 /** The text as it is read out: marks taken off and maths put into words ("x squared plus 9"). */
 export function spoken(text: string): string {
   return pieces(text).map(p => (p.kind === 'maths' ? ` ${mathsInWords(p.body)} ` : p.body)).join('').replace(/\s+/g, ' ').replace(/ ([.,:;!?])/g, '$1').trim()

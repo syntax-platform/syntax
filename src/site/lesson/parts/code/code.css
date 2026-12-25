@@ -346,7 +346,7 @@
 /* On a wide container the question and its tests stand beside the code. */
 @container (min-width: 860px) {
   .sx-code-write { display: grid; grid-template: 'say code' auto 'tests code' 1fr / minmax(0, 340px) minmax(0, 1fr); gap: 28px 40px; align-items: start; }
-  .sx-code-write > .sx-page-prompt { grid-area: say; }
+  .sx-code-write > .sx-question { grid-area: say; }
   .sx-code-write > .sx-code-edit { grid-area: code; }
   .sx-code-write > .sx-code-tests { grid-area: tests; }
   .sx-code-write[data-one] { grid-template: 'say code' 1fr / minmax(0, 340px) minmax(0, 1fr); }

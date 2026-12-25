@@ -4,6 +4,7 @@ import { useId, useRef, type CSSProperties, type KeyboardEvent, type ReactNode }
 import { aimsOf, chanceAt, circuitOf, kindOfControl, labelOf, meets, resultsAt, sayAim, sayValue, spanOf, startSetting, stopsOfControl, type ChangeAndSeeControl, type ChangeAndSeeInput, type PageDoc, type Setting } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import { Cross, Tick } from '../core/Marks'
+import { Question } from '../core/Question'
 import { Rich } from '../core/Rich'
 import { Slider } from '../core/Slider'
 import { Circuit } from './Circuit'
@@ -51,7 +52,7 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
 
   return (
     <div className="sx-see" data-testid="page-change-and-see" data-mark={mark} role="group" aria-labelledby={id}>
-      <p className="sx-page-prompt" id={id}><Rich text={input.prompt} /></p>
+      <Question id={id} text={input.prompt} />
 
       <div className="sx-see-results sx-part" data-circuit={net ? '' : undefined}>
         {net ? <Circuit input={input} net={net} setting={setting} locked={locked} mark={mark} covered={covered} asked={asked} onFlip={flip} /> : null}

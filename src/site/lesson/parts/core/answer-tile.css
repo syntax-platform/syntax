@@ -69,8 +69,8 @@
    are, on a card as tall as its words. */
 .sx-page-choose[data-figure] .sx-page-figure:has(.sx-code-panel) { container-type: inline-size; max-width: var(--lesson-w); }
 .sx-page-choose .sx-page-figure .sx-code-body { --code-say: clamp(15px, calc((100cqw - 90px) / (var(--code-letters, 40) * 0.61)), calc(var(--say) * 0.85)); --code-line: calc(var(--code-say) * 1.6); font-size: var(--code-say); }
-.sx-page-choose:has([data-code]) .sx-page-setting .sx-code[data-short] { font-size: 1.15em; }
-@media (min-width: 640px) { .sx-page-choose:has([data-code]) .sx-page-setting .sx-code[data-short] { font-size: 1.36em; } }
+.sx-page-choose:has([data-code]) .sx-page-facts .sx-code[data-short] { font-size: 1.15em; }
+@media (min-width: 640px) { .sx-page-choose:has([data-code]) .sx-page-facts .sx-code[data-short] { font-size: 1.36em; } }
 .sx-lesson-page .sx-page-choices.sx-page-choices[data-pair]:is([data-code], .sx-page-figure ~ *) { --lesson-tall: var(--lesson-low); --most: calc(var(--say) * 0.85); }
 .sx-page-choices[data-pair] .sx-page-choice :is(.sx-maths, .sx-code) { white-space: nowrap; }
 

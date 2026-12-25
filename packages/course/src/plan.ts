@@ -467,7 +467,7 @@ export function tidyPages(sent: unknown, topic = ''): unknown {
       else delete tidy.before
     }
     // A tile that is also an answer is there already, and one that has a reply and no place was forgotten.
-    if (tidy.kind === 'fill-gaps' && Array.isArray(tidy.input?.answers) && Array.isArray(tidy.input.extra)) {
+    if (tidy.kind === 'fill-gaps' && Array.isArray(tidy.input?.answers) && Array.isArray(tidy.input.extra) && !tidy.input.instead) {
       const extra = tidy.input.extra.filter((tile: unknown) => !tidy.input.answers.includes(tile))
       const replied = (Array.isArray(tidy.input.mistakes) ? tidy.input.mistakes : []).map((mistake: Loose) => mistake?.put).filter((tile: unknown) => typeof tile === 'string' && !tidy.input.answers.includes(tile))
       tidy.input = { ...tidy.input, extra: extra.length ? extra : [...new Set(replied)] }

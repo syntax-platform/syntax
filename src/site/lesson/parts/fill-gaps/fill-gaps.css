@@ -7,7 +7,21 @@
 .sx-gaps .sx-space-room { min-width: 0; }
 .sx-gaps .sx-space .sx-tile-face { min-width: 44px; height: 42px; padding: 0 10px; border-bottom-width: 4px; }
 .sx-gaps .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { height: 40px; margin-top: 2px; border-bottom-width: 2px; }
-.sx-gaps-text { margin: 0; padding: 18px 20px; border-radius: 16px; background: var(--step-1); font-size: 20px; line-height: 52px; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The sentence is what is made here, so it is the largest thing under the picture, and its words are set as it is. */
+.sx-gaps:not([data-code]) .sx-tiles { --line: calc(var(--say) * 0.88); --tile: calc(var(--say) * 1.6); gap: 22px; }
+.sx-gaps-text { margin: 0; font-size: var(--line); line-height: calc(var(--tile) + 14px); font-weight: 500; letter-spacing: -0.01em; text-align: center; text-wrap: balance; white-space: pre-wrap; overflow-wrap: break-word; }
+.sx-gap-held { white-space: nowrap; }
+.sx-gaps:not([data-code]) .sx-tile-face, .sx-gaps:not([data-code]) .sx-space .sx-tile-face { min-width: 52px; height: var(--tile); padding: 0 14px; border-bottom-width: 5px; font-size: clamp(15px, calc((100cqw - 40px) / (var(--longest, 1) * 0.56)), calc(var(--line) * 0.94)); font-weight: 500; }
+.sx-gaps:not([data-code]) .sx-tiles-tray { padding: 0; background: none; }
+/* Each gap has its own words, all in one place, and only those of the open gap are seen. */
+.sx-tiles-tray:has(> .sx-tiles-own) { display: grid; }
+.sx-tiles-own { grid-area: 1 / 1; visibility: hidden; text-wrap: balance; }
+.sx-tiles-own[data-open] { visibility: visible; animation: sx-words-open 200ms ease-out; }
+.sx-tiles-own > .sx-tile { margin: 5px; vertical-align: middle; }
+@keyframes sx-words-open { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .sx-tiles-own[data-open] { animation: none; } }
+/* The open gap is marked too when it holds a word. */
+.sx-space[data-next][data-holds] > .sx-tile-face[data-live] { border-color: var(--ring); }
 .sx-gaps[data-code] .sx-tile-face { font: 600 16px/24px var(--mono); }
 .sx-gaps[data-code] .sx-tiles-tray { background: none; padding: 0; }
 .sx-gaps[data-code] .sx-code-line { text-indent: -2ch; }

@@ -109,8 +109,8 @@
   .sx-plot-page > .sx-plot { display: contents; }
   /* The room the frame leaves under a question would be a row of its own here. */
   .sx-lesson-page .sx-plot-page::after { content: none; }
-  .sx-plot-page > .sx-page-prompt { grid-area: say; align-self: end; text-wrap: pretty; }
-  .sx-plot-page:not(:has(.sx-plot-sliders)) > .sx-page-prompt { align-self: center; }
+  .sx-plot-page > .sx-question { grid-area: say; align-self: end; }
+  .sx-plot-page:not(:has(.sx-plot-sliders)) > .sx-question { align-self: center; }
   .sx-plot-page .sx-plot-figure { grid-area: plane; justify-self: center; width: min(100%, calc(var(--plane, 440px) * var(--shape))); }
   .sx-plot-page .sx-plot-sliders { grid-area: sliders; grid-template-columns: 1fr; align-content: start; gap: 12px; max-width: none; }
 }

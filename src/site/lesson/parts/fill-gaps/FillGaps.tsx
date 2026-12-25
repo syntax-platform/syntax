@@ -7,11 +7,14 @@ import { Built } from '../code/Built'
 import { useReader } from '../code/CodeView'
 import { linesOf } from '../code/lines'
 import { Cross, Tick } from '../core/Marks'
+import { lineOf } from '../core/AnswerTile'
 import { Question } from '../core/Question'
 import { Rich } from '../core/Rich'
 import { useTiles } from '../core/useTiles'
 import '../code/code.css'
 import './fill-gaps.css'
+
+const CLOSES = /^[,.;:!?)\]”"'’]+/
 
 const Face = ({ says, live }: { says: string; live?: boolean }) => <span className="sx-tile-face" data-live={live ? '' : undefined}>{says}</span>
 
@@ -21,12 +24,14 @@ export function FillGapsPage({ page, context }: { page: PageDoc; context: PageCo
   const spaces = (value as FillGapsAnswer | undefined) ?? input.answers.map(() => null)
   const id = useId()
   const tiles = useMemo(() => gapTiles(input), [input])
+  const onlyFor = (id: string) => tiles.find(one => one.id === id)?.only
+  const longest = Math.max(...tiles.map(tile => lineOf(tile.says)))
   const says = (tile: string | null) => tiles.find(one => one.id === tile)?.says ?? ''
   const wrong = evaluation === 'incorrect-retry' ? wrongGaps(input, spaces) : []
   const mark = evaluation === 'correct' ? 'right' : evaluation === 'revealed' ? 'answer' : wrong.length ? 'wrong' : 'none'
 
   const { root, space, tray, carrying } = useTiles({
-    spaces, tiles: tiles.map(tile => tile.id), once: true, locked: evaluation !== 'unsubmitted', judged: evaluation !== 'unsubmitted',
+    spaces, tiles: tiles.map(tile => tile.id), onlyFor: input.instead ? onlyFor : undefined, clears: Boolean(input.language), once: true, locked: evaluation !== 'unsubmitted', judged: evaluation !== 'unsubmitted',
     word: says, face: tile => <Face says={says(tile)} live />,
     act: call => { context.act?.(call); context.cue?.('select') },
   })
@@ -39,8 +44,8 @@ export function FillGapsPage({ page, context }: { page: PageDoc; context: PageCo
     const said = look === 'again' ? ', not this one' : look ? ', right' : ''
     return (
       <button key={`gap-${at}`} {...button} data-look={look} aria-label={button['aria-label'].replace('Space', 'Gap') + said}>
-        {/* Every tile, unseen, in the same cell: a gap is as wide as the widest tile, so the text never shifts. */}
-        <span className="sx-space-room" aria-hidden="true">{tiles.map(tile => <Face key={tile.id} says={tile.says} />)}</span>
+        {/* Every tile that may go here, unseen, in the same cell: a gap is as wide as the widest, so the text never shifts. */}
+        <span className="sx-space-room" aria-hidden="true">{tiles.filter(tile => (tile.only ?? at) === at).map(tile => <Face key={tile.id} says={tile.says} />)}</span>
         {live}
         {look ? <span className="sx-gap-sign" aria-hidden="true">{look === 'again' ? <Cross /> : <Tick />}</span> : null}
       </button>
@@ -50,11 +55,15 @@ export function FillGapsPage({ page, context }: { page: PageDoc; context: PageCo
   return (
     <div className="sx-gaps" data-code={input.language ? '' : undefined} data-testid="page-fill-gaps">
       <Question id={id} text={input.prompt} />
-      <div ref={root} className="sx-tiles sx-part" data-mark={mark} data-carrying={carrying} role="group" aria-labelledby={id}>
-      <p className="sx-page-said">Press a tile to put it in the next open gap. Press a gap to choose it, or to take its tile out.</p>
+      <div ref={root} className="sx-tiles sx-part" style={{ '--longest': longest } as CSSProperties} data-mark={mark} data-carrying={carrying} role="group" aria-labelledby={id}>
+      <p className="sx-page-said">{input.instead ? 'Each gap has words of its own. Press one to put it in, and the next gap opens. Press a gap to choose again.' : 'Press a tile to put it in the next open gap. Press a gap to choose it, or to take its tile out.'}</p>
       {input.language ? <Code input={input} gap={gap} /> : (
         <p className="sx-gaps-text">
-          {gapPieces(input.text).map((piece, i) => <span key={i}><Rich text={piece} />{i < spaces.length ? gap(i) : null}</span>)}
+          {/* A comma or full stop stays with the gap before it, and never starts a line. */}
+          {gapPieces(input.text).map((piece, i, all) => {
+            const closes = i < spaces.length ? CLOSES.exec(all[i + 1]!)?.[0] : undefined
+            return <span key={i}><Rich text={i ? piece.replace(CLOSES, '') : piece} />{i < spaces.length ? <span className="sx-gap-held">{gap(i)}{closes}</span> : null}</span>
+          })}
         </p>
       )}
       {tray}

@@ -5,7 +5,7 @@ import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProper
 import { captionAt, curvesAt, movesOf, plotInput, settled, shapesAt, startValues, type PlotInput } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import { useDrag } from '../core/drag'
-import { Rich } from '../core/Rich'
+import { Question } from '../core/Question'
 import { Slider } from '../core/Slider'
 import { Handles, type Grip } from './Handles'
 import { handlesFor, isStraight, placeOf, stopsOf, valueAt } from './grips'
@@ -65,7 +65,7 @@ export function PlotPage({ raw, context }: { raw: unknown; context: PageContext 
   }
   return (
     <div className="sx-plot-page">
-      <p className="sx-page-prompt"><Rich text={input.prompt} /></p>
+      <Question text={input.prompt} />
       <Plot input={input} context={context} />
     </div>
   )

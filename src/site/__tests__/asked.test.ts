@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { askedOf } from '../lesson/parts/core/asked'
+import { partedQuestion } from '../lesson/parts/core/Question'
 
 const parted = (text: string) => Object.values(askedOf(text))
 
@@ -32,4 +33,13 @@ it('holds in other languages', () => {
 it('keeps the paragraphs somebody wrote', () => {
   expect(parted('One.\nTwo.\nPut them in order.')).toEqual(['One.\nTwo.', 'Put them in order.', ''])
   expect(parted('')).toEqual(['', '', ''])
+})
+
+it('puts nothing over the question: a short lead is part of it, and longer facts stand under it', () => {
+  expect(partedQuestion('It is 10 on a 12-hour clock. You wait 4 hours. What number does the clock show?')).toEqual({ large: 'It is 10 on a 12-hour clock. You wait 4 hours. What number does the clock show?', facts: '' })
+  expect(partedQuestion("Which day is Amir's now?", 'Amir is not on Monday.\n\nBea has Wednesday.')).toEqual({ large: "Amir is not on Monday. Bea has Wednesday. Which day is Amir's now?", facts: '' })
+  const long = 'A sundae is one flavor, one size, and one topping. There are 3 flavors, 2 sizes, and 4 toppings.'
+  expect(partedQuestion(`${long} How many different sundaes can you order?`, 'Every mix is allowed.')).toEqual({ large: 'How many different sundaes can you order?', facts: `Every mix is allowed.\n${long}` })
+  // What names the figure stays right over it.
+  expect(partedQuestion('Which row is wrong?', 'The table `orders`:')).toEqual({ large: 'Which row is wrong?', facts: 'The table `orders`:' })
 })

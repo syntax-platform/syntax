@@ -122,7 +122,7 @@ describe('fill-gaps', () => {
     expect(kind.judge(q, at('pepper', 'salt', 'eat'))).toEqual({ outcome: 'right' })
     expect(kind.judge(q, at('pepper', 'salt', 'sleep'))).toEqual({ outcome: 'wrong', note: 'Not yet.' })
     expect(kind.retry!(q, at('pepper', 'salt', 'sleep'))).toEqual(at('pepper', 'salt', null))
-    expect(kind.judge(q, at('sleep', 'eat', 'salt'))).toMatchObject({ note: 'Gaps 1, 2 and 3 are not right yet.' })
+    expect(kind.judge(q, at('sleep', 'eat', 'salt'))).toMatchObject({ note: '"sleep and eat"? That is not so.' })
   })
 
   it('takes both ways round a multiplication, and only that', () => {
@@ -321,4 +321,32 @@ it('takes any order of a program that does the same', () => {
   // An f-string shows what is stored, and `input` shows its question, so neither may move.
   expect(right(['`who = "Max"`', '`print(f"Go, {who}!")`', '`print("Bye")`'], [1, 0, 2])).toBe(false)
   expect(right(['`print("Hello")`', '`pet = input("Name? ")`', '`print(pet)`'], [1, 0, 2])).toBe(false)
+})
+
+describe('a sentence whose gaps have words of their own', () => {
+  const q = fillGapsKind.input.parse({ prompt: 'What does the chart say?', text: 'Sales ___ until ___, then they ___ below Monday.', answers: ['rose', 'Wed', 'fell'], instead: [['fell'], ['Mon'], ['rose']] })
+  const rules = fillGapsKind.question!
+  const id = (says: string, only: number) => gapTiles(q).find(tile => tile.says === says && tile.only === only)!.id
+  const right = [id('rose', 0), id('Wed', 1), id('fell', 2)]
+
+  it('takes a word only in its own gap', () => {
+    expect(rules.valid!(q, right)).toBe(true)
+    expect(rules.valid!(q, [id('rose', 2), id('Wed', 1), null])).toBe(false)
+    expect(rules.act!(q, [null, null, null], { action: 'place', tile: id('rose', 2), space: '1' })).toMatchObject({ ok: false, fix: expect.stringContaining('gap 3') })
+    expect(rules.judge(q, rules.reveal!(q, right))).toEqual({ outcome: 'right' })
+  })
+  it('says the wrong part of the sentence back', () => {
+    expect(rules.judge(q, [id('rose', 0), id('Wed', 1), id('rose', 2)])).toMatchObject({ outcome: 'wrong', note: '"then they rose below Monday"? That is not so.' })
+  })
+  it('tells the page beforehand all that it can say back', () => {
+    const all = rules.everyNote!(q)
+    for (const only of [0, 1, 2]) {
+      const put = right.map((one, at) => (at === only ? gapTiles(q).find(tile => tile.only === at && tile.id !== one)!.id : one))
+      expect(Math.max(...all.map(note => note.length))).toBeGreaterThanOrEqual(rules.judge(q, put)!.note!.length)
+    }
+  })
+  it('needs one list for each gap, and no shared tiles beside them', () => {
+    expect(fillGapsKind.input.safeParse({ ...q, instead: [['fell']] }).success).toBe(false)
+    expect(fillGapsKind.input.safeParse({ ...q, extra: ['stayed'] }).success).toBe(false)
+  })
 })
