@@ -219,9 +219,11 @@ export const nextLesson = (plan: Plan, course: Pick<CourseDoc, 'lessons'> | null
 
 // What a weak AI gets wrong in the shape of a page although what it means is plain, put right instead of refused.
 const SAME_FORM: Record<string, string> = { expression: 'any', simplified: 'any', factorised: 'factored', factorized: 'factored', integer: 'number' }
+/** Where the people in a puzzle are made up, so its clues say who came first. */
+const PUZZLES = /\b(?:logic|puzzles?|riddles?|clues?|deduction)\b/i
 const KNOWS_WHY = new Set(['choose-one', 'choose-many', 'match-pairs', 'put-in-order', 'fill-gaps', 'change-and-see'])
 /** Also names every page, so that one can be mended alone. */
-export function tidyPages(pages: unknown): unknown {
+export function tidyPages(pages: unknown, topic = ''): unknown {
   if (!Array.isArray(pages)) return pages
   const used = new Set(pages.map(page => page?.id).filter(id => typeof id === 'string'))
   return pages.map((page, n) => {
@@ -251,7 +253,7 @@ export function tidyPages(pages: unknown): unknown {
     if (tidy.kind !== 'keypad' && KNOWS_WHY.has(tidy.kind) && tidy.input?.whyRight !== undefined) { const { whyRight, ...input } = tidy.input; tidy.input = { why: whyRight, ...input } }
     // Syntax can work clues out, so nobody is asked to send them again.
     if (tidy.kind === 'solve-clues' && Array.isArray(tidy.input?.things) && Array.isArray(tidy.input.places)) {
-      tidy.input = { ...tidy.input, ...mendedPuzzle(tidy.input) }
+      tidy.input = { ...tidy.input, ...mendedPuzzle(tidy.input, PUZZLES.test(topic)) }
       const above = Array.isArray(tidy.before) ? tidy.before.map(part => (typeof part?.text === 'string' ? { text: withoutClues(part.text, tidy.input) } : part)).filter(part => part?.text !== '') : []
       if (above.length) tidy.before = above
       else delete tidy.before

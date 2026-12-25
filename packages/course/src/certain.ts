@@ -25,6 +25,8 @@ function toldIn(page: PageDoc): [field: string, said: string][] {
 const THINKING = /(?:(?:^|[.!?:]\s+|\n)(?=Wait\s*[,.…—–-]|Hmm\b|Scratch|Let me|On second)|[.!?:]\s+(?=Actually\b)|(?:\.{3}|…)\s*(?=actually\b|wait\b))((?:[Ww]ait|[Aa]ctually|Hmm|Scratch that|Let me (?:re|check|see|try|count|think|fix)|On second thought)[^.!?\n]{0,40})/u
 /** `print(Hello!)` and `print(two words)` cannot be read at all, so Python never comes to look for a name. */
 const UNREADABLE = /\bprint\(((?:[A-Za-z]\w*)(?: [A-Za-z]\w*)*[!?]|[A-Za-z]\w*(?: [A-Za-z]\w*)+)\)/
+/** `5 x 2`: Python stops at the x before anything runs. */
+const X_FOR_TIMES = /(?<![\w.])\d+ x \d+(?![\w.])/
 const PYTHON_WORDS = /\b(?:not|and|or|in|is|if|else|for|lambda|await|yield)\b/
 
 const shownOn = (page: PageDoc) => [
@@ -49,6 +51,8 @@ export function certainFaults(page: PageDoc): Certain[] {
   const whole = [shownOn(page), ...told.map(([, said]) => said), ...list(input.choices).map(choice => text(choice.label))].join('\n')
   const unreadable = /\bNameError\b/.test(whole) && !/\bSyntaxError\b/.test(whole) ? UNREADABLE.exec(whole) : null
   if (unreadable && !PYTHON_WORDS.test(unreadable[1]!)) found.push({ code: 'python-error', field: told.find(([, said]) => said.includes('NameError'))?.[0] ?? 'prompt', message: `Python answers ${unreadable[0]} with a SyntaxError, not a NameError.` })
+  const times = !unreadable && /\bNameError\b/.test(whole) && !/\bSyntaxError\b/.test(whole) ? X_FOR_TIMES.exec(whole) : null
+  if (times) found.push({ code: 'python-error', field: told.find(([, said]) => said.includes('NameError'))?.[0] ?? 'prompt', message: `Python answers ${times[0]} with a SyntaxError, not a NameError.` })
   return found
 }
 

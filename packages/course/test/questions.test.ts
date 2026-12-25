@@ -156,6 +156,24 @@ describe('choose-many, match-pairs and put-in-order', () => {
     expect(judgePutInOrder(putInOrderKind.example, ['run', 'rise', 'divide']).right).toBe(false)
   })
 
+  it('takes any order of a program that does the same, and no other', () => {
+    const right = (lines: string[], ...answer: number[]) => judgePutInOrder({ prompt: 'Build it.', items: lines.map((label, n) => ({ id: `${n}`, label })) }, answer.map(String)).right
+    const sum = ['a = "3"', '`b = "4"`', 'total = int(a) + int(b)', 'print(total)']
+    expect(right(sum, 0, 1, 2, 3)).toBe(true)
+    expect(right(sum, 1, 0, 2, 3)).toBe(true)
+    expect(right(sum, 0, 2, 1, 3)).toBe(false)
+    expect(right(sum, 1, 0, 3, 2)).toBe(false)
+    // One uses the other, one name twice, one that asks the person, one inside a block, and words that are no program.
+    expect(right(['a = 1', 'b = a + 1', 'print(b)'], 1, 0, 2)).toBe(false)
+    expect(right(['a = 1', 'a = 2', 'print(a)'], 1, 0, 2)).toBe(false)
+    expect(right(['a = input()', 'b = input()', 'print(b)'], 1, 0, 2)).toBe(false)
+    expect(right(['if ready:', '    a = 1', 'b = 2'], 0, 2, 1)).toBe(false)
+    expect(right(['if ready:', 'a = 1', 'b = 2'], 0, 2, 1)).toBe(false)
+    expect(right(['Read the rise', 'Read the run', 'Divide'], 1, 0, 2)).toBe(false)
+    expect(right(['a = 1', 'b = "a"', 'print(b)'], 1, 0, 2)).toBe(true)
+    expect(right(['a = 1', 'b = 2', 'print(b)'], 0, 0, 2)).toBe(false)
+  })
+
   it('shuffles put-in-order without ever showing the right order', () => {
     const order = putInOrderKind.example
     const right = order.items.map(item => item.id)

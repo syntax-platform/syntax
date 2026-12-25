@@ -189,7 +189,7 @@ it('puts right what a small AI gets wrong in the shape of a page', () => {
 
 it('makes a puzzle work without losing a clue the AI wrote, and says so', () => {
   const page = (things: string[], clues: string[]) => ({ id: 'race', kind: 'solve-clues', input: { prompt: 'Who came where?', things, places: ['1st', '2nd', '3rd', '4th'].slice(0, things.length), clues } })
-  const tidy = (one: ReturnType<typeof page>) => (tidyPages([one]) as ReturnType<typeof page>[])[0]!
+  const tidy = (one: ReturnType<typeof page>, topic = 'Logic puzzles') => (tidyPages([one], topic) as ReturnType<typeof page>[])[0]!
   const works = (one: ReturnType<typeof page>) => kinds.get('solve-clues')!.input.safeParse(one.input).success
   const four = ['Ava', 'Ben', 'Cleo', 'Dan']
   // Too few clues, one that is not true of the order sent, a chain read out a step at a time, and one clue alone.
@@ -200,6 +200,10 @@ it('makes a puzzle work without losing a clue the AI wrote, and says so', () => 
     expect(now.input.clues.slice(0, clues.length)).toEqual(clues)
     expect(cluesMended([sent], [now] as never)).toMatch(/^Saved\. .*race is now /)
   }
+  // About real things the order that was sent is what is known, so only missing clues are added.
+  const planets = (...clues: string[]) => tidy(page(['Venus', 'Earth', 'Mars'], clues), 'The solar system').input
+  expect(planets('Mars is before Venus')).toEqual(page(['Venus', 'Earth', 'Mars'], ['Mars is before Venus']).input)
+  expect(planets('Venus is not next to Mars')).toMatchObject({ things: ['Venus', 'Earth', 'Mars'], clues: ['Venus is not next to Mars', expect.any(String)] })
   // Clues that cannot all be true are for the AI to mend.
   const never = page(four, ['Ava is before Ben', 'Ben is before Ava'])
   expect(tidy(never)).toEqual(never)

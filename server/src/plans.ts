@@ -122,7 +122,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   if ('fix' in whole) return fail(422, `Nothing was saved. ${whole.fix}`)
   const words = whole.mended ? [...draft!.words.filter(old => !sent.some(({ word }) => word === old.word)), ...sent] : sent
 
-  const lesson = { id: lessonId, name: planned.name, pages: tidyPages(whole.pages) as LessonDoc['pages'] }
+  const lesson = { id: lessonId, name: planned.name, pages: tidyPages(whole.pages, `${plan.topic} ${plan.name}`) as LessonDoc['pages'] }
   const mended = cluesMended(whole.pages, lesson.pages)
   // Everything at once: what is wrong inside a page, and what is wrong with it as a lesson, so one more try is enough.
   const readable = lesson.pages.every(page => page?.input && typeof page.input === 'object')

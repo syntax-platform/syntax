@@ -276,8 +276,9 @@ function cluesFor(input: SolveCluesInput, answer: readonly number[], from: numbe
 
 /** The same puzzle, made to work without losing a clue: its order is one the clues allow, and clues are added until it is
  *  the only one. The page, the lesson and the AI may all speak of a clue that was sent, so none is changed or dropped.
+ *  `madeUp`: the order may give way to the clues. About real things it may not, or Mars could end up nearest the Sun.
  *  Null when the puzzle is fine, or when no order fits its clues. */
-export function mendedPuzzle(sent: unknown): Pick<SolveCluesInput, 'things' | 'clues'> | null {
+export function mendedPuzzle(sent: unknown, madeUp: boolean): Pick<SolveCluesInput, 'things' | 'clues'> | null {
   const parsed = shape.extend({ clues: z.array(z.string()).min(1).max(8) }).safeParse(sent)
   if (!parsed.success || solveCluesInput.safeParse(sent).success) return null
   const input = parsed.data
@@ -286,8 +287,9 @@ export function mendedPuzzle(sent: unknown): Pick<SolveCluesInput, 'things' | 'c
   const read = clues.map(text => readClue(text, things, places))
   if (read.includes(null)) return null
   const fits = ordersOf(things.length).filter(at => read.every(clue => holds(clue!, at)))
+  const allowed = madeUp ? fits : fits.filter(at => at.every((place, thing) => place === thing))
   const moved = (at: readonly number[]) => at.filter((place, thing) => place !== thing).length
-  for (const at of [...fits].sort((a, b) => moved(a) - moved(b))) {
+  for (const at of [...allowed].sort((a, b) => moved(a) - moved(b))) {
     const order = places.map((_, place) => things[at.indexOf(place)]!)
     const own = order.map((_, i) => i)
     const again = clues.map(text => readClue(text, order, places)!)

@@ -35,10 +35,25 @@ export const putInOrderInput = z
 
 export type PutInOrderInput = z.infer<typeof putInOrderInput>
 
-/** The answer is the item ids in the order the learner arranged. The input lists the right order. */
+/** `a = 1`, with plain words after the equals sign: nothing is called, so nothing else can happen when it runs. */
+const STORES = /^(?:(?:let|const|var|int|double|float|boolean|String)\s+)?([A-Za-z_]\w*)\s*=\s*([^=()[\]{}]+?);?$/
+const codeOf = (label: string) => label.replace(/^`(.*)`$/, '$1')
+
+/** Two lines of a program that only store something, neither of them using the other: either may come first. */
+function eitherWay(one: string, other: string): boolean {
+  const [a, b] = [STORES.exec(codeOf(one)), STORES.exec(codeOf(other))]
+  const uses = (said: string, name: string) => new RegExp(`\\b${name}\\b`).test(said.replace(/"[^"]*"|'[^']*'/g, ''))
+  return !!a && !!b && a[1] !== b[1] && !uses(a[2]!, b[1]!) && !uses(b[2]!, a[1]!)
+}
+
+/** The answer is the item ids in the order the learner arranged. The input lists the right order, and in a program an
+ *  order that does exactly the same is right too. */
 export function judge(input: PutInOrderInput, answer: readonly string[]): { right: boolean; rightAnswer: string } {
-  const expected = input.items.map(item => item.id)
-  const right = answer.length === expected.length && expected.every((id, index) => answer[index] === id)
+  const at = input.items.map(item => answer.indexOf(item.id))
+  // The spaces before a line may be gone, so inside a block nobody can tell what belongs to it.
+  const flat = !input.items.some(({ label }) => /[:{]$/.test(codeOf(label).trim()))
+  const right = answer.length === input.items.length && !at.includes(-1) &&
+    input.items.every((item, i) => input.items.every((later, j) => j <= i || at[i]! < at[j]! || (flat && eitherWay(item.label, later.label))))
   return { right, rightAnswer: listed(input.items.map(item => item.label)) }
 }
 
