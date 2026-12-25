@@ -1,15 +1,15 @@
-import { memo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { memo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { openHome, type NavigateOptions } from '../place'
 import { TheS } from '../TheS'
-import { TabArt, type TabArtName } from './tabArt'
+import { TabIcon, type TabIconName } from './tabIcons'
 import './tabs.css'
 
-const TABS: readonly { id: string; label: string; path: string; within: RegExp; art?: TabArtName }[] = [
-  { id: 'library', label: 'Library', path: '/library', within: /^\/(library|course)(\/|$)/, art: 'library' },
-  { id: 'community', label: 'Community', path: '/community', within: /^\/(community|maker)(\/|$)/, art: 'community' },
+const TABS: readonly { id: string; label: string; path: string; within: RegExp; icon?: TabIconName }[] = [
+  { id: 'library', label: 'Library', path: '/library', within: /^\/(library|course)(\/|$)/, icon: 'library' },
+  { id: 'community', label: 'Community', path: '/community', within: /^\/(community|maker)(\/|$)/, icon: 'community' },
   { id: 'home', label: 'Home', path: '/', within: /^\/$/ },
-  { id: 'create', label: 'Create', path: '/create', within: /^\/create(\/|$)/, art: 'create' },
-  { id: 'profile', label: 'Profile', path: '/profile', within: /^\/(profile|settings|add|whats-new)(\/|$)/, art: 'profile' },
+  { id: 'create', label: 'Create', path: '/create', within: /^\/create(\/|$)/, icon: 'create' },
+  { id: 'profile', label: 'Profile', path: '/profile', within: /^\/(profile|settings|add|whats-new)(\/|$)/, icon: 'profile' },
 ]
 
 export interface TabsProps {
@@ -22,7 +22,7 @@ export interface TabsProps {
 }
 
 /**
- * The places under the thumb, with the S in the middle, where the bar rises to hold it. A tab lights up the moment it is
+ * The places under the thumb, with the S in the middle, in a bar as low as a phone's own. A tab lights up the moment it is
  * touched, and the light follows the finger along the bar; the page is only put on screen once that has been seen, so a
  * slow phone never keeps the finger waiting for an answer.
  */
@@ -36,7 +36,6 @@ export const Tabs = memo(function Tabs({ path, open, you, onNavigate }: TabsProp
   const finger = useRef<{ start: string; now: string } | null>(null)
   const here = TABS.find(tab => tab.within.test(path))?.id
   const lit = pressed?.id ?? here
-  const at = TABS.findIndex(tab => tab.id === lit)
 
   const go = (id: string) => {
     window.clearTimeout(lifted.current)
@@ -93,22 +92,16 @@ export const Tabs = memo(function Tabs({ path, open, you, onNavigate }: TabsProp
       className="sx-tabs"
       aria-label="Places"
       data-lit={lit}
-      style={{ '--at': Math.max(0, at) } as CSSProperties}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
       onPointerCancel={up}
     >
-      <span className="sx-tabs-hill" aria-hidden="true">
-        <svg viewBox="0 0 176 30" focusable="false"><path d="M0 30C40 30 46 1 88 1S136 30 176 30" /></svg>
-      </span>
-      <i className="sx-tabs-ground" />
-      <i className="sx-tabs-light" hidden={at < 0} />
-      {TABS.map(({ id, label, path: to, art }) => (
+      {TABS.map(({ id, label, path: to, icon }) => (
         <a
           key={id}
           href={to}
-          className={art ? 'sx-tab' : 'sx-tab is-home'}
+          className={icon ? 'sx-tab' : 'sx-tab is-home'}
           data-lit={lit === id || undefined}
           aria-current={here === id ? 'page' : undefined}
           data-testid={`place-${id}`}
@@ -116,7 +109,7 @@ export const Tabs = memo(function Tabs({ path, open, you, onNavigate }: TabsProp
           onClick={press(id)}
         >
           <span className="sx-tab-icon">
-            {id === 'profile' && you ? <span className="sx-tab-you">{you}</span> : art ? <TabArt name={art} /> : <TheS />}
+            {id === 'profile' && you ? <span className="sx-tab-you">{you}</span> : icon ? <TabIcon name={icon} /> : <TheS />}
           </span>
           <span className="sx-tab-name">{label}</span>
         </a>

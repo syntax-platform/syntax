@@ -106,12 +106,14 @@
         --name: min(clamp(1.5rem, 0.95rem + 0.9vw, 2.125rem), 2.72vw);
         --gap: clamp(8px, 1vw, 16px);
         --notch: #fff;
+        --page: #fff;
         --full: #000;
         --ink: #1b1d24;
         --rest: #575b67;
       }
       html[data-theme='dark'] #boot {
         --notch: #0d0a26;
+        --page: #111215;
         --full: #fff;
         --ink: #dedde8;
         --rest: #aeabc2;
@@ -405,7 +407,7 @@
           --y: calc(50svh + var(--bar) / 2 - 90px);
           --high: calc(var(--bar) + var(--top));
           --safe: max(0px, env(safe-area-inset-bottom, 0px) - 12px);
-          --line: color-mix(in srgb, var(--full) 15%, transparent);
+          --line: color-mix(in srgb, var(--full) 12%, transparent);
           --side: max(4px, (100vw - 560px) / 2, env(safe-area-inset-left, 0px));
         }
         .boot-bar {
@@ -472,67 +474,53 @@
           bottom: 0;
           left: 0;
           display: flex;
-          height: calc(84px + var(--safe));
-          margin: 0 var(--side);
-          padding-bottom: var(--safe);
           box-sizing: border-box;
-        }
-        .boot-tabs::before {
-          content: '';
-          position: absolute;
-          inset: 0 calc(-1 * var(--side));
-          border-radius: 26px 26px 0 0;
-          background: var(--notch);
-          box-shadow: 0 0 0 1px var(--line);
-        }
-        .boot-tabs::after {
-          content: '';
-          position: absolute;
-          top: -1px;
-          left: calc(50% - 68px);
-          width: 136px;
-          height: 3px;
-          background: var(--notch);
-        }
-        .boot-hill {
-          position: absolute;
-          bottom: calc(100% - 1.5px);
-          left: calc(50% - 88px);
-          width: 176px;
-          height: 30px;
-          fill: var(--notch);
-          stroke: var(--line);
+          height: calc(50px + var(--safe));
+          padding: 0 var(--side) var(--safe);
+          border-top: 1px solid var(--line);
+          background: var(--page);
         }
         .boot-tabs > a {
-          position: relative;
-          z-index: 1;
           display: flex;
           flex: 1 1 0;
           flex-direction: column;
           align-items: center;
-          justify-content: flex-end;
-          gap: 4px;
+          gap: 2px;
           min-width: 0;
-          padding-bottom: 14px;
+          padding-top: 6px;
           color: var(--rest);
-          font-size: clamp(11px, 3.15vw, 13.5px);
-          font-weight: 650;
-          letter-spacing: -0.015em;
-          line-height: 16px;
+          font-size: 11px;
+          font-weight: 600;
+          line-height: 13px;
           white-space: nowrap;
         }
         .boot-tabs > a > :is(svg, i) {
           flex: none;
           box-sizing: border-box;
-          width: 40px;
-          height: 40px;
-          transform: scale(0.86);
+          width: 24px;
+          height: 24px;
+        }
+        .boot-tabs path {
+          fill: none;
+          stroke: currentColor;
+          stroke-width: 2;
+          stroke-linecap: round;
+          stroke-linejoin: round;
+        }
+        .boot-tabs .is-gap {
+          stroke: none;
+        }
+        .boot-tabs > a:nth-of-type(3) > svg {
+          padding: 2px;
+        }
+        .boot-tabs > a:nth-of-type(3) path {
+          stroke-width: 8.5;
+          stroke-linecap: butt;
         }
         .boot-tabs > a > i {
           display: none;
-          border: 3px solid transparent;
           border-radius: 50%;
-          background: color-mix(in srgb, var(--ink) 14%, var(--notch)) padding-box;
+          background: color-mix(in srgb, var(--ink) 14%, var(--page));
         }
         html:not([data-boot-out]) .boot-tabs > a:last-child > i {
           display: block;
@@ -540,80 +528,29 @@
         html:not([data-boot-out]) .boot-tabs > a:last-child > svg {
           display: none;
         }
-        .boot-tabs > a:nth-of-type(3) > svg {
-          width: 56px;
-          height: 56px;
-          margin-bottom: 4px;
-          opacity: 0.78;
-          transform: none;
-        }
         .boot-tabs > a[aria-current] {
           color: var(--full);
         }
-        .boot-tabs > a[aria-current] > :is(svg, i) {
-          transform: none;
-        }
-        .boot-tabs > a[aria-current] > i {
-          background-color: color-mix(in srgb, var(--full) 26%, var(--notch));
-        }
-        .boot-tabs > a[aria-current]::before {
-          content: '';
-          position: absolute;
-          z-index: -1;
-          inset: 7px 2px;
-          border-radius: 20px;
-          background: color-mix(in srgb, var(--full) 11%, var(--notch));
-          box-shadow: inset 0 1px 0 color-mix(in srgb, var(--full) 14%, transparent);
-        }
-        .boot-tabs [data-ink] {
+        .boot-tabs > a[aria-current] .is-solid {
           fill: currentColor;
         }
-        .boot-tabs [data-ink='w'] { fill-opacity: 0.42; }
-        .boot-tabs [data-ink='c'] { fill-opacity: 0.6; }
-        .boot-tabs [data-ink='Y'] { fill-opacity: 0.72; }
-        .boot-tabs [data-ink='R'] { fill-opacity: 0.62; }
-        .boot-tabs [data-ink='B'] { fill-opacity: 0.62; }
-        .boot-tabs [data-ink='o'] { fill-opacity: 0.5; }
-        .boot-tabs [aria-current] [data-ink] { fill-opacity: 1; }
-        .boot-tabs [aria-current] [data-ink='r'] { fill: #ff5d62; }
-        .boot-tabs [aria-current] [data-ink='R'] { fill: #c4304f; }
-        .boot-tabs [aria-current] [data-ink='y'] { fill: #ffc93c; }
-        .boot-tabs [aria-current] [data-ink='Y'] { fill: #eda427; }
-        .boot-tabs [aria-current] [data-ink='o'] { fill: #c97a16; }
-        .boot-tabs [aria-current] [data-ink='b'] { fill: #4c93ff; }
-        .boot-tabs [aria-current] [data-ink='B'] { fill: #2a5fd6; }
-        .boot-tabs [aria-current] [data-ink='c'] { fill: #ffdcb0; }
-        .boot-tabs [aria-current] [data-ink='w'] { fill: #fff4dc; }
+        .boot-tabs > a[aria-current] .is-gap {
+          stroke: var(--page);
+        }
+        .boot-tabs > a[aria-current] > i {
+          box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--full);
+        }
       }
       @media (min-width: 560px) and (max-width: 899px) and (max-height: 500px) {
-        html[data-boot='bar'] #boot {
-          --side: max(4px, (100vw - 720px) / 2, env(safe-area-inset-left, 0px));
-        }
-        .boot-hill,
-        .boot-tabs::after {
-          display: none;
-        }
         .boot-tabs {
-          height: calc(54px + var(--safe));
+          height: calc(44px + var(--safe));
         }
         .boot-tabs > a {
           flex-direction: row;
-          align-items: center;
           justify-content: center;
           gap: 8px;
-          padding-bottom: 0;
-        }
-        .boot-tabs > a > :is(svg, i) {
-          width: 32px;
-          height: 32px;
-        }
-        .boot-tabs > a:nth-of-type(3) > svg {
-          width: 34px;
-          height: 34px;
-          margin: 0;
-        }
-        .boot-tabs > a[aria-current]::before {
-          inset: 5px 2px;
+          padding: 0;
+          font-size: 13px;
         }
       }
       @media (min-width: 900px) and (max-width: 1079px) {
@@ -723,12 +660,11 @@
         <div class="boot-hand">
           <div class="boot-name"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 10.2H22.5V13.8H5z" /><path d="M9.6 3.6H14.6L6.6 12L14.6 20.4H9.6L1.6 12z" /></svg><span></span></div>
           <nav class="boot-tabs" aria-label="Places">
-            <svg class="boot-hill" viewBox="0 0 176 30"><path d="M0 30C40 30 46 1 88 1S136 30 176 30" /></svg>
-            <a href="/library" data-open><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path data-ink="r" d="M2 1h3v1h-3zM2 2h3v1h-3zM2 4h3v1h-3zM2 5h3v1h-3zM2 6h1v1h-1zM4 6h1v1h-1zM2 7h1v1h-1zM4 7h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM2 9h1v1h-1zM4 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM2 12h1v1h-1zM4 12h1v1h-1z" /><path data-ink="b" d="M6 2h3v1h-3zM6 3h3v1h-3zM7 4h1v1h-1zM6 5h3v1h-3zM6 6h3v1h-3zM6 7h1v1h-1zM8 7h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM7 11h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1z" /><path data-ink="y" d="M2 3h1v1h-1zM4 3h1v1h-1zM11 3h3v1h-3zM11 4h3v1h-3zM11 5h1v1h-1zM10 6h3v1h-3zM10 7h2v1h-2zM10 8h1v1h-1zM12 8h1v1h-1zM10 9h3v1h-3zM9 10h2v1h-2zM2 11h1v1h-1zM4 11h1v1h-1zM9 11h2v1h-2zM9 12h1v1h-1z" /><path data-ink="w" d="M3 3h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM12 5h2v1h-2zM3 11h1v1h-1zM6 11h1v1h-1zM8 11h1v1h-1zM10 12h2v1h-2z" /><path data-ink="o" d="M14 4h1v1h-1zM14 5h1v1h-1zM13 6h1v1h-1zM13 7h1v1h-1zM13 8h1v1h-1zM13 9h1v1h-1zM12 10h1v1h-1zM12 11h1v1h-1zM12 12h1v1h-1zM12 13h1v1h-1z" /><path data-ink="R" d="M3 6h1v1h-1zM3 7h1v1h-1zM3 8h1v1h-1zM3 9h1v1h-1zM3 10h1v1h-1zM3 12h1v1h-1zM2 13h3v1h-3z" /><path data-ink="B" d="M7 7h1v1h-1zM7 8h1v1h-1zM7 9h1v1h-1zM7 10h1v1h-1zM7 12h1v1h-1zM6 13h3v1h-3z" /><path data-ink="Y" d="M12 7h1v1h-1zM11 8h1v1h-1zM11 10h1v1h-1zM11 11h1v1h-1zM9 13h3v1h-3z" /></svg>Library</a>
-            <a href="/community" data-open><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path data-ink="r" d="M5 2h5v1h-5zM4 3h2v1h-2zM8 3h3v1h-3zM3 4h2v1h-2zM7 4h4v1h-4zM3 5h2v1h-2zM6 5h4v1h-4zM11 5h1v1h-1zM3 6h7v1h-7zM3 7h5v1h-5zM3 8h3v1h-3zM3 9h1v1h-1zM7 9h1v1h-1zM5 10h3v1h-3zM4 11h1v1h-1z" /><path data-ink="w" d="M6 3h2v1h-2zM5 4h2v1h-2zM5 5h1v1h-1z" /><path data-ink="y" d="M13 3h2v1h-2zM11 4h4v1h-4zM12 5h2v1h-2zM10 6h1v1h-1zM12 6h1v1h-1zM8 7h3v1h-3zM2 8h1v1h-1zM6 8h3v1h-3zM1 9h2v1h-2zM4 9h3v1h-3zM1 10h1v1h-1zM3 10h2v1h-2zM1 11h3v1h-3zM2 12h1v1h-1z" /><path data-ink="R" d="M10 5h1v1h-1zM11 6h1v1h-1zM11 7h1v1h-1zM9 8h3v1h-3zM8 9h4v1h-4zM8 10h3v1h-3zM5 11h5v1h-5zM5 12h4v1h-4z" /></svg>Community</a>
-            <a href="/" data-open><svg viewBox="13 13 38 38" fill="none"><path d="M46 17.5H25.25a7.25 7.25 0 0 0 0 14.5H38.75a7.25 7.25 0 0 1 0 14.5H18" stroke="currentColor" stroke-width="8.5" /></svg>Home</a>
-            <a href="/create" data-open><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path data-ink="r" d="M11 1h2v1h-2zM10 2h4v1h-4zM11 3h4v1h-4zM12 4h3v1h-3zM13 5h1v1h-1z" /><path data-ink="w" d="M9 3h2v1h-2zM10 4h2v1h-2zM11 5h2v1h-2zM12 6h1v1h-1z" /><path data-ink="y" d="M8 4h2v1h-2zM7 5h4v1h-4zM6 6h4v1h-4zM5 7h4v1h-4zM4 8h4v1h-4zM3 9h4v1h-4zM4 10h2v1h-2z" /><path data-ink="Y" d="M10 6h2v1h-2zM9 7h2v1h-2zM8 8h2v1h-2zM7 9h2v1h-2zM6 10h2v1h-2zM5 11h2v1h-2z" /><path data-ink="o" d="M11 7h1v1h-1zM10 8h1v1h-1zM9 9h1v1h-1zM8 10h1v1h-1zM7 11h1v1h-1zM6 12h1v1h-1z" /><path data-ink="c" d="M3 10h1v1h-1zM2 11h3v1h-3zM2 12h4v1h-4zM3 13h2v1h-2z" /><path data-ink="b" d="M2 13h1v1h-1zM2 14h1v1h-1z" /></svg>Create</a>
-            <a href="/profile" data-open><i></i><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path data-ink="w" d="M5 1h6v1h-6zM4 2h8v1h-8zM3 3h2v1h-2zM11 3h2v1h-2zM3 4h1v1h-1zM12 4h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM3 7h2v1h-2zM11 7h2v1h-2zM4 8h8v1h-8zM3 10h10v1h-10zM2 11h4v1h-4zM8 11h6v1h-6zM2 12h4v1h-4zM8 12h2v1h-2zM11 12h3v1h-3zM2 13h12v1h-12z" /><path data-ink="B" d="M5 3h6v1h-6zM4 4h1v1h-1zM11 4h1v1h-1zM4 5h1v1h-1zM11 5h1v1h-1zM4 6h1v1h-1zM11 6h1v1h-1zM5 7h6v1h-6z" /><path data-ink="b" d="M5 4h6v1h-6zM5 5h1v1h-1zM7 5h4v1h-4zM5 6h6v1h-6zM10 12h1v1h-1z" /><path data-ink="c" d="M6 5h1v1h-1z" /><path data-ink="y" d="M5 9h6v1h-6z" /><path data-ink="r" d="M6 11h2v1h-2zM6 12h2v1h-2z" /></svg>Profile</a>
+            <a href="/library" data-open><svg viewBox="0 0 24 24"><path class="is-solid" d="M3.5 4.5h4.4v15H3.5zM10 4.5h4.4v15H10zM16.4 5.6l3-.8 3.3 13.9-3 .8z" /></svg>Library</a>
+            <a href="/community" data-open><svg viewBox="0 0 24 24"><path class="is-solid" d="M12 5.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4z" /><path class="is-gap" d="M20 10.7c-1.5 1.4-3.8 3-6.5 4.2s-5.3 2-7.4 2.3" /><path d="M17.4 7.9c2.7-.5 4.6-.3 5 .6c.8 1.7-3.2 5-8.9 7.5S2.4 19.2 1.6 17.5c-.4-.9.5-2.4 2.4-4" /></svg>Community</a>
+            <a href="/" data-open><svg viewBox="13 13 38 38"><path d="M46 17.5H25.25a7.25 7.25 0 0 0 0 14.5H38.75a7.25 7.25 0 0 1 0 14.5H18" /></svg>Home</a>
+            <a href="/create" data-open><svg viewBox="0 0 24 24"><path class="is-solid" d="M4 20l1.1-4.9L16.3 3.9a1.9 1.9 0 0 1 2.7 0l1.1 1.1a1.9 1.9 0 0 1 0 2.7L8.9 18.9z" /><path class="is-gap" d="M13.6 6.6l3.8 3.8" /></svg>Create</a>
+            <a href="/profile" data-open><i></i><svg viewBox="0 0 24 24"><path class="is-solid" d="M12 3.8a4.1 4.1 0 1 0 0 8.2a4.1 4.1 0 1 0 0-8.2zM4.2 20.2c.6-3.6 3.7-5.4 7.8-5.4s7.2 1.8 7.8 5.4z" /></svg>Profile</a>
           </nav>
         </div>
       </header>
