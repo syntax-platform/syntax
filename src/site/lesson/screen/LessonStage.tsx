@@ -1,0 +1,79 @@
+// One page of a lesson, in a stage of its own. The page being read is `here`. The one after it is made `ready` under it,
+// at its real size, while the learner reads the note, so Continue only has to start the movement. The one before is
+// `gone`: it stays as it was and fades.
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useFittedPage } from './fit'
+import { pageArrives, pageLeaves, showAnswers, useHeldPlace } from './moves'
+
+export type Stand = 'ready' | 'here' | 'gone'
+
+export interface LessonStageProps {
+  stand: Stand
+  /** How tall the stage is while the shelf under it is another page's. */
+  height?: number
+  /** The first page of a lesson is there with it. Every later one comes in. */
+  arrives: boolean
+  /** Something stands in the shelf: what it is, or nothing. */
+  said: string
+  /** The passage it is about stands open at its left. */
+  beside?: boolean
+  end?: CSSProperties
+  onRest(height: number): void
+  onGone(): void
+  children: ReactNode
+}
+
+export function LessonStage({ stand, height, arrives, said, beside, end, onRest, onGone, children }: LessonStageProps) {
+  const stage = useRef<HTMLDivElement>(null)
+  const column = useRef<HTMLDivElement>(null)
+  const here = stand === 'here'
+
+  useFittedPage(stage, column, stand)
+
+  // What moves when a page is new waits for the page to be seen.
+  const waiting = useRef<Animation[]>([])
+  useLayoutEffect(() => {
+    const el = stage.current
+    if (stand === 'ready' && el?.getAnimations) {
+      waiting.current = el.getAnimations({ subtree: true })
+      for (const move of waiting.current) move.pause()
+    }
+    if (stand === 'here') {
+      for (const move of waiting.current.splice(0)) move.play()
+      if (el?.inert) el.inert = false
+    }
+    if (stand !== 'ready') return
+    // Being inert is a style of everything in the page, and taking it off would hold Continue up. The page lies under
+    // the one being read, so only Tab could reach it, and only Tab takes it out of reach.
+    const tab = (event: KeyboardEvent) => { if (event.key === 'Tab') el!.inert = true }
+    window.addEventListener('keydown', tab, true)
+    return () => window.removeEventListener('keydown', tab, true)
+  }, [stand])
+
+  // A new page comes in from the right and takes the focus from the button.
+  useLayoutEffect(() => {
+    if (stand === 'gone') return pageLeaves(stage.current, onGone)
+    const page = column.current
+    if (stand !== 'here' || !page) return
+    if (arrives) pageArrives(page)
+    const target = page.querySelector<HTMLElement>('.sx-keypad-slot:not([aria-readonly="true"])')
+      ?? page.querySelector<HTMLElement>('.sx-page-settings, .sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, .sx-leaf[data-open], h1')
+      ?? page
+    if (!target.hasAttribute('tabindex')) target.tabIndex = -1
+    target.focus({ preventScroll: true })
+    // Each stand is taken once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stand])
+
+  useHeldPlace(column, stand !== 'ready', !said, onRest)
+  useLayoutEffect(() => {
+    if (here && said) return showAnswers(stage.current, column.current)
+  }, [here, said])
+
+  return (
+    <div className={end ? 'sx-lesson-stage sx-lesson-stage-end sx-course-colors' : 'sx-lesson-stage'} ref={stage} data-stand={stand} data-beside={beside || undefined}
+      style={end || height !== undefined ? { ...end, height } : undefined} aria-hidden={!here || undefined}>
+      <div className="sx-lesson-column" ref={column}>{children}</div>
+    </div>
+  )
+}

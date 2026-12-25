@@ -4,16 +4,17 @@
 //   press              press one, then its partner. Press a joined tile to part it and choose again.
 //   keyboard           the arrow keys go between tiles, Enter presses, Delete parts, Escape lets go of a choice.
 import { useEscape } from '../../../core/escape'
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { shuffled, type MatchPairsInput, type PageDoc } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import type { TileLook } from '../core/AnswerTile'
 import { canScroll, useDrag } from '../core/drag'
+import { useGlad } from '../core/glad'
 import { OpenAnswer, useLongAnswers } from '../core/LongAnswers'
 import { Question } from '../core/Question'
 import { Sign } from '../core/Sign'
 import { useSlide } from '../core/slide'
-import { spoken } from '@syntax-platform/course/parts/core/text'
+import { plain, spoken } from '@syntax-platform/course/parts/core/text'
 import { seedOf } from '../questions/seed'
 import { useHeldPiece, type Point } from './hand'
 import './match-pairs.css'
@@ -232,6 +233,8 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
     narrow: true,
   })
 
+  const wide = input.pairs.some(pair => Math.max(plain(pair.left).length, plain(pair.right).length) > 60)
+  const glad = useGlad(evaluation === 'correct')
   const reaching = held ?? armed
   const tile = (end: End, row: number) => {
     const look = lookOf(end)
@@ -244,7 +247,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
       <div
         key={end.id}
         className="sx-match-side sx-key-tile"
-        style={{ gridColumn: end.side === 'left' ? 1 : 2, gridRow: row + 1 }}
+        style={{ gridColumn: end.side === 'left' ? 1 : 2, gridRow: row + 1, '--row': row } as CSSProperties}
         data-side={end.side}
         data-id={end.id}
         data-look={look}
@@ -280,7 +283,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
   return (
     <div className="sx-match" data-testid="page-match-pairs">
       <Question text={input.prompt} />
-      <div className="sx-match-grid sx-part" ref={grid} data-holding={held ? '' : undefined} onKeyDown={onKeyDown}>
+      <div className="sx-match-grid sx-part" ref={grid} data-wide={wide || undefined} style={glad} data-holding={held ? '' : undefined} onKeyDown={onKeyDown}>
         <div className="sx-match-col" role="group" aria-label="Left side">{order.left.map((id, row) => tile({ side: 'left', id }, row))}</div>
         <div className="sx-match-col" role="group" aria-label="Right side">{order.right.map((id, row) => tile({ side: 'right', id }, row))}</div>
       </div>

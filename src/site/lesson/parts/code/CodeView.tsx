@@ -110,7 +110,7 @@ export function CodeView({ code, language, notes = [], opened = false, pageKeys 
     if (!pageKeys) return
     const listen = (event: KeyboardEvent) => {
       const target = event.target instanceof Element ? event.target : null
-      if (event.defaultPrevented || target?.closest('input, textarea, [contenteditable="true"], [role="menu"], [role="dialog"]')) return
+      if (event.defaultPrevented || root.current?.closest('[aria-hidden=true]') || target?.closest('input, textarea, [contenteditable="true"], [role="menu"], [role="dialog"]')) return
       onKeyNow.current(event)
     }
     window.addEventListener('keydown', listen)

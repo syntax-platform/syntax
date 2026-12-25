@@ -52,7 +52,12 @@ function impulse(ctx: BaseAudioContext): AudioBuffer {
   return buffer
 }
 
+/** One room for every sound that goes to the same place. Making its echo again for each press held the page up. */
+const rooms = new WeakMap<AudioNode, GainNode>()
+
 function bus(ctx: BaseAudioContext, destination: AudioNode): GainNode {
+  const made = rooms.get(destination)
+  if (made) return made
   const input = ctx.createGain()
   const filter = ctx.createBiquadFilter()
   filter.type = 'lowpass'
@@ -73,6 +78,7 @@ function bus(ctx: BaseAudioContext, destination: AudioNode): GainNode {
   reverb.connect(wet)
   wet.connect(master)
   master.connect(destination)
+  rooms.set(destination, input)
   return input
 }
 

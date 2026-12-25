@@ -33,11 +33,12 @@ export function cards(choices: readonly { label: string }[]): 'two' | 'three' | 
 
 /** What the box round the answers is given: whether they are cards, with the length of the longest word, so a phone can
  *  draw them as large as that word allows and never break it. In a list, whether all are short enough for the middle line. */
-export function pairing(choices: readonly { label: string }[]): { 'data-pair'?: 'two' | 'three'; 'data-middle'?: true; style?: CSSProperties } {
+export function pairing(choices: readonly { label: string }[]): { 'data-pair'?: 'two' | 'three'; 'data-count'?: number; 'data-middle'?: true; style?: CSSProperties } {
   const pair = cards(choices)
   if (!pair) return choices.every(({ label }) => drawn(label).length <= 34 && !label.includes('`')) ? { 'data-middle': true } : {}
   const longest = Math.max(1, ...choices.flatMap(choice => drawn(choice.label).split(/\s+/)).map(word => word.length))
-  return { 'data-pair': pair, style: { '--longest': longest } as CSSProperties }
+  const letters = Math.max(1, ...choices.map(choice => drawn(choice.label).length))
+  return { 'data-pair': pair, 'data-count': choices.length, style: { '--longest': longest, '--letters': letters } as CSSProperties }
 }
 
 export interface AnswerTileProps {

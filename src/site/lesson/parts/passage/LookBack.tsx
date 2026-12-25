@@ -167,7 +167,7 @@ export function useLookBack(pages: readonly PageDoc[] | undefined, page: PageDoc
   /** What was pressed goes away, so the keyboard goes on to the passage, or back to the question. */
   const stand = (on: boolean) => {
     flushSync(() => setChosen(on))
-    document.querySelector<HTMLElement>(on ? '.sx-passage-beside [data-open]' : '.sx-lesson-page .sx-question')?.focus({ preventScroll: true })
+    document.querySelector<HTMLElement>(on ? '.sx-passage-beside [data-open]' : '[data-stand=here] .sx-question')?.focus({ preventScroll: true })
   }
   const open = () => (roomy && !WIDE.has(page.kind) ? stand(true) : setSheetOn(pageKey))
   return {

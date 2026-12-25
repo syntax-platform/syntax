@@ -1,3 +1,4 @@
+import { typeOf } from '@syntax-platform/course'
 import { realCourses } from '../courses/realCourses'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -59,8 +60,8 @@ describe('F1 item 6: The Library and phone strip arrows', () => {
     const states = getVisibleStripStates(libCourses)
     expect(states).toEqual(['all', 'in-progress', 'not-started', 'finished'])
 
-    const subjects = new Set(all.map(c => c.subject))
-    expect([...subjects].sort()).toEqual(['Computing', 'Data', 'Math', 'Science'])
+    const types = new Set(all.map(c => typeOf(c.subject)))
+    expect([...types].sort()).toEqual(['Computing', 'Math', 'Science'])
   })
 
   it('keeps three long names whole on a course card', () => {

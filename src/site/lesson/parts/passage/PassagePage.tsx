@@ -38,6 +38,7 @@ export function PassagePage({ input, context }: { input: PassageInput; context: 
       // Several lessons can stand side by side in Create, and a key is for the one it is pressed in.
       const player = root.current?.closest('.sx-player')
       if (player && !player.contains(event.target as Node)) return
+      if (root.current?.closest('[aria-hidden=true]')) return
       if (!way || document.querySelector('[role="menu"], [role="dialog"]') || (event.target instanceof Element && event.target.closest(OVER))) return
       event.preventDefault()
       opened.turn(way)
