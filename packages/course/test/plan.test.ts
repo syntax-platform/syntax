@@ -132,12 +132,14 @@ it('puts right what a small AI gets wrong in the shape of a page', () => {
 it('mends a refused lesson from its changed pages alone', () => {
   const pages = [{ id: 'a', kind: 'choose-one', input: { prompt: 'One?', why: 'x' } }, { id: 'b', kind: 'text', input: { body: 'long' } }, { id: 'c', kind: 'text', input: { body: 'y' } }]
   const draft = { pages, words: [] }
-  expect(mendPages(draft, [{ id: 'a', kind: 'choose-one', input: { why: 'Because.' } }, { id: 'b', kind: 'fill-gaps', input: { text: '___' } }, { id: 'c', drop: true }]))
-    .toEqual([{ id: 'a', kind: 'choose-one', input: { prompt: 'One?', why: 'Because.' } }, { id: 'b', kind: 'fill-gaps', input: { text: '___' } }])
+  const mended = [{ id: 'a', kind: 'choose-one', input: { prompt: 'One?', why: 'Because.' } }, { kind: 'fill-gaps', input: { text: '___' } }]
+  expect(mendPages(draft, [{ at: 0, kind: 'choose-one', input: { why: 'Because.' } }, { at: 1, kind: 'fill-gaps', input: { text: '___' } }])).toEqual({ pages: [...mended, pages[2]], mended: true })
+  expect(mendPages(draft, [{ id: 'c', drop: true }])).toEqual({ pages: pages.slice(0, 2), mended: true })
+  expect(mendPages(draft, [{ at: 3, kind: 'text', input: {} }])).toEqual({ fix: expect.stringContaining('from 0 to 2') })
   // A lesson sent whole is that lesson, and so is one nothing was kept of.
-  expect(mendPages(draft, [{ kind: 'text', input: { body: 'new' } }])).toBeNull()
-  expect(mendPages(undefined, pages)).toBeNull()
-  expect(howToMend(pages, ['pages', 'pages[1].input.body'])).toContain('pages[1] is "b".')
+  expect(mendPages(draft, pages.map((page, at) => ({ at, ...page })))).toEqual({ pages, mended: false })
+  expect(mendPages(undefined, pages.slice(1))).toEqual({ pages: pages.slice(1), mended: false })
+  expect(howToMend([{ at: 'pages' }, { at: 'pages[1].input.body' }])).toContain('"at": 1.')
   expect(tidyPages([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['print', 'say'] } }])).toEqual([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['say'] } }])
 })
 

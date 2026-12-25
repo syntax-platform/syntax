@@ -87,7 +87,24 @@ it('takes an AI from its request to a finished course, telling it each next step
   assert.match(first.next!, /lessonId "keep-it-out"/)
   assert.ok(first.text.includes(first.next!))
   assert.deepEqual([first.card.active.lessonId, first.card.active.pageId], ['the-orange-bike', 'a'])
-  assert.match((await call('write_lesson', { courseId, lessonId: 'keep-it-out', pages: [shed('b'), steps, read('a'), shed('c'), shed('d')] })).text, /Every planned lesson is made/)
+
+  // A new chat knows the course and nothing else, and is told how to write the lesson that is left.
+  const later = await call('plan_course', { ...about, courseId })
+  assert.match(later.text, /1 of 2 lessons made\. Go on with it now/)
+  assert.match(later.text, /# Write this now\n\nLesson 2, "Keep It Out" \(lessonId "keep-it-out"\)/)
+  assert.ok(later.text.includes(`key "${key}"`), 'and how to plan other lessons in their place')
+
+  // Only the page that was refused is sent again.
+  const silent = ask('c')
+  const write = (pages: object[]) => call('write_lesson', { courseId, lessonId: 'keep-it-out', pages })
+  const refused = await write([shed('b'), steps, read('a'), silent, shed('d')])
+  assert.match(refused.text, /- pages\[3\]\.input.*only the pages that change, each with its number: "at": 3\./s)
+  assert.match((await write([shed('c')])).text, /Say which page each of these is/)
+  assert.match((await write([{ at: 5, ...shed('c') }])).text, /from 0 to 4/)
+  assert.match((await write([{ at: 3, ...shed('c') }])).text, /Every planned lesson is made/)
+  const { lessons } = (await t.call('GET', `/api/courses/${courseId}`, cat)).body.course
+  assert.deepEqual(lessons[1].pages.map((page: { id: string }) => page.id), ['b', 'steps', 'a', 'c', 'd'])
+  assert.equal(JSON.stringify(lessons).includes('"at"'), false)
   const { entries } = (await t.call('GET', `/api/courses/${courseId}/session`, cat)).body
   assert.ok(entries.some((entry: { kind: string; text: string }) => entry.kind === 'asked' && entry.text.includes('Why does my bike rust?')))
   await client.close()

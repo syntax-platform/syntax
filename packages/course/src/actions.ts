@@ -513,8 +513,8 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
   }
   if (name === 'write_lesson') {
     properties.pages = {
-      type: 'array', minItems: 1, description: 'The pages in order, 7 to 9. After a refusal, only the pages you change, each with its id.',
-      items: { type: 'object', required: ['kind', 'input'], properties: { id: { type: 'string', description: 'For a page you change.' }, kind: { type: 'string' }, before: { type: 'array', items: { type: 'object', description: BEFORE } }, input: { type: 'object', description: 'What this kind takes: plan_course showed each kind, and read_kind has the rest.' } } },
+      type: 'array', minItems: 1, description: 'The pages in order, 7 to 9. After a refusal, only the pages you change.',
+      items: { type: 'object', required: ['kind', 'input'], properties: { at: { type: 'integer', description: 'After a refusal only: its number.' }, kind: { type: 'string' }, before: { type: 'array', items: { type: 'object', description: BEFORE } }, input: { type: 'object', description: 'What this kind takes: plan_course showed each kind, and read_kind has the rest.' } } },
     }
   }
   if (name === 'create_course') {

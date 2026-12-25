@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import type { CourseDoc, LessonDoc, Problem } from '@syntax-platform/course'
-import { LESSON_PAGES, afterLesson, checkPlan, courseOf, howToMend, howToPlan, keyOf, lessonProblems, mendPages, nextLesson, planKept, tidyPages, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { afterLesson, checkPlan, courseOf, howToMend, howToPlan, keyOf, lessonProblems, mendPages, nextLesson, planGoesOn, planKept, tidyPages, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { applyCourseOps, checkWholeCourse, createCourse, kinds, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { coursePlans } from './db/schema.ts'
@@ -34,7 +34,7 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...inp
     const now = await courseNow(db, courseId, actor.id)
     if (!now.ok) return now
     const old = await planOf(db, courseId)
-    if (old && (now.course || old.ownerId === actor.id) && nextLesson(old.plan, now.course)) return { ok: true, courseId, text: planKept(old.plan, courseId, now.course, kinds) }
+    if (old && (now.course || old.ownerId === actor.id) && nextLesson(old.plan, now.course)) return { ok: true, courseId, text: planGoesOn(old.plan, courseId, now.course, kinds) }
   }
   // The teaching is in the first answer, and the key shows it was seen.
   if (!input.lessons?.length || input.key !== keyOf(input.subject)) {
@@ -111,11 +111,11 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   if (course?.lessons.some(lesson => lesson.id === lessonId)) return fail(422, `"${planned.name}" is written. Change its pages with edit_course.${next ? ` The next lesson is "${next.id}".` : ''}`)
   if (!Array.isArray(pages) || !pages.length) return fail(422, 'Send "pages": every page of this lesson, in order.')
   const draft = plan.drafts?.[lessonId]
-  const mended = mendPages(draft, pages)
-  if (draft && !mended && pages.length < LESSON_PAGES.least && pages.length < draft.pages.length) return fail(422, `Give each page the "id" of the one it changes: ${draft.pages.map(page => `"${page.id}"`).join(', ')}.`)
-  const words = mended ? [...draft!.words, ...sent] : sent
+  const whole = mendPages(draft, pages)
+  if ('fix' in whole) return fail(422, `Nothing was saved. ${whole.fix}`)
+  const words = whole.mended ? [...draft!.words.filter(old => !sent.some(({ word }) => word === old.word)), ...sent] : sent
 
-  const lesson = { id: lessonId, name: planned.name, pages: tidyPages(mended ?? pages) as LessonDoc['pages'] }
+  const lesson = { id: lessonId, name: planned.name, pages: tidyPages(whole.pages) as LessonDoc['pages'] }
   // Everything at once: what is wrong inside a page, and what is wrong with it as a lesson, so one more try is enough.
   const readable = lesson.pages.every(page => page?.input && typeof page.input === 'object')
   const poor = [...(readable ? lessonProblems(plan, course, lesson, words) : []), ...checkWholeCourse(courseOf(plan, [lesson]), actor).problems]
@@ -131,7 +131,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     if (readable) await changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: { pages: lesson.pages as unknown as Record<string, unknown>[], words } } }))
     // Where a problem is, as the one who wrote the lesson knows it.
     const problems = saved.problems.map(problem => ({ ...problem, at: here(problem.at) }))
-    return { ...saved, problems, next: readable ? howToMend(lesson.pages, problems.map(problem => problem.at)) : 'Nothing was saved. Every page needs "kind" and "input". Send the whole lesson again.' }
+    return { ...saved, problems, next: readable ? howToMend(problems) : 'Nothing was saved. Every page needs "kind" and "input". Send the whole lesson again.' }
   }
   if (words.length || draft) await changePlan(db, courseId, ({ drafts, ...now }) => {
     const { [lessonId]: _, ...others } = drafts ?? {}

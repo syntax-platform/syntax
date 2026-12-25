@@ -98,7 +98,7 @@ const EXAMPLE = {
 /** The answer when the request leaves open what would change the course. It holds no teaching, so there is nothing to
  *  go on with but the question; "ready" always goes on, so nobody is asked twice or kept from beginning. */
 export const askFirst = () => [
-  'Nothing is planned yet, because the person has not said enough. Ask them first.',
+  'Nothing is planned yet. If the person has answered a question of yours in this chat, do not ask again: call plan_course now with request "ready". If not, ask them first.',
   part('Ask'),
   'When they have replied, call plan_course again with request "ready", and put what they said in "learner".',
 ].join('\n\n')
@@ -225,25 +225,36 @@ export function tidyPages(pages: unknown): unknown {
 }
 
 type Draft = NonNullable<Plan['drafts']>[string]
-/** A refused lesson with the pages sent now put into it: each names the page it changes, and brings only what differs.
- *  Null when what was sent is a lesson of its own. */
-export function mendPages(draft: Draft | undefined, sent: unknown[]): Draft['pages'] | null {
-  if (!draft) return null
-  const changes = new Map(sent.map(page => [(page as { id?: unknown } | null)?.id, page as Record<string, any>]))
-  if (changes.size !== sent.length || ![...changes.keys()].every(id => draft.pages.some(page => page.id === id))) return null
-  return draft.pages.filter(page => !changes.get(page.id)?.drop).map(page => {
-    const change = changes.get(page.id)
-    if (!change) return page
-    if (change.kind && change.kind !== page.kind) return change
-    return { ...page, ...change, input: { ...page.input as object, ...change.input } }
+/** The whole lesson, when only what changed since its refusal was sent: each page says "at", its number in the refusal,
+ *  and brings the fields that differ. `fix` when it is not plain which pages are meant. */
+export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): { pages: unknown[]; mended: boolean } | { fix: string } {
+  const changes = sent.map(page => {
+    if (!page || typeof page !== 'object') return { page }
+    const { at, ...rest } = page as Record<string, any>
+    const n = at === undefined ? draft?.pages.findIndex(one => one.id === rest.id) ?? -1 : Number(at)
+    return { page: rest as Record<string, any>, n, said: at !== undefined }
   })
+  const whole = { pages: changes.map(({ page }) => page), mended: false }
+  if (!draft || sent.length >= draft.pages.length) return whole
+  if (!changes.every(({ n = -1 }) => n >= 0 && n in draft.pages)) {
+    if (!changes.some(({ said }) => said) && sent.length * 2 > draft.pages.length) return whole
+    return { fix: `Say which page each of these is, with "at", a number from 0 to ${draft.pages.length - 1}. Or send the whole lesson without it.` }
+  }
+  const byNumber = new Map(changes.map(({ n, page }) => [n, page as Record<string, any>]))
+  const pages = draft.pages.flatMap((page, n) => {
+    const change = byNumber.get(n)
+    if (!change) return [page]
+    if (change.drop) return []
+    return [change.kind && change.kind !== page.kind ? change : { ...page, ...change, input: { ...page.input as object, ...change.input } }]
+  })
+  return { pages, mended: true }
 }
 
-/** How a refused lesson is mended. `at`: where its problems are, like "pages[2].input.why". */
-export function howToMend(pages: readonly { id?: unknown }[], at: readonly string[]): string {
-  const wrong = [...new Set(at.map(one => /^pages\[(\d+)\]/.exec(one)?.[1]).filter(n => n !== undefined))].map(Number).sort((a, b) => a - b)
-  const named = (wrong.length ? wrong : pages.map((_, n) => n)).map(n => `pages[${n}] is "${pages[n]?.id}"`).join(', ')
-  return `It is not in the course yet, but Syntax kept what you sent. Call write_lesson again with ONLY the pages you change: each with its "id", its "kind", and in "input" the fields that change. ${named}. { "id": "...", "drop": true } takes a page out. Only when a page must be added, send the whole lesson.`
+/** What to send after a refusal. A weak AI counts pages from 1, so the number is given as it must be sent. */
+export function howToMend(problems: readonly { at: string }[]): string {
+  const numbers = [...new Set(problems.flatMap(({ at }) => /^pages\[(\d+)\]/.exec(at)?.[1] ?? []))]
+  const which = numbers.length ? `, each with its number: ${numbers.map(n => `"at": ${n}`).join(', ')}` : ', each with "at": its number, counted from 0'
+  return `The course is as it was. Call write_lesson again with only the pages that change${which}. In "input" send only the fields that change; the rest is kept. "drop": true takes a page out. To add pages, send the whole lesson.`
 }
 
 export const lessonFixes = {
@@ -371,11 +382,24 @@ const briefOf = (plan: Plan, lesson: Plan['lessons'][number], number: number) =>
   ...(lesson.source ? [`Read ${lesson.source} first, if you can open it, for the facts. Use your own words.`] : []),
 ].join('\n')
 
+/** "3 of 8" */
+const madeOf = (plan: Plan, course: Pick<CourseDoc, 'lessons'> | null) =>
+  `${plan.lessons.filter(lesson => course?.lessons.some(made => made.id === lesson.id)).length} of ${plan.lessons.length}`
+
+const KEEP_GOING = 'Write the lessons one at a time with write_lesson, starting now. Do not stop, ask or report until the last is made; each one shows in Syntax as it is saved.'
+
 /** The answer to a plan that was kept: how a page is written, and the first lesson. */
-export function planKept(plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'> | null, kinds: KindRegistry): string {
+export const planKept = (plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'> | null, kinds: KindRegistry): string =>
+  howToWrite(plan, course, kinds, `The plan is saved: "${plan.name}", ${plan.lessons.length} lessons, courseId "${courseId}". ${KEEP_GOING}`)
+
+/** The answer in a new chat about a course whose plan is not finished: all it takes to write the next lesson. */
+export const planGoesOn = (plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'> | null, kinds: KindRegistry): string =>
+  howToWrite(plan, course, kinds, `This course has a plan: "${plan.name}", courseId "${courseId}", ${madeOf(plan, course)} lessons made. Go on with it now; there is nothing to read or plan again. ${KEEP_GOING} Only if the person wants other lessons than the ones left, call plan_course with this courseId, key "${keyOf(plan.subject)}", name, goal and the new lessons.`)
+
+function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, kinds: KindRegistry, start: string): string {
   const next = nextLesson(plan, course)
   return [
-    `The plan is saved: "${plan.name}", ${plan.lessons.length} lessons, courseId "${courseId}". Write the lessons one at a time with write_lesson, starting now. Do not stop, ask or report until the last is made; each one shows in Syntax as it is saved.`,
+    start,
     part('Write'),
     `# The kinds of page\n\n${kindsText(kinds, plan.subject)}\n\nAbove any page that asks, "before" shows something: [{ "text": "..." }] or [{ "figure": { "type": "code", "language": "java", "code": "..." } }] or [{ "figure": { "type": "bars", "title": "...", "bars": [{ "label": "...", "value": 3 }] } }]. It stands beside "input", not inside it.`,
     `# One whole lesson\n\nThis is how good a lesson should be. Take its shape and its care, not its words.\n\n${JSON.stringify(EXAMPLE_LESSONS[plan.subject])}`,
@@ -388,7 +412,7 @@ export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc
   const next = nextLesson(plan, course)
   const made = course.lessons
   if (next) {
-    return `${plan.lessons.filter(lesson => made.some(one => one.id === lesson.id)).length} of ${plan.lessons.length} lessons made. Write the next one now, without stopping, with write_lesson and courseId "${courseId}".\n\n${briefOf(plan, next, made.length + 1)}\n\nOpen on the move they learned last, and add this one to it. Try, name it, again a step harder, last where the trap wins; other kinds of page than last time.`
+    return `${madeOf(plan, course)} lessons made. Write the next one now, without stopping, with write_lesson and courseId "${courseId}".\n\n${briefOf(plan, next, made.length + 1)}\n\nOpen on the move they learned last, and add this one to it. Try, name it, again a step harder, last where the trap wins; other kinds of page than last time.`
   }
   return [
     `Every planned lesson is made. The courseId is "${courseId}".`,
