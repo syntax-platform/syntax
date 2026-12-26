@@ -19,8 +19,8 @@
 // decimal can only ever show a difference (a gap far beyond rounding), never prove "the same".
 import { add, asRatio, equal, exactOf, inv, isNought, mul, neg, NotExact, pow, ratio, ratioOfDecimal, sqrt, sub, decimalOfExact } from './exact.js'
 import type { Exact, Ratio } from './exact.js'
-import { DIVIDE, TIMES, isBox, isLetter } from './entry.js'
-import type { Item, Row } from './entry.js'
+import { DIVIDE, TIMES, isBox, isFn, isLetter } from './entry.js'
+import type { FnBox, Item, Row } from './entry.js'
 
 // ---- Reading an entry as maths ---------------------------------------------------------------
 
@@ -34,6 +34,9 @@ export type Node =
   | { t: 'div'; a: Node; b: Node; how: 'sign' | 'box' }
   | { t: 'pow'; a: Node; b: Node }
   | { t: 'root'; a: Node }
+  /** Of an angle in degrees, or the angle in degrees. */
+  | { t: 'fn'; name: FnBox; a: Node }
+  | { t: 'pi' }
   | { t: 'group'; a: Node }
 
 /** Why an entry does not read as one piece of maths. Each comes with the sentence a learner reads. */
@@ -90,6 +93,8 @@ type Token =
   | { k: 'fraction'; top: Row; bottom: Row }
   | { k: 'power'; raised: Row }
   | { k: 'root'; inside: Row }
+  | { k: 'fn'; name: FnBox; inside: Row }
+  | { k: 'pi' }
 
 function tokens(row: Row): Token[] {
   const out: Token[] = []
@@ -100,6 +105,7 @@ function tokens(row: Row): Token[] {
       if (item.rows.some(r => r.length === 0)) throw new Stop('blank-part')
       if (item.box === 'fraction') out.push({ k: 'fraction', top: item.rows[0]!, bottom: item.rows[1]! })
       else if (item.box === 'power') out.push({ k: 'power', raised: item.rows[0]! })
+      else if (isFn(item)) out.push({ k: 'fn', name: item.box, inside: item.rows[0]! })
       else out.push({ k: 'root', inside: item.rows[0]! })
       i++
       continue
@@ -111,7 +117,8 @@ function tokens(row: Row): Token[] {
       out.push({ k: 'num', text })
       continue
     }
-    if (isLetter(item)) out.push({ k: 'letter', name: item })
+    if (item === 'π') out.push({ k: 'pi' })
+    else if (isLetter(item)) out.push({ k: 'letter', name: item })
     else if (item === '(') out.push({ k: 'open' })
     else if (item === ')') out.push({ k: 'close' })
     else out.push({ k: 'sign', c: item })
@@ -148,7 +155,7 @@ function readRow(row: Row): Node {
         node = t.c === TIMES ? { t: 'mul', a: node, b, how: 'sign' } : { t: 'div', a: node, b, how: 'sign' }
         continue
       }
-      if (t && (t.k === 'num' || t.k === 'letter' || t.k === 'open' || t.k === 'fraction' || t.k === 'root')) {
+      if (t && (t.k === 'num' || t.k === 'letter' || t.k === 'open' || t.k === 'fraction' || t.k === 'root' || t.k === 'fn' || t.k === 'pi')) {
         // Written side by side: a product. A number may lead, never follow.
         const before = list[at - 1]!
         if (t.k === 'num') throw new Stop('number-after-value')
@@ -187,6 +194,8 @@ function readRow(row: Row): Node {
       case 'letter': return { t: 'letter', name: t.name }
       case 'fraction': return { t: 'div', a: readRow(t.top), b: readRow(t.bottom), how: 'box' }
       case 'root': return { t: 'root', a: readRow(t.inside) }
+      case 'fn': return { t: 'fn', name: t.name, a: readRow(t.inside) }
+      case 'pi': return { t: 'pi' }
       case 'open': {
         if (peek()?.k === 'close') throw new Stop('empty-brackets')
         const inner = sum()
@@ -259,6 +268,11 @@ export function valueAt(node: Node, at: Point): Value {
       return n < 0 ? NONE : asDecimal(Math.sqrt(n))
     }
     case 'pow': return power(valueAt(node.a, at), valueAt(node.b, at))
+    case 'pi': return asDecimal(Math.PI)
+    case 'fn': {
+      const a = valueAt(node.a, at)
+      return a.is === 'none' ? NONE : asDecimal(ofAngle(node.name, decimalOf(a)))
+    }
     default: {
       const a = valueAt(node.a, at)
       const b = valueAt(node.b, at)
@@ -280,6 +294,15 @@ export function valueAt(node: Node, at: Point): Value {
       return asDecimal(node.t === 'add' ? x + y : node.t === 'sub' ? x - y : node.t === 'mul' ? x * y : x / y)
     }
   }
+}
+
+/** In degrees, with the angles whose value is known held to it: sin 180 is 0, and tan 90 has none. */
+function ofAngle(name: FnBox, n: number): number {
+  const rad = (n * Math.PI) / 180, clean = (x: number) => (Math.abs(x) < 1e-15 * Math.max(1, Math.abs(n)) ? 0 : x)
+  if (name === 'sin') return clean(Math.sin(rad))
+  if (name === 'cos') return clean(Math.cos(rad))
+  if (name === 'tan') return clean(Math.cos(rad)) === 0 ? NaN : clean(Math.tan(rad))
+  return ((name === 'asin' ? Math.asin(n) : name === 'acos' ? Math.acos(n) : Math.atan(n)) * 180) / Math.PI
 }
 
 function power(a: Value, b: Value): Value {
@@ -330,7 +353,8 @@ export function degrees(node: Node): Degrees | null {
     return out
   }
   switch (node.t) {
-    case 'num': return new Map()
+    case 'num': case 'pi': return new Map()
+    case 'fn': return lettersOf(node.a).length ? null : new Map()
     case 'letter': return new Map([[node.name, { top: 1, bottom: 0 }]])
     case 'group': case 'neg': case 'plus': return degrees(node.a)
     case 'root': return lettersOf(node.a).length ? null : new Map()
@@ -543,7 +567,7 @@ function holes(mine: Node, theirs: Node, letters: string[]): Hole[] {
 // ---- Forms -----------------------------------------------------------------------------------
 
 /** How the answer must be written, on top of meaning the same. */
-export type Form = 'any' | 'number' | 'fraction' | 'decimal' | 'expanded' | 'factored'
+export type Form = 'any' | 'number' | 'fraction' | 'decimal' | 'rounded' | 'expanded' | 'factored'
 
 const bare = (n: Node): Node => (n.t === 'group' || n.t === 'plus' ? bare(n.a) : n)
 const isWhole = (n: Node) => n.t === 'num' && !n.text.includes('.')
@@ -557,7 +581,7 @@ function plainNumber(n: Node): boolean {
 /** Whether a piece is written in the form asked for. Null when it is; otherwise what is missing, as a sentence. */
 export function formTrouble(form: Form, n: Node): string | null {
   switch (form) {
-    case 'any': return null
+    case 'any': case 'rounded': return null
     case 'number': return plainNumber(n) ? null : 'It is equal to the answer, but the question asks for one number, worked out.'
     case 'decimal': return (n.t === 'neg' ? n.a : n).t === 'num' ? null : 'It is equal to the answer, but the question asks for it as a decimal.'
     case 'fraction': {

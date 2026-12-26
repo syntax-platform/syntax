@@ -338,6 +338,9 @@ export const nextLesson = (plan: Plan, course: Pick<CourseDoc, 'lessons'> | null
 // What a weak AI gets wrong in the shape of a page although what it means is plain, put right instead of refused.
 /** Only numbers, so the answer is one: "20 \\times 3", "\\frac{3}{4}". */
 const IS_SUM = /^(?:\\(?:times|div|cdot|d?frac|left|right)|[\d\s.,+*/(){}-])+$/
+/** A sine, a cosine, a tangent or π never comes out whole, so its answer is rounded whatever form was asked for. */
+const NEEDS_ROUNDING = /(?:sin|cos|tan)(?![a-z])|\\pi(?![a-z])|π|\bpi\b/
+const ANGLES = /\b(?:trig\w*|sines?|cosines?|tangents?|soh|pythag\w*|hypotenuse|right(?:-angled)? triangles?|circles?|circumference|cylinders?|cones?|spheres?|elevation)\b/i
 const SAME_FORM: Record<string, string> = { expression: 'any', simplified: 'any', factorised: 'factored', factorized: 'factored', integer: 'number' }
 /** Where the people in a puzzle are made up, so its clues say who came first. */
 const PUZZLES = /\b(?:logic|puzzles?|riddles?|clues?|deduction)\b/i
@@ -454,7 +457,8 @@ export function tidyPages(sent: unknown, topic = ''): unknown {
     if (tidy.kind === 'change-and-see') tidy.input = goalSaid(widened(tidy.input, JSON.stringify(tidy.before ?? '')))
     if (tidy.kind === 'keypad' && tidy.input) {
       const { form, sameAs } = tidy.input
-      if (form in SAME_FORM) tidy.input = { ...tidy.input, form: SAME_FORM[form] }
+      if ((form === undefined || form === 'number' || form === 'decimal' || form === 'any') && (NEEDS_ROUNDING.test(String(sameAs)) || Number.isInteger(tidy.input.to))) tidy.input = { ...tidy.input, form: 'rounded' }
+      else if (form in SAME_FORM) tidy.input = { ...tidy.input, form: SAME_FORM[form] }
       else if (form === undefined && IS_SUM.test(String(sameAs ?? 'x'))) tidy.input = { ...tidy.input, form: 'number' }
     }
     // An empty reply is one that was not written. The checks then say which mistakes have none.
@@ -983,6 +987,7 @@ const SITES = /\bhtml|\bcss\b|\bweb ?(?:page|site|dev)/i
 /** Taught in maths first. */
 const drawsIn = (way: Way, kinds: KindRegistry) => way === 'maths' && !!kinds.get('take-hold')
 
+const ROUNDED_PAGE = { prompt: 'A 12 m wire runs from the top of a pole to the ground and makes an angle of 35° with the ground. How tall is the pole?', sameAs: '12 \\sin(35^\\circ)', form: 'rounded', to: 1, after: '\\text{m}', whyRight: 'The pole is opposite the angle and the wire is the hypotenuse, so $\\sin(35^\\circ) = \\frac{h}{12}$.' }
 /** The kinds of page. The whole lesson beneath shows most of them in use, so only the others bring an example. */
 function kindsText(kinds: KindRegistry, { subject, topic, ...plan }: Plan): string {
   const way = wayOf(subject, topic)
@@ -993,6 +998,7 @@ function kindsText(kinds: KindRegistry, { subject, topic, ...plan }: Plan): stri
     if (kind === 'change-and-see' && CHANCES.test(topic)) return `${line}. play tries a chance out 20 times\n  ${shownPage(kind, CHANCE_PAGE)}`
     if (kind === 'write-code' && !PROGRAMS.test(topic)) return `- ${kind}: ${WRITES_SITE}\n  ${shownPage(kind, SITE_PAGE)}`
     if (kind === 'write-code') return `${line}\n  ${shownPage(kind, /python/i.test(topic) ? ASKING_PAGE : PROGRAM_PAGE)}`
+    if (kind === 'keypad' && ANGLES.test(topic)) return `${line}. A length or an angle that does not come out whole: write the calculation, in degrees, and Syntax works it out, takes the calculation or the number, and names the usual slips\n  ${shownPage(kind, ROUNDED_PAGE)}`
     if (kind === 'keypad' && way === 'maths' && DRAWN.test(topic)) return `${line} or an expression. Where it must be written one way, form: 'factored', 'expanded' or 'fraction'`
     if (shown.has(kind) || TOLD.includes(kind)) return line
     if (LOOKED_UP[way]?.includes(kind)) return `${line}. Call read_kind before you use it`

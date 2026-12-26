@@ -69,6 +69,17 @@ const CHANCE = {
 /** Answers are worked out where courses are made, which a browser cannot do. */
 const PRINTS_22 = { target: ['2', '2'], shown: ['2', '2'], letters: [], pad: 'numbers' }
 
+const POLE = { prompt: 'A 12 m wire runs from the top of a pole to the ground.\nHow tall is the pole?', before: 'h =', after: '\\text{m}', sameAs: '12 \\sin(35^\\circ)', form: 'rounded', to: 1, mistakes: [], whyRight: 'The pole is opposite the angle, so $\\sin(35^\\circ) = \\frac{h}{12}$.',
+  worked: { target: ['1', '2', { box: 'sin', rows: [['3', '5']] }], shown: ['1', '2', { box: 'sin', rows: [['3', '5']] }], letters: [], pad: 'calculator', extra: ['sin', 'cos', 'tan', 'asin', 'acos', 'atan'] } }
+const POLE_DRAWN: Extract<NonNullable<PageDoc['before']>[number], { figure: unknown }>['figure'] = { type: 'drawing', says: 'A right triangle: the ground, the pole h, and a wire of 12 metres that makes 35 degrees with the ground.', values: {}, draw: [
+  { type: 'line', from: [0, 0], to: ['12 * cos(35)', 0] },
+  { type: 'line', from: ['12 * cos(35)', 0], to: ['12 * cos(35)', '12 * sin(35)'], name: 'h', color: 'blue' },
+  { type: 'line', from: [0, 0], to: ['12 * cos(35)', '12 * sin(35)'], name: '12 m' },
+  { type: 'angle', at: [0, 0], from: 0, to: 35 }, { type: 'angle', at: ['12 * cos(35)', 0], from: 90, to: 180 },
+] }
+const RUG = { prompt: 'A round rug has a radius of 4 m.\nHow many square metres of floor does it cover?', sameAs: '\\pi \\times 4^2', form: 'rounded', to: 1, mistakes: [],
+  worked: { target: ['π', '×', '4', { box: 'power', rows: [['2']] }], shown: ['π', '×', '4', { box: 'power', rows: [['2']] }], letters: [], pad: 'calculator', extra: ['pi'] } }
+
 const LOOP_SAID: PageDoc = {
   id: 'run-said', kind: 'text',
   before: [{ figure: { type: 'program', language: 'python', code: 'height = 0\nfor turn in range(10):\n    height = height + 5\n    print(height)' } }],
@@ -162,6 +173,8 @@ function types(): Type[] {
       ],
       why: '25 is more than 20, so Free delivery shows. The last line runs too.',
     } } },
+    { id: 'rounded', name: 'Work Out a Side', page: { id: 'rounded', kind: 'keypad', before: [{ figure: POLE_DRAWN }], input: POLE }, answers: { chosen: held(typed(POLE as unknown as KeypadInput, ['1', '2'])), right: right(typed(POLE as unknown as KeypadInput, POLE.worked.shown as string[])), wrong: wrong(typed(POLE as unknown as KeypadInput, ['9', '.', '8'])) } },
+    { id: 'rounded-circle', name: 'Work Out an Area', page: { id: 'rounded-circle', kind: 'keypad', input: RUG }, answers: { chosen: held(typed(RUG as unknown as KeypadInput, ['5'])), right: right(typed(RUG as unknown as KeypadInput, RUG.worked.shown as string[])), wrong: wrong(typed(RUG as unknown as KeypadInput, ['1', '6'])) } },
     { id: 'asked-number', name: 'Ask for the Number a Program Prints', page: { id: 'asked-number', kind: 'keypad', before: [{ text: '`else` is for every other time.' }, { figure: { type: 'program', language: 'python', code: 'total = 18\nif total > 20:\n    fee = 0\nelse:\n    fee = 4\nprint(total + fee)' } }], input: {
       prompt: 'What number does this print?', sameAs: '22', form: 'number', worked: PRINTS_22,
       mistakes: [{ entry: '18', say: 'You added no fee. Is 18 more than 20?' }, { entry: '4', say: 'That is the fee alone. What does `print` add to it?' }],

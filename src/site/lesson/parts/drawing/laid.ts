@@ -29,7 +29,7 @@ export function lay(things: readonly Placed[], worth: Worth, ground = FLAT, key 
   })
 }
 
-export interface Look { wide: number; phone: boolean; number: number; object: number; /** A key stands on a ruler, and its numbers stand lower for it. */ low: boolean }
+export interface Look { wide: number; phone: boolean; number: number; object: number; /** A key stands on a ruler, and its numbers stand lower for it. */ low: boolean; /** A figure with its sizes written on it: its numbers are what is read, so they are large and it stays small. */ most?: number }
 export const lookOf = (w: number, low: boolean): Look => { const phone = w < 560; return { wide: w, phone, number: phone ? 18 : 22, object: phone ? 56 : 80, low } }
 
 /** A point of the drawing with the room in pixels that is needed round it. */
@@ -56,6 +56,11 @@ function marksOf({ thing, ground }: Laid, worth: Worth, look: Look): Mark[] {
     case 'line': case 'arrow': {
       // Pulled both ways, it has the number of each step outside its corner.
       const steps = Array.isArray(thing.hold)
+      if (look.most && thing.name) {
+        // Its name stands outside it, half way.
+        const [[ax, ay], [bx, by]] = [at(thing.from), at(thing.to)]
+        return [mark([ax, ay], 10), mark([bx, by], 10), mark([(ax + bx) / 2, (ay + by) / 2], wideOf(thing.name, number) + number * 0.7, number * 1.5)]
+      }
       return [steps ? mark(at(thing.from), 10, number * 1.6) : mark(at(thing.from), 10), steps ? mark(at(thing.to), Math.max(grip, number * 1.9), grip) : mark(at(thing.to), Math.max(grip, 10))]
     }
     case 'angle': {
@@ -139,6 +144,7 @@ export function frameOf(things: readonly Placed[], picture: Picture, w: number, 
     if (b.y - a.y > 1e-9) scale = Math.min(scale, (tall - a.b - b.t) / (b.y - a.y))
   }
   if (!Number.isFinite(scale)) scale = 1
+  if (look.most) scale = Math.min(scale, look.most / Math.max(1e-9, ...outer.flatMap(a => outer.map(b => Math.max(b.x - a.x, b.y - a.y)))))
   scale = Math.max(scale, 1e-4)
   const left = Math.min(...marks.map(one => one.x * scale - one.l)), right = Math.max(...marks.map(one => one.x * scale + one.r))
   const low = Math.min(...marks.map(one => one.y * scale - one.b)), high = Math.max(...marks.map(one => one.y * scale + one.t))
@@ -148,8 +154,14 @@ export function frameOf(things: readonly Placed[], picture: Picture, w: number, 
 /** How a scene of these things is drawn at a width. */
 export function lookFor(things: readonly Placed[], w: number): Look {
   const all = [...partsOf(things)]
-  return lookOf(w, all.some(thing => thing.type === 'ruler') && all.some(thing => thing.type !== 'thing' && 'hold' in thing && thing.hold))
+  const look = lookOf(w, all.some(thing => thing.type === 'ruler') && all.some(thing => thing.type !== 'thing' && 'hold' in thing && thing.hold))
+  if (!isFigure(all)) return look
+  const number = look.phone ? 23 : 30
+  return { ...look, number, most: number * (look.phone ? 12 : 15) }
 }
+/** Lines and angles with their sizes, and nothing to pull, tap or measure by. */
+const isFigure = (all: readonly { type: string; hold?: unknown }[]) => all.filter(({ type }) => type === 'line').length >= 3 && all.some(({ type }) => type === 'angle')
+  && all.every(thing => ['line', 'angle', 'words', 'point', 'shape'].includes(thing.type) && !('hold' in thing && thing.hold))
 
 /** The height a scene can use at a width. More would stand empty over and under it. */
 export function tallestOf(things: readonly Placed[], picture: Picture, w: number): number {

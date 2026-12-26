@@ -7,6 +7,9 @@
 .sx-answer-line { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; min-width: 0; min-height: calc(76px - var(--lesson-less, 0px) * 1.4); padding: calc(10px - var(--lesson-less, 0px) * 0.4) 14px; border: 2px solid var(--edge); border-radius: 12px; font-size: 20px; line-height: 28px; }
 .sx-answer-side { flex: none; max-width: 100%; white-space: nowrap; }
 
+/* What a calculation comes to, or the places to round to. It has its line from the start, so nothing moves. */
+.sx-answer-about { flex: 0 0 100%; color: var(--ink-2); font-size: 19px; line-height: 24px; font-weight: 500; text-align: center; font-variant-numeric: tabular-nums; }
+
 /* The slot grows with what is written in it. */
 .sx-keypad-slot { position: relative; box-sizing: border-box; flex: 0 1 auto; min-width: 48px; max-width: 100%; height: 48px; display: flex; align-items: center; padding: 0 10px; border: 2px solid var(--accent); border-radius: 7px; background: var(--sx-tile-face); cursor: text; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: border-color var(--mid) var(--ease), background-color var(--mid) var(--ease); }
 .sx-keypad-slot::before { content: ''; position: absolute; inset: -14px -24px; }
@@ -48,6 +51,8 @@
 .sx-pad-key .katex { font-size: 1.1em; }
 .sx-pad-key svg { max-height: 24px; }
 .sx-pad-key-sign { font-size: 22px; line-height: 1; }
+.sx-pad-key-word { font-size: 17px; }
+.sx-pad-key-word sup { font-size: .62em; line-height: 0; }
 .sx-pad-key[data-sort="sign"], .sx-pad-key[data-press="."] { background: var(--pad-sign); }
 .sx-pad-row[data-head] > .sx-pad-key { flex: 0 0 48px; height: 36px; background: color-mix(in srgb, var(--pad-key) 62%, var(--pad)); }
 :root:not([data-theme='dark']) .sx-pad-row[data-head] > .sx-pad-key { background: #f3f6ff; }
@@ -69,3 +74,14 @@
 
 /* The old answer after Try Again: the next key takes its place. */
 .sx-keypad-slot[data-chosen] .sx-keypad-slot-maths { border-radius: 6px; background: color-mix(in srgb, var(--accent) 22%, transparent); }
+
+/* Seven keys side by side stand a little closer on a phone. */
+@media (max-width: 639px) { .sx-keypad[data-pad="calculator"] .sx-pad { padding-inline: 10px; } .sx-keypad[data-pad="calculator"] .sx-pad-row { gap: 6px; } .sx-keypad[data-pad="calculator"] .sx-pad-key-word { font-size: 16px; } }
+@media (max-width: 639px) and (max-height: 740px) {
+  .sx-keypad[data-pad="calculator"] .sx-pad-key { height: 35px; }
+  .sx-keypad[data-pad="calculator"] .sx-pad-row[data-head] { padding-bottom: 5px; }
+  .sx-keypad[data-pad="calculator"] .sx-pad-row[data-head] > .sx-pad-key { height: 30px; }
+  .sx-keypad[data-pad="calculator"] .sx-pad { gap: 6px; padding-block: 6px 8px; }
+  .sx-keypad[data-pad="calculator"] .sx-answer-line { gap: 2px 10px; min-height: 0; padding-block: 5px; }
+  .sx-keypad[data-pad="calculator"] .sx-answer-about { font-size: 16px; line-height: 20px; }
+}

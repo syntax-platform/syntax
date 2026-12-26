@@ -112,6 +112,32 @@ export const examples: Example[] = [
     },
   },
   {
+    id: 'pole',
+    title: 'A side worked out with sine',
+    shows: 'A rounded answer on the calculator pad. The calculation is right, and so is the number to one decimal place; a calculator in radians and cosine for sine are named without the author.',
+    input: {
+      prompt: 'A 12 m wire runs from the top of a pole to the ground and makes an angle of 35° with the ground. How tall is the pole?',
+      before: 'h =',
+      after: '\\text{m}',
+      sameAs: '12 \\sin(35^\\circ)',
+      form: 'rounded',
+      to: 1,
+      whyRight: 'The pole is opposite the angle and the wire is the hypotenuse, so $\\sin(35^\\circ) = \\frac{h}{12}$.',
+    },
+  },
+  {
+    id: 'ramp-angle',
+    title: 'An angle from two sides',
+    shows: 'The inverse keys, and an answer to the nearest whole number.',
+    input: {
+      prompt: 'A ramp rises 1.5 m over 8 m of ground. What angle does it make with the ground, to the nearest degree?',
+      after: '^{\\circ}',
+      sameAs: '\\tan^{-1}(\\frac{1.5}{8})',
+      form: 'rounded',
+      to: 0,
+    },
+  },
+  {
     id: 'typed-answer',
     title: 'Author mistake: the answer typed in',
     shows: 'An author who types the answer is told that this kind takes none, and what to write in its place.',
@@ -146,7 +172,7 @@ export const examples: Example[] = [
   {
     id: 'no-key',
     title: 'Author mistake: maths the keypad cannot type',
-    shows: 'Pi is not on the keypad, so a question whose answer needs it is refused, with what to do instead.',
+    shows: 'A question with pi and a letter has no number to round to, so it is refused, with what to do instead.',
     input: {
       prompt: 'Our round rug has a radius of $r$ metres. How many square metres of floor does it cover?',
       sameAs: '\\pi r^2',

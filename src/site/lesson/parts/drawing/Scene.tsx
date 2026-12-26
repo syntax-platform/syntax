@@ -81,6 +81,13 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
   }
   let now: object = things
   const say = (id: string, text: string, spots: Spot[], color: string, looks?: string, size = looks?.startsWith('d-value') ? style.number * 1.45 : style.number) => labels.push({ label: { id, text, size, spots }, color, look: looks, part: now })
+  /** Close to a side of a figure, whichever way that side lies: its words clear the line by the same little room. */
+  const alongside = (a: Point, b: Point, text: string): Spot[] => {
+    const long = Math.hypot(b.x - a.x, b.y - a.y) || 1
+    const [nx, ny] = [(b.y - a.y) / long, -(b.x - a.x) / long]
+    const far = Math.abs(nx) * text.length * style.number * 0.28 + Math.abs(ny) * style.number * 0.42 + style.number * 0.38
+    return [0.5, 0.42, 0.58, 0.32, 0.68].flatMap((part, i) => [1, -1].map(side => ({ x: a.x + (b.x - a.x) * part + nx * far * side, y: a.y + (b.y - a.y) * part + ny * far * side, anchor: 'middle' as const, cost: i * 1.5 })))
+  }
   const beside = (a: Point, b: Point, far = style.number * 0.95): Spot[] => {
     const long = Math.hypot(b.x - a.x, b.y - a.y) || 1
     const [nx, ny] = [(b.y - a.y) / long, -(b.x - a.x) / long]
@@ -207,7 +214,10 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
           alongLine(a, b)
           push(lines, <g key={key} className={color} transform={`translate(${a.x} ${a.y})`}><g className={fresh ? 'd-go' : undefined}><path className={`${quiet}${dash}`} d={`M0 0L${bx} ${by}`} /><path className="d-full d-line" d={`M${b.x - a.x} ${b.y - a.y}L${bx - ey * size * 0.5} ${by + ex * size * 0.5}L${bx + ey * size * 0.5} ${by - ex * size * 0.5}Z`} /></g></g>)
         }
-        if (name) say(key, name, beside(a, b), color)
+        // The name of a side stands outside the figure, close to the middle of its side.
+        const middle = style.most ? { x: (frame.left + frame.right) / 2, y: (frame.top + frame.bottom) / 2 } : null
+        const out = (spot: Spot) => (middle && (spot.x - (a.x + b.x) / 2) * (middle.x - (a.x + b.x) / 2) + (spot.y - (a.y + b.y) / 2) * (middle.y - (a.y + b.y) / 2) > 0 ? { ...spot, cost: (spot.cost ?? 0) + 6 } : spot)
+        if (name) say(key, name, (middle ? alongside(a, b, name) : beside(a, b)).map(out), color)
         break
       }
       case 'angle': {
@@ -218,14 +228,25 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
         // An angle in the corner of a shape leaves room on both its sides for the angles next to it.
         const sides = laid.flatMap(({ thing: other, ground: under }) => (other.type === 'shape' ? [other.places.map(place => at(onGround(place, worth, under)))] : []))
           .flatMap(corners => corners.flatMap((corner, i) => (Math.hypot(corner.x - p.x, corner.y - p.y) < 3 ? [corners.at(i - 1)!, corners[(i + 1) % corners.length]!].map(next => Math.hypot(next.x - p.x, next.y - p.y)) : [])))
-        const near = laid.flatMap(({ thing: other, ground: under }) => (other.type === 'line' || other.type === 'arrow' ? [[at(onGround(other.from, worth, under)), at(onGround(other.to, worth, under))]] : []))
-          .flatMap(([a, b]) => { const [da, db] = [Math.hypot(a!.x - p.x, a!.y - p.y), Math.hypot(b!.x - p.x, b!.y - p.y)]; return Math.min(da, db) < 3 ? [Math.max(da, db)] : [] })
+        const drawn = laid.flatMap(({ thing: other, ground: under }) => (other.type === 'line' || other.type === 'arrow' ? [[at(onGround(other.from, worth, under)), at(onGround(other.to, worth, under))] as const] : []))
+        const apart = (one: { x: number; y: number }, two: { x: number; y: number }) => Math.hypot(one.x - two.x, one.y - two.y)
+        const ends = drawn.flatMap(([a, b]) => (apart(a, p) < 3 ? [b] : apart(b, p) < 3 ? [a] : []))
+        const near = ends.map(end => apart(end, p))
+        // Three lines that close are a triangle, so its angles leave each other room too.
+        if (drawn.some(([a, b]) => ends.some(end => apart(end, a) < 3) && ends.some(end => apart(end, b) < 3))) sides.push(...near)
         const full = near.length ? Math.min(...near) : Math.min(w, h) * 0.3
         const r = thing.far !== undefined ? amountOf(thing.far, worth) * scale : sides.length ? Math.max(17, Math.min(...sides) * 0.3 - 14) : Math.max(30, Math.min(full * 0.72, Math.min(w, h) * 0.6))
         const spot = (turn: number, far: number) => ({ x: p.x + far * Math.cos(turn * RAD), y: p.y - far * Math.sin(turn * RAD) })
         const [a, b] = [spot(from, r), spot(to, r)]
         const square = Math.abs(wide - 90) < 0.01 && checked
         const c = color || 'c-pale'
+        // A right angle that is given wears its own sign, and needs no number.
+        const given = Math.abs(wide - 90) < 0.01 && typeof thing.from === 'number' && typeof thing.to === 'number' && !thing.quiet && !name
+        if (given) {
+          const far = Math.min(18, full * 0.2)
+          push(fills, <path key={key} className={`${c} d-line`} d={`M${spot(from, far).x} ${spot(from, far).y}L${spot((from + to) / 2, far * Math.SQRT2).x} ${spot((from + to) / 2, far * Math.SQRT2).y}L${spot(to, far).x} ${spot(to, far).y}`} />)
+          break
+        }
         if (wide > 0.2 && wide < 359.9) {
           const arc = `A${r} ${r} 0 ${wide > 180 ? 1 : 0} 0 ${b.x} ${b.y}`
           push(fills, <g key={key} className={c}><path className="d-soft" d={`M${p.x} ${p.y}L${a.x} ${a.y}${arc}Z`} /><path className="d-line" d={`M${a.x} ${a.y}${arc}`} />{square ? <path className="d-frame d-come" d={`M${spot(from, 24).x} ${spot(from, 24).y}L${spot((from + to) / 2, 24 * Math.SQRT2).x} ${spot((from + to) / 2, 24 * Math.SQRT2).y}L${spot(to, 24).x} ${spot(to, 24).y}`} /> : null}</g>)
@@ -236,7 +257,7 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
           const need = text.length * style.number * 0.42 + 8
           const inside = Math.max(0.6, need / (r * Math.sin(Math.min(90, wide / 2) * RAD)))
           const spots: Spot[] = inside <= 0.86 ? [{ ...spot((from + to) / 2, r * inside), anchor: 'middle', cost: -400 }] : []
-          const big = r > 90
+          const big = r > 90 && !style.most
           // Past the arc by half of itself and a little, whichever way it lies.
           const past = (turn: number) => ({ ...spot(turn, r + Math.abs(Math.cos(turn * RAD)) * text.length * style.number * 0.27 + Math.abs(Math.sin(turn * RAD)) * style.number * 0.5 + 2), anchor: 'middle' as const })
           say(key, text, [...spots, past((from + to) / 2), { ...past(from + wide * 0.2), cost: 2 }, { ...past(from + wide * 0.8), cost: 2 }], color, big ? 'd-value' : undefined)
@@ -345,7 +366,7 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
   const spots = placeLabels(labels.map(one => one.label), blots, { x1: 2, y1: 2, x2: w - 2, y2: h - 2 }, kept.current)
   const clip = useId()
   return (
-    <div className="d-scene" style={{ width: w, height: h }}>
+    <div className="d-scene" data-figure={style.most ? '' : undefined} style={{ width: w, height: h, ...(style.most ? { '--draw-number': `${style.number}px` } : {}) } as CSSProperties}>
       <svg width={w} height={h} role="presentation">
         <defs><clipPath id={clip}><rect x={0} y={0} width={w} height={h} /></clipPath></defs>
         {fills}{grids}{lines}

@@ -7,7 +7,7 @@ import { advice } from '../problems.js'
 import { builtInKinds, KindRegistry, type KindDeclaration } from '../kinds.js'
 import type { Kind } from './core/contract.js'
 import { buildFromTiles, tilesTask } from './build-from-tiles/declaration.js'
-import { keypadEntry, keypadTask } from './keypad/declaration.js'
+import { PADS, keypadEntry, keypadTask, type Pad } from './keypad/declaration.js'
 import { WORKED_EXAMPLES } from './worked-examples.js'
 
 export * from './core/contract.js'
@@ -25,13 +25,13 @@ export { startingCode, writeCodeKind, type WriteCodeAnswer, type WriteCodeInput 
 import { writeCodeKind } from './write-code/declaration.js'
 import { runCodeKind } from '../kinds/run-code.js'
 
-import { cursorFits, type Item } from './keypad/entry.js'
+import { FN_WORDS, cursorFits, type FnBox, type Item } from './keypad/entry.js'
 import { says } from './build-from-tiles/declaration.js'
 
 const item: z.ZodType<Item> = z.lazy(() => z.union([
   z.string().length(1),
   z.strictObject({
-    box: z.enum(['fraction', 'power', 'root']),
+    box: z.enum(['fraction', 'power', 'root', ...(Object.keys(FN_WORDS) as FnBox[])]),
     rows: z.array(z.array(item)),
   }).refine(b => b.rows.length === (b.box === 'fraction' ? 2 : 1)),
 ]))
@@ -59,7 +59,7 @@ export const NOT_WORKED =
  */
 const keypadWork = z.object({
   target: z.array(item).min(1), shown: z.array(item).min(1),
-  letters: z.array(z.string()), pad: z.enum(['numbers', 'expressions']),
+  letters: z.array(z.string()), pad: z.enum(Object.keys(PADS) as Pad[]), extra: z.array(z.string()).optional(),
 })
 const tileWork = z.object({
   table: z.record(z.string(), z.looseObject({ is: z.enum(['right', 'wrong', 'undecided']) })),

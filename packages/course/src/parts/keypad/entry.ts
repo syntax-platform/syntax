@@ -14,9 +14,12 @@
 // reachable with them alone, and one press must always move one place.
 
 export type Char = string
+/** Sine, cosine and tangent of an angle in degrees, and the angle that has one. */
+export type FnBox = 'sin' | 'cos' | 'tan' | 'asin' | 'acos' | 'atan'
+export const FN_WORDS: Record<FnBox, string> = { sin: 'sine', cos: 'cosine', tan: 'tangent', asin: 'inverse sine', acos: 'inverse cosine', atan: 'inverse tangent' }
 export interface Box {
-  box: 'fraction' | 'power' | 'root'
-  /** fraction: [top, bottom]; power: [raised]; root: [inside]. */
+  box: 'fraction' | 'power' | 'root' | FnBox
+  /** fraction: [top, bottom]; power: [raised]; root and the six of an angle: [inside]. */
   rows: Item[][]
 }
 export type Item = Char | Box
@@ -35,6 +38,7 @@ export interface Typed {
 }
 
 export const isBox = (item: Item | undefined): item is Box => typeof item === 'object' && item !== null
+export const isFn = (item: Item | undefined): item is Box & { box: FnBox } => isBox(item) && item.box in FN_WORDS
 export const TIMES = '×'
 export const DIVIDE = '÷'
 export const SIGN_CHARS = ['+', '-', TIMES, DIVIDE] as const
@@ -103,7 +107,7 @@ export function operandStart(row: Row, at: number): number {
   let k = i
   while (k > 0) {
     const before = row[k - 1]
-    if (isDigit(before) || isLetter(before) || (isBox(before) && before.box !== 'fraction')) k--
+    if (isDigit(before) || isLetter(before) || before === 'π' || (isBox(before) && before.box !== 'fraction')) k--
     else break
   }
   return k < at ? k : -1
@@ -121,6 +125,7 @@ export function makeFraction(t: Typed): Typed {
 }
 
 export const makePower = (t: Typed): Typed => insert(t, [{ box: 'power', rows: [[]] }], { offset: 0, row: 0 })
+export const makeFn = (t: Typed, box: FnBox): Typed => insert(t, [{ box, rows: [[]] }], { offset: 0, row: 0 })
 export const makeRoot = (t: Typed): Typed => insert(t, [{ box: 'root', rows: [[]] }], { offset: 0, row: 0 })
 
 /** The box the cursor is in, the row index it is in, and where that box stands in its own row. */
@@ -244,7 +249,8 @@ export function cursorFits(entry: Row, c: Cursor): boolean {
  *   a/b, where each side is a run of digits and letters ("1/2x" is 1 over 2x) or one bracketed group,
  *     whose brackets are dropped: "(x+1)/2";
  *   a^b, where b is one digit, one letter, a bracketed group or {…};
- *   sqrt(…), \sqrt{…}, \frac{…}{…}, \times, \cdot, \div, \left( and \right).
+ *   sqrt(…), \sqrt{…}, \frac{…}{…}, \times, \cdot, \div, \left( and \right);
+ *   sin(…), \sin 35^\circ, \sin^{-1}(…), asin(…), and so for cos and tan; pi and \pi. A degree sign says nothing new: every angle is in degrees.
  * Throws an Error whose message says what could not be read.
  */
 export function readTyped(text: string): Row {
@@ -292,8 +298,17 @@ export function readTyped(text: string): Row {
     if (!filled()) fail('Expected a number, a letter or a bracket')
     return out
   }
+  /** "sin(", "arccos(", "tan^-1(" and the like, or with a backslash and any argument. */
+  const fnHere = () => /^(?:\\(arc)?(sin|cos|tan)(?![a-zA-Z])|(a|arc)?(sin|cos|tan)(?=\s*(?:\(|\^\s*\{?\s*-\s*1)))\s*(\^\s*(?:\{\s*-\s*1\s*\}|\(\s*-\s*1\s*\)|-\s*1))?\s*(?:\\left)?/.exec(src.slice(i))
+  function readFn(found: RegExpExecArray): Box {
+    i += found[0].length
+    const box = `${found[1] || found[3] || found[5] ? 'a' : ''}${found[2] ?? found[4]}` as FnBox
+    return { box, rows: [operand(false)] }
+  }
   /** A backslash command or "sqrt(", added to the row. */
   function readCommand(out: Row) {
+    const fn = fnHere()
+    if (fn) { out.push(readFn(fn)); return }
     if (src.startsWith('sqrt', i)) {
       i += 4
       skip()
@@ -312,6 +327,8 @@ export function readTyped(text: string): Row {
       case 'sqrt': out.push({ box: 'root', rows: [braced()] }); return
       case 'times': case 'cdot': out.push(TIMES); return
       case 'div': out.push(DIVIDE); return
+      case 'pi': out.push('π'); return
+      case 'circ': case 'degree': return
       case 'left': case 'right': case ',': case ';': case '!': case ' ': return
       default: fail(`"\\${name}" is not one of the things a keypad answer can hold`)
     }
@@ -330,6 +347,12 @@ export function readTyped(text: string): Row {
       if (i > from && /[0-9.]/.test(c) && typeof out[out.length - 1] === 'string' && /[0-9.]/.test(out[out.length - 1] as string)) fail('A space between two parts of a number')
       if (c === close) return out
       if (c === '}') fail('An unexpected "}"')
+      const degree = /^(?:°|\^\s*(?:\{\s*\\circ\s*\}|\\circ(?![a-zA-Z])))/.exec(src.slice(i))
+      if (degree) { i += degree[0].length; continue }
+      const fn = c === '\\' ? null : fnHere()
+      if (fn) { out.push(readFn(fn)); continue }
+      const pi = /^(?:π|pi(?![a-zA-Z]))/.exec(src.slice(i))
+      if (pi) { out.push('π'); i += pi[0].length; continue }
       if (/[0-9.a-zA-Z]/.test(c) && !src.startsWith('sqrt', i)) { out.push(c); i++; continue }
       if (c === '+' || c === '-') { out.push(c); i++; continue }
       if (c === '*' || c === TIMES) { out.push(TIMES); i++; continue }
@@ -373,7 +396,7 @@ export function readTyped(text: string): Row {
 
 // ---- Writing an entry out --------------------------------------------------------------------
 
-const runOnly = (row: Row) => row.length > 0 && row.every(x => isDigit(x) || isLetter(x))
+const runOnly = (row: Row) => row.length > 0 && row.every(x => isDigit(x) || isLetter(x) || x === 'π')
 
 /** The entry as plain typed text, the form readTyped takes back: "3x+12", "(x+1)/2", "2^(n+1)", "sqrt(8)". */
 export function asTyped(row: Row): string {
@@ -384,7 +407,7 @@ export function asTyped(row: Row): string {
       const wrap = (r: Row) => (runOnly(r) ? asTyped(r) : `(${asTyped(r)})`)
       if (item.box === 'fraction') return `${wrap(a)}/${wrap(b)}`
       if (item.box === 'power') return `^${a.length === 1 && !isBox(a[0]) ? asTyped(a) : `(${asTyped(a)})`}`
-      return `sqrt(${asTyped(a)})`
+      return `${item.box === 'root' ? 'sqrt' : item.box}(${asTyped(a)})`
     })
     .join('')
 }
@@ -396,7 +419,7 @@ export interface LatexMarks {
   places: boolean
 }
 
-const CHAR_LATEX: Record<string, string> = { [TIMES]: '\\times ', [DIVIDE]: '\\div ', '(': '(', ')': ')' }
+const CHAR_LATEX: Record<string, string> = { π: '\\pi ', [TIMES]: '\\times ', [DIVIDE]: '\\div ', '(': '(', ')': ')' }
 
 /**
  * The entry as LaTeX. With marks, an empty row is drawn as a dashed box (which can be pressed to go
@@ -427,6 +450,11 @@ export function entryLatex(row: Row, marks: LatexMarks | null = null, path: numb
       out += `${base}^{${marks?.places ? `\\htmlData{place=${[...path, k].join('.')}}{${inner[0]}}` : inner[0]}}`
       return
     }
+    if (isFn(item)) {
+      const inverse = item.box.startsWith('a')
+      out += place(k, `\\${inverse ? item.box.slice(1) : item.box}${inverse ? '^{-1}' : ''}(${inner[0]}${inverse || !runOnly(item.rows[0]!) ? '' : '{}^{\\circ}'})`)
+      return
+    }
     out += place(k, item.box === 'fraction' ? `\\frac{${inner[0]}}{${inner[1]}}` : `\\sqrt{${inner[0]}}`)
   })
   if (here === row.length) out += caret
@@ -435,7 +463,7 @@ export function entryLatex(row: Row, marks: LatexMarks | null = null, path: numb
 
 // ---- Saying an entry in words ----------------------------------------------------------------
 
-const CHAR_WORDS: Record<string, string> = { '+': 'plus', '-': 'minus', [TIMES]: 'times', [DIVIDE]: 'divided by', '(': 'open bracket', ')': 'close bracket', '.': 'point' }
+const CHAR_WORDS: Record<string, string> = { π: 'pi', '+': 'plus', '-': 'minus', [TIMES]: 'times', [DIVIDE]: 'divided by', '(': 'open bracket', ')': 'close bracket', '.': 'point' }
 
 /** The entry read out: "3 x plus 12", "x plus 1 over 2", "2 to the power n plus 1, end of power". */
 export function entryWords(row: Row): string {
@@ -451,6 +479,7 @@ export function entryWords(row: Row): string {
     const said = (r: Row) => (r.length ? entryWords(r) : 'blank')
     if (item.box === 'fraction') words.push(runOnly(a) && runOnly(b) ? `${said(a)} over ${said(b)}` : `fraction, ${said(a)}, over ${said(b)}, end of fraction`)
     else if (item.box === 'power') words.push(a.length === 1 && a[0] === '2' ? 'squared' : a.length === 1 && a[0] === '3' ? 'cubed' : a.length === 1 ? `to the power ${said(a)}` : `to the power ${said(a)}, end of power`)
+    else if (isFn(item)) words.push(`${FN_WORDS[item.box]} of ${said(a)}${item.box.startsWith('a') || !a.length ? '' : ' degrees'}${runOnly(a) ? '' : `, end of ${FN_WORDS[item.box]}`}`)
     else words.push(runOnly(a) ? `the root of ${said(a)}` : `the root of ${said(a)}, end of root`)
   }
   flush()
@@ -467,12 +496,12 @@ export function cursorWords(t: Typed): string {
   else if (at === row.length && !path.length) where = 'at the end'
   else {
     const before = row[at - 1]!
-    where = `after ${isBox(before) ? (before.box === 'fraction' ? 'the fraction' : before.box === 'power' ? 'the power' : 'the root') : CHAR_WORDS[before] ?? before}`
+    where = `after ${isBox(before) ? (before.box === 'fraction' ? 'the fraction' : before.box === 'power' ? 'the power' : isFn(before) ? `the ${FN_WORDS[before.box]}` : 'the root') : CHAR_WORDS[before] ?? before}`
   }
   if (!path.length) return where
   const p = parentOf(t.cursor)
   const box = rowAt(t.entry, p.path)[p.index] as Box
-  const inside = box.box === 'fraction' ? (p.row === 0 ? 'in the top of the fraction' : 'in the bottom of the fraction') : box.box === 'power' ? 'in the power' : 'under the root'
+  const inside = box.box === 'fraction' ? (p.row === 0 ? 'in the top of the fraction' : 'in the bottom of the fraction') : box.box === 'power' ? 'in the power' : isFn(box) ? `in the ${FN_WORDS[box.box]}` : 'under the root'
   return `${where}, ${inside}`
 }
 
