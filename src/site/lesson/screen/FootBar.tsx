@@ -1,5 +1,5 @@
-// The lesson's foot as a bar over the page: solid behind the buttons, and clearer the further it is from them, so what
-// goes on under it can still be read. What the lesson says comes up in it. A page asks for it in course/pages.tsx
+// The lesson's foot as a bar over the page: one glass across the whole width, solid behind the buttons and thinner away
+// from them, never gone. On a phone it is solid. What the lesson says comes up in it. A page asks for it in course/pages.tsx
 // (`foot`), gives it a place with onFoot, and leaves room for it at the end of whatever scrolls: `--bar` on the place's
 // parent is how high it stands.
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'

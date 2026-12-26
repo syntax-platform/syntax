@@ -14,7 +14,7 @@ Everything a learner reads, runs or writes as code. The rules for what a course 
 
 [Workspace.tsx](workspace/Workspace.tsx) lays out the windows and knows what is running. [WorkEditor.tsx](workspace/WorkEditor.tsx) is the editor, [Results.tsx](workspace/Results.tsx) the output and the tests, [Teach.tsx](workspace/Teach.tsx) the words and the task. [kept.ts](workspace/kept.ts) keeps the learner's files.
 
-Its buttons are in a bar that lies over the foot of the code ([FootBar.tsx](../../screen/FootBar.tsx)): solid behind the buttons, clearer the further it is from them. The page asks for it with `foot: 'over'` in [course/pages.tsx](../../../course/pages.tsx) and gives it a place through `onFoot`. The bar says how high it is in `--bar`, and whatever scrolls under it leaves that much room at its end.
+Its buttons are in a bar that lies over the foot of the code ([FootBar.tsx](../../screen/FootBar.tsx)): one glass across the whole width, solid behind the buttons and thinner away from them, never gone. On a phone it is solid. The page asks for it with `foot: 'over'` in [course/pages.tsx](../../../course/pages.tsx) and gives it a place through `onFoot`. The bar says how high it is in `--bar`, and whatever scrolls under it leaves that much room at its end.
 
 ## Running a program
 

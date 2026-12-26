@@ -86,7 +86,7 @@
 .sx-work-dot { position: relative; z-index: 1; width: 8px; height: 8px; border-radius: 4px; background: var(--sx-again-fill); }
 .sx-work-locked { padding-right: 8px; color: var(--ink-2); font-size: 15px; font-weight: 500; white-space: nowrap; }
 .sx-work header .sx-code-plain { flex: none; white-space: nowrap; font-size: 15px; }
-/* What goes on below fades out, so no line is cut through its middle. Over the bar the code needs none: the bar clears by itself. */
+/* What goes on below fades out, so no line is cut through its middle. Over the bar the code needs none: the bar has a line of its own. */
 .sx-work :is(.sx-work-write, .sx-work-results) { position: relative; }
 .sx-work .sx-work-results::after { content: ''; position: absolute; inset: auto 12px -1px 0; height: 24px; background: linear-gradient(transparent, var(--under) 85%); pointer-events: none; }
 .sx-work-results { --under: var(--sx-bg); }
