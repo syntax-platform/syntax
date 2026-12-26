@@ -11,17 +11,17 @@ import { Question } from '../core/Question'
 import { Slider } from '../core/Slider'
 import { Handles, type Hand } from './Handles'
 import { between, canHold, handlesFor, isStraight, placeOf, stopsOf, valueAt } from './grips'
-import { around, placeLabels, type Blot, type Label, type Spot } from './labels'
+import { around, firstLine, NEXT, placeLabels, plateOf, type Blot, type Label, type Spot } from './labels'
 import { Landed, type Drop } from './Landed'
 import { Picks, type PointPick } from './Picks'
-import { beneath, Numbers, Plane } from './Plane'
+import { beneath, isAside, Numbers, Plane } from './Plane'
 import { Degrees, Maths } from './Maths'
 import { Equation } from './Equation'
 import { aroundOf, blotsAlong, drawShape } from './shapes'
 import { useSprings } from './springs'
 import { useTyped, type Growth } from './typed'
 import { useSheet } from './useSheet'
-import { blotsOf, byHand, sampled } from './curves'
+import { blotsOf, byHand, handleName, sampled } from './curves'
 import { numbersOf, type AxisNumber } from './numbers'
 import { nearestOn, restAt, slantAt } from './ride'
 import { clamp, filledAcross, filledOut, format, isSmall, pathOf, round, ruling, smallFoot, stepsBetween, viewOf, type View } from './view'
@@ -500,6 +500,7 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
     const turn = Math.atan2((run(x + 0.01) - run(x - 0.01)) * view.scale[1], 0.02 * view.scale[0])
     return [38, 44].map((far, i) => ({ x: sx(x) - Math.sin(turn) * far, y: sy(run(x)) - Math.cos(turn) * far, anchor: 'middle' as const, cost: i * 2 - 40 }))
   }
+  const edge = { x1: 4, x2: view.width - 4, y1: 6, y2: figure ? view.height - 2 : view.bottom - 4 }
   const labels: Label[] = [
     ...(drop?.tag ?? []),
     ...shapes.filter(still).flatMap(item => item.art.labels),
@@ -507,7 +508,7 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
     // What a handle changes, and how much it is now, is written where the hand is.
     ...handles.map(handle => {
       const place = standing(`on ${handle.slider}`, drawn)
-      return byHand(`h ${handle.slider}`, size, `${input.sliders.find(slider => slider.name === handle.slider)!.label} = ${format(values[handle.slider]!)}`, { x: sx(place.x), y: sy(place.y) })
+      return handleName(`h ${handle.slider}`, size, input.sliders.find(slider => slider.name === handle.slider)!, values[handle.slider]!, { x: sx(place.x), y: sy(place.y) }, edge)
     }),
     ...input.points.flatMap((point): Label[] => {
       const grip = grips.find(item => item.id === point.name)
@@ -531,7 +532,12 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
     rested.current = numbersOf(view, [...tracks, ...(meeting ?? [])], points)
     return rested.current
   }, [input, figure, view, values, held, over, meeting, picking, sx, sy])
-  const numberBlots = numbers.map(({ x, y, anchor }) => ({ x: anchor === 'end' ? x - size * 0.5 : anchor === 'start' ? x + size * 0.5 : x, y: y - size * 0.36, r: size * 0.5, weight: 5 }))
+  const numberBlots = numbers.flatMap(({ text, x, y, anchor }) => {
+    const wide = Math.max(size, text.length * size * 0.52)
+    const from = anchor === 'end' ? x - wide : anchor === 'start' ? x : x - wide / 2
+    const parts = Math.ceil(wide / size)
+    return Array.from({ length: parts }, (_, i) => ({ x: from + (wide * (i + 0.5)) / parts, y: y - size * 0.36, r: size * 0.5, weight: 5, number: true }))
+  })
   const axisBlots = [...blotsAlong([view.left, axisY], [view.right, axisY]), ...blotsAlong([axisX, view.top], [axisX, view.bottom])].map(blot => ({ ...blot, weight: 1.6 }))
   const inTheWay = through.length ? [...samples.flatMap(blotsOf), ...axisBlots, ...numberBlots, ...fixed.map(({ x, y }) => ({ x, y, r: 7 }))] : []
   /** A checked point carries its own small tick or cross where there is most air: off the line, the axes and their numbers. */
@@ -556,11 +562,11 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
     ...badges.map(({ x, y }) => ({ x, y, r: 11, weight: 12 })),
     ...(drop?.at ? [{ x: drop.at.x, y: drop.at.y, r: 11, weight: 8 }, ...(drop.miss === undefined ? [] : blotsAlong([drop.at.x, drop.at.y], [drop.at.x, drop.miss]))] : []),
     ...numberBlots,
-    ...(words(input.y.label) ? [] : [{ x: axisX - 17, y: view.top - 4, r: 8, weight: 40 }]),
+    ...(words(input.y.label) ? [] : [{ x: axisX + (isAside(view, upName) ? 17 : -17), y: view.top - 4, r: 8, weight: 40 }]),
     ...(words(input.x.label) ? [] : [{ x: view.right + 9, y: axisY + (beneath(view) ? view.under - 5 : -18), r: 8, weight: 40 }]),
     ...(bare ? [] : axisBlots),
   ]
-  const spots = placeLabels(labels, blots, { x1: 4, x2: view.width - 4, y1: 6, y2: figure ? view.height - 2 : view.bottom - 4 }, kept)
+  const spots = placeLabels(labels, blots, edge, kept)
   /** A dot under the place in the hand would read as part of it. */
   const told = spots['in hand']
   const wide = (labels.find(({ id }) => id === 'in hand')?.text.length ?? 0) * size * 0.56
@@ -689,11 +695,15 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
             {labels.map(label => {
               const spot = spots[label.id]!
               const line = lineOf(label.id)
-              return (
+              // Without room beside the hand it says nothing: a word cut in half is worse than none.
+              if (line?.key === 'step' && spot.over) return null
+              const { lines } = spot.label
+              const key = figure ? (label.id === 'in hand' ? `p ${shown}` : label.id) : `${label.id} ${spot.index}${spot.label === label ? '' : ' more'}`
+              const name = (
                 <text
-                  key={figure ? (label.id === 'in hand' ? `p ${shown}` : label.id) : `${label.id} ${label.spots.indexOf(spot)}`}
+                  key={key}
                   x={spot.x}
-                  y={spot.y + label.size * 0.35}
+                  y={spot.y + firstLine(spot.label) + label.size * 0.35}
                   textAnchor={spot.anchor}
                   fontSize={label.size}
                   data-words={isWords(label.text) || undefined}
@@ -706,9 +716,11 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
                   data-landed={label.id === 'landed' ? landing!.look : undefined}
                   data-back={line ? back(line.key, line.color) : undefined}
                 >
-                  {figure ? <Degrees text={label.text} size={label.size} /> : label.text}
+                  {lines ? lines.map((text, i) => <tspan key={i} x={spot.x} dy={i ? `${NEXT}em` : undefined}>{text}</tspan>) : figure ? <Degrees text={label.text} size={label.size} /> : label.text}
                 </text>
               )
+              // Two lines lie on it too, or the edge round the one would cut into the other.
+              return spot.label !== label && (lines || spot.over) ? <g key={key} className="sx-plot-plated"><rect {...plateOf(spot)} />{name}</g> : name
             })}
           </g>
         </svg>

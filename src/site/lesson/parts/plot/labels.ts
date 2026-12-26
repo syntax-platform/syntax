@@ -1,8 +1,10 @@
 // Finds each name a place where it can be read: beside what it names, clear of curves, handles and other names.
-export interface Blot { x: number; y: number; r: number; weight?: number }
+export interface Blot { x: number; y: number; r: number; weight?: number; /** Part of a number, which a name on a plate would hide. */ number?: boolean }
 export interface Spot { x: number; y: number; anchor: 'start' | 'middle' | 'end'; cost?: number }
-export interface Label { id: string; text: string; size: number; spots: Spot[]; /** Half its height as a share of its size: less for numbers, which have nothing under the line. */ half?: number; /** How wide it is, where it is not set in the names' type. */ wide?: number }
-interface Box { x1: number; y1: number; x2: number; y2: number }
+export interface Label { id: string; text: string; size: number; spots: Spot[]; /** Half its height as a share of its size: less for numbers, which have nothing under the line. */ half?: number; /** How wide it is, where it is not set in the names' type. */ wide?: number; /** Its text in lines, one under the other. */ lines?: string[]; /** What it becomes once none of its places is clear, and then stays. */ more?: Label }
+/** Where a label stands, as which of its two selves, whether a line or another name still lies behind it there, and whether it hides a number. */
+export interface Placed extends Spot { index: number; label: Label; over: boolean; hides: boolean }
+export interface Box { x1: number; y1: number; x2: number; y2: number }
 
 /** How wide a letter of the names' type is, near enough that nothing has to be measured on the page. */
 const wideOf = (letter: string) => (/[ijlI.,'’():;|!]/.test(letter) ? 0.3 : /[ frt\-1]/.test(letter) ? 0.4 : /[mwMW]/.test(letter) ? 0.9 : /[A-Z0-9=+−]/.test(letter) ? 0.68 : 0.6)
@@ -12,9 +14,26 @@ export const widthOf = (text: string, size: number) => [...text].reduce((sum, le
 /** The same for maths, whose digits are all half as wide as they are tall. */
 export const mathsWidth = (text: string, size: number) => [...text].reduce((sum, letter) => sum + (/[ .i]/.test(letter) ? 0.28 : /[st]/.test(letter) ? 0.4 : /[0-9]/.test(letter) ? 0.5 : letter === '\u2212' ? 0.78 : letter === '°' ? 0.38 : 0.56), 0) * size
 
-function boxOf(label: Label, spot: Spot, wide: number): Box {
+const across = ({ wide, lines, text, size }: Label) => wide ?? Math.max(...(lines ?? [text]).map(line => widthOf(line, size)))
+
+function boxOf(label: Label, spot: Spot, wide = across(label)): Box {
   const x1 = spot.anchor === 'start' ? spot.x : spot.anchor === 'end' ? spot.x - wide : spot.x - wide / 2
-  return { x1, x2: x1 + wide, y1: spot.y - label.size * (label.half ?? 0.52), y2: spot.y + label.size * (label.half ?? 0.52) }
+  const half = label.size * (label.half ?? 0.52) - firstLine(label)
+  return { x1, x2: x1 + wide, y1: spot.y - half, y2: spot.y + half }
+}
+
+const meet = (a: Box, b: Box) => a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1
+
+/** Whether a name sticks out at the left or the right by more than its width can be wrong. */
+const isOutside = (place: Placed, edge: Box) => {
+  const { x1, x2 } = boxOf(place.label, place)
+  return x1 < edge.x1 - 4 || x2 > edge.x2 + 4
+}
+
+/** What stands behind a name that a line runs through, in the page's own colour. */
+export function plateOf(place: Placed) {
+  const { x1, x2, y1, y2 } = boxOf(place.label, place)
+  return { x: x1 - 4, y: y1 - 1, width: x2 - x1 + 8, height: y2 - y1 + 2, rx: 6 }
 }
 
 /** The eight places round a point, nearest the top first. */
@@ -29,16 +48,31 @@ export const around = (x: number, y: number, far: number): Spot[] => [
   { x: x - far * 0.78, y: y + far * 0.78, anchor: 'end', cost: 5 },
 ]
 
+/** From one line of a name to the next, as a share of its size. */
+export const NEXT = 1.2
+/** How far the middle of a label's first line stands from the middle of all of it. */
+export const firstLine = ({ lines, size }: Label) => (((lines?.length ?? 1) - 1) * NEXT * size) / -2
+
+/** A name in two lines of about the same length, broken the same whatever number it ends in, so it never breaks anew in a drag. */
+export function folded(words: string, ending: string, longest: string, size: number): string[] | undefined {
+  const parts = words.split(' ')
+  if (parts.length < 2 || widthOf(words + longest, size) < 9 * size) return undefined
+  return parts.slice(1)
+    .map((_, i) => [parts.slice(0, i + 1).join(' '), parts.slice(i + 1).join(' ')] as const)
+    .map(([first, second]) => ({ lines: [first, second + ending], wide: Math.max(widthOf(first, size), widthOf(second + longest, size)) }))
+    .reduce((one, other) => (other.wide < one.wide ? other : one)).lines
+}
+
 /** The best spot for each label, in order. `kept` holds what each had, so a name moves only for a good reason. */
-export function placeLabels(labels: Label[], blots: Blot[], edge: Box, kept: Map<string, number>): Record<string, Spot> {
+export function placeLabels(labels: Label[], blots: Blot[], edge: Box, kept: Map<string, number>): Record<string, Placed> {
   const taken: Box[] = []
-  const out: Record<string, Spot> = {}
-  for (const label of labels) {
-    let best = { index: 0, cost: Infinity }
-    const wide = label.wide ?? widthOf(label.text, label.size)
+  const out: Record<string, Placed> = {}
+  const best = (label: Label, id = label.id): Placed => {
+    const wide = across(label)
+    let least = { index: 0, cost: Infinity }
     label.spots.forEach((spot, index) => {
       const box = boxOf(label, spot, wide)
-      let cost = (spot.cost ?? 0) - (kept.get(label.id) === index ? 8 : 0)
+      let cost = (spot.cost ?? 0) - (kept.get(id) === index ? 8 : 0)
       cost += 20 * (Math.max(0, edge.x1 - box.x1) + Math.max(0, box.x2 - edge.x2) + Math.max(0, edge.y1 - box.y1) + Math.max(0, box.y2 - edge.y2))
       for (const other of taken) {
         const wide = Math.min(box.x2, other.x2) - Math.max(box.x1, other.x1) + 6
@@ -50,13 +84,26 @@ export function placeLabels(labels: Label[], blots: Blot[], edge: Box, kept: Map
         // Most are nowhere near, and this runs for every one of them at every picture of a drag.
         if (blot.x < box.x1 - reach || blot.x > box.x2 + reach || blot.y < box.y1 - reach || blot.y > box.y2 + reach) continue
         const gap = Math.hypot(Math.max(box.x1 - blot.x, 0, blot.x - box.x2), Math.max(box.y1 - blot.y, 0, blot.y - box.y2)) - blot.r
-        if (gap < 4) cost += (4 - gap) * (blot.weight ?? 3)
+        if (gap < 4) cost += (4 - gap) * (blot.weight ?? 3) * (blot.number && id !== label.id ? 2.5 : 1)
       }
-      if (cost < best.cost) best = { index, cost }
+      if (cost < least.cost) least = { index, cost }
     })
-    kept.set(label.id, best.index)
-    out[label.id] = label.spots[best.index]!
-    taken.push(boxOf(label, label.spots[best.index]!, wide))
+    kept.set(id, least.index)
+    const spot = label.spots[least.index]!
+    const { x1, x2, y1, y2 } = boxOf(label, spot, wide)
+    const under = blots.filter(({ x, y, r }) => x > x1 - r && x < x2 + r && y > y1 - r + 4 && y < y2 + r - 4)
+    // The axes are thin and pale enough to read a name over, so only what weighs more is in its way.
+    return { ...spot, index: least.index, label, over: under.some(({ weight = 3 }) => weight >= 3) || taken.some(other => meet({ x1, x2, y1, y2 }, other)), hides: under.some(({ number }) => number) }
+  }
+  for (const label of labels) {
+    const more = label.more && `${label.id} more`
+    let place = best(label)
+    if (more && (kept.has(more) || place.over || isOutside(place, edge))) {
+      const other = best(label.more!, more)
+      if (!other.hides || place.hides || isOutside(place, edge)) place = other
+    }
+    out[label.id] = place
+    taken.push(boxOf(place.label, place))
   }
   return out
 }
