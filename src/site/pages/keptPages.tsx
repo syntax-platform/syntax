@@ -1,6 +1,8 @@
-import { Activity, startTransition, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Activity, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useShownTheme } from '../core/theme/colorMode'
 import { whenIdle } from '../core/whenIdle'
+import { tellLesson } from '../courses'
+import { drawsPages } from '../frame/routePreload'
 import { useLessonDoorRun } from '../shell/lessonDoor'
 import { DrawnAhead, keepLaidOut, startAfresh, STAYS_LAID_OUT } from '../ui/ready'
 import './keptPages.css'
@@ -20,7 +22,7 @@ function comingIn(el: HTMLElement): Animation[] {
  * which throws away its styles and layout, and working those out again is most of what a visit costs a phone. That is
  * taken off again here, and keptPages.css keeps the page out of sight, unpainted, with its layout as it was.
  */
-function KeptPage({ on, children }: { on: boolean; children: ReactNode }) {
+function KeptPage({ name, on, onDrawn, children }: { name: string; on: boolean; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   const [ahead] = useState(!on)
   const theme = useShownTheme()
@@ -31,6 +33,7 @@ function KeptPage({ on, children }: { on: boolean; children: ReactNode }) {
     const el = root.current!
     if (!STAYS_LAID_OUT) return
     if (on) {
+      onDrawn(name, el)
       if (laidOutIn.current) {
         el.toggleAttribute('data-again')
         for (const animation of entrance.current ?? comingIn(el)) animation.play()
@@ -40,7 +43,10 @@ function KeptPage({ on, children }: { on: boolean; children: ReactNode }) {
       return
     }
     const pages = () => [...el.children] as HTMLElement[]
-    const show = () => { for (const page of pages()) page.style.removeProperty('display') }
+    const show = () => {
+      for (const page of pages()) page.style.removeProperty('display')
+      if (el.firstChild) onDrawn(name, el)
+    }
     if (laidOutIn.current && laidOutIn.current !== theme) {
       entrance.current = null
       startAfresh(pages())
@@ -50,22 +56,27 @@ function KeptPage({ on, children }: { on: boolean; children: ReactNode }) {
     // A page nobody has opened yet is put in here later, when React has the time.
     const added = new MutationObserver(show)
     added.observe(el, { childList: true })
-    const stop = keepLaidOut(el, () => {
-      pages().forEach(page => void page.offsetHeight)
-      // What stands ready inside it is apart from it, and is laid out by itself.
-      for (const ready of el.querySelectorAll<HTMLElement>('.sx-ready[data-away] > *')) void ready.offsetHeight
-      entrance.current = [...(entrance.current ?? []), ...comingIn(el)]
-    })
+    // What stands ready inside a page is apart from it, and is laid out by itself.
+    const parts = () => [...pages(), ...el.querySelectorAll('.sx-ready[data-away] > *')]
+    const stop = keepLaidOut(el, parts, 'then', () => { entrance.current = [...(entrance.current ?? []), ...comingIn(el)] })
     return () => {
       added.disconnect()
       stop()
     }
-  }, [on, theme])
+  }, [on, theme, name, onDrawn])
   return (
     <div ref={root} className="sx-kept-page" data-away={!on || undefined} hidden={!on && !STAYS_LAID_OUT}>
       <DrawnAhead value={ahead}><Activity mode={on ? 'visible' : 'hidden'}>{children}</Activity></DrawnAhead>
     </div>
   )
+}
+
+function afterPictures(count: number, then: () => void): () => void {
+  let asked = requestAnimationFrame(function next() {
+    if (--count > 0) asked = requestAnimationFrame(next)
+    else then()
+  })
+  return () => cancelAnimationFrame(asked)
 }
 
 type Place = { key: string; page: ReactNode }
@@ -78,12 +89,47 @@ function useLessonBehind(pageKey: string, draw: (path: string) => Place): (Place
   const run = useLessonDoorRun()
   const [behind, setBehind] = useState<{ run: number; path: string } | null>(null)
   useEffect(() => {
-    if (run?.way === 'in' && STAYS_LAID_OUT) startTransition(() => setBehind({ run: run.id, path: run.path }))
+    if (run?.way !== 'in' || !STAYS_LAID_OUT) return
+    // The colour is on its way first. Then the lesson is drawn once, with its course as this press left it.
+    return afterPictures(3, () => {
+      tellLesson()
+      startTransition(() => setBehind({ run: run.id, path: run.path }))
+    })
   }, [run])
   const lesson = behind && { run: behind.run, ...draw(behind.path) }
   const over = lesson !== null && run === null && lesson.key !== pageKey
   useEffect(() => (over ? whenIdle(() => startTransition(() => setBehind(null))) : undefined), [over])
   return lesson
+}
+
+/** A page that is pressed before its turn came is drawn out of sight first, a little at a time, and laid out there. */
+function useDrawnFirst(drawAt: (path: string) => Place, isKept: (key: string) => boolean) {
+  const [asked, setAsked] = useState<Place | null>(null)
+  const drawn = useRef(new Set<string>())
+  const waiting = useRef(new Map<string, (el: HTMLElement) => void>())
+  const onDrawn = useCallback((name: string, el: HTMLElement) => {
+    drawn.current.add(name)
+    waiting.current.get(name)?.(el)
+    waiting.current.delete(name)
+  }, [])
+  const latest = useRef({ drawAt, isKept })
+  latest.current = { drawAt, isKept }
+  useEffect(() => {
+    if (!STAYS_LAID_OUT) return
+    return drawsPages(path => {
+      const place = latest.current.drawAt(path)
+      // Which of its two pages Create is, it only knows once it has asked.
+      if (!KEEP.has(place.key) || place.key === 'create' || drawn.current.has(place.key)) return null
+      return new Promise(resolve => {
+        waiting.current.set(place.key, el => window.setTimeout(() => {
+          for (const page of el.children) void (page as HTMLElement).offsetHeight
+          window.setTimeout(resolve)
+        }))
+        if (!latest.current.isKept(place.key)) setAsked(place)
+      })
+    })
+  }, [])
+  return { asked, onDrawn }
 }
 
 /**
@@ -100,15 +146,17 @@ export function KeptPages({ pageKey, showing, ahead, drawAt, children }: {
 }) {
   const kept = useRef(new Map<string, ReactNode>())
   for (const { key, page } of ahead) if (!kept.current.has(key)) kept.current.set(key, page)
+  const { asked, onDrawn } = useDrawnFirst(drawAt, key => kept.current.has(key))
+  if (asked && !kept.current.has(asked.key)) kept.current.set(asked.key, asked.page)
   if (showing && KEEP.has(pageKey)) kept.current.set(pageKey, children)
   const lesson = useLessonBehind(pageKey, drawAt)
   const inLesson = showing && lesson?.key === pageKey
   return (
     <>
       {[...kept.current].map(([key, page]) => (
-        <KeptPage key={key} on={showing && key === pageKey}>{page}</KeptPage>
+        <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey}>{page}</KeptPage>
       ))}
-      {lesson && <KeptPage key={`lesson ${lesson.run}`} on={inLesson}>{inLesson ? children : lesson.page}</KeptPage>}
+      {lesson && <KeptPage key={`lesson ${lesson.run}`} name={`lesson ${lesson.run}`} onDrawn={onDrawn} on={inLesson}>{inLesson ? children : lesson.page}</KeptPage>}
       {showing && !inLesson && !KEEP.has(pageKey) ? children : null}
     </>
   )

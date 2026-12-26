@@ -12,7 +12,7 @@ import { useAppEnvironment } from './core/useAppEnvironment'
 import { useSitePreferences } from './core/useSitePreferences'
 import { whenIdle } from './core/whenIdle'
 import { pileHost } from './ui/sheet/pileHost'
-import { useSiteCourses } from './courses'
+import { useCoursesForLesson } from './courses'
 import { useLearned } from './courses/learned'
 import { OPEN_TO_ALL } from './create/createPlace'
 import { defaultResolveCourseName, inAdmin, movedAddress, NOT_HERE, parseSiteRoute } from './frame/routeState'
@@ -22,7 +22,7 @@ import { useRouteEffects } from './frame/useRouteEffects'
 import { notify } from './notice/notify'
 import { FirstLesson } from './welcome/FirstLesson'
 import { KeptPages } from './pages/keptPages'
-import { AdminPage, AiWindowDevPage, ConnectPage, NEXT_PAGES, SitePage } from './pages/sitePages'
+import { AdminPage, AiWindowDevPage, ConnectPage, NEXT_PAGES, SitePage, type PageProps } from './pages/sitePages'
 import { drawAhead } from './pixelCards/stills'
 import { useDoings } from './search/useDoings'
 import { useGo } from './shell/lessonDoor'
@@ -61,6 +61,8 @@ const IN_TEST = import.meta.env.MODE === 'test'
 /** Drawn out of sight before anyone asks: the row's places, then those in your picture's menu. */
 const AHEAD: readonly string[] = [...PLACES.map(({ path }) => path), '/settings', '/profile']
 
+const alike = <T extends object>(a: T, b: T) => (Object.keys(b) as (keyof T)[]).every(name => Object.is(a[name], b[name]))
+
 const pushNotice = (message: string, onUndo?: () => void, actionLabel?: string) =>
   void notify(message, onUndo ? { action: { label: actionLabel ?? 'Undo', onPress: onUndo } } : {})
 // A notice carries at most one action (map section 2): "Undo", "Start" or "See it".
@@ -72,7 +74,7 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
   const { account } = useAccountState()
   const signedIn = Boolean(account)
   const auth = useAuthActions()
-  const { courses, allKnown, state: coursesState } = useSiteCourses()
+  const { courses, allKnown, state: coursesState } = useCoursesForLesson()
   const coursesComing = coursesState === 'coming'
   const lessonsFinished = useLearned().stats.lessonsFinished
   const settings = useSitePreferences(courses.length)
@@ -173,37 +175,33 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
       idle()
     }
   }, [readyPlaces, signedIn, placeReady])
-  /** The page at an address. Asked again with nothing changed it is the same one, so going back to a page draws nothing. */
-  const drawAt = useMemo(() => {
-    const drawn = new Map<string, { key: string; page: ReactNode }>()
-    return (path: string, search = '') => {
-      const address = path + search
-      const before = drawn.get(address)
-      if (before) return before
-      const { route, course } = routeOf(path)
-      const page = (
-        <SitePage
-          key={route.pageKey}
-          dev={dev}
-          route={route}
-          search={search}
-          signedIn={signedIn}
-          channel={channel}
-          isOffline={isOffline}
-          settings={settings}
-          course={course}
-          inLibrary={courses.some(item => item.id === course?.id)}
-          coursesComing={coursesComing}
-          onNavigate={go}
-          onBack={back}
-          onNotice={pushNotice}
-          onActionNotice={pushActionNotice}
-        />
-      )
-      const place = { key: route.pageKey, page }
-      drawn.set(address, place)
-      return place
+  /**
+   * The page at an address. Asked again with nothing changed that it is given, it is the same one, so going back to a page
+   * draws nothing, and a course that changes draws no page but its own.
+   */
+  const drawn = useRef(new Map<string, { given: PageProps; place: { key: string; page: ReactNode } }>())
+  const drawAt = useCallback((path: string, search = '') => {
+    const { route, course } = routeOf(path)
+    const given: PageProps = {
+      route,
+      search,
+      signedIn,
+      channel,
+      isOffline,
+      settings,
+      course,
+      inLibrary: courses.some(item => item.id === course?.id),
+      coursesComing,
+      onNavigate: go,
+      onBack: back,
+      onNotice: pushNotice,
+      onActionNotice: pushActionNotice,
     }
+    const before = drawn.current.get(path + search)
+    if (before && alike(before.given.route, route) && alike(before.given, { ...given, route: before.given.route })) return before.place
+    const place = { key: route.pageKey, page: <SitePage key={route.pageKey} dev={dev} {...given} /> }
+    drawn.current.set(path + search, { given, place })
+    return place
   }, [routeOf, dev, signedIn, channel, isOffline, settings, courses, coursesComing, go, back])
   const ahead = useMemo(() => AHEAD.slice(0, readyPlaces).map(path => drawAt(path)), [drawAt, readyPlaces])
 

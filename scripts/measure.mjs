@@ -350,6 +350,8 @@ async function run(browser, origin, trace) {
       const lesson = page.locator('[data-testid^="open-lesson-"]:not([inert] *, [data-away] *)').first()
       await lesson.scrollIntoViewIfNeeded()
       await step('lesson opens', '[data-testid^="open-lesson-"]:not([inert] *, [data-away] *)')
+      // On a slowed computer its colour can still be over it, and a press would go to that.
+      await page.locator(shown('lesson-cover')).waitFor({ state: 'detached', timeout: 10_000 })
       await step('answer chosen', '.sx-page-choice')
       await step('answer checked', shown('lesson-action'))
       await step('lesson closes', 'Back')
