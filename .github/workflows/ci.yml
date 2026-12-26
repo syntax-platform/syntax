@@ -149,7 +149,7 @@ jobs:
       # Again on what the released server runs on: only there do two requests really run at once.
       - run: npm test
         env:
-          TEST_POSTGRES: postgres://postgres@127.0.0.1:5432/postgres
+          TEST_POSTGRES: postgres://postgres@127.0.0.1:5432/postgres scripts/first-steps.tmp.json
 
   # The released image with the memory the real server has: what checks lessons must never take the server down.
   image:
@@ -172,7 +172,7 @@ jobs:
         with:
           node-version: 26
       - run: docker build -t syntax-server .
-      - run: node scripts/prove-image-memory.mjs syntax-server postgres://postgres@127.0.0.1:5432/postgres
+      - run: node scripts/prove-image-memory.mjs syntax-server postgres://postgres@127.0.0.1:5432/postgres scripts/first-steps.tmp.json
 
   # The one check main requires before a pull request merges. A job skipped because its files did not change counts
   # as passing; a failed or cancelled one does not.

@@ -1,0 +1,397 @@
+{
+  "schemaVersion": 1,
+  "kind": "course",
+  "id": "first-steps-in-java",
+  "name": "First Steps in Java",
+  "description": "Write your first real Java, one small step at a time. A cave, a pickaxe and a bag grow into one program, with the same parts a game mod is made of.",
+  "subject": "coding",
+  "level": "beginner",
+  "levelSize": 4,
+  "lessons": [
+    {
+      "id": "run-it",
+      "name": "Run a Program",
+      "pages": [
+        {
+          "id": "write",
+          "kind": "workspace",
+          "input": {
+            "title": "Run a Program",
+            "teach": "A Java program starts in **`main`** and does its steps from top to bottom.\n\n**`System.out.println`** shows a line of text. The text stands between double quotes.\n\n```\nSystem.out.println(\"It is dark.\");\nSystem.out.println(\"You hear water.\");\n```\n\nThis shows two lines, in that order.",
+            "prompt": "Press Run and read what the program shows.\n\n- Then change the last line, so that it shows `You hold a pickaxe.`",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"You wake up in a cave.\");\n        System.out.println(\"You hold nothing.\");\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"You wake up in a cave.\");\n        System.out.println(\"You hold a pickaxe.\");\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "You wake up in a cave.\nYou hold a pickaxe.",
+                "hint": "The second line should be exactly `You hold a pickaxe.` with its full stop."
+              }
+            ],
+            "hints": [
+              "The text to change stands between the double quotes on line 4.",
+              "Only the words between the quotes change. The quotes, the brackets and the `;` stay."
+            ],
+            "why": "`println` shows exactly what stands between the quotes. Everything else in the file is there so that Java knows where to start.",
+            "worked": {
+              "ran": "wj6gwi",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "mend-it",
+      "name": "Mend a Program",
+      "pages": [
+        {
+          "id": "write",
+          "kind": "workspace",
+          "input": {
+            "title": "Mend a Program",
+            "teach": "Before a program runs, Java reads all of it. When something is missing it stops, and says on which line.\n\nTwo things go missing most:\n\n- the **`;`** that ends each step\n- the second **`\"`** that closes a text\n\n```\nSystem.out.println(\"A drop falls.\");\n```\n\nRead the message, go to its line, mend one thing, and run it again.",
+            "prompt": "This program has two mistakes. Press Run, read what Java says, and mend them one at a time.",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"You hold a pickaxe.\")\n        System.out.println(\"The wall is stone.);\n        System.out.println(\"You swing.\");\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"You hold a pickaxe.\");\n        System.out.println(\"The wall is stone.\");\n        System.out.println(\"You swing.\");\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "You hold a pickaxe.\nThe wall is stone.\nYou swing.",
+                "hint": "All three lines should show, with their words as they were."
+              }
+            ],
+            "hints": [
+              "Line 3 is a whole step. What ends every step?",
+              "On line 4 a text is opened with `\"`. Look for where it should close."
+            ],
+            "why": "Java names the line where it lost the thread. The mistake is there, or right before it.",
+            "worked": {
+              "ran": "8bzap4",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "count-it",
+      "name": "Give a Number a Name",
+      "pages": [
+        {
+          "id": "write",
+          "kind": "workspace",
+          "input": {
+            "title": "Give a Number a Name",
+            "teach": "A program keeps a number under a name. **`int`** makes a name for a whole number.\n\n```\nint drops = 3;\ndrops = drops + 1;\nSystem.out.println(\"Drops: \" + drops);\n```\n\nThe second line reads from right to left: take `drops`, add 1, and keep the answer under `drops` again. So this shows `Drops: 4`.\n\nThe `int` stands there only the first time.",
+            "prompt": "The pickaxe lasts for 5 swings. Each swing wears it down by one.\n\n- Finish the empty step, so that `uses` goes down by 1.\n- Do not write the number 4 yourself.",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        int uses = 5;\n        System.out.println(\"You swing.\");\n        // Make uses go down by 1 here\n\n        System.out.println(\"Uses left: \" + uses);\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        int uses = 5;\n        System.out.println(\"You swing.\");\n        uses = uses - 1;\n        System.out.println(\"Uses left: \" + uses);\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "You swing.\nUses left: 4",
+                "hint": "It should end with `Uses left: 4`. Take 1 away from `uses` before the last line."
+              }
+            ],
+            "hints": [
+              "The sample adds 1 to `drops`. Do the same with `uses`, but take 1 away.",
+              "On the left of `=` stands the name that gets the answer. On the right stands how to work it out."
+            ],
+            "why": "`uses` is worked out again and kept under the same name. Change the 5 to 50 and the program is still right.",
+            "worked": {
+              "ran": "13dgsln",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "make-a-method",
+      "name": "Make a Method",
+      "pages": [
+        {
+          "id": "write",
+          "kind": "workspace",
+          "input": {
+            "title": "Make a Method",
+            "teach": "A **method** is a piece of a program with a name of its own. You write it once and use it as often as you like.\n\n```\nstatic int doubled(int n) {\n    return n * 2;\n}\n```\n\nThe `int` in front says that a whole number comes back. `int n` is the number you hand it. **`return`** gives the answer.\n\n`doubled(4)` is now worth `8`, anywhere in the program.",
+            "prompt": "Finish the method `swing`. It is handed how many uses a pickaxe has.\n\n- Give back how many are left after one swing.",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    static int swing(int uses) {\n        // Write your code here\n        return 0;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(swing(5));\n        System.out.println(swing(4));\n    }\n}\n",
+                "solution": "public class Main {\n    static int swing(int uses) {\n        return uses - 1;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(swing(5));\n        System.out.println(swing(4));\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "run": "swing(5)",
+                "gives": 4
+              },
+              {
+                "run": "swing(1)",
+                "gives": 0
+              },
+              {
+                "run": "swing(60)",
+                "gives": 59,
+                "hidden": true
+              }
+            ],
+            "hints": [
+              "`uses` is the number the method is handed. Work out one less.",
+              "Put the sum after `return`, in place of the 0."
+            ],
+            "why": "The method never knows which pickaxe it is for. It is handed a number and gives one back, so it works for all of them.",
+            "worked": {
+              "ran": "1c4s5y2",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ask-first",
+      "name": "Ask Before You Swing",
+      "pages": [
+        {
+          "id": "write",
+          "kind": "workspace",
+          "input": {
+            "title": "Ask Before You Swing",
+            "teach": "**`if`** does something only when its question is true. The question stands in round brackets, and what it does stands between `{` and `}`.\n\n```\nstatic int warmer(int heat) {\n    if (heat == 100) {\n        return 100;\n    }\n    return heat + 1;\n}\n```\n\nTwo values are compared with **`==`**. One `=` alone gives a value to a name.\n\n`return` ends the method at once, so `warmer(100)` never comes to the last line.",
+            "prompt": "A worn out pickaxe cannot wear down any further. Finish `swing`:\n\n- When `uses` is 0, give back 0.\n- Otherwise, give back one less.",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    static int swing(int uses) {\n        // Ask about 0 here\n        return uses - 1;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(swing(5));\n        System.out.println(swing(0));\n    }\n}\n",
+                "solution": "public class Main {\n    static int swing(int uses) {\n        if (uses == 0) {\n            return 0;\n        }\n        return uses - 1;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(swing(5));\n        System.out.println(swing(0));\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "run": "swing(5)",
+                "gives": 4
+              },
+              {
+                "run": "swing(0)",
+                "gives": 0,
+                "hint": "With 0 uses it should stay 0. Ask about that before the last line."
+              },
+              {
+                "run": "swing(1)",
+                "gives": 0
+              },
+              {
+                "run": "swing(12)",
+                "gives": 11,
+                "hidden": true
+              }
+            ],
+            "hints": [
+              "Start with `if (uses == 0)` and a pair of `{ }`.",
+              "Between the brackets goes one step: give back 0."
+            ],
+            "why": "The case that is different is asked about first. What is left over needs no question.",
+            "worked": {
+              "ran": "1pek8tz",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "use-an-object",
+      "name": "A Block Is an Object",
+      "pages": [
+        {
+          "id": "write",
+          "kind": "workspace",
+          "input": {
+            "title": "A Block Is an Object",
+            "teach": "A block has a name and a hardness. Things that belong together go in a **class**. `Block.java` is one: open it beside `Main.java` and read it.\n\n**`new`** makes one block from the class. A dot asks it for what it holds.\n\n```\nBlock moss = new Block(\"Moss\", 1);\nSystem.out.println(moss.name);\nSystem.out.println(moss.hardness + 1);\n```\n\nThis shows `Moss`, then `2`.\n\nA method can also give back a **`boolean`**, which is `true` or `false`. A question such as `4 > 1` is worth exactly that.",
+            "prompt": "Finish `breaks`. It is handed the power of a pickaxe and a block.\n\n- Give back `true` when the power is the same as the hardness of the block, or more.\n- Give back `false` when it is less.",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    static boolean breaks(int power, Block block) {\n        // Write your code here\n        return false;\n    }\n\n    public static void main(String[] args) {\n        Block stone = new Block(\"Stone\", 2);\n        Block crystal = new Block(\"Crystal\", 8);\n        System.out.println(stone.name + \" breaks: \" + breaks(3, stone));\n        System.out.println(crystal.name + \" breaks: \" + breaks(3, crystal));\n    }\n}\n",
+                "solution": "public class Main {\n    static boolean breaks(int power, Block block) {\n        return power >= block.hardness;\n    }\n\n    public static void main(String[] args) {\n        Block stone = new Block(\"Stone\", 2);\n        Block crystal = new Block(\"Crystal\", 8);\n        System.out.println(stone.name + \" breaks: \" + breaks(3, stone));\n        System.out.println(crystal.name + \" breaks: \" + breaks(3, crystal));\n    }\n}\n"
+              },
+              {
+                "name": "Block.java",
+                "code": "/** One block of the cave wall. */\npublic class Block {\n    String name;\n    int hardness;\n\n    Block(String name, int hardness) {\n        this.name = name;\n        this.hardness = hardness;\n    }\n}\n",
+                "locked": true
+              }
+            ],
+            "tests": [
+              {
+                "run": "breaks(3, new Block(\"Stone\", 2))",
+                "gives": true
+              },
+              {
+                "run": "breaks(3, new Block(\"Crystal\", 8))",
+                "gives": false
+              },
+              {
+                "run": "breaks(5, new Block(\"Copper\", 5))",
+                "gives": true,
+                "hint": "The same power is enough. `>=` means \"or more\"."
+              },
+              {
+                "run": "breaks(7, new Block(\"Crystal\", 8))",
+                "gives": false,
+                "hidden": true
+              }
+            ],
+            "hints": [
+              "`block.hardness` is the number to compare `power` with.",
+              "You need no `if`. The question itself is `true` or `false`, so give the question back."
+            ],
+            "why": "The method is handed the whole block and asks it for what it needs. A new kind of block needs no new method.",
+            "worked": {
+              "ran": "1gr7rf1",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "own-method",
+      "name": "Teach the Pickaxe to Hit",
+      "pages": [
+        {
+          "id": "write",
+          "kind": "workspace",
+          "input": {
+            "title": "Teach the Pickaxe to Hit",
+            "teach": "A class can hold methods too. A method inside a class works on **its own** object, so it uses the names of the class just as they are.\n\n```\npublic class Lamp {\n    int oil = 9;\n\n    void burn(int hours) {\n        oil = oil - hours;\n    }\n}\n```\n\n`void` means that nothing comes back. After `lamp.burn(2)` that lamp has 7 oil, and every other lamp still has its own.",
+            "prompt": "Finish `hit` in `Pickaxe.java`.\n\n- A block that breaks costs 1 of `uses`. It breaks when `power` is the same as its `hardness`, or more.\n- A block that is too hard costs 2.",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    /** Makes a pickaxe and a block, hits once, and tells how many uses are left. */\n    static int usesAfterHit(int power, int uses, int hardness) {\n        Pickaxe pickaxe = new Pickaxe(power, uses);\n        pickaxe.hit(new Block(\"Wall\", hardness));\n        return pickaxe.uses;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(usesAfterHit(3, 5, 2));\n        System.out.println(usesAfterHit(3, 5, 8));\n    }\n}\n",
+                "locked": true
+              },
+              {
+                "name": "Pickaxe.java",
+                "code": "/** A tool that wears down. */\npublic class Pickaxe {\n    int power;\n    int uses;\n\n    Pickaxe(int power, int uses) {\n        this.power = power;\n        this.uses = uses;\n    }\n\n    void hit(Block block) {\n        // Write your code here\n    }\n}\n",
+                "solution": "/** A tool that wears down. */\npublic class Pickaxe {\n    int power;\n    int uses;\n\n    Pickaxe(int power, int uses) {\n        this.power = power;\n        this.uses = uses;\n    }\n\n    void hit(Block block) {\n        if (power >= block.hardness) {\n            uses = uses - 1;\n        } else {\n            uses = uses - 2;\n        }\n    }\n}\n"
+              },
+              {
+                "name": "Block.java",
+                "code": "/** One block of the cave wall. */\npublic class Block {\n    String name;\n    int hardness;\n\n    Block(String name, int hardness) {\n        this.name = name;\n        this.hardness = hardness;\n    }\n}\n",
+                "locked": true
+              }
+            ],
+            "tests": [
+              {
+                "run": "usesAfterHit(3, 5, 2)",
+                "gives": 4
+              },
+              {
+                "run": "usesAfterHit(3, 5, 8)",
+                "gives": 3,
+                "hint": "Power 3 is too little for hardness 8, so this hit costs 2."
+              },
+              {
+                "run": "usesAfterHit(4, 10, 4)",
+                "gives": 9,
+                "hint": "The same power is enough, so this hit costs 1."
+              },
+              {
+                "run": "usesAfterHit(1, 7, 6)",
+                "gives": 5,
+                "hidden": true
+              }
+            ],
+            "hints": [
+              "Ask the same question as before: `power >= block.hardness`.",
+              "`else` with its own `{ }` right after the `}` of the `if` does the other case."
+            ],
+            "why": "The pickaxe looks after its own uses. `Main` only says `hit`, and does not need to know what a hit costs.",
+            "worked": {
+              "ran": "1aqxjxq",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-the-bag",
+      "name": "Count What Is in the Bag",
+      "pages": [
+        {
+          "id": "write",
+          "kind": "workspace",
+          "input": {
+            "title": "Count What Is in the Bag",
+            "teach": "A **`List`** holds many things in a row. `List<String>` holds texts.\n\nThis loop takes them one at a time:\n\n```\nint letters = 0;\nfor (String word : words) {\n    letters = letters + word.length();\n}\n```\n\nEach time round, `word` is the next text of the list.\n\nTexts are compared with **`.equals()`**, and not with `==`:\n\n```\nif (word.equals(\"Moss\")) {\n    System.out.println(\"Soft.\");\n}\n```",
+            "prompt": "Finish `count`. It is handed a bag, and the name of a block.\n\n- Give back how many of the things in the bag have that name.",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "import java.util.List;\n\npublic class Main {\n    static int count(List<String> bag, String name) {\n        int found = 0;\n        // Go through the bag here\n        return found;\n    }\n\n    public static void main(String[] args) {\n        List<String> bag = List.of(\"Stone\", \"Copper\", \"Stone\", \"Crystal\");\n        System.out.println(\"Stone: \" + count(bag, \"Stone\"));\n        System.out.println(\"Copper: \" + count(bag, \"Copper\"));\n    }\n}\n",
+                "solution": "import java.util.List;\n\npublic class Main {\n    static int count(List<String> bag, String name) {\n        int found = 0;\n        for (String thing : bag) {\n            if (thing.equals(name)) {\n                found = found + 1;\n            }\n        }\n        return found;\n    }\n\n    public static void main(String[] args) {\n        List<String> bag = List.of(\"Stone\", \"Copper\", \"Stone\", \"Crystal\");\n        System.out.println(\"Stone: \" + count(bag, \"Stone\"));\n        System.out.println(\"Copper: \" + count(bag, \"Copper\"));\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "run": "count(List.of(\"Stone\", \"Copper\", \"Stone\"), \"Stone\")",
+                "gives": 2
+              },
+              {
+                "run": "count(List.of(\"Stone\", \"Copper\", \"Stone\"), \"Crystal\")",
+                "gives": 0,
+                "hint": "There is no Crystal in that bag. Add 1 only when the name is the same."
+              },
+              {
+                "run": "count(List.of(), \"Stone\")",
+                "gives": 0
+              },
+              {
+                "run": "count(List.of(\"Moss\", \"Moss\", \"Moss\", \"Stone\"), \"Moss\")",
+                "gives": 3,
+                "hidden": true
+              }
+            ],
+            "hints": [
+              "Write `for (String thing : bag)` with a pair of `{ }`.",
+              "Inside the loop, ask `if (thing.equals(name))`, and add 1 to `found` when it is so."
+            ],
+            "why": "You have used a class, a method, a question and a loop. A game mod is made of the same parts: each new block or tool is a class of yours, and the game calls its methods.",
+            "worked": {
+              "ran": "v708gv",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
