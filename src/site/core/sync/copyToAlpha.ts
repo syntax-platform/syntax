@@ -3,7 +3,7 @@
 import { besideCourse } from '@syntax-platform/course'
 import { readSavedCourses } from '../../courses'
 import { officialLibraryIds } from '../../courses/account'
-import { logInfo } from '../log'
+import { logInfo, logWarn } from '../log'
 import { callAction } from '../server'
 import { localPreferences, localWork } from './accountSync'
 
@@ -11,6 +11,7 @@ const alphaServer = () => (import.meta.env.VITE_SYNTAX_ALPHA_SERVER_URL as strin
 
 /** Opening Alpha never waits longer than this. What was not sent by then is copied the next time. */
 const LONGEST_MS = 8_000
+const AT_ONCE = 4
 
 /** Copies the courses made here, the Library, the progress and the settings to Alpha. A course already there is left as it is. */
 export async function copyToAlpha(): Promise<void> {
@@ -22,14 +23,25 @@ export async function copyToAlpha(): Promise<void> {
 }
 
 async function send(server: string): Promise<void> {
-  let copied = 0
-  // Courses first: progress on a course the server does not know is not kept.
-  for (const { doc, isSample, id, serverId } of readSavedCourses()) {
-    if (!doc || isSample) continue
-    const made = await callAction('create_course', { ...besideCourse(doc), requestId: `copy-${serverId ?? id}`.slice(0, 64) }, { server })
-    if (made.ok) copied += 1
-    else if (made.why !== 'failed') return
+  let copied = 0, stopped = false
+  const refused: string[] = []
+  // A lesson nobody has put a page in yet would have the whole course refused.
+  const courses = readSavedCourses().flatMap(({ doc, isSample, id, serverId }) => {
+    const lessons = doc?.lessons.filter(lesson => lesson.pages.length) ?? []
+    return doc && !isSample && lessons.length ? [{ doc: { ...doc, lessons }, key: serverId ?? id }] : []
+  })
+  const sendNext = async () => {
+    for (let next = courses.shift(); next && !stopped; next = courses.shift()) {
+      const made = await callAction('create_course', { ...besideCourse(next.doc), requestId: `copy-${next.key}`.slice(0, 64) }, { server })
+      if (made.ok) copied += 1
+      else if (made.why === 'failed') refused.push(`${next.key}: ${made.status}`)
+      else stopped = true
+    }
   }
+  // Courses first: progress on a course the server does not know is not kept.
+  await Promise.all(Array.from({ length: AT_ONCE }, sendNext))
+  if (stopped) return
+  if (refused.length) logWarn('channel', 'channel.courses_not_copied', 'Some courses could not be copied to Alpha. They are safe here.', { refused })
   const kept = await callAction('sync_progress', { ...localWork(), library: officialLibraryIds(), preferences: localPreferences() }, { server })
   if (kept.ok) logInfo('channel', 'channel.copied_to_alpha', 'Copied your courses and progress to Alpha.', { courses: copied })
 }
