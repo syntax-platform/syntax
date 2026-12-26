@@ -138,7 +138,7 @@ export const placesRight = (input: PutInOrderInput, answer: readonly string[]): 
 
 const MOST_SAID = 60
 /** An item as a reply names it: code and maths whole, long words cut after one of them. */
-function named(label: string): string {
+export function named(label: string): string {
   const { text } = pushedIn(label)
   if (/[`$]/.test(text)) return text
   return `"${text.length > MOST_SAID ? `${text.slice(0, MOST_SAID).replace(/\s+\S*$/, '')}...` : text}"`

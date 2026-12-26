@@ -76,6 +76,13 @@ describe('craftProblems', () => {
     expect(codes(ask('a', { prompt: 'Is 7.9 cut to 7 or to 8?', choices: [{ id: 'a', label: '7' }, { id: 'b', label: '8', hint: 'Look at 7 and 8 on the number line.' }] }))).toEqual([])
   })
 
+  it('sees a hint on a pair that names its partner', () => {
+    const input = kinds.get('match-pairs')!.example as { prompt: string; pairs: { hint?: string }[] }
+    const hinted = (hint: string) => codes({ id: 'm', kind: 'match-pairs', input: { ...input, pairs: [{ ...input.pairs[0], hint }, ...input.pairs.slice(1)] } } as PageDoc)
+    expect(hinted('Its slope is 1/2.')).toEqual(['hint-gives-answer'])
+    expect(hinted('It climbs less than it goes along.')).toEqual([])
+  })
+
   it("finds nothing to say about Syntax's own courses", () => {
     const folder = new URL('../../../courses/', import.meta.url)
     const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.syntax'))

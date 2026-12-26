@@ -214,6 +214,10 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
     }
   }
   if ((page.kind === 'keypad' || page.kind === 'build-from-tiles' || page.kind === 'fill-gaps') && !input.mistakes?.length) found.push({ code: 'silent-mistake', field: 'mistakes', message: 'A learner who gets this wrong is told nothing about their mistake.' })
+  if (page.kind === 'match-pairs') {
+    const told = (input.pairs as { left: string; right: string; hint?: string }[]).filter(({ right, hint }) => right.length >= SHORT_ANSWER && hint && words(hint).includes(words(right)) && !words(prompt).includes(words(right)))
+    if (told.length) found.push({ code: 'hint-gives-answer', field: 'pairs', message: `The ${told.length > 1 ? 'hints' : 'hint'} for ${told.map(pair => `"${pair.left}"`).join(' and ')} ${told.length > 1 ? 'name' : 'names'} the right partner.` })
+  }
   const raw = page.kind === 'fill-gaps' && !input.language ? [...input.answers, ...input.extra ?? [], ...(input.instead ?? []).flat()].find(mathsAsText) : undefined
   if (raw !== undefined) found.push({ code: 'maths-as-text', field: 'answers', message: `The learner sees "${raw}" on its tile as it is typed, signs and all.` })
   if (kinds.get(page.kind)?.warnWithoutWhy && !String(input.why ?? '').trim()) {

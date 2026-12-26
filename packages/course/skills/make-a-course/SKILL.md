@@ -78,7 +78,7 @@ On every page:
 
 > What is `items[1]` in `["pen", "cup", "key"]`? "The number says how many items to skip. `items[0]` skips none and gives the first, so `items[1]` skips "pen" and gives the next one."
 
-- A wrong choice is what somebody who half understands would say. Its `hint` says what their answer did, never the right one: "You counted the 5 too. Is 5 less than 5?" Never only a question. Where they type or fill in, `mistakes` does the same.
+- A wrong choice is what somebody who half understands would say. Its `hint` says what their answer did, never the right one: "You counted the 5 too. Is 5 less than 5?" Never only a question. Where they type or fill in, `mistakes` does the same, and in pairs `hint` does.
 - A rule says when it holds: "when every side is as likely". Before "all", "always", "never" or "nothing", try an odd case.
 
 ## Look back
