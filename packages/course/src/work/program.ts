@@ -19,6 +19,14 @@ export interface Spent { running: number; making: number }
 export type Answer<T> = { done: T; spent: Spent } | { failed: string }
 /** What was spent since this thread began. A whole course has its limits too (index.ts). */
 export const spent: Spent = { running: 0, making: 0 }
+let hear: (ms: number) => void = () => undefined
+/** Hears what a program spent, each time one has ended. */
+export const onSpent = (tell: typeof hear) => { hear = tell }
+const spend = ({ running = 0, making = 0 }: Partial<Spent>) => {
+  spent.running += running
+  spent.making += making
+  hear(running + making)
+}
 
 /** How long a program may work (limit.ts). */
 export const RUN_MS = 400
@@ -81,12 +89,11 @@ function threadOf<Job, Result>(file: string, mostMb: number, what: keyof Spent) 
     const answer = ends(one, clockMs, workMs) ? receiveMessageOnPort(one.port)?.message as Answer<Result> | undefined : undefined
     if (!answer) {
       close(one)
-      spent[what] += workMs
+      spend({ [what]: workMs })
       return null
     }
     if ('failed' in answer) throw new Error(answer.failed)
-    spent.running += answer.spent.running
-    spent.making += answer.spent.making
+    spend(answer.spent)
     return answer.done
   }
 }

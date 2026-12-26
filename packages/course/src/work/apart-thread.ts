@@ -1,6 +1,9 @@
 // The far side of apart.ts: works out one page or course after another.
 import { parentPort } from 'node:worker_threads'
 import { shownCodeProblems, workCourse, workPage } from './index.js'
+import { onSpent } from './program.js'
+
+onSpent(spent => parentPort!.postMessage({ spent }))
 
 const DOES = {
   page: workPage,
