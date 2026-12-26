@@ -3,7 +3,7 @@ import { syncBuiltinESMExports } from 'node:module'
 import threads, { workerData } from 'node:worker_threads'
 
 const work = import.meta.resolve('@syntax-platform/course/work/apart')
-if (workerData.state) {
+if (!('large' in workerData)) {
   const { works } = await import(new URL('./thread.js', work).href)
   works('making', () => { throw new RangeError('array element access out of bounds') })
 } else {

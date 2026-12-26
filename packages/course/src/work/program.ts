@@ -28,6 +28,12 @@ const spend = ({ running = 0, making = 0 }: Partial<Spent>) => {
   hear(running + making)
 }
 
+/** Milliseconds that went by while a large language started. They are no program's time. */
+export const starting = { ms: 0 }
+/** Asked before Java's compiler or full Python is used, by a server that lets one thread use them. */
+export let startsLarge = () => {}
+export const beforeLarge = (ask: () => void) => { startsLarge = ask }
+
 export const spendOn = (what: keyof Spent, ms: number) => spend({ [what]: ms })
 
 /** How long a program may work (limit.ts). */
@@ -81,7 +87,9 @@ function threadOf<Job, Result>(file: string, mostMb: number, what: keyof Spent) 
   const run = (job: Job, clockMs: number, workMs = clockMs): Result | null => {
     const one = ready ??= open()
     const begins = () => {
+      const from = Date.now()
       if (!past(one, STARTING, START_MS)) return false
+      starting.ms += Date.now() - from
       Atomics.store(one.state, 0, READY)
       one.port.postMessage(job)
       return past(one, READY, START_MS)
@@ -123,4 +131,7 @@ export const letJavaGo = () => inJavaThread.letGo()
 
 /** Making a program is the compiler's time, and on a busy computer it takes a while. */
 const MAKE_MS = 40_000
-export const runJavaProgram = (job: JavaJob, limit: number): RawRun => inJavaThread({ ...job, limit }, MAKE_MS) ?? LATE
+export const runJavaProgram = (job: JavaJob, limit: number): RawRun => {
+  startsLarge()
+  return inJavaThread({ ...job, limit }, MAKE_MS) ?? LATE
+}

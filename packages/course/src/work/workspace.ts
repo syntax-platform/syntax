@@ -47,6 +47,10 @@ function givesAway(input: { teach: string; files: readonly { code: string; solut
 /** What passed, so that a course sent again proves only what is new in it. A new version of a language proves all anew. */
 const proved = new Set<string>()
 const MOST_PROVED = 1000
+let tellProved: (mark: string) => void = () => undefined
+/** Hears each that passed, so that another thread can know it too. */
+export const onProved = (tell: typeof tellProved) => { tellProved = tell }
+export const knowProved = (marks: readonly string[]) => marks.forEach(mark => proved.add(mark))
 const provedAs = (input: WorkTask) => createHash('sha256').update(JSON.stringify([engineOf(input).version, input])).digest('base64')
 
 export function checkWorkspace(raw: unknown): Checked<WorkspaceInput> {
@@ -76,5 +80,6 @@ export function checkWorkspace(raw: unknown): Checked<WorkspaceInput> {
   if (givesAway(input)) return refuse('teach', 'workspace-answer-shown', 'A code sample in "teach" is the answer itself.')
   if (proved.size >= MOST_PROVED) proved.clear()
   proved.add(mark)
+  tellProved(mark)
   return passes()
 }

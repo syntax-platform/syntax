@@ -6,7 +6,7 @@
  * before the next one: the modules, the names built into Python, chance, and the drawings.
  */
 export const RUN_IN_PYTHON = String.raw`
-import ast, base64, builtins, importlib.abc, importlib.machinery, io, json, linecache, math, random, sys, types
+import ast, base64, builtins, errno, importlib.abc, importlib.machinery, io, json, linecache, math, random, sys, types
 
 MAX_LINES, MAX_TEXT, ENDLESS, MAX_PICTURES = 200, 2000, 2000, 6
 
@@ -113,6 +113,7 @@ def lesson_run(asked, tell, watch):
     def stop(error, source):
         name, message = type(error).__name__, str(error)
         if isinstance(error, KeyboardInterrupt): name, message = "TimeLimit", "The program ran too long."
+        if isinstance(error, OSError) and error.errno == errno.ENOSPC: name, message = "MemoryError", ""
         if isinstance(error, PrintLimit): message = "The program printed too much."
         if isinstance(error, RecursionError): name, message = "RuntimeError", "maximum recursion depth exceeded"
         of, line = None, None
