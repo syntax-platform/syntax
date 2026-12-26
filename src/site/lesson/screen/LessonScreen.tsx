@@ -63,7 +63,7 @@ export function LessonScreen({
   course, lessonId, lessonName, soundOn = true, onSoundChange, questionSide = 'top', onQuestionSideChange, onNavigate, onClose, onNotice, closePath,
 }: LessonScreenProps) {
   const [showMedal, setShowMedal] = useState(false)
-  const [canStand, setCanStand] = useState<Sides>('none')
+  const askSides = useRef<() => Sides>(() => 'none')
   const lesson = course.lessons.find(item => item.id === lessonId)
   const lessonIndex = course.lessons.findIndex(item => item.id === lessonId)
   const nextLesson = lessonIndex >= 0 ? course.lessons[lessonIndex + 1] ?? null : null
@@ -407,7 +407,7 @@ export function LessonScreen({
   }
   body.current = draw(reading, true)
   const colors = courseColorVars(course.cover.hue)
-  const shared = { arrives: true, side: questionSide, onSides: setCanStand, onRest, onGone: () => setGone(null) }
+  const shared = { arrives: true, side: questionSide, onSides: (ask: () => Sides) => { askSides.current = ask }, onRest, onGone: () => setGone(null) }
   const stages = [
     ...(gone && gone.key !== pageKey ? [{ ...shared, key: gone.key, stand: 'gone' as const, height: gone.height, said: gone.said, beside: gone.beside, children: gone.body }] : []),
     { ...shared, key: pageKey, stand: 'here' as const, arrives: turned.current, said, replies: longestReplies(page), beside: !!lookBack.here.beside, end: ended ? colors : undefined, children: body.current },
@@ -456,7 +456,7 @@ export function LessonScreen({
         closeHref={closePath ?? coursePath}
         onClose={onClose}
         hint={canHint ? { open: hintOpen, onToggle: () => openHint(hintOpen ? null : lastHint) } : null}
-        menu={<LessonMenu soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} sides={canStand} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={startOver} />}
+        menu={<LessonMenu soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={() => askSides.current()} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={startOver} />}
       />
       <SiteToaster lesson />
       <div ref={frame} className={ended ? 'sx-lesson-frame sx-course-colors' : 'sx-lesson-frame'} style={ended ? colors : undefined}>
