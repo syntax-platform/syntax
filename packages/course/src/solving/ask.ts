@@ -1,12 +1,12 @@
 // What the learner types for a line of the plan, and what is said to a wrong one. The usual mistakes of each sort of line
 // are worked out from the same numbers, so they are named without the author's help.
-import { asRatio, exactOf, ratio, type Ratio } from '../parts/keypad/exact.js'
+import { asRatio, exactOf, ratio, sqrt, type Ratio } from '../parts/keypad/exact.js'
 import { keypadEntry, type KeypadInput, type KeypadState, type Pad } from '../parts/keypad/declaration.js'
 import { isBox, readTyped, type Row } from '../parts/keypad/entry.js'
 import { decimalOf, readEntry, sameForEveryValue, valueAt, type Node } from '../parts/keypad/judge.js'
 import type { Verdict } from '../parts/core/contract.js'
 import { asNumber, foundIn, heightAt, isOn, less, lineRow, minus, nought, over, pairOf, plus, rowOf, same, slopeOf, steepness, times, HALF, type Found, type Known, type Line, type Place, type Solved } from './find.js'
-import { lineName, nameLatex, numberLatex, onGrid, placeInWords } from './write.js'
+import { circleLatex, lineName, nameLatex, numberLatex, onGrid, placeInWords } from './write.js'
 
 const MOVES = ['left', 'right', 'delete']
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
@@ -26,6 +26,7 @@ function cellsOf(solved: Solved): Cell[] {
       case 'point': return [{ found, row: rowOf(found.place.x), axis: 'x' }, { found, row: rowOf(found.place.y), axis: 'y' }]
       case 'line': return [{ found, row: lineRow(found.line) }]
       case 'number': return [{ found, row: found.row }]
+      case 'circle': return [{ found, row: rowOf(found.square) }]
       default: return []
     }
   })
@@ -33,7 +34,7 @@ function cellsOf(solved: Solved): Cell[] {
 const places = ({ step, found }: { step: Solved['step']; found: Found }): Row | null => (found.is === 'number' && step.to !== undefined ? [...numberLatex(found, step.to)] : null)
 
 /** Whether a line of the plan can be answered in boxes: no slope of an upright line can be typed. */
-export const isTyped = (solved: Solved): boolean => foundIn(solved).every(({ is }) => is !== 'upright' && is !== 'picks')
+export const isTyped = (solved: Solved): boolean => !solved.more && foundIn(solved).every(({ is }) => is !== 'upright' && is !== 'picks')
 
 /** The boxes of a line, each a keypad question of its own. */
 export function boxesOf(solved: Solved, among: readonly Solved[]): KeypadInput[] {
@@ -43,7 +44,7 @@ export function boxesOf(solved: Solved, among: readonly Solved[]): KeypadInput[]
   const rounded = step.to !== undefined
   return cellsOf(solved).map(({ found, row, axis }) => ({
     prompt: axis ? `${step.do}: ${axis}` : step.do,
-    before: axis ? undefined : found.is === 'line' ? `${lineName(found.line)} =` : `${nameLatex(found.name)} ${rounded ? '\\approx' : '='}`,
+    before: axis ? undefined : found.is === 'circle' ? `${circleLatex(found.centre, '')} =` : found.is === 'line' ? `${lineName(found.line)} =` : `${nameLatex(found.name)} ${rounded ? '\\approx' : '='}`,
     sameAs: '', form: rounded ? 'rounded' : found.is === 'line' ? 'expanded' : boxesIn(row).includes('root') ? 'any' : 'number',
     ...(rounded ? { to: step.to } : {}),
     mistakes: axis || solved.second ? [] : (step.wrong ?? []).map(({ answer, say }) => ({ entry: answer, say })),
@@ -78,7 +79,7 @@ function slips({ solved: { step, found, second, finds }, known, open }: Told, bo
       return [[half, apart], [minus(half), apart], [plus(a, b), `You added the two ${axis} numbers. Now halve that.`]]
     }
     case 'slope': {
-      const m = slopeOf(box ? second! : found)!, [a, b] = [...pairOf(step, box as 0 | 1)!].sort((p, q) => asNumber(less(at(p).x, at(q).x)))
+      const m = slopeOf(box ? second! : found)!, [a, b] = [...pairOf(step, box)!].sort((p, q) => asNumber(less(at(p).x, at(q).x)))
       const [up, across] = [less(at(b!).y, at(a!).y), less(at(b!).x, at(a!).x)]
       return [
         [minus(m), `Check the sign. From ${a} to ${b} you go right ${onGrid(across)} and ${way(up, 'up', 'down')}, so this line ${up.n < 0n ? 'falls' : 'rises'}.`],
@@ -95,12 +96,16 @@ function slips({ solved: { step, found, second, finds }, known, open }: Told, bo
       ]
     }
     case 'length': {
-      const [a, b] = [...pairOf(step, box as 0 | 1)!].map(at) as [Place, Place]
+      const [a, b] = [...pairOf(step, box)!].map(at) as [Place, Place]
       const [across, up] = [less(b.x, a.x), less(b.y, a.y)].map(r => (r.n < 0n ? minus(r) : r)) as [Ratio, Ratio]
       return [
         [plus(times(across, across), times(up, up)), 'That is the length squared. Take the square root of it.'],
         [plus(across, up), 'That adds the two sides. Square each one, add them, and then take the root.'],
       ]
+    }
+    case 'circle': {
+      const { square } = found as Found & { is: 'circle' }, root = asRatio(sqrt(exactOf(square))!)
+      return root ? [[root, 'That is the radius. The equation has the radius squared.']] : []
     }
     default: return []
   }
@@ -233,6 +238,8 @@ export function hintFor({ step, finds }: Solved): string {
     case 'line': return `Put the slope and ${step.line!.through} into y = mx + b. Only b is left.`
     case 'meet': return 'Both lines have the same y there. Make the right sides equal, and solve for x.'
     case 'length': return 'How far across, and how far up? Square both, add them, and take the root.'
+    case 'point': return 'Work out x and y one after the other. Put the numbers in first.'
+    case 'circle': return `The right side is the radius squared: how far ${step.circle!.through} is from ${step.circle!.centre}, squared.`
     case 'isolate': return 'Get y alone: move the rest over, then divide by what is in front of y.'
     case 'choose': return 'Check each one against what you found. More than one can be true.'
     case 'value': return `Put in the numbers you know: ${step.do.replace(/[.]$/, '')}.`

@@ -3,7 +3,7 @@ import { LessonEngine, repliesOf, type PageDoc } from '../src/index.js'
 import { briefWorkingOf, courseKinds, foundLatex, graphOf, inksOf, usesOf, workedOf, workingOf, type ProblemAnswer, type ProblemInput } from '../src/parts/index.js'
 import { GraphShown } from '../src/figures/graph.js'
 import { factOf } from '../src/solving/facts.js'
-import { num } from '../src/solving/find.js'
+import { num, readLine } from '../src/solving/find.js'
 
 const kinds = courseKinds(), kind = kinds.get('problem')!, q = kind.question!
 const read = (raw: unknown) => kind.input.parse(raw) as ProblemInput
@@ -54,6 +54,46 @@ describe('a plan is worked out exactly', () => {
     const { solved, known } = workedOf(read(distance))
     expect(solved.map(one => briefWorkingOf(one, known).at(-1))).toEqual(['m = 2 \\ \\rightarrow\\ m_{\\perp} = -\\frac{1}{2}', 'y = -\\frac{1}{2}x+\\frac{5}{2}', 'y = 2(0.6) + 1 = 2.2', 'd = \\sqrt{24.2} \\approx 4.9'])
     expect(solved.map(one => usesOf(one, known).map(({ name }) => name))).toEqual([['l'], ['P', 'mp'], ['l', 'n'], ['P', 'Q']])
+  })
+
+  it('needs no point where two lines are given', () => {
+    const page = read({ prompt: 'Where do these two lines meet?', stage: 'guided', lines: { l: 'x + y = 10', n: '2x - y = 5' }, plan: [{ do: 'Get y alone', isolate: 'l' }, { do: 'Get y alone', isolate: 'n' }, { do: 'Find where they meet', as: 'P', meet: ['l', 'n'] }] })
+    const worked = workedOf(page)
+    expect(worked.solved.map(one => foundLatex(one))).toEqual(['y = -x+10', 'y = 2x-5', 'P(5, 5)'])
+    const { x, y } = graphOf(page, worked, { done: [] }) as { x: { min: number; max: number }; y: { min: number; max: number } }
+    expect(inksOf(page, worked.solved)).toMatchObject({ n: 'orange' })
+    expect(x.min < 5 && x.max > 5 && y.min < 5 && y.max > 5).toBe(true)
+    expect(refused({ prompt: 'Nothing is given here.', stage: 'guided', plan: [{ do: 'Add', value: '1 + 1' }] })).toContain('needs a point or a line')
+  })
+
+  it('finds a point from formulas, and refuses one that is not exact', () => {
+    const centroid = (x: string) => ({ prompt: 'Find the centroid of the triangle.', stage: 'guided', points: { A: [0, 0], B: [4, 0], C: [4, 3] }, plan: [{ do: 'Average the corners', as: 'G', point: [x, '(A.y + B.y + C.y) / 3'] }] })
+    expect(results(centroid('(A.x + B.x + C.x) / 3'))).toEqual(['G(\\frac{8}{3}, 1)'])
+    expect(answer(start(centroid('(A.x + B.x + C.x) / 3')), '8/3; 1').phase).toBe('right')
+    expect(refused(centroid('sqrt(2)'))).toContain('cannot be a place')
+  })
+
+  it('writes a circle, draws it, and names the radius for what it is', () => {
+    const circle = { prompt: 'Write the equation of the circle through P.', stage: 'guided', points: { O: [0, 0], P: [3, 4] }, plan: [{ do: 'Write the circle', circle: { centre: 'O', through: 'P' } }] }
+    expect(results(circle)).toEqual(['x^2 + y^2 = 25'])
+    expect(results({ ...circle, points: { O: [1, -2], P: [3, 1] } })).toEqual(['(x - 1)^2 + (y + 2)^2 = 13'])
+    expect(answer(start(circle), '5').note).toContain('That is the radius')
+    const page = read(circle), graph = graphOf(page, workedOf(page), { done: [0] })
+    expect(GraphShown.safeParse(graph).error).toBeUndefined()
+    expect(graph).toMatchObject({ shapes: expect.arrayContaining([expect.objectContaining({ shape: 'circle' })]) })
+    expect((graph.x as { min: number }).min).toBeLessThan(-5)
+  })
+
+  it('compares up to four lengths or slopes, but never asks for more than two', () => {
+    const square = (stage: string, plan: object) => ({ prompt: 'What are the sides of this shape?', stage, points: { R: [3, 2], S: [0, 4], T: [-2, 1], U: [1, -1] }, plan: [plan] })
+    expect(results(square('worked', { do: 'Sides', length: ['RS', 'ST', 'TU', 'UR'] }))).toEqual(['RS = ST = TU = UR = \\sqrt{13}'])
+    const slopes = read(square('worked', { do: 'Slopes', slope: ['RS', 'ST', 'TU', 'UR'] })), worked = workedOf(slopes), inks = inksOf(slopes, worked.solved)
+    expect(foundLatex(worked.solved[0]!)).toBe('m_{RS} = m_{TU} = -\\frac{2}{3},\\ \\ m_{ST} = m_{UR} = \\frac{3}{2}')
+    expect(briefWorkingOf(worked.solved[0]!, worked.known)[0]).toMatch(/^m_\{RS\} =/)
+    expect(inks.m1).toBe(inks.m3)
+    expect(inks.m1).not.toBe(inks.m2)
+    expect(refused(square('guided', { do: 'Sides', length: ['RS', 'ST', 'TU', 'UR'] }))).toContain('too many to type')
+    expect(refused(square('worked', { do: 'Sides', length: ['RS', 'ST', 'TU'], as: ['a', 'b'] }))).toContain('finds 3 things and has 2 names')
   })
 
   it('gives two results of one line one colour, and two points in one place one name', () => {
@@ -190,6 +230,31 @@ describe('a proof', () => {
     const so = (text: string) => factOf(text, points).true
     expect(['AB parallel DC', 'AB perpendicular BC', 'AC equals BD', 'M halfway AC and M halfway BD', 'C on AE', 'AB : AF = BC : FE', 'not AB equals BC'].map(so)).toEqual(Array(7).fill(true))
     expect(['AB parallel AC', 'AB perpendicular AC', 'AB equals BC', 'M halfway AB', 'D on AE', 'AB : AF = AC : AC', 'AB parallel DC and AB equals BC'].map(so)).toEqual(Array(7).fill(false))
+  })
+
+  it('knows how many times two lines meet', () => {
+    const so = (l: string, n: string) => ['l meets n', 'l parallel n', 'l same n'].map(fact => factOf(fact, {}, { l: readLine(l), n: readLine(n) }).true)
+    expect(so('y = x', 'y = -x + 4')).toEqual([true, false, false])
+    expect(so('y = 2x', '2y = 4x + 2')).toEqual([false, true, false])
+    expect(so('x + y = 2', '2x + 2y = 4')).toEqual([false, false, true])
+    expect(so('x = 1', 'x = 3')).toEqual([false, true, false])
+    expect(factOf('l parallel n', {}, { l: readLine('y = 2x'), n: readLine('y = 2x + 1') }).why).toContain('They never meet')
+    expect(() => factOf('l meets k', {}, { l: readLine('y = x') })).toThrow('There is no line k yet')
+  })
+
+  it('compares two angles exactly', () => {
+    const points = Object.fromEntries(Object.entries({ A: [0, 0], B: [4, 0], C: [4, 3], D: [8, 0], E: [8, 6], F: [-4, 3] }).map(([name, [x, y]]) => [name, { x: num(x!), y: num(y!) }]))
+    expect(factOf('angle ACB equals angle AED', points)).toMatchObject({ true: true, why: 'Angle ACB and angle AED are the same: 53.1°.' })
+    expect(factOf('angle BAC equals angle ACB', points).true).toBe(false)
+    // One is as far over 90° as the other is under it.
+    expect(factOf('angle BAC equals angle BAF', points).true).toBe(false)
+    expect(() => factOf('angle ABB equals angle ADE', points)).toThrow('is not an angle')
+  })
+
+  it('shows the lines that a choice is about', () => {
+    const page = read({ prompt: 'How often do these two lines meet?', stage: 'guided', lines: { l: 'y = 2x', n: 'y = 2x + 3' }, plan: [{ do: 'Say how often', choose: [{ say: 'Once', if: 'l meets n' }, { say: 'Never', if: 'l parallel n' }] }] })
+    const { solved, known } = workedOf(page)
+    expect(usesOf(solved[0]!, known).map(({ latex }) => latex)).toEqual(['y = 2x', 'y = 2x+3'])
   })
 
   it('refuses a choice with nothing to decide', () => {
