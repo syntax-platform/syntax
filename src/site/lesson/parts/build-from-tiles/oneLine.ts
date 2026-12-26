@@ -6,8 +6,14 @@ const SMALLER = [1, 0.95, 0.9, 0.85]
 
 function keepOnOneLine(line: HTMLElement): void {
   line.removeAttribute('data-close')
+  // Worked out under each other, it has its rows already.
+  if (line.hasAttribute('data-finds')) return
   // Read first: laid out on one row, a line that is too long pushes its own card wider.
+  // Beside a figure the card is only as wide as its line, so it is asked how wide it may be.
+  const board = line.closest<HTMLElement>('.sx-tiles-board')
+  if (board) board.style.justifySelf = 'stretch'
   const card = line.clientWidth
+  if (board) board.style.justifySelf = ''
   /** Its pieces are the same size in the tray, so all of them are told. */
   const all = line.closest<HTMLElement>('.sx-tiles') ?? line
   const fits = () => {

@@ -18,7 +18,7 @@ export const Sign = ({ look }: { look?: PieceLook }) => !look || look === 'picke
  *  `wide` is how many letters it has room for at least, so that all that may lie in one hole are as wide as the hole. */
 export function Piece({ children, live, look, signed, wide }: { children: ReactNode; live?: boolean; look?: PieceLook; signed?: boolean; wide?: number }) {
   return (
-    <span className="sx-tile-face sx-solid" data-live={live ? '' : undefined} data-look={look} style={wide ? { '--wide': wide } as CSSProperties : undefined}>
+    <span className="sx-tile-face sx-solid" data-live={live ? '' : undefined} data-look={look} style={wide ? { '--signs': wide } as CSSProperties : undefined}>
       <span>{children}</span>
       {signed ? <Sign look={look} /> : null}
     </span>

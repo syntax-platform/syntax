@@ -13,7 +13,7 @@
 //                      the next, up and down between them and the line, and Delete takes out the last one put in.
 //   screen reader      each button says what it holds and where the next tile will go, and each
 //                      move is said in a status line.
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { ActionCall } from '@syntax-platform/course/parts/core/contract'
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { useDrag } from './drag'
@@ -29,6 +29,8 @@ const LIFTED = 8
 /** How long a pressed tile travels, and one that is let go. Slow at both ends, and it does not bounce. */
 const PRESSED = 200
 const LET_GO = 170
+/** Whether a browser can draw one thing over all others, whatever it stands in. */
+const onTop = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
 export interface TilesInHand {
@@ -69,6 +71,10 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
   /** Where the tile in the hand is, for the first drawing of it. */
   const hand = useRef('')
   const drag = useDrag()
+  /** A tile let go over nothing, on its way home. The next one that is lifted ends it. */
+  const homeward = useRef<Animation | null>(null)
+  // Over everything, so no edge of the page cuts it off.
+  useLayoutEffect(() => { if (carry && carried.current && !carried.current.matches(':popover-open')) carried.current.showPopover?.() }, [carry])
   /** Tiles that should be seen to travel after the next drawing: where to, and where from. */
   const flights = useRef<{ to: string; from: DOMRect; ms: number }[]>([])
 
@@ -143,11 +149,12 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
     ], { duration: PRESSED, easing: 'cubic-bezier(.3, 0, .15, 1)' })
     flight.onfinish = flight.oncancel = () => ghost.remove()
   }
-  const takeOut = (at: number, from?: DOMRect) => {
+  /** `seen`: the tile in the hand is seen to go home by itself. */
+  const takeOut = (at: number, from?: DOMRect, seen = false) => {
     const id = spaces[at] ?? null
     if (locked || !id) return
     if (grows && !once) goHome(id, at, from ?? rectOf(at, id))
-    if (once) fly(`tray:${id}`, from ?? rectOf(at, id), from && LET_GO)
+    if (once && !seen) fly(`tray:${id}`, from ?? rectOf(at, id), from && LET_GO)
     act({ action: 'take-out', space: String(at + 1) })
     setChosen(at)
     say(`${word(id)} taken out of space ${at + 1}.`)
@@ -194,7 +201,9 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
     let target: number | null = null
     drag(e, {
       lift(x, y) {
-        box = root.current!.getBoundingClientRect()
+        homeward.current?.cancel()
+        homeward.current = null
+        box = onTop ? new DOMRect() : root.current!.getBoundingClientRect()
         home = (pressed.querySelector('.sx-tile-face[data-live]') ?? pressed).getBoundingClientRect()
         if (grows && from !== 'tray') home = new DOMRect(home.left, home.top, rectOf('tray', id)?.width ?? home.width, home.height)
         grab = { x: Math.min(x - home.left, home.width - 16), y: y - home.top + lifted }
@@ -223,8 +232,23 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
         if (next !== target) setOver(target = next)
       },
       end(dropped) {
-        setCarry(null)
         setOver(null)
+        const el = carried.current
+        const back = dropped && from !== 'tray' ? 'tray' : from
+        const to = target === null || !dropped ? rectOf(back, id) : undefined
+        if (el && to && !grows && typeof el.animate === 'function' && !prefersReducedMotion()) {
+          const going: Carry = { id, from: back, w: home.width, h: home.height }
+          setCarry(going)
+          const place = `translate3d(${to.left + (to.width - home.width) / 2 - box.left}px, ${to.top + (to.height - home.height) / 2 - box.top}px, 0)`
+          const flight = homeward.current = el.animate([{ transform: hand.current }, { transform: place }], { duration: LET_GO, easing: 'cubic-bezier(.45, 0, .55, 1)', fill: 'forwards' })
+          flight.onfinish = () => {
+            homeward.current = null
+            setCarry(now => (now === going ? null : now))
+          }
+          if (dropped && from !== 'tray') takeOut(from, now, true)
+          return
+        }
+        setCarry(null)
         if (dropped && target !== null) {
           if (from === 'tray') place(id, target, now)
           else move(from, target, now)
@@ -299,8 +323,17 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
     const held = spaces[i] ?? null
     // A tile being carried has left its space for now.
     const id = carry && carry.from === i ? null : held
+    const live = id && face(id, i)
     return {
-      live: id && face(id, i),
+      live,
+      /** What goes in the space's button: every tile that may lie in it, unseen, so that it is as wide as the widest from the start, and the one that does. */
+      inside: (
+        <>
+          {/* First, because a tile that flies here is looked for by its face. */}
+          {live}
+          <span className="sx-space-room" aria-hidden="true">{tiles.filter(one => !onlyFor || onlyFor(one) === i).map(one => <Fragment key={one}>{face(one)}</Fragment>)}</span>
+        </>
+      ),
       /** The carried tile as it would lie here, if it is let go now. */
       shade: grows && carry && over === i ? <span className="sx-block-shade">{face(carry.id)}</span> : null,
       button: {
@@ -351,7 +384,7 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
       </div>
 
       {carry && (
-        <span ref={carried} className="sx-tile sx-tile-carried" aria-hidden="true" style={{ transform: hand.current, width: carry.w, height: carry.h, margin: 0, padding: 0 }}>
+        <span ref={carried} popover="manual" className="sx-tile sx-tile-carried" aria-hidden="true" style={{ transform: hand.current, width: carry.w, height: carry.h, margin: 0, padding: 0 }}>
           {face(carry.id)}
         </span>
       )}

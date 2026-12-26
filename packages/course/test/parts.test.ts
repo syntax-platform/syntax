@@ -58,6 +58,13 @@ describe('question parts as page kinds', () => {
     if (result.ok) expect(result.input).toEqual(WORKED_EXAMPLES.keypad)
   })
 
+  it('works out a fraction built from two gaps, and refuses a gap in half of one', () => {
+    const built = (line: string) => workPage('build-from-tiles', { prompt: 'Build the sine.', line, tiles: ['4', '8', '6.9'] })
+    const sine = built('\\sin 30^\\circ = \\frac{?}{?}')
+    expect(sine.ok && (sine.input as any).worked.right).toEqual(['0.1'])
+    expect(built('\\sin 30^\\circ = \\frac{? + 1}{?}').ok).toBe(false)
+  })
+
   it('says what to change when the author typed an answer', () => {
     const result = workCourse(courseWith({ id: 'q', kind: 'keypad', input: { ...(pencils as object), answer: '216' } }))
     expect(result.worked).toBe(0)

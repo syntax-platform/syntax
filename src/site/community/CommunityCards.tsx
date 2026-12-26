@@ -133,6 +133,9 @@ export function CourseRows({ courses, about = false, byline = true }: { courses:
   )
 }
 
+/** A card has room for one thought, so it says the first sentence whole and not three lines cut off. */
+const firstSentence = (text: string) => text.match(/^.+?[.!?](?=\s+[A-Z]|\s*$)/)?.[0] ?? text
+
 /** A course put forward: its cover at its largest, with the key to add it. */
 export function FeatureCard({ item, testId }: { item: CommunityCourse; testId: string }) {
   const { inLibrary, addCourse } = useCommunity()
@@ -145,7 +148,7 @@ export function FeatureCard({ item, testId }: { item: CommunityCourse; testId: s
       <Cover course={course} />
       <div className="cp-feature-words">
         <h3><a {...link(path)}>{course.name}</a></h3>
-        {site.quietLine && <p className="cp-feature-about">{site.quietLine}</p>}
+        {site.quietLine && <p className="cp-feature-about">{firstSentence(site.quietLine)}</p>}
         <p className="cp-facts">
           {course.author && <By name={course.author} official={isOfficial(site)} />}
           <span>{countOf(course.totalLessons, 'Lesson')}</span>

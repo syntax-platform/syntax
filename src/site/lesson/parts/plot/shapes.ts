@@ -1,10 +1,12 @@
 // Turns a shape from the course into what is drawn, in drawing units, and where its name can stand.
 import type { PlacedShape } from '@syntax-platform/course'
-import type { Blot, Label, Spot } from './labels'
+import { mathsWidth, widthOf, type Blot, type Label, type Spot } from './labels'
 import { format, type View } from './view'
 
 export interface Drawn {
   line: string
+  /** The thin line with two ends that says how far a length goes, where a shorter side lies on the same line. */
+  measure?: string
   dotted?: boolean
   fill?: string
   circle?: { x: number; y: number; r: number }
@@ -29,17 +31,82 @@ const beside = (a: At, b: At): Spot[] => {
   }))
 }
 
+/** Straight out from the middle of a side, away from the figure it belongs to, and just as clear of it at every slant. It leaves the middle, and above all its own side of the line, only for a good reason. */
+function outside(a: At, b: At, inner: At, wide: number, high: number, within: boolean, low = false): Spot[] {
+  const far = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+  let [nx, ny] = [-(b[1] - a[1]) / far, (b[0] - a[0]) / far]
+  if (((inner[0] - a[0]) * nx + (inner[1] - a[1]) * ny > 0) !== within) [nx, ny] = [-nx, -ny]
+  const off = (low ? 5 : within ? 8 : 11) + (wide / 2) * Math.abs(nx) + (high / 2) * Math.abs(ny)
+  // Inside a small figure there is only room towards its wide end, so a little way along costs almost nothing.
+  const parts = within ? [0.5, 0.56, 0.62, 0.44, 0.38] : [0.5, 0.4, 0.6]
+  return [1, -1].flatMap(side => parts.map((part, i) => ({ x: a[0] + (b[0] - a[0]) * part + nx * off * side, y: a[1] + (b[1] - a[1]) * part + ny * off * side, anchor: 'middle' as const, cost: i * (within ? 3 : 25) + (side < 0 ? 300 : 0) })))
+}
+
+/** The figure a side belongs to: where its middle is, and whether the length stands within it instead of outside. */
+export interface Around { middle: At; within: boolean; /** A shorter side lies on it, so what its length measures has to be drawn. */ measured?: boolean }
+const middleOf = (all: readonly At[]): At => [all.reduce((sum, at) => sum + at[0], 0) / all.length, all.reduce((sum, at) => sum + at[1], 0) / all.length]
+
+/** Whether a place has corners on every side of it, so that there is no outside there for a number to stand in. */
+const isIn = ([x, y]: At, corners: readonly At[]) => {
+  const turns = corners.map(([cx, cy]) => Math.atan2(cy - y, cx - x)).sort((a, b) => a - b)
+  return turns.every((turn, i) => (turns[i + 1] ?? turns[0]! + 2 * Math.PI) - turn < Math.PI - 1e-6)
+}
+/** Whether one level side is a part of another. */
+const liesOn = ([a, b]: readonly At[], [c, d]: readonly At[]) =>
+  a![1] === b![1] && c![1] === d![1] && a![1] === c![1] && Math.min(a![0], b![0]) >= Math.min(c![0], d![0]) && Math.max(a![0], b![0]) <= Math.max(c![0], d![0]) && Math.abs(a![0] - b![0]) < Math.abs(c![0] - d![0])
+
+/** For each segment that closes a figure with others or is a side of a polygon, that figure. Its length stands outside, but within where the numbers of an axis (`ruled`) or a larger figure are outside. On a `low` screen a small figure has room for one number, and the rest stand in the larger one. */
+export function aroundOf(shapes: readonly PlacedShape[], ruled: boolean, low = false): (Around | undefined)[] {
+  const told = shapes.map(({ shape, measure, label }) => shape === 'segment' && !!(measure || label))
+  const corners = shapes.flatMap(({ at }, i) => (told[i] ? at : []))
+  return middlesOf(shapes).map((middle, i) => {
+    if (!middle) return
+    const [a, b] = shapes[i]!.at as [At, At]
+    const others = shapes.filter((_, j) => told[i] && told[j] && j !== i)
+    const onAxis = (a[0] === 0 && b[0] === 0) || (a[1] === 0 && b[1] === 0)
+    return { middle, within: (ruled && onAxis) || (!low && isIn(middleOf([a, b]), corners)) || others.some(({ at }) => liesOn(shapes[i]!.at, at)), measured: !ruled && others.some(({ at }) => liesOn(at, shapes[i]!.at)) }
+  })
+}
+
+function middlesOf(shapes: readonly PlacedShape[]): (At | undefined)[] {
+  const key = (at: At) => at.map(one => one.toFixed(4)).join()
+  const sides = shapes.flatMap(({ shape, at }) => (shape === 'segment' ? [{ at }] : shape === 'polygon' ? at.map((from, i) => ({ at: [from, at[(i + 1) % at.length]!] })) : []))
+  return shapes.map(one => {
+    if (one.shape !== 'segment') return
+    const ends = one.at.map(key)
+    const own = shapes.find(({ shape, at }) => shape === 'polygon' && at.some((from, i) => ends.includes(key(from)) && ends.includes(key(at[(i + 1) % at.length]!))))
+    if (own) return middleOf(own.at)
+    const met = new Map(one.at.map(at => [key(at), at]))
+    let used = 0
+    for (let many = -1; many !== met.size;) {
+      many = met.size
+      const mine = sides.filter(({ at }) => at.some(end => met.has(key(end))))
+      used = mine.length
+      for (const at of mine.flatMap(side => side.at)) met.set(key(at), at)
+    }
+    if (met.size < 3 || used < met.size) return
+    return middleOf([...met.values()])
+  })
+}
+
 /** `underHandle` is an angle whose corner is covered by something to hold, so it is drawn further out. `real` is the shape at the learner's real numbers, which is what it says; `at` is where it is on its way. */
-export function drawShape(id: string, view: View, at: PlacedShape, real: PlacedShape, underHandle: boolean): Drawn {
+export function drawShape(id: string, view: View, at: PlacedShape, real: PlacedShape, underHandle: boolean, around?: Around, size = view.text): Drawn {
   const px = at.at.map(([x, y]): At => [view.sx(x), view.sy(y)])
   const [a, b, c] = px as [At, At, At]
   const [p, q, s] = real.at as [At, At, At]
   const says = (amount: string) => [at.label, at.measure ? amount : ''].filter(Boolean).join(' ')
-  const label = (text: string, spots: Spot[], tag = ''): Label[] => (text ? [{ id: id + tag, text, size: view.text, spots }] : [])
+  const label = (text: string, spots: Spot[], tag = ''): Label[] => (text ? [{ id: id + tag, text, size, spots, ...(around ? { half: 0.4, wide: mathsWidth(text, size) } : {}) }] : [])
   const path = (points: At[]) => points.map((point, i) => `${i ? 'L' : 'M'}${point[0].toFixed(2)} ${point[1].toFixed(2)}`).join('')
   switch (at.shape) {
-    case 'segment':
-      return { line: path([a, b]), labels: label(says(format(Math.hypot(q[0] - p[0], q[1] - p[1]))), beside(a, b)), blots: blotsAlong(a, b) }
+    case 'segment': {
+      const text = says(format(Math.hypot(q[0] - p[0], q[1] - p[1])))
+      if (around?.measured) {
+        const [y, half, middle] = [a[1] + 23, mathsWidth(text, size) / 2 + 7, (a[0] + b[0]) / 2]
+        const [from, to] = [Math.min(a[0], b[0]) + 1, Math.max(a[0], b[0]) - 1]
+        return { line: path([a, b]), measure: `M${from} ${y - 5}v10M${from} ${y}H${middle - half}M${middle + half} ${y}H${to}M${to} ${y - 5}v10`, labels: label(text, [{ x: middle, y, anchor: 'middle' }]), blots: blotsAlong(a, b) }
+      }
+      return { line: path([a, b]), labels: label(text, around ? outside(a, b, [view.sx(around.middle[0]), view.sy(around.middle[1])], mathsWidth(text, size), size * 0.68, around.within, view.low) : beside(a, b)), blots: blotsAlong(a, b) }
+    }
     case 'line': {
       const far = 2000 / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1)
       const reach = (part: number): At => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part]
@@ -72,13 +139,18 @@ export function drawShape(id: string, view: View, at: PlacedShape, real: PlacedS
       const sweep = ((((turn(b, c) - from) * 180) / Math.PI + 540) % 360) - 180
       const by = (deg: number, far: number): At => [b[0] + far * Math.cos(from + (deg * Math.PI) / 180), b[1] - far * Math.sin(from + (deg * Math.PI) / 180)]
       const square = Math.abs(open - 90) < 0.05
-      const size = square ? (underHandle ? 38 : 16) : underHandle ? 46 : 28
-      const [s1, s2] = [by(0, size), by(sweep, size)]
-      const middle = by(sweep / 2, size + (square ? 22 : 18))
+      const reach = square ? (underHandle ? 38 : Math.max(8, Math.min(view.figure ? 14 : 16, Math.min(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(c[0] - b[0], c[1] - b[1])) / 4))) : underHandle ? 46 : view.low ? 24 : view.figure ? 34 : 28
+      const [s1, s2] = [by(0, reach), by(sweep, reach)]
+      const text = says(`${format(Math.round(open * 10) / 10)}°`)
+      // In a narrow angle its degrees stand farther out, where they are clear of both arms.
+      const half = Math.abs(sweep) * Math.PI / 360
+      const clear = (size * 0.38) / Math.tan(half) + widthOf(text, size) / 2 + 5.5 / Math.sin(half)
+      const [x, y] = by(sweep / 2, square ? reach + 22 : Math.max(reach + 18, Math.min(reach + 50, clear)))
       return {
-        line: square ? path([s1, [s1[0] + s2[0] - b[0], s1[1] + s2[1] - b[1]], s2]) : `M${s1[0]} ${s1[1]}A${size} ${size} 0 0 ${sweep > 0 ? 0 : 1} ${s2[0]} ${s2[1]}`,
-        labels: label(says(`${format(Math.round(open * 10) / 10)}°`), [{ x: middle[0], y: middle[1], anchor: 'middle' }]),
-        blots: square ? [] : [0.2, 0.5, 0.8].map(part => { const [x, y] = by(sweep * part, size); return { x, y, r: 3 } }),
+        line: square ? path([s1, [s1[0] + s2[0] - b[0], s1[1] + s2[1] - b[1]], s2]) : `M${s1[0]} ${s1[1]}A${reach} ${reach} 0 0 ${sweep > 0 ? 0 : 1} ${s2[0]} ${s2[1]}`,
+        ...(square || !view.figure ? {} : { fill: `M${b[0]} ${b[1]}L${s1[0]} ${s1[1]}A${reach} ${reach} 0 0 ${sweep > 0 ? 0 : 1} ${s2[0]} ${s2[1]}Z` }),
+        labels: label(text, [{ x, y, anchor: 'middle' }]),
+        blots: square ? [] : [0.2, 0.5, 0.8].map(part => { const [x, y] = by(sweep * part, reach); return { x, y, r: 3 } }),
       }
     }
     case 'rise': {

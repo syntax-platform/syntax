@@ -22,7 +22,7 @@ export interface SliderProps {
 }
 
 /** With no more stops than this each is seen, and the handle goes from one to the next. */
-const SEEN = 13
+export const SEEN = 13
 
 export function Slider({ label, says, min, max, step, value, disabled, using, onChange, onUse, before, after }: SliderProps) {
   const id = useId()

@@ -13,6 +13,11 @@ export function usePhone(): boolean {
   return useMedia('(max-width: 639px)')
 }
 
+/** A small phone while its browser shows its bars, which leaves a picture very little height. */
+export function useLowPhone(): boolean {
+  return useMedia('(max-width: 639px) and (max-height: 600px)')
+}
+
 /** A desk wide enough for a second column beside the main one, as the sign-in screen draws it. */
 export function useWideDesk(): boolean {
   return useMedia('(min-width: 1024px)')

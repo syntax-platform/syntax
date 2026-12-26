@@ -1,9 +1,12 @@
 // What a kind's drawing is given, and how a kind and its drawing travel together.
 import type { ComponentType } from 'react'
+import type { PageDoc } from '@syntax-platform/course'
 import type { ActionCall, Kind, Standing } from '@syntax-platform/course/parts/core/contract'
 
 export interface ViewProps<Input, State> {
   input: Input
+  /** What stands before the question, for a drawing that takes its colours from it. */
+  before?: PageDoc['before']
   state: State
   /** Where the problem stands, so the drawing can mark right, wrong and shown. */
   standing: Standing

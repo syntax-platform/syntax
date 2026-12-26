@@ -8,7 +8,7 @@ const page = { id: 'say', kind: 'fill-gaps', before: [{ figure: { type: 'bars' a
 
 const open = (one: object = page) => render(<CourseRemakePage onBack={() => {}} courseId="blanks" lessonId="one" onNavigate={vi.fn()} course={withDoc({
   id: 'blanks', name: 'Blanks', subject: 'Maths', author: 'Syntax', quietLine: 'Blanks.',
-  cover: { hue: 'blue', art: 'arc', description: 'An arc' }, lessons: [{ id: 'one', name: 'One', pages: [one] }],
+  cover: { hue: 'blue', art: 'arc', description: 'An arc' }, lessons: [{ id: 'one', name: 'One', pages: [one as typeof page] }],
   progress: { completedLessonIds: [], lastOpenedLessonId: null, lastOpenedAt: null, finishedAt: null }, addedAt: 1, enabled: true, isSample: false,
 })} />)
 const words = () => [...document.querySelectorAll<HTMLElement>('.sx-tiles-own[data-open] .sx-tile')]
