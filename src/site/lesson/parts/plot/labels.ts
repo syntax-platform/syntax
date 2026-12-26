@@ -29,16 +29,21 @@ export const around = (x: number, y: number, far: number): Spot[] => [
   { x: x - far * 0.78, y: y + far * 0.78, anchor: 'end', cost: 5 },
 ]
 
-/** The best spot for each label, in order. `kept` holds what each had, so a name moves only for a good reason. */
-export function placeLabels(labels: Label[], blots: Blot[], edge: Box, kept: Map<string, number>): Record<string, Spot> {
+/** Under this a label only comes near something, and lies over nothing. */
+const CLEAR = 24
+
+/** The best spot for each label, in order. `kept` holds what each had, so a name moves only for a good reason. `over`
+ *  is given those that had to be put over something. */
+export function placeLabels(labels: Label[], blots: Blot[], edge: Box, kept: Map<string, number>, over?: Set<string>): Record<string, Spot> {
   const taken: Box[] = []
   const out: Record<string, Spot> = {}
   for (const label of labels) {
-    let best = { index: 0, cost: Infinity }
+    let best = { index: 0, cost: Infinity, met: 0 }
     const wide = label.wide ?? widthOf(label.text, label.size)
     label.spots.forEach((spot, index) => {
       const box = boxOf(label, spot, wide)
-      let cost = (spot.cost ?? 0) - (kept.get(label.id) === index ? 8 : 0)
+      const own = (spot.cost ?? 0) - (kept.get(label.id) === index ? 8 : 0)
+      let cost = own
       cost += 20 * (Math.max(0, edge.x1 - box.x1) + Math.max(0, box.x2 - edge.x2) + Math.max(0, edge.y1 - box.y1) + Math.max(0, box.y2 - edge.y2))
       for (const other of taken) {
         const wide = Math.min(box.x2, other.x2) - Math.max(box.x1, other.x1) + 6
@@ -52,10 +57,11 @@ export function placeLabels(labels: Label[], blots: Blot[], edge: Box, kept: Map
         const gap = Math.hypot(Math.max(box.x1 - blot.x, 0, blot.x - box.x2), Math.max(box.y1 - blot.y, 0, blot.y - box.y2)) - blot.r
         if (gap < 4) cost += (4 - gap) * (blot.weight ?? 3)
       }
-      if (cost < best.cost) best = { index, cost }
+      if (cost < best.cost) best = { index, cost, met: cost - own }
     })
     kept.set(label.id, best.index)
     out[label.id] = label.spots[best.index]!
+    if (best.met >= CLEAR) over?.add(label.id)
     taken.push(boxOf(label, label.spots[best.index]!, wide))
   }
   return out

@@ -506,9 +506,9 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
   /** On a quiet graph a name stands close to its point, on the side that is away from the rest of the shape. */
   const outward = (x: number, y: number) => {
     const [mx, my] = [fixed.reduce((sum, one) => sum + one.x, 0) / fixed.length, fixed.reduce((sum, one) => sum + one.y, 0) / fixed.length]
-    return around(x, y, 15).map(spot => ({ ...spot, cost: (spot.cost ?? 0) + ((spot.x - x) * (x - mx) + (spot.y - y) * (y - my) < 0 ? 14 : 0) }))
+    return [...around(x, y, 15), ...around(x, y, 23).map(spot => ({ ...spot, cost: (spot.cost ?? 0) + 8 }))].map(spot => ({ ...spot, cost: (spot.cost ?? 0) + ((spot.x - x) * (x - mx) + (spot.y - y) * (y - my) < 0 ? 14 : 0) }))
   }
-  const labels: Label[] = [
+  const wanted: Label[] = [
     ...(drop?.tag ?? []),
     ...shapes.filter(still).flatMap(item => item.art.labels),
     ...(inHand && inHandPoint && (!figure || inHandPoint.label) ? [byHand('in hand', size, worked ? inHandPoint.label ?? inHandPoint.name : `${inHandPoint.label && inHandPoint.label.length <= 8 ? `${inHandPoint.label} ` : ''}(${format(values[`${shown}.x`]!)}, ${format(values[`${shown}.y`]!)})`, inHand, offLine(inHandPoint.name))] : []),
@@ -559,7 +559,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     ...samples.flatMap(blotsOf),
     ...shapes.flatMap(item => item.art.blots),
     ...grips.flatMap(gripBlots),
-    ...fixed.map(({ x, y }) => ({ x, y, r: sparse ? 4 : 7, weight: 6 })),
+    ...fixed.map(({ x, y }) => ({ x, y, r: sparse ? 4 : 7, weight: sparse ? 20 : 6 })),
     ...(picks ? input.points.map(({ x, y }) => ({ x: sx(x), y: sy(y), r: 13, weight: 10 })) : []),
     ...badges.map(({ x, y }) => ({ x, y, r: 11, weight: 12 })),
     ...(drop?.at ? [{ x: drop.at.x, y: drop.at.y, r: 11, weight: 8 }, ...(drop.miss === undefined ? [] : blotsAlong([drop.at.x, drop.at.y], [drop.at.x, drop.miss]))] : []),
@@ -568,7 +568,10 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     ...(words(input.x.label) ? [] : [{ x: view.right + 9, y: axisY + (beneath(view) ? view.under - 5 : -18), r: 8, weight: 40 }]),
     ...(bare ? [] : axisBlots),
   ]
-  const spots = placeLabels(labels, blots, { x1: 4, x2: view.width - 4, y1: 6, y2: figure ? view.height - 2 : view.bottom - 4 }, kept)
+  const crowded = new Set<string>()
+  const spots = placeLabels(wanted, blots, { x1: 4, x2: view.width - 4, y1: 6, y2: figure ? view.height - 2 : view.bottom - 4 }, kept, crowded)
+  /** On a quiet graph the steps up and across are only named where both words stand clear. The working says them too. */
+  const labels = sparse ? wanted.filter(({ id }) => !/ (?:run|rise)$/.test(id) || wanted.every(other => other.id.split(' ')[0] !== id.split(' ')[0] || !crowded.has(other.id))) : wanted
   /** A dot under the place in the hand would read as part of it. */
   const told = spots['in hand']
   const wide = (labels.find(({ id }) => id === 'in hand')?.text.length ?? 0) * size * 0.56

@@ -13,3 +13,17 @@ it('keeps a rise off the name of the point it ends at', () => {
   expect(labels.some(({ text }) => text.startsWith('rise'))).toBe(true)
   expect(Math.abs(rise.y - spots.Q!.y) > size || rise.x > spots.Q!.x + size || rise.anchor === 'end').toBe(true)
 })
+
+it('says which labels had to lie over something, and only those', () => {
+  const at = (id: string, x: number): Label => ({ id, text: id, size: 12, spots: [{ x, y: 50, anchor: 'middle' }] })
+  const over = new Set<string>()
+  placeLabels([at('clear', 40), at('on a point', 120), at('first', 200), at('second', 202)], [{ x: 120, y: 46, r: 4, weight: 20 }], { x1: 0, x2: 300, y1: 0, y2: 100 }, new Map(), over)
+  expect([...over]).toEqual(['on a point', 'second'])
+})
+
+it('moves a name off a point when there is room beside it', () => {
+  const spots = placeLabels([{ id: 'Q', text: 'Q', size: 12, spots: around(100, 100, 15) }], [{ x: 100, y: 85, r: 4, weight: 20 }, { x: 115, y: 100, r: 4, weight: 20 }], { x1: 0, x2: 200, y1: 0, y2: 200 }, new Map())
+  const { x, y } = spots.Q!
+  expect(Math.hypot(x - 100, y - 85)).toBeGreaterThan(12)
+  expect(Math.hypot(x - 115, y - 100)).toBeGreaterThan(12)
+})
