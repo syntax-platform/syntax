@@ -32,6 +32,8 @@ const spend = ({ running = 0, making = 0 }: Partial<Spent>) => {
 export const RUN_MS = 400
 /** How long it has after that to stop by itself, and to say so, before its thread is ended. */
 export const MARGIN_MS = 250
+/** What Python has more: it runs the program once again to find the loop that never ends (python-harness.ts). */
+const FIND_LOOP_MS = 350
 /** How often it is looked at from outside. */
 const LOOK_MS = 50
 /** Starting a thread is not the program's time. This is only for a computer on which it never starts. */
@@ -92,7 +94,11 @@ function threadOf<Job, Result>(file: string, mostMb: number, what: keyof Spent) 
       spend({ [what]: workMs })
       return null
     }
-    if ('failed' in answer) throw new Error(answer.failed)
+    if ('failed' in answer) {
+      // It may have stopped half way through something, so the next job gets a new one.
+      close(one)
+      throw new Error(answer.failed)
+    }
     spend(answer.spent)
     return answer.done
   }
@@ -102,7 +108,10 @@ const inProgramThread = threadOf<Program | JavaStarts, unknown>('program-thread.
 const inJavaThread = threadOf<JavaJob & { limit: number }, RawRun>('java-thread.js', 768, 'making')
 const LATE: RawRun = { printed: [], more: false, stopped: TIME_LIMIT, tests: [] }
 
-export const runProgram = (program: Program): RawRun => (inProgramThread(program, CLOCK_MS + MARGIN_MS, RUN_MS + MARGIN_MS) as RawRun | null) ?? LATE
+export function runProgram(program: Program): RawRun {
+  const after = MARGIN_MS + (program.language === 'python' ? FIND_LOOP_MS : 0)
+  return (inProgramThread(program, CLOCK_MS + after, RUN_MS + after) as RawRun | null) ?? LATE
+}
 /** Each time it was started. Null when they took too long together. */
 export const startJava = (starts: JavaStarts, limit: number): Ran[] | null => inProgramThread(starts, limit + MARGIN_MS) as Ran[] | null
 

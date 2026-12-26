@@ -78,8 +78,10 @@ export const PYTHON_HARNESS = String.raw`(function (module, job, emit, late) {
     }).join('\n')
   }
   function endless(source, call, typed) {
-    var one = python(typed, false, Date.now() + LOOK_MS)
+    var one = python(typed, false, Date.now() + 4 * LOOK_MS)
     one.run(WATCH)
+    // Its time begins when it does. On a slow computer, starting Python takes much of it.
+    one.until(Date.now() + LOOK_MS)
     if (!one.run(told(source, 0)) && call) one.run(call)
     // Of the loops it was in at the end, the outermost that nothing but its own question can end.
     var last = one.loops.slice(one.loops.length >> 1), kinds = last.map(function (n) {
@@ -129,6 +131,7 @@ export const PYTHON_HARNESS = String.raw`(function (module, job, emit, late) {
     } }).exports
     if (exports._initialize) exports._initialize()
     exports.start()
+    here.until = function (time) { until = time }
     here.asked = function () { return (typed || []).length - left.length }
     here.run = function (source) {
       here.error = null
