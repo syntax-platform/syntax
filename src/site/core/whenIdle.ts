@@ -4,6 +4,8 @@ import { startTransition } from 'react'
 const STILL_MS = 500
 /** What nobody may ever ask for waits this long after the last touch, until all that it set off is over. */
 const QUIET_MS = 1500
+/** On a page that leads many ways, whoever has touched nothing for this long is taken to be reading. */
+const READING_MS = 3000
 /** A browser with no idle moments to ask for has its first screen to itself this long. */
 const FIRST_MS = 1500
 /** However much is going on, one thing goes ahead after this long, and the next one no sooner than this long after it. */
@@ -12,10 +14,12 @@ const LONGEST_MS = 8000
 /**
  * What the first press may ask for goes before the rest, and what no press waits long for comes after it. `ahead` is what is
  * made before anyone asked, and `settle` what follows once that is done: they wait for real quiet, and let others go by.
+ * `tried` is the least likely to be asked for. It waits until nothing was touched for seconds and all the rest is over: what
+ * it leaves in memory is cleared in whatever comes next, also a scroll.
  */
-type Turn = 'first' | 'ahead' | 'settle' | 'then' | 'last'
-const TURNS: readonly Turn[] = ['first', 'ahead', 'settle', 'then', 'last']
-const QUIET: ReadonlySet<Turn> = new Set(['ahead', 'settle'])
+type Turn = 'first' | 'ahead' | 'settle' | 'then' | 'last' | 'tried'
+const TURNS: readonly Turn[] = ['first', 'ahead', 'settle', 'then', 'last', 'tried']
+const QUIET: ReadonlySet<Turn> = new Set(['ahead', 'settle', 'tried'])
 
 interface Job {
   run: () => void
@@ -28,6 +32,8 @@ let asked = false
 let timer: number | undefined
 let stillAt = 0
 let wentAheadAt = 0
+/** When something other than `tried` was last done. */
+let didAt = 0
 /** What is being drawn right now that a hand calls off. */
 const callsOff = new Set<() => void>()
 
@@ -47,7 +53,11 @@ const busyFor = () => Math.max(stillAt - Date.now(), document.documentElement.da
 
 /** How long until this job may run. */
 function restOf({ since, turn }: Job): number {
-  if (QUIET.has(turn)) return Math.max(busyFor(), stillAt - STILL_MS + QUIET_MS - Date.now())
+  if (QUIET.has(turn)) {
+    const touchedAt = stillAt - STILL_MS
+    const from = turn === 'tried' ? Math.max(touchedAt + READING_MS, didAt + QUIET_MS) : touchedAt + QUIET_MS
+    return Math.max(busyFor(), from - Date.now())
+  }
   return Math.min(busyFor(), Math.max(wentAheadAt, since) + LONGEST_MS - Date.now())
 }
 
@@ -72,8 +82,10 @@ function next(): void {
   // Something was pressed since this moment was asked for.
   if (at < 0) return ask()
   if (busyFor() > 0) wentAheadAt = Date.now()
+  const [job] = waiting.splice(at, 1)
+  if (job!.turn !== 'tried') didAt = Date.now()
   try {
-    waiting.splice(at, 1)[0]!.run()
+    job!.run()
   } finally {
     ask()
   }
@@ -104,7 +116,7 @@ export function whenIdle(run: () => void, turn: Turn = 'then'): () => void {
  * (`undo` puts back what `draw` set), and it is begun again when all is quiet. Returns the way to call it off for good, and
  * that is called once it is there too.
  */
-export function drawAhead(draw: () => void, undo: () => void, turn: 'ahead' | 'settle' = 'ahead'): () => void {
+export function drawAhead(draw: () => void, undo: () => void, turn: 'ahead' | 'tried' = 'ahead'): () => void {
   let off = whenIdle(() => {
     const callOff = () => {
       callsOff.delete(callOff)

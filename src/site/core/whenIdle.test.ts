@@ -136,3 +136,26 @@ it('calls off what is being drawn when a hand comes down, and begins again once 
   vi.advanceTimersByTime(3000)
   expect(done).toEqual(['draw', 'undo', 'draw'])
 })
+
+it('tries something out only once all the rest has been done for a while', () => {
+  const done: string[] = []
+  whenIdle(() => done.push('page tried'), 'tried')
+  whenIdle(() => {
+    done.push('page')
+    window.setTimeout(() => whenIdle(() => done.push('next page')), 1000)
+  })
+  vi.advanceTimersByTime(2400)
+  expect(done).toEqual(['page', 'next page'])
+  vi.advanceTimersByTime(300)
+  expect(done).toEqual(['page', 'next page', 'page tried'])
+})
+
+it('tries nothing out within seconds of a touch', () => {
+  const run = vi.fn()
+  window.dispatchEvent(new Event('pointerdown'))
+  whenIdle(run, 'tried')
+  vi.advanceTimersByTime(2900)
+  expect(run).not.toHaveBeenCalled()
+  vi.advanceTimersByTime(200)
+  expect(run).toHaveBeenCalledOnce()
+})

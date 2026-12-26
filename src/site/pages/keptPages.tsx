@@ -13,7 +13,7 @@ const KEEP = new Set(['library', 'community', 'maker', 'profile', 'settings', 'a
 /** Pages with much to measure and draw once they run. They run once out of sight first, so a first visit is like a second. */
 const TRIED = new Set(['community', 'profile'])
 
-/** A lesson goes `ahead` of the pages, which `settle`. */
+/** A lesson goes `ahead` of all else, and the pages after it. */
 type Turn = Parameters<typeof drawAhead>[2]
 
 /** Whether a page nobody has opened yet runs out of sight now: once, from one quiet moment to the next. */
@@ -191,7 +191,7 @@ export function KeptPages({ pageKey, showing, ahead, drawAt, children }: {
   return (
     <>
       {[...kept.current].map(([key, page]) => (
-        <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey} behind={key === asked?.key && TRIED.has(key)} tries={TRIED.has(key) ? 'settle' : undefined}>{page}</KeptPage>
+        <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey} behind={key === asked?.key && TRIED.has(key)} tries={TRIED.has(key) ? 'tried' : undefined}>{page}</KeptPage>
       ))}
       {lessons.map(({ id, on, coming, opened, onBroken, page }) => (
         <KeptPage key={`lesson ${id}`} name={`lesson ${id}`} onDrawn={onDrawn} on={on} behind={coming} tries="ahead" measures>

@@ -114,6 +114,8 @@ export function useLessonsBehind(pageKey: string, showing: boolean, draw: (path:
   }, [run])
 
   const ahead = held.find(lesson => lesson.run === null)
+  /** A course leads to its lesson, and Home to many places. */
+  const turn = page ? 'ahead' : 'tried'
   const wants = run === null && makes !== null && makes !== ahead?.path && makes !== broken ? makes : null
   useEffect(() => {
     if (!wants) return
@@ -127,17 +129,17 @@ export function useLessonsBehind(pageKey: string, showing: boolean, draw: (path:
       const next = (at: number) => {
         const page = pages[at]
         idle = page
-          ? whenIdle(() => void readAhead(page).then(() => { if (!left) next(at + 1) }), 'ahead')
-          : drawAhead(() => setHeld(now => [...now.filter(other => other.run !== null), lesson]), () => setHeld(now => now.filter(other => other !== lesson)))
+          ? whenIdle(() => void readAhead(page).then(() => { if (!left) next(at + 1) }), turn)
+          : drawAhead(() => setHeld(now => [...now.filter(other => other.run !== null), lesson]), () => setHeld(now => now.filter(other => other !== lesson)), turn)
       }
       next(0)
     }, () => { /* offline: it is made when it is opened */ })
-    idle = whenIdle(make, 'ahead')
+    idle = whenIdle(make, turn)
     return () => {
       left = true
       idle()
     }
-  }, [wants])
+  }, [wants, turn])
 
   const places = held.map(lesson => ({ lesson, place: draw(lesson.path, '', true) }))
   // One that was opened before it could be made out of sight is on the page itself, and stays there.
