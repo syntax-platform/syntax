@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { Activity } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MotionConfig } from 'framer-motion'
 import { MenuItem, MenuPanel } from '../ui/menu'
@@ -156,5 +157,22 @@ describe('frontend quality sweep regressions', () => {
 
     expect(screen.getByText('Bob Course')).toBeTruthy()
     expect(screen.queryByText('Alice Stale Course')).toBeNull()
+  })
+
+  it('keeps the courses that are there while their page is shown again and asks for them once more', async () => {
+    const ask = vi.spyOn(createClient, 'listMakerPublishedCourses').mockImplementation(async () => ({
+      ok: true,
+      value: { maker: { id: 'm1', name: 'Ada', official: false }, courses: [makeCourse('c1', 'Calculus Basics')] },
+    }) as never)
+    const at = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}><MadeCoursesIsland userId="m1" isOwner={false} makerName="Ada" onNavigate={() => {}} /></Activity>
+    )
+    const { rerender } = render(at('visible'))
+    await screen.findByText('Calculus Basics')
+    rerender(at('hidden'))
+    ask.mockReturnValue(new Promise(() => {}) as never)
+    rerender(at('visible'))
+    expect(ask).toHaveBeenCalledTimes(2)
+    expect(screen.getByText('Calculus Basics')).toBeTruthy()
   })
 })
