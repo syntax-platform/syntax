@@ -1,6 +1,5 @@
 // Working out for a server: in threads beside it, so that it goes on answering everybody else. A program is ended when its
-// time is over (program.ts), and a course has its own limit (index.ts). The limit here is for what passes both, and is
-// longer than Java's compiler may take to start and to make one program.
+// time is over (program.ts), and a course has its own limit (index.ts). The limit here is for what passes both.
 import { Worker } from 'node:worker_threads'
 import type { CourseDoc } from '../doc.js'
 import type { Problem } from '../problems.js'
@@ -10,7 +9,7 @@ import { built } from './program.js'
 
 /** At once. The others wait in line. The second is made when the first is busy. */
 const THREADS = 2
-const JOB_MS = 75_000
+const JOB_MS = 30_000
 
 interface Job { does: keyof Jobs; args: unknown[]; resolve(value: unknown): void; reject(error: Error): void }
 class Late extends Error { constructor(readonly at: string) { super('Working it out was stopped, because it took too long.') } }
