@@ -12,6 +12,7 @@
 //   --pictures <dir> also saves how the page looks after each movement
 //   --json            the numbers alone
 // Before each movement the memory that others left is cleared, outside the measured time, so none pays for its neighbour.
+// One scroll is also done with nothing cleared before it, as a learner would.
 // "clearing" is what Chrome still had to clear during it (a part of "busy"), "MB left to clear" the rubbish it leaves behind.
 // Times are milliseconds. "late" is from the press to the first picture that answers it, "there" to the page that was asked for.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
@@ -121,7 +122,7 @@ const IN_A_HAND = [
 ]
 const MOVEMENTS = options.phone ? IN_A_HAND : ON_A_DESK
 /** Pages long enough to scroll, and what of them scrolls. */
-const SCROLLS = [['Home', '/', '.sx-home-scroll'], ['Library', '/library', null], ['Community', '/community', null], ['Settings', '/settings', null]]
+const SCROLLS = [['Home', '/', '.sx-home-scroll'], ['Library', '/library', null], ['Library, nothing cleared before', '/library', null, true], ['Community', '/community', null], ['Settings', '/settings', null]]
 /** A lesson whose third page is a graph with a handle to drag. */
 const LESSON = '/course/sample-springs-and-pendulums/lesson/how-far-does-it-stretch'
 
@@ -241,8 +242,8 @@ async function run(browser, origin, trace) {
     .map(([word, key]) => [`${name}: ${word}`, (after[key] - before[key]) * 1000]))
 
   /** Does one thing and says what it cost the page. */
-  const costOf = async (name, page, cdp, act) => {
-    await clear(cdp)
+  const costOf = async (name, page, cdp, act, asItIs = false) => {
+    if (!asItIs) await clear(cdp)
     await wait(CLEARED_MS)
     await browser.startTracing(page, trace && name.includes(options.trace) ? TRACED(name) : { categories: CLEARING })
     let events
@@ -274,12 +275,12 @@ async function run(browser, origin, trace) {
   }
 
   /** Something that goes on for a while under a finger or a wheel: the frames it missed out of every hundred. */
-  const goingOn = async (name, page, cdp, act) => {
+  const goingOn = async (name, page, cdp, act, asItIs = false) => {
     let seen
     const cost = await costOf(name, page, cdp, async () => {
       await act()
       seen = await page.evaluate(() => window.measured)
-    })
+    }, asItIs)
     const { frames, commits, blocked } = seen
     const gaps = frames.slice(1).map((now, i) => now - frames[i])
     const missed = gaps.reduce((sum, gap) => sum + Math.max(0, Math.round(gap / FRAME) - 1), 0)
@@ -356,7 +357,7 @@ async function run(browser, origin, trace) {
   }
 
   if (parts.includes('scroll')) {
-    for (const [name, at] of SCROLLS) {
+    for (const [name, at, , asItIs] of SCROLLS) {
       const { page, cdp } = await open(at, 2500)
       await attempt(`scroll ${name}`, async () => {
         if (at === '/') { await press(shown('home-mark'), page); await wait(900) }
@@ -365,7 +366,7 @@ async function run(browser, origin, trace) {
         await goingOn(`scroll ${name}`, page, cdp, async () => {
           await swipe(-900)
           await swipe(900)
-        })
+        }, asItIs)
       })
       await page.close()
     }
