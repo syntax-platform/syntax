@@ -6,7 +6,11 @@ import { onSpent } from './program.js'
 
 const { turn } = workerData as { turn: Int32Array }
 // Its turn lasts until the job is over (apart.ts).
-askBefore(() => [0, threadId].includes(Atomics.compareExchange(turn, 0, 0, threadId)))
+askBefore(() => {
+  const had = Atomics.compareExchange(turn, 0, 0, threadId)
+  if (had === 0) parentPort!.postMessage({ took: true })
+  return had === 0 || had === threadId
+})
 onSpent(spent => parentPort!.postMessage({ spent }))
 
 const DOES = {

@@ -85,9 +85,11 @@ function work(worker: Worker, job: Job) {
     line.unshift(job)
     next()
   }
-  const hear = (said: { at: string } | { spent: number } | { taken: true } | { done: unknown } | { failed: string }) => {
+  const hear = (said: { at: string } | { spent: number } | { took: true } | { taken: true } | { done: unknown } | { failed: string }) => {
     if ('at' in said) at = said.at
     else if ('spent' in said) programs += said.spent
+    // A thread without work may still hold Java's compiler. There is no room for that beside full Python.
+    else if ('took' in said) for (const idle of free.splice(0)) void idle.terminate()
     else if ('taken' in said) end(waitInLine)
     else if ('failed' in said) end(() => reject(new Unanswered(at, 'broke', said.failed)))
     else end(() => resolve(said.done))

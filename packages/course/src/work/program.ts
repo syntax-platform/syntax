@@ -78,7 +78,7 @@ function threadOf<Job, Result>(file: string, mostMb: number, what: keyof Spent) 
     return true
   }
   /** Null when it was ended. */
-  return (job: Job, clockMs: number, workMs = clockMs): Result | null => {
+  const run = (job: Job, clockMs: number, workMs = clockMs): Result | null => {
     const one = ready ??= open()
     const begins = () => {
       if (!past(one, STARTING, START_MS)) return false
@@ -104,6 +104,7 @@ function threadOf<Job, Result>(file: string, mostMb: number, what: keyof Spent) 
     spend(answer.spent)
     return answer.done
   }
+  return Object.assign(run, { letGo: () => { if (ready) close(ready) } })
 }
 
 const inProgramThread = threadOf<Program | JavaStarts, unknown>('program-thread.js', 128, 'running')
@@ -116,6 +117,9 @@ export function runProgram(program: Program): RawRun {
 }
 /** Each time it was started. Null when they took too long together. */
 export const startJava = (starts: JavaStarts, limit: number): Ran[] | null => inProgramThread(starts, limit + MARGIN_MS) as Ran[] | null
+
+/** The compiler goes on holding some 400 MB after its work. The next Java program starts it again. */
+export const letJavaGo = () => inJavaThread.letGo()
 
 /** Making a program is the compiler's time, and on a busy computer it takes a while. */
 const MAKE_MS = 40_000

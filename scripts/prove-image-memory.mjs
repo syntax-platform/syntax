@@ -68,8 +68,8 @@ const workspace = (language, name, code, solution, tests) => ({ title: 'One', pr
 const inPython = (body, n) => workspace('python', 'main.py', 'import numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\ndef total(n):\n    pass\n',
   `import numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\ndef total(n):\n${body.split('\n').map(line => `    ${line}`).join('\n')}\n`, [{ run: `total(${n})`, gives: n * (n - 1) / 2 }])
 const chart = 'table = pd.DataFrame({"n": np.arange(n)})\nplt.plot(table["n"])\nplt.show()\nreturn int(table["n"].sum())'
-const java = workspace('java', 'Main.java', 'public class Main {\n    static int twice(int n) {\n        return 0;\n    }\n    public static void main(String[] args) {\n    }\n}\n',
-  'public class Main {\n    static int twice(int n) {\n        return n * 2;\n    }\n    public static void main(String[] args) {\n    }\n}\n', [{ run: 'twice(4)', gives: 8 }])
+const java = title => ({ ...workspace('java', 'Main.java', 'public class Main {\n    static int twice(int n) {\n        return 0;\n    }\n    public static void main(String[] args) {\n    }\n}\n',
+  'public class Main {\n    static int twice(int n) {\n        return n * 2;\n    }\n    public static void main(String[] args) {\n    }\n}\n', [{ run: 'twice(4)', gives: 8 }]), title })
 const save = async (who, input) => {
   const began = Date.now()
   const course = { id: who, name: who, lessons: [{ id: 'one', name: 'One', pages: [{ id: 'work', kind: 'workspace', input }] }] }
@@ -97,12 +97,14 @@ expect(net === 'ERR_ACCESS_DENIED', `Node's permissions do not close the network
 const alone = await part('One lesson with every library', () => Promise.all([save('alone', inPython(chart, 5))]))
 expect(alone.answers[0].status === 201, 'The lesson by itself was not saved.')
 expect(alone.most < MOST_MB, `At rest with one check is ${alone.most} MB, more than ${MOST_MB}.`)
-const pair = await part('Two together, and one in Java', () => Promise.all([save('left', inPython(chart, 6)), save('right', inPython(chart, 7)), save('java', java)]))
+const pair = await part('Two together, and one in Java', () => Promise.all([save('left', inPython(chart, 6)), save('right', inPython(chart, 7)), save('java', java('One'))]))
 for (const { who, status } of pair.answers) expect(status === 201, `The good lesson "${who}" was not saved.`)
-const greedy = await part('A program that keeps numbers', () => Promise.all([save('greedy', inPython('kept = []\nwhile True:\n    kept.append(np.ones(1_000_000))', 8))]))
+const compilers = await part('Two in Java together', () => Promise.all([save('java-left', java('Two')), save('java-right', java('Three'))]))
+const greedy = await part('A program that keeps numbers, and one in Java', () => Promise.all([save('greedy', inPython('kept = []\nwhile True:\n    kept.append(np.ones(1_000_000))', 8)), save('beside', java('Four'))]))
+for (const { who, status } of [...compilers.answers, greedy.answers[1]]) expect(status === 201, `The good lesson "${who}" was not saved.`)
 expect(greedy.answers[0].text.includes('until there was no room'), 'The greedy lesson did not get its message.')
-const outside = await part('A program that keeps memory outside Python', () => Promise.all([save('outside', inPython('import js\nkept = []\nwhile True:\n    kept.append(js.Uint8Array.new(20_000_000).fill(1))', 9))]))
-expect([422, 400].includes(outside.answers[0].status), 'The lesson that keeps memory outside Python was not refused.')
+const outside = await part('A program that keeps files, which are outside Python', () => Promise.all([save('files', inPython('k = 0\nwhile True:\n    k += 1\n    open(f"/tmp/{k}", "wb").write(b"1" * 10_000_000)', 9))]))
+expect(outside.answers[0].text.includes('until there was no room'), 'The lesson that keeps files did not get its message.')
 const after = await part('One more good lesson after them', () => Promise.all([save('after', inPython(chart, 10))]))
 expect(after.answers[0].status === 201, 'The lesson after the greedy ones was not saved.')
 
