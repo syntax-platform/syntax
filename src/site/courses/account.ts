@@ -28,7 +28,7 @@ import type { SavedCourse } from './types'
 const quiet = (reply: ServerReply<unknown>) => !reply.ok && (reply.why === 'not-set-up' || reply.why === 'signed-out')
 
 function needsSave(record: SavedCourse) {
-  return !record.isSample && record.doc && (!record.serverId || record.pendingSave)
+  return !record.isSample && record.source !== 'checkout' && record.doc && (!record.serverId || record.pendingSave)
 }
 
 /** Whether a course made here is not on the account yet. */

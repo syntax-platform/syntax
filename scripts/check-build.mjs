@@ -24,6 +24,7 @@ if (!withDevHome) MARKERS.push(
   { text: 'syntaxDevHome={', what: "Dev's home" },
   { text: 'window.syntaxDevHome = ', what: "Dev's home" },
   { text: 'dev-made-', what: 'Create pretend courses' },
+  { text: 'syntaxDevSetup', what: "what a checkout's Dev shows" },
 )
 const semaOn = /export const SEMA_ON: boolean = true/.test(readFileSync('src/site/semaSwitch.tsx', 'utf8'))
 if (!semaOn) MARKERS.push({ text: 'data-sema-renderer', what: 'Sema, whose switch is off' })

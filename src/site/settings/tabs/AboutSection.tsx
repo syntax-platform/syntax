@@ -4,7 +4,7 @@ import { MenuPanel } from '../../ui/menu'
 import { WEBSITE_URL } from '../../core/addresses'
 import { getBuildCommit } from '../../core/buildCommit'
 import { SyntaxWord } from '../../components/SyntaxWord'
-import { type SyntaxChannel } from '../../core/channel'
+import { hasPart, type SyntaxChannel } from '../../core/channel'
 import { getVersionLabel, leaveAlpha, openAlpha } from '../../core/channelPreference'
 import { copyText } from '../../core/copyText'
 import { logWarn } from '../../core/log'
@@ -137,31 +137,33 @@ export const AboutSection = memo(function AboutSection({ channel, onNavigate, on
             <span>{presentation.badge}</span>
           </span>
         </div>
-        <div className="sx-about-info">
-          <button
-            ref={info}
-            type="button"
-            className="sx-about-info-key sx-pressable"
-            aria-label="Change Version"
-            title="Change Version"
-            aria-haspopup="menu"
-            aria-expanded={choosing}
-            data-testid="about-info"
-            onClick={() => (choosing ? stayHere() : setChoosing(true))}
-          >
-            <Info size={20} strokeWidth={2} aria-hidden="true" />
-          </button>
-          <MenuPanel open={choosing} onClose={stayHere} anchorRef={info} initialFocus="panel" ariaLabel="Change Version" className="sx-about-versions" testId="about-versions">
-            <button type="button" role="menuitem" aria-busy={copying || undefined} className="sx-menu-item sx-about-version" data-tone={other} data-testid={`use-${other}`} onClick={() => void goToOther()}>
-              <span className="sx-about-version-mark" aria-hidden="true"><OtherIcon size={18} strokeWidth={2.2} /></span>
-              <span className="sx-about-version-words">
-                <span>{LOOKS[other].badge}</span>
-                <span>{copying ? 'Copying your courses' : other === 'alpha' ? 'Not Recommended' : 'Recommended'}</span>
-              </span>
-              <span className="sx-about-version-go">{openMark}</span>
+        {hasPart('versionSwitch', channel) ? (
+          <div className="sx-about-info">
+            <button
+              ref={info}
+              type="button"
+              className="sx-about-info-key sx-pressable"
+              aria-label="Change Version"
+              title="Change Version"
+              aria-haspopup="menu"
+              aria-expanded={choosing}
+              data-testid="about-info"
+              onClick={() => (choosing ? stayHere() : setChoosing(true))}
+            >
+              <Info size={20} strokeWidth={2} aria-hidden="true" />
             </button>
-          </MenuPanel>
-        </div>
+            <MenuPanel open={choosing} onClose={stayHere} anchorRef={info} initialFocus="panel" ariaLabel="Change Version" className="sx-about-versions" testId="about-versions">
+              <button type="button" role="menuitem" aria-busy={copying || undefined} className="sx-menu-item sx-about-version" data-tone={other} data-testid={`use-${other}`} onClick={() => void goToOther()}>
+                <span className="sx-about-version-mark" aria-hidden="true"><OtherIcon size={18} strokeWidth={2.2} /></span>
+                <span className="sx-about-version-words">
+                  <span>{LOOKS[other].badge}</span>
+                  <span>{copying ? 'Copying your courses' : other === 'alpha' ? 'Not Recommended' : 'Recommended'}</span>
+                </span>
+                <span className="sx-about-version-go">{openMark}</span>
+              </button>
+            </MenuPanel>
+          </div>
+        ) : null}
         <p className="sx-about-tagline">{presentation.tagline}</p>
 
         <button

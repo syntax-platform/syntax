@@ -1,6 +1,6 @@
 ---
 name: test-syntax
-description: Test Syntax's web UI through the built-in Browser panel against isolated per-worktree development state, on desk (1440x900) and phone width (390x844), light and dark. Use for browser verification, States presets, dev fixtures, and visual proof. Use test-syntax-phone for a real phone or simulator.
+description: Test Syntax's web UI through the built-in Browser panel against isolated per-worktree development state, on desk (1440x900) and phone width (390x844), light and dark. Use for browser verification, to put a course you wrote straight into Dev and open it, to change any setting or Lab, States presets, and visual proof. Use test-syntax-phone for a real phone or simulator.
 ---
 
 # Test Syntax in a browser
@@ -22,11 +22,37 @@ VITE_BASE=/ npm run build
 VITE_BASE=/ PORT=<port> node scripts/serve-dist.mjs
 ```
 
-## Reach a state and seed data
+## Put a course in
 
-Do not click through the app to set up a screen. Open **States** (`Ctrl + .`, or **States** in the menu) to jump directly to any screen with real courses, and to any type of question under **Lessons**. Every screen state has a preset in `src/site/core/dev/devStates.ts`; if yours does not, add it there.
+Never add a course by pressing through the app, and never put one in `courses/`, which holds Syntax's own. Write the file anywhere outside the repository, then:
 
-Read [references/dev-fixtures.md](references/dev-fixtures.md) only when seeding custom course libraries, inspecting `.syntax-dev/` server state, or resetting isolated dev data. Stop the dev server before editing `.syntax-dev/` files directly.
+```bash
+npm run dev:course my.syntax          # checks it, works out its answers, puts it in, prints a link to every lesson
+npm run dev:course                    # what is in, with the links
+npm run dev:course remove my-course
+```
+
+A course with a problem is not put in, and each problem says where it is and what to write. Run it again after every edit: an open page shows the new version by itself. A link to a lesson opens and plays in any browser, with nothing to add or finish first, and `?page=3` starts it on a page. It is checked against this checkout's own code, so a kind of page you just made counts.
+
+To learn how a course is written: `node packages/course/dist/cli.js kinds`, then `kinds <kind>` for one whole with an example. For the look of one kind alone, open `/dev/parts?lesson=<kind>`.
+
+## Change what Dev shows, and any setting
+
+`npm run dev` prints everything that can be chosen and how it is now. The list is [choices.ts](../../../src/site/core/choices.ts): parts that only some versions have, Labs, and every setting.
+
+```bash
+npm run dev:set                       # the list
+npm run dev:set theme dark questionSide top planProblems on
+npm run dev:set reset                 # all of it back; do this when you are done
+```
+
+Open pages change by themselves, and it holds for every browser that opens this Dev. A person does the same in **States**, **Setup**.
+
+## Open a state
+
+`/?state=library-full` opens any screen with real courses, in Dev's own new account. The ids are in `src/site/core/dev/devStates.ts`; if a screen state has none, add it there. A person uses **States** in the menu, or `Ctrl + .`.
+
+Read [references/dev-fixtures.md](references/dev-fixtures.md) only to set a learner's progress, look at the course server's data, or reset it. Stop the dev server before you edit its database.
 
 ## Use the Browser panel
 

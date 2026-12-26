@@ -10,6 +10,7 @@ import { generateServiceWorkerSource } from './src/site/core/offline/swGenerator
 import { buildAddresses } from './address'
 import { writeChannelSky } from './src/site/channelSky/channelSky'
 import { devCourseServer } from './scripts/dev-server.mjs'
+import { devSetup } from './scripts/dev-setup.mjs'
 import { holdsDevHome } from './scripts/dev-home.mjs'
 import { writeDevHome } from './src/site/core/dev/devHomeScript'
 
@@ -252,8 +253,8 @@ export default defineConfig(({ command }) => {
       buildCommitMeta(commit),
       channelSky(),
       ...(withDevHome ? [devHome(serving)] : []),
-      // `npm run dev` only: the course server beside the app (scripts/dev-server.mjs). Never in a build.
-      ...(serving ? [devCourseServer({ root })] : []),
+      // `npm run dev` only: what this checkout chose to show, and the course server beside the app. Never in a build.
+      ...(serving ? [devSetup({ root }), devCourseServer({ root })] : []),
     ],
     // Two pages from one build: Syntax and the Component Showcase.
     // The website (website/) builds into dist/ first; the app goes in dist/app/ beside it.

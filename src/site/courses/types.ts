@@ -68,7 +68,8 @@ export interface SavedCourse {
   installedAt: number
   createdAt?: number
   origin?: CourseOrigin
-  source: 'file' | 'link' | 'sample' | 'device'
+  /** `checkout`: put in Dev by command (core/dev/setUpPage.ts), so the checkout keeps it and no account does. */
+  source: 'file' | 'link' | 'sample' | 'device' | 'checkout'
   isSample: boolean
   brokenReason?: string | null
   /** A course's document. Courses saved before documents were stored have none and are read from the fields above. */

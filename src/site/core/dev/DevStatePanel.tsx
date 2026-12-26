@@ -21,8 +21,9 @@ export default function DevStatePanel() {
     if (!open) setCarried(false)
   }, [open])
   useEffect(() => {
-    // A state asked for while a real account was in use: this page has Dev's own home now, so it can open.
-    const asked = takeOpenState()
+    // Asked for by the address (`/?state=library-full`), or while a real account was in use: this page has Dev's own home
+    // now, so it can open.
+    const asked = takeOpenState() ?? new URLSearchParams(window.location.search).get('state')
     if (asked) void import('./devStates').then(mod => mod.openDevState(asked, signOut))
   }, [signOut])
   useEffect(() => {

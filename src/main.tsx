@@ -74,5 +74,6 @@ listenForReports()
 maybePlayIntro()
 // The start-up screen is the wait for the page a visit starts on, however long that takes.
 const page = pageFiles(location.pathname)
-if (page) void page.then(start)
+if (import.meta.env.VITE_SYNTAX_DEV_HOME === '1') void Promise.all([page, import('./site/core/dev/setUpPage').then(mod => mod.setUpPage())]).then(start)
+else if (page) void page.then(start)
 else start()

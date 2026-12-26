@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, Check, Copy } from 'lucide-react'
-import { getChannel, type SyntaxChannel } from '../core/channel'
+import { getChannel, hasPart, type SyntaxChannel } from '../core/channel'
 import { leaveAlpha } from '../core/channelPreference'
 import { copyText } from '../core/copyText'
 import { openReport } from '../core/logReport'
@@ -27,10 +27,6 @@ export interface ErrorScreenProps {
   onLeaveAlpha?: (url: string) => void
   testId?: string
   fullPage?: boolean
-}
-
-function shouldShowErrorDiagnostics(channel: SyntaxChannel): boolean {
-  return channel !== 'stable'
 }
 
 function getBuildLabel(): string {
@@ -90,7 +86,7 @@ export function ErrorScreen({
   const resetTimer = useRef<number | null>(null)
   const traceRef = useRef<HTMLPreElement | null>(null)
   const resolvedChannel = channel ?? getChannel()
-  const showTrace = shouldShowErrorDiagnostics(resolvedChannel)
+  const showTrace = hasPart('errorDetails', resolvedChannel)
   const showLeaveAlpha = resolvedChannel === 'alpha'
 
   useEffect(

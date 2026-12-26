@@ -2,18 +2,10 @@ import { readText, writeText } from './storage/device'
 import { useSyncExternalStore } from 'react'
 import { getChannel, type SyntaxChannel } from './channel'
 import { logInfo } from './log'
+import { LABS, type LabId, type LabRollout } from './choices'
 
 export const LABS_STORAGE_KEY = 'syntax.labs.v1'
 export const LABS_WARNING_KEY = 'syntax.labs.warning-accepted.v1'
-
-/**
- * One rollout stage per feature: the single source of truth for which channel gets it by default:
- * - 'opt-in':  Off by default everywhere (Dev, Beta, Stable). Learners opt in under Settings -> Labs.
- * - 'beta':    On by default on Alpha, Beta and in Dev, off by default on Stable.
- *              Beta users can still turn it off in Labs; Stable users can still preview it early.
- * - 'default': On by default everywhere, kept briefly in Labs as a safe opt-out before removing the flag.
- */
-type LabRollout = 'opt-in' | 'beta' | 'default'
 
 export interface LabDefinition {
   readonly id: LabId
@@ -22,46 +14,7 @@ export interface LabDefinition {
   readonly rollout: LabRollout
 }
 
-/**
- * Every experimental or rolling-out feature in Syntax, defined once.
- * Gate call sites through `useLab('<id>')` or `isLabEnabled('<id>')` so unfinished experiments stay
- * cleanly sectioned off from core screens and can move `'opt-in' -> 'beta' -> 'default'` in one line.
- */
-const LABS = {
-  welcomeIntro: {
-    id: 'welcomeIntro',
-    title: 'Welcome Intro',
-    description:
-      'The first time Syntax opens, the S opens and says welcome. Settings, General can play it now, or every time.',
-    rollout: 'beta',
-  },
-  oneRunButton: {
-    id: 'oneRunButton',
-    title: 'New Code Screen',
-    description: 'Where you write code there is one button, Run, and one place that shows what you got. Code you put together from pieces runs too.',
-    rollout: 'beta',
-  },
-  planProblems: {
-    id: 'planProblems',
-    title: 'Problems With a Plan',
-    description: 'Maths problems on a graph with a numbered plan: first solved for you, then a line at a time, then on your own.',
-    rollout: 'opt-in',
-  },
-  coursePictures: {
-    id: 'coursePictures',
-    title: 'Course Pictures',
-    description: 'A course an AI makes gets its own pixel picture of what it is about. Open Syntax again after changing this.',
-    rollout: 'opt-in',
-  },
-  assignments: {
-    id: 'assignments',
-    title: 'Assignments',
-    description: "Do a teacher's own question by hand, with paper beside it to type and draw on. It opens from the menu, and is kept on this device only.",
-    rollout: 'opt-in',
-  },
-} as const satisfies Record<string, Omit<LabDefinition, 'id'> & { readonly id: string }>
-
-export type LabId = keyof typeof LABS
+export type { LabId }
 export type LabState = Record<LabId, boolean>
 type LabOverrides = Partial<Record<LabId, boolean>>
 

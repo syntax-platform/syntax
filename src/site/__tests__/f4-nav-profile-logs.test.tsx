@@ -8,7 +8,8 @@ import {
   readCourseProgress,
   removeCourse,
 } from '../courses'
-import { LogViewer, shouldShowLogViewer } from '../core/dev/LogViewer'
+import { hasPart } from '../core/channel'
+import { LogViewer } from '../core/dev/LogViewer'
 import { openLogViewer } from '../core/dev/logViewerControl'
 import {
   clearLogEntries,
@@ -249,10 +250,10 @@ describe('F4 item 5: Structured logging, ring buffer, debounced search, ErrorScr
   })
 
   it('mounts LogViewer only on Dev/Beta/local and supports filtering by level and area and copying', async () => {
-    expect(shouldShowLogViewer('stable')).toBe(false)
-    expect(shouldShowLogViewer('dev')).toBe(true)
-    expect(shouldShowLogViewer('beta')).toBe(true)
-    expect(shouldShowLogViewer('local')).toBe(true)
+    expect(hasPart('logs', 'stable')).toBe(false)
+    expect(hasPart('logs', 'dev')).toBe(true)
+    expect(hasPart('logs', 'beta')).toBe(true)
+    expect(hasPart('logs', 'local')).toBe(true)
 
     const { container, rerender } = render(<LogViewer channel="stable" />)
     expect(container.firstChild).toBeNull()

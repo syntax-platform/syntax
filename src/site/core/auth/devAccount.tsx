@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type Context, type ReactNod
 import { isClerkConfigured, syncClerkUser } from '../../account'
 import { claimDevice, clearAllLocalAccountData } from './deviceOwner'
 import { chooseRealAccount, inDevHome } from '../dev/devHome'
-import { DEV_ACCOUNT, SIGNED_OUT_KEY } from '../dev/devHomeKeys'
+import { DEV_ACCOUNT, SIGNED_OUT_KEY, TAKEN_CHOICES_KEY } from '../dev/devHomeKeys'
 import { logInfo, logWarn } from '../log'
 import type { AuthActions } from './clerkAuth'
 import { startAccountSync, type AccountSync } from '../sync/accountSync'
@@ -36,6 +36,8 @@ export function startNewDevAccount(): void {
   const uid = `${DEV_ACCOUNT.uid}-${Date.now().toString(36)}`
   claimDevice(uid)
   clearAllLocalAccountData()
+  // That put every setting back to how it starts. The next page takes this checkout's own on again.
+  localStorage.removeItem(TAKEN_CHOICES_KEY)
   localStorage.setItem(ACCOUNT_KEY, uid)
   keepSignedIn(true)
 }

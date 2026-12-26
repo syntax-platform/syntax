@@ -10,12 +10,14 @@ interface DevStatesPanel {
   open: boolean
   /** Only the head is shown, so the page under it can be seen on a phone. */
   folded: boolean
+  /** The states, or what this Dev shows. */
+  view: 'states' | 'setup'
   /** The state opened last. */
   current: string | null
 }
 
 const KEY = 'syntax.dev.states-panel.v1'
-const SHUT: DevStatesPanel = { open: false, folded: false, current: null }
+const SHUT: DevStatesPanel = { open: false, folded: false, view: 'states', current: null }
 let panel: DevStatesPanel | null = null
 const listeners = new Set<() => void>()
 
@@ -24,7 +26,7 @@ function read(): DevStatesPanel {
   panel = SHUT
   try {
     const kept = JSON.parse(tabSession()?.getItem(KEY) ?? 'null') as Partial<DevStatesPanel> | null
-    if (kept) panel = { open: kept.open === true, folded: kept.folded === true, current: typeof kept.current === 'string' ? kept.current : null }
+    if (kept) panel = { open: kept.open === true, folded: kept.folded === true, view: kept.view === 'setup' ? 'setup' : 'states', current: typeof kept.current === 'string' ? kept.current : null }
   } catch {
     // Not readable: the panel starts shut.
   }
@@ -43,6 +45,7 @@ function change(next: Partial<DevStatesPanel>): void {
 
 export const isDevStatesMenuOpen = (): boolean => read().open
 export const setDevStatesMenuOpen = (open: boolean): void => change(open ? { open, folded: false } : { open })
+export const setDevStatesView = (view: DevStatesPanel['view']): void => change({ view, folded: false })
 export const toggleDevStatesMenu = (): void => setDevStatesMenuOpen(!read().open)
 export const foldDevStatesMenu = (folded: boolean): void => change({ folded })
 export const setDevStateOpened = (current: string): void => change({ current })

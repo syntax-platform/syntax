@@ -1,7 +1,7 @@
 import { useEscape } from '../escape'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Check, Copy, Terminal, Trash2, X } from 'lucide-react'
-import type { SyntaxChannel } from '../channel'
+import { hasPart, type SyntaxChannel } from '../channel'
 import { copyText } from '../copyText'
 import {
   clearLogEntries,
@@ -13,10 +13,6 @@ import {
 } from '../log'
 import { subscribeLogViewerOpen } from './logViewerControl'
 import './logViewer.css'
-
-export function shouldShowLogViewer(channel: SyntaxChannel): boolean {
-  return channel !== 'stable'
-}
 
 const LEVELS: readonly ('all' | LogLevel)[] = ['all', 'debug', 'info', 'warn', 'error']
 
@@ -34,7 +30,7 @@ export function LogViewer({ channel }: LogViewerProps) {
   const [open, setOpen] = useState(false)
   // The drawer opens from the Menu's "Logs" row; nothing floats over the page.
   useEffect(() => subscribeLogViewerOpen(() => setOpen(true)), [])
-  if (!shouldShowLogViewer(channel)) return null
+  if (!hasPart('logs', channel)) return null
   return (
     <div className="sx-log-viewer-root" data-testid="log-viewer-root" data-channel={channel}>
       {open && <LogDrawer channel={channel} onClose={() => setOpen(false)} />}

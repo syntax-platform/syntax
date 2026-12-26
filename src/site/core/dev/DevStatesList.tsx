@@ -4,12 +4,14 @@ import { useAccountState } from '../../account/accountState'
 import { useAuthActions } from '../auth/clerkAuth'
 import { usingRealAccount } from './devHome'
 import { DEV_STATE_GROUPS, DEV_STATES, openDevState, type DevStateGroup, type DevStateId } from './devStates'
-import { foldDevStatesMenu, setDevStatesMenuOpen, useDevStatesPanel } from './devStatesMenu'
+import { foldDevStatesMenu, setDevStatesMenuOpen, setDevStatesView, useDevStatesPanel } from './devStatesMenu'
+import { devSetup } from './devSetup'
+import { DevSetupList } from './DevSetupList'
 import './devStatePanel.css'
 
 /** What the States panel shows once it is open. */
 export default function DevStatesList({ carried }: { carried: boolean }) {
-  const { current: currentId, folded } = useDevStatesPanel()
+  const { current: currentId, folded, view } = useDevStatesPanel()
   const current = DEV_STATES.find(state => state.id === currentId)
   const [group, setGroup] = useState<DevStateGroup>(current?.group ?? 'Home')
   const [opening, setOpening] = useState<DevStateId | null>(null)
@@ -64,8 +66,15 @@ export default function DevStatesList({ carried }: { carried: boolean }) {
     >
       <header className="sx-dev-states-head">
         <div className="sx-dev-states-name">
-          <h2 className="sx-dev-states-title">States</h2>
-          {current && (
+          <h2 className="sx-dev-states-title">
+            {/* A build looked at on its own has no dev server to keep a setup. */}
+            {!devSetup() ? 'States' : (['states', 'setup'] as const).map(name => (
+              <button key={name} type="button" aria-pressed={name === view} data-testid={`dev-view-${name}`} onClick={() => setDevStatesView(name)}>
+                {name === 'states' ? 'States' : 'Setup'}
+              </button>
+            ))}
+          </h2>
+          {view === 'states' && current && (
             <p className="sx-dev-states-now" data-testid="dev-states-now">
               {current.group} · {current.label}
             </p>
@@ -78,7 +87,8 @@ export default function DevStatesList({ carried }: { carried: boolean }) {
           <X size={16} strokeWidth={2.2} aria-hidden="true" />
         </button>
       </header>
-      <div className="sx-dev-states-body" hidden={folded}>
+      {view === 'setup' && <div className="sx-dev-states-body" hidden={folded}><DevSetupList /></div>}
+      <div className="sx-dev-states-body" hidden={folded || view === 'setup'}>
         <div className="sx-dev-states-tabs" role="group" aria-label="Screens">
           {DEV_STATE_GROUPS.map(name => (
             <button key={name} type="button" className="sx-dev-states-tab" aria-pressed={name === group} data-testid={`dev-states-tab-${name}`} onClick={() => setGroup(name)}>
