@@ -3,6 +3,7 @@ import { asTyped } from '@syntax-platform/course/parts/keypad/entry'
 import katex from 'katex'
 import { begin, done, goOn } from './drawing/hand'
 import { linePath, penPath, thin } from './drawing/ink'
+import { holdAt, pulled, turnedPart } from './frame'
 import { crossings, endsOf, inside, markAt, moveCorner, nextName, sayAt, snap, type Circle, type Line, type Mark, type Point, type Pt } from './drawing/shapes'
 import { mathsLatex, mathsWords, pasteMaths, pressMaths, type Typed } from './maths'
 import type { Tools } from './tools'
@@ -148,5 +149,32 @@ describe('the paper', () => {
     expect(putAfter([a, b], a.id, c)).toEqual([a, c, b])
     expect(moveBy([a, b], a.id, -1)).toEqual([a, b])
     expect(moveBy([a, b], a.id, 1)).toEqual([b, a])
+  })
+})
+
+describe('the frame round one question', () => {
+  const size = { wide: 1000, high: 1400 }
+  const part = { x: 100, y: 200, w: 600, h: 300, ...size }
+  it('is drawn from any corner, stays on the picture, and is not made by a press that only shook', () => {
+    expect(pulled(null, 'new', [700, 500], [100, 200], size)).toEqual(part)
+    expect(pulled(null, 'new', [900, 1300], [2000, 2000], size)).toEqual({ x: 900, y: 1300, w: 100, h: 100, ...size })
+    expect(pulled(part, 'new', [900, 900], [903, 902], size)).toBeNull()
+  })
+  it('is held by a side, a corner or its middle, and drawn afresh from outside it', () => {
+    expect(holdAt(part, 104, 350, 20)).toEqual({ left: true, right: false, top: false, bottom: false })
+    expect(holdAt(part, 705, 505, 20)).toEqual({ left: false, right: true, top: false, bottom: true })
+    expect(holdAt(part, 400, 350, 20)).toBe('move')
+    expect(holdAt(part, 400, 900, 20)).toBe('new')
+    expect(holdAt({ ...part, w: 40, h: 40 }, 120, 220, 24)).toBe('move')
+  })
+  it('moves whole to the edge and no further, and a side never passes the one across from it', () => {
+    expect(pulled(part, 'move', [0, 0], [900, -900], size)).toEqual({ ...part, x: 400, y: 0 })
+    const narrow = pulled(part, { left: true, right: false, top: false, bottom: false }, [100, 300], [990, 300], size)!
+    expect(narrow.x + narrow.w).toBe(700)
+    expect(narrow.w).toBeGreaterThan(0)
+  })
+  it('goes round with the picture, and four turns bring it back', () => {
+    expect(turnedPart(part)).toEqual({ x: 900, y: 100, w: 300, h: 600, wide: 1400, high: 1000 })
+    expect(turnedPart(turnedPart(turnedPart(turnedPart(part))))).toEqual(part)
   })
 })

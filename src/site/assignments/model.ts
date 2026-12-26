@@ -16,6 +16,9 @@ export type BlockKind = Block['kind']
 export interface PlanStep { id: string; text: string; done: boolean }
 export interface Paper { plan: PlanStep[]; planShut: boolean; blocks: Block[] }
 
+/** The part of a picture that is the question, in the picture's own pixels, and how large the whole picture is. */
+export interface Part { x: number; y: number; w: number; h: number; wide: number; high: number }
+
 export interface Question {
   id: string
   /** The account that made it. Nobody else on this device sees it. */
@@ -24,6 +27,8 @@ export interface Question {
   words: string
   /** The id of its picture, which is kept by itself: it is large, and the paper is written down often. */
   picture: string | null
+  /** Only this much of the picture is the question. The rest is kept, so the frame can be moved. None: all of it. */
+  part?: Part | null
   paper: Paper
   madeAt: number
   changedAt: number

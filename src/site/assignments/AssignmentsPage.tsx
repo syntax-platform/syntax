@@ -8,6 +8,7 @@ import { StateBlock } from '../ui/state'
 import { EXAMPLE, isUntouched, newId, newPaper, type Question } from './model'
 import { QuestionSheet, type Asked } from './QuestionSheet'
 import { onElsewhere, readQuestions, whoIsHere, writeQuestion } from './store'
+import { useGiven } from './useGiven'
 import './assignments.css'
 
 const day = (at: number) => new Date(at).setHours(0, 0, 0, 0)
@@ -21,6 +22,10 @@ export function AssignmentsPage({ onNavigate }: { onNavigate: (path: string) => 
   const [questions, setQuestions] = useState<Question[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [adding, setAdding] = useState(false)
+  /** A picture pasted or let go here. */
+  const [given, setGiven] = useState<File | null>(null)
+  const add = (given: File | null = null) => { setGiven(given); setAdding(true) }
+  const over = useGiven(!adding && questions !== null, add)
   const read = useCallback(() => {
     setFailed(false)
     readQuestions().then(setQuestions, () => setFailed(true))
@@ -34,7 +39,7 @@ export function AssignmentsPage({ onNavigate }: { onNavigate: (path: string) => 
     const now = Date.now()
     const question: Question = { id: newId(), who: whoIsHere(), ...asked, paper: newPaper(), madeAt: now, changedAt: now }
     await writeQuestion(question)
-    logInfo('assignments', 'assignments.added', 'Added a question to do by hand.', { picture: asked.picture !== null })
+    logInfo('assignments', 'assignments.added', 'Added a question to do by hand.', { picture: asked.picture !== null, framed: Boolean(asked.part) })
     setAdding(false)
     onNavigate(`/assignments/${question.id}`)
   }
@@ -44,7 +49,7 @@ export function AssignmentsPage({ onNavigate }: { onNavigate: (path: string) => 
     <section className="sx-asg-page" data-testid="page-assignments">
       <header>
         <h1 className="sx-sr-only">Assignments</h1>
-        {questions && questions.length > 0 && <Key size="small" width="words" data-testid="assignments-add" onClick={() => setAdding(true)}>Add a Question</Key>}
+        {questions && questions.length > 0 && <Key size="small" width="words" data-testid="assignments-add" onClick={() => add()}>Add a Question</Key>}
       </header>
       <Arrive state={failed ? 'failed' : questions ? 'here' : 'coming'} onTryAgain={read}
         problem={{ title: 'Your Questions Could Not Be Opened', description: 'This browser would not open what it keeps. A private window can do that.' }}>
@@ -60,11 +65,12 @@ export function AssignmentsPage({ onNavigate }: { onNavigate: (path: string) => 
           </>
         ) : (
           <StateBlock art="empty" title="Do Your Teacher's Questions Here" description="Put in a question exactly as it was given. You get paper beside it to plan, type your working and draw. Nothing is marked."
-            primaryAction={{ label: 'Add a Question', onClick: () => setAdding(true), testId: 'assignments-add' }}
+            primaryAction={{ label: 'Add a Question', onClick: () => add(), testId: 'assignments-add' }}
             secondaryAction={{ label: 'Try an Example', onClick: example, testId: 'assignments-example' }} />
         ))}
       </Arrive>
-      <QuestionSheet open={adding} onClose={() => setAdding(false)} onDone={start} />
+      {over && <p className="sx-asg-drop">Let Go to Add It</p>}
+      <QuestionSheet open={adding} given={given} onClose={() => setAdding(false)} onDone={start} />
     </section>
   )
 }

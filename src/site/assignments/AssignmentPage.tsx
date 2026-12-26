@@ -15,6 +15,7 @@ import { useMedia } from '../ui/useMedia'
 import { Divider } from '../lesson/parts/code/workspace/Divider'
 import { newPaper, type Question } from './model'
 import { PaperView } from './PaperView'
+import { PicturePart } from './PicturePart'
 import { QuestionSheet } from './QuestionSheet'
 import { onElsewhere, readQuestion, removeQuestion } from './store'
 import { SPLIT, useTools } from './tools'
@@ -146,7 +147,7 @@ function Work({ question, onNavigate, onBack }: { question: Question } & Pick<As
       </header>
       <div className="sx-asg-both">
         <section className="sx-asg-window sx-asg-question" aria-label="Question" tabIndex={-1}>
-          <QuestionView name={one ? about.name : null} words={about.words} picture={about.picture} />
+          <QuestionView name={one ? about.name : null} words={about.words} picture={about.picture} part={about.part} />
           {one && <button type="button" className="sx-asg-go" data-testid="go-to-paper" onClick={() => setSeen('paper')}>Go to the Paper</button>}
         </section>
         {!one && <Divider way="across" label="How wide the question is" at={tools.question} least={SPLIT.least} most={SPLIT.most} usual={SPLIT.usual} onMove={(at, done) => setTools({ question: at }, done)} />}
@@ -165,17 +166,19 @@ function Work({ question, onNavigate, onBack }: { question: Question } & Pick<As
   )
 }
 
-function QuestionView({ name, words, picture }: { name: string | null; words: string; picture: string | null }) {
+function QuestionView({ name, words, picture, part }: { name: string | null } & Pick<Question, 'words' | 'picture' | 'part'>) {
   const { address, missing } = usePicture(picture)
   const [large, setLarge] = useState(false)
+  const [whole, setWhole] = useState(false)
   return (
     <div className="sx-asg-scroll" tabIndex={0} role="region" aria-label="The question">
       <div className="sx-asg-asked">
         {name && <h1>{name}</h1>}
         {words && <p data-testid="question-words">{words}</p>}
         {address && (
-          <button type="button" className="sx-asg-picture" data-large={large || undefined} aria-label={large ? 'Make the picture smaller' : 'Make the picture larger'} onClick={() => setLarge(on => !on)}><img src={address} alt="The question" /></button>
+          <button type="button" className="sx-asg-picture" data-large={large || undefined} aria-label={large ? 'Make the picture smaller' : 'Make the picture larger'} onClick={() => setLarge(on => !on)}><PicturePart address={address} part={whole ? null : part} /></button>
         )}
+        {address && part && <button type="button" className="sx-asg-quiet" data-testid="question-whole" onClick={() => { setWhole(on => !on); setLarge(false) }}>{whole ? 'Show Only This Question' : 'Show the Whole Page'}</button>}
         {missing && <p className="sx-asg-note">The picture of this question is no longer on this device. Edit the question to add it again.</p>}
       </div>
     </div>

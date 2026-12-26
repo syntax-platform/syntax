@@ -66,6 +66,11 @@ function picture(root: HTMLElement): string {
     }
     canvas.replaceWith(image)
   })
+  // A picture from this device has an address that ends with the page. Its place stays empty, not broken.
+  copy.querySelectorAll('img[src^="blob:"]').forEach(image => {
+    image.removeAttribute('src')
+    image.setAttribute('alt', '')
+  })
   const fields = [...root.querySelectorAll('input')]
   copy.querySelectorAll('input').forEach((field, i) => {
     if (field.type === 'password') return
