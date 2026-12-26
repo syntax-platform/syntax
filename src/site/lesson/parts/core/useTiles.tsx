@@ -227,7 +227,8 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
           if (far < nearest) { nearest = far; next = i }
         })
         now = new DOMRect(left, top - scrolled, home.width, home.height)
-        hand.current = `translate3d(${left - box.left}px, ${top - box.top}px, 0)`
+        // Drawn over the page it stays under the finger while the page scrolls. Drawn in the page it is moved along.
+        hand.current = `translate3d(${left - box.left}px, ${(onTop ? now.top : top) - box.top}px, 0)`
         if (carried.current) carried.current.style.transform = hand.current
         if (next !== target) setOver(target = next)
       },
