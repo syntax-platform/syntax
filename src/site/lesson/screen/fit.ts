@@ -391,10 +391,13 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
     }
     // Before the page is painted, but after its long answers have been cut (LongAnswers), which is another drawing.
     queueMicrotask(check)
-    // Fonts, figures and code arrive late. Once anything is touched, the button too, the page keeps its sizes.
-    const late = new ResizeObserver(check)
+    // Fonts, figures and code arrive late. Fitting changes the very parts that are watched, so it waits for the next frame
+    // and never answers its own change. Once anything is touched, the button too, the page keeps its sizes.
+    let next = 0
+    const late = new ResizeObserver(() => { next ||= requestAnimationFrame(() => { next = 0; check() }) })
     for (const part of parts) late.observe(part)
-    const settle = () => { if (now.current !== 'ready') late.disconnect() }
+    const still = () => { late.disconnect(); cancelAnimationFrame(next); next = 0 }
+    const settle = () => { if (now.current !== 'ready') still() }
     // A keyboard changes only the height, and must not make the page under it smaller.
     const turned = () => { if (window.innerWidth !== fitted.width || !document.activeElement?.closest('input, textarea, [contenteditable="true"]')) fit() }
     window.addEventListener('pointerdown', settle, true)
@@ -408,7 +411,7 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
     }
     return () => {
       stop?.()
-      late.disconnect()
+      still()
       window.removeEventListener('pointerdown', settle, true)
       window.removeEventListener('keydown', settle, true)
       window.removeEventListener('resize', turned)

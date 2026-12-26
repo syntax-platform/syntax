@@ -45,6 +45,8 @@ export function TilesView({ input: q, before, state, standing, act }: ViewProps<
   })
 
   const [finds, about] = [q.finds?.replace(ABOUT, ''), !!q.finds && ABOUT.test(q.finds)]
+  /** Only a line with an equals sign of its own is worked out in rows. Any other stands behind what it finds. */
+  const under = groups.length > 1 && q.line.includes('=')
   const lineInWords = (finds ? `${mathsInWords(finds)} ${about ? 'is about' : 'equals'} ` : '') + shape.fixed
     .map((_, i) => {
       const id = state.spaces[i] ?? null
@@ -66,7 +68,7 @@ export function TilesView({ input: q, before, state, standing, act }: ViewProps<
 
       <div className="sx-tiles-board">
         <Sign look={SIGNS[mark]} />
-      <div ref={line} className="sx-tiles-line" data-finds={finds ? '' : undefined} role="group" aria-label="The line">
+      <div ref={line} className="sx-tiles-line" data-finds={finds && under ? '' : undefined} role="group" aria-label="The line">
         {/* Each group stays together when the line wraps: the line breaks before a sign, never between a space and what it multiplies. */}
         {finds ? <span className="sx-tiles-finds" data-side={sideOf(-1, finds)}><Fixed latex={finds} /></span> : null}
         {groups.map((group, g) => (
