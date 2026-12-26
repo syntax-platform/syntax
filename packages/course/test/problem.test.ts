@@ -250,9 +250,20 @@ describe('a proof', () => {
   it('says once that all sides are one length', () => {
     const points = { R: [3, 2], S: [0, 4], T: [-2, 1], U: [1, -1] }
     const places = Object.fromEntries(Object.entries(points).map(([name, [x, y]]) => [name, { x: num(x!), y: num(y!) }]))
-    expect(factOf('RS equals ST and ST equals TU and TU equals UR and RS perpendicular ST', places).why).toBe('$RS = ST = TU = UR = \\sqrt{13}$. RS and ST meet at 90°: the slopes are $-\\frac{2}{3}$ and $\\frac{3}{2}$.')
+    expect(factOf('RS equals ST and ST equals TU and TU equals UR and RS perpendicular ST', places).why).toBe('All four sides are $\\sqrt{13}$. RS and ST meet at 90°: the slopes are $-\\frac{2}{3}$ and $\\frac{3}{2}$.')
     expect(factOf('RS equals ST and ST equals TU and RS perpendicular ST', places).reasons).toHaveLength(2)
+    expect(factOf('RS equals ST and TU equals UR and ST equals TU', places).reasons).toEqual(['All four sides are $\\sqrt{13}$.'])
+    expect(factOf('RS equals ST and ST equals TU', places).why).toBe('RS, ST and TU are $\\sqrt{13}$.')
     expect(factOf('RS equals ST', places).why).toBe('RS and ST are the same length: $\\sqrt{13}$.')
+  })
+
+  it('does not say slopes again that the plan has found, and says them in a reply', () => {
+    const points = { A: { x: num(0), y: num(0) }, B: { x: num(4), y: num(2) }, C: { x: num(3), y: num(4) }, D: { x: num(-1), y: num(2) } }
+    const square = (slopes: string[]) => factOf('AB perpendicular BC and AB parallel DC', points, {}, slopes)
+    expect(square(['BA', 'BC', 'DC']).reasons).toEqual(['AB and BC meet at 90°.', 'AB and DC are parallel.'])
+    expect(square(['AB', 'BC']).reasons).toEqual(['AB and BC meet at 90°.', 'AB and DC are parallel: both slopes are $\\frac{1}{2}$.'])
+    expect(square(['AB', 'BC', 'DC']).why).toBe(square([]).why)
+    expect(factOf('AB perpendicular DC', points, {}, ['AB', 'DC']).why).toContain('do not meet at 90°: the slopes are')
   })
 
   it('asks for more than one result, and then for all that is true', () => {

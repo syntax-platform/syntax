@@ -19,7 +19,7 @@ export const runCodeInput = z
         say: z.string().trim().min(1).max(160).describe('What the program then does, in one short sentence.'),
       })).min(1).max(3),
     })).min(1).max(4).describe('The holes, in the order they stand in the program.'),
-    why: z.string().max(300).optional().describe('Shown after a right answer: why this is right.'),
+    why: z.string().max(400).optional().describe('Shown after a right answer: why this is right.'),
   })
   .superRefine((q, ctx) => {
     const holes = q.code.split(HOLE).length - 1

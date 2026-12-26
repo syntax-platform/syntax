@@ -394,9 +394,9 @@ export const KeypadInput = z
     whyRight: z
       .string()
       .min(1)
-      .max(300, 'whyRight can be at most 300 characters.')
+      .max(400, 'whyRight can be at most 400 characters.')
       .optional()
-      .describe(`One or two sentences shown when the learner is right, saying why. Optional. ${RICH}`),
+      .describe(`Shown when the learner is right: what makes it come out like this. Optional. ${RICH}`),
     figure: Figure.optional().describe('Something to look at above the slot: a small bar chart or a block of code. Optional.'),
   })
   .superRefine(crossRules)
