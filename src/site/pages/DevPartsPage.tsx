@@ -235,24 +235,30 @@ function openLesson(all: Type[], first: Type, how: 'assign' | 'replace' = 'assig
   const doc = { ...newCourse('every-question', 'Every Question'), lessons }
   const saved = saveCourse({ id: doc.id, name: doc.name, doc })
   if (saved.ok) window.location[how](`/course/${doc.id}/lesson/${first.id}`)
+  return saved.ok
 }
 
 /** The lesson that is shown to every AI that writes a course on programs, as a learner meets it. */
 function openExample() {
   const { name, pages } = EXAMPLE_LESSONS.code
   const doc = { ...newCourse('free-delivery', name), lessons: [{ id: 'free-delivery', name, pages: pages.map((page, i) => ({ ...page, id: `p${i + 1}`, input: page.kind === 'keypad' ? { ...page.input, worked: PRINTS_22 } : page.input }) as PageDoc) }] }
-  if (saveCourse({ id: doc.id, name: doc.name, doc }).ok) window.location.replace(`/course/${doc.id}/lesson/free-delivery`)
+  const saved = saveCourse({ id: doc.id, name: doc.name, doc })
+  if (saved.ok) window.location.replace(`/course/${doc.id}/lesson/free-delivery`)
+  return saved.ok
 }
 
 export function DevPartsPage() {
   const [all] = useState(types)
-  // `/dev/parts?lesson=run` is an address for one kind, open as a learner meets it.
+  // `/dev/parts?lesson=run` is an address for one kind, open as a learner meets it. The list is not drawn on the way there:
+  // all its live pages cost Firefox 15 seconds.
+  const [asked] = useState(() => new URLSearchParams(window.location.search).get('lesson'))
+  const [leaving, setLeaving] = useState(asked === 'free-delivery' || all.some(type => type.id === asked))
   useEffect(() => {
-    const search = new URLSearchParams(window.location.search).get('lesson')
-    if (search === 'free-delivery') return openExample()
-    const asked = all.find(type => type.id === search)
-    if (asked) openLesson(all, asked, 'replace')
-  }, [all])
+    if (asked === 'free-delivery') return setLeaving(openExample())
+    const first = all.find(type => type.id === asked)
+    if (first) setLeaving(openLesson(all, first, 'replace'))
+  }, [all, asked])
+  if (leaving) return null
   return (
     <main className="sx-parts" data-testid="page-dev-parts">
       <h1>Questions</h1>
