@@ -2,7 +2,8 @@
 // colour runs in, the sign lands and the piece hops once. On Continue the pieces slide to their new
 // places and the next one grows. Only transform and opacity move.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { LessonReading, LessonStep } from '@syntax-platform/course'
+import type { LessonReading, LessonStep, Stage } from '@syntax-platform/course'
+import { usePhone } from '../../ui/useMedia'
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 
 type Look = 'todo' | 'now' | 'first' | 'miss' | 'shown'
@@ -14,9 +15,34 @@ const TICK = 'M3.5 8.5l3 3L12.5 5'
 const TURN = 'M13 8.5a5 5 0 1 1-1.5-4.1M13 2v3.2H9.8'
 const OUT = 'cubic-bezier(.2,.8,.2,1)'
 const ONE_BAR = 24
+/** About what the name of a stage takes of the bar, and the room between two stages. */
+const NAMED = { phone: 84, desk: 156 }
+const APART = { phone: 5, desk: 14 }
 
 function lookOf(step: LessonStep): Look {
   return step.state === 'now' || step.outcome === 'none' ? (step.state === 'now' ? 'now' : 'todo') : step.outcome
+}
+
+const STAGES: Record<Stage, readonly [name: string, short: string]> = {
+  see: ['See It', 'See It'], worked: ['Worked Example', 'Example'], guided: ['Guided Practice', 'Practice'], try: ['Try It Yourself', 'Try It'],
+}
+
+/** One piece of the bar: a page, or on a phone a whole stage, with how much of it is done. */
+interface Piece { id: string; look: Look; says: string; /** Only on the page that is read, also once it is answered. */ name?: string; share?: number }
+
+/** Pages of one stage that follow each other. */
+function groupsOf(steps: readonly LessonStep[]): LessonStep[][] {
+  return steps.reduce<LessonStep[][]>((groups, step, i) => {
+    if (i && steps[i - 1]!.stage === step.stage) groups.at(-1)!.push(step)
+    else groups.push([step])
+    return groups
+  }, [])
+}
+
+/** A stage looks as its least good page does. */
+function stageLook(looks: readonly Look[]): Look {
+  if (looks.includes('todo')) return 'todo'
+  return looks.includes('shown') ? 'shown' : looks.includes('miss') ? 'miss' : 'first'
 }
 
 /** The piece fills: colour from the left, the sign lands, one hop, and a ring leaves it. */
@@ -41,7 +67,16 @@ export function Steps({ reading }: { reading: LessonReading }) {
   const before = useRef<Place[]>([])
   const [width, setWidth] = useState(0)
   const { steps, phase, index, count } = reading
-  const looks = steps.map(lookOf)
+  const phone = usePhone()
+  const staged = steps[0]?.stage !== undefined
+  const current = phase === 'done' ? undefined : steps[index]
+  const groups = (staged ? groupsOf(steps) : [steps]).map((group): Piece[] => {
+    const looks = group.map(lookOf), stage = group[0]?.stage, [name, short] = stage ? STAGES[stage] : []
+    const here = !!current && group.includes(current)
+    if (staged && phone) return [{ id: group[0]!.id, look: here ? 'now' : stageLook(looks), says: name!, name: here ? short : undefined, share: looks.filter(look => look !== 'now' && look !== 'todo').length / group.length }]
+    return group.map((step, i) => ({ id: step.id, look: looks[i]!, says: `${name ? `${name}, page` : 'Page'} ${steps.indexOf(step) + 1}, ${WORDS[looks[i]!]}`, name: step === current ? name : undefined }))
+  })
+  const pieces = groups.flat(), looks = pieces.map(({ look }) => look)
   const key = looks.join()
 
   useEffect(() => {
@@ -98,15 +133,32 @@ export function Steps({ reading }: { reading: LessonReading }) {
   const back = steps.filter(step => step.state === 'again').length
   const at = phase === 'done' ? count : Math.min(count, index + 1)
   const said = phase === 'done' ? 'Every page done'
-    : `Page ${at} of ${count}${back ? `, ${back} to come back to` : ''}`
+    : `${staged ? `${STAGES[steps[Math.min(index, count - 1)]!.stage!][0]}, page` : 'Page'} ${at} of ${count}${back ? `, ${back} to come back to` : ''}`
   const bar = count > ONE_BAR
-  const each = width / Math.max(1, count)
+  const each = staged ? (width - NAMED[phone ? 'phone' : 'desk'] - groups.length * APART[phone ? 'phone' : 'desk']) / Math.max(1, pieces.length - 1) : width / Math.max(1, count)
   const finished = steps.filter(step => step.state === 'done').length / Math.max(1, count)
 
+  const piece = ({ id, look, says, name, share }: Piece) => (
+    <span key={id} className="sx-key-piece" data-look={look} data-named={!!name || undefined} title={says}>
+      <span className="sx-key-piece-body">
+        {look === 'todo' ? null : (
+          <>
+            <span className="sx-key-piece-face">
+              <span className="sx-key-piece-fill" style={look === 'now' && share !== undefined ? { transform: `scaleX(${share})` } : undefined} />
+              {name || look === 'now' ? <b>{name ?? pieces.findIndex(one => one.id === id) + 1}</b> : null}
+              {look === 'now' ? null : <svg viewBox="0 0 16 16" aria-hidden="true"><path d={look === 'shown' ? TURN : TICK} /></svg>}
+            </span>
+            <span className="sx-key-piece-ring" />
+          </>
+        )}
+      </span>
+    </span>
+  )
   return (
     <div
       ref={box}
       className="sx-key-pieces"
+      data-stages={(staged && !bar) || undefined}
       data-size={bar ? 'bar' : each && each < 17 ? 'tiny' : each && each < 34 ? 'many' : undefined}
       role="progressbar"
       aria-label="Lesson progress"
@@ -123,21 +175,7 @@ export function Steps({ reading }: { reading: LessonReading }) {
             <b className="sx-key-marker" style={{ left: `clamp(18px, ${((at - 0.5) / count) * 100}%, calc(100% - 18px))` }}>{at}</b>
           )}
         </>
-      ) : looks.map((look, i) => (
-        <span key={steps[i]!.id} className="sx-key-piece" data-look={look} title={`Page ${i + 1}, ${WORDS[look]}`}>
-          <span className="sx-key-piece-body">
-            {look === 'todo' ? null : (
-              <>
-                <span className="sx-key-piece-face">
-                  <span className="sx-key-piece-fill" />
-                  {look === 'now' ? <b>{i + 1}</b> : <svg viewBox="0 0 16 16" aria-hidden="true"><path d={look === 'shown' ? TURN : TICK} /></svg>}
-                </span>
-                <span className="sx-key-piece-ring" />
-              </>
-            )}
-          </span>
-        </span>
-      ))}
+      ) : staged ? groups.map(group => <span key={group[0]!.id} className="sx-key-stage">{group.map(piece)}</span>) : pieces.map(piece)}
     </div>
   )
 }

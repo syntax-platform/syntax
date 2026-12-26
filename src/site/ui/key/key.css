@@ -328,6 +328,18 @@
 .sx-key-pieces[data-size='tiny'] svg { display: none; }
 .sx-key-pieces[data-size='tiny'] .sx-key-piece[data-look='now'] { --round: 9px; }
 
+/* The pages of a lesson built round problems stand in stages, and the one being read says the name of its stage. */
+.sx-key-stage { display: contents; }
+.sx-key-stage + .sx-key-stage > :first-child { margin-left: 9px; }
+.sx-key-stage .sx-key-piece { flex: 0 1 40px; width: 40px; min-width: 8px; }
+.sx-key-stage .sx-key-piece[data-named] { flex: none; width: auto; max-width: none; }
+.sx-key-piece[data-named] .sx-key-piece-body { position: relative; display: block; height: 100%; }
+.sx-key-piece[data-named] .sx-key-piece-face { position: relative; inset: auto; height: calc(100% - var(--side)); padding: 0 20px; }
+.sx-key-piece[data-named] b { white-space: nowrap; font-size: 15px; font-weight: 700; }
+/* Its sign has a place beside the name from the start, so that nothing moves when it comes. */
+.sx-key-pieces .sx-key-piece[data-named] svg { display: block; position: absolute; left: 5px; top: calc(50% - 6px); width: 12px; height: 12px; }
+.sx-key-piece[data-named]:not([data-look='todo']) { --round: 11px; height: 34px; }
+
 /* More than 24 pages: one bar, with the page number on a marker. */
 .sx-key-pieces[data-size='bar'] { position: relative; }
 .sx-key-groove { flex: 1; height: 16px; border-radius: 8px; background: var(--sx-tint-3); overflow: hidden; }
@@ -351,6 +363,14 @@
   .sx-key-piece[data-look='now'] { height: 30px; }
   .sx-key-piece b { font-size: 13px; }
   .sx-key-marker { height: 32px; }
+  /* A whole stage is one piece, which fills as its pages are done. */
+  .sx-key-pieces[data-stages] { --gap: 5px; }
+  .sx-key-stage + .sx-key-stage > :first-child { margin-left: 0; }
+  .sx-key-stage .sx-key-piece { flex-basis: 26px; width: 26px; }
+  .sx-key-piece[data-named]:not([data-look='todo']) { height: 30px; }
+  .sx-key-piece[data-named] .sx-key-piece-face { min-width: 60px; padding: 0 11px; }
+  .sx-key-piece[data-named] .sx-key-piece-fill { inset: auto 0 0; height: 5px; background: var(--sx-right-fill); transition: transform 260ms var(--sx-ease-out); }
+  .sx-key-piece[data-named] b { font-size: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

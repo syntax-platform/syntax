@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
-import { BookOpen, Bug, ChevronRight, Layers, Newspaper, Plus, Settings, Terminal, type LucideIcon } from 'lucide-react'
+import { BookOpen, Bug, ChevronRight, Layers, Newspaper, NotebookPen, Plus, Settings, Terminal, type LucideIcon } from 'lucide-react'
 import { setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
 import { openLogViewer } from '../core/dev/logViewerControl'
+import { useLab } from '../core/labs'
 import { routePreloadProps } from '../frame/routePreload'
 import type { ColorModePreference } from '../core/theme/colorMode'
 import { ThemeChoice } from '../core/theme/ThemeChoice'
@@ -46,6 +47,11 @@ export function MenuPlace({ path, icon: Icon, testId, onNavigate, all = false, c
   )
 }
 
+/** The way to the paper for a teacher's own questions, while that is switched on in Labs. */
+export function AssignmentsPlace({ onNavigate }: { onNavigate: Navigate }) {
+  return useLab('assignments') ? <MenuPlace path="/assignments" icon={NotebookPen} testId="menu-assignments" onNavigate={onNavigate}>Assignments</MenuPlace> : null
+}
+
 /** The settings changed most, with the way to all of them. */
 export function QuickSettings({ menu, onNavigate }: { menu: ShellMenuModel; onNavigate: Navigate }) {
   return (
@@ -87,6 +93,7 @@ export function MenuParts({ menu, onNavigate }: { menu: ShellMenuModel; onNaviga
   return (
     <>
       <nav className="sx-sm-part" aria-label="Menu">
+        <AssignmentsPlace onNavigate={onNavigate} />
         <MenuPlace path="/whats-new" icon={Newspaper} testId="shell-menu-whats-new" onNavigate={onNavigate}>What's New</MenuPlace>
         <MenuPlace path="/settings/courses" icon={BookOpen} testId="shell-menu-courses" onNavigate={onNavigate}>Your Courses</MenuPlace>
         <MenuPlace path="/add" icon={Plus} testId="shell-menu-add" onNavigate={onNavigate}>Add a Course</MenuPlace>

@@ -41,6 +41,9 @@
   --lesson-after: calc(16px + var(--fit) * 1.5px);
   /* A tile of a line of maths. */
   --lesson-piece: 48px;
+  /* On a computer: a line of a problem's plan, and a key under it. */
+  --lesson-plan: calc(36px + var(--fit) * 1px);
+  --lesson-plan-key: calc(35px + var(--fit) * 1.875px);
   /* Between one answer and the next. */
   --lesson-near: calc(6px + var(--fit) * 0.75px);
   /* An answer: how tall, how tall when two stand side by side, and the room over and under its words. */

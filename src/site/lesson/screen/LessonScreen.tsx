@@ -218,7 +218,7 @@ export function LessonScreen({
 
   // The page after this one is made while the note is read, once the note has come in. It is drawn again from the
   // lesson itself on Continue: only what was measured and laid out is kept.
-  const over = phase === 'right' || phase === 'reveal' || (phase === 'read' && !turn?.next)
+  const over = phase === 'right' || (phase === 'reveal' && !reading.partway) || (phase === 'read' && !turn?.next)
   useEffect(() => {
     if (!over) return
     let left = false
@@ -299,6 +299,7 @@ export function LessonScreen({
           window.setTimeout(() => playLessonSound('progress', soundOn), 180)
         }
       } else if (next.phase === 'hint') playLessonSound('wrong', soundOn)
+      else if (next.phase === 'ask' && now.canCheck && !next.note) playLessonSound('progress', soundOn)
       else if (next.phase === 'ask') {
         playLessonSound('press', soundOn)
         if (now.canCheck) logWarn('lesson', 'lesson.not_counted', next.note, { lessonId, pageId: now.page?.id })
@@ -377,6 +378,7 @@ export function LessonScreen({
   const label = retryFinish ? 'Try Saving Again'
     : empty || (button === 'Finish Course' && !allFinished) ? backLabel
     : button === 'Finish Course' ? 'See Your Card'
+    : turn?.next && turn.word && button === 'Continue' ? turn.word
     : turn?.next && turn.place !== null && button === 'Continue' ? 'Next Page'
     : runs && (button === 'Check' || button === 'Try Again') ? runs : button
   const waiting = button === 'Check' && !reading.canCheck && runs !== 'Run'
