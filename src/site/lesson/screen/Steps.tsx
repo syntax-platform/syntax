@@ -1,9 +1,10 @@
 // The top of a lesson: one piece for each page, and the two moments they move. When a page is won the
 // colour runs in, the sign lands and the piece hops once. On Continue the pieces slide to their new
 // places and the next one grows. Only transform and opacity move.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { LessonReading, LessonStep } from '@syntax-platform/course'
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
+import { afterSizes } from './moves'
 
 type Look = 'todo' | 'now' | 'first' | 'miss' | 'shown'
 
@@ -36,7 +37,7 @@ function fill(piece: HTMLElement, won: boolean) {
 
 interface Place { look: Look; left: number; width: number; height: number }
 
-export function Steps({ reading }: { reading: LessonReading }) {
+export const Steps = memo(function Steps({ reading }: { reading: LessonReading }) {
   const box = useRef<HTMLDivElement>(null)
   const before = useRef<Place[]>([])
   const [width, setWidth] = useState(0)
@@ -77,7 +78,7 @@ export function Steps({ reading }: { reading: LessonReading }) {
     before.current = now
     const changed = was.length === now.length && now.some((place, i) => place.look !== was[i]!.look)
     if (!changed || prefersReducedMotion() || !pieces[0]?.animate) return
-    pieces.forEach((piece, i) => {
+    afterSizes(() => pieces.forEach((piece, i) => {
       const a = was[i]!
       const b = now[i]!
       if (b.width && (a.left !== b.left || a.width !== b.width)) {
@@ -88,7 +89,7 @@ export function Steps({ reading }: { reading: LessonReading }) {
           : [{ transform: from }, { transform: 'none' }], { duration: grows ? 380 : 260, easing: OUT })
       }
       if (a.look !== b.look && b.look !== 'now' && b.look !== 'todo') fill(piece, b.look !== 'shown')
-    })
+    }))
     // The looks are the only thing that starts a move. A new width only moves the places.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, width])
@@ -140,4 +141,4 @@ export function Steps({ reading }: { reading: LessonReading }) {
       ))}
     </div>
   )
-}
+})

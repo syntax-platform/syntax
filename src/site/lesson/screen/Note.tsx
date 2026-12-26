@@ -66,7 +66,7 @@ export function longestReplies(page: PageDoc | undefined): NoteWords[] {
 
 const ICONS = { tick: Check, turn: RotateCw, eye: Eye, lamp: Lightbulb, info: Info }
 
-export function Words({ words, seen, marks }: { words: NoteWords; seen: boolean; marks?: ReactNode }) {
+export const Words = memo(function Words({ words, seen, marks }: { words: NoteWords; seen: boolean; marks?: ReactNode }) {
   const Icon = ICONS[words.icon]
   const later = words.body.endsWith(COMES_BACK)
   return (
@@ -85,7 +85,7 @@ export function Words({ words, seen, marks }: { words: NoteWords; seen: boolean;
       ) : null}
     </>
   )
-}
+})
 
 /** The page's tallest replies at the width they will have, never seen: fit.ts keeps their place free. The first is silence. */
 export const ReplyRuler = memo(function ReplyRuler({ notes }: { notes: readonly NoteWords[] }) {
@@ -108,12 +108,18 @@ export interface NoteProps {
   link: { label: string; press: () => void } | null
 }
 
-export function Note({ words, saying, link }: NoteProps) {
+export const Note = memo(function Note({ words, saying, link }: NoteProps) {
   const said = useRef<HTMLDivElement>(null)
   // A reply that is taller than its place scrolls in it, by hand or with the arrow keys.
   useLayoutEffect(() => {
     const el = said.current
     if (!el) return
+    // Nothing is said, so there is nothing to measure: the page that comes in now has the frame to itself.
+    if (!words) {
+      el.removeAttribute('data-more')
+      el.removeAttribute('tabindex')
+      return
+    }
     // By where the last line stands and not by scrollHeight, which counts the way the words still have to come in.
     const last = el.lastElementChild as HTMLElement | null
     const more = !!last && last.offsetTop + last.offsetHeight - el.offsetTop > el.clientHeight + 1
@@ -134,4 +140,4 @@ export function Note({ words, saying, link }: NoteProps) {
       </div>
     </div>
   )
-}
+})

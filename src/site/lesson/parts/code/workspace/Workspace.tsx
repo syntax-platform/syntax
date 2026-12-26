@@ -13,6 +13,7 @@ import { Key } from '../../../../ui/key'
 import { CapsuleControl } from '../../../../ui/tabs'
 import { useMedia } from '../../../../ui/useMedia'
 import { byThumb, keepsKeyboard, piecesFor } from '../pieces'
+import { useLessonTyping } from '../useLessonTyping'
 import { Divider } from './Divider'
 import { editingOf, type Editing } from './editing'
 import { keep, readKept } from './kept'
@@ -423,9 +424,12 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
     <Key size="small" width="words" tone="quiet" data-testid="work-run" aria-keyshortcuts="Meta+Enter Control+Enter" onClick={side.press}><span className="sx-code-run">{side.label === 'Run' ? <Play aria-hidden="true" /> : <Square aria-hidden="true" />}{side.label}</span></Key>
   )
 
+  const root = useRef<HTMLDivElement>(null)
+  useLessonTyping(root, 'workspace', inPlaces && typing && !over && !locked)
+
   return (
     // Keys that work anywhere in the workspace. Each has a button too.
-    <div className="sx-work" data-testid="page-workspace" data-place={inPlaces ? place : undefined} data-typing={(typing && !over && !locked) || undefined} data-won={evaluation === 'correct' || undefined} data-files={task.files.length > 1 ? '' : undefined}
+    <div ref={root} className="sx-work" data-testid="page-workspace" data-place={inPlaces ? place : undefined} data-typing={(typing && !over && !locked) || undefined} data-won={evaluation === 'correct' || undefined} data-files={task.files.length > 1 ? '' : undefined}
       style={{ '--code': `${split.code}%`, '--code-share': split.code, '--words': `${split.words}%` } as CSSProperties} onKeyDown={onKey}>
       {inPlaces ? (
         <CapsuleControl className="sx-work-places" ariaLabel="Parts of the Lesson" value={place} onChange={goTo} testId="work-places"

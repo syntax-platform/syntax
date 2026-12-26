@@ -53,9 +53,9 @@
 /* A book takes the whole frame, whatever room other pages leave for a verdict. */
 .sx-lesson:not(.sx-player) .sx-lesson-frame .sx-lesson-column:has(.sx-passage) { align-self: stretch; min-height: 0; }
 .sx-lesson-column:has(.sx-passage) .sx-lesson-page, .sx-passage { flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; }
-.sx-lesson-frame:has([data-stand='here'] .sx-passage) .sx-lesson-note[data-empty] { min-height: 0; padding: 0; }
+.sx-lesson-frame.sx-lesson-frame[data-holds='passage'] .sx-lesson-note[data-empty] { min-height: 0; padding: 0; }
 /* Made ready under a question, it is cut for the room it will have: that note's too. */
-@media (min-width: 640px) { .sx-lesson-frame:not(:has([data-stand='here'] .sx-passage)) [data-stand='ready'] .sx-lesson-column:has(.sx-passage) { margin-bottom: calc(var(--note-room, 20px) * -1); } }
+@media (min-width: 640px) { .sx-lesson-frame.sx-lesson-frame:not([data-holds='passage']) [data-stand='ready'] .sx-lesson-column:has(.sx-passage) { margin-bottom: calc(var(--note-room, 20px) * -1); } }
 /* On a computer a text of one page stands a little over the middle. */
 @media (min-width: 640px) { .sx-passage > .sx-leaves[data-one] { display: grid; align-content: safe center; padding-bottom: 6svh; } }
 [data-one][data-form='poem'] .sx-leaf-page:not(.sx-leaf-copy) { flex: 0 1 auto; width: auto; }
@@ -104,12 +104,12 @@
 @media (hover: hover) { .sx-passage-link:hover { background: var(--sx-tint-1); } }
 
 /* The left page of the book stays where it was, to the pixel, and the question takes the right one. */
-.sx-lesson-frame:has(> .sx-passage-beside) { display: grid; grid-template: minmax(0, 1fr) auto / var(--book) minmax(0, 1fr); }
+.sx-lesson-frame[data-book] { display: grid; grid-template: minmax(0, 1fr) auto / var(--book) minmax(0, 1fr); }
 /* The stages keep the whole frame, so a page that leaves does it where it stood. */
 .sx-lesson-frame { --book: calc(var(--lesson-leaf) + 90px); }
-.sx-lesson-frame:has(> .sx-passage-beside) > .sx-lesson-stages { grid-area: 1 / 1 / 2 / 3; }
+.sx-lesson-frame[data-book] > .sx-lesson-stages { grid-area: 1 / 1 / 2 / 3; }
 .sx-lesson-stages > .sx-lesson-stage[data-beside] { --taken: 376px; left: var(--book); padding: 52px 44px 12px; }
-.sx-lesson-frame:has(> .sx-passage-beside) > .sx-lesson-shelf { grid-area: 2 / 2; }
+.sx-lesson-frame[data-book] > .sx-lesson-shelf { grid-area: 2 / 2; }
 .sx-lesson-stage[data-beside] .sx-lesson-column { max-width: var(--lesson-leaf); margin: 0 auto; }
 /* In a short window the answers are set as large as the story beside them, so three long ones and a reply have room. */
 @media (max-height: 799px) { .sx-lesson-stage[data-beside] .sx-page-choices { --story: 19px; } }
@@ -159,7 +159,7 @@
   .sx-lesson-shelf:has(> .sx-turn-place) > .sx-key { width: calc(100% - 136px); }
   /* As wide as the page was. */
   .sx-sheet .sx-passage-whole { margin-inline: -4px; }
-  .sx-sheet:has(.sx-passage-whole) .sx-sheet-title { margin-left: -4px; }
+  .sx-sheet[data-testid='passage-sheet'] .sx-sheet-title { margin-left: -4px; }
 }
 .sx-sheet .sx-passage-whole { padding-bottom: 24px; }
 
