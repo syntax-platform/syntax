@@ -120,14 +120,21 @@ export function factOf(text: string, points: Points, lines: Readonly<Record<stri
 }
 
 const EQUAL = /^([A-Z]{2}) (?:equals|=) ([A-Z]{2})$/i
-/** Lengths that are all the same are said once, as "AB = BC = CD", in place of a sentence for every two of them. */
+const ROUND: Record<number, string> = { 3: 'All three sides', 4: 'All four sides' }
+/** Whether these sides close: every corner is on two of them. */
+const isRound = (sides: readonly string[]) => new Set(sides.join('')).size === sides.length && [...sides.join('')].every((corner, _, all) => all.filter(other => other === corner).length === 2)
+
+/** Three lengths or more that are the same are said once, in place of a sentence for every two of them. */
 function reasonsIn(text: string, facts: readonly Fact[], points: Points): string[] {
-  const chains: { sides: string[]; at: number }[] = []
+  let chains: { sides: string[]; at: number }[] = []
   text.trim().split(/\s+and\s+/i).forEach((part, at) => {
-    const two = EQUAL.exec(part.trim().replace(/\s+/g, ' '))?.slice(1).map(side => side.toUpperCase())
-    const chain = two && chains.find(({ sides }) => two.some(side => sides.includes(side)))
-    if (chain) chain.sides.push(...two!.filter(side => !chain.sides.includes(side)))
-    else chains.push({ sides: two ?? [], at })
+    const two = EQUAL.exec(part.trim().replace(/\s+/g, ' '))?.slice(1).map(side => side.toUpperCase()) ?? []
+    const joined = chains.filter(({ sides }) => two.some(side => sides.includes(side)))
+    chains = [...chains.filter(chain => !joined.includes(chain)), { sides: [...new Set([...joined.flatMap(({ sides }) => sides), ...two])], at: joined[0]?.at ?? at }]
   })
-  return chains.map(({ sides, at }) => (sides.length > 2 ? `$${sides.join(' = ')} = ${long(squared(points, sides[0]!)).slice(1)}.` : facts[at]!.why))
+  return chains.sort((a, b) => a.at - b.at).map(({ sides, at }) => {
+    if (sides.length < 3) return facts[at]!.why
+    const all = (isRound(sides) && ROUND[sides.length]) || `${sides.slice(0, -1).join(', ')} and ${sides.at(-1)}`
+    return `${all} are ${long(squared(points, sides[0]!))}.`
+  })
 }

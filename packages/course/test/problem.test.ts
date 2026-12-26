@@ -250,8 +250,10 @@ describe('a proof', () => {
   it('says once that all sides are one length', () => {
     const points = { R: [3, 2], S: [0, 4], T: [-2, 1], U: [1, -1] }
     const places = Object.fromEntries(Object.entries(points).map(([name, [x, y]]) => [name, { x: num(x!), y: num(y!) }]))
-    expect(factOf('RS equals ST and ST equals TU and TU equals UR and RS perpendicular ST', places).why).toBe('$RS = ST = TU = UR = \\sqrt{13}$. RS and ST meet at 90°: the slopes are $-\\frac{2}{3}$ and $\\frac{3}{2}$.')
+    expect(factOf('RS equals ST and ST equals TU and TU equals UR and RS perpendicular ST', places).why).toBe('All four sides are $\\sqrt{13}$. RS and ST meet at 90°: the slopes are $-\\frac{2}{3}$ and $\\frac{3}{2}$.')
     expect(factOf('RS equals ST and ST equals TU and RS perpendicular ST', places).reasons).toHaveLength(2)
+    expect(factOf('RS equals ST and TU equals UR and ST equals TU', places).reasons).toEqual(['All four sides are $\\sqrt{13}$.'])
+    expect(factOf('RS equals ST and ST equals TU', places).why).toBe('RS, ST and TU are $\\sqrt{13}$.')
     expect(factOf('RS equals ST', places).why).toBe('RS and ST are the same length: $\\sqrt{13}$.')
   })
 
