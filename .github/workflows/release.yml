@@ -318,7 +318,8 @@ jobs:
     name: A robot plays it
     needs: [resolve, deploy_web]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # Its browsers once took nine minutes to arrive, and a Beta whose robot runs out of time is taken back.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with:
