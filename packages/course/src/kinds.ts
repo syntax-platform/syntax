@@ -58,11 +58,19 @@ export interface Question<I, A> {
   judge(input: I, answer: A): Verdict | null
   retry?(input: I, answer: A): A
   reveal?(input: I, answer: A): A
+  /** The answer to go on with once this part of the page is over: `how` says how it went. Null after the last part. */
+  onward?(input: I, answer: A, how: 'first' | 'miss' | 'shown'): A | null
+  /** What is asked again at the end of the lesson, once the last part is over. Left out, a page whose answer was shown is
+   *  asked again whole. */
+  again?(input: I, answer: A, how: 'right' | 'shown'): A | null
+  /** Whether a part before this one was missed. */
+  slipped?(answer: A): boolean
   /** Every wrong answer has been tried. Nobody is asked to press the only one left. */
   spent?(input: I, tried: readonly unknown[]): boolean
   /** The learner may check as often as they like, as when writing code. The answer is shown only when they ask. */
   patient?: true
-  rightWords(input: I): string
+  /** The right answer in words: of the whole page, or of the part that this answer is on. */
+  rightWords(input: I, answer?: A): string
   /** What this answer says. A picture above draws it once it is checked, so that a wrong one shows why. */
   says?(input: I, answer: A): Said
   /** What stands there so far, for a picture above that is drawn as it is typed. */
@@ -73,7 +81,7 @@ export interface Question<I, A> {
   couldSay?(input: I): Said[]
   /** The right answer, for the picture, where the learner's own answer stays on the page once it is over. */
   rightAnswer?(input: I): A
-  why(input: I): string
+  why(input: I, answer?: A): string
   /** What to say once it is over, where the whole reason is too long for it. Left out, the reason. */
   after?(why: string): string
   /** Hints worked out from the answer as it stands, for a kind that knows what is true of it. Easiest first. */

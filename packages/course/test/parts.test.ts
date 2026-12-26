@@ -26,6 +26,7 @@ describe('question parts as page kinds', () => {
       'move-shape',
       'passage',
       'plot',
+      'problem',
       'put-in-order',
       'read-code',
       'run-code',
