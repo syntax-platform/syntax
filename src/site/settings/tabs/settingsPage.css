@@ -217,8 +217,8 @@
   color: #d8b4fe;
 }
 
-/* The notice before Labs is opened. One sheet of acrylic (ui/README.md), the code screen's, lies over the features: thin around the
-   card, thick as the card. The card is a second layer of colour and not a second blur. */
+/* The notice before Labs is opened. The acrylic (ui/README.md), the code screen's, is the ground around the card and lies over
+   the features. The card itself is solid: nothing shows through it (owner, 26 December 2026). */
 .sx-labs-gated {
   position: relative;
   display: grid;
@@ -259,8 +259,8 @@
   margin: 16px;
   padding: 28px 24px;
   border-radius: 22px;
-  background: var(--sx-grain), color-mix(in srgb, var(--sx-bg) var(--sx-acrylic-thick), transparent);
-  box-shadow: var(--sx-acrylic-rim), var(--sx-shadow-float);
+  background: var(--sx-bg);
+  box-shadow: var(--sx-shadow-float);
   text-align: center;
 }
 
@@ -397,6 +397,8 @@
 }
 
 .sx-about-tagline {
+  /* Under the name, with or without the (i) beside it. */
+  grid-column: 1;
   margin: 0;
   font-size: var(--sx-text-meta);
   line-height: 1.45;
