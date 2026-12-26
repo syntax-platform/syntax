@@ -235,6 +235,7 @@
 
 /* ---- A small button in the bar: 40 drawn in a 44 box ---- */
 .sx-key-tool {
+  --tool-down: 0px;
   display: grid;
   align-items: center;
   justify-items: center;
@@ -257,10 +258,11 @@
   justify-content: center;
   gap: 8px;
   min-width: 40px;
-  height: 40px;
+  height: calc(40px - var(--tool-down));
+  margin-top: var(--tool-down);
   padding: 0 8px;
   border: 2px solid var(--sx-tile-line);
-  border-bottom: 5px solid var(--sx-tile-side);
+  border-bottom: calc(5px - var(--tool-down)) solid var(--sx-tile-side);
   border-radius: 13px;
   background: var(--sx-tile-face);
   font-size: 15px;
@@ -279,10 +281,7 @@
   }
 }
 .sx-key-tool:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
-.sx-key-tool:active > span,
-.sx-key-tool[data-down] > span,
-.sx-key-tool[aria-expanded='true'] > span,
-.sx-key-tool[aria-pressed='true'] > span { height: 37px; margin-top: 3px; border-bottom-width: 2px; }
+.sx-key-tool:is(:active, [data-down], [aria-expanded='true'], [aria-pressed='true']) { --tool-down: 3px; }
 
 /* ---- One page in the bar. Height, fill and sign say how it went, so it reads without colour. ---- */
 .sx-key-pieces {
@@ -344,12 +343,8 @@
   .sx-key[data-size='small'] .sx-key-face { height: 46px; border-radius: 16px; font-size: 16px; }
   .sx-key-tile { --tile-h: 70px; font-size: 18px; line-height: 26px; }
   .sx-key-tool { min-width: 48px; height: 48px; }
-  .sx-key-tool > span { min-width: 46px; height: 46px; font-size: 16px; }
+  .sx-key-tool > span { min-width: 46px; height: calc(46px - var(--tool-down)); font-size: 16px; }
   .sx-key-tool svg { width: 23px; height: 23px; }
-  .sx-key-tool:active > span,
-  .sx-key-tool[data-down] > span,
-  .sx-key-tool[aria-expanded='true'] > span,
-  .sx-key-tool[aria-pressed='true'] > span { height: 43px; }
   .sx-key[data-width='set'] { width: 100%; }
   .sx-key-pieces { --tall: 18px; --gap: 3px; height: 32px; }
   .sx-key-piece { height: 10px; }

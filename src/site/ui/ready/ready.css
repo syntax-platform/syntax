@@ -1,0 +1,5 @@
+.sx-ready[data-away] {
+  height: 0;
+  overflow: hidden;
+  content-visibility: hidden;
+}

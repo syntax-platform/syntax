@@ -20,6 +20,7 @@ import { ORDER_OPTIONS, readSavedOrder, saveOrder, type LibraryOrder } from './l
 import { NothingFound, UnreadableLibrary } from './LibraryStates'
 import { LibraryTools } from './LibraryTools'
 import { MedalOverlay } from './medal/MedalOverlay'
+import { Beside } from './Standing'
 import { NO_FILTERS, useLibraryVisit } from './useLibraryVisit'
 import { WasItRight } from './WasItRight'
 import { arrangeYours, readYourLessons, type YourLesson } from './yours'
@@ -177,6 +178,10 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
     )
   }
 
+  const now = useRef(opened)
+  now.current = opened
+  const ahead = useCallback((lesson: YourLesson) => now.current(lesson), [])
+
   const elsewhere = searching ? communityCourses.filter(item => courseHas(item.site, query) && !listed.some(shown => shown.course.id === item.course.id) && !isYours(item.course.id)).length : 0
   const clear = () => {
     choose(NO_FILTERS)
@@ -211,10 +216,12 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
                     <CourseRow
                       key={lesson.course.id}
                       lesson={lesson}
+                      index={listed.indexOf(lesson)}
                       open={lesson.course.id === openId}
                       beside={beside}
                       justAdded={lesson.course.id === justAddedId}
                       onPress={press}
+                      ahead={ahead}
                     >
                       {!beside && lesson.course.id === openId && opened(lesson)}
                     </CourseRow>
@@ -230,7 +237,7 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
           )}
         </div>
       </div>
-      {beside && <div className="sx-library-beside">{openLesson && state === 'here' && opened(openLesson)}</div>}
+      {beside && <div className="sx-library-beside">{state === 'here' && <Beside listed={listed} openId={openId} ahead={ahead} opened={opened} />}</div>}
       {card && <MedalOverlay course={card} open celebrating={false} actionLabel="Done" onClose={() => setCard(null)} />}
     </div>
   )

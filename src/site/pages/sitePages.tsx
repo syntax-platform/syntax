@@ -35,8 +35,8 @@ export const AiWindowDevPage = lazyPage('AI Window', () => import('../create/aiW
 const DevPartsPage = lazyPage('Questions', () => import('./DevPartsPage').then(mod => mod.DevPartsPage))
 
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp, CommunityPage] as const
-/** What the bar and the menu lead to is fetched once the first page is there, so pressing it never waits. */
-export const NEXT_PAGES = [CommunityPage, CreateApp, ProfilePage, SettingsPage, AddPage, WhatsNewPage, MakerProfilePage]
+/** Fetched once the first page is there, so pressing what leads to them never waits: a lesson, then the bar's and the menu's. */
+export const NEXT_PAGES = [CourseRemakePage, CommunityPage, CreateApp, ProfilePage, SettingsPage, AddPage, WhatsNewPage, MakerProfilePage]
 
 export interface PageProps {
   /** The address, already put right: what is in it is in `route`. */

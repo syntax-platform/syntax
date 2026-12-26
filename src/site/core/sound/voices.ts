@@ -195,7 +195,35 @@ function playNamed(ctx: BaseAudioContext, destination: AudioNode, name: LessonSo
   tone(ctx, destination, when, 590, 540, 0.004, 0.04, 0.214)
 }
 
-/** Schedules one sound onto `destination`. Returns when the tail has ended. */
+const keyOf = (name: LessonSound, options?: SoundOptions) => (name === 'progress' ? `progress ${clampStep(options?.step)}` : name)
+
+/** Every sound there is, `progress` once for each of its steps. */
+const ALL: ReadonlyArray<readonly [LessonSound, SoundOptions?]> = [
+  ['select'], ['press'], ['correct'], ['wrong'], ['flip'], ['finish'], ...[1, 2, 3, 4, 5].map(step => ['progress', { step }] as const),
+]
+
+/** Each sound as it is heard, echo and all, ready to be played. A sound is some thirty parts, and a phone made them in the press. */
+const ready = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>()
+
+/** Has the browser work every sound out beside the page, one after another, each begun in a moment `later` gives. */
+export async function prepareSounds(ctx: BaseAudioContext, later: (run: () => void) => void): Promise<void> {
+  if (ready.has(ctx) || typeof OfflineAudioContext === 'undefined') return
+  const made = new Map<string, AudioBuffer>()
+  ready.set(ctx, made)
+  for (const [name, options] of ALL) {
+    await new Promise<void>(resolve => later(resolve))
+    const aside = new OfflineAudioContext(2, Math.ceil(ctx.sampleRate * soundRenderSeconds(name)), ctx.sampleRate)
+    schedule(aside, aside.destination, name, options, 0)
+    made.set(keyOf(name, options), await aside.startRendering())
+  }
+}
+
+function schedule(ctx: BaseAudioContext, destination: AudioNode, name: LessonSound, options: SoundOptions | undefined, when: number): void {
+  const lead = 0.012
+  playNamed(ctx, bus(ctx, destination), name, options, when + lead)
+}
+
+/** Plays one sound onto `destination`, the one worked out before if it is there. Returns when the tail has ended. */
 export function scheduleSound(
   ctx: BaseAudioContext,
   destination: AudioNode,
@@ -203,8 +231,12 @@ export function scheduleSound(
   options?: SoundOptions,
   when = 0,
 ): number {
-  const input = bus(ctx, destination)
-  const lead = 0.012
-  playNamed(ctx, input, name, options, when + lead)
+  const buffer = ready.get(ctx)?.get(keyOf(name, options))
+  if (buffer) {
+    const source = ctx.createBufferSource()
+    source.buffer = buffer
+    source.connect(destination)
+    source.start(when)
+  } else schedule(ctx, destination, name, options, when)
   return when + soundRenderSeconds(name)
 }

@@ -91,6 +91,8 @@ export function Arrive({ state, shape, problem, children, ...wait }: ArriveProps
   if (!over && phase !== 'wait') setPhase('wait')
   const box = useRef<HTMLDivElement>(null)
   const shownAt = useRef(0)
+  // A page drawn ahead, out of sight, never showed its wait: there is nothing to take away.
+  if (over && phase === 'wait' && !shownAt.current) setPhase('over')
   const place = useRef<{ parent: Element; before: Element | null; after: Element | null } | null>(null)
 
   useLayoutEffect(() => {
@@ -103,13 +105,13 @@ export function Arrive({ state, shape, problem, children, ...wait }: ArriveProps
     if (phase === 'over') {
       const came = place.current
       place.current = null
+      shownAt.current = 0
       for (let el = came && (came.before ? came.before.nextElementSibling : came.parent.firstElementChild); el && el !== came!.after; el = el.nextElementSibling) {
         el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' })
       }
       return
     }
-    // A page drawn ahead, out of sight, never showed its wait: there is nothing to take away.
-    const seen = shownAt.current ? performance.now() - shownAt.current : -1
+    const seen = performance.now() - shownAt.current
     if (seen < 0) {
       place.current = null
       return setPhase('over')

@@ -799,13 +799,21 @@ export function ProfileOrbitStage({
     )
   }
 
+  /** What the last picture was drawn for. Profile shown again still has it, and the colours it was drawn in. */
+  const drawnFor = useRef<{ of: readonly unknown[]; ink: RingInk } | null>(null)
+
   useEffect(() => {
-    let ink: RingInk | null = null
-    paintKeys.current.clear()
-    palettes.current.clear()
-    const draw = () => renderFrame((ink ??= resolveRingColor(stageRef.current)))
+    const of = [document.documentElement.dataset.theme, placed, grid, ringsSize, hitMin, isPhone]
+    const before = drawnFor.current
+    const same = before !== null && before.of.every((value, i) => value === of[i])
+    if (!same) {
+      paintKeys.current.clear()
+      palettes.current.clear()
+    }
+    const { ink } = (drawnFor.current = same ? before : { of, ink: resolveRingColor(stageRef.current) })
+    const draw = () => renderFrame(ink)
     frameRef.current = draw
-    draw()
+    if (!same || paused || reducedMotion) draw()
 
     if (paused || !onScreen) return
 

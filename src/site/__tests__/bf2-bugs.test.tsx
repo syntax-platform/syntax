@@ -34,8 +34,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('BF2 B6: shared accessible ConfirmDialog (focus trap, inert, Escape, restore focus)', () => {
-  it('traps Tab and Shift+Tab inside the dialog, sets background inert, and restores focus on Escape', async () => {
+describe('BF2 B6: shared accessible ConfirmDialog (focus trap, hidden background, Escape, restore focus)', () => {
+  it('traps Tab and Shift+Tab inside the dialog, hides the background, and restores focus on Escape', async () => {
     const onConfirm = vi.fn()
     let isOpen = false
     const onCancel = vi.fn(() => {
@@ -95,8 +95,8 @@ describe('BF2 B6: shared accessible ConfirmDialog (focus trap, inert, Escape, re
     // Initial focus lands on Cancel
     expect(document.activeElement).toBe(cancelBtn)
 
-    // Background sibling container is marked inert
-    expect(container.hasAttribute('inert')).toBe(true)
+    // What is behind it is out of a screen reader's reach
+    await waitFor(() => expect(container.getAttribute('aria-hidden')).toBe('true'))
 
     // Forward Tab from last focusable (Confirm) wraps back to first focusable (Close)
     confirmBtn.focus()
@@ -131,7 +131,7 @@ describe('BF2 B6: shared accessible ConfirmDialog (focus trap, inert, Escape, re
       </div>,
     )
 
-    expect(container.hasAttribute('inert')).toBe(false)
+    expect(container.hasAttribute('aria-hidden')).toBe(false)
     await waitFor(() => expect(document.activeElement).toBe(trigger))
   })
 })

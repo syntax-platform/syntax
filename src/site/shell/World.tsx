@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { memo, useEffect, useState, type CSSProperties } from 'react'
 import { SCENES, type Layer, type Scene } from './space/scenes'
 import './world.css'
 
@@ -35,7 +35,7 @@ function Space({ scene, className }: { scene: Scene; className: string }) {
  * The one picture every page of Syntax stands in, another one each day. Home looks out on it, and every other page lies
  * over it up to the bar, where the same picture is seen in the same place (sheet.css).
  */
-export function World() {
+export const World = memo(function World() {
   const today = useToday()
   return (
     <>
@@ -43,7 +43,7 @@ export function World() {
       <Space scene={today} className="sx-world sx-world-strip" />
     </>
   )
-}
+})
 
 /** The same picture inside a frame of its own, which it fills. */
 export function FramedWorld() {

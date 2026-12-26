@@ -134,11 +134,39 @@ const watchers = new Set<() => void>()
 let current: SiteCourseSourceSnapshot | null = null
 let offAccount = () => {}
 
+/** Set while what was written waits to be told. */
+let held: number | null = null
+
 function look(): void {
+  if (held !== null) return
   const next = getSiteCourses()
   if (next === current) return
   current = next
   for (const watcher of [...watchers]) watcher()
+}
+
+/**
+ * A lesson that is pressed notes at once that it was opened, and may add its course. The pages behind it hear of that a
+ * few pictures later, when its colour is already on its way over them, or the press would first draw all of them again.
+ */
+export function tellPagesLater(): void {
+  if (held !== null) return
+  const mine = window.setTimeout(tellPagesNow, 200)
+  held = mine
+  const after = (pictures: number) => requestAnimationFrame(() => {
+    if (held !== mine) return
+    if (pictures) after(pictures - 1)
+    else window.setTimeout(() => held === mine && tellPagesNow())
+  })
+  after(3)
+}
+
+/** Before a lesson is shown: it reads whether its course is there. */
+export function tellPagesNow(): void {
+  if (held === null) return
+  window.clearTimeout(held)
+  held = null
+  if (watchers.size) look()
 }
 
 function watch(watcher: () => void): () => void {

@@ -9,9 +9,10 @@ import { PLACES } from './placeList'
 /**
  * Going from one place to another. Between Home and a page one thing moves: the page, a whole sheet,
  * which rises over Home and sinks off it again. Everything else is there from the first picture. The movement
- * itself is one transition in sheet.css, so it can turn round anywhere; this only says when it begins (`data-travel` on
- * `<html>`) and clears up when it has ended. Between two pages the new one glides in a little from its side. Steps inside
- * one page and lessons (lessonDoor.ts) move by themselves.
+ * itself is one transition in sheet.css, so it can turn round anywhere; this only says when it begins and clears up when it
+ * has ended: `data-travel` on `<html>` for whoever waits, and `data-sheet-moves` for the styles. No style may ask for the
+ * first, or a browser styles the page again each time anything has moved. Between two pages the new one glides in a little
+ * from its side. Steps inside one page and lessons (lessonDoor.ts) move by themselves.
  */
 export type Way = 'sheet' | 'across'
 
@@ -47,6 +48,7 @@ let moves = 0
 function end(page = document.getElementById('site-main-content')): void {
   moves += 1
   delete document.documentElement.dataset.travel
+  delete document.documentElement.dataset.sheetMoves
   if (page) page.style.clipPath = ''
   // The page that left is out of sight; taking it apart can wait until nothing is seen to stand still for it.
   const mine = moves
@@ -57,6 +59,7 @@ function end(page = document.getElementById('site-main-content')): void {
 function mark(way: string): (done: Promise<unknown>) => void {
   const mine = ++moves
   document.documentElement.dataset.travel = way
+  document.documentElement.toggleAttribute('data-sheet-moves', way === 'sheet')
   const over = () => void (mine === moves && end())
   return done => void done.then(over, over)
 }

@@ -111,9 +111,9 @@ export function MenuButton() {
       onClick={() => (open ? hideAtEnd('menu') : showAtEnd('menu'))}
     >
       <span className="sx-pancake" aria-hidden="true">
-        <span />
-        <span />
-        <span />
+        <span className="sx-pancake-top" />
+        <span className="sx-pancake-middle" />
+        <span className="sx-pancake-foot" />
       </span>
     </IconButton>
   )

@@ -156,7 +156,7 @@ export function CourseCard({ app }: { app: McpAppBridge }) {
       {head(arriving ? `${where}, ${lesson?.name ?? ''}` : (
         <button ref={listKey} type="button" className="sx-card-where" aria-expanded={listOpen} onClick={() => setListOpen(is => !is)} data-testid="card-lessons">
           <span>{where}, {lesson?.name}</span>
-          <ChevronDown aria-hidden="true" />
+          <ChevronDown className="sx-card-turn" aria-hidden="true" />
         </button>
       ), arriving || asking || (allowed && !published) ? null : published ? (
         <Key size="small" width="words" onClick={() => void openInSyntax()} data-testid="card-open">Open in Syntax</Key>

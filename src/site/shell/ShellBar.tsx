@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { memo, useDeferredValue, useEffect, useRef, type ReactNode } from 'react'
 import type { SiteAccount } from '../account'
 import { useAccountState } from '../account/accountState'
 import { ProfileButton, ProfileParts, type ProfileMenuModel } from '../frame/ProfileMenu'
@@ -108,27 +108,26 @@ function signInFrom(path: string, onNavigate: ShellBarProps['onNavigate']) {
   onNavigate('/')
 }
 
-/** The parts come in with the panel. When one menu makes way for the other the panel is there already, and so are they. */
-function Parts({ of, children }: { of: string; children: ReactNode }) {
-  const first = useRef(of)
-  if (first.current !== of) first.current = 'both'
-  return <div className="sx-sm" data-swapped={first.current === 'both' || undefined}>{children}</div>
-}
-
-/** The one panel both buttons open: Menu or Profile, each the same panel with its own parts. In a hand it is a sheet. */
-function BarPanel({ account, hand, menu, profileMenu, route, onNavigate }: Pick<ShellBarProps, 'menu' | 'profileMenu' | 'route' | 'onNavigate'> & { account: SiteAccount; hand: boolean }) {
+/**
+ * The one panel both buttons open: Menu or Profile, each the same panel with its own parts. In a hand it is a sheet. Both
+ * are in it from the start. The parts come in with the panel; when one menu makes way for the other they are there already.
+ */
+const BarPanel = memo(function BarPanel({ account, hand, menu, profileMenu, path, onNavigate }: Pick<ShellBarProps, 'menu' | 'profileMenu' | 'onNavigate'> & { account: SiteAccount; hand: boolean; path: string }) {
   const inMenu = useAtEnd('menu')
   const inProfile = useAtEnd('profile')
+  const open = inMenu ? 'menu' : inProfile ? 'profile' : null
+  const last = useRef<{ open: typeof open; swapped: boolean }>({ open, swapped: false })
+  if (last.current.open !== open) last.current = { open, swapped: Boolean(open && last.current.open) }
+  const parts = (of: 'menu' | 'profile', children: ReactNode) => (
+    <div className="sx-sm" data-off={(open ?? 'profile') !== of || undefined} data-swapped={last.current.swapped || undefined}>{children}</div>
+  )
   return (
-    <Sheet open={inMenu || inProfile} onClose={() => showAtEnd(null)} title={inMenu ? 'Menu' : 'Profile'} width="side" testId="bar-panel">
-      <Parts of={inMenu ? 'menu' : 'profile'}>
-        {inMenu
-          ? <MenuParts menu={menu} onNavigate={onNavigate} />
-          : <ProfileParts {...profileMenu} account={account} path={route.cleanPath} picture={<YourPicture account={account} />} hand={hand ? menu : undefined} onNavigate={onNavigate} />}
-      </Parts>
+    <Sheet kept open={inMenu || inProfile} onClose={() => showAtEnd(null)} title={inMenu ? 'Menu' : 'Profile'} width="side" testId="bar-panel">
+      {!hand && parts('menu', <MenuParts menu={menu} onNavigate={onNavigate} />)}
+      {parts('profile', <ProfileParts {...profileMenu} account={account} path={path} asks={inProfile} picture={<YourPicture account={account} />} hand={hand ? menu : undefined} onNavigate={onNavigate} />)}
     </Sheet>
   )
-}
+})
 
 /** At one end the S and the way back, in the middle the row of places, at the other end search, the menu and you. */
 export function ShellBar({
@@ -142,6 +141,8 @@ export function ShellBar({
 }: ShellBarProps) {
   const hand = useMedia(HAND)
   const { settled } = useAccountState()
+  // What is shut hears of another page once that page is there.
+  const settledPath = useDeferredValue(route.cleanPath)
   // Another page is another place: nothing stays open over it.
   useEffect(() => () => showAtEnd(null), [route.cleanPath])
   return (
@@ -150,10 +151,10 @@ export function ShellBar({
       <div className="sx-shell-tools sx-notch">
         {account ? (
           <>
-            <Search path={route.cleanPath} doings={doings} onNavigate={onNavigate} />
+            <Search path={settledPath} doings={doings} onNavigate={onNavigate} />
             {!hand && <MenuButton />}
             <ProfileButton account={account} ariaLabel={hand ? 'Menu' : 'Profile'} picture={<YourPicture account={account} />} />
-            <BarPanel account={account} hand={hand} menu={menu} profileMenu={profileMenu} route={route} onNavigate={onNavigate} />
+            <BarPanel account={account} hand={hand} menu={menu} profileMenu={profileMenu} path={settledPath} onNavigate={onNavigate} />
           </>
         ) : (
           settled && (

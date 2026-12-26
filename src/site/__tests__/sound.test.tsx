@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { UiKitPage } from '../core/dev/UiKitPage'
 import { playSound, resetSoundForTests } from '../core/sound'
+import { prepareSounds, scheduleSound } from '../core/sound/voices'
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
@@ -103,11 +104,17 @@ function createMockAudioContext(initialState: AudioContextState = 'suspended') {
     start: vi.fn((when = 0) => oscillatorStarts.push(when)),
     stop: vi.fn(),
   })
+  const begun = Date.now()
   const instance = {
     get state() {
       return state
     },
-    currentTime: 1.5,
+    get currentTime() {
+      return 1.5 + (Date.now() - begun) / 1000
+    },
+    suspend: vi.fn(async () => {
+      state = 'suspended'
+    }),
     sampleRate: 44100,
     destination: {},
     createGain: vi.fn(makeNode),
@@ -180,7 +187,7 @@ describe('playSound suspended unlock', () => {
     expect(mock.oscillatorStarts.length).toBeGreaterThan(0)
   })
 
-  it('unlocks AudioContext on the first user gesture and cleans up listeners once running', async () => {
+  it('unlocks AudioContext on the first user gesture', async () => {
     localStorage.setItem('syntax.site.sound.v1', 'true')
     const mock = createMockAudioContext('suspended')
     const Ctor = vi.fn(function () { return mock.instance })
@@ -203,11 +210,106 @@ describe('playSound suspended unlock', () => {
   })
 })
 
+describe('a player with nothing to play', () => {
+  const settle = () => vi.advanceTimersByTimeAsync(0)
+  const hide = (hidden: boolean) => {
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden)
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    localStorage.setItem('syntax.site.sound.v1', 'true')
+  })
+  afterEach(() => void vi.useRealTimers())
+
+  async function playing(name: 'press' | 'finish') {
+    const mock = createMockAudioContext('running')
+    vi.stubGlobal('AudioContext', vi.fn(function () { return mock.instance }))
+    playSound(name)
+    await settle()
+    return mock
+  }
+
+  it('rests, wakes with the press and plays when it is let go', async () => {
+    const mock = await playing('press')
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(mock.instance.suspend).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(400)
+    expect(mock.instance.suspend).toHaveBeenCalledTimes(1)
+
+    window.dispatchEvent(new Event('pointerdown'))
+    expect(mock.instance.resume).toHaveBeenCalledTimes(1)
+    mock.finishResume()
+    await settle()
+    const before = mock.oscillatorStarts.length
+    playSound('press')
+    expect(mock.oscillatorStarts.length).toBeGreaterThan(before)
+  })
+
+  it('never rests on a sound, also not on a page that is hidden', async () => {
+    const mock = await playing('finish')
+    hide(true)
+    await vi.advanceTimersByTimeAsync(1200)
+    expect(mock.instance.suspend).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(200)
+    expect(mock.instance.suspend).toHaveBeenCalledTimes(1)
+  })
+
+  it('rests at once on a hidden page when all is quiet, and counts again from each press', async () => {
+    const mock = await playing('press')
+    await vi.advanceTimersByTimeAsync(15_000)
+    window.dispatchEvent(new Event('pointerdown'))
+    await vi.advanceTimersByTimeAsync(15_000)
+    expect(mock.instance.suspend).not.toHaveBeenCalled()
+    hide(true)
+    expect(mock.instance.suspend).toHaveBeenCalledTimes(1)
+  })
+
+  it('loses no press that comes while it is lying down', async () => {
+    const mock = await playing('press')
+    let lieDown = () => {}
+    mock.instance.suspend.mockImplementation(() => new Promise<void>(resolve => { lieDown = resolve }))
+    await vi.advanceTimersByTimeAsync(20_400)
+    expect(mock.instance.state).toBe('running')
+    window.dispatchEvent(new Event('pointerdown'))
+    expect(mock.instance.resume).toHaveBeenCalledTimes(1)
+    lieDown()
+  })
+})
+
 describe('Dev page sounds', () => {
   it('offers one button for each lesson sound', () => {
     render(<UiKitPage colorMode="light" onChangeColorMode={() => {}} />)
     for (const label of ['Select', 'Correct', 'Wrong', 'Progress', 'Finish', 'Flip', 'Press']) {
       expect(screen.getByTestId(`uikit-sound-${label.toLowerCase()}`)).toBeTruthy()
     }
+  })
+})
+
+describe('sounds worked out ahead', () => {
+  it('plays the one that is ready, and makes any that is not', async () => {
+    const lengths: number[] = []
+    vi.stubGlobal('OfflineAudioContext', class {
+      constructor(_channels: number, length: number) {
+        lengths.push(length)
+        return { ...createMockAudioContext('running').instance, startRendering: async () => ({ length }) }
+      }
+    })
+    const page = createMockAudioContext('running').instance
+    const ctx = page as unknown as BaseAudioContext
+    scheduleSound(ctx, ctx.destination, 'select')
+    expect(page.createOscillator).toHaveBeenCalled()
+
+    await prepareSounds(ctx, run => run())
+    page.createOscillator.mockClear()
+    scheduleSound(ctx, ctx.destination, 'select', undefined, 3)
+    scheduleSound(ctx, ctx.destination, 'progress', { step: 4 }, 3)
+    expect(page.createOscillator).not.toHaveBeenCalled()
+    const played = page.createBufferSource.mock.results.slice(-2).map(({ value }) => value)
+    expect(played.every(source => source.start.mock.calls[0][0] === 3)).toBe(true)
+    // Six sounds, and five steps of progress.
+    expect(lengths).toHaveLength(11)
+    expect(played[0].buffer.length).toBe(Math.ceil(44100 * 0.3))
   })
 })
