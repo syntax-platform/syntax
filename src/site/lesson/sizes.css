@@ -141,6 +141,7 @@
   /* Under a picture a list stands close, and leaves the height to it. */
   .sx-lesson-column:has(.sx-lesson-view ~ .sx-order-bed) { --lesson-near: calc(4px + var(--fit) * 0.5px); --lesson-room: 4px; }
   .sx-lesson-column:has(.sx-pad) { --lesson-view: calc(122px + var(--fit) * 14px); }
+  .sx-lesson-column:has([data-pad='calculator']) { --lesson-view: calc(122px + var(--fit) * 14px - var(--tight) * 1.8px); }
   .sx-lesson-column:has(.sx-lesson-view, .sx-run-asked):has(.sx-pad) { --lesson-key: calc(43px + var(--fit) * 1px); --lesson-slot: calc(46px + var(--fit) * 2px); }
 }
 /* A short page with room to spare is set a step larger (fit.ts). */
