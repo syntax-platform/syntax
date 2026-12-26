@@ -106,6 +106,14 @@ it('keeps the lesson being left on screen while the next one comes', async () =>
   expect(seen.result.current).toMatchObject([{ key: pathOf('one'), on: true }, { key: pathOf('two'), on: false, coming: true }])
 })
 
+it('leaves a lesson where it is when it was opened before it could be made out of sight', async () => {
+  run = doorTo(pathOf('one'))
+  const seen = open(null)
+  seen.rerender({ lesson: null, at: pathOf('one') })
+  await pictures()
+  expect(seen.result.current).toMatchObject([{ key: pathOf('one'), on: false }])
+})
+
 it('says that a lesson is broken only to whoever opens it', () => {
   const Broken = () => { throw new Error('broken') }
   vi.spyOn(console, 'error').mockImplementation(() => {})

@@ -1,4 +1,4 @@
-import { Component, startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Component, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { PageDoc } from '@syntax-platform/course'
 import { logWarn } from '../core/log'
 import { whenIdle } from '../core/whenIdle'
@@ -128,12 +128,16 @@ export function useLessonsBehind(pageKey: string, showing: boolean, draw: (path:
   }, [wants])
 
   const places = held.map(lesson => ({ lesson, place: draw(lesson.path, '', true) }))
-  const shown = showing ? places.filter(({ lesson, place }) => lesson.run !== null && place.key === pageKey).at(-1)?.lesson : undefined
+  // One that was opened before it could be made out of sight is on the page itself, and stays there.
+  const inPlace = useRef<string | null>(null)
+  const shown = showing && inPlace.current !== pageKey ? places.filter(({ lesson, place }) => lesson.run !== null && place.key === pageKey).at(-1)?.lesson : undefined
   // Opened by its address, or with less motion, it comes in by no door.
-  if (ahead && !shown && showing && places.some(({ lesson, place }) => lesson === ahead && place.key === pageKey)) {
+  if (ahead && !shown && showing && inPlace.current !== pageKey && places.some(({ lesson, place }) => lesson === ahead && place.key === pageKey)) {
     const next = openedBy(0, ahead.path, held)
     setHeld(next.some(({ id }) => id === ahead.id) ? next : held.filter(lesson => lesson !== ahead))
   }
+
+  useLayoutEffect(() => { inPlace.current = showing && !shown ? pageKey : null }, [showing, shown, pageKey])
 
   const over = run === null && held.some(lesson => (lesson.run === null ? lesson.path !== wanted : lesson !== shown))
   useEffect(() => (over ? whenIdle(() => startTransition(() => setHeld(now => now.filter(lesson => (lesson.run === null ? lesson.path === wanted : lesson.id === shown?.id))))) : undefined), [over, wanted, shown?.id])
