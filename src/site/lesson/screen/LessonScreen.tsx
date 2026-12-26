@@ -106,8 +106,7 @@ export function LessonScreen({
   const sheet = useMemo(() => (canDrawPage('problem') ? sheetOf(course.lessons, lessonId) : null), [course.lessons, lessonId])
   const [formulas, setFormulas] = useState(false)
   const narrow = useMedia('(max-width: 379px)')
-  /** On a phone the graph of a problem is the loudest thing on the screen, so the bar over it is plain. */
-  const calm = usePhone() && sheet !== null
+  const phone = usePhone()
   /** What was worked on last, so that typing goes on there once the formulas are closed. */
   const atWork = useRef<HTMLElement | null>(null)
   const [openFormulas] = useState(() => () => {
@@ -133,6 +132,8 @@ export function LessonScreen({
   })
   // The course may be brought up to date meanwhile. The lesson goes on with the pages it began with.
   const { engine, pages: begun, progress: store } = player
+  /** On a phone the picture of a problem is the loudest thing on the screen, so the bar over its lesson is plain. */
+  const calm = phone && canDrawPage('problem') && begun.some(({ kind }) => kind === 'problem')
   const [reading, setReading] = useState(() => engine.read())
   /** Which of the page's hints is open, or null. */
   const [hintAt, setHintAt] = useState<number | null>(null)

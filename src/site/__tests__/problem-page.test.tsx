@@ -10,8 +10,8 @@ vi.stubGlobal('CSS', { escape: (value: string) => value })
 
 const median = siteCourseKinds.get('problem')!.example as object
 const open = (stage: string, input: object = median) => show([{ id: 'p', kind: 'problem', input: { ...input, stage } }])
-const show = (pages: object[]) => {
-  const parsed = readCourse({ schemaVersion: 1, kind: 'course', id: 'unit', name: 'Unit', lessons: [{ id: 'medians', name: 'Medians', pages }] })
+const show = (pages: object[], others: object[] = []) => {
+  const parsed = readCourse({ schemaVersion: 1, kind: 'course', id: 'unit', name: 'Unit', lessons: [{ id: 'medians', name: 'Medians', pages }, ...others] })
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
   const course = siteCourseFromDoc(parsed.course.doc, { author: '', quietLine: '', addedAt: 1 })
   render(<CourseRemakePage course={course} courseId={course.id} lessonId="medians" onNavigate={() => {}} onBack={() => {}} />)
@@ -178,7 +178,8 @@ describe('on a phone', () => {
     open('guided')
     expect(document.querySelector('.sx-lesson')?.hasAttribute('data-calm')).toBe(true)
     cleanup()
-    show([{ id: 'look', kind: 'text', input: { body: 'Read.' } }])
+    // Its course has problems, but this lesson has none.
+    show([{ id: 'look', kind: 'text', input: { body: 'Read.' } }], [{ id: 'next', name: 'Next', pages: [{ id: 'p', kind: 'problem', input: { ...median, stage: 'guided' } }] }])
     expect(document.querySelector('.sx-lesson')?.hasAttribute('data-calm')).toBe(false)
   })
 

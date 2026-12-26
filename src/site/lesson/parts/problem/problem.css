@@ -123,6 +123,8 @@ button.sx-plan-line:focus-visible, .sx-step-plan:focus-visible { outline: 2px so
 .sx-step > .sx-step-plan { margin: 0 auto; }
 .sx-step[data-bare] { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
 .sx-step[data-bare] > .sx-plan-answer { grid-column: 2; }
+/* What stands under the box takes no width, so that the Plan stays where it is. */
+.sx-step[data-bare] > .sx-plan-answer small { display: flex; justify-content: center; width: 0; min-width: 100%; white-space: nowrap; }
 .sx-step[data-bare] > .sx-step-plan { grid-column: 3; margin: 0 -6px 0 auto; }
 .sx-step-work { display: grid; justify-items: center; align-content: start; gap: 6px; }
 .sx-step-work > p { max-width: 100%; margin: 0; padding: 2px 0; font-size: 20px; text-align: center; }
