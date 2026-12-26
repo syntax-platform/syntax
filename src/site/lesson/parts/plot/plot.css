@@ -184,6 +184,10 @@
   /* The plane goes a little past the page's own sides, so it is as big as the phone allows. */
   .sx-plot-page .sx-plot-figure { width: calc(100% + 16px); height: var(--high, var(--lesson-graph)); margin-inline: -8px; }
   .sx-plot-caption { font-size: var(--words); }
+  /* The names around a plane are quieter than the question, and leave it the height. */
+  .sx-plot-axis, .sx-plot-key { font-size: 15px; }
+  .sx-plot-key { padding-inline: 8px; }
+  .sx-plot-axis { text-wrap: balance; }
 }
 
 @media (prefers-reduced-motion: reduce) {
