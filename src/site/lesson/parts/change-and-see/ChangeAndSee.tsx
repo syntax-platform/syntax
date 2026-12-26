@@ -14,6 +14,7 @@ import { drawnOf, isAt, isLevelling, type Drawn, type Mark } from './drawn'
 import { ballsOf, partsOf } from './parts'
 import { SceneView } from './Scene'
 import { sceneOf } from './scenes'
+import { signFor } from './sums'
 import { Thing } from './Thing'
 import { Tries, useTries } from './Tries'
 import './change-and-see.css'
@@ -90,7 +91,7 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
   const onLine = (now: Setting) => !!drawnOne?.marks.some(at => !at.asks && isAt(at, Number(now[drawnOne.name])))
   const atStart = useRef(setting)
   const there = !covered && setting !== atStart.current && onLine(results)
-  const said = input.results.map(result => `${labelOf(result)}: ${typeof results[result.name] === 'boolean' ? (results[result.name] ? 'lit' : 'dark') : sayValue(results[result.name]!, result.unit)}.`).join(' ')
+  const said = input.results.map(result => `${labelOf(result)}: ${typeof results[result.name] === 'boolean' ? (results[result.name] ? 'lit' : 'dark') : `${signFor(results[result.name]) === '≈' ? 'about ' : ''}${sayValue(results[result.name]!, result.unit)}`}.`).join(' ')
   const rows = (switches.length ? 1.4 : 0) + others.length + (chance === null ? 0 : 1)
 
   return (
@@ -106,7 +107,7 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
       ) : balls && played ? (
         <div className="sx-see-one sx-draws sx-part" data-result={played.name}>
           <Bowl balls={balls} counts={balls.count(setting)} />
-          <Fraction balls={balls} counts={balls.count(setting)} says={sayValue(results[played.name]!, played.unit)} label={played.label} />
+          <Fraction balls={balls} counts={balls.count(setting)} value={Number(results[played.name])} says={sayValue(results[played.name]!, played.unit)} label={played.label} />
           <Chance chance={chance!} balls={balls} marks={marked(played).map(one => ({ ...one, at: played.unit === '%' ? one.at : one.at * 100 }))} rounds={tries.rounds} there={there} />
         </div>
       ) : (
@@ -177,8 +178,8 @@ type Tint = Record<`data-${string}`, string | undefined>
 function Flip({ control, on, locked, tint, onFlip, children }: { control: ChangeAndSeeControl; on: boolean; locked: boolean; tint: Tint; onFlip(): void; children: ReactNode }) {
   return (
     <button type="button" role="switch" aria-checked={on} disabled={locked} className="sx-see-flip" data-control={control.name} {...tint} onClick={onFlip}>
-      <span className="sx-slider-name"><Rich text={labelOf(control)} />{children}</span>
-      <span className="sx-see-track" aria-hidden="true"><i /></span>
+      <span className="sx-slider-name"><Rich text={labelOf(control)} /></span>
+      <span className="sx-see-track" aria-hidden="true"><i />{children}</span>
     </button>
   )
 }

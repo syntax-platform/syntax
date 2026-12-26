@@ -13,6 +13,9 @@ export interface Round {
 const EACH = 44
 const FLIGHT = 300
 
+/** Such as 25%, and ≈ 33% where the share is not a whole number. */
+export const shareOf = (some: number, all: number) => { const share = (some * 100) / all; return `${Number.isInteger(share) ? '' : '≈ '}${Math.round(share)}%` }
+
 /** The goes so far. Another chance is another game, so its count starts again. */
 export function useTries(chance: number | null, tick?: () => void) {
   const [game, setGame] = useState<{ chance: number | null; rounds: Round[] }>({ chance, rounds: [] })
@@ -46,7 +49,7 @@ export function Tries({ rounds }: { rounds: readonly Round[] }) {
       </div>
       <p className="sx-see-foot sx-see-came" aria-live="polite">
         {last ? <b key={rounds.length} className="sx-see-value">{came(last)} of {TRIES}</b> : null}
-        {rounds.length > 1 ? <span className="sx-see-name">{came(all)} of {all.length} in all, {Math.round((came(all) / all.length) * 100)}%</span> : null}
+        {rounds.length > 1 ? <span className="sx-see-name">{came(all)} of {all.length} in all, {shareOf(came(all), all.length)}</span> : null}
       </p>
     </div>
   )

@@ -1,10 +1,12 @@
-import type { ChangeAndSeeInput } from '@syntax-platform/course'
+import { resultsAt, type ChangeAndSeeInput } from '@syntax-platform/course'
 import { describe, expect, it } from 'vitest'
 import { apart, roomFor } from './Build'
 import { isAt } from './drawn'
 import { ballsOf, partsOf } from './parts'
 import { pileOf } from './pile'
 import { change, pour } from './poured'
+import { signFor, sumOf } from './sums'
+import { shareOf } from './Tries'
 
 const asked = (input: Omit<ChangeAndSeeInput, 'prompt' | 'why'>): ChangeAndSeeInput => ({ prompt: 'Try it.', why: 'So it is.', ...input })
 const meal = asked({ controls: [{ name: 'meal', min: 30, max: 50, step: 10, unit: '£' }, { name: 'tip', min: 0, max: 30, step: 5, unit: '%' }, { name: 'delivery' }], results: [{ name: 'bill', formula: 'meal + meal * tip / 100 + if(delivery, 5, 0)', unit: '£' }], goal: 'bill = 60' })
@@ -76,5 +78,25 @@ describe('balls in a bowl', () => {
     expect(spots).toHaveLength(100)
     spots.forEach((one, i) => spots.slice(i + 1).forEach(other => expect(Math.hypot(one.x - other.x, one.y - other.y)).toBeGreaterThan(2 * r - 1e-3)))
     expect(Math.min(...spots.map(({ y }) => y - r))).toBeGreaterThanOrEqual(-0.49 - 1e-6)
+  })
+})
+
+describe('a number that had to be rounded', () => {
+  const win = (red: number, blue: number) => resultsAt(chance, { red, blue }).win
+
+  it('is never said to be equal', () => {
+    expect(signFor(win(2, 5))).toBe('≈')
+    expect(signFor(win(2, 6))).toBe('=')
+    expect(signFor(win(1, 7))).toBe('=')
+  })
+
+  it('makes the sum it stands in one that is about right', () => {
+    expect(signFor(1, sumOf('3 * third', { third: 1 / 3 })!)).toBe('≈')
+    expect(signFor(6, sumOf('3 * two', { two: 2 })!)).toBe('=')
+    expect(signFor(0.1 + 0.2)).toBe('=')
+  })
+
+  it('is told for the balls that came so far as well', () => {
+    expect([shareOf(13, 40), shareOf(10, 40)]).toEqual(['≈ 33%', '25%'])
   })
 })

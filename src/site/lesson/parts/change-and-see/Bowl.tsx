@@ -7,7 +7,8 @@ import type { Balls } from './parts'
 import type { Mark } from './drawn'
 import { pileOf, type Spot } from './pile'
 import { change, pour } from './poured'
-import type { Round } from './Tries'
+import { signFor } from './sums'
+import { shareOf, type Round } from './Tries'
 import { tintOf } from './Build'
 import './bowl.css'
 
@@ -98,19 +99,19 @@ export function Chance({ chance, balls, marks, rounds, there }: { chance: number
       </span>
       <p className="sx-chance-says" aria-live="polite">
         {last ? <span key={rounds.length}><b {...won}>{cameOf(last.tries)}</b> of {TRIES} {balls.won.label ? <>were <Rich text={inSentence(balls.won.label)} /></> : 'came up'}</span> : null}
-        {rounds.length > 1 ? <small key={`all ${rounds.length}`}>{cameOf(all)} of {all.length} in all, {Math.round((cameOf(all) / all.length) * 100)}%</small> : null}
+        {rounds.length > 1 ? <small key={`all ${rounds.length}`}>{cameOf(all)} of {all.length} in all, {shareOf(cameOf(all), all.length)}</small> : null}
       </p>
     </div>
   )
 }
 
-export function Fraction({ balls, counts, says, label }: { balls: Balls; counts: readonly number[]; says: string; label: string }) {
+export function Fraction({ balls, counts, value, says, label }: { balls: Balls; counts: readonly number[]; value: number; says: string; label: string }) {
   const all = counts.reduce((sum, many) => sum + many, 0)
   return (
     <div className="sx-fraction" data-long={balls.letters > 6 || undefined}>
       <p aria-hidden="true">
         <span className="sx-fraction-parts"><b {...colourOf(balls.won.label, balls.won.of)}>{counts[0]}</b><b>{all}</b></span>
-        <span className="sx-fraction-same">{says}</span>
+        <span className="sx-fraction-same"><i>{signFor(value)}</i> {says}</span>
       </p>
       <span className="sx-fraction-name"><Rich text={label} /></span>
     </div>
