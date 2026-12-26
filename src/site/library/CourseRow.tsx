@@ -36,8 +36,10 @@ export function typeLine(lesson: YourLesson): string {
  * One course in the Library: its picture, its name and where you are. The whole row is one press, which opens the course:
  * inside the row in a narrow window (`children`), beside the list in a wide one.
  */
-export const CourseRow = memo(function CourseRow({ lesson, open, beside, justAdded, onPress, ahead, children }: {
+export const CourseRow = memo(function CourseRow({ lesson, index, open, beside, justAdded, onPress, ahead, children }: {
   lesson: YourLesson
+  /** Where it is in the list. */
+  index: number
   open: boolean
   /** The open course stands beside the list, so the row does not unfold. */
   beside: boolean
@@ -51,7 +53,7 @@ export const CourseRow = memo(function CourseRow({ lesson, open, beside, justAdd
   const state = getCourseState(course)
   const unfolded = open && !beside
   const row = useRef<HTMLLIElement>(null)
-  const made = useMadeAhead(row, unfolded, !beside) && !beside
+  const made = useMadeAhead(row, unfolded, index, !beside) && !beside
   return (
     <li ref={row} className="sx-crow sx-course-colors" data-open={open || undefined} data-unfolded={unfolded || undefined} data-state={state} data-muted={course.disabled || undefined} data-just-added={justAdded || undefined} data-row={course.id} style={courseColorVars(course.hue)}>
       <button

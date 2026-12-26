@@ -2,7 +2,7 @@ import { Activity, startTransition, useEffect, useLayoutEffect, useRef, useState
 import { useShownTheme } from '../core/theme/colorMode'
 import { whenIdle } from '../core/whenIdle'
 import { useLessonDoorRun } from '../shell/lessonDoor'
-import { STAYS_LAID_OUT } from '../ui/ready'
+import { DrawnAhead, STAYS_LAID_OUT } from '../ui/ready'
 import './keptPages.css'
 
 /** Pages the bar and the menu lead to. Once opened they stay, so coming back does not build them again. */
@@ -22,6 +22,7 @@ function comingIn(el: HTMLElement): Animation[] {
  */
 function KeptPage({ on, children }: { on: boolean; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
+  const [ahead] = useState(!on)
   const theme = useShownTheme()
   const laidOutIn = useRef<string | null>(null)
   /** Looked for while the page sleeps: to ask for them works out every style on it, which no press should wait for. */
@@ -45,6 +46,8 @@ function KeptPage({ on, children }: { on: boolean; children: ReactNode }) {
       idle()
       idle = whenIdle(() => {
         pages().forEach(page => void page.offsetHeight)
+        // What stands ready inside it is apart from it, and is laid out by itself.
+        for (const ready of el.querySelectorAll<HTMLElement>('.sx-ready[data-away] > *')) void ready.offsetHeight
         entrance.current = [...(entrance.current ?? []), ...comingIn(el)]
       })
     }
@@ -68,7 +71,7 @@ function KeptPage({ on, children }: { on: boolean; children: ReactNode }) {
   }, [on, theme])
   return (
     <div ref={root} className="sx-kept-page" data-away={!on || undefined} hidden={!on && !STAYS_LAID_OUT}>
-      <Activity mode={on ? 'visible' : 'hidden'}>{children}</Activity>
+      <DrawnAhead value={ahead}><Activity mode={on ? 'visible' : 'hidden'}>{children}</Activity></DrawnAhead>
     </div>
   )
 }
@@ -99,12 +102,12 @@ export function KeptPages({ pageKey, showing, ahead, drawAt, children }: {
   pageKey: string
   showing: boolean
   /** Pages nobody has opened yet, drawn out of sight while there is nothing else to do, so the first press finds them there. */
-  ahead: ReadonlyMap<string, ReactNode>
+  ahead: readonly Place[]
   drawAt: (path: string) => Place
   children: ReactNode
 }) {
   const kept = useRef(new Map<string, ReactNode>())
-  for (const [key, page] of ahead) if (!kept.current.has(key)) kept.current.set(key, page)
+  for (const { key, page } of ahead) if (!kept.current.has(key)) kept.current.set(key, page)
   if (showing && KEEP.has(pageKey)) kept.current.set(pageKey, children)
   const lesson = useLessonBehind(pageKey, drawAt)
   const inLesson = showing && lesson?.key === pageKey

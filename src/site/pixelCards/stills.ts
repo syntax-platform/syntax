@@ -31,6 +31,8 @@ let busy = false
 const pause = () => new Promise<void>(resolve => { typeof requestIdleCallback === 'function' ? requestIdleCallback(() => resolve()) : window.setTimeout(resolve, 30) })
 
 async function drawThem(): Promise<void> {
+  if (busy) return
+  busy = true
   for (let job = waiting.shift(); job; job = waiting.shift()) {
     const { picture, put } = job
     called = job
@@ -52,10 +54,9 @@ let called: Job | null = null
 
 function later(jobs: Job[], first = false): () => void {
   waiting = first ? [...jobs, ...waiting] : [...waiting, ...jobs]
-  if (!busy) {
-    busy = true
-    whenIdle(() => void drawThem())
-  }
+  // What is close to the window cannot wait for the scroll that brings it to end.
+  if (first) void pause().then(drawThem)
+  else whenIdle(() => void drawThem())
   return () => {
     waiting = waiting.filter(job => !jobs.includes(job))
     if (called && jobs.includes(called)) called = null

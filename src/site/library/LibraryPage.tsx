@@ -216,6 +216,7 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
                     <CourseRow
                       key={lesson.course.id}
                       lesson={lesson}
+                      index={listed.indexOf(lesson)}
                       open={lesson.course.id === openId}
                       beside={beside}
                       justAdded={lesson.course.id === justAddedId}

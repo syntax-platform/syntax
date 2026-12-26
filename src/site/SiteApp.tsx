@@ -145,7 +145,7 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
   // The page under Home while it is on its way down is the one that was left, as it was.
   const under = useUnderPlace()
   const left = route.cleanPath === '/' ? under : null
-  const page = useMemo(() => (left ? routeOf(left.path) : { route, course }), [left, routeOf, route, course])
+  const page = left ? routeOf(left.path) : { route, course }
   usePageDepth(page.route.cleanPath, page.route.pageKey)
   const showingPage = page.route.cleanPath !== '/'
   // One after another, each once the browser has nothing else to do and its files are in. Create asks first which of its two pages it is.
@@ -169,37 +169,39 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
       idle()
     }
   }, [readyPlaces, signedIn, placeReady])
-  const drawn = useMemo(() => {
-    const draw = ({ route, course }: ReturnType<typeof routeOf>, search: string) => (
-      <SitePage
-        key={route.pageKey}
-        dev={dev}
-        route={route}
-        search={search}
-        signedIn={signedIn}
-        channel={channel}
-        isOffline={isOffline}
-        settings={settings}
-        course={course}
-        inLibrary={courses.some(item => item.id === course?.id)}
-        coursesComing={coursesComing}
-        onNavigate={go}
-        onBack={back}
-        onNotice={pushNotice}
-        onActionNotice={pushActionNotice}
-      />
-    )
-    const drawAt = (path: string) => {
-      const place = routeOf(path)
-      return { key: place.route.pageKey, page: draw(place, '') }
+  /** The page at an address. Asked again with nothing changed it is the same one, so going back to a page draws nothing. */
+  const drawAt = useMemo(() => {
+    const drawn = new Map<string, { key: string; page: ReactNode }>()
+    return (path: string, search = '') => {
+      const address = path + search
+      const before = drawn.get(address)
+      if (before) return before
+      const { route, course } = routeOf(path)
+      const page = (
+        <SitePage
+          key={route.pageKey}
+          dev={dev}
+          route={route}
+          search={search}
+          signedIn={signedIn}
+          channel={channel}
+          isOffline={isOffline}
+          settings={settings}
+          course={course}
+          inLibrary={courses.some(item => item.id === course?.id)}
+          coursesComing={coursesComing}
+          onNavigate={go}
+          onBack={back}
+          onNotice={pushNotice}
+          onActionNotice={pushActionNotice}
+        />
+      )
+      const place = { key: route.pageKey, page }
+      drawn.set(address, place)
+      return place
     }
-    const ahead = new Map(AHEAD.slice(0, readyPlaces).map(drawAt).map(({ key, page }) => [key, page]))
-    return (
-      <KeptPages pageKey={page.route.pageKey} showing={showingPage} ahead={ahead} drawAt={drawAt}>
-        {showingPage ? draw(page, left ? left.search : search) : null}
-      </KeptPages>
-    )
-  }, [page, showingPage, readyPlaces, routeOf, dev, left, search, signedIn, channel, isOffline, settings, courses, coursesComing, go, back])
+  }, [routeOf, dev, signedIn, channel, isOffline, settings, courses, coursesComing, go, back])
+  const ahead = useMemo(() => AHEAD.slice(0, readyPlaces).map(path => drawAt(path)), [drawAt, readyPlaces])
 
   if (route.cleanPath === '/welcome') {
     // A new account's first screen stands alone: no bar, nothing over it.
@@ -225,7 +227,9 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
       onRetryError={stopErrorPreview}
     >
       {showErrorPreview && <ErrorPreviewThrower />}
-      {drawn}
+      <KeptPages pageKey={page.route.pageKey} showing={showingPage} ahead={ahead} drawAt={drawAt}>
+        {showingPage ? (left ? drawAt(left.path, left.search) : drawAt(location, search)).page : null}
+      </KeptPages>
       {asking && <Suspense fallback={null}><AskMakes onReady={placeReady} /></Suspense>}
       <States />
       <LogViewer channel={channel} />

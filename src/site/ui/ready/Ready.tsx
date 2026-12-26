@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createContext, startTransition, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { whenIdle } from '../../core/whenIdle'
 import './ready.css'
 
@@ -8,12 +8,19 @@ export const STAYS_LAID_OUT = typeof CSS !== 'undefined' && Boolean(CSS.supports
 /** Whether what may be opened is made before it is. In a test only what was asked for is there. */
 export const MAKES_AHEAD = STAYS_LAID_OUT && typeof IntersectionObserver !== 'undefined' && import.meta.env.MODE !== 'test'
 
+/** Whether a page was first drawn out of sight, before anyone went to it. What opens on it is then made along with it. */
+export const DrawnAhead = createContext(false)
+
+/** How many of a list are made along with their page: about as many as a window shows. */
+export const FIRST_OF_LIST = 8
+
 /**
  * Whether what opens inside `near` should be there yet: from the first time it is open, or before that once `near` is
- * close to the window and there is nothing else to do. Not while it is not `wanted`.
+ * close to the window and there is nothing else to do. Not while it is not `wanted`. `index` is where it is in its list.
  */
-export function useMadeAhead(near: RefObject<Element | null>, open: boolean, wanted = true): boolean {
-  const [made, setMade] = useState(open)
+export function useMadeAhead(near: RefObject<Element | null>, open: boolean, index: number, wanted = true): boolean {
+  const along = useContext(DrawnAhead) && MAKES_AHEAD && wanted && index < FIRST_OF_LIST
+  const [made, setMade] = useState(open || along)
   if (open && !made) setMade(true)
   useEffect(() => {
     if (made || !wanted || !MAKES_AHEAD) return

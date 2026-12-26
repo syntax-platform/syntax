@@ -26,7 +26,7 @@ export interface HomeProps {
  * Home: the landscape and the S. Pressed, the S comes apart, its two halves stand either side of the places, and the
  * ground rises with your courses on it. Pressed again, or with the arrow, Escape or the land, it goes back the way it came.
  */
-export function Home({ open, signedIn, onNavigate }: HomeProps) {
+export const Home = memo(function Home({ open, signedIn, onNavigate }: HomeProps) {
   // Made the first time it is opened, or before that in a quiet moment, and there from then on.
   const [there, setThere] = useState(open)
   if (open && !there) setThere(true)
@@ -41,7 +41,7 @@ export function Home({ open, signedIn, onNavigate }: HomeProps) {
       <HomeStage active={open} onNavigate={onNavigate}><HomeInside signedIn={signedIn} onNavigate={onNavigate} /></HomeStage>
     </div>
   )
-}
+})
 
 function HomeStage({ active, onNavigate, children }: Pick<HomeProps, 'onNavigate'> & { active: boolean; children: ReactNode }) {
   const shownOpen = useHomeOpen()
