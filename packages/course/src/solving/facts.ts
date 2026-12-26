@@ -5,7 +5,7 @@ import { asNumber, isSameLine, less, meeting, nought, over, plus, same, times, H
 import { lineLatex, lineName, onGrid, placeInWords } from './write.js'
 
 type Points = Readonly<Record<string, Place>>
-export interface Fact { true: boolean; /** Why it is so, or why it is not, as rich text. */ why: string; /** The same, a line for each, where several things make it so. */ reasons?: string[] }
+export interface Fact { true: boolean; /** Why it is so, or why it is not, as rich text. */ why: string; /** The same, a line for each, where several things make it so. */ reasons?: string[]; /** How it reads where the slopes of these two were found already. */ sloped?: { pairs: [string, string]; why: string } }
 
 const HOW = 'Join facts with "and": "AB parallel CD", "AB perpendicular BC", "AB equals CD", "M halfway AC", "P on AB", "AB : DE = BC : EF", "angle ABC equals angle DEF", or of two lines "l meets n", "l parallel n", "l same n", each with "not" before it if you like.'
 const maths = (text: string) => `$${text}$`
@@ -35,13 +35,13 @@ const RULES: { reads: RegExp; is(points: Points, ...parts: string[]): Fact }[] =
   { reads: /^([A-Z]{2}) (?:is )?parallel (?:to )?([A-Z]{2})$/i, is(points, a, b) {
     const [m, n] = [slopeIn(points, a!), slopeIn(points, b!)]
     const yes = m === null || n === null ? m === n : same(m, n)
-    return { true: yes, why: yes ? `${a} and ${b} are parallel: both slopes are ${steep(m)}.` : `${a} and ${b} are not parallel: their slopes are ${steep(m)} and ${steep(n)}.` }
+    return { true: yes, sloped: { pairs: [a!, b!], why: `${a} and ${b} are parallel.` }, why: yes ? `${a} and ${b} are parallel: both slopes are ${steep(m)}.` : `${a} and ${b} are not parallel: their slopes are ${steep(m)} and ${steep(n)}.` }
   } },
   { reads: /^([A-Z]{2}) (?:is )?perpendicular (?:to )?([A-Z]{2})$/i, is(points, a, b) {
     const [m, n] = [slopeIn(points, a!), slopeIn(points, b!)]
     const yes = m === null ? n !== null && nought(n) : n === null ? nought(m) : same(times(m, n), ratio(-1n))
     const slopes = `the slopes are ${steep(m)} and ${steep(n)}`
-    return { true: yes, why: yes ? `${a} and ${b} meet at 90°: ${slopes}.` : `${a} and ${b} do not meet at 90°: ${slopes}.` }
+    return { true: yes, sloped: { pairs: [a!, b!], why: `${a} and ${b} meet at 90°.` }, why: yes ? `${a} and ${b} meet at 90°: ${slopes}.` : `${a} and ${b} do not meet at 90°: ${slopes}.` }
   } },
   { reads: /^([A-Z]{2}) (?:equals|=) ([A-Z]{2})$/i, is(points, a, b) {
     const [p, q] = [squared(points, a!), squared(points, b!)], yes = same(p, q)
@@ -104,18 +104,19 @@ function oneFact(text: string, points: Points, lines: Readonly<Record<string, Li
     for (const [a, b, c] of parts.filter(part => part.length === 3)) if ([[a, b], [b, c]].some(([p, q]) => same(points[p!]!.x, points[q!]!.x) && same(points[p!]!.y, points[q!]!.y))) throw new Unsolved(`${a}${b}${c} is not an angle: two of its points are the same place.`, 'Name three different points, the corner in the middle.')
     for (const pair of parts) if (pair.length === 2 && nought(squared(points, pair))) throw new Unsolved(`${pair[0]} and ${pair[1]} are the same place.`, 'Name two different points.')
     const fact = is(points, ...parts)
-    return { ...fact, true: fact.true !== not }
+    return { ...fact, true: fact.true !== not, ...(not ? { sloped: undefined } : {}) }
   }
   throw new Unsolved(`"${text}" does not read as something that is true or not.`, HOW)
 }
 
-/** All of it, or the first part that is not so. */
-export function factOf(text: string, points: Points, lines: Readonly<Record<string, Line>> = {}): Fact {
+/** All of it, or the first part that is not so. `slopes` are the pairs whose slope the plan has found, which its reasons do not say again. */
+export function factOf(text: string, points: Points, lines: Readonly<Record<string, Line>> = {}, slopes: readonly string[] = []): Fact {
   const parts = text.trim().split(/\s+and\s+/i).map(part => oneFact(part.trim().replace(/\s+/g, ' '), points, lines))
   const no = parts.find(part => !part.true)
   if (no) return no
-  const reasons = reasonsIn(text, parts, points)
-  return { true: true, why: reasons.join(' '), reasons }
+  const reasons = (said: readonly Fact[]) => reasonsIn(text, said, points)
+  const has = (pair: string) => slopes.some(one => one === pair || one === `${pair[1]}${pair[0]}`)
+  return { true: true, why: reasons(parts).join(' '), reasons: reasons(parts.map(part => (part.sloped?.pairs.every(has) ? { ...part, why: part.sloped.why } : part))) }
 }
 
 const EQUAL = /^([A-Z]{2}) (?:equals|=) ([A-Z]{2})$/i

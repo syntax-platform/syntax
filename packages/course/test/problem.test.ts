@@ -255,6 +255,15 @@ describe('a proof', () => {
     expect(factOf('RS equals ST', places).why).toBe('RS and ST are the same length: $\\sqrt{13}$.')
   })
 
+  it('does not say slopes again that the plan has found, and says them in a reply', () => {
+    const points = { A: { x: num(0), y: num(0) }, B: { x: num(4), y: num(2) }, C: { x: num(3), y: num(4) }, D: { x: num(-1), y: num(2) } }
+    const square = (slopes: string[]) => factOf('AB perpendicular BC and AB parallel DC', points, {}, slopes)
+    expect(square(['BA', 'BC', 'DC']).reasons).toEqual(['AB and BC meet at 90°.', 'AB and DC are parallel.'])
+    expect(square(['AB', 'BC']).reasons).toEqual(['AB and BC meet at 90°.', 'AB and DC are parallel: both slopes are $\\frac{1}{2}$.'])
+    expect(square(['AB', 'BC', 'DC']).why).toBe(square([]).why)
+    expect(factOf('AB perpendicular DC', points, {}, ['AB', 'DC']).why).toContain('do not meet at 90°: the slopes are')
+  })
+
   it('asks for more than one result, and then for all that is true', () => {
     const engine = start(rhombus), pick = (...options: number[]) => { options.forEach(option => engine.send({ type: 'act', call: { action: 'pick', option } })); return engine.send({ type: 'check' }) }
     answer(engine, '1; 1')
