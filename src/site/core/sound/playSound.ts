@@ -14,30 +14,27 @@ let unavailableLogged = false
 let audioWarmed = false
 
 /**
- * To make the player takes a phone up to half a second, and the first press on the page used to pay for it. It is made in a
- * quiet moment instead, once the browser knows its devices, and stays silent: only a press may start it. Then the sounds
- * themselves are worked out.
+ * To make the player takes a phone up to half a second, and a press that comes before it is there pays for it. So it is made
+ * in the first quiet moment once the browser knows its devices, and stays silent: only a press may start it. The sounds
+ * themselves are worked out after everything else.
  */
 function warmAudio(): void {
   if (audioWarmed || !soundsAllowed() || typeof window === 'undefined') return
   audioWarmed = true
-  whenIdle(() => {
-    if (!soundsAllowed()) return
-    const known = navigator.mediaDevices?.enumerateDevices?.().catch(() => {}) ?? Promise.resolve()
-    void known.then(() => whenIdle(() => {
-      const Ctor = audioContextCtor()
-      if (context || !Ctor || !soundsAllowed()) return
-      try {
-        context = new Ctor()
-        // Where sound needs no press first it would run from here on.
-        restAfter(REST_AFTER_MS)
-        // One that cannot be worked out ahead is made in the press, as they all were.
-        void prepareSounds(context, run => void whenIdle(run, 'last')).catch(() => {})
-      } catch {
-        // The first press tries again, and says so when it cannot.
-      }
-    }, 'last'))
-  }, 'last')
+  const known = navigator.mediaDevices?.enumerateDevices?.().catch(() => {}) ?? Promise.resolve()
+  void known.then(() => whenIdle(() => {
+    const Ctor = audioContextCtor()
+    if (context || !Ctor || !soundsAllowed()) return
+    try {
+      context = new Ctor()
+      // Where sound needs no press first it would run from here on.
+      restAfter(REST_AFTER_MS)
+      // One that cannot be worked out ahead is made in the press, as they all were.
+      void prepareSounds(context, run => void whenIdle(run, 'last')).catch(() => {})
+    } catch {
+      // The first press tries again, and says so when it cannot.
+    }
+  }, 'first'))
 }
 
 function logUnavailable(): void {
