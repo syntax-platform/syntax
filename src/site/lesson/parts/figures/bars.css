@@ -17,7 +17,8 @@
 .sx-figure-col[data-lit] > .sx-figure-bar { background: var(--said); transform-origin: 50% 100%; animation: sx-bar-answers 360ms ease-out; }
 /* Said with something wrong beside it, and itself not wrong. */
 .sx-figure-col[data-lit='fine'] > .sx-figure-bar { background: var(--fig-line); }
-@keyframes sx-bar-answers { 40% { transform: scaleY(1.05); } 75% { transform: scaleY(0.99); } }
+/* It gives way and stands up again, so it never goes over its number. */
+@keyframes sx-bar-answers { 40% { transform: scaleY(0.94); } }
 
 .sx-figure-piece, .sx-figure-part { position: absolute; bottom: calc(var(--reach) * var(--from)); left: calc(50% - var(--bar) / 2); box-sizing: border-box; width: var(--bar); height: calc(var(--reach) * var(--part)); }
 .sx-figure-piece { border-top: 0; border-bottom: 2px solid var(--sx-bg); border-radius: 6px 6px 0 0; background: var(--fig-line); animation: sx-bar-lands 380ms calc(var(--turn) * 90ms) cubic-bezier(0.2, 1.2, 0.4, 1) backwards; }
@@ -35,6 +36,29 @@
 .sx-figure-bars[data-look='past'] .sx-figure-piece { opacity: 0.3; animation: none; }
 .sx-figure-bars[data-look='past'] :is(.sx-figure-part, .sx-figure-level) { animation: none; }
 .sx-figure-bars[data-look='past'] [data-lit] > .sx-figure-bar { background: var(--fig-line); box-shadow: 0 0 0 3px var(--said); animation: none; }
+
+/* Bars that are the answers: pale like a piece that is not picked, and picked in the same colour with the same
+   peg. Their height is their number, so the light edge lies inside it. */
+.sx-figure-bars[data-pick] { --pale: #b3c3fa; }
+.sx-page-view .sx-figure-bars[data-pick] .sx-figure-col { --bar: min(120px, 76%); }
+:root[data-theme='dark'] .sx-figure-bars[data-pick] { --pale: #4a5c9c; }
+.sx-figure-bars[data-pick] .sx-figure-bar { --face: var(--pale); --well: 28px; container-type: size; place-content: end center; background: var(--face); box-shadow: inset 0 2px 0 rgb(255 255 255 / .34); transition: background-color 120ms ease; }
+.sx-figure-bars[data-pick] .sx-figure-col[data-is='picked'] > .sx-figure-bar { --face: var(--on); }
+.sx-figure-bars[data-pick] .sx-figure-col[data-is='again'] > .sx-figure-bar { --face: var(--no); }
+.sx-figure-bars[data-pick] .sx-figure-col[data-is='right'] > .sx-figure-bar { --face: var(--yes); }
+.sx-figure-bars[data-pick] .sx-figure-col[data-is='shown'] > .sx-figure-bar { --face: var(--sx-ink); }
+.sx-figure-col[data-is='shown'] .sx-many-box[data-on] { background: var(--sx-bg); }
+.sx-figure-bars[data-pick] .sx-figure-col:is([data-is='again'], [data-is='right']) > .sx-figure-bar { transform-origin: 50% 100%; animation: sx-bar-answers 360ms ease-out; }
+.sx-figure-bar > .sx-many-box { margin-bottom: 8px; }
+.sx-figure-bar > .sx-many-box:not([data-on]) { opacity: 0; }
+@container (max-height: 39px) { .sx-figure-bar > .sx-many-box { display: none; } }
+@container (max-width: 39px) { .sx-figure-bar > .sx-many-box { --well: 22px; } .sx-figure-bar > .sx-many-box svg { width: 15px; height: 15px; } }
+/* From the axis to over the number, and as wide as the bar's place. */
+.sx-figure-col > .sx-page-choice { position: absolute; z-index: 2; inset: auto 0 -2.2em; box-sizing: border-box; min-width: 44px; margin: 0; padding: 0; border: 0; background: none; height: calc(max(44px, var(--reach) * var(--part) + 30px) + 2.2em); border-radius: 10px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.sx-figure-col > .sx-page-choice[aria-disabled='true'] { cursor: default; }
+.sx-figure-col > .sx-page-choice:focus-visible { outline: 3px solid var(--sx-accent); outline-offset: 0; }
+@media (hover: hover) { .sx-figure-bars[data-look='asking'][data-pick] .sx-figure-col:has(> .sx-page-choice:hover) > .sx-figure-bar { background: color-mix(in srgb, var(--face) 82%, var(--on)); } }
+.sx-figure-col:has(> .sx-page-choice:active) > .sx-figure-bar { box-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .sx-figure-bar, .sx-figure-piece, .sx-figure-part, .sx-figure-level { animation: none !important; }

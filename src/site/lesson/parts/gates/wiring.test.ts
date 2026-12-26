@@ -26,6 +26,10 @@ describe('where a circuit stands', () => {
     }
   })
 
+  it('keeps every gate wide enough to draw on a sheet with no room', () => {
+    for (const q of Object.values(CIRCUITS)) for (const { w } of wiringOf({ prompt: '', ...q }, { ...phone, width: 90 }).gates) expect(w).toBeGreaterThanOrEqual(24)
+  })
+
   it('draws no wire with a kink too small to be a turn', () => {
     for (const q of Object.values(CIRCUITS)) for (const { paths } of wiringOf({ prompt: '', ...q }, phone).wires) for (const path of paths) {
       const [, from] = /^M\S+ (\S+?)H/.exec(path)!

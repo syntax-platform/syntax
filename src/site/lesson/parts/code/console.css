@@ -106,3 +106,33 @@
 .sx-lesson-column[data-full] .sx-output > .sx-output-screen { height: calc(var(--lines) * 22px + 2px); padding: 1px 0; border-radius: 4px; line-height: 22px; }
 @media (min-width: 640px) { .sx-console { --u: 18px; --row: 34px; --gutter: 44px; } .sx-program-number { width: 32px; font-size: 13px; } .sx-hole { height: 31px; } .sx-console-key { min-width: 40px; height: 40px; padding: 0 12px; } .sx-console-tool { width: 40px; padding: 0; } .sx-console-keys { min-height: 64px; } .sx-output-screen { height: calc(var(--rows, var(--lesson-lines, 5)) * 28px + 12px); line-height: 28px; } }
 @media (prefers-reduced-motion: reduce) { .sx-console-run[data-moving]::before { animation: none; } }
+
+/* A program over a question is read, so it looks as code does in the workspace: on paper, with what it prints on the grey
+   part under it. */
+.sx-run-asked .sx-console {
+  --u: 17px; --air: calc(var(--lesson-less, 0px) * .5); --row: calc(31px - var(--lesson-less, 0px) * .8); --gutter: 40px; --lit: var(--sx-ink); --rim: #dce0e8; --ground: #f3f4f7;
+  --tok-word: #7a2fc4; --tok-text: #0f6b4a; --tok-number: #a8480b; --tok-name: #1a50d8; --tok-quiet: #646b78; --tok-sign: #5a6170;
+  gap: 0; box-sizing: border-box; border: 2px solid var(--rim); border-radius: 18px; background: var(--ground); overflow: hidden; font-weight: 500;
+}
+:root[data-theme='dark'] .sx-run-asked .sx-console { --rim: #343a47; --ground: #20242d; --tok-word: #c79bff; --tok-text: #7fd6a8; --tok-number: #f3a970; --tok-name: #8fb1ff; --tok-quiet: #949ba9; --tok-sign: #a5acb9; }
+.sx-run-asked .sx-console-body { border-radius: 0; border-bottom: 2px solid var(--rim); background: var(--sx-bg); }
+.sx-run-asked .sx-program { padding: calc(9px - var(--air)) 0; }
+.sx-run-asked .sx-program-number { width: 27px; font-size: 14px; color: var(--sx-ink-muted); }
+.sx-run-asked .sx-run-line[data-lit] { background: #e6edff; }
+:root[data-theme='dark'] .sx-run-asked .sx-run-line[data-lit] { background: #263156; }
+.sx-run-asked .sx-output, .sx-lesson-column[data-full] .sx-run-asked .sx-output { order: 1; padding: 4px 16px 10px; border-radius: 0; background: none; }
+.sx-run-asked .sx-output-name { height: 30px; padding: 0; color: var(--sx-ink-muted); font: 600 15px/1 var(--sx-font-sans); letter-spacing: 0; text-transform: none; }
+.sx-run-asked .sx-output-name::before { display: none; }
+.sx-run-asked .sx-output-again { top: 0; right: 4px; width: 44px; height: 40px; color: var(--sx-ink-muted); }
+.sx-run-asked .sx-output-again svg { width: 19px; height: 19px; }
+.sx-run-asked .sx-output-screen { height: calc(var(--rows, 3) * 26px - var(--lesson-less, 0px) * 2.2); padding: 0; border-radius: 0; background: none; font-size: 18px; line-height: 26px; }
+.sx-run-asked .sx-output-screen > li { min-height: 26px; padding: 0; }
+.sx-run-asked .sx-output-screen > .sx-output-said { color: var(--sx-ink-muted); font: 500 16px/26px var(--sx-font-sans); }
+.sx-lesson-column[data-full] .sx-run-asked .sx-output { align-items: start; gap: 14px; padding: calc(8px - var(--air)) 48px calc(8px - var(--air)) 16px; }
+.sx-lesson-column[data-full] .sx-run-asked .sx-output-name { height: 26px; }
+.sx-lesson-column[data-full] .sx-run-asked .sx-output > .sx-output-screen { height: calc(var(--lines) * 26px); padding: 0; line-height: 26px; }
+@media (min-width: 640px) {
+  .sx-run-asked .sx-console { --u: 20px; --row: 36px; --gutter: 54px; }
+  .sx-run-asked .sx-program-number { width: 36px; font-size: 15px; }
+  .sx-run-asked .sx-output, .sx-lesson-column[data-full] .sx-run-asked .sx-output { padding-inline: 22px; }
+}

@@ -11,12 +11,38 @@
 .sx-draw .d-paper { fill: var(--sx-bg); }
 .sx-draw text { fill: var(--c, var(--draw-ink)); font-size: var(--draw-number); font-weight: 500; font-variant-numeric: tabular-nums; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--sx-bg); stroke-width: 6px; stroke-linejoin: round; }
 .sx-draw .d-value { font-size: var(--draw-value); font-weight: 700; letter-spacing: -0.02em; }
-.sx-draw .d-in { stroke: none; }
+.sx-draw .d-in { stroke: none; transition: transform 160ms cubic-bezier(.2, .8, .3, 1); }
 .sx-draw [data-figure] text { font-weight: 650; }
 .sx-draw .d-name { font-size: var(--draw-name); fill: var(--sx-ink-muted); font-weight: 600; }
 .sx-draw .d-flat { stroke: none; }
 .sx-draw .c-one { --c: var(--draw-one); --soft: var(--draw-one-soft); --side: var(--draw-one-side); --on: var(--draw-one-ink); }
 .sx-draw .c-two { --c: var(--draw-two); --soft: var(--draw-two-soft); --side: var(--draw-two-side); --on: var(--draw-two-ink); }
+/* A shape that is an answer: pale until it is picked, as a bar is, and its squares can still be counted. */
+.sx-draw .c-pick { --c: #6f86d6; --soft: #dfe6fd; --says: var(--sx-ink); }
+:where(:root[data-theme='dark']) .sx-draw .c-pick { --c: #7f93dc; --soft: #2f3a63; }
+.sx-draw .c-pick.is-picked { --c: var(--on-side); --soft: var(--on); --says: #fff; }
+.sx-draw .c-pick.is-again { --c: var(--no-side); --soft: var(--no); --says: var(--no-ink); }
+.sx-draw .c-pick.is-right { --c: var(--yes-side); --soft: var(--yes); --says: #fff; }
+.sx-draw .c-pick.is-shown { --c: var(--sx-ink); --soft: var(--sx-ink); --says: var(--sx-bg); }
+/* All that a shape is drawn from moves as one, as a solid piece does. */
+.sx-draw .c-pick.is-again { animation: sx-solid-no 360ms ease-out; }
+.sx-draw .c-pick.is-right { animation: sx-solid-yes 260ms ease-out; }
+.sx-draw .c-pick text { fill: var(--says); stroke: var(--soft); font-weight: 700; }
+.sx-draw .c-pick:is(.is-picked, .is-again, .is-right, .is-shown) .d-line { stroke-width: 4px; }
+.sx-draw .d-press { fill: transparent; stroke: none; pointer-events: all; cursor: pointer; touch-action: manipulation; }
+.sx-draw .d-press[aria-disabled='true'] { cursor: default; }
+.sx-draw .d-press:focus { outline: none; }
+.sx-draw .d-press:focus-visible > path { stroke: var(--sx-accent); stroke-width: 9px; stroke-opacity: .45; }
+/* The sign of a shape that is an answer, on a piece of its colour. */
+.sx-draw .d-sign rect { fill: var(--says); }
+.sx-draw .d-sign path { stroke: var(--soft); stroke-width: 2.6px; }
+/* A row whose pieces are the answers. */
+.d-picks { display: grid; justify-content: center; align-content: center; width: 100%; height: 100%; --letters: calc(var(--cell) * .4); }
+.d-given { display: grid; place-items: center; border-radius: 13px; background: var(--sx-tint-1); font: 650 var(--letters)/1 var(--sx-font-sans); color: var(--sx-ink); }
+.d-given[data-empty] { font-weight: 500; color: var(--sx-ink-muted); }
+.d-picks .sx-piece-sign { left: calc(50% - var(--cell) * .14); bottom: calc(var(--low) + var(--cell) * .08); width: calc(var(--cell) * .28); height: calc(var(--cell) * .28); }
+.d-picks .sx-solid { width: 100%; height: 100%; }
+.d-picks .sx-solid:has(.sx-piece-sign) > b { translate: 0 -20%; }
 .sx-draw .c-pale { --c: var(--sx-control-border); --soft: var(--sx-tint-2); --side: var(--sx-tint-3); }
 /* What a check says is said on the answer itself. */
 .sx-draw[data-look='again'] .c-answer { --c: var(--sx-again-line); --soft: var(--sx-again-tint); --side: color-mix(in srgb, var(--sx-again-line), #000 30%); }

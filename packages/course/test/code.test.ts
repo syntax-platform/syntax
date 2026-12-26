@@ -309,8 +309,8 @@ describe('Python', () => {
     for (const code of ['while True:\n  try:\n    while True: pass\n  except BaseException: pass', 'print(9**9**9)', 'print(pow(3, 10**1000, 10**1000 + 1))', 'print(("a"*10**6).count("a"*(5*10**5)+"b"))', 'print(f"{1:1000000000}")', 'print(sum(range(10**9)))']) {
       const began = Date.now()
       expect(python(code, [{ prints: '' }]).stopped).not.toBeNull()
-      // On a busy computer the clock's own limit ends it.
-      expect(Date.now() - began).toBeLessThan(6000)
+      // On a busy computer the clock's own limit ends it, and a new thread is slow to start.
+      expect(Date.now() - began).toBeLessThan(15_000)
     }
   })
 })

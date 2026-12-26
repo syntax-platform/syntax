@@ -12,6 +12,8 @@ export interface Sizes { width: number; bit: number; asked: number; gate: readon
 const GAP = 8
 const TURN = 9
 const ROUND = 8
+/** The least a gate is wide, so that its shape can be drawn. */
+const LEAST = 24
 interface Node { key: string; w: number; h: number; from: string[]; y: number }
 /** A wire that passes a column has a place in it as a gate does, only thinner. */
 const PASSING = 6
@@ -149,7 +151,7 @@ export function wiringOf(q: LogicGatesInput, { width, bit, asked, gate: [most, h
   // The gates get what the wires leave them, up to their full size, and every gap an equal share of the rest.
   const need = gaps.map(({ lanes }) => GAP + TURN * Math.max(1, lanes.length))
   const free = width - left - right - need.reduce((sum, one) => sum + one, 0)
-  const wide = Math.min(most, free / deep)
+  const wide = Math.max(LEAST, Math.min(most, free / deep))
   const more = Math.min(128, (free - deep * wide) / (deep + 1))
   const ends = [left, ...Array<number>(deep).fill(wide), right]
   let edge = (width - left - right - deep * wide - need.reduce((sum, one) => sum + one + more, 0)) / 2

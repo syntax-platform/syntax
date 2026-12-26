@@ -3,6 +3,8 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { beginDoing, isTrue, lightsOn, partsOf, rangesOf, tapsOf, worthOf, type Beside, type Block, type Doing, type Picture, type Placed, type Said, type Thing } from '@syntax-platform/course'
 import type { AnswerLook } from '../../../course/pageTypes'
 import '../figures/hand.css'
+import { usePicking } from '../choose-many/pick'
+import { PickedRow } from './PickedRow'
 import './drawing.css'
 import { BlockView, shopWide } from './Blocks'
 import { CALM, clamp, QUICK, useDrawn, useSheet, type Numbers } from './hand'
@@ -99,7 +101,9 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
   const [pulled, setPulled] = useState(false)
   const begun = beginDoing(picture)
   if (!pulled && (!names.length || [...names, ...one].some(name => JSON.stringify(doing[name]) !== JSON.stringify(begun[name])))) setPulled(true)
+  const shapes = usePicking('shapes'), row = usePicking('row')
   const part: PartProps = {
+    picks: shapes,
     lights, waits: !pulled,
     picture, drawn: { ...doing, ...drawn }, doing, look, said, onTap,
     handling: { values: numbers, locked, onDraw: hold, onRelease: release, onTake: () => cue?.(), onChange: next => onDo({ ...doing, ...next }) },
@@ -125,6 +129,7 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
   const shares = places.reduce((sum, place) => sum + most(place, shareOf), 0) || 1
   const roomOf = (place: Section[]) => Math.max(32, barsNeed(place) + (Math.max(0, free) * most(place, shareOf)) / shares)
   const draw = (block: Block, key: number, wide: number, tall: number, source: Block = block): ReactNode => {
+    if (row) return <PickedRow key={key} picking={row} settled={look === 'right' || look === 'shown'} wide={wide} tall={tall} />
     const hidden = 'when' in block && !isTrue(block.when, worth)
     return <div key={`${key}${hidden}`} className="d-block" data-type={block.type} data-hidden={hidden || undefined} aria-hidden={hidden || undefined} {...quietly(lights, holdsLit(lights, source))}><BlockView {...part} lit={lights?.get(source)} thing={block} room={{ w: wide, h: tall, phone, names: nameWide, tight, column: column < w, big: phone ? undefined : big }} /></div>
   }

@@ -1,20 +1,14 @@
-/* The line with numbers. One look for every lesson that needs one. */
+/* The foot of a graph. */
 .sx-ruler { --edge: 28px; width: 100%; padding-inline: var(--edge); box-sizing: border-box; user-select: none; -webkit-user-select: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sx-ruler-on { position: relative; z-index: 1; }
 .sx-ruler-line { position: relative; height: var(--draw-frame); margin-inline: calc(var(--edge) * -1); border-radius: 2px; background: var(--draw-ink); }
 .sx-ruler-line i { position: absolute; top: 50%; left: calc(var(--edge) + var(--p) * (100% - 2 * var(--edge)) - 1.5px); width: var(--draw-frame); height: 16px; margin-top: -8px; border-radius: 1.5px; background: var(--draw-ink); }
 .sx-ruler-line [data-zero] { height: 24px; margin-top: -12px; }
 .sx-ruler-numbers { position: relative; height: 34px; margin-top: 22px; font-size: var(--draw-number); line-height: 30px; font-weight: 500; color: var(--sx-ink); }
-.sx-ruler-numbers span, .sx-ruler-names span { position: absolute; top: 0; left: calc(var(--p) * 100%); transform: translateX(-50%); }
+.sx-ruler-numbers span { position: absolute; top: 0; left: calc(var(--p) * 100%); transform: translateX(-50%); }
 .sx-ruler-numbers [data-now] { font-weight: 700; color: var(--draw-one); }
 .sx-ruler-under { position: relative; }
 .sx-ruler [data-not~='wide'] { display: none; }
-.sx-ruler-names { position: relative; height: 30px; font-size: var(--draw-name); line-height: 28px; font-weight: 600; color: var(--sx-ink-muted); }
-.sx-ruler-names b { margin-left: 0.12em; font-weight: 700; color: var(--sx-ink); }
-.sx-ruler-names[data-two] { height: 56px; }
-.sx-ruler-names span { top: calc(var(--row) * 26px); }
-.sx-ruler-names [data-side='left'] { transform: translateX(-20px); }
-.sx-ruler-names [data-side='right'] { transform: translateX(calc(20px - 100%)); }
 
 @media (max-width: 639px) {
   .sx-ruler { --edge: 16px; }

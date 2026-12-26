@@ -19,6 +19,8 @@
 .sx-player .sx-lesson-column { --lesson-hold: 300px; }
 @media (min-width: 640px) { .sx-player .sx-lesson-column { --lesson-view: 280px; } .sx-player .sx-lesson-column:has(.sx-pad) { --lesson-view: 230px; } }
 .sx-player .sx-lesson-page > :last-child { flex: none; }
+/* A reply comes under the page here and never over it, so used keys and an empty tray stay in sight instead of leaving a hole. */
+.sx-player :is(.sx-keypad, .sx-tiles)[data-mark] :is(.sx-pad, .sx-tiles-tray) { opacity: 1; }
 .sx-player .sx-lesson-shelf { width: auto; justify-content: flex-start; padding: 0 var(--side) 20px; overflow: visible; }
 .sx-player .sx-lesson-frame::before, .sx-player .sx-lesson-shelf::after { display: none; }
 .sx-player .sx-lesson-note { min-height: 0; margin-block: 0; padding: 18px 0 16px; }

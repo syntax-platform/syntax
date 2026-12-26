@@ -280,7 +280,8 @@ export function LessonScreen({
       const choice = lessonRoot.current?.querySelectorAll<HTMLButtonElement>('[data-stand=here] .sx-page-choice')[Number(event.key) - 1]
       if (!choice || choice.disabled || choice.getAttribute('aria-disabled') === 'true') return
       event.preventDefault()
-      choice.click()
+      // A part of a drawing has no click of its own.
+      choice.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
       // The passage's card had the keyboard back from its sheet. Enter is now for the answer.
       target?.closest<HTMLElement>('.sx-passage-link')?.blur()
       return
