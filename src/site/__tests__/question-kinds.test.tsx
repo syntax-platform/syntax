@@ -339,24 +339,6 @@ describe('the three new questions', () => {
     high.mockRestore()
   })
 
-  it('has the next page ready before the question is answered, for whoever presses Continue at once', async () => {
-    const high = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600)
-    const choice = (id: string) => ({ id, kind: 'choose-one', input: { prompt: `Question ${id}`, choices: [{ id: 'a', label: 'Yes' }, { id: 'b', label: 'No' }], answer: 'a', why: 'It is.' } })
-    const two = lesson([choice('one'), choice('two')])
-    render(<CourseRemakePage onBack={() => {}} courseId={two.id} lessonId="rise" course={two} onNavigate={vi.fn()} />)
-    const press = () => fireEvent.click(screen.getByTestId('lesson-action'))
-    const waiting = () => document.querySelector<HTMLElement>('[data-stand=ready]')
-    await waitFor(() => expect(waiting()?.textContent).toContain('Question two'), { timeout: 4000 })
-    const page = waiting()!
-    fireEvent.keyDown(document.body, { key: '1' })
-    expect(page.querySelector('[aria-checked=true]')).toBeNull()
-    press()
-    press()
-    expect(screen.getByTestId('lesson-page').closest('.sx-lesson-stage')).toBe(page)
-    expect(screen.getByTestId('lesson-action').textContent).toBe('Check')
-    high.mockRestore()
-  })
-
   it('keeps covered results to itself until Check, and covers them again for the next try', () => {
     const input = { prompt: 'Make the bill £46.', cover: true, controls: [{ name: 'tip', min: 0, max: 30, step: 5, unit: '%' }], results: [{ name: 'bill', formula: '40 * (1 + tip / 100)', unit: '£' }], goal: 'bill = 46' }
     const course = lesson([{ id: 'q', kind: 'change-and-see', input }])

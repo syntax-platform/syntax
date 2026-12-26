@@ -16,11 +16,11 @@ const TRIED = new Set(['community', 'profile'])
 type Turn = Parameters<typeof whenIdle>[1]
 
 /** Whether a page nobody has opened yet runs out of sight now: once, from one quiet moment to the next. */
-function useTriedOut(tries: Turn, on: boolean): boolean {
-  const [turn, setTurn] = useState<'waits' | 'runs' | 'done'>(tries ? 'waits' : 'done')
+function useTriedOut(tries: Turn | false, on: boolean): boolean {
+  const [turn, setTurn] = useState<'waits' | 'runs' | 'done'>('waits')
   if (on && turn !== 'done') setTurn('done')
   useEffect(() => {
-    if (turn === 'done' || !STAYS_LAID_OUT) return
+    if (!tries || turn === 'done' || !STAYS_LAID_OUT) return
     if (turn === 'waits') return whenIdle(() => startTransition(() => setTurn('runs')), tries)
     // What learns its size from a picture that was drawn has had one by then.
     let idle = () => {}
@@ -56,7 +56,9 @@ function KeptPage({ name, on, behind = false, tries, measures = false, onDrawn, 
   const [seen, setSeen] = useState(on)
   if (on && !seen) setSeen(true)
   const theme = useShownTheme()
-  const unseen = useTriedOut(ahead ? tries : undefined, on) || (behind && !on)
+  /** It runs in a moment after the one that laid it out, so neither is long. */
+  const [laid, setLaid] = useState(false)
+  const unseen = useTriedOut(ahead && laid && tries, on) || (behind && !on)
   const runs = measures && unseen && !on
   const laidOutIn = useRef<string | null>(null)
   /** Looked for while the page sleeps: to ask for them works out every style on it, which no press should wait for. */
@@ -90,12 +92,15 @@ function KeptPage({ name, on, behind = false, tries, measures = false, onDrawn, 
     added.observe(el, { childList: true })
     // What stands ready inside a page is apart from it, and is laid out by itself.
     const parts = () => [...pages(), ...el.querySelectorAll('.sx-ready[data-away] > *')]
-    const stop = keepLaidOut(el, parts, 'then', () => { entrance.current = [...(entrance.current ?? []), ...comingIn(el)] })
+    const stop = keepLaidOut(el, parts, tries === 'first' ? 'first' : 'then', () => {
+      entrance.current = [...(entrance.current ?? []), ...comingIn(el)]
+      if (el.firstChild) setLaid(true)
+    })
     return () => {
       added.disconnect()
       stop()
     }
-  }, [on, unseen, theme, name, onDrawn])
+  }, [on, unseen, theme, name, tries, onDrawn])
   // Only then can the keyboard reach it, so Tab puts it out of reach. To be inert always is a style of everything in it.
   useLayoutEffect(() => {
     if (!runs) return

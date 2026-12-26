@@ -3,12 +3,11 @@ import { MAKES_AHEAD } from '../ui/ready'
 
 /** Home is always there, also under a page, so what it leads to is noted apart from what the page over it leads to. */
 type Place = 'home' | 'page'
-interface Want { path: string }
 
-const wants: Record<Place, Want | null> = { home: null, page: null }
+const wants: Record<Place, string | null> = { home: null, page: null }
 const watchers = new Set<() => void>()
 
-function want(place: Place, next: Want | null): void {
+function want(place: Place, next: string | null): void {
   wants[place] = next
   for (const watch of watchers) watch()
 }
@@ -22,9 +21,8 @@ export function useLessonAhead(courseId: string | undefined, lessonId: string | 
   const path = courseId && lessonId ? `/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}` : null
   useEffect(() => {
     if (!path || !MAKES_AHEAD || !hasRoom()) return
-    const mine = { path }
-    want(place, mine)
-    return () => { if (wants[place] === mine) want(place, null) }
+    want(place, path)
+    return () => { if (wants[place] === path) want(place, null) }
   }, [path, place])
 }
 
@@ -33,6 +31,6 @@ export const useLessonWanted = (place: Place): string | null => useSyncExternalS
     watchers.add(watch)
     return () => { watchers.delete(watch) }
   },
-  () => wants[place]?.path ?? null,
+  () => wants[place],
   () => null,
 )

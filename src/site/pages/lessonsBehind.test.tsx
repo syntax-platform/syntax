@@ -24,6 +24,7 @@ const pathOf = (lesson: string) => `/course/c/lesson/${lesson}`
 const draw = (path: string) => ({ key: path, page: path, course, lessonId: path.split('/').at(-1)! })
 
 async function whenQuiet() {
+  await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
   await act(async () => { for (const job of quiet.splice(0)) job() })
 }
 
@@ -76,6 +77,14 @@ it('is used by an address that opens it without a door too', async () => {
   const [ahead] = seen.result.current
   seen.rerender({ lesson: null, at: pathOf('one') })
   expect(seen.result.current).toMatchObject([{ id: ahead!.id, on: true }])
+})
+
+it('is not begun while the page that leads to it still comes in', async () => {
+  open('one')
+  await act(async () => { await vi.advanceTimersByTimeAsync(900) })
+  expect(quiet).toEqual([])
+  await act(async () => { await vi.advanceTimersByTimeAsync(100) })
+  expect(quiet).toHaveLength(1)
 })
 
 it('is let go once its course is closed, and replaced when the next one is another', async () => {
