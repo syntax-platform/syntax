@@ -10,7 +10,7 @@
 .sx-lesson-page .sx-one .sx-page-choices[data-in='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* An answer is a solid piece as high as its row, and its sides are a part of that. */
 .sx-lesson-page .sx-one .sx-page-choices .sx-page-choice.sx-solid {
-  --low: 5px; --bend: 12px; --press: 3px; --air: calc(6px - var(--lesson-less, 0px) * .3); --side: var(--start); --sign: .71em; --clear: .35em; --room: calc(var(--side) + var(--sign) + var(--clear));
+  --low: 5px; --bend: 12px; --press: 3px; --air: calc(6px - var(--lesson-less, 0px) * .3); --side: var(--start); --sign: .71em; --room: calc(var(--side) + var(--sign) + .35em);
   justify-items: stretch; min-height: var(--row); padding: var(--air) var(--room) calc(var(--air) - 1px + var(--low)); overflow-wrap: anywhere;
   font: 500 var(--story)/1.4 var(--sx-font-sans); font-variant-numeric: normal; text-align: center; text-wrap: balance; white-space: normal;
   transition: color var(--turn, 300ms) ease;
@@ -20,7 +20,7 @@
 .sx-lesson-page .sx-one .sx-page-choices[data-in='3'] { --across: 3; }
 /* In the dark the pieces are calmer than the question over them. */
 :root[data-theme='dark'] .sx-one > .sx-page-choices { --rest: #363b48; --under: #20242d; --line: #4b5263; }
-.sx-lesson-page .sx-one .sx-page-choices[data-in='1'] .sx-page-choice.sx-solid { --clear: .5em; padding-left: var(--start); text-align: left; text-wrap: wrap; }
+.sx-lesson-page .sx-one .sx-page-choices[data-in='1'] .sx-page-choice.sx-solid { padding-left: var(--start); text-align: left; text-wrap: wrap; }
 .sx-one .sx-page-choice.sx-solid::before { transition: transform 90ms ease-out, background-color var(--turn, 300ms) ease, box-shadow var(--turn, 300ms) ease; }
 .sx-one .sx-page-choice.sx-solid::after { transition: background-color var(--turn, 300ms) ease; }
 .sx-one .sx-page-choice.sx-solid:is([data-look='picked'], [data-look='again']) { --turn: 0ms; }
