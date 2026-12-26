@@ -211,7 +211,7 @@ describe('Alpha', () => {
   const report = (channel: 'stable' | 'beta' | 'alpha' | 'dev', onLeaveAlpha = vi.fn()) => render(
     <ErrorScreen heading="This screen didn't load" error={new Error('boom')} channel={channel} primaryLabel="Try Again" onPrimary={vi.fn()} onLeaveAlpha={onLeaveAlpha} />)
 
-  it('opens only after its warning, and is never what opens next time', () => {
+  it('opens only after its warning, and is never what opens next time', async () => {
     const go = vi.fn()
     render(<AboutSection channel="beta" onNavigate={vi.fn()} onSwitchNavigate={go} />)
     fireEvent.click(screen.getByTestId('use-alpha'))
@@ -220,7 +220,7 @@ describe('Alpha', () => {
     expect(go).not.toHaveBeenCalled()
     fireEvent.click(screen.getByTestId('use-alpha'))
     fireEvent.click(screen.getByTestId('alpha-warning-confirm'))
-    expect(go).toHaveBeenCalledWith('https://syntax-alpha.pages.dev/')
+    await vi.waitFor(() => expect(go).toHaveBeenCalledWith('https://syntax-alpha.pages.dev/'), { timeout: 30_000 })
     expect(localStorage.getItem(CHANNEL_PREFERENCE_KEY)).toBeNull()
   })
 

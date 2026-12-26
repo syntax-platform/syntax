@@ -49,7 +49,7 @@ const LONGEST_ID = 64
 
 const fits = (id: string) => id.length <= LONGEST_ID
 
-function localWork() {
+export function localWork() {
   const { progress, activity, firstLessonDay, clearedCourses } = readUnifiedCourseState()
   const outProgress: Record<string, {
     completedLessonIds: string[]
@@ -84,7 +84,7 @@ function localWork() {
   }
 }
 
-function localPreferences() {
+export function localPreferences() {
   const { logoClickTarget, showSema, semaShape, semaTail, semaExpression } = loadSitePrefs()
   return {
     theme: readColorModePreference(),

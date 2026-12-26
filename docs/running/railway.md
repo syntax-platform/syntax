@@ -33,7 +33,7 @@ Set these variables per environment on the `syntax-server` service:
 | `CLERK_JWT_KEY` | Clerk instance JWKS public key in PEM format |
 | `SYNTAX_SERVER_URL` | Public server URL for this environment (`https://syntax-server-beta.up.railway.app` or `https://syntax-server-production.up.railway.app`, or the custom domain once bound) |
 | `SYNTAX_SITE_URL` | The app for this environment: `https://syntax-alpha.pages.dev` for `beta`, `https://app.syntax1.one` for `production` |
-| `SYNTAX_ORIGINS` | Comma-separated browser origins the server answers, with no trailing slash, such as `https://app.syntax1.one,https://beta.syntax1.one` |
+| `SYNTAX_ORIGINS` | Comma-separated browser origins the server answers, with no trailing slash, such as `https://app.syntax1.one,https://beta.syntax1.one`. Alpha's server also names these two, because they copy a person's courses to it. Never name Alpha's address on `production`: Alpha must not reach real work |
 | `SYNTAX_ADMIN_USER_IDS` | Comma-separated Clerk user ids of Syntax's owners, who see [the portal](admin.md) |
 | `SYNTAX_ADMIN_URL` | `production` only: where the admin system is on the private network, `http://syntax-admin.railway.internal:8080`. Left out, nobody can run Syntax from inside it |
 | `SYNTAX_RATE_LIMIT_MAX` | Optional requests per IP per minute (default `240`, `0` disables) |

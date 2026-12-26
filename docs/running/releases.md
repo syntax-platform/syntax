@@ -14,7 +14,7 @@ Every change goes to **Alpha** in minutes. Once a day, an Alpha that a robot cou
 | Website | `syntax-alpha.pages.dev` | `beta.syntax1.one`, and while Stable is closed also `app.syntax1.one` and `syntax1.one` | `app.syntax1.one` and `syntax1.one` |
 | Course server | Railway `beta` (`api-beta.syntax1.one`), which follows `main` | Railway `production` (`api.syntax1.one`), which follows the branch `stable` | The same as Beta |
 
-Alpha has a server, a database and courses of its own, so nothing that breaks there can reach real work. Beta and Stable share one server, so an account, its courses, progress and AI connections are the same on both. People open Alpha with the small button in **Settings, About**, after a warning. It is never remembered as the place Syntax opens.
+Alpha has a server, a database and courses of its own, so nothing that breaks there can reach real work. Beta and Stable share one server, so an account, its courses, progress and AI connections are the same on both. People open Alpha with the small button in **Settings, About**, after a warning, and the site they are on first copies their courses, Library and progress there (`src/site/core/sync/copyToAlpha.ts`). The copy goes one way: Alpha can never read or write the real ones. It is never remembered as the place Syntax opens.
 
 A design that is still being tried is a Lab with a `rollout` stage in `src/site/core/labs.ts`.
 
