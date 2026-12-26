@@ -87,11 +87,12 @@ describe('graphs as an AI sends them', () => {
   })
 
   it.each<[string, string[], number, number]>([
-    ['small ones', parabolas, 5, 5], ['waves', ['sin(x)', 'cos(x)'], 5, 5], ['one that turns lower', ['x^2 - 9', 'x^2 + 9', '(x - 9)^2', '9 - x^2'], 10, 10], ['steep lines', ['20x + 50', '50x + 20', '50 - 20x', '20x'], 5, 100],
+    ['small ones', parabolas, 5, 5], ['waves', ['sin(x)', 'cos(x)'], 5, 5], ['one that turns lower', ['x^2 - 9', 'x^2 + 9', '(x - 9)^2', '9 - x^2'], 10, 20], ['steep lines', ['20x + 50', '50x + 20', '50 - 20x', '20x'], 5, 100],
   ])('finds the paper for %s', (_, graphs, x, y) => expect(taken(sent(graphs)).axes).toEqual({ x: { min: -x, max: x }, y: { min: -y, max: y } }))
 
-  it('keeps the side that is given, and starts at nothing where that is all there is', () => {
-    expect(taken(sent(['30x', '100 + 10x'], { axes: { x: { min: 0, max: 10 } } })).axes).toEqual({ x: { min: 0, max: 10 }, y: { min: 0, max: 200 } })
+  it('keeps the side that is given, and shows the right one to its end', () => {
+    const input = taken({ kind: 'choose-one', prompt: 'Which one is the price?', why: 'So.', x: { min: 0, max: 5 }, choices: [{ graph: '50x + 20' }, { graph: '20x + 50', right: true }] })
+    expect(input.axes).toEqual({ x: { min: 0, max: 5 }, y: { min: 0, max: 200 } })
   })
 
   it('writes a label again that tells nothing, gives the answer away or has gone stale, and keeps an author\'s', () => {

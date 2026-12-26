@@ -120,8 +120,18 @@ function paperFor(input: GraphChoices): GraphChoices['axes'] {
     return x.min >= 0 && !up ? [{ x, y: { min: 0, max: high } }, { x, y }] : [{ x, y }]
   }).filter(axes => !graphsTrouble({ ...input, axes }))
   const landmarks = graphsOf({ ...input, axes: { ...input.axes, x: across ?? { min: -10, max: 10 } } })?.flatMap(landmarksOf) ?? []
+  // Hours, or things sold: the right one is seen to the end of what is asked about.
+  const right = across && across.min >= 0 ? graphsOf(input)?.[input.choices.findIndex((choice: Loose) => choice.right === true || (choice.id !== undefined && choice.id === input.answer))] : undefined
+  const ends = right && across ? [across.min, across.max].map(curveOf(right)).filter(Number.isFinite) : []
   const inside = (value: number, { min, max }: Range) => value === min && !min || Math.min(value - min, max - value) >= (max - min) * 0.05
-  return papers.find(({ x, y }) => landmarks.every(([at, height]) => inside(at, x) && inside(height, y))) ?? papers[0] ?? input.axes
+  /** A curve with only its tip on the paper is there, and still cannot be judged. */
+  const wide = (paper: Required<NonNullable<GraphChoices['axes']>>) => graphsOf({ ...input, axes: paper })!.every(graph => {
+    const f = curveOf(graph)
+    const { x, y } = graph
+    return Array.from({ length: 101 }, (_, i) => f(x.min + ((x.max - x.min) * i) / 100)).filter(up => up >= y.min && up <= y.max).length >= 15
+  })
+  const shown = papers.filter(wide)
+  return (shown.length ? shown : papers).find(({ x, y }) => landmarks.every(([at, height]) => inside(at, x) && inside(height, y)) && ends.every(height => inside(height, y))) ?? shown[0] ?? papers[0] ?? input.axes
 }
 
 /** How a graph looks, for whoever has it read aloud: places it goes through, whole ones where there are any, and where

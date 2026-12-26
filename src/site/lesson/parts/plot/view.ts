@@ -43,6 +43,8 @@ const ON_SMALL = 8
 const SMALL = 300
 /** One of several graphs to choose from on a phone: numbers that lie over its curve would hide it. */
 export const isLow = ({ small, height }: Pick<View, 'small' | 'height'>) => !!small && height < 200
+/** Under one of several graphs there is only the room its numbers need, where they stand below the paper. */
+export const smallFoot = (y: Range, sheet?: Sheet) => (y.min >= 0 ? (sheet?.text ?? 16) + 14 : 2)
 export const isSmall = ({ height }: { height: number }) => height < SMALL
 
 /** A sheet this wide is a computer's. On a narrower one, this much stays free at each side. */
@@ -164,8 +166,10 @@ export function rulesOf(view: View) {
   const { x, y, scale, text, figure, small } = view
   if ((figure || small) && Math.abs(scale[0] - scale[1]) < 0.01) {
     const reach = Math.max(x.max - x.min, y.max - y.min)
-    const step = scale[0] >= 10 ? 1 : 2
     const named = (small ? [1, 2, 4, 10, 20] : [1, 2, 5, 10, 20]).find(size => size >= (reach > 9 ? 2 : 1) && size * scale[0] >= Math.max(letters(x), letters(y)) * countSize(view) * 0.58 + 8) ?? 50
+    // A far-reaching paper of a small graph is ruled by halves of its numbers, or its marks stand as close as on a ruler.
+    const counts = scale[0] >= 10 && (!small || y.max - y.min <= FEW)
+    const step = counts ? 1 : !small ? 2 : (named / 2) * scale[0] >= 12 ? named / 2 : named
     const ruled = (range: Range) => ({ step, lines: stepsBetween(range.min, range.max, step), numbered: stepsBetween(range.min, range.max, named).filter(line => line !== 0) })
     return { across: ruled(x), up: ruled(y) }
   }
