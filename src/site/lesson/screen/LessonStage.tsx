@@ -3,6 +3,7 @@
 // `gone`: it stays as it was and fades.
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useFittedPage, type Sides } from './fit'
+import type { QuestionSide } from '../../settings/settingsModel'
 import { pageArrives, pageLeaves, showAnswers, useRestingHeight } from './moves'
 import { ReplyRuler, type NoteWords } from './Note'
 
@@ -20,8 +21,8 @@ export interface LessonStageProps {
   replies?: readonly NoteWords[]
   /** The passage it is about stands open at its left. */
   beside?: boolean
-  /** Question on the Left. */
-  left?: boolean
+  /** Where its question is wanted. */
+  side?: QuestionSide
   onSides?(sides: Sides): void
   end?: CSSProperties
   onRest(height: number): void
@@ -31,12 +32,12 @@ export interface LessonStageProps {
 
 const NONE: readonly NoteWords[] = []
 
-export function LessonStage({ stand, height, arrives, said, replies = NONE, beside, left, onSides, end, onRest, onGone, children }: LessonStageProps) {
+export function LessonStage({ stand, height, arrives, said, replies = NONE, beside, side, onSides, end, onRest, onGone, children }: LessonStageProps) {
   const stage = useRef<HTMLDivElement>(null)
   const column = useRef<HTMLDivElement>(null)
   const here = stand === 'here'
 
-  useFittedPage(stage, column, stand, left, onSides)
+  useFittedPage(stage, column, stand, side, onSides)
 
   // What moves when a page is new waits for the page to be seen.
   const waiting = useRef<Animation[]>([])
