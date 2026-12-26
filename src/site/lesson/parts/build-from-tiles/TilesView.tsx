@@ -1,6 +1,6 @@
 // Build an answer from tiles: how it is drawn. The rules are in declaration.ts, and how a tile is picked up and
 // put down is core/useTiles; nothing here decides anything.
-import { memo, useMemo } from 'react'
+import { memo, useMemo, useRef } from 'react'
 import { isSettled } from '@syntax-platform/course/parts/core/contract'
 import { Cross, Tick } from '../core/Marks'
 import { Tex } from '../core/Rich'
@@ -10,6 +10,7 @@ import type { ViewProps } from '../core/view'
 import { canComeTo, comesTo, entryOf, says, shapeOf, tileId } from '@syntax-platform/course/parts/build-from-tiles/declaration'
 import type { BuildFromTilesInput, TilesState } from '@syntax-platform/course/parts/build-from-tiles/declaration'
 import { wrapGroups } from './line-breaks'
+import { useOneLine } from './oneLine'
 
 type Q = BuildFromTilesInput
 
@@ -27,6 +28,8 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
   const shape = useMemo(() => shapeOf(q.line, q.equalTo ?? null), [q.line, q.equalTo])
   const sorts = useMemo(() => [...new Set(q.tiles)], [q.tiles])
   const groups = useMemo(() => wrapGroups(shape.fixed), [shape])
+  const line = useRef<HTMLDivElement>(null)
+  useOneLine(line, groups)
   const n = shape.spaces
   const locked = isSettled(standing) || standing === 'checking'
   const mark = standing === 'right' ? 'right' : standing === 'wrong-retry' || standing === 'wrong-final' ? 'wrong' : standing === 'shown' ? 'answer' : entryOf(q, state).at === 'tried' ? 'tried' : 'none'
@@ -54,7 +57,7 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
         The line{MARK_WORDS[mark]}: {lineInWords}. {locked ? '' : 'Press a tile to put it in the next empty space. Press a space to choose it, or to take its tile out. On a tile in the line, the arrow keys move it.'}
       </p>
 
-      <div className="sx-tiles-line" role="group" aria-label="The line">
+      <div ref={line} className="sx-tiles-line" role="group" aria-label="The line">
         {/* Right and wrong are never told by colour alone: the line carries a tick or a cross as well. */}
         {(mark === 'right' || mark === 'answer' || mark === 'wrong') && <span className="sx-tiles-mark" aria-hidden="true">{mark === 'wrong' ? <Cross /> : <Tick />}</span>}
         {/* Each group stays together when the line wraps: the line breaks before a sign, never between a space and what it multiplies. */}

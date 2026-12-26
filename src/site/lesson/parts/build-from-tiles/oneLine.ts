@@ -1,0 +1,41 @@
+// A line of maths stays on one row: first its parts stand closer, then it is set smaller. Only a line that is still too
+// long folds, and then at its full size.
+import { useLayoutEffect, type RefObject } from 'react'
+
+const SMALLER = [1, 0.95, 0.9, 0.85]
+
+function keepOnOneLine(line: HTMLElement): void {
+  line.removeAttribute('data-close')
+  // Read first: laid out on one row, a line that is too long pushes its own card wider.
+  const card = line.clientWidth
+  const fits = () => {
+    const { paddingLeft, paddingRight } = getComputedStyle(line)
+    const steps = [...line.querySelectorAll<HTMLElement>(':scope > .sx-tiles-step')]
+    const wide = steps.reduce((sum, step) => sum + step.offsetWidth + 2 * parseFloat(getComputedStyle(step).marginLeft), 0)
+    return wide <= card - parseFloat(paddingLeft) - parseFloat(paddingRight)
+  }
+  line.setAttribute('data-measuring', '')
+  if (!fits()) {
+    line.setAttribute('data-close', '')
+    const size = SMALLER.find(one => {
+      line.style.setProperty('--smaller', String(one))
+      return fits()
+    })
+    if (!size) line.removeAttribute('data-close')
+  }
+  line.removeAttribute('data-measuring')
+}
+
+/** `says` is what the line is made of. What the learner puts in it changes nothing, as every space has its full width. */
+export function useOneLine(line: RefObject<HTMLElement | null>, says: unknown): void {
+  useLayoutEffect(() => {
+    const el = line.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const keep = () => keepOnOneLine(el)
+    keep()
+    const watch = new ResizeObserver(keep)
+    watch.observe(el)
+    for (const part of el.querySelectorAll('.sx-tiles-fixed')) watch.observe(part)
+    return () => watch.disconnect()
+  }, [line, says])
+}
