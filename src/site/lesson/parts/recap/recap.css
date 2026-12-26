@@ -15,3 +15,6 @@
 .sx-recap [data-line] { font-weight: 500; }
 .sx-recap + .sx-page-title { margin-top: 10px; }
 @media (max-width: 639px) and (max-height: 640px) { .sx-recap { gap: 4px; padding: 11px 16px 12px; } }
+/* Beside its picture a title has a row of its own, so that the words follow it and the last row is the one that is empty. */
+.sx-lesson-column .sx-lesson-group:not(.sx-one):has(> .sx-recap + .sx-page-title) { grid-template-rows: auto auto minmax(0, 1fr); }
+.sx-lesson-column .sx-lesson-group:not(.sx-one):has(> .sx-recap + .sx-page-title) > .sx-lesson-view { grid-row-end: 4; }
