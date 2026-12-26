@@ -101,3 +101,21 @@ test('a wrong worth for x tips the scale', () => {
   const lean = (said: number) => { const { container } = render(<DrawingFigure picture={figureOf('again')} said={said} look="again" />); return container.querySelector<HTMLElement>('.d-balance')!.dataset.lean }
   expect([lean(10), lean(6), lean(3)]).toEqual(['-1', '0', '1'])
 })
+
+test('the hand of a clock turns the short way to the answer, and back when it is tried again', () => {
+  const picture = Drawing.parse({ type: 'drawing', says: 'A clock.', draw: [{ type: 'dial', numbers: 12, hand: 'if(checked, answer, 10)', was: 10 }] })
+  const turned = () => [...document.querySelectorAll<SVGElement>('.d-hand')].map(hand => hand.style.transform)
+  const { rerender } = render(<DrawingFigure picture={picture} said={null} look="asking" />)
+  expect(turned()).toEqual(['rotate(300deg)', 'rotate(300deg)'])
+  rerender(<DrawingFigure picture={picture} said={2} look="right" />)
+  expect(turned()).toEqual(['rotate(300deg)', 'rotate(420deg)'])
+  rerender(<DrawingFigure picture={picture} said={null} look="asking" />)
+  expect(turned()).toEqual(['rotate(300deg)', 'rotate(300deg)'])
+  expect([...document.querySelectorAll('.d-dialnumber')].map(one => one.textContent)).toEqual(Array.from({ length: 12 }, (_, i) => `${i + 1}`))
+})
+
+test('what stands inside a square of a grid is not measured from the edge', () => {
+  show(WRITTEN['d-robot'])
+  expect(document.querySelectorAll('.d-now')).toHaveLength(0)
+  expect(screen.getByRole('slider')).toBeTruthy()
+})

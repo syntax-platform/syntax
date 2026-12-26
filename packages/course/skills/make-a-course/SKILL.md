@@ -65,7 +65,7 @@ A lesson is 7 to 9 pages:
 
 On every page:
 
-- **The question is one sentence that needs nothing above it:** "What does a 12-hour clock show 4 hours after 10?" Its other facts, and what a new word means, are in a figure or on the page before. If not, take another case. At most one short sentence leads in, as for a new sign: "`>=` means that much or more. How do you make 20 free?"
+- **A question is one to three short sentences, under 30 words, what is asked last:** "A toaster heats only with its plug in and its lever down. The plug is in and the lever is up. Does it heat?" One fact in each, none inside the question with "if" or "when". Leave out mood, and what the picture shows. A new word's meaning comes first.
 - `why`, after a right answer, in 25 words at most: why it came out so, not what they did. "Both are half, but the cut is half of a bigger number." A sum has a step on each line.
 - A wrong choice is what somebody who half understands would say. Its `hint` says what their answer did, never the right one: "You counted the 5 too. Is 5 less than 5?" Never only a question. Where they type or fill in, `mistakes` does the same.
 - A rule says when it holds: "when every side is as likely". Before "all", "always", "never" or "nothing", try an odd case.

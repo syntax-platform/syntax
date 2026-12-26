@@ -1,9 +1,9 @@
 // One answer a learner presses. Every kind that offers answers to press draws them with this, so a
 // chosen, right, not yet or shown answer looks the same in every question. The material is the
 // raised tile of ui/key (`sx-key-tile`); this file only says which state it is in, in words too.
-import { useId, type CSSProperties, type ReactNode } from 'react'
-import { isFraction, stacked } from './fractions'
-import { keepNumbers, Rich } from './Rich'
+import { useId, type ReactNode } from 'react'
+import { isFraction } from './fractions'
+import { Rich } from './Rich'
 import { Sign } from './Sign'
 import './answer-tile.css'
 import { OpenAnswer, type LongAnswers } from './LongAnswers'
@@ -34,34 +34,12 @@ export function lineOf(label: string): number {
   const long = [...drawn(label)].reduce((sum, letter) => sum + (maths && /[-=+<>]/.test(letter) ? 2.2 : label.includes('`') ? 1.1 : WIDE.test(letter) ? 1.45 : NARROW.test(letter) ? 0.6 : 1), 0)
   return Math.max(1, Math.round(long * 10) / 10)
 }
-/** Up to here an answer stands on one line on a phone too, so that none in a row has two. */
-const ONE_LINE = 12
-/** From here four in a row, or two in a row on a phone, would be too small to read. */
-const ROOMY = 13
-/** One formula, one line of code, or a number with its unit. It is never broken over two lines. */
-const PIECE = /^(?:\$[^$]+\$|`[^`\n]+`|[-\u2212]?[\d.,]+ ?\S+)$/
-
-/** Two, three or four short answers are big cards, side by side. More, or longer ones, make a list. */
-function cards(choices: readonly { label: string }[]): 'two' | 'three' | undefined {
-  if (choices.length > 4 || choices.some(choice => plain(choice.label).length > 14)) return undefined
-  return choices.length === 3 ? 'three' : 'two'
-}
-
-/** What the box round the answers is given: whether they are cards, with the length of the longest word, so a phone can
- *  draw them as large as that word allows and never break it. In a list, whether all are short enough for the middle line. */
-export function pairing(choices: readonly { label: string }[], view = false): { 'data-pair'?: 'two' | 'three'; 'data-rows'?: number; 'data-tiny'?: true; 'data-under'?: true; 'data-code'?: true; 'data-tall'?: true; 'data-middle'?: true; style?: CSSProperties } {
-  const pair = cards(choices)
-  if (!pair) {
-    const style = { '--rows': choices.length } as CSSProperties
-    return choices.every(({ label }) => drawn(label).length <= 34 && !label.includes('`')) ? { 'data-middle': true, style } : { style }
-  }
-  const letters = Math.max(...choices.map(choice => lineOf(choice.label)))
-  const pieces = choices.some(choice => PIECE.test(choice.label.trim()))
-  const longest = pieces || letters <= ONE_LINE ? letters : Math.max(1, ...choices.flatMap(choice => keepNumbers(drawn(choice.label)).split(/[ \n]+/)).map(lineOf))
-  const code = choices.some(choice => choice.label.includes('`'))
-  // Under a picture all stand in one row while they can be read there, and by themselves four stand two and two.
-  const across = choices.length === 4 && (!view || letters > ROOMY) ? 2 : choices.length
-  return { 'data-pair': pair, 'data-rows': choices.length / across, 'data-tiny': choices.every(choice => drawn(choice.label).length <= 4) || undefined, 'data-under': (pieces && letters > ROOMY) || undefined, 'data-code': code || undefined, 'data-tall': stacked(choices.map(choice => choice.label)).some(label => label.includes('\\frac')) || undefined, style: { '--across': across, '--longest': longest, '--letters': letters } as CSSProperties }
+/** How many answers stand side by side: two where the longest fits in half the width of a phone, three where there are
+ *  three and it fits in a third, and else one under the other. `lead` is the room a sign before the words takes. */
+export function inRow(choices: readonly { label: string }[], lead = 0): 1 | 2 | 3 {
+  const longest = Math.max(...choices.map(choice => lineOf(choice.label))) + lead
+  if (choices.length === 3) return longest <= 7 ? 3 : 1
+  return choices.length % 2 === 0 && longest <= 13 ? 2 : 1
 }
 
 export interface AnswerTileProps {

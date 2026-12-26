@@ -359,4 +359,29 @@ export const WRITTEN: Written = {
     wrong: [{ say: 'With i at {i}, total is {i * (i + 1) / 2}.' }],
     why: 'Each run adds the next i: 1 + 2 + 3 + 4 = 10.',
   },
+  'd-clock': {
+    prompt: 'It is 10. Turn the hand 5 hours on.',
+    picture: { says: 'A clock. Its hand is at 10, and can be turned.', values: { h: { from: 1, to: 12, start: 10, name: 'Hour' } }, draw: [{ type: 'dial', numbers: 12, hand: 'h', was: 10, hold: 'h' }] },
+    goal: 'h = 3',
+    wrong: [{ if: 'h = 5', say: 'That is the 5 itself. Start at 10 and go on 5.' }, { say: 'From 10, count 11, 12, 1 and on until you have gone 5.' }],
+    why: 'After 12 the clock starts again at 1.\n10 + 5 − 12 = 3',
+  },
+  'd-fives': {
+    prompt: 'Count on 7 from 0. Where do you stop?',
+    picture: { says: 'A ring with the numbers 0 to 4, and a hand at 0 that can be turned.', values: { n: { from: 0, to: 4, name: 'Place' } }, draw: [{ type: 'dial', numbers: 5, first: 0, hand: 'n', hold: 'n' }] },
+    goal: 'n = 2',
+    wrong: [{ say: 'Five steps bring you back to 0. There are 2 more.' }],
+    why: 'Once round is 5, and 2 are left.',
+  },
+  'd-robot': {
+    prompt: 'Bring the robot to the ball.',
+    picture: {
+      says: 'A grid of 6 by 4 squares. A robot stands in the lower left square, a ball in the fifth square of the third line.',
+      values: { x: { from: 1, to: 6, start: 1, name: 'Across' }, y: { from: 1, to: 4, start: 1, name: 'Up' } },
+      draw: [{ type: 'grid', from: [0, 0], to: [6, 4] }, { type: 'thing', what: 'ball', at: [4.5, 2.5], size: 0.8, color: 'pink' }, { type: 'thing', what: 'robot', at: ['x - 0.5', 'y - 0.5'], size: 0.8, hold: ['x', 'y'] }],
+    },
+    goal: 'x = 5 and y = 3',
+    wrong: [{ if: 'x != 5', say: 'Count the squares across. The ball is in the fifth.' }, { say: 'Count the squares up. The ball is in the third.' }],
+    why: 'From its square it goes 4 to the right and 2 up.',
+  },
 }

@@ -5,6 +5,7 @@ import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 const OUT = 'cubic-bezier(.2,.8,.2,1)'
 /** Room between the lowest answer and the shelf after a check. */
 const CLEAR = 12
+const CLOSE = 8
 
 /** The old page fades where it stood, so the new one can be there at once. */
 export function pageLeaves(stage: HTMLElement | null, gone: () => void): (() => void) | undefined {
@@ -51,12 +52,21 @@ export function useHeldPlace(column: RefObject<HTMLElement | null>, seen: boolea
   }, [column, seen, resting, onRest])
 }
 
-/** Scrolls the page until all that is handled (`sx-part`) is clear of the shelf. Returns a way to stop. */
+/** Keys and tiles that are checked have done their work, so a reply may lie over them. */
+export const USED = '.sx-pad, .sx-tiles-tray'
+
+/** Scrolls the page until every answer is clear of the shelf. Returns a way to stop. */
 export function showAnswers(stage: HTMLElement | null, column: HTMLElement | null): (() => void) | undefined {
   const parts = column?.querySelectorAll('.sx-page-choices, .sx-part') ?? []
   if (!stage || !parts.length) return
-  const hidden = Math.max(...[...parts].map(part => part.getBoundingClientRect().bottom)) + CLEAR - stage.getBoundingClientRect().bottom
-  if (hidden <= 0) return
+  const lowest = (part: Element) => {
+    const used = part.querySelector<HTMLElement>(USED)
+    // Solve the clues takes its empty tray away, and what stands under it is used up as well.
+    return used?.offsetHeight ? used.getBoundingClientRect().top : (used?.previousElementSibling ?? part).getBoundingClientRect().bottom + CLEAR
+  }
+  const hidden = Math.max(...[...parts].map(lowest)) - stage.getBoundingClientRect().bottom
+  // An answer that only stands a little close to the shelf is not worth a movement.
+  if (hidden <= CLOSE) return
   const from = stage.scrollTop
   if (prefersReducedMotion()) {
     stage.scrollTop = from + hidden

@@ -14,7 +14,7 @@
    may follow the window's height. */
 .sx-player .sx-lesson-frame { flex-direction: column; margin: 0; border: 0; border-radius: 0; overflow: visible; }
 .sx-player .sx-lesson-stage { display: block; min-height: calc(var(--held, 0px) + 36px); padding: 20px var(--side) 16px; overflow: visible; }
-.sx-player .sx-lesson-column, .sx-player .sx-lesson-column:has([data-figure]) { max-width: var(--lesson-w); margin: 0 auto; padding: 0; }
+.sx-player .sx-lesson-column { max-width: var(--lesson-w); margin: 0 auto; padding: 0; }
 .sx-player .sx-lesson-column { --lesson-hold: 300px; }
 .sx-player .sx-lesson-page > :last-child { flex: none; }
 .sx-player .sx-lesson-shelf { width: auto; justify-content: flex-start; padding: 0 var(--side) 20px; overflow: visible; }

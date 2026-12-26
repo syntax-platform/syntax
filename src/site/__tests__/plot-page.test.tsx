@@ -34,12 +34,41 @@ describe('the plot page', () => {
     expect(action().getAttribute('aria-disabled')).toBe(null)
   })
 
+  it('checks with Enter once a point is chosen, and does not let go of the point', () => {
+    const course = lesson([{ id: 'p', kind: 'choose-points', input: builtInKinds().get('choose-points')!.example }])
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
+    const point = document.querySelector<HTMLButtonElement>('.sx-plot-pick')!
+    fireEvent.click(point)
+    point.focus()
+    expect(fireEvent.keyDown(point, { key: 'Enter' })).toBe(false)
+    expect(point.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('lesson-note').textContent).toBeTruthy()
+  })
+
   it('says what each axis measures, beside the plot and to a screen reader', () => {
     const named = { ...line, x: { min: -5, max: 5, label: 'Time in seconds' }, y: { min: -5, max: 5, label: 'Height in metres' } }
     const course = lesson([{ id: 'p', kind: 'plot', input: named }])
     render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
     expect([...document.querySelectorAll('.sx-plot-axis')].map(el => el.textContent)).toEqual(['Height in metres', 'Time in seconds'])
     expect(document.querySelector('.sx-plot-canvas')!.getAttribute('aria-label')).toContain('Across: Time in seconds. Up: Height in metres.')
+  })
+
+  it('gives one line no name, and names several under the graph', () => {
+    const shown = (curves: unknown[]) => {
+      const course = lesson([{ id: 'p', kind: 'plot', input: { ...line, curves } }])
+      render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
+      const figure = document.querySelector('.sx-plot-figure')!
+      const said = { plane: figure.querySelector('.sx-plot-labels')!.textContent, under: [...figure.querySelectorAll('.sx-plot-sheet ~ .sx-plot-key span')].map(el => el.textContent) }
+      cleanup()
+      return said
+    }
+    const mine = { name: 'f', formula: 'm*x + b', label: 'Your line' }
+    const alone = shown([mine])
+    expect(alone.plane).not.toContain('Your line')
+    expect(alone.under).toEqual([])
+    const both = shown([mine, { name: 'g', formula: '3 - x', label: 'Ben' }])
+    expect(both.plane).not.toMatch(/Your line|Ben/)
+    expect(both.under).toEqual(['Your line', 'Ben'])
   })
 
   it('a steep line stops at the edge of the plot', () => {

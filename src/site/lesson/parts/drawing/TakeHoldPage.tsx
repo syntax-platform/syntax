@@ -10,7 +10,7 @@ export function TakeHoldPage({ page, context }: { page: PageDoc; context: PageCo
   const { answer, setAnswer, cue } = context
   const look = LOOK_OF[answer.evaluation]
   return (
-    <div className="sx-draw-page">
+    <div className="sx-draw-page sx-lesson-group">
       <Question text={input.prompt} />
       <div className="sx-lesson-view sx-part">
         <DrawingView picture={input.picture} doing={(answer.value as Doing | undefined) ?? beginDoing(input.picture)} look={look} locked={look === 'right' || look === 'shown'}

@@ -35,11 +35,19 @@ it('keeps the paragraphs somebody wrote', () => {
   expect(parted('')).toEqual(['', '', ''])
 })
 
-it('puts nothing over the question: a short lead is part of it, and longer facts stand under it', () => {
-  expect(partedQuestion('It is 10 on a 12-hour clock. You wait 4 hours. What number does the clock show?')).toEqual({ large: 'It is 10 on a 12-hour clock. You wait 4 hours. What number does the clock show?', facts: '' })
-  expect(partedQuestion("Which day is Amir's now?", 'Amir is not on Monday.\n\nBea has Wednesday.')).toEqual({ large: "Amir is not on Monday. Bea has Wednesday. Which day is Amir's now?", facts: '' })
-  const long = 'A sundae is one flavor, one size, and one topping. There are 3 flavors, 2 sizes, and 4 toppings.'
-  expect(partedQuestion(`${long} How many different sundaes can you order?`, 'Every mix is allowed.')).toEqual({ large: 'How many different sundaes can you order?', facts: `Every mix is allowed.\n${long}` })
-  // What names the figure stays right over it.
-  expect(partedQuestion('Which row is wrong?', 'The table `orders`:')).toEqual({ large: 'Which row is wrong?', facts: 'The table `orders`:' })
+it('keeps the words in the order they were written', () => {
+  const clock = 'It is 10 on a 12-hour clock. You wait 4 hours. What number does the clock show?'
+  expect(partedQuestion(clock)).toEqual({ told: '', ask: clock, under: '' })
+  expect(partedQuestion("Which day is Amir's now?", 'Amir is not on Monday.\n\nBea has Wednesday.')).toEqual({ told: '', ask: "Amir is not on Monday. Bea has Wednesday. Which day is Amir's now?", under: '' })
+  const long = 'A sundae is one flavor, one size, and one topping. There are 3 flavors, 2 sizes, and 4 toppings. The shop is open every day, and nothing on its list has run out since Monday.'
+  expect(partedQuestion(`${long} How many different sundaes can you order?`, 'Every mix is allowed.')).toEqual({ told: `Every mix is allowed.\n${long}`, ask: 'How many different sundaes can you order?', under: '' })
+})
+
+it('keeps lines somebody wrote apart, unless they are few words', () => {
+  const clues = 'Ana came before Ben, and Ben came before Caro.\nDev came last, right after Caro.\nNobody shared a place.'
+  expect(partedQuestion('Who came second?', clues)).toEqual({ told: clues, ask: 'Who came second?', under: '' })
+})
+
+it('keeps what names a figure right over it', () => {
+  expect(partedQuestion('Which row is wrong?', 'The table `orders`:')).toEqual({ told: '', ask: 'Which row is wrong?', under: 'The table `orders`:' })
 })

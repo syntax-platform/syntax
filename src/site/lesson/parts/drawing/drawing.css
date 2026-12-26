@@ -1,11 +1,10 @@
 /* A drawing. Its lines, numbers and colours are the hand's (figures/hand.css). */
-.sx-draw-page { display: flex; flex-direction: column; gap: var(--lesson-between); }
 .sx-draw { --frame: var(--draw-frame, var(--draw-side, 3px)); position: relative; width: 100%; margin: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .sx-draw svg { display: block; overflow: visible; }
 :where(.sx-draw :is(path, line, circle, rect, polygon, polyline):not(.sx-grip *)) { fill: none; stroke: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .sx-draw .d-line { stroke: var(--c, var(--draw-ink)); stroke-width: var(--draw-line); }
 .sx-draw .d-frame { stroke: var(--c, var(--draw-ink)); stroke-width: var(--frame); }
-.sx-draw .d-grid { stroke: var(--draw-faint); stroke-width: var(--draw-grid); }
+.sx-draw .d-grid { stroke: color-mix(in srgb, var(--sx-ink-muted) 46%, var(--sx-bg)); stroke-width: var(--draw-grid); }
 .sx-draw .d-dash { stroke-dasharray: 7 8; }
 .sx-draw .d-soft { fill: var(--soft, var(--sx-tint-1)); }
 .sx-draw .d-full { fill: var(--c, var(--draw-ink)); }
@@ -77,6 +76,14 @@
 .sx-draw .d-tap { cursor: pointer; outline: none; }
 .sx-draw .d-tap:focus-visible > g > rect { stroke: var(--draw-one); stroke-width: 3px; }
 
+/* A dial. Its hand has a body, and turns to where the answer puts it. */
+.sx-draw .d-face { fill: var(--sx-bg); stroke: var(--draw-ink); stroke-width: var(--draw-line); }
+.sx-draw .d-dialmarks { stroke: var(--draw-ink); stroke-width: var(--frame); }
+.sx-draw .d-hand { fill: var(--c, var(--draw-ink)); stroke: var(--c, var(--draw-ink)); }
+.sx-draw .d-hand[data-was] { opacity: 0.5; }
+.sx-draw .d-hand:not([data-held]) { transition: transform 760ms cubic-bezier(0.4, 0, 0.15, 1), fill 200ms ease, stroke 200ms ease; }
+.sx-draw text.d-dialnumber { stroke: none; font-weight: 600; }
+
 /* The small objects. A body is what they are made of, and only what matters in them is coloured. */
 .sx-draw .d-body { fill: var(--draw-body, var(--sx-tint-2)); stroke: var(--c, var(--draw-ink)); stroke-width: var(--frame); }
 .sx-draw .d-solid { fill: var(--c, var(--draw-ink)); }
@@ -99,8 +106,6 @@
 .d-beside:has(> [data-type='row']) { align-items: flex-start; }
 /* Over words in parts, blocks stand close to what is said of them. */
 @media (max-width: 639px) { .sx-said > .sx-lesson-view:has(.d-block):not(:has(.d-scene)) { height: min(var(--lesson-told), 310px); } }
-/* Words under a picture on a page to read stand in its middle. */
-.sx-lesson-page[data-kind='text']:has(> .sx-lesson-view .sx-draw) .sx-page-text { align-items: center; margin-inline: auto; text-align: center; text-wrap: balance; }
 .d-turns { display: grid; width: 100%; justify-items: center; align-items: start; }
 .d-turns > * { grid-area: 1 / 1; }
 @container (max-width: 270px) { .d-beside .d-door { display: none; } }
@@ -229,9 +234,3 @@ button.d-tablecell i { position: absolute; inset: 0; border-radius: inherit; bac
 button.d-tablecell[aria-checked='true'] i { opacity: 1; transform: none; }
 button.d-tablecell:focus-visible { box-shadow: 0 0 0 3px var(--sx-bg), 0 0 0 6px var(--draw-one); }
 @media (max-width: 639px) { .d-sum { font-size: var(--draw-value); } .d-card:not(.d-shop) { padding: 10px 18px; } .d-card { line-height: 1.45; } .d-split { gap: 22px; } .d-sign { padding: 6px 10px 9px; } .d-front { margin: 0 8px; padding: 8px 10px 0; gap: 8px; } .d-prices { padding-bottom: 8px; } .d-door { width: 44px; height: 72px; } .d-beside .d-door { display: none; } .d-beside .d-prices p { gap: 6px; } }
-
-/* On a phone a picture may stand nearer to the edge than words do. */
-@media (max-width: 639px) { .sx-lesson-view .sx-draw { width: calc(100% + 20px); margin-inline: -10px; } .sx-draw-page .sx-lesson-view { height: min(var(--lesson-held), var(--tall, 600px)); } }
-
-/* A picture that is the question takes more of a wide window than one over answers. */
-@media (min-width: 1200px) and (min-height: 760px) { .sx-lesson-column:has(.sx-draw-page) { max-width: 1080px; } }

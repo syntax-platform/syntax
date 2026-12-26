@@ -38,6 +38,14 @@ const mark = ([x, y]: [number, number], l = 6, t = l, r = l, b = t): Mark => ({ 
 const wideOf = (text: string, size: number) => [...text].reduce((sum, letter) => sum + (/[ijlI.,'():;|! ]/.test(letter) ? 0.32 : /[mwMW]/.test(letter) ? 0.9 : 0.6), 0) * size
 export const STANDS = new Set(['person', 'weight', 'car', 'cup', 'house', 'tree'])
 
+export type Dial = Extract<Placed, { type: 'dial' }>
+export const MIDDLE: [number, number] = [0, 0]
+/** How much of the face its hand reaches over: less with a handle at its end, which must not cover the numbers. */
+export const handOf = ({ hold }: Pick<Dial, 'hold'>) => (hold ? 0.42 : 0.56)
+export const faceOf = (thing: Dial, worth: Worth) => Math.abs(amountOf(thing.r ?? 5, worth))
+/** How far round a number stands, in degrees from the top, with the clock. */
+export const turnedTo = ({ numbers }: Pick<Dial, 'numbers'>, number: number) => (number * 360) / numbers
+
 /** The places a thing reaches, with the room it needs there. */
 function marksOf({ thing, ground }: Laid, worth: Worth, look: Look): Mark[] {
   const at = (place: Place) => onGround(place, worth, ground)
@@ -57,6 +65,7 @@ function marksOf({ thing, ground }: Laid, worth: Worth, look: Look): Mark[] {
       return Array.from({ length: 9 }, (_, i) => (from + ((to - from) * i) / 8 + ground.turn) * RAD).map(turn => mark([x + far * Math.cos(turn), y + far * Math.sin(turn)], 4))
     }
     case 'circle': { const [x, y] = at(thing.at), r = Math.abs(amountOf(thing.r, worth)); return [mark([x - r, y]), mark([x + r, y], grip), mark([x, y - r], thing.name ? 44 : undefined), mark([x, y + r])] }
+    case 'dial': { const [x, y] = at(thing.at ?? MIDDLE), r = faceOf(thing, worth); return [mark([x - r, y]), mark([x + r, y]), mark([x, y - r], thing.name ? 44 : undefined), mark([x, y + r])] }
     case 'box': { const [x, y] = placeOf(thing.at, worth), [w, h] = [amountOf(thing.wide, worth), amountOf(thing.high, worth)]; return ([[x, y], [x + w, y], [x, y + h], [x + w, y + h]] as [number, number][]).map(corner => mark(at(corner), grip)) }
     case 'shape': return thing.places.map(place => mark(at(place)))
     case 'curve': {
@@ -136,6 +145,17 @@ export function frameOf(things: readonly Placed[], picture: Picture, w: number, 
   const dx = (w - left - right) / 2, dy = (tall + low + high) / 2
   return { scale, X: x => x * scale + dx, Y: y => dy - y * scale, toX: px => (px - dx) / scale, toY: py => (dy - py) / scale, left: left + dx, right: right + dx, top: dy - high, bottom: dy - low }
 }
+/** How a scene of these things is drawn at a width. */
+export function lookFor(things: readonly Placed[], w: number): Look {
+  const all = [...partsOf(things)]
+  return lookOf(w, all.some(thing => thing.type === 'ruler') && all.some(thing => thing.type !== 'thing' && 'hold' in thing && thing.hold))
+}
+
+/** The height a scene can use at a width. More would stand empty over and under it. */
+export function tallestOf(things: readonly Placed[], picture: Picture, w: number): number {
+  const { top, bottom } = frameOf(things, picture, w, 1e5, lookFor(things, w))
+  return Math.ceil(bottom - top)
+}
 /** Only the marks that can decide the scale: the outermost of each amount of room. */
 function hull(marks: Mark[]): Mark[] {
   const ends = new Set<Mark>()
@@ -158,6 +178,7 @@ export function endOf({ thing, ground }: Laid, picture: Picture, worth: Worth): 
   switch (thing.type) {
     case 'line': case 'arrow': return onGround(hold.length && !placeMoves(thing.to, moved) && placeMoves(thing.from, moved) ? thing.from : thing.to, worth, ground)
     case 'circle': { const [x, y] = placeOf(thing.at, worth); return onGround(moved(thing.r) ? [x + amountOf(thing.r, worth), y] : [x, y], worth, ground) }
+    case 'dial': { const [x, y] = placeOf(thing.at ?? MIDDLE, worth), turn = turnedTo(thing, amountOf(thing.hand, worth)) * RAD, far = faceOf(thing, worth) * handOf(thing); return onGround([x + far * Math.sin(turn), y + far * Math.cos(turn)], worth, ground) }
     case 'box': {
       const [x, y] = placeOf(thing.at, worth), [w, h] = [amountOf(thing.wide, worth), amountOf(thing.high, worth)]
       const [across, up] = [moved(thing.wide), moved(thing.high)]

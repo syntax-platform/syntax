@@ -158,9 +158,11 @@ export function MoveShapePage({ input, context }: { input: MoveShapeInput; conte
     const under = ({ text, x, y, anchor }: AxisNumber, shapes: readonly (readonly Place[])[]) => {
       const wide = text.length * size * 0.66 + 4
       const middle = anchor === 'end' ? x - wide / 2 + 2 : anchor === 'start' ? x + wide / 2 - 2 : x
-      return shapes.some(shape => [-0.5, 0, 0.5].some(across => [-0.25, 0.36, 0.85].some(up => [0, THICK + 2].some(side => lies([middle + across * wide, y - size * up - side], shape)))))
+      return shapes.some(shape => [-0.5, 0, 0.5].some(across => [-0.25, 0.36, 0.85].some(up => [0, THICK / 2, THICK + 2].some(side => lies([middle + across * wide, y - size * up - side], shape)))))
     }
-    const all = numbersOf(view).filter(({ key }) => view.x.max - view.x.min < 8 || Number(key.slice(1)) % 2 === 0)
+    const every = numbersOf(view)
+    const byOne = every.some(({ key }) => Math.abs(Number(key.slice(1))) === 1)
+    const all = every.filter(({ key }) => !byOne || view.x.max - view.x.min < 8 || Number(key.slice(1)) % 2 === 0)
     // The numbers across stand in one row, over the axis where the shapes leave them more room there. They stay in it.
     const settled = [goal, stopsOfShape(input.shape, given).at(-1)!].map(onPaper)
     const over = (one: AxisNumber) => (one.key[0] === 'x' ? { ...one, y: view.sy(0) - 13 } : one)

@@ -150,7 +150,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
   }
 
   return (
-    <div className="sx-order" data-testid="page-put-in-order" data-code={code ? '' : undefined} style={code ? { '--letters': Math.max(...code.lines.map(line => line.length)) } as CSSProperties : undefined}>
+    <div className="sx-order sx-lesson-group" data-testid="page-put-in-order" data-code={code ? '' : undefined} style={code ? { '--letters': Math.max(...code.lines.map(line => line.length)) } as CSSProperties : undefined}>
       <Question text={input.prompt} />
       {closed ? null : <p className="sx-page-said">On an item, the up and down arrow keys move it.</p>}
       <div className="sx-order-bed sx-part" data-holding={lifted ? '' : undefined} data-placing={picked ? '' : undefined}>
@@ -181,10 +181,10 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
                   onPointerDown={event => start(event, id)}
                   onKeyDown={event => onKeyDown(event, id)}
                 >
+                  <span className="sx-order-label" style={{ '--pushed': lines.get(id)?.spaces } as CSSProperties}><Rich text={lines.get(id)?.text ?? id} /></span>
                   <span className="sx-order-grip" aria-hidden="true">
                     <svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.7" /><circle cx="9" cy="4" r="1.7" /><circle cx="3" cy="10" r="1.7" /><circle cx="9" cy="10" r="1.7" /><circle cx="3" cy="16" r="1.7" /><circle cx="9" cy="16" r="1.7" /></svg>
                   </span>
-                  <span className="sx-order-label" style={{ '--pushed': lines.get(id)?.spaces } as CSSProperties}><Rich text={lines.get(id)?.text ?? id} /></span>
                 </button>
               </li>
             )

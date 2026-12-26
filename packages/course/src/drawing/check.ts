@@ -24,7 +24,7 @@ export const drawingFixes = {
 type Code = keyof typeof drawingFixes
 export interface Fault { path: (string | number)[]; code: Code; message: string; fix: string }
 
-const DRAWS_WITH: Record<string, true> = { from: true, to: true, at: true, r: true, wide: true, high: true, far: true, count: true, across: true, filled: true, arrow: true, value: true, angle: true, places: true, worth: true, y: true, hung: true }
+const DRAWS_WITH: Record<string, true> = { from: true, to: true, at: true, r: true, wide: true, high: true, far: true, count: true, across: true, filled: true, arrow: true, value: true, angle: true, places: true, worth: true, y: true, hung: true, hand: true, was: true }
 
 /** Every amount in a thing, with where it stands. */
 function* amountsIn(value: unknown, path: (string | number)[]): Generator<{ amount: Amount; path: (string | number)[] }> {

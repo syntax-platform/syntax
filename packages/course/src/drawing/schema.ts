@@ -29,7 +29,7 @@ const held = { hold: z.union([Name, z.tuple([Name, Name])]).optional().describe(
 const named = { name: Short.optional().describe('A few words or a letter written beside it. {n} writes a value.') }
 
 /** Something that stands at a place. */
-export const THINGS = ['lamp', 'eye', 'person', 'ball', 'weight', 'car', 'cup', 'coin', 'switch', 'sun', 'house', 'tree', 'magnet', 'drop', 'battery', 'heart'] as const
+export const THINGS = ['lamp', 'eye', 'person', 'ball', 'weight', 'car', 'cup', 'coin', 'switch', 'sun', 'house', 'tree', 'magnet', 'drop', 'battery', 'heart', 'robot'] as const
 export const PIECES = ['block', 'part', 'dot', 'ticket', 'coin', 'ball', 'person', 'lamp', 'drop', 'heart', 'cup', 'pane'] as const
 
 const Row = z.strictObject({
@@ -52,6 +52,10 @@ const base = [
   z.strictObject({ type: z.literal('arrow'), from: Place, to: Place, dashed: z.boolean().optional(), ...held, ...named, ...shared }),
   z.strictObject({ type: z.literal('angle'), at: Place, from: Amount.describe('In degrees from the right, anticlockwise.'), to: Amount, far: Amount.optional().describe('How far out it is drawn. Best left out.'), quiet: z.boolean().optional().describe('True leaves its number out.'), ...named, ...shared }),
   z.strictObject({ type: z.literal('circle'), at: Place, r: Amount, parts: z.number().int().min(2).max(24).optional().describe('Cuts it into so many equal parts.'), filled: Amount.optional().describe('How many parts are coloured.'), tap: Name.optional().describe('Gives the parts to the learner to tap on and off, as in a row.'), ...held, ...named, ...shared }),
+  z.strictObject({ type: z.literal('dial'), at: Place.optional().describe('Left out, [0, 0].'), r: Amount.optional().describe('Left out, 5.'),
+    numbers: z.number().int().min(2).max(24).describe('How many stand round it: 12 on a clock.'), first: z.number().int().min(-99).max(99).default(1).describe('The least of them, 1 when left out. With 0, the 0 stands at the top.'),
+    hand: Amount.describe('The number it points at. "if(checked, answer, 10)" turns to the answer.'), was: Amount.optional().describe('A second, pale hand: where it stood before.'), ...held, ...named, ...shared })
+    .describe('A clock, or any ring of numbers with a hand.'),
   z.strictObject({ type: z.literal('box'), at: Place.describe('Its lower left corner.'), wide: Amount, high: Amount, ...held, ...named, ...shared }),
   z.strictObject({ type: z.literal('shape'), places: z.array(Place).min(3).max(12), ...named, ...shared }),
   z.strictObject({ type: z.literal('curve'), y: Formula.describe('A formula of x: "3 * sin(6 * x)". Angles are in degrees.'), from: Amount, to: Amount, dashed: z.boolean().optional(), filled: z.boolean().optional(), ...named, ...shared }),

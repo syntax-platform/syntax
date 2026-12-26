@@ -162,10 +162,10 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
 
   const line = starting ? first : frame && !over ? frame.line : null
   return (
-    <div ref={root} className="sx-run" data-testid="page-run-code" data-judged={judged ? evaluation : undefined}>
+    <div ref={root} className="sx-run sx-part" data-testid="page-run-code" data-judged={judged ? evaluation : undefined}>
       <Question text={input.prompt} />
       <Console
-        output={<Output open={!!seen || starting || judged} printed={printed} wanted={over && !playing ? seen!.wanted : null}
+        output={<Output open printed={printed} wanted={over && !playing ? seen!.wanted : null}
           said={seen || starting || !judged ? null : failed ? 'The program could not run. Check your connection and try again.' : 'Run it to see what it prints'}
           onLine={canStep && !playing ? line => goTo(frames.findIndex(one => one.printed.length > line)) : undefined} />}
         keys={judged || moving

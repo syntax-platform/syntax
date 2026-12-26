@@ -1,20 +1,25 @@
 // A page is as large as its room lets it be, and the tallest reply it can give has its place kept free from the start, so
-// nothing moves when one comes. On a phone the words are one size on every page (lesson.css), and what is pressed, dragged
-// or looked at grows as far as there is room. On a computer it starts at its full size and gives way only when it must.
+// nothing moves when one comes. What is pressed and dragged is as large as it can be (--fit), and a picture then takes all
+// that is left (--high). The page is one group, and what room it leaves goes round it (--over-group).
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Stand } from './LessonStage'
+import { USED } from './moves'
 
 const PHONE = '(max-width: 639px)'
 /** A phone on its side has its reply beside the page, where it takes no room from it. */
 const REPLY_BESIDE = '(min-width: 640px) and (max-height: 500px)'
+/** Room for a picture beside the words. */
+const WIDE = '(min-width: 1000px) and (min-height: 501px)'
+const LEAST_PICTURE = 240
+/** The share of the free room that stands over the group: a little less than under it. */
+const OVER = 0.42
 const STEPS = 8
+/** A phone page that is too full at its least size is drawn together this much further (--tight). */
+const TIGHT = 10
 /** What a reply is given on a page that is too full for any: its title and a line. The rest of it scrolls. */
 const LEAST_SAID = 62
 /** What the bar, the frame and a reply of one line take from a computer's window, where sizes.css does not say. */
 const TAKEN = 374
-/** More lines than this are a passage to read, so they are set as reading text is. */
-const QUESTION_LINES = 6
-const LEAST_PLANE = 200
 
 const padded = (el: HTMLElement) => {
   const { paddingTop, paddingBottom } = getComputedStyle(el)
@@ -28,27 +33,17 @@ function measureReply(stage: HTMLElement) {
   return { silent: silent.offsetHeight, more: Math.max(...notes.map(note => note.offsetHeight)) - silent.offsetHeight, padding: padded(notes[0]!) }
 }
 
-function markLongQuestions(column: HTMLElement): void {
-  const questions = [...column.querySelectorAll<HTMLElement>('.sx-page-prompt')]
-  for (const question of questions) {
-    if (question.hasAttribute('data-long')) delete question.dataset.long
-  }
-  const long = questions.map(question => question.clientHeight > parseFloat(getComputedStyle(question).lineHeight) * (QUESTION_LINES + 0.5))
-  questions.forEach((question, i) => {
-    if (long[i]) question.dataset.long = ''
-  })
-}
-
 /** Gives what is in the page its size. Returns how tall a reply's words may be, or null when it has none. */
-function fitPage(stage: HTMLElement, column: HTMLElement): number | null {
+function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines = 0): number | null {
+  column.toggleAttribute('data-beside', beside)
+  if (lines) column.setAttribute('data-full', String(lines))
+  else column.removeAttribute('data-full')
+  column.style.setProperty('--lines', String(lines))
   const { style } = column
   const phone = matchMedia(PHONE).matches
-  if (phone) markLongQuestions(column)
   stage.style.removeProperty('--kept')
-  for (const name of ['--fit', '--taken', '--plane']) style.removeProperty(name)
+  for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group']) style.removeProperty(name)
   const reply = measureReply(stage)
-  const plane = phone ? null : column.querySelector<SVGSVGElement>('.sx-plot-canvas')
-  if (!phone && !reply && !plane) return null
 
   const note = stage.hasAttribute('data-said') ? stage.closest('.sx-lesson-frame')?.querySelector<HTMLElement>('.sx-lesson-shelf > .sx-lesson-note') : null
   /** The page's room while nothing is said, and what is left of it under the tallest reply. */
@@ -58,26 +53,21 @@ function fitPage(stage: HTMLElement, column: HTMLElement): number | null {
     const usual = parseFloat(getComputedStyle(column).getPropertyValue('--taken')) || TAKEN
     style.setProperty('--taken', `${Math.max(usual, window.innerHeight - room)}px`)
   }
-  style.setProperty('--drop', '0px')
-  style.minHeight = '0'
-  // Beside its question only what is written round the plane counts, and under it the whole page does.
-  const figure = plane?.closest<HTMLElement>('.sx-plot-figure')
-  const page = plane?.closest<HTMLElement>('.sx-plot-page')
-  const beside = page && getComputedStyle(page).display === 'grid'
+  const view = column.querySelector<HTMLElement>('.sx-lesson-view')
+  /** On a phone a picture gets the place of the reply, which lies over the used keys under it. */
+  const used = phone && (view || column.querySelector('.sx-page-read')) ? column.querySelector<HTMLElement>(USED) : null
+  const leftNow = () => Math.min(whole, room + (used?.offsetHeight ?? 0)) - column.offsetHeight
   const leftAt = (step: number) => {
-    style.setProperty('--fit', String(step))
-    if (plane && figure) {
-      const rest = (beside ? column.offsetHeight - page.offsetHeight + figure.offsetHeight : column.offsetHeight) - plane.getBoundingClientRect().height
-      style.setProperty('--plane', `${Math.max(LEAST_PLANE, Math.floor(room - rest))}px`)
-    }
-    return room - column.offsetHeight
+    style.setProperty('--fit', String(Math.max(0, step)))
+    if (phone) style.setProperty('--tight', String(Math.max(0, -step)))
+    return leftNow()
   }
   let step = STEPS
   let left = leftAt(STEPS)
   if (left < 0) {
-    let lo = 0
+    let lo = phone ? -TIGHT : 0
     let hi = STEPS - 1
-    step = 0
+    step = lo
     while (lo <= hi) {
       const mid = (lo + hi) >> 1
       if (leftAt(mid) >= 0) {
@@ -87,15 +77,30 @@ function fitPage(stage: HTMLElement, column: HTMLElement): number | null {
     }
     left = leftAt(step)
   }
-  style.minHeight = ''
-  style.setProperty('--drop', `${Math.max(0, Math.round(left))}px`)
+  // Drawn together and still too tall: what a program prints goes into the bar over it, and a phone's page quotes less of
+  // its passage, with as many lines as there is room for.
+  if (left < 0 && lines !== 1 && column.querySelector(phone ? '.sx-console, .sx-passage-quote' : '.sx-run > .sx-console')) return fitPage(stage, column, false, lines ? lines - 1 : 3)
+  if (left > 0 && view) {
+    // As tall as it may be, and then less by what is too much.
+    style.setProperty('--high', `${room}px`)
+    left = leftNow()
+    if (left < 0) {
+      style.setProperty('--high', `${Math.floor(view.offsetHeight + left)}px`)
+      left = leftNow()
+    }
+  }
+  // One column while its picture is large enough to be the question. Else the picture gets the whole height, beside the words.
+  const picture = column.querySelector<HTMLElement>('.sx-one > :is(.sx-lesson-view:not([data-low]), .sx-page-figure), .sx-lesson-group > .sx-page-read')
+  if (!beside && picture && matchMedia(WIDE).matches && (left < 0 || (picture === view && view.offsetHeight < LEAST_PICTURE))) return fitPage(stage, column, true)
+  const free = Math.min((whole - column.offsetHeight) * OVER, room - column.offsetHeight)
+  if (free > 0) style.setProperty('--over-group', `${Math.floor(free)}px`)
   if (!reply) return null
   /** What the page itself leaves free. Less than the reply wants only where the page cannot get smaller. */
-  const free = Math.max(0, reply.more + left)
-  /** Keys that are checked have done their work, so a reply on a full page may lie over them and is never cut. */
-  const over = phone && left < 0 ? Math.min(-left, column.querySelector<HTMLElement>('.sx-pad, .sx-tiles-tray')?.offsetHeight ?? 0) : 0
-  stage.style.setProperty('--kept', `${Math.min(reply.more, free)}px`)
-  return Math.max(LEAST_SAID, reply.silent + free + over - reply.padding)
+  const spare = room - column.offsetHeight
+  const said = Math.max(0, reply.more + spare)
+  const over = spare < 0 ? Math.min(-spare, column.querySelector<HTMLElement>(USED)?.offsetHeight ?? 0) : 0
+  stage.style.setProperty('--kept', `${Math.min(reply.more, said)}px`)
+  return Math.max(LEAST_SAID, reply.silent + said + over - reply.padding)
 }
 
 export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefObject<HTMLElement | null>, stand: Stand): void {

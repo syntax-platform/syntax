@@ -59,7 +59,9 @@ export function Output({ open, printed, wanted = null, said, onLine, rows, actio
     const el = screen.current
     if (!el) return
     const line = off < Infinity ? el.children[off] as HTMLElement | undefined : null
-    el.scrollTop = line ? line.offsetTop - el.clientHeight / 2 : el.scrollHeight
+    // Whole lines, with the one that is off among them.
+    const over = line ? Math.floor((el.clientHeight / line.offsetHeight - 1) / 2) : 0
+    el.scrollTop = line ? line.offsetTop - parseFloat(getComputedStyle(el).paddingTop) - over * line.offsetHeight : el.scrollHeight
   }, [printed.length, off, open])
   return (
     <div className="sx-output" role="group" aria-label="The screen" data-open={open || undefined}>

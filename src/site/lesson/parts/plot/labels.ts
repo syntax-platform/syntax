@@ -24,10 +24,10 @@ export const around = (x: number, y: number, far: number): Spot[] => [
   { x: x - far * 0.78, y: y + far * 0.78, anchor: 'end', cost: 5 },
 ]
 
-/** The best spot for each label, in order, and how crowded it is there. `kept` holds what each had, so a name moves only for a good reason. */
-export function placeLabels(labels: Label[], blots: Blot[], edge: Box, kept: Map<string, number>): Record<string, Spot & { crowded: number }> {
+/** The best spot for each label, in order. `kept` holds what each had, so a name moves only for a good reason. */
+export function placeLabels(labels: Label[], blots: Blot[], edge: Box, kept: Map<string, number>): Record<string, Spot> {
   const taken: Box[] = []
-  const out: Record<string, Spot & { crowded: number }> = {}
+  const out: Record<string, Spot> = {}
   for (const label of labels) {
     let best = { index: 0, cost: Infinity }
     const wide = [...label.text].reduce((sum, letter) => sum + wideOf(letter), 0) * label.size
@@ -50,7 +50,7 @@ export function placeLabels(labels: Label[], blots: Blot[], edge: Box, kept: Map
       if (cost < best.cost) best = { index, cost }
     })
     kept.set(label.id, best.index)
-    out[label.id] = { ...label.spots[best.index]!, crowded: best.cost }
+    out[label.id] = label.spots[best.index]!
     taken.push(boxOf(label, label.spots[best.index]!, wide))
   }
   return out

@@ -16,7 +16,7 @@ import { beneath, Numbers, Plane } from './Plane'
 import { blotsAlong, drawShape } from './shapes'
 import { useSprings } from './springs'
 import { useSheet } from './useSheet'
-import { blotsOf, byHand, nameOf, sampled, useKeyed } from './names'
+import { blotsOf, byHand, sampled } from './curves'
 import { numbersOf, type AxisNumber } from './numbers'
 import { clamp, format, pathOf, round, ruling, stepsBetween, viewOf, type View } from './view'
 import './plot.css'
@@ -136,7 +136,6 @@ export function Plot({ input, context, large, fills, landing, picks }: {
   }, [input, sheet, start, offered, large])
   const { sx, sy } = view
   const handles = useMemo(() => offered.filter(handle => canHold(input, start, handle, view.scale)), [input, start, view, offered])
-  const keyed = useKeyed(input, view, handles)
   const onPlane = new Set(handles.map(handle => handle.slider))
   // A point that was right at a check stays where it is, and the rest are still in the hand.
   const checked = [...(context.tried ?? []), ...(evaluation === 'incorrect-retry' ? [values] : [])] as Values[]
@@ -352,7 +351,6 @@ export function Plot({ input, context, large, fills, landing, picks }: {
       return [{ id: `p ${point.name}`, text: point.label ?? point.name, size, spots: grip ? around(grip.x, grip.y, 38) : around(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!), 24) }]
     }),
     ...shapes.flatMap(item => item.art.labels),
-    ...input.curves.flatMap((curve, i) => (keyed.has(curve.name) ? [] : nameOf(curve, samples[i]!, view))),
   ]
   const acrossName = words(input.x.label) ? '' : input.x.label ?? 'x'
   const upName = words(input.y.label) ? '' : input.y.label ?? 'y'
@@ -393,12 +391,12 @@ export function Plot({ input, context, large, fills, landing, picks }: {
   }
   /** What a label names says its colour, and whether it steps back for the line under the mouse. */
   const lineOf = (label: string) => {
-    const curve = input.curves.findIndex(item => label === `c ${item.name}`)
-    if (curve >= 0) return { key: `c${curve}`, color: colors.curves[curve]!, moves: moving[curve]! }
     const shape = shapes.find(item => label === item.key || label.startsWith(`${item.key} `))
     return shape ? { key: shape.key, color: shape.color, moves: shape.key !== 'step' } : null
   }
   const several = input.curves.length + shapes.length > 1
+  /** One line needs no name. Several are told apart under the graph. */
+  const named = input.curves.length > 1 ? input.curves.flatMap((curve, i) => (curve.label ? [{ curve, i }] : [])) : []
   const back = (key: string) => (near !== null && near !== key ? '' : undefined)
   const hover = (key: string) => (several ? { onPointerEnter: () => { if (!held) setNear(key) }, onPointerLeave: () => setNear(null) } : {})
 
@@ -430,12 +428,7 @@ export function Plot({ input, context, large, fills, landing, picks }: {
   return (
     <div className="sx-plot" data-testid="page-plot" data-mark={mark}>
       <div className={large ? 'sx-plot-figure sx-lesson-view' : 'sx-plot-figure'} data-fills={fills || undefined} style={{ '--below': `${Math.ceil(bars.length / 2) * 84}px` } as CSSProperties}>
-        {words(input.y.label) || keyed.size ? (
-          <div className="sx-plot-over">
-            {words(input.y.label) ? <p className="sx-plot-axis" data-axis="y">{input.y.label}</p> : null}
-            {keyed.size ? <p className="sx-plot-key" aria-hidden="true">{input.curves.map((curve, i) => (keyed.has(curve.name) ? <span key={curve.name} data-color={colors.curves[i]!}>{curve.label}</span> : null))}</p> : null}
-          </div>
-        ) : null}
+        {words(input.y.label) ? <p className="sx-plot-axis" data-axis="y">{input.y.label}</p> : null}
         <div ref={sheetRef} className="sx-plot-sheet">
         <svg ref={svgRef} className="sx-plot-canvas sx-part" viewBox={`0 0 ${view.width} ${view.height}`} role="group" aria-label={graphInWords(over ? input : { ...input, curves: input.curves.filter(curve => !curve.after) }, values)} data-held={held ? '' : undefined}>
           <defs>
@@ -511,7 +504,6 @@ export function Plot({ input, context, large, fills, landing, picks }: {
                   data-hand={label.id === 'in hand' || label.id.startsWith('h ') ? (label.id === 'in hand' || shown === `on ${label.id.slice(2)}` ? 'now' : '') : undefined}
                   data-landed={label.id === 'landed' ? landing!.look : undefined}
                   data-back={line ? back(line.key) : undefined}
-                  data-away={held && line?.moves && label.id.startsWith('c ') ? '' : undefined}
                 >
                   {label.text}
                 </text>
@@ -522,6 +514,11 @@ export function Plot({ input, context, large, fills, landing, picks }: {
         {picks ? <Picks picks={picks} places={input.points.map(({ x, y }) => ({ x: sx(x), y: sy(y) }))} closed={locked} /> : <Handles hands={grips} held={shown} onTake={take} onFocus={setFocused} />}
         </div>
         {words(input.x.label) ? <p className="sx-plot-axis" data-axis="x">{input.x.label}</p> : null}
+        {named.length ? (
+          <p className="sx-plot-key" aria-hidden="true">
+            {named.map(({ curve, i }) => <span key={curve.name} data-color={colors.curves[i]!} data-moves={moving[i] || curve.after || undefined} data-later={(curve.after && !over) || undefined} data-back={back(`c${i}`)} {...hover(`c${i}`)}>{curve.label}</span>)}
+          </p>
+        ) : null}
         {input.caption ? <p className="sx-plot-caption" aria-live="polite">{captionAt(input, values)}</p> : null}
       </div>
       {bars.length > 0 ? (
