@@ -3,12 +3,17 @@
 import { useId, useMemo, type CSSProperties } from 'react'
 import { brokenClues, thingTiles, type PageDoc, type SolveCluesAnswer, type SolveCluesInput } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
-import { Cross } from '../core/Marks'
+import type { TileLook } from '../core/AnswerTile'
 import { Question } from '../core/Question'
+import { Sign } from '../core/Sign'
 import { useTiles } from '../core/useTiles'
+import '../choose-many/pieces.css'
 import './solve-clues.css'
 
-const Face = ({ says, live }: { says: string; live?: boolean }) => <span className="sx-tile-face" data-live={live ? '' : undefined}>{says}</span>
+const Face = ({ says, live, look }: { says: string; live?: boolean; look?: TileLook }) => <span className="sx-tile-face sx-solid" data-live={live ? '' : undefined} data-look={look}><span>{says}</span></span>
+
+/** The things a clue speaks of, by the words it uses for them. */
+const named = (clue: string, things: readonly string[]) => things.filter(thing => clue.toLowerCase().includes(thing.toLowerCase().replace(/^the | *\([^)]*\)/g, '')))
 
 export function SolveCluesPage({ page, context }: { page: PageDoc; context: PageContext }) {
   const input = page.input as SolveCluesInput
@@ -21,9 +26,13 @@ export function SolveCluesPage({ page, context }: { page: PageDoc; context: Page
   const mark = evaluation === 'correct' ? 'right' : evaluation === 'revealed' ? 'answer' : evaluation === 'incorrect-retry' ? 'wrong' : 'none'
   const broken = mark === 'wrong' ? brokenClues(input, board) : []
 
+  const doubted = broken.flatMap(i => named(input.clues[i]!, input.things))
+  const lookOf = (tile: string): TileLook | undefined =>
+    !board.includes(tile) ? undefined : mark === 'right' ? 'right' : mark === 'answer' ? 'shown' : doubted.includes(tile) ? 'again' : 'picked'
+
   const { root, space, tray, carrying } = useTiles({
     spaces: board, tiles: tiles.map(tile => tile.id), once: true, locked, judged: evaluation !== 'unsubmitted',
-    word: tile => tile ?? '', face: tile => <Face says={tile} live />,
+    word: tile => tile ?? '', face: tile => <Face says={tile} live look={lookOf(tile)} />,
     act: call => { context.act?.(call); context.cue?.('select') },
   })
 
@@ -31,12 +40,15 @@ export function SolveCluesPage({ page, context }: { page: PageDoc; context: Page
     <div className="sx-clues" data-long={input.things.some(thing => thing.length > 18) ? '' : undefined} data-testid="page-solve-clues">
       <Question id={id} text={input.prompt} />
       <ul className="sx-clues-list" aria-label="Clues">
-        {input.clues.map((clue, i) => (
-          <li key={i} data-broken={broken.includes(i) ? '' : undefined}>
-            <i aria-hidden="true">{broken.includes(i) ? <Cross /> : null}</i>
-            <span>{clue}{broken.includes(i) ? <span className="sx-page-said">, not true yet</span> : null}</span>
-          </li>
-        ))}
+        {input.clues.map((clue, i) => {
+          const look = mark === 'none' ? undefined : mark === 'answer' ? 'shown' : broken.includes(i) ? 'again' : 'right'
+          return (
+            <li key={i} data-look={look}>
+              {look ? <Sign of={look === 'again' ? 'cross' : 'tick'} /> : <i aria-hidden="true" />}
+              <span>{clue}{look ? <span className="sx-page-said">{look === 'again' ? ', not true yet' : ', true'}</span> : null}</span>
+            </li>
+          )
+        })}
       </ul>
       <div ref={root} className="sx-tiles sx-part" data-mark={mark} data-carrying={carrying} role="group" aria-labelledby={id}>
         <p className="sx-page-said">Press a tile to put it in the next open place. Press a place to choose it, or to take its tile out.</p>
@@ -45,7 +57,7 @@ export function SolveCluesPage({ page, context }: { page: PageDoc; context: Page
             const { button, live } = space(i)
             return (
               <li key={place}>
-                <span className="sx-clues-place" aria-hidden="true">{place}</span>
+                <span className="sx-clues-place" aria-hidden="true" data-look={live && board[i] ? lookOf(board[i]) : undefined}>{place}</span>
                 <button {...button} aria-label={button['aria-label'].replace(/^Space \d+ of \d+/, place)}>
                   <span className="sx-space-room" aria-hidden="true">{tiles.map(tile => <Face key={tile.id} says={tile.says} />)}</span>
                   {live}
