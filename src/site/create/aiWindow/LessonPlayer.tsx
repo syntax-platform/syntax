@@ -285,9 +285,9 @@ function Arriving({ writing }: { writing: Writing }) {
         {writing.words.map((words, i) => <p key={i}><Rich text={words} /></p>)}
       </div>
       {writing.choices.length ? (
-        <div className="sx-page-choices">
+        <div className="sx-one"><div className="sx-page-choices" data-in={1}>
           {writing.choices.map((label, i) => <AnswerTile key={i} role="radio" look={undefined} testId={`arriving-choice-${i}`} checked={false} onPress={() => {}} label={label} />)}
-        </div>
+        </div></div>
       ) : null}
     </div>
   )

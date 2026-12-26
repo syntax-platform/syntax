@@ -8,7 +8,7 @@
 :root[data-theme='dark'] :is(.sx-one, .sx-rail) {
   --rest: #4a5368; --under: #262c3a; --line: #5d6780;
   --on: #3a66ff; --on-side: #203fbd;
-  --yes: #1c8a4a; --yes-side: #0f5a2d;
+  --yes: #1a8246; --yes-side: #0f5a2d;
 }
 /* A face on a side that lies inside the piece's own box, so nothing it does moves the page. */
 .sx-solid {
