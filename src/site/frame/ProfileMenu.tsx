@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react'
+import { memo, useState, type ReactNode } from 'react'
 import { ChevronRight, LogOut, Newspaper, Settings, ShieldCheck } from 'lucide-react'
 import type { SiteAccount } from '../account'
-import { useAdminPower } from '../admin/adminPower'
+import { useAsksPower, useRunsSyntax } from '../admin/adminPower'
 import { hideAtEnd, showAtEnd, useAtEnd } from '../shell/barEnd'
 import { andClose, AssignmentsPlace, BuilderTools, MenuPlace, QuickSettings, type Navigate, type ShellMenuModel } from '../shell/ShellMenu'
 import { routePreloadProps } from './routePreload'
@@ -14,11 +14,11 @@ export interface ProfileMenuModel {
 }
 
 /** The round button with your picture. It opens the panel; with a modifier key it is a plain link to Profile. */
-export function ProfileButton({ account, ariaLabel, picture }: { account: SiteAccount; ariaLabel: string; picture: ReactNode }) {
+export const ProfileButton = memo(function ProfileButton({ account, ariaLabel, picture }: { account: SiteAccount; ariaLabel: string; picture: ReactNode }) {
   const open = useAtEnd('profile')
   // Asked for as the pointer comes near, so the panel does not grow a line once it is open.
   const [near, setNear] = useState(false)
-  useAdminPower(account.uid ?? null, open || near)
+  useAsksPower(account.uid ?? null, open || near)
   const toggle = () => (open ? hideAtEnd('profile') : showAtEnd('profile'))
   return (
     <a
@@ -47,21 +47,22 @@ export function ProfileButton({ account, ariaLabel, picture }: { account: SiteAc
       {picture}
     </a>
   )
+})
+
+/** Whether there is a way to the portal has to be known once the panel is looked at. */
+function AdminPlace({ account, onNavigate }: { account: SiteAccount; onNavigate: Navigate }) {
+  return useRunsSyntax(account.uid ?? null, useAtEnd('profile')) ? <MenuPlace path="/admin" icon={ShieldCheck} testId="profile-menu-admin" onNavigate={onNavigate}>Admin</MenuPlace> : null
 }
 
 /** You, which leads to your profile, and what is yours. */
-export function ProfileParts({ account, path, asks, picture, stats, onSignOut, hand, onNavigate }: ProfileMenuModel & {
+export const ProfileParts = memo(function ProfileParts({ account, inAdmin, picture, stats, onSignOut, hand, onNavigate }: ProfileMenuModel & {
   account: SiteAccount
-  path: string
-  /** It is being looked at, so whether there is a way to the portal has to be known. */
-  asks: boolean
+  inAdmin: boolean
   picture: ReactNode
   /** In a hand it is the one menu, so it also has what the computer's own menu holds. */
   hand?: ShellMenuModel
   onNavigate: Navigate
 }) {
-  const power = useAdminPower(account.uid ?? null, asks)
-  const admin = power && !path.startsWith('/admin')
   const name = account.displayName?.trim() || 'Your Account'
   return (
     <>
@@ -80,7 +81,7 @@ export function ProfileParts({ account, path, asks, picture, stats, onSignOut, h
         {hand
           ? <MenuPlace path="/whats-new" icon={Newspaper} testId="profile-menu-whats-new" onNavigate={onNavigate}>What's New</MenuPlace>
           : <MenuPlace path="/settings" icon={Settings} testId="profile-menu-settings" onNavigate={onNavigate}>Settings</MenuPlace>}
-        {admin && <MenuPlace path="/admin" icon={ShieldCheck} testId="profile-menu-admin" onNavigate={onNavigate}>Admin</MenuPlace>}
+        {!inAdmin && <AdminPlace account={account} onNavigate={onNavigate} />}
         {onSignOut && (
           <button type="button" className="sx-sm-item" data-testid="profile-menu-sign-out" onClick={andClose(onSignOut)}>
             <LogOut size={20} strokeWidth={1.9} aria-hidden="true" />
@@ -92,7 +93,7 @@ export function ProfileParts({ account, path, asks, picture, stats, onSignOut, h
       {hand && <BuilderTools menu={hand} />}
     </>
   )
-}
+})
 
 /** The line under your name: "12 lessons finished". */
 function profileSummary(lessonsFinished: number): string {

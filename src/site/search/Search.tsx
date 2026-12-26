@@ -61,7 +61,7 @@ export interface SearchProps {
  * and closed it goes back the way it came. Before anything is typed it offers what is most often wanted next, which stands
  * ready behind the bar, so a press only has to move it.
  */
-export function Search({ path, doings, onNavigate }: SearchProps) {
+export const Search = memo(function Search({ path, doings, onNavigate }: SearchProps) {
   const { courses, available: official, state } = useSiteCourses()
   const open = useAtEnd('search')
   const [made, setMade] = useState(false)
@@ -290,7 +290,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
       </button>
     </div>
   )
-}
+})
 
 const Row = memo(function Row({ id, index, item, active, onPoint, onChoose }: { id: string; index: number; item: Find; active: boolean; onPoint: (index: number) => void; onChoose: (item: Find) => void }) {
   const Icon = item.kind === 'place' ? (ICONS.get(item.id) ?? Zap) : Zap

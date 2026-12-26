@@ -158,7 +158,7 @@ export function Shell({
       <Home open={home} signedIn={Boolean(account)} onNavigate={onNavigate} />
       {round(route => <Row path={route.cleanPath} open={homeOpen} onOpen={openHome} onNavigate={onNavigate} />)}
       {!alone && <SiteToaster />}
-      {!alone && <WhatsNew mayOpenNow={home || library} />}
+      {!alone && <WhatsNew mayOpenNow={home || library} onNavigate={onNavigate} />}
       <LessonCover />
     </div>
   )

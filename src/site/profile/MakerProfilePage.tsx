@@ -20,11 +20,10 @@ export function MakerProfilePage({
 
   useEffect(() => {
     let cancelled = false
-    setMaker(null)
     void listMakerPublishedCourses(makerId).then(reply => {
       if (cancelled) return
       // The courses below say what went wrong; the name is only not known.
-      setMaker(reply.ok ? reply.value.maker : reply.missing ? 'nobody' : { id: makerId, name: 'Course Maker', official: false })
+      setMaker(was => (reply.ok ? reply.value.maker : reply.missing ? 'nobody' : was ?? { id: makerId, name: 'Course Maker', official: false }))
     })
     return () => {
       cancelled = true

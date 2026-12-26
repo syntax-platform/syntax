@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useLocation } from 'wouter'
 import { useColorMode } from '../core/theme/colorMode'
 import { useSiteCourses, type SiteCourse } from '../courses'
 import { Sheet } from '../ui/sheet'
@@ -13,7 +12,7 @@ import './accolades.css'
 export interface AccoladesSheetProps {
   open: boolean
   onClose: () => void
-  onNavigate?: (path: string) => void
+  onNavigate: (path: string) => void
   /** Open straight at this course's card. */
   initialCourseId?: string | null
 }
@@ -38,7 +37,6 @@ function Accolades({
   initialCourseId = null,
 }: Omit<AccoladesSheetProps, 'open'> & { onTitle: (title: string) => void }) {
   const dark = useColorMode().resolved === 'dark'
-  const [, setLocation] = useLocation()
   const { allKnown } = useSiteCourses()
   const { pockets, earned, total } = useMemo(() => readAccoladePockets(allKnown), [allKnown])
 
@@ -60,10 +58,9 @@ function Accolades({
   const leaveFor = useCallback(
     (path: string) => {
       onClose()
-      if (onNavigate) onNavigate(path)
-      else setLocation(path)
+      onNavigate(path)
     },
-    [onClose, onNavigate, setLocation],
+    [onClose, onNavigate],
   )
   const openCourse = useCallback((course: SiteCourse) => leaveFor(`/course/${encodeURIComponent(course.id)}`), [leaveFor])
   const back = useCallback(() => {

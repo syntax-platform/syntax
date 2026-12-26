@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { useLocation, useSearch } from 'wouter'
 import { readCommunityCourses } from '../community/community'
 import { OpenCourse } from '../course/OpenCourse'
 import { lessonToFinishFirst, readCourse } from '../course/courseReading'
@@ -10,6 +9,7 @@ import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { useOpenLesson } from '../home/useOpenLesson'
 import { siteCourseToHomeItem } from '../home/homeData'
 import { courseHas } from '../search/find'
+import type { NavigateOptions } from '../shell/place'
 import { Key } from '../ui/key'
 import { Arrive } from '../ui/loading'
 import { useMedia } from '../ui/useMedia'
@@ -27,7 +27,9 @@ import { arrangeYours, readYourLessons, type YourLesson } from './yours'
 import './library.css'
 
 export interface LibraryPageProps {
-  onNavigate: (path: string) => void
+  /** What a link asks for: ?course=id, ?subject=Science. */
+  search: string
+  onNavigate: (path: string, options?: NavigateOptions) => void
   onNotice?: (message: string, onUndo?: () => void, actionLabel?: string) => void
 }
 
@@ -45,10 +47,10 @@ function bringIn(row: HTMLElement, behavior: ScrollBehavior) {
  * Every course you have, in one list. Pressing a course opens it: under its own row where there is only room for the list,
  * beside the list where there is more. One press on its next lesson starts it.
  */
-export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
+export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) {
   const { courses, available, saved, refresh, state } = useSiteCourses()
   const beside = useMedia('(min-width: 900px)')
-  const { filters, justAddedId, choose } = useLibraryVisit()
+  const { filters, justAddedId, choose } = useLibraryVisit(search, onNavigate)
   const [order, setOrder] = useState<LibraryOrder>(readSavedOrder)
   const [card, setCard] = useState<SiteCourse | null>(null)
   const startLesson = useOpenLesson(onNavigate)
@@ -84,7 +86,7 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
   const opening = useRef<{ id: string; top: number | null } | null>(null)
   const rowOf = (id: string) => list.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(id)}"]`)
   const [asked, setAsked] = useState(0)
-  useAddressedCourse(id => {
+  useAddressedCourse(search, onNavigate, id => {
     opening.current = { id, top: null }
     setPressed(id)
     setShut(false)
@@ -247,20 +249,16 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
 const LIST_SHAPE = <ul className="sx-library-shape">{Array.from({ length: 7 }, (_, i) => <li key={i}><i className="sx-shape" /><b className="sx-shape" /><b className="sx-shape" /></li>)}</ul>
 
 /** A link can name the course to open: ?course=id. It is read once, then taken out of the address. */
-function useAddressedCourse(open: (courseId: string) => void) {
-  const [location, setLocation] = useLocation()
-  const search = useSearch()
-  const here = location.split('?')[0] === '/library'
+function useAddressedCourse(search: string, onNavigate: LibraryPageProps['onNavigate'], open: (courseId: string) => void) {
   const act = useRef(open)
   act.current = open
   useLayoutEffect(() => {
     const words = new URLSearchParams(search)
-    const id = here ? words.get('course') : null
+    const id = words.get('course')
     if (!id) return
     act.current(id)
     words.delete('course')
     words.delete('lesson')
-    const rest = words.toString()
-    setLocation(rest ? `/library?${rest}` : '/library', { replace: true })
-  }, [here, search, setLocation])
+    onNavigate(`/library?${words.toString()}`, { replace: true, quiet: true })
+  }, [search, onNavigate])
 }

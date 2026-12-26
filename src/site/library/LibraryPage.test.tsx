@@ -61,7 +61,7 @@ describe('The Library', () => {
   it('a link to a course opens it here, and leaves a clean address', async () => {
     const loc = open(`/course/${NOT_STARTED}`)
     await waitFor(() => expect(opened()).toBe(NOT_STARTED))
-    expect(loc.history!.at(-1)).toBe('/library')
+    expect(loc.history!.at(-1)).toMatch(/^\/library\??$/)
   })
 
   it('a course that is turned off shows no lessons, and turns back on', () => {

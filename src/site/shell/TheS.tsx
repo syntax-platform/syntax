@@ -1,4 +1,4 @@
-import type { CSSProperties, Ref } from 'react'
+import { memo, type CSSProperties, type Ref } from 'react'
 import { SYNTAX_S } from '../components/SyntaxLogo'
 import './theS.css'
 
@@ -67,10 +67,10 @@ const GROWS = drawn(true)
  * The S on its own thin ground (places.css), which goes with it everywhere, so it reads on any part of the landscape. It
  * is two halves, so it can open: Home slides them apart and its places stand between them. `--mark-size` is its width.
  */
-export function TheS({ ref, className, grows = false }: { ref?: Ref<HTMLSpanElement>; className?: string; grows?: boolean }) {
+export const TheS = memo(function TheS({ ref, className, grows = false }: { ref?: Ref<HTMLSpanElement>; className?: string; grows?: boolean }) {
   return (
     <span ref={ref} className={className ? `sx-s ${className}` : 'sx-s'} aria-hidden="true">
       {grows ? GROWS : PLAIN}
     </span>
   )
-}
+})

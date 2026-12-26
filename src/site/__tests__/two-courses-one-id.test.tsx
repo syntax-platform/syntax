@@ -1,20 +1,13 @@
 // Two different courses that arrive with the same id. The second used to replace the first in the
 // Library and open with the first one's finished lessons and saved places.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import type { CourseDoc } from '@syntax-platform/course'
 import { getSiteCourses, saveCourse, markCourseLessonFinished, readCourseProgress, readSavedCourses, removeCourse } from '../courses'
 import { courseIdToAdd } from '../courses/courseIds'
 import { deviceProgress } from '../courses/progress'
 import { CreateApp } from '../create/CreateApp'
 import type { Draft, DraftStore } from '../create/contract'
-
-const route = vi.hoisted(() => ({ path: '/create/course/first' }))
-vi.mock('wouter', async load => ({
-  ...(await load<typeof import('wouter')>()),
-  useLocation: () => [route.path, () => {}],
-  useSearch: () => '',
-}))
 
 const course = (word: string): CourseDoc => ({
   schemaVersion: 1, kind: 'course', id: 'new-course', name: 'New Course', levelSize: 4,
@@ -38,8 +31,7 @@ const draft = (id: string, doc: CourseDoc, more: Partial<Draft> = {}): Draft => 
   createdAt: 1, changedAt: 1, ...more,
 })
 async function add(store: DraftStore, id: string) {
-  route.path = `/create/course/${id}`
-  render(<CreateApp onNavigate={() => {}} store={store} />)
+  render(<CreateApp onNavigate={() => {}} store={store} location={`/create/course/${id}`} search="" />)
   fireEvent.click(await screen.findByTestId('flow-library'))
   cleanup()
 }
