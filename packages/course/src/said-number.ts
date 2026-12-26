@@ -1,5 +1,6 @@
+const ON_THE_PAGE = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 })
 /** A number as it stands on the page: 1,200 and −3. */
-export const sayNumber = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 6 }).replace('-', '−')
+export const sayNumber = (value: number) => ON_THE_PAGE.format(value).replace('-', '−')
 
 const LATEX = /\\d?frac\{(-?\d+)\}\{(\d+)\}/g
 /** A number, with the sign or the letter right before it and what stands right after. */
