@@ -82,11 +82,13 @@ export function Chance({ chance, balls, marks, rounds, there }: { chance: number
   const sorted = last ? [...last.tries.keys()].sort((a, b) => Number(last.tries[b]) - Number(last.tries[a]) || a - b) : []
   return (
     <div className="sx-chance" style={{ '--chance': chance } as CSSProperties}>
-      <span className="sx-chance-bar" aria-hidden="true">
-        <i {...other} />
-        <i {...won} data-won="" />
-      </span>
-      {marks.map(mark => <span key={mark.says} className="sx-chance-goal" aria-hidden="true" data-met={mark.met} data-there={there || undefined} style={{ left: `${mark.at}%` }}><b>{mark.says}</b></span>)}
+      <div className="sx-chance-line" aria-hidden="true">
+        <span className="sx-chance-bar">
+          <i {...other} />
+          <i {...won} data-won="" />
+        </span>
+        {marks.map(mark => <span key={mark.says} className="sx-chance-goal" data-met={mark.met} data-there={there || undefined} style={{ left: `${mark.at}%` }}><b>{mark.says}</b></span>)}
+      </div>
       <span className="sx-chance-row" aria-hidden="true" style={last ? { '--from-x': `${last.from.x}px`, '--from-y': `${last.from.y}px` } as CSSProperties : undefined}>
         {Array.from({ length: TRIES }, (_, place) => (
           <span key={place}>

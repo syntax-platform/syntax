@@ -22,9 +22,11 @@ export function apart(said: readonly Said[], high: number, line: number | null):
   return [...row(said.filter(one => !over.includes(one)), LINE / 2, (line ?? high) - LINE / 2 - (line === null ? 0 : 3)), ...row(over, (line ?? 0) + LINE / 2 + 3, Infinity)]
   function row(some: readonly Said[], low: number, top: number) {
     const all = [...some].sort((a, b) => a.at - b.at).map(one => ({ ...one, y: Math.max(low, Math.min(top, one.at * high)) }))
-    for (let i = 1; i < all.length; i += 1) all[i]!.y = Math.max(all[i]!.y, all[i - 1]!.y + LINE)
+    // Closer together where the picture is low, before one stands under the ground.
+    const each = Math.min(LINE, (top - low) / Math.max(1, all.length - 1))
+    for (let i = 1; i < all.length; i += 1) all[i]!.y = Math.max(all[i]!.y, all[i - 1]!.y + each)
     let most = top
-    for (const one of [...all].reverse()) { one.y = Math.min(one.y, most); most = one.y - LINE }
+    for (const one of [...all].reverse()) { one.y = Math.min(one.y, most); most = one.y - each }
     return all
   }
 }

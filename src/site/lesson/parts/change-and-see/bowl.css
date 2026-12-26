@@ -51,7 +51,9 @@
 .sx-fraction-same::before { content: '= '; font-weight: 500; color: var(--sx-ink-muted); }
 .sx-fraction-name { display: block; margin-top: 10px; font-size: var(--read); line-height: 1.3; font-weight: 550; color: var(--sx-ink-muted); text-wrap: balance; }
 
-.sx-chance { position: relative; grid-column: 1 / -1; --bar: 34px; }
+.sx-chance { grid-column: 1 / -1; --bar: 34px; }
+/* The goals stand on the line, so that the words under it can leave for a place of their own (a low phone). */
+.sx-chance-line { position: relative; }
 .sx-chance-bar { position: relative; display: block; height: var(--bar); border-radius: 13px; overflow: hidden; }
 .sx-chance-bar i { position: absolute; inset: 0; background: var(--tint); box-shadow: inset 0 3px 0 rgb(255 255 255 / .3), inset 0 -6px 0 var(--tint-side); }
 .sx-chance-bar i[data-won] { transform: translateX(calc((var(--chance) - 1) * 100%)); border-radius: 0 9px 9px 0; box-shadow: inset 0 3px 0 rgb(255 255 255 / .3), inset 0 -6px 0 var(--tint-side), 3px 0 0 var(--sx-bg); transition: transform var(--follow); }
