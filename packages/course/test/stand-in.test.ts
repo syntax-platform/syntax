@@ -41,7 +41,7 @@ describe('a page where it cannot be played', () => {
   })
 
   it('stays a question where a card knows only one tray of words for all the gaps', () => {
-    const before = { kinds: new KindRegistry().register(textKind).register({ ...fillGapsKind, input: fillGapsKind.input.refine(q => !q.instead) as unknown as typeof fillGapsKind.input }) }
+    const before = { kinds: new KindRegistry().register(textKind).register({ ...fillGapsKind, example: { prompt: 'Finish it.', text: '___', answers: ['a'], extra: ['b'] }, input: fillGapsKind.input.refine(q => !q.instead) as unknown as typeof fillGapsKind.input }) }
     const own = page('fill-gaps', { prompt: 'Finish it.', text: 'Most were sold on ___, and then sales ___.', answers: ['Wed', 'fell'], instead: [['Mon', 'fell'], ['rose']], mistakes: [{ put: 'rose', say: 'Look at Thursday.' }] })
     const shown = asShownIn(own, before)
     expect(shown.input).toEqual({ prompt: 'Finish it.', text: 'Most were sold on ___, and then sales ___.', answers: ['Wed', 'fell'], extra: ['Mon', 'rose'], mistakes: [{ put: 'rose', say: 'Look at Thursday.' }] })

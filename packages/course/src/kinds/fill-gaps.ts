@@ -33,7 +33,7 @@ export const fillGapsInput = z
     extra: z.array(Tile).max(5, 'Give at most 5 extra tiles.').default([])
       .describe('Tiles that fit nowhere: what a learner might really write by mistake. At least one, unless "instead" is given.'),
     instead: z.array(z.array(Tile).min(1, 'Give at least one wrong word for each gap.').max(4, 'Give at most 4 wrong words for a gap.')).optional()
-      .describe('For a sentence, in place of "extra": the wrong words for each ___, in order. Each gap then offers only its own words, such as [["falls"], ["steeper", "level"]].'),
+      .describe('In place of "extra": the wrong tiles for each ___, in order. Each gap then offers only its own, such as [["falls"], ["steeper", "level"]].'),
     mistakes: z.array(z.strictObject({
       put: Tile.describe('The wrong tile, copied exactly.'),
       gap: z.int().min(1).max(MOST_GAPS).optional().describe('Which gap it was put in, from 1. Leave it out for any gap.'),
@@ -49,9 +49,8 @@ export const fillGapsInput = z
     const gaps = q.text.split(GAP).length - 1
     if (gaps !== q.answers.length) say('fill-gaps-count', ['text'], `The text has ${gaps} ${gaps === 1 ? 'gap' : 'gaps'} (___) and "answers" has ${q.answers.length}.`)
     if (q.text.split('\n').length > 12) say('fill-gaps-too-long', ['text'], `The text is ${q.text.split('\n').length} lines long.`)
-    if (q.instead ? q.instead.length !== q.answers.length || !!q.extra.length || !!q.language : !q.extra.length) {
-      say('fill-gaps-lists', [q.instead ? 'instead' : 'extra'], !q.instead ? 'There is no tile that does not belong.' : q.language ? 'Code has one set of tiles for all its gaps.'
-        : q.extra.length ? 'The page has both "extra" and "instead".' : `"instead" has ${q.instead.length} lists for ${q.answers.length} gaps.`)
+    if (q.instead ? q.instead.length !== q.answers.length || !!q.extra.length : !q.extra.length) {
+      say('fill-gaps-lists', [q.instead ? 'instead' : 'extra'], !q.instead ? 'There is no tile that does not belong.' : q.extra.length ? 'The page has both "extra" and "instead".' : `"instead" has ${q.instead.length} lists for ${q.answers.length} gaps.`)
     }
     q.instead?.forEach((words, i) => {
       const double = words.find((word, at) => word === q.answers[i] || words.indexOf(word) !== at)
@@ -219,7 +218,8 @@ export const fillGapsKind: KindDeclaration<FillGapsInput, FillGapsAnswer> = {
     language: 'java',
     text: 'System.out.___("Hello")___',
     answers: ['println', ';'],
-    extra: ['printline', ':'],
+    extra: [],
+    instead: [['printline'], [':']],
     mistakes: [
       { put: 'printline', say: 'Java has no `printline`. The name is shorter: print, then two letters for "line".' },
       { put: ':', say: 'A colon does not end a line in Java. The mark that does looks like a full stop on top of a comma.' },
@@ -229,7 +229,7 @@ export const fillGapsKind: KindDeclaration<FillGapsInput, FillGapsAnswer> = {
   advice: [
     'Leave out the piece this lesson is about, never a piece the learner has not met.',
     'Make each extra tile a mistake a real learner makes, and answer it in "mistakes".',
-    'In a sentence that sums up what was just seen, give each gap its own words in "instead": the opposite, and the thing often mixed up with it.',
+    'Give each gap its own wrong tiles in "instead": the opposite, or the thing often mixed up with it. Use "extra" only where finding which tile goes where is the question.',
     'Use 1 to 3 gaps at first. The learner should see enough around a gap to work it out.',
     'If the tiles can go in another order and still be right, list that way in "also".',
   ],

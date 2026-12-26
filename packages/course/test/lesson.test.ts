@@ -12,7 +12,7 @@ const text = example('text')
 const wrong = {
   'choose-one': 'two', 'choose-many': ['three'], 'put-in-order': ['rise', 'warm', 'cool', 'fall'],
   'match-pairs': { one: 'one', half: 'two', two: 'half' },
-  'fill-gaps': ['t3', 't1'],
+  'fill-gaps': ['t1', 't3'],
   'change-and-see': { meal: 40, tip: 10, delivery: true },
   'solve-clues': ['Zinc', 'Magnesium', 'Iron', 'Copper'],
   plot: { m: 1, b: 0, 'P.x': 2, 'P.y': 3 },
@@ -43,7 +43,7 @@ it.each(Object.entries(wrong))('%s refuses incomplete work, hints and accepts a 
   if (kind === 'choose-one') expect(engine.read().note).toContain('rise on top')
   const retry = engine.send({ type: 'try-again' })
   if (kind === 'match-pairs') expect(retry.answer).toEqual({ one: 'one' })
-  if (kind === 'fill-gaps') expect(retry.answer).toEqual([null, 't1'])
+  if (kind === 'fill-gaps') expect(retry.answer).toEqual([null, 't3'])
   engine.send({ type: 'answer', value: solution(retry.page!) })
   expect(engine.send({ type: 'check' }).phase).toBe('right')
   expect(engine.send({ type: 'continue' })).toMatchObject({ phase: 'done', firstRight: [] })

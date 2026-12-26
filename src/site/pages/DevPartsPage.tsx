@@ -107,10 +107,29 @@ function types(): Type[] {
       prompt: 'Slide the shape to the dashed outline.', x: { min: -5, max: 5 }, y: { min: -4, max: 4 }, shape: [[1, 1], [1, 3], [4, 1]],
       moves: [{ slide: [-4, -2] }], why: 'Every corner goes 4 left and 2 down.',
     } }, answers: { chosen: held(['1:-4', null]), right: right(['1:-4', '2:-2']), wrong: wrong(['1:-4', '2:-3']) } },
+    { id: 'gates', name: 'Logic Gates', page: page('logic-gates'), answers: { chosen: held(['1:1']), right: right(['1:1']), wrong: wrong(['1:0']) } },
+    { id: 'gates-out', name: 'Logic Gates, Three Outputs', page: { id: 'gates-out', kind: 'logic-gates', input: {
+      prompt: 'Two sensors go to one alarm.\nWhat does each lamp show?', inputs: [{ name: 'A', is: 1 }, { name: 'B', is: 0 }, { name: 'C', is: 0 }, { name: 'D', is: 1 }],
+      gates: [{ name: 'top', is: 'OR', of: ['A', 'B'] }, { name: 'low', is: 'AND', of: ['C', 'D'] }, { name: 'both', is: 'AND', of: ['top', 'low'] }],
+      outputs: [{ from: 'top', is: '?' }, { from: 'both', is: '?' }, { from: 'low', is: '?' }], why: 'The OR gate needs one 1. Each AND gate needs two.',
+    } }, answers: { chosen: held(['1:1', null, null]), right: right(['1:1', '2:0', '3:0']), wrong: wrong(['1:1', '2:1', '3:0']) } },
+    { id: 'gates-in', name: 'Logic Gates, Missing Inputs', page: { id: 'gates-in', kind: 'logic-gates', input: {
+      prompt: 'What has to go in to get these outputs?', inputs: [{ name: 'A', is: '?' }, { name: 'B', is: 0 }, { name: 'C', is: '?' }],
+      gates: [{ name: 'flip', is: 'NOT', of: ['B'] }, { name: 'top', is: 'AND', of: ['A', 'flip'] }, { name: 'end', is: 'XOR', of: ['top', 'C'] }],
+      outputs: [{ from: 'top', is: 1 }, { from: 'end', is: 0 }], why: 'The NOT gate turns the 0 into 1, so the AND gate only waits for the top input. Two 1s make an XOR gate give 0.',
+    } }, answers: { chosen: held(['1:1', null]), right: right(['1:1', '2:1']), wrong: wrong(['1:0', '2:1']) } },
+    { id: 'gates-big', name: 'Logic Gates, Five Inputs', page: { id: 'gates-big', kind: 'logic-gates', input: {
+      prompt: 'The alarm has five sensors. What does each lamp show?', inputs: [{ name: 'A', is: 1 }, { name: 'B', is: 0 }, { name: 'C', is: 1 }, { name: 'D', is: 1 }, { name: 'E', is: 0 }],
+      gates: [{ name: 'a', is: 'NAND', of: ['A', 'B'] }, { name: 'b', is: 'XOR', of: ['C', 'D'] }, { name: 'c', is: 'NOT', of: ['E'] }, { name: 'd', is: 'OR', of: ['a', 'b'] }, { name: 'e', is: 'AND', of: ['b', 'c'] }, { name: 'f', is: 'NOR', of: ['d', 'e'] }], outputs: [{ from: 'f', is: '?' }, { from: 'e', is: '?' }], why: 'The two 1s cancel in the XOR gate, so its wire carries 0.',
+    } }, answers: { chosen: held(['1:0', null]), right: right(['1:0', '2:0']), wrong: wrong(['1:1', '2:0']) } },
+    { id: 'gates-pick', name: 'Logic Gates, Missing Gates', page: { id: 'gates-pick', kind: 'logic-gates', input: {
+      prompt: 'Choose the gates that turn the output on.', inputs: [{ name: 'A', is: 1 }, { name: 'B', is: 0 }, { name: 'C', is: 1 }],
+      gates: [{ name: 'first', is: '?', of: ['A', 'B'] }, { name: 'last', is: '?', of: ['first', 'C'] }], outputs: [{ from: 'last', is: 1 }], choices: ['AND', 'OR', 'NOR'], why: 'Two 1s pass through an AND gate. One 1 is enough for an OR gate.',
+    } }, answers: { chosen: held(['1:OR', null]), right: right(['1:OR', '2:AND']), wrong: wrong(['1:AND', '2:AND']) } },
     { id: 'one', name: 'Choose One', page: page('choose-one'), answers: { chosen: held('two'), right: right('half'), wrong: wrong('two') } },
     { id: 'many', name: 'Choose Many', page: page('choose-many'), answers: { chosen: held(['two']), right: right(['two', 'four']), wrong: wrong(['two', 'three']) } },
     { id: 'match', name: 'Match Pairs', page: page('match-pairs'), answers: { chosen: held({ half: 'one' }), right: right({ half: 'half', one: 'one', two: 'two' }), wrong: wrong({ half: 'one', one: 'half', two: 'two' }) } },
-    { id: 'gaps', name: 'Fill the Gaps', page: page('fill-gaps'), answers: { chosen: held(['t4', null]), right: right(['t4', 't1']), wrong: wrong(['t3', 't1']) } },
+    { id: 'gaps', name: 'Fill the Gaps', page: page('fill-gaps'), answers: { chosen: held(['t2', null]), right: right(['t2', 't3']), wrong: wrong(['t1', 't3']) } },
     { id: 'sentence', name: 'Gaps in a Sentence', page: { id: 'sentence', kind: 'fill-gaps', input: {
       prompt: 'You are at a café. Ask for a coffee, please.', text: '___ un café, ___.', answers: ['Quisiera', 'por favor'], extra: ['Gracias', 'Buenos días'],
       mistakes: [{ put: 'Gracias', say: 'That is what you say after you get it.' }], why: '**Quisiera** is a polite "I would like".',

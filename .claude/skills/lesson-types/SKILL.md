@@ -14,7 +14,7 @@ so that the learner sees why.
 | Way to answer | What it is | Kinds today |
 | --- | --- | --- |
 | Tap | press what is right | `choose-one`, `choose-many`, `choose-points` |
-| Drag | pick it up, put it where it belongs | `build-from-tiles`, `move-shape`, `fill-gaps`, `put-in-order`, `match-pairs` |
+| Drag | pick it up, put it where it belongs | `build-from-tiles`, `move-shape`, `logic-gates`, `fill-gaps`, `put-in-order`, `match-pairs` |
 | Type | a number or a formula, large, where it belongs | `keypad` |
 | Take hold | a point, a line or an end of the picture itself | `plot`, `take-hold` |
 | Code | write it, run it, see it | `write-code` |

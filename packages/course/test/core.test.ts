@@ -60,7 +60,7 @@ describe('checkCourse', () => {
     const text = many.problems.map(p => `${p.at}: ${p.message}`)
     expect(text).toContain('lessons[1].id: The id "rise" is already used by lessons[0]. Give each lesson its own id.')
     expect(text).toContain('lessons[1].pages: "Again" has no pages. Add at least one page.')
-    expect(text).toContain('lessons[0].pages[0].kind: No kind "video" is installed. Use one of: change-and-see, choose-many, choose-one, choose-points, fill-gaps, match-pairs, move-shape, passage, plot, put-in-order, read-code, solve-clues, take-hold, text.')
+    expect(text).toContain('lessons[0].pages[0].kind: No kind "video" is installed. Use one of: change-and-see, choose-many, choose-one, choose-points, fill-gaps, logic-gates, match-pairs, move-shape, passage, plot, put-in-order, read-code, solve-clues, take-hold, text.')
     expect(text).toContain('lessons[0].pages[1].input.answer: "answer" is "c", which is not a choice. Use one of: a, b.')
   })
 
@@ -220,6 +220,7 @@ describe('schema', () => {
       'kind:choose-one',
       'kind:choose-points',
       'kind:fill-gaps',
+      'kind:logic-gates',
       'kind:match-pairs',
       'kind:move-shape',
       'kind:passage',

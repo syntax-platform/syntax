@@ -1,0 +1,93 @@
+/* Logic gates. The gates and the numbers are solid pieces that lie on the card, and the wires run under them. */
+.sx-gates-page { display: flex; flex-direction: column; gap: var(--lesson-between); }
+.sx-lesson-column.sx-lesson-column:has(.sx-gates-page) { max-width: var(--lesson-wide); }
+.sx-gates {
+  --draw-number: 15px;
+  --gate-and: #6d4fe0; --gate-or: #d9601a; --gate-not: #12897b; --gate-xor: #c02a8c;
+  --one: var(--sx-accent); --one-ink: var(--sx-accent-ink);
+  --nought: color-mix(in srgb, var(--sx-ink) 9%, var(--sx-bg)); --nought-side: color-mix(in srgb, var(--sx-ink) 34%, var(--sx-bg)); --nought-ink: var(--sx-ink);
+  --deep: 5px;
+}
+:root[data-theme='dark'] .sx-gates {
+  --gate-and: #8268ea; --gate-or: #e0702c; --gate-not: #229a8c; --gate-xor: #cf4a9e;
+  --nought: #e9ebf0; --nought-side: #9298a5; --nought-ink: #14161b;
+}
+.sx-gates-card { border: 2px solid var(--edge); border-radius: 12px; padding: 24px 8px 20px; }
+.sx-gates[data-mark='right'] .sx-gates-card { border-color: var(--good); }
+.sx-gates[data-mark='wrong'] .sx-gates-card { border-color: var(--wrong); }
+.sx-gates-sheet { position: relative; width: 100%; perspective: 700px; }
+.sx-gates-wires { position: absolute; inset: 0; overflow: visible; fill: none; }
+
+/* A wire that crosses another goes over it, so it clears a little room round itself. */
+.sx-wire-clear { stroke: var(--sx-bg); stroke-width: 13; }
+.sx-wire { stroke: color-mix(in srgb, var(--sx-ink) 26%, var(--sx-bg)); stroke-width: 4; }
+.sx-wire-dot { fill: color-mix(in srgb, var(--sx-ink) 26%, var(--sx-bg)); }
+.sx-wire-lit { stroke: color-mix(in srgb, var(--sx-ink) 62%, var(--sx-bg)); stroke-width: 5; stroke-dasharray: 1 1; }
+[data-bit='1'] > .sx-wire-lit { stroke: var(--one); stroke-width: 7; }
+.sx-wire-dot-lit { fill: color-mix(in srgb, var(--sx-ink) 62%, var(--sx-bg)); }
+[data-bit='1'] > .sx-wire-dot-lit { fill: var(--one); }
+
+/* A gate: its side is seen below its face. */
+.sx-gates-gate { position: absolute; transform: translate(-50%, -50%); }
+.sx-gate { display: block; overflow: visible; stroke-linejoin: round; stroke-width: 6px; }
+.sx-gate[data-gate='AND'], .sx-gate[data-gate='NAND'] { --face: var(--gate-and); }
+.sx-gate[data-gate='OR'], .sx-gate[data-gate='NOR'] { --face: var(--gate-or); }
+.sx-gate[data-gate='NOT'] { --face: var(--gate-not); }
+.sx-gate[data-gate='XOR'] { --face: var(--gate-xor); }
+.sx-gate-side { --face-now: color-mix(in srgb, var(--face), #000 38%); }
+.sx-gate-face { --face-now: var(--face); }
+.sx-gate :is(path, circle) { fill: var(--face-now); stroke: var(--face-now); }
+.sx-gate circle { stroke-width: 0; }
+.sx-gate .sx-gate-bow { fill: none; stroke-width: 5px; stroke-linecap: round; }
+.sx-gate text { fill: #fff; font-family: var(--sx-font-sans); font-weight: 700; text-anchor: middle; dominant-baseline: central; letter-spacing: 0.02em; }
+
+/* A 0 or a 1, as a key. */
+.sx-bit { position: absolute; padding: 0; border: 0; background: none; transform: translate(-50%, -50%); font-family: var(--sx-font-sans); font-size: calc(var(--draw-number) * 1.3); font-weight: 700; line-height: 1; }
+.sx-bit > i { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 26%; font-style: normal; font-variant-numeric: tabular-nums; background: var(--nought); color: var(--nought-ink); box-shadow: 0 var(--deep) 0 var(--nought-side); }
+.sx-bit[data-bit='1'] > i { background: var(--one); color: var(--one-ink); box-shadow: 0 var(--deep) 0 color-mix(in srgb, var(--one), #000 38%); }
+button.sx-bit { cursor: pointer; font-size: calc(var(--draw-number) * 1.6); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+button.sx-bit::after { content: ''; position: absolute; inset: -5px; }
+.sx-bit[data-bit='?'] > i { background: var(--sx-tile-face); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink-3), 0 var(--deep) 0 var(--ink-3); }
+.sx-bit > i { transition: transform 90ms ease-out; }
+button.sx-bit:active:not(:disabled) > i { transform: translateY(4px); }
+@media (hover: hover) { .sx-bit[data-bit='?']:hover:not(:disabled) > i { background: var(--step-2); } }
+/* It is turned over to its other number. The turn stays in the list below too: taken out and put back, it would run again. */
+.sx-bit > i[data-turned] { --turn: sx-bit-turn 260ms cubic-bezier(0.2, 1.3, 0.4, 1); animation: var(--turn); }
+@keyframes sx-bit-turn { from { transform: rotateX(-96deg); } }
+
+/* What has to come out is a hollow, until it does. */
+.sx-bit[data-goal]:not([data-reached]) > i { background: color-mix(in srgb, var(--sx-ink) 8%, var(--sx-bg)); color: var(--sx-ink); box-shadow: inset 0 var(--deep) 0 color-mix(in srgb, var(--sx-bg) 45%, #000 55%); }
+:root:not([data-theme='dark']) .sx-bit[data-goal]:not([data-reached]) > i { box-shadow: inset 0 var(--deep) 0 color-mix(in srgb, var(--sx-ink) 32%, var(--sx-bg)); }
+.sx-bit[data-reached='right'] > i { background: var(--sx-right-face); color: var(--sx-right-ink); box-shadow: 0 var(--deep) 0 var(--sx-right-side); }
+.sx-bit[data-reached='wrong'] > i { background: var(--draw-again); color: var(--draw-again-ink); box-shadow: 0 var(--deep) 0 var(--draw-again-side); }
+
+/* A gate that is missing leaves a hollow of its size, and the ones to choose from lie in the tray. */
+.sx-gates .sx-space { display: grid; width: 100%; height: 100%; }
+.sx-gates.sx-gates .sx-space::before { border-radius: 14px; background: color-mix(in srgb, var(--sx-ink) 10%, var(--sx-bg)); }
+.sx-gates.sx-gates :is(.sx-tile, .sx-space) > .sx-tile-face, .sx-gates.sx-gates .sx-tile-carried > .sx-tile-face { height: auto; min-width: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.sx-gates.sx-gates .sx-tile[data-away] > .sx-tile-face { background: none; }
+.sx-gates .sx-tile[data-away] .sx-gate { opacity: 0.16; filter: grayscale(1); }
+.sx-gates .sx-tile { margin: 5px 8px; }
+.sx-gates.sx-gates.sx-gates :is(.sx-tile, .sx-space[data-holds]):active > .sx-tile-face { transform: none; clip-path: none; }
+.sx-gates :is(.sx-tile, .sx-space[data-holds]):active:not(:disabled, [data-away]) .sx-gate-top { transform: translateY(4px); }
+.sx-gate-top { transition: transform 90ms ease-out; }
+.sx-gates .sx-tile-carried .sx-gate { filter: drop-shadow(0 12px 10px rgb(0 0 0 / 0.3)); }
+
+/* The signal runs. */
+.sx-gates[data-phase='run'] .sx-wire-lit { animation: sx-wire-run 400ms var(--wait) linear both; }
+@keyframes sx-wire-run { from { stroke-dashoffset: 1; opacity: 1; } to { stroke-dashoffset: 0; } }
+.sx-gates[data-phase='run'] .sx-wire-dot-lit { animation: sx-wire-dot 90ms calc(var(--wait) + 90ms) linear both; }
+@keyframes sx-wire-dot { from { opacity: 0; } }
+.sx-gates[data-phase='run'] .sx-gates-gate .sx-gate-top { animation: sx-gate-press 300ms var(--wait) cubic-bezier(0.3, 0, 0.3, 1); }
+@keyframes sx-gate-press { 35% { transform: translateY(5px); } 75% { transform: translateY(-2px); } }
+.sx-gates[data-phase='run'] .sx-bit[data-reached] > i { animation: sx-bit-reach 340ms var(--wait) cubic-bezier(0.3, 0, 0.3, 1) backwards; }
+.sx-gates[data-phase='run'] .sx-bit[data-reached] > i[data-turned] { animation: var(--turn), sx-bit-reach 340ms var(--wait) cubic-bezier(0.3, 0, 0.3, 1) backwards; }
+@keyframes sx-bit-reach { from { background: var(--nought); color: var(--nought-ink); box-shadow: 0 var(--deep) 0 var(--nought-side); } 35% { transform: translateY(5px); } 70% { transform: translateY(-3px); } }
+.sx-gates[data-phase='run'] .sx-bit[data-bit='1'][data-reached] > i { animation-name: sx-bit-reach-one; }
+.sx-gates[data-phase='run'] .sx-bit[data-bit='1'][data-reached] > i[data-turned] { animation-name: sx-bit-turn, sx-bit-reach-one; }
+@keyframes sx-bit-reach-one { from { background: var(--one); color: var(--one-ink); box-shadow: 0 var(--deep) 0 color-mix(in srgb, var(--one), #000 38%); } 35% { transform: translateY(5px); } 70% { transform: translateY(-3px); } }
+
+@media (min-width: 640px) { .sx-gates { --draw-number: 19px; } .sx-gates-card { padding: 28px 28px 24px; } }
+@media (min-width: 1200px) and (min-height: 760px) { .sx-gates { --draw-number: 25px; } .sx-gates-card { padding: 42px 40px 38px; } }
+@media (min-width: 1200px) and (min-height: 760px) and (max-height: 860px) { .sx-gates[data-tall] { --draw-number: 21px; } .sx-gates[data-tall] .sx-gates-card { padding-block: 30px 26px; } }
+@media (prefers-reduced-motion: reduce) { .sx-gates * { transition: none !important; animation: none !important; } }
