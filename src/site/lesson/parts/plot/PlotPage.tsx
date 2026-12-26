@@ -22,7 +22,7 @@ import { useTyped, type Growth } from './typed'
 import { useSheet } from './useSheet'
 import { blotsOf, byHand, sampled } from './curves'
 import { numbersOf, type AxisNumber } from './numbers'
-import { leanOf, nearestOn, restAt, slantAt } from './ride'
+import { nearestOn, restAt, slantAt } from './ride'
 import { clamp, filledAcross, filledOut, format, isSmall, pathOf, round, ruling, smallFoot, stepsBetween, viewOf, type View } from './view'
 import { useLowPhone } from '../../../ui/useMedia'
 import './plot.css'
@@ -236,9 +236,9 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
   const over = evaluation === 'correct' || evaluation === 'revealed'
   const gripsToStart = input.points.filter(point => point.drag !== 'none').length
   const gripped = [...input.points.filter(point => point.drag !== 'none' && !done.has(point.name)).map(point => point.name), ...handles.map(handle => `on ${handle.slider}`)]
-  const { drawn, lean, hold, land } = useSprings(values)
-  /** Where the handles are: as everything is drawn, and leaning a little towards the finger. */
-  const leaned = Object.keys(lean).length ? settled(input, { ...drawn, ...Object.fromEntries(Object.entries(lean).map(([key, by]) => [key, drawn[key]! + by])) }) : drawn
+  const { drawn, hand, hold, land } = useSprings(values)
+  /** Where the handles are: as everything is drawn, and the held one under the finger. */
+  const handled = Object.keys(hand).length ? settled(input, { ...drawn, ...hand }) : drawn
   const worked = !!input.ratios?.length
   const figure = isFigure(input)
   /** A drawing of something, without the paper of a graph. */
@@ -316,11 +316,11 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
     return handle ? placeOf(input, at, handle) : { x: at[`${name}.x`]!, y: at[`${name}.y`]! }
   }
   /** The same in pixels, as it is drawn at this moment. */
-  const seenAt = (name: string) => { const { x, y } = standing(name, leaned); return { x: sx(x), y: sy(y) } }
+  const seenAt = (name: string) => { const { x, y } = standing(name, handled); return { x: sx(x), y: sy(y) } }
   const seenNow = useRef(seenAt)
   useLayoutEffect(() => { seenNow.current = seenAt })
   const grips: Hand[] = locked ? [] : gripped.map(name => {
-    const place = standing(name, leaned)
+    const place = standing(name, handled)
     const handle = handles.find(item => `on ${item.slider}` === name)
     const point = input.points.find(item => item.name === name)
     const moves = point && movesOf(point)
@@ -382,17 +382,16 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
           }
         }
         const under = settled(input, next)
-        // The picture stays on the step its numbers say, and clicks over to the next. All of it changes in the frame the
-        // finger moved in, and together.
+        // The handle is under the finger, and the picture stays on the step its numbers say and clicks over to the next. All
+        // of it changes in the frame the finger moved in, and together.
         flushSync(() => {
           clicking(() => {
             if (handle) set(handle.slider, valueAt(input, now, handle, at, view.scale))
             else movePoint(grip.id, under[`${grip.id}.x`]!, under[`${grip.id}.y`]!)
           })
           const rest = latest.current
-          const step = handle ? input.sliders.find(slider => slider.name === handle.slider)!.step : point!.step
           const keys = handle ? [handle.slider] : [`${grip.id}.x`, ...(point!.on ? [] : [`${grip.id}.y`])]
-          hold(rest, Object.fromEntries(keys.map(key => [key, leanOf(under[key]!, rest[key]!, step)])), rest !== now)
+          hold(rest, Object.fromEntries(keys.map(key => [key, under[key]!])), rest !== now)
         })
       },
       end() {
@@ -595,7 +594,7 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
 
   // The places the held thing can stop, shown while it is held.
   const stops = useMemo(() => {
-    if (!shown || locked || bare) return []
+    if (!shown || locked) return []
     const handle = handles.find(item => `on ${item.slider}` === shown)
     const thin = <T,>(all: T[], most: number) => all.filter((_, i) => i % Math.ceil(all.length / most) === 0)
     if (handle) {
@@ -608,11 +607,12 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
     const every = (scale: number) => { let step = point.step; while (step * scale < 15) step *= 2; return step }
     const xs = way.x ? stepsBetween(input.x.min, input.x.max, every(view.scale[0])) : [latest.current[`${shown}.x`]!]
     const ride = point.on ? curvesAt(input, latest.current)[point.on] : undefined
-    const { min, max } = dragEnds(input, point, 'x')
-    if (ride) return xs.map(x => ({ x, y: ride(x) })).filter(place => place.x >= min - 1e-6 && place.x <= max + 1e-6 && place.y >= input.y.min && place.y <= input.y.max)
+    // Only where it can be let go.
+    const reached = (at: number, axis: 'x' | 'y') => { const { min, max } = dragEnds(input, point, axis); return !way[axis] || (at >= min - 1e-6 && at <= max + 1e-6) }
+    if (ride) return xs.map(x => ({ x, y: ride(x) })).filter(place => reached(place.x, 'x') && place.y >= input.y.min && place.y <= input.y.max)
     const ys = way.y ? stepsBetween(input.y.min, input.y.max, every(view.scale[1])) : [latest.current[`${shown}.y`]!]
-    return xs.flatMap(x => ys.map(y => ({ x, y })))
-  }, [shown, locked, handles, input, view, bare])
+    return xs.filter(x => reached(x, 'x')).flatMap(x => ys.filter(y => reached(y, 'y')).map(y => ({ x, y })))
+  }, [shown, locked, handles, input, view])
   const target = inHand && standing(shown!, values)
   /** Along a line they lie over it, and on the open plane under everything. */
   const onLine = !!inHandPoint?.on

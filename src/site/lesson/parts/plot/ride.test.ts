@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { leanOf, nearestOn, restAt, slantAt } from './ride'
+import { nearestOn, restAt, slantAt } from './ride'
 
 const slope = (x: number) => x / 2
 const range = { min: 4, max: 16 }
@@ -37,14 +37,6 @@ describe('a point held on a line', () => {
   it('keeps to a bent line and to the part that can be drawn', () => {
     expect(nearestOn(x => x * x, { x: 2, y: 4 }, { min: -3, max: 3 }, even)).toBeCloseTo(2, 3)
     expect(nearestOn(Math.sqrt, { x: -2, y: 0 }, { min: -3, max: 3 }, even)).toBeCloseTo(0, 1)
-  })
-
-  it('leans towards the finger, and never more than a fifth of a step', () => {
-    expect(leanOf(8, 8, 2)).toBe(0)
-    expect(leanOf(8.5, 8, 2)).toBeCloseTo(0.2)
-    expect(leanOf(9, 8, 2)).toBeCloseTo(0.4)
-    expect(leanOf(20, 8, 2)).toBeCloseTo(0.4)
-    expect(leanOf(7, 8, 2)).toBeCloseTo(-0.4)
   })
 
   it('knows how its line runs on the screen', () => {
