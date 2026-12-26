@@ -20,6 +20,7 @@
   background: var(--face); box-shadow: inset 0 calc(var(--deep) * -1) 0 var(--edge), inset 0 1.5px 0 var(--shine); color: var(--ink); text-align: left; opacity: 1;
   transition: background-color var(--turn, 200ms) ease, color var(--turn, 200ms) ease, opacity 300ms ease;
 }
+.sx-lesson-page .sx-many.sx-one .sx-page-choices .sx-page-choice.sx-key-tile:has(.sx-maths) { padding-block: 12px calc(12px + var(--deep)); }
 .sx-many .sx-page-choice.sx-key-tile > * { transition: transform 160ms cubic-bezier(.2, 1.4, .4, 1); }
 .sx-lesson-page .sx-many.sx-one .sx-page-choices .sx-page-choice.sx-key-tile[data-look='picked'] { --face: var(--on); --edge: var(--on-side); --ink: #fff; --turn: 0ms; }
 .sx-lesson-page .sx-many.sx-one .sx-page-choices .sx-page-choice.sx-key-tile[data-look='again'] { --face: var(--no); --edge: var(--no-side); --ink: var(--no-ink); }
