@@ -8,14 +8,15 @@ const BOX = 38
 const HOOK = 23
 const MIDDLE = { left: { x: 16.875, y: 11.75 }, right: { x: 21.125, y: 26.25 } }
 
-export function placeHalves(root: HTMLElement): void {
+/** What has to be told again, which is nothing as long as the row is laid out as it was. */
+export function placeOfHalves(root: HTMLElement): (readonly [name: string, place: string])[] {
   const [mark, row] = [root.querySelector<HTMLElement>('.sx-home-mark')!, root.querySelector<HTMLElement>('.sx-places')!]
-  if (!mark.offsetWidth) return
-  for (const side of ['left', 'right'] as const) {
+  if (!mark.offsetWidth) return []
+  return (['left', 'right'] as const).map(side => {
     const slot = row.querySelector<HTMLElement>(`[data-slot="${side}"]`)!
     const size = (slot.offsetHeight * BOX) / HOOK
     const x = row.offsetLeft + slot.offsetLeft + slot.offsetWidth / 2 - (MIDDLE[side].x / BOX) * size - mark.offsetLeft
     const y = row.offsetTop + slot.offsetTop + slot.offsetHeight / 2 - (MIDDLE[side].y / BOX) * size - mark.offsetTop
-    root.style.setProperty(`--half-${side}`, `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${(size / mark.offsetWidth).toFixed(4)})`)
-  }
+    return [`--half-${side}`, `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${(size / mark.offsetWidth).toFixed(4)})`] as const
+  }).filter(([name, place]) => root.style.getPropertyValue(name) !== place)
 }

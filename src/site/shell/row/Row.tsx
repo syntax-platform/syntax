@@ -6,7 +6,7 @@ import type { NavigateOptions } from '../place'
 import { PLACES } from '../placeList'
 import { TheS } from '../TheS'
 import { useFinger } from './finger'
-import { placeHalves } from './fold'
+import { placeOfHalves } from './fold'
 import { useHomeAsLeft } from './homeAsLeft'
 import { House } from './House'
 import '../../ui/line/line.css'
@@ -31,15 +31,17 @@ function useLine(row: RefObject<HTMLElement | null>, lit: string | undefined, ha
   // Where it stands under each place. They only move when the row changes width, so a press has nothing to measure.
   const spots = useRef(new Map<string, string>())
   useLayoutEffect(() => {
-    if (!hand || typeof ResizeObserver === 'undefined') return
+    if (!hand || typeof ResizeObserver === 'undefined') return spots.current.clear()
     const sizes = new ResizeObserver(() => {
       for (const place of row.current?.querySelectorAll<HTMLElement>('[data-place]') ?? []) spots.current.set(place.dataset.place!, under(place))
+      const line = row.current?.querySelector<HTMLElement>('.sx-row-line')
+      const spot = was.current && spots.current.get(was.current)
+      if (!line || !spot || line.style.transform === spot) return
+      line.style.transitionProperty = 'opacity'
+      line.style.transform = spot
     })
     sizes.observe(row.current!)
-    return () => {
-      sizes.disconnect()
-      spots.current.clear()
-    }
+    return () => sizes.disconnect()
   }, [row, hand])
   useLayoutEffect(() => {
     const line = row.current?.querySelector<HTMLElement>('.sx-row-line')
@@ -68,11 +70,16 @@ export function Row({ path, open, onOpen, onNavigate }: RowProps) {
     const el = root.current!
     // Its places are worked out in the numbers of this window, so in another one they are worked out again, with nothing seen to move.
     const put = () => {
+      const places = placeOfHalves(el)
+      if (!places.length) return
       el.dataset.still = ''
-      placeHalves(el)
+      for (const [name, place] of places) el.style.setProperty(name, place)
       window.requestAnimationFrame(() => delete el.dataset.still)
     }
-    put()
+    // The observer below says so before the first picture, once the page is laid out anyway.
+    const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(put)
+    if (sizes) sizes.observe(row.current!)
+    else put()
     // On a phone the height changes with every scroll, as the browser's own bar comes and goes, and nothing here moves with it.
     let wide = window.innerWidth
     const resized = () => {
@@ -81,8 +88,6 @@ export function Row({ path, open, onOpen, onNavigate }: RowProps) {
       put()
     }
     window.addEventListener('resize', resized)
-    const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(put)
-    sizes?.observe(row.current!)
     return () => {
       window.removeEventListener('resize', resized)
       sizes?.disconnect()

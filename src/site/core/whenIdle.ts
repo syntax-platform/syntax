@@ -27,6 +27,11 @@ if (typeof window !== 'undefined') {
   for (const type of ['pointerdown', 'pointerup', 'touchmove', 'wheel', 'scroll', 'keydown']) window.addEventListener(type, busy, { capture: true, passive: true })
 }
 
+/** Something moves for `ms` without being touched. What nobody waits for would be seen to stop it. */
+export function movesFor(ms: number): void {
+  stillAt = Math.max(stillAt, Date.now() + ms)
+}
+
 /** How long until the first job may run. A page on its way in (`data-travel`) is looked at again shortly. */
 function rest(): number {
   const now = Date.now()
