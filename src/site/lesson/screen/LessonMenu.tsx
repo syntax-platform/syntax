@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { memo, useEffect, useId, useRef, useState } from 'react'
 import { Keyboard, MoreHorizontal, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import { ConfirmDialog } from '../../ui/dialog'
 import { MenuItem, MenuPanel } from '../../ui/menu'
@@ -27,7 +27,7 @@ export interface LessonMenuProps {
 }
 
 /** The three dots: what a learner needs now and then. Leaving is the Close button's job, not a row here. */
-export function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSideChange, askSides, fresh, onStartOver }: LessonMenuProps) {
+export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSideChange, askSides, fresh, onStartOver }: LessonMenuProps) {
   const [open, setOpen] = useState<'menu' | 'restart' | 'keys' | null>(null)
   const [sides, setSides] = useState<Sides>('none')
   const button = useRef<HTMLButtonElement>(null)
@@ -127,4 +127,4 @@ export function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSid
       </Sheet>
     </div>
   )
-}
+})

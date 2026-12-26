@@ -39,6 +39,31 @@ export function useMadeAhead(near: RefObject<Element | null>, open: boolean, ind
   return open || (made && MAKES_AHEAD)
 }
 
+/**
+ * `Activity` puts what is in it out of sight with `display: none`, which throws its styles and layout away, and does so again
+ * every time something in it is drawn anew. Takes that off, now and each time, for what has its own way of being out of sight.
+ */
+export function keepShown(root: HTMLElement, shown?: () => void): () => void {
+  const show = () => {
+    for (const part of root.children as HTMLCollectionOf<HTMLElement>) {
+      if (part.style.display === 'none') part.style.removeProperty('display')
+      hidden.observe(part, { attributeFilter: ['style'] })
+    }
+  }
+  const hidden = new MutationObserver(show)
+  const added = new MutationObserver(() => {
+    show()
+    shown?.()
+  })
+  show()
+  shown?.()
+  added.observe(root, { childList: true })
+  return () => {
+    hidden.disconnect()
+    added.disconnect()
+  }
+}
+
 /** Forgets how these were styled. Kept in another theme, every colour on them would fade over once they are shown. */
 export function startAfresh(parts: readonly HTMLElement[]): void {
   for (const part of parts) {
@@ -96,5 +121,5 @@ export function Ready({ on, className, children }: { on: boolean; className?: st
     if (on) return
     return whenIdle(() => { for (const child of root.current?.children ?? []) void (child as HTMLElement).offsetHeight })
   }, [on, children])
-  return <div ref={root} className={className ? `sx-ready ${className}` : 'sx-ready'} data-away={!on || undefined}>{children}</div>
+  return <div ref={root} className={className ? `sx-ready ${className}` : 'sx-ready'} data-asleep={!on || undefined}>{children}</div>
 }

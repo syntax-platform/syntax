@@ -40,7 +40,7 @@ export function forgetStill(): void {
 }
 
 /** Pages kept out of sight (pages/keptPages.tsx) are no part of what was on the screen. */
-const AWAY = '[hidden], [data-away]'
+const AWAY = '[hidden], [data-asleep]'
 
 function scrolledLists(root: ParentNode): Depth[] {
   return [...root.querySelectorAll<HTMLElement>('[class]')].flatMap<Depth>(el => {
@@ -65,6 +65,11 @@ function picture(root: HTMLElement): string {
       // A picture from elsewhere cannot be read back; its place stays empty until the page is there.
     }
     canvas.replaceWith(image)
+  })
+  // A picture from this device has an address that ends with the page. Its place stays empty, not broken.
+  copy.querySelectorAll('img[src^="blob:"]').forEach(image => {
+    image.removeAttribute('src')
+    image.setAttribute('alt', '')
   })
   const fields = [...root.querySelectorAll('input')]
   copy.querySelectorAll('input').forEach((field, i) => {

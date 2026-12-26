@@ -1,7 +1,7 @@
 import type { LessonReading } from '@syntax-platform/course'
 import { noteFor } from '../lesson/screen/Note'
 import { siteCourseFromDoc } from '../courses/fromDoc'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { taskOf } from '@syntax-platform/course'
 import { siteCourseKinds } from '../course/kinds'
@@ -316,6 +316,7 @@ describe('the three new questions', () => {
     render(<CourseRemakePage onBack={() => {}} courseId={two.id} lessonId="rise" course={two} onNavigate={vi.fn()} />)
     const press = () => fireEvent.click(screen.getByTestId('lesson-action'))
     const waiting = () => document.querySelector<HTMLElement>('[data-stand=ready]')
+    await act(() => new Promise<void>(seen => requestAnimationFrame(() => seen())))
     fireEvent.keyDown(document.body, { key: '1' })
     expect(waiting()).toBeNull()
     press()

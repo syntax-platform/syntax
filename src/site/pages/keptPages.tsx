@@ -3,7 +3,7 @@ import { useShownTheme } from '../core/theme/colorMode'
 import { drawAhead, whenIdle } from '../core/whenIdle'
 import { drawsPages } from '../frame/routePreload'
 import { Behind, Unhurried } from '../shell/behind'
-import { DrawnAhead, keepLaidOut, startAfresh, STAYS_LAID_OUT } from '../ui/ready'
+import { DrawnAhead, keepLaidOut, keepShown, startAfresh, STAYS_LAID_OUT } from '../ui/ready'
 import { afterPictures, Unopened, useLessonsBehind, type Place } from './lessonsBehind'
 import './keptPages.css'
 
@@ -39,11 +39,10 @@ function comingIn(el: HTMLElement): Animation[] {
 }
 
 /**
- * One page, out of sight while another is shown. `Activity` stops everything it runs and also gives it `display: none`,
- * which throws away its styles and layout, and working those out again is most of what a visit costs a phone. That is
- * taken off again here, and keptPages.css keeps the page out of sight, unpainted, with its layout as it was. A page that is
- * `behind` the lesson's cover, or pressed and about to move in, runs out of sight too, so that it has measured itself by
- * the time it is shown.
+ * One page, out of sight while another is shown. `Activity` stops everything it runs and would throw away its styles and
+ * layout, and working those out again is most of what a visit costs a phone, so keptPages.css keeps the page out of sight
+ * instead, unpainted, with its layout as it was. A page that is `behind` the lesson's cover, or pressed and about to move in,
+ * runs out of sight too, so that it has measured itself by the time it is shown.
  * What answers a person asks `useBehind` first.
  * A lesson nobody has opened `tries` itself out, and measures itself as it wakes, so it is really laid out while it runs: in
  * Chrome, sizes read at that moment under `content-visibility: hidden` are the ones from before.
@@ -76,27 +75,21 @@ function KeptPage({ name, on, behind = false, tries = false, onDrawn, children }
       return
     }
     const pages = () => [...el.children] as HTMLElement[]
-    const show = () => {
-      for (const page of pages()) page.style.removeProperty('display')
-      if (el.firstChild) onDrawn(name, el)
-    }
     if (laidOutIn.current && laidOutIn.current !== theme) {
       entrance.current = null
       startAfresh(pages())
     }
     laidOutIn.current = theme
-    show()
     // A page nobody has opened yet is put in here later, when React has the time.
-    const added = new MutationObserver(show)
-    added.observe(el, { childList: true })
+    const shown = keepShown(el, () => { if (el.firstChild) onDrawn(name, el) })
     // What stands ready inside a page is apart from it, and is laid out by itself.
-    const parts = () => [...pages(), ...el.querySelectorAll('.sx-ready[data-away] > *')]
+    const parts = () => [...pages(), ...el.querySelectorAll('.sx-ready[data-asleep] > *')]
     const stop = keepLaidOut(el, parts, tries ? 'ahead' : 'then', () => {
       entrance.current = [...(entrance.current ?? []), ...comingIn(el)]
       if (el.firstChild) setLaid(true)
     })
     return () => {
-      added.disconnect()
+      shown()
       stop()
     }
   }, [on, unseen, theme, name, tries, onDrawn])
@@ -112,7 +105,7 @@ function KeptPage({ name, on, behind = false, tries = false, onDrawn, children }
     }
   }, [runs])
   return (
-    <div ref={root} className="sx-kept-page" data-away={!on || undefined} data-runs={runs || undefined} aria-hidden={runs || undefined} hidden={!on && !STAYS_LAID_OUT}>
+    <div ref={root} className="sx-kept-page" data-asleep={!on || undefined} data-runs={runs || undefined} aria-hidden={runs || undefined} hidden={!on && !STAYS_LAID_OUT}>
       <DrawnAhead value={ahead}><Behind value={!seen}><Unhurried value={!seen && !behind}><Activity mode={on || unseen ? 'visible' : 'hidden'}>{children}</Activity></Unhurried></Behind></DrawnAhead>
     </div>
   )

@@ -3,11 +3,12 @@ import { asTyped } from '@syntax-platform/course/parts/keypad/entry'
 import katex from 'katex'
 import { begin, done, goOn } from './drawing/hand'
 import { linePath, penPath, thin } from './drawing/ink'
+import { holdAt, pulled, turnedPart } from './frame'
 import { crossings, endsOf, inside, markAt, moveCorner, nextName, sayAt, snap, type Circle, type Line, type Mark, type Point, type Pt } from './drawing/shapes'
 import { mathsLatex, mathsWords, pasteMaths, pressMaths, type Typed } from './maths'
 import type { Tools } from './tools'
 import { changed, redone, startHistory, undone } from './usePaper'
-import { newPaper, putAfter, moveBy, newBlock } from './model'
+import { assignmentsOf, inOrder, moveBy, newBlock, newPaper, nextNumber, putAfter, whereToOpen, type Question } from './model'
 
 const empty: Typed = { entry: [], cursor: { path: [], at: 0 } }
 const type = (text: string, low = false) => [...text].reduce((t, c) => pressMaths(t, c === '/' ? 'fraction' : c === '^' ? 'power' : c, low), empty)
@@ -148,5 +149,55 @@ describe('the paper', () => {
     expect(putAfter([a, b], a.id, c)).toEqual([a, c, b])
     expect(moveBy([a, b], a.id, -1)).toEqual([a, b])
     expect(moveBy([a, b], a.id, 1)).toEqual([b, a])
+  })
+})
+
+describe('the frame round one question', () => {
+  const size = { wide: 1000, high: 1400 }
+  const part = { x: 100, y: 200, w: 600, h: 300, ...size }
+  it('is drawn from any corner, stays on the picture, and is not made by a press that only shook', () => {
+    expect(pulled(null, 'new', [700, 500], [100, 200], size)).toEqual(part)
+    expect(pulled(null, 'new', [900, 1300], [2000, 2000], size)).toEqual({ x: 900, y: 1300, w: 100, h: 100, ...size })
+    expect(pulled(part, 'new', [900, 900], [903, 902], size)).toBeNull()
+  })
+  it('is held by a side, a corner or its middle, and drawn afresh from outside it', () => {
+    expect(holdAt(part, 104, 350, 20)).toEqual({ left: true, right: false, top: false, bottom: false })
+    expect(holdAt(part, 705, 505, 20)).toEqual({ left: false, right: true, top: false, bottom: true })
+    expect(holdAt(part, 400, 350, 20)).toBe('move')
+    expect(holdAt(part, 400, 900, 20)).toBe('new')
+    expect(holdAt({ ...part, w: 40, h: 40 }, 120, 220, 24)).toBe('move')
+  })
+  it('moves whole to the edge and no further, and a side never passes the one across from it', () => {
+    expect(pulled(part, 'move', [0, 0], [900, -900], size)).toEqual({ ...part, x: 400, y: 0 })
+    const narrow = pulled(part, { left: true, right: false, top: false, bottom: false }, [100, 300], [990, 300], size)!
+    expect(narrow.x + narrow.w).toBe(700)
+    expect(narrow.w).toBeGreaterThan(0)
+  })
+  it('goes round with the picture, and four turns bring it back', () => {
+    expect(turnedPart(part)).toEqual({ x: 900, y: 100, w: 300, h: 600, wide: 1400, high: 1000 })
+    expect(turnedPart(turnedPart(turnedPart(turnedPart(part))))).toEqual(part)
+  })
+})
+
+describe('the questions of an assignment', () => {
+  const question = (id: string, more: Partial<Question> = {}, done = false): Question =>
+    ({ id, who: '', name: 'Handout 4', words: 'Find the slope.', picture: null, paper: { ...newPaper(), ...(done && { blocks: [{ id: 'w', kind: 'words', text: 'It is 2.' }] }) }, madeAt: 1, changedAt: 1, ...more })
+  it('has one from before assignments had several as an assignment by itself', () => {
+    const old = [question('a', { name: 'Handout 4, Question 2', changedAt: 5 }), question('b', { name: 'Tent', changedAt: 9 })]
+    expect(assignmentsOf(old).map(({ id, name, questions }) => [id, name, questions.length])).toEqual([['b', 'Tent', 1], ['a', 'Handout 4, Question 2', 1]])
+  })
+  it('puts them in the order of their numbers, and an old one leads those added to it', () => {
+    const all = [question('d', { assignment: 'a', number: '10' }), question('c', { assignment: 'a', number: '4b' }), question('b', { assignment: 'a', number: '4a' }), question('a')]
+    expect(assignmentsOf(all)[0]!.questions.map(one => one.id)).toEqual(['a', 'b', 'c', 'd'])
+  })
+  it('says what the next one is called', () => {
+    const after = (...numbers: string[]) => nextNumber(numbers.map((number, i) => question(String(i), { number })))
+    expect([after(), after('1'), after('2', '9', '10'), after('4a', '4b'), after('Bonus')]).toEqual(['1', '2', '11', '4c', '2'])
+  })
+  it('opens where the work was left, or at its first', () => {
+    const of = (...all: Question[]) => whereToOpen(inOrder(all))?.id
+    expect(of(question('b', { number: '2', changedAt: 9 }), question('a', { number: '1' }))).toBe('a')
+    expect(of(question('a', { number: '1', changedAt: 3 }, true), question('b', { number: '2', changedAt: 5 }, true), question('c', { number: '3', changedAt: 9 }))).toBe('b')
+    expect(of()).toBeUndefined()
   })
 })

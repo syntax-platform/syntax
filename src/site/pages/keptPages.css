@@ -1,6 +1,6 @@
 /* With its styles and layout as they were, which is most of what a visit costs a phone. Far above the window, so nothing
    that asks what is in sight finds it. */
-.sx-kept-page[data-away] {
+.sx-kept-page[data-asleep] {
   height: 0;
   overflow: hidden;
   transform: translateY(-100000px);
@@ -8,4 +8,4 @@
 }
 
 /* While a lesson measures itself out of sight. */
-.sx-kept-page[data-away][data-runs] { content-visibility: visible; }
+.sx-kept-page[data-asleep][data-runs] { content-visibility: visible; }

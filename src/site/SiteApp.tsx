@@ -16,13 +16,13 @@ import { useCoursesForLesson } from './courses'
 import { useLearned } from './courses/learned'
 import { OPEN_TO_ALL } from './create/createPlace'
 import { defaultResolveCourseName, inAdmin, movedAddress, NOT_HERE, parseSiteRoute } from './frame/routeState'
-import { pageFiles } from './frame/routePreload'
 import { usePageDepth } from './frame/usePageDepth'
 import { useRouteEffects } from './frame/useRouteEffects'
 import { notify } from './notice/notify'
 import { FirstLesson } from './welcome/FirstLesson'
 import { KeptPages } from './pages/keptPages'
 import type { Place } from './pages/lessonsBehind'
+import { NextPlace } from './pages/NextPlace'
 import { AdminPage, AiWindowDevPage, ConnectPage, NEXT_PAGES, SitePage, type PageProps } from './pages/sitePages'
 import { drawAhead } from './pixelCards/stills'
 import { useDoings } from './search/useDoings'
@@ -46,7 +46,6 @@ const States = () =>
       <DevStatePanel />
     </Suspense>
   ) : null
-const AskMakes = lazy(() => import('./create/AskMakes'))
 
 export interface SiteAppProps {
   channelOverride?: SyntaxChannel
@@ -155,27 +154,10 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
   const page = left ? routeOf(left.path) : { route, course }
   usePageDepth(page.route.cleanPath, page.route.pageKey)
   const showingPage = page.route.cleanPath !== '/'
-  // One after another, each once the browser has nothing else to do and its files are in. Create asks first which of its two pages it is.
+  // One after another.
   const [readyPlaces, setReadyPlaces] = useState(0)
-  const [asking, setAsking] = useState(false)
-  const placeReady = useCallback(() => {
-    setAsking(false)
-    startTransition(() => setReadyPlaces(n => n + 1))
-  }, [])
-  useEffect(() => {
-    const next = AHEAD[readyPlaces]
-    if (IN_TEST || !signedIn || !next) return
-    let off = false
-    const idle = whenIdle(() => void Promise.resolve(pageFiles(next)).then(() => {
-      if (off) return
-      if (next === '/create') setAsking(true)
-      else placeReady()
-    }))
-    return () => {
-      off = true
-      idle()
-    }
-  }, [readyPlaces, signedIn, placeReady])
+  const placeReady = useCallback(() => startTransition(() => setReadyPlaces(n => n + 1)), [])
+  const nextPlace = IN_TEST || !signedIn ? undefined : AHEAD[readyPlaces]
   /**
    * The page at an address. Asked again with nothing changed that it is given, it is the same one, so going back to a page
    * draws nothing, and a course that changes draws no page but its own. To press a lesson is what adds its course, so one
@@ -234,7 +216,7 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
       <KeptPages pageKey={page.route.pageKey} showing={showingPage} ahead={ahead} drawAt={drawAt}>
         {showingPage ? (left ? drawAt(left.path, left.search) : drawAt(location, search)).page : null}
       </KeptPages>
-      {asking && <Suspense fallback={null}><AskMakes onReady={placeReady} /></Suspense>}
+      {nextPlace && <NextPlace key={nextPlace} path={nextPlace} onReady={placeReady} />}
       <States />
       <LogViewer channel={channel} />
     </Shell>

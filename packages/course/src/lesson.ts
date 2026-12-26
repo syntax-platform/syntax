@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { PageDoc } from './doc.js'
 import type { KindDeclaration, KindRegistry, Question } from './kinds.js'
 import type { ActionCall, Verdict } from './parts/core/contract.js'
+import { stagesOf, type Stage } from './stages.js'
 import { pictureReply } from './figures/picture-reply.js'
 import { inOrder, shortHash } from './parts/core/signature.js'
 
@@ -38,6 +39,8 @@ export interface LessonStep {
   /** "now" is the page still being worked on. A page that comes back at the end is "again". */
   state: 'todo' | 'now' | 'done' | 'again'
   outcome: PageOutcome
+  /** Only in a lesson built round problems (stages.ts). */
+  stage?: Stage
 }
 
 export interface LessonOptions {
@@ -185,6 +188,7 @@ export class LessonEngine {
   private spent = 0
   /** Work on pages this version cannot draw, kept for the version that can. */
   private readonly kept: Record<string, unknown> = {}
+  private stages: Stage[] | null = null
   readonly skipped: string[] = []
   readonly notices: string[] = []
 
@@ -235,6 +239,7 @@ export class LessonEngine {
         skip(raw.id)
       }
     }
+    this.stages = stagesOf(this.pages.map(page => page.doc))
   }
 
   private show({ visit: v, rules: q, doc }: Page) {
@@ -295,7 +300,7 @@ export class LessonEngine {
       repeat: !!v?.repeat, visit: v?.repeat ?? 0, note: v?.note ?? '', spent: this.elapsed,
       index: page ? this.pages.indexOf(page) : this.pages.length, count: this.pages.length,
       graded: graded.map(p => p.doc.id), mastered: solved.map(p => p.doc.id), firstRight: firstRight.map(p => p.doc.id),
-      steps: this.pages.map(p => this.step(p, page)),
+      steps: this.pages.map((p, i) => ({ ...this.step(p, page), ...(this.stages ? { stage: this.stages[i]! } : {}) })),
       missedPages: graded.filter(missed).map(p => p.doc.id),
       tried: structuredClone(v?.tried ?? []),
       canShowAnswer: phase === 'hint' && (v?.misses ?? 0) >= 2,

@@ -1,9 +1,9 @@
 // A lesson: the bar, the frame with the page in it, and the shelf at its foot with one button. What the
 // learner has done lives in LessonEngine. This file only shows what it reads and sends what is pressed.
 import { useEscape, usePageEscape } from '../../core/escape'
-import { startTransition, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { memo, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Play, Square } from 'lucide-react'
-import { DESIGNED_GRAPHS, LessonEngine, motionPage, type DesignedGraph, type LessonAction, type LessonReading } from '@syntax-platform/course'
+import { DESIGNED_GRAPHS, LessonEngine, motionPage, type DesignedGraph, type LessonAction, type LessonReading, type PageDoc } from '@syntax-platform/course'
 import { logInfo, logWarn } from '../../core/log'
 import { MedalOverlay } from '../../library/medal/MedalOverlay'
 import { siteCourseKinds } from '../../course/kinds'
@@ -61,12 +61,43 @@ const APPLE = typeof navigator !== 'undefined' && /Mac|iP(?:hone|ad|od)/.test(na
 const keysFor = (keys: 'Enter' | 'Shift Enter', what: string) => (APPLE ? `${what} (${keys === 'Enter' ? '\u2318' : '\u21e7\u2318'} Return)` : `${what} (Ctrl ${keys})`)
 const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal: 'shown' }
 
+type Host = Pick<PageContext, 'cue' | 'beforeCheck' | 'onTurn' | 'onOwn' | 'onSide' | 'onFoot' | 'onMarks'> & { work: PageWork | null }
+
+interface LessonPageProps {
+  at: LessonReading
+  /** The page being read, and not the one that waits under it. */
+  live: boolean
+  /** The way back to its passage. */
+  link: ReactNode
+  begun: readonly PageDoc[]
+  host: Host
+  send: RefObject<(from: string, action: LessonAction) => void>
+  /** The lesson's own button, for a page that presses it itself. */
+  press: (() => void) | undefined
+}
+
+/** One page of a lesson. It is drawn again when what it shows has changed, and not for a menu, a reply or the page beside it. */
+const LessonPage = memo(function LessonPage({ at, live, link, begun, host, send, press }: LessonPageProps) {
+  const page = at.page!
+  const own = keyOf(at)
+  const earlier = begun.slice(0, Math.max(0, begun.findIndex(item => item.id === page.id)))
+  const context = pageContext(at, action => send.current(own, action), { ...host, earlier, ...(press ? { press } : {}) })
+  return (
+    <>
+      {at.repeat ? <p className="sx-sr" data-testid={live ? 'lesson-task' : undefined}>One more go at this</p> : null}
+      {link}
+      <div className="sx-lesson-page" data-testid={live ? 'lesson-page' : undefined} data-kind={page.kind}>{renderPage(page, context)}</div>
+    </>
+  )
+})
+
 export function LessonScreen({
   course, lessonId, lessonName, soundOn = true, onSoundChange, questionSide = 'top', onQuestionSideChange, onNavigate, onClose, onNotice, closePath,
 }: LessonScreenProps) {
   const behind = useBehind()
   const [showMedal, setShowMedal] = useState(false)
   const askSides = useRef<() => Sides>(() => 'none')
+  const [ofMenu] = useState(() => ({ askSides: () => askSides.current(), startOver: () => startOver.current() }))
   const lesson = course.lessons.find(item => item.id === lessonId)
   const lessonIndex = course.lessons.findIndex(item => item.id === lessonId)
   const nextLesson = lessonIndex >= 0 ? course.lessons[lessonIndex + 1] ?? null : null
@@ -261,6 +292,11 @@ export function LessonScreen({
   }, [pageKey, phase, over, behind])
 
   useLessonAhead(course.id, ended && !retryFinish ? nextLesson?.id : null)
+
+  // A page that is not the one being read changes nothing.
+  const sendFrom = useRef<(from: string, action: LessonAction) => void>(() => {})
+  sendFrom.current = (from, action) => { if (keyOf(latest.current) === from) send(action) }
+
   const goNext = () => {
     if (!nextLesson) return onClose()
     recordCourseProgressOpened(course.id, nextLesson.id)
@@ -268,9 +304,9 @@ export function LessonScreen({
   }
 
   // Some pages do their own work before they are judged: written code is run. The press waits for it.
-  const [hosts] = useState(() => new Map<string, Pick<PageContext, 'cue' | 'beforeCheck' | 'onTurn' | 'onOwn' | 'onSide' | 'onFoot' | 'onMarks'> & { work: PageWork | null }>())
-  const hostOf = (key: string) => {
-    const host = hosts.get(key) ?? {
+  const [hosts] = useState(() => new Map<string, Host>())
+  const hostOf = (key: string): Host => {
+    const host: Host = hosts.get(key) ?? {
       cue: name => playCue.current(name),
       beforeCheck: work => { host.work = work },
       onTurn: turn => setTurns(now => ({ ...now, [key]: turn })),
@@ -284,10 +320,10 @@ export function LessonScreen({
     return host
   }
   const pressNow = useRef(() => {})
-  const pressKey = () => {
+  const [pressKey] = useState(() => () => {
     dipKey(key.current)
     pressNow.current()
-  }
+  })
   const playCue = useRef<NonNullable<PageContext['cue']>>(() => {})
   playCue.current = name => playLessonSound(name, soundOn)
   const [working, setWorking] = useState(false)
@@ -381,7 +417,8 @@ export function LessonScreen({
     return () => window.removeEventListener('keydown', listen, true)
   }, [behind])
 
-  const startOver = () => {
+  const startOver = useRef(() => {})
+  startOver.current = () => {
     setRetryFinish(false)
     send({ type: 'restart' })
     logInfo('navigation', 'course.lesson_restarted', `Started "${lessonName}" over.`, { courseId: course.id, lessonId })
@@ -390,9 +427,10 @@ export function LessonScreen({
   const fresh = reading.steps.every(step => step.outcome === 'none') && !reading.misses && !reading.note && !reading.canCheck
   const { hints } = reading
   const hint = hintAt === null ? undefined : hints[hintAt]
+  const replied = useMemo(() => noteFor(reading), [reading])
   const words: NoteWords | null = hint
     ? { tone: 'quiet', icon: 'lamp', title: hints.length > 1 ? `Hint ${hintAt! + 1} of ${hints.length}` : 'Hint', body: hint }
-    : ownReply ? { tone: 'wrong', icon: 'turn', title: 'Not Quite', body: ownReply } : noteFor(reading)
+    : ownReply ? { tone: 'wrong', icon: 'turn', title: 'Not Quite', body: ownReply } : replied
   const saying = words ? `${words.icon}-${pageKey}-${reading.misses}-${hintAt ?? ''}` : ''
   const finished = course.lessons.filter(item =>
     course.progress.completedLessonIds.includes(item.id) || (item.id === lessonId && !retryFinish),
@@ -419,20 +457,13 @@ export function LessonScreen({
       <LessonEnd reading={at} name={lessonName} pages={lesson?.pages} live={live} finishedLessons={finished} lessons={course.lessons.length} course={course} more={at.button === 'Next Lesson'} />
     )
     if (!at.page) return null
-    const own = keyOf(at)
-    // A page that is not the one being read changes nothing.
-    const earlier = begun.slice(0, Math.max(0, begun.findIndex(item => item.id === at.page?.id)))
-    const context = pageContext(at, action => { if (keyOf(latest.current) === own) send(action) }, { ...hostOf(own), earlier, ...((live ? runs : readyRuns) || fillsLesson(at.page.kind) ? { press: pressKey } : {}) })
     return (
-      <>
-        {at.repeat ? <p className="sx-sr" data-testid={live ? 'lesson-task' : undefined}>One more go at this</p> : null}
-        {lookBack[live ? 'here' : 'ready'].link}
-        <div className="sx-lesson-page" data-testid={live ? 'lesson-page' : undefined} data-kind={at.page.kind}>{renderPage(at.page, context)}</div>
-      </>
+      <LessonPage at={at} live={live} link={lookBack[live ? 'here' : 'ready'].link} begun={begun} host={hostOf(keyOf(at))} send={sendFrom}
+        press={(live ? runs : readyRuns) || fillsLesson(at.page.kind) ? pressKey : undefined} />
     )
   }
   body.current = draw(reading, true)
-  const colors = courseColorVars(course.cover.hue)
+  const colors = useMemo(() => courseColorVars(course.cover.hue), [course.cover.hue])
   const shared = { arrives: true, side: questionSide, onSides: (ask: () => Sides) => { askSides.current = ask }, onRest, onGone: () => setGone(null) }
   const stages = [
     ...(gone && gone.key !== pageKey ? [{ ...shared, key: gone.key, stand: 'gone' as const, height: gone.height, said: gone.said, beside: gone.beside, children: gone.body }] : []),
@@ -482,10 +513,11 @@ export function LessonScreen({
         closeHref={closePath ?? coursePath}
         onClose={onClose}
         hint={canHint ? { open: hintOpen, onToggle: () => openHint(hintOpen ? null : lastHint) } : null}
-        menu={<LessonMenu soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={() => askSides.current()} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={startOver} />}
+        menu={<LessonMenu soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={ofMenu.askSides} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={ofMenu.startOver} />}
       />
       {behind ? null : <SiteToaster lesson />}
-      <div ref={frame} className={ended ? 'sx-lesson-frame sx-course-colors' : 'sx-lesson-frame'} style={ended ? colors : undefined}>
+      <div ref={frame} className={ended ? 'sx-lesson-frame sx-course-colors' : 'sx-lesson-frame'} style={ended ? colors : undefined}
+        data-holds={floats ? 'windows' : page?.kind === 'passage' ? 'passage' : undefined} data-book={lookBack.here.beside ? '' : undefined}>
         {(ended || ready?.reading.phase === 'done') && <div className="sx-lesson-ground" hidden={!ended} />}
         {lookBack.here.beside}
         <div className="sx-lesson-stages">
@@ -510,9 +542,9 @@ export function LessonScreen({
         </div>
         )}
       </div>
-      <MedalOverlay
+      {showMedal ? <MedalOverlay
         course={course}
-        open={showMedal}
+        open
         soundOn={soundOn}
         celebrating
         actionLabel="Done"
@@ -520,7 +552,7 @@ export function LessonScreen({
           setShowMedal(false)
           onClose()
         }}
-      />
+      /> : null}
     </section>
   )
 }
