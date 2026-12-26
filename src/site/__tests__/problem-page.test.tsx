@@ -174,6 +174,18 @@ describe('on a phone', () => {
     expect(keys()).toBeTruthy()
   })
 
+  it('shows only what was picked under Not Yet, and every choice again after Try Again', () => {
+    open('try', {
+      prompt: 'What do the diagonals of A(5, 3), B(0, 3), C(-3, -1), D(2, -1) do?', points: { A: [5, 3], B: [0, 3], C: [-3, -1], D: [2, -1] },
+      plan: [{ do: 'Say what is true', choose: [{ say: 'They cross at 90°', if: 'AC perpendicular BD' }, { say: 'They are the same length', if: 'AC equals BD' }] }],
+    })
+    fireEvent.click(screen.getByRole('checkbox', { name: /same length/ }))
+    fireEvent.click(button())
+    expect(screen.getAllByRole('checkbox').map(one => one.textContent)).toEqual([expect.stringContaining('same length')])
+    fireEvent.click(button())
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+  })
+
   it('has a plain bar over a lesson with problems, and over no other', () => {
     open('guided')
     expect(document.querySelector('.sx-lesson')?.hasAttribute('data-calm')).toBe(true)
