@@ -202,7 +202,7 @@
   /* A page with long names takes its room from the air round them. */
   .sx-plot-page .sx-plot-axis[data-axis='y'] { margin-bottom: calc(var(--tight) * -0.4px); }
   .sx-plot-page .sx-plot-key { margin-top: calc(8px - var(--tight) * 0.4px); line-height: calc(1.3 - var(--tight) * 0.01); row-gap: 0; }
-  .sx-plot-page .sx-plot-sliders:not([data-short]) .sx-slider-row { margin-block: calc(var(--lesson-less, 0px) * -0.4 - var(--tight) * 0.4px); }
+  .sx-plot-page .sx-plot-sliders:not([data-short]) .sx-slider-row { margin-block: calc(var(--tight) * -0.4px) calc(var(--tight) * -1.2px); }
   .sx-plot-sliders[data-short] .sx-slider { --hand: 40px; }
   .sx-plot-sliders[data-short] .sx-slider-row { margin-block: -6px; }
   /* Lower, so two handles over each other never touch. */
