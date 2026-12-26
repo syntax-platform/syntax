@@ -42,15 +42,23 @@ export function forgetStill(): void {
 /** Pages kept out of sight (pages/keptPages.tsx) are no part of what was on the screen. */
 const AWAY = '[hidden], [data-asleep]'
 
-function scrolledLists(root: ParentNode): Depth[] {
-  return [...root.querySelectorAll<HTMLElement>('[class]')].flatMap<Depth>(el => {
-    if (el.closest(AWAY) || (!el.scrollTop && !el.scrollLeft)) return []
+/** What is on the screen. To ask anything about a page out of sight has the browser lay it out, and the refresh waits for that. */
+function onScreen(root: HTMLElement): HTMLElement[] {
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, el => ((el as Element).matches(AWAY) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT))
+  const found: HTMLElement[] = []
+  while (walk.nextNode()) found.push(walk.currentNode as HTMLElement)
+  return found
+}
+
+function scrolledLists(root: HTMLElement, shown: readonly HTMLElement[]): Depth[] {
+  return shown.flatMap<Depth>(el => {
+    if (!el.classList.length || (!el.scrollTop && !el.scrollLeft)) return []
     const name = `.${CSS.escape(el.classList[0]!)}`
     return [[name, [...root.querySelectorAll(name)].indexOf(el), el.scrollTop, el.scrollLeft]]
   })
 }
 
-function picture(root: HTMLElement): string {
+function picture(root: HTMLElement, shown: ReadonlySet<Element>): string {
   const copy = root.cloneNode(true) as HTMLElement
   const drawn = [...root.querySelectorAll('canvas')]
   copy.querySelectorAll('canvas').forEach((canvas, i) => {
@@ -60,7 +68,7 @@ function picture(root: HTMLElement): string {
     image.height = canvas.height
     image.decoding = 'sync'
     try {
-      if (drawn[i]!.offsetParent !== null && !drawn[i]!.closest(AWAY)) image.src = drawn[i]!.toDataURL()
+      if (shown.has(drawn[i]!) && drawn[i]!.offsetParent !== null) image.src = drawn[i]!.toDataURL()
     } catch {
       // A picture from elsewhere cannot be read back; its place stays empty until the page is there.
     }
@@ -93,7 +101,8 @@ function takeStill(): void {
   const root = document.getElementById('root')
   // A second refresh before the first is over leaves the picture there was.
   if (!root || !kept || document.getElementById('boot')) return
-  const lists = scrolledLists(root)
+  const shown = onScreen(root)
+  const lists = scrolledLists(root, shown)
   keep(LISTS, lists)
   keep('y', window.scrollY)
   saveKept()
@@ -104,7 +113,7 @@ function takeStill(): void {
       theme: document.documentElement.dataset.theme ?? '',
       up: parentOf(window.location.pathname),
       css: styles(),
-      html: picture(root),
+      html: picture(root, new Set(shown)),
       y: window.scrollY,
       lists,
     }
