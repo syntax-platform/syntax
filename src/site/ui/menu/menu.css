@@ -155,6 +155,10 @@
   color: var(--sx-ink-muted);
 }
 
+.sx-menu-item:disabled .sx-menu-item-icon {
+  color: inherit;
+}
+
 .sx-menu-item[aria-checked='true'] .sx-menu-item-icon {
   color: var(--sx-accent);
 }

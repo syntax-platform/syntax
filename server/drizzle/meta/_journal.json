@@ -127,6 +127,13 @@
       "when": 1798221600000,
       "tag": "0017_course_level",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798264800000,
+      "tag": "0018_question_left",
+      "breakpoints": true
     }
   ]
 }

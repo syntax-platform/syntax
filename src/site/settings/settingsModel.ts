@@ -10,6 +10,8 @@ export interface SitePrefs {
   semaShape: SemaShapeName
   semaTail: SemaTailName
   semaExpression: SemaExpressionName
+  /** In a lesson, the question stands left of the picture where the screen has room for both. */
+  questionLeft: boolean
 }
 
 export const PREFS_STORAGE_KEY = 'syntax.site.prefs.v1'
@@ -19,6 +21,7 @@ const DEFAULT_LOGO_TARGET: LogoClickTarget = 'home'
 export const DEFAULT_COLOR_MODE: ColorModePreference = 'system'
 export const DEFAULT_SOUND_ON = true
 const DEFAULT_SHOW_SEMA = true
+const DEFAULT_QUESTION_LEFT = true
 // Syntax's own Sema (SYNTAX_SEMA in sema/semaLook.tsx), written here so settings load no Sema code (semaSwitch.tsx).
 const DEFAULT_SEMA_SHAPE: SemaShapeName = 'jenson'
 const DEFAULT_SEMA_TAIL: SemaTailName = 'jenson'
@@ -31,6 +34,7 @@ export const DEFAULT_SITE_PREFS: SitePrefs = {
   semaShape: DEFAULT_SEMA_SHAPE,
   semaTail: DEFAULT_SEMA_TAIL,
   semaExpression: DEFAULT_SEMA_EXPRESSION,
+  questionLeft: DEFAULT_QUESTION_LEFT,
 }
 
 /** A Sema look saved as a name. Which names Sema knows is checked where Sema is drawn (semaDrawn.tsx). */
@@ -64,6 +68,7 @@ function normalizePrefs(raw: unknown): SitePrefs {
     semaShape,
     semaTail,
     semaExpression,
+    questionLeft: typeof rec.questionLeft === 'boolean' ? rec.questionLeft : DEFAULT_QUESTION_LEFT,
   }
 }
 
@@ -115,7 +120,8 @@ export function isAtDefaultSettings(input: {
     input.prefs.showSema === DEFAULT_SHOW_SEMA &&
     input.prefs.semaShape === DEFAULT_SEMA_SHAPE &&
     input.prefs.semaTail === DEFAULT_SEMA_TAIL &&
-    input.prefs.semaExpression === DEFAULT_SEMA_EXPRESSION
+    input.prefs.semaExpression === DEFAULT_SEMA_EXPRESSION &&
+    input.prefs.questionLeft === DEFAULT_QUESTION_LEFT
   )
 }
 
