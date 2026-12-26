@@ -6,7 +6,7 @@ import type { AnswerLook } from '../../../course/pageTypes'
 import { around, placeLabels, type Blot, type Label, type Spot } from '../plot/labels'
 import { Hold, type Point } from './Hold'
 import type { Numbers, Stops } from './hand'
-import { dependsOn, endOf, faceOf, frameOf, lay, lookOf, MIDDLE, onGround, reach, sampleCurve, STANDS, wayOf, type Laid } from './laid'
+import { dependsOn, endOf, faceOf, frameOf, lay, lookFor, MIDDLE, onGround, reach, sampleCurve, STANDS, wayOf, type Laid } from './laid'
 import { partQuiet, type Spoken } from './light'
 import { DialFace } from './DialFace'
 import { SYMBOLS } from './symbols'
@@ -63,7 +63,7 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
   const held = useMemo(() => [...partsOf(things)].flatMap(thing => ('hold' in thing && thing.hold ? [[thing.hold].flat()] : [])), [things])
   const names = useMemo(() => [...rangesOf(picture).map(([name]) => name), 'answer'], [picture])
   const [inHand, setInHand] = useState<string | null>(null)
-  const style = useMemo(() => { const all = [...partsOf(things)]; return lookOf(w, all.some(thing => thing.type === 'ruler') && all.some(thing => thing.type !== 'thing' && 'hold' in thing && thing.hold)) }, [w, things])
+  const style = useMemo(() => lookFor(things, w), [w, things])
   const frame = useMemo(() => frameOf(things, picture, w, h, style), [things, picture, w, h, style])
   const kept = useRef(new Map<string, number>())
   const { X, Y, scale } = frame

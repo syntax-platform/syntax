@@ -145,6 +145,17 @@ export function frameOf(things: readonly Placed[], picture: Picture, w: number, 
   const dx = (w - left - right) / 2, dy = (tall + low + high) / 2
   return { scale, X: x => x * scale + dx, Y: y => dy - y * scale, toX: px => (px - dx) / scale, toY: py => (dy - py) / scale, left: left + dx, right: right + dx, top: dy - high, bottom: dy - low }
 }
+/** How a scene of these things is drawn at a width. */
+export function lookFor(things: readonly Placed[], w: number): Look {
+  const all = [...partsOf(things)]
+  return lookOf(w, all.some(thing => thing.type === 'ruler') && all.some(thing => thing.type !== 'thing' && 'hold' in thing && thing.hold))
+}
+
+/** The height a scene can use at a width. More would stand empty over and under it. */
+export function tallestOf(things: readonly Placed[], picture: Picture, w: number): number {
+  const { top, bottom } = frameOf(things, picture, w, 1e5, lookFor(things, w))
+  return Math.ceil(bottom - top)
+}
 /** Only the marks that can decide the scale: the outermost of each amount of room. */
 function hull(marks: Mark[]): Mark[] {
   const ends = new Set<Mark>()

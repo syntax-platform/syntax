@@ -7,7 +7,7 @@ import './drawing.css'
 import { BlockView, shopWide } from './Blocks'
 import { CALM, clamp, QUICK, useDrawn, useSheet, type Numbers } from './hand'
 import { Scene, type PartProps } from './Scene'
-import { isPlaced } from './laid'
+import { isPlaced, tallestOf } from './laid'
 import { holdsLit, quietly } from './light'
 
 type Section = { placed: Placed[] } | { block: Block } | { beside: Beside }
@@ -70,6 +70,14 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
   const { drawn, hold, release } = useDrawn(numbers, look === 'shown' ? CALM : QUICK)
   const [all, small] = useSmaller(sheet, picture, `${look}${said}`)
   const phone = (sheet?.w ?? 900) < 560
+  const scene = sections.length === 1 && 'placed' in sections[0]! ? sections[0].placed : null
+  const tallest = useMemo(() => (scene && sheet?.w ? tallestOf(scene, picture, sheet.w) : null), [scene, picture, sheet?.w])
+  useLayoutEffect(() => {
+    const view = ref.current?.closest<HTMLElement>('.sx-lesson-view')
+    if (!view || tallest === null) return
+    view.style.setProperty('--lesson-drawn', `${tallest}px`)
+    return () => { view.style.removeProperty('--lesson-drawn') }
+  }, [ref, tallest])
   const [w, h] = [(sheet?.w ?? 0) / small, (sheet?.h ?? 0) / small]
   const tight = phone && !!sheet && sheet.h < 270
   const gap = tight ? 9 : phone ? 14 : 22
