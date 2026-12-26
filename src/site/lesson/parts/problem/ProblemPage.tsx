@@ -29,6 +29,7 @@ type RowLook = 'done' | 'now' | 'todo'
 /** "Find the slope of CM" is "Slope of CM" where there is one short line for it. */
 const short = (words: string) => words.replace(/^find (?:the )?(.)/i, (_, first: string) => first.toUpperCase())
 
+const NAMED = /([A-Z])\([-\u2212]?[\d./]+,\s*[-\u2212]?[\d./]+\)/g
 const PLACES = /\([-\u2212]?[\d./]+, [-\u2212]?[\d./]+\)/g
 const EQUATION = /\S*[xy](?: [-+\u2212] \S+)* = \S+(?: [-+\u2212] \S+)*/g
 /** A point and an equation stand on one line, with a true minus: a line may break after a hyphen. Maths between dollar signs has spaces of its own. */
@@ -117,14 +118,26 @@ function useNamed(input: ProblemInput, step: number | null) {
   })) : undefined)
   return { named, taps }
 }
-type Graph = Record<string, unknown> & { points: { name: string; x: number; y: number }[] }
+type Graph = Record<string, unknown> & { points: { name: string; label?: string; x: number; y: number }[] }
 
-function Frame({ id, input, graph, taps, look, children, unasked }: { id: string; input: ProblemInput; graph: Graph; taps?: PointPick[]; look: AnswerLook; children: ReactNode; unasked?: boolean }) {
+/** What is said of a shape is seen in the shape: as large as its room, without axes. */
+function shapeOf(graph: Graph): Graph {
+  const range = (all: number[]) => ({ min: Math.min(...all), max: Math.max(...all) })
+  const x = range(graph.points.map(point => point.x)), y = range(graph.points.map(point => point.y))
+  const [wide, high] = [x.max - x.min, y.max - y.min], air = Math.max(wide, high) * 0.03
+  const round = (side: typeof x, more: number) => ({ min: side.min - more, max: side.max + more })
+  const points = graph.points.map(point => ({ ...point, label: point.label?.replace(' and ', ', ') }))
+  return { ...graph, points, axes: false, x: round(x, air + Math.max(0, (high - wide) / 2)), y: round(y, air + Math.max(0, (wide * 0.4 - high) / 2)) }
+}
+/** Its corners say their names there, so the question leaves out their numbers. */
+const withoutPlaces = (prompt: string, input: ProblemInput) => prompt.replace(NAMED, (one, name: string) => (name in input.points ? name : one))
+
+function Frame({ id, input, graph, taps, look, children, unasked, prompt = input.prompt }: { prompt?: string; id: string; input: ProblemInput; graph: Graph; taps?: PointPick[]; look: AnswerLook; children: ReactNode; unasked?: boolean }) {
   const phone = usePhone()
   const picture = <div className="sx-page-view sx-lesson-view"><GraphPicture plot={graph} said={null} look={look} taps={taps} /></div>
   return (
     <section className="sx-problem sx-lesson-group" aria-labelledby={id} data-unasked={unasked || undefined}>
-      <Above value={{ words: '', picture }}><Question id={id} text={unbroken(input.prompt)} how={phone ? undefined : input.source} /></Above>
+      <Above value={{ words: '', picture }}><Question id={id} text={unbroken(prompt)} how={phone ? undefined : input.source} /></Above>
       <div className="sx-part">{children}</div>
     </section>
   )
@@ -222,7 +235,9 @@ function Asked({ id, input, own, context }: { id: string; input: ProblemInput; o
   /** On a phone the graph has the room of the keys until a box is pressed, and again when they are put away. */
   const [typing, setTyping] = useState(!phone)
   /** A hint lies where the keys are, so they are away while it is open. Under Not Yet they are away already. */
-  const hint = context.answer.evaluation === 'incorrect-retry' ? undefined : context.hint
+  const again = context.answer.evaluation === 'incorrect-retry'
+  const proves = phone && !a.boxes.length
+  const hint = again && !proves ? undefined : context.hint
   const [hinted, setHinted] = useState({ hint, keys: false })
   if (hinted.hint !== hint) {
     const keys = hint ? hinted.keys || (phone && typing) : false
@@ -260,29 +275,31 @@ function Asked({ id, input, own, context }: { id: string; input: ProblemInput; o
     if (first.current) first.current = false
     else {
       // The sizes are still those from before the hint.
-      if (phone && said.current !== hint) from.current ??= stoodOf(part.current)
+      if (phone && (said.current !== hint || proves)) from.current ??= stoodOf(part.current)
       fitAgain(part.current)
       settle(part.current, from.current)
       from.current = null
     }
     said.current = hint
-  }, [open, keyed, over && phone, phone && hint])
-  // The next line, or the whole plan at the end, may need more room than what was there, and is fitted only then.
+  }, [open, keyed, over && phone, phone && hint, proves && again])
+  // The next line, or the whole plan at the end, may need more room than what was there, and is fitted only then. A shape takes all there is.
   const line = useRef(`${step} ${ended}`)
   useLayoutEffect(() => {
     if (line.current === `${step} ${ended}`) return
     line.current = `${step} ${ended}`
     const stage = part.current?.closest<HTMLElement>('.sx-lesson-stage')
-    if (stage && stage.scrollHeight > stage.clientHeight + 1) fitAgain(part.current)
-  }, [step, ended])
+    if (stage && (proves || stage.scrollHeight > stage.clientHeight + 1)) fitAgain(part.current)
+  }, [step, ended, proves])
   /** The lines whose results may be seen. Alone, those are only the ones that were answered. */
   const seen = useMemo(() => worked.solved.flatMap((_, i) => (i < step + Number(over) && (!alone || ended || askedIn(input).includes(i)) ? [i] : [])), [worked, input, step, over, alone, ended])
   const named = alone && askedIn(input).length === 1
   const { named: shown, taps } = useNamed(input, over || named || open ? null : step)
   const graph = useMemo(() => graphOf(input, worked, { done: seen, open: alone ? null : step, named: shown }) as Graph, [input, worked, alone, seen, step, shown])
+  const shape = proves && Object.keys(input.points).length > 2 && !Object.keys(input.lines ?? {}).length
+  const drawn = useMemo(() => (shape ? shapeOf(graph) : graph), [shape, graph])
   return (
-    <Frame id={id} input={input} graph={graph} taps={taps(graph)} look={look} unasked={!keyed && !open && !begun}>
-      <div ref={part} data-refits={!phone ? undefined : over ? 'over' : hint ? 'hint' : context.hint ? 'held' : 'before'}>
+    <Frame id={id} input={input} graph={drawn} taps={taps(drawn)} look={look} unasked={!open && (proves ? !over && !again : !keyed && !begun)} prompt={shape ? withoutPlaces(input.prompt, input) : undefined}>
+      <div ref={part} data-refits={!phone ? undefined : over ? 'over' : hint ? 'hint' : proves && again ? 'over' : context.hint ? 'held' : 'before'}>
         <Box key={step} {...{ input, own, context, a, step, over, ended, seen, alone, phone, low, open, typing: keyed }}
           onOpen={() => { setOpen(!open); return !open }} onType={() => { setOpen(false); show(true) }} onAway={() => show(false)} />
       </div>
@@ -432,11 +449,12 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, lo
         <button type="button" className="sx-step-plan" aria-expanded={false} data-testid="plan-open" onClick={() => onOpen()}>See the Plan<ChevronDown aria-hidden="true" strokeWidth={2.4} /></button>
       </div>
     )
+    // Not Yet speaks of what was picked, and the shape has the rest of the room.
+    if (found.is === 'picks' && evaluation === 'incorrect-retry' && !open) return keys
     return (
       <>
         <PhoneStep does={told ? unbroken(short(asked(step))) : undefined} place={place} open={open} plan={rows(step, null, false)} onOpen={() => onOpen()} wrong={evaluation === 'incorrect-retry'}>
-          {/* On a low phone a judged choice has the room of what it was made from. */}
-          {low && (over || (found.is === 'picks' && evaluation === 'incorrect-retry')) ? null : <Uses all={uses} />}
+          {over && (low || found.is === 'picks') ? null : <Uses all={uses} />}
           {answer}
         </PhoneStep>
         {typing && !open && !(over && boxes.length) ? keys : null}

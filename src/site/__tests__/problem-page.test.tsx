@@ -193,6 +193,21 @@ describe('on a phone', () => {
     expect(keys()).toBeTruthy()
   })
 
+  it('shows a shape as large as it can where it is said what is true: no axes, no numbers of its corners, and under Not Yet no heading', () => {
+    open('try', {
+      prompt: 'What do the diagonals of A(5, 3), B(0, 3), C(-3, -1), D(2, -1) do?', points: { A: [5, 3], B: [0, 3], C: [-3, -1], D: [2, -1] },
+      plan: [{ do: 'Say what is true', choose: [{ say: 'They cross at 90°', if: 'AC perpendicular BD' }, { say: 'They are the same length', if: 'AC equals BD' }] }],
+    })
+    expect(document.querySelector('.sx-question')!.textContent).toContain('What do the diagonals of A, B, C, D do?')
+    expect(document.querySelector('.sx-plot-numbers text')).toBeNull()
+    expect(screen.getByText('Say what is true')).toBeTruthy()
+    fireEvent.click(screen.getByRole('checkbox', { name: /same length/ }))
+    fireEvent.click(button())
+    expect(screen.queryByText('Say what is true')).toBeNull()
+    fireEvent.click(button())
+    expect(screen.getByText('Say what is true')).toBeTruthy()
+  })
+
   it('shows only what was picked under Not Yet, and every choice again after Try Again', () => {
     open('try', {
       prompt: 'What do the diagonals of A(5, 3), B(0, 3), C(-3, -1), D(2, -1) do?', points: { A: [5, 3], B: [0, 3], C: [-3, -1], D: [2, -1] },
