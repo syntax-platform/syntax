@@ -1,14 +1,15 @@
 .sx-page-choice { user-select: none; -webkit-user-select: none; }
 
-/* A question with answers to press: a sentence, the picture, the answers. */
-.sx-one { --row: var(--lesson-one); --near: 8px; }
+/* A question with answers to press: a sentence, the picture, the answers. On a full phone page the answers give up their
+   own air first (--lesson-less), so that a reply of three lines is whole. */
+.sx-one { --row: var(--lesson-one); --near: calc(8px - var(--lesson-less, 0px) * .3); }
 .sx-one > .sx-lesson-view { --lesson-view-most: 400px; }
 
 .sx-lesson-page .sx-one .sx-page-choices { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: var(--near); }
 .sx-lesson-page .sx-one .sx-page-choices[data-in='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sx-lesson-page .sx-one .sx-page-choices[data-in='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .sx-lesson-page .sx-one .sx-page-choices .sx-page-choice.sx-key-tile {
-  display: grid; align-items: center; min-height: var(--row); margin: 0; padding: 6px 12px;
+  display: grid; align-items: center; min-height: var(--row); margin: 0; padding: calc(6px - var(--lesson-less, 0px) * .3) 12px;
   border: 2px solid var(--tile-line); border-radius: 12px; background: var(--tile-face); box-shadow: none; color: var(--tile-ink);
   font-size: var(--story); line-height: 1.4; font-weight: 500; text-align: center;
   transition: background-color var(--turn, 300ms) ease, border-color var(--turn, 300ms) ease, color var(--turn, 300ms) ease, opacity 300ms ease, transform 120ms ease-out;

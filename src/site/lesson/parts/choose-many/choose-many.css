@@ -13,10 +13,10 @@
   --on: #3a66ff; --on-side: #203fbd;
   --yes: #1c8a4a; --yes-side: #0f5a2d;
 }
-.sx-lesson-page .sx-many.sx-one .sx-page-choices { gap: 10px; }
+.sx-lesson-page .sx-many.sx-one .sx-page-choices { --near: calc(10px - var(--lesson-less, 0px) * .5); }
 .sx-lesson-page .sx-many.sx-one .sx-page-choices .sx-page-choice.sx-key-tile {
   --face: var(--piece); --edge: var(--side); --ink: var(--sx-ink);
-  display: flex; gap: 12px; padding: 8px 14px calc(8px + var(--deep)); border: 0; border-radius: var(--bend);
+  display: flex; gap: 12px; --air: calc(8px - var(--lesson-less, 0px) * .5); padding: var(--air) 14px calc(var(--air) + var(--deep)); border: 0; border-radius: var(--bend);
   background: var(--face); box-shadow: inset 0 calc(var(--deep) * -1) 0 var(--edge), inset 0 1.5px 0 var(--shine); color: var(--ink); text-align: left; opacity: 1;
   transition: background-color var(--turn, 200ms) ease, color var(--turn, 200ms) ease, opacity 300ms ease;
 }
