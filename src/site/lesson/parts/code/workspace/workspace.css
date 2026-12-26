@@ -17,7 +17,7 @@
 .sx-lesson-page:has(> .sx > .sx-work) > .sx { flex: 1; min-height: 0; }
 .sx-lesson-stage .sx-work { height: 100%; }
 /* Its parts scroll by themselves, so nothing fades at the edges of the page. */
-.sx-lesson-frame:has([data-stand='here'] .sx-work)::before { display: none; }
+.sx-lesson-frame.sx-lesson-frame[data-holds='windows']::before { display: none; }
 
 /* ---- The windows ---- */
 .sx-work-window { box-sizing: border-box; min-width: 0; min-height: 0; border: 2px solid var(--sx-tint-3); border-radius: 22px; background: var(--sx-bg); overflow: hidden; }
@@ -26,7 +26,7 @@
 .sx-work-right { display: grid; grid-template-rows: calc(var(--words) - var(--gap) / 2) var(--gap) minmax(0, 1fr); min-width: 0; min-height: 0; }
 .sx-work-right > .sx-work-window:not(.sx-work-results) { display: flex; }
 /* The lesson's own card opens up, so that each window stands by itself, down to the foot of the screen. */
-.sx-lesson-frame:has([data-stand='here'] .sx-work) { margin: 0; border: 0; border-radius: 0; }
+.sx-lesson-frame.sx-lesson-frame[data-holds='windows'] { margin: 0; border: 0; border-radius: 0; }
 .sx-lesson-stage .sx-work { box-sizing: border-box; padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
 /* The bar lies over the foot of the code, inside its window, and whatever scrolls under it ends clear of it. */
 .sx-work { --bar: 70px; --clear: calc(var(--bar) + 20px); }
@@ -268,10 +268,10 @@ pre + .sx-work-mistake { margin-top: 14px; }
   .sx-work .sx-code-pieces .sx-key-tool svg { width: 18px; height: 18px; }
   .sx-work .sx-code-pieces .sx-key-tool > span { font-family: var(--mono); font-weight: 500; }
   /* A small phone gives its bar to the code while the keyboard is up. */
-  .sx-lesson:has([data-stand='here'] .sx-work[data-place][data-typing]) .sx-work-places { margin: 6px 0; }
+  .sx-lesson:not(.sx-player)[data-typing='workspace'] .sx-work-places { margin: 6px 0; }
 }
 @media (pointer: coarse) and (max-height: 700px) {
-  .sx-lesson:has([data-stand='here'] .sx-work[data-place][data-typing]) .sx-lesson-bar,
+  .sx-lesson:not(.sx-player)[data-typing='workspace'] .sx-lesson-bar,
   .sx-work[data-place][data-typing] .sx-work-code > header { display: none; }
 }
 /* Low: the words and then the task, in one piece to scroll. */

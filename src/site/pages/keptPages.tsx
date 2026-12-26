@@ -4,7 +4,7 @@ import { whenIdle } from '../core/whenIdle'
 import { tellLesson } from '../courses'
 import { drawsPages } from '../frame/routePreload'
 import { useLessonDoorRun } from '../shell/lessonDoor'
-import { DrawnAhead, keepLaidOut, startAfresh, STAYS_LAID_OUT } from '../ui/ready'
+import { DrawnAhead, keepLaidOut, keepShown, startAfresh, STAYS_LAID_OUT } from '../ui/ready'
 import './keptPages.css'
 
 /** Pages the bar and the menu lead to. Once opened they stay, so coming back does not build them again. */
@@ -18,9 +18,9 @@ function comingIn(el: HTMLElement): Animation[] {
 }
 
 /**
- * One page, out of sight while another is shown. `Activity` stops everything it runs and also gives it `display: none`,
- * which throws away its styles and layout, and working those out again is most of what a visit costs a phone. That is
- * taken off again here, and keptPages.css keeps the page out of sight, unpainted, with its layout as it was.
+ * One page, out of sight while another is shown. `Activity` stops everything it runs and would throw away its styles and
+ * layout, and working those out again is most of what a visit costs a phone, so keptPages.css keeps the page out of sight
+ * instead, unpainted, with its layout as it was.
  */
 function KeptPage({ name, on, onDrawn, children }: { name: string; on: boolean; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
@@ -43,24 +43,18 @@ function KeptPage({ name, on, onDrawn, children }: { name: string; on: boolean; 
       return
     }
     const pages = () => [...el.children] as HTMLElement[]
-    const show = () => {
-      for (const page of pages()) page.style.removeProperty('display')
-      if (el.firstChild) onDrawn(name, el)
-    }
     if (laidOutIn.current && laidOutIn.current !== theme) {
       entrance.current = null
       startAfresh(pages())
     }
     laidOutIn.current = theme
-    show()
     // A page nobody has opened yet is put in here later, when React has the time.
-    const added = new MutationObserver(show)
-    added.observe(el, { childList: true })
+    const shown = keepShown(el, () => { if (el.firstChild) onDrawn(name, el) })
     // What stands ready inside a page is apart from it, and is laid out by itself.
     const parts = () => [...pages(), ...el.querySelectorAll('.sx-ready[data-asleep] > *')]
     const stop = keepLaidOut(el, parts, 'then', () => { entrance.current = [...(entrance.current ?? []), ...comingIn(el)] })
     return () => {
-      added.disconnect()
+      shown()
       stop()
     }
   }, [on, theme, name, onDrawn])

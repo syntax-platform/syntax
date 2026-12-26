@@ -1,0 +1,7 @@
+/* As large as the window, so that what is fixed in it stays where it was. */
+.sx-around[data-asleep] {
+  position: fixed;
+  inset: 0;
+  content-visibility: hidden;
+  pointer-events: none;
+}

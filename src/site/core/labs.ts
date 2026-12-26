@@ -41,10 +41,22 @@ const LABS = {
     description: 'Where you write code there is one button, Run, and one place that shows what you got. Code you put together from pieces runs too.',
     rollout: 'beta',
   },
+  planProblems: {
+    id: 'planProblems',
+    title: 'Problems With a Plan',
+    description: 'Maths problems on a graph with a numbered plan: first solved for you, then a line at a time, then on your own.',
+    rollout: 'opt-in',
+  },
   coursePictures: {
     id: 'coursePictures',
     title: 'Course Pictures',
     description: 'A course an AI makes gets its own pixel picture of what it is about. Open Syntax again after changing this.',
+    rollout: 'opt-in',
+  },
+  assignments: {
+    id: 'assignments',
+    title: 'Assignments',
+    description: "Do a teacher's own question by hand, with paper beside it to type and draw on. It opens from the menu, and is kept on this device only.",
     rollout: 'opt-in',
   },
 } as const satisfies Record<string, Omit<LabDefinition, 'id'> & { readonly id: string }>

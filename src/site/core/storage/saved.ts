@@ -60,6 +60,11 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.workspace.split.v1', group: 'settings' },
   // The file, the cursor and the last result in the workspaces used last (workspace/kept.ts).
   { key: 'syntax.workspace.kept.v1', group: 'learning' },
+  // A database, not a key of localStorage: the questions of assignments and the work on them (assignments/store.ts).
+  // Each says whose it is, so Delete Everything takes away that person's (forgetAssignments).
+  { key: 'syntax.assignments.v1', group: 'learning' },
+  // How much of the window the question has beside the paper, and the tools last used on it (assignments/tools.ts).
+  { key: 'syntax.assignments.tools.v1', group: 'settings' },
 
   { key: 'syntax.welcome.entry.v1', group: 'screen' },
   { key: 'syntax.welcome.return.v1', group: 'screen' },

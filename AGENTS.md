@@ -70,6 +70,7 @@ Only when asked. One concern each, with a title like `fix(lesson): keep graph sl
 | Admins | [admin.md](docs/running/admin.md), [admin.ts](server/src/admin.ts) |
 | The app's shared controls | [ui](src/site/ui/README.md), live at `/dev/ui` |
 | Lesson components, live | `src/showcase/`, at `/showcase` |
+| Assignments (a Lab): a teacher's own question, and paper to type and draw on | `src/site/assignments/`, decision N225 |
 | Landing page and changelog | `website/` |
 | Addresses, releases, hosting | [addresses](docs/running/addresses.md), [releases](docs/running/releases.md), [railway](docs/running/railway.md) |
 | Clerk, Railway, Cloudflare | the skills [clerk](.claude/skills/clerk/SKILL.md), [railway](.claude/skills/railway/SKILL.md), [cloudflare-pages](.claude/skills/cloudflare-pages/SKILL.md) |
