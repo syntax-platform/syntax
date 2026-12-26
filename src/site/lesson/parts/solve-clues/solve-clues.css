@@ -84,6 +84,7 @@
   .sx-clues-list { line-height: calc(1.45em - var(--lesson-less, 0px) * 0.3); }
   .sx-lesson-page .sx-clues .sx-tile-face.sx-solid { height: min(var(--lesson-tile), 56px); }
   .sx-lesson-page .sx-clues .sx-tiles-tray .sx-tile-face.sx-solid { padding-inline: 8px; }
+  .sx-lesson-page .sx-clues[data-long] .sx-tile-face.sx-solid { font-size: min(16px, var(--letters)); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
