@@ -112,9 +112,9 @@
 .sx-answer-large > .sx-key-mark { position: static; flex: none; margin-top: 0.4em; box-shadow: none; }
 @media (max-width: 639px) {
   .sx-answer-large p { font-size: 22px; line-height: 1.48; }
-  .sx-sheet:has(.sx-answer-large) .sx-sheet-foot { border: 0; }
+  .sx-sheet[data-testid='full-answer'] .sx-sheet-foot { border: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sx-sheet:has(.sx-answer-large) { animation: sx-lesson-fade 160ms ease-out; }
+  .sx-sheet[data-testid='full-answer'] { animation: sx-lesson-fade 160ms ease-out; }
   .sx-answer-open, .sx-answer-open svg { transition: none; animation: none !important; }
 }
