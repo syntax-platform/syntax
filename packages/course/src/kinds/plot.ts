@@ -5,6 +5,7 @@
 import { z } from 'zod'
 import type { KindDeclaration } from '../kinds.js'
 import { CONSTANTS, evaluate as work, FUNCTIONS, namesIn, parseFormula, type Formula } from './formula.js'
+import { equationInWords, equationNow, holesOf, type EquationPiece } from './equation.js'
 import { formulasOf, Ratio, ratioNow, type RatioNow } from './ratios.js'
 
 type Curves = Record<string, (x: number) => number>
@@ -114,6 +115,7 @@ export const plotInputShape = z
     /** One line under the plot. A formula in braces is worked out live: "Area {B.x * C.y / 2}". */
     caption: Short(120).optional(),
     ratios: z.array(Ratio).max(3, 'Give at most 3 ratios.').optional().describe('Live maths under the graph: one length over another and what they make, following the drag.'),
+    equation: Short(120).optional().describe('The equation of the curve, live under the question: "y = (x - {V.x:teal})^2 + {V.y:orange}". A formula in braces is worked out as the learner drags, with the colour of what it measures after a colon, and the sign before it turns with it.'),
     axes: z.literal(false).optional().describe('False leaves out the axes and the squares, for a drawing of something and not a graph.'),
     /** Left out, the page is to explore: the learner plays, then continues. */
     goal: z
@@ -233,6 +235,20 @@ function wordsAt(input: PlotInput, text: string, values: Record<string, number>)
 
 /** The caption with its formulas worked out. */
 export const captionAt = (input: PlotInput, values: Record<string, number>): string => wordsAt(input, input.caption ?? '', values)
+
+/** The equation for these values, or null where the graph has none. */
+export function equationAt(input: PlotInput, free: Record<string, number>): EquationPiece[] | null {
+  if (!input.equation) return null
+  const values = settled(input, free)
+  const curves = curvesAt(input, values)
+  return equationNow(input.equation, formula => valueOf(formula, values, curves))
+}
+
+/** The equation at every place one thing can be moved to while the rest stay, so a number's longest form is known. */
+export const everyEquation = (input: PlotInput): EquationPiece[][] => {
+  const start = startValues(input)
+  return choicesOf(input).flatMap(({ key, options }) => options.map(value => equationAt(input, { ...start, [key]: value }) ?? []))
+}
 
 /** What each ratio says for these values. */
 export function ratiosAt(input: PlotInput, free: Record<string, number>): RatioNow[] {
@@ -465,6 +481,7 @@ export const plotFixes = {
   'plot-on': 'Name a curve on this plot that does not use the point.',
   'plot-place': 'Use the name of a point on this plot, or [x, y].',
   'plot-corners': 'Give the shape as many places as it needs.',
+  'plot-equation-colour': 'Name one of the five colours, or leave it out.',
   'plot-fixed-goal': 'Add a slider or a draggable point.',
   'plot-formula': 'Write a formula such as x + 1 with matching brackets.',
   'plot-unknown-name': 'Use a declared slider, point coordinate or constant.',
@@ -555,6 +572,10 @@ export const refinePlot = (input: PlotInput, ctx: z.RefinementCtx, more: readonl
   })
   for (const [, formula] of input.caption?.matchAll(BRACES) ?? []) checkFormula(formula!, ['caption'], false)
   for (const [, formula] of input.wrong?.matchAll(BRACES) ?? []) checkFormula(formula!, ['wrong'], false)
+  for (const { formula, wrongColor } of holesOf(input.equation ?? '')) {
+    checkFormula(formula, ['equation'], false)
+    if (wrongColor) say('plot-equation-colour', ['equation'], `"${wrongColor}" is not a colour here. Use blue, teal, orange, violet or gray.`)
+  }
   input.ratios?.forEach((ratio, i) => { for (const [, formula] of ratio.label?.matchAll(BRACES) ?? []) checkFormula(formula!, ['ratios', i, 'label'], false) })
   input.ratios?.forEach((ratio, i) => formulasOf(ratio).forEach(([formula, at]) => checkFormula(formula, ['ratios', i, at, 'value'], false)))
   if (!input.goal) return
@@ -654,6 +675,7 @@ export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
     'Draw shapes from points and they follow the learner: {"shape": "polygon", "of": ["A", "B", "C"]}, {"shape": "segment", "of": [[0, 0], "A"]}, {"shape": "circle", "of": ["O", "A"]}, {"shape": "angle", "of": ["A", "B", "C"], "measure": true} at corner B, and {"shape": "rise", "of": ["A", "B"]} for rise and run.',
     'A point with "on": "f" rides the curve f. A caption works out formulas as things move: "Area {B.x * C.y / 2}".',
     'Show what stays the same as live maths under the graph, each number in the colour of the line it measures. The result works itself out: {"ratios": [{"label": "sin 30°", "color": "violet", "over": {"value": "P.y", "name": "opposite", "color": "orange", "equals": 6}, "under": {"value": "2 * P.y", "name": "hypotenuse", "color": "blue"}}]}. "equals" is the number you ask for, which turns green.',
+    'Where the learner moves a curve, write its equation live beside it: {"equation": "y = (x - {V.x:teal})^2 + {V.y:orange}"} with the curve "(x - V.x)^2 + V.y". The sign before a number turns with it.',
     'Say in "wrong" what their answer is and what it should be, with formulas in braces: "Opposite is {P.y}, and it should be 6."',
     'Start the sliders away from the goal. The checker refuses a goal already met at the start, or one no setting can reach.',
     'Let the learner place the points of a rule, each going only up and down: points with "drag": "y" at the values you ask for, one part of the goal for each, and the curve with "after": true, which is drawn through them at the end.',
