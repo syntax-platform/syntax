@@ -36,10 +36,12 @@ export function lineOf(label: string): number {
   return Math.max(1, Math.round(long * 10) / 10)
 }
 /** How many answers stand side by side: two where the longest fits in half the width of a phone, three where there are
- *  three and it fits in a third, and else one under the other. `lead` is the room a sign before the words takes. */
-export function inRow(choices: readonly { label: string }[], lead = 0): 1 | 2 | 3 {
+ *  three and it fits in a third, and else one under the other. `lead` is the room a sign before the words takes. With
+ *  `beside`, a sign comes after words that stand in the middle, and no word may be broken to make room for it. */
+export function inRow(choices: readonly { label: string }[], lead = 0, beside = false): 1 | 2 | 3 {
   const longest = Math.max(...choices.map(choice => lineOf(choice.label))) + lead
-  if (choices.length === 3) return longest <= 7 ? 3 : 1
+  if (choices.length === 3) return longest <= (beside ? 4.2 : 7) ? 3 : 1
+  if (beside && choices.some(choice => (choice.label.includes('$') ? [choice.label] : choice.label.split(/\s+/)).some(word => lineOf(word) > 10))) return 1
   return choices.length % 2 === 0 && longest <= 13 ? 2 : 1
 }
 

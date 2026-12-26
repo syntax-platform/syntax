@@ -10,15 +10,17 @@
 .sx-lesson-page .sx-one .sx-page-choices[data-in='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* An answer is a solid piece as high as its row, and its sides are a part of that. */
 .sx-lesson-page .sx-one .sx-page-choices .sx-page-choice.sx-solid {
-  --low: 5px; --bend: 12px; --press: 3px; --sign: 15px;
-  justify-items: stretch; min-height: var(--row); padding: 6px 14px calc(5px + var(--low)); overflow-wrap: anywhere;
-  font: 500 var(--story)/1.4 var(--sx-font-sans); font-variant-numeric: normal; text-align: center; white-space: normal;
+  --low: 5px; --bend: 12px; --press: 3px; --air: calc(6px - var(--lesson-less, 0px) * .3); --side: var(--start); --sign: .71em; --clear: .35em; --room: calc(var(--side) + var(--sign) + var(--clear));
+  justify-items: stretch; min-height: var(--row); padding: var(--air) var(--room) calc(var(--air) - 1px + var(--low)); overflow-wrap: anywhere;
+  font: 500 var(--story)/1.4 var(--sx-font-sans); font-variant-numeric: normal; text-align: center; text-wrap: balance; white-space: normal;
   transition: color var(--turn, 300ms) ease;
 }
+/* Side by side, letters come down a little before a line is broken to keep the sign's room free. */
+.sx-lesson-page .sx-one .sx-page-choices:not([data-in='1']) .sx-page-choice.sx-solid { font-size: clamp(min(16px, var(--story)), calc((100cqw / var(--across, 2) - 6px) / (var(--longest, 1) * .56 + 3.72)), var(--story)); }
+.sx-lesson-page .sx-one .sx-page-choices[data-in='3'] { --across: 3; }
 /* In the dark the pieces are calmer than the question over them. */
 :root[data-theme='dark'] .sx-one > .sx-page-choices { --rest: #363b48; --under: #20242d; --line: #4b5263; }
-/* Its sign has room in the margin beside the words, so no word moves when it comes. */
-.sx-lesson-page .sx-one .sx-page-choices[data-in='1'] .sx-page-choice.sx-solid { --sign: 17px; padding-inline: 20px; text-align: left; }
+.sx-lesson-page .sx-one .sx-page-choices[data-in='1'] .sx-page-choice.sx-solid { --clear: .5em; padding-left: var(--start); text-align: left; text-wrap: wrap; }
 .sx-one .sx-page-choice.sx-solid::before { transition: transform 90ms ease-out, background-color var(--turn, 300ms) ease, box-shadow var(--turn, 300ms) ease; }
 .sx-one .sx-page-choice.sx-solid::after { transition: background-color var(--turn, 300ms) ease; }
 .sx-one .sx-page-choice.sx-solid:is([data-look='picked'], [data-look='again']) { --turn: 0ms; }
@@ -28,11 +30,6 @@
 /* What is left over lies flat. */
 .sx-one .sx-page-choice.sx-solid:is([data-look='tried'], [data-look='quiet']) { --face: var(--sx-tint-1); --edge-side: transparent; --rim: transparent; }
 .sx-one .sx-page-choice.sx-solid:is([data-look='tried'], [data-look='quiet'])::before { bottom: 0; }
-
-/* Its sign stands in its corner, and at the end of a line of words. */
-.sx-lesson-page .sx-one .sx-page-choices .sx-page-choice.sx-solid > .sx-key-mark { top: 4px; right: 5px; width: var(--sign); height: var(--sign); border-radius: 0; background: none; box-shadow: none; color: inherit; }
-.sx-lesson-page .sx-one .sx-page-choices[data-in='1'] .sx-page-choice.sx-solid > .sx-key-mark { top: calc(50% - (var(--low) + var(--sign)) / 2); right: 3px; }
-.sx-one .sx-page-choices .sx-key-mark svg { width: 100%; height: 100%; stroke-width: 2.6; }
 
 /* The words say no, and the box stays where it is. */
 @keyframes sx-one-no { 14% { transform: translateX(4px); } 32% { transform: translateX(-3px); } 52% { transform: translateX(2px); } 74% { transform: translateX(-1px); } }
@@ -68,10 +65,12 @@
 /* On the fullest page a long answer that is cut keeps two lines. Its button opens the rest. */
 .sx-answer-short, .sx-lesson-column[data-full='1'] .sx-answer-short + .sx-answer-usual { display: none; }
 .sx-lesson-column[data-full='1'] .sx-answer-short { display: inline; }
+/* There the button that opens it is as high as the piece, and the sign stands before it. */
+.sx-lesson-column[data-full='1'] .sx-lesson-page .sx-one .sx-answer[data-cut] > .sx-page-choice.sx-solid > .sx-key-mark { --start: 46px; }
 /* A tile and, beside it, the button that opens its answer. They are pressed apart and stand as one. */
 .sx-answer { position: relative; display: grid; min-width: 0; }
-.sx-lesson-page .sx-one .sx-page-choices .sx-answer[data-cut] > .sx-page-choice.sx-solid { align-items: flex-start; padding-right: 54px; }
-.sx-lesson-page .sx-one .sx-page-choices[data-measuring] .sx-answer > .sx-page-choice.sx-solid { padding-right: 54px; }
+.sx-lesson-page .sx-one .sx-page-choices .sx-answer[data-cut] > .sx-page-choice.sx-solid { --side: 46px; align-items: flex-start; padding-right: var(--room); }
+.sx-lesson-page .sx-one .sx-page-choices[data-measuring] .sx-answer > .sx-page-choice.sx-solid { --side: 46px; padding-right: var(--room); }
 .sx-answer-open {
   position: absolute;
   right: 4px;
