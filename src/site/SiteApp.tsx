@@ -117,7 +117,8 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
   const navigate = useCallback((path: string, options?: NavigateOptions) => {
     // The memory router of the tests keeps the old question mark part unless it is told there is none.
     const target = path.includes('?') || !window.location.search ? path : `${path}?`
-    if (target === locationRef.current) return
+    // The same page with other words after the question mark is still put right.
+    if (target === locationRef.current && !options?.replace) return
     // Another press can arrive before the router renders this location.
     locationRef.current = path.split('?')[0] || '/'
     setLocation(target, options)
