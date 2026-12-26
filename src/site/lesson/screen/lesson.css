@@ -25,7 +25,7 @@
 .sx-lesson-side.is-end { justify-content: flex-end; }
 .sx-lesson-word { padding-right: 4px; }
 .sx-lesson-more { position: relative; }
-.sx-menu-panel.sx-lesson-menu { width: 372px; max-width: calc(100vw - 32px); }
+.sx-menu-panel.sx-lesson-menu { width: 304px; }
 
 /* ---- The frame ---- */
 .sx-lesson-frame {
@@ -81,7 +81,7 @@
 .sx-lesson-stage-end > .sx-lesson-column { margin-top: var(--over-group, 0px); }
 .sx-lesson-column :is(.sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, h1):focus { outline: none; }
 .sx-lesson-column:focus { outline: none; }
-@media (min-width: 1000px) and (min-height: 501px) { .sx-lesson-column:has(.sx-clues) { max-width: 1040px; } .sx-lesson-column:has(.sx-plot-page[data-beside]) { max-width: var(--lesson-both); } }
+@media (min-width: 1000px) and (min-height: 501px) { .sx-lesson-column:where(:not([data-side='top'])):has(.sx-plot-page[data-beside]) { max-width: var(--lesson-both); } }
 /* It grows as it is written, so it stays under its question. */
 .sx-lesson-column:has(.sx-code-write) { max-width: 1080px; }
 .sx-lesson-column:has(.sx-code-write) .sx-question { padding-bottom: 0; }
@@ -209,18 +209,18 @@
 /* A picture is as tall as the page can spare. */
 .sx-lesson-view { height: min(var(--high, var(--lesson-view)), var(--lesson-view-most), var(--lesson-drawn, 100vh)); }
 /* On a computer a picture stands beside what is asked and answered, as tall as the room. Only a number line, which is wide
-   and never tall, stands between them. The words have a column as wide as a hand reaches (--beside), at the right, or with
-   Question on the Left (data-left, fit.ts) at the left. */
+   and never tall, stands between them. The words have a column as wide as a hand reaches (--beside), at the right, at
+   the left, or stand on top: the learner's choice (data-side, fit.ts). */
 .sx-lesson-column { --sides: minmax(0, 1fr) var(--beside); --words-at: 2; --picture-at: 1; }
-.sx-lesson-column[data-left] { --sides: var(--beside) minmax(0, 1fr); --words-at: 1; --picture-at: 2; }
+.sx-lesson-column[data-side='left'] { --sides: var(--beside) minmax(0, 1fr); --words-at: 1; --picture-at: 2; }
 @media (min-width: 1000px) and (min-height: 501px) {
-  .sx-lesson-column:has(.sx-lesson-group:not(.sx-one) > .sx-lesson-view:not([data-low])) { max-width: var(--lesson-both); }
-  .sx-lesson-group:not(.sx-one):has(> .sx-lesson-view:not([data-low])) { --wide: var(--beside); display: grid; grid-template: auto minmax(0, 1fr) / var(--sides); column-gap: var(--lesson-aside); }
+  .sx-lesson-column:where(:not([data-side='top'])):has(.sx-lesson-group:not(.sx-one) > .sx-lesson-view:not([data-low])) { max-width: var(--lesson-both); }
+  :where(.sx-lesson-column:not([data-side='top'])) .sx-lesson-group:not(.sx-one):has(> .sx-lesson-view:not([data-low])) { --wide: var(--beside); display: grid; grid-template: auto minmax(0, 1fr) / var(--sides); column-gap: var(--lesson-aside); }
   /* What stands before the picture and what comes after it, each by name: `:has(...) > *` styles all of Syntax again at a press. */
-  .sx-lesson-group:not(.sx-one):has(> .sx-lesson-view:not([data-low])) > :where(.sx-question),
-  .sx-lesson-group.sx-lesson-group:not(.sx-one)[data-drawing] > *,
-  .sx-lesson-group:not(.sx-one) > .sx-lesson-view:not([data-low]) ~ * { grid-column: var(--words-at); align-self: start; margin-top: 0; }
-  .sx-lesson-group:not(.sx-one) > .sx-lesson-view:not([data-low]) { grid-area: 1 / var(--picture-at) / 3 / auto; align-self: stretch; height: auto; min-height: min(var(--high, var(--lesson-hold)), var(--lesson-view-most), var(--lesson-drawn, 100vh)); }
+  :where(.sx-lesson-column:not([data-side='top'])) .sx-lesson-group:not(.sx-one):has(> .sx-lesson-view:not([data-low])) > :where(.sx-question),
+  :where(.sx-lesson-column:not([data-side='top'])) .sx-lesson-group.sx-lesson-group:not(.sx-one)[data-drawing] > *,
+  :where(.sx-lesson-column:not([data-side='top'])) .sx-lesson-group:not(.sx-one) > .sx-lesson-view:not([data-low]) ~ * { grid-column: var(--words-at); align-self: start; margin-top: 0; }
+  :where(.sx-lesson-column:not([data-side='top'])) .sx-lesson-group:not(.sx-one) > .sx-lesson-view:not([data-low]) { grid-area: 1 / var(--picture-at) / 3 / auto; align-self: stretch; height: auto; min-height: min(var(--high, var(--lesson-hold)), var(--lesson-view-most), var(--lesson-drawn, 100vh)); }
   .sx-lesson-view:not([data-low]) ~ .sx-part { container-type: inline-size; }
 }
 
@@ -233,17 +233,17 @@
 .sx-lesson-column[data-beside] .sx-lesson-group.sx-one > * { grid-column: var(--words-at); align-self: start; margin-top: 0; }
 .sx-lesson-column[data-beside] .sx-lesson-group > :is(.sx-lesson-view, .sx-page-figure, .sx-page-read) { grid-area: 1 / var(--picture-at) / 3 / auto; max-width: none; }
 /* A page that is one column without it keeps the size of its picture (--today, fit.ts), and is as much wider as its words need. */
-.sx-lesson .sx-lesson-column.sx-lesson-column[data-left] { max-width: max(var(--lesson-both), calc(var(--today, 0px) + var(--beside) + var(--lesson-aside))); }
-.sx-lesson-column[data-left][data-beside] :is(.sx-gaps, .sx-gates-page, .sx-see) { display: grid; grid-template: auto minmax(0, 1fr) / var(--sides); column-gap: var(--lesson-aside); }
-.sx-lesson-column[data-left][data-beside] .sx-gaps { max-width: none; }
-.sx-lesson-column[data-left][data-beside] .sx-gaps > * { grid-column: var(--words-at); align-self: start; }
-.sx-lesson-column[data-left][data-beside] .sx-gaps > .sx-lesson-view { grid-area: 1 / var(--picture-at) / 3 / auto; margin: 0; }
+.sx-lesson .sx-lesson-column.sx-lesson-column[data-side]:not([data-side='top']) { max-width: max(var(--lesson-both), calc(var(--today, 0px) + var(--beside) + var(--lesson-aside))); }
+.sx-lesson-column[data-side][data-beside] :is(.sx-gaps, .sx-gates-page, .sx-see) { display: grid; grid-template: auto minmax(0, 1fr) / var(--sides); column-gap: var(--lesson-aside); }
+.sx-lesson-column[data-side][data-beside] .sx-gaps { max-width: none; }
+.sx-lesson-column[data-side][data-beside] .sx-gaps > * { grid-column: var(--words-at); align-self: start; }
+.sx-lesson-column[data-side][data-beside] .sx-gaps > .sx-lesson-view { grid-area: 1 / var(--picture-at) / 3 / auto; margin: 0; }
 /* What is worked on is the picture itself, and it stands in the middle of the room as it does under a question. */
-.sx-lesson-column[data-left][data-beside] :is(.sx-gates-page, .sx-see) { grid-template-rows: repeat(3, auto) minmax(0, 1fr); row-gap: 0; }
-.sx-lesson-column[data-left][data-beside] :is(.sx-gates-page, .sx-see) > * { grid-area: auto / var(--picture-at); }
-.sx-lesson-column[data-left][data-beside] :is(.sx-gates-page, .sx-see) > .sx-question { grid-area: 1 / var(--words-at) / -1 / auto; align-self: start; padding-bottom: 0; }
-.sx-lesson-column[data-left][data-beside] :is(.sx-gates-page, .sx-see) > .sx-question + * { margin-top: var(--over-group, 0px); }
-.sx-lesson-column[data-left][data-beside] :is(.sx-gates-page, .sx-see) > .sx-question + * ~ * { margin-top: var(--lesson-between); }
+.sx-lesson-column[data-side][data-beside] :is(.sx-gates-page, .sx-see) { grid-template-rows: repeat(3, auto) minmax(0, 1fr); row-gap: 0; }
+.sx-lesson-column[data-side][data-beside] :is(.sx-gates-page, .sx-see) > * { grid-area: auto / var(--picture-at); }
+.sx-lesson-column[data-side][data-beside] :is(.sx-gates-page, .sx-see) > .sx-question { grid-area: 1 / var(--words-at) / -1 / auto; align-self: start; padding-bottom: 0; }
+.sx-lesson-column[data-side][data-beside] :is(.sx-gates-page, .sx-see) > .sx-question + * { margin-top: var(--over-group, 0px); }
+.sx-lesson-column[data-side][data-beside] :is(.sx-gates-page, .sx-see) > .sx-question + * ~ * { margin-top: var(--lesson-between); }
 
 /* Roomier desktops scale the stage up so lessons keep presence without stretching line lengths. */
 @media (min-width: 1200px) and (min-height: 800px) {

@@ -151,7 +151,7 @@ const LearnerPreferencesShape = z.object({
     semaShape: z.string().max(40).optional(),
     semaTail: z.string().max(40).optional(),
     semaExpression: z.string().max(40).optional(),
-    questionLeft: z.boolean().optional(),
+    questionSide: z.enum(['left', 'top', 'right']).optional(),
   }).optional(),
   updatedAt: z.number().finite().nullable().optional(),
 })

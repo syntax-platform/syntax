@@ -288,9 +288,14 @@ function hints(input: SolveCluesInput, board: SolveCluesAnswer): string[] {
 
 // ---- The checker ----------------------------------------------------------------------------------------------------
 
-/** The things in an order that says nothing about where they go. */
-export const thingTiles = (input: Pick<SolveCluesInput, 'things'>) =>
-  [...input.things].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(says => ({ id: says, says }))
+/** The things in an order that says nothing about where they go: by the alphabet, and where that is the answer or the
+ *  answer backwards, every second one first. */
+export function thingTiles({ things }: Pick<SolveCluesInput, 'things'>) {
+  const sorted = [...things].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+  const tells = things.every((name, i) => name === sorted[i]) || things.every((name, i) => name === sorted.at(-1 - i))
+  const mixed = tells ? [...sorted.filter((_, i) => i % 2), ...sorted.filter((_, i) => i % 2 === 0)] : sorted
+  return mixed.map(says => ({ id: says, says }))
+}
 
 /** Every true clue that is a step removed from the answer: never a place outright, never that one comes before its neighbour. */
 function trueClues({ things, places }: SolveCluesInput, answer: readonly number[]): { text: string; form: string }[] {
@@ -464,13 +469,22 @@ export const solveCluesInput = shape.superRefine((input, ctx) => {
   }
 })
 
-/** Somebody who worked a puzzle out needs the first step of it, not all of them over their board. One that rests on many
- *  clues says what it finds and which clue to start with, no more. */
+/** The most that is still one easy sentence. */
+const EASY = 100
+
+/** Somebody who worked a puzzle out needs the first step of it, not all of them over their board. It is said as a teacher
+ *  would, in the words of the clues, and one that rests on many clues only says what to begin with. */
 function wayIn(why: string): string {
   const step = why.split('\n')[0]!
-  const clues = step.match(/“[^”]+”/g) ?? []
-  const found = /^[^:]*:[^.“]*\.(?:\*\*)?/.exec(step)?.[0]
-  return `The way in: ${clues.length > 2 && found ? `${found} Start with ${clues[0]}.` : step}`
+  const [, thing, place, because] = /^\*\*(.+): (.+?)\.\*\* (.+)$/.exec(step) ?? []
+  if (!thing || !because) return step
+  const clues = [...new Set([...because.matchAll(/“([^”]+)”/g)].map(found => found[1]!))]
+  if (!clues.length) return `Start with **${thing}**. One clue gives the place away: **${place}**.`
+  const byThing = because.startsWith('Not ')
+  const said = clues.map((clue, i) => (i ? clue.replace(/^The /, 'the ') : clue)).join(', and ')
+  const short = clues.length < 3 && said.length <= EASY
+  if (byThing) return short ? `Start with **${thing}**. ${said}, so only **${place}** is left.` : `Start with **${thing}**. Only **${place}** fits every clue.`
+  return short ? `Start with **${place}**. ${said}, so only **${thing}** can go there.` : `Start with **${place}**. Only **${thing}** fits there.`
 }
 
 export const solveCluesKind: KindDeclaration<SolveCluesInput, SolveCluesAnswer> = {

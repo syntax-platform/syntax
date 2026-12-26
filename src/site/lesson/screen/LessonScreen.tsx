@@ -21,6 +21,7 @@ import { LessonMenu } from './LessonMenu'
 import { longestReplies, Note, noteFor, type NoteWords } from './Note'
 import { LessonStage } from './LessonStage'
 import type { Sides } from './fit'
+import type { QuestionSide } from '../../settings/settingsModel'
 import { whenIdle } from '../../core/whenIdle'
 import { fetchCode } from '../parts/code/ahead'
 import { readyPlanet } from '../parts/rover/DriveRover'
@@ -40,8 +41,8 @@ export interface LessonScreenProps {
   lessonName: string
   soundOn?: boolean
   onSoundChange?: (next: boolean) => void
-  questionLeft?: boolean
-  onQuestionLeftChange?: (next: boolean) => void
+  questionSide?: QuestionSide
+  onQuestionSideChange?: (next: QuestionSide) => void
   onNavigate: (path: string) => void
   onClose: () => void
   /** Where Close leads in a new tab. */
@@ -60,11 +61,11 @@ const keysFor = (keys: 'Enter' | 'Shift Enter', what: string) => (APPLE ? `${wha
 const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal: 'shown' }
 
 export function LessonScreen({
-  course, lessonId, lessonName, soundOn = true, onSoundChange, questionLeft = false, onQuestionLeftChange, onNavigate, onClose, onNotice, closePath,
+  course, lessonId, lessonName, soundOn = true, onSoundChange, questionSide = 'top', onQuestionSideChange, onNavigate, onClose, onNotice, closePath,
 }: LessonScreenProps) {
   const behind = useBehind()
   const [showMedal, setShowMedal] = useState(false)
-  const [canBeLeft, setCanBeLeft] = useState<Sides>('none')
+  const [canStand, setCanStand] = useState<Sides>('none')
   const lesson = course.lessons.find(item => item.id === lessonId)
   const lessonIndex = course.lessons.findIndex(item => item.id === lessonId)
   const nextLesson = lessonIndex >= 0 ? course.lessons[lessonIndex + 1] ?? null : null
@@ -434,7 +435,7 @@ export function LessonScreen({
   }
   body.current = draw(reading, true)
   const colors = courseColorVars(course.cover.hue)
-  const shared = { arrives: true, left: questionLeft, onSides: setCanBeLeft, onRest, onGone: () => setGone(null) }
+  const shared = { arrives: true, side: questionSide, onSides: setCanStand, onRest, onGone: () => setGone(null) }
   const stages = [
     ...(gone && gone.key !== pageKey ? [{ ...shared, key: gone.key, stand: 'gone' as const, height: gone.height, said: gone.said, beside: gone.beside, children: gone.body }] : []),
     { ...shared, key: pageKey, stand: 'here' as const, arrives: turned.current, said, replies: longestReplies(page), beside: !!lookBack.here.beside, end: ended ? colors : undefined, children: body.current },
@@ -483,7 +484,7 @@ export function LessonScreen({
         closeHref={closePath ?? coursePath}
         onClose={onClose}
         hint={canHint ? { open: hintOpen, onToggle: () => openHint(hintOpen ? null : lastHint) } : null}
-        menu={<LessonMenu soundOn={soundOn} onSoundChange={onSoundChange} questionLeft={questionLeft} sides={canBeLeft} onQuestionLeftChange={onQuestionLeftChange} fresh={fresh} onStartOver={startOver} />}
+        menu={<LessonMenu soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} sides={canStand} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={startOver} />}
       />
       {behind ? null : <SiteToaster lesson />}
       <div ref={frame} className={ended ? 'sx-lesson-frame sx-course-colors' : 'sx-lesson-frame'} style={ended ? colors : undefined}>

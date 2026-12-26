@@ -399,10 +399,10 @@ describe('the three new questions', () => {
   it('says only the way into a puzzle, since the board shows the rest', () => {
     const at = (phase: string, kind: string, rightWords: string, why: string) => noteFor({ phase, why, rightWords, note: '', page: { kind } } as unknown as LessonReading)
     const steps = '**Kit: 2nd.** A clue says so.\nThat leaves **Lee: 1st**.'
-    expect(at('right', 'solve-clues', '1st Lee, 2nd Kit', steps)).toMatchObject({ title: 'Correct', body: 'The way in: **Kit: 2nd.** A clue says so.' })
+    expect(at('right', 'solve-clues', '1st Lee, 2nd Kit', steps)).toMatchObject({ title: 'Correct', body: 'Start with **Kit**. One clue gives the place away: **2nd**.' })
     const long = '**Jess: 2nd.** Not 3rd: “Jess is 1st or 2nd”. Not 1st: “Kofi is next to Jess” and “Ivo is 1st or 5th”.'
-    expect(at('right', 'solve-clues', '1st Lee, 2nd Kit', long)?.body).toBe('The way in: **Jess: 2nd.** Start with “Jess is 1st or 2nd”.')
-    expect(at('reveal', 'solve-clues', '1st Lee, 2nd Kit', steps)?.body).toBe("The way in: **Kit: 2nd.** A clue says so.\nYou'll see this one again at the end.")
+    expect(at('right', 'solve-clues', '1st Lee, 2nd Kit', long)?.body).toBe('Start with **Jess**. Only **2nd** fits every clue.')
+    expect(at('reveal', 'solve-clues', '1st Lee, 2nd Kit', steps)?.body).toBe("Start with **Kit**. One clue gives the place away: **2nd**.\nYou'll see this one again at the end.")
     expect(at('right', 'fill-gaps', '`back`', 'Why.')?.title).toBe('Correct')
     expect(at('reveal', 'fill-gaps', '`back`', 'Why.')?.title).toBe('The Answer Is `back`')
     expect(at('reveal', 'match-pairs', 'A matches B', 'Why.')).toMatchObject({ body: "Why. You'll see this one again at the end.", heard: 'A matches B' })
@@ -416,7 +416,25 @@ describe('the three new questions', () => {
     expect(tray).not.toEqual(input.things)
     for (const name of ['Zinc', 'Magnesium', 'Iron', 'Copper']) fireEvent.click(document.querySelector(`.sx-tiles-tray [data-tile="${name}"]`)!)
     fireEvent.click(screen.getByTestId('lesson-action'))
-    expect([...document.querySelectorAll('[data-broken]')].map(clue => clue.textContent)).toEqual(['Zinc is not 1st, not true yet'])
+    expect([...document.querySelectorAll('.sx-clues-list [data-look="again"]')].map(clue => clue.textContent)).toEqual(['Zinc is not 1st, not true yet'])
+  })
+
+  it('turns only the pieces a broken clue speaks of, and lets a clue be marked as used without touching the answer', () => {
+    const input = { prompt: 'Who came in where?', things: ['Ana Maria', 'Ben', 'Ana', 'Benedict'], places: ['1st', '2nd', '3rd', '4th'], clues: ['Ana Maria is 1st or 2nd', 'Ben is just before Ana', 'Benedict is not next to Ben', 'Ana is not 4th'] }
+    const course = lesson([{ id: 'q', kind: 'solve-clues', input }])
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
+    const clues = () => [...document.querySelectorAll<HTMLButtonElement>('.sx-clue')]
+    expect([...clues()[0]!.querySelectorAll('b')].map(name => name.textContent)).toEqual(['Ana Maria'])
+    expect([...clues()[2]!.querySelectorAll('b')].map(name => name.textContent)).toEqual(['Benedict', 'Ben'])
+    fireEvent.click(clues()[1]!)
+    expect(clues().map(clue => clue.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false', 'false'])
+    clues()[0]!.focus()
+    fireEvent.keyDown(clues()[0]!, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(clues()[1])
+    expect(document.querySelectorAll('.sx-space[data-holds]')).toHaveLength(0)
+    for (const name of ['Ben', 'Ana', 'Ana Maria', 'Benedict']) fireEvent.click(document.querySelector(`.sx-tiles-tray [data-tile="${name}"]`)!)
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect([...document.querySelectorAll('.sx-space [data-live][data-look="again"]')].map(piece => piece.textContent)).toEqual(['Ana Maria'])
   })
 
   it('draws every question in every state, beside the graph', () => {
