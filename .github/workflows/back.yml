@@ -71,7 +71,7 @@ jobs:
         with:
           node-version: 26
       # Only here may the branch live go backwards.
-      - run: git push --force origin "$SHA:refs/heads/live"
+      - run: git push --force origin "$SHA:refs/heads/stable"
       - run: node scripts/release.mjs server "$URL" "$SHA" stable
 
   web:

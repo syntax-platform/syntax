@@ -223,7 +223,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     # Railway builds from GitHub by itself: Alpha's server follows main, and the one everybody uses follows the branch
-    # `live`, which only this job and Go Back (back.yml) move.
+    # `stable`, which only this job and Go Back (back.yml) move.
     environment:
       name: ${{ needs.resolve.outputs.channel == 'alpha' && 'syntax-alpha' || 'production' }}
       url: ${{ needs.resolve.outputs.channel == 'alpha' && vars.SYNTAX_ALPHA_SERVER_URL || vars.SYNTAX_PROD_SERVER_URL }}
@@ -250,7 +250,7 @@ jobs:
         run: node scripts/release.mjs newest "$TAG"
       - name: Move the branch live to this release
         if: env.CHANNEL != 'alpha'
-        run: git push origin "$SHA:refs/heads/live"
+        run: git push origin "$SHA:refs/heads/stable"
       - name: Wait until the server runs this release
         run: |
           node scripts/release.mjs server "$URL" "$SHA" "$CHANNEL"

@@ -23,7 +23,7 @@ Adapted from the official Railway agent skill (`railwayapp/railway-skills`: `use
 | Environment | Channel | Railway domain | Custom domain | Git branch |
 |---|---|---|---|---|
 | `beta` | Alpha | `https://syntax-server-beta.up.railway.app` | `https://api-beta.syntax1.one` | `main` |
-| `production` | Beta and Stable | `https://syntax-server-production.up.railway.app` | `https://api.syntax1.one` | `live` |
+| `production` | Beta and Stable | `https://syntax-server-production.up.railway.app` | `https://api.syntax1.one` | `stable` |
 
 Each environment has its own isolated **Postgres** service and **syntax-server** service. Alpha's data never mixes with Production's.
 
@@ -43,7 +43,7 @@ railway logs --service syntax-server --environment production
 railway variables --service syntax-server --environment beta
 railway variables set KEY=VALUE --service syntax-server --environment beta
 
-# Deploys come from GitHub: beta follows main, production follows the branch live (docs/running/releases.md).
+# Deploys come from GitHub: beta follows main, production follows the branch stable (docs/running/releases.md).
 # Never `railway up`: a server uploaded by hand reports "commit": null on /health.
 
 # Bind a custom domain
@@ -66,7 +66,7 @@ railway domain api.syntax1.one --service syntax-server --environment production 
 
 - Never deploy unreviewed changes to `production` without explicit approval.
 - Never point `beta` at `production`'s `DATABASE_URL` or vice versa.
-- Do not push to `main` or `live`, or push release tags (`v*`): `live` is what Railway `production` deploys.
+- Do not push to `main` or `stable`, or push release tags (`v*`): `stable` is what Railway `production` deploys.
 
 ## Verify a deployment
 

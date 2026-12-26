@@ -12,7 +12,7 @@ Railway hosts the two shared environments in project `syntax` (`ebb160a6-8f56-4c
 | Environment | Purpose | Railway domain | Custom domain | Deployed by |
 |---|---|---|---|---|
 | `beta` | Alpha's server, with its own database | `https://syntax-server-beta.up.railway.app` | `https://api-beta.syntax1.one` | Railway, on every push to `main` |
-| `production` | Unified account, courses & MCP API (shared by Beta and Stable) | `https://syntax-server-production.up.railway.app` | `https://api.syntax1.one` | Railway, when a Beta or Stable release moves the branch `live` |
+| `production` | Unified account, courses & MCP API (shared by Beta and Stable) | `https://syntax-server-production.up.railway.app` | `https://api.syntax1.one` | Railway, when a Beta or Stable release moves the branch `stable` |
 
 **Beta** and **Stable** both use `production`, so an account, its AI connections, courses and progress are the same on both. **Alpha** (`https://syntax-alpha.pages.dev`) uses the environment that is still called `beta`: a server and database change runs there first, and nothing that breaks there reaches real work.
 
@@ -42,7 +42,7 @@ Migrations in `server/drizzle/` run automatically when the container starts.
 
 ## 3. Deploys come from GitHub
 
-Each environment's `syntax-server` builds from `syntax-platform/syntax` on GitHub: `beta` from `main`, `production` from the branch `live`, which only a Beta or Stable release and Go Back move. Railway gives the server its commit (`RAILWAY_GIT_COMMIT_SHA`), `/health` reports it as `commit`, and `.github/workflows/release.yml` waits for it. Do not `railway up` by hand: a server uploaded that way reports `"commit": null`. See [Releasing Syntax](releases.md).
+Each environment's `syntax-server` builds from `syntax-platform/syntax` on GitHub: `beta` from `main`, `production` from the branch `stable`, which only a Beta or Stable release and Go Back move. Railway gives the server its commit (`RAILWAY_GIT_COMMIT_SHA`), `/health` reports it as `commit`, and `.github/workflows/release.yml` waits for it. Do not `railway up` by hand: a server uploaded that way reports `"commit": null`. See [Releasing Syntax](releases.md).
 
 The rest is set on the `syntax-server` service itself, the same in both environments (Railway stops reading `railway.toml` on 1 January 2027):
 
