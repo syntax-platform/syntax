@@ -188,7 +188,7 @@ export function ConnectPage({
     const body: Record<string, unknown> = {
       allow,
       // Which of the MCP's releases answers this AI: Beta's own people get Beta's.
-      channel: getChannel() === 'beta' ? 'beta' : 'stable',
+      channel: getChannel() === 'stable' ? 'stable' : 'beta',
       ...(ask.status === 'ready' && ask.admin ? { shownAsAdmin: true } : {}),
     }
     for (const field of OAUTH_FIELDS) if (params.has(field)) body[field] = params.get(field)

@@ -189,6 +189,14 @@ it('selects the in-flight release, all Stable releases, and only Betas newer tha
   expect(releaseToChange(rel('v0.2.0', ''))).toMatchObject({ version: 'v0.2.0', parts: [{ points: [] }] })
 })
 
+it('leaves Alphas out of What is New, except the one being built', () => {
+  const rel = (tag: string) => ({ tag_name: tag, draft: false, published_at: '2026-12-26T10:00:00Z', body: `- **${tag}.** Something new.` })
+  const fetched = [rel('v1.0.0-alpha.20261226.812'), rel('v1.0.0-beta.2'), rel('v1.0.0-beta.1'), rel('v0.2.42')]
+  const versions = (currentRelease: ReturnType<typeof rel>) => selectReleasesForWhatsNew(fetched, { currentRelease }).map((item: { version: string }) => item.version)
+  expect(versions(rel('v1.0.0-beta.3'))).toEqual(['v1.0.0-beta.3', 'v1.0.0-beta.2', 'v1.0.0-beta.1', 'v0.2.42'])
+  expect(versions(rel('v1.0.0-alpha.20261226.813'))).toEqual(['v1.0.0-beta.2', 'v1.0.0-beta.1', 'v1.0.0-alpha.20261226.813', 'v0.2.42'])
+})
+
 it('includes fix and perf commits in deterministic Beta summaries so Beta pop-ups explain what changed', () => {
   const commits = [
     { subject: 'fix(whats-new): show pop-up right after Beta and Stable updates (#498)', authorName: 'ada' },

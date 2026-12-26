@@ -9,7 +9,7 @@ export const LABS_WARNING_KEY = 'syntax.labs.warning-accepted.v1'
 /**
  * One rollout stage per feature: the single source of truth for which channel gets it by default:
  * - 'opt-in':  Off by default everywhere (Dev, Beta, Stable). Learners opt in under Settings -> Labs.
- * - 'beta':    On by default on Beta (beta.syntax1.one) and in Dev, off by default on Stable (app.syntax1.one).
+ * - 'beta':    On by default on Alpha, Beta and in Dev, off by default on Stable.
  *              Beta users can still turn it off in Labs; Stable users can still preview it early.
  * - 'default': On by default everywhere, kept briefly in Labs as a safe opt-out before removing the flag.
  */
@@ -79,7 +79,7 @@ function rolloutOf(id: LabId): LabRollout {
 export function defaultLabEnabled(id: LabId, channel: SyntaxChannel = getChannel()): boolean {
   const rollout = rolloutOf(id)
   if (rollout === 'default') return true
-  if (rollout === 'beta') return (channel === 'dev' || channel === 'local' ? DEV_FOLLOWS : channel) === 'beta'
+  if (rollout === 'beta') return (channel === 'dev' || channel === 'local' ? DEV_FOLLOWS : channel) !== 'stable'
   return false
 }
 

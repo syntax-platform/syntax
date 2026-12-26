@@ -24,8 +24,8 @@ interface ChangePoint {
 export interface Change {
   /** What "seen" is measured by, so it never changes once people have it. */
   id: string
-  /** On Beta and not yet on Stable. A written update with a whole version, like v0.2.4, gets this by itself. */
-  channel?: 'beta'
+  /** On Beta or Alpha and not yet on Stable. A written update with a whole version, like v0.2.4, gets this by itself. */
+  channel?: 'beta' | 'alpha'
   /** Release version label shown beside the date, such as "v0.2.4". */
   version?: string
   /** ISO date, shown as "19 December 2026". */
@@ -51,28 +51,36 @@ function pictureOf(id: string): Change['picture'] {
   return { day: of('day'), night: of('night'), phone }
 }
 
-type Version = readonly [number, number, number]
+/** The last part is which Beta of it, where they are counted. The version itself comes after all of them. */
+type Version = readonly [number, number, number, number]
 
-/** The version in a label or an id: v0.2.4 in "v0.2.4", "release-v0.2.4" and "v0.2.4-beta.20261224.7". */
+/** The version in a label or an id: v0.2.4 in "v0.2.4", "release-v0.2.4" and "v0.2.4-beta.20261224.7", and the 12th Beta in "v1.0.0-beta.12". */
 function versionOf(text = ''): Version | undefined {
-  const found = /(?:^|-)v(\d+)\.(\d+)(?:\.(\d+))?/.exec(text)
-  return found ? [Number(found[1]), Number(found[2]), Number(found[3] ?? 0)] : undefined
+  const found = /(?:^|-)v(\d+)\.(\d+)(?:\.(\d+)(?:-beta\.(\d+)$)?)?/.exec(text)
+  return found ? [Number(found[1]), Number(found[2]), Number(found[3] ?? 0), found[4] ? Number(found[4]) : Infinity] : undefined
 }
 
-const compare = (a?: Version, b?: Version) =>
-  a && b ? a[0] - b[0] || a[1] - b[1] || a[2] - b[2] : Number(!!a) - Number(!!b)
+const nameOfVersion = ([major, minor, patch, beta]: Version) => `v${major}.${minor}.${patch}${beta === Infinity ? '' : `-beta.${beta}`}`
 
-/** One entry for each version: the written one, or else everything the release notes of that version and its Betas said. */
+const compare = (a?: Version, b?: Version) =>
+  a && b ? a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || (a[3] === b[3] ? 0 : a[3] - b[3]) : Number(!!a) - Number(!!b)
+
+/** One entry for each version, and for each counted Beta: the written one, or else everything the release notes of that version and its Betas said. */
 export function oneForEachVersion(releases: readonly Change[], written: readonly Change[]): readonly Change[] {
   // Stable has every version up to its newest, also one whose notes never arrived.
   const stable = releases.filter(release => !release.channel).map(release => versionOf(release.version)).sort(compare).at(-1)
-  const told = new Set(written.map(update => versionOf(update.version)?.join('.')))
+  const told = new Set(written.map(update => versionOf(update.version)).filter(version => !!version).map(nameOfVersion))
   const updates = written.map((update): Change => (/^v\d+\.\d+\.\d+$/.test(update.version ?? '') && compare(versionOf(update.version), stable) > 0 ? { ...update, channel: 'beta' } : update))
   const others = new Map<string, Change>()
   for (const release of releases) {
     const points = release.parts[0]?.points
-    const version = `v${versionOf(release.version)?.join('.')}`
-    if (!points?.length || told.has(version.slice(1))) continue
+    const at = versionOf(release.version)
+    const version = at ? nameOfVersion(at) : String(release.version)
+    if (!points?.length || told.has(version)) continue
+    if (at && at[3] !== Infinity) {
+      others.set(version, release)
+      continue
+    }
     const was = others.get(version)
     if (was && !was.channel) continue
     if (!was || !release.channel) {

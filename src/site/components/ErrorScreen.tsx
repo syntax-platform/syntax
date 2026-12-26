@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, Check, Copy } from 'lucide-react'
 import { getChannel, type SyntaxChannel } from '../core/channel'
-import { readChannelPreference, switchChannel } from '../core/channelPreference'
+import { leaveAlpha } from '../core/channelPreference'
 import { copyText } from '../core/copyText'
 import { openReport } from '../core/logReport'
 import { Button } from '../ui/action'
@@ -23,14 +23,14 @@ export interface ErrorScreenProps {
   onPrimary: () => void
   secondaryLabel?: string
   onSecondary?: () => void
-  /** Where Switch to Stable goes instead of leaving the page; tests use it. */
-  onSwitchToStable?: (url: string) => void
+  /** Where Back to Beta goes instead of leaving the page; tests use it. */
+  onLeaveAlpha?: (url: string) => void
   testId?: string
   fullPage?: boolean
 }
 
 function shouldShowErrorDiagnostics(channel: SyntaxChannel): boolean {
-  return channel === 'dev' || channel === 'beta' || channel === 'local'
+  return channel !== 'stable'
 }
 
 function getBuildLabel(): string {
@@ -82,7 +82,7 @@ export function ErrorScreen({
   onPrimary,
   secondaryLabel,
   onSecondary,
-  onSwitchToStable,
+  onLeaveAlpha,
   testId = 'page-error-state',
   fullPage = false,
 }: ErrorScreenProps) {
@@ -91,7 +91,7 @@ export function ErrorScreen({
   const traceRef = useRef<HTMLPreElement | null>(null)
   const resolvedChannel = channel ?? getChannel()
   const showTrace = shouldShowErrorDiagnostics(resolvedChannel)
-  const showSwitchToStable = resolvedChannel === 'beta' || readChannelPreference() === 'beta'
+  const showLeaveAlpha = resolvedChannel === 'alpha'
 
   useEffect(
     () => () => {
@@ -163,14 +163,14 @@ export function ErrorScreen({
             </Button>
           )}
           <Button variant="outline" onClick={openReport}>Report a Problem</Button>
-          {showSwitchToStable && (
+          {showLeaveAlpha && (
             <Button
               variant="outline"
-              className="sx-error-stable-btn"
-              data-testid="switch-to-stable-button"
-              onClick={() => switchChannel('stable', { source: 'error', keepPage: false, navigate: onSwitchToStable })}
+              className="sx-error-leave"
+              data-testid="leave-alpha-button"
+              onClick={() => leaveAlpha(onLeaveAlpha)}
             >
-              Switch to Stable
+              Back to Beta
             </Button>
           )}
         </div>

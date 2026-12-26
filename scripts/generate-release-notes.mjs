@@ -462,7 +462,7 @@ async function generateHighlights(commits, input, channel = 'stable') {
 async function main() {
   const args = parseArgs(process.argv.slice(2))
   const repository = args.repository || ''
-  const channel = args.channel === 'beta' ? 'beta' : 'stable'
+  const channel = args.channel === 'alpha' || args.channel === 'beta' ? 'beta' : 'stable'
   const tag = args.tag || 'v0.0.0'
   const ref = args.ref || 'HEAD'
   const previousTag = args['previous-tag'] || ''

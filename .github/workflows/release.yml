@@ -1,36 +1,40 @@
 name: Release
 
-# Every Syntax release, after T3 Code's: docs/running/releases.md explains it.
-# - Beta: cut from every merge to main, or by hand. A numbered prerelease, deployed to
-#   beta.syntax1.one and the Railway `beta` server.
-# - Stable: started by hand from main and approved in the `production` environment. It ships the
-#   commit the newest Beta shipped, deployed to app.syntax1.one, syntax1.one and Railway `production`.
+# Every Syntax release: docs/running/releases.md explains it.
+# - Alpha: every merge to main, on alpha.syntax1.one with a server and data of its own. It is live before its tests end,
+#   and is published only when they pass and a robot has played it (scripts/play.mjs).
+# - Beta: once a day, or by hand. It ships the commit the newest published Alpha shipped. While Stable is closed it is
+#   also what app.syntax1.one and syntax1.one serve.
+# - Stable: by hand, and only while the repository variable STABLE_OPEN is true. It ships what the newest Beta shipped.
 # - Preview: a draft release from any branch that tests this workflow and deploys nothing.
-# A release is published only after its deploys succeed, so a published release is always live.
 
 on:
   push:
     branches: [main]
+  schedule:
+    # Early morning in Toronto. Not on the hour, when GitHub is busiest.
+    - cron: '17 10 * * *'
   workflow_dispatch:
     inputs:
       channel:
-        description: "beta: cut a Beta now. stable: promote the newest Beta. preview: a draft that deploys nothing."
+        description: "beta: ship the newest played Alpha now. alpha: cut an Alpha now. stable: promote the newest Beta. preview: a draft that deploys nothing."
         required: true
         default: preview
         type: choice
         options:
           - preview
+          - alpha
           - beta
           - stable
       version:
-        description: "Stable only: its version, such as 0.2.0. Leave empty for the version the newest Beta previewed."
+        description: "Stable only: its version, such as 1.0.0. Leave empty for the version the newest Beta previewed."
         required: false
         type: string
 
 # One release per channel at a time. A running release is never cancelled half way through a deploy;
 # of the merges waiting behind it, only the newest is released.
 concurrency:
-  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.channel == 'stable' && 'stable' || 'beta' }}
+  group: release-${{ github.event_name == 'push' && 'alpha' || github.event_name == 'schedule' && 'beta' || inputs.channel }}
   cancel-in-progress: false
 
 permissions:
@@ -39,8 +43,11 @@ permissions:
 jobs:
   resolve:
     name: Decide the release
-    # PAUSE_BETA set to true stops the Beta that each merge cuts; Betas by hand still run.
-    if: github.repository == 'syntax-platform/syntax' && (github.event_name != 'push' || vars.PAUSE_BETA != 'true')
+    # PAUSE_ALPHA and PAUSE_BETA set to true stop the ones that come by themselves; by hand they still run.
+    if: >-
+      github.repository == 'syntax-platform/syntax' &&
+      (github.event_name != 'push' || vars.PAUSE_ALPHA != 'true') &&
+      (github.event_name != 'schedule' || vars.PAUSE_BETA != 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -51,6 +58,7 @@ jobs:
       name: ${{ steps.plan.outputs.name }}
       previous_tag: ${{ steps.plan.outputs.previous_tag }}
       skip_tests: ${{ steps.plan.outputs.skip_tests }}
+      sites: ${{ steps.plan.outputs.sites }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -67,8 +75,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHANNEL: ${{ inputs.channel }}
           VERSION: ${{ inputs.version }}
+          STABLE_OPEN: ${{ vars.STABLE_OPEN }}
         run: node scripts/release.mjs resolve
       - name: Summary
+        if: steps.plan.outputs.tag != ''
         env:
           NAME: ${{ steps.plan.outputs.name }}
           SHA: ${{ steps.plan.outputs.sha }}
@@ -76,14 +86,14 @@ jobs:
         run: |
           echo "Releasing **${NAME}** from \`${SHA}\`." >> "$GITHUB_STEP_SUMMARY"
           if [[ "$SKIP_TESTS" == "true" ]]; then
-            echo "Skipping redundant tests because this exact commit already passed in a published Beta release." >> "$GITHUB_STEP_SUMMARY"
+            echo "Skipping redundant tests because this exact commit already passed them on the channel before." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-  # Split across three runners like CI. Skipped on Stable promotion when the exact Beta SHA already passed.
+  # Split across three runners like CI. A Beta and a Stable ship a commit that already passed them.
   test:
     name: Test the site (${{ matrix.shard }}/3)
     needs: resolve
-    if: needs.resolve.outputs.skip_tests != 'true'
+    if: needs.resolve.outputs.tag != '' && needs.resolve.outputs.skip_tests != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -105,7 +115,7 @@ jobs:
   test_server:
     name: Test the course server
     needs: resolve
-    if: needs.resolve.outputs.skip_tests != 'true'
+    if: needs.resolve.outputs.tag != '' && needs.resolve.outputs.skip_tests != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -135,6 +145,7 @@ jobs:
   build:
     name: Build the site
     needs: resolve
+    if: needs.resolve.outputs.tag != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -184,13 +195,13 @@ jobs:
         env:
           SYNTAX_ADDRESS: https://syntax1.one/
           # A preview is built as Beta would be. The channel also keeps Dev's account out (scripts/check-build.mjs).
-          VITE_SYNTAX_CHANNEL: ${{ needs.resolve.outputs.channel == 'stable' && 'stable' || 'beta' }}
+          VITE_SYNTAX_CHANNEL: ${{ needs.resolve.outputs.channel == 'preview' && 'beta' || needs.resolve.outputs.channel }}
           VITE_RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
           VITE_SYNTAX_COMMIT: ${{ needs.resolve.outputs.sha }}
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
-          # Beta and Stable share one account server, so courses and AI connections follow a person across both.
-          VITE_SYNTAX_SERVER_URL: ${{ vars.SYNTAX_PROD_SERVER_URL }}
-          VITE_SYNTAX_CONNECT_URL: ${{ vars.SYNTAX_PROD_SERVER_URL }}/mcp
+          # Beta and Stable share one account server, so courses and AI connections follow a person across both. Alpha has its own.
+          VITE_SYNTAX_SERVER_URL: ${{ needs.resolve.outputs.channel == 'alpha' && vars.SYNTAX_ALPHA_SERVER_URL || vars.SYNTAX_PROD_SERVER_URL }}
+          VITE_SYNTAX_CONNECT_URL: ${{ needs.resolve.outputs.channel == 'alpha' && vars.SYNTAX_ALPHA_SERVER_URL || vars.SYNTAX_PROD_SERVER_URL }}/mcp
       - run: |
           tar -czf "syntax-site-${{ needs.resolve.outputs.version }}.tar.gz" -C dist .
           touch notes.md
@@ -204,29 +215,25 @@ jobs:
           include-hidden-files: true
           retention-days: 7
 
+  # Alpha does not wait for the tests, so a change can be tried in about two minutes. Its server follows main by itself.
   deploy_server:
     name: Deploy the course server
-    needs: [resolve, test, test_server, build]
-    if: >-
-      !cancelled() &&
-      needs.resolve.outputs.channel != 'preview' &&
-      needs.build.result == 'success' &&
-      ((needs.test.result == 'success' && needs.test_server.result == 'success') ||
-       (needs.resolve.outputs.skip_tests == 'true' && needs.test.result == 'skipped' && needs.test_server.result == 'skipped'))
+    needs: [resolve, build]
+    if: needs.resolve.outputs.channel != 'preview'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # Railway builds from GitHub by itself: `beta` follows main, `production` follows the branch `stable`,
-    # which only this job moves. Stable waits here for the `production` environment's approval.
+    # Railway builds from GitHub by itself: Alpha's server follows main, and the one everybody uses follows the branch
+    # `live`, which only this job and Go Back (back.yml) move.
     environment:
-      name: ${{ needs.resolve.outputs.channel == 'stable' && 'production' || 'syntax-beta' }}
-      url: ${{ needs.resolve.outputs.channel == 'stable' && vars.SYNTAX_PROD_SERVER_URL || vars.SYNTAX_BETA_SERVER_URL }}
+      name: ${{ needs.resolve.outputs.channel == 'alpha' && 'syntax-alpha' || 'production' }}
+      url: ${{ needs.resolve.outputs.channel == 'alpha' && vars.SYNTAX_ALPHA_SERVER_URL || vars.SYNTAX_PROD_SERVER_URL }}
     permissions:
       contents: write
     env:
       CHANNEL: ${{ needs.resolve.outputs.channel }}
       TAG: ${{ needs.resolve.outputs.tag }}
       SHA: ${{ needs.resolve.outputs.sha }}
-      URL: ${{ needs.resolve.outputs.channel == 'stable' && vars.SYNTAX_PROD_SERVER_URL || vars.SYNTAX_BETA_SERVER_URL }}
+      URL: ${{ needs.resolve.outputs.channel == 'alpha' && vars.SYNTAX_ALPHA_SERVER_URL || vars.SYNTAX_PROD_SERVER_URL }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
@@ -239,31 +246,33 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - name: Check no newer Beta is out
-        if: env.CHANNEL == 'beta'
+      - name: Check nothing newer is out
         run: node scripts/release.mjs newest "$TAG"
-      - name: Move the branch stable to this release, which Railway production follows
-        if: env.CHANNEL == 'stable'
-        run: |
-          git fetch origin stable || true
-          git push origin "$SHA:refs/heads/stable"
+      - name: Move the branch live to this release
+        if: env.CHANNEL != 'alpha'
+        run: git push origin "$SHA:refs/heads/live"
       - name: Wait until the server runs this release
         run: |
           node scripts/release.mjs server "$URL" "$SHA" "$CHANNEL"
           echo "$URL runs the commit of $TAG." >> "$GITHUB_STEP_SUMMARY"
 
-  deploy_web_beta:
-    name: Deploy Beta (beta.syntax1.one)
+  # Every website this release goes to, side by side (sitesFor in scripts/release.mjs).
+  deploy_web:
+    name: Deploy ${{ matrix.site.url }}
     needs: [resolve, build, deploy_server]
-    # Tests a Beta already passed are skipped, and without !cancelled() GitHub would skip this too.
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.deploy_server.result == 'success' && needs.resolve.outputs.channel == 'beta' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        site: ${{ fromJSON(needs.resolve.outputs.sites) }}
     environment:
-      name: syntax-beta
-      url: ${{ vars.SYNTAX_BETA_ORIGIN }}
+      name: ${{ needs.resolve.outputs.channel == 'alpha' && 'syntax-alpha' || 'production' }}
+      url: ${{ matrix.site.url }}
     env:
       TAG: ${{ needs.resolve.outputs.tag }}
+      SHA: ${{ needs.resolve.outputs.sha }}
+      CHANNEL: ${{ needs.resolve.outputs.channel }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
@@ -275,111 +284,60 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - name: Check no newer Beta is out
+      - name: Check nothing newer is out
         run: node scripts/release.mjs newest "$TAG"
       - uses: actions/download-artifact@v4
         with:
           name: site
-      - name: Deploy Beta (beta.syntax1.one)
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist/app --project-name=syntax-beta --branch=main
-      - name: Wait until it serves this release
-        env:
-          SHA: ${{ needs.resolve.outputs.sha }}
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/release.mjs web https://beta.syntax1.one "$SHA" beta
-
-  # Stable landing site and app deploy in parallel once the server is live.
-  deploy_web_landing:
-    name: Deploy landing site (syntax1.one)
-    needs: [resolve, build, deploy_server]
-    # Tests a Beta already passed are skipped, and without !cancelled() GitHub would skip this too.
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.deploy_server.result == 'success' && needs.resolve.outputs.channel == 'stable' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    environment:
-      name: production
-      url: https://syntax1.one/
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.resolve.outputs.sha }}
-          persist-credentials: false
-          sparse-checkout: scripts/release.mjs
-          sparse-checkout-cone-mode: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-      - uses: actions/download-artifact@v4
-        with:
-          name: site
-      - name: Put the landing site apart from the app
+      - name: Put the website apart from the app
         run: |
-          mkdir web
-          cp -R dist/. web/
-          rm -rf web/app web/mcp-app
-      - name: Deploy the landing site (syntax1.one)
+          cp -R dist website
+          rm -rf website/app website/mcp-app
+          mv dist/app app
+      - name: Deploy
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy web --project-name=syntax-web --branch=main
+          command: pages deploy ${{ matrix.site.from }} --project-name=${{ matrix.site.project }} --branch=main
       - name: Wait until it serves this release
         env:
-          SHA: ${{ needs.resolve.outputs.sha }}
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/release.mjs web https://syntax1.one "$SHA" stable
+          URL: ${{ matrix.site.url }}
+        run: node scripts/release.mjs web "$URL" "$SHA" "$CHANNEL"
 
-  deploy_web_app:
-    name: Deploy Stable (app.syntax1.one)
-    needs: [resolve, build, deploy_server]
-    # Tests a Beta already passed are skipped, and without !cancelled() GitHub would skip this too.
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.deploy_server.result == 'success' && needs.resolve.outputs.channel == 'stable' }}
+  play:
+    name: A robot plays it
+    needs: [resolve, deploy_web]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    environment:
-      name: production
-      url: https://app.syntax1.one/
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.resolve.outputs.sha }}
           persist-credentials: false
-          sparse-checkout: scripts/release.mjs
-          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - uses: actions/download-artifact@v4
+          cache: npm
+      - run: npm ci
+      - run: npx playwright-core install --with-deps chromium webkit firefox
+      - run: node scripts/play.mjs "${{ fromJSON(needs.resolve.outputs.sites)[0].url }}"
+      - uses: actions/upload-artifact@v4
+        if: failure()
         with:
-          name: site
-      - name: Deploy Stable (app.syntax1.one)
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist/app --project-name=syntax-app --branch=main
-      - name: Wait until it serves this release
-        env:
-          SHA: ${{ needs.resolve.outputs.sha }}
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/release.mjs web https://app.syntax1.one "$SHA" stable
+          name: what-the-robot-saw
+          path: play-failed
+          retention-days: 7
 
   release:
     name: Publish the GitHub release
-    needs: [resolve, test, test_server, build, deploy_server, deploy_web_beta, deploy_web_landing, deploy_web_app]
-    # A preview deploys nothing; every other release is published only once it is live.
+    needs: [resolve, test, test_server, build, play]
+    # A published release is live, passed its tests and was played. Beta takes only a published Alpha.
     if: >-
       !cancelled() &&
       needs.build.result == 'success' &&
-      ((needs.test.result == 'success' && needs.test_server.result == 'success') ||
-       (needs.resolve.outputs.skip_tests == 'true' && needs.test.result == 'skipped' && needs.test_server.result == 'skipped')) &&
-      (needs.resolve.outputs.channel == 'preview' ||
-       (needs.resolve.outputs.channel == 'beta' && needs.deploy_server.result == 'success' && needs.deploy_web_beta.result == 'success') ||
-       (needs.resolve.outputs.channel == 'stable' && needs.deploy_server.result == 'success' && needs.deploy_web_landing.result == 'success' && needs.deploy_web_app.result == 'success'))
+      ((needs.test.result == 'success' && needs.test_server.result == 'success') || needs.resolve.outputs.skip_tests == 'true') &&
+      (needs.play.result == 'success' || needs.resolve.outputs.channel == 'preview')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -410,7 +368,7 @@ jobs:
           args=(--target "$SHA" --title "$NAME")
           case "$CHANNEL" in
             stable) args+=(--latest) ;;
-            beta) args+=(--prerelease --latest=false) ;;
+            alpha | beta) args+=(--prerelease --latest=false) ;;
             preview) args+=(--prerelease --latest=false --draft) ;;
           esac
           if [[ -s site/notes.md ]]; then

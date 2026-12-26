@@ -34,7 +34,8 @@ export const LabsSection = memo(function LabsSection({ onNotice }: LabsSectionPr
   const [accepted, setAccepted] = useState(() => hasAcceptedLabsWarning())
   const state = useAllLabs()
   const anyChanged = hasCustomLabs(state)
-  const isBeta = getChannel() === 'beta'
+  const channel = getChannel()
+  const isBeta = channel === 'beta' || channel === 'alpha'
   const hasBetaDefaults = isBeta && LAB_LIST.some(lab => defaultLabEnabled(lab.id, 'beta'))
 
   function handleAccept() {

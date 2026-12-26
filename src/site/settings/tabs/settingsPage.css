@@ -273,6 +273,15 @@
   color: #ffffff;
 }
 
+.sx-about-banner[data-channel='alpha'] {
+  border-color: rgb(251 146 60 / 45%);
+  background:
+    radial-gradient(220px 120px at 85% 0%, rgb(250 204 21 / 34%), transparent 72%),
+    radial-gradient(260px 140px at 12% 100%, rgb(225 29 72 / 40%), transparent 72%),
+    linear-gradient(125deg, #7c1d0f 0%, #b93815 50%, #9a3412 100%);
+  color: #ffffff;
+}
+
 .sx-about-banner[data-channel='dev'] {
   border-color: rgb(20 184 166 / 45%);
   background:
@@ -315,7 +324,7 @@
   color: var(--sx-ink);
 }
 
-.sx-about-banner:is([data-channel='beta'], [data-channel='dev']) .sx-about-pill {
+.sx-about-banner:is([data-channel='beta'], [data-channel='alpha'], [data-channel='dev']) .sx-about-pill {
   background: rgb(255 255 255 / 18%);
   color: #ffffff;
 }
@@ -327,7 +336,7 @@
   color: var(--sx-ink-muted);
 }
 
-.sx-about-banner:is([data-channel='beta'], [data-channel='dev']) .sx-about-tagline {
+.sx-about-banner:is([data-channel='beta'], [data-channel='alpha'], [data-channel='dev']) .sx-about-tagline {
   color: rgb(255 255 255 / 86%);
 }
 
@@ -349,7 +358,7 @@
   transition: transform var(--sx-dur-fast) var(--sx-ease-out), opacity var(--sx-dur-fast) var(--sx-ease-out);
 }
 
-.sx-about-banner:is([data-channel='beta'], [data-channel='dev']) .sx-about-build-chip {
+.sx-about-banner:is([data-channel='beta'], [data-channel='alpha'], [data-channel='dev']) .sx-about-build-chip {
   border-color: rgb(255 255 255 / 26%);
   background: rgb(15 10 35 / 32%);
   color: #ffffff;
@@ -360,7 +369,7 @@
   color: var(--sx-accent);
 }
 
-.sx-about-banner:is([data-channel='beta'], [data-channel='dev']) .sx-about-build-chip[data-copied] {
+.sx-about-banner:is([data-channel='beta'], [data-channel='alpha'], [data-channel='dev']) .sx-about-build-chip[data-copied] {
   border-color: rgb(255 255 255 / 65%);
   color: #ffffff;
 }

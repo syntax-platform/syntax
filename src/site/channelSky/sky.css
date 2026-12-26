@@ -1,5 +1,5 @@
-/* On Dev and Beta the bar of a lesson is a sky: by day a vivid sky whose
-   white clouds become the page, by night deep space; violet with stars on Beta, teal with a blueprint's lines on Dev.
+/* On Dev, Alpha and Beta the bar of a lesson is a sky: by day a vivid sky whose
+   white clouds become the page, by night deep space; violet with stars on Beta, a sunrise with stars on Alpha, teal with a blueprint's lines on Dev.
    It is painted behind the bar, which keeps its size and everything in it, as T3 Code's is (MIT,
    THIRD-PARTY-NOTICES.md). channelSky.ts writes this into the page, so the bar is a sky from the first paint. */
 
@@ -45,6 +45,28 @@ html[data-channel='beta'][data-theme='dark'] {
     radial-gradient(170px 80px at 452px 46px, rgb(70 100 255 / 34%), transparent),
     radial-gradient(150px 60px at 600px 64px, rgb(190 60 200 / 26%), transparent),
     linear-gradient(90deg, #070a1c, #160d38 20%, #2c1150 38%, #17144a 58%, #0a0d26 80%, #070a1c);
+  --sky-fill: rgb(255 255 255 / 8%);
+  --sky-sheen: rgb(255 255 255 / 9%);
+  --sky-pill: rgb(255 255 255 / 15%);
+}
+html[data-channel='alpha'] {
+  --sky-ground:
+    radial-gradient(130px 70px at 300px 8px, rgb(255 214 102 / 58%), transparent),
+    radial-gradient(170px 80px at 452px 46px, rgb(255 140 120 / 55%), transparent),
+    radial-gradient(150px 60px at 600px 64px, rgb(255 180 90 / 34%), transparent),
+    linear-gradient(90deg, #b3261e, #c93a1c 16%, #dd5f1d 36%, #d44a34 56%, #b02a3a 78%, #b3261e);
+  --sky-ink: #fff;
+  --sky-ink-soft: rgb(255 255 255 / 84%);
+  --sky-fill: rgb(112 20 6 / 52%);
+  --sky-sheen: rgb(255 255 255 / 24%);
+  --sky-pill: rgb(255 255 255 / 20%);
+}
+html[data-channel='alpha'][data-theme='dark'] {
+  --sky-ground:
+    radial-gradient(130px 70px at 300px 8px, rgb(255 150 60 / 32%), transparent),
+    radial-gradient(170px 80px at 452px 46px, rgb(240 80 70 / 30%), transparent),
+    radial-gradient(150px 60px at 600px 64px, rgb(255 170 60 / 20%), transparent),
+    linear-gradient(90deg, #180806, #331008 20%, #4a1a0a 38%, #3a0f16 58%, #200a0c 80%, #180806);
   --sky-fill: rgb(255 255 255 / 8%);
   --sky-sheen: rgb(255 255 255 / 9%);
   --sky-pill: rgb(255 255 255 / 15%);
