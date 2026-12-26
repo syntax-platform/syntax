@@ -1,7 +1,7 @@
 // Lesson tones are generated here so nothing is borrowed from another product.
 // Every voice starts and ends at silence so a buffer never clicks.
 
-export type LessonSound = 'select' | 'correct' | 'wrong' | 'progress' | 'finish' | 'flip' | 'press'
+export type LessonSound = 'select' | 'step' | 'drop' | 'correct' | 'wrong' | 'progress' | 'finish' | 'flip' | 'press'
 
 export interface SoundOptions {
   step?: number
@@ -10,6 +10,8 @@ export interface SoundOptions {
 /** Musical length before the shared reverb tail, in seconds. */
 const SOUND_LENGTH: Record<LessonSound, number> = {
   select: 0.08,
+  step: 0.03,
+  drop: 0.09,
   correct: 0.36,
   wrong: 0.34,
   progress: 0.17,
@@ -158,6 +160,15 @@ function swish(ctx: BaseAudioContext, destination: AudioNode, start: number, sec
 function playNamed(ctx: BaseAudioContext, destination: AudioNode, name: LessonSound, options: SoundOptions | undefined, when: number): void {
   if (name === 'select') {
     tone(ctx, destination, when, 680, 740, 0.006, 0.06, 0.22)
+    return
+  }
+  // One click for each step of a drag, so it is short and dry: many follow each other.
+  if (name === 'step') {
+    tone(ctx, destination, when, 1240, 1020, 0.001, 0.024, 0.16)
+    return
+  }
+  if (name === 'drop') {
+    tone(ctx, destination, when, 560, 450, 0.004, 0.07, 0.2)
     return
   }
   if (name === 'correct') {

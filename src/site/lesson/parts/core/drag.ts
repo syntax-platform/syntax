@@ -18,8 +18,9 @@ export interface DragHandlers {
 }
 
 /** What a finger must do before it lifts something, so a swipe still scrolls the page: nothing, hold still first,
- *  or move sideways. A mouse never has to. */
-export type TouchStart = 'now' | 'rest' | 'sideways'
+ *  or move sideways. A mouse never has to. A handle has no press of its own, so it is `held` from the first pixel, and a
+ *  second finger lets it go. */
+export type TouchStart = 'now' | 'rest' | 'sideways' | 'held'
 
 /** Whether what this stands in has anything to scroll. If not, a finger can lift it in any direction. */
 export const canScroll = (element: Element): boolean => scrollerOf(element) !== null
@@ -94,7 +95,7 @@ function watch(event: ReactPointerEvent<HTMLElement | SVGElement>, on: DragHandl
       x = move.clientX
       y = move.clientY
       if (!lifted) {
-        if (Math.hypot(x - startX, y - startY) < TRAVEL) return
+        if (Math.hypot(x - startX, y - startY) < (touch === 'held' ? 0.01 : TRAVEL)) return
         if (waits || (finger && touch === 'sideways' && Math.abs(y - startY) > Math.abs(x - startX))) return finish(false)
         lift()
       }
@@ -102,6 +103,7 @@ function watch(event: ReactPointerEvent<HTMLElement | SVGElement>, on: DragHandl
     }],
     ['pointerup', (up: PointerEvent) => { if (up.pointerId === pointerId) finish(true) }],
     ['pointercancel', (cancel: PointerEvent) => { if (cancel.pointerId === pointerId) finish(false) }],
+    ['pointerdown', (other: PointerEvent) => { if (touch === 'held' && other.pointerId !== pointerId) finish(true) }],
     // Once something is in the hand the page must not scroll with it, nor open the browser's own menu.
     ['touchmove', (touch: TouchEvent) => { if (lifted && touch.cancelable) touch.preventDefault() }],
     ['contextmenu', (menu: Event) => { if (finger) menu.preventDefault() }],

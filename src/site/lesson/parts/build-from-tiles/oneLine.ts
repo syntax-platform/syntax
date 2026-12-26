@@ -6,6 +6,8 @@ const SMALLER = [1, 0.95, 0.9, 0.85]
 
 function keepOnOneLine(line: HTMLElement): void {
   line.removeAttribute('data-close')
+  // Worked out under each other, it has its rows already.
+  if (line.hasAttribute('data-finds')) return
   // Read first: laid out on one row, a line that is too long pushes its own card wider.
   const card = line.clientWidth
   const fits = () => {

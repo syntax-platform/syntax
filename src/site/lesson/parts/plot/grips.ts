@@ -92,26 +92,26 @@ export function handlesFor(input: PlotInput, start: Values, gridX: readonly numb
   return found.map(item => item.handle)
 }
 
-/** The slider's stop that brings its handle nearest to the finger. */
-export function valueAt(input: PlotInput, values: Values, handle: Handle, finger: Place): number {
+/** The slider's stop that brings its handle nearest to the finger. `scale` is how many pixels one across and one up take. */
+export function valueAt(input: PlotInput, values: Values, handle: Handle, finger: Place, scale: readonly [number, number]): number {
   const slider = input.sliders.find(item => item.name === handle.slider)!
   let best = values[slider.name]!
   let gap = Infinity
   for (const value of stopsOf(slider)) {
     const place = placeOf(input, { ...values, [slider.name]: value }, handle)
-    const far = Math.hypot((place.x - finger.x) / (input.x.max - input.x.min), (place.y - finger.y) / (input.y.max - input.y.min))
+    const far = Math.hypot((place.x - finger.x) * scale[0], (place.y - finger.y) * scale[1])
     if (far < gap - 1e-9) { gap = far; best = value }
   }
   return best
 }
 
 /** The value that has its handle right under the finger, stop or not. */
-export function between(input: PlotInput, values: Values, handle: Handle, finger: Place): number {
+export function between(input: PlotInput, values: Values, handle: Handle, finger: Place, scale: readonly [number, number]): number {
   const slider = input.sliders.find(item => item.name === handle.slider)!
-  const stop = valueAt(input, values, handle, finger)
+  const stop = valueAt(input, values, handle, finger, scale)
   const far = (value: number) => {
     const place = placeOf(input, { ...values, [slider.name]: value }, handle)
-    return Math.hypot((place.x - finger.x) / (input.x.max - input.x.min), (place.y - finger.y) / (input.y.max - input.y.min))
+    return Math.hypot((place.x - finger.x) * scale[0], (place.y - finger.y) * scale[1])
   }
   let [low, high] = [Math.max(slider.min, stop - slider.step), Math.min(stopsOf(slider).at(-1)!, stop + slider.step)]
   for (let i = 0; i < 24; i += 1) {

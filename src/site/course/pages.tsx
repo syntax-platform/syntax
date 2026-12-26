@@ -13,6 +13,7 @@ import { useLongAnswers } from '../lesson/parts/core/LongAnswers'
 import { FigureView } from '../lesson/parts/core/FigureView'
 import { keypadPart } from '../lesson/parts/keypad'
 import { buildFromTilesPart } from '../lesson/parts/build-from-tiles'
+import { placedIn } from '../lesson/parts/build-from-tiles/placed'
 import { NumberLineView } from '../lesson/parts/figures/NumberLineView'
 import { DrawingFigure } from '../lesson/parts/drawing/DrawingView'
 import { TakeHoldPage } from '../lesson/parts/drawing/TakeHoldPage'
@@ -24,7 +25,7 @@ import { ChooseManyPage } from '../lesson/parts/choose-many/ChooseMany'
 import { FillGapsPage } from '../lesson/parts/fill-gaps/FillGaps'
 import { MatchPairsPage } from '../lesson/parts/match-pairs/MatchPairs'
 import { PutInOrderPage } from '../lesson/parts/put-in-order/PutInOrder'
-import { GraphPicture, PlotPage } from '../lesson/parts/plot/PlotPage'
+import { GraphPicture, PlotPage, type Placed } from '../lesson/parts/plot/PlotPage'
 import { ChoosePointsPage } from '../lesson/parts/plot/ChoosePoints'
 import { LogicGatesPage } from '../lesson/parts/gates/LogicGates'
 import { MoveShapePage } from '../lesson/parts/plot/MoveShape'
@@ -242,13 +243,13 @@ export function pageContext(state: LessonReading, send: (action: LessonAction) =
 function drawnAnswer(page: PageDoc, { answer }: PageContext): Drawn {
   const look = LOOK_OF[answer.evaluation]
   const question = siteCourseKinds.get(page.kind)?.question
-  if (look === 'asking' || !question?.says) return { look, said: null }
+  if (look === 'asking' || !question?.says) return { look, said: null, placed: placedIn(page, answer.value) }
   const value = look === 'shown' && question.rightAnswer ? question.rightAnswer(page.input) : answer.value
-  return { look, said: question.says(page.input, value), missed: look === 'again' ? question.missed?.(page.input, value) : undefined }
+  return { look, said: question.says(page.input, value), placed: placedIn(page, value), missed: look === 'again' ? question.missed?.(page.input, value) : undefined }
 }
 /** `may` is all that could be answered, so a picture has room for it before it is. `missed` are the
  *  wrong ones among several, and `past` is the last wrong try. `lit` is the part the words beside it speak of. */
-type Drawn = { said: Said; look: AnswerLook; may?: readonly Said[]; missed?: readonly SaidOne[]; past?: Said; lit?: PartName | null }
+type Drawn = { said: Said; look: AnswerLook; may?: readonly Said[]; missed?: readonly SaidOne[]; past?: Said; lit?: PartName | null; placed?: Placed }
 const STILL: Drawn = { look: 'asking', said: null }
 
 const OWN_FOR = 1600
@@ -299,6 +300,10 @@ const lowOf = (items: readonly PageContent[]) => {
 /** Where the learner's own code is what Check runs, a program above it only stands there. */
 const askedOver = (page: PageDoc, context: PageContext) => (siteCourseKinds.get(page.kind)?.question && page.kind !== 'run-code' && page.kind !== 'write-code' && !fillsLesson(page.kind) ? context : undefined)
 
+/** How tall a drawing on a graph is for its width, so that a phone gives it no more room than that. */
+const drawnShape = ([item]: PageContent[]) =>
+  item && 'plot' in item && item.plot.axes === false ? { '--shape': (item.plot.y.max - item.plot.y.min) / (item.plot.x.max - item.plot.x.min) } as CSSProperties : undefined
+
 /** What a page puts before its question, for `Question` to place: its words with it, and its picture under it. */
 function aboveOf(page: PageDoc, context: PageContext): AboveParts {
   const { figure } = page.input as { figure?: Extract<PageContent, { figure: unknown }>['figure'] }
@@ -309,7 +314,7 @@ function aboveOf(page: PageDoc, context: PageContext): AboveParts {
   const asked = askedOver(page, context)
   return {
     words: wordsOf(items),
-    picture: pictures.length ? <div className={pictures.some(isSeen) ? 'sx-page-view sx-lesson-view' : 'sx-page-read'} data-low={lowOf(pictures)}>{pictures.map((item, i) => <Content key={i} item={item} drawn={drawn} asked={asked} />)}</div> : null,
+    picture: pictures.length ? <div className={pictures.some(isSeen) ? 'sx-page-view sx-lesson-view' : 'sx-page-read'} data-low={lowOf(pictures)} style={drawnShape(pictures)}>{pictures.map((item, i) => <Content key={i} item={item} drawn={drawn} asked={asked} />)}</div> : null,
   }
 }
 
