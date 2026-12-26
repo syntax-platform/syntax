@@ -62,3 +62,21 @@ it('gives each part a quiet moment of its own, and starts again when something c
   expect(done).toHaveBeenCalledTimes(1)
   expect(quiet.jobs).toHaveLength(0)
 })
+
+it('lays it out again once a font has come in, until it is let go', () => {
+  const fonts = new EventTarget()
+  Object.defineProperty(document, 'fonts', { value: fonts, configurable: true })
+  const laid: string[] = []
+  const page = document.createElement('div')
+  page.append(part('page', laid))
+  const stop = keepLaidOut(page, () => [...page.children])
+  quietMoment()
+  fonts.dispatchEvent(new Event('loadingdone'))
+  quietMoment()
+  expect(laid).toHaveLength(2)
+
+  stop()
+  fonts.dispatchEvent(new Event('loadingdone'))
+  expect(quiet.jobs).toHaveLength(0)
+  Reflect.deleteProperty(document, 'fonts')
+})
