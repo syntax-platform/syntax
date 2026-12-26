@@ -66,7 +66,7 @@ function watch() {
     supportsFiber: true, renderers: new Map(), checkDCE() {}, inject: () => 1, onCommitFiberUnmount() {}, onPostCommitFiberRoot() {},
     onCommitFiberRoot() { seen.commits += 1 },
   }
-  const isThere = () => location.pathname === seen.to && [...document.querySelectorAll(seen.to === '/' ? '.sx-home' : '.sx-kept-page, .sx-lesson')].some(el => el.checkVisibility() && !el.closest('[inert], [data-away]'))
+  const isThere = () => location.pathname === seen.to && [...document.querySelectorAll(seen.to === '/' ? '.sx-home' : '.sx-kept-page, .sx-lesson')].some(el => el.checkVisibility() && !el.closest('[inert], [data-away], [data-asleep]'))
   addEventListener('pointerup', event => { seen.let = event.timeStamp }, true)
   const frame = now => {
     seen.frames.push(now)
@@ -86,7 +86,7 @@ function watch() {
   }).observe({ type: 'event', durationThreshold: 16, buffered: true })
 }
 
-const shown = id => `[data-testid="${id}"]:not([inert] *, [data-away] *)`
+const shown = id => `[data-testid="${id}"]:not([inert] *, [data-away] *, [data-asleep] *)`
 /** Each movement: what is pressed, and the address it leads to. They follow each other as a person would. */
 const PLACE = id => shown(`place-${id}`)
 const MENU = id => shown(`profile-menu-${id}`)
@@ -363,9 +363,9 @@ async function run(browser, origin, trace) {
     const { page, cdp } = await open('/library', 2500)
     const go = async (name, what) => Object.assign(result, await step(name, page, cdp, what))
     await attempt('a lesson', async () => {
-      const lesson = page.locator('[data-testid^="open-lesson-"]:not([inert] *, [data-away] *)').first()
+      const lesson = page.locator('[data-testid^="open-lesson-"]:not([inert] *, [data-away] *, [data-asleep] *)').first()
       await lesson.scrollIntoViewIfNeeded()
-      await go('lesson opens', '[data-testid^="open-lesson-"]:not([inert] *, [data-away] *)')
+      await go('lesson opens', '[data-testid^="open-lesson-"]:not([inert] *, [data-away] *, [data-asleep] *)')
       // On a slowed computer its colour can still be over it, and a press would go to that.
       await page.locator(shown('lesson-cover')).waitFor({ state: 'detached', timeout: 10_000 })
       await go('answer chosen', '.sx-page-choice')
@@ -412,7 +412,7 @@ async function run(browser, origin, trace) {
       await cdp.send('HeapProfiler.collectGarbage')
       return spent(cdp)
     }
-    const go = to => page.evaluate(id => document.querySelector(`[data-testid="${id}"]:not([inert] *, [data-away] *)`)?.click(), to)
+    const go = to => page.evaluate(id => document.querySelector(`[data-testid="${id}"]:not([inert] *, [data-away] *, [data-asleep] *)`)?.click(), to)
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
     await page.goto(origin)
     await wait(2500)

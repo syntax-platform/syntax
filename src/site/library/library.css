@@ -539,7 +539,7 @@ section + section > .sx-library-heading {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.sx-library-beside > .sx-ready:not([data-away]) {
+.sx-library-beside > .sx-ready:not([data-asleep]) {
   min-height: 100%;
 }
 
