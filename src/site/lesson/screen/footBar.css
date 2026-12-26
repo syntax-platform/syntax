@@ -48,6 +48,9 @@
 @keyframes sx-foot-bar-mark { from { opacity: 0; transform: scale(.4); } }
 @media (prefers-reduced-motion: reduce) { .sx-foot-bar-marks > [data-mark] { animation: none; } }
 
+/* Beside the buttons every answer has room for two lines, so it comes up once, to one height, whatever came of it. */
+@container (min-width: 600.02px) { .sx-foot-bar[data-full] .sx-lesson-said { min-height: 76px; align-content: center; } }
+
 /* The buttons take the whole width, so the glass is even, and what it says stands over them. */
 @container (max-width: 600px) {
   .sx-foot-bar { flex-direction: column; align-items: stretch; padding: 10px; }

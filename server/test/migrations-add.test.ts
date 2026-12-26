@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { PGlite } from '@electric-sql/pglite'
+import { readMigrationFiles } from 'drizzle-orm/migrator'
 
 // Going back to the release before (.github/workflows/back.yml) puts back the server's code and never its database, and
 // during every release the old server runs beside the new one. So a migration only adds.
@@ -35,4 +38,18 @@ test('what breaks the server before is seen', () => {
   assert.match(breaks('ALTER TABLE "a" DROP COLUMN "b";') ?? '', /removes/)
   assert.match(breaks('ALTER TABLE "a" ALTER COLUMN "b" SET DATA TYPE integer;') ?? '', /holds/)
   assert.equal(breaks('-- unused since v1.0.0-beta.9: nothing reads it\nDROP TABLE "learner_progress_v1";'), null)
+})
+
+test('every migration runs as a start runs it: all in one transaction, one command at a time', async () => {
+  const { entries } = JSON.parse(await readFile(new URL('meta/_journal.json', folder), 'utf8')) as { entries: { tag: string }[] }
+  const client = new PGlite()
+  try {
+    await client.exec('BEGIN')
+    for (const [i, { sql }] of readMigrationFiles({ migrationsFolder: fileURLToPath(folder) }).entries())
+      for (const command of sql)
+        await client.query(command).catch(error => assert.fail(`${entries[i]!.tag}: ${error.message}. Two commands need "--> statement-breakpoint" between them.`))
+    await client.exec('COMMIT')
+  } finally {
+    await client.close()
+  }
 })
