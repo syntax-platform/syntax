@@ -187,6 +187,7 @@ it('returns a code and a fix for each broken example', () => {
   work('keypad-letters', { sameAs: 'a+b+c+d' })
   work('keypad-numbers-pad', { sameAs: 'x', pad: 'numbers' })
   work('keypad-expanded-pad', { form: 'expanded', pad: 'numbers' })
+  work('keypad-rounded', { sameAs: '12\\sin(35)', form: 'number' })
   work('keypad-form', { sameAs: 'x', form: 'number' })
   work('keypad-mistake-syntax', { mistakes: [mistake('3+')] })
   work('keypad-mistake-letter', { mistakes: [mistake('z')] })
