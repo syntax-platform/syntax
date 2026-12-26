@@ -36,7 +36,8 @@ function measureReply(stage: HTMLElement) {
 /** Gives what is in the page its size. Returns how tall a reply's words may be, or null when it has none. */
 function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines = 0): number | null {
   column.toggleAttribute('data-beside', beside)
-  column.toggleAttribute('data-full', lines > 0)
+  if (lines) column.setAttribute('data-full', String(lines))
+  else column.removeAttribute('data-full')
   column.style.setProperty('--lines', String(lines))
   const { style } = column
   const phone = matchMedia(PHONE).matches
@@ -76,8 +77,9 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     }
     left = leftAt(step)
   }
-  // Drawn together and still too tall: what a program prints goes into the bar over it, with as many lines as there is room for.
-  if (left < 0 && lines !== 1 && column.querySelector(phone ? '.sx-console' : '.sx-run > .sx-console')) return fitPage(stage, column, false, lines ? lines - 1 : 3)
+  // Drawn together and still too tall: what a program prints goes into the bar over it, and a phone's page quotes less of
+  // its passage, with as many lines as there is room for.
+  if (left < 0 && lines !== 1 && column.querySelector(phone ? '.sx-console, .sx-passage-quote' : '.sx-run > .sx-console')) return fitPage(stage, column, false, lines ? lines - 1 : 3)
   if (left > 0 && view) {
     // As tall as it may be, and then less by what is too much.
     style.setProperty('--high', `${room}px`)
