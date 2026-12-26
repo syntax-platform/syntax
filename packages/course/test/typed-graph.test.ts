@@ -20,20 +20,26 @@ function asked(input: Record<string, unknown>): KeypadInput {
 const typed = (q: KeypadInput, entry: Row) => keypadEntry.soFar!(q, { ...keypadEntry.begin(q), entry })
 
 describe('a picture that draws what is typed', () => {
-  it('draws a side as long as the number typed, in place of its letter', () => {
-    const { plot, follows } = withAnswer(side, 7)
-    expect(shapesAt(plot, startValues(plot)).map(({ at, label }) => [at[1], label])).toEqual([[[8, 6], undefined], [[0.8 * 7, 0.6 * 7], undefined]])
-    expect(follows).toEqual({ curves: [], shapes: [1], under: [0] })
+  const drawn = (said: number | null, checked: boolean) => {
+    const { plot, follows } = withAnswer(side, said, checked)
+    return { at: shapesAt(plot, startValues(plot)).map(({ at, label }) => [at[1], label]), follows }
+  }
+  it('puts the number typed beside a side in place of its letter, and draws no length to try numbers against', () => {
+    expect(drawn(7, false)).toEqual({ at: [[[8, 6], '7']], follows: { curves: [], shapes: [], under: [0] } })
   })
 
-  it('leaves it out while nothing is typed', () => {
-    expect(withAnswer(side, null).plot.shapes).toEqual([side.shapes![0]])
-    expect(withAnswer(line, null).plot.curves).toEqual([])
+  it('draws the side as long as that number when it is checked', () => {
+    expect(drawn(7, true)).toEqual({ at: [[[8, 6], '7'], [[0.8 * 7, 0.6 * 7], undefined]], follows: { curves: [], shapes: [1], under: [0] } })
+  })
+
+  it('is as it was while nothing is typed', () => {
+    expect(withAnswer(side, null, false).plot.shapes).toEqual([side.shapes![0]])
+    expect(withAnswer(line, null, false).plot.curves).toEqual([])
   })
 
   it('draws an expression as a curve, and one that is not finished as far as it goes', () => {
     const q = asked({ prompt: 'Which line goes through both points?', before: 'y =', sameAs: '2x + 1', whyRight: 'It starts at 1.' })
-    const at2 = (entry: Row) => { const { plot } = withAnswer(line, typed(q, entry)); return curvesAt(plot, {}).f?.(2) }
+    const at2 = (entry: Row) => { const { plot } = withAnswer(line, typed(q, entry), false); return curvesAt(plot, {}).f?.(2) }
     expect(at2(['2', 'x', '+', '1'])).toBe(5)
     expect(at2(['2', 'x', '+'])).toBe(4)
     expect(at2(['x', 'x'])).toBe(4)

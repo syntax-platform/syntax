@@ -42,49 +42,67 @@ function pointIn(said: Said): [number, number] | null {
 
 /** What is typed under a graph stands in its formulas as "answer". */
 const TYPED = /\banswer\b/
-const placesOf = (shape: NonNullable<PlotInput['shapes']>[number]) => shape.of.flat().filter(place => typeof place === 'string')
+const placesOf = (shape: NonNullable<PlotInput['shapes']>[number]) => shape.of.flatMap(place => (typeof place === 'string' ? [] : place.filter(value => typeof value === 'string')))
 
 /** Whether a graph draws what is typed, as it is typed. */
 export const drawsAnswer = (plot: Pick<PlotInput, 'curves' | 'shapes'>): boolean =>
   plot.curves.some(({ formula }) => TYPED.test(formula)) || !!plot.shapes?.some(shape => placesOf(shape).some(place => TYPED.test(place)))
 
-/** The graph with what is typed drawn into it. While nothing is, or what stands there is not finished, whatever hangs on it is left out. */
-export function withAnswer(plot: PlotInput, said: Said): { plot: PlotInput; follows: { curves: string[]; shapes: number[]; under: number[] } } {
-  const words = said === null || said === '' || typeof said === 'object' ? null : `(${typeof said === 'number' ? said : plain(said)})`
-  const follows = { curves: [] as string[], shapes: [] as number[], under: [] as number[] }
+/** What of a graph hangs on the typed answer: its curves, its shapes, and `under` the lines and angles that carry the
+ *  typed number in place of their letter. Curves by name, the rest by where they stand among the shapes. */
+export interface Follows { curves: string[]; shapes: number[]; under: number[] }
+
+/** The graph with what is typed drawn into it. A curve is there from the first key. A side or an angle has only its number
+ *  until the answer is checked: drawn before, it would be tried until it fits. */
+export function withAnswer(plot: PlotInput, said: Said, checked: boolean): { plot: PlotInput; follows: Follows } {
+  const words = said === null || said === '' || typeof said === 'object' ? null : typeof said === 'number' ? String(said) : plain(said)
+  const follows: Follows = { curves: [], shapes: [], under: [] }
   const values = startValues(plot)
-  const put = (formula: string) => formula.replace(/\banswer\b/g, words ?? '')
+  const put = (formula: string, by = words) => formula.replace(/\banswer\b/g, by === null ? '' : `(${by})`)
   const reads = (formula: string, more: readonly string[] = []) => {
     try { return [...namesIn(parseFormula(formula)).names].every(name => more.includes(name) || Object.hasOwn(values, name) || Object.hasOwn(CONSTANTS, name)) } catch { return false }
   }
   const curves = plot.curves.flatMap(curve => {
     if (!TYPED.test(curve.formula)) return [curve]
     const formula = put(curve.formula)
-    if (!words || !reads(formula, ['x'])) return []
+    if (words === null || !reads(formula, ['x'])) return []
     follows.curves.push(curve.name)
     return [{ ...curve, formula }]
   })
-  const shapes: NonNullable<PlotInput['shapes']> = []
-  for (const shape of plot.shapes ?? []) {
-    if (!placesOf(shape).some(place => TYPED.test(place))) { shapes.push(shape); continue }
-    const of = shape.of.map(place => (typeof place === 'string' ? place : place.map(value => (typeof value === 'string' ? put(value) : value)) as typeof place))
-    if (!words || !of.flat().every(value => typeof value !== 'string' || values[`${value}.x`] !== undefined || reads(value))) continue
-    follows.shapes.push(shapes.length)
-    shapes.push({ ...shape, of })
+  type Shape = NonNullable<PlotInput['shapes']>[number]
+  const filled = (shape: Shape, by = words): Shape => ({ ...shape, of: shape.of.map(place => (typeof place === 'string' ? place : place.map(value => (typeof value === 'string' ? put(value, by) : value)) as typeof place)) })
+  const isTyped = (shape: Shape) => placesOf(shape).some(place => TYPED.test(place))
+  /** Where a line or an angle starts and which way it runs, whatever is typed. */
+  const wayOf = (shape: Shape) => {
+    if (shape.shape !== 'segment' && shape.shape !== 'angle') return null
+    const at = shapesAt({ ...plot, curves, shapes: [filled(shape, '1')] }, values)[0]?.at
+    if (!at) return null
+    const [from, to] = shape.shape === 'segment' ? [at[0]!, at[1]!] : [at[1]!, at[0]!]
+    return { shape: shape.shape, from, turn: Math.atan2(to[1] - from[1], to[0] - from[0]) }
   }
-  // The letter of a side makes room for the length that is typed along it.
-  const run = (shape: (typeof shapes)[number]) => { const [a, b] = shapesAt({ ...plot, curves, shapes: [shape] }, values)[0]?.at ?? []; return a && b ? { a, turn: Math.atan2(b[1] - a[1], b[0] - a[0]) } : null }
-  const typed = follows.shapes.flatMap(i => (shapes[i]!.shape === 'segment' ? [run(shapes[i]!)] : []))
-  const free = shapes.map((shape, i) => {
-    const own = shape.shape === 'segment' && shape.label && !follows.shapes.includes(i) ? run(shape) : null
-    if (own && typed.some(one => one && Math.hypot(one.a[0] - own.a[0], one.a[1] - own.a[1]) < 1e-6 && Math.abs(one.turn - own.turn) < 1e-6)) {
-      follows.under.push(i)
-      return { ...shape, label: undefined }
+  const all = plot.shapes ?? []
+  const ways = all.filter(isTyped).map(wayOf)
+  const number = typeof said === 'number'
+  const shapes: Shape[] = []
+  for (const shape of all) {
+    if (isTyped(shape)) {
+      const now = filled(shape)
+      if (!checked || !number || !placesOf(now).every(place => reads(place))) continue
+      follows.shapes.push(shapes.length)
+      const own = wayOf(shape)
+      const named = all.some(other => !isTyped(other) && other.label && alike(own, wayOf(other)))
+      shapes.push(named ? { ...now, measure: undefined } : now)
+      continue
     }
-    return shape
-  })
-  return { plot: { ...plot, curves, ...(plot.shapes ? { shapes: free } : {}) }, follows }
+    const way = shape.label && number ? wayOf(shape) : null
+    if (!way || !ways.some(one => alike(one, way))) { shapes.push(shape); continue }
+    follows.under.push(shapes.length)
+    shapes.push({ ...shape, label: `${sayNumber(said as number)}${shape.shape === 'angle' ? '°' : ''}` })
+  }
+  return { plot: { ...plot, curves, ...(plot.shapes ? { shapes } : {}) }, follows }
 }
+type Way = { shape: string; from: readonly [number, number]; turn: number } | null
+const alike = (a: Way, b: Way) => !!a && !!b && a.shape === b.shape && Math.hypot(a.from[0] - b.from[0], a.from[1] - b.from[1]) < 1e-6 && Math.abs(a.turn - b.turn) < 1e-6
 
 /** Where an answer lands on the graph, or null where there is nothing to draw it with. */
 export function landsOnGraph(plot: PlotInput, answer: GraphAnswer, said: Said): Landing | null {
@@ -192,6 +210,50 @@ export function graphTrouble(plot: PlotInput, answer: GraphAnswer, right: Said, 
     if (!lost) continue
     if (same(lost)) return `A wrong answer, ${String(other)}, is drawn just like the right one.`
     if (!seen(lost)) return `A wrong answer, ${String(other)}, lands off the graph.`
+  }
+  return null
+}
+
+/** Why a graph that draws what is typed cannot do so on this page, with what to do about it, or null. `right` is the right
+ *  answer as it is typed, and undefined on a page where nothing is typed. */
+export function typedTrouble(plot: PlotInput, right: Said | undefined): { message: string; fix: string } | null {
+  if (!drawsAnswer(plot)) return null
+  if (right === undefined) return {
+    message: 'The graph draws "answer", what the learner types, and nothing is typed on this page.',
+    fix: 'Ask it as a keypad page, or write the numbers themselves in the graph in place of "answer".',
+  }
+  const { plot: drawn, follows } = withAnswer(plot, right, true)
+  const values = startValues(drawn)
+  const inShape = plot.shapes?.some(shape => placesOf(shape).some(place => TYPED.test(place)))
+  if (inShape && typeof right !== 'number') return {
+    message: `A side or an angle is drawn as long or as wide as "answer", and the right answer here is ${String(right)}, not a number.`,
+    fix: 'Ask for a number, or draw the formula as a line: "curves": [{ "formula": "answer" }].',
+  }
+  const missed = plot.curves.filter(({ formula }) => TYPED.test(formula)).length > follows.curves.length || (inShape && !follows.shapes.length)
+  if (missed) return {
+    message: `The graph cannot draw the right answer, ${String(right)}, where "answer" stands.`,
+    fix: 'In "curves" the only letter is x, so ask for the answer in x. Every other name must be a slider or a point of the graph.',
+  }
+  const curves = curvesAt(drawn, values)
+  for (const name of follows.curves) {
+    const curve = curves[name]!
+    if (!across(plot).some(x => curve(x) >= plot.y.min && curve(x) <= plot.y.max)) return { message: `The line of the right answer, ${String(right)}, is off the graph.`, fix: 'Change "x" and "y" of the graph until the right line crosses it.' }
+    const off = plot.points.find(({ x, y }) => !near(curve(x), y, plot.y.max - plot.y.min))
+    if (off) return { message: `The line of the right answer, ${String(right)}, misses the point ${pair([off.x, off.y])}, and a point it misses gets a cross.`, fix: 'Give only points the right line goes through.' }
+  }
+  const all = shapesAt(drawn, values)
+  const corners = [...all.flatMap(({ at }, i) => (follows.shapes.includes(i) ? [] : at)), ...plot.points.map(({ x, y }) => [x, y] as const)]
+  for (const i of follows.shapes) {
+    const { shape, at } = all[i]!
+    if (shape !== 'segment' && shape !== 'angle') continue
+    const [from, to] = shape === 'segment' ? [at[0]!, at[1]!] : [at[1]!, at[2]!]
+    const turn = ([x, y]: readonly [number, number]) => Math.atan2(y - from[1], x - from[0])
+    const ends = shape === 'segment'
+      ? corners.some(([x, y]) => near(x, to[0], plot.x.max - plot.x.min) && near(y, to[1], plot.y.max - plot.y.min)) || Object.values(curves).some(curve => near(curve(to[0]), to[1], plot.y.max - plot.y.min))
+      : corners.some(corner => Math.hypot(corner[0] - from[0], corner[1] - from[1]) > 1e-9 && Math.abs(Math.sin((turn(corner) - turn(to)) / 2)) < 1e-6)
+    if (!ends) return shape === 'segment'
+      ? { message: `With the right answer, ${String(right)}, the side ends at ${pair([Math.round(to[0] * 100) / 100, Math.round(to[1] * 100) / 100])}, and there is no corner there.`, fix: 'Multiply "answer" by how far across and how far up one unit of the side goes: a side from (0, 0) to (8, 6) is 10 long, so it ends at ["0.8 * answer", "0.6 * answer"].' }
+      : { message: `With the right answer, ${String(right)}, the angle opens past or short of its side.`, fix: 'Angles in formulas are in radians: 60 degrees is 60 * pi / 180, so write "answer * pi / 180".' }
   }
   return null
 }

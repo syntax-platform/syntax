@@ -606,6 +606,7 @@ export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
       'Write in "sameAs" the maths the question asks for, using its own numbers ("12 + 18", "3(x + 4)"), never the answer you worked out.',
       'Choose the form. "multiply out 3(x + 4)" needs "expanded", or 3(x + 4) itself would be right; "what is 18 ÷ 2" needs "number", or 18 ÷ 2 would be; "factor x^2 + 5x + 6" needs "factored".',
       'For a side, an angle, a circle or a root that does not come out whole, use "rounded": "sameAs": "12 \\sin(35^\\circ)", "form": "rounded", "to": 1. The learner may type the calculation or the number. A calculator in radians, the wrong one of sine, cosine and tangent, dividing for multiplying and rounding badly are all named without you.',
+      'A graph in "before" can draw what is typed: write "answer" where it belongs. "curves": [{ "formula": "answer" }] draws the line with every key. A side from (0, 0) to (8, 6) ends at ["0.8 * answer", "0.6 * answer"], shows only its number while it is typed, and grows to its length on Check.',
       'Name the one or two answers a learner is most likely to get wrong in "mistakes". Any entry that means the same gets the same sentence.',
     ],
     avoid: [

@@ -217,10 +217,14 @@
 .sx-plot[data-figure] .sx-plot-canvas[data-held] .sx-plot-grid { opacity: 1; }
 .sx-plot[data-met] .sx-plot-hand { --line: var(--sx-right-line); }
 
+/* The first line that is typed comes in, and the next ones are the same line turning. */
+.sx-plot-line[data-typed] { animation: sx-plot-in 140ms ease-out; }
 /* What is typed is drawn in blue, over the rest, and once it is checked in the colour of how it stands. */
 .sx-plot .sx-plot-line[data-typed][data-typed][data-typed] { stroke-width: 5; }
-.sx-plot[data-judged='again'] :is(.sx-plot-line, text)[data-typed][data-typed][data-typed] { --line: var(--draw-again); }
-.sx-plot[data-judged='right'] :is(.sx-plot-line, text)[data-typed][data-typed][data-typed] { --line: var(--sx-right-line); }
+.sx-plot[data-pale] .sx-plot-line[data-typed] { opacity: 0.4; }
+.sx-plot[data-live]:not([data-judged]) .sx-plot-labels text[data-typed][data-typed] { fill: var(--plot-one); }
+.sx-plot[data-judged='again'] .sx-plot-line[data-typed][data-typed][data-typed] { --line: var(--draw-again); }
+.sx-plot[data-judged='right'] .sx-plot-line[data-typed][data-typed][data-typed] { --line: var(--sx-right-line); }
 
 /* The sliders (core/slider.css) carry the same handle as the plane. */
 .sx-plot-sliders { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 36px; width: 100%; align-self: center; }

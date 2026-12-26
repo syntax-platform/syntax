@@ -4,7 +4,7 @@
 import { answerOf, askedAgain, askedTwice, certainFaults, onlyPress, pointsBack, TIMES_ASKED, toldAbove } from './certain.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
 import { drawingFaults } from './drawing/check.js'
-import { GraphShown, graphTrouble } from './figures/graph.js'
+import { drawsAnswer, GraphShown, graphTrouble, typedTrouble } from './figures/graph.js'
 import { claimTrouble } from './figures/bar-claim.js'
 import { assemble, fillOfKey, shapeOf, type BuildFromTilesInput } from './parts/build-from-tiles/declaration.js'
 import { lineTrouble } from './figures/number-line.js'
@@ -121,6 +121,17 @@ function falsePicture(page: PageDoc, kinds: KindRegistry): string | null {
   return (line ? lineTrouble(line, right, [...wrong, ...all, ...built]) : null) ?? (graph ? graphTrouble(graph.plot, graph.answer, right, [...wrong, ...all, ...built]) : null)
 }
 
+/** What is wrong with a graph that draws what is typed, on this page. */
+function typedFault({ before, kind, input: raw }: PageDoc, kinds: KindRegistry): { message: string; fix: string } | null {
+  const plot = before?.map(part => ('plot' in part ? GraphShown.parse(part.plot) : null)).find(one => one && drawsAnswer(one))
+  if (!plot) return null
+  const { input, question } = kinds.get(kind) ?? {}
+  const read = input?.safeParse(raw)
+  if (!read?.success) return null
+  const ideal = question?.soFar && (question.rightAnswer?.(read.data) ?? question.reveal?.(read.data, question.begin(read.data)))
+  return typedTrouble(plot, ideal === undefined ? undefined : question!.soFar!(read.data, ideal))
+}
+
 /** What the picture above would show falsely, or cannot show, of what the answers claim. */
 function falseClaim(page: PageDoc): string | null {
   if (page.kind !== 'choose-one') return null
@@ -163,6 +174,8 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
   for (const [i, part] of (page.before ?? []).entries()) if ('figure' in part && part.figure.type === 'drawing') for (const { path, message, fix } of drawingFaults(part.figure, undefined, [], [i, 'figure'])) found.push({ code: 'drawing-wrong', field: 'before', message: `${path.slice(2).join('.')}: ${message}`, fix })
   const shown = falsePicture(page, kinds)
   if (shown) found.push({ code: 'picture-false', field: 'before', message: shown })
+  const typed = typedFault(page, kinds)
+  if (typed) found.push({ code: 'picture-false', field: 'before', ...typed })
   const claimed = falseClaim(page)
   if (claimed) found.push({ code: 'picture-claim', field: 'choices', message: claimed })
   if (ABOUT_THE_TEXT.test(prompt)) found.push({ code: 'asks-about-the-text', field: 'prompt', message: 'This asks what the course said, not whether the learner understands.' })
