@@ -19,9 +19,27 @@ export interface RowProps {
   onNavigate: (path: string, options?: NavigateOptions) => void
 }
 
+function under(place: HTMLElement): string {
+  const room = parseFloat(getComputedStyle(place).getPropertyValue('padding-left')) || place.offsetWidth * 0.2
+  return `translateX(${place.offsetLeft + room}px) scaleX(${(place.offsetWidth - 2 * room) / 100})`
+}
+
 /** In a hand the one line slides to the place that is lit, and only from another one. */
 function useLine(row: RefObject<HTMLElement | null>, lit: string | undefined, hand: boolean) {
   const was = useRef<string>(undefined)
+  // Where it stands under each place. They only move when the row changes width, so a press has nothing to measure.
+  const spots = useRef(new Map<string, string>())
+  useLayoutEffect(() => {
+    if (!hand || typeof ResizeObserver === 'undefined') return
+    const sizes = new ResizeObserver(() => {
+      for (const place of row.current?.querySelectorAll<HTMLElement>('[data-place]') ?? []) spots.current.set(place.dataset.place!, under(place))
+    })
+    sizes.observe(row.current!)
+    return () => {
+      sizes.disconnect()
+      spots.current.clear()
+    }
+  }, [row, hand])
   useLayoutEffect(() => {
     const line = row.current?.querySelector<HTMLElement>('.sx-row-line')
     if (!line) return
@@ -29,8 +47,7 @@ function useLine(row: RefObject<HTMLElement | null>, lit: string | undefined, ha
     was.current = lit
     const place = lit && row.current!.querySelector<HTMLElement>(`[data-place="${lit}"]`)
     if (!place) return
-    const room = parseFloat(getComputedStyle(place).getPropertyValue('padding-left')) || place.offsetWidth * 0.2
-    line.style.transform = `translateX(${place.offsetLeft + room}px) scaleX(${(place.offsetWidth - 2 * room) / 100})`
+    line.style.transform = spots.current.get(lit) ?? under(place)
   }, [row, lit, hand])
 }
 

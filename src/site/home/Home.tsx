@@ -1,9 +1,12 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { memo, startTransition, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { openHome, useHomeOpen } from '../shell/place'
 import { moving } from '../shell/travel'
 import { PLACES } from '../shell/placeList'
+import { useShownTheme } from '../core/theme/colorMode'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
+import { whenIdle } from '../core/whenIdle'
 import { Arrive } from '../ui/loading'
+import { keepLaidOut } from '../ui/ready'
 import { quietFocus } from '../ui/quietFocus'
 import { siteCourseToHomeItem } from './homeData'
 import { HomeCourses } from './HomeCourses'
@@ -12,6 +15,9 @@ import { HomeProgress } from './HomeProgress'
 import { useHome } from './useHome'
 import { useOpenLesson } from './useOpenLesson'
 import './home.css'
+
+/** How long Home takes to open or close (home.css, `--sx-travel`). */
+const MOVE_MS = 380
 
 const theMark = () => document.querySelector<HTMLElement>('.sx-home-mark')
 
@@ -25,22 +31,22 @@ export interface HomeProps {
  * Home: the landscape and the S. Pressed, the S comes apart, its two halves stand either side of the places, and the
  * ground rises with your courses on it. Pressed again, or with the arrow, Escape or the land, it goes back the way it came.
  */
-export function Home({ open, signedIn, onNavigate }: HomeProps) {
-  // Made the first time it is opened, and there from then on.
+export const Home = memo(function Home({ open, signedIn, onNavigate }: HomeProps) {
+  // Made the first time it is opened, or before that in a quiet moment, and there from then on.
   const [there, setThere] = useState(open)
   if (open && !there) setThere(true)
+  useEffect(() => (there || !signedIn || import.meta.env.MODE === 'test' ? undefined : whenIdle(() => startTransition(() => setThere(true)), 'first')), [there, signedIn])
   if (!there) return null
   return (
     <div
       className="sx-home"
       data-state={open ? 'open' : 'away'}
-      inert={!open || undefined}
       data-testid="page-home"
     >
       <HomeStage active={open} onNavigate={onNavigate}><HomeInside signedIn={signedIn} onNavigate={onNavigate} /></HomeStage>
     </div>
   )
-}
+})
 
 function HomeStage({ active, onNavigate, children }: Pick<HomeProps, 'onNavigate'> & { active: boolean; children: ReactNode }) {
   const shownOpen = useHomeOpen()
@@ -55,10 +61,19 @@ function HomeStage({ active, onNavigate, children }: Pick<HomeProps, 'onNavigate
   }, [active, apart])
 
   const was = useRef(apart)
+  const scroll = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    if (active && was.current !== apart && !prefersReducedMotion()) moving(380)
+    if (active && was.current !== apart && !prefersReducedMotion()) moving(MOVE_MS)
     was.current = apart
   }, [active, apart])
+
+  // Under a page a browser leaves it as it was, and would work it all out in the press that shows it.
+  const theme = useShownTheme()
+  useEffect(() => {
+    if (active) return
+    const el = scroll.current!
+    return keepLaidOut(el, () => { for (const part of el.children) void (part as HTMLElement).offsetHeight }, 'first')
+  }, [active, theme])
 
   const latest = useRef({ apart, active, onNavigate })
   latest.current = { apart, active, onNavigate }
@@ -92,7 +107,7 @@ function HomeStage({ active, onNavigate, children }: Pick<HomeProps, 'onNavigate
   return (
     <div ref={root} className="sx-home-stage" data-apart={apart || undefined} data-testid="home-stage">
       <h1 className="sx-sr-only">Home</h1>
-      <div className="sx-home-scroll" inert={!apart || undefined}>
+      <div ref={scroll} className="sx-home-scroll" aria-hidden={!apart || undefined}>
         {children}
       </div>
     </div>

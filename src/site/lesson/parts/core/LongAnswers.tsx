@@ -122,7 +122,7 @@ export function useLongAnswers(
         onClose={() => setOpened(null)}
         title={(shownLook && TITLES[shownLook]) || 'Answer'}
         width="large"
-        from={() => group.current?.querySelector(`[data-answer="${last}"]`)?.closest('.sx-key-tile') ?? null}
+        from={() => group.current?.querySelector(`[data-answer="${last}"]`)?.closest('.sx-page-choice') ?? null}
         testId="full-answer"
         footer={onPick && !settled ? (
           <Key data-testid="full-answer-choose" onClick={() => { onPick(last); setOpened(null) }}>Choose This Answer</Key>

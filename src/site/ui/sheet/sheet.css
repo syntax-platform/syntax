@@ -14,12 +14,8 @@ html[data-covered] {
   overflow: hidden;
 }
 
-html[data-covered] body {
-  padding-right: var(--sx-scroll-bar, 0px);
-}
-
 /* Safari draws nothing fixed past the keyboard's edge, so the page would show there, sharp. Nobody reads it while writing. */
-html[data-covered][data-writing] body > :not(.sx-pile) {
+html[data-covered][data-writing] body > #root {
   visibility: hidden;
 }
 
@@ -81,7 +77,6 @@ html[data-covered] .sx-pile-ground {
 
 /* Under what does not stack, what is open holds still and dims. */
 .sx-pile-hush {
-  z-index: var(--sx-over-layer);
   background-color: var(--sx-backdrop);
 }
 
@@ -112,6 +107,19 @@ html[data-covered] .sx-pile-ground {
 
 .sx-sheet[hidden] {
   display: none;
+}
+
+/* Out of sight and out of reach with its styles worked out. `visibility` is handed down, so everything in it was styled
+   again when it opened; skipped alone, it would still lie over the page. */
+.sx-sheet[data-rests] {
+  clip-path: inset(100%);
+  content-visibility: hidden;
+}
+
+@supports not (content-visibility: hidden) {
+  .sx-sheet[data-rests] {
+    visibility: hidden;
+  }
 }
 
 .sx-sheet[data-width='reading'] { width: min(560px, calc(100vw - 48px)); }

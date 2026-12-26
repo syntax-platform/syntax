@@ -50,15 +50,17 @@ export function ProfileButton({ account, ariaLabel, picture }: { account: SiteAc
 }
 
 /** You, which leads to your profile, and what is yours. */
-export function ProfileParts({ account, path, picture, stats, onSignOut, hand, onNavigate }: ProfileMenuModel & {
+export function ProfileParts({ account, path, asks, picture, stats, onSignOut, hand, onNavigate }: ProfileMenuModel & {
   account: SiteAccount
   path: string
+  /** It is being looked at, so whether there is a way to the portal has to be known. */
+  asks: boolean
   picture: ReactNode
   /** In a hand it is the one menu, so it also has what the computer's own menu holds. */
   hand?: ShellMenuModel
   onNavigate: Navigate
 }) {
-  const power = useAdminPower(account.uid ?? null, true)
+  const power = useAdminPower(account.uid ?? null, asks)
   const admin = power && !path.startsWith('/admin')
   const name = account.displayName?.trim() || 'Your Account'
   return (

@@ -1,25 +1,8 @@
-import { useEffect, useState } from 'react'
-
-function matches(query: string): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia(query).matches
-    : false
-}
+import { useCallback, useSyncExternalStore } from 'react'
+import { mediaIs, watchMedia } from '../core/media'
 
 export function useMedia(query: string): boolean {
-  const [value, setValue] = useState(() => matches(query))
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia(query)
-    const onChange = () => setValue(mq.matches)
-    onChange()
-    if (typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', onChange)
-      return () => mq.removeEventListener('change', onChange)
-    }
-    return undefined
-  }, [query])
-  return value
+  return useSyncExternalStore(useCallback(tell => watchMedia(query, tell), [query]), () => mediaIs(query), () => false)
 }
 
 export function usePrefersReducedMotion(): boolean {

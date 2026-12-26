@@ -25,7 +25,7 @@
 .sx-code { font-family: var(--sx-font-mono); font-size: .92em; --beside: 5px; padding: 1px var(--beside); border-radius: 6px; background: var(--sx-tint-1); }
 .sx-code[data-touched-before] { padding-left: 1px; }
 .sx-code[data-touched-after] { margin-right: calc(var(--beside) * -1); }
-.sx-key-tile .sx-code { --beside: 0px; padding: 0; background: none; font-weight: 600; }
+:is(.sx-key-tile, .sx-solid) .sx-code { --beside: 0px; padding: 0; background: none; font-weight: 600; }
 .sx-code[data-short] { white-space: nowrap; }
 .sx-maths .katex { font-size: 1.2em; }
 /* A letter in an answer stands on a colour of its own. */

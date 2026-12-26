@@ -8,15 +8,8 @@
   --tall: min(640px, 100svh - 24px);
   --from-wide: 160px;
   --seen: min(var(--tall), calc(var(--notch-high) + var(--results, 300px)));
-  --x: calc(var(--wide) - var(--from-wide));
-  --y: calc(var(--notch-high) - var(--tall));
   --move: transform 380ms var(--sx-ease-travel);
   flex: none;
-}
-
-.sx-find[data-open] {
-  --x: 0px;
-  --y: calc(var(--seen) - var(--tall));
 }
 
 /* Over the rest of the bar while it is open, and until it has gone back. */
@@ -39,8 +32,13 @@
   width: var(--wide);
   height: var(--tall);
   border-radius: 0 0 0 var(--notch-round);
-  transform: translate(var(--x), var(--y));
+  transform: translate(calc(var(--wide) - var(--from-wide)), calc(var(--notch-high) - var(--tall)));
   transition: var(--move);
+}
+
+/* Each piece says where it goes by itself. Said once above them, it would be handed down to every row and style them all. */
+.sx-find[data-open] > :is(.sx-find-ground, .sx-find-window) {
+  transform: translate(0, calc(var(--seen) - var(--tall)));
 }
 
 .sx-find-ground {
@@ -64,15 +62,19 @@
 }
 
 /* The curve where its side meets the top of the window goes along the top only. */
-.sx-find-ground > i {
+.sx-find-ear {
   position: absolute;
   top: 0;
   right: 100%;
   width: var(--notch-ear);
   height: var(--notch-ear);
   background: radial-gradient(circle at 0 100%, transparent calc(var(--notch-ear) - 0.5px), var(--sx-notch) var(--notch-ear));
-  transform: translateY(calc(-1 * var(--y)));
+  transform: translateY(calc(var(--tall) - var(--notch-high)));
   transition: var(--move);
+}
+
+.sx-find[data-open] .sx-find-ear {
+  transform: translateY(calc(var(--tall) - var(--seen)));
 }
 
 .sx-find-window {
@@ -90,13 +92,14 @@
   height: var(--seen);
   visibility: hidden;
   opacity: 0;
-  transform: translateY(calc(-1 * var(--y)));
+  transform: translateY(calc(var(--tall) - var(--notch-high)));
   transition: var(--move), opacity 100ms ease-out, visibility 0s 100ms;
 }
 
 .sx-find[data-open] .sx-find-inside {
   visibility: visible;
   opacity: 1;
+  transform: translateY(calc(var(--tall) - var(--seen)));
   transition: var(--move), opacity 100ms ease-out 30ms;
 }
 
@@ -285,12 +288,12 @@
   transition: var(--move), opacity 140ms ease-out;
 }
 
-.sx-find-open > svg:last-child {
+.sx-find-open > .sx-find-shut {
   opacity: 0;
   transform: scale(0.6) rotate(-45deg);
 }
 
-.sx-find[data-open] > .sx-find-open > svg:last-child {
+.sx-find[data-open] > .sx-find-open > .sx-find-shut {
   opacity: 1;
   transform: none;
   transition: transform var(--sx-spring-light-dur) var(--sx-spring-light) 70ms, opacity 140ms ease-out 70ms;
@@ -318,8 +321,10 @@
     --seen: 100dvh;
   }
 
-  .sx-find[data-open] {
-    --y: 0px;
+  .sx-find[data-open] > :is(.sx-find-ground, .sx-find-window),
+  .sx-find[data-open] .sx-find-ear,
+  .sx-find[data-open] .sx-find-inside {
+    transform: translate(0, 0);
   }
 
   .sx-find-row {

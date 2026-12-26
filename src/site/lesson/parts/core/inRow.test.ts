@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { inRow, lineOf } from './AnswerTile'
 import { keepNumbers } from './Rich'
 
-const of = (labels: string[], lead = 0) => inRow(labels.map(label => ({ label })), lead)
+const of = (labels: string[], lead = 0, beside = false) => inRow(labels.map(label => ({ label })), lead, beside)
 
 describe('how many answers stand side by side', () => {
   it('counts a wide letter, and the space round a sign, for what they take', () => {
@@ -22,6 +22,12 @@ describe('how many answers stand side by side', () => {
   it('leaves none alone at the end of a row, and counts a box before the words', () => {
     expect(of(['1', '2', '3', '4', '5'])).toBe(1)
     expect(of(['Eleven dogs', 'Two', 'Three', 'Four'], 4)).toBe(1)
+  })
+  it('breaks no word on a phone to make room for the sign after it', () => {
+    expect(of(['Red', 'Green', 'Blue'], 0, true)).toBe(1)
+    expect(of(['120°', '150°', '210°'], 0, true)).toBe(3)
+    expect(of(['Photosynthesis', 'Digestion'], 0, true)).toBe(1)
+    expect(of(['About 1,120 N', '0 N'], 0, true)).toBe(2)
   })
 })
 

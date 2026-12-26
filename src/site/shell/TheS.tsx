@@ -26,7 +26,7 @@ const WAYS = Array.from({ length: 8 }, (_, i) => ({ '--x': Math.cos((i * Math.PI
 
 function Half({ side, reach, way }: { side: 'left' | 'right'; reach: number; way?: CSSProperties }) {
   return (
-    <svg viewBox="13 13 38 38" focusable="false" style={way}>
+    <svg className="sx-s-piece" viewBox="13 13 38 38" focusable="false" style={way}>
       <path d={SHAPE[side]} fill="currentColor" stroke="currentColor" strokeWidth={reach * 2} strokeLinejoin="round" />
     </svg>
   )
@@ -34,7 +34,7 @@ function Half({ side, reach, way }: { side: 'left' | 'right'; reach: number; way
 
 function Ink({ side }: { side: 'left' | 'right' }) {
   return (
-    <svg viewBox="13 13 38 38" fill="none" focusable="false">
+    <svg className="sx-s-piece" viewBox="13 13 38 38" fill="none" focusable="false">
       <path d={INK[side]} stroke="currentColor" strokeWidth={SYNTAX_S.stroke} />
     </svg>
   )

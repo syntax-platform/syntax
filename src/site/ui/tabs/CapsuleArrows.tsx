@@ -1,7 +1,8 @@
 // The overflow arrows every capsule shares (owner, 2026-12-11: "acrylic arrows when tabs overflow").
 // A capsule whose words do not fit scrolls sideways; a round glass arrow shows at each end that has
 // more, and steps the row by most of its width. Edges are read on scroll in one animation frame.
-import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 
@@ -80,9 +81,16 @@ export function useCapsuleOverflow(scrollRef: RefObject<HTMLElement | null>, tra
     sync()
   }, [trackRef, reveal, sync])
 
-  useLayoutEffect(showCurrent, [showCurrent, active])
+  // A row that has only just been put on the page is read by the observer below, in the same picture, once everything on
+  // the page has its place. To read it here would lay the whole page out in the middle of a press.
+  const shown = useRef<string | null | undefined>(undefined)
+  useLayoutEffect(() => {
+    const changed = shown.current !== undefined && shown.current !== active
+    shown.current = active
+    if (changed || typeof ResizeObserver === 'undefined') showCurrent()
+  }, [showCurrent, active])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const scroller = scrollRef.current
     const track = trackRef.current
     if (!scroller) return
@@ -95,7 +103,7 @@ export function useCapsuleOverflow(scrollRef: RefObject<HTMLElement | null>, tra
       })
     }
     scroller.addEventListener('scroll', onScroll, { passive: true })
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(showCurrent)
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => flushSync(showCurrent))
     observer?.observe(scroller)
     if (track) observer?.observe(track)
     return () => {

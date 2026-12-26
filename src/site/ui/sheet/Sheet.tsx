@@ -1,6 +1,8 @@
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createContext, startTransition, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { whenIdle } from '../../core/whenIdle'
+import { useAsleep } from '../ready'
 import { usePhone } from '../useMedia'
 import { bringToFront, closeCard, forgetCard, holds, openCard, stackOf, usePile } from './pile'
 import { holdPage, openerNow, pileHost } from './pileHost'
@@ -27,6 +29,8 @@ export interface SheetProps {
   stacks?: boolean
   /** What on the page it is the larger form of. On a computer it grows out of that and goes back into it. */
   from?: () => Element | null
+  /** One that is opened often: made while nothing else is to be done and never taken apart, so a press only has to move it. */
+  kept?: boolean
   /** A question to answer before anything else (ConfirmDialog). */
   question?: boolean
   /** The id of the words that say more than its title does. */
@@ -52,11 +56,13 @@ export function Sheet(props: SheetProps) {
   const held = holds(usePile(), id)
   const [here, setHere] = useState(props.open)
   if (props.open && !here) setHere(true)
-  return here ? <Window {...props} id={id} held={held} gone={() => setHere(false)} /> : null
+  const { kept } = props
+  useEffect(() => (kept && import.meta.env.MODE !== 'test' ? whenIdle(() => startTransition(() => setHere(true))) : undefined), [kept])
+  return here ? <Window {...props} id={id} held={held} gone={() => !kept && setHere(false)} /> : null
 }
 
 function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: boolean; gone: () => void }) {
-  const { open, onClose, width = 'normal', aside, stacks = false, question = false, from, testId, describedById, initialFocusRef } = props
+  const { open, onClose, width = 'normal', aside, stacks = false, question = false, kept, from, testId, describedById, initialFocusRef } = props
   // What it last showed stays on it while it leaves.
   const last = useRef(props)
   if (open || held) last.current = props
@@ -70,7 +76,9 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
   const swaps = behind && !phone && pile.at(-1)!.stacks
   const el = useRef<HTMLDivElement>(null)
   const titleId = useId()
-  const [left, setLeft] = useState(false)
+  const [left, setLeft] = useState(!open)
+  const away = left && !open
+  useAsleep(el, away && Boolean(kept))
   const opener = useRef<Element | null>(null)
 
   const now = useRef({ onClose, gone, from })
@@ -97,12 +105,13 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
     <div
       ref={el}
       className="sx-sheet"
-      role={behind ? undefined : 'dialog'}
-      aria-modal={!behind || undefined}
+      role={behind || away ? undefined : 'dialog'}
+      aria-modal={!(behind || away) || undefined}
       aria-labelledby={behind ? undefined : titleId}
       aria-describedby={behind ? undefined : describedById ?? (description ? `${titleId}-more` : undefined)}
       tabIndex={-1}
-      hidden={left && !open}
+      hidden={away && !kept}
+      data-rests={(away && kept) || undefined}
       data-sheet-id={id}
       data-width={question ? undefined : width}
       data-stacks={stacks || undefined}

@@ -199,7 +199,7 @@ section + section > .sx-library-heading {
   line-height: 1.3;
 }
 
-.sx-crow-name > span:first-child {
+.sx-crow-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -314,6 +314,10 @@ section + section > .sx-library-heading {
 .sx-crow[data-open] {
   z-index: 1;
   background: var(--ground-floor);
+}
+
+/* It says its colour itself: said on the row, it would be handed down to the whole course that stands ready in it. */
+.sx-crow-inside {
   color: #fff;
 }
 
@@ -364,7 +368,7 @@ section + section > .sx-library-heading {
   line-height: 1.1;
 }
 
-.sx-crow[data-unfolded] .sx-crow-name > span:first-child {
+.sx-crow[data-unfolded] .sx-crow-title {
   overflow: visible;
   text-wrap: balance;
   white-space: normal;
@@ -528,7 +532,12 @@ section + section > .sx-library-heading {
   scrollbar-width: none;
 }
 
-.sx-library-beside > .sx-open {
+.sx-library-beside > .sx-ready {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sx-library-beside > .sx-ready:not([data-away]) {
   min-height: 100%;
 }
 
