@@ -85,6 +85,7 @@ button.sx-plan-line:focus-visible, .sx-step-plan:focus-visible { outline: 2px so
   .sx-plan-under .sx-plan-slot:not([data-mark='none']) + * { margin-left: 12px; }
   /* One row for all that is not a digit, in one colour, and the two that move and delete quiet at its end. */
   .sx-plan-keys .sx-letter { padding: 0; background: none; color: inherit; }
+  .sx-problem-page .sx-plan-answer .sx-letter.sx-letter { padding: 0; background: none; }
   .sx-plan-keys .sx-pad-key[data-sort='letter'] { background: var(--pad-sign); }
   .sx-plan-keys .sx-pad { gap: 8px; padding: 9px 14px 13px; }
   .sx-plan-keys .sx-pad-key { height: var(--lesson-plan-key); }
