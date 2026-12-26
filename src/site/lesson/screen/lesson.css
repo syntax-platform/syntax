@@ -77,7 +77,7 @@
    has a width or a place of its own. On a computer the group stands a little above the middle of the room (--over-group,
    fit.ts). It never follows the shelf, so nothing moves when that says something. */
 .sx-lesson-column { width: 100%; max-width: var(--lesson-w); margin: var(--over-group, 0px) auto 0; align-self: flex-start; }
-.sx-lesson-column .sx-question { padding-bottom: calc(var(--lesson-under) - var(--lesson-between)); }
+.sx-lesson-column .sx-question:where(:not(.sx-work *)) { padding-bottom: calc(var(--lesson-under) - var(--lesson-between)); }
 .sx-lesson-group > :is(.sx-lesson-view, .sx-page-figure, .sx-page-read) + * { margin-top: calc(var(--lesson-after) - var(--lesson-between)); }
 .sx-lesson-column :is(.sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, h1):focus { outline: none; }
 .sx-lesson-column:focus { outline: none; }
