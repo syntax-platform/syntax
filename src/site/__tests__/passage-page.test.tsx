@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LessonPlayer } from '../create/aiWindow/LessonPlayer'
 import { withDoc } from '../courses/fromDoc'
@@ -129,6 +129,7 @@ describe('A passage in a lesson', () => {
 
   it('is itself ready under the question before it, at its first page, and is then turned as ever', async () => {
     open([ask('zero') as never, ...pages])
+    await act(() => new Promise<void>(seen => requestAnimationFrame(() => seen())))
     fireEvent.click(screen.getByTestId('page-choice-a'))
     next()
     const waiting = () => document.querySelector<HTMLElement>('[data-stand=ready]')

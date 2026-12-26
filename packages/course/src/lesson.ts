@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { PageDoc } from './doc.js'
 import type { KindRegistry, Question } from './kinds.js'
 import type { ActionCall, Verdict } from './parts/core/contract.js'
+import { stagesOf, type Stage } from './stages.js'
 import { pictureReply } from './figures/picture-reply.js'
 import { inOrder, shortHash } from './parts/core/signature.js'
 
@@ -38,6 +39,8 @@ export interface LessonStep {
   /** "now" is the page still being worked on. A page that comes back at the end is "again". */
   state: 'todo' | 'now' | 'done' | 'again'
   outcome: PageOutcome
+  /** Only in a lesson built round problems (stages.ts). */
+  stage?: Stage
 }
 
 export interface LessonOptions {
@@ -149,7 +152,10 @@ export function repliesOf(question: Question<unknown, unknown>, page: PageDoc): 
 }
 
 /** Whether a wrong try counts. Where many tries are how the work is done, such as running code, none does. */
-const missed = ({ visit: v, rules }: Page) => (!rules?.patient && v.misses > 0) || v.repeat > 0
+const missed = ({ visit: v, rules }: Page) => (!rules?.patient && v.misses > 0) || v.repeat > 0 || (rules?.slipped?.(v.answer) ?? false)
+
+/** What the page goes on with once this part of it is over, or null when that was the last. */
+const onwardOf = ({ visit: v, rules, doc }: Page) => rules?.onward?.(doc.input, v.answer, v.phase === 'reveal' ? 'shown' : v.misses ? 'miss' : 'first') ?? null
 
 function outcomeOf(page: Page): PageOutcome {
   const { visit: v } = page
@@ -171,6 +177,7 @@ export class LessonEngine {
   private spent = 0
   /** Work on pages this version cannot draw, kept for the version that can. */
   private readonly kept: Record<string, unknown> = {}
+  private stages: Stage[] | null = null
   readonly skipped: string[] = []
   readonly notices: string[] = []
 
@@ -221,6 +228,7 @@ export class LessonEngine {
         skip(raw.id)
       }
     }
+    this.stages = stagesOf(this.pages.map(page => page.doc))
   }
 
   private show({ visit: v, rules: q, doc }: Page) {
@@ -228,9 +236,16 @@ export class LessonEngine {
     v.phase = 'reveal'
   }
 
+  /** The next part of the same page starts as a page does, with no misses. */
+  private goOn(v: Visit, answer: unknown) {
+    Object.assign(v, { phase: 'ask', answer: structuredClone(answer), misses: 0, note: '', tried: [] } satisfies Partial<Visit>)
+  }
+
   private step(page: Page, current: Page | undefined): LessonStep {
-    const outcome = outcomeOf(page)
-    const open = ['ask', 'hint', 'read'].includes(page.visit.phase)
+    const { phase } = page.visit
+    const partway = phase === 'reveal' && onwardOf(page) !== null
+    const outcome = partway ? 'none' : outcomeOf(page)
+    const open = partway || ['ask', 'hint', 'read'].includes(phase)
     const state = page === current && open ? 'now' : outcome === 'none' ? 'todo' : outcome === 'shown' ? 'again' : 'done'
     return { id: page.doc.id, state, outcome }
   }
@@ -267,12 +282,14 @@ export class LessonEngine {
     const button = phase === 'empty' ? 'Back' : phase === 'done' ? (this.options.hasNext ? 'Next Lesson' : 'Finish Course')
       : phase === 'hint' ? 'Try Again' : phase === 'ask' ? 'Check' : 'Continue'
     const over = phase === 'right' || phase === 'reveal'
+    /** Its answer was shown, and there is more of this page to do. */
+    const partway = phase === 'reveal' && !!page && onwardOf(page) !== null
     const status = {
-      phase, button, page: page?.doc, answer: v?.answer, misses: v?.misses ?? 0,
+      phase, partway, button, page: page?.doc, answer: v?.answer, misses: v?.misses ?? 0,
       repeat: !!v?.repeat, visit: v?.repeat ?? 0, note: v?.note ?? '', spent: this.elapsed,
       index: page ? this.pages.indexOf(page) : this.pages.length, count: this.pages.length,
       graded: graded.map(p => p.doc.id), mastered: solved.map(p => p.doc.id), firstRight: firstRight.map(p => p.doc.id),
-      steps: this.pages.map(p => this.step(p, page)),
+      steps: this.pages.map((p, i) => ({ ...this.step(p, page), ...(this.stages ? { stage: this.stages[i]! } : {}) })),
       missedPages: graded.filter(missed).map(p => p.doc.id),
       tried: structuredClone(v?.tried ?? []),
       canShowAnswer: phase === 'hint' && (v?.misses ?? 0) >= 2,
@@ -283,8 +300,8 @@ export class LessonEngine {
         ...status,
         canCheck: phase === 'ask' && !!q?.canCheck(input, v?.answer),
         offers: phase === 'ask' ? q?.offers?.(input, v?.answer) ?? [] : [],
-        rightWords: over ? q?.rightWords(input) ?? '' : '',
-        why: over ? q?.why(input) ?? '' : '',
+        rightWords: over ? q?.rightWords(input, v!.answer) ?? '' : '',
+        why: over ? q?.why(input, v!.answer) ?? '' : '',
         hints,
         hint: hints[0] ?? (page && phase === 'hint' ? pictureReply(page.doc, q?.says?.(input, v!.answer) ?? null) : null),
         shownAnswer: over ? structuredClone(q?.reveal ? q.reveal(input, v!.answer) : v!.answer) : null,
@@ -331,9 +348,13 @@ export class LessonEngine {
     const { visit: v, rules: q, doc } = page
     const { input } = doc
     if (action.type === 'continue') {
-      if (v.phase === 'reveal') {
+      const over = v.phase === 'reveal' || (v.phase === 'right' && !!q?.again)
+      const next = over ? onwardOf(page) : null
+      const again = over && !next ? (q?.again ? q.again(input, v.answer, v.phase === 'reveal' ? 'shown' : 'right') : q!.begin(input)) : null
+      if (next !== null) this.goOn(v, next)
+      else if (again !== null) {
         const tail = Math.max(...this.pages.map(p => p.visit.repeat))
-        page.visit = fresh(doc, q, true, tail + 1)
+        page.visit = { ...fresh(doc, q, true, tail + 1), answer: again }
       } else if (v.phase === 'right' || v.phase === 'read') {
         const elapsed = this.elapsed
         v.phase = 'passed'
@@ -372,8 +393,11 @@ export class LessonEngine {
       return
     }
     v.note = noteOf(page, v.answer, verdict)
-    if (verdict.outcome === 'right') v.phase = 'right'
-    else {
+    if (verdict.outcome === 'right') {
+      const next = onwardOf(page)
+      if (next !== null) this.goOn(v, next)
+      else v.phase = 'right'
+    } else {
       // Work that takes many tries is never taken away: the answer is offered, and only shown when asked for.
       v.misses = q.patient ? Math.min(v.misses + 1, 2) : v.misses + 1
       v.tried = [...(q.patient ? [] : v.tried), structuredClone(v.answer)]

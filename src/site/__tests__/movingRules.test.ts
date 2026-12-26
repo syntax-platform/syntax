@@ -52,6 +52,12 @@ it('never asks what the bar or the whole page has inside it', () => {
   expect(list(rules.filter(({ selector }) => /(^html|^body|:root|\.sx-(shell|dock|places)[\w-]*)[^ >~+]*:has\(/.test(selector)))).toBe('')
 })
 
+it('never asks what a lesson or the frame of its pages has inside it', () => {
+  // Every page that comes, goes or answers is inside them, and each time all of the lesson would be styled again. What they
+  // hold they say themselves: `data-holds`, `data-book`, `data-typing`.
+  expect(list(rules.filter(({ selector }) => /\.sx-lesson(-frame|-stages)?(?![\w-])[^ >~+]*:has\(/.test(selector)))).toBe('')
+})
+
 /** What changes on something large in the middle of a press. */
 const CHANGES = /\[(data-open|data-unfolded|data-covered|data-travel|data-away|data-place|data-ground|aria-expanded|aria-current)\b/
 const above = (selector: string) => split(selector, ' >~+').slice(0, -1).join(' ')

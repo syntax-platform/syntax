@@ -17,6 +17,7 @@ import { asksSomething } from './runnable'
 import { Output } from './Output'
 import { keepsKeyboard, piecesFor } from './pieces'
 import { Tests } from './Tests'
+import { useLessonTyping } from './useLessonTyping'
 import { useTitle, WebView } from './WebView'
 
 type Editor = ComponentType<CodeEditorProps>
@@ -205,8 +206,11 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
     <button type="button" className="sx-code-plain" data-testid="code-reset" disabled={atStart} onClick={() => { setWasReset(code); editor.current?.replace(input.code) }}><RotateCcw aria-hidden="true" />Reset</button>
   )
 
+  const root = useRef<HTMLDivElement>(null)
+  useLessonTyping(root, 'code', typing && !over)
+
   return (
-    <div className="sx-code-page sx-code-write sx-part" data-testid="page-write-code" data-one={web ? 'web' : lessonRuns ? '' : undefined} data-typing={(typing && !over) || undefined}>
+    <div ref={root} className="sx-code-page sx-code-write sx-part" data-testid="page-write-code" data-one={web ? 'web' : lessonRuns ? '' : undefined} data-typing={(typing && !over) || undefined}>
       <Question id={id} text={input.prompt} />
       <div className="sx-code-edit" style={{ '--lines': lines } as CSSProperties} data-mark={evaluation === 'incorrect-retry' ? 'again' : evaluation === 'correct' ? 'right' : undefined}>
         {CodeEditor ? (

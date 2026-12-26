@@ -7,19 +7,33 @@ const OUT = 'cubic-bezier(.2,.8,.2,1)'
 const CLEAR = 12
 const CLOSE = 8
 
+/** Begins a movement once everything drawn with it has been measured, and still before it is seen. Begun at once, it would be
+ *  worked out by the next size that is asked for. */
+export function afterSizes(begin: () => void): () => void {
+  let left = false
+  queueMicrotask(() => { if (!left) begin() })
+  return () => { left = true }
+}
+
 /** The old page fades where it stood, so the new one can be there at once. */
 export function pageLeaves(stage: HTMLElement | null, gone: () => void): (() => void) | undefined {
   if (!stage) return
-  const fade = stage.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-out', fill: 'forwards' })
-  fade.onfinish = gone
-  return () => fade.cancel()
+  let fade: Animation | undefined
+  const stop = afterSizes(() => {
+    fade = stage.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-out', fill: 'forwards' })
+    fade.onfinish = gone
+  })
+  return () => {
+    stop()
+    fade?.cancel()
+  }
 }
 
 export function pageArrives(column: HTMLElement | null): void {
-  column?.animate?.(
+  afterSizes(() => void column?.animate?.(
     prefersReducedMotion() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateX(16px)' }, { opacity: 1, transform: 'none' }],
     { duration: prefersReducedMotion() ? 120 : 240, easing: OUT },
-  )
+  ))
 }
 
 /** Tells how tall the page's stage is while nothing is said, for the page after it to be made ready at that size. */
@@ -28,11 +42,14 @@ export function useRestingHeight(column: RefObject<HTMLElement | null>, resting:
     const stage = column.current?.parentElement
     if (!stage || !resting) return
     const measure = () => onRest(stage.offsetHeight)
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const watch = new ResizeObserver(measure)
-    watch.observe(stage)
-    return () => watch.disconnect()
+    // Asked for where the browser lays the page out anyway.
+    const asked = requestAnimationFrame(measure)
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    watch?.observe(stage)
+    return () => {
+      cancelAnimationFrame(asked)
+      watch?.disconnect()
+    }
   }, [column, resting, onRest])
 }
 

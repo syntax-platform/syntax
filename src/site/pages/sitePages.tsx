@@ -9,6 +9,7 @@ import { lessonToFinishFirst } from '../course/courseReading'
 import { useCodeOfOpen } from '../lesson/parts/code/useCodeAhead'
 import { filesOfPages, type PageFile } from '../frame/routePreload'
 import type { RouteState } from '../frame/routeState'
+import type { NavigateOptions } from '../shell/place'
 import { lazyPage } from '../lazyPage'
 import { LibraryPage } from '../library/LibraryPage'
 import { DevSemaSizes, SEMA_ON } from '../semaSwitch'
@@ -28,6 +29,8 @@ const CourseRemakePage = lazyPage('Course', () => import('./CourseRemakePage').t
 const CreateApp = lazyPage('Create', () => import('../create/CreateApp').then(mod => mod.CreateApp))
 // Syntax Create's workspace is under the AGPL-3.0 and is mounted only here, through its index (DECISIONS N169).
 const CreateWorkspace = lazyPage('Edit Course', () => import('../create/workspace').then(mod => mod.CreateWorkspace))
+const AssignmentsPage = lazyPage('Assignments', () => import('../assignments/AssignmentsPage').then(mod => mod.AssignmentsPage))
+const AssignmentPage = lazyPage('Assignment', () => import('../assignments/AssignmentPage').then(mod => mod.AssignmentPage))
 export const AdminPage = lazyPage('Admin', () => import('../admin/AdminPage').then(mod => mod.AdminPage))
 export const ConnectPage = lazyPage('Connect', () => import('../connect/ConnectPage').then(mod => mod.ConnectPage))
 const UiKitPage = lazyPage('UI kit', () => import('../core/dev/UiKitPage').then(mod => mod.UiKitPage))
@@ -52,7 +55,7 @@ export interface PageProps {
   course: SiteCourse | null
   inLibrary: boolean
   coursesComing: boolean
-  onNavigate: (path: string) => void
+  onNavigate: (path: string, options?: NavigateOptions) => void
   onBack: () => void
   onNotice: (message: string, onUndo?: () => void, actionLabel?: string) => void
   onActionNotice: (message: string, action?: { label: string; onPress: () => void }) => void
@@ -71,6 +74,8 @@ const PAGES: readonly Page[] = [
   [/^\/(settings(\/(general|labs|about|courses|extensions))?|add)$/, [SettingsPage, AddPage], p => <Settings {...p} />],
   [/^\/course\/./, [CourseRemakePage], p => <Course {...p} />],
   [/^\/get\/(course|bundle)\/([^/]+)$/, [GetPage], (p, [kind, id]) => <GetPage kind={kind as 'course' | 'bundle'} id={id!} onNavigate={p.onNavigate} />],
+  [/^\/assignments$/, [AssignmentsPage], p => <AssignmentsPage onNavigate={p.onNavigate} />],
+  [/^\/assignments\/([^/]+)(?:\/([^/]+))?$/, [AssignmentPage], (p, [id, question]) => <AssignmentPage key={id} id={id!} question={question || null} onNavigate={p.onNavigate} onBack={p.onBack} />],
   [/^\/whats-new$/, [WhatsNewPage], p => <WhatsNewPage channel={p.channel} />],
   // Admins never get here: theirs is a place of its own, outside this frame (SiteApp).
   [/^\/admin(\/.*)?$/, [AdminPage], p => <NotHerePage path={p.route.cleanPath} onNavigate={p.onNavigate} />],

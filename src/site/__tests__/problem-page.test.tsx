@@ -1,0 +1,110 @@
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { setLabEnabled } from '../core/labs'
+import { readCourse } from '../courses/courseFile'
+import { siteCourseFromDoc } from '../courses/fromDoc'
+import { siteCourseKinds } from '../course/kinds'
+import { CourseRemakePage } from '../pages/CourseRemakePage'
+
+vi.stubGlobal('CSS', { escape: (value: string) => value })
+
+const median = siteCourseKinds.get('problem')!.example as object
+const open = (stage: string, input: object = median) => show([{ id: 'p', kind: 'problem', input: { ...input, stage } }])
+const show = (pages: object[]) => {
+  const parsed = readCourse({ schemaVersion: 1, kind: 'course', id: 'unit', name: 'Unit', lessons: [{ id: 'medians', name: 'Medians', pages }] })
+  if (!parsed.ok) throw new Error(parsed.errors.join(' '))
+  const course = siteCourseFromDoc(parsed.course.doc, { author: '', quietLine: '', addedAt: 1 })
+  render(<CourseRemakePage course={course} courseId={course.id} lessonId="medians" onNavigate={() => {}} onBack={() => {}} />)
+}
+const button = () => screen.getByTestId('lesson-action')
+const boxes = () => within(screen.getByTestId('page-problem')).getAllByRole('textbox')
+const type = (at: number, text: string) => { for (const key of text) fireEvent.keyDown(boxes()[at]!, { key }) }
+
+beforeEach(() => { setLabEnabled('planProblems', true) })
+afterEach(() => { cleanup(); localStorage.clear() })
+
+it('is left out of its lesson until its Lab is on', () => {
+  setLabEnabled('planProblems', false)
+  open('guided')
+  expect(screen.queryByTestId('page-problem')).toBeNull()
+  expect(screen.getByTestId('lesson-empty')).toBeTruthy()
+})
+
+it('solves a problem a line at a time, and any line can be looked at again', () => {
+  open('worked')
+  expect(button().textContent).toBe('Next Step')
+  expect(screen.getAllByText('Find the slope of CM').length).toBeGreaterThan(0)
+  for (let i = 0; i < 3; i++) fireEvent.click(button())
+  expect(button().textContent).toBe('Continue')
+  fireEvent.click(screen.getByRole('button', { name: /Find the midpoint M of AB/ }))
+  expect(document.querySelector('.sx-plan-real [data-look=now]')?.textContent).toContain('Find the midpoint M of AB')
+})
+
+it('goes to the next line when one is right, with the keyboard in its box', async () => {
+  open('guided')
+  type(0, '-1')
+  // Check goes to the number that is missing, and judges nothing.
+  await act(async () => { fireEvent.click(button()) })
+  expect(document.activeElement).toBe(boxes()[1])
+  expect(screen.getByTestId('lesson-note').textContent).toBe('')
+  type(1, '3')
+  fireEvent.click(button())
+  expect(boxes()).toHaveLength(1)
+  expect(boxes()[0]!.getAttribute('aria-label')).toBe('Find the slope of CM: empty.')
+  expect(document.activeElement).toBe(boxes()[0])
+  type(0, '1')
+  fireEvent.click(button())
+  expect(screen.getByTestId('lesson-note').textContent).toContain('this line falls')
+})
+
+it('keeps the plan closed when it is tried alone, and fills it in at the end', () => {
+  open('try')
+  const plan = screen.getByTestId('plan-open')
+  expect(plan.getAttribute('aria-expanded')).toBe('false')
+  expect(screen.queryByText('Find the slope of CM')).toBeNull()
+  fireEvent.click(plan)
+  expect(screen.getByText('Find the slope of CM')).toBeTruthy()
+  fireEvent.click(plan)
+  type(0, '-x+2')
+  fireEvent.click(button())
+  expect(screen.getByTestId('lesson-note').textContent).toContain('Correct')
+  expect(document.querySelectorAll('.sx-plan-row[data-look=done]')).toHaveLength(3)
+})
+
+it('asks what is true, and more than one thing can be', () => {
+  open('try', {
+    prompt: 'What do the diagonals of A(5, 3), B(0, 3), C(-3, -1), D(2, -1) do?', points: { A: [5, 3], B: [0, 3], C: [-3, -1], D: [2, -1] },
+    plan: [{ do: 'Say what is true', choose: [{ say: 'They cross at 90°', if: 'AC perpendicular BD' }, { say: 'They are the same length', if: 'AC equals BD' }] }],
+  })
+  fireEvent.click(screen.getByRole('checkbox', { name: /same length/ }))
+  fireEvent.click(button())
+  expect(screen.getByTestId('lesson-note').textContent).toContain('not the same length')
+  fireEvent.click(button())
+  fireEvent.click(screen.getByRole('checkbox', { name: /same length/ }))
+  fireEvent.click(screen.getByRole('checkbox', { name: /90/ }))
+  fireEvent.click(button())
+  expect(screen.getByTestId('lesson-note').textContent).toContain('Correct')
+})
+
+it('takes what is typed wherever the keyboard stands, as Safari leaves it after a click', () => {
+  open('guided')
+  const behind = screen.getByTestId('page-lesson-remake')
+  for (const key of ['-', '1']) fireEvent.keyDown(behind, { key })
+  expect(boxes()[0]!.getAttribute('aria-label')).toContain('minus 1')
+})
+
+it('names the stage in the bar, in place of the page number', () => {
+  const read = { id: 'look', kind: 'text', input: { body: 'A corner and the middle across from it.' } }
+  show([read, { id: 'a', kind: 'problem', input: { ...median, stage: 'worked' } }, { id: 'b', kind: 'problem', input: { ...median, stage: 'try' } }])
+  const bar = screen.getByTestId('lesson-page-bar')
+  expect(bar.textContent).toBe('See It')
+  expect(bar.getAttribute('aria-valuetext')).toBe('See It, page 1 of 3')
+  fireEvent.click(button())
+  expect(bar.textContent).toBe('Worked Example')
+  for (let i = 0; i < 4; i++) fireEvent.click(button())
+  type(0, '-x+2')
+  fireEvent.click(button())
+  // The name stays while the page says Correct.
+  expect(bar.textContent).toBe('Try It Yourself')
+  expect(bar.querySelector('[data-named]')?.getAttribute('data-look')).toBe('first')
+})

@@ -88,10 +88,6 @@
 
 /* Reserve the height Sonner measures between the tools and the scrolling page.
    Even on a phone, the notice and the answers never share a hit area. */
-.sx-lesson > section:has(.sx-lesson-toaster) {
-  flex: none;
-}
-
 [data-sonner-toaster].sx-lesson-toaster[data-y-position='top'] {
   position: relative;
   z-index: 1;
