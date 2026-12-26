@@ -1,4 +1,4 @@
-import { logInfo } from '../log'
+import { logInfo, logWarn } from '../log'
 import { keepSignedIn, startNewDevAccount } from '../auth/devAccount'
 import { chooseDevHome, inDevHome, usingRealAccount } from './devHome'
 import { OFFLINE_KEY } from './devHomeKeys'
@@ -212,7 +212,10 @@ function go(route: string): void {
 
 export async function openDevState(id: DevStateId, signOut: () => Promise<boolean>): Promise<void> {
   const state = DEV_STATES.find(item => item.id === id)
-  if (!state) return
+  if (!state) {
+    logWarn('dev', 'dev.state_unknown', `There is no state "${id}". They are: ${DEV_STATES.map(item => item.id).join(', ')}.`, { id })
+    return
+  }
   if (usingRealAccount()) {
     // Nothing is saved or signed out here: this page still has the real account's storage. The next one has Dev's.
     chooseDevHome(id)

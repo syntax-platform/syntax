@@ -42,12 +42,13 @@ The usual fault here is a change that works only on the path you tried. Walk thi
 - **Input:** mouse, touch and keyboard. A lesson can be finished with the keyboard alone.
 - **Motion:** only `transform` and `opacity`; nothing loops off screen; no blur over something that scrolls, but for the small surfaces of acrylic (`src/site/ui/README.md`); no layout reads while scrolling or animating. Reduced motion and sound off are honoured.
 - **States:** offline, signed out, signed in, empty, failed. Each says what happened and what to do next, and is logged.
-- **Unfinished work** sits behind a flag in [labs.ts](src/site/core/labs.ts).
+- **Unfinished work** is a Lab in the one list of what can be chosen, [choices.ts](src/site/core/choices.ts).
 - **Documents** your change makes untrue are fixed in the same change.
 
 ## Run and check
 
 - `npm run setup` (what a new copy needs, quickly, from another copy on this computer when it can), then `npm run dev`: the app and its server together, signed in as Dev's own account. The main checkout is port 5189; a worktree gets its own. **States** in the menu (or Ctrl and the full stop) opens any screen. `npm run dev:website` is the landing page.
+- `npm run dev:course my.syntax` checks a course and puts it straight in Dev, with a link to every lesson. `npm run dev:set` lists and changes every setting, Lab and part of a version. Use these, not the screens; [test-syntax](.claude/skills/test-syntax/SKILL.md) says how.
 - While working: `npm run test:changed` and `npx tsc -b`. Before handing over: `npm run check`, everything your change touches in one go.
 - Before a pull request: `npx tsc -b`, `npm test`, `npm run build`, and `cd server && npm ci && npm run typecheck && npm test` when `server/` or `packages/course/` changed.
 - Look at it in a real browser: [test-syntax](.claude/skills/test-syntax/SKILL.md), or [test-syntax-phone](.claude/skills/test-syntax-phone/SKILL.md) for Safari's bars, swipes and keyboard.

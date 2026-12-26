@@ -63,6 +63,63 @@
   line-height: 1.25;
 }
 
+.sx-dev-states-title button {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.sx-dev-states-title button + button {
+  margin-left: 14px;
+}
+
+.sx-dev-states-title button[aria-pressed='true'] {
+  color: var(--sx-ink);
+}
+
+.sx-dev-setup {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 18px 16px;
+}
+
+.sx-dev-setup h3 {
+  margin: 6px 0 0;
+  color: var(--sx-ink-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.sx-dev-setup-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+
+.sx-dev-setup-row b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.sx-dev-setup-row small {
+  display: block;
+  margin-top: 1px;
+  color: var(--sx-ink-muted);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
 .sx-dev-states-now {
   margin: 0;
   overflow: hidden;

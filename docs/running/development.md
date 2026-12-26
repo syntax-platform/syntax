@@ -18,6 +18,8 @@ npm ci
 | Command | What opens |
 |---|---|
 | `npm run dev` | The app, on port 5189 (a git worktree gets a port of its own), already signed in as Dev's own account, with the course server beside it. States, in the menu (or Ctrl and the full stop), opens any state a screen can be in, with real courses. |
+| `npm run dev:set` | Nothing: it lists all that can be chosen in Dev, which is the parts only some versions have, Labs and every setting. `npm run dev:set theme dark` changes one, and open pages follow. |
+| `npm run dev:course my.syntax` | Nothing: it checks a course you wrote, puts it in Dev and prints a link to every lesson. |
 | `npm run dev:website` | The landing page and the changelog, on port 5194. |
 
 Dev has an account and saved data of its own, in the browser and on its course server, apart from any real account: no Clerk, no Postgres. That is true of a build you make on your own computer too. The course server keeps its data in `.syntax-dev/`; delete that folder to start again. The first run installs the server's packages (`npm ci --prefix server`). Signing out stays signed out until you press Sign In as the Dev Account.

@@ -4,9 +4,9 @@ import { useAccountState } from './account/accountState'
 import { COMMUNITY } from './community/communityPath'
 import { useAuthActions } from './core/auth/clerkAuth'
 import { leaveBoot } from './core/boot'
-import { getChannel, type SyntaxChannel } from './core/channel'
+import { getChannel, hasPart, type SyntaxChannel } from './core/channel'
 import { hasDevHome } from './core/dev/devHome'
-import { LogViewer, shouldShowLogViewer } from './core/dev/LogViewer'
+import { LogViewer } from './core/dev/LogViewer'
 import { logInfo } from './core/log'
 import { useAppEnvironment } from './core/useAppEnvironment'
 import { useSitePreferences } from './core/useSitePreferences'
@@ -139,7 +139,7 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
   }, [auth])
   const doings = useDoings({ soundOn, colorMode, resolvedTheme, isSignedIn: signedIn, updateSound, setColorMode, onSignOut: signOut })
   const siteMenu = useMemo(
-    () => ({ colorMode, onColorMode: setColorMode, soundOn, onSound: updateSound, showLogs: shouldShowLogViewer(channel), showStates: hasDevHome() }),
+    () => ({ colorMode, onColorMode: setColorMode, soundOn, onSound: updateSound, showLogs: hasPart('logs', channel), showStates: hasDevHome() }),
     [colorMode, setColorMode, soundOn, updateSound, channel],
   )
   const profileMenu = useMemo(() => ({ stats: { lessons: lessonsFinished }, onSignOut: signOut }), [lessonsFinished, signOut])

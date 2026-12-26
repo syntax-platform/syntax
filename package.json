@@ -9,6 +9,8 @@
     "reports": "node scripts/reports.mjs",
     "setup": "node scripts/setup.mjs",
     "dev": "vite",
+    "dev:set": "node scripts/dev-setup.mjs",
+    "dev:course": "node scripts/dev-course.mjs",
     "dev:website": "node website/scripts/astro.mjs dev --root website",
     "build": "node scripts/build-all.mjs",
     "build:mcp-app": "vite build --config vite.mcp-app.config.ts && mv dist/mcp-app/app.html packages/mcp/card.html",

@@ -113,6 +113,8 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.dev.create.preset.v1', group: 'device' },
   { key: 'syntax.dev.create.courses.v1', group: 'device' },
   { key: 'syntax.dev.open-presses.v1', group: 'device' },
+  { key: 'syntax.dev.taken-choices.v1', group: 'device' },
+  { key: 'syntax.dev.taken-courses.v1', group: 'device' },
   { key: 'syntax.dev.skip-intro-once.v1', group: 'device' },
   { key: 'syntax.search.preview-mode', group: 'device' },
   { key: 'syntax.settings.preview-mode', group: 'device' },

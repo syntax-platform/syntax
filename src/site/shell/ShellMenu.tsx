@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from 'react'
 import { BookOpen, Bug, ChevronRight, Layers, Newspaper, NotebookPen, Plus, Settings, Terminal, type LucideIcon } from 'lucide-react'
+import { hasPart } from '../core/channel'
 import { setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
 import { openLogViewer } from '../core/dev/logViewerControl'
 import { useLab } from '../core/labs'
@@ -81,7 +82,7 @@ export function BuilderTools({ menu }: { menu: ShellMenuModel }) {
   )
   return (
     <div className="sx-sm-part sx-sm-tools">
-      {import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && tool('Report', Bug, () => window.dispatchEvent(new Event('syntax-report')))}
+      {hasPart('reportButton') && tool('Report', Bug, () => window.dispatchEvent(new Event('syntax-report')))}
       {menu.showStates && tool('States', Layers, () => setDevStatesMenuOpen(true), 'site-menu-states')}
       {menu.showLogs && tool('Logs', Terminal, openLogViewer, 'site-menu-logs')}
     </div>

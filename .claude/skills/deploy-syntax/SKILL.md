@@ -48,7 +48,7 @@ npm run build
 
 ## Labs gating discipline
 
-Unfinished or experimental UI belongs behind `src/site/core/labs.ts` (`rollout: 'opt-in'`, then `'beta'` once Beta should run it by default), so a change can merge without everybody seeing it before it is ready:
+Unfinished or experimental UI belongs behind `src/site/core/choices.ts` (`rollout: 'opt-in'`, then `'beta'` once Beta should run it by default), so a change can merge without everybody seeing it before it is ready:
 - Register the flag once in `LABS` with a plain-English `title` and `description`.
 - Gate call sites through `useLab('<flagId>')` or `isLabEnabled('<flagId>')`.
 - Never ship an unfinished experiment switched on; learners opt in through **Settings, Labs**.
