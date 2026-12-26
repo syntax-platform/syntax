@@ -23,6 +23,11 @@ export interface Question {
   id: string
   /** The account that made it. Nobody else on this device sees it. */
   who: string
+  /** The assignment it is part of. None: it is one by itself, as every question was at first. */
+  assignment?: string
+  /** What the teacher calls it there, such as 2 or 4b. */
+  number?: string
+  /** The assignment's name, the same on each of its questions. */
   name: string
   words: string
   /** The id of its picture, which is kept by itself: it is large, and the paper is written down often. */
@@ -35,6 +40,37 @@ export interface Question {
 }
 
 export const newId = (): string => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3)
+
+// ---- The questions of one assignment -------------------------------------------------------------------
+
+export interface Assignment { id: string; name: string; questions: Question[]; changedAt: number }
+
+export const assignmentOf = ({ id, assignment }: Question): string => assignment ?? id
+export const numberOf = ({ number }: Question): string => number || '1'
+
+const byNumber = new Intl.Collator('en', { numeric: true })
+/** As the teacher numbers them, whichever was put in first. */
+export const inOrder = (questions: readonly Question[]): Question[] =>
+  [...questions].sort((a, b) => byNumber.compare(numberOf(a), numberOf(b)) || a.madeAt - b.madeAt)
+
+/** The one worked on last leads, and an assignment takes its name from the question that was changed last. */
+export function assignmentsOf(questions: readonly Question[]): Assignment[] {
+  const all = new Map<string, Question[]>()
+  for (const one of [...questions].sort((a, b) => b.changedAt - a.changedAt)) all.set(assignmentOf(one), [...(all.get(assignmentOf(one)) ?? []), one])
+  return [...all].map(([id, of]) => ({ id, name: of[0]!.name, changedAt: of[0]!.changedAt, questions: inOrder(of) }))
+}
+
+/** Where an assignment opens: the question last worked on, or its first. */
+export const whereToOpen = (questions: readonly Question[]): Question | undefined =>
+  questions.filter(one => !isUntouched(one.paper)).sort((a, b) => b.changedAt - a.changedAt)[0] ?? questions[0]
+
+/** What the question after these is most likely called: 5 after 4, and 4c after 4b. */
+export function nextNumber(questions: readonly Question[]): string {
+  const last = questions.length ? numberOf(inOrder(questions).at(-1)!) : '0'
+  const [, count, letter] = /^(\d+)([a-y]?)$/i.exec(last) ?? []
+  if (!count) return String(questions.length + 1)
+  return letter ? count + String.fromCharCode(letter.charCodeAt(0) + 1) : String(Number(count) + 1)
+}
 
 /** Squares across: a phone's drawing has fewer, so that each is as large as a finger needs. */
 export const WIDE = { desk: 24, phone: 14 } as const
@@ -71,5 +107,6 @@ export function moveBy(blocks: readonly Block[], id: string, by: 1 | -1): Block[
 /** A question of our own to try it on. */
 export const EXAMPLE = {
   name: 'Try It: A Tent Rope',
+  number: '1',
   words: 'On a plan of a campsite, a rope is tied from peg A(−4, 1) to peg B(2, 5). A lamp has to hang exactly half way along the rope, and a second rope leaves the lamp at a right angle to the first.\n\na) Find where the lamp hangs.\nb) Find the equation of the line the second rope follows.\nc) Draw both ropes on a grid to show your answer makes sense.',
 }

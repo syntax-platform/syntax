@@ -46,13 +46,18 @@
 .sx-asg-frame-on > i:nth-child(2) { right: -2px; top: -2px; border-width: 5px 5px 0 0; }
 .sx-asg-frame-on > i:nth-child(3) { left: -2px; bottom: -2px; border-width: 0 0 5px 5px; }
 .sx-asg-frame-on > i:nth-child(4) { right: -2px; bottom: -2px; border-width: 0 5px 5px 0; }
+/* What another question has already. */
+.sx-asg-taken { position: absolute; box-sizing: border-box; border: 2px dashed rgb(17 19 24 / .45); border-radius: 4px; pointer-events: none; }
+.sx-asg-taken > b { position: absolute; right: 0; top: 0; min-width: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 0 0 0 6px; background: rgb(17 19 24 / .72); color: #fff; font-size: 13px; line-height: 20px; font-weight: 650; text-align: center; }
 .sx-asg-frame-keys { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .sx-asg-frame-keys > .sx-asg-quiet { flex: none; }
 .sx-asg-frame-keys > .sx-key { flex: 1; width: auto; min-width: 0; }
 @media (max-width: 639px) { .sx-asg-frame > img { max-height: calc(92dvh - 212px); } }
 .sx-asg-form-add { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; border: 2px dashed var(--sx-tile-line); border-radius: 14px; background: none; color: var(--sx-ink); font: inherit; font-size: 16px; font-weight: 550; cursor: pointer; }
 .sx-asg-quiet { min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--sx-tint-2); color: var(--sx-ink); font: inherit; font-size: 15px; font-weight: 550; cursor: pointer; }
-.sx-asg-form-name { display: grid; gap: 8px; font-size: 15px; font-weight: 600; }
+.sx-asg-form-names { display: flex; gap: 12px; }
+.sx-asg-form-name { flex: 1; min-width: 0; display: grid; gap: 8px; font-size: 15px; font-weight: 600; }
+.sx-asg-form-name[data-short] { flex: none; width: 104px; }
 .sx-asg-problem { margin: 0; color: var(--sx-danger-ink); font-size: 16px; line-height: 24px; }
 @media (hover: hover) { .sx-asg-form-add:hover { background: var(--sx-tint-1); } .sx-asg-quiet:hover { background: var(--sx-tint-3); } }
 
@@ -77,6 +82,12 @@
 .sx-asg .sx-work-divider:is(:hover, [data-held], :focus-visible)::after { opacity: 1; background: var(--sx-accent); }
 
 /* ---- The question ---- */
+.sx-asg-ways { flex: none; display: flex; align-items: center; min-height: 52px; padding: 0 6px; border-bottom: 2px solid var(--sx-tint-3); }
+.sx-asg-way { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; height: 44px; margin: 0; padding: 0 8px; border: 0; border-radius: 12px; background: none; color: var(--sx-ink); font: inherit; font-size: 16px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.sx-asg-way:disabled { color: var(--sx-disabled-ink); cursor: default; }
+.sx-asg-way:focus-visible { outline: 3px solid var(--sx-accent); outline-offset: -2px; }
+.sx-asg-way-add { gap: 6px; margin-left: auto; padding: 0 12px 0 8px; color: var(--sx-ink-muted); font-weight: 550; }
+@media (hover: hover) { .sx-asg-way:not(:disabled):hover { background: var(--sx-tint-1); color: var(--sx-ink); } }
 .sx-asg-asked { display: grid; gap: 20px; max-width: 640px; padding: 26px 28px 40px; }
 .sx-asg-asked h1 { margin: 0; font-size: 22px; line-height: 30px; font-weight: 650; letter-spacing: -0.015em; }
 .sx-asg-asked > p:not(.sx-asg-note) { margin: 0; font-size: 19px; line-height: 31px; white-space: pre-wrap; overflow-wrap: anywhere; }
