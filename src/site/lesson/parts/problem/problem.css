@@ -97,7 +97,7 @@ button.sx-plan-line { min-height: 38px; border-radius: 10px; cursor: pointer; }
   .sx-plan-row { min-height: 40px; padding: 2px 12px; column-gap: 10px; font-size: 17px; line-height: 22px; }
   .sx-plan-line { gap: 10px; }
   .sx-plan-right { font-size: 17px; }
-  .sx-plan-under { padding: 0 0 4px 38px; font-size: 17px; }
+  .sx-plan-under { padding: 4px 0 4px 38px; font-size: 17px; }
   .sx-plan-keys .sx-pad-row { gap: 5px; }
   .sx-plan-under p { padding: 3px 0; }
   .sx-plan-head { min-height: 60px; padding: 5px 10px; gap: 2px 8px; }
