@@ -162,7 +162,7 @@ export function drawShape(id: string, view: View, at: PlacedShape, real: PlacedS
         line: square ? path([s1, [s1[0] + s2[0] - b[0], s1[1] + s2[1] - b[1]], s2]) : `M${s1[0]} ${s1[1]}A${reach} ${reach} 0 0 ${sweep > 0 ? 0 : 1} ${s2[0]} ${s2[1]}`,
         ...(square || !view.figure ? {} : { fill: `M${b[0]} ${b[1]}L${s1[0]} ${s1[1]}A${reach} ${reach} 0 0 ${sweep > 0 ? 0 : 1} ${s2[0]} ${s2[1]}Z` }),
         labels: label(text, [{ x, y, anchor: 'middle' }, ...(view.sparse && !square ? beyond : [])]),
-        blots: square ? [{ x: (s1[0] + s2[0]) / 2, y: (s1[1] + s2[1]) / 2, r: reach / 2, weight: 5, quiet: true }] : [0.2, 0.5, 0.8].map(part => { const [x, y] = by(sweep * part, reach); return { x, y, r: 3 } }),
+        blots: square ? [{ x: (s1[0] + s2[0]) / 2, y: (s1[1] + s2[1]) / 2, r: reach * 0.72, weight: 5, quiet: true }] : [0.2, 0.5, 0.8].map(part => { const [x, y] = by(sweep * part, reach); return { x, y, r: 3 } }),
       }
     }
     case 'rise': {

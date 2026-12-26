@@ -389,7 +389,7 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, lo
       if (two && event.key === ',' && at === 0) { event.preventDefault(); event.stopPropagation(); setAt(1); other.focus() }
     }}>
       {second ? <>{[0, 1].map(i => <span key={i} className="sx-plan-one"><Tex latex={boxes[i]!.before!} />{slot(i)}</span>)}</> : two ? <><Tex latex={`${found.name} \\big(`} />{slot(0)}<span className="sx-plan-comma">,</span>{slot(1)}<Tex latex="\big)" /></> : <><Tex latex={boxes[0]!.before ?? nameLatex(found.name)} />{slot(0)}</>}
-      {one.about && !told ? <small id={one.aboutId}>{one.about}</small> : null}
+      {one.about && !told && !(phone && over) ? <small id={one.aboutId}>{one.about}</small> : null}
     </span>
   )
   const lookAt = (i: number, now = step): RowLook => (seen.includes(i) || (!alone && i < now) ? 'done' : i === now && (!alone || named) ? 'now' : 'todo')
@@ -443,12 +443,7 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, lo
     /** A choice is made from what was found, and from the lines it is about. */
     const uses = found.is === 'picks' ? [...before, ...usesOf(now, known, own).filter(({ name }) => !solved.some((each, i) => i < step && seen.includes(i) && foundIn(each).some(one => one.name === name)))] : alone && !named ? [] : usesOf(now, known, own).filter(({ name }) => may(name) && !(name in known.points))
     // Answered, the page is the graph and the answer. The plan is there for who wants it.
-    if (ended && !open && boxes.length) return (
-      <div className="sx-step">
-        <div className="sx-step-work">{answer}</div>
-        <button type="button" className="sx-step-plan" aria-expanded={false} data-testid="plan-open" onClick={() => onOpen()}>See the Plan<ChevronDown aria-hidden="true" strokeWidth={2.4} /></button>
-      </div>
-    )
+    if (ended && !open && boxes.length) return <PhoneStep place="Plan" open={false} plan={null} onOpen={() => onOpen()}>{answer}</PhoneStep>
     // Not Yet speaks of what was picked, and the shape has the rest of the room.
     if (found.is === 'picks' && evaluation === 'incorrect-retry' && !open) return keys
     return (

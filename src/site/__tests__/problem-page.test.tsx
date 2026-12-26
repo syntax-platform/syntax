@@ -227,7 +227,7 @@ describe('on a phone', () => {
     fireEvent.click(button())
     expect(document.querySelector('.sx-pad')).toBeNull()
     expect(document.querySelector('.sx-plan-row')).toBeNull()
-    fireEvent.click(screen.getByText('See the Plan'))
+    fireEvent.click(screen.getByTestId('plan-open'))
     expect(document.querySelectorAll('.sx-plan-row[data-look=done]')).toHaveLength(3)
   })
 })

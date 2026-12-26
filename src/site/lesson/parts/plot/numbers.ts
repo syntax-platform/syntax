@@ -44,7 +44,7 @@ export function numbersOf(view: View, tracks: readonly Track[] = [], points: rea
       const box = boxOf(one, size)
       return !crossed(box) && (one === home || (box.x1 > left - 40 && box.x2 < right + 6 && box.y1 > top - 4 && box.y2 < bottom + size + 12 && ![...taken, ...still].some(other => hits(box, other))))
     })
-    const place = clear.find(one => !covered(boxOf(one, size))) ?? clear[0] ?? (isLow(view) ? undefined : home)
+    const place = clear.find(one => !covered(boxOf(one, size))) ?? clear[0] ?? (isLow(view) || (view.sparse && !view.counted) ? undefined : home)
     if (!place) return []
     taken.push(boxOf(place, size))
     return [place]

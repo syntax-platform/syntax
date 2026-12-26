@@ -58,8 +58,12 @@ const EDGE = 20
 /** Steeper than this, the two axes count such different things that no shape is kept. */
 const STEEPEST = 4
 
-/** Whether a plane keeps square units: `even` asks for them, and a very flat or steep one cannot have them. */
-export const isSquare = (x: Range, y: Range, even: boolean) => {
+/** Equal steps along both axes. An angle or a length is only right with them, so there they hold however flat or steep it is. */
+export type Even = boolean | 'always'
+
+/** Whether a plane keeps square units: `even` asks for them, and a very flat or steep one has them only `always`. */
+export const isSquare = (x: Range, y: Range, even: Even) => {
+  if (even === 'always') return true
   const shape = (y.max - y.min) / (x.max - x.min)
   return even && shape >= 0.28 && shape <= 1.15
 }
@@ -68,7 +72,7 @@ export const isSquare = (x: Range, y: Range, even: boolean) => {
  *  starts on, whose numbers stand clear of it. `tall` is a graph with the height of a page, where a step across is never
  *  more than two steps up, so a climb looks like the climb it is. `foot` is what a figure on a low screen needs under it,
  *  in place of the room for the numbers of its axes, and a drawing without axes is the `whole` picture. */
-export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 ? 18 : 16 }: Sheet = UNMEASURED, even = true, clear: { x?: boolean; y?: boolean } = {}, tall = false, foot?: number, whole = false): View {
+export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 ? 18 : 16 }: Sheet = UNMEASURED, even: Even = true, clear: { x?: boolean; y?: boolean } = {}, tall = false, foot?: number, whole = false): View {
   const below = clear.x ? REACH + text * 0.8 : text + 8
   const beside = clear.y ? REACH : 10
   // Numbers stand outside a plane that starts at its axis, so nothing drawn from the corner runs through them.

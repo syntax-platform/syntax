@@ -24,7 +24,7 @@ import { useSheet } from './useSheet'
 import { blotsOf, byHand, sampled } from './curves'
 import { numbersOf, type AxisNumber } from './numbers'
 import { nearestOn, restAt, slantAt } from './ride'
-import { clamp, filledAcross, filledOut, format, isSmall, pathOf, round, ruling, smallFoot, stepsBetween, viewOf, type View } from './view'
+import { clamp, filledAcross, filledOut, format, isSmall, pathOf, round, ruling, smallFoot, stepsBetween, viewOf, type Even, type View } from './view'
 import { useLowPhone, usePhone } from '../../../ui/useMedia'
 import './plot.css'
 
@@ -164,11 +164,18 @@ export function GraphPicture({ plot: raw, answer, said, writing = NO_WRITING, lo
 }
 const answered = (plot: PlotInput, answer: GraphAnswer, said: Said) => ({ lands: landsOnGraph(plot, answer, said), says: typeof said === 'number' || typeof said === 'string' ? said : null })
 
+/** How far an arc may go past the paper: less than what a page keeps free round a graph. */
+const ARC = 20
 /** Two amounts of different kinds have no shape to keep, so they take all the room there is. */
-const isEven = ({ x, y, shapes }: PlotInput) => (!words(x.label) && !words(y.label)) || !!shapes?.length
+const isEven = ({ x, y, shapes }: PlotInput): Even => {
+  const plain = !words(x.label) && !words(y.label)
+  // An angle, or a length that is measured, is read off its look.
+  if (plain && shapes?.some(one => one.shape === 'angle' || one.shape === 'circle' || (one.shape === 'segment' && one.measure))) return 'always'
+  return plain || !!shapes?.length
+}
 
 /** A plane as tall as it is wide stands beside its question where there is room. */
-export const isBeside = (input: PlotInput) => isEven(input) && (!!input.ratios?.length || !!input.equation || (input.y.max - input.y.min) / (input.x.max - input.x.min) >= 0.84)
+export const isBeside = (input: PlotInput) => !!isEven(input) && (!!input.ratios?.length || !!input.equation || (input.y.max - input.y.min) / (input.x.max - input.x.min) >= 0.84)
 
 /** The points the page speaks of by name, alone ("Drag Q") or in the name of a side or a shape ("PQ"). */
 function namesSaid({ points, prompt, caption, hint, wrong }: PlotInput): Set<string> {
@@ -560,7 +567,13 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     const now = curvesAt(input, values)
     const tracks = input.curves.filter(curve => !curve.after || over).flatMap(curve => sampled(now[curve.name] ?? (() => NaN), view))
     const points = input.points.map(({ name, drag }) => ({ x: sx(values[`${name}.x`]!), y: sy(values[`${name}.y`]!), r: drag !== 'none' ? 24 : picking ? 14 : 8 }))
-    rested.current = numbersOf(view, [...tracks, ...(meeting ?? [])], points)
+    // The lines and sides are in the way too, and a line goes on past both its places.
+    const straight = shapesAt(input, values).filter(({ shape }) => shape === 'line' || shape === 'segment').map(({ shape, at: [p, q] }) => {
+      const [ax, ay, bx, by] = [sx(p![0]), sy(p![1]), sx(q![0]), sy(q![1])]
+      const on = shape === 'line' ? 2000 / (Math.hypot(bx - ax, by - ay) || 1) : 0
+      return [-on, 1 + on].map(part => [ax + (bx - ax) * part, ay + (by - ay) * part] as const)
+    })
+    rested.current = numbersOf(view, [...tracks, ...straight, ...(meeting ?? [])], points)
     return rested.current
   }, [input, figure, view, values, held, over, meeting, picking, sx, sy])
   const numberBlots = quiet ? numbers.flatMap(({ text, x, y, anchor }): Blot[] => {
@@ -626,6 +639,12 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
   const back = (key: string, color?: string) => (near !== null && near !== tied(key, color) ? '' : undefined)
   const hover = (key: string, color?: string) => (several ? { onPointerEnter: () => { if (!held) setNear(tied(key, color)) }, onPointerLeave: () => setNear(null) } : {})
 
+  const lineOfShape = ({ key, color, art, shape }: (typeof shapes)[number]) => (
+    <g key={key} className="sx-plot-line" data-shape={shape.shape} data-color={color} data-typed={(key.startsWith('s') && follows?.shapes.includes(Number(key.slice(1)))) || undefined} data-back={back(key, color)} data-dotted={art.dotted || undefined} data-dashed={('dashed' in shape && shape.dashed) || undefined} data-plain={(figure && !art.labels.length) || undefined} data-moves={fixedShapes.has(key) ? undefined : ''} {...hover(key, color)}>
+      {'dashed' in shape && shape.dashed && onAxis(shape) ? <path className="sx-plot-under" d={art.line} /> : null}
+      {art.circle ? <circle cx={art.circle.x} cy={art.circle.y} r={art.circle.r} /> : <path d={art.line} />}
+    </g>
+  )
   /** In a figure a curve is the path a corner rides, so it passes behind the sides. */
   const lines = input.curves.map((curve, i) => {
     const d = samples[i]!.map(pathOf).join('')
@@ -681,6 +700,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
         <svg ref={svgRef} className="sx-plot-canvas sx-part" viewBox={`0 0 ${view.width} ${view.height}`} role="group" aria-label={graphInWords(over ? input : { ...input, curves: input.curves.filter(curve => !curve.after) }, values)} data-held={held ? '' : undefined}>
           <defs>
             <clipPath id={`${id}clip`}><rect x={view.left - rim} y={view.top - rim} width={view.right - view.left + 2 * rim} height={view.bottom - view.top + 2 * rim} /></clipPath>
+            <clipPath id={`${id}arcs`}><rect x={view.left - ARC} y={view.top - ARC} width={view.right - view.left + 2 * ARC} height={view.bottom - view.top + 2 * ARC} /></clipPath>
           </defs>
           <g clipPath={`url(#${id}clip)`}>
             {shapes.map(({ key, color, art }) => art.fill || art.circle ? (
@@ -692,15 +712,12 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
           {bare ? null : <Plane view={view} grid={figure ? !!input.grid : input.grid !== false} />}
           {onLine ? null : dots}
           {meeting ? <path className="sx-plot-meeting" d={meeting.map(pathOf).join('')} aria-hidden="true" /> : null}
+          {/* The arc of an angle at the edge is whole. */}
+          <g clipPath={`url(#${id}arcs)`}>{figure ? null : shapes.filter(({ shape }) => shape.shape === 'angle').map(lineOfShape)}</g>
           {/* A steep curve stops at the plane's edge instead of running over the numbers. */}
           <g clipPath={`url(#${id}clip)`}>
             {figure ? lines : null}
-            {shapes.map(({ key, color, art, shape }) => (
-              <g key={key} className="sx-plot-line" data-shape={shape.shape} data-color={color} data-typed={(key.startsWith('s') && follows?.shapes.includes(Number(key.slice(1)))) || undefined} data-back={back(key, color)} data-dotted={art.dotted || undefined} data-dashed={('dashed' in shape && shape.dashed) || undefined} data-plain={(figure && !art.labels.length) || undefined} data-moves={fixedShapes.has(key) ? undefined : ''} {...hover(key, color)}>
-                {'dashed' in shape && shape.dashed && onAxis(shape) ? <path className="sx-plot-under" d={art.line} /> : null}
-                {art.circle ? <circle cx={art.circle.x} cy={art.circle.y} r={art.circle.r} /> : <path d={art.line} />}
-              </g>
-            ))}
+            {shapes.filter(({ shape }) => figure || shape.shape !== 'angle').map(lineOfShape)}
             {figure ? null : lines}
           </g>
           {shapes.map(({ key, art }) => (art.measure ? <path key={key} className="sx-plot-measure" d={art.measure} aria-hidden="true" /> : null))}

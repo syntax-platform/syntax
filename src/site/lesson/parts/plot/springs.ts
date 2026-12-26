@@ -82,7 +82,9 @@ export function useSprings(target: Numbers): { drawn: Numbers; hand: Numbers; ho
   })
   useEffect(() => go(JSON.parse(aim) as Numbers), [aim, go])
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
-  return { drawn: shown.at, hand: shown.hand, hold, land }
+  // What is new since the last drawing stands at its place.
+  const drawn = Object.keys(target).every(key => key in shown.at) ? shown.at : { ...target, ...shown.at }
+  return { drawn, hand: shown.hand, hold, land }
 }
 
 const clampTime = (ms: number) => Math.min(48, Math.max(1, ms)) / 1000

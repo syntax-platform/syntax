@@ -30,12 +30,14 @@ function windowOf(places: Place[], share: number, lines: Line[], circles: { cent
     return { min: Math.floor(from - air), max: Math.ceil(to + air) }
   }
   const [x, y] = [range(0), range(1)]
-  // Neither a strip nor a tower: the shorter side gets as much more on both ends.
+  // Neither a strip nor a tower: the shorter side gets only as many steps as it needs, shared by both ends. One too many
+  // would make it a tower, which is drawn without equal steps, and then 90° does not look like it. On a phone height is
+  // what there is least of, so it may lie flatter.
   const widen = (side: { min: number; max: number }, least: number) => {
-    const more = Math.ceil((least - (side.max - side.min)) / 2)
-    return more > 0 ? { min: side.min - more, max: side.max + more } : side
+    const more = Math.ceil(least - (side.max - side.min))
+    return more > 0 ? { min: side.min - Math.floor(more / 2), max: side.max + Math.ceil(more / 2) } : side
   }
-  return { x: widen(x, (y.max - y.min) * 0.95), y: widen(y, (x.max - x.min) * 0.85) }
+  return { x: widen(x, (y.max - y.min) * 0.95), y: widen(y, (x.max - x.min) * (share < 0.16 ? 0.5 : 0.85)) }
 }
 
 export interface Shown {

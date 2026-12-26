@@ -71,6 +71,17 @@ describe('a plan is worked out exactly', () => {
     expect(refused({ prompt: 'Nothing is given here.', stage: 'guided', plan: [{ do: 'Add', value: '1 + 1' }] })).toContain('needs a point or a line')
   })
 
+  it('gives every graph a window that keeps its steps equal, so that 90° looks like it', () => {
+    const plan = [{ do: 'Flip and negate the slope', perpendicular: 'l' }, { do: 'Write the line', as: 'n', line: { through: 'P', slope: 'mp' } }, { do: 'Find where they meet', as: 'Q', meet: ['l', 'n'] }]
+    const shapes = ['3x + y = -2', 'y = x + 2', 'y = 2x - 10', 'y = -3x + 7', 'x + 4y = 9'].flatMap(l => [[3, 1], [0, 0], [5, -2], [-6, 5], [9, 2]].flatMap(P => [[], undefined].map(named => {
+      const page = read({ prompt: 'Find where they meet.', stage: 'guided', points: { P }, lines: { l }, plan })
+      const { x, y } = graphOf(page, workedOf(page), { done: [0, 1, 2], named }) as Record<'x' | 'y', { min: number; max: number }>
+      return (y.max - y.min) / (x.max - x.min)
+    })))
+    expect(Math.max(...shapes)).toBeLessThanOrEqual(1.15)
+    expect(Math.min(...shapes)).toBeGreaterThanOrEqual(0.28)
+  })
+
   it('finds a point from formulas, and refuses one that is not exact', () => {
     const centroid = (x: string) => ({ prompt: 'Find the centroid of the triangle.', stage: 'guided', points: { A: [0, 0], B: [4, 0], C: [4, 3] }, plan: [{ do: 'Average the corners', as: 'G', point: [x, '(A.y + B.y + C.y) / 3'] }] })
     expect(results(centroid('(A.x + B.x + C.x) / 3'))).toEqual(['G(\\frac{8}{3}, 1)'])

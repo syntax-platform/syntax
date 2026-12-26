@@ -36,3 +36,18 @@ it('keeps the numbers under a small paper where a curve has gone on below it', (
   const falling = [[view.sx(0), view.sy(50)], [view.sx(5), view.sy(-50)]] as const
   expect(numbersOf(view, [falling]).filter(one => one.key.startsWith('x')).map(one => one.text)).toEqual(['1', '2', '3', '4', '5'])
 })
+
+it('leaves a number out of a quiet graph where a line runs through both its places, and never on one that is counted by', () => {
+  const quiet = { ...viewOf({ min: -2, max: 4 }, { min: -3, max: 3 }, { width: 374, height: 240, text: 13 }, 'always', {}, true), sparse: true }
+  const { sx } = quiet, lines = [[[sx(2), 0], [sx(2), 240]]] as [number, number][][]
+  const texts = (view: typeof quiet & { counted?: boolean }) => numbersOf(view, lines).filter(({ key }) => key[0] === 'x').map(({ text }) => text)
+  expect(texts(quiet)).not.toContain('2')
+  expect(texts({ ...quiet, counted: true })).toContain('2')
+  expect(texts(quiet)).toContain('4')
+})
+
+it('keeps equal steps for an angle or a length, however tall its window is', () => {
+  const tall = (even: true | 'always') => viewOf({ min: 0, max: 4 }, { min: 0, max: 9 }, { width: 374, height: 240 }, even, {}, true).scale
+  expect(tall('always')[0]).toBe(tall('always')[1])
+  expect(tall(true)[0]).not.toBe(tall(true)[1])
+})
