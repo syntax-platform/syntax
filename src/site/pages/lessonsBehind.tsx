@@ -1,4 +1,4 @@
-import { Component, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Component, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { PageDoc } from '@syntax-platform/course'
 import { logWarn } from '../core/log'
 import { drawAhead, whenIdle } from '../core/whenIdle'
@@ -142,7 +142,7 @@ export function useLessonsBehind(pageKey: string, showing: boolean, draw: (path:
     }
   }, [wants, turn])
 
-  const places = held.map(lesson => ({ lesson, place: draw(lesson.path, '', true) }))
+  const places = useMemo(() => held.map(lesson => ({ lesson, place: draw(lesson.path, '', true) })), [held, draw])
   // One that was opened before it could be made out of sight is on the page itself, and stays there.
   const inPlace = useRef<string | null>(null)
   const shown = showing && inPlace.current !== pageKey ? places.filter(({ lesson, place }) => lesson.run !== null && place.key === pageKey).at(-1)?.lesson : undefined

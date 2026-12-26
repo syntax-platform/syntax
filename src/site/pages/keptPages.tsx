@@ -1,4 +1,4 @@
-import { Activity, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Activity, memo, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useShownTheme } from '../core/theme/colorMode'
 import { drawAhead, whenIdle } from '../core/whenIdle'
 import { drawsPages } from '../frame/routePreload'
@@ -41,13 +41,13 @@ function comingIn(el: HTMLElement): Animation[] {
 /**
  * One page, out of sight while another is shown. `Activity` stops everything it runs and would throw away its styles and
  * layout, and working those out again is most of what a visit costs a phone, so keptPages.css keeps the page out of sight
- * instead, unpainted, with its layout as it was. A page that is `behind` the lesson's cover, or pressed and about to move in,
+ * instead, unpainted, with its layout as it was. A change of page draws the two it changes and none of the others. A page that is `behind` the lesson's cover, or pressed and about to move in,
  * runs out of sight too, so that it has measured itself by the time it is shown.
  * What answers a person asks `useBehind` first.
  * A lesson nobody has opened `tries` itself out, and measures itself as it wakes, so it is really laid out while it runs: in
  * Chrome, sizes read at that moment under `content-visibility: hidden` are the ones from before.
  */
-function KeptPage({ name, on, behind = false, tries = false, onDrawn, children }: { name: string; on: boolean; behind?: boolean; tries?: boolean; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
+const KeptPage = memo(function KeptPage({ name, on, behind = false, tries = false, onDrawn, children }: { name: string; on: boolean; behind?: boolean; tries?: boolean; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   const [ahead] = useState(!on)
   /** Only a lesson does anything else until it is seen. Told to every page, React would look through all of it for who asks, in the press that shows it. */
@@ -109,7 +109,15 @@ function KeptPage({ name, on, behind = false, tries = false, onDrawn, children }
       <DrawnAhead value={ahead}><Behind value={!seen}><Unhurried value={!seen && !behind}><Activity mode={on || unseen ? 'visible' : 'hidden'}>{children}</Activity></Unhurried></Behind></DrawnAhead>
     </div>
   )
-}
+})
+
+const KeptLesson = memo(function KeptLesson({ id, path, on, coming, opened, onBroken, onDrawn, children }: { id: number; path: string; on: boolean; coming: boolean; opened: boolean; onBroken: (id: number, path: string) => void; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
+  return (
+    <KeptPage name={`lesson ${id}`} onDrawn={onDrawn} on={on} behind={coming} tries>
+      <Unopened id={id} path={path} opened={opened} onBroken={onBroken}>{children}</Unopened>
+    </KeptPage>
+  )
+})
 
 /** No page comes later than this for being drawn out of sight first. */
 const DRAW_WAIT_MS = 100
@@ -180,9 +188,7 @@ export function KeptPages({ pageKey, showing, ahead, drawAt, children }: {
         <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey} behind={key === asked?.key && RUNS_FIRST.has(key)}>{page}</KeptPage>
       ))}
       {lessons.map(({ id, path, on, coming, opened, onBroken, page }) => (
-        <KeptPage key={`lesson ${id}`} name={`lesson ${id}`} onDrawn={onDrawn} on={on} behind={coming} tries>
-          <Unopened id={id} path={path} opened={opened} onBroken={onBroken}>{on ? children : page}</Unopened>
-        </KeptPage>
+        <KeptLesson key={`lesson ${id}`} id={id} path={path} on={on} coming={coming} opened={opened} onBroken={onBroken} onDrawn={onDrawn}>{on ? children : page}</KeptLesson>
       ))}
       {showing && !inLesson && !KEEP.has(pageKey) ? children : null}
     </>
