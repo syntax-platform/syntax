@@ -1,16 +1,13 @@
 // Runs a stranger's program. JavaScript runs in QuickJS: an engine of its own inside WebAssembly, with no files, no
-// network and a memory limit. Python can reach nothing here but its time limit. Java can reach nothing that a plain
-// program does not need (languages/java/engine.ts). Only program-thread.ts loads this.
+// network and a memory limit. Python can reach nothing here but its time limit. Only program-thread.ts loads this.
 import { readFileSync } from 'node:fs'
 import variant from '@jitl/quickjs-wasmfile-release-sync'
 import { newQuickJSWASMModuleFromVariant } from 'quickjs-emscripten-core'
 import { HARNESS } from '../parts/code/harness.js'
 import { PYTHON_HARNESS } from '../parts/code/python-harness.js'
-import type { Ran } from '../languages/java/program.js'
 import { asRun, TIME_LIMIT, type RawRun } from '../parts/code/run.js'
-import { javaHere } from './engines-java.js'
 import { limitOf } from './limit.js'
-import type { JavaStarts, Program } from './program.js'
+import type { Program } from './program.js'
 
 const quickjs = await newQuickJSWASMModuleFromVariant(variant as unknown as Parameters<typeof newQuickJSWASMModuleFromVariant>[0])
 type Python = (module: WebAssembly.Module, job: object, emit: () => void, late: () => boolean) => unknown
@@ -42,13 +39,4 @@ export function runHere({ language, source, files, tests, each, workMs }: Progra
   } finally {
     try { vm.dispose() } catch { /* A program cut off in the middle can leave values behind. Its memory is its own. */ }
   }
-}
-
-let java: ReturnType<typeof javaHere> | null = null
-/** Starts a made Java program once for each. It asks nobody for the time, and is ended from outside. */
-export async function startHere({ made, starts }: JavaStarts): Promise<Ran[]> {
-  java ??= javaHere(['traces'])
-  const all: Ran[] = []
-  await java.run({ program: made, starts }, ({ start, ran }) => { all[start] = ran })
-  return all
 }

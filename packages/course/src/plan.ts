@@ -936,7 +936,7 @@ const LEAVE_OUT: Partial<Record<Way, string[]>> = {
   puzzles: ['passage', 'plot', 'choose-points', 'move-shape', 'build-from-tiles', 'read-code', 'run-code', 'write-code', 'put-in-order', 'change-and-see'],
 }
 /** Maths that is drawn, or written with letters. Percentages and chances need neither page. */
-const DRAWN = /algebra|equation|function|graph|slope|\blines?\b|quadratic|parabola|polynomial|factor|bracket|expand|calculus|derivative|integral|trig|\bsine|cosine|triangle|geometr|vector|\bangle|transformation|rotat|reflect/i
+const DRAWN = /algebra|pythag|hypotenuse|equation|function|graph|slope|\blines?\b|quadratic|parabola|polynomial|factor|bracket|expand|calculus|derivative|integral|trig|\bsine|cosine|triangle|geometr|vector|\bangle|transformation|rotat|reflect/i
 const DRAWS = ['plot', 'choose-points', 'move-shape', 'build-from-tiles']
 /** Kinds with a long example that few lessons need. They are named, and read_kind has the rest. */
 const LOOKED_UP: Partial<Record<Way, string[]>> = { other: ['plot', 'passage'], science: ['plot', 'passage'], history: ['change-and-see'] }
@@ -1007,10 +1007,22 @@ const SITES = /\bhtml|\bcss\b|\bweb ?(?:page|site|dev)/i
 const drawsIn = (way: Way, kinds: KindRegistry) => way === 'maths' && !!kinds.get('take-hold')
 
 const ROUNDED_PAGE = { prompt: 'A 12 m wire runs from the top of a pole to the ground and makes an angle of 35° with the ground. How tall is the pole?', sameAs: '12 \\sin(35^\\circ)', form: 'rounded', to: 1, after: '\\text{m}', whyRight: 'The pole is opposite the angle and the wire is the hypotenuse, so $\\sin(35^\\circ) = \\frac{h}{12}$.' }
+/** What is typed is drawn: a line with every key, and a side when it is checked. */
+const FOLLOWS = `"answer" in a graph over it is what the learner types. In a curve the line is drawn as they type; as the end of a side or an angle it grows there on Check`
+export const TYPED_PAGES = {
+  side: { before: [{ plot: { x: { min: -1, max: 12 }, y: { min: -1, max: 9 }, axes: false, shapes: [
+    { shape: 'segment', of: [[0, 0], [8, 0]], label: '8' }, { shape: 'segment', of: [[8, 0], [8, 6]], label: '6' }, { shape: 'angle', of: [[0, 0], [8, 0], [8, 6]] },
+    { shape: 'segment', of: [[0, 0], [8, 6]], label: 'c', dashed: true }, { shape: 'segment', of: [[0, 0], ['0.8 * answer', '0.6 * answer']] },
+  ] } }], input: { prompt: 'How long is side $c$?', before: 'c =', sameAs: '\\sqrt{8^2 + 6^2}', form: 'number', mistakes: [{ entry: '14', say: '8 + 6 is the way along the two short sides. Straight across is shorter.' }], whyRight: '$8^2 + 6^2 = 100$, and $10^2 = 100$ too.' } },
+  line: { before: [{ plot: { x: { min: -3, max: 5 }, y: { min: -3, max: 7 }, curves: [{ formula: 'answer' }], points: [{ name: 'A', x: 0, y: 1, drag: 'none' }, { name: 'B', x: 2, y: 5, drag: 'none' }] } }],
+    input: { prompt: 'Which line goes through both points?', before: 'y =', sameAs: '2x + 1', mistakes: [{ entry: '4x + 1', say: 'It climbs 4 in 2 steps, so how much in one?' }], whyRight: 'It starts at 1 and climbs 2 for every step.' } },
+}
+const SIDES = /triangle|pythag|hypotenuse|geometr/i
+const LINES = /linear|slope|\blines?\b|graph/i
 /** Of the languages there are, only the one this course is on. Its example is proved on the real engine. */
 function workRow(line: string, language: (typeof WORK_LANGUAGES)[number]): string {
   const { main, libraries, advice, sample } = rulesOf(language)
-  return `${line}. ${main} runs, and can bring in only its other files and ${libraries.map(library => library.name).join(', ')}. ${advice.join(' ')}\n  ${shownPage('workspace', sample)}`
+  return `${line}. ${main} runs, and can bring in only its other files and ${libraries.map(library => library.name).join(', ')}.${libraries.some(library => library.large) ? ` Of these, ${libraries.filter(library => library.large).map(({ name, gives }) => `${name} gives ${gives}`).join('; ')}. Use them only when the lesson is about them: they take a while to arrive.` : ''} ${advice.join(' ')}\n  ${shownPage('workspace', sample)}`
 }
 
 /** The kinds of page. The whole lesson beneath shows most of them in use, so only the others bring an example. */
@@ -1023,9 +1035,12 @@ function kindsText(kinds: KindRegistry, { subject, topic, ...plan }: Plan): stri
     if (kind === 'change-and-see' && CHANCES.test(topic)) return `${line}. play tries a chance out 20 times\n  ${shownPage(kind, CHANCE_PAGE)}`
     if (kind === 'write-code' && !PROGRAMS.test(topic)) return `- ${kind}: ${WRITES_SITE}\n  ${shownPage(kind, SITE_PAGE)}`
     if (kind === 'write-code') return `${line}\n  ${shownPage(kind, /python/i.test(topic) ? ASKING_PAGE : PROGRAM_PAGE)}`
-    if (kind === 'keypad' && ANGLES.test(topic)) return `${line}. A length or an angle that does not come out whole: write the calculation, in degrees, and Syntax works it out, takes the calculation or the number, and names the usual slips\n  ${shownPage(kind, ROUNDED_PAGE)}`
+    if (kind === 'keypad' && ANGLES.test(topic)) return `${line}. A length or an angle that does not come out whole: write the calculation, in degrees, and Syntax works it out, takes the calculation or the number, and names the usual slips\n  ${shownPage(kind, ROUNDED_PAGE)}${SIDES.test(topic) ? `\n  ${FOLLOWS}\n  ${shownPage(kind, TYPED_PAGES.side.input, TYPED_PAGES.side.before)}` : ''}`
     if (kind === 'workspace') return workRow(line, workIn(topic)!)
-    if (kind === 'keypad' && way === 'maths' && DRAWN.test(topic)) return `${line} or an expression. Where it must be written one way, form: 'factored', 'expanded' or 'fraction'`
+    if (kind === 'keypad' && way === 'maths' && DRAWN.test(topic)) {
+      const typed = SIDES.test(topic) ? TYPED_PAGES.side : LINES.test(topic) ? TYPED_PAGES.line : null
+      return `${line} or an expression. Where it must be written one way, form: 'factored', 'expanded' or 'fraction'${typed ? `. ${FOLLOWS}\n  ${shownPage(kind, typed.input, typed.before)}` : ''}`
+    }
     if (shown.has(kind) || TOLD.includes(kind)) return line
     if (LOOKED_UP[way]?.includes(kind)) return `${line}. Call read_kind before you use it`
     return `${line}\n  ${shownPage(kind, kind === 'fill-gaps' && subject !== 'code' ? SENTENCE : example as Record<string, unknown>)}`

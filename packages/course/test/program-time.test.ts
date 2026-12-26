@@ -55,10 +55,10 @@ describe('a job on a server', () => {
   const { sample } = rulesOf('java')
   const java = (solution = sample.files[0]!.solution!) => ({ ...sample, files: [{ ...sample.files[0]!, solution }] })
 
-  it('is not refused by the clock while a good Java page is worked out', async () => {
+  it('is not refused by the clock while a good Java page is worked out, as long as its call may last', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     const page = workPageApart('workspace', java())
-    vi.advanceTimersByTime(60_000)
+    vi.advanceTimersByTime(40_000)
     vi.useRealTimers()
     expect(await page).toMatchObject({ ok: true })
   }, 120_000)

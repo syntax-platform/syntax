@@ -475,7 +475,7 @@ export const plotFixes = {
   'plot-unreachable-goal': 'Adjust the ranges, steps or target to make the goal reachable.',
 }
 
-export const refinePlot = (input: PlotInput, ctx: z.RefinementCtx): void => {
+export const refinePlot = (input: PlotInput, ctx: z.RefinementCtx, more: readonly string[] = []): void => {
   const say = (code: keyof typeof plotFixes, path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message, params: { code, fix: plotFixes[code] } })
 
   const names = new Map<string, string>()
@@ -500,7 +500,7 @@ export const refinePlot = (input: PlotInput, ctx: z.RefinementCtx): void => {
     say('plot-fixed-goal', ['goal'], 'A goal needs something the learner can change: add a slider or a point they can drag.')
   }
 
-  const known = new Set<string>([...input.sliders.map(s => s.name), ...input.points.flatMap(p => [`${p.name}.x`, `${p.name}.y`])])
+  const known = new Set<string>([...more, ...input.sliders.map(s => s.name), ...input.points.flatMap(p => [`${p.name}.x`, `${p.name}.y`])])
   const curveNames: string[] = []
   const checkFormula = (text: string, path: (string | number)[], usesX: boolean): boolean => {
     let node: Formula

@@ -1,7 +1,7 @@
 // Proves a workspace before a learner sees it: the solution passes every test, the code it starts with does not, and
 // the words do not give the answer away.
 import { createHash } from 'node:crypto'
-import { rulesOf, type WorkLanguage } from '../languages/index.js'
+import { engineOf, largeLibraries } from '../languages/index.js'
 import { checkInput, type Checked } from '../parts/core/check-input.js'
 import type { Kind } from '../parts/core/contract.js'
 import type { CodeRun, RawRun } from '../parts/code/run.js'
@@ -9,17 +9,24 @@ import { taskOfWorkspace, workspaceFixes, workspaceSignature, writtenWorkspace, 
 import { jobOf, readWork, solvedFiles, startFiles, type WorkFiles, type WorkTask } from '../parts/workspace/run.js'
 import { readTeach } from '../parts/workspace/teach.js'
 import { advice, type Problem } from '../problems.js'
-import { runJavaProgram, runProgram } from './program.js'
+import { runProgram } from './program.js'
+import { runSealed } from './seal.js'
 
-/** How each language is proved here. */
-const PROOFS: Record<WorkLanguage, (job: ReturnType<typeof jobOf> & { tests: WorkTask['tests'] }, limit: number) => RawRun> = {
-  python: (job, workMs) => runProgram({ language: 'python', ...job, workMs }),
-  java: runJavaProgram,
+interface Attempt { task: WorkTask; files: WorkFiles }
+/** Runs each against its tests, as the page itself would, once it is asked for. A large language takes long to start, so
+ *  there all are run at the first asking. */
+function runsOf(input: WorkTask, attempts: readonly Attempt[]): (n: number) => CodeRun {
+  const libraries = largeLibraries(input)
+  const { proof } = engineOf(input).limits
+  const jobs = attempts.map(({ task, files }) => ({ ...jobOf(task, files), tests: task.tests }))
+  let all: RawRun[] | undefined
+  const raw = (n: number): RawRun => {
+    if (input.language === 'python' && !libraries.length) return runProgram({ language: 'python', ...jobs[n]!, workMs: proof })
+    return (all ??= runSealed(input.language, libraries, jobs, proof))[n]!
+  }
+  return n => readWork(attempts[n]!.task, attempts[n]!.files, raw(n))
 }
-
-/** Runs the learner's files against the tests, as the page itself would. */
-export const runWorkspace = (task: WorkTask, files: WorkFiles): CodeRun =>
-  readWork(task, files, PROOFS[task.language]({ ...jobOf(task, files), tests: task.tests }, rulesOf(task.language).limits.proof))
+export const runWorkspace = (task: WorkTask, files: WorkFiles): CodeRun => runsOf(task, [{ task, files }])(0)
 
 /** Code as it counts: without comments, empty lines and the spaces in it. */
 const bare = (code: string) => code.split('\n').map(line => line.replace(/#.*|\/\/.*/, '').replace(/\s+/g, '')).filter(Boolean)
@@ -37,14 +44,18 @@ function givesAway(input: { teach: string; files: readonly { code: string; solut
 /** What passed, so that a course sent again proves only what is new in it. A new version of a language proves all anew. */
 const proved = new Set<string>()
 const MOST_PROVED = 1000
-const provedAs = (input: { language: WorkLanguage }) => createHash('sha256').update(JSON.stringify([rulesOf(input.language).version, input])).digest('base64')
+let tellProved: (mark: string) => void = () => undefined
+/** Hears each that passed, so that another thread can know it too. */
+export const onProved = (tell: typeof tellProved) => { tellProved = tell }
+export const knowProved = (marks: readonly string[]) => marks.forEach(mark => proved.add(mark))
+const provedAs = (input: WorkTask) => createHash('sha256').update(JSON.stringify([engineOf(input).version, input])).digest('base64')
 
 export function checkWorkspace(raw: unknown): Checked<WorkspaceInput> {
   const checked = checkInput({ input: writtenWorkspace } as unknown as Kind<ReturnType<typeof writtenWorkspace.parse>, unknown>, raw)
   if (!checked.ok) return checked
   const { input } = checked
   const mark = provedAs(input)
-  const passes = (): Checked<WorkspaceInput> => ({ ok: true, input: { ...input, worked: { ran: workspaceSignature(input), on: rulesOf(input.language).version } } })
+  const passes = (): Checked<WorkspaceInput> => ({ ok: true, input: { ...input, worked: { ran: workspaceSignature(input), on: engineOf(input).version } } })
   if (proved.has(mark)) return passes()
   const task = taskOfWorkspace(input)
   const refuse = (at: string, code: keyof typeof workspaceFixes, message: string): Checked<WorkspaceInput> => {
@@ -53,7 +64,8 @@ export function checkWorkspace(raw: unknown): Checked<WorkspaceInput> {
   }
   const solved = input.files.findIndex(file => file.solution !== undefined)
   // Without the author's hints, so that it is told what really happened.
-  const run = runWorkspace({ ...task, tests: task.tests.map(({ hint, hidden, ...test }) => test) }, solvedFiles(task))
+  const runs = runsOf(task, [{ task: { ...task, tests: task.tests.map(({ hint, hidden, ...test }) => test) }, files: solvedFiles(task) }, { task, files: startFiles(task) }])
+  const run = runs(0)
   if (!run.right) {
     const at = run.tests.findIndex(test => !test.ok)
     const { note } = run
@@ -61,9 +73,10 @@ export function checkWorkspace(raw: unknown): Checked<WorkspaceInput> {
       ? `The solution does not run. ${note}`
       : `The solution does not pass tests[${at}]. ${note.replace(/^\d+ of \d+ tests pass\. /, '')}${run.tests[at]!.printed !== null ? ` It printed ${JSON.stringify(run.tests[at]!.printed)}.` : ''}`)
   }
-  if (runWorkspace(task, startFiles(task)).right) return refuse(`files[${solved}].code`, 'workspace-already-right', 'The code it starts with already passes every test, so there is nothing to write.')
+  if (runs(1).right) return refuse(`files[${solved}].code`, 'workspace-already-right', 'The code it starts with already passes every test, so there is nothing to write.')
   if (givesAway(input)) return refuse('teach', 'workspace-answer-shown', 'A code sample in "teach" is the answer itself.')
   if (proved.size >= MOST_PROVED) proved.clear()
   proved.add(mark)
+  tellProved(mark)
   return passes()
 }

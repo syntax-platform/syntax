@@ -20,6 +20,7 @@ jobs:
       website: ${{ steps.paths.outputs.website }}
       course: ${{ steps.paths.outputs.course }}
       server: ${{ steps.paths.outputs.server }}
+      image: ${{ steps.paths.outputs.image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -47,7 +48,8 @@ jobs:
           website=$(changed "${shared[@]}" src/ public/ scripts/ website/ address.ts index.html package.json package-lock.json tsconfig.json vite.config.ts vitest.config.ts .env.example)
           course=$(changed "${shared[@]}")
           server=$(changed "${shared[@]}" server/ packages/mcp/ src/site/create/aiWindow/ vite.mcp-app.config.ts scripts/install-server.mjs Dockerfile .dockerignore)
-          printf 'website=%s\ncourse=%s\nserver=%s\n' "$website" "$course" "$server" >> "$GITHUB_OUTPUT"
+          image=$(changed Dockerfile packages/course/src/work/ packages/course/src/languages/ packages/course/java/ packages/course/python-full/ scripts/prove-image-memory.mjs .github/workflows/ci.yml)
+          printf 'website=%s\ncourse=%s\nserver=%s\nimage=%s\n' "$website" "$course" "$server" "$image" >> "$GITHUB_OUTPUT"
 
   # The website's build and its tests run as two jobs side by side: neither needs the other's output.
   website-build:
@@ -149,11 +151,34 @@ jobs:
         env:
           TEST_POSTGRES: postgres://postgres@127.0.0.1:5432/postgres
 
+  # The released image with the memory the real server has: what checks lessons must never take the server down.
+  image:
+    needs: changes
+    if: needs.changes.outputs.image == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: docker build -t syntax-server .
+      - run: node scripts/prove-image-memory.mjs syntax-server postgres://postgres@127.0.0.1:5432/postgres
+
   # The one check main requires before a pull request merges. A job skipped because its files did not change counts
   # as passing; a failed or cancelled one does not.
   ci:
     name: CI
-    needs: [changes, website-build, website-test, course, server]
+    needs: [changes, website-build, website-test, course, server, image]
     if: always()
     runs-on: ubuntu-24.04
     steps:

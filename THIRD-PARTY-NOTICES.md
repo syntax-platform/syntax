@@ -198,6 +198,14 @@ We changed two of them: `library.bin` leaves out the packages that lead from Jav
 
 The sources are at the two revisions above. `packages/course/java/build.sh` fetches them and builds these files again, byte for byte.
 
+### Python's large libraries in a lesson
+
+A lesson that uses numpy, pandas or matplotlib runs in these, which `packages/course/scripts/python-full.mjs` fetches from their makers' own releases, unchanged. `packages/course/python-full/files.json` names each file, where it is from and its SHA-256. Each library's licence is inside its own file, and goes to the learner with it.
+
+- **Pyodide 314.0.8** (https://github.com/pyodide/pyodide), under the Mozilla Public License 2.0, Copyright the Pyodide contributors and Mozilla. Its source is at that address, at the tag `314.0.8`. It holds **CPython 3.14.2**, under the Python Software Foundation License 2, Copyright (c) 2001 Python Software Foundation.
+- **numpy 2.4.6**, **pandas 3.0.2**, **contourpy**, **cycler** and **kiwisolver**, under BSD 3-Clause licences. **matplotlib 3.10.8**, under the Matplotlib licence, Copyright (c) 2012- Matplotlib Development Team.
+- **fonttools**, **pyparsing**, **pytz** and **six**, under the MIT License. **Pillow**, under the MIT-CMU License. **packaging** and **python-dateutil**, under the BSD 2-Clause and 3-Clause licences, or the Apache License 2.0.
+
 ## Pictures on the website
 
 The scenes on the website are finished pixel art by these artists, kept in `website/public/art/`. All were fetched from OpenGameArt and saved again with fewer colours. The block letters and the course tiles are Syntax's own.

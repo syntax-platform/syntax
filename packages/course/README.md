@@ -32,9 +32,12 @@ To add one: write its entry, add it to `index.ts`, and give it an engine in two 
 | | What runs | What it can bring in |
 | --- | --- | --- |
 | Python | MicroPython 1.29, a small Python 3, 190 KB | its own files, `math`, `random` |
+| Python with a large library | CPython 3.14 (Pyodide 314), 6 MB to fetch, and 9 to 23 MB with its libraries, kept by the browser after the first time | the same, and `numpy`, `pandas`, `matplotlib` |
 | Java | javac of OpenJDK 25 and TeaVM 0.17, 7.5 MB, kept by the browser after the first time | its own files, `java.util` and the rest TeaVM has of `java.*` |
 
 Java here is real Java with TeaVM's own library under it. Threads take turns, `Thread.sleep` does not wait, and a number with a half may round differently in `String.format`. A program that asks uses a `Scanner` of ours.
+
+A program that brings in a library marked `large` is run by the whole language (`full` in its entry), and every other one by the small one: `engineOf` and `largeLibraries` say which. [python-full/files.json](python-full/files.json) names its files and their SHA-256, and `scripts/python-full.mjs` puts them there. Its author's solution runs in the sealed process ([src/work/sealed.ts](src/work/sealed.ts)).
 
 A saved page says which version it was proved on (`worked.on`). Moving a language to a new version means proving its pages again.
 
@@ -42,10 +45,10 @@ A saved page says which version it was proved on (`worked.on`). Moving a languag
 
 A course's code is a stranger's, and it is run on the server before the course is saved. What holds it in, for every language:
 
-- **A thread of its own** ([program.ts](src/work/program.ts)), ended from outside when it is late. A server asks through [apart.ts](src/work/apart.ts), so it goes on answering while two courses are worked out and the others wait in line. When what proves a page breaks, the page is refused as `work-not-checked`, and its author is asked to send it again.
+- **A thread of its own** ([program.ts](src/work/program.ts)), ended from outside when it is late. A server asks through [apart.ts](src/work/apart.ts), so it goes on answering while two courses are worked out, one of them at most in Java or full Python. The others wait in line, the first to ask first. Every call has its answer within 45 seconds, since an AI app hangs up after 60, and whoever hangs up leaves the line. When what proves a page breaks, or there is no time for it, the page is refused as `work-not-checked`, and its author is asked to send it again.
 - **Time.** 400 ms of work for a program and its tests, 3 seconds by the clock, and 250 ms more to stop by itself. Java has 3 seconds by the clock once it is made, and 40 seconds to be made. On a server a whole course has 4 seconds of work, and 12 by the clock. What was proved is remembered, so a course sent again proves only what is new. The command line has no limit for a whole course.
-- **Memory.** 8 MB for JavaScript, 128 MB for the thread, 768 MB for the thread with Java's compiler, which never runs what it makes.
-- **Files and network.** None. JavaScript and Python run in WebAssembly that is given no way to either. Java's compiler is shown no class that leads to JavaScript ([library.py](java/library.py)), and what it makes is handed only what a plain program needs ([engine.ts](src/languages/java/engine.ts)).
+- **Memory.** 8 MB for JavaScript, and 128 MB for the thread. Java and full Python each run in a sealed process of their own ([sealed.ts](src/work/sealed.ts), started by [seal.ts](src/work/seal.ts), where their ceilings are). A server has one such process at a time, and the next starts when the last one is gone. Where memory still ran out, Linux is asked to end that process first, which was never seen happening. `scripts/prove-image-memory.mjs` measures it all on GitHub, in the released image with 1 GB.
+- **Files and network.** None. JavaScript and Python run in WebAssembly that is given no way to either. The sealed process has no Node in reach of a program, and cannot read other files, write, start anything or use the network. Java's compiler is shown no class that leads to JavaScript ([library.py](java/library.py)), and what it makes is handed only what a plain program needs ([engine.ts](src/languages/java/engine.ts)).
 
 It is not a wall between two computers: it is as strong as WebAssembly in Node. A language that cannot be held in this way does not belong here, but on a runner of its own.
 

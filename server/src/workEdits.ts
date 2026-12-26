@@ -2,7 +2,7 @@
 // reused. A submitted "worked" is never evidence that the question has been checked.
 import { isDeepStrictEqual } from 'node:util'
 import type { CourseDoc, OpCall, Problem } from '@syntax-platform/course'
-import { workPageApart } from '@syntax-platform/course/work/apart'
+import { NOT_CHECKED, workPageApart } from '@syntax-platform/course/work/apart'
 import { WORKED_KINDS } from '@syntax-platform/course/work/kinds'
 
 type Fields = Record<string, unknown>
@@ -37,7 +37,7 @@ export async function workEdits(course: CourseDoc, calls: OpCall[], who: string)
       } else {
         const result = await workPageApart(kind, input, who)
         if (!result.ok) return {
-          error: `Check ${key}: ${result.fixes.join(' ')}`,
+          error: result.problems[0]?.code === NOT_CHECKED ? result.fixes.join(' ') : `Check ${key}: ${result.fixes.join(' ')}`,
           problems: result.problems.map(p => ({ ...p, at: p.at ? `${key}.input.${p.at}` : `${key}.input` })),
         }
         fields.input = result.input

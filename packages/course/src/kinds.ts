@@ -30,7 +30,7 @@ export type { NumberNow, RatioNow } from './kinds/ratios.js'
 
 export { drawCircuit, FOOT as CIRCUIT_FOOT, type Drawing, type Net } from './kinds/circuit.js'
 export { aimsOf, answerTo, chanceAt, circuitOf, kindOfControl, labelOf, resultsAt, meets, sayAim, sayValue, spanOf, startSetting, stopsOfControl, TRIES, type ChangeAndSeeControl, type ChangeAndSeeInput, type Setting } from './kinds/change-and-see.js'
-export { parseRule, shown, type Formula } from './kinds/formula.js'
+export { parseRule, shown, signFor, type Formula } from './kinds/formula.js'
 export { brokenClues, thingTiles, type SolveCluesAnswer, type SolveCluesInput } from './kinds/solve-clues.js'
 
 import type { Verdict, ActionCall, ActionOffer, Outcome } from './parts/core/contract.js'
@@ -63,6 +63,8 @@ export interface Question<I, A> {
   rightWords(input: I): string
   /** What this answer says. A picture above draws it once it is checked, so that a wrong one shows why. */
   says?(input: I, answer: A): Said
+  /** What stands there so far, for a picture above that is drawn as it is typed. */
+  soFar?(input: I, answer: A): Said
   /** Which of several things that were said are wrong, where the page tells the learner so. */
   missed?(input: I, answer: A): readonly SaidOne[]
   /** What a wrong answer could say, or the longest of each sort: a picture above may reply to it, and the page keeps room for that. */

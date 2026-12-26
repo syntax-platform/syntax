@@ -6,7 +6,7 @@ import type { Stopped, Tongue } from '../parts/code/run.js'
 import type { WrittenWorkspace } from '../parts/workspace/declaration.js'
 
 export interface FileNow { name: string; code: string }
-export interface Library { /** As it is brought in. */ name: string; /** What it gives, in one line. */ gives: string }
+export interface Library { /** As it is brought in. */ name: string; /** What it gives, in one line. */ gives: string; /** Megabytes of its own, and it needs the full language. */ large?: true }
 export interface Import { name: string; line: number }
 
 export interface LanguageRules {
@@ -22,6 +22,8 @@ export interface LanguageRules {
   large?: true
   /** All there is to bring in. Anything else is refused by name before it runs. */
   libraries: readonly Library[]
+  /** The same language, with everything in it, for a lesson that brings in a large library. */
+  full?: { version: string; limits: { page: number; proof: number } }
   /** What a program brings in, and where. Its own files are among them. */
   imports(code: string): Import[]
   /** What a file may be called, without its ending, and the same in words. */

@@ -8,7 +8,7 @@ import { Line, type Marked } from '../figures/line/Line'
 import { Ruler } from '../figures/Ruler'
 import { Hold } from './Hold'
 import { ruler, type Amount, type Scene } from './scenes'
-import { signFor, sumOf } from './sums'
+import { signAfter, sumOf } from './sums'
 import './scene.css'
 
 const FOLLOW: Feel = [900, 58]
@@ -47,7 +47,7 @@ function Sum({ input, results, amount, tint, tints }: { input: ChangeAndSeeInput
     <p className="sx-sum" style={tint ? { '--tint': tint } as CSSProperties : undefined} data-key={tint ? '' : undefined} data-result={amount.name}>
       <span className="sx-sum-name"><Rich text={amount.label} /></span>
       <span className="sx-sum-says">
-        {bits ? <>{bits.map((bit, i) => (bit.of ? <b key={i} style={{ color: tints[bit.of] }}>{bit.text}</b> : bit.text))} {signFor(results[amount.name], bits)} </> : null}
+        {bits ? <>{bits.map((bit, i) => (bit.of ? <b key={i} style={{ color: tints[bit.of] }}>{bit.text}</b> : bit.text))} {signAfter(bits, results[amount.name])} </> : null}
         <strong>{sayValue(results[amount.name]!, amount.unit)}</strong>
       </span>
     </p>
@@ -171,7 +171,7 @@ function Walk({ scene, input, setting, results, locked, onSet, mark }: Of<'walk'
     <div className="sx-scene" data-scene="walk" data-mark={mark}>
       <p className="sx-walk-sum" data-result={to.name}>
         <span><Rich text={to.label} /></span>
-        {bits ? <>{bits.map((bit, i) => (bit.of ? <b key={i}>{bit.text}</b> : bit.text))} {signFor(value, bits)} </> : null}<strong>{sayValue(value, to.unit)}</strong>
+        {bits ? <>{bits.map((bit, i) => (bit.of ? <b key={i}>{bit.text}</b> : bit.text))} {signAfter(bits, value)} </> : null}<strong>{sayValue(value, to.unit)}</strong>
       </p>
       <Line low={low} high={high} step={count <= 40 ? step : marks[1]! - marks[0]!} marks={[...new Set([from, ...goals])].filter(one => one !== value).map((one): Marked => ({ at: one })).concat({ at: value, look: mark === 'right' ? 'right' : mark === 'wrong' ? 'again' : 'asked', bare: true })} under={(
         <div className="sx-under">
