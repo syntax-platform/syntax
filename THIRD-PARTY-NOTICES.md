@@ -219,13 +219,17 @@ Changes: `scripts/shapes.mjs` leaves some out, trims the rest and makes them 52 
 
 The signs and everyday things that set lacks are made from [Material Design Icons](https://github.com/Templarian/MaterialDesign) by Pictogrammers (Austin Andrews and contributors), taken from the npm package `@iconify-json/mdi` 1.2.3 and licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They are the ones named in `SIGNS` in `scripts/shapes.mjs`; none is a company's logo. Changes: the same as above.
 
+## Pictures in three dimensions
+
+**three.js** (MIT) draws the rover's planet in a lesson: https://github.com/mrdoob/three.js. Copyright © 2010-2026 three.js authors. It is used as an installed package, unchanged. One picture is made with it and kept here: `src/site/lesson/parts/stage3d/room.webp` is the light of its `RoomEnvironment`, blurred by its `PMREMGenerator`.
+
 ## Tools the website is built with
 
 Astro (MIT) builds the website. It is used as an installed package and is not copied into this repository.
 
 ## The pictures behind Syntax
 
-Pixel art by the artists below, in `src/site/shell/space/art/`, downloaded from OpenGameArt on 2026-12-24. We saved it as WebP, cut single asteroids out of their sheet and cut off parts that are never seen, and we move the artists' layers; the drawings themselves are unchanged. The banners of What's New and of the website's changelog show parts of the same pictures, standing still.
+Pixel art by the artists below, in `src/site/shell/space/art/`, downloaded from OpenGameArt on 2026-12-24. We saved it as WebP, cut single asteroids out of their sheet and cut off parts that are never seen, and we move the artists' layers; the drawings themselves are unchanged. The banners of What's New and of the website's changelog show parts of the same pictures, standing still. Behind the rover's planet in a lesson (`src/site/lesson/parts/stage3d/skies.ts`, and `rover/flatMap.css` beside it) some of them hang one behind the other, made smaller, some repeated to all sides or tinted.
 
 - **Warped Space Shooter** (`star-*`) and **Space Background** (`rings-*`) by Luis Zuno, @ansimuz (https://opengameart.org/content/warped-space-shooter, https://opengameart.org/content/space-background-3), CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/).
 - **Super Dead Space Gunner Merc Redux: Space Junkyard Environment** (`giant-*`, `rock-*`) by Emcee Flesher (https://opengameart.org/content/super-dead-space-gunner-merc-redux-space-junkyard-environment), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Its stars are from art by Daniel Cook (CC BY, https://opengameart.org/content/iron-plague-nebula1bmp), its asteroids from art by Varkalandar, Hansjörg Malthaner (CC BY, https://opengameart.org/content/four-asteroids-in-four-variants), its planet from an image of Jupiter enhanced by Gabriel Fiset (CC BY, https://photojournal.jpl.nasa.gov/catalog/PIA21390) based on images provided courtesy of NASA/JPL-Caltech/SwRI/MSSS.

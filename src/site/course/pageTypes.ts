@@ -1,3 +1,4 @@
+import type { PageDoc } from '@syntax-platform/course'
 import type { ActionCall } from '@syntax-platform/course/parts'
 
 export interface PageAnswer {
@@ -50,4 +51,6 @@ export interface PageContext {
   onMarks?(marks: PageMarks | null, running: boolean): void
   /** The lesson's own button. A page that is given it has no button of its own for the same thing. */
   press?(): void
+  /** The pages of the lesson before this one, for a page that is not to look like the last of its kind. */
+  earlier?: readonly PageDoc[]
 }

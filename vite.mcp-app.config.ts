@@ -15,9 +15,20 @@ const oneFontFormat = {
   transform: (code: string, id: string) => (/katex.*\.css/.test(id) ? code.replace(/,\s*url\([^)]+\.(?:woff|ttf)\)\s*format\([^)]+\)/g, '') : undefined),
 }
 
+/** One file cannot fetch a part only when it is needed, so the card goes without what draws in three dimensions. A page
+ *  that hears no from it shows its flat picture. */
+const flatPictures = {
+  name: 'flat-pictures',
+  enforce: 'pre' as const,
+  load: (id: string) => (/\/lesson\/parts\/(?:rover\/stage\/(?:stage|life)|stage3d\/(?:sky|room))\.ts$/.test(id)
+    ? `const none = async () => { throw new Error('The card has flat pictures only.') }
+       export { none as stageOf, none as lifeOf, none as skyArt, none as roomArt }`
+    : undefined),
+}
+
 export default defineConfig({
   root: appRoot,
-  plugins: [oneFontFormat, react(), viteSingleFile()],
+  plugins: [oneFontFormat, flatPictures, react(), viteSingleFile()],
   build: {
     outDir: path.resolve(rootDir, 'dist/mcp-app'),
     emptyOutDir: true,

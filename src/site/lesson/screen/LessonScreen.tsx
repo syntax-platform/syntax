@@ -22,6 +22,7 @@ import { longestReplies, Note, noteFor, type NoteWords } from './Note'
 import { LessonStage } from './LessonStage'
 import { whenIdle } from '../../core/whenIdle'
 import { fetchCode } from '../parts/code/ahead'
+import { readyPlanet } from '../parts/rover/DriveRover'
 import type { PageContext, PageMarks, PageSide, PageTurn, PageWork } from '../../course/pageTypes'
 import { useLookBack } from '../parts/passage/LookBack'
 import { TurnFoot } from '../parts/passage/TurnFoot'
@@ -69,9 +70,10 @@ export function LessonScreen({
     const progress = deviceProgress(course.id, lessonId, pages, course.lessons.length, onNotice)
     const saved = progress.get(course.id)[lessonId]?.save
     const engine = new LessonEngine(pages, siteCourseKinds, { drawable: canDrawPage, hasNext: !!nextLesson, saved })
-    return { progress, engine, last: JSON.stringify(saved) }
+    return { progress, engine, pages, last: JSON.stringify(saved) }
   })
-  const { engine, progress: store } = player
+  // The course may be brought up to date meanwhile. The lesson goes on with the pages it began with.
+  const { engine, pages: begun, progress: store } = player
   const [reading, setReading] = useState(() => engine.read())
   /** Which of the page's hints is open, or null. */
   const [hintAt, setHintAt] = useState<number | null>(null)
@@ -198,6 +200,16 @@ export function LessonScreen({
     // Only becoming right plays it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageKey, phase])
+
+  // A planet that was never seen takes a phone seconds, so it is made ready on the page before, until that page itself
+  // is drawn ahead and makes its own.
+  const planetNext = begun[begun.findIndex(item => item.id === page?.id) + 1]?.kind === 'drive-rover' && !ready
+  useEffect(() => {
+    if (!planetNext) return
+    let stop = () => {}
+    const wait = whenIdle(() => { stop = readyPlanet() })
+    return () => { wait(); stop() }
+  }, [planetNext])
 
   // The page after this one is made while the note is read, once the note has come in. It is drawn again from the
   // lesson itself on Continue: only what was measured and laid out is kept.
@@ -378,7 +390,8 @@ export function LessonScreen({
     if (!at.page) return null
     const own = keyOf(at)
     // A page that is not the one being read changes nothing.
-    const context = pageContext(at, action => { if (keyOf(latest.current) === own) send(action) }, (live ? runs : readyRuns) || fillsLesson(at.page.kind) ? { ...hostOf(own), press: pressKey } : hostOf(own))
+    const earlier = begun.slice(0, Math.max(0, begun.findIndex(item => item.id === at.page?.id)))
+    const context = pageContext(at, action => { if (keyOf(latest.current) === own) send(action) }, { ...hostOf(own), earlier, ...((live ? runs : readyRuns) || fillsLesson(at.page.kind) ? { press: pressKey } : {}) })
     return (
       <>
         {at.repeat ? <p className="sx-sr" data-testid={live ? 'lesson-task' : undefined}>One more go at this</p> : null}

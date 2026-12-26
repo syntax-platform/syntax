@@ -429,7 +429,7 @@ const middles = results => Object.fromEntries(Object.keys(results[0]).map(name =
 
 const servers = options.at ? [] : await Promise.all([options.dist, ...(options.against ? [options.against] : [])].map(serve))
 const origins = options.at ? [options.at] : servers.map(server => `http://localhost:${server.address().port}/`)
-const browser = await chromium.launch({ channel: 'chrome' })
+const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-audio-output'] })
 const load = loadavg()[0]
 try {
   const results = origins.map(() => [])

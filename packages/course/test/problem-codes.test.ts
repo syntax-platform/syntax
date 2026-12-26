@@ -8,6 +8,7 @@ import { choosePointsFixes } from '../src/kinds/choose-points.js'
 import { fillGapsFixes } from '../src/kinds/fill-gaps.js'
 import { matchPairsFixes } from '../src/kinds/match-pairs.js'
 import { logicGatesFixes } from '../src/kinds/logic-gates.js'
+import { driveRoverFixes } from '../src/kinds/drive-rover.js'
 import { moveShapeFixes } from '../src/kinds/move-shape.js'
 import { putInOrderFixes } from '../src/kinds/put-in-order.js'
 import { plotFixes } from '../src/kinds/plot.js'
@@ -22,7 +23,7 @@ import { workPage } from '../src/work/index.js'
 import { worker } from '../src/work/keypad.js'
 import { solver } from '../src/work/solve.js'
 
-const tables = [shapeFixes, courseFixes, chooseOneFixes, chooseManyFixes, choosePointsFixes, moveShapeFixes, logicGatesFixes, matchPairsFixes, fillGapsFixes,
+const tables = [shapeFixes, courseFixes, chooseOneFixes, chooseManyFixes, choosePointsFixes, moveShapeFixes, logicGatesFixes, driveRoverFixes, matchPairsFixes, fillGapsFixes,
   putInOrderFixes, plotFixes, changeAndSeeFixes, solveCluesFixes, workedFixes, keypadFixes, tilesFixes,
   codeNoteFixes, writeCodeFixes]
 const codes = tables.flatMap(table => Object.keys(table))
@@ -79,6 +80,16 @@ it('returns a code and a fix for each broken example', () => {
   check('logic-gates-mixed', circuit({ inputs: [{ name: 'A', is: '?' }, { name: 'B', is: 0 }] }))
   check('logic-gates-impossible', circuit({ inputs: [{ name: 'A', is: '?' }, { name: 'B', is: 0 }], outputs: [{ from: 'g', is: 1 }] }))
   check('logic-gates-any-answer', circuit({ inputs: [{ name: 'A', is: '?' }, { name: 'B', is: 0 }], outputs: [{ from: 'g', is: 0 }] }))
+  const drive = (more: object) => one('drive-rover', { prompt, roads: [[[0, 0], [2, 0], [2, 2]]], start: { at: [0, 0], faces: 'east' }, goals: [[2, 0]], code: 'forward()\n___', answers: ['forward()'], ...more }).problems
+  check('rover-road-bent', drive({ roads: [[[0, 0], [2, 1]]] }))
+  check('rover-off-road', drive({ goals: [[0, 2]] }))
+  check('rover-closed-nowhere', drive({ closed: [[[0, 1], [0, 2]]] }))
+  check('rover-no-way', drive({ closed: [[[0, 0], [1, 0]]] }))
+  check('rover-program-unread', drive({ code: 'go()\n___' }))
+  check('rover-holes-differ', drive({ answers: ['forward()', 'left()'] }))
+  check('rover-hole-misplaced', drive({ code: 'forward(___)' }))
+  check('rover-program-misses', drive({ answers: ['left()'] }))
+  check('rover-any-answer', drive({ goals: [[1, 0]] }))
   check('move-shape-off-graph', one('move-shape', { ...move, moves: [{ slide: [3, 0] }] }).problems)
   check('move-shape-stays', one('move-shape', { ...move, moves: [{ turn: 180 }, { turn: 180 }] }).problems)
   check('move-shape-nothing-to-fill', one('move-shape', { ...move, moves: [{ turn: 180, given: true }] }).problems)

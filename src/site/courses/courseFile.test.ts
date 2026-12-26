@@ -30,6 +30,7 @@ it.each([
   ['one tray of words', { kind: 'fill-gaps', input: { ...gaps, extra: ['fell'] } }, true],
   ['a graph with no words of its own', { kind: 'text', before: [{ plot: line }], input: { body: 'A line.' } }, false],
   ['points to choose on a graph', { kind: 'choose-points', input: { prompt: 'Which points are left of 0?', x: axis, y: axis, points: [{ x: -2, y: 1, right: true }, { x: 2, y: 1 }, { x: 3, y: -1 }] } }, false],
+  ['a rover to drive', { kind: 'drive-rover', input: { prompt: 'Drive the rover to the star.', roads: [[[0, 0], [1, 0], [1, 1]]], start: { at: [0, 0], faces: 'east' }, goals: [[1, 1]], code: 'forward()\n___\nforward()', answers: ['left()'] } }, false],
   ['a shape to move', { kind: 'move-shape', input: { prompt: 'Bring the shape to the dashed outline.', x: axis, y: axis, shape: [[1, 1], [1, 2], [2, 1]], moves: [{ turn: 180 }] } }, false],
   ['a circuit of gates', { kind: 'logic-gates', input: { prompt: 'What comes out?', inputs: [{ name: 'A', is: 1 }, { name: 'B', is: 0 }], gates: [{ name: 'one', is: 'AND', of: ['A', 'B'] }], outputs: [{ from: 'one', is: '?' }] } }, false],
   ['a rounded answer', { kind: 'keypad', input: { prompt: 'How tall is the pole?', sameAs: '12 \\sin(35^\\circ)', form: 'rounded', to: 1, worked: { target: ['1', '2', { box: 'sin', rows: [['3', '5']] }], shown: ['1', '2', { box: 'sin', rows: [['3', '5']] }], letters: [], pad: 'calculator', extra: ['sin'] } } }, false],

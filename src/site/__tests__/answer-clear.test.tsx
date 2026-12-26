@@ -7,8 +7,9 @@ import { showAnswers } from '../lesson/screen/moves'
 
 vi.mock('../core/theme/reducedMotion', () => ({ prefersReducedMotion: () => true }))
 
-/** Pages that are read, or that stand still when the reply comes. One that fills the lesson has its reply in itself. */
-const READ = new Set(['text', 'passage', 'read-code', 'explain-program'])
+/** Pages that are read, or that stand still when the reply comes. A rover's planet stays in sight, where its drive ends.
+ *  One that fills the lesson has its reply in itself. */
+const READ = new Set(['text', 'passage', 'read-code', 'explain-program', 'drive-rover'])
 
 describe('what was answered, once the reply covers it', () => {
   afterEach(() => { cleanup(); vi.restoreAllMocks() })

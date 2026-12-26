@@ -272,8 +272,11 @@ describe('the three new questions', () => {
     const second = document.querySelectorAll<HTMLElement>('[data-tile]')[1]!
     second.focus()
     fireEvent.click(second)
-    expect(document.activeElement).toBe(document.body)
+    // The tray keeps the keyboard's place, and the next Enter is Check.
+    expect(document.activeElement).toBe(document.querySelector('.sx-tiles-tray'))
     expect(screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')).toBeFalsy()
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
+    expect(screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')).toBeTruthy()
     unmount()
     localStorage.clear()
     const steps = lesson([{ id: 'q', kind: 'put-in-order', input: order }])

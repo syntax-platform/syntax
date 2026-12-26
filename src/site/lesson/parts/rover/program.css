@@ -1,0 +1,97 @@
+/* A program of solid blocks, in a window of its own. */
+.sx-prog-page { --block: 44px; --near: 6px; --in: 20px; --answer: 62px; --numbers: 26px; --u: 16px; --bend: 11px;
+  --ground: #f1f3f7; --ground-edge: #dfe3ea; --given: #fff; --given-edge: #dde1e9; --well: #e3e7ee; --well-edge: #aab2c1; --quiet: #5b6474; --lit: #1b2030;
+  --move: #2f5bff; --move-side: #1c3bb8; --test: #7a3ff2; --test-side: #5423b5;
+  --tok-word: #7a2fc4; --tok-text: #0f6b4a; --tok-number: #a8480b; --tok-name: #1a50d8; --tok-quiet: #646b78; --tok-sign: #5a6170; }
+:root[data-theme='dark'] .sx-prog-page { --ground: #191b21; --ground-edge: #2a2d36; --given: #272a33; --given-edge: #343844; --well: #111318; --well-edge: #515869; --quiet: #a2a9b8; --lit: #fff;
+  --move: #3a66ff; --move-side: #203fbd; --test: #8650f5; --test-side: #5a2bbd;
+  --tok-word: #c79bff; --tok-text: #7fd6a8; --tok-number: #f3a970; --tok-name: #8fb1ff; --tok-quiet: #949ba9; --tok-sign: #a5acb9; }
+
+.sx-prog, .sx-prog-page.sx-prog-page .sx-tiles-tray { box-sizing: border-box; border: 2px solid var(--ground-edge); border-radius: 16px; background: var(--ground); }
+.sx-prog { container-type: inline-size; position: relative; display: flex; flex-direction: column; padding: calc(9px - var(--near) / 2) 9px calc(9px - var(--near) / 2) 0; font: 600 var(--u)/1.2 var(--mono); font-variant-ligatures: none; color: var(--ink); transition: border-color .2s; }
+.sx-prog-page [data-mark='right'] .sx-prog { border-color: var(--good); }
+.sx-prog-page [data-mark='wrong'] .sx-prog { border-color: var(--wrong); }
+
+.sx-prog-line { position: relative; display: flex; align-items: center; min-height: calc(var(--block) + var(--near)); }
+.sx-prog-number { flex: none; display: grid; place-items: center; width: var(--numbers); padding-left: 2px; font-size: 13px; font-weight: 600; color: var(--quiet); user-select: none; }
+/* What belongs to a line hangs on a rail under it. */
+.sx-prog-in { align-self: stretch; flex: none; width: var(--in); }
+.sx-prog-in::before { content: ''; display: block; width: 4px; height: 100%; margin-left: 7px; border-radius: 0; background: var(--given-edge); }
+
+/* Given: flat, and it cannot be picked up. */
+.sx-given { flex: 1; min-width: 0; min-height: var(--block); box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; padding: 3px 12px; border: 2px solid var(--given-edge); border-radius: var(--bend); background: var(--given); font: inherit; white-space: pre-wrap; }
+.sx-block-sign { flex: none; width: 1.3em; height: 1.3em; margin-right: .5em; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.sx-block-sign [data-full] { fill: currentColor; stroke: none; }
+.sx-given > .sx-block-sign { color: var(--quiet); }
+
+/* A solid piece, the same in the tray, in the hand and in the program. All of it lies inside its own edge, so it can grow. */
+.sx-prog-page.sx-prog-page .sx-block { --side: var(--move-side); box-sizing: border-box; justify-content: flex-start; min-width: 0; height: var(--block); padding: 0 13px 3px 10px; border: 0; border-radius: var(--bend); background: var(--move); box-shadow: inset 0 -4px 0 var(--side), inset 0 1.5px 0 rgb(255 255 255 / .28); color: #fff; font: 600 var(--u)/1 var(--mono); transition: background-color .12s, opacity .2s; }
+.sx-prog-page.sx-prog-page .sx-block[data-is='condition'] { --side: var(--test-side); background: var(--test); }
+.sx-prog-page.sx-prog-page .sx-tile, .sx-prog-page.sx-prog-page .sx-space { border-radius: var(--bend); font: inherit; }
+
+/* A condition's well is as wide as the longest that goes in, so nothing in its line moves. A long one takes two rows. */
+.sx-prog-page.sx-prog-page .sx-block[data-is='condition'] { height: auto; min-height: var(--block); padding-block: 5px 8px; line-height: 1.25; text-align: left; white-space: normal; }
+.sx-prog-page.sx-prog-page .sx-space:not([data-whole]) { max-width: 100%; }
+.sx-given > span { white-space: pre; }
+.sx-prog-page.sx-prog-page .sx-space:not([data-whole]) > .sx-block { min-width: 100%; }
+/* A well. The next block to be pressed goes into the lit one. */
+.sx-prog-page.sx-prog-page .sx-space { flex: 1; min-width: 0; }
+.sx-prog-page.sx-prog-page .sx-space:not([data-whole]) { flex: none; margin: 0 1px; --block: calc(var(--line) - 10px); }
+.sx-prog-page.sx-prog-page .sx-space::before { box-sizing: border-box; min-width: 0; height: var(--block); border: 2px dashed var(--well-edge); border-radius: var(--bend); background: var(--well); box-shadow: inset 0 3px 0 rgb(20 28 50 / .07); transition: border-color .15s, background-color .15s; }
+.sx-prog-page.sx-prog-page .sx-space:not([data-whole])::before { height: auto; min-height: var(--block); min-width: min(calc(var(--long, 12) * 1ch + 1.8em + 23px), calc(100cqi - 170px)); }
+.sx-prog-page.sx-prog-page .sx-space[data-next]::before { border: 2px solid var(--move); background: color-mix(in srgb, var(--move) 14%, var(--well)); }
+.sx-prog-page.sx-prog-page .sx-space[data-is='condition'][data-next]::before { border-color: var(--test); background: color-mix(in srgb, var(--test) 14%, var(--well)); }
+.sx-prog-page.sx-prog-page .sx-space::after { content: ''; position: absolute; inset: -4px 0; }
+/* The well stays under the block on its way into it, and is just covered once it lies there. */
+.sx-prog-page.sx-prog-page .sx-space[data-holds]::before { visibility: visible; margin: 1px; height: calc(var(--block) - 2px); }
+.sx-prog-page.sx-prog-page .sx-space[data-holds]:not([data-whole])::before { height: auto; min-height: 0; }
+/* While one is carried, every well that would take it opens, and the one under it shows it lying there. */
+.sx-prog-page [data-carrying] .sx-space:not([data-holds])::before { border: 2px dashed var(--move); }
+.sx-prog-page.sx-prog-page .sx-space[data-over]::before { transform: none; }
+.sx-prog-page.sx-prog-page .sx-space[data-over] > .sx-tile-face[data-live] { opacity: 1; }
+.sx-prog-page.sx-prog-page .sx-space > .sx-block-shade { opacity: .45; z-index: 1; }
+.sx-prog-page.sx-prog-page .sx-space[data-over]:has(> .sx-block-shade) > .sx-tile-face[data-live]:not(.sx-block-shade) { opacity: 0; }
+
+.sx-prog-page.sx-prog-page .sx-tiles-tray { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 9px; min-height: calc(var(--block) + 20px); padding: 8px; }
+.sx-prog-page.sx-prog-page .sx-tiles-tray:has(> .sx-tiles-own) { display: grid; }
+.sx-prog-page.sx-prog-page .sx-tiles-own { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: inherit; min-width: 0; }
+.sx-prog-page.sx-prog-page .sx-tiles-tray .sx-tile { position: relative; margin: 0; }
+.sx-prog-page.sx-prog-page .sx-tiles-tray .sx-tile::after { content: ''; position: absolute; inset: -6px -4px; }
+.sx-prog-page.sx-prog-page .sx-tile:active:not(:disabled) > .sx-block, .sx-prog-page.sx-prog-page .sx-space[data-holds]:active:not(:disabled) > .sx-block { transform: translateY(2px); clip-path: inset(0 0 2px 0 round var(--bend)); }
+.sx-prog-page.sx-prog-page .sx-tile-carried > .sx-block { clip-path: none; box-shadow: inset 0 -4px 0 var(--side), inset 0 1.5px 0 rgb(255 255 255 / .28), 0 14px 26px rgb(8 12 30 / .38); animation: sx-block-up .16s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes sx-block-up { from { transform: none; } to { transform: scale(1.06) rotate(-1.5deg); } }
+@media (hover: hover) {
+  .sx-prog-page.sx-prog-page .sx-tile:hover:not(:disabled) > .sx-block, .sx-prog-page.sx-prog-page .sx-space[data-holds]:hover:not(:disabled) > .sx-block { background: color-mix(in srgb, var(--move) 86%, #fff); }
+  .sx-prog-page.sx-prog-page .sx-tile:hover:not(:disabled) > .sx-block[data-is='condition'], .sx-prog-page.sx-prog-page .sx-space[data-holds]:hover:not(:disabled) > .sx-block[data-is='condition'] { background: color-mix(in srgb, var(--test) 86%, #fff); }
+}
+.sx-prog-page :is(.sx-tile, .sx-space):focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+/* Checked, the tray rests. What is in the program keeps its colour. */
+.sx-prog-page.sx-prog-page .sx-tile:disabled > .sx-block { background: color-mix(in srgb, var(--quiet) 26%, var(--ground)); box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--quiet) 40%, var(--ground)); color: var(--quiet); }
+
+/* The line it is at. The others step back while it drives. */
+.sx-prog-number i { width: 13px; height: 16px; background: var(--lit); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+[data-driving] > .sx-prog > .sx-prog-line:not([data-lit]) > :is(.sx-given, .sx-space) { opacity: .5; }
+.sx-prog-line > :is(.sx-given, .sx-space) { transition: opacity .15s; }
+.sx-prog-line[data-lit] > .sx-given { border-color: var(--lit); }
+.sx-prog-line[data-lit] > .sx-space > .sx-block { outline: 2.5px solid var(--lit); outline-offset: 1.5px; }
+[data-mark='wrong'] > .sx-prog { --lit: var(--wrong); }
+[data-mark='right'] .sx-prog-number { color: var(--good); }
+
+/* A line that asks something keeps a place of its own for what it says, from the start. */
+.sx-given[data-asks] { padding-right: calc(var(--answer) + 16px); }
+.sx-prog-said { position: absolute; box-sizing: border-box; width: var(--answer); text-align: center; right: 10px; top: 50%; transform: translateY(-50%); padding: 0; border-radius: 7px; background: #ffd9d2; color: #8a1f0c; font-size: 14px; line-height: 26px; }
+.sx-prog-said[data-yes] { background: #c9f2d9; color: #0b5a31; }
+
+@media (max-width: 639px) {
+  .sx-prog-page { --block: var(--lesson-block); --line: var(--block); --u: 15px; }
+  .sx-prog-page { --answer: 44px; }
+  .sx-given[data-asks] { padding-right: calc(var(--answer) + 8px); }
+  .sx-prog-said { right: 6px; border-radius: 6px; font-size: 12.5px; line-height: 21px; }
+  /* Three commands stand in one row. */
+  .sx-prog-page.sx-prog-page .sx-tiles-tray { gap: 7px; }
+  .sx-prog-page.sx-prog-page .sx-tiles-tray .sx-block { padding-inline: 8px 10px; }
+  .sx-prog-page.sx-prog-page .sx-tiles-tray .sx-block-sign { margin-right: .35em; }
+}
+@media (max-width: 399px) { .sx-prog-page.sx-prog-page .sx-space:not([data-whole]) .sx-block-sign { display: none; } .sx-prog-page.sx-prog-page .sx-space:not([data-whole])::before { min-width: min(calc(var(--long, 12) * 1ch + 23px), calc(100cqi - 170px)); } .sx-prog-page { --u: 14px; --in: 16px; } .sx-prog-page.sx-prog-page .sx-tiles-tray { gap: 5px; } .sx-prog-page.sx-prog-page .sx-tiles-tray .sx-block { padding-inline: 6px 7px; } .sx-prog-page.sx-prog-page .sx-tiles-tray .sx-block-sign { margin-right: .25em; } }
+@media (min-width: 640px) { .sx-prog-page { --block: 46px; --line: var(--block); --near: 8px; --in: 28px; --numbers: 34px; --u: 18px; --bend: 12px; } .sx-prog { padding-right: 11px; padding-block: 8px; } .sx-prog-page.sx-prog-page .sx-tiles-tray { gap: 12px; padding: 12px; } .sx-prog-page.sx-prog-page .sx-block { padding-inline: 13px 17px; } }
+@media (prefers-reduced-motion: reduce) { .sx-prog-page.sx-prog-page .sx-tile-carried > .sx-block { animation: none; } }
