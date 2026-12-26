@@ -28,6 +28,8 @@
 :is(.sx-key-tile, .sx-solid) .sx-code { --beside: 0px; padding: 0; background: none; font-weight: 600; }
 .sx-code[data-short] { white-space: nowrap; }
 .sx-maths .katex { font-size: 1.2em; }
+/* Unseen lines of a root or a fraction reach over their own button, and would take the press meant for the one above. */
+button .sx-maths { pointer-events: none; }
 /* A letter in an answer stands on a colour of its own. */
 .sx-letter { --face: color-mix(in srgb, var(--sx-ink) 12%, transparent); padding: 0.06em 0.16em; border-radius: 3px; background: var(--face); }
 .sx-letter[data-letter='x'] { --face: color-mix(in srgb, #2f63f5 26%, transparent); }
