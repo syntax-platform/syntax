@@ -5,8 +5,9 @@
 //
 // With PLAY_ACCOUNT it signs in, answers a page of an official course wrong and then right, sees the server save it,
 // reloads, and finds its place kept. The account is one of Clerk's test addresses, whose code is always the same and
-// sends no mail. Without one it only sees that the front door opens: Beta and Stable hold people's real work, so no
-// robot has an account there. Dev is signed in already. On a failure it leaves pictures in play-failed/.
+// sends no mail, and everything on it is deleted before each play. Dev is signed in already, and is emptied too.
+// Without an account it only sees that the front door opens: Beta and Stable hold people's real work, so no robot has
+// an account there. On a failure it leaves pictures in play-failed/.
 import { mkdirSync, readFileSync } from 'node:fs'
 import * as engines from 'playwright-core'
 
@@ -16,6 +17,11 @@ const only = process.env.PLAY_ONLY
 const PLACES = [['chromium', 1440, 900], ['webkit', 390, 844], ['firefox', 1440, 900]]
 if (!address) {
   console.error('Say which address to play: node scripts/play.mjs https://alpha.syntax1.one')
+  process.exit(2)
+}
+
+if (account && !account.includes('+clerk_test@')) {
+  console.error('PLAY_ACCOUNT must be a test address with +clerk_test in it: the robot deletes everything on it.')
   process.exit(2)
 }
 
@@ -43,21 +49,26 @@ async function choose(page, id) {
   await page.getByRole('button', { name: 'Check', exact: true }).click()
 }
 
-/** Pressing a lesson on the course's page also adds the course the first time. Later the robot has played it, so it starts it over. */
+/** Starts as a new person: whatever the last play left on the account is deleted, the way a person does it. */
+async function startAfresh(page) {
+  await page.goto(`${address}/profile/account`, { waitUntil: 'commit' })
+  await page.getByTestId('profile-delete-account-data').click()
+  const deleted = page.waitForResponse(answer => answer.url().includes('/api/') && answer.request().method() === 'DELETE' && answer.ok())
+  await page.getByTestId('delete-account-data-dialog').getByRole('button', { name: 'Delete Account Data' }).click()
+  await deleted
+  await page.getByTestId('delete-account-data-dialog').waitFor({ state: 'hidden' })
+}
+
+/** Pressing a lesson on the course's page also adds the course. */
 async function openLesson(page) {
   await page.goto(`${address}/course/${course.id}`, { waitUntil: 'commit' })
   await page.getByRole('link', { name: lesson.name }).click()
   await lessonPage(page).waitFor()
-  await page.getByTestId('lesson-menu').click()
-  const again = page.getByTestId('lesson-menu-restart')
-  if (await again.isEnabled()) {
-    await again.click()
-    await page.getByTestId('lesson-restart').getByRole('button', { name: 'Start Over' }).click()
-  } else await page.keyboard.press('Escape')
   await atPage(page, 1)
 }
 
 async function playLesson(page) {
+  await startAfresh(page)
   await openLesson(page)
   const wrong = first.input.choices.find(choice => choice.hint)
   await choose(page, wrong.id)
@@ -77,17 +88,18 @@ async function play(engine, width, height) {
   const page = await browser.newPage({ viewport: { width, height } })
   page.setDefaultTimeout(60_000)
   const broken = []
-  page.on('pageerror', error => broken.push(String(error)))
-  const signedIn = /^http:/.test(address)
+  // A browser says this when it puts off a measurement to the next frame. Nothing broke.
+  page.on('pageerror', error => { if (!String(error).includes('ResizeObserver loop')) broken.push(String(error)) })
+  const dev = !account && /^http:/.test(address)
   try {
     if (account) await signIn(page)
-    if (account || signedIn) await playLesson(page)
+    if (account || dev) await playLesson(page)
     else {
       await page.goto(`${address}/`, { waitUntil: 'commit' })
       await page.locator('input[name="identifier"]').waitFor()
     }
     if (broken.length) throw new Error('The page threw an error.')
-    console.log(`${engine}: ${account || signedIn ? 'played a lesson, and its place was kept' : 'the front door opens'}.`)
+    console.log(`${engine}: ${account || dev ? 'played a lesson, and its place was kept' : 'the front door opens'}.`)
     return true
   } catch (error) {
     mkdirSync('play-failed', { recursive: true })
