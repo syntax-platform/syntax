@@ -40,6 +40,7 @@ const UNSAVED = ['take-hold', 'run-code', 'choose-points', 'move-shape', 'logic-
 type Graph = Extract<PageContent, { plot: unknown }>['plot']
 const drawnLater = ({ curves = [] }: Partial<Pick<Graph, 'curves'>>) => curves.some(curve => curve.after)
 const unsaved = ({ kind, before = [], input }: PageDoc) => UNSAVED.includes(kind)
+  || (kind === 'keypad' && (input as { form?: string }).form === 'rounded')
   || (kind === 'fill-gaps' && 'instead' in (input as object)) || (kind === 'plot' && drawnLater(input as Graph))
   || (kind === 'choose-one' && (input as ChooseOneInput).choices.some(choice => choice.shows))
   || before.some(item => ('figure' in item && ['drawing', 'number-line'].includes(item.figure.type)) || ('plot' in item && (!!item.answer || !item.plot.prompt || drawnLater(item.plot))))

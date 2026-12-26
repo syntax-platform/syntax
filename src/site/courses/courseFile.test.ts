@@ -31,6 +31,7 @@ it.each([
   ['points to choose on a graph', { kind: 'choose-points', input: { prompt: 'Which points are left of 0?', x: axis, y: axis, points: [{ x: -2, y: 1, right: true }, { x: 2, y: 1 }, { x: 3, y: -1 }] } }, false],
   ['a shape to move', { kind: 'move-shape', input: { prompt: 'Bring the shape to the dashed outline.', x: axis, y: axis, shape: [[1, 1], [1, 2], [2, 1]], moves: [{ turn: 180 }] } }, false],
   ['a circuit of gates', { kind: 'logic-gates', input: { prompt: 'What comes out?', inputs: [{ name: 'A', is: 1 }, { name: 'B', is: 0 }], gates: [{ name: 'one', is: 'AND', of: ['A', 'B'] }], outputs: [{ from: 'one', is: '?' }] } }, false],
+  ['a rounded answer', { kind: 'keypad', input: { prompt: 'How tall is the pole?', sameAs: '12 \\sin(35^\\circ)', form: 'rounded', to: 1, worked: { target: ['1', '2', { box: 'sin', rows: [['3', '5']] }], shown: ['1', '2', { box: 'sin', rows: [['3', '5']] }], letters: [], pad: 'calculator', extra: ['sin'] } } }, false],
   ['a graph as it was', { kind: 'text', before: [{ plot: { ...line, prompt: 'Look at it.' } }], input: { body: 'A line.' } }, true],
 ])('adds only what the server everyone has can save: %s', (_, page, saved) => {
   expect(readAddedCourse({ ...file(''), lessons: [{ id: 'one', name: 'One', pages: [{ id: 'q', ...page }] }] })).toMatchObject(saved ? { ok: true } : { ok: false, errors: ['This course needs a newer Syntax server to be saved.'] })
