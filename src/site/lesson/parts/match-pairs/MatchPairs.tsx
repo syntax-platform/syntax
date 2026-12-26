@@ -9,7 +9,6 @@ import { shuffled, type MatchPairsInput, type PageDoc } from '@syntax-platform/c
 import type { PageContext } from '../../../course/pageTypes'
 import type { TileLook } from '../core/AnswerTile'
 import { canScroll, useDrag } from '../core/drag'
-import { drawn } from '../core/AnswerTile'
 import { stacked } from '../core/fractions'
 import { useGlad } from '../core/glad'
 import { OpenAnswer, useLongAnswers } from '../core/LongAnswers'
@@ -19,6 +18,7 @@ import { useSlide } from '../core/slide'
 import { plain, spoken } from '@syntax-platform/course/parts/core/text'
 import { seedOf } from '../questions/seed'
 import { useHeldPiece, type Point } from './hand'
+import '../choose-many/pieces.css'
 import './match-pairs.css'
 
 type Side = 'left' | 'right'
@@ -31,8 +31,8 @@ const REACH = 48
 const HOLD = 20
 /** The lines a piece may have before it is cut. */
 const LINES = { phone: 4, desk: 3 }
-/** The two edges of a joined pair are drawn as one line. */
-const SEAM = 2
+/** How far a joined piece lies over its partner, so no light shows between them. */
+const SEAM = 1
 const same = (a: End | null, b: End | null) => a?.side === b?.side && a?.id === b?.id
 
 /** The right sides, each joined one opposite its partner. */
@@ -236,7 +236,6 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
   })
 
   const wide = input.pairs.some(pair => Math.max(plain(pair.left).length, plain(pair.right).length) > 60)
-  const letters = Math.max(1, ...input.pairs.flatMap(pair => [drawn(pair.left).length, drawn(pair.right).length]))
   const glad = useGlad(evaluation === 'correct')
   const reaching = held ?? armed
   const tile = (end: End, row: number) => {
@@ -249,7 +248,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
     return (
       <div
         key={end.id}
-        className="sx-match-side sx-key-tile"
+        className="sx-match-side sx-solid"
         style={{ gridColumn: end.side === 'left' ? 1 : 2, gridRow: row + 1, '--row': row } as CSSProperties}
         data-side={end.side}
         data-id={end.id}
@@ -264,6 +263,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
         aria-disabled={done || undefined}
         onPointerDown={event => start(event, end)}
       >
+        <span className="sx-match-bit" aria-hidden="true" />
         <button
           type="button"
           className="sx-match-press"
@@ -286,7 +286,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
   return (
     <div className="sx-match sx-lesson-group" data-testid="page-match-pairs">
       <Question text={input.prompt} />
-      <div className="sx-match-grid sx-part" ref={grid} data-wide={wide || undefined} data-short={letters <= 20 || undefined} style={{ ...glad, '--letters': letters } as CSSProperties} data-holding={held ? '' : undefined} onKeyDown={onKeyDown}>
+      <div className="sx-match-grid sx-part" ref={grid} data-wide={wide || undefined} style={glad} data-holding={held ? '' : undefined} onKeyDown={onKeyDown}>
         <div className="sx-match-col" role="group" aria-label="Left side">{order.left.map((id, row) => tile({ side: 'left', id }, row))}</div>
         <div className="sx-match-col" role="group" aria-label="Right side">{order.right.map((id, row) => tile({ side: 'right', id }, row))}</div>
       </div>

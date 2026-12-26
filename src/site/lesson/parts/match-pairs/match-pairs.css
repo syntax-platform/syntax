@@ -1,5 +1,5 @@
-/* Two columns of pieces, all one size. A left piece has a socket and a right one a knob that fills it, drawn with the
-   tile's own line, face and side. Joined, each comes in by half the gap, so the pair is one block on the middle line. */
+/* Two columns of solid pieces, all one size. A left piece has a socket and a right one a knob that fills it, drawn with the
+   piece's own line, face and side. Joined, each comes in by half the gap, so the pair is one block on the middle line. */
 
 .sx-match-grid {
   --gap: 72px;
@@ -17,11 +17,18 @@
 .sx-match-col { display: contents; }
 
 /* On a page that scrolls, a sideways swipe on a piece picks it up and an up or down one still scrolls. */
-.sx-match-side.sx-key-tile {
+.sx-lesson-page .sx-match-side.sx-solid {
+  --low: 5px; --press: 3px; --pad: 26px;
   left: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  min-width: 0;
+  min-height: var(--lesson-tall);
+  padding: var(--lesson-room) var(--pad) calc(var(--lesson-room) + var(--low));
+  font: 500 var(--words)/1.36 var(--sx-font-sans);
+  text-align: center;
+  white-space: normal;
   overflow-wrap: break-word;
   touch-action: pan-y;
   -webkit-touch-callout: none;
@@ -29,73 +36,58 @@
 .sx-match-words { display: block; min-width: 0; text-wrap: balance; }
 /* The whole piece is the button, and what is over it is pressed by itself. */
 .sx-match-press { min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-align: inherit; cursor: inherit; }
-.sx-match-press::after { content: ''; position: absolute; inset: -2px; }
+.sx-match-press::after { content: ''; position: absolute; inset: 0; }
 .sx-match-press:focus-visible { outline: none; }
-.sx-match-side.sx-key-tile:has(> .sx-match-press:focus-visible) { outline: 2px solid var(--sx-accent); outline-offset: 3px; z-index: 4; }
-.sx-match-side.sx-key-tile[data-cut] { justify-content: flex-start; align-items: flex-start; padding-bottom: 40px; text-align: left; }
+.sx-match-side:has(> .sx-match-press:focus-visible) { outline: 3px solid var(--sx-accent); outline-offset: 3px; z-index: 4; }
+.sx-lesson-page .sx-match-side.sx-solid[data-cut] { justify-content: flex-start; align-items: flex-start; padding-bottom: 42px; text-align: left; }
 .sx-match-side[data-cut] .sx-match-words { text-wrap: wrap; }
-.sx-match-side > .sx-answer-open { z-index: 1; right: 2px; bottom: 0; }
-.sx-match-side.sx-key-tile:has(> .sx-answer-open:active) { transform: none; box-shadow: 0 3px 0 var(--tile-side); }
+.sx-match-side > .sx-answer-open { z-index: 1; right: 2px; bottom: 3px; }
 .sx-match-side:not([aria-disabled='true']) { cursor: grab; }
 .sx-match-grid[data-holding], .sx-match-grid[data-holding] * { cursor: grabbing; }
 
-/* The socket and the knob. */
-.sx-match-side::before {
-  content: '';
-  box-sizing: border-box;
-  position: absolute;
-  top: calc(50% - var(--bit) / 2);
-  width: calc(var(--deep) + 2px);
-  height: var(--bit);
-  border: 2px solid var(--tile-line);
-  border-right: 0;
-  border-radius: 99px 0 0 99px;
-}
-:where(.sx-match-side)[data-side='left']::before { right: -2px; background: var(--sx-bg); }
-:where(.sx-match-side)[data-side='right']::before { left: calc(-2px - var(--deep)); background: var(--tile-face); box-shadow: 0 2px 0 var(--tile-side); }
+/* The socket and the knob, half way up the face. */
+.sx-match-bit { position: absolute; box-sizing: border-box; top: calc(50% - (var(--low) + var(--bit)) / 2); width: calc(var(--deep) + 2px); height: var(--bit); border: 2px solid var(--rim); border-right: 0; border-radius: 99px 0 0 99px; }
+[data-side='left'] > .sx-match-bit { right: 0; background: var(--sx-bg); box-shadow: inset 0 3px 0 var(--edge-side); }
+[data-side='right'] > .sx-match-bit { left: calc(var(--deep) * -1); background: var(--face); box-shadow: 0 3px 0 var(--edge-side); }
 
+/* Joined, the two faces are one block, with a thin line where they meet. */
+.sx-match-side { --seam: rgb(255 255 255 / .5); }
+.sx-match-side[data-look='again'] { --seam: rgb(42 30 0 / .35); }
 .sx-match-side[data-joined] { z-index: 1; }
-:where(.sx-match-side)[data-side='left'][data-joined] { left: calc(var(--gap) / 2 + 1px); border-radius: 14px 0 0 14px; }
-:where(.sx-match-side)[data-side='right'][data-joined] { left: calc(var(--gap) / -2 - 1px); border-radius: 0 14px 14px 0; z-index: 2; }
-
+.sx-lesson-page [data-side='left'].sx-solid[data-joined] { left: calc(var(--gap) / 2); }
+.sx-lesson-page [data-side='right'].sx-solid[data-joined] { left: calc(var(--gap) / -2 - 1px); z-index: 2; }
+[data-side='left'][data-joined].sx-solid::before, [data-side='left'][data-joined].sx-solid::after { border-radius: var(--bend) 0 0 var(--bend); }
+[data-side='right'][data-joined].sx-solid::before, [data-side='right'][data-joined].sx-solid::after { border-radius: 0 var(--bend) var(--bend) 0; }
+[data-side='right'][data-joined]:not([data-held]).sx-solid::before { box-shadow: inset 2px 0 0 var(--seam), inset 0 2px 0 var(--shine); }
+[data-side='right'][data-joined]:not([data-held]) > .sx-match-bit { border-color: var(--seam); box-shadow: none; }
 /* Filled, the socket is not drawn: the knob in it is. */
-:where(.sx-match-side)[data-side='left'][data-joined]:not([data-apart])::before { opacity: 0; }
-:where(.sx-match-side)[data-side='right'][data-joined]:not([data-held])::before { box-shadow: none; }
+[data-side='left'][data-joined]:not([data-apart]) > .sx-match-bit { opacity: 0; }
 
 /* What the piece in the hand, or the chosen one, can go to. */
-.sx-match-side[data-aim]:not([data-look])::before { border-color: var(--sx-accent); }
-:where(.sx-match-side)[data-side='right'][data-aim]:not([data-look])::before { background: var(--sx-pick-tint); }
-.sx-match-side.sx-key-tile[data-held] { z-index: 5; box-shadow: 0 3px 0 var(--tile-side), 0 20px 34px -8px rgba(17, 19, 24, 0.32); transition: box-shadow 160ms ease; }
-:root[data-theme='dark'] .sx-match-side.sx-key-tile[data-held] { box-shadow: 0 3px 0 var(--tile-side), 0 20px 34px -4px rgba(0, 0, 0, 0.75); }
+.sx-match-side[data-aim]:not([data-look]) { --rim: var(--on); }
+.sx-lesson-page .sx-match-side.sx-solid[data-held] { z-index: 5; box-shadow: 0 20px 34px -8px rgb(17 19 24 / .34); transition: box-shadow 160ms ease; }
+:root[data-theme='dark'] .sx-lesson-page .sx-match-side.sx-solid[data-held] { box-shadow: 0 20px 34px -4px rgb(0 0 0 / .75); }
 
-/* One sign for each pair, on the joint. */
-.sx-match-side > .sx-key-mark { z-index: 1; left: calc(var(--deep) / -2 - 14px); right: auto; top: calc(50% - 13px); box-shadow: 0 0 0 4px var(--tile-face); }
+/* One sign for each pair, in the knob that joins it. */
+.sx-lesson-page .sx-match-side.sx-solid > .sx-key-mark { z-index: 1; left: calc(1px - var(--deep) / 2 - .5em); right: auto; }
+/* In the dark the pieces are calmer than the question over them, as in choose one. */
+:root[data-theme='dark'] .sx-match > .sx-match-grid { --rest: #363b48; --under: #20242d; --line: #4b5263; }
 
+/* Long words use the width there is before they use more height. */
 @media (min-width: 640px) {
-  .sx-match-side.sx-key-tile { padding-inline: 26px; }
-  /* Short words are as large as the longest lets them be on one line. */
-  .sx-match-grid[data-short] > .sx-match-side.sx-key-tile { font-size: clamp(var(--words), calc(((var(--lesson-w) - var(--gap)) / 2 - 56px) / (var(--letters) * 0.62)), var(--say)); line-height: 1.2; }
-  /* Long ones use the width there is before they use more height. */
   .sx-match-grid[data-wide] { --lesson-near: 10px; --across: min(1040px, 100vw - 140px); width: var(--across); margin-inline: calc((100% - var(--across)) / 2); }
-  .sx-match-grid[data-wide] > .sx-match-side.sx-key-tile { padding-block: 9px; }
-  .sx-match-grid[data-wide] > .sx-match-side.sx-key-tile[data-cut] { align-items: center; padding-right: 54px; }
 }
 
 /* Right: the two halves draw apart a little and click together, one pair after the other. */
-.sx-match-side.sx-key-tile[data-joined][data-look='right'] { animation: sx-match-click 250ms calc(var(--row, 0) * 30ms) ease-in-out; }
-:where(.sx-match-side)[data-side='left'] { --out: -1; }
-:where(.sx-match-side)[data-side='right'] { --out: 1; }
+.sx-lesson-page .sx-match-side.sx-solid[data-joined][data-look='right'] { animation: sx-match-click 250ms calc(var(--row, 0) * 30ms) ease-in-out; }
+[data-side='left'].sx-match-side { --out: -1; }
+[data-side='right'].sx-match-side { --out: 1; }
 @keyframes sx-match-click {
   45% { transform: translateX(calc(7px * var(--out) * var(--glad, 1))); animation-timing-function: ease-in; }
   78% { transform: translateX(calc(-1px * var(--out) * var(--glad, 1))); }
 }
-/* Five pairs still stand on one screen. */
-@media (min-width: 640px) {
-  .sx-match-grid:has(> :nth-child(10)) { --lesson-near: 8px; }
-  .sx-match-grid:has(> :nth-child(10)) > .sx-match-side.sx-key-tile:not([data-cut]) { padding-block: 9px; }
-}
 @media (max-width: 639px) {
   .sx-match-grid { --gap: 32px; --bit: 26px; --deep: 13px; }
-  .sx-match-side.sx-key-tile { padding-inline: 10px; }
-  [data-side="left"].sx-key-tile { padding-right: 18px; }
+  .sx-lesson-page .sx-match-side.sx-solid { --pad: 12px; }
+  .sx-lesson-page [data-side='left'].sx-match-side.sx-solid { padding-right: 20px; }
 }
