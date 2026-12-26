@@ -12,10 +12,11 @@
 //   screen reader      the slot says what it holds in words; each key says what it does; each key
 //                      press and cursor move is said in a status line.
 import katex from 'katex'
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type JSX } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { isSettled } from '@syntax-platform/course/parts/core/contract'
 import { Cross, Tick } from '../core/Marks'
 import { markLetters, Tex } from '../core/Rich'
+import { FACES, placePressed } from './slot'
 import type { ViewProps } from '../core/view'
 import { KEY_WORDS, entryOf, keysOf, padRows, pressKey, roundedLine } from '@syntax-platform/course/parts/keypad/declaration'
 import type { KeypadInput, KeypadState } from '@syntax-platform/course/parts/keypad/declaration'
@@ -35,16 +36,6 @@ const TYPED_KEY: Record<string, string> = { '+': 'plus', '-': 'minus', '*': 'tim
 /** The first letter of a key that is a word. The letters after it are typed too, and do nothing. */
 const WORD_KEY: Record<string, string> = { s: 'sin', c: 'cos', t: 'tan', p: 'pi' }
 
-const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
-/** The drawn faces of the keys that are not a character. */
-const FACES: Record<string, JSX.Element> = {
-  fraction: <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><path d="M5 14h18" {...S} strokeWidth={2.2} /><rect x="9.5" y="2.5" width="9" height="8" rx="2" fill="currentColor" /><rect x="9.5" y="17.5" width="9" height="8" rx="2" {...S} /></svg>,
-  power: <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><rect x="4" y="10.5" width="13" height="13" rx="2.5" {...S} /><rect x="19" y="3.5" width="7" height="7" rx="1.8" fill="currentColor" /></svg>,
-  root: <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><path d="M2.5 15.5h3l3.6 8L13.5 4.5H26" {...S} strokeWidth={2.2} /><rect x="15.5" y="10" width="9" height="11" rx="2" fill="currentColor" /></svg>,
-  left: <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" {...S} strokeWidth={2} /></svg>,
-  right: <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9.5 6 6 6-6 6" {...S} strokeWidth={2} /></svg>,
-  delete: <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5h11a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H9l-6.5-7z" {...S} /><path d="m11.5 9.5 5 5m0-5-5 5" {...S} /></svg>,
-}
 const SIGN_FACES: Record<string, string> = { plus: '+', minus: '−', times: '×', divide: '÷', open: '(', close: ')', '.': '.' }
 /** An answer this short is typed over again, not mended in its middle. */
 const SHORT = 3
@@ -185,32 +176,8 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
     if (!inner) return
     // After Try Again a press on the old answer goes to its end, so that delete takes it away. The arrows still go inside.
     if (mark === 'tried' && state.entry.length <= SHORT) return moveTo({ path: [], at: state.entry.length })
-    const x = e.clientX
-    const y = e.clientY
-    const hole = [...inner.querySelectorAll<HTMLElement>('[data-row]')].find(el => { const r = el.getBoundingClientRect(); return x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4 })
-    if (hole) {
-      const numbers = hole.dataset.row!.split('.').map(Number)
-      const c = { path: numbers, at: 0 }
-      act({ action: 'cursor', to: placeName(c) })
-      say(`Cursor ${cursorWords({ entry: state.entry, cursor: c })}.`)
-      return
-    }
-    // The smallest item under the press, or the nearest one beside it.
-    let best: { el: HTMLElement; r: DOMRect; area: number; far: number } | null = null
-    for (const el of inner.querySelectorAll<HTMLElement>('[data-place]')) {
-      const r = el.getBoundingClientRect()
-      const inside = x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
-      const far = inside ? 0 : Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom))
-      const area = r.width * r.height
-      if (!best || far < best.far || (far === best.far && area < best.area)) best = { el, r, area, far }
-    }
-    if (!best) {
-      moveTo({ path: [], at: state.entry.length })
-      return
-    }
-    const numbers = best.el.dataset.place!.split('.').map(Number)
-    const k = numbers[numbers.length - 1]!
-    const c = { path: numbers.slice(0, -1), at: x < best.r.left + best.r.width / 2 ? k : k + 1 }
+    const c = placePressed(inner, e.clientX, e.clientY)
+    if (!c) return moveTo({ path: [], at: state.entry.length })
     act({ action: 'cursor', to: placeName(c) })
     say(`Cursor ${cursorWords({ entry: state.entry, cursor: c })}.`)
   }

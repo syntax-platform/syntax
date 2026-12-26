@@ -28,6 +28,8 @@ const CourseRemakePage = lazyPage('Course', () => import('./CourseRemakePage').t
 const CreateApp = lazyPage('Create', () => import('../create/CreateApp').then(mod => mod.CreateApp))
 // Syntax Create's workspace is under the AGPL-3.0 and is mounted only here, through its index (DECISIONS N169).
 const CreateWorkspace = lazyPage('Edit Course', () => import('../create/workspace').then(mod => mod.CreateWorkspace))
+const AssignmentsPage = lazyPage('Assignments', () => import('../assignments/AssignmentsPage').then(mod => mod.AssignmentsPage))
+const AssignmentPage = lazyPage('Assignment', () => import('../assignments/AssignmentPage').then(mod => mod.AssignmentPage))
 export const AdminPage = lazyPage('Admin', () => import('../admin/AdminPage').then(mod => mod.AdminPage))
 export const ConnectPage = lazyPage('Connect', () => import('../connect/ConnectPage').then(mod => mod.ConnectPage))
 const UiKitPage = lazyPage('UI kit', () => import('../core/dev/UiKitPage').then(mod => mod.UiKitPage))
@@ -71,6 +73,8 @@ const PAGES: readonly Page[] = [
   [/^\/(settings(\/(general|labs|about|courses|extensions))?|add)$/, [SettingsPage, AddPage], p => <Settings {...p} />],
   [/^\/course\/./, [CourseRemakePage], p => <Course {...p} />],
   [/^\/get\/(course|bundle)\/([^/]+)$/, [GetPage], (p, [kind, id]) => <GetPage kind={kind as 'course' | 'bundle'} id={id!} onNavigate={p.onNavigate} />],
+  [/^\/assignments$/, [AssignmentsPage], p => <AssignmentsPage onNavigate={p.onNavigate} />],
+  [/^\/assignments\/([^/]+)$/, [AssignmentPage], (p, [id]) => <AssignmentPage key={id} id={id!} onNavigate={p.onNavigate} onBack={p.onBack} />],
   [/^\/whats-new$/, [WhatsNewPage], p => <WhatsNewPage channel={p.channel} />],
   // Admins never get here: theirs is a place of its own, outside this frame (SiteApp).
   [/^\/admin(\/.*)?$/, [AdminPage], p => <NotHerePage path={p.route.cleanPath} onNavigate={p.onNavigate} />],
