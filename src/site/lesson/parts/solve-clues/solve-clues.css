@@ -65,8 +65,8 @@
   .sx-clues:not([data-long]) { --letters: max(16px, min(var(--words), ((var(--wide) - 8px * (var(--in-row) - 1)) / var(--in-row) - 28px) / (var(--name-long) * .53))); }
   /* With every piece placed nothing is left to look at under the board, and its room stays. */
   .sx-clues[data-full] .sx-tiles:not([data-carrying]) .sx-tiles-tray:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
-  .sx-lesson-page .sx-clues .sx-tile-face.sx-solid { height: calc(var(--lesson-tile) + 4px + var(--fit) * .5px); }
-  .sx-clues-list { gap: calc(2px + var(--fit) * 1px) 28px; font-size: 20px; line-height: 30px; }
+  .sx-lesson-page .sx-clues .sx-tile-face.sx-solid { height: var(--lesson-clue-piece); }
+  .sx-clues-list { gap: var(--lesson-clue-near) 28px; font-size: 20px; line-height: 30px; }
   /* Over the board, many clues stand in two columns, so it is seen with them. */
   .sx-lesson-column:not([data-side]):has(.sx-clues-list > :nth-child(5)) { max-width: var(--lesson-wide, 900px); }
   .sx-lesson-column:not([data-side]) .sx-clues:has(.sx-clues-list > :nth-child(5)) { max-width: none; }
