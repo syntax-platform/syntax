@@ -172,7 +172,7 @@ jobs:
         with:
           node-version: 26
       - run: docker build -t syntax-server .
-      - run: node scripts/prove-image-memory.mjs syntax-server postgres://postgres@127.0.0.1:5432/postgres scripts/first-steps.tmp.json
+      - run: node scripts/prove-image-memory.mjs syntax-server postgres://postgres@127.0.0.1:5432/postgres
 
   # The one check main requires before a pull request merges. A job skipped because its files did not change counts
   # as passing; a failed or cancelled one does not.
