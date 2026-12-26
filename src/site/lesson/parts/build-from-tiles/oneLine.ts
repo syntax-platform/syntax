@@ -8,6 +8,8 @@ function keepOnOneLine(line: HTMLElement): void {
   line.removeAttribute('data-close')
   // Read first: laid out on one row, a line that is too long pushes its own card wider.
   const card = line.clientWidth
+  /** Its pieces are the same size in the tray, so all of them are told. */
+  const all = line.closest<HTMLElement>('.sx-tiles') ?? line
   const fits = () => {
     const { paddingLeft, paddingRight } = getComputedStyle(line)
     const steps = [...line.querySelectorAll<HTMLElement>(':scope > .sx-tiles-step')]
@@ -18,7 +20,7 @@ function keepOnOneLine(line: HTMLElement): void {
   if (!fits()) {
     line.setAttribute('data-close', '')
     const size = SMALLER.find(one => {
-      line.style.setProperty('--smaller', String(one))
+      all.style.setProperty('--smaller', String(one))
       return fits()
     })
     if (!size) line.removeAttribute('data-close')

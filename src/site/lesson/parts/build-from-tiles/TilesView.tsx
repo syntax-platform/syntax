@@ -2,7 +2,7 @@
 // put down is core/useTiles; nothing here decides anything.
 import { memo, useMemo, useRef } from 'react'
 import { isSettled } from '@syntax-platform/course/parts/core/contract'
-import { Piece, Sign, type PieceLook } from '../core/Piece'
+import { isTall, LANDS, Piece, Sign, type PieceLook } from '../core/Piece'
 import { Tex } from '../core/Rich'
 import { mathsInWords } from '@syntax-platform/course/parts/core/say-maths'
 import { useTiles } from '../core/useTiles'
@@ -40,7 +40,7 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
   const word = (id: string | null) => mathsInWords(says(q, id) ?? '')
   const { root, space, tray, carrying } = useTiles({
     spaces: state.spaces, tiles: q.tiles.map((_, i) => tileId(i)), once: q.copies === 'one', locked, judged: standing !== 'working',
-    word, face: (id, at) => <Face latex={says(q, id) ?? ''} live look={at === undefined ? undefined : mark === 'right' ? 'right' : mark === 'answer' ? 'shown' : 'picked'} />, act,
+    word, face: (id, at) => <Face latex={says(q, id) ?? ''} live look={at === undefined ? undefined : mark === 'right' ? 'right' : mark === 'answer' ? 'shown' : 'picked'} />, act, lands: LANDS,
   })
 
   const lineInWords = shape.fixed
@@ -55,7 +55,7 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
     .replace(/,$/, '')
 
   return (
-    <div ref={root} className="sx-tiles sx-tiles-solid sx-tiles-equation" role="group" aria-label="Build the line from the tiles" data-mark={mark} data-carrying={carrying}>
+    <div ref={root} className="sx-tiles sx-tiles-solid sx-tiles-equation" role="group" aria-label="Build the line from the tiles" data-mark={mark} data-tall={q.tiles.some(isTall) ? '' : undefined} data-carrying={carrying}>
       <p className="sx-sr">
         The line{MARK_WORDS[mark]}: {lineInWords}. {locked ? '' : 'Press a tile to put it in the next empty space. Press a space to choose it, or to take its tile out. On a tile in the line, the arrow keys move it.'}
       </p>

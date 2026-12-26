@@ -12,6 +12,7 @@ import { z } from 'zod'
 import type { ActionCall, ActionOffer, Kind, KindReading, Outcome, Verdict } from '../core/contract.js'
 import { Figure } from '../core/figure.js'
 import { markTrouble } from '../core/text.js'
+import { orderInWords } from './order-in-words.js'
 
 type Trouble = 'empty' | 'not-maths' | 'numbers-together' | 'minus-after-value' | 'imaginary'
 
@@ -399,8 +400,11 @@ export function pointInWords(at: Point): string {
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
-/** A difference, said with the value that shows it. This is what most wrong answers are told. */
-export function differenceInWords(q: Q, w: Marked & { is: 'wrong' }): string {
+/** A difference, said with the value that shows it. This is what most wrong answers are told. Where the page shows both
+ *  values already, it is told how the learner's line comes to its own. */
+export function differenceInWords(q: Q, w: Marked & { is: 'wrong' }, fill: readonly (string | null)[]): string {
+  const worked = q.equalTo === undefined && !Object.keys(w.at).length ? orderInWords(assemble(shape(q), fill)) : null
+  if (worked) return worked
   const at = pointInWords(w.at)
   const lead = at ? `Try ${at}: ` : ''
   const hidden = q.equalTo !== undefined
@@ -570,7 +574,7 @@ export const buildFromTiles: Kind<Q, TilesState, TilesValue, TilesInPlay> = {
     // Never counted as wrong, never as right: the learner keeps the try and is told why.
     if (mark.is === 'undecided') return { outcome: 'undecided', note: `${mark.why} ${CANNOT_JUDGE}` }
     const named = q.mistakes.find(m => keyOf(q.tiles, m.tiles) === entry.key)
-    return named ? { outcome: 'wrong', note: named.say } : { outcome: 'wrong', note: differenceInWords(q, mark), general: true }
+    return named ? { outcome: 'wrong', note: named.say } : { outcome: 'wrong', note: differenceInWords(q, mark, fillOf(q, s)), general: true }
   },
 
   whyNoCheck(q, s) {
@@ -632,10 +636,10 @@ export const buildFromTiles: Kind<Q, TilesState, TilesValue, TilesInPlay> = {
     const notes = q.mistakes.map(m => m.say)
     let longest = ''
     const rights = new Set<string>()
-    for (const mark of Object.values(q.worked.table)) {
+    for (const [key, mark] of Object.entries(q.worked.table)) {
       if (mark.is === 'right') rights.add(q.whyRight ?? rightNote(q, mark))
       else {
-        const text = mark.is === 'wrong' ? differenceInWords(q, mark) : `${mark.why} ${CANNOT_JUDGE}`
+        const text = mark.is === 'wrong' ? differenceInWords(q, mark, fillOfKey(q.tiles, key)) : `${mark.why} ${CANNOT_JUDGE}`
         if (text.length > longest.length) longest = text
       }
     }

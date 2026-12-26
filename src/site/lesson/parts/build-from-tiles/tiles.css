@@ -128,18 +128,23 @@
 :root[data-theme='dark'] .sx-lesson-page .sx-tiles-solid { --rest: #363b48; --under: #20242d; --line: #4b5263; }
 .sx-tiles-board { box-sizing: border-box; border-radius: 20px; background: var(--board); }
 
-.sx-tiles-solid :is(.sx-tile, .sx-space, .sx-space::before) { border-radius: 13px; }
+.sx-tiles-solid .sx-tile, .sx-tiles-solid .sx-space, .sx-tiles-solid .sx-space::before { border-radius: 13px; }
+/* Only what moves or fades is animated: a colour is there at once. */
+.sx-tiles-solid .sx-space::before, .sx-tiles-solid .sx-tiles-line, .sx-tiles-solid .sx-tile > .sx-tile-face.sx-solid, .sx-tiles-solid .sx-space > .sx-tile-face.sx-solid { transition: none; }
 .sx-tiles-solid .sx-space::before { border: 0; background: var(--hollow); box-shadow: inset 0 3px 0 var(--hollow-edge); }
 .sx-tiles-solid .sx-space[data-next]::before { border: 0; background: var(--sx-pick-tint); box-shadow: inset 0 0 0 2px var(--on); }
 .sx-tiles-solid .sx-space[data-over]::before { visibility: visible; border: 0; background: var(--sx-pick-tint); box-shadow: inset 0 0 0 3px var(--on); transform: none; }
 
 .sx-tiles-solid .sx-tile-face.sx-solid {
-  display: flex; min-width: var(--least, var(--tile)); height: var(--tile); padding: 0 var(--pad) var(--low); border: 0; border-radius: 13px; background: none; color: var(--ink); clip-path: none;
+  display: flex; min-width: max(var(--least, var(--tile)), var(--wide, 0) * .6em + 2 * var(--pad)); height: var(--tile); padding: 0 var(--pad) var(--low); border: 0; border-radius: 13px; background: none; color: var(--ink); clip-path: none;
   font: 600 var(--letters)/1.2 var(--piece-font, var(--sx-font-sans));
 }
 .sx-tiles-solid .sx-tile-face.sx-solid::before { border: 0; }
 .sx-tiles-solid :is(.sx-space[data-holds], .sx-tile:not([data-away])):active:not(:disabled) > .sx-solid > *, .sx-tiles-solid :is(.sx-space[data-holds], .sx-tile:not([data-away])):active:not(:disabled) > .sx-solid::before { transform: translateY(var(--press)); }
 .sx-tiles-solid.sx-tiles-solid :is(.sx-space, .sx-tile):active > .sx-tile-face.sx-solid { transform: none; clip-path: none; }
+/* A piece keeps its size: in the tray, in the hand and in its hole, which is as wide as the widest that may lie in it. */
+.sx-tiles-solid .sx-space > .sx-tile-face[data-live] { justify-self: center; }
+.sx-tiles-solid .sx-space[data-holds]::before { visibility: visible; }
 /* A page may give a placed piece a colour that means something in its picture. A verdict wins over it. */
 .sx-tiles-solid .sx-solid[data-look='picked'] { --face: var(--held, var(--on)); --edge-side: var(--held-side, var(--on-side)); --ink: var(--held-ink, #fff); --rim: var(--held-rim, transparent); }
 
@@ -154,7 +159,7 @@
 .sx-tiles-solid .sx-tile-sign { --stud: var(--yes-side); position: absolute; z-index: 1; top: -11px; right: -10px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--stud); color: #fff; box-shadow: 0 0 0 3px var(--board); }
 .sx-tiles-solid .sx-tile-sign[data-look='again'] { --stud: var(--no-side); }
 .sx-tiles-solid .sx-tile-sign[data-look='shown'] { --stud: var(--sx-ink); color: var(--sx-bg); }
-@media (prefers-reduced-motion: no-preference) { .sx-tiles-solid .sx-tile-sign { animation: sx-sign-comes 180ms cubic-bezier(.2, 1.6, .4, 1); } }
+@media (prefers-reduced-motion: no-preference) { .sx-tiles-solid .sx-tile-sign { animation: sx-sign-comes 180ms calc(var(--turn, 0) * 80ms) cubic-bezier(.2, 1.6, .4, 1) backwards; } }
 
 /* A line of maths is the largest thing on its page. */
 .sx-tiles-equation { --sum: 27px; --letters: 25px; --tile: min(62px, var(--lesson-tile), (100vw - 88px) / 5); --pad: 10px; }
@@ -165,10 +170,12 @@
 :root[data-theme='dark'] .sx-tiles-equation .sx-tiles-line .sx-letter[data-letter='x'] { color: #8fb1ff; }
 :root[data-theme='dark'] .sx-tiles-equation .sx-tiles-line .sx-letter[data-letter='y'] { color: #ff9c85; }
 .sx-tiles-equation .sx-space .sx-letter.sx-letter { color: inherit; }
-.sx-tiles-equation .sx-tiles-board { position: relative; display: grid; align-content: center; min-height: calc(var(--tile) + 48px); padding: 18px 12px; transition: background-color var(--mid) var(--ease); }
+.sx-tiles-equation .sx-tiles-board { position: relative; display: grid; align-content: center; min-height: calc(var(--tile) + 48px); padding: 18px 12px; isolation: isolate; }
+.sx-tiles-equation .sx-tiles-board::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--wash, none); opacity: 0; transition: opacity 140ms ease-out; }
+.sx-tiles-equation:is([data-mark='wrong'], [data-mark='right']) .sx-tiles-board::before { opacity: 1; }
 .sx-tiles-equation .sx-tiles-board > .sx-tile-sign { top: -10px; right: 18px; width: 28px; height: 28px; box-shadow: 0 0 0 3px var(--sx-bg); }
-.sx-tiles-equation[data-mark='wrong'] { --board: var(--sx-again-tint); }
-.sx-tiles-equation[data-mark='right'] { --board: var(--good-wash); }
+.sx-tiles-equation[data-mark='wrong'] { --wash: var(--sx-again-tint); }
+.sx-tiles-equation[data-mark='right'] { --wash: var(--good-wash); }
 .sx-tiles-equation[data-mark] .sx-tiles-line { background: none; }
 /* A line that was tried already says so until a piece is changed. */
 .sx-tiles-equation[data-mark='tried'] .sx-tiles-board { box-shadow: inset 0 0 0 2px var(--no); }
@@ -177,13 +184,16 @@
 .sx-tiles-equation .sx-tiles-step { gap: 8px; margin: 6px 4px; }
 .sx-tiles-equation .sx-tiles-line[data-close] { font-size: calc(var(--sum) * var(--smaller)); }
 .sx-tiles-equation .sx-tiles-line[data-close] .sx-tiles-step { gap: 4px; margin-inline: 2px; }
-.sx-tiles-equation .sx-tiles-line[data-close] .sx-tile-face.sx-solid { height: calc(var(--tile) * var(--smaller)); min-width: calc(var(--tile) * var(--smaller)); padding-inline: 6px; font-size: calc(var(--letters) * var(--smaller)); }
+.sx-tiles-equation:has(.sx-tiles-line[data-close]) .sx-tile-face.sx-solid { height: calc(var(--tile) * var(--smaller)); min-width: calc(var(--tile) * var(--smaller)); padding-inline: 6px; font-size: calc(var(--letters) * var(--smaller)); }
 .sx-tiles-equation .sx-tiles-sum { position: static; height: 1.6em; text-align: center; }
 .sx-tiles-equation .sx-tiles-sum > * { padding: 0; background: none; }
 .sx-tiles-equation .sx-tile-face .katex { font-size: 1.1em; }
+/* A fraction has 10 px free over and under it. */
+.sx-tiles-equation[data-tall] .sx-tile-face .katex { font-size: .94em; }
 @media (min-width: 640px) {
   .sx-tiles-solid { --tile: calc(var(--lesson-tile) + 4px); --pad: 18px; }
   .sx-tiles-equation { --sum: 38px; --letters: 34px; --tile: calc(var(--lesson-tile) + 20px); --pad: 14px; }
+  .sx-tiles-equation[data-tall] .sx-tile-face .katex { font-size: 1.04em; }
   .sx-tiles-equation .sx-tiles-board { padding: 28px 24px; }
   .sx-tiles-equation .sx-tiles-step { gap: 12px; margin: 7px 6px; }
   .sx-tiles-equation .sx-tiles-sum { font-size: 22px; }

@@ -9,15 +9,24 @@
 .sx-gaps .sx-space-room { min-width: 0; }
 .sx-gaps:where([data-code]) .sx-space .sx-tile-face { min-width: 44px; height: 42px; padding: 0 10px; border-bottom-width: 4px; }
 .sx-gap-held { white-space: nowrap; }
-.sx-gaps:not([data-code]) .sx-tiles-solid { --least: 44px; }
 
-/* The sentence is what the page is about, so it is as large as its question. A short one stands in the middle. */
-.sx-gaps:not([data-code]) .sx-tiles-solid { --letters: clamp(14px, calc((100cqw - 80px) / (var(--longest, 1) * 0.58)), var(--sentence)); --sentence: 21px; --in-line: min(var(--tile), 42px); }
-.sx-gaps-text { margin: 0; padding: 14px 16px; font-size: var(--sentence); line-height: calc(var(--in-line) + 8px); text-wrap: pretty; white-space: pre-wrap; overflow-wrap: break-word; }
+/* The sentence is what the page is about, so it is as large as its question. A short one stands in the middle. A line is
+   as high as words are, and only one that has a gap in it is as high as a piece. */
+.sx-gaps:not([data-code]) .sx-tiles-solid {
+  --sentence: calc(21px - var(--tight, 0) * .4px); --tile: calc(44px - var(--tight, 0) * .2px); --least: 44px; --pad: 12px; --apart: calc(3px - var(--tight, 0) * .3px);
+  --letters: clamp(14px, calc((100cqw - 80px) / (var(--longest, 1) * 0.58)), var(--sentence));
+}
+/* A fraction or a root has 10 px free over and under it, and every piece of its page is as high. */
+.sx-gaps:not([data-code]) .sx-tiles-solid[data-tall] { --tile: calc(var(--sentence) * 1.5 + 25px); }
+.sx-gaps-text { margin: 0; padding: calc(14px - var(--tight, 0) * .7px) 16px; font-size: var(--sentence); line-height: calc(1.4 - var(--tight, 0) * .012); text-wrap: pretty; white-space: pre-wrap; overflow-wrap: break-word; }
+/* On a phone too small for the whole page, a short question stays in sight while the rest goes by under it. */
+@media (max-width: 639px) { .sx-gaps[data-keeps] > .sx-question { position: sticky; z-index: 2; top: 0; background: var(--sx-bg); } }
 .sx-gaps-text[data-short] { text-align: center; }
-.sx-gaps:not([data-code]) .sx-space { margin: 0 2px; top: -2px; }
-.sx-gaps:not([data-code]) .sx-space .sx-tile-face.sx-solid { height: var(--in-line); }
-@media (min-width: 640px) { .sx-gaps:not([data-code]) .sx-tiles-solid { --sentence: 25px; --in-line: min(var(--tile), 50px); } .sx-gaps-text { padding: 26px 28px; } }
+.sx-gaps:not([data-code]) .sx-space { margin: var(--apart) 2px; }
+/* A sign stays off the words of its own piece and of the line over it. */
+.sx-gaps .sx-tiles-solid .sx-tile-sign { --size: 16px; top: -4px; right: -6px; width: var(--size); height: var(--size); box-shadow: 0 0 0 2px var(--board); }
+.sx-gaps .sx-tile-sign svg { width: 70%; height: 70%; }
+@media (min-width: 640px) { .sx-gaps:not([data-code]) .sx-tiles-solid { --sentence: 25px; --tile: 50px; --pad: 16px; --apart: 4px; } .sx-gaps .sx-tiles-solid .sx-tile-sign { --size: 20px; top: -5px; right: -7px; } .sx-gaps-text { padding: 26px 28px; } }
 @media (min-width: 1200px) and (min-height: 800px) { .sx-gaps:not([data-code]) .sx-tiles-solid { --sentence: 28px; } }
 
 /* Each gap has its own words, all in one place, and only those of the open gap are seen. */
