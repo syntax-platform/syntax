@@ -1,7 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Check, ChevronRight, Copy, Flame, FlaskConical, ShieldCheck, Wrench } from 'lucide-react'
-import { Button } from '../../ui/action'
-import { ConfirmDialog } from '../../ui/dialog'
+import { ArrowUpRight, Check, ChevronRight, Copy, Flame, FlaskConical, Info, ShieldCheck, Wrench } from 'lucide-react'
+import { MenuPanel } from '../../ui/menu'
 import { WEBSITE_URL } from '../../core/addresses'
 import { getBuildCommit } from '../../core/buildCommit'
 import { SyntaxWord } from '../../components/SyntaxWord'
@@ -25,46 +24,52 @@ export interface AboutSectionProps {
   onSwitchNavigate?: (url: string) => void
 }
 
-interface Look { tone: 'stable' | 'beta' | 'alpha' | 'dev'; badge: string; tagline: string; about: string }
+type Tone = 'stable' | 'beta' | 'alpha' | 'dev'
 
-function lookOf(channel: SyntaxChannel): Look {
-  if (channel === 'alpha') {
-    return {
-      tone: 'alpha',
-      badge: 'Alpha',
-      tagline: 'Every change, minutes after it is made. Expect it to break.',
-      about: 'You are working on a copy. Your real courses and progress are safe on Beta.',
-    }
-  }
-  if (channel === 'dev' || channel === 'local') {
-    return { tone: 'dev', badge: 'Dev', tagline: 'Syntax on this computer, with test data of its own.', about: 'Only on this computer.' }
-  }
-  if (channel === 'stable') {
-    return { tone: 'stable', badge: 'Stable', tagline: 'Used on Beta first, then released to everybody.', about: 'A new one comes about once a week.' }
-  }
-  return {
-    tone: 'beta',
+const LOOKS: Record<Tone, { badge: string; tagline: string; about: string; Icon: typeof Flame }> = {
+  alpha: {
+    badge: 'Alpha',
+    tagline: 'Every change, minutes after it is made. Expect it to break.',
+    about: 'Every change, minutes after it is made. It breaks often.',
+    Icon: Flame,
+  },
+  beta: {
     badge: 'Beta',
     tagline: 'The Syntax everybody uses while we build towards 1.0.',
-    about: 'A new one comes about once a day, after it was tried on Alpha.',
-  }
+    about: 'What everybody uses. A new one comes about once a day.',
+    Icon: FlaskConical,
+  },
+  stable: {
+    badge: 'Stable',
+    tagline: 'Used on Beta first, then released to everybody.',
+    about: 'What everybody uses. A new one comes about once a week.',
+    Icon: ShieldCheck,
+  },
+  dev: {
+    badge: 'Dev',
+    tagline: 'Syntax on this computer, with test data of its own.',
+    about: 'Only on this computer.',
+    Icon: Wrench,
+  },
 }
 
 /**
  * Dedicated About screen under Settings -> About: channel showcase banner, copyable version & build chip,
- * the way into Alpha and out of it, What's New, and open-source project links.
+ * the way into Alpha and out of it behind its (i), What's New, and open-source project links.
  */
 export const AboutSection = memo(function AboutSection({ channel, onNavigate, onNotice, onSwitchNavigate }: AboutSectionProps) {
   const [copied, setCopied] = useState(false)
   const copyTimer = useRef<number | null>(null)
-  const [asking, setAsking] = useState(false)
+  const [choosing, setChoosing] = useState(false)
+  const info = useRef<HTMLButtonElement>(null)
   const [copying, setCopying] = useState(false)
-  /** Which press of Use Alpha Anyway still counts: staying on Beta meanwhile takes it back. */
+  /** Which press of Alpha still counts: closing the list meanwhile takes it back. */
   const press = useRef(0)
-  const presentation = lookOf(channel)
+  const tone: Tone = channel === 'local' ? 'dev' : channel
+  const presentation = LOOKS[tone]
   const version = getVersionLabel()
   // Dev is no build: its code is only where this checkout stood when the server started.
-  const commit = presentation.tone === 'dev' ? '' : getBuildCommit()
+  const commit = tone === 'dev' ? '' : getBuildCommit()
   const shortCommit = commit ? commit.slice(0, 7) : ''
   const latestUpdate = latestChangeForChannel(channel)
   const whatsNewMeta = latestUpdate?.version
@@ -94,12 +99,22 @@ export const AboutSection = memo(function AboutSection({ channel, onNavigate, on
 
   function stayHere() {
     press.current += 1
-    setAsking(false)
+    setChoosing(false)
     setCopying(false)
   }
 
-  async function goToAlpha() {
+  // The browser's Back can bring this page back as it was left, with the list still open.
+  useEffect(() => {
+    const onShow = (event: PageTransitionEvent) => { if (event.persisted) stayHere() }
+    window.addEventListener('pageshow', onShow)
+    return () => window.removeEventListener('pageshow', onShow)
+  }, [])
+
+  // Neither way closes the list first: a sheet that closes takes a step back in history, and that cancels the page being opened.
+  async function choose(next: Tone) {
     if (copying) return
+    if (next === tone) return stayHere()
+    if (next !== 'alpha') return leaveAlpha(onSwitchNavigate)
     const mine = ++press.current
     setCopying(true)
     try {
@@ -107,35 +122,59 @@ export const AboutSection = memo(function AboutSection({ channel, onNavigate, on
     } catch (error) {
       logWarn('channel', 'channel.copy_failed', 'Your courses could not be copied to Alpha. They are safe here.', { reason: error instanceof Error ? error.message : 'unknown' })
     }
-    if (press.current !== mine) return
-    stayHere()
-    openAlpha(onSwitchNavigate)
+    if (press.current === mine) openAlpha(onSwitchNavigate)
   }
 
-  const BadgeIcon =
-    presentation.tone === 'beta'
-      ? FlaskConical
-      : presentation.tone === 'alpha'
-        ? Flame
-        : presentation.tone === 'dev'
-          ? Wrench
-          : ShieldCheck
+  const BadgeIcon = presentation.Icon
+  const home: Tone = tone === 'alpha' ? 'beta' : tone
 
   return (
     <div className="sx-about-stack" data-testid="settings-about-section">
-      <div className="sx-about-banner sx-about-hero" data-channel={presentation.tone} data-testid="about-channel-banner">
-        <div className="sx-about-banner-main">
-          <div className="sx-about-identity">
-            <span className="sx-about-wordmark" role="img" aria-label="Syntax">
-              <SyntaxWord />
-            </span>
-            <span className="sx-about-pill" data-testid="about-channel-pill">
-              <BadgeIcon size={13} strokeWidth={2.3} aria-hidden="true" />
-              <span>{presentation.badge}</span>
-            </span>
-          </div>
-          <p className="sx-about-tagline">{presentation.tagline}</p>
+      <div className="sx-about-banner sx-about-hero" data-channel={tone} data-testid="about-channel-banner">
+        <div className="sx-about-identity">
+          <span className="sx-about-wordmark" role="img" aria-label="Syntax">
+            <SyntaxWord />
+          </span>
+          <span className="sx-about-pill" data-testid="about-channel-pill">
+            <BadgeIcon size={13} strokeWidth={2.3} aria-hidden="true" />
+            <span>{presentation.badge}</span>
+          </span>
         </div>
+        <div className="sx-about-info">
+          <button
+            ref={info}
+            type="button"
+            className="sx-about-info-key sx-pressable"
+            aria-label="Beta and Alpha"
+            title="Beta and Alpha"
+            aria-haspopup="menu"
+            aria-expanded={choosing}
+            data-testid="about-info"
+            onClick={() => (choosing ? stayHere() : setChoosing(true))}
+          >
+            <Info size={20} strokeWidth={2} aria-hidden="true" />
+          </button>
+          <MenuPanel open={choosing} onClose={stayHere} anchorRef={info} initialFocus="panel" ariaLabel="Your Version" className="sx-about-versions" testId="about-versions">
+            {([home, 'alpha'] as const).map(each => {
+              const { badge, about, Icon } = LOOKS[each]
+              const moving = copying && each === 'alpha'
+              return (
+                <button key={each} type="button" role="menuitemradio" aria-checked={each === tone} aria-busy={moving || undefined} className="sx-menu-item sx-about-version" data-tone={each} data-testid={`use-${each}`} onClick={() => void choose(each)}>
+                  <span className="sx-about-version-mark" aria-hidden="true"><Icon size={18} strokeWidth={2.2} /></span>
+                  <span className="sx-about-version-words">
+                    <span>{badge}</span>
+                    <span>{moving ? 'Copying your courses, then opening Alpha.' : about}</span>
+                  </span>
+                  {each === tone ? <Check className="sx-about-version-here" size={18} strokeWidth={2.4} aria-hidden="true" /> : null}
+                </button>
+              )
+            })}
+            <p className="sx-about-versions-note">
+              {tone === 'alpha' ? 'You are working on a copy. Your real courses and progress are safe on Beta.' : 'Alpha opens a copy of your courses and progress. The real ones stay safe here.'}
+            </p>
+          </MenuPanel>
+        </div>
+        <p className="sx-about-tagline">{presentation.tagline}</p>
 
         <button
           type="button"
@@ -156,30 +195,6 @@ export const AboutSection = memo(function AboutSection({ channel, onNavigate, on
           )}
         </button>
       </div>
-
-      <Section title="Your Version" testId="settings-about-channel-card">
-        <RowList>
-          <Row
-            title={`Syntax ${presentation.badge}`}
-            meta={presentation.about}
-            testId="settings-channel-row"
-            end={channel === 'alpha'
-              ? <Button variant="outline" size="compact" data-testid="leave-alpha" onClick={() => leaveAlpha(onSwitchNavigate)}>Back to Beta</Button>
-              : <Button variant="quiet" size="compact" data-testid="use-alpha" onClick={() => setAsking(true)}>Use Alpha</Button>}
-          />
-        </RowList>
-      </Section>
-      <ConfirmDialog
-        open={asking}
-        title="Alpha Breaks"
-        body="Nobody has tried these changes yet. Pages will break, and what you do there can be lost. Alpha gets a copy of your courses and progress. The real ones stay safe on Beta."
-        confirmLabel={copying ? 'Copying Your Courses' : 'Use Alpha Anyway'}
-        confirmTone="danger"
-        cancelLabel="Stay on Beta"
-        testId="alpha-warning"
-        onCancel={stayHere}
-        onConfirm={() => void goToAlpha()}
-      />
 
       <Section title="Updates and Project" testId="settings-about-links-card">
         <RowList>

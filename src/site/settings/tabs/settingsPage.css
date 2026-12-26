@@ -324,15 +324,10 @@
 
 .sx-about-banner {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--sx-space-4);
-  margin: var(--sx-space-3) 0 var(--sx-space-2);
-  padding: 20px 22px;
-  border-radius: var(--sx-radius-lg);
-  overflow: hidden;
+  gap: 10px var(--sx-space-4);
   border: 1px solid var(--sx-border);
   background: var(--sx-tint-1);
   color: var(--sx-ink);
@@ -369,14 +364,6 @@
     radial-gradient(240px 140px at 14% 100%, rgb(20 184 166 / 42%), transparent 72%),
     linear-gradient(125deg, #0c4a6e 0%, #0369a1 50%, #0f766e 100%);
   color: #ffffff;
-}
-
-.sx-about-banner-main {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  flex: 1 1 220px;
 }
 
 .sx-about-identity {
@@ -420,8 +407,112 @@
   color: rgb(255 255 255 / 86%);
 }
 
-.sx-about-build-chip {
+/* The (i) of the banner, and the versions behind it. */
+.sx-about-info {
+  position: relative;
+  justify-self: end;
+}
+
+.sx-about-info-key {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -10px -8px 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sx-about-info-key[aria-expanded='true'] {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+@media (hover: hover) {
+  .sx-about-info-key:hover {
+    background: color-mix(in srgb, currentColor 18%, transparent);
+  }
+}
+
+.sx-about-info-key:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.sx-menu-panel.sx-about-versions {
+  width: 340px;
+  max-width: calc(100vw - 32px);
+}
+
+.sx-about-versions .sx-about-version {
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 10px;
+}
+
+.sx-about-version-mark {
+  display: grid;
   flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: #6d28d9;
+  color: #ffffff;
+}
+
+.sx-about-version[data-tone='alpha'] .sx-about-version-mark {
+  background: #b93815;
+}
+
+.sx-about-version[data-tone='dev'] .sx-about-version-mark {
+  background: #0369a1;
+}
+
+.sx-about-version[data-tone='stable'] .sx-about-version-mark {
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+.sx-about-version-words {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.sx-about-version-words > span + span {
+  font-size: var(--sx-text-meta);
+  font-weight: 450;
+  line-height: 1.4;
+  text-wrap: pretty;
+  color: var(--sx-ink-muted);
+}
+
+.sx-about-version-here {
+  flex: none;
+  align-self: center;
+}
+
+.sx-about-versions-note {
+  margin: 4px 0 0;
+  padding: 10px 10px 8px;
+  border-top: 1px solid var(--sx-border);
+  font-size: var(--sx-text-meta);
+  line-height: 1.45;
+  color: var(--sx-ink-muted);
+}
+
+.sx-menu-sheet .sx-about-versions-note {
+  margin-inline: 12px;
+  padding-inline: 0;
+}
+
+.sx-about-build-chip {
+  justify-self: end;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -464,9 +555,27 @@
 }
 
 @media (max-width: 639px) {
-  .sx-about-banner {
-    padding: 16px;
-    gap: var(--sx-space-3);
+  .sx-about-banner.sx-about-hero {
+    padding: 20px 18px;
+  }
+
+  .sx-about-tagline,
+  .sx-about-build-chip {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  /* An Alpha's number is long, and stays on one line. */
+  .sx-about-build-chip {
+    font-size: 12px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 359px) {
+  .sx-about-build-commit {
+    display: none;
   }
 }
 

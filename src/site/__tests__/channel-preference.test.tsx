@@ -211,16 +211,19 @@ describe('Alpha', () => {
   const report = (channel: 'stable' | 'beta' | 'alpha' | 'dev', onLeaveAlpha = vi.fn()) => render(
     <ErrorScreen heading="This screen didn't load" error={new Error('boom')} channel={channel} primaryLabel="Try Again" onPrimary={vi.fn()} onLeaveAlpha={onLeaveAlpha} />)
 
-  it('opens only after its warning, and is never what opens next time', async () => {
-    const go = vi.fn()
+  it('opens from the (i) with its list still open, and is never what opens next time', async () => {
+    // A list that closes steps back in history, which cancels the page being opened.
+    const openAtLeaving: boolean[] = []
+    const go = vi.fn(() => { openAtLeaving.push(!!screen.queryByTestId('about-versions')) })
     render(<AboutSection channel="beta" onNavigate={vi.fn()} onSwitchNavigate={go} />)
-    fireEvent.click(screen.getByTestId('use-alpha'))
+    expect(screen.queryByTestId('use-alpha')).toBeNull()
+    fireEvent.click(screen.getByTestId('about-info'))
+    fireEvent.click(screen.getByTestId('use-beta'))
     expect(go).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByTestId('alpha-warning-cancel'))
-    expect(go).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('about-info'))
     fireEvent.click(screen.getByTestId('use-alpha'))
-    fireEvent.click(screen.getByTestId('alpha-warning-confirm'))
     await vi.waitFor(() => expect(go).toHaveBeenCalledWith('https://syntax-alpha.pages.dev/'), { timeout: 30_000 })
+    expect(openAtLeaving).toEqual([true])
     expect(localStorage.getItem(CHANNEL_PREFERENCE_KEY)).toBeNull()
   })
 
@@ -228,7 +231,8 @@ describe('Alpha', () => {
     const go = vi.fn()
     writeChannelPreference('beta')
     render(<AboutSection channel="alpha" onNavigate={vi.fn()} onSwitchNavigate={go} />)
-    fireEvent.click(screen.getByTestId('leave-alpha'))
+    fireEvent.click(screen.getByTestId('about-info'))
+    fireEvent.click(screen.getByTestId('use-beta'))
     expect(go.mock.calls[0]?.[0]).toBe('https://beta.syntax1.one/?channel=beta')
   })
 
