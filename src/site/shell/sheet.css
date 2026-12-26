@@ -120,16 +120,16 @@ html[data-sheet-moves] .sx-shell .sx-dock[data-home='open'] .sx-home-mark {
 }
 
 .sx-shell-start[data-at='away'] > :where(.sx-shell-mark, .sx-shell-name, .sx-shell-word),
-.sx-shell[data-place='home'] .sx-shell-start:is([data-at='place'], [data-at='page']):not(:has(+ [data-at='closed'])) > :where(.sx-shell-mark, .sx-shell-name) {
+.sx-shell[data-place='home'] .sx-shell-start:is([data-at='place'], [data-at='page']):not([data-home='closed']) > :where(.sx-shell-mark, .sx-shell-name) {
   opacity: 0;
 }
 
-.sx-shell[data-place='home'] .sx-shell-start:is([data-at='place'], [data-at='page']):not(:has(+ [data-at='closed'])) {
+.sx-shell[data-place='home'] .sx-shell-start:is([data-at='place'], [data-at='page']):not([data-home='closed']) {
   z-index: 2;
   background: none;
 }
 
-.sx-shell[data-place='home'] .sx-shell-start:is([data-at='place'], [data-at='page']):not(:has(+ [data-at='closed']))::after {
+.sx-shell[data-place='home'] .sx-shell-start:is([data-at='place'], [data-at='page']):not([data-home='closed'])::after {
   opacity: 0;
 }
 
@@ -153,16 +153,16 @@ html[data-sheet-moves] .sx-shell[data-place='home'] .sx-dock[data-home='open'] .
 }
 
 /* To a closed Home, whose corner is empty, it goes out by its side, as the name does. */
-.sx-shell[data-place='home'] .sx-shell-start:has(+ [data-at='closed']) {
+.sx-shell[data-place='home'] .sx-shell-start[data-home='closed'] {
   transform: translateX(calc(-100% - var(--notch-ear)));
 }
 
 @starting-style {
-  html[data-sheet-moves] .sx-shell:not(:has(.sx-dock[data-home='closed'])) .sx-shell-start:is([data-at='place'], [data-at='page']) > :where(.sx-shell-mark, .sx-shell-name) {
+  html[data-sheet-moves] .sx-shell .sx-shell-start:is([data-at='place'], [data-at='page']):not([data-home='closed']) > :where(.sx-shell-mark, .sx-shell-name) {
     opacity: 0;
   }
 
-  html[data-sheet-moves] .sx-shell:has(.sx-dock[data-home='closed']) .sx-shell-start:is([data-at='place'], [data-at='page']) {
+  html[data-sheet-moves] .sx-shell .sx-shell-start[data-home='closed'] {
     transform: translateX(calc(-100% - var(--notch-ear)));
   }
 }

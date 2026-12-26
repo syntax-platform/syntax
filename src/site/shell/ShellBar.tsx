@@ -16,6 +16,7 @@ import { showAtEnd, useAtEnd } from './barEnd'
 import { HAND } from './hand'
 import { openHome, useHomeOpen, usePageUnder, type NavigateOptions } from './place'
 import { PLACES } from './placeList'
+import { useHomeAsLeft } from './row/homeAsLeft'
 import { MenuButton, MenuParts, type ShellMenuModel } from './ShellMenu'
 import { TheS } from './TheS'
 
@@ -45,6 +46,7 @@ function Start({ route, onNavigate }: Pick<ShellBarProps, 'route' | 'onNavigate'
   const open = useHomeOpen()
   const home = route.cleanPath === '/'
   const under = usePageUnder()
+  const left = useHomeAsLeft(home, open)
   const last = useRef(route)
   if (!home) last.current = route
   const page = last.current
@@ -56,7 +58,7 @@ function Start({ route, onNavigate }: Pick<ShellBarProps, 'route' | 'onNavigate'
   return (
     <>
       {(!home || under) && (
-        <div className="sx-shell-start sx-notch" data-at={place ? 'place' : 'page'} inert={home || undefined}>
+        <div className="sx-shell-start sx-notch" data-at={place ? 'place' : 'page'} data-home={left} inert={home || undefined}>
           <a
             href="/"
             className="sx-shell-mark"
@@ -129,6 +131,12 @@ const BarPanel = memo(function BarPanel({ account, hand, menu, profileMenu, path
   )
 })
 
+/** While Search is open it stands over the rest of the bar (search.css). */
+function Tools({ finds, children }: { finds: boolean; children: ReactNode }) {
+  const finding = useAtEnd('search')
+  return <div className="sx-shell-tools sx-notch" data-search={finds ? (finding ? 'open' : 'shut') : undefined}>{children}</div>
+}
+
 /** At one end the S and the way back, in the middle the row of places, at the other end search, the menu and you. */
 export function ShellBar({
   route,
@@ -148,7 +156,7 @@ export function ShellBar({
   return (
     <header className="sx-shell-bar" data-testid="shell-bar" data-at={route.cleanPath === '/' ? 'home' : 'page'}>
       {hand ? <HandStart route={route} onBack={onBack} /> : <Start route={route} onNavigate={onNavigate} />}
-      <div className="sx-shell-tools sx-notch">
+      <Tools finds={Boolean(account)}>
         {account ? (
           <>
             <Search path={settledPath} doings={doings} onNavigate={onNavigate} />
@@ -163,7 +171,7 @@ export function ShellBar({
             </button>
           )
         )}
-      </div>
+      </Tools>
     </header>
   )
 }

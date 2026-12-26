@@ -47,6 +47,11 @@ it('never has the whole page styled again because something began to move or a w
   expect(list(rules.filter(({ selector }) => WHOLE.test(selector) && !isNamed(selector, /[.#[\w]/)))).toBe('')
 })
 
+it('never asks what the bar or the whole page has inside it', () => {
+  // A browser looks at everything under an element that is asked `:has()` each time something under it is pressed.
+  expect(list(rules.filter(({ selector }) => /(^html|^body|:root|\.sx-(shell|dock|places)[\w-]*)[^ >~+]*:has\(/.test(selector)))).toBe('')
+})
+
 /** What changes on something large in the middle of a press. */
 const CHANGES = /\[(data-open|data-unfolded|data-covered|data-travel|data-away|data-place|data-ground|aria-expanded|aria-current)\b/
 const above = (selector: string) => split(selector, ' >~+').slice(0, -1).join(' ')

@@ -58,29 +58,39 @@ export async function paintedStill(picture: Picture, from: number): Promise<Imag
  */
 export function live(still: HTMLCanvasElement, picture: Picture, from: number): Live | null {
   if (!CAN) return null
-  if (!painter) start()
-  const id = ++ids
-  const canvas = document.createElement('canvas')
-  canvas.width = picture.w
-  canvas.height = picture.h
-  canvas.className = still.className
-  canvas.style.cssText = still.style.cssText
-  canvas.dataset.live = ''
-  canvas.setAttribute('aria-hidden', 'true')
-  ready.set(id, () => {
-    ready.delete(id)
-    still.after(canvas)
-  })
-  const offscreen = canvas.transferControlToOffscreen()
-  tell({ say: 'show', id, canvas: offscreen, picture, from }, [offscreen])
-
+  let made: { id: number; canvas: HTMLCanvasElement } | null = null
   let wanted = false
   let inSight = false
   let plays = false
+  let looked = false
+  let lit: PixelLight = null
+
+  const make = () => {
+    if (!painter) start()
+    const id = ++ids
+    const canvas = document.createElement('canvas')
+    canvas.width = picture.w
+    canvas.height = picture.h
+    canvas.className = still.className
+    canvas.style.cssText = still.style.cssText
+    canvas.dataset.live = ''
+    canvas.setAttribute('aria-hidden', 'true')
+    ready.set(id, () => {
+      ready.delete(id)
+      still.after(canvas)
+    })
+    const offscreen = canvas.transferControlToOffscreen()
+    tell({ say: 'show', id, canvas: offscreen, picture, from }, [offscreen])
+    if (looked) tell({ say: 'look', id, on: true })
+    if (lit) tell({ say: 'light', id, light: lit })
+    return { id, canvas }
+  }
+  // Made the first time it is seen, which is after the page's first picture: nothing pressed waits for it.
   const update = () => {
     if (plays === (wanted && inSight)) return
     plays = !plays
-    tell({ say: 'play', id, on: plays })
+    made ??= make()
+    tell({ say: 'play', id: made.id, on: plays })
   }
   // The still one keeps its place in the page, so it is what is watched.
   const sight = new IntersectionObserver(entries => {
@@ -93,13 +103,20 @@ export function live(still: HTMLCanvasElement, picture: Picture, from: number): 
       wanted = on
       update()
     },
-    look: on => tell({ say: 'look', id, on }),
-    light: light => tell({ say: 'light', id, light }),
+    look: on => {
+      looked = on
+      if (made) tell({ say: 'look', id: made.id, on })
+    },
+    light: light => {
+      lit = light
+      if (made) tell({ say: 'light', id: made.id, light })
+    },
     drop: () => {
       sight.disconnect()
-      ready.delete(id)
-      canvas.remove()
-      tell({ say: 'drop', id })
+      if (!made) return
+      ready.delete(made.id)
+      made.canvas.remove()
+      tell({ say: 'drop', id: made.id })
     },
   }
 }
