@@ -4,6 +4,7 @@ import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { tellPagesLater, tellPagesNow, type SiteCourse } from '../courses'
 import { pageDrawn, pageFiles } from '../frame/routePreload'
 import { PAGE_WAIT_MS, setPageWaitImmediate } from '../ui/loading'
+import { onceHistoryIsStill } from '../ui/sheet/pileHost'
 import { setMover, type Mover, type NavigateOptions } from './place'
 import { travel } from './travel'
 
@@ -111,7 +112,7 @@ function waitAndGo(from: string, to: string, leave: () => void, withIndicator: b
     window.clearTimeout(timer)
     clearGoing()
     setPageWaitImmediate(filesLate)
-    leave()
+    onceHistoryIsStill(leave)
   }
 
   const timer = files ? window.setTimeout(() => proceed(true), PAGE_WAIT_MS) : undefined

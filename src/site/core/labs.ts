@@ -47,6 +47,12 @@ const LABS = {
     description: 'A course an AI makes gets its own pixel picture of what it is about. Open Syntax again after changing this.',
     rollout: 'opt-in',
   },
+  assignments: {
+    id: 'assignments',
+    title: 'Assignments',
+    description: "Do a teacher's own question by hand, with paper beside it to type and draw on. It opens from the menu, and is kept on this device only.",
+    rollout: 'opt-in',
+  },
 } as const satisfies Record<string, Omit<LabDefinition, 'id'> & { readonly id: string }>
 
 export type LabId = keyof typeof LABS

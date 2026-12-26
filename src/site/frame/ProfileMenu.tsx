@@ -3,7 +3,7 @@ import { ChevronRight, LogOut, Newspaper, Settings, ShieldCheck } from 'lucide-r
 import type { SiteAccount } from '../account'
 import { useAsksPower, useRunsSyntax } from '../admin/adminPower'
 import { hideAtEnd, showAtEnd, useAtEnd } from '../shell/barEnd'
-import { andClose, BuilderTools, MenuPlace, QuickSettings, type Navigate, type ShellMenuModel } from '../shell/ShellMenu'
+import { andClose, AssignmentsPlace, BuilderTools, MenuPlace, QuickSettings, type Navigate, type ShellMenuModel } from '../shell/ShellMenu'
 import { routePreloadProps } from './routePreload'
 
 export interface ProfileMenuModel {
@@ -76,6 +76,7 @@ export function ProfileParts({ account, path, asks, picture, stats, onSignOut, h
         </button>
       </div>
       <nav className="sx-sm-part" aria-label="Profile">
+        {hand && <AssignmentsPlace onNavigate={onNavigate} />}
         {hand
           ? <MenuPlace path="/whats-new" icon={Newspaper} testId="profile-menu-whats-new" onNavigate={onNavigate}>What's New</MenuPlace>
           : <MenuPlace path="/settings" icon={Settings} testId="profile-menu-settings" onNavigate={onNavigate}>Settings</MenuPlace>}
