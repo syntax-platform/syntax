@@ -177,6 +177,10 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
     )
   }
 
+  const now = useRef(opened)
+  now.current = opened
+  const ahead = useCallback((lesson: YourLesson) => now.current(lesson), [])
+
   const elsewhere = searching ? communityCourses.filter(item => courseHas(item.site, query) && !listed.some(shown => shown.course.id === item.course.id) && !isYours(item.course.id)).length : 0
   const clear = () => {
     choose(NO_FILTERS)
@@ -215,6 +219,7 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
                       beside={beside}
                       justAdded={lesson.course.id === justAddedId}
                       onPress={press}
+                      ahead={ahead}
                     >
                       {!beside && lesson.course.id === openId && opened(lesson)}
                     </CourseRow>

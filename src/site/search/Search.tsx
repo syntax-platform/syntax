@@ -1,9 +1,10 @@
 import { useEscape } from '../core/escape'
-import { memo, useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { memo, startTransition, useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { Blocks, House, Library, Palette, Plus, Settings, UserRound, UsersRound, X, Zap, type LucideIcon } from 'lucide-react'
 import { readCommunityCourses } from '../community/community'
 import { logInfo, logWarn } from '../core/log'
+import { whenIdle } from '../core/whenIdle'
 import { getNextLessonForCourse, useSiteCourses } from '../courses'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { LessonPicture } from '../pixelCards/LessonTile'
@@ -41,6 +42,14 @@ function onCommunity() {
 /** How long its ground takes to come out and go back. */
 const OPENS_MS = 380
 
+/** The newest while it is looked at. Out of sight it follows in a quiet moment, so no press elsewhere waits for it. */
+function useFollows<T>(newest: T, seen: boolean): T {
+  const [held, hold] = useState(newest)
+  if (seen && held !== newest) hold(newest)
+  useEffect(() => (held === newest ? undefined : whenIdle(() => startTransition(() => hold(newest)))), [held, newest])
+  return seen ? newest : held
+}
+
 export interface SearchProps {
   path: string
   doings: readonly Doing[]
@@ -49,13 +58,15 @@ export interface SearchProps {
 
 /**
  * Search, on the ground at the end of the bar: pressed, that ground grows until the field and what it finds stand on it,
- * and closed it goes back the way it came. Before anything is typed it offers what is most often wanted next.
+ * and closed it goes back the way it came. Before anything is typed it offers what is most often wanted next, which stands
+ * ready behind the bar, so a press only has to move it.
  */
 export function Search({ path, doings, onNavigate }: SearchProps) {
   const { courses, available: official, state } = useSiteCourses()
   const open = useAtEnd('search')
-  // What it found stays on it until its ground is back in the bar.
-  const [here, setHere] = useState(false)
+  const [made, setMade] = useState(false)
+  if (open && !made) setMade(true)
+  useEffect(() => (import.meta.env.MODE === 'test' ? undefined : whenIdle(() => startTransition(() => setMade(true)))), [])
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const root = useRef<HTMLDivElement>(null)
@@ -72,9 +83,11 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
     const known = new Set(official.map(course => course.id))
     return [...official, ...onCommunity().filter(course => !known.has(course.id))]
   }, [official])
+  const world = useFollows(useMemo(() => ({ courses, available, others, path }), [courses, available, others, path]), open)
   const words = useDeferredValue(query)
   const groups = useMemo<Array<Omit<FindGroup, 'id'> & { id: string }>>(() => {
-    if (!here) return []
+    if (!made) return []
+    const { courses, available, others, path } = world
     if (words.trim()) return find(words, { courses, available, others })
     const { goOn, recent } = atHand(courses, getNextLessonForCourse)
     return [
@@ -82,7 +95,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
       { id: 'recent', title: 'Your Courses', finds: recent },
       { id: 'go', title: 'Places', finds: others.filter(other => other.kind === 'place' && other.path !== path).slice(0, 5) },
     ].filter(group => group.finds.length > 0)
-  }, [here, words, courses, available, others, path])
+  }, [made, words, world])
   const finds = groups.flatMap(group => group.finds)
   const at = Math.min(active, finds.length - 1)
   const optionId = (index: number) => `${id}-${index}`
@@ -93,7 +106,6 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
       setQuery('')
       setActive(0)
       showAtEnd('search')
-      setHere(true)
     })
     input.current?.focus({ preventScroll: true })
   }
@@ -103,9 +115,9 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
     if (!keepFocus) quietFocus(trigger.current)
   }
   useEscape(open, () => close())
-  const latest = useRef({ open, show, close, choose })
+  const latest = useRef({ open, show, close, choose, groups })
   const chooseNow = useCallback((item: Find) => latest.current.choose(item), [])
-  latest.current = { open, show, close, choose }
+  latest.current = { open, show, close, choose, groups }
 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -138,6 +150,22 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
     return () => sizes.disconnect()
   }, [])
 
+  // The ground is as tall as what stands on it, which is known before the press too. On a phone it fills the window.
+  const measured = useRef<unknown>(null)
+  const measure = useCallback(() => {
+    measured.current = latest.current.groups
+    const found = list.current?.firstElementChild as HTMLElement | null | undefined
+    if (!found || !root.current || window.matchMedia?.(PHONE).matches) return
+    const tall = `${found.offsetHeight}px`
+    if (root.current.style.getPropertyValue('--results') !== tall) root.current.style.setProperty('--results', tall)
+  }, [])
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return
+    const sizes = new ResizeObserver(measure)
+    sizes.observe(list.current!.firstElementChild!)
+    return () => sizes.disconnect()
+  }, [measure])
+
   useKeyboardRoom(root)
   const was = useRef(open)
   useLayoutEffect(() => {
@@ -146,11 +174,10 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
     // On a phone it fills the window whatever it holds, and asking how tall that is first would answer the press later.
     const fills = window.matchMedia?.(PHONE).matches ?? false
     if (turned && fills) moving(OPENS_MS)
-    // The ground is as tall as what stands on it. Known before it moves, or it sets off again and leaves the glass behind.
-    const found = list.current?.firstElementChild as HTMLElement | null | undefined
-    if (open && found && root.current) root.current.style.setProperty('--results', `${found.offsetHeight}px`)
+    // Known before it moves, or it sets off again and leaves the glass behind.
+    if (open && measured.current !== groups) measure()
     if (turned && !fills) moving(OPENS_MS)
-  }, [open, groups])
+  }, [open, groups, measure])
   useLayoutEffect(() => {
     if (!open || !list.current) return
     if (at <= 0) list.current.scrollTop = 0
@@ -180,8 +207,13 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
   return (
     <div ref={root} className="sx-find" data-open={open || undefined} data-testid="search">
       <div className="sx-find-ground" aria-hidden="true"><i /></div>
-      <div className="sx-find-window" onTransitionEnd={event => !open && event.target === event.currentTarget && setHere(false)}>
-        <div className="sx-find-inside" inert={!open || undefined}>
+      <div className="sx-find-window" onTransitionEnd={event => {
+        // What it found stays on it until its ground is back in the bar.
+        if (open || event.target !== event.currentTarget) return
+        setQuery('')
+        setActive(0)
+      }}>
+        <div className="sx-find-inside">
           {/* A form of its own, or a browser looks through every page kept out of sight for the field after this one, and lays them out. */}
           <form className="sx-find-row" role="search" onSubmit={event => event.preventDefault()}>
             <input
@@ -232,7 +264,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
                 })}
               </div>
             ))}
-            {here && finds.length === 0 && state !== 'coming' && (
+            {made && finds.length === 0 && state !== 'coming' && (
               <div className="sx-find-none" data-testid="search-nothing">
                 <p role="status">Nothing in Syntax matches <strong>{words.trim()}</strong>.</p>
                 <button type="button" onClick={() => choose({ kind: 'place', id: 'community', title: 'Community', path: '/community' })}>Look on Community</button>

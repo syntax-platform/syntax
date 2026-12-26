@@ -1,22 +1,17 @@
 import { Activity, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useShownTheme } from '../core/theme/colorMode'
 import { whenIdle } from '../core/whenIdle'
+import { STAYS_LAID_OUT } from '../ui/ready'
 import './keptPages.css'
 
 /** Pages the bar and the menu lead to. Once opened they stay, so coming back does not build them again. */
 const KEEP = new Set(['library', 'community', 'maker', 'profile', 'settings', 'add', 'create', 'whats-new'])
 
-/** An older browser can only take a page off the screen by forgetting how it was laid out. */
-const STAYS_LAID_OUT = typeof CSS !== 'undefined' && Boolean(CSS.supports?.('content-visibility', 'hidden'))
-
-/** Plays what a page does as it comes in, as it would on a page built again. */
-function playIn(el: HTMLElement): void {
-  el.toggleAttribute('data-again')
-  for (const animation of el.getAnimations({ subtree: true })) {
-    if (!(animation instanceof CSSAnimation) || animation.effect?.getComputedTiming().iterations === Infinity) continue
-    animation.cancel()
-    animation.play()
-  }
+/** What a page does as it comes in, taken back to its start. */
+function comingIn(el: HTMLElement): Animation[] {
+  const found = el.getAnimations({ subtree: true }).filter(animation => animation instanceof CSSAnimation && animation.effect?.getComputedTiming().iterations !== Infinity)
+  for (const animation of found) animation.cancel()
+  return found
 }
 
 /**
@@ -28,11 +23,17 @@ function KeptPage({ on, children }: { on: boolean; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   const theme = useShownTheme()
   const laidOutIn = useRef<string | null>(null)
+  /** Looked for while the page sleeps: to ask for them works out every style on it, which no press should wait for. */
+  const entrance = useRef<Animation[] | null>(null)
   useLayoutEffect(() => {
     const el = root.current!
     if (!STAYS_LAID_OUT) return
     if (on) {
-      if (laidOutIn.current) playIn(el)
+      if (laidOutIn.current) {
+        el.toggleAttribute('data-again')
+        for (const animation of entrance.current ?? comingIn(el)) animation.play()
+      }
+      entrance.current = null
       laidOutIn.current = null
       return
     }
@@ -41,10 +42,14 @@ function KeptPage({ on, children }: { on: boolean; children: ReactNode }) {
     const lay = () => {
       for (const page of pages()) page.style.removeProperty('display')
       idle()
-      idle = whenIdle(() => pages().forEach(page => void page.offsetHeight))
+      idle = whenIdle(() => {
+        pages().forEach(page => void page.offsetHeight)
+        entrance.current = [...(entrance.current ?? []), ...comingIn(el)]
+      })
     }
     // In the other theme it starts afresh, or every colour on it would fade over once it is shown.
     if (laidOutIn.current && laidOutIn.current !== theme) {
+      entrance.current = null
       for (const page of pages()) {
         page.style.setProperty('display', 'none', 'important')
         void page.offsetHeight

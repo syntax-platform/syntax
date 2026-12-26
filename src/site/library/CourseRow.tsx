@@ -1,9 +1,10 @@
-import { memo, type ReactNode } from 'react'
+import { memo, useMemo, useRef, type ReactNode } from 'react'
 import { NO_SUBTYPE, subtypeOf, typeOf } from '@syntax-platform/course'
 import { BadgeCheck, Check, ChevronDown } from 'lucide-react'
 import { byLine, getNextLessonForCourse } from '../courses'
 import { CourseGround, courseColorVars, LessonSteps } from '../home/HomeDecor'
 import { LessonObject, LessonPicture } from '../pixelCards/LessonTile'
+import { Ready, useMadeAhead } from '../ui/ready'
 import { formatCardAriaLabel, getCourseState } from './libraryModel'
 import type { YourLesson } from './yours'
 
@@ -34,27 +35,31 @@ export function typeLine(lesson: YourLesson): string {
  * One course in the Library: its picture, its name and where you are. The whole row is one press, which opens the course:
  * inside the row in a narrow window (`children`), beside the list in a wide one.
  */
-export const CourseRow = memo(function CourseRow({ lesson, open, beside, justAdded, onPress, children }: {
+export const CourseRow = memo(function CourseRow({ lesson, open, beside, justAdded, onPress, ahead, children }: {
   lesson: YourLesson
   open: boolean
   /** The open course stands beside the list, so the row does not unfold. */
   beside: boolean
   justAdded: boolean
   onPress: (courseId: string) => void
+  /** The same course while it is shut: it stands ready in every row near the window. */
+  ahead: (lesson: YourLesson) => ReactNode
   children?: ReactNode
 }) {
   const { course, origin } = lesson
   const state = getCourseState(course)
   const unfolded = open && !beside
-  const inside = `library-open-${course.id}`
+  const row = useRef<HTMLLIElement>(null)
+  const made = useMadeAhead(row, unfolded) && !beside
+  const shut = useMemo(() => (made && !unfolded ? ahead(lesson) : null), [made, unfolded, ahead, lesson])
   return (
-    <li className="sx-crow sx-course-colors" data-open={open || undefined} data-unfolded={unfolded || undefined} data-state={state} data-muted={course.disabled || undefined} data-just-added={justAdded || undefined} data-row={course.id} style={courseColorVars(course.hue)}>
+    <li ref={row} className="sx-crow sx-course-colors" data-open={open || undefined} data-unfolded={unfolded || undefined} data-state={state} data-muted={course.disabled || undefined} data-just-added={justAdded || undefined} data-row={course.id} style={courseColorVars(course.hue)}>
       <button
         type="button"
         className="sx-crow-press"
         aria-label={formatCardAriaLabel(course)}
         aria-expanded={beside ? undefined : open}
-        aria-controls={unfolded ? inside : undefined}
+        aria-controls={unfolded ? `library-open-${course.id}` : undefined}
         aria-current={beside && open ? 'true' : undefined}
         data-testid="library-course-row"
         data-course-id={course.id}
@@ -84,7 +89,7 @@ export const CourseRow = memo(function CourseRow({ lesson, open, beside, justAdd
         <span className="sx-crow-steps">{state === 'in-progress' && <LessonSteps total={course.totalLessons} done={course.completedLessons} />}</span>
         {!beside && <ChevronDown className="sx-crow-turn" strokeWidth={2.4} aria-hidden="true" />}
       </button>
-      {unfolded && <div className="sx-crow-inside">{children}</div>}
+      {made && <Ready on={unfolded} className="sx-crow-inside">{children || shut}</Ready>}
     </li>
   )
 })
