@@ -217,6 +217,86 @@
   color: #d8b4fe;
 }
 
+/* The notice before Labs is opened. One sheet of acrylic (ui/README.md), the code screen's, lies over the features: thin around the
+   card, thick as the card. The card is a second layer of colour and not a second blur. */
+.sx-labs-gated {
+  position: relative;
+  display: grid;
+  align-items: center;
+  isolation: isolate;
+}
+
+.sx-labs-gated > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+/* Its switches stand in layers of their own, and would come up through the glass. */
+.sx-labs-gated > [inert] {
+  isolation: isolate;
+}
+
+.sx-labs-glass {
+  align-self: stretch;
+  margin: 2px;
+  border-radius: calc(var(--sx-radius-tab) - 2px);
+  background: var(--sx-grain), color-mix(in srgb, var(--sx-bg) var(--sx-acrylic-thin), transparent);
+  -webkit-backdrop-filter: var(--sx-acrylic-ink);
+  backdrop-filter: var(--sx-acrylic-ink);
+  box-shadow: var(--sx-acrylic-rim);
+}
+
+.sx-labs-gate-card {
+  z-index: 1;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: calc(100% - 32px);
+  max-width: 440px;
+  margin: 16px;
+  padding: 28px 24px;
+  border-radius: 22px;
+  background: var(--sx-grain), color-mix(in srgb, var(--sx-bg) var(--sx-acrylic-thick), transparent);
+  box-shadow: var(--sx-acrylic-rim), var(--sx-shadow-float);
+  text-align: center;
+}
+
+.sx-labs-gate-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: color-mix(in srgb, #7c3aed 14%, var(--sx-tint-1));
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, #6d28d9 22%, transparent);
+  color: #6d28d9;
+}
+
+:root[data-theme='dark'] .sx-labs-gate-icon {
+  background: rgb(139 92 246 / 20%);
+  box-shadow: inset 0 -3px 0 rgb(167 139 250 / 28%);
+  color: #d8b4fe;
+}
+
+.sx-labs-gate-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 740;
+  letter-spacing: -0.025em;
+  color: var(--sx-ink);
+}
+
+.sx-labs-gate-copy {
+  margin: 0 0 4px;
+  font-size: var(--sx-text-meta);
+  line-height: 1.5;
+  color: var(--sx-ink-muted);
+  text-wrap: balance;
+}
+
 /* About tab: hero card + release channel + project links ------------------ */
 
 .sx-about-stack {
