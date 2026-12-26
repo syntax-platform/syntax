@@ -84,7 +84,7 @@ it('refuses a Stable with no Beta before it, or one that is not newer than the l
 it('sends Beta to the main addresses while Stable is closed, and Alpha to nobody who did not ask', () => {
   const urls = (channel: string, open: boolean) => sitesFor(channel, open).map(site => site.url)
   expect(urls('alpha', false)).toEqual(['https://syntax-alpha.pages.dev'])
-  expect(urls('beta', false)).toEqual(['https://beta.syntax1.one', 'https://app.syntax1.one', 'https://syntax1.one'])
+  expect(urls('beta', false)).toEqual(['https://app.syntax1.one', 'https://syntax1.one', 'https://beta.syntax1.one'])
   expect(urls('beta', true)).toEqual(['https://beta.syntax1.one'])
   expect(urls('stable', true)).toEqual(['https://app.syntax1.one', 'https://syntax1.one'])
   expect(urls('preview', false)).toEqual([])

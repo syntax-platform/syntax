@@ -159,11 +159,11 @@ const PAGES = {
   website: { project: 'syntax-web', from: 'website', url: 'https://syntax1.one' },
 }
 
-/** The websites a release goes to. While Stable is closed, Beta is what everybody has, so the main addresses serve it. */
+/** The websites a release goes to. While Stable is closed, Beta is what everybody has, so the main addresses serve it. The robot plays the first. */
 export function sitesFor(channel, stableOpen) {
   if (channel === 'alpha') return [PAGES.alpha]
   if (channel === 'stable') return [PAGES.app, PAGES.website]
-  if (channel === 'beta') return stableOpen ? [PAGES.beta] : [PAGES.beta, PAGES.app, PAGES.website]
+  if (channel === 'beta') return stableOpen ? [PAGES.beta] : [PAGES.app, PAGES.website, PAGES.beta]
   return []
 }
 

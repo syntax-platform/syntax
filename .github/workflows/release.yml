@@ -248,7 +248,7 @@ jobs:
           node-version: 26
       - name: Check nothing newer is out
         run: node scripts/release.mjs newest "$TAG"
-      - name: Move the branch live to this release
+      - name: Move the branch the server follows to this release
         if: env.CHANNEL != 'alpha'
         run: git push origin "$SHA:refs/heads/stable"
       - name: Wait until the server runs this release
