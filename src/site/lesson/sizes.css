@@ -166,9 +166,9 @@
 /* What is asked has one size on every page. It is the last to give way: only where the page would scroll with everything
    else at its least is it smaller, by up to four steps (--less-asked, fit.ts). */
 .sx-lesson-column { --ask: calc(25px - var(--less-asked, 4) * 1px); }
-@media (max-width: 639px) { .sx-lesson-column { --ask: calc(22px - var(--less-asked, 4) * 1.375px); } }
+@media (max-width: 639px) { .sx-lesson-column { --ask: calc(18px - var(--less-asked, 4) * .375px); } }
 /* A short page with room to spare is set a step larger (fit.ts). */
-.sx-lesson-column[data-roomy] { --story: 22px; --lesson-one: 64px; --lesson-piece: 48px; }
+.sx-lesson-column[data-roomy] { --story: 18px; --lesson-one: 64px; --lesson-piece: 48px; }
 @media (min-width: 640px) { .sx-lesson-column[data-roomy] { --story: 25px; --lesson-one: 68px; --lesson-piece: 60px; --lesson-code: 20px; --lesson-code-line: 34px; --lesson-gap-tile: 52px; } }
 /* In a chat or in Create a lesson is as wide as it is given, whatever the window is. */
 .sx-player .sx-lesson-column { --lesson-leaf: min(100%, 32 * var(--lesson-read)); --lesson-read-line: 1.54; }
