@@ -23,7 +23,7 @@ import { useSheet } from './useSheet'
 import { blotsOf, byHand, sampled } from './curves'
 import { numbersOf, type AxisNumber } from './numbers'
 import { leanOf, nearestOn, restAt, slantAt } from './ride'
-import { clamp, filledAcross, filledOut, format, isLow, isSmall, pathOf, round, ruling, stepsBetween, viewOf, type View } from './view'
+import { clamp, filledAcross, filledOut, format, isSmall, pathOf, round, ruling, stepsBetween, viewOf, type View } from './view'
 import { useLowPhone } from '../../../ui/useMedia'
 import './plot.css'
 
@@ -479,8 +479,8 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
     const under = input.curves.map(curve => sy(curves[curve.name]?.(x) ?? NaN)).filter(py => py >= view.top && py <= view.bottom).sort((a, b) => Math.abs(a - place.y) - Math.abs(b - place.y))[0]
     return {
       look, at, ...(under !== undefined && !off && Math.abs(under - place.y) > 14 ? { miss: under } : {}),
-      // On a low paper the reply says the numbers, and the place is seen.
-      tag: isLow(view) ? [] : [{ id: 'landed', text: typeof says === 'number' ? format(says) : `(${format(x)}, ${format(y)})`, size: size * 1.15, spots: around(place.x, place.y, 30) }],
+      // The reply to one of several graphs says the numbers, and a name would lie over its curve.
+      tag: small ? [] : [{ id: 'landed', text: typeof says === 'number' ? format(says) : `(${format(x)}, ${format(y)})`, size: size * 1.15, spots: around(place.x, place.y, 30) }],
     }
   })()
   /** What a line that never moves says keeps its place, and the rest goes round it. */

@@ -46,7 +46,6 @@ describe('graphs to choose from', () => {
   it('shows on a wrong one, and only there, where the right curve would be', () => {
     render(<Page evaluation="incorrect-retry" value="up" />)
     expect(tile('up').querySelector('.sx-plot-landed .sx-plot-dot')).not.toBeNull()
-    expect(tile('up').textContent).toContain('(0, −4)')
     expect(document.querySelectorAll('.sx-plot-landed')).toHaveLength(1)
     expect(tile('up').getAttribute('aria-disabled')).toBe('true')
   })
