@@ -27,3 +27,16 @@ it('moves a name off a point when there is room beside it', () => {
   expect(Math.hypot(x - 100, y - 85)).toBeGreaterThan(12)
   expect(Math.hypot(x - 115, y - 100)).toBeGreaterThan(12)
 })
+
+it('puts a rise inside its triangle where a line runs past the outside', () => {
+  const scale = 36
+  const view = { sx: (x: number) => 100 + x * scale, sy: (y: number) => 100 - y * scale, text: 15 } as unknown as View
+  const shape = { shape: 'rise', at: [[0, 0], [4, -2]], measure: true } as unknown as Parameters<typeof drawShape>[2]
+  const along = Array.from({ length: 40 }, (_, i) => ({ x: 100 + i * 0.1 * scale, y: 100 + i * 0.05 * scale, r: 4, weight: 6 }))
+  const steep = Array.from({ length: 40 }, (_, i) => ({ x: 100 + (3 + i * 0.1) * scale, y: 100 - (2 * (3 + i * 0.1) - 10) * scale, r: 4, weight: 6 }))
+  const over = new Set<string>()
+  const { labels, blots } = drawShape('s0', view, shape, shape, false)
+  const spots = placeLabels(labels, [...blots, ...along, ...steep], { x1: 0, x2: 400, y1: 0, y2: 400 }, new Map(), over)
+  expect(spots['s0 rise']!.anchor).toBe('end')
+  expect(over.has('s0 rise')).toBe(false)
+})

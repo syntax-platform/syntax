@@ -180,7 +180,7 @@ export function drawShape(id: string, view: View, at: PlacedShape, real: PlacedS
             ...[0.5, 0.3, 0.7, 0.1, 0.9].map((part, i) => ({ x: b[0] + (outside ? 12 : -12), y: a[1] + (b[1] - a[1]) * part, anchor: outside ? 'start' as const : 'end' as const, cost: i })),
             // Past its corner, and then within the triangle, where a point's name has the place beside it.
             { x: b[0] + (outside ? 6 : -6), y: a[1] + (above ? 19 : -19), anchor: outside ? 'start' as const : 'end' as const, cost: 6 },
-            { x: b[0] + (outside ? -8 : 8), y: (a[1] + b[1]) / 2, anchor: outside ? 'end' as const : 'start' as const, cost: 12 },
+            ...[0.5, 0.36, 0.24].map((part, i) => ({ x: b[0] + (outside ? -8 : 8), y: a[1] + (b[1] - a[1]) * part, anchor: outside ? 'end' as const : 'start' as const, cost: 12 + i })),
           ], ' rise'),
         ],
         blots: [...blotsAlong(a, corner), ...blotsAlong(corner, b)],
