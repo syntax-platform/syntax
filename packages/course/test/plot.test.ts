@@ -173,6 +173,13 @@ describe('the live maths of a graph', () => {
     const { valid } = kinds.get('plot')!.question!
     expect([1, 2, 8, 9].map(x => valid(input, { 'P.x': x, 'P.y': 3 }))).toEqual([false, true, true, false])
   })
+  it('takes an answer at the very end, also where a step has no end to its decimals', () => {
+    const step = Math.sqrt(3)
+    const input = plotInput.parse(page({ x: { min: 0, max: 13 }, points: [{ name: 'P', x: 4 * step, y: 4, on: 'f', step, min: 3 * step, max: 7 * step }], goal: { say: 's', all: [{ value: 'P.x', equals: 6 * step }] } }))
+    const { min, max } = dragEnds(input, input.points[0]!, 'x')
+    const { valid } = kinds.get('plot')!.question!
+    expect([min, max, max + step].map(x => valid(input, { 'P.x': x, 'P.y': 4 }))).toEqual([true, true, false])
+  })
   it('says what a wrong answer is and what it should be', () => {
     expect(kinds.get('plot')!.question!.judge(plotInput.parse(page({ wrong: 'Opposite is {P.y}, and it should be 6.' })), { 'P.x': 6, 'P.y': 3 })).toEqual({ outcome: 'wrong', note: 'Opposite is 4.5, and it should be 6.' })
   })

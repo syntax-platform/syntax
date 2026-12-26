@@ -35,9 +35,6 @@ export function nearestOn(line: (x: number) => number, finger: Place, { min, max
 export const restAt = (value: number, step: number, { min, max }: Range): number =>
   clamp(round(value, step), min, max)
 
-/** How far the handle leans towards the finger from the step it is on: a fifth of a step at most, halfway to the next. What it holds stays on the step, so a picture is never at odds with its numbers. */
-export const leanOf = (under: number, rest: number, step: number): number => clamp((under - rest) / step, -0.5, 0.5) * 0.4 * step
-
 /** How a line runs on the screen at a place, in degrees. */
 export function slantAt(line: (x: number) => number, x: number, scale: readonly [number, number]): number {
   const by = 1 / scale[0]
