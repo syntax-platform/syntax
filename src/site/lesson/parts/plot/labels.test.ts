@@ -16,9 +16,8 @@ it('keeps a rise off the name of the point it ends at', () => {
 
 it('says which labels had to lie over something, and only those', () => {
   const at = (id: string, x: number): Label => ({ id, text: id, size: 12, spots: [{ x, y: 50, anchor: 'middle' }] })
-  const over = new Set<string>()
-  placeLabels([at('clear', 40), at('on a point', 120), at('first', 200), at('second', 202)], [{ x: 120, y: 46, r: 4, weight: 20 }], { x1: 0, x2: 300, y1: 0, y2: 100 }, new Map(), over)
-  expect([...over]).toEqual(['on a point', 'second'])
+  const spots = placeLabels([at('clear', 40), at('on a point', 120), at('first', 200), at('second', 202)], [{ x: 120, y: 46, r: 4, weight: 20 }], { x1: 0, x2: 300, y1: 0, y2: 100 }, new Map())
+  expect(Object.keys(spots).filter(id => spots[id]!.crowded)).toEqual(['on a point', 'second'])
 })
 
 it('moves a name off a point when there is room beside it', () => {
@@ -34,11 +33,10 @@ it('puts a rise inside its triangle where a line runs past the outside', () => {
   const shape = { shape: 'rise', at: [[0, 0], [4, -2]], measure: true } as unknown as Parameters<typeof drawShape>[2]
   const along = Array.from({ length: 40 }, (_, i) => ({ x: 100 + i * 0.1 * scale, y: 100 + i * 0.05 * scale, r: 4, weight: 6 }))
   const steep = Array.from({ length: 40 }, (_, i) => ({ x: 100 + (3 + i * 0.1) * scale, y: 100 - (2 * (3 + i * 0.1) - 10) * scale, r: 4, weight: 6 }))
-  const over = new Set<string>()
   const { labels, blots } = drawShape('s0', view, shape, shape, false)
-  const spots = placeLabels(labels, [...blots, ...along, ...steep], { x1: 0, x2: 400, y1: 0, y2: 400 }, new Map(), over)
+  const spots = placeLabels(labels, [...blots, ...along, ...steep], { x1: 0, x2: 400, y1: 0, y2: 400 }, new Map())
   expect(spots['s0 rise']!.anchor).toBe('end')
-  expect(over.has('s0 rise')).toBe(false)
+  expect(spots['s0 rise']!.crowded).toBe(false)
 })
 
 it('never puts a name nearer to another named point than to its own', () => {

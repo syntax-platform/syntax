@@ -73,6 +73,8 @@
 .sx-plot-labels text[data-words] { font-family: inherit; font-weight: 600; }
 .sx-plot-labels text[data-hand] { font-weight: 700; }
 .sx-plot-labels text[data-hand='now'] { fill: var(--line, var(--plot-one)); stroke-width: 11px; }
+.sx-plot-plated rect { fill: var(--sx-bg); animation: sx-plot-in 160ms ease-out; }
+.sx-plot-labels .sx-plot-plated text { stroke: none; }
 
 .sx-plot :is([data-color='blue']) { --line: var(--plot-one); }
 .sx-plot :is([data-color='teal']) { --line: var(--plot-teal); }
