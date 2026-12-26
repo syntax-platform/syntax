@@ -28,11 +28,11 @@ export const REALM = String.raw`(function (host) {
   g.btoa = function (text) { for (var out = '', i = 0; i < text.length; i += 3) { var n = text.charCodeAt(i) << 16 | (text.charCodeAt(i + 1) || 0) << 8 | (text.charCodeAt(i + 2) || 0); out += A[n >> 18] + A[n >> 12 & 63] + (i + 1 < text.length ? A[n >> 6 & 63] : '=') + (i + 2 < text.length ? A[n & 63] : '=') } return out }
   g.atob = function (text) { for (var out = '', n = 0, bits = 0, i = 0; i < text.length && text[i] !== '='; i++) { n = n << 6 | A.indexOf(text[i]); bits += 6; if (bits >= 8) { bits -= 8; out += String.fromCharCode(n >> bits & 255) } } return out }
   var file = function (name) { var all = new ArrayBuffer(outside.size(name)); outside.read(name, new Uint8Array(all)); return all }
-  return function (engine, names, asked) {
+  return function (engine, names, asked, mostBytes) {
     var parts = { read: function (text) { return outside.compile(String(text)) } }
     JSON.parse(names).forEach(function (name) { parts[name] = file(name) })
     parts['pyodide.asm.wasm'] = new WebAssembly.Module(parts['pyodide.asm.wasm'])
-    return outside.compile(engine)(parts).then(function (run) {
+    return outside.compile(engine)(parts, mostBytes).then(function (run) {
       outside.ready()
       return JSON.stringify(JSON.parse(asked).map(function (job) { outside.begin(); return run(job, function () {}, function () { return outside.late() === 1 }) }))
     }).then(function (done) { outside.answer(done) }, function (error) { outside.failed(String(error && error.stack || error)) })

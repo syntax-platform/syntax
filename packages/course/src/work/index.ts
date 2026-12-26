@@ -7,6 +7,7 @@ import type { Problem } from '../check.js'
 import type { Checked } from '../parts/core/check-input.js'
 import { checkCode, checkHoles } from './code.js'
 import { checkKeypad } from './keypad.js'
+import { starting } from './full.js'
 import { WORKED_KINDS, type WorkedKind } from './kinds.js'
 import { limitOf } from './limit.js'
 import { spent } from './program.js'
@@ -66,7 +67,7 @@ export function workCourse(input: unknown, tell: (at: string) => void = () => un
   const course = structuredClone(input) as { lessons?: unknown }
   const problems: Problem[] = []
   let worked = 0
-  const [before, lateHere] = [{ ...spent }, limitOf(COURSE_MS, COURSE_CLOCK_MS)]
+  const [before, lateHere] = [{ ...spent }, limitOf(COURSE_MS, COURSE_CLOCK_MS, undefined, () => Date.now() - starting.ms)]
   const late = () => lateHere() || spent.running + spent.making - before.running - before.making > COURSE_MS
   const lessons = Array.isArray(course.lessons) ? course.lessons : []
   lessons.forEach((lesson, li) => {

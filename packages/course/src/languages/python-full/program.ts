@@ -124,7 +124,7 @@ def lesson_run(asked, tell, watch):
             while at:
                 if at.tb_frame.f_code.co_filename in sources: of, line = at.tb_frame.f_code.co_filename, at.tb_lineno
                 at = at.tb_next
-        text = source if of == "main.py" else sources.get(of, "")
+        text = sources.get(of, "")
         if line and name in ("TimeLimit", "PrintLimit"): line = loop_at(text, line)
         end = len(text.rstrip().split("\n"))
         said = {"name": name, "message": message[:300], "line": min(line, end) if line else None, "atEnd": name == "SyntaxError" and bool(line) and line >= end}

@@ -25,7 +25,7 @@ test('when the compiler itself breaks, an AI is asked to try again, and the less
   assert.ok(kept.courseId, JSON.stringify(kept))
   const { status, body } = await call('POST', `/api/plans/${kept.courseId}/lessons`, as, { lessonId: 'give-it-back', pages: [{ kind: 'workspace', input: rulesOf('java').sample }] })
   assert.equal(status, 422, JSON.stringify(body))
-  assert.equal(body.error, 'This lesson could not be checked just now. Try again.')
+  assert.equal(body.error, 'This lesson could not be checked just now. Try again in a minute.')
   assert.deepEqual(body.problems.map(({ code }: { code: string }) => code), ['work-not-checked'])
   assert.match(body.next, /as it is/)
   assert.doesNotMatch(JSON.stringify(body), /RangeError|out of bounds/)

@@ -4,23 +4,26 @@ import { RUN_IN_PYTHON } from './program.js'
  * Full Python with its libraries. It is plain JavaScript in a string because the page's sealed worker and the server's
  * sealed process both run this same text.
  *
- * It is an expression: `parts => Promise<(job, step, late) => RawRun>`. `parts` are the files of `python-full/` by name,
- * with the engine itself compiled, and of the libraries only those that are wanted. It asks nobody for anything else:
- * where Python would fetch a file, it is handed one of these. Where text may not become code, `parts.read` does that for
+ * It is an expression: `(parts, mostBytes) => Promise<(job, step, late) => RawRun>`. `parts` are the files of
+ * `python-full/` by name, with the engine itself compiled, and of the libraries only those that are wanted. Each is let
+ * go of once it is used. `mostBytes` is what Python and a program may hold together, when it is not what a page allows.
+ * It asks nobody for anything else: where Python would fetch a file, it is handed one of these. Where text may not become code, `parts.read` does that for
  * the files, and for nothing after them.
  */
-export const PYTHON_FULL_ENGINE = String.raw`(function (parts) {
+export const PYTHON_FULL_ENGINE = String.raw`(function (parts, mostBytes) {
   'use strict'
   var read = parts.read || (0, eval)
-  var AT = 'http://python/', MOST_BYTES = 768 * 1024 * 1024, NEVER = function () { return false }
-  var text = function (name) { return new TextDecoder().decode(parts[name]) }
+  var AT = 'http://python/', MOST_BYTES = mostBytes || 768 * 1024 * 1024, NEVER = function () { return false }
+  var take = function (name) { var one = parts[name]; delete parts[name]; return one }
+  var text = function (name) { return new TextDecoder().decode(take(name)) }
   var here = function (name) { return text(name).split('import.meta.url').join(JSON.stringify(AT + name)) }
-  var engine = parts['pyodide.asm.wasm'], lock = JSON.parse(text('pyodide-lock.json'))
+  var engine = take('pyodide.asm.wasm'), lock = JSON.parse(text('pyodide-lock.json'))
+  var wanted = Object.keys(lock.packages).filter(function (name) { return parts[lock.packages[name].file_name] })
 
   self.fetch = function (asked) {
-    var bytes = parts[String(asked && asked.href || asked).split('/').pop()]
+    var bytes = take(String(asked && asked.href || asked).split('/').pop())
     var has = bytes instanceof ArrayBuffer
-    return Promise.resolve({ ok: has, status: has ? 200 : 404, arrayBuffer: function () { return Promise.resolve(bytes.slice(0)) }, bytes: function () { return Promise.resolve(new Uint8Array(bytes.slice(0))) } })
+    return Promise.resolve({ ok: has, status: has ? 200 : 404, arrayBuffer: function () { return Promise.resolve(bytes) }, bytes: function () { return Promise.resolve(new Uint8Array(bytes)) } })
   }
   WebAssembly.instantiateStreaming = function (_, imports) {
     return WebAssembly.instantiate(engine, imports).then(function (instance) { return { instance: instance, module: engine } })
@@ -39,7 +42,6 @@ export const PYTHON_FULL_ENGINE = String.raw`(function (parts) {
   var load = read('(function () {' + here('pyodide.mjs').replace(/export\s*\{\s*(\w+) as loadPyodide[^}]*\};?/, 'return $1;') + '\n})()')
   var quiet = function () {}, late = NEVER, watched = false, said = 0
   return load({ createPyodideModule: make, lockFileContents: lock, indexURL: AT, packageBaseUrl: AT, stdout: quiet, stderr: quiet, stdin: function () { return null } }).then(function (python) {
-    var wanted = Object.keys(lock.packages).filter(function (name) { return parts[lock.packages[name].file_name] })
     return python.loadPackage(wanted, { messageCallback: quiet, errorCallback: function (said) { throw new Error(said) } }).then(function () {
       var names = python.globals.get('dict')()
       python.runPython(${JSON.stringify(RUN_IN_PYTHON)}, { globals: names })

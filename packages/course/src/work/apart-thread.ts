@@ -1,8 +1,12 @@
 // The far side of apart.ts: works out one page or course after another.
-import { parentPort } from 'node:worker_threads'
+import { parentPort, threadId, workerData } from 'node:worker_threads'
+import { askBefore, Taken } from './full.js'
 import { shownCodeProblems, workCourse, workPage } from './index.js'
 import { onSpent } from './program.js'
 
+const { turn } = workerData as { turn: Int32Array }
+// Its turn lasts until the job is over (apart.ts).
+askBefore(() => [0, threadId].includes(Atomics.compareExchange(turn, 0, 0, threadId)))
 onSpent(spent => parentPort!.postMessage({ spent }))
 
 const DOES = {
@@ -16,6 +20,6 @@ parentPort!.on('message', ({ does, args }: { does: keyof Jobs; args: unknown[] }
   try {
     parentPort!.postMessage({ done: (DOES[does] as (...given: unknown[]) => unknown)(...args) })
   } catch (error) {
-    parentPort!.postMessage({ failed: String(error instanceof Error ? error.stack : error) })
+    parentPort!.postMessage(error instanceof Taken ? { taken: true } : { failed: String(error instanceof Error ? error.stack : error) })
   }
 })
