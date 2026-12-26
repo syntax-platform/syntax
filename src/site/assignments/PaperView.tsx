@@ -42,7 +42,8 @@ export function PaperView({ work: { paper, change }, tools, setTools, phone }: {
     setWanted(null)
   }, [wanted])
   // The keys come up under a line that is being typed in, which must not hide it.
-  useEffect(() => { if (active) document.getElementById(`block-${active}`)?.scrollIntoView({ block: 'nearest' }) }, [active])
+  const showActive = useCallback(() => { if (active) document.getElementById(`block-${active}`)?.scrollIntoView({ block: 'nearest' }) }, [active])
+  useEffect(showActive, [showActive])
 
   const setBlock = useCallback(<B extends Block>(id: string, next: (block: B) => B, tag?: string) =>
     change(paper => ({ ...paper, blocks: paper.blocks.map(block => (block.id === id ? next(block as B) : block)) }), tag), [change])
@@ -158,7 +159,7 @@ export function PaperView({ work: { paper, change }, tools, setTools, phone }: {
       </div>
       </div>
       <div ref={setDock} className="sx-asg-dock" data-up={now?.kind === 'maths' || now?.kind === 'drawing' || undefined}>
-        {now?.kind === 'maths' && <MathsPad hand={hand || phone} low={low} onPress={key => (lines.current.get(now.id) as LineHandle | undefined)?.press(key)} onHide={rest} />}
+        {now?.kind === 'maths' && <MathsPad hand={hand || phone} low={low} onPress={key => (lines.current.get(now.id) as LineHandle | undefined)?.press(key)} onTurn={showActive} onHide={rest} />}
       </div>
     </div>
   )

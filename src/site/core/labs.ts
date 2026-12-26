@@ -41,6 +41,12 @@ const LABS = {
     description: 'Where you write code there is one button, Run, and one place that shows what you got. Code you put together from pieces runs too.',
     rollout: 'beta',
   },
+  planProblems: {
+    id: 'planProblems',
+    title: 'Problems With a Plan',
+    description: 'Maths problems on a graph with a numbered plan: first solved for you, then a line at a time, then on your own.',
+    rollout: 'opt-in',
+  },
   coursePictures: {
     id: 'coursePictures',
     title: 'Course Pictures',

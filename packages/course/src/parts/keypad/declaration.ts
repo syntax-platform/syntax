@@ -129,6 +129,8 @@ export interface Worked {
   pad: Pad
   /** The keys a calculator pad has for this calculation: the six of an angle, or π. */
   extra?: string[]
+  /** The keys of a pad that several questions share, one after another. */
+  keys?: string[]
 }
 
 // ---- The inputs ------------------------------------------------------------------------------
@@ -466,6 +468,7 @@ const needed = new WeakMap<Worked, string[]>()
  *  written with. A sign is only half a choice, so with a letter there are both + and −. */
 export function keysOf(q: Q): string[] {
   const { pad, letters, extra, shown, target } = q.worked
+  if (q.worked.keys) return q.worked.keys
   const all = padRows(pad, letters, extra).flat().filter(Boolean)
   if (pad === 'calculator') return all
   let keys = needed.get(q.worked)

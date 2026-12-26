@@ -89,7 +89,8 @@ function* fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines
   const phone = matchMedia(PHONE).matches
   stage.style.removeProperty('--kept')
   for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group', '--code-most', '--too-much', '--less-asked']) style.removeProperty(name)
-  const reply = measureReply(stage)
+  // Before anything can be checked there is no reply to keep a place for.
+  const reply = column.querySelector('[data-unasked]') ? null : measureReply(stage)
 
   const note = stage.hasAttribute('data-said') ? stage.closest('.sx-lesson-frame')?.querySelector<HTMLElement>('.sx-lesson-shelf > .sx-lesson-note') : null
   /** The page's room while nothing is said, and what is left of it under the tallest reply. */
@@ -244,6 +245,10 @@ const CODE = '.sx-page-read, .sx-page-figure, .sx-console, .sx-gaps[data-code], 
 const HAVE_IT = '.sx-code-write'
 /** A board of pieces takes the width it is given, and only its pieces must stay as large as they are. */
 const FLOWS = '.sx-clues > .sx-tiles'
+
+const REFIT = 'sx-refit'
+/** Fits the page again after the learner opened or closed a part of it. Nothing else may: a page never moves by itself. */
+export const fitAgain = (from: Element | null) => from?.dispatchEvent(new CustomEvent(REFIT, { bubbles: true }))
 
 /** What a page looks like now, to go back to without fitting it once more. */
 function keep(stage: HTMLElement, column: HTMLElement): () => void {
@@ -403,6 +408,7 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
     window.addEventListener('pointerdown', settle, true)
     window.addEventListener('keydown', settle, true)
     window.addEventListener('resize', turned)
+    page.addEventListener(REFIT, fit)
     // A page made ready for a window that has changed since is fitted once more.
     again.current = () => {
       if (fitted.sizes === null) return
@@ -415,6 +421,7 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
       window.removeEventListener('pointerdown', settle, true)
       window.removeEventListener('keydown', settle, true)
       window.removeEventListener('resize', turned)
+      page.removeEventListener(REFIT, fit)
     }
   }, [stage, column, unhurried])
   useLayoutEffect(() => { if (stand === 'here') again.current?.() }, [stand])
