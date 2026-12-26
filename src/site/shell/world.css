@@ -1,3 +1,10 @@
+/* A length, so it is worked out once: every layer that moves asks for it again at each picture the browser makes. */
+@property --px {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 1px;
+}
+
 /* The picture behind everything (World.tsx), in art pixels of --px. It fills the window, keeps its shape, and its pixels
    are whole pixels of the screen: pixel art shows stripes at any size between. */
 .sx-world {

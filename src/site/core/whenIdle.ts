@@ -5,9 +5,14 @@ const FIRST_MS = 1500
 /** Nothing waits longer than this, however much is going on. */
 const LONGEST_MS = 8000
 
+/** What the first press may ask for goes before the rest, and what no press waits long for comes after it. */
+type Turn = 'first' | 'then' | 'last'
+const TURNS: readonly Turn[] = ['first', 'then', 'last']
+
 interface Job {
   run: () => void
   since: number
+  turn: number
 }
 
 const waiting: Job[] = []
@@ -26,7 +31,7 @@ if (typeof window !== 'undefined') {
 function rest(): number {
   const now = Date.now()
   const still = Math.max(stillAt - now, document.documentElement.dataset.travel === undefined ? 0 : 100)
-  return Math.min(still, waiting[0]!.since + LONGEST_MS - now)
+  return Math.min(still, Math.min(...waiting.map(job => job.since)) + LONGEST_MS - now)
 }
 
 function ask(): void {
@@ -57,11 +62,13 @@ function next(): void {
 
 /**
  * Does something nobody is waiting for once the browser has nothing else to do and nothing has been touched for a moment.
- * One at a time, in the order they were asked for, so together they never hold up a press. Returns the way to call it off.
+ * One at a time, in the order they were asked for within their turn, so together they never hold up a press. Returns the
+ * way to call it off.
  */
-export function whenIdle(run: () => void): () => void {
-  const job = { run, since: Date.now() }
-  waiting.push(job)
+export function whenIdle(run: () => void, turn: Turn = 'then'): () => void {
+  const job = { run, since: Date.now(), turn: TURNS.indexOf(turn) }
+  const before = waiting.findIndex(other => other.turn > job.turn)
+  waiting.splice(before < 0 ? waiting.length : before, 0, job)
   ask()
   return () => {
     const at = waiting.indexOf(job)

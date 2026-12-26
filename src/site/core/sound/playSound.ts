@@ -1,7 +1,7 @@
 import { logWarn } from '../log'
 import { whenIdle } from '../whenIdle'
 import { readSoundPreference } from '../../settings/settingsModel'
-import { scheduleSound, type LessonSound, type SoundOptions } from './voices'
+import { prepareSounds, scheduleSound, type LessonSound, type SoundOptions } from './voices'
 
 export type { LessonSound, SoundOptions } from './voices'
 
@@ -15,7 +15,8 @@ let audioWarmed = false
 
 /**
  * To make the player takes a phone up to half a second, and the first press on the page used to pay for it. It is made in a
- * quiet moment instead, once the browser knows its devices, and stays silent: only a press may start it.
+ * quiet moment instead, once the browser knows its devices, and stays silent: only a press may start it. Then the sounds
+ * themselves are worked out.
  */
 function warmAudio(): void {
   if (audioWarmed || !soundsAllowed() || typeof window === 'undefined') return
@@ -28,11 +29,13 @@ function warmAudio(): void {
       if (context || !Ctor || !soundsAllowed()) return
       try {
         context = new Ctor()
+        // One that cannot be worked out ahead is made in the press, as they all were.
+        void prepareSounds(context, run => void whenIdle(run, 'last')).catch(() => {})
       } catch {
         // The first press tries again, and says so when it cannot.
       }
-    }))
-  })
+    }, 'last'))
+  }, 'last')
 }
 
 function logUnavailable(): void {

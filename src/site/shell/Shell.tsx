@@ -1,4 +1,4 @@
-import { Activity, useEffect, useRef, type ReactNode } from 'react'
+import { Activity, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import type { SiteAccount } from '../account'
 import type { Doing } from '../search/useDoings'
 import type { SyntaxChannel } from '../core/channel'
@@ -102,6 +102,13 @@ export function Shell({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [alone, library])
+
+  useLayoutEffect(() => {
+    if (alone) return
+    const root = document.documentElement
+    root.toggleAttribute('data-under-bar', true)
+    return () => root.removeAttribute('data-under-bar')
+  }, [alone])
 
   // A page with the window to itself puts what stands round every other page to sleep, so nothing is taken apart as it opens.
   const framed = useRef(!alone)

@@ -224,7 +224,7 @@
   }
 
   /* A newer iPhone paints its own strip above the page in this colour, so the bar hangs from it. */
-  body:has(> #root > .sx-shell:not([data-ground='alone'])) {
+  html[data-under-bar] > body {
     background-color: var(--sx-notch);
   }
 

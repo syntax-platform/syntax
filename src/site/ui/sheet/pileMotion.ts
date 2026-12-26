@@ -1,5 +1,6 @@
 // Draws the pile: where each window stands and how it gets there. A computer has a pile of windows, a phone stacked sheets;
 // only the numbers in `restOf` differ. Every window keeps its own element, so its words and its scroll stay with it.
+import { mediaIs } from '../../core/media'
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import { fromFirstPicture } from '../motion/firstPicture'
 import { readPile, stackOf, watchPile, type Card, type Pile } from './pile'
@@ -237,7 +238,7 @@ function arrange({ still = false, releaseMs }: { still?: boolean; releaseMs?: nu
     leave(win, still ? 0 : releaseMs)
   }
   host.toggleAttribute('data-over', pile.length > 1 && !pile.at(-1)!.stacks)
-  host.style.setProperty('--sx-over-layer', String(pile.length * 2))
+  hush.style.zIndex = String(pile.length * 2)
   host.toggleAttribute('data-aside', pile.length === 1 && wins.get(pile[0]!.id)?.el.dataset.aside !== undefined)
   ground.style.transition = hush.style.transition = hush.style.opacity = ''
   ground.style.opacity = pile.length ? '1' : '0'
@@ -268,7 +269,7 @@ function leave(win: Win, released?: number) {
 
 function measure() {
   if (!host) return
-  phone = window.matchMedia?.(PHONE).matches ?? false
+  phone = mediaIs(PHONE)
   room = { w: host.clientWidth, h: host.clientHeight }
   host.dataset.form = phone ? 'phone' : 'desk'
 }

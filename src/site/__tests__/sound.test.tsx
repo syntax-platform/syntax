@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { UiKitPage } from '../core/dev/UiKitPage'
 import { playSound, resetSoundForTests } from '../core/sound'
+import { prepareSounds, scheduleSound } from '../core/sound/voices'
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
@@ -209,5 +210,32 @@ describe('Dev page sounds', () => {
     for (const label of ['Select', 'Correct', 'Wrong', 'Progress', 'Finish', 'Flip', 'Press']) {
       expect(screen.getByTestId(`uikit-sound-${label.toLowerCase()}`)).toBeTruthy()
     }
+  })
+})
+
+describe('sounds worked out ahead', () => {
+  it('plays the one that is ready, and makes any that is not', async () => {
+    const lengths: number[] = []
+    vi.stubGlobal('OfflineAudioContext', class {
+      constructor(_channels: number, length: number) {
+        lengths.push(length)
+        return { ...createMockAudioContext('running').instance, startRendering: async () => ({ length }) }
+      }
+    })
+    const page = createMockAudioContext('running').instance
+    const ctx = page as unknown as BaseAudioContext
+    scheduleSound(ctx, ctx.destination, 'select')
+    expect(page.createOscillator).toHaveBeenCalled()
+
+    await prepareSounds(ctx, run => run())
+    page.createOscillator.mockClear()
+    scheduleSound(ctx, ctx.destination, 'select', undefined, 3)
+    scheduleSound(ctx, ctx.destination, 'progress', { step: 4 }, 3)
+    expect(page.createOscillator).not.toHaveBeenCalled()
+    const played = page.createBufferSource.mock.results.slice(-2).map(({ value }) => value)
+    expect(played.every(source => source.start.mock.calls[0][0] === 3)).toBe(true)
+    // Six sounds, and five steps of progress.
+    expect(lengths).toHaveLength(11)
+    expect(played[0].buffer.length).toBe(Math.ceil(44100 * 0.3))
   })
 })

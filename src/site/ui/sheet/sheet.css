@@ -77,7 +77,6 @@ html[data-covered] .sx-pile-ground {
 
 /* Under what does not stack, what is open holds still and dims. */
 .sx-pile-hush {
-  z-index: var(--sx-over-layer);
   background-color: var(--sx-backdrop);
 }
 

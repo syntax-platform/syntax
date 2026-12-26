@@ -31,11 +31,27 @@
   }
 }
 
-/* What is on its way out takes no press. At rest it cannot be reached at all. */
-.sx-shell[data-place='home'] .sx-site-main,
+/* What is on its way out takes no press, and at rest it cannot be reached at all: a page on Home is empty, and Home is
+   skipped whole. `visibility` and `pointer-events` are handed down, so with those every piece of both was styled again at
+   every move between them. */
+html[data-sheet-moves] .sx-shell[data-place='home'] .sx-site-main::after,
+html[data-sheet-moves] .sx-shell:not([data-place='home']) .sx-home::after {
+  content: '';
+  position: absolute;
+  z-index: 9;
+  inset: 0;
+}
+
+/* Skipped, it would still lie over a lesson and take its presses, so it is cut away to nothing as well. */
 .sx-shell:not([data-place='home']) .sx-home {
-  visibility: hidden;
-  pointer-events: none;
+  clip-path: inset(100%);
+  content-visibility: hidden;
+}
+
+@supports not (content-visibility: hidden) {
+  .sx-shell:not([data-place='home']) .sx-home {
+    visibility: hidden;
+  }
 }
 
 .sx-shell[data-place='home'] .sx-site-main {
@@ -54,7 +70,6 @@ html:not([data-sheet-moves]) .sx-shell:not([data-place='home'], [data-ground='sk
 
 .sx-shell:not([data-place='home']) .sx-home,
 .sx-dock[data-at='page'][data-home='closed'] .sx-home-mark {
-  visibility: hidden;
   translate: 0 var(--behind);
 }
 
@@ -78,6 +93,8 @@ html[data-sheet-moves] .sx-shell .sx-dock :is(.sx-places, .sx-dock-house) {
 
 html[data-sheet-moves] .sx-shell .sx-home,
 html[data-sheet-moves] .sx-shell .sx-dock[data-home='closed'] .sx-home-mark {
+  clip-path: none;
+  content-visibility: visible;
   visibility: visible;
   opacity: 1;
   transition: translate var(--sheet);

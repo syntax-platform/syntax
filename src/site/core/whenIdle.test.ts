@@ -25,6 +25,16 @@ it('does one thing at a time, in order, and leaves out what was called off', () 
   expect(done).toEqual(['first', 'third'])
 })
 
+it('keeps to the turns', () => {
+  const done: string[] = []
+  whenIdle(() => done.push('sounds'), 'last')
+  whenIdle(() => done.push('pages'))
+  whenIdle(() => done.push('Home'), 'first')
+  whenIdle(() => done.push('more pages'))
+  vi.advanceTimersByTime(10)
+  expect(done).toEqual(['Home', 'pages', 'more pages', 'sounds'])
+})
+
 it('stays out of the way of a press and of a page on its way in', () => {
   const run = vi.fn()
   whenIdle(run)

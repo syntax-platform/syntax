@@ -56,17 +56,25 @@ function later(jobs: Job[], first = false): () => void {
   waiting = first ? [...jobs, ...waiting] : [...waiting, ...jobs]
   // What is close to the window cannot wait for the scroll that brings it to end.
   if (first) void pause().then(drawThem)
-  else whenIdle(() => void drawThem())
+  else whenIdle(() => void drawThem(), 'last')
   return () => {
     waiting = waiting.filter(job => !jobs.includes(job))
     if (called && jobs.includes(called)) called = null
   }
 }
 
+/** What each canvas shows. A page that is shown again has all its pictures still on it. */
+const shows = new WeakMap<HTMLCanvasElement, string>()
+
 /** Puts a picture on its canvas: at once where it is seen, and as soon as it is drawn further away. */
 export function putStill(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, picture: Picture): (() => void) | undefined {
-  const put = () => ctx.putImageData(stillOf(picture), 0, 0)
-  if (!stills.has(keyOf(picture))) {
+  const key = keyOf(picture)
+  if (shows.get(canvas) === key) return
+  const put = () => {
+    ctx.putImageData(stillOf(picture), 0, 0)
+    shows.set(canvas, key)
+  }
+  if (!stills.has(key)) {
     const { top, bottom } = canvas.getBoundingClientRect()
     // A page on its way in stands up to a screen away from where it will be.
     const height = window.innerHeight, away = document.documentElement.dataset.travel === undefined ? 0 : height

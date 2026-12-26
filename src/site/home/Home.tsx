@@ -2,6 +2,7 @@ import { memo, startTransition, useEffect, useLayoutEffect, useRef, useState, ty
 import { openHome, useHomeOpen } from '../shell/place'
 import { moving } from '../shell/travel'
 import { PLACES } from '../shell/placeList'
+import { useShownTheme } from '../core/theme/colorMode'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { whenIdle } from '../core/whenIdle'
 import { Arrive } from '../ui/loading'
@@ -13,6 +14,9 @@ import { HomeProgress } from './HomeProgress'
 import { useHome } from './useHome'
 import { useOpenLesson } from './useOpenLesson'
 import './home.css'
+
+/** How long Home takes to open or close (home.css, `--sx-travel`). */
+const MOVE_MS = 380
 
 const theMark = () => document.querySelector<HTMLElement>('.sx-home-mark')
 
@@ -30,7 +34,7 @@ export const Home = memo(function Home({ open, signedIn, onNavigate }: HomeProps
   // Made the first time it is opened, or before that in a quiet moment, and there from then on.
   const [there, setThere] = useState(open)
   if (open && !there) setThere(true)
-  useEffect(() => (there || !signedIn || import.meta.env.MODE === 'test' ? undefined : whenIdle(() => startTransition(() => setThere(true)))), [there, signedIn])
+  useEffect(() => (there || !signedIn || import.meta.env.MODE === 'test' ? undefined : whenIdle(() => startTransition(() => setThere(true)), 'first')), [there, signedIn])
   if (!there) return null
   return (
     <div
@@ -56,8 +60,16 @@ function HomeStage({ active, onNavigate, children }: Pick<HomeProps, 'onNavigate
   }, [active, apart])
 
   const was = useRef(apart)
+  const scroll = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    if (active && was.current !== apart && !prefersReducedMotion()) moving(380)
+    if (!apart) {
+      const down = window.setTimeout(() => scroll.current?.setAttribute('data-rests', ''), was.current ? MOVE_MS + 60 : 0)
+      return () => window.clearTimeout(down)
+    }
+    scroll.current?.removeAttribute('data-rests')
+  }, [apart])
+  useLayoutEffect(() => {
+    if (active && was.current !== apart && !prefersReducedMotion()) moving(MOVE_MS)
     was.current = apart
   }, [active, apart])
 
@@ -93,7 +105,7 @@ function HomeStage({ active, onNavigate, children }: Pick<HomeProps, 'onNavigate
   return (
     <div ref={root} className="sx-home-stage" data-apart={apart || undefined} data-testid="home-stage">
       <h1 className="sx-sr-only">Home</h1>
-      <div className="sx-home-scroll" aria-hidden={!apart || undefined}>
+      <div ref={scroll} className="sx-home-scroll" aria-hidden={!apart || undefined}>
         {children}
       </div>
     </div>
@@ -103,6 +115,10 @@ function HomeStage({ active, onNavigate, children }: Pick<HomeProps, 'onNavigate
 /** What stands on Home. How open Home is changes nothing in it, so opening, closing and leaving Home never draw it again. */
 const HomeInside = memo(function HomeInside({ signedIn, onNavigate }: Omit<HomeProps, 'open'>) {
   const home = useHome(signedIn)
+  const ground = useRef<HTMLDivElement>(null)
+  useShownTheme()
+  // Out of sight a browser leaves it as it was, and would work it all out in the press that shows it.
+  useEffect(() => whenIdle(() => void ground.current?.offsetHeight, 'first'))
   const openLesson = useOpenLesson(onNavigate)
   const { plan, status } = home
   const first = status === 'empty' ? home.lessonsToAdd[0] : undefined
@@ -123,7 +139,7 @@ const HomeInside = memo(function HomeInside({ signedIn, onNavigate }: Omit<HomeP
             </button>
           )}</Arrive>
         </div>
-        <div className="sx-home-ground">
+        <div ref={ground} className="sx-home-ground">
           <div className="sx-home-ground-in">
             {home.state === 'here' && <HomeCourses courses={others} mine={status !== 'empty'} onOpen={openLesson} onNavigate={onNavigate} />}
             <HomeProgress onOpenProfile={() => onNavigate('/profile')} />
