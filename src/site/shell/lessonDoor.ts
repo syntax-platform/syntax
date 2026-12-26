@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import { logInfo } from '../core/log'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
-import { tellPagesLater, tellPagesNow, tellPagesWaiting, type SiteCourse } from '../courses'
+import { tellLesson, tellPagesLater, tellPagesNow, tellPagesWaiting, type SiteCourse } from '../courses'
 import { pageDrawn, pageFiles } from '../frame/routePreload'
 import { PAGE_WAIT_MS, setPageWaitImmediate } from '../ui/loading'
 import { onceHistoryIsStill } from '../ui/sheet/pileHost'
@@ -144,6 +144,10 @@ export function useGo(navigate: (path: string, options?: NavigateOptions) => voi
       show()
       tellPagesNow()
     }
+    const showLesson = () => {
+      show()
+      tellLesson()
+    }
     const course = courses.find(item => item.id === about.courseId)
     const lesson = opening && course?.lessons.find(item => item.id === opening.lessonId)
     if (!course || (opening && !lesson) || prefersReducedMotion()) return showNow()
@@ -151,7 +155,7 @@ export function useGo(navigate: (path: string, options?: NavigateOptions) => voi
     if (opening) void pageFiles(to)
     if (opening) tellPagesLater(DOOR_MS)
     logInfo('navigation', 'navigation.lesson_door', opening ? 'Opening a lesson.' : 'Leaving a lesson.', { ...about, to })
-    setRun({ id: ++runs, way: opening ? 'in' : 'out', course, lessonId: about.lessonId, path: to, from: opening ? placeOfCourse(about.courseId) : null, show: showNow })
+    setRun({ id: ++runs, way: opening ? 'in' : 'out', course, lessonId: about.lessonId, path: to, from: opening ? placeOfCourse(about.courseId) : null, show: opening ? showLesson : showNow })
   }, [])
 
   // Popstate / browser Back & Forward also wait cleanly for cold lazy chunks instead of sliding in blank sheets.

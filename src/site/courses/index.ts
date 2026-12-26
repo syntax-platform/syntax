@@ -172,9 +172,14 @@ function look(): void {
   }
 }
 
-/** While a lesson is on screen: the pages under it are drawn again in the first quiet moment, or whoever leaves soon would wait for it. Never in the press that changed them. */
+/** While a lesson is on screen: the pages under it are drawn again in the first quiet moment, or whoever leaves soon would wait for it. Never in the press that changed them, nor in the one that opens the lesson. */
 export function coverPages(): () => void {
   covered += 1
+  if (pages.waits) {
+    window.clearTimeout(longest)
+    lesson.waits = pages.waits = false
+    look()
+  }
   return () => {
     covered -= 1
     if (covered || !under) return
@@ -186,7 +191,7 @@ export function coverPages(): () => void {
 /**
  * A lesson that is pressed notes at once that it was opened, and may add its course. Nothing hears of it yet: the press
  * would first draw every page again. The lesson hears of it when it is about to be drawn (tellLesson), and the pages once
- * they are covered (tellPagesNow), or after `ms` when no lesson came.
+ * it is over them and all is quiet (coverPages), or after `ms` when no lesson came.
  */
 export function tellPagesLater(ms = 200): void {
   if (!pages.waits) lesson.waits = pages.waits = true
@@ -200,7 +205,7 @@ export function tellLesson(): void {
   look()
 }
 
-/** The way into a lesson is over. What was done since the pages were covered still waits for its quiet moment. */
+/** The way into a lesson is over, or no lesson came. Pages that are covered by one still wait for their quiet moment. */
 export function tellPagesWaiting(): void {
   if (pages.waits) tellPagesNow()
 }

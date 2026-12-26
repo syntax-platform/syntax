@@ -1,7 +1,7 @@
 import { act, render, renderHook } from '@testing-library/react'
 import { Activity, createElement } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { CoursesForPages, coverPages, recordCourseProgressOpened, tellLesson, tellPagesLater, tellPagesNow, useCoursesForLesson, useSiteCourses } from './index'
+import { CoursesForPages, coverPages, recordCourseProgressOpened, tellLesson, tellPagesLater, tellPagesNow, tellPagesWaiting, useCoursesForLesson, useSiteCourses } from './index'
 import { installOfficialCourseById } from './installCourse'
 import type { SiteCourseSourceSnapshot } from './types'
 
@@ -85,4 +85,21 @@ it('draws a page that sleeps as soon as it is told, not when it is shown', () =>
   Page.mockClear()
   rerender(app('visible'))
   expect(Page).not.toHaveBeenCalled()
+})
+
+it('leaves the pages alone while a lesson opens over them, and tells them once', () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('requestIdleCallback', (run: () => void) => window.setTimeout(run, 1))
+  const seen = both()
+  act(press)
+  act(tellLesson)
+  const uncover = coverPages()
+  act(() => recordCourseProgressOpened(ID, 'another'))
+  act(tellPagesWaiting)
+  expect([seen.lesson(), seen.page()]).toEqual([true, false])
+  act(() => void vi.advanceTimersByTime(4000))
+  expect(seen.page()).toBe(true)
+  expect(seen.pageDrawn).toHaveBeenCalledTimes(1)
+  act(uncover)
+  vi.unstubAllGlobals()
 })

@@ -39,25 +39,20 @@ export function useSitePreferences(installedCourseCount: number) {
   prefsRef.current = prefs
 
   const [soundOn, setSoundOn] = useState<boolean>(readSoundPreference)
-  const [hasEverHadCourse, setHasEverHadCourse] = useState<boolean>(readHasEverHadCourse)
 
   useEffect(() => {
     const onCloudApplied = () => {
       setPrefs(loadSitePrefs())
       setSoundOn(readSoundPreference())
       setColorModeRaw(readColorModePreference())
-      setHasEverHadCourse(readHasEverHadCourse())
     }
     window.addEventListener(CLOUD_SYNC_APPLIED_EVENT, onCloudApplied)
     return () => window.removeEventListener(CLOUD_SYNC_APPLIED_EVENT, onCloudApplied)
   }, [setColorModeRaw])
 
   useEffect(() => {
-    if (installedCourseCount > 0 && !hasEverHadCourse) {
-      markHasHadCourse()
-      setHasEverHadCourse(true)
-    }
-  }, [installedCourseCount, hasEverHadCourse])
+    if (installedCourseCount > 0 && !readHasEverHadCourse()) markHasHadCourse()
+  }, [installedCourseCount])
 
   const updateSound = useCallback((next: boolean) => {
     const saved = writeSoundPreference(next)
@@ -84,7 +79,7 @@ export function useSitePreferences(installedCourseCount: number) {
   }, [setColorMode, updateSound, patchPrefs])
 
   return useMemo(
-    () => ({ colorMode, resolvedTheme, setColorMode, prefs, showSema, patchPrefs, soundOn, updateSound, hasEverHadCourse, resetAllSettings }),
-    [colorMode, resolvedTheme, setColorMode, prefs, showSema, patchPrefs, soundOn, updateSound, hasEverHadCourse, resetAllSettings],
+    () => ({ colorMode, resolvedTheme, setColorMode, prefs, showSema, patchPrefs, soundOn, updateSound, resetAllSettings }),
+    [colorMode, resolvedTheme, setColorMode, prefs, showSema, patchPrefs, soundOn, updateSound, resetAllSettings],
   )
 }

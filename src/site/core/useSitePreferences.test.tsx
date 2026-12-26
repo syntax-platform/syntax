@@ -4,6 +4,7 @@ import { CLOUD_SYNC_APPLIED_EVENT, CLOUD_SYNC_DIRTY_EVENT } from './sync/syncSta
 import { localPreferences } from './sync/accountSync'
 import { useSitePreferences } from './useSitePreferences'
 import { loadSitePrefs, PREFS_STORAGE_KEY, writeSoundPreference } from '../settings/settingsModel'
+import { readHasEverHadCourse } from '../welcome/hadCourse'
 
 describe('useSitePreferences', () => {
   beforeEach(() => {
@@ -19,7 +20,7 @@ describe('useSitePreferences', () => {
 
     const { result } = renderHook(() => useSitePreferences(0))
     expect(result.current.soundOn).toBe(true)
-    expect(result.current.hasEverHadCourse).toBe(false)
+    expect(readHasEverHadCourse()).toBe(false)
 
     act(() => {
       result.current.updateSound(false)
@@ -55,7 +56,7 @@ describe('useSitePreferences', () => {
 
   it('reloads preferences when cloud sync applies', () => {
     const { result } = renderHook(() => useSitePreferences(1))
-    expect(result.current.hasEverHadCourse).toBe(true)
+    expect(readHasEverHadCourse()).toBe(true)
     expect(result.current.soundOn).toBe(true)
 
     writeSoundPreference(false)
