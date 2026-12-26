@@ -51,7 +51,10 @@ export function useSlide(root: RefObject<HTMLElement | null>, selector: string, 
       if (!base) return
       const seen = pieces().map(piece => ({ piece, box: piece.getBoundingClientRect() }))
       carried.current = new Map(seen.map(({ piece, box }) => [piece, { x: box.left - base.left - piece.offsetLeft, y: box.top - base.top - piece.offsetTop }]))
-      for (const { piece } of seen) piece.style.transform = ''
+      // Taken off at once: a transition of the page's own would slide each piece the same way a second time.
+      for (const { piece } of seen) Object.assign(piece.style, { transition: 'none', transform: '' })
+      for (const { piece } of seen) void getComputedStyle(piece).transform
+      for (const { piece } of seen) piece.style.transition = ''
     },
     /** How much of its way home a piece has gone, 0 to 1 and a little past it, or null when it is home. */
     progress(piece: HTMLElement): number | null {
