@@ -1,7 +1,7 @@
 // The question a page of words explains, answered. It stays in sight, so that the words have something to point at. The
 // words are what is read here, so it says no more than what was asked and what is right.
 import type { ReactNode } from 'react'
-import { gapPieces, type ChooseManyInput, type ChooseOneInput, type FillGapsInput, type MatchPairsInput, type PageDoc, type PutInOrderInput } from '@syntax-platform/course'
+import { gapPieces, graphsOf, type ChooseManyInput, type ChooseOneInput, type FillGapsInput, type MatchPairsInput, type PageDoc, type PutInOrderInput } from '@syntax-platform/course'
 import { plain } from '@syntax-platform/course/parts/core/text'
 import { siteCourseKinds } from '../../../course/kinds'
 import { askedOf } from '../core/asked'
@@ -44,13 +44,19 @@ function answerOf({ kind, input }: PageDoc): [words: string, drawn: ReactNode] |
   return says ? [says, <p><Rich text={says} /></p>] : null
 }
 
+/** The right one of its graphs stands over the words, so the question is ticked itself. */
+const hasGraphs = ({ kind, input }: PageDoc) => kind === 'choose-one' && graphsOf(input as ChooseOneInput) !== null
+
 export function Recap({ page }: { page: PageDoc }) {
   const answer = answerOf(page)
+  const asked = <p className="sx-recap-asked"><Rich text={askedOf(String((page.input as { prompt?: string }).prompt ?? '')).ask} /></p>
+  const tick = <i aria-hidden="true"><Tick /></i>
+  if (hasGraphs(page)) return <div className="sx-recap" data-testid="recap"><div className="sx-recap-answer">{tick}{asked}</div></div>
   if (!answer || plain(answer[0]).length > MOST) return null
   return (
     <div className="sx-recap" data-testid="recap">
-      <p className="sx-recap-asked"><Rich text={askedOf(String((page.input as { prompt?: string }).prompt ?? '')).ask} /></p>
-      <div className="sx-recap-answer"><i aria-hidden="true"><Tick /></i>{answer[1]}</div>
+      {asked}
+      <div className="sx-recap-answer">{tick}{answer[1]}</div>
     </div>
   )
 }
