@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Download, LogOut, RefreshCw, Trash2, UserCog } from 'lucide-react'
 import { useAccount } from '../account'
+import { forgetAssignments, whoIsHere } from '../assignments/store'
 import { useAuthActions } from '../core/auth/clerkAuth'
 import { logInfo, logWarn } from '../core/log'
 import { downloadSyntaxBackup } from '../core/storage/deviceBackup'
@@ -160,7 +161,9 @@ function DeleteEverything({ onNotice }: Notice) {
     if (deleting) return
     setDeleting(true)
     try {
+      const who = whoIsHere()
       await auth.deleteAccountData()
+      await forgetAssignments(who)
       setAsking(false)
       onNotice?.(account ? 'Account and device data deleted' : 'Saved data deleted')
     } catch {

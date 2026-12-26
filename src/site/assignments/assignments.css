@@ -1,0 +1,264 @@
+/* A teacher's question and the paper it is done on (AssignmentPage.tsx), and the list of them (AssignmentsPage.tsx). */
+.sx-asg, .sx-asg-page {
+  --draw-ink: #15171c;
+  --draw-blue: #1d55ee;
+  --draw-red: #cf2f27;
+  --draw-green: #147a3b;
+  --draw-ground: #dbe3ee;
+}
+:root[data-theme='dark'] .sx-asg {
+  --draw-ink: #f1f3f6;
+  --draw-blue: #83a7ff;
+  --draw-red: #ff8f86;
+  --draw-green: #5fd88b;
+  --draw-ground: #272c36;
+}
+
+/* ---- The list ---- */
+.sx-asg-page { width: 100%; max-width: var(--sx-read-max); margin: 0 auto; display: grid; gap: var(--sx-space-6); }
+.sx-asg-page > header { display: flex; justify-content: flex-end; }
+.sx-asg-note { margin: 0; color: var(--sx-ink-muted); font-size: 15px; line-height: 22px; text-wrap: pretty; }
+.sx-asg-none { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+
+/* ---- Adding a question ---- */
+.sx-asg-form { display: grid; gap: 20px; }
+.sx-asg-form-picture { display: grid; gap: 10px; justify-items: start; }
+.sx-asg-form[hidden] { display: none; }
+.sx-asg-form-picture > :is(img, .sx-asg-part) { box-sizing: border-box; border: 2px solid var(--sx-tint-3); border-radius: 14px; background: #fff; }
+.sx-asg-form-picture > img { display: block; max-width: 100%; max-height: 260px; }
+.sx-asg-form-picture > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.sx-asg-form-picture .sx-asg-quiet { padding: 0 12px; }
+.sx-asg-form[data-over] .sx-asg-form-add { border-color: var(--sx-accent); background: var(--sx-tint-1); }
+/* Only what is framed: the whole picture is there, moved so that this is what shows. */
+.sx-asg-part { position: relative; display: block; width: 100%; max-width: var(--most); overflow: hidden; }
+.sx-asg-part > img { position: absolute; left: 0; top: 0; display: block; max-width: none; transform-origin: 0 0; }
+.sx-asg-drop { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; margin: 12px; border: 3px dashed var(--sx-accent); border-radius: 24px; background: color-mix(in srgb, var(--sx-bg) 97%, transparent); font-size: 22px; font-weight: 650; pointer-events: none; }
+
+/* ---- The frame round one question ---- */
+.sx-asg-frame-room { display: grid; place-items: center; }
+.sx-asg-frame { position: relative; max-width: 100%; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1px var(--sx-tint-3); overflow: hidden; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.sx-asg-frame:focus-visible { box-shadow: 0 0 0 3px var(--sx-accent); }
+/* All that is left of the sheet between its title and its keys. */
+.sx-asg-frame > img { display: block; max-width: 100%; max-height: calc(100dvh - 330px); pointer-events: none; }
+.sx-asg-frame-on { position: absolute; box-sizing: border-box; border: 2px solid var(--sx-accent); box-shadow: 0 0 0 9999px rgb(17 19 24 / .5); pointer-events: none; }
+.sx-asg-frame-on > i { position: absolute; width: 14px; height: 14px; border: 0 solid var(--sx-accent); }
+.sx-asg-frame-on > i:nth-child(1) { left: -2px; top: -2px; border-width: 5px 0 0 5px; }
+.sx-asg-frame-on > i:nth-child(2) { right: -2px; top: -2px; border-width: 5px 5px 0 0; }
+.sx-asg-frame-on > i:nth-child(3) { left: -2px; bottom: -2px; border-width: 0 0 5px 5px; }
+.sx-asg-frame-on > i:nth-child(4) { right: -2px; bottom: -2px; border-width: 0 5px 5px 0; }
+.sx-asg-frame-keys { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.sx-asg-frame-keys > .sx-asg-quiet { flex: none; }
+.sx-asg-frame-keys > .sx-key { flex: 1; width: auto; min-width: 0; }
+@media (max-width: 639px) { .sx-asg-frame > img { max-height: calc(92dvh - 212px); } }
+.sx-asg-form-add { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; border: 2px dashed var(--sx-tile-line); border-radius: 14px; background: none; color: var(--sx-ink); font: inherit; font-size: 16px; font-weight: 550; cursor: pointer; }
+.sx-asg-quiet { min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--sx-tint-2); color: var(--sx-ink); font: inherit; font-size: 15px; font-weight: 550; cursor: pointer; }
+.sx-asg-form-name { display: grid; gap: 8px; font-size: 15px; font-weight: 600; }
+.sx-asg-problem { margin: 0; color: var(--sx-danger-ink); font-size: 16px; line-height: 24px; }
+@media (hover: hover) { .sx-asg-form-add:hover { background: var(--sx-tint-1); } .sx-asg-quiet:hover { background: var(--sx-tint-3); } }
+
+/* ---- The window ---- */
+.sx-asg { --keyboard: 0px; position: fixed; inset: 0; display: flex; flex-direction: column; height: calc(100dvh - var(--keyboard)); background: var(--sx-tint-1); color: var(--sx-ink); }
+.sx-asg-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
+.sx-asg-bar > div { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sx-asg-bar h1 { margin: 0 0 0 8px; overflow: hidden; font-size: 18px; line-height: 26px; font-weight: 650; letter-spacing: -0.01em; text-overflow: ellipsis; white-space: nowrap; }
+.sx-asg-bar .sx-key-tool:disabled { cursor: default; }
+.sx-asg-bar .sx-key-tool:disabled > span { color: var(--sx-disabled-ink); opacity: .55; }
+.sx-asg-saved { margin-right: 8px; color: var(--sx-ink-muted); font-size: 14px; white-space: nowrap; }
+.sx-asg-unsaved { min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--sx-danger-tint); color: var(--sx-danger-ink); font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.sx-asg-menu { position: relative; }
+.sx-asg-both { flex: 1; box-sizing: border-box; display: grid; grid-template-columns: calc(var(--question) - 5px) 10px minmax(0, 1fr); min-height: 0; padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
+.sx-asg-window { box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; min-height: 0; border: 2px solid var(--sx-tint-3); border-radius: 22px; background: var(--sx-bg); overflow: hidden; }
+.sx-asg-scroll { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; outline: none; }
+.sx-asg-scroll:focus-visible { box-shadow: inset 0 0 0 2px var(--sx-accent); border-radius: 20px; }
+/* The gap between them. */
+.sx-asg .sx-work-divider { position: relative; z-index: 3; touch-action: none; outline: none; cursor: col-resize; }
+.sx-asg .sx-work-divider::before { content: ''; position: absolute; inset: 0 -6px; }
+.sx-asg .sx-work-divider::after { content: ''; position: absolute; inset: 0; width: 4px; height: 36px; margin: auto; border-radius: 2px; background: var(--sx-control-border); opacity: .5; }
+.sx-asg .sx-work-divider:is(:hover, [data-held], :focus-visible)::after { opacity: 1; background: var(--sx-accent); }
+
+/* ---- The question ---- */
+.sx-asg-asked { display: grid; gap: 20px; max-width: 640px; padding: 26px 28px 40px; }
+.sx-asg-asked h1 { margin: 0; font-size: 22px; line-height: 30px; font-weight: 650; letter-spacing: -0.015em; }
+.sx-asg-asked > p:not(.sx-asg-note) { margin: 0; font-size: 19px; line-height: 31px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sx-asg-picture { display: block; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 12px; background: #fff; overflow: auto; cursor: zoom-in; }
+.sx-asg-picture > img { display: block; width: 100%; }
+.sx-asg-picture[data-large] { cursor: zoom-out; }
+.sx-asg-picture[data-large] > img { width: 220%; }
+.sx-asg-picture[data-large] > .sx-asg-part { width: 220%; max-width: none; }
+.sx-asg-asked > .sx-asg-quiet { justify-self: start; }
+.sx-asg-picture:focus-visible { outline: 3px solid var(--sx-accent); outline-offset: 2px; }
+.sx-asg-go { flex: none; height: 52px; margin: 0 16px calc(12px + env(safe-area-inset-bottom, 0px)); border: 0; border-radius: 16px; background: var(--sx-tint-2); color: var(--sx-ink); font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+
+/* ---- The paper ---- */
+.sx-asg-paper { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.sx-asg-room { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.sx-asg-sheet { box-sizing: border-box; max-width: 900px; min-height: 100%; margin: 0 auto; padding: 22px 20px 34vh 28px; }
+.sx-asg-block { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 36px; align-items: start; scroll-margin: 20px 0; }
+.sx-asg-block[data-kind='drawing'] { margin: 10px 0; }
+.sx-asg-inner { min-width: 0; }
+.sx-asg-more { position: relative; }
+.sx-asg-more > button { display: grid; place-items: center; width: 36px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--sx-ink-muted); cursor: pointer; }
+.sx-asg-more > button:focus-visible { outline: 2px solid var(--sx-accent); }
+@media (hover: hover) and (pointer: fine) {
+  .sx-asg-more > button { opacity: 0; transition: opacity 120ms ease; }
+  .sx-asg-block:is(:hover, :focus-within, [data-menu]) .sx-asg-more > button { opacity: 1; }
+  .sx-asg-more > button:hover { background: var(--sx-tint-1); color: var(--sx-ink); }
+}
+
+/* The plan. */
+.sx-asg-plan { margin: 0 36px 18px 0; border: 2px solid var(--sx-tint-3); border-radius: 18px; background: var(--sx-tint-1); }
+.sx-asg-plan-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0; padding: 0 16px; border: 0; border-radius: 16px; background: none; color: var(--sx-ink); font: inherit; font-size: 17px; font-weight: 700; text-align: left; cursor: pointer; }
+.sx-asg-plan-head > svg { margin-left: auto; color: var(--sx-ink-muted); transform: rotate(180deg); }
+.sx-asg-plan[data-shut] .sx-asg-plan-head > svg { transform: none; }
+.sx-asg-plan-head:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: -2px; }
+.sx-asg-plan-count { color: var(--sx-ink-muted); font-size: 15px; font-weight: 500; }
+.sx-asg-plan ol { margin: 0; padding: 0 12px 10px; list-style: none; }
+.sx-asg-plan li { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; }
+.sx-asg-step { display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.sx-asg-step > span { box-sizing: border-box; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--sx-control-border); border-radius: 14px; color: var(--sx-ink); font-size: 15px; line-height: 1; font-weight: 650; font-variant-numeric: tabular-nums; }
+.sx-asg-step:disabled { cursor: default; }
+.sx-asg-step:disabled > span { border-color: var(--sx-tile-line); color: var(--sx-ink-muted); }
+.sx-asg-step:focus-visible { outline: none; }
+.sx-asg-step:focus-visible > span { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
+.sx-asg-plan li[data-done] .sx-asg-step > span { border-color: var(--sx-ink); background: var(--sx-ink); color: var(--sx-bg); }
+.sx-asg-plan li[data-done] textarea { color: var(--sx-ink-muted); }
+.sx-asg-plan-more { padding-left: 44px; }
+.sx-asg-plan-more > button { justify-self: start; grid-column: 1 / -1; min-height: 40px; margin-left: -10px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--sx-accent); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+@media (hover: hover) { .sx-asg-plan-more > button:hover { background: var(--sx-tint-2); } }
+
+/* A line of words, in the plan and on the paper. */
+.sx-asg-words { box-sizing: border-box; display: block; width: 100%; min-height: 44px; margin: 0; padding: 9px 10px; border: 0; border-radius: 10px; background: none; color: var(--sx-ink); font: 400 18px/26px var(--sx-font-sans); resize: none; overflow: hidden; field-sizing: content; }
+.sx-asg-words::placeholder { color: var(--sx-ink-subtle); opacity: 1; }
+.sx-asg-words:focus { outline: none; }
+.sx-asg-block .sx-asg-words { min-height: 52px; padding: 13px 14px; }
+.sx-asg-block .sx-asg-words:focus { background: var(--sx-tint-1); }
+
+/* A line of maths. */
+.sx-asg-line.sx-asg-line { position: relative; box-sizing: border-box; display: flex; align-items: center; min-height: 58px; padding: 11px 14px; border-radius: 12px; overflow: auto hidden; scrollbar-width: none; outline: none; cursor: text; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.sx-asg-line::-webkit-scrollbar { display: none; }
+.sx-asg-line:is([data-active], :focus) { background: var(--sx-pick-tint); }
+.sx-asg-maths { flex: none; font-size: 21px; white-space: nowrap; }
+.sx-asg-maths .katex { font-size: 1.14em; }
+.sx-asg-hint { position: absolute; left: 20px; right: 14px; overflow: hidden; color: var(--sx-ink-subtle); font-size: 18px; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+/* The cursor has no width, so the maths never shifts round it. */
+.sx-asg-line .sx-caret { position: relative; display: inline-block; width: 0; }
+.sx-asg-line .sx-caret::after { content: ''; position: absolute; left: -1px; top: -.08em; bottom: -.14em; width: 2px; border-radius: 1px; background: var(--sx-accent); }
+.sx-asg-line:focus .sx-caret::after { animation: sx-asg-blink 1.06s steps(1) infinite; }
+@keyframes sx-asg-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sx-asg-line:focus .sx-caret::after { animation: none; } }
+.sx-asg-line .sx-hole { display: inline-block; min-width: .62em; border: 1.5px dashed var(--sx-control-border); border-radius: 3px; background: none; }
+
+/* What can be put on it next. */
+.sx-asg-add { display: flex; gap: 8px; margin: 14px 36px 0 0; }
+.sx-asg-add > button { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 16px; border: 2px solid var(--sx-tint-3); border-radius: 14px; background: none; color: var(--sx-ink); font: inherit; font-size: 16px; font-weight: 550; cursor: pointer; }
+.sx-asg-add > button:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
+.sx-asg-sign { font: italic 500 17px/1 KaTeX_Main, Georgia, serif; }
+@media (hover: hover) { .sx-asg-add > button:hover { border-color: var(--sx-tile-line); background: var(--sx-tint-1); } }
+
+/* ---- A drawing ---- */
+.sx-sketch { position: relative; border: 2px solid var(--sx-tint-3); border-radius: 14px; background: var(--sx-bg); overflow: hidden; }
+.sx-sketch[data-open] { border-color: var(--sx-accent); }
+.sx-sketch-paper { display: block; width: 100%; height: 100%; border-radius: 12px; outline: none; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.sx-sketch .sx-sketch-paper:focus-visible { outline: none; }
+.sx-sketch:not([data-open]) .sx-sketch-paper:focus-visible { box-shadow: inset 0 0 0 3px var(--sx-accent); }
+.sx-sketch[data-open] .sx-sketch-paper { touch-action: none; cursor: crosshair; }
+.sx-sketch[data-open] .sx-sketch-paper:is([data-tool='move'], [data-tool='eraser']) { cursor: default; }
+.sx-sketch[data-open] .sx-sketch-paper[data-tool='label'] { cursor: text; }
+.sx-sketch-ground { fill: none; stroke: var(--draw-ground); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.sx-sketch-edge { fill: none; stroke: var(--sx-control-border); stroke-width: 1.5px; vector-effect: non-scaling-stroke; opacity: .5; }
+.sx-sketch-mark { --c: var(--draw-ink); color: var(--c); fill: none; stroke: var(--c); stroke-linecap: round; stroke-linejoin: round; }
+.sx-sketch-mark[data-colour='blue'] { --c: var(--draw-blue); }
+.sx-sketch-mark[data-colour='red'] { --c: var(--draw-red); }
+.sx-sketch-mark[data-colour='green'] { --c: var(--draw-green); }
+.sx-sketch-mark .is-filled { fill: var(--c); stroke: none; }
+/* Letters and numbers stand on a little of the paper, so a line under them does not cut them. */
+.sx-sketch-mark text { fill: var(--c); stroke: var(--sx-bg); stroke-width: .16px; paint-order: stroke; font-family: var(--sx-font-sans); font-weight: 600; }
+.sx-sketch-mark .sx-sketch-name { font-family: KaTeX_Main, Georgia, serif; font-weight: 400; }
+.sx-sketch-mark[data-mark='axes'] { --c: color-mix(in srgb, var(--draw-ink) 72%, var(--sx-bg)); }
+.sx-sketch-numbers text { font-weight: 500; font-variant-numeric: tabular-nums; }
+/* The same mark again, wider and under it. Not a shadow: Safari draws none this small. */
+.sx-sketch-halo { opacity: .38; }
+.sx-sketch-halo :is(path, circle, text, .is-filled) { stroke: var(--sx-accent); stroke-width: .36px; stroke-dasharray: none; }
+.sx-sketch-mark[data-look='going'] { opacity: .25; }
+.sx-sketch-ring { fill: color-mix(in srgb, var(--sx-accent) 14%, transparent); stroke: var(--sx-accent); stroke-width: 2px; vector-effect: non-scaling-stroke; pointer-events: none; }
+.sx-sketch-spot { fill: none; stroke: var(--sx-accent); stroke-width: 2.5px; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.sx-sketch-frame { fill: color-mix(in srgb, var(--sx-accent) 10%, transparent); stroke: var(--sx-accent); stroke-width: 1.5px; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.sx-sketch-read { position: absolute; left: 0; top: 0; pointer-events: none; }
+.sx-sketch-read > span { position: absolute; left: 14px; bottom: 14px; padding: 3px 9px; border-radius: 9px; background: var(--sx-ink); color: var(--sx-bg); font-size: 15px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Clear of the finger. */
+.sx-sketch-read[data-touch] > span { left: 0; bottom: 44px; transform: translateX(-50%); }
+.sx-sketch-write { position: absolute; box-sizing: border-box; width: 132px; height: 40px; margin: 0; padding: 0 10px; transform: translate(-50%, -50%); border: 2px solid var(--sx-accent); border-radius: 11px; background: var(--sx-bg); color: var(--sx-ink); font: 600 17px/1 var(--sx-font-sans); text-align: center; }
+.sx-sketch-write:focus { outline: none; }
+.sx-sketch-foot { position: relative; height: 16px; touch-action: none; outline: none; }
+.sx-sketch-foot[data-shown] { cursor: row-resize; }
+.sx-sketch-foot[data-shown]::before { content: ''; position: absolute; inset: -6px 0; }
+.sx-sketch-foot[data-shown]::after { content: ''; position: absolute; inset: 0; width: 44px; height: 4px; margin: auto; border-radius: 2px; background: var(--sx-control-border); }
+.sx-sketch-foot:focus-visible::after { background: var(--sx-accent); height: 6px; }
+
+/* Open on a phone it lies over the rest of the paper, down to its tools. */
+.sx-sketch[data-full] { position: absolute; inset: 0; z-index: 2; border: 0; border-radius: 0; background: var(--sx-bg); }
+/* Laid against the room, not what scrolls in it, so it stays put however far down the paper was. */
+.sx-asg-paper[data-full] .sx-asg-scroll { overflow: hidden; }
+.sx-asg-paper[data-full] :is(.sx-asg-sheet, .sx-asg-block) { position: static; }
+
+/* ---- What is at the foot: the keys for maths, or the tools for drawing ---- */
+.sx-asg-dock { flex: none; position: relative; z-index: 3; background: var(--sx-tint-1); }
+.sx-asg-dock[data-up] { border-top: 2px solid var(--sx-tint-3); }
+.sx-tray { display: grid; gap: 6px; padding: 8px 12px; user-select: none; -webkit-user-select: none; }
+.sx-tray-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.sx-tray-key { flex: none; display: grid; place-items: center; min-width: 42px; height: 42px; margin: 0; padding: 0 6px; border: 0; border-radius: 11px; background: none; color: var(--sx-ink); font: inherit; font-size: 19px; line-height: 1; font-weight: 500; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sx-tray-key[data-words] { font-size: 15px; font-weight: 600; }
+.sx-tray-key:active { background: var(--sx-tint-3); }
+.sx-tray-key[aria-pressed='true'] { background: var(--sx-ink); color: var(--sx-bg); }
+.sx-tray :is(.sx-tray-key, .sx-tray-colour, .sx-tray-done):focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 1px; }
+@media (hover: hover) { .sx-tray-key:not([aria-pressed='true']):hover { background: var(--sx-tint-2); } }
+.sx-tray-set { display: flex; align-items: center; gap: 2px; }
+.sx-tray-words { padding: 0 8px; color: var(--sx-ink-muted); font-size: 15px; white-space: nowrap; }
+.sx-tray-colour { flex: none; display: grid; place-items: center; width: 40px; height: 42px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.sx-tray-colour > span { --c: var(--draw-ink); width: 20px; height: 20px; border-radius: 12px; background: var(--c); }
+.sx-tray-colour[data-colour='blue'] > span { --c: var(--draw-blue); }
+.sx-tray-colour[data-colour='red'] > span { --c: var(--draw-red); }
+.sx-tray-colour[data-colour='green'] > span { --c: var(--draw-green); }
+.sx-tray-colour[aria-pressed='true'] > span { box-shadow: 0 0 0 3px var(--sx-tint-1), 0 0 0 5px var(--c); }
+.sx-tray-done { flex: none; height: 42px; margin: 0 0 0 auto; padding: 0 18px; border: 0; border-radius: 12px; background: var(--sx-key-face); color: var(--sx-key-ink); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+/* On a computer both rows of the drawing's tools are one. */
+@media (min-width: 1100px) { .sx-tray-drawing { display: flex; gap: 12px; } .sx-tray-drawing > [data-options] { flex: 1; padding-left: 12px; border-left: 2px solid var(--sx-tint-3); } }
+
+/* The keys for a hand, laid out as a phone lays out its own. */
+.sx-tray-maths[data-hand] { gap: 6px; padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px)); max-width: 620px; margin: 0 auto; }
+.sx-tray-maths[data-hand] .sx-tray-row { flex-wrap: nowrap; justify-content: center; gap: 5px; }
+.sx-tray-maths[data-hand] .sx-tray-key { flex: 1 1 0; min-width: 0; height: 42px; padding: 0; border-radius: 9px; background: var(--sx-tint-2); font-size: 20px; }
+.sx-tray-maths[data-hand] .sx-tray-key[data-words] { font-size: 15px; }
+.sx-tray-maths[data-hand] .sx-tray-key:is([data-sort='digit'], [data-sort='letter']) { background: var(--sx-tile-face); box-shadow: 0 1px 0 var(--sx-tile-side); font-size: 21px; }
+.sx-tray-maths[data-hand] .sx-tray-key[data-sort='letter'] { font-family: KaTeX_Math, Georgia, serif; font-style: italic; }
+.sx-tray-maths[data-hand] [data-page='letters'] .sx-tray-key[data-sort='letter'] { font-family: inherit; font-style: normal; }
+.sx-tray-maths[data-hand] .sx-tray-key[aria-pressed='true'] { background: var(--sx-ink); color: var(--sx-bg); }
+.sx-tray-maths[data-hand] .sx-tray-key:active { background: var(--sx-tint-3); }
+.sx-tray-maths[data-hand] .sx-tray-key[data-press=' '] { flex-grow: 2.6; }
+.sx-tray-maths[data-hand] [data-page='letters']:nth-child(2) { padding: 0 5%; }
+
+/* ---- One at a time ---- */
+.sx-asg[data-one] .sx-asg-bar { min-height: 56px; gap: 8px; padding-inline: 10px; }
+.sx-asg[data-one] .sx-asg-bar > div { gap: 2px; }
+.sx-asg[data-one] .sx-asg-both { display: flex; padding: 0; }
+.sx-asg[data-one] .sx-asg-window { flex: 1; border-width: 2px 0 0; border-radius: 20px 20px 0 0; }
+.sx-asg[data-one][data-seen='paper'] .sx-asg-question, .sx-asg[data-one][data-seen='question'] .sx-asg-question ~ .sx-asg-window { display: none; }
+.sx-asg[data-one] .sx-asg-asked { max-width: none; padding: 22px 20px 32px; }
+.sx-asg[data-one] .sx-asg-sheet { padding: 14px 4px 30vh 12px; }
+.sx-asg[data-one] .sx-asg-plan { margin-right: 10px; margin-bottom: 10px; }
+.sx-asg[data-one] .sx-tray { padding-inline: 8px; }
+.sx-asg[data-one] .sx-asg-dock:not(:has(.sx-tray-maths)) { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.sx-asg[data-one] .sx-tray-drawing .sx-tray-row:first-child { justify-content: space-between; gap: 0; }
+.sx-asg[data-one] .sx-tray-drawing [data-options] { flex-wrap: nowrap; }
+@media (max-width: 639px) {
+  .sx-tray-drawing .sx-tray-key { min-width: 40px; padding: 0 4px; }
+  .sx-tray-drawing .sx-tray-colour { width: 36px; }
+  .sx-asg[data-one] .sx-asg-bar .sx-key-tool { min-width: 42px; }
+  .sx-asg-add { margin-right: 10px; }
+  .sx-asg-add > button { flex: 1 1 auto; justify-content: center; gap: 7px; padding: 0 8px; }
+  .sx-asg[data-one] .sx-asg-bar .sx-key-tool > span { min-width: 40px; }
+}
+/* The smallest phones: the switch gives up its margins before its words. */
+@media (max-width: 389px) {
+  .sx-asg[data-one] .sx-asg-bar .sx-capsule-item { padding-inline: 9px; }
+}

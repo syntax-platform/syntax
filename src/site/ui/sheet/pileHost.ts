@@ -125,6 +125,25 @@ function cover(on: boolean) {
 
 /** Each open window is a step in the browser's history, so Back closes the front one. The entry keeps all it held before. */
 let going = false
+let waiting: (() => void)[] = []
+let longest = 0
+/** No step back takes longer than this, and nothing pressed is lost if one never comes. */
+const STEP_MS = 500
+/**
+ * A closed window's step back lands a moment after it is asked for, and would take back whatever address was written in
+ * between. So a new address waits for it.
+ */
+export function onceHistoryIsStill(act: () => void): void {
+  if (!going) return act()
+  waiting.push(act)
+  if (waiting.length === 1) longest = window.setTimeout(letWaitingGo, STEP_MS)
+}
+function letWaitingGo() {
+  window.clearTimeout(longest)
+  const all = waiting
+  waiting = []
+  for (const act of all) act()
+}
 /** Open windows that have their step. A page that goes back by itself just as one opens must not close it. */
 let counted = 0
 function countSteps() {
@@ -139,8 +158,10 @@ function countSteps() {
 }
 function onBack() {
   const have = (window.history.state as { popups?: number } | null)?.popups ?? 0
-  if (going) going = false
-  else if (have < counted) readPile().at(-1)?.close()
+  if (going) {
+    going = false
+    letWaitingGo()
+  } else if (have < counted) readPile().at(-1)?.close()
   window.setTimeout(countSteps)
 }
 
