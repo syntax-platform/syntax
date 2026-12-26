@@ -51,7 +51,8 @@ function comingIn(el: HTMLElement): Animation[] {
 function KeptPage({ name, on, behind = false, tries = false, onDrawn, children }: { name: string; on: boolean; behind?: boolean; tries?: boolean; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   const [ahead] = useState(!on)
-  const [seen, setSeen] = useState(on)
+  /** Only a lesson does anything else until it is seen. Told to every page, React would look through all of it for who asks, in the press that shows it. */
+  const [seen, setSeen] = useState(on || !tries)
   if (on && !seen) setSeen(true)
   const theme = useShownTheme()
   /** It runs in a moment after the one that laid it out, so neither is long. */
