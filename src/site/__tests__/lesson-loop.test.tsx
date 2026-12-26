@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearLogEntries, getLogEntries } from '../core/log'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
@@ -152,8 +152,45 @@ describe('lesson loop', () => {
     render(<CourseRemakePage onBack={() => {}} courseId="loop-course" lessonId="one" course={sample} onNavigate={vi.fn()} />)
     fireEvent.click(screen.getByTestId('lesson-action'))
     fireEvent.click(screen.getByTestId('lesson-action'))
-    expect(screen.getByRole('heading', { name: 'Lesson Finished' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /Lesson Finished$/ })).toBeTruthy()
     expect(screen.getByTestId('lesson-action').textContent).toBe('Next Lesson')
+  })
+
+  describe('the end', () => {
+    const asks = (id: string) => ({ id, kind: 'choose-one', input: { prompt: `Which, ${id}?`, choices: [{ id: 'a', label: 'Yes' }, { id: 'b', label: 'No' }], answer: 'a', why: 'It is.' } })
+    const names = { id: 'names', kind: 'text', input: { body: 'A **variable** keeps a value. A **`for` loop** repeats. Each **variable** has a name, a **type**, and a **scope**.' } }
+    const press = () => fireEvent.click(screen.getByTestId('lesson-action'))
+    /** Answers every question, `missed` of them wrong first, and reads the end. */
+    const play = (pages: { id: string; kind: string; input: unknown }[], missed: number) => {
+      render(<CourseRemakePage onBack={() => {}} courseId="loop-course" lessonId="one" course={course(pages)} onNavigate={vi.fn()} />)
+      const wrong = new Set(pages.filter(page => page.kind === 'choose-one').slice(0, missed).map(page => `Which, ${page.id}?`))
+      // A page that was missed comes round once more before the end.
+      for (let turn = 0; turn < 40 && !screen.queryByTestId('lesson-end'); turn++) {
+        if (screen.getByTestId('lesson-action').textContent === 'Check') {
+          const asked = [...wrong].find(prompt => screen.getByTestId('lesson-page').textContent!.includes(prompt))
+          fireEvent.click(screen.getByTestId(asked ? 'page-choice-b' : 'page-choice-a'))
+          if (asked) wrong.delete(asked)
+        }
+        press()
+      }
+      return screen.getByTestId('lesson-end')
+    }
+
+    it('says the name of the lesson, and the words it gave, three at most and each once', () => {
+      const end = play([names], 0)
+      expect(screen.getByRole('heading', { name: 'First try Lesson Finished' })).toBeTruthy()
+      expect([...end.querySelectorAll('li')].map(one => one.textContent)).toEqual(['variable', 'for loop', 'type'])
+    })
+
+    it('has no row of words where a lesson gave none', () => {
+      expect(play([asks('one')], 0).querySelector('ul')).toBeNull()
+    })
+
+    it.each([[4, false], [3, false], [2, true], [0, true]])('counts what was solved, and with %i of 4 missed says right first time: %s', async (missed, said) => {
+      const end = play(['one', 'two', 'three', 'four'].map(asks), missed)
+      await waitFor(() => expect(end.textContent).toContain('questions solved4'))
+      expect(end.textContent!.includes('right first time')).toBe(said)
+    })
   })
 
   it('lets Enter activate Back to Course on the end screen instead of pressing Next Lesson', () => {

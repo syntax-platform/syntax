@@ -54,6 +54,10 @@ export function linesOf(code: string, pieces: readonly Piece[], marks: readonly 
   })
 }
 
+/** The letters of the longest line, with what may go in a gap at its longest and the room at its sides. */
+export const lettersIn = (lines: readonly CodeLine[], gap: (at: number) => number) =>
+  Math.max(...lines.map(({ indent, runs }) => indent + runs.reduce((sum, { mark, bits }) => sum + (mark === undefined ? bits.reduce((all, { text }) => all + text.length, 0) : gap(mark) + 1.5), 0)))
+
 /** The program with one note's change made, and every note where it then stands. */
 export function withChange(code: string, placed: readonly PlacedNote[], index: number): { code: string; placed: PlacedNote[] } {
   const at = placed.find(note => note.index === index)

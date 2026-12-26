@@ -135,7 +135,7 @@ try {
   if (plans) {
     const about = { subject: 'maths', topic: 'rounding', learner: 'a ten year old' }
     const [, key] = /key "([^"]+)"/.exec((await use('plan_course', about)).content[0].text)
-    const plan = { ...about, key, name: 'Rounding to the Nearest Ten', goal: 'Round any number and say why it went that way.', lessons: ['Up or Down', 'One Decimal Place'].map(name => ({ name, can: 'round a number', teach: 'the nearer number', trap: 'always going up', words: [] })) }
+    const plan = { ...about, key, name: 'Rounding to the Nearest Ten', goal: 'Round any number and say why it went that way.', lessons: ['Up or Down', 'One Decimal Place'].map(name => ({ name, can: 'round a number', teach: 'Why does 27 go to 30? It is nearer to 30 than to 20.', trap: 'always going up', words: [] })) }
     const [, courseId] = /courseId:? "?([\w-]+)/.exec((await use('plan_course', plan)).content[0].text)
     assert.match((await use('write_lesson', { courseId, lessonId: 'up-or-down', pages: [question('one', 'What does `(int) 9.2` give?')] }, true)).content[0].text, /only the pages that change/)
   }

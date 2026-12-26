@@ -4,8 +4,11 @@ import { checkCourse, courseFixes, type Problem } from '../src/check.js'
 import { describeIssue, shapeFixes } from '../src/problems.js'
 import { chooseOneFixes } from '../src/kinds.js'
 import { chooseManyFixes } from '../src/kinds/choose-many.js'
+import { choosePointsFixes } from '../src/kinds/choose-points.js'
 import { fillGapsFixes } from '../src/kinds/fill-gaps.js'
 import { matchPairsFixes } from '../src/kinds/match-pairs.js'
+import { logicGatesFixes } from '../src/kinds/logic-gates.js'
+import { moveShapeFixes } from '../src/kinds/move-shape.js'
 import { putInOrderFixes } from '../src/kinds/put-in-order.js'
 import { plotFixes } from '../src/kinds/plot.js'
 import { changeAndSeeFixes, changeAndSeeKind } from '../src/kinds/change-and-see.js'
@@ -19,7 +22,7 @@ import { workPage } from '../src/work/index.js'
 import { worker } from '../src/work/keypad.js'
 import { solver } from '../src/work/solve.js'
 
-const tables = [shapeFixes, courseFixes, chooseOneFixes, chooseManyFixes, matchPairsFixes, fillGapsFixes,
+const tables = [shapeFixes, courseFixes, chooseOneFixes, chooseManyFixes, choosePointsFixes, moveShapeFixes, logicGatesFixes, matchPairsFixes, fillGapsFixes,
   putInOrderFixes, plotFixes, changeAndSeeFixes, solveCluesFixes, workedFixes, keypadFixes, tilesFixes,
   codeNoteFixes, writeCodeFixes]
 const codes = tables.flatMap(table => Object.keys(table))
@@ -60,6 +63,25 @@ it('returns a code and a fix for each broken example', () => {
   check('choose-many-answer-not-an-option', one('choose-many', { prompt, choices, answers: ['d'] }).problems)
   check('choose-many-duplicate-answer', one('choose-many', { prompt, choices, answers: ['a', 'a'] }).problems)
   check('choose-many-all-right', one('choose-many', { prompt, choices, answers: ['a', 'b', 'c'] }).problems)
+  const places = [{ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 2 }]
+  check('choose-points-none-right', one('choose-points', { prompt, points: places }).problems)
+  check('choose-points-all-right', one('choose-points', { prompt, points: places.map(place => ({ ...place, right: true })) }).problems)
+  check('choose-points-same-place', one('choose-points', { prompt, points: [...places, { x: 0, y: 0, right: true }] }).problems)
+  const move = { prompt, x: { min: -4, max: 4 }, y: { min: -4, max: 4 }, shape: [[1, 1], [1, 3], [3, 1]] }
+  const gates = { prompt, inputs: [{ name: 'A', is: 1 }, { name: 'B', is: 0 }], gates: [{ name: 'g', is: 'AND', of: ['A', 'B'] }], outputs: [{ from: 'g', is: '?' }] }
+  const circuit = (more: object) => one('logic-gates', { ...gates, ...more }).problems
+  check('logic-gates-unknown-name', circuit({ outputs: [{ from: 'h', is: '?' }] }))
+  check('logic-gates-name-twice', circuit({ inputs: [{ name: 'A', is: 1 }, { name: 'A', is: 0 }] }))
+  check('logic-gates-count', circuit({ gates: [{ name: 'g', is: 'NOT', of: ['A', 'B'] }] }))
+  check('logic-gates-unused', circuit({ gates: [{ name: 'g', is: 'NOT', of: ['A'] }] }))
+  check('logic-gates-too-long', circuit({ gates: [{ name: 'a', is: 'AND', of: ['A', 'B'] }, { name: 'b', is: 'NOT', of: ['a'] }, { name: 'c', is: 'NOT', of: ['b'] }, { name: 'g', is: 'NOT', of: ['c'] }] }))
+  check('logic-gates-nothing-missing', circuit({ outputs: [{ from: 'g', is: 0 }] }))
+  check('logic-gates-mixed', circuit({ inputs: [{ name: 'A', is: '?' }, { name: 'B', is: 0 }] }))
+  check('logic-gates-impossible', circuit({ inputs: [{ name: 'A', is: '?' }, { name: 'B', is: 0 }], outputs: [{ from: 'g', is: 1 }] }))
+  check('logic-gates-any-answer', circuit({ inputs: [{ name: 'A', is: '?' }, { name: 'B', is: 0 }], outputs: [{ from: 'g', is: 0 }] }))
+  check('move-shape-off-graph', one('move-shape', { ...move, moves: [{ slide: [3, 0] }] }).problems)
+  check('move-shape-stays', one('move-shape', { ...move, moves: [{ turn: 180 }, { turn: 180 }] }).problems)
+  check('move-shape-nothing-to-fill', one('move-shape', { ...move, moves: [{ turn: 180, given: true }] }).problems)
   check('put-in-order-duplicate-item', one('put-in-order', { prompt, items: duplicate }).problems)
   for (const field of ['id', 'left', 'right']) {
     const pairs = choices.map(({ id }) => ({ id, left: id, right: id }))
@@ -71,6 +93,7 @@ it('returns a code and a fix for each broken example', () => {
     ['count', { text: 'I ___ a cat.' }], ['too-long', { text: gaps.text + '\n'.repeat(12) }], ['extra-is-answer', { extra: ['cat'] }],
     ['mistake-tile', { mistakes: [{ put: 'dog', say: 'No.' }] }], ['mistake-is-right', { mistakes: [{ put: 'cat', gap: 2, say: 'No.' }] }],
     ['also', { also: [['cat', 'cat']] }],
+    ['lists', { instead: [['dog']] }],
   ] as const) check('fill-gaps-' + code, one('fill-gaps', { ...gaps, ...patch }).problems)
   const axis = { min: -3, max: 3 }
   const slider = { ...axis, name: 'm', label: 'M', step: 1, start: 0 }
@@ -164,6 +187,7 @@ it('returns a code and a fix for each broken example', () => {
   work('keypad-letters', { sameAs: 'a+b+c+d' })
   work('keypad-numbers-pad', { sameAs: 'x', pad: 'numbers' })
   work('keypad-expanded-pad', { form: 'expanded', pad: 'numbers' })
+  work('keypad-rounded', { sameAs: '12\\sin(35)', form: 'number' })
   work('keypad-form', { sameAs: 'x', form: 'number' })
   work('keypad-mistake-syntax', { mistakes: [mistake('3+')] })
   work('keypad-mistake-letter', { mistakes: [mistake('z')] })

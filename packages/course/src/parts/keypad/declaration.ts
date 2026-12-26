@@ -11,22 +11,24 @@ import { z } from 'zod'
 import type { ActionCall, ActionOffer, Kind, KindReading, Outcome, Verdict } from '../core/contract.js'
 import { Figure } from '../core/figure.js'
 import { markTrouble } from '../core/text.js'
-import { DIVIDE, TIMES, allPlaces, cursorLast, backspace, cursorFits, cursorWords, empty, end, entryLatex, entryWords, home, left, makeFraction, makePower, makeRoot, placeOf, readTyped, right, size, typeChar, asTyped, betweenRows } from './entry.js'
-import type { Cursor, Row, Typed } from './entry.js'
+import { DIVIDE, FN_WORDS, TIMES, allPlaces, cursorLast, backspace, cursorFits, cursorWords, empty, end, entryLatex, entryWords, home, left, makeFn, makeFraction, makePower, makeRoot, placeOf, readTyped, right, size, typeChar, asTyped, betweenRows } from './entry.js'
+import type { Cursor, FnBox, Row, Typed } from './entry.js'
 import { MOST_LETTERS, TROUBLE_WORDS, aboveOrBelow, decimalOf, formTrouble, lettersOf, readEntry, sameForEveryValue, valueAt, valueLatexOf } from './judge.js'
 import type { Form, Node, Point, Same, Value } from './judge.js'
 import { ratioLatex, decimalOfExact } from './exact.js'
 import type { Ratio } from './exact.js'
+import { USUAL_PLACES, extraKeys, hasFnOrPi, judgeRounded, libraryLatex, needsCalculator, placesInWords, placesOf, roundedNotes, standsFor, toPlaces } from './rounded.js'
 
 // ---- The keys --------------------------------------------------------------------------------
 
-export type Pad = 'numbers' | 'expressions'
+export type Pad = 'numbers' | 'expressions' | 'calculator'
 
 /** Every key a keypad can have, by the name a program presses it by, with what it is called aloud. */
 export const KEY_WORDS: Record<string, string> = {
   '0': '0', '1': '1', '2': '2', '3': '3', '4': '4', '5': '5', '6': '6', '7': '7', '8': '8', '9': '9',
   '.': 'point', plus: 'plus', minus: 'minus', times: 'times', divide: 'divided by',
   fraction: 'fraction', power: 'power', root: 'square root', open: 'open bracket', close: 'close bracket',
+  pi: 'pi', ...FN_WORDS,
   left: 'move left', right: 'move right', delete: 'delete',
 }
 
@@ -40,6 +42,8 @@ export const KEY_WORDS: Record<string, string> = {
  * letter, and the cursor keys. The four signs stand in one column beside the digits, as on any
  * calculator; the three keys that make a box (fraction, power, root) stand together; the keys that
  * move or delete stand at the right edge, under the thumb.
+ * Calculator: for an answer that may be rounded. The digits, the signs and the boxes, with what the calculation needs on
+ * top: the six keys of an angle, or π.
  */
 export const PADS: Record<Pad, string[][]> = {
   numbers: [
@@ -54,15 +58,22 @@ export const PADS: Record<Pad, string[][]> = {
     ['1', '2', '3', 'minus', 'open', 'close'],
     ['0', '.', 'letter', 'plus', 'left', 'right'],
   ],
+  calculator: [
+    ['fraction', 'power', 'root', 'open', 'close', '.'],
+    ['1', '2', '3', '4', '5', 'plus', 'minus'],
+    ['6', '7', '8', '9', '0', 'times', 'divide'],
+    ['left', 'right', 'delete'],
+  ],
 }
 
-/** The pad's rows with the question's letters put in. */
-export function padRows(pad: Pad, letters: readonly string[]): string[][] {
+/** The pad's rows with the question's letters, or a calculation's own keys, put in. */
+export function padRows(pad: Pad, letters: readonly string[], extra: readonly string[] = []): string[][] {
+  if (pad === 'calculator') return [[...extra], ...PADS.calculator]
   const rows = PADS[pad].map(row => row.map(key => (key === 'letter' ? letters[0] ?? '' : key)))
   return pad === 'expressions' && letters.length > 1 ? [[...letters.slice(1)], ...rows] : rows
 }
 
-const CHAR_OF: Record<string, string> = { plus: '+', minus: '-', times: TIMES, divide: DIVIDE, open: '(', close: ')' }
+const CHAR_OF: Record<string, string> = { plus: '+', minus: '-', times: TIMES, divide: DIVIDE, open: '(', close: ')', pi: 'π' }
 const KEY_OF: Record<string, string> = Object.fromEntries(Object.entries(CHAR_OF).map(([key, c]) => [c, key]))
 
 /** The first key an entry needs that the keypad does not have, or null when every key is there. */
@@ -80,6 +91,7 @@ export function pressKey(t: Typed, key: string): Typed {
   if (key === 'fraction') return makeFraction(t)
   if (key === 'power') return makePower(t)
   if (key === 'root') return makeRoot(t)
+  if (key in FN_WORDS) return makeFn(t, key as FnBox)
   if (key === 'left') return left(t)
   if (key === 'right') return right(t)
   if (key === 'delete') return backspace(t)
@@ -115,6 +127,8 @@ export interface Worked {
   /** The letters the answer uses: the keypad's letter keys. */
   letters: string[]
   pad: Pad
+  /** The keys a calculator pad has for this calculation: the six of an angle, or π. */
+  extra?: string[]
 }
 
 // ---- The inputs ------------------------------------------------------------------------------
@@ -129,6 +143,7 @@ const FORM_WORDS: Record<Form, string> = {
   number: 'one number, worked out: a whole number, a decimal or a fraction',
   fraction: 'a whole number or a fraction in its lowest terms',
   decimal: 'a whole number or a decimal',
+  rounded: 'a decimal rounded to the places in "to"',
   expanded: 'multiplied out, with no brackets and like terms collected',
   factored: 'things multiplied together, with nothing left to take out of a bracket',
 }
@@ -152,6 +167,7 @@ type Raw = {
   after?: string
   sameAs: string
   form: Form
+  to?: number
   pad?: Pad
   mistakes: { entry: string; say: string }[]
   whyRight?: string
@@ -190,8 +206,18 @@ function decimalText(r: Ratio): string | null {
   return `${negative ? '-' : ''}${text}`
 }
 
+const padFor = (q: Raw, target: Row, letters: readonly string[]): Pad => q.pad ?? (q.form === 'rounded' ? (needsCalculator(target) ? 'calculator' : 'numbers') : letters.length ? 'expressions' : 'numbers')
+
 /** The answer to show, in the form asked for, as typed text; or why it cannot be worked out. */
-function answerIn(q: Raw, target: Node, letters: string[]): { text: string } | { why: string } {
+function answerIn(q: Raw, target: Node, letters: string[], pad: Pad): { text: string } | { why: string } {
+  if (q.form === 'rounded') {
+    const v = valueAt(target, {}), places = q.to ?? USUAL_PLACES
+    if (v.is === 'none') return { why: '"sameAs" has no value: it divides by zero, takes the root of a negative number, or asks for an angle that is not there.' }
+    const text = toPlaces(decimalOf(v), places)
+    if (Number(text) === 0 && Math.abs(decimalOf(v)) > 1e-12) return { why: `The answer rounds to 0 ${placesInWords(places)}. Ask for more places in "to".` }
+    // On a calculator the setting up is the answer, so that is what is shown.
+    return { text: pad === 'calculator' ? q.sameAs : text }
+  }
   if (q.form === 'number' || q.form === 'fraction' || q.form === 'decimal') {
     if (letters.length) return { why: `"form" is "${q.form}", but "sameAs" has the ${letters.length === 1 ? 'letter' : 'letters'} ${letters.join(', ')}, so the answer is not one number. Use "any" or "expanded".` }
     const v = valueAt(target, {})
@@ -232,6 +258,7 @@ export const keypadFixes = {
   'keypad-form': 'Choose a form the answer can be written in.',
   'keypad-display': 'Rewrite sameAs with operations available on the keypad.',
   'keypad-proof': 'Simplify sameAs until the result can be verified.',
+  'keypad-rounded': 'Set "form" to "rounded" and the decimal places in "to".',
   'keypad-answer-form': 'Choose a form that fits the computed answer.',
   'keypad-mistake-syntax': 'Write the mistake as a keypad expression.',
   'keypad-mistake-letter': 'Use only letters found in the answer.',
@@ -269,10 +296,19 @@ function crossRules(q: Raw, ctx: z.RefinementCtx) {
   if (q.pad === 'numbers' && letters.length) say('keypad-numbers-pad', ['pad'], `"pad" is "numbers", but the answer has the ${letters.length === 1 ? 'letter' : 'letters'} ${letters.join(', ')}, which that pad cannot type. Use "expressions", or leave "pad" out.`)
   if (q.pad === 'numbers' && q.form === 'expanded') say('keypad-expanded-pad', ['pad'], 'An answer "multiplied out" needs letters and brackets: use the "expressions" pad, or leave "pad" out.')
 
+  const rounded = q.form === 'rounded'
+  if (hasFnOrPi(target.row) && !rounded) return say('keypad-rounded', ['form'], `"sameAs" has a sine, cosine, tangent or π in it, so its answer is rounded, but "form" is "${q.form}". Write "form": "rounded" and the decimal places in "to", such as "to": 1.`)
+  if (rounded && letters.length) return say('keypad-rounded', ['form'], `"form" is "rounded", but "sameAs" has the ${letters.length === 1 ? 'letter' : 'letters'} ${letters.join(', ')}, so the answer is not one number. Put the numbers from the question in, or use another form.`)
+  if (!rounded && q.to !== undefined) return say('keypad-rounded', ['to'], `"to" says how many decimal places to round to, but "form" is "${q.form}". Write "form": "rounded", or leave "to" out.`)
+  if (rounded && q.pad === 'expressions') return say('keypad-rounded', ['pad'], 'A rounded answer is typed on the "calculator" pad (the calculation or the number) or the "numbers" pad (the number only). Use one of those, or leave "pad" out.')
+  if (!rounded && q.pad === 'calculator') return say('keypad-rounded', ['pad'], `The "calculator" pad is for "form": "rounded", and "form" is "${q.form}". Leave "pad" out.`)
+  const inDegrees = hasFnOrPi(target.row) || /°|\\circ|\\degree/.test(q.sameAs)
+  const forLibrary = inDegrees ? libraryLatex(target.row) : q.sameAs
+
   // Our reading of sameAs must agree with the library's, or this kind would judge a different question.
   for (let k = 0; k < 3; k++) {
     const at = pointOf(letters, k)
-    const theirs = worker.valueAt(q.sameAs, at)
+    const theirs = worker.valueAt(forLibrary, at)
     if (theirs === undefined) return say('keypad-maths', ['sameAs'], `"sameAs" does not read as maths to the maths library. Write it as LaTeX, such as "\\frac{3}{4}" or "2(x + 1)".`)
     const ours = valueAt(target.node, Object.fromEntries(Object.entries(at).map(([v, t]) => [v, ratioOfText(t)])))
     const mine = ours.is === 'none' ? null : ours.is === 'decimal' ? ours.n : decimalOfExact(ours.v)
@@ -281,12 +317,16 @@ function crossRules(q: Raw, ctx: z.RefinementCtx) {
   }
   if (!sound) return
 
-  const made = answerIn(q, target.node, letters)
+  const pad = padFor(q, target.row, letters)
+  const keys = padRows(pad, letters, extraKeys(target.row)).flat()
+  const made = answerIn(q, target.node, letters, pad)
   if ('why' in made) return say('keypad-form', ['form'], made.why)
   const shown = readText(made.text)
   if ('why' in shown) return say('keypad-display', ['form'], `The answer worked out ("${made.text}") does not read as something a keypad can type: ${shown.why}`)
-  const proof = sameForEveryValue(shown.node, target.node)
-  if (proof.outcome !== 'same') return say('keypad-proof', ['sameAs'], `The answer worked out ("${made.text}") could not be proved equal to "sameAs". Write "sameAs" more simply.`)
+  const cannot = rounded ? keyMissing(shown.row, keys) : null
+  if (cannot) return say('keypad-display', ['sameAs'], `"sameAs" cannot be typed on the "${pad}" pad: it has no ${KEY_WORDS[cannot] ?? cannot} key.`)
+  const proof = rounded ? null : sameForEveryValue(shown.node, target.node)
+  if (proof && proof.outcome !== 'same') return say('keypad-proof', ['sameAs'], `The answer worked out ("${made.text}") could not be proved equal to "sameAs". Write "sameAs" more simply.`)
   const form = formTrouble(q.form, shown.node)
   if (form) return say('keypad-answer-form', ['form'], `The answer worked out ("${made.text}") is not in the form "${q.form}" (${FORM_WORDS[q.form]}). Choose another form.`)
 
@@ -298,12 +338,17 @@ function crossRules(q: Raw, ctx: z.RefinementCtx) {
     if ('why' in read) return say('keypad-mistake-syntax', at, `${name} does not read as maths a keypad can type: ${read.why}`)
     const extra = lettersOf(read.node).filter(v => !letters.includes(v))
     if (extra.length) return say('keypad-mistake-letter', at, `${name} uses ${extra.join(', ')}, which the keypad will not have: it only has the letters of the answer${letters.length ? ` (${letters.join(', ')})` : ', and the answer has none'}.`)
-    const pad = q.pad ?? (letters.length ? 'expressions' : 'numbers')
-    const missing = keyMissing(read.row, padRows(pad, letters).flat())
+    // A rounded mistake may be written as the calculation that leads to it, whatever the pad.
+    const missing = rounded ? null : keyMissing(read.row, keys)
     if (missing) return say('keypad-mistake-key', at, `${name} cannot be typed on this keypad: it has no ${KEY_WORDS[missing] ?? missing} key.`)
     const text = asTyped(read.row)
     if (seen.includes(text)) return say('keypad-duplicate-mistake', at, `${name} is listed twice. Keep one, with one sentence.`)
     seen.push(text)
+    if (rounded) {
+      if (valueAt(read.node, {}).is === 'none') return say('keypad-mistake-proof', at, `${name} has no value, so no answer can be compared with it.`)
+      if (judgeRounded(read.node, target.node, q.to ?? USUAL_PLACES, true, () => null).is === 'right') say('keypad-correct-mistake', at, `${name} is a right answer ${placesInWords(q.to ?? USUAL_PLACES)}, so it is not a mistake. Name an answer that is wrong.`)
+      return
+    }
     const same = sameForEveryValue(read.node, target.node)
     if (same.outcome === 'undecided') return say('keypad-mistake-proof', at, `${name} cannot be judged against the answer: ${same.why}`)
     if (same.outcome === 'same' && !formTrouble(q.form, read.node)) return say('keypad-correct-mistake', at, `${name} is a right answer, so it is not a mistake. Move its sentence to "whyRight", or name an answer that is wrong.`)
@@ -325,13 +370,20 @@ export const KeypadInput = z
       .max(120, 'sameAs can be at most 120 characters.')
       .describe('The maths the answer must equal, as LaTeX, taken from the question: "18 \\div 2", "\\frac{3}{4} + \\frac{1}{8}", "3(x + 4)". Not the answer itself: the answer is worked out from this, in the form asked for, and proved equal.'),
     form: z
-      .enum(['any', 'number', 'fraction', 'decimal', 'expanded', 'factored'])
+      .enum(['any', 'number', 'fraction', 'decimal', 'rounded', 'expanded', 'factored'])
       .default('any')
-      .describe(`How the answer must be written, on top of meaning the same. "any" (the default): ${FORM_WORDS.any}. "number": ${FORM_WORDS.number}. "fraction": ${FORM_WORDS.fraction}. "decimal": ${FORM_WORDS.decimal}. "expanded": ${FORM_WORDS.expanded}. "factored": ${FORM_WORDS.factored}; here "sameAs" is the finished answer, "(x + 2)(x + 3)".`),
-    pad: z
-      .enum(['numbers', 'expressions'])
+      .describe(`How the answer must be written, on top of meaning the same. "any" (the default): ${FORM_WORDS.any}. "number": ${FORM_WORDS.number}. "fraction": ${FORM_WORDS.fraction}. "decimal": ${FORM_WORDS.decimal}. "rounded": ${FORM_WORDS.rounded}; use it for every sine, cosine, tangent, π or root, and write the calculation in "sameAs": "12 \\sin(35^\\circ)", "\\tan^{-1}(\\frac{5}{8})", "\\sqrt{3^2 + 5^2}", "\\pi \\times 4^2". Angles are in degrees. "expanded": ${FORM_WORDS.expanded}. "factored": ${FORM_WORDS.factored}; here "sameAs" is the finished answer, "(x + 2)(x + 3)".`),
+    to: z
+      .number()
+      .int()
+      .min(0)
+      .max(4)
       .optional()
-      .describe('Which keypad: "numbers" (digits, point, minus, fraction) or "expressions" (adds the signs, brackets, powers, roots and the letters of the answer). Left out, it is "numbers" when the answer has no letter and "expressions" when it has.'),
+      .describe('Only with "form": "rounded": how many decimal places the answer is rounded to, from 0 to 4. Left out, it is 1. The page says it under the slot.'),
+    pad: z
+      .enum(['numbers', 'expressions', 'calculator'])
+      .optional()
+      .describe('Which keypad: "numbers" (digits, point, minus, fraction) or "expressions" (adds the signs, brackets, powers, roots and the letters of the answer). Left out, it is "numbers" when the answer has no letter and "expressions" when it has. A rounded answer gets "calculator" when its calculation has a sine, a cosine, a tangent, π, a root or a power: the learner types the calculation and the page works it out, or types the number. Use "numbers" there to take only the number.'),
     mistakes: z
       .array(Mistake)
       .max(8, 'A question takes at most 8 named mistakes.')
@@ -351,13 +403,16 @@ export const KeypadInput = z
     const target = readText(q.sameAs)
     const node = 'node' in target ? target.node : null
     const letters = node ? lettersOf(node) : []
-    const made = worker && node ? answerIn(q, node, letters) : null
+    const row = 'row' in target ? target.row : []
+    const pad = padFor(q, row, letters)
+    const made = worker && node ? answerIn(q, node, letters, pad) : null
     const shown = made && 'text' in made ? readText(made.text) : null
     const worked: Worked = {
-      target: 'row' in target ? target.row : [],
+      target: row,
       shown: shown && 'row' in shown ? shown.row : [],
       letters,
-      pad: q.pad ?? (letters.length ? 'expressions' : 'numbers'),
+      pad,
+      ...(pad === 'calculator' ? { extra: extraKeys(row) } : {}),
     }
     return { ...q, worked }
   })
@@ -406,7 +461,7 @@ export function entryOf(s: KeypadState): Entry {
   return { at: 'ready', node: read.node, text }
 }
 
-export const keysOf = (q: Q): string[] => padRows(q.worked.pad, q.worked.letters).flat().filter(Boolean)
+export const keysOf = (q: Q): string[] => padRows(q.worked.pad, q.worked.letters, q.worked.extra).flat().filter(Boolean)
 
 // ---- What is said ----------------------------------------------------------------------------
 
@@ -466,6 +521,42 @@ function namedMistake(q: Q, node: Node, text: string, equalToAnswer: boolean): s
   return null
 }
 
+const placesFor = (q: Q) => q.to ?? USUAL_PLACES
+
+/** What stands under the slot of a rounded answer: what its calculation comes to, or the places to round to. */
+export function roundedLine(q: Q, s: KeypadState): string | null {
+  if (q.form !== 'rounded') return null
+  const { node } = readEntry(s.entry)
+  if (q.worked.pad === 'calculator' && node && placesOf(node) === null) {
+    const n = decimalOf(valueAt(node, {}))
+    if (Number.isFinite(n)) {
+      const said = (text: string) => text.replace('-', '−')
+      // The value first and the rounding after it, as it is written on paper.
+      if (Math.abs(n - Number(n.toFixed(placesFor(q)))) < 1e-9) return `= ${said(String(Number(n.toFixed(placesFor(q)))))}`
+      return `= ${said(String(Math.trunc(n * 10 ** 4) / 10 ** 4))}… ≈ ${said(toPlaces(n, placesFor(q)))}`
+    }
+  }
+  return placesInWords(placesFor(q))
+}
+
+const OFF = { above: 'That is more than the answer.', below: 'That is less than the answer.' }
+function judgedRounded(q: Q, node: Node): Verdict {
+  const target = targetOf(q)
+  const named = (said: number, given: number) => {
+    for (const m of q.mistakes) {
+      const read = readText(m.entry)
+      if ('why' in read) continue
+      const places = placesOf(read.node)
+      if (standsFor(said, places ? Math.min(given, places) : given, decimalOf(valueAt(read.node, {})))) return m.say
+    }
+    return null
+  }
+  const found = judgeRounded(node, target, placesFor(q), q.worked.pad === 'calculator', named)
+  if (found.is === 'right') return q.whyRight ? { outcome: 'right', note: q.whyRight } : { outcome: 'right' }
+  if (found.is === 'wrong') return { outcome: 'wrong', note: found.say }
+  return { outcome: 'wrong', note: decimalOf(valueAt(node, {})) > decimalOf(valueAt(target, {})) ? OFF.above : OFF.below, general: true }
+}
+
 const notesFor = new WeakMap<object, string[]>()
 
 // ---- The kind --------------------------------------------------------------------------------
@@ -490,12 +581,13 @@ export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
       'Use it when the learner should produce the answer, not recognise it: a number worked out, or an expression written from scratch.',
       'Write in "sameAs" the maths the question asks for, using its own numbers ("12 + 18", "3(x + 4)"), never the answer you worked out.',
       'Choose the form. "multiply out 3(x + 4)" needs "expanded", or 3(x + 4) itself would be right; "what is 18 ÷ 2" needs "number", or 18 ÷ 2 would be; "factor x^2 + 5x + 6" needs "factored".',
+      'For a side, an angle, a circle or a root that does not come out whole, use "rounded": "sameAs": "12 \\sin(35^\\circ)", "form": "rounded", "to": 1. The learner may type the calculation or the number. A calculator in radians, the wrong one of sine, cosine and tangent, dividing for multiplying and rounding badly are all named without you.',
       'Name the one or two answers a learner is most likely to get wrong in "mistakes". Any entry that means the same gets the same sentence.',
     ],
     avoid: [
       'Do not type the answer anywhere. There is no field for it.',
       'Do not use it where a choice would do: typing costs a learner more than choosing, so ask for typing when producing the answer is the point.',
-      'Do not ask for an answer that needs symbols the pad does not have (pi, a log, a sine). They are not on it yet.',
+      'Do not ask for an answer that needs symbols the pad does not have, such as a log. They are not on it yet. Sine, cosine, tangent and π are there with "form": "rounded" only.',
       'Do not use the letters e or i: maths reads them as numbers of their own.',
     ],
   },
@@ -516,12 +608,12 @@ export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
     const offers: ActionOffer[] = [
       {
         action: 'press',
-        purpose: 'Press one key of the keypad, as a learner would: a digit or sign goes in at the cursor; fraction, power and root make a box and move the cursor into it; left and right move the cursor; delete takes away what is before it. Nothing is judged until "check".',
+        purpose: 'Press one key of the keypad, as a learner would: a digit or sign goes in at the cursor; fraction, power, root, sin, cos and tan (asin, acos and atan are their inverses) make a box and move the cursor into it; left and right move the cursor; delete takes away what is before it. Nothing is judged until "check".',
         args: { key: { purpose: 'The name of a key.', oneOf: keysOf(q) } },
       },
       {
         action: 'write',
-        purpose: 'Replace the whole entry with typed text, the way a keyboard types it: "3x+12", "3/4", "(x+1)/2", "x^2", "2^(n+1)", "sqrt(8)". Nothing is judged until "check".',
+        purpose: `Replace the whole entry with typed text, the way a keyboard types it: "3x+12", "3/4", "(x+1)/2", "x^2", "2^(n+1)", "sqrt(8)"${q.worked.extra ? ', "12*sin(35)" (degrees), "atan(5/8)", "pi*4^2"' : ''}. Nothing is judged until "check".`,
         args: { text: { purpose: `The answer as typed text. Letters allowed: ${q.worked.letters.join(', ') || 'none'}.`, oneOf: [], text: true } },
       },
     ]
@@ -577,6 +669,7 @@ export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
   judge(q, s): Verdict | null {
     const entry = entryOf(s)
     if (entry.at !== 'ready') return null
+    if (q.form === 'rounded') return judgedRounded(q, entry.node)
     const same = sameForEveryValue(entry.node, targetOf(q))
     if (same.outcome === 'undecided') return { outcome: 'undecided', note: `${same.why} ${CANNOT_JUDGE}` }
     if (same.outcome === 'same') {
@@ -618,7 +711,11 @@ export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
 
   couldSay: () => [-12.345],
 
-  answerInWords: q => (q.worked.shown.length ? `$${entryLatex(q.worked.shown)}$` : ''),
+  answerInWords(q) {
+    if (!q.worked.shown.length) return ''
+    const about = q.worked.pad === 'calculator' ? ` \\approx ${toPlaces(decimalOf(valueAt(targetOf(q), {})), placesFor(q))}` : ''
+    return `$${entryLatex(q.worked.shown)}${about}$`
+  },
 
   nextStep(_q, s) {
     const entry = entryOf(s)
@@ -643,6 +740,7 @@ export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
       differenceInWords({ at: {}, mine: { is: 'none' }, theirs: long }),
     ]
     for (const form of ['number', 'fraction', 'decimal', 'expanded', 'factored'] as const) if (form === q.form) notes.push(formTrouble(form, { t: 'group', a: { t: 'letter', name: 'x' } }) ?? '', 'It is equal to the answer, but the fraction is not in its lowest terms.', 'It is equal to the answer, but some terms are alike: collect them into one.', 'It is equal to the answer, but the question asks for it factored: things multiplied, not added.', 'It is equal to the answer, but one bracket can still be factored.')
+    if (q.form === 'rounded') notes.push(...Object.values(OFF), ...roundedNotes(targetOf(q), placesFor(q)))
     const out = notes.filter(Boolean)
     notesFor.set(q, out)
     return out

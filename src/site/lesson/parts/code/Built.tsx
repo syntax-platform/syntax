@@ -13,25 +13,28 @@ import './code.css'
 const asks = (run: CodeRun) => run.stopped?.name === 'EOFError'
 const says = (run: CodeRun) => asks(run) || (!run.stopped && run.printed.some(line => line.trim()))
 
-/** Its place is there from the start, as tall as what the right answer prints, so nothing moves when it comes. More than
- *  that scrolls in it. */
-function Place({ lines, title, label, site, children }: { lines?: number; title: string; label: string; site?: true; children?: ReactNode }) {
+/** Its place is there from the start, with room for what the right answer prints and for the words of a program that
+ *  stopped, so nothing moves when it comes. The box in it is as tall as what it says, and more than the room scrolls. */
+function Place({ lines = 0, title, label, site, children }: { lines?: number; title: string; label: string; site?: true; children?: ReactNode }) {
   const waits = children === undefined
   return (
-    <section className={site ? 'sx sx-code-built sx-code-site' : 'sx sx-code-built'} style={{ '--lines': lines } as CSSProperties} aria-label={label}
-      aria-hidden={waits || undefined} data-waits={waits || undefined} data-testid={waits ? undefined : 'code-built'}>
-      <header><h3>{title}</h3></header>
-      {children ?? <div className={site ? 'sx-code-web' : 'sx-code-shown'} />}
-    </section>
+    <div className="sx-code-room" data-site={site} style={{ '--lines': Math.max(3, lines) } as CSSProperties}>
+      {waits ? null : (
+        <section className={site ? 'sx sx-code-built sx-code-site' : 'sx sx-code-built'} aria-label={label} data-testid="code-built">
+          <header><h3>{title}</h3></header>
+          {children}
+        </section>
+      )}
+    </div>
   )
 }
 
-/** `code` is what was built, once it is judged, and null until then. */
-export function Built({ language, right, code }: { language: string | undefined; right: string; code: string | null }) {
+/** `code` is what was built, once it is judged, and null until then. With `stops` off, the reply already says why it stops. */
+export function Built({ language, right, code, stops = true }: { language: string | undefined; right: string; code: string | null; stops?: boolean }) {
   const on = useLab('oneRunButton')
   const runs = on ? runnable(language, right) : null
   if (!runs) return null
-  return runs === 'html' ? <BuiltPage right={right} code={code} /> : <BuiltProgram key={right} language={runs} right={right} code={code} />
+  return runs === 'html' ? <BuiltPage right={right} code={code} /> : <BuiltProgram key={right} language={runs} right={right} code={code} stops={stops} />
 }
 
 function BuiltPage({ right, code }: { right: string; code: string | null }) {
@@ -41,7 +44,7 @@ function BuiltPage({ right, code }: { right: string; code: string | null }) {
   return seen ? <Place site title={title || 'Your Page'} label="Your Page">{code === null ? undefined : <WebView source={code} />}</Place> : null
 }
 
-function BuiltProgram({ language, right, code }: { language: RunLanguage; right: string; code: string | null }) {
+function BuiltProgram({ language, right, code, stops }: { language: RunLanguage; right: string; code: string | null; stops: boolean }) {
   const [ran, setRan] = useState<{ code: string; run: CodeRun } | null>(null)
   const good = useRef<Promise<CodeRun> | null>(null)
   /** How many lines the right answer prints, once it is known that it prints any. */
@@ -61,7 +64,8 @@ function BuiltProgram({ language, right, code }: { language: RunLanguage; right:
     return () => { gone = true }
   }, [language, right, code])
   if (!lines) return null
-  if (code === null || ran?.code !== code) return <Place lines={lines} title="It Prints" label="Output" />
+  const silent = !stops && ran?.run.stopped && !asks(ran.run) && !ran.run.printed.length
+  if (code === null || ran?.code !== code || silent) return <Place lines={lines} title="It Prints" label="Output" />
   const { run } = ran
   return (
     <Place lines={lines} title={asks(run) ? 'Your Program' : run.printed.length || !run.stopped ? 'It Prints' : 'It Stops'} label="Output">

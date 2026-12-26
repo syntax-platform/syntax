@@ -39,10 +39,10 @@ Ask once, in their language, and nothing they have told you. Choose the rest.
 2. **One situation** runs through the whole course: a shop till that grows.
 3. **5 lessons, one new move each**, unless they asked for another number. "All of Java": name the other parts in `later`.
 4. **Each lesson opens on something the move before cannot quite do.** The way up: see it, predict it, put a number on it, work it backwards, use two together.
-5. **teach**: the one thing a curious learner asks after those tries, and its answer: "Why did one `print` run 30 times? `range(30)` hands out 30 numbers." Two sentences. If the tries compared unlike things: what tells them apart? A second why is another page.
+5. **asks**: the one thing a curious learner wonders after those tries: "Why did one `print` run 30 times?" Never a task. If they compared unlike things: what tells them apart? **teach** is its answer, two sentences: "`range(30)` hands out 30 numbers."
 6. **by**: the page they find it out on, and what they do there: "keypad: the current with one bulb, then two, then three".
 7. **trap**: the usual mistake and the answer it gives: "adds 3 + 2x and gets 5x".
-8. **words**: the one name a beginner's book gives it, if any: "method", not "method binding"; and other new words, in everyday words.
+8. **words**: the one name a beginner's book gives it, if any: "method", not "method binding"; and new words, in everyday words.
 9. The last lesson is the goal itself, done alone.
 10. **Names** say what happens: "Stop One Early".
 11. **A task sheet**: each thing it marks gets a lesson. The last lesson is a task of the same kind, never that one, and no page gives its answer.
@@ -52,7 +52,7 @@ Ask once, in their language, and nothing they have told you. Choose the rest.
 A lesson is 7 to 9 pages:
 
 1. **Find it: two or three small questions about one picture or case.** One thing changes each time. One of them is the page in `by`.
-2. **Then one text page, 35 words at most, formulas apart.** That one answer, any name in bold. A small thing takes one line: "`14 % 5` is 4: 5 goes in twice, and 4 is left over."
+2. **Then one text page, 35 words at most, formulas apart.** It answers `asks`, any name in bold. A small thing takes one line: "`14 % 5` is 4: 5 goes in twice, and 4 is left over."
    - Start at what surprised them. Not how each step went, nor what they could already say.
    - Say it as to one person across a table, in short sentences. An empty line between ideas, a sum on its own line.
 
@@ -65,16 +65,14 @@ A lesson is 7 to 9 pages:
 
 On every page:
 
-- The question is one sentence of about ten words that asks one thing, or says what to make. Above it stands only what the picture cannot show, never how to work it out, in three sentences at most.
-- `why` comes after a right answer and is made the same way: why it came out so, not what they just did. "Both are half, but the cut is half of a bigger number." A sum has a step on each line.
-- A wrong choice is what somebody who half understands would say. Its `hint` says what their answer did, never the right one: "You counted the 5 too. Is 5 less than 5?" Where they type or fill in, `mistakes` does the same.
-- Show a new symbol with its meaning in `before`.
-- What has to be seen stands in a figure. If none can show it, take another case.
-- A rule says when it holds: "when every side is as likely". Before "all", "always" or "nothing", try an odd case.
+- **A question is one to three short sentences, under 30 words, what is asked last:** "A toaster heats only with its plug in and its lever down. The plug is in and the lever is up. Does it heat?" One fact in each, none inside the question with "if" or "when". Leave out mood, and what the picture shows. A new word's meaning comes first.
+- `why`, after a right answer, in 25 words at most: why it came out so, not what they did. "Both are half, but the cut is half of a bigger number." A sum has a step on each line.
+- A wrong choice is what somebody who half understands would say. Its `hint` says what their answer did, never the right one: "You counted the 5 too. Is 5 less than 5?" Never only a question. Where they type or fill in, `mistakes` does the same.
+- A rule says when it holds: "when every side is as likely". Before "all", "always", "never" or "nothing", try an odd case.
 
 ## Look back
 
-Tell the person in two sentences what they can now do and at which level, with the `open` link, and offer the next part. Paste no lessons into the chat. If you remember a mistake, mend it first with edit_course.
+Tell them in two sentences what they can now do and at which level, with the `open` link, and offer the next part. Paste no lessons into the chat. If you remember a mistake, mend it first with edit_course.
 
 ## Change
 

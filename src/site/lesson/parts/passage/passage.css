@@ -96,6 +96,11 @@
 .sx-passage-do { color: var(--sx-ink); text-decoration: underline; text-underline-offset: 3px; }
 .sx-passage-quote { display: -webkit-box; overflow: hidden; margin: 12px 14px 4px; font-size: 1rem; line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
 .sx-passage-quote[data-form] .sx-passage-line { padding-left: 1.4em; }
+/* A full page keeps fewer lines of it, and never less than two. */
+.sx-lesson-column[data-full] .sx-passage-quote { -webkit-line-clamp: 2; }
+.sx-lesson-column[data-full='3'] .sx-passage-quote { -webkit-line-clamp: 3; }
+.sx-lesson-column[data-full] .sx-passage-quote { margin: 8px 14px 0; }
+.sx-lesson-column[data-full] .sx-passage-name { min-height: 36px; }
 @media (hover: hover) { .sx-passage-link:hover { background: var(--sx-tint-1); } }
 
 /* The left page of the book stays where it was, to the pixel, and the question takes the right one. */
@@ -106,8 +111,9 @@
 .sx-lesson-stages > .sx-lesson-stage[data-beside] { --taken: 376px; left: var(--book); padding: 52px 44px 12px; }
 .sx-lesson-frame:has(> .sx-passage-beside) > .sx-lesson-shelf { grid-area: 2 / 2; }
 .sx-lesson-stage[data-beside] .sx-lesson-column { max-width: var(--lesson-leaf); margin: 0 auto; }
+/* In a short window the answers are set as large as the story beside them, so three long ones and a reply have room. */
+@media (max-height: 799px) { .sx-lesson-stage[data-beside] .sx-page-choices { --story: 19px; } }
 /* The question's first line is level with the title, and its answers have the room a page has. */
-.sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-stage:is(:has(.sx-passage), [data-beside]) .sx-lesson-column::before { display: none; }
 .sx-passage-beside { position: relative; z-index: 3; grid-area: 1 / 1 / 3 / 2; display: flex; flex-direction: column; box-sizing: border-box; min-width: 0; min-height: 0; padding-top: 52px; border-right: 2px solid var(--sx-tint-3); background: var(--sx-bg); }
 .sx-passage-beside .sx-leaf { justify-content: flex-end; padding: 0 44px; }
 .sx-passage-beside .sx-leaf-copy { left: 44px; max-width: none; }
@@ -123,12 +129,12 @@
   .sx-lesson-stage[data-beside] .sx-lesson-column { margin: 0; }
 }
 /* The big button there is taller, and the page beside a question ends where it did. */
-@media (min-width: 1200px) and (min-height: 760px) { .sx-beside-foot { margin-top: 20px; } }
+@media (min-width: 1200px) and (min-height: 800px) { .sx-beside-foot { margin-top: 20px; } }
 @media not all and (min-width: 80em) and (min-height: 36em) {
   /* Never so near that Back goes under the button. */
   .sx-lesson { --row: min(50% - 24px, max(var(--lesson-leaf) / 2, 290px)); }
 }
-@media (min-width: 900px) and (max-height: 759px) {
+@media (min-width: 900px) and (max-height: 799px) {
   .sx-lesson-frame { --note-room: 12px; }
   .sx-lesson-stage:has(.sx-passage) { padding-top: 40px; }
   .sx-lesson-stages > .sx-lesson-stage[data-beside], .sx-passage-beside { padding-top: 40px; }

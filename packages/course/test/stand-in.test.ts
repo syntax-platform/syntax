@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CANNOT_PLAY, canShow, KindRegistry, LessonEngine, standInFor, textKind, type PageDoc } from '../src/index.js'
+import { asShownIn, CANNOT_PLAY, canShow, KindRegistry, LessonEngine, standInFor, textKind, type PageDoc } from '../src/index.js'
+import { fillGapsKind } from '../src/kinds/fill-gaps.js'
 import { courseKinds } from '../src/parts/index.js'
 
 const page = (kind: string, input: unknown, more: object = {}) => ({ id: 'p', kind, input, ...more }) as PageDoc
@@ -37,5 +38,15 @@ describe('a page where it cannot be played', () => {
     expect(canShow(page('text', { body: 'x'.repeat(1201) }), old)).toBe(false)
     expect(canShow(page('passage', { text: 'Long.' }), old)).toBe(false)
     expect(canShow({ ...text, before: [{ hologram: {} }] } as unknown as PageDoc, old)).toBe(false)
+  })
+
+  it('stays a question where a card knows only one tray of words for all the gaps', () => {
+    const before = { kinds: new KindRegistry().register(textKind).register({ ...fillGapsKind, example: { prompt: 'Finish it.', text: '___', answers: ['a'], extra: ['b'] }, input: fillGapsKind.input.refine(q => !q.instead) as unknown as typeof fillGapsKind.input }) }
+    const own = page('fill-gaps', { prompt: 'Finish it.', text: 'Most were sold on ___, and then sales ___.', answers: ['Wed', 'fell'], instead: [['Mon', 'fell'], ['rose']], mistakes: [{ put: 'rose', say: 'Look at Thursday.' }] })
+    const shown = asShownIn(own, before)
+    expect(shown.input).toEqual({ prompt: 'Finish it.', text: 'Most were sold on ___, and then sales ___.', answers: ['Wed', 'fell'], extra: ['Mon', 'rose'], mistakes: [{ put: 'rose', say: 'Look at Thursday.' }] })
+    expect(new LessonEngine([shown], before.kinds).skipped).toEqual([])
+    // With no wrong word of its own left there is nothing to choose between, so its words stand there.
+    expect(asShownIn(page('fill-gaps', { ...own.input as object, instead: [['fell'], ['Wed']], mistakes: undefined }), before).kind).toBe('text')
   })
 })

@@ -2,7 +2,7 @@
 // `node scripts/worked-examples.mjs` after a kind's rules change.
 export const WORKED_EXAMPLES: Record<'keypad' | 'build-from-tiles', unknown> = {
   "keypad": {
-    "prompt": "A school orders 12 boxes of pencils, with 18 pencils in each box. How many pencils is that?",
+    "prompt": "How many pencils are in 12 boxes of 18?",
     "sameAs": "12 \\times 18",
     "form": "number",
     "mistakes": [
@@ -30,7 +30,7 @@ export const WORKED_EXAMPLES: Record<'keypad' | 'build-from-tiles', unknown> = {
     }
   },
   "build-from-tiles": {
-    "prompt": "Multiply out the bracket. Put a tile in each space so both sides are equal.",
+    "prompt": "Which tiles make both sides equal?",
     "line": "3(x + 4) = ? x + ?",
     "tiles": [
       "3",

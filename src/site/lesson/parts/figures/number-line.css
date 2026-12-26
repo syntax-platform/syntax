@@ -114,7 +114,7 @@
   .sx-line .sx-line-piece[data-over][data-beside] b { bottom: auto; left: calc(100% + 8px); }
   .sx-line .sx-line-piece[data-over][data-beside='left'] b { left: auto; right: calc(100% + 8px); }
 }
-@media (min-width: 640px) and (max-height: 759px) {
+@media (min-width: 640px) and (max-height: 799px) {
   .sx-line { --foot: 100px; min-height: 140px; }
   .sx-line[data-names] { --foot: 128px; min-height: 160px; }
   .sx-line-room { height: clamp(44px, calc(100cqh - var(--foot)), 190px); }

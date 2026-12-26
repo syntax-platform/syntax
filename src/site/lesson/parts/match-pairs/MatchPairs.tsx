@@ -284,7 +284,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
   }
 
   return (
-    <div className="sx-match" data-testid="page-match-pairs">
+    <div className="sx-match sx-lesson-group" data-testid="page-match-pairs">
       <Question text={input.prompt} />
       <div className="sx-match-grid sx-part" ref={grid} data-wide={wide || undefined} data-short={letters <= 20 || undefined} style={{ ...glad, '--letters': letters } as CSSProperties} data-holding={held ? '' : undefined} onKeyDown={onKeyDown}>
         <div className="sx-match-col" role="group" aria-label="Left side">{order.left.map((id, row) => tile({ side: 'left', id }, row))}</div>

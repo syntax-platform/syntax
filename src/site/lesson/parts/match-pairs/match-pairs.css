@@ -1,7 +1,6 @@
 /* Two columns of pieces, all one size. A left piece has a socket and a right one a knob that fills it, drawn with the
    tile's own line, face and side. Joined, each comes in by half the gap, so the pair is one block on the middle line. */
 
-.sx-match { display: flex; flex-direction: column; gap: var(--lesson-between); }
 .sx-match-grid {
   --gap: 72px;
   --bit: 30px;

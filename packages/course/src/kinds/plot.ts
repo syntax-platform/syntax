@@ -63,6 +63,7 @@ const Curve = z
     formula: Short(120),
     label: Short(40).optional(),
     color: Color.optional(),
+    after: z.boolean().optional().describe('True keeps the curve hidden until the page is over, then draws it through what the learner placed.'),
   })
   .strict()
 
@@ -183,14 +184,14 @@ export function curvesAt(input: PlotInput, values: Record<string, number>): Curv
 
 export interface PlacedShape { shape: z.infer<typeof Shape>['shape']; at: [number, number][]; label?: string; color?: z.infer<typeof Color>; dashed?: boolean; measure?: boolean }
 
-const workOut = (text: string, values: Record<string, number>, curves: Curves): number => {
+export const valueOf = (text: string, values: Record<string, number>, curves: Curves): number => {
   try { return evaluate(formulaOf(text), values, curves) } catch { return NaN }
 }
 
 /** The shapes where they stand for these values. One with a corner that cannot be worked out is left out. */
 export function shapesAt(input: PlotInput, values: Record<string, number>): PlacedShape[] {
   const curves = curvesAt(input, values)
-  const number = (value: number | string) => (typeof value === 'number' ? value : workOut(value, values, curves))
+  const number = (value: number | string) => (typeof value === 'number' ? value : valueOf(value, values, curves))
   return (input.shapes ?? []).map(shape => ({
     ...shape,
     at: shape.of.map((place): [number, number] => typeof place === 'string'
@@ -205,7 +206,7 @@ const BRACES = /\{([^{}]+)\}/g
 export function captionAt(input: PlotInput, values: Record<string, number>): string {
   const curves = curvesAt(input, values)
   return (input.caption ?? '').replace(BRACES, (_, formula: string) => {
-    const value = workOut(formula, values, curves)
+    const value = valueOf(formula, values, curves)
     return Number.isFinite(value) ? String(Math.round(value * 100) / 100).replace('-', '\u2212') : '?'
   })
 }
@@ -229,6 +230,132 @@ export function judgePlot(input: PlotInput, values: Record<string, number>): { r
     }
   }
   return { right: all.length > 0 && met === all.length, met, of: all.length, rightAnswer: input.goal?.say ?? '' }
+}
+
+/** Every hand a formula hangs on, also through the curves it asks and the curve a point rides on. */
+function handsOf(input: PlotInput, formula: string, met = new Set<string>()): Set<string> {
+  if (met.has(formula)) return new Set()
+  met.add(formula)
+  const { names, calls } = namesIn(formulaOf(formula))
+  const ridden = input.points.filter(({ name, on }) => on && names.has(`${name}.y`)).map(({ on }) => on)
+  return new Set([
+    ...input.points.filter(({ name, drag }) => drag !== 'none' && (names.has(`${name}.x`) || names.has(`${name}.y`))).map(({ name }) => name),
+    ...input.sliders.filter(({ name }) => names.has(name)).map(({ name }) => name),
+    ...input.curves.filter(({ name }) => calls.has(name) || ridden.includes(name)).flatMap(curve => [...handsOf(input, curve.formula, met)]),
+  ])
+}
+
+/** The points that stand where the goal wants them, whatever becomes of the rest. They need not be placed again. */
+export function pointsMet(input: PlotInput, values: Record<string, number>): string[] {
+  const at = settled(input, values)
+  const curves = curvesAt(input, at)
+  const moved = input.points.filter(point => point.drag !== 'none')
+  const parts = (input.goal?.all ?? []).flatMap(condition => {
+    try { return [{ condition, hands: handsOf(input, condition.value) }] } catch { return [] }
+  })
+  return moved.map(({ name }) => name).filter(name => {
+    const mine = parts.filter(({ hands }) => hands.has(name))
+    return mine.length > 0 && mine.every(({ condition, hands }) => hands.size === 1 && conditionMet(condition, at, curves))
+  })
+}
+
+const placed = (value: number) => String(Math.round(value * 100) / 100).replace('-', '\u2212')
+
+/** A rule with a number put in for x and nothing worked out: "2x - 1" at 2 is "2 × 2 − 1". Null for one that is no plain sum. */
+export function putIn(formula: string, x: number): string | null {
+  const parts: string[] = formula.replace(/\s+/g, '').match(/\d+(?:\.\d+)?|[x+\-*/^()]/g) ?? []
+  if (parts.join('') !== formula.replace(/\s+/g, '') || !parts.includes('x') || !parts.some(part => /[+\-*/^\d]/.test(part))) return null
+  let out = ''
+  for (const [i, part] of parts.entries()) {
+    const before = parts[i - 1]
+    const ends = before !== undefined && (/^[\dx)]/.test(before))
+    if (before === '^') { if (!/^[23]$/.test(part)) return null; out += part === '2' ? '²' : '³'; continue }
+    if (ends && /^[\dx(]/.test(part)) out += ' × '
+    if (part === '^') { if (before === 'x' && x < 0) out = out.replace(/(\u2212[\d.]+)$/, '($1)'); continue }
+    out += part === 'x' ? (x < 0 && before !== undefined && before !== '(' ? `(${placed(x)})` : placed(x)) : /^[+*/-]$/.test(part) ? (ends ? ` ${{ '+': '+', '-': '\u2212', '*': '×', '/': '÷' }[part]} ` : '\u2212') : part
+  }
+  return out
+}
+
+export function runsStraight({ x: { min, max }, y }: PlotInput, f: (x: number) => number): boolean {
+  return [0.5, 0.3].every(part => Math.abs(f(min) + (f(max) - f(min)) * part - f(min + (max - min) * part)) < (y.max - y.min) * 1e-6)
+}
+
+/** What each curve is called where its author gave it no name: "the line", or "the blue line" among several. */
+export function curveNames(input: PlotInput, values: Record<string, number>): string[] {
+  const curves = curvesAt(input, values)
+  return input.curves.map(({ name, label, color }, i) => {
+    if (label) return label
+    const word = runsStraight(input, curves[name]!) ? 'line' : 'curve'
+    if (input.curves.filter(curve => !curve.after).length < 2) return `the ${word}`
+    return input.curves.some(curve => curve.color) ? `${color ?? 'other'} ${word}`.replace(/^/, 'the ') : `the ${['blue', 'orange', 'dark'][i]} ${word}`
+  })
+}
+
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+const listed = (all: string[]) => (all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0] ?? '')
+const letterOf = ({ label, name }: PlotInput['points'][number]) => label ?? name
+
+/** How a line that two points hold runs between them, where that is what is still wrong. */
+function climbInWords(input: PlotInput, at: Record<string, number>, right: Record<string, number>): string | null {
+  const curves = curvesAt(input, at)
+  const moved = input.points.filter(({ drag }) => drag !== 'none')
+  if (moved.length !== 2) return null
+  const [a, b] = [...moved].sort((one, two) => at[`${one.name}.x`]! - at[`${two.name}.x`]!) as [typeof moved[0], typeof moved[0]]
+  const line = input.curves.find(curve => !curve.after && runsStraight(input, curves[curve.name]!) && moved.every(({ name }) =>
+    handsOf(input, curve.formula).has(name) && Math.abs(curves[curve.name]!(at[`${name}.x`]!) - at[`${name}.y`]!) < (input.y.max - input.y.min) * 1e-6))
+  const run = (values: Record<string, number>) => [values[`${b.name}.x`]! - values[`${a.name}.x`]!, values[`${b.name}.y`]! - values[`${a.name}.y`]!] as const
+  const [across, up] = run(at)
+  const [there, rise] = run(right)
+  if (!line || across <= 0 || Math.abs(up * there - rise * across) < 1e-6) return null
+  const steps = `${COUNT[across] ?? placed(across)} step${across === 1 ? '' : 's'}`
+  return `From ${letterOf(a)} to ${letterOf(b)} your line ${up === 0 ? 'stays level' : `${up > 0 ? 'climbs' : 'falls'} ${placed(Math.abs(up))} in ${steps}`}.`
+}
+
+/** The points that are right, which stay: "A is right." */
+export function rightInWords(input: PlotInput, values: Record<string, number>): string {
+  const met = pointsMet(input, values)
+  return met.length ? `${listed(input.points.filter(({ name }) => met.includes(name)).map(letterOf))} ${met.length > 1 ? 'are' : 'is'} right.` : ''
+}
+
+/** What the graph shows of a point that stands wrong: which lines it is on, or where it is and what the rule asks. It
+ *  leads to the right place and does not say it. Null where the goal is about something else. */
+export function missInWords(input: PlotInput, values: Record<string, number>): string | null {
+  const at = settled(input, values)
+  const met = pointsMet(input, values)
+  const point = input.points.find(({ name, drag }) => drag !== 'none' && !met.includes(name))
+  const right = point && solvePlot(input).values
+  if (!point || !right || point.on) return null
+  const climb = climbInWords(input, at, right)
+  if (climb) return climb
+  const curves = curvesAt(input, at)
+  const conditions = (input.goal?.all ?? []).map(({ value }) => value.replace(/\s/g, ''))
+  const [x, y] = [at[`${point.name}.x`]!, at[`${point.name}.y`]!]
+  const moves = movesOf(point)
+  const pinned = (['x', 'y'] as const).every(axis => !moves[axis] || conditions.includes(`${point.name}.${axis}`))
+  const near = (a: number, b: number) => Math.abs(a - b) < (input.y.max - input.y.min) * 1e-6
+  const still = input.curves.filter(curve => handsOf(input, curve.formula).size === 0)
+  const asked = still.filter(curve => near(curves[curve.name]!(right[`${point.name}.x`]!), right[`${point.name}.y`]!) &&
+    (pinned || conditions.some(value => value.includes(`${curve.name}(`) && value.includes(`${point.name}.`))))
+  const seen = asked.filter(curve => !curve.after)
+  const several = input.points.filter(({ drag }) => drag !== 'none').length > 1
+  const who = point.label ?? (several ? point.name : 'Your point')
+  if (!moves.x) {
+    const curve = seen[0] ?? asked[0]
+    if (!curve) return null
+    const height = curves[curve.name]!(x)
+    if (near(height, y)) return null
+    if (!curve.after) return `At ${placed(x)}, ${who === 'Your point' ? 'your point' : who} is ${y > height ? 'above' : 'below'} ${curveNames(input, at)[input.curves.indexOf(curve)]!}.`
+    const sum = putIn(curve.formula, x)
+    return sum && `${who} is at height ${placed(y)}. When ${input.x.label ?? 'x'} is ${placed(x)}, the rule gives ${sum}.`
+  }
+  if (!seen.length) return null
+  const names = curveNames(input, at)
+  const name = (curve: PlotInput['curves'][number]) => names[input.curves.indexOf(curve)]!
+  const [on, off] = [seen.filter(curve => near(curves[curve.name]!(x), y)), seen.filter(curve => !near(curves[curve.name]!(x), y))]
+  if (!off.length) return null
+  if (!on.length && off.length === 2 && !off.some(curve => curve.label)) return `${who} is on neither line.`
+  return on.length ? `${who} is on ${on.map(name).join(' and ')}, and not on ${off.map(name).join(' or ')}.` : `${who} is not on ${off.map(name).join(' or ')}.`
 }
 
 function snap(value: number, step: number, min: number): number {
@@ -311,7 +438,7 @@ export const plotFixes = {
   'plot-unreachable-goal': 'Adjust the ranges, steps or target to make the goal reachable.',
 }
 
-export const plotInput = plotInputShape.superRefine((input, ctx) => {
+export const refinePlot = (input: PlotInput, ctx: z.RefinementCtx): void => {
   const say = (code: keyof typeof plotFixes, path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message, params: { code, fix: plotFixes[code] } })
 
   const names = new Map<string, string>()
@@ -400,10 +527,32 @@ export const plotInput = plotInputShape.superRefine((input, ctx) => {
   if (!solved.values && solved.complete) {
     say('plot-unreachable-goal', ['goal'], 'No setting of the sliders and points meets the goal. Check the numbers, the ranges and the steps.')
   }
-})
+}
 
-const whatIsLeft = (q: PlotInput, { met, of }: { met: number; of: number }) =>
-  [of > 1 ? `${met} of ${of} parts of the goal are met.` : '', q.hint].filter(Boolean).join(' ')
+export const plotInput = plotInputShape.superRefine(refinePlot)
+
+/** What is right so far, and what the graph shows of the rest. */
+function whatIsLeft(q: PlotInput, values: Record<string, number>): string {
+  const { met, of } = judgePlot(q, values)
+  const movers = q.sliders.length + q.points.filter(point => point.drag !== 'none').length
+  const count = rightInWords(q, values) || (met > 0 && movers > 1 ? `${met} of ${of} ${met === 1 ? 'is' : 'are'} right so far.` : '')
+  return [count, missInWords(q, values) ?? q.hint].filter(Boolean).join(' ')
+}
+
+/** Answers with the longest replies: nothing moved yet, all but one of the things to move where they belong, and a free
+ *  point on one line and not on the others. */
+function nearlyRight(q: PlotInput): Record<string, number>[] {
+  const start = startValues(q)
+  const right = solvePlot(q).values
+  if (!right) return [start]
+  const movers = [...q.sliders.map(({ name }) => [name]), ...q.points.filter(point => point.drag !== 'none').map(({ name }) => [`${name}.x`, `${name}.y`])]
+  const curves = curvesAt(q, right)
+  const onOne = q.points.filter(point => point.drag !== 'none' && movesOf(point).x && movesOf(point).y).flatMap(({ name, step }) => q.curves.filter(curve => !curve.after).map(curve => {
+    const x = right[`${name}.x`]! + (right[`${name}.x`]! + step > q.x.max ? -step : step)
+    return { ...right, [`${name}.x`]: x, [`${name}.y`]: curves[curve.name]!(x) }
+  }))
+  return [start, ...onOne, ...movers.map(keys => settled(q, { ...right, ...Object.fromEntries(keys.map(key => [key, start[key]!])) }))].filter(values => !judgePlot(q, values).right)
+}
 
 export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
   kind: 'plot',
@@ -432,12 +581,12 @@ export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
     canCheck: (q, a) => Object.entries(startValues(q)).some(([key, value]) => a[key] !== value),
     judge(q, a) {
       const result = judgePlot(q, a)
-      return result.right ? { outcome: 'right' } : { outcome: 'wrong', note: whatIsLeft(q, result) }
+      return result.right ? { outcome: 'right' } : { outcome: 'wrong', note: whatIsLeft(q, a) }
     },
     reveal: (q, a) => solvePlot(q).values ?? a,
     rightWords: q => q.goal?.say ?? '',
     why: q => q.why ?? '',
-    everyNote: q => (q.goal ? [whatIsLeft(q, judgePlot(q, startValues(q)))] : []),
+    everyNote: q => (q.goal ? [...new Set(nearlyRight(q).map(values => whatIsLeft(q, values)))] : []),
   },
   example: {
     prompt: 'Make the line pass through the point (2, 3).',
@@ -462,6 +611,7 @@ export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
     'Draw shapes from points and they follow the learner: {"shape": "polygon", "of": ["A", "B", "C"]}, {"shape": "segment", "of": [[0, 0], "A"]}, {"shape": "circle", "of": ["O", "A"]}, {"shape": "angle", "of": ["A", "B", "C"], "measure": true} at corner B, and {"shape": "rise", "of": ["A", "B"]} for rise and run.',
     'A point with "on": "f" rides the curve f. A caption works out formulas as things move: "Area {B.x * C.y / 2}".',
     'Start the sliders away from the goal. The checker refuses a goal already met at the start, or one no setting can reach.',
+    'Let the learner place the points of a rule, each going only up and down: points with "drag": "y" at the values you ask for, one part of the goal for each, and the curve with "after": true, which is drawn through them at the end.',
     'Without a goal the page is for exploring: say in the prompt what to notice.',
   ],
 }

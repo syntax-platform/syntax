@@ -134,6 +134,14 @@ export default function CodeEditor({ ref, language, above = '', below = '', code
   }, [locked, readOnly, view])
   useEffect(() => {
     view.dispatch({ effects: markStopped.of(stopped ? { line: stopped.line, say: sayWhy } : null) })
+    // Where the box scrolls, that line is brought into it. Only the box: the page stays where it is.
+    const box = root.current
+    if (!box || !stopped || stopped.line > view.state.doc.lines) return
+    const line = view.lineBlockAt(view.state.doc.line(stopped.line).from)
+    const over = view.documentTop + line.top - box.getBoundingClientRect().top
+    const under = over + line.height - box.clientHeight
+    if (over < 0) box.scrollTop += over
+    else if (under > 0) box.scrollTop += under
   }, [sayWhy, stopped, view])
 
   useImperativeHandle(ref, () => ({

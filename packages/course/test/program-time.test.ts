@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { CodeTask } from '../src/parts/code/run.js'
 import { runCode } from '../src/work/index.js'
-import { MARGIN_MS, RUN_MS } from '../src/work/program.js'
+import { CLOCK_MS } from '../src/work/limit.js'
+import { MARGIN_MS } from '../src/work/program.js'
 // Its threads are files of the built package, which `npm test` makes first.
 import { workCourseApart, workPageApart } from '../dist/work/apart.js'
 
@@ -26,7 +27,7 @@ describe('a program that does not stop by itself', () => {
     for (let again = 0; again < 3; again++) {
       const began = Date.now()
       expect(run(BUSY).stopped?.name).toBe('TimeLimit')
-      expect(Date.now() - began).toBeLessThan(RUN_MS + MARGIN_MS + SLACK_MS)
+      expect(Date.now() - began).toBeLessThan(CLOCK_MS + MARGIN_MS + SLACK_MS)
       // Starting a new thread is not this program's time.
       expect(run('print(2)').right).toBe(true)
       expect(run('console.log(2)', 'javascript').right).toBe(true)

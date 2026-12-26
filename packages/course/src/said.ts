@@ -12,7 +12,7 @@ export function saidIn(page: PageDoc): string {
     for (const entry of Array.isArray(input[list]) ? input[list] : []) said.push(...fields.map(field => entry?.[field]))
   }
   if (page.kind === 'read-code') for (const note of input.notes ?? []) said.push(note?.say)
-  if (page.kind === 'fill-gaps') said.push(...(input.language ? [`\`\`\`\n${input.text}\n\`\`\``] : [input.text, ...(input.answers ?? []), ...(input.extra ?? [])]))
+  if (page.kind === 'fill-gaps') said.push(...(input.language ? [`\`\`\`\n${input.text}\n\`\`\``] : [input.text, ...(input.answers ?? []), ...(input.extra ?? []), ...(input.instead ?? []).flat()]))
   if (page.kind === 'solve-clues') said.push(...(input.clues ?? []))
   return said.filter(one => typeof one === 'string').join('\n')
 }

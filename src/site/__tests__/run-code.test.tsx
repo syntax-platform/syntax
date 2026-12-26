@@ -32,7 +32,7 @@ function open(kind = 'run-code') {
 }
 const action = () => screen.getByTestId('lesson-action')
 const answer = (says: string) => fireEvent.click(screen.getByRole('radio', { name: says }))
-const onScreen = () => [...document.querySelectorAll('.sx-run-screen li:not([data-never])')].map(one => one.textContent)
+const onScreen = () => [...document.querySelectorAll('.sx-output-screen li:not([data-never], .sx-output-said)')].map(one => one.textContent)
 
 describe('a program that runs', () => {
   /** The sealed place holds one program: a second cuts the first off. */
@@ -150,6 +150,9 @@ describe('a program that runs', () => {
     expect(onScreen().length).toBeGreaterThan(8)
     fireEvent.click(action())
     answer('10')
+    // A filled hole shuts, and opens again when it is pressed.
+    expect(screen.queryByRole('radio')).toBeNull()
+    fireEvent.click(screen.getByTestId('run-hole-1'))
     answer('9')
     expect(onScreen()).toEqual([])
   })
@@ -160,7 +163,6 @@ describe('a program that runs', () => {
     ] } }
     render(<>{renderPage(said, { answer: { evaluation: 'unsubmitted' }, setAnswer() {} })}</>)
     const lit = () => [...document.querySelectorAll('.sx-run-line[data-lit]')].map(line => line.textContent?.slice(0, 3).trim())
-    await waitFor(() => expect(onScreen()).toHaveLength(10))
     expect(lit()).toEqual(['2fo'])
     expect(screen.getByRole('button', { name: /^Line 2: range\(10\)\. ?It runs ten times/ })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Each run adds/ }))
@@ -168,5 +170,48 @@ describe('a program that runs', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: /Each run adds/ }), { key: 'ArrowDown' })
     expect(lit()).toEqual([])
     expect(screen.getByRole('button', { name: 'That is a loop.' }).getAttribute('aria-pressed')).toBe('true')
+  })
+})
+
+describe('a program above a question', () => {
+  const CODE = 'total = 12\nif total > 20:\n    print("Free delivery")\nprint("Thank you")'
+  const ran = { steps: [{ line: 1, values: {}, printed: '' }, { line: 2, values: { total: '12' }, printed: '' }, { line: 4, values: { total: '12' }, printed: '' }], last: { total: '12' }, printed: 'Thank you\n', stopped: null } as Told
+  const ask = () => {
+    const parsed = readCourse({
+      schemaVersion: 1, kind: 'course', id: 'ask', name: 'Ask',
+      lessons: [{ id: 'l', name: 'L', pages: [{ id: 'q', kind: 'choose-one', before: [{ figure: { type: 'program', language: 'python', code: CODE } }], input: {
+        prompt: 'What does the screen show?', answer: 'one', why: 'The last line always runs.',
+        choices: [{ id: 'one', label: 'One line' }, { id: 'two', label: 'Two lines', hint: 'Is 12 more than 20?' }, { id: 'none', label: 'Nothing', hint: 'The last line is not pushed in.' }],
+      } }] }],
+    })
+    if (!parsed.ok) throw new Error(parsed.errors.join(' '))
+    render(<CourseRemakePage onBack={() => {}} courseId="ask" lessonId="l" course={siteCourseFromDoc(parsed.course.doc, { author: '', quietLine: '', addedAt: 1 })} onNavigate={vi.fn()} />)
+  }
+  beforeEach(() => { localStorage.clear(); stepsOf.mockReset(); stepsOf.mockResolvedValue(ran) })
+  afterEach(() => cleanup())
+
+  it('gives nothing away before Check, runs when it is checked, and is empty again for another try', async () => {
+    ask()
+    answer('Two lines')
+    await waitFor(() => expect(stepsOf).toHaveBeenCalled())
+    expect(onScreen()).toEqual([])
+    fireEvent.click(action())
+    await waitFor(() => expect(action().textContent).toContain('Try Again'))
+    expect(onScreen()).toEqual(['Thank you'])
+    fireEvent.click(action())
+    await waitFor(() => expect(onScreen()).toEqual([]))
+    answer('One line')
+    fireEvent.click(action())
+    await waitFor(() => expect(action().textContent).toContain('Continue'))
+    expect(onScreen()).toEqual(['Thank you'])
+  })
+
+  it('is judged all the same where no program can run, and says so', async () => {
+    stepsOf.mockRejectedValue(new Error('no runner'))
+    ask()
+    answer('One line')
+    fireEvent.click(action())
+    await waitFor(() => expect(action().textContent).toContain('Continue'))
+    expect(await screen.findByText(/could not run/)).toBeTruthy()
   })
 })

@@ -1,13 +1,13 @@
 // The plane: grid, axes with their arrows and ticks, and the numbers. It never moves, so it is drawn once.
 import { memo } from 'react'
-import { clamp, format, ruling, type View } from './view'
+import type { AxisNumber } from './numbers'
+import { clamp, format, isSmall, rulesOf, type View } from './view'
 
-const ARROW = 'M0.5 0Q-5 -1.6 -9.5 -5.2Q-7.6 0 -9.5 5.2Q-5 1.6 0.5 0Z'
+const ARROW = 'M0 0L-10 -5.5V5.5Z'
 
-export const Plane = memo(function Plane({ view, across: acrossName, up: upName, grid }: { view: View; across: string; up: string; grid: boolean }) {
+export const Plane = memo(function Plane({ view, grid }: { view: View; grid: boolean }) {
   const { left, right, top, bottom, sx, sy } = view
-  const across = ruling(view.x, view.scale[0])
-  const up = ruling(view.y, view.scale[1])
+  const { across, up } = rulesOf(view)
   const axisX = clamp(sx(0), left, right)
   const axisY = clamp(sy(0), top, bottom)
   return (
@@ -17,17 +17,28 @@ export const Plane = memo(function Plane({ view, across: acrossName, up: upName,
         {up.lines.filter(y => y !== 0).map(y => <path key={`y${y}`} d={`M${left} ${sy(y)}H${right}`} />)}
       </g> : null}
       <g className="sx-plot-axes">
-        <path d={`M${left} ${axisY}H${right + 6}M${axisX} ${bottom}V${top - 6}`} />
-        <path d={across.lines.filter(x => x !== 0 && sx(x) !== axisX).map(x => `M${sx(x)} ${axisY - 4.5}v9`).join('') + up.lines.filter(y => y !== 0 && sy(y) !== axisY).map(y => `M${axisX - 4.5} ${sy(y)}h9`).join('')} />
-        <path className="sx-plot-arrow" d={ARROW} transform={`translate(${right + 13} ${axisY})`} />
-        <path className="sx-plot-arrow" d={ARROW} transform={`translate(${axisX} ${top - 13}) rotate(-90)`} />
-        {acrossName ? <text className="sx-plot-axis-name" x={right + 14} y={axisY + 20} textAnchor="end">{acrossName}</text> : null}
-        {upName ? <text className="sx-plot-axis-name" x={axisX - 13} y={top - 8} textAnchor="end">{upName}</text> : null}
+        <path d={`M${left} ${axisY}H${right}M${axisX} ${bottom}V${top}`} />
+        <path d={across.lines.filter(x => x !== 0 && sx(x) !== axisX).map(x => `M${sx(x)} ${axisY - 5}v10`).join('') + up.lines.filter(y => y !== 0 && sy(y) !== axisY).map(y => `M${axisX - 5} ${sy(y)}h10`).join('')} />
+        <path className="sx-plot-arrow" d={ARROW} transform={`translate(${right + 8} ${axisY})`} />
+        <path className="sx-plot-arrow" d={ARROW} transform={`translate(${axisX} ${top - 8}) rotate(-90)`} />
       </g>
-      <g className="sx-plot-numbers">
-        {across.numbered.filter(x => sx(x) < right - 8).map(x => <text key={`x${x}`} x={sx(x)} y={axisY + 18} textAnchor="middle">{format(x)}</text>)}
-        {up.numbered.filter(y => sy(y) > top + 8).map(y => <text key={`y${y}`} x={axisX - 10} y={sy(y) + 4} textAnchor="end">{format(y)}</text>)}
-      </g>
+    </g>
+  )
+})
+
+/** The name of the axis across stands in the row of its numbers, where they are short enough to leave it room. */
+export const beneath = ({ x }: View) => [x.min, x.max].every(value => format(value).length <= 3)
+
+/** The numbers and the names of the axes, over whatever is drawn on the plane. */
+export const Numbers = memo(function Numbers({ view, numbers, across = '', up = '' }: { view: View; numbers: readonly AxisNumber[]; across?: string; up?: string }) {
+  const { left, right, top, bottom, sx, sy, under, text: size } = view
+  // On a small sheet the highest number stands right under the arrow, so the name goes to the arrow's other side.
+  const aside = isSmall(view) && up.length <= 2
+  return (
+    <g className="sx-plot-numbers" fontSize={size} aria-hidden="true">
+      {across ? <text className="sx-plot-axis-name" x={right + 14} y={clamp(sy(0), top, bottom) + (beneath(view) ? under : -13)} textAnchor="end">{across}</text> : null}
+      {up ? <text className="sx-plot-axis-name" x={clamp(sx(0), left, right) + (aside ? 12 : -12)} y={top - 2} textAnchor={aside ? 'start' : 'end'}>{up}</text> : null}
+      {numbers.map(({ key, text, x, y, anchor }) => <text key={key} x={x} y={y} textAnchor={anchor}>{text}</text>)}
     </g>
   )
 })

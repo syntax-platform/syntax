@@ -7,23 +7,28 @@ import { z } from 'zod'
 import { advice } from './problems.js'
 import { numberIn } from './said-number.js'
 import { chooseManyKind } from './kinds/choose-many.js'
+import { choosePointsKind } from './kinds/choose-points.js'
 import { fillGapsKind } from './kinds/fill-gaps.js'
 import { matchPairsKind } from './kinds/match-pairs.js'
 import { putInOrderKind } from './kinds/put-in-order.js'
+import { logicGatesKind } from './kinds/logic-gates.js'
+import { moveShapeKind } from './kinds/move-shape.js'
 import { plotKind } from './kinds/plot.js'
 import { readCodeKind } from './kinds/read-code.js'
 import { changeAndSeeKind } from './kinds/change-and-see.js'
 import { solveCluesKind } from './kinds/solve-clues.js'
 import { passageKind } from './kinds/passage.js'
+import { takeHoldKind } from './kinds/take-hold.js'
 
 export { judge as judgeChooseMany } from './kinds/choose-many.js'
 export { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput } from './kinds/fill-gaps.js'
 export { judge as judgeMatchPairs } from './kinds/match-pairs.js'
-export { dealt, judge as judgePutInOrder, placesRight, pushedIn, shuffled } from './kinds/put-in-order.js'
-export { captionAt, curvesAt, judgePlot, movesOf, parseFormula, settled, shapesAt, solvePlot, startValues, plotInput, type PlacedShape, type PlotInput } from './kinds/plot.js'
+export { dealt, firstWrong, judge as judgePutInOrder, placesRight, pushedIn, shuffled } from './kinds/put-in-order.js'
+export { captionAt, curvesAt, judgePlot, missInWords, movesOf, parseFormula, pointsMet, putIn, settled, shapesAt, solvePlot, startValues, plotInput, type PlacedShape, type PlotInput } from './kinds/plot.js'
 
 export { drawCircuit, FOOT as CIRCUIT_FOOT, type Drawing, type Net } from './kinds/circuit.js'
 export { aimsOf, answerTo, chanceAt, circuitOf, kindOfControl, labelOf, resultsAt, meets, sayAim, sayValue, spanOf, startSetting, stopsOfControl, TRIES, type ChangeAndSeeControl, type ChangeAndSeeInput, type Setting } from './kinds/change-and-see.js'
+export { parseRule, shown, type Formula } from './kinds/formula.js'
 export { brokenClues, thingTiles, type SolveCluesAnswer, type SolveCluesInput } from './kinds/solve-clues.js'
 
 import type { Verdict, ActionCall, ActionOffer, Outcome } from './parts/core/contract.js'
@@ -88,6 +93,8 @@ export interface KindDeclaration<Input = unknown, Answer = unknown> {
   task: string
   /** The page's input. */
   input: z.ZodType<Input>
+  /** The input told in words, for a kind whose JSON Schema is too long to send. */
+  inWords?(): string
   /** A complete, correct input, used in the reference and as the starting point for a new page. */
   example: Input
   /** Short rules an author (or a small model) follows to use this kind well. */
@@ -195,7 +202,7 @@ export const chooseOneKind: KindDeclaration<{
       prompt: z.string().min(1, 'The question cannot be empty.').max(400),
       choices: z
         .array(z.object({ id: z.string().min(1), label: z.string().min(1).max(400, 'A choice is at most 400 characters. A few words is best.'), hint: z.string().min(1).max(200).optional(),
-          shows: z.string().trim().min(1).max(80).optional().describe('What this answer claims about the picture above, drawn into it after a check. Over a number line, the name of a place on it. Over a bar chart, one bar or a claim: "Wed > Mon + Thu", "Mon < Tue < Wed", "Tue = 2 x Thu". Leave it out where the label says it already.') }).strict())
+          shows: z.string().trim().min(1).max(80).optional().describe('What this answer claims about the picture above, drawn into it after a check. Over a number line, the name of a place on it. Over a graph with an "answer", what is drawn for it: "y = 2x + 1" or "(2, 3)". Over a bar chart, one bar or a claim: "Wed > Mon + Thu", "Mon < Tue < Wed", "Tue = 2 x Thu". Leave it out where the label says it already.') }).strict())
         .min(2, 'Give at least two choices.')
         .max(5, 'Give at most five choices.'),
       answer: z.string().min(1, 'Name the right choice by its id in "answer".'),
@@ -247,14 +254,18 @@ export function builtInKinds(): KindRegistry {
     .register(textKind)
     .register(chooseOneKind)
     .register(chooseManyKind)
+    .register(choosePointsKind)
     .register(matchPairsKind)
     .register(putInOrderKind)
     .register(plotKind)
+    .register(moveShapeKind)
+    .register(logicGatesKind)
     .register(readCodeKind)
     .register(fillGapsKind)
     .register(changeAndSeeKind)
     .register(solveCluesKind)
     .register(passageKind)
+    .register(takeHoldKind)
 }
 
 export type { ChooseManyInput } from './kinds/choose-many.js'

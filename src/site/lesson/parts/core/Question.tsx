@@ -1,33 +1,49 @@
-// The words over what is handled: the setting, quietly, and under it the one thing that is asked.
-import { createContext, Fragment, useContext, type ReactNode } from 'react'
+// The words over what is handled, in the order somebody wrote them: what is told, and then what is asked.
+import { createContext, useContext, type ReactNode } from 'react'
+import { plain } from '@syntax-platform/course/parts/core/text'
 import { askedOf } from './asked'
 import { Rich } from './Rich'
 
-/** Longer than this is read, so its lines start at one edge. */
-const READ = 200
-const LONG_ASK = 160
+/** Up to this many letters a question is one paragraph. More is a story, and what is asked stands apart at its end. */
+const WHOLE = 200
+/** Lines somebody wrote apart are run together only when they are this short. */
+const WHOLE_LINES = 110
 
-export function Setting({ text }: { text: string }) {
-  const all = text.split(/\n+/).filter(line => line.trim())
-  return all.map((line, index) => <p key={index} className="sx-page-setting" data-read={text.length > READ || undefined}><Rich text={line} /></p>)
+/** What a question needs to be told, in the size a text is read in. */
+export function Facts({ text }: { text: string }) {
+  return text.split(/\n+/).filter(line => line.trim()).map((line, index) => <p key={index} className="sx-page-facts"><Rich text={line} /></p>)
 }
 
 export interface AboveParts { words: string; picture: ReactNode }
+export const NOTHING_ABOVE: AboveParts = { words: '', picture: null }
 /** What the page brings to stand with its question. */
-export const Above = createContext<AboveParts>({ words: '', picture: null })
+export const Above = createContext<AboveParts>(NOTHING_ABOVE)
 
-/** Every kind of page says its question with this. `before` is a setting the page brings apart from its question, and
- *  `how` a few words under it, only where what is handled does not show how to answer. */
+export interface Parted { told: string; ask: string; under: string }
+
+export function partedQuestion(text: string, before = ''): Parted {
+  // "The table `orders`:" is the title of the figure under it, so it stays right over it.
+  if (/[:：]\s*$/u.test(before)) {
+    const own = partedQuestion(text)
+    return { ...own, under: [own.under, before].filter(Boolean).join('\n') }
+  }
+  const { setting, ask, after } = askedOf(text)
+  const whole = [before, setting, ask, after].filter(Boolean).join(' ').replace(/\s*\n+\s*/g, ' ')
+  if (plain(whole).length <= (/\n/.test(before.trim() + text.trim()) ? WHOLE_LINES : WHOLE)) return { told: '', ask: whole, under: '' }
+  return { told: [before, setting].filter(Boolean).join('\n'), ask, under: after }
+}
+
+/** Every kind of page says its question with this. `before` is what the page brings apart from its question, and `how` a
+ *  few words under it, only where what is handled does not show how to answer. */
 export function Question({ text, before, how, id }: { text: string; before?: string; how?: string; id?: string }) {
   const above = useContext(Above)
-  const { setting, ask, after } = askedOf(text)
-  const first = before ?? above.words
+  const { told, ask, under } = partedQuestion(text, before ?? above.words)
   return (
     <>
-      <div className="sx-question" id={id} data-read={first.length + setting.length > READ || undefined}>
-        {[first, setting].map((words, at) => <Fragment key={at}>{words ? <Setting text={words} /> : null}</Fragment>)}
-        <p className="sx-page-prompt" data-read={ask.length > LONG_ASK || undefined}><Rich text={ask} full /></p>
-        {after ? <Setting text={after} /> : null}
+      <div className="sx-question" id={id}>
+        <Facts text={told} />
+        <p className="sx-page-prompt"><Rich text={ask} full /></p>
+        <Facts text={under} />
         {how ? <p className="sx-page-how">{how}</p> : null}
       </div>
       {above.picture}

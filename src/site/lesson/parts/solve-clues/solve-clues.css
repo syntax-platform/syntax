@@ -1,5 +1,5 @@
 /* Solve the clues. The clues, then a board of places in their order, then the tiles (tiles.css) to put on it. */
-.sx-clues { width: 100%; max-width: var(--lesson-w, 540px); margin: 0 auto; display: flex; flex-direction: column; gap: calc(var(--lesson-between) * 0.75); }
+.sx-clues { width: 100%; max-width: var(--lesson-w, 540px); margin: 0 auto; display: flex; flex-direction: column; gap: var(--lesson-between); }
 
 .sx-clues-list { display: grid; gap: calc(var(--lesson-room) - 8px); margin: 0; padding: 0; list-style: none; font-size: 18px; line-height: 26px; }
 .sx-clues-list li { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: start; gap: 8px; margin-inline: -10px; padding: 1px 10px; border-radius: 10px; }
@@ -14,11 +14,9 @@
 .sx-clues-place { font-size: 16px; line-height: 20px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .sx-clues .sx-space { width: 100%; }
 .sx-clues .sx-space .sx-tile-face { min-width: 0; height: calc(var(--lesson-tile) - 4px); }
-.sx-clues .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { height: calc(var(--lesson-tile) - 7px); }
 /* Names too long for one line are set smaller, over two. */
 .sx-clues[data-long] .sx-tile-face { padding: 0 10px; font-size: 15px; line-height: 17px; white-space: normal; text-wrap: balance; text-align: center; }
 .sx-clues[data-long] .sx-tiles-tray .sx-tile-face { max-width: 200px; }
-.sx-clues .sx-tiles-foot { margin-top: -10px; }
 
 .sx-clues .sx-tiles[data-mark='right'] .sx-space > .sx-tile-face[data-live] { border-color: var(--good); background: var(--good-wash); }
 .sx-clues .sx-tiles[data-mark='answer'] .sx-space > .sx-tile-face[data-live] { border-color: var(--ink); }
@@ -35,4 +33,8 @@
   /* Once it is checked the tray is empty, and what was said needs the room. Taking a tile out brings it back. */
   .sx-clues .sx-tiles:not([data-mark='none'], [data-carrying]) .sx-tiles-tray { display: none; }
   .sx-clues .sx-tiles { gap: calc(var(--lesson-room) * 2 - 8px); }
+  .sx-clues-list { line-height: calc(26px - var(--lesson-less) * 0.3); }
 }
+/* The board and its tray are drawn as they are for a line of maths. */
+.sx-clues .sx-tile-face { height: 40px; border-bottom-width: 4px; border-radius: 7px; font-size: 17px; }
+.sx-clues :is(.sx-space, .sx-space::before, .sx-tile) { border-radius: 7px; }

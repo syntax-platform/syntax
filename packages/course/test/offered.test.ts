@@ -16,7 +16,7 @@ const namedIn = (text: string) => new Set(text.match(NAME)?.map(kind => kind.rep
 const page = (id: string, kind: string, input: unknown = kinds.get(kind)!.example) => ({ id, kind, input }) as PageDoc
 const planFor = (subject: Plan['subject'], topic: string, by = 'choose-one: what happens now') => ({
   subject, topic, learner: 'new to it', level: 'beginner', name: 'A Course', goal: 'Do something with it that they could not do before.', knows: [], later: [],
-  lessons: ['one', 'two'].map(id => ({ id, name: id, can: 'do it', teach: 'try it', by, trap: 'the wrong way', words: [] })),
+  lessons: ['one', 'two'].map(id => ({ id, name: id, can: 'do it', asks: 'Why is it so?', teach: 'try it', by, trap: 'the wrong way', words: [] })),
 }) as unknown as Plan
 
 describe('the kinds an AI is offered', () => {

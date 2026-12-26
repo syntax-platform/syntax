@@ -4,7 +4,7 @@ import { applyOp, builtInKinds, checkCourse, newCourse, taskOf, type CourseDoc }
 import { chooseManyKind, judge as judgeChooseMany } from '../src/kinds/choose-many.js'
 import { fillGapsKind, gapTiles, type FillGapsAnswer, type FillGapsInput } from '../src/kinds/fill-gaps.js'
 import { matchPairsKind, judge as judgeMatchPairs } from '../src/kinds/match-pairs.js'
-import { putInOrderInput, putInOrderKind, dealt, judge as judgePutInOrder, placesRight, pushedIn, shuffled } from '../src/kinds/put-in-order.js'
+import { putInOrderInput, putInOrderKind, dealt, firstWrong, judge as judgePutInOrder, placesRight, pushedIn, shuffled } from '../src/kinds/put-in-order.js'
 import { courseKinds } from '../src/parts/index.js'
 
 const kinds = builtInKinds()
@@ -213,6 +213,17 @@ describe('choose-many, match-pairs and put-in-order', () => {
     expect(putInOrderInput.safeParse({ prompt: 'Build it.', items: ['a', 'b', '   '].map((label, n) => ({ id: `${n}`, label })) }).success).toBe(false)
   })
 
+  it('says the first thing in an order that cannot be, and where it stands', () => {
+    const order = (...labels: string[]) => putInOrderInput.parse({ prompt: 'Order it.', items: labels.map((label, i) => ({ id: `${i}`, label })) })
+    const rain = order('The sun warms the sea', 'Water rises', 'It rains')
+    expect(firstWrong(rain, ['0', '1', '2'])).toBeNull()
+    expect(firstWrong(rain, ['0', '2', '1'])).toEqual({ note: '"Water rises" comes before "It rains".', places: [1, 2] })
+    const code = order('`if a > 1:`', '    `print("Yes")`', '`else:`', '    `print("No")`')
+    expect(firstWrong(code, ['1', '0', '3', '2'])).toEqual({ note: 'Line 1 is pushed in, so it belongs under a line that ends with a colon.', places: [0] })
+    expect(firstWrong(code, ['0', '2', '1', '3'])).toEqual({ note: 'Line 1 ends with a colon, so the line under it has to be pushed in.', places: [0, 1] })
+    expect(firstWrong(code, ['2', '1', '0', '3'])).toEqual({ note: '`print("Yes")` comes before `else:`.', places: [0, 1] })
+  })
+
   it('shuffles put-in-order without ever showing the right order', () => {
     const order = putInOrderKind.example
     const right = order.items.map(item => item.id)
@@ -321,4 +332,38 @@ it('takes any order of a program that does the same', () => {
   // An f-string shows what is stored, and `input` shows its question, so neither may move.
   expect(right(['`who = "Max"`', '`print(f"Go, {who}!")`', '`print("Bye")`'], [1, 0, 2])).toBe(false)
   expect(right(['`print("Hello")`', '`pet = input("Name? ")`', '`print(pet)`'], [1, 0, 2])).toBe(false)
+})
+
+describe('a sentence whose gaps have words of their own', () => {
+  const q = fillGapsKind.input.parse({ prompt: 'What does the chart say?', text: 'Sales ___ until ___, then they ___ below Monday.', answers: ['rose', 'Wed', 'fell'], instead: [['fell'], ['Mon'], ['rose']] })
+  const rules = fillGapsKind.question!
+  const id = (says: string, only: number) => gapTiles(q).find(tile => tile.says === says && tile.only === only)!.id
+  const right = [id('rose', 0), id('Wed', 1), id('fell', 2)]
+
+  it('takes a word only in its own gap', () => {
+    expect(rules.valid!(q, right)).toBe(true)
+    expect(rules.valid!(q, [id('rose', 2), id('Wed', 1), null])).toBe(false)
+    expect(rules.act!(q, [null, null, null], { action: 'place', tile: id('rose', 2), space: '1' })).toMatchObject({ ok: false, fix: expect.stringContaining('gap 3') })
+    expect(rules.judge(q, rules.reveal!(q, right))).toEqual({ outcome: 'right' })
+  })
+  it('says the wrong part of the sentence back', () => {
+    expect(rules.judge(q, [id('rose', 0), id('Wed', 1), id('rose', 2)])).toMatchObject({ outcome: 'wrong', note: '"then they rose below Monday"? That is not so.' })
+  })
+  it('never calls a true sentence untrue: two words changed at once may say the same the other way round', () => {
+    const cities = fillGapsKind.input.parse({ prompt: 'Which is colder?', text: '___ is ___ than ___.', answers: ['Oslo', 'colder', 'Rome'], instead: [['Rome'], ['warmer'], ['Oslo']] })
+    const put = (...words: string[]) => words.map((says, only) => gapTiles(cities).find(tile => tile.says === says && tile.only === only)!.id)
+    expect(rules.judge(cities, put('Rome', 'warmer', 'Oslo'))).toMatchObject({ outcome: 'wrong', note: 'Gaps 1, 2 and 3 are not right yet.' })
+    expect(rules.judge(cities, put('Oslo', 'warmer', 'Rome'))).toMatchObject({ outcome: 'wrong', note: '"Oslo is warmer than Rome"? That is not so.' })
+  })
+  it('tells the page beforehand all that it can say back', () => {
+    const all = rules.everyNote!(q)
+    for (const only of [0, 1, 2]) {
+      const put = right.map((one, at) => (at === only ? gapTiles(q).find(tile => tile.only === at && tile.id !== one)!.id : one))
+      expect(Math.max(...all.map(note => note.length))).toBeGreaterThanOrEqual(rules.judge(q, put)!.note!.length)
+    }
+  })
+  it('needs one list for each gap, and no shared tiles beside them', () => {
+    expect(fillGapsKind.input.safeParse({ ...q, instead: [['fell']] }).success).toBe(false)
+    expect(fillGapsKind.input.safeParse({ ...q, extra: ['stayed'] }).success).toBe(false)
+  })
 })
