@@ -9,8 +9,9 @@ import { CourseRemakePage } from '../pages/CourseRemakePage'
 vi.stubGlobal('CSS', { escape: (value: string) => value })
 
 const median = siteCourseKinds.get('problem')!.example as object
-const open = (stage: string, input: object = median) => {
-  const parsed = readCourse({ schemaVersion: 1, kind: 'course', id: 'unit', name: 'Unit', lessons: [{ id: 'medians', name: 'Medians', pages: [{ id: 'p', kind: 'problem', input: { ...input, stage } }] }] })
+const open = (stage: string, input: object = median) => show([{ id: 'p', kind: 'problem', input: { ...input, stage } }])
+const show = (pages: object[]) => {
+  const parsed = readCourse({ schemaVersion: 1, kind: 'course', id: 'unit', name: 'Unit', lessons: [{ id: 'medians', name: 'Medians', pages }] })
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
   const course = siteCourseFromDoc(parsed.course.doc, { author: '', quietLine: '', addedAt: 1 })
   render(<CourseRemakePage course={course} courseId={course.id} lessonId="medians" onNavigate={() => {}} onBack={() => {}} />)
@@ -90,4 +91,20 @@ it('takes what is typed wherever the keyboard stands, as Safari leaves it after 
   const behind = screen.getByTestId('page-lesson-remake')
   for (const key of ['-', '1']) fireEvent.keyDown(behind, { key })
   expect(boxes()[0]!.getAttribute('aria-label')).toContain('minus 1')
+})
+
+it('names the stage in the bar, in place of the page number', () => {
+  const read = { id: 'look', kind: 'text', input: { body: 'A corner and the middle across from it.' } }
+  show([read, { id: 'a', kind: 'problem', input: { ...median, stage: 'worked' } }, { id: 'b', kind: 'problem', input: { ...median, stage: 'try' } }])
+  const bar = screen.getByTestId('lesson-page-bar')
+  expect(bar.textContent).toBe('See It')
+  expect(bar.getAttribute('aria-valuetext')).toBe('See It, page 1 of 3')
+  fireEvent.click(button())
+  expect(bar.textContent).toBe('Worked Example')
+  for (let i = 0; i < 4; i++) fireEvent.click(button())
+  type(0, '-x+2')
+  fireEvent.click(button())
+  // The name stays while the page says Correct.
+  expect(bar.textContent).toBe('Try It Yourself')
+  expect(bar.querySelector('[data-named]')?.getAttribute('data-look')).toBe('first')
 })
