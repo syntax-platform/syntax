@@ -65,6 +65,11 @@ describe('question parts as page kinds', () => {
     expect(built('\\sin 30^\\circ = \\frac{? + 1}{?}').ok).toBe(false)
   })
 
+  it('reads the inverse of a sine as the angle, not as 1 over the sine', () => {
+    const angle = workPage('build-from-tiles', { prompt: 'Build the angle.', line: '\\sin^{-1} \\frac{?}{?} = ?', tiles: ['6', '12', '30^\\circ', '60^\\circ'] })
+    expect(angle.ok && (angle.input as any).worked.right).toEqual(['0.1.2'])
+  })
+
   it('says what to change when the author typed an answer', () => {
     const result = workCourse(courseWith({ id: 'q', kind: 'keypad', input: { ...(pencils as object), answer: '216' } }))
     expect(result.worked).toBe(0)

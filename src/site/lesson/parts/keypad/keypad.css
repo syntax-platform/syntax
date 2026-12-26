@@ -97,9 +97,13 @@
 /* Under or beside a picture that draws it, what is typed stands in one plain line of maths, like the ones the picture has. */
 .sx-lesson-group:has(.sx-plot:is([data-figure], [data-live])) .sx-answer-line { justify-content: flex-start; min-height: 0; padding: 0; border: 0; font-size: 24px; }
 .sx-lesson-group:has(.sx-plot:is([data-figure], [data-live])) .sx-keypad { gap: 20px; }
+.sx-lesson-group:has(.sx-plot:is([data-figure], [data-live])) .sx-answer-about { text-align: left; }
 .sx-lesson-group.sx-lesson-group:has(.sx-plot:is([data-figure], [data-live])) .sx-keypad .sx-letter { padding: 0; background: none; }
 /* What Safari's bars leave of a small phone goes to the picture. */
 @media (max-width: 639px) and (max-height: 600px) {
   .sx-lesson-group.sx-lesson-group.sx-lesson-group:has(.sx-plot:is([data-figure], [data-live])):has(.sx-keypad) { row-gap: 8px; }
   .sx-lesson-group:has(.sx-plot:is([data-figure], [data-live])) .sx-keypad { gap: 12px; }
+  .sx-lesson-group:has(.sx-plot:is([data-figure], [data-live])) .sx-answer-line { flex-wrap: nowrap; gap: 8px; }
+  .sx-lesson-group:has(.sx-plot:is([data-figure], [data-live])) .sx-answer-about { flex: none; font-size: 16px; }
+  .sx-lesson-group:has(.sx-plot:is([data-figure], [data-live])) .sx-keypad-slot { height: 44px; }
 }

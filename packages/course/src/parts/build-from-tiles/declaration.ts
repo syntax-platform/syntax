@@ -294,7 +294,7 @@ export const BuildFromTilesInput = z
       .min(1, 'The line cannot be empty.')
       .max(200, 'The line can be at most 200 characters.')
       .describe(`The line of maths the learner completes, written as LaTeX with a "?" for each space: "2(x + 3) = ? x + ?". 1 to ${MOST_SPACES} spaces, and exactly one "=" unless "equalTo" is given. A space stands in the open line, or is the whole top or bottom of a fraction, "\\\\frac{?}{?}", and never in a power or a root.`),
-    finds: z.string().min(1).max(20).optional().describe('What the line works out, as LaTeX: "h". It stands in front with an equals sign of its own, and the = of the line comes under that one, as a worked answer is written: with the line "? \\\\times ? = ?" the learner builds h = 6 × 4 and under it = 24. It is not marked. Optional.'),
+    finds: z.string().min(1).max(20).optional().describe('What the line works out, as LaTeX: "h". It stands in front with an equals sign of its own, and the = of the line comes under that one, as a worked answer is written: with the line "? \\\\times ? = ?" the learner builds h = 6 × 4 and under it = 24. Write "x \\\\approx" where the line uses a rounded number, such as 0.8 for cos 37°. It is not marked. Optional.'),
     equalTo: z
       .string()
       .min(1)

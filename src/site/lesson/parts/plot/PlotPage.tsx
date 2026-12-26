@@ -154,7 +154,7 @@ export function GraphPicture({ plot: raw, answer, said, writing = NO_WRITING, lo
   const landing = asking || !answer ? null : { ...answered(plot, answer, said), look, still }
   return (
     <div className="sx-plot-picture" data-testid="page-graph" data-look={look}>
-      <Plot input={typed.plot} context={{ answer: mine, setAnswer: setMine }} landing={landing} placed={placed} follows={live ? { ...typed.follows, look, growth: going, pale: asking && !writing.whole } : undefined} fills />
+      <Plot input={typed.plot} context={{ answer: mine, setAnswer: setMine }} landing={landing} placed={placed} answered={look === 'right' || look === 'shown'} follows={live ? { ...typed.follows, look, growth: going, pale: asking && !writing.whole } : undefined} fills />
       <span className="sx-page-said" role="status">{landing && answer ? landingOnGraphInWords(plot, answer, said) : ''}</span>
     </div>
   )
@@ -170,14 +170,23 @@ export const isBeside = (input: PlotInput) => isEven(input) && (!!input.ratios?.
 /** What the learner has put into a line of maths, and the colour of its place there. The side of that length takes it. */
 export type Placed = readonly { says: string; color: 'orange' | 'blue' }[]
 
+/** What a handle covers: a disc, or a capsule along the way it goes. */
+function gripBlots({ x, y, way, turn }: Hand): Blot[] {
+  if (way === 'both') return [{ x, y, r: 21, weight: 8 }]
+  const along = ((turn ?? (way === 'y' ? 90 : 0)) * Math.PI) / 180
+  return [-16, 0, 16].map(far => ({ x: x + far * Math.cos(along), y: y + far * Math.sin(along), r: 18, weight: 8 }))
+}
+
 /** `large` is a graph that has a lesson page to itself, and `fills` one that has the place of a picture. */
-export function Plot({ input, context, large, fills, landing, placed, picks, follows }: {
+export function Plot({ input, context, large, fills, landing, placed, answered: solved, picks, follows }: {
   input: PlotInput; context: PlotContext; large?: boolean; fills?: boolean
   /** Its points are what is chosen from, in their order. */
   picks?: PointPick[]
   /** What is drawn from what the learner types under it, and how that answer stands. */
   follows?: Follows & { look: AnswerLook; growth: Growth | null; pale: boolean }
   placed?: Placed
+  /** The question over it is answered, so its lines may say what they are. */
+  answered?: boolean
   landing?: (ReturnType<typeof answered> & { look: AnswerLook; still: boolean }) | null
 }) {
   const { answer, setAnswer, cue } = context
@@ -208,7 +217,7 @@ export function Plot({ input, context, large, fills, landing, placed, picks, fol
     const starts = [...input.points.filter(point => point.drag !== 'none').map(({ name }) => ({ x: start[`${name}.x`]!, y: start[`${name}.y`]! })), ...offered.map(handle => placeOf(input, start, handle))]
     const on = (axis: 'x' | 'y', at: number) => Math.abs(at - clamp(0, input[axis].min, input[axis].max)) < (input[axis].max - input[axis].min) * 0.06
     const clear = { x: starts.some(({ y }) => on('y', y)), y: starts.some(({ x }) => on('x', x)) }
-    const over = (x: PlotInput['x'], y: PlotInput['y'] = input.y): View => ({ ...viewOf(x, y, sheet, isEven(input), clear, large, low ? input.axes === false ? 6 : 28 : undefined), figure: isFigure(input), low })
+    const over = (x: PlotInput['x'], y: PlotInput['y'] = input.y): View => ({ ...viewOf(x, y, sheet, isEven(input), clear, large, low ? input.axes === false ? 6 : 28 : undefined, large && input.axes === false), figure: isFigure(input), low })
     if (large && sheet && isFigure(input)) return input.grid ? filledOut(over(input.x), over) : over(input.x)
     return large && sheet ? filledAcross(over(input.x), x => over({ ...input.x, ...x })) : over(input.x)
   }, [input, sheet, start, offered, large, low])
@@ -232,8 +241,8 @@ export function Plot({ input, context, large, fills, landing, placed, picks, fol
   const bare = input.axes === false
   const colors = useMemo(() => {
     const own = colorsOf(input)
-    return { ...own, shapes: own.shapes.map((color, i) => placed?.find(({ says }) => input.shapes![i]!.shape === 'segment' && input.shapes![i]!.label === says)?.color ?? color) }
-  }, [input, placed])
+    return { ...own, shapes: own.shapes.map((color, i) => placed?.find(({ says }) => input.shapes![i]!.shape === 'segment' && input.shapes![i]!.label === says)?.color ?? (solved ? input.shapes![i]!.then : undefined) ?? color) }
+  }, [input, placed, solved])
 
   const write = (next: Values) => {
     const all = settled(input, next)
@@ -532,7 +541,7 @@ export function Plot({ input, context, large, fills, landing, placed, picks, fol
   const blots: Blot[] = [
     ...samples.flatMap(blotsOf),
     ...shapes.flatMap(item => item.art.blots),
-    ...grips.map(grip => ({ x: grip.x, y: grip.y, r: 21, weight: 8 })),
+    ...grips.flatMap(gripBlots),
     ...fixed.map(({ x, y }) => ({ x, y, r: 7, weight: 6 })),
     ...(picks ? input.points.map(({ x, y }) => ({ x: sx(x), y: sy(y), r: 13, weight: 10 })) : []),
     ...badges.map(({ x, y }) => ({ x, y, r: 11, weight: 12 })),
@@ -540,7 +549,7 @@ export function Plot({ input, context, large, fills, landing, placed, picks, fol
     ...numberBlots,
     ...(words(input.y.label) ? [] : [{ x: axisX - 17, y: view.top - 4, r: 8, weight: 40 }]),
     ...(words(input.x.label) ? [] : [{ x: view.right + 9, y: axisY + (beneath(view) ? view.under - 5 : -18), r: 8, weight: 40 }]),
-    ...axisBlots,
+    ...(bare ? [] : axisBlots),
   ]
   const spots = placeLabels(labels, blots, { x1: 4, x2: view.width - 4, y1: 6, y2: figure ? view.height - 2 : view.bottom - 4 }, kept.current)
   /** A dot under the place in the hand would read as part of it. */
