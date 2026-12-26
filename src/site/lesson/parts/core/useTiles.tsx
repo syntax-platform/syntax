@@ -47,9 +47,11 @@ export interface TilesInHand {
   /** A tile as it is drawn. */
   face(id: string): ReactNode
   act(call: ActionCall): void
+  /** A tile in a space is as wide as the space. Its words stay where they are and the rest of it grows. */
+  grows?: boolean
 }
 
-export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, face, act }: TilesInHand) {
+export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, face, act, grows }: TilesInHand) {
   const n = spaces.length
   const [chosen, setChosen] = useState<number | null>(null)
   /** The space that was filled last. With every space full, a pressed tile goes there, and the one in it goes home. */
@@ -93,11 +95,13 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
       const tile = el?.querySelector<HTMLElement>('.sx-tile-face[data-live]')
       if (!tile || typeof tile.animate !== 'function') continue
       const now = tile.getBoundingClientRect()
-      const dx = from.left + from.width / 2 - (now.left + now.width / 2)
+      const dx = grows ? from.left - now.left : from.left + from.width / 2 - (now.left + now.width / 2)
       const dy = from.top + from.height / 2 - (now.top + now.height / 2)
       if (Math.abs(dx) + Math.abs(dy) < 2) continue
       el!.style.zIndex = '3'
-      const flight = tile.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.45, 0, .55, 1)' })
+      const bend = getComputedStyle(tile).borderTopLeftRadius
+      const cut = (off: number) => (grows ? { clipPath: `inset(0 ${Math.max(0, off)}px 0 0 round ${bend})` } : {})
+      const flight = tile.animate([{ transform: `translate(${dx}px, ${dy}px)`, ...cut(now.width - from.width) }, { transform: 'none', ...cut(0) }], { duration: ms, easing: grows ? 'cubic-bezier(.3, 0, .15, 1)' : 'cubic-bezier(.45, 0, .55, 1)' })
       flight.onfinish = flight.oncancel = () => { el!.style.zIndex = '' }
     }
   })
@@ -114,14 +118,32 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
     act({ action: 'place', tile: id, space: String(at + 1) })
     setChosen(null)
     const left = spaces.filter((s, i) => s === null && i !== at).length
-    // With every space full, the next Enter is Check. On the tile it would take it back out.
+    // With every space full, the next Enter is Check. On the tile it would take it back out. The tray keeps the place for Tab.
     if (left && onlyFor) follow.current = !!root.current?.querySelector('.sx-tiles-tray')?.contains(document.activeElement)
-    if (!left && document.activeElement instanceof HTMLElement && document.activeElement.matches('.sx-tile')) document.activeElement.blur()
+    if (!left && document.activeElement instanceof HTMLElement && document.activeElement.matches('.sx-tile')) root.current?.querySelector<HTMLElement>('.sx-tiles-tray')?.focus({ preventScroll: true })
     say(`${word(id)} in space ${at + 1}${there ? `, in place of ${word(there)}` : ''}. ${left ? `${plural(left, 'space')} left.` : 'Every space is full.'}`)
+  }
+  /** One that can be used again has its like in the tray already. It is seen to go back there, and is gone. */
+  const goHome = (id: string, at: number, from: DOMRect | undefined) => {
+    const [box, home, tile] = [root.current, rectOf('tray', id), spaceEls.current[at]?.querySelector<HTMLElement>('.sx-tile-face[data-live]') ?? trayEls.current.get(id)?.querySelector<HTMLElement>('.sx-tile-face')]
+    if (!box || !home || !tile || !from || prefersReducedMotion() || typeof tile.animate !== 'function') return
+    const ghost = tile.cloneNode(true) as HTMLElement
+    const at0 = box.getBoundingClientRect()
+    ghost.removeAttribute('data-live')
+    Object.assign(ghost.style, { position: 'absolute', left: `${from.left - at0.left}px`, top: `${from.top - at0.top}px`, width: `${from.width}px`, height: `${from.height}px`, zIndex: '4', pointerEvents: 'none' })
+    ghost.setAttribute('aria-hidden', 'true')
+    box.append(ghost)
+    const bend = getComputedStyle(ghost).borderTopLeftRadius
+    const flight = ghost.animate([
+      { transform: 'none', clipPath: `inset(0 0 0 0 round ${bend})` },
+      { transform: `translate(${home.left - from.left}px, ${home.top - from.top}px)`, clipPath: `inset(0 ${Math.max(0, from.width - home.width)}px 0 0 round ${bend})` },
+    ], { duration: PRESSED, easing: 'cubic-bezier(.3, 0, .15, 1)' })
+    flight.onfinish = flight.oncancel = () => ghost.remove()
   }
   const takeOut = (at: number, from?: DOMRect) => {
     const id = spaces[at] ?? null
     if (locked || !id) return
+    if (grows && !once) goHome(id, at, from ?? rectOf(at, id))
     if (once) fly(`tray:${id}`, from ?? rectOf(at, id), from && LET_GO)
     act({ action: 'take-out', space: String(at + 1) })
     setChosen(at)
@@ -170,7 +192,8 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
       lift(x, y) {
         box = root.current!.getBoundingClientRect()
         home = (pressed.querySelector('.sx-tile-face[data-live]') ?? pressed).getBoundingClientRect()
-        grab = { x: x - home.left, y: y - home.top + LIFTED }
+        if (grows && from !== 'tray') home = new DOMRect(home.left, home.top, rectOf('tray', id)?.width ?? home.width, home.height)
+        grab = { x: Math.min(x - home.left, home.width - 16), y: y - home.top + LIFTED }
         now = home
         boxes = spaceEls.current.map(el => el?.getBoundingClientRect())
         hand.current = `translate3d(${home.left - box.left}px, ${home.top - box.top}px, 0)`
@@ -239,6 +262,8 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
     const id = carry && carry.from === i ? null : held
     return {
       live: id && face(id),
+      /** The carried tile as it would lie here, if it is let go now. */
+      shade: grows && carry && over === i ? <span className="sx-block-shade">{face(carry.id)}</span> : null,
       button: {
         type: 'button' as const,
         className: 'sx-space',
@@ -280,7 +305,7 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
   // The words of every space lie on one another and only one lot is seen, so the tray is as tall as the tallest from the start.
   const tray = (
     <>
-      <div className="sx-tiles-tray" role="group" aria-label={onlyFor ? `Words for space ${open + 1}` : 'Tiles'}>
+      <div className="sx-tiles-tray" tabIndex={-1} role="group" aria-label={onlyFor ? `Words for space ${open + 1}` : 'Tiles'}>
         {onlyFor ? spaces.map((_, i) => (
           <div key={i} className="sx-tiles-own" data-open={i === open ? '' : undefined} inert={i !== open}>{tiles.filter(id => onlyFor(id) === i).map(trayTile)}</div>
         )) : tiles.map(trayTile)}

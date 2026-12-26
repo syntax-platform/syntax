@@ -85,11 +85,11 @@ export function localWork() {
 }
 
 export function localPreferences() {
-  const { logoClickTarget, showSema, semaShape, semaTail, semaExpression } = loadSitePrefs()
+  const { logoClickTarget, showSema, semaShape, semaTail, semaExpression, questionLeft } = loadSitePrefs()
   return {
     theme: readColorModePreference(),
     soundOn: readSoundPreference(),
-    prefs: { logoClickTarget, showSema, semaShape, semaTail, semaExpression },
+    prefs: { logoClickTarget, showSema, semaShape, semaTail, semaExpression, questionLeft },
     updatedAt: readPreferencesUpdatedAt(),
   }
 }

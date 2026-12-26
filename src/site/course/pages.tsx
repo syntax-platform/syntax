@@ -1,6 +1,6 @@
 import { useLab } from '../core/labs'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ChoosePointsInput, type MoveShapeInput, type LogicGatesInput, type ReadCodeInput, type PassageInput,
+import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ChoosePointsInput, type MoveShapeInput, type DriveRoverInput, type LogicGatesInput, type ReadCodeInput, type PassageInput,
   type LessonAction, type LessonReading, type Said, type SaidOne, type PartName, knownTo, litPicture, pictureReply } from '@syntax-platform/course'
 import { Above, Facts, Question, type AboveParts } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
@@ -27,6 +27,7 @@ import { GraphPicture, PlotPage } from '../lesson/parts/plot/PlotPage'
 import { ChoosePointsPage } from '../lesson/parts/plot/ChoosePoints'
 import { LogicGatesPage } from '../lesson/parts/gates/LogicGates'
 import { MoveShapePage } from '../lesson/parts/plot/MoveShape'
+import { DriveRoverPage } from '../lesson/parts/rover/DriveRover'
 import { ChangeAndSeePage } from '../lesson/parts/change-and-see/ChangeAndSee'
 import { SolveCluesPage } from '../lesson/parts/solve-clues/SolveClues'
 import { RunCodePage } from '../lesson/parts/code/RunCode'
@@ -188,6 +189,7 @@ export const DRAWINGS: Record<string, Drawing> = {
   plot: { draw: (page, context) => <PlotPage raw={page.input} context={context} />, wide: true },
   'logic-gates': { draw: (page, context) => <PartTokens className="sx-page-part"><LogicGatesPage input={page.input as LogicGatesInput} context={context} /></PartTokens>, wide: true },
   'move-shape': { draw: (page, context) => <PartTokens className="sx-page-part"><MoveShapePage input={page.input as MoveShapeInput} context={context} /></PartTokens>, wide: true },
+  'drive-rover': { draw: (page, context) => <PartTokens className="sx-page-part"><DriveRoverPage input={page.input as DriveRoverInput} context={context} /></PartTokens>, wide: true },
   'choose-points': { draw: (page, context) => <ChoosePointsPage input={page.input as ChoosePointsInput} context={context} />, wide: true },
   'change-and-see': { draw: (page, context) => <ChangeAndSeePage page={page} context={context} />, wide: true },
   'solve-clues': { draw: (page, context) => <PartTokens><SolveCluesPage page={page} context={context} /></PartTokens>, wide: true },
@@ -209,7 +211,7 @@ export function useCodeButton(page: PageDoc | undefined): 'Run' | 'Check' | null
   return (page.input as { language?: string }).language === 'html' ? 'Check' : oneButton ? 'Run' : null
 }
 
-export function pageContext(state: LessonReading, send: (action: LessonAction) => void, host: Pick<PageContext, 'cue' | 'beforeCheck' | 'press' | 'onTurn' | 'onOwn'> = {}): PageContext {
+export function pageContext(state: LessonReading, send: (action: LessonAction) => void, host: Pick<PageContext, 'cue' | 'beforeCheck' | 'press' | 'onTurn' | 'onOwn' | 'earlier'> = {}): PageContext {
   return {
     ...host,
     answer: {

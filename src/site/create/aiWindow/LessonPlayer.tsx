@@ -241,7 +241,7 @@ export function LessonPlayer({
                   </div>
                 ) : (
                   <div className="sx-lesson-page" key={pageKey} data-testid="lesson-page" data-kind={page.kind}>
-                    <Drawn draw={() => renderPage(page, pageContext(reading, send, runs ? { ...host, press: pressKey } : host))} />
+                    <Drawn draw={() => renderPage(page, pageContext(reading, send, { ...host, earlier: pages.slice(0, Math.max(0, pages.findIndex(item => item.id === page.id))), ...(runs ? { press: pressKey } : {}) }))} />
                   </div>
                 )}
                 </WhenBroken>

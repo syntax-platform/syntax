@@ -28,15 +28,20 @@ export function useSlide(root: RefObject<HTMLElement | null>, selector: string, 
       last.current.set(piece, now)
       const was = before.get(piece)
       if (!was || resized) continue
-      const by = lead?.get(piece) ?? { x: 0, y: 0 }
+      const old = running.current.get(piece)
+      if (!lead && was.x === now.x && was.y === now.y) continue
+      // One that is still on its way goes on from where it is seen.
+      const seen = !lead && old?.playState === 'running' ? new DOMMatrix(getComputedStyle(piece).transform) : null
+      const by = lead?.get(piece) ?? { x: seen?.m41 ?? 0, y: seen?.m42 ?? 0 }
       const dx = was.x + by.x - now.x
       const dy = was.y + by.y - now.y
-      if (Math.abs(dx) + Math.abs(dy) >= 1) moved.push([piece, dx, dy])
+      moved.push([piece, dx, dy])
     }
-    if (!moved.length || prefersReducedMotion()) return
+    if (!moved.length) return
+    const still = prefersReducedMotion()
     for (const [piece, dx, dy] of moved) {
-      if (!piece.animate) continue
       running.current.get(piece)?.cancel()
+      if (Math.abs(dx) + Math.abs(dy) < 1 || !piece.animate || still) continue
       running.current.set(piece, piece.animate(
         [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
         { duration: 280, easing },
@@ -51,7 +56,10 @@ export function useSlide(root: RefObject<HTMLElement | null>, selector: string, 
       if (!base) return
       const seen = pieces().map(piece => ({ piece, box: piece.getBoundingClientRect() }))
       carried.current = new Map(seen.map(({ piece, box }) => [piece, { x: box.left - base.left - piece.offsetLeft, y: box.top - base.top - piece.offsetTop }]))
-      for (const { piece } of seen) piece.style.transform = ''
+      // Taken off at once: a transition of the page's own would slide each piece the same way a second time.
+      for (const { piece } of seen) Object.assign(piece.style, { transition: 'none', transform: '' })
+      for (const { piece } of seen) void getComputedStyle(piece).transform
+      for (const { piece } of seen) piece.style.transition = ''
     },
     /** How much of its way home a piece has gone, 0 to 1 and a little past it, or null when it is home. */
     progress(piece: HTMLElement): number | null {

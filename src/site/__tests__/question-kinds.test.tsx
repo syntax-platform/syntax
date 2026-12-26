@@ -272,8 +272,11 @@ describe('the three new questions', () => {
     const second = document.querySelectorAll<HTMLElement>('[data-tile]')[1]!
     second.focus()
     fireEvent.click(second)
-    expect(document.activeElement).toBe(document.body)
+    // The tray keeps the keyboard's place, and the next Enter is Check.
+    expect(document.activeElement).toBe(document.querySelector('.sx-tiles-tray'))
     expect(screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')).toBeFalsy()
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
+    expect(screen.getByTestId('page-lesson-remake').getAttribute('data-verdict')).toBeTruthy()
     unmount()
     localStorage.clear()
     const steps = lesson([{ id: 'q', kind: 'put-in-order', input: order }])
@@ -300,7 +303,7 @@ describe('the three new questions', () => {
       const id = item.id
       for (let at = shown().indexOf(id); at > to; at--) fireEvent.keyDown(screen.getByTestId(`order-${id}`), { key: 'ArrowUp' })
     })
-    const last = document.querySelector<HTMLElement>('[data-moved] > .sx-order-item')?.dataset.id ?? first!
+    const last = document.querySelector<HTMLElement>('.sx-order-item[data-leaves-enter]')?.dataset.id ?? first!
     if (verdict() !== 'right') enter(last)
     expect(verdict()).toBe('right')
     expect(enter(shown().at(-1)!)).toBe(false)

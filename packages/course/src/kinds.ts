@@ -13,6 +13,7 @@ import { matchPairsKind } from './kinds/match-pairs.js'
 import { putInOrderKind } from './kinds/put-in-order.js'
 import { logicGatesKind } from './kinds/logic-gates.js'
 import { moveShapeKind } from './kinds/move-shape.js'
+import { driveRoverKind } from './kinds/drive-rover.js'
 import { plotKind } from './kinds/plot.js'
 import { readCodeKind } from './kinds/read-code.js'
 import { changeAndSeeKind } from './kinds/change-and-see.js'
@@ -255,6 +256,7 @@ export function builtInKinds(): KindRegistry {
     .register(putInOrderKind)
     .register(plotKind)
     .register(moveShapeKind)
+    .register(driveRoverKind)
     .register(logicGatesKind)
     .register(readCodeKind)
     .register(fillGapsKind)
