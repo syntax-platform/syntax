@@ -506,7 +506,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
   /** On a quiet graph a name stands close to its point, on the side that is away from the rest of the shape. */
   const outward = (x: number, y: number) => {
     const [mx, my] = [fixed.reduce((sum, one) => sum + one.x, 0) / fixed.length, fixed.reduce((sum, one) => sum + one.y, 0) / fixed.length]
-    return [...around(x, y, 15), ...around(x, y, 23).map(spot => ({ ...spot, cost: (spot.cost ?? 0) + 8 }))].map(spot => ({ ...spot, cost: (spot.cost ?? 0) + ((spot.x - x) * (x - mx) + (spot.y - y) * (y - my) < 0 ? 14 : 0) }))
+    return [[15, 0], [11, 6], [23, 8]].flatMap(([far, more]) => around(x, y, far!).map(spot => ({ ...spot, cost: (spot.cost ?? 0) + more! }))).map(spot => ({ ...spot, cost: (spot.cost ?? 0) + ((spot.x - x) * (x - mx) + (spot.y - y) * (y - my) < 0 ? 14 : 0) }))
   }
   const wanted: Label[] = [
     ...(drop?.tag ?? []),
@@ -521,7 +521,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
       const grip = grips.find(item => item.id === point.name)
       // A letter the page never mentions comes with the first reply, which speaks of the points by it.
       if (point.name === shown || (point.label === undefined && (point.drag === 'none' || !checked.length || gripsToStart < 2))) return []
-      return [{ id: `p ${point.name}`, text: point.label ?? point.name, size, spots: [...offLine(point.name), ...(grip ? around(grip.x, grip.y, 38) : sparse ? outward(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!)) : around(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!), 24))] }]
+      return [{ id: `p ${point.name}`, text: point.label ?? point.name, size, ...(sparse ? { of: { x: sx(drawn[`${point.name}.x`]!), y: sy(drawn[`${point.name}.y`]!) } } : {}), spots: [...offLine(point.name), ...(grip ? around(grip.x, grip.y, 38) : sparse ? outward(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!)) : around(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!), 24))] }]
     }),
     ...shapes.filter(item => !still(item)).flatMap(item => item.art.labels),
   ]

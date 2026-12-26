@@ -40,3 +40,14 @@ it('puts a rise inside its triangle where a line runs past the outside', () => {
   expect(spots['s0 rise']!.anchor).toBe('end')
   expect(over.has('s0 rise')).toBe(false)
 })
+
+it('never puts a name nearer to another named point than to its own', () => {
+  const [m, b] = [{ x: 100, y: 100 }, { x: 80, y: 84 }]
+  const all = (named: boolean): Label[] => [
+    { id: 'B', text: 'B', size: 12, ...(named ? { of: b } : {}), spots: around(b.x, b.y, 15) },
+    { id: 'M', text: 'M', size: 12, ...(named ? { of: m } : {}), spots: [{ x: 74, y: 100, anchor: 'end' }, { x: 100, y: 115, anchor: 'middle', cost: 60 }] },
+  ]
+  const at = (named: boolean) => placeLabels(all(named), [], { x1: 0, x2: 200, y1: 0, y2: 200 }, new Map()).M!.x
+  expect(at(false)).toBe(74)
+  expect(at(true)).toBe(100)
+})
