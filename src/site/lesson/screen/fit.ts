@@ -150,8 +150,8 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     column.setAttribute('data-roomy', '')
     if (leftNow() < 0) column.removeAttribute('data-roomy')
   }
-  const works = column.hasAttribute('data-left') && column.querySelector('.sx-see, .sx-gates-page')
-  const free = asked && !works && sideBySide(column, asked) ? 0 : Math.min((whole - column.offsetHeight) * (column.querySelector('[data-placed]') ? HALF : OVER), roomNow() - column.offsetHeight)
+  const works = column.hasAttribute('data-left') && column.querySelector('.sx-see, .sx-gates-page, .sx-clues')
+  const free = asked && !works && sideBySide(column, asked) ? 0 : Math.min((whole - column.offsetHeight) * (column.querySelector('[data-placed], .sx-clues') ? HALF : OVER), roomNow() - column.offsetHeight)
   if (free > 0) style.setProperty('--over-group', `${Math.floor(free)}px`)
   // Code that is written grows as far as the page has room for, and then scrolls in its box.
   const code = phone ? column.querySelector<HTMLElement>('.sx-code-edit > :first-child') : null

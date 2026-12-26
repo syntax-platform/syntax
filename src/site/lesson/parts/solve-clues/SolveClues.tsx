@@ -1,6 +1,6 @@
 // Work out from clues where each thing goes: how it is drawn. The clues are read and solved in the course package
 // (kinds/solve-clues), and how a tile is picked up and put down is core/useTiles.
-import { useId, useMemo, type CSSProperties } from 'react'
+import { useId, useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { brokenClues, thingTiles, type PageDoc, type SolveCluesAnswer, type SolveCluesInput } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import type { TileLook } from '../core/AnswerTile'
@@ -29,10 +29,10 @@ const turn = (i: number, of: number) => ({ '--wait': `${Math.round(of > 1 ? (i /
 const longestOf = (words: readonly string[]) => Math.max(3, ...words.map(word => word.length))
 const wordsOf = (names: readonly string[]) => names.flatMap(name => name.split(/[\s-]+/))
 
-/** How many loose pieces lie in a row, so that all are as wide as one another. */
-function inRow(things: readonly string[]) {
+/** How many loose pieces lie in a row, so that all are as wide as one another: at most `four` letters for four, `three` for three. */
+function inRow(things: readonly string[], four: number, three: number) {
   const longest = longestOf(things)
-  const most = longest <= 6 ? 4 : longest <= 11 ? 3 : 2
+  const most = longest <= four ? 4 : longest <= three ? 3 : 2
   return things.length === 4 && most === 3 ? 2 : Math.min(most, things.length)
 }
 
@@ -47,11 +47,22 @@ export function SolveCluesPage({ page, context }: { page: PageDoc; context: Page
   const mark = evaluation === 'correct' ? 'right' : evaluation === 'revealed' ? 'answer' : evaluation === 'incorrect-retry' ? 'wrong' : 'none'
   const broken = mark === 'wrong' ? brokenClues(input, board) : []
 
+  /** Clues the learner has marked as used, for themselves alone. The list is one stop for Tab, and the arrows go through it. */
+  const [used, setUsed] = useState<readonly number[]>([])
+  const [stop, setStop] = useState(0)
+  const goOn = (e: KeyboardEvent<HTMLElement>, i: number) => {
+    const to = i + (e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0)
+    if (to === i) return
+    e.preventDefault()
+    e.stopPropagation()
+    e.currentTarget.closest('ul')?.querySelectorAll('button')[to]?.focus()
+  }
+
   const doubted = broken.flatMap(i => named(input.clues[i]!, input.things))
   const lookOf = (tile: string): TileLook | undefined =>
     !board.includes(tile) ? undefined : mark === 'right' ? 'right' : mark === 'answer' ? 'shown' : doubted.includes(tile) ? 'again' : 'picked'
 
-  const sizes = { '--row': inRow(input.things), '--word': longestOf(wordsOf(input.things)), '--place': `${longestOf(input.places)}ch`, '--place-word': longestOf(wordsOf(input.places)) } as CSSProperties
+  const sizes = { '--row': inRow(input.things, 6, 11), '--row-wide': inRow(input.things, 8, 15), '--name-long': longestOf(input.things), '--word': longestOf(wordsOf(input.things)), '--place': `${longestOf(input.places)}ch`, '--place-word': longestOf(wordsOf(input.places)) } as CSSProperties
 
   const { root, space, tray, carrying } = useTiles({
     spaces: board, tiles: tiles.map(tile => tile.id), once: true, locked, judged: evaluation !== 'unsubmitted',
@@ -60,15 +71,19 @@ export function SolveCluesPage({ page, context }: { page: PageDoc; context: Page
   })
 
   return (
-    <div className="sx-clues" data-long={longestOf(input.things) > 14 ? '' : undefined} data-testid="page-solve-clues" style={sizes}>
+    <div className="sx-clues" data-long={longestOf(input.things) > 18 ? '' : undefined} data-full={board.includes(null) ? undefined : ''} data-testid="page-solve-clues" style={sizes}>
       <Question id={id} text={input.prompt} />
       <ul className="sx-clues-list" aria-label="Clues">
         {input.clues.map((clue, i) => {
           const look = mark === 'none' ? undefined : mark === 'answer' ? 'shown' : broken.includes(i) ? 'again' : 'right'
           return (
             <li key={i} data-look={look} style={turn(i, input.clues.length)}>
-              {look ? <Sign of={look === 'again' ? 'cross' : 'tick'} /> : <i aria-hidden="true" />}
-              <span><Clue says={clue} things={input.things} />{look ? <span className="sx-page-said">{look === 'again' ? ', not true yet' : ', true'}</span> : null}</span>
+              <button type="button" className="sx-clue" disabled={look !== undefined} aria-pressed={look ? undefined : used.includes(i)} tabIndex={i === stop ? 0 : -1}
+                title={look ? undefined : used.includes(i) ? 'Used' : 'Mark as Used'} onFocus={() => setStop(i)} onKeyDown={e => goOn(e, i)}
+                onClick={() => setUsed(now => (now.includes(i) ? now.filter(one => one !== i) : [...now, i]))}>
+                {look || used.includes(i) ? <Sign of={look === 'again' ? 'cross' : 'tick'} /> : <i aria-hidden="true" />}
+                <span><Clue says={clue} things={input.things} />{look ? <span className="sx-page-said">{look === 'again' ? ', not true yet' : ', true'}</span> : null}</span>
+              </button>
             </li>
           )
         })}
