@@ -1,9 +1,9 @@
 /* A strip of whole numbers whose answers are pressed where they stand. Every cell is as wide as the one beside it. */
 .sx-line:has(> .sx-strip) { container-type: inline-size; }
 .sx-strip {
-  --pad: 5px; --gap: 3px; --round: 11px; --most: 20px; --sign: 15px; --foot: 5px; --lift: 4px;
+  --pad: 5px; --gap: 3px; --round: 12px; --deep: 7px; --most: 22px; --sign: 17px; --foot: 9px; --lift: 8px;
   --ground: #dfe5f7; --ground-side: #c6d0ec; --flat: #5f6a8e; --mark: #20263c; --mark-ink: #fff; --flood: #a9e0b9; --flood-ink: #0c5e29; --pale: #edf0fa; --pale-ink: #6d7797;
-  position: relative; isolation: isolate; box-sizing: border-box; height: 84px; margin-inline: -10px; padding: var(--pad);
+  position: relative; isolation: isolate; box-sizing: border-box; height: 104px; margin-inline: -10px; padding: var(--pad);
   display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); gap: var(--gap);
   font: 700 clamp(14px, calc(((100cqw + 20px - 2 * var(--pad) + var(--gap)) / var(--count) - var(--gap) - 12px) / var(--widest)), var(--most))/1 var(--sx-font-sans);
   font-variant-numeric: tabular-nums; letter-spacing: -.02em; user-select: none; -webkit-user-select: none;
@@ -21,12 +21,12 @@
 .sx-strip-ground i[data-end='high'] { margin-right: calc(var(--gap) / 2 - var(--pad)); }
 @keyframes sx-strip-floods { from { transform: scaleX(0); } }
 
-.sx-strip-cell { display: grid; place-items: center; padding-bottom: calc(7px + var(--lift)); border-radius: var(--round); color: var(--flat); }
+.sx-strip-cell { display: grid; place-items: center; padding-bottom: calc(var(--deep) + var(--lift)); border-radius: var(--round); color: var(--flat); }
 .sx-strip-cell[data-against] { background: var(--mark); color: var(--mark-ink); }
 .sx-strip-cell[data-in] { color: var(--flood-ink); animation: sx-strip-cell 1ms calc(var(--run) * 340ms) step-start backwards; }
 @keyframes sx-strip-cell { from { color: var(--flat); } }
 
-.sx-strip .sx-strip-key { --low: 7px; --bend: var(--round); --letters: 1em; --line: #b9c6ee; --under: #aab9e6; min-width: 0; height: 100%; padding-bottom: calc(var(--low) + var(--lift)); letter-spacing: inherit; }
+.sx-strip .sx-strip-key { --low: var(--deep); --bend: var(--round); --letters: 1em; --line: #b9c6ee; --under: #aab9e6; min-width: 0; height: 100%; padding-bottom: calc(var(--low) + var(--lift)); letter-spacing: inherit; }
 :root[data-theme='dark'] .sx-strip .sx-strip-key { --line: #66718f; --under: #141824; --yes-side: #092b16; }
 /* It is pressed as far as half way to the cell beside it, and to the edges of the strip. */
 .sx-strip-reach { position: absolute; inset: calc(var(--pad) * -1) calc(var(--gap) * -.5); }
@@ -43,6 +43,6 @@
 
 .sx-strip[data-still] * { animation: none !important; }
 @media (min-width: 640px) {
-  .sx-strip { --pad: 7px; --gap: 5px; --round: 15px; --most: 32px; --sign: 22px; --foot: 8px; --lift: 8px; height: 112px; margin-inline: 0; }
+  .sx-strip { --pad: 7px; --gap: 5px; --round: 16px; --deep: 9px; --most: 34px; --sign: 26px; --foot: 13px; --lift: 12px; height: 144px; margin-inline: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .sx-strip * { animation: none !important; } }
