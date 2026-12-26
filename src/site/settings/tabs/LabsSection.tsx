@@ -1,4 +1,5 @@
 import { memo, useState } from 'react'
+import { FlaskConical } from 'lucide-react'
 import { getChannel } from '../../core/channel'
 import {
   LAB_LIST,
@@ -13,6 +14,7 @@ import {
   type LabId,
 } from '../../core/labs'
 import { Button, Switch } from '../../ui/action'
+import { Key } from '../../ui/key'
 import { Row, RowList } from '../../ui/page'
 import { Card as Section } from './Card'
 
@@ -60,20 +62,7 @@ export const LabsSection = memo(function LabsSection({ onNotice }: LabsSectionPr
     onNotice?.('Labs features reset to defaults')
   }
 
-  if (!accepted) {
-    return (
-      <Section title="Labs" className="sx-set-card-labs" testId="settings-labs-warning">
-        <p className="sx-labs-intro">
-          {hasBetaDefaults
-            ? 'The newest features are on. Switch any of them off here. Your lessons and progress stay safe.'
-            : 'Early experiments. They may change or go away. Your lessons and progress stay safe.'}
-        </p>
-        <Button variant="outline" data-testid="settings-labs-accept" onClick={handleAccept}>Show Labs Features</Button>
-      </Section>
-    )
-  }
-
-  return (
+  const content = (
     <Section title="Experimental Features" className="sx-set-card-labs" testId="settings-labs-section">
       <p className="sx-labs-intro">
         {hasBetaDefaults
@@ -123,5 +112,24 @@ export const LabsSection = memo(function LabsSection({ onNotice }: LabsSectionPr
         </RowList>
       )}
     </Section>
+  )
+
+  if (accepted) return content
+
+  return (
+    <div className="sx-labs-gated">
+      <div inert aria-hidden="true">{content}</div>
+      <div className="sx-labs-glass" aria-hidden="true" />
+      <section className="sx-labs-gate-card" aria-labelledby="sx-labs-gate-title" data-testid="settings-labs-warning">
+        <span className="sx-labs-gate-icon" aria-hidden="true"><FlaskConical size={22} strokeWidth={2.1} /></span>
+        <h2 id="sx-labs-gate-title" className="sx-labs-gate-title">Syntax Labs</h2>
+        <p className="sx-labs-gate-copy">
+          {hasBetaDefaults
+            ? 'Upcoming features start turned on here so you can try them first. You can switch any of them off anytime, and your saved progress stays safe.'
+            : 'Features in Labs are early experiments. They may change, look unfinished, or be removed later. Your lessons and saved progress stay safe either way.'}
+        </p>
+        <Key tone="ink" size="small" width="words" data-testid="settings-labs-accept" onClick={handleAccept}>Show Labs Features</Key>
+      </section>
+    </div>
   )
 })
