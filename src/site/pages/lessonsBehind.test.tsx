@@ -91,12 +91,15 @@ it('is read a page at a time, each in a quiet moment of its own, before it is ma
   expect(seen.result.current).toHaveLength(1)
 })
 
-it('keeps the one Home leads to while the page over it leads to none', async () => {
-  const seen = renderHook(({ lesson }: { lesson: string | null }) => {
+it('makes the one Home leads to only while Home is on screen, and keeps it under a page that leads to none', async () => {
+  const seen = renderHook(({ lesson, over }: { lesson: string | null; over: boolean }) => {
     useLessonAhead('c', 'one', 'home')
     useLessonAhead('c', lesson)
-    return useLessonsBehind('/community', true, draw)
-  }, { initialProps: { lesson: null as string | null } })
+    return useLessonsBehind(over ? pathOf('one') : '/', over, draw)
+  }, { initialProps: { lesson: null as string | null, over: true } })
+  await whenQuiet()
+  expect(seen.result.current).toEqual([])
+  seen.rerender({ lesson: null, over: false })
   await whenQuiet()
   const [home] = seen.result.current
   expect(home).toMatchObject({ key: pathOf('one') })

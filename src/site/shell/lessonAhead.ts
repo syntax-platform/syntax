@@ -9,7 +9,7 @@ const watchers = new Set<() => void>()
 
 function want(place: Place, next: string | null): void {
   wants[place] = next
-  for (const watch of watchers) watch()
+  for (const watcher of watchers) watcher()
 }
 
 /** A phone that says it has this little memory (in GB) keeps no lesson it was not asked for. Safari does not say. */
@@ -26,13 +26,9 @@ export function useLessonAhead(courseId: string | undefined, lessonId: string | 
   }, [path, place])
 }
 
-/** Home's own is kept under a page that leads to none, so coming back to Home makes nothing again. */
-const wanted = () => wants.page ?? wants.home
-export const useLessonWanted = (): string | null => useSyncExternalStore(
-  watch => {
-    watchers.add(watch)
-    return () => { watchers.delete(watch) }
-  },
-  wanted,
-  () => null,
-)
+const watch = (watcher: () => void) => {
+  watchers.add(watcher)
+  return () => { watchers.delete(watcher) }
+}
+
+export const useLessonWanted = (place: Place): string | null => useSyncExternalStore(watch, () => wants[place], () => null)

@@ -87,7 +87,10 @@ export interface LessonBehind extends Place {
  */
 export function useLessonsBehind(pageKey: string, showing: boolean, draw: (path: string, search: string, opened: boolean) => Place): LessonBehind[] {
   const run = useLessonDoorRun()
-  const wanted = useLessonWanted()
+  const [page, home] = [useLessonWanted('page'), useLessonWanted('home')]
+  /** Home's own is made while Home is looked at, and then kept under every other page, so coming back makes nothing again. */
+  const wanted = page ?? home
+  const makes = page ?? (showing ? null : home)
   const [held, setHeld] = useState<readonly Lesson[]>([])
   const [broken, setBroken] = useState<string | null>(null)
   const latest = useRef({ draw, held })
@@ -111,7 +114,7 @@ export function useLessonsBehind(pageKey: string, showing: boolean, draw: (path:
   }, [run])
 
   const ahead = held.find(lesson => lesson.run === null)
-  const wants = run === null && wanted !== null && wanted !== ahead?.path && wanted !== broken ? wanted : null
+  const wants = run === null && makes !== null && makes !== ahead?.path && makes !== broken ? makes : null
   useEffect(() => {
     if (!wants) return
     let left = false
