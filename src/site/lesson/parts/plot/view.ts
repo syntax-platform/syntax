@@ -16,6 +16,8 @@ export interface View {
   bottom: number
   /** Something is measured on it, so both axes count alike and every square is one. */
   figure?: boolean
+  /** One of several to choose from: fewer numbers, the same along both axes. */
+  small?: boolean
   /** On a very low screen a figure is drawn a step closer: smaller numbers, nearer to their sides. */
   low?: boolean
   /** Drawing units for one step across and one up. The same, unless the two axes measure very different things. */
@@ -39,6 +41,8 @@ const REACH = 24
 const ON = 14
 const ON_SMALL = 8
 const SMALL = 300
+/** One of several graphs to choose from on a phone: numbers that lie over its curve would hide it. */
+export const isLow = ({ small, height }: Pick<View, 'small' | 'height'>) => !!small && height < 200
 export const isSmall = ({ height }: { height: number }) => height < SMALL
 
 /** A sheet this wide is a computer's. On a narrower one, this much stays free at each side. */
@@ -157,11 +161,11 @@ export const countSize = ({ figure, text }: View) => (figure ? text - 2 : text)
 
 /** How each axis of a plane is ruled. */
 export function rulesOf(view: View) {
-  const { x, y, scale, text, figure } = view
-  if (figure && Math.abs(scale[0] - scale[1]) < 0.01) {
+  const { x, y, scale, text, figure, small } = view
+  if ((figure || small) && Math.abs(scale[0] - scale[1]) < 0.01) {
     const reach = Math.max(x.max - x.min, y.max - y.min)
     const step = scale[0] >= 10 ? 1 : 2
-    const named = [1, 2, 5, 10, 20].find(size => size >= (reach > 9 ? 2 : 1) && size * scale[0] >= Math.max(letters(x), letters(y)) * countSize(view) * 0.58 + 8) ?? 50
+    const named = (small ? [1, 2, 4, 10, 20] : [1, 2, 5, 10, 20]).find(size => size >= (reach > 9 ? 2 : 1) && size * scale[0] >= Math.max(letters(x), letters(y)) * countSize(view) * 0.58 + 8) ?? 50
     const ruled = (range: Range) => ({ step, lines: stepsBetween(range.min, range.max, step), numbered: stepsBetween(range.min, range.max, named).filter(line => line !== 0) })
     return { across: ruled(x), up: ruled(y) }
   }

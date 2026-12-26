@@ -97,7 +97,7 @@ const words = (text: string) => ` ${text.toLowerCase().replace(/[`$*_"'“”‘
 /** "2" is also in "line 2" and "2 of them". */
 const SHORT_ANSWER = 3
 
-type Choice = { id: string; label: string; hint?: string; shows?: string }
+type Choice = { id: string; label: string; hint?: string; shows?: string; graph?: string }
 
 /** Every line the tiles of a page can make. */
 function everyLine({ line, equalTo, tiles, worked }: BuildFromTilesInput): string[] {
@@ -199,7 +199,7 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
   if (page.kind === 'choose-one' || page.kind === 'choose-many') {
     const right = new Set<string>(page.kind === 'choose-one' ? [input.answer] : input.answers)
     const choices = input.choices as Choice[]
-    const silent = choices.filter(choice => !right.has(choice.id) && !choice.hint?.trim())
+    const silent = choices.filter(choice => !right.has(choice.id) && !choice.hint?.trim() && !choice.graph)
     // The page's own hint answers for every wrong choice without one.
     if (silent.length && !String(input.hint ?? '').trim()) found.push({ code: 'silent-mistake', field: 'choices', message: `${silent.map(c => `"${c.label}"`).join(', ')} ${silent.length === 1 ? 'is' : 'are'} wrong, and nothing tells the learner why.` })
     const ends = choices.map(choice => /^\W*\d[\d.,/]*(.*)$/.exec(choice.label.trim())?.[1]!.trim())

@@ -14,7 +14,8 @@ import { putInOrderKind } from './kinds/put-in-order.js'
 import { logicGatesKind } from './kinds/logic-gates.js'
 import { moveShapeKind } from './kinds/move-shape.js'
 import { driveRoverKind } from './kinds/drive-rover.js'
-import { plotKind } from './kinds/plot.js'
+import { plotKind, Range } from './kinds/plot.js'
+import { graphsTrouble, partingInWords } from './figures/graph-answers.js'
 import { readCodeKind } from './kinds/read-code.js'
 import { changeAndSeeKind } from './kinds/change-and-see.js'
 import { solveCluesKind } from './kinds/solve-clues.js'
@@ -160,13 +161,15 @@ export const textKind: KindDeclaration<{ title?: string; body?: string; parts?: 
 export const chooseOneFixes = {
   'choose-one-answer-not-an-option': 'Use the id of one of the choices as answer.',
   'choose-one-duplicate-choice': 'Give each choice a unique id.',
+  'choose-one-graphs': 'Give two or four answers a "graph" each, such as "x^2 - 4", all of them different where the paper shows them.',
 }
 
 /** One question, a few answers, exactly one right. */
 export const chooseOneKind: KindDeclaration<{
   prompt: string
-  choices: { id: string; label: string; hint?: string; shows?: string }[]
+  choices: { id: string; label: string; hint?: string; shows?: string; graph?: string }[]
   answer: string
+  axes?: { x?: { min: number; max: number }; y?: { min: number; max: number } }
   why?: string
   hint?: string
 }, string> = {
@@ -180,7 +183,7 @@ export const chooseOneKind: KindDeclaration<{
     valid: (q, a) => !a || q.choices.some(c => c.id === a),
     canCheck: (_, a) => !!a,
     judge: (q, a) => a === q.answer ? { outcome: 'right' } :
-      { outcome: 'wrong', note: q.choices.find(c => c.id === a)?.hint || q.hint },
+      { outcome: 'wrong', note: q.choices.find(c => c.id === a)?.hint || (partingInWords(q, a) ?? q.hint) },
     // A choice already tried is closed, so trying again starts with nothing picked.
     retry: () => '',
     reveal: q => q.answer,
@@ -192,7 +195,7 @@ export const chooseOneKind: KindDeclaration<{
     },
     couldSay: q => q.choices.map(choice => choice.shows ?? numberIn(choice.label) ?? choice.label),
     why: q => q.why ?? '',
-    everyNote: q => q.choices.flatMap(c => c.hint ?? []),
+    everyNote: q => q.choices.flatMap(c => c.hint ?? partingInWords(q, c.id) ?? []),
   },
   purpose: 'The learner picks the one right answer from two to five choices.',
   task: 'Choose the right answer',
@@ -202,10 +205,12 @@ export const chooseOneKind: KindDeclaration<{
       prompt: z.string().min(1, 'The question cannot be empty.').max(400),
       choices: z
         .array(z.object({ id: z.string().min(1), label: z.string().min(1).max(400, 'A choice is at most 400 characters. A few words is best.'), hint: z.string().min(1).max(200).optional(),
-          shows: z.string().trim().min(1).max(80).optional().describe('What this answer claims about the picture above, drawn into it after a check. Over a number line, the name of a place on it. Over a graph with an "answer", what is drawn for it: "y = 2x + 1" or "(2, 3)". Over a bar chart, one bar or a claim: "Wed > Mon + Thu", "Mon < Tue < Wed", "Tue = 2 x Thu". Leave it out where the label says it already.') }).strict())
+          shows: z.string().trim().min(1).max(80).optional().describe('What this answer claims about the picture above, drawn into it after a check. Over a number line, the name of a place on it. Over a graph with an "answer", what is drawn for it: "y = 2x + 1" or "(2, 3)". Over a bar chart, one bar or a claim: "Wed > Mon + Thu", "Mon < Tue < Wed", "Tue = 2 x Thu". Leave it out where the label says it already.'),
+          graph: z.string().trim().min(1).max(120).optional().describe('This answer is a graph, drawn on the page in place of its label: what stands after "y =", such as "2x^2 - 4". Every answer has one, or none. The label then says in words how the graph looks, for whoever has it read aloud.') }).strict())
         .min(2, 'Give at least two choices.')
         .max(5, 'Give at most five choices.'),
       answer: z.string().min(1, 'Name the right choice by its id in "answer".'),
+      axes: z.strictObject({ x: Range.optional(), y: Range.optional() }).optional().describe('How far the graphs to choose from go, the same for all: { "x": { "min": -5, "max": 5 }, "y": { "min": -5, "max": 5 } }, which it is when left out.'),
       why: z.string().max(400).optional(),
       hint: z.string().max(200).optional(),
     })
@@ -222,6 +227,8 @@ export const chooseOneKind: KindDeclaration<{
       if (new Set(ids).size !== ids.length) {
         ctx.addIssue({ code: 'custom', params: advice(chooseOneFixes, 'choose-one-duplicate-choice'), path: ['choices'], message: 'Two choices share an id. Give each choice its own id.' })
       }
+      const trouble = graphsTrouble(input)
+      if (trouble) ctx.addIssue({ code: 'custom', params: advice(chooseOneFixes, 'choose-one-graphs'), path: trouble.at === undefined ? ['choices'] : ['choices', trouble.at, 'graph'], message: trouble.message })
     }),
   example: {
     prompt: 'A line rises 2 for every 4 it runs. What is its slope?',
@@ -238,6 +245,7 @@ export const chooseOneKind: KindDeclaration<{
     'Say why in "why"; the learner sees it after answering.',
     'Give each wrong choice a "hint" about that mistake. The page hint is the fallback.',
     'Under a bar chart, give an answer such as "Yes" or a sentence a "shows" with what it claims, such as "Wed > Mon + Thu". The chart then shows why it is right or wrong.',
+    'To ask which graph fits a rule, give each of two or four choices a "graph", such as "x^2 - 4". Make each wrong one a real mistake: the sign turned round, moved across in place of down. Syntax draws them and shows on a wrong one where it leaves the right one, so it needs no "hint".',
   ],
 }
 
