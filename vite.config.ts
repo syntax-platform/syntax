@@ -54,6 +54,18 @@ function compactCourses(): Plugin {
   }
 }
 
+/**
+ * While a style file of the start is still on its way, a page that is fetched does not know it by `rel` and adds it once more,
+ * after the others, where its rules win over theirs. So the second one goes as soon as both are in.
+ */
+const STANDS_IN_ORDER = [
+  "if(this.rel!=='stylesheet'){this.rel='stylesheet';return}",
+  'this.onload=null;',
+  "for(const twin of document.querySelectorAll('link[rel=stylesheet]')){",
+  'if(twin===this||twin.href!==this.href)continue;',
+  "if(twin.sheet)twin.remove();else twin.addEventListener('load',twin.remove)}",
+].join('')
+
 function deferEntryStylesheet(): Plugin {
   return {
     name: 'syntax-defer-entry-stylesheet',
@@ -62,7 +74,7 @@ function deferEntryStylesheet(): Plugin {
       return html.replace(
         /<link rel="stylesheet"([^>]*href="[^"]+"[^>]*)>/g,
         (_match, attrs: string) =>
-          `<link rel="preload" as="style"${attrs} onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet"${attrs}></noscript>`,
+          `<link rel="preload" as="style"${attrs} onload="${STANDS_IN_ORDER}"><noscript><link rel="stylesheet"${attrs}></noscript>`,
       )
     },
   }
