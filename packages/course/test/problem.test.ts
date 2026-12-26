@@ -96,12 +96,27 @@ describe('a plan is worked out exactly', () => {
     expect(refused(square('worked', { do: 'Sides', length: ['RS', 'ST', 'TU'], as: ['a', 'b'] }))).toContain('finds 3 things and has 2 names')
   })
 
-  it('gives two results of one line one colour, and two points in one place one name', () => {
+  it('gives slopes one colour only where the sides are parallel, whatever line of the plan they are on', () => {
+    // Only AB and DC are parallel.
+    const trapezoid = (...pairs: string[][]) => read({ prompt: 'What shape is ABCD?', stage: 'guided', points: { A: [-6, 1], B: [2, -5], C: [6, 1], D: [2, 4] }, plan: pairs.map((slope, i) => ({ do: 'Find two slopes', slope, as: [`a${i}`, `b${i}`] })) })
+    const sides = (page: ProblemInput, done: number[], open?: number) => {
+      const { shapes } = graphOf(page, workedOf(page), { done, open }) as { shapes: { shape: string; of: string[]; color: string }[] }
+      return Object.fromEntries(shapes.filter(({ shape }) => shape === 'segment').map(({ of, color }) => [of.join(''), color]))
+    }
+    for (const pairs of [[['AB', 'DC'], ['BC', 'AD']], [['AB', 'BC'], ['DC', 'AD']]]) {
+      const now = sides(trapezoid(...pairs), [0, 1])
+      expect(now.AB).toBe(now.DC)
+      expect(new Set([now.AB, now.BC, now.AD]).size).toBe(3)
+    }
+    // While two are asked for they look the same, and like nothing that was found.
+    const asked = sides(trapezoid(['AB', 'BC'], ['DC', 'AD']), [0], 1)
+    expect(asked.DC).toBe(asked.AD)
+    expect([asked.AB, asked.BC]).not.toContain(asked.DC)
+  })
+
+  it('gives two points in one place one name', () => {
     const page = read({ ...rhombus, stage: 'worked', plan: [{ do: 'Slopes', slope: ['AB', 'CD'] }, { do: 'Slopes', slope: ['BC', 'AD'], as: ['k1', 'k2'] }, { do: 'Middle', as: 'M', midpoint: 'AC' }, { do: 'Middle', as: 'N', midpoint: 'BD' }] })
-    const worked = workedOf(page), inks = inksOf(page, worked.solved)
-    expect(inks.m1).toBe(inks.m2)
-    expect(inks.k1).toBe(inks.k2)
-    expect(inks.m1).not.toBe(inks.k1)
+    const worked = workedOf(page)
     expect((graphOf(page, worked, { done: [2, 3] }).points as { label: string }[]).map(({ label }) => label).at(-1)).toBe('M and N(1, 1)')
     const labels = (letters: 'found' | 'all') => (graphOf(page, worked, { done: [2, 3], letters }).points as { label: string }[]).map(({ label }) => label)
     expect(labels('found')).toEqual(['A(5, 3)', 'B(0, 3)', 'C(−3, −1)', 'D(2, −1)', 'M and N'])

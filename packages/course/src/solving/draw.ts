@@ -4,7 +4,7 @@ import type { PlotInput } from '../kinds/plot.js'
 import { asNumber, foundIn, meeting, nought, pairOf, plus, same, times, type Known, type Line, type Place, type Solved } from './find.js'
 import { ratio, type Ratio } from '../parts/keypad/exact.js'
 import type { ProblemInput } from './given.js'
-import { inksOf, leftToRight, placeInWords } from './write.js'
+import { COMPARED, inksOf, leftToRight, placeInWords } from './write.js'
 
 const near = (n: number) => Math.round(n * 1e6) / 1e6
 const at = ({ x, y }: Place): [number, number] => [near(asNumber(x)), near(asNumber(y))]
@@ -66,13 +66,16 @@ export function graphOf(input: ProblemInput, { solved, given, known }: { solved:
   const corners = input.draw ?? (Object.keys(input.points).length > 2 ? [Object.keys(input.points).join('')] : [])
   const now = open === null ? undefined : solved[open]
   const pair = now && !now.second ? pairOf(now.step) : undefined
+  /** Two that are still to be compared have one colour that nothing else has, so that it does not say how they compare. */
+  const taken = found.flatMap(one => (one.second ? foundIn(one).map(({ name }) => inks[name]) : []))
+  const asking = COMPARED.find(ink => !taken.includes(ink)) ?? 'orange'
   const shapes = [
     ...corners.map(names => ({ shape: names.length > 2 ? 'polygon' : 'segment', of: [...names], color: 'blue' })),
     ...Object.entries(given.lines).map(([name, line]) => ({ shape: 'line', of: through(line), color: inks[name] ?? 'blue' })),
     // The two points that a slope or a length is about are joined as soon as it is their turn.
     ...solved.filter(one => one === now || found.includes(one)).flatMap(one => [0, 1, 2, 3].flatMap(which => {
       const names = pairOf(one.step, which)
-      return names && (one === now || one.second || !corners.some(shape => sideIn(shape, names))) ? [{ shape: 'segment', of: [...names], color: one.second ? inks[foundIn(one)[which]!.name] : 'teal' }] : []
+      return names && (one === now || one.second || !corners.some(shape => sideIn(shape, names))) ? [{ shape: 'segment', of: [...names], color: !one.second ? 'teal' : one === now && !told && !found.includes(one) ? asking : inks[foundIn(one)[which]!.name] }] : []
     })),
     ...found.flatMap(({ found, finds }) => (found.is === 'line' && finds === 'line' ? [{ shape: 'line', of: through(found.line), color: inks[found.name] }] : [])),
     ...found.flatMap(({ found, step }) => (found.is === 'circle' ? [{ shape: 'circle', of: [step.circle!.centre, step.circle!.through], color: inks[found.name] }] : [])),
