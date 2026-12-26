@@ -14,7 +14,7 @@ const Part = z
 
 export const Ratio = z
   .object({
-    label: z.string().trim().min(1).max(12).optional().describe('What the ratio is called: "sin 30°".'),
+    label: z.string().trim().min(1).max(60).optional().describe('What the ratio is called: "sin 30°". A formula in braces is worked out live, for an angle that moves: "sin {30 + 4 * M.x}°".'),
     color: Colour.describe('The colour of the label, such as that of its angle.'),
     over: Part,
     under: Part,
@@ -23,8 +23,9 @@ export const Ratio = z
   .strict()
 export type Ratio = z.infer<typeof Ratio>
 
+type Sign = '=' | '≈'
 export interface NumberNow { text: string; name?: string; color?: Ratio['color']; met: boolean }
-export interface RatioNow { label?: string; color?: Ratio['color']; over: NumberNow; under: NumberNow; sign: '=' | '≈'; result: NumberNow; value: number; words: string }
+export interface RatioNow { label?: string; color?: Ratio['color']; over: NumberNow; under: NumberNow; /** Between its name and the fraction: an angle that was rounded has only about this ratio. */ named: Sign; sign: Sign; result: NumberNow; value: number; words: string }
 
 /** Every formula a ratio works out, and where it stands. */
 export const formulasOf = ({ over, under }: Ratio): [formula: string, at: 'over' | 'under'][] => [[over.value, 'over'], [under.value, 'under']]
@@ -33,13 +34,21 @@ const NEAR = 1e-6
 const short = (value: number) => (Number.isFinite(value) ? String(Math.round(value * 100) / 100 || 0).replace('-', '\u2212') : '?')
 const met = (value: number, equals: number | undefined) => equals !== undefined && Math.abs(value - equals) < NEAR
 
+const NAMED = /^(sin|cos|tan) (\d+(?:\.\d+)?)°$/
+/** "cos 37°" is only about 0.8, and "cos 60°" is 0.5. */
+const isExact = (label: string, value: number) => {
+  const [, ratio, degrees] = NAMED.exec(label) ?? []
+  return !ratio || Math.abs(Math[ratio as 'sin' | 'cos' | 'tan']((Number(degrees) * Math.PI) / 180) - value) < NEAR
+}
+
 /** What a ratio says now. A result that had to be rounded is never said to be equal. */
 export function ratioNow({ label, color, over, under, equals }: Ratio, work: (formula: string) => number): RatioNow {
   const [top, bottom] = [work(over.value), work(under.value)]
   const value = top / bottom
   const part = (from: Ratio['over'], amount: number): NumberNow => ({ text: short(amount), ...(from.name ? { name: from.name } : {}), ...(from.color ? { color: from.color } : {}), met: met(amount, from.equals) })
+  const named = !label || isExact(label, value) ? '=' : '≈'
   const sign = !Number.isFinite(value) || Math.abs(value * 100 - Math.round(value * 100)) < NEAR * 100 ? '=' : '≈'
   const now = { over: part(over, top), under: part(under, bottom), result: { text: short(value), met: met(value, equals) } }
   const said = (one: NumberNow) => [one.name, one.text].filter(Boolean).join(' ')
-  return { ...(label ? { label } : {}), ...(color ? { color } : {}), ...now, sign, value, words: `${label ? `${label} ${sign} ` : ''}${said(now.over)} over ${said(now.under)} ${label || sign === '=' ? '=' : sign} ${now.result.text}` }
+  return { ...(label ? { label } : {}), ...(color ? { color } : {}), ...now, named, sign, value, words: `${label ? `${label} ${named} ` : ''}${said(now.over)} over ${said(now.under)} ${sign} ${now.result.text}` }
 }

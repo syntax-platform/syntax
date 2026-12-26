@@ -152,6 +152,16 @@ describe('the live maths of a graph', () => {
     expect(at(8)[0]).toMatchObject({ sign: '=', over: { text: '6', color: 'orange', met: true }, under: { text: '8', met: false }, result: { text: '0.75' } })
     expect([4, 6].map(x => at(x)[1]!.result.met)).toEqual([false, true])
   })
+  it('says the angle of the moment in the name of a ratio', () => {
+    const named = (label: string) => page({ ratios: [{ ...ratios[0], label }] })
+    const input = plotInput.parse(named('tan {round(atan(P.y / P.x) * 1800 / pi) / 10}°'))
+    expect(ratiosAt(input, { 'P.x': 8, 'P.y': 3 })[0]!.label).toBe('tan 36.9°')
+    // 36.9° was rounded, and 60° was not.
+    expect(ratiosAt(input, { 'P.x': 8, 'P.y': 3 })[0]).toMatchObject({ named: '≈', sign: '=', words: 'tan 36.9° ≈ opposite 6 over adjacent 8 = 0.75' })
+    const half = plotInput.parse(page({ ratios: [{ label: 'cos 60°', over: { value: '5' }, under: { value: '10' } }] }))
+    expect(ratiosAt(half, { 'P.x': 8, 'P.y': 3 })[0]!.named).toBe('=')
+    expect(problems(named('tan {Q.x}°'))[0]).toMatch(/^ratios\.0\.label: /)
+  })
   it('refuses a formula that cannot be read, in a ratio and in a wrong answer', () => {
     expect(problems(page({ ratios: [{ over: { value: 'Q.x' }, under: { value: '3' } }] }))[0]).toMatch(/^ratios\.0\.over\.value: /)
     expect(problems(page({ wrong: 'It is {Q.x}.' }))[0]).toMatch(/^wrong: /)
