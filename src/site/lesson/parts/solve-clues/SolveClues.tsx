@@ -85,7 +85,7 @@ export function SolveCluesPage({ page, context }: { page: PageDoc; context: Page
   })
 
   return (
-    <div className="sx-clues" data-long={longestOf(input.things) > 18 ? '' : undefined} data-full={board.includes(null) ? undefined : ''} data-testid="page-solve-clues" style={sizes}>
+    <div className="sx-clues" data-long={longestOf(input.things) > 18 ? '' : undefined} data-full={board.includes(null) ? undefined : ''} data-keeps={input.prompt.length < 130 ? '' : undefined} data-testid="page-solve-clues" style={sizes}>
       <Question id={id} text={input.prompt} />
       <ul className="sx-clues-list" aria-label="Clues">
         {input.clues.map((clue, i) => {
