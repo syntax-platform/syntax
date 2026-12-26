@@ -9,6 +9,7 @@ import { lessonToFinishFirst } from '../course/courseReading'
 import { useCodeOfOpen } from '../lesson/parts/code/useCodeAhead'
 import { filesOfPages, type PageFile } from '../frame/routePreload'
 import type { RouteState } from '../frame/routeState'
+import type { NavigateOptions } from '../shell/place'
 import { lazyPage } from '../lazyPage'
 import { LibraryPage } from '../library/LibraryPage'
 import { DevSemaSizes, SEMA_ON } from '../semaSwitch'
@@ -41,7 +42,10 @@ export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage
 export const NEXT_PAGES = [CourseRemakePage, CommunityPage, CreateApp, ProfilePage, SettingsPage, AddPage, WhatsNewPage, MakerProfilePage]
 
 export interface PageProps {
-  /** The address, already put right: what is in it is in `route`. */
+  /**
+   * The address, already put right: what is in it is in `route`. A page takes it from here and never asks the router, which
+   * would draw the whole page again each time somebody goes anywhere, also while it is out of sight.
+   */
   route: RouteState
   search: string
   signedIn: boolean
@@ -52,7 +56,7 @@ export interface PageProps {
   course: SiteCourse | null
   inLibrary: boolean
   coursesComing: boolean
-  onNavigate: (path: string) => void
+  onNavigate: (path: string, options?: NavigateOptions) => void
   onBack: () => void
   onNotice: (message: string, onUndo?: () => void, actionLabel?: string) => void
   onActionNotice: (message: string, action?: { label: string; onPress: () => void }) => void
@@ -62,11 +66,11 @@ type Page = readonly [at: RegExp, files: readonly PageFile[], page: (props: Page
 
 /** Every page of Syntax but Home: its address, the files it is made of, and the page. The words in brackets are handed to it, decoded. */
 const PAGES: readonly Page[] = [
-  [/^\/library$/, [], p => <LibraryPage onNavigate={p.onNavigate} onNotice={p.onNotice} />],
+  [/^\/library$/, [], p => <LibraryPage search={p.search} onNavigate={p.onNavigate} onNotice={p.onNotice} />],
   [/^\/community(\/.*)?$/, [CommunityPage], p => (COMMUNITY.parse(p.route.cleanPath) ? <CommunityPage path={p.route.cleanPath} signedIn={p.signedIn} onNavigate={p.onNavigate} onNotice={p.onNotice} /> : null)],
   [CREATE_ADDRESS, [CreateApp], p => <CreateApp onNavigate={p.onNavigate} location={p.route.cleanPath} search={p.search} />],
   [/^\/create\/edit\/([^/]+)$/, [CreateWorkspace], (p, [id]) => <CreateWorkspace key={id} courseId={id!} onNavigate={p.onNavigate} />],
-  [/^\/profile(\/(statistics|admin|account))?$/, [ProfilePage], p => <ProfilePage onNavigate={p.onNavigate} onNotice={message => p.onNotice(message)} />],
+  [/^\/profile(\/(statistics|admin|account))?$/, [ProfilePage], p => <ProfilePage path={p.route.cleanPath} onNavigate={p.onNavigate} onNotice={message => p.onNotice(message)} />],
   [/^\/maker\/([^/]+)$/, [MakerProfilePage], (p, [id]) => <MakerProfilePage makerId={id!} onNavigate={p.onNavigate} />],
   [/^\/(settings(\/(general|labs|about|courses|extensions))?|add)$/, [SettingsPage, AddPage], p => <Settings {...p} />],
   [/^\/course\/./, [CourseRemakePage], p => <Course {...p} />],

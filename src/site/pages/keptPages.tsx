@@ -1,4 +1,4 @@
-import { Activity, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Activity, memo, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useShownTheme } from '../core/theme/colorMode'
 import { whenIdle } from '../core/whenIdle'
 import { tellLesson } from '../courses'
@@ -22,7 +22,7 @@ function comingIn(el: HTMLElement): Animation[] {
  * which throws away its styles and layout, and working those out again is most of what a visit costs a phone. That is
  * taken off again here, and keptPages.css keeps the page out of sight, unpainted, with its layout as it was.
  */
-function KeptPage({ name, on, onDrawn, children }: { name: string; on: boolean; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
+const KeptPage = memo(function KeptPage({ name, on, onDrawn, children }: { name: string; on: boolean; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   const [ahead] = useState(!on)
   const theme = useShownTheme()
@@ -69,7 +69,7 @@ function KeptPage({ name, on, onDrawn, children }: { name: string; on: boolean; 
       <DrawnAhead value={ahead}><Activity mode={on ? 'visible' : 'hidden'}>{children}</Activity></DrawnAhead>
     </div>
   )
-}
+})
 
 function afterPictures(count: number, then: () => void): () => void {
   let asked = requestAnimationFrame(function next() {

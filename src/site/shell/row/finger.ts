@@ -13,10 +13,13 @@ export function useFinger(row: RefObject<HTMLElement | null>, path: string, choo
   /** Where the finger came down, and what it is over now. */
   const finger = useRef<{ start: string; now: string } | null>(null)
 
+  /** The same place twice is one light, so nothing is drawn again for the second. */
+  const light = (id: string) => setPressed(was => (was?.id === id && was.from === path ? was : { id, from: path }))
   const go = (id: string) => {
     window.clearTimeout(lifted.current)
     // Nowhere to go: it is where you are.
-    setPressed(choose(id) ? { id, from: path } : null)
+    if (choose(id)) light(id)
+    else setPressed(null)
   }
   const over = ({ clientX }: PointerEvent) => {
     let [best, least] = ['', Infinity]
@@ -27,7 +30,6 @@ export function useFinger(row: RefObject<HTMLElement | null>, path: string, choo
     }
     return best
   }
-  const light = (id: string) => setPressed({ id, from: path })
   const lift = (event: PointerEvent) => {
     const held = finger.current
     finger.current = null

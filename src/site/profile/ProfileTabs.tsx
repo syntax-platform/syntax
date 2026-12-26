@@ -1,5 +1,4 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { useLocation } from 'wouter'
 import { CapsuleControl } from '../ui/tabs'
 import { useHeld } from '../ui/useHeld'
 import { PROFILE_TABS, profilePath, profileTabOf, type ProfileTab } from '../frame/routeState'
@@ -12,11 +11,9 @@ const switchTabs = (admin: boolean) => PROFILE_TABS.filter(tab => tab !== 'accou
 /**
  * Profile's tab (plan/design/profile.md section 3), and the one before it so the new one slides in from its side.
  * Each tab is its own address, so a link opens it, a reload keeps it and the browser's Back steps through them.
- * Profile stays mounted while another page shows, and keeps its tab until the address is a Profile one again.
  */
-export function useProfileTab(onNavigate: (path: string) => void, admin: boolean) {
-  const [location] = useLocation()
-  const named = profileTabOf(location)
+export function useProfileTab(path: string, onNavigate: (path: string) => void, admin: boolean) {
+  const named = profileTabOf(path)
   const asked = named === 'admin' && !admin ? 'overview' : named
   const [shown, setShown] = useState<{ tab: ProfileTab; from: ProfileTab }>(() => ({ tab: asked ?? 'overview', from: asked ?? 'overview' }))
   if (asked && asked !== shown.tab) setShown({ tab: asked, from: shown.tab })

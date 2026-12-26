@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { memo, useState, type ReactNode } from 'react'
 import { ChevronRight, LogOut, Newspaper, Settings, ShieldCheck } from 'lucide-react'
 import type { SiteAccount } from '../account'
 import { useAdminPower } from '../admin/adminPower'
@@ -14,7 +14,7 @@ export interface ProfileMenuModel {
 }
 
 /** The round button with your picture. It opens the panel; with a modifier key it is a plain link to Profile. */
-export function ProfileButton({ account, ariaLabel, picture }: { account: SiteAccount; ariaLabel: string; picture: ReactNode }) {
+export const ProfileButton = memo(function ProfileButton({ account, ariaLabel, picture }: { account: SiteAccount; ariaLabel: string; picture: ReactNode }) {
   const open = useAtEnd('profile')
   // Asked for as the pointer comes near, so the panel does not grow a line once it is open.
   const [near, setNear] = useState(false)
@@ -47,7 +47,7 @@ export function ProfileButton({ account, ariaLabel, picture }: { account: SiteAc
       {picture}
     </a>
   )
-}
+})
 
 /** You, which leads to your profile, and what is yours. */
 export function ProfileParts({ account, path, asks, picture, stats, onSignOut, hand, onNavigate }: ProfileMenuModel & {

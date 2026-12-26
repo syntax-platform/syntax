@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ComponentProps } from 'react'
 import { PenLine, UserRound } from 'lucide-react'
 import { useLocation } from 'wouter'
 import { useAccoladeCount } from '../accolades/AccoladesButton'
@@ -44,12 +44,13 @@ function studiedCategories(courses: readonly SiteCourse[]): StudiedCategoryPlane
 }
 
 export interface ProfilePageProps {
+  path: string
   onNavigate: (path: string) => void
   onNotice?: (message: string) => void
 }
 
 /** Your profile: the head, then a row of tabs. Only for a person with an account, as all of Syntax is. */
-export function ProfilePage({ onNavigate, onNotice }: ProfilePageProps) {
+export function ProfilePage({ path, onNavigate, onNotice }: ProfilePageProps) {
   const isPhone = usePhone()
   const account = useAccount()
   const auth = useAuthActions()
@@ -60,9 +61,8 @@ export function ProfilePage({ onNavigate, onNotice }: ProfilePageProps) {
   const { todayKey, records, stats } = useLearned()
   const [editing, setEditing] = useState(false)
   const [accoladesOpen, setAccoladesOpen] = useState(false)
-  const accountOpen = profileTabOf(useLocation()[0]) === 'account'
   const runsSyntax = Boolean(useAdminPower(account?.uid ?? null, true))
-  const { tab, from, pick } = useProfileTab(onNavigate, runsSyntax)
+  const { tab, from, pick } = useProfileTab(path, onNavigate, runsSyntax)
 
   // Edit Profile's choices show on the head of the page, so the whole head is brought into view above or beside it.
   const hasBio = card.bio !== ''
@@ -160,7 +160,7 @@ export function ProfilePage({ onNavigate, onNotice }: ProfilePageProps) {
         </ActivityProvider>
       </SubjectLight>
 
-      <AccountWindow open={accountOpen} name={name} onNavigate={onNavigate} onNotice={onNotice} />
+      <AccountAtItsAddress name={name} onNavigate={onNavigate} onNotice={onNotice} />
       <EditProfile
         open={editing}
         onClose={() => setEditing(false)}
@@ -175,4 +175,9 @@ export function ProfilePage({ onNavigate, onNotice }: ProfilePageProps) {
       <AccoladesSheet open={accoladesOpen} onClose={() => setAccoladesOpen(false)} onNavigate={onNavigate} />
     </section>
   )
+}
+
+/** Apart from the page, because it also closes when somebody goes somewhere else, and only it is drawn again for that. */
+function AccountAtItsAddress(props: Omit<ComponentProps<typeof AccountWindow>, 'open'>) {
+  return <AccountWindow open={profileTabOf(useLocation()[0]) === 'account'} {...props} />
 }
