@@ -1,5 +1,5 @@
 import { memo, useEffect, useId, useRef, useState } from 'react'
-import { Keyboard, ListOrdered, MoreHorizontal, PencilLine, SquareFunction, RotateCcw, Volume2, VolumeX } from 'lucide-react'
+import { Keyboard, Lightbulb, ListOrdered, MoreHorizontal, PencilLine, SquareFunction, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import { ConfirmDialog } from '../../ui/dialog'
 import { MenuItem, MenuPanel } from '../../ui/menu'
 import { Sheet } from '../../ui/sheet'
@@ -23,6 +23,8 @@ export interface LessonMenuProps {
   askSides: () => Sides
   /** What a whole question has beside it, or null where there is no room for paper. */
   full?: { prefs: FullPrefs; onChange: (patch: Partial<FullPrefs>) => void } | null
+  /** The Hint button of the bar, on or off. */
+  hints?: { on: boolean; onToggle: () => void } | null
   /** Nothing has been done yet, so there is nothing to start over. */
   fresh: boolean
   /** In a course that has a formula sheet: F opens it, and so does a row here where the bar has no room for its key. */
@@ -31,7 +33,7 @@ export interface LessonMenuProps {
 }
 
 /** The three dots: what a learner needs now and then. Leaving is the Close button's job, not a row here. */
-export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSideChange, askSides, full, fresh, formulas, onStartOver }: LessonMenuProps) {
+export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSideChange, askSides, full, hints, fresh, formulas, onStartOver }: LessonMenuProps) {
   const [open, setOpen] = useState<'menu' | 'restart' | 'keys' | null>(null)
   const [sides, setSides] = useState<Sides>('none')
   const button = useRef<HTMLButtonElement>(null)
@@ -104,6 +106,11 @@ export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, que
         >
           Sounds
         </MenuItem>
+        {hints ? (
+          <MenuItem icon={<Lightbulb size={16} strokeWidth={2} />} hint={hints.on ? 'On' : 'Off'} onSelect={() => { close(); hints.onToggle() }} testId="lesson-menu-hints">
+            Show Hints
+          </MenuItem>
+        ) : null}
         {full ? (
           <>
             <MenuItem icon={<PencilLine size={16} strokeWidth={2} />} hint={full.prefs.drawMode ? 'On' : 'Off'} onSelect={() => { close(); full.onChange({ drawMode: !full.prefs.drawMode }) }} testId="lesson-menu-draw">

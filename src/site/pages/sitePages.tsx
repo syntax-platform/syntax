@@ -153,7 +153,7 @@ function Course({ route, course, inLibrary, coursesComing, settings, onNavigate,
       fullPrefs={prefs}
       onFullPrefsChange={patch => {
         patchPrefs(patch)
-        logInfo('settings', 'settings.full_lesson_changed', 'What a whole question has beside it was changed.', { ...patch, source: 'lesson' })
+        logInfo('settings', 'settings.full_lesson_changed', 'What a lesson has beside its question was changed.', { ...patch, source: 'lesson' })
       }}
       questionSide={prefs.questionSide}
       onQuestionSideChange={next => {

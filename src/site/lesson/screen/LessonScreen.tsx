@@ -65,7 +65,7 @@ const OVER = '[role="menu"], [role="dialog"]'
 const WRITES = 'input, textarea, [contenteditable="true"], .cm-editor'
 const APPLE = typeof navigator !== 'undefined' && /Mac|iP(?:hone|ad|od)/.test(navigator.platform)
 const keysFor = (keys: 'Enter' | 'Shift Enter', what: string) => (APPLE ? `${what} (${keys === 'Enter' ? '\u2318' : '\u21e7\u2318'} Return)` : `${what} (Ctrl ${keys})`)
-const NO_FULL_PREFS: FullPrefs = { drawMode: false, showPlan: false }
+const NO_FULL_PREFS: FullPrefs = { drawMode: false, showPlan: false, showHints: false }
 const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal: 'shown' }
 
 type Host = Pick<PageContext, 'cue' | 'beforeCheck' | 'onTurn' | 'onOwn' | 'onSide' | 'onFoot' | 'onMarks'> & { work: PageWork | null }
@@ -182,6 +182,8 @@ export function LessonScreen({
     setHintAt(at)
     if (at !== null) setLastHint(at)
   }
+  const { showHints } = fullPrefs
+  const hintSwitch = useMemo(() => (onFullPrefsChange ? { on: showHints, onToggle: () => { setHintAt(null); onFullPrefsChange({ showHints: !showHints }) } } : null), [showHints, onFullPrefsChange])
 
   const save = (finished = false) => {
     const saved = store.set(course.id, lessonId, { save: engine.save(), pageId: latest.current.page?.id, finished })
@@ -459,7 +461,7 @@ export function LessonScreen({
     : turn?.next && turn.place !== null && button === 'Continue' ? 'Next Page'
     : runs && (button === 'Check' || button === 'Try Again') ? runs : button
   const waiting = button === 'Check' && !reading.canCheck && runs !== 'Run'
-  const canHint = hints.length > 0 && (phase === 'ask' || phase === 'hint')
+  const canHint = fullPrefs.showHints && hints.length > 0 && (phase === 'ask' || phase === 'hint')
 
   const draw = (at: LessonReading, live: boolean): ReactNode => {
     if (at.phase === 'empty') return (
@@ -531,7 +533,7 @@ export function LessonScreen({
         hint={canHint ? { open: hintOpen, onToggle: () => openHint(hintOpen ? null : lastHint) } : null}
         formulas={sheet && !narrow ? { open: formulas, onOpen: openFormulas } : null}
         draw={full && fullPrefs.drawMode ? { open: drawing, onToggle: () => setDrawing(!drawing) } : null}
-        menu={<LessonMenu full={canDraw && onFullPrefsChange ? { prefs: fullPrefs, onChange: onFullPrefsChange } : null} formulas={menuFormulas} soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={ofMenu.askSides} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={ofMenu.startOver} />}
+        menu={<LessonMenu hints={hintSwitch} full={canDraw && onFullPrefsChange ? { prefs: fullPrefs, onChange: onFullPrefsChange } : null} formulas={menuFormulas} soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={ofMenu.askSides} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={ofMenu.startOver} />}
       />
       {sheet && full ? formulas ? <Suspense fallback={null}><Reference title="Formulas" onClose={closeFormulas}><FormulaCards sheet={sheet} /></Reference></Suspense> : null
         : sheet ? <FormulaSheet sheet={sheet} open={formulas} onClose={closeFormulas} /> : null}

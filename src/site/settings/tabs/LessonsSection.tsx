@@ -22,6 +22,11 @@ export function LessonsSection({ prefs, onChange }: { prefs: SitePrefs; onChange
           meta="Where it stands to its picture"
           end={<ChoiceMenu label="Question" choices={SIDES} value={prefs.questionSide} onChoose={next => onChange({ questionSide: next }, 'where the question stands')} testId="settings-question-side" />}
         />
+        <Row
+          title="Show Hints"
+          meta="Adds a Hint button to the top of a lesson"
+          end={<Switch ariaLabel="Show Hints" checked={prefs.showHints} data-testid="settings-show-hints" onCheckedChange={next => onChange({ showHints: next }, 'Show Hints')} />}
+        />
         {drawing ? (
           <>
           <Row

@@ -18,10 +18,12 @@ export interface SitePrefs {
   drawMode: boolean
   /** The plan beside the questions worked out alone. Kept on this device. */
   showPlan: boolean
+  /** The Hint button of a lesson. Kept on this device. */
+  showHints: boolean
 }
 
-/** What a whole question worked out by hand has beside it. */
-export type FullPrefs = Pick<SitePrefs, 'drawMode' | 'showPlan'>
+/** What a lesson has beside its question only for those who turn it on. */
+export type FullPrefs = Pick<SitePrefs, 'drawMode' | 'showPlan' | 'showHints'>
 
 export const PREFS_STORAGE_KEY = 'syntax.site.prefs.v1'
 export const SOUND_STORAGE_KEY = 'syntax.site.sound.v1'
@@ -46,6 +48,7 @@ export const DEFAULT_SITE_PREFS: SitePrefs = {
   questionSide: DEFAULT_QUESTION_SIDE,
   drawMode: false,
   showPlan: false,
+  showHints: false,
 }
 
 /** A Sema look saved as a name. Which names Sema knows is checked where Sema is drawn (semaDrawn.tsx). */
@@ -87,6 +90,7 @@ function normalizePrefs(raw: unknown): SitePrefs {
     questionSide,
     drawMode: rec.drawMode === true,
     showPlan: rec.showPlan === true,
+    showHints: rec.showHints === true,
   }
 }
 
@@ -141,7 +145,8 @@ export function isAtDefaultSettings(input: {
     input.prefs.semaExpression === DEFAULT_SEMA_EXPRESSION &&
     input.prefs.questionSide === DEFAULT_QUESTION_SIDE &&
     !input.prefs.drawMode &&
-    !input.prefs.showPlan
+    !input.prefs.showPlan &&
+    !input.prefs.showHints
   )
 }
 
