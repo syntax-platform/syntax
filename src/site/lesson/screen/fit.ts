@@ -291,7 +291,8 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
       tell()
     }
     refit.current = fit
-    fit()
+    // Before the page is painted, but after its long answers have been cut (LongAnswers), which is another drawing.
+    queueMicrotask(() => { if (page.isConnected && !width) fit() })
     // Fonts, figures and code arrive late. Once anything is touched, the button too, the page keeps its sizes.
     const late = new ResizeObserver(fit)
     for (const part of page.querySelectorAll('.sx-lesson-page > *, .sx-lesson-page > * > *')) late.observe(part)
@@ -304,6 +305,7 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
     window.addEventListener('resize', turned)
     // A page made ready for a window that has changed since is fitted once more.
     again.current = () => {
+      if (!width) return
       if (window.innerWidth !== width || frame.offsetHeight !== height) fit()
       else tell()
     }
