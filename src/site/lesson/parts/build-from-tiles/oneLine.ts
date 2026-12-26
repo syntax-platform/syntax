@@ -9,7 +9,13 @@ function keepOnOneLine(line: HTMLElement): void {
   // Worked out under each other, it has its rows already.
   if (line.hasAttribute('data-finds')) return
   // Read first: laid out on one row, a line that is too long pushes its own card wider.
+  // Beside a figure the card is only as wide as its line, so it is asked how wide it may be.
+  const board = line.closest<HTMLElement>('.sx-tiles-board')
+  if (board) board.style.justifySelf = 'stretch'
   const card = line.clientWidth
+  if (board) board.style.justifySelf = ''
+  /** Its pieces are the same size in the tray, so all of them are told. */
+  const all = line.closest<HTMLElement>('.sx-tiles') ?? line
   const fits = () => {
     const { paddingLeft, paddingRight } = getComputedStyle(line)
     const steps = [...line.querySelectorAll<HTMLElement>(':scope > .sx-tiles-step')]
@@ -20,7 +26,7 @@ function keepOnOneLine(line: HTMLElement): void {
   if (!fits()) {
     line.setAttribute('data-close', '')
     const size = SMALLER.find(one => {
-      line.style.setProperty('--smaller', String(one))
+      all.style.setProperty('--smaller', String(one))
       return fits()
     })
     if (!size) line.removeAttribute('data-close')

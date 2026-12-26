@@ -46,6 +46,8 @@ function watch(event: ReactPointerEvent<HTMLElement | SVGElement>, on: DragHandl
   let scroller: HTMLElement | null = null
   let box: DOMRect | null = null
   let scrollFrom = 0
+  /** How far the page scrolled before anything was lifted. What is carried under its end must not make it longer. */
+  let scrollMost = 0
 
   const step = () => {
     frame = 0
@@ -55,7 +57,7 @@ function watch(event: ReactPointerEvent<HTMLElement | SVGElement>, on: DragHandl
       if (y < box.top + EDGE) speed = -Math.min(1, (box.top + EDGE - y) / EDGE) * 12
       else if (y > box.bottom - EDGE) speed = Math.min(1, (y - box.bottom + EDGE) / EDGE) * 12
       const before = scroller.scrollTop
-      if (speed) scroller.scrollTop = before + speed
+      if (speed) scroller.scrollTop = Math.min(scrollMost, before + speed)
       if (scroller.scrollTop === before) speed = 0
     }
     on.move(x, y, scroller ? scroller.scrollTop - scrollFrom : 0)
@@ -66,13 +68,15 @@ function watch(event: ReactPointerEvent<HTMLElement | SVGElement>, on: DragHandl
     scroller = scrollerOf(held)
     box = scroller?.getBoundingClientRect() ?? null
     scrollFrom = scroller?.scrollTop ?? 0
+    scrollMost = scroller ? scroller.scrollHeight - scroller.clientHeight : 0
     try { held.setPointerCapture(pointerId) } catch { /* A pointer that is already gone cannot be held. */ }
-    letsGo = onEscape(() => finish(false))
+    letsGo = onEscape(() => finish(false, true))
     on.lift(startX, startY)
   }
   const timer = waits ? window.setTimeout(() => { if (!over) lift() }, REST) : 0
 
-  const finish = (dropped: boolean) => {
+  /** `down`: the drag was called off and the button is still held. */
+  const finish = (dropped: boolean, down = false) => {
     if (over) return
     if (lifted && dropped && frame) { cancelAnimationFrame(frame); step() }
     over = true
@@ -85,7 +89,15 @@ function watch(event: ReactPointerEvent<HTMLElement | SVGElement>, on: DragHandl
     // The click a mouse sends after a drop belongs to the drop. A finger sends none, so this never waits for one.
     const swallow = (click: Event) => { click.preventDefault(); click.stopPropagation() }
     window.addEventListener('click', swallow, true)
-    window.setTimeout(() => window.removeEventListener('click', swallow, true), 40)
+    const stop = () => window.removeEventListener('click', swallow, true)
+    const letGo = () => {
+      window.removeEventListener('pointerdown', stop, true)
+      window.setTimeout(stop, 40)
+    }
+    if (down) {
+      window.addEventListener('pointerup', letGo, { capture: true, once: true })
+      window.addEventListener('pointerdown', stop, { capture: true, once: true })
+    } else letGo()
     on.end(dropped)
   }
 

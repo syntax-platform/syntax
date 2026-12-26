@@ -3,18 +3,32 @@
 .sx-gaps { max-width: var(--lesson-w, 540px); margin: 0 auto; container-type: inline-size; }
 .sx-gaps > .sx-question { margin-bottom: var(--lesson-between); }
 .sx-gaps > :is(.sx-page-view, .sx-page-read) { margin-bottom: var(--lesson-after); }
-.sx-gaps .sx-tiles { gap: 20px; }
-.sx-gaps .sx-space { vertical-align: middle; margin: 4px 3px; }
+.sx-gaps:where([data-code]) .sx-tiles { gap: 20px; }
+.sx-gaps .sx-space { vertical-align: middle; }
+.sx-gaps:where([data-code]) .sx-space { margin: 4px 3px; }
 .sx-gaps .sx-space-room { min-width: 0; }
-.sx-gaps .sx-space .sx-tile-face { min-width: 44px; height: 42px; padding: 0 10px; border-bottom-width: 4px; }
-/* The sentence stands in a card, and its words lie in a tray of the same width under it. */
-.sx-gaps:not([data-code]) .sx-tiles { --tile: 38px; gap: var(--lesson-between); }
-.sx-gaps-text { box-sizing: border-box; margin: 0; padding: 14px 16px; border: 2px solid var(--edge); border-radius: 12px; font-size: var(--story, 18px); line-height: 46px; text-wrap: pretty; white-space: pre-wrap; overflow-wrap: break-word; }
+.sx-gaps:where([data-code]) .sx-space .sx-tile-face { min-width: 44px; height: 42px; padding: 0 10px; border-bottom-width: 4px; }
 .sx-gap-held { white-space: nowrap; }
-.sx-gaps:not([data-code]) .sx-tile-face, .sx-gaps:not([data-code]) .sx-space .sx-tile-face { min-width: 44px; height: var(--tile); padding: 0 11px; border-bottom-width: 4px; border-radius: 7px; font-size: clamp(14px, calc((100cqw - 80px) / (var(--longest, 1) * 0.56)), var(--story, 18px)); font-weight: 500; }
-.sx-gaps:not([data-code]) :is(.sx-space, .sx-space::before, .sx-tile) { border-radius: 7px; }
-.sx-gaps:not([data-code]) .sx-space { margin: 0 2px; }
-@media (min-width: 640px) { .sx-gaps:not([data-code]) .sx-tiles { --tile: var(--lesson-gap-tile, 44px); } .sx-gaps-text { padding: 18px 22px; line-height: calc(var(--lesson-gap-tile, 44px) + 10px); } }
+
+/* The sentence is what the page is about, so it is as large as its question. A short one stands in the middle. A line is
+   as high as words are, and only one that has a gap in it is as high as a piece. */
+.sx-gaps:not([data-code]) .sx-tiles-solid {
+  --sentence: calc(21px - var(--tight, 0) * .4px); --tile: calc(44px - var(--tight, 0) * .2px); --least: 44px; --pad: 12px; --apart: calc(3px - var(--tight, 0) * .3px);
+  --letters: clamp(14px, calc((100cqw - 80px) / (var(--longest, 1) * 0.58)), var(--sentence));
+}
+/* A fraction or a root has 10 px free over and under it, and every piece of its page is as high. */
+.sx-gaps:not([data-code]) .sx-tiles-solid[data-tall] { --tile: calc(var(--sentence) * 1.5 + 25px); }
+.sx-gaps-text { margin: 0; padding: calc(14px - var(--tight, 0) * .7px) 16px; font-size: var(--sentence); line-height: calc(1.4 - var(--tight, 0) * .012); text-wrap: pretty; white-space: pre-wrap; overflow-wrap: break-word; }
+/* On a phone too small for the whole page, a short question stays in sight while the rest goes by under it. */
+@media (max-width: 639px) { .sx-gaps[data-keeps] > .sx-question { position: sticky; z-index: 2; top: 0; background: var(--sx-bg); } }
+.sx-gaps-text[data-short] { text-align: center; }
+.sx-gaps:not([data-code]) .sx-space { margin: var(--apart) 2px; }
+/* A sign stays off the words of its own piece and of the line over it. */
+.sx-gaps .sx-tiles-solid .sx-tile-sign { --size: 16px; top: -4px; right: -6px; width: var(--size); height: var(--size); box-shadow: 0 0 0 2px var(--board); }
+.sx-gaps .sx-tile-sign svg { width: 70%; height: 70%; }
+@media (min-width: 640px) { .sx-gaps:not([data-code]) .sx-tiles-solid { --sentence: 25px; --tile: 50px; --pad: 16px; --apart: 4px; } .sx-gaps .sx-tiles-solid .sx-tile-sign { --size: 20px; top: -5px; right: -7px; } .sx-gaps-text { padding: 26px 28px; } }
+@media (min-width: 1200px) and (min-height: 800px) { .sx-gaps:not([data-code]) .sx-tiles-solid { --sentence: 28px; } }
+
 /* Each gap has its own words, all in one place, and only those of the open gap are seen. */
 .sx-tiles-tray:has(> .sx-tiles-own) { display: grid; }
 .sx-tiles-own { grid-area: 1 / 1; visibility: hidden; text-wrap: balance; }
@@ -23,6 +37,7 @@
 @keyframes sx-words-open { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .sx-tiles-own[data-open] { animation: none; } }
 /* The open gap is marked too when it holds a word. */
+.sx-tiles-solid .sx-space[data-next][data-holds] { outline: 3px solid color-mix(in srgb, var(--on) 40%, transparent); outline-offset: 2px; }
 .sx-space[data-next][data-holds] > .sx-tile-face[data-live] { border-color: var(--ring); }
 /* In code: the program and the keys that fill it are one thing, dark in both themes, as the console is. */
 .sx-gaps[data-code] .sx-tiles { gap: 0; border-radius: 8px; overflow: hidden; --sx-bg: #07090d; --ink: #f2f5fb; --ink-3: #b3bac7; --edge: #3f6bff; --ring: #b9c9ff; --sx-pick-tint: #1c2f78; --step-1: #0c1330; --step-2: #17204a; --sx-tile-face: #0c1330; }

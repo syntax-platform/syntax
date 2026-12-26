@@ -217,6 +217,15 @@
 .sx-plot[data-figure] .sx-plot-canvas[data-held] .sx-plot-grid { opacity: 1; }
 .sx-plot[data-met] .sx-plot-hand { --line: var(--sx-right-line); }
 
+/* The first line that is typed comes in, and the next ones are the same line turning. */
+.sx-plot-line[data-typed] { animation: sx-plot-in 140ms ease-out; }
+/* What is typed is drawn in blue, over the rest, and once it is checked in the colour of how it stands. */
+.sx-plot .sx-plot-line[data-typed][data-typed][data-typed] { stroke-width: 5; }
+.sx-plot[data-pale] .sx-plot-line[data-typed] { opacity: 0.4; }
+.sx-plot[data-live]:not([data-judged]) .sx-plot-labels text[data-typed][data-typed] { fill: var(--plot-one); }
+.sx-plot[data-judged='again'] .sx-plot-line[data-typed][data-typed][data-typed] { --line: var(--draw-again); }
+.sx-plot[data-judged='right'] .sx-plot-line[data-typed][data-typed][data-typed] { --line: var(--sx-right-line); }
+
 /* The sliders (core/slider.css) carry the same handle as the plane. */
 .sx-plot-sliders { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 36px; width: 100%; align-self: center; }
 
@@ -227,11 +236,11 @@
 
 /* A figure and what is asked of it are one group: the words, a gap and the figure, in the middle of the page both ways. */
 @media (min-width: 1000px) and (min-height: 501px) {
-  .sx-lesson .sx-lesson-column.sx-lesson-column.sx-lesson-column:where(:not([data-side='top'])):has(.sx-plot[data-figure]) { --beside: 400px; --lesson-aside: 64px; max-width: 1064px; }
-  .sx-lesson-page .sx-lesson-group.sx-lesson-group:has(> .sx-lesson-view .sx-plot[data-figure]) { grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr); }
-  .sx-lesson-group:has(> .sx-lesson-view .sx-plot[data-figure]) > .sx-question { grid-row: 2; }
-  .sx-lesson-group:has(> .sx-lesson-view .sx-plot[data-figure]) > .sx-part { grid-row: 3; margin-top: 28px; }
-  .sx-lesson-page .sx-lesson-group.sx-lesson-group:has(.sx-plot[data-figure]) > .sx-lesson-view { grid-row: 1 / 5; }
+  .sx-lesson .sx-lesson-column.sx-lesson-column.sx-lesson-column:where(:not([data-side='top'])):has(.sx-plot:is([data-figure], [data-live])) { --beside: 400px; --lesson-aside: 64px; max-width: 1064px; }
+  .sx-lesson-page .sx-lesson-group.sx-lesson-group:has(> .sx-lesson-view .sx-plot:is([data-figure], [data-live])) { grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr); }
+  .sx-lesson-group:has(> .sx-lesson-view .sx-plot:is([data-figure], [data-live])) > .sx-question { grid-row: 2; }
+  .sx-lesson-group:has(> .sx-lesson-view .sx-plot:is([data-figure], [data-live])) > .sx-part { grid-row: 3; margin-top: 28px; }
+  .sx-lesson-page .sx-lesson-group.sx-lesson-group:has(.sx-plot:is([data-figure], [data-live])) > .sx-lesson-view { grid-row: 1 / 5; }
 }
 
 /* A plane as tall as it is wide, or taller, stands beside its question, as every picture does (screen/lesson.css). */
@@ -253,8 +262,8 @@
 
 @media (max-width: 639px) {
   /* A figure is as tall as it is drawn, and what is asked follows right under it. */
-  .sx-plot-page .sx-plot[data-figure] > .sx-plot-figure.sx-lesson-view { max-height: calc((100vw - 78px) * var(--shape) + 90px); }
-  .sx-lesson-group > .sx-lesson-view:has(> .sx-plot-picture > .sx-plot[data-figure]) { max-height: calc((100vw - 78px) * var(--shape) + 60px); }
+  .sx-plot-page .sx-plot:is([data-figure], [data-live]) > .sx-plot-figure.sx-lesson-view { max-height: calc((100vw - 78px) * var(--shape) + 90px); }
+  .sx-lesson-group > .sx-lesson-view:has(> .sx-plot-picture > .sx-plot:is([data-figure], [data-live])) { max-height: calc((100vw - 78px) * var(--shape) + 60px); }
   /* The plane goes a little past the page's own sides, so it is as big as the phone allows. */
   .sx-plot-page .sx-plot-figure { width: calc(100% + 16px); height: var(--high, var(--lesson-graph)); margin-inline: -8px; }
   .sx-plot-caption { font-size: var(--words); }
@@ -288,7 +297,7 @@
   .sx-ratio-fraction { row-gap: 3px; }
   .sx-ratio-number { padding-block: 2px; }
   .sx-ratio-part small { font-size: 17px; }
-  .sx-plot-picture:has(> .sx-plot[data-figure]), .sx-lesson-view:has(> .sx-plot-picture > .sx-plot[data-figure]) { min-height: 120px; }
+  .sx-plot-picture:has(> .sx-plot:is([data-figure], [data-live])), .sx-lesson-view:has(> .sx-plot-picture > .sx-plot:is([data-figure], [data-live])) { min-height: 120px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

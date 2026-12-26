@@ -8,6 +8,8 @@ import { useReader } from '../code/CodeView'
 import { lettersIn, linesOf, type CodeLine } from '../code/lines'
 import { Cross, Tick } from '../core/Marks'
 import { lineOf } from '../core/AnswerTile'
+import { pieces, spoken } from '@syntax-platform/course/parts/core/text'
+import { isTall, LANDS, Piece } from '../core/Piece'
 import { Question } from '../core/Question'
 import { Rich } from '../core/Rich'
 import { useTiles } from '../core/useTiles'
@@ -16,6 +18,7 @@ import './fill-gaps.css'
 
 const CLOSES = /^[,.;:!?)\]”"'’]+/
 
+/** A tile of code. */
 const Face = ({ says, live }: { says: string; live?: boolean }) => <span className="sx-tile-face" data-live={live ? '' : undefined}>{says}</span>
 
 export function FillGapsPage({ page, context }: { page: PageDoc; context: PageContext }) {
@@ -25,14 +28,24 @@ export function FillGapsPage({ page, context }: { page: PageDoc; context: PageCo
   const id = useId()
   const tiles = useMemo(() => gapTiles(input), [input])
   const onlyFor = (id: string) => tiles.find(one => one.id === id)?.only
+  const tall = !input.language && tiles.some(tile => pieces(tile.says).some(piece => piece.kind === 'maths' && isTall(piece.body)))
   const longest = Math.max(...tiles.map(tile => lineOf(tile.says)))
+  /** The pieces of one hole are as wide as one another. One long word among short ones makes them no wider than a dozen letters. */
+  const wideOf = (only?: number) => {
+    const long = tiles.filter(tile => tile.only === only).map(tile => lineOf(tile.says))
+    const most = Math.max(...long)
+    return Math.min(...long) > most * .6 ? most : Math.min(12, most)
+  }
   const says = (tile: string | null) => tiles.find(one => one.id === tile)?.says ?? ''
   const wrong = evaluation === 'incorrect-retry' ? wrongGaps(input, spaces) : []
   const mark = evaluation === 'correct' ? 'right' : evaluation === 'revealed' ? 'answer' : wrong.length ? 'wrong' : 'none'
 
+  const lookOf = (at: number) => (mark === 'none' ? undefined : wrong.includes(at) ? 'again' : mark === 'answer' ? 'shown' : 'right')
+
   const { root, space, tray, carrying } = useTiles({
     spaces, tiles: tiles.map(tile => tile.id), onlyFor: input.instead ? onlyFor : undefined, once: true, locked: evaluation !== 'unsubmitted', judged: evaluation !== 'unsubmitted',
-    word: says, face: tile => <Face says={says(tile)} live />,
+    lands: input.language ? undefined : LANDS,
+    word: input.language ? says : tile => spoken(says(tile)), face: (tile, at) => input.language ? <Face says={says(tile)} live /> : <Piece live signed wide={wideOf(onlyFor(tile))} look={at === undefined ? undefined : lookOf(at) ?? 'picked'}><Rich text={says(tile)} /></Piece>,
     act: call => { context.act?.(call); context.cue?.('select') },
   })
 
@@ -40,25 +53,25 @@ export function FillGapsPage({ page, context }: { page: PageDoc; context: PageCo
 
   const gap = (at: number) => {
     const { button, live } = space(at)
-    const look = mark === 'none' ? undefined : wrong.includes(at) ? 'again' : mark === 'answer' ? 'shown' : 'right'
+    const look = lookOf(at)
     const said = look === 'again' ? ', not this one' : look ? ', right' : ''
     return (
-      <button key={`gap-${at}`} {...button} data-look={look} aria-label={button['aria-label'].replace('Space', 'Gap') + said}>
+      <button key={`gap-${at}`} {...button} data-look={look} style={{ '--turn': at } as CSSProperties} aria-label={button['aria-label'].replace('Space', 'Gap') + said}>
         {/* Every tile that may go here, unseen, in the same cell: a gap is as wide as the widest, so the text never shifts. */}
-        <span className="sx-space-room" aria-hidden="true">{tiles.filter(tile => (tile.only ?? at) === at).map(tile => <Face key={tile.id} says={tile.says} />)}</span>
+        <span className="sx-space-room" aria-hidden="true">{tiles.filter(tile => (tile.only ?? at) === at).map(tile => input.language ? <Face key={tile.id} says={tile.says} /> : <Piece key={tile.id} wide={wideOf(tile.only)}><Rich text={tile.says} /></Piece>)}</span>
         {live}
-        {look ? <span className="sx-gap-sign" aria-hidden="true">{look === 'again' ? <Cross /> : <Tick />}</span> : null}
+        {input.language && look ? <span className="sx-gap-sign" aria-hidden="true">{look === 'again' ? <Cross /> : <Tick />}</span> : null}
       </button>
     )
   }
 
   return (
-    <div className="sx-gaps" data-code={input.language ? '' : undefined} data-testid="page-fill-gaps">
+    <div className="sx-gaps" data-code={input.language ? '' : undefined} data-keeps={!input.language && input.prompt.length < 130 ? '' : undefined} data-testid="page-fill-gaps">
       <Question id={id} text={input.prompt} />
-      <div ref={root} className="sx-tiles sx-part" style={{ '--longest': longest } as CSSProperties} data-mark={mark} data-carrying={carrying} role="group" aria-labelledby={id}>
+      <div ref={root} className={`sx-tiles sx-part ${input.language ? '' : 'sx-tiles-solid'}`} style={{ '--longest': longest } as CSSProperties} data-mark={mark} data-tall={tall ? '' : undefined} data-carrying={carrying} role="group" aria-labelledby={id}>
       <p className="sx-page-said">{input.instead ? 'Each gap has words of its own. Press one to put it in, and the next gap opens. Press a gap to choose again.' : 'Press a tile to put it in the next open gap. Press a gap to choose it, or to take its tile out.'}</p>
       {input.language ? <Code input={input} gap={gap} wide={at => Math.max(...tiles.filter(tile => (tile.only ?? at) === at).map(tile => tile.says.length))} /> : (
-        <p className="sx-gaps-text">
+        <p className="sx-gaps-text sx-tiles-board" data-short={input.text.length < 90 ? '' : undefined}>
           {/* A comma or full stop stays with the gap before it, and never starts a line. */}
           {gapPieces(input.text).map((piece, i, all) => {
             const closes = i < spaces.length ? CLOSES.exec(all[i + 1]!)?.[0] : undefined
