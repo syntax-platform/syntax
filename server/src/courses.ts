@@ -11,7 +11,7 @@ import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackEr
 import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, kindInShort, listKinds, listOps, mixChoices, passagesInOps, readKind, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { pictureFor } from '@syntax-platform/course/pictures'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
-import { shownCodeProblemsApart, workCourseApart } from '@syntax-platform/course/work/apart'
+import { NOT_CHECKED, shownCodeProblemsApart, workCourseApart } from '@syntax-platform/course/work/apart'
 import { workEdits } from './workEdits.ts'
 import type { Db } from './db/index.ts'
 import { aiConnections, courseChanges, courseMembers, courses, oauthClients, runs } from './db/schema.ts'
@@ -233,6 +233,7 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
   if (!checked.ok) {
     const first = checked.problems[0]!
     log('warn', 'course.create_refused', { at: first.at, code: first.code, problems: checked.problems.length })
+    if (first.code === NOT_CHECKED) return { ...fail(422, `${first.message} ${first.fix}`), problems: checked.problems, next: 'Send it again in a minute, as it is.' }
     return { ...fail(422, `The course has a problem at ${first.at}: ${first.message}`), problems: checked.problems, ...(actor.kind === 'person' ? {} : { next: 'Nothing was saved. Fix every line above and send it again. For a long course, send only its first lesson now and add the others one at a time.' }) }
   }
   const now = new Date()

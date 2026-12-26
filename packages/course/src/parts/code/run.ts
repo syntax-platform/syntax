@@ -33,7 +33,7 @@ export interface RawTest {
 }
 
 /** What the harness answers. A program that was cut off has the tests it finished and `stopped.name` "TimeLimit". */
-export interface RawRun { printed: string[]; more: boolean; stopped: Stopped | null; tests: RawTest[] }
+export interface RawRun { printed: string[]; more: boolean; stopped: Stopped | null; tests: RawTest[]; /** What it drew, each as the address of a picture. */ pictures?: string[] }
 
 export interface CodeRun extends RawRun {
   /** The learner's part, exactly as it was when it ran. */

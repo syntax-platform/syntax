@@ -12,10 +12,10 @@ export const byThread = () => spent(process.threadCpuUsage?.() ?? process.cpuUsa
 export const byAll = () => spent(process.cpuUsage())
 
 /** Asked again and again as something runs: whether it has had its time. */
-export function limitOf(workMs: number, clockMs = CLOCK_MS, worked = byThread): () => boolean {
+export function limitOf(workMs: number, clockMs = CLOCK_MS, worked = byThread, now = Date.now): () => boolean {
   const work = worked() + workMs
-  const clock = Date.now() + clockMs
-  return () => Date.now() > clock || worked() > work
+  const clock = now() + clockMs
+  return () => now() > clock || worked() > work
 }
 
 /** How often a thread is asked for its work. */

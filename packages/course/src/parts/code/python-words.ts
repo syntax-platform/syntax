@@ -75,7 +75,15 @@ function syntax(lines: string[], line: number | null): string {
   return `Python cannot read line ${at}. Look there${at > 1 ? ', and on the line before,' : ''} for a missing bracket, quote or colon.`
 }
 
-export function pythonInWords({ name, message, line }: Stopped, source: string): string {
+/** Full Python's words for a mistake as the small one says it, so that each is explained in one place. */
+const asSmall = (message: string) => message
+  .replace(/^unsupported operand type\(s\) for (\S+?)=?: '(\w+)' and '(\w+)'.*/, (_, sign: string, one: string, other: string) => `unsupported types for __${named(sign)}__: '${one}', '${other}'`)
+  .replace(/^can only concatenate str \(not "(\w+)"\) to str$/, "unsupported types for __add__: 'str', '$1'")
+  .replace(/^'(\S+)' not supported between instances of '(\w+)' and '(\w+)'$/, (_, sign: string, one: string, other: string) => `unsupported types for __${named(sign)}__: '${one}', '${other}'`)
+const named = (sign: string) => Object.keys(SIGNS).find(name => SIGNS[name] === sign) ?? sign
+
+export function pythonInWords({ name, message: said, line }: Stopped, source: string): string {
+  const message = asSmall(said)
   const where = line ? ` on line ${line}` : ''
   const lines = source.trimEnd().split('\n')
   if (name === 'IndentationError') {
@@ -104,6 +112,8 @@ export function pythonInWords({ name, message, line }: Stopped, source: string):
     }
     const need = /takes (\d+) positional arguments? but (\d+)/.exec(message)
     if (need) return `The function called${where} takes ${need[1]} ${need[1] === '1' ? 'value' : 'values'} in its brackets, and it is given ${need[2]}.`
+    const left = /missing (\d+) required positional arguments?: (.+)/.exec(message)
+    if (left) return `The function called${where} still needs ${left[1] === '1' ? 'a value' : `${left[1]} values`} in its brackets: ${left[2]!.replace(/'(\w+)'/g, '`$1`')}.`
     const type = /'(\w+)' object|type '(\w+)'/.exec(message)?.slice(1).find(Boolean)
     if (/iterable/.test(message)) return `The loop${where} is given ${kind(type)}, and it needs something to go through${type === 'int' ? ', such as `range(5)`' : ''}.`
     if (/callable/.test(message)) return `Something${where} is used like a function, with brackets after it, and it is ${kind(type)}.`
@@ -112,6 +122,8 @@ export function pythonInWords({ name, message, line }: Stopped, source: string):
     return `A value${where} is of the wrong kind there. Python says: ${message}`
   }
   if (name === 'ValueError') {
+    const shapes = /could not be broadcast together with shapes (\(.*?\)) (\(.*?\))/.exec(message)
+    if (shapes) return `The two arrays${where} are not the same size: ${tick(shapes[1]!)} and ${tick(shapes[2]!)}. Give both as many numbers.`
     const given = /invalid literal for int\(\).*?: (.*)$/.exec(message)?.[1]
     if (given) return `\`int()\`${where} is given ${tick(given)}, which is not a whole number.`
     return `A value${where} is not one Python can use there. Python says: ${message}`
@@ -123,7 +135,7 @@ export function pythonInWords({ name, message, line }: Stopped, source: string):
   if (name === 'EOFError') return `The program asks a question${where}, and there is nobody left to answer. Ask only as often as the page says.`
   if (name === 'MemoryError') return `The program kept more and more until there was no room${where}. Look for a list or text that never stops growing.`
   if (name === 'RuntimeError' && /recursion/.test(message)) return `A function keeps calling itself${where} and never stops. Give it a case where it returns.`
-  if (name === 'ImportError') return `${tick(/'([^']+)'/.exec(message)?.[1] ?? 'That')}${where} cannot be brought in here. \`math\` and \`random\` can.`
+  if (name === 'ImportError' || name === 'ModuleNotFoundError') return `${tick(/'([^']+)'/.exec(message)?.[1] ?? 'That')}${where} cannot be brought in here. \`math\` and \`random\` can.`
   if (name === 'NotImplementedError') return `The small Python in Syntax cannot do that${where}. Find another way to write it.`
   return `The program stopped${where}. Python says: ${message || name}`
 }

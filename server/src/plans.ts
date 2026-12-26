@@ -156,7 +156,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     if (!saved.problems?.length) return saved
     // Where a problem is, as the one who wrote the lesson knows it.
     const problems = saved.problems.map(problem => ({ ...problem, at: here(problem.at) }))
-    if (problems.every(problem => (problem as { code?: string }).code === NOT_CHECKED)) return { ...saved, error: 'This lesson could not be checked just now. Try again.', problems, next: 'Nothing was saved. Send the whole lesson again, as it is.' }
+    if (problems.every(problem => (problem as { code?: string }).code === NOT_CHECKED)) return { ...saved, error: 'This lesson could not be checked just now. Try again in a minute.', problems, next: 'Nothing was saved. In a minute, send the whole lesson again, as it is.' }
     if (readable) await changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: { pages: lesson.pages as unknown as Record<string, unknown>[], words, refused: pagesNamed(problems) } } }))
     return { ...saved, problems, next: readable ? howToMend(problems) : 'Nothing was saved. Every page needs its "kind" and the fields of that kind. Send the whole lesson again.' }
   }
