@@ -1,10 +1,10 @@
 import { memo, useEffect, useId, useRef, useState } from 'react'
-import { Keyboard, MoreHorizontal, SquareFunction, RotateCcw, Volume2, VolumeX } from 'lucide-react'
+import { Keyboard, ListOrdered, MoreHorizontal, PencilLine, SquareFunction, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import { ConfirmDialog } from '../../ui/dialog'
 import { MenuItem, MenuPanel } from '../../ui/menu'
 import { Sheet } from '../../ui/sheet'
 import type { Sides } from './fit'
-import type { QuestionSide } from '../../settings/settingsModel'
+import type { FullPrefs, QuestionSide } from '../../settings/settingsModel'
 import { SideChoice } from './SideChoice'
 
 const KEYS: readonly [string, string][] = [
@@ -21,6 +21,8 @@ export interface LessonMenuProps {
   onQuestionSideChange?: (next: QuestionSide) => void
   /** What the page that is open can do with its question. It is worked out only when the menu opens. */
   askSides: () => Sides
+  /** What a whole question has beside it, or null where there is no room for paper. */
+  full?: { prefs: FullPrefs; onChange: (patch: Partial<FullPrefs>) => void } | null
   /** Nothing has been done yet, so there is nothing to start over. */
   fresh: boolean
   /** In a course that has a formula sheet: F opens it, and so does a row here where the bar has no room for its key. */
@@ -29,7 +31,7 @@ export interface LessonMenuProps {
 }
 
 /** The three dots: what a learner needs now and then. Leaving is the Close button's job, not a row here. */
-export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSideChange, askSides, fresh, formulas, onStartOver }: LessonMenuProps) {
+export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSideChange, askSides, full, fresh, formulas, onStartOver }: LessonMenuProps) {
   const [open, setOpen] = useState<'menu' | 'restart' | 'keys' | null>(null)
   const [sides, setSides] = useState<Sides>('none')
   const button = useRef<HTMLButtonElement>(null)
@@ -102,6 +104,16 @@ export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, que
         >
           Sounds
         </MenuItem>
+        {full ? (
+          <>
+            <MenuItem icon={<PencilLine size={16} strokeWidth={2} />} hint={full.prefs.drawMode ? 'On' : 'Off'} onSelect={() => { close(); full.onChange({ drawMode: !full.prefs.drawMode }) }} testId="lesson-menu-draw">
+              Draw Mode
+            </MenuItem>
+            <MenuItem icon={<ListOrdered size={16} strokeWidth={2} />} hint={full.prefs.showPlan ? 'On' : 'Off'} onSelect={() => { close(); full.onChange({ showPlan: !full.prefs.showPlan }) }} testId="lesson-menu-plan">
+              Show Plan
+            </MenuItem>
+          </>
+        ) : null}
         <SideChoice side={questionSide} sides={sides} onChange={next => onQuestionSideChange?.(next)} />
         <MenuItem icon={<RotateCcw size={16} strokeWidth={2} />} disabled={fresh} onSelect={() => setOpen('restart')} testId="lesson-menu-restart">
           Start Over

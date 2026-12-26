@@ -2,17 +2,17 @@
 import { useState } from 'react'
 
 export const SPLIT_KEY = 'syntax.workspace.split.v1'
-/** The code's part of the width, and the explaining's part of the height beside it. */
-export interface Split { code: number; words: number }
-export const USUAL: Split = { code: 56, words: 50 }
-export const LEAST: Split = { code: 36, words: 18 }
-export const MOST: Split = { code: 74, words: 76 }
+/** The code's part of the width, the explaining's part of the height beside it, and a question's part beside its paper. */
+export interface Split { code: number; words: number; question: number }
+export const USUAL: Split = { code: 56, words: 50, question: 42 }
+export const LEAST: Split = { code: 36, words: 18, question: 30 }
+export const MOST: Split = { code: 74, words: 76, question: 62 }
 
 function read(): Split {
   try {
-    const { code, words } = JSON.parse(localStorage.getItem(SPLIT_KEY) ?? '{}') as Partial<Split>
+    const { code, words, question } = JSON.parse(localStorage.getItem(SPLIT_KEY) ?? '{}') as Partial<Split>
     const within = (name: keyof Split, at: unknown) => (typeof at === 'number' && at >= LEAST[name] && at <= MOST[name] ? at : USUAL[name])
-    return { code: within('code', code), words: within('words', words) }
+    return { code: within('code', code), words: within('words', words), question: within('question', question) }
   } catch {
     return USUAL
   }

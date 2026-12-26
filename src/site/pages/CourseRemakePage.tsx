@@ -10,7 +10,7 @@ import { logInfo, logWarn } from '../core/log'
 import { StateBlock } from '../ui/state'
 import { lessonArrived } from '../shell/lessonArrival'
 import { NotHerePage } from './Placeholders'
-import type { QuestionSide } from '../settings/settingsModel'
+import type { FullPrefs, QuestionSide } from '../settings/settingsModel'
 
 export interface CourseNoticeAction {
   label: string
@@ -37,6 +37,8 @@ export interface CourseRemakePageProps {
   onSoundChange?: (next: boolean) => void
   questionSide?: QuestionSide
   onQuestionSideChange?: (next: QuestionSide) => void
+  fullPrefs?: FullPrefs
+  onFullPrefsChange?: (patch: Partial<FullPrefs>) => void
 }
 
 export function CourseRemakePage({
@@ -51,6 +53,8 @@ export function CourseRemakePage({
   onSoundChange,
   questionSide,
   onQuestionSideChange,
+  fullPrefs,
+  onFullPrefsChange,
 }: CourseRemakePageProps) {
   const matchedLesson = lessonId
     ? course?.lessons.find(item => item.id === lessonId) ?? null
@@ -217,6 +221,8 @@ export function CourseRemakePage({
         onSoundChange={onSoundChange}
         questionSide={questionSide}
         onQuestionSideChange={onQuestionSideChange}
+        fullPrefs={fullPrefs}
+        onFullPrefsChange={onFullPrefsChange}
         onNavigate={onNavigate}
         onClose={handleCloseLesson}
         closePath={libraryCoursePath}

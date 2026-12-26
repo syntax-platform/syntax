@@ -30,6 +30,8 @@ const SAVE: Record<SettingId, (to: unknown) => boolean> = {
   sounds: to => writeSoundPreference(to === true),
   introOnOpen: to => writeIntroOnOpen(to === true),
   questionSide: inPrefs('questionSide'),
+  drawMode: inPrefs('drawMode'),
+  showPlan: inPrefs('showPlan'),
   logoClickTarget: inPrefs('logoClickTarget'),
 }
 

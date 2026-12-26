@@ -14,6 +14,7 @@ import {
   writeSoundPreference,
 } from '../../settings/settingsModel'
 import { logInfo, logWarn } from '../log'
+import { forgetPapers } from '../storage/papers'
 import { UNSENT_WORK, storedKeysOf } from '../storage/saved'
 import { holdsUnsentWork } from '../sync/accountSync'
 import { CLOUD_SYNC_APPLIED_EVENT, DEVICE_OWNER_KEY, readDeviceOwner, setPreferencesUpdatedAt } from '../sync/syncState'
@@ -32,6 +33,7 @@ export function clearAllLocalAccountData(): void {
   } catch {
     // Site data is blocked: there is nothing saved to remove.
   }
+  void forgetPapers()
   // Last, because these tell the open screens to read again.
   clearAllDeviceCoursesAndProgress()
   window.dispatchEvent(new CustomEvent(CLOUD_SYNC_APPLIED_EVENT))

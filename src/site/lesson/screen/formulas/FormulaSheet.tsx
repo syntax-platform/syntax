@@ -62,25 +62,28 @@ function Formulas({ names, title }: { names: readonly FormulaName[]; title?: str
 
 const TABS = [{ value: 'formulas', label: 'Formulas' }, { value: 'plans', label: 'Plans' }] as const
 
-export const FormulaSheet = memo(function FormulaSheet({ sheet, open, onClose }: { sheet: Sheets; open: boolean; onClose: () => void }) {
+/** What stands on it, for whatever holds it. */
+export function FormulaCards({ sheet }: { sheet: Sheets }) {
   const [tab, setTab] = useState<(typeof TABS)[number]['value']>('formulas')
   const { here, others, plans } = sheet
   return (
-    <Sheet open={open} onClose={onClose} title="Formulas" aside testId="lesson-formulas-sheet">
-      <div className="sx-formulas">
-        <CapsuleControl ariaLabel="Formulas or plans" value={tab} onChange={setTab} choices={TABS} />
-        {tab === 'formulas' ? (
-          <>
-            <Formulas names={here} title={others.length ? 'This Lesson' : undefined} />
-            <Formulas names={others} title={here.length ? 'The Rest of the Course' : undefined} />
-          </>
-        ) : plans.map(({ lesson, lines }, i) => (
-          <section key={i} className="sx-formulas-plan">
-            {plans[i - 1]?.lesson === lesson ? null : <h3 className="sx-formulas-part">{lesson}</h3>}
-            <ol>{lines.map((line, k) => <li key={k}><b aria-hidden="true">{k + 1}</b><span><Rich text={line} /></span></li>)}</ol>
-          </section>
-        ))}
-      </div>
-    </Sheet>
+    <div className="sx-formulas">
+      <CapsuleControl ariaLabel="Formulas or plans" value={tab} onChange={setTab} choices={TABS} />
+      {tab === 'formulas' ? (
+        <>
+          <Formulas names={here} title={others.length ? 'This Lesson' : undefined} />
+          <Formulas names={others} title={here.length ? 'The Rest of the Course' : undefined} />
+        </>
+      ) : plans.map(({ lesson, lines }, i) => (
+        <section key={i} className="sx-formulas-plan">
+          {plans[i - 1]?.lesson === lesson ? null : <h3 className="sx-formulas-part">{lesson}</h3>}
+          <ol>{lines.map((line, k) => <li key={k}><b aria-hidden="true">{k + 1}</b><span><Rich text={line} /></span></li>)}</ol>
+        </section>
+      ))}
+    </div>
   )
+}
+
+export const FormulaSheet = memo(function FormulaSheet({ sheet, open, onClose }: { sheet: Sheets; open: boolean; onClose: () => void }) {
+  return <Sheet open={open} onClose={onClose} title="Formulas" aside testId="lesson-formulas-sheet"><FormulaCards sheet={sheet} /></Sheet>
 })

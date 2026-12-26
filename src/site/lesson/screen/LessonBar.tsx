@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Lightbulb, SquareFunction } from 'lucide-react'
+import { Lightbulb, PencilLine, SquareFunction } from 'lucide-react'
 import type { LessonReading } from '@syntax-platform/course'
 import { BackDrawing } from '../../shell/BackArrow'
 import { Steps } from './Steps'
@@ -12,12 +12,14 @@ export interface LessonBarProps {
   hint: { open: boolean; onToggle: () => void } | null
   /** Null in a course without problems, and where the bar is too narrow for it: it is a row of the menu there. */
   formulas: { open: boolean; onOpen: () => void } | null
+  /** Opens the paper and closes it. Null where nothing is worked on paper, and until Draw Mode is on. */
+  draw?: { open: boolean; onToggle: () => void } | null
   menu: ReactNode
 }
 
-export function LessonBar({ reading, closeHref, onClose, hint, formulas, menu }: LessonBarProps) {
+export function LessonBar({ reading, closeHref, onClose, hint, formulas, draw, menu }: LessonBarProps) {
   return (
-    <header className="sx-lesson-bar" data-tools={formulas ? 'many' : undefined}>
+    <header className="sx-lesson-bar" data-tools={formulas || draw ? 'many' : undefined}>
       <div className="sx-lesson-side">
         <a
           href={closeHref}
@@ -43,6 +45,11 @@ export function LessonBar({ reading, closeHref, onClose, hint, formulas, menu }:
         {formulas ? (
           <button type="button" className="sx-key-tool" aria-label="Formulas" title="Formulas (F)" aria-haspopup="dialog" aria-expanded={formulas.open} data-testid="lesson-formulas" onClick={formulas.onOpen}>
             <span><SquareFunction strokeWidth={2.2} aria-hidden="true" /><span className="sx-lesson-word">Formulas</span></span>
+          </button>
+        ) : null}
+        {draw ? (
+          <button type="button" className="sx-key-tool" aria-label="Draw" aria-pressed={draw.open} data-testid="lesson-draw" onClick={draw.onToggle}>
+            <span><PencilLine strokeWidth={2.2} aria-hidden="true" /><span className="sx-lesson-word">Draw</span></span>
           </button>
         ) : null}
         {menu}
