@@ -4,6 +4,7 @@
 // handled (--over-group), and a short page is set a step larger (data-roomy).
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Stand } from './LessonStage'
+import type { QuestionSide } from '../../settings/settingsModel'
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import { coverable, OVER_WITH, USED } from './moves'
 
@@ -92,7 +93,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   /** One that takes the height it is given. A line that lies has its own. */
   const view = seen?.dataset.low === 'lies' ? null : seen
   /** On a phone a picture gets the place of the reply, which lies over the used keys under it. */
-  const used = phone && (seen || column.querySelector('.sx-page-read, .sx-code-edit, .sx-order > .sx-code-room')) ? column.querySelector<HTMLElement>(USED) : null
+  const used = phone && (seen || column.querySelector('.sx-page-read, .sx-code-edit, .sx-order > .sx-code-room, .sx-clues')) ? column.querySelector<HTMLElement>(USED) : null
   const leftNow = () => Math.min(whole, roomNow() + (used ? coverable(used) : 0)) - column.offsetHeight
   const leftAt = (step: number) => {
     style.setProperty('--fit', String(Math.max(0, step)))
@@ -150,8 +151,8 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     column.setAttribute('data-roomy', '')
     if (leftNow() < 0) column.removeAttribute('data-roomy')
   }
-  const works = column.hasAttribute('data-left') && column.querySelector('.sx-see, .sx-gates-page')
-  const free = asked && !works && sideBySide(column, asked) ? 0 : Math.min((whole - column.offsetHeight) * (column.querySelector('[data-placed]') ? HALF : OVER), roomNow() - column.offsetHeight)
+  const works = beside && column.hasAttribute('data-side') && column.querySelector('.sx-see, .sx-gates-page, .sx-clues')
+  const free = asked && !works && sideBySide(column, asked) ? 0 : Math.min((whole - column.offsetHeight) * (column.querySelector('[data-placed], .sx-clues') ? HALF : OVER), roomNow() - column.offsetHeight)
   if (free > 0) style.setProperty('--over-group', `${Math.floor(free)}px`)
   // Code that is written grows as far as the page has room for, and then scrolls in its box.
   const code = phone ? column.querySelector<HTMLElement>('.sx-code-edit > :first-child') : null
@@ -171,53 +172,68 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   return { more: words(reply.more, over), ended: words(reply.ended, over + (done?.offsetHeight ?? 0)) }
 }
 
-/** Whether the page being read can have its question at the left of a picture or of what is worked on, and if not, why. */
-export type Sides = 'free' | 'narrow' | 'code' | 'already' | 'none'
+/** What the page being read can do with its question: stand at every side of its picture, at each but on top of it, or why
+ *  it stays where it is. */
+export type Sides = 'all' | 'beside' | 'narrow' | 'code' | 'already' | 'none'
 
 /** A picture, or what is a picture itself: a graph, a circuit, a scene. */
-const PICTURE = '.sx-lesson-view:not([data-low=\'lies\']), .sx-gates, .sx-see-stage, .sx-see-one, .sx-circuit, .sx-scene'
+const PICTURE = '.sx-lesson-view:not([data-low=\'lies\']), .sx-gates, .sx-see-stage, .sx-see-one, .sx-circuit, .sx-scene, .sx-clues > .sx-tiles'
 /** The owner reads code at the left, so it never changes its side. */
 const CODE = '.sx-page-read, .sx-page-figure, .sx-run, .sx-console, .sx-gaps[data-code], .sx-order[data-code], [data-kind=\'read-code\'], .sx-prog-page, .sx-work'
 /** Pages that have their question at the left of the work on every wide screen. */
-const HAVE_IT = '.sx-clues, .sx-code-write'
+const HAVE_IT = '.sx-code-write'
+/** A board of pieces takes the width it is given, and only its pieces must stay as large as they are. */
+const FLOWS = '.sx-clues > .sx-tiles'
 
-/** Fits the page with its question on the side that is asked for. A page that is one column without it gets a second one
- *  only where its picture and its answers stay as large as they are. */
-function fitSides(stage: HTMLElement, column: HTMLElement, left: boolean): { said: Said | null; sides: Sides } {
-  column.removeAttribute('data-left')
+/** Fits the page with its question on the side that is asked for. A page that is one column by itself gets a second one only
+ *  where its picture and its answers stay as large as they are, and one that is two goes under its question only where all
+ *  of it fits with a picture that is still large enough to be the question. */
+function fitSides(stage: HTMLElement, column: HTMLElement, side: QuestionSide): { said: Said | null; sides: Sides } {
+  const as = (to: QuestionSide | null, beside = false) => {
+    if (to) column.setAttribute('data-side', to)
+    else column.removeAttribute('data-side')
+    return fitPage(stage, column, beside)
+  }
   column.style.removeProperty('--today')
-  const said = fitPage(stage, column)
+  const said = as(null)
   const wide = matchMedia(WIDE).matches
   if (column.querySelector(HAVE_IT)) return { said, sides: wide ? 'already' : 'narrow' }
   const picture = column.querySelector<HTMLElement>(PICTURE), asked = column.querySelector<HTMLElement>('.sx-question')
   const code = column.querySelector(CODE) !== null
   if (!wide) return { said, sides: 'narrow' }
   if (code || !picture || !asked || stage.hasAttribute('data-beside')) return { said, sides: code ? 'code' : 'none' }
-  const today = { width: picture.offsetWidth, height: picture.offsetHeight, fit: column.style.getPropertyValue('--fit') }
-  const already = picture.getBoundingClientRect().right <= asked.getBoundingClientRect().left
-  if (!already) {
+  const fit = () => Number(column.style.getPropertyValue('--fit'))
+  const today = { width: picture.offsetWidth, height: picture.offsetHeight, fit: fit() }
+  if (picture.getBoundingClientRect().right <= asked.getBoundingClientRect().left) {
+    const over = as('top')
+    const sides = !column.hasAttribute('data-beside') && stage.scrollHeight <= stage.clientHeight && picture.offsetHeight >= LEAST_PICTURE && fit() >= today.fit ? 'all' : 'beside'
+    if (side === 'top' && sides === 'all') return { said: over, sides }
+    return { said: as(side === 'left' ? 'left' : null), sides }
+  }
+  const flows = picture.matches(FLOWS)
+  /** Over the board it would have to scroll, so its question stays beside it. */
+  const tooTall = flows && column.offsetHeight > stage.clientHeight - padded(stage)
+  if (!flows) {
     const sizes = getComputedStyle(column)
     const needs = today.width + parseFloat(sizes.getPropertyValue('--beside')) + parseFloat(sizes.getPropertyValue('--lesson-aside'))
     if (needs > column.parentElement!.clientWidth - paddedAcross(stage)) return { said, sides: 'narrow' }
     column.style.setProperty('--today', `${today.width}px`)
-  } else if (!left) return { said, sides: 'free' }
-  column.setAttribute('data-left', '')
-  const now = fitPage(stage, column, !already)
-  const keeps = already || (picture.offsetWidth >= today.width - 1 && picture.offsetHeight >= today.height - 1 && Number(column.style.getPropertyValue('--fit')) >= Number(today.fit))
-  if (keeps && left) return { said: now, sides: 'free' }
-  column.removeAttribute('data-left')
+  }
+  const beside = as(side === 'right' ? 'right' : 'left', true)
+  const keeps = (flows || (picture.offsetWidth >= today.width - 1 && picture.offsetHeight >= today.height - 1)) && fit() >= today.fit
+  if (keeps && (side !== 'top' || tooTall)) return { said: beside, sides: tooTall ? 'beside' : 'all' }
   column.style.removeProperty('--today')
-  return { said: fitPage(stage, column), sides: keeps ? 'free' : 'narrow' }
+  return { said: as(null), sides: keeps ? 'all' : 'narrow' }
 }
 
-/** Fits a page for as long as it stands. `left` is Question on the Left, and `onSides` hears whether the page being read can
- *  have it. */
-export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefObject<HTMLElement | null>, stand: Stand, left = false, onSides?: (sides: Sides) => void): void {
+/** Fits a page for as long as it stands. `side` is where its question is wanted, and `onSides` hears what the page being
+ *  read can do. */
+export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefObject<HTMLElement | null>, stand: Stand, side: QuestionSide = 'top', onSides?: (sides: Sides) => void): void {
   const now = useRef(stand)
   now.current = stand
   const again = useRef<(() => void) | null>(null)
   const refit = useRef<(() => void) | null>(null)
-  const wants = useRef(left)
+  const wants = useRef(side)
   const hear = useRef(onSides)
   hear.current = onSides
   useLayoutEffect(() => {
@@ -271,11 +287,11 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
   useLayoutEffect(() => { if (stand === 'here') again.current?.() }, [stand])
   // The page stays as it is: only its sides are changed, so what is typed, chosen and focused is still there.
   useLayoutEffect(() => {
-    if (wants.current === left) return
-    wants.current = left
+    if (wants.current === side) return
+    wants.current = side
     const page = column.current
-    const before = page?.hasAttribute('data-left')
+    const before = page?.dataset.side
     refit.current?.()
-    if (page && now.current === 'here' && page.hasAttribute('data-left') !== before && !prefersReducedMotion()) page.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' })
-  }, [left, column])
+    if (page && now.current === 'here' && page.dataset.side !== before && !prefersReducedMotion()) page.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' })
+  }, [side, column])
 }

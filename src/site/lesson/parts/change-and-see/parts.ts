@@ -1,6 +1,6 @@
 // What a number is made of, and which control each part belongs to. It is found by turning the controls on one after the
 // other, from nothing: what the number grows by is that control's part. So it holds for any formula, however it is written.
-import { kindOfControl, labelOf, resultsAt, spanOf, stopsOfControl, type ChangeAndSeeInput, type Setting } from '@syntax-platform/course'
+import { kindOfControl, labelOf, resultsAt, sayValue, spanOf, stopsOfControl, type ChangeAndSeeInput, type Setting } from '@syntax-platform/course'
 
 export interface Part {
   /** The control it belongs to, by place, or null for what is always there. */
@@ -80,6 +80,8 @@ export interface Balls {
   won: { of: number | null; label: string }
   others: { of: number | null; label: string }[]
   most: number
+  /** The most letters the fraction and its value ever have, so that they are written in one size. */
+  letters: number
   /** How many of each there are now: the winning ones first. */
   count(setting: Setting): number[]
 }
@@ -103,6 +105,7 @@ function findBalls(input: ChangeAndSeeInput): Balls | null {
   const per = played.unit === '%' ? 100 : 1
   const settings = [...spread(input)]
   const chances = settings.map(setting => Number(resultsAt(input, setting)[played.name]) / per)
+  const written = Math.max(...settings.map(setting => sayValue(resultsAt(input, setting)[played.name]!, played.unit).length))
   const counts = input.controls.flatMap((control, i) => (kindOfControl(control) === 'number' && stopsOfControl(control).every(stop => Number(stop) >= 0 && whole(Number(stop))) ? [i] : []))
   const at = (setting: Setting, i: number) => Number(setting[input.controls[i]!.name])
   const named = (i: number) => ({ of: i, label: labelOf(input.controls[i]!) })
@@ -121,13 +124,13 @@ function findBalls(input: ChangeAndSeeInput): Balls | null {
     const extra: number = more
     const most = [won, ...others].reduce((sum, i) => sum + topOf(i), extra)
     if (most > MOST_BALLS) continue
-    return { won: named(won), others: [...others.map(named), ...(extra ? [{ of: null, label: 'Others' }] : [])], most, count: setting => [at(setting, won), ...others.map(i => at(setting, i)), ...(extra ? [extra] : [])] }
+    return { won: named(won), others: [...others.map(named), ...(extra ? [{ of: null, label: 'Others' }] : [])], most, letters: String(most).length + written, count: setting => [at(setting, won), ...others.map(i => at(setting, i)), ...(extra ? [extra] : [])] }
   }
   const all = DRAWN_FROM.find(many => chances.every(one => whole(one * many)))
   if (!all) return null
   const own = input.controls.length === 1 ? 0 : null
   // Only a slider that counts them says what they are: "were winning tickets", and never "were chance".
-  return { won: { of: own, label: own === 0 && !input.controls[0]!.unit ? labelOf(input.controls[0]!) : '' }, others: [{ of: null, label: 'Others' }], most: all, count: setting => {
+  return { won: { of: own, label: own === 0 && !input.controls[0]!.unit ? labelOf(input.controls[0]!) : '' }, others: [{ of: null, label: 'Others' }], most: all, letters: String(all).length + written, count: setting => {
     const red = Math.round((Number(resultsAt(input, setting)[played.name]) / per) * all)
     return [red, all - red]
   } }

@@ -50,13 +50,20 @@ export function startAfresh(parts: readonly HTMLElement[]): void {
 
 /**
  * Keeps something out of sight laid out: now, and again in a quiet moment after anything in it has changed, such as a list
- * that came later. Otherwise the press that shows it would do that work.
+ * that came later. Otherwise the press that shows it would do that work. Each of its `parts` has a quiet moment of its own,
+ * so a press that comes in between waits for one of them at most.
  */
-export function keepLaidOut(root: HTMLElement, lay: () => void, turn?: Parameters<typeof whenIdle>[1]): () => void {
-  let off = whenIdle(lay, turn)
+export function keepLaidOut(root: HTMLElement, parts: () => readonly Element[], turn?: Parameters<typeof whenIdle>[1], laid?: () => void): () => void {
+  const lay = (left?: readonly Element[]): (() => void) => whenIdle(() => {
+    const [part, ...rest] = left ?? parts()
+    void (part as HTMLElement | undefined)?.offsetHeight
+    if (rest.length) off = lay(rest)
+    else laid?.()
+  }, turn)
+  let off = lay()
   const changed = new MutationObserver(() => {
     off()
-    off = whenIdle(lay, turn)
+    off = lay()
   })
   changed.observe(root, { childList: true, characterData: true, attributes: true, subtree: true })
   return () => {
@@ -74,7 +81,7 @@ export function useAsleep(root: RefObject<HTMLElement | null>, asleep: boolean):
     const parts = [...root.current!.children] as HTMLElement[]
     if (laidOutIn.current && laidOutIn.current !== theme) startAfresh(parts)
     laidOutIn.current = theme
-    return keepLaidOut(root.current!, () => parts.forEach(part => void part.offsetHeight))
+    return keepLaidOut(root.current!, () => parts)
   }, [root, asleep, theme])
 }
 

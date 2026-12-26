@@ -1,7 +1,8 @@
-import { memo, useRef, type ReactNode } from 'react'
+import { memo, useEffect, useRef, type ReactNode } from 'react'
 import { NO_SUBTYPE, subtypeOf, typeOf } from '@syntax-platform/course'
 import { BadgeCheck, Check, ChevronDown } from 'lucide-react'
 import { byLine, getNextLessonForCourse } from '../courses'
+import { readPatternAhead } from '../course/coursePattern'
 import { CourseGround, courseColorVars, LessonSteps } from '../home/HomeDecor'
 import { LessonObject, LessonPicture } from '../pixelCards/LessonTile'
 import { useMadeAhead } from '../ui/ready'
@@ -54,6 +55,9 @@ export const CourseRow = memo(function CourseRow({ lesson, index, open, beside, 
   const unfolded = open && !beside
   const row = useRef<HTMLLIElement>(null)
   const made = useMadeAhead(row, unfolded, index, !beside) && !beside
+  useEffect(() => {
+    if (made) readPatternAhead(course.id)
+  }, [made, course.id])
   return (
     <li ref={row} className="sx-crow sx-course-colors" data-open={open || undefined} data-unfolded={unfolded || undefined} data-state={state} data-muted={course.disabled || undefined} data-just-added={justAdded || undefined} data-row={course.id} style={courseColorVars(course.hue)}>
       <button

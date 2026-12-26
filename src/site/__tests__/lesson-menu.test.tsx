@@ -1,23 +1,42 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { LessonMenu } from '../lesson/screen/LessonMenu'
 import type { Sides } from '../lesson/screen/fit'
+import type { QuestionSide } from '../settings/settingsModel'
 
-function openMenu(sides: Sides, questionLeft = true) {
-  const onQuestionLeftChange = vi.fn()
-  render(<LessonMenu soundOn questionLeft={questionLeft} onQuestionLeftChange={onQuestionLeftChange} sides={sides} fresh onStartOver={() => {}} />)
+function openMenu(sides: Sides, side: QuestionSide = 'left') {
+  const onQuestionSideChange = vi.fn()
+  render(<LessonMenu soundOn questionSide={side} onQuestionSideChange={onQuestionSideChange} sides={sides} fresh onStartOver={() => {}} />)
   fireEvent.click(screen.getByTestId('lesson-menu'))
-  return { row: screen.getByTestId('lesson-menu-left'), onQuestionLeftChange }
+  const [left, top, right] = ['On the Left', 'On Top', 'On the Right'].map(name => screen.getByRole<HTMLButtonElement>('menuitemradio', { name }))
+  return { left: left!, top: top!, right: right!, onQuestionSideChange }
 }
+const chosen = () => screen.getAllByRole('menuitemradio').filter(one => one.getAttribute('aria-checked') === 'true').map(one => one.textContent)
 
-describe('Question on the Left', () => {
-  afterEach(() => { vi.unstubAllGlobals() })
+describe('where the question stands', () => {
+  it('has three places, marks the one it is and turns to another with the menu still open', () => {
+    const { left, right, onQuestionSideChange } = openMenu('all')
+    expect(chosen()).toEqual(['On the Left'])
+    fireEvent.click(left)
+    expect(onQuestionSideChange).not.toHaveBeenCalled()
+    fireEvent.click(right)
+    expect(onQuestionSideChange).toHaveBeenCalledWith('right')
+    expect(screen.getByTestId('lesson-menu-side')).toBeTruthy()
+  })
 
-  it.each([[true, 'On'], [false, 'Off']])('says what it is and turns to the other', (now, word) => {
-    const { row, onQuestionLeftChange } = openMenu('free', now)
-    expect(row.textContent).toBe(`Question on the Left${word}`)
-    fireEvent.click(row)
-    expect(onQuestionLeftChange).toHaveBeenCalledWith(!now)
+  it('marks the right on a page that is never under its question', () => {
+    const { left, top, right } = openMenu('beside', 'top')
+    expect(chosen()).toEqual(['On the Right'])
+    expect([left, top, right].map(one => one.disabled)).toEqual([false, true, false])
+  })
+
+  it('is walked with the arrow keys, over the one that is quiet', () => {
+    const { left, right } = openMenu('beside')
+    left.focus()
+    fireEvent.keyDown(left, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(right)
+    fireEvent.keyDown(right, { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(left)
   })
 
   it.each<[Sides, string]>([
@@ -25,16 +44,11 @@ describe('Question on the Left', () => {
     ['code', 'Code Stays on the Left'],
     ['already', 'Already on the Left'],
     ['none', 'Not on This Page'],
-  ])('is grey and says why where it changes nothing (%s)', (sides, why) => {
-    const { row, onQuestionLeftChange } = openMenu(sides)
-    expect(row.hasAttribute('disabled')).toBe(true)
-    expect(row.textContent).toContain(why)
-    fireEvent.click(row)
-    expect(onQuestionLeftChange).not.toHaveBeenCalled()
-  })
-
-  it('has a short reason on a phone, so that the row stays on one line', () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 639px)', media: query, addEventListener() {}, removeEventListener() {} }))
-    expect(openMenu('narrow').row.textContent).toBe('Question on the LeftWide Screens')
+  ])('is quiet and says why where it changes nothing (%s)', (sides, why) => {
+    const { left, top, right, onQuestionSideChange } = openMenu(sides)
+    expect(screen.getByTestId('lesson-menu-side').textContent).toContain(why)
+    for (const one of [left, top, right]) fireEvent.click(one)
+    expect(chosen()).toEqual([])
+    expect(onQuestionSideChange).not.toHaveBeenCalled()
   })
 })

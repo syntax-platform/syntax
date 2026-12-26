@@ -105,7 +105,7 @@ export function Chance({ chance, balls, marks, rounds, there }: { chance: number
 export function Fraction({ balls, counts, says, label }: { balls: Balls; counts: readonly number[]; says: string; label: string }) {
   const all = counts.reduce((sum, many) => sum + many, 0)
   return (
-    <div className="sx-fraction" data-long={String(all).length + says.length > 6 || undefined}>
+    <div className="sx-fraction" data-long={balls.letters > 6 || undefined}>
       <p aria-hidden="true">
         <span className="sx-fraction-parts"><b {...colourOf(balls.won.label, balls.won.of)}>{counts[0]}</b><b>{all}</b></span>
         <span className="sx-fraction-same">{says}</span>
