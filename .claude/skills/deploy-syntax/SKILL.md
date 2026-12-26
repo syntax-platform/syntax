@@ -17,7 +17,7 @@ Every hosted deploy is a release made by `.github/workflows/release.yml`. Read [
 ## Rules
 
 1. **Shipping a change means merging it to `main`.** It is on Alpha within minutes, and on Beta the next morning.
-2. **Beta is what people use.** Push one sooner with `gh workflow run release.yml --ref main -f channel=beta` when the owner asks, or for a fix that cannot wait. If a Beta is bad, go back first and mend after: `gh workflow run back.yml --ref main`.
+2. **Beta is what people use.** Push one sooner with `gh workflow run release.yml --ref main -f channel=beta` when the owner asks, or for a fix that cannot wait. Add `-f everywhere=true` straight after a merge to send it to Alpha and Beta at the same time, for a change to how something looks or a small fix; it refuses a change to the database. If a Beta is bad, go back first and mend after: `gh workflow run back.yml --ref main`.
 3. **Never by hand:** `railway up`, `wrangler pages deploy`, a push to `stable`, a pushed `v*` tag, or opening Stable without the owner's yes. A server uploaded by hand answers `"commit": null` on `/health` and nobody can tell what it runs.
 4. **Never ship Dev markers.** `npm run build` with `VITE_SYNTAX_CHANNEL=beta` or `stable` runs `scripts/check-build.mjs`, which proves Dev's account and home are not in the bundle.
 

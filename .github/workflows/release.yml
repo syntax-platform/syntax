@@ -4,7 +4,8 @@ name: Release
 # - Alpha: every merge to main, on syntax-alpha.pages.dev with a server and data of its own. It is live before its tests end,
 #   and is published only when they pass and a robot has played it (scripts/play.mjs).
 # - Beta: once a day, or by hand. It ships the commit the newest published Alpha shipped. While Stable is closed it is
-#   also what app.syntax1.one and syntax1.one serve.
+#   also what app.syntax1.one and syntax1.one serve. With `everywhere` it ships the newest commit on main at the same time
+#   as its Alpha, with its tests beside it, and goes back by itself if they or the robot fail.
 # - Stable: by hand, and only while the repository variable STABLE_OPEN is true. It ships what the newest Beta shipped.
 # - Preview: a draft release from any branch that tests this workflow and deploys nothing.
 
@@ -30,6 +31,11 @@ on:
         description: "Stable only: its version, such as 1.0.0. Leave empty for the version the newest Beta previewed."
         required: false
         type: string
+      everywhere:
+        description: "Beta only: ship the newest commit on main now, at the same time as its Alpha. Not for a change to the database."
+        required: false
+        default: false
+        type: boolean
 
 # One release per channel at a time. A running release is never cancelled half way through a deploy;
 # of the merges waiting behind it, only the newest is released.
@@ -76,6 +82,7 @@ jobs:
           CHANNEL: ${{ inputs.channel }}
           VERSION: ${{ inputs.version }}
           STABLE_OPEN: ${{ vars.STABLE_OPEN }}
+          EVERYWHERE: ${{ inputs.everywhere }}
         run: node scripts/release.mjs resolve
       - name: Summary
         if: steps.plan.outputs.tag != ''
@@ -311,7 +318,8 @@ jobs:
     name: A robot plays it
     needs: [resolve, deploy_web]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # Its browsers once took nine minutes to arrive, and a Beta whose robot runs out of time is taken back.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with:
@@ -334,11 +342,11 @@ jobs:
           path: play-failed
           retention-days: 7
 
-  # Everybody has it already, and it does not work: give them the release before it again (back.yml).
+  # Everybody has it already, and it does not work or did not pass its tests: give them the release before it again (back.yml).
   back:
     name: Go back by itself
-    needs: [resolve, deploy_web, play]
-    if: ${{ !cancelled() && needs.play.result != 'success' && needs.resolve.outputs.previous_tag != '' && contains(fromJSON('["beta", "stable"]'), needs.resolve.outputs.channel) && needs.deploy_web.result != 'skipped' }}
+    needs: [resolve, test, test_server, deploy_web, play]
+    if: ${{ !cancelled() && (needs.play.result != 'success' || needs.test.result == 'failure' || needs.test_server.result == 'failure') && needs.resolve.outputs.previous_tag != '' && contains(fromJSON('["beta", "stable"]'), needs.resolve.outputs.channel) && needs.deploy_web.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
