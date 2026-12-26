@@ -306,7 +306,8 @@ const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(
 /** A window has been drawn, and comes in with the next change of the pile. */
 export function attach(id: string, el: HTMLElement, gone: () => void, from: () => Element | null = () => null): () => void {
   const box = el.firstElementChild as HTMLElement
-  const win: Win = { el, box, inside: box.firstElementChild as HTMLElement, w: el.offsetWidth, h: el.offsetHeight, to: null, move: null, resize: null, leaving: false, gone, from }
+  // Its size is read as it comes in (`resize`). Asked for here, it laid the whole page out while the bar came back after a lesson.
+  const win: Win = { el, box, inside: box.firstElementChild as HTMLElement, w: 0, h: 0, to: null, move: null, resize: null, leaving: false, gone, from }
   wins.set(id, win)
   sizes?.observe(el)
   return () => {

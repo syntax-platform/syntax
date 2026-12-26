@@ -1,4 +1,5 @@
 import { onEscape } from '../core/escape'
+import { movesFor } from '../core/whenIdle'
 import { useLayoutEffect, useRef } from 'react'
 import { courseColorVars } from '../home/HomeDecor'
 import { LessonObject } from '../pixelCards/LessonTile'
@@ -83,6 +84,7 @@ function Cover({ run }: { run: LessonDoorRun }) {
       await arrival.promise
       await frames(2)
       if (gone) return
+      movesFor(240)
       const wordsOut = track(words.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-20px)' }], { duration: 160, easing: 'ease-out', fill: 'forwards' }))
       const fadeOut = track(sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' }))
       stops.push(startSynced([wordsOut, fadeOut], () => !gone))
@@ -100,6 +102,7 @@ function Cover({ run }: { run: LessonDoorRun }) {
       run.show()
       await frames(2)
       if (gone) return
+      movesFor(CLOSE_MS)
       const home = placeOfCourse(course.id)
       const shrink = track(sheet.animate([{ transform: 'none' }, { transform: squeezedInto(home) }], { duration: CLOSE_MS, easing: EASE, fill: 'forwards' }))
       const anims = [shrink]

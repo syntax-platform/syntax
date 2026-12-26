@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
-import { drawAhead, whenIdle } from './whenIdle'
+import { drawAhead, movesFor, whenIdle } from './whenIdle'
 
 // One clock for them all: what was touched in one test is long ago in the next.
 beforeAll(() => void vi.useFakeTimers())
@@ -46,6 +46,16 @@ it('stays out of the way of a press and of a page on its way in', () => {
   expect(run).not.toHaveBeenCalled()
   delete document.documentElement.dataset.travel
   vi.advanceTimersByTime(200)
+  expect(run).toHaveBeenCalledOnce()
+})
+
+it('waits until what moves by itself has moved', () => {
+  const run = vi.fn()
+  whenIdle(run)
+  movesFor(420)
+  vi.advanceTimersByTime(400)
+  expect(run).not.toHaveBeenCalled()
+  vi.advanceTimersByTime(100)
   expect(run).toHaveBeenCalledOnce()
 })
 
