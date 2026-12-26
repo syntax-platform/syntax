@@ -177,7 +177,7 @@ This material may be used only in a non-commercial way. Syntax is free. If Synta
 
 Writing, colouring and running code in a lesson uses these installed packages, unchanged. All are under the MIT License, and nothing of theirs is copied into this repository.
 
-- **CodeMirror 6** (`@codemirror/autocomplete`, `commands`, `lang-javascript`, `lang-python`, `language`, `state`, `view`): https://github.com/codemirror. Copyright (C) 2018 by Marijn Haverbeke and others.
+- **CodeMirror 6** (`@codemirror/autocomplete`, `commands`, `lang-javascript`, `lang-python`, `language`, `search`, `state`, `view`): https://github.com/codemirror. Copyright (C) 2018 by Marijn Haverbeke and others.
 - **Lezer** (`@lezer/common`, `css`, `highlight`, `html`, `java`, `javascript`, `json`, `python`): https://github.com/lezer-parser. Copyright (C) 2018 by Marijn Haverbeke and others.
 - **Sucrase**: https://github.com/alangpierce/sucrase. Copyright (c) 2012-2018 various contributors.
 - **quickjs-emscripten** (`quickjs-emscripten-core`, `@jitl/quickjs-wasmfile-release-sync`), which runs an author's solution when a course is made: https://github.com/justjake/quickjs-emscripten. Copyright (c) 2019-2024 Jake Teton-Landis. It holds QuickJS, Copyright (c) 2017-2021 Fabrice Bellard and Charlie Gordon.
@@ -185,6 +185,18 @@ Writing, colouring and running code in a lesson uses these installed packages, u
 ### Python in a lesson
 
 `packages/course/python/python.wasm` is **MicroPython** 1.29.0 (https://github.com/micropython/micropython), under the MIT License, Copyright (c) 2013-2026 Damien P. George and others. Its licence stands beside it in `packages/course/python/LICENSE-MicroPython`. We build it ourselves with `packages/course/python/build.sh`: files, clocks and every way out of a lesson are left out, dictionaries keep their order, a program that never ends can be stopped, and a few messages use Python's own words. Emscripten (MIT) compiles it, and parts of its C library (musl, MIT, Copyright (c) 2005-2020 Rich Felker, et al.) are inside.
+
+### Java in a lesson
+
+A lesson in Java is compiled and run with these, in `packages/course/java/`. They are fetched only when such a lesson opens, and the server uses the same files to run an author's solution.
+
+- **javac** of **OpenJDK 25** (https://github.com/openjdk/jdk25u, revision `6c48f4ed707bf0b15f9b6098de30db8aae6fa40f`), under the GNU General Public License, version 2, with the Classpath Exception, Copyright (c) Oracle and/or its affiliates and others. It is inside `compiler.wasm`, unchanged. Its licence is in `LICENSE-OpenJDK`.
+- **TeaVM 0.17.0** (https://github.com/konsoletyper/teavm) and **teavm-javac** (https://github.com/konsoletyper/teavm-javac, revision `b89345ad7448692ca06fc5e77dfef96eccdbea88`), under the Apache License 2.0, Copyright Alexey Andreev. They are the rest of `compiler.wasm`, and `classes.bin`, `library.bin`, `traces.wasm` and `runtime.js`. Its licence is in `LICENSE-TeaVM`. Its class library includes software developed by The Apache Software Foundation (http://www.apache.org/) and by Joda.org (http://www.joda.org/).
+- **ASM** and **JZlib**, which TeaVM uses, under BSD licences, in `LICENSE-ASM-JZlib`.
+
+We changed two of them: `library.bin` leaves out the packages that lead from Java to JavaScript, and `runtime.js` is wrapped so that a worker can start it. A learner's program that was compiled holds parts of TeaVM's class library.
+
+The sources are at the two revisions above. `packages/course/java/build.sh` fetches them and builds these files again, byte for byte.
 
 ## Pictures on the website
 

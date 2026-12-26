@@ -4,8 +4,10 @@ import { KindRegistry } from './kinds.js'
 
 export const OFFERED: readonly string[] = [
   'text', 'passage', 'choose-one', 'choose-many', 'choose-points', 'move-shape', 'logic-gates', 'match-pairs', 'put-in-order', 'fill-gaps', 'build-from-tiles', 'keypad',
-  'plot', 'read-code', 'run-code', 'write-code', 'change-and-see', 'solve-clues', 'take-hold',
+  'plot', 'read-code', 'run-code', 'write-code', 'change-and-see', 'solve-clues', 'take-hold', 'workspace',
 ]
+/** A page of these is a whole lesson, so it never stands in for one page among others. */
+export const ALONE: readonly string[] = ['workspace']
 
 /** What may be made: a registry holding only that, or the list above. */
 export interface Offers { get(kind: string): unknown }
@@ -32,7 +34,7 @@ export const howAnswered = (offers: Offers): string => [...new Set(makingIn(offe
 
 /** Every kind that has a name no ordinary sentence would hold. "plot" and "text" are words too, so nothing we write in a
  *  sentence may name those kinds. */
-const NAMED = /\b(?:change-and-see|solve-clues|match-pairs|put-in-order|fill-gaps|build-from-tiles|choose-one|choose-many|choose-points|move-shape|logic-gates|read-code|run-code|write-code|take-hold|keypad)\b/g
+const NAMED = /\b(?:change-and-see|solve-clues|match-pairs|put-in-order|fill-gaps|build-from-tiles|choose-one|choose-many|choose-points|move-shape|logic-gates|read-code|run-code|write-code|take-hold|keypad|workspace)\b/g
 const namesOther = (text: string, offers: Offers) => (text.match(NAMED) ?? []).some(kind => !offers.get(kind))
 
 const TELLS = ['text', 'passage', 'read-code']
@@ -41,7 +43,7 @@ const TELLS = ['text', 'passage', 'read-code']
  *  made, {asks} every kind that asks, and a sentence, a half after ";" or a piece of a list in brackets that names another kind is left out. */
 export function wordsFor(text: string, offers: Offers): string {
   const filled = text.replaceAll('{makes}', () => makingIn(offers).map(kind => `${kind} ${MAKING[kind]}`).join(', '))
-    .replaceAll('{asks}', () => OFFERED.filter(kind => !TELLS.includes(kind) && offers.get(kind)).join(', '))
+    .replaceAll('{asks}', () => OFFERED.filter(kind => !TELLS.includes(kind) && !ALONE.includes(kind) && offers.get(kind)).join(', '))
   if (!namesOther(filled, offers)) return filled
   return filled.split('\n').map(line => {
     if (!namesOther(line, offers)) return line

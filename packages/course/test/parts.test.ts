@@ -31,6 +31,7 @@ describe('question parts as page kinds', () => {
       'solve-clues',
       'take-hold',
       'text',
+      'workspace',
       'write-code',
     ])
   })

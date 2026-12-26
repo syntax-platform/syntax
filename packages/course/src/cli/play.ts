@@ -4,7 +4,8 @@ import { createInterface } from 'node:readline'
 import type { CourseDoc } from '../doc.js'
 import { taskOf, thingTiles, type KindRegistry, type SolveCluesInput } from '../kinds.js'
 import { LessonEngine } from '../lesson.js'
-import type { WriteCodeAnswer, WriteCodeInput } from '../parts/index.js'
+import type { WorkspaceAnswer, WorkspaceInput, WriteCodeAnswer, WriteCodeInput } from '../parts/index.js'
+import { taskOfWorkspace } from '../parts/workspace/declaration.js'
 import { count } from './report.js'
 
 type Lesson = CourseDoc['lessons'][number]
@@ -13,12 +14,21 @@ export interface Saves { read(lesson: Lesson): unknown; write(lesson: Lesson, sa
 /** A page of code is judged by what its run came to, so it is run first, as Check does on the page. */
 async function runBeforeCheck(engine: LessonEngine) {
   const { page, phase, answer, canCheck } = engine.read()
-  if (page?.kind !== 'write-code' || phase !== 'ask' || !canCheck) return
-  const { runCode } = await import('../work/code.js')
-  const { code } = answer as WriteCodeAnswer
-  const run = runCode(page.input as WriteCodeInput, code)
-  for (const line of run.printed) process.stdout.write(`> ${line}\n`)
-  engine.send({ type: 'answer', value: { code, ran: { code, right: run.right, note: run.note } } satisfies WriteCodeAnswer })
+  if (phase !== 'ask' || !canCheck) return
+  const print = (lines: readonly string[]) => { for (const line of lines) process.stdout.write(`> ${line}\n`) }
+  if (page?.kind === 'write-code') {
+    const { runCode } = await import('../work/code.js')
+    const { code } = answer as WriteCodeAnswer
+    const run = runCode(page.input as WriteCodeInput, code)
+    print(run.printed)
+    engine.send({ type: 'answer', value: { code, ran: { code, right: run.right, note: run.note } } satisfies WriteCodeAnswer })
+  } else if (page?.kind === 'workspace') {
+    const { runWorkspace } = await import('../work/workspace.js')
+    const now = answer as WorkspaceAnswer
+    const run = runWorkspace(taskOfWorkspace(page.input as WorkspaceInput), now.files)
+    print(run.printed)
+    engine.send({ type: 'answer', value: { ...now, ran: { of: run.code, right: run.right, note: run.note } } satisfies WorkspaceAnswer })
+  }
 }
 
 const COMMANDS = ['check', 'try-again', 'show-answer', 'continue', 'restart'] as const
@@ -51,7 +61,7 @@ export async function playInLines(lesson: Lesson, kinds: KindRegistry, saves: Sa
     // Hints come after a wrong answer, and a list to put in order is not shown in its right order.
     if (page.kind === 'put-in-order') question.items = [...question.items as { id: string }[]].sort((a, b) => a.id.localeCompare(b.id))
     if (page.kind === 'solve-clues') question.things = thingTiles(page.input as SolveCluesInput).map(tile => tile.says)
-    const shown = JSON.stringify(question, (key, value) => (key === 'hint' ? undefined : value))
+    const shown = JSON.stringify(question, (key, value) => (key === 'hint' || key === 'solution' ? undefined : value?.hidden === true ? { hidden: true } : value))
     say(`\nPage ${now.index + 1} of ${now.count}: ${page.id} (${page.kind}). ${taskOf(page, kinds)}`)
     if (page.before) say(`Above: ${JSON.stringify(page.before)}`)
     if (now.phase === 'ask' || now.phase === 'read') say(`Question: ${shown}`)

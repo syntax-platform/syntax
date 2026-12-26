@@ -209,7 +209,7 @@ export const isCrowdedName = (name: string) => LISTS_SUBJECTS.test(name)
 
 const showsCode = (page: PageDoc) => page.kind === 'read-code' || page.kind === 'write-code' || !!(page.input as { language?: unknown }).language
   || !!page.before?.some(part => 'figure' in part && (part.figure.type === 'code' || part.figure.type === 'program')) || /```/.test(String((page.input as { body?: unknown }).body ?? ''))
-const writesCode = (page: PageDoc) => page.kind === 'fill-gaps' || page.kind === 'run-code' || page.kind === 'write-code'
+const writesCode = (page: PageDoc) => page.kind === 'fill-gaps' || page.kind === 'run-code' || page.kind === 'write-code' || page.kind === 'workspace'
 
 /** The kinds a learner goes through, each run of one kind counted once. */
 const wayOf = (lesson: LessonDoc) => lesson.pages.map(page => page.kind).filter((kind, i, all) => kind !== all[i - 1]).join(', ')

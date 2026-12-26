@@ -4,7 +4,7 @@ import { shownCodeProblems, workCourse, workPage } from './index.js'
 
 const DOES = {
   page: workPage,
-  course: (input: unknown) => workCourse(input, at => parentPort!.postMessage({ at })),
+  course: (input: unknown) => workCourse(input, at => parentPort!.postMessage({ at }), true),
   shown: shownCodeProblems,
 }
 export type Jobs = typeof DOES

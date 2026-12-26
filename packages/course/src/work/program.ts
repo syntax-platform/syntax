@@ -3,14 +3,22 @@
 // from another thread (apart.ts).
 import { fileURLToPath } from 'node:url'
 import { MessageChannel, receiveMessageOnPort, Worker, type MessagePort } from 'node:worker_threads'
+import type { JavaJob, Ran } from '../languages/java/program.js'
 import { TIME_LIMIT, type CodeTest, type RawRun } from '../parts/code/run.js'
 import { byAll, CLOCK_MS, limitOf } from './limit.js'
 
-export interface Program { language: 'javascript' | 'python'; source: string; tests: readonly CodeTest[] }
-/** What the threads agree on: the state of the one that runs. */
+export interface Program { language: 'javascript' | 'python'; source: string; files?: readonly { name: string; code: string }[]; tests: readonly CodeTest[]; each?: true; workMs: number }
+/** A Java program that was made, and what to start it with, once for each. */
+export interface JavaStarts { made: Uint8Array<ArrayBuffer>; starts: string[][] }
+
+/** What two threads agree on: the state of the one that works. */
 export const [STARTING, READY, RUNNING, DONE] = [0, 1, 2, 3]
-export type Answer = ({ run: RawRun } | { failed: string }) & { worked: number }
 export interface Start { state: Int32Array; port: MessagePort }
+/** Work, in milliseconds: of the programs, and of the compiler that makes them. */
+export interface Spent { running: number; making: number }
+export type Answer<T> = { done: T; spent: Spent } | { failed: string }
+/** What was spent since this thread began. A whole course has its limits too (index.ts). */
+export const spent: Spent = { running: 0, making: 0 }
 
 /** How long a program may work (limit.ts). */
 export const RUN_MS = 400
@@ -18,69 +26,79 @@ export const RUN_MS = 400
 export const MARGIN_MS = 250
 /** How often it is looked at from outside. */
 const LOOK_MS = 50
-/** Starting the thread is not the program's time. This is only for a computer on which it never starts. */
-const START_MS = 30_000
-/** The programs' own memory is limited where they run. This is what the thread may hold beside it. */
-const MOST_MB = 128
+/** Starting a thread is not the program's time. This is only for a computer on which it never starts. */
+const START_MS = 60_000
 
 /** A thread is a file of the built package, also where a test reads the source. */
 export const built = (file: string) => fileURLToPath(new URL(import.meta.url.endsWith('.ts') ? `../../dist/work/${file}` : `./${file}`, import.meta.url).href)
 
-interface Runner extends Start { worker: Worker }
-let ready: Runner | null = null
+interface Running extends Start { worker: Worker }
 
-function open(): Runner {
-  const { port1, port2 } = new MessageChannel()
-  const state = new Int32Array(new SharedArrayBuffer(4))
-  const worker = new Worker(built('program-thread.js'), {
-    workerData: { state, port: port2 } satisfies Start, transferList: [port2], env: {}, execArgv: [], resourceLimits: { maxOldGenerationSizeMb: MOST_MB },
-  })
-  worker.unref()
-  const runner = { worker, state, port: port1 }
-  // It can end by itself, when a program takes all its memory.
-  worker.on('error', () => close(runner))
-  worker.on('exit', () => close(runner))
-  return runner
-}
-function close(runner: Runner) {
-  if (ready === runner) ready = null
-  runner.port.close()
-  void runner.worker.terminate()
-}
-/** Waits while the state is still this one. False when it stayed so for all that time. */
-const past = ({ state }: Runner, was: number, ms: number) => Atomics.wait(state, 0, was, ms) !== 'timed-out'
-
-/** Waits for its end. False when it has had its time and did not stop: by the clock, and by work, which is not more than
- *  all threads have done together. So one that has hardly had its turn on a busy computer is not ended. */
-function ends(runner: Runner): boolean {
-  const soonest = Date.now() + RUN_MS + MARGIN_MS
-  const late = limitOf(RUN_MS + MARGIN_MS, CLOCK_MS + MARGIN_MS, byAll)
-  while (!past(runner, RUNNING, LOOK_MS)) if (Date.now() > soonest && late()) return false
-  return true
-}
-
-let work = 0
-/** What all programs run from here have worked, in milliseconds. */
-export const workOfPrograms = () => work
-
-export function runProgram(program: Program): RawRun {
-  const runner = ready ??= open()
-  const begins = () => {
-    if (!past(runner, STARTING, START_MS)) return false
-    Atomics.store(runner.state, 0, READY)
-    runner.port.postMessage(program)
-    return past(runner, READY, START_MS)
+/** A thread that does one job after another. `mostMb` is what it may hold, beside the programs' own memory. */
+function threadOf<Job, Result>(file: string, mostMb: number, what: keyof Spent) {
+  let ready: Running | null = null
+  const close = (one: Running) => {
+    if (ready === one) ready = null
+    one.port.close()
+    void one.worker.terminate()
   }
-  if (!begins()) {
-    close(runner)
-    throw new Error('The thread that runs programs did not start.')
+  const open = (): Running => {
+    const { port1, port2 } = new MessageChannel()
+    const state = new Int32Array(new SharedArrayBuffer(4))
+    const worker = new Worker(built(file), {
+      workerData: { state, port: port2 } satisfies Start, transferList: [port2], env: {}, execArgv: [], resourceLimits: { maxOldGenerationSizeMb: mostMb },
+    })
+    worker.unref()
+    const one = { worker, state, port: port1 }
+    // It can end by itself, when a program takes all its memory.
+    worker.on('error', () => close(one))
+    worker.on('exit', () => close(one))
+    return one
   }
-  const answer = ends(runner) ? receiveMessageOnPort(runner.port)?.message as Answer | undefined : undefined
-  work += answer?.worked ?? RUN_MS + MARGIN_MS
-  if (!answer) {
-    close(runner)
-    return { printed: [], more: false, stopped: TIME_LIMIT, tests: [] }
+  /** Waits while the state is still this one. False when it stayed so for all that time. */
+  const past = ({ state }: Running, was: number, ms: number) => Atomics.wait(state, 0, was, ms) !== 'timed-out'
+  /** Waits for its end. False when it has had its time and did not stop: by the clock, and by work, which is not more than
+   *  all threads have done together. So one that has hardly had its turn on a busy computer is not ended. */
+  const ends = (one: Running, clockMs: number, workMs: number) => {
+    const soonest = Date.now() + workMs
+    const late = limitOf(workMs, clockMs, byAll)
+    while (!past(one, RUNNING, LOOK_MS)) if (Date.now() > soonest && late()) return false
+    return true
   }
-  if ('failed' in answer) throw new Error(answer.failed)
-  return answer.run
+  /** Null when it was ended. */
+  return (job: Job, clockMs: number, workMs = clockMs): Result | null => {
+    const one = ready ??= open()
+    const begins = () => {
+      if (!past(one, STARTING, START_MS)) return false
+      Atomics.store(one.state, 0, READY)
+      one.port.postMessage(job)
+      return past(one, READY, START_MS)
+    }
+    if (!begins()) {
+      close(one)
+      throw new Error(`The thread ${file} did not start.`)
+    }
+    const answer = ends(one, clockMs, workMs) ? receiveMessageOnPort(one.port)?.message as Answer<Result> | undefined : undefined
+    if (!answer) {
+      close(one)
+      spent[what] += workMs
+      return null
+    }
+    if ('failed' in answer) throw new Error(answer.failed)
+    spent.running += answer.spent.running
+    spent.making += answer.spent.making
+    return answer.done
+  }
 }
+
+const inProgramThread = threadOf<Program | JavaStarts, unknown>('program-thread.js', 128, 'running')
+const inJavaThread = threadOf<JavaJob & { limit: number }, RawRun>('java-thread.js', 768, 'making')
+const LATE: RawRun = { printed: [], more: false, stopped: TIME_LIMIT, tests: [] }
+
+export const runProgram = (program: Program): RawRun => (inProgramThread(program, CLOCK_MS + MARGIN_MS, RUN_MS + MARGIN_MS) as RawRun | null) ?? LATE
+/** Each time it was started. Null when they took too long together. */
+export const startJava = (starts: JavaStarts, limit: number): Ran[] | null => inProgramThread(starts, limit + MARGIN_MS) as Ran[] | null
+
+/** Making a program is the compiler's time, and on a busy computer it takes a while. */
+const MAKE_MS = 40_000
+export const runJavaProgram = (job: JavaJob, limit: number): RawRun => inJavaThread({ ...job, limit }, MAKE_MS) ?? LATE

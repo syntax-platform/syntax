@@ -17,11 +17,37 @@ Page kinds are declared once (`KindRegistry`): its name, input schema, one examp
 
 An AI makes new pages only of the kinds in `OFFERED` (`src/offered.ts`). Everything it is told, shown and refused follows from that list: a kind joins it by name, when it is finished, and is put aside by leaving the list. `wordsFor` takes a sentence out that names a kind which is not offered, so words about a kind need no second place to be changed. A page of any other kind still opens and can still be changed. Where a page cannot be played (an older card in a chat, or a kind from later), `standInFor` puts its words in its place, and no page is left out without a word.
 
-An author never types the answer to a keypad or tiles question. They write the maths the answer must equal, or a line with spaces and tiles, and `work` (`@syntax-platform/course/work`, the only entry that loads the maths library; a server calls `work/apart`, which does it beside the server in threads) works the answer out and stores it in the page as `worked`. A page that was never worked out is refused by the checker, with the command to run. A `write-code` page is proved the same way: `work` runs the author's `solution` against the `tests` in QuickJS (a separate JavaScript engine with no files, no network, and limits on time and memory) or in our own Python, in a thread that is ended when its time is over (`work/program.ts`), and refuses one that does not pass, one with a test nobody could pass, and one whose starting code already passes. The learner's browser and `work` run the same harness (`parts/code/harness.ts`), so a test means the same in both places.
+An author never types the answer to a keypad or tiles question. They write the maths the answer must equal, or a line with spaces and tiles, and `work` (`@syntax-platform/course/work`, the only entry that loads the maths library; a server calls `work/apart`, which does it beside the server in threads) works the answer out and stores it in the page as `worked`. A page that was never worked out is refused by the checker, with the command to run. A `write-code` page is proved the same way: `work` runs the author's `solution` against the `tests` in an engine of its own ([how a proof is held in](#how-a-proof-is-held-in)) and refuses one that does not pass, one with a test nobody could pass, and one whose starting code already passes. The learner's browser and `work` run the same harness (`parts/code/harness.ts`), so a test means the same in both places.
 
 A note on code points at it by quoting it (`"on": "total += n"`) or by line number, never by counting characters. `placeNotes` finds the place, and the checker says when a quote is missing or appears more than once. The same notes work on a `read-code` page, on a code figure and in a `write-code` page.
 
 The JSON Schema (`courseJsonSchema`) and the short and whole kinds (`listKinds`, `readKind`) come from those declarations.
+
+## Languages
+
+A `workspace` page is a small program of up to six files, in a real language. Every language it can be written in is one entry in [src/languages](src/languages/index.ts). The entry says what an author may write, what a program may bring in, how a mistake is said in plain words, how long a run may take, and holds one example lesson and a shorter `sample`, which is what an AI is shown when it writes one. The schema, the checker, the guide for an AI, the editor and the words on screen all read it. An AI picks a language and libraries from there. One it makes up is refused by name, with the list. A workspace is a whole lesson, so it stands alone in one (`ALONE` in [offered.ts](src/offered.ts)).
+
+To add one: write its entry, add it to `index.ts`, and give it an engine in two places, where a page runs it (`src/site/lesson/parts/code/engine/`) and where a proof runs it (`src/work/`). `test/languages.test.ts` proves its example on the real engine.
+
+| | What runs | What it can bring in |
+| --- | --- | --- |
+| Python | MicroPython 1.29, a small Python 3, 190 KB | its own files, `math`, `random` |
+| Java | javac of OpenJDK 25 and TeaVM 0.17, 7.5 MB, kept by the browser after the first time | its own files, `java.util` and the rest TeaVM has of `java.*` |
+
+Java here is real Java with TeaVM's own library under it. Threads take turns, `Thread.sleep` does not wait, and a number with a half may round differently in `String.format`. A program that asks uses a `Scanner` of ours.
+
+A saved page says which version it was proved on (`worked.on`). Moving a language to a new version means proving its pages again.
+
+### How a proof is held in
+
+A course's code is a stranger's, and it is run on the server before the course is saved. What holds it in, for every language:
+
+- **A thread of its own** ([program.ts](src/work/program.ts)), ended from outside when it is late. A server asks through [apart.ts](src/work/apart.ts), so it goes on answering while two courses are worked out and the others wait in line.
+- **Time.** 400 ms of work for a program and its tests, 3 seconds by the clock, and 250 ms more to stop by itself. Java has 3 seconds by the clock once it is made, and 40 seconds to be made. On a server a whole course has 4 seconds of work, and 12 by the clock. What was proved is remembered, so a course sent again proves only what is new. The command line has no limit for a whole course.
+- **Memory.** 8 MB for JavaScript, 128 MB for the thread, 768 MB for the thread with Java's compiler, which never runs what it makes.
+- **Files and network.** None. JavaScript and Python run in WebAssembly that is given no way to either. Java's compiler is shown no class that leads to JavaScript ([library.py](java/library.py)), and what it makes is handed only what a plain program needs ([engine.ts](src/languages/java/engine.ts)).
+
+It is not a wall between two computers: it is as strong as WebAssembly in Node. A language that cannot be held in this way does not belong here, but on a runner of its own.
 
 ## Playing a lesson
 

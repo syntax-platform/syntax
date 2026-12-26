@@ -12,6 +12,9 @@ import { noteFor } from '../lesson/screen/Note'
 import { TurnFoot } from '../lesson/parts/passage/TurnFoot'
 import { buildFromTiles, tileId, type BuildFromTilesInput } from '../lesson/parts/build-from-tiles'
 import { keypadEntry, type KeypadInput } from '../lesson/parts/keypad'
+import { rulesOf } from '@syntax-platform/course/languages'
+import { workspaceSignature, type WorkspaceInput } from '@syntax-platform/course/parts/workspace/declaration'
+import { markOfFiles, solvedFiles } from '@syntax-platform/course/parts/workspace/run'
 import type { WriteCodeInput } from '@syntax-platform/course/parts/write-code/declaration'
 import { Key } from '../ui/key'
 import './devParts.css'
@@ -98,6 +101,9 @@ function types(): Type[] {
   const miss = Object.keys(tileInput.worked.table).find(key => tileInput.worked.table[key]!.is === 'wrong')!
   const pad = page('keypad')
   const padInput = pad.input as KeypadInput
+  const work = page('workspace')
+  const workInput = work.input as WorkspaceInput
+  const solved = solvedFiles(workInput)
   const write = page('write-code')
   const { solution } = write.input as WriteCodeInput
   const slip = solution.replace('n * 2', 'n + 2')
@@ -148,6 +154,8 @@ function types(): Type[] {
     { id: 'order', name: 'Put in Order', page: page('put-in-order'), answers: { chosen: held(['rise', 'warm', 'cool', 'fall']), right: right(['warm', 'rise', 'cool', 'fall']), wrong: wrong(['rise', 'warm', 'cool', 'fall']) } },
     { id: 'tiles', name: 'Build From Tiles', page: tile, answers: { chosen: held(tiles(tileInput, tileInput.worked.right[0]!.split('.')[0]!)), right: right(tiles(tileInput, tileInput.worked.right[0]!)), wrong: wrong(tiles(tileInput, miss)) } },
     { id: 'keypad', name: 'Keypad', page: pad, answers: { chosen: held(typed(padInput, ['2', '1'])), right: right(typed(padInput, padInput.worked.shown as string[])), wrong: wrong(typed(padInput, ['3', '0'])) } },
+    { id: 'workspace', name: 'Workspace', page: work, answers: { chosen: held({ files: solved }), right: right({ files: solved, ran: { of: markOfFiles(solved), right: true, note: '' } }), wrong: wrong({ files: solved, ran: { of: markOfFiles(solved), right: false, note: '' } }) } },
+    { id: 'workspace-java', name: 'Workspace in Java', page: { ...work, input: { ...rulesOf('java').example, worked: { ran: workspaceSignature(rulesOf('java').example) } } } },
     { id: 'write', name: 'Write Code', page: write, answers: { chosen: held({ code: solution }), right: right({ code: solution, ran: { code: solution, right: true, note: '' } }), wrong: wrong({ code: slip, ran: { code: slip, right: false, note: '' } }) } },
     { id: 'run', name: 'Read a Program', page: page('run-code'), after: [LOOP_SAID] },
     { id: 'said', name: 'Words That Light a Picture', page: LOOP_SAID },

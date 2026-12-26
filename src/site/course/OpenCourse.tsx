@@ -3,6 +3,7 @@ import { Check, Lock, Play } from 'lucide-react'
 import type { SiteCourse } from '../courses'
 import { CourseGround, courseColorVars, LessonSteps } from '../home/HomeDecor'
 import { LessonObject } from '../pixelCards/LessonTile'
+import { useCodeAhead } from '../lesson/parts/code/useCodeAhead'
 import { lessonLine, progressLine, type CourseReading, type LessonReading } from './courseReading'
 import './openCourse.css'
 
@@ -30,6 +31,7 @@ const lessonHref = (courseId: string, lessonId: string) => `/course/${encodeURIC
 export function OpenCourse({ course, reading, inRow = false, id, line, menu, after, onLesson }: OpenCourseProps) {
   const closed = reading.standing === 'turned-off'
   const about = course.quietLine.trim()
+  useCodeAhead(course, reading.next?.lessonId)
   return (
     <div id={id} className="sx-open sx-course-colors" data-in-row={inRow || undefined} data-standing={reading.standing} style={courseColorVars(course.cover.hue)} data-testid="open-course" data-course-id={course.id}>
       {inRow ? (

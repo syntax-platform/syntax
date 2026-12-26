@@ -1,126 +1,71 @@
-// Runs a learner's program on this page, sealed off from it. The program runs in a worker inside a frame that has
-// no address of its own, so it cannot reach the account, saved work or the network, and one that never ends can
-// be cut off without the page noticing. The same harness ran the author's solution, so a test means the same here.
-import { HARNESS } from '@syntax-platform/course/parts/code/harness'
-import { PYTHON_HARNESS } from '@syntax-platform/course/parts/code/python-harness'
-import pythonFile from '@syntax-platform/course/python.wasm?url'
+// What the code pages ask for: run this, run its tests. Which engine does it is in engine/.
 import { runPage } from '@syntax-platform/course/parts/code/web'
 import { compile } from '@syntax-platform/course/parts/code/compile'
-import { asRun, readRun, TIME_LIMIT, wholeCode, type CodeRun, type CodeTask, type RawRun, type RawTest, type Stopped } from '@syntax-platform/course/parts/code/run'
+import { rulesOf, WORK_LANGUAGES, type WorkLanguage } from '@syntax-platform/course/languages'
+import { jobOf, readWork, type WorkFiles, type WorkTask } from '@syntax-platform/course/parts/workspace/run'
+import { readRun, wholeCode, type CodeRun, type CodeTask, type RawRun } from '@syntax-platform/course/parts/code/run'
+import { languageOf, startLanguage, type Language, type RunProgress } from './engine/language'
+import { asRaw } from './engine/raw'
+import { script } from './engine/script'
 
 const LIMIT_MS = 2000
-/** How long the frame itself may take to start, on a slow phone. */
-const START_MS = 8000
-const CANNOT_RUN: Stopped = { name: 'NoRunner', message: 'This browser did not let the code run. Reload the page and try again.', line: null }
 
-export interface RunProgress { line?: string; test?: RawTest }
-
-/* The worker answers to its frame only. What a lesson's program is not given, it cannot find: the same list is
-   missing where the author's solution is run. */
-const WORKER = `
-const answer = self.postMessage.bind(self)
-const run = ${HARNESS}
-const runPython = ${PYTHON_HARNESS}
-self.onmessage = event => {
-  self.onmessage = null
-  for (const name of ['postMessage', 'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'WebTransport', 'importScripts', 'indexedDB', 'caches',
-    'BroadcastChannel', 'Worker', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'close', 'navigator', 'location']) {
-    for (let at = self; at; at = Object.getPrototypeOf(at)) { try { delete at[name] } catch {} }
-  }
-  const { module, ...job } = event.data
-  const begin = module ? WebAssembly.compile(module) : Promise.resolve(null)
-  begin.then(python => {
-    answer({ began: true })
-    return python ? runPython(python, job, step => answer(step), () => false) : run(job, step => answer(step))
-  }).then(done => answer({ done }), error => answer({ done: null }))
-}
-`
-const FRAME = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:">
-<script>
-const url = URL.createObjectURL(new Blob([${JSON.stringify(WORKER).replaceAll('<', '\\u003c')}], { type: 'text/javascript' }))
-let worker = null
-onmessage = event => {
-  const port = event.ports[0]
-  if (worker) worker.terminate()
-  worker = null
-  if (!port) return
-  try {
-    worker = new Worker(url)
-    worker.onmessage = heard => port.postMessage(heard.data)
-    worker.onerror = () => port.postMessage({ failed: true })
-    worker.postMessage(event.data)
-  } catch { port.postMessage({ failed: true }) }
-}
-<\/script>`
-
-let frame: Promise<HTMLIFrameElement> | null = null
-
-function openFrame(): Promise<HTMLIFrameElement> {
-  frame ??= new Promise(resolve => {
-    const el = document.createElement('iframe')
-    el.setAttribute('sandbox', 'allow-scripts')
-    el.setAttribute('aria-hidden', 'true')
-    el.title = 'Runs the code'
-    el.tabIndex = -1
-    el.style.display = 'none'
-    el.srcdoc = FRAME
-    el.onload = () => resolve(el)
-    document.body.append(el)
-  })
-  return frame
-}
-
-let python: Promise<ArrayBuffer> | null = null
-/** Python itself, fetched when a page first needs it. One that did not arrive is asked for again. */
-const pythonBytes = () => (python ??= fetch(pythonFile).then(got => {
-  if (!got.ok) throw new Error(`Python did not arrive (${got.status})`)
-  return got.arrayBuffer()
-}).catch(error => { python = null; throw error }))
-
-/** Gets the frame ready before it is needed, so the first run is as quick as the rest. */
-export const warmUp = (language?: CodeTask['language']) => {
+/** Gets the engine ready before it is needed, so the first run is as quick as the rest. */
+export const warmUp = (language?: CodeTask['language'] | WorkLanguage) => {
   if (language === 'html') return
-  void openFrame()
-  if (language === 'python') pythonBytes().catch(() => undefined)
+  const own = WORK_LANGUAGES.find(one => one === language)
+  void (own ? startLanguage(own) : script.load()).catch(() => undefined)
 }
 
-const stoppedAt = (stopped: Stopped, printed: string[] = [], tests: RawTest[] = []): RawRun => ({ printed, more: false, stopped, tests })
-
-async function runSource(source: string, { tests, seed }: Pick<CodeTask, 'tests' | 'seed'>, module: ArrayBuffer | null, onProgress: (step: RunProgress) => void, limit: number): Promise<RawRun> {
-  const el = await openFrame()
-  const { port1, port2 } = new MessageChannel()
-  const printed: string[] = []
-  const done: RawTest[] = []
-  return new Promise(resolve => {
-    const finish = (run: RawRun) => {
-      window.clearTimeout(clock)
-      port1.close()
-      // Ends the worker, finished or not.
-      el.contentWindow?.postMessage(null, '*')
-      resolve(run)
-    }
-    let clock = window.setTimeout(() => finish(stoppedAt(CANNOT_RUN)), START_MS)
-    port1.onmessage = ({ data }: MessageEvent<{ began?: true; failed?: true; done?: unknown } & RunProgress>) => {
-      if (data.began) {
-        window.clearTimeout(clock)
-        clock = window.setTimeout(() => finish(stoppedAt(TIME_LIMIT, printed, done)), limit)
-      } else if (data.failed) finish(stoppedAt(CANNOT_RUN))
-      else if ('done' in data) finish(asRun(data.done))
-      else {
-        if (typeof data.line === 'string') printed.push(data.line)
-        if (data.test) done.push(data.test)
-        onProgress(data)
-      }
-    }
-    el.contentWindow!.postMessage({ source, tests, seed, module }, '*', [port2])
-  })
-}
+/** The few small files that ask for a language, so that its own are asked for the moment its lesson opens. */
+export const fetchWay = (language: WorkLanguage) => void languageOf(language).catch(() => undefined)
 
 export async function runCode(task: CodeTask, code: string, onProgress: (step: RunProgress) => void = () => undefined, limit = LIMIT_MS): Promise<CodeRun> {
   const source = wholeCode(task, code)
-  if (task.language === 'html') return readRun(task, code, runPage(source, task.tests))
-  if (task.language === 'python') return readRun(task, code, await runSource(source, task, await pythonBytes(), onProgress, limit))
-  const compiled = compile(task.language, source)
-  const raw = compiled.ok ? await runSource(compiled.js, task, null, onProgress, limit) : stoppedAt(compiled.stopped)
-  return readRun(task, code, raw)
+  const { tests, seed, language } = task
+  if (language === 'html') return readRun(task, code, runPage(source, tests))
+  const watch = { limit, onStep: onProgress }
+  if (language === 'python') return readRun(task, code, await (await startLanguage('python')).run({ source, tests, seed }, watch))
+  const compiled = compile(language, source)
+  return readRun(task, code, compiled.ok ? await script.run({ source: compiled.js, tests, seed }, watch) : { printed: [], more: false, stopped: compiled.stopped, tests: [] })
+}
+
+export interface WorkWatch {
+  /** The language is here and started, and the program begins. */
+  onBegin?(): void
+  onProgress?(step: RunProgress): void
+  signal?: AbortSignal
+}
+
+/** Runs it once the language is ready. Someone who will not wait for that is let go at once, and it goes on getting ready. */
+async function whenReady(task: WorkTask, { onBegin, signal }: WorkWatch, work: (engine: Language) => Promise<RawRun>): Promise<RawRun> {
+  const left = new Promise<null>(resolve => {
+    if (signal?.aborted) resolve(null)
+    signal?.addEventListener('abort', () => resolve(null), { once: true })
+  })
+  const engine = await Promise.race([startLanguage(task.language), left])
+  if (!engine) return asRaw({ cut: 'halted' }, { printed: [], tests: [] })
+  onBegin?.()
+  return work(engine)
+}
+
+let ahead = 0
+/** Makes the program as it stands, so that a press on Run only has to start it. Of several asked for while the language
+ *  is on its way, the last is made. */
+export async function prepareProgram(task: WorkTask, files: WorkFiles): Promise<void> {
+  const mine = ++ahead
+  const engine = await startLanguage(task.language)
+  if (mine === ahead) await engine.prepare?.({ ...jobOf(task, files), tests: [{ types: [] }] })
+}
+
+/** Runs every test of a workspace against the files as they stand. */
+export async function runWork(task: WorkTask, files: WorkFiles, watch: WorkWatch = {}): Promise<CodeRun> {
+  return readWork(task, files, await whenReady(task, watch, engine =>
+    engine.run({ ...jobOf(task, files), tests: task.tests }, { limit: rulesOf(task.language).limits.page, onStep: watch.onProgress, signal: watch.signal })))
+}
+
+/** Runs the program and nothing else, with what was typed into it so far. */
+export function runProgram(task: WorkTask, files: WorkFiles, typed: readonly string[], seed: number, watch: WorkWatch = {}): Promise<RawRun> {
+  return whenReady(task, watch, engine =>
+    engine.run({ ...jobOf(task, files), tests: [{ types: typed }], seed }, { limit: rulesOf(task.language).limits.page, onStep: watch.onProgress, signal: watch.signal }))
 }

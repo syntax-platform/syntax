@@ -30,8 +30,13 @@ const CLOSES = /^[,.;:!?)\]”"]+/
 /** A formula or code longer than this may still break, or it would run out of its line. */
 const HELD = 24
 
-/** A new word can be code itself: "a **`for` loop**". */
-const codeIn = (words: string) => words.split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={i} className="sx-code" data-short>{part}</code> : keepNumbers(part)))
+/** A code word stands on a ground a little wider than itself. What touches it, as a full stop or a bracket does, comes as near as it does to any word. */
+const Code = ({ children, before = '', after = '' }: { children: string; before?: string; after?: string }) =>
+  <code className="sx-code" data-short={children.length <= HELD || undefined} data-touched-before={/\S$/.test(before) || undefined} data-touched-after={/^\S/.test(after) || undefined}>{children}</code>
+
+/** A new word can be code itself: "a **`for` loop**". `before` and `after` are what stands around it. */
+const codeIn = (words: string, before: string, after: string) => words.split(/`([^`]+)`/).map((part, i, parts) =>
+  i % 2 ? <Code key={i} before={parts[i - 1] || (i === 1 ? before : '')} after={parts[i + 1] || (i === parts.length - 2 ? after : '')}>{part}</Code> : keepNumbers(part))
 
 /** `full` is for words that stand alone on a tile: a formula there is drawn at its full height, not squeezed into a line. */
 export function Rich({ text, full }: { text: string; full?: boolean }) {
@@ -41,6 +46,7 @@ export function Rich({ text, full }: { text: string; full?: boolean }) {
     const before = all[i - 1]
     return piece.kind === 'words' && (before?.kind === 'maths' || before?.kind === 'code') && before.body.length <= HELD ? CLOSES.exec(piece.body)?.[0] ?? '' : ''
   })
+  const wordsAt = (i: number) => (all[i]?.kind === 'words' ? all[i].body : '')
   const held = (i: number, drawn: ReactNode) => (closing[i + 1] ? <span key={i} style={{ whiteSpace: 'nowrap' }}>{drawn}{closing[i + 1]}</span> : drawn)
   return (
     <>
@@ -50,10 +56,10 @@ export function Rich({ text, full }: { text: string; full?: boolean }) {
           const html = katex.renderToString(full ? `\\displaystyle ${piece.body}` : piece.body, { throwOnError: false, output: 'htmlAndMathml' })
           return held(i, <span key={i} className="sx-maths" dangerouslySetInnerHTML={{ __html: html }} />)
         }
-        if (piece.kind === 'bold') return <strong key={i}>{codeIn(piece.body)}</strong>
+        if (piece.kind === 'bold') return <strong key={i}>{codeIn(piece.body, wordsAt(i - 1), wordsAt(i + 1))}</strong>
         if (piece.kind === 'stress') return <em key={i}>{keepNumbers(piece.body)}</em>
         if (piece.kind === 'term') return <dfn key={i} title={piece.definition} aria-label={`${piece.body}. ${piece.definition}`}>{piece.body}</dfn>
-        if (piece.kind === 'code') return held(i, <code key={i} className="sx-code" data-short={piece.body.length <= 24 || undefined}>{piece.body}</code>)
+        if (piece.kind === 'code') return held(i, <Code key={i} before={wordsAt(i - 1)} after={wordsAt(i + 1)}>{piece.body}</Code>)
         return <span key={i}>{keepNumbers(piece.body.slice(closing[i]!.length))}</span>
       })}
     </>
