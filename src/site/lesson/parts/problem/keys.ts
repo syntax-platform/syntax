@@ -20,10 +20,15 @@ export function stoodOf(part: HTMLElement | null): Stood | null {
 export function settle(part: HTMLElement | null, was: Stood | null): void {
   const { view, step, keys } = partsOf(part), now = stoodOf(part)
   if (!was || !now || !now.view || !view?.animate || prefersReducedMotion()) return
-  const timing = { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' }
-  view.animate([{ transformOrigin: '50% 0', transform: `scale(${was.view / now.view})` }, { transformOrigin: '50% 0', transform: 'none' }], timing)
-  step!.animate([{ transform: `translateY(${was.step - now.step}px)` }, { transform: 'none' }], timing)
-  keys?.animate([{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], timing)
+  // The origin is named for each: Safari then draws all three in the same frames, and the step does not jump back at the end.
+  const transformOrigin = '50% 0'
+  const comes = (part: HTMLElement | null, transform: string, opacity = 1) => part?.animate(
+    [{ transformOrigin, transform, opacity }, { transformOrigin, transform: 'none', opacity: 1 }],
+    { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' },
+  )
+  comes(view, `scale(${was.view / now.view})`)
+  comes(step, `translateY(${was.step - now.step}px)`)
+  comes(keys, 'translateY(40px)', 0)
 }
 
 /** Under this it is a press on a key. */

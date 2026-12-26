@@ -23,6 +23,7 @@ import '../choose-many/choose-many.css'
 import './problem.css'
 
 type Solved = ReturnType<typeof workedOf>['solved'][number]
+type Known = ReturnType<typeof workedOf>['known']
 type RowLook = 'done' | 'now' | 'todo'
 
 /** "Find the slope of CM" is "Slope of CM" where there is one short line for it. */
@@ -98,12 +99,19 @@ export function ProblemPage({ input, context }: { input: ProblemInput; context: 
   )
 }
 
+/** The points whose numbers a step needs in sight. The question says those that are given, so where there are many of them
+ *  only what was found is said again. */
+function pointsOf(one: Solved, known: Known, given: Known): string[] {
+  const names = usesOf(one, known).map(({ name }) => name).filter(name => name in known.points)
+  return names.length > 2 ? names.filter(name => !(name in given.points)) : names
+}
+
 /** On a phone a point shows its numbers where the step uses them, or while it is pressed. On a computer all of them do. */
 function useNamed(input: ProblemInput, step: number | null) {
-  const phone = usePhone(), { solved, known } = workedOf(input)
+  const phone = usePhone(), { solved, known, given } = workedOf(input)
   const [pressed, setPressed] = useState<{ name: string; step: number | null } | null>(null)
   const own = pressed?.step === step ? pressed.name : null
-  const named = useMemo(() => (phone ? [...(step === null ? [] : usesOf(solved[step]!, known).map(({ name }) => name).filter(name => name in known.points)), ...(own ? [own] : [])] : undefined), [phone, step, own, solved, known])
+  const named = useMemo(() => (phone ? [...(step === null ? [] : pointsOf(solved[step]!, known, given)), ...(own ? [own] : [])] : undefined), [phone, step, own, solved, known, given])
   const taps = (graph: Graph): PointPick[] | undefined => (phone ? graph.points.map(({ name, x, y }) => ({
     says: `${name}, ${x}, ${y}`, look: own === name ? 'chosen' : undefined, onPick: () => setPressed(own === name ? null : { name, step }),
   })) : undefined)
