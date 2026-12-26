@@ -48,7 +48,7 @@ interface Lesson {
 let lessons = 0
 const made = (path: string, place: Place, run: number | null): Lesson => ({ id: ++lessons, path, begun: begunFrom(place), run })
 
-function afterPictures(count: number, then: () => void): () => void {
+export function afterPictures(count: number, then: () => void): () => void {
   let asked = requestAnimationFrame(function next() {
     if (--count > 0) asked = requestAnimationFrame(next)
     else then()

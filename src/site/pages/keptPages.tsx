@@ -4,7 +4,7 @@ import { whenIdle } from '../core/whenIdle'
 import { drawsPages } from '../frame/routePreload'
 import { Behind } from '../shell/behind'
 import { DrawnAhead, keepLaidOut, startAfresh, STAYS_LAID_OUT } from '../ui/ready'
-import { Unopened, useLessonsBehind, type Place } from './lessonsBehind'
+import { afterPictures, Unopened, useLessonsBehind, type Place } from './lessonsBehind'
 import './keptPages.css'
 
 /** Pages the bar and the menu lead to. Once opened they stay, so coming back does not build them again. */
@@ -21,7 +21,14 @@ function useTriedOut(tries: Turn, on: boolean): boolean {
   if (on && turn !== 'done') setTurn('done')
   useEffect(() => {
     if (turn === 'done' || !STAYS_LAID_OUT) return
-    return whenIdle(() => startTransition(() => setTurn(turn === 'waits' ? 'runs' : 'done')), tries)
+    if (turn === 'waits') return whenIdle(() => startTransition(() => setTurn('runs')), tries)
+    // What learns its size from a picture that was drawn has had one by then.
+    let idle = () => {}
+    const pictures = afterPictures(3, () => { idle = whenIdle(() => startTransition(() => setTurn('done')), tries) })
+    return () => {
+      pictures()
+      idle()
+    }
   }, [turn, tries])
   return turn === 'runs' && !on
 }
@@ -40,14 +47,17 @@ function comingIn(el: HTMLElement): Animation[] {
  * `behind` the lesson's cover, or pressed and about to move in, runs out of sight too, so that it has measured itself by
  * the time it is shown.
  * What answers a person asks `useBehind` first.
+ * One that `measures` itself as it wakes is really laid out while it runs: in Chrome, sizes read at that moment under
+ * `content-visibility: hidden` are the ones from before.
  */
-function KeptPage({ name, on, behind = false, tries, onDrawn, children }: { name: string; on: boolean; behind?: boolean; tries?: Turn; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
+function KeptPage({ name, on, behind = false, tries, measures = false, onDrawn, children }: { name: string; on: boolean; behind?: boolean; tries?: Turn; measures?: boolean; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   const [ahead] = useState(!on)
   const [seen, setSeen] = useState(on)
   if (on && !seen) setSeen(true)
   const theme = useShownTheme()
   const unseen = useTriedOut(ahead ? tries : undefined, on) || (behind && !on)
+  const runs = measures && unseen && !on
   const laidOutIn = useRef<string | null>(null)
   /** Looked for while the page sleeps: to ask for them works out every style on it, which no press should wait for. */
   const entrance = useRef<Animation[] | null>(null)
@@ -86,8 +96,19 @@ function KeptPage({ name, on, behind = false, tries, onDrawn, children }: { name
       stop()
     }
   }, [on, unseen, theme, name, onDrawn])
+  // Only then can the keyboard reach it, so Tab puts it out of reach. To be inert always is a style of everything in it.
+  useLayoutEffect(() => {
+    if (!runs) return
+    const el = root.current!
+    const tab = (event: KeyboardEvent) => { if (event.key === 'Tab') el.inert = true }
+    window.addEventListener('keydown', tab, true)
+    return () => {
+      window.removeEventListener('keydown', tab, true)
+      if (el.inert) el.inert = false
+    }
+  }, [runs])
   return (
-    <div ref={root} className="sx-kept-page" data-away={!on || undefined} hidden={!on && !STAYS_LAID_OUT}>
+    <div ref={root} className="sx-kept-page" data-away={!on || undefined} data-runs={runs || undefined} aria-hidden={runs || undefined} hidden={!on && !STAYS_LAID_OUT}>
       <DrawnAhead value={ahead}><Behind value={!seen}><Activity mode={on || unseen ? 'visible' : 'hidden'}>{children}</Activity></Behind></DrawnAhead>
     </div>
   )
@@ -162,7 +183,7 @@ export function KeptPages({ pageKey, showing, ahead, drawAt, children }: {
         <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey} behind={key === asked?.key && TRIED.has(key)} tries={TRIED.has(key) ? 'last' : undefined}>{page}</KeptPage>
       ))}
       {lessons.map(({ id, on, coming, opened, onBroken, page }) => (
-        <KeptPage key={`lesson ${id}`} name={`lesson ${id}`} onDrawn={onDrawn} on={on} behind={coming} tries="first">
+        <KeptPage key={`lesson ${id}`} name={`lesson ${id}`} onDrawn={onDrawn} on={on} behind={coming} tries="first" measures>
           <Unopened opened={opened} onBroken={onBroken}>{on ? children : page}</Unopened>
         </KeptPage>
       ))}
