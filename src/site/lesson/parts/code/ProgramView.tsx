@@ -104,7 +104,7 @@ export function AskedProgram({ figure, context }: { figure: ProgramFigure; conte
   return (
     <div ref={root} className="sx-run-asked" data-testid="program">
       <Console output={
-        <Output open printed={printed} rows={SCREEN} said={!shown && failed && judged ? 'The program could not run. Check your connection.' : null}
+        <Output open printed={printed} rows={SCREEN} said={shown ? null : !judged ? 'Press Check to run it' : failed ? 'The program could not run. Check your connection.' : null}
           action={over && judged ? <button type="button" className="sx-output-again" aria-label="Run Again" data-testid="run-again" onClick={() => void run(replay)}><RotateCcw aria-hidden="true" /></button> : null} />
       }>
         <Program input={input} put={NONE} running={!!shown && !over} line={frame && !over ? frame.line : null} band={sweep ? shown.inside : null} />

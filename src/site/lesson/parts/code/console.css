@@ -55,8 +55,8 @@
 .sx-run-line[data-lit] { background: rgb(255 255 255 / .13); }
 .sx-program-held { position: absolute; right: 12px; color: #b3bac7; font-size: 13px; }
 
-/* A hole is as large as what is in it. */
-.sx-hole { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 24px; height: 26px; margin: 0; padding: 0 3px; border: 2px solid #3f6bff; border-radius: 4px; background: #0c1330; color: inherit; font: inherit; line-height: 1; vertical-align: middle; cursor: pointer; position: relative; top: -1px; touch-action: manipulation; }
+/* A hole is as wide as its longest answer from the start, so a line never changes when it is filled. */
+.sx-hole { display: inline-grid; place-items: center; box-sizing: border-box; min-width: max(24px, calc(var(--wide, 1) * 1ch + 10px)); height: 26px; margin: 0; padding: 0 3px; border: 2px solid #3f6bff; border-radius: 4px; background: #0c1330; color: inherit; font: inherit; line-height: 1; vertical-align: middle; cursor: pointer; position: relative; top: -1px; touch-action: manipulation; }
 .sx-hole::after { content: ''; position: absolute; inset: -9px -8px; }
 .sx-hole[data-open] { border-color: #b9c9ff; background: #1c2f78; }
 .sx-hole[data-open]:empty::before { content: ''; justify-self: start; width: 2px; height: 16px; background: #dfe6ff; }
@@ -68,6 +68,7 @@
 /* The keys, joined to the foot of the program. */
 .sx-console-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 56px; box-sizing: border-box; padding: 8px 12px 12px; background: var(--strip); }
 .sx-console-answers { display: contents; }
+.sx-console-tools { display: flex; gap: 8px; margin-left: auto; }
 .sx-console-key { position: relative; display: grid; place-items: center; box-sizing: border-box; min-width: 34px; height: 34px; margin: 0; padding: 0 8px; border: 0; border-radius: 5px; background: var(--key); box-shadow: 0 2px 0 #14181f; color: var(--lit); font: inherit; line-height: 1; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .sx-console-key::after { content: ''; position: absolute; inset: -7px -4px; }
 .sx-console-key:active:not([aria-disabled='true']) { transform: translateY(2px); box-shadow: none; }
@@ -75,7 +76,7 @@
 .sx-console-key:focus-visible, .sx-console-run:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .sx-console-tool { width: 34px; padding: 0; }
 .sx-console-tool svg { width: 20px; height: 20px; }
-.sx-console-tool[aria-disabled='true'] { background: #3b424f; box-shadow: 0 2px 0 #343a46; color: #7e8695; cursor: default; }
+.sx-console-tool[aria-disabled='true'] { background: #3b424f; box-shadow: 0 2px 0 #343a46; color: #a3aab6; cursor: default; }
 @media (hover: hover) { .sx-console-key:hover:not([aria-disabled='true'], [aria-checked='true']) { background: #3a4150; } }
 .sx-console-run { display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; height: 36px; margin: 0; padding: 0 16px; border: 0; border-radius: 18px; background: var(--lit); color: #161a22; font: 650 15px/1 var(--sx-font-sans); cursor: pointer; }
 .sx-console-run svg { width: 14px; height: 14px; fill: currentColor; }
@@ -96,10 +97,12 @@
 .sx-said[data-story] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .sx-said[data-story] .sx-page-text { gap: 14px; font-size: var(--story); line-height: 1.5; }
 .sx-said[data-story] .sx-said-part, .sx-said[data-story] .sx-said-part[aria-pressed='true'] { padding: 0; border-radius: 4px; background: none; }
-@media (max-width: 639px) { .sx-run-asked .sx-console { --row: calc(28px - var(--lesson-less, 0px) * 0.5); } }
+/* On a phone the letters are a little smaller before a line folds. */
+@media (max-width: 639px) { .sx-program { font-size: clamp(13px, calc((100cqw - var(--gutter) - 10px) / (var(--letters, 1) * 0.602)), var(--u)); } .sx-run-asked .sx-console { --row: calc(28px - var(--lesson-less, 0px) * 0.5); } }
 /* On a page that is too full (fit.ts) the screen is in the bar, beside its name. */
 .sx-lesson-column[data-full] .sx-console { gap: 4px; }
 .sx-lesson-column[data-full] .sx-output { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 0 44px 0 8px; }
+.sx-lesson-column[data-full] .sx-run > .sx-console > .sx-output { padding-right: 8px; }
 .sx-lesson-column[data-full] .sx-output > .sx-output-screen { height: calc(var(--lines) * 22px + 2px); padding: 1px 0; border-radius: 4px; line-height: 22px; }
-@media (min-width: 640px) { .sx-console { --u: 18px; --row: 34px; --gutter: 44px; } .sx-program-number { width: 32px; font-size: 13px; } .sx-hole { height: 31px; min-width: 29px; } .sx-console-key { min-width: 40px; height: 40px; padding: 0 12px; } .sx-console-tool { width: 40px; padding: 0; } .sx-console-keys { min-height: 64px; } .sx-output-screen { height: calc(var(--rows, var(--lesson-lines, 5)) * 28px + 12px); line-height: 28px; } }
+@media (min-width: 640px) { .sx-console { --u: 18px; --row: 34px; --gutter: 44px; } .sx-program-number { width: 32px; font-size: 13px; } .sx-hole { height: 31px; } .sx-console-key { min-width: 40px; height: 40px; padding: 0 12px; } .sx-console-tool { width: 40px; padding: 0; } .sx-console-keys { min-height: 64px; } .sx-output-screen { height: calc(var(--rows, var(--lesson-lines, 5)) * 28px + 12px); line-height: 28px; } }
 @media (prefers-reduced-motion: reduce) { .sx-console-run[data-moving]::before { animation: none; } }

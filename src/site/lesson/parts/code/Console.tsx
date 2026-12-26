@@ -5,7 +5,7 @@ import { Check, ChevronLeft, ChevronRight, Delete, Play, X } from 'lucide-react'
 import { aroundHoles, holeOptions, type RunCodeInput, type RunCodePut } from '@syntax-platform/course'
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { useReader } from './CodeView'
-import { linesOf } from './lines'
+import { linesOf, lettersIn } from './lines'
 import type { Held } from './replay'
 import './code.css'
 import './console.css'
@@ -110,8 +110,9 @@ export function Program({ input, put, hole = null, mark = null, running, line, b
     })
     return linesOf(code, read?.(code) ?? [], marks)
   }, [input, read])
+  const wide = useMemo(() => input.holes.map(hole => Math.max(...holeOptions(hole).map(says => says.length))), [input])
   return (
-    <div className="sx-program" role="group" aria-label="The program" data-read={about ? '' : undefined} data-running={running || undefined}>
+    <div className="sx-program" style={{ '--letters': lettersIn(lines, at => wide[at]!) } as CSSProperties} role="group" aria-label="The program" data-read={about ? '' : undefined} data-running={running || undefined}>
       {lines.map(({ number, indent, runs, empty }) => {
         const looks = runs.flatMap(run => (run.mark === undefined ? [] : [lookOf(input, put, run.mark, mark)]))
         const look = looks.includes('again') ? 'again' : looks[0]
@@ -122,7 +123,7 @@ export function Program({ input, put, hole = null, mark = null, running, line, b
             <code>
               {runs.map((run, i) => run.mark === undefined
                 ? run.bits.map((bit, j) => <span key={`${i}-${j}`} className={bit.tone && `sx-tok-${bit.tone}`}>{bit.text}</span>)
-                : <Hole key={i} at={run.mark} put={put[run.mark] ?? null} open={hole === run.mark} look={lookOf(input, put, run.mark, mark)} onPress={onHole} />)}
+                : <Hole key={i} at={run.mark} wide={wide[run.mark]!} put={put[run.mark] ?? null} open={hole === run.mark} look={lookOf(input, put, run.mark, mark)} onPress={onHole} />)}
               {empty ? '\n' : null}
             </code>
             {held && number === line ? <span className="sx-program-held" aria-hidden="true">{held.name} = {held.value}</span> : null}
@@ -136,9 +137,9 @@ export function Program({ input, put, hole = null, mark = null, running, line, b
 const lookOf = (input: ProgramProps['input'], put: RunCodePut, at: number, mark: string | null) =>
   !mark ? undefined : mark === 'revealed' ? 'shown' : put[at] === input.holes[at]!.answer ? 'right' : 'again'
 
-function Hole({ at, put, open, look, onPress }: { at: number; put: string | null; open: boolean; look?: string; onPress?: (hole: number) => void }) {
+function Hole({ at, wide, put, open, look, onPress }: { at: number; /** The letters of its longest answer. */ wide: number; put: string | null; open: boolean; look?: string; onPress?: (hole: number) => void }) {
   return (
-    <button type="button" className="sx-hole" data-open={open || undefined} data-look={look} disabled={!onPress} data-testid={`run-hole-${at + 1}`}
+    <button type="button" className="sx-hole" style={{ '--wide': wide } as CSSProperties} data-open={open || undefined} data-look={look} disabled={!onPress} data-testid={`run-hole-${at + 1}`}
       aria-label={`Hole ${at + 1}, ${put ?? 'empty'}${look === 'again' ? ', not this one' : look ? ', right' : ''}`} onClick={() => onPress?.(at)}>
       {put}
     </button>
@@ -153,7 +154,7 @@ interface AnswerKeysProps {
   onFill(hole: number, says: string | null): void
 }
 
-/** Take out, back and on, and then the answers of the hole that is open. With no hole open only the first three stay. */
+/** The answers of the hole that is open, and at the end what takes one out and goes from hole to hole. */
 export function AnswerKeys({ holes, put, hole, onHole, onFill }: AnswerKeysProps) {
   const options = hole === null ? [] : holeOptions(holes[hole]!)
   const picked = hole === null ? null : put[hole] ?? null
@@ -167,9 +168,6 @@ export function AnswerKeys({ holes, put, hole, onHole, onFill }: AnswerKeysProps
   const stop = Math.max(0, options.indexOf(picked ?? ''))
   return (
     <>
-      <Tool label="Take It Out" off={picked === null} onPress={() => onFill(hole!, null)}><Delete /></Tool>
-      <Tool label="Hole Before" off={hole === null || hole === 0} onPress={() => onHole(hole! - 1)}><ChevronLeft /></Tool>
-      <Tool label="Next Hole" off={hole === null || hole === holes.length - 1} onPress={() => onHole(hole! + 1)}><ChevronRight /></Tool>
       {options.length ? (
         <div key={hole} className="sx-console-answers" role="radiogroup" aria-label={holes.length > 1 ? `Hole ${hole! + 1}` : 'What goes in the hole'} onKeyDown={onKey}>
           {options.map((says, i) => (
@@ -177,6 +175,15 @@ export function AnswerKeys({ holes, put, hole, onHole, onFill }: AnswerKeysProps
           ))}
         </div>
       ) : null}
+      <div className="sx-console-tools">
+        <Tool label="Take It Out" off={picked === null} onPress={() => onFill(hole!, null)}><Delete /></Tool>
+        {holes.length > 1 ? (
+          <>
+            <Tool label="Hole Before" off={hole === null || hole === 0} onPress={() => onHole(hole! - 1)}><ChevronLeft /></Tool>
+            <Tool label="Next Hole" off={hole === null || hole === holes.length - 1} onPress={() => onHole(hole! + 1)}><ChevronRight /></Tool>
+          </>
+        ) : null}
+      </div>
     </>
   )
 }
