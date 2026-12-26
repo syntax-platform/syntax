@@ -30,6 +30,7 @@
 .sx-gaps[data-code] .sx-code-body { padding: 8px 0; font-weight: 600; font-size: 15px; }
 .sx-gaps[data-code] .sx-tile-face { min-width: 34px; height: 34px; padding: 0 9px; border: 0; border-radius: 5px; background: #2e3440; box-shadow: 0 2px 0 #14181f; color: #f2f5fb; font: 600 15px/1 var(--mono); }
 .sx-gaps[data-code] .sx-tile:active:not(:disabled):not([data-away]) > .sx-tile-face { clip-path: none; box-shadow: none; }
+.sx-gaps[data-code] .sx-tile:disabled:not([data-away]) > .sx-tile-face { background: #3b424f; box-shadow: 0 2px 0 #343a46; color: #a3aab6; }
 .sx-gaps[data-code] .sx-tile[data-away] > .sx-tile-face { border: 0; background: rgb(255 255 255 / .06); box-shadow: none; color: transparent; }
 .sx-gaps[data-code] .sx-tiles-tray { box-sizing: border-box; min-height: 58px; padding: 7px 8px 11px; border-radius: 0; background: #434a58; text-align: left; }
 .sx-gaps[data-code] .sx-tiles-tray > .sx-tile { position: relative; margin: 4px; }

@@ -89,7 +89,7 @@ export function LogicGatesPage({ input, context }: { input: LogicGatesInput; con
   return (
     <div className="sx-gates-page" data-testid="page-logic-gates">
       <Question id={id} text={input.prompt} />
-      <div ref={root} className="sx-tiles sx-tiles-maths sx-part sx-gates" data-mark={mark} data-tall={input.inputs.length > 4 || undefined} data-phase={run ? 'run' : running ? 'lit' : 'still'} data-carrying={carrying} role="group" aria-labelledby={id}>
+      <div ref={root} className="sx-tiles sx-tiles-maths sx-part sx-gates" data-mark={mark} data-tall={input.inputs.length > (missing === 'gate' ? 3 : 4) || undefined} data-phase={run ? 'run' : running ? 'lit' : 'still'} data-carrying={carrying} role="group" aria-labelledby={id}>
         <p className="sx-page-said">{inWords(input)}</p>
         <div className="sx-gates-card">
           <div ref={sheetRef} className="sx-gates-sheet" style={{ height: circuit.height + 6 }}>
