@@ -10,7 +10,8 @@ export const signAfter = (bits: readonly Bit[], value: unknown) => (bits.some(bi
 const SIGN = { '+': ' + ', '-': ' − ', '*': ' × ', '/': ' ÷ ' } as const
 const RAISED: Record<number, string> = { 2: '²', 3: '³' }
 const strength = (node: Formula) => (node.t === 'bin' ? { '+': 1, '-': 1, '*': 2, '/': 2, '^': 4 }[node.op] : node.t === 'neg' ? 3 : 5)
-const say = (value: number) => shown(value).toLocaleString('en-US', { maximumFractionDigits: 12 }).replace('-', '−')
+const EXACT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 12 })
+const say = (value: number) => EXACT.format(shown(value)).replace('-', '−')
 
 const bitOf = (value: number): Bit => ({ text: say(value), ...(signFor(value) === '≈' ? { rounded: true } : {}) })
 
