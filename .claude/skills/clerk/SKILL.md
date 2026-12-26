@@ -29,7 +29,7 @@ Adapted from the official Clerk agent skills (`clerk/skills`: `clerk-react-patte
 1. **Always guard with `isLoaded`.** Never read `user` or assume signed-out state before `isLoaded` is true from `useAuth()` or `useUser()`.
 2. **Use `getToken()` for server calls.** When calling `server/` endpoints that require auth, fetch a fresh session token via `useAuth().getToken()` and pass it as `Authorization: Bearer <token>`.
 3. **Respect local Dev isolation.** Local `npm run dev` runs with Dev's own account and saved data apart from real Clerk accounts. Never require live Clerk keys for local dev or unit tests.
-4. **Domain and redirect alignment.** When adding or changing a Syntax host (`syntax1.one`, `app.syntax1.one`, `beta.syntax1.one`), add the allowed origin and redirect URLs in the Clerk Dashboard so sign-in returns cleanly to the app.
+4. **Domain and redirect alignment.** When adding or changing a Syntax host (`syntax1.one`, `app.syntax1.one`, `beta.syntax1.one`, `alpha.syntax1.one`), add the allowed origin and redirect URLs in the Clerk Dashboard so sign-in returns cleanly to the app.
 
 ## Server-side JWT verification (`server/src/auth.ts`)
 

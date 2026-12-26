@@ -28,11 +28,11 @@ None of this is in a Beta or public build, which `npm run build` checks as it en
 
 The full course server, with Postgres and Clerk, is for the released sites; `server/README.md` says how to run it on its own.
 
-## Dev, Beta and the Public Site
+## Dev, Alpha, Beta and Stable
 
-A copy on your own computer is Dev, and its top bar is a teal and blue sky with blueprint lines: day in light mode, night in dark mode. Beta's is violet, with stars. The public site's bar is plain.
+A copy on your own computer is Dev, and its top bar is a teal and blue sky with blueprint lines: day in light mode, night in dark mode. Alpha's is a sunrise, Beta's is violet, with stars, and Stable's is plain.
 
-The address decides which one it is (`src/site/core/channel.ts`). `VITE_SYNTAX_CHANNEL` (`dev`, `beta` or `stable`) decides it for you: `VITE_SYNTAX_CHANNEL=stable npm run dev` shows the plain bar.
+The address decides which one it is (`src/site/core/channel.ts`). `VITE_SYNTAX_CHANNEL` (`dev`, `alpha`, `beta` or `stable`) decides it for you: `VITE_SYNTAX_CHANNEL=stable npm run dev` shows the plain bar.
 
 ## Check It
 

@@ -61,7 +61,7 @@ async function playLesson(page) {
   await openLesson(page)
   const wrong = first.input.choices.find(choice => choice.hint)
   await choose(page, wrong.id)
-  await page.getByText(wrong.hint).first().waitFor()
+  await page.getByText(wrong.hint).filter({ visible: true }).first().waitFor()
   await page.getByRole('button', { name: 'Try Again' }).click()
   const saved = page.waitForResponse(answer => answer.url().endsWith('/api/progress') && answer.request().method() === 'POST' && answer.ok())
   await choose(page, first.input.answer)
