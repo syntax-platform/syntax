@@ -17,11 +17,12 @@
 .sx-clues-list li[data-look='again'] > .sx-key-mark { background: var(--no); color: var(--no-ink); }
 
 /* The board is one thing: the places down its side, and a hollow beside each for the piece that belongs there. */
-.sx-clues { --board: #e9edf5; --hollow: #d5dce9; --hollow-edge: #bcc6d9; }
+/* --wide is how wide the board is, so a long word is set smaller before it is broken. */
+.sx-clues { --wide: 100cqw; --letters: max(14px, min(var(--words), ((var(--wide) - 8px * (var(--row) - 1)) / var(--row) - 22px) / (var(--word) * .56))); --board: #e9edf5; --hollow: #d5dce9; --hollow-edge: #bcc6d9; }
 :root[data-theme='dark'] .sx-clues { --board: #1d212b; --hollow: #12151c; --hollow-edge: #0a0c11; }
-.sx-clues-board { --name: min(calc(var(--place) * 1.02 + 24px), 42cqw); display: grid; gap: max(5px, var(--lesson-near) - 5px); margin: 0; padding: 8px; border-radius: 20px; background: var(--board); font-size: var(--read); list-style: none; }
+.sx-clues-board { --name: min(calc(var(--place) * 1.02 + 24px), var(--wide) * .42); display: grid; gap: max(5px, var(--lesson-near) - 5px); margin: 0; padding: 8px; border-radius: 20px; background: var(--board); font-size: min(var(--read), (var(--wide) * .42 - 22px) / (var(--place-word) * .57)); list-style: none; }
 .sx-clues-board > li { display: grid; grid-template-columns: var(--name) minmax(0, 1fr); align-items: center; }
-.sx-clues-place { padding: 0 10px; line-height: 1.15; font-weight: 600; color: var(--sx-ink-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sx-clues-place { padding: 0 10px; line-height: 1.15; font-weight: 600; color: var(--sx-ink-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; hyphens: auto; }
 
 .sx-clues .sx-space { width: 100%; border-radius: var(--bend, 13px); }
 .sx-clues .sx-space::before { margin-bottom: 0; border: 0; border-radius: 13px; background: var(--hollow); box-shadow: inset 0 3px 0 var(--hollow-edge); }
@@ -31,7 +32,7 @@
 /* One solid piece, in a place and beside the board. */
 .sx-lesson-page .sx-clues .sx-tile-face.sx-solid {
   display: flex; min-width: 0; height: calc(var(--lesson-tile) + 4px); padding: 0 14px var(--low); border: 0; border-radius: 13px; background: none; color: var(--ink); clip-path: none;
-  font: 600 var(--words)/1.2 var(--sx-font-sans);
+  font: 600 var(--letters)/1.2 var(--sx-font-sans);
 }
 .sx-lesson-page .sx-clues .sx-tile-face.sx-solid::before { border: 0; }
 .sx-clues .sx-space:active:not(:disabled) > .sx-solid > *, .sx-clues .sx-tile:active:not(:disabled, [data-away]) > .sx-solid > *,
@@ -48,35 +49,32 @@
 .sx-clues .sx-tile-carried > .sx-tile-face.sx-solid { box-shadow: 0 16px 30px -6px rgb(17 19 24 / .34); }
 
 /* Names too long for one line are set smaller, over two. */
-.sx-lesson-page .sx-clues[data-long] .sx-tile-face.sx-solid { font-size: min(16px, var(--words)); line-height: 1.1; white-space: normal; text-wrap: balance; }
-.sx-clues[data-long] .sx-tiles-tray .sx-tile-face { max-width: 220px; }
+.sx-lesson-page .sx-clues[data-long] .sx-tile-face.sx-solid { font-size: min(18px, var(--letters)); line-height: 1.1; white-space: normal; text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; }
+.sx-clues[data-long] .sx-tiles-tray > .sx-tile { min-width: 0; }
 
 @media (min-width: 640px) {
-  /* What is left stands beside the board, each piece as high as a place. */
-  .sx-clues .sx-tiles { grid-template-columns: minmax(0, 1fr) 32%; gap: 0 32px; align-items: start; }
-  .sx-clues .sx-tiles-tray { flex-direction: column; flex-wrap: nowrap; gap: max(5px, var(--lesson-near) - 5px); padding: 8px 0; }
   .sx-lesson-page .sx-clues .sx-tile-face.sx-solid { height: calc(var(--lesson-tile) + 4px + var(--fit) * 1.5px); }
-  .sx-clues .sx-tiles-tray > .sx-tile { flex: none; min-width: 0; max-width: none; }
-  .sx-clues[data-long] .sx-tiles-tray .sx-tile-face { max-width: none; }
   /* Many clues stand in two columns, so the board is seen with them. */
-  .sx-clues:has(li:nth-child(5)) { max-width: var(--lesson-wide, 900px); }
-  .sx-clues-list:has(> li:nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 640px) {
   .sx-lesson-column:not([data-left]):has(.sx-clues) { max-width: var(--lesson-wide, 900px); }
+  .sx-lesson-column:not([data-left]) .sx-clues:has(li:nth-child(5)) { max-width: none; }
+  .sx-lesson-column:not([data-left]) .sx-clues-list:has(> li:nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* Question on the Left: what is asked and every clue in one column, and the board beside them. */
-.sx-lesson-column[data-left] .sx-clues { display: grid; grid-template: auto minmax(0, 1fr) / minmax(var(--beside), max-content) minmax(0, 1fr); gap: 20px var(--lesson-aside); max-width: none; }
+.sx-lesson-column[data-left] .sx-clues { display: grid; grid-template: auto minmax(0, 1fr) / minmax(var(--beside), max-content) minmax(0, 1fr); gap: 20px var(--lesson-aside); --wide: calc(100cqw - 560px - var(--lesson-aside)); max-width: none; }
 .sx-lesson-column[data-left] .sx-clues > * { grid-column: var(--words-at); align-self: start; }
 .sx-lesson-column[data-left] .sx-clues > .sx-question { width: 0; min-width: 100%; padding-bottom: 0; }
 .sx-lesson-column[data-left] .sx-clues > .sx-tiles { grid-area: 1 / var(--picture-at) / 3 / auto; }
 .sx-lesson-column[data-left] .sx-clues-list { grid-template-columns: minmax(0, 1fr); gap: 6px; max-width: 560px; font-size: 20px; line-height: 30px; }
-@media (max-width: 1199px) {
-  /* What is left goes under the board where there is no room beside it. */
-  .sx-lesson-column[data-left] .sx-clues .sx-tiles { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .sx-lesson-column[data-left] .sx-clues .sx-tiles-tray { flex-flow: row wrap; }
-  .sx-lesson-column[data-left] .sx-clues .sx-tiles-tray { padding: 0; }
-  .sx-lesson-column[data-left] .sx-clues .sx-tiles-tray > .sx-tile { flex: 0 0 calc((100% - 8px * (var(--row) - 1)) / var(--row)); min-width: max-content; }
+/* What is left stands beside the board where there is room, each piece as high as a place. */
+@media (min-width: 640px) {
+  .sx-lesson-column:not([data-left]) .sx-clues:not([data-long]) .sx-tiles { grid-template-columns: minmax(0, 1fr) 32%; gap: 0 32px; align-items: start; }
+  .sx-lesson-column:not([data-left]) .sx-clues:not([data-long]) .sx-tiles-tray { flex-flow: column nowrap; gap: max(5px, var(--lesson-near) - 5px); padding: 8px 0; }
+  .sx-lesson-column:not([data-left]) .sx-clues:not([data-long]) .sx-tiles-tray > .sx-tile { flex: none; min-width: 0; }
+}
+@media (min-width: 1200px) {
+  .sx-lesson-column[data-left] .sx-clues:not([data-long]) .sx-tiles { grid-template-columns: minmax(0, 1fr) 32%; gap: 0 32px; align-items: start; }
+  .sx-lesson-column[data-left] .sx-clues:not([data-long]) .sx-tiles-tray { flex-flow: column nowrap; gap: max(5px, var(--lesson-near) - 5px); padding: 8px 0; }
+  .sx-lesson-column[data-left] .sx-clues:not([data-long]) .sx-tiles-tray > .sx-tile { flex: none; min-width: 0; }
 }
 @media (max-width: 639px) {
   /* Once it is checked the tray is empty, and what was said needs the room. Taking a piece out brings it back. */

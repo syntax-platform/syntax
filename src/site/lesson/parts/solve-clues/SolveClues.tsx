@@ -26,9 +26,12 @@ function Clue({ says, things }: { says: string; things: readonly string[] }) {
 const TURNS = 210
 const turn = (i: number, of: number) => ({ '--wait': `${Math.round(of > 1 ? (i / (of - 1)) * TURNS : 0)}ms` }) as CSSProperties
 
+const longestOf = (words: readonly string[]) => Math.max(3, ...words.map(word => word.length))
+const wordsOf = (names: readonly string[]) => names.flatMap(name => name.split(/[\s-]+/))
+
 /** How many loose pieces lie in a row, so that all are as wide as one another. */
 function inRow(things: readonly string[]) {
-  const longest = Math.max(...things.map(thing => thing.length))
+  const longest = longestOf(things)
   const most = longest <= 6 ? 4 : longest <= 11 ? 3 : 2
   return things.length === 4 && most === 3 ? 2 : Math.min(most, things.length)
 }
@@ -48,6 +51,8 @@ export function SolveCluesPage({ page, context }: { page: PageDoc; context: Page
   const lookOf = (tile: string): TileLook | undefined =>
     !board.includes(tile) ? undefined : mark === 'right' ? 'right' : mark === 'answer' ? 'shown' : doubted.includes(tile) ? 'again' : 'picked'
 
+  const sizes = { '--row': inRow(input.things), '--word': longestOf(wordsOf(input.things)), '--place': `${longestOf(input.places)}ch`, '--place-word': longestOf(wordsOf(input.places)) } as CSSProperties
+
   const { root, space, tray, carrying } = useTiles({
     spaces: board, tiles: tiles.map(tile => tile.id), once: true, locked, judged: evaluation !== 'unsubmitted',
     word: tile => tile ?? '', face: tile => <Face says={tile} live look={lookOf(tile)} />,
@@ -55,7 +60,7 @@ export function SolveCluesPage({ page, context }: { page: PageDoc; context: Page
   })
 
   return (
-    <div className="sx-clues" data-long={input.things.some(thing => thing.length > 18) ? '' : undefined} data-testid="page-solve-clues">
+    <div className="sx-clues" data-long={longestOf(input.things) > 14 ? '' : undefined} data-testid="page-solve-clues" style={sizes}>
       <Question id={id} text={input.prompt} />
       <ul className="sx-clues-list" aria-label="Clues">
         {input.clues.map((clue, i) => {
@@ -68,9 +73,9 @@ export function SolveCluesPage({ page, context }: { page: PageDoc; context: Page
           )
         })}
       </ul>
-      <div ref={root} className="sx-tiles sx-part" data-mark={mark} data-carrying={carrying} role="group" aria-labelledby={id} style={{ '--row': inRow(input.things) } as CSSProperties}>
+      <div ref={root} className="sx-tiles sx-part" data-mark={mark} data-carrying={carrying} role="group" aria-labelledby={id}>
         <p className="sx-page-said">Press a tile to put it in the next open place. Press a place to choose it, or to take its tile out.</p>
-        <ol className="sx-clues-board" style={{ '--place': `${Math.max(3, ...input.places.map(place => place.length))}ch` } as CSSProperties}>
+        <ol className="sx-clues-board">
           {input.places.map((place, i) => {
             const { button, live } = space(i)
             return (
