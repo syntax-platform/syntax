@@ -151,8 +151,8 @@ it('says that a lesson is broken only to whoever opens it', () => {
   const Broken = () => { throw new Error('broken') }
   vi.spyOn(console, 'error').mockImplementation(() => {})
   const dropped = vi.fn()
-  render(<><p>Library</p><Unopened opened={false} onBroken={dropped}><Broken /></Unopened></>)
+  render(<><p>Library</p><Unopened id={7} path="/one" opened={false} onBroken={dropped}><Broken /></Unopened></>)
   expect(screen.getByText('Library')).toBeTruthy()
-  expect(dropped).toHaveBeenCalled()
-  expect(() => render(<Unopened opened onBroken={dropped}><Broken /></Unopened>)).toThrow('broken')
+  expect(dropped).toHaveBeenCalledWith(7, '/one')
+  expect(() => render(<Unopened id={7} path="/one" opened onBroken={dropped}><Broken /></Unopened>)).toThrow('broken')
 })

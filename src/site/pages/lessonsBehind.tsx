@@ -57,13 +57,13 @@ export function afterPictures(count: number, then: () => void): () => void {
 }
 
 /** A lesson nobody has opened that cannot be drawn is let go, and says what is wrong once it is opened. */
-export class Unopened extends Component<{ opened: boolean; onBroken: () => void; children: ReactNode }, { error: Error | null }> {
+export class Unopened extends Component<{ id: number; path: string; opened: boolean; onBroken: (id: number, path: string) => void; children: ReactNode }, { error: Error | null }> {
   state: { error: Error | null } = { error: null }
   static getDerivedStateFromError = (error: Error) => ({ error })
   componentDidCatch(error: Error) {
     if (this.props.opened) return
     logWarn('lesson', 'lesson.ahead_failed', 'A lesson could not be made before it was opened.', { error: error.message })
-    this.props.onBroken()
+    this.props.onBroken(this.props.id, this.props.path)
   }
   render() {
     if (this.state.error && this.props.opened) throw this.state.error
@@ -73,11 +73,12 @@ export class Unopened extends Component<{ opened: boolean; onBroken: () => void;
 
 export interface LessonBehind extends Place {
   id: number
+  path: string
   /** The colour is growing over the window, and it is the next thing to be seen. */
   coming: boolean
   on: boolean
   opened: boolean
-  onBroken: () => void
+  onBroken: (id: number, path: string) => void
 }
 
 /**
@@ -163,9 +164,10 @@ export function useLessonsBehind(pageKey: string, showing: boolean, draw: (path:
   return places.map(({ lesson, place }) => ({
     ...place,
     id: lesson.id,
+    path: lesson.path,
     coming: run !== null && run.id === lesson.run,
     on: lesson === shown,
     opened: lesson.run !== null,
-    onBroken: () => drop(lesson.id, lesson.path),
+    onBroken: drop,
   }))
 }

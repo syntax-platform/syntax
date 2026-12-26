@@ -186,9 +186,9 @@ export function KeptPages({ pageKey, showing, ahead, drawAt, children }: {
       {[...kept.current].map(([key, page]) => (
         <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey} behind={key === asked?.key && RUNS_FIRST.has(key)}>{page}</KeptPage>
       ))}
-      {lessons.map(({ id, on, coming, opened, onBroken, page }) => (
+      {lessons.map(({ id, path, on, coming, opened, onBroken, page }) => (
         <KeptPage key={`lesson ${id}`} name={`lesson ${id}`} onDrawn={onDrawn} on={on} behind={coming} tries>
-          <Unopened opened={opened} onBroken={onBroken}>{on ? children : page}</Unopened>
+          <Unopened id={id} path={path} opened={opened} onBroken={onBroken}>{on ? children : page}</Unopened>
         </KeptPage>
       ))}
       {showing && !inLesson && !KEEP.has(pageKey) ? children : null}
