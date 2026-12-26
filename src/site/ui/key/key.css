@@ -365,6 +365,8 @@
   .sx-key-marker { height: 32px; }
   /* A whole stage is one piece, which fills as its pages are done. */
   .sx-key-pieces[data-stages] { --gap: 5px; }
+  .sx-key-pieces[data-stages][data-size='tiny'] { --gap: 3px; }
+  .sx-key-pieces[data-size='tiny'] .sx-key-stage .sx-key-piece { min-width: 5px; }
   .sx-key-stage + .sx-key-stage > :first-child { margin-left: 0; }
   .sx-key-stage .sx-key-piece { flex-basis: 26px; width: 26px; }
   .sx-key-piece[data-named]:not([data-look='todo']) { height: 30px; }

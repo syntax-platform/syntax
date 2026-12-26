@@ -37,3 +37,4 @@ export { GATES, gateDepths, gateGives, gateHoles, gateTiles, logicGatesAnswer, o
 export { filledMoves, goalOf, holesOf, moved, moveTiles, moveInParts, reaches, rightSpaces, stopsOfShape, type Corner, type MoveShapeInput, type ShapeMove } from './kinds/move-shape.js'
 export { COMMANDS, FACES, keyOf, programPieces, programWith, readProgram, roadMapOf, roverHoles, roverRun, roverSaid, roverTiles, type DriveRoverInput, type Place as RoverPlace, type RoadMap, type RoverEnd, type RoverRun, type RoverStep, type RoverTile } from './kinds/drive-rover.js'
 export { stagesOf, type Stage } from './stages.js'
+export { FORMULAS, sheetOf, type FormulaName, type FormulaSheet, type SheetPlan } from './formulas.js'

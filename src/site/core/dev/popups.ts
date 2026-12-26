@@ -9,6 +9,7 @@ export const POPUPS: readonly { name: string; from: string; stacks: boolean; fil
   { name: 'Publish, and Rename', from: 'A course in Create', stacks: false, files: ['create/space/CourseDetailView.tsx'] },
   { name: 'The workspace\'s side lists, on a phone', from: 'The workspace', stacks: false, files: ['create/workspace/Workspace.tsx'] },
   { name: 'The Passage', from: 'A question about it, in a lesson', stacks: false, files: ['lesson/parts/passage/LookBack.tsx'] },
+  { name: 'Formulas', from: 'A lesson with problems, or F', stacks: false, files: ['lesson/screen/formulas/FormulaSheet.tsx'] },
   { name: 'Keyboard Shortcuts', from: 'A lesson\'s menu', stacks: false, files: ['lesson/screen/LessonMenu.tsx'] },
   { name: 'Answer', from: 'A long answer in a lesson', stacks: false, files: ['lesson/parts/core/LongAnswers.tsx'] },
   { name: 'The card you earned, on a phone', from: 'The end of a course, the Library', stacks: false, files: ['library/medal/MedalOverlay.tsx'] },

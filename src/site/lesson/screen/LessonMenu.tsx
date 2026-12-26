@@ -1,5 +1,5 @@
 import { memo, useEffect, useId, useRef, useState } from 'react'
-import { Keyboard, MoreHorizontal, RotateCcw, Volume2, VolumeX } from 'lucide-react'
+import { Keyboard, MoreHorizontal, SquareFunction, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import { ConfirmDialog } from '../../ui/dialog'
 import { MenuItem, MenuPanel } from '../../ui/menu'
 import { Sheet } from '../../ui/sheet'
@@ -23,11 +23,13 @@ export interface LessonMenuProps {
   askSides: () => Sides
   /** Nothing has been done yet, so there is nothing to start over. */
   fresh: boolean
+  /** In a course that has a formula sheet: F opens it, and so does a row here where the bar has no room for its key. */
+  formulas?: { row: boolean; onOpen: () => void } | null
   onStartOver: () => void
 }
 
 /** The three dots: what a learner needs now and then. Leaving is the Close button's job, not a row here. */
-export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSideChange, askSides, fresh, onStartOver }: LessonMenuProps) {
+export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSideChange, askSides, fresh, formulas, onStartOver }: LessonMenuProps) {
   const [open, setOpen] = useState<'menu' | 'restart' | 'keys' | null>(null)
   const [sides, setSides] = useState<Sides>('none')
   const button = useRef<HTMLButtonElement>(null)
@@ -84,6 +86,11 @@ export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, que
         testId="lesson-menu-panel"
         className="sx-lesson-menu"
       >
+        {formulas?.row ? (
+          <MenuItem icon={<SquareFunction size={16} strokeWidth={2} />} onSelect={() => { setOpen(null); formulas.onOpen() }} testId="lesson-menu-formulas">
+            Formulas
+          </MenuItem>
+        ) : null}
         <MenuItem
           icon={soundOn ? <Volume2 size={16} strokeWidth={2} /> : <VolumeX size={16} strokeWidth={2} />}
           hint={soundOn ? 'On' : 'Off'}
@@ -120,7 +127,7 @@ export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, que
       />
       <Sheet open={open === 'keys'} title="Keyboard Shortcuts" onClose={() => close()} testId="lesson-keys">
         <dl className="sx-lesson-keys">
-          {KEYS.map(([name, does]) => (
+          {[...KEYS, ...(formulas ? [['F', 'Formulas and plans'] as const] : [])].map(([name, does]) => (
             <div key={name}><dt>{name}</dt><dd>{does}</dd></div>
           ))}
         </dl>
