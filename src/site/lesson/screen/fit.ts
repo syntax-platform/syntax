@@ -320,7 +320,7 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
     }
     /** The shelf is shared, so only the page being read says how tall its words may be. */
     const tell = () => {
-      const shelf = frame.closest<HTMLElement>('.sx-lesson-frame')
+      const shelf = frame.closest('.sx-lesson-frame')?.querySelector<HTMLElement>(':scope > .sx-lesson-shelf')
       if (now.current !== 'here' || !shelf) return
       hear.current?.(ask)
       for (const [name, tall] of [['--said', words?.more], ['--said-ended', words?.ended]] as const) {

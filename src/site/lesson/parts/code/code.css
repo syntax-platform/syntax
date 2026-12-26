@@ -297,7 +297,7 @@
 /* Writing with a thumb. While the keyboard is up, the page's button steps aside for a row of pieces to press: the
    names in this program first, then the signs a phone's keyboard hides. */
 @media (max-width: 639px) and (pointer: coarse) {
-  .sx-lesson:has(.sx-code-write[data-typing]) .sx-lesson-shelf { display: none; }
+  .sx-lesson.sx-lesson[data-typing='code'] .sx-lesson-shelf { display: none; }
   .sx-code-write[data-typing] .sx-code-thumb {
     position: sticky;
     bottom: -20px;
