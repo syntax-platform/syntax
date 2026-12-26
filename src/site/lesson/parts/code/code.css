@@ -166,6 +166,8 @@
 /* All the notes on top of each other, unseen: as tall as the longest. */
 .sx-code-sizer { position: absolute; inset: 0 0 auto; display: grid; visibility: hidden; pointer-events: none; }
 .sx-code-sizer > * { grid-area: 1 / 1; animation: none; }
+/* The room a longer note will want. It gives way where the page would scroll for it (fit.ts). */
+.sx-code-spare { height: max(0px, var(--keeps, 0px) - var(--too-much, 0px)); }
 
 /* The steps stay in one place while the program is longer than the page, and the program passes behind them. */
 .sx-code-steps {

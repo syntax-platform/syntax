@@ -69,7 +69,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   const { style } = column
   const phone = matchMedia(PHONE).matches
   stage.style.removeProperty('--kept')
-  for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group', '--code-most']) style.removeProperty(name)
+  for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group', '--code-most', '--too-much']) style.removeProperty(name)
   const reply = measureReply(stage)
 
   const note = stage.hasAttribute('data-said') ? stage.closest('.sx-lesson-frame')?.querySelector<HTMLElement>('.sx-lesson-shelf > .sx-lesson-note') : null
@@ -111,6 +111,11 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   // Drawn together and still too tall: what a program prints goes into the bar over it, a phone's page quotes less of its
   // passage and then of its long answers, and what stands has its number and its name on one line.
   if (left < 0 && lines !== 1 && column.querySelector(phone ? '.sx-console, .sx-passage-quote, .sx-see-stage, .sx-see-one' : '.sx-run > .sx-console')) return fitPage(stage, column, false, lines ? lines - 1 : 3)
+  // Room that is only kept for a longer note is no reason to scroll.
+  if (left < 0 && column.querySelector('.sx-code-spare')) {
+    style.setProperty('--too-much', `${-left}px`)
+    left = leftNow()
+  }
   const asked = column.querySelector<HTMLElement>('.sx-question')
   // A last word alone on a line of the question costs a picture that is small already a whole line of its height.
   if (phone && view && asked && step >= 0 && view.offsetHeight + left < SMALL_PICTURE) {

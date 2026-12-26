@@ -188,6 +188,8 @@
 
 /* ---- The circuit: its parts stand on the wires, on the page itself, so a gap in a wire is a gap ---- */
 .sx-circuit { position: relative; height: calc(var(--row) * var(--tall)); }
+/* Three lamps under each other come closer in a low window, so that the battery is seen. */
+@media (min-width: 640px) { .sx-circuit { --row: clamp(126px, calc((100dvh - 308px) / var(--tall)), 146px); } }
 .sx-circuit-wires { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sx-circuit-wires path { fill: none; stroke: var(--sx-control-border); stroke-width: 5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .sx-circuit-wires path[data-on] { stroke: var(--see-0); }
@@ -277,12 +279,14 @@
 }
 /* Many things to change, or a low window: what stands is beside them, so nothing has to scroll. */
 @media (min-width: 900px) {
+  .sx-lesson-column.sx-lesson-column:has(.sx-see[data-beside] .sx-see-controls) { max-width: 960px; }
   .sx-see[data-beside]:has(.sx-see-controls) { display: grid; grid-template: 'say say' auto 'things change' 1fr / minmax(0, 1fr) minmax(0, 1fr); gap: var(--lesson-between) 56px; }
   .sx-see[data-beside] > .sx-question { grid-area: say; margin: 0; }
   .sx-see[data-beside] > :is(.sx-see-stage, .sx-see-one) { grid-area: things; }
   .sx-see[data-beside] > .sx-see-controls { grid-area: change; align-self: center; gap: 14px; }
 }
 @media (min-width: 900px) and (max-height: 819px) {
+  .sx-lesson-column.sx-lesson-column:has(.sx-see .sx-see-controls) { max-width: 960px; }
   .sx-see:has(.sx-see-controls) { display: grid; grid-template: 'say say' auto 'things change' 1fr / minmax(0, 1fr) minmax(0, 1fr); gap: var(--lesson-between) 56px; }
   .sx-see > .sx-question { grid-area: say; margin: 0; }
   .sx-see > :is(.sx-see-stage, .sx-see-one) { grid-area: things; }

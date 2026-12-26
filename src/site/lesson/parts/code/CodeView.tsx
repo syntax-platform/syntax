@@ -70,7 +70,7 @@ export function CodeView({ code, language, notes = [], opened = false, pageKeys 
     if (!body) return
     const fit = () => {
       const open = card.current ? card.current.offsetHeight + AROUND : 0
-      if (room.current) room.current.style.height = `${Math.max(0, (sizer.current?.offsetHeight ?? 0) - open)}px`
+      room.current?.style.setProperty('--keeps', `${Math.max(0, (sizer.current?.offsetHeight ?? 0) - open)}px`)
       const mark = body.querySelector<HTMLElement>('.sx-code-mark[data-open]')
       const marks = body.querySelectorAll<HTMLElement>('.sx-code-mark[data-open]')
       const box = [...(marks[marks.length - 1] ?? mark)?.getClientRects() ?? []].at(-1)
@@ -160,7 +160,7 @@ export function CodeView({ code, language, notes = [], opened = false, pageKeys 
             </Fragment>
           )
         })}
-        <div ref={room} />
+        <div ref={room} className="sx-code-spare" />
         {opened ? (
           <div ref={sizer} className="sx-code-sizer" aria-hidden="true" inert>
             {notes.map((note, i) => <NoteCard key={i} note={note} changed onChange={() => undefined} />)}
