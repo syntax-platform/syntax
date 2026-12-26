@@ -178,7 +178,7 @@ export const pairOf = (step: Step, at = 0): string | undefined => {
 }
 
 /** What one line of the plan finds. */
-function findOne(step: Step, finds: Finds, name: string, known: Known, at: number): Found {
+function findOne(step: Step, finds: Finds, name: string, known: Known, at: number, slopes: readonly string[]): Found {
   const place = (letter: string, field: string) => {
     const found = known.points[letter]
     if (!found) throw new Unsolved(`There is no point ${letter} yet.`, `Use a point that is given or was found by an earlier line: ${listed(Object.keys(known.points))}.`, [field])
@@ -240,7 +240,7 @@ function findOne(step: Step, finds: Finds, name: string, known: Known, at: numbe
     case 'choose': {
       const picks = step.choose!.map(({ say, if: fact, reply }, i) => {
         try {
-          return { say, reply, ...factOf(fact, known.points, known.lines) }
+          return { say, reply, ...factOf(fact, known.points, known.lines, slopes) }
         } catch (error) {
           throw error instanceof Unsolved ? new Unsolved(error.message, error.fix, ['choose', i, 'if']) : error
         }
@@ -306,7 +306,7 @@ export function solvePlan(input: ProblemInput): { solved: Solved[]; given: Known
         if (!(point ? POINT : NAME).test(name)) throw new Unsolved(`"${name}" cannot be the name of ${point ? 'a point' : 'a number or a line'}.`, point ? 'Use one capital letter, such as "M".' : 'Use a small letter, such as "m" or "m2".', ['as'])
         const taken = name in known.points || name in known.numbers || (name in known.lines && !(finds === 'isolate' && step.isolate === name)) || name === 'x' || name === 'y'
         if (taken && finds !== 'choose') throw new Unsolved(`"${name}" is already the name of something else.`, 'Give this one another name in "as".', ['as'])
-        const one = findOne(step, finds, name, known, at)
+        const one = findOne(step, finds, name, known, at, input.plan.slice(0, i).flatMap(before => before.slope ?? []))
         const made: Found = several && (one.is === 'number' || one.is === 'upright') ? { ...one, called: finds === 'length' ? count[at]! : `m_{${count[at]!}}` } : one
         if (made.is === 'point') known.points[name] = made.place
         else if (made.is === 'line') known.lines[name] = made.line
