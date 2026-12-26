@@ -65,7 +65,8 @@
 /* Filled, the socket is not drawn: the knob in it is. */
 [data-side='left'][data-joined]:not([data-apart]) > .sx-match-bit { opacity: 0; }
 
-/* What the piece in the hand, or the chosen one, can go to. */
+/* A blue line means that the chosen piece, or the one in the hand, can go there. Under a mouse the line only darkens. */
+@media (hover: hover) { .sx-match-side:not([data-look], [aria-disabled='true']):hover { --rim: var(--under); } }
 .sx-match-side[data-aim]:not([data-look]) { --rim: var(--on); }
 .sx-lesson-page .sx-match-side.sx-solid[data-held] { z-index: 5; box-shadow: 0 20px 34px -8px rgb(17 19 24 / .34); transition: box-shadow 160ms ease; }
 :root[data-theme='dark'] .sx-lesson-page .sx-match-side.sx-solid[data-held] { box-shadow: 0 20px 34px -4px rgb(0 0 0 / .75); }
@@ -89,6 +90,8 @@
   .sx-match-side { transition: color var(--turn) ease var(--wait); }
   .sx-match-side.sx-solid::before { transition: transform 90ms ease-out, background-color var(--turn) ease var(--wait), box-shadow var(--turn) ease var(--wait); }
   .sx-match-side.sx-solid::after, .sx-match-bit { transition: background-color var(--turn) ease var(--wait); }
+  /* The socket is there until the knob has come into it. */
+  .sx-match-side[data-side='left'][data-joined] > .sx-match-bit { transition: opacity 0ms 240ms; }
   /* Brought together by a press, the halves meet and give a little. */
   .sx-match-side[data-met] { animation: sx-match-meet 150ms 235ms ease-out; }
   /* Judged: a right pair opens a little and clicks shut, a wrong one strains apart, and the sign lands on the joint. */
