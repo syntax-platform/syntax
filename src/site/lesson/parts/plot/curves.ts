@@ -1,5 +1,5 @@
 // A curve as it is drawn: its places on the plane, and what a name has to keep clear of.
-import type { Blot, Label } from './labels'
+import type { Blot, Label, Spot } from './labels'
 import { blotsAlong } from './shapes'
 import type { View } from './view'
 
@@ -39,9 +39,9 @@ export function sampled(fn: (x: number) => number, { y: up, sx, sy, toX, left, r
   return runs
 }
 
-export const byHand = (id: string, size: number, text: string, { x, y }: { x: number; y: number }): Label => ({
+export const byHand = (id: string, size: number, text: string, { x, y }: { x: number; y: number }, first: Spot[] = []): Label => ({
   id, text, size,
-  spots: [{ x, y: y - 40, anchor: 'middle', cost: -12 }, { x: x + 18, y: y - 38, anchor: 'start', cost: -9 }, { x: x - 18, y: y - 38, anchor: 'end', cost: -8 }, { x: x + 34, y, anchor: 'start', cost: -4 }, { x: x - 34, y, anchor: 'end', cost: -4 }, { x, y: y + 44, anchor: 'middle' }, { x: x + 18, y: y + 42, anchor: 'start' }, { x: x - 18, y: y + 42, anchor: 'end' }],
+  spots: [...first, { x, y: y - 40, anchor: 'middle', cost: -12 }, { x: x + 18, y: y - 38, anchor: 'start', cost: -9 }, { x: x - 18, y: y - 38, anchor: 'end', cost: -8 }, { x: x + 34, y, anchor: 'start', cost: -4 }, { x: x - 34, y, anchor: 'end', cost: -4 }, { x, y: y + 44, anchor: 'middle' }, { x: x + 18, y: y + 42, anchor: 'start' }, { x: x - 18, y: y + 42, anchor: 'end' }],
 })
 
 export const blotsOf = (runs: [number, number][][]): Blot[] =>

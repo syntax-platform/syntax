@@ -5,6 +5,7 @@
 import { z } from 'zod'
 import type { KindDeclaration } from '../kinds.js'
 import { CONSTANTS, evaluate as work, FUNCTIONS, namesIn, parseFormula, type Formula } from './formula.js'
+import { formulasOf, Ratio, ratioNow, type RatioNow } from './ratios.js'
 
 type Curves = Record<string, (x: number) => number>
 
@@ -53,6 +54,9 @@ const Point = z
     drag: z.enum(['both', 'x', 'y', 'none']).default('both'),
     /** Dragged points snap to this grid. */
     step: z.number().positive().default(0.5),
+    min: z.number().finite().optional().describe('How far the learner can drag it, across, or up for a point that only goes up and down. Left out, to the edge of the plot.'),
+    max: z.number().finite().optional(),
+    color: Color.optional(),
   })
   .strict()
 
@@ -75,7 +79,7 @@ const Shape = z
     /** segment and line join two places. rise is the steps up and across between two. circle is [centre, a place on
      *  its edge]. angle is [arm, corner, arm]. polygon is its corners in order. */
     shape: z.enum(['segment', 'line', 'polygon', 'circle', 'angle', 'rise']),
-    of: z.array(Place).min(2).max(8),
+    of: z.array(Place).min(2).max(40),
     label: Short(40).optional(),
     color: Color.optional(),
     dashed: z.boolean().optional(),
@@ -103,11 +107,13 @@ export const plotInputShape = z
     sliders: z.array(Slider).max(3, 'Give at most 3 sliders.').default([]),
     points: z.array(Point).max(6, 'Give at most 6 points.').default([]),
     /** Drawn from the points and sliders, so they follow the learner's hand. */
-    shapes: z.array(Shape).max(8, 'Draw at most 8 shapes.').optional(),
+    shapes: z.array(Shape).max(12, 'Draw at most 12 shapes.').optional(),
     /** False leaves only the axes, for a picture that is about its shape. */
     grid: z.boolean().optional(),
     /** One line under the plot. A formula in braces is worked out live: "Area {B.x * C.y / 2}". */
     caption: Short(120).optional(),
+    ratios: z.array(Ratio).max(3, 'Give at most 3 ratios.').optional().describe('Live maths under the graph: one length over another and what they make, following the drag.'),
+    axes: z.literal(false).optional().describe('False leaves out the axes and the squares, for a drawing of something and not a graph.'),
     /** Left out, the page is to explore: the learner plays, then continues. */
     goal: z
       .object({
@@ -119,6 +125,7 @@ export const plotInputShape = z
       .optional(),
     why: z.string().max(400).optional(),
     hint: z.string().max(200).optional(),
+    wrong: z.string().trim().min(1).max(200).optional().describe('Said to a wrong answer, with formulas in braces: "Your side is {P.y}, and it should be 6."'),
   })
   .strict()
 
@@ -153,6 +160,18 @@ export const movesOf = (point: PlotInput['points'][number]) => ({
   x: point.drag === 'both' || point.drag === 'x' || (!!point.on && point.drag === 'y'),
   y: !point.on && (point.drag === 'both' || point.drag === 'y'),
 })
+
+function boundsOf(input: Pick<PlotInput, 'x' | 'y'>, point: PlotInput['points'][number], axis: 'x' | 'y'): [least: number, most: number] {
+  const own = axis === (movesOf(point).x ? 'x' : 'y')
+  return [Math.max(input[axis].min, (own ? point.min : undefined) ?? -Infinity), Math.min(input[axis].max, (own ? point.max : undefined) ?? Infinity)]
+}
+
+/** The least and the most a point can be dragged to, each a place on its own grid. */
+export function dragEnds(input: Pick<PlotInput, 'x' | 'y'>, point: PlotInput['points'][number], axis: 'x' | 'y'): { min: number; max: number } {
+  const [least, most] = boundsOf(input, point, axis)
+  const clean = (value: number) => Math.round(value * 1e9) / 1e9
+  return { min: clean(Math.ceil(least / point.step - 1e-6) * point.step), max: clean(Math.floor(most / point.step + 1e-6) * point.step) }
+}
 
 /** A curve is drawn again for every move of a slider, so its formula is read once. */
 const read = new Map<string, Formula>()
@@ -202,13 +221,29 @@ export function shapesAt(input: PlotInput, values: Record<string, number>): Plac
 
 const BRACES = /\{([^{}]+)\}/g
 
-/** The caption with its formulas worked out. */
-export function captionAt(input: PlotInput, values: Record<string, number>): string {
+/** A sentence with its formulas worked out. */
+function wordsAt(input: PlotInput, text: string, values: Record<string, number>): string {
   const curves = curvesAt(input, values)
-  return (input.caption ?? '').replace(BRACES, (_, formula: string) => {
+  return text.replace(BRACES, (_, formula: string) => {
     const value = valueOf(formula, values, curves)
     return Number.isFinite(value) ? String(Math.round(value * 100) / 100).replace('-', '\u2212') : '?'
   })
+}
+
+/** The caption with its formulas worked out. */
+export const captionAt = (input: PlotInput, values: Record<string, number>): string => wordsAt(input, input.caption ?? '', values)
+
+/** What each ratio says for these values. */
+export function ratiosAt(input: PlotInput, free: Record<string, number>): RatioNow[] {
+  const values = settled(input, free)
+  const curves = curvesAt(input, values)
+  return (input.ratios ?? []).map(ratio => ratioNow(ratio, formula => valueOf(formula, values, curves)))
+}
+
+/** The ratios at every place one thing can be moved to while the rest stay, so a number's longest form is known. */
+export const everyRatio = (input: PlotInput): RatioNow[][] => {
+  const start = startValues(input)
+  return choicesOf(input).flatMap(({ key, options }) => options.map(value => ratiosAt(input, { ...start, [key]: value })))
 }
 
 function conditionMet(condition: z.infer<typeof Condition>, values: Record<string, number>, curves: Curves): boolean {
@@ -373,8 +408,10 @@ function choicesOf(input: PlotInput): { key: string; options: number[] }[] {
   for (const slider of input.sliders) out.push({ key: slider.name, options: grid(slider.min, slider.max, slider.step) })
   for (const point of input.points) {
     const moves = movesOf(point)
-    if (moves.x) out.push({ key: `${point.name}.x`, options: grid(Math.ceil(input.x.min / point.step) * point.step, input.x.max, point.step) })
-    if (moves.y) out.push({ key: `${point.name}.y`, options: grid(Math.ceil(input.y.min / point.step) * point.step, input.y.max, point.step) })
+    for (const axis of ['x', 'y'] as const) {
+      const { min, max } = dragEnds(input, point, axis)
+      if (moves[axis]) out.push({ key: `${point.name}.${axis}`, options: grid(min, max, point.step) })
+    }
   }
   return out
 }
@@ -516,6 +553,8 @@ export const refinePlot = (input: PlotInput, ctx: z.RefinementCtx): void => {
     })
   })
   for (const [, formula] of input.caption?.matchAll(BRACES) ?? []) checkFormula(formula!, ['caption'], false)
+  for (const [, formula] of input.wrong?.matchAll(BRACES) ?? []) checkFormula(formula!, ['wrong'], false)
+  input.ratios?.forEach((ratio, i) => formulasOf(ratio).forEach(([formula, at]) => checkFormula(formula, ['ratios', i, at, 'value'], false)))
   if (!input.goal) return
   const readable = input.goal.all.every((condition, i) => checkFormula(condition.value, ['goal', 'all', i, 'value'], false))
   if (!readable) return
@@ -533,6 +572,7 @@ export const plotInput = plotInputShape.superRefine(refinePlot)
 
 /** What is right so far, and what the graph shows of the rest. */
 function whatIsLeft(q: PlotInput, values: Record<string, number>): string {
+  if (q.wrong) return wordsAt(q, q.wrong, settled(q, values))
   const { met, of } = judgePlot(q, values)
   const movers = q.sliders.length + q.points.filter(point => point.drag !== 'none').length
   const count = rightInWords(q, values) || (met > 0 && movers > 1 ? `${met} of ${of} ${met === 1 ? 'is' : 'are'} right so far.` : '')
@@ -575,7 +615,8 @@ export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
         q.points.every(p => (['x', 'y'] as const).every(axis => {
           const value = a[`${p.name}.${axis}`]!
           if (p.on && axis === 'y') return true
-          return movesOf(p)[axis] ? value >= q[axis].min && value <= q[axis].max : value === p[axis]
+          const [least, most] = boundsOf(q, p, axis)
+          return value === p[axis] || (movesOf(p)[axis] && value >= least && value <= most)
         }))
     },
     canCheck: (q, a) => Object.entries(startValues(q)).some(([key, value]) => a[key] !== value),
@@ -586,7 +627,7 @@ export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
     reveal: (q, a) => solvePlot(q).values ?? a,
     rightWords: q => q.goal?.say ?? '',
     why: q => q.why ?? '',
-    everyNote: q => (q.goal ? [...new Set(nearlyRight(q).map(values => whatIsLeft(q, values)))] : []),
+    everyNote: q => (q.goal ? [...new Set([startValues(q), ...nearlyRight(q)].map(values => whatIsLeft(q, values)))] : []),
   },
   example: {
     prompt: 'Make the line pass through the point (2, 3).',
@@ -610,6 +651,8 @@ export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
     'A slider also puts a handle on the curve, so the learner can pull the curve itself. Ask for what the curve should do, not for which slider to move.',
     'Draw shapes from points and they follow the learner: {"shape": "polygon", "of": ["A", "B", "C"]}, {"shape": "segment", "of": [[0, 0], "A"]}, {"shape": "circle", "of": ["O", "A"]}, {"shape": "angle", "of": ["A", "B", "C"], "measure": true} at corner B, and {"shape": "rise", "of": ["A", "B"]} for rise and run.',
     'A point with "on": "f" rides the curve f. A caption works out formulas as things move: "Area {B.x * C.y / 2}".',
+    'Show what stays the same as live maths under the graph, each number in the colour of the line it measures. The result works itself out: {"ratios": [{"label": "sin 30°", "color": "violet", "over": {"value": "P.y", "name": "opposite", "color": "orange", "equals": 6}, "under": {"value": "2 * P.y", "name": "hypotenuse", "color": "blue"}}]}. "equals" is the number you ask for, which turns green.',
+    'Say in "wrong" what their answer is and what it should be, with formulas in braces: "Opposite is {P.y}, and it should be 6."',
     'Start the sliders away from the goal. The checker refuses a goal already met at the start, or one no setting can reach.',
     'Let the learner place the points of a rule, each going only up and down: points with "drag": "y" at the values you ask for, one part of the goal for each, and the curve with "after": true, which is drawn through them at the end.',
     'Without a goal the page is for exploring: say in the prompt what to notice.',

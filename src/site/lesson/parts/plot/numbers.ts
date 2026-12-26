@@ -1,5 +1,5 @@
 // Where the numbers of the axes stand: in their row, or a step aside where a line would run through one.
-import { clamp, format, rulesOf, type View } from './view'
+import { clamp, countSize, format, rulesOf, type View } from './view'
 
 export interface AxisNumber { key: string; text: string; x: number; y: number; anchor: 'start' | 'middle' | 'end'; /** It has no clear place, so the line is drawn over it. */ behind?: boolean }
 type Track = readonly (readonly [x: number, y: number])[]
@@ -25,7 +25,8 @@ function passes([ax, ay]: Track[number], [bx, by]: Track[number], box: Box): boo
 }
 
 export function numbersOf(view: View, tracks: readonly Track[] = [], held: readonly { x: number; y: number }[] = []): AxisNumber[] {
-  const { left, right, top, bottom, sx, sy, text: size, under, beside } = view
+  const { left, right, top, bottom, sx, sy, under, beside } = view
+  const size = countSize(view)
   const { across, up } = rulesOf(view)
   const axisX = clamp(sx(0), left, right)
   const axisY = clamp(sy(0), top, bottom)
@@ -46,10 +47,12 @@ export function numbersOf(view: View, tracks: readonly Track[] = [], held: reado
   const meets = (x: number) => sx(x) < axisX && ups.some(one => Math.abs(one.y - axisY - under) < size && Math.abs(one.x - size * 0.5 - sx(x)) < size * 2.8)
   const acrosses = across.numbered.filter(x => !meets(x)).map(x => ({ key: `x${x}`, text: format(x), x: sx(x), y: axisY + under, anchor: 'middle' as const }))
   const zero = view.x.min === 0 && view.y.min === 0 ? [{ key: '0', text: '0', x: axisX - beside, y: axisY + size * 0.35, anchor: 'end' as const }] : []
+  /** In a figure the paper ends where it likes, and a number there would stand against the arrow. */
+  const roomy = (one: AxisNumber) => !view.figure || (one.key[0] === 'x' ? one.x < right - 16 : one.y > top + 14)
   return [
-    ...ups.map(one => stand(one, axisX > left ? [{ x: axisX + beside, anchor: 'start' }, { y: one.y - size * 0.7 }, { y: one.y + size * 0.7 }] : [], acrosses.map(other => boxOf(other, size)))),
+    ...ups.filter(roomy).map(one => stand(one, axisX > left ? [{ x: axisX + beside, anchor: 'start' }, { y: one.y - size * 0.7 }, { y: one.y + size * 0.7 }] : [], acrosses.map(other => boxOf(other, size)))),
     // Over the axis first, still at its own tick, and only then a little to one side of it.
-    ...acrosses.map(one => stand(one, [...(axisY < bottom ? [{ y: axisY - 13 }, { y: axisY - 13, x: one.x - 6, anchor: 'end' as const }, { y: axisY - 13, x: one.x + 6, anchor: 'start' as const }] : []), { x: one.x - 8, anchor: 'end' as const }, ...(one.x > axisX ? [{ x: one.x + 8, anchor: 'start' as const }] : [])])),
+    ...acrosses.filter(roomy).map(one => stand(one, [...(axisY < bottom ? [{ y: axisY - 13 }, { y: axisY - 13, x: one.x - 6, anchor: 'end' as const }, { y: axisY - 13, x: one.x + 6, anchor: 'start' as const }] : []), { x: one.x - 8, anchor: 'end' as const }, ...(one.x > axisX ? [{ x: one.x + 8, anchor: 'start' as const }] : [])])),
     ...zero,
   ]
 }

@@ -35,7 +35,7 @@ export interface PageContext {
   act?(call: ActionCall): void
   showAnswer?(): void
   /** A small sound for something the learner did inside the page. Silent where the host has no sound. */
-  cue?(name: 'select'): void
+  cue?(name: 'select' | 'step' | 'drop'): void
   /** Work the page does before it is judged, such as running a program. It gives null when there is nothing to do, and
       answers false when what came of it is not to be judged. */
   beforeCheck?(work: PageWork | null): void
