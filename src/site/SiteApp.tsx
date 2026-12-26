@@ -12,7 +12,7 @@ import { useAppEnvironment } from './core/useAppEnvironment'
 import { useSitePreferences } from './core/useSitePreferences'
 import { whenIdle } from './core/whenIdle'
 import { pileHost } from './ui/sheet/pileHost'
-import { useCoursesForLesson } from './courses'
+import { CoursesForPages, useCoursesForLesson } from './courses'
 import { useLearned } from './courses/learned'
 import { OPEN_TO_ALL } from './create/createPlace'
 import { defaultResolveCourseName, inAdmin, movedAddress, NOT_HERE, parseSiteRoute } from './frame/routeState'
@@ -21,6 +21,7 @@ import { useRouteEffects } from './frame/useRouteEffects'
 import { notify } from './notice/notify'
 import { FirstLesson } from './welcome/FirstLesson'
 import { KeptPages } from './pages/keptPages'
+import type { Place } from './pages/lessonsBehind'
 import { NextPlace } from './pages/NextPlace'
 import { AdminPage, AiWindowDevPage, ConnectPage, NEXT_PAGES, SitePage, type PageProps } from './pages/sitePages'
 import { drawAhead } from './pixelCards/stills'
@@ -159,10 +160,11 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
   const nextPlace = IN_TEST || !signedIn ? undefined : AHEAD[readyPlaces]
   /**
    * The page at an address. Asked again with nothing changed that it is given, it is the same one, so going back to a page
-   * draws nothing, and a course that changes draws no page but its own.
+   * draws nothing, and a course that changes draws no page but its own. To press a lesson is what adds its course, so one
+   * that is `opened` is drawn as it will be then.
    */
-  const drawn = useRef(new Map<string, { given: PageProps; place: { key: string; page: ReactNode } }>())
-  const drawAt = useCallback((path: string, search = '') => {
+  const drawn = useRef(new Map<string, { given: PageProps; place: Place }>())
+  const drawAt = useCallback((path: string, search = '', opened = false): Place => {
     const { route, course } = routeOf(path)
     const given: PageProps = {
       route,
@@ -172,7 +174,7 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
       isOffline,
       settings,
       course,
-      inLibrary: courses.some(item => item.id === course?.id),
+      inLibrary: opened || courses.some(item => item.id === course?.id),
       coursesComing,
       onNavigate: go,
       onBack: back,
@@ -181,7 +183,7 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
     }
     const before = drawn.current.get(path + search)
     if (before && alike(before.given.route, route) && alike(before.given, { ...given, route: before.given.route })) return before.place
-    const place = { key: route.pageKey, page: <SitePage key={route.pageKey} dev={dev} {...given} /> }
+    const place = { key: route.pageKey, course, lessonId: route.lessonId, page: <SitePage key={route.pageKey} dev={dev} {...given} /> }
     drawn.current.set(path + search, { given, place })
     return place
   }, [routeOf, dev, signedIn, channel, isOffline, settings, courses, coursesComing, go, back])
@@ -259,7 +261,7 @@ export function SiteApp({ routerHook, ...rest }: SiteAppProps) {
             </>
           }
         >
-          <SiteAppInner {...rest} />
+          <CoursesForPages><SiteAppInner {...rest} /></CoursesForPages>
         </Entrance>
       )}
     </Router>

@@ -30,7 +30,7 @@ export function drawsPages(next: typeof draw): () => void {
   return () => { draw = () => null }
 }
 
-/** Settles when the page at this address stands ready out of sight, or null when nothing has to be waited for. */
+/** Settles when the page at this address stands ready out of sight or has been waited for long enough, or null when nothing has to be waited for. */
 export const pageDrawn = (address: string) => draw(address.split(/[?#]/)[0]!)
 
 function preload(address: string): void {

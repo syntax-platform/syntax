@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import { logInfo } from '../core/log'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
-import { tellPagesLater, tellPagesNow, type SiteCourse } from '../courses'
+import { tellLesson, tellPagesLater, tellPagesNow, tellPagesWaiting, type SiteCourse } from '../courses'
 import { pageDrawn, pageFiles } from '../frame/routePreload'
 import { PAGE_WAIT_MS, setPageWaitImmediate } from '../ui/loading'
 import { onceHistoryIsStill } from '../ui/sheet/pileHost'
@@ -25,9 +25,6 @@ export interface LessonDoorRun {
   /** Puts what the address now says on screen. */
   show: () => void
 }
-
-/** A page nobody has opened yet is drawn out of sight before it moves in, but no page comes later than this for that. */
-const DRAW_WAIT_MS = 100
 
 /** Longer than a door takes to cover the window, on any phone. */
 const DOOR_MS = 5000
@@ -70,7 +67,7 @@ export function useLessonDoorRun(): LessonDoorRun | null {
 export function endLessonDoorRun(id: number): void {
   if (run?.id !== id) return
   setRun(null)
-  tellPagesNow()
+  tellPagesWaiting()
 }
 
 function lessonOfPath(path: string): { courseId: string; lessonId: string } | null {
@@ -108,23 +105,20 @@ function waitAndGo(from: string, to: string, leave: () => void, withIndicator: b
     goingEl?.setAttribute('data-going', '')
   }
 
-  let fileReady = !files
   let proceeded = false
-  const proceed = (timedOut: boolean) => {
+  const proceed = (filesLate: boolean) => {
     if (proceeded || press !== pendingPress) return
     proceeded = true
     window.clearTimeout(timer)
     clearGoing()
-    setPageWaitImmediate(timedOut && !fileReady)
+    setPageWaitImmediate(filesLate)
     onceHistoryIsStill(leave)
   }
 
-  let timer = window.setTimeout(() => proceed(true), drawn ? DRAW_WAIT_MS : PAGE_WAIT_MS)
+  const timer = files ? window.setTimeout(() => proceed(true), PAGE_WAIT_MS) : undefined
   const filesIn = () => {
     if (proceeded || press !== pendingPress) return
-    fileReady = true
     window.clearTimeout(timer)
-    timer = window.setTimeout(() => proceed(false), DRAW_WAIT_MS)
     void Promise.resolve(drawn ?? draws()).then(() => proceed(false))
   }
   void Promise.resolve(files).then(filesIn, filesIn)
@@ -150,6 +144,10 @@ export function useGo(navigate: (path: string, options?: NavigateOptions) => voi
       show()
       tellPagesNow()
     }
+    const showLesson = () => {
+      show()
+      tellLesson()
+    }
     const course = courses.find(item => item.id === about.courseId)
     const lesson = opening && course?.lessons.find(item => item.id === opening.lessonId)
     if (!course || (opening && !lesson) || prefersReducedMotion()) return showNow()
@@ -157,7 +155,7 @@ export function useGo(navigate: (path: string, options?: NavigateOptions) => voi
     if (opening) void pageFiles(to)
     if (opening) tellPagesLater(DOOR_MS)
     logInfo('navigation', 'navigation.lesson_door', opening ? 'Opening a lesson.' : 'Leaving a lesson.', { ...about, to })
-    setRun({ id: ++runs, way: opening ? 'in' : 'out', course, lessonId: about.lessonId, path: to, from: opening ? placeOfCourse(about.courseId) : null, show: showNow })
+    setRun({ id: ++runs, way: opening ? 'in' : 'out', course, lessonId: about.lessonId, path: to, from: opening ? placeOfCourse(about.courseId) : null, show: opening ? showLesson : showNow })
   }, [])
 
   // Popstate / browser Back & Forward also wait cleanly for cold lazy chunks instead of sliding in blank sheets.

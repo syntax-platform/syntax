@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { createRingCells, rasterRings } from '../profile/ProfileOrbit'
-import { ringBasis } from '../profile/orbitGeometry'
+import { SCENE } from '../profile/ProfileHead'
+import { createRingCells, PLANET_PX, rasterRings } from '../profile/ProfileOrbit'
+import { knowsReach, ringBasis, sampleReach, sceneReach } from '../profile/orbitGeometry'
 
 const GRID = 160
 const OUTER = 60
@@ -11,6 +12,18 @@ function raster(bases: { u: readonly number[]; v: readonly number[] }[]) {
   rasterRings(cells, GRID, OUTER, bases, 0.1, 0.5)
   return cells
 }
+
+describe('how far the orbit reaches', () => {
+  it.each(['phone', 'desk'] as const)('is known ahead on a %s, and is what the sum gives', size => {
+    const outer = SCENE[size].rings / 2
+    for (const planet of [PLANET_PX[size].max / 2, 0]) {
+      expect(knowsReach(outer, planet)).toBe(true)
+      const summed = sampleReach(outer, planet)
+      const known = sceneReach(outer, planet)
+      for (const side of ['x', 'up', 'down', 'ringX', 'ringUp', 'ringDown'] as const) expect(known[side]).toBeCloseTo(summed[side], 9)
+    }
+  })
+})
 
 describe('orbit rings (U2e)', () => {
   it('draws each ring as one line whose weight and alpha follow depth', () => {

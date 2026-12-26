@@ -6,3 +6,6 @@
   transform: translateY(-100000px);
   content-visibility: hidden;
 }
+
+/* While a lesson measures itself out of sight. */
+.sx-kept-page[data-asleep][data-runs] { content-visibility: visible; }

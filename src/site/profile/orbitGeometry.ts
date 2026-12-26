@@ -181,22 +181,30 @@ export interface SceneReach {
   ringDown: number
 }
 
-const reachCache = new Map<string, SceneReach>()
+/**
+ * The reach of the two sizes of banner, worked out ahead: the sum looks at 13,824 points, twice, while the learner may
+ * already be scrolling. u2e-rings-planets.test.ts holds these against `sampleReach`.
+ */
+const reachCache = new Map<string, SceneReach>([
+  ['120.00|20.00', { x: 150.99697037427666, up: 60.03387184223787, down: 107.66441744620418, ringX: 128.25017300863286, ringUp: 44.30518207582655, ringDown: 79.3208178046159 }],
+  ['120.00|0.00', { x: 128.25017300863286, up: 44.30518207582655, down: 79.3208178046159, ringX: 128.25017300863286, ringUp: 44.30518207582655, ringDown: 79.3208178046159 }],
+  ['210.00|30.00', { x: 257.77121097602964, up: 100.3564631159434, down: 180.57683062046027, ringX: 223.6878027651075, ringUp: 76.78406863269647, ringDown: 138.06143115807782 }],
+  ['210.00|0.00', { x: 223.6878027651075, up: 76.78406863269647, down: 138.06143115807782, ringX: 223.6878027651075, ringUp: 76.78406863269647, ringDown: 138.06143115807782 }],
+])
+
+const reachKey = (outerRadius: number, planetHalf: number) => `${outerRadius.toFixed(2)}|${planetHalf.toFixed(2)}`
+
+/** Whether the reach at this size is known without working it out. */
+export const knowsReach = (outerRadius: number, planetHalf: number) => reachCache.has(reachKey(outerRadius, planetHalf))
 
 /**
  * Furthest the scene reaches on screen from the centre, over the whole
  * motion of every ring: rings alone, and with a planet of half-width
  * `planetHalf` riding each (scaled by perspective), separately upward and
  * downward because the near side (below) is drawn larger than the far side
- * (above). Sampled, then rounded up by a pixel. Pure; cached by its inputs.
+ * (above). Sampled, then rounded up by a pixel.
  */
-export function sceneReach(
-  outerRadius: number,
-  planetHalf: number,
-): SceneReach {
-  const key = `${outerRadius.toFixed(2)}|${planetHalf.toFixed(2)}`
-  const hit = reachCache.get(key)
-  if (hit) return hit
+export function sampleReach(outerRadius: number, planetHalf: number): SceneReach {
   const out: SceneReach = { x: 0, up: 0, down: 0, ringX: 0, ringUp: 0, ringDown: 0 }
   for (const ring of [0, 1, 2] as const) {
     const r = outerRadius * RING_RATIO[ring]
@@ -216,9 +224,14 @@ export function sceneReach(
     }
   }
   for (const k of Object.keys(out) as (keyof SceneReach)[]) out[k] += 1
-  if (reachCache.size > 64) reachCache.clear()
-  reachCache.set(key, out)
   return out
+}
+
+export function sceneReach(outerRadius: number, planetHalf: number): SceneReach {
+  const key = reachKey(outerRadius, planetHalf)
+  const known = reachCache.get(key) ?? sampleReach(outerRadius, planetHalf)
+  reachCache.set(key, known)
+  return known
 }
 
 export function orbitLayout({ ringsSize, planetMax, clearance }: OrbitLayoutInput): OrbitLayout {

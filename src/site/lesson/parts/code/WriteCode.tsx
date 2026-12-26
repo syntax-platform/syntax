@@ -35,8 +35,10 @@ export function fetchCodeTools(language: WriteCodeInput['language']) {
 function useEditor(): Editor | null {
   const [editor, setEditor] = useState<Editor | null>(() => loaded)
   useEffect(() => {
+    // It may have come while this page was asleep.
+    if (loaded) return setEditor(() => loaded)
     let gone = false
-    if (!loaded) void fetchEditor().then(() => { if (!gone) setEditor(() => loaded ?? BasicEditor) })
+    void fetchEditor().then(() => { if (!gone) setEditor(() => loaded ?? BasicEditor) })
     return () => { gone = true }
   }, [])
   return editor
