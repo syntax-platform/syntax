@@ -28,6 +28,8 @@ export const placeInWords = (place: Place): string => placeLatex(place).replace(
 /** A name as it is written in maths: m, m2 as m₂, and mp as the slope at right angles to m. */
 export const nameLatex = (name: string): string => (/^[a-z]p$/.test(name) ? `${name[0]}_{\\perp}` : /^[a-z]\d+$/.test(name) ? `${name[0]}_{${name.slice(1)}}` : name.length > 1 ? `\\text{${name}}` : name)
 
+export const calledLatex = (found: Found): string => ('called' in found && found.called) || nameLatex(found.name)
+
 export const lineLatex = (line: Line): string => entryLatex(lineRow(line) as Row)
 export const lineName = (line: Line): string => ('at' in line ? 'x' : 'y')
 
@@ -57,10 +59,10 @@ function oneLatex(found: Found, step: Solved['step'], own: Own): string {
   switch (found.is) {
     case 'point': return own(found.name, `${found.name}${placeLatex(found.place)}`)
     case 'line': return own(found.name, `${lineName(found.line)} = ${lineLatex(found.line)}`)
-    case 'upright': return own(found.name, `${nameLatex(found.name)}\\ \\text{undefined}`)
+    case 'upright': return own(found.name, `${calledLatex(found)}\\ \\text{undefined}`)
     case 'circle': return own(found.name, circleLatex(found.centre, onGrid(found.square)))
     case 'picks': return found.picks.filter(pick => pick.true).map(pick => `\\text{${pick.say}}`).join(',\\ ')
-    case 'number': return own(found.name, `${nameLatex(found.name)} ${equals(found, step.to)} ${numberLatex(found, step.to)}`)
+    case 'number': return own(found.name, `${calledLatex(found)} ${equals(found, step.to)} ${numberLatex(found, step.to)}`)
   }
 }
 
@@ -75,8 +77,8 @@ export function circleLatex({ x, y }: Place, square: string): string {
 
 const joined = (parts: string[]) => parts.filter((part, i) => part !== parts[i - 1]).join(' = ')
 /** So many x, written as nobody writes 1x. */
-const manyX = (m: Ratio) => (same(m, ratio(1n)) ? 'x' : same(m, ratio(-1n)) ? '-x' : `${onGrid(m)}x`)
-const sideLatex = (line: { m: Ratio; b: Ratio }) => (nought(line.m) ? onGrid(line.b) : `${manyX(line.m)}${nought(line.b) ? '' : line.b.n > 0n ? ` + ${onGrid(line.b)}` : ` - ${onGrid(minus(line.b))}`}`)
+const manyX = (m: Ratio) => (same(m, ratio(1n)) ? 'x' : same(m, ratio(-1n)) ? '-x' : `${fraction(m)}x`)
+const sideLatex = (line: { m: Ratio; b: Ratio }) => (nought(line.m) ? fraction(line.b) : `${manyX(line.m)}${nought(line.b) ? '' : line.b.n > 0n ? ` + ${fraction(line.b)}` : ` - ${fraction(minus(line.b))}`}`)
 
 /** The point at the right first, so that the bottom of a slope is never negative. */
 export function leftToRight(pair: string, known: Known): [left: string, right: string] {
@@ -85,7 +87,7 @@ export function leftToRight(pair: string, known: Known): [left: string, right: s
 }
 
 /** Why each thing that can be picked is so or is not, in words. */
-export const reasonsOf = ({ found }: Solved): string[] => (found.is === 'picks' ? found.picks.filter(pick => pick.true).map(pick => pick.why) : [])
+export const reasonsOf = ({ found }: Solved): string[] => (found.is === 'picks' ? found.picks.filter(pick => pick.true).flatMap(pick => pick.reasons ?? [pick.why]) : [])
 
 /** The working of one line, a row for each step of it, up to what it finds (foundLatex), which stands beside its words. */
 export const workingOf = (solved: Solved, known: Known, own: Own = (_, latex) => latex): string[] => foundIn(solved).slice(0, solved.more ? 1 : 2).flatMap((found, at) => oneWorking({ ...solved, found, second: undefined, more: undefined }, known, own, at))
@@ -93,7 +95,7 @@ export const workingOf = (solved: Solved, known: Known, own: Own = (_, latex) =>
 function oneWorking(solved: Solved, known: Known, own: Own, which: number): string[] {
   const { step, found, finds } = solved
   const at = (letter: string) => known.points[letter]!
-  const name = nameLatex(found.name)
+  const name = calledLatex(found)
   const [end] = resultsOf(solved, own)
   switch (finds) {
     case 'midpoint': {
@@ -111,7 +113,7 @@ function oneWorking(solved: Solved, known: Known, own: Own, which: number): stri
     }
     case 'perpendicular': {
       const m = steepness(known, step.perpendicular!)!.m
-      const was = `${step.perpendicular! in known.numbers ? nameLatex(step.perpendicular!) : 'm'}${m === null ? '\\ \\text{undefined}' : ` = ${fraction(m)}`}`
+      const was = `${step.perpendicular! in known.numbers ? calledLatex(known.numbers[step.perpendicular!]!) : 'm'}${m === null ? '\\ \\text{undefined}' : ` = ${fraction(m)}`}`
       return [`${was} \\ \\rightarrow\\ ${end}`]
     }
     case 'line': {
@@ -137,7 +139,7 @@ function oneWorking(solved: Solved, known: Known, own: Own, which: number): stri
       const [many, rest] = [less(p.line.m, q.line.m), less(q.line.b, p.line.b)].map(r => (turned ? minus(r) : r)) as [Ratio, Ratio]
       return [
         `${own(p.which, sideLatex(p.line))} = ${own(q.which, sideLatex(q.line))}`,
-        `${same(many, ratio(1n)) ? '' : `${manyX(many)} = ${onGrid(rest)} \\ \\rightarrow\\ `}x = ${onGrid(place.x)}`, put,
+        `${same(many, ratio(1n)) ? '' : `${manyX(many)} = ${fraction(rest)} \\ \\rightarrow\\ `}x = ${onGrid(place.x)}`, put,
       ]
     }
     case 'length': {
@@ -179,7 +181,7 @@ export function briefWorkingOf(solved: Solved, known: Known, own: Own = (_, late
       case 'length': {
         // "d = \\sqrt{a + b} = \\sqrt{c}" ends in the root itself.
         const root = lines[1]!.slice(lines[1]!.lastIndexOf('= ') + 2), value = numberLatex(found, solved.step.to)
-        return [lines[0]!, `${nameLatex(found.name)} = ${root}${value === root ? '' : ` ${equals(found, solved.step.to)} ${value}`}`]
+        return [lines[0]!, `${calledLatex(found)} = ${root}${value === root ? '' : ` ${equals(found, solved.step.to)} ${value}`}`]
       }
       case 'perpendicular': case 'meet': case 'choose': return lines
       default: return [...lines, end!]
@@ -193,7 +195,7 @@ export function usesOf(solved: Solved, known: Known, own: Own = (_, latex) => la
   const line = (name: string) => ({ name, latex: own(name, `${lineName(known.lines[name]!)} = ${lineLatex(known.lines[name]!)}`) })
   const number = (name: string) => {
     const found = known.numbers[name]
-    return found ? { name, latex: own(name, `${nameLatex(name)}${found.is === 'number' ? ` = ${numberLatex(found)}` : '\\ \\text{undefined}'}`) } : line(name)
+    return found ? { name, latex: own(name, `${calledLatex(found)}${found.is === 'number' ? ` = ${numberLatex(found)}` : '\\ \\text{undefined}'}`) } : line(name)
   }
   switch (finds) {
     case 'midpoint': return [...step.midpoint!].map(point)

@@ -13,13 +13,13 @@ export type Line = { m: Ratio; b: Ratio } | { at: Ratio }
 /** A slope that is not there belongs to an upright line. */
 export type Found =
   | { is: 'point'; name: string; place: Place; /** Its formulas with their numbers put in, where it has them. */ sums?: [Row, Row] }
-  | { is: 'number'; name: string; value: Value; row: Row; /** The formula with its numbers put in, where there was one. */ sum?: Row }
-  | { is: 'upright'; name: string }
+  | { is: 'number'; name: string; value: Value; row: Row; /** What it is written as, where its name does not say which of several it is: m_{AB}. */ called?: string; /** The formula with its numbers put in, where there was one. */ sum?: Row }
+  | { is: 'upright'; name: string; called?: string }
   | { is: 'line'; name: string; line: Line }
   /** (x - a)^2 + (y - b)^2 = square. */
   | { is: 'circle'; name: string; centre: Place; square: Ratio }
   /** What can be picked, and whether it is so. */
-  | { is: 'picks'; name: string; picks: { say: string; true: boolean; why: string; reply?: string }[] }
+  | { is: 'picks'; name: string; picks: { say: string; true: boolean; why: string; reasons?: string[]; reply?: string }[] }
 
 /** `second` is there where one line of the plan finds two of a sort, and `more` where it finds three or four. */
 export interface Solved { finds: Finds; step: Step; found: Found; second?: Found; more?: Found[] }
@@ -306,7 +306,8 @@ export function solvePlan(input: ProblemInput): { solved: Solved[]; given: Known
         if (!(point ? POINT : NAME).test(name)) throw new Unsolved(`"${name}" cannot be the name of ${point ? 'a point' : 'a number or a line'}.`, point ? 'Use one capital letter, such as "M".' : 'Use a small letter, such as "m" or "m2".', ['as'])
         const taken = name in known.points || name in known.numbers || (name in known.lines && !(finds === 'isolate' && step.isolate === name)) || name === 'x' || name === 'y'
         if (taken && finds !== 'choose') throw new Unsolved(`"${name}" is already the name of something else.`, 'Give this one another name in "as".', ['as'])
-        const made = findOne(step, finds, name, known, at)
+        const one = findOne(step, finds, name, known, at)
+        const made: Found = several && (one.is === 'number' || one.is === 'upright') ? { ...one, called: finds === 'length' ? count[at]! : `m_{${count[at]!}}` } : one
         if (made.is === 'point') known.points[name] = made.place
         else if (made.is === 'line') known.lines[name] = made.line
         else if (made.is === 'number' || made.is === 'upright') known.numbers[name] = made

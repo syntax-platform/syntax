@@ -86,8 +86,10 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   /** Sliders have done their work once the page is over, and the last reply may lie over them. */
   const done = phone ? column.querySelector<HTMLElement>(OVER_WITH) : null
   /** A page that is fitted again once it is over (fitAgain) keeps no room for the last reply before that. */
-  const refits = column.querySelector('[data-refits]') !== null
-  const roomNow = () => whole - (reply ? Math.max(reply.more, refits ? 0 : reply.ended - (done?.offsetHeight ?? 0)) : 0)
+  const refits = column.querySelector<HTMLElement>('[data-refits]')?.dataset.refits
+  /** Over, it has its last reply under it, and needs room for no other. */
+  const last = refits === 'over' && note && reply ? note.offsetHeight - reply.silent : null
+  const roomNow = () => whole - (last ?? (reply ? Math.max(reply.more, refits === 'before' ? 0 : reply.ended - (done?.offsetHeight ?? 0)) : 0))
   if (!phone && reply) {
     const usual = parseFloat(getComputedStyle(column).getPropertyValue('--taken')) || TAKEN
     style.setProperty('--taken', `${Math.max(usual, window.innerHeight - roomNow())}px`)
