@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { leanOf, nearestOn, restAt, slantAt } from './ride'
+import { leanOf, nearestOn, restAt, slantAt, stepOf } from './ride'
 
 const slope = (x: number) => x / 2
 const range = { min: 4, max: 16 }
@@ -39,12 +39,18 @@ describe('a point held on a line', () => {
     expect(nearestOn(Math.sqrt, { x: -2, y: 0 }, { min: -3, max: 3 }, even)).toBeCloseTo(0, 1)
   })
 
-  it('leans towards the finger, and never more than a fifth of a step', () => {
+  it('leans a little towards the finger, and no more however far that goes', () => {
     expect(leanOf(8, 8, 2)).toBe(0)
-    expect(leanOf(8.5, 8, 2)).toBeCloseTo(0.2)
-    expect(leanOf(9, 8, 2)).toBeCloseTo(0.4)
-    expect(leanOf(20, 8, 2)).toBeCloseTo(0.4)
-    expect(leanOf(7, 8, 2)).toBeCloseTo(-0.4)
+    expect(leanOf(9, 8, 2)).toBeCloseTo(0.22)
+    expect(leanOf(20, 8, 2)).toBeCloseTo(0.264)
+    expect(leanOf(7, 8, 2)).toBeCloseTo(-0.22)
+  })
+
+  it('does not go to and fro under a hand that shakes between two steps', () => {
+    let at = 8
+    const seen = [8.9, 9.1, 8.9, 9.1, 9.3, 9.1, 8.9, 9.1, 8.7].map(under => (at = stepOf(under, at, restAt(under, 2, range))))
+    expect(seen).toEqual([8, 8, 8, 8, 10, 10, 10, 10, 8])
+    expect(stepOf(15.7, 8, 16)).toBe(16)
   })
 
   it('knows how its line runs on the screen', () => {

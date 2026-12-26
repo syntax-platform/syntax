@@ -1,7 +1,7 @@
 // Lesson tones are generated here so nothing is borrowed from another product.
 // Every voice starts and ends at silence so a buffer never clicks.
 
-export type LessonSound = 'select' | 'step' | 'drop' | 'correct' | 'wrong' | 'progress' | 'finish' | 'flip' | 'press'
+export type LessonSound = 'select' | 'lift' | 'step' | 'drop' | 'correct' | 'wrong' | 'progress' | 'finish' | 'flip' | 'press'
 
 export interface SoundOptions {
   step?: number
@@ -10,8 +10,9 @@ export interface SoundOptions {
 /** Musical length before the shared reverb tail, in seconds. */
 const SOUND_LENGTH: Record<LessonSound, number> = {
   select: 0.08,
-  step: 0.03,
-  drop: 0.09,
+  lift: 0.04,
+  step: 0.02,
+  drop: 0.04,
   correct: 0.36,
   wrong: 0.34,
   progress: 0.17,
@@ -136,6 +137,36 @@ function tone(
   triangle.stop(stopAt + 0.01)
 }
 
+/** A small thing touching another: a grain of noise about as long as `seconds`, over a low knock. No echo and no note, so
+ *  many can follow each other. */
+function tick(ctx: BaseAudioContext, destination: AudioNode, start: number, { seconds, bright, level, knock, body }: {
+  seconds: number; /** Under this many hertz the grain is silent. */ bright: number; level: number; knock: number; /** How loud the knock is. */ body: number
+}): void {
+  const length = Math.ceil(ctx.sampleRate * seconds * 5)
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate)
+  const data = buffer.getChannelData(0)
+  for (let i = 0; i < length; i += 1) data[i] = noiseAt(i + 90) * Math.exp(-i / (ctx.sampleRate * seconds))
+  const grain = ctx.createBufferSource()
+  grain.buffer = buffer
+  const high = ctx.createBiquadFilter()
+  high.type = 'highpass'
+  high.frequency.value = bright
+  const loud = ctx.createGain()
+  loud.gain.value = level
+  grain.connect(high)
+  high.connect(loud)
+  loud.connect(destination)
+  grain.start(start)
+  const low = ctx.createOscillator()
+  low.frequency.setValueAtTime(knock, start)
+  const under = ctx.createGain()
+  const end = shape(under.gain, start, 0.001, body, 0.018)
+  low.connect(under)
+  under.connect(destination)
+  low.start(start)
+  low.stop(end + 0.01)
+}
+
 function swish(ctx: BaseAudioContext, destination: AudioNode, start: number, seconds: number, level: number): void {
   const length = Math.max(2, Math.floor(ctx.sampleRate * seconds))
   const buffer = ctx.createBuffer(1, length, ctx.sampleRate)
@@ -166,15 +197,6 @@ function swish(ctx: BaseAudioContext, destination: AudioNode, start: number, sec
 function playNamed(ctx: BaseAudioContext, destination: AudioNode, name: LessonSound, options: SoundOptions | undefined, when: number): void {
   if (name === 'select') {
     tone(ctx, destination, when, 680, 740, 0.006, 0.06, 0.22)
-    return
-  }
-  // One click for each step of a drag, so it is short and dry: many follow each other.
-  if (name === 'step') {
-    tone(ctx, destination, when, 1240, 1020, 0.001, 0.024, 0.16)
-    return
-  }
-  if (name === 'drop') {
-    tone(ctx, destination, when, 560, 450, 0.004, 0.07, 0.2)
     return
   }
   if (name === 'correct') {
@@ -216,7 +238,7 @@ const keyOf = (name: LessonSound, options?: SoundOptions) => (name === 'progress
 
 /** Every sound there is, `progress` once for each of its steps. */
 const ALL: ReadonlyArray<readonly [LessonSound, SoundOptions?]> = [
-  ['select'], ['press'], ['correct'], ['wrong'], ['flip'], ['finish'], ...[1, 2, 3, 4, 5].map(step => ['progress', { step }] as const),
+  ['select'], ['lift'], ['step'], ['drop'], ['press'], ['correct'], ['wrong'], ['flip'], ['finish'], ...[1, 2, 3, 4, 5].map(step => ['progress', { step }] as const),
 ]
 
 /** Each sound as it is heard, echo and all, ready to be played. A sound is some thirty parts, and a phone made them in the press. */
@@ -236,6 +258,10 @@ export async function prepareSounds(ctx: BaseAudioContext, later: (run: () => vo
 }
 
 function schedule(ctx: BaseAudioContext, destination: AudioNode, name: LessonSound, options: SoundOptions | undefined, when: number): void {
+  // What the hand does is dry and comes at once: taken, one click for each step, and let go.
+  if (name === 'lift') return tick(ctx, destination, when, { seconds: 0.002, bright: 900, level: 0.016, knock: 215, body: 0.04 })
+  if (name === 'step') return tick(ctx, destination, when, { seconds: 0.0005, bright: 7500, level: 0.42, knock: 240, body: 0.007 })
+  if (name === 'drop') return tick(ctx, destination, when, { seconds: 0.0011, bright: 3000, level: 0.085, knock: 250, body: 0.013 })
   const lead = 0.012
   playNamed(ctx, bus(ctx, destination), name, options, when + lead)
 }

@@ -135,14 +135,17 @@ export function drawShape(id: string, view: View, at: PlacedShape, real: PlacedS
     }
     case 'angle': {
       const turn = (from: At, to: At) => Math.atan2(-(to[1] - from[1]), to[0] - from[0])
-      const real1 = Math.atan2(p[1] - q[1], p[0] - q[0])
-      const real2 = Math.atan2(s[1] - q[1], s[0] - q[0])
-      const open = Math.abs(((((real2 - real1) * 180) / Math.PI + 540) % 360) - 180)
+      const openOf = ([one, corner, two]: readonly (readonly number[])[]) => Math.abs((((Math.atan2(two![1]! - corner![1]!, two![0]! - corner![0]!) - Math.atan2(one![1]! - corner![1]!, one![0]! - corner![0]!)) * 180) / Math.PI + 540) % 360 - 180)
+      const open = openOf([p, q, s])
       const from = turn(b, a)
       const sweep = ((((turn(b, c) - from) * 180) / Math.PI + 540) % 360) - 180
       const by = (deg: number, far: number): At => [b[0] + far * Math.cos(from + (deg * Math.PI) / 180), b[1] - far * Math.sin(from + (deg * Math.PI) / 180)]
-      const square = Math.abs(open - 90) < 0.05
-      const reach = square ? (underHandle ? (view.sparse ? 28 : 38) : Math.max(8, Math.min(view.figure ? 14 : 16, Math.min(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(c[0] - b[0], c[1] - b[1])) / 4))) : underHandle ? (view.sparse ? 38 : 46) : view.low ? 20 : view.figure ? 34 : 28
+      // The square belongs to what is drawn: on its way to 90 it is still an arc.
+      const square = Math.abs(openOf(at.at) - 90) < 0.05
+      const arc = underHandle ? (view.sparse ? 38 : 46) : view.low ? 20 : view.figure ? 34 : 28
+      // Where the angle can change, the corner of its square lies on the arc it takes the place of, so nothing round it moves.
+      const ring = underHandle || (!!at.measure && !view.figure)
+      const reach = !square ? arc : ring ? arc * Math.SQRT1_2 : Math.max(8, Math.min(view.figure ? 14 : 16, Math.min(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(c[0] - b[0], c[1] - b[1])) / 4))
       const [s1, s2] = [by(0, reach), by(sweep, reach)]
       const text = says(`${format(Math.round(open * 10) / 10)}°`)
       // In a narrow angle its degrees stand farther out, where they are clear of both arms.
@@ -151,17 +154,22 @@ export function drawShape(id: string, view: View, at: PlacedShape, real: PlacedS
       const free = [0, sweep].map(deg => { const run = from + (deg * Math.PI) / 180; return ((view.low ? 3 : 6) + (mathsWidth(text, size) / 2) * Math.abs(Math.sin(run)) + size * 0.36 * Math.abs(Math.cos(run))) / Math.sin(half) })
       const clear = view.figure ? Math.max(...free) : (size * 0.38) / Math.tan(half) + widthOf(text, size) / 2 + 5.5 / Math.sin(half)
       const arm = Math.min(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(c[0] - b[0], c[1] - b[1]))
-      const past = view.figure && underHandle ? 12 + mathsWidth(text, size) / 2 : view.low ? 12 : view.sparse ? Math.max(18, widthOf(text, size) / 2 + 6) : 18
-      const inside = by(sweep / 2, square ? (view.sparse ? reach * Math.SQRT2 + widthOf(text, size) / 2 + 5 : reach + 22) : Math.max(reach + past, Math.min(view.figure ? arm * 0.62 : reach + 50, clear)))
+      // Its degrees stand clear of the mark whichever way they lie from the corner.
+      const past = (deg: number) => {
+        if (view.figure) return underHandle ? 12 + mathsWidth(text, size) / 2 : view.low ? 12 : 18
+        const run = from + (deg * Math.PI) / 180
+        return 7 + ((view.sparse ? widthOf(text, size) : mathsWidth(text, size)) / 2) * Math.abs(Math.cos(run)) + size * 0.36 * Math.abs(Math.sin(run))
+      }
+      const inside = by(sweep / 2, square && !ring ? reach + 22 : Math.max(arc + past(sweep / 2), Math.min(view.figure ? arm * 0.62 : arc + 50, clear)))
       // In an angle too narrow for its degrees at any place, they stand over the second arm, near the corner. A letter would name that arm there.
       const over = by(sweep, reach + 16 + mathsWidth(text, size) / 2)
       const [x, y] = view.figure && !square && text.includes('°') && open < 25 && clear > arm * 0.62 ? [over[0] + (size + 2) * Math.sin(from + (sweep * Math.PI) / 180) * -Math.sign(sweep), over[1] - (size + 2) * Math.cos(from + (sweep * Math.PI) / 180) * Math.sign(sweep)] : inside
       // On a quiet graph it goes round a number of an axis, or a name, and stays within its own arms.
-      const beyond = [0, 13, 26].flatMap((more, i) => [0.5, 0.36, 0.64, 0.22, 0.78].map((part, k): Spot => { const [x, y] = by(sweep * part, reach + past + more); return { x, y, anchor: 'middle', cost: 1 + i * 4 + k } }))
+      const beyond = [0, 13, 26].flatMap((more, i) => [0.5, 0.36, 0.64, 0.22, 0.78].map((part, k): Spot => { const [x, y] = by(sweep * part, arc + past(sweep * part) + more); return { x, y, anchor: 'middle', cost: 1 + i * 4 + k } }))
       return {
         line: square ? path([s1, [s1[0] + s2[0] - b[0], s1[1] + s2[1] - b[1]], s2]) : `M${s1[0]} ${s1[1]}A${reach} ${reach} 0 0 ${sweep > 0 ? 0 : 1} ${s2[0]} ${s2[1]}`,
         ...(square || !view.figure ? {} : { fill: `M${b[0]} ${b[1]}L${s1[0]} ${s1[1]}A${reach} ${reach} 0 0 ${sweep > 0 ? 0 : 1} ${s2[0]} ${s2[1]}Z` }),
-        labels: label(text, [{ x, y, anchor: 'middle' }, ...(view.sparse && !square ? beyond : [])]),
+        labels: label(text, [{ x, y, anchor: 'middle' }, ...(ring || (view.sparse && !square) ? beyond : [])]),
         blots: square ? [{ x: (s1[0] + s2[0]) / 2, y: (s1[1] + s2[1]) / 2, r: reach * 0.72, weight: 5, quiet: true }] : [0.2, 0.5, 0.8].map(part => { const [x, y] = by(sweep * part, reach); return { x, y, r: 3 } }),
       }
     }

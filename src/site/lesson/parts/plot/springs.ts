@@ -5,8 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 
 /** Stiffness and damping. */
 const [PULL, DRAG] = [900, 60]
-/** How long all of it takes to the next step, and something that is let go to its exact place, in milliseconds. */
-const STEP = 90
+/** How long something that is let go takes to its exact place, in milliseconds. */
 const LAND = 120
 
 type Numbers = Record<string, number>
@@ -14,16 +13,15 @@ type Numbers = Record<string, number>
 /** What is drawn, and how far a handle leans from there towards the finger that holds it. */
 interface Shown { at: Numbers; lean: Numbers }
 
-/** What is drawn on its way to `target`. In the hand, `hold` keeps it on the step it is on while the handle leans, and
- *  with `over` all of it goes to the next step in one glide. `land` lets it go. A glide slows down onto its place and
- *  never goes past it. */
-export function useSprings(target: Numbers): { drawn: Numbers; lean: Numbers; hold(at: Numbers, lean: Numbers, over: boolean): void; land(goal: Numbers): void } {
+/** What is drawn on its way to `target`. In the hand, `hold` puts it on its step at once, the handle leaning, so the
+ *  picture, its numbers and the click come in one frame. `land` lets it go, and slows down onto its place. */
+export function useSprings(target: Numbers): { drawn: Numbers; lean: Numbers; hold(at: Numbers, lean: Numbers): void; land(goal: Numbers): void } {
   const [shown, setShown] = useState<Shown>({ at: target, lean: {} })
   const now = useRef<Shown>({ at: target, lean: {} })
   const speed = useRef<Numbers>({})
   const aim = JSON.stringify(target)
   const frame = useRef(0)
-  /** Where a glide goes. The hand can change it on the way. */
+  /** Where it lands, while it does. */
   const goal = useRef<Shown | null>(null)
   const [put] = useState(() => (next: Shown) => { now.current = next; setShown(next) })
   const [go] = useState(() => (to: Numbers) => {
@@ -53,28 +51,28 @@ export function useSprings(target: Numbers): { drawn: Numbers; lean: Numbers; ho
       frame.current = requestAnimationFrame(step)
     })
   })
-  const [glide] = useState(() => (to: Shown, time: number) => {
+  const [land] = useState(() => (at: Numbers) => {
     cancelAnimationFrame(frame.current)
     speed.current = {}
+    const to = { at, lean: {} }
     if (prefersReducedMotion()) { goal.current = null; return put(to) }
     const from = now.current
     goal.current = to
     let start = 0
-    frame.current = requestAnimationFrame(function step(at) {
-      start ||= at - 8
-      const left = Math.max(0, 1 - (at - start) / time) ** 3
-      const end = goal.current!
-      const between = (was: Numbers, is: Numbers) => Object.fromEntries([...new Set([...Object.keys(was), ...Object.keys(is)])].map(key => [key, (is[key] ?? 0) + ((was[key] ?? 0) - (is[key] ?? 0)) * left]))
+    frame.current = requestAnimationFrame(function step(time) {
+      start ||= time - 8
+      const left = Math.max(0, 1 - (time - start) / LAND) ** 3
       if (left) {
-        put({ at: between(from.at, end.at), lean: between(from.lean, end.lean) })
+        put({
+          at: Object.fromEntries(Object.keys(at).map(key => [key, at[key]! + ((from.at[key] ?? at[key]!) - at[key]!) * left])),
+          lean: Object.fromEntries(Object.entries(from.lean).map(([key, by]) => [key, by * left])),
+        })
         frame.current = requestAnimationFrame(step)
-      } else { goal.current = null; put(end) }
+      } else { goal.current = null; put(to) }
     })
   })
-  const [land] = useState(() => (at: Numbers) => glide({ at, lean: {} }, LAND))
-  const [hold] = useState(() => (at: Numbers, lean: Numbers, over: boolean) => {
-    if (over) return glide({ at, lean }, STEP)
-    if (goal.current) { goal.current = { at, lean }; return }
+  const [hold] = useState(() => (at: Numbers, lean: Numbers) => {
+    goal.current = null
     cancelAnimationFrame(frame.current)
     speed.current = {}
     put({ at, lean })
