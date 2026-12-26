@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { checkCourse, craftProblems, graphInWords, landingOnGraphInWords, landsOnGraph, pictureReply, type CourseDoc, type GraphAnswer, type PageDoc, type PlotInput } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
 import { GraphShown } from '../src/figures/graph.js'
+import { TYPED_PAGES } from '../src/plan.js'
+import { workPage } from '../src/work/index.js'
 
 const plot: PlotInput = GraphShown.parse({ x: { min: -2, max: 5 }, y: { min: -2, max: 8 }, curves: [{ formula: '2x + 1' }] })
 const at = (answer: GraphAnswer, said: Parameters<typeof landsOnGraph>[2]) => landsOnGraph(plot, answer, said)
@@ -69,5 +71,36 @@ describe('a graph that would show something false', () => {
 
   it('opens a graph from before, with words and no answer', () => {
     expect(() => course({ plot: { prompt: 'The line.', curves: [{ formula: 'x' }] } }, ['5', '3'])).not.toThrow()
+  })
+})
+
+describe('a graph that draws what is typed', () => {
+  const page = ({ before, input }: { before: readonly object[]; input: Record<string, unknown> }, kind = 'keypad') => {
+    const worked = kind === 'keypad' ? workPage(kind, input) : null
+    if (worked && !worked.ok) throw new Error(JSON.stringify(worked))
+    const checked = checkCourse({ schemaVersion: 1, id: 'c', kind: 'course', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind, before, input: worked?.ok ? worked.input : input }] }] }, kinds)
+    if (!checked.ok) throw new Error(JSON.stringify(checked.problems))
+    return craftProblems(checked.course, kinds).filter(problem => problem.code === 'picture-false').map(({ message, fix }) => [message, fix])
+  }
+  const { side, line } = TYPED_PAGES
+  const lines = (patch: object) => [{ plot: { ...line.before[0]!.plot, ...patch } }]
+  const sides = (end: string[], shape = 'segment') => [{ plot: { ...side.before[0]!.plot, shapes: [...side.before[0]!.plot.shapes.slice(0, 4), { shape, of: [[0, 0], end] }] } }]
+
+  it('is kept as the guide shows it', () => {
+    expect(page(side)).toEqual([])
+    expect(page(line)).toEqual([])
+  })
+  it('needs an answer that is typed', () => {
+    const input = { prompt: 'Which line is it?', choices: [{ id: 'a', label: 'y = 2x + 1' }, { id: 'b', label: 'y = x', hint: 'Where does it start?' }], answer: 'a', why: 'It starts at 1.' }
+    expect(page({ before: line.before, input }, 'choose-one')).toEqual([['The graph draws "answer", what the learner types, and nothing is typed on this page.', 'Ask it as a keypad page, or write the numbers themselves in the graph in place of "answer".']])
+  })
+  it('needs a number for a side', () => {
+    expect(page({ before: side.before, input: line.input })).toEqual([['A side or an angle is drawn as long or as wide as "answer", and the right answer here is 2x+1, not a number.', 'Ask for a number, or draw the formula as a line: "curves": [{ "formula": "answer" }].']])
+  })
+  it('shows the right answer where it belongs', () => {
+    expect(page({ before: sides(['0.8 * answer', '0.5 * answer']), input: side.input })[0]).toEqual(['With the right answer, 10, the side ends at (8, 5), and there is no corner there.', expect.stringContaining('["0.8 * answer", "0.6 * answer"]')])
+    expect(page({ before: lines({ points: [{ name: 'A', x: 2, y: 6, drag: 'none' }] }), input: line.input })[0]![0]).toBe('The line of the right answer, 2x+1, misses the point (2, 6), and a point it misses gets a cross.')
+    expect(page({ before: lines({ points: [], y: { min: 40, max: 50 } }), input: line.input })[0]![0]).toBe('The line of the right answer, 2x+1, is off the graph.')
+    expect(page({ before: line.before, input: { ...line.input, sameAs: '2t + 1', mistakes: [{ entry: '4t + 1', say: 'It climbs 4 in 2 steps, so how much in one?' }] } })[0]![0]).toBe('The graph cannot draw the right answer, 2t+1, where "answer" stands.')
   })
 })

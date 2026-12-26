@@ -80,6 +80,19 @@ const POLE_DRAWN: Extract<NonNullable<PageDoc['before']>[number], { figure: unkn
   { type: 'line', from: [0, 0], to: ['12 * cos(35)', '12 * sin(35)'], name: '12 m' },
   { type: 'angle', at: [0, 0], from: 0, to: 35 }, { type: 'angle', at: ['12 * cos(35)', 0], from: 90, to: 180 },
 ] }
+const digits = (text: string) => [...text]
+/** Typed answers that the picture draws as they are typed: a side of a triangle, and a line on a graph. */
+const SIDE = { prompt: 'How long is side $c$?', before: 'c =', sameAs: '\\sqrt{8^2 + 6^2}', form: 'number', mistakes: [{ entry: '14', say: '8 + 6 is the way along the two short sides. Straight across is shorter.' }, { entry: '100', say: '100 is $c^2$. What number times itself is 100?' }], whyRight: '$8^2 + 6^2 = 100$, and $10^2 = 100$ too.',
+  worked: { target: [{ box: 'root', rows: [['8', { box: 'power', rows: [['2']] }, '+', '6', { box: 'power', rows: [['2']] }]] }], shown: digits('10'), letters: [], pad: 'numbers' } } as unknown as KeypadInput
+const SIDE_DRAWN = { x: { min: -0.9, max: 11.9 }, y: { min: -0.9, max: 8.9 }, axes: false as const, shapes: [
+  { shape: 'polygon' as const, of: [[0, 0], [8, 0], [8, 6]] as [number, number][], color: 'gray' as const }, { shape: 'angle' as const, of: [[0, 0], [8, 0], [8, 6]] as [number, number][], color: 'gray' as const },
+  { shape: 'segment' as const, of: [[0, 0], [8, 0]] as [number, number][], color: 'gray' as const, label: '8' }, { shape: 'segment' as const, of: [[8, 0], [8, 6]] as [number, number][], color: 'gray' as const, label: '6' },
+  { shape: 'segment' as const, of: [[0, 0], [8, 6]] as [number, number][], color: 'gray' as const, dashed: true, label: 'c' },
+  { shape: 'segment' as const, of: [[0, 0], ['0.8 * answer', '0.6 * answer']] as [number | string, number | string][], color: 'blue' as const, measure: true },
+] }
+const LINE = { prompt: 'Which line goes through both points?', before: 'y =', sameAs: '2x + 1', mistakes: [{ entry: 'x + 1', say: 'It starts at 1, as it should. From one point to the other it must climb 4 in 2 steps.' }, { entry: '4x + 1', say: 'It climbs 4 in 2 steps, so how much in one?' }], whyRight: 'It starts at 1 and climbs 2 for every step.',
+  worked: { target: digits('2x+1'), shown: digits('2x+1'), letters: ['x'], pad: 'expressions' } } as unknown as KeypadInput
+const LINE_DRAWN = { x: { min: -3, max: 5 }, y: { min: -3, max: 7 }, curves: [{ name: 'f', formula: 'answer', color: 'blue' as const }], points: [{ name: 'A', x: 0, y: 1, drag: 'none' as const }, { name: 'B', x: 2, y: 5, drag: 'none' as const }] }
 const RUG = { prompt: 'A round rug has a radius of 4 m.\nHow many square metres of floor does it cover?', sameAs: '\\pi \\times 4^2', form: 'rounded', to: 1, mistakes: [],
   worked: { target: ['π', '×', '4', { box: 'power', rows: [['2']] }], shown: ['π', '×', '4', { box: 'power', rows: [['2']] }], letters: [], pad: 'calculator', extra: ['pi'] } }
 
@@ -192,6 +205,8 @@ export function types(): Type[] {
       ],
       why: '25 is more than 20, so Free delivery shows. The last line runs too.',
     } } },
+    { id: 'typed-side', name: 'Type a Side', page: { id: 'typed-side', kind: 'keypad', before: [{ plot: SIDE_DRAWN }], input: SIDE } as unknown as PageDoc, answers: { chosen: held(typed(SIDE, ['7'])), right: right(typed(SIDE, digits('10'))), wrong: wrong(typed(SIDE, digits('14'))) } },
+    { id: 'typed-line', name: 'Type a Line', page: { id: 'typed-line', kind: 'keypad', before: [{ plot: LINE_DRAWN }], input: LINE } as unknown as PageDoc, answers: { chosen: held(typed(LINE, digits('2x'))), right: right(typed(LINE, digits('2x+1'))), wrong: wrong(typed(LINE, digits('x+1'))) } },
     { id: 'rounded', name: 'Work Out a Side', page: { id: 'rounded', kind: 'keypad', before: [{ figure: POLE_DRAWN }], input: POLE }, answers: { chosen: held(typed(POLE as unknown as KeypadInput, ['1', '2'])), right: right(typed(POLE as unknown as KeypadInput, POLE.worked.shown as string[])), wrong: wrong(typed(POLE as unknown as KeypadInput, ['9', '.', '8'])) } },
     { id: 'rounded-circle', name: 'Work Out an Area', page: { id: 'rounded-circle', kind: 'keypad', input: RUG }, answers: { chosen: held(typed(RUG as unknown as KeypadInput, ['5'])), right: right(typed(RUG as unknown as KeypadInput, RUG.worked.shown as string[])), wrong: wrong(typed(RUG as unknown as KeypadInput, ['1', '6'])) } },
     { id: 'asked-number', name: 'Ask for the Number a Program Prints', page: { id: 'asked-number', kind: 'keypad', before: [{ text: '`else` is for every other time.' }, { figure: { type: 'program', language: 'python', code: 'total = 18\nif total > 20:\n    fee = 0\nelse:\n    fee = 4\nprint(total + fee)' } }], input: {

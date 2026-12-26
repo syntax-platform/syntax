@@ -93,7 +93,6 @@
 .sx-program[data-read] .sx-run-line:not([data-lit]) + .sx-run-line[data-lit]:not(:has(+ [data-lit])), .sx-program[data-read] .sx-run-line[data-lit]:first-child:not(:has(+ [data-lit])) { box-shadow: 0 -2px 0 #6fd3ee, 0 2px 0 #6fd3ee; }
 
 /* What stands over a console is a sentence of the story, not a headline. */
-.sx-run { display: grid; gap: 16px; width: 100%; }
 .sx-said[data-story] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .sx-said[data-story] .sx-page-text { gap: 14px; font-size: var(--story); line-height: 1.5; }
 .sx-said[data-story] .sx-said-part, .sx-said[data-story] .sx-said-part[aria-pressed='true'] { padding: 0; border-radius: 4px; background: none; }
@@ -102,7 +101,6 @@
 /* On a page that is too full (fit.ts) the screen is in the bar, beside its name. */
 .sx-lesson-column[data-full] .sx-console { gap: 4px; }
 .sx-lesson-column[data-full] .sx-output { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 0 44px 0 8px; }
-.sx-lesson-column[data-full] .sx-run > .sx-console > .sx-output { padding-right: 8px; }
 .sx-lesson-column[data-full] .sx-output > .sx-output-screen { height: calc(var(--lines) * 22px + 2px); padding: 1px 0; border-radius: 4px; line-height: 22px; }
 @media (min-width: 640px) { .sx-console { --u: 18px; --row: 34px; --gutter: 44px; } .sx-program-number { width: 32px; font-size: 13px; } .sx-hole { height: 31px; } .sx-console-key { min-width: 40px; height: 40px; padding: 0 12px; } .sx-console-tool { width: 40px; padding: 0; } .sx-console-keys { min-height: 64px; } .sx-output-screen { height: calc(var(--rows, var(--lesson-lines, 5)) * 28px + 12px); line-height: 28px; } }
 @media (prefers-reduced-motion: reduce) { .sx-console-run[data-moving]::before { animation: none; } }

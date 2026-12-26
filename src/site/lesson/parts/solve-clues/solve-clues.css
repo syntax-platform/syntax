@@ -85,8 +85,17 @@
   .sx-clues .sx-tiles:not([data-mark='none'], [data-carrying]) .sx-tiles-tray { display: none; }
   .sx-clues { gap: calc(var(--lesson-room) + 6px); }
   .sx-clues .sx-tiles { gap: calc(var(--lesson-room) + 4px); }
-  .sx-clues-list { line-height: calc(1.45em - var(--lesson-less, 0px) * 0.3); }
-  .sx-lesson-page .sx-clues .sx-tile-face.sx-solid { height: min(var(--lesson-tile), 56px); }
+  .sx-clues-list { line-height: calc(1.45em - var(--lesson-less, 0px) * 0.37); }
+  .sx-lesson-page .sx-clues .sx-tile-face.sx-solid { height: calc(min(var(--lesson-tile), 56px) - var(--lesson-less, 0px) * 0.4); }
+  /* As many lie in a row as was meant, so the letters give way before a row breaks. */
+  .sx-clues:not([data-long]) { --letters: max(14px, min(var(--words), (var(--wide) / 2 - 26px) / (var(--word) * .56), ((var(--wide) - 8px * (var(--in-row) - 1)) / var(--in-row) - 17px) / (var(--name-long) * .56))); }
+  /* A page that still scrolls keeps what is asked in sight. */
+  .sx-clues[data-keeps] > .sx-question { position: sticky; z-index: 2; top: 0; margin-inline: -10px; padding-inline: 10px; background: var(--sx-bg); box-shadow: 0 calc(-1 * var(--over, 20px)) 0 var(--sx-bg); }
+  .sx-clues[data-keeps] > .sx-question::after { content: ''; position: absolute; inset: 100% 0 auto; height: 8px; background: linear-gradient(var(--sx-bg), transparent); pointer-events: none; }
+  /* Where the page is too full the pieces stand closer and lower, and a finger still has 44 px for each. */
+  .sx-clues-board { gap: max(5px - var(--lesson-less, 0px) * 0.1, var(--lesson-near) - 5px); padding: calc(8px - var(--lesson-less, 0px) * 0.2); }
+  .sx-clues .sx-tiles-tray { row-gap: calc(8px - var(--lesson-less, 0px) * 0.2); }
+  .sx-clues :is(.sx-space, .sx-tiles-tray > .sx-tile)::after { content: ''; position: absolute; inset: -2px 0; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

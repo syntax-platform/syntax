@@ -25,7 +25,7 @@ import { ChooseManyPage } from '../lesson/parts/choose-many/ChooseMany'
 import { FillGapsPage } from '../lesson/parts/fill-gaps/FillGaps'
 import { MatchPairsPage } from '../lesson/parts/match-pairs/MatchPairs'
 import { PutInOrderPage } from '../lesson/parts/put-in-order/PutInOrder'
-import { GraphPicture, PlotPage, type Placed } from '../lesson/parts/plot/PlotPage'
+import { GraphPicture, PlotPage, type Placed, type Writing } from '../lesson/parts/plot/PlotPage'
 import { ChoosePointsPage } from '../lesson/parts/plot/ChoosePoints'
 import { LogicGatesPage } from '../lesson/parts/gates/LogicGates'
 import { MoveShapePage } from '../lesson/parts/plot/MoveShape'
@@ -203,7 +203,7 @@ export const DRAWINGS: Record<string, Drawing> = {
   'change-and-see': { draw: (page, context) => <ChangeAndSeePage page={page} context={context} />, wide: true },
   'solve-clues': { draw: (page, context) => <PartTokens><SolveCluesPage page={page} context={context} /></PartTokens>, wide: true },
   'read-code': { draw: page => <PartTokens><ReadCodePage input={page.input as ReadCodeInput} /></PartTokens>, wide: true },
-  'run-code': { draw: (page, context) => <PartTokens><RunCodePage page={page} context={context} /></PartTokens>, wide: true, asks: true },
+  'run-code': { draw: (page, context) => <PartTokens><RunCodePage page={page} context={context} /></PartTokens>, wide: true, asks: true, fills: true, foot: 'over' },
   'write-code': { draw: (page, context) => <PartTokens><WriteCodePage page={page} context={context} /></PartTokens>, wide: true },
   workspace: { draw: (page, context) => <PartTokens><WorkspacePage page={page} context={context} /></PartTokens>, wide: true, fills: true, foot: 'over', win: 'program' },
   'take-hold': { draw: (page, context) => <TakeHoldPage page={page} context={context} />, wide: true },
@@ -239,17 +239,25 @@ export function pageContext(state: LessonReading, send: (action: LessonAction) =
   }
 }
 
+/** What stands in the box now, for a graph that is drawn as it is typed. */
+function writingOf(page: PageDoc, answer: unknown): Writing | undefined {
+  const question = siteCourseKinds.get(page.kind)?.question
+  if (!question?.soFar) return undefined
+  const value = answer ?? question.begin(page.input)
+  return { soFar: question.soFar(page.input, value), whole: question.says?.(page.input, value) !== null, fits: () => question.judge(page.input, value)?.outcome === 'right' }
+}
+
 /** What the answer of a page says once it is checked, for the picture above it. */
 function drawnAnswer(page: PageDoc, { answer }: PageContext): Drawn {
   const look = LOOK_OF[answer.evaluation]
   const question = siteCourseKinds.get(page.kind)?.question
-  if (look === 'asking' || !question?.says) return { look, said: null, placed: placedIn(page, answer.value) }
+  if (look === 'asking' || !question?.says) return { look, said: null, writing: writingOf(page, answer.value), placed: placedIn(page, answer.value) }
   const value = look === 'shown' && question.rightAnswer ? question.rightAnswer(page.input) : answer.value
   return { look, said: question.says(page.input, value), placed: placedIn(page, value), missed: look === 'again' ? question.missed?.(page.input, value) : undefined }
 }
 /** `may` is all that could be answered, so a picture has room for it before it is. `missed` are the
  *  wrong ones among several, and `past` is the last wrong try. `lit` is the part the words beside it speak of. */
-type Drawn = { said: Said; look: AnswerLook; may?: readonly Said[]; missed?: readonly SaidOne[]; past?: Said; lit?: PartName | null; placed?: Placed }
+type Drawn = { said: Said; writing?: Writing; look: AnswerLook; may?: readonly Said[]; missed?: readonly SaidOne[]; past?: Said; lit?: PartName | null; placed?: Placed }
 const STILL: Drawn = { look: 'asking', said: null }
 
 const OWN_FOR = 1600
@@ -280,7 +288,7 @@ function Content({ item, drawn, asked }: { item: PageContent; drawn: Drawn; aske
     if (figure.type === 'program') return <PartTokens>{asked ? <AskedProgram figure={figure} context={asked} /> : <ProgramView figure={figure} lit={drawn.lit} />}</PartTokens>
     return figure.type === 'number-line' ? <NumberLineView line={figure} {...drawn} /> : <PartTokens><FigureView figure={figure} {...drawn} /></PartTokens>
   }
-  return <GraphPicture plot={item.plot} answer={item.answer} {...drawn} />
+  return <GraphPicture plot={item.plot} answer={item.answer} {...drawn} context={asked} />
 }
 
 const isDrawing = (item: PageContent) => 'figure' in item && item.figure.type === 'drawing'
