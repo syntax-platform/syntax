@@ -23,7 +23,7 @@ syntax-course check my-course.syntax
 `new` writes a course with one lesson and one page. `check` answers `no problems` or lists every problem at once, each with where it is and what to write instead. It also warns where a course would teach little:
 
 - two pages of reading in a row, a long or listed reading page, or a lesson that is mostly reading
-- a wrong choice with no `hint`, or a hint that says the answer
+- a wrong choice or a pair with no `hint`, or a hint that says the answer
 - a question with no reason, about what the course said, or about something that is not on the page
 - a lesson of four or more questions that are all `choose-one`
 - a lesson of code or of a language in which the learner only picks and never writes

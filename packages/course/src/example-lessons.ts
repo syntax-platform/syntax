@@ -80,7 +80,7 @@ const language: ExampleLesson = { name: 'Is That Too Much?', level: 'beginner', 
   ),
   { kind: 'match-pairs', input: {
     prompt: 'She counts **un, deux, trois, quatre, cinq**. What do you pay for each of these?',
-    pairs: [{ id: 'five', left: 'Cinq euros (sank)', right: '5 €' }, { id: 'two', left: 'Deux euros (duh)', right: '2 €' }, { id: 'four', left: 'Quatre euros (KAT-ruh)', right: '4 €' }, { id: 'three', left: 'Trois euros (trwah)', right: '3 €' }],
+    pairs: [{ id: 'five', left: 'Cinq euros (sank)', right: '5 €', hint: '**Cinq** is the last word she counts.' }, { id: 'two', left: 'Deux euros (duh)', right: '2 €', hint: 'She says **deux** right after **un**.' }, { id: 'four', left: 'Quatre euros (KAT-ruh)', right: '4 €', hint: '**Quatre** comes just before the last word she counts.' }, { id: 'three', left: 'Trois euros (trwah)', right: '3 €', hint: '**Trois** is the middle word of the five.' }],
     why: 'She counted from one to five, so **cinq** is 5 and **deux** is 2.' } },
   { kind: 'choose-one', input: {
     prompt: 'It costs four, and you hold two. She asks **C\'est trop cher ?** (troh SHEHR). What does she mean?', answer: 'dear',
@@ -156,7 +156,7 @@ const puzzles: ExampleLesson = { name: 'Cross It Out', level: 'beginner', pages:
     why: 'Tuesday and Wednesday were left for Amir. Bea takes Wednesday, so only Tuesday is left.' } },
   { kind: 'match-pairs', input: {
     prompt: 'Amir has Tuesday and Bea has Wednesday. Cleo can\'t do Monday. Which day does each friend get?',
-    pairs: [{ id: 'cleo', left: 'Cleo', right: 'Thursday' }, { id: 'amir', left: 'Amir', right: 'Tuesday' }, { id: 'dov', left: 'Dov', right: 'Monday' }, { id: 'bea', left: 'Bea', right: 'Wednesday' }],
+    pairs: [{ id: 'cleo', left: 'Cleo', right: 'Thursday', hint: 'Two days are left when Amir and Bea have theirs, and one of them Cleo can\'t do.' }, { id: 'amir', left: 'Amir', right: 'Tuesday', hint: 'The question gives Amir a day already.' }, { id: 'dov', left: 'Dov', right: 'Monday', hint: 'Dov gets the day that nobody else can have.' }, { id: 'bea', left: 'Bea', right: 'Wednesday', hint: 'The question gives Bea a day already.' }],
     why: 'Monday and Thursday are left, and Cleo cannot have Monday. So Cleo has Thursday, and Monday goes to Dov.' } },
   text(
     'A clue about Bea told you Amir\'s day. No two friends share one, so giving Bea hers crossed it out for him.',
