@@ -2,9 +2,10 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { recordCourseProgressOpened, tellLesson, tellPagesLater, tellPagesNow, useCoursesForLesson, useSiteCourses } from './index'
 import { installOfficialCourseById } from './installCourse'
+import type { SiteCourseSourceSnapshot } from './types'
 
 const ID = 'sample-boolean-circuits'
-const has = (snapshot: ReturnType<typeof useSiteCourses>) => snapshot.courses.some(course => course.id === ID)
+const has = (snapshot: SiteCourseSourceSnapshot) => snapshot.courses.some(course => course.id === ID)
 
 function both() {
   const pages = vi.fn(useSiteCourses)
