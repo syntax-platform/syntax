@@ -163,7 +163,7 @@ function look(): void {
     idle = whenIdle(() => {
       under = null
       tell(pages)
-    }, 'last')
+    }, 'first')
   }, UNDER_MS)
   under = () => {
     window.clearTimeout(timer)
@@ -172,7 +172,7 @@ function look(): void {
   }
 }
 
-/** While a lesson is on screen: the pages under it are drawn again in a quiet moment, never in the press that changed them. */
+/** While a lesson is on screen: the pages under it are drawn again in the first quiet moment, or whoever leaves soon would wait for it. Never in the press that changed them. */
 export function coverPages(): () => void {
   covered += 1
   return () => {
