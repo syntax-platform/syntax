@@ -45,8 +45,8 @@ const CourseCard = memo(function CourseCard({ course, onOpen }: { course: MadeCo
             {course.name}
           </span>
           <span className="sx-space-card-meta">
-            {course.lessons} {course.lessons === 1 ? 'lesson' : 'lessons'}
-            {` · ${formatChanged(course.updatedAt)}`}
+            <span>{course.lessons} {course.lessons === 1 ? 'lesson' : 'lessons'}</span>
+            <span>{formatChanged(course.updatedAt)}</span>
           </span>
           <span
             className="sx-space-who"

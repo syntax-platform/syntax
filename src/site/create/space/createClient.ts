@@ -96,7 +96,8 @@ export function readDevAiOverride() {
 /** The picture a course wears in Create and on a profile: the one its document names, as in the Library. */
 export function coverOfMade({ id, name, doc, colour, picture }: MadeCourse) {
   return coverOfDoc({
-    id,
+    // The Library picks a picture from the document's own id, which is not the server's.
+    id: doc?.id ?? id,
     name,
     colour: (doc?.colour ?? colour ?? undefined) as CourseDoc['colour'],
     picture: doc?.picture ?? picture ?? undefined,
