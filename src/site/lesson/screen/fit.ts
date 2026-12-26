@@ -6,7 +6,7 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Stand } from './LessonStage'
 import type { QuestionSide } from '../../settings/settingsModel'
-import { whenIdle } from '../../core/whenIdle'
+import { whenIdle, type Spare } from '../../core/whenIdle'
 import { useUnhurried } from '../../shell/behind'
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import { coverable, OVER_WITH, USED } from './moves'
@@ -67,7 +67,7 @@ function measureReply(stage: HTMLElement) {
 interface Said { more: number; ended: number }
 
 /** Fitting is many tries, each a whole layout of the page. It can stop after any of them, so while nobody waits for it
- *  each has a quiet moment of its own (`Unhurried`). */
+ *  a quiet moment takes only as many as it has time for (`Unhurried`). */
 type Tries<T> = Generator<void, T>
 function atOnce<T>(tries: Tries<T>): T {
   for (;;) {
@@ -363,22 +363,29 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
       stop = null
       atOnce(tries())
     }
-    let heard = false
-    /** What came late between two tries was not there for the first of them, so the page is fitted again until nothing changes. */
-    const fitUnhurried = (before: string | null = null, most = 3) => {
-      heard = false
+    /** What came late between two tries was not there for the first of them, so the page is fitted again until nothing does. */
+    const fitUnhurried = (most = 3) => {
       const left = tries()
-      const next = () => {
-        if (!left.next().done) return void (stop = whenIdle(next, 'ahead'))
+      let late = false
+      let stood: string | null = null
+      const next = (spare: Spare) => {
+        if (stood !== null && stood !== sizes()) late = true
+        for (let took = 0; ;) {
+          const from = performance.now()
+          if (left.next().done) break
+          took = Math.max(took, performance.now() - from)
+          if (spare() > took * 2) continue
+          stood = sizes()
+          return void (stop = whenIdle(next, 'ahead'))
+        }
         stop = null
-        if (heard && most > 1 && fitted.sizes !== before) fitUnhurried(fitted.sizes, most - 1)
+        if (late && most > 1) fitUnhurried(most - 1)
       }
       stop = whenIdle(next, 'ahead')
     }
     refit.current = fit
     const check = () => {
-      if (stop) return void (heard = true)
-      if (!page.isConnected || sizes() === fitted.sizes) return
+      if (stop || !page.isConnected || sizes() === fitted.sizes) return
       if (unhurried) fitUnhurried()
       else fit()
     }

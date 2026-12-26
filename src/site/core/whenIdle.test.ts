@@ -159,3 +159,15 @@ it('tries nothing out within seconds of a touch', () => {
   vi.advanceTimersByTime(200)
   expect(run).toHaveBeenCalledOnce()
 })
+
+it('says how much of the quiet moment is left, and that none is once something is touched', () => {
+  vi.stubGlobal('requestIdleCallback', (run: IdleRequestCallback) => window.setTimeout(() => run({ didTimeout: false, timeRemaining: () => 12 }), 1))
+  const left: number[] = []
+  whenIdle(spare => {
+    left.push(spare())
+    window.dispatchEvent(new Event('pointerdown'))
+    left.push(spare())
+  })
+  vi.advanceTimersByTime(10)
+  expect(left).toEqual([12, 0])
+})

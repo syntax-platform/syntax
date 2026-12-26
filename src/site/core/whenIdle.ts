@@ -21,8 +21,11 @@ type Turn = 'first' | 'ahead' | 'settle' | 'then' | 'last' | 'tried'
 const TURNS: readonly Turn[] = ['first', 'ahead', 'settle', 'then', 'last', 'tried']
 const QUIET: ReadonlySet<Turn> = new Set(['ahead', 'settle', 'tried'])
 
+/** How many milliseconds of the quiet moment are left. */
+export type Spare = () => number
+
 interface Job {
-  run: () => void
+  run: (spare: Spare) => void
   since: number
   turn: Turn
 }
@@ -67,7 +70,7 @@ function ask(): void {
   const wait = Math.min(...waiting.map(restOf))
   if (wait > 0) timer = window.setTimeout(again, wait)
   else if (knowsIdle()) requestIdleCallback(next, { timeout: LONGEST_MS })
-  else window.setTimeout(next, 50)
+  else window.setTimeout(() => next(), 50)
 }
 
 function again(): void {
@@ -76,7 +79,7 @@ function again(): void {
   ask()
 }
 
-function next(): void {
+function next(deadline?: IdleDeadline): void {
   asked = false
   const at = waiting.findIndex(job => restOf(job) <= 0)
   // Something was pressed since this moment was asked for.
@@ -85,7 +88,7 @@ function next(): void {
   const [job] = waiting.splice(at, 1)
   if (job!.turn !== 'tried') didAt = Date.now()
   try {
-    job!.run()
+    job!.run(() => (busyFor() > 0 ? 0 : deadline?.timeRemaining() ?? 0))
   } finally {
     ask()
   }
@@ -96,7 +99,7 @@ function next(): void {
  * One at a time, in the order they were asked for within their turn, so together they never hold up a press. Returns the
  * way to call it off.
  */
-export function whenIdle(run: () => void, turn: Turn = 'then'): () => void {
+export function whenIdle(run: (spare: Spare) => void, turn: Turn = 'then'): () => void {
   const job = { run, since: Date.now(), turn }
   const before = waiting.findIndex(other => TURNS.indexOf(other.turn) > TURNS.indexOf(turn))
   waiting.splice(before < 0 ? waiting.length : before, 0, job)
