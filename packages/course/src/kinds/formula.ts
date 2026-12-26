@@ -250,6 +250,9 @@ export function shown(value: number): number {
   return Math.abs(value) >= 1 ? Math.round((value + Math.sign(value) * 1e-9) * 100) / 100 : Number(value.toPrecision(3))
 }
 
+/** What was rounded to be shown is never said to be equal. */
+export const signFor = (value: unknown): '=' | '≈' => (typeof value === 'number' && Math.abs(shown(value) - value) > 1e-9 * Math.max(1, Math.abs(value)) ? '≈' : '=')
+
 /** Every most() and least() in a goal, each with the name it is about. */
 export const bestsIn = (node: Formula): { best: Best; name: string }[] =>
   node.t === 'call' && isBest(node.fn) ? node.args.flatMap(arg => (arg.t === 'name' ? [{ best: node.fn as Best, name: arg.name }] : [])) : partsOf(node).flatMap(bestsIn)

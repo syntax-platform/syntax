@@ -1,19 +1,18 @@
 // A formula with the learner's own numbers in it: "20 + 5 * visits" is "20 + 5 × 2" while two visits are set.
-import { parseRule, shown, type Formula, type Setting } from '@syntax-platform/course'
+import { parseRule, shown, signFor, type Formula, type Setting } from '@syntax-platform/course'
 
 /** `of` is the name whose number it is, so that it can have that thing's colour. */
 export interface Bit { text: string; of?: string; rounded?: true }
 
-const isRounded = (value: number) => Math.abs(shown(value) - value) > 1e-9 * Math.max(1, Math.abs(value))
-/** What was rounded to be written is never said to be equal. */
-export const signFor = (value: unknown, bits: readonly Bit[] = []) => (bits.some(bit => bit.rounded) || (typeof value === 'number' && isRounded(value)) ? '≈' : '=')
+/** The sign before what a sum comes to. A rounded number in it makes all of it one that is about right. */
+export const signAfter = (bits: readonly Bit[], value: unknown) => (bits.some(bit => bit.rounded) ? '≈' : signFor(value))
 
 const SIGN = { '+': ' + ', '-': ' − ', '*': ' × ', '/': ' ÷ ' } as const
 const RAISED: Record<number, string> = { 2: '²', 3: '³' }
 const strength = (node: Formula) => (node.t === 'bin' ? { '+': 1, '-': 1, '*': 2, '/': 2, '^': 4 }[node.op] : node.t === 'neg' ? 3 : 5)
 const say = (value: number) => shown(value).toLocaleString('en-US', { maximumFractionDigits: 12 }).replace('-', '−')
 
-const bitOf = (value: number): Bit => ({ text: say(value), ...(isRounded(value) ? { rounded: true } : {}) })
+const bitOf = (value: number): Bit => ({ text: say(value), ...(signFor(value) === '≈' ? { rounded: true } : {}) })
 
 /** One number keeps its colour, brackets and all. */
 const wrapped = (bits: Bit[]): Bit[] => (bits.length === 1 ? [{ ...bits[0]!, text: `(${bits[0]!.text})` }] : [{ text: '(' }, ...bits, { text: ')' }])

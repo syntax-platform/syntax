@@ -1,11 +1,11 @@
-import { resultsAt, type ChangeAndSeeInput } from '@syntax-platform/course'
+import { resultsAt, signFor, type ChangeAndSeeInput } from '@syntax-platform/course'
 import { describe, expect, it } from 'vitest'
 import { apart, roomFor } from './Build'
 import { isAt } from './drawn'
 import { ballsOf, partsOf } from './parts'
 import { pileOf } from './pile'
 import { change, pour } from './poured'
-import { signFor, sumOf } from './sums'
+import { signAfter, sumOf } from './sums'
 import { shareOf } from './Tries'
 
 const asked = (input: Omit<ChangeAndSeeInput, 'prompt' | 'why'>): ChangeAndSeeInput => ({ prompt: 'Try it.', why: 'So it is.', ...input })
@@ -91,8 +91,8 @@ describe('a number that had to be rounded', () => {
   })
 
   it('makes the sum it stands in one that is about right', () => {
-    expect(signFor(1, sumOf('3 * third', { third: 1 / 3 })!)).toBe('≈')
-    expect(signFor(6, sumOf('3 * two', { two: 2 })!)).toBe('=')
+    expect(signAfter(sumOf('3 * third', { third: 1 / 3 })!, 1)).toBe('≈')
+    expect(signAfter(sumOf('3 * two', { two: 2 })!, 6)).toBe('=')
     expect(signFor(0.1 + 0.2)).toBe('=')
   })
 
