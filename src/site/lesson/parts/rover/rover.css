@@ -1,0 +1,38 @@
+/* Drive the rover: the planet, the program and its blocks are windows of their own. */
+.sx-rover { width: 100%; max-width: var(--lesson-wide); margin-inline: auto; display: flex; flex-direction: column; gap: var(--lesson-between); }
+.sx-lesson-column.sx-lesson-column:has(.sx-rover) { max-width: var(--lesson-wide); }
+.sx-rover .sx-tiles { --apart: 8px; gap: var(--apart); }
+
+/* The planet, under its own sky, and how many stars are left. */
+.sx-rover-world { scroll-margin-block: 32px; position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: 16px; overflow: hidden; isolation: isolate; }
+.sx-rover-sheet { position: relative; flex: 1 0 auto; width: 100%; contain: strict; background: #03051a; }
+.sx-rover-sheet > div, .sx-rover-sheet canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.sx-rover-sheet canvas { opacity: 0; transition: opacity .42s ease-out; }
+.sx-rover-sheet[data-ready] canvas { opacity: 1; }
+.sx-rover-bar { position: absolute; left: 10px; top: 10px; display: flex; align-items: center; gap: 6px; height: 32px; margin: 0; padding: 0 12px 0 8px; border-radius: 9px; background: #10152a; box-shadow: 0 3px 0 rgb(8 10 22 / .45); color: #fff; font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.sx-rover-bar > svg { width: 19px; height: 19px; fill: #ffc928; }
+.sx-rover-bar[data-done] { background: #138a4b; animation: sx-rover-home .42s cubic-bezier(.2, 1.5, .4, 1); }
+.sx-rover-bar[data-done] > svg { animation: sx-rover-star .5s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes sx-rover-home { 0% { transform: scale(1); } 30% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes sx-rover-star { 0% { transform: scale(1.9) rotate(-40deg); } 100% { transform: none; } }
+
+@media (max-width: 639px) {
+  .sx-rover .sx-rover-sheet { height: min(var(--high, var(--lesson-map)), 414px); }
+}
+/* On a computer the planet is a wide picture over its program, and the page may scroll. */
+@media (min-width: 640px) {
+  .sx-lesson-column.sx-lesson-column:has(.sx-rover), .sx-rover { max-width: calc(var(--lesson-wide) - 100px); }
+  .sx-rover .sx-tiles { --apart: 14px; }
+  .sx-rover .sx-rover-sheet { height: clamp(280px, calc(100dvh - 562px), 520px); }
+}
+/* Only a wide screen with little height has them side by side, the program on the left. */
+@media (min-width: 900px) and (max-height: 640px) {
+  .sx-lesson-column.sx-lesson-column:has(.sx-rover), .sx-rover { max-width: min(1180px, 100vw - 64px); }
+  .sx-rover .sx-tiles { grid-template: 1fr auto / minmax(0, 480px) minmax(0, 1fr); }
+  .sx-rover-world { grid-area: 1 / 2 / 3 / 3; }
+  .sx-rover .sx-prog { grid-area: 1 / 1; }
+  .sx-rover .sx-tiles-tray { grid-area: 2 / 1; }
+  .sx-rover .sx-rover-sheet { height: 100%; min-height: clamp(220px, calc(100dvh - 300px), 340px); }
+  .sx-rover.sx-prog-page { --block: 40px; --near: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .sx-rover * { transition: none !important; animation: none !important; } }

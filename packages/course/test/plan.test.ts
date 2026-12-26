@@ -46,6 +46,14 @@ describe('what an AI is told before it plans', () => {
     expect(howToPlan({ subject: 'maths', topic: 'x' })).toMatch(/## Ask[\s\S]*## Plan/)
   })
 
+  it('offers the rover to who asks for one, or for loops, also under a topic as wide as Python', () => {
+    const offers = (learner: string, topic = 'Python') => howToPlan({ subject: 'code', topic, learner, request: 'ready' }).includes('drive-rover (')
+    expect(offers('Wants a rover driving on roads')).toBe(true)
+    expect(offers('New to while loops and if statements')).toBe(true)
+    expect(offers('Knows lists, wants dictionaries')).toBe(false)
+    expect(offers('Wants to know if it suits them')).toBe(false)
+  })
+
   it('never hands Claude a question about the level, and hands it to every other app', () => {
     for (const request of ['open', 'school', undefined] as const) {
       const asked = (app?: string) => howToPlan({ subject: 'other', topic: 'guitar', request }, app).split('## Plan')[0]!
