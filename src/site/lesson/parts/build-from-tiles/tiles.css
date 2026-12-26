@@ -65,10 +65,10 @@
 .sx-tiles[data-mark="right"] .sx-tiles-line { border-color: var(--good); background: var(--good-wash); }
 .sx-tiles[data-mark="answer"] .sx-tiles-line { border-color: var(--ink); background: var(--step-1); }
 
-/* Used up, the tray goes quietly and keeps its place: no row of it stands half under the reply. */
-.sx-tiles-tray { transition: opacity 160ms ease; }
-.sx-tiles:is([data-mark="right"], [data-mark="answer"]) .sx-tiles-tray { opacity: 0; }
-@media (max-width: 639px) { .sx-tiles[data-mark="wrong"] .sx-tiles-tray { opacity: 0; } }
+/* Used up, the tray goes quietly and keeps its place: no row of it stands half under the reply. Tab cannot reach it there. */
+.sx-tiles-tray { transition: opacity 160ms ease, visibility 160ms; }
+.sx-tiles:is([data-mark="right"], [data-mark="answer"]) .sx-tiles-tray { opacity: 0; visibility: hidden; }
+@media (max-width: 639px) { .sx-tiles[data-mark="wrong"] .sx-tiles-tray { opacity: 0; visibility: hidden; } }
 
 /* Finished: nothing can be picked up, and it looks that way. */
 .sx-tile:disabled, .sx-space:disabled { cursor: default; }
@@ -190,7 +190,7 @@
 .sx-tiles-equation .sx-tiles-sum > * { padding: 0; background: none; }
 .sx-tiles-equation .sx-tile-face .katex { font-size: 1.1em; }
 /* A fraction has 10 px free over and under it. */
-.sx-tiles-equation[data-tall] .sx-tile-face .katex { font-size: .94em; }
+.sx-tiles-equation[data-tall] .sx-tile-face .katex { font-size: .9em; }
 @media (min-width: 640px) {
   .sx-tiles-solid { --tile: calc(var(--lesson-tile) + 4px); --pad: 18px; }
   .sx-tiles-equation { --sum: 38px; --letters: 34px; --tile: calc(var(--lesson-tile) + 20px); --pad: 14px; }
