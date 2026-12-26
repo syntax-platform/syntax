@@ -1,5 +1,5 @@
 // The same map from straight above, in the colours of the planet, for a browser that cannot draw in three dimensions.
-import { useId } from 'react'
+import { useEffect, useId } from 'react'
 import type { RoadMap, RoverPlace } from '@syntax-platform/course'
 import { HALF, SIZE, type Spot } from './path'
 import type { World } from './worlds'
@@ -16,6 +16,7 @@ const STAR = Array.from({ length: 10 }, (_, i) => { const [way, out] = [(i * Mat
 
 export function FlatMap({ map, goals, world, pose, reached }: { map: RoadMap; goals: readonly RoverPlace[]; world: World; pose: Pick<Spot, 'x' | 'y' | 'turn'>; reached: readonly boolean[] }) {
   const id = useId()
+  useEffect(() => { import('./flatSky.css').catch(() => undefined) }, [])
   const [xs, ys] = [map.places.map(([x]) => x), map.places.map(([, y]) => -y)]
   const [left, right, top, low] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
   const [x, y, ball] = [(left + right) / 2, (top + low) / 2, Math.hypot(right - left, low - top) / 2 + 0.75]

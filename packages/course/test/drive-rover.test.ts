@@ -50,9 +50,25 @@ describe('drive the rover', () => {
     expect(back(...round, 'forward()')).toBe('The program ended back at the start, and the rover is not there yet.')
     expect(back(...round, 'forward()', 'forward()')).toBe('Back at the start it drove straight on, and there is no road ahead.')
   })
+  it('names a place by what is seen there, and counts only corners', () => {
+    const map = { ...example, roads: [[[0, 0], [3, 0], [3, 2], [5, 2]]] as DriveRoverInput['roads'], goals: [[4, 2]] as DriveRoverInput['goals'] }
+    const drives = (...answers: string[]) => said({ ...map, code: answers.map(() => '___').join('\n') }, answers)
+    const [F, L, R] = ['forward()', 'left()', 'right()']
+    expect(drives(F, L, F)).toBe('It turned left part way along the road, and there is no road that way.')
+    expect(drives(F, F)).toBe('The program ended part way along the road, and the rover is not there yet.')
+    expect(drives(F, F, F, F)).toBe('At the first corner it drove straight on, and there is no road ahead.')
+    expect(drives(F, F, F, L, F, F, F)).toBe('At the second corner it drove straight on, and there is no road ahead.')
+    expect(said({ ...map, goals: [[3, 2]], code: 'while ___:\n    forward()\nleft()\nleft()\nwhile road_ahead():\n    forward()', start: { at: [3, 0], faces: 'west' } }, ['road_ahead()'])).toBe('The program ended back at the start, and the rover is not there yet.')
+    expect(said({ ...map, start: { at: [3, 0], faces: 'west' }, code: '___\n___\n___\n___' }, [F, F, F, F])).toBe('At the end of the road it drove straight on, and there is no road ahead.')
+    expect(said({ ...map, start: { at: [3, 0], faces: 'west' }, code: '___\n___\n___' }, [F, R, F])).toBe('It turned right part way along the road, and there is no road that way.')
+  })
+  it('tells an author where the rover stood, and how far one forward() goes', () => {
+    const issue = schema.safeParse({ ...example, roads: [[[0, 0], [2, 0], [2, 2]]], goals: [[2, 2]], code: 'forward()\n___\nforward()', answers: ['left()'] }).error!.issues[0]!
+    expect(issue.message).toBe('With these answers the rover does not reach the goal. It turned left part way along the road, and there is no road that way. It is then at (1, 0). One forward() drives one step, as from (0, 0) to (1, 0).')
+  })
   it('counts the goals that are left', () => {
     const two = { ...example, goals: [[1, 1], [2, 2]] as DriveRoverInput['goals'] }
-    expect(said(two, ['forward()', 'left()', 'forward()'])).toBe('The program ended at the second corner, and one goal is left.')
+    expect(said(two, ['forward()', 'left()', 'forward()'])).toBe('The program ended part way along the road, and one goal is left.')
     expect(said(two, ['forward()', 'left()', 'left()'])).toBe('The program ended at the first corner, and the rover has reached no goal yet.')
     expect(roverRun(two, ['forward()', 'left()', 'forward()'])!.left).toBe(1)
   })
@@ -80,11 +96,11 @@ describe('drive the rover', () => {
     expect(roverRun(q, ['road_right()'])!.steps.map(({ line, does, yes }) => [line, does, yes])).toEqual([[1, 'forward', undefined], [2, 'ask', false], [4, 'ask', true], [5, 'right', undefined], [8, 'forward', undefined]])
     expect(roverRun(q, ['not road_right()'])!.steps.map(step => step.line)).toEqual([1, 2, 4, 7, 8])
   })
-  it('names the corner where a loop only turns or waits', () => {
+  it('names the place where a loop only turns or waits', () => {
     const q = loop({ code: 'forward()\nwhile ___:\n    left()\nwhile not at_goal():\n    forward()', answers: ['at_goal()'] })
-    expect(said(q, ['not at_goal()'])).toBe('At the first corner it only turns, and the program never ends.')
+    expect(said(q, ['not at_goal()'])).toBe('Part way along the road it only turns, and the program never ends.')
     const waits = loop({ code: 'forward()\nwhile not at_goal():\n    if ___:\n        forward()', answers: ['road_ahead()'] })
-    expect(said(waits, ['not road_ahead()'])).toBe('At the first corner it waits, and the program never ends.')
+    expect(said(waits, ['not road_ahead()'])).toBe('Part way along the road it waits, and the program never ends.')
   })
   it('lets a long way through many roads end, and does not call it endless', () => {
     const rows = [0, 1, 2, 3, 4, 5, 6].flatMap(y => (y % 2 ? [[8, y], [0, y]] : [[0, y], [8, y]])) as [number, number][]

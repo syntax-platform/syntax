@@ -13,7 +13,7 @@ export const driveRoverFixes = {
   'rover-program-unread': 'Use only forward(), left(), right(), while, if, elif and else, with 4 spaces for each step in.',
   'rover-holes-differ': 'Give one answer for each ___, in order.',
   'rover-hole-misplaced': 'Put ___ in place of a whole command, or of the condition between "while" or "if" and the colon.',
-  'rover-program-misses': 'Follow your program road by road, and change a line or a goal.',
+  'rover-program-misses': 'Follow your program one step at a time, and change a line or a goal.',
   'rover-any-answer': 'Change the map, or take out a line that need not be there.',
 }
 
@@ -45,7 +45,7 @@ export const keyOf = ([x, y]: Place) => `${x},${y}`
 const roadKey = (a: Place, b: Place) => [keyOf(a), keyOf(b)].sort().join(' ')
 const on = ([x, y]: Place, faces: number): Place => [x + STEP[faces]![0], y + STEP[faces]![1]]
 
-export interface RoadMap { places: Place[]; roads: [Place, Place][]; has(a: Place, b: Place): boolean; shut(a: Place, b: Place): boolean }
+export interface RoadMap { places: Place[]; roads: [Place, Place][]; has(a: Place, b: Place): boolean; shut(a: Place, b: Place): boolean; /** What is seen there: a place on a straight road has no mark. */ looks(at: Place): 'corner' | 'end' | 'along' }
 export function roadMapOf(q: Pick<DriveRoverInput, 'roads' | 'closed'>): RoadMap {
   const places = new Map<string, Place>()
   const roads = new Map<string, [Place, Place]>()
@@ -62,7 +62,12 @@ export function roadMapOf(q: Pick<DriveRoverInput, 'roads' | 'closed'>): RoadMap
     }
   })
   const shut = new Set((q.closed ?? []).map(([a, b]) => roadKey(a, b)))
-  return { places: [...places.values()], roads: [...roads.values()], has: (a, b) => roads.has(roadKey(a, b)), shut: (a, b) => shut.has(roadKey(a, b)) }
+  const has = (a: Place, b: Place) => roads.has(roadKey(a, b))
+  const looks = (at: Place) => {
+    const ways = [0, 1, 2, 3].filter(faces => has(at, on(at, faces)))
+    return ways.length === 1 ? 'end' as const : ways.length === 2 && ways[1]! - ways[0]! === 2 ? 'along' as const : 'corner' as const
+  }
+  return { places: [...places.values()], roads: [...roads.values()], has, shut: (a, b) => shut.has(roadKey(a, b)), looks }
 }
 
 // ---- The program -----------------------------------------------------------------------------
@@ -121,7 +126,7 @@ export const programWith = (q: Pick<DriveRoverInput, 'code'>, put: readonly (str
 export interface RoverStep { line: number; does: 'forward' | 'left' | 'right' | 'ask'; at: Place; faces: number; yes?: boolean }
 /** home: every goal reached. shut, none: a closed road, or no road. short: the program ended. endless: it never would. */
 export type RoverEnd = 'home' | 'shut' | 'none' | 'short' | 'endless'
-export interface RoverRun { steps: RoverStep[]; end: RoverEnd; at: Place; faces: number; reached: Place[]; left: number }
+export interface RoverRun { map: RoadMap; steps: RoverStep[]; end: RoverEnd; at: Place; faces: number; reached: Place[]; left: number }
 
 /** A loop that comes round to where it was is known to be endless long before this. It only bounds loops inside loops. */
 const MOST = 2000
@@ -165,7 +170,7 @@ export function drive(q: DriveRoverInput, lines: readonly Line[], map = roadMapO
     }
   }
   run(lines)
-  return { steps, end: end ?? 'short', at, faces, reached: [...reached.values()], left: goals.size - reached.size }
+  return { map, steps, end: end ?? 'short', at, faces, reached: [...reached.values()], left: goals.size - reached.size }
 }
 
 // ---- The question ----------------------------------------------------------------------------
@@ -205,17 +210,18 @@ export function roverRun(q: DriveRoverInput, spaces: readonly (string | null)[])
 
 const ORDER = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
 const TIMES = ['', '', 'twice', 'three times', 'four times', 'five times', 'six times']
-/** What each corner is called: by when it was first come to, however often the rover is there again. */
-function namesOf({ steps, at, end }: RoverRun) {
+/** Where it is, in what can be seen. A corner is called by when it was first come to, however often the rover is there again. */
+function namesOf({ map, steps, at, end }: RoverRun) {
   const known: string[] = []
   const came = [...steps.filter(step => step.does === 'forward').map(step => keyOf(step.at)), keyOf(at)]
   for (const place of came) if (!known.includes(place)) known.push(place)
   const now = keyOf(at)
-  const number = known.indexOf(now)
-  const name = number === 0 ? 'the start' : ORDER[number - 1] ? `the ${ORDER[number - 1]} corner` : `corner ${number}`
+  const looks = map.looks(at)
+  const number = known.slice(1).filter(key => map.looks(key.split(',').map(Number) as [number, number]) === 'corner').indexOf(now) + 1
+  const where = now === known[0] ? 'at the start' : looks === 'along' ? 'part way along the road' : looks === 'end' ? 'at the end of the road' : ORDER[number - 1] ? `at the ${ORDER[number - 1]} corner` : `at corner ${number}`
   // Where it could not go on it did not leave, so the last step does not count as coming back.
   const been = came.slice(0, end === 'none' || end === 'shut' ? -2 : -1)
-  return { name, again: been.includes(now), moved: known.length > 1 }
+  return { where, Where: where[0]!.toUpperCase() + where.slice(1), again: where.startsWith('at') && been.includes(now), moved: known.length > 1 }
 }
 /** How it turned since it last drove, in the words of what was seen, or nothing when it faces as it did. */
 function turnedBy(steps: readonly RoverStep[]): string {
@@ -239,20 +245,20 @@ function roundOf(steps: readonly RoverStep[]): readonly RoverStep[] {
     which line to change. */
 export function roverSaid(run: RoverRun): string {
   const { steps, end, left, reached } = run
-  const { name, again, moved } = namesOf(run)
+  const { where, Where, again, moved } = namesOf(run)
   if (end === 'endless') {
     const round = roundOf(steps)
     if (round.some(step => step.does === 'forward')) return 'It drives the same roads again and again, and the program never ends.'
-    return `${moved ? `At ${name} it` : 'It'} ${round.some(step => step.does !== 'ask') ? 'only turns' : 'waits'}, and the program never ends.`
+    return `${moved ? `${Where} it` : 'It'} ${round.some(step => step.does !== 'ask') ? 'only turns' : 'waits'}, and the program never ends.`
   }
   if (end === 'short') {
     const missing = reached.length ? `${left === 1 ? 'one goal is' : `${left} goals are`} left` : left === 1 ? 'the rover is not there yet' : 'the rover has reached no goal yet'
-    return moved ? `The program ended ${again ? 'back ' : ''}at ${name}, and ${missing}.` : 'The program ended, and the rover has not left the start.'
+    return moved ? `The program ended ${again ? 'back ' : ''}${where}, and ${missing}.` : 'The program ended, and the rover has not left the start.'
   }
   const turned = turnedBy(steps.slice(0, -1))
   const road = end === 'shut' ? 'that road is closed' : turned ? 'there is no road that way' : 'there is no road ahead'
-  if (again) return `Back at ${name} it ${turned || 'drove straight on'}, and ${road}.`
-  return turned ? `It ${turned} at ${name}, and ${road}.` : `At ${name} it drove straight on, and ${road}.`
+  if (again) return `Back ${where} it ${turned || 'drove straight on'}, and ${road}.`
+  return turned ? `It ${turned} ${where}, and ${road}.` : `${Where} it drove straight on, and ${road}.`
 }
 
 /** Every answer there can be, as long as there are not too many to try. */
@@ -291,7 +297,7 @@ export const driveRoverInput = driveRoverShape.superRefine((input, ctx) => {
   const program = readProgram(programWith(input, input.answers))
   if ('bad' in program) return say('rover-program-unread', ['code'], `Line ${program.bad} of the program ${program.why}.`)
   const run = drive(input, program.lines, map)
-  if (run.end !== 'home') return say('rover-program-misses', ['code'], `With these answers the rover does not reach ${input.goals.length > 1 ? 'every goal' : 'the goal'}. ${roverSaid(run)}`)
+  if (run.end !== 'home') return say('rover-program-misses', ['code'], `With these answers the rover does not reach ${input.goals.length > 1 ? 'every goal' : 'the goal'}. ${roverSaid(run)} It is then at (${run.at.join(', ')}). One forward() drives one step, as from (0, 0) to (1, 0).`)
   if (![...answersTo(input)].some(spaces => roverRun(input, spaces)?.end !== 'home')) say('rover-any-answer', ['code'], 'The rover reaches the goal whatever is put in the holes.')
 })
 
@@ -343,7 +349,7 @@ export const driveRoverKind: KindDeclaration<DriveRoverInput, Spaces> = {
   },
   advice: [
     'Send the right program. Syntax makes the tiles, drives the rover and writes the reply, and any program that gets there is right.',
-    'forward() drives to the next corner. left() and right() turn on the spot. Conditions: at_goal(), road_ahead(), road_left(), road_right(), with not, and, or.',
+    'forward() drives one step of the map, as from [0, 0] to [1, 0], so a road from [0, 0] to [2, 0] takes two. left() and right() turn on the spot. Conditions: at_goal(), road_ahead(), road_left(), road_right(), with not, and, or.',
     'closed shuts a road that can be seen: road_ahead(), road_left() and road_right() are False there, and driving into it ends the drive. It is what makes an if needed.',
     'Go up in steps: commands in a row, then "while not at_goal():", then an if, then both.',
     'One or two holes are enough in a program with a loop. Commands in a row may all be holes.',

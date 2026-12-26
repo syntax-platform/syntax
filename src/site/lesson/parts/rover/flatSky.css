@@ -1,0 +1,6 @@
+/* Fetched only where the flat map stands: no other lesson downloads its pictures. */
+.sx-rover-flat { image-rendering: pixelated; }
+.sx-rover-flat[data-sky] { background: url(../../../shell/space/art/star-stars.webp) 50% 30% / auto 118% repeat, url(../../../shell/space/art/star-back.webp) 50% 30% / auto 118% repeat, #03051a; }
+.sx-rover-flat[data-sky='rings'] { background: url(../../../shell/space/art/rings-stars.webp) 50% 30% / auto 118% repeat, url(../../../shell/space/art/rings-back.webp) 50% 30% / auto 118% repeat, #12060f; }
+.sx-rover-flat[data-sky='desert'] { background: url(../../../shell/space/art/star-stars.webp) 50% 30% / auto 118% repeat, linear-gradient(rgb(18 2 20 / .4), rgb(18 2 20 / .4)), url(../../../shell/space/art/desert-sky.webp) 50% 0 / auto 118% repeat, #120214; }
+.sx-rover-flat[data-sky='sea'] { background: url(../../../shell/space/art/sea-clouds.webp) 50% 0 / auto 118% repeat, url(../../../shell/space/art/sea-back.webp) 50% 0 / auto 160% repeat, #111a33; }
