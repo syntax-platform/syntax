@@ -19,7 +19,7 @@ box-shadow: var(--sx-acrylic-rim), var(--sx-shadow-float);
 - `--sx-acrylic-soft` is for pages and pictures, `--sx-acrylic-ink` for lines of text, which would only turn grey.
 - Someone who asks their device for less transparency, and a browser that cannot blur, get the plain colour by themselves.
 - At the edge of the window or of a box that clips, a blur has nothing left to work with and what is under it shows sharp: let the surface turn solid there (`shell/row/row.css`), or what is under it fade out (`lesson/screen/footBar.css`).
-- Keep it small. A large surface over a page that scrolls is drawn again with every picture, so a sheet's ground may only cover a page that is held still.
+- Keep it small. A large surface over a page that scrolls is drawn again with every picture, so a sheet's ground may only cover a page that is held still. That ground is not acrylic: `--sx-ground-blur` leaves the page itself, a little out of focus, never clouds of colour.
 
 ## The parts
 
