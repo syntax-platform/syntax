@@ -11,13 +11,20 @@ import type { TileLook } from '../core/AnswerTile'
 import { Built } from '../code/Built'
 import { codeInOrder } from '../code/runnable'
 import { useDrag } from '../core/drag'
-import { Tick } from '../core/Marks'
+import { useGlad } from '../core/glad'
 import { Question } from '../core/Question'
 import { Rich } from '../core/Rich'
+import { Sign } from '../core/Sign'
 import { useSlide } from '../core/slide'
 import { spoken } from '@syntax-platform/course/parts/core/text'
 import { seedOf } from '../questions/seed'
+import '../choose-many/pieces.css'
 import './put-in-order.css'
+
+/** Right: the pieces turn one after another, and the last one starts this many milliseconds after the first. */
+const TURNS = 210
+/** How a piece slides to another place, for a hand and for a key: a soft start, so it is seen to travel. */
+const SLIDE = 'cubic-bezier(.32, .72, .2, 1.06)'
 
 const SAID: Partial<Record<TileLook, string>> = { right: ', right place', shown: ', right place', again: ', not here' }
 
@@ -40,14 +47,17 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
 
   const [picked, setPicked] = useState<string | null>(null)
   const [lifted, setLifted] = useState<string | null>(null)
-  /** The one that last changed place, so a move leaves a trace. */
+  /** The one that last changed place: Enter on it is Check. */
   const [moved, setMoved] = useState<string | null>(null)
+  /** The one that last left its place lies over the others while it slides home. */
+  const [top, setTop] = useState<string | null>(null)
   const [said, setSaid] = useState('')
+  const glad = useGlad(evaluation === 'correct')
   const list = useRef<HTMLOListElement>(null)
   const slot = useRef<HTMLDivElement>(null)
   const refocus = useRef<string | null>(null)
   const drag = useDrag()
-  const { settle } = useSlide(list, ':scope > li')
+  const { settle } = useSlide(list, ':scope > li', SLIDE)
 
   // Moving a tile in the list takes the keyboard off it, so it is given back.
   useLayoutEffect(() => {
@@ -64,6 +74,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
     next.splice(to, 0, id)
     setAnswer({ value: next, evaluation: 'unsubmitted' })
     setMoved(id)
+    setTop(id)
     setSaid(`${name(id)} is now ${to + 1} of ${order.length}.`)
     context.cue?.('select')
   }
@@ -98,6 +109,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
         Object.assign(slot.current!.style, { height: `${bottom - top}px`, transform: `translateY(${top}px)` })
         setPicked(null)
         setLifted(id)
+        setTop(id)
         navigator.vibrate?.(8)
       },
       move(_, y, scrolled) {
@@ -154,23 +166,22 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
     <div className="sx-order sx-lesson-group" data-testid="page-put-in-order" data-code={code ? '' : undefined} style={code ? { '--letters': Math.max(...code.lines.map(line => line.length)) } as CSSProperties : undefined}>
       <Question text={input.prompt} />
       {closed ? null : <p className="sx-page-said">On an item, the up and down arrow keys move it.</p>}
-      <div className="sx-order-bed sx-part" data-holding={lifted ? '' : undefined} data-placing={picked ? '' : undefined}>
+      <div className="sx-order-bed sx-part" data-holding={lifted ? '' : undefined} data-placing={picked ? '' : undefined} data-done={evaluation === 'correct' || undefined} style={{ ...glad, '--slide': SLIDE, '--step': `${Math.round(TURNS / (order.length - 1))}ms` } as CSSProperties}>
         <div className="sx-order-slot" ref={slot} aria-hidden="true" />
-        {/* The places stay put while the tiles change over them. Once judged, a place says how it went. */}
+        {/* The places stay put while the pieces change under them. */}
         <div className="sx-order-places" aria-hidden="true">
           {order.map((id, index) => {
-            const look = evaluation === 'unsubmitted' ? undefined : lookOf(id, index)
-            return <span key={index} data-look={look}>{look === 'right' || look === 'shown' ? <Tick /> : index + 1}</span>
+            return <span key={index} data-look={lifted ? undefined : lookOf(id, index)} style={{ '--at': index } as CSSProperties}>{index + 1}</span>
           })}
         </div>
         <ol className="sx-order-list" ref={list} data-order={order.join(' ')}>
           {order.map((id, index) => {
             const look = lookOf(id, index)
             return (
-              <li key={id} data-lifted={lifted === id || undefined} data-moved={moved === id || undefined}>
+              <li key={id} data-lifted={lifted === id || undefined} data-top={top === id || undefined} style={{ '--at': index } as CSSProperties}>
                 <button
                   type="button"
-                  className="sx-order-item sx-key-tile"
+                  className="sx-order-item sx-solid"
                   data-id={id}
                   data-look={look}
                   data-testid={`order-${id}`}
@@ -184,8 +195,9 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
                 >
                   <span className="sx-order-label" style={{ '--pushed': lines.get(id)?.spaces } as CSSProperties}><Rich text={lines.get(id)?.text ?? id} /></span>
                   <span className="sx-order-grip" aria-hidden="true">
-                    <svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.7" /><circle cx="9" cy="4" r="1.7" /><circle cx="3" cy="10" r="1.7" /><circle cx="9" cy="10" r="1.7" /><circle cx="3" cy="16" r="1.7" /><circle cx="9" cy="16" r="1.7" /></svg>
+                    {look && look !== 'picked' ? null : <svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.7" /><circle cx="9" cy="4" r="1.7" /><circle cx="3" cy="10" r="1.7" /><circle cx="9" cy="10" r="1.7" /><circle cx="3" cy="16" r="1.7" /><circle cx="9" cy="16" r="1.7" /></svg>}
                   </span>
+                  {look && look !== 'picked' ? <Sign of={look === 'again' ? 'cross' : 'tick'} /> : null}
                 </button>
               </li>
             )

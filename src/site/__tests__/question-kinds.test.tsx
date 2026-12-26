@@ -303,7 +303,7 @@ describe('the three new questions', () => {
       const id = item.id
       for (let at = shown().indexOf(id); at > to; at--) fireEvent.keyDown(screen.getByTestId(`order-${id}`), { key: 'ArrowUp' })
     })
-    const last = document.querySelector<HTMLElement>('[data-moved] > .sx-order-item')?.dataset.id ?? first!
+    const last = document.querySelector<HTMLElement>('.sx-order-item[data-leaves-enter]')?.dataset.id ?? first!
     if (verdict() !== 'right') enter(last)
     expect(verdict()).toBe('right')
     expect(enter(shown().at(-1)!)).toBe(false)
