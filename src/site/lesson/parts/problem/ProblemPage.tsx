@@ -1,6 +1,6 @@
 // A problem, its graph and one Plan box. Who fills the box in is all that changes from a worked problem to a guided one and
 // to one that is tried alone. What is right, what is said and every number are the course package's (kinds/problem.ts).
-import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import { askedIn, briefWorkingOf, foundIn, graphOf, inksOf, nameLatex, problemKind, reasonsOf, restLatex, resultsOf, usesOf, workedOf, workingOf, wrongBoxes, type Own, type ProblemAnswer, type ProblemInput } from '@syntax-platform/course/parts'
 import { keypadEntry, type KeypadState } from '../keypad'
@@ -16,6 +16,7 @@ import { AnswerTile, type TileLook } from '../core/AnswerTile'
 import { Peg } from '../choose-many/pick'
 import { GraphPicture } from '../plot/PlotPage'
 import type { PointPick } from '../plot/Picks'
+import { settle, stoodOf, usePull, type Stood } from './keys'
 import { inked, inkedAll, Working } from './Working'
 import { PhoneStep, Uses } from './PhoneStep'
 import '../choose-many/choose-many.css'
@@ -83,7 +84,10 @@ export function ProblemPage({ input, context }: { input: ProblemInput; context: 
   const phone = usePhone()
   const own = useMemo(() => {
     const inks = inksOf(input, worked.solved), { points, lines } = worked.given
-    return phone ? inkedAll(inks, name => name in points || name in lines) : inked(inks)
+    if (!phone) return inked(inks)
+    // On a phone every point is the same quiet grey, so only slopes and lines have a colour in the words as well.
+    const found = worked.solved.flatMap(({ found }) => (found.is === 'point' ? [found.name] : []))
+    return inkedAll(Object.fromEntries(Object.entries(inks).filter(([name]) => !(name in points) && !found.includes(name))), name => name in lines)
   }, [input, worked, phone])
   return (
     <div className="sx-problem-page" data-testid="page-problem" data-stage={input.stage}>
@@ -207,14 +211,42 @@ function Asked({ id, input, own, context }: { id: string; input: ProblemInput; o
   const alone = input.stage === 'try'
   const phone = usePhone(), low = useLowPhone()
   const [open, setOpen] = useState(false)
-  /** On a phone the graph has the room of the keys until an answer is begun. */
-  const [typing, setTyping] = useState(!(alone && phone) || a.boxes.some(box => box.entry.length > 0) || !a.boxes.length)
+  /** On a phone the graph has the room of the keys until a box is pressed, and again when they are put away. */
+  const [typing, setTyping] = useState(!phone)
   const part = useRef<HTMLDivElement>(null)
+  const keyed = typing || !a.boxes.length, begun = a.boxes.some(box => box.entry.length > 0)
+  const from = useRef<Stood | null>(null)
+  const show = (keys: boolean) => {
+    if (phone && keys !== typing) from.current = stoodOf(part.current)
+    setTyping(keys)
+  }
+  const away = useRef(() => {})
+  useLayoutEffect(() => { away.current = () => show(false) })
+  const closes = phone && keyed && a.boxes.length > 0 && !open && !over
+  // A press on nothing puts the keys away.
+  useEffect(() => {
+    const stage = closes ? part.current?.closest<HTMLElement>('.sx-lesson-stage') : null
+    if (!stage) return
+    const isNothing = (event: Event) => !(event.target as Element).closest('button, a, [role=textbox], .sx-plan-slot, .sx-plan-keys')
+    let down = false
+    const begin = (event: Event) => { down = isNothing(event) }
+    const press = (event: Event) => { if (down && isNothing(event)) away.current(); down = false }
+    stage.addEventListener('pointerdown', begin)
+    stage.addEventListener('click', press)
+    return () => {
+      stage.removeEventListener('pointerdown', begin)
+      stage.removeEventListener('click', press)
+    }
+  }, [closes])
   const first = useRef(true)
   useLayoutEffect(() => {
     if (first.current) first.current = false
-    else fitAgain(part.current)
-  }, [open, typing, over && phone])
+    else {
+      fitAgain(part.current)
+      settle(part.current, from.current)
+      from.current = null
+    }
+  }, [open, keyed, over && phone])
   // The next line, or the whole plan at the end, may need more room than what was there, and is fitted only then.
   const line = useRef(`${step} ${ended}`)
   useLayoutEffect(() => {
@@ -229,10 +261,10 @@ function Asked({ id, input, own, context }: { id: string; input: ProblemInput; o
   const { named: shown, taps } = useNamed(input, over || named || open ? null : step)
   const graph = useMemo(() => graphOf(input, worked, { done: seen, open: alone ? null : step, named: shown }) as Graph, [input, worked, alone, seen, step, shown])
   return (
-    <Frame id={id} input={input} graph={graph} taps={taps(graph)} look={look} unasked={!typing && !open}>
+    <Frame id={id} input={input} graph={graph} taps={taps(graph)} look={look} unasked={!keyed && !open && !begun}>
       <div ref={part} data-refits={!phone ? undefined : over ? 'over' : 'before'}>
-        <Box key={step} {...{ input, own, context, a, step, over, ended, seen, alone, phone, low, open, typing }}
-          onOpen={() => { setOpen(!open); if (open) setTyping(true); return !open }} onType={() => { setOpen(false); setTyping(true) }} />
+        <Box key={step} {...{ input, own, context, a, step, over, ended, seen, alone, phone, low, open, typing: keyed }}
+          onOpen={() => { setOpen(!open); return !open }} onType={() => { setOpen(false); show(true) }} onAway={() => show(false)} />
       </div>
     </Frame>
   )
@@ -242,10 +274,10 @@ interface BoxProps {
   input: ProblemInput; own: Own; context: PageContext; a: ProblemAnswer; step: number
   over: boolean; ended: boolean; seen: number[]; alone: boolean; phone: boolean; low: boolean; open: boolean; typing: boolean
   /** Opens the plan or closes it. Whether it is open now. */
-  onOpen(): boolean; onType(): void
+  onOpen(): boolean; onType(): void; onAway(): void
 }
 
-function Box({ input, own, context, a, step, over, ended, seen, alone, phone, low, open, typing, onOpen, onType }: BoxProps) {
+function Box({ input, own, context, a, step, over, ended, seen, alone, phone, low, open, typing, onOpen, onType, onAway }: BoxProps) {
   const { solved, known, given, boxes: all } = workedOf(input)
   const now = solved[step]!, boxes = all[step]!, two = boxes.length === 2
   /** A long plan, or a low window, leaves the keys less height. */
@@ -263,13 +295,14 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, lo
     : evaluation === 'incorrect-retry' ? (wrong.includes(i) ? 'wrong-retry' : 'right') : 'working')
   const pad = (i: number) => ({
     input: boxes[i] ?? boxes[0] ?? NOTHING, state: a.boxes[i] ?? (keypadEntry.begin(NOTHING) as KeypadState), standing: standing(i), aside: at !== i || !boxes.length, low: phone ? 'digits' as const : (shallow || solved.length > 3) && 'row' as const, shows: phone ? shows : undefined,
-    act: (call: { action: string }) => { if (!typing) onType(); context.act?.(two ? { ...call, box: i ? 'second' : 'first' } : call) },
+    act: (call: { action: string }) => { if (!typing && call.action === 'press') onType(); context.act?.(two ? { ...call, box: i ? 'second' : 'first' } : call) },
     label: `${now.step.do}${!two ? '' : now.second ? (i ? ', the second' : ', the first') : i ? ', y' : ', x'}`,
   })
   /** On a phone only the keys that this line can need. */
   const shows = useMemo(() => [...DIGITS, 'right', 'delete', 'minus', ...(now.step.to === undefined ? ['fraction'] : ['.']), ...(now.found.is === 'line' ? ['plus', 'x'] : ['.']), ...(boxes.some(({ worked }) => worked.target.some(item => typeof item !== 'string' && item.box === 'root')) && now.step.to === undefined ? ['root'] : [])], [now, boxes])
   const [one, other] = [useKeypad(pad(0)), useKeypad(pad(1))]
   const hand = at ? other : one
+  const pull = usePull(phone, onAway)
 
   // The next line has the keyboard as soon as the one before it is right.
   const began = useRef(a.shown.length + step > 0 && evaluation === 'unsubmitted')
@@ -305,7 +338,7 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, lo
 
   const slot = (i: number) => {
     const { box, mark } = i ? other : one
-    return <span className="sx-keypad sx-plan-slot" data-mark={mark} data-now={(at === i && !over) || undefined} onFocus={() => setAt(i)} onPointerDown={() => { if (!typing || open) onType() }}>{box}</span>
+    return <span className="sx-keypad sx-plan-slot" data-mark={mark} data-now={(at === i && !over) || undefined} onFocus={() => setAt(i)} onClick={() => { if (!over && (!typing || open)) onType() }}>{box}</span>
   }
   const { found, second } = now
   /** Where more than one line is asked for, the learner is told which. */
@@ -362,7 +395,7 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, lo
         })}
       </div>
     </div>
-  ) : <div className="sx-plan-keys" data-judged={(evaluation === 'incorrect-retry') || undefined}>{hand.keys}</div>
+  ) : <div className="sx-plan-keys" data-judged={(evaluation === 'incorrect-retry') || undefined} {...pull}>{hand.keys}</div>
 
   if (phone) {
     const place = alone ? 'Plan' : `${step + 1} of ${solved.length}`

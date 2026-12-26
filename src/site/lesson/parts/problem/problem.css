@@ -100,9 +100,21 @@ button.sx-plan-line:focus-visible, .sx-step-plan:focus-visible { outline: 2px so
 .sx-step { display: grid; gap: 2px; }
 /* The axes are quiet, so that the shape and its names are what is seen. */
 @media (max-width: 639px) {
-  .sx-problem-page .sx-plot { --draw-number: 14px; --draw-grid: 0.75px; }
-  .sx-problem-page .sx-plot-numbers text:not(.sx-plot-axis-name) { fill: var(--sx-ink-muted); font-size: 12px; }
-  .sx-problem-page .sx-plot-labels text { font-family: inherit; font-weight: 650; }
+  /* One size, so that the graph under it starts at one height, with the number keys and without them. */
+  .sx-problem-page { --ask: 19px; }
+  .sx-problem-page :is(.sx-plan-answer, .sx-pad) .sx-letter { padding: 0; background: none; }
+  .sx-step .sx-plan-slot:not([data-now]) .sx-caret { visibility: hidden; }
+  .sx-problem-page .sx-plot { --draw-number: 13px; --draw-grid: 0.75px; }
+  .sx-problem-page .sx-plot-axes path { stroke: var(--sx-ink-subtle); stroke-width: 1px; }
+  .sx-problem-page .sx-plot-axes .sx-plot-arrow { fill: var(--sx-ink-subtle); stroke: none; }
+  .sx-problem-page .sx-plot-numbers text { fill: var(--sx-ink-muted); stroke-width: 3px; font-family: inherit; font-size: 11px; font-weight: 400; }
+  .sx-problem-page .sx-plot-numbers .sx-plot-axis-name { font-size: 13px; font-weight: 600; }
+  .sx-problem-page .sx-plot-labels text { font-family: inherit; font-weight: 600; stroke-width: 3px; }
+  .sx-problem-page .sx-plot-labels text[data-point] { fill: var(--sx-ink-muted); }
+  .sx-problem-page .sx-plot-point .sx-plot-dot { fill: var(--sx-ink-muted); stroke-width: 1.5; }
+  .sx-problem-page .sx-plot-fill { fill-opacity: 0.1; }
+  .sx-problem-page .sx-plot-line[data-shape='polygon'] { stroke-width: 2; }
+  .sx-problem-page .sx-plot-line[data-shape='segment'] { stroke-width: 3; }
 }
 .sx-step-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
 .sx-step-head > p { margin: 0; font-size: 18px; line-height: 23px; font-weight: 650; }
@@ -130,6 +142,7 @@ button.sx-plan-line:focus-visible, .sx-step-plan:focus-visible { outline: 2px so
   .sx-step .sx-plan-slot .sx-keypad-slot { height: 52px; min-width: 56px; }
   .sx-step .sx-plan-comma { padding-bottom: 8px; }
   .sx-step + :is(.sx-plan-keys, .sx-plan-picks) { margin-top: 12px; }
+  .sx-plan-keys { touch-action: none; }
   .sx-plan-keys .sx-pad { gap: 8px; padding: 10px; }
   .sx-plan-keys .sx-pad-block { column-gap: 6px; }
   .sx-plan-keys .sx-pad-block > .sx-pad-key { min-height: 44px; }
@@ -137,6 +150,7 @@ button.sx-plan-line:focus-visible, .sx-step-plan:focus-visible { outline: 2px so
   .sx-plan-keys[data-judged] { height: 0; overflow: hidden; }
 }
 /* What a small phone has left between the bars of its browser. */
+@media (max-width: 639px) and (max-height: 700px) { .sx-problem-page { --ask: 17px; } }
 @media (max-width: 639px) and (max-height: 600px) {
   .sx-problem-page :is(.sx-plot-picture, .sx-lesson-view) { min-height: 114px; }
   .sx-lesson-column:has(.sx-problem-page):has(.sx-pad, .sx-step) { --lesson-view: 114px; }

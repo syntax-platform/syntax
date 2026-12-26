@@ -142,9 +142,9 @@ describe('on a phone', () => {
     expect(screen.getByText('Midpoint M of AB')).toBeTruthy()
     // The points that this step uses show their numbers, and any other does while it is pressed.
     const names = () => [...document.querySelectorAll('.sx-plot-labels text[data-point]')].map(text => text.textContent)
-    expect(names()).toEqual(['A(1, 5)', 'B(\u22123, 1)', 'C'])
+    expect(names()).toEqual(['A(1,\u00a05)', 'B(\u22123,\u00a01)', 'C'])
     fireEvent.click(screen.getByRole('button', { name: 'C, 3, -1' }))
-    expect(names()).toContain('C(3, \u22121)')
+    expect(names()).toContain('C(3,\u00a0\u22121)')
     fireEvent.click(screen.getByRole('button', { name: 'C, 3, -1' }))
     expect(names()).toContain('C')
     expect(document.querySelector('.sx-plan-row')).toBeNull()
@@ -152,6 +152,26 @@ describe('on a phone', () => {
     expect(document.querySelectorAll('.sx-plan-row')).toHaveLength(3)
     fireEvent.click(screen.getByTestId('plan-open'))
     expect(document.activeElement).toBe(boxes()[0])
+  })
+
+  it('keeps the number keys away until a box is pressed, and puts them away again', () => {
+    open('guided')
+    const keys = () => document.querySelector('.sx-pad')
+    const pressNothing = () => { const nothing = document.querySelector('.sx-question')!; fireEvent.pointerDown(nothing); fireEvent.click(nothing) }
+    expect(keys()).toBeNull()
+    fireEvent.click(boxes()[1]!)
+    expect(keys()).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'C, 3, -1' }))
+    expect(keys()).toBeTruthy()
+    pressNothing()
+    expect(keys()).toBeNull()
+    // What is typed brings them back, and they stay for the next line.
+    type(0, '-1')
+    type(1, '3')
+    expect(keys()).toBeTruthy()
+    fireEvent.click(button())
+    expect(boxes()).toHaveLength(1)
+    expect(keys()).toBeTruthy()
   })
 
   it('leaves the graph and the answer when it is right, with the plan one press away', () => {

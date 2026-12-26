@@ -503,6 +503,11 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     const turn = Math.atan2((run(x + 0.01) - run(x - 0.01)) * view.scale[1], 0.02 * view.scale[0])
     return [38, 44].map((far, i) => ({ x: sx(x) - Math.sin(turn) * far, y: sy(run(x)) - Math.cos(turn) * far, anchor: 'middle' as const, cost: i * 2 - 40 }))
   }
+  /** On a quiet graph a name stands close to its point, on the side that is away from the rest of the shape. */
+  const outward = (x: number, y: number) => {
+    const [mx, my] = [fixed.reduce((sum, one) => sum + one.x, 0) / fixed.length, fixed.reduce((sum, one) => sum + one.y, 0) / fixed.length]
+    return around(x, y, 15).map(spot => ({ ...spot, cost: (spot.cost ?? 0) + ((spot.x - x) * (x - mx) + (spot.y - y) * (y - my) < 0 ? 14 : 0) }))
+  }
   const labels: Label[] = [
     ...(drop?.tag ?? []),
     ...shapes.filter(still).flatMap(item => item.art.labels),
@@ -516,7 +521,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
       const grip = grips.find(item => item.id === point.name)
       // A letter the page never mentions comes with the first reply, which speaks of the points by it.
       if (point.name === shown || (point.label === undefined && (point.drag === 'none' || !checked.length || gripsToStart < 2))) return []
-      return [{ id: `p ${point.name}`, text: point.label ?? point.name, size, spots: [...offLine(point.name), ...(grip ? around(grip.x, grip.y, 38) : around(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!), 24))] }]
+      return [{ id: `p ${point.name}`, text: point.label ?? point.name, size, spots: [...offLine(point.name), ...(grip ? around(grip.x, grip.y, 38) : sparse ? outward(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!)) : around(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!), 24))] }]
     }),
     ...shapes.filter(item => !still(item)).flatMap(item => item.art.labels),
   ]
@@ -554,7 +559,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     ...samples.flatMap(blotsOf),
     ...shapes.flatMap(item => item.art.blots),
     ...grips.flatMap(gripBlots),
-    ...fixed.map(({ x, y }) => ({ x, y, r: 7, weight: 6 })),
+    ...fixed.map(({ x, y }) => ({ x, y, r: sparse ? 4 : 7, weight: 6 })),
     ...(picks ? input.points.map(({ x, y }) => ({ x: sx(x), y: sy(y), r: 13, weight: 10 })) : []),
     ...badges.map(({ x, y }) => ({ x, y, r: 11, weight: 12 })),
     ...(drop?.at ? [{ x: drop.at.x, y: drop.at.y, r: 11, weight: 8 }, ...(drop.miss === undefined ? [] : blotsAlong([drop.at.x, drop.at.y], [drop.at.x, drop.miss]))] : []),
@@ -675,7 +680,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
             return (
               <g key={name} className="sx-plot-point" data-color={color} data-met={met || undefined} data-done={done || undefined} data-moves={!given || undefined} transform={`translate(${x} ${y})`}>
                 {met ? <circle className="sx-plot-ring" r={12} /> : null}
-                <circle className="sx-plot-dot" r={6} />
+                <circle className="sx-plot-dot" r={sparse ? 4.5 : 6} />
               </g>
             )
           })}

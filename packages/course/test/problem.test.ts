@@ -131,9 +131,9 @@ describe('a plan is worked out exactly', () => {
   it('gives two points in one place one name', () => {
     const page = read({ ...rhombus, stage: 'worked', plan: [{ do: 'Slopes', slope: ['AB', 'CD'] }, { do: 'Slopes', slope: ['BC', 'AD'], as: ['k1', 'k2'] }, { do: 'Middle', as: 'M', midpoint: 'AC' }, { do: 'Middle', as: 'N', midpoint: 'BD' }] })
     const worked = workedOf(page)
-    expect((graphOf(page, worked, { done: [2, 3] }).points as { label: string }[]).map(({ label }) => label).at(-1)).toBe('M and N(1, 1)')
+    expect((graphOf(page, worked, { done: [2, 3] }).points as { label: string }[]).map(({ label }) => label).at(-1)).toBe('M and N(1,\u00a01)')
     const labels = (...named: string[]) => (graphOf(page, worked, { done: [2, 3], named }).points as { label: string }[]).map(({ label }) => label)
-    expect(labels('A', 'N')).toEqual(['A(5, 3)', 'B', 'C', 'D', 'M and N(1, 1)'])
+    expect(labels('A', 'N')).toEqual(['A(5,\u00a03)', 'B', 'C', 'D', 'M and N(1,\u00a01)'])
     expect(labels()).toEqual(['A', 'B', 'C', 'D', 'M and N'])
   })
 
