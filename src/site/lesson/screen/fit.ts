@@ -12,6 +12,9 @@ const REPLY_BESIDE = '(min-width: 640px) and (max-height: 500px)'
 /** Room for a picture beside the words. */
 const WIDE = '(min-width: 1000px) and (min-height: 501px)'
 const LEAST_PICTURE = 240
+/** On a phone a picture under this height is worth a slightly smaller question, where that saves a line. */
+const SMALL_PICTURE = 260
+const ONE_LINE = 20
 /** The share of the free room that stands over what is handled: a little less than under it. */
 const OVER = 0.42
 const STEPS = 8
@@ -97,6 +100,16 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   // Drawn together and still too tall: what a program prints goes into the bar over it, a phone's page quotes less of its
   // passage and then of its long answers, and what stands has its number and its name on one line.
   if (left < 0 && lines !== 1 && column.querySelector(phone ? '.sx-console, .sx-passage-quote, .sx-see-stage' : '.sx-run > .sx-console')) return fitPage(stage, column, false, lines ? lines - 1 : 3)
+  const asked = column.querySelector<HTMLElement>('.sx-question')
+  // A last word alone on a line of the question costs a picture that is small already a whole line of its height.
+  if (phone && view && asked && step >= 0 && view.offsetHeight + left < SMALL_PICTURE) {
+    const lines = asked.offsetHeight
+    let tight = 0
+    do style.setProperty('--tight', String(++tight))
+    while (tight < TIGHT && lines - asked.offsetHeight < ONE_LINE)
+    if (lines - asked.offsetHeight < ONE_LINE) style.setProperty('--tight', '0')
+    left = leftNow()
+  }
   if (left > 0 && view) {
     // As tall as it may be, and then less by what is too much.
     style.setProperty('--high', `${roomNow()}px`)
@@ -109,7 +122,6 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   // One column while its picture is large enough to be the question. Else the picture gets the whole height, beside the words.
   const picture = column.querySelector<HTMLElement>('.sx-one > :is(.sx-lesson-view:not([data-low]), .sx-page-figure), .sx-lesson-group > .sx-page-read')
   if (!beside && picture && matchMedia(WIDE).matches && (left < 0 || (picture === view && view.offsetHeight < LEAST_PICTURE))) return fitPage(stage, column, true)
-  const asked = column.querySelector<HTMLElement>('.sx-question')
   if (step === STEPS && asked && !column.querySelector('.sx-lesson-view, .sx-page-figure')) {
     column.setAttribute('data-roomy', '')
     if (leftNow() < 0) column.removeAttribute('data-roomy')
